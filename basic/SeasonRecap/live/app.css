@@ -10897,3 +10897,22 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .gs-mid .gm-chip{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:1px 6px;border-radius:6px;background:#161d2b}.gs-mid .gm-chip b{font-size:16px;font-weight:800;color:#cbd5e1}.gs-mid .gm-chip.on{background:#243049;box-shadow:inset 0 0 0 1px #3b4a66}.gs-mid .gm-chip.on b{font-size:19px;color:#fff}
 .gs.gs-live .pg{gap:7px}.gs.gs-live .pg i{position:relative;width:6px;height:6px;cursor:pointer}.gs.gs-live .pg i::after{content:"";position:absolute;left:-4px;right:-4px;top:-7px;bottom:-5px}.gs.gs-live .pg i:hover{background:#cbd5e1}
 .gs.gs-live{height:78px;min-height:0;box-sizing:border-box}.gs-mid .gb.thin{margin-top:2px}.gs-mid .gm-cells.nb{margin-top:1px;padding-top:1px}
+
+/* fm-skin-v1 (jacob 12-08 15:02 KST, FM27's own in-match pop-up '벤치 32분'; picked "FM 느낌으로 바꾸기" on the card): the three overlays wear
+   the same look as FM's pop-up: dark purple glass, a thin light edge, purple for the key number and the minute, square outlined buttons,
+   ‹ › to page. Text sizes and the 진하기 setting stay as they were. Our own drawing; nothing is taken from FM's files. */
+.gs{background:#16121f;border-color:rgba(255,255,255,.3)}.gs .min{background:rgba(0,0,0,.28);color:#c77dff}
+.gs.gs-live .side{width:4px!important}.gs-mid .gm-bar>b:first-child,.gs-mid .gm-chip.on b{color:#c77dff}.gs-mid .gm-k{color:#e5e7eb}
+.gs-mid .gb .d{background:rgba(255,255,255,.2)}.gs-mid .gm-chip{background:rgba(0,0,0,.3)}.gs-mid .gm-chip.on{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.gs-mid .gm-cells,.gs-mid .gm-c+.gm-c{border-color:rgba(255,255,255,.14)}
+.gs.gs-live.has-nav .tx{padding-left:32px;padding-right:32px}
+.gs.gs-live .gn{position:absolute;top:50%;margin-top:-17px;width:20px;height:34px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px;line-height:1;color:#e5e7eb;border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);cursor:pointer}
+.gs.gs-live .gn.l{left:8px}.gs.gs-live .gn.r{right:8px}.gs.gs-live .gn:hover{background:rgba(199,125,255,.28);border-color:#c77dff}
+html.overlay #ovRoot:not(.cap):not(.gsroot){background:#16121f}
+#ovFan > .ov-fan:not(.ovf-chip){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
+html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):not(.goalwin):not(.gswin) body{background:#16121f!important}
+#ovFan .ovf-pin .op-h em{font-style:normal;font-weight:800;color:#c77dff}
+#ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:#c77dff}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:#7b2cbf;color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:#e0b3ff}
+#ovFan .ovf-alrow > .ovf-al .fc-al{background:rgba(0,0,0,.34)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:none!important}
+#ovFan .ovf-grip{border:1px solid rgba(255,255,255,.32);border-radius:6px;background:rgba(0,0,0,.3);color:#e5e7eb}
