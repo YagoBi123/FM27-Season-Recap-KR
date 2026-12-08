@@ -11309,3 +11309,6 @@ body.v6 .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) { direction: ltr; 
 .dk-wslot .mgm-win { display: none !important; }
 .dk-wslot .fl-r, .dk-wslot .fl-r * { white-space: normal !important; }
 html[data-theme="light"] .cr6 .n small.io.in, html[data-theme="light"] .cr6 .d.up { color: #15803d; }
+
+/* one-dot-v1 (PC 12-08: dots tiny on the window's bottom edge): in the combined window the board is a little taller and its dots bigger and off the edge */
+#ovOne .gs.gs-live{height:82px;padding-bottom:6px}#ovOne .gs.gs-live .pg{bottom:8px;gap:9px}#ovOne .gs.gs-live .pg i{width:8px;height:8px}
