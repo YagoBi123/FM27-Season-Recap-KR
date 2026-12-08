@@ -62,8 +62,9 @@
       if (!box.getAttribute('role')) box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true'); if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
       if (!box.getAttribute('aria-label') && !box.getAttribute('aria-labelledby')) { var h = box.querySelector('h2, h3, .cb-kicker'); if (h) box.setAttribute('aria-label', (h.textContent || '').trim().slice(0, 60)); }
-      setTimeout(function () { try { if (ov.isConnected && !ov.contains(document.activeElement)) box.focus({ preventScroll: true }); } catch (e) { } }, 40);
+      setTimeout(function () { try { if (ov.isConnected && !ov.contains(document.activeElement) && !typing(ov)) box.focus({ preventScroll: true }); } catch (e) { } }, 40);
     }
+    function typing(ov) { var a = document.activeElement; return !!(a && !ov.contains(a) && (/^(input|textarea|select)$/i.test(a.tagName) || a.isContentEditable)); }   // a popup that opened by itself never takes the keyboard from a chat / search box
     function closed(ov) {
       var i = LIVE.indexOf(ov); if (i < 0) return; LIVE.splice(i, 1); ov._dlg = 0;
       var a = document.activeElement; if (a && a !== document.body && a.isConnected && !ov.contains(a)) return;   // the user already moved on
@@ -95,14 +96,14 @@
       setTimeout(function () { try { if (!ov.isConnected || ov.hidden || !vis(ov) || ov.id === 'drawer') return; var x = ov.querySelector('.tw-x, .cb-x, [data-close], [aria-label*="닫기"]'); if (x) x.click(); } catch (er) { } }, 0);   // its own Esc (if any) ran first
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Tab') return; var ov = LIVE[LIVE.length - 1]; if (!ov || !ov.isConnected) return;
+      if (e.key !== 'Tab') return; var ov = LIVE[LIVE.length - 1]; if (!ov || !ov.isConnected || typing(ov)) return;
       var f = [].filter.call(ov.querySelectorAll(FOC), vis); if (!f.length) { e.preventDefault(); return; }
       var a = document.activeElement, i = f.indexOf(a);
       if (!ov.contains(a)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); return; }
       if (e.shiftKey && (i === 0 || i < 0)) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     }, true);
-    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[class*="-ov"] :is(button,a,summary,select,[tabindex]:not(input)):focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
+    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[aria-modal="true"] :is(button,a,summary,select,[tabindex]:not(input)):focus-visible{outline:2px solid var(--acc);outline-offset:2px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
   })();
 
   // ── helpers ────────────────────────────────────────────────
@@ -884,6 +885,7 @@
     gaMark(view);   // ga-any-v1
     if (view !== 'game') { var gfh = document.getElementById('gmFirst'); if (gfh) gfh.hidden = true; }   // gm-first-v1
     if (!isRepView(view)) state.view = view;
+    if (view === 'game') { try { gmFirstPut(gameLive(state.data) ? gmFirst(state.data) : ''); } catch (e) { } }   // gm-first-v1: back to 매치센터 with static data (HT · pause) shows it again
     try { window.dispatchEvent(new Event('yagobi:view')); } catch (e) { }   // pm-flow-v1
     try { renderDirty(view); } catch (e) { }
     if (view === 'trophy') { var tv = $('view-trophy'); if (tv) { tv.classList.remove('intro'); void tv.offsetWidth; tv.classList.add('intro'); clearTimeout(state.introTimer); state.introTimer = setTimeout(function () { tv.classList.remove('intro'); }, 3000); } }
@@ -19475,13 +19477,13 @@
     var host = $('gmFirst'), mn = $('main');
     if (!h || state.view !== 'game' || !mn) { if (host) host.hidden = true; return; }
     if (!host) { host = document.createElement('div'); host.id = 'gmFirst'; mn.insertBefore(host, mn.firstChild); }
-    if (!host._top) { host._top = 1; try { var hd = document.querySelector('header.top'), pz = hd ? getComputedStyle(hd).position : ''; host.style.top = (pz === 'fixed' || pz === 'sticky') ? hd.offsetHeight + 'px' : '0px'; } catch (e) { } }
+    if (!host._top) { host._top = 1; try { var hd = document.querySelector('header.top'), setTop = function () { var pz = hd ? getComputedStyle(hd).position : ''; host.style.top = (pz === 'fixed' || pz === 'sticky') ? hd.offsetHeight + 'px' : '0px'; }; setTop(); if (hd && window.ResizeObserver) new ResizeObserver(setTop).observe(hd); else window.addEventListener('resize', setTop); } catch (e) { } }   // Fable: header wraps in narrow windows
     if (host._h !== h) { host.innerHTML = h; host._h = h; } host.hidden = false;
   }
   // ga-keep-v1 (jacob 12-08 22:38): kick-off never closes a window the user has open, nor pulls them off a screen they touched a moment ago.
   // The switch waits (one quiet toast) and happens on the first match tick when no window is open and the user has been idle 15 s.
   var GAK = { at: 0 }; try { ['pointerdown', 'keydown', 'wheel'].forEach(function (k) { document.addEventListener(k, function () { GAK.at = Date.now(); }, true); }); } catch (e) { }
-  function gaBusy() { try { if (document.querySelector('.tw-ov, .diag-ov, #ysk-shop, .lb-ov, .img-zoom')) return true; } catch (e) { } return state.view !== 'game' && Date.now() - GAK.at < 15000; }
+  function gaBusy() { try { if (document.querySelector('.tw-ov, .diag-ov, #ysk-shop, .lb-ov, .img-zoom, [aria-modal="true"], #drawer:not([hidden])')) return true; } catch (e) { } return state.view !== 'game' && Date.now() - GAK.at < 15000; }
   // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
   // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
@@ -19569,7 +19571,7 @@
     // of a match already running (start / F5) — opens 매치센터 from ANY mode or room. Not again in a match the user left on purpose.
     var gk = now ? gaKey(d) : '', go = now && (!was || !prev) && (state.mode !== 'live' || state.view !== 'game') && gaLeft() !== gk;
     if (!now) GAK.pend = '';
-    if (go && gaBusy()) { if (GAK.pend !== gk) { GAK.pend = gk; if (!GAK.tm) GAK.tm = setInterval(function () { try { if (!GAK.pend || !gameLive(state.data)) { clearInterval(GAK.tm); GAK.tm = 0; GAK.pend = ''; return; } gameAutoTick(state.data, state.data); } catch (e) { } }, 3000); try { toast('⚽', '경기가 시작됐어요', '보던 화면과 열린 창은 그대로 둘게요 · 창을 닫으면 매치센터로 넘어가요 · 지금 보려면 매치센터(2)', false); } catch (e) { } } go = false; }
+    if (go && gaBusy()) { if (GAK.pend !== gk) { GAK.pend = gk; if (!GAK.tm) GAK.tm = setInterval(function () { try { if (!GAK.pend || !gameLive(state.data) || (state.mode === 'live' && state.view === 'game')) { clearInterval(GAK.tm); GAK.tm = 0; GAK.pend = ''; return; } gameAutoTick(state.data, state.data); } catch (e) { } }, 3000); try { toast('⚽', '경기가 시작됐어요', '보던 화면과 열린 창은 그대로 둘게요 · 창을 닫으면 매치센터로 넘어가요 · 지금 보려면 매치센터(2)', false); } catch (e) { } } go = false; }
     else if (!go && now && GAK.pend === gk && gaLeft() !== gk && (state.mode !== 'live' || state.view !== 'game') && !gaBusy()) go = true;
     if (go) { GAK.pend = ''; if (GAK.tm) { clearInterval(GAK.tm); GAK.tm = 0; } state.gameBack = state.mode === 'live' ? (state.view || 'now') : null; setTimeout(function () { try { if (!gameLive(state.data)) return; if (state.mode !== 'live') setMode('live', false); if (state.view !== 'game') showView('game'); diagNote('경기 시작 · 매치센터로'); } catch (e) { } }, 0); }
     if (state.mode !== 'live') return;
