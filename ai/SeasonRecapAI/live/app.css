@@ -10741,3 +10741,9 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 .mk-g3 { align-items: start; }
 .fv-bot2 > .stack, .predtop > .stack { align-content: start; }
 .mx0-note, .in-note, .tl-foot, .wr-note, .museum > .empty { max-width: 72em; }
+.st-opt.st-way{grid-column:1/-1}.st-opt.st-way .st-ol{max-width:none;flex:1}.st-opt.st-way .seg{flex:none}
+/* cid-restart-v1: new career of the same club, quiet bar at the top of the page */
+#main > #yg-crnew { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--panel, #1b2230); color: var(--ink, #e8ecf3); border: 1px solid var(--line, #2a3446); font-size: 13px; }
+#yg-crnew b { flex: none; } #yg-crnew span { color: var(--muted); min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#yg-crnew button { flex: none; border: 1px solid var(--acc); background: transparent; color: var(--ink); border-radius: 8px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+#yg-crnew button.x { border: 0; color: var(--muted); padding: 2px 6px; }
