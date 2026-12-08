@@ -3371,7 +3371,7 @@
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
   function labOn(k) { try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
-  var TAC_DEF = { zone: 1, pair: 1, subs: 1, cmp: 1, ab: 1, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
+  var TAC_DEF = { zone: 1, pair: 1, subs: 1, cmp: 1, ab: 0, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
   function tacSet(k, v) { var c = tacCfg(); c[k] = v; try { localStorage.setItem('yagobi.tac.cfg', JSON.stringify(c)); } catch (e) { } tacApply(); try { if (state.view === 'tactic' && state.data) renderTactic(state.data); } catch (e) { } }
   function tacApply() {
@@ -20947,7 +20947,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cago]'); if (!b) return; e.preventDefault();
     var a = String(b.getAttribute('data-cago')).split('|'), at = a[1] || ''; try { navGo(a[0]); } catch (er) { } if (!at) return;
     var n = 0; (function seek() {
-      var el = null;
+      var el = null; try { var TL = window.YG && window.YG.mods && window.YG.mods.tactic; if (a[0] === 'tactic' && TL && TL.fold) TL.fold(/^tab:/.test(at) ? 'rows' : 'ti'); } catch (er) { }   // tl-easy-v1: the lab's parts live in folders now (fold is a no-op once open)
       if (/^tab:/.test(at)) { var tb = document.querySelector('[data-tltab="' + at.slice(4) + '"]'); if (tb) { if (!tb.classList.contains('on')) tb.click(); el = document.querySelector('.tl-rows'); } }
       else if (/^ti:/.test(at)) el = document.querySelectorAll('.tl-ti .tl-tic')[+at.slice(3)] || null;
       if (!el) { if (n++ < 30) setTimeout(seek, 150); return; }
