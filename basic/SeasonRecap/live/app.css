@@ -11002,3 +11002,10 @@ body.v6 .content main > .view { max-width: 1860px; }
 .gs-mid .gm-chip{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:1px 6px;border-radius:6px;background:#161d2b}.gs-mid .gm-chip b{font-size:16px;font-weight:800;color:#cbd5e1}.gs-mid .gm-chip.on{background:#243049;box-shadow:inset 0 0 0 1px #3b4a66}.gs-mid .gm-chip.on b{font-size:19px;color:#fff}
 .gs.gs-live .pg{gap:7px}.gs.gs-live .pg i{position:relative;width:6px;height:6px;cursor:pointer}.gs.gs-live .pg i::after{content:"";position:absolute;left:-4px;right:-4px;top:-7px;bottom:-5px}.gs.gs-live .pg i:hover{background:#cbd5e1}
 .gs.gs-live{height:78px;min-height:0;box-sizing:border-box}.gs-mid .gb.thin{margin-top:2px}.gs-mid .gm-cells.nb{margin-top:1px;padding-top:1px}
+
+/* race-head-v1: 이대로 끝나면 = header row + 경기 column */
+.gm-race .gm-rr { grid-template-columns: 22px 24px 20px minmax(0, 1fr) 34px 28px 32px 30px; }
+.gm-race .gm-rr .gr-pl { color: var(--muted); font-weight: 600; }
+.gm-race .gm-rr.gr-hd { padding-top: 2px; padding-bottom: 2px; font-size: 10.5px; font-weight: 700; color: var(--muted); background: none; box-shadow: none; border-bottom: 1px solid rgba(127,127,127,.18); border-radius: 0; margin-bottom: 2px; }
+.gm-race .gm-rr.gr-hd > *, .gm-race .gm-rr.gr-hd strong, .gm-race .gm-rr.gr-hd small { color: inherit; font-size: inherit; font-weight: inherit; }
+.gm-race .gm-rr.gr-hd .gr-hc { font-style: normal; text-align: center; }
