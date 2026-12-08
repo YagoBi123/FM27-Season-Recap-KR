@@ -22,6 +22,7 @@ namespace SeasonReview
     {
         private static readonly object Gate = new();
         private static string _json, _html;
+        private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
         private static ReportArtwork _art;
         private static string _division;
@@ -100,11 +101,14 @@ namespace SeasonReview
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
                     string viz = null;
                     try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
-                    if (_statsJson == null && !match && past == null && viz == null) return _json;
+                    // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
+                    // FM's own day from the cheap main-thread peek, when it is past the last full read's day
+                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+                    if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
                     return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + "}";
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
                 }
             }
         }
@@ -225,6 +229,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
+                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;

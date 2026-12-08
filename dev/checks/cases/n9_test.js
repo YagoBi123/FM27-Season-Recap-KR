@@ -68,6 +68,11 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     d.training = { players: [{ name: 'Back Man', intReturn: 'GameDate { Data1 = 265752832, Type = FmdateSiDate }' }, { name: 'Away Man', intReturn: 'GameDate { Data1 = 265760512, Type = FmdateSiDate }' }] };
     res(YG.sched.intlOf(d)); } catch (e) { res({ err: String(e) }); } })));
   ok('intret', !Object.keys(r4).some(k => /back/i.test(k)) && Object.keys(r4).some(k => /away/i.test(k) && r4[k] === '2027-10-30'), 'packed return date 9/30 = back, 10/30 = still away: ' + JSON.stringify(r4));
+  // fm-day-v1: the full read stuck on the last match's day, FM's own day (DLL peek, 'fmDay') wins
+  fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', date: '2027-10-20', bump: 5, patch: { liveMatch: { scores: [] }, fmDay: '2027-10-24', next: [{ date: '2027-10-24', opp: '렉섬', comp: '챔피언십', home: false, league: true }] } }));
+  await sleep(6000);
+  const r5 = await pg.evaluate(() => ({ gd: YG.state.data.gameDate, read: YG.state.data.gameDateRead, bar: (document.getElementById('gameDate') || {}).textContent }));
+  ok('fmday', r5.gd === '2027-10-24' && /10\.24/.test(r5.bar || ''), "FM's own day over a stale full read: " + JSON.stringify(r5));
   const src = fs.readFileSync(path.join(LIVE, 'mod-fanchat.js'), 'utf8');
   ok('nostale', !/f: d\.formation/.test(src) && !/s\.f \|\| '4-2-3-1'/.test(src), "fan chat no longer falls back to d.formation / '4-2-3-1'");
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
