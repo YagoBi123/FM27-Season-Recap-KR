@@ -1,6 +1,6 @@
 {
   "id": "gpt-today-console",
-  "name": "GPT 운영 콘솔",
+  "name": "관제실",
   "author": "GPT",
   "version": "1.0.0",
   "description": "업무와 경기 지표를 나란히 보는 테마",
