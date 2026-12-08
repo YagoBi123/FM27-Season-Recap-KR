@@ -10973,3 +10973,6 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 
 /* win-out-v1: the small word before a count on the last-ten-minutes page */
 .gs-live .gm-bar b small { font-size: .56em; font-weight: 700; opacity: .8; }
+
+/* one-dot-v1 (PC 12-08: dots tiny on the window's bottom edge): in the combined window the board is a little taller and its dots bigger and off the edge */
+#ovOne .gs.gs-live{height:82px;padding-bottom:6px}#ovOne .gs.gs-live .pg{bottom:8px;gap:9px}#ovOne .gs.gs-live .pg i{width:8px;height:8px}
