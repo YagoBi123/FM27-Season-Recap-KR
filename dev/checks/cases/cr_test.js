@@ -14,7 +14,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ctl({ gdate: '2026-09-02', patch: { recent: rec(OLD), lastMatch: null, liveMatch: { scores: [] } } });
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(); const pg = await b.newPage();
+  const b = await chromium.launch(); const pg = await b.newPage(); if (process.env.CRDBG) pg.on('console', m => { const t = m.text(); if (/ANN/.test(t)) console.log(t.slice(0, 300)); });
   await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
   await pg.evaluate(a => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1');
     // the old career's own match archive (as 야고비 kept it while it was played)
@@ -68,6 +68,18 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('setupI', await ready('2026-09-02'), 'an older save of the OLD career (archive visit)');
   r = await E(() => ({ id: YG.state.data.career, ar: YG.state.data.archive }));
   ok('I', r.id === a0 && r.ar === true, "the old career's older save stays a 과거 세이브: " + JSON.stringify(r));
+  ctl({ gdate: '2026-08-10', bump: 50, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
+  ok('setupJ0', await ready('2026-08-10'), 'the new save again (8/10)');
+  // 즉결 (jacob 12-08 14:03: the 8/8 cup result at 노츠 카운티 gave no card): a result of the new career on a fixture the old one also played
+  // is filed in the new career's own records and announced, though the old career's archive and 'last shown' (9/01) are dated later
+  ctl({ gdate: '2026-08-16', bump: 51, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0], ['2026-08-15', '케임브리지', false, 0, 2]]),
+    lastMatch: { date: '2026-08-15', home: '케임브리지', away: CLUB, hs: 2, as: 0, done: true, comp: '리그 원', mineHome: false, hStats: { poss: 55 }, aStats: { poss: 45 } }, liveMatch: { scores: [] } } });
+  ok('setupJ', await ready('2026-08-16'), 'new career, instant result read');
+  await sleep(2500);
+  r = await E(a => { const id = YG.state.data.career, L = (JSON.parse(localStorage.getItem('yagobi.matches.' + id) || '{}').list || []).map(x => x.id);
+    const sh = Object.keys(localStorage).filter(k => k.indexOf('yagobi.mshown.' + id + '|') === 0).map(k => localStorage.getItem(k)).join(' ');
+    return { id: id, rec: L.indexOf('2026-08-15|케임브리지|' + a) >= 0, shown: sh.indexOf('2026-08-15|케임브리지|0-2') >= 0 }; }, CLUB);
+  ok('J', /#r2026-07-13$/.test(r.id) && r.rec && r.shown, 'new career instant result → own record + result card: ' + JSON.stringify(r));
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
