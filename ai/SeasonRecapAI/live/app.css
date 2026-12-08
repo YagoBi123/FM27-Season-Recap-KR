@@ -11386,3 +11386,6 @@ html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(e
 .dk-wslot .shp6 .mx-p .mx-f { position: relative; }
 .dk-wslot .shp6 .mx-p .mx-f .mx-pos { display: none; }   /* the half-width match card is too tight for a tag (they overlap the next man); the spot says the position */
 .mx-pitch.cmp .mx-p { transform: translate(-50%, -40px); }   /* pos-badge-v1: anchored on the photo, so a man with no goals/assists line sits level with his row */
+/* out-bench-v1: the men taken off sit below the eleven, under their own small heading (same look as 후보) */
+.mtc-men .mtc-outh { margin: 8px 0 4px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 800; color: var(--muted); }
+.mtc-men .mtc-outh small { font-weight: 600; margin-left: 4px; }
