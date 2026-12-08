@@ -181,7 +181,9 @@ namespace SeasonReview
             // The "human" context wants the manager (a person): read him first so the lists below find him.
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = "Human", Item = new Spec { CaptureHuman = true }.Value("Name"), MaxItems = 1 });
             spec.Object(SeasonSpec.Team, us, "Us");
-            spec.Object(SeasonSpec.Division, new Spec().Value("Name").List("XGStats", new Spec().Value("Team.Name", "ActualValue", "EstimatedValue", "ActualValue.PropertyValue", "EstimatedValue.PropertyValue"), 30, "XGStats"), "League");
+            spec.Object(SeasonSpec.Division, new Spec().Value("Name").List("XGStats", new Spec().Value("Team.Name", "Position", "XGPosition",
+                "XGGoals.ActualValue", "XGGoals.EstimatedValue", "XGGoalsAgainst.ActualValue", "XGGoalsAgainst.EstimatedValue",
+                "XGPoints.ActualValue", "XGPoints.EstimatedValue", "XGGoals.ActualValue.PropertyValue", "XGGoals.EstimatedValue.PropertyValue"), 30, "XGStats"), "League");
             return spec;
         }
 
