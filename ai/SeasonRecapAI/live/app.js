@@ -44,6 +44,67 @@
     }, true);
   })();
 
+  // dlg-care-v1 (jacob 12-08 22:38 "팝업 조작"): every window (tw-ov · diag-ov · …-ov) gets the same keyboard care in one place —
+  // role=dialog, focus moves into it, Tab stays inside, Esc (cons-esc-v1 above) closes, and on close the focus goes back to the button
+  // that opened it (found again by its data-* attribute if the screen redrew). The box already scrolls (max-height) on short windows.
+  (function () {
+    var tokOv = /(^|-)ov$/, lastPtr = null, LIVE = [];
+    var FOC = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+    function isOv(n) { if (!n || n.nodeType !== 1) return false; for (var i = 0; i < n.classList.length; i++) if (tokOv.test(n.classList[i])) return true; return false; }
+    function key(e) { if (!e || !e.attributes) return null; for (var i = 0; i < e.attributes.length; i++) { var a = e.attributes[i]; if (/^data-/.test(a.name) && a.value.length < 80) return [a.name, a.value]; } return e.id ? ['id', e.id] : null; }
+    function vis(e) { return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); }
+    document.addEventListener('pointerdown', function (e) { lastPtr = null; try { for (var q = e.target; q && q !== document.body; q = q.parentElement) { if (q.matches('button,a,summary,[role="button"],[tabindex]') || [].some.call(q.attributes, function (x) { return /^data-/.test(x.name); })) { lastPtr = q; break; } } } catch (er) { } }, true);
+    function opened(ov) {
+      if (ov._dlg) return; ov._dlg = 1;
+      var a = document.activeElement, op = a && a !== document.body && !ov.contains(a) ? a : lastPtr;
+      ov._op = op; ov._opk = key(op); LIVE.push(ov);
+      var box = ov.querySelector('.tw-box, [role="dialog"]') || ov.firstElementChild || ov;
+      if (!box.getAttribute('role')) box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true'); if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
+      if (!box.getAttribute('aria-label') && !box.getAttribute('aria-labelledby')) { var h = box.querySelector('h2, h3, .cb-kicker'); if (h) box.setAttribute('aria-label', (h.textContent || '').trim().slice(0, 60)); }
+      setTimeout(function () { try { if (ov.isConnected && !ov.contains(document.activeElement)) box.focus({ preventScroll: true }); } catch (e) { } }, 40);
+    }
+    function closed(ov) {
+      var i = LIVE.indexOf(ov); if (i < 0) return; LIVE.splice(i, 1); ov._dlg = 0;
+      var a = document.activeElement; if (a && a !== document.body && a.isConnected && !ov.contains(a)) return;   // the user already moved on
+      var op = ov._op, k = ov._opk;
+      if ((!op || !op.isConnected || !vis(op)) && k) { try { op = k[0] === 'id' ? document.getElementById(k[1]) : document.querySelector('[' + k[0] + '="' + (window.CSS && CSS.escape ? CSS.escape(k[1]) : k[1]) + '"]'); } catch (e) { op = null; } }
+      var top = LIVE[LIVE.length - 1];
+      if (top && top.isConnected) { var b = top.querySelector('[role="dialog"]') || top; try { b.focus({ preventScroll: true }); } catch (e) { } return; }
+      if (op && op.isConnected && vis(op)) try { if (op.tabIndex < 0 && !op.hasAttribute('tabindex')) op.setAttribute('tabindex', '-1'); op.focus({ preventScroll: true }); } catch (e) { }
+    }
+    // windows are found right after a click / key (they open from one) and on every 1.5 s while any is open — no page-wide observer,
+    // so live match redraws cost nothing here.
+    function scan() {
+      try {
+        [].forEach.call(document.querySelectorAll('[class*="-ov"]'), function (n) { if (!n._dlg && isOv(n) && vis(n) && getComputedStyle(n).position === 'fixed') opened(n); });
+        LIVE.slice().forEach(function (n) { if (!n.isConnected || n.hidden || !vis(n)) closed(n); });
+        if (LIVE.length && !scan.t) scan.t = setInterval(function () { scan(); if (!LIVE.length) { clearInterval(scan.t); scan.t = 0; } }, 1500);
+      } catch (e) { }
+    }
+    ['click', 'keydown'].forEach(function (k) { document.addEventListener(k, function () { setTimeout(scan, 60); setTimeout(scan, 400); }, true); });
+    try {
+      // the player drawer is not an -ov window: it is shown / hidden in place
+      var dr = document.getElementById('drawer');
+      if (dr) new MutationObserver(function () { if (!dr.hidden && !dr._dlgOn) { dr._dlgOn = 1; var a = document.activeElement; dr._op = a && a !== document.body && !dr.contains(a) ? a : lastPtr; dr._opk = key(dr._op); dr._dlg = 1; LIVE.push(dr); if (!dr.hasAttribute('tabindex')) dr.tabIndex = -1; setTimeout(function () { try { if (!dr.contains(document.activeElement)) dr.focus({ preventScroll: true }); } catch (e) { } }, 40); } else if (dr.hidden && dr._dlgOn) { dr._dlgOn = 0; closed(dr); } }).observe(dr, { attributes: true, attributeFilter: ['hidden'] });
+    } catch (e) { }
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
+      var a = document.activeElement; if (a && /^(input|textarea|select)$/i.test(a.tagName) && a.value) return;
+      var ov = LIVE[LIVE.length - 1]; if (!ov) return;
+      setTimeout(function () { try { if (!ov.isConnected || ov.hidden || !vis(ov) || ov.id === 'drawer') return; var x = ov.querySelector('.tw-x, .cb-x, [data-close], [aria-label*="닫기"]'); if (x) x.click(); } catch (er) { } }, 0);   // its own Esc (if any) ran first
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return; var ov = LIVE[LIVE.length - 1]; if (!ov || !ov.isConnected) return;
+      var f = [].filter.call(ov.querySelectorAll(FOC), vis); if (!f.length) { e.preventDefault(); return; }
+      var a = document.activeElement, i = f.indexOf(a);
+      if (!ov.contains(a)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); return; }
+      if (e.shiftKey && (i === 0 || i < 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    }, true);
+    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[class*="-ov"] :is(button,a,summary,input,select,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
+  })();
+
   // ── helpers ────────────────────────────────────────────────
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
