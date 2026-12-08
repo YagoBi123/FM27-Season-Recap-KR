@@ -10984,3 +10984,9 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .gs-mid .gm-note{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:7px;min-width:0;max-width:100%}.gs-mid .gm-note b{flex:0 1 auto;font-size:17px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.gs-mid .gm-note em{font-style:normal;font-size:inherit;font-weight:inherit;color:#c77dff}.gs-mid .gm-note i{flex:0 10 auto;font-style:normal;font-size:13.5px;color:#b9b3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.gs-note .gm-k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gs-mid .gm-note.lg b{font-size:15px}
 .gs-mid .gm-note:not(.lg) b{flex:none}
+
+/* wrap2-v1 (jacob 12-09 00:03 KST "자막 2줄들 짤린다"): a long chat line wraps onto a second line instead of ending in …; a third line would still be cut */
+#ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m.st-bj,#ovFan .ov-fan .ovf-rl .fc-m.st-mgr{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;white-space:normal!important;overflow:hidden;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere}
+#ovFan .ov-fan .ovf-rl .fc-m.don{display:block!important;-webkit-line-clamp:none!important}#ovFan .ov-fan .ovf-rl .fc-m.don .fc-t{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+/* other-fit-v1: a chip never spills sideways: its words shrink with … before the number does */
+.gs-mid .gm-chip em{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-mid .gm-chip b{flex:none}
