@@ -102,7 +102,7 @@
       if (e.shiftKey && (i === 0 || i < 0)) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     }, true);
-    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[class*="-ov"] :is(button,a,summary,input,select,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
+    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[class*="-ov"] :is(button,a,summary,select,[tabindex]:not(input)):focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
   })();
 
   // ── helpers ────────────────────────────────────────────────
