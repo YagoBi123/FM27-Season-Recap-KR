@@ -92,9 +92,9 @@ const U = 'http://127.0.0.1:' + PORT;
   const vis = () => ov.evaluate(() => !!document.querySelector('#ovFan .ov-fan .fc-m'));
   await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); YG.ov3.gsLive(d, Date.now()); });   // a clip was on just now
   const v0 = await vis(), f1 = await ov.evaluate(() => YG.ov3.fl({ n: 9001, t: '69:10', o: 0, h: 0, r: 0, p: 0 })), v1 = await vis(), f2 = await ov.evaluate(() => YG.ov3.fl({ n: 9002, t: '69:10', o: 0, h: 0, r: 0, p: 0 })), v2 = await vis();
-  const gsAway = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(), now = Date.now(), a = YG.ov3.gsLive(d, now); return [a ? 1 : 0]; });
+  const gsAway = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(), now = Date.now(), a = YG.ov3.gsLive(d, now); return [a ? 1 : 0, document.querySelector('#ovFan .ovf-chip') ? 1 : 0]; });
   const f3 = await ov.evaluate(() => YG.ov3.fl({ n: 9003, t: '69:10', o: 0, h: 1, r: 0, p: 1 })), v3 = await vis();
-  ok('F1', v0 && !f1.away && v1 && f2.away && !v2 && gsAway[0] === 1, 'FM이 멈추면(전술 변화 등) 두 번째 신호에서 채팅은 바로 숨고 (한 번 깜박인 신호로는 안 숨음), 위쪽 정보창은 남음 ' + JSON.stringify(gsAway));
+  ok('F1', v0 && !f1.away && v1 && f2.away && !v2 && gsAway[0] === 0 && gsAway[1] === 0, 'FM이 멈추면(전술 · 선수단 · 교체 화면) 두 번째 신호에서 채팅 · 위쪽 정보창 · 안내 띠 모두 숨음 (한 번 깜박인 신호로는 안 숨음) ' + JSON.stringify(gsAway));
   ok('F2', !f3.away && f3.on3d && v3, '경기 화면으로 돌아오면 기다리지 않고 바로 다시 나옴');
   // chat-glide-v1: 새 줄은 한 줄씩, 띠 전체가 부드럽게 밀려 올라감 (깜박임 없음)
   const GL = await st.evaluate(async () => { const mk = n => { let h = ''; for (let i = 0; i < n; i++) h += '<div class="fc-m"><b class="fc-n">팬' + i + '</b> <span class="fc-t">말 ' + i + '</span></div>'; return '<div class="ov-fan" style="--ovn:21"><div class="ovf-h"></div><div class="ovf-row ovf-alrow"><div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + h + '</div></div></div></div></div>'; };
