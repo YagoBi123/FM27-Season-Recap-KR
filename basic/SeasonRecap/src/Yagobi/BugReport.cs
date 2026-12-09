@@ -382,6 +382,8 @@ namespace Yagobi
                 foreach (var s in Secrets) text = s.Item1.Replace(text, s.Item2);
                 string pc = Environment.MachineName;
                 if (!string.IsNullOrEmpty(pc) && pc.Length >= 4) text = Regex.Replace(text, @"(?<![A-Za-z0-9])" + Regex.Escape(pc) + @"(?![A-Za-z0-9])", "(PC 이름)", RegexOptions.IgnoreCase);
+                // rpt-user-v2 (PC check 12-06: install logs had "(PC 이름)\<user>" from a DOMAIN\user line): the bare user name anywhere
+                if (!string.IsNullOrEmpty(user) && user.Length >= 3) text = Regex.Replace(text, @"(?<![A-Za-z0-9])" + Regex.Escape(user) + @"(?![A-Za-z0-9])", "(사용자)", RegexOptions.IgnoreCase);
             }
             catch (Exception) { }
             return text;

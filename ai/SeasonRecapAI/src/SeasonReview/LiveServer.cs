@@ -227,6 +227,24 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", ScoutDeep.Json);
                         return;
                     }
+                    if (path == "/api/scout/world")
+                    {
+                        // world-v1 🌍 전체 선수 훑기 (영입 AI): POST ?go=1&scope=nation|cont&age=34&c=<career> starts (or carries on) the
+                        // league walk, POST ?stop=1 stops it; GET returns progress, GET ?players=1 also the kept candidates (≤ 1,000).
+                        string WorldQ(string wk) { int wat = target.IndexOf((target.Contains("?" + wk + "=") ? "?" : "&") + wk + "=", StringComparison.Ordinal); return wat < 0 ? null : Uri.UnescapeDataString(target.Substring(wat + wk.Length + 2).Split('&')[0]); }
+                        if (method != "POST") ScoutWorld.CareerIs(WorldQ("c"));   // the page's career: another one drops the walk (no mixing of saves)
+                        if (method == "POST")
+                        {
+                            if (WorldQ("stop") == "1") ScoutWorld.Stop();
+                            else if (WorldQ("go") == "1")
+                            {
+                                int.TryParse(WorldQ("age") ?? "", System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int age);
+                                ScoutWorld.Start(WorldQ("scope") ?? "nation", age, WorldQ("c"));
+                            }
+                        }
+                        Send(stream, 200, "application/json; charset=utf-8", ScoutWorld.Json(WorldQ("players") == "1"));
+                        return;
+                    }
                     if (path == "/api/scout/filter")
                     {
                         // v5.20 AI 영입 추천 (①, 실험 기능, 기본 꺼짐): put the conditions into FM's own search screen.
@@ -455,6 +473,14 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
                 return;
             }
+            // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
+            // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
+            if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/v6-[a-z0-9-]{1,30}\\.css$"))
+            {
+                SendFile(stream, path.Substring(1), "text/css; charset=utf-8");
+                return;
+            }
             switch (path)
             {
                 case "/":
@@ -472,6 +498,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
+                        + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl : "") + "}");
                     return;
                 case "/api/compat":
@@ -480,6 +507,9 @@ namespace SeasonReview
                 case "/api/live":
                     LiveHub.Touch();
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
+                    return;
+                case "/api/club":   // no-club-v1
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.NoClubJson);
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());
@@ -550,7 +580,7 @@ namespace SeasonReview
             byte[] bytes = null;
             try
             {
-                string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                string folder = Plugin.Folder;
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
                 if (file != null && File.Exists(file)) bytes = File.ReadAllBytes(file);
             }

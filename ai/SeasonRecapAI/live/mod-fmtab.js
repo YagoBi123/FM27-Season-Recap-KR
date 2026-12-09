@@ -1,0 +1,165 @@
+/* Yagobi 6 — FM-order tables (mod-fmtab.js), loaded on demand with loadMod('fmtab'). Nothing runs at startup.
+   jacob 2026-12-04: screens people know from FM keep FM's column order, short names and zone colours, and Yagobi
+   adds what FM does not show. These extras are ▲▼ since the last round, the last 5, the projected finish, a one-line
+   gap summary, a win chance for each fixture, and contract or injury notes.
+   YG.mods.fmtab.table(kind, d, opts) → HTML ('' outside body.v6). kind: 'league' | 'squad' | 'fixtures'.
+     opts.around = N   league: only N rows either side of us (plus the top and the zone edges), for small cards.
+     opts.limit = N    fixtures: rows per list.
+   Numbers come only from the shared ones (one calculator). The projected finish uses the app's cached getSim(d) (YG_IN) and a fixture's win
+   chance uses YG.winRates/winAt at minute 0 (league games). Where those are not exported the column is simply left out, and this file does
+   no maths of its own. ▲▼ compares with the table kept from before our last game (localStorage yagobi.fmtab.prev, ~1KB). */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function on() { return document.body.classList.contains('v6'); }
+  var ZC = { champion: '#e8c547', up: '#36c98a', europe: '#4f8dff', europe2: '#8c6cff', europe3: '#2bb5b0', playoff: '#f0a040', down: '#ff5a5a' };
+  var ZN = { champion: '우승', up: '자동 승격', europe: '유럽 대항전', europe2: '유럽 대항전 2', europe3: '유럽 대항전 3', playoff: '플레이오프', down: '강등' };
+  var ORDER = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', '', 'down'];
+
+  var CSS = [
+    'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}',
+    'body.v6 .fmt th{font-size:11px;font-weight:700;color:var(--faint);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}',
+    'body.v6 .fmt td{padding:0 6px;height:28px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}',
+    'body.v6 .fmt :is(th,td).l{text-align:left}',
+    'body.v6 .fmt td.z{width:3px;padding:0}body.v6 .fmt td.z i{display:block;width:3px;height:20px;border-radius:2px}',
+    'body.v6 .fmt td.ps{width:34px;color:var(--muted);font-weight:700;text-align:left}',
+    'body.v6 .fmt td.ps em{font-style:normal;font-size:9.5px;margin-left:3px}',
+    'body.v6 .fmt .up{color:var(--ok)}body.v6 .fmt .dn{color:var(--bad)}',
+    '.fcr{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px 7px -3px 0;vertical-align:middle}.fcr img{position:absolute;inset:0;width:18px;height:18px;object-fit:contain}.fcr i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;background:var(--soft);color:var(--muted)}',
+    'body.v6 .fmt td.tm{font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis}',
+    'body.v6 .fmt td.pt{font-weight:800;color:var(--ink)}',
+    'body.v6 .fmt.fmt tbody tr.me td{background:rgba(var(--acc-rgb),.12)}body.v6 .fmt tr.me td.tm{font-weight:800}',
+    'body.v6 .fmt tr.cut td{border-bottom:1px dashed var(--faint)}',
+    'body.v6 .fmt tr.gap td{height:14px;text-align:center;color:var(--faint);font-size:10px}',
+    'body.v6 .fmt .fm{display:inline-flex;gap:2px}body.v6 .fmt .fm b{width:15px;height:15px;line-height:15px;text-align:center;font-size:9px;font-weight:800;color:#fff;border-radius:2px}',
+    'body.v6 .fmt .fm .W{background:var(--win)}body.v6 .fmt .fm .D{background:var(--draw)}body.v6 .fmt .fm .L{background:var(--loss)}',
+    'body.v6 .fmt td.pj{color:var(--faint)}body.v6 .fmt td.pj b{color:var(--ink)}',
+    'body.v6 .fmt .tg{font-size:10.5px;font-weight:700;margin-left:6px}',
+    'body.v6 .fmt td.rs b{display:inline-block;min-width:44px;text-align:center;font-weight:800;padding:1px 0;border-radius:3px;color:#fff}',
+    'body.v6 .fmt .rt{display:inline-block;min-width:32px;text-align:center;font-weight:750;padding:1px 0;border-radius:3px;background:var(--soft)}',
+    'body.v6 .fmt .rt.g{color:var(--ok)}body.v6 .fmt .rt.h{background:var(--ok);color:var(--uin7, #06140c)}',
+    'body.v6 .fmt-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted);padding:7px 2px 0}',
+    'body.v6 .fmt-n span{display:inline-flex;align-items:center;gap:5px}body.v6 .fmt-n i{display:inline-block;width:3px;height:11px;border-radius:2px}',
+    'body.v6 .fmt-n b{color:var(--ink)}body.v6 .fmt-n .r{margin-left:auto}',
+    'body.v6 :is(.fmt-fx,.fmt-rs) td.tm{width:34%}',
+    'body.v6 .fmt-h{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 2px}'
+  ].join('\n');
+  function css() { if (document.getElementById('fmtab-css')) return; var s = document.createElement('style'); s.id = 'fmtab-css'; s.textContent = CSS; document.head.appendChild(s); }
+
+  /* ▲▼: positions from before our last game. Saved when the number of games we have played changes. */
+  function moves(d, rows) {
+    var me = rows.filter(function (r) { return r.mine; })[0], key = 'yagobi.fmtab.prev', P = null;
+    try { P = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { P = null; }
+    var tag = (d.season || '') + '|' + (d.division || ''), cur = {};
+    rows.forEach(function (r) { cur[r.team] = r.pos; });
+    if (!P || P.tag !== tag) P = { tag: tag, played: me ? me.played : 0, now: cur, prev: null };
+    else if (me && me.played !== P.played) P = { tag: tag, played: me.played, now: cur, prev: P.now };
+    else P.now = cur;
+    try { localStorage.setItem(key, JSON.stringify(P)); } catch (e) { }
+    return P.prev || {};
+  }
+  function sim(d) { try { var g = typeof Y.getSim === 'function' ? Y.getSim : (typeof window.YG_IN === 'function' ? (window.YG_IN() || {}).getSim : null); return g ? g(d) : null; } catch (e) { return null; } }   // the same cached season sim as 시즌 예측
+  function form(f, n) { f = String(f || '').slice(0, n || 5).split('').reverse(); return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
+
+  function league(d, o) {
+    var rows = (d.table || []).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.zone = r.zone || ''; return o; }).sort(function (a, b) { return a.pos - b.pos; });
+    if (!rows.length) return '';
+    var prev = moves(d, rows), S = sim(d), likely = {};
+    (S || []).forEach(function (r) { likely[r.team] = r.likely; });
+    var hasSim = !!S, me = rows.filter(function (r) { return r.mine; })[0];
+    var show = rows;
+    if (o.around && me) {
+      var keep = {}; rows.forEach(function (r, i) { if (i < 1 || Math.abs(r.pos - me.pos) <= o.around || (r.pos < me.pos && ((rows[i + 1] && rows[i + 1].zone !== r.zone) || (rows[i - 1] && rows[i - 1].zone !== r.zone)))) keep[r.pos] = 1; });
+      show = rows.filter(function (r) { return keep[r.pos]; });
+    }
+    var cols = 11 + (hasSim ? 1 : 0) + 1, last = 0;
+    var h = '<table class="fmt fmt-lg"><thead><tr><th></th><th class="l">순위</th><th class="l">팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득점</th><th>실점</th><th>득실</th><th>승점</th><th class="l">최근 5</th>' + (hasSim ? '<th title="야고비 시즌 전망(1만 번 시뮬레이션)에서 가장 많이 나온 최종 순위">예상</th>' : '') + '</tr></thead><tbody>';
+    show.forEach(function (r, i) {
+      if (last && r.pos > last + 1) h += '<tr class="gap"><td colspan="' + cols + '">· · ·</td></tr>';
+      last = r.pos;
+      var nx = rows[rows.indexOf(r) + 1], cut = nx && nx.zone !== r.zone;
+      var was = prev[r.team], mv = was && was !== r.pos ? (was > r.pos ? '<em class="up" title="' + was + '위에서">▲</em>' : '<em class="dn" title="' + was + '위에서">▼</em>') : '';
+      var lk = likely[r.team], gd = r.gd != null ? r.gd : (r.gf - r.ga);
+      h += '<tr class="' + (r.mine ? 'me ' : '') + (cut ? 'cut' : '') + '"><td class="z">' + (ZC[r.zone] ? '<i style="background:' + ZC[r.zone] + '" title="' + esc(ZN[r.zone] || '') + '"></i>' : '') + '</td>' +
+        '<td class="ps">' + r.pos + mv + '</td><td class="l tm">' + cr(r.logo, r.team) + esc(r.team) + '</td><td>' + r.played + '</td><td>' + r.won + '</td><td>' + r.drawn + '</td><td>' + r.lost + '</td><td>' + r.gf + '</td><td>' + r.ga + '</td><td>' + (gd > 0 ? '+' : '') + gd + '</td><td class="pt">' + r.points + '</td>' +
+        '<td class="l">' + form(r.form) + '</td>' + (hasSim ? '<td class="pj">' + (lk ? (lk === r.pos ? lk + '위' : '<b>' + lk + '위</b>') : '–') + '</td>' : '') + '</tr>';
+    });
+    h += '</tbody></table>';
+    // legend + one-line gap summary (points only, no forecast maths here)
+    var zs = []; rows.forEach(function (r) { if (r.zone && zs.indexOf(r.zone) < 0) zs.push(r.zone); });
+    var gapTx = '';
+    if (me) {
+      var better = null, worse = null;
+      for (var i = me.pos - 2; i >= 0; i--) if (rows[i].zone !== me.zone && ORDER.indexOf(rows[i].zone) < ORDER.indexOf(me.zone || '')) { better = rows[i]; break; }
+      for (var j = me.pos; j < rows.length; j++) if (rows[j].zone !== me.zone) { worse = rows[j]; break; }
+      var a = [];
+      if (better) a.push((ZN[better.zone] ? ZN[better.zone] + '권' : better.pos + '위') + '까지 승점 <b>' + Math.max(0, better.points - me.points) + '</b>');
+      else if (me.pos > 1) a.push('1위와 승점 <b>' + (rows[0].points - me.points) + '</b> 차');
+      if (worse) a.push(worse.pos + '위와 <b>' + (me.points - worse.points > 0 ? '+' : '') + (me.points - worse.points) + '</b>');
+      if (likely[me.team]) a.push('예상 최종 <b>' + likely[me.team] + '위</b>');
+      gapTx = a.join(' · ');
+    }
+    h += '<div class="fmt-n">' + zs.map(function (z) { return '<span><i style="background:' + ZC[z] + '"></i>' + esc(ZN[z]) + '</span>'; }).join('') + (gapTx ? '<span class="r">우리 · ' + gapTx + '</span>' : '') + '</div>';
+    return h;
+  }
+
+  function yrs(c) { var m = /^(\d{4})-(\d{2})/.exec(String(c || '')); return m ? m[1] + '.' + m[2] : '–'; }
+  function soon(c, d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(c || '')), g = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d.gameDate || '')); if (!m || !g) return false; return (new Date(+m[1], +m[2] - 1, +m[3]) - new Date(+g[1], +g[2] - 1, +g[3])) / 864e5 < 365; }
+  function rt(v) { return v ? '<span class="rt ' + (v >= 7.5 ? 'h' : v >= 7 ? 'g' : '') + '">' + v.toFixed(2) + '</span>' : '–'; }
+  function value(p) { return p.valueMin && p.valueMax ? (p.valueMin === p.valueMax ? p.valueMin : p.valueMin + ' – ' + p.valueMax) : (p.valueMin || p.valueMax || '–'); }
+  function squad(d) {
+    var ps = (d.squad || []).slice(); if (!ps.length) return '';
+    ps.sort(function (a, b) { return (a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
+    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th>출전</th><th>골</th><th>도움</th><th>평균 평점</th><th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
+    ps.forEach(function (p) {
+      var note = [];
+      if (p.injured) note.push('<span class="dn">부상</span>');
+      if (soon(p.contract, d)) note.push('<span class="dn">계약 1년 이내</span>');
+      if (p.apps && p.minutes / Math.max(1, p.apps) < 30) note.push('<span>교체 위주</span>');
+      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td>' + (p.apps || 0) + (p.apps > p.starts ? ' <span style="color:var(--faint)">(' + (p.apps - p.starts) + ')</span>' : '') + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td><td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  // small crest from the user's FM logo pack (/img/club/<id>); no logo → first letter badge. Opponents are looked up in the table.
+  function cr(id, name) { return '<span class="fcr"><i>' + esc(String(name || '?').charAt(0)) + '</i>' + (id != null ? '<img src="/img/club/' + encodeURIComponent(id) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; }
+  function logoOf(d, team) { var r = (d.table || []).filter(function (x) { return x.team === team; })[0]; return r && r.logo != null ? r.logo : null; }
+  function md(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '.' + (+m[2]) : '';   /* cons-date-v1 */ }
+  // kick-off chance from the ONE model in app.js (YG.winRates/winAt); league games only, like the 경기 중 %
+  function odds(d, f) {
+    try {
+      if (typeof Y.fxOdds === 'function') return Y.fxOdds(d, f);
+      if (typeof Y.matchOdds === 'function' && typeof Y.strengths === 'function') { var us0 = typeof Y.myTeamName === 'function' ? Y.myTeamName(d) : d.club, o0 = us0 && f.opp ? Y.matchOdds(Y.strengths(d) || { map: {} }, us0, f.opp, !!f.home) : null; if (o0) return { win: o0.win, draw: o0.draw, loss: o0.loss }; }   // cons-odds-v1 (6.0.1): same pre-match % as 홈 · 신문 · 매치데이
+      if (typeof Y.winRates !== 'function' || typeof Y.winAt !== 'function' || f.league === false) return null;
+      var us = typeof Y.myTeamName === 'function' ? Y.myTeamName(d) : d.club; if (!us || !f.opp) return null;
+      var m = f.home ? { home: us, away: f.opp } : { home: f.opp, away: us }, a = Y.winAt(Y.winRates(d, m, !!f.home), 0, 0, 0, 0, 0, null, null);
+      return { win: a[0], draw: a[1], loss: a[2] };
+    } catch (e) { return null; }
+  }
+  function fixtures(d, o) {
+    var lim = o.limit || 8, nx = (d.next || []).slice(0, lim), rc = (d.recent || []).slice(0, lim), h = '';
+    if (nx.length) {
+      var anyOdds = nx.some(function (f) { return !!odds(d, f); });
+      h += '<div class="fmt-h">다가오는 경기</div><table class="fmt fmt-fx"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th>' + (anyOdds ? '<th title="야고비 계산기">이길 확률</th>' : '') + '<th class="l">지난 맞대결</th></tr></thead><tbody>' +
+        nx.map(function (f) {
+          var q = odds(d, f), mt = (f.meetings || [])[0];
+          return '<tr><td class="l" style="color:var(--muted)">' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, f.opp), f.opp) + esc(f.opp) + '</td><td class="l">' + (f.home ? '홈' : '원정') + '</td>' + (anyOdds ? '<td>' + (q && q.win != null ? Math.round(q.win * 100) + '%' : '–') + '</td>' : '') + '<td class="l">' + (mt ? '<b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> <span style="color:var(--faint)">' + md(mt.date) + ' ' + (mt.home ? '홈' : '원정') + '</span>' : '<span style="color:var(--faint)">–</span>') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    if (rc.length) {
+      h += '<div class="fmt-h">지난 결과</div><table class="fmt fmt-rs"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th><th class="l">결과</th></tr></thead><tbody>' +
+        rc.map(function (g) { var c = g.res === 'W' ? 'var(--win)' : g.res === 'L' ? 'var(--loss)' : 'var(--draw)'; return '<tr><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, g.opp), g.opp) + esc(g.opp) + '</td><td class="l">' + (g.home ? '홈' : '원정') + '</td><td class="rs l"><b style="background:' + c + '">' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + ' ' + g.gf + '-' + g.ga + '</b></td></tr>'; }).join('') + '</tbody></table>';
+    }
+    return h;
+  }
+
+  function table(kind, d, opts) {
+    if (!on() || !d) return '';
+    css();
+    try { return kind === 'league' ? league(d, opts || {}) : kind === 'squad' ? squad(d) : kind === 'fixtures' ? fixtures(d, opts || {}) : ''; }
+    catch (e) { try { console.warn('fmtab', e); } catch (x) { } return ''; }
+  }
+  Y.mods = Y.mods || {};
+  Y.mods.fmtab = { table: table };
+})();

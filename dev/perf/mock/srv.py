@@ -31,18 +31,31 @@ def match(c):
         p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == 'h'),
              'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
         if i == 6 and mn >= 38: p['yellow'] = True
-        if i >= 11 and not (i == 11 and mn >= 62): continue
+        if c.get('more') and mn >= 3: p.update(shots=(i * 3 + mn // 20) % 4 if i > 4 else 0, passes=20 + (i * 7 + mn) % 30, passesOk=16 + (i * 5 + mn) % 22, keyPasses=(i + mn // 30) % 3, tackles=(i * 2 + mn // 15) % 5, saves=(mn // 25) if i == 0 else 0)
+        if c.get('subs'):   # ctl 'subs' (mtc-rep-v1): 10 off at 62 for 11; 11 off at 78 for 12 (a sub taken off); 3 off at 70 for 13
+            if i == 10 and mn >= 62: p['off'] = 62
+            if i == 11 and mn >= 78: p['off'] = 78
+            if i == 3 and mn >= 70: p['off'] = 70
+            if (i == 12 and mn < 78) or (i == 13 and mn < 70) or i > 13: continue
+            if i == 12: p['on'] = 78
+            if i == 13: p['on'] = 70
+        if i >= 11 and not (i == 11 and mn >= 62) and not (c.get('subs') and i in (12, 13)): continue
         if i == 11: p['on'] = 62
         men.append(p)
     them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
     xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
-    return {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
-            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93, 'mineHome': True,
+    if c.get('flip'): xg, oxg = xg * 0.4, oxg * 2.2   # ctl 'flip': the other side dominates (half-time advice checks)
+    r = {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
+            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93 or bool(c.get('fakedone')), 'mineHome': True,   # fakedone: FM's stale HasResult at kick-off (done-gate-v1)
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
-            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': mn // 6, 'TotalPossession': 57}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': mn // 9, 'TotalPossession': 43},
+            'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+    if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
+        r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
+        r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    return r
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
@@ -66,6 +79,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                 lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
             return self.j(d)
+        if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
@@ -75,9 +89,22 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0); b = self.rfile.read(n).decode('utf-8', 'replace')
+        if self.path.startswith('/api/scout/world'):   # world-v1: go → scan, stop → stop (the test writes the rest into world.json)
+            w = self.world(False, True)
+            if 'go=1' in self.path: w.update(state='scan', why=None, pct=w.get('pct') or 0)
+            if 'stop=1' in self.path: w.update(state='stop', why='user')
+            json.dump(w, open(os.path.join(RUN, 'world.json'), 'w'), ensure_ascii=False)
+            return self.j(self.world(False))
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
         return self.j({'ok': True})
+    def world(self, players, raw=False):
+        try: w = json.load(open(os.path.join(RUN, 'world.json'), encoding='utf-8'))
+        except Exception: w = {'state': 'idle', 'why': None, 'pct': 0, 'leagues': 0, 'kept': 0, 'seen': 0, 'at': 0}
+        if raw: return w
+        if not players: w.pop('players', None)
+        else: w.setdefault('players', [])
+        return w
     def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
     def raw(self, b, t):
         self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)

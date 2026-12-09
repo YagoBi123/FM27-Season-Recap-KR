@@ -180,13 +180,27 @@ def title_of(ver):
     return '🩹 v%s Hotfix · %s' % (ver['v'], ver['title'])
 
 
-def download_md(v):
+def download_md(v, repo=''):
     # jacob 2026-12-03: people landing on the release page did not know which of the 6 files to take.
+    # latest-link-v1 (12-07, Heffem 공부 ⑤-가): Yagobi-Setup.exe is the same file without the number, so one link
+    # (…/releases/latest/download/Yagobi-Setup.exe) always gives the newest. The updaters only take the numbered name.
+    fixed = '%s/releases/latest/download/Yagobi-Setup.exe' % repo if repo else ''
     return ['> ### 👉 받을 파일: **`Yagobi-Setup-v%s.exe`** 하나만' % v,
             '> 아래 **Assets**에서 `Yagobi-Setup-v%s.exe`를 받아 실행하면 끝이에요. 이미 쓰고 있다면 받을 필요 없이 야고비 위쪽 **업데이트** 버튼을 누르세요.' % v,
             '>',
-            '> 나머지는 받지 않아도 돼요: zip 2개(`…-AI-v%s.zip` · `…-Basic-v%s.zip`)는 야고비 안 업데이트가 쓰는 파일이고, Source code는 개발용이에요.' % (v, v),
+            '> 나머지는 받지 않아도 돼요: `Yagobi-Setup.exe`는 번호만 뺀 같은 파일(항상 최신 링크용)%s, zip 2개(`…-AI-v%s.zip` · `…-Basic-v%s.zip`)는 야고비 안 업데이트가 쓰는 파일이고, Source code는 개발용이에요.' % (' · ' + fixed if fixed else '', v, v),
             '']
+
+
+def news_of(ver):
+    """latest-link-v1: the one-line news = the version's 'news' if set, else its first fragment (new → better → fix)."""
+    if ver.get('news'):
+        return ver['news']
+    for t in ORDER:
+        for x in ver['items']:
+            if x['type'] == t:
+                return ('%s %s' % (x.get('icon', ''), x['title'])).strip()
+    return ''
 
 
 def release_md(doc, v):
@@ -195,7 +209,9 @@ def release_md(doc, v):
     if i is None:
         die('changelog.json 에 v%s 가 없어요' % v)
     ver, repo = vers[i], doc.get('repo', '').rstrip('/')
-    L = download_md(v) + ['## %s' % title_of(ver), '']
+    L = download_md(v, repo) + ['## %s' % title_of(ver), '']
+    if news_of(ver):
+        L += ['📣 **한 줄 소식** · %s' % news_of(ver), '']
     if ver.get('intro'):
         L += [ver['intro'], '']
     L += [badges_md(ver['items']), '']

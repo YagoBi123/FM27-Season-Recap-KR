@@ -104,6 +104,8 @@ namespace SeasonReview
         public string ValueMin, ValueMax;
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
+        /// <summary>world-v1: the top of FM's public value range (TransferValueRangeMaxValue, never the hidden exact value); score only.</summary>
+        public double? ValueSort;
         public bool? BeingScouted;
         /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
         public bool? Injured;
@@ -830,16 +832,97 @@ namespace SeasonReview
             }
             return into;
         }
+        /// <summary>world-v1 🌍: the leagues listed by <see cref="SeasonSpec.BuildWorldComps"/>, ours first, then our country's
+        /// (FM's order: top division first), then the continent's by reputation (at most <see cref="ScoutWorld.MaxAbroad"/>).</summary>
+        public static List<ScoutWorld.Comp> ReadWorldComps(GameRecord r, out int ownRep, out long? ownClubId)
+        {
+            var comps = new List<ScoutWorld.Comp>();
+            ownRep = Int(r.Get(SeasonSpec.Division + ".Reputation")) ?? 0;
+            ownClubId = TrophyPack.DatabaseId(r.Get(SeasonSpec.Club + ".UniqueId"));
+            string ownName = Text(r.Get(SeasonSpec.Division + ".Name"));
+            string ownNation = null;
+            comps.Add(new ScoutWorld.Comp { kind = "mine", name = ownName ?? "?", rep = ownRep });
+            var seen = new HashSet<string>(StringComparer.Ordinal);   // nation + name: several countries have a "Premier League"
+            foreach (var (nationKey, listKey, g) in new[] { (SeasonSpec.WorldOwnNation, SeasonSpec.WorldOwnList, 1), (SeasonSpec.WorldOwnNation2, SeasonSpec.WorldOwnList2, 0) })
+            {
+                var nation = r.Items(nationKey).FirstOrDefault();
+                if (nation == null) continue;
+                ownNation ??= Text(nation.Get("Name"));
+                if (seen.Count == 0) seen.Add((ownNation ?? "") + "|" + (ownName ?? ""));
+                var list = nation.Items(listKey);
+                if (list.Count == 0) continue;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var name = Text(list[i].Get("Name"));
+                    if (name == null || !seen.Add((Text(list[i].Get("Nation.Name")) ?? ownNation ?? "") + "|" + name)) continue;
+                    comps.Add(new ScoutWorld.Comp { kind = "own", a = i, g = g, name = name, nation = Text(list[i].Get("Nation.Name")) ?? ownNation, rep = Int(list[i].Get("Reputation")) ?? 0 });
+                }
+                break; // the first form that answered is the one the chunks use
+            }
+            comps[0].nation = ownNation;
+            var abroad = new List<ScoutWorld.Comp>();
+            var cont = r.Items(SeasonSpec.WorldCont).FirstOrDefault();
+            if (cont != null)
+            {
+                var nations = cont.Items(SeasonSpec.WorldNations);
+                for (int n = 0; n < nations.Count; n++)
+                {
+                    string nn = Text(nations[n].Get("Name"));
+                    if (nn != null && nn == ownNation) continue;
+                    var lgs = nations[n].Items(SeasonSpec.WorldLeagues);
+                    for (int j = 0; j < lgs.Count; j++)
+                    {
+                        var name = Text(lgs[j].Get("Name"));
+                        if (name == null || seen.Contains((Text(lgs[j].Get("Nation.Name")) ?? nn ?? "") + "|" + name)) continue;
+                        abroad.Add(new ScoutWorld.Comp { kind = "cont", a = n, b = j, g = 1, name = name, nation = Text(lgs[j].Get("Nation.Name")) ?? nn, rep = Int(lgs[j].Get("Reputation")) ?? 0 });
+                    }
+                }
+            }
+            foreach (var c in abroad.OrderByDescending(c => c.rep).Take(ScoutWorld.MaxAbroad)) { if (seen.Add((c.nation ?? "") + "|" + c.name)) comps.Add(c); }
+            return comps;
+        }
+
+        /// <summary>world-v1 🌍: one chunk (see <see cref="SeasonSpec.BuildWorldChunk"/>): its players, how many teams the league has
+        /// (-1 when the game does not say), and how many teams this chunk read.</summary>
+        public static List<PlayerSeason> ReadWorldChunk(GameRecord r, bool table, out int teamsInLeague, out int teamsRead, out string compName)
+        {
+            var into = new List<PlayerSeason>();
+            teamsInLeague = -1; teamsRead = 0; compName = null;
+            GameRecord comp = r.Items(SeasonSpec.WorldComp).FirstOrDefault();
+            if (comp == null)
+                foreach (var holder in r.Items(SeasonSpec.WorldOwnNation).Concat(r.Items(SeasonSpec.WorldCont).SelectMany(c => c.Items(SeasonSpec.WorldNations))))
+                    if ((comp = holder.Items(SeasonSpec.WorldComp).FirstOrDefault()) != null) break;
+            if (comp == null) return into;
+            compName = Text(comp.Get("Name"));
+            IEnumerable<GameRecord> teams;
+            GameRecord counter;
+            if (table)
+            {
+                counter = comp.Items(SeasonSpec.WorldStages).FirstOrDefault();
+                teams = counter == null ? Enumerable.Empty<GameRecord>() : counter.Items(SeasonSpec.WorldTeams).SelectMany(row => row.Items(SeasonSpec.WorldTableTeam));
+            }
+            else { counter = comp; teams = comp.Items(SeasonSpec.WorldTeams); }
+            if (counter != null && Int(counter.Get("#n:" + SeasonSpec.WorldTeams)) is int n) teamsInLeague = n;
+            foreach (var t in teams)
+            {
+                teamsRead++;
+                ReadScoutItems(t.Items(SeasonSpec.WorldPlayers), into, 100000, byId: true);
+            }
+            return into;
+        }
+
         /// <summary>v5.19.1: one list of player records into the pool (names unique, at most max).</summary>
         private static bool _shortlistWarned;
-        private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max, bool focus = false)
+        private static void ReadScoutItems(IEnumerable<GameRecord> items, List<PlayerSeason> into, int max, bool focus = false, bool byId = false)
         {
             {
                 foreach (var p in items)
                 {
                     var name = Text(p.Get("Name"));
                     if (name == null) continue;
-                    var known = into.FirstOrDefault(x => x.Name == name);
+                    // world-v1: across a whole league two men can share a name, so the world walk tells players apart by id.
+                    long? pid = byId ? MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)) : null;
+                    var known = byId ? (pid == null ? null : into.FirstOrDefault(x => x.PersonId == pid)) : into.FirstOrDefault(x => x.Name == name);
                     if (known != null) { if (focus) known.Focus = true; continue; }
                     if (into.Count >= max) continue;
                     var player = new PlayerSeason
@@ -869,6 +952,7 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
+                    if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     try
                     {
                         player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));

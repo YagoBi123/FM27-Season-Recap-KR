@@ -48,7 +48,7 @@ namespace SeasonReview
                         }
                         catch (Exception) { e.Product = ""; e.Version = ""; }
                         e.Name = Path.GetFileNameWithoutExtension(e.Off ? f.Substring(0, f.Length - 4) : f);
-                        e.Self = string.Equals(Path.GetFullPath(f), Path.GetFullPath(typeof(Plugin).Assembly.Location), StringComparison.OrdinalIgnoreCase);
+                        e.Self = string.Equals(Path.GetFullPath(f), Path.GetFullPath(Path.Combine(Plugin.Folder ?? "", "SeasonRecapAI.dll")), StringComparison.OrdinalIgnoreCase);
                         list.Add(e);
                     }
                 }
@@ -151,7 +151,7 @@ namespace SeasonReview
                 if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) return "{\"ok\":false,\"error\":\"not found\"}";
                 bool off = full.EndsWith(".dll.off", StringComparison.OrdinalIgnoreCase);
                 if (!off && !full.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"not a plugin\"}";
-                if (string.Equals(full, Path.GetFullPath(typeof(Plugin).Assembly.Location), StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"self\"}";
+                if (string.Equals(full, Path.GetFullPath(Path.Combine(Plugin.Folder ?? "", "SeasonRecapAI.dll")), StringComparison.OrdinalIgnoreCase)) return "{\"ok\":false,\"error\":\"self\"}";
                 string to = off ? full.Substring(0, full.Length - 4) : full + ".off";
                 if (File.Exists(to)) return "{\"ok\":false,\"error\":\"exists\"}";
                 File.Move(full, to);

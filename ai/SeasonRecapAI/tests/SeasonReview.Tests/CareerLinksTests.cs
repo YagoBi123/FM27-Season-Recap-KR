@@ -73,6 +73,57 @@ namespace SeasonReview.Tests
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
 
+        [Fact]
+        public void ARestartOfTheSameClubAndNameFilesUnderItsOwnGeneration()
+        {
+            // cid-gen-v1 (jacob 12-08: a new 브래드퍼드 career with the same manager name got the same save name and start, and the
+            // mod wrote its league positions into the old career's files). Old files stay as they are.
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-gen-" + Guid.NewGuid().ToString("N"));
+            const string save = "\"Gen Test - Bradford\"", start = "잉글랜드 - 2026년/7월/1일", gen = "#r2026-07-13";
+            try
+            {
+                Directory.CreateDirectory(dir);
+                var state = Path.Combine(dir, "reported.txt");
+                File.WriteAllLines(state, new[] { save + "|" + start + "|Bradford|League One|2026/27" });
+                SeasonHistory.RecordPosition(dir, save, start, "Bradford", "2026/27", new DateTime(2026, 8, 8), 3, _ => { });
+                var oldFile = SeasonHistory.FilePath(dir, SeasonHistory.PositionFolder, save, start, "Bradford", "2026/27");
+                var oldBytes = File.ReadAllText(oldFile);
+
+                var d = new SeasonData { Career = save, CareerStart = start, Club = "Bradford", Season = "2026/27" };
+                CareerLinks.Apply(dir, state, d, _ => { });
+                Assert.Equal(save, d.Career);
+                Assert.Equal("", CareerLinks.GenOf(save, start));
+
+                // 야고비 says the new game is loaded: archive name, report key and position file follow the generation.
+                using (var reply = JsonDocument.Parse(CareerLinks.Act("{\"action\":\"gen\",\"gen\":\"" + gen + "\"}", _ => { })))
+                    Assert.True(reply.RootElement.GetProperty("ok").GetBoolean());
+                Assert.Equal(gen, CareerLinks.GenOf(save, start));
+                Assert.Equal(save + gen, CareerLinks.GroupOf(dir, save, start));
+                var n = new SeasonData { Career = save, CareerStart = start, Club = "Bradford", Season = "2026/27" };
+                CareerLinks.Apply(dir, state, n, _ => { });
+                Assert.Equal(save + gen, n.Career);
+                Assert.Equal(save, n.SaveName);
+                Assert.Empty(n.LinkCandidates);   // the old career is never offered as a link
+                SeasonHistory.RecordPosition(dir, CareerLinks.GroupOf(dir, save, start), start, "Bradford", "2026/27", new DateTime(2026, 8, 8), 11, _ => { });
+                Assert.Equal(oldBytes, File.ReadAllText(oldFile));
+                Assert.True(File.Exists(SeasonHistory.FilePath(dir, SeasonHistory.PositionFolder, save + gen, start, "Bradford", "2026/27")));
+                // the report-once key keeps the generation through normalising (quoted names drop what follows the quote)
+                Assert.Equal(save + gen + "|" + start + "|Bradford|League One|2026/27", SeasonEnd.NormaliseKey(save + gen + "|" + start + "|Bradford|League One|2026/27"));
+                Assert.Equal(save + gen, SeasonEnd.CareerName(save + gen));
+                Assert.Equal(save, SeasonEnd.CareerName(save + " (saved 38 times)"));
+
+                // a bad value is refused; the old save loaded again goes back to the first generation
+                using (var bad = JsonDocument.Parse(CareerLinks.Act("{\"action\":\"gen\",\"gen\":\"../x\"}", _ => { })))
+                    Assert.False(bad.RootElement.GetProperty("ok").GetBoolean());
+                CareerLinks.Act("{\"action\":\"gen\",\"gen\":\"\"}", _ => { });
+                Assert.Equal("", CareerLinks.GenOf(save, start));
+                var back = new SeasonData { Career = save, CareerStart = start, Club = "Bradford", Season = "2026/27" };
+                CareerLinks.Apply(dir, state, back, _ => { });
+                Assert.Equal(save, back.Career);
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
         [Theory]
         [InlineData("trophies", true, false)]
         [InlineData("achievements", true, true)]
