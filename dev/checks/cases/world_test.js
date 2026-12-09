@@ -114,6 +114,8 @@ function players(n, clubId) {
   const dmp = await pg.evaluate(() => { if (!YG.mods.world._t.dump) return { skip: 1 }; const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
     return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null), same: JSON.stringify(shown) === JSON.stringify(dm), basis: o.basis, pitch: o.pitch.length }; });
   ok('dump', dmp.skip || dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
+  const snp = await pg.evaluate(() => { const o = YG.mods.world._t.dump(YG.state.data); if (!o.stages) return { skip: 1 }; const g = o.stages.filter(x => x.purpose === "now"); return { n: o.stages.length, elig: g.reduce((a, x) => a + Object.keys(x.elig || {}).length, 0), top5: g.every(x => x.top5.length <= 5 && x.top5.every(id => id == null || (id in x.elig))), st: g.filter(x => x.starter != null).length, gs: g.length }; });
+  ok("snapshot", snp.skip || (snp.n > 0 && snp.elig > 0 && snp.top5 && snp.st > 0), JSON.stringify(snp));
   // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
     const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);

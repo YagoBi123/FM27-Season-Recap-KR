@@ -150,7 +150,11 @@
       ['now', 'future', 'resale'].forEach(function (pu) {
         // sc-dump-v3 (GPT 6차 ①): loss per stage — ranked (spot + next door) → shown order (not old / over budget) → TOP 5 on screen
         var rk = Y.scRank(d, s, pu) || [], so = Y.scShownOrder ? Y.scShownOrder(d, rk, pu) : rk;
-        out.stages.push({ slot: s.k, purpose: pu, ranked: rk.length, main: so.length, wb: so.filter(function (x) { return x.ev.wb; }).length, attrs: so.filter(function (x) { return !x.ev.wb; }).length, world: so.filter(function (x) { return x.pl.src && x.pl.src.world; }).length, near: so.filter(function (x) { return (x.ev.flags || []).some(function (f) { return f[0] === 'near'; }); }).length });
+        out.stages.push({ slot: s.k, purpose: pu, ranked: rk.length, main: so.length, wb: so.filter(function (x) { return x.ev.wb; }).length, attrs: so.filter(function (x) { return !x.ev.wb; }).length, world: so.filter(function (x) { return x.pl.src && x.pl.src.world; }).length, near: so.filter(function (x) { return (x.ev.flags || []).some(function (f) { return f[0] === 'near'; }); }).length,
+          // snapshot (GPT 6차 C): FM ids of the starter, of every eligible man (→ age) and of the five on screen, for the offline grader
+          starter: (s.st || [])[0] ? (s.st[0].id || (s.st[0].raw && s.st[0].raw.id) || null) : null, starterName: (s.st || [])[0] ? s.st[0].name : null,
+          elig: (function () { var o = {}; so.forEach(function (x) { var id = x.pl.raw && x.pl.raw.id; if (id) o[id] = x.pl.age || null; }); return o; })(),
+          top5: Y.scTop5 ? Y.scTop5(so, pu, s).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) : so.slice(0, 5).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) });
         so.slice(0, n || 10).forEach(function (x, i) {
           var p = x.pl, e = x.ev, c = e.comps || {};
           out.rows.push({ slot: s.k, slotName: sn, group: s.group, purpose: pu, rank: i + 1, name: p.name, id: p.raw && p.raw.id || null, age: p.age || null, club: p.raw && p.raw.club || p.club || null, lg: p.lg || null, lvl: p.lvl == null ? null : r1(p.lvl),
