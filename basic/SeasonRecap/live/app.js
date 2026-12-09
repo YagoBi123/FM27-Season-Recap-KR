@@ -1361,6 +1361,8 @@
     }
     if (/^(gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(design) && !gameLive(d) && !state.noClub)
       html = modPiece('clubdesk', 'front', [d, design]) + html;
+    if (design === 'gpt-matchposter' && !gameLive(d) && !state.noClub)
+      html = modPiece('matchposter', 'cover', [d]) + html;
     setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
@@ -1981,7 +1983,9 @@
     }).join('');
     var sqV6 = v6On();   // sq-top-v1: under 6 the injury list and 라커룸 sit beside the pitch under the TOP 3 table (no hole)
     var locker = document.documentElement.dataset.uiskin === 'gpt-locker' && !gameLive(d) && !state.noClub ? modPiece('locker', 'room', [d]) : '';
-    v.innerHTML = locker + head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + (sqV6 ? modPiece('insight', 'injuries', [d]) + safeCard(function () { return roomCard(d); }) : '') + '</div></div>' + (sqV6 ? modPiece('rot3', 'card', [d]) : '') /* rot3-v1 (GPT 아이디어 ③): 🔄 다음 3경기 선발 계획 */ + (sqV6 ? '' : safeCard(function () { return roomCard(d); })) + safeCard(function () { return regCard(d); }) + modPiece('mood', 'card', [d]) + (sqV6 ? '' : modPiece('insight', 'injuries', [d])) + modPiece('deep', 'squadFold', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
+    var poster = document.documentElement.dataset.uiskin === 'gpt-matchposter' && !gameLive(d) && !state.noClub
+      ? modPiece('matchposter', 'squad', [d]) : '';
+    v.innerHTML = poster + locker + head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + (sqV6 ? modPiece('insight', 'injuries', [d]) + safeCard(function () { return roomCard(d); }) : '') + '</div></div>' + (sqV6 ? modPiece('rot3', 'card', [d]) : '') /* rot3-v1 (GPT 아이디어 ③): 🔄 다음 3경기 선발 계획 */ + (sqV6 ? '' : safeCard(function () { return roomCard(d); })) + safeCard(function () { return regCard(d); }) + modPiece('mood', 'card', [d]) + (sqV6 ? '' : modPiece('insight', 'injuries', [d])) + modPiece('deep', 'squadFold', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
       + modPiece('tale', 'arcs', [d]);   // tale-v1
     [].forEach.call(v.querySelectorAll('#pitchMode button'), function (b) { b.onclick = function () { state.pitchMode = b.getAttribute('data-m'); renderSquad(state.data); }; });
     var pcb = v.querySelector('#pitchCards'); if (pcb) pcb.onclick = function () { var on = true; try { on = localStorage.getItem('yagobi.pitchcards') !== 'off'; localStorage.setItem('yagobi.pitchcards', on ? 'off' : 'on'); } catch (e) { } renderSquad(state.data); };
@@ -23826,8 +23830,8 @@
   });
   window.addEventListener('yagobi:uiskin', function (e) {
     if (!state.data || isOverlay || isMini) return;
-    var clubDesign = /^(gpt-locker|gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(e.detail.id);
-    if (!clubDesign && !document.querySelector('#view-squad .ylk, #view-now .locker-home, #view-now .ycfront')) return;
+    var clubDesign = /^(gpt-locker|gpt-fanzine|gpt-draftdesk|gpt-plus|gpt-matchposter)$/.test(e.detail.id);
+    if (!clubDesign && !document.querySelector('#view-squad .ylk, #view-now .locker-home, #view-now .ycfront, #view-now .mp-cover, #view-squad .mp-squad')) return;
     state.dirty = state.dirty || {};
     state.dirty.now = state.dirty.squad = true;
     if (state.view === 'now' || state.view === 'squad') renderDirty(state.view);
