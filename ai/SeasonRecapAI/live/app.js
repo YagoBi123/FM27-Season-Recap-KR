@@ -184,7 +184,7 @@
     });
   }
   function balanceCols(v) {
-    if (!v || !v.offsetParent) return;
+    if (!v || !v.offsetParent || v.closest('.view:not(.on)')) return;   // sw-cv-v1
     try { v6Unemoji(v); } catch (e) { }
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
     var W = Math.round(window.innerWidth / 40), memo = state.balMemo || (state.balMemo = {});
@@ -1450,7 +1450,7 @@
     i = (i + ls.length) % ls.length; box.setAttribute('data-csi', i);
     [].forEach.call(ls, function (x, k) { x.classList.toggle('on', k === i); }); [].forEach.call(ds, function (x, k) { x.classList.toggle('on', k === i); });
   }
-  setInterval(function () { [].forEach.call(document.querySelectorAll('.co-strip.multi'), function (b) { if (b.matches(':hover') || !b.offsetParent) return; coachStripShow(b, (+b.getAttribute('data-csi') || 0) + 1); }); }, 6000);
+  setInterval(function () { [].forEach.call(document.querySelectorAll('.co-strip.multi'), function (b) { if (b.matches(':hover') || !b.offsetParent || b.closest('.view:not(.on)')) return; coachStripShow(b, (+b.getAttribute('data-csi') || 0) + 1); }); }, 6000);
   document.addEventListener('click', function (e) {
     var dot = e.target.closest ? e.target.closest('[data-csdot]') : null;
     if (dot) { e.stopPropagation(); coachStripShow(dot.closest('.co-strip'), +dot.getAttribute('data-csdot')); return; }
@@ -18418,7 +18418,7 @@
     try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && mcIsFT(lmT) && !/^(ft|full|end)/i.test(String(ev.k || ''))) return; } catch (e) { }   // co-ft-v1: no in-play advice after the whistle
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
     // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
-    try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null)) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
+    try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)'))) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
     var old = document.querySelector('.co-toast'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips);
     // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
@@ -18449,7 +18449,7 @@
     if (li) li.remove(); try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });   // tip-done-v1   // one-tip-v1: the fold stays as the user left it across re-renders
   function fmPathHtml(txt) { var p = fmPath(txt); return p ? '<small class="co-fmp" title="FM에서 바꾸는 곳 (야고비는 보여주기만 해요)">🧭 ' + esc(p) + '</small>' : ''; }
   function coachLiveBox(d, m, mineHome) {
-    try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'), t = document.querySelector('.co-toast'); if (t && ((lc && lc.offsetParent !== null) || (hs0 && hs0.offsetParent !== null))) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
+    try { setTimeout(function () { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'), t = document.querySelector('.co-toast'); if (t && ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)')))) t.remove(); }, 0); } catch (e) { }   // qa522c-v1: the panel shows it, no toast copy
     if (!coachOn('live')) return '<p class="mtc-say">🎙️ <b>한 줄 분석</b> ' + mcInsight(m, mineHome) + '</p>';
     var P = state.coPrev, ev = P && P.id === mcId(m) && P.log[0];
     if (ev && ev.k === 'half' && coachSecondHalfOn(m)) ev = null;
