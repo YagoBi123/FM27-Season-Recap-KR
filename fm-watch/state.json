@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-09T11:32:38Z",
+ "checked_at": "2026-12-09T12:09:14Z",
  "appid": "4530370",
  "errors": [],
  "name": "Football Manager 27",
- "buildid": "26797085",
- "build_time": "1795528739",
+ "buildid": "27154886",
+ "build_time": "1796817675",
  "branches": {
-  "public": "26797085"
+  "public": "27154886"
  },
  "news": [
   {
@@ -96,5 +96,5 @@
    "text": "update"
   }
  ],
- "last_change": "2026-12-07T12:32:45Z"
+ "last_change": "2026-12-09T12:09:14Z"
 }
