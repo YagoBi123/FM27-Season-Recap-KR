@@ -1,7 +1,7 @@
 // in-match cost per second on the main window with a real-size payload (Venezia live 676 KB) vs small; mock
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const REPO = '/home/user/fm27-season-recap-kr'; const LIVE = process.argv[2], PORT = +process.argv[3], BIG = process.argv[4] === 'big', URLQ = process.argv[5] || '/';
-const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')); const V = JSON.parse(fs.readFileSync('process.env.VEN || '/tmp/bo/ven_live.json'', 'utf8'));
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')); const V = JSON.parse(fs.readFileSync(process.env.VEN || '/tmp/bo/ven_live.json', 'utf8'));
 const patch = {}; if (BIG) for (const k of ['stats', 'youth', 'scouted', 'scoutSearch', 'training', 'past', 'gone', 'legends']) if (V[k] != null) patch[k] = V[k];
 fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 6, patch }));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
