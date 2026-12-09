@@ -421,7 +421,7 @@ namespace SeasonReview
         /// <summary>v5.2 / v5.12: one scouted player row (all visible in the game; hidden values never).</summary>
         private static Spec ScoutRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "BestRole", "Club.Name", "Club.UniqueId", "Nation.Name")
             .Value("ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason", "ClubAverageRatingThisSeason", "Minutes",
-                "ClubStartsThisSeason", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
+                "ClubStartsThisSeason", "StartingAppearances", "SubAppearances", "FullContract.EndDate", "FullContract.Wage", "Club.Division.Name")
             // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
             .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
@@ -476,7 +476,7 @@ namespace SeasonReview
         /// <summary>world-v1: one player row of another club - only what every FM screen shows anybody (never attributes,
         /// never hidden values; scouted players keep their scouted values from the scouting pool).</summary>
         private static Spec WorldRow(bool attrs) => attrs ? WorldRow(false).Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray()) : new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
-            "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
+            "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "StartingAppearances", "SubAppearances", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
             "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
             // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
             "TransferValueRange.TransferValueRangeMaxValue",
@@ -568,7 +568,7 @@ namespace SeasonReview
             spec.Object(Team, new Spec { AwardHistory = true, SeasonHonours = true }.Value("Name"), AwardTeam);
             spec.List(Team + ".Players", new Spec { AwardHistory = true, PlayerPath = "", PlayerInjuryHistory = true }.Value(
                 "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
-                "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", InjuryHistory.PlayerSeasonCount,
+                "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", "StartingAppearances", "SubAppearances", InjuryHistory.PlayerSeasonCount,
                 "FullContract.EndDate", "FullContract.Wage", "SquadNumber", "ClubJoinDate", "IsLoanIn", "OnLoanFrom.Name")
                 .Value(YouthValues)
                 .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray())
@@ -578,7 +578,7 @@ namespace SeasonReview
             foreach (var (path, key) in new[] { (Club + ".HighestLevelYouthTeam.Players", YouthPlayers), (Club + ".SecondHighestLevelYouthTeam.Players", YouthPlayers2) })
                 spec.List(path, new Spec { PlayerPath = "" }.Value(
                     "Name", "Age", "ClubAppearancesThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
-                    "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", "FullContract.EndDate")
+                    "ClubAverageRatingThisSeason", "Minutes", "ClubStartsThisSeason", "StartingAppearances", "SubAppearances", "FullContract.EndDate")
                     .Value(YouthValues)
                     .Value(PlayerAttributes.Names.Select(name => "Attribute" + name + ".PropertyValue").ToArray()), 45, key);
             var youthFixture = new Spec().Value("FixtureDate", "Competition.Name", "HomeTeam.Name", "AwayTeam.Name", "HomeScore", "AwayScore",
