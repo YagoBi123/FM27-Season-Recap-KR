@@ -107,6 +107,8 @@ namespace SeasonReview
         /// <summary>world-v1: the top of FM's public value range (TransferValueRangeMaxValue, never the hidden exact value); score only.</summary>
         public double? ValueSort;
         public bool? BeingScouted;
+        /// <summary>sc-stars-v1: FM's scout report for a focus-pool man (raw, see SeasonSpec.ScoutStarValues); null when the game gave none.</summary>
+        public Dictionary<string, string> ScoutStars;
         /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
         public bool? Injured;
         public string InjuryText;
@@ -963,6 +965,13 @@ namespace SeasonReview
                     {
                         player.Injured = Text(p.Get("IsInjured")) is string inj ? inj == "1" || inj.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
                         if (player.Injured == true) { player.InjuryText = Text(p.Get("CurrentInjury.InjuryDescription")); player.InjuryDays = Int(p.Get("CurrentInjury.InjuryReturnDays")); }
+                    }
+                    catch (Exception) { /* optional */ }
+                    try
+                    {
+                        if (focus)
+                            foreach (var k in SeasonSpec.ScoutStarValues)
+                                if (Text(p.Get(k)) is string sv && sv.Length > 0 && sv.Length < 80) (player.ScoutStars ??= new Dictionary<string, string>())[k.Replace("PlayerReportForContextTeam.", "")] = sv;
                     }
                     catch (Exception) { /* optional */ }
                     player.Focus = focus;

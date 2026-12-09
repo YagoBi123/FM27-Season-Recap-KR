@@ -429,6 +429,19 @@ namespace SeasonReview
 
         /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
         private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted", "TransferValueRange.TransferValueRangeString");
+
+        /// <summary>sc-stars-v1 (6.0.x, jacob 12-09 "추천선수 · 스카우팅 보고서 받은편지함에 들어오자나"): what FM's own scout report shows for a
+        /// man our scouts recommend: the recommendation grade, how well we know him, and the report's ability star ranges (the stars on
+        /// screen, a scout's opinion; never CA/PA). They need our team + the manager as contexts (OwnerTeamContext), so only rows under
+        /// our Team (the scouts' focus pool) carry them. Raw values first; the page shows/scores them only after the PC probe.</summary>
+        internal static readonly string[] ScoutStarValues = {
+            "ScoutRecommendationGrade", "ScoutingKnowledgeLevel.ActualValue", "ScoutingKnowledgeLevel.MaxValue",
+            "PlayerReportForContextTeam.ScoutedGradeInfo.ShortString", "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.MinValue",
+            "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.MaxValue", "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.IsScoutsOpinion",
+            "PlayerReportForContextTeam.OverallReportGradeInfo.ShortString", "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.MinValue",
+            "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.MaxValue", "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.IsScoutsOpinion",
+        };
+        private static Spec StarredRow() { var s = PooledRow().Value(ScoutStarValues); s.OwnerTeamContext = true; return s; }
         // v5.20: the value range as FM's search list shows it, for players without a scouted value (PC r58: 몸값 "–").
 
         public const string DeepRoot = "DeepRoot", DeepList = "DeepList";
@@ -582,7 +595,7 @@ namespace SeasonReview
             spec.List("GameCurrentManager.HumanPersonSearch.PersonList", pooled, SearchMax, SearchList);
             spec.List("GameCurrentManager.ScoutingCentreActions.Players", pooled, ScoutedMax, ScoutedList);
             spec.Object(Team, new Spec().Context("team", Spec.Self)
-                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec().Value("UniqueId").List("RecommendedPlayerPool", pooled, 15, ScoutFocusPool), 8, ScoutFocus), ScoutFocusRoot);
+                .List("Manager.ScoutingInfo.RecruitmentFocusesList", new Spec { OwnerTeamContext = true }.Value("UniqueId").List("RecommendedPlayerPool", StarredRow(), 15, ScoutFocusPool), 8, ScoutFocus), ScoutFocusRoot);
             // The manager's promises to players, and the dressing room's open issues.
             // v5.14.2: the club's rivals as the club screen lists them (for the coach's derby talk).
             spec.List(Club + ".FierceRivals", new Spec().Value(RivalNames), 12, RivalsFierce);

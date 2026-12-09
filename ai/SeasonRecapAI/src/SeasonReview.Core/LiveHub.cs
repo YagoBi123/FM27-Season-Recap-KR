@@ -886,6 +886,8 @@ namespace SeasonReview
             public int? injDays;
             /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
             public bool? focus;
+            /// <summary>sc-stars-v1: FM's scout report values for a focus-pool man (raw strings, visible on FM's report screen).</summary>
+            public Dictionary<string, string> stars;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
@@ -1768,7 +1770,7 @@ namespace SeasonReview
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
                 inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
             };
         }
