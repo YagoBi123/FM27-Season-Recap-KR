@@ -65,7 +65,7 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
   // the mock's 71' goal is kept back until FM's clock reads 76' and stamped on that minute, so it is held (not 'late') and '지킬 때' (pr 80, one goal ahead from 75') would speak at once
   let rev = 0;
   await p2.route('**/api/live*', async (route) => { const resp = await route.fetch(); let j; try { j = await resp.json(); } catch (e) { return route.fulfill({ response: resp }); } const m = j.liveMatch && j.liveMatch.match;
-    if (m && +m.hs >= 2) { const mn = (parseInt(m.time, 10) || 0) + 1; (m.hMen || []).forEach(p => { p.cond = 90; }); if (!rev && mn >= 76) rev = mn; if (!rev) { m.hs = '1'; m.hInc = (m.hInc || []).filter(i => String(i.time) !== '71'); if (m.hStats) m.hStats.ExpectedGoals = 0.9; } else (m.hInc || []).forEach(i => { if (String(i.time) === '71') i.time = String(rev); }); }
+    if (m && +m.hs >= 2) { const mn = (parseInt(m.time, 10) || 0) + 1; (m.hMen || []).forEach(p => { p.cond = 90; }); if (!rev && mn >= 76) rev = mn; if (!rev) { m.hs = '1'; m.hInc = (m.hInc || []).filter(i => String(i.time) !== '71'); if (m.hStats) m.hStats.ExpectedGoals = 0.9; } else { (m.hInc || []).forEach(i => { if (String(i.time) === '71') { i.time = String(rev); i.slice = '1'; } }); m.cs = 5; m.lcs = 5; } }   /* slice + cs: the first gate (spoilGate) lets the goal out at once, so spoilSc holds it (spz.wait) */
     route.fulfill({ response: resp, json: j }); });
   await p2.goto(U + '/'); let rawAt = 0, early = [], late = 0, seen = new Set(), t0 = Date.now(), shownAt = 0;
   while (Date.now() - t0 < 75000) { await sleep(300);
@@ -74,7 +74,7 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
     if (rawAt && !shownAt && Date.now() - rawAt > 900 && r.seq != null && !seen.has(r.seq) && r.k === 'tip') early.push((Date.now() - rawAt) + 'ms ' + String(r.text).replace(/<[^>]+>/g, '').slice(0, 40));
     if (shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'tip' && /지킬 때/.test(String(r.text))) late++;
     if (r.seq != null) seen.add(r.seq); if (shownAt && (late || Date.now() - shownAt > 12000)) break; }
-  ok('P1', rawAt && shownAt && shownAt - rawAt >= 1500 && !early.length && late >= 1, '골이 숨겨진 동안(' + (shownAt - rawAt) + 'ms) 조언 없음, 골이 보인 뒤에 나옴(' + late + ') ' + early.join(' | '));
+  ok('P1', rawAt && shownAt && shownAt - rawAt >= 4000 && !early.length && late >= 1, '골이 숨겨진 동안(' + (shownAt - rawAt) + 'ms) 조언 없음, 골이 보인 뒤에 나옴(' + late + ') ' + early.join(' | '));
   ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' · ' + r[2]); });

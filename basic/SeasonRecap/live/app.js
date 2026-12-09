@@ -17234,10 +17234,10 @@
       if (!ev && !cur.ko && m.playing !== 'False') { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
       if (!ev && !cur.h2h && min >= 1 && min <= 10 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // v5.22 🎯 a record reached today / ⏱ the clutch line (mod-matchday): one caption, said once
-      if (!ev) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) ev = mdv; } catch (e) { } }
+      if (!ev && !spz.wait) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) ev = mdv; } catch (e) { } }
       if (!ev && !cur.early && min >= 4 && min <= 8 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.early = 1; try { var er = coachEarly(d, m, mh, min); if (er) ev = { k: 'early', cls: 'chat', title: '초반 흐름', text: er }; } catch (e) { diagNote('early ' + e); } }   // coach-kickoff-v1
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
-      try { cur.tips = coachTips(d, m); } catch (e) { cur.tips = []; diagNote('tips ' + e); }
+      try { if (!spz.wait) cur.tips = coachTips(d, m); } catch (e) { cur.tips = []; diagNote('tips ' + e); }   /* tip-spoil-v1: the list on screen keeps the last advice while a goal is held */
       if (!ev && c.freq !== 'goal' && !spz.wait) {   /* tip-spoil-v1 (review 12-09): coachTips reads FM's raw score, so no advice while a goal is still held back ('한 골 차로 앞서 있어요' came ~10 s before the goal showed) */
         var tgap = c.freq === 'chatty' ? 2 : c.freq === 'often' ? 3 : 6, tp = cur.tips.filter(function (t) { var sd = cur.tipSaid[t.id]; return (sd == null || (t.pr >= 60 && min - sd >= 25)) && (t.pr >= 80 || min - cur.said >= tgap); })[0];
         if (tp) { cur.tipSaid[tp.id] = min; cur.lastTip = tp.id; try { advLog(d, m, mh, tp, min, us, ts); } catch (e) { } ev = { k: tp.k, cls: tp.cls, text: coachWrap(tp, min + us + ts), chips: tp.chips, title: tp.title, tw: tipTw(tp.id), cat: coCat(tp.id) }; }
