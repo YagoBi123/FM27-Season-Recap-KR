@@ -188,18 +188,18 @@
     /* big board */
     ".sbh.sbbc{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 40%),var(--panel,var(--uin9, #131a26))}\n" +
     ".sbh.sbbc .sbh-meta .cp{height:26px;padding:0 24px 0 12px;border-radius:0;background:var(--cpc,var(--uin16, #3b4558));color:var(--cpi,#fff);font-weight:850;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}\n" +
-    ".sbh.sbbc .sbh-tm.h{background:linear-gradient(100deg,transparent 0 28px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 28px);padding:12px 20px 12px 40px;color:#fff}\n" +
-    ".sbh.sbbc .sbh-tm.a{background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 28px),transparent calc(100% - 28px));padding:12px 40px 12px 20px;color:#fff}\n" +
+    ".sbh.sbbc .sbh-tm.h{background:linear-gradient(100deg,transparent 0 28px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 28px);padding:0 20px 0 40px;align-self:stretch;color:#fff}\n" +
+    ".sbh.sbbc .sbh-tm.a{background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 28px),transparent calc(100% - 28px));padding:0 40px 0 20px;align-self:stretch;color:#fff}\n" +
     ".sbh.sbbc .sbh-tm .sbh-ts,.sbh.sbbc .sbh-tm .sbh-sl{color:rgba(255,255,255,.8)}.sbh.sbbc .sbh-tm .sbh-ts b,.sbh.sbbc .sbh-tm .sbh-sl b{color:#fff}.sbh.sbbc .sbh-sl em{font-style:normal;color:var(--uic3_17_1, #f5c86a);font-weight:700}\n" +
-    ".sbh.sbbc .sbh-sc{background:var(--uin39, #f6f7f9);color:var(--uin7, #0c111d);padding:4px 22px 10px;box-shadow:0 0 0 3px rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.35)}.sbh.sbbc .sbh-sc b{color:var(--uin28, #9aa3ae)}\n" +
-    ".sbh.sbbc .sbh-sc u:after{bottom:-6px;height:6px;border-radius:0}\n" +
+    ".sbh.sbbc .sbh-sc{background:var(--uin39, #f6f7f9);color:var(--uin7, #0c111d);padding:0 22px;box-shadow:0 0 0 3px rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.35)}.sbh.sbbc .sbh-sc b{color:var(--uin28, #9aa3ae)}\n" +
+    "body #sbSlim .sbh.sbbc.sbbc .sbh-sc u:after{display:none}.sbh.sbbc .sbh-main.sbhx .sbh-tm{align-self:center;padding-top:8px;padding-bottom:8px}\n" +
     ".sbh.sbbc .sbh-clk{border-radius:0;background:var(--uin5, #05070c);color:#fff;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);padding:0 18px}.sbh.sbbc .sbh-clk i{background:var(--uic1_13_2, #ff3b3b)}\n" +
     ".sbh.sbbc.ht .sbh-clk{background:var(--uin5, #05070c);color:var(--uic7_16_1, #4fd6dc)}.sbh.sbbc.done .sbh-clk{background:var(--uin5, #05070c);color:#fff}\n" +
     "html[data-theme='light'] .sbh.sbbc .sbh-sc{box-shadow:0 0 0 2px var(--uin7, #0c111d),0 8px 18px rgba(0,0,0,.18)}\n" +
     ".sbs-under.hasgl{flex-wrap:nowrap}.sbs-under.hasgl>.sbs-st{flex:none}.sbs-gl>span{flex:none}\n" +
     "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{border-top:3px solid var(--cpc,var(--uin16, #3b4558))}.sbs-under.hasgl>.sbs-st{display:none!important}}\n" +
     ".sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
-    "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:8px 12px 8px 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 14px)}.sbh.sbbc .sbh-tm.a{padding:8px 24px 8px 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:2px 12px 8px}}\n" +
+    "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:0 12px 0 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 14px)}.sbh.sbbc .sbh-tm.a{padding:0 24px 0 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:0 12px}}\n" +
     "@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt{max-width:92px;font-size:12px;padding:0 16px 0 9px!important}.sbs-bar.sbbc .sbs-tm.h{padding-left:22px}.sbs-bar.sbbc .sbs-tm.a{padding-right:22px}.sbs-bar.sbbc .sbs-tm{gap:6px!important}.sbh.sbbc .sbh-sl em{display:none}}\n" +
     /* bc-skin-v1: a bought shop skin (body.ysk-sbst-<id>) paints the whole board, score block included; only the competition tab keeps its colour, the clubs stay as a thin stripe */
     "body[class*=\"ysk-sbst-\"] .sbs-bar.sbbc .sbs-tm.h,body[class*=\"ysk-sbst-\"] .sbs-bar.sbbc .sbs-tm.a{background:none;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--hc) 70%,#fff)}body[class*=\"ysk-sbst-\"] .sbs-bar.sbbc .sbs-tm.a{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--ac) 70%,#fff)}\n" +
