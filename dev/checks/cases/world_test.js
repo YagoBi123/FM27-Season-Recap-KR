@@ -85,7 +85,7 @@ function players(n, clubId) {
   ok('stored', got && got.n === 302 && got.at === AT, JSON.stringify(got));
   const pool = await pg.evaluate(() => { YG.state.scM = null; const M = YG.scModel(YG.state.data); const w = M.pool.filter(x => x.src.world); return { all: M.list.length, w: w.length, lvl: w.filter(x => x.lvl != null).length }; });
   ok('pool', pool.w === 302 && pool.lvl === 302, JSON.stringify(pool));
-  const rk = await pg.evaluate(() => { const d = YG.state.data, sl = YG.scSlots(d), st = sl.filter(s => s.group === 'ST')[0] || sl[sl.length - 1]; const r = YG.scRank(d, st, 'future'); const n = r.map(x => x.pl.name);
+  const rk = await pg.evaluate(() => { const d = YG.state.data, sl = YG.scSlots(d), st = sl.filter(s => s.group === 'ST')[0] || sl[sl.length - 1]; const r = YG.scRank(d, st, 'resale'); const n = r.map(x => x.pl.name);
     return { slot: st.k, n: r.length, world: r.filter(x => x.pl.src.world).length, weak: n.indexOf('쌍둥이 약한리그'), strong: n.indexOf('쌍둥이 강한리그') }; });
   ok('rank', rk.world > 0, JSON.stringify(rk));
   ok('league level', rk.strong >= 0 && rk.weak >= 0 && rk.strong < rk.weak, JSON.stringify(rk));
@@ -105,6 +105,23 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  // sc-grade-v1 (release shots: pitch badge B- but row only '능력치 미확인'): an attribute-less row shows the same grade + '성적만'
+  const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => /능력치 미확인/.test(r.textContent)); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
+  ok('blind grade', wg.n === 0 || wg.g === wg.n, JSON.stringify(wg));
+  // sc-tune-2/3: 미래 유망주 = 24세까지; a weak young man (score < 50, or ≤17 with fit < 45 unless 🎯) goes after the stronger ones
+  const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 24).length; const low = x => x.ev.total < 50 || (x.pl.age && x.pl.age <= 17 && (x.ev.fit == null || x.ev.fit < 45) && !(x.pl.src && x.pl.src.focus)); const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(low), is = m.map(x => !low(x)).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
+  ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));
+  const dmp = await pg.evaluate(() => { if (!YG.mods.world._t.dump) return { skip: 1 }; const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
+    return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null), same: JSON.stringify(shown) === JSON.stringify(dm), basis: o.basis, pitch: o.pitch.length }; });
+  ok('dump', dmp.skip || dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
+  // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
+  for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
+    const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
+      const lh = el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
+      const no = [...document.querySelectorAll('#view-scout .sc-r2 .no')], nm = [...document.querySelectorAll('#view-scout .sc-slot > b')];
+      const r = { rows: no.length, big: no.filter(x => x.textContent.length > 1).length, noWrap: no.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length, names: nm.length, nmWrap: nm.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length };
+      YG.state.scMore = false; return r; });
+    ok('wrap ' + WD, wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
   const strip = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
   const chip = await pg.evaluate(() => { YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });

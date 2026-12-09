@@ -103,7 +103,7 @@
       var pl = r.pl, ev = r.ev || {}, v = Y.scVerdict ? Y.scVerdict(ev.total || 0) : ['', ''], b = S.board[pl.key];
       return '<div class="xf-r" data-xfopen="' + esc(pl.key) + '" title="눌러서 스카우팅 화면에서 자세히"><b class="xf-no">' + (i + 1) + '</b>' + face(pl) + '<div class="xf-who"><b>' + esc(pl.name) + '</b><small>' + [pl.age ? pl.age + '세' : '', pl.pos || '', pl.club || ''].filter(Boolean).map(esc).join(' · ') + '</small></div>'
         + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (r.ai ? '<em class="xf-ai" title="' + esc(r.ai) + '">🤖 AI</em>' : '')
-        + '<span class="xf-val">' + M$(pl.value) + '</span><span class="xf-sc ' + v[1] + '"><b>' + Math.round(ev.total || 0) + '</b><small>' + esc(v[0]) + '</small></span>'
+        + '<span class="xf-val">' + M$(pl.value) + '</span><span class="xf-sc ' + v[1] + '"><b' + (Y.scGrade ? ' title="점수 ' + Math.round(ev.total || 0) + '">' + Y.scGrade(ev.total || 0) : '>' + Math.round(ev.total || 0)) + '</b><small>' + esc(v[0]) + '</small></span>'
         + (r.up != null && r.up > 0 ? '<span class="xf-up" title="지금 주전보다 역할 적합도가 이만큼 높아요">▲' + r.up + '</span>' : '<span class="xf-up"></span>')
         + '<span class="xf-act">' + (b ? '<em class="xf-st">' + (STG.filter(function (s) { return s[0] === b.st; })[0] || ['', '📋', '보드'])[1] + ' ' + esc((STG.filter(function (s) { return s[0] === b.st; })[0] || ['', '', '보드'])[2]) + '</em>' : '<button type="button" data-xfadd="' + esc(pl.key) + '" title="영입 보드에 올리기">＋ 관찰</button>') + '</span></div>';
     }).join('') : '<p class="xf-empty">' + (total ? '이 자리에 맞는 후보가 아직 없어요.' : 'FM에서 영입 명단 · 스카우팅 센터 · 선수 검색을 열면 후보가 쌓여요.') + '<small>후보는 영입 명단, 스카우트 보고, FM 선수 검색 결과에서 모여요.</small></p>';
