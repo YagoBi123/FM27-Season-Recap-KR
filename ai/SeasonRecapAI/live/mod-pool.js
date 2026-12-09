@@ -155,7 +155,7 @@
       + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (stg ? '<i class="pl-stg" data-mctip="' + tip('영입 보드: ' + stg[1]) + '">' + stg[2] + '</i>' : '') + (pl.raw.onIt ? '<i class="pl-on" data-mctip="' + tip('스카우트가 지금 보는 중') + '">🔎</i>' : '') + '</b><small>' + Y.scSub(pl) + '</small>'
       + '<span class="pl-meta">' + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (seen ? '<em data-mctip="' + tip('처음 본 날 ' + Y.ymd(e.f), firstSrc ? '처음 본 곳: ' + srcName(firstSrc) : '') + '">' + esc(seen) + '</em>' : '') + (pl.months != null && pl.months >= 0 && pl.months <= 12 ? '<em class="ct">계약 ' + pl.months + '개월</em>' : '') + rec + '</span></div>'
       + '<div class="pl-tr" data-mctip="' + trTip + '">' + spark(e && e.h) + '<small>' + esc(Y.scMoneyText(pl)) + '</small>' + trTxt + '</div>'
-      + '<div class="sc-tot"><b class="' + vd[1] + '">' + Math.round(r.ev.total) + '</b><small>' + esc(Y.SC_GKO[r.g] || r.g) + '</small></div></div>';
+      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total) : '<b>' + Math.round(r.ev.total) + '</b>') + '<small>' + esc(Y.SC_GKO[r.g] || r.g) + '</small></div></div>';
   }
 
   function diaryCard(d, M, A) {
