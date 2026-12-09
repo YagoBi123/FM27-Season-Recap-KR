@@ -128,7 +128,7 @@
     rows.sort(sort === 'new' ? function (a, b) { return (a.age == null ? 1e9 : a.age) - (b.age == null ? 1e9 : b.age) || b.ev.total - a.ev.total; }
       : sort === 'trend' ? function (a, b) { return (b.tr == null ? -9 : b.tr) - (a.tr == null ? -9 : a.tr) || b.ev.total - a.ev.total; }
       : sort === 'deal' ? function (a, b) { return (a.pl.months == null ? 999 : a.pl.months) - (b.pl.months == null ? 999 : b.pl.months) || b.ev.total - a.ev.total; }
-      : function (a, b) { return b.ev.total - a.ev.total; });
+      : function (a, b) { return b.ev.total - a.ev.total || (b.ev.pre || 0) - (a.ev.pre || 0); });   // world-blind-v1: ties at the cap keep the uncapped order
     var fresh = L.filter(function (r) { return r.age != null && r.age <= 7; }).length, rising = L.filter(function (r) { return r.tr != null && r.tr >= 0.1; }).length;
     var deal = L.filter(function (r) { return r.pl.months != null && r.pl.months >= 0 && r.pl.months <= 6; }).length, onIt = L.filter(function (r) { return r.pl.raw.onIt; }).length;
     var kp = function (n, l, t, cls) { return '<div class="pl-k ' + (cls || '') + '" data-mctip="' + tip(l + ' ' + n + '명', t) + '"><b>' + n + '</b><small>' + l + '</small></div>'; };

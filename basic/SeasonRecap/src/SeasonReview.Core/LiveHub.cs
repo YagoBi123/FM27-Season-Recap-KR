@@ -885,6 +885,12 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
+            public double? lvl;
+            public string lg;
+            public bool? world;
+            /// <summary>world-v1: FM's value sort number, for the walk's own score only (cleared before the page gets the row).</summary>
+            public double? vsort;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
@@ -1756,7 +1762,7 @@ namespace SeasonReview
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
-                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
             };
         }
 

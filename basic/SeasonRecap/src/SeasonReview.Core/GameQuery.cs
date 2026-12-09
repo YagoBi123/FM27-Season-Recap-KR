@@ -56,6 +56,13 @@ namespace SeasonReview
         /// <summary>Reads one referenced object with its own spec (and contexts).</summary>
         public Spec Object(string path, Spec item, string key = null) => List(path, item, 1, key);
 
+        /// <summary>world-v1: items skip .. skip+take-1 of a list (see <see cref="ListSpec.Skip"/>).</summary>
+        public Spec Chunk(string path, Spec item, int skip, int take, string key = null)
+        {
+            Lists.Add(new ListSpec { Path = path, Key = key ?? path, Item = item, MaxItems = take, Skip = skip < 0 ? 0 : skip });
+            return this;
+        }
+
         /// <summary>
         /// Objects the game keeps beside "game" at the top of its tree while they exist (the running "Match").
         /// Path = the node's name; read like one list item (with the item spec's contexts) into the list named Key.
@@ -70,6 +77,9 @@ namespace SeasonReview
         public string Key; // name of the result list; lets one path be read with several contexts
         public Spec Item;
         public int MaxItems;
+        /// <summary>world-v1 (전체 선수 훑기): items to pass over before reading (a later chunk of the same list). The list's whole
+        /// size is kept in the parent record as "#n:" + Key, so a chunked read knows when it reached the end.</summary>
+        public int Skip;
     }
 
     /// <summary>What came back: null for a value the game did not answer.</summary>

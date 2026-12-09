@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture }
+        private enum Job { None, VizFm, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -145,6 +145,7 @@ namespace SeasonReview
             try
             {
                 float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++;
+                if (_job == Job.ScoutWorld) { _wFrames++; _wSum += gf; if (gf > _wMax) _wMax = gf; } else if (_wTail > 0) { _wTail--; if (gf * 1000.0 > ScoutWorld.SlowFrameMs) ScoutWorld.TailFrame(gf * 1000.0); } // world-v1 freeze guard (+ 10 frames after a chunk)
                 // v5.19.7: a long game frame during a match: ours if our own work (this frame or the last) was half of it.
                 if (gf > 0.1f && MatchByRead) MatchPerf.Spike(Math.Max(ticks, _prevTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= gf * 500);
             }
@@ -229,6 +230,13 @@ namespace SeasonReview
                 _reader.Tick();
                 if (LiveMatch.LiveNow) MatchPerf.Stop(rjob == Job.LiveFlags ? MatchPerf.FlagsK : rjob == Job.LiveTick ? MatchPerf.TickK : rjob == Job.LiveMatch ? MatchPerf.FullK : MatchPerf.ReaderK, r0);
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
+                // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
+                if (_job == Job.ScoutWorld && ScoutWorld.ChunkOverdue)
+                {
+                    _job = Job.None; _bindings = null; _reader.Cancel();
+                    ScoutWorld.ChunkFailed(_wComp, "timeout");
+                    Plugin.L.LogInfo("Yagobi world walk: chunk over " + ScoutWorld.ChunkTimeoutSeconds + " s, dropped (" + (_wComp?.name ?? "leagues") + ").");
+                }
                 if (ScoutDeep.Overdue)
                 {
                     if (_job == Job.ScoutDeep) { _job = Job.None; _bindings = null; _reader.Cancel(); }
@@ -299,6 +307,8 @@ namespace SeasonReview
                 }
                 // v5.20 AI 영입 추천: one deeper read of FM's search result, only when the page asked and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
+                // world-v1 🌍 전체 선수 훑기: one small chunk of the league walk, only when the page started it and no match is on.
+                if (LiveServer.Running && !LiveMatch.LiveNow && TryScoutWorld()) return;
                 // viz-fm-v1: FM's post-match analysis of our last match (평균 위치 · 패스 연결), once per played match, never in a match.
                 if (LiveServer.Running && !LiveMatch.LiveNow && LiveHub.ClientActive && VizFm.Due && TryVizFm()) return;
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
@@ -409,6 +419,7 @@ namespace SeasonReview
             }
             if (_job == Job.None) return;
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
+            if (_job == Job.ScoutWorld) ScoutWorld.Paused(LiveMatch.LiveNow ? "match" : "busy");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
             // 5.24.6 (idle QA: records, packs and the diary a match late): a last-fixture retry cut short because the game got busy
@@ -1213,6 +1224,80 @@ namespace SeasonReview
         }
 
         private DateTime _deepStart;
+
+        // ── world-v1 🌍 전체 선수 훑기 (영입 AI) ─────────────────────────────
+        private ScoutWorld.Comp _wComp;
+        private bool _wTable;
+        private long _wFrames;
+        private double _wSum, _wMax;
+        private DateTime _wStart;
+        private int _wTail;
+
+        private bool TryScoutWorld()
+        {
+            bool list = ScoutWorld.WantsList;
+            ScoutWorld.Comp comp = null; int skip = 0, take = 0;
+            if (!list && (comp = ScoutWorld.NextChunk(out skip, out take)) == null) return false;
+            // the match watch (probe, LiveNow) only runs while a 야고비 page is open: with none open, the walk waits too
+            if (!LiveHub.ClientActive) { ScoutWorld.Paused("away"); return false; }
+            if (Plugin.LiveMatchTable?.Value == false) { ScoutWorld.Paused("nowatch"); return false; }   // no match watch → we could not tell a match: never read
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null) return false;
+                if (BusyInGame(bindings) || GameBusy()) { ScoutWorld.Paused(InMatch(bindings) ? "match" : "busy"); return false; }
+                var spec = list ? SeasonSpec.BuildWorldComps(ScoutWorld.Scope == "cont") : SeasonSpec.BuildWorldChunk(comp.kind, comp.a, comp.b, comp.g, skip, take, comp.table);
+                bool table = comp?.table ?? false;
+                if (!_reader.Start(bindings, _owner, spec, raw => OnScoutWorld(raw, comp, table, take))) return false;
+                ScoutWorld.ChunkStarted();
+                _wComp = comp; _wTable = table; _wFrames = 0; _wSum = 0; _wMax = 0; _wStart = DateTime.UtcNow;
+                _bindings = bindings;
+                _job = Job.ScoutWorld;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScoutWorld.ChunkFailed(comp, "error");
+                Plugin.L.LogWarning("Yagobi world walk failed to start: " + e.Message);
+                return false;
+            }
+        }
+
+        private void OnScoutWorld(GameRecord raw, ScoutWorld.Comp comp, bool table, int take)
+        {
+            _job = Job.None;
+            _bindings = null;
+            _wTail = 10;
+            double ms = (DateTime.UtcNow - _wStart).TotalMilliseconds, worst = _wMax * 1000.0, avg = _wFrames > 0 ? _wSum * 1000.0 / _wFrames : 0;
+            try
+            {
+                string date = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"))?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                if (comp == null)
+                {
+                    var comps = SeasonDataBuilder.ReadWorldComps(raw, out int ownRep, out long? ownClub);
+                    ScoutWorld.Listed(comps, ownRep, ownClub, date);
+                    Plugin.L.LogInfo($"Yagobi world walk: {comps.Count} leagues ({comps.Count(c => c.kind == "own")} at home, {comps.Count(c => c.kind == "cont")} abroad), {ms:0} ms, worst frame {worst:0} ms.");
+                    return;
+                }
+                var players = SeasonDataBuilder.ReadWorldChunk(raw, table, out int teams, out int read, out string name);
+                // a league whose TeamList stays empty on the first chunk: try its league table's teams once
+                if (!table && read == 0 && comp.done == 0 && !comp.table)
+                {
+                    comp.table = true;
+                    ScoutWorld.ChunkDone(comp, new System.Collections.Generic.List<LiveSnapshot.ScoutFull>(), -1, 0, true, worst, avg, ms);
+                    comp.over = false;
+                    Plugin.L.LogInfo($"Yagobi world walk: {comp.name} has no TeamList, trying its league table.");
+                    return;
+                }
+                ScoutWorld.ChunkDone(comp, players.Select(p => LiveSnapshot.ScoutOf(p, Money)).ToList(), teams, read, table, worst, avg, ms);
+                Plugin.L.LogInfo($"Yagobi world walk: {name ?? comp.name} teams {comp.done}/{(teams < 0 ? "?" : teams.ToString())} (+{read}, asked {take}), {players.Count} players, {ms:0} ms, {_wFrames} frames, worst frame {worst:0} ms, avg {avg:0.0} ms.");
+            }
+            catch (Exception e)
+            {
+                ScoutWorld.ChunkFailed(comp, "error");
+                Plugin.L.LogWarning("Yagobi world walk failed: " + e.Message);
+            }
+        }
         private bool TryVizFm()
         {
             try
