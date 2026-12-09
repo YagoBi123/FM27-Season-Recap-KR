@@ -496,3 +496,5 @@ body.v6 .mtc-bar.sp .spb.z{opacity:.45}
 body.v6 .mtc-bar.sp .spb i.dim{opacity:.38}
 body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
 body.v6 .ypt-inl-stats .mtc-bar.sp>b{font-size:12.5px}
+/* tidy-1209 선수단 (daily structure pass): 전술 'FM에 넣기' help line capped at a readable width (was 1022px wide at 1280) */
+body.v6 .te-fine { max-width: 72em; }
