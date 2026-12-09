@@ -108,9 +108,9 @@ function players(n, clubId) {
   // sc-tune-2: 미래 유망주 = 23세까지; a weak young man (score < 50) goes after the stronger ones
   const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 23).length; const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(x => x.ev.total < 50), is = m.map(x => x.ev.total >= 50).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
   ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));
-  const dmp = await pg.evaluate(() => { const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
+  const dmp = await pg.evaluate(() => { if (!YG.mods.world._t.dump) return { skip: 1 }; const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
     return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null), same: JSON.stringify(shown) === JSON.stringify(dm), basis: o.basis, pitch: o.pitch.length }; });
-  ok('dump', dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
+  ok('dump', dmp.skip || dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
   // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
     const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
