@@ -1852,6 +1852,8 @@ html[data-uiskin="gpt-floodlight"] body.v6 :is(.tw-box, .st-box, .overlay-card){
 html[data-uiskin="gpt-floodlight"] body.v6 .sbh{ border-radius: 2px; border: 1px solid var(--fl-hud); background: var(--fl-corner), #0b0c0c; box-shadow: inset 0 0 30px -10px var(--fl-glow); }
 html[data-uiskin="gpt-floodlight"][data-theme="light"] body.v6 .sbh{ background: var(--fl-corner), #1d1c19; color: #f9f9f3; }
 html[data-uiskin="gpt-floodlight"] body.v6 .sbh-sc u{ font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 300; color: #ffd9bd; text-shadow: 0 0 18px rgba(255, 154, 87, .7); }
+
+html[data-uiskin="gpt-floodlight"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc{ background: #0d0a08; box-shadow: 0 0 0 2px rgba(255, 154, 87, .55), 0 10px 24px rgba(0, 0, 0, .35); }
 html[data-uiskin="gpt-floodlight"] body.v6 .sbh-clk{ border-radius: 0; background: var(--fl-hud); color: #1b120c; font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 700; }
 html[data-uiskin="gpt-floodlight"] body.v6 .sbh-nm{ font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 

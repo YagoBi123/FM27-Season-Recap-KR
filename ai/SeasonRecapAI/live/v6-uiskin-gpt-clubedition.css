@@ -262,6 +262,8 @@ html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbS
 html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar{border-radius:2px}
 html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh{border-block:3px solid #b99d61;background:linear-gradient(90deg,#131b16f5,#252920d6,#131b16f5),var(--ed-ground);background-size:cover;background-position:center}
 html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh-sc{font-family:Georgia,serif;color:#fff8e8}
+
+html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc{background:#2b2118;box-shadow:0 0 0 2px #8c795a,0 10px 24px rgba(0,0,0,.35)}
 html[data-uiskin="gpt-clubedition"] body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar{border-block:2px solid #ad9154}
 html[data-uiskin="gpt-clubedition"] .drawer-card,
 html[data-uiskin="gpt-clubedition"] .st-box,

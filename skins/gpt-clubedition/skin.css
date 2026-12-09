@@ -145,6 +145,8 @@ body.ed-shell #v6how {border-radius:0;padding-inline:12px;border-inline-start:3p
 body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh,body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar {border-radius:2px}
 body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh {border-block:3px solid #b99d61;background:linear-gradient(90deg,#131b16f5,#252920d6,#131b16f5),var(--ed-ground);background-size:cover;background-position:center}
 body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh-sc {font-family:Georgia,serif;color:#fff8e8}
+/* bc-board (B, PC 179: cream digits on the white box): the score box goes club-room dark */
+body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc {background:#2b2118;box-shadow:0 0 0 2px #8c795a,0 10px 24px rgba(0,0,0,.35)}
 body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar {border-block:2px solid #ad9154}
 .drawer-card,.st-box,.yf-box,.tw-box,.ysh-box,.overlay-card {border-radius:3px;border:1px solid var(--line);border-top:4px solid var(--ed-brass)}
 .drawer-card .pd-head,.st-box .st-hd,.yf-box .yf-q,.overlay-card {background-image:linear-gradient(90deg,#121a15f7 8%,#181b15c7 58%,#1b211c67),var(--ed-tactics);background-size:cover;background-position:center 57%;color:#fff7e8}
