@@ -1,0 +1,82 @@
+// 비서 조언 검사 (audit 12-09): 다음 경기 일정 조언 · 체력 묶음 · 먼 슈팅 · 한 골 앞설 때 · 골 숨김 중 조언 멈춤.
+// usage: node co_test.js <live dir> [port]
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
+const LIVE = process.argv[2], PORT = +(process.argv[3] || 27288);
+const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'co-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
+const U = 'http://127.0.0.1:' + PORT;
+const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o));
+(async () => {
+  ctl({ mode: 'live', speed: 600, start: 62, t0: Date.now() / 1000, date: '2028-10-25' });
+  const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { if ((await fetch(U + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
+  const b = await chromium.launch(); const errs = [];
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 } }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
+  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.spoil', '6'); });
+  await pg.goto(U + '/'); await sleep(4000);
+  const R = await pg.evaluate(async () => {
+    const O = YG.ov3, out = {}, base = await (await fetch('/api/live')).json();
+    const mk = (f) => { const d = JSON.parse(JSON.stringify(base)), m = d.liveMatch.match; m.hMen.forEach(p => { p.cond = 90; p.rating = 6.9; p.yellow = false; p.red = false; }); m.aMen.forEach(p => { p.red = false; p.yellow = false; p.rating = 6.8; }); f(d, m); return [d, m]; };
+    const next = (d, m, dd) => { const t = new Date(Date.parse(m.date) + dd * 864e5).toISOString().slice(0, 10); d.next = [{ date: t, opp: '에버턴', comp: '프리미어 리그', home: false, league: true }]; };
+    const ids = (a) => O.tips(a[0], a[1]).map(t => t.id), tip = (a, id) => O.tips(a[0], a[1]).filter(t => t.id === id)[0] || null;
+    const S = (x) => String(x || '').replace(/<[^>]+>/g, '');
+    // schedule
+    let a = mk((d, m) => { m.time = '60:00'; m.hs = '1'; m.as = '1'; next(d, m, 3); m.hMen[5].cond = 72; }); out.save = tip(a, 'save'); out.saveIds = ids(a);
+    a = mk((d, m) => { m.time = '67:00'; m.hs = '1'; m.as = '1'; next(d, m, 3); }); out.save67 = S((tip(a, 'save') || {}).text);
+    a = mk((d, m) => { m.time = '76:00'; m.hs = '1'; m.as = '1'; next(d, m, 3); }); out.save76 = !!tip(a, 'save');
+    a = mk((d, m) => { m.time = '64:00'; m.hs = '0'; m.as = '0'; next(d, m, 7); }); out.fresh = S((tip(a, 'fresh') || {}).text);
+    a = mk((d, m) => { m.time = '64:00'; m.hs = '0'; m.as = '0'; next(d, m, 7); m.hMen[3].red = true; }); out.freshRed = !!tip(a, 'fresh');
+    a = mk((d, m) => { m.time = '64:00'; m.hs = '0'; m.as = '0'; next(d, m, 62); }); out.freshFar = !!tip(a, 'fresh');
+    a = mk((d, m) => { m.time = '64:00'; m.hs = '0'; m.as = '0'; d.next = []; }); out.noNext = ids(a).filter(x => /^(save|fresh|rest)$/.test(x));
+    a = mk((d, m) => { next(d, m, 3); }); out.ko3 = S(O.ko(a[0], a[1], true));
+    a = mk((d, m) => { next(d, m, 7); }); out.ko7 = S(O.ko(a[0], a[1], true));
+    a = mk((d, m) => { d.next = []; }); out.ko0 = S(O.ko(a[0], a[1], true));
+    // condition
+    a = mk((d, m) => { m.time = '70:00'; m.hs = '0'; m.as = '0'; next(d, m, 9); [2, 4, 6, 8].forEach((i, k) => { m.hMen[i].cond = 61 + k; }); m.hMen[2].name = m.hMen[2].name + '´'; });
+    out.many = tip(a, 'tiredmany'); out.manyIds = ids(a).filter(x => /^tired/.test(x)); out.manyCat = O.cat('tiredmany');
+    a = mk((d, m) => { m.time = '70:00'; m.hs = '0'; m.as = '0'; next(d, m, 9); m.hMen[2].cond = 62; m.hMen[4].cond = 64; }); out.two = ids(a).filter(x => /^tired/.test(x));
+    a = mk((d, m) => { m.time = '70:00'; m.hs = '0'; m.as = '0'; next(d, m, 3); m.hMen[2].cond = 62; }); out.oneTail = S((O.tips(a[0], a[1]).filter(t => /^tired:/.test(t.id))[0] || {}).text);
+    // shots, one goal ahead, red card
+    a = mk((d, m) => { m.time = '50:00'; m.hs = '0'; m.as = '0'; m.hStats.TotalShots = 10; m.hStats.ExpectedGoals = 0.4; }); out.far = tip(a, 'farshots');
+    a = mk((d, m) => { m.time = '50:00'; m.hs = '0'; m.as = '0'; m.hStats.TotalShots = 10; m.hStats.ExpectedGoals = 0.4; m.hStats.LongShots = 7; }); out.farLong = ids(a).filter(x => /^(farshots|long)$/.test(x));
+    a = mk((d, m) => { m.time = '50:00'; m.hs = '1'; m.as = '0'; m.hStats.TotalShots = 10; m.hStats.ExpectedGoals = 0.4; }); out.farLead = !!tip(a, 'farshots');
+    a = mk((d, m) => { m.time = '65:00'; m.hs = '1'; m.as = '0'; }); out.lead60 = !!tip(a, 'lead60');
+    a = mk((d, m) => { m.time = '76:00'; m.hs = '1'; m.as = '0'; }); out.prot = (tip(a, 'protect') || {}).pr; out.lead76 = !!tip(a, 'lead60');
+    a = mk((d, m) => { m.time = '40:00'; m.hs = '0'; m.as = '0'; m.aMen[3].red = true; }); out.redThem = (tip(a, 'red-them') || {}).pr;
+    return out;
+  });
+  const T = x => String((x && x.text) || '').replace(/<[^>]+>/g, '');
+  ok('N1', R.save && /3일 뒤 에버턴전/.test(T(R.save)) && /70분 전에 빼서 쉬게/.test(T(R.save)) && /72%/.test(T(R.save)), '다음 경기 3일 뒤 · 60분 동점 → 체력 안배 조언, 가장 지친 선수와 % (' + T(R.save) + ')');
+  ok('N2', /지금 빼서/.test(R.save67) && !R.save76, '65분 뒤엔 "지금", 70분 넘으면 안 나옴 (' + R.save67 + ')');
+  ok('N3', /7일 뒤/.test(R.fresh) && /쏟아/.test(R.fresh) && !R.freshRed && !R.freshFar, '7일 뒤면 "다 쏟기", 퇴장 중이거나 62일 뒤면 안 나옴 (' + R.fresh + ')');
+  ok('N4', !R.noNext.length && !/일 뒤/.test(R.ko0), '다음 경기가 없으면 일정 말 없음');
+  ok('N5', /다음 경기가 3일 뒤 에버턴전이에요/.test(R.ko3) && /아껴/.test(R.ko3) && /7일 뒤/.test(R.ko7) && /쏟아/.test(R.ko7), '킥오프 말에 일정 한 줄 (' + R.ko3.slice(-60) + ')');
+  ok('T1', R.many && R.manyIds.length === 1 && /4명/.test(T(R.many)) && !/99%/.test(T(R.many)) && /61%/.test(T(R.many)) && R.manyCat === 'sub', '체력 65% 이하 4명 → 한 줄로 묶음, 이름 끝 기호가 있어도 실제 % (' + T(R.many) + ')');
+  ok('T2', R.two.length === 2 && R.two.indexOf('tiredmany') < 0, '2명이면 따로 말함 (' + R.two.join(',') + ')');
+  ok('T3', /3일 뒤 에버턴전도/.test(R.oneTail), '체력 조언에 일정 꼬리 (' + R.oneTail + ')');
+  ok('S1', R.far && /슈팅 10개/.test(T(R.far)) && /박스 안/.test(T(R.far)) && T(R.far).length <= 56, '슈팅 10개 · xG 0.40 → 먼 슈팅 조언, 56자 이하 (' + T(R.far) + ')');
+  ok('S2', R.farLong.length === 1 && R.farLong[0] === 'long' && !R.farLead, '중거리 조언과 겹치지 않고, 앞서 있으면 안 나옴 (' + R.farLong.join(',') + ')');
+  ok('L1', R.lead60 && !R.lead76 && R.prot >= 80, '한 골 앞선 65분 "아직 그대로", 76분엔 "지킬 때"(바로 말함, ' + R.prot + ')');
+  ok('L2', R.redThem >= 80, '상대 퇴장은 바로 말함 (' + R.redThem + ')');
+  // tip-spoil-v1: while a goal is held back, no advice
+  await pg.close(); const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e)));
+  ctl({ mode: 'live', speed: 14, start: 85, t0: Date.now() / 1000, date: '2028-10-25' });
+  // the mock's 71' goal is kept back until FM's clock reads 76' and stamped on that minute, so it is held (not 'late') and '지킬 때' (pr 80, one goal ahead from 75') would speak at once
+  let rev = 0;
+  await p2.route('**/api/live*', async (route) => { const resp = await route.fetch(); let j; try { j = await resp.json(); } catch (e) { return route.fulfill({ response: resp }); } const m = j.liveMatch && j.liveMatch.match;
+    if (m && +m.hs >= 2) { const mn = (parseInt(m.time, 10) || 0) + 1; (m.hMen || []).forEach(p => { p.cond = 90; }); if (!rev && mn >= 76) rev = mn; if (!rev) { m.hs = '1'; m.hInc = (m.hInc || []).filter(i => String(i.time) !== '71'); if (m.hStats) m.hStats.ExpectedGoals = 0.9; } else (m.hInc || []).forEach(i => { if (String(i.time) === '71') i.time = String(rev); }); }
+    route.fulfill({ response: resp, json: j }); });
+  await p2.goto(U + '/'); let rawAt = 0, early = [], late = 0, seen = new Set(), t0 = Date.now(), shownAt = 0;
+  while (Date.now() - t0 < 75000) { await sleep(300);
+    const r = await p2.evaluate(async () => { let f = null; try { f = JSON.parse(localStorage.getItem('yagobi.cofeed') || 'null'); } catch (e) { } const d = await (await fetch('/api/live')).json(), m = d.liveMatch && d.liveMatch.match; return { hs: m ? +m.hs : 0, seq: f && f.seq, k: f && f.ev && f.ev.k, text: f && f.ev && f.ev.text }; }).catch(() => null);
+    if (!r) continue; if (!rawAt && r.hs >= 2) rawAt = Date.now(); if (rawAt && !shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'goal') shownAt = Date.now();   /* the 비서's own goal line = the goal is out */
+    if (rawAt && !shownAt && Date.now() - rawAt > 900 && r.seq != null && !seen.has(r.seq) && r.k === 'tip') early.push((Date.now() - rawAt) + 'ms ' + String(r.text).replace(/<[^>]+>/g, '').slice(0, 40));
+    if (shownAt && r.seq != null && !seen.has(r.seq) && r.k === 'tip' && /지킬 때/.test(String(r.text))) late++;
+    if (r.seq != null) seen.add(r.seq); if (shownAt && (late || Date.now() - shownAt > 12000)) break; }
+  ok('P1', rawAt && shownAt && shownAt - rawAt >= 1500 && !early.length && late >= 1, '골이 숨겨진 동안(' + (shownAt - rawAt) + 'ms) 조언 없음, 골이 보인 뒤에 나옴(' + late + ') ' + early.join(' | '));
+  ok('ERR', !errs.length, '화면 오류 ' + errs.slice(0, 2).join(' | '));
+  await b.close(); srv.kill();
+  let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' · ' + r[2]); });
+  console.log((rows.length - bad) + '/' + rows.length); process.exit(bad ? 1 : 0);
+})();
