@@ -1367,6 +1367,7 @@
 .tz-paper span,
 .tz-yr,
 .ub-card small,
+.ub-ed-nav span,
 .v6fmt-b .fmt-h,
 .v6fmt>summary small,
 .vz-abt td small,
@@ -1398,8 +1399,8 @@
 .wr-c small,
 .wr-dim,
 .wr-empty,
-.wr-fit em,
-.wr-h small { font-size: 12px }
+.wr-fit em { font-size: 12px }
+.wr-h small,
 .wr-in,
 .wr-money small,
 .wr-money span,
@@ -1498,8 +1499,8 @@
 .ygr-kpi em,
 .ygr-row strong small,
 .ygr-row>small,
-.ygr-sim h5 small,
-.ygr-st small { font-size: 12px }
+.ygr-sim h5 small { font-size: 12px }
+.ygr-st small,
 .ygr-st.hd,
 .yk-col>p,
 .yk-deal th,
@@ -1598,8 +1599,8 @@
 .zt-pb,
 .zt-say,
 [data-fc] .fc-al.yt5 small,
-aside.side .sub-group,
-button.trl-st { font-size: 12px }
+aside.side .sub-group { font-size: 12px }
+button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
 span.tr-cl,
