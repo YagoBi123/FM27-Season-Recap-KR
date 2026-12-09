@@ -3939,7 +3939,7 @@
       var pp = e.target.closest('[data-stpop]');   // set-tidy-v2: 팝업 양
       if (pp) { var pre = pp.getAttribute('data-stpop'); if (pre === 'custom') { openFold('pops'); return; } POP_KINDS.forEach(function (x) { set(x[0], popPresetOf(x[0], pre)); }); try { localStorage.setItem('yagobi.pmquiet', pre === 'quiet' ? 'quiet' : 'smart'); } catch (er) { }
         [].forEach.call(ov.querySelectorAll('#st-pops [data-nskey]'), function (c) { c.checked = popOn(c.getAttribute('data-nskey')); }); [].forEach.call(ov.querySelectorAll('[data-stpm="pmquiet"]'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === (pre === 'quiet' ? 'quiet' : 'smart')); }); try { pmBoxSync(); } catch (er) { }
-        popPaint(); counts(); toast('🔔', '팝업 양: ' + ({ all: '다 보기', mid: '알맞게', quiet: '조용히' })[pre], '하나씩 바꾸려면 🔔 알림 · 소리 › 큰 팝업 하나씩 고르기', false); return; }
+        popPaint(); counts(); toast('🔔', '팝업 양: ' + ({ all: '다 보기', mid: '알맞게', quiet: '조용히' })[pre], '하나씩 바꾸려면 ' + (v6On() ? '경기 뒤 알림 · 소리' : '🔔 알림 · 소리') + ' › 큰 팝업 하나씩 고르기', false); return; }
       var s3 = e.target.closest('[data-stsnd3]');
       if (s3) { var sm = s3.getAttribute('data-stsnd3'); sndSet(sm); sndPaint(); if (sm !== 'off') { try { playTone('up'); } catch (er) { } } return; }
       var s1 = e.target.closest('[data-stsnd]');
@@ -15261,7 +15261,7 @@
   // v5.19 📍 맨 위 고정 (jacob): keeps the Yagobi window above every other window. Remembered in 'yagobi.pin'. The window is
   // told once (pin:1 / pin:0) when the button is pressed and once when the page opens with it on; never on a timer.
   if ($('pinBtn') && !isMini && !/[?&]overlay=1/.test(location.search) && window.chrome && window.chrome.webview) { $('pinBtn').hidden = false; pinButton(); if (pinOn()) hostMessage('pin:1'); $('pinBtn').onclick = function () { pinSet(!pinOn()); }; }
-  if ($('soundBtn')) $('soundBtn').onclick = function () { var m = muted(); try { if (m) { localStorage.removeItem('yagobi.mute'); localStorage.setItem('yagobi.sound', 'on'); } else localStorage.setItem('yagobi.mute', '1'); } catch (e) { } soundButton(); if (m) playTone('up'); toast(m ? '🔊' : '🔇', m ? '소리 켜짐' : '소리 다 꺼짐', m ? '종류별로 끄려면 ⚙️ 설정 › 🔔 알림 · 소리' : '알림음 · Y코인 · 골 소리 모두 꺼요', false); };   // mute-all-v1
+  if ($('soundBtn')) $('soundBtn').onclick = function () { var m = muted(); try { if (m) { localStorage.removeItem('yagobi.mute'); localStorage.setItem('yagobi.sound', 'on'); } else localStorage.setItem('yagobi.mute', '1'); } catch (e) { } soundButton(); if (m) playTone('up'); toast(m ? '🔊' : '🔇', m ? '소리 켜짐' : '소리 다 꺼짐', m ? '종류별로 끄려면 ⚙️ 설정 › ' + (v6On() ? '경기 뒤 알림 · 소리' : '🔔 알림 · 소리') : '알림음 · Y코인 · 골 소리 모두 꺼요', false); };   // mute-all-v1
   soundButton();
   $('verPill').onclick = function () { if (state.upd && state.upd.available) showUpdate(state.upd); else askUpdateCheck(true); };
   if (!isMini && !/[?&]overlay=1/.test(location.search)) { var mainFgSet = function () { try { localStorage.setItem('yagobi.mainfg', JSON.stringify({ on: document.hasFocus() && !document.hidden, at: Date.now() })); } catch (e) { } }; window.addEventListener('focus', mainFgSet); window.addEventListener('blur', mainFgSet); document.addEventListener('visibilitychange', mainFgSet); setInterval(mainFgSet, 60000); mainFgSet(); }
