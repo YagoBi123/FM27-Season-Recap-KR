@@ -263,10 +263,14 @@
     var r = pl.raw, m = pl.months;
     return [['몸값', Y.scMoneyText(pl)], ['주급', r.wageText || (pl.wage ? M$(pl.wage) + '/주' : '–')], ['계약', m == null ? '–' : m <= 0 ? '만료' : m + '개월'], ['평점', pl.rating ? Y.num(pl.rating, 2) + (pl.minutes ? ' · ' + pl.minutes + '분' : '') : '기록 없음']].filter(function (x) { return x[1] && x[1] !== '–'; }); // v5.20: FM does not show every value for every player: no dashes, the box goes
   }
+  // rc-blk-v1 (PC 베네치아 12-09: 비서 추천 1순위 = '매각 불가' Simeone): men we cannot buy or use soon go after the rest, like the scouting tab
+  function blk(pl) { return !!(Y.scBlocked && Y.scBlocked(pl)); }
+  function blkLast(rows) { var a = [], z = []; rows.forEach(function (r) { (blk(r.pl) ? z : a).push(r); }); return a.concat(z); }
   function topCard(d, r, i, board, cmp) {
     var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, rec = pl.raw.rec || pl.raw.scoutBest;
     return '<div class="ra-top sq-row" data-scp="' + esc(pl.key) + '"><div class="ra-hd"><b class="ra-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face big') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (Y.scSrcBadges && pl.src ? Y.scSrcBadges(pl) : '') + '</b><small>' + Y.scSub(pl) + '</small></div>'
       + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score, null, null, pl) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
+      + (blk(pl) ? '<p class="ra-blk">🚫 지금은 데려오기 어려워요 · ' + (Y.scNoSale && Y.scNoSale(pl) ? '매각 불가' : '한 달 넘는 부상') + '</p>' : '')
       + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 1).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span>'
       + '<div class="ra-sts">' + stats(pl).map(function (s) { return '<div><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>'
       + (rec ? '<p class="ra-scout">🔭 FM 스카우트: ' + esc(rec) + '</p>' : '')
@@ -309,7 +313,7 @@
     // every source except the 📼 old records (their values can be weeks old), whatever the 출처 bar says
     var M2 = {}; for (var k in M) M2[k] = M[k];
     M2.list = (M.pool || []).filter(function (x) { return !(x.src && x.src.mem && Object.keys(x.src).length === 1); });
-    var rows = SQ.run(d, M2, q), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
+    var rows = blkLast(SQ.run(d, M2, q)), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
     var st = S.scS || Y.scStore(d), board = st.board || {}, cmp = S.scCmp || [], more = S.scMore, rest = rows.slice(5, more ? 40 : 15);
     var right = '<div class="card ra-res"><h3>🏅 비서 추천 TOP 5<small>' + rows.length + ' / ' + n + '명 · 보이는 능력치와 기록으로만</small></h3>'
       + scope(d, M2, q, n) + (S.rcHelp ? help() : '') + narrow(d, q, rows, n)
@@ -366,7 +370,7 @@
       var SQ = Y.mods.search; if (!S.scDeep || !SQ || !h || !h.group) return [];
       var M = Y.scModel(d), M2 = {}; for (var k in M) M2[k] = M[k];
       M2.list = (M.pool || []).filter(function (x) { return x.src && x.src.search; });
-      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).slice(0, 2).map(function (r) {
+      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).filter(function (r) { return !blk(r.pl); }).slice(0, 2).map(function (r) {
         return { pl: r.pl, ev: { total: r.score }, ai: '비서가 FM 검색 결과에서 고름' + (r.why.length ? ' · ' + r.why.slice(0, 2).map(function (w) { return w[1]; }).join(', ') : '') };
       });
     });
