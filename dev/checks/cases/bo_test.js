@@ -53,6 +53,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
       const r1 = await pg.evaluate(() => ({ list: [...document.querySelectorAll('#view-nsp .nw-hl')].map(x => x.textContent).join(' | '), tbl: [...document.querySelectorAll('#view-nsp .nw-hy tr')].map(x => x.textContent).join(' | ') }));
       ok('strong-starts ' + W, /주전\)/.test(r1.list) && /주전/.test(r1.tbl), JSON.stringify(r1).slice(0, 300));
       ok('budget ' + W, /이적 예산.*\(−/.test(r1.tbl), r1.tbl.slice(0, 300));
+      const fol = await pg.evaluate(() => { const on = document.querySelector('#view-nsp .ns-slot.nw-on'); return on ? on.textContent : ''; }); ok('follow ' + W, /가정/.test(fol), fol.slice(0, 80));   // Fable 3rd ③
       await pg.evaluate(() => document.querySelector('#view-nsp [data-nwundo="all"]').click()); await sleep(300); }
     // ⑧ a man from the place next door carries scouting's tag
     const fl = await pg.evaluate(() => [...document.querySelectorAll('#view-nsp .nw-c.cand')].filter(x => /원래|반대쪽/.test(x.textContent) || x.querySelector('.nw-flag')).map(x => !!x.querySelector('.nw-flag')));
@@ -97,6 +98,9 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
         R.spare = (() => { try { const d = cl(base); const lu = d.lineup.map(x => x.name); const keep = d.squad.filter(p => lu.indexOf(p.name) >= 0); const extra = d.squad.filter(p => lu.indexOf(p.name) < 0 && /^(D|CB|RB|LB)/.test(p.pos || '')).slice(0, 1); d.squad = keep.concat(extra); const SP = m._.board(d, m._.check(d)); const cov = SP.filter(s => s.cover).map(s => s.cover.name);
           const L = m._.missing(d, SP); const twice = L.filter(x => extra[0] && x.fill.split(extra[0].name.split(' ').slice(-1)[0]).length > 2); return { cov, twice: twice.length, extra: extra.map(p => p.name) }; } catch (e) { return { err: e.message }; } })();
         run('live', d => { d.liveMatch = { match: { live: true, done: false, minute: 30 } }; });
+        // Fable 3rd ⑤: no FM line-up → a 2순위 signing still stands behind the starters
+        R.bkNoXi = (() => { try { const d = cl(base); d.lineup = []; const C0 = m._.check(d); const row = C0.rows.filter(r => r.k === 'CB')[0]; const d2 = m._.applied(d, null, { sell: [], add: [{ n: 'Plan Back', k: 'CB', role: 'bk', age: 25, rt: 0, fit: 60 }] }); const C = m._.check(d2); const r2 = C.rows.filter(r => r.k === 'CB')[0];
+          return { st: r2.st.map(p => p.name), bk0: (r2.bk[0] || {}).name, was: row.st.map(p => p.name) }; } catch (e) { return { err: e.message }; } })();
         // bo-inj2-v1: an injured man (7+ days) is never named as a stand-in in the two-out check; an injured 2순위 carries 🩹
         R.hurt = (() => { try { const d = cl(base); const SP0 = m._.board(d, m._.check(d)); const all = []; SP0.forEach(s => { if (s.bk) all.push(s.bk.name); }); const who = all[0]; d.injuries = (d.injuries || []).concat([{ player: who, days: 28 }]);
           const SP = m._.board(d, m._.check(d)); const L = m._.missing(d, SP); const last = who.split(' ').slice(-1)[0]; const named = L.filter(x => x.fill.indexOf(last) >= 0).length; const h = m.html(d); return { who, named, mark: /🩹4주/.test(h) }; } catch (e) { return { err: e.message }; } })();
@@ -106,6 +110,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
       ok('data empty', !C.empty.err || C.empty.err === false, JSON.stringify(C.empty));
       ok('data spare', !C.spare.err && new Set(C.spare.cov).size === C.spare.cov.length && !C.spare.twice, JSON.stringify(C.spare));
       ok('data live', C.live.slots === 0 && !C.live.err, JSON.stringify(C.live));
+      ok('data bk no XI', !C.bkNoXi.err && C.bkNoXi.st.indexOf('Plan Back') < 0 && C.bkNoXi.bk0 === 'Plan Back' && JSON.stringify(C.bkNoXi.st) === JSON.stringify(C.bkNoXi.was), JSON.stringify(C.bkNoXi));
       ok('data hurt', !C.hurt.err && !C.hurt.named && C.hurt.mark, JSON.stringify(C.hurt));
     }
     await pg.close();

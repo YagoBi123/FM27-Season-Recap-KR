@@ -16510,7 +16510,10 @@
     if (hs !== S.nh || as !== S.na) { S.nh = hs; S.na = as; S.at = now; S.mn = mcMinute(m); try { S.lb = mcLabel(m); } catch (e) { S.lb = null; } }
     var mnNow = mcMinute(m), gameLate = S.mn != null && mnNow != null && mnNow >= S.mn + 1, gMax = null; (m.hInc || []).concat(m.aInc || []).forEach(function (i) { var k = i && mcIncKind(i.type), im = (k === 'goal' || k === 'og') ? mcIncMin(i) : null; if (im != null && (gMax == null || im > gMax)) gMax = im; }); if (gMax != null && mnNow != null && mnNow >= gMax + 1) gameLate = true;   // spoil-late-v1 (브라이튼 리즈전 로그: 10' 골을 FM 시계 20:26에야 읽음): a goal read this late shows at once   // spoil-cap-v1 (브라이튼 문자중계·최고 속도: 10초 대기가 경기 시간 7~8분이 됨): one game minute after the goal is enough
     var ftEnd = m.done || !m.live || /^FullTime$/i.test(String(m.period || ''));
-    if (fx && spoilFt()) { if (ftEnd) { S.hs = S.nh; S.as = S.na; } else return { hs: S.fh != null ? S.fh : (S.fh = S.hs, S.hs), as: S.fa != null ? S.fa : (S.fa = S.as, S.as), mn: S.mn, lb: S.lb, wait: true, nh: S.nh, na: S.na, ft: 1 }; }
+    // Fable 3rd ①: the held score moves with every release (full time, then extra time holds again from there) and starts over when the
+    // option is switched off, so switching back holds from what is shown now, never from an old number
+    if (fx && spoilFt()) { if (ftEnd) { S.hs = S.fh = S.nh; S.as = S.fa = S.na; } else { if (S.fh == null) { S.fh = S.hs; S.fa = S.as; } return { hs: S.fh, as: S.fa, mn: S.mn, lb: S.lb, wait: S.fh !== S.nh || S.fa !== S.na, nh: S.nh, na: S.na, ft: 1 }; } }
+    else if (fx) { S.fh = S.fa = null; }
     if ((S.hs !== S.nh || S.as !== S.na) && (fin || !D || now - S.at >= D || gameLate)) { S.hs = S.nh; S.as = S.na; }
     return { hs: S.hs, as: S.as, mn: S.mn, lb: S.lb, wait: S.hs !== S.nh || S.as !== S.na, nh: S.nh, na: S.na }; }
   function mcMinute(m) { var t = String(m.time || ''), c = t.match(/^\s*(\d+):(\d+)/); if (c) return Math.min(130, +c[1] + 1); var x = t.match(/(\d+)(?:\s*\+\s*(\d+))?/); return x ? Math.min(130, (+x[1]) + (x[2] ? +x[2] : 0)) : null; }

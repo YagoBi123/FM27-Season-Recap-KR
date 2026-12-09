@@ -37,7 +37,16 @@
     (only ? only.add : h.add).forEach(function (a) {
       // a signing stands where his fit puts him: starter (one grade above the starter), 2순위 (one grade above the 2순위 or none there) or behind them.
       // 2순위 = more minutes than any other non-starter of the place, since dkCheck orders the bench by minutes.
-      var mins = 0; if (a.role === 'bk') sq.forEach(function (p) { if (Y.dkKey(p) === a.k) mins = Math.max(mins, (p.minutes || 0) + 1); });
+      var mins = 0; if (a.role === 'bk') {
+        // Fable 3rd ⑤: with no (or a short) FM line-up dkCheck takes the starters by minutes too, so '2순위' = just under the last starter,
+        // not above everyone (that made him a starter)
+        var LU = {}; lu.forEach(function (x) { if (x && x.name && x.pos) LU[cn(x.name)] = x.pos; });
+        var L = sq.filter(function (p) { return Y.dkKey(p, LU[cn(p.name)]) === a.k; }).sort(function (x, y) { return (LU[cn(y.name)] ? 1 : 0) - (LU[cn(x.name)] ? 1 : 0) || (y.minutes || 0) - (x.minutes || 0) || (y.card || 0) - (x.card || 0); });
+        var nd = 1; try { nd = (Y.dkNeeds(Object.assign({}, d, { squad: sq, lineup: lu })) || {})[a.k] || 1; } catch (e) { nd = 1; }
+        var xi = L.filter(function (p) { return LU[cn(p.name)]; }).length;
+        if (xi >= nd || L.length < nd) L.forEach(function (p) { if (!LU[cn(p.name)]) mins = Math.max(mins, (p.minutes || 0) + 1); });
+        else mins = L[nd - 1].minutes || 0;   // ties go to the card: a planned man has none, so he stands right after the starters
+      }
       sq.push({ name: a.n, id: a.id, pos: a.k, age: a.age || 25, rating: a.rt || 0, minutes: mins, apps: 0, wage: a.w || 0, plan: 1, fit: a.fit == null ? null : a.fit });
       if (a.role === 'st' || (a.role == null && a.starts)) { var i = -1; lu.forEach(function (x, j) { if (i < 0 && x && cn(x.name) === cn(a.over)) i = j; }); if (i < 0) lu.forEach(function (x, j) { if (i < 0 && x && !x.name && Y.dkPos(x.pos) === a.k) i = j; }); if (i >= 0) lu[i] = { name: a.n, pos: lu[i].pos }; else lu.push({ name: a.n, pos: a.k }); }
     });
@@ -198,6 +207,8 @@
     var mk = (d.version || '') + '|' + (d.gameDate || '') + '|' + JSON.stringify(h), A, SP;
     if (UI.memo.k === mk && UI.memo.d === d) { A = UI.memo.A; SP = UI.memo.SP; } else { A = check(applied(d, { add: [], sell: [] })); SP = board(d, count(h) ? check(applied(d, h)) : A); UI.memo = { k: mk, d: d, A: A, SP: SP }; }
     if (!SP.length) return '<p class="ns-guide">선수단을 아직 못 읽었어요. FM에서 스쿼드 화면을 한 번 열어 주세요.</p>';
+    // Fable 3rd ③: after a 가정 the depth rows may reorder (the signing can land in CB2 while CB1 was picked): follow the man
+    if (UI.follow) { var fw = SP.filter(function (x) { return (x.st && x.st.name === UI.follow) || (x.bk && x.bk.name === UI.follow); })[0]; if (fw) UI.sel = fw.id; UI.follow = null; }
     var s = SP.filter(function (x) { return x.id === UI.sel; })[0];
     if (!s) { s = SP.slice().sort(function (a, b) { return (a.r.score || 0) - (b.r.score || 0); })[0]; UI.sel = s.id; }
     var bad = SP.filter(function (x) { return x.lv === 'bad'; }).length, warn = SP.filter(function (x) { return x.lv === 'warn'; }).length, m = d.market || {};
@@ -207,9 +218,10 @@
       + '<p class="ns-foot">등급 S 월드클래스 · A 아주 좋음 · B 좋음 · C 보통 · D 부족 · E 한참 부족 — 그 자리 역할에 능력치가 얼마나 맞는지예요.</p></div>';
     var top = '<p class="ns-guide">ℹ️ <b>약한 자리를 누르면</b> 우리 선수와 영입 후보를 같은 등급으로 비교해요. <b>✚ 영입했다고 가정</b>하면 주전 · 2순위 · 예산이 어떻게 바뀌는지 바로 보여요. 야고비 안 계획일 뿐 FM은 안 바뀌어요.</p>'
       + '<div class="nw-strip"><span>빨강 자리 <b class="bad">' + bad + '</b> · 노랑 <b class="warn">' + warn + '</b></span><span>이적 예산 <b>' + esc(m.transferBudget || '–') + '</b></span><span>주급 여유 <b>' + esc(m.wageLeft || '–') + '</b></span><span>기준 ' + esc(d.gameDate || '') + '</span></div>';
-    var CP = compare(d, s, h) + missHtml(count(h) ? applied(d, h) : d, SP), HY = hypo(d, A, h), b = bucket(); UI.bk = b;
+    // Fable 3rd ②: in two columns the 가정 result sits under the compare card that makes it; the two-out fold goes under the pitch
+    var CM = compare(d, s, h), MS = missHtml(count(h) ? applied(d, h) : d, SP), CP = CM + MS, HY = hypo(d, A, h), b = bucket(); UI.bk = b;
     var main = b === 3 ? '<div class="nw-main n3">' + pitch + '<div class="ns-col">' + CP + '</div><div class="ns-col">' + HY + '</div></div>'
-      : b === 2 ? '<div class="nw-main n2"><div class="ns-col">' + pitch + HY + '</div><div class="ns-col">' + CP + '</div></div>' : '<div class="nw-main n1"><div class="ns-col">' + pitch + CP + HY + '</div></div>';
+      : b === 2 ? '<div class="nw-main n2"><div class="ns-col">' + pitch + MS + '</div><div class="ns-col">' + CM + HY + '</div></div>' : '<div class="nw-main n1"><div class="ns-col">' + pitch + CP + HY + '</div></div>';
     return top + main;
   }
   function css() {
@@ -220,7 +232,7 @@
       + '.ns-slot[data-nwsel]{cursor:pointer;width:clamp(104px,19.3%,160px)}.ns-slot.nw-on{outline:2px solid var(--acc);outline-offset:2px}.ns-slot .ns-chip{cursor:pointer}.ns-inj{font-style:normal;font-size:12px;color:var(--bad);margin-left:4px;white-space:nowrap}.nw-fl{display:flex;flex-wrap:wrap;gap:4px}.nw-flag{font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(255,190,60,.14);color:var(--warn)}.nw-cv{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.nw-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nw-c{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;display:flex;flex-direction:column;gap:3px}'
       + '.nw-c>small{font-size:12px;color:var(--muted);font-weight:700}.nw-n{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw-no{color:var(--faint)}.nw-s{font-size:12px;color:var(--muted);line-height:1.45}'
-      + '.nw-g{display:flex;align-items:baseline;gap:8px;min-height:26px}.nw-g .scg{font-size:20px}.nw-g .nw-unk{font-size:13px;color:var(--faint)}.nw-v{font-size:12px;color:var(--faint)}.nw-c.cand{border-color:rgba(var(--acc-rgb,122,31,43),.45)}.nw-c .ns-btn,.nw-c .ns-lnk{align-self:flex-start;margin-top:4px}'
+      + '.nw-g{display:flex;align-items:baseline;gap:8px;min-height:26px}.nw-g .scg{font-size:20px}.nw-g .nw-unk{font-size:13px;color:var(--faint)}.nw-v{font-size:12px;color:var(--faint)}[data-theme="light"] #view-nsp .nw-v,[data-theme="light"] #view-nsp .nw-no,[data-theme="light"] #view-nsp .nw-unk,[data-theme="light"] #view-nsp .ns-empty{color:var(--muted)}[data-theme="light"] #view-nsp .nw-flag{color:#7a4500;background:rgba(214,140,0,.16)}.nw-c.cand{border-color:rgba(var(--acc-rgb,122,31,43),.45)}.nw-c .ns-btn,.nw-c .ns-lnk{align-self:flex-start;margin-top:4px}'
       + '.nw-c button[disabled]{opacity:.55;cursor:default}.nw-why{margin:0 0 8px;font-size:12.5px}'
       + '.nw-t{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}.nw-t td{overflow-wrap:anywhere}.nw-t th,.nw-t td{padding:5px 6px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}.nw-t th{color:var(--muted);font-weight:600}'
       + '.nw-hl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--hair);font-size:13px}'
@@ -235,7 +247,7 @@
     if ((b = t.closest('[data-nwmiss]'))) { UI.miss = !UI.miss; repaint(); return; }
     if ((b = t.closest('[data-nwadd]'))) { if (b.disabled) return; var r = (UI.cands || [])[+b.getAttribute('data-nwadd')], s = (UI.memo.SP || []).filter(function (x) { return x.id === UI.sel; })[0]; h = H(d); if (!r || !s || count(h) >= MAXH) return;
       var pl = r.pl, raw = pl.raw || {}; h.add.push({ n: pl.name, id: raw.id != null ? raw.id : null, k: s.k, age: pl.age || null, rt: pl.rating || raw.rating || 0, vmin: raw.valueMin || '', vmax: raw.valueMax || '', w: pl.wage || 0, free: !!(Y.scFree && Y.scFree(pl)), fit: r.ev.fit == null ? null : r.ev.fit, role: placeOf(d, s, r), over: s.st ? s.st.name : '' });
-      setH(d, h); repaint(); return; }
+      UI.follow = pl.name; setH(d, h); repaint(); return; }
     if ((b = t.closest('[data-nwsell]'))) { if (b.disabled) return; var n = b.getAttribute('data-nwsell'); h = H(d); var i = h.sell.indexOf(n); if (i >= 0) h.sell.splice(i, 1); else if (count(h) < MAXH) h.sell.push(n); setH(d, h); repaint(); return; }
     if ((b = t.closest('[data-nwundo]'))) { var u = b.getAttribute('data-nwundo'); h = H(d); if (u === 'all') h = { add: [], sell: [] }; else if (u[0] === 'a') h.add.splice(+u.slice(1), 1); else h.sell.splice(+u.slice(1), 1); setH(d, h); repaint(); return; }
   });
