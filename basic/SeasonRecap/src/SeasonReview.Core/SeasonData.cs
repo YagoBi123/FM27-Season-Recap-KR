@@ -633,6 +633,37 @@ namespace SeasonReview
             return Number(s);
         }
 
+        // starts-ref-v1 (GitHub #144/#207): FM never declared "ClubStartsThisSeason" (checked in the 27.1 and 27.2 property
+        // lists), so 선발 always fell back to the lineups Yagobi saw and came out far too low. A person declares
+        // StartingAppearances and SubAppearances (small records); their count is taken only when it adds up with this
+        // season's club appearances (starts + sub = apps), so a career or other-competition count is never used.
+        internal static int? FmStarts(GameRecord p)
+        {
+            var old = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+            if (old != null) return old;
+            var apps = Int(p.Get("ClubAppearancesThisSeason"));
+            var start = RefCount(p, "StartingAppearances");
+            if (apps == null || start == null || start < 0 || start > apps) return null;
+            var sub = RefCount(p, "SubAppearances");
+            if (sub != null) return start + sub == apps ? start : null;
+            return null;
+        }
+
+        /// <summary>A count that the game gives as a plain number or as a small record: the record's own value, else
+        /// its one field named like a value or count, else its only whole-number field.</summary>
+        internal static int? RefCount(GameRecord p, string name)
+        {
+            var direct = Int(p.Get(name + ".PropertyValue")) ?? Int(p.Get(name));
+            if (direct != null) return direct;
+            string prefix = name + ".";
+            var fields = p.Values.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal) && kv.Key.IndexOf('.', prefix.Length) < 0)
+                .Select(kv => (Field: kv.Key.Substring(prefix.Length), N: Int(kv.Value))).Where(x => x.N != null).ToList();
+            var named = fields.Where(x => x.Field.IndexOf("Value", StringComparison.OrdinalIgnoreCase) >= 0 || x.Field.IndexOf("Count", StringComparison.OrdinalIgnoreCase) >= 0
+                || x.Field.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0 || x.Field.IndexOf("Number", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (named.Count == 1) return named[0].N;
+            return fields.Count == 1 ? fields[0].N : null;
+        }
+
         private static bool _wageWarned;
         private static bool _startsWarned;
 
@@ -647,7 +678,7 @@ namespace SeasonReview
             int short_ = played.Count(p => p.Starts == null && p.LineupStarts < p.Appearances);
             if (missing * 2 < played.Count) return;
             _startsWarned = true;
-            var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("ClubStartsThisSeason.PropertyValue") ?? x.Get("ClubStartsThisSeason")).FirstOrDefault(x => x != null);
+            var sample = r.Items(SeasonSpec.Players).Select(x => string.Join(" ", x.Values.Where(kv => kv.Key.StartsWith("StartingAppearances", StringComparison.Ordinal) || kv.Key.StartsWith("SubAppearances", StringComparison.Ordinal)).Take(8).Select(kv => kv.Key + "=" + kv.Value))).FirstOrDefault(x => x.Length > 0);   // starts-ref-v1: what FM gave instead
             warn("Starts: FM count missing for " + missing + "/" + played.Count + " players (raw " + (sample == null ? "(none)" : "'" + (sample.Length > 40 ? sample.Substring(0, 40) : sample) + "'")
                 + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
         }
@@ -894,7 +925,7 @@ namespace SeasonReview
                     try
                     {
                         player.Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0;
-                        player.Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+                        player.Starts = FmStarts(p);
                         player.Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0;
                         player.Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0;
                         player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
@@ -992,7 +1023,7 @@ namespace SeasonReview
                         PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                         Age = Int(p.Get("Age")) ?? 0,
                         Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
-                        Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason")),
+                        Starts = FmStarts(p),
                         Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
                         Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
                         AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
@@ -1120,7 +1151,7 @@ namespace SeasonReview
                     PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     Age = Int(p.Get("Age")) ?? 0,
                     Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
-                    Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason")),
+                    Starts = FmStarts(p),
                     Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
                     Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
                     AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
