@@ -294,6 +294,7 @@
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
+      try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }   // cid-restart-v1: the same club started over under the same name
       // pk-id-v1 (v6 이사 시험 12-05): the 세이브 창고 keeps a save under the id its records use ('<career>#<club>' for a new career of
       // another club, cid-club-v1), so it is asked with that id: before, a parked split career was looked up by FM's name and stayed in the
       // warehouse (its records out of sight, and the next park could merge fresh empty ones over them).
@@ -3100,7 +3101,7 @@
         + tog('data-stovt="on"', oc.on, '📊', '숫자 줄 · 팬 채팅', 'FM 화면 위 숫자 패널과 팬 채팅 · 클릭은 게임으로 통과해요') + '</div>'
         + '<div class="st-grid">' + link('data-stmove="1"', '✥', '경기 중 창 위치 정하기', '팬 채팅 · 자막 · 골 연출을 끌어서 옮겨요 · 채팅 창 ✥ 버튼도 같아요')
         + link('data-streset="1"', '↺', '처음 위치로 되돌리기', '팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리로 돌아가요')
-        + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기와 자리') + '</div>'
+        + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기 · 자막 길이 · 자리') + '</div>'
         + '<div class="st-grid st-opts">' + opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', 'A 말풍선'], ['c', 'C 코너 카드']], oc.capStyle))
         + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
         + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
@@ -8494,7 +8495,90 @@
     }
     var cs = careerStartYmd(d), gd = String(d.gameDate || '').slice(0, 10), days = cs && gd ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null;
     if (days != null && days >= 0 && days <= 60) { e.split = e.split || {}; e.split[club] = 1; saveJson('yagobi.csplit', S); d.career = raw + '#' + club; diagNote('cid-club: new career ' + club + ' split from ' + e.home); }
+  }  // cid-restart-v1 (jacob 12-08 PC: a NEW 브래드퍼드 career on 2026.7.13 showed the old 브래드퍼드 career's last match 케임브리지 1-1 (9.1),
+  // 3위→6위, 7경기 지남, the 8월 5-1-0 and 시즌 트랙 Lv.10): FM names a new game after the manager and starts it on the same day, so the
+  // same club again gets the same d.career, and cid-club-v1 only splits ANOTHER club. Each 'generation' of a career id keeps its own
+  // records ('<id>#r<first day>', registry 'yagobi.crestart' = { <id>: { gens: [...], cur, keep: {} } }). Which one a save belongs to is
+  // read from FM's own results: a generation whose stored match on a date FM also played has another opponent or score is not this save;
+  // the one that agrees most wins; none to compare (pre-season) = the one in use. A save whose date is in the first 60 days and BEFORE
+  // matches the generation in use already holds, with no result to tell, is taken as a new game (a quiet bar offers '이어서' back).
+  // Nothing is moved or deleted.
+  function crMatches(id) { try { return mdRecs(loadJson('yagobi.matches.' + id, {}) || {}); } catch (e) { return []; } }   // cid-restart-v2: with the 'later' shelf (records after FM's date, set aside when an older save was opened)
+  function crFit(d, id) {
+    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0;
+    L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
+    (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10), R = by[t]; if (!R || !x.opp) return;
+      var hit = R.filter(function (r) { return sameTeam(r.home, x.opp) || sameTeam(r.away, x.opp); })[0];
+      if (!hit) { clash++; return; }
+      var mh = hit.mineHome != null ? !!hit.mineHome : !sameTeam(hit.home, x.opp), us = +(mh ? hit.hs : hit['as']), th = +(mh ? hit['as'] : hit.hs);
+      if (x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th) && (us !== +x.gf || th !== +x.ga)) clash++; else agree++; });
+    return { agree: agree, clash: clash, fut: fut, n: L.length };
   }
+  // cid-restart-v2 (release thread 12-08: the DLL's 과거 세이브 check (arch-club-v1) keeps one newest season per name + start + club, so a
+  // restart after the old career reached a later season came in as an archive visit): a restart generation keeps its own newest season
+  // here, and the DLL's flag only stands for the first generation. Returns the archive flag used (null = DLL's own, untouched).
+  function crArch(d, R, REG, id, base) {
+    if (id === base) return null; var y = parseInt(String(d.season || '').slice(0, 4), 10); if (!(y > 1900)) return null;
+    R.lat = R.lat || {}; var hi = +R.lat[id] || 0; if (y > hi) { R.lat[id] = y; REG[base] = R; saveJson('yagobi.crestart', REG); hi = y; }
+    var ar = y < hi; d.archive = ar; if (!ar) d.latestSeason = null; else d.latestSeason = hi + '/' + String(hi + 1).slice(2); return ar;
+  }
+  // cid-gen-v1 (12-08: the mod's own files - league position every day, season files at the season end - are keyed by save name +
+  // start + club + season too, so a new game of the same club wrote over the old career's): the mod is told which generation is
+  // loaded and files it under '<save>#r<day>' (old files untouched). Sent when it changes; retried while the mod has no save yet.
+  function crGenSend(base, id) {
+    var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#[ro]\d{4}-\d\d-\d\d$/.test(g)) g = '';
+    var k = base + '|' + g, now = Date.now(); if (state.crGen === k || (state.crGenTry && state.crGenTry.k === k && now - state.crGenTry.t < 30000)) return;
+    state.crGenTry = { k: k, t: now };
+    try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
+  }
+  function careerRestart(d) {
+    if (!d || !d.career || !d.club) return; var base = String(d.career), gd = String(d.gameDate || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(gd)) return;
+    var mk = base + '|' + gd + '|' + (d.recent || []).length + '|' + ((d.recent || [])[0] || {}).date; if (state.crMemo && state.crMemo.k === mk) { crGenSend(base, state.crMemo.id); if (state.crMemo.id !== base) d.career = state.crMemo.id; if (state.crMemo.ar != null) { d.archive = state.crMemo.ar; if (!d.archive) d.latestSeason = null; } return; }   // one look per FM day (the match archive is not parsed on every read)
+    var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[base] || { gens: [base], cur: base, keep: {} }; if (!R.gens || !R.gens.length) R.gens = [base]; R.keep = R.keep || {};
+    // cid-restart-v3 (jacob 12-08 PC: the new 브래드퍼드 career began before v1 was in, so its matches went into the old store, the old
+    //   career's 10 rows sat on its 'later' shelf and FM's results AGREED with the list → no split; the old 8/21 웬즈데이 1-1 has the same
+    //   id as tonight's fixture): a shelved row on a day FM played someone else is another career's. When 2+ such rows sit on the
+    //   shelf of the generation in use, the whole shelf moves to a generation of its own ('#o<first day>'), kept for that save.
+    try { var cg = R.cur || base, CK = 'yagobi.matches.' + cg, CS = loadJson(CK, null), fmDay = {};
+      (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10); if (t && x.opp) (fmDay[t] = fmDay[t] || []).push(x.opp); });
+      if (CS && Array.isArray(CS.later) && CS.later.length) {
+        var forn = CS.later.filter(function (r) { var t = String(r && r.date || '').slice(0, 10), O = fmDay[t]; if (!O || t > gd) return false; var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, op = mh ? r.away : r.home; return !O.some(function (o) { return sameTeam(o, op); }); });
+        if (forn.length >= 2) {
+          var first = CS.later.map(function (r) { return String(r && r.date || '').slice(0, 10); }).filter(Boolean).sort()[0] || gd, oid = base + '#o' + first, OK2 = 'yagobi.matches.' + oid, OS = loadJson(OK2, null) || { list: [], live: null };
+          var have = {}; (OS.list || []).forEach(function (r) { if (r && r.id) have[r.id] = 1; });
+          OS.list = (OS.list || []).concat(CS.later.filter(function (r) { return r && !have[r.id]; })).sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
+          saveJson(OK2, OS); var nm = CS.later.length; CS.later = []; saveJson(CK, CS);
+          if (R.gens.indexOf(oid) < 0) R.gens.push(oid); REG[base] = R; saveJson('yagobi.crestart', REG); state.crMemo = null;
+          diagNote('cid-restart-v3: ' + nm + ' shelved rows of another career (' + forn.length + ' clash with FM days) → ' + oid);
+        }
+      } } catch (e) { diagNote('crs3 ' + e); }
+    var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
+    var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
+    var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
+    if (pick && pick.f.agree && R.keep[pick.g]) { delete R.keep[pick.g]; REG[base] = R; saveJson('yagobi.crestart', REG); }   // that career played on: a later new game splits again
+    if (!pick || (!pick.f.agree && pick.f.fut && early && !R.keep[pick.g])) {
+      var nid = base + '#r' + gd; if (R.gens.indexOf(nid) < 0) R.gens.push(nid); pick = { g: nid, f: crFit(d, nid) }; made = true;
+      R.from = R.from || {}; R.from[nid] = (F.filter(function (x) { return x.g === R.cur; })[0] || F[0]).g;
+      diagNote('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)'));
+    }
+    if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
+    if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g, ar: crArch(d, R, REG, pick.g, base) };
+    crGenSend(base, pick.g);
+    state.crNew = pick.g !== base && R.from && R.from[pick.g] && !pick.f.n && !R.keep['seen|' + pick.g] ? { base: base, id: pick.g, from: R.from[pick.g], gd: gd } : null;
+  }
+  // the quiet bar of a new generation: '예전 커리어 이어서' (the old save was loaded back to its first days) undoes the split for that day
+  var YG_CR = function (act) { var c = state.crNew; if (!c) return; var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[c.base]; if (!R) return; R.keep = R.keep || {};
+    if (act === 'old') { R.keep[c.from] = 1; R.gens = R.gens.filter(function (g) { return g !== c.id || crMatches(g).length; }); R.cur = c.from; }
+    R.keep['seen|' + c.id] = 1; REG[c.base] = R; saveJson('yagobi.crestart', REG); state.crNew = null; state.crMemo = null; try { var b = document.getElementById('yg-crnew'); if (b) b.remove(); } catch (e) { } if (act === 'old') { try { location.reload(); } catch (e) { } } };
+  function crBar() {
+    var c = state.crNew, b = document.getElementById('yg-crnew'); if (!c) { if (b) b.remove(); return; } if (b) return;
+    var host = document.getElementById('main'); if (!host) return; b = document.createElement('div'); b.id = 'yg-crnew'; b.setAttribute('role', 'status');
+    b.innerHTML = '<b>🆕 새 커리어로 보고 기록을 따로 시작했어요</b><span>같은 클럽 · 같은 이름이라도 예전 커리어 기록과 섞이지 않아요 · 예전 기록은 그대로 있어요</span><button type="button" data-cr="old">예전 커리어 이어서</button><button type="button" class="x" data-cr="ok" title="닫기">✕</button>';
+    b.addEventListener('click', function (e) { var t = e.target.closest('[data-cr]'); if (t) YG_CR(t.getAttribute('data-cr')); });
+    host.insertBefore(b, host.firstChild);
+  }
+  setInterval(function () { try { crBar(); } catch (e) { } }, 5000);
+
   function careerKey(d, what) { return 'yagobi.' + what + '.' + (d.career || d.club || ''); }
   function lastName(n) { n = cleanName(n || ''); var p = n.split(' '); return p[p.length - 1] || n; }
 
@@ -16440,6 +16524,7 @@
       + '<div class="co-row"><label>자막 스타일</label><div class="seg">' + [['a', 'A 말풍선'], ['c', 'C 코너 카드'], ['line', '채팅 한 줄'], ['pin', '채팅창 고정']].map(function (o) { return '<button type="button" data-ovcap="' + o[0] + '" class="' + (ovCfg().capStyle === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">A는 FM 자막 바로 위 오른쪽, C는 오른쪽 위 카드, 채팅 한 줄은 채팅 모양 한 줄, 채팅창 고정은 팬 채팅 맨 위에 📌로 붙어 마지막 한마디가 계속 남아요</small></div>'
       + '<div class="co-row"><label>자막 사진 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcph="' + o[0] + '" class="' + (ovCfg().capPh === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="co-row"><label>자막 글씨 크기</label><div class="seg">' + [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(function (o) { return '<button type="button" data-ovcfs="' + o[0] + '" class="' + (ovCfg().capFs === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'
+      + '<div class="co-row"><label>자막 길이</label><div class="seg">' + [['short', '짧게 (두 줄)'], ['full', '자세히 (전부)']].map(function (o) { return '<button type="button" data-ovclen="' + o[0] + '" class="' + (ovCfg().capLen === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">자세히는 비서가 한 말을 줄이지 않고 다 보여 줘요 (다음 경기 · 체력 안배 · 후반 계획)</small></div>'
       + '<div class="co-row co-top"><label>자막 위치</label><div class="co-spots">' + CAP_SPOTS.concat([['free', '직접 옮기기']]).map(function (o) { var at = capSpot(); return '<button type="button" ' + (o[0] === 'free' ? 'data-capmove="1"' : 'data-capat="' + o[0] + '"') + ' class="co-spot sp-' + o[0] + ((at === o[0] || (o[0] === 'tl' && at === 'tl0')) ? ' on' : '') + '"><span><i></i><u></u></span>' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">누르면 다음 경기부터(경기 중이면 바로) 그 자리에 떠요 · 직접 옮기기는 끌어서 놓기</small></div>'
       + '<div class="co-row co-top"><label>자막 미리 보기</label><div class="co-cappv"></div><small class="co-hint">말투 · 사진 · 크기 · 쌓기 · 상점에서 입은 스킨을 바꾸면 바로 바뀌어요</small></div>'
       + '<div class="co-row"><label>자막 시간</label><div class="seg co-hold" title="한마디가 떠 있는 시간">' + [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상 유지']].map(function (o) { return '<button type="button" data-ovhold="' + o[0] + '" class="' + (ovCfg().hold === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><small class="co-hint">비서 자막과 한마디가 떠 있는 시간 · 항상 유지는 경기 내내 비서가 보여요</small></div>'
@@ -16519,6 +16604,7 @@
       if (os) { ovSet('capStack', os.getAttribute('data-ovstack') === '1'); [].forEach.call(ov.querySelectorAll('[data-ovstack]'), function (o) { o.classList.toggle('on', o === os); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
       var ozp = e.target.closest('[data-ovcph]'), ozf = e.target.closest('[data-ovcfs]');
       if (ozp) { ovSet('capPh', ozp.getAttribute('data-ovcph')); [].forEach.call(ov.querySelectorAll('[data-ovcph]'), function (o) { o.classList.toggle('on', o === ozp); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
+      var ozl = e.target.closest('[data-ovclen]'); if (ozl) { ovSet('capLen', ozl.getAttribute('data-ovclen')); [].forEach.call(ov.querySelectorAll('[data-ovclen]'), function (o) { o.classList.toggle('on', o === ozl); }); capPvDraw(ov.querySelector('.co-cappv')); return; }   // cap-len-v1
       if (ozf) { ovSet('capFs', ozf.getAttribute('data-ovcfs')); [].forEach.call(ov.querySelectorAll('[data-ovcfs]'), function (o) { o.classList.toggle('on', o === ozf); }); capPvDraw(ov.querySelector('.co-cappv')); return; }
       var spb = e.target.closest('[data-spoil]'); if (spb) { try { localStorage.setItem('yagobi.spoil', spb.getAttribute('data-spoil')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-spoil]'), function (o) { o.classList.toggle('on', o === spb); }); return; }   // spoil-v1
       var og = e.target.closest('[data-ovgoal]');
@@ -16578,7 +16664,7 @@
     box.innerHTML = '<div class="cappv cap st-' + ovCfg().capStyle + (skin ? ' sk-' + skin : '') + '">' + olds + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>하프타임</i></div><p>' + coNums(n) + '</p></div></div></div>';
     capSize(box.firstChild);
   }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : 'm', strip: c.strip !== false, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game' }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip !== false, place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game' }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -16629,7 +16715,10 @@
   // and advice to act on now (subs, a red-card risk, injuries).
   // v5.18.2 fix (jacob: "3d일때 비서 안보여"): goals and half-time alone left whole spells silent, so every piece of
   // advice and the flow calls (press / on top) come up too; only the small talk stays out of the caption.
-  function capWorthy(ev) { return !!ev && ev.k !== 'chat' && !!(ev.text || '').trim(); }
+  // cap-talk-v1 (FM코리아 5.25.10: "예전엔 다음 경기 7일 남았으니 다 쏟아라, 3일 뒤라 체력 안배하라고 해줬는데 간략해졌다"): those
+  // lines are the 비서's talk (다음 경기 · 순위 경쟁 · 하프타임 반응). Since capchat-v1 the fan chat panel no longer lists the 비서's
+  // lines once the caption is on (A · C · 채팅 한 줄 · 채팅창 고정), so the caption is the only place the 비서 speaks and shows the talk too.
+  function capWorthy(ev) { return !!ev && !!(ev.text || '').trim(); }
   function capAlive() { try { return Date.now() - (+localStorage.getItem('yagobi.capalive') || 0) < 15000; } catch (e) { return false; } }
   // v5.18.7 (jacob: "처음에 맨날 이 말만 해?"): the quiet line before the 비서's first word of the match, picked once a
   // match from what is true today (opponent, big match, home or away, recent form, the hour), in the chosen tone.
@@ -16652,21 +16741,26 @@
   // The half-time briefing becomes "전반 xG · 슈팅" and the second-half plan; the full version stays in 야고비.
   function capCut(t, n) { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1).replace(/[\s,·]+$/, '') + '…' : t; }
   function capPlain(t) { var el = document.createElement('div'); el.innerHTML = String(t || '').replace(/<br\s*\/?>/gi, '\n'); return el.textContent || ''; }
+  // cap-len-v1 (FM코리아 노로 + jacob 12-09 "비서가 말하는게 덜라졌다"): since v5.19 every caption was cut to two short lines, so
+  // the 비서's reasons and plans (다음 경기 · 체력 안배) were lost over FM. 설정 › 자막 길이 '자세히' shows the whole line; '짧게'
+  // keeps two lines but now holds on to a schedule or stamina piece of advice.
   function capShort(E) {
-    var raw = String(E && E.text || '');
+    var raw = String(E && E.text || ''), full = ovCfg().capLen === 'full';
     if (E && E.k === 'half') {
       var ls = capPlain(raw).split('\n'), xl = ls.filter(function (l) { return /xG \d/.test(l); })[0], pl = ls.filter(function (l) { return l.indexOf('후반 계획') >= 0; })[0], o = [];
-      if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, 2).join(' · '); o.push(capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
-      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:?\s*/, ''); o.push(capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
+      if (xl) { var q = xl.replace(/예요\.?\s*$/, '').split(/,\s*/).slice(0, full ? 9 : 2).join(' · '); o.push(full ? '전반 ' + q.slice(q.indexOf('xG')) : capCut('전반 ' + q.slice(q.indexOf('xG')), 40)); }
+      if (pl) { var pp = pl.slice(pl.indexOf('후반 계획')).replace(/^후반 계획:?\s*/, ''); o.push(full ? '후반 계획: ' + pp : capCut('후반 계획: ' + pp.split(/[,.](\s|$)/)[0], 40)); }
       if (o.length) return o.map(esc).join('<br>');
     }
     // cap2-v1 (jacob: "비서 한마디 ui 더 다듬어바"): two lines at most. Keep the first fact and the first piece of advice,
     // drop cheers (할 수 있어!, 화이팅) when it is too long.
+    if (full) return raw;
     var pt = capPlain(raw).replace(/\s+/g, ' ').trim(), CAPN = 56; if (pt.length <= CAPN) return raw;
-    var ss = (pt.match(/[^.!?…~]+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
+    var ss = (pt.match(/(?:[^.!?…~]|\.(?=\d))+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
     if (!ss.length) return esc(capCut(pt, CAPN));
-    var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시)/.test(x); })[0], out = ss[0];
-    if (adv && (out + ' ' + adv).length <= CAPN) out += ' ' + adv; else if (adv && out.length > 30 && adv.length <= CAPN) out = adv;
+    var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시|체력|쉬게|아껴|안배|쏟아|일 뒤|주세요)/.test(x); })[0], out = ss[0];
+    var sch = pt.match(/(\d+)일 뒤/), schT = sch ? '다음 경기 ' + sch[1] + '일 뒤. ' : '';   // cap-len-v1: the reason stays with the advice
+    if (adv && (out + ' ' + adv).length <= CAPN) out += ' ' + adv; else if (adv && schT && (schT + adv).length <= CAPN) out = schT + adv; else if (adv && out.length > 30 && adv.length <= CAPN) out = adv;
     else if (!adv && ss[1] && (out + ' ' + ss[1]).length <= CAPN) out += ' ' + ss[1];
     return esc(capCut(out, CAPN));
   }
@@ -16740,6 +16834,10 @@
     try { localStorage.setItem('yagobi.capalive', String(now)); } catch (e) { } // tells the main panel a caption window exists (older Yagobi.exe has none)
     // v5.18.5: the caption no longer thinks up lines of its own (each window talking gave different words for one
     // goal). It shows what the 비서 just said in the app or the panel, from the shared feed.
+    // cap-solo-v1 (FM코리아 5.25.10: 팬 채팅 끄고 자막만 켜면 자막이 안 뜸): with the fan chat panel off, only the app window
+    // was left to think up lines, and with FM in front the system holds it back, so the feed stayed empty. The caption
+    // then takes the panel's place and runs the 비서 itself; the shared feed keeps it in step with the app window.
+    if (live && !ovCfg().on) { try { coachMatchTick(d); } catch (e) { } }
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
     if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now, h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
     // v5.18.5 (jacob: "경기중 비서 계속 켜놓는 옵션없나?"): the caption follows '자막 시간' (7 / 15 / 30 s) like the panel
@@ -16752,6 +16850,7 @@
     if (keep) { if (!E) E = { text: capIdle(d, m), k: 'idle', when: '', at: 0, hold: 0 }; show = true; }
     var capEmpty = false; if (!keep && live && !state.ovMove && now - (state.ovSeen || 0) < 8000 && !(E && now - E.at < E.hold)) { E = { text: '', k: 'empty', when: '', at: 0, hold: 0 }; show = true; capEmpty = true; }   // coach-kickoff-v1: the box holds its place from kick-off
     root.classList.toggle('empty', capEmpty);
+    root.classList.toggle('full', ovCfg().capLen === 'full');   // cap-len-v1c: '자세히' lifts the 2-3 line clamp
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
     // a clock standing past the 90th minute for 20 s, and no shoot-out going on.
@@ -16829,7 +16928,7 @@
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && fd.id === id && fd.seq !== state.pinSeq && now - (fd.at || 0) < 20000 && capWorthy(fd.ev)) { state.pinSeq = fd.seq; if (!state.pinEv || state.pinEv.text !== fd.ev.text) state.pinEv = { text: fd.ev.text, k: fd.ev.k, when: fd.ev.when, at: now }; } } catch (e) { }
     var E = state.pinEv; if (!E) return '';
     var hold = Math.max((ovCfg().hold || 15) * 1000, E.k === 'half' ? 14000 : 0), mn = E.k === 'half' ? '하프타임' : E.when || '';
-    return '<div class="ovf-pin' + capPinSk() + (now - E.at > hold ? ' old' : now - E.at < 1500 ? ' fresh' : '') + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + coNums(capShort(E)) + '</p></div></div>';
+    return '<div class="ovf-pin' + capPinSk() + (ovCfg().capLen === 'full' ? ' full' : '') + (now - E.at > hold ? ' old' : now - E.at < 1500 ? ' fresh' : '') + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + (mn ? '<em>' + esc(coWhen(mn)) + '</em>' : '') + '</div><p>' + coNums(capShort(E)) + '</p></div></div>';
   }
   // grip-v1 (jacob 12-05 "아무것도 모르는 사람 기준"): a ✥ button on the fan chat starts 위치 조정 (the exe that sets __ovGrip lets
   // the mouse click it; the rest of the panel still lets clicks through to FM). The first time it shows, the mood word gives way

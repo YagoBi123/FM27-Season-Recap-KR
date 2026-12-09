@@ -163,6 +163,7 @@ namespace SeasonReview
                 LiveServer.Start(); // only so Yagobi can show the reason
                 return;
             }
+            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
             UpdateNotice.Start();
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
