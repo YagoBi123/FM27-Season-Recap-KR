@@ -84,7 +84,8 @@
   // ── grades on one scale: role fit (ev.fit), same as scouting's '지금 주전감' ──
   function cands(d, s) {
     var rows = []; try { rows = (Y.scRank(d, { k: s.k, group: REC_G[s.k] || 'CM', st: s.r.st.map(function (p) { return { name: p.name }; }), n: s.r.need || 1 }, 'now') || []).filter(function (r) { return r && r.pl && !r.pl.mine && !(r.pl.age >= 36) && !r.pl.agreed && !r.pl.moved; }); } catch (e) { rows = []; }
-    rows.sort(function (a, b) { var oa = Y.scOver(d, a.pl) ? 1 : 0, ob = Y.scOver(d, b.pl) ? 1 : 0; return oa - ob || ((b.ev.fit == null ? -1 : b.ev.fit) - (a.ev.fit == null ? -1 : a.ev.fit)) || b.ev.total - a.ev.total; });
+    // rc-nosale-v1: men we cannot buy (매각 불가) or use soon (부상 30일+) go after the rest, as in scouting and 비서 추천
+    rows.sort(function (a, b) { var oa = Y.scOver(d, a.pl) ? 1 : 0, ob = Y.scOver(d, b.pl) ? 1 : 0, ka = Y.scBlocked && Y.scBlocked(a.pl) ? 1 : 0, kb = Y.scBlocked && Y.scBlocked(b.pl) ? 1 : 0; return ka - kb || oa - ob || ((b.ev.fit == null ? -1 : b.ev.fit) - (a.ev.fit == null ? -1 : a.ev.fit)) || b.ev.total - a.ev.total; });
     return rows.slice(0, 3);
   }
   function fitOf(d, p, s, role) {
@@ -175,6 +176,7 @@
       var v = s.st && !inH ? vsOf(d, s, r) : null, pl0 = placeOf(d, s, r), vs = inH ? '가정해 둔 선수예요 · 결과는 가정해 보기에서' : (v == null ? '' : '<span class="' + (v > 0 ? 'good' : v < 0 ? 'bad' : '') + '">' + (v > 0 ? '▲ 주전보다 한 등급 이상 위' : v < 0 ? '▼ 주전보다 아래' : '≈ 주전과 비슷') + '</span> · ') + '영입하면 <b>' + (pl0 === 'st' ? '주전' : pl0 === 'bk' ? '2순위' : '3순위') + '</b>';
       // Fable 2nd ⑧: scouting's own tags (원래 다른 자리 · 반대쪽 · 능력치 미확인 …) travel with the card
       var fl = (r.ev.flags || []).filter(function (f) { return f && /^(near|side|blind|misfit|contract)$/.test(f[0]); }).slice(0, 2).map(function (f) { return '<span class="nw-flag" title="' + esc(f[2] || '') + '">' + esc(f[1]) + '</span>'; }).join('');
+      if (Y.scBlocked && Y.scBlocked(r.pl)) fl = '<span class="nw-flag" title="' + (Y.scNoSale && Y.scNoSale(r.pl) ? '소속 팀이 팔지 않는다고 FM에 나와요' : '30일 넘게 부상이에요') + '">' + (Y.scNoSale && Y.scNoSale(r.pl) ? '🚫 매각 불가' : '🩹 장기 부상') + '</span>' + fl;   // rc-nosale-v1
       return card('영입 후보 ' + (i + 1), pl.name, sub, gr(r.ev.fit) + '<small class="nw-v" title="스카우팅 오늘의 답 점수 (몸값 · 성장 · 위험까지 섞인 값)">영입 점수 ' + (Y.scGrade(r.ev.total) || '–') + '</small>', (fl ? '<span class="nw-fl">' + fl + '</span>' : '') + '<span class="nw-s">' + tags + '</span><span class="nw-s">' + vs + '</span><button type="button" class="ns-btn main" data-nwadd="' + i + '"' + (inH ? ' disabled>가정 중' : full ? ' disabled title="가정은 2개까지예요">✚ 영입했다고 가정' : '>✚ 영입했다고 가정') + '</button>', 'cand');
     }).join('');
     if (!C.length) html += '<div class="nw-c cand nw-empty"><small>영입 후보</small><b class="nw-n">스카우팅 목록에 이 자리 선수가 없어요</b><span class="nw-s">FM에서 쇼트리스트에 올리거나 스카우팅 센터를 열면 야고비가 읽어 와요</span><button type="button" class="ns-btn main" data-nsgo="scout">🔎 스카우팅에서 후보 찾기</button></div>';
