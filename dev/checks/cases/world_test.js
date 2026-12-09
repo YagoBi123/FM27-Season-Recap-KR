@@ -160,6 +160,12 @@ function players(n, clubId) {
     const hi = YG.scPerf(M, mk(0.5), 'GK').perf, lo = YG.scPerf(M, mk(-0.5), 'GK').perf, none = YG.scPerf(M, mk(null), 'GK').perf; g.forEach(x => { delete x.xgp90; }); M.pct = {};
     return { hi: Math.round(hi), lo: Math.round(lo), none: Math.round(none), n: g.length }; });
   ok('gk numbers', gk7.skip != null || (gk7.hi > gk7.lo && gk7.hi > gk7.none && gk7.none != null), JSON.stringify(gk7));
+  // wd-filter-v1: 🌍 men narrowed by age / nationality; men on our 영입 명단 stay; the strip shows the filter row
+  const wf = await pg.evaluate(() => { const d = YG.state.data; localStorage.setItem('yagobi.world.f', JSON.stringify({ age: 21 })); YG.state.scM = null;
+    const w = YG.scModel(d).pool.filter(x => x.src.world && !x.src.scouted && !x.src.search), bad = w.filter(x => !(x.age <= 21) && !x.raw.sl).length, sl = w.filter(x => x.raw.sl && x.age > 21).length;
+    localStorage.removeItem('yagobi.world.f'); YG.state.scM = null; const all = YG.scModel(d).pool.filter(x => x.src.world).length;
+    return { n: w.length, bad, sl, all, row: !!(YG.mods.world && YG.mods.world.bar && /data-wdf="nat"/.test(YG.mods.world.bar(d))) }; });
+  ok('world filter', wf.n > 0 && !wf.bad && wf.all > wf.n && wf.row, JSON.stringify(wf));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
   await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });

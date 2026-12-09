@@ -97,6 +97,25 @@
   }
   var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위만 봐요. 능력치는 스카우트한 선수만 써요<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
 
+  // wd-filter-v1: narrow the 🌍 men in the ranking by age, nationality or league (영입 명단 men always stay)
+  function filt(d) {
+    var rows = Y.scWorldAll ? Y.scWorldAll(d) : null; if (!rows || !rows.length) return '';
+    var f = (Y.scWorldF && Y.scWorldF()) || {}, cnt = function (k) { var o = {}; rows.forEach(function (r) { if (r[k]) o[r[k]] = (o[r[k]] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 40).map(function (x) { return [x, o[x]]; }); };
+    var sel = function (k, label, opts) { return '<select data-wdf="' + k + '" aria-label="' + label + '"><option value="">' + label + ': 전체</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(f[k] || '') === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var on = f.age || f.nat || f.lg;
+    return '<div class="wd-f"><span class="wd-fl">🌍 후보 좁히기</span>' + sel('age', '나이', [[21, '21세 이하'], [24, '24세 이하'], [28, '28세 이하']])
+      + sel('nat', '국적', cnt('nation').map(function (x) { return [x[0], x[0] + ' (' + x[1] + ')']; })) + sel('lg', '리그', cnt('lg').map(function (x) { return [x[0], x[0] + ' (' + x[1] + ')']; }))
+      + (on ? '<button type="button" class="ghost sm" data-wdf-clear>모두 보기</button>' : '') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-wdf]') : null; if (!t || !S.data) return;
+    var f = (Y.scWorldF && Y.scWorldF()) || {}, k = t.getAttribute('data-wdf'), v = t.value; if (v) f[k] = k === 'age' ? +v : v; else delete f[k];
+    try { localStorage.setItem('yagobi.world.f', JSON.stringify(f)); } catch (er) { } S.scM = null; Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest || !e.target.closest('[data-wdf-clear]') || !S.data) return;
+    try { localStorage.removeItem('yagobi.world.f'); } catch (er) { } S.scM = null; Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+  });
   function strip(d) {
     var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
     var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + TIP + '</p></div></div>') + '">ⓘ</span>';
@@ -113,7 +132,7 @@
       var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
       h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.att ? ' · 능력치 보이는 선수 ' + meta.att + '명' : '') + (meta.sl ? ' · 📋 영입 명단 선수 ' + meta.sl + '명 (모든 명단)' : '') + '</span>' + info
         + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
-        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '');
+        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '') + filt(d);
     } else {
       h = '<div class="wd-top"><b>🌍 전체 선수에서도 찾기</b>' + info + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : '훑기 시작') + '</button></span></div>'
         + '<p class="wd-sub">지금 추천은 FM에서 본 선수(영입 명단·검색·스카우트 보고) 안에서만 골라요. 누르면 FM의 리그를 나눠 읽어 다른 선수도 넣어요 · 몇 분 걸려요</p>';
