@@ -500,3 +500,5 @@ body.v6 .ypt-inl-stats .mtc-bar.sp>b{font-size:12.5px}
 body.v6 .te-fine { max-width: 72em; }
 /* tidy-1209 이적시장: 데스크 이적 장부 and 이적시장 달력 help lines capped at a readable width (were 911–1700px wide at 1920) */
 body.v6 .lgx-note, body.v6 .rt-key { max-width: 72em; }
+/* tidy-1209 기록실: 통계 scatter legend line capped at a readable width (was 1124px wide at 1920) */
+body.v6 .sfa-note { max-width: 72em; }
