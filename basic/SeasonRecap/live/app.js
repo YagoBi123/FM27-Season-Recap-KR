@@ -13730,6 +13730,29 @@
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
   if ($('fbBtn')) { if (isOverlay || isMini) $('fbBtn').hidden = true; else $('fbBtn').onclick = function () { var b = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(b); }); }; }   // fb-v1 (jacob 2026-12-04 "위쪽 보기쉽게")
+  // fb-lift-v1 (GitHub #183): a popup (player drawer, scout card, newspaper…) dims the whole window, the top bar included,
+  // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
+  // the same spot above the dim; it opens the same form, and the capture still shows the popup.
+  if (!isOverlay && !isMini && $('fbBtn')) (function () {
+    var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
+    var tick = function () {
+      try {
+        var b = $('fbBtn'), on = !document.hidden && b && !b.hidden && !!document.querySelector(SEL);
+        if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
+        if (!fl) {
+          fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.title = b.title; fl.innerHTML = b.innerHTML;
+          fl.onclick = function () { var me = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(me); }); };
+          document.body.appendChild(fl);
+        }
+        var r = b.getBoundingClientRect();
+        var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
+        if (r.width) { fl.style.top = Math.round(r.top) + 'px'; fl.style.left = Math.round(r.left) + 'px'; fl.style.right = 'auto'; }
+        else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; }
+        fl.hidden = false;
+      } catch (e) { }
+    };
+    setInterval(tick, 700);
+  })();
   // faq-v1 (12-05 FM코리아 · GitHub 질문 모음): ❓ 도움말 = mod-help.js, loaded on the first press only (docs/faq/faq.json → tools/faq.py)
   if ($('helpBtn')) { if (isOverlay || isMini) $('helpBtn').hidden = true; else $('helpBtn').onclick = function () { openHelp(); }; }
   if ($('overlayHelp')) $('overlayHelp').onclick = function () { openHelp('connect'); };
