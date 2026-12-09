@@ -184,7 +184,7 @@
     return { from: base.m, ok: g[0][1] ? [g[0][1], g[0][0] / g[0][1]] : null, no: g[1][1] ? [g[1][1], g[1][0] / g[1][1]] : null };
   }
   // 훈련 2.0 layout on the 훈련 view's two-column grid: recommendations full width, week | 코치 체크 side by side, the folded age rule full width.
-  var CSS2 = '#view-training.view.on>.card.trl-top{grid-column:1/-1}#view-training.view.on>.card.trl-top+.card{grid-column:1}#view-training.view.on>.card.trl-top+.card+.card{grid-column:2}#view-training.view.on>.trn-plan.trn-fold{grid-column:1/-1;grid-row:auto}'
+  var CSS2 = '#view-training.view.view>.card.trl-top{grid-column:1/-1}#view-training.view.view>.card.trl-top+.card{grid-column:1}#view-training.view.view>.card.trl-top+.card+.card{grid-column:2}#view-training.view.view>.trn-plan.trn-fold{grid-column:1/-1;grid-row:auto}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'
     + '.trl-tile{font:inherit;text-align:left;cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:var(--ink)}'
     + '.trl-tile b{font-size:24px;font-weight:900;grid-row:span 2;line-height:1}.trl-tile span{font-weight:800;font-size:13px}.trl-tile small{color:var(--faint);font-size:11.5px}.trl-tile.on{border-color:var(--acc)}.trl-tile.zero b{color:var(--faint)!important}'

@@ -1,0 +1,54 @@
+{
+  "id": "claude-studio",
+  "name": "스튜디오",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "우리 클럽색 자막 띠, 기울인 굵은 숫자, 각진 칸의 TV 그래픽",
+  "modes": {
+    "dark": {
+      "bg": "#060b1a",
+      "bg2": "#081026",
+      "panel": "#0c1631",
+      "soft": "#122046",
+      "line": "#22346a",
+      "faint": "#8796bd",
+      "muted": "#b3bfdc",
+      "ink": "#ffffff"
+    },
+    "black": {
+      "bg": "#02040b",
+      "bg2": "#050916",
+      "panel": "#091126",
+      "soft": "#0f1a38",
+      "line": "#1f3062",
+      "faint": "#8594bb",
+      "muted": "#b1bddb",
+      "ink": "#ffffff"
+    },
+    "light": {
+      "bg": "#e6e9f0",
+      "bg2": "#dde4f2",
+      "panel": "#ffffff",
+      "soft": "#f1f4fb",
+      "line": "#b9c2d6",
+      "faint": "#5a6789",
+      "muted": "#38446a",
+      "ink": "#081233"
+    }
+  },
+  "accent": "club",
+  "hues": {
+    "blue": "#2f6bff",
+    "sky": "#3d8bff",
+    "indigo": "#3b4fd8"
+  },
+  "saturation": 1.15,
+  "status": {},
+  "layout": {
+    "radius": 0,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}

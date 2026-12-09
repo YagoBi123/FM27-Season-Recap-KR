@@ -247,7 +247,7 @@
     return false;
   }
   try { new MutationObserver(function () { if (needPlace()) placeInline(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
-  function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent); }
+  function inlineOn() { return !!(S.inl && S.inl.wrap.isConnected && S.inl.wrap.offsetParent && !S.inl.wrap.closest('.view:not(.on)')); }
   function ensureEl() {
     if (S.el) return S.el;
     var el = document.createElement('div');
