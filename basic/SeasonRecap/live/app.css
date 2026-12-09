@@ -10749,3 +10749,5 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: #
 /* cid-restart-v1 (브래드퍼드 새 커리어: '시즌 페이스' alone as a 90px box under an empty table): one tile in the strip takes the whole row */
 .kpis.kp3s.c1 { display: grid; grid-template-columns: minmax(0, 1fr) !important; }
 .kpis.kp3s.c1 > .kpi { grid-column: 1 / -1 !important; width: auto; }
+/* cap-len-v1c: 설정 › 자막 길이 '자세히' shows the whole line (no 2-3 line clamp, no …) */
+html.overlay #ovRoot.cap.full p, html.overlay #ovRoot.cap.full p.cap-o, html.overlay #ovRoot.cap.full.st-a p, html.overlay #ovRoot.cap.full.st-c p, html.overlay #ovRoot.cap.full.st-line p, .ovf-pin.full p { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; max-height: none !important; text-overflow: clip !important; }
