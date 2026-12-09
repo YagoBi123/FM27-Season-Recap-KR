@@ -174,8 +174,9 @@
     }).filter(Boolean);
     if (L.length < 3) return '<div class="ypl-us"><p class="ypl-u0" style="grid-column:1/-1">평소 대비는 선수마다 경기가 3번 이상 쌓이면 보여요.</p></div>';
     var up = L.filter(function (x) { return x.dv >= 0.3; }).sort(function (a, b) { return b.dv - a.dv; }).slice(0, 3), dn = L.filter(function (x) { return x.dv <= -0.3; }).sort(function (a, b) { return a.dv - b.dv; }).slice(0, 3);
+    if (!up.length && !dn.length) return '<div class="ypl-us"><p class="ypl-u0" style="grid-column:1/-1">📊 평소 대비 · 이 경기는 모두 평소와 비슷했어요 (±0.3 안)</p></div>';
     var row = function (x) { return '<div class="ypl-u" title="' + esc(x.n) + ' · 이 경기 ' + num(x.r, 1) + ' · 평소 ' + num(x.avg, 2) + ' (최근 다른 경기 평균)"><span>' + esc(last(x.n)) + '</span><u>' + num(x.r, 1) + '</u><b class="' + (x.dv > 0 ? 'ypl-up' : 'ypl-dn') + '">' + (x.dv > 0 ? '+' : '−') + num(Math.abs(x.dv), 1) + '</b></div>'; };
-    return '<div class="ypl-us"><p class="ypl-u0 ypl-uh">📊 평소 대비 요약 · 위 평점표 ▲▼ 칸에서 차이가 큰 3명씩</p><div><h5>📈 평소보다 잘한 선수</h5>' + (up.length ? up.map(row).join('') : '<p class="ypl-u0">평소보다 0.3 넘게 높은 선수가 없어요</p>') + '</div><div><h5>📉 평소보다 아쉬운 선수</h5>' + (dn.length ? dn.map(row).join('') : '<p class="ypl-u0">평소보다 0.3 넘게 낮은 선수가 없어요</p>') + '</div></div>';
+    return '<div class="ypl-us"><p class="ypl-u0 ypl-uh">📊 평소 대비 요약 · 비서 리포트 ▲▼ 칸과 같은 기준, 차이가 큰 3명씩</p><div><h5>📈 평소보다 잘한 선수</h5>' + (up.length ? up.map(row).join('') : '<p class="ypl-u0">평소보다 0.3 넘게 높은 선수가 없어요</p>') + '</div><div><h5>📉 평소보다 아쉬운 선수</h5>' + (dn.length ? dn.map(row).join('') : '<p class="ypl-u0">평소보다 0.3 넘게 낮은 선수가 없어요</p>') + '</div></div>';
   }
 
 
