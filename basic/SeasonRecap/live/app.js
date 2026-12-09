@@ -15552,7 +15552,8 @@
     // his sources in x.src, plus the players seen before (📼, from the pool's own record). The 출처 bar picks what counts.
     var pool = [], byK = {};
     // v5.20 AI 영입 추천: a deep read of FM's search (🧑‍💼 비서 추천 · up to 300 rows) joins the 🔍 source while it is fresh.
-    var deep = state.scDeep && state.scDeep.players && state.scDeep.players.length && (!state.scDeep.date || !d.gameDate || Math.abs(lfDays(state.scDeep.date, d.gameDate) || 0) <= 7) ? state.scDeep.players : null;
+    // rc-poll-v1: only for the save it was read in (FM keeps one list; a save switch must not bring the other save's men)
+    var deep = state.scDeep && state.scDeep.players && state.scDeep.players.length && (!state.scDeep.owner || state.scDeep.owner === careerKey(d, 'rc')) && (!state.scDeep.date || !d.gameDate || Math.abs(lfDays(state.scDeep.date, d.gameDate) || 0) <= 7) ? state.scDeep.players : null;
     // world-v1 🌍 전체 선수 훑기 (mod-world.js): up to 1,000 men from the league walk, public values only, as their own source.
     [['list', d.scouting], ['scouted', d.scouted], ['search', d.scoutSearch], ['search', deep], ['world', wrows]].forEach(function (s) {
       (s[1] || []).forEach(function (p) {

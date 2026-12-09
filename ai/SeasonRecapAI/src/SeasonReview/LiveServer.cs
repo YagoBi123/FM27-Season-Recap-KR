@@ -224,7 +224,8 @@ namespace SeasonReview
                             if (q >= 0) int.TryParse(target.Substring(q + 2).Split('&')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out n);
                             ScoutDeep.Request(n);
                         }
-                        Send(stream, 200, "application/json; charset=utf-8", ScoutDeep.Json);
+                        // rc-poll-v1: ?lite=1 = state only, without the (up to 300-row) list the page already has
+                        Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
                         return;
                     }
                     if (path == "/api/scout/world")
