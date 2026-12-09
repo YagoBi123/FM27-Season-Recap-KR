@@ -11080,4 +11080,4 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .gt.gbc .gt-side{position:relative;padding-left:14px;padding-right:14px;box-sizing:content-box}.gt.gbc .gt-side::before{content:"";position:absolute;left:0;top:16px;bottom:18px;width:1px;background:rgba(255,255,255,.26)}
 .gt.gbc .gt-g{justify-content:flex-start}.gt.gbc .gt-yc{justify-content:flex-start}
 .gt.gbc .gt-side{width:auto;max-width:176px}.gt.gbc .gt-tb,.gt.gbc .gt-sp,.gt.gbc .gt-lab{min-width:150px}.gt.gbc .gt-cs{display:grid;grid-template-columns:auto 44px auto;row-gap:1px}.gt.gbc .gt-cs span{display:contents}
-.gsroot.gt-slim .gt.gbc .gt-side::before{top:11px;bottom:12px}
+.gsroot.gt-slim .gt.gbc .gt-side::before{top:11px;bottom:12px}.gsroot.gt-slim .gt.gbc .gt-side{padding-left:14px;padding-right:14px}
