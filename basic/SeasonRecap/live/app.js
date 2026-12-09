@@ -3209,12 +3209,24 @@
   // Such a value cannot fit the season average, so the season average is shown instead.
   // Empty entries in the lists (a read that went half wrong) are dropped on arrival, so one bad row
   // cannot stop the whole screen from being drawn.
+  // wage-scale-v1 (GitHub #230 "£1,900 a week read as 1,900만", #183 youth wages of 430500): some wages arrive 10,000 times too
+  // big (FM's fixed-point money). An amount no player earns a week (a million or more, or 100,000+ for 18 and under) is
+  // scaled back and its text rewritten from the number.
+  function wageFix(d, p) {
+    try {
+      if (!p || p.wageFixed || !(+p.wage > 0)) return; var w = +p.wage, a = +p.age || 30;
+      if (!(w >= 1e6 || (a <= 18 && w >= 1e5))) return;
+      p.wage = Math.round(w / 1e2) / 1e2; p.wageFixed = 1; var r = moneyRate(d);
+      p.wageText = r ? moneyFmt(p.wage * r, true) : '£' + Math.round(p.wage).toLocaleString('en-GB');
+    } catch (e) { }
+  }
   function tidyData(d) {
     var keep = function (l) { return Array.isArray(l) ? l.filter(function (x) { return x != null; }) : l; };
     Object.keys(d).forEach(function (k) { if (Array.isArray(d[k])) d[k] = keep(d[k]); });
     if (d.market) { ['arrivals', 'departures'].forEach(function (k) { if (Array.isArray(d.market[k])) d.market[k] = d.market[k].filter(function (t) { return t && t.player; }); }); }
     (d.months || []).forEach(function (m) { if (m && Array.isArray(m.players)) m.players = m.players.filter(function (p) { return p && p.name; }); });
     if (Array.isArray(d.squad)) d.squad = d.squad.filter(function (p) { return p && p.name; });
+    ['squad', 'scouting', 'scouted'].forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (p) { wageFix(d, p); }); });   // wage-scale-v1
     // inj-zero-v1 (블랙번 셰필드전: '지난 경기 뒤 바뀐 것 · Cantwell 부상 0일' while FM said 3주~2개월): on the day of the injury FM has no
     // length yet, so a zero length reads as 'checking' rather than 0 days
     if (Array.isArray(d.injuries)) d.injuries.forEach(function (x) { if (x && /^\s*0\s*(일|days?)?\s*$/i.test(String(x.duration == null ? '' : x.duration)) && !(+x.days > 0)) { x.duration = '기간 진단 중'; x.days = null; } });
@@ -15636,6 +15648,7 @@
   function scWageText(pl) { return pl.wageOdd ? (scWageTiny(pl.raw, pl.mine) ? '협상 전' : '유소년 계약') : (pl.raw.wageText || '–'); }
   // One player of the shortlist / pool / our squad in the scouting shape (v5.20: shared with 🧑‍💼 비서 추천).
   function scMk(d, p, mine) {
+    wageFix(d, p);   // wage-scale-v1: pool entries saved before the fix
     var groups = scGroups(mine ? null : p.pos, p.group || (mine ? SC_DK2G[p.keeper ? 'GK' : dkPos(p.pos)] : null)), mins = p.minutes || 0, a = p.attrs && Object.keys(p.attrs).length >= 8 ? p.attrs : null;
     if (mine && !groups.length) groups = ['CM'];
     return { key: scId(p), raw: p, mine: mine, name: cleanName(p.name || ''), age: p.age || null, groups: groups, attrs: a, attrR: !mine && a && p.arng && Object.keys(p.arng).length ? p.arng : null, minutes: mins, rating: p.rating > 0 ? p.rating : null,
