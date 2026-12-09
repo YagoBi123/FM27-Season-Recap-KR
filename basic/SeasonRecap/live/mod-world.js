@@ -146,7 +146,7 @@
           var p = x.pl, e = x.ev, c = e.comps || {};
           out.rows.push({ slot: s.k, slotName: sn, group: s.group, purpose: pu, rank: i + 1, name: p.name, id: p.raw && p.raw.id || null, age: p.age || null, club: p.raw && p.raw.club || p.club || null, lg: p.lg || null, lvl: p.lvl == null ? null : r1(p.lvl),
             wb: e.wb ? 1 : 0, total: r1(e.total), pre: r1(e.pre), fit: r1(e.fit), comps: { fit: r1(c.fit), perf: r1(c.perf), grow: r1(c.grow), val: r1(c.val), safe: r1(c.safe) }, up: x.up, vs: x.vs ? x.vs.name : null, starters: st,
-            src: Object.keys(p.src || {}), value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, CA: null, PA: null });
+            src: Object.keys(p.src || {}), rec: p.raw && p.raw.rec || null, best: p.raw && p.raw.scoutBest || null, worst: p.raw && p.raw.scoutWorst || null, attrAvg: Y.scAttrAvg ? r1(Y.scAttrAvg(p)) : null, vsFit: x.vs && x.up != null && e.fit != null ? r1(e.fit - x.up) : null, value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, CA: null, PA: null });
         });
       });
     });
