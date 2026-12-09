@@ -3038,7 +3038,7 @@
     var extra = (v6On() ? '' : safeCard(function () { return rivalDiaryCard(d); })) + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); });
     if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
     html += safeCard(function () { return h2hCard(d); }) + modPiece('tale', 'chase', [d]);   // tale-v1
-    if (v6On() && html) html += modPiece('desk8', 'passport', [d]);   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
+    if (v6On() && html) html += modPiece('desk8', 'passport', [d]) + modPiece('desk9', 'away', [d]);   // desk9-v1 ⑳: 원정 부진 진단서 under the passport   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
     v.innerHTML = html || '<div class="card"><p class="empty">경기 기록이 쌓이면 나와요.</p></div>';
   }
 
@@ -11577,7 +11577,7 @@
     var old = document.querySelector('.yc-ov'); if (old) old.remove();
     var ov = el('<div class="tw-ov yc-ov"><div class="tw-box yc-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><div class="yc-big">' + cardHtml(c, S) + '</div><div class="yc-back">'
       + '<span class="cb-kicker">' + T.icon + ' ' + esc(T.ko) + ' · ' + RAR[T.rar][0] + ' · 이 세이브 카드의 ' + clvPct(S, c.club, T.rar) + (c.shiny ? ' · ✨ 샤이니' : '') + '</span><h2>' + esc(c.n) + '</h2>'
-      + '<p class="yc-note">' + esc(c.note || T.how) + '</p>' + clvBox(c, S) + cardBackHtml(d, c)
+      + '<p class="yc-note">' + esc(c.note || T.how) + '</p>' + clvBox(c, S) + cardBackHtml(d, c) + (v6On() ? modPiece('desk9', 'cardx', [d, c]) : '')
       + '<div class="yc-facts"><div><span>타입</span><b>' + CARD_TYPE_KO[grp][0] + ' ' + CARD_TYPE_KO[grp][1] + '</b></div>' + (mv ? '<div><span>필살기</span><b>' + mv + '</b></div>' : '') + '<div><span>시즌</span><b>' + esc(c.sea) + '</b></div><div><span>받은 날</span><b>' + esc(ymd(c.date) || '–') + '</b></div>'
       + (c.ser ? '<div><span>한정 번호</span><b>#' + c.ser + '</b></div>' : '') + (c.ed1 ? '<div><span>에디션</span><b>1st · 이 선수 첫 카드</b></div>' : '') + '<div><span>이 선수 카드</span><b>' + same.length + '장</b></div></div>'
       + '<p class="yc-how">얻는 법: ' + esc(T.how) + '</p></div></div></div>').firstChild;
@@ -12297,11 +12297,13 @@
     html += '<div class="seg cd-tabs">' + [['album', '📒 이번 시즌 앨범'], ['special', '✨ 스페셜 카드'], ['mom', '🌟 올해의 순간'], ['show', '🏆 진열장'], ['players', '👥 선수별'], ['dex', '📖 카드 도감'], ['bye', '👋 작별'], ['hl', '🎬 명장면']].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + (loanCnt ? '<button type="button" data-cdloan="1" class="cd-loanf' + (state.cardLoan ? ' on' : '') + '" title="임대 온 선수(지금 · 예전)의 카드만 봐요">🔁 임대생만 · ' + loanCnt + '</button>' : '') + '</div>';
     html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>일반</span><span><i class="rg g2">◆</i>고급</span><span><i class="rg g3">◆</i>희귀</span><span><i class="rg g4">◆</i>영웅</span><span><i class="rg g5">◆</i>전설</span><span><i class="rg g6">◆</i>신화</span><span class="cd-lvtip">희귀도란? 카드 종류가 얼마나 특별한지예요. 오른쪽으로 갈수록 드물게 나오고 레벨이 빨리 올라요 · 별(★)은 레벨</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></div>';
     if (tab === 'mom') {
+      if (v6On() && !state.cardLoan) html += modPiece('desk9', 'cover', [d, S, { cardHtml: cardHtml, CARD_T: CARD_T, seaU: uniq(seaCards) }]);   // desk9-v1 ⑮ 시즌 세 장면
       // album-v2: before the season ends, this season's scenes so far as 후보 (the same pick that makes them final at season end)
       try { if (!d.seasonComplete && !(S.mom || {})[club + '|' + (sea || '')]) { var CL = momPick(d, S); if (CL.length) html += '<div class="card mom-cand"><h3>🌟 ' + esc(sea || '') + ' 올해의 순간 · 후보<small>지금까지 경기로 고른 ' + CL.length + '장 · 시즌이 끝나면 확정돼요 (더 큰 장면이 나오면 바뀌어요)</small></h3><div class="mom-grid">' + CL.map(function (m, i) { return momHtml(m, sea, i, CL.length); }).join('') + '</div></div>'; } } catch (eMc) { }
       var MM = Object.keys(S.mom || {}).map(function (k) { return S.mom[k]; }).filter(function (M) { return M.club === club && M.list && M.list.length; }).sort(function (a, b) { return String(b.sea).localeCompare(String(a.sea)); });
       html += MM.length ? MM.map(function (M) { return '<div class="card"><h3>🌟 ' + esc(M.sea) + ' 올해의 순간<small>그 시즌을 만든 장면 ' + M.list.length + '장 · 경기 기록으로 골랐어요</small></h3><div class="mom-grid">' + M.list.map(function (m, i) { return momHtml(m, M.sea, i, M.list.length); }).join('') + '</div></div>'; }).join('')
         : '<div class="card"><h3>🌟 올해의 순간</h3><p class="empty">시즌이 끝나면 그 시즌을 만든 장면 3~5장이 카드로 생겨요. 늦은 결승골, 대역전, 강팀을 잡은 날, 트로피… 시즌 기록 보상과 함께 모여요.</p></div>';
+      if (v6On() && !state.cardLoan) html += modPiece('desk9', 'duo', [d, S]);   // desk9-v1 ⑱ 듀오 장면
     } else if (tab === 'bye') {
       // v5.21.1 (jacob): by season, newest first, with a season picker
       var byes = mine.filter(function (c) { return c.t === 'bye'; }).slice().reverse(), bySea = {}, seaL = [];
@@ -12319,6 +12321,7 @@
       var NW = cardNwMap(S), nwB = Array.isArray(S.nw) ? S.nw[0] : null;
       if (nwB && !state.cardLoan) html += cardNwHtml(d, S, nwB, 'album');   // album-v1
       if (!state.cardLoan) html += cardSetHtml(d, S, uniq(seaCards)) + stampsCardHtml(d);   // album-v2
+      if (v6On() && !state.cardLoan) html += modPiece('desk9', 'track', [d]);   // desk9-v1 ⑰ 다음 카드
       html += '<div class="card"><h3>📒 ' + esc(sea || '') + ' ' + esc(club || '') + ' 세트<small>선수마다 이번 시즌 가장 귀한 카드가 스티커처럼 붙어요 · 빈칸은 아직 출전 전</small></h3><div class="cd-album cd-stk">'
         + players.map(function (p, i) { var c = best(cleanName(p.name)); return '<div class="cd-slot"><i>' + ('00' + (i + 1)).slice(-3) + '</i>' + (c ? cardHtml(c, S, { small: true, nw: NW }) : '<div class="ycard empty sm"><span>?</span><b>' + esc(lastName(p.name)) + '</b></div>') + '</div>'; }).join('')
         + (function () { var PS = pendOutSet(d); return (d.squad || []).filter(function (p) { return !(p.apps >= 1); }).sort(function (a, b) { return (PS[cleanName(b.name)] ? 1 : 0) - (PS[cleanName(a.name)] ? 1 : 0); }).slice(0, 8).map(function (p) { var po = PS[cleanName(p.name)]; return '<div class="cd-slot"><i>–</i><div class="ycard empty sm"><span>' + (po ? '👋' : '?') + '</span><b>' + esc(lastName(p.name)) + '</b><small>' + (po ? (po.loan ? '임대 합의' : '이적 합의') : '출전 전') + '</small></div></div>'; }).join(''); })() + '</div></div>';   // pend-out-v1
