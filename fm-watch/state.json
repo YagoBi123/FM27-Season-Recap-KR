@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-09T12:09:14Z",
+ "checked_at": "2026-12-09T12:32:43Z",
  "appid": "4530370",
  "errors": [],
  "name": "Football Manager 27",
@@ -9,6 +9,14 @@
   "public": "27154886"
  },
  "news": [
+  {
+   "gid": "1851729137110145",
+   "title": "FM27 27.2.0 Update Out Now",
+   "date": 1796818738,
+   "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851729137110145",
+   "feed": "Community Announcements",
+   "text": "Hey everyone,Confirming that Update 27.2.0 for FM27 on PC is rolling out now. Please allow time for the update to become available, and consider logging out and back in to your account to help trigger the update.You can find the full changelist here.For queries about how to update on these platforms, please review this FAQ.  For any gameplay and technical issues, please let us know via the official Bug Tracker and SEGA Support, respectively.An FM27 Touch update will follow later today, then an update to FM27 Console and FM27 Mobile will be made available tomorrow, subject to passing the usual QA checks and submission process. We'll share the patch notes for these on the SI Forums once they go live.Thanks all!"
+  },
   {
    "gid": "1851095567587143",
    "title": "FM27 Update 27.2.0 Changelist",
@@ -80,14 +88,6 @@
    "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849192144179862",
    "feed": "PlayGround.ru - официальная группа",
    "text": "Новый трейлер Football Manager 27 получился коротким, но эмоциональным: он строится вокруг реакции игрока на удачную серию и его попыток руководить командой через крик в монитор. Разработчики отдельно отметили, что некоторые элементы интерфейса были добавлены «для целей трейлера», однако сам игровой процесс на поле показан в реальном времени — это даёт представление о том, как ведут себя футболисты и как выглядят ключевые моменты вроде пенальти. Football Manager 27 доступна на ПК, PS5, Xbox Series X/S, iOS и Android. Игра развивает изменения, заложенные в Football Manager 26: обновлённый интерфейс, доработанный игровой движок и новые уровни управления. Среди нововведений — система «тактической эффективности» в тренировках, динамические кат-сцены перед матчем, улучшенные эффекты присутствия болельщиков, погоды и освещения. Отдельно студия поработала над навигацией: количество меню сокращено, а полноэкранный режим стал более интуитивным и масштабируется под разрешение экрана, не скрывая важную информацию. В отличие от предыдущей части, получившей смешанные отзывы, новая игра принята теплее. На момент публикации средний рейтинг пользователей в Steam — «Очень положительный», 91% отзывов положительные. Перед релизом Sports Interactive также провела бесплатную предварительную версию, которая длилась до 3 ноября и заменила прежнюю бету, доступную в более дорогих изданиях. "
-  },
-  {
-   "gid": "1848664643360367",
-   "title": "Football Manager 27 peaks at 79k players",
-   "date": 1794771305,
-   "url": "https://steamstore-a.akamaihd.net/news/externalpost/SteamDB/1848664643360367",
-   "feed": "SteamDB",
-   "text": "<a href=\"https://steamdb.info/app/4530370/charts/?utm_source=Steam&utm_medium=Steam&utm_campaign=SteamRSS\"> </a> Football Manager 27 has peaked at 79,746 concurrent players on 15 November 2026 within the release week. View charts and more statistics on our website."
   }
  ],
  "si_hits": [
@@ -96,5 +96,5 @@
    "text": "update"
   }
  ],
- "last_change": "2026-12-09T12:09:14Z"
+ "last_change": "2026-12-09T12:32:43Z"
 }
