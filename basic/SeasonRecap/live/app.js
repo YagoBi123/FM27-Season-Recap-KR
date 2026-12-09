@@ -15734,7 +15734,7 @@
   function scVerdict(t) { return t >= 75 ? ['강력 추천', 'good'] : t >= 62 ? ['추천', 'good'] : t >= 50 ? ['지켜볼 만', 'warn'] : ['보류', 'wait']; }
   function scFace(pl, cls) { return faceHtml(pl.raw.id, pl.name, cls || 'face', pl.mine ? 'me' : pl.clubId != null ? pl.clubId : null); }
   function scSub(pl) { var wo = pl.lg && pl.src && pl.src.world && !pl.src.list && !pl.src.scouted && !pl.src.focus && !pl.src.search;   // world-v1: a man only the 🌍 walk found says his league
-    return [pl.age ? pl.age + '세' : null, pl.pos || null, pl.club || null, wo ? '🌍 ' + pl.lg : null].filter(Boolean).map(esc).join(' · '); }
+    return [pl.age ? pl.age + '세' : null, pl.pos || null, pl.club || null, wo ? pl.lg : null].filter(Boolean).map(esc).join(' · '); }
   function scMoneyText(pl) { var r = pl.raw; return r.valueMin && r.valueMax && r.valueMin !== r.valueMax ? r.valueMin + ' ~ ' + r.valueMax : r.valueMax || r.valueMin || '–'; }
   // ══ scout-easy-v1 (12-06, jacob "스카우팅시스템도"): the scouting screen answers "누굴 사면 되지?" first. Same calculator
   // (scRank · scEval); only what is shown changed: three answer cards, one ranked list, plain chips and one "why" line.
@@ -15938,7 +15938,8 @@
     var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="sc-ctx"><span title="점수 기준 전술 · 추천 탭 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
     if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
-    if (tab === 'rank') html += '<p class="sc-guide">💡 FM의 영입 명단 · 선수 검색 · 스카우트 보고(' + M.list.length + '명)를 읽어서, ' + (FO === 'lab' && LC ? '전술 연구실의 지금 전술' : '지금 포메이션') + ' 자리마다 누가 더 잘 맞는지 줄 세웠어요. 야고비는 읽기만 하고 FM을 바꾸지 않아요.</p>';
+    var wN = M.list.filter(function (x) { return x.src && x.src.world && !x.src.list && !x.src.scouted && !x.src.focus && !x.src.search; }).length;   // world-v1
+    if (tab === 'rank') html += '<p class="sc-guide">💡 FM의 영입 명단 · 선수 검색 · 스카우트 보고(' + (M.list.length - wN) + '명)' + (wN ? '와 🌍 전체 선수(' + wN + '명)' : '') + '를 읽어서, ' + (FO === 'lab' && LC ? '전술 연구실의 지금 전술' : '지금 포메이션') + ' 자리마다 누가 더 잘 맞는지 줄 세웠어요. 야고비는 읽기만 하고 FM을 바꾸지 않아요.</p>';
     if (tab === 'rank' || tab === 'pool') html += modPiece('world', 'bar', [d]);   // world-v1 🌍 전체 선수 훑기
     if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
     if (tab === 'rec') html += modPiece('recruit', 'tab', [d, M]);

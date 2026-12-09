@@ -99,13 +99,11 @@
     } else if (meta && meta.kept) {
       var old = meta.age != null && meta.age > 30;
       h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명</span>' + info
-        + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : meta.done ? '다시 훑기' : '이어서 훑기') + '</button></div>'
-        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '')
-        + '<div class="wd-opt">' + scopeSel(j) + '</div>';
+        + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : meta.done ? '다시 훑기' : '이어서 훑기') + '</button></span></div>'
+        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '');
     } else {
-      h = '<div class="wd-top"><b>🌍 전체 선수에서도 찾기</b>' + info + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : '훑기 시작') + '</button></div>'
-        + '<p class="wd-sub">지금 추천은 FM에서 본 선수(영입 명단·검색·스카우트 보고) 안에서만 골라요. 누르면 FM의 리그를 나눠 읽어 다른 선수도 넣어요 · 몇 분 걸려요</p>'
-        + '<div class="wd-opt">' + scopeSel(j) + '</div>';
+      h = '<div class="wd-top"><b>🌍 전체 선수에서도 찾기</b>' + info + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : '훑기 시작') + '</button></span></div>'
+        + '<p class="wd-sub">지금 추천은 FM에서 본 선수(영입 명단·검색·스카우트 보고) 안에서만 골라요. 누르면 FM의 리그를 나눠 읽어 다른 선수도 넣어요 · 몇 분 걸려요</p>';
     }
     return '<div class="wd-strip' + (j && running(j) ? ' run' : '') + '">' + h + '</div>';
   }

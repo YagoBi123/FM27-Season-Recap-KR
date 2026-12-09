@@ -11569,10 +11569,11 @@ html.overlay #ovRoot.cap.full p, html.overlay #ovRoot.cap.full p.cap-o, html.ove
 .wd-top .wd-p { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--acc); }
 .wd-top .wd-m { color: var(--muted); font-size: 12.5px; }
 .wd-i { color: var(--muted); cursor: help; font-size: 12.5px; }
-.wd-btn { margin-left: auto; padding: 5px 12px; font-size: 12.5px; white-space: nowrap; }
+.wd-r { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wd-top > .wd-btn { margin-left: auto; }
+.wd-btn { padding: 5px 12px; font-size: 12.5px; white-space: nowrap; }
 .wd-bar { height: 6px; margin: 7px 0 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .wd-bar i { display: block; height: 100%; border-radius: inherit; background: var(--acc); transition: width .6s ease; }
 .wd-sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .wd-sub.warn { color: var(--warn, var(--uic3_15_1, #e0a030)); }
-.wd-opt { margin-top: 6px; }
 .wd-scope button { font-size: 12px; padding: 4px 10px; }
