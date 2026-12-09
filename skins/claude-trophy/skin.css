@@ -16,7 +16,7 @@ html[data-theme="light"] {
 }
 
 /* 바탕 = 어두운 진열장 벽 */
-#main { background-image: radial-gradient(1200px 500px at 50% -10%, rgba(242, 179, 61, .10), transparent 65%), var(--tr-wood); }
+#main { background-image: radial-gradient(1200px 500px at 50% -10%, rgba(242, 179, 61, .10), transparent 65%), linear-gradient(rgba(20, 10, 5, .55), rgba(20, 10, 5, .55)), var(--tr-wood); }   /* Fable 12-09: 벽은 더 어둡게 · 카드(진열장 판)가 떠 보이게 */
 html[data-theme="light"] #main { background-image: radial-gradient(1200px 500px at 50% -10%, rgba(255, 255, 255, .55), transparent 65%), var(--tr-wood); }
 
 /* 카드 = 나무판 + 금 안쪽 선 + 아래로 두께 */
@@ -94,3 +94,12 @@ html[data-theme="black"] { --tr-wood: linear-gradient(rgba(18, 9, 5, .62), rgba(
 body.v6 .kpi { border: 2px solid var(--tr-edge); background-image: linear-gradient(180deg, rgba(255, 225, 160, .06), transparent 50%); box-shadow: var(--tr-shadow); }
 /* 제목 옆 작은 설명은 본문 글꼴 (명조는 넓어서 잘려요) */
 body.v6 .view h3 > small { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+
+/* ── Fable 검수 12-09 ── */
+html[data-theme="black"] #main { background-image: linear-gradient(rgba(8, 4, 2, .8), rgba(8, 4, 2, .8)), url("tex:tex-walnut.webp"); }
+body.v6 .view .card:not(.paper) > h3 > small { letter-spacing: 0; text-transform: none; font-weight: 400; }
+body.v6 .view .card:not(.paper) > h3 { flex-wrap: wrap; }
+body.v6 #v6bar > .v6q, body.v6 header.top .hpbtn { border: 1px solid #c9973a; color: #ffd57a; }
+html[data-theme="light"] body.v6 #v6bar > .v6q { color: #7a4808; border-color: #9a5d0c; }
+body.v6 #v6how { background: rgba(0, 0, 0, .3); border: 1px solid color-mix(in srgb, var(--tr-rim) 60%, transparent); }
+html[data-theme="light"] body.v6 #v6how { background: rgba(120, 70, 20, .07); }
