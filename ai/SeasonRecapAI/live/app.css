@@ -11632,12 +11632,12 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 /* sc-wide-v1 (jacob 12-09 '포메이션이 너무 작고 · 추천순위 가운데 갭이 너무 많은데 줄이고 · 그만큼 포메를 키우면'): the 추천 순위 list gives
    width to the 자리별 1순위 pitch; the pitch keeps a pitch shape (4:5) at its new width, names get wider cards, the list row's middle gap shrinks */
 .sc-main{grid-template-columns:minmax(380px,1fr) minmax(0,1.3fr)}
-.sc-main .sc-pcard .sc-pitch{flex:0 0 auto;height:auto;min-height:0;aspect-ratio:4/5;max-height:980px}
+.sc-main .sc-pcard .sc-pitch{flex:0 0 auto;height:auto;min-height:0;aspect-ratio:4/5;max-height:min(980px,calc(100vh - 140px));max-width:calc(min(980px,calc(100vh - 140px)) * .8);width:100%;margin:0 auto}   /* sc-wide-v1b (Fable): never taller than the window */
 .sc-main .sc-slot{width:min(170px,24%)}
 .sc-main .sc-slot.tight{width:min(150px,23%)}
 .sc-main .sc-slot.tight4{width:min(126px,19%)}
 .sc-main .sc-r2{grid-template-columns:30px 40px minmax(180px,1fr) minmax(150px,250px) 100px}
-@media (max-width:1320px){.sc-main{grid-template-columns:minmax(0,1fr)}.sc-main .sc-pcard .sc-pitch{width:100%;max-width:620px;margin:0 auto}}
+@media (max-width:1320px){.sc-main{grid-template-columns:minmax(0,1fr)}.sc-main .sc-pcard .sc-pitch{width:100%;max-width:min(620px,calc((100vh - 140px) * .8));margin:0 auto}}
 @media (max-width:700px){.sc-main .sc-r2{grid-template-columns:30px 40px minmax(0,1fr) 80px}}
 
 /* bcast-v1 (jacob 12-09 22:05 KST picked 'A 방송 자막' on mock 13): slanted club-colour tab with the label first, a bigger main line,

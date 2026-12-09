@@ -112,6 +112,14 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   await pg.reload(); await ready('2026-09-02'); await sleep(4000);
   r = await E(a => ({ id: YG.state.data.career, gens: ((JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {}).gens || [] }), CAREER);
   ok('R', r.id === CAREER && r.gens.length <= 1, 'replayed last match (3-0 → 1-1) keeps the career: ' + JSON.stringify(r));
+  // cr-redo-v2 (Fable X1/X2): ANOTHER career on the same real fixtures; first shared day happens to end with the same score, the next two differ
+  for (const [nm, recs, gd] of [['X1', [OLD[0], ['2026-08-15', '케임브리지', false, 0, 3], ['2026-09-01', '레이턴 오리엔트', true, 1, 1]], '2026-09-02'], ['X2', [OLD[0], ['2026-08-15', '케임브리지', false, 0, 3], ['2026-09-01', '레이턴 오리엔트', true, 1, 1], ['2026-09-05', '로더럼', false, 0, 0], ['2026-09-12', '위건', true, 2, 2]], '2026-09-13']]) {
+    await E(a => { localStorage.removeItem('yagobi.crestart'); Object.keys(localStorage).filter(k => k.indexOf('yagobi.matches.' + a.c) === 0).forEach(k => localStorage.removeItem(k)); localStorage.setItem('yagobi.matches.' + a.c, JSON.stringify({ list: a.old.map(x => ({ id: x[0] + '|' + x[1], date: x[0], home: x[2] ? a.club : x[1], away: x[2] ? x[1] : a.club, hs: x[2] ? x[3] : x[4], as: x[2] ? x[4] : x[3], comp: '리그 원', mineHome: x[2] })).reverse(), live: null })); }, { c: CAREER, club: CLUB, old: OLD.concat([['2026-09-05', '로더럼', false, 2, 0], ['2026-09-12', '위건', true, 1, 0]]) });
+    ctl({ gdate: gd, bump: 70 + nm.length + (nm === 'X2' ? 5 : 0), patch: { recent: rec(recs), lastMatch: null, liveMatch: { scores: [] } } });
+    await pg.reload(); await ready(gd); await sleep(4000);
+    r = await E(a => ({ id: YG.state.data.career, gens: ((JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {}).gens || [] }), CAREER);
+    ok(nm, r.id !== CAREER, 'other career (1 same score, then ' + (recs.length - 1) + ' other scores) is split: ' + JSON.stringify(r));
+  }
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
