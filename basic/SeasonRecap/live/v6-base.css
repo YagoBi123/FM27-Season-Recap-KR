@@ -465,6 +465,7 @@ body.v6 .st-nav .st-nsub{display:block;font-size:12px;color:var(--muted);font-we
 body.v6 .st-nav button{align-items:start;height:auto;min-height:40px;padding:8px 10px}
 body.v6 .st-nav button>i{margin-top:1px}
 .st-capc{background:var(--panel2,var(--uin10, #1a2331));border:1px solid var(--line,var(--uin12, #263042));border-radius:12px;padding:12px 14px;margin-bottom:12px}
+html[data-theme="light"] .st-capc{background:var(--soft);border-color:var(--line)} /* capc-light-v1: 화이트에서 짙은 상자 위 짙은 글자 (PC 12-09) */
 .st-capt b{font-size:14px;display:block}.st-capt small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .st-capg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .st-capg button{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:2px;padding:8px;border:1px solid var(--line,var(--uin12, #263042));border-radius:10px;background:var(--panel,var(--uin9, #131a26));color:inherit;cursor:pointer}
