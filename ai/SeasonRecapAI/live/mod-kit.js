@@ -246,7 +246,7 @@
   function topOverlay() {
     var all = document.querySelectorAll('body > div, body > section, body > aside'), best = null, bz = -1;
     for (var k = 0; k < all.length; k++) {
-      var e = all[k]; if (e.id === 'yq-al' || e.offsetParent === null && getComputedStyle(e).position !== 'fixed') continue;
+      var e = all[k]; if (e.id === 'yq-al' || (e.offsetParent === null || e.closest('.view:not(.on)')) && getComputedStyle(e).position !== 'fixed') continue;
       var cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
       var r = e.getBoundingClientRect(); if (r.width < 240 || r.height < 120) continue;   // toasts, chips, bars
       var z = +cs.zIndex || 0; if (z >= bz) { bz = z; best = e; }

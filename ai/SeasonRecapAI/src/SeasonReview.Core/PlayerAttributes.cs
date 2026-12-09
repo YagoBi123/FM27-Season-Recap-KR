@@ -60,12 +60,11 @@ namespace SeasonReview
             return values;
         }
 
-        /// <summary>at-range-v1 (GPT 2차: "화면이 '크로스 9~13'이면 그 범위를 그대로"): for a scouted range such as "9-13" the width
-        /// as [low, high] by name, so the page can show the same range FM shows next to the middle that Read keeps. Null when no value
-        /// is a range (exact numbers: masking off, or our own men). Same visible text Read uses; nothing hidden.</summary>
-        public static Dictionary<string, int[]> Spread(Func<string, string> get)
+        /// <summary>attr-range-v1 (PC mask check 12-09: on a masking-ON save FM gives '13-17'; <see cref="Read"/> keeps the midpoint for
+        /// sorting): the ranges themselves, so the page can show them as ranges and mark grades as 추정. Null when every value is exact.</summary>
+        public static Dictionary<string, int[]> ReadRanges(Func<string, string> get)
         {
-            Dictionary<string, int[]> spread = null;
+            Dictionary<string, int[]> o = null;
             foreach (var name in All)
             {
                 string text = get(name);
@@ -80,10 +79,9 @@ namespace SeasonReview
                 }
                 if (numbers.Count != 2) continue;
                 int lo = Math.Min(numbers[0], numbers[1]), hi = Math.Max(numbers[0], numbers[1]);
-                if (lo < 1 || hi > 20 || hi == lo) continue;
-                (spread ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
+                if (lo >= 1 && hi <= 20 && lo < hi) (o ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
             }
-            return spread;
+            return o;
         }
 
         /// <summary>One attribute (1-20) on the card scale.</summary>

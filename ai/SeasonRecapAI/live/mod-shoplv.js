@@ -55,7 +55,7 @@
     if (liteMode() !== 'auto') { rafStop(); LT.low = 0; liteCls(); return; }
     var live = liveEl();
     if (!live) { rafStop(); LT.low = 0; if (LT.on) { LT.on = false; liteCls(); } return; }   // the match is over: next match starts with the full look
-    var seen = live.offsetParent && document.visibilityState === 'visible' && !document.getElementById('ysk-stage');
+    var seen = live.offsetParent && !live.closest('.view:not(.on)') && document.visibilityState === 'visible' && !document.getElementById('ysk-stage');
     if (!seen || LT.on || !eqw().n3) { rafStop(); LT.low = 0; return; }
     if (!LT.raf) { rafGo(); return; }
     var f = LT.fr; LT.fr = 0; if (LT.warm) { LT.warm = 0; return; }
@@ -119,7 +119,7 @@
     if (L > L0) setTimeout(function () { quiet('🎚', nm + ' Lv' + L + '!', 'Lv' + L + ' ' + LV[L].n + ' · ' + LV[L].d); }, win && L >= 3 ? 3000 : 600);
   }
   function finisher(sc, at) {
-    var live = at || liveEl(), sb = live && live.querySelector('.mtc-sb'); if (!sb || !sb.offsetParent) return;
+    var live = at || liveEl(), sb = live && live.querySelector('.mtc-sb'); if (!sb || !sb.offsetParent || sb.closest('.view:not(.on)')) return;
     var b = sb.getBoundingClientRect(); if (b.width < 80) return;
     var f = document.createElement('div'); f.id = 'yl-fin'; f.setAttribute('aria-hidden', 'true');
     f.style.cssText = 'left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px';

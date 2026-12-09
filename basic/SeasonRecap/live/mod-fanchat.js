@@ -941,7 +941,7 @@
     });
   }
   // qa522r-v1: on a short window the chat box ends on screen (once per window height; only when it starts in the top 60%)
-  function fitBody(body) { try { if (!body.offsetParent) return; var b = body.closest('[data-fc]'); if (!b || b.closest('#ysk-stage,#ysk-shop')) return; var v = b.closest('[id^="view-"]'), key = innerHeight + '|' + (v ? v.id : ''), R = document.documentElement; if (R.getAttribute('data-fcfit') === key) return; R.setAttribute('data-fcfit', key);
+  function fitBody(body) { try { if (!body.offsetParent || body.closest('.view:not(.on)')) return; var b = body.closest('[data-fc]'); if (!b || b.closest('#ysk-stage,#ysk-shop')) return; var v = b.closest('[id^="view-"]'), key = innerHeight + '|' + (v ? v.id : ''), R = document.documentElement; if (R.getAttribute('data-fcfit') === key) return; R.setAttribute('data-fcfit', key);
     var fr = body.getBoundingClientRect(), cr = b.getBoundingClientRect(), room = innerHeight - fr.top - Math.max(0, cr.bottom - fr.bottom) - 10; if (fr.top > 0 && fr.top < innerHeight * 0.6 && room < 420) R.style.setProperty('--fcfit', Math.max(260, Math.round(room)) + 'px'); else R.style.removeProperty('--fcfit'); } catch (e) { } }   // keyed by window height + screen, so a re-drawn card keeps it
   function paintChat(body) {
     fitBody(body);
@@ -2325,7 +2325,7 @@
     if (el) { el.classList.add('stg-on'); el.style.position = el.style.position || 'relative'; el.insertAdjacentHTML('afterbegin', '<em class="stg-tag">👀 ' + esc(R.tag) + '</em>'); setTimeout(function () { try { el.scrollIntoView({ block: 'center' }); } catch (e) { } }, 30); }
   }
   function stgBA() { if (STG_KEEP) { SH_PRE = STG_KEEP; STG_KEEP = null; } else if (SH_PRE) { STG_KEEP = SH_PRE; SH_PRE = null; } shApply(); var sg = document.getElementById('ysk-stage'); if (sg) { sg.innerHTML = '<div class="stg-box">' + stgHtml() + '</div>'; stgPost(sg); } }
-  function stgLive() { var e = document.querySelector('.mtc-live.full:not(.ysk-stg) .card.fc'); if (!e || !e.offsetWidth) return false; var r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  function stgLive() { var e = document.querySelector('.mtc-live.full:not(.ysk-stg) .card.fc'); if (!e || !e.offsetWidth || e.closest('.view:not(.on)')) return false; var r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
   function stgHtml() {
     var SP = SH_PRE || STG_KEEP;
     var ks = SP ? Object.keys(SP).filter(function (k) { return k !== '__set'; }) : [], one = ks.length === 1 ? ks[0] : '', set = SP && SP.__set;

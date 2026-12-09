@@ -49,8 +49,8 @@ ctl(false, 0);
   await pg.mouse.move(5, 5); await sleep(2500);
   const L1 = await pg.evaluate(() => [...document.querySelectorAll('#view-scout [data-scp]')].map(x => x.getAttribute('data-scp')).filter((k, i, a) => a.indexOf(k) === i));
   ok('catches up', JSON.stringify(L1) !== JSON.stringify(L0), 'order ' + L0.slice(0, 4).join(',') + ' → ' + L1.slice(0, 4).join(','));
-  // at-range-v1: a man FM shows with a scouted range keeps that range on the card (scores use the middle)
-  const rg = await pg.evaluate(() => { YG.scOpen('i970000'); const o = document.querySelector('.sc-ov'); const t = o ? o.innerText : ''; if (o) o.remove(); return /9~13/.test(t); });
+  // attr-range-v1 (scouting thread): a man FM shows with a scouted range keeps that range on the card (scores use the middle)
+  const rg = await pg.evaluate(() => { YG.scOpen('i970000'); const o = document.querySelector('.sc-ov'); const t = o ? o.innerText : ''; if (o) o.remove(); return /9[~-]13/.test(t); });
   ok('range shown', rg, 'card shows 9~13');
   ok('errors', !errs.length, errs.slice(0, 2).join(' | '));
   rows.forEach(r => console.log((r[1] ? 'ok   ' : 'FAIL ') + r[0] + ' · ' + r[2]));

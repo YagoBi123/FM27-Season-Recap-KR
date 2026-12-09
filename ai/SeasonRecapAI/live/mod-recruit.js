@@ -263,11 +263,14 @@
     var r = pl.raw, m = pl.months;
     return [['몸값', Y.scMoneyText(pl)], ['주급', r.wageText || (pl.wage ? M$(pl.wage) + '/주' : '–')], ['계약', m == null ? '–' : m <= 0 ? '만료' : m + '개월'], ['평점', pl.rating ? Y.num(pl.rating, 2) + (pl.minutes ? ' · ' + pl.minutes + '분' : '') : '기록 없음']].filter(function (x) { return x[1] && x[1] !== '–'; }); // v5.20: FM does not show every value for every player: no dashes, the box goes
   }
+  // rc-blk-v1 (PC 베네치아 12-09: 비서 추천 1순위 = '매각 불가' Simeone): men we cannot buy or use soon go after the rest, like the scouting tab
+  function blk(pl) { return !!(Y.scBlocked && Y.scBlocked(pl)); }
+  function blkLast(rows) { var a = [], z = []; rows.forEach(function (r) { (blk(r.pl) ? z : a).push(r); }); return a.concat(z); }
   function topCard(d, r, i, board, cmp) {
     var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, rec = pl.raw.rec || pl.raw.scoutBest;
     return '<div class="ra-top sq-row" data-scp="' + esc(pl.key) + '"><div class="ra-hd"><b class="ra-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face big') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (Y.scSrcBadges && pl.src ? Y.scSrcBadges(pl) : '') + '</b><small>' + Y.scSub(pl) + '</small></div>'
-      + (Y.scBlocked && Y.scBlocked(pl) ? '<em class="ra-blk" title="' + (Y.scNoSale && Y.scNoSale(pl) ? '소속 팀이 팔지 않는다고 FM에 나와요' : '30일 넘게 부상이에요') + '">' + (Y.scNoSale && Y.scNoSale(pl) ? '🚫 매각 불가' : '🩹 장기 부상') + '</em>' : '')
-      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
+      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score, null, null, pl) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
+      + (blk(pl) ? '<p class="ra-blk">🚫 지금은 데려오기 어려워요 · ' + (Y.scNoSale && Y.scNoSale(pl) ? '매각 불가' : '한 달 넘는 부상') + '</p>' : '')
       + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 1).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span>'
       + '<div class="ra-sts">' + stats(pl).map(function (s) { return '<div><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>'
       + (rec ? '<p class="ra-scout">🔭 FM 스카우트: ' + esc(rec) + '</p>' : '')
@@ -290,7 +293,7 @@
   }
   function help() {
     return '<div class="ra-help"><button type="button" class="ra-hx" data-rchelp aria-label="닫기">✕</button><h4>ⓘ 비서는 어디서 선수를 찾나요?</h4>'
-      + '<ul><li><b>FM 화면에 이미 나온 선수만 봐요.</b> 📋 영입 명단 (최대 100명) · 🔭 스카우트 보고 (40명) · 🎯 스카우트 집중 추천 (60명) · 🔍 FM 선수 검색 결과 (평소 앞 60명, <em>깊게 읽기</em>로 250명)</li>'
+      + '<ul><li><b>FM 화면에 이미 나온 선수만 봐요.</b> 📋 영입 명단 (최대 200명) · 🔭 스카우트 보고 (40명) · 🎯 스카우트 집중 추천 (60명) · 🔍 FM 선수 검색 결과 (평소 앞 60명, <em>깊게 읽기</em>로 250명)</li>'
       + '<li><b>왜 FM 전체를 다 보지 않나요?</b> FM 선수는 수만 명이라 한꺼번에 읽으면 게임이 멈출 수 있어요. 그래서 넓게 찾는 건 FM 선수 검색에 맡기고, 야고비는 그 결과를 읽어서 골라요.</li>'
       + '<li><b>잘 쓰는 법:</b> FM 선수 검색에 포지션·나이·이적 가치를 먼저 걸고, 정렬을 이적 가치나 평점 순으로 두면 앞쪽 250명 안에 좋은 후보가 거의 다 들어와요. 조건을 바꿨으면 <em>다시 읽기</em>를 눌러 주세요.</li>'
       + '<li><b>점수는 보이는 정보로만:</b> FM에 보이는 능력치·기록·몸값만 써요. 스카우트가 아직 모르는 선수는 정보가 적어 점수가 낮게 나올 수 있어요. 숨은 능력치는 쓰지 않아요.</li></ul></div>';
@@ -310,13 +313,13 @@
     // every source except the 📼 old records (their values can be weeks old), whatever the 출처 bar says
     var M2 = {}; for (var k in M) M2[k] = M[k];
     M2.list = (M.pool || []).filter(function (x) { return !(x.src && x.src.mem && Object.keys(x.src).length === 1); });
-    var rows = SQ.run(d, M2, q), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
+    var rows = blkLast(SQ.run(d, M2, q)), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
     var st = S.scS || Y.scStore(d), board = st.board || {}, cmp = S.scCmp || [], more = S.scMore, rest = rows.slice(5, more ? 40 : 15);
     var right = '<div class="card ra-res"><h3>🏅 비서 추천 TOP 5<small>' + rows.length + ' / ' + n + '명 · 보이는 능력치와 기록으로만</small></h3>'
       + scope(d, M2, q, n) + (S.rcHelp ? help() : '') + narrow(d, q, rows, n)
       + '<p class="ra-say">' + say(d, q, rows, n) + '</p>'
       + (rows.length ? '<div class="ra-tops">' + rows.slice(0, 5).map(function (r, i) { return topCard(d, r, i, board, cmp); }).join('') + '</div>' : '')
-      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + (Y.scMoneyText(pl) === '–' ? '' : esc(Y.scMoneyText(pl))) + '</small></div><div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score) : '<b>' + Math.round(r.score) + '</b>') + '</div></div>'; }).join('')
+      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + (Y.scMoneyText(pl) === '–' ? '' : esc(Y.scMoneyText(pl))) + '</small></div><div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score, null, null, pl) : '<b>' + Math.round(r.score) + '</b>') + '</div></div>'; }).join('')
         + (rows.length > 15 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + Math.min(25, rows.length - 15) + '명)') + '</button>' : '') + '</div>' : '')
       + '</div>';
     return '<div class="ra-wrap">' + (tutOn() ? tut() : '') + '<div class="cols sc-cols ra-cols"><div class="stack">' + askCard(d, q) + readCard(d, M2, q) + '</div><div class="stack">' + right + '</div></div></div>';
@@ -367,7 +370,7 @@
       var SQ = Y.mods.search; if (!S.scDeep || !SQ || !h || !h.group) return [];
       var M = Y.scModel(d), M2 = {}; for (var k in M) M2[k] = M[k];
       M2.list = (M.pool || []).filter(function (x) { return x.src && x.src.search; });
-      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).slice(0, 2).map(function (r) {
+      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).filter(function (r) { return !blk(r.pl); }).slice(0, 2).map(function (r) {
         return { pl: r.pl, ev: { total: r.score }, ai: '비서가 FM 검색 결과에서 고름' + (r.why.length ? ' · ' + r.why.slice(0, 2).map(function (w) { return w[1]; }).join(', ') : '') };
       });
     });
