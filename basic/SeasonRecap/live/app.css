@@ -11054,3 +11054,24 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .gsroot.gt-slim .gt .gt-g{max-height:56px;padding:2px}.gsroot.gt-slim .gt .gt-g .nx-ph,.gsroot.gt-slim .gt .gt-mid .nx-ph{width:40px;height:40px}.gsroot.gt-slim .gt .gt-g .nx-sp{height:34px}.gsroot.gt-slim .gt .gt-g .nx-bw .nx-sp{height:32px;transform:scaleY(.62);transform-origin:center bottom;margin-top:-12px}.gsroot.gt-slim .gt .gt-g .nx-bw span{line-height:1.2}.gsroot.gt-slim .gt .gt-g .nx-bw{gap:2px}.gsroot.gt-slim .gt .gt-g svg{max-height:52px}
 .gsroot.gt-on.gt-slim .gs:not(.gs-live){min-height:60px}.gsroot.gt-on.gt-slim .gs:not(.gs-live) .min{font-size:20px}.gsroot.gt-on.gt-slim .gs:not(.gs-live) .l1{font-size:17px}
 .gt .gt-tb b{width:auto;min-width:14px;white-space:nowrap}
+
+/* bcast-v1 (jacob 12-09 22:05 KST picked 'A 방송 자막' on mock 13): slanted club-colour tab with the label first, a bigger main line,
+   the page column becomes a segmented line at the bottom (its running part = time to the next page), ‹ › appear over the right edge on hover */
+.gt.gbc{background:#14111c!important}
+.gt.gbc .gt-tab{width:88px;align-items:flex-start;justify-content:center;gap:1px;padding:0 0 4px 12px;box-sizing:border-box;border-right:0;background:linear-gradient(135deg,rgba(0,0,0,.12),rgba(0,0,0,.5)),var(--cu,#5b2a86);clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+.gt.gbc .gt-tab b{order:1;font-size:16px;font-weight:900;letter-spacing:.5px}.gt.gbc .gt-tab i{order:2;font-size:14px;line-height:1.1}
+.gt.gbc .gt-tab u{position:static;order:3;text-align:left;font-size:12px;line-height:1.1}.gt.gbc.pin .gt-tab{justify-content:center;padding-top:0}.gt.gbc.pin .gt-tab i{display:none}
+.gt.gbc .gt-mid{padding:2px 10px 6px 4px}.gt.gbc .gt-v{font-size:25px;font-weight:900;letter-spacing:-.3px;line-height:1.16}.gt.gbc .gt-v.sm{font-size:19px;line-height:1.28}.gt.gbc .gt-v.xs{font-size:15px}
+.gt.gbc .gt-side{padding-bottom:8px}
+.gt.gbc .gt-tb .me{background:linear-gradient(90deg,rgba(242,193,78,.28),rgba(242,193,78,0));box-shadow:inset 3px 0 0 var(--ga)}
+.gt.gbc .gt-nv{position:absolute;right:0;top:0;bottom:3px;width:26px;flex-direction:column;border-left:0;background:rgba(20,17,28,.92);opacity:0;transition:opacity .12s}.gt.gbc:hover .gt-nv{opacity:1}.gt.gbc .gt-nv em{display:none}
+.gt.gbc .gt-pg{position:absolute;left:0;right:0;bottom:0;height:3px;display:flex;gap:3px;pointer-events:none}.gt.gbc .gt-pg i{flex:1;background:#3b364a;position:relative;overflow:hidden}.gt.gbc .gt-pg i.on{background:var(--ga)}.gt.gbc.pin .gt-pg i.now{background:var(--ga)}
+.gt.gbc .gt-pg .gt-pr{position:absolute;left:0;top:0;right:0;bottom:0;height:auto}
+.gt.gbc.nar .gt-tab{width:78px;padding-left:9px}.gt.gbc.nar .gt-v{font-size:22px}.gt.gbc.nar .gt-v.sm{font-size:17px}
+.gsroot.gt-slim .gt.gbc .gt-tab{width:78px;padding-left:10px}.gsroot.gt-slim .gt.gbc .gt-tab b{font-size:15px}.gsroot.gt-slim .gt.gbc .gt-tab i{font-size:13px}.gsroot.gt-slim .gt.gbc .gt-mid{padding:1px 10px 4px 4px}
+.gsroot.gt-slim .gt.gbc .gt-v{font-size:22px;line-height:1.12}.gsroot.gt-slim .gt.gbc .gt-v.sm{font-size:17px;line-height:1.2}.gsroot.gt-slim .gt.gbc .gt-v.xs{font-size:14px}.gsroot.gt-slim .gt.gbc .gt-side{padding-bottom:5px}
+.gsroot.gt-on .gs:not(.gs-live){border:0!important;border-radius:0!important;box-shadow:inset 0 -3px 0 #f2c14e}
+.gsroot.gt-on .gs:not(.gs-live) .min{align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:76px;box-sizing:border-box;padding:0 13px 3px 4px;font-weight:900;background:rgba(0,0,0,.42)!important;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+/* goal-club-v1: our goal = our club colour with the gold line, conceded = their colour, darker, with a grey line */
+.gsroot.gt-on .gs.tc:not(.gs-live){background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),var(--gc,#14532d)!important}
+.gsroot.gt-on .gs.tc.bad:not(.gs-live){background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--gc,#5b1020)!important;box-shadow:inset 0 -3px 0 #8d879c}
