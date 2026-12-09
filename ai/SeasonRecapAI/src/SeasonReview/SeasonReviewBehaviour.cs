@@ -1246,7 +1246,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
                 if (BusyInGame(bindings) || GameBusy()) { ScoutWorld.Paused(InMatch(bindings) ? "match" : "busy"); return false; }
-                var spec = list ? SeasonSpec.BuildWorldComps(ScoutWorld.Scope == "cont") : SeasonSpec.BuildWorldChunk(comp.kind, comp.a, comp.b, comp.g, skip, take, comp.table);
+                var spec = list ? SeasonSpec.BuildWorldComps(ScoutWorld.Scope == "cont") : SeasonSpec.BuildWorldChunk(comp.kind, comp.a, comp.b, comp.g, skip, take, comp.table, ScoutWorld.AttrsWanted);
                 bool table = comp?.table ?? false;
                 if (!_reader.Start(bindings, _owner, spec, raw => OnScoutWorld(raw, comp, table, take))) return false;
                 ScoutWorld.ChunkStarted();

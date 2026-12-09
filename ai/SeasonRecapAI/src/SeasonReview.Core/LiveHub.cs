@@ -749,6 +749,8 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
+            /// <summary>sl-all-v1: every 영입 명단 [name, count text, default 1/0].</summary>
+            public List<object[]> shortlists;
             /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
             public List<ScoutFull> scoutSearch, scouted;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
@@ -887,12 +889,19 @@ namespace SeasonReview
             public int? injDays;
             /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
             public bool? focus;
+            /// <summary>sc-stars-v1: FM's scout report values for a focus-pool man (raw strings, visible on FM's report screen).</summary>
+            public Dictionary<string, string> stars;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>attr-range-v1: attributes FM shows as a range → [low, high] (masking on); attrs then hold the midpoint.</summary>
+            public Dictionary<string, int[]> arng;
+            /// <summary>sl-all-v1 / stats-probe-v1 (🌍 rows): on one of our 영입 명단 · visible season numbers.</summary>
+            public bool? sl;
+            public Dictionary<string, double> st;
             /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
             public double? lvl;
             public string lg;
@@ -1763,6 +1772,7 @@ namespace SeasonReview
         private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
         {
             if (d.Shortlist.Count > 0) snap.scouting = d.Shortlist.Select(p => ScoutOf(p, money)).ToList();
+            if (d.Shortlists.Count > 0) snap.shortlists = d.Shortlists.Select(x => new object[] { x.Name, x.Count, x.Default ? 1 : 0 }).ToList();
             if (d.SearchList.Count > 0) snap.scoutSearch = d.SearchList.Select(p => ScoutOf(p, money)).ToList();
             if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
         }
@@ -1777,9 +1787,9 @@ namespace SeasonReview
                 contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
-                attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
-                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
+                attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort, sl = p.Shortlisted == true ? true : (bool?)null, st = p.WorldStats,
                 ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null,
             };
         }

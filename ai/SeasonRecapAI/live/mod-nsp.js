@@ -283,6 +283,12 @@
     if (lo.length) out.push({ id: 'lo-' + lo.length, lv: 'info', t: '임대 보낼 유망주 ' + lo.length + '명', s: lo.slice(0, 4).map(function (x) { return ln(x.n) + ' ' + x.age + '세'; }).join(' · ') + ' · 뛸 자리가 없으면 임대가 성장에 좋아요', b: ['desk@loan', '임대 장부'] });
     var sur = L.bench.filter(function (x) { return x.age >= 24 && x.share < 0.2; });
     if (sur.length >= 2) out.push({ id: 'sur-' + sur.length, lv: 'info', t: '자리 없는 선수 ' + sur.length + '명', s: sur.slice(0, 4).map(function (x) { return ln(x.n); }).join(' · ') + ' · 팔거나 내보내면 주급이 생겨요', b: ['desk@value', '방출 후보'] });
+    // plus-v1 (시즌 사이 할 일 한 장, folded in here so 홈 has no second to-do card): long injuries · youth intake · the transfer window
+    var inj = (d.injuries || []).filter(function (x) { return x && x.player && (+x.days || 0) >= 21; }).sort(function (a, b) { return b.days - a.days; });
+    if (inj.length) out.push({ id: 'inj-' + inj.map(function (x) { return x.player; }).join(','), lv: inj.some(function (x) { return x.days >= 60; }) ? 'warn' : 'info', t: '오래 쉬는 부상 ' + inj.length + '명', s: inj.slice(0, 3).map(function (x) { return ln(x.player) + ' ' + (x.days >= 28 ? Math.round(x.days / 7) + '주' : x.days + '일'); }).join(' · ') + ' · 새 시즌 초반에 못 뛸 수 있어요', b: ['squad', '선수단 보기'] });
+    var yi = d.youth && d.youth.intakeDays; if (yi != null && yi >= 0 && yi <= 120) out.push({ id: 'yi-' + (d.season || ''), lv: 'info', t: '유스 인테이크 D-' + yi, s: '새 유스가 들어오는 날 · 아카데미에서 미리 볼 수 있어요', b: ['youth', '유소년 보기'] });
+    var w = null; try { w = Y.dkWindow ? Y.dkWindow(d) : null; } catch (e) { w = null; }
+    if (w) out.push({ id: 'win-' + w.n, lv: w.open && w.days <= 14 ? 'warn' : 'info', t: w.open ? w.n + ' 마감 D-' + Math.max(0, w.days) : w.n + ' 열리기까지 D-' + w.days, s: w.open ? '구멍 난 자리부터 채워요' : '열리기 전에 데려올 후보를 정해 두면 좋아요', b: ['scout', '후보 보기'] });
     RU.filter(function (r) { return r[0] === 'bad'; }).forEach(function (r) { out.push({ id: 'rule-' + r[1], lv: 'bad', t: '등록 규정: ' + r[1], s: r[3], b: ['desk@alert', '명단 등록 체크'] }); });
     return out;
   }
@@ -317,7 +323,7 @@
       var pl = r.pl, raw = pl.raw || {}, sc = Math.round(Y.scPick ? Y.scPick(r, 'now') : r.ev.total), over = Y.scOver(d, pl), up = r.up;
       var tags = [(r.ev.flags || []).slice(0, 1).map(function (f) { return f[1]; })[0], over ? '지금 예산 넘음' : ''].filter(Boolean);
       return '<div class="ns-rr"><b class="ns-rn">' + (i + 1) + '</b><div class="ns-ri2"><b>' + esc(pl.name) + '</b><small>' + esc([pl.age ? pl.age + '세' : '', raw.club || '', raw.pos || '', raw.value || raw.valueText || ''].filter(Boolean).join(' · ')) + '</small>' + (tags.length ? '<em>' + esc(tags.join(' · ')) + '</em>' : '') + '</div>'
-        + '<span class="ns-rs" title="스카우팅 › 오늘의 답과 같은 점수 (이 자리 적합도)"><i style="width:' + Math.max(4, Math.min(100, sc)) + '%"></i><b' + (Y.scGrade ? ' title="점수 ' + sc + '">' + Y.scGrade(sc) : '>' + sc) + '</b></span>'
+        + '<span class="ns-rs" title="스카우팅 › 오늘의 답과 같은 점수 (이 자리 적합도)"><i style="width:' + Math.max(4, Math.min(100, sc)) + '%"></i><b' + (Y.scGrade ? ' title="점수 ' + sc + '">' + Y.scGrade(sc) + (pl && pl.attrR ? ' <small>추정</small>' : '') : '>' + sc) + '</b></span>'
         + '<span class="ns-ru2 ' + (up == null ? '' : up >= 0 ? 'good' : 'bad') + '">' + (up == null ? (s.st ? '' : '빈자리') : (Y.scGradeVs ? esc(Y.scGradeVs(up, sc - up).t.replace('주전', ln((s.st && s.st.x.n) || '') || '주전')) : (up >= 0 ? '+' : '') + up + ' vs ' + esc(ln((s.st && s.st.x.n) || '')))) + '</span>'
         + '<button type="button" class="ns-btn main" data-nsrecin="' + i + '">계획에 넣기</button></div>';
     }).join('') : '<p class="ns-none">스카우팅 목록에 이 자리 선수가 없어요. FM에서 쇼트리스트에 올리거나 스카우팅 센터를 열면 야고비가 읽어 와요.</p>';
