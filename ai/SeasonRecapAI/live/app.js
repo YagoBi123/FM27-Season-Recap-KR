@@ -6554,7 +6554,7 @@
   function regLeague(d, div) {
     var v = String(div != null ? div : (d.division || '')), nat = String(d.nation || '');
     if (nat && !/잉글|england|english/i.test(nat)) return '';
-    if (/스코|scot|러시아|russia|우크라|ukrain|이집트|egypt|카자흐|kazakh|벨라루스|belarus|웨일|wales|cymru|아일랜드|ireland|캐나다|canada|몰타|malta|홍콩|hong ?kong|아르메니아|armenia|남아공|south africa|가나|ghana|자메이카|jamaica|레바논|lebanon|쿠웨이트|kuwait|바레인|bahrain|싱가포르|singapore/i.test(v)) return '';
+    if (/스코|scot|러시아|russia|우크라|ukrain|이집트|egypt|카자흐|kazakh|벨라루스|belarus|웨일|wales|cymru|아일랜드|ireland|캐나다|canada|몰타|malta|홍콩|hong ?kong|아르메니아|armenia|남아공|south africa|가나|ghana|자메이카|jamaica|레바논|lebanon|쿠웨이트|kuwait|바레인|bahrain|싱가포르|singapore|이스라엘|israel|에티오피아|ethiopia|우간다|uganda|탄자니아|tanzania|케냐|kenya|잠비아|zambia|말라위|malawi|짐바브웨|zimbabwe|바베이도스|barbados|팔레스타인|palestin|요르단|jordan|시리아|syria|오만|oman|타지키스탄|tajik|키르기스|kyrgyz|투르크메니스탄|turkmen|아제르바이잔|azerbaijan|조지아|georgia|몰도바|moldova|부탄|bhutan|네팔|nepal|방글라데시|bangladesh|파키스탄|pakistan|스리랑카|sri lanka|미얀마|myanmar|브루나이|brunei|라이베리아|liberia|시에라리온|sierra leone|감비아|gambia|보츠와나|botswana|나이지리아|nigeria|가이아나|guyana|트리니다드|trinidad|벨리즈|belize|피지|fiji|솔로몬|solomon|바누아투|vanuatu|파푸아|papua|사모아|samoa|통가|tonga|레소토|lesotho|에스와티니|eswatini|모리셔스|mauritius|세이셸|seychelles|맨섬|isle of man|지브롤터|gibraltar|버뮤다|bermuda|케이맨|cayman/i.test(v)) return '';
     if (/프리미어 ?리그|premier league/i.test(v) && !/u-?\d\d|\d\d세|women|여자/i.test(v)) return 'pl';
     if (/챔피언십|championship/i.test(v) && !/u-?\d\d|women|여자/i.test(v)) return 'ch';
     if (/리그 ?원|league one/i.test(v)) return 'l1';

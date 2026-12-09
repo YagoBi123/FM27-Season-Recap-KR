@@ -19,7 +19,7 @@
   function ln(n) { return Y.lastName ? Y.lastName(n) : String(n || '').split(' ').slice(-1)[0]; }
   function dkPos(p) { try { return Y.dkPos(p); } catch (e) { return 'CM'; } }
   function key(d) { return Y.careerKey(d, 'nsplan'); }
-  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.v = 1; s.pins = s.pins || {}; s.keep = s.keep || {}; s.sell = s.sell || {}; s.pro = s.pro || {}; s.add = s.add || []; s.done = s.done || {}; return s; }
+  function load(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; s.v = 1; s.pins = s.pins || {}; s.keep = s.keep || {}; s.sell = s.sell || {}; s.pro = s.pro || {}; s.add = s.add || []; s.done = s.done || {}; s.shapes = Array.isArray(s.shapes) ? s.shapes.slice(0, 8) : []; return s; }
   function save(d, s) { Y.saveJson(key(d), s); }
 
   // ── the season being planned ─────────────────────────────
@@ -102,16 +102,47 @@
   }
 
   // ── formation → spots ────────────────────────────────────
+  // nsp-form-v2 (jacob 12-09 "저장해 놓은 포메도 · 변칙 포메 쓸 수도 있으니까"): besides FM's current eleven and the 28 shapes,
+  // the 전술 연구실's own tactics (now + saved, placed lane by lane from their slots) and shapes kept on this board (S.shapes).
+  var LAB_ROW = { GK: 'GK', D: 'D', DM: 'DM', M: 'M', AM: 'AM', ST: 'ST' }, LANE_X = { L: 10, LC: 30, C: 50, RC: 70, R: 90 };
+  function labKind(row, lane) { var w = lane === 'L' ? 'L' : lane === 'R' ? 'R' : ''; return row === 'GK' ? 'GK' : row === 'D' ? (w ? w + 'B' : 'CB') : row === 'DM' ? (w ? w + 'B' : 'CDM') : row === 'M' ? (w ? w + 'W' : 'CM') : row === 'AM' ? (w ? w + 'W' : 'CAM') : 'ST'; }
+  function labTactics(d) {
+    var T = null; try { T = Y.loadJson(Y.careerKey(d, 'tactic'), null); } catch (e) { T = null; } if (!T || typeof T !== 'object') return [];
+    var out = [], seen = {}, add = function (t, now) { if (!t || !t.roles || typeof t.roles !== 'object') return; var ids = Object.keys(t.roles).filter(function (k) { return /^(GK|D|DM|M|AM|ST)_(L|LC|C|RC|R)$/.test(k); }); if (ids.length !== 11 || ids.filter(function (k) { return /^GK_/.test(k); }).length !== 1) return; var n = String(t.name || t.form || '전술').slice(0, 40); if (seen[n]) return; seen[n] = 1; out.push({ n: n, form: t.form || '', ids: ids, now: now }); };
+    if (T.cur && !T.auto) add(T.cur, 1); (Array.isArray(T.saved) ? T.saved : []).slice(0, 3).forEach(function (t) { add(t, 0); });
+    return out;
+  }
+  function slotsNeed(ids) { var need = {}; ids.forEach(function (id) { var q = id.split('_'), k = labKind(q[0], q[1]); need[k] = (need[k] || 0) + 1; }); return need; }
   function formNeed(d, S) {
-    var f = S.form || 'auto', need = null, lab = '';
-    if (f !== 'auto') { try { need = Y.scFormNeed(f); } catch (e) { need = null; } lab = f; }
-    if (!need) { f = 'auto'; try { need = Y.scAutoNeed(d); } catch (e) { need = null; } lab = d.formation || 'FM 선발 모양'; }
+    var f = S.form || 'auto', need = null, lab = '', ids = null;
+    if (/^lab:/.test(f)) { var LT = labTactics(d).filter(function (t) { return 'lab:' + t.n === f; })[0]; if (LT) { ids = LT.ids; need = slotsNeed(ids); lab = LT.n; } }
+    else if (/^my:/.test(f)) { var MY = (S.shapes || []).filter(function (x) { return 'my:' + x.n === f; })[0]; if (MY && MY.ids) { ids = MY.ids; need = slotsNeed(ids); lab = MY.n; } }
+    else if (f !== 'auto') { try { need = Y.scFormNeed(f); } catch (e) { need = null; } lab = f; }
+    if (!need) { f = 'auto'; ids = null; try { need = Y.scAutoNeed(d); } catch (e) { need = null; } lab = d.formation || 'FM 선발 모양'; }
     if (!need) need = { GK: 1, RB: 1, CB: 2, LB: 1, CDM: 2, RW: 1, CAM: 1, LW: 1, ST: 1 };
     var wb = f !== 'auto' ? /^\s*3/.test(f) : ((d.lineup || []).some(function (x) { return /WB/.test(String(x.pos || '')); }) || /^\s*3/.test(String(d.formation || '')));
     if (!need.RB) wb = false;
-    return { f: f, lab: lab, need: need, wb: wb };
+    return { f: f, lab: lab, need: need, wb: wb, ids: ids };
+  }
+  // FM's current eleven as lane slots, so an odd shape can be kept on this board (S.shapes) even after FM's tactic changes
+  function autoIds(d) {
+    var F = formNeed(d, { form: 'auto' }), SP = spots(F), rowOf = { GK: 'GK', CB: 'D', CDM: 'DM', CM: 'M', CAM: 'AM', ST: 'ST' }, used = {};
+    var laneOf = function (x) { return x <= 18 ? 'L' : x <= 40 ? 'LC' : x < 60 ? 'C' : x < 82 ? 'RC' : 'R'; };
+    var out = SP.map(function (s) {
+      var row = rowOf[s.k] || (/B$/.test(s.k) ? (F.wb ? 'DM' : 'D') : /W$/.test(s.k) ? (s.y < 40 ? 'AM' : 'M') : 'M');
+      var lane = /^L/.test(s.k) ? 'L' : /^R/.test(s.k) ? 'R' : laneOf(s.x); if (/^(LB|RB|LW|RW)$/.test(s.k) === false && (lane === 'L' || lane === 'R')) lane = lane === 'L' ? 'LC' : 'RC';
+      var id = row + '_' + lane; if (used[id]) { var alt = ['C', 'LC', 'RC'].filter(function (l) { return !used[row + '_' + l]; })[0]; if (alt) id = row + '_' + alt; } used[id] = 1; return id;
+    });
+    return out.length === 11 && Object.keys(used).length === 11 ? out : null;
   }
   function spots(F) {
+    if (F.ids) {   // lane by lane (전술 연구실 / saved shapes): rows spread over the pitch, lanes at fixed x
+      var RO = ['ST', 'AM', 'M', 'DM', 'D', 'GK'], o2 = [], cnt = {};
+      F.ids.forEach(function (id) { var q = id.split('_'), k = labKind(q[0], q[1]); cnt[k] = (cnt[k] || 0) + 1; o2.push({ id: id, k: k, i: cnt[k] - 1, row: RO.indexOf(q[0]), x: LANE_X[q[1]] }); });
+      var ur = []; o2.forEach(function (s) { if (ur.indexOf(s.row) < 0) ur.push(s.row); }); ur.sort(function (a, b) { return a - b; });
+      o2.forEach(function (s) { var i = ur.indexOf(s.row); s.y = ur.length === 1 ? 50 : 8 + i * (83 / (ur.length - 1)); });
+      return o2;
+    }
     var N = F.need, out = [];
     ['GK', 'LB', 'CB', 'RB', 'CDM', 'LW', 'CM', 'CAM', 'RW', 'ST'].forEach(function (k) { for (var i = 0; i < (N[k] || 0); i++) out.push({ id: k + (i + 1), k: k, i: i }); });
     // rows (top → bottom) for the pitch
@@ -282,7 +313,7 @@
       + cell('', '떠나는 선수', P.go.length + '명', [c.contract ? '계약 끝 ' + c.contract : '', c.loanback ? '임대 끝 ' + c.loanback : '', c.agreed ? '이적 합의 ' + c.agreed : '', c.sell ? '팔 예정 ' + c.sell : '', c.loanout ? '임대 보냄 ' + c.loanout : ''].filter(Boolean).join(' · ') || '없어요')
       + cell('', '돌아오는 선수', P.back.length + '명', '임대 갔던 선수')
       + cell('', '남는 선수', stayN + '명', '평균 나이 ' + nowAvg + ' → ' + avg(P.stay.concat(P.back)))
-      + cell('', '쓸 수 있는 돈', esc((d.seasonComplete && m.transferBudgetNext) || m.transferBudget || m.transferBudgetNext || '–'), m.wageLeft ? '주급 여유 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
+      + cell('', d.seasonComplete && m.transferBudgetNext ? '다음 시즌 예산' : '쓸 수 있는 돈', esc((d.seasonComplete && m.transferBudgetNext) || m.transferBudget || m.transferBudgetNext || '–'), m.wageLeft ? '주급 여유 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
       + '</div>';
   }
   function goList(d, L) {
@@ -343,18 +374,32 @@
     return '<table class="ns-3"><tr><th></th><th>주전</th>' + yrs3.map(function (i) { return '<th class="c">' + tg.labOf(i) + '</th>'; }).join('') + '</tr>' + rows + '</table><p class="ns-foot">계약 끝 = 그 시즌 시작 전에 계약이 끝나요 (재계약하면 바뀌어요)</p>';
   }
 
+  // nsp-lay-v2 (Fable 12-09 re-check A): the columns are built for the board's width, so no card waits under a tall neighbour.
+  // wide: pitch | 떠나는 · 자리 밖 | 할 일 · 규정 — mid: pitch · 규정 · 자리 밖 | 할 일 · 떠나는 — narrow: one column, 할 일 first.
+  function bucket() { var v = document.getElementById('view-nsp'), w = (v && v.clientWidth) || window.innerWidth || 1600; return w > 1560 ? 3 : w > 1020 ? 2 : 1; }
+  function mainHtml(b, P, GO, PO, TD, RU) {
+    UI.bk = b;
+    if (b === 3) return '<div class="ns-main">' + P + '<div class="ns-col">' + GO + PO + '</div><div class="ns-col">' + TD + RU + '</div></div>';
+    if (b === 2) return '<div class="ns-main n2"><div class="ns-col">' + P + RU + PO + '</div><div class="ns-col">' + TD + GO + '</div></div>';
+    return '<div class="ns-main n1"><div class="ns-col">' + TD + P + GO + RU + PO + '</div></div>';
+  }
   function html(d) {
     var L = plan(d), RU = rules(d, L), TD = todos(d, L, RU), F = L.F;
-    var opts = '<option value="auto"' + (F.f === 'auto' ? ' selected' : '') + '>자동 · ' + esc(F.f === 'auto' ? F.lab : (d.formation || 'FM 선발 모양')) + '</option>' + (Y.SC_FORM_LIST || []).map(function (f) { return '<option' + (F.f === f ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+    var o1 = function (v, t) { return '<option value="' + esc(v) + '"' + (F.f === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }, LT = labTactics(d), MY = L.S.shapes || [];
+    var opts = o1('auto', 'FM 지금 선발 · ' + (d.formation || 'FM 선발 모양'))
+      + (LT.length ? '<optgroup label="내 전술 (전술 연구실)">' + LT.map(function (t) { return o1('lab:' + t.n, t.n + (t.form && t.n.indexOf(t.form) < 0 ? ' · ' + t.form : '') + (t.now ? ' (지금 전술)' : '')); }).join('') + '</optgroup>' : '')
+      + (MY.length ? '<optgroup label="이 판에 저장한 모양">' + MY.map(function (x) { return o1('my:' + x.n, x.n); }).join('') + '</optgroup>' : '')
+      + '<optgroup label="기본 모양">' + (Y.SC_FORM_LIST || []).map(function (f) { return o1(f, f); }).join('') + '</optgroup>';
+    var shapeBtn = F.f === 'auto' ? '<button type="button" class="ns-lnk" data-nsshape="save" title="FM 선발 모양(변칙 포함)을 이 판에 남겨요. FM 전술이 바뀌어도 다시 골라 쓸 수 있어요.">이 모양 저장</button>' : /^my:/.test(F.f) ? '<button type="button" class="ns-lnk" data-nsshape="del">이 모양 지우기</button>' : '';
     var pins = L.S.pins[F.f] || {}, anyPin = Object.keys(pins).some(function (k) { return (pins[k] || []).some(Boolean); });
     var pitch = '<div class="card ns-card ns-pc"><h3>' + esc(L.P.tg.lab) + ' 우리 자리<small>윗줄 = 주전 · 아랫줄 = 백업</small></h3>'
-      + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
+      + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + shapeBtn + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
       + '<div class="ns-pitch">' + L.SP.map(slotHtml).join('') + '</div>'
       + '<p class="ns-foot">↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
     var fold = function (id, t, body) { var o = !!UI.fold[id]; return '<div class="ns-fold' + (o ? ' open' : '') + '"><button type="button" data-nsfold="' + id + '">' + (o ? '▾ ' : '▸ ') + t + '</button>' + (o ? '<div class="ns-fb">' + body + '</div>' : '') + '</div>'; };
     return '<div class="ns-wrap"><p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
       + kpis(d, L)
-      + '<div class="ns-main">' + pitch + '<div class="ns-col">' + goList(d, L) + poolCard(d, L) + '</div><div class="ns-col">' + todoCard(d, L, TD) + rulesCard(d, RU) + '</div></div>'
+      + mainHtml(bucket(), pitch, goList(d, L), poolCard(d, L), todoCard(d, L, TD), rulesCard(d, RU))
       + prosCard(d, L)
       + fold('three', '3시즌 앞까지 보기 (주전 나이 · 계약)', threeCard(d, L))
       + '</div>';
@@ -389,6 +434,7 @@
     if ((b = t.closest('[data-nsdone]'))) { S = load(d); var id = b.getAttribute('data-nsdone'); if (S.done[id]) delete S.done[id]; else S.done[id] = 1; save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsdel]'))) { S = load(d); var n4 = b.getAttribute('data-nsdel'); S.add = S.add.filter(function (a) { return cn(a.n) !== n4; }); save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsadd]'))) { UI.addOpen = !UI.addOpen; paint(d); return; }
+    if ((b = t.closest('[data-nsshape]'))) { S = load(d); if (b.getAttribute('data-nsshape') === 'save') { var ids = autoIds(d); if (!ids) return; var nm0 = String(d.formation || '내 모양').slice(0, 24), nm = nm0, k2 = 2; while (S.shapes.some(function (x) { return x.n === nm; })) nm = nm0 + ' (' + (k2++) + ')'; S.shapes.unshift({ n: nm, ids: ids, at: String(d.gameDate || '').slice(0, 10) }); S.shapes = S.shapes.slice(0, 8); S.form = 'my:' + nm; } else { var cf = S.form; S.shapes = S.shapes.filter(function (x) { return 'my:' + x.n !== cf; }); delete S.pins[cf]; S.form = 'auto'; } save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); var L0 = planM(d); if (L0.info[cn(nm)] || L0.pool[cn(nm)]) { UI.msg = cn(nm) + '은(는) 이미 계획에 있어요. 경기장이나 아래 목록에서 끌어 놓아요.'; paint(d); return; } UI.msg = ''; S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
     if ((b = t.closest('[data-nsfold]'))) { var f = b.getAttribute('data-nsfold'); UI.fold[f] = !UI.fold[f]; paint(d); return; }
     if ((b = t.closest('[data-nssel]'))) { UI.sel = null; paint(d); return; }
@@ -398,6 +444,7 @@
   });
   document.addEventListener('change', function (e) { var t = e.target; if (!t || t.id !== 'nsForm' || !S0.d) return; var S = load(S0.d); S.form = t.value || 'auto'; save(S0.d, S); paint(S0.d); });
   document.addEventListener('dragstart', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsn]'); if (!t) return; try { e.dataTransfer.setData('text/plain', t.getAttribute('data-nsn')); e.dataTransfer.effectAllowed = 'move'; } catch (er) { } });
+  var rzT = 0; window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(function () { var v = document.getElementById('view-nsp'); if (!S0.d || !v || !v.offsetParent || !UI.bk || bucket() === UI.bk) return; paint(S0.d); }, 250); });
   document.addEventListener('dragend', function () { [].forEach.call(document.querySelectorAll('#view-nsp .ns-ln.over'), function (x) { x.classList.remove('over'); }); });
   document.addEventListener('dragover', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsslot]'); if (!t) return; e.preventDefault(); [].forEach.call(document.querySelectorAll('#view-nsp .ns-ln.over'), function (x) { if (x !== t) x.classList.remove('over'); }); t.classList.add('over'); });
   document.addEventListener('drop', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsslot]'); if (!t || !S0.d) return; e.preventDefault(); var n = ''; try { n = e.dataTransfer.getData('text/plain'); } catch (er) { } if (n) put(S0.d, t.getAttribute('data-nsslot'), t.getAttribute('data-nsj'), n); });
@@ -448,16 +495,16 @@
       + '.ns-3{border-collapse:collapse;width:100%;max-width:720px}.ns-3 th,.ns-3 td{font-size:12.5px;padding:5px 8px;border-bottom:1px solid var(--hair);text-align:left}.ns-3 th{color:var(--muted)}.ns-3 .c{text-align:center}'
       + '.ns-msg{flex-basis:100%;font-size:12px}html[data-theme="light"] .ns-pitch:before,html[data-theme="light"] .ns-pitch:after{border-color:rgba(20,60,40,.28)}html[data-theme="light"] .ns-pitch{border-color:rgba(30,110,70,.55)}'
       + '.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
-      + '@container nsp (max-width:1560px){.ns-main{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr);grid-template-areas:"p td" "p go" "ru pool";grid-template-rows:auto 1fr auto}.ns-main>.ns-col{display:contents}.ns-pc{grid-area:p}.ns-a-td{grid-area:td}.ns-a-go{grid-area:go}.ns-a-ru{grid-area:ru}.ns-a-pool{grid-area:pool}.ns-slot .ns-chip small{display:none}}'
-      + '@container nsp (max-width:1020px){.ns-main{grid-template-columns:1fr;grid-template-areas:"td" "p" "go" "ru" "pool";grid-template-rows:auto}.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
+      + '.ns-main.n2{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr)}.ns-main.n1{grid-template-columns:1fr}@container nsp (max-width:1100px){.ns-slot .ns-chip small{display:none}}'
+      + '@container nsp (max-width:1020px){.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
     document.head.appendChild(c);
   }
 
   // home line / other modules: counts without drawing
   // one plan per data version + saved plan (home line and dkUrgent ask often)
   var MEMO = { k: '', L: null };
-  function planM(d) { var raw = ''; try { raw = localStorage.getItem(key(d)) || ''; } catch (e) { } var k = (d.version || '') + '|' + (d.gameDate || '') + '|' + key(d) + '|' + raw.length + '|' + raw.slice(-40); if (MEMO.k !== k || MEMO.d !== d) { MEMO.L = plan(d); MEMO.k = k; MEMO.d = d; } return MEMO.L; }
+  function planM(d) { var raw = ''; try { raw = localStorage.getItem(key(d)) || ''; } catch (e) { } var k = (d.version || '') + '|' + (d.gameDate || '') + '|' + key(d) + '|' + raw; if (MEMO.k !== k || MEMO.d !== d) { MEMO.L = plan(d); MEMO.k = k; MEMO.d = d; } return MEMO.L; }
   function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
   function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
-  Y.mods.nsp = { paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed };
+  Y.mods.nsp = { autoIds: autoIds, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed };
 })();
