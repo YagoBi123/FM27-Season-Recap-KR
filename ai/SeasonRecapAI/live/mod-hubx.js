@@ -41,14 +41,23 @@
     zs.sort(function (a, b) { var pa = me.zones[a], pb = me.zones[b]; return Math.min(pb, 1 - pb) - Math.min(pa, 1 - pa); });
     return zs[0] || '';
   }
+  // stake-slice-v1 (Fable final review 12-09: the first visit to 매치센터 froze 0.28 s, 1.4 s on a PC busy with FM): the three
+  //   what-if seasons (이기면 · 비기면 · 지면) ran back to back in one task. Now one per idle slice, so the window keeps answering.
   function runStake(d, g, k) {
-    var res = {};
-    try {
-      ['W', 'D', 'L'].forEach(function (r) { res[r] = H.whatIf(d, g.opp, g.home, r); });   // cons-whatif-v1: one calculator
-    } catch (e) { res = {}; }
-    O.stake[k] = res;
-    var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
-    if (el) el.outerHTML = stakeHtml(d, k);
+    var res = {}, left = ['W', 'D', 'L'];
+    O.stakeBusy = O.stakeBusy || {}; if (O.stakeBusy[k]) return; O.stakeBusy[k] = 1;
+    var later = function (f) { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 60); };
+    var done = function () {
+      delete O.stakeBusy[k]; O.stake[k] = res;
+      var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
+      if (el) el.outerHTML = stakeHtml(d, k);
+    };
+    (function step() {
+      var r = left.shift();
+      if (!r) { done(); return; }
+      try { res[r] = H.whatIf(d, g.opp, g.home, r); } catch (e) { res = {}; done(); return; }   // cons-whatif-v1: one calculator
+      later(step);
+    })();
   }
   function stakeHtml(d, k) {
     var R = O.stake[k], me = ((H.getSim(d) || []).filter(function (x) { return x.mine; })[0]) || null;
@@ -69,7 +78,7 @@
       + '<div class="hx-ol"><span>승 <b>' + Math.round(o.win * 100) + '%</b></span><span>무 <b>' + Math.round(o.draw * 100) + '%</b></span><span>패 <b>' + Math.round(o.loss * 100) + '%</b></span></div>';
     if (g.league !== false && (d.table || []).length && d.status && d.status.remaining) {
       var k = stakeKey(d, g);
-      if (!O.stake[k]) { var go = function () { runStake(d, g, k); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); }
+      if (!O.stake[k] && !(O.stakeBusy && O.stakeBusy[k])) { var go = function () { runStake(d, g, k); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); }
       h += stakeHtml(d, k);
     }
     var F = N.slice(0, 5);

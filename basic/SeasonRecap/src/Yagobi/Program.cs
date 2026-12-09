@@ -86,7 +86,7 @@ namespace Yagobi
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
                             if (lag > 10 && noted == 0) { noted = 1; YLog.Write("[멈춤] 창이 " + lag.ToString("0") + "초째 응답 없음 (직전 기록: " + before + ")"); }
-                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); }
+                            if (lag > 4 && !stacked) { stacked = true; cpu0 = CpuNow(); YLog.Write("[멈춤] 멈춘 자리: " + LastMessage.Describe() + " · " + UiOp.Describe() + " · 창 " + MainForm.WinNote + " · " + UiStack(ui)); SysProbe.Start(); }
                             if (lag > 7 && !dumped && dumps < 3) { dumped = true; dumps++; StallDump.Write(); }
                             // hang-escape-v1: a minute without an answer. The screen engine is ended (the window's wait on it ends), then a fresh start.
                             if (lag > 60 && !escaped) { escaped = true; YLog.Write("[멈춤] 60초째 응답 없음 → 화면 엔진을 끝내고 다시 시작"); try { int bp = BrowserPid; if (bp > 0) using (var bpr = Process.GetProcessById(bp)) bpr.Kill(); } catch (Exception) { } escapeAt = now; }
@@ -287,6 +287,50 @@ namespace Yagobi
         /// <summary>Only the known troublemakers (the "?" ones are just listed in the log).</summary>
         public static string[] KnownNow() { var r = new System.Collections.Generic.List<string>(); foreach (var x in Scan()) { string n = x.Substring(0, x.IndexOf(" · ", StringComparison.Ordinal)); if (!n.EndsWith(" ?", StringComparison.Ordinal) && !r.Contains(n)) r.Add(n); } return r.ToArray(); }
     }
+    /// <summary>legends QA 12-03 (after Fasoo was removed the window still stopped for 8-11 s while FM advanced, and screen
+    /// captures of the whole PC came back black meanwhile): while Yagobi's window is stuck, checks whether the rest of the PC
+    /// is stuck too. The taskbar (Explorer), FM's window and Windows' screen composition (DwmFlush) are each timed on their
+    /// own thread, so the log says whether Yagobi alone waits or the whole screen of the PC stood still.</summary>
+    internal static class SysProbe
+    {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr w);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr w);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr w, IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
+        [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+        private static int _busy;
+        private static string Timed(Func<string> f, int limitMs)
+        {
+            string r = null; var sw = Stopwatch.StartNew();
+            var t = new Thread(() => { try { r = f(); } catch (Exception e) { r = "오류 " + e.GetType().Name; } }) { IsBackground = true };
+            t.Start();
+            if (!t.Join(limitMs)) return limitMs / 1000 + "초 넘게 멈춤";
+            return (r ?? "") + " " + sw.ElapsedMilliseconds + "ms";
+        }
+        public static void Start()
+        {
+            if (Interlocked.Exchange(ref _busy, 1) == 1) return;
+            new Thread(() =>
+            {
+                try
+                {
+                    var parts = new System.Collections.Generic.List<string>();
+                    IntPtr tray = FindWindow("Shell_TrayWnd", null);
+                    parts.Add("작업표시줄 " + Timed(() => tray == IntPtr.Zero ? "없음" : SendMessageTimeout(tray, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음", 6500));
+                    IntPtr fm = IntPtr.Zero;
+                    try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) if (fm == IntPtr.Zero) fm = p.MainWindowHandle; } catch (Exception) { }
+                    parts.Add("FM 창 " + (fm == IntPtr.Zero ? "없음" : Timed(() => (IsHungAppWindow(fm) ? "멈춤표시 " : "") + (SendMessageTimeout(fm, 0, IntPtr.Zero, IntPtr.Zero, 0, 6000, out _) != IntPtr.Zero ? "응답" : "응답 없음"), 6500)));
+                    parts.Add("화면 합성 " + Timed(() => DwmFlush() == 0 ? "정상" : "오류", 6500));
+                    parts.Add("화면 읽기 " + Timed(() => { IntPtr dc = GetDC(IntPtr.Zero); try { GetPixel(dc, 1, 1); } finally { ReleaseDC(IntPtr.Zero, dc); } return "정상"; }, 6500));
+                    YLog.Write("[멈춤] PC 전체 확인: " + string.Join(" · ", parts));
+                }
+                catch (Exception e) { YLog.Write("[멈춤] PC 전체 확인 실패: " + e.Message); }
+                finally { Interlocked.Exchange(ref _busy, 0); }
+            }) { IsBackground = true, Name = "Yagobi sysprobe" }.Start();
+        }
+    }
     internal static class StallDump
     {
         [DllImport("dbghelp.dll", SetLastError = true)] private static extern bool MiniDumpWriteDump(IntPtr process, uint pid, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exc, IntPtr user, IntPtr cb);
@@ -325,6 +369,7 @@ namespace Yagobi
                     while (up != 0 && up != me.Id && hops++ < 3 && parent.TryGetValue(up, out int next)) up = next;
                     if (up == me.Id) pids.Add(kv.Key);
                 }
+                try { foreach (var n in new[] { "fm", "FM27" }) foreach (var p in Process.GetProcessesByName(n)) using (p) pids.Add(p.Id); } catch (Exception) { } // legends 12-03: FM's threads too, to see whether the game waits on the same thing
                 var sb = new System.Text.StringBuilder();
                 foreach (int pid in pids)
                 {
@@ -1122,6 +1167,7 @@ namespace Yagobi
                 try { if (_overlay != null) _overlay.ToggleUserHidden(); } catch (Exception) { }
                 return;
             }
+            if (m.Msg == 0x001A || m.Msg == 0x031A || m.Msg == 0x0015 || m.Msg == 0x0320 || m.Msg == 0x007E || m.Msg == 0x0219 || m.Msg == 0x0218 || m.Msg == 0x02B1) NoteBroadcast(ref m);
             const int WM_NCCALCSIZE = 0x0083;
             if (_frameless && m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {
@@ -1142,6 +1188,23 @@ namespace Yagobi
             base.WndProc(ref m);
         }
 
+        // legends 12-03: Windows-wide notices (settings, theme, colours, display, power, devices) reach every window; the 진행
+        // stalls showed both Yagobi and its WebView2 engine redrawing frames through the theme code at once. Logged (at most
+        // one line per kind every 5 s) to see whether FM's day processing sends such a notice.
+        private readonly System.Collections.Generic.Dictionary<int, DateTime> _bcAt = new System.Collections.Generic.Dictionary<int, DateTime>();
+        private void NoteBroadcast(ref Message m)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (_bcAt.TryGetValue(m.Msg, out var at) && (now - at).TotalSeconds < 5) return;
+                _bcAt[m.Msg] = now;
+                string what = null;
+                if (m.Msg == 0x001A && m.LParam != IntPtr.Zero) { try { what = Marshal.PtrToStringUni(m.LParam); } catch (Exception) { } }
+                YLog.Write("[알림] 윈도우 알림 0x" + m.Msg.ToString("X4") + " w=" + m.WParam.ToInt64() + (what != null ? " \"" + what + "\"" : ""));
+            }
+            catch (Exception) { }
+        }
         private readonly System.Windows.Forms.Timer _nudge;
         public MainForm(int port)
         {
@@ -1177,9 +1240,15 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
+            // legends 12-03 (진행 stall trace): every change of the web view's size, place or visibility, and of the window's
+            // activation, goes to the log, so a stall can be matched to the window change right before it.
+            _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
+            LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
-            Activated += (s, e) => { UiOp.Note("main activate"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
+            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
+            Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
             try
@@ -1257,7 +1326,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding")); // v5.18.2: live polling and the fan chat keep going while the window is hidden
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
@@ -1320,12 +1389,23 @@ namespace Yagobi
                 }
                 catch (Exception error) { YLog.Write("[알림] 리캡 저장 폴더 만들기 실패: " + error.Message); }
             };
-            core.DocumentTitleChanged += (s, e) => Text = TitleOf(core.DocumentTitle);
+            // legends QA 12-03 (jacob: Yagobi froze for 7-17 s whenever 진행 ran): the title changed every day of 진행, and setting
+            // the window's title inside this WebView2 event redrew Yagobi's frame while the WebView2 engine waited for the event
+            // to return; both sides waited on each other until Windows gave up. The title is now set later, outside the event,
+            // at most once every 3 seconds and only when it really changed.
+            core.DocumentTitleChanged += (s, e) => { try { _titleWant = TitleOf(core.DocumentTitle); TitleSoon(); } catch (Exception) { } };
             // The page asks for the small always-on-top window (and back).
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
                 try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
+                // legends 12-03: handled after the WebView2 event returns, so a window change (mini, max, overlays) never runs
+                // while the engine waits on this event (that wait froze Yagobi for seconds).
+                try { BeginInvoke((Action)(() => { try { OnPageMessage(message); } catch (Exception error) { YLog.Write("[오류] 화면 메시지 처리 실패: " + error.Message); } })); } catch (Exception) { }
+            };
+            void OnPageMessage(string message)
+            {
+                if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -1535,6 +1615,14 @@ namespace Yagobi
             var fs = new[] { _overlay, _caption, _goal, _note };
             for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
             MoveBack(); YLog.Write("위치 조정: 되돌림");
+        }
+        // log-once-v1 (PC check 12-09: three '[화면] …:on:…' lines every 15 s of a match): the page re-sends its on-messages as a keep-alive;
+        // the same one again is not written to the log (a change, or an off in between, is).
+        private readonly System.Collections.Generic.Dictionary<string, string> _onSeen = new System.Collections.Generic.Dictionary<string, string>();
+        private bool SameOnAgain(string m)
+        {
+            try { int i = m.IndexOf(':'); if (i <= 0) return false; string k = m.Substring(0, i); bool on = m.StartsWith(k + ":on", StringComparison.Ordinal); string last; bool same = on && _onSeen.TryGetValue(k, out last) && last == m; _onSeen[k] = m; return same; }
+            catch (Exception) { return false; }
         }
         private string _goalPlace;
         private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
@@ -1775,6 +1863,19 @@ namespace Yagobi
             }
         }
 
+        private string _titleWant; private DateTime _titleAt = DateTime.MinValue; private System.Windows.Forms.Timer _titleTimer;
+        private void TitleSoon()
+        {
+            if (_titleTimer == null) { _titleTimer = new System.Windows.Forms.Timer(); _titleTimer.Tick += (s, e) => { _titleTimer.Stop(); TitleNow(); }; }
+            if (_titleTimer.Enabled) return;
+            double wait = 3000 - (DateTime.UtcNow - _titleAt).TotalMilliseconds;
+            _titleTimer.Interval = (int)Math.Max(50, Math.Min(3000, wait));
+            _titleTimer.Start();
+        }
+        private void TitleNow()
+        {
+            try { string t = _titleWant; if (t != null && Text != t) { Text = t; _titleAt = DateTime.UtcNow; } } catch (Exception) { }
+        }
         private static string TitleOf(string page) =>
             string.IsNullOrWhiteSpace(page) || page == "Yagobi" || page.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "Yagobi" : page + " · Yagobi";
 
@@ -1841,6 +1942,7 @@ namespace Yagobi
             if (IsDisposed) return;
             _update = info;
             _updateAt = DateTime.UtcNow;
+            PushHot();   // hot-only-v1
             if (info == null) { SetUpdate("error", "업데이트를 확인하지 못했어요.", 0); return; }
             if (info.Error == "nogame" || info.Error == "nomod")
             {
@@ -2030,6 +2132,20 @@ namespace Yagobi
         }
 
         /// <summary>The waiting page's 자동 업데이트 switch, and on the dashboard window.__yagobiAuto for 설정 and 패치 노트.</summary>
+        private bool HotHere() { try { return _update != null && AutoUpdate.HotLoader(_update); } catch (Exception) { return false; } }
+
+        /// <summary>hot-only-v1: once the first update check knows the install, add the FM-켠-채 keys to the page (no news re-send).</summary>
+        private void PushHot()
+        {
+            if (!_ready || IsDisposed || !_onDashboard || !HotHere()) return;
+            try
+            {
+                _web.CoreWebView2.ExecuteScriptAsync("if(window.__yagobiAuto){window.__yagobiAuto.hot=" + (AutoUpdate.HotEnabled ? "true" : "false") + ";window.__yagobiAuto.hotChosen=" + (AutoUpdate.HotChosen ? "true" : "false")
+                    + ";try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}}");
+            }
+            catch (Exception) { }
+        }
+
         private void PushAuto()
         {
             if (!_ready || IsDisposed) return;
@@ -2038,8 +2154,11 @@ namespace Yagobi
                 if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
+                // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
+                // the basic edition and one-piece installs never show the 'FM 켠 채로 바로 적용' switch.
+                string hot = HotHere() ? ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") : "";
                 _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
-                    + ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") + ",news:" + news
+                    + hot + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
                 if (r != null) AutoUpdate.MarkShown();
             }

@@ -3531,7 +3531,7 @@
   function autoUpdSet(on) { if (!window.__yagobiAuto) return; window.__yagobiAuto.on = !!on; window.__yagobiAuto.chosen = true; try { localStorage.setItem('yagobi.choice.autoupd', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:autoupd:' + (on ? 1 : 0)); try { toast('⬆️', on ? '자동 업데이트를 켰어요' : '자동 업데이트를 껐어요', on ? 'FM27이 꺼져 있을 때 새 버전을 알아서 설치해요' : '새 버전이 나오면 알림만 보여 드려요'); } catch (e) { } }
   // hot-v1 (jacob 12-05 "싫은 사람 있을 수 있으니 켜고 끄고"): FM 켠 채로 바로 적용. On unless switched off; Yagobi.exe
   // and the loader in the game read the same setting. Shown when this Yagobi.exe knows it (window.__yagobiAuto.hot).
-  function hotUpdHost() { return autoUpdHost() && window.__yagobiAuto.hot !== undefined; }
+  function hotUpdHost() { return autoUpdHost() && window.__yagobiAuto.hot !== undefined && !(state.upd && /기본/.test(state.upd.edition || '')); }   // hot-only-v1: never on the basic edition
   function hotUpdOn() { return hotUpdHost() && window.__yagobiAuto.hot !== false; }
   function hotUpdSet(on) { if (!hotUpdHost()) return; window.__yagobiAuto.hot = !!on; window.__yagobiAuto.hotChosen = true; try { localStorage.setItem('yagobi.choice.hot', on ? 'on' : 'off'); } catch (e) { } hostMessage('set:hot:' + (on ? 1 : 0)); try { toast('⚡', on ? 'FM 켠 채로 바로 적용을 켰어요' : 'FM 켠 채로 바로 적용을 껐어요', on ? '새 버전이 FM을 끄지 않아도 들어와요 (경기 중엔 기다려요)' : '새 버전은 다음에 FM을 켤 때 바뀌어요'); } catch (e) { } }
   function fmPrefSet(k, on) { try { localStorage.setItem('yagobi.fm.' + k, on ? 'on' : 'off'); } catch (e) { } if (k === 'fmstart') hostMessage('set:fmstart:' + (on ? 1 : 0)); }
