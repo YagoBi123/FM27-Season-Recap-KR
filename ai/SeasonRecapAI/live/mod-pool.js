@@ -18,7 +18,7 @@
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
   function live(x) { return !x.sticky && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
-  function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '') o[k] = r[k]; return o; }
+  function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '' && k !== 'ca' && k !== 'pa') o[k] = r[k]; return o; }   // capa-scout-v1: hidden CA/PA never stored
   function addLog(A, d, k, x, text) { A.log.push({ t: d.gameDate, k: k, key: x.key, n: x.name, id: x.raw && x.raw.id != null ? x.raw.id : null, c: x.clubId != null ? x.clubId : null, x: text || '' }); }
 
   // ── the record: run on every data refresh, cheap when nothing changed ──

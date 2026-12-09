@@ -32,6 +32,8 @@
   function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps || 0, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes || 0, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
   function save(d, j, players) {
     var rows = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000).map(pack);
+    // capa-scout-v1: CA/PA (only sent while 🔍 CA/PA 보기 is on) stay in memory, never in the career store
+    var cp = {}; (players || []).forEach(function (p) { if (p && p.id != null && p.ca != null) cp[p.id] = [p.ca, p.pa == null ? null : p.pa]; }); S.capaW = cp;
     try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: j.date || d.gameDate || null, n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }

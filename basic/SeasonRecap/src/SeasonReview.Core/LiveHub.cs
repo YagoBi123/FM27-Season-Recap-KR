@@ -891,6 +891,8 @@ namespace SeasonReview
             public bool? world;
             /// <summary>world-v1: FM's value sort number, for the walk's own score only (cleared before the page gets the row).</summary>
             public double? vsort;
+            /// <summary>capa-scout-v1: CA / PA only while the person's 🔍 CA/PA 보기 is on (display only, never in any score).</summary>
+            public int? ca, pa;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
@@ -1763,6 +1765,7 @@ namespace SeasonReview
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
                 inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
+                ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null,
             };
         }
 

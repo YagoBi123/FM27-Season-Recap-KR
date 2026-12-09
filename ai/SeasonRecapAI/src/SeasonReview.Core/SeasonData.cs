@@ -952,6 +952,11 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
+                    if (HiddenValues.AbilityMode >= 1) // capa-scout-v1: the person's own opt-in only
+                    {
+                        player.Ca = Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue")));
+                        if (HiddenValues.AbilityMode >= 2) player.Pa = Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue")));
+                    }
                     if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     try
                     {

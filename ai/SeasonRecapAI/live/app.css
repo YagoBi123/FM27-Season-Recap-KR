@@ -5477,6 +5477,9 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 /* v5.17.5 CA/PA chips (opt-in) */
 .capa { display: inline-block; min-width: 34px; padding: 2px 6px; border-radius: 7px; font-weight: 900; font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: center; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
 .capa.c5 { background: rgba(var(--uic3_15_1r, 212, 175, 55), .22); border-color: rgba(var(--uic3_15_1r, 212, 175, 55), .7); color: var(--uic3_18_1, #f3d46a); } .capa.c4 { background: rgba(var(--uic5_13_1r, 46, 160, 90), .2); border-color: rgba(var(--uic5_13_1r, 46, 160, 90), .6); color: var(--uic5_17_1, #7fe0a3); } .capa.c3 { background: rgba(var(--uic9_12_1r, 60, 130, 220), .18); border-color: rgba(var(--uic9_12_1r, 60, 130, 220), .55); color: var(--uic9_16_1, #8fbaf2); } .capa.c2 { color: var(--txt); } .capa.c1 { color: var(--mut); }
+/* capa-scout-v1: CA/PA chips beside a player's line in 이적시장 lists (only while 🔍 CA/PA 보기 is on) */
+.capa-pair { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; } .capa-pair .capa { min-width: 0; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: 6px; font-weight: 800; }
+html[data-theme="light"] .capa.c5 { color: #8a6400; } html[data-theme="light"] .capa.c4 { color: #1d7a45; } html[data-theme="light"] .capa.c3 { color: #1f5fae; }
 .ns-capa .ns-capah { cursor: default; } .ns-capa .seg { margin: 4px 0 8px 44px; }
 /* v5.17.5 리그 공식 베스트 */
 .lg-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; } @media (max-width: 1100px) { .lg-grid { grid-template-columns: 1fr; } }

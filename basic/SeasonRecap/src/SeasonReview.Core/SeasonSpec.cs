@@ -425,7 +425,9 @@ namespace SeasonReview
             // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
             .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
-            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray())
+            // capa-scout-v1 (jacob 12-09): CA/PA only when the person turned 🔍 CA/PA 보기 on (the reader skips these paths otherwise).
+            .Value(HiddenValues.AbilityPaths);
 
         /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
         private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted", "TransferValueRange.TransferValueRangeString");
@@ -468,7 +470,9 @@ namespace SeasonReview
             "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
             "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
             // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
-            "TransferValueRange.TransferValueRangeMaxValue");
+            "TransferValueRange.TransferValueRangeMaxValue")
+            // capa-scout-v1: shown only when 🔍 CA/PA 보기 is on (skipped by the reader otherwise); never part of the walk's score.
+            .Value(HiddenValues.AbilityPaths);
 
         private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
 
