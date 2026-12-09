@@ -78,7 +78,7 @@ body.v6 .sbh-sc u { font-family: "Georgia", serif; color: #ffd57a; text-shadow: 
 html[data-theme="light"] body.v6 .sbh-sc u { color: #7a4808; text-shadow: none; }
 /* bc-board (B): the broadcast score box is white; gold digits need the dark wood box (light theme keeps white + brown digits) */
 body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: #24180a; box-shadow: 0 0 0 2px #c9a227, 0 10px 24px rgba(0, 0, 0, .35); }
-html[data-theme="light"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: #f6f7f9; box-shadow: 0 0 0 2px #7a4808, 0 8px 18px rgba(0, 0, 0, .18); }
+html[data-theme="light"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: var(--uin39, #f6f7f9); box-shadow: 0 0 0 2px #7a4808, 0 8px 18px rgba(0, 0, 0, .18); }
 body.v6 .sbh-clk { background: var(--tr-gold); color: var(--tr-gold-ink); border-radius: 6px; }
 
 /* 전술 피치 = 녹색 펠트 진열판 */
