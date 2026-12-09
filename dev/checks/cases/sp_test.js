@@ -22,11 +22,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     out.htFx = YG.spoilSc(M({ hs: '1', time: '45:00', period: 'HalfTime' }, 1), 1).hs;
     out.ftFx = YG.spoilSc(M({ hs: '1', time: '90:00', period: 'FullTime', live: false, done: true }, 1), 1).hs;
     localStorage.setItem('yagobi.spoil', '0'); YG.spoilSc(M({}, 2), 1); out.offFx = YG.spoilSc(M({ hs: '1', time: '11:00' }, 2), 1).hs;
+    // Fable 3rd ①: extra time after FM's FullTime holds again from the full-time score; a shoot-out holds till the very end
+    localStorage.setItem('yagobi.spoil', 'ft'); YG.spoilSc(M({}, 3), 1);
+    out.et90 = YG.spoilSc(M({ hs: '1', time: '90:00', period: 'FullTime' }, 3), 1).hs;
+    out.etGoal = YG.spoilSc(M({ hs: '2', time: '100:00', period: 'ExtraTimeFirstHalf' }, 3), 1).hs;
+    out.etPen = YG.spoilSc(M({ hs: '2', as: '1', time: '120:00', period: 'Penalties' }, 3), 1).hs;
+    out.etEnd = YG.spoilSc(M({ hs: '2', as: '1', time: '120:00', period: 'FullTime', live: false, done: true }, 3), 1).hs;
+    // option switched mid-match: ft (held 0) → 10 s (shows 1 after a game minute) → ft again: holds at 1, never back to 0
+    YG.spoilSc(M({}, 4), 1); out.swA = YG.spoilSc(M({ hs: '1', time: '11:00' }, 4), 1).hs;
+    localStorage.setItem('yagobi.spoil', '10'); out.swB = YG.spoilSc(M({ hs: '1', time: '13:00' }, 4), 1).hs;
+    localStorage.setItem('yagobi.spoil', 'ft'); out.swC = YG.spoilSc(M({ hs: '1', time: '14:00' }, 4), 1).hs; out.swD = YG.spoilSc(M({ hs: '2', time: '20:00' }, 4), 1).hs;
     return out; });
   ok('ft holds reaction', R.goalFx === 0 && R.lateFx === 0 && R.htFx === 0, JSON.stringify(R));
   ok('ft shows at full time', R.ftFx === 1, 'ftFx ' + R.ftFx);
   ok('plain rule unchanged', R.goalPlain === 0 && R.latePlain === 1, 'plain ' + R.goalPlain + '→' + R.latePlain);
   ok('off = at once', R.offFx === 1, 'offFx ' + R.offFx);
+  ok('extra time + shoot-out', R.et90 === 1 && R.etGoal === 1 && R.etPen === 1 && R.etEnd === 2, JSON.stringify([R.et90, R.etGoal, R.etPen, R.etEnd]));
+  ok('option switched mid-match', R.swA === 0 && R.swB === 1 && R.swC === 1 && R.swD === 1, JSON.stringify([R.swA, R.swB, R.swC, R.swD]));
   const src = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8');
   ok('banner+sound gated', /function sbxGoal\(m\) \{\s*var z = [^\n]*spoilSc\(m, 1\)/.test(src), 'sbxGoal reads spoilSc(m, 1)');
   ok('errors', !errs.length, errs.slice(0, 2).join(' | '));
