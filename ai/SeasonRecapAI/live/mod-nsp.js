@@ -97,7 +97,7 @@
       Object.keys(B).forEach(function (k) { var b = B[k]; if (!b || b.st === 'drop' || b.st === 'done') return; var x = by[k], r = (x && x.raw) || {}; var n = cn(b.name || (x && x.name) || k); if (seen[n]) return; seen[n] = 1;
         out.push({ n: n, k: r.pos ? dkPos(r.pos) : '', age: +r.age || 0, id: r.id, st: b.st, src: 'tg', club: r.club || '' }); });
     } catch (e) { }
-    (S.add || []).forEach(function (a) { var n = cn(a.n); if (!n || seen[n]) return; seen[n] = 1; out.push({ n: n, k: a.k || '', age: +a.age || 0, src: 'my', st: 'my' }); });
+    (S.add || []).forEach(function (a) { var n = cn(a.n); if (!n || seen[n]) return; seen[n] = 1; out.push({ n: n, k: a.k || '', age: +a.age || 0, id: a.id, club: a.club || '', src: 'my', st: 'my' }); });
     return out;
   }
 
@@ -179,7 +179,7 @@
     P.stay.forEach(function (x) { if (S.pro[x.n] === 'loan') return; pool[x.n] = x; info[x.n] = x; });
     P.back.forEach(function (x) { var y = { p: x.p, n: x.n, k: x.k, age: x.age, share: 0, back: 1, from: x.from }; pool[x.n] = y; info[x.n] = y; });
     PR.forEach(function (x) { if (x.src === 'y' && (x.plan === 'up') && !pool[x.n]) { var y = { p: x.p, n: x.n, k: x.k, age: x.age, share: 0, yth: 1, lent: x.lv === 'loan' }; pool[x.n] = y; info[x.n] = y; } if (!info[x.n]) info[x.n] = { p: x.p, n: x.n, k: x.k, age: x.age, yth: 1 }; });
-    TG.forEach(function (x) { info[x.n] = info[x.n] || { p: { name: x.n, id: x.id }, n: x.n, k: x.k, age: x.age, tg: 1, st: x.st }; });
+    TG.forEach(function (x) { info[x.n] = info[x.n] || { p: { name: x.n, id: x.id, club: x.club }, n: x.n, k: x.k, age: x.age, tg: 1, st: x.st }; });
     var pins = (S.pins[F.f] = S.pins[F.f] || {}), used = {}, A = {};
     SP.forEach(function (s) { A[s.id] = [null, null]; });
     // pins: [starter, backup] names; a pinned scouting target or youth player joins the plan
@@ -272,7 +272,7 @@
     var out = [], S = L.S, bad = L.SP.filter(function (s) { return s.lv === 'bad'; }), noBk = L.SP.filter(function (s) { return s.st && !s.bk; });
     var hk = []; bad.forEach(function (s) { if (hk.indexOf(s.k) < 0) hk.push(s.k); });
     hk.forEach(function (k) { var ss = bad.filter(function (s) { return s.k === k; }), empty = ss.filter(function (s) { return !s.st; }).length, wy = []; ss.forEach(function (s) { s.why.forEach(function (w) { if (wy.indexOf(w) < 0) wy.push(w); }); });
-      out.push({ id: 'hole-' + k, lv: 'bad', t: (DK_KO[k] || k) + (empty ? ' 주전감 ' + empty + '명' : ' 보강 ' + ss.length + '명'), s: wy.join(' · '), b: ['scout', '스카우팅에서 ' + (DK_KO[k] || k) + ' 찾기'] }); });
+      out.push({ id: 'hole-' + k, lv: 'bad', t: (DK_KO[k] || k) + (empty ? ' 주전감 ' + empty + '명' : ' 보강 ' + ss.length + '명'), s: wy.join(' · '), b: ['rec:' + ss[0].id, (DK_KO[k] || k) + ' 추천 보기'] }); });
     var nb = {}; noBk.forEach(function (s) { if (!bad.some(function (b) { return b.k === s.k; })) nb[s.k] = 1; }); var nbk = Object.keys(nb);
     if (nbk.length) out.push({ id: 'bk-' + nbk.join(''), lv: 'warn', t: '백업 ' + nbk.length + '자리', s: nbk.map(function (k) { return DK_KO[k] || k; }).join(' · ') + ' · 유망주나 싼 선수로 채워도 돼요', b: ['scout', '후보 보기'] });
     var ce = L.P.go.filter(function (x) { return x.kind === 'contract' && x.key; });
@@ -300,6 +300,29 @@
     if (/세$/.test(w) && x && w.indexOf(ln(x.n)) === 0) return w.slice(ln(x.n).length).trim() + (s.why[1] ? ' +' + (s.why.length - 1) : '');
     return ({ '믿을 백업 없음': '백업 약함', '주전이 없어요': '주전 없음', '영입해야 해요': '영입 필요' })[w] || w;
   }
+  // nsp-rec-v1 (jacob 12-09 "스카우팅이랑 연계해서 빈자리 추천"): a red or yellow spot lists the best men from 야고비's scouting pool for that place —
+  // the same ranking as 스카우팅 › 오늘의 답 (Y.scRank, '지금 주전감'), visible information only; '계획에 넣기' pins one there (plan only).
+  var REC_G = { GK: 'GK', CB: 'CB', RB: 'FB', LB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', RW: 'W', LW: 'W', ST: 'ST' };
+  function recRows(d, L, s) {
+    var ck = (d.version || '') + '|' + s.id + '|' + L.F.f + '|' + ['scouting', 'scouted', 'scoutSearch'].map(function (k) { return (d[k] || []).length; }).join(',') + '|' + ((Y.state && Y.state.scDeep && Y.state.scDeep.at) || ''); if (UI.recC && UI.recC.k === ck) return UI.recC.rows;
+    var st = s.st && s.st.x && !s.st.x.tg ? [{ name: s.st.x.n }] : [], rows = [];
+    try { rows = (Y.scRank(d, { k: s.k, group: REC_G[s.k] || 'CM', st: st, n: 1 }, 'now') || []).filter(function (r) { return r && r.pl && !(r.pl.age >= 36) && !r.pl.agreed && !r.pl.moved && !L.info[cn(r.pl.name)]; }); } catch (e) { rows = []; }
+    rows.sort(function (a, b) { var oa = Y.scOver(d, a.pl) ? 1 : 0, ob = Y.scOver(d, b.pl) ? 1 : 0; return oa - ob || ((Y.scPick ? Y.scPick(b, 'now') : b.ev.total) - (Y.scPick ? Y.scPick(a, 'now') : a.ev.total)); });
+    rows = rows.slice(0, 5); UI.recC = { k: ck, rows: rows }; return rows;
+  }
+  function recPanel(d, L) {
+    var s = L.SP.filter(function (x) { return x.id === UI.rec; })[0]; if (!s) return '';
+    var rows = recRows(d, L, s), ko = DK_KO[s.k] || s.k;
+    var body = rows.length ? rows.map(function (r, i) {
+      var pl = r.pl, raw = pl.raw || {}, sc = Math.round(Y.scPick ? Y.scPick(r, 'now') : r.ev.total), over = Y.scOver(d, pl), up = r.up;
+      var tags = [(r.ev.flags || []).slice(0, 1).map(function (f) { return f[1]; })[0], over ? '지금 예산 넘음' : ''].filter(Boolean);
+      return '<div class="ns-rr"><b class="ns-rn">' + (i + 1) + '</b><div class="ns-ri2"><b>' + esc(pl.name) + '</b><small>' + esc([pl.age ? pl.age + '세' : '', raw.club || '', raw.pos || '', raw.value || raw.valueText || ''].filter(Boolean).join(' · ')) + '</small>' + (tags.length ? '<em>' + esc(tags.join(' · ')) + '</em>' : '') + '</div>'
+        + '<span class="ns-rs" title="스카우팅 › 오늘의 답과 같은 점수 (이 자리 적합도)"><i style="width:' + Math.max(4, Math.min(100, sc)) + '%"></i><b>' + sc + '</b></span>'
+        + '<span class="ns-ru2 ' + (up == null ? '' : up >= 0 ? 'good' : 'bad') + '">' + (up == null ? (s.st ? '' : '빈자리') : (up >= 0 ? '+' : '') + up + ' vs ' + esc(ln((s.st && s.st.x.n) || ''))) + '</span>'
+        + '<button type="button" class="ns-btn main" data-nsrecin="' + i + '">계획에 넣기</button></div>';
+    }).join('') : '<p class="ns-none">스카우팅 목록에 이 자리 선수가 없어요. FM에서 쇼트리스트에 올리거나 스카우팅 센터를 열면 야고비가 읽어 와요.</p>';
+    return '<div class="ns-recp"><div class="ns-rh"><b>' + esc(s.k) + ' ' + esc(ko) + ' 추천</b><small>스카우팅 › 오늘의 답과 같은 기준 · 지금 주전감 · 보이는 정보만</small><button type="button" class="ns-lnk" data-nsgo="scout">스카우팅에서 더 보기 ›</button><button type="button" class="ns-lnk" data-nsrec="" title="닫기" aria-label="닫기">✕</button></div>' + body + '</div>';
+  }
   function cellsHtml(F) {
     var used = {}; F.ids.forEach(function (id) { used[id] = 1; });
     return GRID.map(function (g, ri) { return g[1].map(function (ln0) { var id = g[0] + '_' + ln0; if (used[id]) return ''; return '<div class="ns-cell' + (UI.mv ? ' hot' : '') + '" data-nscell="' + id + '" style="left:' + LANE_X[ln0] + '%;top:' + ROW_Y[ri] + '%" title="' + CELL_KO[g[0]] + ' · ' + CELL_FM[g[0]][ln0] + '">' + CELL_FM[g[0]][ln0] + '</div>'; }).join(''); }).join('');
@@ -321,7 +344,7 @@
       var a = j ? s.bk : s.st, x = a && a.x;
       return '<div class="ns-ln' + (j ? ' bk' : '') + '" data-nsslot="' + s.id + '" data-nsj="' + j + '">' + (x ? chip(x, a.pin ? '<i class="ns-x" data-nsun="' + s.id + '|' + j + '" title="자동으로 되돌리기">×</i>' : '', a.pin ? 'pin' : '') : '<span class="ns-empty">' + (j ? '백업 없음' : '비어 있음') + '</span>') + '</div>';
     };
-    return '<div class="ns-slot lv-' + s.lv + '" style="left:' + s.x + '%;top:' + s.y + '%"><div class="ns-sp' + (UI.edit && s.k !== 'GK' ? ' mv' + (UI.mv === s.id ? ' on' : '') + '" draggable="true" data-nsmv="' + s.id + '" title="끌어서 다른 칸에 놓으면 자리가 옮겨져요' : '') + '"><b title="' + esc(DK_KO[s.k] || s.k) + '">' + s.k + '</b>' + (s.why.length ? '<small class="' + s.lv + '" title="' + esc(s.why.join(' · ')) + '">' + esc(shortWhy(s)) + '</small>' : '<i class="ns-dot ' + s.lv + '"></i>') + '</div>' + line(0) + line(1) + '</div>';
+    return '<div class="ns-slot lv-' + s.lv + '" style="left:' + s.x + '%;top:' + s.y + '%"><div class="ns-sp' + (!UI.edit && s.lv !== 'good' ? ' recb' + (UI.rec === s.id ? ' on' : '') + '" data-nsrec="' + s.id + '" role="button" tabindex="0' : '') + (UI.edit && s.k !== 'GK' ? ' mv' + (UI.mv === s.id ? ' on' : '') + '" draggable="true" data-nsmv="' + s.id + '" title="끌어서 다른 칸에 놓으면 자리가 옮겨져요' : '') + '"><b title="' + esc(DK_KO[s.k] || s.k) + '">' + s.k + '</b>' + (s.why.length ? '<small class="' + s.lv + '" title="' + esc(s.why.join(' · ')) + '">' + esc(shortWhy(s)) + '</small>' : '<i class="ns-dot ' + s.lv + '"></i>') + '</div>' + line(0) + line(1) + '</div>';
   }
   function kpis(d, L) {
     var m = d.market || {}, P = L.P, bad = L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn = L.SP.filter(function (s) { return s.lv === 'warn'; }).length;
@@ -419,8 +442,9 @@
     var pitch = '<div class="card ns-card ns-pc"><h3>' + esc(L.P.tg.lab) + ' 우리 자리<small>윗줄 = 주전 · 아랫줄 = 백업</small></h3>'
       + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + shapeBtn + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
       + (UI.edit ? '<p class="ns-edit">자리 머리(포지션 이름)를 끌어 빈 칸에 놓거나, 누른 다음 빈 칸을 눌러요. 11자리는 그대로예요. 이 모양은 <b>' + esc(F.lab) + '</b>(으)로 저장돼요.</p>' : '')
+      + (!UI.edit && UI.rec ? recPanel(d, L) : '')
       + '<div class="ns-pitch' + (UI.edit ? ' editing' : '') + '">' + (UI.edit && F.ids ? cellsHtml(F) : '') + L.SP.map(slotHtml).join('') + '</div>'
-      + '<p class="ns-foot">↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
+      + '<p class="ns-foot"><b>빨강 · 노랑 자리 이름을 누르면 스카우팅 추천이 나와요.</b> ↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
     var fold = function (id, t, body) { var o = !!UI.fold[id]; return '<div class="ns-fold' + (o ? ' open' : '') + '"><button type="button" data-nsfold="' + id + '">' + (o ? '▾ ' : '▸ ') + t + '</button>' + (o ? '<div class="ns-fb">' + body + '</div>' : '') + '</div>'; };
     return '<div class="ns-wrap"><p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
       + kpis(d, L)
@@ -459,6 +483,9 @@
     if ((b = t.closest('[data-nsdone]'))) { S = load(d); var id = b.getAttribute('data-nsdone'); if (S.done[id]) delete S.done[id]; else S.done[id] = 1; save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsdel]'))) { S = load(d); var n4 = b.getAttribute('data-nsdel'); S.add = S.add.filter(function (a) { return cn(a.n) !== n4; }); save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsadd]'))) { UI.addOpen = !UI.addOpen; paint(d); return; }
+    if ((b = t.closest('[data-nsrec]'))) { var rid = b.getAttribute('data-nsrec'); UI.rec = rid && UI.rec !== rid ? rid : null; paint(d); if (UI.rec) { var rp = document.querySelector('#view-nsp .ns-recp'); if (rp && rp.scrollIntoView) rp.scrollIntoView({ block: 'nearest' }); } return; }
+    if ((b = t.closest('[data-nsrecin]'))) { var Lr = planM(d), sr = Lr.SP.filter(function (x) { return x.id === UI.rec; })[0], rr = sr && recRows(d, Lr, sr)[+b.getAttribute('data-nsrecin')]; if (!rr) return; var pl = rr.pl, raw = pl.raw || {}, nn = cn(pl.name);
+      S = load(d); if (!S.add.some(function (a) { return cn(a.n) === nn; })) S.add.push({ n: nn, k: sr.k, age: +pl.age || 0, id: raw.id, club: raw.club || '' }); save(d, S); UI.rec = null; UI.recC = null; put(d, sr.id, 0, nn); return; }
     if ((b = t.closest('[data-nsedit]'))) { if (!UI.edit) { edStart(d); UI.edit = true; } else UI.edit = false; UI.mv = null; paint(d); return; }
     if (UI.edit && (b = t.closest('[data-nsmv]'))) { var mv = b.getAttribute('data-nsmv'); UI.mv = UI.mv === mv ? null : mv; paint(d); return; }
     if (UI.edit && (b = t.closest('[data-nscell]'))) { if (UI.mv) { edMove(d, UI.mv, b.getAttribute('data-nscell')); UI.mv = null; paint(d); } return; }
@@ -466,6 +493,7 @@
     if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); var L0 = planM(d); if (L0.info[cn(nm)] || L0.pool[cn(nm)]) { UI.msg = cn(nm) + '은(는) 이미 계획에 있어요. 경기장이나 아래 목록에서 끌어 놓아요.'; paint(d); return; } UI.msg = ''; S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
     if ((b = t.closest('[data-nsfold]'))) { var f = b.getAttribute('data-nsfold'); UI.fold[f] = !UI.fold[f]; paint(d); return; }
     if ((b = t.closest('[data-nssel]'))) { UI.sel = null; paint(d); return; }
+    if ((b = t.closest('[data-nsgo]')) && /^rec:/.test(b.getAttribute('data-nsgo'))) { UI.rec = b.getAttribute('data-nsgo').slice(4); UI.edit = false; paint(d); var rp2 = document.querySelector('#view-nsp .ns-recp'); if (rp2 && rp2.scrollIntoView) rp2.scrollIntoView({ block: 'nearest' }); return; }
     if ((b = t.closest('[data-nsgo]'))) { var g = b.getAttribute('data-nsgo'); try { if (g === 'scout' && Y.state) { Y.state.scTab = 'rank'; } Y.navGo(g); } catch (er) { } return; }
     if ((b = t.closest('[data-nsslot]'))) { if (UI.sel) { put(d, b.getAttribute('data-nsslot'), b.getAttribute('data-nsj'), UI.sel); return; } }
     if ((b = t.closest('[data-nsn]'))) { var n5 = b.getAttribute('data-nsn'); UI.sel = UI.sel === n5 ? null : n5; paint(d); return; }
@@ -522,6 +550,7 @@
       + '.ns-fold>button{width:100%;text-align:left;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px dashed var(--line);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}.ns-fold.open>button{border-style:solid}.ns-fb{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:10px 14px}'
       + '.ns-3{border-collapse:collapse;width:100%;max-width:720px}.ns-3 th,.ns-3 td{font-size:12.5px;padding:5px 8px;border-bottom:1px solid var(--hair);text-align:left}.ns-3 th{color:var(--muted)}.ns-3 .c{text-align:center}'
       + '.ns-cell{position:absolute;z-index:1;width:clamp(70px,13%,110px);height:34px;transform:translate(-50%,-50%);border:1.5px dashed rgba(255,255,255,.28);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--faint);cursor:pointer}.ns-cell.hot{border-color:var(--acc);color:var(--ink);background:rgba(var(--acc-rgb,122,31,43),.14)}.ns-cell.over,.ns-cell:hover{border-style:solid;border-color:var(--acc);color:var(--ink)}html[data-theme="light"] .ns-cell{border-color:rgba(var(--uin13r, 20, 60, 40), .35)}.ns-sp.mv{cursor:grab;border-radius:5px;margin:-2px -3px 0;padding:2px 3px;background:rgba(var(--acc-rgb,122,31,43),.18)}.ns-sp.mv.on{outline:2px solid var(--acc)}.ns-lnk.on{border-color:var(--acc);color:var(--ink)}.ns-edit{margin:0 0 8px;font-size:12.5px;color:var(--muted)}.ns-edit b{color:var(--ink)}'
+      + '.ns-sp.recb{cursor:pointer;border-radius:5px}.ns-sp.recb:hover,.ns-sp.recb.on{background:rgba(var(--acc-rgb,122,31,43),.22)}.ns-recp{margin:0 0 10px;padding:10px 12px;border:1px solid var(--acc);border-radius:10px;background:var(--soft)}.ns-rh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.ns-rh b{font-size:14px}.ns-rh small{color:var(--muted);font-size:12px}.ns-rh .ns-lnk:first-of-type{margin-left:auto}.ns-rr{display:grid;grid-template-columns:22px minmax(0,1fr) 120px auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--hair)}.ns-rn{color:var(--muted);font-size:13px;text-align:center}.ns-ri2{min-width:0}.ns-ri2 b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 small,.ns-ri2 em{display:block;font-size:12px;color:var(--muted);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 em{color:var(--warn)}.ns-rs{position:relative;height:18px;border-radius:5px;background:var(--panel);overflow:hidden}.ns-rs i{position:absolute;left:0;top:0;bottom:0;background:rgba(63,191,127,.35)}.ns-rs b{position:relative;display:block;text-align:center;font-size:12px;line-height:18px}.ns-ru2{font-size:12px;font-weight:700;white-space:nowrap;color:var(--muted)}.ns-rr .ns-btn{margin:0}'
       + '.ns-msg{flex-basis:100%;font-size:12px}html[data-theme="light"] .ns-pitch:before,html[data-theme="light"] .ns-pitch:after{border-color:rgba(var(--uin13r, 20, 60, 40), .28)}html[data-theme="light"] .ns-pitch{border-color:rgba(var(--uic5_10_1r, 30, 110, 70), .55)}'
       + '.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
       + '.ns-main.n2{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr)}.ns-main.n1{grid-template-columns:1fr}@container nsp (max-width:1100px){.ns-slot .ns-chip small{display:none}}'

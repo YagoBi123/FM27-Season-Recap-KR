@@ -105,6 +105,19 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
     ok('fable league', F.lg === ',,,pl,l1,l2,', 'regLeague ' + F.lg); ok('fable scot', F.scot === true, 'no English rule in Scotland'); ok('fable hg', F.hg === true, 'non-HG wording ' + F.hg);
     ok('fable promo', F.promo === true && F.efl === true, 'promotion → 챔피언십 · EFL 22 ' + F.promo + ' ' + F.efl); ok('fable gk', F.gk === true, 'GK 33 not red: ' + F.gkI);
     ok('fable pin', F.pinOff === true, 'pinned CB at ST warns ' + F.pinOff); ok('fable hole', F.hole === true, 'one hole line per position ' + F.hole); ok('fable one', F.one === true, 'dkUrgent follows the board after the season ' + F.one);
+    // nsp-rec-v1 (jacob 12-09 '스카우팅이랑 연계해서 빈자리 추천'): a red/yellow spot opens the scouting ranking for that place; '계획에 넣기' pins the man there
+    const SCL = (() => { try { return JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../tmp/live_keep.json'), 'utf8')).scouting || []; } catch (e) { return []; } })();
+    for (const withPool of [false, true]) {
+    const RC = await pg.evaluate(async ([withPool, SCL]) => { const d = YG.state.data, m = YG.mods.nsp; if (withPool) { d._sc0 = d.scouting; d.scouting = SCL; } else { d.scouting = d._sc0 || d.scouting; } if (YG.state) YG.state.scM = null; m.paint(d);
+      const q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })), o = {};
+      o.pool = (d.scouting || []).length + (d.scouted || []).length + (d.scoutSearch || []).length;
+      const hd = q('.ns-sp.recb'); o.has = !!hd; const sid = hd && hd.getAttribute('data-nsrec'); clk(hd); o.open = !!q('.ns-recp'); o.rows = document.querySelectorAll('#view-nsp .ns-rr').length; o.none = !!q('.ns-recp .ns-none');
+      const nm = q('.ns-rr .ns-ri2 b'); o.name = nm && nm.textContent; clk(q('[data-nsrecin="0"]')); o.closed = !q('.ns-recp');
+      o.pinned = !!(o.name && q('[data-nsslot="' + sid + '"][data-nsj="0"] [data-nsn="' + o.name + '"]'));
+      const td = q('[data-nsgo^="rec:"]'); clk(td); o.todo = !td || !!q('.ns-recp'); clk(q('.ns-recp [data-nsrec=""]'));
+      localStorage.removeItem(YG.careerKey(d, 'nsplan')); if (withPool) { d.scouting = d._sc0; delete d._sc0; if (YG.state) YG.state.scM = null; } m.paint(d); return o; }, [withPool, SCL]);
+    ok('rec ' + (withPool ? 'pool' : 'empty'), RC.has && RC.open && (withPool ? RC.pool > 0 && RC.rows > 0 && RC.closed && RC.pinned : !RC.pool && RC.none) && RC.todo, JSON.stringify(RC));
+    }
     // the manager's own moves
     const M = await pg.evaluate(() => { const q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })), o = {};
       const chip = q('.ns-chips [data-nsn]') || q('.ns-prs [data-nsn]'); const n = chip && chip.getAttribute('data-nsn'); o.n = n;
