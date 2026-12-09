@@ -17,7 +17,7 @@
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
   function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 28 ? Math.round(+c.ovn) : 14, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false }; }
-  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c);
+  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     // v5.21.1: the chat's own "경기 화면 위 보기 / 안 보기" is the same switch as 설정 › 경기 중 화면 › 숫자 줄 · 팬 채팅 (it only fed the panel, so 보기 showed nothing while that one was off).
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
   }
@@ -284,16 +284,15 @@
   //   award = a prize FM has already announced for one of our players (d.awards), cheered once at the next kick-off
   //   debut / kid = a man with no appearance this season, or a teenager, gets his own welcome
   (function () { var add = function (per, o) { var P = L[per] || (L[per] = {}); Object.keys(o).forEach(function (k) { if (!P[k]) P[k] = o[k]; }); };
-    add('jjin', { appHi: ['감독님 재계약 서명 받아요', '감독님 믿고 갑니다', '요즘 축구 볼 맛 난다'], appLo: ['그래도 오늘은 믿어본다', '오늘은 달라야 한다'], award: ['{p} 수상 축하!!', '{p} 받을 만했지'], debut: ['{p} 첫 출전 응원!', '{p} 떨지 마라'], kid: ['{p} 미래다', '{p} 잘 키우자'] });
-    add('crowd', { appHi: ['요즘 분위기 미쳤음', '지지율 실화냐 ㅋㅋ'], appLo: ['요즘 분위기 싸늘함', '오늘 반등 좀 하자'], award: ['{p} 한턱 쏴라 ㅋㅋ', '{p} 상 탔다며 ㄷㄷ'], debut: ['{p} 누구임? 기대됨', '{p} 첫 경기 화이팅'], kid: ['{n}살이 벌써 1군 ㄷㄷ', '{p} 아직 {n}살 ㄷㄷ'] });
+    add('jjin', { appHi: ['감독님 오래오래 계세요', '감독님 믿고 갑니다', '요즘 축구 볼 맛 난다'], appLo: ['그래도 오늘은 믿어본다', '오늘은 달라야 한다'], award: ['{p} 수상 축하!!', '{p} 받을 만했지'], debut: ['{p} 첫 출전 응원!', '{p} 떨지 마라'], first: ['{p} 시즌 첫 출전이네', '{p} 기다렸다'], kid: ['{p} 미래다', '{p} 잘 키우자'] });
+    add('crowd', { appHi: ['요즘 분위기 미쳤음', '지지율 실화냐 ㅋㅋ'], appLo: ['요즘 분위기 싸늘함', '오늘 반등 좀 하자'], award: ['{p} 한턱 쏴라 ㅋㅋ', '{p} 상 탔다며 ㄷㄷ'], debut: ['{p} 누구임? 기대됨', '{p} 첫 경기 화이팅'], first: ['{p} 오랜만이다', '{p} 드디어 나오네'], kid: ['{n}살이 벌써 1군 ㄷㄷ', '{p} 아직 {n}살 ㄷㄷ'] });
     add('old', { appHi: ['이런 시절이 다시 오다니'], appLo: ['이럴 때일수록 응원이다'], award: ['{p} 우리 자랑이다'], kid: ['{p} 나이에 난 뭐 했나'] });
     add('joke', { appHi: ['감독 동상 모금 시작함'], award: ['{p} 소감 한마디 해'] });
     add('doom', { appLo: ['요즘 볼 때마다 한숨', '오늘도 지면 진짜 위기'] });
     add('tac', { appLo: ['전술 변화가 필요함'] });
     add('troll', { appLo: ['지지율 바닥 뚫겠네 ㅋㅋ'] });
     add('stat', { award: ['{p} 기록이 증명함'] });
-    add('youth', { debut: ['{p} 드디어 나온다 ㅠ', '{p} 오늘 기억해라'], kid: ['{p} {n}살 실화냐', '{p} 아카데미의 자랑'] });
-    add('newb', { debut: ['{p} 나랑 같은 뉴비네'] });
+    add('youth', { debut: ['{p} 드디어 나온다 ㅠ', '{p} 데뷔전 화이팅'], kid: ['{p} {n}살 실화냐', '{p} 쑥쑥 커라'] });
   })();
   function fanPulse(d, s) { var r = (d && d.recent || []).slice(0, 5), v = 50, w = [10, 8, 6, 5, 4]; r.forEach(function (g, i) { var x = g && g.res; v += x === 'W' ? w[i] : x === 'L' ? -w[i] : 0; }); if (s && s.min > 0) v += Math.max(-12, Math.min(12, ((+s.us || 0) - (+s.ts || 0)) * 5)); return Math.max(6, Math.min(97, Math.round(v))); }
   function awardNews(d) { try { var gd = Date.parse(String(d.gameDate || '').slice(0, 10)); if (!gd) return null; var cn = function (x) { x = String(x || ''); try { if (Y.cleanName) x = Y.cleanName(x); } catch (e) { } return x; }, sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cn(p.name)] = 1; });
@@ -301,7 +300,7 @@
       (d.awards || []).forEach(function (a) { if (!a || !a.name || !a.winner || !a.date) return; var ad = Date.parse(String(a.date).slice(0, 10)), k = String(a.name) + '|' + cn(a.winner) + '|' + String(a.date).slice(0, 10); if (!ad || S[k]) return; S[k] = 1; if (first || gd - ad < 0 || gd - ad > 40 * 864e5 || !sq[cn(a.winner)] || /감독/.test(a.name)) return; if (!best || ad > best.ad) best = { ad: ad, name: String(a.name), p: last(cn(a.winner)) }; });
       var ks = Object.keys(S); if (ks.length > 300) { var S2 = {}; ks.slice(-200).forEach(function (k) { S2[k] = 1; }); S = S2; } Y.saveJson('yagobi.fc.aws', S); return best; } catch (e) { return null; } }
   // who steps on for the first time this season / as a teenager (only once the season is under way, so the opening day is not all 'debuts')
-  function capKind(d, name) { try { var sq = d && d.squad || [], mx = 0, me = null; sq.forEach(function (p) { if (!p) return; mx = Math.max(mx, +p.apps || 0); if (p.name === name) me = p; }); if (!me) return null; if (mx >= 5 && me.apps != null && +me.apps === 0 && !(+me.starts > 0)) return { k: 'debut' }; var ag = +me.age || 0; if (ag >= 15 && ag <= 19) return { k: 'kid', n: ag }; } catch (e) { } return null; }
+  function capKind(d, name) { try { var cn = function (x) { x = String(x || ''); try { if (Y.cleanName) x = Y.cleanName(x); } catch (e) { } return x; }, sq = d && d.squad || [], mx = 0, me = null, nm = cn(name); sq.forEach(function (p) { if (!p) return; mx = Math.max(mx, +p.apps || 0); if (p.name === name || cn(p.name) === nm) me = p; }); if (!me) return null; var ag = +me.age || 0; if (mx >= 5 && me.apps != null && +me.apps === 0 && !(+me.starts > 0)) return { k: me.joinedMid === true || (ag >= 15 && ag <= 21) ? 'debut' : 'first' }; if (ag >= 15 && ag <= 19 && (+me.apps || 0) <= 5) return { k: 'kid', n: ag }; } catch (e) { } return null; }
   var WHO = {
     goal: { jjin: 10, troll: 1.5, rival: 1.5, tac: 1.5, stat: 1.2, newb: 1, old: 1, mom: 1, joke: 1.2, prophet: 0.8, doom: 0.8, crowd: 7, live: 2.5, abroad: 1.5, youth: 1, xfer: 1, caster: 2, capo: 2, press: 1, fmer: 1.2 },
     conc: { jjin: 4, troll: 3, rival: 4, tac: 2, doom: 2, stat: 1, newb: 1, old: 1, mom: 0.5, joke: 1, crowd: 5, live: 1.2, abroad: 0.8, xfer: 1.5, caster: 1, capo: 1.5, press: 0.8, fmer: 1.2 },
@@ -433,8 +432,8 @@
   }
   function aiPool(per, sit) { var A = C && C.ai; if (!A || !A[per]) return null; var p = A[per][sit] || (/^idle/.test(sit) ? A[per].idle : null); return p && p.length ? p : null; }
   // heat-v1 (jacob 12-09 "학습해서 우리 채팅시스템에 업그레이드"): 순한맛 drops the lines that call for a sacking or mock a player
-  var HEAT = 'mid', FC_HARSH = /경질|나가라|감독 ?나가|은퇴|나락|벤치 보내|팔아라|L 확정|방출|해체|최악|노답|접어라/;
-  function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f.length ? f : p; } return p._m; }
+  var HEAT = 'mid', FC_HARSH = /경질|감독 ?나가|은퇴 추천|은퇴해|나락|벤치 보내|팔아라|L 확정|방출|팀 해체|노답|접어라|빼주세요|왜 저럼|이적 각|기대 안 함|지겠지/;
+  function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f; } return p._m.length ? p._m : null; }
   function poolFor(per, sit) {
     var P = L[per] || {}, p = P[sit]; if (!p && /^idle/.test(sit)) p = P[sit] || P.idle || P.idleD;
     var a = aiPool(per, sit); if (a && (!p || chance(0.5))) return mildPool(a);
@@ -561,21 +560,21 @@
       staffSay('mgr', 'kick', {}, 300); if (s.min <= 5) staffSay('bj', 'kick', {}, 2500);
       if (s.min <= 5) { burst('kick', {}, rint(BURST.kick[0], BURST.kick[1]), 9000); donate('kick', {}, 4000);
         try { var pl0 = fanPulse(d, null); if (pl0 >= 75) burst('appHi', {}, 3, 16000); else if (pl0 <= 30) burst('appLo', {}, 3, 16000);
-          var aw0 = awardNews(d); if (aw0) { sys('mod', '🏅 ' + aw0.p + ' · ' + aw0.name + ' 수상!', {}, 5000); burst('award', { p: aw0.p }, 4, 12000); }
-          var fc0 = 0; s.men.forEach(function (p) { if (fc0 || !p || !p.name || p.on != null && p.on > 0) return; var ck = capKind(d, p.name); if (ck && !C.seen['cap' + p.name]) { C.seen['cap' + p.name] = 1; fc0 = 1; burst(ck.k, { p: last(p.name), n: ck.n }, 3, 14000); } }); } catch (e) { }
+          var aw0 = awardNews(d); if (aw0) { sys('mod', '🏅 ' + aw0.p + ' · ' + aw0.name + ' 수상!', {}, 500); burst('award', { p: aw0.p }, 3, 12000); }
+          var fcK = null; s.men.forEach(function (p) { if (!p || !p.name || p.on != null && p.on > 0 || C.seen['cap' + p.name]) return; var ck = capKind(d, p.name); if (ck && (!fcK || (fcK.ck.k === 'kid' && ck.k !== 'kid'))) fcK = { ck: ck, name: p.name }; }); if (fcK) { C.seen['cap' + fcK.name] = 1; burst(fcK.ck.k, { p: last(fcK.name), n: fcK.ck.n }, 2, 14000); } } catch (e) { }
         C.bm = bigM(d); if (C.bm) { var bl = C.bm.label; sys('mod', '🔥 오늘은 ' + bl + '! 채팅도 Y코인도 평소보다 뜨거워요', {}, 1500); C.hype = Math.min(1, (C.hype || 0) + 0.15 * C.bm.heat);
           var BL = { derby: ['더비다!!!!!', '오늘 지면 일주일 잠 못 잠', '저쪽 팬들 조용히 시켜주자', '더비는 순위 상관없다', '이 경기만은 무조건'], final: ['결승이다 ㄷㄷㄷ', '트로피 보인다', '역사 쓰자 오늘', '손 떨려서 못 보겠음', '우승하면 퍼레이드 간다'], title: ['우승 결정전 ㄷㄷ', '이거 이기면 끝이다', '심장 아파', '오늘 트로피 들자'], survival: ['잔류 걸린 경기다', '제발 제발 살자', '오늘 지면 끝', '마지막까지 싸우자'] }, pool = BL[C.bm.kind] || ['빅 매치다!!', '오늘은 다르다', '분위기 미쳤다', '경기장 터지겠네']; if (C.bm.real && C.bm.label) pool = [bl + ' 날이다!!!!', bl + '는 그냥 경기가 아니다'].concat(pool.slice(0, 3));
           pool.forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 2500 + i * rint(500, 1000), who: w, tpl: tx, x: {}, echo: 1 }); }); C.q.sort(function (a, b) { return a.at - b.at; }); } }
       else { sys('mod', MODL.join[0], {}, 400); burst(s.us > s.ts ? 'idleW' : s.us < s.ts ? 'idleL' : 'idleD', {}, 4, 5000); }
       ensureTimer(); return;
     }
-    try { C.pulse = fanPulse(d, s); } catch (e) { }
     var now = Date.now(), lead = s.us - s.ts; if (!C.over) { C.low = Math.min(C.low || 0, lead); C.high = Math.max(C.high || 0, lead); }
     // clock that stands still after 90' = the match is over (as the coach reads it)
     var ckK = m.time + '|' + s.us + '-' + s.ts + (m.replay === 'True' ? '|r' + now : ''); if (P.ck !== ckK) { P.ck = ckK; P.ckAt = now; }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
     if (s.pso) C.pso = s.pso; if (s.so) C.so = 1; if (!C.over && (s.done || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
     if (C.over) { P.us = s.us; P.ts = s.ts; return; }
     C.spW = 0; try { var hz = Y.spoilSc && Y.spoilSc(m); if (hz && hz.wait) { C.spW = 1; s = Object.assign({}, s, { us: mh ? hz.hs : hz.as, ts: mh ? hz.as : hz.hs }); } } catch (e) { }   // spoil-v1: the reactions wait for FM's highlight (settling above used the real score)
+    try { if (!C.over || !C.pulse) C.pulse = fanPulse(d, s); } catch (e) { }   /* fan-pulse-v1: after the hold, so the number never moves before the chat shows the goal */
     if (s.us > P.us) {
       for (var g = 0; g < s.us - P.us; g++) {
         C.mood = Math.min(100, C.mood + 22); C.hype = Math.min(1, C.hype + 0.6);
@@ -610,7 +609,7 @@
       else burst('yel' + key, { p: last(o.name) }, rint(2, 3), 3000);
     });
     P.cards = cs;
-    var on = onSet(s); Object.keys(on).forEach(function (k) { if (!P.on[k] && s.min > 1) { var ck = C.seen['cap' + k] ? null : capKind(d, k); if (ck) { C.seen['cap' + k] = 1; burst(ck.k, { p: last(k), n: ck.n }, 3, 5000); } else burst('sub', { p: last(k) }, rint(2, 3), 4000); } }); P.on = on;
+    var on = onSet(s); Object.keys(on).forEach(function (k) { if (!P.on[k] && s.min > 1) { var ck = C.seen['cap' + k] ? null : capKind(d, k); if (ck) { C.seen['cap' + k] = 1; burst(ck.k, { p: last(k), n: ck.n }, 2, 5000); } else burst('sub', { p: last(k) }, rint(2, 3), 4000); } }); P.on = on;
     // big chances (expected goals jump without a goal)
     var dx = (s.xg || 0) - P.xg, dox = (s.oxg || 0) - P.oxg;
     if (dx >= 0.3 && s.us === P.us && !C.spW) { burst('bigU', {}, rint(3, 6), 5000); C.hype = Math.min(1, C.hype + 0.2); }
