@@ -87,6 +87,7 @@ namespace SeasonReview
         public static volatile int Slice = -1;
         /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
         public static volatile int LeadCur = -1;
+        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mDay;   // json-memo-v1
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -107,8 +108,14 @@ namespace SeasonReview
                     if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
-                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
+                    // json-memo-v1 (GPT 2차 ② 렉): the main window and every overlay ask for the same answer after each match tick; the whole
+                    // payload (~0.7 MB on a real save) was glued together again for each of them inside FM's process. Same parts → same string.
+                    string m = match ? _matchJson : null;
+                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && _mDay == fmDay) return _memo;
+                    _memo = _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
                         + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
+                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mDay = fmDay;
+                    return _memo;
                 }
             }
         }
@@ -183,7 +190,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { _json = null; _html = null; }
+            lock (Gate) { _json = null; _html = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mDay = null; }
             try { Pictures.Clear(); } catch (Exception) { }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
