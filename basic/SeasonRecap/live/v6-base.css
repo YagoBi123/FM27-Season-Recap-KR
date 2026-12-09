@@ -228,6 +228,7 @@ body.v6 .sq-top .sq-tt th{text-align:left;font-weight:700;color:var(--muted);fon
 body.v6 .sq-top .sq-tt td{padding:5px 6px;border-top:1px solid var(--line);cursor:pointer;white-space:nowrap}
 body.v6 .sq-top .sq-tt tr:first-child td{border-top:0}
 body.v6 .sq-top .sq-tt td span{margin-right:6px}
+body.v6 .sq-top .sq-tt td .lx-why{display:block;font-size:12px;line-height:1.3;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 body.v6 .sq-top .sq-tt td:nth-child(2) span{font-weight:800}
 body.v6 .sq-top .sq-tt td:nth-child(n+3){color:var(--muted)}
 body.v6 .sq-top .sq-tt td:hover{background:var(--line)}
