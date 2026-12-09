@@ -97,12 +97,16 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
         R.spare = (() => { try { const d = cl(base); const lu = d.lineup.map(x => x.name); const keep = d.squad.filter(p => lu.indexOf(p.name) >= 0); const extra = d.squad.filter(p => lu.indexOf(p.name) < 0 && /^(D|CB|RB|LB)/.test(p.pos || '')).slice(0, 1); d.squad = keep.concat(extra); const SP = m._.board(d, m._.check(d)); const cov = SP.filter(s => s.cover).map(s => s.cover.name);
           const L = m._.missing(d, SP); const twice = L.filter(x => extra[0] && x.fill.split(extra[0].name.split(' ').slice(-1)[0]).length > 2); return { cov, twice: twice.length, extra: extra.map(p => p.name) }; } catch (e) { return { err: e.message }; } })();
         run('live', d => { d.liveMatch = { match: { live: true, done: false, minute: 30 } }; });
+        // bo-inj2-v1: an injured man (7+ days) is never named as a stand-in in the two-out check; an injured 2순위 carries 🩹
+        R.hurt = (() => { try { const d = cl(base); const SP0 = m._.board(d, m._.check(d)); const all = []; SP0.forEach(s => { if (s.bk) all.push(s.bk.name); }); const who = all[0]; d.injuries = (d.injuries || []).concat([{ player: who, days: 28 }]);
+          const SP = m._.board(d, m._.check(d)); const L = m._.missing(d, SP); const last = who.split(' ').slice(-1)[0]; const named = L.filter(x => x.fill.indexOf(last) >= 0).length; const h = m.html(d); return { who, named, mark: /🩹4주/.test(h) }; } catch (e) { return { err: e.message }; } })();
         return R; });
       ['352', '541', 'gk1', 'nomarket'].forEach(k => ok('data ' + k, C[k].slots === 11 && !C[k].err, JSON.stringify(C[k])));
       ok('data nine', C.nine.slots >= 9 && !C.nine.err, JSON.stringify(C.nine));
       ok('data empty', !C.empty.err || C.empty.err === false, JSON.stringify(C.empty));
       ok('data spare', !C.spare.err && new Set(C.spare.cov).size === C.spare.cov.length && !C.spare.twice, JSON.stringify(C.spare));
       ok('data live', C.live.slots === 0 && !C.live.err, JSON.stringify(C.live));
+      ok('data hurt', !C.hurt.err && !C.hurt.named && C.hurt.mark, JSON.stringify(C.hurt));
     }
     await pg.close();
   }

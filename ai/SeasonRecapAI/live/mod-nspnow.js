@@ -64,7 +64,7 @@
     // a man the depth rows put nowhere else who can stand in (one man, one place: shown as a hint, never counted)
     var placed = {}, OUT = outDays(d); SP.forEach(function (s) { if (s.st) placed[cn(s.st.name)] = 1; if (s.bk) placed[cn(s.bk.name)] = 1; });
     // an injured starter: who stands in now (his 2순위 if fit, else one nearby man); places with no 2순위 get a nearby man too — red places first
-    SP.forEach(function (s) { if (s.st && OUT[cn(s.st.name)]) s.out = OUT[cn(s.st.name)]; });
+    SP.forEach(function (s) { if (s.st && OUT[cn(s.st.name)]) s.out = OUT[cn(s.st.name)]; if (s.bk && OUT[cn(s.bk.name)]) s.bkOut = OUT[cn(s.bk.name)]; });
     SP.slice().sort(function (a, b) { return (a.r.score || 0) - (b.r.score || 0); }).forEach(function (s) {
       if (!s.st) return; var bkOk = s.bk && !OUT[cn(s.bk.name)];
       if (s.out && bkOk) { s.inn = s.bk; return; }
@@ -124,10 +124,11 @@
     var MIR = { LB: 'RB', LW: 'RW' }; SP.forEach(function (x) { var y = MIR[x.k] && SP.filter(function (z) { return z.k === MIR[x.k] && z.st; })[0]; if (x.st && y && pairs.length < 7) pairs.unshift([x, y]); });
     pairs = pairs.filter(function (p, i) { return pairs.findIndex(function (q) { return q[0] === p[0] && q[1] === p[1]; }) === i; }).slice(0, 7);
     var out = [];
-    var gks = (d.squad || []).filter(function (p) { return Y.dkKey(p) === 'GK'; });
+    var gks = (d.squad || []).filter(function (p) { return Y.dkKey(p) === 'GK'; }), OUT0 = outDays(d);
     if (gks.length < 2) out.push({ who: 'GK ' + (gks[0] ? ln(gks[0].name) : ''), fill: '대신 설 골키퍼가 없어요', lv: 'bad' });
     pairs.forEach(function (pr) {
-      var names = [pr[0].st.name, pr[1].st.name], d2 = applied(d, null, { sell: names, add: [] }), C = check(d2), by = {}; C.rows.forEach(function (r) { by[r.k] = r; });
+      // bo-inj2-v1: a man out injured (7 days or more) is no stand-in either: the re-run leaves him out too
+      var names = [pr[0].st.name, pr[1].st.name], hurt = (d.squad || []).filter(function (p) { return p && p.name && OUT0[cn(p.name)] && names.indexOf(p.name) < 0; }).map(function (p) { return p.name; }), d2 = applied(d, null, { sell: names.concat(hurt), add: [] }), C = check(d2), by = {}; C.rows.forEach(function (r) { by[r.k] = r; });
       var ks = []; pr.forEach(function (s) { if (ks.indexOf(s.k) < 0) ks.push(s.k); });
       // one stand-in fills one hole: everyone the re-run already uses is taken, then each hole takes a different nearby man (bo-cover-v1)
       var used = {}, OUT = outDays(d2); C.rows.forEach(function (r) { if (!inShape[r.k]) return; r.st.concat(r.bk.slice(0, r.need)).forEach(function (p) { used[cn(p.name)] = 1; }); }); names.forEach(function (n) { used[cn(n)] = 1; });
@@ -142,7 +143,7 @@
 
   // ── drawing ──
   function slotHtml(s) {
-    var nm = function (p) { return p ? '<b>' + esc(ln(p.name)) + '</b><small>' + (p.age || '') + '</small>' + (p === s.st && s.out ? '<em class="ns-inj" title="부상으로 빠짐">🩹' + wk(s.out) + '</em>' : p.plan ? '<em class="ns-new">가정</em>' : p.loanedIn ? '<em class="ns-ret" title="임대로 온 선수">↩</em>' : '') : ''; };
+    var nm = function (p) { return p ? '<b>' + esc(ln(p.name)) + '</b><small>' + (p.age || '') + '</small>' + ((p === s.st && s.out) || (p === s.bk && s.bkOut) ? '<em class="ns-inj" title="부상으로 빠짐">🩹' + wk(p === s.st ? s.out : s.bkOut) + '</em>' : p.plan ? '<em class="ns-new">가정</em>' : p.loanedIn ? '<em class="ns-ret" title="임대로 온 선수">↩</em>' : '') : ''; };
     var bk = s.bk ? nm(s.bk) : (s.cover ? '<span class="ns-empty nw-cv" title="2순위 없음 · 급하면 ' + esc(s.cover.name) + ' (원래 ' + esc(Y.dkPos(s.cover.pos)) + ')">급하면 ' + esc(ln(s.cover.name)) + ' (' + esc(Y.dkPos(s.cover.pos)) + ')</span>' : '<span class="ns-empty">2순위 없음</span>');
     return '<div class="ns-slot lv-' + s.lv + (UI.sel === s.id ? ' nw-on' : '') + '" style="left:' + s.x + '%;top:' + s.y + '%" data-nwsel="' + s.id + '" role="button" tabindex="0" title="' + esc(ko(s.k) + (s.why.length ? ' · ' + s.why.join(' · ') : '')) + '"><div class="ns-sp"><b>' + s.k + '</b>' + (s.why.length ? '<small class="' + s.lv + '">' + esc(s.why[0]) + '</small>' : '<i class="ns-dot ' + s.lv + '"></i>') + '</div>'
       + '<div class="ns-ln"><span class="ns-chip">' + (s.st ? nm(s.st) : '<span class="ns-empty">비어 있음</span>') + '</span></div><div class="ns-ln bk"><span class="ns-chip">' + bk + '</span></div></div>';
