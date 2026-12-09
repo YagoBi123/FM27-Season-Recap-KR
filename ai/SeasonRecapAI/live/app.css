@@ -11592,6 +11592,9 @@ html.overlay #ovRoot.cap.full p, html.overlay #ovRoot.cap.full p.cap-o, html.ove
 .wd-sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .wd-sub.warn { color: var(--warn, var(--uic3_15_1, #e0a030)); }
 /* wd-filter-v1 */
+.sc-watch ul { margin: 2px 0 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
+.sc-watch li { color: var(--muted); }
+.sc-watch li b { color: var(--ink); font-weight: 600; }
 .wd-f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .wd-f select { max-width: 200px; font-size: 12.5px; }
 .wd-fl { font-size: 12.5px; color: var(--muted); }

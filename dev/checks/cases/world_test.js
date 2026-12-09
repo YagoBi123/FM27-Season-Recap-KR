@@ -165,6 +165,10 @@ function players(n, clubId) {
     const w = YG.scModel(d).pool.filter(x => x.src.world && !x.src.scouted && !x.src.search), bad = w.filter(x => !(x.age <= 21) && !x.raw.sl).length, sl = w.filter(x => x.raw.sl && x.age > 21).length;
     localStorage.removeItem('yagobi.world.f'); YG.state.scM = null; const all = YG.scModel(d).pool.filter(x => x.src.world).length;
     return { n: w.length, bad, sl, all, row: !!(YG.mods.world && YG.mods.world.bar && /data-wdf="nat"/.test(YG.mods.world.bar(d))) }; });
+  const wt = await pg.evaluate(async () => { const d = YG.state.data, out = []; for (const s of YG.scSlots(d)) { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now'), top = YG.scTop5(so, 'now', s); out.push(so.filter(r => r.ev.wb && top.indexOf(r) < 0).length); }
+    YG.state.scTab = 'rank'; YG.navGo('scout'); await new Promise(r => setTimeout(r, 800)); const w = document.querySelector('#view-scout .sc-watch'); return { need: out, shown: !!w, li: w ? w.querySelectorAll('li').length : 0, small: w ? [...w.querySelectorAll('li')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length : 0 }; });
+  ok('watch list', (wt.need.every(n => !n) || wt.shown) && wt.li <= 3 && !wt.small, JSON.stringify(wt));
+  if (process.env.SHOTS) for (const w of [1280, 1600, 1920]) { await pg.setViewportSize({ width: w, height: 1100 }); await new Promise(r => setTimeout(r, 500)); await (await pg.$('#view-scout')).screenshot({ path: process.env.SHOTS + '/rank-' + w + '.png' }); }
   ok('world filter', wf.n > 0 && !wf.bad && wf.all > wf.n && wf.row, JSON.stringify(wf));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
