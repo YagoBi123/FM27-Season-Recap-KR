@@ -1663,10 +1663,12 @@ namespace SeasonReview
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
             Try(() =>
             {
-                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                // cr-tie-v1: a restart generation of this save ('<save>#r<day>', cid-gen-v1) is not a linked save (no 예전 세이브 bar)
+                string linkedTo = d.Career != null && CareerLinks.BaseName(d.Career) != d.SaveName ? d.Career : null;
+                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || linkedTo != null || d.LinkMode != null))
                     snap.careerLink = new Snap.CareerLinkInfo
                     {
-                        save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                        save = d.SaveName, linked = linkedTo, candidates = d.LinkCandidates,
                         mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
                     };
             });
