@@ -125,8 +125,8 @@
     [['슈팅', 'TotalShots'], ['유효', 'ShotsOnTarget'], ['xG', 'ExpectedGoals', 1]].forEach(function (q) { var a = sv('h', q[1], q[2]), b = sv('a', q[1], q[2]); if (a != null && b != null) it.push(q[0] + ' <b>' + a + '–' + b + '</b>'); });
     var ph = st(m, 'h', 'TotalPossession'), pa = st(m, 'a', 'TotalPossession'); if (ph != null && pa != null) it.push('점유율 <b>' + Math.round(ph) + '–' + Math.round(pa) + '</b>');
     var under = S.strip ? '<div class="sbs-ev ' + S.strip.own + (S.strip.k === 'goal' || S.strip.k === 'og' ? ' gl' : '') + '" style="--ec:' + (S.strip.own === 'h' ? 'var(--hc)' : 'var(--ac)') + '">' + evHtml(S.strip, m, w) + '</div>'
-      : (it.length ? '<div class="sbs-st">' + it.join('<i></i>') + '</div>' : '') + glist(m, goals, opts.sq, mine);   // bc-goals-v1
-    return '<div class="sbd-wrap' + (S.open ? ' uo' : '') + '" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
+      : (it.length ? '<div class="sbs-st">' + it.join('<i></i>') + '</div>' : '') + glist(m, goals, opts.sq, mine, fin);   // bc-goals-v1
+    return '<div class="sbd-wrap' + (S.open ? ' uo' : '') + '" style="--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' + bar + '<div class="sbs-under' + (!S.strip && goals.length ? ' hasgl' : '') + '">' + under + '<div class="sbs-eng"></div></div></div>' + ((S.open || ht) ? '<div class="sbs-open">' + line(m, T, goals, min) + '</div>' : '');
   }
   /* ── 큰 점수판 2 (sb-hero-v1, 12-07 jacob "스코어보드쪽 더 크게 키우고 더 업글", 디자인 2 '매치 데스크') ──
    * 한 장에: 시계 · 점수 128px · 엠블럼 · 순위+최근 5경기 · 경고/퇴장/교체 · 득점자 · 승무패 막대 · 0–90′ 타임라인 · 점유율/슈팅/xG + 이길 확률 변화.
@@ -170,9 +170,9 @@
     ".sbs-bar.sbbc .sbs-tm.a{background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,#0b0f18) 0 calc(100% - 18px),transparent calc(100% - 18px));padding-right:30px}\n" +
     ".sbs-bar.sbbc .sbs-tm .cb{display:none}.sbs-bar.sbbc .sbs-tm em{color:rgba(255,255,255,.8)}\n" +
     ".sbs-bar.sbbc .sbs-sc{background:#f6f7f9;color:#0c111d;z-index:1}.sbs-bar.sbbc .sbs-sc b{color:#9aa3ae}\n" +
-    ".sbs-bar.sbbc.g-h .sbs-sc u.h,.sbs-bar.sbbc.g-a .sbs-sc u.a{color:#fff}\n" +
+    ".sbs-bar.sbbc.g-h .sbs-sc u.h{background:color-mix(in srgb,var(--hc) 45%,#0b0f18);color:#fff}.sbs-bar.sbbc.g-a .sbs-sc u.a{background:color-mix(in srgb,var(--ac) 45%,#0b0f18);color:#fff}\n" +
     ".sbs-bar.sbbc .sbs-wp,.sbs-bar.sbbc .sbs-more{background:rgba(255,255,255,.04)}\n" +
-    ".sbs-gl{display:flex;align-items:center;gap:0;height:34px;padding:0 6px 0 0;background:var(--skbg,var(--uin7, #0e1116));border-radius:0 0 3px 3px;font-size:14px;font-weight:700;color:var(--uin30, #a3abb5);white-space:nowrap;overflow:hidden}\n" +
+    ".sbs-gl{display:flex;flex:1 1 0;min-width:0;align-items:center;gap:0;height:34px;padding:0 6px 0 0;background:var(--skbg,var(--uin7, #0e1116));border-radius:0 0 3px 3px;font-size:14px;font-weight:700;color:var(--uin30, #a3abb5);white-space:nowrap;overflow:hidden}\n" +
     ".sbs-gl>span{display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:100%;border-left:1px solid var(--uin12, #2a2f37)}.sbs-gl>span:first-child{border-left:0}\n" +
     ".sbs-gl b{color:#fff}.sbs-gl u{text-decoration:none;color:var(--uin35, #cfd5dd);font-weight:800}.sbs-gl em{font-style:normal;font-size:12.5px;color:var(--uic3_16_1, #f5b84a)}\n" +
     ".sbs-gl>span.now{background:color-mix(in srgb,var(--gc,#ff3b3b) 30%,transparent)}.sbs-gl>span.now b{color:#fff}.sbs-gl .mn{font-weight:850;color:var(--uin35, #cfd5dd)}\n" +
@@ -188,20 +188,22 @@
     ".sbh.sbbc .sbh-clk{border-radius:0;background:#05070c;color:#fff;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);padding:0 18px}.sbh.sbbc .sbh-clk i{background:#ff3b3b}\n" +
     ".sbh.sbbc.ht .sbh-clk{background:#05070c;color:var(--uic7_16_1, #4fd6dc)}.sbh.sbbc.done .sbh-clk{background:#05070c;color:#fff}\n" +
     "html[data-theme='light'] .sbh.sbbc .sbh-sc{box-shadow:0 0 0 2px #0c111d,0 8px 18px rgba(0,0,0,.18)}\n" +
-    ".sbs-under{flex-wrap:wrap;row-gap:2px}.sbs-under>.sbs-st{flex:none}\n" +
-    "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{box-shadow:inset 0 3px 0 var(--cpc,#3b4558),0 2px 10px rgba(0,0,0,.35)}}\n" +
-    ".sbh.sbbc .sbh-sl>div{white-space:nowrap}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
+    ".sbs-under.hasgl{flex-wrap:nowrap}.sbs-under.hasgl>.sbs-st{flex:none}.sbs-gl>span{flex:none}\n" +
+    "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{border-top:3px solid var(--cpc,#3b4558)}.sbs-under.hasgl>.sbs-st{display:none!important}}\n" +
+    ".sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
+    "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:8px 12px 8px 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,#0b0f18) 14px)}.sbh.sbbc .sbh-tm.a{padding:8px 24px 8px 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,#0b0f18) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:2px 12px 8px}}\n" +
     "@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt{max-width:92px;font-size:12px;padding:0 16px 0 9px!important}.sbs-bar.sbbc .sbs-tm.h{padding-left:22px}.sbs-bar.sbbc .sbs-tm.a{padding-right:22px}.sbs-bar.sbbc .sbs-tm{gap:6px!important}.sbh.sbbc .sbh-sl em{display:none}}\n" +
     "@media (prefers-reduced-motion:reduce){.sbs-bar.sbbc,.sbh.sbbc{transition:none}}\n";
   function bcss() { if (document.getElementById('sbbc-css')) return; var st = document.createElement('style'); st.id = 'sbbc-css'; st.textContent = BCSS; document.head.appendChild(st); }
   /* timeline goal list (bc-goals-v1, from jacob's 타임라인 시안): every goal in time order with the running score; our scorer's season count from the squad (squad goals + today's so far) */
-  function seasonN(sq, name, k) { if (!sq || !name) return 0; var n = String(name).toLowerCase(), ln = last(name).toLowerCase(), g = null; for (var i = 0; i < sq.length; i++) { var q = sq[i]; if (!q || !q.name) continue; var qn = String(q.name).toLowerCase(); if (qn === n) { g = q.goals; break; } if (g == null && ln.length > 2 && last(q.name).toLowerCase() === ln) g = q.goals; } return g == null ? 0 : (+g || 0) + k; }
-  function glist(m, goals, sq, mine) {
+  function seasonN(sq, name, k) { if (!sq || !name) return 0; var n = String(name).toLowerCase(), ln = last(name).toLowerCase(), g = null, lm = []; for (var i = 0; i < sq.length; i++) { var q = sq[i]; if (!q || !q.name) continue; var qn = String(q.name).toLowerCase(); if (qn === n) { g = q.goals; break; } if (ln.length >= 2 && last(q.name).toLowerCase() === ln) lm.push(q.goals); } if (g == null && lm.length === 1) g = lm[0]; return g == null ? 0 : (+g || 0) + k; }   // full name first; a last name only when one squad man has it
+  function glist(m, goals, sq, mine, fin) {
     if (!goals.length) return '';
-    var h = 0, a = 0, cnt = {}, out = goals.map(function (g) { if (g.side === 'h') h++; else a++; var nm = last(g.p) || (g.side === 'h' ? m.home : m.away), k = g.side + '|' + nm; cnt[k] = (cnt[k] || 0) + 1;
-      var n = g.side === mine && !g.og ? seasonN(sq, g.p, cnt[k]) : 0; return { t: g.t, nm: nm, sc: h + '–' + a, og: g.og, n: n, side: g.side }; });
-    var more = out.length > 4 ? out.length - 4 : 0, L = out.slice(-4);
-    return '<div class="sbs-gl">' + (more ? '<span class="more">+' + more + '골</span>' : '') + L.map(function (x, i) { return '<span' + (i === L.length - 1 ? ' class="now" style="--gc:' + (x.side === 'h' ? 'var(--hc)' : 'var(--ac)') + '"' : '') + '><i class="mn">' + (x.t != null ? x.t + '′' : '') + '</i><b>' + esc(short(x.nm)) + (x.og ? ' (자책)' : '') + '</b><u>' + x.sc + '</u>' + (x.n ? '<em>시즌 ' + x.n + '호</em>' : '') + '</span>'; }).join('') + '</div>';
+    /* newest first, so the latest goal is never the one cut off on a narrow window; no season count after the whistle (FM may already have added today's goals to the squad) */
+    var h = 0, a = 0, cnt = {}, out = goals.map(function (g) { if (g.side === 'h') h++; else a++; var nm = last(g.p) || (g.side === 'h' ? m.home : m.away), k = g.side + '|' + (g.p || nm); cnt[k] = (cnt[k] || 0) + 1;
+      var n = g.side === mine && !g.og && !fin ? seasonN(sq, g.p, cnt[k]) : 0; return { t: g.t, nm: nm, sc: h + '–' + a, og: g.og, n: n, side: g.side }; });
+    var more = out.length > 4 ? out.length - 4 : 0, L = out.slice(-4).reverse();
+    return '<div class="sbs-gl">' + L.map(function (x, i) { return '<span' + (i === 0 ? ' class="now" style="--gc:' + (x.side === 'h' ? 'var(--hc)' : 'var(--ac)') + '"' : '') + '><i class="mn">' + (x.t != null ? x.t + '′' : '') + '</i><b>' + esc(short(x.nm)) + (x.og ? ' (자책)' : '') + '</b><u>' + x.sc + '</u>' + (x.n ? '<em>시즌 ' + x.n + '호</em>' : '') + '</span>'; }).join('') + (more ? '<span class="more">+' + more + '골</span>' : '') + '</div>';
   }
   function hcss() { if (document.getElementById('sbh-css')) return; var st = document.createElement('style'); st.id = 'sbh-css'; st.textContent = HCSS; document.head.appendChild(st); bcss(); }
   // 빨강·주황 계열 팀색은 막대·점에서 흰색(밝은 테마는 남색)으로 — 빨강은 '나쁨·LIVE' 뜻으로만 남긴다. 무채색(흑백 팀)도 밝은 회색으로.
@@ -248,8 +250,8 @@
     // from MatchTime (mcMarkCopy / mcOnAt, the same count the 평점 list uses); 'on' alone is the mock's shape
     var subsN = function (s) { try { if (Y.mcOurSubs) return Y.mcOurSubs(m, s === 'h').length; } catch (e) { } return (m[s + 'Men'] || []).filter(function (p) { return p && p.on; }).length; };
     var cd = function (s) { var c = cards(m, s); return '경고 <b>' + c.y + '</b> · 퇴장 <b>' + c.r + '</b> · 교체 <b>' + subsN(s) + '</b>명'; };
-    var scl = function (s) { var by = {}, order = []; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = last(g.p) || '?'; if (!by[n]) { by[n] = []; order.push(n); } by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
-      return order.map(function (n) { var sn = s === mine ? seasonN(opts.sq, n, by[n].length) : 0; return '<div>⚽ <b>' + esc(n) + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
+    var scl = function (s) { var by = {}, order = [], ogN = {}; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = (g.og ? 'og|' : '') + (g.p || '?'); if (!by[n]) { by[n] = []; order.push(n); } if (!g.og) ogN[n] = 1; by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
+      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>⚽ <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
