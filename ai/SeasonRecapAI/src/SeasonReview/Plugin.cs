@@ -139,6 +139,7 @@ namespace SeasonReview
             CaPaMode = Config.Bind("Live", "CaPaMode", "off",
                 "CA/PA in Yagobi (the person's own choice in its settings): off = never read (default), ca = current ability only, both = current and potential ability.");
             HiddenValues.AbilityMode = CaPaMode.Value == "both" ? 2 : CaPaMode.Value == "ca" ? 1 : 0;
+            HiddenValues.ProbeWanted = HiddenValues.AbilityMode >= 1; // capa-probe-v1
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);

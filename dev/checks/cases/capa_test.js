@@ -26,7 +26,7 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
       for (const theme of mode && WD === 1600 ? ['dark', 'light'] : ['dark']) {
         const pg = await b.newPage({ viewport: { width: WD, height: 1000 } }); pg.on('pageerror', e => errs.push(mode + '/' + WD + ': ' + String(e)));
         await pg.goto('http://127.0.0.1:' + (PORT + mode) + '/api/version');
-        await pg.evaluate(t => { localStorage.clear(); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.theme', t); }, theme);
+        await pg.evaluate(t => { localStorage.clear(); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.theme', t); localStorage.setItem('yagobi.v6.fmt.squad', '1'); }, theme);
         await pg.goto('http://127.0.0.1:' + (PORT + mode) + '/');
         let ready = false; for (let i = 0; i < 40 && !ready; i++) { await sleep(500); ready = await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false); }
         if (theme === 'light') await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
@@ -56,8 +56,9 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
             ok('qa log', lg.length >= 2 && lg.length <= 25 && /now avgCA vs best starter/.test(lg[0]) && lg.every(l => l.length < 1500), lg.length + ' lines · ' + (lg[1] || '').slice(0, 160));
             // squad table columns (existing v5.17.5 view)
             await pg.evaluate(() => YG.navGo('squad')); await sleep(1200);
-            const sq = await pg.evaluate(() => [...document.querySelectorAll('th')].map(t => t.textContent).filter(t => t === 'CA' || t === 'PA'));
-            ok('squad columns', sq.length === 2, JSON.stringify(sq));
+
+            const sq = await pg.evaluate(() => ({ fmt: [...document.querySelectorAll('.fmt-sq th')].map(t => t.textContent).filter(t => t === 'CA' || t === 'PA'), cells: document.querySelectorAll('.fmt-sq .capa').length }));
+            ok('squad columns (6 표)', sq.fmt.length === 2 && sq.cells > 10, JSON.stringify(sq));
             if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'squad-dark.png') });
           }
         } else { ok('no chips when off', r.n === 0, 'n=' + r.n); ok('no qa when off', await pg.evaluate(() => YG.capaQa(YG.state.data) === null), 'null'); }

@@ -726,7 +726,8 @@ namespace SeasonReview
             public GameTeam gameTotw;
             /// <summary>v5.17.5: the CA/PA opt-in (0 off, 1 CA, 2 CA+PA) and the ability field names met (names only), for checking.</summary>
             public int capaMode;
-            public List<string> capaNames;
+            public List<string> capaNames, capaProbe;
+            public string capaProbeState, capaUse;
             public List<GameTeam> gameTeams;
             public LevelInfo level;
             public List<Mission> missions;
@@ -1115,7 +1116,14 @@ namespace SeasonReview
 
             Try(() => snap.status = BuildStatus(d));
             snap.capaMode = HiddenValues.AbilityMode;
-            if (HiddenValues.AbilityMode >= 1) snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            if (HiddenValues.AbilityMode >= 1)
+            {
+                snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+                // capa-probe-v1: what the name probe found (Type::Name, names only), its state, and the names in use now
+                snap.capaProbe = HiddenValues.AbilityProbeFound.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+                snap.capaProbeState = HiddenValues.ProbeState;
+                snap.capaUse = string.Join(",", HiddenValues.CaNames) + " / " + string.Join(",", HiddenValues.PaNames);
+            }
             Try(() =>
             {
                 static GameTeam Team(string name, string period, List<SeasonData.BestPick> picks) => new GameTeam

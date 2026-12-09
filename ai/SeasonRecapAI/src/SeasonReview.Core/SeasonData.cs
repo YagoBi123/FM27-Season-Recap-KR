@@ -954,8 +954,8 @@ namespace SeasonReview
                     ReadYouthFields(p, player);
                     if (HiddenValues.AbilityMode >= 1) // capa-scout-v1: the person's own opt-in only
                     {
-                        player.Ca = Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue")));
-                        if (HiddenValues.AbilityMode >= 2) player.Pa = Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue")));
+                        player.Ca = HiddenValues.ReadAbility(p.Get, false);
+                        if (HiddenValues.AbilityMode >= 2) player.Pa = HiddenValues.ReadAbility(p.Get, true);
                     }
                     if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     try
@@ -1182,8 +1182,8 @@ namespace SeasonReview
                     ClubJoined = Date(p.Get("ClubJoinDate")),
                     LoanIn = string.IsNullOrWhiteSpace(p.Get("IsLoanIn")) ? (bool?)null : Bool(p.Get("IsLoanIn")) || p.Get("IsLoanIn").Trim() == "1",
                     LoanFrom = Text(p.Get("OnLoanFrom.Name")),
-                    Ca = HiddenValues.AbilityMode >= 1 ? Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue"))) : null,
-                    Pa = HiddenValues.AbilityMode >= 2 ? Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue"))) : null,
+                    Ca = HiddenValues.AbilityMode >= 1 ? HiddenValues.ReadAbility(p.Get, false) : null,
+                    Pa = HiddenValues.AbilityMode >= 2 ? HiddenValues.ReadAbility(p.Get, true) : null,
                     WeeklyWage = Wage(p),
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),

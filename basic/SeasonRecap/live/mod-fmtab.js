@@ -110,14 +110,15 @@
   function value(p) { return p.valueMin && p.valueMax ? (p.valueMin === p.valueMax ? p.valueMin : p.valueMin + ' – ' + p.valueMax) : (p.valueMin || p.valueMax || '–'); }
   function squad(d) {
     var ps = (d.squad || []).slice(); if (!ps.length) return '';
+    var cm = d.capaMode ? +d.capaMode : 0, cc = function (v) { var c = v == null ? '' : v >= 160 ? 'c5' : v >= 140 ? 'c4' : v >= 120 ? 'c3' : v >= 100 ? 'c2' : 'c1'; return '<td>' + (v == null ? '–' : '<span class="capa ' + c + '">' + v + '</span>') + '</td>'; };   // capa-scout-v1: 🧪 CA/PA 보기 (기본 꺼짐)
     ps.sort(function (a, b) { return (a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
-    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th>출전</th><th>골</th><th>도움</th><th>평균 평점</th><th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
+    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th>출전</th><th>골</th><th>도움</th><th>평균 평점</th>' + (cm ? '<th title="게임 속 숨은 현재 능력 (실험) · 설정에서 켠 동안만">CA</th>' + (cm >= 2 ? '<th title="게임 속 숨은 잠재 능력 (실험) · 설정에서 켠 동안만">PA</th>' : '') : '') + '<th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
     ps.forEach(function (p) {
       var note = [];
       if (p.injured) note.push('<span class="dn">부상</span>');
       if (soon(p.contract, d)) note.push('<span class="dn">계약 1년 이내</span>');
       if (p.apps && p.minutes / Math.max(1, p.apps) < 30) note.push('<span>교체 위주</span>');
-      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td>' + (p.apps || 0) + (p.apps > p.starts ? ' <span style="color:var(--faint)">(' + (p.apps - p.starts) + ')</span>' : '') + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td><td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
+      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td>' + (p.apps || 0) + (p.apps > p.starts ? ' <span style="color:var(--faint)">(' + (p.apps - p.starts) + ')</span>' : '') + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td>' + (cm ? cc(p.ca) + (cm >= 2 ? cc(p.pa) : '') : '') + '<td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
     });
     return h + '</tbody></table>';
   }

@@ -253,7 +253,8 @@ namespace SeasonReview
                             string mode = q.Contains("mode=both") ? "both" : q.Contains("mode=ca") ? "ca" : "off";
                             Plugin.CaPaMode.Value = mode;
                             HiddenValues.AbilityMode = mode == "both" ? 2 : mode == "ca" ? 1 : 0;
-                            if (HiddenValues.AbilityMode == 0) HiddenValues.AbilityNamesSeen.Clear();
+                            if (HiddenValues.AbilityMode == 0) { HiddenValues.AbilityNamesSeen.Clear(); HiddenValues.AbilityProbeFound.Clear(); }
+                            else HiddenValues.ProbeWanted = true; // capa-probe-v1: find the game's own CA/PA names (names only)
                             LiveHub.RequestRefresh();
                         }
                         Send(stream, 200, "application/json", "{\"mode\":\"" + (Plugin.CaPaMode?.Value ?? "off").Replace("\"", "") + "\"}");
