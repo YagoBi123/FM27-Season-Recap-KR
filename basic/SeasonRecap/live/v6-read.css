@@ -1520,6 +1520,11 @@
 .ym-sum .form .fb,
 .ym-sum span,
 .yn-cols small,
+.ypl-ch i,
+.ypl-dp>em small,
+.ypl-k small,
+.ypl-why,
+.ypl-wr small,
 .ypo-side small,
 .ypt-dot .nm,
 .ypt-fmb small,
@@ -1594,12 +1599,12 @@
 .zt td.na,
 .zt td.t,
 .zt th,
-.zt-pb,
+.zt-pb { font-size: 12px }
 .zt-say,
 [data-fc] .fc-al.yt5 small,
 aside.side .sub-group,
 button.trl-st,
-h2 .aip-tag { font-size: 12px }
+h2 .aip-tag,
 i.wr-slot,
 span.tr-cl,
 th.zh small { font-size: 12px }

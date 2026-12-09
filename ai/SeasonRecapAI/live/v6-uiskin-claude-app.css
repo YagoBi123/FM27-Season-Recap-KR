@@ -1638,6 +1638,7 @@ html[data-uiskin="claude-app"] .gsroot.gt-slim .gt .gt-side{padding:2.1px 12.6px
 html[data-uiskin="claude-app"] .wd-strip{border-radius:24px}
 html[data-uiskin="claude-app"] .wd-btn{padding:5.2px 12.6px;border-radius:16px}
 html[data-uiskin="claude-app"] .wd-scope button{padding:4.2px 10.5px}
+html[data-uiskin="claude-app"] details.card.dk-diag > summary{padding:2.1px 0}
 html[data-uiskin="claude-app"] body.v6 .kpi{border-radius:8px}
 html[data-uiskin="claude-app"] body.v6 .badge{border-radius:8px}
 html[data-uiskin="claude-app"] body.v6 .ch-pick{border-radius:12px}

@@ -11595,3 +11595,8 @@ html.overlay #ovRoot.cap.full p, html.overlay #ovRoot.cap.full p.cap-o, html.ove
 .wd-sub { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .wd-sub.warn { color: var(--warn, var(--uic3_15_1, #e0a030)); }
 .wd-scope button { font-size: 12px; padding: 4px 10px; }
+
+/* plus-v1: 포지션별 진단 is now the fold under 🧱 뎁스 차트 */
+details.card.dk-diag > summary { cursor: pointer; list-style: revert; font-size: 13.5px; padding: 2px 0; }
+details.card.dk-diag > summary small { color: var(--muted); font-weight: 600; font-size: 12px; }
+details.card.dk-diag[open] > summary { margin-bottom: 8px; }
