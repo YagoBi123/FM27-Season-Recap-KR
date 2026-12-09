@@ -159,7 +159,7 @@
 
   // ht-sheet-v1 (jacob 12-07 "하프타임 리포트도 보기좋게 다듬고 정보도 추가" · 시안 v6-design/ht-report OK "ㅇㅇㅇ ㄱㄱㄱㄱ", "더 다듬어서"):
   // at half-time the match screen opens on one sheet: 후반 계획 3줄 (전술 · 교체 · 팀 토크, the same lines the 비서 says) beside
-  // 전반 한눈에 (two-sided bars; the 15분 표 is already on the slim scoreboard above), then 후반에 걸린 것 (the 승리 확률 model the chart uses) and the players to watch on both
+  // 전반 한눈에 (two-sided bars; the 15분 표 is already on the slim scoreboard above), then 후반에 걸린 것 (points and league place, ht-stake-pts-v1; no win %) and the players to watch on both
   // sides. Everything else on the match screen folds under it. Read and guide only: nothing is sent to FM.
   function pctS(v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; }
   // ht-done-v1 (PC 12-07 5cae80c9: Ramsay → Litherland already made at HT in FM, the sheet never said so): subs already made, in order
@@ -230,7 +230,6 @@
     if (!c || c.none || !c.tips || !c.tips.length) { SH.id = ''; return ''; }
     SH.id = id;
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, xu = st(m, mh, 'ExpectedGoals'), xt = st(m, !mh, 'ExpectedGoals');
-    var O = null, odds = null; try { odds = Y.flOdds ? Y.flOdds(d, m, mh) : null; if (odds) O = odds(us, ts, 45, xu, xt); } catch (e) { odds = null; }
     var tac = c.tips[0], subs = subPick(d, m, mh), talk = talkLine(d, m, mh), tk = String(talk || '').split(' (')[0];
     var fx = '', fxRep = ''; try { if (tac.fm && tac.fm !== '-' && tac.c !== 'ok') {
       var T0 = tacOf(d), tn = T0 && T0.name ? String(T0.name).slice(0, 40) : 'FM 전술', fl = fixLab(tac.fm), FL = fixLog(d), done = FL.L.some(function (x) { return x.m === id; });
@@ -264,14 +263,20 @@
       return '<div class="hts-r2"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><span><i style="width:' + Math.max(0, Math.min(100, Math.round(sh))) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b><em>' + k[1].replace(' xG', '') + '</em></div>'; }).join('');
     var opp = Y.cleanName ? Y.cleanName(mh ? m.away : m.home) : (mh ? m.away : m.home);
     var stake = '';
-    if (odds) { try {
-      var lab = function (a, b) { var df = a - b; return df > 0 ? (us > ts ? '한 골 더 넣으면' : '앞서가면') : df === 0 ? '동점이 되면' : '한 골 따라가면'; };
-      var labC = us === ts ? (us === 0 ? '선제골 먹으면' : '한 골 먹으면') : us > ts ? '한 골 내주면' : '한 골 더 먹으면';
-      var box = function (t, o, cls) { var hard = o.w < 0.02, dv = Math.round((o.w - O.w) * 100); return '<div class="' + cls + '"><small>' + t + '</small><b>승리 ' + pctS(o.w) + (dv ? ' <em class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</em>' : '') + '</b><span>' + (hard && us < ts ? '사실상 어려워요' : '무 ' + pctS(o.d) + ' · 패 ' + pctS(o.l)) + '</span></div>'; };
-      if (O) { var og = odds(us + 1, ts, 50, xu, xt), ol = odds(us, ts + 1, 50, xu, xt), flat = Math.abs(Math.round((og.w - O.w) * 100)) <= 1 && Math.abs(Math.round((ol.w - O.w) * 100)) <= 1;   // ht-sheet-v2: the same number twice read as a bug (PC 12-07 '승리 1%' ×2)
-        stake = flat ? '<p class="hts-one">' + (us < ts ? '한 골 따라가도 승리 확률은 <b>' + pctS(og.w) + '</b>예요. 더 실점하지 않고 한 골씩 만회해요.' : us > ts ? '한 골 내줘도 승리 확률은 <b>' + pctS(ol.w) + '</b>예요. 지금처럼만 하면 돼요.' : '골이 나와도 승리 확률이 거의 그대로예요 (<b>' + pctS(O.w) + '</b>).') + '</p>'
-          : '<div class="hts-what" title="지금 승리 ' + pctS(O.w) + ' 기준 · 50분쯤 골이 나올 때">' + box('우리가 ' + lab(us + 1, ts), og, 'g') + box(labC, ol, 'l') + '</div>'; }
-    } catch (e) { stake = ''; } }
+    // ht-stake-pts-v1 (PC 6.0.0 check, jacob's rule 'no win % anywhere': '승리 69% / 4%'): 걸린 것 says what the score does to the
+    // league table, in points and place (other games left as they are), never a probability; a cup game shows no stake line
+    try {
+      var T = (d && d.table) || [], cn = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, me = T.filter(function (r) { return r && r.mine; })[0], orow = T.filter(function (r) { return r && cn(r.team) === cn(opp); })[0];
+      if (me && orow && T.length >= 6) {
+        var pts = function (a, b) { return a > b ? 3 : a === b ? 1 : 0; }, rank = function (a, b) { var mp = (+me.points || 0) + pts(a, b), op = (+orow.points || 0) + pts(b, a), n = 1; T.forEach(function (r) { if (!r || r === me) return; var rp = r === orow ? op : (+r.points || 0); if (rp > mp || (rp === mp && (+r.pos || 99) < (+me.pos || 0))) n++; }); return n; };
+        var mv = function (dv) { return '<em class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + '">' + (dv > 0 ? '▲' + dv : dv < 0 ? '▼' + (-dv) : '–') + '</em>'; }, pp = function (a, b) { var n = pts(a, b); return n ? '승점 +' + n : '승점 0'; }, word = function (a, b) { return a > b ? '승' : a === b ? '무' : '패'; }, r0 = rank(us, ts), p0 = +me.pos || r0;
+        var lab = function (a, b) { var df = a - b; return df > 0 ? (us > ts ? '한 골 더 넣으면' : '앞서가면') : df === 0 ? '동점이 되면' : '한 골 따라가면'; };
+        var labC = us === ts ? (us === 0 ? '선제골 내주면' : '한 골 내주면') : us > ts ? '한 골 내주면' : '한 골 더 내주면';
+        var box = function (t, a, b, cls) { var rk = rank(a, b), dv = p0 - rk; return '<div class="' + cls + '"><small>' + t + '</small><b>' + word(a, b) + ' · ' + pp(a, b) + ' · ' + rk + '위' + mv(dv) + '</b><span>리그 ' + rk + '위' + (dv ? ' <em class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</em>' : ' · 그대로') + '</span></div>'; };
+        var nowL = '<p class="hts-one">지금 ' + us + '-' + ts + ' 그대로 끝나면 <b>' + word(us, ts) + ' · ' + pp(us, ts) + ' · 리그 ' + r0 + '위' + mv(p0 - r0) + '</b></p><p class="hts-one hts-note">지금 ' + p0 + '위 · 다른 경기 결과는 지금 그대로 둔 계산</p>';
+        stake = nowL + '<div class="hts-what">' + box('우리가 ' + lab(us + 1, ts), us + 1, ts, 'g') + box(labC, us, ts + 1, 'l') + '</div>';
+      }
+    } catch (e) { stake = ''; }
     var named = {}; subs.forEach(function (x) { named[x.o] = 1; }); var W = watch(mh ? m.hMen : m.aMen).filter(function (x) { return !named[x.n]; }), D = danger((function () { var our = {}; ((mh ? m.hMen : m.aMen) || []).concat((window.YG && YG.state && YG.state.data && YG.state.data.squad) || []).forEach(function (p) { if (p && p.name) our[String(p.name).replace(/\s+/g, ' ').trim().toLowerCase()] = 1; }); return ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return !(p && p.name && our[String(p.name).replace(/\s+/g, ' ').trim().toLowerCase()]); }); })());   // hts-side-v1 (PC 12-09 볼턴: our Conway under '🔥 볼턴'): a man of ours (this match's list or the squad) is never shown as theirs
     var li = function (x, s) { return '<li><b>' + esc(x.n) + (x.no != null && s ? ' <small>' + x.no + '번</small>' : '') + '</b><span>' + (s ? esc(x.st) : x.st) + '</span></li>'; };
     var men = (W.length || D.length) ? '<div class="hts-men"><div><h5>⚠️ 우리</h5>' + (W.length ? '<ul>' + W.map(function (x) { return li(x, 0); }).join('') + '</ul>' : '<p>' + (subs.length ? '교체 줄에 적은 선수 말고는 괜찮아요' : '체력·경고·평점 모두 괜찮아요') + '</p>') + '</div><div><h5>🔥 ' + esc(opp) + '</h5>' + (D.length ? '<ul>' + D.map(function (x) { return li(x, 1); }).join('') + '</ul>' : '<p>눈에 띄는 선수가 아직 없어요</p>') + '</div></div>' : '';
@@ -323,6 +328,7 @@
       + '.hts-r b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}.hts-r b:first-child{text-align:right}.hts-r b.up{color:var(--ink)}.hts-r em{font-style:normal;text-align:center;color:var(--muted);font-size:11.5px;white-space:nowrap}'
       + '.hts-r span{height:7px;border-radius:4px;background:rgba(var(--uin24r, 127, 127, 127), .2);position:relative;overflow:hidden}.hts-r span i{position:absolute;top:0;bottom:0;border-radius:4px}.hts-r span.a i{right:0;background:var(--acc,var(--uic1_13_2, #e5533d))}.hts-r span.b i{left:0;background:var(--uin27, #8a96a8)}'
       + ''
+      + '.hts-one em{font-style:normal;font-size:12px;font-weight:800;margin-left:4px}.hts-one em.up{color:var(--uic5_14_1, #3bb273)}.hts-one em.dn{color:var(--uic1_13_2, #e5533d)}.hts-note{font-size:13px!important;color:var(--muted);margin-top:-2px!important}'
       + '.hts-what small{display:block;font-size:11px;color:var(--muted)}'
       + '.hts-what{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hts-what div{border-radius:7px;padding:6px 9px;background:rgba(var(--uin24r, 127, 127, 127), .1);border-left:3px solid var(--uin25, #7a8699)}.hts-what div.g{border-left-color:var(--uic5_14_1, #3bb273)}.hts-what div.l{border-left-color:var(--uic1_13_2, #e5533d)}.hts-what div.now{border-left-color:var(--acc,var(--uic1_13_2, #e5533d))}'
       + '.hts-what b{display:block;font-size:17px;line-height:1.3;font-variant-numeric:tabular-nums}.hts-what span{font-size:11px;color:var(--muted)}.hts-what em{font-style:normal;font-size:12px;font-weight:800;margin-left:4px}.hts-what em.up{color:var(--uic5_14_1, #3bb273)}.hts-what em.dn{color:var(--uic1_13_2, #e5533d)}'

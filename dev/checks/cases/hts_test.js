@@ -49,8 +49,12 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
     men[9].red = false; const us = mh ? 'hStats' : 'aStats', th = mh ? 'aStats' : 'hStats'; m[us] = Object.assign({}, m[us] || {}, { TotalPossession: 45, TotalShots: 3, ShotsOnTarget: 1, ExpectedGoals: 0.2, ChancesCreated: 1 }); m[th] = Object.assign({}, m[th] || {}, { TotalPossession: 55, TotalShots: 11, ShotsOnTarget: 5, ExpectedGoals: 1.1, ChancesCreated: 6 });
     m.hs = mh ? 0 : 1; m.as = mh ? 1 : 0; const c3 = H.build(d0, m, mh); out.chase = (c3 && c3.tips || []).map(x => x.h + ' | ' + x.p).join(' // ');
     m.hs = mh ? 0 : 2; m.as = mh ? 2 : 0; const c4 = H.build(d0, m, mh); out.two = (c4 && c4.tips || []).map(x => x.h + ' | ' + x.p).join(' // ');
+    // ht-stake-pts-v1: 걸린 것 = points and league place, never a win %
+    const oppN = mh ? m.away : m.home; d0.table = [{ team: 'A', points: 30, pos: 1 }, { team: 'B', points: 26, pos: 2 }, { team: d0.club, mine: true, points: 25, pos: 3 }, { team: 'C', points: 24, pos: 4 }, { team: oppN, points: 23, pos: 5 }, { team: 'D', points: 20, pos: 6 }];
+    m.hs = 1; m.as = 1; const hs2 = H.sheet(d0, m, mh, null, null) || ''; const stk = (hs2.split('hts-stk')[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 260); out.stake = stk; out.pct = /승리\s*\d+%|\d+%\s*·\s*패/.test(hs2.replace(/<[^>]+>/g, ' '));
     return out;
   });
+  ok('H12', /승점 \+1/.test(X.stake) && /리그 \d+위/.test(X.stake) && /승 · 승점 \+3/.test(X.stake) && !X.pct, '걸린 것: 승점 · 순위만, 승리 % 없음: ' + X.stake);
   ok('H10', /따라가야/.test(X.chase) && !/(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/.test(X.chase) && !/순서가 중요/.test(X.chase), '0-1 · 슈팅/xG 밀림: 라인 내리기 없이 따라가는 법: ' + X.chase.slice(0, 220));
   ok('H11', /박스 앞에 세워/.test(X.two) && /버티기/.test(X.two) && !/(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/.test(X.two), '0-2: 버티기 + 라인은 그대로 · 박스 앞 한 명 (ht-chase-v2): ' + X.two.slice(0, 160));
   ok('H7', X.subs.length === 2 && X.subs.indexOf('Henriksson>Borodji') >= 0 && !X.subs.some(s => /Henriksson>Fevrier/.test(s)), '같은 자리 벤치 선수가 먼저: ' + X.subs.join(', '));
