@@ -39,20 +39,20 @@
     group('영입 후보',scoutCache[slot].map(p=>who(p,'scout',p.key,stat(p))),'등록된 후보 없음')+'</div></section></div>';
   }
   function match(d,m){
-    const side=m.mineHome===false?'a':'h', men=list(m[side+'Men']);
-    const available=p=>p.name&&!p._gone&&!p._mtOff&&!p.red&&p.off==null;
-    const field=men.filter(available).sort((a,b)=>Number(!!b.injured)-Number(!!a.injured)||(num(a.cond)?+a.cond:101)-(num(b.cond)?+b.cond:101));
+    const side=m.mineHome===false?'a':'h', men=list(Y.mcMarkCopy?Y.mcMarkCopy(list(m[side+'Men'])):m[side+'Men']);
+    const available=p=>p.name&&!p.gone&&p._mtOff!==true&&!p.red&&p.off==null;
+    const field=men.filter(available).sort((a,b)=>Number(!!(b.injured||b._inj))-Number(!!(a.injured||a._inj))||(num(a.cond)?+a.cond:101)-(num(b.cond)?+b.cond:101));
     const target=field.find(p=>p.name===watched)||field[0], squad=list(d.squad), lineup=list(d.lineup);
     const info=p=>squad.find(x=>x.name===p.name)||{};
     function pos(p){const raw=p.pos||(lineup.find(x=>x.name===p.name)||{}).pos||info(p).pos;return raw?Y.dkPosition(raw):'';}
     const bench=list(m[side+'Bench']).map(x=>typeof x==='string'?{name:x}:x).filter(p=>available(p)&&!men.some(q=>q.name===p.name));
     const same=p=>target&&pos(target)&&pos(p)===pos(target);
     bench.sort((a,b)=>Number(!!same(b))-Number(!!same(a)));
-    const alerts=field.filter(p=>p.injured||(num(p.cond)&&+p.cond<70));
+    const alerts=field.filter(p=>(p.injured||p._inj)||(num(p.cond)&&+p.cond<70));
     const minute=parseInt(m.time,10);
-    const incidents=list(m.hInc).concat(list(m.aInc)).filter(x=>parseInt(x.time,10)<=minute&&parseInt(x.time,10)>=minute-3);
-    const injury=incidents.find(x=>/injur|부상/i.test(x.type)),goal=incidents.find(x=>String(x.type)==='1');
-    const notice=injury?join('부상 확인',injury.p):alerts.length?join(alerts[0].injured?'부상 확인':'체력 확인',alerts[0].name,num(alerts[0].cond)?alerts[0].cond+'%':''):goal?join('득점',goal.time+'′',goal.p):'출전 선수 상태';
+    const incidents=list(m[side+'Inc']).filter(x=>parseInt(x.time,10)<=minute&&parseInt(x.time,10)>=minute-3);
+    const injury=incidents.find(x=>(String(x.type)==='6'||/injur|부상/i.test(x.type))),goal=incidents.find(x=>String(x.type)==='1');
+    const notice=injury?join('부상 확인',injury.p):alerts.length?join((alerts[0].injured||alerts[0]._inj)?'부상 확인':'체력 확인',alerts[0].name,num(alerts[0].cond)?alerts[0].cond+'%':''):goal?join('득점',goal.time+'′',goal.p):'출전 선수 상태';
     return '<div class="tc-match"><small>TOUCHLINE  /  LIVE</small><h2>'+e(notice)+'</h2><div class="tc-livegrid">'+
     group('출전 선수',field.map(p=>btn('watch',p.name,e(join(p.name,num(p.cond)?p.cond+'%':'—')),p===target)),'출전 명단 대기')+
     group(target?target.name+' 교체 검토':'교체 명단',bench.map(p=>who(Object.assign({},info(p),p),'player',p.name,join(pos(p),same(p)?'동일 포지션':''))),'벤치 명단 미수신')+'</div></div>';
@@ -67,7 +67,7 @@
     context=[room,key,live];
     const m=(d.liveMatch||{}).match||{}, isMatch=room.k==='match' && key==='game';
     const anchor=isMatch&&live?document.getElementById('sbSlim'):null;
-    if(!root){root=document.createElement('section');root.id='tc-desk';root.onclick=action;}
+    if(!root){root=document.createElement('section');root.id='tc-desk';root.setAttribute('aria-label','터치라인');root.onclick=action;}
     if(anchor){if(anchor.nextElementSibling!==root)anchor.after(root);}
     else if(bar.previousElementSibling!==root)bar.before(root);
     const tab=list(room.tabs).flatMap(t=>[t,...list(t[3])]).find(t=>t[0]===key), recent=list(d.recent)[0];
