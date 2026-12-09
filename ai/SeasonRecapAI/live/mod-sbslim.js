@@ -61,7 +61,7 @@
   // team colour: read once per crest from the logo pack image (16×16 canvas), cached; no logo → accent / blue
   /* tc-apart-v1 (PC 177): two clubs whose crest colours are close (Venezia vs Torino read alike) → the opponent's block drops to the neutral look */
   function apart(hc, ac, mine) { var p = function (c) { var x = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(String(c || '')); return x ? [+x[1], +x[2], +x[3]] : null; }, h = p(hc), a = p(ac);
-    if (h && a && Math.sqrt(Math.pow(h[0] - a[0], 2) + Math.pow(h[1] - a[1], 2) + Math.pow(h[2] - a[2], 2)) < 110) { if (mine === 'h') ac = null; else hc = null; } return [hc, ac]; }
+    if (h && a && Math.sqrt(Math.pow(h[0] - a[0], 2) + Math.pow(h[1] - a[1], 2) + Math.pow(h[2] - a[2], 2)) < 110) { if (mine === 'h') ac = 'rgb(138,148,166)'; else hc = 'rgb(138,148,166)'; } return [hc, ac]; }
   function teamCol(id, cb) {
     if (id == null) return null; if (S.col[id] !== undefined) return S.col[id];
     S.col[id] = null;
@@ -71,7 +71,7 @@
           /* crest-dom-v1 (PC 177: Venezia and Torino both came out bronze): the crest's MAIN colour = the hue group with the most coloured pixels
              (weighted by saturation), averaged — not the single most saturated pixel, which was often a small gold trim */
           for (i = 0; i < px.length; i += 4) { var r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3]; if (a < 200) continue; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn; if (mx < 40 || sat < 50) continue;
-            var hu = mx === r ? ((g - b) / sat + 6) % 6 : mx === g ? (b - r) / sat + 2 : (r - g) / sat + 4, q = Math.floor(hu * 2) % 12, o = bk[q] || (bk[q] = { w: 0, r: 0, g: 0, b: 0 }); o.w += sat; o.r += r * sat; o.g += g * sat; o.b += b * sat; if (!top || o.w > top.w) top = o; }
+            var hu = mx === r ? ((g - b) / sat + 6) % 6 : mx === g ? (b - r) / sat + 2 : (r - g) / sat + 4, q = Math.floor(hu * 2 + 0.5) % 12, o = bk[q] || (bk[q] = { w: 0, r: 0, g: 0, b: 0 }); o.w += sat; o.r += r * sat; o.g += g * sat; o.b += b * sat; if (!top || o.w > top.w) top = o; }
           if (top) best = [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)];
           S.col[id] = best ? 'rgb(' + best.join(',') + ')' : null; if (best) cb(); } catch (e) { }
       }; im.src = '/img/club/' + encodeURIComponent(id);
@@ -331,7 +331,7 @@
     if (S.q && S.q.length && (!S.strip || PRI[S.q[0].k] > PRI[S.strip.k])) {
       var e = S.q.shift(); S.strip = e; clearTimeout(S.stripT);
       S.stripT = setTimeout(function () { S.strip = null; S.sig = ''; if (RH) RH(); }, DUR[e.k] || 5000);
-      if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); }   // one 0.6 s flash, then still
+      if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); clearTimeout(S.pulT); S.pulT = setTimeout(function () { host.classList.remove('sbs-pulse'); }, 1300); }   /* pulse-off-v1: else every redraw replays it; one short flash, then still */
     }
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
     var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
