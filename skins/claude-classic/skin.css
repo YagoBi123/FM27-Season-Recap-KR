@@ -1,4 +1,4 @@
-/* 정석 (Claude): FM 스킨(어두운 판 · 얇은 선 · 촘촘한 표)처럼 "한눈에 읽히는" 기본기만 모은 스킨.
+/* 먹빛 (Claude): FM 스킨(어두운 판 · 얇은 선 · 촘촘한 표)처럼 "한눈에 읽히는" 기본기만 모은 스킨.
    원칙: 그림자 없음 · 모서리 거의 없음 · 판마다 작은 제목 띠 · 표 한 줄 ~28px + 옅은 줄무늬 ·
    밝은 색은 노란 강조 하나 (초록/빨강은 뜻이 있을 때만) · 글자 굵기 두 가지 (보통 · 굵게). 그림 · 아이콘은 그대로. */
 :root { --cl-strip: rgba(255, 255, 255, .035); --cl-zebra: rgba(255, 255, 255, .025); --cl-hover: rgba(255, 255, 255, .06); }
@@ -54,7 +54,7 @@ body.v6 header.top { background: var(--bg2); border-bottom: 1px solid var(--line
 body.v6 .view table .player { gap: 7px; }
 body.v6 .view table .player :is(.face, .initials) { width: 22px; height: 22px; font-size: 12px; letter-spacing: -.04em; }
 
-/* ── 정석 v1.1 (Fable 사용자 눈 검수: "홈도 FM 패널처럼, 간격은 더 촘촘하게") ── */
+/* ── 먹빛 v1.1 (Fable 사용자 눈 검수: "홈도 FM 패널처럼, 간격은 더 촘촘하게") ── */
 /* 홈 첫 카드: 네 구역을 각각 테두리 있는 판 + 제목 띠로 */
 body.v6 #view-now .card.today { background: var(--bg2); padding: 8px; gap: 6px; }
 body.v6 #view-now .card.today > :is(.td-goal, .td-sides, .td-wxf, .td-top3) { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 0 10px 10px; box-shadow: none; }
