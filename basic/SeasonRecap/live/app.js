@@ -16756,9 +16756,9 @@
     // drop cheers (할 수 있어!, 화이팅) when it is too long.
     if (full) return raw;
     var pt = capPlain(raw).replace(/\s+/g, ' ').trim(), CAPN = 56; if (pt.length <= CAPN) return raw;
-    var ss = (pt.match(/[^.!?…~]+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
+    var ss = (pt.match(/(?:[^.!?…~]|\.(?=\d))+[.!?…~]*\s*/g) || [pt]).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(할수있|화이팅|파이팅|믿어|가자|힘내)/.test(x.replace(/[^가-힣]/g, '').slice(0, 5)) && !/^[^가-힣A-Za-z0-9]*$/.test(x); });
     if (!ss.length) return esc(capCut(pt, CAPN));
-    var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시|체력|쉬게|아껴|안배|쏟아|일 뒤)/.test(x); })[0], out = ss[0];
+    var adv = ss.filter(function (x, k) { return k > 0 && /(해 ?봐|해 ?줘|하자|줘\b|바꿔|넣어|빼|올려|내려|주문|지시|체력|쉬게|아껴|안배|쏟아|일 뒤|주세요)/.test(x); })[0], out = ss[0];
     var sch = pt.match(/(\d+)일 뒤/), schT = sch ? '다음 경기 ' + sch[1] + '일 뒤. ' : '';   // cap-len-v1: the reason stays with the advice
     if (adv && (out + ' ' + adv).length <= CAPN) out += ' ' + adv; else if (adv && schT && (schT + adv).length <= CAPN) out = schT + adv; else if (adv && out.length > 30 && adv.length <= CAPN) out = adv;
     else if (!adv && ss[1] && (out + ' ' + ss[1]).length <= CAPN) out += ' ' + ss[1];
