@@ -6,11 +6,11 @@
   "description": "우리 파랑 · 상대 빨강 두 색, 가는 선, 숫자 위주의 깔끔한 화면",
   "modes": {
     "dark": {
-      "bg": "#0a0d12",
-      "bg2": "#0c1016",
-      "panel": "#10141b",
-      "soft": "#161b23",
-      "line": "#232b37",
+      "bg": "#080a0d",
+      "bg2": "#0b0d11",
+      "panel": "#0e1116",
+      "soft": "#151920",
+      "line": "#262d38",
       "faint": "#7f8999",
       "muted": "#a3adbb",
       "ink": "#eef1f5",
@@ -51,7 +51,7 @@
   "saturation": 0.7,
   "status": {},
   "layout": {
-    "radius": 0.5,
+    "radius": 0.25,
     "density": 0.95,
     "font": "",
     "fontHead": "",

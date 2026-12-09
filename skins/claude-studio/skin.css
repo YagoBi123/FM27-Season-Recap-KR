@@ -12,18 +12,19 @@ body.v6 #v6rooms .sub.on, aside.side .sub.on { background: var(--acc); color: va
 
 /* 방 안 탭: 굵은 글자, 켜진 것 클럽색 */
 body.v6 #v6bar button { font-weight: 800; }
-body.v6 #v6bar button.on { background: var(--acc); color: var(--on-acc); }
+body.v6 #v6bar button.on:not(.v6q) { background: var(--acc); color: var(--on-acc); }
 
 /* 카드: 윗선 클럽색 3px + 아래로 떨어지는 그림자 */
-.view :is(.card:not(.paper), .kpi) { border-top: 3px solid var(--acc); box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
-html[data-theme="light"] .view :is(.card:not(.paper), .kpi) { box-shadow: 0 4px 12px rgba(8, 18, 51, .10); }
+.view :is(.card:not(.paper), .kpi), .dk-card { border-top: 3px solid var(--acc); }
+.dk-card, .dk-msum { border-radius: 0; }
+.dk-card > h4:first-child { font-weight: 900; }
+html[data-theme="light"] :is(.view .card:not(.paper), .view .kpi, .dk-card) { box-shadow: 0 4px 12px rgba(8, 18, 51, .10); }
 
 /* 카드 제목: 자막 띠 (왼쪽 클럽색 막대 + 옅은 띠) · 기울인 굵은 글씨 */
 .view .card:not(.paper) > h3 {
-  padding: 5px 10px; font-weight: 900; font-style: italic; letter-spacing: .02em;
+  padding: 5px 10px; font-weight: 900; letter-spacing: .02em;
   background: linear-gradient(90deg, var(--acc) 0 4px, color-mix(in srgb, var(--acc) 22%, transparent) 4px, transparent 85%);
 }
-.view .card:not(.paper) > h3 small { font-style: normal; }
 
 /* KPI: 검은 라벨 + 기울인 큰 숫자 */
 .view .kpi > span { display: inline-block; padding: 1px 7px; background: var(--st-tag); color: var(--st-tagt); font-size: 12px; font-weight: 900; letter-spacing: .06em; }
@@ -31,20 +32,19 @@ html[data-theme="light"] .view :is(.card:not(.paper), .kpi) { box-shadow: 0 4px 
 
 /* 선택 버튼 묶음: 켜진 것 클럽색, 기울인 글씨 */
 .seg button { font-weight: 800; }
-.seg button.on { background: var(--acc); color: var(--on-acc); font-style: italic; }
+.seg button.on { background: var(--acc); color: var(--on-acc); }
 
 /* 표 머리: 검은 띠 */
-.view table th { background: var(--st-tag); color: var(--st-tagt); letter-spacing: .04em; }
+.view table thead th { background: var(--st-tag); color: var(--st-tagt); letter-spacing: .04em; }
 .view table :is(tr.me, tr.mine) td { background: color-mix(in srgb, var(--acc) 22%, transparent); }
 
-/* 두 팀 기록 막대: 굵고 각지게, 숫자는 기울인 흰 글씨 */
-.mtc-bar .tr { height: 8px; }
-.mtc-bar b { font-weight: 900; font-style: italic; color: var(--ink); }
 
 /* 팝업 · 설정 창: 위에 클럽색 띠 */
 :is(.tw-box, .st-box, .overlay-card) { border-top: 4px solid var(--acc); }
 
-:is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(header.top, #v6bar, #v6rooms, aside.side, .view, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary, input):focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 body.v6 #v6rooms .sub.on .v6ic, aside.side .sub.on .v6ic { color: var(--on-acc); }
+/* 두 팀 기록 막대: 굵고 각지게, 숫자는 기울인 굵은 글씨 (기울임은 숫자에만) */
 body.v6 .mtc-bar.sp .spb { height: 9px; border-radius: 0; }
 body.v6 .mtc-bar.sp b { font-weight: 900; font-style: italic; }
+body.v6 :is(.in-k, .dp-seg, .tz-pick, .ys-btn) { border-radius: 0; }

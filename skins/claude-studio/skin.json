@@ -26,11 +26,11 @@
       "ink": "#ffffff"
     },
     "light": {
-      "bg": "#e8edf7",
+      "bg": "#e6e9f0",
       "bg2": "#dde4f2",
       "panel": "#ffffff",
       "soft": "#f1f4fb",
-      "line": "#c3cde4",
+      "line": "#b9c2d6",
       "faint": "#5a6789",
       "muted": "#38446a",
       "ink": "#081233"
