@@ -57,7 +57,7 @@ PLAYER = '.pp, .sr-pl, .mx-p, .sc-slot, .tl-node, .bd-pk:not(.ghost), .np-pp, .h
 
 JS = r"""(A) => {
   const sel = A.sel, minN = A.min;
-  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05 && !e.closest('.view:not(.on)'); };   // sw-cv-v1: a hidden room keeps its boxes (content-visibility)
   const nodes = [...document.querySelectorAll(sel)].filter(vis).filter(e => !e.parentElement.closest(sel));
   // a pitch = the nearest ancestor that holds 7+ player nodes
   const groups = new Map();
