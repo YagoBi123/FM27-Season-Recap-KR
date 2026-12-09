@@ -87,3 +87,10 @@ body.v6 .view .card:not(.paper) > h3 > small { font-size: 12px; }
 
 /* 1위 값 알약: 파랑 대신 하나뿐인 노란 강조 (색 = 뜻 규칙) */
 body.v6 .view .lp.g { background: var(--acc); color: var(--on-acc, #121212); border-radius: 2px; }
+
+/* 경기 중 데스크 판 (실시간 순위 · 지금 평점 · 경기 기록 · 타임라인)도 같은 FM 패널 + 제목 띠 */
+body.v6 .view .dk-card { box-shadow: none; border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+body.v6 .view .dk-card > h4:first-child, body.v6 .view .dk-card > .gm-race > h4:first-child {
+  background: var(--soft); border-bottom: 1px solid var(--line); padding: 5px 10px; margin-bottom: 8px; border-radius: 2px 2px 0 0;
+  font-size: 13px; font-weight: 700;
+}
