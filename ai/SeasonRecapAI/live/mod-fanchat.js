@@ -1939,6 +1939,9 @@
     var again = !!A.hid[k], sea = String((Y.state && Y.state.data && Y.state.data.season) || '').slice(0, 9) || '시즌', sk = sea + '|' + k;
     if (h[6]) { if (A.hsea[sk + '!']) return; A.hsea[sk + '!'] = 1; }
     A.hcnt[k] = (A.hcnt[k] || (again ? 1 : 0)) + 1; if (!again) A.hid[k] = Date.now();
+    // album-v2 (jacob 12-08 '카드랑 업적 연결'): each stamp remembers the match it came from, so the card album can show it (per season, 40 max)
+    try { var dS = (Y.state && Y.state.data) || {}, g0 = (dS.recent || [])[0] || {}, lm = dS.liveMatch && dS.liveMatch.match, gdS = String((lm && lm.date) || g0.date || dS.gameDate || '').slice(0, 10);
+      A.hm = A.hm || {}; var HM = A.hm[sea] = A.hm[sea] || []; HM.push({ k: k, ic: h[1], nm: h[2], x: isX ? (h[5] || 0) + 1 : 0, gd: gdS, opp: String((lm ? (lm.home === dS.club ? lm.away : lm.home) : g0.opp) || '').slice(0, 30), n: A.hcnt[k] }); if (HM.length > 40) HM.splice(0, HM.length - 40); } catch (eHm) { }
     var base = Math.max(1000, Math.round(h[4] * 100 * Math.max(0.4, Math.min(1, shPerMatch() / 300000)) / 1000) * 1000), pay = 0;
     if (!again) pay = base; else if ((A.hsea[sk] || 0) < 5) { A.hsea[sk] = (A.hsea[sk] || 0) + 1; pay = Math.max(1000, Math.round(base * 0.25 / 1000) * 1000); }
     A.paid = (A.paid || 0) + pay; s.earned += pay; if (!again) A.fresh = (A.fresh || 0) + 1; fcSave(true);
@@ -2792,6 +2795,7 @@
   Y.shop.sndSet = function (v) { try { var s = fcEnsure() && shop(); if (s) { s.rev = Date.now(); s.snd = !!v; fcSave(true); } } catch (e) { } };   // mute-all-v1
   Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
   Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };
+  Y.shop.stamps = function (sea) { try { var s = fcEnsure() && shop(), H = s && s.ach && s.ach.hm; return H ? (H[String(sea || '').slice(0, 9)] || []).slice() : []; } catch (e) { return []; } };   // album-v2
   Y.shop.achFresh = function () { try { var s = fcEnsure() && shop(); return s && s.ach ? s.ach.fresh || 0 : 0; } catch (e) { return 0; } };
   Y.shop.nextAch = function () { if (!fcEnsure()) return null; var best = null;
     ACH.forEach(function (a) { var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);

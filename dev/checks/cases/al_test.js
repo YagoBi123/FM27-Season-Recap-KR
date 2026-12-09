@@ -30,6 +30,22 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   ok(u.n === 2 && u.g0 === '2027-10-28' && u.g1 === '2027-10-24', 'A9 경기마다 한 묶음 · 최근 두 경기만 ' + [u.n, u.g0, u.g1].join(' '));
   ok(u.k1 === 1 && u.up1 === 1 && u.m === 1, 'A10 경기 사이 카드는 직전 묶음에 · NEW는 마지막 경기 것만');
   ok(/이 경기로 생긴 카드/.test(u.mc) && /노츠 카운티/.test(u.mc) && u.mcNo === '', 'A11 그 경기 리포트에만 카드 줄');
-  ok(errs.length === 0, 'A12 JS 오류 없음 ' + errs.slice(0, 2).join(' / '));
+  // album-v2: 시즌 세트 · 업적 도장 (그 경기 카드 뒷면에도) · 올해의 순간 후보 탭
+  const v2 = await p.evaluate(async () => { const d = YG.state.data; await new Promise(r => { YG.loadMod('fanchat', () => r()); setTimeout(r, 6000); });
+    YG.navGo('cards'); await new Promise(r => setTimeout(r, 1500)); document.querySelector('[data-cdtab="album"]').click(); await new Promise(r => setTimeout(r, 1200)); const k0 = (document.querySelector('#view-cards .cd-stk .ycard[data-ycard]') || { getAttribute: () => '' }).getAttribute('data-ycard'); const X = YG.shop.__x, s = X.shop(), k = 'yagobi.cards.' + (d.career || d.club), S = JSON.parse(localStorage.getItem(k)), c = S.list.filter(x => x.k === k0)[0] || S.list[0]; if (!c.date) c.date = d.gameDate;
+    s.ach = s.ach || {}; s.ach.hm = {}; s.ach.hm[String(d.season).slice(0, 9)] = [{ k: 'late', ic: '⏱️', nm: '극장골', x: 3, gd: String(c.date).slice(0, 10), opp: '맨스필드', n: 1 }, { k: 'oddsock', ic: '🧦', nm: '웃픈 업적', x: 1, gd: '2020-01-01', opp: '', n: 1 }]; X.save && X.save();
+    YG.navGo('cards'); await new Promise(r => setTimeout(r, 1200)); document.querySelector('[data-cdtab="album"]').click(); await new Promise(r => setTimeout(r, 1200));
+    const set = document.querySelector('#view-cards .cd-set'), stp = document.querySelectorAll('#view-cards .cd-stp').length;
+    d.seasonComplete = true; document.querySelector('[data-cdtab="album"]').click(); await new Promise(r => setTimeout(r, 1000)); const done = (document.querySelector('#view-cards .cd-set h3') || {}).textContent || ''; d.seasonComplete = false;
+    const card = [...document.querySelectorAll('#view-cards .cd-stk .ycard[data-ycard]')].find(e => e.getAttribute('data-ycard') === c.k); let cb = '';
+    if (card) { card.click(); await new Promise(r => setTimeout(r, 700)); cb = (document.querySelector('.yc-ov .yc-cbst') || {}).textContent || ''; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }
+    document.querySelector('[data-cdtab="mom"]').click(); await new Promise(r => setTimeout(r, 800));
+    return { k0: k0, n: document.querySelectorAll('#view-cards .cd-stk .ycard[data-ycard]').length, set: set ? set.textContent.replace(/\s+/g, ' ').slice(0, 90) : '', stp, done, cb, card: !!card, mom: !!document.querySelector('#view-cards .card') }; });
+  ok(/세트 등급/.test(v2.set) && /스페셜 종류/.test(v2.set), 'A13 시즌 세트 카드 "' + v2.set + '"');
+  ok(/세트 완성/.test(v2.done), 'A14 시즌 끝 → "' + v2.done.slice(0, 40) + '"');
+  ok(v2.stp === 2, 'A15 업적 도장 ' + v2.stp + '개');
+  ok(v2.card && /극장골/.test(v2.cb), 'A16 그 경기 카드 뒷면에 도장 "' + v2.cb + '" ' + v2.k0 + ' n=' + v2.n + (v2.card ? '' : ' (앨범에 그 카드 없음)'));
+  ok(v2.mom, 'A17 올해의 순간 탭 열림');
+  ok(errs.length === 0, 'A18 JS 오류 없음 ' + errs.slice(0, 2).join(' / '));
   res.forEach(x => console.log(x)); await b.close(); srv.kill(); console.log((pass === n ? '✅' : '❌') + ' al ' + pass + '/' + n); process.exit(pass === n ? 0 : 1);
 })();
