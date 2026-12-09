@@ -125,7 +125,7 @@
   function strip(d) {
     var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
     // Fable 3차 (띠 글이 김: 27명 vs 111명): the strip keeps 후보 + 내 영입 명단; the attribute count and FM's list sizes go in the ⓘ
-    var ls = slSum(d).replace(/^ · /, ''), mx = meta ? [meta.att ? '능력치 보이는 선수 ' + meta.att + '명' : '', ls ? 'FM ' + ls + ' 중 이 후보에 든 선수 ' + (meta.sl || 0) + '명' : ''].filter(Boolean).map(esc).join('<br>') : '';
+    var ls = slSum(d).replace(/^ · /, ''), mx = meta ? [meta.att ? '능력치 보이는 선수 ' + meta.att + '명 (가림 켠 세이브면 FM 범위 포함)' : '', ls ? 'FM ' + ls + ' 중 이 후보에 든 선수 ' + (meta.sl || 0) + '명' : ''].filter(Boolean).map(esc).join('<br>') : '';
     var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + (mx ? '<b>' + mx + '</b><br>' : '') + TIP + '</p></div></div>') + '">ⓘ</span>';
     if (j && running(j)) {
       var p = pct(j), paused = j.state === 'pause' || isLive;

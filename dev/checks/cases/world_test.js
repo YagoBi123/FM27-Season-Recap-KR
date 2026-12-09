@@ -169,11 +169,11 @@ function players(n, clubId) {
   const ar = await pg.evaluate(async () => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)), ak = A.ak;
     A.p.forEach((r, i) => { if (r[20] && i % 4 === 1) r[20] = ak.map(() => 'K').join('') + '|' + ak.map(() => 'IM').join(''); }); localStorage.setItem(k, JSON.stringify(A));
     YG.state.scWorld = null; YG.state.scM = null; const pool = YG.scModel(d).pool.filter(x => x.src.world && x.attrR);
-    let est = 0, rows = 0; YG.scSlots(d).forEach(s => YG.scRank(d, s, 'now').forEach(r => { if (r.pl.attrR && r.ev.fit != null) { rows++; if (r.ev.estLo != null && r.ev.estLo <= r.ev.total + 0.05 && r.ev.estHi >= r.ev.total - 0.05) est++; } }));
+    let est = 0, rows = 0, sure = 0; YG.scSlots(d).forEach(s => YG.scRank(d, s, 'now').forEach(r => { if (r.pl.attrR && r.ev.fit != null && r.up != null && r.ev.estLo != null && ((r.up >= 12 && r.up + (r.ev.estLo - r.ev.total) < 11.5) || (r.up <= -12 && r.up + (r.ev.estHi - r.ev.total) > -11.5))) sure++; if (r.pl.attrR && r.ev.fit != null) { rows++; if (r.ev.estLo != null && r.ev.estLo <= r.ev.total + 0.05 && r.ev.estHi >= r.ev.total - 0.05) est++; } }));
     const t = pool[0] ? YG.scAttrT(pool[0], ak[0]) : null; const sl = YG.scSlots(d).find(s => YG.scRank(d, s, 'now').some(r => r.pl.attrR && r.ev.fit != null)); YG.state.scTab = 'rank'; YG.state.scPurpose = 'now'; YG.state.scSlot = sl && sl.k; YG.state.scMore = true; YG.renderScout(d); await new Promise(r => setTimeout(r, 600));
     const html = document.querySelector('#view-scout') ? document.querySelector('#view-scout').innerHTML : ''; YG.state.scMore = false; YG.state.scSlot = null;
-    return { n: pool.length, t, mid: pool[0] && pool[0].attrs[ak[0]], rows, est, shown: /추정/.test(html), rangeTxt: /9-13/.test(html) }; });
-  ok('attr ranges', ar.n > 0 && ar.t === '9-13' && ar.mid === 11 && ar.rows > 0 && ar.est === ar.rows && ar.shown, JSON.stringify(ar));
+    return { n: pool.length, t, mid: pool[0] && pool[0].attrs[ak[0]], rows, est, sure, mark: /sc-estm|≈ 범위 안|<small>추정/.test(html), shown: /추정/.test(html), rangeTxt: /9-13/.test(html) }; });
+  ok('attr ranges', ar.n > 0 && ar.t === '9-13' && ar.mid === 11 && ar.rows > 0 && ar.est === ar.rows && ar.shown && !ar.sure, JSON.stringify(ar));
   // wd-filter-v2 (Fable 3차 #1 #4): per career; narrows only the scouting room's lists; one man keeps one grade; unknown values dropped
   const wf = await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'worldf'), S = YG.state, sl = YG.scSlots(d)[0];
     const tot = () => { const o = {}; YG.scRank(d, sl, 'now').forEach(r => { o[r.pl.key] = r.ev.total; }); return o; };
@@ -192,7 +192,7 @@ function players(n, clubId) {
   if (process.env.SHOTS) for (const w of [1280, 1600, 1920]) { await pg.setViewportSize({ width: w, height: 1100 }); await new Promise(r => setTimeout(r, 500)); await (await pg.$('#view-scout')).screenshot({ path: process.env.SHOTS + '/rank-' + w + '.png' }); }
   ok('world filter', wf.n > 0 && !wf.bad && wf.all === wf.all2 && !wf.regrade && wf.others > wf.r1 && wf.legacy && wf.drop && wf.row, JSON.stringify(wf));
   // sc-one-score-v1 (Fable 3차 #2): 지금 주전감 — grade = bar = the ▲/≈/▼ split's score, so a ▲ row never has a lower score than an ≈ row below it
-  const one = await pg.evaluate(() => { const d = YG.state.data, o = { bad: 0, rows: 0 }; YG.scSlots(d).forEach(s => { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now').filter(r => !r.ev.wb && !YG.scBlocked?.(r.pl)); const up = so.filter(r => r.up != null && r.up >= 12), dn = so.filter(r => r.up != null && r.up < 12); o.rows += so.length; if (up.length && dn.length && Math.min(...up.map(r => r.ev.total)) < Math.max(...dn.map(r => r.ev.total)) - 0.05) o.bad++; }); return o; });
+  const one = await pg.evaluate(() => { const d = YG.state.data, o = { bad: 0, rows: 0 }; YG.scSlots(d).forEach(s => { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now').filter(r => !r.ev.wb && !YG.scBlocked?.(r.pl) && !r.pl.attrR); const up = so.filter(r => r.up != null && r.up >= 12), dn = so.filter(r => r.up != null && r.up < 12); o.rows += so.length; if (up.length && dn.length && Math.min(...up.map(r => r.ev.total)) < Math.max(...dn.map(r => r.ev.total)) - 0.05) o.bad++; }); return o; });
   ok('one score', one.rows > 0 && !one.bad, JSON.stringify(one));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
