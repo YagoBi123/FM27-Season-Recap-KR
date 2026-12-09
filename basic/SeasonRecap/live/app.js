@@ -15611,11 +15611,11 @@
     var acc = 0, tw = 0, ex = 0;
     [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
     if (!tw) return null;
-    // sc-tune-7b (cloud replay on Leyton + fmsave key: now 29→32, backup 38→44, future 36→38 of 50): half role fit, half the average of
+    // sc-tune-7b (cloud replay on Leyton + fmsave key: Leyton now 29→32 · backup 37→44 · future 35→38 of 50; Venezia now 22→25 · future 34→36 of 40): 0.4 role fit + 0.6 the average of
     // every attribute the spot's roles use — the role's key few alone over-rated one-trick men (Morita 77 fit, CA 124)
     var gs = {}, ga = 0, gn = 0; r[1].forEach(function (g) { (SC_GATT[g] || (SC_GATT[g] = scGAtt(g))).forEach(function (k) { gs[k] = 1; }); }); Object.keys(gs).forEach(function (k) { var v = pl.attrs[k]; if (v != null) { ga += v; gn++; } });
     var f0 = (acc / tw - 1) / 19 * 100, g0 = gn >= 8 ? (ga / gn - 1) / 19 * 100 : f0;   // gn: shown attributes of the spot
-    return { fit: Math.max(0, Math.min(100, f0 * (1 - 0.5) + g0 * 0.5)), cov: tw / ex };
+    return { fit: Math.max(0, Math.min(100, f0 * (1 - 0.6) + g0 * 0.6)), cov: tw / ex };
   }
   function scRolesFor(group, phase) { return Object.keys(SC_ROLES).filter(function (k) { var r = SC_ROLES[k]; return r[1].indexOf(group) >= 0 && (!phase || r[2] === phase); }); }
   function scBestRole(pl, group) {
