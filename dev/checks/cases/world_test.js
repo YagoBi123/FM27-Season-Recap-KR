@@ -105,6 +105,8 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  const dmp = await pg.evaluate(() => { const o = YG.mods.world._t.dump(YG.state.data); return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null) }; });
+  ok('dump', dmp.n > 20 && dmp.pu === 3 && dmp.ca, JSON.stringify(dmp));
   // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
     const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);

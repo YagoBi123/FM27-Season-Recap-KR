@@ -130,5 +130,30 @@
     else { try { localStorage.setItem('yagobi.world.scope', t.getAttribute('data-wdscope')); } catch (e2) { } redraw(false); }
   });
 
-  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W } };
+  // sc-dump-v1 (PC 적중률 시험, jacob 12-09 "추천 5개 중 2-3은 맞아야"): Ctrl+Alt+Shift+D on the scouting room copies the ranking
+  // (every spot × 지금 주전감 · 미래 유망주 · 되팔기용, top 10, score parts) to the clipboard as JSON, for the CA/PA answer key.
+  // A test tool only: nothing is shown, nothing is sent anywhere, no hidden values (the CA/PA is added by hand from FM's editor).
+  function dump(d, n) {
+    var out = { at: new Date().toISOString(), date: d.gameDate || null, club: d.club || null, form: d.formation || null, rows: [] };
+    var r1 = function (v) { return v == null ? null : Math.round(v * 10) / 10; };
+    Y.scSlots(d).forEach(function (s) {
+      var st = (s.st || []).map(function (p) { return p.name; });
+      ['now', 'future', 'resale'].forEach(function (pu) {
+        (Y.scRank(d, s, pu) || []).slice(0, n || 10).forEach(function (x, i) {
+          var p = x.pl, e = x.ev, c = e.comps || {};
+          out.rows.push({ slot: s.k, group: s.group, purpose: pu, rank: i + 1, name: p.name, id: p.raw && p.raw.id || null, age: p.age || null, club: p.raw && p.raw.club || p.club || null, lg: p.lg || null, lvl: p.lvl == null ? null : r1(p.lvl),
+            wb: e.wb ? 1 : 0, total: r1(e.total), pre: r1(e.pre), fit: r1(e.fit), comps: { fit: r1(c.fit), perf: r1(c.perf), grow: r1(c.grow), val: r1(c.val), safe: r1(c.safe) }, up: x.up, vs: x.vs ? x.vs.name : null, starters: st,
+            src: Object.keys(p.src || {}), value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, CA: null, PA: null });
+        });
+      });
+    });
+    return out;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey && e.altKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) || S.view !== 'scout' || !S.data) return;
+    e.preventDefault();
+    try { var t = JSON.stringify(dump(S.data)); navigator.clipboard.writeText(t).then(function () { Y.toast('📋', '추천 순위를 복사했어요', '시험용 · ' + Math.round(t.length / 1024) + ' KB', 'info'); }, function () { Y.toast('📋', '복사하지 못했어요', '야고비 창을 한 번 누른 뒤 다시 눌러 주세요', 'info'); }); } catch (er) { }
+  });
+
+  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W, dump: dump } };
 })();
