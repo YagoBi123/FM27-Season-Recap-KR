@@ -13196,6 +13196,8 @@
     if (tab === 'room') {
       html += wrRoom(d);
     } else if (tab === 'check') {
+      // nsp-link-v1 (12-09): once the season is over, next season's picture (who stays, ages a year on) lives on the 다음 시즌 준비 board; this tab stays this season's
+      if (v6On() && d.seasonComplete) html += '<button type="button" class="md-go6" data-go="nsp">시즌이 끝났어요 · 아래는 이번 시즌 선수단 기준이에요. 떠나는 선수를 뺀 다음 시즌 진단은 이적시장 › 다음 시즌 준비에서 →</button>';
       html += '<div class="cols"><div class="stack"><div class="card"><h3>🩺 포지션별 진단<small>가장 많이 쓴 포메이션 기준 · 점수 = 주전 평점 45% + 백업 30% + 나이 25%</small></h3>' + C.rows.slice().sort(function (a, b) { return a.score - b.score; }).map(function (r) {
         var st = r.st.map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세' + (p.rating ? ' · ' + num(p.rating, 2) : ''); }).join(', ') || '없음', bk = r.bk.slice(0, 2).map(function (p) { return lastName(p.name) + ' ' + (p.age || '?') + '세'; }).join(', ') || '없음';
         return '<div class="dk-row"><span class="dk-tag ' + r.lv + '">' + { bad: '급함', warn: '주의', good: '탄탄' }[r.lv] + '</span><div class="dk-main"><b>' + r.k + ' ' + DK_KO[r.k] + (r.need > 1 ? ' <i>×' + r.need + '</i>' : '') + '</b><small>주전 ' + esc(st) + ' · 백업 ' + esc(bk) + '</small>'
@@ -22074,7 +22076,7 @@
       + '<small>' + (w.length ? '후보와 추천은 한 곳에서 봐요' : '모든 자리가 탄탄해요') + '</small><button type="button" class="ghost n1-go" data-nav="scout@rank">스카우팅 · 오늘의 답 →</button></div>';
   }
   function wrRoom(d) {
-    var W = wrWindow(d), C = dkCheck(d), mk = d.market || {}, g = d.gameDate || '', html = '';
+    var W = wrWindow(d), C = dkUrgent(d), mk = d.market || {}, g = d.gameDate || '', html = '';
     var inWin = function (x) { return W && W.open && W.from && x.date && x.date >= W.from && x.date <= g; };
     var ins = (mk.arrivals || []).filter(inWin), outs = (mk.departures || []).filter(inWin);
     var bud = mk.transferBudgetRaw != null ? mk.transferBudgetRaw * (moneyRate(d) || 1) : null, wl = mk.wageLeftRaw != null ? mk.wageLeftRaw : null; // bud in display money, like the values it is compared with
