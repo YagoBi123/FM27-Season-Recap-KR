@@ -20319,7 +20319,8 @@
     var nxs = (d.next || []).slice(), nx = nxs[0];
     // FM keeps the played fixture as "next" until it finishes its own after-match work: skip it then.
     if (J && nx && (J.id.indexOf('|' + nx.opp) >= 0 || J.id.indexOf(nx.opp + '|') >= 0)) nx = nxs[1] || null;
-    if (J && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+    // ask-cap-v1 (Fable 6.0.0 final: 3 full reads in 3 min on the PC, every room redrawn): ask only in the first 10 min and only until FM files the report
+    if (J && Date.now() - (J.at || 0) < 600000 && !(S && S.list || []).some(function (r) { return r && r.id === J.id; }) && Date.now() - (state.gmJustAsk || 0) > 45000) { state.gmJustAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
     /* fri-next-v1 (브라이튼 테스트 7/24: a friendly day showed the 8/23 league opener as 다음 경기): the friendly comes first, with a
        label; the competitive preview stays below it as 그다음 공식 경기 */
     var fr = friendlyFirst(d, nx), frH = ''; try { frH = held('pre-sea') ? '' : preSeaCard(d, nx, fr); } catch (e) { frH = ''; }
@@ -21433,7 +21434,8 @@
      for a fresh read every 15 s while it waits */
   function pendWhy(sl) {
     var sec = Math.max(0, Math.round((Date.now() - (sl.at || Date.now())) / 1000));
-    if (Date.now() - (state.mcPendAsk || 0) > 15000) { state.mcPendAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+    // ask-cap-v1: ask for a fresh read in the first 10 min only
+    if (Date.now() - (sl.at || 0) < 600000 && Date.now() - (state.mcPendAsk || 0) > 15000) { state.mcPendAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
     // mc-pend-v3 (브라이튼 8/15: the record stayed shut on FM's result and fixture screens and opened only after '계속' to the next day)
     return 'FM에서 \'계속\'을 눌러 다음 날로 넘어가면 리포트가 들어와요 (결과·일정 화면에서는 아직 안 와요)' + (sec >= 20 ? ' · ' + sec + '초째 기다리는 중' : '');
   }
