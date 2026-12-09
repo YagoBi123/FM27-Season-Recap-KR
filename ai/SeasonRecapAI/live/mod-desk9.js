@@ -114,14 +114,14 @@
     var x = P[0][0], y = P[0][1]; g.fillStyle = ink; g.font = '900 44px ' + F;
     if (g0.ast) { wrap(g0.ast, x + 40, y + 180, pw - 80, 54, 2); g.font = '900 90px ' + F; g.fillStyle = red; g.fillText('→', x + 40, y + 320); g.fillStyle = ink; g.font = '900 44px ' + F; wrap(g0.who || '?', x + 40, y + 400, pw - 80, 54, 2); }
     else { g.font = '900 46px ' + F; wrap(g0.og ? '상대 자책골' : (g0.who || '?'), x + 40, y + 220, pw - 80, 56, 2); g.font = '700 30px ' + F; g.fillStyle = '#5b4c33'; g.fillText('도움 없이 혼자', x + 40, y + 340); }
-    g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText(g0.ast ? '받은 패스' : '만든 기회', x + 40, y + ph - 40);
+    g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText(g0.ast ? '도움 → 골' : '혼자 만든 골', x + 40, y + ph - 40);
     // 02 the goal
     x = P[1][0]; y = P[1][1]; g.fillStyle = red; g.font = '900 150px Georgia,serif'; g.fillText(g0.t + '′', x + 40, y + 230);
     g.fillStyle = ink; g.font = '900 60px ' + F; g.fillText('GOAL!', x + 44, y + 320);
-    g.font = '900 54px ' + F; g.fillText(g0.before.join('-') + '  →  ' + g0.after.join('-'), x + 44, y + 420); g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText((g0.og ? '자책골' : (g0.who || '')) + ' · 골 직전 → 직후 (우리 먼저)', x + 44, y + ph - 40);
+    g.font = '900 54px ' + F; g.fillText(g0.before.join('-') + '  →  ' + g0.after.join('-'), x + 44, y + 420); g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText((g0.og ? '자책골' : (g0.who || '')) + ' · 골 전 → 골 후 · 우리 점수 먼저', x + 44, y + ph - 40);
     // 03 the manager's line
     x = P[2][0]; y = P[2][1]; bub(x + 34, y + 90, pw - 68, 250, [x + 140, y + 400]);
-    g.fillStyle = ink; g.font = '900 38px ' + F; wrap(memo ? '“' + memo.slice(0, 70) + '”' : '“' + (g0.after[0] > g0.after[1] ? '이게 우리 축구다!' : '아직 안 끝났어!') + '”', x + 64, y + 160, pw - 128, 48, 4);
+    g.fillStyle = ink; g.font = '900 38px ' + F; wrap(memo ? '“' + (memo.length > 44 ? memo.slice(0, 44) + '…' : memo) + '”' : '“' + (g0.after[0] > g0.after[1] ? '이게 우리 축구다!' : '아직 안 끝났어!') + '”', x + 64, y + 160, pw - 128, 48, 4);
     g.fillStyle = ink; g.font = '900 46px ' + F; g.fillText('최종 ' + M.gf + '-' + M.ga + (M.gf > M.ga ? ' 승' : M.gf < M.ga ? ' 패' : ' 무'), x + 300, y + 470);
     g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText('감독 한마디' + (memo ? '' : ' · 메모를 쓰면 바뀌어요'), x + 40, y + ph - 40);
     g.fillStyle = gold; g.fillRect(50, H - 30, 300, 6); g.fillStyle = '#6b5a44'; g.font = '700 20px ' + F; g.fillText('야고비 · 카드 앨범 · 경기 기록으로 만든 세 컷', 370, H - 22);
