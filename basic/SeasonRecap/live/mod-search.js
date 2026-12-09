@@ -95,7 +95,10 @@
   }
   function run(d, M, q) {
     var C = ctx(d, M), purpose = S.scPurpose || 'now';
-    return pool(d, M, q).map(function (pl) { return judge(d, M, pl, q, C, purpose); }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
+    // rc-nosale-v1 (PC 베네치아 12-09: 비서 추천 1위 Simeone '매각 불가'): men we cannot buy (매각 불가) or use soon (부상 30일+) go after
+    // the rest, as in scouting's 추천 tab (scBlocked) — same rule for the keyword search and 비서 추천
+    var bl = function (r) { return Y.scBlocked && Y.scBlocked(r.pl) ? 1 : 0; };
+    return pool(d, M, q).map(function (pl) { return judge(d, M, pl, q, C, purpose); }).filter(Boolean).sort(function (a, b) { return bl(a) - bl(b) || b.score - a.score; });
   }
   // For 추천 순위: does a ranked row pass the 필수 parts that are not about one position (age, money, contract…)?
   function passMust(d, row) {

@@ -266,6 +266,7 @@
   function topCard(d, r, i, board, cmp) {
     var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, rec = pl.raw.rec || pl.raw.scoutBest;
     return '<div class="ra-top sq-row" data-scp="' + esc(pl.key) + '"><div class="ra-hd"><b class="ra-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face big') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (Y.scSrcBadges && pl.src ? Y.scSrcBadges(pl) : '') + '</b><small>' + Y.scSub(pl) + '</small></div>'
+      + (Y.scBlocked && Y.scBlocked(pl) ? '<em class="ra-blk" title="' + (Y.scNoSale && Y.scNoSale(pl) ? '소속 팀이 팔지 않는다고 FM에 나와요' : '30일 넘게 부상이에요') + '">' + (Y.scNoSale && Y.scNoSale(pl) ? '🚫 매각 불가' : '🩹 장기 부상') + '</em>' : '')
       + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
       + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 1).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span>'
       + '<div class="ra-sts">' + stats(pl).map(function (s) { return '<div><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>'
