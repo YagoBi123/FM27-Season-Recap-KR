@@ -1,0 +1,50 @@
+/* 스튜디오 (Claude): TV 중계 그래픽 느낌 — 클럽색 자막 띠 제목, 기울인 굵은 숫자, 각진 칸, 검은 라벨.
+   강조색은 내 클럽 색. 그림자는 화면 위에 뜬 그래픽처럼 아래로만. */
+:root { --st-tag: #000; --st-tagt: #fff; }
+html[data-theme="light"] { --st-tag: #081233; --st-tagt: #fff; }
+
+/* 위 줄: 클럽색 굵은 밑줄 */
+body.v6 header.top { border-bottom: 3px solid var(--acc); }
+
+/* 왼쪽 메뉴 · 방 버튼: 켜진 것은 클럽색 띠 (오른쪽 끝을 비스듬히) */
+body.v6 #v6rooms .sub, aside.side .sub { font-weight: 800; }
+body.v6 #v6rooms .sub.on, aside.side .sub.on { background: var(--acc); color: var(--on-acc); box-shadow: none; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+
+/* 방 안 탭: 굵은 글자, 켜진 것 클럽색 */
+body.v6 #v6bar button { font-weight: 800; }
+body.v6 #v6bar button.on { background: var(--acc); color: var(--on-acc); }
+
+/* 카드: 윗선 클럽색 3px + 아래로 떨어지는 그림자 */
+.view :is(.card:not(.paper), .kpi) { border-top: 3px solid var(--acc); box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
+html[data-theme="light"] .view :is(.card:not(.paper), .kpi) { box-shadow: 0 4px 12px rgba(8, 18, 51, .10); }
+
+/* 카드 제목: 자막 띠 (왼쪽 클럽색 막대 + 옅은 띠) · 기울인 굵은 글씨 */
+.view .card:not(.paper) > h3 {
+  padding: 5px 10px; font-weight: 900; font-style: italic; letter-spacing: .02em;
+  background: linear-gradient(90deg, var(--acc) 0 4px, color-mix(in srgb, var(--acc) 22%, transparent) 4px, transparent 85%);
+}
+.view .card:not(.paper) > h3 small { font-style: normal; }
+
+/* KPI: 검은 라벨 + 기울인 큰 숫자 */
+.view .kpi > span { display: inline-block; padding: 1px 7px; background: var(--st-tag); color: var(--st-tagt); font-size: 12px; font-weight: 900; letter-spacing: .06em; }
+.view .kpi > strong { font-size: 30px; font-weight: 900; font-style: italic; letter-spacing: -.02em; }
+
+/* 선택 버튼 묶음: 켜진 것 클럽색, 기울인 글씨 */
+.seg button { font-weight: 800; }
+.seg button.on { background: var(--acc); color: var(--on-acc); font-style: italic; }
+
+/* 표 머리: 검은 띠 */
+.view table th { background: var(--st-tag); color: var(--st-tagt); letter-spacing: .04em; }
+.view table :is(tr.me, tr.mine) td { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+
+/* 두 팀 기록 막대: 굵고 각지게, 숫자는 기울인 흰 글씨 */
+.mtc-bar .tr { height: 8px; }
+.mtc-bar b { font-weight: 900; font-style: italic; color: var(--ink); }
+
+/* 팝업 · 설정 창: 위에 클럽색 띠 */
+:is(.tw-box, .st-box, .overlay-card) { border-top: 4px solid var(--acc); }
+
+:is(header.top, #v6bar, #v6rooms, aside.side, .tw-box, .st-box, .overlay-card) :is(button, a[href], select, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+body.v6 #v6rooms .sub.on .v6ic, aside.side .sub.on .v6ic { color: var(--on-acc); }
+body.v6 .mtc-bar.sp .spb { height: 9px; border-radius: 0; }
+body.v6 .mtc-bar.sp b { font-weight: 900; font-style: italic; }
