@@ -17,7 +17,7 @@
   var CSS = '.d9{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.d9 h3{margin:0;font-size:15px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.d9 h3 small{font-size:12px;font-weight:600;color:var(--muted)}'
     + '.d9-note{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.5}.d9-btn{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}.d9-btn.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc,#fff)}.d9-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}'
     // 14 + 16 in the card pop-up
-    + '.d9m{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}.d9m-sc{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.d9m-min{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--acc)}.d9m-t{display:grid;gap:2px;font-size:13px}.d9m-t b{font-size:15px}.d9m-t small{color:var(--muted);font-size:12px}'
+    + '.d9m{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}.d9m-sc{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.d9m-min{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--acc) 70%,var(--ink))}.d9m-t{display:grid;gap:2px;font-size:13px}.d9m-t b{font-size:15px}.d9m-t small{color:var(--muted);font-size:12px}'
     + '.d9m-ba{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:800}.d9m-ba i{font-style:normal;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}.d9m-ba i.n{border-color:var(--acc)}'
     + '.d9m-pin{display:grid;gap:6px}.d9m-pin textarea{width:100%;min-height:54px;resize:vertical;box-sizing:border-box;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px}.d9m-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.d9m-row small{font-size:12px;color:var(--muted)}'
     // 15 cover
@@ -28,7 +28,7 @@
     + '.d9t-l{display:grid;gap:6px;margin-top:10px;max-width:760px}.d9t-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px 64px;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font-size:13px}.d9t-r.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}'
     + '.d9t-r b{font-size:13.5px}.d9t-r small{display:block;color:var(--muted);font-size:12px}.d9t-bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}.d9t-bar i{display:block;height:100%;background:var(--acc)}.d9t-n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}'
     // 18 duo
-    + '.d9d-l{display:grid;gap:8px;margin-top:10px;max-width:880px}.d9d-r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}.d9d-min{font-size:22px;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;text-align:center}'
+    + '.d9d-l{display:grid;gap:8px;margin-top:10px;max-width:880px}.d9d-r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}.d9d-min{font-size:22px;font-weight:900;color:color-mix(in srgb,var(--acc) 70%,var(--ink));font-variant-numeric:tabular-nums;text-align:center}'
     + '.d9d-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}.d9d-p{display:inline-flex;align-items:center;gap:6px}.d9d-p small{display:block;font-size:11.5px;color:var(--muted)}.d9d-arw{font-weight:900;color:var(--muted)}.d9d-vs{font-size:12px;color:var(--muted)}'
     // 20 away
     + '.d9a-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.d9a-top select{font-size:13px;max-width:320px}.d9a-sum{margin:10px 0 6px;font-size:14px;font-weight:700}'
@@ -44,7 +44,8 @@
   function day(s) { return String(s || '').slice(0, 10); }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function dt(s) { return day(s).replace(/-/g, '.'); }
-  function seaOf(date) { var m = /^(\d{4})-(\d{2})/.exec(day(date)); if (!m) return ''; var y = +m[1] - (+m[2] >= 7 ? 0 : 1); return y + '/' + String(y + 1).slice(2); }
+  // the season a match date belongs to: split seasons (2028/29) cut in July; a calendar-year league (season '2028', K리그 · MLS) is its year
+  function seaOf(date, d) { var m = /^(\d{4})-(\d{2})/.exec(day(date)); if (!m) return ''; if (d && /^\d{4}$/.test(String(d.season || '').trim())) return m[1]; var y = +m[1] - (+m[2] >= 7 ? 0 : 1); return y + '/' + String(y + 1).slice(2); }
   function cardsS(d) { var S = Y.loadJson(Y.careerKey(d, 'cards'), null); return S && Array.isArray(S.list) ? S : { list: [], seen: {} }; }
   // Our club's finished match records (the 경기 기록 store; career-wide, newest first). mine = our side home?
   function recs(d) {
@@ -71,7 +72,7 @@
     if (!L.length) return null;
     // the match where this player scored or assisted, else the nearest one before the card
     var hit = L.filter(function (M) { return goals(M).some(function (g) { return g.ours && (g.who === c.n || g.ast === c.n); }); })[0];
-    return hit || L.sort(function (a, b) { return b.date.localeCompare(a.date); })[0];
+    return hit || null;   // Fable 12-09: a 기본/유망주 card dated near a match is not that match's scene
   }
   function cardx(d, c) {
     css(); if (!c || !c.n) return ''; LA.cx = [d, c];
@@ -86,7 +87,7 @@
       scene = '<div><p style="margin:0 0 6px;font-size:12px;font-weight:800;color:var(--muted)">📍 장면 카드</p>' + scene + '<div style="margin-top:6px">' + rpt(M) + '</div></div>';
     }
     var pinned = s.pin[c.n] === c.k, memo = s.memo[c.k] || '';
-    var pin = '<div class="d9m-pin"><div class="d9m-row"><button type="button" class="d9-btn' + (pinned ? ' p' : '') + '" data-d9pin="' + esc(c.k) + '" data-n="' + esc(c.n) + '" aria-pressed="' + pinned + '">' + (pinned ? '📌 대표 카드 · 풀기' : '📌 대표 카드로 고정') + '</button><small>' + (pinned ? '진열장 · 선수별에서 이 카드가 먼저 서요' : '진열장은 고정한 카드를 먼저, 없으면 귀한 순으로 세워요') + '</small></div>'
+    var pin = '<div class="d9m-pin"><div class="d9m-row"><button type="button" class="d9-btn' + (pinned ? ' p' : '') + '" data-d9pin="' + esc(c.k) + '" data-n="' + esc(c.n) + '" aria-pressed="' + pinned + '">' + (pinned ? '📌 대표 카드 · 풀기' : '📌 대표 카드로 고정') + '</button><small>' + (pinned ? '베스트 11 진열장에서 이 카드가 먼저 서요' : '진열장은 고정한 카드를 먼저, 없으면 귀한 순으로 세워요') + '</small></div>'
       + '<label style="font-size:12px;font-weight:800;color:var(--muted)">이 카드를 아끼는 이유</label><textarea data-d9memo="' + esc(c.k) + '" maxlength="300" placeholder="한두 줄 · 이 기기에만 저장">' + esc(memo) + '</textarea><div class="d9m-row"><button type="button" class="d9-btn" data-d9memosave="' + esc(c.k) + '">메모 저장</button><small class="d9m-ok" aria-live="polite"></small></div></div>';
     return '<div class="d9m d9-cx">' + scene + pin + '</div>';
   }
@@ -143,10 +144,12 @@
   // ═════ 18 듀오 (올해의 순간 tab) ═════
   function duo(d, S) {
     css(); var L = []; S = S || cardsS(d);
-    var has = function (n, date) { return (S.list || []).some(function (c) { var g = days(date, day(c.date)); return c.n === n && c.club === d.club && c.t !== 'bye' && g != null && g >= 0 && g <= 2; }); };
-    recs(d).forEach(function (M) { if (friendly(M.comp)) return; goals(M).forEach(function (g) { if (!g.ours || g.og || !g.ast || !g.who || g.ast === g.who) return; if (has(g.who, M.date) && has(g.ast, M.date)) L.push({ M: M, g: g }); }); });
+    var byN = {}; (S.list || []).forEach(function (c) { if (c && c.club === d.club && c.t !== 'bye' && c.date && c.sea === d.season) (byN[c.n] = byN[c.n] || []).push(day(c.date)); });   // one pass, this season's cards only
+    var has = function (n, date) { return (byN[n] || []).some(function (cd) { var g = days(date, cd); return g != null && g >= 0 && g <= 2; }); };
+    var sea = seaOf(d.gameDate || '', d);
+    recs(d).forEach(function (M) { if (friendly(M.comp) || (sea && seaOf(M.date, d) !== sea)) return; goals(M).forEach(function (g) { if (!g.ours || g.og || !g.ast || !g.who || g.ast === g.who) return; if (has(g.who, M.date) && has(g.ast, M.date)) L.push({ M: M, g: g }); }); });
     L.sort(function (a, b) { return b.M.date.localeCompare(a.M.date) || b.g.t - a.g.t; });
-    return '<div class="d9 d9-duo"><h3>🤝 듀오 장면<small>도움 · 득점한 두 선수가 모두 그 경기 카드를 받은 골 · ' + L.length + '개</small></h3>'
+    return '<div class="d9 d9-duo"><h3>🤝 듀오 장면<small>' + esc(d.season || '') + ' · 도움 · 득점한 두 선수가 모두 그 경기 카드를 받은 골 · ' + L.length + '개' + (L.length > 8 ? ' · 최근 8개' : '') + '</small></h3>'
       + (L.length ? '<div class="d9d-l">' + L.slice(0, 8).map(function (x) {
         return '<div class="d9d-r"><span class="d9d-min">' + esc(x.g.tx || (x.g.t + "'")) + '</span><div><div class="d9d-pair"><span class="d9d-p">' + face(d, x.g.ast) + '<span><small>도움</small><b>' + esc(x.g.ast) + '</b></span></span><span class="d9d-arw" aria-hidden="true">→</span><span class="d9d-p">' + face(d, x.g.who) + '<span><small>득점</small><b>' + esc(x.g.who) + '</b></span></span></div>'
           + '<span class="d9d-vs">' + esc(dt(x.M.date)) + ' ' + (x.M.h ? 'vs ' : '@ ') + esc(x.M.opp) + ' · 골 뒤 ' + x.g.after.join('-') + ' · 끝 ' + x.M.gf + '-' + x.M.ga + '</span></div>' + rpt(x.M) + '</div>';
@@ -164,7 +167,7 @@
     var rows = [];
     (d.squad || []).forEach(function (p) { if (!p || !p.name || !(p.apps >= 1)) return; var n = cn(p.name);
       var best = null; TG.forEach(function (t) { var k = t[0] + '|' + pre + n, cur = +p[t[1]] || 0; if (seen[k] || cur >= t[2]) return; if (k === on || cur / t[2] >= 0.5) { var r = { k: k, n: n, p: p, t: t, cur: cur, left: t[2] - cur, pct: cur / t[2] }; if (k === on) rows.push(r); else if (!best || r.pct > best.pct) best = r; } });
-      if (best && best.k !== on) rows.push(best); });
+      if (best && best.k !== on && !rows.some(function (r) { return r.n === n; })) rows.push(best); });
     rows.sort(function (a, b) { return (b.k === on) - (a.k === on) || b.pct - a.pct || a.left - b.left; });
     rows = rows.slice(0, 6);
     if (!rows.length) return '';
@@ -178,10 +181,10 @@
   function away(d) {
     css(); LA.aw = [d];
     var R = recs(d).filter(function (M) { return !friendly(M.comp); }), grp = {};
-    R.forEach(function (M) { var k = seaOf(M.date) + '|' + M.comp + '|' + M.opp; (grp[k] = grp[k] || { h: [], a: [], sea: seaOf(M.date), comp: M.comp, opp: M.opp })[M.h ? 'h' : 'a'].push(M); });
+    R.forEach(function (M) { var k = seaOf(M.date, d) + '|' + M.comp + '|' + M.opp; (grp[k] = grp[k] || { h: [], a: [], sea: seaOf(M.date, d), comp: M.comp, opp: M.opp })[M.h ? 'h' : 'a'].push(M); });
     // one home + one away in the same season · competition (a second meeting at one ground needs its round to pair it: left out)
     var P = Object.keys(grp).map(function (k) { return grp[k]; }).filter(function (g) { return g.h.length === 1 && g.a.length === 1; }).sort(function (a, b) { return String(b.a[0].date > b.h[0].date ? b.a[0].date : b.h[0].date).localeCompare(a.a[0].date > a.h[0].date ? a.a[0].date : a.h[0].date); });
-    if (!P.length) return '<div class="d9 d9a d9-aw"><h3>🧾 원정 부진 진단서</h3><p class="d9-note">같은 시즌 · 같은 대회에서 한 상대와 홈 · 원정을 한 번씩 치르면 둘을 나란히 비교해요. 친선 경기는 빼요.</p></div>';
+    if (!P.length) return '<div class="d9 d9a d9-aw"><h3>🧾 홈 · 원정 비교</h3><p class="d9-note">같은 시즌 · 같은 대회에서 한 상대와 홈 · 원정을 한 번씩 치르면 둘을 나란히 비교해요. 친선 경기는 빼요.</p></div>';
     var id = function (g) { return g.sea + '|' + g.comp + '|' + g.opp; }, G = P.filter(function (g) { return id(g) === AW.sel; })[0] || P[0];
     var h = G.h[0], a = G.a[0];
     var stat = function (M, k) { var x = M.h ? M.r.hStats : M.r.aStats; return x && x[k] != null && !isNaN(+x[k]) ? +x[k] : null; };
@@ -193,9 +196,9 @@
     if (sh[0] != null && sh[1] != null && sh[1] !== sh[0]) sum.push('슈팅 ' + Math.abs(sh[1] - sh[0]) + '회 ' + (sh[1] < sh[0] ? '감소' : '증가'));
     if (xg[0] != null && xg[1] != null && Math.abs(xg[1] - xg[0]) >= 0.05) sum.push('기대 득점 ' + Math.abs(xg[1] - xg[0]).toFixed(1) + ' ' + (xg[1] < xg[0] ? '감소' : '증가'));
     var opt = function (g) { return '<option value="' + esc(id(g)) + '"' + (g === G ? ' selected' : '') + '>' + esc(g.opp + ' · ' + g.sea + ' · ' + (g.comp || '대회 ?')) + '</option>'; };
-    return '<div class="d9 d9a d9-aw"><h3>🧾 원정 부진 진단서<small>같은 상대 · 같은 시즌 · 같은 대회의 홈과 원정 · 차이는 원정 − 홈</small></h3>'
+    return '<div class="d9 d9a d9-aw"><h3>🧾 홈 · 원정 비교<small>같은 상대 · 같은 시즌 · 같은 대회의 홈과 원정 · 차이는 원정 − 홈</small></h3>'
       + '<div class="d9a-top"><label style="font-size:12.5px;font-weight:700">비교할 상대 <select data-d9aw="1">' + P.map(opt).join('') + '</select></label><small style="font-size:12px;color:var(--muted)">' + P.length + '쌍</small></div>'
-      + '<p class="d9a-sum">' + esc(G.opp) + '전 · ' + (sum.length ? '홈 대비 원정에서 ' + sum.join(' · ') : (sh[0] == null || xg[0] == null ? '슈팅 · 기대 득점 기록이 없는 경기가 있어요' : '홈과 원정 차이가 크지 않아요')) + '</p>'
+      + '<p class="d9a-sum">' + esc(G.opp) + '전 · ' + (sum.length ? '홈 대비 원정에서 ' + sum.join(' · ') : (sh[0] == null || sh[1] == null || xg[0] == null || xg[1] == null ? '슈팅 · 기대 득점 기록이 없는 경기가 있어요' : '홈과 원정 차이가 크지 않아요')) + '</p>'
       + '<table><thead><tr><th>항목</th><th>홈</th><th>원정</th><th>원정 − 홈</th></tr></thead><tbody>'
       + '<tr><td>경기일</td><td>' + esc(dt(h.date)) + '</td><td>' + esc(dt(a.date)) + '</td><td>—</td></tr>'
       + '<tr><td>스코어 (우리 먼저)</td><td>' + h.gf + '-' + h.ga + '</td><td>' + a.gf + '-' + a.ga + '</td>' + diff(h.gf - h.ga, a.gf - a.ga, 0).replace('<td', '<td title="골 득실 차이"') + '</tr>'
@@ -213,7 +216,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return; var d = (Y.state && Y.state.data) || null; if (!d) return;
     var b;
-    if ((b = t.closest('[data-d9pin]'))) { var s = st(d), n = b.getAttribute('data-n'), k = b.getAttribute('data-d9pin'); if (s.pin[n] === k) delete s.pin[n]; else s.pin[n] = k; put(d, s); if (LA.cx) redraw('cx', cardx); return; }
+    if ((b = t.closest('[data-d9pin]'))) { var s = st(d), n = b.getAttribute('data-n'), k = b.getAttribute('data-d9pin'); if (s.pin[n] === k) delete s.pin[n]; else s.pin[n] = k; var taP = b.closest('.d9-cx') && b.closest('.d9-cx').querySelector('textarea[data-d9memo]'); if (taP && taP.value.trim() && taP.value.trim() !== (s.memo[k] || '')) s.memo[k] = taP.value.trim().slice(0, 300); put(d, s); if (LA.cx) redraw('cx', cardx); return; }
     if ((b = t.closest('[data-d9memosave]'))) { var s2 = st(d), k2 = b.getAttribute('data-d9memosave'), ta = document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(k2) : k2) + '"]'); if (!ta) return; var v = ta.value.trim(); if (v) s2.memo[k2] = v.slice(0, 300); else delete s2.memo[k2]; put(d, s2); ok(b, '저장했어요'); return; }
     if ((b = t.closest('[data-d9tr]'))) { var s3 = st(d), ck = d.club + '|' + (d.season || ''), v3 = b.getAttribute('data-d9tr'); if (v3) s3.track[ck] = v3; else delete s3.track[ck]; put(d, s3); redraw('tr', track); return; }
     if ((b = t.closest('[data-d9png]'))) { if (LA.cv) coverPng(LA.cv[0], LA.cv[1], LA.cv[2]); return; }

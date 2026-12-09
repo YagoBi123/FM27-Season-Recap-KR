@@ -271,9 +271,13 @@
 .ct-split span,
 .ct-tally small,
 .cupicon em,
+.d8b summary small,
+.d8b-p small,
 .d8c-seal small,
+.d8l-c small,
 .d8o-m small,
 .d8p-st small,
+.d8y-cl small,
 .d9d-p small,
 .db-line em,
 .deal .player em,
@@ -295,11 +299,11 @@
 .dk-suc small,
 .dk-sucbox h4 small,
 .dk-tag,
-.dl-row .pill,
+.dl-row .pill { font-size: 12px }
 .dl-t small,
 .dl-who em,
 .docu-k,
-.dp-c.a { font-size: 12px }
+.dp-c.a,
 .dp-gap td,
 .dp-hc b,
 .dp-hm.n1 .dp-c,
@@ -395,11 +399,11 @@
 .ga-who small,
 .ghost.tiny,
 .gm-race .gm-rr .gr-wdl,
-.gm-race .gm-rr.gr-hd,
+.gm-race .gm-rr.gr-hd { font-size: 12px }
 .gm-rr em,
 .gm-rr small,
 .gm-s em,
-.gmd .an-note { font-size: 12px }
+.gmd .an-note,
 .gmd .mtc-leg,
 .gmd .preview .cmp .cl span,
 .gmd .preview .cmp .cl span small,
@@ -495,11 +499,11 @@
 .kpi-riv .rr-r b u,
 .kpi-riv > span u,
 .kpi-rot .rk-r i,
-.kpi-rot > span u,
+.kpi-rot > span u { font-size: 12px }
 .kpi.kt3 .kt-c > small,
 .kpi.kt3 .kt-r u,
 .kpi.kt3 em.kt-ap,
-.kpis .fk-c.kc b { font-size: 12px }
+.kpis .fk-c.kc b,
 .kpis.k7 .form b,
 .kpv-od,
 .kpv-t em,
@@ -595,11 +599,11 @@
 .lx-row small,
 .m2-c em,
 .m2-h,
-.mc-chip,
+.mc-chip { font-size: 12px }
 .mc-row > em,
 .mct-h u img,
 .md-cl em,
-.md-cl u { font-size: 12px }
+.md-cl u,
 .md-rc i,
 .md-x h4 small,
 .mday > h3.md-h .md-tabs button,
@@ -695,11 +699,11 @@
 .msr2 .mrx-d .rt,
 .msr2 .mrx-d b,
 .msr2-f,
-.msr2-h .msr2-t button,
+.msr2-h .msr2-t button { font-size: 12px }
 .msr2-h small,
 .msr2-l h5,
 .msr2-r .initials,
-.msr2-r > em { font-size: 12px }
+.msr2-r > em,
 .msr2-r > i,
 .mtc-bh span b,
 .mtc-bn .ps,
@@ -795,11 +799,11 @@
 .ns-themes small,
 .nt-ai .ai-ask,
 .nt-body span,
-.nx-bar div,
+.nx-bar div { font-size: 12px }
 .nx-bw span,
 .nx-c > b,
 .nx-c > em,
-.nx-c > span { font-size: 12px }
+.nx-c > span,
 .nx-c > u,
 .nx-dots i,
 .nx-end small,
@@ -895,11 +899,11 @@
 .pl-meta > em,
 .pl-meta q,
 .pl-opts button small,
-.pl-pf small,
+.pl-pf small { font-size: 12px }
 .pl-qs button em,
 .pl-qs small,
 .pl-rg small,
-.pl-srcbar i { font-size: 12px }
+.pl-srcbar i,
 .pl-sv i,
 .pl-tr b,
 .pl-tr small,
@@ -995,11 +999,11 @@
 .sc-cmp-p small,
 .sc-dt-score small,
 .sc-facts small,
-.sc-form i,
+.sc-form i { font-size: 12px }
 .sc-hm span.h,
 .sc-hm span.n,
 .sc-legend,
-.sc-r2 .mo small { font-size: 12px }
+.sc-r2 .mo small,
 .sc-slot > em,
 .sc-slot > i,
 .sc-slot > small,
@@ -1095,11 +1099,11 @@
 .sp-rs i,
 .sp-t small,
 .sq-chip i,
-.sq-legend .sq-chip,
+.sq-legend .sq-chip { font-size: 12px }
 .sq-presets > small,
 .sq-scope small,
 .sq-sel label,
-.sq-why em { font-size: 12px }
+.sq-why em,
 .squad-wrap .ten,
 .sr-award small,
 .sr-fans b em,
@@ -1195,11 +1199,11 @@
 .td-top3 .t3-xc h5,
 .td-top3 .t3-xr > em,
 .td-top3 .t3-xr > span,
-.td-top3 .t3x .t3-ft,
+.td-top3 .t3x .t3-ft { font-size: 12px }
 .td-top3 .t3x .t3-n,
 .td-top3 .t3x .t3-none,
 .td-wx .td-wxr b,
-.td-wx .td-wxr em { font-size: 12px }
+.td-wx .td-wxr em,
 .td-wx .td-wxr strong.wx-ps small,
 .td-wx .td-wxr strong.wx-ps sup,
 .td-wx small .wx-now,
@@ -1295,11 +1299,11 @@
 .tl-tic div small,
 .tl-tw small,
 .tl-tw2>small,
-.tl-type h4 em,
+.tl-type h4 em { font-size: 12px }
 .tl-xi,
 .tl-zo em,
 .today .td-sides small .ts-all,
-.today .td-top3 em.kt-ap { font-size: 12px }
+.today .td-top3 em.kt-ap,
 .today .tg-form b,
 .today .tg-ow > .tg-odds span,
 .today .tg-riv .rr-r b,
@@ -1395,11 +1399,11 @@
 .vz-wsv small,
 .walk-chip small,
 .walk-pack small,
-.walk-skip,
+.walk-skip { font-size: 12px }
 .who em,
 .who-box .who-list .bf-inj .who-pos,
 .wk-eral,
-.wk-page sup { font-size: 12px }
+.wk-page sup,
 .wr-c small,
 .wr-dim,
 .wr-empty,
@@ -1495,11 +1499,11 @@
 .yg-t th,
 .yg-tip em,
 .yg-tip small,
-.ygp-foot,
+.ygp-foot { font-size: 12px }
 .ygp-r .mv,
 .ygp-r.hd,
 .ygp-side h5 small,
-.ygr-h small { font-size: 12px }
+.ygr-h small,
 .ygr-kpi em,
 .ygr-row strong small,
 .ygr-row>small,
@@ -1595,11 +1599,11 @@
 .ywu-c small,
 .yx-it em,
 .yx-nm small,
-.yx-sum span,
+.yx-sum span { font-size: 12px }
 .zb span small,
 .zt td.na,
 .zt td.t,
-.zt th { font-size: 12px }
+.zt th,
 .zt-pb,
 .zt-say,
 [data-fc] .fc-al.yt5 small,
