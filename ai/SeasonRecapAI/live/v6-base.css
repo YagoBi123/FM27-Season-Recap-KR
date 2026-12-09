@@ -521,3 +521,4 @@ body.v6 .paper .pp-subs span b{font-size:13.5px}
 :where(body.v6 .view tbody tr.click:hover, body.v6 .view tbody tr[data-pid]:hover) {background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
 body.v6 .view table .player :is(.face, .initials) {width:26px;height:26px} body.v6 .view table .player .initials {font-size:12px}
 body.v6 .view > .card.sfa + .leaders {margin-top:12px}
+html[data-theme="light"] .gr-lv.w {color:var(--uic5_11_1, #15803d)} html[data-theme="light"] .gr-lv.l {color:var(--uic1_10_2, #b91c1c)}   /* gr-lv-light-v1 (PC 180): live-race score chips kept the dark-theme pastel text on light */
