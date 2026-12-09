@@ -85,7 +85,7 @@ function players(n, clubId) {
   ok('stored', got && got.n === 302 && got.at === AT, JSON.stringify(got));
   const pool = await pg.evaluate(() => { YG.state.scM = null; const M = YG.scModel(YG.state.data); const w = M.pool.filter(x => x.src.world); return { all: M.list.length, w: w.length, lvl: w.filter(x => x.lvl != null).length }; });
   ok('pool', pool.w === 302 && pool.lvl === 302, JSON.stringify(pool));
-  const rk = await pg.evaluate(() => { const d = YG.state.data, sl = YG.scSlots(d), st = sl.filter(s => s.group === 'ST')[0] || sl[sl.length - 1]; const r = YG.scRank(d, st, 'future'); const n = r.map(x => x.pl.name);
+  const rk = await pg.evaluate(() => { const d = YG.state.data, sl = YG.scSlots(d), st = sl.filter(s => s.group === 'ST')[0] || sl[sl.length - 1]; const r = YG.scRank(d, st, 'resale'); const n = r.map(x => x.pl.name);
     return { slot: st.k, n: r.length, world: r.filter(x => x.pl.src.world).length, weak: n.indexOf('쌍둥이 약한리그'), strong: n.indexOf('쌍둥이 강한리그') }; });
   ok('rank', rk.world > 0, JSON.stringify(rk));
   ok('league level', rk.strong >= 0 && rk.weak >= 0 && rk.strong < rk.weak, JSON.stringify(rk));
@@ -105,6 +105,9 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  // sc-tune-2: 미래 유망주 = 23세까지; a weak young man (score < 50) goes after the stronger ones
+  const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 23).length; const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(x => x.ev.total < 50), is = m.map(x => x.ev.total >= 50).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
+  ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));
   const dmp = await pg.evaluate(() => { const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
     return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null), same: JSON.stringify(shown) === JSON.stringify(dm), basis: o.basis, pitch: o.pitch.length }; });
   ok('dump', dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));

@@ -15419,6 +15419,9 @@
   // sc-tune-1 (PC 베네치아 CA/PA 표본 12-09: '+2~+6' 8명 모두 실제로는 주전보다 낮았고 +19 이상 5명은 모두 높았음): a fit lead under
   // SC_UP points is inside the noise (표본: ≥+12 → 7명 중 6명 진짜 업그레이드, ≥+1 → 19명 중 6명) and is said as '비슷', not as an upgrade.
   var SC_UP = 12;
+  // sc-tune-2 (PC 2차 표본: 유망 TOP 5에 34세 GK, 점수 38~42 15~16세가 남음; 1차 표본 점수 55+ → PA 127~145, 50 미만 → PA 80~110):
+  // 미래 유망주 = 23세까지만, and a young man under SC_FUT is listed after the rest under its own line.
+  var SC_FUT_AGE = 23, SC_FUT = 50;
   var SC_CKO = { fit: '역할 적합도', perf: '시즌 성적', grow: '성장 여지', val: '가성비', safe: '안정성' };
   // Formations offered in the list; any "4-2-3-1"-like name (the game's own formation name too) is turned into slots by scFormNeed.
   var SC_FORM_LIST = ['4-2-3-1', '4-3-3', '4-3-3 DM', '4-4-2', '4-4-2 다이아몬드', '4-1-4-1', '4-4-1-1', '4-2-2-2', '4-3-2-1', '4-3-1-2', '4-1-2-1-2', '4-5-1', '4-2-4', '4-1-3-2',
@@ -15676,7 +15679,7 @@
     // sc-fill-v1: no starter on the depth row (a lab role such as WB · BPGK) → our best man who can play the spot is the one to beat
     if (!starters.length) { var bf = null; M.mine.forEach(function (x) { if (!x.attrs || (x.raw && x.raw.injured) || x.groups.indexOf(slot.group) < 0) return; var lf = LX ? LX.fit(slot.k, x) : rk ? scRoleFit(x, rk) : null, f = lf ? (lf.fit != null ? lf.fit : lf.f) : (x.rating || 0) * 10; if (f != null && (!bf || f > bf.f)) bf = { x: x, f: f }; }); if (bf) starters = [bf.x]; }
     var stEv = null; try { if (starters[0]) stEv = scEval(d, M, starters[0], slot.group, rk, purpose); } catch (e) { stEv = null; }
-    return M.list.filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
+    return M.list.filter(function (x) { return !(purpose === 'future' && x.age && x.age > SC_FUT_AGE); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
       if (ev.wb) { ev.fit = null; return { pl: x, ev: ev, up: null, vs: null }; }
       if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.']); }
@@ -15985,7 +15988,7 @@
     var main = rows.filter(function (r) { return !scOld(r.pl) && !scOver(d, r.pl); });
     var below = function (r) { return purpose === 'now' && !r.ev.wb && r.up != null && r.up < SC_UP ? 1 : 0; };
     if (purpose === 'now') main.sort(function (a, b) { return (a.ev.wb ? 1 : 0) - (b.ev.wb ? 1 : 0) || (scBlocked(a.pl) ? 1 : 0) - (scBlocked(b.pl) ? 1 : 0) || below(a) - below(b) || scPick(b, purpose) - scPick(a, purpose) || b.ev.total - a.ev.total; });
-    else main.sort(function (a, b) { return (a.ev.wb ? 1 : 0) - (b.ev.wb ? 1 : 0) || (scBlocked(a.pl) ? 1 : 0) - (scBlocked(b.pl) ? 1 : 0) || b.ev.total - a.ev.total; });
+    else main.sort(function (a, b) { return (a.ev.wb ? 1 : 0) - (b.ev.wb ? 1 : 0) || (scBlocked(a.pl) ? 1 : 0) - (scBlocked(b.pl) ? 1 : 0) || (purpose === 'future' ? (a.ev.total < SC_FUT ? 1 : 0) - (b.ev.total < SC_FUT ? 1 : 0) : 0) || b.ev.total - a.ev.total; });
     // sc-same-v1 (블랙번 7/13): men already agreed or just moved elsewhere go after the rest, as on the pitch
     main.sort(function (a, b) { return (a.pl.agreed || a.pl.moved ? 1 : 0) - (b.pl.agreed || b.pl.moved ? 1 : 0); });
     return main;
@@ -16014,9 +16017,11 @@
       + '<p class="sc-cmpl">' + (st ? '지금 그 자리: <b>' + esc(st) + '</b> · ' : '') + '막대 = 전술 맞춤 점수, 흰 줄 = 지금 주전 · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'now' ? ' 기준 · 전술 맞춤 순' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
       + (function () { var wf = (d.market || {}).wageLeftRaw; return wf != null && !isNaN(+wf) && +wf <= 0 ? '<p class="sc-cmpl warn">💸 주급 예산이 이미 꽉 찼어요 · 누구를 데려오든 FM 재정에서 주급 예산부터 확인하세요</p>' : ''; })()
       + (purpose === 'now' && sel && st && main.some(function (r) { return !r.ev.wb; }) && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && (r.up == null || r.up >= SC_UP); }) ? '<p class="sc-cmpl">지금 주전 <b>' + esc(st) + '</b>보다 나은 후보가 아직 없어요 · 아래는 백업 · 미래 자원이에요</p>' : '')
+      + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && r.ev.total >= SC_FUT; }) ? '<p class="sc-cmpl">이 자리엔 눈에 띄는 ' + SC_FUT_AGE + '세 이하 유망주가 아직 없어요 · 스카우트를 더 보내 보세요</p>' : '')
       + (main.length ? shown.map(function (r, i) { var p = i ? shown[i - 1] : null, h = '';
           if (r.ev.wb && (!p || !p.ev.wb)) h = '<p class="sc-wbh">🌍 성적으로 찾은 후보 · 능력치는 아직 몰라요 · 스카우트를 보내 보세요</p>';
           else if (!r.ev.wb && scBlocked(r.pl) && (!p || !scBlocked(p.pl))) h = '<p class="sc-wbh">🚫 지금은 데려오기 어려운 후보 (매각 불가 · 한 달 넘는 부상)</p>';
+          else if (purpose === 'future' && !r.ev.wb && !scBlocked(r.pl) && r.ev.total < SC_FUT && p && !p.ev.wb && p.ev.total >= SC_FUT) h = '<p class="sc-wbh">↓ 아직 점수 낮은 유망주 · 지켜보기만</p>';
           else if (below(r) && !scBlocked(r.pl) && p && !below(p) && !scBlocked(p.pl)) h = '<p class="sc-wbh">↓ 지금 주전과 비슷하거나 낮은 후보 · 백업용</p>';
           return h + scRow(d, r, i); }).join('') + (main.length > 5 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (main.length - 5) + '명)') + '</button>' : '') : rows.length ? '<p class="empty">예산 안에서 이 자리에 맞는 후보가 아직 없어요.</p>' : scNoneHere(d, M, slots, sel, purpose))
       + (over.length ? '<p class="sc-wbh">💸 참고 · 이적료 예산을 넘는 후보</p>' : '') + over.slice(0, 1).map(function (r) { return scRow(d, r, 0, true); }).join('')
