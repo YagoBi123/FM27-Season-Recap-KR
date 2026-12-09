@@ -98,6 +98,13 @@ function players(n, clubId) {
   ok('blind world', wb.wb > 0 && !wb.over && !wb.near && !wb.order && !wb.fitTxt, JSON.stringify(wb));
   const wbh = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data); const h = document.querySelectorAll('#view-scout .sc-wbh').length; YG.state.scMore = false; return h; });
   ok('blind header', wbh <= 1, wbh + ' header(s)');
+  // sc-review-v1 (PC 베네치아): unrated 🌍 rows never lead 미래 유망주 · 되팔기용 when rated men exist; a 매각 불가 / long-injured man goes after the rest
+  const rv = await pg.evaluate(() => { const d = YG.state.data, out = { fut: 0, res: 0, blk: 0 };
+    YG.scSlots(d).forEach(s => { ['future', 'resale'].forEach(pu => { const r = YG.scRank(d, s, pu); const iw = r.findIndex(x => x.ev.wb), ir = r.map(x => !x.ev.wb).lastIndexOf(true); if (iw >= 0 && ir > iw) out[pu === 'future' ? 'fut' : 'res']++; }); });
+    const sl = YG.scSlots(d).filter(s => YG.scRank(d, s, 'now').filter(x => !x.ev.wb).length >= 2)[0];
+    if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
+    return out; });
+  ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
   const strip = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
   const chip = await pg.evaluate(() => { YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });

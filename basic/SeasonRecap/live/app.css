@@ -10850,6 +10850,7 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: v
 .sc-main .sc-pcard .sc-pitch { flex: 0 0 auto; min-height: 560px; }
 .sc-lh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .sc-lh h3 { margin: 0; }
 .sc-cmpl { margin: 6px 0 4px; font-size: 12px; color: var(--muted); }
+.sc-cmpl.warn { color: var(--warn, var(--uic3_15_1, #e0a030)); font-weight: 700; }
 .sc-r2 { display: grid; grid-template-columns: 22px 40px minmax(150px, 1.1fr) minmax(150px, 1fr) 96px; grid-template-areas: "no fc who fit mo" "no fc ch ch ch" "no fc why why why"; column-gap: 10px; row-gap: 3px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--hair); cursor: pointer; }
 .sc-r2:hover { background: rgba(var(--ov, 255, 255, 255), .03); }
 .sc-r2 .no { grid-area: no; font-size: 17px; font-weight: 900; color: var(--faint); align-self: start; padding-top: 4px; } .sc-r2:first-of-type .no { color: var(--ok); }
