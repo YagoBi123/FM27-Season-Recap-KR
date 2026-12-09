@@ -418,11 +418,32 @@
     c.flowBins = function () { var o = c.old; if (!o) return null; var a = [], b = []; for (var j = 3; j >= 1; j--) { var p0 = c.flowAt(o.min - j * 5), p1 = c.flowAt(o.min - (j - 1) * 5) || (j === 1 ? o : null); if (!p0 || !p1) return null; a.push(Math.max(0, (p1.us.TotalShots || 0) - (p0.us.TotalShots || 0))); b.push(Math.max(0, (p1.th.TotalShots || 0) - (p0.th.TotalShots || 0))); } return [a, b]; };
     return c;
   }
+  // my-card-v1 (desk10 ㉑ 내 중계 카드, jacob 'Addon 21–27' 12-09): up to 3 rules of the manager's own, made in 설정 › 중계 노트 › 내 카드.
+  // A rule = from which minute + our score situation + one number to show; once a match each, ahead of the random pool. Reads the
+  // same ≥15 s old numbers as every other card (no spoilers). Store 'yagobi.pnote.my' { L: [{ from, sit, show, on }] }.
+  var MY_SIT = { any: ['언제든', '지금 볼 숫자'], lead1: ['한 골 차 리드', '한 골 차, 잠가야 할 시간'], lead: ['이기고 있을 때', '리드 지키는 중'], level: ['동점일 때', '동점, 한 골이 갈라요'], behind1: ['한 골 차로 질 때', '한 골이면 따라가요'], behind: ['지고 있을 때', '따라가야 할 시간'] };
+  var MY_SHOW = {
+    oppShots10: ['최근 10분 상대 슈팅', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var n = Math.max(0, (o.th.TotalShots || 0) - (a.th.TotalShots || 0)); return [n + '회', '최근 10분 상대 슈팅 <em>' + n + '회</em>']; }],
+    ourShots10: ['최근 10분 우리 슈팅', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var n = Math.max(0, (o.us.TotalShots || 0) - (a.us.TotalShots || 0)); return [n + '회', '최근 10분 우리 슈팅 <em>' + n + '회</em>']; }],
+    corners10: ['최근 10분 코너킥', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var x = Math.max(0, (o.us.Corners || 0) - (a.us.Corners || 0)), y = Math.max(0, (o.th.Corners || 0) - (a.th.Corners || 0)); return [x + ' : ' + y, '최근 10분 코너킥 우리 <em>' + x + '</em> : 상대 <em>' + y + '</em>']; }],
+    oppSot: ['상대 유효슈팅', function (c) { var v = stat(c, 'ShotsOnTarget', 0); return v == null ? null : [v + '회', '오늘 상대 유효슈팅 <em>' + v + '회</em>']; }],
+    xg: ['기대 득점 (xG)', function (c) { var p = pair(c, 'ExpectedGoals'); return p ? [f2(p[0]) + ' : ' + f2(p[1]), '기대 득점 우리 <em>' + f2(p[0]) + '</em> : 상대 <em>' + f2(p[1]) + '</em>'] : null; }],
+    yel: ['경고 받은 우리 선수', function (c) { var L = Object.keys(S.yel || {}).filter(function (n) { return !c.gone[n] && !(S.red || {})[n]; }).map(ln); return [L.length + '명', L.length ? '경고 안고 뛰는 중: <em>' + E(L.slice(0, 3).join(' · ')) + '</em>' + (L.length > 3 ? ' 외 ' + (L.length - 3) + '명' : '') : '경고 받은 우리 선수 <em>없음</em>']; }]
+  };
+  function mySit(k, us, th) { var g = us - th; return k === 'any' || (k === 'lead1' && g === 1) || (k === 'lead' && g > 0) || (k === 'level' && g === 0) || (k === 'behind1' && g === -1) || (k === 'behind' && g < 0); }
+  function myRules() { var M = H.loadJson('yagobi.pnote.my', {}) || {}; return (Array.isArray(M.L) ? M.L : []).slice(0, 3); }
+  function myCard(c) {
+    var L = myRules(); for (var i = 0; i < L.length; i++) { var R = L[i]; if (!R || R.on === 0 || !MY_SIT[R.sit] || !MY_SHOW[R.show] || S.shown['my' + i] || c.min < (+R.from || 0) || !mySit(R.sit, c.sc.us, c.sc.th)) continue;
+      var v = null; try { v = MY_SHOW[R.show][1](c); } catch (e) { v = null; } if (!v) continue; S.shown['my' + i] = 1;
+      return { _id: 'my' + i, tag: '내 카드', t: E(MY_SIT[R.sit][0]) + ' · ' + (+R.from || 0) + '′부터', g: icon('📌') + '<b class="nx-big">' + E(v[0]) + '</b>', l1: E(MY_SIT[R.sit][1]), l2: v[1] }; }
+    return null;
+  }
   function stripOn() { var o = H.loadJson('yagobi.overlay', {}) || {}, f = H.loadJson('yagobi.fanchat', {}) || {}; return o.strip !== false && (o.on != null ? o.on === true : f.ov !== false); }
   function choose(c, now, ev) {
     var off = cfg().off, strip = stripOn(), ok = function (k) { return !off[k.cat] && !(k.strip && strip) && !(BMODE && (BX[k.id] || k.cat === 'player')); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
       if (r) { r._id = k.id; S.shown[key || k.id] = 1; if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } } } return r; };
     if (ev) { c.ev = ev; for (var i = 0; i < CARDS.length; i++) { var k = CARDS[i]; if (k.sit && k.sit.indexOf(ev.k) >= 0) { var r = tryK(k, k.id + ':' + (ev.name || '') + ':' + c.min); if (r) return r; } } c.ev = null; return null; }
+    var mine = myCard(c); if (mine) return mine;   // my-card-v1
     var timed = CARDS.filter(function (k) { return k.at && c.min >= k.at[0] && c.min <= k.at[1]; });
     for (var j = 0; j < timed.length; j++) { var r2 = tryK(timed[j]); if (r2) return r2; }
     var pool = CARDS.filter(function (k) { return !k.sit && !k.at && !S.shown[k.id]; });
@@ -510,10 +531,12 @@
   function opts(el) {
     var pc = lj('yagobi.pnote'), off = pc.off || {}, sel = function (k, o, v) { return '<select data-pnsel="' + k + '">' + o.map(function (x) { return '<option value="' + x[0] + '"' + (String(v) === String(x[0]) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; };
     el.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 0 4px">📺 중계 노트: 모양 ' + sel('st', [['gfx', '그래픽'], ['simple', '심플']], pc.st === 'simple' ? 'simple' : 'gfx') + ' 떠 있는 시간 ' + sel('hd', [['co', '비서와 같게'], [7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], pc.hd == null ? 'co' : pc.hd) + ' <span style="opacity:.8">· 진하기는 \'FM 위 창 진하기\' 하나로 같이 바뀌어요</span></div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin:0 0 8px">보여 줄 종류 ' + CATS.map(function (x) { return '<label style="display:inline-flex;gap:3px;align-items:center;cursor:pointer"><input type="checkbox" data-pncat="' + x[0] + '"' + (off[x[0]] ? '' : ' checked') + '>' + x[1] + '</label>'; }).join('') + '</div>';
+      + '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin:0 0 8px">보여 줄 종류 ' + CATS.map(function (x) { return '<label style="display:inline-flex;gap:3px;align-items:center;cursor:pointer"><input type="checkbox" data-pncat="' + x[0] + '"' + (off[x[0]] ? '' : ' checked') + '>' + x[1] + '</label>'; }).join('') + '</div>'
+      + '<div data-d10my></div>';   // my-card-v1: 내 카드 editor (mod-desk10, loaded here only)
+    try { if (Y.loadMod) Y.loadMod('desk10', function () { var m0 = el.querySelector('[data-d10my]'); if (m0 && Y.mods.desk10) m0.innerHTML = Y.mods.desk10.rules(); }); } catch (e) { }
     [].forEach.call(el.querySelectorAll('select'), function (x) { x.style.cssText = 'font:inherit;font-size:12px;padding:2px 6px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)'; });
     if (!el.__pn) { el.__pn = 1; el.addEventListener('change', function (e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-pnsel'), ct = t.getAttribute && t.getAttribute('data-pncat'); if (!k && !ct) return; e.stopPropagation(); var c = lj('yagobi.pnote'); if (k) c[k] = t.value; else { c.off = c.off || {}; if (t.checked) delete c.off[ct]; else c.off[ct] = 1; } try { localStorage.setItem('yagobi.pnote', JSON.stringify(c)); } catch (er) { } try { Y.toast('📺', '중계 노트 설정을 바꿨어요', '다음 카드부터 적용돼요'); } catch (er) { } }); }
   }
   if (!/[?&]overlay=1/.test(location.search) && !Y.__pnGo) { Y.__pnGo = 1; window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.pnote.go' || !e.newValue) return; try { var g = JSON.parse(e.newValue); if (g && g.n && Date.now() - (g.at || 0) < 10000) { Y.hostMessage('pop:on'); Y.openPlayer(g.n); } } catch (er) { } }); }
-  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE };
+  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
 })();

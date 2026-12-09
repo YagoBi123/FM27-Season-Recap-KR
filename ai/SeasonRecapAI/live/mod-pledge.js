@@ -191,7 +191,8 @@
         + c.list.map(function (p) { return card(d, p, true); }).join('') + '<p class="pl-foot">시즌 결산 때 판정해요. 무모함 공약을 2개 이상 지키고 전부 지키면 S등급.</p></div>' + preview(d, c, all) + '</div><div class="pl-side">' + hist(d, s) + basis(d) + rules() + '</div></div>';
     } else if (openFor(d)) h = '<div class="pl-cols">' + picker(d, s) + '<div class="pl-side">' + basis(d) + rules() + hist(d, s) + '</div></div>';
     else h = '<div class="pl-cols"><div class="card pl-card"><h3>📜 이번 시즌 공약</h3><p class="pl-empty">이번 시즌은 발표 기간(리그 ' + Math.ceil(games(d) / 4) + '경기째까지)이 지났어요.<small>다음 시즌 프리시즌에 다시 고를 수 있어요. 시즌이 바뀌면 대시보드 브리핑에서 알려 드려요.</small></p></div><div class="pl-side">' + hist(d, s) + rules() + '</div></div>';
-    if (v._h !== h) { v.innerHTML = h; v._h = h; }
+    h += '<div data-d10env></div>';   // desk10-v1 ㉖ 시즌 개막일 봉투 (mod-desk10, private guesses; no coins)
+    if (v._h !== h) { v.innerHTML = h; v._h = h; try { Y.loadMod('desk10', function () { if (Y.mods.desk10) Y.mods.desk10.envFill(); }); } catch (e) { } }
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t || !S.d || !S.s) return; var b, d = S.d, s = S.s;

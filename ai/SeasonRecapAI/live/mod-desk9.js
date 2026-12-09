@@ -84,12 +84,48 @@
       scene = g0 ? '<div class="d9m-sc"><span class="d9m-min">' + esc(g0.tx || (g0.t + "'")) + '</span>' + head + '<span class="d9m-ba" title="골 직전 → 골 직후 (우리-상대)"><i>' + g0.before.join('-') + '</i>→<i class="n">' + g0.after.join('-') + '</i></span>'
         + '<small style="color:var(--muted);font-size:12px">' + (g0.who === c.n ? (g0.ast ? esc(g0.ast) + ' 도움 · ' : '') + esc(c.n) + ' 골' : esc(c.n) + ' 도움 · ' + esc(g0.who) + ' 골') + (mine.length + as.length > 1 ? ' · 이 경기 ' + (mine.length ? mine.length + '골' : '') + (mine.length && as.length ? ' ' : '') + (as.length ? as.length + '도움' : '') : '') + '</small></div>'
         : '<div class="d9m-sc">' + head + '<small style="color:var(--muted);font-size:12px">이 카드가 나온 경기 · 골 장면은 경기를 처음부터 본 경기만 남아요</small></div>';
-      scene = '<div><p style="margin:0 0 6px;font-size:12px;font-weight:800;color:var(--muted)">📍 장면 카드</p>' + scene + '<div style="margin-top:6px">' + rpt(M) + '</div></div>';
+      scene = '<div><p style="margin:0 0 6px;font-size:12px;font-weight:800;color:var(--muted)">📍 장면 카드</p>' + scene + '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + rpt(M) + (g0 ? '<button type="button" class="d9-btn" data-d9comic="' + esc(c.k) + '" title="도움 → 골 → 감독 한마디 · 아래 메모가 마지막 컷 대사">🎞 세 컷 PNG</button>' : '') + '</div></div>';   /* desk10 ㉜ 세 컷 만화 (no drawings) */
     }
     var pinned = s.pin[c.n] === c.k, memo = s.memo[c.k] || '';
     var pin = '<div class="d9m-pin"><div class="d9m-row"><button type="button" class="d9-btn' + (pinned ? ' p' : '') + '" data-d9pin="' + esc(c.k) + '" data-n="' + esc(c.n) + '" aria-pressed="' + pinned + '">' + (pinned ? '📌 대표 카드 · 풀기' : '📌 대표 카드로 고정') + '</button><small>' + (pinned ? '베스트 11 진열장에서 이 카드가 먼저 서요' : '진열장은 고정한 카드를 먼저, 없으면 귀한 순으로 세워요') + '</small></div>'
       + '<label style="font-size:12px;font-weight:800;color:var(--muted)">이 카드를 아끼는 이유</label><textarea data-d9memo="' + esc(c.k) + '" maxlength="300" placeholder="한두 줄 · 이 기기에만 저장">' + esc(memo) + '</textarea><div class="d9m-row"><button type="button" class="d9-btn" data-d9memosave="' + esc(c.k) + '">메모 저장</button><small class="d9m-ok" aria-live="polite"></small></div></div>';
     return '<div class="d9m d9-cx">' + scene + pin + '</div>';
+  }
+
+  // ═════ ㉜ 세 컷 (desk10, jacob 'Addon 30–33' 12-09): the scene as three comic panels — 01 the pass, 02 the goal minute and
+  //    score, 03 the manager's line (the memo above). Text and numbers from the record only; no drawings (no likeness).
+  function comicPng(d, c) {
+    var M = cardMatch(d, c); if (!M) return; var G = goals(M), g0 = G.filter(function (g) { return g.ours && (g.who === c.n || g.ast === c.n); }).pop(); if (!g0) return;
+    var memo = (document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(c.k) : c.k) + '"]') || {}).value || st(d).memo[c.k] || '';
+    var W = 1800, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); if (!g) return;
+    var F = getComputedStyle(document.body).fontFamily || 'sans-serif', paper = '#f4ead2', ink = '#1d1712', red = '#9c2b22', gold = '#d9a33a';
+    g.fillStyle = paper; g.fillRect(0, 0, W, H);
+    g.fillStyle = ink; g.font = '900 34px ' + F; g.fillText((M.h ? 'vs ' : '@ ') + cn(M.opp) + '  ' + M.gf + '-' + M.ga, 50, 58); g.font = '700 22px ' + F; g.fillStyle = '#6b5a44'; g.fillText(dt(M.date) + (M.comp ? ' · ' + M.comp : '') + ' · ' + (d.club || ''), 50, 92);
+    var P = [[50, 120], [620, 120], [1190, 120]], pw = 560, ph = 560;
+    P.forEach(function (p, i) {
+      var x = p[0], y = p[1]; g.fillStyle = i === 2 ? '#f9d98a' : i === 1 ? '#f0c9a4' : '#e7dcc0'; g.fillRect(x, y, pw, ph);
+      g.fillStyle = 'rgba(29,23,18,.10)'; for (var yy = y + 8; yy < y + ph; yy += 14) for (var xx = x + ((yy / 14) % 2 ? 8 : 1); xx < x + pw; xx += 14) { g.beginPath(); g.arc(xx, yy, 2.2, 0, 6.3); g.fill(); }   // halftone dots
+      g.strokeStyle = ink; g.lineWidth = 8; g.strokeRect(x, y, pw, ph);
+      g.fillStyle = ink; g.fillRect(x, y, 92, 54); g.fillStyle = paper; g.font = 'italic 900 34px Georgia,serif'; g.fillText('0' + (i + 1), x + 20, y + 40);
+    });
+    var bub = function (x, y, w, h, tail) { g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 24, y); g.lineTo(x + w - 24, y); g.quadraticCurveTo(x + w, y, x + w, y + 24); g.lineTo(x + w, y + h - 24); g.quadraticCurveTo(x + w, y + h, x + w - 24, y + h); g.lineTo(tail[0] + 30, y + h); g.lineTo(tail[0], tail[1]); g.lineTo(tail[0] - 4, y + h); g.lineTo(x + 24, y + h); g.quadraticCurveTo(x, y + h, x, y + h - 24); g.lineTo(x, y + 24); g.quadraticCurveTo(x, y, x + 24, y); g.closePath(); g.fill(); g.stroke(); };
+    var wrap = function (txt, x, y, w, lh, max) { var L = '', n = 0; String(txt).split(' ').forEach(function (wd) { var t = L ? L + ' ' + wd : wd; if (g.measureText(t).width > w && L) { if (n < max) g.fillText(L, x, y + n * lh); n++; L = wd; } else L = t; }); if (L && n < max) g.fillText(L, x, y + n * lh); };
+    // 01 the build-up
+    var x = P[0][0], y = P[0][1]; g.fillStyle = ink; g.font = '900 44px ' + F;
+    if (g0.ast) { wrap(g0.ast, x + 40, y + 180, pw - 80, 54, 2); g.font = '900 90px ' + F; g.fillStyle = red; g.fillText('→', x + 40, y + 320); g.fillStyle = ink; g.font = '900 44px ' + F; wrap(g0.who || '?', x + 40, y + 400, pw - 80, 54, 2); }
+    else { g.font = '900 46px ' + F; wrap(g0.og ? '상대 자책골' : (g0.who || '?'), x + 40, y + 220, pw - 80, 56, 2); g.font = '700 30px ' + F; g.fillStyle = '#5b4c33'; g.fillText('도움 없이 혼자', x + 40, y + 340); }
+    g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText(g0.ast ? '받은 패스' : '만든 기회', x + 40, y + ph - 40);
+    // 02 the goal
+    x = P[1][0]; y = P[1][1]; g.fillStyle = red; g.font = '900 150px Georgia,serif'; g.fillText(g0.t + '′', x + 40, y + 230);
+    g.fillStyle = ink; g.font = '900 60px ' + F; g.fillText('GOAL!', x + 44, y + 320);
+    g.font = '900 54px ' + F; g.fillText(g0.before.join('-') + '  →  ' + g0.after.join('-'), x + 44, y + 420); g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText((g0.og ? '자책골' : (g0.who || '')) + ' · 골 직전 → 직후 (우리 먼저)', x + 44, y + ph - 40);
+    // 03 the manager's line
+    x = P[2][0]; y = P[2][1]; bub(x + 34, y + 90, pw - 68, 250, [x + 140, y + 400]);
+    g.fillStyle = ink; g.font = '900 38px ' + F; wrap(memo ? '“' + memo.slice(0, 70) + '”' : '“' + (g0.after[0] > g0.after[1] ? '이게 우리 축구다!' : '아직 안 끝났어!') + '”', x + 64, y + 160, pw - 128, 48, 4);
+    g.fillStyle = ink; g.font = '900 46px ' + F; g.fillText('최종 ' + M.gf + '-' + M.ga + (M.gf > M.ga ? ' 승' : M.gf < M.ga ? ' 패' : ' 무'), x + 300, y + 470);
+    g.font = '800 26px ' + F; g.fillStyle = '#5b4c33'; g.fillText('감독 한마디' + (memo ? '' : ' · 메모를 쓰면 바뀌어요'), x + 40, y + ph - 40);
+    g.fillStyle = gold; g.fillRect(50, H - 30, 300, 6); g.fillStyle = '#6b5a44'; g.font = '700 20px ' + F; g.fillText('야고비 · 카드 앨범 · 경기 기록으로 만든 세 컷', 370, H - 22);
+    try { cv.toBlob(function (b) { if (!b) return; var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'three-panel-' + day(M.date) + '.png'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }, 'image/png'); } catch (e) { }
   }
 
   // ═════ 15 시즌 세 장면 (올해의 순간 tab) ═════
@@ -219,6 +255,7 @@
     if ((b = t.closest('[data-d9pin]'))) { var s = st(d), n = b.getAttribute('data-n'), k = b.getAttribute('data-d9pin'); if (s.pin[n] === k) delete s.pin[n]; else s.pin[n] = k; var taP = b.closest('.d9-cx') && b.closest('.d9-cx').querySelector('textarea[data-d9memo]'); if (taP && taP.value.trim() && taP.value.trim() !== (s.memo[k] || '')) s.memo[k] = taP.value.trim().slice(0, 300); put(d, s); if (LA.cx) redraw('cx', cardx); return; }
     if ((b = t.closest('[data-d9memosave]'))) { var s2 = st(d), k2 = b.getAttribute('data-d9memosave'), ta = document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(k2) : k2) + '"]'); if (!ta) return; var v = ta.value.trim(); if (v) s2.memo[k2] = v.slice(0, 300); else delete s2.memo[k2]; put(d, s2); ok(b, '저장했어요'); return; }
     if ((b = t.closest('[data-d9tr]'))) { var s3 = st(d), ck = d.club + '|' + (d.season || ''), v3 = b.getAttribute('data-d9tr'); if (v3) s3.track[ck] = v3; else delete s3.track[ck]; put(d, s3); redraw('tr', track); return; }
+    if ((b = t.closest('[data-d9comic]'))) { var S9 = cardsS(d), c9 = (S9.list || []).filter(function (x) { return x && x.k === b.getAttribute('data-d9comic'); })[0]; if (c9) comicPng(d, c9); return; }
     if ((b = t.closest('[data-d9png]'))) { if (LA.cv) coverPng(LA.cv[0], LA.cv[1], LA.cv[2]); return; }
   });
   document.addEventListener('change', function (e) {
