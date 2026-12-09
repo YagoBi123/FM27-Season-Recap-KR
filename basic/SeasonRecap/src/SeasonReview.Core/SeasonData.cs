@@ -104,6 +104,8 @@ namespace SeasonReview
         public string ValueMin, ValueMax;
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
+        /// <summary>world-v1: FM's own value number its player search sorts by (TransferValueRange.SortValue / MaxValue); score only.</summary>
+        public double? ValueSort;
         public bool? BeingScouted;
         /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
         public bool? Injured;
@@ -840,18 +842,19 @@ namespace SeasonReview
             string ownName = Text(r.Get(SeasonSpec.Division + ".Name"));
             string ownNation = null;
             comps.Add(new ScoutWorld.Comp { kind = "mine", name = ownName ?? "?", rep = ownRep });
-            var seen = new HashSet<string>(StringComparer.Ordinal) { ownName ?? "" };
+            var seen = new HashSet<string>(StringComparer.Ordinal);   // nation + name: several countries have a "Premier League"
             foreach (var (nationKey, listKey, g) in new[] { (SeasonSpec.WorldOwnNation, SeasonSpec.WorldOwnList, 1), (SeasonSpec.WorldOwnNation2, SeasonSpec.WorldOwnList2, 0) })
             {
                 var nation = r.Items(nationKey).FirstOrDefault();
                 if (nation == null) continue;
                 ownNation ??= Text(nation.Get("Name"));
+                if (seen.Count == 0) seen.Add((ownNation ?? "") + "|" + (ownName ?? ""));
                 var list = nation.Items(listKey);
                 if (list.Count == 0) continue;
                 for (int i = 0; i < list.Count; i++)
                 {
                     var name = Text(list[i].Get("Name"));
-                    if (name == null || !seen.Add(name)) continue;
+                    if (name == null || !seen.Add((Text(list[i].Get("Nation.Name")) ?? ownNation ?? "") + "|" + name)) continue;
                     comps.Add(new ScoutWorld.Comp { kind = "own", a = i, g = g, name = name, nation = Text(list[i].Get("Nation.Name")) ?? ownNation, rep = Int(list[i].Get("Reputation")) ?? 0 });
                 }
                 break; // the first form that answered is the one the chunks use
@@ -870,12 +873,12 @@ namespace SeasonReview
                     for (int j = 0; j < lgs.Count; j++)
                     {
                         var name = Text(lgs[j].Get("Name"));
-                        if (name == null || seen.Contains(name)) continue;
+                        if (name == null || seen.Contains((Text(lgs[j].Get("Nation.Name")) ?? nn ?? "") + "|" + name)) continue;
                         abroad.Add(new ScoutWorld.Comp { kind = "cont", a = n, b = j, g = 1, name = name, nation = Text(lgs[j].Get("Nation.Name")) ?? nn, rep = Int(lgs[j].Get("Reputation")) ?? 0 });
                     }
                 }
             }
-            foreach (var c in abroad.OrderByDescending(c => c.rep).Take(ScoutWorld.MaxAbroad)) { if (seen.Add(c.name)) comps.Add(c); }
+            foreach (var c in abroad.OrderByDescending(c => c.rep).Take(ScoutWorld.MaxAbroad)) { if (seen.Add((c.nation ?? "") + "|" + c.name)) comps.Add(c); }
             return comps;
         }
 
@@ -949,6 +952,7 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
+                    if (byId) player.ValueSort = Number(p.Get("TransferValueRange.SortValue")) is double sv && sv > 0 ? sv : Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     try
                     {
                         player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));

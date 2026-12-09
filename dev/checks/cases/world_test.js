@@ -44,6 +44,12 @@ function players(n, clubId) {
     const t0 = await pg.evaluate(() => { const s = document.querySelector('#view-scout .wd-strip'); return s ? { txt: s.textContent, go: !!s.querySelector('[data-wdgo]:not([disabled])') } : null; });
     ok('idle ' + WD, t0 && /전체 선수에서도 찾기/.test(t0.txt) && t0.go, t0 && t0.txt.slice(0, 80));
     ok('idle fit ' + WD, (await fit(pg)).ok, JSON.stringify(await fit(pg)));
+    // Fable #5: the main button's text must be readable (WCAG 4.5:1 against its own background)
+    const con = await pg.evaluate(() => { const b2 = document.querySelector('#view-scout .wd-strip [data-wdgo]'); if (!b2) return null; const cs = getComputedStyle(b2);
+      const rgb = t => (t.match(/[\d.]+/g) || []).slice(0, 4).map(Number), L = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      const fg = rgb(cs.color), bg = rgb(cs.backgroundColor); if (bg.length === 4 && bg[3] === 0) return { r: 0, bg: cs.backgroundColor };
+      const a = L(fg), z = L(bg); return { r: Math.round((Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05) * 10) / 10, fg: cs.color, bg: cs.backgroundColor }; });
+    ok('button contrast ' + WD, con && con.r >= 4.5, JSON.stringify(con));
     // scope switch is remembered
     await pg.evaluate(() => document.querySelector('[data-wdscope="cont"]').click()); await sleep(150);
     ok('scope ' + WD, await pg.evaluate(() => localStorage.getItem('yagobi.world.scope') === 'cont' && !!document.querySelector('[data-wdscope="cont"].on')), 'cont on');
@@ -64,6 +70,12 @@ function players(n, clubId) {
     ok('slow ' + WD, /멈춤 지킴이/.test(sl) && /천천히 이어서/.test(sl), sl.slice(0, 90));
     await pg.close();
   }
+  // Fable #3: an answer for another career is never saved or shown
+  { const px = players(20); W({ state: 'done', pct: 100, leagues: 2, leaguesDone: 2, kept: px.length, seen: 400, at: Date.now(), started: 1, date: '2027-08-01', c: 'yagobi.scworld.other|career', players: px }); CTL();
+    const pgx = await open(1600); await sleep(2500);
+    const x = await pgx.evaluate(() => { const m = YG.scWorldMeta(YG.state.data); return { m: m ? m.kept : 0, txt: (document.querySelector('#view-scout .wd-strip') || {}).textContent || '' }; });
+    ok('other career', !x.m && /전체 선수에서도 찾기/.test(x.txt), JSON.stringify(x).slice(0, 120));
+    await pgx.evaluate(() => { const k = YG.careerKey(YG.state.data, 'scworld'); localStorage.removeItem(k); }); await pgx.close(); }
   // done: candidates join the pool
   const ps = players(300); const AT = Date.now();
   W({ state: 'done', pct: 100, leagues: 6, leaguesDone: 6, kept: ps.length, seen: 5400, at: AT, date: '2027-08-01', players: ps });
@@ -77,6 +89,15 @@ function players(n, clubId) {
     return { slot: st.k, n: r.length, world: r.filter(x => x.pl.src.world).length, weak: n.indexOf('쌍둥이 약한리그'), strong: n.indexOf('쌍둥이 강한리그') }; });
   ok('rank', rk.world > 0, JSON.stringify(rk));
   ok('league level', rk.strong >= 0 && rk.weak >= 0 && rk.strong < rk.weak, JSON.stringify(rk));
+  // Fable #6: without attributes a 🌍 player never claims a role fit, never passes '지켜볼 만', never fills the spot next door,
+  // and in '지금 주전감' comes after the rated candidates under its own header
+  const wb = await pg.evaluate(() => { const d = YG.state.data, out = { slots: 0, over: 0, near: 0, order: 0, fitTxt: 0, rated: 0, wb: 0 };
+    YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'now'); out.slots++; let seenWb = false;
+      r.forEach(x => { const w = !x.pl.attrs && x.pl.src.world; if (w) { out.wb++; seenWb = true; if (x.ev.total > 61.5) out.over++; if (x.pl.groups.indexOf(s.group) < 0) out.near++; if (x.up != null) out.fitTxt++; } else { out.rated++; if (seenWb) out.order++; } }); });
+    return out; });
+  ok('blind world', wb.wb > 0 && !wb.over && !wb.near && !wb.order && !wb.fitTxt, JSON.stringify(wb));
+  const wbh = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data); const h = document.querySelectorAll('#view-scout .sc-wbh').length; YG.state.scMore = false; return h; });
+  ok('blind header', wbh <= 1, wbh + ' header(s)');
   const strip = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
   const chip = await pg.evaluate(() => { YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });

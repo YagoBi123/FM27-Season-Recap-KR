@@ -224,6 +224,7 @@ namespace SeasonReview
                         // world-v1 🌍 전체 선수 훑기 (영입 AI): POST ?go=1&scope=nation|cont&age=34&c=<career> starts (or carries on) the
                         // league walk, POST ?stop=1 stops it; GET returns progress, GET ?players=1 also the kept candidates (≤ 1,000).
                         string WorldQ(string wk) { int wat = target.IndexOf((target.Contains("?" + wk + "=") ? "?" : "&") + wk + "=", StringComparison.Ordinal); return wat < 0 ? null : Uri.UnescapeDataString(target.Substring(wat + wk.Length + 2).Split('&')[0]); }
+                        if (method != "POST") ScoutWorld.CareerIs(WorldQ("c"));   // the page's career: another one drops the walk (no mixing of saves)
                         if (method == "POST")
                         {
                             if (WorldQ("stop") == "1") ScoutWorld.Stop();

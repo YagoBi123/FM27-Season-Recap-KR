@@ -758,7 +758,8 @@ namespace SeasonReview
             }
             var enumerator = enumerable.GetEnumerator();
             while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
-            whole = result.Count;
+            // cut at max with more behind it: the size is not known (-1), so a chunked read does not take this as the end
+            whole = result.Count >= max && enumerator.MoveNext() ? -1 : result.Count;
             return result;
         }
 

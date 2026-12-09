@@ -449,14 +449,14 @@ namespace SeasonReview
 
         /// <summary>world-v1: what leagues there are. Our country's divisions (asked with and without the "Gender" context the
         /// nation screen passes, whichever answers), and the top two leagues of every playable country of our continent.</summary>
-        public static Spec BuildWorldComps()
+        public static Spec BuildWorldComps(bool continent)
         {
             var spec = new Spec().Value("CurrentGameDate", Division + ".Name", Division + ".Reputation", Club + ".UniqueId");
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
             spec.Object(Division + ".Nation", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
                 .List("DivisionList", WorldCompRow(), 16, WorldOwnList), WorldOwnNation);
             spec.Object(Division + ".Nation", new Spec().Value("Name").List("DivisionList", WorldCompRow(), 16, WorldOwnList2), WorldOwnNation2);
-            spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Value("Name")
+            if (continent) spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Value("Name")
                 .List("PlayableNations", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
                     .List("PlayableLeagues", WorldCompRow(), 2, WorldLeagues), 60, WorldNations), WorldCont);
             return spec;
@@ -466,7 +466,9 @@ namespace SeasonReview
         /// never hidden values; scouted players keep their scouted values from the scouting pool).</summary>
         private static Spec WorldRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
             "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
-            "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured");
+            "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
+            // FM's own value numbers behind the value column (what its search sorts by): the walk's score uses them, the page never sees them
+            "TransferValueRange.SortValue", "TransferValueRange.TransferValueRangeMaxValue");
 
         private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
 

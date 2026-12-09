@@ -145,7 +145,7 @@ namespace SeasonReview
             try
             {
                 float gf = UnityEngine.Time.unscaledDeltaTime; if (gf > _gameFrameMax) _gameFrameMax = gf; if (gf > 0.034f) _gameFrameSlow++;
-                if (_job == Job.ScoutWorld) { _wFrames++; _wSum += gf; if (gf > _wMax) _wMax = gf; } // world-v1 freeze guard
+                if (_job == Job.ScoutWorld) { _wFrames++; _wSum += gf; if (gf > _wMax) _wMax = gf; } else if (_wTail > 0) { _wTail--; if (gf * 1000.0 > ScoutWorld.SlowFrameMs) ScoutWorld.TailFrame(gf * 1000.0); } // world-v1 freeze guard (+ 10 frames after a chunk)
                 // v5.19.7: a long game frame during a match: ours if our own work (this frame or the last) was half of it.
                 if (gf > 0.1f && MatchByRead) MatchPerf.Spike(Math.Max(ticks, _prevTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= gf * 500);
             }
@@ -1231,18 +1231,21 @@ namespace SeasonReview
         private long _wFrames;
         private double _wSum, _wMax;
         private DateTime _wStart;
+        private int _wTail;
 
         private bool TryScoutWorld()
         {
             bool list = ScoutWorld.WantsList;
             ScoutWorld.Comp comp = null; int skip = 0, take = 0;
             if (!list && (comp = ScoutWorld.NextChunk(out skip, out take)) == null) return false;
+            // the match watch (probe, LiveNow) only runs while a 야고비 page is open: with none open, the walk waits too
+            if (!LiveHub.ClientActive) { ScoutWorld.Paused("away"); return false; }
             try
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
                 if (BusyInGame(bindings) || GameBusy()) { ScoutWorld.Paused(InMatch(bindings) ? "match" : "busy"); return false; }
-                var spec = list ? SeasonSpec.BuildWorldComps() : SeasonSpec.BuildWorldChunk(comp.kind, comp.a, comp.b, comp.g, skip, take, comp.table);
+                var spec = list ? SeasonSpec.BuildWorldComps(ScoutWorld.Scope == "cont") : SeasonSpec.BuildWorldChunk(comp.kind, comp.a, comp.b, comp.g, skip, take, comp.table);
                 bool table = comp?.table ?? false;
                 if (!_reader.Start(bindings, _owner, spec, raw => OnScoutWorld(raw, comp, table, take))) return false;
                 ScoutWorld.ChunkStarted();
@@ -1263,6 +1266,7 @@ namespace SeasonReview
         {
             _job = Job.None;
             _bindings = null;
+            _wTail = 10;
             double ms = (DateTime.UtcNow - _wStart).TotalMilliseconds, worst = _wMax * 1000.0, avg = _wFrames > 0 ? _wSum * 1000.0 / _wFrames : 0;
             try
             {

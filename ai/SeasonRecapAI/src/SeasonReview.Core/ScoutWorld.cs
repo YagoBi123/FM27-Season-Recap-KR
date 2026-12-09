@@ -28,6 +28,8 @@ namespace SeasonReview
         public const int SlowFrameMs = 120;
         /// <summary>Slow chunks in a row that stop the walk (the freeze guard).</summary>
         public const int SlowStop = 3;
+        /// <summary>One game frame this long stops the walk at once (ms).</summary>
+        public const int StopFrameMs = 500;
         /// <summary>Seconds one chunk may take before it is dropped (and counted as slow).</summary>
         public const int ChunkTimeoutSeconds = 40;
         /// <summary>Leagues of other countries at most (top leagues of the continent, by reputation).</summary>
@@ -45,6 +47,7 @@ namespace SeasonReview
             public int players;    // players seen
             public bool table;     // TeamList empty: the league table's teams are used instead
             public bool over;
+            public bool retried;   // a chunk with no teams in the middle of a league is asked once more
         }
 
         internal sealed class Row
@@ -61,7 +64,7 @@ namespace SeasonReview
         private static string _scope = "nation"; // nation | cont
         private static int _maxAge = 34;
         private static List<Comp> _comps = new();
-        private static int _ci, _take = TeamsPerChunk, _slowRun, _chunks, _slowChunks;
+        private static int _ci, _take = TeamsPerChunk, _slowRun, _chunks, _slowChunks, _gapMul = 1, _maxTake = TeamsPerChunk, _ver;
         private static double _worstMs, _sumMs, _sumChunkMs;
         private static long _seen;
         private static DateTime _nextAt, _startedAt, _chunkAt, _doneAt;
@@ -71,6 +74,7 @@ namespace SeasonReview
         private static readonly Dictionary<long, Row> Kept = new();
         private static readonly Dictionary<string, Row> KeptByName = new(StringComparer.Ordinal);
         private static string _json;
+        private static int _jsonVer = -1;
 
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) };
 
@@ -80,14 +84,17 @@ namespace SeasonReview
             lock (Gate)
             {
                 bool same = career != null && career == _career && scope == _scope && _comps.Count > 0 && _state is "pause" or "stop" or "fail";
+                bool wasSlow = same && _why == "slow";
                 _scope = scope == "cont" ? "cont" : "nation";
                 _maxAge = maxAge >= 16 && maxAge <= 45 ? maxAge : 34;
-                _why = null; _slowRun = 0; _take = TeamsPerChunk; _json = null;
+                _why = null; _slowRun = 0; _json = null; _ver++;
+                // after the freeze guard stopped it, "천천히 이어서" really is slower: one team at a time, three times the pause, for the rest of the walk
+                if (wasSlow) { _take = 1; _maxTake = 1; _gapMul = 3; } else { _take = TeamsPerChunk; _maxTake = TeamsPerChunk; _gapMul = 1; }
                 if (same) { _state = "scan"; _wantChunk = true; _nextAt = DateTime.UtcNow; return; } // carry on where it stopped
                 _career = career;
                 _comps = new List<Comp>(); _ci = 0; _chunks = 0; _slowChunks = 0; _worstMs = 0; _sumMs = 0; _sumChunkMs = 0; _seen = 0;
-                Kept.Clear(); KeptByName.Clear();
-                _state = "list"; _wantList = true; _wantChunk = false; _startedAt = DateTime.UtcNow; _nextAt = DateTime.UtcNow;
+                Kept.Clear(); KeptByName.Clear(); _ver++;
+                _state = "list"; _wantList = true; _wantChunk = false; _startedAt = DateTime.UtcNow; _doneAt = default; _nextAt = DateTime.UtcNow;
             }
         }
 
@@ -95,19 +102,22 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (_state is "list" or "scan" or "pause") { _state = "stop"; _why = why; _wantList = _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null; }
+                if (_state is "list" or "scan" or "pause") { _state = "stop"; _why = why; _wantList = _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null; _ver++; Trim(true); }
             }
         }
 
-        /// <summary>A new career (or no career) drops what was found for the last one.</summary>
+        /// <summary>The page names the career it shows (GET ?c=): another career than the walk's drops the walk and what it found,
+        /// so one save's candidates never reach another save.</summary>
         public static void CareerIs(string career)
         {
             lock (Gate)
             {
-                if (career == null || _career == null || career == _career) return;
-                _career = null; _comps = new List<Comp>(); Kept.Clear(); KeptByName.Clear(); _state = "idle"; _why = null; _wantList = _wantChunk = false; _json = null;
+                if (string.IsNullOrEmpty(career) || _career == null || career == _career) return;
+                _career = null; _comps = new List<Comp>(); Kept.Clear(); KeptByName.Clear(); _state = "idle"; _why = null; _wantList = _wantChunk = false; _json = null; _ver++;
             }
         }
+
+        public static string Scope { get { lock (Gate) return _scope; } }
 
         public static bool WantsList { get { lock (Gate) return _wantList && DateTime.UtcNow >= _nextAt; } }
 
@@ -168,8 +178,11 @@ namespace SeasonReview
                 if (teamsInLeague >= 0) c.teams = teamsInLeague;
                 if (usedTable) c.table = true;
                 c.done += Math.Max(teamsRead, 0);
-                // nothing came back for a chunk that should have teams: this league is done (or unreadable)
-                if (teamsRead <= 0 || c.teams >= 0 && c.done >= c.teams) c.over = true;
+                // the league is done when the game's count is reached, or fewer teams came back than asked (count unknown);
+                // a chunk with no teams in the middle of a known league is asked once more before the league is left
+                if (c.teams >= 0 && c.done >= c.teams) c.over = true;
+                else if (teamsRead <= 0) { if (c.teams > 0 && c.done > 0 && !c.retried) c.retried = true; else c.over = true; }
+                else if (c.teams < 0 && teamsRead < _take) c.over = true;
                 foreach (var p in players ?? new List<LiveSnapshot.ScoutFull>())
                 {
                     _seen++; c.players++;
@@ -178,11 +191,11 @@ namespace SeasonReview
                 // freeze guard: slower chunk → fewer teams per chunk and a longer pause; slow again and again → stop
                 bool slow = worstFrameMs > SlowFrameMs;
                 if (slow) { _slowChunks++; _slowRun++; _take = Math.Max(1, _take / 2); }
-                else { _slowRun = 0; if (_take < TeamsPerChunk && worstFrameMs < SlowFrameMs / 2) _take++; }
-                if (_slowRun >= SlowStop) { _state = "stop"; _why = "slow"; _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null; return; }
+                else { _slowRun = 0; if (_take < _maxTake && worstFrameMs < SlowFrameMs / 2) _take++; }
+                _ver++; _json = null;
+                if (_slowRun >= SlowStop || worstFrameMs >= StopFrameMs) { _state = "stop"; _why = "slow"; _wantChunk = false; _doneAt = DateTime.UtcNow; Trim(true); return; }
                 _state = "scan"; _why = null;
-                _nextAt = DateTime.UtcNow.AddMilliseconds(GapMs * (slow ? 3 : 1));
-                _json = null;
+                _nextAt = DateTime.UtcNow.AddMilliseconds(GapMs * _gapMul * (slow ? 3 : 1));
             }
         }
 
@@ -196,14 +209,29 @@ namespace SeasonReview
                 if (_state == "list" || c == null) { _state = "fail"; _why = why; _wantList = false; _doneAt = DateTime.UtcNow; _json = null; return; }
                 _slowChunks++; _slowRun++; _take = Math.Max(1, _take / 2);
                 if (why == "timeout" && _take == 1 && c.done == 0) c.over = true;
-                if (_slowRun >= SlowStop) { _state = "stop"; _why = why == "timeout" ? "slow" : why; _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null; return; }
-                _nextAt = DateTime.UtcNow.AddMilliseconds(GapMs * 3); _json = null;
+                _ver++; _json = null;
+                if (_slowRun >= SlowStop) { _state = "stop"; _why = why == "timeout" ? "slow" : why; _wantChunk = false; _doneAt = DateTime.UtcNow; Trim(true); return; }
+                _nextAt = DateTime.UtcNow.AddMilliseconds(GapMs * _gapMul * 3);
             }
         }
 
         private static void Finish()
         {
-            _state = "done"; _why = null; _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null;
+            _state = "done"; _why = null; _wantChunk = false; _doneAt = DateTime.UtcNow; _json = null; _ver++;
+            Trim(true);
+        }
+
+        /// <summary>Game frames right after a chunk (the reader's clean-up, our own sorting) count for the freeze guard too.</summary>
+        public static void TailFrame(double ms)
+        {
+            lock (Gate)
+            {
+                if (_state != "scan" || ms <= SlowFrameMs) return;
+                _slowChunks++; _slowRun++; _take = Math.Max(1, _take / 2); _ver++; _json = null;
+                if (ms > _worstMs) _worstMs = ms;
+                if (_slowRun >= SlowStop || ms >= StopFrameMs) { _state = "stop"; _why = "slow"; _wantChunk = false; _doneAt = DateTime.UtcNow; Trim(true); }
+                else _nextAt = DateTime.UtcNow.AddMilliseconds(GapMs * _gapMul * 3);
+            }
         }
 
         /// <summary>The age cap, our own club, then at most <see cref="Keep"/> by a light score, shared fairly between positions.</summary>
@@ -215,6 +243,7 @@ namespace SeasonReview
             double lvl = _ownRep > 0 && c.rep > 0 ? Math.Max(0.3, Math.Min(2.0, (double)c.rep / _ownRep)) : 1.0;
             p.lvl = Math.Round(lvl, 2); p.lg = c.name; p.world = true;
             var row = new Row { p = p, score = Score(p, lvl), bucket = Bucket(p.pos) };
+            p.vsort = null;   // used for the score only, not sent to the page
             if (p.id is long id)
             {
                 if (Kept.TryGetValue(id, out var old) && old.score >= row.score) return;
@@ -226,15 +255,20 @@ namespace SeasonReview
                 if (KeptByName.TryGetValue(k, out var old) && old.score >= row.score) return;
                 KeptByName[k] = row;
             }
-            if (Kept.Count + KeptByName.Count > Keep + 200) Trim();
+            if (Kept.Count + KeptByName.Count > Keep + 200) Trim(false);
         }
 
-        /// <summary>Light score from public numbers only: rating weighted by minutes and league level, plus a little for youth.</summary>
+        /// <summary>Light score from public numbers only: rating weighted by minutes and league level, FM's value (what its
+        /// player search sorts by: the nearest public number to ability, and the only one before the season's first games;
+        /// it counts double under 450 minutes), plus a little for youth.</summary>
         internal static double Score(LiveSnapshot.ScoutFull p, double lvl)
         {
-            double rel = Math.Min(1.0, (p.minutes > 0 ? p.minutes : p.apps * 70) / 1200.0);
+            int mins = p.minutes > 0 ? p.minutes : p.apps * 70;
+            double rel = Math.Min(1.0, mins / 1200.0);
             double perf = p.rating > 0 ? (p.rating - 6.0) * 25 : 0;
-            double s = perf * rel * lvl + rel * 5 + (p.age > 0 && p.age <= 21 ? 8 : p.age > 0 && p.age <= 23 ? 4 : 0) + Math.Log(1 + lvl) * 6;
+            double val = p.vsort is double v && v > 0 ? Math.Max(0, Math.Min(20, (Math.Log10(v) - 5) * 6)) : 0;
+            double s = perf * rel * lvl + rel * 5 + (p.age > 0 && p.age <= 21 ? 8 : p.age > 0 && p.age <= 23 ? 4 : 0) + Math.Log(1 + lvl) * 6
+                + val * (mins < 450 ? 1.0 : 0.5);
             return Math.Round(s, 2);
         }
 
@@ -248,10 +282,11 @@ namespace SeasonReview
         }
 
         /// <summary>Back to <see cref="Keep"/>: each position bucket keeps its share first, the best of the rest fill up.</summary>
-        private static void Trim()
+        private static void Trim(bool always)
         {
             var all = Kept.Values.Concat(KeptByName.Values).ToList();
             if (all.Count <= Keep) return;
+            _ = always;
             var buckets = all.GroupBy(r => r.bucket).ToList();
             int share = Keep / Math.Max(6, buckets.Count);
             var keep = new HashSet<Row>();
@@ -264,12 +299,13 @@ namespace SeasonReview
         /// <summary>For GET /api/scout/world: progress, the freeze-guard numbers, and (with players=1) the kept candidates.</summary>
         public static string Json(bool players)
         {
+            string head; List<LiveSnapshot.ScoutFull> rows = null; int ver;
             lock (Gate)
             {
                 int teams = _comps.Sum(c => c.teams > 0 ? c.teams : 20), done = _comps.Sum(c => c.over ? (c.teams > 0 ? c.teams : 20) : Math.Min(c.done, c.teams > 0 ? c.teams : 20));
                 double pct = _state == "done" ? 100 : teams > 0 ? Math.Min(99.9, done * 100.0 / teams) : 0;
                 var cur = _ci < _comps.Count ? _comps[_ci] : null;
-                string head = "{\"state\":\"" + _state + "\",\"why\":" + (_why == null ? "null" : "\"" + _why + "\"")
+                head = "{\"state\":\"" + _state + "\",\"why\":" + (_why == null ? "null" : "\"" + _why + "\"")
                     + ",\"scope\":\"" + _scope + "\",\"maxAge\":" + _maxAge
                     + ",\"pct\":" + Math.Round(pct, 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"leagues\":" + _comps.Count + ",\"leaguesDone\":" + _comps.Count(c => c.over)
@@ -281,16 +317,18 @@ namespace SeasonReview
                     + ",\"chunkMs\":" + (_chunks > 0 ? Math.Round(_sumChunkMs / _chunks) : 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"at\":" + (_doneAt == default ? 0 : (long)(_doneAt - DateTime.UnixEpoch).TotalMilliseconds)
                     + ",\"started\":" + (_startedAt == default ? 0 : (long)(_startedAt - DateTime.UnixEpoch).TotalMilliseconds)
-                    + ",\"date\":" + JsonSerializer.Serialize(_gameDate, Options)
+                    + ",\"date\":" + JsonSerializer.Serialize(_gameDate, Options) + ",\"c\":" + JsonSerializer.Serialize(_career, Options)
                     + ",\"list\":" + JsonSerializer.Serialize(_comps.Select(c => new object[] { c.name, c.nation, c.rep, c.teams, c.done, c.players, c.over ? 1 : 0 }).ToList(), Options);
                 if (!players) return head + "}";
-                if (_json == null)
-                {
-                    var rows = Kept.Values.Concat(KeptByName.Values).OrderByDescending(r => r.score).Take(Keep).Select(r => r.p).ToList();
-                    _json = JsonSerializer.Serialize(rows, Options);
-                }
-                return head + ",\"players\":" + _json + "}";
+                ver = _ver;
+                if (_json != null && _jsonVer == ver) return head + ",\"players\":" + _json + "}";
+                // only the list is copied under the lock (FM's frame takes the same lock); it is written out after
+                Trim(true);
+                rows = Kept.Values.Concat(KeptByName.Values).OrderByDescending(r => r.score).Take(Keep).Select(r => r.p).ToList();
             }
+            string json = JsonSerializer.Serialize(rows, Options);
+            lock (Gate) { if (_ver == ver) { _json = json; _jsonVer = ver; } }
+            return head + ",\"players\":" + json + "}";
         }
     }
 }
