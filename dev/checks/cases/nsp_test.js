@@ -48,6 +48,26 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
         localStorage.removeItem(k); return { A, B, sel, same }; }, [nm, ODD[nm]]);
       ok('odd ' + W + ' ' + nm, r.A.n === 11 && !r.A.ov && !r.A.out && /^my:/.test(r.sel) && r.B.n === 11 && !r.B.ov && !r.B.out && r.same, JSON.stringify(r));
     }
+    // nsp-drag-v1 (jacob 12-09 '드래그로 포메 변경'): spots dragged / clicked to FM grid cells; 40 random moves stay 11 spots, no overlap, in and out of edit mode
+    const DR = await pg.evaluate(() => { const d = YG.state.data, m = YG.mods.nsp, k = YG.careerKey(d, 'nsplan'), q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      localStorage.removeItem(k); m.ui.edit = false; const sel = document.getElementById('nsForm'); sel.value = '4-2-3-1'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const meas = () => { const pt = q('.ns-pitch').getBoundingClientRect(); const R = [...document.querySelectorAll('#view-nsp .ns-slot')].map(x => x.getBoundingClientRect()); let ov = 0, out = 0;
+        for (let i = 0; i < R.length; i++) { const a = R[i]; if (a.left < pt.left - 1 || a.right > pt.right + 1 || a.top < pt.top - 1 || a.bottom > pt.bottom + 1) out++; for (let j = i + 1; j < R.length; j++) { const c = R[j]; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) ov++; } } return { n: R.length, ov, out }; };
+      const o = { bad: [] }; clk(q('[data-nsedit]')); o.form = (document.getElementById('nsForm') || {}).value; o.cells = document.querySelectorAll('#view-nsp .ns-cell').length;
+      // click move: a striker to the first free cell of the AM row
+      const h = q('[data-nsmv^="ST_"]'), from = h && h.getAttribute('data-nsmv'); clk(h); const cell = q('[data-nscell^="AM_"]'), to = cell && cell.getAttribute('data-nscell'); clk(cell); o.click = !!q('[data-nsmv="' + to + '"]') && !q('[data-nsmv="' + from + '"]');
+      // drag move
+      const h2 = q('[data-nsmv^="D_"]'), f2 = h2 && h2.getAttribute('data-nsmv'), c2 = q('[data-nscell^="DM_"]'), t2 = c2 && c2.getAttribute('data-nscell'), dt = new DataTransfer();
+      h2.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); c2.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt })); c2.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      o.drag = !!q('[data-nsmv="' + t2 + '"]') && !q('[data-nsmv="' + f2 + '"]');
+      o.gk = !q('[data-nsmv^="GK"]') && !q('[data-nscell^="GK"]') && !q('[data-nscell="ST_L"]') && !q('[data-nscell="ST_R"]');
+      let seed = 7; const rnd = n => { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); };
+      for (let i = 0; i < 40; i++) { const H = [...document.querySelectorAll('#view-nsp [data-nsmv]')], C = [...document.querySelectorAll('#view-nsp [data-nscell]')]; if (!H.length || !C.length) { o.bad.push('none ' + i); break; }
+        m.edMove(d, H[rnd(H.length)].getAttribute('data-nsmv'), C[rnd(C.length)].getAttribute('data-nscell')); m.paint(d); const r = meas(); if (r.n !== 11 || r.ov || r.out) o.bad.push(i + ':' + JSON.stringify(r)); }
+      clk(q('[data-nsedit]')); const r2 = meas(); if (r2.n !== 11 || r2.ov || r2.out) o.bad.push('after:' + JSON.stringify(r2)); o.kept = (document.getElementById('nsForm') || {}).value === o.form && !q('.ns-cell');
+      const S = JSON.parse(localStorage.getItem(k) || '{}'), sh = (S.shapes || [])[0]; o.saved = !!(sh && sh.ids && sh.ids.length === 11 && new Set(sh.ids).size === 11);
+      localStorage.removeItem(k); sel.value = 'auto'; sel.dispatchEvent(new Event('change', { bubbles: true })); return o; });
+    ok('drag ' + W, /^my:4-2-3-1 변형/.test(DR.form) && DR.cells === 13 && DR.click && DR.drag && DR.gk && !DR.bad.length && DR.kept && DR.saved, JSON.stringify(DR).slice(0, 300));
     await pg.evaluate(() => { const d = YG.state.data; if (d._lu0) { d.lineup = d._lu0; d.formation = d._fm0; delete d._lu0; delete d._fm0; } localStorage.removeItem(YG.careerKey(d, 'nsplan')); YG.mods.nsp.paint(d); });
     if (W !== 1600) { await pg.close(); continue; }
     await pg.evaluate(() => { const s = document.getElementById('nsForm'); s.value = 'auto'; s.dispatchEvent(new Event('change', { bubbles: true })); });
