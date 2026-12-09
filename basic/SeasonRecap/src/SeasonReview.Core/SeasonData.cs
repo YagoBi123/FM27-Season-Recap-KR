@@ -58,6 +58,8 @@ namespace SeasonReview
 
         /// <summary>Visible attributes (1-20) by name, e.g. "Finishing"; empty when the game gave none.</summary>
         public Dictionary<string, double> Attributes = new(StringComparer.Ordinal);
+        /// <summary>attr-range-v1: attributes FM shows as a range (masking on, not fully scouted) → [low, high]; null when all exact.</summary>
+        public Dictionary<string, int[]> AttrRange;
         /// <summary>The player-card rating this report gave (kept with the season's player history).</summary>
         public int? CardOverall;
 
@@ -943,6 +945,7 @@ namespace SeasonReview
                         ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
                         NationName = Text(p.Get("Nation.Name")),
                         Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
                     };
                     // v5.12: season numbers, contract and division for the scouting desk (each optional).
                     try
@@ -1069,6 +1072,7 @@ namespace SeasonReview
                         Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                         ContractEnd = Date(p.Get("FullContract.EndDate")),
                         Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
                         YouthTeam = label,
                     };
                     ReadYouthFields(p, player);

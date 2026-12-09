@@ -896,6 +896,8 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>attr-range-v1: attributes FM shows as a range → [low, high] (masking on); attrs then hold the midpoint.</summary>
+            public Dictionary<string, int[]> arng;
             /// <summary>sl-all-v1 / stats-probe-v1 (🌍 rows): on one of our 영입 명단 · visible season numbers.</summary>
             public bool? sl;
             public Dictionary<string, double> st;
@@ -1775,7 +1777,7 @@ namespace SeasonReview
                 contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
-                attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
+                attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
                 inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort, sl = p.Shortlisted == true ? true : (bool?)null, st = p.WorldStats,
             };

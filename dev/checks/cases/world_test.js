@@ -165,6 +165,15 @@ function players(n, clubId) {
     return { hi: Math.round(hi), lo: Math.round(lo), none: Math.round(none), n: g.length }; });
   ok('gk numbers', gk7.skip != null || (gk7.hi > gk7.lo && gk7.hi > gk7.none && gk7.none != null), JSON.stringify(gk7));
   // wd-filter-v1: 🌍 men narrowed by age / nationality; men on our 영입 명단 stay; the strip shows the filter row
+  // attr-range-v1 (PC 가림 시험: FM '13-17' shown as 15): ranged 🌍 men keep the range in text and get a '추정' grade
+  const ar = await pg.evaluate(async () => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)), ak = A.ak;
+    A.p.forEach((r, i) => { if (r[20] && i % 4 === 1) r[20] = ak.map(() => 'K').join('') + '|' + ak.map(() => 'IM').join(''); }); localStorage.setItem(k, JSON.stringify(A));
+    YG.state.scWorld = null; YG.state.scM = null; const pool = YG.scModel(d).pool.filter(x => x.src.world && x.attrR);
+    let est = 0, rows = 0; YG.scSlots(d).forEach(s => YG.scRank(d, s, 'now').forEach(r => { if (r.pl.attrR && r.ev.fit != null) { rows++; if (r.ev.estLo != null && r.ev.estLo <= r.ev.total + 0.05 && r.ev.estHi >= r.ev.total - 0.05) est++; } }));
+    const t = pool[0] ? YG.scAttrT(pool[0], ak[0]) : null; const sl = YG.scSlots(d).find(s => YG.scRank(d, s, 'now').some(r => r.pl.attrR && r.ev.fit != null)); YG.state.scTab = 'rank'; YG.state.scPurpose = 'now'; YG.state.scSlot = sl && sl.k; YG.state.scMore = true; YG.renderScout(d); await new Promise(r => setTimeout(r, 600));
+    const html = document.querySelector('#view-scout') ? document.querySelector('#view-scout').innerHTML : ''; YG.state.scMore = false; YG.state.scSlot = null;
+    return { n: pool.length, t, mid: pool[0] && pool[0].attrs[ak[0]], rows, est, shown: /추정/.test(html), rangeTxt: /9-13/.test(html) }; });
+  ok('attr ranges', ar.n > 0 && ar.t === '9-13' && ar.mid === 11 && ar.rows > 0 && ar.est === ar.rows && ar.shown, JSON.stringify(ar));
   // wd-filter-v2 (Fable 3차 #1 #4): per career; narrows only the scouting room's lists; one man keeps one grade; unknown values dropped
   const wf = await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'worldf'), S = YG.state, sl = YG.scSlots(d)[0];
     const tot = () => { const o = {}; YG.scRank(d, sl, 'now').forEach(r => { o[r.pl.key] = r.ev.total; }); return o; };
