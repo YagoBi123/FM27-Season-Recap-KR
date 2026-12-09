@@ -844,7 +844,7 @@ namespace SeasonReview
         private static Bindings.ValueChangedCallback _dayCb;
         private static Bindings.Key _dayKey;
         private static int _dayFail;
-        private static DateTime _dayLostNoted = DateTime.MinValue;
+        private static System.DateTime _dayLostNoted = System.DateTime.MinValue;
         private static Il2CppSystem.Object _dayOwner;   // its own owner (like ContinueWriter), so no read's cleanup touches it
         /// <summary>FM's day from a lasting subscription (null on the first frame after (re)binding, or when it failed).</summary>
         public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
@@ -881,7 +881,7 @@ namespace SeasonReview
                 catch (Exception)
                 {
                     _dayTree = IntPtr.Zero; _dayKey = default;
-                    if (DateTime.UtcNow - _dayLostNoted > TimeSpan.FromMinutes(10)) { _dayLostNoted = DateTime.UtcNow; Plugin.L.LogInfo("Yagobi: FM day key lost; binding again"); }
+                    if (System.DateTime.UtcNow - _dayLostNoted > System.TimeSpan.FromMinutes(10)) { _dayLostNoted = System.DateTime.UtcNow; Plugin.L.LogInfo("Yagobi: FM day key lost; binding again"); }
                     return null;
                 }
             }
