@@ -26,7 +26,12 @@
   function daysTo(d, g) { var x = Date.parse(d.gameDate), y = Date.parse(g && g.date); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function rows(d) { return d.table || []; }
   function meRow(d) { return rows(d).filter(function (r) { return r.mine; })[0] || null; }
-  function oppRow(d, g) { return rows(d).filter(function (r) { return r.team === g.opp; })[0] || null; }
+  // opp-row-v2 (PC 6.0.0 베네치아 · 토리노: '상대 분석' empty although the league table was there): the fixture's name and the table's
+  // name are not always written the same (FC, accents, spaces) → exact, then cleaned, then one name inside the other
+  function oppRow(d, g) { var R = rows(d), o = g && g.opp; if (!o) return null; var x = R.filter(function (r) { return r.team === o; })[0]; if (x) return x;
+    var cn = function (t) { return (Y.cleanName ? Y.cleanName(t) : String(t || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/\b(fc|cf|ac|afc|sc|ssc|calcio|club)\b/g, '').replace(/[^0-9a-z가-힣]/g, ''); }, k = cn(o);
+    if (!k) return null; x = R.filter(function (r) { return cn(r.team) === k; })[0]; if (x) return x;
+    if (k.length < 3) return null; var L = R.filter(function (r) { var t = cn(r.team); return t.length >= 3 && (t.indexOf(k) >= 0 || k.indexOf(t) >= 0); }); return L.length === 1 ? L[0] : null; }
   function rivalOf(d) { var r = d.extras && d.extras.rival; return r && r.team ? r : null; }
   function isDerby(d, g) { var r = rivalOf(d); return !!(r && g && (r.team === g.opp || Y.cleanName(r.team) === Y.cleanName(g.opp))); }
   function lastRes(d, n) { return (d.recent || []).slice(0, n).map(function (m) { return m.res; }); }
@@ -466,7 +471,7 @@
     return '<div class="oc">'
       + (row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formChips(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
       + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-dim">뚜렷하지 않아요</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-dim">뚜렷하지 않아요</p>') + '</div></div>'
-      + '<div class="oc-men"><h5>주의할 선수 3</h5>' + (oi.men.length ? oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') : '<span class="oc-dim">맞대결 기록이 쌓이면 나와요</span>') + '</div>'
+      + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')   // opp-row-v2: no empty '주의할 선수 3' block
       + '<p class="oc-foot">게임 화면에 보이는 순위표와 지난 맞대결 기록으로만 봐요 · 상대 포메이션은 게임이 미리 보여주지 않아서 빼요 · <button type="button" class="linkish" data-npopen="1">📰 신문으로 크게 보기</button></p></div>';
   }
   Y.mods.paper = { oppCard: oppCard, open: open, tick: tick, html: html, build: build, editionOf: editionOf, isDerby: isDerby, columnLine: columnLine, EDITIONS: EDITIONS };
