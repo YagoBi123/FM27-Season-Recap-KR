@@ -46,3 +46,7 @@ body:not([class*="ysk-sbst-"]) #sbSlim .sbh {background:#142728;color:#fff;--ink
 .tc-hero {min-height:96px}
 #tc-desk h1 {font-size:clamp(28px,2.6vw,46px)}
 .tc-strip>div {flex-wrap:wrap;overflow:visible}
+/* tc-xi-off-v1 (PC 179): positions the XI doesn't use sit in one small row under the pitch, not as empty boxes on it */
+#tc-desk .tc-off {display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+#tc-desk .tc-off span {font-size:12px;color:var(--muted);margin-inline-end:2px}
+#tc-desk .tc-off button {padding:3px 8px;font-size:12px}
