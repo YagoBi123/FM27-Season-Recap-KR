@@ -17740,7 +17740,7 @@
     P.forEach(function (ps) { if (ps === 'GK') return; if (!ps) { bad = true; return; } c[ps] = (c[ps] || 0) + 1; n++; });
     if (bad || n !== 10) return null; var g = function (k) { return c[k] || 0; };
     var cb = g('CB') + g('SW'), wb = g('LWB') + g('RWB'), D = cb + g('LB') + g('RB'), DM = g('CDM'), M = g('CM') + g('LM') + g('RM'), AM = g('CAM'), W = g('LW') + g('RW'), F = g('ST');
-    if (cb >= 3) M += wb; else D += wb;
+    if (cb >= 3) { M += wb + DM; DM = 0; } else D += wb;   // rec-shape-v3 (PC 12-09 셰필드 HT: 3 CB · 2 WB · 2 DMC read as 3-2-2-3): behind a back three the holders and wing-backs are the midfield line
     if (!AM) F += W; else AM += W;
     if (DM === 1 && M === 2 && !g('LM') && !g('RM')) { M += 1; DM = 0; }
     if (DM === 1 && M === 1 && !g('LM') && !g('RM') && AM) { DM = 2; M = 0; }   // one holder + one CM under three AMs = FM's 4-2-3-1 double pivot

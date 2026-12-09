@@ -26,6 +26,8 @@
   function onKey(d) { return Y.careerKey(d, 'htcon'); }
   function isOn(d, t) { try { return !!t && Y.loadJson(onKey(d), '') === tacSig(t); } catch (e) { return false; } }
   function fmShape(d) { return shape(d.formation) || ''; }
+  // ht-fold-v1 (PC 12-09 셰필드 HT: FM '3-4-2-1' vs lab '3-4-3' = '달라' while FM ran the lab's tactic): FM's names fold to the lab's shapes (mod-tactic formOfStr)
+  function fold(f) { f = shape(f); if (/^3-4-2-1|^3-4-1-2/.test(f)) return '3-4-3'; if (/^4-1-2-3|^4-3-3/.test(f)) return '4-3-3'; if (/^4-5-1/.test(f)) return '4-1-4-1'; if (/^5-2/.test(f)) return '5-3-2'; return f; }
   // ht-floor-v1 (툴루즈 친선 HT: '압박 기준선 낮춰' while it already stood at 낮은 블록, the lowest): when the lab's tactic is the one in
   // use, a 'lower it' tip checks the lab's own values; a setting already at the bottom is not asked to go lower.
   function tiRow(t, name) {
@@ -59,7 +61,7 @@
     var gf = +(mineHome ? m.hs : m['as']) || 0, ga = +(mineHome ? m['as'] : m.hs) || 0;
     // ht-live-shape-v1 (미들즈브러 HT: FM ran the lab 3-4-3, the sheet said '4-2-3-1 · 달라'): the men on the pitch decide, not FM's season record
     var tac = tacOf(d), S = tac && STY[tac.st] ? STY[tac.st] : null, skip = '';
-    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fs !== ls && !isOn(d, tac) && shape(Y.liveShape ? Y.liveShape(d) : '') !== ls) skip = fs + '|' + ls; if (skip) S = null; }
+    if (S) { var fs = fmShape(d), ls = shape(tac.form); if (isOff(d, tac)) skip = 'off'; else if (fs && ls && fold(fs) !== fold(ls) && !isOn(d, tac) && fold(Y.liveShape ? Y.liveShape(d) : '') !== fold(ls)) skip = fs + '|' + ls; if (skip) S = null; }
     var R = [['TotalPossession', '점유율', '%'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ExpectedGoals', 'xG', 2], ['ChancesCreated', '만든 기회'], ['Corners', '코너킥'], ['TackleCompleted', '태클 성공']]
       .map(function (r) { var a = u(r[0]), b = t(r[0]); return a == null && b == null ? null : { k: r[0], n: r[1], f: r[2], a: a || 0, b: b || 0 }; }).filter(Boolean);
     if (R.length < 3) return null;
@@ -231,7 +233,7 @@
       var T0 = tacOf(d), tn = T0 && T0.name ? String(T0.name).slice(0, 40) : 'FM 전술', fl = fixLab(tac.fm), FL = fixLog(d), done = FL.L.some(function (x) { return x.m === id; });
       SH.fix = { m: id, at: String(d.gameDate || '').slice(0, 10), t: tn, f: fl, p: String(tac.fm).slice(0, 80), h: String(tac.h || '').slice(0, 40) };
       var same = FL.L.filter(function (x) { return x.t === tn; }).slice(-8), k = same.filter(function (x) { return x.f === fl && x.m !== id; }).length;
-      fx = ' <button type="button" class="hts-did" data-htfix="1"' + (done ? ' disabled' : '') + ' title="FM에서 이 줄을 바꿨으면 눌러요 · 전술 연구실 \'하프타임에 자주 고친 것\'에 경기당 한 줄로 쌓여요">' + (done ? '✓ 적용 기록함' : '✓ 적용했어요') + '</button>';
+      fx = ' <button type="button" class="hts-did" data-htfix="1"' + (done ? ' disabled' : '') + ' title="FM에서 이 줄을 바꿨으면 눌러요 · 전술 연구실 \'하프타임에 자주 고친 것\'에 경기당 한 줄로 쌓여요">' + (done ? '✓ 바꾼 걸로 기록함' : '바꿨으면 눌러서 기록') + '</button>';
       if (k >= 2) fxRep = '<p class="hts-rep"><b>🔁 이 전술, 하프타임에 또 고치네요</b><span>최근 ' + same.length + '경기 중 ' + k + '번 \'' + esc(fl) + '\'을 바꿨어요. 경기 중 바꾼 지침은 FM이 저장하지 않아서 다음 경기엔 원래대로 돌아가요. 경기가 끝나면 FM 전술 화면에서 기본값을 바꾸고 저장하세요.</span></p>';
     } else SH.fix = null; } catch (e) { SH.fix = null; }
     var row = function (n, k, cls, b, s, i) { return '<li class="' + (cls || '') + '"><u>' + n + '</u><em>' + k + '</em><div><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + (i ? '<i>' + i + '</i>' : '') + '</div></li>'; };

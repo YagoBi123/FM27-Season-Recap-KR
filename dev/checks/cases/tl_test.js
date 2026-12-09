@@ -52,8 +52,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
     // a finished 3-4-3 (GK · 3 CB · 2 WB · 2 CM · LW RW · ST) with one sub off: positions are FM's bit masks
     const B = { GK: 1, CB: 16, RWB: 32, LWB: 64, CM: 1024, RW: 2048, LW: 4096, ST: 16384 }, mk = (ps, o) => Object.assign({ name: 'p' + Math.random(), x: { Position: B[ps] } }, o || {});
     const men = ['GK', 'CB', 'CB', 'CB', 'RWB', 'LWB', 'CM', 'CM', 'RW', 'LW', 'ST'].map(x => mk(x)).concat([mk('ST', { off: 70 })]);
-    return { n: L.length, got: out.filter(Boolean), syn: YG.recShape(d, { shape: '3-4-3' }), built: YG.recShape(d, { mineHome: true, hMen: men, aMen: [] }), bad: YG.recShape(d, { mineHome: true, hMen: men.slice(0, 9), aMen: [] }) }; });
-  ok('T8', RS.syn === '3-4-3' && RS.built === '3-4-3' && RS.bad === null && RS.got.every(x => /^\d(-\d){2,4}$/.test(x)), '경기 기록 모양: 저장된 모양 그대로 · 선수 자리로 읽으면 ' + RS.built + ' · 9명이면 ' + RS.bad + ' · 이번 시즌 ' + RS.n + '경기 중 선수 자리로 읽은 ' + RS.got.length + '경기 ' + [...new Set(RS.got)].join(' · '));
+    // PC 12-09 셰필드 HT masks: GK · 3 CB (pair bits) · RWB · 2 DMC · LWB · AMR · AML · STC = FM '3-4-2-1' = the lab's 3-4-3
+    const shf = [1, 2097168, 16, 1048592, 32, 2097280, 1048704, 64, 2048, 4096, 16384].map(n => ({ name: 'p' + n, x: { Position: n } }));
+    const sh3 = YG.recShape(d, { mineHome: false, home: 'x', hMen: [], aMen: shf });
+    return { sh3: sh3, n: L.length, got: out.filter(Boolean), syn: YG.recShape(d, { shape: '3-4-3' }), built: YG.recShape(d, { mineHome: true, hMen: men, aMen: [] }), bad: YG.recShape(d, { mineHome: true, hMen: men.slice(0, 9), aMen: [] }) }; });
+ok('T8b', RS.sh3 === '3-4-3', '셰필드 HT 선수 자리 (3 CB · 2 WB · 2 DMC · AML AMR · ST) = ' + RS.sh3 + ' (연구실 3-4-3)');
+    ok('T8', RS.syn === '3-4-3' && RS.built === '3-4-3' && RS.bad === null && RS.got.every(x => /^\d(-\d){2,4}$/.test(x)), '경기 기록 모양: 저장된 모양 그대로 · 선수 자리로 읽으면 ' + RS.built + ' · 9명이면 ' + RS.bad + ' · 이번 시즌 ' + RS.n + '경기 중 선수 자리로 읽은 ' + RS.got.length + '경기 ' + [...new Set(RS.got)].join(' · '));
   // rec-shape-v2 (PC 12-09 볼턴): men without FM's position masks → today's match reads FM's own line-up (4-1-1 under three AMs = 4-2-3-1)
   fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 20, date: '2027-10-20' })); await sleep(6000);
   const LS = await p.evaluate(() => { const d = YG.state.data, m = d.liveMatch && d.liveMatch.match; return { live: !!(m && m.live), pos: ((m && m.hMen) || []).some(x => x && x.x && x.x.Position), lu: (d.lineup || []).length, sh: YG.liveShape(d), old: YG.recShape(d, { mineHome: true, hMen: (m && m.hMen) || [], aMen: [] }) }; });
