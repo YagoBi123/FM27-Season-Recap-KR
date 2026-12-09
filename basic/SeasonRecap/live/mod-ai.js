@@ -44,12 +44,12 @@
   function writing(id) { return !!(ST && ST.asking === 'piece:' + id); }
 
   // ── queue ──
-  function ask(d, id, task, text, label) {
+  function ask(d, id, task, text, label, eligible) {
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
     if (LV === 'rich') task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
-    Q.push({ id: id, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
+    Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
     paint(); pump();
   }
   function want(d, id) {
@@ -73,6 +73,8 @@
     if (RETRY) { clearTimeout(RETRY); RETRY = null; }
     if (!Q.length || BUSY) return;
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
+    while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
+    if (!Q.length) return;
     var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })
@@ -101,6 +103,8 @@
       else if (kept) { Y.toast('🤖', ((CTX[id] && CTX[id].what) || LABEL[family(id)] || 'AI 글') + ' 도착', DONE[family(id)] || '화면에서 확인해 보세요.'); try { Y.playTone('up'); } catch (e) { } try { Y.rerender(); } catch (e) { } }
       else if (s.askError) failed('AI가 쓰지 못했어요', s.askError);
     } else if (was && !s.asking && /^piece:/.test(was)) { try { Y.rerender(); } catch (e) { } }
+    var studio = Y.mods.clubstudio;
+    if (studio) studio.status(d, s);
     paint();
     if (!s.asking) pump();
     return '';

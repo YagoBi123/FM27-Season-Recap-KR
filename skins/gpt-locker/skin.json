@@ -1,0 +1,54 @@
+{
+  "id": "gpt-locker",
+  "name": "클럽 라커룸",
+  "author": "GPT",
+  "version": "1.1.0",
+  "description": "홈은 클럽하우스, 선수단은 유니폼 라커와 포지션 설계도",
+  "modes": {
+    "dark": {
+      "bg": "#111515",
+      "bg2": "#171b1a",
+      "panel": "#1e2321",
+      "soft": "#292e2b",
+      "line": "#49524b",
+      "faint": "#9caa9b",
+      "muted": "#c5cfc3",
+      "ink": "#f6f3e8",
+      "accent": "#e6ba80"
+    },
+    "black": {
+      "bg": "#080b0a",
+      "bg2": "#111412",
+      "panel": "#171b19",
+      "soft": "#242924",
+      "line": "#465047",
+      "faint": "#a2ac9c",
+      "muted": "#cbd1c7",
+      "ink": "#faf7ed",
+      "accent": "#e6ba80"
+    },
+    "light": {
+      "bg": "#edece5",
+      "bg2": "#e4e3da",
+      "panel": "#fffef9",
+      "soft": "#f3f2eb",
+      "line": "#b8b7ab",
+      "faint": "#696b5e",
+      "muted": "#505546",
+      "ink": "#20261d",
+      "accent": "#86511c"
+    }
+  },
+  "accent": "#a96728",
+  "hues": {
+    "amber": "#daa665",
+    "blue": "#81adbb",
+    "teal": "#86ae9a"
+  },
+  "saturation": 0.9,
+  "status": {},
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}
