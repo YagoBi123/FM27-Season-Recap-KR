@@ -9304,6 +9304,7 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .ra-sts > div { min-width: 0; padding: 4px 6px; border-radius: 7px; background: var(--card, var(--bg)); }
 .ra-sts small { display: block; font-size: 10px; color: var(--muted); } .ra-sts b { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ra-scout { margin: 0; font-size: 11.5px; color: var(--muted); }
+.ra-blk { margin: 0; font-size: 12px; font-weight: 700; color: var(--uic1_14_2, #f87171); }   /* rc-blk-v1 */
 .ra-top .sq-act { position: absolute; top: 46px; right: 8px; }
 .ra-top:first-child .sq-act { top: 10px; } .ra-top:first-child .ra-hd { padding-right: 0; }
 .ra-rest .sc-row.kw.sq-row { grid-template-columns: 26px 34px minmax(0, 1fr) auto auto 44px; }

@@ -105,6 +105,10 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  // rc-blk-v1 (PC 베네치아 12-09: 비서 추천 1순위 = 매각 불가 Simeone): 비서 추천 uses the same 'blocked' rule and puts those men last
+  const rcb = await pg.evaluate(() => { const t = { mine: false, raw: { valueMin: '매각 불가' } }, u = { mine: false, raw: { injDays: 40 } }, ok = { mine: false, raw: {} }; return { f: typeof YG.scBlocked === 'function' && typeof YG.scNoSale === 'function', a: YG.scBlocked(t), b: YG.scBlocked(u), c: !YG.scBlocked(ok), n: YG.scNoSale(t) }; });
+  const rcSrc = fs.readFileSync(path.join(LIVE, 'mod-recruit.js'), 'utf8');
+  ok('recruit blocked last', rcb.f && rcb.a && rcb.b && rcb.c && rcb.n && /blkLast\(SQ\.run\(d, M2, q\)\)/.test(rcSrc) && /filter\(function \(r\) \{ return !blk\(r\.pl\); \}\)\.slice\(0, 2\)/.test(rcSrc), JSON.stringify(rcb));
   // sc-grade-v1 (release shots: pitch badge B- but row only '능력치 미확인'): an attribute-less row shows the same grade + '성적만'
   const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => [...r.querySelectorAll('.na')].some(e => /성적만/.test(e.textContent))); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
   ok('blind grade', wg.n === 0 || wg.g === wg.n, JSON.stringify(wg));
