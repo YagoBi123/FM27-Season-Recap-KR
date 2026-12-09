@@ -10149,7 +10149,10 @@
       var cw = 164, ch = 284, g = 18, best = 0.55;
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
-      var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
+      // fit-calm-v1 (GitHub #229, video: the pack box flashed bigger for 2 frames every 0.4 s): the full-size value was written
+      // again on every tick and only then shrunk to what fits; now it is written once per window size / card count, and later
+      // ticks only shrink further when something really overflows.
+      var v = best.toFixed(2), fkey = window.innerWidth + 'x' + window.innerHeight + 'x' + n; if (row.__fitKey !== fkey) { row.__fitKey = fkey; if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v); }
       // legends QA 12-03 (jacob: a 6-card pack's second row ran off the screen): the sum above trusts the window height,
       // but the pop-up box is shorter (its own max-height, the window taller than the screen). Measure what really fits
       // and shrink until the box no longer scrolls.
