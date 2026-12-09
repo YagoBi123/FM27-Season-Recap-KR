@@ -49,13 +49,18 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
               let e = c, bg = null; while (e) { const k = getComputedStyle(e).backgroundColor; const a = (k.match(/[\d.]+/g) || []); if (a.length === 3 || (a.length === 4 && +a[3] > 0.9)) { bg = rgb(k); break; } e = e.parentElement; }
               const fg = rgb(getComputedStyle(c).color); if (!bg) return null; const A = L(fg), Z = L(bg); return Math.round((Math.max(A, Z) + 0.05) / (Math.min(A, Z) + 0.05) * 10) / 10; });
             ok('contrast ' + tag, con == null || con >= 4.5, String(con));
+            // capa-qa-v1: the QA object + the [capa-qa] event-log lines
+            const qa = await pg.evaluate(() => { const q = YG.capaQa(YG.state.data); return q && { spots: q.spots.length, k: q.spots.map(s => s.k), nowKnown: q.spots.reduce((a, s) => a + s.now.known, 0), keys: Object.keys(q.spots[0] || {}) }; });
+            ok('qa object', qa && qa.spots > 0 && qa.nowKnown > 0 && ['now', 'future', 'resale', 'st'].every(k => qa.keys.includes(k)), JSON.stringify(qa));
+            await sleep(2500); const lg = fs.existsSync(path.join(RUN, 'applog.txt')) ? fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => l.includes('[capa-qa]')) : [];
+            ok('qa log', lg.length >= 2 && lg.length <= 25 && /now avgCA vs best starter/.test(lg[0]) && lg.every(l => l.length < 1500), lg.length + ' lines · ' + (lg[1] || '').slice(0, 160));
             // squad table columns (existing v5.17.5 view)
             await pg.evaluate(() => YG.navGo('squad')); await sleep(1200);
             const sq = await pg.evaluate(() => [...document.querySelectorAll('th')].map(t => t.textContent).filter(t => t === 'CA' || t === 'PA'));
             ok('squad columns', sq.length === 2, JSON.stringify(sq));
             if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'squad-dark.png') });
           }
-        } else ok('no chips when off', r.n === 0, 'n=' + r.n);
+        } else { ok('no chips when off', r.n === 0, 'n=' + r.n); ok('no qa when off', await pg.evaluate(() => YG.capaQa(YG.state.data) === null), 'null'); }
         ok('not stored ' + tag, !/"ca"|"pa"/.test(r.ws) && !/CA \d/.test(r.ws), r.ws.length + ' chars');
         await pg.close();
       }
