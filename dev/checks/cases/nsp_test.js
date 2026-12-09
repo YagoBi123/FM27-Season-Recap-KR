@@ -42,6 +42,30 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
       run('noname', d => { d.squad = (d.squad || []).concat([{ pos: 'CB' }, { name: '', pos: 'ST' }]); });
       YG.mods.nsp.paint(base); return R; });
     Object.keys(C).forEach(k => ok('data ' + k, C[k].slots === 11 && !C[k].err, JSON.stringify(C[k])));
+    // Fable 12-09 review: calendar-year leagues, FM's loan flag, English-only rules, home-grown among the 25, promotion, GK age, pinned out of place, one hole line, one calculator
+    const F = await pg.evaluate(() => { const R = {}, base = YG.state.data, cl = x => JSON.parse(JSON.stringify(x)), m = YG.mods.nsp, Y = YG;
+      const sq = d => (d.squad || []).filter(p => p && p.name);
+      try { const d = cl(base); d.season = '2027'; d.gameDate = '2027-12-05'; d.seasonComplete = true; const p = sq(d).filter(p => !p.loanedIn)[0]; p.contract = '2027-12-31'; const L = m.plan(d);
+        R.cal = L.P.tg.lab === '2028' && L.P.tg.T === '2028-01-01' && L.P.go.some(x => x.n === Y.cleanName(p.name) && x.kind === 'contract'); R.calI = L.P.tg.lab + ' ' + L.P.go.length; } catch (e) { R.calI = e.message; }
+      try { const d = cl(base); d.market = Object.assign({}, d.market, { arrivals: [] }); const ps = sq(d).filter(p => !p.keeper).slice(3, 5); ps.forEach(p => { p.loanedIn = true; p.loanFrom = '테스트 FC'; }); const L = m.plan(d);
+        R.loan = ps.every(p => L.P.go.some(x => x.n === Y.cleanName(p.name) && x.kind === 'loanback' && /테스트 FC/.test(x.why) && /임대 끝/.test(x.why))); } catch (e) { R.loan = e.message; }
+      R.lg = [Y.regLeague({ division: '스코틀랜드 프리미어십' }), Y.regLeague({ division: 'Scottish Premiership' }), Y.regLeague({ division: '러시아 프리미어 리그' }), Y.regLeague({ division: '프리미어리그' }), Y.regLeague({ division: 'Sky Bet League One' }), Y.regLeague({ division: '리그 투' }), Y.regLeague({ division: 'Premier League', nation: '이집트' })].join(',');
+      try { const d = cl(base); d.division = '스코틀랜드 프리미어십'; const h = m.html(d); R.scot = !/리그 명단 25명|자국 육성 8명/.test(h); } catch (e) { R.scot = e.message; }
+      try { const d = cl(base); d.division = '프리미어리그'; d.careerSeasons = []; d.table = []; d.training = { players: sq(d).slice(0, 3).map(p => ({ name: p.name, homeGrown: '팀에서 훈련 받은 선수(0-21)' })) }; const h = m.html(d);
+        R.hg = /비육성은 늘 17명까지/.test(h) && !/비육성은 \d+명까지/.test(h); } catch (e) { R.hg = e.message; }
+      try { const d = cl(base); d.division = '리그 원'; d.careerSeasons = [{ club: d.club, season: d.season, current: true, outcome: '승격' }]; const h = m.html(d);
+        R.promo = /다음 시즌 리그/.test(h) && /챔피언십 명단 25명/.test(h); const d2 = cl(base); d2.division = '리그 원'; d2.careerSeasons = []; d2.table = []; R.efl = /리그 원 명단 22명/.test(m.html(d2)); } catch (e) { R.promo = e.message; }
+      try { const d = cl(base); const ks = sq(d).filter(p => p.keeper); ks.forEach((p, i) => { p.age = i ? 24 : 32; p.rating = 7.2; p.card = 72; p.contract = '2030-06-30'; p.loanedIn = false; }); const L = m.plan(d), g = L.SP.filter(s => s.k === 'GK')[0];
+        R.gk = g && g.lv !== 'bad'; R.gkI = g && (g.lv + ' ' + g.why.join('/')); } catch (e) { R.gk = e.message; }
+      try { const d = cl(base), k = Y.careerKey(d, 'nsplan'), cb = m.plan(d).SP.filter(s => s.k === 'CB' && s.st)[0].st.x.n; localStorage.setItem(k, JSON.stringify({ form: 'auto', pins: { auto: { ST1: [cb, null] } } }));
+        const L = m.plan(d), st = L.SP.filter(s => s.id === 'ST1')[0]; R.pinOff = st.st.x.n === cb && st.lv !== 'good' && st.why.some(w => /원래 센터백/.test(w)); localStorage.removeItem(k); } catch (e) { R.pinOff = e.message; }
+      try { const d = cl(base); d.squad = sq(d).filter(p => Y.dkPos(p.pos) !== 'CB' || p.keeper); d.lineup = []; const h = m.html(d); R.hole = (h.match(/data-nsdone="hole-CB"/g) || []).length === 1 && /센터백 주전감 2명/.test(h); } catch (e) { R.hole = e.message; }
+      try { const d = cl(base); d.seasonComplete = true; const U = Y.dkUrgent(d), C = Y.dkCheck(d); R.one = U.nsp === 1 && U.rows.length >= C.rows.length; const d2 = cl(base); d2.seasonComplete = false; R.one = R.one && !Y.dkUrgent(d2).nsp; } catch (e) { R.one = e.message; }
+      m.paint(base); return R; });
+    ok('fable cal', F.cal === true, '캘린더 리그 → 2028, 12월 계약 끝: ' + F.calI); ok('fable loan', F.loan === true, 'loanedIn/loanFrom → 임대 끝 ' + F.loan);
+    ok('fable league', F.lg === ',,,pl,l1,l2,', 'regLeague ' + F.lg); ok('fable scot', F.scot === true, 'no English rule in Scotland'); ok('fable hg', F.hg === true, 'non-HG wording ' + F.hg);
+    ok('fable promo', F.promo === true && F.efl === true, 'promotion → 챔피언십 · EFL 22 ' + F.promo + ' ' + F.efl); ok('fable gk', F.gk === true, 'GK 33 not red: ' + F.gkI);
+    ok('fable pin', F.pinOff === true, 'pinned CB at ST warns ' + F.pinOff); ok('fable hole', F.hole === true, 'one hole line per position ' + F.hole); ok('fable one', F.one === true, 'dkUrgent follows the board after the season ' + F.one);
     // the manager's own moves
     const M = await pg.evaluate(() => { const q = s => document.querySelector('#view-nsp ' + s), clk = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })), o = {};
       const chip = q('.ns-chips [data-nsn]') || q('.ns-prs [data-nsn]'); const n = chip && chip.getAttribute('data-nsn'); o.n = n;

@@ -24,12 +24,20 @@
 
   // ── the season being planned ─────────────────────────────
   // T = the first day of the season being planned: this summer while the season is over or from May to August, else next summer.
+  // nsp-cal-v1 (Fable 12-09 ①): leagues that run by calendar year (season "2027": K리그 · MLS · 북유럽 · 일본) start on 1 January.
   function target(d) {
-    var g = String(d.gameDate || '').slice(0, 10), y = +g.slice(0, 4) || 2026, m = +g.slice(5, 7) || 7;
-    var ty = d.seasonComplete || m <= 8 ? y : y + 1;
-    if (!d.seasonComplete && m >= 7 && m <= 8) ty = y;   // pre-season: the season about to start
-    var T = ty + '-07-01', lab = String(ty).slice(2) + '/' + String(ty + 1).slice(2);
-    return { T: T, y: ty, lab: lab, g: g, pre: g >= T };
+    var g = String(d.gameDate || '').slice(0, 10), y = +g.slice(0, 4) || 2026, m = +g.slice(5, 7) || 7, se = String(d.season || '').trim();
+    var cal = /^\d{4}$/.test(se), ty, T, lab, from;
+    if (cal) {
+      var sy = +se; ty = d.seasonComplete ? sy + 1 : m <= 2 && sy === y ? y : sy + 1;
+      T = ty + '-01-01'; lab = String(ty); from = (ty - 1) + '-01-01';
+    } else {
+      ty = d.seasonComplete || m <= 8 ? y : y + 1;
+      if (!d.seasonComplete && m >= 7 && m <= 8) ty = y;   // pre-season: the season about to start
+      T = ty + '-07-01'; lab = String(ty).slice(2) + '/' + String(ty + 1).slice(2); from = (ty - 1) + '-07-01';
+    }
+    var at = function (i) { return cal ? (ty + i) + '-01-01' : (ty + i) + '-07-01'; }, labOf = function (i) { return cal ? String(ty + i) : String(ty + i).slice(2) + '/' + String(ty + i + 1).slice(2); };
+    return { T: T, y: ty, lab: lab, g: g, pre: g >= T, cal: cal, from: from, at: at, labOf: labOf };
   }
   function yrs(a, b) { var x = Date.parse(a), y = Date.parse(b); return x && y ? (y - x) / 31557600000 : 0; }
   function ageAt(p, tg) { var a = +p.age || 0; if (!a) return 0; return a + Math.max(0, Math.round(yrs(tg.g, tg.T))); }
@@ -38,8 +46,13 @@
   function people(d, S) {
     var tg = target(d), m = d.market || {}, sq = (d.squad || []).filter(function (p) { return p && p.name; });
     var pend = {}; try { pend = Y.leaveSet ? Y.leaveSet(d) : {}; } catch (e) { pend = {}; }
-    var seasonFrom = (tg.y - 1) + '-07-01';
+    var seasonFrom = tg.from;
+    // nsp-loan-v2 (Fable 12-09 ②): FM's own flag on the player first (a loan from last season or a cut list still counts), this season's arrivals list second
     var loanIn = {}; (m.arrivals || []).forEach(function (a) { if (a && a.loan && a.player && String(a.date || '') >= seasonFrom && String(a.date || '') < tg.T) loanIn[cn(a.player)] = a; });
+    // a loan signed in the last two months before T by a man with no games yet is a loan for the planned season, not one that ends
+    var late = new Date(Date.parse(tg.T) - 60 * 864e5).toISOString().slice(0, 10), fresh = {};
+    (m.arrivals || []).forEach(function (a) { if (a && a.loan && a.player && String(a.date || '') >= late && String(a.date || '') < tg.T) fresh[cn(a.player)] = 1; });
+    sq.forEach(function (p) { var n = cn(p.name); if (p.loanedIn) loanIn[n] = { club: p.loanFrom || (loanIn[n] || {}).club || '' }; if (loanIn[n] && fresh[n] && !(p.apps > 0)) delete loanIn[n]; });
     var maxM = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([1]));
     var go = [], stay = [];
     sq.forEach(function (p) {
@@ -47,7 +60,7 @@
       if (S.sell[n]) { why = '팔 예정 (내 계획)'; kind = 'sell'; }
       else if (S.pro[n] === 'loan') { why = '임대 보낼 예정 (내 계획)'; kind = 'loanout'; }
       else if (pend[n]) { why = 'FM에서 이적 합의'; kind = 'agreed'; }
-      else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = (loanIn[n].club || '원래 팀') + '(으)로 임대 복귀'; kind = 'loanback'; }
+      else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = '임대 끝 · ' + (loanIn[n].club || '원래 팀') + '(으)로'; kind = 'loanback'; }
       else if (p.contract && String(p.contract).slice(0, 10) < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
       var x = { p: p, n: n, k: p.keeper ? 'GK' : dkPos(p.pos), age: ageAt(p, tg), share: (p.minutes || 0) / maxM, kind: kind, why: why, src: 'sq', loanFrom: loanIn[n] ? loanIn[n].club : '' };
       x.key = x.share >= 0.4 || (p.card || 0) >= 70;
@@ -112,7 +125,7 @@
     var side = function (s) { return /^L/.test(s.k) ? 0 : /^R/.test(s.k) ? 2 : 1; };
     var R = {}; out.forEach(function (s) { s.row = row(s); (R[s.row] = R[s.row] || []).push(s); });
     Object.keys(R).forEach(function (r) { var L = R[r].sort(function (a, b) { return side(a) - side(b) || (a.k === 'CDM' ? 0 : a.k === 'CM' ? 1 : 2) - (b.k === 'CDM' ? 0 : b.k === 'CM' ? 1 : 2) || a.i - b.i; });
-      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 11 + i * (78 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; }); });
+      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; }); });
     // rows in use spread evenly from top to bottom (a 4-2-3-1 has no empty band where a midfield row would be)
     var used = Object.keys(R).map(Number).sort(function (a, b) { return a - b; }), Y0 = {};
     used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 8 + i * (83 / (used.length - 1)); });
@@ -139,57 +152,89 @@
       order.forEach(function (s) { if (A[s.id][j]) return; var c = by(s.k, false)[0]; if (c) { A[s.id][j] = { x: c }; used[c.n] = 1; } });
       order.forEach(function (s) { if (A[s.id][j]) return; var c = by(s.k, true)[0]; if (c) { A[s.id][j] = { x: c, near: 1 }; used[c.n] = 1; } });
     });
-    // spot verdicts
-    var med = (function () { var c = (d.squad || []).map(function (p) { return p.card || 0; }).filter(Boolean).sort(function (a, b) { return a - b; }); return c.length ? c[Math.floor(c.length * 0.5)] : 0; })();
+    var bench = Object.keys(pool).map(function (n) { return pool[n]; }).filter(function (x) { return !used[x.n]; }).sort(function (a, b) { return score(b) - score(a); });
+    // spot verdicts: the same row scorer as 스쿼드 플랜 (Y.dkRow, dk-one-v1), fed with next season's men and ages (Fable 12-09 ⑦ ⑧)
+    var asP = function (x) { var p = x.p || {}, o = {}; for (var k in p) o[k] = p[k]; o.name = x.n; o.age = x.age || p.age || 0; o.injured = false; if (x.tg && !o.rating) o.rating = 6.6; return o; };
+    var extra = function (k) { return bench.filter(function (x) { return x.k === k; }); };
+    var row1 = function (k, st, bk) { try { return Y.dkRow(k, 1, st ? [asP(st)] : [], bk.map(asP), {}, { noInj: 1 }); } catch (e) { return null; } };
     SP.forEach(function (s) {
       var st = A[s.id][0], bk = A[s.id][1], why = [], lv = 'good';
       if (!st) { lv = 'bad'; why.push('주전이 없어요'); }
       else {
-        var x = st.x, p = x.p || {};
+        var x = st.x, R = row1(s.k, x, (bk ? [bk.x] : []).concat(extra(s.k)));
         if (x.tg) why.push('영입해야 해요');
-        if (st.near) why.push('원래 ' + (DK_KO[x.k] || x.k));
-        if (x.age >= 33) { lv = 'bad'; why.push(ln(x.n) + ' ' + x.age + '세'); } else if (x.age >= 31) why.push(ln(x.n) + ' ' + x.age + '세');
+        var off = x.k && x.k !== s.k; if (off) why.push('원래 ' + (DK_KO[x.k] || x.k));
+        if (R) { lv = R.lv; R.why.forEach(function (w) { why.push(w.replace(/^주전 (\d+세)$/, ln(x.n) + ' $1')); }); }
         if (x.age && x.age <= 19) why.push(x.age + '세 어린 주전');
-        if (med && p.card && p.card < med - 8) why.push('힘이 약해요');
-        if (p.rating && (p.apps || 0) >= 10 && p.rating < 6.55) why.push('평점 ' + p.rating.toFixed(2));
-        if (!bk) why.push('백업 없음');
-        if (lv !== 'bad' && why.length) lv = 'warn';
+        if (lv === 'good' && (off || x.tg)) lv = 'warn';
+        s.score = R ? R.score : 50;
       }
       s.st = st; s.bk = bk; s.lv = lv; s.why = why;
     });
-    var bench = Object.keys(pool).map(function (n) { return pool[n]; }).filter(function (x) { return !used[x.n] && !x.yth; }).sort(function (a, b) { return score(b) - score(a); });
-    return { S: S, P: P, F: F, SP: SP, PR: PR, TG: TG, bench: bench, used: used, info: info, pool: pool };
+    // per position, for 홈 · 스카우팅 · 이적창 알림 once the season is over (app.js dkUrgent): same scorer, n = places of that position
+    var KS = []; SP.forEach(function (s) { if (KS.indexOf(s.k) < 0) KS.push(s.k); });
+    var rows = KS.map(function (k) {
+      var ss = SP.filter(function (s) { return s.k === k; }), st = ss.filter(function (s) { return s.st; }).map(function (s) { return asP(s.st.x); }), bk = ss.filter(function (s) { return s.bk; }).map(function (s) { return asP(s.bk.x); }).concat(extra(k).map(asP));
+      var R = null; try { R = Y.dkRow(k, ss.length, st, bk, {}, { noInj: 1 }); } catch (e) { R = null; }
+      return R || { k: k, need: ss.length, st: st, bk: bk, score: 0, lv: 'bad', why: [] };
+    });
+    return { S: S, P: P, F: F, SP: SP, PR: PR, TG: TG, bench: bench, used: used, info: info, pool: pool, rows: rows };
   }
 
   // ── squad registration: only rules we can read or know for sure ──
+  // nsp-rules-v2 (Fable 12-09 ③): English 25/8 only in England · home-grown counted among the 25 (over 21) · the planned season's league
+  // after a promotion or relegation · EFL squad caps as 참고 (FM 대회 규칙 화면이 최종).
+  var LG_KO = { pl: '프리미어리그', ch: '챔피언십', l1: '리그 원', l2: '리그 투' };
+  function fate(d) {
+    var cs = (d.careerSeasons || []).filter(function (c) { return c && c.club === d.club && (c.current || c.season === d.season); })[0], o = String((cs && cs.outcome) || '');
+    if (/승격|promot/i.test(o)) return 'up'; if (/강등|releg/i.test(o)) return 'down';
+    if (!d.seasonComplete) return '';
+    var me = (d.table || []).filter(function (r) { return r && r.mine; })[0] || {};
+    return me.zone === 'up' ? 'up' : me.zone === 'down' ? 'down' : me.zone === 'playoff' ? 'po' : 'stay';
+  }
   function rules(d, L) {
     var R = null; try { R = Y.regInfo(d, true); } catch (e) { R = null; } R = R || {};
     var T = d.training || {}, hgN = {}, clubN = {};
     (T.players || []).forEach(function (p) { if (!p || !p.name || !p.homeGrown || /아니|없|no|not/i.test(p.homeGrown)) return; hgN[cn(p.name)] = 1; if (/클럽|팀에서|club/i.test(p.homeGrown)) clubN[cn(p.name)] = 1; });
     var men = Object.keys(L.used).map(function (n) { return L.pool[n] || L.info[n]; }).filter(Boolean).concat(L.bench);
-    var over = men.filter(function (x) { return !x.age || x.age > 21; }), hg = men.filter(function (x) { return hgN[x.n]; }).length, cl = men.filter(function (x) { return clubN[x.n]; }).length;
-    var out = [], haveHG = Object.keys(hgN).length > 0;
-    if (R.verdict) out.push([R.bad ? 'bad' : 'good', 'FM 등록 판정', R.verdict, '지금 명단 기준이에요']);
-    if (R.pl) {
-      out.push([over.length <= 25 ? 'good' : 'bad', '리그 명단 25명 (21세 이하 빼고)', over.length + '명', over.length <= 25 ? '여유 ' + (25 - over.length) + '명' : (over.length - 25) + '명은 등록 못 해요']);
-      if (haveHG) out.push([hg >= 8 ? 'good' : 'warn', '자국 육성 8명', hg + '명', hg >= 8 ? '채웠어요' : '모자라면 25명 중 비육성은 ' + (17 + hg) + '명까지']);
+    var over = men.filter(function (x) { return !x.age || x.age > 21; }), u21 = men.length - over.length;
+    var hg = over.filter(function (x) { return hgN[x.n]; }).length, cl = over.filter(function (x) { return clubN[x.n]; }).length;
+    var out = [], haveHG = Object.keys(hgN).length > 0, eng = '';
+    try { eng = Y.regLeague ? Y.regLeague(d) : (R.pl ? 'pl' : ''); } catch (e) { eng = ''; }
+    // the planned season's league
+    var F = fate(d), nxt = eng, UP = { l2: 'l1', l1: 'ch', ch: 'pl' }, DN = { pl: 'ch', ch: 'l1', l1: 'l2' };
+    if (eng && F === 'up') nxt = UP[eng] || eng; else if (eng && F === 'down') nxt = DN[eng] || '';
+    if (F === 'up' || F === 'down') out.push(['info', '다음 시즌 리그', nxt && LG_KO[nxt] ? LG_KO[nxt] : (F === 'up' ? '승격' : '강등'), (F === 'up' ? '승격' : '강등') + '해서 다음 시즌 규정이 달라져요' + (nxt ? ' · 아래는 ' + LG_KO[nxt] + ' 기준' : ' · FM 대회 규칙 화면에서 확인')]);
+    else if (F === 'po') out.push(['warn', '다음 시즌 리그', '플레이오프', '결과에 따라 규정이 달라요 · 아래는 지금 리그 기준']);
+    if (R.verdict && F !== 'up' && F !== 'down') out.push([R.bad ? 'bad' : 'good', 'FM 등록 판정', R.verdict, '지금 명단 기준이에요']);
+    var est = ' · 나이는 다음 시즌 추정 (생일에 따라 한 살 다를 수 있어요)';
+    if (nxt === 'pl') {
+      var cap = haveHG ? 17 + Math.min(8, hg) : 25;
+      out.push([over.length <= cap ? 'good' : 'bad', '리그 명단 25명 (21세 이하 빼고)', over.length + ' / ' + cap + '명', (over.length <= cap ? '여유 ' + (cap - over.length) + '명' : (over.length - cap) + '명은 등록 못 해요') + est]);
+      if (haveHG) out.push([hg >= 8 ? 'good' : 'warn', '자국 육성 8명 (25명 안에서)', hg + '명', hg >= 8 ? '채웠어요' : '비육성은 늘 17명까지 · 육성이 ' + hg + '명이면 명단이 ' + (17 + hg) + '명으로 줄어요']);
+    } else if (nxt === 'ch') {
+      out.push([over.length <= 25 ? 'good' : 'warn', '챔피언십 명단 25명 (참고)', over.length + '명', (over.length <= 25 ? '여유 ' + (25 - over.length) + '명' : (over.length - 25) + '명 많아요') + ' · 21세 이하 빼고 · FM 대회 규칙 화면에서 확인' + est]);
+    } else if (nxt === 'l1' || nxt === 'l2') {
+      out.push([over.length <= 22 ? 'good' : 'warn', LG_KO[nxt] + ' 명단 22명 (참고)', over.length + '명', (over.length <= 22 ? '여유 ' + (22 - over.length) + '명' : (over.length - 22) + '명 많아요') + ' · 21세 이하 빼고 · FM 대회 규칙 화면에서 확인' + est]);
     }
     if (R.euro) {
       out.push([over.length <= 25 ? 'good' : 'warn', 'UEFA A명단 25명', over.length + '명', '21세 이하 클럽 육성은 B명단으로']);
       if (haveHG) out.push([cl >= 4 ? 'good' : 'warn', 'UEFA 클럽 육성 4명', cl + '명', cl >= 4 ? '채웠어요' : '못 채운 만큼 명단 자리가 줄어요']);
     }
-    if (!R.pl && !R.euro) out.push(['info', '이 리그 명단 규정', '–', '야고비가 읽을 수 없는 규정이에요 · FM 대회 규칙 화면에서 확인']);
-    if (haveHG && !R.pl) out.push(['info', '육성 선수', hg + '명', '클럽 육성 ' + cl + '명 · 컵 · 대륙 대회 규정에 써요']);
+    if (!nxt && !R.euro) out.push(['info', '이 리그 명단 규정', '–', '야고비가 읽을 수 없는 규정이에요 · FM 대회 규칙 화면에서 확인']);
+    if (haveHG && nxt !== 'pl') out.push(['info', '육성 선수 (21세 넘는)', hg + '명', '클럽 육성 ' + cl + '명 · 컵 · 대륙 대회 규정에 써요']);
     out.push(['info', '외국인 · 워크퍼밋', '–', '야고비가 읽지 못해요 · 새 선수는 FM 영입 화면에서 확인']);
-    var sz = over.length + men.filter(function (x) { return x.age && x.age <= 21; }).length;
-    out.push([sz < 20 ? 'warn' : sz > 30 ? 'warn' : 'good', '계획 인원 (규정 아님)', sz + '명', sz < 20 ? '시즌을 버티기엔 적어요 (보통 22~28명)' : sz > 30 ? '많아요 · 못 뛰는 선수가 불만을 가져요' : '알맞아요']);
+    var sz = men.length;
+    out.push([sz < 20 ? 'warn' : sz > 30 ? 'warn' : 'good', '계획 인원 (규정 아님)', sz + '명', (sz < 20 ? '시즌을 버티기엔 적어요 (보통 22~28명)' : sz > 30 ? '많아요 · 못 뛰는 선수가 불만을 가져요' : '알맞아요') + ' · 21세 이하 ' + u21 + '명 포함']);
     return out;
   }
 
   // ── to-do list for the window ────────────────────────────
   function todos(d, L, RU) {
     var out = [], S = L.S, bad = L.SP.filter(function (s) { return s.lv === 'bad'; }), noBk = L.SP.filter(function (s) { return s.st && !s.bk; });
-    bad.forEach(function (s) { out.push({ id: 'hole-' + s.k, lv: 'bad', t: (DK_KO[s.k] || s.k) + ' 주전감 1명', s: s.why.join(' · '), b: ['scout', '스카우팅에서 ' + s.k + ' 찾기'] }); });
+    var hk = []; bad.forEach(function (s) { if (hk.indexOf(s.k) < 0) hk.push(s.k); });
+    hk.forEach(function (k) { var ss = bad.filter(function (s) { return s.k === k; }), empty = ss.filter(function (s) { return !s.st; }).length, wy = []; ss.forEach(function (s) { s.why.forEach(function (w) { if (wy.indexOf(w) < 0) wy.push(w); }); });
+      out.push({ id: 'hole-' + k, lv: 'bad', t: (DK_KO[k] || k) + (empty ? ' 주전감 ' + empty + '명' : ' 보강 ' + ss.length + '명'), s: wy.join(' · '), b: ['scout', '스카우팅에서 ' + (DK_KO[k] || k) + ' 찾기'] }); });
     var nb = {}; noBk.forEach(function (s) { if (!bad.some(function (b) { return b.k === s.k; })) nb[s.k] = 1; }); var nbk = Object.keys(nb);
     if (nbk.length) out.push({ id: 'bk-' + nbk.join(''), lv: 'warn', t: '백업 ' + nbk.length + '자리', s: nbk.map(function (k) { return DK_KO[k] || k; }).join(' · ') + ' · 유망주나 싼 선수로 채워도 돼요', b: ['scout', '후보 보기'] });
     var ce = L.P.go.filter(function (x) { return x.kind === 'contract' && x.key; });
@@ -210,12 +255,19 @@
     var tag = x.tg ? '<em class="ns-new">영입</em>' : x.back ? '<em class="ns-ret">↩</em>' : x.yth ? '<em class="ns-yo">유</em>' : '';
     return '<span class="ns-chip' + (cls ? ' ' + cls : '') + (UI.sel === x.n ? ' sel' : '') + '" draggable="true" data-nsn="' + esc(x.n) + '" title="' + esc(x.n) + (x.age ? ' · ' + x.age + '세' : '') + ' — 끌어서 자리에 놓거나, 누른 다음 자리를 눌러요">' + tag + '<b>' + esc(ln(x.n)) + '</b>' + (x.age ? '<small>' + x.age + '</small>' : '') + (extra || '') + '</span>';
   }
+  // the spot's header has room for a few letters: short words there, the whole reason on hover and in the to-do list
+  function shortWhy(s) {
+    var w = s.why[0] || '', x = s.st && s.st.x;
+    if (/^원래 /.test(w) && x && x.k) return '원래 ' + x.k;
+    if (/세$/.test(w) && x && w.indexOf(ln(x.n)) === 0) return w.slice(ln(x.n).length).trim() + (s.why[1] ? ' +' + (s.why.length - 1) : '');
+    return ({ '믿을 백업 없음': '백업 약함', '주전이 없어요': '주전 없음', '영입해야 해요': '영입 필요' })[w] || w;
+  }
   function slotHtml(s) {
     var line = function (j) {
       var a = j ? s.bk : s.st, x = a && a.x;
       return '<div class="ns-ln' + (j ? ' bk' : '') + '" data-nsslot="' + s.id + '" data-nsj="' + j + '">' + (x ? chip(x, a.pin ? '<i class="ns-x" data-nsun="' + s.id + '|' + j + '" title="자동으로 되돌리기">×</i>' : '', a.pin ? 'pin' : '') : '<span class="ns-empty">' + (j ? '백업 없음' : '비어 있음') + '</span>') + '</div>';
     };
-    return '<div class="ns-slot lv-' + s.lv + '" style="left:' + s.x + '%;top:' + s.y + '%"><div class="ns-sp"><b>' + s.k + '</b><i class="ns-dot ' + s.lv + '"></i><small>' + esc(s.why[0] || '') + '</small></div>' + line(0) + line(1) + '</div>';
+    return '<div class="ns-slot lv-' + s.lv + '" style="left:' + s.x + '%;top:' + s.y + '%"><div class="ns-sp"><b title="' + esc(DK_KO[s.k] || s.k) + '">' + s.k + '</b>' + (s.why.length ? '<small class="' + s.lv + '" title="' + esc(s.why.join(' · ')) + '">' + esc(shortWhy(s)) + '</small>' : '<i class="ns-dot ' + s.lv + '"></i>') + '</div>' + line(0) + line(1) + '</div>';
   }
   function kpis(d, L) {
     var m = d.market || {}, P = L.P, bad = L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn = L.SP.filter(function (s) { return s.lv === 'warn'; }).length;
@@ -227,10 +279,10 @@
     var cell = function (cls, l, v, s) { return '<div class="ns-k' + (cls ? ' ' + cls : '') + '"><small>' + l + '</small><b>' + v + '</b><em>' + s + '</em></div>'; };
     return '<div class="ns-kpis">'
       + cell('hero', '이번 여름 꼭 할 것', '구멍 <span class="bad">' + bad + '</span> · 주의 <span class="warn">' + warn + '</span>', worst ? esc((DK_KO[worst.k] || worst.k) + ' · ' + worst.why.slice(0, 2).join(' · ')) : '모든 자리가 든든해요')
-      + cell('', '떠나는 선수', P.go.length + '명', [c.contract ? '계약 끝 ' + c.contract : '', c.loanback ? '임대 복귀 ' + c.loanback : '', c.agreed ? '이적 합의 ' + c.agreed : '', c.sell ? '팔 예정 ' + c.sell : '', c.loanout ? '임대 보냄 ' + c.loanout : ''].filter(Boolean).join(' · ') || '없어요')
+      + cell('', '떠나는 선수', P.go.length + '명', [c.contract ? '계약 끝 ' + c.contract : '', c.loanback ? '임대 끝 ' + c.loanback : '', c.agreed ? '이적 합의 ' + c.agreed : '', c.sell ? '팔 예정 ' + c.sell : '', c.loanout ? '임대 보냄 ' + c.loanout : ''].filter(Boolean).join(' · ') || '없어요')
       + cell('', '돌아오는 선수', P.back.length + '명', '임대 갔던 선수')
       + cell('', '남는 선수', stayN + '명', '평균 나이 ' + nowAvg + ' → ' + avg(P.stay.concat(P.back)))
-      + cell('', '쓸 수 있는 돈', esc(m.transferBudget || m.transferBudgetNext || '–'), m.wageLeft ? '주급 여유 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
+      + cell('', '쓸 수 있는 돈', esc((d.seasonComplete && m.transferBudgetNext) || m.transferBudget || m.transferBudgetNext || '–'), m.wageLeft ? '주급 여유 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
       + '</div>';
   }
   function goList(d, L) {
@@ -245,14 +297,14 @@
       + grp('내가 팔 · 임대 보낼 선수', (g.sell || []).concat(g.loanout || []).map(function (x) { return row(x, tb(x, true, '취소', x.kind === 'sell' ? 'data-nssell' : 'data-nsloanx')); }))
       + grp('남기기로 한 선수', kept.map(function (x) { return row(x, tb(x, true, '취소', 'data-nskeep')); }))
       + grp('돌아오는 선수', P.back.map(function (x) { var at = L.SP.filter(function (s) { return (s.st && s.st.x.n === x.n) || (s.bk && s.bk.x.n === x.n); })[0]; return row(x, at ? '<span class="ns-tag good">' + esc(at.k) + (at.st && at.st.x.n === x.n ? ' 주전' : ' 백업') + '</span>' : x.k ? '<span class="ns-tag good">' + esc(x.k) + '</span>' : '<span class="ns-tag" title="FM이 이 선수 포지션을 알려 주지 않았어요. 아래 칩을 경기장 자리로 끌어 놓아요.">끌어서 자리 정하기</span>'); }));
-    return '<div class="card ns-card"><h3>떠나는 · 돌아오는 선수<small>' + esc(L.P.tg.lab) + ' 시작 기준</small></h3>' + (h || '<p class="ns-none">떠나거나 돌아오는 선수가 없어요.</p>') + '</div>';
+    return '<div class="card ns-card ns-a-go"><h3>떠나는 · 돌아오는 선수<small>' + esc(L.P.tg.lab) + ' 시작 기준</small></h3>' + (h || '<p class="ns-none">떠나거나 돌아오는 선수가 없어요.</p>') + '</div>';
   }
   function poolCard(d, L) {
     var bench = L.bench, tg = L.TG.filter(function (x) { return !L.used[x.n]; });
     var b = bench.length ? bench.map(function (x) { return chip(x, '<i class="ns-sm" data-nssell="' + esc(x.n) + '" title="팔 예정으로">팔기</i>'); }).join('') : '<span class="ns-none">모두 자리가 있어요</span>';
     var t = tg.length ? tg.map(function (x) { return chip({ n: x.n, age: x.age, tg: 1, p: { id: x.id, name: x.n } }, x.src === 'my' ? '<i class="ns-sm" data-nsdel="' + esc(x.n) + '">지우기</i>' : '<small class="ns-pk">' + esc(x.k || '') + '</small>'); }).join('') : '<span class="ns-none">스카우팅 보드에 올린 선수가 여기 나와요</span>';
-    var form = UI.addOpen ? '<div class="ns-add"><input id="nsAddN" placeholder="선수 이름" maxlength="40"><select id="nsAddK">' + ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'].map(function (k) { return '<option value="' + k + '">' + k + ' ' + (DK_KO[k] || '') + '</option>'; }).join('') + '</select><input id="nsAddA" type="number" min="15" max="40" placeholder="나이"><button type="button" class="ns-btn main" data-nsaddok="1">넣기</button></div>' : '';
-    return '<div class="card ns-card"><h3>자리 밖 선수 · 영입 후보<small>끌어서 경기장 자리에 놓아요</small></h3>'
+    var form = UI.addOpen ? '<div class="ns-add"><input id="nsAddN" placeholder="선수 이름" maxlength="40"><select id="nsAddK">' + ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'].map(function (k) { return '<option value="' + k + '">' + k + ' ' + (DK_KO[k] || '') + '</option>'; }).join('') + '</select><input id="nsAddA" type="number" min="15" max="40" placeholder="나이"><button type="button" class="ns-btn main" data-nsaddok="1">넣기</button>' + (UI.msg ? '<small class="ns-msg warn">' + esc(UI.msg) + '</small>' : '') + '</div>' : '';
+    return '<div class="card ns-card ns-a-pool"><h3>자리 밖 선수 · 영입 후보<small>끌어서 경기장 자리에 놓아요</small></h3>'
       + '<div class="ns-grp">남는데 자리가 없는 선수</div><div class="ns-chips">' + b + '</div>'
       + '<div class="ns-grp">영입 후보 <button type="button" class="ns-lnk" data-nsadd="1">+ 직접 넣기</button><button type="button" class="ns-lnk" data-nsgo="scout">스카우팅 ›</button></div>' + form + '<div class="ns-chips">' + t + '</div></div>';
   }
@@ -268,14 +320,14 @@
   }
   function todoCard(d, L, TD) {
     var S = L.S, n = TD.filter(function (t) { return S.done[t.id]; }).length;
-    return '<div class="card ns-card"><h3>이번 여름 할 일<small>' + n + ' / ' + TD.length + '</small></h3>' + (TD.length ? TD.map(function (t) {
+    return '<div class="card ns-card ns-a-td"><h3>이번 여름 할 일<small>' + n + ' / ' + TD.length + '</small></h3>' + (TD.length ? TD.map(function (t) {
       var ok = !!S.done[t.id];
       return '<div class="ns-td' + (ok ? ' ok' : '') + '"><button type="button" class="ns-box" data-nsdone="' + esc(t.id) + '" aria-label="했어요"></button><div><b class="' + t.lv + '">' + esc(t.t) + '</b><small>' + esc(t.s) + '</small>' + (t.b ? '<button type="button" class="ns-btn' + (t.lv === 'bad' ? ' main' : '') + '" data-nsgo="' + esc(t.b[0]) + '">' + esc(t.b[1]) + ' →</button>' : '') + '</div></div>';
     }).join('') : '<p class="ns-none">할 일이 없어요. 이대로 다음 시즌을 맞아도 돼요.</p>') + '</div>';
   }
   function rulesCard(d, RU) {
     var IC = { good: '✔', warn: '!', bad: '✖', info: 'i' };
-    return '<div class="card ns-card"><h3>등록 규정 체크<small>이 계획대로면 · 최종 확인은 FM 등록 화면</small></h3>' + RU.map(function (r) {
+    return '<div class="card ns-card ns-a-ru"><h3>등록 규정 체크<small>이 계획대로면 · 최종 확인은 FM 등록 화면</small></h3>' + RU.map(function (r) {
       return '<div class="ns-ru"><i class="ns-ri ' + r[0] + '">' + IC[r[0]] + '</i><div><b>' + esc(r[1]) + '</b><small>' + esc(r[3]) + '</small></div><em class="' + r[0] + '">' + esc(r[2]) + '</em></div>';
     }).join('') + '</div>';
   }
@@ -284,11 +336,11 @@
     var rows = L.SP.map(function (s) {
       var x = s.st && s.st.x, p = x && x.p || {}, ce = String(p.contract || '').slice(0, 10);
       return '<tr><th>' + s.k + '</th><td>' + (x ? esc(ln(x.n)) : '<span class="bad">비어 있음</span>') + '</td>' + yrs3.map(function (i) {
-        if (!x) return '<td class="c bad">–</td>'; var a = x.age ? x.age + i : 0, end = ce && ce < (tg.y + i) + '-07-01' && i > 0, cls = end ? 'bad' : a >= 33 ? 'bad' : a >= 31 ? 'warn' : 'good';
+        if (!x) return '<td class="c bad">–</td>'; var a = x.age ? x.age + i : 0, end = ce && ce < tg.at(i) && i > 0, cls = end ? 'bad' : a >= 33 ? 'bad' : a >= 31 ? 'warn' : 'good';
         return '<td class="c ' + cls + '">' + (end ? '계약 끝' : a ? a + '세' : '–') + '</td>';
       }).join('') + '</tr>';
     }).join('');
-    return '<table class="ns-3"><tr><th></th><th>주전</th>' + yrs3.map(function (i) { return '<th class="c">' + String(tg.y + i).slice(2) + '/' + String(tg.y + i + 1).slice(2) + '</th>'; }).join('') + '</tr>' + rows + '</table><p class="ns-foot">계약 끝 = 그 시즌 시작 전에 계약이 끝나요 (재계약하면 바뀌어요)</p>';
+    return '<table class="ns-3"><tr><th></th><th>주전</th>' + yrs3.map(function (i) { return '<th class="c">' + tg.labOf(i) + '</th>'; }).join('') + '</tr>' + rows + '</table><p class="ns-foot">계약 끝 = 그 시즌 시작 전에 계약이 끝나요 (재계약하면 바뀌어요)</p>';
   }
 
   function html(d) {
@@ -298,7 +350,7 @@
     var pitch = '<div class="card ns-card ns-pc"><h3>' + esc(L.P.tg.lab) + ' 우리 자리<small>윗줄 = 주전 · 아랫줄 = 백업</small></h3>'
       + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
       + '<div class="ns-pitch">' + L.SP.map(slotHtml).join('') + '</div>'
-      + '<p class="ns-foot">↩ 임대 복귀 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
+      + '<p class="ns-foot">↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
     var fold = function (id, t, body) { var o = !!UI.fold[id]; return '<div class="ns-fold' + (o ? ' open' : '') + '"><button type="button" data-nsfold="' + id + '">' + (o ? '▾ ' : '▸ ') + t + '</button>' + (o ? '<div class="ns-fb">' + body + '</div>' : '') + '</div>'; };
     return '<div class="ns-wrap"><p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
       + kpis(d, L)
@@ -314,6 +366,7 @@
     var v = document.getElementById('view-nsp'); if (!v) return;
     var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>다음 시즌 준비판을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
     if (v._nsh !== h) { v.innerHTML = h; v._nsh = h; v._yagobiHtml = null; }
+    try { var S1 = load(d); if (!S1.seen) { S1.seen = 1; save(d, S1); } } catch (e) { }
   }
   function put(d, slot, j, n) {
     var S = load(d), F = formNeed(d, S), P = (S.pins[F.f] = S.pins[F.f] || {});
@@ -336,7 +389,7 @@
     if ((b = t.closest('[data-nsdone]'))) { S = load(d); var id = b.getAttribute('data-nsdone'); if (S.done[id]) delete S.done[id]; else S.done[id] = 1; save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsdel]'))) { S = load(d); var n4 = b.getAttribute('data-nsdel'); S.add = S.add.filter(function (a) { return cn(a.n) !== n4; }); save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nsadd]'))) { UI.addOpen = !UI.addOpen; paint(d); return; }
-    if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
+    if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); var L0 = planM(d); if (L0.info[cn(nm)] || L0.pool[cn(nm)]) { UI.msg = cn(nm) + '은(는) 이미 계획에 있어요. 경기장이나 아래 목록에서 끌어 놓아요.'; paint(d); return; } UI.msg = ''; S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
     if ((b = t.closest('[data-nsfold]'))) { var f = b.getAttribute('data-nsfold'); UI.fold[f] = !UI.fold[f]; paint(d); return; }
     if ((b = t.closest('[data-nssel]'))) { UI.sel = null; paint(d); return; }
     if ((b = t.closest('[data-nsgo]'))) { var g = b.getAttribute('data-nsgo'); try { if (g === 'scout' && Y.state) { Y.state.scTab = 'rank'; } Y.navGo(g); } catch (er) { } return; }
@@ -345,6 +398,7 @@
   });
   document.addEventListener('change', function (e) { var t = e.target; if (!t || t.id !== 'nsForm' || !S0.d) return; var S = load(S0.d); S.form = t.value || 'auto'; save(S0.d, S); paint(S0.d); });
   document.addEventListener('dragstart', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsn]'); if (!t) return; try { e.dataTransfer.setData('text/plain', t.getAttribute('data-nsn')); e.dataTransfer.effectAllowed = 'move'; } catch (er) { } });
+  document.addEventListener('dragend', function () { [].forEach.call(document.querySelectorAll('#view-nsp .ns-ln.over'), function (x) { x.classList.remove('over'); }); });
   document.addEventListener('dragover', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsslot]'); if (!t) return; e.preventDefault(); [].forEach.call(document.querySelectorAll('#view-nsp .ns-ln.over'), function (x) { if (x !== t) x.classList.remove('over'); }); t.classList.add('over'); });
   document.addEventListener('drop', function (e) { var t = e.target && e.target.closest && e.target.closest('#view-nsp [data-nsslot]'); if (!t || !S0.d) return; e.preventDefault(); var n = ''; try { n = e.dataTransfer.getData('text/plain'); } catch (er) { } if (n) put(S0.d, t.getAttribute('data-nsslot'), t.getAttribute('data-nsj'), n); });
 
@@ -363,42 +417,47 @@
       + '.ns-hint{color:var(--acc);font-weight:700}'
       + '.ns-pitch{position:relative;height:640px;border-radius:10px;background:repeating-linear-gradient(180deg,rgba(46,140,90,.20) 0 56px,rgba(46,140,90,.12) 56px 112px);border:1px solid rgba(46,140,90,.45);overflow:hidden}'
       + '.ns-pitch:before{content:"";position:absolute;left:50%;top:-56px;width:140px;height:112px;margin-left:-70px;border:2px solid rgba(255,255,255,.10);border-radius:50%}.ns-pitch:after{content:"";position:absolute;left:50%;bottom:0;width:210px;height:64px;margin-left:-105px;border:2px solid rgba(255,255,255,.10);border-bottom:0}'
-      + '.ns-slot{position:absolute;z-index:2;width:clamp(104px,19.5%,144px);transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 6px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
+      + '.ns-slot{position:absolute;z-index:2;width:clamp(104px,19.3%,150px);transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 6px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
       + '.ns-slot.lv-bad{border-color:var(--bad);box-shadow:0 0 0 2px rgba(229,96,79,.25)}.ns-slot.lv-warn{border-color:var(--warn)}'
-      + '.ns-sp{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);min-width:0;white-space:nowrap}.ns-sp b{font-weight:900;color:var(--ink);flex:none}.ns-sp small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
+      + '.ns-sp{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);min-width:0;white-space:nowrap}.ns-sp b{font-weight:900;color:var(--ink);flex:none}.ns-sp small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:600}'
       + '.ns-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)}.ns-dot.bad{background:var(--bad)}.ns-dot.warn{background:var(--warn)}'
       + '.ns-ln{margin-top:3px;min-height:24px;border-radius:6px;display:flex;align-items:center;cursor:pointer}.ns-ln.bk{opacity:.85}.ns-ln.over{outline:2px dashed var(--acc);outline-offset:1px}.ns-ln .ns-chip{width:100%}'
-      + '.ns-empty{font-size:11.5px;color:var(--faint);padding:0 5px}.ns-slot.lv-bad .ns-ln:not(.bk) .ns-empty{color:var(--bad);font-weight:700}'
+      + '.ns-empty{font-size:12px;color:var(--faint);padding:0 5px}.ns-slot.lv-bad .ns-ln:not(.bk) .ns-empty{color:var(--bad);font-weight:700}'
       + '.ns-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:3px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;cursor:grab;user-select:none}'
-      + '.ns-chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}.ns-chip small{color:var(--muted);font-size:11px;flex:none}.ns-chip.pin{border-color:rgba(var(--acc-rgb,122,31,43),.8)}.ns-chip.sel{background:rgba(var(--acc-rgb,122,31,43),.25);border-color:var(--acc)}'
-      + '.ns-chip em{font-style:normal;font-size:10px;font-weight:900;padding:0 4px;border-radius:4px;flex:none}.ns-new{background:rgba(240,178,60,.2);color:var(--warn)}.ns-ret{color:var(--ok)}.ns-yo{background:rgba(63,191,127,.18);color:var(--ok)}'
-      + 'b.ns-new,b.ns-yo{font-size:10.5px;padding:0 4px;border-radius:4px}'
+      + '.ns-chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}.ns-chip small{color:var(--muted);font-size:12px;flex:none}.ns-chip.pin{border-color:rgba(var(--acc-rgb,122,31,43),.8)}.ns-chip.sel{background:rgba(var(--acc-rgb,122,31,43),.25);border-color:var(--acc)}'
+      + '.ns-chip em{font-style:normal;font-size:12px;font-weight:900;padding:0 4px;border-radius:4px;flex:none}.ns-new{background:rgba(240,178,60,.2);color:var(--warn)}.ns-ret{color:var(--ok)}.ns-yo{background:rgba(63,191,127,.18);color:var(--ok)}'
+      + 'b.ns-new,b.ns-yo{font-size:12px;padding:0 4px;border-radius:4px}'
       + '.ns-x{font-style:normal;margin-left:auto;color:var(--faint);padding:0 3px;cursor:pointer}.ns-x:hover{color:var(--bad)}'
-      + '.ns-sm{font-style:normal;font-size:10.5px;color:var(--faint);border-left:1px solid var(--line);padding-left:4px;cursor:pointer}.ns-sm:hover{color:var(--bad)}.ns-pk{color:var(--faint)}'
+      + '.ns-sm{font-style:normal;font-size:12px;color:var(--faint);border-left:1px solid var(--line);padding-left:4px;cursor:pointer}.ns-sm:hover{color:var(--bad)}.ns-pk{color:var(--faint)}'
       + '.ns-chips{display:flex;flex-wrap:wrap;gap:6px}'
       + '.ns-grp{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 4px}.ns-grp:first-of-type{margin-top:2px}'
       + '.ns-it{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hair)}.ns-it:last-child{border-bottom:0}.ns-it .face{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}.ns-it>div{min-width:0;flex:1}'
-      + '.ns-it b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-it small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.ns-it b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-it small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.ns-tg,.ns-btn,.ns-lnk{border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;white-space:nowrap;cursor:pointer}.ns-tg.on{background:rgba(63,191,127,.15);border-color:var(--ok);color:var(--ok)}'
-      + '.ns-lnk{color:var(--muted);border-radius:999px;font-size:11.5px;padding:2px 9px}.ns-grp .ns-lnk:first-of-type{margin-left:auto}'
+      + '.ns-lnk{color:var(--muted);border-radius:999px;font-size:12px;padding:2px 9px}.ns-grp .ns-lnk:first-of-type{margin-left:auto}'
       + '.ns-btn{display:inline-block;margin-top:5px}.ns-btn.main{background:var(--warn);border-color:var(--warn);color:#1a1300}'
-      + '.ns-tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--soft);color:var(--muted);white-space:nowrap}.ns-tag.good{background:rgba(63,191,127,.15);color:var(--ok)}.ns-tag.warn{background:rgba(240,178,60,.15);color:var(--warn)}.ns-tag.info{background:rgba(91,156,240,.15);color:var(--uic9_14_1,#5b9cf0)}'
+      + '.ns-tag{font-size:12px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--soft);color:var(--muted);white-space:nowrap}.ns-tag.good{background:rgba(63,191,127,.15);color:var(--ok)}.ns-tag.warn{background:rgba(240,178,60,.15);color:var(--warn)}.ns-tag.info{background:rgba(91,156,240,.15);color:var(--uic9_14_1,#5b9cf0)}'
       + '.ns-td{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--hair)}.ns-td:last-child{border-bottom:0}.ns-td>div{min-width:0}.ns-td b{display:block;font-size:13.5px}.ns-td small{display:block;font-size:12px;color:var(--muted);line-height:1.45}.ns-td.ok b,.ns-td.ok small{text-decoration:line-through;opacity:.6}'
       + '.ns-box{width:18px;height:18px;flex:none;border:2px solid var(--line);border-radius:5px;background:transparent;margin-top:1px;padding:0;cursor:pointer}.ns-td.ok .ns-box{background:var(--ok);border-color:var(--ok)}'
-      + '.ns-ru{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hair)}.ns-ru:last-child{border-bottom:0}.ns-ru>div{flex:1;min-width:0}.ns-ru b{display:block;font-size:13px}.ns-ru small{display:block;font-size:11.5px;color:var(--muted)}.ns-ru em{font-style:normal;font-weight:800;font-size:13px;white-space:nowrap}'
-      + '.ns-ri{font-style:normal;width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;background:var(--soft);color:var(--muted)}.ns-ri.good{background:rgba(63,191,127,.18);color:var(--ok)}.ns-ri.warn{background:rgba(240,178,60,.18);color:var(--warn)}.ns-ri.bad{background:rgba(229,96,79,.18);color:var(--bad)}'
+      + '.ns-ru{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hair)}.ns-ru:last-child{border-bottom:0}.ns-ru>div{flex:1;min-width:0}.ns-ru b{display:block;font-size:13px}.ns-ru small{display:block;font-size:12px;color:var(--muted)}.ns-ru em{font-style:normal;font-weight:800;font-size:13px;white-space:nowrap}'
+      + '.ns-ri{font-style:normal;width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:var(--soft);color:var(--muted)}.ns-ri.good{background:rgba(63,191,127,.18);color:var(--ok)}.ns-ri.warn{background:rgba(240,178,60,.18);color:var(--warn)}.ns-ri.bad{background:rgba(229,96,79,.18);color:var(--bad)}'
       + '.ns-prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:4px 16px}.ns-pr{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--hair);min-width:0}'
-      + '.ns-pw{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.ns-seg button{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:700;padding:3px 7px;cursor:pointer}.ns-seg button.on{background:rgba(var(--acc-rgb,122,31,43),.3);color:var(--ink)}'
+      + '.ns-pw{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.ns-seg button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:3px 7px;cursor:pointer}.ns-seg button.on{background:rgba(var(--acc-rgb,122,31,43),.3);color:var(--ink)}'
       + '.ns-add{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.ns-add input,.ns-add select{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12.5px;min-width:0}.ns-add input#nsAddN{flex:1 1 140px}.ns-add input#nsAddA{width:64px}'
       + '.ns-fold>button{width:100%;text-align:left;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px dashed var(--line);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}.ns-fold.open>button{border-style:solid}.ns-fb{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:10px 14px}'
       + '.ns-3{border-collapse:collapse;width:100%;max-width:720px}.ns-3 th,.ns-3 td{font-size:12.5px;padding:5px 8px;border-bottom:1px solid var(--hair);text-align:left}.ns-3 th{color:var(--muted)}.ns-3 .c{text-align:center}'
-      + '.ns-foot{margin:6px 0 0;font-size:11.5px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
-      + '@container nsp (max-width:1560px){.ns-main{grid-template-columns:minmax(560px,1.3fr) minmax(0,1fr)}.ns-main>.ns-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}}'
-      + '@container nsp (max-width:1020px){.ns-main{grid-template-columns:1fr}.ns-main>.ns-col:last-child{grid-template-columns:1fr}.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
+      + '.ns-msg{flex-basis:100%;font-size:12px}html[data-theme="light"] .ns-pitch:before,html[data-theme="light"] .ns-pitch:after{border-color:rgba(20,60,40,.28)}html[data-theme="light"] .ns-pitch{border-color:rgba(30,110,70,.55)}'
+      + '.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
+      + '@container nsp (max-width:1560px){.ns-main{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr);grid-template-areas:"p td" "p go" "ru pool";grid-template-rows:auto 1fr auto}.ns-main>.ns-col{display:contents}.ns-pc{grid-area:p}.ns-a-td{grid-area:td}.ns-a-go{grid-area:go}.ns-a-ru{grid-area:ru}.ns-a-pool{grid-area:pool}.ns-slot .ns-chip small{display:none}}'
+      + '@container nsp (max-width:1020px){.ns-main{grid-template-columns:1fr;grid-template-areas:"td" "p" "go" "ru" "pool";grid-template-rows:auto}.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
     document.head.appendChild(c);
   }
 
   // home line / other modules: counts without drawing
-  function counts(d) { try { var L = plan(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab }; } catch (e) { return null; } }
-  Y.mods.nsp = { paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, plan: plan, spots: spots, formNeed: formNeed };
+  // one plan per data version + saved plan (home line and dkUrgent ask often)
+  var MEMO = { k: '', L: null };
+  function planM(d) { var raw = ''; try { raw = localStorage.getItem(key(d)) || ''; } catch (e) { } var k = (d.version || '') + '|' + (d.gameDate || '') + '|' + key(d) + '|' + raw.length + '|' + raw.slice(-40); if (MEMO.k !== k || MEMO.d !== d) { MEMO.L = plan(d); MEMO.k = k; MEMO.d = d; } return MEMO.L; }
+  function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
+  function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
+  Y.mods.nsp = { paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed };
 })();
