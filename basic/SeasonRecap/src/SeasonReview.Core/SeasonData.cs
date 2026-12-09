@@ -1316,6 +1316,15 @@ namespace SeasonReview
                         p.LoanClub = deal.OtherClub;
                     }
                 }
+                // loan-out-field-v1 (PC 12-10 Venezia 4/14: 스쿼드 44명 with Oristanio · Casas · Compagnon, who were out on loan - Oristanio
+                // scored for Torino against us - and 36 on another read): the departures list is the whole league's, at most 80 rows, so
+                // by April a January loan can fall outside it. The player's own 'loan club' (FM's profile shows it) says it too.
+                if (!p.LoanedOut && p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom) && !string.IsNullOrWhiteSpace(p.LoanClubName) && p.LoanClubName != data.Club
+                    && !data.Arrivals.Any(a => a.Player == p.Name && a.Loan))
+                {
+                    p.LoanedOut = true;
+                    p.LoanClub = p.LoanClubName;
+                }
                 p.JoinedMidSeason = !p.LoanedOut && lateArrivals.Contains(p.Name);
             }
         }
