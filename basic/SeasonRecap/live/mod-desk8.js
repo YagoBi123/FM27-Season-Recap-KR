@@ -192,7 +192,7 @@
     var sq = {}; (d.squad || []).forEach(function (p) { sq[cn(p.name)] = p; });
     var men = (mineHome ? m.hMen : m.aMen) || [], played = {}; men.forEach(function (p) { if (p && p.name) played[cn(p.name)] = 1; });
     var on = men.filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && !p.red; }).slice(0, 11).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: nm(+p.cond) && p.cond != null ? +p.cond : null, y: !!p.yellow, r: p.rating != null ? +p.rating : null }; });
-    var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cn(p.name)]; }).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: p.cond != null && nm(+p.cond) ? +p.cond : null }; });
+    var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cn(p.name)]; }).map(function (p) { var q = sq[cn(p.name)] || {}; return { n: cn(p.name), pos: q.pos || p.pos || '', cond: p.cond != null && nm(+p.cond) ? +p.cond : q.cond != null && nm(+q.cond) ? +q.cond : null }; });   // bench-cond-v1: FM's bench rows carry no condition on the PC → the squad's (same as the 후보 list)
     return { on: on, bench: bench };
   }
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }

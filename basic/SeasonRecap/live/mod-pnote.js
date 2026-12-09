@@ -422,10 +422,15 @@
   // A rule = from which minute + our score situation + one number to show; once a match each, ahead of the random pool. Reads the
   // same ≥15 s old numbers as every other card (no spoilers). Store 'yagobi.pnote.my' { L: [{ from, sit, show, on }] }.
   var MY_SIT = { any: ['언제든', '지금 볼 숫자'], lead1: ['한 골 차 리드', '한 골 차, 잠가야 할 시간'], lead: ['이기고 있을 때', '리드 지키는 중'], level: ['동점일 때', '동점, 한 골이 갈라요'], behind1: ['한 골 차로 질 때', '한 골이면 따라가요'], behind: ['지고 있을 때', '따라가야 할 시간'] };
+  // my-flow-v1 (PC 181: highlight mode jumps minutes, so a flow point exactly 10′ back within 3′ is often missing and the rule never fired):
+  // take the newest kept point 7–14′ back, else the oldest one at least 5′ back, and say how many minutes it really covers.
+  function myBack(c) { var o = c.old; if (!o || o.min == null) return null; var K = Object.keys(S.flow).map(Number).filter(function (k) { return k <= o.min - 5; }); if (!K.length) return null;
+    var w = K.filter(function (k) { return k >= o.min - 14 && k <= o.min - 7; }), k = w.length ? Math.max.apply(null, w) : Math.max.apply(null, K.filter(function (x) { return x >= o.min - 14; }).concat([-1])); if (k < 0) k = Math.max.apply(null, K);
+    return { a: S.flow[k], o: o, n: Math.max(1, o.min - k) }; }
   var MY_SHOW = {
-    oppShots10: ['최근 10분 상대 슈팅', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var n = Math.max(0, (o.th.TotalShots || 0) - (a.th.TotalShots || 0)); return [n + '회', '최근 10분 상대 슈팅 <em>' + n + '회</em>']; }],
-    ourShots10: ['최근 10분 우리 슈팅', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var n = Math.max(0, (o.us.TotalShots || 0) - (a.us.TotalShots || 0)); return [n + '회', '최근 10분 우리 슈팅 <em>' + n + '회</em>']; }],
-    corners10: ['최근 10분 코너킥', function (c) { var a = c.flowAt(c.min - 10), o = c.old; if (!a || !o) return null; var x = Math.max(0, (o.us.Corners || 0) - (a.us.Corners || 0)), y = Math.max(0, (o.th.Corners || 0) - (a.th.Corners || 0)); return [x + ' : ' + y, '최근 10분 코너킥 우리 <em>' + x + '</em> : 상대 <em>' + y + '</em>']; }],
+    oppShots10: ['최근 10분 상대 슈팅', function (c) { var b = myBack(c); if (!b) return null; var n = Math.max(0, (b.o.th.TotalShots || 0) - (b.a.th.TotalShots || 0)); return [n + '회', '최근 ' + b.n + '분 상대 슈팅 <em>' + n + '회</em>']; }],
+    ourShots10: ['최근 10분 우리 슈팅', function (c) { var b = myBack(c); if (!b) return null; var n = Math.max(0, (b.o.us.TotalShots || 0) - (b.a.us.TotalShots || 0)); return [n + '회', '최근 ' + b.n + '분 우리 슈팅 <em>' + n + '회</em>']; }],
+    corners10: ['최근 10분 코너킥', function (c) { var b = myBack(c); if (!b) return null; var x = Math.max(0, (b.o.us.Corners || 0) - (b.a.us.Corners || 0)), y = Math.max(0, (b.o.th.Corners || 0) - (b.a.th.Corners || 0)); return [x + ' : ' + y, '최근 ' + b.n + '분 코너킥 우리 <em>' + x + '</em> : 상대 <em>' + y + '</em>']; }],
     oppSot: ['상대 유효슈팅', function (c) { var v = stat(c, 'ShotsOnTarget', 0); return v == null ? null : [v + '회', '오늘 상대 유효슈팅 <em>' + v + '회</em>']; }],
     xg: ['기대 득점 (xG)', function (c) { var p = pair(c, 'ExpectedGoals'); return p ? [f2(p[0]) + ' : ' + f2(p[1]), '기대 득점 우리 <em>' + f2(p[0]) + '</em> : 상대 <em>' + f2(p[1]) + '</em>'] : null; }],
     yel: ['경고 받은 우리 선수', function (c) { var L = Object.keys(S.yel || {}).filter(function (n) { return !c.gone[n] && !(S.red || {})[n]; }).map(ln); return [L.length + '명', L.length ? '경고 안고 뛰는 중: <em>' + E(L.slice(0, 3).join(' · ')) + '</em>' + (L.length > 3 ? ' 외 ' + (L.length - 3) + '명' : '') : '경고 받은 우리 선수 <em>없음</em>']; }]
