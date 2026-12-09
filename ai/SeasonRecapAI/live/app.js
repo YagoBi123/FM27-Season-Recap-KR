@@ -11488,7 +11488,7 @@
       + '<div class="cd-set-g"><b>' + G[1] + '</b><span>세트 등급</span></div>'
       + '<div class="cd-set-n"><div><b>' + nk + '</b><span>스페셜 종류</span></div><div><b>' + stars + '</b><span>레벨 별 합계</span></div><div><b>' + prints + '</b><span>한정판</span></div></div>'
       + (nx && !done ? '<p class="cd-set-nx">' + nx[1] + '까지 스페셜 종류 ' + (nx[0] - nk) + '개 더</p>' : '') + '</div>'
-      + (rep ? '<div class="cd-set-r"><span>' + (done ? '올해의 카드' : '지금 1위 후보') + '</span>' + cardHtml(rep, S, { small: true }) + '<b>' + esc(lastName(rep.n)) + '</b><small>' + esc(line || CARD_T[rep.t].ko) + '</small></div>' : '') + '</div>';
+      + (rep ? '<div class="cd-set-r"><span>' + (done ? '올해의 카드' : '올해의 카드 후보') + '</span>' + cardHtml(rep, S, { small: true }) + '<b>' + esc(lastName(rep.n)) + '</b><small>' + esc(line || CARD_T[rep.t].ko) + '</small></div>' : '') + '</div>';
   }
   function cardBackHtml(d, c) {
     try {
