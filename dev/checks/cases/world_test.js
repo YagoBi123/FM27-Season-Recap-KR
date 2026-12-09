@@ -105,6 +105,9 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  // sc-grade-v1 (release shots: pitch badge B- but row only '능력치 미확인'): an attribute-less row shows the same grade + '성적만'
+  const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => /능력치 미확인/.test(r.textContent)); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
+  ok('blind grade', wg.n === 0 || wg.g === wg.n, JSON.stringify(wg));
   // sc-tune-2/3: 미래 유망주 = 24세까지; a weak young man (score < 50, or ≤17 with fit < 45 unless 🎯) goes after the stronger ones
   const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 24).length; const low = x => x.ev.total < 50 || (x.pl.age && x.pl.age <= 17 && (x.ev.fit == null || x.ev.fit < 45) && !(x.pl.src && x.pl.src.focus)); const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(low), is = m.map(x => !low(x)).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
   ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));

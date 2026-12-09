@@ -15817,7 +15817,7 @@
     var pl = row.pl, ev = row.ev, why = scWhy(d, row), fit = ev.fit != null ? Math.round(ev.fit) : null, cur = fit != null && row.up != null ? fit - row.up : null, gv = scGradeVs(row.up, cur);
     return '<div class="sc-r2' + (dim ? ' dim' : '') + '" data-scp="' + esc(pl.key) + '"><b class="no">' + (dim ? '–' : i + 1) + '</b>' + scFace(pl, 'face')
       + '<div class="who"><b>' + esc(pl.name) + (pl.clubId != null ? clubLogo(pl.clubId) : '') + '</b><small>' + scSub(pl) + '</small></div>'
-      + '<div class="fit" title="막대 = 전술 맞춤 · 흰 줄 = 지금 주전">' + (fit != null ? '<i class="bar"><u style="width:' + fit + '%"></u>' + (cur != null ? '<s style="left:' + Math.max(0, Math.min(100, cur)) + '%"></s>' : '') + '</i><span class="gd">' + scGradeHtml(scPick(row, purpose || 'now')) + (gv ? '<em class="' + gv.cls + '" title="' + esc(gv.tip) + '">' + esc(gv.t) + '</em>' : '') + '</span>' : '<span class="na">능력치 미확인</span>') + '</div>'
+      + '<div class="fit" title="막대 = 전술 맞춤 · 흰 줄 = 지금 주전">' + (fit != null ? '<i class="bar"><u style="width:' + fit + '%"></u>' + (cur != null ? '<s style="left:' + Math.max(0, Math.min(100, cur)) + '%"></s>' : '') + '</i><span class="gd">' + scGradeHtml(scPick(row, purpose || 'now')) + (gv ? '<em class="' + gv.cls + '" title="' + esc(gv.tip) + '">' + esc(gv.t) + '</em>' : '') + '</span>' : (ev.total != null ? '<span class="gd">' + scGradeHtml(scPick(row, purpose || 'now')) + '<em class="na" title="능력치를 아직 못 봐서 성적 · 몸값으로만 매긴 등급이에요 · 스카우트를 보내면 정확해져요">성적만 · 능력치 미확인</em></span>' : '<span class="na">능력치 미확인</span>')) + '</div>'
       + '<div class="mo">' + esc(scMoneyText(pl)) + '<small>' + (pl.raw.wageText || pl.wageOdd ? '주급 ' + esc(scWageText(pl)) : '') + '</small></div>'
       + '<div class="chips">' + scChips(d, pl, ev, 5) + '</div>' + (why ? '<p class="why">' + esc(why) + '</p>' : '') + '</div>';
   }
@@ -15943,7 +15943,7 @@
     var pick = scAssign(d, slots, purpose), html = '', LX = scLabX(d); state.scPick = pick;
     scLayout(slots).forEach(function (o) {
       var s = o.s, best = pick[s.k][o.i], st = s.st[o.i] ? lastName(s.st[o.i].name) : '주전 없음';
-      html += '<button type="button" class="sc-slot ' + s.lv + (sel === s.k ? ' on' : '') + (o.w <= 19 ? ' tight4' : o.w <= 23 ? ' tight' : '') + '" data-scslot="' + s.k + '" style="left:' + o.x + '%;top:' + o.y.toFixed(1) + '%" title="' + esc((best ? best.pl.name + ' ' + scGrade(scPick(best, purpose)) + ' 등급 · ' : '') + '지금 주전 ' + st) + '">' + (LX && LX.ab(s.k, o.i) ? '<i class="sx-labi">' + esc(LX.ab(s.k, o.i)) + '</i>' : '<i>' + s.k + '</i>')
+      html += '<button type="button" class="sc-slot ' + s.lv + (sel === s.k ? ' on' : '') + (o.w <= 19 ? ' tight4' : o.w <= 23 ? ' tight' : '') + '" data-scslot="' + s.k + '" style="left:' + o.x + '%;top:' + o.y.toFixed(1) + '%" title="' + esc((best ? best.pl.name + ' ' + scGrade(scPick(best, purpose)) + ' 등급' + (best.ev.fit == null ? ' (성적만 · 능력치 미확인)' : '') + ' · ' : '') + '지금 주전 ' + st) + '">' + (LX && LX.ab(s.k, o.i) ? '<i class="sx-labi">' + esc(LX.ab(s.k, o.i)) + '</i>' : '<i>' + s.k + '</i>')
         + (best ? '<em class="scg-' + scGrade(scPick(best, purpose)).charAt(0) + '">' + scGrade(scPick(best, purpose)) + '</em>' + scFace(best.pl, 'face') + '<b>' + esc(lastName(best.pl.name)) + '</b>' : '<span class="sc-none">후보 없음</span>') + '<small>' + esc(st) + '</small></button>';
     });
     return '<div class="sc-pitch">' + html + '</div>';
