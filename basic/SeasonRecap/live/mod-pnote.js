@@ -407,7 +407,7 @@
   }
   function ctxOf(d, m, mh, min) {
     var c = { d: d, m: m, mh: mh, min: min, oppName: H.cleanName(mh ? m.away : m.home), old: null, gone: {}, onPitch: {}, facts: S.facts };
-    var sp = { hs: 0, as: 0 }; try { sp = H.spoilSc(m); } catch (e) { } c.sc = { us: mh ? sp.hs : sp.as, th: mh ? sp.as : sp.hs };
+    var sp = { hs: 0, as: 0 }; try { sp = H.spoilSc(m, 1); } catch (e) { } c.sc = { us: mh ? sp.hs : sp.as, th: mh ? sp.as : sp.hs };
     c.U = { n: H.cleanName(d.club || (mh ? m.home : m.away)), s: sh(mh ? m.home : m.away), col: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#2a5bdc' };
     c.T = { n: c.oppName, s: sh(mh ? m.away : m.home), col: '#8b97ab' };
     var t = Date.now(); for (var i = 0; i < S.sbuf.length; i++) if (t - S.sbuf[i].t >= 15000) c.old = S.sbuf[i]; if (!c.old) c.old = null;
@@ -453,7 +453,7 @@
       if (!S.seen[n]) { S.seen[n] = 1; S.q.push({ k: 'sub_in', name: n, at: now }); }
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
-    try { var sp = H.spoilSc(m), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
+    try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
       if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1];
         if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); } else S.q.push({ k: 'goal_them', at: now - 20000 }); S.gl = gl; }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }

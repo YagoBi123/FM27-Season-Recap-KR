@@ -8959,6 +8959,9 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .gmd>div>.card,.gmd>div>.mtc-review{margin:0}
 .gmd>div>:last-child{flex:1 1 auto}
 .gmd-nolast{grid-template-columns:minmax(0,1fr);grid-template-areas:"a"}
+/* gmd-gap-v1 (jacob 12-09 맨스필드 1-1 FT: ~400px empty under '방금 끝난 경기'): the tall left column spread its height over both rows,
+   so the scoreboard row grew; the scoreboard row now fits its content and the bottom row takes the rest */
+.gmd:not(.gmd-nolast):not(.gmd-rep){grid-template-rows:auto 1fr}
 .gmd-top{margin-bottom:10px!important;padding:6px 12px!important}
 .gmd-top span b{color:var(--text)}
 .gmd .gm-lasth{display:none}

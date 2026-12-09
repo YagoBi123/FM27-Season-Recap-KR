@@ -72,6 +72,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', gdat
     if (W !== 1600) { await pg.close(); continue; }
     await pg.evaluate(() => { const s = document.getElementById('nsForm'); s.value = 'auto'; s.dispatchEvent(new Event('change', { bubbles: true })); });
     // odd data never breaks the board
+    // bo-now-v1: before season end the board opens on 지금 시즌 · 보강 (mod-nspnow.js, lazy) → load it first, it must hold the same 11 spots
+    await pg.evaluate(() => new Promise(r => { if (YG.mods.nspnow) return r(); YG.loadMod('nspnow', r); setTimeout(r, 4000); }));
     const C = await pg.evaluate(() => { const R = {}, base = YG.state.data, cl = x => JSON.parse(JSON.stringify(x)), m = YG.mods.nsp;
       const run = (k, f) => { try { const d = cl(base); f(d); const h = m.html(d); R[k] = { slots: (h.match(/class="ns-slot /g) || []).length, err: /그리지 못했/.test(h) }; } catch (e) { R[k] = { err: e.message }; } };
       run('base', d => { }); run('empty', d => { d.squad = []; d.lineup = []; }); run('nomarket', d => { delete d.market; delete d.youth; delete d.training; delete d.injuries; });

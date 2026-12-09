@@ -304,7 +304,17 @@
   function roleAb(k) { return FM_AB[k] || AB_FIX[k] || (Y.SC_ROLES[k] ? String(k).replace(/^n_/, '').toUpperCase() : '–'); }
   function fmAb(k) { return FM_AB[k] ? ' (' + FM_AB[k] + ')' : ''; }
   function roleName(k, short) { var r = Y.SC_ROLES[k]; if (!r) return k || '–'; var n = r[0]; return short ? n.replace(/\s*\(공격 시\)/, '') : n; }
+  // tac-fr-memo-v1 (GPT 2차 ② 렉: coming back to 홈 after the tactic module loaded froze 0.6–1.5 s with a 1,000-man list): recommend()
+  //   runs every style × formation, and each slot walked the whole scouting list through fitRole. A role's fit only depends on the man's
+  //   attributes, so it is kept per attributes object for the one task that asks (dropped right after: no memory kept between draws).
+  var FR = null;
   function fitRole(pl, rk) {
+    if (!pl.attrs) return null;
+    if (typeof WeakMap !== 'function' || typeof pl.attrs !== 'object') return fitRole0(pl, rk);
+    if (!FR) { FR = new WeakMap(); setTimeout(function () { FR = null; }, 0); }
+    var m = FR.get(pl.attrs); if (!m) FR.set(pl.attrs, m = {}); if (!Object.prototype.hasOwnProperty.call(m, rk)) m[rk] = fitRole0(pl, rk); return m[rk];
+  }
+  function fitRole0(pl, rk) {
     var r = Y.SC_ROLES[rk]; if (!r || !pl.attrs) return null;
     var acc = 0, tw = 0, ex = 0;
     [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
