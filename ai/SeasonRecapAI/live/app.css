@@ -11083,7 +11083,7 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .gsroot.gt-slim .gt.gbc .gt-side::before{top:11px;bottom:12px}.gsroot.gt-slim .gt.gbc .gt-side{padding-left:14px;padding-right:14px}
 /* label-v1 (jacob 12-10 00:36 KST "상단 디자인은 방송라벨처럼"): plum card with a cut corner, an arrow-shaped club-colour label (English caps + Korean under it), big value;
    goal strip = minute over GOAL, a thin divider, scorer and score. Shared look with the scoreboard thread's label cards. */
-.gt.gbc{background:#1e0f1a!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.gs.gs-live.gt.gbc{background:#1e0f1a!important;border-color:rgba(255,255,255,.18)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}.gs.gs-live.gt.gbc.pin{border-color:var(--ga)!important}
 .gt .gt-tab s{display:none}
 .gt.gbc .gt-tab{width:112px;padding:0 16px 3px 14px;gap:3px;background:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16)),var(--cub,var(--cu,#5b2a86));clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}
 .gt.gbc .gt-tab s{display:block;order:0;text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.6px;color:#fff;white-space:nowrap;line-height:1.1}
@@ -11091,7 +11091,7 @@ html.ov-glass #ovFan .ov-fan .ovf-rl .fc-m.don{background:#1d1708!important}html
 .gt.gbc .gt-tab u{font-size:13px}
 .gt.gbc .gt-mid{padding-left:12px}
 .gt.gbc.nar .gt-tab{width:104px;padding-left:10px;padding-right:15px}.gt.gbc.nar .gt-tab s{letter-spacing:.2px}.gsroot.gt-slim .gt.gbc .gt-tab{width:104px;padding-left:10px;padding-right:15px;gap:1px}.gsroot.gt-slim .gt.gbc .gt-tab s{letter-spacing:.2px}.gsroot.gt-slim .gt.gbc .gt-tab b{font-size:13px}
-.gsroot.gt-slim .gt.gbc{clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.gsroot.gt-slim .gs.gs-live.gt.gbc{clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
 .gsroot.gt-on .gs.gl:not(.gs-live){border-radius:8px!important;box-shadow:inset 0 0 0 2px #f4b324;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
 .gsroot.gt-on .gs.gl.tc.bad:not(.gs-live),.gsroot.gt-on .gs.gl.bad:not(.gs-live){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 5px 0 0 #8d879c}
 .gsroot.gt-on .gs.gl:not(.gs-live) .min{flex-direction:column;gap:1px;min-width:84px;padding:0 10px 2px 14px;background:none!important;clip-path:none;color:#fff!important;font-size:26px;line-height:1;position:relative}
