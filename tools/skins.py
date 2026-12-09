@@ -15,7 +15,7 @@ import json, math, os, re, sys, shutil, collections
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
-CLUB_DESIGNS = {'gpt-locker', 'gpt-fanzine', 'gpt-draftdesk', 'gpt-plus', 'gpt-matchposter'}
+CLUB_DESIGNS = {'gpt-locker', 'gpt-fanzine', 'gpt-matchposter'}   # jacob 12-09: GPT 3개 (포스터 · 팬진 · 라커룸)
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
 MAX_SKINS = 4            # jacob 12-09: 진열장 · 작전판 · 유리 · 전광판 (+ GPT 구단 콘셉트 스킨 4개는 CLUB_DESIGNS 로 따로, jacob '지피티 버전 그대로')
 MAX_CSS = 40 * 1024      # skin.css 크기 한도

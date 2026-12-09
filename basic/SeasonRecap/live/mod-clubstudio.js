@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   const Y=window.YG, e=Y.esc;
-  const styles={'gpt-locker':'클럽 라커룸','gpt-fanzine':'일요일 축구 팬진','gpt-draftdesk':'영입 회의 테이블','gpt-plus':'야고비 기본 플러스'};
+  const styles={'gpt-locker':'클럽 라커룸','gpt-fanzine':'일요일 축구 팬진','gpt-matchposter':'매치 포스터'};
   const choices={material:{oak:'따뜻한 원목',steel:'차가운 금속',archive:'빛바랜 기록실'},pattern:{solid:'단색',band:'사선 띠',stripe:'세로 줄무늬',hoops:'가로 줄무늬'},focus:{next:'다음 경기',depth:'보강 자리',youth:'유소년',race:'순위 경쟁'},density:{normal:'여유롭게',compact:'보조 모니터용 촘촘하게'}};
   let current=null;
   const key=d=>Y.careerKey(d,'clubskin');

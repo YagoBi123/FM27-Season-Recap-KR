@@ -1359,7 +1359,7 @@
       var cp = clubLook.profile;
       html = '<div class="locker-home"><div><small>' + esc(d.season || '') + ' / CLUBHOUSE</small><h2>' + esc(cp && cp.title || d.club || '클럽 라커룸') + '</h2></div><button type="button" class="ghost" data-locker-open>선수단 라커룸 ↗</button></div>' + html;
     }
-    if (/^(gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(design) && !gameLive(d) && !state.noClub)
+    if (design === 'gpt-fanzine' && !gameLive(d) && !state.noClub)
       html = modPiece('clubdesk', 'front', [d, design]) + html;
     if (design === 'gpt-matchposter' && !gameLive(d) && !state.noClub)
       html = modPiece('matchposter', 'cover', [d]) + html;
@@ -4108,8 +4108,8 @@
   window.addEventListener('storage', function (e) {
     if (e.key === clubLook.key && state.data) syncClubSkin(state.data, true);
   });
-  var UISK_GONE = { 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'claude-app': 'default', 'gpt-ember': 'default', 'gpt-paper': 'default', 'gpt-today-briefing': 'default' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
-  function uiSkinWant() { if (clubLook && clubLook.profile) return /^(gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(clubLook.profile.skin) ? clubLook.profile.skin : 'gpt-locker'; try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
+  var UISK_GONE = { 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'gpt-plus': 'gpt-matchposter', 'gpt-draftdesk': 'gpt-matchposter', 'claude-app': 'default', 'gpt-ember': 'default', 'gpt-paper': 'default', 'gpt-today-briefing': 'default' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
+  function uiSkinWant() { if (clubLook && clubLook.profile) return /^(gpt-fanzine|gpt-matchposter)$/.test(clubLook.profile.skin) ? clubLook.profile.skin : 'gpt-locker'; try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
   function uiSkinOff(id, why, keep) {
     var l = $('uiskinCss'); if (l) l.remove();
     if (document.documentElement.getAttribute('data-uiskin') === id) document.documentElement.removeAttribute('data-uiskin');
@@ -23830,7 +23830,7 @@
   });
   window.addEventListener('yagobi:uiskin', function (e) {
     if (!state.data || isOverlay || isMini) return;
-    var clubDesign = /^(gpt-locker|gpt-fanzine|gpt-draftdesk|gpt-plus|gpt-matchposter)$/.test(e.detail.id);
+    var clubDesign = /^(gpt-locker|gpt-fanzine|gpt-matchposter)$/.test(e.detail.id);
     if (!clubDesign && !document.querySelector('#view-squad .ylk, #view-now .locker-home, #view-now .ycfront, #view-now .mp-cover, #view-squad .mp-squad')) return;
     state.dirty = state.dirty || {};
     state.dirty.now = state.dirty.squad = true;
