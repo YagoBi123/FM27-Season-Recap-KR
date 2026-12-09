@@ -10878,6 +10878,7 @@ html[data-theme="light"] .scg-S { color: var(--uic2_11_1, #92600a); } html[data-
 .sc-r2 .fit span.gd { display: flex; flex-direction: column; align-items: flex-start; min-width: 66px; line-height: 1.15; } .sc-r2 .fit span.gd b.scg { font-size: 19px; } .sc-r2 .fit span.gd em { margin-left: 0; font-size: 12px; white-space: nowrap; }
 .sc-slot > em.scg-S, .sc-slot > em.scg-A, .sc-slot > em.scg-B, .sc-slot > em.scg-C, .sc-slot > em.scg-D, .sc-slot > em.scg-E { color: #fff; } .sc-slot > em.scg-S { background: var(--uic3_12_1, #a87908); } .sc-slot > em.scg-A { background: var(--uic5_11_1, #15803d); } .sc-slot > em.scg-B { background: var(--uic9_10_2, #1d4ed8); } .sc-slot > em.scg-C { background: var(--uic2_11_1, #b45309); } .sc-slot > em.scg-D, .sc-slot > em.scg-E { background: var(--uin18, #475569); }
 @media (max-width: 700px) { .sc-r2 { grid-template-columns: 30px 40px minmax(0, 1fr) 80px; } }
+.sc-estm { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 4px; white-space: nowrap; }
 /* attr-range-v1: a grade from FM's ranges ('C+~B+') is smaller, with a quiet '추정' under it */
 .sc-r2 .fit span.gd b.scg.est { font-size: 14px; white-space: nowrap; } .sc-r2 .fit span.gd em.sc-est { color: var(--muted); font-weight: 600; }
 /* sc-mo-wrap-v1 (tidy 1280, 레이턴: '209.05억 원 ~ 245.64억 원' ran past the card edge): a price range breaks after '~', each amount stays whole */
