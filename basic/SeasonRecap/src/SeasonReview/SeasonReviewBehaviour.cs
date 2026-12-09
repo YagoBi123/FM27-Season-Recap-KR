@@ -1189,7 +1189,7 @@ namespace SeasonReview
                 {
                     var comps = SeasonDataBuilder.ReadWorldComps(raw, out int ownRep, out long? ownClub);
                     ScoutWorld.Listed(comps, ownRep, ownClub, date);
-                    Plugin.L.LogInfo($"Yagobi world walk: {comps.Count} leagues ({comps.Count(c => c.kind == "own")} at home, {comps.Count(c => c.kind == "cont")} abroad), {ms:0} ms, worst frame {worst:0} ms.");
+                    Plugin.L.LogInfo($"Yagobi world walk: {comps.Count} leagues (ours + {comps.Count(c => c.kind == "own")} more at home, {comps.Count(c => c.kind == "cont")} abroad), {ms:0} ms, worst frame {worst:0} ms.");
                     return;
                 }
                 var players = SeasonDataBuilder.ReadWorldChunk(raw, table, out int teams, out int read, out string name);

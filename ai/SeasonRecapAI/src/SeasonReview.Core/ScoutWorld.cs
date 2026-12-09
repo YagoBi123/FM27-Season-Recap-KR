@@ -310,7 +310,7 @@ namespace SeasonReview
                     + ",\"pct\":" + Math.Round(pct, 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"leagues\":" + _comps.Count + ",\"leaguesDone\":" + _comps.Count(c => c.over)
                     + ",\"cur\":" + JsonSerializer.Serialize(cur?.name, Options)
-                    + ",\"seen\":" + _seen + ",\"kept\":" + (Kept.Count + KeptByName.Count)
+                    + ",\"seen\":" + _seen + ",\"kept\":" + Math.Min(Keep, Kept.Count + KeptByName.Count)
                     + ",\"chunks\":" + _chunks + ",\"slow\":" + _slowChunks + ",\"take\":" + _take
                     + ",\"worstMs\":" + Math.Round(_worstMs).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"avgMs\":" + (_chunks > 0 ? Math.Round(_sumMs / _chunks, 1) : 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
