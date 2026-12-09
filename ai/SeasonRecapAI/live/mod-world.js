@@ -165,6 +165,17 @@
     });
     return out;
   }
+  // sc-replay-v1 (dev): Ctrl+Alt+Shift+R copies a replay pack = the raw /api/live answer + every yagobi.* browser store, so the cloud
+  // can run the same page on the same data and score any tuning against an offline answer key (nothing is sent anywhere).
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey && e.altKey && e.shiftKey && (e.key === 'R' || e.key === 'r')) || S.view !== 'scout' || !S.data) return;
+    e.preventDefault();
+    fetch('/api/live', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (live) {
+      var ls = {}, n = 0; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^yagobi/.test(k)) { var v = localStorage.getItem(k); if (v && v.length < 3e6) { ls[k] = v; n += v.length; } } }
+      var t = JSON.stringify({ v: 1, at: new Date().toISOString(), live: live, ls: ls, dump: dump(S.data, 10) });
+      return navigator.clipboard.writeText(t).then(function () { Y.toast('📦', '재현 묶음을 복사했어요', '시험용 · ' + Math.round(t.length / 1024) + ' KB', 'info'); });
+    }).catch(function (er) { Y.toast('📦', '복사하지 못했어요', String(er).slice(0, 80), 'info'); });
+  });
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey && e.altKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) || S.view !== 'scout' || !S.data) return;
     e.preventDefault();
