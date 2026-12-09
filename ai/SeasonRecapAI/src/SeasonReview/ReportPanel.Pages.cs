@@ -21,9 +21,7 @@ namespace SeasonReview
 
             var blocks = tab.Blocks;
             bool pitchPage = tab.Id == "lineup" && blocks.Any(b => b.Source is Pitch);
-            // win-full-v2 (jacob 12-09 '너무 다 크니까 보기가 어려운데'): the whole-window review keeps its page title small, the content is the point
-            bool fullWin = _panelSize == PanelSize.Full;
-            page.Add(Spaced(Text(PanelText.Bold(tab.Title), fullWin ? 18f : pitchPage ? 22f : 24f, TextColor, rich: true),
+            page.Add(Spaced(Text(PanelText.Bold(tab.Title), pitchPage ? 22f : 24f, TextColor, rich: true),
                 4f, pitchPage ? 6f : 10f));
             if (blocks.FirstOrDefault() is { Source: SeasonMvp } mvp)
             {
@@ -254,7 +252,6 @@ namespace SeasonReview
             var stacks = new List<VisualElement>();
             var stack = NewColumn();
             stacks.Add(stack);
-            var stackGroups = new List<(VisualElement Stack, List<PanelBlock> Group)>();
             float filled = 0f;
             foreach (var group in groups)
             {
@@ -267,25 +264,8 @@ namespace SeasonReview
                 }
                 stack.Add(RenderBlocks(tab, group));
                 filled += weight;
-                stackGroups.Add((stack, group));
             }
             page.Add(Columns(stacks));
-            // win-full-v2: a column that holds only tables is never wider than its widest table, so a table card has no empty
-            // right half and the other columns take the room (the flex layout hands the rest to them)
-            foreach (var column in stacks)
-            {
-                float widest = 0f; bool allTables = true;
-                foreach (var (owner, group) in stackGroups)
-                {
-                    if (owner != column) continue;
-                    float w = 0f;
-                    foreach (var block in group)
-                        for (int r = block.Start; r < block.Start + block.Count && r < tab.Rows.Count; r++)
-                            if (tab.Rows[r].Kind == PanelRowKind.TableHeader && tab.Rows[r].PreferredWidth > w) w = tab.Rows[r].PreferredWidth;
-                    if (w <= 0f) allTables = false; else widest = Math.Max(widest, w);
-                }
-                if (allTables && widest > 0f) column.style.maxWidth = new StyleLength(widest * s_sizeBoost + 56f + 44f);
-            }
 
             static VisualElement NewColumn()
             {

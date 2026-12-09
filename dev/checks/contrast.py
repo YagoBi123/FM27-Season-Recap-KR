@@ -1,5 +1,5 @@
 # Text contrast in every view and main dialogs, per theme. Reports text whose contrast with what is behind it is too low.
-import os, sys, json, collections
+import sys, json, collections
 from playwright.sync_api import sync_playwright
 JS = r"""
 (minC) => {
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     for th in themes:
         pg = b.new_page(viewport={'width':1440,'height':950}); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.add_init_script("localStorage.setItem('yagobi.theme','%s');%s" % (th, "localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.v6.tour','1');" + ("localStorage.setItem('yagobi.layout','lite');" if os.environ.get('LITE') else '') if os.environ.get('V6') else ''))
+        pg.add_init_script("localStorage.setItem('yagobi.theme','%s')" % th)
         pg.goto('http://127.0.0.1:27027/'); pg.wait_for_timeout(2500)
         for i in range(8): pg.evaluate("document.querySelectorAll('.celebrate .cb-x').forEach(x=>x.click())"); pg.wait_for_timeout(250)
         pg.evaluate("(document.getElementById('toasts')||{}).innerHTML=''")

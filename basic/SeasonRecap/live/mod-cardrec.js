@@ -11,7 +11,7 @@
       stL.forEach(function (r) {
         var mh = r.mineHome != null ? !!r.mineHome : r.home === club, men = (mh ? r.hMen : r.aMen) || [], gk0 = 'st|' + club + '|' + r.id;
         var inSea = !since || String(r.date || '') >= since;
-        if (inSea && !(window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(r.comp) : /친선|friendl/i.test(r.comp || ''))) men.forEach(function (x) { var n = cleanName(x.name || ''); if (!n || !(x.rating > 0)) return; var a = sAgg[n] = sAgg[n] || { g: 0, xg: 0, kp: 0, n: 0, nx: 0 }; a.n++; a.g += x.goals || 0; a.kp += x.keyPasses || 0; if (x.xg != null) { a.xg += +x.xg || 0; a.nx++; } });
+        if (inSea && !/친선|friendly/i.test(r.comp || '')) men.forEach(function (x) { var n = cleanName(x.name || ''); if (!n || !(x.rating > 0)) return; var a = sAgg[n] = sAgg[n] || { g: 0, xg: 0, kp: 0, n: 0, nx: 0 }; a.n++; a.g += x.goals || 0; a.kp += x.keyPasses || 0; if (x.xg != null) { a.xg += +x.xg || 0; a.nx++; } });
         if (S.seen[gk0]) return; S.seen[gk0] = 1; if (stNew || first || !inSea) return;
         var us = +(mh ? r.hs : r['as']) || 0, th = +(mh ? r['as'] : r.hs) || 0, vs = (mh ? '홈 ' : '원정 ') + (mh ? r.away : r.home) + ' ' + us + '-' + th;
         men.forEach(function (x) {

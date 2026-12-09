@@ -16,7 +16,7 @@
   // keys that never move: backups, this module's index, photos, live feeds, the wallet, cross-save links, settings without a save
   var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|linkseen\.|shopall)/;
   // families written as careerKey(d, x) = 'yagobi.x.' + career: the suffix is a save id
-  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld'];
+  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function log(t) { try { ST.sjLog('park: ' + t); } catch (e) { } }

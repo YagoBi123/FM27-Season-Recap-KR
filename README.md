@@ -6,7 +6,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. 바로 받기: **[Yagobi-Setup.exe](https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest/download/Yagobi-Setup.exe)** (늘 최신, 야고비 6부터)
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
 
 ❓ 막히면 **[자주 묻는 질문](FAQ.md)** 부터 보세요.
 
@@ -123,14 +123,12 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 | 궁금한 것 | 바로 가기 |
 |---|---|
-| 🧭 메뉴가 바뀌었어요 (방 6개 · 예전 메뉴로) | [메뉴](FAQ.md#menu) · [야고비 Lite](FAQ.md#lite) |
-| 🌍 FM의 다른 선수 중에서도 영입 후보 찾기 | [전체 선수 훑기](FAQ.md#world) |
 | 🗑️ 야고비를 지우고 싶어요 · 앱 목록에 안 보여요 | [지우기](FAQ.md#delete) · [앱 목록](FAQ.md#not-in-apps) |
 | ⬆ 업데이트 · 지금 몇 버전? | [업데이트](FAQ.md#update) |
 | ✥ 경기 화면 위 채팅 · 패널 옮기기 | [옮기기](FAQ.md#move) |
 | 🔕 소리 끄기 | [소리](FAQ.md#sound) |
 | ⏳ 설치가 멈춰요 · 연결이 안 돼요 | [설치](FAQ.md#install-stuck) · [연결](FAQ.md#connect) |
-| 🤖 AI판 · 기본판 차이, AI 무료로 쓰기 (Gemini 키 · Ollama) | [차이](FAQ.md#ai-vs-basic) · [AI](FAQ.md#ai-free) |
+| 🤖 AI 무료로 쓰기 (Gemini 키 · Ollama) | [AI](FAQ.md#ai-free) |
 | 💾 기록은 어디에? 다른 PC로? | [기록](FAQ.md#records) |
 | 🎮 게임패스 FM27 | [게임패스](FAQ.md#gamepass) |
 

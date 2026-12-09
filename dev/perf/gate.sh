@@ -6,16 +6,12 @@
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
-ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""; MIGONLY=""
+ROUNDS=2; SECS=30; OUTD=""; POS=()
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
   --secs) SECS="$2"; shift ;;
   --out) OUTD="$2"; shift ;;
-  --v6) V6=1 ;;                 # 새 버전 쪽: 야고비 6 켜고(+ 6 미리보기 안내 끔) dev/v6/split.js 로 나눈 빌드로 잰다
-  --lite) V6=1; LITE=1 ;;
-  --nosplit) NOSPLIT=1 ;;       # --v6 와 같이: 나누지 않은 빌드로
-  --mig-only) MIGONLY=1 ;;      # --v6 와 같이: 무게 측정 없이 기록 이사 점검만 (약 10분)
   *) POS+=("$1") ;;
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
@@ -37,27 +33,7 @@ tree() { # <ref|WORKTREE> <dir>
 lbl() { if [ "$1" = WORKTREE ]; then echo "작업트리-$(git -C "$R" rev-parse --short HEAD)"; else echo "$1" | tr '/ ' '__'; fi; }
 BL="$(lbl "$BASE")"; HL="$(lbl "$HEAD")"; [ "$BL" = "$HL" ] && HL="$HL-new"
 tree "$BASE" "$W/base"; tree "$HEAD" "$W/head"
-HLS=""
-if [ -n "$V6" ]; then
-  [ -d "$R/dev/v6/node_modules" ] || (cd "$R/dev/v6" && npm i -s >/dev/null)
-  [ -n "$NOSPLIT" ] || node "$R/dev/v6/split.js" "$W/head" | tail -1
-  HLS='{"yagobi.v6":"1","yagobi.v6.tour":"1"'"${LITE:+,\"yagobi.layout\":\"lite\"}"'}'; HL="$HL-v6${LITE:+lite}${NOSPLIT:+-nosplit}"
-fi
 echo "기준: $BL ($(du -sk "$W/base" | cut -f1) KB) · 새 버전: $HL ($(du -sk "$W/head" | cut -f1) KB) · 반복 $ROUNDS · ${SECS}s → $OUTD"
-
-# 5) v5 → v6 기록 이사 점검 (--v6 만, jacob 12-05 "v6 넘어갈 때 기록 안전"): 같은 브라우저 프로필에서 기준 빌드 → 새 빌드 → 예전 메뉴로 →
-#    기준 빌드로 되돌리기 → 새 빌드 다시. 실제 PC 모양 저장소(익명)는 프로젝트 폴더에 있을 때만 쓰고, 없으면 기준 빌드가 만든 합성 저장소로.
-#    dev/checks/migrate/README.md. NOMIG=1 이면 건너뜀.
-mig() {
-  echo "5) v5 → v6 기록 이사 점검 (기준 $BL → 새 $HL)"
-  local FX="${MIG_FIXTURE:-/mnt/project-files/yagobi/migrate/fixtures}" MA=() MRC
-  [ -f "$FX/v5-store.json.gz" ] && MA=(--store "$FX/v5-store.json.gz" --live "$FX/live.json")
-  node "$R/dev/checks/migrate/mig_test.js" "$W/base" "$W/head" "$OUTD/migrate" "${MA[@]}" | tail -4; MRC=${PIPESTATUS[0]}
-  node "$R/dev/checks/migrate/pkid_test.js" "$W/head" 27199 | tail -1 | tee "$OUTD/migrate/pkid.txt"; [ "${PIPESTATUS[0]}" = 0 ] || MRC=1   # pk-id-v1: 창고에 들어간 다른 클럽 새 커리어
-  { echo; echo "## v5 → v6 기록 이사 점검: $([ "$MRC" = 0 ] && echo '✅' || echo "❌ $OUTD/migrate/report.md")"; echo "- $(cat "$OUTD/migrate/pkid.txt" 2>/dev/null)"; } >> "$OUTD/report.md"
-  [ "$MRC" = 0 ] || RC=1
-}
-if [ -n "$MIGONLY" ]; then RC=0; : > "$OUTD/report.md"; set +e; mig; rm -rf "$W"; cat "$OUTD/report.md"; exit $RC; fi
 
 PIDS=()
 cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; }
@@ -71,16 +47,9 @@ serve 27181 "$W/base" "$W/run-base"; serve 27182 "$W/head" "$W/run-head"
 echo "1) 실사용 크기 저장소 만들기 (기준 버전으로)"; node "$P/mkseed.js" 27181 "$W/run-base" "$W/seed.json"
 for r in $(seq 1 "$ROUNDS"); do
   echo "2) 측정 $r/$ROUNDS: $BL"; : > "$W/run-base/applog.txt"; LIVE_DIR="$W/base" node "$P/measure.js" 27181 "$W/run-base" "$W/seed.json" "$OUTD/$BL.r$r.json" "$SECS"
-  echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; GATE_LS="$HLS" LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
+  echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"
 done
 echo "3) 비교"
-set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?
-# 4) 포메이션 그림 점검 (jacob 12-05 "포메이션 관련은 항상 더블체크"): 새 버전 서버로 dev/checks/formations.py --quick
-echo "4) 포메이션 그림 점검 (새 버전)"
-V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
-{ echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
-[ "$FRC" = 0 ] || RC=1
-[ -n "$V6" ] && [ -z "${NOMIG:-}" ] && mig
-set -e
+set +e; python3 "$P/compare.py" "$OUTD" "$BL" "$HL"; RC=$?; set -e
 rm -rf "$W"
 exit $RC

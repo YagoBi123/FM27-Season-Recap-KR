@@ -704,7 +704,6 @@ namespace SeasonReview
                 }
                 _miss = 0;
                 var d = last.match;
-                if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
                 d.hs = m.hs ?? d.hs; d.@as = m.@as ?? d.@as;
                 d.replay = m.replay ?? d.replay;

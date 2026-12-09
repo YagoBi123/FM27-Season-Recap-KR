@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -40,7 +40,7 @@ namespace SeasonReview
 
         /// <summary>test-build-v1: a PC test kit puts test-build.txt next to the DLL, so a candidate build never announces the release it is being tested for.</summary>
         private static bool? _test;
-        public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(Plugin.Folder ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
+        public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
         public static string Page => _page ?? "https://github.com/" + Repository + "/releases/latest";
 
         private static string Repository => string.IsNullOrWhiteSpace(Plugin.UpdateRepository?.Value)
@@ -72,28 +72,18 @@ namespace SeasonReview
                 // First check 45 s after every start, then every hour while the game stays open
                 // (a release made mid-session shows within the hour). One small request each time.
                 var wait = TimeSpan.FromSeconds(45);
-                var stop = _stop = new System.Threading.CancellationTokenSource();   // hot-v1: ends with this core
                 Task.Run(async () =>
                 {
-                    try
+                    await Task.Delay(wait);
+                    while (true)
                     {
-                        await Task.Delay(wait, stop.Token);
-                        while (!stop.IsCancellationRequested)
-                        {
-                            await CheckOnce();
-                            await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), stop.Token);
-                        }
+                        await CheckOnce();
+                        await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks));
                     }
-                    catch (OperationCanceledException) { }
                 });
             }
             catch (Exception e) { Plugin.L.LogInfo("Update check skipped: " + e.Message); }
         }
-
-        private static System.Threading.CancellationTokenSource _stop;
-
-        /// <summary>hot-v1: the hourly check ends (this core is being swapped out).</summary>
-        public static void Stop() { try { _stop?.Cancel(); } catch (Exception) { } }
 
         private static async Task CheckOnce()
         {

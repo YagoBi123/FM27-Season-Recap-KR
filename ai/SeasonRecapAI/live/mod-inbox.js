@@ -8,7 +8,7 @@
   // Our own small "FM" monogram for buttons that go to FM (no official logo or artwork is ever bundled).
   var YFMB = '<i class="yfm-b" aria-hidden="true">FM</i>';
   (function () { if (document.getElementById('yfm-b-css')) return; var c = document.createElement('style'); c.id = 'yfm-b-css';
-    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 inherit;font-style:normal;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,var(--uin12, #2b2f3a),var(--uin8, #11131a));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
+    c.textContent = '.yfm-b{display:inline-flex;align-items:center;justify-content:center;font:900 9.5px/1 inherit;font-style:normal;letter-spacing:-.03em;width:20px;height:15px;border-radius:4px;margin-right:6px;vertical-align:-2px;color:#fff;background:linear-gradient(160deg,#2b2f3a,#11131a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgb(var(--acc-rgb,229 96 79))}';
     document.head.appendChild(c); })();
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
@@ -53,7 +53,7 @@
       '#view-inbox .ib-l,#view-inbox .ib-r{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0}',
       '#view-inbox .ib-h{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:9px}',
       '#view-inbox .ib-t{display:flex;align-items:center;gap:10px}#view-inbox .ib-t b{font-size:16px;font-weight:900}',
-      '#view-inbox .ib-t .ib-n{display:flex;gap:10px;margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:700}#view-inbox .ib-t .ib-n b{font-size:12px;color:var(--ink)}#view-inbox .ib-t .ib-n .ib-w b{color:var(--uic3_16_1, #f0b23c)}#view-inbox .ib-t .ib-n .ib-u b{color:rgb(var(--acc-rgb))}',
+      '#view-inbox .ib-t .ib-n{display:flex;gap:10px;margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:700}#view-inbox .ib-t .ib-n b{font-size:12px;color:var(--ink)}#view-inbox .ib-t .ib-n .ib-w b{color:#f0b23c}#view-inbox .ib-t .ib-n .ib-u b{color:rgb(var(--acc-rgb))}',
       '#view-inbox .ib-rf{height:26px;width:26px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font-size:13px}',
       '#view-inbox .ib-rf.ib-spin{animation:ibspin .9s linear infinite}@keyframes ibspin{to{transform:rotate(360deg)}}',
       '#view-inbox .ib-q{height:30px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 10px;font-size:12.5px;width:100%;box-sizing:border-box}',
@@ -69,24 +69,24 @@
       '#view-inbox .ib-i .ib-tm{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;text-align:right}',
       '#view-inbox .ib-i .ib-ch{grid-column:3;justify-self:end}',
       '#view-inbox .chip{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;border:1px solid currentColor;white-space:nowrap;line-height:1.2}',
-      '#view-inbox .ib-i.ib-hot{border-left-color:var(--uic3_16_1, #f0b23c)}#view-inbox .ib-i .ib-fl{color:var(--uic3_16_1, #f0b23c);font-weight:800}',
+      '#view-inbox .ib-i.ib-hot{border-left-color:#f0b23c}#view-inbox .ib-i .ib-fl{color:#f0b23c;font-weight:800}',
       '#view-inbox .ib-e{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}',
       '#view-inbox .ib-r .ib-rh{padding:16px 20px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}',
       '#view-inbox .ib-r .ib-rh .ib-who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700}#view-inbox .ib-r .ib-rh .ib-who b{color:var(--ink)}',
       '#view-inbox .ib-r .ib-rh .ib-who .ib-tm{margin-left:auto;font-variant-numeric:tabular-nums}',
-      '#view-inbox .ib-fm{margin-left:8px;height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}#view-inbox .ib-fm:hover{border-color:rgba(var(--acc-rgb),.7)}#view-inbox .ib-fm.ib-hotbtn{background:rgba(var(--uic3_16_1r, 240, 178, 60), .16);border-color:rgba(var(--uic3_16_1r, 240, 178, 60), .7)}',
+      '#view-inbox .ib-fm{margin-left:8px;height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}#view-inbox .ib-fm:hover{border-color:rgba(var(--acc-rgb),.7)}#view-inbox .ib-fm.ib-hotbtn{background:rgba(240,178,60,.16);border-color:rgba(240,178,60,.7)}',
       '#view-inbox .ib-r .ib-rh h2{margin:0;font-size:19px;line-height:1.35;font-weight:900;letter-spacing:-.01em}',
       '#view-inbox .ib-r .ib-rh .ib-tags{display:flex;gap:6px;flex-wrap:wrap}#view-inbox .ib-r .ib-rh .ib-tags span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:var(--soft)}',
-      '#view-inbox .ib-r .ib-rh .ib-tags .ib-w{background:rgba(var(--uic3_16_1r, 240, 178, 60), .15);color:var(--uic3_16_1, #f0b23c)}#view-inbox .ib-r .ib-rh .ib-tags .ib-dl{background:rgba(var(--uic1_13_2r, 229, 96, 79), .14);color:var(--uic1_13_2, #e5604f)}#view-inbox .ib-r .ib-rh .ib-tags .ib-ok{background:rgba(var(--uic5_15_1r, 61, 196, 125), .14);color:var(--uic5_15_1, #3dc47d)}',
+      '#view-inbox .ib-r .ib-rh .ib-tags .ib-w{background:rgba(240,178,60,.15);color:#f0b23c}#view-inbox .ib-r .ib-rh .ib-tags .ib-dl{background:rgba(229,96,79,.14);color:#e5604f}#view-inbox .ib-r .ib-rh .ib-tags .ib-ok{background:rgba(61,196,125,.14);color:#3dc47d}',
       '#view-inbox .ib-r .ib-rb{overflow:auto;flex:1;padding:16px 20px 20px;display:grid;gap:14px;align-content:start;scrollbar-width:thin}',
-      '#view-inbox .ib-r .ib-bs{display:flex;gap:10px;align-items:flex-start;background:rgba(var(--uic3_16_1r, 240, 178, 60), .08);border:1px solid rgba(var(--uic3_16_1r, 240, 178, 60), .35);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}#view-inbox .ib-r .ib-bs .co-av{flex:none}',
-      '#view-inbox .ib-r .ib-bs b{display:block;font-size:12px;color:var(--uic3_16_1, #f0b23c)}',
+      '#view-inbox .ib-r .ib-bs{display:flex;gap:10px;align-items:flex-start;background:rgba(240,178,60,.08);border:1px solid rgba(240,178,60,.35);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}#view-inbox .ib-r .ib-bs .co-av{flex:none}',
+      '#view-inbox .ib-r .ib-bs b{display:block;font-size:12px;color:#f0b23c}',
       '#view-inbox .ib-r .ib-tx{font-size:14px;line-height:1.75;white-space:pre-wrap;max-width:760px}',
       '#view-inbox .ib-r .ib-an{border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:760px}',
       '#view-inbox .ib-r .ib-an h3{margin:0;padding:9px 12px;font-size:12px;font-weight:800;color:var(--muted);background:var(--soft);display:flex;justify-content:space-between;gap:8px}',
       '#view-inbox .ib-r .ib-an li{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:13px}#view-inbox .ib-r .ib-an ul{margin:0;padding:0}',
       '#view-inbox .ib-r .ib-an li small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}#view-inbox .ib-r .ib-an li.ib-off{opacity:.45}',
-      '#view-inbox .ib-r .ib-an li .ib-rec{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--uic5_15_1, #3dc47d);border:1px solid currentColor;border-radius:5px;padding:2px 6px;white-space:nowrap}',
+      '#view-inbox .ib-r .ib-an li .ib-rec{margin-left:auto;font-size:10.5px;font-weight:800;color:#3dc47d;border:1px solid currentColor;border-radius:5px;padding:2px 6px;white-space:nowrap}',
       '#view-inbox .ib-r .ib-an .ib-rs{padding:9px 12px;font-size:13px;border-top:1px solid var(--line)}',
       '@media (max-width:1100px){#view-inbox .ib{grid-template-columns:1fr;height:auto}#view-inbox .ib-r{min-height:420px}}'
     ].join('\n');
@@ -97,7 +97,7 @@
   function mount() {
     var subs = document.getElementById('subs');
     // Only once the mod answered: an older mod (or the basic edition) has no inbox, and then no menu entry shows.
-    if (subs && S.st && !subs.querySelector('[data-view="inbox"]') && !(document.body && document.body.classList.contains('v6'))) {   // inbox-off-v1: no menu entry under 야고비 6
+    if (subs && S.st && !subs.querySelector('[data-view="inbox"]')) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'sub'; b.setAttribute('data-view', 'inbox');
       b.innerHTML = '<i>📬</i><span>받은 편지함</span>';
       var after = subs.querySelector('[data-view="now"]');
@@ -193,7 +193,7 @@
     if (i.response) ans += '<div class="ib-an"><h3><span>보낸 답장</span></h3><div class="ib-rs">' + esc(i.response) + '</div></div>';
     return '<div class="ib-rh"><div class="ib-who"><b>' + esc(i.from || '보낸 사람 없음') + '</b>' + (i.fromTeam ? '<span>' + esc(i.fromTeam) + '</span>' : '') + '<span class="ib-tm">' + esc([i.age, i.time].filter(Boolean).join(' · ')) + '</span><button type="button" class="ib-fm' + (needs(i) && !i.responded ? ' ib-hotbtn' : '') + '" data-ibfm="' + esc(i.id) + '" title="FM 받은 편지함에서 이 메시지를 바로 열어요">' + YFMB + (i.respond && !i.responded ? 'FM에서 답하기' : 'FM에서 열기') + '</button></div>'
       + '<h2>' + esc(i.title || i.task || '소식') + '</h2><div class="ib-tags">' + tags + '</div></div>'
-      + '<div class="ib-rb">' + tip + (Y.mods && Y.mods.kit && Y.mods.kit.dealBox && /^(deal|player)$/.test(cat(i).k) ? Y.mods.kit.dealBox(i, S.d) : '') + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
+      + '<div class="ib-rb">' + tip + '<div class="ib-tx">' + esc(i.body || '내용이 없어요.') + '</div>' + ans + '</div>';
   }
 
   function onClick(e) {

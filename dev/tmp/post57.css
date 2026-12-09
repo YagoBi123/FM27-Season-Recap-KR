@@ -8197,6 +8197,3 @@ details.mk-fold+details.mk-fold{margin-top:10px}
 .mk-g3 { align-items: start; }
 .fv-bot2 > .stack, .predtop > .stack { align-content: start; }
 .mx0-note, .in-note, .tl-foot, .wr-note, .museum > .empty { max-width: 72em; }
-
-/* score-order-v1 (6.0.1): 결과 카드 우리 팀 이름 밑줄 (FM 순서라 왼쪽·오른쪽이 바뀌어도 바로 보이게) */
-.mrcard .mr-team.me b { box-shadow: inset 0 -2px 0 var(--acc); }

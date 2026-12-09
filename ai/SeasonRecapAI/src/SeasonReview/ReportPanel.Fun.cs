@@ -15,8 +15,7 @@ namespace SeasonReview
             return value <= 95 ? 90 : value >= 108 ? 115 : 100;
         }
 
-        private static float s_sizeBoost = 1f; // win-full-v1: 1.15 while the review fills the game window
-        private static float TextScale => TextScaleStep() / 100f * s_sizeBoost;
+        private static float TextScale => TextScaleStep() / 100f;
 
         /// <summary>Big buttons on the cover to the season wrapped and the MVP pack tabs.</summary>
         private VisualElement SpotlightButtons(ReportDocument document)

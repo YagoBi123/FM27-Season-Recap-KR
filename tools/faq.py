@@ -12,8 +12,8 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(R, 'docs', 'faq', 'faq.json')
 MODS = [os.path.join(R, 'ai', 'SeasonRecapAI', 'live', 'mod-help.js'), os.path.join(R, 'basic', 'SeasonRecap', 'live', 'mod-help.js')]
 MD = os.path.join(R, 'FAQ.md')
-ACT_MD = {'del': '왼쪽 메뉴 맨 아래 🗑 야고비 삭제', 'update': '위쪽 ⋯ → 버전 표시', 'feedback': '위쪽 ⋯ → 🐞 오류 신고', 'backup': '🔧 도구 → 💾 기록 백업',
-          'keys': '? 단축키 창', 'ai': '⚙️ 설정 → 기능 켜고 끄기 → AI 고르기'}
+ACT_MD = {'del': '🔧 도구 → 🗑️ 야고비 삭제', 'update': '위쪽 버전 표시', 'feedback': '🐞 피드백', 'backup': '🔧 도구 → 💾 기록 백업',
+          'keys': '? 단축키 창', 'ai': '⚙️ 설정 → AI 고르기'}
 
 
 def load():

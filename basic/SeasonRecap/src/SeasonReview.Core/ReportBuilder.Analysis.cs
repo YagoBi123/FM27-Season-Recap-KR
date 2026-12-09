@@ -778,8 +778,7 @@ namespace SeasonReview
                 if (revengeSale.Deal != null) Add("formerclub", BadgeTier.Bronze, ("player", revengeSale.Deal.Player ?? "?"), ("club", revengeSale.Deal.OtherClub));
             }
             var scorerNow = squad.OrderByDescending(p => p.Goals).FirstOrDefault();
-            // boot-end-v1 (블랙번 8/7 ㊺: '2시즌 연속 팀 득점왕' after one cup game, 2 goals): a season's top scorer is known only once it is over
-            if (_d.SeasonComplete && scorerNow != null && scorerNow.Goals > 0)
+            if (scorerNow != null && scorerNow.Goals > 0)
             {
                 int run = 1;
                 foreach (var past in _d.PastSeasons)

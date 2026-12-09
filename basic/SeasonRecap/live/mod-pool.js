@@ -14,7 +14,7 @@
   function key(d) { return Y.careerKey(d, 'scpool'); }
   function load(d) { var A = Y.loadJson(key(d), null); if (!A || typeof A !== 'object' || !A.p) A = { v: 1, p: {}, log: [], hits: {} }; A.log = A.log || []; A.hits = A.hits || {}; return A; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
-  function M$(n) { n = +n || 0; if (!(n > 0)) return '–'; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
+  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
   function live(x) { return !x.sticky && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
@@ -123,17 +123,15 @@
     });
     var groups = {}; L.forEach(function (r) { r.pl.groups.forEach(function (g) { groups[g] = (groups[g] || 0) + 1; }); });
     var rows = pos === 'ALL' ? L : L.filter(function (r) { return r.pl.groups.indexOf(pos) >= 0; });
-    var lgF = S.plLg || ''; if (lgF && !L.some(function (r) { return lgOf(r.pl) === lgF; })) lgF = S.plLg = '';   // lg-map-v1: a league tile filters the list
-    if (lgF) rows = rows.filter(function (r) { return lgOf(r.pl) === lgF; });
     rows.sort(sort === 'new' ? function (a, b) { return (a.age == null ? 1e9 : a.age) - (b.age == null ? 1e9 : b.age) || b.ev.total - a.ev.total; }
       : sort === 'trend' ? function (a, b) { return (b.tr == null ? -9 : b.tr) - (a.tr == null ? -9 : a.tr) || b.ev.total - a.ev.total; }
       : sort === 'deal' ? function (a, b) { return (a.pl.months == null ? 999 : a.pl.months) - (b.pl.months == null ? 999 : b.pl.months) || b.ev.total - a.ev.total; }
-      : function (a, b) { return b.ev.total - a.ev.total || (b.ev.pre || 0) - (a.ev.pre || 0); });   // world-blind-v1: ties at the cap keep the uncapped order
+      : function (a, b) { return b.ev.total - a.ev.total; });
     var fresh = L.filter(function (r) { return r.age != null && r.age <= 7; }).length, rising = L.filter(function (r) { return r.tr != null && r.tr >= 0.1; }).length;
     var deal = L.filter(function (r) { return r.pl.months != null && r.pl.months >= 0 && r.pl.months <= 6; }).length, onIt = L.filter(function (r) { return r.pl.raw.onIt; }).length;
     var kp = function (n, l, t, cls) { return '<div class="pl-k ' + (cls || '') + '" data-mctip="' + tip(l + ' ' + n + '명', t) + '"><b>' + n + '</b><small>' + l + '</small></div>'; };
     var more = S.scMore, shown = more ? rows : rows.slice(0, 8);
-    var left = '<div class="card pl-card"><h3>🗂️ 후보 풀<small>' + rows.length + '명 · 출처 상관없이 한 사람은 한 번만</small>' + (lgF ? '<button type="button" class="ghost sm pl-lgx" data-pllg="">리그: ' + esc(lgF) + ' ✕</button>' : '') + '</h3>'
+    var left = '<div class="card pl-card"><h3>🗂️ 후보 풀<small>' + rows.length + '명 · 출처 상관없이 한 사람은 한 번만</small></h3>'
       + '<div class="pl-kpis">' + kp(L.length, '전체', '지금 켜 둔 출처의 후보') + kp(fresh, '이번 주 새 얼굴', '7일 안에 처음 본 선수', fresh ? 'hi' : '') + kp(rising, '몸값 오름', '처음 본 뒤 10% 넘게 오른 선수', rising ? 'warn' : '') + kp(deal, '사전 계약', '계약 6개월 이하', deal ? 'hi' : '') + kp(onIt, '스카우트 중', '지금 스카우트가 보고 있는 선수') + '</div>'
       + '<div class="pl-ctl"><div class="seg small sc-pos"><button type="button" data-plpos="ALL" class="' + (pos === 'ALL' ? 'on' : '') + '">전체</button>' + Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }).map(function (p) { var n = groups[p[0]] || 0; return '<button type="button" data-plpos="' + p[0] + '" class="' + (pos === p[0] ? 'on' : '') + (n ? '' : ' zero') + '" data-mctip="' + tip(p[1], n + '명') + '">' + esc(SHORT[p[0]] || p[1]) + '<em>' + n + '</em></button>'; }).join('') + '</div>'
       + '<div class="seg small pl-sort">' + SORTS.map(function (s) { return '<button type="button" data-plsort="' + s[0] + '" class="' + (sort === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>'
@@ -155,7 +153,7 @@
       + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (stg ? '<i class="pl-stg" data-mctip="' + tip('영입 보드: ' + stg[1]) + '">' + stg[2] + '</i>' : '') + (pl.raw.onIt ? '<i class="pl-on" data-mctip="' + tip('스카우트가 지금 보는 중') + '">🔎</i>' : '') + '</b><small>' + Y.scSub(pl) + '</small>'
       + '<span class="pl-meta">' + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (seen ? '<em data-mctip="' + tip('처음 본 날 ' + Y.ymd(e.f), firstSrc ? '처음 본 곳: ' + srcName(firstSrc) : '') + '">' + esc(seen) + '</em>' : '') + (pl.months != null && pl.months >= 0 && pl.months <= 12 ? '<em class="ct">계약 ' + pl.months + '개월</em>' : '') + rec + '</span></div>'
       + '<div class="pl-tr" data-mctip="' + trTip + '">' + spark(e && e.h) + '<small>' + esc(Y.scMoneyText(pl)) + '</small>' + trTxt + '</div>'
-      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total) : '<b>' + Math.round(r.ev.total) + '</b>') + '<small>' + esc(Y.SC_GKO[r.g] || r.g) + '</small></div></div>';
+      + '<div class="sc-tot"><b class="' + vd[1] + '">' + Math.round(r.ev.total) + '</b><small>' + esc(Y.SC_GKO[r.g] || r.g) + '</small></div></div>';
   }
 
   function diaryCard(d, M, A) {
@@ -183,39 +181,13 @@
     G.forEach(function (p) { max = Math.max(max, by[p[0]].n); });
     var src = (Y.SC_SRC || []).map(function (s) { return [s, L.filter(function (r) { return r.pl.src && r.pl.src[s[0]]; }).length]; }), stot = Math.max(1, L.length);
     var thin = G.filter(function (p) { var s = need[p[0]]; return s && s.lv && s.lv !== 'good' && by[p[0]].good === 0; });
-    var mv = S.plMix === 'lg' ? 'lg' : 'pos', seg = '<span class="seg small pl-mixv"><button type="button" data-plmix="pos" class="' + (mv === 'pos' ? 'on' : '') + '">자리별</button><button type="button" data-plmix="lg" class="' + (mv === 'lg' ? 'on' : '') + '">리그별</button></span>';
-    if (mv === 'lg') return '<div class="card pl-mix"><h3>📊 풀 구성<small>후보가 어느 리그에 몰려 있나 · 칸을 누르면 그 리그만</small>' + seg + '</h3>' + lgMap(d, L, need) + '</div>';
-    return '<div class="card pl-mix"><h3>📊 풀 구성<small>자리별 후보 · 진한 칸 = 추천(62점+)</small>' + seg + '</h3>'
+    return '<div class="card pl-mix"><h3>📊 풀 구성<small>자리별 후보 · 진한 칸 = 추천(62점+)</small></h3>'
       + '<div class="pl-srcbar">' + src.filter(function (x) { return x[1]; }).map(function (x) { return '<i class="sb-' + x[0][0] + '" style="flex:' + x[1] + '" data-mctip="' + tip(x[0][1] + ' ' + x[0][2] + ' ' + x[1] + '명', Math.round(x[1] / stot * 100) + '% · 한 선수가 여러 곳에 있으면 모두 셉니다') + '">' + x[0][1] + ' ' + x[1] + '</i>'; }).join('') + '</div>'
       + '<div class="pl-pos">' + G.map(function (p) {
         var g = by[p[0]], s = need[p[0]], lv = s ? s.lv : '';
         return '<div class="pl-pr ' + esc(lv || '') + '" data-plpos="' + p[0] + '" data-mctip="' + tip(p[1] + ' 후보 ' + g.n + '명', '추천 ' + g.good + '명' + (s ? ' · 우리 팀 이 자리: ' + (lv === 'bad' ? '급함' : lv === 'warn' ? '주의' : '탄탄') : '')) + '"><span>' + esc(p[1]) + '</span><div class="pb-bar"><i class="all" style="width:' + Math.round(g.n / max * 100) + '%"></i><i class="good" style="width:' + Math.round(g.good / max * 100) + '%"></i></div><b>' + g.n + '</b></div>';
       }).join('') + '</div>'
       + (thin.length ? '<p class="pl-warn">⚠️ <b>' + thin.map(function (p) { return esc(p[1]); }).join(' · ') + '</b> 보강이 필요한데 추천할 후보가 없어요. 게임에서 이 자리를 검색해 보세요.</p>' : '') + '</div>';
-  }
-
-  // lg-map-v1 (jacob 12-08 '영입 후보 지도'): the pool by the league each candidate plays in (FM's division text; nation when the
-  // league is unknown). Tiles, not a world map: drawn once when the card is open, no picture files. Read only.
-  function lgOf(pl) { var r = pl && pl.raw || {}; return String(r.division || '').trim() || (r.nation ? String(r.nation).trim() + ' (리그 모름)' : '리그 모름'); }
-  function lgMap(d, L, need) {
-    if (!L.length) return '<p class="empty">후보가 없어요.</p>';
-    var by = {}, ours = String(d.division || '').trim();
-    L.forEach(function (r) { var k = lgOf(r.pl), o = by[k] || (by[k] = { k: k, n: 0, good: 0, g: {} }); o.n++; if (r.ev.total >= 62) o.good++; var g = r.pl.groups[0]; if (g) o.g[g] = (o.g[g] || 0) + 1; });
-    var A = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || b.good - a.good; }), top = A.slice(0, 7), rest = A.slice(7);
-    if (rest.length) { var o = { k: '그 밖의 리그 ' + rest.length + '곳', n: 0, good: 0, g: {}, rest: 1 }; rest.forEach(function (x) { o.n += x.n; o.good += x.good; }); top.push(o); }
-    var mx = Math.max.apply(null, top.map(function (x) { return x.n; })), nm = {}; (Y.SC_POSN || []).forEach(function (p) { nm[p[0]] = p[1]; });
-    var tile = function (x) {
-      var gs = Object.keys(x.g).sort(function (a, b) { return x.g[b] - x.g[a]; }).slice(0, 2).map(function (g) { return esc(nm[g] || g) + ' ' + x.g[g]; }).join(' · ');
-      return '<button type="button" class="pl-lt' + (x.k === S.plLg ? ' on' : '') + (x.k === ours ? ' ours' : '') + '"' + (x.rest ? ' disabled' : ' data-pllg="' + esc(x.k) + '"') + ' style="--a:' + (0.06 + 0.22 * x.n / mx).toFixed(2) + '"><span class="t">' + esc(x.k) + (x.k === ours ? ' <em>우리 리그</em>' : '') + '</span><b>' + x.n + '</b><small>' + (x.good ? '추천 ' + x.good + (gs ? ' · ' : '') : '') + gs + '</small></button>';
-    };
-    var tot = L.length, say = [], t0 = A[0];
-    if (tot >= 8 && t0 && t0.n / tot >= 0.5) say.push('후보 ' + Math.round(t0.n / tot * 100) + '%가 <b>' + esc(t0.k) + '</b>에 몰려 있어요. 다른 리그도 검색하면 고를 폭이 넓어져요.');
-    Object.keys(need || {}).forEach(function (g) {
-      var s = need[g]; if (!s || s.lv !== 'bad') return;
-      var where = A.filter(function (x) { return !x.rest && L.some(function (r) { return lgOf(r.pl) === x.k && r.pl.groups[0] === g && r.ev.total >= 62; }); });
-      if (where.length === 1) say.push('급한 자리 <b>' + esc(nm[g] || g) + '</b> 추천 후보는 <b>' + esc(where[0].k) + '</b>에만 있어요.');
-    });
-    return '<div class="pl-lgm">' + top.map(tile).join('') + '</div>' + (say.length ? '<p class="pl-lgs">' + say.slice(0, 2).join(' ') + '</p>' : '');
   }
 
   // v5.19: an empty 저장한 검색 card offers one-click searches for the spots the squad needs most.
@@ -243,8 +215,6 @@
   document.addEventListener('click', function (e) {
     if (!inScout(e) || !S.data || S.scTab !== 'pool') return;
     var b, d = S.data, again = function () { S.scMore = false; Y.renderScout(d); };
-    if ((b = e.target.closest('[data-plmix]'))) { e.stopPropagation(); S.plMix = b.getAttribute('data-plmix'); Y.renderScout(d); return; }
-    if ((b = e.target.closest('[data-pllg]'))) { e.stopPropagation(); var lg = b.getAttribute('data-pllg'); S.plLg = S.plLg === lg ? '' : lg; again(); return; }
     if ((b = e.target.closest('[data-plpos]'))) { e.stopPropagation(); S.plPos = b.getAttribute('data-plpos'); again(); return; }
     if ((b = e.target.closest('[data-plsort]'))) { e.stopPropagation(); S.plSort = b.getAttribute('data-plsort'); again(); return; }
     if ((b = e.target.closest('[data-plqs]'))) { e.stopPropagation(); var q0 = S.scQ || (S.scQ = { pos: 'ST', t: {}, c: {}, vmax: 0, wmax: 0, nat: '', scope: 'list', rank: false }); q0.pos = b.getAttribute('data-plqs'); q0.t = {}; q0.c = {}; q0.vmax = 0; q0.wmax = 0; q0.nat = ''; S.scTab = 'kw'; again(); window.scrollTo(0, 0); return; }
