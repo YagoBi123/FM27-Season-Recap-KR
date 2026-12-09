@@ -105,6 +105,14 @@ function players(n, clubId) {
     if (sl) { const r = YG.scRank(d, sl, 'now'), rated = r.filter(x => !x.ev.wb), t = rated[0].pl; t.raw.injDays = 82; const r2 = YG.scRank(d, sl, 'now').filter(x => !x.ev.wb); out.blk = r2[0].pl === t ? 1 : 0; delete t.raw.injDays; }
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
+  // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
+  for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
+    const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
+      const lh = el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
+      const no = [...document.querySelectorAll('#view-scout .sc-r2 .no')], nm = [...document.querySelectorAll('#view-scout .sc-slot > b')];
+      const r = { rows: no.length, big: no.filter(x => x.textContent.length > 1).length, noWrap: no.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length, names: nm.length, nmWrap: nm.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length };
+      YG.state.scMore = false; return r; });
+    ok('wrap ' + WD, wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
   const strip = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
   const chip = await pg.evaluate(() => { YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });

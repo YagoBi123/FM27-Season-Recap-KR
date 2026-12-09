@@ -10865,6 +10865,11 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: v
 .sc-hid { margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); } .sc-hid button { padding: 2px 10px; font-size: 12px; margin-left: 4px; }
 .sc-xtra { display: block; width: 100%; margin: 12px 0 8px; padding: 9px; cursor: pointer; font-weight: 700; } .sc-xtra small { font-weight: 500; color: var(--muted); margin-left: 6px; }
 @media (max-width: 700px) { .sc-r2 { grid-template-columns: 22px 40px minmax(0, 1fr) 80px; grid-template-areas: "no fc who mo" "no fc fit fit" "no fc ch ch" "no fc why why"; } }
+/* sc-wrap-v1 (12-09 release shots, 1600px): two-digit ranks broke onto two lines; pitch names broke mid-word (Navarr/o) */
+.sc-r2 { grid-template-columns: 30px 40px minmax(150px, 1.1fr) minmax(150px, 1fr) 96px; }
+.sc-r2 .no { white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .sc-r2 { grid-template-columns: 30px 40px minmax(0, 1fr) 80px; } }
+.sc-slot > b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; -webkit-line-clamp: unset; min-width: 0; }
 /* tie-agg-v1: two-legged tie result */
 .tie-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 800; line-height: 1.5; background: rgba(var(--ov, 255, 255, 255), .1); color: var(--ink); white-space: nowrap; vertical-align: middle; }
 .tie-tag.out { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
