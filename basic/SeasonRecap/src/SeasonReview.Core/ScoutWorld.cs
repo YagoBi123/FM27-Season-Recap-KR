@@ -246,11 +246,11 @@ namespace SeasonReview
         private static void Consider(LiveSnapshot.ScoutFull p, Comp c)
         {
             if (p == null || string.IsNullOrEmpty(p.name)) return;
-            if (p.age > 0 && p.age > _maxAge) return;
+            if (p.age > 0 && p.age > (p.sl == true ? 34 : _maxAge)) return;   // sl-all-v1: a man on our 영입 명단 is kept up to 34
             if (_ownClubId != null && p.clubId == _ownClubId) return;
             double lvl = _ownRep > 0 && c.rep > 0 ? Math.Max(0.3, Math.Min(2.0, (double)c.rep / _ownRep)) : 1.0;
             p.lvl = Math.Round(lvl, 2); p.lg = c.name; p.world = true;
-            var row = new Row { p = p, score = Score(p, lvl), bucket = Bucket(p.pos) };
+            var row = new Row { p = p, score = Score(p, lvl) + (p.sl == true ? 1000 : 0), bucket = Bucket(p.pos) };   // sl-all-v1: never trimmed
             p.vsort = null;   // used for the score only, not sent to the page
             if (p.id is long id)
             {

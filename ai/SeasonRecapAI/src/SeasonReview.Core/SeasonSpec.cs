@@ -62,14 +62,14 @@ namespace SeasonReview
         /// Read under our team (the manager's ScoutingInfo wants the "team" context).</summary>
         public const string ScoutFocusRoot = "ScoutFocusRoot", ScoutFocus = "ScoutFocus", ScoutFocusPool = "ScoutFocusPool";
         /// <summary>v5.19.2: the shortlist read the way FM 27's 영입 명단 screen reads it (contexts team + IsPlayerRecruitment).</summary>
-        public const string ShortlistRoot = "ShortlistRoot", ShortlistCtx = "ShortlistCtx";
+        public const string ShortlistRoot = "ShortlistRoot", ShortlistCtx = "ShortlistCtx", ShortlistsAll = "ShortlistsAll";
         /// <summary>v5.19.2: the 선수 데이터베이스 search list, read with that screen's contexts (team + Type = 1).</summary>
         public const string SearchRoot = "SearchRoot", SearchCtx = "SearchCtx";
         public const int FocusMax = 60;
         /// <summary>v5.17.5: the league's own Team of the Week, and its award line-ups (Team of the Year and similar).</summary>
         public const string GameTotw = "GameTotw", GameAwardTeams = "GameAwardTeams";
         /// <summary>v5.12: how many shortlisted players are read (the scouting desk ranks them).</summary>
-        public const int ShortlistMax = 100; // v5.19.1: big shortlists (was 40)
+        public const int ShortlistMax = 200; // v5.19.1: big shortlists (was 40) · sl-all-v1 (jacob 12-09 "다 넣자"): 200, read time logged
         // v5.0: the youth teams' own matches (youth league, FA Youth Cup…).
         public const string YouthFixtures = "YouthFixtures", YouthFixtures2 = "YouthFixtures2";
         /// <summary>What Yagobi's youth part reads of every player (all visible in the game; hidden values are never read).</summary>
@@ -481,12 +481,22 @@ namespace SeasonReview
             "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
             "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
             // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
-            "TransferValueRange.TransferValueRangeMaxValue");
+            "TransferValueRange.TransferValueRangeMaxValue",
+            // sl-all-v1: on any of our 영입 명단 (FM's own tick; needs the manager as "human")
+            "IsShortlisted")
+            // stats-probe-v1 (GPT 6차 GK · CB · WB): the season numbers FM's player stats screen shows anybody, for role scores
+            .Value(WorldStats.Select(s => s.Property + ".PropertyValue").ToArray());
+        /// <summary>stats-probe-v1: the few season numbers the 🌍 rows carry (a subset of <see cref="PlayerStats"/>).</summary>
+        public static readonly (string Property, string Key)[] WorldStats =
+        {
+            ("TotalSaves", "sv"), ("TotalSavePercentage", "svp"), ("ExpectedGoalsPrevented", "xgp"), ("HeaderAttempts", "hda"), ("HeaderCompleted", "hdc"),
+            ("TackleAttempts", "tka"), ("TackleCompleted", "tkc"), ("Interceptions", "int"), ("ProgressivePasses", "prog"), ("KeyPasses", "kp"), ("PossessionWon", "pwon"),
+        };
 
         // world-attr-v1 (jacob 12-09 "검색하면 나오게 해서 플레이하는 사람이 더 많은데"): with FM's attribute masking off, the attributes are
         // what FM's own screens show for every player, so the walk reads them too (PropertyValue = the shown value: a number, a scouted
         // range "11-15", or nothing when masked — never the hidden one). ScoutWorld turns this off when a save shows almost none.
-        private static Spec WorldTeam(bool attrs) => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(attrs), 70, WorldPlayers);
+        private static Spec WorldTeam(bool attrs) => new Spec().Context("human", Spec.Human).Value("Name", "Club.UniqueId").List("Players", WorldRow(attrs), 70, WorldPlayers);
 
         /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
         /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
@@ -585,7 +595,10 @@ namespace SeasonReview
             // The two older paths stay as fallbacks.
             spec.Object(Team, new Spec().Context("team", Spec.Self).Context("IsPlayerRecruitment", true).Context("Type", 0)
                 .Value("Manager.HumanShortlistSearchType", "Manager.HumanShortlistPersonCount")
-                .List("Manager.HumanPersonSearch.PersonList", scout, ShortlistMax, ShortlistCtx), ShortlistRoot);
+                .List("Manager.HumanPersonSearch.PersonList", scout, ShortlistMax, ShortlistCtx)
+                // sl-all-v1: every 영입 명단 the manager keeps (name + count as FM's dropdown shows); the players of the lists not shown
+                // on FM's screen come from the 🌍 walk's IsShortlisted flag (yagobi never switches FM's list)
+                .List("Manager.HumanShortlists", new Spec().Value("DisplayString", "CountString", "Index", "IsDefault"), 30, ShortlistsAll), ShortlistRoot);
             spec.List("GameCurrentManager.HumanSelectedShortlist", scout, ShortlistMax, Shortlist);
             spec.List("GameCurrentManager.HumanSelectedShortlist.Players", scout, ShortlistMax, Shortlist2);
             // v5.19: the scouting pool. Same visible values as the shortlist, plus what the scout's report line says

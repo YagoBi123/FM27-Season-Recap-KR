@@ -145,6 +145,13 @@ function players(n, clubId) {
     const withA = pool.filter(x => x.attrs), blind = pool.filter(x => YG.scWBlind ? YG.scWBlind(x) : !x.attrs);
     return { n: pool.length, withA: withA.length, blindOfRated: withA.filter(x => blind.indexOf(x) >= 0).length, val: withA[0] && withA[0].attrs.Pace, att: (YG.scWorldMeta(d) || {}).att }; });
   ok('world attrs', wa.withA > 0 && wa.withA < wa.n && !wa.blindOfRated && wa.val >= 10 && wa.att === wa.withA, JSON.stringify(wa));
+  // sl-all-v1 + stats-probe-v1: FM's 영입 명단 tick (any list) → 📋 source too; visible season numbers decode by key
+  const ws = await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k));
+    A.p.forEach((r, i) => { while (r.length < 21) r.push(null); if (i % 5 === 0) { r[21] = 1; r[22] = [12, 71.5, null, 40, 25, 30, 22, 18, 55, 9, 60]; } }); localStorage.setItem(k, JSON.stringify(A));
+    YG.state.scWorld = null; YG.state.scM = null; const pool = YG.scModel(d).pool.filter(x => x.src.world);
+    const sl = pool.filter(x => x.src.list), st = pool.filter(x => x.raw && x.raw.st);
+    return { sl: sl.length, st: st.length, svp: st[0] && st[0].raw.st.svp, xgp: st[0] ? ('xgp' in st[0].raw.st) : null, meta: (YG.scWorldMeta(d) || {}).sl, want: A.p.filter((r, i) => i % 5 === 0).length }; });
+  ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
   await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });
   await sleep(300);

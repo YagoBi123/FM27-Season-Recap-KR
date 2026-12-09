@@ -748,6 +748,8 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
+            /// <summary>sl-all-v1: every 영입 명단 [name, count text, default 1/0].</summary>
+            public List<object[]> shortlists;
             /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
             public List<ScoutFull> scoutSearch, scouted;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
@@ -894,6 +896,9 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>sl-all-v1 / stats-probe-v1 (🌍 rows): on one of our 영입 명단 · visible season numbers.</summary>
+            public bool? sl;
+            public Dictionary<string, double> st;
             /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
             public double? lvl;
             public string lg;
@@ -1755,6 +1760,7 @@ namespace SeasonReview
         private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
         {
             if (d.Shortlist.Count > 0) snap.scouting = d.Shortlist.Select(p => ScoutOf(p, money)).ToList();
+            if (d.Shortlists.Count > 0) snap.shortlists = d.Shortlists.Select(x => new object[] { x.Name, x.Count, x.Default ? 1 : 0 }).ToList();
             if (d.SearchList.Count > 0) snap.scoutSearch = d.SearchList.Select(p => ScoutOf(p, money)).ToList();
             if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
         }
@@ -1771,7 +1777,7 @@ namespace SeasonReview
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
-                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort, sl = p.Shortlisted == true ? true : (bool?)null, st = p.WorldStats,
             };
         }
 
