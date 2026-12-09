@@ -60,3 +60,6 @@ body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {border:1px solid #927955;box-sh
 
 /* sq-hero-top-v1 (PC 12-10): the skin hero stays above 선수 목록 (FM 순서), which sits at order -1 */
 #view-squad>.ylk {order:-2}
+
+/* fm-read-v1 (FM24 읽기 검수, 12-10): 판 제목 막대 하나만 (왼쪽 가죽 선) */
+body.v6 .card h3::before { width: 0; margin-inline-end: -8px; }

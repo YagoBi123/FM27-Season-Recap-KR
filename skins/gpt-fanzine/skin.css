@@ -65,3 +65,8 @@ body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {background:#eae2ca;color:#25261
 .yf-grid aside button {min-height:32px}
 .yf-grid aside>small {color:#673c3d;border-bottom:1px solid #92736b;padding-bottom:3px}
 .yf-mast h2 {letter-spacing:-.045em}
+
+/* fm-read-v1 (FM24 읽기 검수, 12-10): 1면은 그대로, 키만 줄여서 첫 화면에 숫자가 보이게 */
+.yf-grid article {min-height:150px}
+.yf-mast h2 {font-size:clamp(26px,3.2vw,52px)}
+.ycfront h3 > small, .view .card h3 > small {font-family:inherit;font-weight:400;letter-spacing:0}

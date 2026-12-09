@@ -49,3 +49,41 @@ body.v6 header.top { background: var(--bg2); border-bottom: 1px solid var(--line
 
 /* 키보드 위치 */
 :is(#v6rooms, #v6bar, #v6sub, .view, .st-box, .tw-box, .overlay-card) :is(button, a[href], select, input, summary):focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+
+/* 표 안 선수 얼굴은 FM 미니 얼굴처럼 작게 → 한 줄 ~30px */
+body.v6 .view table .player { gap: 7px; }
+body.v6 .view table .player :is(.face, .initials) { width: 22px; height: 22px; font-size: 12px; letter-spacing: -.04em; }
+
+/* ── 정석 v1.1 (Fable 사용자 눈 검수: "홈도 FM 패널처럼, 간격은 더 촘촘하게") ── */
+/* 홈 첫 카드: 네 구역을 각각 테두리 있는 판 + 제목 띠로 */
+body.v6 #view-now .card.today { background: var(--bg2); padding: 8px; gap: 6px; }
+body.v6 #view-now .card.today > :is(.td-goal, .td-sides, .td-wxf, .td-top3) { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 0 10px 10px; box-shadow: none; }
+body.v6 #view-now .card.today :is(.td-goal, .td-sides, .td-wx) > small:first-child,
+body.v6 #view-now .card.today .td-top3 > .t3-ttl {
+  display: flex; align-items: center; gap: 6px; margin: 0 -10px 8px; padding: 5px 10px;
+  background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink);
+}
+body.v6 #view-now .card.today .td-wxf .td-wx > small:first-child { margin-inline: 0; }
+
+/* 간격: 판 사이 · 판 안쪽을 FM처럼 촘촘하게 */
+body.v6 .view .card:not(.paper) { padding: 10px 12px; }
+body.v6 .view :is(.cols, .stack, .leaders, .kpis) { gap: 8px; }
+body.v6 .view .kpi { padding: 8px 12px; }
+body.v6 .view .kpi strong { font-size: 21px; margin-top: 2px; }
+body.v6 #v6fmt > summary { padding-block: 6px; }
+
+/* 기록실 부문 목록: FM 줄처럼 (작은 얼굴 · 한 줄 30px) */
+body.v6 .view .lead { padding: 10px 12px 4px; }
+body.v6 .view .lead .lrow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; }
+body.v6 .view .lead .lrow :is(.face, .initials) { width: 22px; height: 22px; font-size: 12px; }
+body.v6 .view .lead .lrow:nth-child(even) { background: var(--cl-zebra); }
+
+/* 맨 위 줄 단추 · 알약: 모서리 2px */
+body.v6 header.top :is(button, .chip, .pill, #fmState, #date) { border-radius: 2px; }
+body.v6 .view :is(.pill, .chip, .tag) { border-radius: 2px; }
+
+/* 판 제목 옆 설명 글씨는 보통 굵기 · 회색 */
+body.v6 .view .card:not(.paper) > h3 > small { font-size: 12px; }
+
+/* 1위 값 알약: 파랑 대신 하나뿐인 노란 강조 (색 = 뜻 규칙) */
+body.v6 .view .lp.g { background: var(--acc); color: var(--on-acc, #121212); border-radius: 2px; }

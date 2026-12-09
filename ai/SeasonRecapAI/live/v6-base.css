@@ -520,3 +520,5 @@ body.v6 .paper .pp-subs span b{font-size:13.5px}
 :where(body.v6 .view) td {padding:5px 8px;font-variant-numeric:tabular-nums}
 :where(body.v6 .view tbody tr:nth-child(even)) {background-color:color-mix(in srgb,var(--ink) 3%,transparent)}
 :where(body.v6 .view tbody tr.click:hover, body.v6 .view tbody tr[data-pid]:hover) {background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+body.v6 .view table .player :is(.face, .initials) {width:26px;height:26px}
+body.v6 .view > .card.sfa + .leaders {margin-top:12px}
