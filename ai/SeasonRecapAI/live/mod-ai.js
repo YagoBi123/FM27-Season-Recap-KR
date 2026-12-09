@@ -205,7 +205,7 @@
     if (kids.length) text.push('- 21세 이하로 뛰는 선수: ' + kids.map(function (p) { return p.name + ' ' + p.age + '세 평점 ' + (p.rating ? (+p.rating).toFixed(2) : '-'); }).join(', '));
     var sad = sq(d).filter(function (p) { return /Poor|Very Poor|Abysmal|나쁨/i.test(p.morale || ''); }).slice(0, 2);
     if (sad.length) text.push('- 사기가 낮은 선수: ' + sad.map(function (p) { return p.name; }).join(', '));
-    try { var wk = Y.dkCheck(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
+    try { var wk = (Y.dkUrgent || Y.dkCheck)(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
