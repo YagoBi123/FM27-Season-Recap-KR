@@ -17086,6 +17086,11 @@
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
     // capchat-v2: the window is at most 400 px tall (Yagobi.exe); drop the oldest chat lines rather than cut the newest
+    // mv-fit-v1 (PC check 5.25.13: the live chat landed ~30 px below its sample): with many chat lines the sample was taller than
+    // the window may be, so its top (the 모두 완료 bar) was cut and the page scrolled; the sample now shrinks its chat rows to fit
+    // and the page never stays scrolled, so the sample's top is the window's top, as the save assumes.
+    if (mv) { try { var OVM2 = +window.__ovMax >= 300 ? +window.__ovMax : 400, fsm = fe.querySelector('.ov-fan-sample'), kk = 0; while (fsm && root.offsetHeight > OVM2 && kk++ < 30) { var nv = +fsm.style.getPropertyValue('--ovn') || 17; if (nv <= 3) break; fsm.style.setProperty('--ovn', String(nv - 1)); } } catch (e) { } }
+    try { var sce = document.scrollingElement || document.documentElement; if (sce && (sce.scrollTop || sce.scrollLeft)) { sce.scrollTop = 0; sce.scrollLeft = 0; } } catch (e) { }
     try { var OVMAX = +window.__ovMax >= 300 ? +window.__ovMax : 400,   /* capchat-v3 */ fl = fe.querySelector('.ovf-list'); while (fl && root.offsetHeight > OVMAX && fl.querySelectorAll('.fc-m').length > 3) fl.removeChild(fl.querySelector('.fc-m')); } catch (e) { }
     var msg = any ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
     // v5.16.10: the window can think it is being moved while this page never got the sample (stuck on screen, deaf to
