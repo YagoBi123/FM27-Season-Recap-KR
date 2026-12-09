@@ -11639,3 +11639,30 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 .sc-main .sc-r2{grid-template-columns:30px 40px minmax(180px,1fr) minmax(150px,250px) 100px}
 @media (max-width:1320px){.sc-main{grid-template-columns:minmax(0,1fr)}.sc-main .sc-pcard .sc-pitch{width:100%;max-width:620px;margin:0 auto}}
 @media (max-width:700px){.sc-main .sc-r2{grid-template-columns:30px 40px minmax(0,1fr) 80px}}
+
+/* bcast-v1 (jacob 12-09 22:05 KST picked 'A 방송 자막' on mock 13): slanted club-colour tab with the label first, a bigger main line,
+   the page column becomes a segmented line at the bottom (its running part = time to the next page), ‹ › appear over the right edge on hover */
+.gt.gbc{background:var(--uin7, #14111c)!important}
+.gt.gbc .gt-tab{width:88px;align-items:flex-start;justify-content:center;gap:1px;padding:0 0 4px 12px;box-sizing:border-box;border-right:0;background:linear-gradient(135deg,rgba(0,0,0,.12),rgba(0,0,0,.5)),var(--cub,var(--cu,var(--uic10_8_1, #5b2a86)));clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+.gt.gbc .gt-tab b{order:1;font-size:16px;font-weight:900;letter-spacing:.5px}.gt.gbc .gt-tab i{order:2;font-size:14px;line-height:1.1}
+.gt.gbc .gt-tab u{position:static;order:3;text-align:left;font-size:13px;line-height:1.1}.gt.gbc.pin .gt-tab{justify-content:center;padding-top:0}.gt.gbc.pin .gt-tab i{display:none}
+.gt.gbc .gt-mid{padding:2px 10px 6px 4px}.gt.gbc .gt-v{font-size:25px;font-weight:900;letter-spacing:-.3px;line-height:1.16}.gt.gbc .gt-v.sm{font-size:19px;line-height:1.28}.gt.gbc .gt-v.xs{font-size:15px}
+.gt.gbc .gt-side{padding-bottom:8px}
+.gt.gbc .gt-tb .me{background:linear-gradient(90deg,rgba(var(--uic3_17_1r, 242, 193, 78), .28),rgba(var(--uic3_17_1r, 242, 193, 78), 0));box-shadow:inset 3px 0 0 var(--ga)}
+.gt.gbc .gt-nv{position:absolute;right:0;top:0;bottom:3px;width:26px;flex-direction:column;border-left:0;background:rgba(var(--uin7r, 20, 17, 28), .62);opacity:0;pointer-events:none;transition:opacity .12s}.gt.gbc:hover .gt-nv{opacity:1;pointer-events:auto}.gt.gbc .gt-nv em{display:none}
+.gt.gbc .gt-pg{position:absolute;left:0;right:0;bottom:0;height:3px;display:flex;gap:3px;pointer-events:none}.gt.gbc .gt-pg>i{flex:1;background:var(--uin14, #3b364a);position:relative;overflow:hidden}.gt.gbc .gt-pg>i.on{background:var(--ga)}.gt.gbc.pin .gt-pg>i.now{background:var(--ga)}
+.gt.gbc .gt-pg .gt-pr{position:absolute;left:0;top:0;right:0;bottom:0;height:auto}
+.gt.gbc.nar .gt-tab{width:78px;padding-left:9px}.gt.gbc.nar .gt-v{font-size:22px}.gt.gbc.nar .gt-v.sm{font-size:17px}.gt.gbc.nar .gt-v.xs{font-size:15px}
+.gsroot.gt-slim .gt.gbc .gt-tab{width:78px;padding-left:10px}.gsroot.gt-slim .gt.gbc .gt-tab b{font-size:15px}.gsroot.gt-slim .gt.gbc .gt-tab i{font-size:13px}.gsroot.gt-slim .gt.gbc .gt-mid{padding:1px 10px 4px 4px}
+.gsroot.gt-slim .gt.gbc .gt-v{font-size:22px;line-height:1.12}.gsroot.gt-slim .gt.gbc .gt-v.sm{font-size:17px;line-height:1.2}.gsroot.gt-slim .gt.gbc .gt-v.xs{font-size:14px}.gsroot.gt-slim .gt.gbc .gt-side{padding-bottom:5px}
+.gsroot.gt-on .gs:not(.gs-live){border:0!important;border-radius:0!important;box-shadow:inset 0 -3px 0 var(--uic3_17_1, #f2c14e)}
+.gsroot.gt-on .gs:not(.gs-live) .min{align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:76px;box-sizing:border-box;padding:0 16px 3px 6px;font-weight:900;background:rgba(0,0,0,.42)!important;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+/* goal-club-v1: our goal = our club colour with the gold line, conceded = their colour, darker, with a grey line */
+.gsroot.gt-on .gs.tc:not(.gs-live){background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),var(--gc,var(--uic5_8_1, #14532d))!important}
+.gsroot.gt-on .gs.tc.bad:not(.gs-live){background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--gc,var(--uic0_6_1, #5b1020))!important;box-shadow:inset 0 -3px 0 var(--uin25, #8d879c)}
+/* hug-v1 (jacob 12-09 22:48 KST "가운데 너무 갭이 큰 거 같아 · 가로 좀 줄여도 · 붙이고선 ㅣ 같은 거"): text and picture sit next to each other with a thin line between; the board is only as wide as what it shows */
+.gt.gbc .gt-mid{flex:0 1 auto;padding-right:14px}.gt.gbc.wide .gt-mid{flex:1 1 auto}
+.gt.gbc .gt-side{position:relative;padding-left:14px;padding-right:14px;box-sizing:content-box}.gt.gbc .gt-side::before{content:"";position:absolute;left:0;top:16px;bottom:18px;width:1px;background:rgba(255,255,255,.26)}
+.gt.gbc .gt-g{justify-content:flex-start}.gt.gbc .gt-yc{justify-content:flex-start}
+.gt.gbc .gt-side{width:auto;max-width:176px}.gt.gbc .gt-tb,.gt.gbc .gt-sp,.gt.gbc .gt-lab{min-width:150px}.gt.gbc .gt-cs{display:grid;grid-template-columns:auto 44px auto;row-gap:1px}.gt.gbc .gt-cs span{display:contents}
+.gsroot.gt-slim .gt.gbc .gt-side::before{top:11px;bottom:12px}.gsroot.gt-slim .gt.gbc .gt-side{padding-left:14px;padding-right:14px}
