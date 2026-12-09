@@ -844,6 +844,7 @@ namespace SeasonReview
         private static Bindings.ValueChangedCallback _dayCb;
         private static Bindings.Key _dayKey;
         private static int _dayFail;
+        private static DateTime _dayLostNoted = DateTime.MinValue;
         private static Il2CppSystem.Object _dayOwner;   // its own owner (like ContinueWriter), so no read's cleanup touches it
         /// <summary>FM's day from a lasting subscription (null on the first frame after (re)binding, or when it failed).</summary>
         public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
@@ -867,10 +868,24 @@ namespace SeasonReview
                     Plugin.L.LogInfo("Yagobi: FM day subscription on");
                     return null;   // fills on a later frame
                 }
-                var key = _dayKey;
-                return bindings.Get(ref key)?.AsString();
+                // fm-day-v4 (PC Venezia 6.0.133: KeyNotFoundException from Bindings.Get on match entry and day advance, 3 times → the
+                // subscription switched off and the peek stuck on 3/20 while the reads went on to 4/04): FM drops the node now and then;
+                // a lost key is bound again on the next call and never counts as a failure
+                try
+                {
+                    var key = _dayKey;
+                    var v = bindings.Get(ref key)?.AsString();
+                    _dayFail = 0;
+                    return v;
+                }
+                catch (Exception)
+                {
+                    _dayTree = IntPtr.Zero; _dayKey = default;
+                    if (DateTime.UtcNow - _dayLostNoted > TimeSpan.FromMinutes(10)) { _dayLostNoted = DateTime.UtcNow; Plugin.L.LogInfo("Yagobi: FM day key lost; binding again"); }
+                    return null;
+                }
             }
-            catch (Exception e) { _dayFail++; Plugin.L.LogWarning("Yagobi: FM day subscription failed: " + e.Message); return null; }
+            catch (Exception e) { _dayFail++; _dayTree = IntPtr.Zero; Plugin.L.LogWarning("Yagobi: FM day subscription failed (" + _dayFail + "/3): " + e.Message); return null; }
         }
 
         /// <summary>
