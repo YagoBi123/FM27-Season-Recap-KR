@@ -20,7 +20,6 @@
   }
   function home(d){
     const n=list(d.next)[0]||{};
-    const has=k=>rows.some(r=>r.k===k);
     const xi=list(d.lineup).filter(p=>p.name&&p.pos);
     return hero('touch','TOUCHLINE  /  MATCHDAY',d.club||'감독 브리핑',n.opp?join(n.date,n.home===true?'홈':n.home===false?'원정':'',n.opp+'전',n.comp):'다음 경기 일정 대기')+
     '<div class="tc-strip"><h2>선발 전술판</h2><div>'+ (xi.map(p=>who(p,'slot',Y.dkPosition(p.pos),p.pos)).join('')||'선발 명단 대기')+'</div></div>';
@@ -33,6 +32,7 @@
     if(!scoutCache[slot])scoutCache[slot]=Y.touchScout(d,slot);
     // tc-xi-map-v1 (PC 12-10: '4-2-2-2' title over a generic 10-slot map): draw the real starting XI by line, so 2 CB / 2 ST show as two
     const LINES=[['ST'],['LW','CAM','RW'],['CDM','CM'],['LB','CB','RB'],['GK']], SIDE={LW:0,LB:0,CAM:1,CM:1,CDM:1,CB:1,ST:1,GK:1,RW:2,RB:2};
+    const has=k=>rows.some(r=>r.k===k);
     const xi=list(d.lineup).filter(p=>p.name&&p.pos).map(p=>({p,k:Y.dkPosition(p.pos)})).filter(x=>LINES.some(l=>l.includes(x.k)));
     const pitch=xi.length>=7
       ? LINES.map(line=>'<div>'+xi.filter(x=>line.includes(x.k)&&has(x.k)).map(x=>({k:x.k,h:e(x.k)+'<small>'+e(String(x.p.name).split(' ').slice(-1)[0])+'</small>'}))
