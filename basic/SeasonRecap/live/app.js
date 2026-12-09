@@ -15531,12 +15531,14 @@
     var A = loadJson(k, null), rows = null, meta = null;
     if (A && A.p && A.p.length) {
       var age = A.date && d.gameDate ? lfDays(A.date, d.gameDate) : null;
-      meta = { at: A.at, st: A.st || 0, date: A.date, n: A.n || 0, seen: A.seen || 0, kept: A.p.length, done: !!A.done, age: age };
-      if (age == null || age <= 120) rows = A.p.map(function (r) { return { id: r[0], name: r[1], age: r[2], pos: r[3], club: r[4], clubId: r[5], nation: r[6], apps: r[7], starts: r[8], goals: r[9], assists: r[10], rating: r[11], minutes: r[12], contract: r[13], valueMin: r[14], valueMax: r[15], inj: r[16] ? true : null, lvl: r[17], lg: r[18], wage: r[19], world: true }; });
+      meta = { at: A.at, st: A.st || 0, date: A.date, n: A.n || 0, seen: A.seen || 0, kept: A.p.length, done: !!A.done, age: age, att: A.ak ? A.p.filter(function (r) { return r && r[20]; }).length : 0 };
+      if (age == null || age <= 120) rows = A.p.map(function (r) { return { id: r[0], name: r[1], age: r[2], pos: r[3], club: r[4], clubId: r[5], nation: r[6], apps: r[7], starts: r[8], goals: r[9], assists: r[10], rating: r[11], minutes: r[12], contract: r[13], valueMin: r[14], valueMax: r[15], inj: r[16] ? true : null, lvl: r[17], lg: r[18], wage: r[19], attrs: scWorldA(r[20], A.ak), world: true }; });
     }
     state.scWorld = { k: k, rows: rows, meta: meta };
     return rows;
   }
+  // world-attr-v1: attributes FM shows for a 🌍 man (masking off), packed one letter each by mod-world.js
+  function scWorldA(s, ak) { if (!s || !ak || typeof s !== 'string') return null; var o = {}, n = 0; for (var i = 0; i < ak.length && i < s.length; i++) { var v = s.charCodeAt(i) - 64; if (v >= 1 && v <= 20) { o[ak[i]] = v; n++; } } return n >= 8 ? o : null; }
   function scWorldMeta(d) { scWorldRows(d); return state.scWorld && state.scWorld.meta; }
   // Shortlist and our own squad in one shape. Kept until the data changes.
   function scModel(d) {

@@ -30,9 +30,13 @@
   // compact rows for the career store: [id, name, age, pos, club, clubId, nation, apps, starts, goals, assists, rating, minutes,
   // contract, valueMin, valueMax, inj, lvl, lg, wage]
   function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps || 0, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes || 0, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
+  // world-attr-v1: a man whose attributes FM shows (masking off) keeps them, one letter each (1–20 → A–T) in the order of 'ak'
+  function packA(p, ak) { if (!p.attrs) return null; var s = '', n = 0; ak.forEach(function (k) { var v = p.attrs[k]; if (v >= 1 && v <= 20) { s += String.fromCharCode(64 + Math.round(v)); n++; } else s += '_'; }); return n >= 8 ? s : null; }
   function save(d, j, players) {
-    var rows = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000).map(pack);
-    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: j.date || d.gameDate || null, n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, p: rows }); } catch (e) { }
+    var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = [], seen = {};
+    list.forEach(function (p) { if (p.attrs) Object.keys(p.attrs).forEach(function (k) { if (!seen[k]) { seen[k] = 1; ak.push(k); } }); });
+    var rows = list.map(function (p) { var r = pack(p); if (ak.length) r.push(packA(p, ak)); return r; });
+    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: j.date || d.gameDate || null, n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {
@@ -105,7 +109,7 @@
         + '<p class="wd-sub">' + (j.kept ? '여기까지 찾은 후보 ' + j.kept + '명은 추천에 들어가 있어요 · ' : '') + (j.why === 'slow' ? '경기 화면이 아닐 때, FM을 잠시 멈춰 둔 채로 이어서 하면 좋아요' : '잠시 뒤 다시 눌러 주세요') + '</p>';
     } else if (meta && meta.kept) {
       var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
-      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명</span>' + info
+      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.att ? ' · 능력치 보이는 선수 ' + meta.att + '명' : '') + '</span>' + info
         + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
         + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '');
     } else {

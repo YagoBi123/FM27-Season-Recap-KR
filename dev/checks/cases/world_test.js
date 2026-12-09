@@ -137,6 +137,14 @@ function players(n, clubId) {
   await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.navGo('scout'); }); await sleep(1500);
   const kept = await pg.evaluate(() => { YG.state.scM = null; return YG.scModel(YG.state.data).pool.filter(x => x.src.world).length; });
   ok('reload keeps', kept === 302, kept + ' after restart');
+  // world-attr-v1: a save that shows attributes (masking off) keeps them for 🌍 men → rated, not 성적만
+  const wa = await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k));
+    const ak = ['Finishing', 'Composure', 'OffTheBall', 'Pace', 'Acceleration', 'Dribbling', 'Technique', 'FirstTouch', 'Passing', 'Vision', 'Decisions', 'Anticipation'];
+    A.ak = ak; A.p.forEach((r, i) => { r[20] = i % 2 ? ak.map(() => String.fromCharCode(64 + 10 + i % 7)).join('') : null; }); localStorage.setItem(k, JSON.stringify(A));
+    YG.state.scWorld = null; YG.state.scM = null; const pool = YG.scModel(d).pool.filter(x => x.src.world);
+    const withA = pool.filter(x => x.attrs), blind = pool.filter(x => YG.scWBlind ? YG.scWBlind(x) : !x.attrs);
+    return { n: pool.length, withA: withA.length, blindOfRated: withA.filter(x => blind.indexOf(x) >= 0).length, val: withA[0] && withA[0].attrs.Pace, att: (YG.scWorldMeta(d) || {}).att }; });
+  ok('world attrs', wa.withA > 0 && wa.withA < wa.n && !wa.blindOfRated && wa.val >= 10 && wa.att === wa.withA, JSON.stringify(wa));
   // old walk: strip says so
   await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });
   await sleep(300);

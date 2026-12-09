@@ -477,24 +477,27 @@ namespace SeasonReview
 
         /// <summary>world-v1: one player row of another club - only what every FM screen shows anybody (never attributes,
         /// never hidden values; scouted players keep their scouted values from the scouting pool).</summary>
-        private static Spec WorldRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
+        private static Spec WorldRow(bool attrs) => attrs ? WorldRow(false).Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray()) : new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
             "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
             "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
             // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
             "TransferValueRange.TransferValueRangeMaxValue");
 
-        private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
+        // world-attr-v1 (jacob 12-09 "검색하면 나오게 해서 플레이하는 사람이 더 많은데"): with FM's attribute masking off, the attributes are
+        // what FM's own screens show for every player, so the walk reads them too (PropertyValue = the shown value: a number, a scouted
+        // range "11-15", or nothing when masked — never the hidden one). ScoutWorld turns this off when a save shows almost none.
+        private static Spec WorldTeam(bool attrs) => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(attrs), 70, WorldPlayers);
 
         /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
         /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
         /// table = read the teams from the league table (for a league whose TeamList stays empty).</summary>
-        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table)
+        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table, bool attrs = false)
         {
             var comp = new Spec().Value("Name", "Reputation");
             if (table)
                 comp.List("CurrentStages", new Spec().Context("LeagueTableType", 0)
-                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
-            else comp.Chunk("TeamList", WorldTeam(), skip, take, WorldTeams);
+                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(attrs), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
+            else comp.Chunk("TeamList", WorldTeam(attrs), skip, take, WorldTeams);
             var spec = new Spec().Value("CurrentGameDate");
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
             if (kind == "mine") spec.Object(Division, comp, WorldComp);
