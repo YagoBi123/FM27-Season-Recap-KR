@@ -2691,12 +2691,24 @@
   // Such a value cannot fit the season average, so the season average is shown instead.
   // Empty entries in the lists (a read that went half wrong) are dropped on arrival, so one bad row
   // cannot stop the whole screen from being drawn.
+  // wage-scale-v1 (GitHub #230 "£1,900 a week read as 1,900만", #183 youth wages of 430500): some wages arrive 10,000 times too
+  // big (FM's fixed-point money). An amount no player earns a week (a million or more, or 100,000+ for 18 and under) is
+  // scaled back and its text rewritten from the number.
+  function wageFix(d, p) {
+    try {
+      if (!p || p.wageFixed || !(+p.wage > 0)) return; var w = +p.wage, a = +p.age || 30;
+      if (!(w >= 1e6 || (a <= 18 && w >= 1e5))) return;
+      p.wage = Math.round(w / 1e2) / 1e2; p.wageFixed = 1; var r = moneyRate(d);
+      p.wageText = r ? moneyFmt(p.wage * r, true) : '£' + Math.round(p.wage).toLocaleString('en-GB');
+    } catch (e) { }
+  }
   function tidyData(d) {
     var keep = function (l) { return Array.isArray(l) ? l.filter(function (x) { return x != null; }) : l; };
     Object.keys(d).forEach(function (k) { if (Array.isArray(d[k])) d[k] = keep(d[k]); });
     if (d.market) { ['arrivals', 'departures'].forEach(function (k) { if (Array.isArray(d.market[k])) d.market[k] = d.market[k].filter(function (t) { return t && t.player; }); }); }
     (d.months || []).forEach(function (m) { if (m && Array.isArray(m.players)) m.players = m.players.filter(function (p) { return p && p.name; }); });
     if (Array.isArray(d.squad)) d.squad = d.squad.filter(function (p) { return p && p.name; });
+    ['squad', 'scouting', 'scouted'].forEach(function (k) { if (Array.isArray(d[k])) d[k].forEach(function (p) { wageFix(d, p); }); });   // wage-scale-v1
     if (d.records) ['biggestWin', 'heaviestDefeat'].forEach(function (k) { var g = d.records[k]; if (g && (!g.opp || g.gf == null || g.ga == null)) d.records[k] = null; });
     if (d.extras && Array.isArray(d.extras.weather)) d.extras.weather = d.extras.weather.filter(function (w) { return w && w.month; });
     try { if (d.youth && Array.isArray(d.youth.players)) d.youth.players = d.youth.players.filter(function (p) { return p && p.name && p.ovr && p.age; }); } catch (e) { }
@@ -3697,9 +3709,14 @@
   // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
   // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
   var OVK = null, OVW = null;
+  var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var mm = /^ov:show:(\d+)x(\d+)$/.exec(String(text || '')); if (!mm || !/[?&]overlay=1/.test(location.search)) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search)) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
+    // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
+    // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
+    if (ma) return 'ov:above:' + Math.round(+ma[1] * OVK.y);
+    if (mp) { var vx = +mp[1] * OVK.x + OVPC.x, vy = +mp[2] * OVK.y + OVPC.y, ox = Math.round(vx), oy = Math.round(vy); OVPC.x = vx - ox; OVPC.y = vy - oy; return 'ov:pos:' + ox + ':' + oy; }
     OVW = { w: +mm[1], h: +mm[2], at: Date.now() };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
@@ -10154,7 +10171,10 @@
       var cw = 164, ch = 284, g = 18, best = 0.55;
       for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols); var z = Math.min((W - (cols - 1) * g) / (cols * cw), (H - (rows - 1) * g) / (rows * ch)); if (z > best) best = z; }
       best = Math.min(best, 2.2);
-      var v = best.toFixed(2); if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v);
+      // fit-calm-v1 (GitHub #229, video: the pack box flashed bigger for 2 frames every 0.4 s): the full-size value was written
+      // again on every tick and only then shrunk to what fits; now it is written once per window size / card count, and later
+      // ticks only shrink further when something really overflows.
+      var v = best.toFixed(2), fkey = window.innerWidth + 'x' + window.innerHeight + 'x' + n; if (row.__fitKey !== fkey) { row.__fitKey = fkey; if (row.style.getPropertyValue('--pz') !== v) row.style.setProperty('--pz', v); }
       // legends QA 12-03 (jacob: a 6-card pack's second row ran off the screen): the sum above trusts the window height,
       // but the pop-up box is shorter (its own max-height, the window taller than the screen). Measure what really fits
       // and shrink until the box no longer scrolls.
@@ -13720,6 +13740,29 @@
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
   if ($('fbBtn')) { if (isOverlay || isMini) $('fbBtn').hidden = true; else $('fbBtn').onclick = function () { var b = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(b); }); }; }   // fb-v1 (jacob 2026-12-04 "위쪽 보기쉽게")
+  // fb-lift-v1 (GitHub #183): a popup (player drawer, scout card, newspaper…) dims the whole window, the top bar included,
+  // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
+  // the same spot above the dim; it opens the same form, and the capture still shows the popup.
+  if (!isOverlay && !isMini && $('fbBtn')) (function () {
+    var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
+    var tick = function () {
+      try {
+        var b = $('fbBtn'), on = !document.hidden && b && !b.hidden && !!document.querySelector(SEL);
+        if (!on) { if (fl && !fl.hidden && !fl.classList.contains('on')) fl.hidden = true; return; }
+        if (!fl) {
+          fl = document.createElement('button'); fl.type = 'button'; fl.id = 'fbLift'; fl.className = 'fbbtn fb-lift'; fl.title = b.title; fl.innerHTML = b.innerHTML;
+          fl.onclick = function () { var me = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(me); }); };
+          document.body.appendChild(fl);
+        }
+        var r = b.getBoundingClientRect();
+        var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
+        if (r.width) { fl.style.top = Math.round(r.top) + 'px'; fl.style.left = Math.round(r.left) + 'px'; fl.style.right = 'auto'; }
+        else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; }
+        fl.hidden = false;
+      } catch (e) { }
+    };
+    setInterval(tick, 700);
+  })();
   // faq-v1 (12-05 FM코리아 · GitHub 질문 모음): ❓ 도움말 = mod-help.js, loaded on the first press only (docs/faq/faq.json → tools/faq.py)
   if ($('helpBtn')) { if (isOverlay || isMini) $('helpBtn').hidden = true; else $('helpBtn').onclick = function () { openHelp(); }; }
   if ($('overlayHelp')) $('overlayHelp').onclick = function () { openHelp('connect'); };
@@ -13973,6 +14016,7 @@
   function scWageText(pl) { return pl.wageOdd ? '유소년 계약' : (pl.raw.wageText || '–'); }
   // One player of the shortlist / pool / our squad in the scouting shape (v5.20: shared with 🧑‍💼 비서 추천).
   function scMk(d, p, mine) {
+    wageFix(d, p);   // wage-scale-v1: pool entries saved before the fix
     var groups = scGroups(mine ? null : p.pos, p.group || (mine ? SC_DK2G[p.keeper ? 'GK' : dkPos(p.pos)] : null)), mins = p.minutes || 0, a = p.attrs && Object.keys(p.attrs).length >= 8 ? p.attrs : null;
     if (mine && !groups.length) groups = ['CM'];
     return { key: scId(p), raw: p, mine: mine, name: cleanName(p.name || ''), age: p.age || null, groups: groups, attrs: a, minutes: mins, rating: p.rating > 0 ? p.rating : null,
@@ -16885,7 +16929,7 @@
     if (ovCfg().capStyle === 'pin' && capPinHost() && !state.ovMove) show = false;
     var olds = '';
     // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : state.ovMove ? E.text : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
     // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)
     ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
@@ -17091,6 +17135,11 @@
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
     // capchat-v2: the window is at most 400 px tall (Yagobi.exe); drop the oldest chat lines rather than cut the newest
+    // mv-fit-v1 (PC check 5.25.13: the live chat landed ~30 px below its sample): with many chat lines the sample was taller than
+    // the window may be, so its top (the 모두 완료 bar) was cut and the page scrolled; the sample now shrinks its chat rows to fit
+    // and the page never stays scrolled, so the sample's top is the window's top, as the save assumes.
+    if (mv) { try { var OVM2 = +window.__ovMax >= 300 ? +window.__ovMax : 400, fsm = fe.querySelector('.ov-fan-sample'), kk = 0; while (fsm && root.offsetHeight > OVM2 && kk++ < 30) { var nv = +fsm.style.getPropertyValue('--ovn') || 17; if (nv <= 3) break; fsm.style.setProperty('--ovn', String(nv - 1)); } } catch (e) { } }
+    try { var sce = document.scrollingElement || document.documentElement; if (sce && (sce.scrollTop || sce.scrollLeft)) { sce.scrollTop = 0; sce.scrollLeft = 0; } } catch (e) { }
     try { var OVMAX = +window.__ovMax >= 300 ? +window.__ovMax : 400,   /* capchat-v3 */ fl = fe.querySelector('.ovf-list'); while (fl && root.offsetHeight > OVMAX && fl.querySelectorAll('.fc-m').length > 3) fl.removeChild(fl.querySelector('.fc-m')); } catch (e) { }
     var msg = any ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
     // v5.16.10: the window can think it is being moved while this page never got the sample (stuck on screen, deaf to
