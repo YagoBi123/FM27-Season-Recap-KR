@@ -121,7 +121,9 @@
   function slSum(d) { var L = d && d.shortlists; if (!L || L.length < 2) return ''; var n = 0; L.forEach(function (x) { var m = /(\d[\d,]*)/.exec(String(x[1] || '')); if (m) n += +m[1].replace(/,/g, ''); }); return ' · 영입 명단 ' + L.length + '개' + (n ? ' (' + n + '명)' : ''); }
   function strip(d) {
     var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
-    var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + TIP + '</p></div></div>') + '">ⓘ</span>';
+    // Fable 3차 (띠 글이 김: 27명 vs 111명): the strip keeps 후보 + 내 영입 명단; the attribute count and FM's list sizes go in the ⓘ
+    var ls = slSum(d).replace(/^ · /, ''), mx = meta ? [meta.att ? '능력치 보이는 선수 ' + meta.att + '명' : '', ls ? 'FM ' + ls + ' 중 이 후보에 든 선수 ' + (meta.sl || 0) + '명' : ''].filter(Boolean).map(esc).join('<br>') : '';
+    var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + (mx ? '<b>' + mx + '</b><br>' : '') + TIP + '</p></div></div>') + '">ⓘ</span>';
     if (j && running(j)) {
       var p = pct(j), paused = j.state === 'pause' || isLive;
       h = '<div class="wd-top"><b>🌍 전체 선수 훑는 중</b> <span class="wd-p">' + p + '%</span>' + info
@@ -133,7 +135,7 @@
         + '<p class="wd-sub">' + (j.kept ? '여기까지 찾은 후보 ' + j.kept + '명은 추천에 들어가 있어요 · ' : '') + (j.why === 'slow' ? '경기 화면이 아닐 때, FM을 잠시 멈춰 둔 채로 이어서 하면 좋아요' : '잠시 뒤 다시 눌러 주세요') + '</p>';
     } else if (meta && meta.kept) {
       var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
-      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.att ? ' · 능력치 보이는 선수 ' + meta.att + '명' : '') + (meta.sl ? ' · 이 중 📋 영입 명단 선수 ' + meta.sl + '명' : '') + slSum(d) + '</span>' + info
+      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.sl ? ' (📋 내 영입 명단 ' + meta.sl + '명 포함)' : '') + '</span>' + info
         + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
         + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '') + filt(d);
     } else {

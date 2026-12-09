@@ -436,10 +436,8 @@ namespace SeasonReview
         /// our Team (the scouts' focus pool) carry them. Raw values first; the page shows/scores them only after the PC probe.</summary>
         internal static readonly string[] ScoutStarValues = {
             "ScoutRecommendationGrade", "ScoutingKnowledgeLevel.ActualValue", "ScoutingKnowledgeLevel.MaxValue",
-            "PlayerReportForContextTeam.ScoutedGradeInfo.ShortString", "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.MinValue",
-            "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.MaxValue", "PlayerReportForContextTeam.ScoutedGradeInfo.StarRange.IsScoutsOpinion",
-            "PlayerReportForContextTeam.OverallReportGradeInfo.ShortString", "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.MinValue",
-            "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.MaxValue", "PlayerReportForContextTeam.OverallReportGradeInfo.StarRange.IsScoutsOpinion",
+            // PROBE7 (PC 6.0.136): the 8 PlayerReportForContextTeam.*GradeInfo values (ShortString, StarRange) never came back → not
+            // asked any more (Fable 3차: 120 focus men × 8 empty reads on every read)
         };
         private static Spec StarredRow() { var s = PooledRow().Value(ScoutStarValues); s.OwnerTeamContext = true; return s; }
         // v5.20: the value range as FM's search list shows it, for players without a scouted value (PC r58: 몸값 "–").
