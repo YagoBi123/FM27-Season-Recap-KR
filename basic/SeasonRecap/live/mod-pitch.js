@@ -10,7 +10,7 @@
   var esc = Y.esc;
   var isMini = /[?&]mini=1/.test(location.search), isOverlayPage = /[?&]overlay=1/.test(location.search);
   var KEY = 'yagobi.pitch';
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true && !(window.YG && window.YG.winSwOn && !window.YG.winSwOn()), way: c.way, names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } return { auto: c.auto2 === true, auto2: c.auto2 === true, pop: c.pop2 === true && !(window.YG && window.YG.labOn && !window.YG.labOn()), names: c.names !== false, trail: c.trail !== false, cal: c.cal || null }; }
   function setCfg(k, v) { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { c = {}; } c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
   function host(msg) { try { if (window.chrome && window.chrome.webview) { window.chrome.webview.postMessage(msg); return true; } } catch (e) { } return false; }
 
@@ -47,7 +47,6 @@
         if (f.b && !+f.b[0] && !+f.b[1]) { var lb = S.frames.length ? S.frames[S.frames.length - 1].b : null; if (lb) f.b = lb; else delete f.b; }
         learnRange(f);
         ingest(f, now);
-        if (vizOn()) { if (!S.teams || !S.teams.by || !S.teams.by[f.p[0] && f.p[0][0]]) S.teams = teamsOf(f); try { Y.mods.viz.feed(f, S.m, S.teams, norm, S.d); } catch (e) { } }   // viz-v1: 🗺️ 평균 위치 adds up the frames read anyway
       });
       if (S.frames.length > 60) S.frames.splice(0, S.frames.length - 60);
       if (S.frames.length && Date.now() - S.teamAt > 3000) { S.teams = teamsOf(S.frames[S.frames.length - 1]); S.teamAt = Date.now(); }
@@ -403,99 +402,35 @@
     document.body.classList.remove('ypt-open');
     popOff(); launcher(); cfgPop(false); tip(null);
   }
-  // win-v2: the window itself (Yagobi.exe WinDirector) says whether 야고비 is up over FM; S.popped follows its word.
-  // S.out: the user ended a layer by hand (picked FM or 야고비, or went to another app) → no new request until the phase changes.
-  function win(verb) { try { if (Y.win) return Y.win.send(verb); } catch (e) { } return host(({ 'layer:match': 'pop:on', 'layer:post': 'pop:on', keep: 'pop:keep', off: 'pop:off', fm: 'pop:fm' })[verb] || verb); }
-  try { if (Y.win) Y.win.on(function (o) { var was = S.popped; S.popped = o.m === 'layer' && o.why !== 'run'; if (was && !S.popped && !o.r && o.ok && (S.phase === 'between' || S.phase === 'ht' || S.post)) S.out = true; fmBtn(); if (o.m === 'layer' && Y.loadMod && !Y.winUi) Y.loadMod('winui', function () { S.uiKey = null; ui(); }); }); } catch (e) { }
-  function popOn() { if (S.popped) return; if (win('layer:match')) { S.popped = true; S.popKeep = Date.now(); } }
+  function popOn() { if (S.popped) return; if (host('pop:on')) { S.popped = true; S.popKeep = Date.now(); } }
   // Other screens (the half-time popup's FM checklist) can hand the front back to FM.
-  window.YG = window.YG || {}; window.YG.fmFront = function (till) { S.popped = false; if (S.wasLive) { S.hold = true; S.holdTill = till === 'half' || till === 'match' ? till : 'clip'; S.holdAtHt = S.phase === 'ht'; } if (S.post) postHold(false); fmBtn(); ui(); return win('fm'); };
-  // winui-v1 ③: "FM 화면 보기" takes a choice of how long 야고비 keeps out of the way: 이번만 (until the next clip, as before) ·
-  // 전반/후반 끝까지 · 이 경기 내내. A longer hold is ended by hand (the same button, or the chip in the top bar) or by the whistle.
-  function holdOff() { S.hold = false; S.holdTill = ''; S.holdAtHt = false; S.phase = ''; fmBtn(); ui(); }
-  function halfTx() { var mn = parseInt(String(S.m && S.m.time || ''), 10) || 0; return S.phase === 'ht' ? (mn >= 90 ? '연장 끝까지' : '후반 끝까지') : mn >= 90 ? '연장 끝까지' : mn >= 45 ? '후반 끝까지' : '전반 끝까지'; }
-  // brk-name-v1 (PC 12-07: the stop at 90:00 of a league match was called 하프타임 and offered "연장 끝까지"): which stop it is, by the clock.
-  // At 90' and 120' the match is over or FM decides what comes next, so the button only goes back to FM.
-  function brk() { if (S.phase !== 'ht') return ''; var mn = parseInt(String(S.m && S.m.time || ''), 10) || 0; return mn >= 120 ? '연장 끝' : mn >= 105 ? '연장 전반 끝' : mn >= 90 ? '90분 끝' : '하프타임'; }
-  function brkEnd() { var b = brk(); return b === '90분 끝' || b === '연장 끝'; }
-  // ways-v1: how a 3D clip is lived with. 'swap' (as before: FM takes the screen) · 'pip' (A 장면 창) · 'strip' (B 옆 띠) ·
-  // 'side' (C 나란히). The three new ones keep the layer up through the clip and need a window program that says it can.
-  function way() {
-    var w = cfg().way; if (w !== 'pip' && w !== 'strip' && w !== 'side' || S.wayFail === w) return 'swap';
-    var cap = ''; try { cap = String(Y.win && Y.win.state().cap || ''); } catch (e) { }
-    return cap.indexOf(w === 'pip' ? 'pip' : 'shape') >= 0 ? w : 'swap';
-  }
-  var WAPI = { send: function (v) { return win(v); }, fm: function () { try { window.YG.fmFront('clip'); } catch (e) { } },
-    wide: function () { if (way() === 'side') S.wide = true; else S.stay = Date.now(); altSync(); },
-    fail: function () { S.wayFail = cfg().way; host('log:[전환 방법] ' + S.wayFail + ' 을(를) 못 써서 이 경기는 창 바꾸기로'); altSync(); } };
-  function altSync() {
-    var w = way(), up = !isOverlayPage && !isMini && cfg().pop && S.popped && S.wasLive && !S.post && !apart(), clipNow = S.phase === 'clip' && !S.stay;
-    var mode = !up || w === 'swap' ? '' : w === 'side' ? (S.wide || S.phase === 'ht' || !S.phase ? '' : 'side') : clipNow ? w : '';
-    var shape = mode === 'side' ? 'strip:34' : mode === 'strip' ? 'strip:24' : 'full';
-    if (shape !== S.shape) { var had = S.shape && S.shape !== 'full'; S.shape = shape; if (shape !== 'full' || had) win('shape:' + shape); }
-    if (Y.winCol) { if (mode || S.colOn) { S.colOn = !!mode; Y.winCol.sync(mode, S, WAPI); } }
-    else if (mode && Y.loadMod) Y.loadMod('wincol', function () { altSync(); });
-  }
-  window.YG.winWay = function () { S.wayFail = ''; S.wide = false; altSync(); };
-  function apart() { try { return !!(Y.win && Y.win.state().ov === 0); } catch (e) { return false; } }
-  // winui-v1 ①⑤: the chip in the top bar (mod-winui) is told the phase; the module is fetched the first time there is something to say.
-  function ui() {
-    altSync();
-    var on = !isOverlayPage && !isMini && cfg().pop && (S.wasLive || S.post) && !!(Y.win && Y.win.v2 && Y.win.v2());
-    var o = on ? { on: true, phase: S.phase || '', post: !!S.post, hold: !!S.hold, till: S.holdTill || 'clip', tillTx: S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || '', brk: brk() } : null;
-    var k = o ? o.phase + o.post + o.hold + o.till + o.brk : ''; if (k === S.uiKey) return; S.uiKey = k;
-    if (Y.winUi) { Y.winUi.match(o); return; }
-    if (o && Y.loadMod) Y.loadMod('winui', function () { S.uiKey = null; ui(); });
-  }
-  // winui-v1 ②: what happened in the clip the user just watched on FM (goal · red card · substitution), from the line-ups.
-  function snap() { var m = S.m || {}, o = { hs: m.hs, as: m.as, g: {}, r: {}, on: {} }; ['hMen', 'aMen'].forEach(function (k) { (m[k] || []).forEach(function (p) { var id = k + '|' + p.name; if (p.goals) o.g[id] = p.goals; if (p.red) o.r[id] = 1; if (p.on) o.on[id] = 1; }); }); return o; }
-  function justLine(a) {
-    var m = S.m || {}, b = snap(), bits = [], min = (parseInt(String(m.time || ''), 10) || 0);
-    if (!a) return '';
-    ['hMen', 'aMen'].forEach(function (k) { (m[k] || []).forEach(function (p) { var id = k + '|' + p.name, nm = lastName(p.name);
-      if ((b.g[id] || 0) > (a.g[id] || 0)) bits.push('⚽ ' + nm + ' 골'); else if (b.r[id] && !a.r[id]) bits.push('🟥 ' + nm + ' 퇴장'); else if (b.on[id] && !a.on[id]) bits.push('🔁 ' + nm + ' 투입'); }); });
-    if (!bits.length && (String(b.hs) !== String(a.hs) || String(b.as) !== String(a.as)) && b.hs != null) bits.push('⚽ 골');
-    if (!bits.length) return '';
-    return (min ? min + "' " : '') + bits.slice(0, 2).join(' · ') + ' · ' + (m.home || '홈') + ' ' + (m.hs != null ? m.hs : '-') + '–' + (m.as != null ? m.as : '-') + ' ' + (m.away || '원정');
-  }
+  window.YG = window.YG || {}; window.YG.fmFront = function () { S.popped = false; if (S.wasLive) S.hold = true; if (S.post) postHold(false); fmBtn(); return host('pop:fm'); };
   // jacob: the user wants a look at FM between clips. Yagobi stays out of the way until the next 3D clip (or half/full time),
   // then the switching goes on as usual. A small button on Yagobi does it (Yagobi over the match never has the keyboard).
   // After the final whistle Yagobi stays up over FM's post-match screens (up to 10 minutes) without taking the activation
   // from FM: FM goes grey for ~15 s whenever it gets the activation back. "FM으로" (or a click on FM) ends it.
   function postHold(on) {
     clearInterval(S.postT); S.post = !!on;
-    if (on) { S.postAt = Date.now(); S.postT = setInterval(function () { if (!S.post || Date.now() - S.postAt > 600000) { postHold(false); return; } if (S.out) { postHold(false); return; } win('keep'); }, 1000); }
+    if (on) { S.postAt = Date.now(); S.postT = setInterval(function () { if (!S.post || Date.now() - S.postAt > 600000) { postHold(false); return; } if (S.popped) host('pop:keep'); }, 1000); }
     fmBtn();
   }
   function fmBtn() {
-    var base = !isOverlayPage && !isMini && cfg().pop, longHold = base && S.hold && S.holdTill && S.holdTill !== 'clip' && S.wasLive;
-    var show = longHold || base && S.popped && !apart() && (S.post || S.wasLive && (S.phase === 'between' || S.phase === 'ht'));   // beside FM (second monitor) there is nothing to get out of the way of
+    var show = !isOverlayPage && !isMini && S.popped && cfg().pop && (S.post || S.wasLive && (S.phase === 'between' || S.phase === 'ht'));
     var b = document.getElementById('ypt-fmb');
     if (!show) { if (b) b.hidden = true; return; }
     if (!b) {
-      b = document.createElement('div'); b.id = 'ypt-fmb'; b.className = 'ypt-fmb';
-      b.innerHTML = '<button type="button" class="ypt-fmb-m" data-till="clip"><i>🎮</i><span><b></b><small></small></span></button><span class="ypt-fmb-o"><button type="button" data-till="half"></button><button type="button" data-till="match">이 경기 내내</button></span>';
-      b.addEventListener('click', function (e) {
-        var t = e.target.closest && e.target.closest('[data-till]'); if (!t) return;
-        try { if (b._long) holdOff(); else { var till = t.getAttribute('data-till'); S.holdTx = till === 'half' ? halfTx() : ''; window.YG.fmFront(till); } } catch (er) { }
-      });
+      b = document.createElement('button'); b.type = 'button'; b.id = 'ypt-fmb'; b.className = 'ypt-fmb';
+      b.innerHTML = '<i>🎮</i><span><b></b><small></small></span>';
+      b.addEventListener('click', function () { try { window.YG.fmFront(); } catch (e) { } });
       document.body.appendChild(b);
     }
-    var end = !longHold && !S.post && brkEnd();
-    var key = (longHold ? 'L' : S.post ? 'P' : end ? 'E' + brk() : 'N') + halfTx() + (S.holdTill || '');
-    if (b._k !== key) {
-      b._k = key; b._long = longHold;
-      b.querySelector('b').textContent = longHold ? '다시 자동 전환' : S.post || end ? 'FM으로 돌아가기' : 'FM 화면 보기';
-      b.querySelector('small').textContent = longHold ? '지금은 FM에 머무는 중 · ' + (S.holdTill === 'match' ? '이 경기 내내' : S.holdTx || halfTx()) : S.post ? '경기 후 화면은 FM에서 계속' : end ? brk() + ' · FM에서 계속을 눌러 주세요' : '이번만 · 다음 장면부터 다시 자동';
-      b.querySelector('i').textContent = longHold ? '↩' : '🎮';
-      var o = b.querySelector('.ypt-fmb-o'); o.hidden = longHold || !!S.post || end; o.firstChild.textContent = halfTx();
-    }
+    b.querySelector('b').textContent = S.post ? 'FM으로 돌아가기' : 'FM 화면 보기'; b.querySelector('small').textContent = S.post ? '경기 후 화면은 FM에서 계속' : '다음 장면부터 다시 자동 전환';
     b.hidden = false;
   }
-  function popOff() { if (!S.popped) return; S.popped = false; win('off'); }
+  function popOff() { if (!S.popped) return; S.popped = false; host('pop:off'); }
   // 설정 (jacob: some users will not want it): turning the switching off puts FM back and Yagobi stays an ordinary window.
-  window.YG.winSwitch = function (on) { if (on == null) return cfg().pop; setCfg('pop2', !!on); if (!on) { S.hold = false; S.holdTill = ''; S.stay = 0; if (S.popped) popOff(); win('off'); fmBtn(); } ui(); return !!on; };
-  setInterval(function () { if (S.popped && S.open) win('keep'); }, 5000);
+  window.YG.winSwitch = function (on) { if (on == null) return cfg().pop; setCfg('pop2', !!on); if (!on) { S.hold = false; if (S.popped) popOff(); host('pop:off'); fmBtn(); } return !!on; };
+  setInterval(function () { if (S.popped && S.open) host('pop:keep'); }, 5000);
 
   function onClick(e) {
     var b = e.target.closest && e.target.closest('[data-ypt]');
@@ -515,7 +450,7 @@
     function row(key, title, sub) { return '<button class="ypt-row" data-ypt="set:' + key + '"><span><b>' + title + '</b><small>' + sub + '</small></span><i class="ypt-sw' + (c[key] ? ' on' : '') + '"></i></button>'; }
     p.innerHTML = '<div class="ypt-pop-h">2D 경기장 설정</div>'
       + row('auto2', '하이라이트 때 2D 크게 열기', '3D 장면이 나오면 이 큰 화면이 열려요 (기본 꺼짐)')
-      + (window.YG.labOn && !window.YG.labOn() || window.YG.winSwOn && window.YG.winSwHide ? '' : row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요'))
+      + (window.YG.labOn && !window.YG.labOn() ? '' : row('pop', '하이라이트 사이엔 야고비를 앞으로', '기본은 꺼짐. 켜면 3D 장면이 끝날 때 야고비 창이 FM 위로 오고, 3D가 시작되면 FM이 다시 앞으로 와요. 꺼 두면 스코어보드의 하이라이트 표시만 바뀌어요'))
       + row('names', '선수 이름 보기', '등번호 아래에 성을 적어요');
     p.hidden = false;
   }
@@ -567,35 +502,22 @@
     // Half-time (clock stopped on 45:00): Yagobi comes up with the 🏟️ half-time popup; its FM checklist has a button back to FM.
     var tm = String(m.time || ''), ht = live && !running && (/^45:00/.test(tm) || (/^(90|105|120):00/.test(tm) && m.highlight !== 'True')); // 90:00 stopped = full time (or the break before extra time): Yagobi comes up like at half time
     // Full time: Yagobi comes to the front for good with its post-match screens (jacob: FM's own full-time screen should not stay up).
-    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; S.holdTill = ''; S.stay = 0; S.wide = false; S.wayFail = ''; S.out = false; win('layer:post'); S.popped = true; postHold(true); ui(); return; }
+    if (!live && S.wasLive && (m.done || !m.live)) { S.wasLive = false; S.phase = ''; S.hold = false; host('pop:on'); S.popped = true; postHold(true); return; }
     S.wasLive = live; if (live && S.post) postHold(false);
     if (!live && S.post) return; // the post-match hold keeps Yagobi up until FM으로 (or 10 minutes)
     // The whistle at 45:00 / 90:00: the clock has only just stopped, so 'running' is still true for a few seconds and no flag is up.
     // Hold Yagobi where it is instead of sending FM to the front for a moment (it came back 3 s later as the half-time screen).
-    if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } return; }
+    if (live && running && m.overview !== 'True' && m.highlight !== 'True' && /^(45|90|105|120):00/.test(String(m.time || ''))) { if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } return; }
     if (S.earlyAt) { // switched early: wait for FM's own clip flag (2.5 s at most), then on as usual
       if (m.highlight === 'True' && m.overview !== 'True') { host('log:[미리 전환] 장면 플래그 +' + (Date.now() - S.earlyAt) + 'ms'); S.earlyAt = 0; S.phase = 'clip'; return; }
       if (Date.now() - S.earlyAt < 3500 && live && !ht) return;
       host('log:[미리 전환] 장면이 안 와서 되돌림'); S.earlyAt = 0;
     }
     var ph = !live ? '' : ht ? 'ht' : m.overview === 'True' && running ? 'between' : m.highlight === 'True' && m.overview !== 'True' && m.playing !== 'False' ? 'clip' : '';
-    if ((ph === 'ht') !== (S.phase === 'ht') && ph !== '') { // half or full time, or the restart after it: Yagobi comes up again
-      // winui-v1 ③: "이 경기 내내" stays; "전반/후반 끝까지" ends at the next whistle (asked at half time: at the one after the restart)
-      if (S.holdTill === 'match') { }
-      else if (S.holdTill === 'half' && ph !== 'ht' && S.holdAtHt) S.holdAtHt = false;
-      else { S.hold = false; S.holdTill = ''; }
-    }
-    if (S.hold && S.holdTill && S.holdTill !== 'clip') { if (ph) { S.phase = ph; S.blankAt = 0; } S.popped = false; fmBtn(); ui(); return; } // a longer look at FM: clips come and go, 야고비 keeps out
-    if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); ui(); return; } // the user is looking at FM
-    if (ph !== S.phase) S.out = false;
-    if (S.stay && (Date.now() - S.stay > 9000 && ph !== 'clip' || ph !== 'clip' && S.phase === 'clip')) S.stay = 0;   // "그대로 있기" covers one clip
-    if (ph === 'clip' && S.phase !== 'clip') { S.wide = false; S.snap = snap(); try { Y.winUi && Y.winUi.soonOff(); } catch (e) { } }
-    if ((ph === 'between' || ph === 'ht') && S.phase === 'clip' && !S.stayed && S.snap) { var sn = S.snap; S.snap = null; setTimeout(function () { try { var jl = justLine(sn); if (jl && S.popped && Y.winUi) Y.winUi.just(jl); } catch (e) { } }, 600); }
-    if (ph !== 'clip') S.stayed = false;
-    var alt = way() !== 'swap' && !apart();   // ways-v1: the layer stays up through the clip (beside FM, on a second monitor, nothing needs it)
-    if (ph === 'between' || ph === 'ht' || ph === 'clip' && alt && !S.hold) { if (ph === 'clip') S.stayed = true; if (S.phase !== ph && !(alt && S.popped)) { win('layer:match'); S.popped = true; S.keepAt = Date.now(); } else if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } }
-    else if (ph === 'clip' && S.stay) { S.stayed = true; if (!S.out && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); win('keep'); } }   // the user chose to keep reading: 야고비 stays up for this clip
-    else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); win(typing ? 'off' : 'fm'); S.popped = false; } }
+    if ((ph === 'ht') !== (S.phase === 'ht') && ph !== '') S.hold = false; // half or full time, or the restart after it: Yagobi comes up again
+    if ((ph === 'between' || ph === 'ht') && S.hold) { S.phase = ph; S.blankAt = 0; fmBtn(); return; } // the user is looking at FM
+    if (ph === 'between' || ph === 'ht') { if (S.phase !== ph) { host('pop:on'); S.popped = true; } else if (S.popped && Date.now() - (S.keepAt || 0) > 1000) { S.keepAt = Date.now(); host('pop:keep'); } }
+    else if (ph === 'clip') { S.hold = false; if (S.phase !== 'clip') { var ae = document.activeElement, typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable); host(typing ? 'pop:off' : 'pop:fm'); S.popped = false; } }
     else if ((S.phase === 'between' || S.phase === 'ht') && live) { // a blank moment (neither overview nor a clip): wait 1.2 s before Yagobi steps back
       if (!S.blankAt) S.blankAt = Date.now();
       if (Date.now() - S.blankAt < 1200) return;
@@ -604,7 +526,7 @@
     else popOff();
     if (ph) S.blankAt = 0;
     S.phase = ph;
-    fmBtn(); ui();
+    fmBtn();
   }
   function onFlags(f) {
     if (isMini || isOverlayPage || !f || !S.live || !S.m) return;
@@ -629,7 +551,7 @@
     if (!ld) return;
     if (S.rcs != null && ld.cur > S.rcs && now > S.rAt) { var r = (ld.cur - S.rcs) / ((now - S.rAt) / 1000); if (r > 20 && r < 3000) S.rate = S.rate ? S.rate * 0.6 + r * 0.4 : r; }
     S.rcs = ld.cur; S.rAt = now;
-    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate || way() !== 'swap') return;
+    if (!cfg().pop || S.hold || S.phase !== 'between' || !S.popped || !S.rate) return;
     // v5.18.9: the pacer's target (nx) is no longer required (it can be gone or not yet set while the chosen clip is
     // already known), and every flag read re-plans one timer from the latest slice and speed, so a stalled flag stream
     // (the 75' clip of the 버밍엄 match) still switches on time.
@@ -638,22 +560,16 @@
     if (eta > 3500) return;
     var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return; // typing: the clip flag hands over as before
     clearTimeout(S.earlyT); var hs = ld.hs, rate = S.rate;
-    // winui-v1 ②: a word before the screen changes (once per clip, only when there is at least a second to read it)
-    if (S.soonHs !== hs && eta > 1000 && !S.stay) { S.soonHs = hs; try { if (Y.winUi) Y.winUi.soon(eta / 1000, function () { S.stay = Date.now(); host('log:[미리 알림] 그대로 있기 (이 장면은 야고비 그대로)'); }); } catch (e) { } }
     S.earlyT = setTimeout(function () {
-      if (S.stay) return;
       if (S.phase !== 'between' || S.hold || !S.popped || S.earlyHs === hs) return;
-      S.earlyHs = hs; S.snap = snap(); win('fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now(); ui();
+      S.earlyHs = hs; host('pop:fm'); S.popped = false; S.phase = 'clip'; S.earlyAt = Date.now();
       host('log:[미리 전환] hs ' + hs + ' 예상 ' + Math.round(eta) + 'ms 속도 ' + Math.round(rate) + '/s'); fmBtn();
     }, Math.max(0, eta - LEAD));
   }
 
   // Called with each dashboard answer.
-  // viz-v1 (🗺️ 경기 지도, mod-viz.js): only the main window adds up (the overlay window reads the same frames); loaded once frames arrive.
-  function vizOn() { if (isOverlayPage) return false; if (Y.mods.viz) return true; if (!S.vizAsk && Y.loadMod) { S.vizAsk = 1; Y.loadMod('viz'); } return false; }
   function tick(d) {
     if (isMini) return;
-    if (Y.mods.viz && !isOverlayPage) { var vm = d && d.liveMatch && d.liveMatch.match; if (!vm || vm.done) try { Y.mods.viz.end(d); } catch (e) { } }
     var lm = d && d.liveMatch, m = lm && lm.match;
     var live = !!(m && m.live && !m.done);
     var hl = live && m.highlight === 'True' && m.overview !== 'True';
@@ -679,9 +595,7 @@
       if (S.open && S.mode === 'auto') closePitch();
     }
     if (!live && S.open && S.mode === 'auto') closePitch();
-    if (!live && !S.post && (S.hold || S.holdTill)) { S.hold = false; S.holdTill = ''; }
-    ui();
-    if (!live && !S.post) popOff();   // post-hold-v2: the full-time layer used to be taken down again by this very line, in the same tick that put it up
+    if (!live) popOff();
     if (!live) { S.frames = []; S.teams = null; S.range = null; }
     if (S.open) header();
     launcher();
@@ -693,5 +607,5 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) closePitch(); });
   window.addEventListener('beforeunload', popOff);
 
-  Y.mods.pitch = { hold: function (on) { if (!on) holdOff(); }, tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg, _t: { ingest: ingest, sample: sample, cr: cr, byId: byId } }; // _t: for the smoothness test
+  Y.mods.pitch = { tick: tick, flags: onFlags, open: function () { openPitch('pin'); }, close: closePitch, state: S, cfg: cfg, setCfg: setCfg, _t: { ingest: ingest, sample: sample, cr: cr, byId: byId } }; // _t: for the smoothness test
 })();

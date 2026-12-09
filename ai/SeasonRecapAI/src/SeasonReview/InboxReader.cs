@@ -237,7 +237,6 @@ namespace SeasonReview
         private void Finish()
         {
             string date = GameText.TryParseGameDate(Text(_date), out var d) ? d.ToString("yyyy-MM-dd") : null;
-            if (date != null) Compat.NoteScreenDate(d);
             InboxRead.Publish(InboxRead.Json("ok", date, _source, _items.Select(i => i.Item).ToList(), _lines));
             End(null);
         }

@@ -186,7 +186,7 @@ namespace SeasonReview
                 try
                 {
                     string newLive = Path.Combine(Path.GetDirectoryName(script) ?? unpacked, "live");
-                    string pluginFolder = Plugin.Folder;
+                    string pluginFolder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
                     if (Directory.Exists(newLive) && pluginFolder != null)
                     {
                         string liveTarget = Path.Combine(pluginFolder, "live");

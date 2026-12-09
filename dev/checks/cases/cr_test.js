@@ -14,7 +14,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ctl({ gdate: '2026-09-02', patch: { recent: rec(OLD), lastMatch: null, liveMatch: { scores: [] } } });
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
-  const b = await chromium.launch(); const pg = await b.newPage(); if (process.env.CRDBG) pg.on('console', m => { const t = m.text(); if (/ANN/.test(t)) console.log(t.slice(0, 300)); });
+  const b = await chromium.launch(); const pg = await b.newPage();
   // cid-gen-v1: what 야고비 tells the mod (which restart generation to file under); the mock answers ok
   const GEN = []; await pg.route('**/api/career-link', rt => { try { const j = JSON.parse(rt.request().postData() || '{}'); if (j.action === 'gen') GEN.push(j.gen); } catch (e) { } rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
@@ -72,40 +72,15 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('setupI', await ready('2026-09-02'), 'an older save of the OLD career (archive visit)');
   r = await E(() => ({ id: YG.state.data.career, ar: YG.state.data.archive }));
   ok('I', r.id === a0 && r.ar === true, "the old career's older save stays a 과거 세이브: " + JSON.stringify(r));
-  ctl({ gdate: '2026-08-10', bump: 50, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
-  ok('setupJ0', await ready('2026-08-10'), 'the new save again (8/10)');
-  // 즉결 (jacob 12-08 14:03: the 8/8 cup result at 노츠 카운티 gave no card): a result of the new career on a fixture the old one also played
-  // is filed in the new career's own records and announced, though the old career's archive and 'last shown' (9/01) are dated later
-  ctl({ gdate: '2026-08-16', bump: 51, patch: { recent: rec([['2026-08-08', '노츠 카운티', true, 0, 0], ['2026-08-15', '케임브리지', false, 0, 2]]),
-    lastMatch: { date: '2026-08-15', home: '케임브리지', away: CLUB, hs: 2, as: 0, done: true, comp: '리그 원', mineHome: false, hStats: { poss: 55 }, aStats: { poss: 45 } }, liveMatch: { scores: [] } } });
-  ok('setupJ', await ready('2026-08-16'), 'new career, instant result read');
-  await sleep(2500);
-  r = await E(a => { const id = YG.state.data.career, L = (JSON.parse(localStorage.getItem('yagobi.matches.' + id) || '{}').list || []).map(x => x.id);
-    const sh = Object.keys(localStorage).filter(k => k.indexOf('yagobi.mshown.' + id + '|') === 0).map(k => localStorage.getItem(k)).join(' ');
-    return { id: id, rec: L.indexOf('2026-08-15|케임브리지|' + a) >= 0, shown: sh.indexOf('2026-08-15|케임브리지|0-2') >= 0 }; }, CLUB);
-  ok('J', /#r2026-07-13$/.test(r.id) && r.rec && r.shown, 'new career instant result → own record + result card: ' + JSON.stringify(r));
   // cid-restart-v3 (jacob 12-08 PC): the new career began before the split existed, so its rows went into the old store's list and the
   // old career's rows sit on the 'later' shelf; FM's results agree with the list → the shelf moves to a generation of its own
   await E(a => { localStorage.removeItem('yagobi.crestart'); const C = a.club, R = (d, o, h, x, y) => ({ id: d + '|' + (h ? C : o) + '|' + (h ? o : C), date: d, home: h ? C : o, away: h ? o : C, hs: h ? x : y, as: h ? y : x, comp: '리그 원', mineHome: h });
-    localStorage.setItem('yagobi.matches.' + a.c, JSON.stringify({ list: [R('2026-08-18', '로더럼', false, 1, 0), R('2026-08-08', '노츠 카운티', false, 2, 2)], live: null, later: [R('2026-08-21', '셰필드 웬즈데이', false, 1, 1), R('2026-08-18', '뉴캐슬 U21', true, 2, 0), R('2026-08-08', '위건', true, 3, 0)] }));
-    localStorage.setItem('yagobi.matchlog.' + a.c, JSON.stringify([{ date: '2026-08-08', opp: '위건', gf: 3, ga: 0, res: 'W', club: C, season: '2026/27' }, { date: '2026-08-18', opp: '뉴캐슬 U21', gf: 2, ga: 0, res: 'W', club: C, season: '2026/27' }, { date: '2026-08-08', opp: '노츠 카운티', gf: 2, ga: 2, res: 'D', club: C, season: '2026/27' }])); }, { c: CAREER, club: CLUB });
-  ctl({ gdate: '2026-08-20', bump: 9, patch: { recent: rec([['2026-08-08', '노츠 카운티', false, 2, 2], ['2026-08-18', '로더럼', false, 1, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
+    localStorage.setItem('yagobi.matches.' + a.c, JSON.stringify({ list: [R('2026-08-18', '로더럼', false, 1, 0), R('2026-08-08', '노츠 카운티', false, 2, 2)], live: null, later: [R('2026-08-21', '셰필드 웬즈데이', false, 1, 1), R('2026-08-18', '뉴캐슬 U21', true, 2, 0), R('2026-08-08', '위건', true, 3, 0)] })); }, { c: CAREER, club: CLUB });
+  ctl({ gdate: '2026-08-20', bump: 19, patch: { recent: rec([['2026-08-08', '노츠 카운티', false, 2, 2], ['2026-08-18', '로더럼', false, 1, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
   ok('setupK', await ready('2026-08-20'), 'mixed store loaded'); await sleep(1200);
   r = await E(a => { const S = JSON.parse(localStorage.getItem('yagobi.matches.' + a) || '{}'), O = JSON.parse(localStorage.getItem('yagobi.matches.' + a + '#o2026-08-08') || '{}'), G = (JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a] || {}).gens || [];
-    const ML = JSON.parse(localStorage.getItem('yagobi.matchlog.' + a) || '[]'), MO = JSON.parse(localStorage.getItem('yagobi.matchlog.' + a + '#o2026-08-08') || '[]');
-    return { id: YG.state.data.career, list: (S.list || []).length, later: (S.later || []).length, old: (O.list || []).length, gens: G.length, log: ML.map(m => m.opp).join(','), logOld: MO.length }; }, CAREER);
-  ok('K', r.id === CAREER && r.list === 2 && r.later === 0 && r.old === 3 && r.gens === 2 && !/위건|뉴캐슬/.test(r.log) && r.logOld === 2, 'old career shelf moved to its own generation, new rows stay: ' + JSON.stringify(r));
-  // gen-fix-v1 (jacob 12-08 PC): a fixture both careers played (8/29 플리머스): the old career's fan-club 'paid' mark (older than the new
-  // career's first 정산) blocked this career's 정산 → paid once now; the album's pack mark of that id is cleared
-  await E(a => { localStorage.removeItem('yagobi.crestart'); localStorage.removeItem('yagobi.matchlog.' + a.c); const C = a.club, R = (d, o, h, x, y) => ({ id: d + '|' + (h ? C : o) + '|' + (h ? o : C), date: d, home: h ? C : o, away: h ? o : C, hs: h ? x : y, as: h ? y : x, comp: '리그 원', mineHome: h });
-    localStorage.setItem('yagobi.matches.' + a.c, JSON.stringify({ list: [R('2026-08-29', '플리머스', false, 0, 0), R('2026-08-15', '피터버러', true, 1, 0)], live: null, later: [R('2026-08-29', '플리머스', false, 1, 3), R('2026-08-15', '칼라일', true, 2, 0), R('2026-08-08', '위건', true, 3, 0)] }));
-    const now = Date.now(), fk = 'yagobi.fanclub.' + a.c.replace(/^"([^"]*)"/, '$1'); const F = JSON.parse(localStorage.getItem(fk) || '{}'); F.paid = {}; F.paid['2026-08-29|플리머스|' + C] = now - 4 * 864e5; F.paid['2026-08-15|' + C + '|피터버러'] = now - 3600e3;
-    F.shop = F.shop || { earned: 1000000, spent: 0, own: {}, eq: {} }; F.shop.v2 = 1; F.shop.log = [{ day: '2026-08-15', opp: '피터버러', sc: '1-0', comp: '리그 원', total: 300000 }]; window.__e0 = F.shop.earned; localStorage.setItem(fk, JSON.stringify(F)); localStorage.setItem('yagobi.gk.fk', fk); localStorage.setItem('yagobi.gk.e0', String(F.shop.earned)); }, { c: CAREER, club: CLUB });
-  ctl({ gdate: '2026-08-30', bump: 11, patch: { recent: rec([['2026-08-08', '노츠 카운티', false, 2, 2], ['2026-08-15', '피터버러', true, 1, 0], ['2026-08-29', '플리머스', false, 0, 0]]), lastMatch: null, liveMatch: { scores: [] } } });
-  await pg.reload(); ok('setupL', await ready('2026-08-30'), 'shared-fixture career loaded'); await sleep(9000);
-  r = await E(a => { const fk = localStorage.getItem('yagobi.gk.fk'), F = JSON.parse(localStorage.getItem(fk) || '{}'), R = (JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {};
-    return { gen1: !!R.gen1, left: !!localStorage.getItem('yagobi.genfixpay'), paidNew: Date.now() - ((F.paid || {})[Object.keys(F.paid || {}).filter(k => /^2026-08-29/.test(k))[0]] || 0) < 600e3, gain: ((F.shop || {}).earned || 0) - +localStorage.getItem('yagobi.gk.e0'), fix: ((F.shop || {}).log || []).filter(x => x.fix).length, pot: Object.keys((F.shop || {}).pot || {}).reduce((t, k) => t + (F.shop.pot[k] || 0), 0) }; }, CAREER);
-  ok('L', r.gen1 && !r.left && r.paidNew && r.gain === 0 && r.fix === 0 && r.pot >= 300000, 'old career paid mark → this career settled once (yc-quiet-v1: avg 300,000 into the season record jar, not the wallet): ' + JSON.stringify(r));
+    return { id: YG.state.data.career, list: (S.list || []).length, later: (S.later || []).length, old: (O.list || []).length, gens: G.length }; }, CAREER);
+  ok('K', r.id === CAREER && r.list === 2 && r.later === 0 && r.old === 3 && r.gens === 2, 'old career shelf moved to its own generation, new rows stay: ' + JSON.stringify(r));
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));

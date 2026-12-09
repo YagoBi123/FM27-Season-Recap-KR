@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -51,12 +51,11 @@ namespace SeasonReview
                 Write("==================== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 게임 시작 ====================");
                 Write("모드 " + Plugin.Name + " " + Plugin.Version + " · 게임 " + _gameVersion + " · " + SafeOs());
                 Plugin.L.LogEvent += OnLog;
-                _crash = (s, e) =>
+                AppDomain.CurrentDomain.UnhandledException += (s, e) =>
                 {
                     Write("[치명적 오류] " + e.ExceptionObject);
                     Flush(null);
                 };
-                AppDomain.CurrentDomain.UnhandledException += _crash;
                 _flush = new Timer(Flush, null, 2000, 2000);
             }
             catch (Exception e)
@@ -65,22 +64,6 @@ namespace SeasonReview
                 Plugin.L.LogWarning("Event log not started: " + e.Message);
             }
         }
-
-        private static UnhandledExceptionEventHandler _crash;
-
-        /// <summary>hot-v1: this core is being swapped out; the next one starts its own log hooks.</summary>
-        public static void Stop()
-        {
-            try { Plugin.L.LogEvent -= OnLog; } catch (Exception) { }
-            try { if (_crash != null) AppDomain.CurrentDomain.UnhandledException -= _crash; } catch (Exception) { }
-            _crash = null;
-            try { _flush?.Dispose(); } catch (Exception) { }
-            _flush = null;
-            try { Flush(null); } catch (Exception) { }
-        }
-
-        /// <summary>One line in events.log (hot-v1 swaps are noted there).</summary>
-        public static void Note(string text) { try { Write(text); } catch (Exception) { } }
 
         private static void OnLog(object sender, BepInEx.Logging.LogEventArgs e)
         {
@@ -399,7 +382,7 @@ namespace SeasonReview
             b.Append("\n[이 모드 폴더의 파일]\n");
             try
             {
-                string mine = Plugin.Folder;
+                string mine = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
                 if (mine != null)
                     foreach (var f in new DirectoryInfo(mine).GetFiles("*", SearchOption.AllDirectories).OrderBy(f => f.FullName, StringComparer.OrdinalIgnoreCase).Take(80))
                         b.Append("- ").Append(f.FullName.Substring(mine.Length).TrimStart('\\', '/')).Append(" · ").Append(f.Length / 1024).Append(" KB · ")

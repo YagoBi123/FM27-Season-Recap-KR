@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -56,19 +56,6 @@ namespace YagobiManager.Tests
             Assert.Equal(14200000, list[0].SetupAsset.Size);
             Assert.Null(list[1].SetupAsset); // the old Inno setup is not the new program
             Assert.Equal(new DateTime(2026, 12, 2, 6, 0, 0, DateTimeKind.Utc), list[0].Published.ToUniversalTime());
-        }
-
-        [Fact]
-        public void FixedLatestCopyIsNeverTheUpdateFile()
-        {
-            // latest-link-v1 (12-07): release.yml also uploads Yagobi-Setup.exe (no number) for the fixed
-            // …/releases/latest/download/Yagobi-Setup.exe link. Updates must keep taking the numbered file, even when
-            // GitHub lists the copy first.
-            var list = Releases.Parse(@"[{""tag_name"":""v6.0.0"",""draft"":false,""assets"":[
-              {""name"":""Yagobi-Setup.exe"",""size"":15000000,""browser_download_url"":""https://x/latest.exe""},
-              {""name"":""Yagobi-Setup-v6.0.0.exe"",""size"":15000000,""browser_download_url"":""https://x/v600.exe""}]}]");
-            Assert.Equal("Yagobi-Setup-v6.0.0.exe", list[0].SetupAsset.Name);
-            Assert.False(Releases.SetupName.IsMatch("Yagobi-Setup.exe"));
         }
 
         [Fact]
@@ -349,49 +336,5 @@ namespace YagobiManager.Tests
         [InlineData("SeasonRecapAIHelper.dll", false)]
         [InlineData("", false)]
         public void OnlyOurDlls(string name, bool ours) => Assert.Equal(ours, Game.IsOurModFile(name));
-    }
-
-    // hot-v1: SeasonRecapAI.dll is the loader; the 야고비 version is the core's (waiting one first, unless marked bad).
-    public class HotCoreVersionTests
-    {
-        private static string Plugin(params (string name, string text)[] files)
-        {
-            string root = Path.Combine(Path.GetTempPath(), "yhv-" + Guid.NewGuid().ToString("N"));
-            foreach (var (name, text) in files)
-            {
-                string f = Path.Combine(root, "core", name);
-                Directory.CreateDirectory(Path.GetDirectoryName(f));
-                File.WriteAllText(f, text);
-            }
-            return root;
-        }
-
-        [Fact] public void NoLoader() => Assert.Null(Game.HotCoreVersion(Plugin()));
-
-        [Fact]
-        public void Current() => Assert.Equal("6.0.1", Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"), ("6.0.1/YagobiCore.bin", "x"), ("6.0.1/version.txt", "6.0.1\n"))));
-
-        [Fact]
-        public void WaitingWins() => Assert.Equal("6.0.2", Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"), ("6.0.1/YagobiCore.bin", "x"), ("next.txt", "6.0.2"), ("6.0.2/YagobiCore.bin", "x"), ("6.0.2/version.txt", "6.0.2"))));
-
-        [Fact]
-        public void BadWaitingIgnored() => Assert.Equal("6.0.1", Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"), ("6.0.1/YagobiCore.bin", "x"), ("next.txt", "6.0.2"), ("6.0.2/YagobiCore.bin", "x"), ("bad.txt", "6.0.2\n"))));
-
-        [Fact]
-        public void MissingCoreFileIgnored() => Assert.Null(Game.HotCoreVersion(Plugin(("current.txt", "6.0.1"))));
-
-        [Fact]
-        public void InstalledEditionReadsCore()
-        {
-            string game = Path.Combine(Path.GetTempPath(), "yhg-" + Guid.NewGuid().ToString("N"));
-            string plugin = Path.Combine(game, "BepInEx", "plugins", "SeasonRecapAI");
-            Directory.CreateDirectory(Path.Combine(plugin, "core", "6.0.3"));
-            File.WriteAllText(Path.Combine(plugin, "SeasonRecapAI.dll"), "loader");
-            File.WriteAllText(Path.Combine(plugin, "core", "current.txt"), "6.0.3");
-            File.WriteAllText(Path.Combine(plugin, "core", "6.0.3", "YagobiCore.bin"), "x");
-            Assert.Equal(Edition.Ai, Game.InstalledEdition(game, out var v));
-            Assert.Equal("6.0.3", v?.ToString(3));
-            Assert.True(Game.HasHotLoader(game));
-        }
     }
 }

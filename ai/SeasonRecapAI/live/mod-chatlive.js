@@ -35,7 +35,7 @@
   function reset(C) { if (M.id !== C.id) M = { id: C.id, mo: [], claim: [], said: {}, hotTo: 0 }; }
   var HOT = /^(kick|goal|conc|bigU|bigT|redU|redT|half|half2|ftW|ftD|ftL|pen)/;
   function note(sit, x, C) {
-    reset(C); var s = C.snap || {}; if (HOT.test(sit) || (sit === 'late' && Math.abs((s.us || 0) - (s.ts || 0)) <= 1)) { M.hotTo = Date.now() + 180000; C.hotTo = M.hotTo; }   // fold-calm-v1 (jacob 12-07 "막 왔다갔다"): the chat stayed open 45 s after a big moment, so it kept opening and folding; now it folds only after 3 quiet minutes
+    reset(C); var s = C.snap || {}; if (HOT.test(sit) || (sit === 'late' && Math.abs((s.us || 0) - (s.ts || 0)) <= 1)) { M.hotTo = Date.now() + 45000; C.hotTo = M.hotTo; }
     if (/^(goal|conc|bigU|bigT|redU|redT)$/.test(sit)) M.mo.push({ k: sit, t: s.min || 0, p: (x && (x.g || x.p)) || (sit === 'goal' ? s.g : '') || '' });
     if (sit === 'goal' || sit === 'conc') follow(sit, C);
   }

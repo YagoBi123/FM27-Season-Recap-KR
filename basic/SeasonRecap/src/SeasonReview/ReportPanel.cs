@@ -36,7 +36,6 @@ namespace SeasonReview
         private string _hotkeyParsedFrom;
         private bool _disabled, _open, _escWasDown;
         private bool _openWhenIdle;
-        private bool _openedByUser; // reopen-user-v1: the open panel was asked for with the hotkey (not the season-end popup)
         private int _generation;
 
         // Our own objects; all of them are removed on close.
@@ -66,7 +65,6 @@ namespace SeasonReview
         private ScrollView _measureView;
         private StyleEnum<FlexDirection> _rowDirection;
         private PanelSize _panelSize = PanelSize.Large;
-        private bool _resizeAsk; // win-full-v1: the window-size button rebuilds the box on the next frame, not inside its own click
         private StyleEnum<WhiteSpace> _wrapNormal;
         private StyleEnum<TextAnchor> _alignRight;
         private FontDefinition _font;
@@ -116,7 +114,6 @@ namespace SeasonReview
                 TickArtwork();
                 TickToast();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
-                if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
                 {
@@ -125,8 +122,6 @@ namespace SeasonReview
                     {
                         _controller.CancelPanelRead();
                         _openWhenIdle = false;
-                        _openedByUser = false;
-                        Plugin.L.LogInfo("Panel: opened by itself for the season-end review.");
                         _generation++;
                         if (!_open) CreateHost();
                         _open = true;
@@ -137,14 +132,9 @@ namespace SeasonReview
                     if (shown) _controller.ConfirmCompletedPanel(completed);
                     return;
                 }
-                // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
-                // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
                 if (!_open && !_openWhenIdle && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())
                 {
-                    var strings = Plugin.LoadStrings();
-                    Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
-                    ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
-                        strings.Format("mid.toast.hint", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), new List<ToastBadge>()));
+                    Guarded("mid-season", Open);
                     return;
                 }
                 if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
@@ -159,29 +149,28 @@ namespace SeasonReview
                     {
                         Plugin.L.LogInfo("Panel: still loading and the game got busy (match?): closed, it opens again when the game is idle.");
                         Guarded("busy", () => Close());
-                        _openWhenIdle = _openedByUser; // reopen-user-v1: only a panel the player opened comes back by itself
+                        _openWhenIdle = true;
                         return;
                     }
                 }
                 if (_hotkey.PressedThisFrame())
                 {
-                    if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
+                    if (_open) Guarded("close", () => Close());
                     else if (_openWhenIdle) _openWhenIdle = false;
-                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); }
-                    else { _openedByUser = true; Plugin.L.LogInfo("Panel: opened by the hotkey."); Guarded("open", Open); }
+                    else if (_controller.GameBusy()) _openWhenIdle = true;
+                    else Guarded("open", Open);
                     return;
                 }
                 if (_openWhenIdle && GameHasFocus() && !_controller.GameBusy())
                 {
                     _openWhenIdle = false;
-                    Plugin.L.LogInfo("Panel: opened when the game got idle (asked with the hotkey).");
                     Guarded("open", Open);
                     return;
                 }
                 if (!_open) return; // Esc is not read at all while the panel is closed
 
                 var escDown = IsDown(VkEscape) && GameHasFocus();
-                if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
+                if (escDown && !_escWasDown) Guarded("close", () => Close());
                 _escWasDown = escDown;
                 if (_open) ArrowKeys();
             }
@@ -416,13 +405,12 @@ namespace SeasonReview
             if (_clip) s.overflow = _hidden; // nothing is ever drawn outside the panel
             string placement;
             _panelSize = PanelLayout.ParseSize(Plugin.PanelSizeText.Value, Plugin.FullScreenPanel.Value);
-            s_sizeBoost = _panelSize == PanelSize.Full ? PanelLayout.FullTextBoost : 1f;   // win-full-v1: the whole-window review reads bigger too
             if (_panelSize == PanelSize.Full)
             {
                 root.pickingMode = PickingMode.Position;
-                // win-full-v1: a thin edge of the game stays visible around it, so it still reads as a window over FM
-                if (_absolute) { Anchor(_box, PanelLayout.FullScreenEdge); s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = new StyleFloat(1f); s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(TabActiveBg); }
-                else { s.width = new StyleLength(Length.Percent(100f)); s.height = new StyleLength(Length.Percent(100f)); }
+                s.width = new StyleLength(Length.Percent(100f));
+                s.height = new StyleLength(Length.Percent(100f));
+                if (_absolute) Anchor(_box, 0f);
                 Pad(_box, PanelLayout.FullScreenPadding, 18f);
                 placement = "full viewport";
             }
@@ -784,17 +772,6 @@ namespace SeasonReview
                 size.style.fontSize = new StyleLength(13f);
                 if (!_rows) size.style.width = new StyleLength(200f);
                 actions.Add(size);
-                // win-full-v1 (jacob 12-09 '화면 꽉 채우게 · 너무 작아서'): the review fills the game window by default; this button goes back to the centred window
-                var winStrings = sizeStrings;
-                var win = MakeButton(winStrings.Get(_panelSize == PanelSize.Full ? "panel.winsize.full" : "panel.winsize.window"), TabBg, () =>
-                {
-                    Plugin.PanelSizeText.Value = _panelSize == PanelSize.Full ? "Large" : "Full";
-                    _resizeAsk = true;
-                });
-                win.style.marginRight = new StyleLength(8f);
-                win.style.fontSize = new StyleLength(13f);
-                if (!_rows) win.style.width = new StyleLength(200f);
-                actions.Add(win);
                 Button theme = null;
                 theme = MakeButton(ThemeLabel(), TabBg, () =>
                 {
@@ -1337,10 +1314,10 @@ namespace SeasonReview
             if (background.HasValue) element.style.backgroundColor = new StyleColor(background.Value);
             // A label and its value stay close together (about 520 units apart at most), so the eye
             // does not have to travel across a wide card to read one figure.
-            if (row.Kind == PanelRowKind.KeyValue) element.style.maxWidth = new StyleLength(PanelLayout.KeyValueMaxWidth * s_sizeBoost);
+            if (row.Kind == PanelRowKind.KeyValue) element.style.maxWidth = new StyleLength(PanelLayout.KeyValueMaxWidth);
             // The row's own padding and zone stripe come on top of its columns, so numbers that may
             // not shrink are never pushed out of the row.
-            else if (row.PreferredWidth > 0f) element.style.maxWidth = new StyleLength(row.PreferredWidth * s_sizeBoost + 56f);
+            else if (row.PreferredWidth > 0f) element.style.maxWidth = new StyleLength(row.PreferredWidth + 56f);
             // League table: a coloured stripe for the zone, the manager's club in amber.
             // Every table row keeps the same stripe width (transparent without a zone), so the
             // columns of striped and plain rows line up.

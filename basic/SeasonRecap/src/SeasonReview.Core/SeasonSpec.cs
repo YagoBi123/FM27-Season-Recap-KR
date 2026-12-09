@@ -139,8 +139,6 @@ namespace SeasonReview
         public static readonly int[] TeamStatTypes = { 28, 34, 35, 100, 101, 24, 25, 49 };
         public const string TeamStatPrefix = "TeamStat:";
         public const string TeamStatTeams = "TeamStatTeams";
-        public const string LeagueXg = "LeagueXg";
-        public const string ShapeUse = "ShapeUse", ShapeIp = "ShapeIp", ShapeOop = "ShapeOop";
 
         // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
         // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
@@ -170,19 +168,6 @@ namespace SeasonReview
                 spec.Object(Division, new Spec().Context("Type", type).Context("Stage", 0)
                     .Value("TeamStats.StatValueHeader", "TeamStats.ContextStatValueHeader1", "TeamStats.ContextStatValueHeader2")
                     .List("TeamStats.Teams", teamRow, 30, TeamStatTeams), TeamStatPrefix + type);
-            // dh-xg-v1 (FM 데이터 허브 › xG 표): every league team's real vs expected goals for / against / points, the numbers
-            // FM's own xG table shows. Optional: rows the game does not answer just leave d.stats.xg out (the card stays as it was).
-            spec.List(Division + ".XGStats", new Spec().Value("Team.Name", "Team.Club.UniqueId", "Position", "XGPosition",
-                "XGGoals.ActualValue", "XGGoals.EstimatedValue", "XGGoalsAgainst.ActualValue", "XGGoalsAgainst.EstimatedValue",
-                "XGPoints.ActualValue", "XGPoints.EstimatedValue"), 30, LeagueXg);
-            // shape-use-v1 (FM 데이터 허브 › 사용한 포메이션, jacob 12-08 '내가 쓰는 전술 vs 다른 전술'): our own shapes in and out of
-            // possession with the minutes FM counted (in-match changes included) and the clear-cut chances made / allowed per shape.
-            // Read with the weekly stats read only; the report context is our own team (the screen asks it that way).
-            var shape = new Spec().Value("FormationType", "FormationStarted", "FormationTotalGames", "FormationUsedPercentage", "FormationUsedMinutes",
-                "ChancesCreated", "FormationChancesFrequency");
-            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self)
-                .List("ExpectedFormations.FormationsUsed.InPossessionFormations", shape, 10, ShapeIp)
-                .List("ExpectedFormations.FormationsUsed.OutPossessionFormations", shape, 10, ShapeOop), ShapeUse);
             // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
             spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
                 "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",
@@ -439,64 +424,6 @@ namespace SeasonReview
             .Object(Team, new Spec().Context("team", Spec.Self).Context("Type", 1)
                 .Value("Manager.HumanPersonSearch.PersonListCount", "Manager.HumanPersonSearch.PersonCount")
                 .List("Manager.HumanPersonSearch.PersonList", PooledRow(), n, DeepList), DeepRoot);
-
-        // ── world-v1 🌍 전체 선수 훑기 (영입 AI): leagues first, then a few teams at a time ─────────────
-        public const string WorldOwnNation = "WorldNation", WorldOwnNation2 = "WorldNation2", WorldOwnList = "WorldOwn", WorldOwnList2 = "WorldOwn2";
-        public const string WorldCont = "WorldCont", WorldNations = "WorldNats", WorldLeagues = "WorldLg", WorldHuman = "WorldHuman";
-        public const string WorldComp = "WorldC", WorldTeams = "WorldT", WorldStages = "WorldS", WorldTableTeam = "WorldTT", WorldPlayers = "WorldP";
-
-        private static Spec WorldCompRow() => new Spec().Value("Name", "Reputation", "Nation.Name");
-
-        /// <summary>world-v1: what leagues there are. Our country's divisions (asked with and without the "Gender" context the
-        /// nation screen passes, whichever answers), and the top two leagues of every playable country of our continent.</summary>
-        public static Spec BuildWorldComps(bool continent)
-        {
-            var spec = new Spec().Value("CurrentGameDate", Division + ".Name", Division + ".Reputation", Club + ".UniqueId");
-            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
-            spec.Object(Division + ".Nation", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
-                .List("DivisionList", WorldCompRow(), 16, WorldOwnList), WorldOwnNation);
-            spec.Object(Division + ".Nation", new Spec().Value("Name").List("DivisionList", WorldCompRow(), 16, WorldOwnList2), WorldOwnNation2);
-            if (continent) spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Value("Name")
-                .List("PlayableNations", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
-                    .List("PlayableLeagues", WorldCompRow(), 2, WorldLeagues), 60, WorldNations), WorldCont);
-            return spec;
-        }
-
-        /// <summary>world-v1: one player row of another club - only what every FM screen shows anybody (never attributes,
-        /// never hidden values; scouted players keep their scouted values from the scouting pool).</summary>
-        private static Spec WorldRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
-            "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
-            "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
-            // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
-            "TransferValueRange.TransferValueRangeMaxValue");
-
-        private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
-
-        /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
-        /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
-        /// table = read the teams from the league table (for a league whose TeamList stays empty).</summary>
-        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table)
-        {
-            var comp = new Spec().Value("Name", "Reputation");
-            if (table)
-                comp.List("CurrentStages", new Spec().Context("LeagueTableType", 0)
-                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
-            else comp.Chunk("TeamList", WorldTeam(), skip, take, WorldTeams);
-            var spec = new Spec().Value("CurrentGameDate");
-            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
-            if (kind == "mine") spec.Object(Division, comp, WorldComp);
-            else if (kind == "own")
-            {
-                var nation = g == 1 ? new Spec().Context("Gender", 0).Context("human", Spec.Human) : new Spec();
-                spec.Object(Division + ".Nation", nation.Chunk("DivisionList", comp, a, 1, WorldComp), WorldOwnNation);
-            }
-            else
-            {
-                var nation = new Spec().Context("Gender", 0).Context("human", Spec.Human).Chunk("PlayableLeagues", comp, b, 1, WorldComp);
-                spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Chunk("PlayableNations", nation, a, 1, WorldNations), WorldCont);
-            }
-            return spec;
-        }
 
         public static Spec Build(int seasonYear)
         {

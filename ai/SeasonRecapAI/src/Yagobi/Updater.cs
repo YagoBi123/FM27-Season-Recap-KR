@@ -74,9 +74,7 @@ namespace Yagobi
                 var marker = new FileInfo(Path.Combine(Path.GetDirectoryName(dll), "test-build.txt")); TestBuildDll = marker.Exists && marker.Length > 0;   // an emptied file counts as removed (remote tools cannot delete)
                 try
                 {
-                    // hot-v1: SeasonRecapAI.dll is the loader (its own number); the 야고비 version is the core's.
-                    string text = ai ? HotCoreVersion(Path.GetDirectoryName(dll)) : null;
-                    if (text == null) text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
+                    string text = FileVersionInfo.GetVersionInfo(dll).FileVersion;
                     Version parsed;
                     if (!string.IsNullOrEmpty(text) && Version.TryParse(text.Trim(), out parsed)) version = Three(parsed).ToString();
                 }
@@ -84,42 +82,6 @@ namespace Yagobi
                 return true;
             }
             catch (Exception) { return false; }
-        }
-
-        /// <summary>hot-v1: SeasonRecapAI.dll is a one-piece plugin (product "SeasonRecapAI", an older or prebuilt install),
-        /// not the loader ("YagobiLoader"): a core folder left from an earlier hot install means nothing then.</summary>
-        internal static bool OnePiece(string pluginFolder)
-        {
-            try
-            {
-                string dll = Path.Combine(pluginFolder, "SeasonRecapAI.dll");
-                return File.Exists(dll) && FileVersionInfo.GetVersionInfo(dll).ProductName == "SeasonRecapAI";
-            }
-            catch (Exception) { return false; }
-        }
-
-        /// <summary>hot-v1: the core waiting to be switched in (core\next.txt, not marked bad), else the one running
-        /// (core\current.txt); null without the loader. Same rule in Yagobi-Setup (Game.HotCoreVersion).</summary>
-        internal static string HotCoreVersion(string pluginFolder)
-        {
-            try
-            {
-                if (OnePiece(pluginFolder)) return null;
-                string core = Path.Combine(pluginFolder, "core");
-                string bad = File.Exists(Path.Combine(core, "bad.txt")) ? File.ReadAllText(Path.Combine(core, "bad.txt")) : "";
-                foreach (string name in new[] { "next.txt", "current.txt" })
-                {
-                    string file = Path.Combine(core, name);
-                    if (!File.Exists(file)) continue;
-                    string dir = File.ReadAllText(file).Trim();
-                    if (dir.Length == 0 || !File.Exists(Path.Combine(core, dir, "YagobiCore.bin"))) continue;
-                    if (name == "next.txt" && Array.Exists(bad.Split('\n'), l => l.Trim() == dir)) continue;
-                    string vf = Path.Combine(core, dir, "version.txt");
-                    return File.Exists(vf) ? File.ReadAllText(vf).Trim() : dir;
-                }
-            }
-            catch (Exception) { }
-            return null;
         }
 
         private static Version Three(Version v)

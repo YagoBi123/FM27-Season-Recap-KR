@@ -22,7 +22,6 @@ namespace SeasonReview
     {
         private static readonly object Gate = new();
         private static string _json, _html;
-        private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
         private static ReportArtwork _art;
         private static string _division;
@@ -65,8 +64,6 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
-        /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
-        public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
         /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
         public static volatile string Flags;
@@ -99,16 +96,11 @@ namespace SeasonReview
                     // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
                     string past = null;
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
-                    string viz = null;
-                    try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
-                    // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
-                    // FM's own day from the cheap main-thread peek, when it is past the last full read's day
-                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-                    if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
+                    if (_statsJson == null && !match && past == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
                     return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
                 }
             }
         }
@@ -203,18 +195,6 @@ namespace SeasonReview
         private static volatile bool _eventRequested;
         /// <summary>A read the person asked for is still waiting.</summary>
         public static bool RefreshPending => _refreshRequested;
-        private static long _nextMatchDayTicks;
-        // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
-        private static string _noClubJson = "{\"noClub\":false}";
-        public static string NoClubJson => _noClubJson;
-        public static void NoClub(string team, DateTime? day, bool on = true)
-        {
-            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
-            _noClubJson = j;
-        }
-        /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
-        public static bool IsMatchDay(DateTime day) { long t = System.Threading.Interlocked.Read(ref _nextMatchDayTicks); return t > DateTime.MinValue.Ticks && new DateTime(t).Date == day.Date; }
-        internal static void SetNextMatchDay(DateTime nd) { System.Threading.Interlocked.Exchange(ref _nextMatchDayTicks, nd.Ticks); }   // mid-day-v1: LiveSnapshot sets it (the field is LiveHub's own)
 
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
@@ -229,7 +209,6 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
@@ -273,7 +252,6 @@ namespace SeasonReview
                 }
                 _shortReads = 0;
                 _lastWho = who;
-                try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }
             try
@@ -285,7 +263,6 @@ namespace SeasonReview
                 {
                     _json = json;
                     _version = version;
-                    if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.
@@ -352,7 +329,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 160 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
                 }
             }
             catch (Exception) { png = null; }
@@ -885,12 +862,6 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
-            /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
-            public double? lvl;
-            public string lg;
-            public bool? world;
-            /// <summary>world-v1: FM's value sort number, for the walk's own score only (cleared before the page gets the row).</summary>
-            public double? vsort;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
@@ -1137,8 +1108,6 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
-                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
-                try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); LiveHub.SetNextMatchDay(nd); } catch (Exception) { }
                 if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
                 var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
                     .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
@@ -1762,7 +1731,7 @@ namespace SeasonReview
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
-                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays,
             };
         }
 

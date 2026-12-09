@@ -17,7 +17,6 @@ on:
       - 'ai/SeasonRecapAI/uninstall.ps1'
       - 'basic/SeasonRecap/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/Yagobi/**'
-      - 'ai/SeasonRecapAI/src/YagobiLoader/**'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -37,37 +36,6 @@ jobs:
       - name: 단위 테스트
         shell: pwsh
         run: dotnet test setup/YagobiManager.Tests --nologo
-
-      # hot-v1 (FM 켠 채 업데이트): the loader's switch with fake cores on Windows (its file rules are the real ones),
-      # and install.ps1's core state files.
-      - name: FM 켠 채 업데이트 로더 시험
-        shell: bash
-        run: bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
-
-      - name: FM 켠 채 업데이트 설치 스크립트 시험
-        shell: pwsh
-        run: |
-          . ./ai/SeasonRecapAI/install.ps1
-          $g = Join-Path $env:RUNNER_TEMP 'hotgame'; $c = Join-Path $g 'BepInEx/plugins/SeasonRecapAI/core'
-          New-Item -ItemType Directory -Force (Join-Path $c '6.0.1'), (Join-Path $c '6.0.2') | Out-Null
-          'x' | Set-Content (Join-Path $c '6.0.2/YagobiCore.bin'); '6.0.1' | Set-Content (Join-Path $c 'current.txt') -NoNewline
-          "6.0.2`n9.9.9" | Set-Content (Join-Path $c 'bad.txt')
-          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
-          Check 'loader found' (Test-HotLoader $g)
-          Set-CoreState $g '6.0.2' $true
-          Check 'staged: next.txt' ((Get-Content (Join-Path $c 'next.txt') -Raw).Trim() -eq '6.0.2')
-          Check 'staged: current untouched' ((Get-Content (Join-Path $c 'current.txt') -Raw).Trim() -eq '6.0.1')
-          Check 'fresh build not bad' (-not ((Get-Content (Join-Path $c 'bad.txt')) -contains '6.0.2'))
-          Set-CoreState $g '6.0.2' $false
-          Check 'install: current' ((Get-Content (Join-Path $c 'current.txt') -Raw).Trim() -eq '6.0.2')
-          Check 'install: previous' ((Get-Content (Join-Path $c 'previous.txt') -Raw).Trim() -eq '6.0.1')
-          Check 'install: next gone' (-not (Test-Path (Join-Path $c 'next.txt')))
-          Check 'version from csproj' ((Get-CoreVersion) -match '^\d+\.\d+\.\d+$')
-          # A one-piece plugin over a hot install (prebuilt path): the core folder goes, so nothing thinks a loader runs.
-          Clear-HotState $g
-          Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
-          Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
-          if ($fail) { exit 1 }
 
       - name: Yagobi.exe 빌드
         shell: pwsh

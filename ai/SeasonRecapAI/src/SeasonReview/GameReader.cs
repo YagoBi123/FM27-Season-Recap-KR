@@ -590,13 +590,7 @@ namespace SeasonReview
                     limit = Math.Min(limit, MaxAwardEntries - _awardEntries);
                     if (limit == 0) return;
                 }
-                int skip = r.List.Skip;
-                bool worldKey = r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal);
-                items = Enumerate(obj, limit + skip, out int whole, worldKey);
-                // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
-                if (worldKey)
-                    r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
+                items = Enumerate(obj, limit);
                 if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
             }
             catch (Exception e)
@@ -733,10 +727,7 @@ namespace SeasonReview
             catch (Exception) { /* not a record, or not readable: keep the plain value */ }
         }
 
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _, false);
-
-        /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe)
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max)
         {
             var result = new List<Il2CppSystem.Object>();
 
@@ -744,7 +735,6 @@ namespace SeasonReview
             var collection = obj.TryCast<Il2CppCollections.ICollection>();
             if (list != null && collection != null)
             {
-                whole = collection.Count;
                 int count = Math.Min(collection.Count, max);
                 for (int i = 0; i < count; i++) result.Add(list[i]);
                 return result;
@@ -754,13 +744,10 @@ namespace SeasonReview
             if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null)
             {
                 result.Add(obj); // a single object: a list of one
-                whole = 1;
                 return result;
             }
             var enumerator = enumerable.GetEnumerator();
             while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
-            // cut at max with more behind it: the size is not known (-1), so a chunked read does not take this as the end
-            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : result.Count;   // the extra look only for chunked world reads
             return result;
         }
 
@@ -833,59 +820,6 @@ namespace SeasonReview
             }
             catch (Exception) { }
             return null;
-        }
-
-        // fm-day-v3 (PC 12/5 · 11/21: the page's day ran ~2.5 min behind FM after each day jump, fmDay never showed and the log never had
-        // 'is past the last full read'): Peek reads a node's cached value, and FM only keeps a node fresh while someone is bound to it.
-        // CurrentGameDate was bound only during a full read, so between reads the peek kept the last read's day and the day-change trigger
-        // never fired (only the 90 s timer did). One lasting subscription keeps FM's day fresh for the peek.
-        // Same pattern as ContinueWriter.WatchDate (which found the same thing for 야고비 진행): bound on the game node, rebound when a save is loaded.
-        private static IntPtr _dayTree, _dayGame;
-        private static Bindings.ValueChangedCallback _dayCb;
-        private static Bindings.Key _dayKey;
-        private static int _dayFail;
-        private static System.DateTime _dayLostNoted = System.DateTime.MinValue;
-        private static Il2CppSystem.Object _dayOwner;   // its own owner (like ContinueWriter), so no read's cleanup touches it
-        /// <summary>FM's day from a lasting subscription (null on the first frame after (re)binding, or when it failed).</summary>
-        public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
-        {
-            if (bindings == null || owner == null || _dayFail >= 3) return null;
-            try
-            {
-                var game = FindGameNode(bindings);
-                Il2CppSystem.Object g = null;
-                try { g = game?.Value?.Get(); } catch (Exception) { }
-                if (game == null || g == null) return null;
-                if (bindings.Pointer != _dayTree || g.Pointer != _dayGame || !_dayKey.IsValid())
-                {
-                    try { if (_dayKey.IsValid() && _dayTree == bindings.Pointer) { var k = _dayKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
-                    _dayCb = (Action<Bindings.Key, TypedValue>)((_, _) => { });
-                    var root = game.Key;
-                    var span = Il2CppMemory.AsSpan("CurrentGameDate");
-                    _dayOwner = new Il2CppSystem.Object();
-                    _dayKey = bindings.Bind(ref root, ref span, _dayOwner, _dayCb);
-                    _dayTree = bindings.Pointer; _dayGame = g.Pointer;
-                    Plugin.L.LogInfo("Yagobi: FM day subscription on");
-                    return null;   // fills on a later frame
-                }
-                // fm-day-v4 (PC Venezia 6.0.133: KeyNotFoundException from Bindings.Get on match entry and day advance, 3 times → the
-                // subscription switched off and the peek stuck on 3/20 while the reads went on to 4/04): FM drops the node now and then;
-                // a lost key is bound again on the next call and never counts as a failure
-                try
-                {
-                    var key = _dayKey;
-                    var v = bindings.Get(ref key)?.AsString();
-                    _dayFail = 0;
-                    return v;
-                }
-                catch (Exception)
-                {
-                    _dayTree = IntPtr.Zero; _dayKey = default;
-                    if (System.DateTime.UtcNow - _dayLostNoted > System.TimeSpan.FromMinutes(10)) { _dayLostNoted = System.DateTime.UtcNow; Plugin.L.LogInfo("Yagobi: FM day key lost; binding again"); }
-                    return null;
-                }
-            }
-            catch (Exception e) { _dayFail++; _dayTree = IntPtr.Zero; Plugin.L.LogWarning("Yagobi: FM day subscription failed (" + _dayFail + "/3): " + e.Message); return null; }
         }
 
         /// <summary>
