@@ -600,7 +600,7 @@ table.stats td.topv { color: var(--c6fe3a5, var(--uic5_17_1, #6fe3a5)); font-wei
 #view-mini { display: none; }
 body.mini .top, body.mini .modes, body.mini .banner, body.mini .subs, body.mini .foot, body.mini main > .view:not(#view-mini) { display: none !important; }
 body.mini main { padding: 12px; }
-body.mini #view-mini { display: grid; gap: 10px; }
+body.mini #view-mini { display: grid; gap: 10px; content-visibility: visible; } /* sw-cv: mini never has .on */
 .mini-head { display: flex; align-items: center; gap: 10px; }
 .mini-head img { width: 36px; height: 36px; object-fit: contain; }
 .mini-head b { display: block; font-size: 15px; } .mini-head span { color: var(--muted); font-size: 12px; }
