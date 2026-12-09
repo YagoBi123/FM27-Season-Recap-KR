@@ -10,7 +10,7 @@ const AK = ['Pace', 'Acceleration', 'Stamina', 'WorkRate', 'Tackling', 'Marking'
 const AT = b => { const o = {}; AK.forEach((k, j) => { o[k] = Math.max(3, Math.min(20, b + (j % 3) - 1)); }); return o; };
 const SQ = BASE.squad.map((p, i) => Object.assign({}, p, { attrs: AT(10) }));
 // 14 right-backs, strength 6..19; "flip" reverses who is strong → the whole list re-sorts
-const mk = flip => Array.from({ length: 14 }, (_, i) => ({ id: 970000 + i, name: 'Back ' + String.fromCharCode(65 + i) + ' Test', club: 'Test FC', nation: '잉글랜드', division: '리그 원', pos: 'D (R)', group: 'FB', age: 24, apps: 9, starts: 8, goals: 0, assists: 1, minutes: 700, rating: 6.8, valueMin: '£300K', valueMax: '£500K', contract: '2029-06-30', wage: 3500, attrs: AT(flip ? 19 - i : 6 + i) }));
+const mk = flip => Array.from({ length: 14 }, (_, i) => ({ id: 970000 + i, name: 'Back ' + String.fromCharCode(65 + i) + ' Test', club: 'Test FC', nation: '잉글랜드', division: '리그 원', pos: 'D (R)', group: 'FB', age: 24, apps: 9, starts: 8, goals: 0, assists: 1, minutes: 700, rating: 6.8, valueMin: '£300K', valueMax: '£500K', contract: '2029-06-30', wage: 3500, attrs: AT(flip ? 19 - i : 6 + i), arng: i === 0 ? { Crossing: [9, 13] } : undefined }));
 const ctl = (flip, n) => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', bump: n, gdate: '2027-10-2' + n, season: '2027/28', patch: { seasonComplete: false, squad: SQ, scouting: mk(flip) } }));
 ctl(false, 0);
 (async () => {
@@ -49,6 +49,9 @@ ctl(false, 0);
   await pg.mouse.move(5, 5); await sleep(2500);
   const L1 = await pg.evaluate(() => [...document.querySelectorAll('#view-scout [data-scp]')].map(x => x.getAttribute('data-scp')).filter((k, i, a) => a.indexOf(k) === i));
   ok('catches up', JSON.stringify(L1) !== JSON.stringify(L0), 'order ' + L0.slice(0, 4).join(',') + ' → ' + L1.slice(0, 4).join(','));
+  // at-range-v1: a man FM shows with a scouted range keeps that range on the card (scores use the middle)
+  const rg = await pg.evaluate(() => { YG.scOpen('i970000'); const o = document.querySelector('.sc-ov'); const t = o ? o.innerText : ''; if (o) o.remove(); return /9~13/.test(t); });
+  ok('range shown', rg, 'card shows 9~13');
   ok('errors', !errs.length, errs.slice(0, 2).join(' | '));
   rows.forEach(r => console.log((r[1] ? 'ok   ' : 'FAIL ') + r[0] + ' · ' + r[2]));
   console.log('sh: ' + rows.filter(r => r[1]).length + '/' + rows.length + ' pass');

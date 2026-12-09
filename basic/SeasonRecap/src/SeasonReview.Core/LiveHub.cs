@@ -885,6 +885,8 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>at-range-v1: [low, high] of attributes FM shows as a scouted range (masking on); null when all are exact.</summary>
+            public Dictionary<string, int[]> arng;
             /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
             public double? lvl;
             public string lg;
@@ -1760,7 +1762,7 @@ namespace SeasonReview
                 contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
                 wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
-                attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
+                attrs = AttrsOf(p.Attributes), arng = p.AttrSpread is { Count: > 0 } sp && p.Attributes.Count >= 8 ? sp : null, group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
                 inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort,
             };

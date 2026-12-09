@@ -60,6 +60,32 @@ namespace SeasonReview
             return values;
         }
 
+        /// <summary>at-range-v1 (GPT 2차: "화면이 '크로스 9~13'이면 그 범위를 그대로"): for a scouted range such as "9-13" the width
+        /// as [low, high] by name, so the page can show the same range FM shows next to the middle that Read keeps. Null when no value
+        /// is a range (exact numbers: masking off, or our own men). Same visible text Read uses; nothing hidden.</summary>
+        public static Dictionary<string, int[]> Spread(Func<string, string> get)
+        {
+            Dictionary<string, int[]> spread = null;
+            foreach (var name in All)
+            {
+                string text = get(name);
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                var numbers = new List<int>();
+                var digits = "";
+                foreach (char c in text + " ")
+                {
+                    if (char.IsDigit(c)) { digits += c; continue; }
+                    if (digits.Length > 0 && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) numbers.Add(n);
+                    digits = "";
+                }
+                if (numbers.Count != 2) continue;
+                int lo = Math.Min(numbers[0], numbers[1]), hi = Math.Max(numbers[0], numbers[1]);
+                if (lo < 1 || hi > 20 || hi == lo) continue;
+                (spread ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
+            }
+            return spread;
+        }
+
         /// <summary>One attribute (1-20) on the card scale.</summary>
         public static int CardValue(double attribute) => (int)Math.Round(Math.Max(20, Math.Min(97, 25 + attribute * 3.6)));
 
