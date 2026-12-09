@@ -1576,6 +1576,7 @@ namespace Yagobi
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
                 _allMoving = true;
                 string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null;
+                bool noCap = false;   // mv-pin-v1: with 채팅창 고정 the 비서 is drawn in the fan chat, so no caption sample (one box, one 모두 완료)
                 try
                 {
                     if (_web != null && _web.CoreWebView2 != null)
@@ -1583,23 +1584,24 @@ namespace Yagobi
                         var js = await _web.CoreWebView2.ExecuteScriptAsync("window.__ovPlaces?window.__ovPlaces():''");
                         var p = (js ?? "").Trim('"').Split('|');
                         if (p.Length >= 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
-                        if (p.Length >= 4 && p[3].Length > 0) note = p[3];   // pnote-v1: only while its lab switch is on
+                        if (p.Length >= 4 && p[3].Length > 0) note = p[3];
+                        if (p.Length >= 5 && p[4] == "pin") noCap = true;   // pnote-v1: only while its lab switch is on
                     }
                 }
                 catch (Exception) { }
                 _overlayForMove = true;
                 try { if (_overlay == null) await StartOverlay(ov ?? "tr"); } finally { _overlayForMove = false; }
-                await CaptionAsync(true, cap ?? "tl");
+                if (!noCap) await CaptionAsync(true, cap ?? "tl");
                 await GoalAsync(true, goal ?? "mid");
                 if (note != null) await NoteAsync(true, note);
                 if (!_allMoving) return;
                 _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null, _note != null ? _note.PlaceNow : null };
                 MoveAside();
                 if (_overlay != null) _overlay.BeginMove();
-                if (_caption != null) _caption.BeginMove();
+                if (_caption != null && !noCap) _caption.BeginMove();
                 if (_goal != null) _goal.BeginMove();
                 if (_note != null) _note.BeginMove();
-                YLog.Write("위치 조정: 팝업 전부 옮기기 시작");
+                YLog.Write("위치 조정: 팝업 전부 옮기기 시작" + (noCap ? " (자막은 채팅창 고정)" : ""));
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
         }

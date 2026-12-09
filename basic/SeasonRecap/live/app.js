@@ -15558,7 +15558,7 @@
       (s[1] || []).forEach(function (p) {
         if (!p || !p.name) return; var x = mk(p, false); if (mineKeys[x.key] || mineN[x.name]) return;
         var o = byK[x.key], sk = s[0] === 'scouted' && p.focus ? 'focus' : s[0];
-        if (o) { o.src[sk] = 1; if (!o.attrs && x.attrs) { o.attrs = x.attrs; } if (o.lvl == null && x.lvl != null) { o.lvl = x.lvl; o.lg = x.lg; } ['rec', 'onIt', 'scoutBest', 'scoutWorst', 'valueMin', 'valueMax'].forEach(function (f) { if (o.raw[f] == null && p[f] != null) o.raw[f] = p[f]; }); return; }
+        if (o) { o.src[sk] = 1; if (!o.attrs && x.attrs) { o.attrs = x.attrs; } if (o.lvl == null && x.lvl != null) { o.lvl = x.lvl; o.lg = x.lg; } ['rec', 'onIt', 'scoutBest', 'scoutWorst', 'valueMin', 'valueMax', 'stars'].forEach(function (f) { if (o.raw[f] == null && p[f] != null) o.raw[f] = p[f]; }); return; }
         x.src = {}; x.src[sk] = 1; byK[x.key] = x; pool.push(x);
       });
     });
@@ -15760,9 +15760,10 @@
   var SC_GR_KEY = 'S 월드클래스 · A 아주 좋음 · B 좋음 · C 보통 · D 부족 · E 한참 부족';
   function scGrade(v) { if (v == null || isNaN(v)) return null; for (var i = 0; i < SC_GR.length; i++) if (v >= SC_GR[i][0]) return SC_GR[i][1]; return 'E'; }
   function scGradeHtml(v, tag, cls) { var g = scGrade(v); tag = tag || 'b'; return g ? '<' + tag + ' class="scg scg-' + g.charAt(0) + (cls ? ' ' + cls : '') + '" title="' + g + ' 등급 (점수 ' + Math.round(v) + ') · ' + SC_GR_KEY + '">' + g + '</' + tag + '>' : '<' + tag + ' class="scg">–</' + tag + '>'; }
+  // sc-tune-4 (PC 4차: 'B- ≈ 주전 C' 헷갈림): inside the noise the line says '≈ 주전과 비슷' without a letter.
   // The starter comparison in letters: ▲ clearly above / ≈ inside SC_UP (noise) / ▼ below the man there now, with his grade.
   function scGradeVs(up, cur) { if (up == null) return null; var g = scGrade(cur) || '';
-    return { cls: up >= SC_UP ? 'up' : up <= -SC_UP ? 'dn' : '', t: (up >= SC_UP ? '▲ 주전 ' : up <= -SC_UP ? '▼ 주전 ' : '≈ 주전 ') + g, tip: '역할 맞춤으로 지금 주전' + (g ? ' (' + g + ')' : '') + '과 비교 · ' + (up >= SC_UP ? '확실히 위' : up <= -SC_UP ? '아래' : '비슷 · 이 정도 차이는 오차 범위') + ' (' + (up > 0 ? '+' : '') + up + '점)' }; }
+    return { cls: up >= SC_UP ? 'up' : up <= -SC_UP ? 'dn' : '', t: up >= SC_UP ? '▲ 주전 ' + g : up <= -SC_UP ? '▼ 주전 ' + g : '≈ 주전과 비슷', tip: '역할 맞춤으로 지금 주전' + (g ? ' (' + g + ')' : '') + '과 비교 · ' + (up >= SC_UP ? '확실히 위' : up <= -SC_UP ? '아래' : '비슷 · 이 정도 차이는 오차 범위') + ' (' + (up > 0 ? '+' : '') + up + '점)' }; }
   function scFace(pl, cls) { return faceHtml(pl.raw.id, pl.name, cls || 'face', pl.mine ? 'me' : pl.clubId != null ? pl.clubId : null); }
   function scSub(pl) { var wo = pl.lg && pl.src && pl.src.world && !pl.src.list && !pl.src.scouted && !pl.src.focus && !pl.src.search;   // world-v1: a man only the 🌍 walk found says his league
     return [pl.age ? pl.age + '세' : null, pl.pos || null, pl.club || null, wo ? pl.lg : null].filter(Boolean).map(esc).join(' · '); }
@@ -16015,7 +16016,9 @@
     var LX = scLabX(d), LC = scLabCur(d), FO = scFormOf(d, S), forms = ['auto'].concat(SC_FORM_LIST);
     var main = scShownOrder(d, rows, purpose), over = rows.filter(function (r) { return !scOld(r.pl) && scOver(d, r.pl); }), old = rows.filter(function (r) { return scOld(r.pl); });
     var below = function (r) { return purpose === 'now' && !r.ev.wb && r.up != null && r.up < SC_UP ? 1 : 0; };
-    var more = state.scMore, shown = more ? main : main.filter(function (r) { return !(purpose === 'future' && !r.ev.wb && !scBlocked(r.pl) && scFutLow(r)); }).slice(0, 5);
+    // sc-tune-4 (PC 4차: GK 유망 TOP 5가 전부 능력치 모르는 하부 리그 키퍼, 0/5): a keeper's stats say little about his level, so an
+    // attribute-less 🌍 keeper is never a 미래 유망주 TOP 5 pick (still under 더보기).
+    var more = state.scMore, shown = more ? main : main.filter(function (r) { return !(purpose === 'future' && ((!r.ev.wb && !scBlocked(r.pl) && scFutLow(r)) || (r.ev.wb && sel && sel.group === 'GK'))); }).slice(0, 5);
     var roleSel = LX && sel ? LX.head(sel.k) : sel ? '<select data-scrole="' + sel.k + '"><option value="">역할: 자동(가장 잘 맞는 역할)</option>' + scRolesFor(sel.group).map(function (k) { return '<option value="' + k + '"' + (S.roles[sel.k] === k ? ' selected' : '') + '>' + esc(SC_ROLES[k][0]) + (SC_ROLES[k][2] === 'oop' ? ' (수비 시)' : '') + '</option>'; }).join('') + '</select>' : '';
     var st = sel && sel.st[0] ? lastName(sel.st[0].name) : null;
     var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 아래 순위가 그 자리로 바뀌어요</small></h3>' + (function () { try { return lgBaseHtml(d, lgBase(d)); } catch (e) { return ''; } })() + scAnswers(d, M, slots, purpose, cache) + '</section>';
@@ -16032,7 +16035,7 @@
       + '<p class="sc-cmpl">' + (st ? '지금 그 자리: <b>' + esc(st) + '</b> · ' : '') + '등급 <b>S</b> 월드클래스 › A › B › C › D · 막대 = 전술 맞춤, 흰 줄 = 지금 주전 · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'now' ? ' 기준 · 전술 맞춤 순' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
       + (function () { var wf = (d.market || {}).wageLeftRaw; return wf != null && !isNaN(+wf) && +wf <= 0 ? '<p class="sc-cmpl warn">💸 주급 예산이 이미 꽉 찼어요 · 누구를 데려오든 FM 재정에서 주급 예산부터 확인하세요</p>' : ''; })()
       + (purpose === 'now' && sel && st && main.some(function (r) { return !r.ev.wb; }) && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && (r.up == null || r.up >= SC_UP); }) ? '<p class="sc-cmpl">지금 주전 <b>' + esc(st) + '</b>보다 나은 후보가 아직 없어요 · 아래는 백업 · 미래 자원이에요</p>' : '')
-      + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && !scFutLow(r); }) ? '<p class="sc-cmpl">이 자리엔 눈에 띄는 ' + SC_FUT_AGE + '세 이하 유망주가 아직 없어요 · 스카우트를 더 보내 보세요</p>' : '')
+      + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && !scFutLow(r); }) ? '<p class="sc-cmpl">' + (over.length ? '예산 안에선 ' : '이 자리엔 ') + '눈에 띄는 ' + SC_FUT_AGE + '세 이하 유망주가 아직 없어요 · ' + (over.length ? '아래 예산 넘는 후보도 보세요 · ' : '') + '스카우트를 더 보내 보세요</p>' : '')
       + (main.length ? shown.map(function (r, i) { var p = i ? shown[i - 1] : null, h = '';
           if (r.ev.wb && (!p || !p.ev.wb)) h = '<p class="sc-wbh">🌍 성적으로 찾은 후보 · 능력치는 아직 몰라요 · 스카우트를 보내 보세요</p>';
           else if (!r.ev.wb && scBlocked(r.pl) && (!p || !scBlocked(p.pl))) h = '<p class="sc-wbh">🚫 지금은 데려오기 어려운 후보 (매각 불가 · 한 달 넘는 부상)</p>';
@@ -18689,9 +18692,10 @@
   function ovMvBtns() { return (window.__ovAll ? '<button type="button" class="ov-undo" data-ovundo="1">되돌리기</button>' : '') + '<button type="button" data-ovdone="1">' + (window.__ovAll ? '모두 완료' : '완료') + '</button>'; }
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
   function pnPlace() { var k = loadJson('yagobi.ovnote', {}) || {}; if (k.pl === 'bc' || k.pl === 'tl') return k.pl; /* skin-fix-v1: named places, so the host centres the window and keeps it out of FM's bottom strips */ return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : 'tc0'; }   // pnote-v1
-  window.__ovPlaces = function () { try { var gk = loadJson('yagobi.ovgoal', {}) || {}; return [ovPlaceMsg(ovCfg()), capPlaceMsg(), gk.fx >= 0 && gk.fy >= 0 ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid', (labOn('pnote') || gsOn()) ? pnPlace() : ''].join('|'); } catch (e) { return ''; } };
+  window.__ovPlaces = function () { try { var gk = loadJson('yagobi.ovgoal', {}) || {}; return [ovPlaceMsg(ovCfg()), capPlaceMsg(), gk.fx >= 0 && gk.fy >= 0 ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid', (labOn('pnote') || gsOn()) ? pnPlace() : '', capPinHost() ? 'pin' : ''].join('|'); } catch (e) { return ''; } };
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
-    return '<div class="ov-fan ov-fan-sample" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 견본</span><em>위치 조정</em></div><div class="ovf-row"><div class="ovf-list">' + L.map(function (r) { return '<div class="fc-m"><b class="fc-n">' + r[0] + '</b> <span class="fc-t">' + r[1] + '</span></div>'; }).join('') + '</div></div></div>'; }
+    var pin = ''; try { if (capPinHost()) pin = '<div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + '<em>62\'</em></div><p>비서 한마디는 이렇게 채팅 창 안에 나와요 (견본)</p></div></div>'; } catch (e) { pin = ''; }   // mv-pin-v1: the sample looks like the real panel
+    return '<div class="ov-fan ov-fan-sample" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 견본</span><em>위치 조정</em></div>' + pin + '<div class="ovf-row"><div class="ovf-list">' + L.map(function (r) { return '<div class="fc-m"><b class="fc-n">' + r[0] + '</b> <span class="fc-t">' + r[1] + '</span></div>'; }).join('') + '</div></div></div>'; }
   function ovPlaceMsg(c) { return c.place === 'free' ? 'free:' + c.fx.toFixed(4) + ':' + c.fy.toFixed(4) : c.place; }
   /* place-keep-v1 (jacob 12-09 "골 연출 옮기면 기억하게 해줘" · "모든 오버레이가"): every place dragged by hand is also kept in yagobi.ovmine
      { chat | cap | goal | gs: { fx, fy } }. Chips, the reset button and checks may change the live place; this copy stays, so the map can put it back. */
@@ -19413,9 +19417,9 @@
     var preKo = !!(m && live && /^\s*0?0:0\d/.test(String(m.time || '')) && !(m.ev || []).length);
     var want = [], stripHtml = '', headHtml = '';
     if (mv) {
-      headHtml = '<div class="ov-move"><span>✥ ' + (window.__ovAll ? '팬 채팅 · 숫자 줄 · 비서 한마디' : '여기를 잡고 끌어서 옮기세요') + '</span>' + (window.__ovGrip ? '<span class="ov-lines" title="팬 채팅 줄 수 (Alt+휠과 같아요)"><button type="button" data-ovlines="-1">−</button><b>줄</b><button type="button" data-ovlines="1">+</button></span>' : '') + ovMvBtns() + '</div>';   // grip-v1: Alt+wheel as buttons
+      headHtml = '<div class="ov-move"><span>✥ ' + (window.__ovAll ? '팬 채팅 · 숫자 줄' + (c.cap && !capPinHost() ? '' : ' · 비서 한마디') : '여기를 잡고 끌어서 옮기세요') + '</span>' + (window.__ovGrip ? '<span class="ov-lines" title="팬 채팅 줄 수 (Alt+휠과 같아요)"><button type="button" data-ovlines="-1">−</button><b>줄</b><button type="button" data-ovlines="1">+</button></span>' : '') + ovMvBtns() + '</div>';   // grip-v1: Alt+wheel as buttons
       stripHtml = !c.strip ? '' : '<span class="ov-tag"><i></i><b>62\'</b></span>' + cell('점유율', 54, 46) + cell('슈팅', 13, 9) + cell('유효', 6, 4) + cell('xG', 1.84, 1.12, 2);
-      want = [{ id: 'ovm-s1', ev: { cls: 'bad', title: '견본', when: "55'", text: '먼저 나온 한마디는 이렇게 ' + (c.dir === 'up' ? '위에' : '아래에') + ' 남아요.' } }, { id: 'ovm-s2', ev: { cls: 'good', title: '견본', when: "62'", text: '새 한마디는 ' + (c.dir === 'up' ? '아래에' : '맨 위에') + ' 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] } }];
+      want = c.cap ? [] : [{ id: 'ovm-s1', ev: { cls: 'bad', title: '견본', when: "55'", text: '먼저 나온 한마디는 이렇게 ' + (c.dir === 'up' ? '위에' : '아래에') + ' 남아요.' } }, { id: 'ovm-s2', ev: { cls: 'good', title: '견본', when: "62'", text: '새 한마디는 ' + (c.dir === 'up' ? '아래에' : '맨 위에') + ' 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] } }];
     } else if (c.on && live) {
       var mh = mnMineHome(d, m), g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, po = g('TotalPossession', 1), minute = mcMinute(m);
       if (near3d) want = c.style === 'pop' ? list.slice(-1) : list.slice();
@@ -19471,7 +19475,7 @@
     // "off"). When the page has nothing to show and is not moving, it tells the window the move is over.
     if (!any && !mv && Date.now() - (state.ovMoveAt || 0) > 10000 && Date.now() - (state.ovUnstick || 0) > 5000) { state.ovUnstick = Date.now(); hostMessage('ov:movedone'); }
     // v5.18.0: the window keeps the stats bar where it is and grows upward by what sits above it (the coach's pop-up).
-    if (any) { var abv = 0; try { if (stripHtml && strip.offsetHeight) abv = Math.max(0, Math.round(strip.getBoundingClientRect().top - root.getBoundingClientRect().top - (mv ? 0 : 3))); } catch (e) { abv = 0; } if (mv) abv = 0; var am = 'ov:above:' + abv; if (am !== state.ovAboveSent) { state.ovAboveSent = am; hostMessage(am); if (msg === ovSent) ovSent = ''; } }
+    if (any) { var abv = 0; try { if (stripHtml && strip.offsetHeight) abv = Math.max(0, Math.round(strip.getBoundingClientRect().top - root.getBoundingClientRect().top - (mv ? 0 : 3))); } catch (e) { abv = 0; } if (mv) { try { abv = Math.max(0, Math.round(head.getBoundingClientRect().bottom - root.getBoundingClientRect().top - 3)); } catch (e) { abv = 0; } }   /* mv-anchor-v1: the header is above the content */ var am = 'ov:above:' + abv; if (am !== state.ovAboveSent) { state.ovAboveSent = am; hostMessage(am); if (msg === ovSent) ovSent = ''; } }
     if (msg !== ovSent) { ovSent = msg; hostMessage(msg); }
   }
   // Moving the panel: the window asks the page for the sample ("__ovMove"), the page sends how far the mouse dragged it,
