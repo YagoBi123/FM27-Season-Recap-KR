@@ -153,6 +153,13 @@ function players(n, clubId) {
     YG.state.scWorld = null; YG.state.scM = null; const pool = YG.scModel(d).pool.filter(x => x.src.world);
     const sl = pool.filter(x => x.src.list), st = pool.filter(x => x.raw && x.raw.st);
     return { sl: sl.length, st: st.length, svp: st[0] && st[0].raw.st.svp, xgp: st[0] ? ('xgp' in st[0].raw.st) : null, meta: (YG.scWorldMeta(d) || {}).sl, want: A.p.filter((r, i) => i % 5 === 0).length }; });
+  // sc-tune-7: GK numbers count — same rating, better goals prevented per 90 → better perf; no numbers → rating only as before
+  const gk7 = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), g = M.list.filter(x => x.groups.indexOf('GK') >= 0 && x.minutes >= 450 && x.rating != null);
+    if (g.length < 4 || !YG.scPerf) return { skip: g.length };
+    const base = g[0], mk = (xgp) => Object.assign({}, base, { xgp90: xgp, svp: null }); g.forEach((x, i) => { x.xgp90 = (i - g.length / 2) / 10; }); M.pct = {};
+    const hi = YG.scPerf(M, mk(0.5), 'GK').perf, lo = YG.scPerf(M, mk(-0.5), 'GK').perf, none = YG.scPerf(M, mk(null), 'GK').perf; g.forEach(x => { delete x.xgp90; }); M.pct = {};
+    return { hi: Math.round(hi), lo: Math.round(lo), none: Math.round(none), n: g.length }; });
+  ok('gk numbers', gk7.skip != null || (gk7.hi > gk7.lo && gk7.hi > gk7.none && gk7.none != null), JSON.stringify(gk7));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
   await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });
