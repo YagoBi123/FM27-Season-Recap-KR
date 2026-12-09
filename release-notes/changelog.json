@@ -3,11 +3,17 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
-   "v": "5.25.13",
-   "date": "2026-12-09",
+   "v": "5.25.14",
+   "date": "2026-12-10",
    "kind": "patch",
    "title": "세이브 다시 불러와 경기 다시 해도 기록 그대로",
    "items": [
+    {
+     "type": "fix",
+     "icon": "🔁",
+     "title": "같은 클럽 새 커리어는 계속 따로",
+     "text": "경기를 다시 한 것인지, 같은 클럽으로 새로 시작한 커리어인지 더 꼼꼼히 가려요. 다른 커리어 기록이 섞이지 않아요."
+    },
     {
      "type": "fix",
      "icon": "🔁",
