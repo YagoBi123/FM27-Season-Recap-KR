@@ -67,9 +67,15 @@
   // ── ② the lab's eleven (saved when the lab was last open, or worked out now if the lab is loaded) ───────
   function labXI(d) {
     var T = Y.mods && Y.mods.tactic;
-    if (T && T.evaluate && T.cur) { try { var t = T.cur(d), E = T.evaluate(d, t); var o = { at: day(d.gameDate), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? cn(r.cur.pl.name) : '']; }) }; try { Y.saveJson(Y.careerKey(d, 'labxi'), o); } catch (e) { } return o; } catch (e) { } }
+    if (T && T.evaluate && T.cur) { try { var t = T.cur(d), E = T.evaluate(d, t); var o = { at: day(d.gameDate), club: cn(d.club), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? cn(r.cur.pl.name) : '']; }) }; try { Y.saveJson(Y.careerKey(d, 'labxi'), o); } catch (e) { } return o; } catch (e) { } }
     var c = null; try { c = Y.loadJson(Y.careerKey(d, 'labxi'), null); } catch (e) { c = null; }
-    return c && Array.isArray(c.xi) && c.xi.length >= 10 ? c : null;
+    if (!(c && Array.isArray(c.xi) && c.xi.length >= 10)) return null;
+    // lab-club-v1 (PC 12-10 Venezia: the card showed the Middlesbrough lab XI 'Vitek, Edmundson…' and its 3-4-3 after the manager moved
+    //   club in the same career): a stored eleven is only this club's when it was saved here and most of its men are in today's squad
+    if (c.club && c.club !== cn(d.club)) return null;
+    var sq = {}; (d.squad || []).forEach(function (q) { if (q && q.name) sq[cn(q.name)] = 1; });
+    var named = c.xi.filter(function (r) { return r && r[2]; }), here = named.filter(function (r) { return sq[r[2]]; }).length;
+    return (d.squad || []).length && named.length && here < Math.max(7, named.length - 3) ? null : c;
   }
   function lastXI(d) {
     try { var club = cn(d.club), r = ((Y.mcStore(d) || {}).list || []).filter(function (x) { return x && ((x.hMen || []).length || (x.aMen || []).length); })[0]; if (!r) return null;

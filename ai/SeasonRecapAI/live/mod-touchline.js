@@ -34,14 +34,13 @@
     const LINES=[['ST'],['LW','CAM','RW'],['CDM','CM'],['LB','CB','RB'],['GK']], SIDE={LW:0,LB:0,CAM:1,CM:1,CDM:1,CB:1,ST:1,GK:1,RW:2,RB:2};
     const has=k=>rows.some(r=>r.k===k);
     const xi=list(d.lineup).filter(p=>p.name&&p.pos).map(p=>({p,k:Y.dkPosition(p.pos)})).filter(x=>LINES.some(l=>l.includes(x.k)));
+    const off=xi.length>=7?LINES.flat().filter(k=>has(k)&&!xi.some(x=>x.k===k)):[];   // tc-xi-off-v1: positions the XI doesn't use stay reachable, under the pitch
     const pitch=xi.length>=7
-      ? LINES.map(line=>'<div>'+xi.filter(x=>line.includes(x.k)&&has(x.k)).map(x=>({k:x.k,h:e(x.k)+'<small>'+e(String(x.p.name).split(' ').slice(-1)[0])+'</small>'}))
-          .concat(line.filter(k=>has(k)&&!xi.some(x=>x.k===k)).map(k=>({k,h:e(k)+'<small>—</small>'})))   // positions the XI doesn't use stay reachable
-          .sort((a,b)=>SIDE[a.k]-SIDE[b.k]).map(o=>btn('slot',o.k,o.h,o.k===slot)).join('')+'</div>').join('')
+      ? LINES.map(line=>'<div>'+xi.filter(x=>line.includes(x.k)&&has(x.k)).sort((a,b)=>SIDE[a.k]-SIDE[b.k]).map(x=>btn('slot',x.k,e(x.k)+'<small>'+e(String(x.p.name).split(' ').slice(-1)[0])+'</small>',x.k===slot)).join('')+'</div>').join('')
       : LINES.map(line=>'<div>'+line.filter(k=>rows.some(r=>r.k===k)).map(k=>btn('slot',k,e(k),k===slot)).join('')+'</div>').join('');
     const stat=p=>join(p.club,num(p.rating)&&+p.rating>0?'평점 '+p.rating:'',num(p.minutes)?p.minutes+'분':'');
     return hero('room','TACTICS ROOM',d.formation||'전술실',join(d.club,'포지션별 선수 비교'))+
-    '<div class="tc-board"><div class="tc-pitch" aria-label="포지션 선택">'+pitch+'</div><section><h2>'+e(join(slot,(Y.DK_KO||{})[slot]))+'</h2><div class="tc-cols">'+
+    '<div class="tc-board"><div><div class="tc-pitch" aria-label="포지션 선택">'+pitch+'</div>'+(off.length?'<div class="tc-off"><span>선발에 없는 자리</span>'+off.map(k=>btn('slot',k,e(k),k===slot)).join('')+'</div>':'')+'</div><section><h2>'+e(join(slot,(Y.DK_KO||{})[slot]))+'</h2><div class="tc-cols">'+
     group('선발 후보',list(row.st).map(p=>who(p,'player',p.name,stat(p))),'선수 없음')+
     group('백업',list(row.bk).map(p=>who(p,'player',p.name,stat(p))),'선수 없음')+
     group('영입 후보',scoutCache[slot].map(p=>who(p,'scout',p.key,stat(p))),'등록된 후보 없음')+'</div></section></div>';

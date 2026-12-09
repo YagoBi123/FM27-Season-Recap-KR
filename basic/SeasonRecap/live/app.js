@@ -1022,6 +1022,8 @@
   function linkCard(d, banner) {
     var L = d.careerLink, el = $('linkCard');
     if (el) el.remove();
+    // cr-tie-v1: a restart generation of this very save ('<save>#r<day>', cid-gen-v1) is not another save linked in: no 예전 세이브 bar
+    if (L && L.linked && L.save && String(L.linked).replace(/#[ro]\d{4}-\d\d-\d\d$/, '') === String(L.save)) { L = Object.assign({}, L, { linked: null }); if (!L.mode && !(L.candidates || []).length) L = null; }
     try { pastCard(d, banner); } catch (e) { }
     if (!L) return;
     var seenKey = 'yagobi.linkseen.' + (L.save || '') + '>' + (L.linked || '');
@@ -9750,7 +9752,11 @@
         saveJson(OK3, OL.concat(mv.filter(function (m) { return !oh[kOf(m.date, m.opp)]; }))); saveJson(LK, LG.filter(function (m) { return mv.indexOf(m) < 0; }));
         crLog('cid-restart-v3b: ' + mv.length + ' season-log lines → ' + og); }); } catch (e) { diagNote('crs3b ' + e); }
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
-    var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0); })[0], made = false;
+    // cr-tie-v1 (PC 12-10 Venezia: the 4/14 save loaded again after an unsaved 4/18 run came up as '#r2027-04-18', a generation the
+    //   12-09 replay had made before cr-redo existed → the 예전 세이브 bar, the mod's files of that generation, 36→44 players): generations
+    //   that agree with FM's results equally hold the same history = the same career, so the oldest one wins, not the one in use; the one
+    //   in use only breaks a tie when nothing can be compared yet (a new game before its first match)
+    var pick = ok.slice().sort(function (a, b) { return b.f.agree - a.f.agree || (a.f.agree > 0 ? R.gens.indexOf(a.g) - R.gens.indexOf(b.g) : (b.g === R.cur ? 1 : 0) - (a.g === R.cur ? 1 : 0)); })[0], made = false;
     var cs = careerStartYmd(d), days = cs ? (Date.parse(gd) - Date.parse(cs)) / 86400000 : null, early = days != null && days >= 0 && days <= 60;
     if (pick && pick.f.agree && R.keep[pick.g]) { delete R.keep[pick.g]; REG[base] = R; saveJson('yagobi.crestart', REG); }   // that career played on: a later new game splits again
     if (!pick || (!pick.f.agree && pick.f.fut && early && !R.keep[pick.g])) {
@@ -16646,11 +16652,11 @@
       m[x[0]] = list.filter(function (i) {
         var k = i && mcIncKind(i.type); if (k !== 'goal' && k !== 'og') return true;
         var id = x[1] + '|' + i.type + '|' + i.time + '|' + i.p + '|' + i.slice; if (!G.seen[id]) G.seen[id] = now;
-        var sl = parseInt(i.slice, 10), im = mcIncMin(i);
+        var sl = parseInt(i.slice, 10), im = mcIncMin(i); var GG = G.gap || (G.gap = {}); if (GG[id] == null && at != null && !isNaN(sl)) GG[id] = Math.max(0, sl - at); var gp = GG[id];
         if (!G.logged[id]) { G.logged[id] = 1; spoilLog('spoil goal ' + i.time + ' slice ' + i.slice + ' cs ' + m.cs + ' lcs ' + m.lcs + ' clock ' + m.time); }
         // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
         // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
-        var hold = !(G.out || (G.out = {}))[id] && !htNow && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2);   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
+        var hold = !(G.out || (G.out = {}))[id] && !htNow && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2) && !(gp != null && im != null && min != null && min >= im && m.playing !== 'False' && now - G.seen[id] >= Math.max(8000, gp * 375 + 3000));   /* spoil-at-v1 (PC 179: a 90' goal held 30 s after FM showed it, cs read behind the goal slice): once FM's clock is at the goal minute, wait no longer than the slice gap seen first (~0.25 s a slice) + 3 s, at least 8 s; never while paused */   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
         if (!hold) { if (!G.out[id]) { G.out[id] = 1; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
