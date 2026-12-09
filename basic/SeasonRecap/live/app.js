@@ -3697,9 +3697,14 @@
   // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
   // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
   var OVK = null, OVW = null;
+  var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var mm = /^ov:show:(\d+)x(\d+)$/.exec(String(text || '')); if (!mm || !/[?&]overlay=1/.test(location.search)) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search)) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
+    // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
+    // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
+    if (ma) return 'ov:above:' + Math.round(+ma[1] * OVK.y);
+    if (mp) { var vx = +mp[1] * OVK.x + OVPC.x, vy = +mp[2] * OVK.y + OVPC.y, ox = Math.round(vx), oy = Math.round(vy); OVPC.x = vx - ox; OVPC.y = vy - oy; return 'ov:pos:' + ox + ':' + oy; }
     OVW = { w: +mm[1], h: +mm[2], at: Date.now() };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
@@ -8503,16 +8508,21 @@
   // the one that agrees most wins; none to compare (pre-season) = the one in use. A save whose date is in the first 60 days and BEFORE
   // matches the generation in use already holds, with no result to tell, is taken as a new game (a quiet bar offers '이어서' back).
   // Nothing is moved or deleted.
+  // cr-log-v1 (PC 12-09: the trail was gone after '예전 커리어 이어서' reloads): career split lines also go to the mod's log file
+  function crLog(t) { diagNote(t); try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[career] ' + t }).catch(function () { }); } catch (e) { } }
   function crMatches(id) { try { return mdRecs(loadJson('yagobi.matches.' + id, {}) || {}); } catch (e) { return []; } }   // cid-restart-v2: with the 'later' shelf (records after FM's date, set aside when an older save was opened)
   function crFit(d, id) {
-    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0;
+    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0, redo = 0, aDay = '', sc = [];
     L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
     (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10), R = by[t]; if (!R || !x.opp) return;
       var hit = R.filter(function (r) { return sameTeam(r.home, x.opp) || sameTeam(r.away, x.opp); })[0];
       if (!hit) { clash++; return; }
       var mh = hit.mineHome != null ? !!hit.mineHome : !sameTeam(hit.home, x.opp), us = +(mh ? hit.hs : hit['as']), th = +(mh ? hit['as'] : hit.hs);
-      if (x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th) && (us !== +x.gf || th !== +x.ga)) clash++; else agree++; });
-    return { agree: agree, clash: clash, fut: fut, n: L.length };
+      if (x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th) && (us !== +x.gf || th !== +x.ga)) sc.push(t); else { agree++; if (!aDay || t < aDay) aDay = t; } });
+    // cr-redo-v1 (PC 12-09: Venezia 4/18 played, not saved, the save loaded again and 4/18 played again 2-2 vs the stored 1-5 → the career
+    //   split): the same fixture with another score AFTER a day that agrees is the same career playing a match again, not another career
+    sc.forEach(function (t) { if (aDay && t > aDay) redo++; else clash++; });
+    return { agree: agree, clash: clash, fut: fut, n: L.length, redo: redo };
   }
   // cid-restart-v2 (release thread 12-08: the DLL's 과거 세이브 check (arch-club-v1) keeps one newest season per name + start + club, so a
   // restart after the old career reached a later season came in as an archive visit): a restart generation keeps its own newest season
@@ -8549,7 +8559,7 @@
           OS.list = (OS.list || []).concat(CS.later.filter(function (r) { return r && !have[r.id]; })).sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
           saveJson(OK2, OS); var nm = CS.later.length; CS.later = []; saveJson(CK, CS);
           if (R.gens.indexOf(oid) < 0) R.gens.push(oid); REG[base] = R; saveJson('yagobi.crestart', REG); state.crMemo = null;
-          diagNote('cid-restart-v3: ' + nm + ' shelved rows of another career (' + forn.length + ' clash with FM days) → ' + oid);
+          crLog('cid-restart-v3: ' + nm + ' shelved rows of another career (' + forn.length + ' clash with FM days) → ' + oid);
         }
       } } catch (e) { diagNote('crs3 ' + e); }
     var F = R.gens.map(function (g) { return { g: g, f: crFit(d, g) }; }), ok = F.filter(function (x) { return !x.f.clash; });
@@ -8559,7 +8569,7 @@
     if (!pick || (!pick.f.agree && pick.f.fut && early && !R.keep[pick.g])) {
       var nid = base + '#r' + gd; if (R.gens.indexOf(nid) < 0) R.gens.push(nid); pick = { g: nid, f: crFit(d, nid) }; made = true;
       R.from = R.from || {}; R.from[nid] = (F.filter(function (x) { return x.g === R.cur; })[0] || F[0]).g;
-      diagNote('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)'));
+      crLog('cid-restart: ' + base + ' → ' + nid + (ok.length ? ' (records after ' + gd + ')' : ' (results differ)') + ' · ' + F.map(function (x) { return x.g.slice(base.length) + ' a' + x.f.agree + ' c' + x.f.clash + ' f' + x.f.fut + ' r' + x.f.redo + ' n' + x.f.n; }).join(' | ') + ' · recent ' + (d.recent || []).length + ' · start ' + cs);
     }
     if (R.cur !== pick.g || made || !REG[base]) { R.cur = pick.g; REG[base] = R; saveJson('yagobi.crestart', REG); }
     if (pick.g !== base) d.career = pick.g; state.crMemo = { k: mk, id: pick.g, ar: crArch(d, R, REG, pick.g, base) };
@@ -8568,6 +8578,7 @@
   }
   // the quiet bar of a new generation: '예전 커리어 이어서' (the old save was loaded back to its first days) undoes the split for that day
   var YG_CR = function (act) { var c = state.crNew; if (!c) return; var REG = loadJson('yagobi.crestart', {}) || {}, R = REG[c.base]; if (!R) return; R.keep = R.keep || {};
+    crLog('cid-restart bar: ' + act + ' · ' + c.id + ' (from ' + c.from + ')');
     if (act === 'old') { R.keep[c.from] = 1; R.gens = R.gens.filter(function (g) { return g !== c.id || crMatches(g).length; }); R.cur = c.from; }
     R.keep['seen|' + c.id] = 1; REG[c.base] = R; saveJson('yagobi.crestart', REG); state.crNew = null; state.crMemo = null; try { var b = document.getElementById('yg-crnew'); if (b) b.remove(); } catch (e) { } if (act === 'old') { try { location.reload(); } catch (e) { } } };
   function crBar() {
@@ -16875,7 +16886,7 @@
     if (ovCfg().capStyle === 'pin' && capPinHost() && !state.ovMove) show = false;
     var olds = '';
     // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : state.ovMove ? E.text : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
     // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)
     ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
