@@ -156,8 +156,8 @@ function players(n, clubId) {
   // sc-tune-7: GK numbers count — same rating, better goals prevented per 90 → better perf; no numbers → rating only as before
   const gk7 = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), g = M.list.filter(x => x.groups.indexOf('GK') >= 0 && x.minutes >= 450 && x.rating != null);
     if (g.length < 4 || !YG.scPerf) return { skip: g.length };
-    const base = g[0], mk = (xgp) => Object.assign({}, base, { xgp90: xgp, svp: null }); g.forEach((x, i) => { x.xgp90 = (i - g.length / 2) / 10; }); M.pct = {};
-    const hi = YG.scPerf(M, mk(0.5), 'GK').perf, lo = YG.scPerf(M, mk(-0.5), 'GK').perf, none = YG.scPerf(M, mk(null), 'GK').perf; g.forEach(x => { delete x.xgp90; }); M.pct = {};
+    const base = g[0], mk = (v) => Object.assign({}, base, { svp: v }); g.forEach((x, i) => { x.svp = 60 + i; }); M.pct = {};
+    const hi = YG.scPerf(M, mk(90), 'GK').perf, lo = YG.scPerf(M, mk(55), 'GK').perf, none = YG.scPerf(M, mk(null), 'GK').perf; g.forEach(x => { delete x.svp; }); M.pct = {};
     return { hi: Math.round(hi), lo: Math.round(lo), none: Math.round(none), n: g.length }; });
   ok('gk numbers', gk7.skip != null || (gk7.hi > gk7.lo && gk7.hi > gk7.none && gk7.none != null), JSON.stringify(gk7));
   // wd-filter-v1: 🌍 men narrowed by age / nationality; men on our 영입 명단 stay; the strip shows the filter row

@@ -15604,12 +15604,18 @@
     return '<div class="sc-src"><small>후보 풀 ' + M.list.length + '명</small>' + SC_SRC.map(function (s) { var c = n[s[0]] || 0; return '<button type="button" data-scsrc="' + s[0] + '" class="' + (on[s[0]] ? 'on' : '') + (c ? '' : ' none') + '" data-mctip="' + scTip(s[1] + ' ' + s[2] + ' ' + c + '명', s[3] + (c ? ' · 누르면 후보 풀에서 ' + (on[s[0]] ? '빼요' : '더해요') : s[0] === 'search' ? ' · 게임에서 선수 검색 화면을 열면 채워져요' : s[0] === 'scouted' ? ' · 스카우트 보고가 올라오면 채워져요' : s[0] === 'mem' ? ' · 목록에서 빠진 선수가 생기면 채워져요' : '')) + '"><i>' + s[1] + '</i>' + s[2] + '<b>' + c + '</b></button>'; }).join('') + '<span class="sc-cap" data-mctip="' + scTip('목록마다 읽는 인원', '📋 영입 명단 최대 100명 · 🔍 FM 검색 앞에서 60명 (비서 추천에서 깊게 읽으면 300명) · 🔭 스카우트 보고 40명 · 🎯 스카우트 집중 60명 · 📼 기록 300명. 게임이 느려지지 않게 정해 둔 상한이에요. 겹치는 선수는 한 번만 세요.') + '">ⓘ 상한</span></div>';
   }
   function scSrcBadges(x) { return '<span class="sc-srcb">' + SC_SRC.filter(function (s) { return x.src && x.src[s[0]]; }).map(function (s) { return '<i class="sb-' + s[0] + '" data-mctip="' + scTip(s[1] + ' ' + s[2], s[0] === 'mem' && x.memT ? '마지막으로 본 날 ' + ymd(x.memT) + ' · 값은 그날 기준' : x.sticky ? s[3] + ' · 마지막으로 본 날 ' + ymd(x.sticky) + ' (FM 화면이 바뀌어도 7일은 남겨 둬요)' : s[3]) + '">' + s[1] + '</i>'; }).join('') + '</span>'; }
+  var SC_GATT = {};
+  function scGAtt(g) { var o = {}; Object.keys(SC_ROLES).forEach(function (k) { var r = SC_ROLES[k]; if (r[1][0] === g) r[3].concat(r[4]).forEach(function (a) { o[a] = 1; }); }); return Object.keys(o); }
   function scRoleFit(pl, rk) {
     var r = SC_ROLES[rk]; if (!r || !pl.attrs) return null;
     var acc = 0, tw = 0, ex = 0;
     [[r[3], 2], [r[4], 1]].forEach(function (x) { x[0].forEach(function (a) { ex += x[1]; var v = pl.attrs[a]; if (v == null) return; acc += v * x[1]; tw += x[1]; }); });
     if (!tw) return null;
-    return { fit: Math.max(0, Math.min(100, (acc / tw - 1) / 19 * 100)), cov: tw / ex };
+    // sc-tune-7b (cloud replay on Leyton + fmsave key: now 29→32, backup 38→44, future 36→38 of 50): half role fit, half the average of
+    // every attribute the spot's roles use — the role's key few alone over-rated one-trick men (Morita 77 fit, CA 124)
+    var gs = {}, ga = 0, gn = 0; r[1].forEach(function (g) { (SC_GATT[g] || (SC_GATT[g] = scGAtt(g))).forEach(function (k) { gs[k] = 1; }); }); Object.keys(gs).forEach(function (k) { var v = pl.attrs[k]; if (v != null) { ga += v; gn++; } });
+    var f0 = (acc / tw - 1) / 19 * 100, g0 = gn >= 8 ? (ga / gn - 1) / 19 * 100 : f0;   // gn: shown attributes of the spot
+    return { fit: Math.max(0, Math.min(100, f0 * (1 - 0.5) + g0 * 0.5)), cov: tw / ex };
   }
   function scRolesFor(group, phase) { return Object.keys(SC_ROLES).filter(function (k) { var r = SC_ROLES[k]; return r[1].indexOf(group) >= 0 && (!phase || r[2] === phase); }); }
   function scBestRole(pl, group) {
@@ -15627,8 +15633,8 @@
   }
   function scP90(st, k, mins) { return st && st[k] != null && mins >= 300 ? st[k] * 90 / mins : null; }
   function scRate(st, ok, all, min) { return st && st[all] >= min && st[ok] != null ? st[ok] * 100 / st[all] : null; }
-  // sc-tune-7: what each spot's numbers are made of (weights of the parts that exist are re-normalised; rating alone = before)
-  var SC_PERF = { GK: [['rating', .5], ['xgp90', .35], ['svp', .15]], CB: [['rating', .45], ['aer', .2], ['tkp', .15], ['int90', .1], ['prog90', .1]],
+  // sc-tune-7: what each spot's numbers are made of (GK xGP left out: PC probe7 saw its sign differ from FM's 저지된 기대 득점) (weights of the parts that exist are re-normalised; rating alone = before)
+  var SC_PERF = { GK: [['rating', .5], ['svp', .5]], CB: [['rating', .45], ['aer', .2], ['tkp', .15], ['int90', .1], ['prog90', .1]],
     FB: [['rating', .45], ['a90', .1], ['prog90', .15], ['kp90', .1], ['tkp', .1], ['pwon90', .1]], DM: [['rating', .55], ['tkp', .15], ['int90', .15], ['prog90', .15]],
     ST: [['rating', .5], ['g90', .35], ['a90', .15]], W: [['rating', .5], ['g90', .25], ['a90', .25]], AM: [['rating', .5], ['g90', .2], ['a90', .3]], CM: [['rating', .6], ['g90', .1], ['a90', .15], ['prog90', .15]] };
   function scPerf(M, pl, group) {

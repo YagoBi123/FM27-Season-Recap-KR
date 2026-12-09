@@ -116,6 +116,8 @@
     if (!e.target || !e.target.closest || !e.target.closest('[data-wdf-clear]') || !S.data) return;
     try { localStorage.removeItem('yagobi.world.f'); } catch (er) { } S.scM = null; Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
   });
+  // sl-all-v1: FM's own 영입 명단 dropdown, as a count (PC probe7: '27명 (모든 명단)' read as if all lists held 27)
+  function slSum(d) { var L = d && d.shortlists; if (!L || L.length < 2) return ''; var n = 0; L.forEach(function (x) { var m = /(\d[\d,]*)/.exec(String(x[1] || '')); if (m) n += +m[1].replace(/,/g, ''); }); return ' · 영입 명단 ' + L.length + '개' + (n ? ' (' + n + '명)' : ''); }
   function strip(d) {
     var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
     var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + TIP + '</p></div></div>') + '">ⓘ</span>';
@@ -130,7 +132,7 @@
         + '<p class="wd-sub">' + (j.kept ? '여기까지 찾은 후보 ' + j.kept + '명은 추천에 들어가 있어요 · ' : '') + (j.why === 'slow' ? '경기 화면이 아닐 때, FM을 잠시 멈춰 둔 채로 이어서 하면 좋아요' : '잠시 뒤 다시 눌러 주세요') + '</p>';
     } else if (meta && meta.kept) {
       var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
-      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.att ? ' · 능력치 보이는 선수 ' + meta.att + '명' : '') + (meta.sl ? ' · 📋 영입 명단 선수 ' + meta.sl + '명 (모든 명단)' : '') + '</span>' + info
+      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.att ? ' · 능력치 보이는 선수 ' + meta.att + '명' : '') + (meta.sl ? ' · 이 중 📋 영입 명단 선수 ' + meta.sl + '명' : '') + slSum(d) + '</span>' + info
         + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
         + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '') + filt(d);
     } else {
@@ -173,6 +175,7 @@
           // snapshot (GPT 6차 C): FM ids of the starter, of every eligible man (→ age) and of the five on screen, for the offline grader
           starter: (s.st || [])[0] ? (s.st[0].id || (s.st[0].raw && s.st[0].raw.id) || null) : null, starterName: (s.st || [])[0] ? s.st[0].name : null,
           elig: (function () { var o = {}; so.forEach(function (x) { var id = x.pl.raw && x.pl.raw.id; if (id) o[id] = x.pl.age || null; }); return o; })(),
+          ord: so.slice(0, 40).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }), sc: so.slice(0, 40).map(function (x) { return [Math.round((x.ev.total || 0) * 10) / 10, x.ev.fit == null ? null : Math.round(x.ev.fit * 10) / 10, x.up == null ? null : Math.round(x.up * 10) / 10, x.ev.wb ? 1 : 0]; }),
           top5: Y.scTop5 ? Y.scTop5(so, pu, s).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) : so.slice(0, 5).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) });
         so.slice(0, n || 10).forEach(function (x, i) {
           var p = x.pl, e = x.ev, c = e.comps || {};

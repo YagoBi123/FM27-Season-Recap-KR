@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'rank'; YG.navGo('scout'); });
     await sleep(3000);
     const snap = await pg.evaluate(() => YG.mods.world && YG.mods.world._t.dump ? YG.mods.world._t.dump(YG.state.data, 10) : null);
-    if (!snap) throw new Error('no dump (mod-world dev build?)');
+    if (!snap) throw new Error('no dump (mod-world dev build?) ' + errs.slice(0, 3).join(' | '));
     const want = pack.dump && pack.dump.basis, same = !want || snap.basis === want;
     fs.writeFileSync(OUT, JSON.stringify(snap));
     console.log('replay', path.basename(PACK), 'date', snap.date, 'basis', snap.basis, same ? '(same as PC)' : '(PC had ' + want + ')', 'stages', (snap.stages || []).length, 'errors', errs.length ? errs.slice(0, 3) : 0);
