@@ -11628,3 +11628,22 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 .paper .pp-subs p{font-size:12px}
 @media (max-width:1100px){.paper .pp-rate.pp-subs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.paper .pp-rate.pp-subs{grid-template-columns:1fr}}
+/* fit-v1 (jacob 12-09 '이런식으로 프로그램 전체적으로 검수'): whole-app layout pass on 야고비 6 — no boxed empty space, no squeezed rows */
+/* 매치센터 경기 중: cards keep their own height (the live table / season card no longer stretch to the tallest column with an empty box under them) */
+.mtc-live .mtc-desk .dk-col>.dk-card:last-child,.mtc-live .mtc-desk .dk-d>.dk-tbl{flex:0 0 auto}
+/* 매치센터 경기 중 '지금 평점': tighter column gaps so names are not cut at 1500–1700px (condition column width unchanged) */
+.mtc-live .mtc-desk .dk-men .mtc-man,.mtc-live .mtc-desk .dk-men .mtc-mh{column-gap:6px!important}
+/* 매치센터 방금 끝난 경기 / 지난 경기: the last card of each column keeps its height (no 200–400px empty box at the bottom) */
+.gmd>.gmd-a>:last-child,.gmd>.gmd-b>:last-child,.gmd>.gmd-c3>:last-child,.gmd>.gmd-d>:last-child{flex:0 0 auto}
+/* 다음 경기를 위해 tiles: 2×2 in a narrow column instead of 3 + 1 alone; 시즌 평균과 비교 tiles: 4 in one row */
+.cr-tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.an-v,.gmd .an-v{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+/* 일정 · 리포트 '기록된 경기 합계' in the narrow left column: numbers ran into each other (31-15-1592:61) */
+@container (max-width: 330px){.mtc-seasonc .mtc-sr{grid-template-columns:minmax(0,1fr) 26px 64px 50px;gap:6px}.mtc-seasonc .mtc-sr.hd span:nth-of-type(2){display:none}}
+/* 데이터 랩: charts drawn for 760px no longer grow to 530px tall on wide screens */
+.lx svg{max-height:460px}.lx.lx-xg svg{max-height:320px}
+/* 화이트: links and tags that were pale cyan / yellow on white */
+html[data-theme="light"] body.v6 .md-go6{color:var(--uic7_10_1, #0e7490)}
+html[data-theme="light"] body.v6 .bf-tg.wk{color:var(--uic3_9_1, #7a5300)}
+html[data-theme="light"] .cd-set-g b{filter:brightness(.62) saturate(1.3)}
+html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-color:rgba(var(--uic1_10_2r, 185, 28, 28), .5)}
