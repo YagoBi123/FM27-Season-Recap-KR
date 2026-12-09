@@ -11,8 +11,8 @@
   var Y = window.YG; if (!Y) return;
   var DEF = { id: 'default', name: '기본', author: '야고비', desc: '지금 모습 그대로', modes: ['black', 'dark', 'light'], r: 1,
     pv: { dark: ['#0d0f12', '#13161b', '#191d23', '#242a32', '#eef1f4', '#a3abb5', ''], black: ['#000000', '#0b0b0d', '#141417', '#26262c', '#eef1f4', '#a6a6b0', ''], light: ['#eef1f6', '#ffffff', '#f2f5fa', '#d5dce8', '#111827', '#465163', ''] } };
-  /*SKINS:BEGIN*/var SKINS = [{"id":"claude-glass","name":"유리","author":"Claude","ver":"1.0.0","desc":"색 번짐 위에 뜬 반투명 유리판 · 파랑→하늘 알약 단추","modes":["black","dark","light"],"pv":{"dark":["#0c1226","#18213f","#1f2a4d","#34416b","#f5f7ff","#c3cbe6","#59b8ff"],"black":["#060914","#111833","#18203f","#2b365c","#f5f7ff","#bdc6e2","#59b8ff"],"light":["#e6ecfb","#ffffff","#f2f5fd","#c8d2ee","#101830","#3a4668","#1f6fd6"]},"r":1.9,"font":""},{"id":"claude-pitch","name":"작전판","author":"Claude","ver":"1.2.0","desc":"감독 브리핑과 자석 보드, 구역별 전술 피치","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":0.25,"font":""},{"id":"claude-trophy","name":"진열장","author":"Claude","ver":"1.0.0","desc":"나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면","modes":["black","dark","light"],"pv":{"dark":["#24130b","#3a1f10","#452614","#6e3f20","#fff4e2","#dcc6a6","#f2b33d"],"black":["#120905","#24130a","#2e180c","#55301a","#fff4e2","#d8c2a2","#f2b33d"],"light":["#efe3c8","#fbf4e2","#f4e9cf","#c9ad7c","#2a1a0b","#5a4226","#9a5d0c"]},"r":1.1,"font":""},{"id":"gpt-floodlight","name":"전광판","author":"GPT","ver":"1.3.0","desc":"경기장 전광판 · 다음 경기가 맨 위, 꺾쇠 판과 얇은 숫자","modes":["black","dark","light"],"pv":{"dark":["#131414","#222323","#2d2e2e","#535555","#f9f9f3","#cdcfca","#ff9a57"],"black":["#090a0a","#191a1a","#242525","#494b4a","#f8f9f4","#c6c9c2","#ff9a57"],"light":["#f2f1ed","#fffefa","#faf9f5","#bbb9b2","#20201c","#494640","#b4531a"]},"r":0.2,"font":""}];/*SKINS:END*/
-  var SLOTS = [['Claude', 3], ['GPT', 4]];   // 비어 있는 자리 표시용
+  /*SKINS:BEGIN*/var SKINS = [{"id":"claude-glass","name":"유리","author":"Claude","ver":"1.0.0","desc":"색 번짐 위에 뜬 반투명 유리판 · 파랑→하늘 알약 단추","modes":["black","dark","light"],"pv":{"dark":["#0c1226","#18213f","#1f2a4d","#34416b","#f5f7ff","#c3cbe6","#59b8ff"],"black":["#060914","#111833","#18203f","#2b365c","#f5f7ff","#bdc6e2","#59b8ff"],"light":["#e6ecfb","#ffffff","#f2f5fd","#c8d2ee","#101830","#3a4668","#1f6fd6"]},"r":1.9,"font":""},{"id":"claude-pitch","name":"작전판","author":"Claude","ver":"1.2.0","desc":"감독 브리핑과 자석 보드, 구역별 전술 피치","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":0.25,"font":""},{"id":"claude-trophy","name":"진열장","author":"Claude","ver":"1.0.0","desc":"나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면","modes":["black","dark","light"],"pv":{"dark":["#24130b","#3a1f10","#452614","#6e3f20","#fff4e2","#dcc6a6","#f2b33d"],"black":["#120905","#24130a","#2e180c","#55301a","#fff4e2","#d8c2a2","#f2b33d"],"light":["#efe3c8","#fbf4e2","#f4e9cf","#c9ad7c","#2a1a0b","#5a4226","#9a5d0c"]},"r":1.1,"font":""},{"id":"gpt-draftdesk","name":"영입 회의 테이블","author":"GPT","ver":"1.1.0","desc":"주전과 후보를 대조하고 보강할 자리를 수첩에서 찾아요","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":1,"font":""},{"id":"gpt-fanzine","name":"일요일 축구 팬진","author":"GPT","ver":"1.1.0","desc":"지난 경기와 다음 상대를 서포터 신문 1면에 담아요","modes":["black","dark","light"],"pv":{"dark":["#1b1c1a","#292b28","#333531","#575a52","#f0f7eb","#c9d9c4","#a7d8b3"],"black":["#10140f","#1e261e","#293329","#4e604b","#eff8ed","#c2d4bd","#a7d8b3"],"light":["#f4f1e4","#fffdf2","#f8f5e8","#c2bda9","#23271e","#524e3d","#648771"]},"r":1,"font":""},{"id":"gpt-floodlight","name":"전광판","author":"GPT","ver":"1.3.0","desc":"경기장 전광판 · 다음 경기가 맨 위, 꺾쇠 판과 얇은 숫자","modes":["black","dark","light"],"pv":{"dark":["#131414","#222323","#2d2e2e","#535555","#f9f9f3","#cdcfca","#ff9a57"],"black":["#090a0a","#191a1a","#242525","#494b4a","#f8f9f4","#c6c9c2","#ff9a57"],"light":["#f2f1ed","#fffefa","#faf9f5","#bbb9b2","#20201c","#494640","#b4531a"]},"r":0.2,"font":""},{"id":"gpt-locker","name":"클럽 라커룸","author":"GPT","ver":"1.1.0","desc":"홈은 클럽하우스, 선수단은 유니폼 라커와 포지션 설계도","modes":["black","dark","light"],"pv":{"dark":["#111515","#1e2321","#292e2b","#49524b","#f6f3e8","#c5cfc3","#e6ba80"],"black":["#080b0a","#171b19","#242924","#465047","#faf7ed","#cbd1c7","#e6ba80"],"light":["#edece5","#fffef9","#f3f2eb","#b8b7ab","#20261d","#505546","#86511c"]},"r":1,"font":""},{"id":"gpt-plus","name":"야고비 기본 플러스","author":"GPT","ver":"1.1.0","desc":"경기 브리핑부터 선수 상세·점수판까지 재구성한 감독 데스크","modes":["black","dark","light"],"pv":{"dark":["#10191e","#192a30","#22383d","#41575d","#eff9f7","#c1d4d3","#82dfca"],"black":["#070d11","#101e23","#1a3034","#3c5459","#eef8f7","#bcd0d1","#75d4c0"],"light":["#edf2f1","#ffffff","#f2f6f5","#b7c9c8","#162e2f","#496260","#226c64"]},"r":1,"font":""}];/*SKINS:END*/
+  var SLOTS = [['Claude', 3], ['GPT', 1]];   // 비어 있는 자리 표시용
   var TH = [['dark', '다크'], ['black', '블랙'], ['light', '화이트']], VW = [['home', '홈'], ['live', '경기 중'], ['pop', '팝업']];
   var UI = { sel: null, th: null, vw: 'home', prev: null };
   // usk-prev-v1 (PC 12-09: '↶ 바로 전' was gone after F5 / 다시 켜기): the previous skin is kept in localStorage, not only in memory
@@ -21,16 +21,23 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function all() { return [DEF].concat(SKINS); }
   function byId(id) { return all().filter(function (s) { return s.id === id; })[0] || DEF; }
-  function cur() { try { var v = localStorage.getItem('yagobi.uiskin') || 'default'; return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
+  function cur() { if (Y.clubLook()) return Y.clubLook().skin || 'gpt-locker'; try { var v = localStorage.getItem('yagobi.uiskin') || 'default'; return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
   function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'black' ? t : 'dark'; }
   function bad() { try { var b = (localStorage.getItem('yagobi.uiskin.bad') || '').split('|'); return b[0] && Date.now() - (+b[2] || 0) < 7 * 864e5 ? b[0] : ''; } catch (e) { return ''; } }
   function accNow() { return (getComputedStyle(document.documentElement).getPropertyValue('--acc') || '').trim() || '#f2ad3d'; }
   function has(s, t) { return s.id === 'default' || s.modes.indexOf(t) >= 0 || (t === 'black' && s.modes.indexOf('dark') >= 0); }
   function pal(s, t) { var p = s.pv[t] || (t === 'black' && s.pv.dark) || null, off = !p; if (!p) { s = DEF; p = DEF.pv[t]; } return { p: p, off: off, acc: p[6] || accNow() }; }
   function rad(s, base) { return Math.max(0, Math.min(base * 2.2, Math.round(base * (s.r == null ? 1 : s.r)))); }
-  function club() { try { var d = window.YG_FM().state.data; return { me: d.club || '우리 팀', opp: (d.next && d.next[0] && d.next[0].opp) || '상대 팀' }; } catch (e) { return { me: '우리 팀', opp: '상대 팀' }; } }
+  function club() { try { var d = Y.state.data; return { me: d.club || '우리 팀', opp: (d.next && d.next[0] && d.next[0].opp) || '상대 팀' }; } catch (e) { return { me: '우리 팀', opp: '상대 팀' }; } }
   // 작은 그림 (카드 안): 왼쪽 메뉴 · 카드 두 장
   function pvHtml(s) {
+    var mini = {
+      'gpt-locker':'<i class="um-bays"><b>7</b><b>10</b><b>9</b></i>',
+      'gpt-fanzine':'<i class="um-paper"><b>Sunday Football</b><u></u></i>',
+      'gpt-draftdesk':'<i class="um-desk"><b>SCOUT FILE</b><u>GK</u><u>CM</u><u>ST</u></i>',
+      'gpt-plus':'<i class="um-plus"><b>MATCH DESK</b><u>2 – 1</u></i>'
+    }[s.id];
+    if (mini) return '<span class="usk-mini" aria-hidden="true">'+mini+'</span>';
     var q = pal(s, theme()), p = q.p, rr = rad(s, 4), bx = function (x) { return 'background:' + x; };
     return '<span class="usk-pv' + (q.off ? ' off' : '') + '" style="' + bx(p[0]) + ';border-color:' + p[3] + '">'
       + '<i class="usk-sd" style="' + bx(p[1]) + ';border-color:' + p[3] + '"><u style="' + bx(q.acc) + '"></u><u style="' + bx(p[5]) + '"></u><u style="' + bx(p[5]) + '"></u></i>'
@@ -54,13 +61,23 @@
     var home = '<div class="ub-main"><div class="ub-card ub-hero"><small>다음 경기 · 홈</small><b>vs ' + esc(k.opp) + '</b><span class="ub-btn">경기 전 한 장 보기 ›</span></div>'
       + '<div class="ub-row"><div class="ub-card ub-kpi"><small>순위</small><b>2위</b></div><div class="ub-card ub-kpi"><small>승점</small><b>20</b></div><div class="ub-card ub-kpi"><small>무패</small><b>10경기</b></div></div>'
       + '<div class="ub-card ub-tab"><small>리그 순위</small>' + [['1', '1위 팀', '21'], ['2', esc(k.me), '20'], ['3', '3위 팀', '18']].map(function (x, i) { return '<div class="ub-tr' + (i === 1 ? ' me' : '') + '"><span>' + x[0] + '</span><span>' + x[1] + '</span><span>' + x[2] + '</span></div>'; }).join('') + '</div></div>';
+    var design = /^(gpt-locker|gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(s.id);
+    if (design) {
+      var sample = {
+        'gpt-plus': ['다음 경기',k.opp,'선발 배치 · 리그 순위 · 부상 선수'],
+        'gpt-locker': ['선수단',k.me,'라커룸 · 스쿼드 설계도'],
+        'gpt-fanzine': ['이번 호',k.me,'지난 경기 · 다음 상대 · 이번 호의 선수'],
+        'gpt-draftdesk': ['영입 회의 테이블',k.me,'보강 순위 · 주전 · 후보']
+      }[s.id];
+      home = '<div class="ub-main ub-clubhome">'+pvHtml(s)+'<div class="ub-card"><small>'+esc(sample[0])+'</small><b>'+esc(sample[1])+'</b><span>'+esc(sample[2])+'</span></div></div>';
+    }
     var live = '<div class="ub-main"><div class="ub-card ub-sb"><span class="ub-tm">' + esc(k.me) + '</span><b class="ub-sc">2 – 1</b><span class="ub-tm">' + esc(k.opp) + '</span><span class="ub-time">● 64\' 후반</span></div>'
       + '<div class="ub-card ub-alert"><span class="ub-ic">🔁</span><span><b>교체 알림</b> · 체력 낮은 선수 1명</span><span class="ub-btn sm">보기</span></div>'
       + '<div class="ub-card ub-bars"><div><span>57%</span><small>점유율</small><span>43%</span></div><i><u style="width:57%"></u></i><div><span>11</span><small>슈팅</small><span>6</span></div><i><u style="width:65%"></u></i></div></div>';
     var pop = '<div class="ub-main ub-dim">' + home.replace('class="ub-main"', 'class="ub-ghost"') + '<div class="ub-pop"><div class="ub-ph"><b>경기 전 점검</b><span class="ub-x">✕</span></div>'
       + '<div class="ub-st ok"><span>✅</span>선발 11명 · 준비 끝</div><div class="ub-st warn"><span>⚠️</span>체력 낮은 선수 2명</div><div class="ub-st bad"><span>⛔</span>출전 정지 1명</div>'
       + '<div class="ub-pb"><span class="ub-btn ghost">닫기 (Esc)</span><span class="ub-btn">경기 전 한 장 보기</span></div></div></div>';
-    return '<div class="usk-big' + (q.off ? ' off' : '') + '" style="' + st + '" aria-hidden="true">' + top + '<div class="ub-body">' + side + (vw === 'live' ? live : vw === 'pop' ? pop : home) + '</div>'
+    return '<div class="usk-big' + (q.off ? ' off' : '') + '" data-ub-design="' + esc(s.id) + '" style="' + st + '" aria-hidden="true">' + top + '<div class="ub-body">' + side + (vw === 'live' ? live : vw === 'pop' ? pop : home) + '</div>'
       + (q.off ? '<div class="ub-off">이 스킨은 ' + (t === 'light' ? '화이트' : '이') + ' 테마가 없어서 기본 모양으로 보여요</div>' : '') + '</div>';
   }
   function seg(list, v, attr, label) {
@@ -70,10 +87,15 @@
     if (!host) return;
     var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
-    all().forEach(function (s) { h += card(s, c, b); });
-    SLOTS.forEach(function (sl) { var n = SKINS.filter(function (s) { return s.author === sl[0]; }).length; for (var i = n; i < sl[1]; i++) h += empty(sl[0], i + 1); });
+    var clubDesign = function (s) { return /^(gpt-locker|gpt-fanzine|gpt-draftdesk|gpt-plus)$/.test(s.id); };
+    var collection = SKINS.filter(clubDesign).map(function (s) { return card(s, c, b); }).join('');
+    all().filter(function (s) { return !clubDesign(s); }).forEach(function (s) { h += card(s, c, b); });
+    SLOTS.forEach(function (sl) { var n = SKINS.filter(function (s) { return !clubDesign(s) && s.author === sl[0]; }).length; for (var i = n; i < sl[1]; i++) h += empty(sl[0], i + 1); });
     var s = byId(UI.sel), same = s.id === c;
-    host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
+    var d = Y.state.data;
+    var studio = d && d.club && Y.aiOn(d) && !Y.state.noClub && !(d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ?
+      '<button type="button" class="ghost sm" data-uskstudio>AI 내 구단 스킨 만들기 ↗</button>' : '';
+    host.innerHTML = '<h4>구단 콘셉트 스킨</h4><div class="usk-grid">' + collection + '</div>' + studio + '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
       + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + seg(TH, UI.th, 'data-uskth', '미리볼 테마') + '</div>'
       + big(s, UI.th, UI.vw)
       + '<div class="usk-act">' + (same ? '<span class="usk-now">✓ 지금 쓰는 스킨이에요</span>' : '<button type="button" class="primary sm" data-uskapply="' + esc(s.id) + '">적용</button><span class="usk-now">적용하기 전까진 지금 스킨(' + esc(byId(c).name) + ') 그대로예요</span>')
@@ -90,6 +112,9 @@
       '@media (max-width:1100px){.usk-wrap{grid-template-columns:minmax(0,1fr)}}',
       '.usk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}',
       '.usk-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:7px 7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;cursor:pointer}',
+      '.usk-mini{display:block;height:58px;border:1px solid var(--line);border-radius:4px;overflow:hidden}.usk-mini i{display:flex;height:100%;align-items:center;justify-content:center;gap:5px;font-style:normal}.usk-mini b,.usk-mini u{text-decoration:none}.um-bays{background:repeating-linear-gradient(90deg,#2d2018 0 29%,#73563d 31% 33%)}.um-bays b{padding:8px 5px;background:#924c45;color:#fff1da;clip-path:polygon(20% 0,38% 5%,62% 5%,80% 0,100% 22%,84% 38%,78% 30%,78% 100%,22% 100%,22% 30%,16% 38%,0 22%)}.um-paper{background:#f0e2c8;color:#70232c;flex-direction:column}.um-paper b{font:bold 16px Georgia,serif;border-block:2px solid currentColor}.um-paper u{width:70%;height:8px;background:repeating-linear-gradient(0deg,#805955 0 1px,transparent 1px 3px)}.um-desk{background:#354335;color:#ffffdf;flex-wrap:wrap;align-content:center}.um-desk b{width:100%;text-align:center;font:600 12px monospace}.um-desk u{padding:3px 6px;background:#e8dfbd;color:#304433;font:600 12px monospace}.um-plus{background:#173b40;color:#c7ebdd;flex-direction:column}.um-plus b{font:700 12px monospace}.um-plus u{font:700 16px monospace}',
+      '.ub-clubhome .usk-mini{height:72px;flex:none}.ub-clubhome .ub-card{display:grid;gap:5px}.ub-clubhome .ub-card>b{font-size:18px;line-height:1.2}.ub-clubhome .ub-card>span{color:var(--m);font-size:12px}',
+      '.usk-big[data-ub-design=gpt-plus] .ub-sc,.usk-big[data-ub-design=gpt-plus] .ub-ph{background:#eee9dc;color:#203831;padding:3px 5px}.usk-big[data-ub-design=gpt-fanzine] .ub-sb,.usk-big[data-ub-design=gpt-fanzine] .ub-ph{border-block:3px double currentColor;font-family:Georgia,serif}.usk-big[data-ub-design=gpt-locker] .ub-sc{background:#352c20;color:#fff2d5;border:1px solid #ab916d;padding:3px 6px}.usk-big[data-ub-design=gpt-draftdesk] .ub-sb,.usk-big[data-ub-design=gpt-draftdesk] .ub-ph{border-block:2px dashed var(--m);font-family:monospace}',
       '.usk-card:hover{border-color:var(--muted)}.usk-card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}',
       '.usk-card.on{border-color:var(--acc)}.usk-card.sel{box-shadow:inset 0 0 0 2px var(--acc)}',
       '.usk-pv{position:relative;display:block;height:58px;border:1px solid;border-radius:5px;overflow:hidden}.usk-pv.off{opacity:.55}',
@@ -140,6 +165,10 @@
     if (!host) return; css(); host._msg = ''; UI.sel = null; UI.th = null; paint(host);
     if (host._wired) return; host._wired = 1;
     host.addEventListener('click', function (e) {
+      if (e.target.closest('[data-uskstudio]')) {
+        var close = host.closest('.st-ov'); close = close && close.querySelector('.tw-x'); if (close) close.click();
+        Y.loadMod('clubstudio', function () { Y.mods.clubstudio.open(); }); return;
+      }
       var k = e.target.closest('[data-uisk]'); if (k) { UI.sel = k.getAttribute('data-uisk'); host._msg = ''; paint(host); focusBack(host, '[data-uisk="' + UI.sel + '"]'); return; }
       var v = e.target.closest('[data-uskvw]'); if (v) { UI.vw = v.getAttribute('data-uskvw'); paint(host); focusBack(host, '[data-uskvw="' + UI.vw + '"]'); return; }
       var t = e.target.closest('[data-uskth]'); if (t) { UI.th = t.getAttribute('data-uskth'); paint(host); focusBack(host, '[data-uskth="' + UI.th + '"]'); return; }

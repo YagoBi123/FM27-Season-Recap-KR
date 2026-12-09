@@ -1,0 +1,31 @@
+/* Shared by the four club designs. Keep selected states readable in each surface's own palette. */
+body.v6 #v6rooms .sub.on {font-weight:750}
+body.v6 #v6bar button.on,.pd-tabs button.on {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.ycfront button,.ylk-bar button,.ylks-actions button,.pd-tabs button {min-height:32px}
+.ycfront button:focus-visible,.ylk button:focus-visible,.ylks :focus-visible,.st-box button:focus-visible,.yf-box button:focus-visible,.drawer-card button:focus-visible {outline:3px solid currentColor;outline-offset:-3px}
+.yf-box .yf-it {min-height:40px}
+.yf-box .yf-it.on {background:var(--ink);color:var(--bg)}
+.yf-box .yf-it.on .yf-t b,.yf-box .yf-it.on .yf-t small,.yf-box .yf-it.on .yf-go {color:var(--bg)}
+.yf-box .yf-it.on mark {background:var(--bg);color:var(--ink)}
+.st-box .st-nav button.on {background:var(--soft);color:var(--ink);font-weight:750;border-inline-start:3px solid currentColor}
+.drawer-card .pd-head h2,.st-box .st-sh h3,.ycfront h2,.ylks h2 {overflow-wrap:anywhere}
+.drawer-card .pd-head>div,.st-ol,.ycfront article,.ycfront aside {min-width:0}
+.drawer-card .pd-grid b,.view table td.num {font-variant-numeric:tabular-nums}
+.ylk-plan th,.ylk-plan td,.ycfront dd {line-height:1.45}
+.ylks .ylks-actions button {min-height:36px}
+body:not([class*="ysk-sbst-"]) .sbh .sbh-clk {color:#fff;background:#24544b}
+body:not([class*="ysk-sbst-"]) .sbh.ht .sbh-clk {background:#75531d}
+@media(min-width:1050px){
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar.sbd {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto minmax(0,1.35fr) minmax(0,.63fr) minmax(0,.37fr)}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar .sbs-clk {min-width:0;grid-column:1}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-tm.h {grid-column:2}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-sc {grid-column:3}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-tm.a {grid-column:4}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar .sbs-wp {grid-column:5;width:auto;min-width:0}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar .sbs-more {grid-column:6;min-width:0;justify-content:center;padding-inline:3px}
+}
+
+/* Wide match boards have two optional statistics panels. Reserve the same width on both sides of the score. */
+@media(min-width:1800px){
+body.v6:not(.hts-on):not([class*="ysk-sbst-"]) #sbSlim .sbh-main.sbhx {grid-template-columns:minmax(180px,.95fr) minmax(0,1fr) auto minmax(0,1fr) minmax(180px,.95fr)}
+}

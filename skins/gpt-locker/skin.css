@@ -1,0 +1,59 @@
+:root {
+  --locker-edge: var(--locker-trim, #c79960);
+  --locker-surface: linear-gradient(108deg, rgba(142,101,60,.14), transparent 65%);
+}
+html[data-locker-material="steel"] { --locker-surface: linear-gradient(110deg, rgba(124,168,187,.21), transparent 65%); }
+html[data-locker-material="archive"] { --locker-surface: repeating-linear-gradient(0deg, rgba(171,156,120,.07) 0 1px, transparent 1px 5px); }
+body.v6 aside.side, .st-ov .st-box, .tw-ov .tw-box, #drawer { background-image: var(--locker-surface); }
+body.v6 aside.side { border-inline-end: 2px solid var(--locker-edge); }
+header.top, #v6bar { border-bottom: 1px solid var(--line); background-image: var(--locker-surface); }
+body.v6 .card, .kpi, .st-ov .st-box, .tw-ov .tw-box { border-radius: 4px; border-top: 2px solid var(--line); }
+body.v6 .card h3 { border-inline-start: 3px solid var(--locker-edge); padding-inline-start: 9px; letter-spacing: -.035em; }
+#v6rooms button.on, #v6bar button.on { box-shadow: inset 0 -3px var(--locker-edge); }
+.locker-home { display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:center; border-block:1px solid var(--line); border-inline-start:5px solid var(--locker-edge); background:var(--locker-surface),var(--panel); padding:16px 22px; margin-bottom:12px; }
+.locker-home small { color:var(--muted); font:600 12px monospace; letter-spacing:.15em; }
+.locker-home h2 { margin:5px 0 0; font-size:clamp(22px, 2.2vw, 36px); line-height:1.16; letter-spacing:-.045em; }
+html[data-locker-density="compact"] .view .card { padding-block:8px; }
+
+/* Dashboard, dialogs and FM overlay inherit the same material and hierarchy. */
+.tw-box, .drawer-card, .st-ov .st-box, .md-box, .ylks {border-block-start:3px solid var(--locker-edge);border-radius:4px;background-color:var(--panel)}
+.tw-box h2, .drawer-card h2, .st-sh h3 {font-family:inherit;letter-spacing:-.04em}
+.tw-x:focus-visible, .drawer-card button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {outline:2px solid var(--acc);outline-offset:-2px}
+.st-sec .st-ol small,.drawer-card .empty {line-height:1.55;color:var(--muted)}
+.view table th {border-bottom:2px solid var(--line);font-weight:750}
+.view table td,.ov-st {font-variant-numeric:tabular-nums}   /* Claude 12-09: 상점 점수판(.sbs/.sbx)은 건드리지 않음 */
+#toasts .toast,.ov-fan,.ov-cb,.ov-st {border-inline-start:2px solid var(--locker-edge);border-radius:4px}
+body:not([class*="ysk-sbst-"]) .mtc-sb.sbx:not(.sbx-retro) {border-top:3px solid var(--locker-edge);border-radius:4px;background-color:#31291f}
+body:not([class*="ysk-sbst-"]) .sbs-bar {border-bottom:2px solid var(--locker-edge);border-radius:4px;background-color:#31291f}
+body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {background:#463520;color:#fff7e9;border-inline:1px solid rgba(255,255,255,.17);font-weight:800}
+body:not([class*="ysk-sbst-"]) .sbs-tm .nm {font-weight:700}
+body:not([class*="ysk-sbst-"]) .sbs-clk {font-variant-numeric:tabular-nums}
+
+.yf-box,.overlay-card,.celebrate .cb-box {border-top:3px solid var(--locker-edge);border-radius:4px;background-color:var(--panel)}
+.yf-it.on,.st-nav .on {box-shadow:inset 3px 0 var(--locker-edge)}
+body:not([class*="ysk-sbst-"]) .sbh {border:1px solid var(--line);border-top:3px solid var(--locker-edge);border-radius:4px}
+body:not([class*="ysk-sbst-"]) .sbh-sc {font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+body:not([class*="ysk-sbst-"]) .sbh-meta {border-bottom:1px solid var(--line);padding-bottom:5px}
+body:not([class*="ysk-sbst-"]) .sbh-clk {border:1px solid var(--line);border-radius:4px;padding:2px 7px}
+
+/* Brushed nameplates and recessed number tiles from the locker bay. */
+.drawer-card .pd-head, .st-ov .st-nav {background:var(--locker-surface),var(--soft);border-bottom:1px solid var(--locker-edge)}
+.drawer-card .pd-head {padding:14px 12px;border-radius:4px}
+.drawer-card .pd-grid>div {border-bottom:1px solid var(--line)}
+body:not([class*="ysk-sbst-"]) .sbh-sc u {padding:0 .14em .07em;background:linear-gradient(165deg,#423a32,#241f19 58%);color:#fff4db;border:1px solid #8c795a;border-radius:5px;box-shadow:inset 0 2px 2px #161410}
+body:not([class*="ysk-sbst-"]) .sbh-meta {border-block:1px solid var(--locker-edge);background:var(--locker-surface)}
+body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {border:1px solid #927955;box-shadow:inset 0 2px 4px #211b13}
+.ov-fan .ovf-h,.ov-cb .ov-ch {border-bottom:1px solid var(--locker-edge);background:var(--locker-surface)}
+
+.ylk .ylk-tag {padding:9px 5px;background:#292820}
+.ylk .ylk-tag strong {white-space:normal;overflow-wrap:anywhere;line-height:1.25;color:#fff9e8}
+.ylk .ylk-tag small {color:#ded8c3;line-height:1.3}
+.ylk .ylk-featured .ylk-tag {background:#403424;border-top-width:3px}
+.ylk .ylk-print small {font-size:clamp(12px,.92vw,15px);background:#211d19e8;color:#fff9e9;padding:2px 4px;border-radius:2px}
+.ylk .ylk-print b {color:#fff8e8;-webkit-text-stroke:1px #211b16;paint-order:stroke fill;text-shadow:1px 1px 2px #191510,-1px -1px 2px #191510}
+.ylk .ylk-plan td button {padding:4px 6px;min-height:26px}
+.ylk .ylk-plan th[scope="row"] {font-weight:700}
+.ylk .ylk-plan .ylk-good,.ylk .ylk-plan .ylk-warn,.ylk .ylk-plan .ylk-bad {display:inline-block;padding:2px 5px;font-size:12px;border:1px solid currentColor;border-radius:3px}
+.ylk .ylk-plan .ylk-good {color:#ceeed5;background:#234535}
+.ylk .ylk-plan .ylk-warn {color:#fff0bd;background:#5c4424}
+.ylk .ylk-plan .ylk-bad {color:#ffe7dd;background:#682f28}
