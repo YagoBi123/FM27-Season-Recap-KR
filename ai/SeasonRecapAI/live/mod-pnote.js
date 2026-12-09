@@ -439,12 +439,16 @@
   function myRules() { var M = H.loadJson('yagobi.pnote.my', {}) || {}; return (Array.isArray(M.L) ? M.L : []).slice(0, 3); }
   function myCard(c) {
     var L = myRules(); for (var i = 0; i < L.length; i++) { var R = L[i]; if (!R || R.on === 0 || !MY_SIT[R.sit] || !MY_SHOW[R.show] || S.shown['my' + i] || c.min < (+R.from || 0) || !mySit(R.sit, c.sc.us, c.sc.th)) continue;
-      var v = null; try { v = MY_SHOW[R.show][1](c); } catch (e) { v = null; } if (!v) continue; S.shown['my' + i] = 1;
+      var v = null; try { v = MY_SHOW[R.show][1](c); } catch (e) { v = null; } if (!v) { if (!S.shown['myw' + i]) { S.shown['myw' + i] = 1; plog('my-card ' + i + ' waits ' + c.min + '′: no number for ' + R.show + ' (old ' + (c.old && c.old.min) + ' · flow ' + Object.keys(S.flow || {}).join(',').slice(-60) + ')'); } continue; } S.shown['my' + i] = 1;
       return { _id: 'my' + i, tag: '내 카드', t: E(MY_SIT[R.sit][0]) + ' · ' + (+R.from || 0) + '′부터', g: icon('📌') + '<b class="nx-big">' + E(v[0]) + '</b>', l1: E(MY_SIT[R.sit][1]), l2: v[1] }; }
     return null;
   }
   function stripOn() { var o = H.loadJson('yagobi.overlay', {}) || {}, f = H.loadJson('yagobi.fanchat', {}) || {}; return o.strip !== false && (o.on != null ? o.on === true : f.ov !== false); }
-  function choose(c, now, ev) {
+  // card-log-v1 (PC 183: 내 카드 not provable by sampling): one events.log line per card shown (each card shows once a match anyway),
+  // and once a match per rule why a 내 카드 whose minute + score fit is still waiting for its number.
+  function plog(t) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[pnote] ' + t }); } catch (e) { } }
+  function choose(c, now, ev) { var k = choose0(c, now, ev); if (k) plog('show ' + (k._id || '?') + ' ' + c.min + '′ ' + (BMODE ? 'board' : 'note') + (ev ? ' on ' + ev.k : '') + ' · ' + String(k.t || '').replace(/<[^>]*>/g, '').slice(0, 40)); return k; }
+  function choose0(c, now, ev) {
     var off = cfg().off, strip = stripOn(), ok = function (k) { return !off[k.cat] && !(k.strip && strip) && !(BMODE && (BX[k.id] || k.cat === 'player')); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
       if (r) { r._id = k.id; S.shown[key || k.id] = 1; if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } } } return r; };
     if (ev) { c.ev = ev; for (var i = 0; i < CARDS.length; i++) { var k = CARDS[i]; if (k.sit && k.sit.indexOf(ev.k) >= 0) { var r = tryK(k, k.id + ':' + (ev.name || '') + ':' + c.min); if (r) return r; } } c.ev = null; return null; }
