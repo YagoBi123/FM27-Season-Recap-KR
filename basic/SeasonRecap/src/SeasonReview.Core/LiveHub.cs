@@ -775,6 +775,8 @@ namespace SeasonReview
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
             /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
             public CareerLinkInfo careerLink;
+            /// <summary>cr-gen-wait-v1: the restart generation this read was filed under ("" = the first), so 야고비 can tell a read made before it named the generation.</summary>
+            public string careerGen;
             /// <summary>v5.20: 설정 › 지난 기록 › "야고비 연결 이전 기록 불러오기" is off.</summary>
             public bool pastOff;
             /// <summary>v5.20: ask before reading the seasons before 야고비 (the dashboard's confirm card).</summary>
@@ -1659,6 +1661,7 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            Try(() => { if (d.Career != null) { var bn = CareerLinks.BaseName(d.Career); snap.careerGen = d.Career.Length > bn.Length ? d.Career.Substring(bn.Length) : ""; } });   // cr-gen-wait-v1
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
             Try(() =>

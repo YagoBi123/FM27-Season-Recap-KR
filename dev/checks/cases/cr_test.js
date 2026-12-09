@@ -130,6 +130,14 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   GEN.length = 0; await pg.reload(); await ready('2026-08-20'); await sleep(4000);
   r = await E(a => ({ id: YG.state.data.career, cur: ((JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {}).cur, bar: !!document.getElementById('linkCard') }), CAREER);
   ok('T', r.id === CAREER && r.cur === CAREER && !r.bar && GEN.indexOf('') >= 0, 'older save of the same career while a replay generation was in use → own id, mod told first generation, no 예전 세이브 bar: ' + JSON.stringify(r) + ' gen ' + JSON.stringify(GEN));
+  // cr-gen-wait-v1 (PC 12-10 pc-stage180): the mod's first read is still filed under the replay generation → not shown until the mod,
+  //   told the first generation, reads again
+  const W = { patch: { recent: rec(OLD.slice(0, 2)), lastMatch: null, liveMatch: { scores: [] }, careerGen: '#r2026-09-01', squad: [{ name: 'Stale Man', pos: 'ST', age: 30 }] } };
+  ctl(Object.assign({ gdate: '2026-08-21', bump: 95 }, W));
+  await pg.unroute('**/api/career-link'); let told = 0; await pg.route('**/api/career-link', rt => { try { const j = JSON.parse(rt.request().postData() || '{}'); if (j.action === 'gen' && j.gen === '') { told++; setTimeout(() => ctl({ gdate: '2026-08-21', bump: 96, patch: { recent: rec(OLD.slice(0, 2)), lastMatch: null, liveMatch: { scores: [] }, careerGen: '' } }), 3000); } } catch (e) { } rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+  await pg.reload(); let stale = false; for (let i = 0; i < 24; i++) { await sleep(500); const q = await E(() => { const d = window.YG && YG.state && YG.state.data; return d ? { gd: d.gameDate, st: (d.squad || []).some(p => p.name === 'Stale Man') } : null; }).catch(() => null); if (q && q.st) stale = true; if (q && q.gd === '2026-08-21' && !q.st) break; }
+  r = await E(() => ({ gd: YG.state.data.gameDate, st: (YG.state.data.squad || []).some(p => p.name === 'Stale Man') }));
+  ok('W', told >= 1 && !stale && !r.st && r.gd === '2026-08-21', "a read filed under another generation is held back until the mod reads again: " + JSON.stringify(r) + ' told ' + told + ' staleShown ' + stale);
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));

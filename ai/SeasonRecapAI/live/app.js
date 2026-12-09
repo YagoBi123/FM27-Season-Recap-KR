@@ -485,6 +485,10 @@
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { careerAlias(d); } catch (e) { diagNote('cid ' + e); }   // cons-cid-v1: after careerSplit (cid-club-v1), before anything builds a key from d.career; pkGate below asks with the final id
       try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }
+      // cr-gen-wait-v1 (PC 12-10 pc-stage180: the first view after loading the Venezia save still had 44명 · Casas 9 and a 4/25 win from
+      //   a discarded replay): the mod files and reads under the generation it was last told; a read made under another generation than
+      //   the one just picked is not shown, the mod is told (above) and read again (a few tries, then shown as it is)
+      try { var dg = crDllGen(d); if (dg != null && state.crWant != null && dg !== state.crWant && (state.genSkip || 0) < 6) { state.genSkip = (state.genSkip || 0) + 1; if (state.genSkip === 1) crLog('cr-gen-wait: read filed under "' + dg + '", want "' + state.crWant + '" → read again'); setTimeout(function () { try { load(); } catch (e) { } }, 2000); return; } state.genSkip = 0; } catch (e) { }
       try { if (!state.genFixed) { state.genFixed = 1; setTimeout(function () { try { if (state.data) genFix(state.data); } catch (e) { } }, 4000); } } catch (e) { }   // gen-fix-v1: once per page, after the album and stores are up   // cid-restart-v1: the same club started over under the same name
       if (state.noClub && d && d.next && d.next.length) d.next = [];   // no-club-v2: no club = no next match (its card, D-day and the prediction ask go)
       try { clubJoin(d); } catch (e) { diagNote('cjoin ' + e); }   // club-join-v1
@@ -9671,8 +9675,14 @@
   // cid-gen-v1 (12-08: the mod's own files - league position every day, season files at the season end - are keyed by save name +
   // start + club + season too, so a new game of the same club wrote over the old career's): the mod is told which generation is
   // loaded and files it under '<save>#r<day>' (old files untouched). Sent when it changes; retried while the mod has no save yet.
+  function crDllGen(d) {   // cr-gen-wait-v1: the generation the mod filed this read under (null = can't tell)
+    if (d.careerGen != null) return String(d.careerGen);
+    var L = d.careerLink; if (!L) return d.version ? '' : null; if (!L.linked) return '';
+    var s = String(L.save || ''), l = String(L.linked); return s && l.indexOf(s) === 0 && /^#[ro]\d{4}-\d\d-\d\d$/.test(l.slice(s.length)) ? l.slice(s.length) : null;
+  }
   function crGenSend(base, id) {
     var g = id && id.indexOf(base) === 0 ? id.slice(base.length) : ''; if (g && !/^#[ro]\d{4}-\d\d-\d\d$/.test(g)) g = '';
+    state.crWant = g;   // cr-gen-wait-v1
     var k = base + '|' + g, now = Date.now(); if (state.crGen === k || (state.crGenTry && state.crGenTry.k === k && now - state.crGenTry.t < 30000)) return;
     state.crGenTry = { k: k, t: now };
     try { linkPost('gen', [], function (j) { if (j && j.ok) { state.crGen = k; diagNote('cid-gen: mod files ' + (g || 'first generation')); } }, undefined, { gen: g }); } catch (e) { }
