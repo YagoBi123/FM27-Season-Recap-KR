@@ -1,0 +1,67 @@
+:root { --fz-paper:#f3ecdc; --fz-ink:#34191c; --fz-red:var(--locker-primary,#873040); }
+body.v6 aside.side, header.top, #v6bar, .tw-box, .st-box {border-bottom:2px solid var(--line);background-image:linear-gradient(88deg,rgba(156,79,50,.09),transparent)}
+body.v6 .card {border-radius:2px;border-top:3px double var(--muted)}
+body.v6 .card h3, .tw-box h2 {font-family:Georgia,"Batang",serif;letter-spacing:-.04em}
+.ycfront {background:var(--fz-paper);color:var(--fz-ink);border-block:4px double var(--fz-ink);padding:11px 18px 16px;margin-bottom:14px}
+.ycfront header,.yf-mast {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ycfront header {font:bold 12px monospace;border-bottom:1px solid var(--fz-ink);padding-bottom:5px}
+.yf-mast {padding:10px 0;border-bottom:4px double var(--fz-ink)}
+.yf-mast small,.yf-grid small {font:700 12px/1.2 monospace;letter-spacing:.1em}
+.yf-mast h2 {font:900 clamp(27px,4.4vw,69px)/1.04 Georgia,"Batang",serif;letter-spacing:-.065em;margin:0;color:var(--fz-ink)}
+.ycfront button {border:1px solid #6b4144;border-radius:0;background:#fffcf1;color:#412428;font-weight:bold;padding:5px 9px;cursor:pointer}
+.yf-grid {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px;margin-top:12px}
+.yf-grid article {min-height:198px;position:relative;background:#402427;overflow:hidden}
+.yf-photo {position:absolute;inset:0;background:#402427 url("tex:tex-terrace.webp") 50% 40% / cover;box-shadow:inset 0 0 0 3px #cabaa7}
+.yf-caption {position:absolute;bottom:16px;left:18px;right:12px;color:#fff7e4}
+.yf-caption h3 {font:900 44px/1.05 Georgia,"Batang",serif;margin:4px 0;color:#fff7e4}
+.yf-grid aside {border-left:1px solid #987b72;padding-left:16px;display:grid;align-content:center;justify-items:start}
+.yf-grid aside h3,.yf-grid h4 {font:bold clamp(19px,2vw,31px)/1.12 Georgia,"Batang",serif;color:var(--fz-ink);margin:5px 0}
+.yf-grid p {margin:3px 0 9px;font-size:13px;color:#533b38}.yf-grid hr {width:100%;border:0;border-top:1px solid #ab9589;margin:12px 0}
+html[data-locker-density="compact"] .yf-grid article {min-height:145px}
+@media(max-width:700px){.yf-grid{grid-template-columns:1fr}.yf-grid aside{border-left:0}}
+
+.yc-priority {display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.ycfront.yc-steel header {background:linear-gradient(90deg,rgba(108,143,155,.27),transparent)}
+.ycfront.yc-archive header {background:repeating-linear-gradient(0deg,rgba(147,113,58,.13) 0 1px,transparent 1px 5px)}
+.ycfront.yc-stripe header {border-left:8px double var(--thread)}
+.ycfront.yc-hoops header {border-top:5px double var(--thread)}
+.ycfront.yc-band header {border-left:5px solid var(--thread)}
+
+/* Dashboard, dialogs and FM overlay inherit the same material and hierarchy. */
+.tw-box, .drawer-card, .st-ov .st-box, .md-box, .ylks {border-block-start:3px solid var(--locker-trim,#bd7c71);border-radius:2px;background-color:var(--panel)}
+.tw-box h2, .drawer-card h2, .st-sh h3 {font-family:Georgia,"Batang",serif;letter-spacing:-.04em}
+.tw-x:focus-visible, .drawer-card button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {outline:2px solid var(--acc);outline-offset:-2px}
+.st-sec .st-ol small,.drawer-card .empty {line-height:1.55;color:var(--muted)}
+.view table th {border-bottom:2px solid var(--line);font-weight:750}
+.view table td,.ov-st {font-variant-numeric:tabular-nums}   /* Claude 12-09: 상점 점수판(.sbs/.sbx)은 건드리지 않음 */
+#toasts .toast,.ov-fan,.ov-cb,.ov-st {border-inline-start:2px solid var(--locker-trim,#bd7c71);border-radius:2px}
+body:not([class*="ysk-sbst-"]) .mtc-sb.sbx:not(.sbx-retro) {border-top:3px solid var(--locker-trim,#bd7c71);border-radius:2px;background-color:#392127}
+body:not([class*="ysk-sbst-"]) .sbs-bar {border-bottom:2px solid var(--locker-trim,#bd7c71);border-radius:2px;background-color:#392127}
+body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {background:#51292d;color:#fff7e9;border-inline:1px solid rgba(255,255,255,.17);font-weight:800}
+body:not([class*="ysk-sbst-"]) .sbs-tm .nm {font-weight:700}
+body:not([class*="ysk-sbst-"]) .sbs-clk {font-variant-numeric:tabular-nums}
+
+.yf-box,.overlay-card,.celebrate .cb-box {border-top:3px solid var(--locker-trim,#bc7d78);border-radius:2px;background-color:var(--panel)}
+.yf-it.on,.st-nav .on {box-shadow:inset 3px 0 var(--locker-trim,#bc7d78)}
+body:not([class*="ysk-sbst-"]) .sbh {border:1px solid var(--line);border-top:3px solid var(--locker-trim,#bc7d78);border-radius:2px}
+body:not([class*="ysk-sbst-"]) .sbh-sc {font-family:Georgia,"Batang",serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+body:not([class*="ysk-sbst-"]) .sbh-meta {border-bottom:1px solid var(--line);padding-bottom:5px}
+body:not([class*="ysk-sbst-"]) .sbh-clk {border:1px solid var(--line);border-radius:4px;padding:2px 7px}
+
+/* Double rules and a printed scoreline carry the newspaper into the match room. */
+.drawer-card .pd-head {padding-block:12px;border-block:4px double var(--ink);font-family:Georgia,"Noto Serif CJK KR",serif}
+.drawer-card .pd-sec h3,.yf-box .yf-q {border-bottom:3px double var(--muted);padding-bottom:8px}
+.st-nav button.on {border-block:1px solid var(--muted);font-weight:800}
+body:not([class*="ysk-sbst-"]) .sbh {border-block:5px double var(--ink)}
+body:not([class*="ysk-sbst-"]) .sbh-main {padding-block:8px;border-block-end:1px solid var(--line)}
+body:not([class*="ysk-sbst-"]) .sbh-sc,body:not([class*="ysk-sbst-"]) .sbh-nm {font-family:Georgia,"Noto Serif CJK KR",serif}
+body:not([class*="ysk-sbst-"]) .sbh-meta .cp {background:var(--ink);color:var(--panel);border-radius:0;letter-spacing:.04em}
+body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {background:#eae2ca;color:#25261e;font-family:Georgia,serif;border-inline:3px double #4e503e}
+.ov-fan .ovf-h,.ov-cb .ov-ch {border-block-end:3px double currentColor;font-family:Georgia,"Noto Serif CJK KR",serif}
+
+.yf-caption {inset:auto 0 0;padding:28px 18px 13px;background:linear-gradient(0deg,#221416 5%,#221416df 65%,transparent)}
+.yf-caption b,.yf-caption small {color:#fff7e4}
+.yf-caption b,.yf-grid aside h3,.yf-grid aside h4 {overflow-wrap:anywhere}
+.yf-grid aside button {min-height:32px}
+.yf-grid aside>small {color:#673c3d;border-bottom:1px solid #92736b;padding-bottom:3px}
+.yf-mast h2 {letter-spacing:-.045em}

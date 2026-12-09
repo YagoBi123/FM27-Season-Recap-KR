@@ -1,0 +1,52 @@
+{
+  "id": "gpt-clubedition",
+  "name": "클럽 에디션",
+  "author": "GPT",
+  "version": "1.0.0",
+  "description": "가로 메뉴와 사진 연감 · 주전·후보 보드, 보강 우선순위, 경기 기록",
+  "modes": {
+    "dark": {
+      "bg": "#171916",
+      "bg2": "#20201c",
+      "panel": "#242521",
+      "soft": "#30322b",
+      "line": "#55564c",
+      "faint": "#aaa99b",
+      "muted": "#d0cdbb",
+      "ink": "#faf5e5",
+      "accent": "#edc388"
+    },
+    "black": {
+      "bg": "#090a09",
+      "bg2": "#10110f",
+      "panel": "#171915",
+      "soft": "#22251e",
+      "line": "#484b40",
+      "faint": "#a4a899",
+      "muted": "#d2d4c6",
+      "ink": "#fff8e8",
+      "accent": "#f1cc8d"
+    },
+    "light": {
+      "bg": "#f1ecdf",
+      "bg2": "#e8e0d0",
+      "panel": "#fffaf0",
+      "soft": "#f3eddf",
+      "line": "#c2bba9",
+      "faint": "#696656",
+      "muted": "#534f43",
+      "ink": "#201f19",
+      "accent": "#83233b"
+    }
+  },
+  "accent": "#8d243c",
+  "hues": {
+    "amber": "#b09255",
+    "teal": "#578578"
+  },
+  "saturation": 0.94,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

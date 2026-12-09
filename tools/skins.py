@@ -15,8 +15,9 @@ import json, math, os, re, sys, shutil, collections
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
+CLUB_DESIGNS = {'gpt-locker', 'gpt-fanzine', 'gpt-matchposter', 'gpt-clubedition'}   # jacob 12-09: GPT 3개 (포스터 · 팬진 · 라커룸)
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 14           # jacob 12-09: 기본 + 14개 (Claude 7 · GPT 7). 12-09 "스킨 3개로 옮기기": 데이터 · 스튜디오 · 앱 (예전 화면 스타일 옵타 · 중계 · 앱)
+MAX_SKINS = 4            # jacob 12-09: 진열장 · 작전판 · 유리 · 전광판 (+ GPT 구단 콘셉트 스킨 4개는 CLUB_DESIGNS 로 따로, jacob '지피티 버전 그대로')
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
 MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
@@ -179,6 +180,9 @@ def load(d):
     cssp = os.path.join(d, 'skin.css'); css = ''
     if os.path.exists(cssp):
         css = open(cssp, encoding='utf-8').read()
+        if sid in CLUB_DESIGNS:
+            with open(os.path.join(SKINS, '_club-common.css'), encoding='utf-8') as shared:
+                css = shared.read() + '\n' + css
         E += css_rules(css, s.get('id', sid))
     used = set(re.findall(r'tex:(tex-[\w-]+\.webp)', css)); tot = 0
     for f in os.listdir(d):
@@ -423,7 +427,8 @@ def all_skins(test=False):
         if s: out.append(s)
         else: bad += 1
     real = [s for s in out if not s['_dir'].split(os.sep)[-1].startswith('_')]
-    if len(real) > MAX_SKINS: print('  ❌ 스킨은 %d개까지예요 (지금 %d개)' % (MAX_SKINS, len(real))); bad += 1
+    if sum(s['id'] not in CLUB_DESIGNS for s in real) > MAX_SKINS:  # catalogue slots (MAX_SKINS); the club design collection is extra
+        print('  ❌ 스킨은 %d개까지예요 (지금 %d개)' % (MAX_SKINS, len(real))); bad += 1
     return out, bad
 
 def outputs(skins, live):

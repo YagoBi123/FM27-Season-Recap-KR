@@ -838,6 +838,7 @@
 .ovf-pin .op-h,
 .paper .pp-nums span,
 .paper .pp-rate .r small,
+.paper .pp-subh small,
 .pb-row em,
 .pc-age,
 .pc-k .pc-n,
@@ -898,8 +899,8 @@
 .pl-sv i,
 .pl-tr b,
 .pl-tr small,
-.pl-y small,
-.pmeta { font-size: 12px }
+.pl-y small { font-size: 12px }
+.pmeta,
 .pn-askr small,
 .pn-dots i,
 .pn-meta i,
@@ -998,8 +999,8 @@
 .sc-slot > em,
 .sc-slot > i,
 .sc-slot > small,
-.sc-src .sc-cap,
-.sc-src button b { font-size: 12px }
+.sc-src .sc-cap { font-size: 12px }
+.sc-src button b,
 .sc-srcb i,
 .sc-stat em,
 .sc-stat span,
@@ -1098,8 +1099,8 @@
 .squad-wrap .ten,
 .sr-award small,
 .sr-fans b em,
-.sr-fans span,
-.sr-pl small { font-size: 12px }
+.sr-fans span { font-size: 12px }
+.sr-pl small,
 .sr-pl.x2 small,
 .sr-studio small,
 .sr-txt small,
@@ -1198,8 +1199,8 @@
 .td-wx .td-wxr strong.wx-ps small,
 .td-wx .td-wxr strong.wx-ps sup,
 .td-wx small .wx-now,
-.td-wxk,
-.te-seg button small { font-size: 12px }
+.td-wxk { font-size: 12px }
+.te-seg button small,
 .ten-tip,
 .ten.sm,
 .tf2 .tf-top > i small,
@@ -1298,8 +1299,8 @@
 .today .tg-form b,
 .today .tg-ow > .tg-odds span,
 .today .tg-riv .rr-r b,
-.today .tg-riv .rr-r b u,
-.today .tg-riv > em { font-size: 12px }
+.today .tg-riv .rr-r b u { font-size: 12px }
+.today .tg-riv > em,
 .today .tg-riv > span,
 .today .tg-riv > span .rr-swap,
 .today .tn-c b,
@@ -1366,6 +1367,7 @@
 .tz-paper span,
 .tz-yr,
 .ub-card small,
+.ub-ed-nav span,
 .v6fmt-b .fmt-h,
 .v6fmt>summary small,
 .vz-abt td small,
@@ -1397,9 +1399,9 @@
 .wr-c small,
 .wr-dim,
 .wr-empty,
-.wr-fit em,
+.wr-fit em { font-size: 12px }
 .wr-h small,
-.wr-in { font-size: 12px }
+.wr-in,
 .wr-money small,
 .wr-money span,
 .wr-more,
@@ -1497,9 +1499,9 @@
 .ygr-kpi em,
 .ygr-row strong small,
 .ygr-row>small,
-.ygr-sim h5 small,
+.ygr-sim h5 small { font-size: 12px }
 .ygr-st small,
-.ygr-st.hd { font-size: 12px }
+.ygr-st.hd,
 .yk-col>p,
 .yk-deal th,
 .yk-kpi em,
@@ -1520,11 +1522,6 @@
 .ym-sum .form .fb,
 .ym-sum span,
 .yn-cols small,
-.ypl-ch i,
-.ypl-dp>em small,
-.ypl-k small,
-.ypl-why,
-.ypl-wr small,
 .ypo-side small,
 .ypt-dot .nm,
 .ypt-fmb small,
@@ -1599,10 +1596,10 @@
 .zt td.na,
 .zt td.t,
 .zt th,
-.zt-pb { font-size: 12px }
+.zt-pb,
 .zt-say,
 [data-fc] .fc-al.yt5 small,
-aside.side .sub-group,
+aside.side .sub-group { font-size: 12px }
 button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
