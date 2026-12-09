@@ -2,7 +2,8 @@
    One strip on the scouting room (추천 순위 · 후보 풀). On the manager's press, the DLL walks the leagues FM has loaded
    (our league, our country's leagues, then - if asked - the top leagues of our continent), a few teams at a time, and keeps
    at most 1,000 candidates (/api/scout/world). Only values every FM screen shows anybody (age, position, club, season numbers,
-   contract end, FM's value range); never attributes or hidden values; never during a match; read only towards FM.
+   contract end, FM's value range, and the attributes FM itself shows - masking off; world-attr-v1); never hidden values;
+   never during a match; read only towards FM.
    The DLL's freeze guard makes the chunks smaller when FM stutters and stops the walk when it keeps stuttering.
    The kept candidates join the scouting pool as the 🌍 source (app.js scModel), so 오늘의 답 · 추천 순위 · 비서 추천 ·
    다음 시즌 준비판 '추천 보기' all use them. They are kept per career (careerKey 'scworld', compact rows) so a restart of
@@ -95,12 +96,12 @@
     var sc = scope();
     return '<span class="seg small wd-scope" role="group" aria-label="훑을 범위"><button type="button" data-wdscope="nation" class="' + (sc === 'nation' ? 'on' : '') + '">우리 나라 리그</button><button type="button" data-wdscope="cont" class="' + (sc === 'cont' ? 'on' : '') + '">+ 대륙 주요 리그</button></span>';
   }
-  var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위만 봐요. 능력치는 스카우트한 선수만 써요<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
+  var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위를 봐요. 능력치는 FM이 보여 주는 만큼만 써요 (능력치 가림을 끈 세이브는 전원, 켠 세이브는 스카우트한 선수만)<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
 
   // wd-filter-v1: narrow the 🌍 men in the ranking by age, nationality or league (영입 명단 men always stay)
   function filt(d) {
     var rows = Y.scWorldAll ? Y.scWorldAll(d) : null; if (!rows || !rows.length) return '';
-    var f = (Y.scWorldF && Y.scWorldF()) || {}, cnt = function (k) { var o = {}; rows.forEach(function (r) { if (r[k]) o[r[k]] = (o[r[k]] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 40).map(function (x) { return [x, o[x]]; }); };
+    var f = (Y.scWorldF && Y.scWorldF(d)) || {}, cnt = function (k) { var o = {}; rows.forEach(function (r) { if (r[k]) o[r[k]] = (o[r[k]] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 40).map(function (x) { return [x, o[x]]; }); };
     var sel = function (k, label, opts) { return '<select data-wdf="' + k + '" aria-label="' + label + '"><option value="">' + label + ': 전체</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(f[k] || '') === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     var on = f.age || f.nat || f.lg;
     return '<div class="wd-f"><span class="wd-fl">🌍 후보 좁히기</span>' + sel('age', '나이', [[21, '21세 이하'], [24, '24세 이하'], [28, '28세 이하']])
@@ -109,12 +110,12 @@
   }
   document.addEventListener('change', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-wdf]') : null; if (!t || !S.data) return;
-    var f = (Y.scWorldF && Y.scWorldF()) || {}, k = t.getAttribute('data-wdf'), v = t.value; if (v) f[k] = k === 'age' ? +v : v; else delete f[k];
-    try { localStorage.setItem('yagobi.world.f', JSON.stringify(f)); } catch (er) { } S.scM = null; Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+    var f = (Y.scWorldF && Y.scWorldF(S.data)) || {}, k = t.getAttribute('data-wdf'), v = t.value; if (v) f[k] = k === 'age' ? +v : v; else delete f[k];
+    if (Y.scWorldFSet) Y.scWorldFSet(S.data, f); Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
   });
   document.addEventListener('click', function (e) {
     if (!e.target || !e.target.closest || !e.target.closest('[data-wdf-clear]') || !S.data) return;
-    try { localStorage.removeItem('yagobi.world.f'); } catch (er) { } S.scM = null; Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+    if (Y.scWorldFSet) Y.scWorldFSet(S.data, null); Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
   });
   // sl-all-v1: FM's own 영입 명단 dropdown, as a count (PC probe7: '27명 (모든 명단)' read as if all lists held 27)
   function slSum(d) { var L = d && d.shortlists; if (!L || L.length < 2) return ''; var n = 0; L.forEach(function (x) { var m = /(\d[\d,]*)/.exec(String(x[1] || '')); if (m) n += +m[1].replace(/,/g, ''); }); return ' · 영입 명단 ' + L.length + '개' + (n ? ' (' + n + '명)' : ''); }
@@ -157,52 +158,8 @@
     else { try { localStorage.setItem('yagobi.world.scope', t.getAttribute('data-wdscope')); } catch (e2) { } redraw(false); }
   });
 
-  // sc-dump-v1 (PC 적중률 시험, jacob 12-09 "추천 5개 중 2-3은 맞아야"): Ctrl+Alt+Shift+D on the scouting room copies the ranking
-  // (every spot × 지금 주전감 · 미래 유망주 · 되팔기용, top 10, score parts) to the clipboard as JSON, for the CA/PA answer key.
-  // A test tool only: nothing is shown, nothing is sent anywhere, no hidden values (the CA/PA is added by hand from FM's editor).
-  function dump(d, n) {
-    // sc-dump-v2 (PC 12-09: the dump said 4-2-2-2 while the screen used '내 전술 3-4-3', and its order was scRank's, not the screen's):
-    // the spots and the order are exactly the rank tab's; 'basis' is the formation the screen scores by, 'fmForm' FM's own.
-    var fo = Y.scFormOf ? Y.scFormOf(d) : null, pitch = [].map.call(document.querySelectorAll('#view-scout .sc-slot[data-scslot]'), function (b) { return b.getAttribute('data-scslot'); });
-    var out = { v: 2, at: new Date().toISOString(), date: d.gameDate || null, club: d.club || null, basis: fo, basisName: (document.querySelector('#view-scout [data-scform] option:checked') || {}).textContent || null, fmForm: d.formation || null, pitch: pitch, stages: [], rows: [] };
-    var r1 = function (v) { return v == null ? null : Math.round(v * 10) / 10; };
-    Y.scSlots(d).forEach(function (s) {
-      var st = (s.st || []).map(function (p) { return p.name; }), sn = Y.scSlotName ? String(Y.scSlotName(d, s.k)).replace(/<[^>]+>/g, '') : s.k;
-      ['now', 'future', 'resale'].forEach(function (pu) {
-        // sc-dump-v3 (GPT 6차 ①): loss per stage — ranked (spot + next door) → shown order (not old / over budget) → TOP 5 on screen
-        var rk = Y.scRank(d, s, pu) || [], so = Y.scShownOrder ? Y.scShownOrder(d, rk, pu) : rk;
-        out.stages.push({ slot: s.k, purpose: pu, ranked: rk.length, main: so.length, wb: so.filter(function (x) { return x.ev.wb; }).length, attrs: so.filter(function (x) { return !x.ev.wb; }).length, world: so.filter(function (x) { return x.pl.src && x.pl.src.world; }).length, near: so.filter(function (x) { return (x.ev.flags || []).some(function (f) { return f[0] === 'near'; }); }).length,
-          // snapshot (GPT 6차 C): FM ids of the starter, of every eligible man (→ age) and of the five on screen, for the offline grader
-          starter: (s.st || [])[0] ? (s.st[0].id || (s.st[0].raw && s.st[0].raw.id) || null) : null, starterName: (s.st || [])[0] ? s.st[0].name : null,
-          elig: (function () { var o = {}; so.forEach(function (x) { var id = x.pl.raw && x.pl.raw.id; if (id) o[id] = x.pl.age || null; }); return o; })(),
-          ord: so.slice(0, 40).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }), sc: so.slice(0, 40).map(function (x) { return [Math.round((x.ev.total || 0) * 10) / 10, x.ev.fit == null ? null : Math.round(x.ev.fit * 10) / 10, x.up == null ? null : Math.round(x.up * 10) / 10, x.ev.wb ? 1 : 0]; }),
-          top5: Y.scTop5 ? Y.scTop5(so, pu, s).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) : so.slice(0, 5).map(function (x) { return x.pl.raw && x.pl.raw.id || null; }) });
-        so.slice(0, n || 10).forEach(function (x, i) {
-          var p = x.pl, e = x.ev, c = e.comps || {};
-          out.rows.push({ slot: s.k, slotName: sn, group: s.group, purpose: pu, rank: i + 1, name: p.name, id: p.raw && p.raw.id || null, age: p.age || null, club: p.raw && p.raw.club || p.club || null, lg: p.lg || null, lvl: p.lvl == null ? null : r1(p.lvl),
-            wb: e.wb ? 1 : 0, total: r1(e.total), pre: r1(e.pre), fit: r1(e.fit), comps: { fit: r1(c.fit), perf: r1(c.perf), grow: r1(c.grow), val: r1(c.val), safe: r1(c.safe) }, up: x.up, vs: x.vs ? x.vs.name : null, starters: st,
-            src: Object.keys(p.src || {}), rec: p.raw && p.raw.rec || null, stars: p.raw && p.raw.stars || null, best: p.raw && p.raw.scoutBest || null, worst: p.raw && p.raw.scoutWorst || null, attrAvg: Y.scAttrAvg ? r1(Y.scAttrAvg(p)) : null, vsFit: x.vs && x.up != null && e.fit != null ? r1(e.fit - x.up) : null, value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, near: (e.flags || []).some(function (f) { return f[0] === 'near'; }) ? 1 : 0, world: p.src && p.src.world ? 1 : 0, CA: null, PA: null });
-        });
-      });
-    });
-    return out;
-  }
-  // sc-replay-v1 (dev): Ctrl+Alt+Shift+R copies a replay pack = the raw /api/live answer + every yagobi.* browser store, so the cloud
-  // can run the same page on the same data and score any tuning against an offline answer key (nothing is sent anywhere).
-  document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey && e.altKey && e.shiftKey && (e.key === 'R' || e.key === 'r')) || S.view !== 'scout' || !S.data) return;
-    e.preventDefault();
-    fetch('/api/live', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (live) {
-      var ls = {}, n = 0; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^yagobi/.test(k)) { var v = localStorage.getItem(k); if (v && v.length < 3e6) { ls[k] = v; n += v.length; } } }
-      var t = JSON.stringify({ v: 1, at: new Date().toISOString(), live: live, ls: ls, dump: dump(S.data, 10) });
-      return navigator.clipboard.writeText(t).then(function () { Y.toast('📦', '재현 묶음을 복사했어요', '시험용 · ' + Math.round(t.length / 1024) + ' KB', 'info'); });
-    }).catch(function (er) { Y.toast('📦', '복사하지 못했어요', String(er).slice(0, 80), 'info'); });
-  });
-  document.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey && e.altKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) || S.view !== 'scout' || !S.data) return;
-    e.preventDefault();
-    try { var t = JSON.stringify(dump(S.data)); navigator.clipboard.writeText(t).then(function () { Y.toast('📋', '추천 순위를 복사했어요', '시험용 · ' + Math.round(t.length / 1024) + ' KB', 'info'); }, function () { Y.toast('📋', '복사하지 못했어요', '야고비 창을 한 번 누른 뒤 다시 눌러 주세요', 'info'); }); } catch (er) { }
-  });
-
-  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W, dump: dump } };
+  // dev tools (ranking dump, replay pack) live in dev/checks/scout-dev/mod-worlddev.js, never in the release; a test PC loads them with
+  // localStorage 'yagobi.dev.worlddev' = '1' (Fable 3차 #6)
+  try { if (localStorage.getItem('yagobi.dev.worlddev') === '1' && Y.loadMod) Y.loadMod('worlddev'); } catch (e) { }
+  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W } };
 })();

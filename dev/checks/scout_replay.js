@@ -22,7 +22,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 60; i++) { await sleep(500); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false)) break; }
     await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'rank'; YG.navGo('scout'); });
     await sleep(3000);
-    const snap = await pg.evaluate(() => YG.mods.world && YG.mods.world._t.dump ? YG.mods.world._t.dump(YG.state.data, 10) : null);
+    // the dump lives in the dev-only module (dev/checks/scout-dev), never in the release mod-world.js
+    await pg.addScriptTag({ path: path.resolve(__dirname, 'scout-dev/mod-worlddev.js') }).catch(e => errs.push('dev mod: ' + e));
+    if (process.env.DEBUG_EVAL) console.log(JSON.stringify(await pg.evaluate(process.env.DEBUG_EVAL)).slice(0, 6000));
+    const snap = await pg.evaluate(() => YG.mods.worlddev ? YG.mods.worlddev.dump(YG.state.data, 10) : null);
     if (!snap) throw new Error('no dump (mod-world dev build?) ' + errs.slice(0, 3).join(' | '));
     const want = pack.dump && pack.dump.basis, same = !want || snap.basis === want;
     fs.writeFileSync(OUT, JSON.stringify(snap));

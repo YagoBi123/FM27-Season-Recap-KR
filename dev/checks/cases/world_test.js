@@ -106,15 +106,19 @@ function players(n, clubId) {
     return out; });
   ok('review order', !rv.fut && !rv.res && !rv.blk, JSON.stringify(rv));
   // sc-grade-v1 (release shots: pitch badge B- but row only '능력치 미확인'): an attribute-less row shows the same grade + '성적만'
-  const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => /스카우트 → 영입 명단/.test(r.textContent)); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
+  const wg = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .sc-r2')].filter(r => [...r.querySelectorAll('.na')].some(e => /성적만/.test(e.textContent))); return { n: rs.length, g: rs.filter(r => r.querySelector('.scg') && /성적만/.test(r.textContent)).length }; });
   ok('blind grade', wg.n === 0 || wg.g === wg.n, JSON.stringify(wg));
   // sc-tune-2/3: 미래 유망주 = 24세까지; a weak young man (score < 50, or ≤17 with fit < 45 unless 🎯) goes after the stronger ones
   const ft = await pg.evaluate(() => { const d = YG.state.data, o = { old: 0, weakFirst: 0 }; YG.scSlots(d).forEach(s => { const r = YG.scRank(d, s, 'future'); o.old += r.filter(x => x.pl.age > 24).length; const low = x => x.ev.total < 50 || (x.pl.age && x.pl.age <= 17 && (x.ev.fit == null || x.ev.fit < 45) && !(x.pl.src && x.pl.src.focus)); const m = YG.scShownOrder(d, r, 'future').filter(x => !x.ev.wb); const iw = m.findIndex(low), is = m.map(x => !low(x)).lastIndexOf(true); if (iw >= 0 && is > iw) o.weakFirst++; }); return o; });
   ok('future rules', !ft.old && !ft.weakFirst, JSON.stringify(ft));
-  const dmp = await pg.evaluate(() => { if (!YG.mods.world._t.dump) return { skip: 1 }; const o = YG.mods.world._t.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
+  // Fable 3차 #6: the release mod-world.js carries no dump / replay; the dev file brings them
+  const relW = fs.readFileSync(path.join(LIVE, 'mod-world.js'), 'utf8');
+  ok('release has no dev tools', !/clipboard|Ctrl\+Alt\+Shift|function dump\(/.test(relW) && !fs.existsSync(path.join(LIVE, 'mod-worlddev.js')), 'mod-world.js');
+  await pg.addScriptTag({ path: path.resolve(__dirname, '../scout-dev/mod-worlddev.js') });
+  const dmp = await pg.evaluate(() => { if (!YG.mods.worlddev) return { skip: 1 }; const o = YG.mods.worlddev.dump(YG.state.data); const sl = YG.scSlots(YG.state.data)[0], shown = YG.scShownOrder(YG.state.data, YG.scRank(YG.state.data, sl, 'now'), 'now').slice(0, 10).map(x => x.pl.name), dm = o.rows.filter(r => r.slot === sl.k && r.purpose === 'now').map(r => r.name);
     return { n: o.rows.length, pu: [...new Set(o.rows.map(r => r.purpose))].length, keys: Object.keys(o.rows[0] || {}).length, ca: o.rows.every(r => r.CA === null), same: JSON.stringify(shown) === JSON.stringify(dm), basis: o.basis, pitch: o.pitch.length }; });
   ok('dump', dmp.skip || dmp.n > 20 && dmp.pu === 3 && dmp.ca && dmp.same && dmp.basis, JSON.stringify(dmp));
-  const snp = await pg.evaluate(() => { const o = YG.mods.world._t.dump(YG.state.data); if (!o.stages) return { skip: 1 }; const g = o.stages.filter(x => x.purpose === "now"); return { n: o.stages.length, elig: g.reduce((a, x) => a + Object.keys(x.elig || {}).length, 0), top5: g.every(x => x.top5.length <= 5 && x.top5.every(id => id == null || (id in x.elig))), st: g.filter(x => x.starter != null).length, gs: g.length }; });
+  const snp = await pg.evaluate(() => { const o = YG.mods.worlddev.dump(YG.state.data); if (!o.stages) return { skip: 1 }; const g = o.stages.filter(x => x.purpose === "now"); return { n: o.stages.length, elig: g.reduce((a, x) => a + Object.keys(x.elig || {}).length, 0), top5: g.every(x => x.top5.length <= 5 && x.top5.every(id => id == null || (id in x.elig))), st: g.filter(x => x.starter != null).length, gs: g.length }; });
   ok("snapshot", snp.skip || (snp.n > 0 && snp.elig > 0 && snp.top5 && snp.st > 0), JSON.stringify(snp));
   // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
@@ -161,15 +165,26 @@ function players(n, clubId) {
     return { hi: Math.round(hi), lo: Math.round(lo), none: Math.round(none), n: g.length }; });
   ok('gk numbers', gk7.skip != null || (gk7.hi > gk7.lo && gk7.hi > gk7.none && gk7.none != null), JSON.stringify(gk7));
   // wd-filter-v1: 🌍 men narrowed by age / nationality; men on our 영입 명단 stay; the strip shows the filter row
-  const wf = await pg.evaluate(() => { const d = YG.state.data; localStorage.setItem('yagobi.world.f', JSON.stringify({ age: 21 })); YG.state.scM = null;
-    const w = YG.scModel(d).pool.filter(x => x.src.world && !x.src.scouted && !x.src.search), bad = w.filter(x => !(x.age <= 21) && !x.raw.sl).length, sl = w.filter(x => x.raw.sl && x.age > 21).length;
-    localStorage.removeItem('yagobi.world.f'); YG.state.scM = null; const all = YG.scModel(d).pool.filter(x => x.src.world).length;
-    return { n: w.length, bad, sl, all, row: !!(YG.mods.world && YG.mods.world.bar && /data-wdf="nat"/.test(YG.mods.world.bar(d))) }; });
-  const wt = await pg.evaluate(async () => { const d = YG.state.data, out = []; for (const s of YG.scSlots(d)) { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now'), top = YG.scTop5(so, 'now', s); out.push(so.filter(r => r.ev.wb && top.indexOf(r) < 0).length); }
-    YG.state.scTab = 'rank'; YG.navGo('scout'); await new Promise(r => setTimeout(r, 800)); const w = document.querySelector('#view-scout .sc-watch'); return { need: out, shown: !!w, li: w ? w.querySelectorAll('li').length : 0, small: w ? [...w.querySelectorAll('li')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length : 0 }; });
+  // wd-filter-v2 (Fable 3차 #1 #4): per career; narrows only the scouting room's lists; one man keeps one grade; unknown values dropped
+  const wf = await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'worldf'), S = YG.state, sl = YG.scSlots(d)[0];
+    const tot = () => { const o = {}; YG.scRank(d, sl, 'now').forEach(r => { o[r.pl.key] = r.ev.total; }); return o; };
+    S.scM = null; const all = YG.scModel(d).pool.filter(x => x.src.world).length, t0 = tot();
+    localStorage.setItem('yagobi.world.f', JSON.stringify({ age: 21 })); const legacy = YG.scWorldF(d) == null ? 1 : 0;
+    localStorage.setItem(k, JSON.stringify({ age: 21 })); S.scM = null; const all2 = YG.scModel(d).pool.filter(x => x.src.world).length;
+    S.scWfOn = true; let r1; try { r1 = YG.scRank(d, sl, 'now'); } finally { S.scWfOn = false; }
+    const wo = r1.filter(r => r.pl.src.world && Object.keys(r.pl.src).length === 1), bad = wo.filter(r => !(r.pl.age <= 21)).length;
+    const regrade = r1.filter(r => t0[r.pl.key] != null && Math.abs(t0[r.pl.key] - r.ev.total) > 0.05).length, others = YG.scRank(d, sl, 'now').length;
+    localStorage.setItem(k, JSON.stringify({ lg: '없는 리그 XYZ' })); const drop = YG.scWorldF(d) == null && localStorage.getItem(k) == null ? 1 : 0;
+    localStorage.removeItem(k); localStorage.removeItem('yagobi.world.f'); S.scM = null;
+    return { n: wo.length, bad, all, all2, regrade, others, r1: r1.length, legacy, drop, row: !!(YG.mods.world && YG.mods.world.bar && /data-wdf="nat"/.test(YG.mods.world.bar(d))) }; });
+  const wt = await pg.evaluate(async () => { const d = YG.state.data, out = []; for (const s of YG.scSlots(d)) { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now'), top = YG.scTop5(so, 'now', s); out.push(top.length && top.every(r => r.ev.wb) ? 0 : so.filter(r => r.ev.wb && top.indexOf(r) < 0 && !(YG.scBlocked && YG.scBlocked(r.pl))).length); }
+    YG.state.scTab = 'rank'; YG.navGo('scout'); YG.state.scM = null; YG.renderScout(d); await new Promise(r => setTimeout(r, 800)); const w = document.querySelector('#view-scout .sc-watch'); return { need: out, shown: !!w, li: w ? w.querySelectorAll('li').length : 0, small: w ? [...w.querySelectorAll('li')].filter(x => parseFloat(getComputedStyle(x).fontSize) < 12).length : 0 }; });
   ok('watch list', (wt.need.every(n => !n) || wt.shown) && wt.li <= 3 && !wt.small, JSON.stringify(wt));
   if (process.env.SHOTS) for (const w of [1280, 1600, 1920]) { await pg.setViewportSize({ width: w, height: 1100 }); await new Promise(r => setTimeout(r, 500)); await (await pg.$('#view-scout')).screenshot({ path: process.env.SHOTS + '/rank-' + w + '.png' }); }
-  ok('world filter', wf.n > 0 && !wf.bad && wf.all > wf.n && wf.row, JSON.stringify(wf));
+  ok('world filter', wf.n > 0 && !wf.bad && wf.all === wf.all2 && !wf.regrade && wf.others > wf.r1 && wf.legacy && wf.drop && wf.row, JSON.stringify(wf));
+  // sc-one-score-v1 (Fable 3차 #2): 지금 주전감 — grade = bar = the ▲/≈/▼ split's score, so a ▲ row never has a lower score than an ≈ row below it
+  const one = await pg.evaluate(() => { const d = YG.state.data, o = { bad: 0, rows: 0 }; YG.scSlots(d).forEach(s => { const so = YG.scShownOrder(d, YG.scRank(d, s, 'now'), 'now').filter(r => !r.ev.wb && !YG.scBlocked?.(r.pl)); const up = so.filter(r => r.up != null && r.up >= 12), dn = so.filter(r => r.up != null && r.up < 12); o.rows += so.length; if (up.length && dn.length && Math.min(...up.map(r => r.ev.total)) < Math.max(...dn.map(r => r.ev.total)) - 0.05) o.bad++; }); return o; });
+  ok('one score', one.rows > 0 && !one.bad, JSON.stringify(one));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
   await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });
