@@ -3697,9 +3697,14 @@
   // ov-fit-v1 (issue #112): the overlay window can come out smaller than asked (the exe's scale is not the page's);
   // learn the factor from what we really got and ask again, so nothing is cut at 125%/150% or on another monitor.
   var OVK = null, OVW = null;
+  var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var mm = /^ov:show:(\d+)x(\d+)$/.exec(String(text || '')); if (!mm || !/[?&]overlay=1/.test(location.search)) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search)) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
+    // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
+    // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
+    if (ma) return 'ov:above:' + Math.round(+ma[1] * OVK.y);
+    if (mp) { var vx = +mp[1] * OVK.x + OVPC.x, vy = +mp[2] * OVK.y + OVPC.y, ox = Math.round(vx), oy = Math.round(vy); OVPC.x = vx - ox; OVPC.y = vy - oy; return 'ov:pos:' + ox + ':' + oy; }
     OVW = { w: +mm[1], h: +mm[2], at: Date.now() };
     if (!ovFitMsg.t) ovFitMsg.t = setInterval(ovFitLearn, 700);
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
@@ -16875,7 +16880,7 @@
     if (ovCfg().capStyle === 'pin' && capPinHost() && !state.ovMove) show = false;
     var olds = '';
     // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : state.ovMove ? E.text : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
+    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + '</div><p>' + coNums(talk ? capFirst(E.text) : capShort(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
     // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)
     ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
