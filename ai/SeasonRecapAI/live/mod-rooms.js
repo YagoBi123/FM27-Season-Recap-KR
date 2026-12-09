@@ -216,9 +216,20 @@
       if (first) { var bar = document.createElement('div'); bar.id = 'v6bar'; first.parentNode.insertBefore(bar, first); }
     }
   }
+  var editionRequestAt = 0;
+  function edition(room, key, live) {
+    var active = on() && document.documentElement.dataset.uiskin === 'gpt-clubedition' && !document.body.classList.contains('mini');
+    var api = Y.mods.clubedition;
+    if (!active) { if (api) api.unmount(); return; }
+    if (api) { api.show(ROOMS, room, key, live); return; }
+    if (Date.now() - editionRequestAt > 30000) {
+      editionRequestAt = Date.now();
+      Y.loadMod('clubedition', draw);
+    }
+  }
   function draw() {
     window.__v6no2d = on();
-    if (!on()) { document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); tg(); return; }
+    if (!on()) { edition(); document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
     var fo = folded(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
@@ -235,6 +246,7 @@
     news(live); slim(); fmt(); nfold();
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
+    edition(r, key, live);
     if (!r) { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
     bar.style.display = '';
     var g = grp(r, key);
@@ -496,6 +508,7 @@
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }
     if (e.key === '[' || e.key === ']') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === ']' ? 1 : -1); }
   }, true);
+  window.addEventListener('yagobi:uiskin', draw);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
   setInterval(function () { if (on() && !document.hidden) draw(); }, 4000);   /* cons-tick-v1: nothing to redraw while 야고비 is hidden/minimized */
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
