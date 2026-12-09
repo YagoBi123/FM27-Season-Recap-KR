@@ -86,6 +86,10 @@ jobs:
           dotnet build setup/YagobiManager -c Release --nologo -o setup/out/manager "-p:Version=${{ steps.info.outputs.version }}"
           if (-not (Test-Path setup/out/manager/Yagobi-Setup.exe)) { throw 'Yagobi-Setup.exe was not built' }
           Copy-Item setup/out/manager/Yagobi-Setup.exe "release-out/Yagobi-Setup-v${{ steps.info.outputs.version }}.exe"
+          # latest-link-v1 (12-07, Heffem 공부 ⑤-가): the same file without the number, so
+          # …/releases/latest/download/Yagobi-Setup.exe always gives the newest. Updaters only take the numbered name
+          # (Releases.SetupName / Updater.SetupAsset; checked in setup-manager CI: FixedLatestCopyIsNeverTheUpdateFile).
+          Copy-Item setup/out/manager/Yagobi-Setup.exe "release-out/Yagobi-Setup.exe"
 
       # (2026-12-03) The old Inno Setup installer (FM27-SeasonRecap-Setup-vX.exe) is no longer built: no updater
       # used it and a second .exe on the page confused people. Yagobi-Setup-vX.exe is the one installer.

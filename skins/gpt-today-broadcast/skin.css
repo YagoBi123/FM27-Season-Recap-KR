@@ -1,0 +1,55 @@
+
+body.v6 .gpt-home { display: grid; gap: 12px; margin-bottom: 16px; min-width: 0; }
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) {
+  display: grid; gap: 12px; min-width: 0; align-content: start;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) > * {
+  min-width: 0; margin-block: 0;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts):empty { display: contents; }
+body.v6 .gpt-home .table-wrap { overflow: auto; }
+body.v6 .gpt-home .gpt-alerts { grid-area: alerts; }
+body.v6 .gpt-home .gpt-main { grid-area: main; }
+body.v6 .gpt-home .gpt-side { grid-area: side; }
+body.v6 .gpt-home .gpt-summary { grid-area: summary; }
+body.v6 .gpt-home {
+  grid-template-areas: 'alerts' 'main' 'side' 'summary';
+  grid-template-columns: minmax(0, 1fr);
+}
+body.v6 :is(.overlay-card, .st-box, .tw-box, .fb-pop, .modal.on > .box, dialog, [role="dialog"]) {
+  border-color: var(--line);
+  box-shadow: 0 16px 42px rgb(0 0 0 / 26%);
+}
+body.v6 :is(#toasts :is(.toast, .co-toast, .tf-pill), .overlay-card, .st-box, .tw-box, .fb-pop) {
+  border-inline-start: 3px solid var(--acc);
+}
+body.v6 :is(.view, header.top, #v6bar, #v6rooms, .overlay-card, .st-box, .tw-box, .fb-pop, .modal.on > .box, dialog, [role="dialog"], #toasts)
+  :is(button, a[href], select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--acc); outline-offset: 2px;
+}
+body.v6 :is(.toast, .overlay-card, .st-box, .tw-box, .fb-pop) { overflow-wrap: anywhere; }
+body.v6 :is(.live-dot, .md-h, .num, .ltable) { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  body.v6 :is(.toast, .live-dot i, .overlay-card) { animation-duration: .01ms; transition-duration: .01ms; }
+}
+
+html:not([data-theme="light"]) body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) {
+  color: #fff4df; border: 1px solid #ad8651; border-top: 4px solid #f3c880;
+  padding: clamp(14px, 2.2vw, 30px);
+  background:
+    radial-gradient(ellipse at 2% 0%, #deeaff68, transparent 35%),
+    radial-gradient(ellipse at 98% 0%, #deeaff68, transparent 35%),
+    linear-gradient(171deg, #171d30 16%, #2a3041 61%, #20342d 62%, #13241e);
+}
+html:not([data-theme="light"]) body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) :is(h2, h3, h4, small) { color: inherit; }
+html[data-theme="light"] body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) { border-top: 4px solid var(--acc); }  /* Claude: 밝은 모드에선 어두운 중계 판 대신 위 줄만 (글자 대비) */
+body.v6 .gpt-home .gpt-main :is(h2, h3.md-h) { font-size: clamp(19px, 2vw, 30px); }
+body.v6 :is(#view-game .card, .mtc-live .card, .overlay-card, #toasts :is(.toast, .co-toast, .tf-pill)) {
+  border-top: 2px solid var(--acc);
+}
+@media (min-width: 1200px) {
+  body.v6:not(.zoom-narrow) .gpt-home {
+    grid-template-areas: 'alerts alerts' 'main main' 'summary summary' 'side side';   /* Claude: 시즌 판(4칸)은 반 폭이면 글자가 잘려서 한 줄 전체 */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

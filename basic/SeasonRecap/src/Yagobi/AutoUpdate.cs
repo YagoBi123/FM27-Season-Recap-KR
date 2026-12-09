@@ -35,6 +35,31 @@ namespace Yagobi
             set { try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(SettingFile, value ? "1" : "0"); } catch (Exception) { } }
         }
 
+        // ── hot-v1: FM 켠 채로 바로 적용 (jacob 12-05 "매번 FM 껐다 킬 필요없게" / "싫은 사람 있을 수 있으니 켜고 끄고") ──
+        // On unless switched off. Off = a new version waits for the next FM27 start, as before. The loader in the game
+        // reads the same file (and never switches during a match).
+        private static string HotFile => Path.Combine(Settings.Folder, "hotupdate.txt");
+
+        public static bool HotEnabled
+        {
+            get { try { return !File.Exists(HotFile) || File.ReadAllText(HotFile).Trim() != "0"; } catch (Exception) { return true; } }
+            set { try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(HotFile, value ? "1" : "0"); } catch (Exception) { } }
+        }
+
+        public static bool HotChosen { get { try { return File.Exists(HotFile); } catch (Exception) { return false; } } }
+
+        /// <summary>The game folder has the FM-켠-채 loader (AI edition, core\current.txt).</summary>
+        public static bool HotLoader(UpdateInfo info)
+        {
+            try
+            {
+                if (info?.GameDir == null || info.Edition != "AI") return false;
+                string plugin = Path.Combine(info.GameDir, "BepInEx", "plugins", "SeasonRecapAI");
+                return File.Exists(Path.Combine(plugin, "core", "current.txt")) && !Updater.OnePiece(plugin);
+            }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>The person has picked on or off at least once (the 패치 노트 asks until then).</summary>
         public static bool Chosen { get { try { return File.Exists(SettingFile); } catch (Exception) { return false; } } }
 
@@ -105,9 +130,10 @@ namespace Yagobi
         }
 
         /// <summary>Starts the hidden update; the process, or null. <paramref name="reopen"/> false: Yagobi is closing for good, no window comes back.</summary>
-        public static Process Start(string exe, UpdateInfo info, bool reopen = true)
+        /// <param name="hot">hot-v1: FM27 is running; only the new core is prepared (built at low priority so the game keeps its frames).</param>
+        public static Process Start(string exe, UpdateInfo info, bool reopen = true, bool hot = false)
         {
-            var start = new ProcessStartInfo(exe, "--auto --edition " + (info.Edition == "AI" ? "ai" : "basic") + (reopen ? "" : " --no-reopen")
+            var start = new ProcessStartInfo(exe, "--auto --edition " + (info.Edition == "AI" ? "ai" : "basic") + (reopen ? "" : " --no-reopen") + (hot ? " --hot" : "")
                 + (info.GameDir != null ? " --game \"" + info.GameDir.TrimEnd('\\') + "\"" : ""))
             {
                 UseShellExecute = false,
@@ -115,7 +141,10 @@ namespace Yagobi
                 WindowStyle = ProcessWindowStyle.Hidden,
                 WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
             };
-            return Process.Start(start);
+            var process = Process.Start(start);
+            // Its build tools inherit "below normal" (Windows gives a child the parent's class when it is below normal).
+            if (hot && process != null) { try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { } }
+            return process;
         }
 
         /// <summary>last.txt as written by Yagobi-Setup --auto (empty when none).</summary>
@@ -150,12 +179,17 @@ namespace Yagobi
         {
             var last = Last();
             string result = Get(last, "result"), at = Get(last, "at");
-            if (result != "ok" && result != "rolledback" && result != "broken") return null;
+            if (result != "ok" && result != "rolledback" && result != "broken") return null;   // "staged" = still waiting in the game
             try { if (File.Exists(ShownFile) && File.ReadAllText(ShownFile).Trim() == at) return null; } catch (Exception) { }
+            // hot-v1: at most one "업데이트됐어요" a day (fixes can now come in any time); a failure is always said.
+            if (result == "ok" && Get(last, "hot") == "1")
+            {
+                try { if (File.Exists(ShownFile) && File.ReadAllText(ShownFile).Trim().StartsWith(DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal)) return null; } catch (Exception) { }
+            }
             // Older than two days: not news any more.
             DateTime when;
             if (DateTime.TryParseExact(at, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out when) && (DateTime.Now - when).TotalDays > 2) return null;
-            return new[] { result, Get(last, "from"), Get(last, "to"), Get(last, "error") };
+            return new[] { result, Get(last, "from"), Get(last, "to"), Get(last, "error"), Get(last, "hot") };
         }
 
         public static void MarkShown()
@@ -193,6 +227,7 @@ namespace Yagobi
         public static string Line(string[] r)
         {
             if (r == null) return null;
+            if (r[0] == "ok" && r.Length > 4 && r[4] == "1") return "✅ FM을 끄지 않고 v" + r[2] + "로 업데이트했어요 · 바뀐 점은 설정 › 패치 노트에서 볼 수 있어요";
             if (r[0] == "ok") return "✅ 자동 업데이트 완료: v" + r[2] + " · 바뀐 점은 FM27을 켜면 패치 노트로 보여 드려요";
             return "⚠️ v" + r[2] + " 자동 업데이트가 끝나지 않아 예전 버전" + (r[1].Length > 0 ? "(v" + r[1] + ")" : "") + " 그대로예요 · '지금 업데이트'로 다시 해 볼 수 있어요";
         }

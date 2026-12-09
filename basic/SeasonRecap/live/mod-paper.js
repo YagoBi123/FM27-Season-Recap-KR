@@ -99,6 +99,7 @@
       party: [((+s.winRun) || 3) + '연승, 멈출 생각이 없다', us + ' 질주의 다음 희생양은 ' + opp]
     };
     var headline = pickR(rnd, H[E.tone] || H.calm);
+    try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
     var sub = (me ? me.pos + '위 ' + us : us) + ' vs ' + (op ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
     var lead = (function () {
       var bits = [];
@@ -123,7 +124,7 @@
     var oppInfo = null;
     if (op || rec) {
       var pl = op ? Math.max(1, +op.played || 0) : 1, weak = [], strong = [];
-      if (op) {
+      if (op && +op.played > 0) {   // opp-zero-v1 (블랙번 8/13 ㊿: 0경기 웨스트 브롬 = '수비가 단단해요 · 경기당 실점 0.0' and '골이 잘 안 나와요 · 0.0'): no games, no per-game read
         var gfp = (+op.gf || 0) / pl, gap2 = (+op.ga || 0) / pl;
         if (gap2 >= 1.5) weak.push('수비가 흔들려요 · 경기당 실점 ' + gap2.toFixed(1));
         if (gfp <= 1) weak.push('골이 잘 안 나와요 · 경기당 득점 ' + gfp.toFixed(1));
@@ -131,11 +132,41 @@
         if (gap2 <= 0.8) strong.push('수비가 단단해요 · 경기당 실점 ' + gap2.toFixed(1));
         var lf = String(op.form || '').slice(-3); if (/LL/.test(lf)) weak.push('최근 흐름이 나빠요 (' + lf.replace(/W/g, '승').replace(/L/g, '패').replace(/D/g, '무') + ')');
         if (/WWW/.test(String(op.form || '').slice(-3))) strong.push('최근 3연승 중');
+        // opp-rank-v1 (블랙번 3/9: 6위 울브스도 강점·약점이 둘 다 '뚜렷하지 않아요'): where they stand in the league's attack and defence
+        // tables, so a side near the middle of the fixed lines still shows what it is best and worst at
+        try {
+          var T = (d.table || []).filter(function (r) { return r && +r.played > 0; }), n = T.length;
+          if (n >= 8 && +op.played >= 4) {
+            var rk = function (f, asc) { var v = f(op); return 1 + T.filter(function (r) { return asc ? f(r) < v : f(r) > v; }).length; };
+            var fG = function (r) { return (+r.gf || 0) / Math.max(1, +r.played); }, fA = function (r) { return (+r.ga || 0) / Math.max(1, +r.played); };
+            var aR = rk(fG, false), dR = rk(fA, true), avgG = T.reduce(function (t, r) { return t + fG(r); }, 0) / n;
+            if (gfp < 2 && aR <= Math.max(4, Math.round(n / 5))) strong.push('리그 득점 ' + aR + '위 · 경기당 ' + gfp.toFixed(1) + '골 (평균 ' + avgG.toFixed(1) + ')');
+            if (gap2 > 0.8 && dR <= Math.max(4, Math.round(n / 5))) strong.push('리그 최소 실점 ' + dR + '위 · 경기당 ' + gap2.toFixed(1));
+            if (gap2 < 1.5 && dR > n - Math.max(4, Math.round(n / 5))) weak.push('실점 많은 쪽 ' + (n + 1 - dR) + '번째 · 경기당 ' + gap2.toFixed(1));
+            if (gfp > 1 && aR > n - Math.max(4, Math.round(n / 5))) weak.push('득점 적은 쪽 ' + (n + 1 - aR) + '번째 · 경기당 ' + gfp.toFixed(1));
+            if (!strong.length || !weak.length) { var gB = aR <= dR; if (!strong.length) strong.push((gB ? '공격이 더 나아요 · 리그 득점 ' + aR + '위' : '수비가 더 나아요 · 리그 최소 실점 ' + dR + '위')); if (!weak.length) weak.push((gB ? '수비가 상대적 약점 · 최소 실점 ' + dR + '위' : '공격이 상대적 약점 · 리그 득점 ' + aR + '위')); }
+          }
+        } catch (eR) { }
       }
       if (rec) {
         var mh2 = rec.mineHome != null ? rec.mineHome : rec.home === d.club, S2 = (mh2 ? rec.aStats : rec.hStats) || {};
         if (+S2.TotalPossession >= 55) strong.push('지난 맞대결 점유율 ' + S2.TotalPossession + '%');
         if (+S2.TotalPossession && +S2.TotalPossession <= 42) weak.push('지난 맞대결 점유율 ' + S2.TotalPossession + '% · 공을 내줘요');
+      }
+      // opp-more-v1 (season-end list A5: '강점 · 뚜렷하지 않아요' early in a season or for a cup side from another league): what they did
+      // against us before — the last meeting's xG, shots and corners (set pieces), then every meeting in the record — and an early-season line
+      if (!strong.length) {
+        try {
+          if (rec) { var S3 = (mh2 ? rec.aStats : rec.hStats) || {}, xg3 = +S3.ExpectedGoals, sh3 = +S3.Shots || +S3.TotalShots || 0, co3 = +S3.Corners || 0;
+            if (xg3 >= 1.2) strong.push('지난 맞대결 xG ' + xg3.toFixed(2) + ' · 기회를 꽤 만들었어요');
+            if (co3 >= 5) strong.push('세트피스 주의 · 지난 맞대결 코너킥 ' + co3 + '개');
+            if (sh3 >= 12 && strong.length < 2) strong.push('지난 맞대결 슈팅 ' + sh3 + '개'); }
+          if (strong.length < 2 && g && g.opp && Y.recordMatches) { var H3 = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp === g.opp && m.ga != null && !/친선|friendly/i.test(m.comp || ''); });
+            var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('우리 상대로 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
+          if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 표본이 적어요)');
+          if (!strong.length && !op) strong.push('다른 리그 팀이라 순위표 기록이 없어요 · 주의할 선수를 보세요');
+          if (!strong.length && op && !(+op.played > 0)) strong.push('아직 리그 경기가 없어요 · 주의할 선수를 보세요');   // opp-zero-v1
+        } catch (eM) { }
       }
       oppInfo = { row: op, strong: strong.slice(0, 3), weak: weak.slice(0, 3), men: oppMen, rec: rec };
     }
@@ -310,7 +341,7 @@
     var v = myVote(d, g), pc = o ? [Math.round(o.win * 100), Math.round(o.draw * 100), Math.round(o.loss * 100)] : null;
     var ODDS = '<div class="np-box np-odds"><h4>🎲 승부 예측 <small>야고비 계산</small></h4>'
       + (o ? '<div class="np-ob"><i class="w" style="width:' + pc[0] + '%">' + pc[0] + '%</i><i class="d" style="width:' + pc[1] + '%">' + pc[1] + '%</i><i class="l" style="width:' + pc[2] + '%">' + pc[2] + '%</i></div>'
-        + '<div class="np-onums"><span><small>예상 스코어</small><b>' + esc(o.score) + '</b></span><span><small>예상 xG</small><b>' + o.xg.toFixed(1) + ' : ' + o.xga.toFixed(1) + '</b></span><span><small>3골 이상</small><b>' + Math.round(o.over * 100) + '%</b></span><span><small>무실점</small><b>' + Math.round(o.cleanA * 100) + '%</b></span></div>'
+        + '<div class="np-onums"><span><small>예상 스코어</small><b>' + esc(o.score) + '</b></span><span><small>예상 xG</small><b>' + o.xg.toFixed(2) + ' : ' + o.xga.toFixed(2) + '</b></span><span><small>3골 이상</small><b>' + Math.round(o.over * 100) + '%</b></span><span><small>무실점</small><b>' + Math.round(o.cleanA * 100) + '%</b></span></div>'
         + '<div class="np-oscores">' + o.scores.slice(0, 5).map(function (s) { return '<span title="' + Math.round(s.p * 100) + '%">' + s.a + '-' + s.b + '<small>' + Math.round(s.p * 100) + '%</small></span>'; }).join('') + '</div>'
         : '<p class="np-dim">리그 기록이 더 쌓이면 확률이 나와요.</p>')
       + '<div class="np-vbtn">' + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x) { return '<button type="button" data-npvote="' + x[0] + '" class="' + (v === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><p class="np-dim">' + (v ? '내 예상이 저장됐어요. 경기 후 칼럼에서 맞혔는지 알려줘요.' : '내 예상을 눌러 두면 경기 후 칼럼에서 맞혔는지 알려줘요.') + '</p></div>';
@@ -318,7 +349,7 @@
     var VS = '<div class="np-box"><h4>⚔️ 핵심 맞대결</h4><div class="np-vs">' + manCard(P.star, 'us') + '<em>VS</em>' + manCard(oKey, 'them', g, P.op) + '</div>'
       + (P.star ? '<div class="np-vsn">' + [['골', P.star.goals], ['도움', P.star.assists], ['평점', +P.star.rating ? (+P.star.rating).toFixed(2) : null], ['출전', P.star.apps]].filter(function (x) { return x[1] != null; }).map(function (x) { return '<span><b>' + x[1] + '</b>' + x[0] + '</span>'; }).join('') + '</div>' : '') + '</div>';
     var MILES = '<div class="np-box"><h4>🎯 걸린 기록</h4>' + (P.miles.length ? '<div class="np-ml">' + P.miles.map(function (m) { return '<div data-pid="' + esc(m.p.name) + '">' + Y.faceHtml(m.p.id, m.p.name, 'np-mf', 'me') + '<span><b>' + esc(Y.cleanName(m.p.name)) + '</b>' + esc(m.t) + '</span></div>'; }).join('') + '</div>' : '<p class="np-dim">이번 경기에 걸린 기록은 없어요.</p>')
-      + '<div class="np-facts">' + [g.comp ? ['🏆', g.comp] : null, ['🏟️', P.crowd], wx ? [wx.icon, '이번 달 ' + wx.label + (wx.record ? ' · 이 날씨에 ' + wx.record : '')] : null, P.me ? ['📍', '지금 ' + P.me.pos + '위 · 승점 ' + P.me.points] : null].filter(Boolean).map(function (x) { return '<span>' + x[0] + ' ' + esc(x[1]) + '</span>'; }).join('') + '</div></div>';
+      + '<div class="np-facts">' + [g.comp ? ['🏆', g.comp] : null, ['🏟️', P.crowd], wx ? [wx.icon, '이번 달 ' + wx.label + (wx.record ? ' · 이 날씨에 ' + wx.record : '')] : null, P.me && +P.me.played > 0 ? ['📍', '지금 ' + P.me.pos + '위 · 승점 ' + P.me.points] /* pv-pre-v1 */ : null].filter(Boolean).map(function (x) { return '<span>' + x[0] + ' ' + esc(x[1]) + '</span>'; }).join('') + '</div></div>';
     var FORM = '<div class="np-box"><h4>📈 최근 6경기 <small>막대 = 골 · 점 = xG</small></h4>' + formGraph(d)
       + '<h5>🔥 요즘 폼</h5>' + (P.inForm.length ? '<div class="np-hot">' + P.inForm.map(function (p) { return '<div data-pid="' + esc(p.name) + '">' + Y.faceHtml(p.id, p.name, 'np-mf', 'me') + '<span><b>' + esc(shortName(p.name)) + '</b><small>' + (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움</small></span><i class="np-badge ' + Y.rtClass(p.rating) + '">' + (+p.rating).toFixed(2) + '</i></div>'; }).join('') + '</div>' : '<p class="np-dim">기록이 더 쌓이면 나와요.</p>')
       + '<h5>🩹 부상 · 결장 <small>' + P.hurt.length + '명</small></h5>' + (P.hurt.length ? '<div class="np-inj">' + P.hurt.slice(0, 5).map(function (x) { var p = sq[x.player] || {}; return '<div data-pid="' + esc(x.player) + '">' + Y.faceHtml(p.id, x.player, 'np-mf', 'me') + '<span><b>' + esc(shortName(x.player)) + '</b><small>' + esc(x.what || '') + '</small></span><em>' + esc(x.duration || '') + '</em></div>'; }).join('') + '</div>' : '<p class="np-dim">빠지는 선수 없이 완전체.</p>') + '</div>';
@@ -344,13 +375,13 @@
     var H2H = '<div class="np-box"><h4>📜 ' + (P.rival ? '라이벌전 역사' : '맞대결 기록') + '</h4>'
       + (P.rival ? '<div class="np-h2s"><span class="w"><b>' + P.rival.won + '</b>승</span><span class="d"><b>' + P.rival.drawn + '</b>무</span><span class="l"><b>' + P.rival.lost + '</b>패</span><em>' + esc(P.rival.subtitle || '더비') + ' 통산 · ' + P.rival.gf + '득 ' + P.rival.ga + '실</em></div>'
         : meets.length ? '<div class="np-h2s"><span class="w"><b>' + mw + '</b>승</span><span class="d"><b>' + md + '</b>무</span><span class="l"><b>' + ml + '</b>패</span><em>야고비가 본 경기</em></div>' : '')
-      + (meets.length ? '<div class="np-h2l">' + meets.slice(0, 5).map(function (m) { return '<div class="' + m.res + '"><i>' + ({ w: '승', d: '무', l: '패' }[m.res] || '–') + '</i><span>' + esc(Y.md(m.date)) + ' · ' + (m.home ? '홈' : '원정') + '</span><b>' + m.gf + '-' + m.ga + '</b><small>' + (m.xg != null ? 'xG ' + (+m.xg).toFixed(1) + ':' + (+m.xga || 0).toFixed(1) : '') + '</small></div>'; }).join('') + '</div>'
+      + (meets.length ? '<div class="np-h2l">' + meets.slice(0, 5).map(function (m) { return '<div class="' + m.res + '"><i>' + ({ w: '승', d: '무', l: '패' }[m.res] || '–') + '</i><span>' + esc(Y.md(m.date)) + ' · ' + (m.home ? '홈' : '원정') + '</span><b>' + m.gf + '-' + m.ga + '</b><small>' + (m.xg != null ? 'xG ' + (+m.xg).toFixed(2) + ':' + (+m.xga || 0).toFixed(2) : '') + '</small></div>'; }).join('') + '</div>'
         : (P.rival ? (P.rival.games || []).slice(0, 4).map(function (x) { var a = String(x).split('|'); return '<p class="np-mt ' + String(a[1] || '').toLowerCase() + '">' + esc(a[0]) + '</p>'; }).join('') : '<p class="np-dim">이번이 첫 맞대결이에요.</p>')) + '</div>';
     var side = (d.recent || []).filter(function (m) { return !!m.home === !!g.home && m.res; }), sw = side.filter(function (m) { return m.res === 'W'; }).length, sd = side.filter(function (m) { return m.res === 'D'; }).length, sl = side.filter(function (m) { return m.res === 'L'; }).length;
     var sgf = side.reduce(function (a, m) { return a + (+m.gf || 0); }, 0), sga = side.reduce(function (a, m) { return a + (+m.ga || 0); }, 0);
     H2H = H2H.slice(0, -6) + (side.length ? '<h5>' + (g.home ? '🏠 우리 홈' : '🚌 우리 원정') + ' 성적 <small>최근 ' + side.length + '경기</small></h5><div class="np-h2s"><span class="w"><b>' + sw + '</b>승</span><span class="d"><b>' + sd + '</b>무</span><span class="l"><b>' + sl + '</b>패</span><em>' + sgf + '득 ' + sga + '실 · ' + side.slice(0, 5).map(function (m) { return m.gf + '-' + m.ga; }).join(', ') + '</em></div>' : '')
       + (!oMen.length ? '<p class="np-dim">👀 상대 선수 기록은 한 번 붙어 보면 쌓여요.</p>' : '') + '</div>';
-    var WATCH = !oMen.length ? '' : '<div class="np-box"><h4>👀 주의할 선수 <small>맞대결 기록</small></h4>' + (oMen.length ? '<div class="np-wl">' + oMen.map(function (m) { return '<div>' + (m.id != null ? Y.faceHtml(m.id, m.name, 'np-mf') : '<i class="np-mf nf">' + esc(shortName(m.name).slice(0, 1)) + '</i>') + '<span><b>' + esc(Y.cleanName(m.name)) + '</b><small>' + m.n + '경기' + (m.g ? ' · ⚽' + m.g : '') + (m.a ? ' · 🅰️' + m.a : '') + (m.xg ? ' · xG ' + m.xg.toFixed(1) : '') + '</small></span><i class="np-badge ' + Y.rtClass(m.avg) + '">' + m.avg.toFixed(1) + '</i></div>'; }).join('') + '</div>' : '<p class="np-dim">한 번 붙어 보면 상대 선수 기록이 쌓여요.</p>') + '</div>';
+    var WATCH = !oMen.length ? '' : '<div class="np-box"><h4>👀 주의할 선수 <small>맞대결 기록</small></h4>' + (oMen.length ? '<div class="np-wl">' + oMen.map(function (m) { return '<div>' + (m.id != null ? Y.faceHtml(m.id, m.name, 'np-mf') : '<i class="np-mf nf">' + esc(shortName(m.name).slice(0, 1)) + '</i>') + '<span><b>' + esc(Y.cleanName(m.name)) + '</b><small>' + m.n + '경기' + (m.g ? ' · ⚽' + m.g : '') + (m.a ? ' · 🅰️' + m.a : '') + (m.xg ? ' · xG ' + m.xg.toFixed(2) : '') + '</small></span><i class="np-badge ' + Y.rtClass(m.avg) + '">' + m.avg.toFixed(1) + '</i></div>'; }).join('') + '</div>' : '<p class="np-dim">한 번 붙어 보면 상대 선수 기록이 쌓여요.</p>') + '</div>';
     var wi = whatIf(d, g);
     var TBL = '<div class="np-box"><h4>📊 순위표 주변</h4>' + (P.around.length ? '<table class="np-tbl"><tr class="hd"><td>#</td><td>팀</td><td>득실</td><td>최근 5</td><td>승점</td></tr>' + P.around.map(function (r) { return '<tr class="' + (r.mine ? 'me' : r.team === g.opp ? 'op' : '') + '"><td>' + r.pos + '</td><td>' + Y.clubLogo(r.logo) + esc(r.team) + '</td><td>' + ((+r.gd || 0) > 0 ? '+' : '') + (+r.gd || 0) + '</td><td>' + formChips(r.form) + '</td><td><b>' + r.points + '</b></td></tr>'; }).join('') + '</table>' : '<p class="np-dim">순위표가 아직 없어요.</p>')
       + (wi ? '<div class="np-wi"><span class="w">이기면 <b>' + wi.W + '위</b></span><span class="d">비기면 <b>' + wi.D + '위</b></span><span class="l">지면 <b>' + wi.L + '위</b></span></div>' : '') + '</div>';

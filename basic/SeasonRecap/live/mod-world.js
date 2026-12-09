@@ -1,0 +1,134 @@
+/* 야고비 6 — world-v1 🌍 전체 선수 훑기 (영입 AI, jacob 12-09 "스카우팅은 전체선수들 검색하는건가" → "오늘 밤까지 넣어").
+   One strip on the scouting room (추천 순위 · 후보 풀). On the manager's press, the DLL walks the leagues FM has loaded
+   (our league, our country's leagues, then - if asked - the top leagues of our continent), a few teams at a time, and keeps
+   at most 1,000 candidates (/api/scout/world). Only values every FM screen shows anybody (age, position, club, season numbers,
+   contract end, FM's value range); never attributes or hidden values; never during a match; read only towards FM.
+   The DLL's freeze guard makes the chunks smaller when FM stutters and stops the walk when it keeps stuttering.
+   The kept candidates join the scouting pool as the 🌍 source (app.js scModel), so 오늘의 답 · 추천 순위 · 비서 추천 ·
+   다음 시즌 준비판 '추천 보기' all use them. They are kept per career (careerKey 'scworld', compact rows) so a restart of
+   FM or 야고비 does not lose them. This module is loaded only when the scouting room is open. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  var esc = Y.esc, S = Y.state;
+  var W = { j: null, poll: null, got: 0, getAt: 0, plAt: 0, plKept: -1, err: 0, askAt: 0 };
+
+  // world-cid-v1 (Fable #3): every call names our career; the DLL drops a walk of another save, and an answer for another
+  // career is never saved or shown here.
+  function api(q, post) {
+    var c = ''; try { c = S.data ? key(S.data) : ''; } catch (e) { }
+    if (c && !/(^|&)c=/.test(q || '')) q = (q ? q + '&' : '') + 'c=' + encodeURIComponent(c);
+    return fetch('/api/scout/world' + (q ? '?' + q : ''), post ? { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } } : { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return mine(j); }).catch(function () { return null; });
+  }
+  function mine(j) { try { if (j && j.c && S.data && j.c !== key(S.data)) return null; } catch (e) { } return j; }
+  function running(j) { return !!j && (j.state === 'list' || j.state === 'scan' || j.state === 'pause'); }
+  function key(d) { return Y.careerKey(d, 'scworld'); }
+  function scope() { try { return localStorage.getItem('yagobi.world.scope') === 'cont' ? 'cont' : 'nation'; } catch (e) { return 'nation'; } }
+  function live(d) { return !!(d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done); }
+
+  // compact rows for the career store: [id, name, age, pos, club, clubId, nation, apps, starts, goals, assists, rating, minutes,
+  // contract, valueMin, valueMax, inj, lvl, lg, wage]
+  function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps || 0, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes || 0, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
+  function save(d, j, players) {
+    var rows = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000).map(pack);
+    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: j.date || d.gameDate || null, n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, p: rows }); } catch (e) { }
+    S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
+  }
+  function fetchPlayers(d) {
+    W.plAt = Date.now();
+    return api('players=1').then(function (j) {
+      if (!j || !j.players) return;
+      W.j = j; W.plKept = j.kept;
+      if (!j.players.length && (Y.scWorldRows(d) || []).length) return;   // a restarted 야고비 has nothing in memory yet: keep the stored list
+      var meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null;
+      if (running(j) && meta && meta.kept && meta.st !== j.started) { redraw(false); return; }   // a new walk: the old list stays until it ends
+      save(d, j, j.players);
+      redraw(true);
+    });
+  }
+  function redraw(full) {
+    try {
+      if (S.view !== 'scout' || !S.data) return;
+      if (full) { Y.renderScout(S.data); return; }
+      var el = document.querySelector('.wd-strip'); if (!el) return;
+      var t = document.createElement('div'); t.innerHTML = strip(S.data); if (t.firstChild) el.replaceWith(t.firstChild);
+    } catch (e) { }
+  }
+  // Ask the DLL how far it is: every 3 s while the walk runs and the scouting room is open; the players every 25 s while
+  // new ones come in (the ranking fills as it goes) and once at the end.
+  function tick() {
+    var d = S.data; if (!d || S.view !== 'scout') { stopPoll(); return; }
+    W.getAt = Date.now();
+    api('').then(function (j) {
+      if (!j) { if (++W.err > 5) stopPoll(); return; }
+      W.err = 0; var was = W.j; W.j = j;
+      var stored = Y.scWorldMeta ? Y.scWorldMeta(d) : null;
+      if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!stored || stored.at !== j.at || stored.kept !== j.kept) && W.plKept !== j.kept) {
+        fetchPlayers(d);
+        if (was && running(was) && j.state === 'done') Y.toast('🌍', '전체 선수를 다 훑었어요', '리그 ' + j.leagues + '개 · ' + j.seen + '명 중 후보 ' + j.kept + '명이 추천에 들어갔어요', 'info');
+      } else if (running(j) && j.kept > 0 && j.kept !== W.plKept && Date.now() - W.plAt > 25000) fetchPlayers(d);
+      if (!running(j)) stopPoll();
+      redraw(false);
+    });
+  }
+  function startPoll() { if (W.poll) return; W.poll = setInterval(tick, 3000); }
+  function stopPoll() { if (W.poll) { clearInterval(W.poll); W.poll = null; } }
+
+  function go(d) {
+    if (live(d)) return;
+    W.askAt = Date.now();
+    var maxAge = 34;
+    api('go=1&scope=' + scope() + '&age=' + maxAge + '&c=' + encodeURIComponent(key(d)), true).then(function (j) { if (j) W.j = j; redraw(false); startPoll(); });
+  }
+  function stop() { api('stop=1', true).then(function (j) { if (j) W.j = j; redraw(false); tick(); }); }
+
+  function pct(j) { return Math.max(0, Math.min(100, Math.round(j.pct || 0))); }
+  function why(w) { return w === 'slow' ? 'FM이 느려져서 스스로 멈췄어요 (멈춤 지킴이)' : w === 'user' ? '멈췄어요' : w === 'noleague' ? 'FM에서 리그 목록을 못 읽었어요' : w === 'match' ? '경기 중이라 쉬는 중이에요' : w === 'busy' ? 'FM이 날짜를 진행 중이라 쉬는 중이에요' : w === 'away' ? '야고비 창이 열려 있을 때만 읽어요' : w === 'nowatch' ? '경기 감지가 꺼져 있어서 쉬는 중이에요 (경기 중엔 읽지 않으려고)' : '읽다가 문제가 생겼어요'; }
+  function scopeSel(j) {
+    var sc = scope();
+    return '<span class="seg small wd-scope" role="group" aria-label="훑을 범위"><button type="button" data-wdscope="nation" class="' + (sc === 'nation' ? 'on' : '') + '">우리 나라 리그</button><button type="button" data-wdscope="cont" class="' + (sc === 'cont' ? 'on' : '') + '">+ 대륙 주요 리그</button></span>';
+  }
+  var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위만 봐요. 능력치는 스카우트한 선수만 써요<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
+
+  function strip(d) {
+    var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
+    var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + TIP + '</p></div></div>') + '">ⓘ</span>';
+    if (j && running(j)) {
+      var p = pct(j), paused = j.state === 'pause' || isLive;
+      h = '<div class="wd-top"><b>🌍 전체 선수 훑는 중</b> <span class="wd-p">' + p + '%</span>' + info
+        + '<button type="button" class="ghost wd-btn" data-wdstop>멈추기</button></div>'
+        + '<div class="wd-bar" role="progressbar" aria-valuenow="' + p + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + p + '%"></i></div>'
+        + '<p class="wd-sub">' + (isLive ? '⏸ 경기 중이에요 · 경기 끝나면 이어서 읽어요' : paused ? '⏸ ' + esc(why(j.why)) + ' · FM이 한가해지면 이어서 읽어요' : j.state === 'list' || !j.leagues ? '리그 목록을 읽는 중…' : (j.cur ? '지금: <b>' + esc(j.cur) + '</b> · ' : '') + '리그 ' + (j.leaguesDone || 0) + '/' + (j.leagues || 0) + ' · 본 선수 ' + (j.seen || 0) + '명 · 후보 ' + (j.kept || 0) + '명') + '</p>';
+    } else if (j && (j.state === 'stop' || j.state === 'fail') && j.why !== 'user') {
+      h = '<div class="wd-top"><b>🌍 ' + esc(why(j.why)) + '</b>' + info + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (j.why === 'slow' ? '천천히 이어서' : '다시 시도') + '</button></div>'
+        + '<p class="wd-sub">' + (j.kept ? '여기까지 찾은 후보 ' + j.kept + '명은 추천에 들어가 있어요 · ' : '') + (j.why === 'slow' ? '경기 화면이 아닐 때, FM을 잠시 멈춰 둔 채로 이어서 하면 좋아요' : '잠시 뒤 다시 눌러 주세요') + '</p>';
+    } else if (meta && meta.kept) {
+      var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
+      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명</span>' + info
+        + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
+        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '');
+    } else {
+      h = '<div class="wd-top"><b>🌍 전체 선수에서도 찾기</b>' + info + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : '훑기 시작') + '</button></span></div>'
+        + '<p class="wd-sub">지금 추천은 FM에서 본 선수(영입 명단·검색·스카우트 보고) 안에서만 골라요. 누르면 FM의 리그를 나눠 읽어 다른 선수도 넣어요 · 몇 분 걸려요</p>';
+    }
+    return '<div class="wd-strip' + (j && running(j) ? ' run' : '') + '">' + h + '</div>';
+  }
+
+  function bar(d) {
+    try {
+      // one look at the DLL when the room opens (at most every 5 s); polling only while a walk runs
+      if (Date.now() - W.getAt > 5000) { W.getAt = Date.now(); api('').then(function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
+      return strip(d);
+    } catch (e) { return ''; }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-wdgo],[data-wdstop],[data-wdscope]') : null; if (!t || !S.data) return;
+    if (t.hasAttribute('data-wdgo')) { if (!t.disabled) go(S.data); }
+    else if (t.hasAttribute('data-wdstop')) stop();
+    else { try { localStorage.setItem('yagobi.world.scope', t.getAttribute('data-wdscope')); } catch (e2) { } redraw(false); }
+  });
+
+  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W } };
+})();

@@ -205,7 +205,7 @@
     if (kids.length) text.push('- 21세 이하로 뛰는 선수: ' + kids.map(function (p) { return p.name + ' ' + p.age + '세 평점 ' + (p.rating ? (+p.rating).toFixed(2) : '-'); }).join(', '));
     var sad = sq(d).filter(function (p) { return /Poor|Very Poor|Abysmal|나쁨/i.test(p.morale || ''); }).slice(0, 2);
     if (sad.length) text.push('- 사기가 낮은 선수: ' + sad.map(function (p) { return p.name; }).join(', '));
-    try { var wk = Y.dkCheck(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
+    try { var wk = (Y.dkUrgent || Y.dkCheck)(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
@@ -349,7 +349,7 @@
   function hash(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1000003; return h.toString(36); }
   var GEN = '{ "title": "한 줄 제목", "text": "본문 (문단 사이는 빈 줄)", "points": ["…"] }';
 
-  // ══ 🔬 the analyst after a match (경기 기록실 → 분석실) ══
+  // ══ 🔬 the analyst after a match (지난 경기 기록 → 분석실) ══
   function analysis(d, r, X) {
     if (!on(d) || !r) return '';
     var id = scId(d, 'analysis.' + String(r.date || '').slice(0, 10) + '.' + hash((r.home || '') + (r.away || '')), r.hs, r['as']);
@@ -407,7 +407,7 @@
   }
 
   // ══ 💬 비서와 대화 v2: free questions through the queue; the question picks the data drawers the coach reads ══
-  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
+  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 지난 경기 기록', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
   function n1(v, k) { return v == null || v === '' || !isFinite(+v) ? '-' : (+v).toFixed(k == null ? 1 : k); }
   var DRAWERS = [
     ['squad', '선수단', /선수|누구|폼|평점|사기|컨디션|체력|계약|주전|후보|벤치|로테|포지션|공격수|수비수|미드|골키퍼|키퍼|에이스|부진|잘하|못하|기용|선발|교체|훈련|능력|성장|팔|방출/, function (d) {

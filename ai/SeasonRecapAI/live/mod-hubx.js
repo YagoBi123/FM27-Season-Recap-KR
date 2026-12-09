@@ -9,11 +9,11 @@
   var Y = window.YG; if (!Y || !window.YG_IN) return;
   var H = window.YG_IN(), esc = H.esc, num = H.num;
   var CSS = '.hx{font-variant-numeric:tabular-nums}'
-    + '.hx-odds{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:10px 0 3px;background:var(--line)}.hx-odds i{display:block;height:100%}.hx-odds .w{background:#3fbf7f}.hx-odds .d{background:#8b95a5}.hx-odds .l{background:#e5604f}'
+    + '.hx-odds{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:10px 0 3px;background:var(--line)}.hx-odds i{display:block;height:100%}.hx-odds .w{background:var(--uic5_14_1, #3fbf7f)}.hx-odds .d{background:var(--uin27, #8b95a5)}.hx-odds .l{background:var(--uic1_13_2, #e5604f)}'
     + '.hx-ol{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.hx-ol b{color:var(--ink);font-weight:800}'
     + '.hx-stk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0 0}.hx-stk>div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 9px;min-width:0}'
     + '.hx-stk small{display:block;font-size:11.5px;color:var(--muted)}.hx-stk b{font-size:15px;font-weight:800;white-space:nowrap}.hx-stk em{font-style:normal;font-size:11.5px;color:var(--muted);margin-left:4px;white-space:nowrap}'
-    + '.hx-stk .w b{color:#3fbf7f}.hx-stk .l b{color:#e5604f}.hx-cap{font-size:12px;color:var(--muted);margin:9px 0 4px;display:flex;gap:8px;align-items:baseline}.hx-cap span{margin-left:auto;font-size:11.5px}'
+    + '.hx-stk .w b{color:var(--uic5_14_1, #3fbf7f)}.hx-stk .l b{color:var(--uic1_13_2, #e5604f)}.hx-cap{font-size:12px;color:var(--muted);margin:9px 0 4px;display:flex;gap:8px;align-items:baseline}.hx-cap span{margin-left:auto;font-size:11.5px}'
     + '.hx-fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px}.hx-fx>div{background:var(--soft);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:8px;padding:5px 8px;min-width:0;cursor:default}'
     + '.hx-fx small{display:block;font-size:11px;color:var(--muted);white-space:nowrap}.hx-fx b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-fx em{font-style:normal;font-size:11.5px;color:var(--muted)}'
     + '.hx-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}.hx-act .linkbtn{font-size:12px}'
@@ -21,13 +21,13 @@
     + '.hx-pt .z{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:5px 8px;min-width:0}.hx-pt .z small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hx-pt .z b{font-size:16px;font-weight:800}'
     + '.hx-pt .z i{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:3px;overflow:hidden}.hx-pt .z i u{display:block;height:100%;background:var(--zc)}'
     + '.hx-tb{width:100%;border-collapse:collapse;font-size:13px}.hx-tb th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:center;padding:4px 5px;border-bottom:1px solid var(--line)}.hx-tb td{text-align:center;padding:5px;border-bottom:1px solid var(--line);white-space:nowrap}'
-    + '.hx-tb th:first-child,.hx-tb td:first-child{text-align:left}.hx-tb tr.me td{background:rgba(224,49,43,.10);font-weight:800}.hx-tb .up{color:#3fbf7f}.hx-tb .dn{color:#e5604f}'
+    + '.hx-tb th:first-child,.hx-tb td:first-child{text-align:left}.hx-tb tr.me td{background:rgba(var(--uic1_12_2r, 224, 49, 43), .10);font-weight:800}.hx-tb .up{color:var(--uic5_14_1, #3fbf7f)}.hx-tb .dn{color:var(--uic1_13_2, #e5604f)}'
     + '.hx-k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.hx-k4>div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:5px 8px;min-width:0}.hx-k4 small{display:block;font-size:11px;color:var(--muted);white-space:nowrap}.hx-k4 b{font-size:15px;font-weight:800}.hx-k4 em{display:block;font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.hx-sq{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}.hx-sq i{display:inline-flex;width:19px;height:19px;border-radius:4px;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:11px;font-weight:800}.hx-sq .W{background:#1d9152}.hx-sq .D{background:#6b7a90}.hx-sq .L{background:#c8352a}'
+    + '.hx-sq{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}.hx-sq i{display:inline-flex;width:19px;height:19px;border-radius:4px;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:11px;font-weight:800}.hx-sq .W{background:var(--uic5_12_1, #1d9152)}.hx-sq .D{background:var(--uin23, #6b7a90)}.hx-sq .L{background:var(--uic1_11_2, #c8352a)}'
     + '.hx-tn{display:flex;align-items:center;gap:8px;margin-bottom:4px}.hx-tn b{font-size:14.5px}.hx-tn .pl{margin-left:auto;font-size:11.5px;color:var(--muted)}'
     + '@media(max-width:560px){.hx-pt{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-pt .lk{grid-column:1/-1}.hx-k4{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   function css() { if (document.getElementById('hx-css')) return; var s = document.createElement('style'); s.id = 'hx-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function pc(p) { return p >= 0.995 ? '99%+' : p > 0 && p < 0.005 ? '<1%' : Math.round(p * 100) + '%'; }
+  function pc(p) { return H.pctText(p); }   // cons-pct-v1: one percent format
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function md(s) { var m = String(s || '').match(/\d{4}-(\d\d)-(\d\d)/); return m ? (+m[1]) + '.' + (+m[2]) : ''; }
   var O = { stake: {} };
@@ -41,20 +41,23 @@
     zs.sort(function (a, b) { var pa = me.zones[a], pb = me.zones[b]; return Math.min(pb, 1 - pb) - Math.min(pa, 1 - pa); });
     return zs[0] || '';
   }
+  // stake-slice-v1 (Fable final review 12-09: the first visit to 매치센터 froze 0.28 s, 1.4 s on a PC busy with FM): the three
+  //   what-if seasons (이기면 · 비기면 · 지면) ran back to back in one task. Now one per idle slice, so the window keeps answering.
   function runStake(d, g, k) {
-    var res = {};
-    try {
-      ['W', 'D', 'L'].forEach(function (r) {
-        var t = (d.table || []).map(function (x) { var y = {}; for (var q in x) y[q] = x[q]; return y; }), gf = r === 'W' ? 1 : 0, ga = r === 'L' ? 1 : 0;
-        t.forEach(function (x) { var mine = x.mine, opp = !mine && x.team === g.opp; if (!mine && !opp) return; var f = mine ? gf : ga, a = mine ? ga : gf; x.played = (+x.played || 0) + 1; x.gf = (+x.gf || 0) + f; x.ga = (+x.ga || 0) + a; x.gd = (+x.gd || 0) + f - a; x.points = (+x.points || 0) + (f > a ? 3 : f === a ? 1 : 0); });
-        var st = {}; for (var q in d.status || {}) st[q] = d.status[q]; st.remaining = Math.max(0, (+st.remaining || 0) - 1);
-        var sim = H.simulate({ table: t, chart: d.chart, status: st, season: d.season }, 2000) || [];
-        res[r] = sim.filter(function (x) { return x.mine; })[0] || null;
-      });
-    } catch (e) { res = {}; }
-    O.stake[k] = res;
-    var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
-    if (el) el.outerHTML = stakeHtml(d, k);
+    var res = {}, left = ['W', 'D', 'L'];
+    O.stakeBusy = O.stakeBusy || {}; if (O.stakeBusy[k]) return; O.stakeBusy[k] = 1;
+    var later = function (f) { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 600 }); else setTimeout(f, 60); };
+    var done = function () {
+      delete O.stakeBusy[k]; O.stake[k] = res;
+      var el = document.querySelector('[data-hxstake="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
+      if (el) el.outerHTML = stakeHtml(d, k);
+    };
+    (function step() {
+      var r = left.shift();
+      if (!r) { done(); return; }
+      try { res[r] = H.whatIf(d, g.opp, g.home, r); } catch (e) { res = {}; done(); return; }   // cons-whatif-v1: one calculator
+      later(step);
+    })();
   }
   function stakeHtml(d, k) {
     var R = O.stake[k], me = ((H.getSim(d) || []).filter(function (x) { return x.mine; })[0]) || null;
@@ -75,13 +78,13 @@
       + '<div class="hx-ol"><span>승 <b>' + Math.round(o.win * 100) + '%</b></span><span>무 <b>' + Math.round(o.draw * 100) + '%</b></span><span>패 <b>' + Math.round(o.loss * 100) + '%</b></span></div>';
     if (g.league !== false && (d.table || []).length && d.status && d.status.remaining) {
       var k = stakeKey(d, g);
-      if (!O.stake[k]) { var go = function () { runStake(d, g, k); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); }
+      if (!O.stake[k] && !(O.stakeBusy && O.stakeBusy[k])) { var go = function () { runStake(d, g, k); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); }
       h += stakeHtml(d, k);
     }
     var F = N.slice(0, 5);
     if (F.length > 1) {
       var gap = days(F[0].date, F[1].date);
-      h += '<div class="hx-cap">앞으로 ' + F.length + '경기 · 색 = 우리 승리 확률<span>' + (gap != null && gap > 0 ? '다음 경기까지 ' + gap + '일' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
+      h += '<div class="hx-cap">앞으로 ' + F.length + '경기 · 색 = 우리 승리 확률<span>' + (gap != null && gap > 0 ? '그다음 경기는 ' + gap + '일 뒤' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
         var q = odds(d, x), w = q ? q.win : null, c = w == null ? 'var(--line)' : w >= 0.5 ? '#1d9152' : w >= 0.33 ? '#c9a106' : '#c8352a';
         var row = (d.table || []).filter(function (r) { return r.team === x.opp; })[0];
         return '<div style="--c:' + c + '" title="' + esc((x.comp || '') + (x.stage ? ' · ' + x.stage : '')) + '"><small>' + md(x.date) + ' · ' + (x.home ? '홈' : '원정') + '</small><b>' + esc(x.opp) + '</b><em>' + (row ? row.pos + '위 · ' : '') + (w != null ? '승 ' + Math.round(w * 100) + '%' : esc(x.comp || '')) + '</em></div>';

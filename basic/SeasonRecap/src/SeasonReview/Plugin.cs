@@ -91,8 +91,16 @@ namespace SeasonReview
             }
             PanelPositionText = Config.Bind("Panel", "PanelPosition", "Center",
                 "Where the panel appears: Center, TopLeft, TopRight, BottomLeft or BottomRight.");
-            PanelSizeText = Config.Bind("Panel", "PanelSize", "Large",
-                "Panel size: Large (a centred window over most of the screen, the default), Full (the whole game viewport) or Small (a compact window placed by PanelPosition).");
+            PanelSizeText = Config.Bind("Panel", "PanelSize", "Full",
+                "Panel size: Full (the whole game viewport, the default), Large (a centred window over most of the screen) or Small (a compact window placed by PanelPosition). The window button in the review switches Full and Large.");
+            // win-full-v1 (jacob 12-09 '화면 꽉 채우게'): installs still on the old default Large move to Full once
+            var sizeMovedFull = Config.Bind("Internal", "PanelSizeFullV6", false,
+                "Tracks the one-time move of the panel size default to Full. Leave this value unchanged.");
+            if (!sizeMovedFull.Value)
+            {
+                if (string.Equals((PanelSizeText.Value ?? "").Trim(), "Large", StringComparison.OrdinalIgnoreCase)) PanelSizeText.Value = "Full";
+                sizeMovedFull.Value = true;
+            }
             MidSeasonPopup = Config.Bind("Panel", "MidSeasonPopup", true,
                 "Open an interim review once at the midpoint of the season (1 January for seasons such as 2026/27, 1 July for calendar-year seasons). Requires AutoReport.");
             PanelArrowKeys = Config.Bind("Panel", "PanelArrowKeys", true,

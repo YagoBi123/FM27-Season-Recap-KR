@@ -30,7 +30,7 @@
 
   // ── what can be found ────────────────────────────────────
   var SETS = [['look', '🎨', '화면 · 테마 · 글자 크기'], ['match', '⚽', '경기 중 화면'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구 · 백업']];
-  var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '경기 기록실 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
+  var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '지난 경기 기록 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
   function screens() {
     var out = [], seen = {};
     [].forEach.call(document.querySelectorAll('#subs .sub[data-view]'), function (b) {
@@ -184,7 +184,7 @@
   function css() {
     if (document.getElementById('yf-css')) return;
     var s = document.createElement('style'); s.id = 'yf-css';
-    s.textContent = '.yf-ov{position:fixed;inset:0;z-index:9500;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(3,6,12,.55);backdrop-filter:blur(2px);animation:yfIn .12s ease-out}'
+    s.textContent = '.yf-ov{position:fixed;inset:0;z-index:9500;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(var(--uin5r, 3, 6, 12), .55);backdrop-filter:blur(2px);animation:yfIn .12s ease-out}'
       + '@keyframes yfIn{from{opacity:0}to{opacity:1}}'
       + '.yf-box{width:min(640px,calc(100vw - 32px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}'
       + '.yf-q{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:16px}'
@@ -202,7 +202,7 @@
       + '.yf-t small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yf-t mark{background:rgba(var(--acc-rgb),.28);color:inherit;border-radius:3px;padding:0 1px}'
       + '.yf-go{font-style:normal;font-size:12px;color:var(--muted);flex:none}'
-      + '.yf-pr{font-style:normal;font-size:12px;font-weight:800;color:#f2c14e;display:flex;align-items:center;gap:4px;flex:none}'
+      + '.yf-pr{font-style:normal;font-size:12px;font-weight:800;color:var(--uic3_17_1, #f2c14e);display:flex;align-items:center;gap:4px;flex:none}'
       + '.yf-empty{padding:26px 12px;text-align:center;color:var(--muted)}.yf-empty small{display:block;margin-top:4px;color:var(--faint)}'
       + '.yf-foot{display:flex;gap:14px;margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint)}.yf-foot span{display:flex;gap:4px;align-items:center}.yf-n{margin-left:auto}'
       + '.yf-btn{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:12.5px;font-weight:700}'
