@@ -66,7 +66,7 @@ body.v6 #v6rooms .sub.on { background: var(--gl-pill); color: #ffffff; box-shado
 body.v6 #v6rooms .sub.on :is(span, i, b, small) { color: #ffffff; }
 
 /* 숫자 = 가볍고 큼 */
-body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-weight: 300; letter-spacing: -.02em; }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-weight: 700; letter-spacing: -.02em; }
 
 /* 팝업 = 큰 유리판 */
 body.v6 :is(.tw-box, .st-box, .overlay-card) { border-radius: 26px; border: 1px solid var(--gl-hair); border-top-color: var(--gl-top); box-shadow: 0 40px 80px -30px rgba(40, 80, 220, .7), 0 0 0 1px rgba(0, 0, 0, .1); }

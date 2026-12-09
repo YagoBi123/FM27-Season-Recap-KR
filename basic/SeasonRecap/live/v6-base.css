@@ -512,3 +512,12 @@ body.v6 .paper .pp-subs>div>p{font-size:12.5px;line-height:1.4}
 body.v6 .paper .pp-subs span b{font-size:13.5px}
 @media (max-width:1100px){body.v6 .paper .pp-rate.pp-subs{columns:2}}
 @media (max-width:760px){body.v6 .paper .pp-rate,body.v6 .paper .pp-rate.pp-subs{columns:1}}
+
+/* fm-read-v1 (jacob 12-10 'FM24 스킨처럼 읽기 편하게'): FM-skin reading rhythm for every skin — panel title strip, compact zebra tables, flat panels */
+:where(body.v6 .view .card:not(.paper)) > h3:first-child {font-size:14px;font-weight:700;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--hair)}
+:where(body.v6 .view) th {padding:6px 8px;font-size:12px;font-weight:700;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+:where(body.v6 .view) td {padding:5px 8px;font-variant-numeric:tabular-nums}
+:where(body.v6 .view tbody tr:nth-child(even)) {background-color:color-mix(in srgb,var(--ink) 3%,transparent)}
+:where(body.v6 .view tbody tr.click:hover, body.v6 .view tbody tr[data-pid]:hover) {background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+body.v6 .view table .player :is(.face, .initials) {width:26px;height:26px} body.v6 .view table .player .initials {font-size:12px}
+body.v6 .view > .card.sfa + .leaders {margin-top:12px}

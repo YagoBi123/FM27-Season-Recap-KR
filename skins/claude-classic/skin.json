@@ -1,0 +1,57 @@
+{
+  "id": "claude-classic",
+  "name": "먹빛",
+  "author": "Claude",
+  "version": "1.1.0",
+  "description": "FM 스킨처럼 어두운 판 · 얇은 선 · 촘촘한 표, 읽기 편한 기본기",
+  "modes": {
+    "dark": {
+      "bg": "#121212",
+      "bg2": "#161616",
+      "panel": "#1c1c1c",
+      "soft": "#242424",
+      "line": "#2e2e2e",
+      "faint": "#8a8a8a",
+      "muted": "#b4b4b4",
+      "ink": "#ededed",
+      "accent": "#f2b134"
+    },
+    "black": {
+      "bg": "#080808",
+      "bg2": "#0d0d0d",
+      "panel": "#141414",
+      "soft": "#1c1c1c",
+      "line": "#282828",
+      "faint": "#868686",
+      "muted": "#b0b0b0",
+      "ink": "#ececec",
+      "accent": "#f2b134"
+    },
+    "light": {
+      "bg": "#e4e4e0",
+      "bg2": "#dcdcd8",
+      "panel": "#f6f6f3",
+      "soft": "#ebebe7",
+      "line": "#cbcbc6",
+      "faint": "#5c5c58",
+      "muted": "#3c3c39",
+      "ink": "#171716",
+      "accent": "#9a6400"
+    }
+  },
+  "accent": "#9a6400",
+  "hues": {
+    "green": "#3fb36b",
+    "red": "#e0594f",
+    "blue": "#4f97d9",
+    "yellow": "#e9b440"
+  },
+  "saturation": 0.85,
+  "status": {},
+  "layout": {
+    "radius": 0.3,
+    "density": 0.88,
+    "fontHead": "",
+    "fontNum": ""
+  }
+}
