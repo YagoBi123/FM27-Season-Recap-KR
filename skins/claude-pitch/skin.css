@@ -1,6 +1,6 @@
 /* 작전판 (Claude): 감독 작전판 느낌 — 아주 옅은 칸 눈금, 분필 같은 글자, 라임 강조, 각진 모서리.
    색은 skin.json 이 바꾸고, 여기선 눈금 · 숫자 정렬 · 키보드 위치 표시만 다듬어요. */
-:root { --pt-tick: #c3ef5c; --pt-grid: rgba(255, 255, 255, .026); }
+:root { --pt-tick: #c3ef5c; --pt-grid: rgba(255, 255, 255, .045); }
 html[data-theme="light"] { --pt-tick: #2e7a22; --pt-grid: rgba(20, 70, 35, .05); }
 
 /* 바탕에 옅은 작전판 눈금 (글자 뒤에서 거의 안 보일 만큼) */
@@ -88,8 +88,8 @@ body.v6 .view .kpi { border-radius: var(--r); border-top: 2px solid var(--line);
 .ypt-lines .ypt-ln { stroke: var(--pt-chalk); }
 
 /* ── 모양 v2 (Claude, GPT 1.1.0 위에 올림) (jacob 12-09 "색상 말고도 달라야"): 작전판 = 분필 점선 카드 · 선수 점 제목 · 밑줄 탭 · 점선 표 · 고정폭 숫자 ── */
-body.v6 :is(.card:not(.paper), .dk-card) { border: 1px dashed var(--pt-chalk2, rgba(240, 247, 242, .2)); box-shadow: none; }
-html[data-theme="light"] body.v6 :is(.card:not(.paper), .dk-card) { border-color: rgba(14, 28, 21, .24); }
+body.v6 :is(.card:not(.paper), .dk-card) { border: 1px dashed var(--pt-chalk2, rgba(240, 247, 242, .34)); box-shadow: none; }
+html[data-theme="light"] body.v6 :is(.card:not(.paper), .dk-card) { border-color: rgba(14, 28, 21, .36); }
 body.v6 .card:not(.paper) > h3, body.v6 .dk-card > h4 { font-weight: 800; letter-spacing: .05em; }
 body.v6 .card:not(.paper) h3::before { width: 8px; height: 8px; border-radius: 50%; background: var(--pt-tick); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-tick) 25%, transparent); }
 body.v6 .view table:not(.paper table) th { background: none; border-bottom: 2px solid var(--pt-tick); letter-spacing: .04em; }
@@ -121,4 +121,11 @@ body.v6 .sbh-nm { letter-spacing: .03em; }
 /* v3 안쪽 칸 (홈 큰 카드 속 작은 판들) = 분필 점선 */
 body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout) { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 2px; }
 /* Magnific 칠판 질감 (작게 줄인 것) 위에 옅은 눈금. 밝은 모드는 눈금만 */
-html:not([data-theme="light"]) #main { background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px), linear-gradient(rgba(8, 16, 12, .72), rgba(8, 16, 12, .72)), url("tex:tex-chalk.webp"); background-size: 32px 32px, 32px 32px, auto, auto; }
+html:not([data-theme="light"]) #main { background-image: linear-gradient(var(--pt-grid) 1px, transparent 1px), linear-gradient(90deg, var(--pt-grid) 1px, transparent 1px), linear-gradient(rgba(8, 16, 12, .6), rgba(8, 16, 12, .6)), url("tex:tex-chalk.webp"); background-size: 32px 32px, 32px 32px, auto, auto; }
+
+/* ── Fable 검수 12-09 ── */
+html[data-theme="light"] #main { background-color: #e3eee6; }
+body.v6 .view .card:not(.paper) > h3 > small { letter-spacing: 0; text-transform: none; font-weight: 400; }
+body.v6 .view .card:not(.paper) > h3 { flex-wrap: wrap; }
+.pgrid i { color: var(--ink); }
+body.v6 #v6how { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 2px; }

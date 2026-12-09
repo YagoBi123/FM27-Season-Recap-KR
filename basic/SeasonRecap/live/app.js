@@ -1203,7 +1203,7 @@
   // gpt-today-v1 (GPT 스킨 3종, jacob 12-09 "gpt는 문제없으면 그냥 적용"): GPT 매치데이 · 감독 브리핑 · 운영 콘솔 스킨을 고르면 홈 카드 순서만 바꿔요 (같은 카드 · 같은 데이터)
   function gptTodayTheme() {
     var id = document.documentElement.getAttribute('data-uiskin');
-    return /^gpt-today-(broadcast|briefing|console)$/.test(id || '') && v6On() ? id.slice(10) : '';
+    return v6On() ? (id === 'gpt-floodlight' ? 'broadcast' : '') : '';   // sk-five-v1: 중계석의 홈 배치 → 전광판
   }
   function arrangeGptToday(html, mode, cards) {
     if (!mode) return html;
@@ -4076,7 +4076,8 @@
   //   안전장치: 파일이 없거나 끝까지 안 읽히거나 글자 대비가 모자라면 기본으로 · 스킨을 켠 채 야고비가 시작을 못 끝내면 다음 시작에서 기본으로.
   var UISK = { id: '', main: !isMiniUrl() && !/[?&](overlay|note|mini|win)=/.test(location.search), t: 0 };
   function isMiniUrl() { return /[?&]mini=1/.test(location.search); }
-  function uiSkinWant() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
+  var UISK_GONE = { 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'claude-app': 'default', 'gpt-ember': 'default', 'gpt-paper': 'default', 'gpt-today-briefing': 'default' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
+  function uiSkinWant() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
   function uiSkinOff(id, why, keep) {
     var l = $('uiskinCss'); if (l) l.remove();
     if (document.documentElement.getAttribute('data-uiskin') === id) document.documentElement.removeAttribute('data-uiskin');
