@@ -2,7 +2,8 @@
    One strip on the scouting room (추천 순위 · 후보 풀). On the manager's press, the DLL walks the leagues FM has loaded
    (our league, our country's leagues, then - if asked - the top leagues of our continent), a few teams at a time, and keeps
    at most 1,000 candidates (/api/scout/world). Only values every FM screen shows anybody (age, position, club, season numbers,
-   contract end, FM's value range); never attributes or hidden values; never during a match; read only towards FM.
+   contract end, FM's value range, and the attributes FM itself shows - masking off; world-attr-v1); never hidden values;
+   never during a match; read only towards FM.
    The DLL's freeze guard makes the chunks smaller when FM stutters and stops the walk when it keeps stuttering.
    The kept candidates join the scouting pool as the 🌍 source (app.js scModel), so 오늘의 답 · 추천 순위 · 비서 추천 ·
    다음 시즌 준비판 '추천 보기' all use them. They are kept per career (careerKey 'scworld', compact rows) so a restart of
@@ -30,9 +31,18 @@
   // compact rows for the career store: [id, name, age, pos, club, clubId, nation, apps, starts, goals, assists, rating, minutes,
   // contract, valueMin, valueMax, inj, lvl, lg, wage]
   function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps || 0, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes || 0, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
+  // world-attr-v1: a man whose attributes FM shows (masking off) keeps them, one letter each (1–20 → A–T) in the order of 'ak'
+  var SK = ['sv', 'svp', 'xgp', 'hda', 'hdc', 'tka', 'tkc', 'int', 'prog', 'kp', 'pwon'];
+  function packA(p, ak) { if (!p.attrs) return null; var s = '', n = 0; ak.forEach(function (k) { var v = p.attrs[k]; if (v >= 1 && v <= 20) { s += String.fromCharCode(64 + Math.round(v)); n++; } else s += '_'; }); if (n < 8) return null;
+    // attr-range-v1: ranges FM shows (masking on) ride after '|', two letters per attribute (low, high), '__' when exact
+    if (p.arng && Object.keys(p.arng).length) s += '|' + ak.map(function (k) { var r = p.arng[k]; return r && r[0] >= 1 && r[1] <= 20 && r[0] < r[1] ? String.fromCharCode(64 + r[0]) + String.fromCharCode(64 + r[1]) : '__'; }).join('');
+    return s; }
   function save(d, j, players) {
-    var rows = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000).map(pack);
-    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: j.date || d.gameDate || null, n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, p: rows }); } catch (e) { }
+    var list = (players || []).filter(function (p) { return p && p.name; }).slice(0, 1000), ak = [], seen = {};
+    list.forEach(function (p) { if (p.attrs) Object.keys(p.attrs).forEach(function (k) { if (!seen[k]) { seen[k] = 1; ak.push(k); } }); });
+    // sl-all-v1 · stats-probe-v1: r[21] = on one of our 영입 명단, r[22] = visible season numbers in SK order (only when there are any)
+    var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } return r; });
+    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {
@@ -89,11 +99,34 @@
     var sc = scope();
     return '<span class="seg small wd-scope" role="group" aria-label="훑을 범위"><button type="button" data-wdscope="nation" class="' + (sc === 'nation' ? 'on' : '') + '">우리 나라 리그</button><button type="button" data-wdscope="cont" class="' + (sc === 'cont' ? 'on' : '') + '">+ 대륙 주요 리그</button></span>';
   }
-  var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위만 봐요. 능력치는 스카우트한 선수만 써요<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
+  var TIP = '<b>🌍 전체 선수 훑기</b><br>FM에 있는 리그를 팀 몇 개씩 나눠 읽어서, 영입 명단·스카우트 보고에 없는 선수도 추천에 넣어요.<br>· 우리 리그 → 우리 나라 리그 → (고르면) 같은 대륙 주요 리그 순서<br>· 나이·포지션·소속·이번 시즌 기록·계약·FM 몸값 범위를 봐요. 능력치는 FM이 보여 주는 만큼만 써요 (능력치 가림을 끈 세이브는 전원, 켠 세이브는 스카우트한 선수만)<br>· 경기 중·날짜 진행 중엔 쉬고, FM이 느려지면 더 천천히 읽다가 계속 느리면 스스로 멈춰요<br>· 후보는 점수 순으로 최대 1,000명만 남겨요';
 
+  // wd-filter-v1: narrow the 🌍 men in the ranking by age, nationality or league (영입 명단 men always stay)
+  function filt(d) {
+    var rows = Y.scWorldAll ? Y.scWorldAll(d) : null; if (!rows || !rows.length) return '';
+    var f = (Y.scWorldF && Y.scWorldF(d)) || {}, cnt = function (k) { var o = {}; rows.forEach(function (r) { if (r[k]) o[r[k]] = (o[r[k]] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, 40).map(function (x) { return [x, o[x]]; }); };
+    var sel = function (k, label, opts) { return '<select data-wdf="' + k + '" aria-label="' + label + '"><option value="">' + label + ': 전체</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(f[k] || '') === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
+    var on = f.age || f.nat || f.lg;
+    return '<div class="wd-f"><span class="wd-fl">🌍 후보 좁히기</span>' + sel('age', '나이', [[21, '21세 이하'], [24, '24세 이하'], [28, '28세 이하']])
+      + sel('nat', '국적', cnt('nation').map(function (x) { return [x[0], x[0] + ' (' + x[1] + ')']; })) + sel('lg', '리그', cnt('lg').map(function (x) { return [x[0], x[0] + ' (' + x[1] + ')']; }))
+      + (on ? '<button type="button" class="ghost sm" data-wdf-clear>모두 보기</button>' : '') + '</div>';
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-wdf]') : null; if (!t || !S.data) return;
+    var f = (Y.scWorldF && Y.scWorldF(S.data)) || {}, k = t.getAttribute('data-wdf'), v = t.value; if (v) f[k] = k === 'age' ? +v : v; else delete f[k];
+    if (Y.scWorldFSet) Y.scWorldFSet(S.data, f); Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest || !e.target.closest('[data-wdf-clear]') || !S.data) return;
+    if (Y.scWorldFSet) Y.scWorldFSet(S.data, null); Y.renderScout ? Y.renderScout(S.data) : Y.render && Y.render();
+  });
+  // sl-all-v1: FM's own 영입 명단 dropdown, as a count (PC probe7: '27명 (모든 명단)' read as if all lists held 27)
+  function slSum(d) { var L = d && d.shortlists; if (!L || L.length < 2) return ''; var n = 0; L.forEach(function (x) { var m = /(\d[\d,]*)/.exec(String(x[1] || '')); if (m) n += +m[1].replace(/,/g, ''); }); return ' · 영입 명단 ' + L.length + '개' + (n ? ' (' + n + '명)' : ''); }
   function strip(d) {
     var j = W.j, meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), h;
-    var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + TIP + '</p></div></div>') + '">ⓘ</span>';
+    // Fable 3차 (띠 글이 김: 27명 vs 111명): the strip keeps 후보 + 내 영입 명단; the attribute count and FM's list sizes go in the ⓘ
+    var ls = slSum(d).replace(/^ · /, ''), mx = meta ? [meta.att ? '능력치 보이는 선수 ' + meta.att + '명' : '', ls ? 'FM ' + ls + ' 중 이 후보에 든 선수 ' + (meta.sl || 0) + '명' : ''].filter(Boolean).map(esc).join('<br>') : '';
+    var info = '<span class="wd-i" tabindex="0" data-mctip="' + esc('<div class="mct"><div class="mct-b"><p class="a">' + (mx ? '<b>' + mx + '</b><br>' : '') + TIP + '</p></div></div>') + '">ⓘ</span>';
     if (j && running(j)) {
       var p = pct(j), paused = j.state === 'pause' || isLive;
       h = '<div class="wd-top"><b>🌍 전체 선수 훑는 중</b> <span class="wd-p">' + p + '%</span>' + info
@@ -105,9 +138,9 @@
         + '<p class="wd-sub">' + (j.kept ? '여기까지 찾은 후보 ' + j.kept + '명은 추천에 들어가 있어요 · ' : '') + (j.why === 'slow' ? '경기 화면이 아닐 때, FM을 잠시 멈춰 둔 채로 이어서 하면 좋아요' : '잠시 뒤 다시 눌러 주세요') + '</p>';
     } else if (meta && meta.kept) {
       var old = meta.age != null && meta.age > 30, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop';
-      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명</span>' + info
+      h = '<div class="wd-top"><b>🌍 전체 선수 ' + (meta.done ? '' : '일부 ') + '반영 중</b> <span class="wd-m">' + esc(meta.date ? Y.ymd(meta.date) : '') + ' 기준 · 리그 ' + meta.n + '개 · 후보 ' + meta.kept + '명' + (meta.sl ? ' (📋 내 영입 명단 ' + meta.sl + '명 포함)' : '') + '</span>' + info
         + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="' + (old ? '' : 'ghost ') + 'wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : cont ? '이어서 훑기' : '다시 훑기') + '</button></span></div>'
-        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '');
+        + (old ? '<p class="wd-sub warn">훑은 지 ' + meta.age + '일 지났어요 · 이적·기록이 바뀌었을 수 있어요</p>' : '') + filt(d);
     } else {
       h = '<div class="wd-top"><b>🌍 전체 선수에서도 찾기</b>' + info + '<span class="wd-r">' + scopeSel(j) + '<button type="button" class="wd-btn" data-wdgo' + (isLive ? ' disabled' : '') + '>' + (isLive ? '경기 끝나고' : '훑기 시작') + '</button></span></div>'
         + '<p class="wd-sub">지금 추천은 FM에서 본 선수(영입 명단·검색·스카우트 보고) 안에서만 골라요. 누르면 FM의 리그를 나눠 읽어 다른 선수도 넣어요 · 몇 분 걸려요</p>';
@@ -130,5 +163,8 @@
     else { try { localStorage.setItem('yagobi.world.scope', t.getAttribute('data-wdscope')); } catch (e2) { } redraw(false); }
   });
 
+  // dev tools (ranking dump, replay pack) live in dev/checks/scout-dev/mod-worlddev.js, never in the release; a test PC loads them with
+  // localStorage 'yagobi.dev.worlddev' = '1' (Fable 3차 #6)
+  try { if (localStorage.getItem('yagobi.dev.worlddev') === '1' && Y.loadMod) Y.loadMod('worlddev'); } catch (e) { }
   Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W } };
 })();

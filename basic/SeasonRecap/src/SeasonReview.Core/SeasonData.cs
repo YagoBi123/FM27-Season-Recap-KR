@@ -58,6 +58,8 @@ namespace SeasonReview
 
         /// <summary>Visible attributes (1-20) by name, e.g. "Finishing"; empty when the game gave none.</summary>
         public Dictionary<string, double> Attributes = new(StringComparer.Ordinal);
+        /// <summary>attr-range-v1: attributes FM shows as a range (masking on, not fully scouted) → [low, high]; null when all exact.</summary>
+        public Dictionary<string, int[]> AttrRange;
         /// <summary>The player-card rating this report gave (kept with the season's player history).</summary>
         public int? CardOverall;
 
@@ -107,6 +109,11 @@ namespace SeasonReview
         /// <summary>world-v1: the top of FM's public value range (TransferValueRangeMaxValue, never the hidden exact value); score only.</summary>
         public double? ValueSort;
         public bool? BeingScouted;
+        /// <summary>sc-stars-v1: FM's scout report for a focus-pool man (raw, see SeasonSpec.ScoutStarValues); null when the game gave none.</summary>
+        public Dictionary<string, string> ScoutStars;
+        /// <summary>sl-all-v1: FM ticks him as on one of our 영입 명단 (🌍 walk). stats-probe-v1: his visible season numbers (🌍 walk).</summary>
+        public bool? Shortlisted;
+        public Dictionary<string, double> WorldStats;
         /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
         public bool? Injured;
         public string InjuryText;
@@ -316,6 +323,8 @@ namespace SeasonReview
         public List<PlayerSeason> YouthPlayers = new();
         /// <summary>v5.2: the manager's shortlist and the club's captains.</summary>
         public List<PlayerSeason> Shortlist = new();
+        /// <summary>sl-all-v1: every 영입 명단 as FM's dropdown lists it (name, count text).</summary>
+        public List<(string Name, string Count, bool Default)> Shortlists = new();
         /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
         public List<PlayerSeason> SearchList = new(), ScoutedList = new();
         /// <summary>v5.13: the last fixture with its match stats, as read (the dashboard's match report).</summary>
@@ -936,6 +945,7 @@ namespace SeasonReview
                         ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
                         NationName = Text(p.Get("Nation.Name")),
                         Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
                     };
                     // v5.12: season numbers, contract and division for the scouting desk (each optional).
                     try
@@ -953,6 +963,14 @@ namespace SeasonReview
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
                     if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
+                    if (byId)
+                        try
+                        {
+                            if (Text(p.Get("IsShortlisted")) is string isl) player.Shortlisted = isl == "1" || isl.Equals("true", StringComparison.OrdinalIgnoreCase);
+                            foreach (var (prop, key) in SeasonSpec.WorldStats)
+                                if (Number(p.Get(prop + ".PropertyValue")) is double sv && !double.IsNaN(sv)) (player.WorldStats ??= new Dictionary<string, double>())[key] = Math.Round(sv, 2);
+                        }
+                        catch (Exception) { /* optional */ }
                     try
                     {
                         player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));
@@ -963,6 +981,13 @@ namespace SeasonReview
                     {
                         player.Injured = Text(p.Get("IsInjured")) is string inj ? inj == "1" || inj.Equals("true", StringComparison.OrdinalIgnoreCase) : (bool?)null;
                         if (player.Injured == true) { player.InjuryText = Text(p.Get("CurrentInjury.InjuryDescription")); player.InjuryDays = Int(p.Get("CurrentInjury.InjuryReturnDays")); }
+                    }
+                    catch (Exception) { /* optional */ }
+                    try
+                    {
+                        if (focus)
+                            foreach (var k in SeasonSpec.ScoutStarValues)
+                                if (Text(p.Get(k)) is string sv && sv.Length > 0 && sv.Length < 80) (player.ScoutStars ??= new Dictionary<string, string>())[k.Replace("PlayerReportForContextTeam.", "")] = sv;
                     }
                     catch (Exception) { /* optional */ }
                     player.Focus = focus;
@@ -1047,6 +1072,7 @@ namespace SeasonReview
                         Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                         ContractEnd = Date(p.Get("FullContract.EndDate")),
                         Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
                         YouthTeam = label,
                     };
                     ReadYouthFields(p, player);
@@ -1086,6 +1112,7 @@ namespace SeasonReview
                 foreach (var root in r.Items(SeasonSpec.ShortlistRoot))
                 {
                     ReadScoutItems(root.Items(SeasonSpec.ShortlistCtx), data.Shortlist, SeasonSpec.ShortlistMax);
+                    try { foreach (var sl in root.Items(SeasonSpec.ShortlistsAll)) if (Text(sl.Get("DisplayString")) is string sn) data.Shortlists.Add((sn, Text(sl.Get("CountString")), Text(sl.Get("IsDefault")) is string dd && (dd == "1" || dd.Equals("true", StringComparison.OrdinalIgnoreCase)))); } catch (Exception) { /* optional */ }
                     // v5.19.2: one line per session for the probe when the game says the shortlist has players but none came back.
                     var want = Int(root.Get("Manager.HumanShortlistPersonCount"));
                     if (data.Shortlist.Count == 0 && want > 0 && !_shortlistWarned)

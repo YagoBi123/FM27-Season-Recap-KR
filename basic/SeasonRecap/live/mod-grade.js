@@ -108,7 +108,7 @@
     var obn = ob ? esc(Y.lastName ? Y.lastName(ob.x.name) : ob.x.name) : '';
     var pc = function (g) { return ((g - 20) / 60 * 100).toFixed(1); };
     var fv = G.fvLo === G.fvHi ? String(G.fvHi) : G.fvLo + '–' + G.fvHi;
-    var kpi = '<div class="ygr-kpi"><span><small>종합 (OFP)</small><b class="a">' + G.ofp + '</b><em>' + scaleWord(G.ofp) + '</em></span>'
+    var kpi = '<div class="ygr-kpi"><span><small>종합 (OFP)</small><b class="a">' + G.ofp + '</b><em>' + scaleWord(G.ofp) + (pl.attrR ? ' · 추정 (FM 범위)' : '') + '</em></span>'
       + '<span><small>장래 (FV)</small><b>' + fv + '</b><em>' + (pl.age != null && pl.age <= 23 ? pl.age + '세 · 성장 여지' : pl.age != null && pl.age >= 30 ? pl.age + '세 · 유지 또는 하락' : '지금과 비슷') + '</em></span>'
       + '<span><small>최고 도구</small><b>' + G.top.now + '</b><em>' + esc(G.top.name) + '</em></span>'
       + (st ? '<span class="ygr-st1"><small>우리 주전 ' + obn + (st.at ? ' (' + esc(st.at) + ')' : '') + '보다</small><b class="' + (st.up >= 3 ? 'up' : st.up <= -3 ? 'dn' : '') + '">' + (Math.abs(st.up) < 1 ? '비슷' : (st.up > 0 ? '+' : '') + st.up) + '</b><em>역할 적합도 · 목록 · 노트와 같은 숫자</em></span>'

@@ -60,6 +60,30 @@ namespace SeasonReview
             return values;
         }
 
+        /// <summary>attr-range-v1 (PC mask check 12-09: on a masking-ON save FM gives '13-17'; <see cref="Read"/> keeps the midpoint for
+        /// sorting): the ranges themselves, so the page can show them as ranges and mark grades as 추정. Null when every value is exact.</summary>
+        public static Dictionary<string, int[]> ReadRanges(Func<string, string> get)
+        {
+            Dictionary<string, int[]> o = null;
+            foreach (var name in All)
+            {
+                string text = get(name);
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                var numbers = new List<int>();
+                var digits = "";
+                foreach (char c in text + " ")
+                {
+                    if (char.IsDigit(c)) { digits += c; continue; }
+                    if (digits.Length > 0 && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) numbers.Add(n);
+                    digits = "";
+                }
+                if (numbers.Count != 2) continue;
+                int lo = Math.Min(numbers[0], numbers[1]), hi = Math.Max(numbers[0], numbers[1]);
+                if (lo >= 1 && hi <= 20 && lo < hi) (o ??= new Dictionary<string, int[]>(StringComparer.Ordinal))[name] = new[] { lo, hi };
+            }
+            return o;
+        }
+
         /// <summary>One attribute (1-20) on the card scale.</summary>
         public static int CardValue(double attribute) => (int)Math.Round(Math.Max(20, Math.Min(97, 25 + attribute * 3.6)));
 

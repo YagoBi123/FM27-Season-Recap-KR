@@ -75,6 +75,11 @@ namespace SeasonReview
         private static readonly Dictionary<string, Row> KeptByName = new(StringComparer.Ordinal);
         private static string _json;
         private static int _jsonVer = -1;
+        /// <summary>world-attr-v1: 0 = still finding out, 1 = this save shows attributes (masking off / well known), -1 = it shows almost
+        /// none (masking on): the rest of the walk stays light. Decided on the first <see cref="AttrProbe"/> players.</summary>
+        private static int _attrs, _attrSeen, _attrHit;
+        public const int AttrProbe = 150;
+        public static bool AttrsWanted { get { lock (Gate) return _attrs >= 0; } }
 
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) };
 
@@ -93,7 +98,7 @@ namespace SeasonReview
                 if (same) { _state = "scan"; _wantChunk = true; _nextAt = DateTime.UtcNow; return; } // carry on where it stopped
                 _career = career;
                 _comps = new List<Comp>(); _ci = 0; _chunks = 0; _slowChunks = 0; _worstMs = 0; _sumMs = 0; _sumChunkMs = 0; _seen = 0;
-                Kept.Clear(); KeptByName.Clear(); _ver++;
+                Kept.Clear(); KeptByName.Clear(); _ver++; _attrs = 0; _attrSeen = 0; _attrHit = 0;
                 _state = "list"; _wantList = true; _wantChunk = false; _startedAt = DateTime.UtcNow; _doneAt = default; _nextAt = DateTime.UtcNow;
             }
         }
@@ -185,9 +190,12 @@ namespace SeasonReview
                 else if (c.teams < 0 && teamsRead < _take) c.over = true;
                 foreach (var p in players ?? new List<LiveSnapshot.ScoutFull>())
                 {
+                    if (_attrs == 0) { _attrSeen++; if (p != null && p.attrs != null) _attrHit++; }
+                    if (_attrs < 0 && p != null) p.attrs = null;
                     _seen++; c.players++;
                     Consider(p, c);
                 }
+                if (_attrs == 0 && _attrSeen >= AttrProbe) _attrs = _attrHit * 5 >= _attrSeen ? 1 : -1;   // under one in five shown → masking on
                 // freeze guard: slower chunk → fewer teams per chunk and a longer pause; slow again and again → stop
                 bool slow = worstFrameMs > SlowFrameMs;
                 if (slow) { _slowChunks++; _slowRun++; _take = Math.Max(1, _take / 2); }
@@ -238,11 +246,11 @@ namespace SeasonReview
         private static void Consider(LiveSnapshot.ScoutFull p, Comp c)
         {
             if (p == null || string.IsNullOrEmpty(p.name)) return;
-            if (p.age > 0 && p.age > _maxAge) return;
+            if (p.age > 0 && p.age > (p.sl == true ? 34 : _maxAge)) return;   // sl-all-v1: a man on our 영입 명단 is kept up to 34
             if (_ownClubId != null && p.clubId == _ownClubId) return;
             double lvl = _ownRep > 0 && c.rep > 0 ? Math.Max(0.3, Math.Min(2.0, (double)c.rep / _ownRep)) : 1.0;
             p.lvl = Math.Round(lvl, 2); p.lg = c.name; p.world = true;
-            var row = new Row { p = p, score = Score(p, lvl), bucket = Bucket(p.pos) };
+            var row = new Row { p = p, score = Score(p, lvl) + (p.sl == true ? 1000 : 0), bucket = Bucket(p.pos) };   // sl-all-v1: never trimmed
             p.vsort = null;   // used for the score only, not sent to the page
             if (p.id is long id)
             {
@@ -316,7 +324,7 @@ namespace SeasonReview
                     + ",\"avgMs\":" + (_chunks > 0 ? Math.Round(_sumMs / _chunks, 1) : 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"chunkMs\":" + (_chunks > 0 ? Math.Round(_sumChunkMs / _chunks) : 0).ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"at\":" + (_doneAt == default ? 0 : (long)(_doneAt - DateTime.UnixEpoch).TotalMilliseconds)
-                    + ",\"started\":" + (_startedAt == default ? 0 : (long)(_startedAt - DateTime.UnixEpoch).TotalMilliseconds)
+                    + ",\"attrs\":" + _attrs + ",\"started\":" + (_startedAt == default ? 0 : (long)(_startedAt - DateTime.UnixEpoch).TotalMilliseconds)
                     + ",\"date\":" + JsonSerializer.Serialize(_gameDate, Options) + ",\"c\":" + JsonSerializer.Serialize(_career, Options)
                     + ",\"list\":" + JsonSerializer.Serialize(_comps.Select(c => new object[] { c.name, c.nation, c.rep, c.teams, c.done, c.players, c.over ? 1 : 0 }).ToList(), Options);
                 if (!players) return head + "}";
