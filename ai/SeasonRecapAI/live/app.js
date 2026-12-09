@@ -2263,7 +2263,9 @@
     if (state.simKey === key) return state.sim;
     var n = (d.table || []).length || 20, games = (d.chart && d.chart.length) || (n - 1) * 2;
     var runs = 10000;
-    try { state.sim = simulate(d, runs); } catch (e) { state.sim = null; }
+    // sim-why-v1 (PC 181 Venezia: 기록실 › 시즌 현황 blank but for the empty card): say once why there is no forecast
+    try { state.sim = simulate(d, runs); } catch (e) { state.sim = null; diagError('simulate', e); }
+    if (!state.sim && !state.simWhy) { state.simWhy = 1; try { var t0 = d.table || [], mn = t0.filter(function (r) { return r.mine; })[0]; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[predict] no forecast: table ' + t0.length + ' · mine ' + (mn ? mn.played + 'g' : 'none') + ' · remaining ' + ((d.status || {}).remaining) + ' · chart ' + ((d.chart && d.chart.length) || 0) + ' · strengths ' + (strengths(d) ? 'ok' : 'none') }).catch(function () { }); } catch (e2) { } }
     state.simRuns = runs;
     state.simKey = key;
     return state.sim;
@@ -2326,7 +2328,10 @@
     var matchSide = v6On() ? '' : fixtureOdds(d, st);
     html += '<div class="cols"><div class="stack">';
     if (!sim) {
-      v.innerHTML = html + matchSide + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>';
+      v.innerHTML = html + matchSide + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>'
+        // sim-why-v1: under 6 the left column is empty, so the pieces that don't need the forecast still show below
+        + (v6On() ? '<div class="cols" style="margin-top:14px"><div class="stack">' + modPiece('insight', 'outlook', [d]) + '</div><div class="stack">' + modPiece('deep', 'pace', [d]) + '</div></div>'
+          + '<div style="margin-top:14px">' + modPiece('mlb', 'season', [d]) + '</div>' : '');
       return;
     }
     var me = sim.filter(function (r) { return r.mine; })[0];
