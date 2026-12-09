@@ -17858,9 +17858,9 @@
     var nx = coachNextGame(d, m);
     /* next-plan-v1 (노로 12-09: '다음 경기 7일 남아서 온힘 / 3일 뒤라 체력 안배' was small talk that rarely came): real advice tied to the sub window */
     try { if (nx && nx.opp && min >= 55 && min <= 80 && Math.abs(diff) <= 1) { var nOpp = esc(nx.opp);
-      if (nx.dd >= 1 && nx.dd <= 4) { var svOne = mine.filter(function (p) { return p.cond != null && p.cond <= 82 && pos(p, true) !== 'GK'; }).sort(function (a, b) { return a.cond - b.cond; })[0];
-        add('save', 62, 'warn', '체력 안배', '다음 경기가 ' + nx.dd + '일 뒤 ' + nOpp + '전이에요. ' + (svOne ? esc(lastName(svOne.name)) + '(체력 ' + svOne.cond + '%)부터 ' : '많이 뛴 주전부터 ') + '70분 전에 빼서 쉬게 해요.', '다음 경기 ' + nx.dd + '일 뒤. 주전 일찍 빼기.', ['다음 · ' + nOpp + ' ' + nx.dd + '일 뒤'].concat(svOne ? ['체력 ' + svOne.cond + '%'] : [])); }
-      else if (nx.dd >= 6 && diff <= 0 && min >= 60) add('fresh', 58, 'good', '다 쏟을 때', '다음 경기는 ' + nx.dd + '일 뒤예요. 오늘은 체력을 아낄 필요가 없어요. 압박을 올려서 다 쏟아붓고, 지친 선수만 바꿔 줘요.', '다음 경기 ' + nx.dd + '일 뒤. 오늘 다 쏟기.', ['다음 · ' + nOpp + ' ' + nx.dd + '일 뒤']); } } catch (e) { }
+      if (nx.dd >= 1 && nx.dd <= 4 && min <= 70) { var svOne = mine.filter(function (p) { return p.cond != null && p.cond <= 82 && pos(p, true) !== 'GK'; }).sort(function (a, b) { return a.cond - b.cond; })[0];
+        add('save', 62, 'warn', '체력 안배', '다음 경기가 ' + nx.dd + '일 뒤 ' + nOpp + '전이에요. ' + (svOne ? esc(lastName(svOne.name)) + '(체력 ' + svOne.cond + '%)부터 ' : '많이 뛴 주전부터 ') + (min < 65 ? '70분 전에 ' : '지금 ') + '빼서 쉬게 해요.', '다음 경기 ' + nx.dd + '일 뒤. 주전 일찍 빼기.', ['다음 · ' + nOpp + ' ' + nx.dd + '일 뒤'].concat(svOne ? ['체력 ' + svOne.cond + '%'] : [])); }
+      else if (nx.dd >= 6 && nx.dd <= 14 && diff <= 0 && min >= 60 && !((mh ? m.hMen : m.aMen) || []).some(function (p) { return p && p.red; })) add('fresh', 58, 'good', '다 쏟을 때', '다음 경기는 ' + nx.dd + '일 뒤예요. 오늘은 체력을 아낄 필요가 없어요. 압박을 올려서 다 쏟아붓고, 지친 선수만 바꿔 줘요.', '다음 경기 ' + nx.dd + '일 뒤. 오늘 다 쏟기.', ['다음 · ' + nOpp + ' ' + nx.dd + '일 뒤']); } } catch (e) { }
     if (nx && diff >= 2 && min >= 60 && nx.dd >= 1 && nx.dd <= 4) {
       var tiredOne = mine.filter(function (p) { return p.cond != null && p.cond <= 82 && pos(p, true) !== 'GK'; }).sort(function (a, b) { return a.cond - b.cond; })[0];
       add('rest', 66, 'good', '주전 아끼기', diff + '골 차로 앞서 있고 다음 경기가 ' + nx.dd + '일 뒤(' + esc(nx.opp || '') + ')예요. ' + (tiredOne ? esc(lastName(tiredOne.name)) + '(체력 ' + tiredOne.cond + '%)부터 ' : '많이 뛴 주전부터 ') + '빼서 쉬게 하죠.', '다음 경기 ' + nx.dd + '일 뒤. 주전 빼기.', ['다음 · ' + esc(nx.opp || '') + ' ' + nx.dd + '일 뒤'].concat(tiredOne ? ['체력 ' + tiredOne.cond + '%'] : []));
@@ -17895,7 +17895,7 @@
       add('chase2', sl2 ? 88 : 82, 'bad', '⚡ 총공세', '한 골 차로 ' + min + '분이에요. 이제 "극단적 공격형"' + lgF + '으로 올리고, 크로스를 더 자주 넣게 하고, 수비수 한 명을 공격수로 바꾸는 승부수를 추천해요.' + (sl2 ? sl2.t : ''), '⚡ 총공세. 극단적 공격형.' + (sl2 ? sl2.s : ''), [min + "'", us + '-' + ts]); }
     else if (diff === -1 && min >= 60) { var sl3 = subLine(['M', 'DM', 'A'], ['A', 'F'], min >= 75 ? '지금' : '지금 (75분 전에)');
       add(min >= 75 ? 'chase75' : 'chase', min >= 75 ? 84 : 72, 'bad', '⚡ 따라갈 때', '한 골 지고 ' + min + '분이에요. ⚡ 따라갈 때 기어로 바꿔요: ' + lgM + lgF + ', 풀백 공격 가담. 극단적 공격형은 85분부터예요.' + (sl3 ? sl3.t : ''), '⚡ 따라갈 때: ' + LGx.mind + ' · 풀백 가담.' + (sl3 ? sl3.s : ''), [us + '-' + ts]); }
-    else if (diff === 1 && min >= 60 && min < 75) add('lead60', 50, 'good', '아직 그대로', '한 골 차로 앞서 있어요. 아직 내리기엔 일러요. 75분까지는 지금 전술 그대로 가고, 지친 선수만 바꿔 줘요. 75분에 🛡 지킬 때로 알려 드릴게요.', '75분까지 그대로 · 지친 선수만 교체.', [us + '-' + ts]);   /* lead60-v1 (audit 12-09): the mirror of chase0 */
+    else if (diff === 1 && min >= 60 && min < 75) add('lead60', 50, 'good', '아직 그대로', '한 골 차로 앞서 있어요. 아직 수비로 물러서기엔 일러요. 75분까지는 지금 전술 그대로 가고, 지친 선수만 바꿔 줘요. 75분에 🛡 지킬 때로 알려 드릴게요.', '75분까지 그대로 · 지친 선수만 교체.', [us + '-' + ts]);   /* lead60-v1 (audit 12-09): the mirror of chase0 */
     else if (diff === -1 && min >= 50) add('chase0', 46, 'bad', '추격 준비', '한 골 지고 있어요. 60분까지는 전술 그대로 두고, 공격 교체 한 장을 준비해요. 60분에 ⚡ 따라갈 때로 알려 드릴게요.', '60분까지 그대로 · 교체 준비.', [us + '-' + ts]);
     else if (diff === 0 && min >= 85 && ux != null && tx != null && ux >= tx) add('push85', 52, 'good', '⚡ 이길 경기', '비기고 있고 기회는 우리가 더 좋아요. 마지막 5분은 ⚡ 따라갈 때 기어(' + LGx.mind + ')로 승점 3점을 노려 볼 만해요.', '⚡ 마지막 5분 밀어붙이기.', ['xG ' + num(ux, 2) + ' : ' + num(tx, 2)]);
     else if (diff === 0 && min >= 72 && ux != null && tx != null && ux - tx >= 0.5) add('push', 50, 'good', '밀어붙이기', '기회는 우리가 더 좋아요(xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + '). 플레이 성향을 올려 승점 3점을 노려 볼 만해요.', '밀어붙일 때.', ['xG ' + num(ux, 2) + ' : ' + num(tx, 2)]);
@@ -17904,6 +17904,7 @@
     if (sh >= 6 && lng != null && lng / sh >= 0.5) { fired = true; add('long', 55, 'bad', '중거리만 때림', '슈팅 ' + sh + '개 중 ' + lng + '개가 중거리예요. "박스 안까지 공 운반"을 켜고 슈팅을 아끼게 해 주세요.', '중거리 ' + lng + '/' + sh + '. 박스 안으로.', ['중거리 ' + lng + '/' + sh]); }
     var sotB = g('ShotsOnTarget', 1); if (blk != null && (blk > sh || (sotB != null && blk > sh - sotB))) blk = null;   // blk-sane-v1 (PC 12-09 스토크 '6개 중 9개' · 볼턴 '6개 중 4개' with 6 of 7 on target): FM's block count is not ours to quote then
     if (sh >= 6 && blk != null && blk >= 4 && blk / sh >= 0.35) { fired = true; add('blocked', 58, 'bad', '상대 수비에 막힘', '슈팅 ' + sh + '개 중 ' + blk + '개가 수비수 몸에 막혔어요. 상대 수비가 잘 버티고 있어요. 폭을 넓혀 수비를 벌리고, 슈팅 전에 한 번 더 내주게 하죠.', '슈팅 ' + blk + '개 블록. 넓게 벌리기.', ['블록당함 ' + blk + '/' + sh]); }
+    if (!fired && sh != null && sh >= 8 && ux != null && ux / sh < 0.06 && min >= 30 && diff <= 0) { fired = true; add('farshots', 54, 'warn', '슈팅 질', '슈팅 ' + sh + '개에 기대 득점이 ' + num(ux, 2) + '뿐이에요. 중거리 슛을 줄이고 박스 안까지 끌고 들어가요.', '슈팅 ' + sh + ' · xG ' + num(ux, 2) + '. 박스 안으로.', ['슈팅 ' + sh, 'xG ' + num(ux, 2)]); }   /* farshots-v1 (audit 12-09) */
     if (!fired && sh >= 8 && sot != null && sot / sh <= 0.25) add('aim', 50, 'bad', '유효 슈팅 부족', '슈팅 ' + sh + '개 중 유효 슈팅이 ' + sot + '개뿐이에요. 무리한 슈팅이 많아요. 슈팅을 아끼고 더 좋은 자리를 만들게 해 주세요.', '유효 ' + sot + '/' + sh + '. 슈팅 아끼기.', ['유효 ' + sot + '/' + sh]);
     var ca = g('CrossAttempts', 1), cc = g('CrossesCompleted', 1);
     if (ca >= 10 && cc != null && cc / ca < 0.2) add('cross', 52, 'bad', '크로스가 안 맞음', '크로스 ' + ca + '개 중 ' + cc + '개만 연결됐어요. 낮은 크로스로 바꾸거나 중앙으로 풀어 가는 쪽이 나아요.', '크로스 ' + cc + '/' + ca + '. 낮게 또는 중앙.', ['크로스 ' + cc + '/' + ca]);
@@ -17923,7 +17924,6 @@
     if (aa >= 12 && aw / aa < 0.4) add('air', 44, 'bad', '공중볼 열세', '공중볼을 ' + pct(aw, aa) + '%밖에 못 따내요. 롱볼과 높은 크로스를 줄이고 짧게 풀어 가죠.', '공중볼 ' + pct(aw, aa) + '%. 짧게.', ['공중볼 ' + aw + '/' + aa]);
     // ── how we defend ──
     if (po != null && po <= 38 && so != null && sh != null && so - sh >= 5 && min >= 25) add('pinned', 56, 'bad', '밀리는 중', '계속 밀리고 있어요(점유율 ' + Math.round(po) + '%, 슈팅 ' + sh + ' 대 ' + so + '). 수비 라인을 내리고 역습으로 바꾸는 게 좋아요.', '밀림. 내리고 역습.', ['점유 ' + Math.round(po) + '%', '슈팅 ' + sh + ' : ' + so]);
-    if (sh != null && sh >= 8 && ux != null && ux / sh < 0.06 && min >= 30 && diff <= 0) add('farshots', 54, 'warn', '슈팅 질', '슈팅은 ' + sh + '개인데 기대 득점은 ' + num(ux, 2) + '뿐이에요. 먼 데서만 차고 있어요. 중거리 슛을 줄이고 박스 안까지 끌고 들어가게 해 주세요.', '슈팅 ' + sh + ' · xG ' + num(ux, 2) + '. 박스 안으로.', ['슈팅 ' + sh, 'xG ' + num(ux, 2)]);   /* farshots-v1 (audit 12-09) */
     if (osot >= 6) add('keeper', 57, 'bad', '골키퍼가 바쁨', '상대 유효 슈팅이 ' + osot + '개예요. 슈팅을 너무 쉽게 주고 있어요. 압박을 올려 슈팅 전에 끊거나 수비 간격을 좁혀 주세요.', '상대 유효 ' + osot + '. 간격 좁히기.', ['상대 유효 ' + osot]);
     var ta = g('TackleAttempts', 1), tc = g('TackleCompleted', 1);
     if (ta >= 10 && tc != null && tc / ta < 0.55) add('tackle', 45, 'bad', '태클 실패', '태클 성공률이 ' + pct(tc, ta) + '%예요. 덤비다가 벗겨지고 있어요. 태클을 신중하게(서서 수비) 하게 해 주세요.', '태클 ' + pct(tc, ta) + '%. 서서 수비.', ['태클 ' + tc + '/' + ta]);
@@ -18182,7 +18182,7 @@
     if (R.length >= 3) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : l >= 3 ? ', 오늘 끊어야죠.' : '.');
     if (me && op && me.pos && op.pos) t += op.pos + 4 <= me.pos ? ' 초반엔 라인 지키고 역습 노려요.' : me.pos + 4 <= op.pos ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.';
     else t += ' 초반 10분은 차분하게 가요.';
-    try { var kn = coachNextGame(d, m); if (kn && kn.opp && kn.dd >= 1) t += kn.dd <= 4 ? ' 다음 경기가 ' + kn.dd + '일 뒤 ' + esc(kn.opp) + '전이에요. 많이 뛰는 주전은 60분쯤부터 빼서 체력을 아껴요.' : kn.dd >= 6 ? ' 다음 경기는 ' + kn.dd + '일 뒤예요. 오늘은 체력을 다 쏟아도 돼요.' : ''; } catch (e) { }   /* next-plan-v1 */
+    try { var kn = coachNextGame(d, m); if (kn && kn.opp && kn.dd >= 1) t += kn.dd <= 4 ? ' 다음 경기가 ' + kn.dd + '일 뒤 ' + esc(kn.opp) + '전이에요. 많이 뛰는 주전은 70분 전에 빼서 체력을 아껴요.' : kn.dd >= 6 && kn.dd <= 14 ? ' 다음 경기는 ' + kn.dd + '일 뒤예요. 오늘은 체력을 다 쏟아도 돼요.' : ''; } catch (e) { }   /* next-plan-v1 */
     return coachEmo(coachVoice(t), ccSeed(mcId(m)));
   }
   function coachEarly(d, m, mh, min) {
