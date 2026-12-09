@@ -141,16 +141,19 @@
     // sc-dump-v2 (PC 12-09: the dump said 4-2-2-2 while the screen used '내 전술 3-4-3', and its order was scRank's, not the screen's):
     // the spots and the order are exactly the rank tab's; 'basis' is the formation the screen scores by, 'fmForm' FM's own.
     var fo = Y.scFormOf ? Y.scFormOf(d) : null, pitch = [].map.call(document.querySelectorAll('#view-scout .sc-slot[data-scslot]'), function (b) { return b.getAttribute('data-scslot'); });
-    var out = { v: 2, at: new Date().toISOString(), date: d.gameDate || null, club: d.club || null, basis: fo, basisName: (document.querySelector('#view-scout [data-scform] option:checked') || {}).textContent || null, fmForm: d.formation || null, pitch: pitch, rows: [] };
+    var out = { v: 2, at: new Date().toISOString(), date: d.gameDate || null, club: d.club || null, basis: fo, basisName: (document.querySelector('#view-scout [data-scform] option:checked') || {}).textContent || null, fmForm: d.formation || null, pitch: pitch, stages: [], rows: [] };
     var r1 = function (v) { return v == null ? null : Math.round(v * 10) / 10; };
     Y.scSlots(d).forEach(function (s) {
       var st = (s.st || []).map(function (p) { return p.name; }), sn = Y.scSlotName ? String(Y.scSlotName(d, s.k)).replace(/<[^>]+>/g, '') : s.k;
       ['now', 'future', 'resale'].forEach(function (pu) {
-        (Y.scShownOrder ? Y.scShownOrder(d, Y.scRank(d, s, pu) || [], pu) : Y.scRank(d, s, pu) || []).slice(0, n || 10).forEach(function (x, i) {
+        // sc-dump-v3 (GPT 6차 ①): loss per stage — ranked (spot + next door) → shown order (not old / over budget) → TOP 5 on screen
+        var rk = Y.scRank(d, s, pu) || [], so = Y.scShownOrder ? Y.scShownOrder(d, rk, pu) : rk;
+        out.stages.push({ slot: s.k, purpose: pu, ranked: rk.length, main: so.length, wb: so.filter(function (x) { return x.ev.wb; }).length, attrs: so.filter(function (x) { return !x.ev.wb; }).length, world: so.filter(function (x) { return x.pl.src && x.pl.src.world; }).length, near: so.filter(function (x) { return (x.ev.flags || []).some(function (f) { return f[0] === 'near'; }); }).length });
+        so.slice(0, n || 10).forEach(function (x, i) {
           var p = x.pl, e = x.ev, c = e.comps || {};
           out.rows.push({ slot: s.k, slotName: sn, group: s.group, purpose: pu, rank: i + 1, name: p.name, id: p.raw && p.raw.id || null, age: p.age || null, club: p.raw && p.raw.club || p.club || null, lg: p.lg || null, lvl: p.lvl == null ? null : r1(p.lvl),
             wb: e.wb ? 1 : 0, total: r1(e.total), pre: r1(e.pre), fit: r1(e.fit), comps: { fit: r1(c.fit), perf: r1(c.perf), grow: r1(c.grow), val: r1(c.val), safe: r1(c.safe) }, up: x.up, vs: x.vs ? x.vs.name : null, starters: st,
-            src: Object.keys(p.src || {}), rec: p.raw && p.raw.rec || null, stars: p.raw && p.raw.stars || null, best: p.raw && p.raw.scoutBest || null, worst: p.raw && p.raw.scoutWorst || null, attrAvg: Y.scAttrAvg ? r1(Y.scAttrAvg(p)) : null, vsFit: x.vs && x.up != null && e.fit != null ? r1(e.fit - x.up) : null, value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, CA: null, PA: null });
+            src: Object.keys(p.src || {}), rec: p.raw && p.raw.rec || null, stars: p.raw && p.raw.stars || null, best: p.raw && p.raw.scoutBest || null, worst: p.raw && p.raw.scoutWorst || null, attrAvg: Y.scAttrAvg ? r1(Y.scAttrAvg(p)) : null, vsFit: x.vs && x.up != null && e.fit != null ? r1(e.fit - x.up) : null, value: p.value == null ? null : p.value, minutes: p.minutes || 0, rating: p.rating == null ? null : p.rating, near: (e.flags || []).some(function (f) { return f[0] === 'near'; }) ? 1 : 0, world: p.src && p.src.world ? 1 : 0, CA: null, PA: null });
         });
       });
     });
