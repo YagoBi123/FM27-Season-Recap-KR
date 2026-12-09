@@ -20943,6 +20943,9 @@
       var D = state.data || d, lm = D.liveMatch && D.liveMatch.match, inMatch = !!(lm && !lm.done && !/^FullTime$/i.test(String(lm.period || '')) && (lm.live || lm.minute));
       var today = String(D.gameDate || '').slice(0, 10), mday = (D.next || []).some(function (x) { return x && x.date === today; }) && !(D.recent || []).some(function (x) { return x && x.date === today; });
       var busy = popBusy('.mon-ov');   // pop-gate-v1
+      // mon-ht-v1 (PC 노리치 원정 HT 0-2: '2027년 1월 정리' opened over the HT sheet): half-time, the HT sheet, a match FM still shows
+      // as on (even with the clock stopped or the live block a read behind) all count as in the match; they wait with no cap
+      try { if (!inMatch && (document.body.classList.contains('hts-on') || document.querySelector('.hts2') || matchOnNow() || (lm && !lm.done && /half|extra|penalt|shoot/i.test(String(lm.period || ''))) || (state.ftAt && Date.now() - state.ftAt < 120000))) inMatch = true; } catch (e5) { }
       if (inMatch || (mday && waitDay++ < 1800)) return setTimeout(wait, 2000);
       if (busy && tries++ < 300) return setTimeout(wait, 2000);
       state.monWait = false;

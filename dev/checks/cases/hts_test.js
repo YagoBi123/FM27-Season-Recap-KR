@@ -52,7 +52,7 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
     return out;
   });
   ok('H10', /따라가야/.test(X.chase) && !/(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/.test(X.chase) && !/순서가 중요/.test(X.chase), '0-1 · 슈팅/xG 밀림: 라인 내리기 없이 따라가는 법: ' + X.chase.slice(0, 220));
-  ok('H11', /(내리|낮춰|낮아요)/.test(X.two) && /버티기/.test(X.two), '0-2: 버티기 + 수비 정리 그대로: ' + X.two.slice(0, 160));
+  ok('H11', /박스 앞에 세워/.test(X.two) && /버티기/.test(X.two) && !/(수비 라인|압박 기준선)[^.]*(내리|낮춰|내려)/.test(X.two), '0-2: 버티기 + 라인은 그대로 · 박스 앞 한 명 (ht-chase-v2): ' + X.two.slice(0, 160));
   ok('H7', X.subs.length === 2 && X.subs.indexOf('Henriksson>Borodji') >= 0 && !X.subs.some(s => /Henriksson>Fevrier/.test(s)), '같은 자리 벤치 선수가 먼저: ' + X.subs.join(', '));
   ok('H8', /10명이지만 한 골이 필요해요/.test(X.tip) && /공격수는 빼지 말고/.test(X.tip) && /10명으로 싸워요/.test(X.tipLead) && /지키는 게 먼저/.test(X.tipLead), '10명: 지고 있으면 "' + X.tip.slice(0, 40) + '…", 이기고 있으면 "' + X.tipLead.slice(0, 30) + '…"');
   ok('H9', !X.none && /60분쯤 공격 카드를 준비해요/.test(X.sub), '퇴장 뒤 지는 중: 교체 카드가 "' + X.sub.slice(0, 70) + '"');

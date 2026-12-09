@@ -77,7 +77,10 @@
     // pressing line a notch' from shots/xG against): one goal down the late-gear table chases, so a defensive tip says how to chase
     // without leaving the back open, never 'go deeper' (two down = 🧊 버티기 keeps the deeper tip)
     var chase = ga - gf === 1, CHASE = '지금은 한 골을 따라가야 해요. 수비 라인은 지금 높이 그대로 두고, 수비형 미드필더 한 명은 뒤에 남겨 두고 풀백은 한쪽만 올려서 역습 한 방에 대비해요.', CHASE_FM = '선수 역할 · 팀 지침 › 공 소유 시 › 풀백 공격 가담';
-    var deep = function (def) { return chase ? CHASE : ((Y.htDeep && Y.htDeep(d)) || def); }, deepFm = function (fm) { return chase ? CHASE_FM : fm; };
+    // ht-chase-v2 (PC 노리치 원정 HT 0-2, xG 0.03 : 2.44: header '한 골씩만 따라가자', card 'drop the line'): two or more down, the
+    // tip keeps the line where it is too and fills the space in front of the box with a man; it goes up after one goal back (🧊 버티기)
+    var hold = ga - gf >= 2, HOLD = (ga - gf) + '골 차라 더 먹히지 않는 게 먼저예요. 수비 라인은 지금 높이 그대로 두고, 수비형 미드필더 한 명을 박스 앞에 세워 그 앞 공간을 메워요. 한 골 따라가면 그때 올려요.', HOLD_FM = '선수 역할 · 수비형 미드필더 (박스 앞)';
+    var deep = function (def) { return chase ? CHASE : hold ? HOLD : ((Y.htDeep && Y.htDeep(d)) || def); }, deepFm = function (fm) { return chase ? CHASE_FM : hold ? HOLD_FM : fm; };
     // the style's own promise first
     if (S && poss) {
       if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
