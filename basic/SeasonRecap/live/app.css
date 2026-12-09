@@ -10868,6 +10868,12 @@ html[data-theme="light"] .sc-ch.b, html[data-theme="light"] .sc-ch.bl { color: v
 /* sc-wrap-v1 (12-09 release shots, 1600px): two-digit ranks broke onto two lines; pitch names broke mid-word (Navarr/o) */
 .sc-r2 { grid-template-columns: 30px 40px minmax(150px, 1.1fr) minmax(150px, 1fr) 96px; }
 .sc-r2 .no { white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+/* sc-grade-v1 (jacob 12-09 "알파벳 등급 · 플러스 마이너스 · 월클급은 S"): one letter scale for every scouting number (S gold · A green · B blue · C amber · D/E grey) */
+.scg { font-weight: 900; letter-spacing: -.02em; }
+.scg-S { color: var(--uic3_17_1, #f5c542); } .scg-A { color: var(--uic5_16_2, #4ade80); } .scg-B { color: var(--uic8_14_1, #60a5fa); } .scg-C { color: var(--uic3_18_1, #fcd34d); } .scg-D, .scg-E { color: var(--uin30, #a3adbb); }
+html[data-theme="light"] .scg-S { color: var(--uic2_11_1, #92600a); } html[data-theme="light"] .scg-A { color: var(--uic5_11_1, #15803d); } html[data-theme="light"] .scg-B { color: var(--uic9_10_2, #1d4ed8); } html[data-theme="light"] .scg-C { color: var(--uic2_11_1, #b45309); } html[data-theme="light"] .scg-D, html[data-theme="light"] .scg-E { color: var(--uin20, #5b6574); }
+.sc-r2 .fit span.gd { display: flex; flex-direction: column; align-items: flex-start; min-width: 66px; line-height: 1.15; } .sc-r2 .fit span.gd b.scg { font-size: 19px; } .sc-r2 .fit span.gd em { margin-left: 0; font-size: 12px; white-space: nowrap; }
+.sc-slot > em.scg-S, .sc-slot > em.scg-A, .sc-slot > em.scg-B, .sc-slot > em.scg-C, .sc-slot > em.scg-D, .sc-slot > em.scg-E { color: #fff; } .sc-slot > em.scg-S { background: var(--uic3_12_1, #a87908); } .sc-slot > em.scg-A { background: var(--uic5_11_1, #15803d); } .sc-slot > em.scg-B { background: var(--uic9_10_2, #1d4ed8); } .sc-slot > em.scg-C { background: var(--uic2_11_1, #b45309); } .sc-slot > em.scg-D, .sc-slot > em.scg-E { background: var(--uin18, #475569); }
 @media (max-width: 700px) { .sc-r2 { grid-template-columns: 30px 40px minmax(0, 1fr) 80px; } }
 .sc-slot > b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; -webkit-line-clamp: unset; min-width: 0; }
 /* tie-agg-v1: two-legged tie result */
