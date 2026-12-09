@@ -219,6 +219,23 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", ScoutDeep.Json);
                         return;
                     }
+                    if (path == "/api/scout/world")
+                    {
+                        // world-v1 🌍 전체 선수 훑기 (영입 AI): POST ?go=1&scope=nation|cont&age=34&c=<career> starts (or carries on) the
+                        // league walk, POST ?stop=1 stops it; GET returns progress, GET ?players=1 also the kept candidates (≤ 1,000).
+                        string WorldQ(string wk) { int wat = target.IndexOf((target.Contains("?" + wk + "=") ? "?" : "&") + wk + "=", StringComparison.Ordinal); return wat < 0 ? null : Uri.UnescapeDataString(target.Substring(wat + wk.Length + 2).Split('&')[0]); }
+                        if (method == "POST")
+                        {
+                            if (WorldQ("stop") == "1") ScoutWorld.Stop();
+                            else if (WorldQ("go") == "1")
+                            {
+                                int.TryParse(WorldQ("age") ?? "", System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int age);
+                                ScoutWorld.Start(WorldQ("scope") ?? "nation", age, WorldQ("c"));
+                            }
+                        }
+                        Send(stream, 200, "application/json; charset=utf-8", ScoutWorld.Json(WorldQ("players") == "1"));
+                        return;
+                    }
                     if (path == "/api/scout/filter")
                     {
                         // v5.20 AI 영입 추천 (①, 실험 기능, 기본 꺼짐): put the conditions into FM's own search screen.

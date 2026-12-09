@@ -885,6 +885,10 @@ namespace SeasonReview
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
+            public double? lvl;
+            public string lg;
+            public bool? world;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>

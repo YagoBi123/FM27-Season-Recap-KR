@@ -440,6 +440,62 @@ namespace SeasonReview
                 .Value("Manager.HumanPersonSearch.PersonListCount", "Manager.HumanPersonSearch.PersonCount")
                 .List("Manager.HumanPersonSearch.PersonList", PooledRow(), n, DeepList), DeepRoot);
 
+        // ── world-v1 🌍 전체 선수 훑기 (영입 AI): leagues first, then a few teams at a time ─────────────
+        public const string WorldOwnNation = "WorldNation", WorldOwnNation2 = "WorldNation2", WorldOwnList = "WorldOwn", WorldOwnList2 = "WorldOwn2";
+        public const string WorldCont = "WorldCont", WorldNations = "WorldNats", WorldLeagues = "WorldLg", WorldHuman = "WorldHuman";
+        public const string WorldComp = "WorldC", WorldTeams = "WorldT", WorldStages = "WorldS", WorldTableTeam = "WorldTT", WorldPlayers = "WorldP";
+
+        private static Spec WorldCompRow() => new Spec().Value("Name", "Reputation", "Nation.Name");
+
+        /// <summary>world-v1: what leagues there are. Our country's divisions (asked with and without the "Gender" context the
+        /// nation screen passes, whichever answers), and the top two leagues of every playable country of our continent.</summary>
+        public static Spec BuildWorldComps()
+        {
+            var spec = new Spec().Value("CurrentGameDate", Division + ".Name", Division + ".Reputation", Club + ".UniqueId");
+            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
+            spec.Object(Division + ".Nation", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
+                .List("DivisionList", WorldCompRow(), 16, WorldOwnList), WorldOwnNation);
+            spec.Object(Division + ".Nation", new Spec().Value("Name").List("DivisionList", WorldCompRow(), 16, WorldOwnList2), WorldOwnNation2);
+            spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Value("Name")
+                .List("PlayableNations", new Spec().Context("Gender", 0).Context("human", Spec.Human).Value("Name")
+                    .List("PlayableLeagues", WorldCompRow(), 2, WorldLeagues), 60, WorldNations), WorldCont);
+            return spec;
+        }
+
+        /// <summary>world-v1: one player row of another club - only what every FM screen shows anybody (never attributes,
+        /// never hidden values; scouted players keep their scouted values from the scouting pool).</summary>
+        private static Spec WorldRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
+            "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
+            "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured");
+
+        private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
+
+        /// <summary>world-v1: teams skip .. skip+take-1 of one league. kind "mine" = our own league (the path every read uses),
+        /// "own" = our country's division a (Gender context when g = 1), "cont" = league b of continent country a.
+        /// table = read the teams from the league table (for a league whose TeamList stays empty).</summary>
+        public static Spec BuildWorldChunk(string kind, int a, int b, int g, int skip, int take, bool table)
+        {
+            var comp = new Spec().Value("Name", "Reputation");
+            if (table)
+                comp.List("CurrentStages", new Spec().Context("LeagueTableType", 0)
+                    .Chunk("LeagueTable", new Spec().Object("Team", WorldTeam(), WorldTableTeam), skip, take, WorldTeams), 1, WorldStages);
+            else comp.Chunk("TeamList", WorldTeam(), skip, take, WorldTeams);
+            var spec = new Spec().Value("CurrentGameDate");
+            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = WorldHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
+            if (kind == "mine") spec.Object(Division, comp, WorldComp);
+            else if (kind == "own")
+            {
+                var nation = g == 1 ? new Spec().Context("Gender", 0).Context("human", Spec.Human) : new Spec();
+                spec.Object(Division + ".Nation", nation.Chunk("DivisionList", comp, a, 1, WorldComp), WorldOwnNation);
+            }
+            else
+            {
+                var nation = new Spec().Context("Gender", 0).Context("human", Spec.Human).Chunk("PlayableLeagues", comp, b, 1, WorldComp);
+                spec.Object(Division + ".Nation.Continent", new Spec().Context("Gender", 0).Chunk("PlayableNations", nation, a, 1, WorldNations), WorldCont);
+            }
+            return spec;
+        }
+
         public static Spec Build(int seasonYear)
         {
             var spec = new Spec { CompetitionIdPath = Division, ClubArtworkId = true, SeasonYear = seasonYear }.Value(

@@ -304,7 +304,7 @@
   // the same ranking as 스카우팅 › 오늘의 답 (Y.scRank, '지금 주전감'), visible information only; '계획에 넣기' pins one there (plan only).
   var REC_G = { GK: 'GK', CB: 'CB', RB: 'FB', LB: 'FB', CDM: 'DM', CM: 'CM', CAM: 'AM', RW: 'W', LW: 'W', ST: 'ST' };
   function recRows(d, L, s) {
-    var ck = (d.version || '') + '|' + s.id + '|' + L.F.f + '|' + ['scouting', 'scouted', 'scoutSearch'].map(function (k) { return (d[k] || []).length; }).join(',') + '|' + ((Y.state && Y.state.scDeep && Y.state.scDeep.at) || ''); if (UI.recC && UI.recC.k === ck) return UI.recC.rows;
+    var ck = (d.version || '') + '|' + s.id + '|' + L.F.f + '|' + ['scouting', 'scouted', 'scoutSearch'].map(function (k) { return (d[k] || []).length; }).join(',') + '|' + ((Y.state && Y.state.scDeep && Y.state.scDeep.at) || '') + '|' + ((Y.scWorldMeta && (Y.scWorldMeta(d) || {}).at) || '');   // world-v1: the 🌍 walk's candidates count too if (UI.recC && UI.recC.k === ck) return UI.recC.rows;
     var st = s.st && s.st.x && !s.st.x.tg ? [{ name: s.st.x.n }] : [], rows = [];
     try { rows = (Y.scRank(d, { k: s.k, group: REC_G[s.k] || 'CM', st: st, n: 1 }, 'now') || []).filter(function (r) { return r && r.pl && !(r.pl.age >= 36) && !r.pl.agreed && !r.pl.moved && !L.info[cn(r.pl.name)]; }); } catch (e) { rows = []; }
     rows.sort(function (a, b) { var oa = Y.scOver(d, a.pl) ? 1 : 0, ob = Y.scOver(d, b.pl) ? 1 : 0; return oa - ob || ((Y.scPick ? Y.scPick(b, 'now') : b.ev.total) - (Y.scPick ? Y.scPick(a, 'now') : a.ev.total)); });

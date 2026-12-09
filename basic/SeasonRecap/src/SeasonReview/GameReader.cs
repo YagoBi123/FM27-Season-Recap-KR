@@ -590,7 +590,12 @@ namespace SeasonReview
                     limit = Math.Min(limit, MaxAwardEntries - _awardEntries);
                     if (limit == 0) return;
                 }
-                items = Enumerate(obj, limit);
+                int skip = r.List.Skip;
+                items = Enumerate(obj, limit + skip, out int whole);
+                // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
+                if (r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal))
+                    r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
                 if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
             }
             catch (Exception e)
@@ -727,7 +732,10 @@ namespace SeasonReview
             catch (Exception) { /* not a record, or not readable: keep the plain value */ }
         }
 
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max)
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _);
+
+        /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole)
         {
             var result = new List<Il2CppSystem.Object>();
 
@@ -735,6 +743,7 @@ namespace SeasonReview
             var collection = obj.TryCast<Il2CppCollections.ICollection>();
             if (list != null && collection != null)
             {
+                whole = collection.Count;
                 int count = Math.Min(collection.Count, max);
                 for (int i = 0; i < count; i++) result.Add(list[i]);
                 return result;
@@ -744,10 +753,12 @@ namespace SeasonReview
             if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null)
             {
                 result.Add(obj); // a single object: a list of one
+                whole = 1;
                 return result;
             }
             var enumerator = enumerable.GetEnumerator();
             while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
+            whole = result.Count;
             return result;
         }
 
