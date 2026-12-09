@@ -11685,3 +11685,22 @@ html[data-theme="light"] body.v6 .md-go6{color:var(--uic7_10_1, #0e7490)}
 html[data-theme="light"] body.v6 .bf-tg.wk{color:var(--uic3_9_1, #7a5300)}
 html[data-theme="light"] .cd-set-g b{filter:brightness(.62) saturate(1.3)}
 html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-color:rgba(var(--uic1_10_2r, 185, 28, 28), .5)}
+/* label-v1 (jacob 12-10 00:36 KST "상단 디자인은 방송라벨처럼"): plum card with a cut corner, an arrow-shaped club-colour label (English caps + Korean under it), big value;
+   goal strip = minute over GOAL, a thin divider, scorer and score. Shared look with the scoreboard thread's label cards. */
+.gs.gs-live.gt.gbc{background:var(--uin8, #1e0f1a)!important;border-color:rgba(255,255,255,.18)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}.gs.gs-live.gt.gbc.pin{border-color:var(--ga)!important}
+.gt .gt-tab s{display:none}
+.gt.gbc .gt-tab{width:112px;padding:0 16px 3px 14px;gap:3px;background:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16)),var(--cub,var(--cu,var(--uic10_8_1, #5b2a86)));clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}
+.gt.gbc .gt-tab s{display:block;order:0;text-decoration:none;font-size:13px;font-weight:900;letter-spacing:.6px;color:#fff;white-space:nowrap;line-height:1.1}
+.gt.gbc .gt-tab b{order:1;font-size:13px;font-weight:600;letter-spacing:0;color:var(--uin36, #e3d6dc);text-shadow:none;line-height:1.15}.gt.gbc .gt-tab i{display:none}
+.gt.gbc .gt-tab u{font-size:13px}
+.gt.gbc .gt-mid{padding-left:12px}
+.gt.gbc.nar .gt-tab{width:104px;padding-left:10px;padding-right:15px}.gt.gbc.nar .gt-tab s{letter-spacing:.2px}.gsroot.gt-slim .gt.gbc .gt-tab{width:104px;padding-left:10px;padding-right:15px;gap:1px}.gsroot.gt-slim .gt.gbc .gt-tab s{letter-spacing:.2px}.gsroot.gt-slim .gt.gbc .gt-tab b{font-size:13px}
+.gsroot.gt-slim .gs.gs-live.gt.gbc{clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.gsroot.gt-on .gs.gl:not(.gs-live){border-radius:8px!important;box-shadow:inset 0 0 0 2px var(--uic3_16_1, #f4b324);clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.gsroot.gt-on .gs.gl.tc.bad:not(.gs-live),.gsroot.gt-on .gs.gl.bad:not(.gs-live){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 5px 0 0 var(--uin25, #8d879c)}
+.gsroot.gt-on .gs.gl:not(.gs-live) .min{flex-direction:column;gap:1px;min-width:84px;padding:0 10px 2px 14px;background:none!important;clip-path:none;color:#fff!important;font-size:26px;line-height:1;position:relative}
+.gsroot.gt-on .gs.gl:not(.gs-live) .min::after{content:"GOAL";font-size:13px;font-weight:800;letter-spacing:1.2px;color:var(--uic3_16_1, #f4b324);line-height:1.1}
+.gsroot.gt-on .gs.gl.bad:not(.gs-live) .min::after{color:var(--uin34, #cfc9d8)}
+.gsroot.gt-on .gs.gl:not(.gs-live) .min::before{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:rgba(255,255,255,.3)}
+.gsroot.gt-on .gs.gl:not(.gs-live) .tx{padding-left:14px}
+.gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min{font-size:21px;min-width:76px}.gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min::before{top:9px;bottom:9px}
