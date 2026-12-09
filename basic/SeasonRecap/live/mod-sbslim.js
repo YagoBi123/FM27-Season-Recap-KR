@@ -59,13 +59,20 @@
   /* ── 데이터 중계 (sb-tv-v1, jacob 12-05 picked 시안 3): broadcast-style bar + a stats strip that an event card replaces for a few seconds ── */
   var DUR = { goal: 8000, og: 8000, red: 6000, sub: 5000, yellow: 4000 }, PRI = { goal: 4, og: 4, red: 3, sub: 2, yellow: 1 };
   // team colour: read once per crest from the logo pack image (16×16 canvas), cached; no logo → accent / blue
+  /* tc-apart-v1 (PC 177): two clubs whose crest colours are close (Venezia vs Torino read alike) → the opponent's block drops to the neutral look */
+  function apart(hc, ac, mine) { var p = function (c) { var x = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(String(c || '')); return x ? [+x[1], +x[2], +x[3]] : null; }, h = p(hc), a = p(ac);
+    if (h && a && Math.sqrt(Math.pow(h[0] - a[0], 2) + Math.pow(h[1] - a[1], 2) + Math.pow(h[2] - a[2], 2)) < 110) { if (mine === 'h') ac = 'rgb(138,148,166)'; else hc = 'rgb(138,148,166)'; } return [hc, ac]; }
   function teamCol(id, cb) {
     if (id == null) return null; if (S.col[id] !== undefined) return S.col[id];
     S.col[id] = null;
     try {
       var im = new Image(); im.onload = function () {
-        try { var c = document.createElement('canvas'); c.width = c.height = 16; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); var px = x.getImageData(0, 0, 16, 16).data, best = null, bs = 0, i;
-          for (i = 0; i < px.length; i += 4) { var r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3]; if (a < 200) continue; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn; if (mx < 40 || sat < 50) continue; if (sat > bs) { bs = sat; best = [r, g, b]; } }
+        try { var c = document.createElement('canvas'); c.width = c.height = 16; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); var px = x.getImageData(0, 0, 16, 16).data, best = null, i, bk = {}, top = null;
+          /* crest-dom-v1 (PC 177: Venezia and Torino both came out bronze): the crest's MAIN colour = the hue group with the most coloured pixels
+             (weighted by saturation), averaged — not the single most saturated pixel, which was often a small gold trim */
+          for (i = 0; i < px.length; i += 4) { var r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3]; if (a < 200) continue; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn; if (mx < 40 || sat < 50) continue;
+            var hu = mx === r ? ((g - b) / sat + 6) % 6 : mx === g ? (b - r) / sat + 2 : (r - g) / sat + 4, q = Math.floor(hu * 2 + 0.5) % 12, o = bk[q] || (bk[q] = { w: 0, r: 0, g: 0, b: 0 }); o.w += sat; o.r += r * sat; o.g += g * sat; o.b += b * sat; if (!top || o.w > top.w) top = o; }
+          if (top) best = [Math.round(top.r / top.w), Math.round(top.g / top.w), Math.round(top.b / top.w)];
           S.col[id] = best ? 'rgb(' + best.join(',') + ')' : null; if (best) cb(); } catch (e) { }
       }; im.src = '/img/club/' + encodeURIComponent(id);
     } catch (e) { }
@@ -111,6 +118,7 @@
     if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : wp;
     var card = function (c) { return (c.y ? '<i class="yc"></i>' + (c.y > 1 ? c.y : '') : '') + (c.r ? '<i class="yc rc"></i>' + (c.r > 1 ? c.r : '') : ''); };
     var hc = teamCol(m.homeLogo, again), ac = teamCol(m.awayLogo, again);
+    var hcac = apart(hc, ac, m.mineHome ? 'h' : 'a'); hc = hcac[0]; ac = hcac[1];
     var w = wp && wp.w != null ? Math.round(mine === 'h' ? wp.w : wp.l) : null, dr = wp && wp.d != null ? Math.round(wp.d) : 0;
     var cpn = opts.comp || m.comp || '', cpv = bcComp(cpn).replace(/^style="|"$/g, '');   // bc-board-v1
     var bar = '<div class="sbs-bar sbd sbbc' + (fin ? ' done' : ht ? ' ht' : '') + (S.strip && (S.strip.k === 'goal' || S.strip.k === 'og') ? ' g-' + S.strip.side : '') + '" role="button" tabindex="0" title="눌러서 15분 점수판 펼치기" style="' + cpv + ';--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' +
@@ -201,6 +209,8 @@
     "body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-sc{background:rgba(0,0,0,.32);color:var(--skac,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--skac,#fff) 45%,transparent),0 10px 24px rgba(0,0,0,.35)}body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-sc b{color:rgba(255,255,255,.45)}\n" +
     "body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-clk,body[class*=\"ysk-sbst-\"] .sbh.sbbc.ht .sbh-clk,body[class*=\"ysk-sbst-\"] .sbh.sbbc.done .sbh-clk{background:rgba(0,0,0,.45);color:var(--skac,#fff)}body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-clk i{background:var(--skac,#fff)}\n" +
     "html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc{background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 12%,transparent) 0,transparent 30%,transparent 70%,color-mix(in srgb,var(--ac) 9%,transparent) 100%),var(--panel,#fff);color:var(--ink);border-color:var(--line)}html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-main{background:var(--skbg,linear-gradient(180deg,var(--uin10, #1b2438),var(--uin7, #0b1020)));color:#fff;padding:8px 12px;border-radius:4px;--ink:#fff;--muted:rgba(255,255,255,.78);--faint:rgba(255,255,255,.6);--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.08)}\n" +
+    /* white score box: the old goal glow started at white digits (blank box on PC 177) → a short pop instead */
+    ".sbs-pulse .sbh.sbbc .sbh-sc u{animation:sbhGb .7s ease-out 1}@keyframes sbhGb{0%{transform:scale(1.16)}100%{transform:none}}@media (prefers-reduced-motion:reduce){.sbs-pulse .sbh.sbbc .sbh-sc u{animation:none}}\n" +
     "@media (prefers-reduced-motion:reduce){.sbs-bar.sbbc,.sbh.sbbc{transition:none}}\n";
   function bcss() { if (document.getElementById('sbbc-css')) return; var st = document.createElement('style'); st.id = 'sbbc-css'; st.textContent = BCSS; document.head.appendChild(st); }
   /* timeline goal list (bc-goals-v1, from jacob's 타임라인 시안): every goal in time order with the running score; our scorer's season count from the squad (squad goals + today's so far) */
@@ -248,6 +258,7 @@
     var w = wp && wp.w != null ? Math.round(mine === 'h' ? wp.w : wp.l) : null, dr = wp && wp.d != null ? Math.round(wp.d) : null, ls = w != null && dr != null ? Math.max(0, 100 - w - dr) : null;
     var hist = whist(fin ? null : w, min);
     var hc = teamCol(m.homeLogo, again), ac = teamCol(m.awayLogo, again);
+    var hcac = apart(hc, ac, m.mineHome ? 'h' : 'a'); hc = hcac[0]; ac = hcac[1];
     var hb = safe(hc, mine === 'h' ? '#4c8dff' : 'var(--sbh-neu,#cfd6e0)'), ab = safe(ac, mine === 'a' ? '#4c8dff' : 'var(--sbh-neu,#cfd6e0)');
     try { var R = document.documentElement.style; R.setProperty('--sbhb', hb); R.setProperty('--sbab', ab); } catch (e) { }
     try { var P2 = pairCols(hc, ac, hb, ab, mine); R.setProperty('--sbhc', P2[0]); R.setProperty('--sbac', P2[1]); } catch (e) { }   // tc-bar-v1   // the 경기 기록 card under the board uses the same safe team colours
@@ -320,7 +331,7 @@
     if (S.q && S.q.length && (!S.strip || PRI[S.q[0].k] > PRI[S.strip.k])) {
       var e = S.q.shift(); S.strip = e; clearTimeout(S.stripT);
       S.stripT = setTimeout(function () { S.strip = null; S.sig = ''; if (RH) RH(); }, DUR[e.k] || 5000);
-      if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); }   // one 0.6 s flash, then still
+      if (e.k === 'goal' || e.k === 'og') { host.classList.remove('sbs-pulse'); void host.offsetWidth; host.classList.add('sbs-pulse'); clearTimeout(S.pulT); S.pulT = setTimeout(function () { host.classList.remove('sbs-pulse'); }, 1300); }   /* pulse-off-v1: else every redraw replays it; one short flash, then still */
     }
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
     var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
