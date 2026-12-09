@@ -20,6 +20,7 @@
   }
   function home(d){
     const n=list(d.next)[0]||{};
+    const has=k=>rows.some(r=>r.k===k);
     const xi=list(d.lineup).filter(p=>p.name&&p.pos);
     return hero('touch','TOUCHLINE  /  MATCHDAY',d.club||'감독 브리핑',n.opp?join(n.date,n.home===true?'홈':n.home===false?'원정':'',n.opp+'전',n.comp):'다음 경기 일정 대기')+
     '<div class="tc-strip"><h2>선발 전술판</h2><div>'+ (xi.map(p=>who(p,'slot',Y.dkPosition(p.pos),p.pos)).join('')||'선발 명단 대기')+'</div></div>';
@@ -34,7 +35,9 @@
     const LINES=[['ST'],['LW','CAM','RW'],['CDM','CM'],['LB','CB','RB'],['GK']], SIDE={LW:0,LB:0,CAM:1,CM:1,CDM:1,CB:1,ST:1,GK:1,RW:2,RB:2};
     const xi=list(d.lineup).filter(p=>p.name&&p.pos).map(p=>({p,k:Y.dkPosition(p.pos)})).filter(x=>LINES.some(l=>l.includes(x.k)));
     const pitch=xi.length>=7
-      ? LINES.map(line=>'<div>'+xi.filter(x=>line.includes(x.k)).sort((a,b)=>SIDE[a.k]-SIDE[b.k]).map(x=>btn('slot',x.k,e(x.k)+'<small>'+e(String(x.p.name).split(' ').slice(-1)[0])+'</small>',x.k===slot)).join('')+'</div>').join('')
+      ? LINES.map(line=>'<div>'+xi.filter(x=>line.includes(x.k)&&has(x.k)).map(x=>({k:x.k,h:e(x.k)+'<small>'+e(String(x.p.name).split(' ').slice(-1)[0])+'</small>'}))
+          .concat(line.filter(k=>has(k)&&!xi.some(x=>x.k===k)).map(k=>({k,h:e(k)+'<small>—</small>'})))   // positions the XI doesn't use stay reachable
+          .sort((a,b)=>SIDE[a.k]-SIDE[b.k]).map(o=>btn('slot',o.k,o.h,o.k===slot)).join('')+'</div>').join('')
       : LINES.map(line=>'<div>'+line.filter(k=>rows.some(r=>r.k===k)).map(k=>btn('slot',k,e(k),k===slot)).join('')+'</div>').join('');
     const stat=p=>join(p.club,num(p.rating)&&+p.rating>0?'평점 '+p.rating:'',num(p.minutes)?p.minutes+'분':'');
     return hero('room','TACTICS ROOM',d.formation||'전술실',join(d.club,'포지션별 선수 비교'))+

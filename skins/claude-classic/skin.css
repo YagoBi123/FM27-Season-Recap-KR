@@ -16,7 +16,6 @@ body.v6 .view .card:not(.paper) > :is(h3, h4:first-child) {
 }
 body.v6 .view .card:not(.paper) > h3::before { width: 3px; height: 12px; border-radius: 0; }
 body.v6 .view .card:not(.paper) > :is(h3, h4:first-child) > small { font-weight: 400; color: var(--faint); }
-body.v6 .view .card:not(.paper) > h4:first-child { display: block; }
 
 /* KPI: 위 색줄 대신 얇은 강조, 큰 숫자는 굵게 하나로 */
 body.v6 .view .kpi { background: var(--panel); }
@@ -25,9 +24,10 @@ body.v6 .view .kpi strong { font-weight: 700; letter-spacing: -.01em; }
 
 /* 표: 촘촘한 줄 + 옅은 줄무늬 + 작은 회색 머리 줄 + 자리 맞춘 숫자 */
 body.v6 .view :is(table, .ltable) { font-variant-numeric: tabular-nums; }
-body.v6 .view th { padding: 5px 8px; font-size: 12px; font-weight: 700; color: var(--faint); background: var(--cl-strip); border-bottom: 1px solid var(--line); }
-body.v6 .view td { padding: 4px 8px; font-size: 13px; }
-body.v6 .view tbody tr:nth-child(even) { background-color: var(--cl-zebra); }
+/* 작은 표 (시즌 흐름 표 · 확률표 · 열지도 · 능력치 등)는 원래 간격 그대로 */
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) th { padding: 5px 8px; font-size: 12px; font-weight: 700; color: var(--faint); background: var(--cl-strip); border-bottom: 1px solid var(--line); }
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) td { padding: 4px 8px; font-size: 13px; }
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) > tbody > tr:nth-child(even) { background-color: var(--cl-zebra); }
 html:not(.yg-live) body.v6 .view tbody tr:is(.click, [data-pid]):hover { background-color: var(--cl-hover); }
 
 /* 메뉴: 판처럼 평평하게, 고른 곳은 왼쪽 노란 선 */
