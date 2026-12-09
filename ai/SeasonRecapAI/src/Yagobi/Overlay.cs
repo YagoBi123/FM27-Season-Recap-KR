@@ -32,7 +32,7 @@ namespace Yagobi
         // upward from it, so the bar never jumps when a line pops up (jacob: "막대기준으로 팝업이 위로올라와야").
         private int _above;
         // v5.17.2: shown only while the game (or Yagobi) is the window in front, unless the user keeps it on top always.
-        private bool _gameOnly = true, _fgOk = true, _moveAck, _userHidden;
+        private bool _gameOnly = true, _fgOk = true, _moveAck, _moveDragged, _userHidden;   // mv-anchor-v1: _moveDragged
         private int _fgEvery;
         private static readonly uint SelfId = (uint)Process.GetCurrentProcess().Id;
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -357,13 +357,21 @@ namespace Yagobi
                     var area = ClampArea();   // ov-area-v2
                     int nx = Math.Max(area.Left, Math.Min(area.Right - Width, Left + (int)Math.Round(Math.Max(-400, Math.Min(400, dx)) * s)));
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, Top + (int)Math.Round(Math.Max(-400, Math.Min(400, dy)) * s)));
+                    if (dx != 0 || dy != 0) _moveDragged = true;
                     Location = new Point(nx, ny);
                 }
                 return;
             }
             if (message.StartsWith("ov:above:", StringComparison.Ordinal))
             {
-                if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab)) _above = Math.Max(0, Math.Min(400, ab));
+                if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab))
+                {
+                    // mv-anchor-v1 (FM코리아: the chat landed higher than its sample): the sample's header sits above the content, so
+                    // while moving the window shifts up by it and the content stays where the real panel's content was.
+                    ab = Math.Max(0, Math.Min(400, ab));
+                    if (_moving && _shown && ab != _above) { try { var ar = ClampArea(); Top = Math.Max(ar.Top, Math.Min(ar.Bottom - Height, Top - (int)((ab - _above) * DeviceDpi / 96f))); } catch (Exception) { } }
+                    _above = ab;
+                }
                 return;
             }
             if (message.StartsWith("ov:shape:", StringComparison.Ordinal))
@@ -452,7 +460,7 @@ namespace Yagobi
         {
             try
             {
-                _moving = true; _moveAck = false; _hideHeld = false; _moveFromSet = _shown && Left > -30000; _moveFrom = Location;
+                _moving = true; _moveAck = false; _moveDragged = false; _hideHeld = false; _moveFromSet = _shown && Left > -30000; _moveFrom = Location;
                 KeyOff(true); ClickThrough(false); ApplyOpacity();   // goal-move-v2: a keyed window takes no mouse
                 // The page may still be loading: ask a few times (asking twice does no harm).
                 foreach (int wait in new[] { 0, 1200, 2500, 4000 })
@@ -544,6 +552,8 @@ namespace Yagobi
                 KeyOff(false); ClickThrough(true); _fgOk = ForegroundOk(); ApplyOpacity();
                 var area = MapArea();   // ov-area-v2
                 if (!_moveAck || Left <= -30000) { YLog.Write("오버레이 옮기기: 견본이 뜨기 전에 끝나 자리는 그대로"); try { MoveDone?.Invoke(); } catch (Exception) { } return; }   // goal-move-v2: never save 0,0
+                // mv-anchor-v1: 완료 without dragging keeps the place as it was (no creep from rounding or the edge clamp)
+                if (!_moveDragged) { YLog.Write("오버레이 옮기기: 끌지 않아 자리는 그대로"); if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovMoveCancel&&window.__ovMoveCancel()"); if (_shown) Place(); try { MoveDone?.Invoke(); } catch (Exception) { } return; }
                 _fx = Math.Max(0, Math.Min(1, (Left - area.Left) / (double)Math.Max(1, area.Width)));
                 _fy = Math.Max(0, Math.Min(1, (Top + (int)(_above * DeviceDpi / 96f) - area.Top) / (double)Math.Max(1, area.Height)));
                 _place = "free";
