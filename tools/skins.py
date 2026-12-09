@@ -17,7 +17,7 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = {'gpt-locker', 'gpt-fanzine', 'gpt-matchposter', 'gpt-clubedition', 'gpt-touchline'}   # jacob 12-09: GPT 3개 (포스터 · 팬진 · 라커룸)
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 4            # jacob 12-09: 진열장 · 작전판 · 유리 · 전광판 (+ GPT 구단 콘셉트 스킨 4개는 CLUB_DESIGNS 로 따로, jacob '지피티 버전 그대로')
+MAX_SKINS = 5            # 진열장 · 작전판 · 유리 · 먹빛 (Claude) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
 MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
@@ -262,6 +262,7 @@ def derived(live, sid, radius, density):
         p = os.path.join(live, f)
         if os.path.exists(p): rules += parse_css(open(p, encoding='utf-8').read())
     out = []
+    # fm-read-v1: padding/gap of zero-specificity :where() rules is not re-emitted (a scoped copy would beat compact tables)
     for media, sel, body in rules:
         if EXEMPT_SEL.search(sel) or not sel or sel.startswith('@'): continue
         ds = []
@@ -269,7 +270,7 @@ def derived(live, sid, radius, density):
             if radius != 1 and re.fullmatch(r'border(-(top|bottom)-(left|right))?-radius', p) and 'px' in v:
                 nv = scale_px(v, radius, True)
                 if nv != v: ds.append('%s:%s' % (p, nv))
-            elif density != 1 and p in ('padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'gap', 'row-gap', 'column-gap') and 'px' in v and 'var(' not in v and DENSE_SEL.search(sel.split(',')[-1]):
+            elif density != 1 and ':where(' not in sel and p in ('padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'gap', 'row-gap', 'column-gap') and 'px' in v and 'var(' not in v and DENSE_SEL.search(sel.split(',')[-1]):
                 nv = scale_px(v, density)
                 if nv != v: ds.append('%s:%s' % (p, nv))
         if not ds: continue

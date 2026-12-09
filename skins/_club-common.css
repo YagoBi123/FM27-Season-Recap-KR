@@ -1,6 +1,6 @@
 /* Shared by the four club designs. Keep selected states readable in each surface's own palette. */
 body.v6 #v6rooms .sub.on {font-weight:750}
-body.v6 #v6bar button.on,.pd-tabs button.on {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.pd-tabs button.on {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .ycfront button,.ylk-bar button,.ylks-actions button,.pd-tabs button {min-height:32px}
 .ycfront button:focus-visible,.ylk button:focus-visible,.ylks :focus-visible,.st-box button:focus-visible,.yf-box button:focus-visible,.drawer-card button:focus-visible {outline:3px solid currentColor;outline-offset:-3px}
 .yf-box .yf-it {min-height:40px}
