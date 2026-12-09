@@ -429,7 +429,22 @@
     if (b === 2) return '<div class="ns-main n2"><div class="ns-col">' + P + RU + PO + '</div><div class="ns-col">' + TD + GO + '</div></div>';
     return '<div class="ns-main n1"><div class="ns-col">' + TD + P + GO + RU + PO + '</div></div>';
   }
+  // bo-now-v1 (GPT 개선안 + Fable 12-09): two tabs — 지금 시즌 (mod-nspnow.js, loaded when it opens) · 다음 시즌 준비 (this board).
+  // Default: 다음 시즌 준비 once the season is over, 지금 시즌 otherwise.
+  function tabOf(d) { return UI.tab || (d.seasonComplete ? 'next' : 'now'); }
+  function tabs(d) {
+    var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', '다음 시즌 준비 (' + esc(target(d).lab) + ')') + '</div>';
+  }
   function html(d) {
+    if (tabOf(d) === 'now') {
+      var NW = Y.mods.nspnow; if (!NW) { Y.loadMod('nspnow', function () { paint(); }); return '<div class="ns-wrap">' + tabs(d) + '<p class="ns-guide">불러오는 중…</p></div>'; }
+      var h0 = ''; try { h0 = NW.html(d); } catch (e) { if (Y.diag) Y.diag('nspnow', e); h0 = '<div class="card"><p>보강판을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
+      return '<div class="ns-wrap">' + tabs(d) + h0 + '</div>';
+    }
+    return htmlNext(d);
+  }
+  function htmlNext(d) {
     var L = plan(d), RU = rules(d, L), TD = todos(d, L, RU), F = L.F;
     var o1 = function (v, t) { return '<option value="' + esc(v) + '"' + (F.f === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }, LT = labTactics(d), MY = L.S.shapes || [];
     var opts = o1('auto', 'FM 지금 선발 · ' + (d.formation || 'FM 선발 모양'))
@@ -446,7 +461,7 @@
       + '<div class="ns-pitch' + (UI.edit ? ' editing' : '') + '">' + (UI.edit && F.ids ? cellsHtml(F) : '') + L.SP.map(slotHtml).join('') + '</div>'
       + '<p class="ns-foot"><b>빨강 · 노랑 자리 이름을 누르면 스카우팅 추천이 나와요.</b> ↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
     var fold = function (id, t, body) { var o = !!UI.fold[id]; return '<div class="ns-fold' + (o ? ' open' : '') + '"><button type="button" data-nsfold="' + id + '">' + (o ? '▾ ' : '▸ ') + t + '</button>' + (o ? '<div class="ns-fb">' + body + '</div>' : '') + '</div>'; };
-    return '<div class="ns-wrap"><p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
+    return '<div class="ns-wrap">' + tabs(d) + '<p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
       + kpis(d, L)
       + mainHtml(bucket(), pitch, goList(d, L), poolCard(d, L), todoCard(d, L, TD), rulesCard(d, RU))
       + prosCard(d, L)
@@ -474,6 +489,7 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#view-nsp')) return; var d = S0.d; if (!d) return; var b, S;
+    if ((b = t.closest('[data-nstab]'))) { UI.tab = b.getAttribute('data-nstab'); paint(d); return; }
     if ((b = t.closest('[data-nsun]'))) { var q = b.getAttribute('data-nsun').split('|'); S = load(d); var F = formNeed(d, S), P = S.pins[F.f] || {}; if (P[q[0]]) P[q[0]][+q[1]] = null; save(d, S); paint(d); e.stopPropagation(); return; }
     if ((b = t.closest('[data-nsreset]'))) { S = load(d); S.pins[formNeed(d, S).f] = {}; save(d, S); paint(d); return; }
     if ((b = t.closest('[data-nskeep]'))) { S = load(d); var n = b.getAttribute('data-nskeep'); if (S.keep[n]) delete S.keep[n]; else S.keep[n] = 1; save(d, S); paint(d); return; }
@@ -509,6 +525,7 @@
     if (document.getElementById('ns-css')) return;
     var c = document.createElement('style'); c.id = 'ns-css';
     c.textContent = '#view-nsp{container-type:inline-size;container-name:nsp}#view-nsp .ns-wrap{display:flex;flex-direction:column;gap:14px}'
+      + '.ns-tabs{display:flex;gap:6px;flex-wrap:wrap}.ns-tabs button{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:750;cursor:pointer}.ns-tabs button.on{background:var(--acc);border-color:transparent;color:var(--on-acc,#fff)}'
       + '.ns-guide{margin:0;font-size:13px;color:var(--muted);line-height:1.55}.ns-guide b{color:var(--ink)}'
       + '#view-nsp .bad{color:var(--bad)}#view-nsp .warn{color:var(--warn)}#view-nsp .good{color:var(--ok)}'
       + '.ns-kpis{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));gap:10px}.ns-k{background:var(--panel);border:1px solid var(--line);border-radius:var(--r,12px);padding:11px 14px;min-width:0}'

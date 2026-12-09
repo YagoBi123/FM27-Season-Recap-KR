@@ -100,12 +100,17 @@
     var noWage = (d.squad || []).length && !sq.length ? '<p class="yk-sub">선수 주급이 아직 안 읽혀서 "팔 선수"는 비어 있어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p>' : '';
     return '<div class="yk-card" id="yk-fin">' + head + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
   }
+  // bo-now-v1: one wage calculator — this card and 이적시장 › 🧩 스쿼드 보강판's 가정 table (Y.mods.kit.fin). Raw game units.
+  function finCalc(d, buy, sell) {
+    var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, sw = 0, by = {};
+    (sell || []).forEach(function (n) { by[n] = 1; }); (d.squad || []).forEach(function (p) { if (by[p.name]) sw += +p.wage || 0; });
+    var after = w + (+buy || 0) - sw; return { wb: wb, now: w, after: after, room0: wb - w, room: wb - after };
+  }
   function finRes(d) {
     var m = d.market || {}, w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, buy = +FIN.buy || 0, rt = rate(); if (rt) buy = buy / rt;   // typed in 원 → the game's base unit
     if (!wb) return '<span class="yk-sub">주급 예산이 읽히면 계산돼요.</span>';
     if (!buy && !FIN.sell) return '<span class="yk-sub">주급을 넣으면 예산 안에 들어오는지 바로 보여줘요.</span>';
-    var sp = (d.squad || []).filter(function (p) { return p.name === FIN.sell; })[0], sw = sp ? +sp.wage || 0 : 0;
-    var after = w + buy - sw, room = wb - after;
+    var R = finCalc(d, buy, FIN.sell ? [FIN.sell] : []), after = R.after, room = R.room;
     var tag = room < 0 ? '<span class="yk-tag yk-t-r">예산 넘음</span>' : room < wb * 0.03 ? '<span class="yk-tag yk-t-a">빠듯</span>' : '<span class="yk-tag yk-t-g">여유 있음</span>';
     return '영입 뒤 주급 <b>' + money(after) + '</b> / ' + money(wb) + ' · 남는 여유 <b style="color:' + (room < 0 ? 'var(--uic1_15_1, #ff8a8d)' : 'var(--uic5_16_1, #5fd39a)') + '">' + money(room) + '/주</b> ' + tag
       + (sp ? '<div class="yk-sub">' + esc(last(sp.name)) + '를 팔면 ' + money(sw) + '/주가 비고, ' + (GN[posGroup(sp.pos)] || '같은 자리') + ' 선수가 ' + Math.max(0, depth(d, sp) - 1) + '명 남아요.</div>' : '');
@@ -296,6 +301,6 @@
     try { expPaint(); } catch (e) { }
   }
   Y.mods = Y.mods || {};
-  Y.mods.kit = { tick: tick, dealBox: dealBox, checkExtra: checkExtra, asks: asks, _: { table: table, posGroup: posGroup } };
+  Y.mods.kit = { tick: tick, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
   try { a11y(); } catch (e) { }
 })();
