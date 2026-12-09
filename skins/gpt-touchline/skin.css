@@ -35,3 +35,8 @@
 #v6rooms .sub.on,#v6bar button.on {box-shadow:inset 3px 0 #85dcb6}
 body:not([class*="ysk-sbst-"]) #sbSlim .sbh {background:#142728;color:#fff;--ink:#fff;--muted:#b8cfc5;--soft:#243e36;--faint:#9db3aa;--line:#43645c;--panel:#182c2b;--text:#fff}
 @media(max-width:780px){.tc-board,.tc-livegrid {grid-template-columns:1fr}.tc-pitch{min-height:145px}.tc-cols{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}
+
+/* tc-xi-map-v1: position + surname stacked on the XI map */
+#tc-desk .tc-pitch button {flex-direction:column;gap:1px;padding:4px 7px;align-items:center;text-align:center}
+#tc-desk .tc-pitch button small {font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tc-desk button[aria-pressed="true"] small {color:#193a2a}

@@ -57,3 +57,6 @@ body:not([class*="ysk-sbst-"]) .sbs-bar .sbs-sc {border:1px solid #927955;box-sh
 .ylk .ylk-plan .ylk-good {color:#ceeed5;background:#234535}
 .ylk .ylk-plan .ylk-warn {color:#fff0bd;background:#5c4424}
 .ylk .ylk-plan .ylk-bad {color:#ffe7dd;background:#682f28}
+
+/* sq-hero-top-v1 (PC 12-10): the skin hero stays above 선수 목록 (FM 순서), which sits at order -1 */
+#view-squad>.ylk {order:-2}

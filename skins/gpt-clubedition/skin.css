@@ -225,3 +225,10 @@ body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-nm {color:#fff8e9}
 body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co b {color:#b9efd6}
 .st-box .st-hd .tw-x,#ysk-shop .sh-hd .sh-x {color:#fff9e7;background:#34382f;border:1px solid #a79e83}
 #ysk-shop .sh-inc small,#ysk-shop .sh-g h5,#ysk-shop .sh-grps button,#ysk-shop .sh-tools button {color:#f0e9d9}
+
+/* ed-set-v1 + ed-menu-lbl-v1 (PC 12-10): a 설정 button beside 전체 메뉴; the menu always shows labels even when the side menu was folded */
+.ed-set {order:1;align-self:center;margin-left:auto;margin-right:8px;padding:8px 12px;border:1px solid #a99e85;color:#28281e;background:#efe7d6;font-size:13px;font-weight:700;white-space:nowrap}
+.ed-set+.ed-menu {margin-left:0}
+body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub span,body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub small,body.v6.v6mini #ed-nav .ed-menu aside.side .mode span,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub>span,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub-group,body.v6.v6mini #ed-nav .ed-menu #v6del b,body.v6.v6mini #ed-nav .ed-menu #v6pins {display:revert}
+body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub,body.v6.v6mini #ed-nav .ed-menu aside.side .mode {justify-content:flex-start;padding:9px 10px;gap:9px}
+body.v6.v6mini #ed-nav .ed-menu #v6del {width:100%;height:auto;margin:6px 0 0;padding:6px 8px;justify-content:flex-start}

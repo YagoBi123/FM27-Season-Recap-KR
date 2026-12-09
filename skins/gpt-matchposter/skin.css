@@ -135,3 +135,6 @@ body:not([class*="ysk-sbst-"]) .sbs-sc {border-inline: 1px solid var(--line); fo
 .mp-cover .mp-head {border-inline-start: 4px solid var(--mp-club,var(--acc))}
 .mp-matchup > span {display:flex; align-items:center; gap:8px}
 .mp-crest {width:29px; height:29px; object-fit:contain; flex:none}
+
+/* sq-hero-top-v1 (PC 12-10): the skin hero stays above 선수 목록 (FM 순서), which sits at order -1 */
+#view-squad>.mp-squad {order:-2}
