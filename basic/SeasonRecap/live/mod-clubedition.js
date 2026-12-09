@@ -115,44 +115,67 @@
   }
   // Pair neighbouring short native panels in reading order and index the actual headings.
   // Native nodes keep their parents, listeners and data bindings.
-  let indexPanel, indexedView, indexedFirst, indexedKey, indexTargets = [], paired = [];
-  function clearIndex() {
+  let indexPanel, indexedView, indexedFirst, indexedKey, indexLabels = '', indexTargets = [], paired = [], pairObs = null;
+  const PAIR_KEYS=['records','stats','training','fans','story','diary','lab','youth','nsp','ach','yach'];
+  // ed-pair-v1 (Fable): renderers replace the view's children, so re-pair whenever they change (class edits are not childList → no loop)
+  function pair(view,key) {
     for(const node of paired) node.classList.remove('ed-pair');
     paired=[];
-    if(indexedView) indexedView.classList.remove('ed-spread');
-    indexedFirst=indexedView=indexedKey=null;indexTargets=[];
-    if(indexPanel) indexPanel.remove();
-    indexPanel=null;
-  }
-  function indexPage(key,live) {
-    const view=document.querySelector('main .view.on');
-    if(!view || key==='game' && live){if(indexPanel)clearIndex();return;}
-    const route=key+'|'+(Y.state.rvPage || '')+'|'+(Y.state.scTab || '');
-    if(view===indexedView && view.firstElementChild===indexedFirst && indexedKey===route && indexTargets.every(h=>h.isConnected))return;
-    clearIndex();indexedView=view;indexedFirst=view.firstElementChild;indexedKey=route;
-    const cardTypes='.card:not(.sfa):not(.pitch-card),.mk-sec,.pg-sec';
-    if(['records','stats','training','fans','story','diary','lab','youth','nsp','ach','yach'].includes(key)){
+    if(PAIR_KEYS.includes(key)){
+      const cardTypes='.card:not(.sfa):not(.pitch-card),.mk-sec,.pg-sec';
       let pending=null;
       for(const child of view.children){
         if(child.hidden || !child.matches(cardTypes)){pending=null;continue;}
         if(pending){paired.push(pending,child);pending=null;}else pending=child;
       }
-      if(paired.length){view.classList.add('ed-spread');for(const child of paired)child.classList.add('ed-pair');}
+      for(const child of paired)child.classList.add('ed-pair');
     }
-    const names=new Set(), labels=[];
+    view.classList.toggle('ed-spread',paired.length>0);
+  }
+  function clearIndex() {
+    if(pairObs) pairObs.disconnect();
+    for(const node of paired) node.classList.remove('ed-pair');
+    paired=[];
+    if(indexedView) indexedView.classList.remove('ed-spread');
+    indexedFirst=indexedView=indexedKey=null;indexTargets=[];indexLabels='';
+    if(indexPanel) indexPanel.remove();
+    indexPanel=null;
+  }
+  function indexPage(key,live) {
+    const view=document.querySelector('main .view.on');
+    if(!view || key==='game' && live){if(indexPanel || indexedView)clearIndex();return;}
+    const route=key+'|'+(Y.state.rvPage || '')+'|'+(Y.state.scTab || '');
+    const same=view===indexedView && indexedKey===route;
+    if(same && live) return;   // ed-toc-v1: no re-index mid-match unless the page changed
+    if(same && view.firstElementChild===indexedFirst && indexTargets.every(h=>h.isConnected))return;
+    if(!same){
+      clearIndex();indexedView=view;indexedKey=route;
+      pair(view,key);
+      if(!pairObs) pairObs=new MutationObserver(()=>{ if(indexedView && scope) pair(indexedView,scope.key); });
+      pairObs.observe(view,{childList:true});
+    }
+    indexedFirst=view.firstElementChild;
+    const names=new Set(), labels=[], targets=[];
     for(const h of view.querySelectorAll('h2,h3,.sec-title,.mk-sec>summary,.pg-sec>summary,.rvx-hero h1')){
       if(h.closest('[hidden]') || !h.getClientRects().length)continue;
       const copy=h.cloneNode(true);
       for(const aux of copy.querySelectorAll('button,small,em,kbd,svg,.tag,select'))aux.remove();
       const name=(copy.textContent || '').replace(/\s+/g,' ').trim();
       if(!name || names.has(name) || name.length>48)continue;
-      names.add(name);indexTargets.push(h);labels.push(name);
+      names.add(name);targets.push(h);labels.push(name);
       if(labels.length===18)break;
     }
+    const sig=labels.join('\n');
+    indexTargets=targets;
+    if(indexPanel && sig===indexLabels && indexPanel.isConnected)return;   // same headings: keep the panel (and its open state)
+    const wasOpen=!!(indexPanel && indexPanel.open);
+    if(indexPanel){indexPanel.remove();indexPanel=null;}
+    indexLabels=sig;
     if(labels.length<2)return;
     indexPanel=document.createElement('details');indexPanel.className='ed-toc';
     indexPanel.innerHTML='<summary>이 화면 목차 <b>'+labels.length+'</b></summary><div>'+labels.map((t,i)=>
       '<button type="button" data-ed-jump="'+i+'">'+e(t)+'</button>').join('')+'</div>';
+    if(wasOpen)indexPanel.open=true;
     view.before(indexPanel);
   }
   function reportPages() {
@@ -196,7 +219,7 @@
     else if (key==='story') html=press(d);
     else html=detail(d,room,key,live,rooms);
     if(html!==lastHTML){
-      const focus=document.activeElement, attr=focus && ['data-ed-line','data-ed-player','data-v6tab','data-ed-report'].find(k=>focus.hasAttribute(k) && desk.contains(focus));
+      const focus=document.activeElement, attr=focus && ['data-ed-line','data-ed-player','data-v6tab','data-ed-report','data-ed-slot'].find(k=>focus.hasAttribute(k) && desk.contains(focus));
       const value=attr && focus.getAttribute(attr);desk.innerHTML=html;lastHTML=html;
       if(attr) { const dest=Array.from(desk.querySelectorAll('['+attr+']')).find(b=>b.getAttribute(attr)===value); if(dest)dest.focus({preventScroll:true}); }
     }
@@ -245,6 +268,6 @@
       if(b)b.click();
     }
   });
-  document.addEventListener('keydown',ev=>{ if(ev.key==='Escape' && menu && menu.open && menu.contains(document.activeElement))closeMenu(true); });
+  document.addEventListener('keydown',ev=>{ if(ev.key==='Escape' && menu && menu.open)closeMenu(true); });
   Y.mods.clubedition={show,unmount};
 })();
