@@ -29,6 +29,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     console.log('replay', path.basename(PACK), 'date', snap.date, 'basis', snap.basis, same ? '(same as PC)' : '(PC had ' + want + ')', 'stages', (snap.stages || []).length, 'errors', errs.length ? errs.slice(0, 3) : 0);
     // same data, same code → same order as the PC's own dump (a check that the replay is faithful)
     if (pack.dump && pack.dump.rows) { const key = r => r.slot + '|' + r.purpose + '|' + r.rank; const pc = {}; pack.dump.rows.forEach(r => { pc[key(r)] = r.id; }); let n = 0, eq = 0; snap.rows.forEach(r => { if (key(r) in pc) { n++; if (pc[key(r)] === r.id) eq++; } }); console.log('order vs PC dump', eq + '/' + n); }
+    // SHOTS=dir: the scouting screen on this real save at the three widths (tidy pass), each purpose tab
+    if (process.env.SHOTS) for (const pu of ['now', 'future']) { await pg.click('[data-scpur="' + pu + '"]').catch(() => { }); await sleep(1200);
+      for (const w of [1280, 1600, 1920]) { await pg.setViewportSize({ width: w, height: 1100 }); await sleep(600); await pg.screenshot({ path: path.join(process.env.SHOTS, path.basename(PACK, '.json') + '-' + pu + '-' + w + '.png'), fullPage: true }); } }
     await b.close(); code = 0;
   } catch (e) { console.error(e); } finally { srv.kill(); process.exit(code); }
 })();
