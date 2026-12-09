@@ -542,6 +542,7 @@
       if (!H) try { pkTick(d); } catch (e) { }   // park-v1
       // v5.19: the 교체 bar and the 🏟️ half-time popup are ready during our match whatever screen is open (the popup opens itself at half-time).
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
+      try { var lm8 = d.liveMatch && d.liveMatch.match; if (lm8 && lm8.live && !lm8.done && v6On() && !(window.YG && window.YG.mods.desk8)) loadMod('desk8'); } catch (e) { }   // desk8-v1 ⑥: 교체 타이밍 보드 (매치센터 경기 중, 접힘)
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
       if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
@@ -2834,7 +2835,7 @@
   }
   // Career tab: cards, shirt numbers, how he arrived, the fans' votes.
   function careerBox(d, p) {
-    var n = cleanName(p.name), html = modPiece('career', 'drawer', [d, p]);
+    var n = cleanName(p.name), html = modPiece('desk8', 'card', [d, p]) + modPiece('career', 'drawer', [d, p]);   // desk8-v1 ②: 커리어 카드 (앞뒤 · 시즌 장부 · 100경기 패치)
     var S = cardsAll(d), mine = clvUniq(S, S.list.filter(function (c) { return c.n === n && c.club === d.club; })).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || b.ovr - a.ovr; });
     var C = (shirtsAll(d).clubs || {})[d.club] || {}, seas = {}, nums = [];
     Object.keys(C).forEach(function (k) { C[k].forEach(function (h) { if (h.n !== n) return; nums.push(k); Object.keys(h.seas || {}).forEach(function (s0) { seas[s0] = { num: k, a: h.seas[s0].a, g: h.seas[s0].g, s: h.seas[s0].s }; }); }); });
@@ -3037,6 +3038,7 @@
     var extra = (v6On() ? '' : safeCard(function () { return rivalDiaryCard(d); })) + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); });
     if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
     html += safeCard(function () { return h2hCard(d); }) + modPiece('tale', 'chase', [d]);   // tale-v1
+    if (v6On() && html) html += modPiece('desk8', 'passport', [d]);   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
     v.innerHTML = html || '<div class="card"><p class="empty">경기 기록이 쌓이면 나와요.</p></div>';
   }
 
@@ -5955,7 +5957,7 @@
     }
     var body = '';
     try {
-      body = tab === 'top10' ? modPiece('grade', 'top10', [d]) : tab === 'grow' ? modPiece('ygrow', 'tab', [d]) : tab === 'report' ? youthReportTab(d) : tab === 'dev' ? youthDevTab(d) : tab === 'cards' ? youthCardsTab(d) : tab === 'succ' ? youthSuccTab(d) : tab === 'class' ? youthClassTab(d) : tab === 'loan' ? youthLoanTab(d) : tab === 'review' ? youthReviewTab(d) : tab === 'scout' ? youthScoutTab(d) : tab === 'hall' ? youthHallTab(d) : tab === 'games' ? youthMatchesTab(d) : youthRoomTab(d);
+      body = tab === 'top10' ? modPiece('grade', 'top10', [d]) : tab === 'grow' ? modPiece('ygrow', 'tab', [d]) : tab === 'report' ? youthReportTab(d) : tab === 'dev' ? (function () { var h0 = youthDevTab(d); return (v6On() ? modPiece('desk8', 'youth', [d]) : '') + h0; })() : tab === 'cards' ? youthCardsTab(d) : tab === 'succ' ? youthSuccTab(d) : tab === 'class' ? youthClassTab(d) : tab === 'loan' ? (function () { var h0 = youthLoanTab(d), L0 = (d.youth.players || []).filter(function (p) { return p.onLoan; }), s0 = L0.filter(function (p) { return yKey(p) === state.youthLoan; })[0] || L0[0]; return h0 + (v6On() && s0 ? modPiece('desk8', 'loan', [d, yKey(s0)]) : ''); })() : tab === 'review' ? youthReviewTab(d) : tab === 'scout' ? youthScoutTab(d) : tab === 'hall' ? youthHallTab(d) : tab === 'games' ? youthMatchesTab(d) : youthRoomTab(d);
     } catch (e) { body = '<div class="card"><p class="empty">이 화면을 그리지 못했어요. 잠시 뒤 다시 시도해요.</p></div>'; if (window.console) console.error('Yagobi youth', e); diagError('유소년 ' + (state.youthTab || ''), e); }
     var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && v.contains(document.activeElement);
     if (typing) return;
@@ -15072,9 +15074,10 @@
     var bySeason = {}; all.forEach(function (x) { (bySeason[x.season] = bySeason[x.season] || []).push(x); });
     var bestSeason = Object.keys(bySeason).sort(function (a, b) { return bySeason[b].length - bySeason[a].length; })[0];
     var top = shelves.slice().sort(function (a, b) { return (b.wins || []).length - (a.wins || []).length; })[0];
-    var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs"><button type="button" data-trtab="room" class="' + (state.trTab !== 'chron' && state.trTab !== 'legend' && state.trTab !== 'wall' && state.trTab !== 'book' ? 'on' : '') + '">🏆 트로피룸</button><button type="button" data-trtab="chron" class="' + (state.trTab === 'chron' ? 'on' : '') + '">📖 감독 연대기</button><button type="button" data-trtab="book" class="' + (state.trTab === 'book' ? 'on' : '') + '">📚 커리어 북</button><button type="button" data-trtab="legend" class="' + (state.trTab === 'legend' ? 'on' : '') + '">🏛️ 레전드관</button></div>';
+    var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs"><button type="button" data-trtab="room" class="' + (state.trTab !== 'chron' && state.trTab !== 'legend' && state.trTab !== 'wall' && state.trTab !== 'book' && state.trTab !== 'kits' ? 'on' : '') + '">🏆 트로피룸</button><button type="button" data-trtab="chron" class="' + (state.trTab === 'chron' ? 'on' : '') + '">📖 감독 연대기</button><button type="button" data-trtab="book" class="' + (state.trTab === 'book' ? 'on' : '') + '">📚 커리어 북</button><button type="button" data-trtab="legend" class="' + (state.trTab === 'legend' ? 'on' : '') + '">🏛️ 레전드관</button>' + (v6On() ? '<button type="button" data-trtab="kits" class="' + (state.trTab === 'kits' ? 'on' : '') + '">👕 유니폼 보관실</button>' : '') + '</div>';
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d])); return; }
     if (state.trTab === 'book') { setView(v, trTabs + modPiece('book', 'html', [d])); return; }
+    if (state.trTab === 'kits' && v6On()) { setView(v, trTabs + modPiece('desk8', 'kits', [d])); return; }   // desk8-v1 ⑫: 시즌별 유니폼 보관실
     if (state.trTab === 'chron') { var wk0 = false; try { wk0 = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } setView(v, trTabs + '<div class="segs ch-wk"><button type="button" data-chwiki="0" class="' + (wk0 ? '' : 'on') + '">📜 연대기</button><button type="button" data-chwiki="1" class="' + (wk0 ? 'on' : '') + '">📖 위키로 읽기</button></div>' + (wk0 ? modPiece('wiki', 'page', [d]) : chronHtml(d))); return; }   // plot-v1 클럽 위키
     if (state.trTab === 'legend') { setView(v, trTabs + legendHtml(d)); return; }
     var html = trTabs + '<div class="card tr-hero"><div class="tr-hero-l">' + (d.hasCrest ? '<img class="tr-crest" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') + '<div><span class="tr-kick">TROPHY ROOM</span><h2>' + esc(rooms.length > 1 && (state.trophyRoom || 0) === 0 ? '커리어 트로피룸' : (room && room.heading ? room.heading : d.club || '') + ' 트로피룸') + '</h2>'
@@ -20805,10 +20808,11 @@
     try { ((YG.mods && YG.mods.subs && YG.mods.subs._state.pend) || []).forEach(function (x) { played[cleanName(x.in)] = 1; }); } catch (e) { }
     B = B.filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }); if (!B.length) return '';
     var sq = {}; ((d && d.squad) || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
+    var d8b = v6On() && !labOn() && !!(window.YG && YG.mods && YG.mods.desk8);   // desk8-v1 ⑬: ⇄ on a 후보 row opens the 교체 타이밍 보드 with him (Quick Sub+ off)
     return '<div class="mtc-bench"><h5>🪑 후보 <small>' + B.length + '명</small></h5>' + B.map(function (p) {
       var q = sq[cleanName(p.name)] || {}, c = p.cond != null ? +p.cond : q.cond, sh = p.sharp != null ? +p.sharp : q.sharp, ps = posName(p.pos || q.bestPos || q.pos) || p.pos || q.bestPos || q.pos || '';
-      return '<div class="mtc-bn" draggable="true" data-bench="' + esc(cleanName(p.name)) + '" data-pid="' + esc(cleanName(p.name)) + '"><span class="ps">' + esc(String(ps).split(/[ ,/]/)[0] || '–') + '</span>' + faceHtml(p.id || q.id, cleanName(p.name), 'face xs', 'me') + '<b>' + (p.no ? '<small>' + esc(p.no) + '</small> ' : '') + esc(cleanName(p.name)) + '</b>'
-        + (c != null && !isNaN(c) ? '<i class="' + (c >= 90 ? 'ok' : c >= 75 ? 'mid' : 'low') + '" title="컨디션">' + Math.round(c) + '%</i>' : '<i></i>') + (sh != null && !isNaN(sh) ? '<em title="경기력">· ' + Math.round(sh) + '%</em>' : '<em></em>') + '</div>';
+      return '<div class="mtc-bn' + (d8b ? ' d8bn' : '') + '" draggable="true" data-bench="' + esc(cleanName(p.name)) + '" data-pid="' + esc(cleanName(p.name)) + '"><span class="ps">' + esc(String(ps).split(/[ ,/]/)[0] || '–') + '</span>' + faceHtml(p.id || q.id, cleanName(p.name), 'face xs', 'me') + '<b>' + (p.no ? '<small>' + esc(p.no) + '</small> ' : '') + esc(cleanName(p.name)) + '</b>'
+        + (c != null && !isNaN(c) ? '<i class="' + (c >= 90 ? 'ok' : c >= 75 ? 'mid' : 'low') + '" title="컨디션">' + Math.round(c) + '%</i>' : '<i></i>') + (sh != null && !isNaN(sh) ? '<em title="경기력">· ' + Math.round(sh) + '%</em>' : '<em></em>') + (d8b ? '<button type="button" class="d8-bp" data-d8bp="' + esc(cleanName(p.name)) + '" title="교체 타이밍 보드에서 이 선수와 비교" aria-label="' + esc(cleanName(p.name)) + ' 교체 비교">⇄</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
   // v5.18 Quick Sub (mod-subs.js): 비서's sub suggestions and the queue above 지금 평점; tap a row or drag a 후보 onto it.

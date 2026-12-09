@@ -13,6 +13,7 @@ def ctl():
     try: return json.load(open(CTL))
     except Exception: return {}
 sq = [p['name'] for p in BASE['squad']][:16]
+BASE_SQ = [p['name'] for p in BASE['squad']]
 opp = ['아론 밀러', '제이크 포터', '루카 벨', '샘 오코너', '토비 리드', '니코 반스', '에단 콜', '올리 그랜트', '맥스 하틀리', '칼럼 브룩스', '딜런 스톤']
 def clock(c):
     t = (time.time() - c.get('t0', T0)) / c.get('speed', 1.0) + c.get('start', 0)
@@ -52,6 +53,8 @@ def match(c):
             'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
             'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+    if c.get('bench'):   # ctl 'bench' (desk8-v1 ⑥): FM's bench list during play — men 11+ of the squad, fresh legs
+        r['hBench'] = [{'name': n, 'cond': 97 - i * 3} for i, n in enumerate(BASE_SQ[11:18]) if not any(p['name'] == n for p in men)]
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})

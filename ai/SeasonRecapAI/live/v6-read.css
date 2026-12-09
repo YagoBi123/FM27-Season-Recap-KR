@@ -271,6 +271,9 @@
 .ct-split span,
 .ct-tally small,
 .cupicon em,
+.d8c-seal small,
+.d8o-m small,
+.d8p-st small,
 .db-line em,
 .deal .player em,
 .dg-body code,
@@ -296,10 +299,10 @@
 .dl-who em,
 .docu-k,
 .dp-c.a,
-.dp-gap td,
+.dp-gap td { font-size: 12px }
 .dp-hc b,
 .dp-hm.n1 .dp-c,
-.dp-hm.n1 .dp-hc b { font-size: 12px }
+.dp-hm.n1 .dp-hc b,
 .dp-hm.n2 .dp-c.a,
 .dp-hn small,
 .dp-jt,
@@ -396,10 +399,10 @@
 .gm-rr small,
 .gm-s em,
 .gmd .an-note,
-.gmd .mtc-leg,
+.gmd .mtc-leg { font-size: 12px }
 .gmd .preview .cmp .cl span,
 .gmd .preview .cmp .cl span small,
-.gmd .preview.compact .cmp-note { font-size: 12px }
+.gmd .preview.compact .cmp-note,
 .gmd-co .cr-man .cr-tx,
 .gmd-opp h4 small,
 .gmd-stake h4 small,
@@ -496,10 +499,10 @@
 .kpi.kt3 .kt-r u,
 .kpi.kt3 em.kt-ap,
 .kpis .fk-c.kc b,
-.kpis.k7 .form b,
+.kpis.k7 .form b { font-size: 12px }
 .kpv-od,
 .kpv-t em,
-.lab-prob th { font-size: 12px }
+.lab-prob th,
 .lab-wheel .lw-l,
 .lab-wheel .lw-v,
 .lb-al,
@@ -596,10 +599,10 @@
 .mct-h u img,
 .md-cl em,
 .md-cl u,
-.md-rc i,
+.md-rc i { font-size: 12px }
 .md-x h4 small,
 .mday > h3.md-h .md-tabs button,
-.mem-p small { font-size: 12px }
+.mem-p small,
 .mfl-cap,
 .mfl-feed small,
 .mfl-feed.v2 .ev-n small,
@@ -696,10 +699,10 @@
 .msr2-l h5,
 .msr2-r .initials,
 .msr2-r > em,
-.msr2-r > i,
+.msr2-r > i { font-size: 12px }
 .mtc-bh span b,
 .mtc-bn .ps,
-.mtc-bn b small { font-size: 12px }
+.mtc-bn b small,
 .mtc-chips span,
 .mtc-col h4 small,
 .mtc-cols .mtc-row .nm small,
@@ -796,10 +799,10 @@
 .nx-c > b,
 .nx-c > em,
 .nx-c > span,
-.nx-c > u,
+.nx-c > u { font-size: 12px }
 .nx-dots i,
 .nx-end small,
-.nx-meta em { font-size: 12px }
+.nx-meta em,
 .nx-meta i,
 .nx-meta i.nx-df,
 .nx-nm small,
@@ -896,10 +899,10 @@
 .pl-qs small,
 .pl-rg small,
 .pl-srcbar i,
-.pl-sv i,
+.pl-sv i { font-size: 12px }
 .pl-tr b,
 .pl-tr small,
-.pl-y small { font-size: 12px }
+.pl-y small,
 .pmeta,
 .pn-askr small,
 .pn-dots i,
@@ -996,10 +999,10 @@
 .sc-hm span.n,
 .sc-legend,
 .sc-r2 .mo small,
-.sc-slot > em,
+.sc-slot > em { font-size: 12px }
 .sc-slot > i,
 .sc-slot > small,
-.sc-src .sc-cap { font-size: 12px }
+.sc-src .sc-cap,
 .sc-src button b,
 .sc-srcb i,
 .sc-stat em,
@@ -1096,10 +1099,10 @@
 .sq-scope small,
 .sq-sel label,
 .sq-why em,
-.squad-wrap .ten,
+.squad-wrap .ten { font-size: 12px }
 .sr-award small,
 .sr-fans b em,
-.sr-fans span { font-size: 12px }
+.sr-fans span,
 .sr-pl small,
 .sr-pl.x2 small,
 .sr-studio small,
@@ -1196,10 +1199,10 @@
 .td-top3 .t3x .t3-none,
 .td-wx .td-wxr b,
 .td-wx .td-wxr em,
-.td-wx .td-wxr strong.wx-ps small,
+.td-wx .td-wxr strong.wx-ps small { font-size: 12px }
 .td-wx .td-wxr strong.wx-ps sup,
 .td-wx small .wx-now,
-.td-wxk { font-size: 12px }
+.td-wxk,
 .te-seg button small,
 .ten-tip,
 .ten.sm,
@@ -1296,10 +1299,10 @@
 .tl-zo em,
 .today .td-sides small .ts-all,
 .today .td-top3 em.kt-ap,
-.today .tg-form b,
+.today .tg-form b { font-size: 12px }
 .today .tg-ow > .tg-odds span,
 .today .tg-riv .rr-r b,
-.today .tg-riv .rr-r b u { font-size: 12px }
+.today .tg-riv .rr-r b u,
 .today .tg-riv > em,
 .today .tg-riv > span,
 .today .tg-riv > span .rr-swap,
@@ -1396,10 +1399,10 @@
 .who-box .who-list .bf-inj .who-pos,
 .wk-eral,
 .wk-page sup,
-.wr-c small,
+.wr-c small { font-size: 12px }
 .wr-dim,
 .wr-empty,
-.wr-fit em { font-size: 12px }
+.wr-fit em,
 .wr-h small,
 .wr-in,
 .wr-money small,
@@ -1496,10 +1499,10 @@
 .ygp-r.hd,
 .ygp-side h5 small,
 .ygr-h small,
-.ygr-kpi em,
+.ygr-kpi em { font-size: 12px }
 .ygr-row strong small,
 .ygr-row>small,
-.ygr-sim h5 small { font-size: 12px }
+.ygr-sim h5 small,
 .ygr-st small,
 .ygr-st.hd,
 .yk-col>p,
@@ -1596,10 +1599,10 @@
 .zt td.na,
 .zt td.t,
 .zt th,
-.zt-pb,
+.zt-pb { font-size: 12px }
 .zt-say,
 [data-fc] .fc-al.yt5 small,
-aside.side .sub-group { font-size: 12px }
+aside.side .sub-group,
 button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
