@@ -1942,6 +1942,7 @@ namespace Yagobi
             if (IsDisposed) return;
             _update = info;
             _updateAt = DateTime.UtcNow;
+            PushHot();   // hot-only-v1
             if (info == null) { SetUpdate("error", "업데이트를 확인하지 못했어요.", 0); return; }
             if (info.Error == "nogame" || info.Error == "nomod")
             {
@@ -2131,6 +2132,20 @@ namespace Yagobi
         }
 
         /// <summary>The waiting page's 자동 업데이트 switch, and on the dashboard window.__yagobiAuto for 설정 and 패치 노트.</summary>
+        private bool HotHere() { try { return _update != null && AutoUpdate.HotLoader(_update); } catch (Exception) { return false; } }
+
+        /// <summary>hot-only-v1: once the first update check knows the install, add the FM-켠-채 keys to the page (no news re-send).</summary>
+        private void PushHot()
+        {
+            if (!_ready || IsDisposed || !_onDashboard || !HotHere()) return;
+            try
+            {
+                _web.CoreWebView2.ExecuteScriptAsync("if(window.__yagobiAuto){window.__yagobiAuto.hot=" + (AutoUpdate.HotEnabled ? "true" : "false") + ";window.__yagobiAuto.hotChosen=" + (AutoUpdate.HotChosen ? "true" : "false")
+                    + ";try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}}");
+            }
+            catch (Exception) { }
+        }
+
         private void PushAuto()
         {
             if (!_ready || IsDisposed) return;
@@ -2139,8 +2154,11 @@ namespace Yagobi
                 if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
+                // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
+                // the basic edition and one-piece installs never show the 'FM 켠 채로 바로 적용' switch.
+                string hot = HotHere() ? ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") : "";
                 _web.CoreWebView2.ExecuteScriptAsync("window.__yagobiAuto={on:" + (AutoUpdate.Enabled ? "true" : "false") + ",chosen:" + (AutoUpdate.Chosen ? "true" : "false")
-                    + ",hot:" + (AutoUpdate.HotEnabled ? "true" : "false") + ",hotChosen:" + (AutoUpdate.HotChosen ? "true" : "false") + ",news:" + news
+                    + hot + ",news:" + news
                     + "};try{window.dispatchEvent(new Event('yagobi-auto'))}catch(e){}");
                 if (r != null) AutoUpdate.MarkShown();
             }
