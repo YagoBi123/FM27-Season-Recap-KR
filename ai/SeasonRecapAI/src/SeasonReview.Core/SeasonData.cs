@@ -104,7 +104,7 @@ namespace SeasonReview
         public string ValueMin, ValueMax;
         /// <summary>v5.19: the scout's one-line verdict as the game words it (shown, never scored), and whether a scout is on him now.</summary>
         public string ScoutLine;
-        /// <summary>world-v1: FM's own value number its player search sorts by (TransferValueRange.SortValue / MaxValue); score only.</summary>
+        /// <summary>world-v1: the top of FM's public value range (TransferValueRangeMaxValue, never the hidden exact value); score only.</summary>
         public double? ValueSort;
         public bool? BeingScouted;
         /// <summary>next major ★ 팔로우: a scouted / shortlisted player's injury as his profile shows it (null when the game gave none).</summary>
@@ -952,7 +952,7 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
-                    if (byId) player.ValueSort = Number(p.Get("TransferValueRange.SortValue")) is double sv && sv > 0 ? sv : Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
+                    if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     try
                     {
                         player.ScoutLine = Text(p.Get("ShortScoutRecommendation"));

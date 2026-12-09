@@ -84,7 +84,7 @@
   function stop() { api('stop=1', true).then(function (j) { if (j) W.j = j; redraw(false); tick(); }); }
 
   function pct(j) { return Math.max(0, Math.min(100, Math.round(j.pct || 0))); }
-  function why(w) { return w === 'slow' ? 'FM이 느려져서 스스로 멈췄어요 (멈춤 지킴이)' : w === 'user' ? '멈췄어요' : w === 'noleague' ? 'FM에서 리그 목록을 못 읽었어요' : w === 'match' ? '경기 중이라 쉬는 중이에요' : w === 'busy' ? 'FM이 날짜를 진행 중이라 쉬는 중이에요' : w === 'away' ? '야고비 창이 열려 있을 때만 읽어요' : '읽다가 문제가 생겼어요'; }
+  function why(w) { return w === 'slow' ? 'FM이 느려져서 스스로 멈췄어요 (멈춤 지킴이)' : w === 'user' ? '멈췄어요' : w === 'noleague' ? 'FM에서 리그 목록을 못 읽었어요' : w === 'match' ? '경기 중이라 쉬는 중이에요' : w === 'busy' ? 'FM이 날짜를 진행 중이라 쉬는 중이에요' : w === 'away' ? '야고비 창이 열려 있을 때만 읽어요' : w === 'nowatch' ? '경기 감지가 꺼져 있어서 쉬는 중이에요 (경기 중엔 읽지 않으려고)' : '읽다가 문제가 생겼어요'; }
   function scopeSel(j) {
     var sc = scope();
     return '<span class="seg small wd-scope" role="group" aria-label="훑을 범위"><button type="button" data-wdscope="nation" class="' + (sc === 'nation' ? 'on' : '') + '">우리 나라 리그</button><button type="button" data-wdscope="cont" class="' + (sc === 'cont' ? 'on' : '') + '">+ 대륙 주요 리그</button></span>';

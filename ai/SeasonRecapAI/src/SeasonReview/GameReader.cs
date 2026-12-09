@@ -591,9 +591,10 @@ namespace SeasonReview
                     if (limit == 0) return;
                 }
                 int skip = r.List.Skip;
-                items = Enumerate(obj, limit + skip, out int whole);
+                bool worldKey = r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal);
+                items = Enumerate(obj, limit + skip, out int whole, worldKey);
                 // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
-                if (r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal))
+                if (worldKey)
                     r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
                 if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
@@ -732,10 +733,10 @@ namespace SeasonReview
             catch (Exception) { /* not a record, or not readable: keep the plain value */ }
         }
 
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _);
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _, false);
 
         /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole)
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe)
         {
             var result = new List<Il2CppSystem.Object>();
 
@@ -759,7 +760,7 @@ namespace SeasonReview
             var enumerator = enumerable.GetEnumerator();
             while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
             // cut at max with more behind it: the size is not known (-1), so a chunked read does not take this as the end
-            whole = result.Count >= max && enumerator.MoveNext() ? -1 : result.Count;
+            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : result.Count;   // the extra look only for chunked world reads
             return result;
         }
 

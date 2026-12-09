@@ -15639,8 +15639,8 @@
     var oldAt = group === 'GK' ? 35 : 33;
     if (pl.age && pl.age >= oldAt) { total -= (pl.age - oldAt + 1) * (purpose === 'future' ? 8 : purpose === 'resale' ? 6 : 4); flags.unshift(['old', '단기용', pl.age + '세 · 길게 보면 다른 선수가 필요해요']); }
     total = Math.max(0, Math.min(100, total));
-    var wb = scWBlind(pl); if (wb) total = Math.min(total, 61);   // world-blind-v1: never past '지켜볼 만' without attributes
-    return { total: Math.round(total * 10) / 10, comps: comps, flags: flags, role: role ? role.key : null, fit: fit, rel: pf.rel, risk: why, trend: trend, group: group, wb: wb ? 1 : 0 };
+    var wb = scWBlind(pl), pre = total; if (wb) total = Math.min(total, 61);   // world-blind-v1: never past '지켜볼 만' without attributes
+    return { total: Math.round(total * 10) / 10, comps: comps, flags: flags, role: role ? role.key : null, fit: fit, rel: pf.rel, risk: why, trend: trend, group: group, wb: wb ? 1 : 0, pre: Math.round(pre * 10) / 10 };
   }
   // v5.24 🔗 내 전술로 스카우팅 (mod-scoutx.js): the tactic lab's current tactic as a formation choice; its roles score the candidates.
   function scLabCur(d) { try { var s = loadJson(careerKey(d, 'tactic'), null), T = window.YG.mods.tactic; if (!(s && s.cur) && T && T.cur) s = { cur: T.cur(d) }; return s && s.cur && s.cur.form && s.cur.roles ? s.cur : null; } catch (e) { return null; } }
@@ -15684,7 +15684,7 @@
       if (ev.role && ev.fit != null) starters.forEach(function (s) { var f = LX ? LX.fit(slot.k, s) : scRoleFit(s, ev.role); if (f && (up == null || ev.fit - f.fit > up)) { up = ev.fit - f.fit; vs = s; } });
       if (up == null && stEv && stEv.total != null) { up = ev.total - stEv.total; vs = starters[0]; }
       return { pl: x, ev: ev, up: up == null ? null : Math.round(up), vs: vs };
-    }).sort(function (a, b) { if (purpose === 'now' || !purpose) { var wa = a.ev.wb ? 1 : 0, wb = b.ev.wb ? 1 : 0; if (wa !== wb) return wa - wb; var la = a.up != null && a.up < 0 ? 1 : 0, lb = b.up != null && b.up < 0 ? 1 : 0; if (la !== lb) return la - lb; } return b.ev.total - a.ev.total; });
+    }).sort(function (a, b) { if (purpose === 'now' || !purpose) { var wa = a.ev.wb ? 1 : 0, wb = b.ev.wb ? 1 : 0; if (wa !== wb) return wa - wb; var la = a.up != null && a.up < 0 ? 1 : 0, lb = b.up != null && b.up < 0 ? 1 : 0; if (la !== lb) return la - lb; } return b.ev.total - a.ev.total || (b.ev.pre || 0) - (a.ev.pre || 0); });
   }
   function scTrait(M, pl, t, group) {
     var tot = 0, ws = 0, all = 0, seen = 0;

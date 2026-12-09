@@ -467,8 +467,8 @@ namespace SeasonReview
         private static Spec WorldRow() => new Spec { PlayerPath = "" }.Value("Name", "Age", "BestPositionShortString", "Club.Name", "Club.UniqueId",
             "Nation.Name", "ClubAppearancesThisSeason", "ClubStartsThisSeason", "ClubGoalsThisSeason", "ClubAssistsThisSeason",
             "ClubAverageRatingThisSeason", "Minutes", "FullContract.EndDate", "FullContract.Wage", "TransferValueRange.TransferValueRangeString", "IsInjured",
-            // FM's own value numbers behind the value column (what its search sorts by): the walk's score uses them, the page never sees them
-            "TransferValueRange.SortValue", "TransferValueRange.TransferValueRangeMaxValue");
+            // the top of the public value range FM shows (never TransferValueRange.SortValue = possibly the hidden exact value): score only
+            "TransferValueRange.TransferValueRangeMaxValue");
 
         private static Spec WorldTeam() => new Spec().Value("Name", "Club.UniqueId").List("Players", WorldRow(), 70, WorldPlayers);
 

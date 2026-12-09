@@ -1153,6 +1153,7 @@ namespace SeasonReview
             if (!list && (comp = ScoutWorld.NextChunk(out skip, out take)) == null) return false;
             // the match watch (probe, LiveNow) only runs while a 야고비 page is open: with none open, the walk waits too
             if (!LiveHub.ClientActive) { ScoutWorld.Paused("away"); return false; }
+            if (Plugin.LiveMatchTable?.Value == false) { ScoutWorld.Paused("nowatch"); return false; }   // no match watch → we could not tell a match: never read
             try
             {
                 var bindings = GameReader.TryGetBindings();
