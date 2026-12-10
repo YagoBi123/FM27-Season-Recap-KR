@@ -1352,7 +1352,8 @@
     var nxR = false; if (v6On() && colA && colA === topLead) {
       var nxB = topLead === bfParts.main ? topB : topLead, ckB = topLead === bfParts.main ? topLead : topB;
       var kL6 = kpRow ? kL : ''; try { if (/kpi-coach/.test(kL6) && /계약/.test(kL6.replace(/<[^>]+>/g, '')) && /계약 임박/.test(ckB || '')) kL6 = ''; } catch (e) { }
-      colB = kL6 + nxB + formToday + ckB; formR = !!formToday; if (infoLow === nxB) infoLow = ''; colA = ''; nxR = true; }
+      colB = kL6 + nxB + ckB + formToday;   // ck-up-v1 (jacob 12-10 '체크리스트를 요즘 폼 위로')
+      formR = !!formToday; if (infoLow === nxB) infoLow = ''; colA = ''; nxR = true; }
     var briefHtml = colA || nxR ? '' : topLead || topB ? '<div class="now-top">' + topLead + topB + '</div>' : '';
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
     var thHtml = '';   // thermo-v1 strip → side-cards-v1 (jacob 12-08): 내 자리 온도 is a small card under the menu now

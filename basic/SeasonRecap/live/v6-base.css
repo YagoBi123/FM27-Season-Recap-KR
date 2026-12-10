@@ -695,3 +695,32 @@ body.v6 #v6alerts .nf-chip:hover { border-color: var(--acc); }
 body.v6 #v6alerts .nf-chip.on { border-color: var(--acc); background: rgba(var(--acc-rgb), .14); }
 body.v6 #v6alerts button.nf-c { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
 body.v6 #v6alerts button.nf-c:hover { color: var(--ink); }
+/* ck-tile-v1 (jacob 12-10 감독 체크리스트 B안 '2칸 타일'): on 홈 the compact checklist shows its rows as tiles (two across),
+   most pressing first with its 지금 / 이번 주 tag; 할 일 chips and 가까운 목표 drop to one quiet line under the tiles. Layout only. */
+body.v6 #view-now .nb-info.cmp { display: flex; flex-direction: column; }
+body.v6 #view-now .nb-info.cmp > h3 { order: 0; } body.v6 #view-now .nb-info.cmp > .bf-main { order: 1; }
+body.v6 #view-now .nb-info.cmp > .nb-todo { order: 2; margin: 10px 0 0; padding-top: 9px; border-top: 1px dashed var(--line); }
+body.v6 #view-now .nb-info.cmp > .gl-top3 { order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0; padding: 0; background: none; border: 0; font-size: 12.5px; }
+body.v6 #view-now .nb-info.cmp > .gl-top3 h4 { margin: 0; gap: 8px; font-size: 12px; }
+body.v6 #view-now .nb-info.cmp > .gl-top3 .gl-t { display: inline-flex; gap: 5px; align-items: baseline; color: var(--muted); }
+body.v6 #view-now .nb-info.cmp > .gl-top3 .gl-t b { color: var(--ink); }
+body.v6 #view-now .nb-info.cmp .bf-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(230px, 40%), 1fr)); gap: 8px; max-height: none; overflow: visible; }
+body.v6 #view-now .nb-info.cmp .bf-rows::after { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ic k w" "v v v"; gap: 6px 6px; align-items: center; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+body.v6 #view-now .nb-info.cmp .bf-row.lv-bad { border-color: var(--bad); }
+body.v6 #view-now .nb-info.cmp .bf-row.lv-warn { border-color: var(--warn); }
+body.v6 #view-now .nb-info.cmp .bf-row.bf-hl { display: grid; }
+body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-v > :not(.bf-roomhint) { display: inline-flex; }
+body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-roomhint { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-ic { grid-area: ic; } body.v6 #view-now .nb-info.cmp .bf-row > .bf-k { grid-area: k; font-weight: 700; min-width: 0; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-k u { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-where { grid-area: w; display: flex; gap: 6px; align-items: center; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-v { grid-area: v; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-v > .bf-inj:nth-of-type(n+3), body.v6 #view-now .nb-info.cmp .bf-row > .bf-v > .bf-go, body.v6 #view-now .nb-info.cmp .bf-row > .bf-v > .bf-pgrp { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-v > .bf-inj { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v6 #view-now .nb-info.cmp .bf-row .bf-proms, body.v6 #view-now .nb-info.cmp .bf-row .bf-prom { width: 100%; }
+body.v6 #view-now .nb-info.cmp .bf-row > .bf-v > .bf-more ~ .bf-more { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row .bf-prom { padding: 0; background: none; border: 0; }
+body.v6 #view-now .nb-info.cmp .bf-row .bf-prom .pm-bar { padding: 0; background: none; border: 0; }
+body.v6 #view-now .nb-info.cmp > .gl-top3 .gl-t:nth-of-type(n+3) { display: none; }
+body.v6 #view-now .nb-info.cmp .bf-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
