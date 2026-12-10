@@ -22461,12 +22461,20 @@
     else if (!sideCk.thLoad) { sideCk.thLoad = true; try { loadMod('thermo', function () { try { v6SideCards(state.data); } catch (e) { } }); } catch (e) { } }
     if (!inM && (mk.transferBudget != null || mk.wageLeft || mk.wages)) {   // side-cards-v1b: a save without a transfer budget still shows its wage room
       var tbP = mk.transferBudgetRaw != null && mk.transferBudgetStartRaw > 0 ? Math.max(0, Math.min(1, mk.transferBudgetRaw / mk.transferBudgetStartRaw)) : null, over = mk.wageLeftRaw < 0;
+      // side-fit-v1 (jacob 12-10 '0 원' 헷갈림): no transfer money → title says 없음, the big line is the wage room
+      var tb0 = mk.transferBudget != null && mk.wageLeft && (mk.transferBudgetRaw === 0 || /^[£€$]?\s*0(\s*원)?$/.test(String(mk.transferBudget).trim()));
+      if (tb0) {
+        h += '<div class="v6c v6c-bd v6c-bd0" data-go="market" title="' + esc('이적 예산 없음 (0) · 주급 ' + (mk.wages || '–') + (mk.wageBudget ? ' / ' + mk.wageBudget : '') + ' · 누르면 이적시장') + '">'
+          + '<div class="v6c-h"><span>🪙 이적 예산 <small>없음</small></span></div><b class="v6c-big num' + (over ? ' dn' : '') + '">' + (over ? '주급 초과 ' : '주급 여유 ') + esc(String(mk.wageLeft).replace(/^-/, '')) + '</b>'
+          + '<em class="v6c-m"><u>🪙</u><b>0</b></em></div>';
+      } else {
       var short = String(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft || mk.wages || '')).replace(/\.\d+(?=[MK억만])/, '').replace(/\s*원$/, '');
       h += '<div class="v6c v6c-bd" data-go="market" title="' + esc('이적 예산 ' + mk.transferBudget + (mk.transferBudgetStart ? ' (시즌 시작 ' + mk.transferBudgetStart + ')' : '') + ' · 주급 ' + (mk.wages || '–') + (mk.wageBudget ? ' / ' + mk.wageBudget : '') + ' · 누르면 이적시장') + '">'
         + '<div class="v6c-h"><span>🪙 ' + (mk.transferBudget != null ? '이적 예산' : '주급') + '</span></div><b class="v6c-big num">' + esc(mk.transferBudget != null ? mk.transferBudget : (mk.wageLeft ? (mk.wageLeftRaw < 0 ? '초과 ' : '여유 ') + String(mk.wageLeft).replace(/^-/, '') : mk.wages)) + '</b>'
         + (mk.wageLeft ? '<small class="v6c-sub">' + (over ? '<b class="dn">주급 초과 ' + esc(String(mk.wageLeft).replace(/^-/, '')) + '</b>' : '주급 여유 ' + esc(mk.wageLeft)) + '</small>' : '')
         + (tbP != null ? '<i class="v6c-bar"><u style="width:' + Math.round(tbP * 100) + '%"></u></i>' : '')
         + '<em class="v6c-m"><u>🪙</u><b>' + esc(short) + '</b></em></div>';
+      }
     }
     if (h === sideCk.h && box) return; sideCk.h = h;
     if (!box) { box = document.createElement('div'); box.id = 'v6sidec'; var st = side.querySelector('.side-tools'); if (st) side.insertBefore(box, st); else side.appendChild(box); }
