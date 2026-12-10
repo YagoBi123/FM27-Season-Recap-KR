@@ -24,6 +24,7 @@
     ['veteran', '베테랑 (30세 이상)', function (r) { return r.pl.age ? r.pl.age >= 30 : null; }],
     ['grow', '성장 여지 큼', function (r) { return r.ev.comps.grow >= 75; }, '나이와 지금 능력치로 본 성장 여지'],
     ['bargain', '가성비', function (r) { return r.ev.comps.val >= 60; }, '보이는 능력치에 비해 몸값이 싸요'],
+    ['under', '🔍 저평가', function (r) { return r.ev.under ? true : window.YG.mods.dbuy ? false : null; }, '실력은 이 자리 상위인데 FM 몸값은 하위 · xG보다 덜 넣은 공격수 (dbuy-v1, 🎯 추천의 🔍 저평가만과 같은 판정)'],
     ['budget', '남은 예산 안', function (r, c) { var v = vMin(r.pl); return v == null || !c.budget ? null : v <= c.budget; }, '몸값 범위의 아래쪽이 남은 이적 예산 안'],
     ['wageok', '주급 여유 안', function (r, c) { var w = r.pl.wage; return w == null || !c.wageLeft ? null : w <= c.wageLeft; }, '지금 주급이 우리 주급 여유보다 적어요'],
     ['expiring', '계약 12개월 이하', function (r) { var m = r.pl.months; return m == null ? null : m <= 12; }],
