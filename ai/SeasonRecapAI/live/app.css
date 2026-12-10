@@ -10264,6 +10264,8 @@ html[data-theme="light"] .cd-dx.got em { color: var(--uic3_9_1, #7a5300); }
   #view-squad .card.room > h3 { column-span: all; }
   #view-squad .card.room > h4 { break-after: avoid; }
   #view-squad .card.room > div, #view-squad .card.room > p { break-inside: avoid; }
+  /* room-nm-v1 (Fable final 12-10: 'Ethan Galbrait/h' broke mid-name in the narrow columns) */
+  #view-squad .card.room .note { overflow-wrap: normal; word-break: keep-all; } #view-squad .card.room .note b { white-space: nowrap; }
 }
 @media (min-width: 1900px) {
   #view-squad.view.view { display: grid; }
