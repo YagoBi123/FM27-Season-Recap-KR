@@ -3858,7 +3858,9 @@
     var html = ''
       + sec('look', '⭐', '기본', '처음에 가장 많이 바꾸는 것',
         '<div class="st-grid st-quick">' + opt('화면 테마', '', '<div class="ns-themes">' + [['dark', '🌙', '다크', '기본 · 남색 톤'], ['black', '⚫', '블랙', '완전한 검정'], ['light', '☀️', '화이트', '밝은 화면']].map(function (x) { return '<button type="button" data-nstheme="' + x[0] + '" class="' + (themeNow() === x[0] ? 'on' : '') + '"><i class="ns-sw-' + x[0] + '"></i><b>' + x[1] + ' ' + x[2] + '</b><small>' + x[3] + '</small></button>'; }).join('') + '</div>')
-        + opt('🎨 화면 스킨', '색 · 모서리 · 간격 · 글꼴을 한 번에 · 모든 화면과 팝업에 같이 입혀져요', '<div class="uisk-pick" id="uiskPick" aria-live="polite"></div>', 'st-wide st-uisk')   // ui-skin-v1 (jacob 12-08 'FM처럼 스킨'): cards from mod-uiskin.js
+        + opt('🎨 화면 스킨', '색 · 모서리 · 간격 · 글꼴을 한 번에 · 모든 화면과 팝업에 같이 입혀져요', '<div class="uisk-pick" id="uiskPick" aria-live="polite"></div>', 'st-wide st-uisk')
+        + (v6On() ? tog('data-nsclub="1"', (function () { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } })(), '🏟️', '구단 색 포인트', '우리 구단 색을 로고 뒤 빛과 지금 있는 방 표시에만 살짝 · 테마에 맞게 밝기를 고쳐서 · 흰색·검정 구단은 스킨 색 그대로') : '')   // club-tint-v1
+        // ui-skin-v1 (jacob 12-08 'FM처럼 스킨'): cards from mod-uiskin.js
         + opt('글자 크기', window.__yagobiZoom ? '자동 = 창이 넓으면 기본 화면을 그대로 크게 보여 줘요' : '', seg('data-nszoom', (window.__yagobiZoom ? [['auto', '자동']] : []).concat([90, 100, 110, 120, 130].map(function (z) { return [z, z + '%']; })), zoomAuto() ? 'auto' : zoomNow()))
         + opt('🔊 소리', '', seg('data-stsnd3', [['on', '켜기'], ['alert', '알림음만 끄기'], ['off', '🔇 다 끄기']], sndMode()))
         + (V6S ? '' : popOpt)
@@ -4068,6 +4070,7 @@
       else if (t.getAttribute('data-nsauto')) { autoUpdSet(t.checked); try { var hr = document.querySelector('[data-nshot]'); if (hr && hr.closest('label')) hr.closest('label').hidden = !t.checked; } catch (e) { } }
       else if (t.getAttribute('data-nshot')) hotUpdSet(t.checked);
       else if (t.getAttribute('data-nsig')) { var igOn = t.checked; fetch('/api/ingame?on=' + (igOn ? 1 : 0), { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) { igShow(j); toast('🎮', j.on ? '게임 안 결산 창을 켰어요' : '게임 안 결산 창을 껐어요', j.on ? (j.key || 'Ctrl+F6') + '로 게임 안에서 열 수 있어요.' : '이제 야고비에서만 보여요.', false); }).catch(function () { t.checked = !igOn; }); }
+      else if (t.getAttribute('data-nsclub')) { try { localStorage.setItem('yagobi.clubtint', t.checked ? 'on' : 'off'); } catch (er) { } try { if (window.YG && YG.clubTintRedo) YG.clubTintRedo(); } catch (er) { } }   // club-tint-v1
       else if (t.getAttribute('data-nskey')) { var k = t.getAttribute('data-nskey'); set(k, t.checked); if (k === 'sgrow' || k === 'gmfirst') { try { render(false, false); } catch (er) { } } popPaint(); }
       // data-shall (Y코인 shop for every save) is handled by the shop module's own listener on the page.
       counts(); if (flt !== 'all') filter();
@@ -4285,6 +4288,7 @@
     var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
+    try { if (window.YG && YG.clubTintRedo) YG.clubTintRedo(); } catch (e) { }   // club-tint-v1: 테마가 바뀌면 구단 색 밝기도 바로
   }
   // Larger text leaves less room than the window width suggests: below about 1250 real pixels the columns stack.
   function zoomNarrow() { try { var z = zoomCss(); document.body.classList.toggle('zoom-narrow', z > 100 && window.innerWidth / (z / 100) < 1250); } catch (e) { } }
