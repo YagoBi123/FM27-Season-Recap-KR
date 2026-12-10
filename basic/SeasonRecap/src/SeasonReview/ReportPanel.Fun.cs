@@ -34,7 +34,7 @@ namespace SeasonReview
                 var ink = pack ? Color.white : new Color(0.10f, 0.07f, 0.02f, 1f);
                 var button = MakeButton("", back, () =>
                 {
-                    int at = _model?.Tabs.FindIndex(tab => tab.Id == target) ?? -1;
+                    int at = _model?.Tabs.FindIndex(tab => tab.Shows(target)) ?? -1;
                     if (at >= 0) SelectTab(at);
                 });
                 button.style.minWidth = new StyleLength(300f);

@@ -47,7 +47,7 @@ namespace SeasonReview.Tests
             data.PreviousExpenditureByCategory = new() { ["Travel"] = 2_000_000 };
             var strings = TestData.English();
             var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
-            var tab = PanelModelBuilder.Build(doc, strings).Tabs.Single(t => t.Id == "finances");
+            var tab = PanelModelBuilder.Build(doc, strings).Section("finances");
             Assert.Contains(tab.Rows, row => row.Cells.Last() == "+£4M" && row.ValueSign == AmountSign.Positive);
             Assert.Contains(tab.Rows, row => row.Cells.Last() == "-£1M" && row.ValueSign == AmountSign.Negative);
             Assert.Contains(tab.Rows, row => row.Cells.Last() == "£0M" && row.ValueSign == AmountSign.None);
@@ -68,7 +68,7 @@ namespace SeasonReview.Tests
             var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
             var strings = TestData.English();
             var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
-            var tab = PanelModelBuilder.Build(doc, strings).Tabs.Single(t => t.Id == "awards");
+            var tab = PanelModelBuilder.Build(doc, strings).Section("awards");
             Assert.Contains(tab.Rows, r => r.Kind == PanelRowKind.Note && r.Text == strings.Get("details.noawards"));
             Assert.Contains(tab.Blocks, b => b.Source is Subheading { Key: "details.seasonleaders" });
             Assert.Contains(tab.Rows, r => r.Kind == PanelRowKind.TableRow && r.Text == strings.Get("details.goals"));
@@ -188,7 +188,7 @@ namespace SeasonReview.Tests
             ReportDocument Report() => ReportBuilder.Build(data, strings, TestData.Money, "test");
             var html = HtmlRenderer.Render(Report());
             Assert.Contains("class=\"pitch-field\"", html);
-            var tab = PanelModelBuilder.Build(Report(), strings).Tabs.Single(t => t.Id == "lineup");
+            var tab = PanelModelBuilder.Build(Report(), strings).Section("lineup");
             var pitchPlayers = tab.Rows.Where(r => r.Kind == PanelRowKind.PitchLine).SelectMany(r => r.PitchPlayers).ToArray();
             Assert.Equal(11, pitchPlayers.Length);
             Assert.All(pitchPlayers, player => Assert.Contains($"<span class=\"pitch-rating\">{player.Rating}</span>", html));

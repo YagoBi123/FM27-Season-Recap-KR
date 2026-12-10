@@ -35,6 +35,8 @@ namespace SeasonReview
                 PreviousPage = _s.Get("book.previous"),
                 NextPage = _s.Get("book.next"),
                 SectionMenu = _s.Get("book.menu"),
+                GoalsLabel = _s.Get("players.goals"),
+                AssistsLabel = _s.Get("players.assistsshort"),
                 KeysHint = _s.Get("html.keys"),
                 Artwork = _d.Artwork ?? new ReportArtwork(),
                 Title = _s.Format("title", ("club", _d.Club ?? "?"), ("season", _d.Season ?? "?")),
@@ -128,12 +130,14 @@ namespace SeasonReview
             Safe(() => AddSpotlight(doc));
             try { AddCoverTeasers(doc); }
             catch (Exception) { /* the cover is complete without its teasers */ }
-            for (int index = 0; index < doc.Sections.Count; index++)
+            Safe(() => JoinPages(doc));
+            var pages = doc.Pages;
+            foreach (var section in doc.Sections)
             {
-                var section = doc.Sections[index];
                 string key = "panel.tab." + section.Id;
                 section.TabLabel = _s.Has(key) ? _s.Get(key) : section.Title;
-                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(doc.Sections.Count)));
+                int index = pages.FindIndex(p => p.Id == doc.PageOf(section.Id));
+                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)));
             }
 
             doc.CareerFolder = ReportFiles.CareerFolder(_d.Career, _d.CareerStart);
@@ -172,7 +176,7 @@ namespace SeasonReview
                 {
                     int actual = _d.LeaguePosition.Value;
                     string key = actual < predicted ? "summary.media.better" : actual > predicted ? "summary.media.worse" : "summary.media.same";
-                    story.Add(_s.Format(key, ("prediction", _s.Ordinal(predicted))));
+                    story.Add(_s.Format(_d.SeasonComplete ? key : key + ".now", ("prediction", _s.Ordinal(predicted))));
                 }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }

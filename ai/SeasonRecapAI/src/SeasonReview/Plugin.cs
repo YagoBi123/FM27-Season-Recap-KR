@@ -129,8 +129,15 @@ namespace SeasonReview
                 "While the panel is open, Left/Right arrow keys turn the pages and Up/Down scroll. The game may also see these keys; set false if that gets in the way.");
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
-            PanelTheme = Config.Bind("Panel", "Theme", "club",
-                "Colours of the review (in the game and in the browser): club (the club's own colours, the default), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
+            PanelTheme = Config.Bind("Panel", "Theme", "muk",
+                "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
+            // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.
+            var themeMoved = Config.Bind("Panel", "ThemeMuk", false, "Internal: true once the review moved to the 먹빛 look (6.0.x).");
+            if (!themeMoved.Value)
+            {
+                if (PanelTheme.Value == "club") PanelTheme.Value = "muk";
+                themeMoved.Value = true;
+            }
             LiveEnabled = Config.Bind("Live", "Enabled", true,
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
             LiveMatchTable = Config.Bind("Live", "MatchTable", true,

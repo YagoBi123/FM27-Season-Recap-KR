@@ -183,7 +183,7 @@ namespace SeasonReview
                         ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
                     pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
                         sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
-                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name))).ToArray());
+                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
                 // The caption names it; the panel keeps both pitches together in its left column.

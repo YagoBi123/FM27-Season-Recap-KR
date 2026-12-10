@@ -19,12 +19,24 @@ namespace SeasonReview
                 return;
             }
 
-            var blocks = tab.Blocks;
-            bool pitchPage = tab.Id == "lineup" && blocks.Any(b => b.Source is Pitch);
+            bool pitchFirst = tab.Blocks.Take(4).Any(b => b.Source is Pitch);
             // win-full-v2 (jacob 12-09 '너무 다 크니까 보기가 어려운데'): the whole-window review keeps its page title small, the content is the point
             bool fullWin = _panelSize == PanelSize.Full;
-            page.Add(Spaced(Text(PanelText.Bold(tab.Title), fullWin ? 18f : pitchPage ? 22f : 24f, TextColor, rich: true),
-                4f, pitchPage ? 6f : 10f));
+            page.Add(Spaced(Text(PanelText.Bold(tab.Title), fullWin ? 18f : pitchFirst ? 22f : 24f, TextColor, rich: true),
+                4f, pitchFirst ? 6f : 10f));
+            // recap-join-v1: a page with joined sections draws each part with that section's usual layout.
+            for (int part = 0; part < Math.Max(1, tab.Parts.Count); part++)
+            {
+                var partTab = tab.Part(part);
+                if (part > 0 && partTab.Blocks.Count == 0) continue;
+                AddPartContent(page, partTab);
+            }
+        }
+
+        private void AddPartContent(VisualElement page, PanelTab tab)
+        {
+            var blocks = tab.Blocks;
+            bool pitchPage = tab.Id == "lineup" && blocks.Any(b => b.Source is Pitch);
             if (blocks.FirstOrDefault() is { Source: SeasonMvp } mvp)
             {
                 page.Add(Row(tab.Rows[mvp.Start]));
@@ -411,12 +423,29 @@ namespace SeasonReview
                 identity.style.flexGrow = new StyleFloat(1.35f);
             }
             cover.Add(identity);
-            foreach (var shelf in tab.Blocks.Where(block => block.Source is TrophyShelf))
-                cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
+            // recap-cover-v1: with no trophy yet, the cover's right side shows the season's numbers, not an empty shelf.
+            var shelves = tab.Blocks.Where(block => block.Source is TrophyShelf).ToList();
+            bool tilesInCover = _model.Tiles.Count > 0 &&
+                shelves.All(shelf => tab.Rows.Skip(shelf.Start).Take(shelf.Count).All(row => row.Kind != PanelRowKind.Trophy));
+            if (tilesInCover)
+            {
+                var numbers = Tiles(_model.Tiles, compact: true);
+                if (WidePage)
+                {
+                    numbers.style.flexBasis = new StyleLength(0f);
+                    numbers.style.flexGrow = new StyleFloat(1f);
+                    numbers.style.marginLeft = new StyleLength(16f);
+                }
+                else numbers.style.marginTop = new StyleLength(12f);
+                cover.Add(numbers);
+            }
+            else
+                foreach (var shelf in shelves)
+                    cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
             page.Add(cover);
             if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument)));
 
-            if (_model.Tiles.Count > 0) page.Add(Spaced(Tiles(_model.Tiles), 8f, 14f));
+            if (_model.Tiles.Count > 0 && !tilesInCover) page.Add(Spaced(Tiles(_model.Tiles), 8f, 14f));
             AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
         }
 
