@@ -20743,8 +20743,8 @@
   // mc-grid-v1 (jacob 12-10 시안 '매치센터 3+3', 6.0.1): one picker at the room's top right (mod-rooms tab row) = 기본 · 큰 피치 · 3+3.
   //   3+3 = board on top (경기 흐름 | 점수 | 누적 xG 그래프) and three equal columns under it (순위 | 경기 기록 · 타임라인 | 교체 체크 · 피치 + 오늘 잘한 선수 · 지금 평점).
   //   Same pieces as 기본, only placed differently; nothing new runs per tick.
-  function mcLay() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return (v === 'pitch' || v === 'grid') && window.innerWidth >= 1900 ? v : ''; } catch (e) { return ''; } }   /* mc-lay-w-v1 (Fable final FIX-6: at 1600 the 지금 평점 chips sat on the 컨디션 %): 큰 피치 · 3+3 only from 1750 px, else 기본; mc-lay-w-v2 (Fable re-check: 1760 still overlapped) → 1900 */
-  function mcLayPick() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'pitch' || v === 'grid' ? v : ''; } catch (e) { return ''; } }
+  function mcLay() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' && window.innerWidth >= 1900 ? v : ''; } catch (e) { return ''; } }   /* mc-lay-w-v1 (Fable final FIX-6: at 1600 the 지금 평점 chips sat on the 컨디션 %): 큰 피치 · 3+3 only from 1750 px, else 기본; mc-lay-w-v2 (Fable re-check: 1760 still overlapped) → 1900 */
+  function mcLayPick() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' ? v : ''; } catch (e) { return ''; } }
   document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-mclay]'); if (!b) return; try { localStorage.setItem('yagobi.v6.mclay', b.value || ''); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   function mcTopPerf(m, mineHome) {   // 오늘 잘한 선수 다섯: FM live ratings already on the desk, best first
     var L = mcMarkCopy(mineHome ? m.hMen : m.aMen).filter(function (p) { return p && p.rating != null && +p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 5); if (L.length < 3) return '';
