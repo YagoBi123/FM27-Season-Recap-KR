@@ -721,6 +721,10 @@ namespace SeasonReview
             public Ach achievements;
             public Chart chart;
             public Market market;
+            /// <summary>coffer-v1 (6.2 구단 금고): the club's money as the finances screen shows it (raw pounds; the page formats).</summary>
+            public Fin finance;
+            /// <summary>med-v1 (6.2 부상·복귀 관리): this season's injuries, healed ones too (newest first), and the game's counts by kind.</summary>
+            public Med medical;
             public int? media;
             public Records records;
             public string formation;
@@ -1075,6 +1079,22 @@ namespace SeasonReview
         }
 
         internal sealed class Injury { public string player, what, duration; public int? days; }
+        internal sealed class Fin
+        {
+            public string status, start;
+            public double? balStart, bal, inc, exp, proj, prevInc, prevExp, wages, wageBudget, nextTr, nextWage;
+            /// <summary>[yyyy-MM-dd, balance] one a month, oldest first.</summary>
+            public List<object[]> hist;
+            /// <summary>[name, amount] as the finances screen lists them.</summary>
+            public List<object[]> incs, exps;
+        }
+        internal sealed class Med
+        {
+            public int? major, moderate, minor, slight, total;
+            public bool partial;
+            public List<MedRow> log = new();
+        }
+        internal sealed class MedRow { public long? id; public string player, what, duration, date; public int? days; public bool active; }
 
         internal sealed class Ach
         {
@@ -1250,6 +1270,8 @@ namespace SeasonReview
                 foreach (var hurt in d.Injuries.Where(i => i.Active == true).Take(30))
                     snap.injuries.Add(new Injury { player = hurt.Player, what = hurt.Description, duration = hurt.Duration, days = hurt.Days });
             });
+            Try(() => snap.finance = BuildFinance(d));
+            Try(() => snap.medical = BuildMedical(d));
             Try(() => snap.achievements = BuildAchievements(blocks));
             Try(() => BuildStory(d, snap, blocks));
             Try(() => BuildYouth(d, snap, money));
@@ -1495,6 +1517,37 @@ namespace SeasonReview
                 if (list.Count >= 80) break;
             }
             return list.Count == 0 ? null : list;
+        }
+
+        // coffer-v1: only values the finances read already holds (no extra game reads). Raw pounds, as BuildMarket's *Raw.
+        private static Fin BuildFinance(SeasonData d)
+        {
+            if (d.BalanceEnd == null && d.Income == null) return null;
+            static double? N(double? v) => v is double x && double.IsFinite(x) ? x : null;
+            var f = new Fin
+            {
+                status = d.FinancialStatus, start = Day(d.BalanceStartDate),
+                balStart = N(d.BalanceStart), bal = N(d.BalanceEnd), inc = N(d.Income), exp = N(d.Expenditure), proj = N(d.ProjectedProfit),
+                prevInc = N(d.PreviousIncome), prevExp = N(d.PreviousExpenditure), wages = N(d.WeeklyWages), wageBudget = N(d.WeeklyWageBudget),
+                nextTr = N(d.TransferBudgetNext), nextWage = N(d.WageBudgetNext),
+            };
+            if (d.BalanceHistory.Count > 0)
+                f.hist = d.BalanceHistory.Where(p => double.IsFinite(p.Value)).OrderBy(p => p.Date).GroupBy(p => p.Date.Date).Select(g => g.Last())
+                    .TakeLast(36).Select(p => new object[] { Day(p.Date), Math.Round(p.Value) }).ToList();
+            List<object[]> Cats(List<(string Name, double? Amount, string Display)> rows) =>
+                rows.Count == 0 ? null : rows.Where(r => r.Name != null && r.Amount is double a && double.IsFinite(a)).Take(24).Select(r => new object[] { r.Name, Math.Round(r.Amount.Value) }).ToList();
+            f.incs = Cats(d.IncomeBreakdown); f.exps = Cats(d.ExpenditureBreakdown);
+            return f;
+        }
+
+        // med-v1: the injuries read (current and healed this season). No hidden values: what the medical screen lists.
+        private static Med BuildMedical(SeasonData d)
+        {
+            if (d.Injuries.Count == 0 && d.Major == null && d.SeasonInjuryCount == null) return null;
+            var m = new Med { major = d.Major, moderate = d.Moderate, minor = d.Minor, slight = d.Slight, total = d.SeasonInjuryCount, partial = d.InjuryHistoryPartial };
+            foreach (var i in d.Injuries.Where(i => (i.ThisSeason || i.Active == true) && i.Player != null).OrderByDescending(i => i.Date ?? DateTime.MinValue).Take(80))
+                m.log.Add(new MedRow { id = i.PersonId, player = i.Player, what = i.Description, duration = i.Duration, days = i.Days, date = Day(i.Date), active = i.Active == true });
+            return m;
         }
 
         private static Market BuildMarket(SeasonData d, Func<double, string> money)

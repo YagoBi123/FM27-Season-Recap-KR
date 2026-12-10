@@ -215,7 +215,7 @@ namespace SeasonReview
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); Compat.Run("inbox", _inboxReader.Tick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
                 if (LiveMatch.LiveNow)
                 {
-                    long p0 = MatchPerf.Start(); Compat.Run("pitch2d", PitchFeed.Tick); MatchPerf.Stop(MatchPerf.PitchK, p0);
+                    long p0 = MatchPerf.Start(); Compat.Run("pitch2d", PitchFeed.Tick); Compat.Run("goalclip", GoalClip.Tick); MatchPerf.Stop(MatchPerf.PitchK, p0);   // gclip-v1: 골 2D clips (cost counted with the 2D read)
                     if (MatchPerf.LeadOn) { long l0 = MatchPerf.Start(); HighlightLead.Tick(); MatchPerf.Stop(MatchPerf.LeadK, l0); } else HighlightLead.Off();
                 } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
