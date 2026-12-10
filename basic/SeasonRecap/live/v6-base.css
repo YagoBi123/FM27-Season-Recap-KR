@@ -524,3 +524,5 @@ body.v6 .view > .card.sfa + .leaders {margin-top:12px}
 html[data-theme="light"] .gr-lv.w {color:var(--uic5_11_1, #15803d)} html[data-theme="light"] .gr-lv.l {color:var(--uic1_10_2, #b91c1c)}   /* gr-lv-light-v1 (PC 180): live-race score chips kept the dark-theme pastel text on light */
 /* tidy-1210 이적시장 (daily structure pass): 스카우팅 help lines capped at a readable width (were 982–1670px wide at 1920) */
 body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
+/* tidy-1210 기록실: 상대 전적 help line capped at a readable width (was 1670px wide at 1920) */
+body.v6 .d9-note { max-width: 72em; }
