@@ -168,6 +168,19 @@ namespace SeasonReview
 
             var facts = new Facts();
             AddFact(facts, "details.formation", lineup.Formation);
+            // rc-shape-v1: what the shape became with and without the ball (FM's count of minutes), e.g. 4-2-3-1 → 3-2-5 / 4-4-2
+            foreach (var (key, sh) in new[] { ("details.shapeip", _d.ShapeInPossession), ("details.shapeoop", _d.ShapeOutOfPossession) })
+                if (sh is { } v && !string.IsNullOrWhiteSpace(v.Shape))
+                    AddFact(facts, key, v.Share is double p ? _s.Format("details.shapeshare", ("shape", v.Shape), ("pct", N((int)p))) : v.Shape);
+            // tsc-v1: the 야고비 window's ranking of the saved tactics (by the name saved in FM), when it sent one for this season
+            if (TacticBook.Find(_d.Club, _d.Season) is { } tb)
+            {
+                string line = _s.Format("details.tacticbookline", ("name", tb.Name), ("games", N(tb.Games)), ("ppg", (tb.Ppg ?? 0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+                if (tb.Score is int sc) line += " · " + _s.Format("details.tacticbookscore", ("score", N(sc)));
+                AddFact(facts, "details.tacticbook", line);
+                if (!string.IsNullOrWhiteSpace(tb.Best) && tb.Count > 1)
+                    AddFact(facts, "details.tacticbest", _s.Format("details.tacticbestline", ("name", tb.Best), ("count", N(tb.Count))));
+            }
             if (lineup.MatchesWithLineup > 0)
                 AddFact(facts, "lineup.formationusage", _s.Format("lineup.formationcount",
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
@@ -183,7 +196,7 @@ namespace SeasonReview
                         ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
                     pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
                         sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
-                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name))).ToArray());
+                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
                 // The caption names it; the panel keeps both pitches together in its left column.

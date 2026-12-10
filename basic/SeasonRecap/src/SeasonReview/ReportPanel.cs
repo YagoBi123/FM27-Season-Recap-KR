@@ -21,6 +21,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int VkEscape = 0x1B;
+        private const int VkLButton = 0x01;   // close-btn-v1
+        private bool _closeHot, _lmbWasDown;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
         private const string OwnName = "SeasonRecapKRPanel";
@@ -183,6 +185,15 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
                 _escWasDown = escDown;
+                // close-btn-v1: left button released over 닫기 (the click event did not come)
+                var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                if (_open && _closeHot && _lmbWasDown && !lmbDown)
+                {
+                    _closeHot = false; _openedByUser = false;
+                    Plugin.L.LogInfo("Panel: closed by the close button (pointer up).");
+                    Guarded("close", () => Close());
+                }
+                _lmbWasDown = lmbDown;
                 if (_open) ArrowKeys();
             }
             catch (Exception e) { Disable("keys", e); }
@@ -224,17 +235,43 @@ namespace SeasonReview
             CreateHost();
             _open = true;
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
-            Render(PanelModelBuilder.Message(strings, "panel.loading"));
+            // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
+            // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
+            var last = _lastShown;
+            bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
+            if (stale) Render(WithNotice(last, strings.Format("panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
+            else Render(PanelModelBuilder.Message(strings, "panel.loading"));
             _loading = true; _loadingBusySince = DateTime.MinValue;
 
             _controller.RequestPanelRead(model => Guarded("show", () =>
             {
-                if (_open && generation == _generation) { _loading = false; Render(model); }
+                if (!_open || generation != _generation) return;
+                _loading = false;
+                if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; }
+                Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             }));
+        }
+
+        private PanelModel _lastShown;
+        private DateTime _lastShownAt;
+
+        /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
+        private static PanelModel WithNotice(PanelModel m, string line)
+        {
+            var c = new PanelModel
+            {
+                Title = m.Title, Subtitle = m.Subtitle, Banner = m.Banner, Club = m.Club, CoverTitle = m.CoverTitle,
+                PreviousPage = m.PreviousPage, NextPage = m.NextPage, Artwork = m.Artwork, Document = m.Document, Close = m.Close,
+                Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
+            };
+            c.Tiles.AddRange(m.Tiles);
+            c.Tabs.AddRange(m.Tabs);
+            return c;
         }
 
         private void Close()
         {
+            _closeHot = false;
             _loading = false;
             Trail.Mark("close");
             _open = false;
@@ -752,7 +789,7 @@ namespace SeasonReview
                 bar.Add(side);
             }
             // Achievement notices on/off, saved to the config file at once.
-            if (model.Message == null && Plugin.AchievementToasts != null)
+            if (model.Message == null && Plugin.AchievementToasts != null && !Plugin.RecapOnly)
             {
                 var strings = Plugin.LoadStrings();
                 string ToggleText() => strings.Get(Plugin.AchievementToasts.Value ? "toast.toggle.on" : "toast.toggle.off");
@@ -805,6 +842,19 @@ namespace SeasonReview
                 theme.style.fontSize = new StyleLength(13f);
                 if (!_rows) theme.style.width = new StyleLength(200f);
                 actions.Add(theme);
+                if (Plugin.RecapOnly)
+                {
+                    // recap-only-v1: the 결산만 install has no Yagobi settings screen; its few choices open here.
+                    var gear = MakeButton(Plugin.LoadStrings().Get(_recapSettings ? "recap.settings.close" : "recap.settings"), TabBg, () =>
+                    {
+                        _recapSettings = !_recapSettings;
+                        if (_model != null) Render(_model, _pageIndex);
+                    });
+                    gear.style.marginRight = new StyleLength(8f);
+                    gear.style.fontSize = new StyleLength(13f);
+                    if (!_rows) gear.style.width = new StyleLength(200f);
+                    actions.Add(gear);
+                }
             }
             if (model.Document != null)
             {
@@ -827,7 +877,25 @@ namespace SeasonReview
                     actions.Add(live);
                 }
             }
-            if (UpdateNotice.Available is string newer)
+            if (UpdateNotice.Available is string recapNewer && Plugin.RecapOnly)
+            {
+                // recap-only-v1: no Yagobi to install it, so the button (and the hourly check) does it here:
+                // download now, the installer runs hidden after FM27 is closed.
+                string state = UpdateInstaller.State;
+                string key = state == "waiting" ? "recap.update.ready" : state is "downloading" or "preparing" ? "recap.update.busy"
+                    : state == "error" ? "recap.update.retry" : "recap.update.button";
+                var update = MakeButton(Plugin.LoadStrings().Format(key, ("version", recapNewer)), PagingActionBg, () =>
+                {
+                    if (UpdateInstaller.State is "waiting" or "downloading" or "preparing") return;
+                    UpdateInstaller.Start();
+                    if (_model != null) Render(_model, _pageIndex);
+                });
+                update.style.marginRight = new StyleLength(8f);
+                update.style.fontSize = new StyleLength(13f);
+                if (!_rows) update.style.width = new StyleLength(240f);
+                actions.Add(update);
+            }
+            else if (UpdateNotice.Available is string newer)
             {
                 var update = MakeButton(Plugin.LoadStrings().Format("update.button", ("version", newer)), PagingActionBg, () =>
                 {
@@ -842,11 +910,17 @@ namespace SeasonReview
                 if (!_rows) update.style.width = new StyleLength(200f);
                 actions.Add(update);
             }
-            var close = MakeButton(model.Close, CloseBg, () => Close());
+            // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
+            // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
+            // goes up there → close. Both log, so the next check shows which one fired.
+            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _openedByUser = false; Close(); });
+            _closeHot = false;
+            OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
             _box.Add(bar);
+            if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
 
             if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
 
@@ -1239,7 +1313,7 @@ namespace SeasonReview
             var grass = new Color(0.145f, 0.263f, 0.173f, 1f);
             if (!_rows)
             {
-                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"})")),
+                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"}{(GoalsAssists(player).Length > 0 ? " " + GoalsAssists(player) : "")})")),
                     15f, TextColor);
                 text.style.backgroundColor = new StyleColor(grass);
                 Pad(text, 10f, 8f);
@@ -1277,10 +1351,34 @@ namespace SeasonReview
                 Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
                 Pad(name, 6f, 1f);
                 cell.Add(Spaced(name, 0f, 0f));
-                var rating = Text(player.Rating ?? "-", 12f,
-                    player.Rating == null ? DimColor : new Color(0.89f, 0.76f, 0.48f), wrap: false);
-                Pad(rating, 0f, 0f);
-                cell.Add(Spaced(rating, 0f, 0f));
+                // recap-xi-v1: the rating sits on an accent badge, with ⚽ goals and 👟 assists beside it.
+                bool rated = player.Rating != null;
+                var rating = Text(player.Rating ?? "-", 12f, rated ? OnAccent(AccentColor) : DimColor, wrap: false);
+                Pad(rating, rated ? 6f : 0f, 0f);
+                if (rated)
+                {
+                    rating.style.backgroundColor = new StyleColor(AccentColor);
+                    rating.style.borderTopLeftRadius = rating.style.borderTopRightRadius =
+                        rating.style.borderBottomLeftRadius = rating.style.borderBottomRightRadius = new StyleLength(7f);
+                }
+                var meta = new VisualElement();
+                meta.style.flexDirection = _rowDirection;
+                meta.style.alignItems = new StyleEnum<Align>(Align.Center);
+                meta.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                meta.style.marginTop = new StyleLength(1f);
+                meta.Add(rating);
+                string ga = GoalsAssists(player);
+                if (ga.Length > 0)
+                {
+                    var marks = Text(ga, 12f, new Color(0.96f, 0.96f, 0.96f, 1f), wrap: false);
+                    marks.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
+                    marks.style.marginLeft = new StyleLength(3f);
+                    marks.style.borderTopLeftRadius = marks.style.borderTopRightRadius =
+                        marks.style.borderBottomLeftRadius = marks.style.borderBottomRightRadius = new StyleLength(7f);
+                    Pad(marks, 5f, 0f);
+                    meta.Add(marks);
+                }
+                cell.Add(Spaced(meta, 0f, 0f));
                 Pad(cell, 2f, 0f);
                 row.Add(cell);
                 cells.Add((image, name, rating));
@@ -1289,9 +1387,20 @@ namespace SeasonReview
             return row;
         }
 
+        private static string GoalsAssists(PitchPlayer player)
+        {
+            bool ko = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
+            string g = player.Goals > 0 ? (ko ? player.Goals + "골" : "G" + player.Goals) : "", a = player.Assists > 0 ? (ko ? player.Assists + "도움" : "A" + player.Assists) : "";
+            return g + (g.Length > 0 && a.Length > 0 ? " " : "") + a;
+        }   // FM's font draws ⚽/👟 as boxes (PC 12-11)
+
+        /// <summary>Text colour that reads on the accent: near-black on bright accents, white on deep ones.</summary>
+        private static Color OnAccent(Color accent) =>
+            0.299f * accent.r + 0.587f * accent.g + 0.114f * accent.b > 0.55f ? new Color(0.09f, 0.075f, 0.03f, 1f) : Color.white;
+
         private void FitPitch()
         {
-            if (!_open || _pitchRows.Count == 0 || _model.Tabs[_pageIndex].Id != "lineup") return;
+            if (!_open || _pitchRows.Count == 0 || !_model.Tabs[_pageIndex].Shows("lineup")) return;
             float viewportHeight = _tabViews[_pageIndex].contentViewport.layout.height;
             if (!float.IsFinite(viewportHeight) || viewportHeight <= 0f) return;
             int height = PanelLayout.PitchRowHeight(viewportHeight, _pitchRows.Count);

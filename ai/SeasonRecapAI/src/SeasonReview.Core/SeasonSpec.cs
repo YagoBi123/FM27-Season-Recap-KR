@@ -564,6 +564,12 @@ namespace SeasonReview
                 Team + ".Captain.Name", Team + ".ViceCaptain.Name");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
+            // rc-shape-v1 (jacob 12-10 '결산만 모드도 같이'): the season's main shapes in and out of possession as FM counted them
+            // (FM 데이터 허브 › 사용한 포메이션, the same read as Yagobi's shape-use-v1), so the recap says it without the app. Optional.
+            var shapeUse = new Spec().Value("FormationType", "FormationUsedPercentage", "FormationUsedMinutes", "FormationTotalGames");
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self)
+                .List("ExpectedFormations.FormationsUsed.InPossessionFormations", shapeUse, 6, ShapeIp)
+                .List("ExpectedFormations.FormationsUsed.OutPossessionFormations", shapeUse, 6, ShapeOop), ShapeUse);
             // v5.17.5: the game's own picks (visible on the competition's awards screens).
             var bestTeamPick = new Spec().Value("Player.Name", "Position", "PositionString", "Team.Name", "AverageRating", "Goals", "Appearances");
             spec.Object(Division + ".LatestTeamOfTheWeekAwardData", new Spec().Value("Name", "AwardPeriodString", "MediaNewsSubjectString")

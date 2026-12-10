@@ -32,6 +32,26 @@ namespace SeasonReview
             DimColor = C(0.35f, 0.35f, 0.35f), AccentColor = C(0.541f, 0.110f, 0.110f), NoticeColor = C(0.541f, 0.110f, 0.110f),
         };
 
+        // recap-muk-v1: 먹빛, the 야고비 6 look (flat ink greys, one warm accent), dark and light.
+        public static readonly PanelPalette Muk = new PanelPalette
+        {
+            BoxBg = C(0.071f, 0.071f, 0.071f), TitleBg = C(0.110f, 0.110f, 0.110f), TileBg = C(0.141f, 0.141f, 0.141f),
+            TabBg = C(0.094f, 0.094f, 0.094f), TabActiveBg = C(0.180f, 0.149f, 0.094f), PagingActionBg = C(0.949f, 0.694f, 0.204f),
+            CloseBg = C(0.141f, 0.141f, 0.141f), HeadRowBg = C(0.141f, 0.141f, 0.141f), AltRowBg = C(0.094f, 0.094f, 0.094f),
+            HighlightBg = C(0.165f, 0.141f, 0.094f), CardBorder = C(0.180f, 0.180f, 0.180f), TextColor = C(0.929f, 0.929f, 0.929f),
+            DimColor = C(0.706f, 0.706f, 0.706f), AccentColor = C(0.949f, 0.694f, 0.204f), NoticeColor = C(0.949f, 0.694f, 0.204f),
+        };
+
+        public static readonly PanelPalette MukLight = new PanelPalette
+        {
+            Light = true,
+            BoxBg = C(0.894f, 0.894f, 0.878f), TitleBg = C(0.965f, 0.965f, 0.953f), TileBg = C(0.922f, 0.922f, 0.906f),
+            TabBg = C(0.922f, 0.922f, 0.906f), TabActiveBg = C(0.937f, 0.890f, 0.784f), PagingActionBg = C(0.604f, 0.392f, 0.000f),
+            CloseBg = C(0.922f, 0.922f, 0.906f), HeadRowBg = C(0.922f, 0.922f, 0.906f), AltRowBg = C(0.937f, 0.937f, 0.922f),
+            HighlightBg = C(0.945f, 0.902f, 0.800f), CardBorder = C(0.796f, 0.796f, 0.776f), TextColor = C(0.090f, 0.090f, 0.086f),
+            DimColor = C(0.235f, 0.235f, 0.224f), AccentColor = C(0.604f, 0.392f, 0.000f), NoticeColor = C(0.604f, 0.392f, 0.000f),
+        };
+
         /// <summary>Dark surfaces in the club's hue with a bright accent of the same hue; black, white
         /// and grey clubs get neutral greys so they never turn an odd colour.</summary>
         public static PanelPalette Club(byte r, byte g, byte b)
@@ -62,19 +82,20 @@ namespace SeasonReview
             return 0.2126f * Linear(c.r) + 0.7152f * Linear(c.g) + 0.0722f * Linear(c.b);
         }
 
-        /// <summary>"classic", "club" (default) or "paper".</summary>
+        /// <summary>"muk" (먹빛, default), "muk-light", "club", "classic" or "paper".</summary>
         public static string Normalize(string theme)
         {
             string t = (theme ?? "").Trim().ToLowerInvariant();
-            return t is "classic" or "paper" ? t : "club";
+            return t is "muk-light" or "club" or "classic" or "paper" ? t : "muk";
         }
 
-        public static string Next(string theme) => Normalize(theme) switch { "club" => "classic", "classic" => "paper", _ => "club" };
+        public static string Next(string theme) => Normalize(theme) switch
+            { "muk" => "muk-light", "muk-light" => "club", "club" => "classic", "classic" => "paper", _ => "muk" };
     }
 
     internal sealed partial class ReportPanel
     {
-        private static PanelPalette _palette = PanelPalette.Classic;
+        private static PanelPalette _palette = PanelPalette.Muk;
 
         private static Color BoxBg => _palette.BoxBg;
         private static Color TitleBg => _palette.TitleBg;
@@ -101,12 +122,14 @@ namespace SeasonReview
             try
             {
                 string theme = PanelPalette.Normalize(Plugin.PanelTheme?.Value);
+                if (theme == "muk") { _palette = PanelPalette.Muk; return; }
+                if (theme == "muk-light") { _palette = PanelPalette.MukLight; return; }
                 if (theme == "paper") { _palette = PanelPalette.Paper; return; }
                 if (theme == "classic" || document?.Artwork == null) { _palette = PanelPalette.Classic; return; }
                 var (r, g, b) = document.Artwork.ClubColor;
                 _palette = PanelPalette.Club(r, g, b);
             }
-            catch (Exception) { _palette = PanelPalette.Classic; }
+            catch (Exception) { _palette = PanelPalette.Muk; }
         }
     }
 }

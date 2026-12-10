@@ -8,13 +8,33 @@ using System.Text.RegularExpressions;
 
 namespace YagobiManager.Core
 {
-    public enum Edition { None, Basic, Ai }
+    /// <summary>recap-v1 (jacob 12-06 "게임 안 시즌 결산만"): Recap = the basic mod with recap-only.txt beside its DLL —
+    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.</summary>
+    public enum Edition { None, Basic, Ai, Recap }
+
+    /// <summary>recap-v1: one place for the edition's command-line word, payload zip and plugin folder.</summary>
+    public static class Editions
+    {
+        public const string RecapMarker = "recap-only.txt";
+        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : "basic"; }
+        public static Edition Parse(string text)
+        {
+            if (string.Equals(text, "ai", StringComparison.OrdinalIgnoreCase)) return Edition.Ai;
+            if (string.Equals(text, "recap", StringComparison.OrdinalIgnoreCase)) return Edition.Recap;
+            return Edition.Basic;
+        }
+        /// <summary>The payload zip / package folder: the recap edition installs from the basic zip.</summary>
+        public static string Package(Edition e) { return e == Edition.Ai ? "ai" : "basic"; }
+        public static string PluginFolder(Edition e) { return e == Edition.Ai ? "SeasonRecapAI" : "SeasonRecapKR"; }
+        public static string Config(Edition e) { return e == Edition.Ai ? "fm27.seasonrecap.ko.ai.cfg" : "fm27.seasonrecap.ko.cfg"; }
+    }
 
     /// <summary>What is on this PC: the game folder, its mod loader, our mod and other mods. Never throws.</summary>
     public sealed class GameState
     {
         public string GameDir;
         public bool FoundBySteam;
+        public bool FoundByXbox;            // gp-v1: X:\XboxGames\Football Manager 27\Content (Game Pass / Xbox app)
         public string GameProblem;          // null when the folder is a usable FM27 folder
         public int LoaderBuild;             // BepInEx "be.NNN", 0 = not installed / unknown
         public bool LoaderInstalled;
@@ -25,6 +45,8 @@ namespace YagobiManager.Core
         public bool GameRunning;
         public string LogoFolder;
         public int LogoCount;
+        public string FaceFolder;           // face-dir-v1: the face pack the mod finds by itself (graphics\faces …)
+        public int FaceCount;
         public bool SdkCached;
 
         public bool LoaderTooOld { get { return LoaderBuild > 0 && LoaderBuild < Game.MinLoaderBuild; } }
@@ -102,7 +124,7 @@ namespace YagobiManager.Core
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return "폴더가 없어요";
                 if (!HasGameFiles(folder)) return "fm.exe가 있는 FM27 게임 폴더가 아니에요";
                 string leaf = Path.GetFileName(Path.GetFullPath(folder).TrimEnd('\\', '/'));
-                bool isFm27 = fromSteam || string.Equals(leaf, "Football Manager 27", StringComparison.OrdinalIgnoreCase);
+                bool isFm27 = fromSteam || string.Equals(leaf, "Football Manager 27", StringComparison.OrdinalIgnoreCase) || IsXboxFolder(folder);
                 string info = Path.Combine(folder, "fm_Data", "app.info");
                 if (File.Exists(info))
                 {
@@ -113,7 +135,7 @@ namespace YagobiManager.Core
                         if (!isFm27) return lines[1].Trim() + " 폴더예요. FM27 폴더를 골라 주세요";
                     }
                 }
-                return isFm27 ? null : "Football Manager 27 폴더인지 확인하지 못했어요. Steam의 FM27 폴더를 골라 주세요";
+                return isFm27 ? null : "Football Manager 27 폴더인지 확인하지 못했어요. fm.exe가 있는 FM27 폴더를 골라 주세요";
             }
             catch (Exception e) { return "폴더를 읽지 못했어요: " + e.Message; }
         }
@@ -180,6 +202,42 @@ namespace YagobiManager.Core
             return null;
         }
 
+        /// <summary>gp-v1: the Game Pass / Xbox app folder "…\XboxGames\Football Manager 27\Content" (also "…\XboxGames\FM27 …\Content").</summary>
+        public static bool IsXboxFolder(string folder)
+        {
+            try
+            {
+                var full = Path.GetFullPath(folder).TrimEnd('\\', '/');
+                return Regex.IsMatch(full, @"\\XboxGames\\[^\\]*(Football Manager 27|FM ?27)[^\\]*\\Content$", RegexOptions.IgnoreCase);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>gp-v1: FM27 installed by the Xbox app (Game Pass): X:\XboxGames\Football Manager 27\Content on any fixed drive, or null.</summary>
+        public static string FindXboxGame()
+        {
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    try
+                    {
+                        if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
+                        string xg = Path.Combine(drive.RootDirectory.FullName, "XboxGames");
+                        if (!Directory.Exists(xg)) continue;
+                        foreach (var g in Directory.GetDirectories(xg))
+                        {
+                            string content = Path.Combine(g, "Content");
+                            if (IsXboxFolder(content) && CheckFolder(content) == null) return Path.GetFullPath(content);
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
+            return null;
+        }
+
         public static int LoaderBuildOf(string gameDir)
         {
             try
@@ -208,7 +266,8 @@ namespace YagobiManager.Core
                     version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
                 }
                 catch (Exception) { }
-                return dll == ai ? Edition.Ai : Edition.Basic;
+                if (dll == ai) return Edition.Ai;
+                return File.Exists(Path.Combine(Path.GetDirectoryName(basic), Editions.RecapMarker)) ? Edition.Recap : Edition.Basic;
             }
             catch (Exception) { return Edition.None; }
         }
@@ -338,6 +397,31 @@ namespace YagobiManager.Core
             return best;
         }
 
+        /// <summary>face-dir-v1: a face pack the mod reads by itself (a folder under graphics whose name says faces /
+        /// newgan / portraits / players), with the most pictures. Null when there is none: then the person can pick one.</summary>
+        public static string FindFacePack(IEnumerable<string> userData, out int pictures)
+        {
+            pictures = 0;
+            string best = null;
+            foreach (var root in userData)
+            {
+                string graphics = Path.Combine(root, "graphics");
+                try
+                {
+                    if (!Directory.Exists(graphics)) continue;
+                    foreach (var candidate in Directory.GetDirectories(graphics))
+                    {
+                        string name = Path.GetFileName(candidate).ToLowerInvariant();
+                        if (!(name.Contains("face") || name.Contains("newgan") || name.Contains("portrait") || name.Contains("player") || name.Contains("얼굴"))) continue;
+                        int n = CountPictures(candidate, 200000);
+                        if (n > pictures) { pictures = n; best = candidate; }
+                    }
+                }
+                catch (Exception) { }
+            }
+            return best;
+        }
+
         public static int CountPictures(string folder, int cap)
         {
             int n = 0;
@@ -370,9 +454,11 @@ namespace YagobiManager.Core
             {
                 string steam = FindSteamGame(SteamRoots());
                 string folder = !string.IsNullOrWhiteSpace(preferred) ? preferred : Remembered() ?? steam;
+                if (folder == null) folder = FindXboxGame();   // gp-v1: Game Pass when there is no Steam FM27
                 s.GameDir = folder;
                 s.FoundBySteam = folder != null && steam != null && string.Equals(Path.GetFullPath(folder).TrimEnd('\\'), steam.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-                s.GameProblem = folder == null ? "Steam에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
+                s.FoundByXbox = folder != null && !s.FoundBySteam && IsXboxFolder(folder);
+                s.GameProblem = folder == null ? "Steam · 게임패스에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
                 if (s.GameProblem == null)
                 {
                     s.LoaderInstalled = File.Exists(Path.Combine(folder, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) && File.Exists(Path.Combine(folder, "winhttp.dll"));
@@ -386,6 +472,7 @@ namespace YagobiManager.Core
                     s.GameRunning = IsGameRunning(folder);
                 }
                 s.LogoFolder = FindLogoPack(UserDataFolders(), out s.LogoCount);
+                s.FaceFolder = FindFacePack(UserDataFolders(), out s.FaceCount);
                 s.SdkCached = SdkCached();
             }
             catch (Exception e) { s.GameProblem = s.GameProblem ?? e.Message; }

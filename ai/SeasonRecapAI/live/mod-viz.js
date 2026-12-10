@@ -464,7 +464,10 @@
     var mins = Math.round(L0.reduce(function (t, r) { return t + (r.src === 'fm' ? 90 * 60 : r.secs || 0); }, 0) / 60);
     var BA = blend(L0, 'att'), BD = blend(L0, 'def'), row = function (P) { return P.map(function (q) { return [q.no, q.nm, q.x, q.y, q.g, 1]; }); };
     var R1 = { src: R0.src, form: R0.form, gk: L0[0].gk, len: R0.len, wid: R0.wid, pos: { att: row(BA), def: row(BD) } }, sa = sayOf(d, R1, 'att'), sd = sayOf(d, R1, 'def');
-    var side = '<div class="vz-lt"><h5>다듬을 때 볼 것</h5>' + (sa ? '<p class="vz-say">' + sa + '</p>' : '') + (sd ? '<p class="vz-say">' + sd + '</p>' : '') + lone
+    // tsim-v1 (jacob 12-10 '예상 → 실제'): the lab's sketch of this plan (마무리 · 공 없을 때) against the shape FM measured
+    var vs = ''; try { var TS = Y.mods.tacsim, ex = TS && Y.mods.tactic && Y.mods.tactic.expShape ? Y.mods.tactic.expShape(d) : null, sh = function (P) { var Ls = linesOf(R0, P); return Ls && !Ls.plan ? Ls.map(function (l) { return l.length; }).join('-') : ''; };
+      if (ex && (!form || ex.form === form)) vs = TS.versus(ex, sh(BA), sh(BD)); } catch (e) { vs = ''; }
+    var side = '<div class="vz-lt"><h5>다듬을 때 볼 것</h5>' + vs + (sa ? '<p class="vz-say">' + sa + '</p>' : '') + (sd ? '<p class="vz-say">' + sd + '</p>' : '') + lone
       + (rest.length < 3 ? '<p class="vz-src">다른 경기 지도가 3개 넘게 쌓이면 미터 숫자 아래에 평소와 차이가 나와요.</p>' : '') + '</div>';
     // bridge-v1: one tab row inside the fold — 모양 (above) · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 (FM's numbers only: the board is compared to FM's places)
     var T = [['shape', '모양'], ['gap', '전술판과 차이'], ['goal', '내 축구'], ['want', '원하는 모양'], ['note', '바꾼 뒤'], ['eng', '🔬 엔진 노트']], fmOnly = R0.src === 'fm';

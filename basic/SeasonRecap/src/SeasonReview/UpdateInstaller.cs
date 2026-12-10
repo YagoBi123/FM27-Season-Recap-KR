@@ -22,6 +22,10 @@ namespace SeasonReview
         private static int _progress;
 
         private static bool AiEdition => Plugin.Guid.EndsWith(".ai", StringComparison.Ordinal);
+        private static bool _auto;
+
+        /// <summary>recap-only-v1: idle / downloading / preparing / waiting (installs when FM27 closes) / error.</summary>
+        internal static string State { get { lock (Gate) return _state; } }
 
         /// <summary>The update dialog's data, as JSON.</summary>
         public static string StatusJson()
@@ -42,7 +46,7 @@ namespace SeasonReview
                     checking = UpdateNotice.Checking,
                     checkedAt = UpdateNotice.CheckedAt == DateTime.MinValue ? null : UpdateNotice.CheckedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
                     checkError = UpdateNotice.Error,
-                    edition = AiEdition ? "AI판" : "기본판",
+                    edition = AiEdition ? "AI판" : Plugin.RecapOnly ? "결산만" : "기본판",
                 };
                 return JsonSerializer.Serialize(status, new JsonSerializerOptions
                 {
@@ -51,11 +55,12 @@ namespace SeasonReview
             }
         }
 
-        public static void Start()
+        public static void Start(bool auto = false)
         {
             lock (Gate)
             {
                 if (_state is "downloading" or "preparing" or "waiting") return;
+                _auto = auto;
                 _state = "downloading";
                 _progress = 0;
                 _message = null;
@@ -182,8 +187,8 @@ namespace SeasonReview
                 if (!File.Exists(script)) script = Directory.GetFiles(unpacked, "install.ps1", SearchOption.AllDirectories).FirstOrDefault();
                 if (script == null) { Set("error", 0, "받은 파일에 설치 프로그램이 없어요. 다운로드 페이지에서 직접 받아 주세요."); return; }
 
-                // The dashboard page is not in use by the game: it changes right away.
-                try
+                // The dashboard page is not in use by the game: it changes right away (결산만 has no dashboard).
+                if (!Plugin.RecapOnly) try
                 {
                     string newLive = Path.Combine(Path.GetDirectoryName(script) ?? unpacked, "live");
                     string pluginFolder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
@@ -205,6 +210,13 @@ namespace SeasonReview
                 string command = "& " + Quote(script) + " -GameDir " + Quote(BepInEx.Paths.GameRootPath.TrimEnd('\\', '/'))
                     + "; if ($LASTEXITCODE -ne 0) { [void](Read-Host '창을 닫으려면 Enter를 누르세요') }"
                     + " else { Write-Host '이 창은 5초 뒤에 저절로 닫혀요.'; Start-Sleep -Seconds 5 }";
+                // recap-only-v1: the 결산만 install has no Yagobi window to explain an open console, so its
+                // installer runs hidden, asks nothing (-Quiet -RecapOnly on) and writes its output to update-log.txt
+                // beside it. A failed install is tried again at the next check (the old version keeps working).
+                bool hidden = Plugin.RecapOnly && !AiEdition;
+                if (hidden)
+                    command = "& " + Quote(script) + " -GameDir " + Quote(BepInEx.Paths.GameRootPath.TrimEnd('\\', '/'))
+                        + " -Quiet -RecapOnly on *> " + Quote(Path.Combine(work, "update-log.txt"));
                 // Started through Explorer, not as a child of the game: Steam counts every process the game
                 // starts as part of FM27, so an installer (or the build tools it runs) started from here kept
                 // FM27 "running" in Steam after the game was closed. The command goes in a small script (UTF-8
@@ -214,18 +226,21 @@ namespace SeasonReview
                 // The .cmd holds only ASCII (a Korean folder name would be garbled by the console code page):
                 // it finds the script beside itself with %~dp0.
                 string launcher = Path.Combine(work, "Yagobi-update.cmd");
-                File.WriteAllText(launcher, "@echo off\r\ncd /d \"%~dp0\"\r\n\"" + AsVariables(shell) + "\" -NoProfile -STA -ExecutionPolicy Bypass -File \"%~dp0Yagobi-update.ps1\"\r\n",
+                File.WriteAllText(launcher, hidden
+                    ? "@echo off\r\ncd /d \"%~dp0\"\r\nstart \"\" /min \"" + AsVariables(shell) + "\" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File \"%~dp0Yagobi-update.ps1\"\r\n"
+                    : "@echo off\r\ncd /d \"%~dp0\"\r\n\"" + AsVariables(shell) + "\" -NoProfile -STA -ExecutionPolicy Bypass -File \"%~dp0Yagobi-update.ps1\"\r\n",
                     System.Text.Encoding.ASCII);
                 if (!LaunchOutside(launcher, Path.GetDirectoryName(script) ?? unpacked))
                 {
                     Process.Start(new ProcessStartInfo(shell, "-NoProfile -STA -ExecutionPolicy Bypass -Command \"" + command + "\"")
                     {
                         UseShellExecute = true,
+                        WindowStyle = hidden ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal,
                         WorkingDirectory = Path.GetDirectoryName(script) ?? unpacked,
                     });
                 }
                 Set("waiting", 100, null);
-                Plugin.L.LogInfo("Update " + version + " downloaded; the installer finishes when FM27 is closed.");
+                Plugin.L.LogInfo("Update " + version + " downloaded" + (_auto ? " by itself (결산만)" : "") + "; the installer finishes when FM27 is closed.");
             }
             catch (Exception e)
             {
