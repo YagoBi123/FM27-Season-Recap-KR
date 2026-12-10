@@ -11928,3 +11928,12 @@ html[data-theme="light"] .gm-race.full .gr-lv.w, html[data-theme="light"] .gm-ra
 .gm-race.full .gm-rr.gr-hd > *, .gm-race.full .gm-rr.gr-hd > strong:not(.gr-pl):not(.gr-wdl) { color: var(--muted); font-weight: 700; font-size: 11px; }
 .gm-race.full .gm-rr.gr-hd .gr-hc { text-align: right; }
 .gr-leg { font-size: 11.5px; gap: 4px 14px; } .gr-leg i { width: 8px; height: 8px; border-radius: 2px; }
+
+/* wx-fill-v1 (jacob 12-11 '빈공간있는데 사이즈 키워서 꽉 차게'): when the 시즌 흐름 box is taller than its month tiles (the card beside it
+   sets the row height), the tiles stretch to the box and their content sits in the middle, a size bigger */
+body.v6 .td-wx .td-wxr.sf-wx { align-items: stretch !important; }
+body.v6 .td-wx .td-wxr.sf-wx > span { display: flex !important; flex-direction: column; justify-content: center; align-items: center; gap: 3px; }
+body.v6 .td-wx .td-wxr.sf-wx > span > .wx-pp { align-self: stretch; }
+body.v6 .td-wx .td-wxr.sf-wx strong.wx-ps { font-size: 22px; }
+body.v6 .td-wx .td-wxr.sf-wx i { font-size: 26px !important; line-height: 1.25; }
+body.v6 .td-wx .td-wxr.sf-wx em { font-size: 12.5px !important; } body.v6 .td-wx .td-wxr.sf-wx b { font-size: 14px !important; }
