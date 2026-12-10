@@ -673,6 +673,7 @@
 .mon-k span,
 .mon-r small,
 .morale-bar i,
+.motm-side.ms3 i,
 .mp-ax,
 .mp-bar em,
 .mp-body h4 small,
@@ -698,8 +699,8 @@
 .mrx-d i,
 .mrx-f,
 .ms em,
-.msr > b,
-.msr > em { font-size: 12px }
+.msr > b { font-size: 12px }
+.msr > em,
 .msr-lg,
 .msr-tot .mpz > i b,
 .msr-tot > em,
@@ -798,8 +799,8 @@
 .np-inj small,
 .np-list li span,
 .np-man small,
-.np-mast span,
-.np-pp b { font-size: 12px }
+.np-mast span { font-size: 12px }
+.np-pp b,
 .np-spread.v2 .np-board span i,
 .np-spread.v2 .np-man small,
 .np-spread.v2 .np-tbl tr.hd td,
@@ -898,8 +899,8 @@
 .pitch .pp .pga i u,
 .pitch .pp .pga i.g u,
 .pkx .tn .sign small,
-.pl-bs small,
-.pl-ctl .sc-pos button em { font-size: 12px }
+.pl-bs small { font-size: 12px }
+.pl-ctl .sc-pos button em,
 .pl-d,
 .pl-dd,
 .pl-dsum small,
@@ -998,8 +999,8 @@
 .sbx-comp i,
 .sbx-hl.htl .htl-hd,
 .sbx-hl.htl .htl-hd .sum > i,
-.sbx-hl.htl .htl-hd > b,
-.sbx-hl.htl .htl-r .nm .gt { font-size: 12px }
+.sbx-hl.htl .htl-hd > b { font-size: 12px }
+.sbx-hl.htl .htl-r .nm .gt,
 .sbx-hl.htl .htl-r .nm small,
 .sbx-hl.htl .htl-r .tsc,
 .sbx-hl.htl .htl-trk .mk.k-goal b,
@@ -1098,8 +1099,8 @@
 .sl-c small,
 .sl-pos small,
 .sl-s i,
-.sns-post b em,
-.sns-post small { font-size: 12px }
+.sns-post b em { font-size: 12px }
+.sns-post small,
 .sp-ax,
 .sp-box .r u,
 .sp-g .ha,
@@ -1198,8 +1199,8 @@
 .td-flow .tf-ax,
 .td-flow .tf-k,
 .td-flow .tf-k i,
-.td-flow .tf-now,
-.td-tl .tl-ends { font-size: 12px }
+.td-flow .tf-now { font-size: 12px }
+.td-tl .tl-ends,
 .td-tl .tl-tip,
 .td-top3 .t3-ah,
 .td-top3 .t3-gr > em small,
@@ -1298,8 +1299,8 @@
 .tl-set h4 small,
 .tl-sp small,
 .tl-stl .ax,
-.tl-stl .pin,
-.tl-strow em { font-size: 12px }
+.tl-stl .pin { font-size: 12px }
+.tl-strow em,
 .tl-strow span small,
 .tl-subm small,
 .tl-sum>div,
@@ -1398,8 +1399,8 @@
 .vz-chk h5 small,
 .vz-db i,
 .vz-dir h5 small,
-.vz-dt td small,
-.vz-gc h5 small { font-size: 12px }
+.vz-dt td small { font-size: 12px }
+.vz-gc h5 small,
 .vz-gp h5 small,
 .vz-gt td small,
 .vz-gt th,
@@ -1498,8 +1499,8 @@
 .yd-chips u,
 .yd-gh i,
 .yd-mv,
-.yd-num i,
-.yd-num small { font-size: 12px }
+.yd-num i { font-size: 12px }
+.yd-num small,
 .yd-pl .face,
 .yd-pl .initials,
 .yfocus,
@@ -1598,8 +1599,8 @@
 .ys-row small,
 .ys-row>em.mu,
 .ys-sw em,
-.ys-wh,
-.ys-why { font-size: 12px }
+.ys-wh { font-size: 12px }
+.ys-why,
 .ys.dn > i,
 .ys.up > i,
 .yst-o,
