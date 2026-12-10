@@ -346,6 +346,10 @@ namespace SeasonReview
             return Load("badge-cat-league.png");
         }
 
+        private static readonly Lazy<ArtworkImage> CoverScene = new(() => { try { return Embedded("scene-home.jpg", null); } catch (Exception) { return null; } });
+        /// <summary>mg-art-v1: the dimmed stadium behind the cover (Magnific, Plus licence: background only; shrunk 1024px copy).</summary>
+        public static ArtworkImage Scene => CoverScene.Value;
+
         private static ArtworkImage Embedded(string name, ArtworkCredit credit)
         {
             using var input = typeof(ReportArtwork).Assembly.GetManifestResourceStream("SeasonReview.art." + name);

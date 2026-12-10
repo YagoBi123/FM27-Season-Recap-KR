@@ -37,6 +37,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
+        internal static ConfigEntry<bool> PanelArt;   // mg-art-v1
         internal static ConfigEntry<string> PanelHotkeyText;
         internal static ConfigEntry<string> PanelPositionText;
         internal static ConfigEntry<bool> FullScreenPanel;
@@ -100,6 +101,8 @@ namespace SeasonReview
 
             PanelEnabled = Config.Bind("Panel", "PanelEnabled", true,
                 "Show the season review inside the game.");
+            PanelArt = Config.Bind("Panel", "BackgroundArt", true,
+                "mg-art-v1: a dimmed stadium picture behind the cover card (dark looks only). Off = plain card.");
             AutoOpenPanel = Config.Bind("Panel", "AutoOpenPanel", true,
                 "Open the final review on the management screen once its June 1 date and fixture conditions are met. Requires AutoReport.");
             PanelHotkeyText = Config.Bind("Panel", "PanelHotkey", DefaultPanelHotkey,

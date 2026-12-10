@@ -386,6 +386,20 @@ namespace SeasonReview
             return card;
         }
 
+        // mg-art-v1 (jacob 12-11 'Magnific 다 적용 · 결산만도 같이'): the cover card gets the dimmed stadium (the same picture as
+        //   야고비's header) behind its words — dark looks only (the light paper looks keep the plain card), off with Panel.BackgroundArt.
+        private void CoverArt(VisualElement cover)
+        {
+            if (!_absolute || Plugin.PanelArt?.Value == false) return;
+            if (0.299f * TextColor.r + 0.587f * TextColor.g + 0.114f * TextColor.b < 0.5f) return;
+            if (ReportArtwork.Scene is not { } scene || Picture(scene, 1024f, 328f, 1024, true) is not { } art) return;
+            if (!Try(() => Anchor(art, 0f))) return;
+            Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
+            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.9f); });
+            Try(() => cover.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
+            cover.Add(art);
+        }
+
         private void Cover(VisualElement page, PanelTab tab)
         {
             var identity = new VisualElement();
@@ -415,6 +429,7 @@ namespace SeasonReview
             identity.Add(copy);
 
             var cover = Card();
+            CoverArt(cover);
             if (WidePage)
             {
                 cover.style.flexDirection = _rowDirection;

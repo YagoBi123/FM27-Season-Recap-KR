@@ -1,0 +1,56 @@
+/* mg-art-v1 (jacob 12-11 'Magnific으로 모든 화면'): 배경 그림 한 겹. 그림 파일(v6-art-<이름>.css)은 mod-art.js 가 그 화면이 열릴 때만 불러와요.
+   그림은 늘 '뒤 배경'이고 위에 카드 색 막을 깔아 글자 대비를 지켜요. --mgc 카드 · --mgp 팝업 · --mgh 머리 띠 · --mgb 바탕 = 스킨에서 읽은 'r,g,b'.
+   설정 › 기본 › '배경 그림' 끄기 = body.mgart 가 빠지고 아무것도 안 불러와요. */
+:root{--mga-arch1:none;--mga-arch2:none;--mga-board:none;--mga-conf:none;--mga-conf-m:none;--mga-cup:none;--mga-cup-m:none;--mga-data:none;--mga-day:none;--mga-deadline:none;--mga-dress:none;--mga-dress-m:none;--mga-dugout:none;--mga-empty2:none;--mga-gloom:none;--mga-home1:none;--mga-home2:none;--mga-ht2:none;--mga-lounge:none;--mga-lounge-m:none;--mga-media:none;--mga-pack:none;--mga-pack-m:none;--mga-paper1:none;--mga-physio:none;--mga-pitch2:none;--mga-press:none;--mga-rain:none;--mga-scout2:none;--mga-shop1:none;--mga-shop2:none;--mga-snow:none;--mga-tactic:none;--mga-terr:none;--mga-terr-m:none;--mga-tiers:none;--mga-train:none;--mga-trophy2:none;--mga-tunnel:none;--mga-youth:none}
+body.mgart{--mgc:22,22,22;--mgp:18,26,38;--mgh:22,22,22;--mgb:16,16,16}
+/* ① 머리 띠: 오른쪽에 황혼 경기장 (어두운 화면만: 밝은 화면 머리 띠는 글자가 어두워서 그대로) */
+body.mgart:not(.mgl) header.top{background:linear-gradient(90deg,rgb(var(--mgh)) 0,rgb(var(--mgh)) 30%,rgba(var(--mgh),.74) 55%,rgba(var(--mgh),.5) 100%),var(--mga-home1) center 58%/cover,rgb(var(--mgh))!important}
+/* ② 방 띠: 방 탭 줄 뒤에 지금 화면 그림 (mod-art 가 --mgroom · --mgy 를 정해요) */
+body.mgart.v6:not(.mgnoband) #v6bar{min-height:58px;align-items:flex-end;padding:0 10px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,rgba(var(--mgb),.9) 0,rgba(var(--mgb),.45) 40%,rgba(var(--mgb),.12) 100%),linear-gradient(transparent 40%,rgba(var(--mgb),.85)),var(--mgroom,none) center var(--mgy,55%)/cover}
+body.mgart.v6:not(.mgnoband):not(.mgl) #v6bar button,body.mgart.v6:not(.mgnoband):not(.mgl) #v6bar .v6room{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+body.mgart.v6.mgl:not(.mgnoband) #v6bar button,body.mgart.v6.mgl:not(.mgnoband) #v6bar .v6room{text-shadow:0 0 6px rgba(var(--mgb),1),0 0 2px rgba(var(--mgb),1)}
+/* ③ 홈 · 빅매치 띠 (컵 경기 = 관중석 머플러, 팀 색) */
+body.mgart .card.bmcard{background:linear-gradient(90deg,rgba(var(--mgc),.96) 0,rgba(var(--mgc),.76) 30%,rgba(var(--mgc),.52) 100%),var(--mgbm,var(--mga-home1)) center 72%/cover,rgb(var(--mgc))!important}
+body.mgart:not(.mgl) .card.bmcard .bm-grid>div{background:rgba(0,0,0,.42)!important;border:1px solid rgba(255,255,255,.07)}
+body.mgart.mgl .card.bmcard .bm-grid>div{background:rgba(var(--mgc),.78)!important}
+/* ④ 리그 표 머리 */
+body.mgart .lg-head.lg-ban{background:linear-gradient(90deg,rgba(var(--mgc),.93) 0,rgba(var(--mgc),.62) 50%,rgba(var(--mgc),.5) 100%),var(--mga-pitch2) center/cover,rgb(var(--mgc))!important}
+body.mgart .lg-head.lg-ban svg.lg-std{opacity:0}
+/* ⑤ 빈 화면 그림 */
+body.mgart .card.sc-empty{background:linear-gradient(90deg,rgba(var(--mgc),.25),rgba(var(--mgc),.88) 30%,rgba(var(--mgc),.88) 70%,rgba(var(--mgc),.25)),var(--mga-empty2) 0 100%/1700px auto no-repeat,rgb(var(--mgc))!important}
+/* ⑥ 기록실 */
+body.mgart .card.tr-hero{background:linear-gradient(90deg,rgba(var(--mgc),.95) 0,rgba(var(--mgc),.62) 40%,rgba(var(--mgc),.32) 100%),var(--mga-arch2) center 35%/cover,rgb(var(--mgc))!important}
+body.mgart .cabinet{background:linear-gradient(rgba(var(--mgc),.5),rgba(var(--mgc),.74)),var(--mga-arch1) center 30%/cover,rgb(var(--mgc))!important}
+/* ⑦ 시즌 리캡 첫 장: 꽃가루 (팀 색) */
+body.mgart .rc-page.land{background:linear-gradient(90deg,rgba(var(--mgc),.95) 0,rgba(var(--mgc),.84) 45%,rgba(var(--mgc),.36) 100%),var(--mgt-conf,var(--mga-conf)) center/cover,rgb(var(--mgc))!important}
+/* ⑧ 신문 종이 */
+body.mgart .card.paper .book,body.mgart .ol-sheet{background-image:var(--mga-paper1)!important;background-size:512px!important;background-blend-mode:multiply}
+/* ⑨ 카드 앨범 띠: 카드 팩 (팀 색) */
+body.mgart .card.cd-set{background:linear-gradient(90deg,rgba(var(--mgc),.97) 0,rgba(var(--mgc),.9) 68%,rgba(var(--mgc),.2) 84%,rgba(var(--mgc),.2) 100%),var(--mgt-pack,var(--mga-pack)) right 80px center/auto 135% no-repeat,rgb(var(--mgc))!important}
+/* ⑩ 업적 배지 · 레벨 카드 */
+body.mgart .badge.bronze,body.mgart .badge.silver,body.mgart .badge.gold{background-image:linear-gradient(rgba(var(--mgc),.6),rgba(var(--mgc),.8)),var(--mga-tiers)!important;background-size:auto,400% 100%!important}
+body.mgart .badge.bronze{background-position:0 0,0 0!important}body.mgart .badge.silver{background-position:0 0,33.3% 0!important}body.mgart .badge.gold{background-position:0 0,66.6% 0!important}
+body.mgart .card.lvcard{background:linear-gradient(90deg,rgba(var(--mgc),.97) 0,rgba(var(--mgc),.9) 62%,rgba(var(--mgc),.45) 100%),var(--mga-trophy2) right -6px top 6px/auto 62% no-repeat,rgb(var(--mgc))!important}
+/* ⑪ 클럽하우스: 팬 광장 (머플러, 팀 색) · 미디어 */
+body.mgart .ch6-fan .card.v6-lead{background:linear-gradient(90deg,rgba(var(--mgc),.97) 0,rgba(var(--mgc),.84) 50%,rgba(var(--mgc),.18) 100%),var(--mgt-terr,var(--mga-terr)) right 0 top 35%/50% auto no-repeat,rgb(var(--mgc))!important}
+body.mgart .ch6-press{background:linear-gradient(90deg,rgba(var(--mgc),.93) 0,rgba(var(--mgc),.6) 100%),var(--mga-media) center 45%/cover,rgb(var(--mgc))!important}
+/* ⑫ 상점 */
+body.mgart #ysk-shop .sh-hd{background:linear-gradient(90deg,rgba(var(--mgp),.95) 0,rgba(var(--mgp),.72) 30%,rgba(var(--mgp),.38) 100%),var(--mga-shop2) center 40%/cover,rgb(var(--mgp))!important}
+body.mgart #ysk-shop .sh-dealrow{background-image:linear-gradient(rgba(var(--mgp),.66),rgba(var(--mgp),.85)),var(--mga-shop1)!important;background-size:cover!important}
+/* ⑭ 선수단 KPI 줄: 라커룸 (팀 색) */
+body.mgart #view-squad .kpis{border-radius:12px;background:linear-gradient(rgba(var(--mgb),.5),rgba(var(--mgb),.62)),var(--mgt-dress,var(--mga-dress)) center 40%/cover}
+body.mgart #view-squad .kpis .kpi{background:rgba(var(--mgc),.8)!important}
+/* ⑮ 알림 카드 */
+body.mgart #toasts .toast{background:linear-gradient(100deg,rgba(var(--mgp),.97) 0,rgba(var(--mgp),.84) 55%,rgba(var(--mgp),.35)),var(--mgt-lounge,var(--mga-lounge)) right center/cover,rgb(var(--mgp))!important}
+/* ⑯ 하프타임 시트 · 맨 위 줄 */
+body.mgart .hts2{background:linear-gradient(rgba(var(--mgp),.8),rgba(var(--mgp),.93)),var(--mga-ht2) center 35%/cover,rgb(var(--mgp))!important}
+body.mgart .hts2 .hts-lead{background:linear-gradient(90deg,rgba(var(--mgp),.95) 0,rgba(var(--mgp),.8) 55%,rgba(var(--mgp),.4) 100%),var(--mga-ht2) right 0 top 32%/58% auto no-repeat!important}
+/* ⑰ 연결 중 화면: 터널 */
+body.mgart .overlay .overlay-card{background:linear-gradient(rgba(var(--mgp),.72),rgba(var(--mgp),.94) 60%),var(--mga-tunnel) center 30%/cover,rgb(var(--mgp))!important}
+/* ⑱ 팝업: 위쪽 띠에만 그림, 아래는 원래 색 (mod-art 가 상자마다 --mgpop 을 정해요) */
+body.mgart .tw-box.mgpop{background:linear-gradient(rgba(var(--mgp),.58) 0,rgba(var(--mgp),.86) 92px,rgb(var(--mgp)) 168px),var(--mgpop) 50% var(--mgpy,-90px)/max(100%,600px) auto no-repeat,rgb(var(--mgp))!important}
+body.mgart:not(.mgl) .tw-box.mgpop>h2,body.mgart:not(.mgl) .tw-box.mgpop>.cb-kicker,body.mgart:not(.mgl) .tw-box.mgpop>h3{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* ⑲ FM 위 팬 채팅: 관중석 (팀 색) · 중계 세트를 입혔으면 세트가 우선 */
+body.mgart:not([class*="ysk-ovset-"]) #ovFan .ov-fan{background:linear-gradient(rgba(14,16,20,.9),rgba(14,16,20,.58)),var(--mgt-terr,var(--mga-terr)) center 42%/cover!important}
+/* ⑳ 중계 노트 창 (FM 위쪽 카드): 본문 줄 뒤에 밤 경기장, 왼쪽은 원래 색 그대로라 글자 대비 그대로 */
+body.mgart:not([class*="ysk-ovset-"]) .nx:not(.simple) .nx-bd{background:linear-gradient(90deg,rgb(var(--mgo,14,23,41)) 0,rgba(var(--mgo,14,23,41),.9) 45%,rgba(var(--mgo,14,23,41),.55) 100%),var(--mga-pitch2) center 52%/cover}
