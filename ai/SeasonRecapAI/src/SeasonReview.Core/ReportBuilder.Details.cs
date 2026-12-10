@@ -168,6 +168,10 @@ namespace SeasonReview
 
             var facts = new Facts();
             AddFact(facts, "details.formation", lineup.Formation);
+            // rc-shape-v1: what the shape became with and without the ball (FM's count of minutes), e.g. 4-2-3-1 → 3-2-5 / 4-4-2
+            foreach (var (key, sh) in new[] { ("details.shapeip", _d.ShapeInPossession), ("details.shapeoop", _d.ShapeOutOfPossession) })
+                if (sh is { } v && !string.IsNullOrWhiteSpace(v.Shape))
+                    AddFact(facts, key, v.Share is double p ? _s.Format("details.shapeshare", ("shape", v.Shape), ("pct", N((int)p))) : v.Shape);
             if (lineup.MatchesWithLineup > 0)
                 AddFact(facts, "lineup.formationusage", _s.Format("lineup.formationcount",
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));

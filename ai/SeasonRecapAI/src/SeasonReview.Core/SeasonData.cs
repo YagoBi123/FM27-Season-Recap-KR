@@ -232,6 +232,8 @@ namespace SeasonReview
         public readonly HashSet<string> ConfirmedTitles = new(StringComparer.OrdinalIgnoreCase);
         public uint? ClubArtworkId;
         public TacticalLineup MatchLineup;
+        /// <summary>rc-shape-v1: the most-used shape with the ball / without it this season and its share of the minutes (FM's count).</summary>
+        public (string Shape, double? Share)? ShapeInPossession, ShapeOutOfPossession;
         public int FixturesWithArchivedTactics, FixturesWithLineupRows, ArchivedPositionRows;
 
         // Summary / league
@@ -424,6 +426,8 @@ namespace SeasonReview
             Section("transfers", () => BuildTransfers(r, data));
             Section("players", () => BuildPlayers(r, data, warn));
             Section("lineup", () => data.MatchLineup = MatchLineups.Build(r, data));
+            Section("shapes", () => ReadShapes(r, data));
+            data.Unavailable.Remove("shapes"); // optional: no line when FM doesn't answer
             Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
             Section("game-teams", () => ReadGameTeams(r, data));
@@ -1317,6 +1321,33 @@ namespace SeasonReview
                 Name = name, Position = Text(p.Get("PositionString")) ?? Text(p.Get("Position")), Team = Text(p.Get("Team.Name")),
                 Rating = Number(p.Get("AverageRating")), Goals = Int(p.Get("Goals")), Apps = Int(p.Get("Appearances")),
             };
+        }
+
+        /// <summary>rc-shape-v1: FM's 사용한 포메이션 rows → the shape used for the most minutes, with and without the ball.</summary>
+        private static void ReadShapes(GameRecord r, SeasonData data)
+        {
+            var holder = r.Items(SeasonSpec.ShapeUse).FirstOrDefault(); if (holder == null) return;
+            (string, double?)? Top(string key)
+            {
+                string best = null; double bestMin = -1; double? bestPct = null;
+                foreach (var item in holder.Items(key))
+                {
+                    string f = Text(item.Get("FormationType"))?.Trim();
+                    if (string.IsNullOrEmpty(f) || !System.Text.RegularExpressions.Regex.IsMatch(f, @"^\d(-\d){2,4}")) continue;
+                    double? pct = Number(item.Get("FormationUsedPercentage")) ?? Lead(Text(item.Get("FormationUsedPercentage")));
+                    double min = Number(item.Get("FormationUsedMinutes")) ?? Lead(Text(item.Get("FormationUsedMinutes"))) ?? (pct ?? 0);
+                    if (min > bestMin) { best = f; bestMin = min; bestPct = pct is double p && p > 0 && p <= 100 ? Math.Round(p) : (double?)null; }
+                }
+                return best == null ? null : (best, bestPct);
+            }
+            data.ShapeInPossession = Top(SeasonSpec.ShapeIp);
+            data.ShapeOutOfPossession = Top(SeasonSpec.ShapeOop);
+        }
+        private static double? Lead(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(text.Replace(",", ""), @"-?\d+(\.\d+)?");
+            return m.Success && double.TryParse(m.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : (double?)null;
         }
 
         /// <summary>v5.17.5: the league's Team of the Week and its award line-ups, as the game shows them.</summary>
