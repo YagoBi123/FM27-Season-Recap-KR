@@ -119,7 +119,8 @@ namespace YagobiManager
             var shots = new List<KeyValuePair<string, Action<MainForm>>>
             {
                 new KeyValuePair<string, Action<MainForm>>("1-check", f => { f.State.Edition = Edition.None; f.ShowCheck(); }),
-                new KeyValuePair<string, Action<MainForm>>("1b-check-notfound", f => { f.State = new GameState { GameProblem = "Steam에서 FM27을 찾지 못했어요" }; f.ShowCheck(); }),
+                new KeyValuePair<string, Action<MainForm>>("1b-check-notfound", f => { f.State = new GameState { GameProblem = "Steam · 게임패스에서 FM27을 찾지 못했어요" }; f.ShowCheck(); }),
+                new KeyValuePair<string, Action<MainForm>>("1c-check-gamepass", f => { f.State = new GameState { GameDir = @"D:\XboxGames\Football Manager 27\Content", FoundByXbox = true, LoaderBuild = 0, OtherMods = new List<string>(), SdkCached = true }; f.ShowCheck(); }),
                 new KeyValuePair<string, Action<MainForm>>("2-edition", f => { f.Chosen = Edition.Basic; f.ShowEdition(); }),
                 new KeyValuePair<string, Action<MainForm>>("3-progress", f =>
                 {
@@ -223,7 +224,7 @@ namespace YagobiManager
         {
             return new GameState
             {
-                GameDir = s.GameDir, FoundBySteam = s.FoundBySteam, LoaderInstalled = s.LoaderInstalled, LoaderBuild = s.LoaderBuild, InteropReady = s.InteropReady,
+                GameDir = s.GameDir, FoundBySteam = s.FoundBySteam, FoundByXbox = s.FoundByXbox, LoaderInstalled = s.LoaderInstalled, LoaderBuild = s.LoaderBuild, InteropReady = s.InteropReady,
                 Edition = s.Edition, ModVersion = s.ModVersion, OtherMods = new List<string>(s.OtherMods), LogoFolder = s.LogoFolder, LogoCount = s.LogoCount, SdkCached = s.SdkCached,
             };
         }

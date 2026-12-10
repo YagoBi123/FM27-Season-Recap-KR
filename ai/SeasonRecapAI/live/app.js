@@ -3787,9 +3787,9 @@
     if (j.cur === 'other' && j.oth === 'aisel') return '✅ 지금 게임: 야고비 AI 선발 (개인용) + Yagobi Stat ' + (j.rate === 'generous15' ? '1.5' : '1.4') + ' · 후함. 이 PC만을 위한 파일이라 여기서는 바꾸지 않아요.';
     if (j.cur === 'other' && j.oth === 'fmupdate') return 'ℹ FM이 업데이트됐어요. 새 FM 버전용 Yagobi Stat은 야고비 업데이트로 나와요. 그때까지는 FM 원본 평점이에요.';
     if (j.cur === 'other') return 'ℹ 게임에 다른 평점 모드(예: Realistic Football)가 깔려 있어요. 같은 FM 파일을 바꾸는 모드라 Yagobi Stat과 같이 쓸 수 없어요. 야고비는 그 파일을 건드리지 않아요. Yagobi Stat을 쓰려면 그 모드를 지우고(Steam → FM27 → 속성 → 설치된 파일 → 무결성 확인) 여기서 다시 고르세요.';
-    if (j.cur === 'none') return '⚠ FM 평점 파일을 못 찾았어요. Steam → FM27 → 속성 → 설치된 파일 → "무결성 확인"을 해 주세요.';
+    if (j.cur === 'none') return '⚠ FM 평점 파일을 못 찾았어요. Steam → FM27 → 속성 → 설치된 파일 → "무결성 확인"을 해 주세요 (게임패스는 Xbox 앱 → FM27 → ⋯ → 관리 → 파일 → "확인 및 복구").';
     if (j.pending) {
-      var why = { fm: '⏳ FM이 켜져 있어요. FM을 완전히 끄면 바로 바뀌어요 (다음 경기부터 적용).', nostock: '⚠ 원본 백업이 없어 멈췄어요. Steam "무결성 확인"으로 원본을 받은 뒤 다시 골라 주세요.', access: '⚠ 권한이 없어 못 바꿨어요. 야고비를 마우스 오른쪽 → 관리자 권한으로 한 번 실행해 주세요.', busy: '⏳ 파일을 쓰는 중이라 잠시 뒤 다시 해요.', patch: '⚠ 만든 파일을 확인하다 멈췄어요. 원본은 그대로예요.', write: '⚠ 쓰기를 확인하다 멈췄어요. 원본은 그대로예요.', backup: '⚠ 원본 백업을 못 만들어 멈췄어요.' }[j.err];
+      var why = { fm: '⏳ FM이 켜져 있어요. FM을 완전히 끄면 바로 바뀌어요 (다음 경기부터 적용).', nostock: '⚠ 원본 백업이 없어 멈췄어요. Steam "무결성 확인"(게임패스는 Xbox 앱 "확인 및 복구")으로 원본을 받은 뒤 다시 골라 주세요.', access: '⚠ 권한이 없어 못 바꿨어요. 야고비를 마우스 오른쪽 → 관리자 권한으로 한 번 실행해 주세요.', busy: '⏳ 파일을 쓰는 중이라 잠시 뒤 다시 해요.', patch: '⚠ 만든 파일을 확인하다 멈췄어요. 원본은 그대로예요.', write: '⚠ 쓰기를 확인하다 멈췄어요. 원본은 그대로예요.', backup: '⚠ 원본 백업을 못 만들어 멈췄어요.' }[j.err];
       return (why || '⏳ 바꾸는 중…') + ' · 고른 것: ' + nm(j.want);
     }
     var now = j.cur === 'stock' ? 'FM 원본' : j.cur === 'old' ? '예전 Yagobi Stat (1.3 이하)' : 'Yagobi Stat ' + (j.ver || '').replace(/\.0$/, '') + ' · ' + nm(j.cur);
