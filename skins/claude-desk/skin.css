@@ -3,7 +3,7 @@
    색은 강조 파랑 하나 + 뜻 있는 초록/빨강만, 그것도 꽉 찬 색 대신 옅은 바탕 + 밝은 글자 + 얇은 테두리(틴트 배지) ·
    판 제목은 14px 굵게 + 왼쪽 3px 막대, 설명은 12px 회색 · 숫자는 자리 맞춤. */
 :root { --md-w: #34d399; --md-d: #a3acbd; --md-l: #fb7185; --md-a: #f5b94a; --md-hair: rgba(255, 255, 255, .07); --md-hair2: rgba(255, 255, 255, .11); --md-lift: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 28px -18px rgba(0, 0, 0, .7); }
-html[data-theme="light"] { --md-w: #0c8a5d; --md-d: #5d6678; --md-l: #c9354f; --md-a: #a8670c; --md-hair: rgba(15, 20, 32, .09); --md-hair2: rgba(15, 20, 32, .14); --md-lift: 0 1px 2px rgba(15, 20, 32, .05), 0 8px 24px -18px rgba(15, 20, 32, .25); }
+html[data-theme="light"] { --md-w: #086a47; --md-d: #4f586a; --md-l: #a82840; --md-a: #7d4c06; --md-hair: rgba(15, 20, 32, .09); --md-hair2: rgba(15, 20, 32, .14); --md-lift: 0 1px 2px rgba(15, 20, 32, .05), 0 8px 24px -18px rgba(15, 20, 32, .25); }
 
 /* 판: 3단 명도 + 옅은 선 + 모서리 하나 */
 body.v6 .view :is(.card:not(.paper), .kpi, .dk-card) { background: var(--panel); border: 1px solid var(--md-hair); border-radius: var(--r); box-shadow: var(--md-lift); }
@@ -24,12 +24,13 @@ body.v6 .view table td { border-bottom-color: var(--md-hair); }
 html:not(.yg-live) body.v6 .view tbody tr:is(.click, [data-pid]):hover { background-color: color-mix(in srgb, var(--acc) 7%, transparent); }
 
 /* 틴트 배지: 승 · 무 · 패 */
-body.v6 :is(.sc-form i, .tsl-form i, .sf-wdl2 i, .cg-g .score) { border-radius: calc(var(--r) * .45); font-weight: 700; }
-body.v6 :is(.sc-form i.W, .tsl-form i.rW, .cg-g .score.W, .sf-wdl2 i.w) { background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
-body.v6 :is(.sc-form i.D, .tsl-form i.rD, .cg-g .score.D, .sf-wdl2 i.d) { background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
-body.v6 :is(.sc-form i.L, .tsl-form i.rL, .cg-g .score.L, .sf-wdl2 i.l) { background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
-body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.W { color: var(--md-w); }
-body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.L { color: var(--md-l); }
+body.v6 :is(.fbs .fb, .sc-form i, .tsl-form i, .sf-wdl2 i, .cg-g .score) { border-radius: calc(var(--r) * .45); font-weight: 700; }
+body.v6 :is(.fbs .fb.W, .sc-form i.W, .tsl-form i.rW, .cg-g .score.W, .sf-wdl2 i.w) { background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
+body.v6 :is(.fbs .fb.D, .sc-form i.D, .tsl-form i.rD, .cg-g .score.D, .sf-wdl2 i.d) { background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
+body.v6 :is(.fbs .fb.L, .sc-form i.L, .tsl-form i.rL, .cg-g .score.L, .sf-wdl2 i.l) { background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
+body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b { border-radius: calc(var(--r) * .45); background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
+body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.W { background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
+body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.L { background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
 /* 점수판 옆 최근 5경기 (상점 점수판 스킨이 없을 때만) */
 body:not([class*="ysk-sbst-"]) #sbSlim .sbh-fm i { border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 
@@ -43,7 +44,7 @@ body.v6 .view .mx-r { background: rgba(9, 11, 16, .82); border: 1px solid rgba(2
 body.v6 .view .mx-r.t-g { color: #4ee0a6; }
 body.v6 .view .mx-r.t-o { color: #ffc764; }
 body.v6 .view .mx-r.t-star { color: #ffd76a; border-color: rgba(255, 215, 106, .55); }
-body.v6 .view .lp.g { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
+body.v6 .view .lp.g { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
 
 /* 피치: 두 톤 잔디 줄무늬 + 가장자리 살짝 어둡게 */
 body.v6 .view .mx-pitch { background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .28)), repeating-linear-gradient(180deg, #15402d 0 9.09%, #1b4b36 9.09% 18.18%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
@@ -51,8 +52,8 @@ body.v6 .view .mx-pitch { background: radial-gradient(ellipse at 50% 50%, transp
 /* 매치센터 점수판: 흰 상자 대신 어두운 유리 · 양쪽 팀 색 은은한 빛 (상점 점수판 스킨이 없을 때만) */
 body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc { background: linear-gradient(180deg, #1c2333, #10141d); color: #f3f6fb; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 14px 34px -14px rgba(0, 0, 0, .8); }
 body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc :is(u, b, span) { color: #f3f6fb; }
-body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.h { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hc) 80%, transparent), 0 0 46px -18px var(--hc); }
-body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.a { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ac) 80%, transparent), 0 0 46px -18px var(--ac); }
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.h { background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 42%, var(--panel)), color-mix(in srgb, var(--hc) 26%, var(--panel))); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hc) 80%, transparent), 0 0 46px -18px var(--hc); }
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.a { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 42%, var(--panel)), color-mix(in srgb, var(--ac) 26%, var(--panel))); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ac) 80%, transparent), 0 0 46px -18px var(--ac); }
 
 /* 메뉴 · 탭 · 맨 위 줄 */
 body.v6 header.top { background: var(--bg2); border-bottom: 1px solid var(--md-hair); box-shadow: none; }
@@ -64,8 +65,11 @@ body.v6 .view .seg { background: var(--soft); border: 1px solid var(--md-hair); 
 body.v6 .view .seg button.on { background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 42%, transparent); }
 body.v6 .view :is(.pill, .chip, .tag) { border-color: var(--md-hair2); }
 
+/* 맨 위 안내 줄은 카드보다 튀지 않게 */
+body.v6 #v6how { background: var(--panel); border: 1px solid var(--md-hair); }
+
 /* 팝업 · 창 */
-:is(.st-box, .tw-box, .overlay-card, .fb-pop, .drawer-card) { border: 1px solid var(--md-hair2); border-radius: var(--r); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .75); }
+body.v6 :is(.st-box, .tw-box, .overlay-card, .fb-pop, .drawer-card) { border: 1px solid var(--md-hair2); border-radius: var(--r); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .75); }
 
 /* 키보드 위치 */
 :is(#v6rooms, #v6bar, .view, .st-box, .tw-box) :is(button, a[href], select, input, summary):focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }

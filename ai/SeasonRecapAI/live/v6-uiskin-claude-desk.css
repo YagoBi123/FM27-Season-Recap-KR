@@ -1122,7 +1122,7 @@ html[data-uiskin="claude-desk"] body.v6.yl .side{border-radius:3px}
 html[data-uiskin="claude-desk"] body.v6.yl #v6rooms .sub.on{border-radius:3px}
 /* skin.css */
 html[data-uiskin="claude-desk"]{ --md-w: #34d399; --md-d: #a3acbd; --md-l: #fb7185; --md-a: #f5b94a; --md-hair: rgba(255, 255, 255, .07); --md-hair2: rgba(255, 255, 255, .11); --md-lift: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 28px -18px rgba(0, 0, 0, .7); }
-html[data-uiskin="claude-desk"][data-theme="light"]{ --md-w: #0c8a5d; --md-d: #5d6678; --md-l: #c9354f; --md-a: #a8670c; --md-hair: rgba(15, 20, 32, .09); --md-hair2: rgba(15, 20, 32, .14); --md-lift: 0 1px 2px rgba(15, 20, 32, .05), 0 8px 24px -18px rgba(15, 20, 32, .25); }
+html[data-uiskin="claude-desk"][data-theme="light"]{ --md-w: #086a47; --md-d: #4f586a; --md-l: #a82840; --md-a: #7d4c06; --md-hair: rgba(15, 20, 32, .09); --md-hair2: rgba(15, 20, 32, .14); --md-lift: 0 1px 2px rgba(15, 20, 32, .05), 0 8px 24px -18px rgba(15, 20, 32, .25); }
 
 
 html[data-uiskin="claude-desk"] body.v6 .view :is(.card:not(.paper), .kpi, .dk-card){ background: var(--panel); border: 1px solid var(--md-hair); border-radius: var(--r); box-shadow: var(--md-lift); }
@@ -1145,12 +1145,13 @@ html[data-uiskin="claude-desk"] body.v6 .view table td{ border-bottom-color: var
 html[data-uiskin="claude-desk"]:not(.yg-live) body.v6 .view tbody tr:is(.click, [data-pid]):hover{ background-color: color-mix(in srgb, var(--acc) 7%, transparent); }
 
 
-html[data-uiskin="claude-desk"] body.v6 :is(.sc-form i, .tsl-form i, .sf-wdl2 i, .cg-g .score){ border-radius: calc(var(--r) * .45); font-weight: 700; }
-html[data-uiskin="claude-desk"] body.v6 :is(.sc-form i.W, .tsl-form i.rW, .cg-g .score.W, .sf-wdl2 i.w){ background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
-html[data-uiskin="claude-desk"] body.v6 :is(.sc-form i.D, .tsl-form i.rD, .cg-g .score.D, .sf-wdl2 i.d){ background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
-html[data-uiskin="claude-desk"] body.v6 :is(.sc-form i.L, .tsl-form i.rL, .cg-g .score.L, .sf-wdl2 i.l){ background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
-html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.W{ color: var(--md-w); }
-html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.L{ color: var(--md-l); }
+html[data-uiskin="claude-desk"] body.v6 :is(.fbs .fb, .sc-form i, .tsl-form i, .sf-wdl2 i, .cg-g .score){ border-radius: calc(var(--r) * .45); font-weight: 700; }
+html[data-uiskin="claude-desk"] body.v6 :is(.fbs .fb.W, .sc-form i.W, .tsl-form i.rW, .cg-g .score.W, .sf-wdl2 i.w){ background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
+html[data-uiskin="claude-desk"] body.v6 :is(.fbs .fb.D, .sc-form i.D, .tsl-form i.rD, .cg-g .score.D, .sf-wdl2 i.d){ background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
+html[data-uiskin="claude-desk"] body.v6 :is(.fbs .fb.L, .sc-form i.L, .tsl-form i.rL, .cg-g .score.L, .sf-wdl2 i.l){ background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
+html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b{ border-radius: calc(var(--r) * .45); background: color-mix(in srgb, var(--md-d) 14%, transparent); color: var(--md-d); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-d) 32%, transparent); }
+html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.W{ background: color-mix(in srgb, var(--md-w) 16%, transparent); color: var(--md-w); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-w) 36%, transparent); }
+html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-dth-"]) .card.today .tg-form b.L{ background: color-mix(in srgb, var(--md-l) 16%, transparent); color: var(--md-l); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-l) 36%, transparent); }
 
 html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh-fm i{ border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 
@@ -1164,7 +1165,7 @@ html[data-uiskin="claude-desk"] body.v6 .view .mx-r{ background: rgba(9, 11, 16,
 html[data-uiskin="claude-desk"] body.v6 .view .mx-r.t-g{ color: #4ee0a6; }
 html[data-uiskin="claude-desk"] body.v6 .view .mx-r.t-o{ color: #ffc764; }
 html[data-uiskin="claude-desk"] body.v6 .view .mx-r.t-star{ color: #ffd76a; border-color: rgba(255, 215, 106, .55); }
-html[data-uiskin="claude-desk"] body.v6 .view .lp.g{ background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
+html[data-uiskin="claude-desk"] body.v6 .view .lp.g{ background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
 
 
 html[data-uiskin="claude-desk"] body.v6 .view .mx-pitch{ background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, .28)), repeating-linear-gradient(180deg, #15402d 0 9.09%, #1b4b36 9.09% 18.18%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
@@ -1172,8 +1173,8 @@ html[data-uiskin="claude-desk"] body.v6 .view .mx-pitch{ background: radial-grad
 
 html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc{ background: linear-gradient(180deg, #1c2333, #10141d); color: #f3f6fb; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 14px 34px -14px rgba(0, 0, 0, .8); }
 html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-sc :is(u, b, span){ color: #f3f6fb; }
-html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.h{ box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hc) 80%, transparent), 0 0 46px -18px var(--hc); }
-html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.a{ box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ac) 80%, transparent), 0 0 46px -18px var(--ac); }
+html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.h{ background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 42%, var(--panel)), color-mix(in srgb, var(--hc) 26%, var(--panel))); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hc) 80%, transparent), 0 0 46px -18px var(--hc); }
+html[data-uiskin="claude-desk"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.sbbc .sbh-tm.a{ background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 42%, var(--panel)), color-mix(in srgb, var(--ac) 26%, var(--panel))); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ac) 80%, transparent), 0 0 46px -18px var(--ac); }
 
 
 html[data-uiskin="claude-desk"] body.v6 header.top{ background: var(--bg2); border-bottom: 1px solid var(--md-hair); box-shadow: none; }
@@ -1186,7 +1187,10 @@ html[data-uiskin="claude-desk"] body.v6 .view .seg button.on{ background: color-
 html[data-uiskin="claude-desk"] body.v6 .view :is(.pill, .chip, .tag){ border-color: var(--md-hair2); }
 
 
-html[data-uiskin="claude-desk"] :is(.st-box, .tw-box, .overlay-card, .fb-pop, .drawer-card){ border: 1px solid var(--md-hair2); border-radius: var(--r); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .75); }
+html[data-uiskin="claude-desk"] body.v6 #v6how{ background: var(--panel); border: 1px solid var(--md-hair); }
+
+
+html[data-uiskin="claude-desk"] body.v6 :is(.st-box, .tw-box, .overlay-card, .fb-pop, .drawer-card){ border: 1px solid var(--md-hair2); border-radius: var(--r); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .75); }
 
 
 html[data-uiskin="claude-desk"] :is(#v6rooms, #v6bar, .view, .st-box, .tw-box) :is(button, a[href], select, input, summary):focus-visible{ outline: 2px solid var(--acc); outline-offset: 1px; }
