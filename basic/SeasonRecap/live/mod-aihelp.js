@@ -16,7 +16,7 @@
       'Gemini를 쓰려면: Google AI Studio(aistudio.google.com/apikey)에서 API 키를 만들고, 야고비의 ⚙️ AI 고르기 → Gemini (API 키)에 붙여 넣은 뒤 🔌 연결 시험을 누르세요. 게임을 껐다 켤 필요 없어요. (요금 정책은 구글 기준을 따라요)',
       'AI 도구 없이도 됩니다: 결산 창의 "요청문 복사" → 쓰는 AI 채팅에 붙여 넣기 → 답을 붙여 넣기.']],
     ['nf', '🔍', 'AI 도구를 찾지 못했어요 · "명령을 찾을 수 없음"', /not found|찾지 못|cannot find|ENOENT|is not recognized|인식되지/i, [
-      '설치 직후라면 Steam과 게임을 완전히 껐다 켜세요. 새로 설치한 도구는 다시 켜야 보여요.',
+      '설치 직후라면 Steam(게임패스는 Xbox 앱)과 게임을 완전히 껐다 켜세요. 새로 설치한 도구는 다시 켜야 보여요.',
       '새 PowerShell 창에서 claude --version 또는 codex --version 을 입력해 보세요. 버전이 안 나오면 설치가 안 된 거예요.',
       'Codex · Gemini는 Node.js(LTS)가 필요해요. https://nodejs.org 에서 설치한 뒤 창을 새로 열어요.',
       'AI_연결_도우미.cmd를 다시 실행하면 설치부터 연결 시험까지 다시 해 줘요.',

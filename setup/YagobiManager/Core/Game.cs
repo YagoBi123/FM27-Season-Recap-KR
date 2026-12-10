@@ -15,6 +15,7 @@ namespace YagobiManager.Core
     {
         public string GameDir;
         public bool FoundBySteam;
+        public bool FoundByXbox;            // gp-v1: X:\XboxGames\Football Manager 27\Content (Game Pass / Xbox app)
         public string GameProblem;          // null when the folder is a usable FM27 folder
         public int LoaderBuild;             // BepInEx "be.NNN", 0 = not installed / unknown
         public bool LoaderInstalled;
@@ -102,7 +103,7 @@ namespace YagobiManager.Core
                 if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return "폴더가 없어요";
                 if (!HasGameFiles(folder)) return "fm.exe가 있는 FM27 게임 폴더가 아니에요";
                 string leaf = Path.GetFileName(Path.GetFullPath(folder).TrimEnd('\\', '/'));
-                bool isFm27 = fromSteam || string.Equals(leaf, "Football Manager 27", StringComparison.OrdinalIgnoreCase);
+                bool isFm27 = fromSteam || string.Equals(leaf, "Football Manager 27", StringComparison.OrdinalIgnoreCase) || IsXboxFolder(folder);
                 string info = Path.Combine(folder, "fm_Data", "app.info");
                 if (File.Exists(info))
                 {
@@ -113,7 +114,7 @@ namespace YagobiManager.Core
                         if (!isFm27) return lines[1].Trim() + " 폴더예요. FM27 폴더를 골라 주세요";
                     }
                 }
-                return isFm27 ? null : "Football Manager 27 폴더인지 확인하지 못했어요. Steam의 FM27 폴더를 골라 주세요";
+                return isFm27 ? null : "Football Manager 27 폴더인지 확인하지 못했어요. fm.exe가 있는 FM27 폴더를 골라 주세요";
             }
             catch (Exception e) { return "폴더를 읽지 못했어요: " + e.Message; }
         }
@@ -177,6 +178,42 @@ namespace YagobiManager.Core
                     catch (Exception) { }
                 }
             }
+            return null;
+        }
+
+        /// <summary>gp-v1: the Game Pass / Xbox app folder "…\XboxGames\Football Manager 27\Content" (also "…\XboxGames\FM27 …\Content").</summary>
+        public static bool IsXboxFolder(string folder)
+        {
+            try
+            {
+                var full = Path.GetFullPath(folder).TrimEnd('\\', '/');
+                return Regex.IsMatch(full, @"\\XboxGames\\[^\\]*(Football Manager 27|FM ?27)[^\\]*\\Content$", RegexOptions.IgnoreCase);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>gp-v1: FM27 installed by the Xbox app (Game Pass): X:\XboxGames\Football Manager 27\Content on any fixed drive, or null.</summary>
+        public static string FindXboxGame()
+        {
+            try
+            {
+                foreach (var drive in DriveInfo.GetDrives())
+                {
+                    try
+                    {
+                        if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
+                        string xg = Path.Combine(drive.RootDirectory.FullName, "XboxGames");
+                        if (!Directory.Exists(xg)) continue;
+                        foreach (var g in Directory.GetDirectories(xg))
+                        {
+                            string content = Path.Combine(g, "Content");
+                            if (IsXboxFolder(content) && CheckFolder(content) == null) return Path.GetFullPath(content);
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            }
+            catch (Exception) { }
             return null;
         }
 
@@ -370,9 +407,11 @@ namespace YagobiManager.Core
             {
                 string steam = FindSteamGame(SteamRoots());
                 string folder = !string.IsNullOrWhiteSpace(preferred) ? preferred : Remembered() ?? steam;
+                if (folder == null) folder = FindXboxGame();   // gp-v1: Game Pass when there is no Steam FM27
                 s.GameDir = folder;
                 s.FoundBySteam = folder != null && steam != null && string.Equals(Path.GetFullPath(folder).TrimEnd('\\'), steam.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-                s.GameProblem = folder == null ? "Steam에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
+                s.FoundByXbox = folder != null && !s.FoundBySteam && IsXboxFolder(folder);
+                s.GameProblem = folder == null ? "Steam · 게임패스에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
                 if (s.GameProblem == null)
                 {
                     s.LoaderInstalled = File.Exists(Path.Combine(folder, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) && File.Exists(Path.Combine(folder, "winhttp.dll"));
