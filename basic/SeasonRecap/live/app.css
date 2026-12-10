@@ -11768,6 +11768,8 @@ html[data-theme] .lg-ban .lg-me > span, html .lg-ban .lg-me > span { color: rgba
 #view-now .ltable td.pts { font-size: 14.5px; }
 @container ltab (max-width: 560px) { .lg-ban .lg-std { display: none; } .lg-head.lg-ban { gap: 10px; } .lg-ban .lg-tt { padding-left: 10px; } .lg-ban .lg-tt b { font-size: 17px; } .lg-ban .lg-obj { padding-left: 10px; gap: 3px; } .lg-ban .lg-obj b { font-size: 13px; } .lg-ban .lg-me { min-width: 0; padding: 8px 14px 8px 26px; } .lg-ban .lg-me b { font-size: 28px; } .lg-ban .lg-me i { font-size: 12.5px; padding-left: 8px; } }
 @container ltab (max-width: 430px) { .lg-ban .lg-obj { display: none; } }
+/* pd-wide-v1 (test build 12-10): 우리 팀에서 (years at the club + its tip) takes the whole row of the popup grid */
+.pd-grid > .pd-wide { grid-column: 1 / -1; }
 /* co-x-v1 (jacob 12-10 시안): the big board's 비서 strip has a ✕ (hidden until the next line) */
 body.v6 #sbSlim .sbh-co { position: relative; padding-right: 40px; }
 #sbSlim .sbh-cox { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-size: 12px; line-height: 24px; cursor: pointer; }

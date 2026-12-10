@@ -627,6 +627,7 @@
 .mfl-plot .mk.yellow,
 .mfl-plot .now em,
 .mfl-plot u,
+.mfl-plot.xg .xg-yl,
 .mfl-side,
 .mfl-tl .tl-c i,
 .mfl-tl .tl-head,
@@ -698,8 +699,8 @@
 .mrx-d .initials,
 .mrx-d b,
 .mrx-d i,
-.mrx-f,
-.ms em { font-size: 12px }
+.mrx-f { font-size: 12px }
+.ms em,
 .msr > b,
 .msr > em,
 .msr-lg,
@@ -798,8 +799,8 @@
 .np-h2l small,
 .np-hot small,
 .np-inj small,
-.np-list li span,
-.np-man small { font-size: 12px }
+.np-list li span { font-size: 12px }
+.np-man small,
 .np-mast span,
 .np-pp b,
 .np-spread.v2 .np-board span i,
@@ -898,8 +899,8 @@
 .pgrid i,
 .ph-fm i,
 .ph-sp small,
-.ph-sp>em small,
-.ph-wp small { font-size: 12px }
+.ph-sp>em small { font-size: 12px }
+.ph-wp small,
 .pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
@@ -998,8 +999,8 @@
 .sbh-fm i,
 .sbx-clk > small,
 .sbx-co .co-chips span,
-.sbx-cofull .hlv-c .hl-tl small,
-.sbx-cofull .sbx-hl .hl-meta { font-size: 12px }
+.sbx-cofull .hlv-c .hl-tl small { font-size: 12px }
+.sbx-cofull .sbx-hl .hl-meta,
 .sbx-cofull .sbx-hl .hl-ttl small,
 .sbx-comp > b,
 .sbx-comp i,
@@ -1098,8 +1099,8 @@
 .shx-rf small,
 .shx-sh .nm small,
 .shx-sh .rw em,
-.shx-sh .th i,
-.side-tip { font-size: 12px }
+.shx-sh .th i { font-size: 12px }
+.side-tip,
 .sk-note span,
 .sl-bar b,
 .sl-c small,
@@ -1198,8 +1199,8 @@
 .t3-seg button small,
 .t3-src em,
 .t3-tt small,
-.t3-ways .t3-fd,
-.t3-ways button small { font-size: 12px }
+.t3-ways .t3-fd { font-size: 12px }
+.t3-ways button small,
 .t3v2 .t3-ft,
 .t3v2 .t3-h,
 .t3v2 .t3-rk,
@@ -1298,8 +1299,8 @@
 .tl-pp small,
 .tl-pside .tl-legend,
 .tl-pside .tl-lgn,
-.tl-rab,
-.tl-rcm { font-size: 12px }
+.tl-rab { font-size: 12px }
+.tl-rcm,
 .tl-rl small,
 .tl-role small,
 .tl-roles .tl-rc em,
@@ -1398,8 +1399,8 @@
 .tz-yr,
 .ub-card small,
 .ub-ed-nav span,
-.v6fmt-b .fmt-h,
-.v6fmt>summary small { font-size: 12px }
+.v6fmt-b .fmt-h { font-size: 12px }
+.v6fmt>summary small,
 .vz-2t small,
 .vz-abt td small,
 .vz-c em,
@@ -1498,8 +1499,8 @@
 .ycp .yp-pr small,
 .ycp .yp-pt0 small,
 .ycp .yp-ptip,
-.ycp .yp-r .yp-w small,
-.ycp-r2 u { font-size: 12px }
+.ycp .yp-r .yp-w small { font-size: 12px }
+.ycp-r2 u,
 .yct-opt small,
 .ycw .yw-al small,
 .yd-card > .yd-sub,
@@ -1598,8 +1599,8 @@
 .yr2-sec h4 span,
 .yrec .player small,
 .yreg small,
-.yrv-bar span,
-.yrv-n small { font-size: 12px }
+.yrv-bar span { font-size: 12px }
+.yrv-n small,
 .ys-cd h4 small,
 .ys-d b,
 .ys-kp small,
