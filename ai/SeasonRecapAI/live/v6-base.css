@@ -528,3 +528,19 @@ body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
 body.v6 .d9-note { max-width: 72em; }
 /* sq-swap-v1 (jacob 12-10 '오른쪽 갭이 너무 많은느낌 · 위 아래 자리바꿀까'): on wide screens 선수단 opens with 시즌 베스트 11 + TOP 3 · 부상자 (full width), and the FM-order list comes after it */
 @media (min-width: 1280px) { body.v6 #view-squad.view.view > #v6fmt { order: 2 !important; } }
+/* pred-row-v1 (jacob 12-10 '순위표랑 최종순위 예측을 한 줄로'): 기록실 › 시즌 전망 on wide screens = 순위표 (FM 순서) beside 최종 순위 예측, then 시즌 전망 · 목표 below; side by side the 1–N 확률 strip is left out (the zone columns carry the same odds) */
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 14px; align-items: start; }
+  body.v6 #view-predict.on > * { grid-column: 1 / -1; }
+  body.v6 #view-predict.on > #v6news { order: -3; }
+  body.v6 #view-predict.on > #v6fmt { grid-column: 1; order: -2 !important; }
+  body.v6 #view-predict.on > .predtop, body.v6 #view-predict.on > .predtop > .stack { display: contents; }
+  body.v6 #view-predict.on > .predtop .card { margin: 0 0 12px; min-width: 0; }
+  body.v6 #view-predict.on > .predtop .pred-final { grid-column: 2; order: -1; }
+  body.v6 #view-predict.on .v6fmt-b > .fmt { max-width: none; }
+}
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on .pred-final table.predict tr > :last-child { display: none; }
+}
+/* bu-two-v1 (jacob 12-10 '빈자리를 채우자'): 출전 시간 예산 list in two columns on wide screens */
+@media (min-width: 1280px) { body.v6 .d10-bu .d10g-l { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; max-width: none; } }
