@@ -1,5 +1,4 @@
 지움: plugins\SeasonRecapKR
-지움: plugins\SeasonRecapAI
 지움: 모드 설정 (기록 파일은 남김)
 지움: BepInEx\SeasonRecap-logs
 남김: BepInEx (다른 모드가 써요: OtherMod)

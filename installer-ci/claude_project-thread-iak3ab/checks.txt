@@ -10,7 +10,7 @@ PASS  live files copied
 PASS  other mod untouched
 PASS  game folder remembered
 PASS  Apps & Features entry
-      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 5.25.11        "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
+      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 5.25.15        "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
 PASS  start menu: Yagobi.lnk
 PASS  start menu: 야고비 설치·관리.lnk
 PASS  history written
@@ -50,6 +50,38 @@ PASS  go back: history says 되돌리기
 PASS  go back: BepInEx + other mod untouched
 PASS  go back: mod settings kept
 PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
+PASS  recap: install exit code 0
+PASS  recap: mod DLL in place
+PASS  recap: recap-only.txt beside the DLL
+PASS  recap: Yagobi screen files (live) removed
+PASS  recap: Yagobi.exe removed
+PASS  recap: WebView2Loader.dll removed
+PASS  recap: 야고비 설치·관리 kept
+PASS  recap: package\basic kept
+PASS  recap: no Yagobi shortcut (desktop + start menu)
+PASS  recap: start menu 야고비 설치·관리.lnk kept
+PASS  recap: Y코인 (Local Storage) kept
+PASS  recap: mod settings + record book kept
+PASS  recap: BepInEx + other mod untouched
+PASS  recap: history says 결산만
+PASS  recap: Apps & Features entry kept, icon not Yagobi.exe
+PASS  recap auto: exit 0
+PASS  recap auto: still 결산만 (marker kept, no Yagobi.exe)
+PASS  recap auto: mod settings kept
+PASS  recap zip update: exit 0
+PASS  recap zip update: still 결산만, no Yagobi.exe, manager kept
+PASS  recap zip update: manager uninstall entry not taken over
+PASS  recap zip update: Y코인 + settings kept
+PASS  recap → full: exit 0
+PASS  recap → full: marker removed
+PASS  recap → full: Yagobi.exe + live + shortcut back
+PASS  recap → full: Y코인 + record book + settings kept
+PASS  recap again: exit 0
+PASS  recap uninstall: exit 0
+PASS  recap uninstall: program says 0 leftovers
+PASS  recap uninstall: plugin + marker + manager + entry gone
+PASS  recap uninstall: BepInEx + other mod kept
+PASS  after recap tests: full install again, exit 0
 PASS  keep: uninstall exit code 0
 PASS  keep: program says 0 leftovers
 PASS  keep: independent scan finds 0 leftovers (0)
