@@ -116,7 +116,8 @@
     var body = R.rows.length ? R.rows.map(function (x) {
       var p = x.p, s = heir(d, R, x), pos = H.posName ? H.posName(p.pos) : p.pos;
       var suc = (s.h ? '<span>팀 안: <b data-pid="' + esc(s.h.name) + '">' + esc(lastName(s.h.name)) + '</b> <small>' + (s.h.age || '?') + '세 · ' + (s.h.apps || 0) + '경기' + (s.h.rating ? ' · 평점 ' + num(s.h.rating, 2) : '') + '</small></span>' : '<span><small>팀 안엔 같은 자리 후배가 없어요</small></span>')
-        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 🎯 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '');
+        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 🎯 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '')
+        + '<button type="button" data-dbsim="' + esc(x.n) + '" title="이적시장 › 스카우팅 › 🧬 닮은 선수: 이 선수와 스타일이 비슷한 후보">🧬 닮은 스타일 후보 →</button>';   // scout-up-v1 S1
       return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([pos, x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
         + '<span class="dbs-v ' + x.lab[0] + '">' + x.lab[1] + '</span><span class="dbs-why">' + x.sig.map(function (g) { return '<span class="' + g[0] + '">' + esc(g[1]) + '</span>'; }).join('') + '</span><span class="dbs-suc">' + suc + '</span></div>';
     }).join('') : '<p class="dbs-none">지금은 팔 때 신호가 2개 이상인 선수가 없어요. 몸값이 오르는 중이거나 한창 뛰는 선수들이에요.</p>';
@@ -127,8 +128,9 @@
   function sellTop(d) { try { var R = sellRows(d); return R.rows.filter(function (x) { return x.lab[0] !== 'think'; }).slice(0, 3); } catch (e) { return []; } }
 
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-scunder],[data-dbgo]'); if (!b) return;
+    var b = e.target.closest && e.target.closest('[data-scunder],[data-dbgo],[data-dbsim]'); if (!b) return;
     var st = Y.state; if (!st) return;
+    if (b.hasAttribute('data-dbsim')) { var nm = b.getAttribute('data-dbsim'), M = Y.scModel(st.data), me = (M.mine || []).filter(function (x) { return H.cleanName(x.name) === nm; })[0]; st.scSimKey = me ? me.key : null; st.scTab = 'sim'; st.scMore = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0); return; }
     if (b.hasAttribute('data-scunder')) { st.scUnder = !st.scUnder; st.scMore = false; Y.renderScout(); return; }
     st.scSlot = b.getAttribute('data-dbgo'); st.scTab = 'rank'; st.scMore = false; st.scUnder = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0);
   });
