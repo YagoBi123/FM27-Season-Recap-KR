@@ -9,7 +9,9 @@ const r1 = x => Math.round(x * 10) / 10;
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'ygate-'));
 const EXE = fs.existsSync('/opt/pw-browsers/chromium') && process.env.YG_SYSTEM_CHROMIUM ? '/opt/pw-browsers/chromium' : undefined;
 // Same quiet start for every build: no "what's new" popup.
-const INIT = "try{localStorage.setItem('yagobi.whatsnew','9.9.9')}catch(e){}";
+const INIT = "try{localStorage.setItem('yagobi.whatsnew','9.9.9')}catch(e){}" +
+  // 야고비 6: GATE_LS='{"yagobi.v6":"1",...}' 를 주면 그 값으로 켜고 잰다 (gate.sh 의 --v6 이 새 버전 쪽에만 준다)
+  (process.env.GATE_LS ? ";try{var L=" + process.env.GATE_LS + ";for(var k in L)localStorage.setItem(k,L[k])}catch(e){}" : '');
 // Long tasks (>50 ms) and dropped frames (rAF gap > 50 ms), counted from page start.
 const PROBE = `(function(){var w=window;w.__lt=[];w.__gap=[];try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){w.__lt.push([e.startTime,e.duration])})}).observe({type:'longtask',buffered:true})}catch(e){}
  var last=0;function f(t){if(last&&t-last>50)w.__gap.push(t-last);last=t;requestAnimationFrame(f)}requestAnimationFrame(f)})();`;

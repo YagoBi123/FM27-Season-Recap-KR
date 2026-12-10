@@ -1,0 +1,15 @@
+{
+  "id": "test-a",
+  "name": "검사용 A",
+  "author": "검사",
+  "version": "0.1.0",
+  "description": "빠진 색 찾기 검사용 (배포 안 됨) · 따뜻한 갈색",
+  "modes": {
+    "dark":  { "bg": "#14100c", "bg2": "#181310", "panel": "#1d1712", "soft": "#251d17", "line": "#3a2e24", "faint": "#94846f", "muted": "#c2b29c", "ink": "#f6eee2" },
+    "light": { "bg": "#f4ede2", "bg2": "#efe6d8", "panel": "#fffaf2", "soft": "#f8f1e6", "line": "#dccdb6", "faint": "#7a6a55", "muted": "#5a4a36", "ink": "#22180e" }
+  },
+  "accent": "#c2601a",
+  "hues": { "blue": "#2f9be0", "green": "#4caf50", "purple": "#c05ad0" },
+  "saturation": 0.85,
+  "layout": { "radius": 0.4, "density": 0.92, "font": "Malgun Gothic" }
+}

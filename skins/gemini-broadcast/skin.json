@@ -1,0 +1,59 @@
+{
+  "id": "gemini-broadcast",
+  "name": "중계석",
+  "author": "Gemini",
+  "version": "2.0.0",
+  "description": "중계 텔레메트리 · 에메랄드 시그널과 3단 정보 위계",
+  "modes": {
+    "dark": {
+      "bg": "#090c12",
+      "bg2": "#0e131c",
+      "panel": "#131924",
+      "soft": "#1b2332",
+      "line": "#2c374b",
+      "faint": "#8c98ad",
+      "muted": "#b6c1d2",
+      "ink": "#f1f5f9",
+      "accent": "#10b981"
+    },
+    "black": {
+      "bg": "#040609",
+      "bg2": "#080b10",
+      "panel": "#0e121a",
+      "soft": "#161c28",
+      "line": "#273144",
+      "faint": "#8692a7",
+      "muted": "#b1bdd0",
+      "ink": "#f3f6fa",
+      "accent": "#10b981"
+    },
+    "light": {
+      "bg": "#eef2f7",
+      "bg2": "#e4ebf3",
+      "panel": "#ffffff",
+      "soft": "#f3f6fb",
+      "line": "#cbd5e1",
+      "faint": "#516075",
+      "muted": "#334155",
+      "ink": "#0f172a",
+      "accent": "#047857"
+    }
+  },
+  "accent": "#10b981",
+  "hues": {
+    "green": "#10b981",
+    "teal": "#14b8a6",
+    "red": "#f43f5e",
+    "blue": "#3b82f6",
+    "amber": "#f59e0b"
+  },
+  "saturation": 0.94,
+  "status": {},
+  "layout": {
+    "radius": 1.1,
+    "density": 0.96,
+    "font": "",
+    "fontHead": "",
+    "fontNum": "Bahnschrift"
+  }
+}

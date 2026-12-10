@@ -799,7 +799,7 @@ namespace YagobiManager.UI
             _managing = true;
             Clear("야고비 제거", "uninstall");
             SideSteps(-1);
-            Heading("야고비를 지울까요?", "게임과 세이브는 건드리지 않아요. BepInEx는 다른 모드도 쓰니까 그대로 둬요.");
+            Heading("야고비를 지울까요?", "게임과 세이브는 건드리지 않아요. BepInEx는 다른 모드가 안 쓰면 같이 지우고, 쓰면 로그 창만 꺼요.");
             // del-v2 (jacob 12-05 "두가지안으로 싹다랑 기록남기기"): 기록 남기고 지우기 keeps only the records (Y코인, cards,
             // 기록실, season reports, 야고비 백업) so a reinstall picks up where it left off; 싹 다 지우기 leaves 0 files.
             // Both ask once more before anything goes ("확실히 물어보게").
@@ -816,7 +816,7 @@ namespace YagobiManager.UI
             // two fixed columns so the bullets line up (tidy pass 12-05)
             int col = (ContentW - 32) / 2;
             L(stays, "•  FM27 게임과 세이브", 16, 38, col, Theme.F(9f), Theme.Text2);
-            L(stays, "•  BepInEx와 다른 모드", 16 + col, 38, col, Theme.F(9f), Theme.Text2);
+            L(stays, "•  다른 모드와 그 모드가 쓰는 BepInEx", 16 + col, 38, col, Theme.F(9f), Theme.Text2);
             L(stays, "•  로고 팩 · 페이스 팩", 16, 62, col, Theme.F(9f), Theme.Text2);
             L(stays, "•  다른 프로그램의 파일", 16 + col, 62, col, Theme.F(9f), Theme.Text2);
             y += 108;
@@ -831,8 +831,8 @@ namespace YagobiManager.UI
                 State.GameRunning = Game.IsGameRunning(State.GameDir);
                 if (State.GameRunning) { MessageBox.Show(this, "FM27을 끈 뒤 다시 눌러 주세요.", "야고비"); return; }
                 string ask = all
-                    ? "정말 싹 다 지울까요?\n\n기록, Y코인, 카드, 시즌 결산, 설정이 모두 사라지고 되돌릴 수 없어요.\n(FM27 세이브 파일과 BepInEx · 다른 모드는 그대로예요.)"
-                    : "정말 지울까요?\n\n기록 · Y코인 · 카드만 남기고 야고비의 나머지 파일을 모두 지워요.\n(FM27 세이브 파일과 BepInEx · 다른 모드는 그대로예요.)";
+                    ? "정말 싹 다 지울까요?\n\n기록, Y코인, 카드, 시즌 결산, 설정이 모두 사라지고 되돌릴 수 없어요.\n(FM27 세이브 파일과 다른 모드는 그대로예요. BepInEx는 다른 모드가 안 쓰면 같이 지워요.)"
+                    : "정말 지울까요?\n\n기록 · Y코인 · 카드만 남기고 야고비의 나머지 파일을 모두 지워요.\n(FM27 세이브 파일과 다른 모드는 그대로예요. BepInEx는 다른 모드가 안 쓰면 같이 지워요.)";
                 if (MessageBox.Show(this, ask, all ? "야고비 · 싹 다 지우기" : "야고비 · 기록 남기고 지우기",
                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 Clear("야고비 제거", "removing");

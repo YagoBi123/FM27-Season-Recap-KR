@@ -1,0 +1,58 @@
+{
+  "id": "gemini-matchbook",
+  "name": "연감",
+  "author": "Gemini",
+  "version": "2.0.0",
+  "description": "에디토리얼 클럽 연감 · 종이 질감과 세리프 헤드라인",
+  "modes": {
+    "dark": {
+      "bg": "#121210",
+      "bg2": "#181815",
+      "panel": "#1f201c",
+      "soft": "#282924",
+      "line": "#3d3f37",
+      "faint": "#9a9c90",
+      "muted": "#c7c9bd",
+      "ink": "#f5f2ea",
+      "accent": "#e0b973"
+    },
+    "black": {
+      "bg": "#080807",
+      "bg2": "#0f100e",
+      "panel": "#161714",
+      "soft": "#1f201c",
+      "line": "#34362e",
+      "faint": "#929489",
+      "muted": "#c1c3b7",
+      "ink": "#f6f3eb",
+      "accent": "#e0b973"
+    },
+    "light": {
+      "bg": "#f3efe5",
+      "bg2": "#eae4d7",
+      "panel": "#fffdf8",
+      "soft": "#f6f2e8",
+      "line": "#c8c0ae",
+      "faint": "#5c574b",
+      "muted": "#3d392f",
+      "ink": "#191713",
+      "accent": "#0f5c44"
+    }
+  },
+  "accent": "#0f5c44",
+  "hues": {
+    "green": "#15803d",
+    "red": "#b91c1c",
+    "blue": "#1d4ed8",
+    "amber": "#b45309"
+  },
+  "saturation": 0.84,
+  "status": {},
+  "layout": {
+    "radius": 0.35,
+    "density": 1.03,
+    "font": "",
+    "fontHead": "Georgia",
+    "fontNum": "Georgia"
+  }
+}

@@ -25,20 +25,15 @@ namespace SeasonReview
 
         // ── Tab order ──────────────────────────────────────────────────────
 
-        // Nine main tabs; a group with more than one page shows its pages as smaller tabs.
+        // tabs6-v1 (jacob 12-07 단계별 1단계; recap-share 종합안): six main tabs, each opening with its most-read page; no page is dropped.
         private static readonly string[][] TabGroups =
         {
-            new[] { "summary" },
-            new[] { "now" },
-            new[] { "wrapped" },
-            new[] { "league", "timeline" },
-            new[] { "players", "awards", "injuries", "lineup", "youth" },
-            new[] { "fut" },
-            new[] { "transfers", "finances" },
-            new[] { "board", "fans", "story" },
-            new[] { "career" },
-            new[] { "achievements" },
-            new[] { "outlook" },
+            new[] { "summary", "now" },                                           // 표지 · 결과
+            new[] { "league", "timeline" },                                       // 대회
+            new[] { "players", "lineup", "awards", "injuries", "youth", "fut" }, // 선수
+            new[] { "transfers", "finances" },                                    // 이적 · 재정
+            new[] { "story", "fans", "board", "wrapped" },                        // 이야기
+            new[] { "career", "achievements", "outlook" },                        // 커리어 · 다음
         };
 
         /// <summary>Puts the pages in reading order by group; a page not listed goes last, in its own group.</summary>

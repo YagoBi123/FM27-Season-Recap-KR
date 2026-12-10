@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A stand-in 야고비 core for the loader tests: same door (SeasonReview.YagobiCore), behaviour from a file. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>YagobiCore</AssemblyName>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <Target Name="FakeVersion" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)FakeVersion.g.cs" Lines="namespace SeasonReview { static class FakeVersion { public const string V = &quot;$(Version)&quot;%3B } }" Overwrite="true" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)FakeVersion.g.cs" /></ItemGroup>
+  </Target>
+</Project>
