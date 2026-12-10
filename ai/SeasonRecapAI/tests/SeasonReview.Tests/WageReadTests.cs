@@ -68,5 +68,18 @@ namespace SeasonReview.Tests
             Assert.Equal(1900, LiveSnapshot.PoundWage(q, gbp).Value, 3);
             Assert.Equal(5500, LiveSnapshot.PoundWage(new PlayerSeason { WeeklyWage = 5500 }, won).Value);
         }
+
+        // wage-week-v1 (GitHub #241): a yearly wage text becomes per week.
+        [Theory]
+        [InlineData("156억 원 p/a", 300000000)]
+        [InlineData("연 156억 원", 300000000)]
+        [InlineData("£520,000 per year", 10000)]
+        [InlineData("3억 10만 원", 300100000)]
+        [InlineData("£10,000 p/w", 10000)]
+        public void Wage_YearlyTextIsPerWeek(string raw, double expected)
+        {
+            var p = new GameRecord(); p.Values["FullContract.Wage"] = raw;
+            Assert.Equal(expected, SeasonDataBuilder.Wage(p, out var shown).Value, 0); Assert.True(shown);
+        }
     }
 }
