@@ -90,6 +90,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             try: return self.j(json.load(open(os.path.join(RUN, 'tactics.json'), encoding='utf-8')))
             except Exception: return self.j({'ok': True, 'files': [{'n': 'Yagobi_Central_9', 't': '2026-12-09T00:42:00', 'kb': 2}, {'n': 'Yagobi_Central Twik', 't': '2026-12-09T00:29:00', 'kb': 2}, {'n': 'Yagobi_Central_9_v2_1', 't': '2026-12-08T23:28:00', 'kb': 2}, {'n': 'Yagobi_V2_Central_9', 't': '2026-12-08T21:18:00', 'kb': 2}]})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
+        if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
+            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
