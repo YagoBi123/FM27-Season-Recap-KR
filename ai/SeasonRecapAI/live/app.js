@@ -7568,6 +7568,7 @@
     var ov = el('<div class="tw-ov pp-ov"><div class="tw-box pp-box-ov"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + html + '</div></div>').firstChild;
     document.body.appendChild(ov);
     try { v6Unemoji(ov); } catch (e) { }   // np-v6: the big paper gets the same no-emoji headings
+    np2Paper(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey); };
     var onKey = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', onKey);
@@ -8918,7 +8919,10 @@
     v.innerHTML = '<div class="story-bar"><div><b>스토리</b><span>시즌 결산의 이야기들을 지금 시점으로 · 날짜가 바뀌면 갱신돼요</span></div><button type="button" class="ghost" id="rewindBtn">📸 시즌 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 시즌 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드 저장</button></div>'
       + safeCard(function () { return aiControlCard(d); }) + sec('📰 이번 호', top, 'st-wrap') + sec('⚔️ 경기 이야기', games, 'pg-grid') + sec('📅 시즌', season, 'pg-grid') + sec('🎨 팀 정체성 · 추억', ident, 'pg-grid');
     var b = $('shareCard'); if (b) b.onclick = function () { shareImage(d); };
+    np2Paper(v);
   }
+  // np2-v1 (jacob 12-10 card '①–⑥ 전부'): 신문 1면 다듬기 + 모양 고르기 (mod-np2.js, loaded the first time the paper shows; 6 only)
+  function np2Paper(host) { if (!host || !v6On() || !host.querySelector('.card.paper')) return; var m = window.YG.mods.np2; if (m) { try { m.decorate(host, state.data); } catch (e) { modDiag('np2', e); } } else loadMod('np2', function () { try { window.YG.mods.np2.decorate(host, state.data); } catch (e) { modDiag('np2', e); } }); }
 
 
   // ══ v5.1: transfer window report, challenges, season rewind ══════════════════════════════
