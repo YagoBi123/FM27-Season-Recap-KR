@@ -1,0 +1,2140 @@
+/* 야고비 화면 스킨 "아틀리에" (gemini-atelier) · Gemini · v2.0.0 — tools/skins.py 가 skins/gemini-atelier/ 에서 만든 파일이에요. 여기를 고치지 말고 skins/gemini-atelier/ 를 고친 뒤 build. */
+html[data-uiskin="gemini-atelier"]:not([data-theme]){--uic0_5_0:#38111c;--uic0_6_1:#571527;--uic0_8_1:#7f2846;--uic0_9_1:#853f5c;--uic0_9_2:#962552;--uic0_10_2:#b62b64;--uic0_12_2:#d23a7c;--uic0_13_2:#e94f98;--uic0_13_2r:233,79,152;--uic0_14_2:#f461a3;--uic0_14_2r:244,97,163;--uic0_15_2:#ed79b4;--uic0_15_2r:237,121,180;--uic0_16_1:#f79eba;--uic0_17_0:#fbc3d6;--uic0_17_1:#f9b2cb;--uic0_18_0:#fbc6dc;--uic1_5_0:#38100d;--uic1_5_1:#3f0b11;--uic1_6_1:#58121b;--uic1_7_1:#6a1c28;--uic1_8_1:#7c222c;--uic1_8_1r:124,34,44;--uic1_9_1:#88332b;--uic1_9_1r:136,51,43;--uic1_9_2:#9e252e;--uic1_10_1:#a13c3f;--uic1_10_2:#b22839;--uic1_10_2r:178,40,57;--uic1_11_1:#af4f43;--uic1_11_2:#c03b40;--uic1_12_2:#d63f50;--uic1_12_2r:214,63,80;--uic1_13_2:#e55463;--uic1_13_2r:229,84,99;--uic1_14_1:#ea7d7b;--uic1_14_2:#f56d7b;--uic1_14_2r:245,109,123;--uic1_15_1:#f88d8d;--uic1_15_1r:248,141,141;--uic1_15_2:#f97e72;--uic1_16_1:#f8a2a9;--uic1_16_1r:248,162,169;--uic1_17_1:#fbb4b6;--uic1_18_0:#fccac8;--uic2_6_0:#40240d;--uic2_6_0r:64,36,13;--uic2_7_0:#59331a;--uic2_8_0:#593b22;--uic2_8_1:#703e1b;--uic2_9_0:#694b29;--uic2_9_1:#804819;--uic2_10_0:#87603e;--uic2_10_1:#85531e;--uic2_10_1r:133,83,30;--uic2_11_1:#a45f23;--uic2_11_1r:164,95,35;--uic2_12_1:#b47137;--uic2_13_1:#c27d3a;--uic2_14_1:#d68b4c;--uic2_14_1r:214,139,76;--uic2_14_2:#f27e37;--uic2_14_2r:242,126,55;--uic2_15_1:#ed9f54;--uic2_15_1r:237,159,84;--uic2_15_2:#efa03a;--uic2_15_2r:239,160,58;--uic2_16_1:#f5aa62;--uic2_16_1r:245,170,98;--uic2_16_2:#f8a437;--uic2_16_2r:248,164,55;--uic2_17_0:#ebcaa6;--uic2_17_1:#f7b986;--uic2_18_0:#fbd8b0;--uic3_6_0:#392a07;--uic3_7_0:#443310;--uic3_7_0r:68,51,16;--uic3_8_0:#5a4823;--uic3_9_0:#6a572e;--uic3_9_1:#725319;--uic3_10_0:#775c32;--uic3_10_1:#795d1d;--uic3_11_0:#886c41;--uic3_11_1:#8e6b26;--uic3_12_1:#9d7c35;--uic3_13_1:#b2893a;--uic3_13_1r:178,137,58;--uic3_14_0:#b6a37f;--uic3_14_1:#c5993e;--uic3_15_0:#bda97d;--uic3_15_1:#d4a54a;--uic3_15_1r:212,165,74;--uic3_16_0:#d4c091;--uic3_16_1:#eab554;--uic3_16_1r:234,181,84;--uic3_16_2:#e7b53b;--uic3_16_2r:231,181,59;--uic3_17_0:#d7c79f;--uic3_17_1:#edc661;--uic3_17_1r:237,198,97;--uic3_17_2:#f6c447;--uic3_17_2r:246,196,71;--uic3_18_0:#f5e0b5;--uic3_18_0r:245,224,181;--uic3_18_1:#f9dd86;--uic3_18_1r:249,221,134;--uic3_18_2:#fad85b;--uic3_18_2r:250,216,91;--uic3_19_0:#fdf4c4;--uic3_19_0r:253,244,196;--uic3_19_1:#fdeaaf;--uic3_19_1r:253,234,175;--uic3_19_2:#fcec52;--uic4_9_1:#456126;--uic4_10_1:#4f6a32;--uic4_11_1:#547b23;--uic4_12_1:#609240;--uic4_13_2:#69a131;--uic4_14_2:#83b34b;--uic4_15_1:#93c166;--uic4_15_2:#8aca3c;--uic4_15_2r:138,202,60;--uic4_16_1:#a4d069;--uic4_16_1r:164,208,105;--uic4_16_2:#9fd168;--uic4_16_2r:159,209,104;--uic4_17_2:#aee257;--uic4_18_1:#c6e898;--uic4_19_1:#dbf8a7;--uic4_19_2:#fcf149;--uic4_19_2r:252,241,73;--uic5_5_0:#0c2c20;--uic5_6_0:#18392b;--uic5_7_0:#224638;--uic5_8_0:#2c5344;--uic5_8_0r:44,83,68;--uic5_8_1:#225540;--uic5_9_0:#335f4e;--uic5_9_1:#29624b;--uic5_9_1r:41,98,75;--uic5_10_1:#2f7257;--uic5_10_1r:47,114,87;--uic5_11_1:#2d7e5d;--uic5_11_1r:45,126,93;--uic5_12_1:#3b9373;--uic5_12_1r:59,147,115;--uic5_13_1:#439e7b;--uic5_13_1r:67,158,123;--uic5_13_2:#359f72;--uic5_13_2r:53,159,114;--uic5_14_1:#56b895;--uic5_14_1r:86,184,149;--uic5_14_2:#44bf8c;--uic5_14_2r:68,191,140;--uic5_15_1:#57c29d;--uic5_15_1r:87,194,157;--uic5_15_2:#58ca9e;--uic5_15_2r:88,202,158;--uic5_16_1:#74d0af;--uic5_16_2:#62d8a7;--uic5_16_2r:98,216,167;--uic5_17_1:#8fe2c0;--uic5_17_1r:143,226,192;--uic5_17_2:#54eebe;--uic5_18_0:#c5edde;--uic5_18_1:#99ebcb;--uic5_18_2:#5cf8b5;--uic5_18_2r:92,248,181;--uic5_19_1:#c2f5de;--uic6_10_1:#257366;--uic6_12_1:#308c80;--uic6_14_1:#3db5a8;--uic6_16_1:#59d1ca;--uic6_16_1r:89,209,202;--uic6_17_1:#76e6d5;--uic6_17_1r:118,230,213;--uic6_18_1:#4efcf6;--uic7_10_1:#25738c;--uic7_10_1r:37,115,140;--uic7_11_0:#3a7676;--uic7_11_1:#257982;--uic7_12_1:#2c8d93;--uic7_14_1:#55b2b9;--uic7_16_1:#59d3df;--uic7_16_1r:89,211,223;--uic7_17_1:#63e5f7;--uic7_17_1r:99,229,247;--uic7_18_0:#adf1f9;--uic7_18_0r:173,241,249;--uic8_6_0:#19304b;--uic8_8_0:#244c65;--uic8_8_1:#254d70;--uic8_9_1:#235c8d;--uic8_10_1:#21679c;--uic8_10_1r:33,103,156;--uic8_11_1:#2371a4;--uic8_12_1:#3282c7;--uic8_13_1:#5c97d0;--uic8_13_1r:92,151,208;--uic8_14_1:#65a6ee;--uic8_14_1r:101,166,238;--uic8_14_2:#5aa2f5;--uic8_15_1:#58bbee;--uic8_15_1r:88,187,238;--uic8_16_1:#8bc6f7;--uic8_16_1r:139,198,247;--uic8_17_1:#8dd1f7;--uic8_17_1r:141,209,247;--uic9_4_0:#0d112d;--uic9_5_0:#122240;--uic9_5_0r:18,34,64;--uic9_5_1:#1e1d47;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d55;--uic9_6_1r:34,45,85;--uic9_7_0:#293b59;--uic9_7_1:#293c68;--uic9_7_2:#1d1a9b;--uic9_8_0:#37496a;--uic9_8_1:#2c467d;--uic9_8_2:#283b9b;--uic9_9_0:#3b4f71;--uic9_9_1:#14519f;--uic9_9_2:#2d4eaf;--uic9_10_1:#375baf;--uic9_10_2:#2853cc;--uic9_10_2r:40,83,204;--uic9_11_2:#3568d9;--uic9_11_2r:53,104,217;--uic9_12_1:#4683d2;--uic9_12_1r:70,131,210;--uic9_12_2:#507de8;--uic9_12_2r:80,125,232;--uic9_13_1:#618ee4;--uic9_13_1r:97,142,228;--uic9_13_2:#588ff1;--uic9_13_2r:88,143,241;--uic9_14_1:#6b9ae9;--uic9_14_1r:107,154,233;--uic9_15_1:#88b4f6;--uic9_15_1r:136,180,246;--uic9_16_1:#9abbf6;--uic9_17_0:#c8d2f9;--uic9_17_0r:200,210,249;--uic10_4_0:#1b1030;--uic10_4_1:#1c0e39;--uic10_5_0:#28193b;--uic10_5_1:#261441;--uic10_6_1:#361d57;--uic10_7_1:#3a2c66;--uic10_8_1:#592f7f;--uic10_8_2:#4a268c;--uic10_9_1:#694499;--uic10_9_2:#5a40aa;--uic10_10_1:#6a529c;--uic10_10_2:#7339c1;--uic10_11_2:#7a47de;--uic10_11_2r:122,71,222;--uic10_12_2:#8062ee;--uic10_12_2r:128,98,238;--uic10_13_1:#ad7ecf;--uic10_13_2:#9f69ec;--uic10_13_2r:159,105,236;--uic10_14_1:#a68ef1;--uic10_14_1r:166,142,241;--uic10_14_2:#bb85f4;--uic10_14_2r:187,133,244;--uic10_15_1:#bba1f2;--uic10_15_1r:187,161,242;--uic10_15_2:#b390f6;--uic10_15_2r:179,144,246;--uic10_16_1:#c3b4f7;--uic10_16_1r:195,180,247;--uic10_17_1:#d7b7f9;--uic10_18_0:#d9d1fb;--uic11_8_1:#673475;--uic11_9_2:#77348d;--uic11_10_2:#9c2ea8;--uic11_13_2:#ed40cc;--uic11_13_2r:237,64,204;--uic11_14_2:#dd6be0;--uic11_14_2r:221,107,224;--uic11_15_1:#d09be0;--uic11_15_2:#e681ec;--uic11_15_2r:230,129,236;--uic11_17_1:#ecaff6;--uic11_17_1r:236,175,246;--uic11_18_0:#f3d2fb;--uic11_18_0r:243,210,251;--uin4:#030305;--uin5:#05060a;--uin5r:5,6,10;--uin6:#090a10;--uin6r:9,10,16;--uin7:#0e1018;--uin7r:14,16,24;--uin8:#161925;--uin8r:22,25,37;--uin9:#1d2131;--uin9r:29,33,49;--uin10:#252a3f;--uin10r:37,42,63;--uin11:#2d334d;--uin12:#343a56;--uin12r:52,58,86;--uin13:#3a405c;--uin13r:58,64,92;--uin14:#424865;--uin14r:66,72,101;--uin15:#484f6c;--uin15r:72,79,108;--uin16:#4f5673;--uin16r:79,86,115;--uin17:#59607e;--uin18:#5f6685;--uin19:#656c8b;--uin20:#6f7695;--uin21:#767e9e;--uin22:#8088a8;--uin22r:128,136,168;--uin23:#848cad;--uin23r:132,140,173;--uin24:#8e96b7;--uin24r:142,150,183;--uin25:#979fbf;--uin25r:151,159,191;--uin26:#a1a8c7;--uin27:#a6aecc;--uin27r:166,174,204;--uin28:#b3bad7;--uin28r:179,186,215;--uin29:#b7bedb;--uin29r:183,190,219;--uin30:#bec5e0;--uin31:#c5cbe3;--uin32:#ccd1e7;--uin33:#d1d6ea;--uin34:#d9dded;--uin35:#dde1f0;--uin35r:221,225,240;--uin36:#e5e8f4;--uin36r:229,232,244;--uin37:#ecedf6;--uin37r:236,237,246;--uin38:#f1f2f9;--uin38r:241,242,249;--uin39:#f8f8fc;--uin39r:248,248,252;--uin40:#fefefe;--uin40r:254,254,254}
+html[data-uiskin="gemini-atelier"]:not([data-theme]) body:not(#uisk){--bg:#0c0d14;--bg2:#11131d;--panel:#161926;--soft:#1f2334;--line:#2f3550;--faint:#9199ba;--muted:#bcc3df;--ink:#f3f4fa;--hair:rgba(255,255,255,.06);--win:#358d6b;--draw:#848cac;--loss:#df6463;--ok:#57ba96;--warn:#ebb452;--bad:#df6463;--acc:#818cf8;--acc-rgb:129,140,248;--on-acc:#14100a}
+html[data-uiskin="gemini-atelier"][data-theme="black"]{--uic0_5_0:#38111c;--uic0_6_1:#571527;--uic0_8_1:#7f2846;--uic0_9_1:#853f5c;--uic0_9_2:#962552;--uic0_10_2:#b62b64;--uic0_12_2:#d23a7c;--uic0_13_2:#e94f98;--uic0_13_2r:233,79,152;--uic0_14_2:#f461a3;--uic0_14_2r:244,97,163;--uic0_15_2:#ed79b4;--uic0_15_2r:237,121,180;--uic0_16_1:#f79eba;--uic0_17_0:#fbc3d6;--uic0_17_1:#f9b2cb;--uic0_18_0:#fbc6dc;--uic1_5_0:#38100d;--uic1_5_1:#3f0b11;--uic1_6_1:#58121b;--uic1_7_1:#6a1c28;--uic1_8_1:#7c222c;--uic1_8_1r:124,34,44;--uic1_9_1:#88332b;--uic1_9_1r:136,51,43;--uic1_9_2:#9e252e;--uic1_10_1:#a13c3f;--uic1_10_2:#b22839;--uic1_10_2r:178,40,57;--uic1_11_1:#af4f43;--uic1_11_2:#c03b40;--uic1_12_2:#d63f50;--uic1_12_2r:214,63,80;--uic1_13_2:#e55463;--uic1_13_2r:229,84,99;--uic1_14_1:#ea7d7b;--uic1_14_2:#f56d7b;--uic1_14_2r:245,109,123;--uic1_15_1:#f88d8d;--uic1_15_1r:248,141,141;--uic1_15_2:#f97e72;--uic1_16_1:#f8a2a9;--uic1_16_1r:248,162,169;--uic1_17_1:#fbb4b6;--uic1_18_0:#fccac8;--uic2_6_0:#40240d;--uic2_6_0r:64,36,13;--uic2_7_0:#59331a;--uic2_8_0:#593b22;--uic2_8_1:#703e1b;--uic2_9_0:#694b29;--uic2_9_1:#804819;--uic2_10_0:#87603e;--uic2_10_1:#85531e;--uic2_10_1r:133,83,30;--uic2_11_1:#a45f23;--uic2_11_1r:164,95,35;--uic2_12_1:#b47137;--uic2_13_1:#c27d3a;--uic2_14_1:#d68b4c;--uic2_14_1r:214,139,76;--uic2_14_2:#f27e37;--uic2_14_2r:242,126,55;--uic2_15_1:#ed9f54;--uic2_15_1r:237,159,84;--uic2_15_2:#efa03a;--uic2_15_2r:239,160,58;--uic2_16_1:#f5aa62;--uic2_16_1r:245,170,98;--uic2_16_2:#f8a437;--uic2_16_2r:248,164,55;--uic2_17_0:#ebcaa6;--uic2_17_1:#f7b986;--uic2_18_0:#fbd8b0;--uic3_6_0:#392a07;--uic3_7_0:#443310;--uic3_7_0r:68,51,16;--uic3_8_0:#5a4823;--uic3_9_0:#6a572e;--uic3_9_1:#725319;--uic3_10_0:#775c32;--uic3_10_1:#795d1d;--uic3_11_0:#886c41;--uic3_11_1:#8e6b26;--uic3_12_1:#9d7c35;--uic3_13_1:#b2893a;--uic3_13_1r:178,137,58;--uic3_14_0:#b6a37f;--uic3_14_1:#c5993e;--uic3_15_0:#bda97d;--uic3_15_1:#d4a54a;--uic3_15_1r:212,165,74;--uic3_16_0:#d4c091;--uic3_16_1:#eab554;--uic3_16_1r:234,181,84;--uic3_16_2:#e7b53b;--uic3_16_2r:231,181,59;--uic3_17_0:#d7c79f;--uic3_17_1:#edc661;--uic3_17_1r:237,198,97;--uic3_17_2:#f6c447;--uic3_17_2r:246,196,71;--uic3_18_0:#f5e0b5;--uic3_18_0r:245,224,181;--uic3_18_1:#f9dd86;--uic3_18_1r:249,221,134;--uic3_18_2:#fad85b;--uic3_18_2r:250,216,91;--uic3_19_0:#fdf4c4;--uic3_19_0r:253,244,196;--uic3_19_1:#fdeaaf;--uic3_19_1r:253,234,175;--uic3_19_2:#fcec52;--uic4_9_1:#456126;--uic4_10_1:#4f6a32;--uic4_11_1:#547b23;--uic4_12_1:#609240;--uic4_13_2:#69a131;--uic4_14_2:#83b34b;--uic4_15_1:#93c166;--uic4_15_2:#8aca3c;--uic4_15_2r:138,202,60;--uic4_16_1:#a4d069;--uic4_16_1r:164,208,105;--uic4_16_2:#9fd168;--uic4_16_2r:159,209,104;--uic4_17_2:#aee257;--uic4_18_1:#c6e898;--uic4_19_1:#dbf8a7;--uic4_19_2:#fcf149;--uic4_19_2r:252,241,73;--uic5_5_0:#0c2c20;--uic5_6_0:#18392b;--uic5_7_0:#224638;--uic5_8_0:#2c5344;--uic5_8_0r:44,83,68;--uic5_8_1:#225540;--uic5_9_0:#335f4e;--uic5_9_1:#29624b;--uic5_9_1r:41,98,75;--uic5_10_1:#2f7257;--uic5_10_1r:47,114,87;--uic5_11_1:#2d7e5d;--uic5_11_1r:45,126,93;--uic5_12_1:#3b9373;--uic5_12_1r:59,147,115;--uic5_13_1:#439e7b;--uic5_13_1r:67,158,123;--uic5_13_2:#359f72;--uic5_13_2r:53,159,114;--uic5_14_1:#56b895;--uic5_14_1r:86,184,149;--uic5_14_2:#44bf8c;--uic5_14_2r:68,191,140;--uic5_15_1:#57c29d;--uic5_15_1r:87,194,157;--uic5_15_2:#58ca9e;--uic5_15_2r:88,202,158;--uic5_16_1:#74d0af;--uic5_16_2:#62d8a7;--uic5_16_2r:98,216,167;--uic5_17_1:#8fe2c0;--uic5_17_1r:143,226,192;--uic5_17_2:#54eebe;--uic5_18_0:#c5edde;--uic5_18_1:#99ebcb;--uic5_18_2:#5cf8b5;--uic5_18_2r:92,248,181;--uic5_19_1:#c2f5de;--uic6_10_1:#257366;--uic6_12_1:#308c80;--uic6_14_1:#3db5a8;--uic6_16_1:#59d1ca;--uic6_16_1r:89,209,202;--uic6_17_1:#76e6d5;--uic6_17_1r:118,230,213;--uic6_18_1:#4efcf6;--uic7_10_1:#25738c;--uic7_10_1r:37,115,140;--uic7_11_0:#3a7676;--uic7_11_1:#257982;--uic7_12_1:#2c8d93;--uic7_14_1:#55b2b9;--uic7_16_1:#59d3df;--uic7_16_1r:89,211,223;--uic7_17_1:#63e5f7;--uic7_17_1r:99,229,247;--uic7_18_0:#adf1f9;--uic7_18_0r:173,241,249;--uic8_6_0:#19304b;--uic8_8_0:#244c65;--uic8_8_1:#254d70;--uic8_9_1:#235c8d;--uic8_10_1:#21679c;--uic8_10_1r:33,103,156;--uic8_11_1:#2371a4;--uic8_12_1:#3282c7;--uic8_13_1:#5c97d0;--uic8_13_1r:92,151,208;--uic8_14_1:#65a6ee;--uic8_14_1r:101,166,238;--uic8_14_2:#5aa2f5;--uic8_15_1:#58bbee;--uic8_15_1r:88,187,238;--uic8_16_1:#8bc6f7;--uic8_16_1r:139,198,247;--uic8_17_1:#8dd1f7;--uic8_17_1r:141,209,247;--uic9_4_0:#0d112d;--uic9_5_0:#122240;--uic9_5_0r:18,34,64;--uic9_5_1:#1e1d47;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d55;--uic9_6_1r:34,45,85;--uic9_7_0:#293b59;--uic9_7_1:#293c68;--uic9_7_2:#1d1a9b;--uic9_8_0:#37496a;--uic9_8_1:#2c467d;--uic9_8_2:#283b9b;--uic9_9_0:#3b4f71;--uic9_9_1:#14519f;--uic9_9_2:#2d4eaf;--uic9_10_1:#375baf;--uic9_10_2:#2853cc;--uic9_10_2r:40,83,204;--uic9_11_2:#3568d9;--uic9_11_2r:53,104,217;--uic9_12_1:#4683d2;--uic9_12_1r:70,131,210;--uic9_12_2:#507de8;--uic9_12_2r:80,125,232;--uic9_13_1:#618ee4;--uic9_13_1r:97,142,228;--uic9_13_2:#588ff1;--uic9_13_2r:88,143,241;--uic9_14_1:#6b9ae9;--uic9_14_1r:107,154,233;--uic9_15_1:#88b4f6;--uic9_15_1r:136,180,246;--uic9_16_1:#9abbf6;--uic9_17_0:#c8d2f9;--uic9_17_0r:200,210,249;--uic10_4_0:#1b1030;--uic10_4_1:#1c0e39;--uic10_5_0:#28193b;--uic10_5_1:#261441;--uic10_6_1:#361d57;--uic10_7_1:#3a2c66;--uic10_8_1:#592f7f;--uic10_8_2:#4a268c;--uic10_9_1:#694499;--uic10_9_2:#5a40aa;--uic10_10_1:#6a529c;--uic10_10_2:#7339c1;--uic10_11_2:#7a47de;--uic10_11_2r:122,71,222;--uic10_12_2:#8062ee;--uic10_12_2r:128,98,238;--uic10_13_1:#ad7ecf;--uic10_13_2:#9f69ec;--uic10_13_2r:159,105,236;--uic10_14_1:#a68ef1;--uic10_14_1r:166,142,241;--uic10_14_2:#bb85f4;--uic10_14_2r:187,133,244;--uic10_15_1:#bba1f2;--uic10_15_1r:187,161,242;--uic10_15_2:#b390f6;--uic10_15_2r:179,144,246;--uic10_16_1:#c3b4f7;--uic10_16_1r:195,180,247;--uic10_17_1:#d7b7f9;--uic10_18_0:#d9d1fb;--uic11_8_1:#673475;--uic11_9_2:#77348d;--uic11_10_2:#9c2ea8;--uic11_13_2:#ed40cc;--uic11_13_2r:237,64,204;--uic11_14_2:#dd6be0;--uic11_14_2r:221,107,224;--uic11_15_1:#d09be0;--uic11_15_2:#e681ec;--uic11_15_2r:230,129,236;--uic11_17_1:#ecaff6;--uic11_17_1r:236,175,246;--uic11_18_0:#f3d2fb;--uic11_18_0r:243,210,251;--uin4:#010102;--uin5:#030305;--uin5r:3,3,5;--uin6:#050508;--uin6r:5,5,8;--uin7:#08090f;--uin7r:8,9,15;--uin8:#10121b;--uin8r:16,18,27;--uin9:#161927;--uin9r:22,25,39;--uin10:#1e2234;--uin10r:30,34,52;--uin11:#262b41;--uin12:#2c324a;--uin12r:44,50,74;--uin13:#323851;--uin13r:50,56,81;--uin14:#3a415a;--uin14r:58,65,90;--uin15:#414861;--uin15r:65,72,97;--uin16:#474e68;--uin16r:71,78,104;--uin17:#525974;--uin18:#585f7b;--uin19:#5e6581;--uin20:#686f8c;--uin21:#707795;--uin22:#7a81a0;--uin22r:122,129,160;--uin23:#7e86a5;--uin23r:126,134,165;--uin24:#8890af;--uin24r:136,144,175;--uin25:#9199b8;--uin25r:145,153,184;--uin26:#9ba2c1;--uin27:#a0a8c6;--uin27r:160,168,198;--uin28:#adb4d1;--uin28r:173,180,209;--uin29:#b1b8d5;--uin29r:177,184,213;--uin30:#b8bfda;--uin31:#c0c6df;--uin32:#c8cde3;--uin33:#ced2e6;--uin34:#d7dbeb;--uin35:#dbdfee;--uin35r:219,223,238;--uin36:#e5e7f3;--uin36r:229,231,243;--uin37:#eceef7;--uin37r:236,238,247;--uin38:#f2f3fa;--uin38r:242,243,250;--uin39:#f8f9fd;--uin39r:248,249,253;--uin40:#fefeff;--uin40r:254,254,255}
+html[data-uiskin="gemini-atelier"][data-theme="black"] body:not(#uisk){--bg:#06070b;--bg2:#0b0c13;--panel:#10121c;--soft:#181b2a;--line:#272d44;--faint:#8b93b3;--muted:#b6bdd9;--ink:#f4f5fb;--hair:rgba(255,255,255,.06);--win:#358d6b;--draw:#7e86a5;--loss:#df6463;--ok:#57ba96;--warn:#ebb452;--bad:#df6463;--acc:#818cf8;--acc-rgb:129,140,248;--on-acc:#14100a}
+html[data-uiskin="gemini-atelier"][data-theme="light"]{--uic0_5_0:#38111c;--uic0_6_1:#571527;--uic0_8_1:#7f2846;--uic0_9_1:#853f5c;--uic0_9_2:#962552;--uic0_10_2:#b62b64;--uic0_12_2:#d23a7c;--uic0_13_2:#e94f98;--uic0_13_2r:233,79,152;--uic0_14_2:#f461a3;--uic0_14_2r:244,97,163;--uic0_15_2:#ed79b4;--uic0_15_2r:237,121,180;--uic0_16_1:#f79eba;--uic0_17_0:#fbc3d6;--uic0_17_1:#f9b2cb;--uic0_18_0:#fbc6dc;--uic1_5_0:#38100d;--uic1_5_1:#3f0b11;--uic1_6_1:#58121b;--uic1_7_1:#6a1c28;--uic1_8_1:#7c222c;--uic1_8_1r:124,34,44;--uic1_9_1:#88332b;--uic1_9_1r:136,51,43;--uic1_9_2:#9e252e;--uic1_10_1:#a13c3f;--uic1_10_2:#b22839;--uic1_10_2r:178,40,57;--uic1_11_1:#af4f43;--uic1_11_2:#c03b40;--uic1_12_2:#d63f50;--uic1_12_2r:214,63,80;--uic1_13_2:#e55463;--uic1_13_2r:229,84,99;--uic1_14_1:#ea7d7b;--uic1_14_2:#f56d7b;--uic1_14_2r:245,109,123;--uic1_15_1:#f88d8d;--uic1_15_1r:248,141,141;--uic1_15_2:#f97e72;--uic1_16_1:#f8a2a9;--uic1_16_1r:248,162,169;--uic1_17_1:#fbb4b6;--uic1_18_0:#fccac8;--uic2_6_0:#40240d;--uic2_6_0r:64,36,13;--uic2_7_0:#59331a;--uic2_8_0:#593b22;--uic2_8_1:#703e1b;--uic2_9_0:#694b29;--uic2_9_1:#804819;--uic2_10_0:#87603e;--uic2_10_1:#85531e;--uic2_10_1r:133,83,30;--uic2_11_1:#a45f23;--uic2_11_1r:164,95,35;--uic2_12_1:#b47137;--uic2_13_1:#c27d3a;--uic2_14_1:#d68b4c;--uic2_14_1r:214,139,76;--uic2_14_2:#f27e37;--uic2_14_2r:242,126,55;--uic2_15_1:#ed9f54;--uic2_15_1r:237,159,84;--uic2_15_2:#efa03a;--uic2_15_2r:239,160,58;--uic2_16_1:#f5aa62;--uic2_16_1r:245,170,98;--uic2_16_2:#f8a437;--uic2_16_2r:248,164,55;--uic2_17_0:#ebcaa6;--uic2_17_1:#f7b986;--uic2_18_0:#fbd8b0;--uic3_6_0:#392a07;--uic3_7_0:#443310;--uic3_7_0r:68,51,16;--uic3_8_0:#5a4823;--uic3_9_0:#6a572e;--uic3_9_1:#725319;--uic3_10_0:#775c32;--uic3_10_1:#795d1d;--uic3_11_0:#886c41;--uic3_11_1:#8e6b26;--uic3_12_1:#9d7c35;--uic3_13_1:#b2893a;--uic3_13_1r:178,137,58;--uic3_14_0:#b6a37f;--uic3_14_1:#c5993e;--uic3_15_0:#bda97d;--uic3_15_1:#d4a54a;--uic3_15_1r:212,165,74;--uic3_16_0:#d4c091;--uic3_16_1:#eab554;--uic3_16_1r:234,181,84;--uic3_16_2:#e7b53b;--uic3_16_2r:231,181,59;--uic3_17_0:#d7c79f;--uic3_17_1:#edc661;--uic3_17_1r:237,198,97;--uic3_17_2:#f6c447;--uic3_17_2r:246,196,71;--uic3_18_0:#f5e0b5;--uic3_18_0r:245,224,181;--uic3_18_1:#f9dd86;--uic3_18_1r:249,221,134;--uic3_18_2:#fad85b;--uic3_18_2r:250,216,91;--uic3_19_0:#fdf4c4;--uic3_19_0r:253,244,196;--uic3_19_1:#fdeaaf;--uic3_19_1r:253,234,175;--uic3_19_2:#fcec52;--uic4_9_1:#456126;--uic4_10_1:#4f6a32;--uic4_11_1:#547b23;--uic4_12_1:#609240;--uic4_13_2:#69a131;--uic4_14_2:#83b34b;--uic4_15_1:#93c166;--uic4_15_2:#8aca3c;--uic4_15_2r:138,202,60;--uic4_16_1:#a4d069;--uic4_16_1r:164,208,105;--uic4_16_2:#9fd168;--uic4_16_2r:159,209,104;--uic4_17_2:#aee257;--uic4_18_1:#c6e898;--uic4_19_1:#dbf8a7;--uic4_19_2:#fcf149;--uic4_19_2r:252,241,73;--uic5_5_0:#0c2c20;--uic5_6_0:#18392b;--uic5_7_0:#224638;--uic5_8_0:#2c5344;--uic5_8_0r:44,83,68;--uic5_8_1:#225540;--uic5_9_0:#335f4e;--uic5_9_1:#29624b;--uic5_9_1r:41,98,75;--uic5_10_1:#2f7257;--uic5_10_1r:47,114,87;--uic5_11_1:#2d7e5d;--uic5_11_1r:45,126,93;--uic5_12_1:#3b9373;--uic5_12_1r:59,147,115;--uic5_13_1:#439e7b;--uic5_13_1r:67,158,123;--uic5_13_2:#359f72;--uic5_13_2r:53,159,114;--uic5_14_1:#56b895;--uic5_14_1r:86,184,149;--uic5_14_2:#44bf8c;--uic5_14_2r:68,191,140;--uic5_15_1:#57c29d;--uic5_15_1r:87,194,157;--uic5_15_2:#58ca9e;--uic5_15_2r:88,202,158;--uic5_16_1:#74d0af;--uic5_16_2:#62d8a7;--uic5_16_2r:98,216,167;--uic5_17_1:#8fe2c0;--uic5_17_1r:143,226,192;--uic5_17_2:#54eebe;--uic5_18_0:#c5edde;--uic5_18_1:#99ebcb;--uic5_18_2:#5cf8b5;--uic5_18_2r:92,248,181;--uic5_19_1:#c2f5de;--uic6_10_1:#257366;--uic6_12_1:#308c80;--uic6_14_1:#3db5a8;--uic6_16_1:#59d1ca;--uic6_16_1r:89,209,202;--uic6_17_1:#76e6d5;--uic6_17_1r:118,230,213;--uic6_18_1:#4efcf6;--uic7_10_1:#25738c;--uic7_10_1r:37,115,140;--uic7_11_0:#3a7676;--uic7_11_1:#257982;--uic7_12_1:#2c8d93;--uic7_14_1:#55b2b9;--uic7_16_1:#59d3df;--uic7_16_1r:89,211,223;--uic7_17_1:#63e5f7;--uic7_17_1r:99,229,247;--uic7_18_0:#adf1f9;--uic7_18_0r:173,241,249;--uic8_6_0:#19304b;--uic8_8_0:#244c65;--uic8_8_1:#254d70;--uic8_9_1:#235c8d;--uic8_10_1:#21679c;--uic8_10_1r:33,103,156;--uic8_11_1:#2371a4;--uic8_12_1:#3282c7;--uic8_13_1:#5c97d0;--uic8_13_1r:92,151,208;--uic8_14_1:#65a6ee;--uic8_14_1r:101,166,238;--uic8_14_2:#5aa2f5;--uic8_15_1:#58bbee;--uic8_15_1r:88,187,238;--uic8_16_1:#8bc6f7;--uic8_16_1r:139,198,247;--uic8_17_1:#8dd1f7;--uic8_17_1r:141,209,247;--uic9_4_0:#0d112d;--uic9_5_0:#122240;--uic9_5_0r:18,34,64;--uic9_5_1:#1e1d47;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d55;--uic9_6_1r:34,45,85;--uic9_7_0:#293b59;--uic9_7_1:#293c68;--uic9_7_2:#1d1a9b;--uic9_8_0:#37496a;--uic9_8_1:#2c467d;--uic9_8_2:#283b9b;--uic9_9_0:#3b4f71;--uic9_9_1:#14519f;--uic9_9_2:#2d4eaf;--uic9_10_1:#375baf;--uic9_10_2:#2853cc;--uic9_10_2r:40,83,204;--uic9_11_2:#3568d9;--uic9_11_2r:53,104,217;--uic9_12_1:#4683d2;--uic9_12_1r:70,131,210;--uic9_12_2:#507de8;--uic9_12_2r:80,125,232;--uic9_13_1:#618ee4;--uic9_13_1r:97,142,228;--uic9_13_2:#588ff1;--uic9_13_2r:88,143,241;--uic9_14_1:#6b9ae9;--uic9_14_1r:107,154,233;--uic9_15_1:#88b4f6;--uic9_15_1r:136,180,246;--uic9_16_1:#9abbf6;--uic9_17_0:#c8d2f9;--uic9_17_0r:200,210,249;--uic10_4_0:#1b1030;--uic10_4_1:#1c0e39;--uic10_5_0:#28193b;--uic10_5_1:#261441;--uic10_6_1:#361d57;--uic10_7_1:#3a2c66;--uic10_8_1:#592f7f;--uic10_8_2:#4a268c;--uic10_9_1:#694499;--uic10_9_2:#5a40aa;--uic10_10_1:#6a529c;--uic10_10_2:#7339c1;--uic10_11_2:#7a47de;--uic10_11_2r:122,71,222;--uic10_12_2:#8062ee;--uic10_12_2r:128,98,238;--uic10_13_1:#ad7ecf;--uic10_13_2:#9f69ec;--uic10_13_2r:159,105,236;--uic10_14_1:#a68ef1;--uic10_14_1r:166,142,241;--uic10_14_2:#bb85f4;--uic10_14_2r:187,133,244;--uic10_15_1:#bba1f2;--uic10_15_1r:187,161,242;--uic10_15_2:#b390f6;--uic10_15_2r:179,144,246;--uic10_16_1:#c3b4f7;--uic10_16_1r:195,180,247;--uic10_17_1:#d7b7f9;--uic10_18_0:#d9d1fb;--uic11_8_1:#673475;--uic11_9_2:#77348d;--uic11_10_2:#9c2ea8;--uic11_13_2:#ed40cc;--uic11_13_2r:237,64,204;--uic11_14_2:#dd6be0;--uic11_14_2r:221,107,224;--uic11_15_1:#d09be0;--uic11_15_2:#e681ec;--uic11_15_2r:230,129,236;--uic11_17_1:#ecaff6;--uic11_17_1r:236,175,246;--uic11_18_0:#f3d2fb;--uic11_18_0r:243,210,251;--uin4:#090b15;--uin5:#0b0d1a;--uin5r:11,13,26;--uin6:#0e101d;--uin6r:14,16,29;--uin7:#101221;--uin7r:16,18,33;--uin8:#121524;--uin8r:18,21,36;--uin9:#151829;--uin9r:21,24,41;--uin10:#191c2e;--uin10r:25,28,46;--uin11:#1d2134;--uin12:#202539;--uin12r:32,37,57;--uin13:#23283e;--uin13r:35,40,62;--uin14:#272d44;--uin14r:39,45,68;--uin15:#2b3149;--uin15r:43,49,73;--uin16:#2e344e;--uin16r:46,52,78;--uin17:#333a56;--uin18:#383f5c;--uin19:#3c4361;--uin20:#444b69;--uin21:#495170;--uin22:#515978;--uin22r:81,89,120;--uin23:#555d7d;--uin23r:85,93,125;--uin24:#5f6786;--uin24r:95,103,134;--uin25:#68708f;--uin25r:104,112,143;--uin26:#737b98;--uin27:#79819e;--uin27r:121,129,158;--uin28:#878faa;--uin28r:135,143,170;--uin29:#8c93af;--uin29r:140,147,175;--uin30:#949cb6;--uin31:#9fa6bf;--uin32:#aab1c9;--uin33:#b2b8d0;--uin34:#bec4db;--uin35:#c4cbe1;--uin35r:196,203,225;--uin36:#d3d8eb;--uin36r:211,216,235;--uin37:#e0e4f1;--uin37r:224,228,241;--uin38:#edeff7;--uin38r:237,239,247;--uin39:#f7f8fc;--uin39r:247,248,252;--uin40:#fefeff;--uin40r:254,254,255}
+html[data-uiskin="gemini-atelier"][data-theme="light"] body:not(#uisk){--bg:#f2f4fa;--bg2:#e8ebf5;--panel:#ffffff;--soft:#f6f7fc;--line:#cdd3e8;--faint:#525a7a;--muted:#343b57;--ink:#131626;--hair:rgba(15,23,42,.08);--win:#2a7c5b;--draw:#555d7c;--loss:#ba3f42;--ok:#2a7c5b;--warn:#9c6421;--bad:#ba3f42;--acc:#4f46e5;--acc-rgb:79,70,229;--on-acc:#ffffff;--acc-t:#4f46e5}
+html[data-uiskin="gemini-atelier"] body:not(#uisk){--r:18px}
+html[data-uiskin="gemini-atelier"] body.v6:not(#uisk){--r:9px}
+/* 모서리 · 간격 (layout.radius 1.5 · density 1.06) */
+html[data-uiskin="gemini-atelier"] .ghost{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .banner button{padding:7.4px 14.8px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .grid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .card{padding:17px 19.1px}
+html[data-uiskin="gemini-atelier"] .card h3{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .card h3::before{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .kpis{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .kpi{padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"] .form b{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .stack{gap:14.8px}
+html[data-uiskin="gemini-atelier"] th,
+html[data-uiskin="gemini-atelier"] td{padding:7.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .zlegend i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .game{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .score{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ha{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cup{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sides{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .side{padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"] .side .g{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .ladder i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .seg{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .seg button{padding:7.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .search{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .tag{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .rt{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .rt.big{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ovr{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .bar > i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cat{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .badges{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .badge{padding:12.7px 14.8px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .badge .first{padding:1px 6.4px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .near > div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .overlay-card{padding:31.8px 29.7px;border-radius:24px}
+html[data-uiskin="gemini-atelier"] .pv-side{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .odds{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .obar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .meet{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .outlook .big{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .zb span i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .dist i{border-radius:4.5px 4.5px 0 0}
+html[data-uiskin="gemini-atelier"] table.predict td{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .pgrid{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .pgrid i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .lrow{gap:8.5px;padding:5.3px 0}
+html[data-uiskin="gemini-atelier"] .lrow .player{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .lrow.me{border-radius:9px;padding-left:4.2px;padding-right:4.2px}
+html[data-uiskin="gemini-atelier"] .drawer-card{padding:23.3px 23.3px 31.8px}
+html[data-uiskin="gemini-atelier"] .pd-legend i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .pd-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .pd-grid > div{padding:9.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .deal{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .agerow{gap:4.2px 12.7px;padding:6.4px 0}
+html[data-uiskin="gemini-atelier"] .agebar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .agebar i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .chip{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .wrow{gap:10.6px;padding:4.2px 0}
+html[data-uiskin="gemini-atelier"] .wrow .player{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .tb{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .award{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .fxr{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .tgr{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .kpi strong .rt{padding:2.1px 10.6px}
+html[data-uiskin="gemini-atelier"] .ltable table td{padding:6.4px 6.4px}
+html[data-uiskin="gemini-atelier"] .nx-tag{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .fb{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .lead .lrow{gap:12.7px;padding:9.5px 0}
+html[data-uiskin="gemini-atelier"] .pitch-cols .leaders.l3{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .seg.small button{padding:5.3px 12.7px}
+html[data-uiskin="gemini-atelier"] .pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .kpi strong .rt{padding:2.1px 12.7px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .prb{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .prb i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .predw td.rk{padding:8.5px 6.4px}
+html[data-uiskin="gemini-atelier"] .predw td .team{padding:8.5px 6.4px}
+html[data-uiskin="gemini-atelier"] .insights li{gap:8.5px;padding:8.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cb i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .motm-main{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .motm-side{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .mtl-i{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lp-row{gap:10.6px;padding:8.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lp-rank{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .toast{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .mini-big > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mini-table,
+html[data-uiskin="gemini-atelier"] .mini-next,
+html[data-uiskin="gemini-atelier"] .mini-last,
+html[data-uiskin="gemini-atelier"] .mini-pred{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ghost.tiny{border-radius:9px}
+html[data-uiskin="gemini-atelier"] aside.side{padding:17px 12.7px}
+html[data-uiskin="gemini-atelier"] aside.side .modes{gap:8.5px}
+html[data-uiskin="gemini-atelier"] aside.side .mode{padding:12.7px 14.8px}
+html[data-uiskin="gemini-atelier"] aside.side .subs{gap:2.1px;padding:14.8px 0 0}
+html[data-uiskin="gemini-atelier"] aside.side .sub{gap:11.7px;padding:10.6px 12.7px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] aside.side .sub kbd{border-radius:7.5px;padding:0 5.3px}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] aside.side{padding:12.7px 8.5px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] aside.side .mode{padding:12.7px 6.4px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] aside.side .sub{padding:11.7px 6.4px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] aside.side .soundbtn{padding:6.4px 0}}
+html[data-uiskin="gemini-atelier"] .cupgrid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .cg-rows{padding:4.2px 17px}
+html[data-uiskin="gemini-atelier"] .cg-rows > div{gap:10.6px;padding:7.4px 0}
+html[data-uiskin="gemini-atelier"] .cg-g{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cb-card{padding:36px 31.8px 23.3px;border-radius:30px}
+html[data-uiskin="gemini-atelier"] .af{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .af b i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .moneycard .mc-row{gap:2.1px 12.7px;padding:8.5px 0}
+html[data-uiskin="gemini-atelier"] .moneycard .mc-row:first-of-type{padding-top:2.1px}
+html[data-uiskin="gemini-atelier"] .mc-row > span{padding-top:2.1px}
+html[data-uiskin="gemini-atelier"] .mc-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .mc-chip{padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .bud-grid{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .bud{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .segs{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .segs button{padding:4.2px 11.7px}
+html[data-uiskin="gemini-atelier"] .mbar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .mbar i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .tl-row{gap:10.6px;padding:8.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .tl-row .player em{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .dc-row{gap:4.2px 10.6px;padding:9.5px 12.7px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .dc-row .player{gap:9.5px}
+html[data-uiskin="gemini-atelier"] .og i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .mr-odd{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lvcard .lv-top{gap:17px}
+html[data-uiskin="gemini-atelier"] .lv-badge{border-radius:27px}
+html[data-uiskin="gemini-atelier"] .lv-up{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lv-ladder span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ms{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .mile{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mood-gauge .mg-bar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mg-bar i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .posts p{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .conf{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .rv-bar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .rv-g b{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mv{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .stk{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .stk i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .ps-code{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ax-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .wxm{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .bigm div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .shelf{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cups-row{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .soundbtn{padding:6.4px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sg-gm{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sg-gm .sg-letter{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sg-pick{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sg-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .sg{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sg-grade{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] body.mini .celebrate .cb-card{padding:17px}
+html[data-uiskin="gemini-atelier"] .ai-badge{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ai-badge.sm{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ai-head button{padding:9.5px 17px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ainews .ai-piece{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ai-chant{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pq{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .rivalposts div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .nt-add input[type=text]{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .nt-add button{padding:8.5px 14.8px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .nt-when{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .note{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .nt-check{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .nt-btn{padding:2.1px 4.2px}
+html[data-uiskin="gemini-atelier"] .dy-e{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .dy-ic{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-form i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sc-stat{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-tips li{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .ai-row{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .ai-ask{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .ai-ans{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .bf-row{gap:10.6px;padding:7.4px 0}
+html[data-uiskin="gemini-atelier"] .shelf.has-logo .cups-row{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .tr-stat{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .tr-ch{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tr-season{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .tr-year{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cabinet{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .cab-sign{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cab-row{padding-top:31.8px}
+html[data-uiskin="gemini-atelier"] .cab-lights i{border-radius:0 0 12px 12px}
+html[data-uiskin="gemini-atelier"] .cab-plate{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cab-row.medals{padding-top:14.8px}
+html[data-uiskin="gemini-atelier"] .cab-empty{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ycab-card{padding-bottom:17px}
+html[data-uiskin="gemini-atelier"] .ycab-row{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ycab-tag{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ycab-name{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .prow.stagger{gap:116.6px}
+html[data-uiskin="gemini-atelier"] .nx-g{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .prow.stagger{gap:159px}
+html[data-uiskin="gemini-atelier"] .cb-card .cb-go{padding:9.5px 19.1px}
+html[data-uiskin="gemini-atelier"] .ygrid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ytile{border-radius:var(--r, 21px);padding:14.8px 17px;gap:9.5px}
+html[data-uiskin="gemini-atelier"] .yt-arch{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yt-row{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .ychip{padding:2.1px 8.5px}
+html[data-uiskin="gemini-atelier"] .yt-path{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ycohort td,
+html[data-uiskin="gemini-atelier"] .ycohort th,
+html[data-uiskin="gemini-atelier"] .lm-table td,
+html[data-uiskin="gemini-atelier"] .lm-table th{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .lm-cols{gap:17px}
+html[data-uiskin="gemini-atelier"] .lm-table .team{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .lm-score.mine{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .prom .pbar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .morale-bar{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .morale-legend i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .issue{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cr-grid{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .cr-grid div{border-radius:15px;padding:10.6px 12.7px}
+html[data-uiskin="gemini-atelier"] .sl{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sl-bar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sl-bar i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .osc{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .omk > i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ytabs{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .ytabs button{padding:9.5px 17px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yroom-kpis{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .ykpi{border-radius:18px;padding:12.7px 17px}
+html[data-uiskin="gemini-atelier"] .yroom-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ytable th{padding:8.5px}
+html[data-uiskin="gemini-atelier"] .ytable td{padding:8.5px}
+html[data-uiskin="gemini-atelier"] .ybadge{padding:3.2px 10.6px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pbar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .yh-open{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .face.huge,
+html[data-uiskin="gemini-atelier"] .initials.huge{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .spitch{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sdot i{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .succ-card{gap:14.8px;border-radius:18px;padding:10.6px 14.8px}
+html[data-uiskin="gemini-atelier"] .succ-cmp{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .succ-cmp th,
+html[data-uiskin="gemini-atelier"] .succ-cmp td{padding:7.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .succ-verdict{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .succ-next{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ccards{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ccard{padding:17px 12.7px 12.7px;border-radius:24px 24px 60px 60px;gap:4.2px}
+html[data-uiskin="gemini-atelier"] .cc-face .face.big,
+html[data-uiskin="gemini-atelier"] .cc-face .initials{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .cc-then{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ccard > span{padding-top:4.2px}
+html[data-uiskin="gemini-atelier"] .cc-line{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yl-why-set input{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yl-why-set button,
+html[data-uiskin="gemini-atelier"] .yl-dec button{padding:6.4px 12.7px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yl-kpis{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .yl-kpis > div{border-radius:12px;padding:10.6px 12.7px}
+html[data-uiskin="gemini-atelier"] .yl-checks > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yl-why{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yl-past span{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yr-ms{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .yr-goal{border-radius:18px}
+html[data-uiskin="gemini-atelier"] button.primary{padding:12.7px 19.1px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yr-stats > div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ynote{border-radius:27px}
+html[data-uiskin="gemini-atelier"] .yn-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .yfocus{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yn-side h4{padding-left:8.5px}
+html[data-uiskin="gemini-atelier"] .yn-side input,
+html[data-uiskin="gemini-atelier"] .yn-side textarea,
+html[data-uiskin="gemini-atelier"] .yn-memo input{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yn-goalset button,
+html[data-uiskin="gemini-atelier"] .yn-memo-add button{padding:7.4px 12.7px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .hb{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .exmatch{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mini-score{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mini-scores{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mini-result{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mini-youth{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .succ-row{gap:10.6px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sr-bar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .sc-bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .srow.merged{gap:74.2px}
+html[data-uiskin="gemini-atelier"] .lflag{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yr-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .yr-li{gap:4.2px 8.5px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yr-bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .yr-msnote{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .t-top button{border-radius:9px;padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .t-res{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yreg-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .yreg{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mh-btn{gap:3.2px}
+html[data-uiskin="gemini-atelier"] .mh-btn button{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mini-line{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mini-hero{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mini-sec{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mrow{gap:8.5px;padding:3.2px 0}
+html[data-uiskin="gemini-atelier"] .rb{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .dy-score{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ik-intro blockquote{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ik-intro .primary,
+html[data-uiskin="gemini-atelier"] .ik-sum-btn{padding:14.8px 29.7px}
+html[data-uiskin="gemini-atelier"] .ik-grid{gap:17px}
+html[data-uiskin="gemini-atelier"] .ik-back,
+html[data-uiskin="gemini-atelier"] .ik-front{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .ik-face .face,
+html[data-uiskin="gemini-atelier"] .ik-face .initials{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ik-summary{border-radius:27px}
+html[data-uiskin="gemini-atelier"] .ik-stats > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ik-best{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ik-best .face,
+html[data-uiskin="gemini-atelier"] .ik-best .initials{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ik-form input{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sok-v{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sok-warn{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .diag-box{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .diag-x{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .diag-steps li{padding:14.8px 14.8px 14.8px 55.1px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .diag-go{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .diag-note code{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cb-row{gap:10.6px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-row{gap:12.7px;padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .tw-g,
+html[data-uiskin="gemini-atelier"] .tw-big{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-box{border-radius:27px}
+html[data-uiskin="gemini-atelier"] .tw-x{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .tw-big{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .tw-kpis{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .tw-kpis > div{padding:10.6px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-mood{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-deal{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .tw-bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .tw-bar i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .tw-later{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .tw-chip{padding:4.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .ch-pick{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ch-ic{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rw-box{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .rw-chart{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .rw-two > div{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rw-nav button{padding:8.5px 17px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .rw-dots i.on{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .tw-hero{border-radius:27px 27px 0 0}
+html[data-uiskin="gemini-atelier"] .tw-meter{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .tw-spot{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .tw-cols{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .tw-feed{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .tw-post{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-vote button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .sum-card{padding:27.6px 25.4px 21.2px;border-radius:33px}
+html[data-uiskin="gemini-atelier"] .sum-kpis{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .sum-kpis > div{padding:10.6px 6.4px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sum-deal{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .rw-bars i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .rw-auto{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .rw-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .rw-grid > div{padding:19.1px 8.5px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rw-top3 > div{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rw-quotes > div{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sum-card .cb-x{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sum-card .cb-kicker{padding:3.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .pg-call{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pg-table > div{gap:8.5px;padding:6.4px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .bm-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .bm-grid > div{padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sns-me{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sns-me button{padding:6.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .sns-post{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .al-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .al-photo{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mu-xi{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mu-leg > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mu-leg i{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .book .bk-tabs{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .book .bk-tabs button{padding:6.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .book .bk-nav button{padding:7.4px 14.8px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sr-pick{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sr-hero{border-radius:27px}
+html[data-uiskin="gemini-atelier"] .sr-final > div{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sr-nums > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sr-pitch{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .sr-award{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sr-match{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sr-chart{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sr-tw > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sr-studio > div,
+html[data-uiskin="gemini-atelier"] .sr-fans > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sr-kid{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .srv .book .bk-tabs button{padding:7.4px 17px}
+html[data-uiskin="gemini-atelier"] .srv-hero{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .srv-final > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .srv-grid1{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .srv-grid2{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .srv-c{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .srv-aw{border-radius:16.5px}
+html[data-uiskin="gemini-atelier"] .srv-nums > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .srv-chart{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .srv-m{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .col-pull{border-radius:0 15px 15px 0}
+html[data-uiskin="gemini-atelier"] .col-counter{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .col-grades > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .srv-tw > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .srv-say > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mu-xi > div.mu-pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cd-nwrow{gap:10.6px;padding:4.2px 2.1px 6.4px}
+html[data-uiskin="gemini-atelier"] .cd-set-g{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cd-stp{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cd-grid{gap:14.8px 8.5px}
+html[data-uiskin="gemini-atelier"] .cd-prow{gap:12.7px;padding:10.6px 0}
+html[data-uiskin="gemini-atelier"] .cd-pcards{gap:8.5px;padding:4.2px 2.1px 8.5px}
+html[data-uiskin="gemini-atelier"] .cd-dx{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .pack-box{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .pack-row{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .fv-block{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .fv-opt{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .fv-bar > div{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .fv-bar > div i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .fv-hist > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cd-pack{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .fv-rank > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .tw-week{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pc-block{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .pc-q p i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pc-opts button{gap:2.1px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pc-ans{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pc-news{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sh-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .sh-tile{gap:3.2px;padding:10.6px 6.4px 8.5px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sh-row{gap:10.6px;padding:8.5px 10.6px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sh-row b i{padding:2.1px 7.4px}
+html[data-uiskin="gemini-atelier"] .ns-row{gap:10.6px;padding:8.5px 10.6px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] :focus-visible{border-radius:9px}
+html[data-uiskin="gemini-atelier"] ::-webkit-scrollbar-thumb{border-radius:9px}
+html[data-uiskin="gemini-atelier"] aside.side .sub{padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] .side-tools{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .side-tools .soundbtn{padding:7.4px 8.5px}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] .side-tools .soundbtn{padding:6.4px 0}}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] aside.side .sub{padding:10.6px 6.4px}}
+html[data-uiskin="gemini-atelier"] .pb-row{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .pb-bar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .pb-bar i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .rt-trend{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ml-row{gap:8.5px;padding:5.3px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .pt-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .pt-chips > div{padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ptable td{padding:4.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .ptable td i{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .ptable .pt-bar div{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .ptable .pt-bar i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .ns-themes button{gap:4.2px;padding:10.6px 8.5px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ns-themes i{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .dk-row{gap:12.7px;padding:10.6px 0}
+html[data-uiskin="gemini-atelier"] .dk-wage{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .dk-legend i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .td-todo > div{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .td-chip{padding:5.3px 10.6px}
+html[data-uiskin="gemini-atelier"] .h2h-f b{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .h2h td i.g{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .h2h td i.b{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .mn-row{gap:8.5px;padding:4.2px 6.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mn-last i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .dk-cal-m{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .wn-it{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wn-it i{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .preview.compact .pv-side{column-gap:10.6px}
+html[data-uiskin="gemini-atelier"] .now-side{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ach-rec .ar-lv{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ar-row{gap:12.7px;padding:9.5px 2.1px}
+html[data-uiskin="gemini-atelier"] .aibox.slim .ai-head button{padding:7.4px 14.8px}
+html[data-uiskin="gemini-atelier"] .dk-agesay{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .nx-sc{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .preview.mid .pv-side{column-gap:10.6px}
+html[data-uiskin="gemini-atelier"] .cols.predtop table.predict td,
+html[data-uiskin="gemini-atelier"] .cols.predtop table.predict th{padding:5.3px 6.4px}
+html[data-uiskin="gemini-atelier"] .kpis.k7{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .kpis.k7 .kpi{padding-left:14.8px;padding-right:12.7px}
+html[data-uiskin="gemini-atelier"] .kpis.k7 .form{gap:3.2px}
+html[data-uiskin="gemini-atelier"] .tw-side{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .tw-heat i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .tw-lines > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .wn-grid{gap:12.7px;padding:19.1px 21.2px 0}
+html[data-uiskin="gemini-atelier"] .wn-card{padding:0 0 10.6px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr span{padding:3.2px 0 2.1px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .tw-heat em.rtt{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .dy-chips{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .dy-chips span{padding:2.1px 9.5px}
+html[data-uiskin="gemini-atelier"] .ds-row{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .ds-bar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ds-big > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .bmcard.slim{gap:17px;padding:14.8px 19.1px}
+html[data-uiskin="gemini-atelier"] .bmcard.slim .bm-head{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .bmcard.slim .bm-grid > div{padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] .bf-row{padding:8.5px 0 8.5px 8.5px}
+html[data-uiskin="gemini-atelier"] .ds-row{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .cd-legend{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .dk-agebar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .dk-suc{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .dk-miss{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .tw-heat .hn small{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .ns-fonts button{padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ns-fcustom input{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mr-rev .g{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .wn-dpic{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .wn-dtxt li{padding:8.5px 10.6px 8.5px 29.7px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .lvpill i{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lvpill u{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .ns-tsec{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mn-row{gap:8.5px;padding:5.3px 8.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mn-mv button,
+html[data-uiskin="gemini-atelier"] .mn-eye{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mn-row input{padding:6.4px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mn-row input.mn-ic{padding:6.4px 2.1px}
+html[data-uiskin="gemini-atelier"] .mn-row kbd{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .rvx-seasons button{padding:7.4px 14.8px}
+html[data-uiskin="gemini-atelier"] .rvx-hero{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .rvx-crest.ph{border-radius:42px}
+html[data-uiskin="gemini-atelier"] .rvx-kpis{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .rvx-k{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rvx-grid{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .rvx-cards{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .rvx-fx{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .nx-none{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .kpis .kpi-pv{padding:10.6px 14.8px 9.5px;gap:5.3px}
+html[data-uiskin="gemini-atelier"] .kpv-row{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .kpv-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .nx-end{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pitch-card .pitch-cards{padding:6.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .pitch.cardsmode{gap:12.7px;padding:19.1px 8.5px}
+html[data-uiskin="gemini-atelier"] .pvx-box > .card > .sec-head,
+html[data-uiskin="gemini-atelier"] .pvx-box > .card > :first-child{padding-right:48.8px}
+html[data-uiskin="gemini-atelier"] .pitch-side{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ps-cards{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .rvx-mo:first-child{padding-top:2.1px}
+html[data-uiskin="gemini-atelier"] .rvx-g{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .rvx-ev li{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .rvx-todo li{gap:8.5px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .rvx-pr{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .rvx-dp{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .as-t{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .dk-pitch .dk-slot.dk-on .pc-zoom{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .dk-ph{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .dk-opt{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .hl-side{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .hl-cards{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .tg-bar i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .fm-cols{gap:17px}
+html[data-uiskin="gemini-atelier"] .fm-row{column-gap:9.5px;padding:6.4px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] #view-now .ltable table td{padding-top:3.2px;padding-bottom:3.2px}
+html[data-uiskin="gemini-atelier"] #view-now .ltable table th{padding-top:4.2px;padding-bottom:4.2px}
+html[data-uiskin="gemini-atelier"] #view-now .ltable .fb{border-radius:6px}
+html[data-uiskin="gemini-atelier"] #view-now .cols.now3,
+html[data-uiskin="gemini-atelier"] #view-now .now-side,
+html[data-uiskin="gemini-atelier"] #view-now .now-side > .stack,
+html[data-uiskin="gemini-atelier"] #view-now .cols.now3 > .stack{gap:12.7px}
+html[data-uiskin="gemini-atelier"] #view-now .cols.now3 .card{padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"] #view-now .bf-row{padding-top:6.4px;padding-bottom:6.4px}
+html[data-uiskin="gemini-atelier"] .lab-cards{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .lcard{gap:2.1px;padding:19.1px 19.1px 31.8px;border-radius:24px}
+html[data-uiskin="gemini-atelier"] .lc-rows{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .lc-row{gap:8.5px;padding:6.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .db-row{gap:10.6px;padding:3.2px 6.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lab-pick select,
+html[data-uiskin="gemini-atelier"] .lab-duel select{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ld-row{gap:8.5px;padding:5.3px 0}
+html[data-uiskin="gemini-atelier"] .ld-row > b{padding:4.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .ft-row{gap:8.5px;padding:4.2px 6.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ft-row > span{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .fx-cell{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .lab-popc{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .lab-popc .cb-go{padding:9.5px 17px}
+html[data-uiskin="gemini-atelier"] .md-if > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .lab-prob th{padding:4.2px 6.4px}
+html[data-uiskin="gemini-atelier"] .lab-prob td{padding:4.2px 8.5px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .lab-prob td.l{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .lab-prob tr.mine td.l{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .winbtns button{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yd-col{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .yd-card{column-gap:8.5px;row-gap:2.1px;padding:8.5px 9.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yd-chip{padding:2.1px 7.4px}
+html[data-uiskin="gemini-atelier"] .yd-verd{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yd-form input{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .yd-attrs td,
+html[data-uiskin="gemini-atelier"] .yd-attrs th{padding:5.3px 8.5px}
+html[data-uiskin="gemini-atelier"] .xp-row{gap:10.6px;padding:5.3px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .xp-bar i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .xp-bar i.up{border-radius:0 9px 9px 0}
+html[data-uiskin="gemini-atelier"] .xp-bar i.dn{border-radius:9px 0 0 9px}
+@media (max-width: 760px){html[data-uiskin="gemini-atelier"] .xp-row{gap:6.4px}}
+html[data-uiskin="gemini-atelier"] .lab-row2{gap:12.7px}
+@media (max-width: 1500px){html[data-uiskin="gemini-atelier"] .lab-grid.lab-g3 > .rvx-col:nth-child(3){gap:12.7px}}
+html[data-uiskin="gemini-atelier"] .bf-prom{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .bf-moreb{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ts-c{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .kpis .kpi-fan{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .kpi-fan > span{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .fk-c{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .lab-cards{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .lcard{padding:17px 14.8px 29.7px}
+html[data-uiskin="gemini-atelier"] .bf-rows:not(.open) .bf-v{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .today .tg-form b{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr span{padding-bottom:4.2px}
+html[data-uiskin="gemini-atelier"] .hm-n small{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .hm-c{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .hm-a{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .hm-key .hm-c{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .tw-stack{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ga-row{gap:10.6px;padding:5.3px 8.5px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .ga-k{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .pw-row{gap:10.6px;padding:5.3px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .rc2-row{gap:10.6px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .rc2-row .db-t{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .cupj .cj-run{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cj-s{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .mk-t{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ln-row{gap:10.6px;padding:5.3px 8.5px;border-radius:13.5px}
+@media (min-width: 1151px){html[data-uiskin="gemini-atelier"] aside.side #subs .sub-group{gap:11.7px;padding:9.5px 12.7px;border-radius:13.5px}}
+@media (min-width: 1151px){html[data-uiskin="gemini-atelier"] aside.side #subs .sub{padding-left:31.8px}}
+html[data-uiskin="gemini-atelier"] .sc-ctl select,
+html[data-uiskin="gemini-atelier"] .sc-cmp-pick select{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sc-pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sc-slot{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-slot > i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sc-slot > em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sc-dot{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .sc-row{gap:10.6px;padding:9.5px 6.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sc-notes li{padding:6.4px 10.6px 6.4px 12.7px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sc-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .sc-chip{padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .sc-say{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-cmp-p{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-tbl th{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .sc-tbl td{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .sc-col{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sc-bc{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-bc-act button{border-radius:9px;padding:1px 7.4px}
+html[data-uiskin="gemini-atelier"] .sc-facts span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-dt-grid{gap:23.3px}
+html[data-uiskin="gemini-atelier"] .sc-attrs b{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .sc-like span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-stage textarea{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-col.wide .sc-cards{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .yr-mail{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yr-sec{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yr-row{gap:10.6px;padding:5.3px 0}
+html[data-uiskin="gemini-atelier"] .mtc-grid{gap:19.1px}
+html[data-uiskin="gemini-atelier"] .mtc-flow{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mtc-key i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .mtc-say{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mtc-bar .tr{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .mtc-bar .tr i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .mtc-man .rt{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mtc-tile{gap:2.1px;padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"] .mtc-row{gap:9.5px;padding:7.4px 9.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mtc-row .res{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mtc-man .no.ps{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .walk-pack{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .walk-chips{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .walk-chip{padding:12.7px 14.8px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mtc-review{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mtc-y strong{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mtc-live .mtc-grid{gap:17px}
+html[data-uiskin="gemini-atelier"] .mtc-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .mtc-chips span{padding:2.1px 9.5px}
+html[data-uiskin="gemini-atelier"] .mtc-man .ys{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mtc-pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mtc-prow{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .mtc-sr .wdl{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .mnl-sb{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mnl-pos{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mnl-tabs{gap:4.2px;padding:3.2px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mnl-tabs button{padding:6.4px 2.1px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mnl-st .m{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .mnl-r .p{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mnl-r .rt{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mnl-r .ys{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mnl-pack{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mnl-pack i{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mnl-toast{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mini-head2 .mh-btn{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .co-chips{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .co-chips span{padding:2.1px 9.5px}
+html[data-uiskin="gemini-atelier"] .co-live{border-radius:16.5px}
+html[data-uiskin="gemini-atelier"] .co-day{border-radius:19.5px}
+html[data-uiskin="gemini-atelier"] .co-toast{border-radius:19.5px}
+html[data-uiskin="gemini-atelier"] .co-row{gap:10.6px;padding:10.6px 0}
+html[data-uiskin="gemini-atelier"] .co-row input[type=text]{border-radius:12px;padding:7.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .co-tones button{border-radius:15px;padding:8.5px}
+html[data-uiskin="gemini-atelier"] .co-try{border-radius:16.5px}
+html[data-uiskin="gemini-atelier"] .ov-ch i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-chips{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .ov-chips span{padding:1px 8.5px;border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-st em{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ov-st em u{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ov-move button{border-radius:9px;padding:5.3px 17px}
+html[data-uiskin="gemini-atelier"] .co-chk{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .co-tips li{gap:8.5px;padding:5.3px 9.5px;border-radius:12px}
+@media (min-width: 1200px){html[data-uiskin="gemini-atelier"] #view-now .kpis.kp2{gap:12.7px}}
+html[data-uiskin="gemini-atelier"] .now-side > .now-top{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .kpi-coach{gap:6.4px;padding:10.6px 14.8px 9.5px}
+html[data-uiskin="gemini-atelier"] .kpi-coach > span{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .kpi-top{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .cdp-l u{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mtc-pc{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .mpc-face{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .mpc-h em{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .mpc-g > div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lm-cols.solo .lm-scores{gap:0 23.3px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow{padding-bottom:12.7px}
+html[data-uiskin="gemini-atelier"] .mfl-side{padding:17px 0 19.1px}
+html[data-uiskin="gemini-atelier"] .mfl-plot{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mfl-plot .now em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two{gap:19.1px}
+html[data-uiskin="gemini-atelier"] .nb-todo .td-chip{padding:4.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .kpi-board .kb-r{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .mtc-chips.col{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .mtc-chips.col span{padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .mfl-feed.v2 > span.ev{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mfl-feed.v2 .ev.g > em{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mtc-ev span em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mtc-bh{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .mct-pop{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mct-h i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mct-b .s em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mtc-man .fm.f5 u{border-radius:3px 3px 0 0 !important}
+html[data-uiskin="gemini-atelier"] .mct-b .f5 span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mct-b .f5r span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .trn-k{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .trn-d{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .trn-tip{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .trn-tip i{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .trn-kg{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .trn-pick button{border-radius:12px;padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .trn-ck{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mon-k{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mon-coach{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mon-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .mon-sec{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mon-yr{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .trn-band{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .trn-band select{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .trn-pre button{padding:6.4px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .trn-tlb{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .trn-seg{padding:0 10.6px}
+html[data-uiskin="gemini-atelier"] .ca-grade{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ca-list{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ca-man{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lr-l{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lr-l > i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .lr-rows{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .lr-r{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .wr-nums > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wr-c{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ch-tot > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ch-line::before{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ch-s{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .ch-facts > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ch-tro span{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lg-hold{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .lg-seg button{padding:6.4px 14.8px}
+html[data-uiskin="gemini-atelier"] .lg-card{gap:9.5px;padding:12.7px 13.8px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .lg-nums span,
+html[data-uiskin="gemini-atelier"] .gn-nums span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .lg-board{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .lg-row{gap:7.4px;padding:5.3px 0}
+html[data-uiskin="gemini-atelier"] .lg-tbl td.who{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .gn-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .gn-card{gap:9.5px;padding:12.7px 13.8px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .gn-route{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cc-m p{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .cc-m.co p{border-bottom-left-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cc-m.me p{border-bottom-right-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cc-chips{gap:6.4px;padding:10.6px 19.1px 4.2px}
+html[data-uiskin="gemini-atelier"] .cc-chips button{padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .cc-in input{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .lgp-tbl td,
+html[data-uiskin="gemini-atelier"] .lgp-tbl th{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .lgp-out{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .gn-deal{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .by-grade{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .by-badges{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .by-badges span{padding:3.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .by-cp{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] #popAll{gap:8.5px;padding:9.5px 17px}
+html[data-uiskin="gemini-atelier"] #popAll b{padding:1px 7.4px}
+html[data-uiskin="gemini-atelier"] body.mini #popAll{padding:6.4px 12.7px}
+@media (min-width: 1200px){html[data-uiskin="gemini-atelier"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-r,
+html[data-uiskin="gemini-atelier"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-r{gap:5.3px !important}}
+@media (min-width: 1200px){html[data-uiskin="gemini-atelier"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-c,
+html[data-uiskin="gemini-atelier"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-c{gap:6.4px;padding:3.2px 8.5px !important}}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr{gap:6.4px !important;padding-bottom:2.1px}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr span{padding:6.4px 0 5.3px !important}
+html[data-uiskin="gemini-atelier"] .kpi.kt3 .kt-2{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .kpi.kt3 .kt-r{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .fm-row em.rtc{padding:2.1px 8.5px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .kpi-rot .rk-r,
+html[data-uiskin="gemini-atelier"] .kpi-riv .rr-r{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .kpi-rot .rk-r i{padding:1px 7.4px}
+html[data-uiskin="gemini-atelier"] .kpi-rot > span,
+html[data-uiskin="gemini-atelier"] .kpi-riv > span{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .kpi-riv .rr-f{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .kpi.kt3 .kt-2{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .trn-g{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .trn-g .trn-staff{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] #ftip{border-radius:15px}
+html[data-uiskin="gemini-atelier"] #ftip .fr{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .fin-g{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .fin-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .fin-bar i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .fin-fx span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .fin-rvl span{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .now-side > .kpis.kp4{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .sce-steps li{gap:6.4px;padding:14.8px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] #ftip .yt-l li{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .now-side .stack > .kpis.kp3s{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .gm-rr{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .gm-s{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lab-deck .lab-cards{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .lc-pin{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lm-rows{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .lm-bar{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lm-bar > i{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lab-quad .lab-race .rc2-row{padding-top:7.4px;padding-bottom:7.4px}
+html[data-uiskin="gemini-atelier"] .yrv-bar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yrv-bar i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yrv .rtc{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .yd-col h4 > span:last-child{padding:1px 8.5px}
+html[data-uiskin="gemini-atelier"] .yd-card{padding:9.5px 10.6px;row-gap:3.2px}
+html[data-uiskin="gemini-atelier"] .yd-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .yd-chips u{padding:3.2px 8.5px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .yd-mv{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .yd-pl{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ygrid:has(.yc2){gap:14.8px}
+html[data-uiskin="gemini-atelier"] .ytile.yc2{gap:12.7px;padding:14.8px 17px 12.7px}
+html[data-uiskin="gemini-atelier"] .yc2-type{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yc2-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .yc2-chip{gap:5.3px;padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .yc2-path{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .yc2-foot b.rtc{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .yr2-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .yr2-kpis{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .yr2-k{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .yr2-grid{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .yr2-sec{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .yr2-row{gap:10.6px;padding:6.4px 0}
+html[data-uiskin="gemini-atelier"] .yr2-b{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .yr2-tl li{gap:2.1px 10.6px;padding:9.5px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cc2-sum > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ccards.cc2s{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .ccard.cc2{gap:5.3px;padding:14.8px 12.7px 10.6px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .cc2-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cc2-bar u{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .ch-g{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .td-wxf{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .td-wxf > .td-flow{padding-left:14.8px !important}
+html[data-uiskin="gemini-atelier"] .nx-card h3{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .nx-pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .nx-row{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .nx-c{border-radius:15px 15px 21px 21px}
+html[data-uiskin="gemini-atelier"] .nx-c > u{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sg2-dist{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sg2-bar{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .sg2-pick{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sg2-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .sg2{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .sg2-grade{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sg2-n{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .dl-t{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .dl-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .dl-row{gap:8.5px;padding:5.3px 6.4px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .twh-live{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .twh-row{gap:8.5px;padding:4.2px 0}
+html[data-uiskin="gemini-atelier"] .twh-p{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .agerow2{column-gap:10.6px;padding:8.5px 0}
+html[data-uiskin="gemini-atelier"] .chip.fchip{gap:5.3px;padding-left:3.2px}
+html[data-uiskin="gemini-atelier"] .ln-apps{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ln-rt{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .cr-two .ca-list{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cr-man{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cr-rt{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mtc-row .xg{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .dk-gbar{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ds-r{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .cab-row{padding-top:19.1px !important}
+html[data-uiskin="gemini-atelier"] .tr-fin{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mem-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .mem-p{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ss-row{gap:8.5px;padding-bottom:4.2px}
+html[data-uiskin="gemini-atelier"] .ss-c{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cabinet::after{border-radius:24px}
+html[data-uiskin="gemini-atelier"] .cab-plate{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cab-story{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .pc-sum span{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pc-row{gap:10.6px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aw-sum span{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aw-nrow{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .aw-nrow > div{column-gap:8.5px;padding:10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aw-nrow em{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .aw-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .aw-card{gap:10.6px;padding:10.6px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .aw-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .oc-sw > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .oc-rt{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .wr-clock{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wr-money > div{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wr-g{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .wr-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .wr-grid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .wr-of{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wr-ofr button{padding:4.2px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .wr-need{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .wr-fit strong{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .wr-cols{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .wr-col{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .wr-t{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .wr-hint{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .wr-g{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .wr-col.st-watch .wr-tl{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .sq-chip{gap:5.3px;padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .sq-chip i{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .sq-scope button{padding:7.4px 8.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sq-presets{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sq-presets button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .sq-presets button.x{padding:4.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .sq-sel select{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sq-act button{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sq-rankon{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .an-f > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .an-v > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .an-sp > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .an-sp span i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .an-fl > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .an-fl span i{border-radius:4.5px 4.5px 0 0}
+html[data-uiskin="gemini-atelier"] .an-h2h span{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .bk-book{border-radius:9px 9px 15px 15px}
+html[data-uiskin="gemini-atelier"] .bk-toc li{gap:8.5px;padding:8.5px 0}
+html[data-uiskin="gemini-atelier"] .bk-sum{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .bk-rec span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .bk-facts li{gap:6.4px;padding:7.4px 0}
+html[data-uiskin="gemini-atelier"] .bk-next{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .rm-temp{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .rm-map{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .rm-dot b{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .rm-signs > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ah-err{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ah-item{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sgt{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .grow-rep .gr-sum{gap:6.4px 14.8px}
+html[data-uiskin="gemini-atelier"] .gr-a{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .gr-a b u{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .gr-bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .gr-bar i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .x2r{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .x2ga i{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .kc-money{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .kcm-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .kcm-bar u{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .co-strip{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cs-dots i.on{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cs-btn{padding:2.1px 3.2px}
+html[data-uiskin="gemini-atelier"] .kpi-coach.cs-solo{padding:10.6px 12.7px}
+html[data-uiskin="gemini-atelier"] .kpi.kpi-ours{gap:12.7px;padding:10.6px 12.7px}
+html[data-uiskin="gemini-atelier"] .mtc-cohead.pulse{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .lp-row{gap:10.6px;padding:7.4px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lp-tg{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lp-row em{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .lp-row em button{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lp-done{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pr-bd i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .card.mday .md-if > div,
+html[data-uiskin="gemini-atelier"] .card.mday .md-if > .W,
+html[data-uiskin="gemini-atelier"] .card.mday .md-if > .D,
+html[data-uiskin="gemini-atelier"] .card.mday .md-if > .L{border-radius:18px;padding:12.7px 8.5px 10.6px}
+html[data-uiskin="gemini-atelier"] .card.mday .md-if small{padding:1px 10.6px}
+html[data-uiskin="gemini-atelier"] .card.mday .md-if .md-gap{padding-top:4.2px}
+html[data-uiskin="gemini-atelier"] .card.mday .md-ai{padding:12.7px 14.8px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mtc-old{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .card.mday .cmp .cb{gap:3.2px}
+html[data-uiskin="gemini-atelier"] .td-wx[data-sppop]:hover,
+html[data-uiskin="gemini-atelier"] .td-flow[data-sppop]:hover{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sp-tabs{gap:6.4px;padding-bottom:4.2px}
+html[data-uiskin="gemini-atelier"] .sp-t{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sp-t > u{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .sp-wx{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sp-kp > span{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sp-man{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sp-g{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sp-box .r u{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .sp-chart{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sp-info{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sp-key .k.bt{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .sp-key .k.bb{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .sp-rs i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .gr-lv{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .gr-gap{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .gr-gap > u{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .aip-bar{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aip-go{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .aip-tag{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .aip-out .aip-pts li{padding:4.2px 8.5px 4.2px 23.3px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .aip-blk .aip-out{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aip-cols{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .aip-col{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .aip-grade{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aip-sq{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .aip-sq input{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .aip-fpi{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .aip-more summary{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .capa{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lg-grid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .lg-sidecol{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .lg-pitch{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .lg-row{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .lg-p{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .lg-bd i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lg-cnt .bar{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lg-cnt .bar i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mfl-tl::before{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .mfl-tl .tl-head,
+html[data-uiskin="gemini-atelier"] .mfl-tl .tl-row{column-gap:8.5px}
+html[data-uiskin="gemini-atelier"] .mfl-tl .tl-row.g .tl-t{padding:3.2px 7.4px}
+html[data-uiskin="gemini-atelier"] .mfl-tl .tl-g{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mfl-tl .tl-g > em{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .mtc-cols .mtc-list{gap:3.2px}
+html[data-uiskin="gemini-atelier"] .mtc-cols .mtc-row{gap:7.4px;padding:5.3px 8.5px}
+html[data-uiskin="gemini-atelier"] .mtc-review.cr .cr-head > .ca-grade{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .card.dlcard.has-bnx .dl-top{padding-right:31.8px}
+html[data-uiskin="gemini-atelier"] .card.bmcard.has-bnx{padding-right:40.3px}
+html[data-uiskin="gemini-atelier"] .sc-src{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .sc-src button{gap:6.4px;padding:6.4px 10.6px 6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .sc-src button b{padding:0 6.4px}
+html[data-uiskin="gemini-atelier"] .sc-srcb i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .pl-kpis{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .pl-k{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pl-dsum span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .pl-ev{border-radius:0 10.5px 10.5px 0}
+html[data-uiskin="gemini-atelier"] .pl-srcbar{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .pl-lt{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .pl-pr{border-radius:0 9px 9px 0}
+html[data-uiskin="gemini-atelier"] .pl-warn{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .pl-sv{border-radius:13.5px}
+@media (max-width: 760px){html[data-uiskin="gemini-atelier"] .sc-row.pl-row .pl-tr{gap:8.5px}}
+@media (max-width: 480px){html[data-uiskin="gemini-atelier"] .sc-row.pl-row{gap:8.5px;padding:8.5px 2.1px}}
+@media (max-width: 480px){html[data-uiskin="gemini-atelier"] .pl-sort button{padding:6.4px 2.1px}}
+@media (max-width: 480px){html[data-uiskin="gemini-atelier"] .pl-ctl .sc-pos button{padding:6.4px 7.4px}}
+@media (max-width: 480px){html[data-uiskin="gemini-atelier"] .sc-src button{padding:5.3px 8.5px 5.3px 6.4px}}
+html[data-uiskin="gemini-atelier"] .kpi-coach.cs-solo.kc-wm{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .rr-swap{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .today .tg-riv{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .cc-trust i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cc-memo-list div{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cc-rich{border-radius:24px;border-bottom-left-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cc-faces i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cc-fq,
+html[data-uiskin="gemini-atelier"] .cc-go,
+html[data-uiskin="gemini-atelier"] .cc-act,
+html[data-uiskin="gemini-atelier"] .cc-pick button{padding:5.3px 11.7px}
+html[data-uiskin="gemini-atelier"] .cc-bet{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cc-bet .cb-opts button{padding:4.2px 10.6px;gap:5.3px}
+html[data-uiskin="gemini-atelier"] .cc-bet .cb-opts.who button{padding:2.1px 10.6px 2.1px 3.2px}
+html[data-uiskin="gemini-atelier"] .cc-bet .cb-side{column-gap:6.4px;padding:6.4px 9.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cc-adv-list .adv-kpi{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .cc-adv-list .adv-kpi span{padding:6.4px 4.2px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cc-adv-list > div:not(.adv-kpi){gap:8.5px}
+html[data-uiskin="gemini-atelier"] .mpc-p{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mpc-c i{border-radius:7.5px 7.5px 0 0}
+html[data-uiskin="gemini-atelier"] .mpc-c .dn i{border-radius:0 0 7.5px 7.5px}
+html[data-uiskin="gemini-atelier"] .mtc-bn{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mtc-bn .ps{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ypt-top{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ypt-side{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .ypt-btns{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .ypt-b{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ypt-field{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ypt-dot .nm{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ypt-msg{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ypt-pop{padding:8.5px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ypt-pop-h{padding:6.4px 8.5px 8.5px}
+html[data-uiskin="gemini-atelier"] .ypt-row{gap:12.7px;padding:9.5px 8.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ypt-row span{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .ypt-sw{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ypt-tip{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ypt-tip-s span{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ypt-launch{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .ypt-launch i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ypt-inl-b{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cc-me-list .ccm-prof > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cc-me-list .ccm-ach span{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.rv{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-ch i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .fmo-acts button{padding:10.6px 17px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ns-legal{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ovf-row{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .ovf-al .fc-al{border-radius:16.5px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.bj,
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.mgr{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.me{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ypt-inl-row{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .ypt-inl-side{gap:8.5px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap button{padding:4.2px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .t3v2 .t3-lead{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .t3v2 .t3-bar{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .t3v2 .t3-bar > div{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-lv{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr{gap:4.2px !important}
+html[data-uiskin="gemini-atelier"] .td-wx .td-wxr span{padding:5.3px 0 4.2px !important;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .co-set .co-presets button{gap:8.5px;padding:8.5px 11.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .co-set .co-sec{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .today .tg-riv{border-radius:13.5px}
+@media (min-width: 1251px){html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w){gap:14.8px}}
+@media (min-width: 1251px){html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .mxg-h{gap:6.4px}}
+html[data-uiskin="gemini-atelier"] .msr-b{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .msr-sp{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .msr-bf > span{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .msr-bf i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .msr.before .msr-n,
+html[data-uiskin="gemini-atelier"] .msr.todo .msr-n{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mtc-inj{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .mtc-injc{border-radius:15px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap p{border-radius:6px 27px 27px 27px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-row{gap:17px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap p.cap-o{border-radius:18px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-row{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .co-cappv{border-radius:15px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-nm b,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-nm i{border-radius:6px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-h2h span,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-h2h b{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .co-spot > span{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .co-spot u{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cc-card-list .coc-bar{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .cc-card-list .coc-grid{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .coc{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .coc-r{border-radius:30px}
+html[data-uiskin="gemini-atelier"] .coc-q p,
+html[data-uiskin="gemini-atelier"] .coc-pick p,
+html[data-uiskin="gemini-atelier"] .coc-end{border-radius:6px 21px 21px 21px}
+html[data-uiskin="gemini-atelier"] .coc-k span{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .cc-card-list{padding-right:2.1px}
+html[data-uiskin="gemini-atelier"] .bgm-tag{border-radius:0 0 18px 18px}
+html[data-uiskin="gemini-atelier"] .bgm-w em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mpz{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mgm-b{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .msr-b{gap:2.1px;padding-top:7.4px;padding-bottom:7.4px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .msr-b > .msr-tot{padding-top:5.3px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .mgm-b{padding:6.4px 10.6px 7.4px;gap:2.1px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .mgm-s{gap:3.2px;padding-top:5.3px}
+html[data-uiskin="gemini-atelier"] .mtc-live:not(.full) .mtc-flowrow.two:has(.msr-w) .mgm-s{column-gap:10.6px}
+html[data-uiskin="gemini-atelier"] .mtc-live:not(.full) .mtc-flowrow.two:has(.msr-w) .mgm-r{gap:4.2px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap p .cap-h2h span,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap p .cap-h2h b{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .cc-chips{padding:10.6px 19.1px 8.5px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-nm b{border-radius:6px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap .cap-nm i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ypt-fmb-o button{padding:0 11.7px}
+html[data-uiskin="gemini-atelier"] .side-tools .soundbtn{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .mn-key{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mn-keymsg,
+html[data-uiskin="gemini-atelier"] .kh-note{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .kh-grid{gap:2.1px 12.7px}
+html[data-uiskin="gemini-atelier"] .kh-row{gap:10.6px;padding:4.2px 0}
+html[data-uiskin="gemini-atelier"] .kh-row kbd,
+html[data-uiskin="gemini-atelier"] .kh-k kbd{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .as-now{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .as-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .as-tile{gap:9.5px;padding:9.5px 11.7px;border-radius:16.5px}
+html[data-uiskin="gemini-atelier"] .as-tile.on::after{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .as-detail{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .as-f input{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .as-res{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .mgm-th{gap:8.5px;padding-right:39.2px}
+html[data-uiskin="gemini-atelier"] .mgm-th span{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .hubbar{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .hb-tabs{gap:4.2px;padding:4.2px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .hb-tabs button{padding:7.4px 14.8px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .hb-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .hb-chip{gap:6.4px;padding:5.3px 11.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] #subs .sub .nv-new{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .side-tools .side-more{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .yach-card{padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a p{border-radius:15px !important;padding:11.7px 19.1px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:6px;padding:2.1px 10.6px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:6px;padding:2.1px 7.4px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-c .cap-row{gap:12.7px;padding:10.6px 14.8px;border-radius:18px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-c .cap-ph{padding:4.2px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-c .cap-nm i{border-radius:6px;padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .ovf-alrow{gap:4.2px !important}
+html[data-uiskin="gemini-atelier"] .ovf-alrow > .ovf-al .fc-al{gap:8.5px;padding:5.3px 10.6px !important;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ovf-alrow > .ovf-al .fc-al > div{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .msr.poss2 > s{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .msr-lg{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .m2-tr > .l{border-radius:6px 0 0 6px}
+html[data-uiskin="gemini-atelier"] .m2-tr > .r{border-radius:0 6px 6px 0}
+html[data-uiskin="gemini-atelier"] .dg-kpis{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .dg-kpis > div{border-radius:15px;padding:10.6px 8.5px}
+html[data-uiskin="gemini-atelier"] .today .td-sides small .ts-all{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .mon-coach li{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .mon-side{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .mon-xi{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mon-side .mon-sec{padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] .mon-side .mon-r{padding:3.2px 0;gap:7.4px}
+html[data-uiskin="gemini-atelier"] .mon-side .mon-r > span{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .mon-g em{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mx-pitch{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mx-t > small u,
+html[data-uiskin="gemini-atelier"] .mx-t > small span{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .mx-t{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mday > h3.md-h .md-tabs button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .gm-top .gm-pause kbd{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .mgm-b{column-gap:14.8px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .m2{padding-left:12.7px;gap:4.2px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .m2-c{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.two:has(.msr-w) .m2-r{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .gs-scarf .gc-tx{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .gs-cards .gd-grid{gap:3.2px;padding:10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .gs-cards .gd-nm{gap:12.7px;padding:4.2px 19.1px 4.2px 6.4px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .gs-cards .gd-nm em{padding:2.1px 8.5px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .gs-dragon .gg-name{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .gs-dragon .gg-name em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pack-row{gap:19.1px}
+html[data-uiskin="gemini-atelier"] .pack-box .sum-acts button{padding:10.6px 19.1px}
+html[data-uiskin="gemini-atelier"] .trn-f u,
+html[data-uiskin="gemini-atelier"] .trn-f em{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .trn-say i{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pl-qs button{gap:8.5px;padding:9.5px 10.6px}
+html[data-uiskin="gemini-atelier"] .sc-hm span{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .sc-col > p.empty,
+html[data-uiskin="gemini-atelier"] .sc-col > .empty{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .wr-col > .wr-empty{border-radius:12px}
+@media (max-width: 760px){html[data-uiskin="gemini-atelier"] .sc-tbl td,
+html[data-uiskin="gemini-atelier"] .sc-tbl th{padding:6.4px 4.2px}}
+html[data-uiskin="gemini-atelier"] .td-flow.tf2{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .tf2 .tf-bars > i{border-radius:3px 3px 0 0}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-row{gap:10.6px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-ph{padding:4.2px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.3px 10.6px 4.2px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:12px 0 0 0 !important;padding-right:5.3px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 12px 0 0 !important;padding-left:2.1px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:12px 12px 0 0 !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:9.5px 17px 10.6px !important;border-radius:0 18px 18px 18px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:5.3px 3.2px 4.2px 10.6px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.3px 10.6px 4.2px 0 !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:10.6px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-line .cap-row{gap:12.7px !important;padding:9.5px 17px 9.5px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-line .cap-ph{padding:2.1px !important}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-line .cap-bd{gap:8.5px}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:6px !important;padding:1px 6.4px !important}
+html[data-uiskin="gemini-atelier"] .ovf-pin{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ovf-pin .op-h .op-cat{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cappv.st-pin{border-radius:15px;padding:7.4px 10.6px 8.5px}
+html[data-uiskin="gemini-atelier"] .st-hd{gap:12.7px;padding:17px 67.8px 14.8px 23.3px}
+html[data-uiskin="gemini-atelier"] .st-q{gap:8.5px;padding:0 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .st-flt button{padding:7.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .st-nav{gap:2.1px;padding:12.7px 10.6px}
+html[data-uiskin="gemini-atelier"] .st-nav button{gap:8.5px;padding:0 10.6px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .st-nav button em{padding:1px 7.4px}
+html[data-uiskin="gemini-atelier"] .st-main{padding:14.8px 19.1px 25.4px}
+html[data-uiskin="gemini-atelier"] .st-sec{padding:14.8px 17px 17px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .st-sh{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .st-acts{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .st-acts .ghost.sm{padding:4.2px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .st-sub{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .st-tsec{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .st-tsec .seg button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .st-grid{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .st-box .ns-row.st-tog{gap:10.6px;padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] .st-opt{gap:6.4px 14.8px;padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .st-opt .seg button{padding:6.4px 11.7px}
+html[data-uiskin="gemini-atelier"] .st-box .ns-themes button{column-gap:12.7px;padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] .st-link{gap:10.6px;padding:8.5px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .st-none{padding:42.4px 0}
+@media (max-width: 860px){html[data-uiskin="gemini-atelier"] .st-nav{padding:8.5px}}
+html[data-uiskin="gemini-atelier"] .td-wx.sfx > small{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .sf-sw{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sf-sw button{padding:2.1px 7.4px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sf-plot{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .sf-tag{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sf-mb > span{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .sf-wdl{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .sf-tbl td{padding:4.2px 0;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .sf-tile{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .sf-tile > span{gap:2.1px;padding:3.2px 3.2px 2.1px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .sf-ms i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .sf-bars > span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .sf-bars > span > i{border-radius:7.5px 7.5px 3px 3px}
+html[data-uiskin="gemini-atelier"] .sf-avg small{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .sf-bl > span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mday > h3.md-h .md-tabs button{padding:4.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .td-top3.t3sx .t3-ttl{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x .lg{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x-ga{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-gr{gap:7.4px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-gb{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x-xg{column-gap:12.7px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-xr{gap:6.4px;padding:3.2px 0}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-xr > em{padding:1px 6.4px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x-pos{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-mc{gap:4.2px;padding:6.4px 8.5px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-mp em{padding:0 5.3px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-mw{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-mb{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-kv{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x-st{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-st{gap:2.1px;padding:5.3px 7.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-sw2{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-sb2{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3x-aw{gap:3.2px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-ah,
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-ar{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-ah{padding:0 7.4px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-ar{padding:4.2px 7.4px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-aw2{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-pc{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .td-top3 .t3-pc i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gmd .card{padding:12.7px 14.8px}
+html[data-uiskin="gemini-atelier"] .ypt-altrow{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .msr2{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .msr2-r{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .msr2-h .msr2-t button{padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .msr2 .mrx-p{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .msr2 .mrx-d .rt{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .st-tip{padding:10.6px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .st-tip ul{padding-left:19.1px}
+html[data-uiskin="gemini-atelier"] .pre-row{gap:8.5px;padding:6.4px 8.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .banner .lk-row{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .banner .lk-row button{padding:5.3px 12.7px}
+html[data-uiskin="gemini-atelier"] .banner .lk-modes .lk-mode{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .banner .lk-sum > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .arch-help .ah-case{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.st-bj,
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.st-mgr{border-radius:6px;padding-left:6.4px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.bj,
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-bd.mgr{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.sys.goal{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.sys{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .pm-bar{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pm-bar button{border-radius:12px;padding:5.3px 12.7px}
+html[data-uiskin="gemini-atelier"] .ra-in input{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-ex button{padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .ra-chips{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .ra-chip{gap:5.3px;padding:3.2px 4.2px 3.2px 4.2px}
+html[data-uiskin="gemini-atelier"] .ra-chip i{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] .ra-chip button{padding:0 4.2px}
+html[data-uiskin="gemini-atelier"] .ra-chip:not(:has(button)){padding-right:9.5px}
+html[data-uiskin="gemini-atelier"] .ra-kp > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-bar{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .ra-pull{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-guide li{gap:6.4px;padding:5.3px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .ra-say{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-top{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ra-sts > div{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .ra-scope{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ra-sc-h button{padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .ra-sc-bar{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .ra-sc-leg span > i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .ra-narrow{padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ra-narrow > div{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .ra-narrow .ghost{padding:5.3px 11.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-help{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .ra-steps > li{padding:7.4px 10.6px 7.4px 38.2px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-tut{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .ra-tut-s > div{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .ra-tut-f .ghost{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .xi-form{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .pk-dup{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lvup-strip{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mom-grid,
+html[data-uiskin="gemini-atelier"] .mom-row{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .mo-card{padding:12.7px 14.8px;border-radius:21px}
+html[data-uiskin="gemini-atelier"] .fwcard{padding:10.6px 10.6px 8.5px;border-radius:18px !important}
+html[data-uiskin="gemini-atelier"] .fw-grid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .packpop .pack-box > .sum-acts{padding:12.7px 0 14.8px}
+html[data-uiskin="gemini-atelier"] .fw-ls li{gap:5.3px}
+html[data-uiskin="gemini-atelier"] .mo-card{border-radius:24px !important}
+html[data-uiskin="gemini-atelier"] .mo-st span{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .mo-hero.crest .face{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .mo-strip .ln{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .fw-grid.fw-few{gap:27.6px 17px;padding:6.4px 0 10.6px}
+html[data-uiskin="gemini-atelier"] .fw-grid.fw-some{gap:21.2px 12.7px}
+html[data-uiskin="gemini-atelier"] .mtc-pitchc h4 small{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .cr-pl{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .cr-pl::before{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .cr-mid b em.ps{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cr-r .cr-rt{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .cr-tiles{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .cr-tile{gap:8.5px;padding:8.5px 10.6px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .cr-form u{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cr-tile{gap:7.4px;padding:7.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .pkx .sb{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .pkx .tn .fr{border-radius:50% 50% 9px 9px / 30% 30% 9px 9px}
+html[data-uiskin="gemini-atelier"] .pkx .lk .bay{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pkx .lk .door{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pkx .lk .door::before{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .pkx .lk .door::after{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pkx .pylon b{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pkx .sb{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .pkx .sbw .plate{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pkx .tn .sign{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pkx .tn .lamp{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .pkx .lkroom .bench{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pkx .lk .door i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .pk-xp > i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pk-xp > i::after{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .pack-row{padding-bottom:31.8px}
+html[data-uiskin="gemini-atelier"] .pk-medrow{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .pk-medrow span{padding:3.2px 9.5px}
+html[data-uiskin="gemini-atelier"] .st-packfx{gap:12.7px;padding:10.6px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lvup-it{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .cr-mid b small.io{border-radius:7.5px}
+@media (max-width: 1150px){html[data-uiskin="gemini-atelier"] .st-opt .seg{row-gap:4.2px}}
+@media (max-width: 1000px){html[data-uiskin="gemini-atelier"] .mday > h3.md-h .md-tabs{row-gap:4.2px}}
+html[data-uiskin="gemini-atelier"] #gm-wait{border-radius:18px}
+html[data-uiskin="gemini-atelier"] #gm-wait button{border-radius:12px;padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] #gm-wait button.x{padding:4.2px 6.4px}
+html[data-uiskin="gemini-atelier"] .card.pc-card > h3{row-gap:2.1px}
+html[data-uiskin="gemini-atelier"] .yach .badges{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .yach .badge{padding:7.4px 10.6px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .yach .badge.secret{gap:8.5px;padding-top:6.4px;padding-bottom:6.4px}
+html[data-uiskin="gemini-atelier"] .wr-grid.bd-empty .wr-empty{padding:6.4px 0}
+html[data-uiskin="gemini-atelier"] .lwindow td{padding-top:5.3px;padding-bottom:5.3px}
+html[data-uiskin="gemini-atelier"] .mx0-r{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mx0-s{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .yach .ya-sec{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yach .ya-sec > summary{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .yach .ya-bar{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .yach .ya-bar i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .yach .ya-sec > .badges{padding:0 10.6px 10.6px}
+html[data-uiskin="gemini-atelier"] .pg-grid{gap:14.8px}
+html[data-uiskin="gemini-atelier"] .st-top{gap:14.8px}
+@media (min-width: 1500px){html[data-uiskin="gemini-atelier"] #view-cards .card.has-cdprow{column-gap:19.1px}}
+html[data-uiskin="gemini-atelier"] #view-cards .cd-plus4{padding:0 2.1px}
+@media (min-width: 1500px){html[data-uiskin="gemini-atelier"] #view-cards .card.has-cdprow .cd-pcards{gap:6.4px}}
+@media (min-width: 1280px){html[data-uiskin="gemini-atelier"] #view-squad .card.room{column-gap:29.7px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-atelier"] #view-predict .cols.predtop > .stack:first-child{gap:14.8px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-atelier"] #view-predict .cols.predtop > .stack:first-child > .card:nth-child(3) .tg{gap:8.5px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-atelier"] #view-predict .cols.predtop > .stack:first-child > .card:nth-child(3) .tgr{gap:2.1px}}
+html[data-uiskin="gemini-atelier"] .pitch-cols .leaders.l6{gap:12.7px}
+html[data-uiskin="gemini-atelier"] .pitch-cols .leaders.l6 > .card.lead{padding:12.7px 14.8px 8.5px}
+html[data-uiskin="gemini-atelier"] .pitch-cols .leaders.l6 .lrow{padding:4.2px 0;gap:8.5px}
+html[data-uiskin="gemini-atelier"] .top .fbbtn{gap:6.4px;padding:6.4px 13.8px 6.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .fbbtn.fb-lift{gap:6.4px;padding:6.4px 13.8px 6.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .fb-pop{padding:12.7px 14.8px 12.7px;border-radius:21px;gap:9.5px}
+html[data-uiskin="gemini-atelier"] .fb-x{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .fb-kinds button{gap:5.3px;padding:7.4px 4.2px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .fb-pop textarea{padding:8.5px 10.6px;border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .fb-send{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .fb-send kbd{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .fb-ghost{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .fb-lead code{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .fb-done{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .bk-auto{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .bka-head code{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .bka-save{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .bka-row{gap:8.5px;padding:6.4px 8.5px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .bka-k{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .bka-b{border-radius:10.5px}
+@media (max-width: 1640px){html[data-uiskin="gemini-atelier"] .top .fbbtn{padding:6.4px 10.6px}}
+html[data-uiskin="gemini-atelier"] .pitch-side .leaders.lx{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .lx-b .lrow{gap:7.4px;padding:3.2px 0}
+html[data-uiskin="gemini-atelier"] .pitch-cols .pitch:not(.cardsmode){padding:17px 8.5px}
+html[data-uiskin="gemini-atelier"] .pitch-cols .pitch.cardsmode{gap:8.5px;padding:12.7px 8.5px}
+html[data-uiskin="gemini-atelier"] .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom{border-radius:0 0 12px 12px}
+html[data-uiskin="gemini-atelier"] .lx-b .lx-sw{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lx-menu{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lx-menu button{gap:10.6px;padding:5.3px 8.5px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lx-menu button.rs{border-radius:0 0 9px 9px}
+html[data-uiskin="gemini-atelier"] #ysk-shop .sd-eq{border-radius:21px}
+html[data-uiskin="gemini-atelier"] .pill-seg,
+html[data-uiskin="gemini-atelier"] .pill-seg button{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .segs button,
+html[data-uiskin="gemini-atelier"] .rvx-seasons button{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .gl-b{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .gl-top3{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lab-tabs button{padding:8.5px 17px}
+html[data-uiskin="gemini-atelier"] .lab-snap{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .lc-snap{border-radius:12px}
+html[data-uiskin="gemini-atelier"] #view-lab .ld-row{padding:3.2px 0}
+html[data-uiskin="gemini-atelier"] #view-lab .ld-row > b{padding:3.2px 8.5px}
+html[data-uiskin="gemini-atelier"] .mtc-subl .msl{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mtc-subl .tg{border-radius:9px}
+@media (min-width:1251px){html[data-uiskin="gemini-atelier"] .mtc-flowrow.one{gap:17px}}
+html[data-uiskin="gemini-atelier"] details.mk-fold>summary.mk-sh{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .card.mk-ctl{gap:14.8px;padding:10.6px 14.8px}
+html[data-uiskin="gemini-atelier"] #view-scout .kpis .kpi,
+html[data-uiskin="gemini-atelier"] #view-desk .kpis .kpi{column-gap:10.6px;padding-top:9.5px;padding-bottom:9.5px}
+html[data-uiskin="gemini-atelier"] .ht-k{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .ht-pl{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn){padding-left:9.5px;padding-right:9.5px}
+html[data-uiskin="gemini-atelier"] .top.tf3 #aiChip{padding-left:7.4px;padding-right:7.4px}
+html[data-uiskin="gemini-atelier"] .gmd-share{border-radius:12px}
+@media (min-width: 1251px){html[data-uiskin="gemini-atelier"] .mtc-flowrow.two.z5{gap:14.8px}}
+html[data-uiskin="gemini-atelier"] .mtc-flowrow.z5 .mxg-h{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .zt th{padding:0 2.1px 3.2px}
+html[data-uiskin="gemini-atelier"] .zt td{padding:2.7px 2.1px}
+html[data-uiskin="gemini-atelier"] .zt-pb{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .zt tr.sum td{padding-top:4.2px}
+html[data-uiskin="gemini-atelier"] .bc{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .bc .x i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ftc .k span{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .ftc .bt button{border-radius:10.5px;padding:6.4px}
+html[data-uiskin="gemini-atelier"] .ac-b{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .wr-bd .wr-cols.lone .st-watch .wr-tl{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .wr-bd .wr-cols.lone .wr-col.emp{padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .in-c .in-rows{column-gap:23.3px}
+@media (min-width:1280px){html[data-uiskin="gemini-atelier"] #view-squad .card.in-c{column-gap:23.3px}}
+@media (min-width:1280px){html[data-uiskin="gemini-atelier"] #view-squad .card.in-c .in-rows .in-inj{padding-top:2.1px}}
+html[data-uiskin="gemini-atelier"] .tsl .tsl-bar{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .tsl .tsl-bar i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .tsl .tsl-form i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .st-nav [data-stgo="lab"]{border-radius:0 0 13.5px 13.5px}
+html[data-uiskin="gemini-atelier"] .st-quick > .st-opt{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .st-quick .ns-themes{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .st-box .st-quick .ns-themes button{gap:8.5px;padding:6.4px 12.7px}
+html[data-uiskin="gemini-atelier"] .st-box .st-quick .ns-themes button i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .st-fold{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .st-fold > summary{gap:8.5px;padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .st-fold[open] > summary{border-radius:18px 18px 0 0}
+html[data-uiskin="gemini-atelier"] .st-fbody{padding:10.6px 12.7px 12.7px}
+html[data-uiskin="gemini-atelier"] .st-ovgrp{gap:8.5px;padding:10.6px 12.7px;border-radius:18px}
+html[data-uiskin="gemini-atelier"] .st-ovh{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .st-ovh span{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .st-ovh .ghost.sm{padding:4.2px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .st-ovr{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .st-box .ns-row.st-tog.st-mini{padding:6.4px 8.5px;gap:6.4px}
+html[data-uiskin="gemini-atelier"] .st-chips .ns-row.st-tog{padding:6.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .st-subsec{padding-top:10.6px}
+html[data-uiskin="gemini-atelier"] #st-tactic .st-fbody > .st-grid:first-child{gap:6.4px}
+html[data-uiskin="gemini-atelier"] #st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog{padding:6.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .fb-how{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .sc-subt button{padding:4.2px 11.7px}
+html[data-uiskin="gemini-atelier"] .sc-guide{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .lgb{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .lgb-rows{gap:4.2px 19.1px}
+html[data-uiskin="gemini-atelier"] .lgb-r .bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .sc-ans{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-ans0{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .sc-ans .chips,
+html[data-uiskin="gemini-atelier"] .sc-r2 .chips{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .sc-r2 .bar{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .sc-r2 .bar u{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .sc-hid button{padding:2.1px 10.6px}
+html[data-uiskin="gemini-atelier"] .tie-tag{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .co-tips li.co-top{padding-top:7.4px;padding-bottom:7.4px}
+html[data-uiskin="gemini-atelier"] #yg-noclub{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .gs{border-radius:15px}
+html[data-uiskin="gemini-atelier"] #main > #yg-crnew{border-radius:15px}
+html[data-uiskin="gemini-atelier"] #yg-crnew button{border-radius:12px;padding:3.2px 10.6px}
+html[data-uiskin="gemini-atelier"] #yg-crnew button.x{padding:2.1px 6.4px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.ovf-capln{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .ov-fan .fc-m.ovf-capln .fc-bd.cap{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .mtc-review.cr .cr-pls.cr-cols{column-gap:10.6px}
+html[data-uiskin="gemini-atelier"] .cr-pair.sw{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .md-go6{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .mfl.mfl-none{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .gs-mid .gb{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .gs-mid .gb.thin{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .gs-mid .gm-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] .gs-mid .gm-chip{gap:6.4px;padding:1px 6.4px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .gs.gs-live .gn{border-radius:9px}
+html[data-uiskin="gemini-atelier"] #ovFan .ovf-grip{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .co-toast > .co-x{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .who-box .who-list .bf-inj{border-radius:15px}
+html[data-uiskin="gemini-atelier"] .who-box .who-list .bf-inj .who-pos{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al{gap:8.5px!important;padding:0 10.6px!important;border-radius:12px!important}
+html[data-uiskin="gemini-atelier"] #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > div{gap:7.4px!important}
+html[data-uiskin="gemini-atelier"] #ovFan .ov-fan .ovf-rl .fc-m.don{border-radius:13.5px!important}
+html[data-uiskin="gemini-atelier"] #ovFan .ov-fan .ovf-rl .fc-m.subm{border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6sidec{gap:6.4px;padding:10.6px 0 0}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c{border-radius:15px;padding:8.5px 9.5px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-nx{column-gap:6.4px;row-gap:2.1px}
+html[data-uiskin="gemini-atelier"] #v6sidec .ths{border-radius:15px;padding:8.5px 9.5px}
+html[data-uiskin="gemini-atelier"] #v6sidec .ths-h{gap:4.2px}
+html[data-uiskin="gemini-atelier"] #v6sidec .th-g{border-radius:6px}
+html[data-uiskin="gemini-atelier"] #v6sidec .th-g i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] #v6sidec .ths-l{gap:4.2px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-rkl{gap:6.4px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-fm{gap:3.2px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-fm i{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-wlg{gap:4.2px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-wlg span{padding:3.2px 0;border-radius:9px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-bar{border-radius:3px}
+html[data-uiskin="gemini-atelier"] #v6sidec .v6c-bar u{border-radius:3px}
+@media (max-height:800px){html[data-uiskin="gemini-atelier"] #v6sidec .v6c-bd{gap:6.4px}}
+@media (max-height:700px){html[data-uiskin="gemini-atelier"] #v6sidec .v6c-bd{padding:6.4px 9.5px}}
+html[data-uiskin="gemini-atelier"] body.v6.v6mini #v6sidec .v6c{padding:6.4px 2.1px}
+@media (max-width:1150px){html[data-uiskin="gemini-atelier"] body.v6 #v6sidec .v6c{padding:6.4px 2.1px}}
+html[data-uiskin="gemini-atelier"] body.v6 .sf-line.v6l .sf-mb > span{padding:4.2px 5.3px 5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 .sf-wdl2{gap:2.1px;border-radius:6px}
+html[data-uiskin="gemini-atelier"] body.v6 .sf-tile > span{padding:5.3px 5.3px 6.4px;gap:4.2px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-sides .tsl-bot{row-gap:4.2px}
+html[data-uiskin="gemini-atelier"] .gm-race.full .gr-sw button{padding:3.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .gm-race.full .gr-top{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .dk-ltab{gap:4.2px}
+html[data-uiskin="gemini-atelier"] .dk-ltab button{padding:4.2px 14.8px}
+html[data-uiskin="gemini-atelier"] .dk-pair > .dk-card{padding:12.7px 12.7px}
+html[data-uiskin="gemini-atelier"] .dk-pair .dk-card .mtc-bar.sp{padding:3.2px 0 4.2px;row-gap:3.2px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-wx .td-wxr.sf-wx > span{padding:7.4px 0 6.4px !important}
+html[data-uiskin="gemini-atelier"] body.v6 .td-wx .td-wxr.sf-wx{gap:6.4px !important}
+html[data-uiskin="gemini-atelier"] .cr6{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .cr6.open{border-radius:9px 9px 0 0}
+html[data-uiskin="gemini-atelier"] .cr6 .n i.c{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .cr6 .n small.io{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .cr6 .cr-rt{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .cr6x{border-radius:0 0 9px 9px}
+html[data-uiskin="gemini-atelier"] .gm-race .gm-rr .gr-wdl .wdb{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .nt-add select[data-ntwhen]{border-radius:13.5px}
+html[data-uiskin="gemini-atelier"] .nxw-t th{padding:3.2px 6.4px}
+html[data-uiskin="gemini-atelier"] .nxw-t td{padding:4.2px 6.4px}
+html[data-uiskin="gemini-atelier"] .gs.gs-live.gt{border-radius:0 0 12px 12px}
+html[data-uiskin="gemini-atelier"] .gt .gt-tab{gap:2.1px}
+html[data-uiskin="gemini-atelier"] .gt.pin .gt-tab{padding-top:6.4px}
+html[data-uiskin="gemini-atelier"] .gt .gt-side{gap:4.2px;padding:5.3px 12.7px 5.3px 0}
+html[data-uiskin="gemini-atelier"] .gt .gt-sp i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gt .gt-tb>span{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gt .gt-fm i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .gt .gt-yc i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-sp i{border-radius:3px 3px 0 0}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-dots i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-card{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-bar p{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-gauge{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-gauge i{border-radius:6px}
+html[data-uiskin="gemini-atelier"] .gt .gt-g .nx-tm i{border-radius:3px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-on .gs:not(.gs-live){border-radius:0 0 12px 12px}
+html[data-uiskin="gemini-atelier"] .st-gsx{gap:8.5px;padding:6.4px 8.5px}
+html[data-uiskin="gemini-atelier"] .st-gsx .seg{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .st-gsx .seg button{padding:5.3px 10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .pf-on > .pf > .pf-grip{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] .mx-p .mx-f .mx-pos{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .miles-card.cd-one .mile{gap:10.6px;padding:7.4px 10.6px}
+html[data-uiskin="gemini-atelier"] .miles-card.cd-one .cd-c{padding:1px 6.4px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .gn-deal .gn-v{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt.pin .gt-tab{padding-top:3.2px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt .gt-side{padding:2.1px 12.7px 2.1px 0;gap:2.1px}
+html[data-uiskin="gemini-atelier"] .wd-strip{border-radius:18px}
+html[data-uiskin="gemini-atelier"] .wd-btn{padding:5.3px 12.7px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .wd-f select{border-radius:12px}
+html[data-uiskin="gemini-atelier"] .wd-scope button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] details.card.dk-diag > summary{padding:2.1px 0}
+html[data-uiskin="gemini-atelier"] .gt.gbc .gt-tab{padding:0 0 4.2px 12.7px}
+html[data-uiskin="gemini-atelier"] .gt.gbc .gt-side{padding-bottom:8.5px}
+html[data-uiskin="gemini-atelier"] .gt.gbc.nar .gt-tab{padding-left:9.5px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt.gbc .gt-tab{padding-left:10.6px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt.gbc .gt-side{padding-bottom:5.3px}
+html[data-uiskin="gemini-atelier"] .gt.gbc .gt-side{padding-left:14.8px;padding-right:14.8px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt.gbc .gt-side{padding-left:14.8px;padding-right:14.8px}
+html[data-uiskin="gemini-atelier"] .gt.gbc .gt-tab{padding:0 17px 3.2px 14.8px;gap:3.2px}
+html[data-uiskin="gemini-atelier"] .gt.gbc.nar .gt-tab{padding-left:10.6px;padding-right:15.9px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-slim .gt.gbc .gt-tab{padding-left:10.6px;padding-right:15.9px}
+html[data-uiskin="gemini-atelier"] .gsroot.gt-on .gs.gl:not(.gs-live){border-radius:12px!important}
+html[data-uiskin="gemini-atelier"] .gm-race.full .gm-rr{border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] .gm-race .gr-lv{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .lg-ban .lg-obj u{border-radius:6px}
+html[data-uiskin="gemini-atelier"] #view-now .ltable table td{padding-top:5.3px;padding-bottom:5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 #sbSlim .sbh-co{padding-right:42.4px}
+html[data-uiskin="gemini-atelier"] .lgb-rows{gap:8.5px 29.7px}
+html[data-uiskin="gemini-atelier"] .lgb-r .bar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .lgb-r .bar em{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] .motm-side.ms3{gap:8.5px}
+html[data-uiskin="gemini-atelier"] .motm-side.ms3 > span{gap:2.1px 8.5px;padding:8.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .motm-side.ms3 em.r{padding:2.1px 7.4px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .nx-card h3 .xl-sel{padding:3.2px 6.4px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] .lead .lrow.rk{gap:10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .kpi{border-radius:6px}
+html[data-uiskin="gemini-atelier"] body.v6 .badge{border-radius:6px}
+html[data-uiskin="gemini-atelier"] body.v6 .ch-pick{border-radius:9px}
+html[data-uiskin="gemini-atelier"] body.v6 .mode{border-radius:6px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6rooms .sub.on{border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6 .yach-card .sh-g{column-gap:14.8px}
+@media (min-width: 1280px){html[data-uiskin="gemini-atelier"] body.v6 #view-matches.on{column-gap:14.8px}}
+html[data-uiskin="gemini-atelier"] body.v6 .dk-pitch{padding-bottom:42.4px !important}
+html[data-uiskin="gemini-atelier"] .need1{border-radius:15px}
+html[data-uiskin="gemini-atelier"] body.v6 .preview .pv-fj{padding-top:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 [id^="view-"] button.primary{padding:7.4px 14.8px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 [id^="view-"] button.ghost{border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 #soundBtn{padding:6.4px 9.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .ltable .tfold-btn{padding:7.4px 27.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 .v6news .v6n-tempo{gap:2.1px;padding-left:10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .v6news .v6n-tempo button{padding:3.2px 9.5px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .v6news .v6n-tempo button.v6n-x{padding:3.2px 6.4px}
+html[data-uiskin="gemini-atelier"] body.v6.ycw-dock #v6bar{padding-right:318px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .card.hfold > h3{gap:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .card.hfold .hf-btn{padding:2.1px 10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-where{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-tg{padding:1px 6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-jump{border-radius:9px;padding:1px 7.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-pgrp{gap:8.5px 14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-pg{gap:3.2px}
+html[data-uiskin="gemini-atelier"] body.v6 .bf-pi{padding-left:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-wxr.has-tl{gap:8.5px !important}
+html[data-uiskin="gemini-atelier"] body.v6 .td-tl{gap:6.4px;padding:4.2px 10.6px 2.1px 2.1px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-tl .tl-m.tc{border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-tl .tl-now{border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6 .td-tl .tl-tip{padding:3.2px 8.5px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] .bm-memo input{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .bm-edit,
+html[data-uiskin="gemini-atelier"] .bm-save{border-radius:9px}
+html[data-uiskin="gemini-atelier"] body.v6 .gx-seg{gap:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .gx-seg>button[data-gx]{gap:2.1px;padding:9.5px 17px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] body.v6 .gx-v.gx-next,
+html[data-uiskin="gemini-atelier"] body.v6 .gx-cols{gap:14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 .gx-col{gap:14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 .tw-box,
+html[data-uiskin="gemini-atelier"] body.v6 .diag-box,
+html[data-uiskin="gemini-atelier"] body.v6 .pms,
+html[data-uiskin="gemini-atelier"] body.v6 .pn-box,
+html[data-uiskin="gemini-atelier"] body.v6 .fm-box,
+html[data-uiskin="gemini-atelier"] body.v6 .yf-box{border-radius:18px!important}
+html[data-uiskin="gemini-atelier"] body.v6 .tw-x,
+html[data-uiskin="gemini-atelier"] body.v6 .diag-x{border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-tl6{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-tl6 .mtc-tile{padding:6.4px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-matches .gx-ft .sbh-main{padding:4.2px 0!important}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-gh{padding:8.5px 2.1px 5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-gr{gap:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-cd{border-radius:12px;padding:8.5px 9.5px 6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-t{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-p{gap:6.4px;border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-1{padding:0 5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 .t3box .t3-warn{gap:6.4px 17px;border-radius:12px;padding:8.5px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 .md-go6{padding:8.5px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{padding-top:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-squad .pitch-side .lr-r{row-gap:2.1px}
+html[data-uiskin="gemini-atelier"] body.v6 .ytabs.y5 button{padding:8.5px 14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 .ytabs.y5s{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .ytabs.y5s button{padding:5.3px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6:not(.hts-on) #sbSlim .sbh-sc{gap:17px!important}
+html[data-uiskin="gemini-atelier"] body.v6:not(.hts-on) #sbSlim .sbh-main{gap:21.2px!important}
+html[data-uiskin="gemini-atelier"] body.v6.hts-on .hts-a{padding:10.6px 14.8px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6morep{gap:4.2px!important;padding:6.4px!important}
+html[data-uiskin="gemini-atelier"] body.v6 #v6morep>#yqNav{gap:4.2px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6morep>#yqNav button{gap:4.2px;padding:5.3px 8.5px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6morep button{padding:5.3px 8.5px!important}
+html[data-uiskin="gemini-atelier"] body.v6:not(.hts-on) #sbSlim .sbh-st{padding-top:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6:not(.hts-on) #sbSlim .sbh-co{padding:6.4px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 .u21-row{padding:8.5px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] body.v6 .u21-row summary{gap:10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .u21-row p.u21-ft{gap:12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 .u21-row p.u21-ft button{padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bhd{gap:12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bhd b.h{padding-left:7.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bhd b.a{padding-right:7.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .dk-xgl{gap:10.6px;padding:6.4px 10.6px;border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6alerts{gap:12.7px;padding:9.5px 14.8px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] body.v6:not(.sbhero) #view-game .dk-src[hidden]{gap:14.8px}
+html[data-uiskin="gemini-atelier"] body.v6:not(.sbhero) #view-game .dk-src > div{border-radius:18px;padding:14.8px 17px}
+html[data-uiskin="gemini-atelier"] .ltable .ltxg{gap:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] .ltable .ltxg-btn{padding:3.2px 10.6px;border-radius:10.5px}
+html[data-uiskin="gemini-atelier"] body.v6 #ys-check .ys-fold{padding:9.5px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6 .st-nav button{padding:8.5px 10.6px}
+html[data-uiskin="gemini-atelier"] .st-capc{border-radius:18px;padding:12.7px 14.8px}
+html[data-uiskin="gemini-atelier"] .st-capg{gap:10.6px}
+html[data-uiskin="gemini-atelier"] .st-capg button{gap:2.1px;padding:8.5px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] .st-capg .cv{border-radius:9px}
+html[data-uiskin="gemini-atelier"] .st-capg .cv .ch u{border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bar.sp{column-gap:8.5px;row-gap:5.3px;padding:6.4px 0 8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bar.sp .spb{gap:2.1px;border-radius:6px}
+html[data-uiskin="gemini-atelier"] body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2.1px 0 4.2px;row-gap:3.2px}
+@media (min-width: 1440px){html[data-uiskin="gemini-atelier"] body.v6 #view-predict.on{column-gap:14.8px}}
+@media (min-width: 1280px){html[data-uiskin="gemini-atelier"] body.v6 .d10-bu .d10g-l{column-gap:17px}}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span{padding:10.6px 0 9.5px !important}
+html[data-uiskin="gemini-atelier"] body.v6 .tsl .tsl-lv{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .today .tg-riv .rr-r{column-gap:7.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .st-top .jxc .bigm>div{padding:7.4px 9.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .st-top .jxc .in-tab td{padding:4.2px 3.2px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-predict .pv6-me .outlook{gap:14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-predict .ypl-wis .ypl-wr{padding:4.2px 0}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-lg{gap:4.2px 14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-lg span{gap:5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-lg i{border-radius:4.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-r{gap:8.5px;padding:3.2px 4.2px;border-radius:9px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-r .team{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-bar{border-radius:7.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-bar s{padding-left:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 .pv6-bars .pb-bar s.zf-down{padding:0 6.4px 0 0}
+@media (max-width: 1439px){html[data-uiskin="gemini-atelier"] body.v6 #view-predict .pv6a > .stack{column-gap:12.7px}}
+html[data-uiskin="gemini-atelier"] .lf-b i{border-radius:6px 6px 0 0}
+html[data-uiskin="gemini-atelier"] .lf-t{border-radius:12px}
+html[data-uiskin="gemini-atelier"] body.v6 .tw-fold > summary{gap:10.6px;padding:2.1px 0}
+html[data-uiskin="gemini-atelier"] body.v6 .miles-card .cd-x > summary{padding:4.2px 0}
+html[data-uiskin="gemini-atelier"] body.v6 #v6alerts .nf-chips{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6alerts .nf-chip{gap:6.4px;padding:4.2px 10.6px}
+html[data-uiskin="gemini-atelier"] body.v6 #v6alerts button.nf-c{padding:4.2px 2.1px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp > .nb-todo{padding-top:9.5px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp > .gl-top3{gap:4.2px 14.8px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp > .gl-top3 h4{gap:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp > .gl-top3 .gl-t{gap:5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .bf-rows{gap:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .bf-row{gap:6.4px 6.4px;padding:10.6px 12.7px;border-radius:15px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .bf-row > .bf-where{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .bf-row > .bf-v{gap:5.3px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra{gap:10.6px;padding:4.2px 2.1px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3{gap:4.2px;padding:8.5px 0 0}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t{gap:6.4px}
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .td-chip,
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .tn-c{padding:3.2px 8.5px}
+html[data-uiskin="gemini-atelier"] body.v6.yl .card{padding:0 12.7px 10.6px}
+html[data-uiskin="gemini-atelier"] body.v6.yl .card > h3:first-child,
+html[data-uiskin="gemini-atelier"] body.v6.yl .card > h4:first-child{padding:7.4px 12.7px}
+html[data-uiskin="gemini-atelier"] body.v6.yl .kpi{padding:8.5px 12.7px;border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6.yl .badge,
+html[data-uiskin="gemini-atelier"] body.v6.yl .ch-pick,
+html[data-uiskin="gemini-atelier"] body.v6.yl .mode,
+html[data-uiskin="gemini-atelier"] body.v6.yl .side{border-radius:3px}
+html[data-uiskin="gemini-atelier"] body.v6.yl table td{padding-top:4.2px;padding-bottom:4.2px}
+html[data-uiskin="gemini-atelier"] body.v6.yl #v6rooms .sub.on{border-radius:3px}
+/* skin.css */
+html[data-uiskin="gemini-atelier"]{
+  --uitex-mesh: url("data:image/webp;base64,UklGRtQBAABXRUJQVlA4IMgBAABwFwCdASpAAcgAPnk8nEskoyKioCgAkA8JaW7eUAjs/YV1ySpj3M+QBPYB8jR+iOsmuWntk7iAUYVNre8BBcYbzawOmAlauJsojePSlg/kvimbbS0baGQSygv1QbHXOQNGRHUwNCHWZ8vZvOi4SVE8j0sTlBFBBG+sqixvBbSHvS9expEP8WJ1qUM2ZRGOWwNCYYBHpN9K0u1nt0jiRP3SltEBMMpQISNU5uS6JBxI4XIyDc4S8KGEfvMqOiJzw5FHvZIAAP73Wd/kdwh3aB1mo2NTMor0c7oWjKQtF1HQ0y+/MTYs1+dw/kAgP8aIhua4AGdpQ8o5nQPtUE7SbhG0RAZMAbgKytcl4G/RFqkPPSBqeLmUAI9b+3nvPnrSwNM5DfqK8bMvchvkozZ3VCU3bjEfKcGvDaVpGVkn2Fsced20uHn9PFt+44eRc0bjv5cgzUid+11Y0A7aT6egMGU780UAu60F6xnZvj2VHUchdmZcfaNvU/QMnJr32zURI4EMhezMSVyJu6QMNSCGJnsaSC7+jpSfeMS6GBNKBoLVuwxNucbp2naFtjV1FwNllzfNp5xyyTgAFdsTzqXFblvryAki1RmbwAA=");
+}
+
+html[data-uiskin="gemini-atelier"]{ --ga-turf: #162438; --ga-stripe: #1c2d46; --ga-mark: #c7d2fe; }
+html[data-uiskin="gemini-atelier"]:not([data-theme="light"]) #main{
+  background-image: linear-gradient(180deg, rgba(12, 13, 20, .72), rgba(12, 13, 20, .93)), var(--uitex-mesh);
+  background-size: cover;
+  background-attachment: fixed;
+}
+html[data-uiskin="gemini-atelier"] body.v6 header.top{
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] body.v6 header.top button,
+html[data-uiskin="gemini-atelier"] body.v6 header.top .date,
+html[data-uiskin="gemini-atelier"] body.v6 header.top .live-dot{ border-radius: 999px; }
+html[data-uiskin="gemini-atelier"] body.v6 aside.side{
+  background: var(--bg2);
+  border-inline-end: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] body.v6 #v6rooms .sub{ border-radius: 999px; }
+html[data-uiskin="gemini-atelier"] body.v6 #v6rooms .sub.on{
+  background: color-mix(in srgb, var(--acc) 18%, var(--soft));
+  color: var(--acc);
+  font-weight: 800;
+  box-shadow: none;
+}
+html[data-uiskin="gemini-atelier"] body.v6 #v6bar{ gap: 8px; padding-block: 6px; border-bottom: 0; }
+html[data-uiskin="gemini-atelier"] body.v6 #v6bar > button{ border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+html[data-uiskin="gemini-atelier"] body.v6 #v6bar > button.on:not(.v6q){ background: var(--acc); color: var(--on-acc, #ffffff); border-color: var(--acc); font-weight: 750; }
+html[data-uiskin="gemini-atelier"] body.v6 .seg,
+html[data-uiskin="gemini-atelier"] body.v6 .seg > button{ border-radius: 999px; }
+html[data-uiskin="gemini-atelier"] body.v6 .view .card:not(.paper),
+html[data-uiskin="gemini-atelier"] body.v6 .dk-card{
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 26px -16px rgba(0, 0, 0, .45);
+}
+html[data-uiskin="gemini-atelier"] body.v6 .view .card:not(.paper) > h3{
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  font-weight: 750;
+}
+html[data-uiskin="gemini-atelier"] body.v6 .view .kpi{
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] .tl-wrap .tl-pitch,
+html[data-uiskin="gemini-atelier"] .vz-card .vz-row .vz-p,
+html[data-uiskin="gemini-atelier"] .vz-lab .vz-p,
+html[data-uiskin="gemini-atelier"] .vz-sg .vz-p{
+  background: repeating-linear-gradient(180deg, var(--ga-turf) 0 10%, var(--ga-stripe) 10% 20%);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] .ypt-lines .ypt-stripe{ fill: var(--ga-turf); }
+html[data-uiskin="gemini-atelier"] .ypt-lines .ypt-stripe.o{ fill: var(--ga-stripe); }
+html[data-uiskin="gemini-atelier"] .ypt-lines .ypt-ln{ stroke: var(--ga-mark); }
+
+
+
+
+
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-head h2,
+html[data-uiskin="gemini-atelier"] .st-box .st-sh h3{ overflow-wrap: anywhere; }
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-head > div,
+html[data-uiskin="gemini-atelier"] .st-ol{ min-width: 0; }
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-tabs{
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  padding-block: 4px;
+}
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-grid b,
+html[data-uiskin="gemini-atelier"] .view table td,
+html[data-uiskin="gemini-atelier"] .view table th,
+html[data-uiskin="gemini-atelier"] .view .kpi,
+html[data-uiskin="gemini-atelier"] .view .ltable{ font-variant-numeric: tabular-nums; }
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-grid > div:nth-child(4):last-child,
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-grid > div:nth-child(4):nth-last-child(2),
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-grid > div:nth-child(5):last-child{
+  grid-column: 1 / -1;
+}
+html[data-uiskin="gemini-atelier"] .drawer-card .pd-grid .ten-tip{
+  display: block;
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .tsl svg{ margin-bottom: 6px; }
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .today .tg-riv .rr-r{ gap: 6px; }
+html[data-uiskin="gemini-atelier"] body.v6 #view-now .ltable tr.mine > td:first-child{ box-shadow: inset 3px 0 0 var(--acc); }
+
+
+html[data-uiskin="gemini-atelier"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+}
+html[data-uiskin="gemini-atelier"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-clk{
+  background: var(--acc);
+  color: var(--on-acc, #08120e);
+  font-weight: 800;
+}
+html[data-uiskin="gemini-atelier"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.ht .sbh-clk{
+  background: var(--warn);
+  color: #141008;
+}
+html[data-uiskin="gemini-atelier"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co{
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bar.sp > em{
+  color: var(--ink);
+  font-weight: 600;
+}
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-bar.sp .spb{ height: 6px; }
+html[data-uiskin="gemini-atelier"] body.v6 .ht-box,
+html[data-uiskin="gemini-atelier"] body.v6 .hts,
+html[data-uiskin="gemini-atelier"] body.v6 .htc,
+html[data-uiskin="gemini-atelier"] body.v6 .mtc-review.cr{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+
+
+html[data-uiskin="gemini-atelier"] .drawer-card,
+html[data-uiskin="gemini-atelier"] .st-box,
+html[data-uiskin="gemini-atelier"] .yf-box,
+html[data-uiskin="gemini-atelier"] .tw-box,
+html[data-uiskin="gemini-atelier"] .pn-box,
+html[data-uiskin="gemini-atelier"] .fb-pop,
+html[data-uiskin="gemini-atelier"] .overlay-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .38);
+}
+html[data-uiskin="gemini-atelier"] .st-box .st-nav{ background: var(--bg2); border-inline-end: 1px solid var(--line); }
+html[data-uiskin="gemini-atelier"] .st-box .st-nav button.on{
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 750;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+html[data-uiskin="gemini-atelier"] .yf-box .yf-q{ background: var(--bg2); border-bottom: 1px solid var(--line); }
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it{ min-height: 40px; }
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it.on{
+  background: var(--acc);
+  color: var(--on-acc, #0a1014);
+}
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it.on .yf-t b,
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it.on .yf-t small,
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it.on .yf-go{ color: var(--on-acc, #0a1014); }
+html[data-uiskin="gemini-atelier"] .yf-box .yf-it.on mark{ background: var(--panel); color: var(--ink); }
+html[data-uiskin="gemini-atelier"] #toasts .toast{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+html[data-uiskin="gemini-atelier"] #ftip{
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+
+html[data-uiskin="gemini-atelier"] body.mini #view-mini .card,
+html[data-uiskin="gemini-atelier"] body.mini #view-mini .mini-sec{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+html[data-uiskin="gemini-atelier"] body.mini #view-mini .mnl-tabs button.on{
+  box-shadow: inset 0 -2px 0 var(--acc);
+  color: var(--ink);
+  font-weight: 700;
+}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot{
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot .ovf-h,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot .ov-strip{
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"].overlay #ovRoot .ov-st b,
+html[data-uiskin="gemini-atelier"].overlay #ovRoot .ov-tag{ font-variant-numeric: tabular-nums; }
+
+
+html[data-uiskin="gemini-atelier"] header.top button:focus-visible,
+html[data-uiskin="gemini-atelier"] aside.side button:focus-visible,
+html[data-uiskin="gemini-atelier"] #v6bar button:focus-visible,
+html[data-uiskin="gemini-atelier"] #v6sub button:focus-visible,
+html[data-uiskin="gemini-atelier"] .drawer-card button:focus-visible,
+html[data-uiskin="gemini-atelier"] .st-box button:focus-visible,
+html[data-uiskin="gemini-atelier"] .yf-box button:focus-visible,
+html[data-uiskin="gemini-atelier"] .tw-box button:focus-visible,
+html[data-uiskin="gemini-atelier"] .overlay-card button:focus-visible{
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+
+html[data-uiskin="gemini-atelier"] #gm-stage{
+  margin: 0 0 12px;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--ink);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-top{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kicker{
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--acc);
+  margin-bottom: 2px;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-title{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-sub{
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kpis{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kpi{
+  padding: 6px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-width: 78px;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kpi small{
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kpi b{
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-strip{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-lbl{
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+html[data-uiskin="gemini-atelier"] #gm-stage button.gms-pill{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-uiskin="gemini-atelier"]:not(.yg-live) #gm-stage button.gms-pill:hover{
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, var(--soft));
+}
+html[data-uiskin="gemini-atelier"] #gm-stage button.gms-pill.warn{
+  border-color: var(--warn);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage button.gms-pill.bad{
+  border-color: var(--bad);
+}
+html[data-uiskin="gemini-atelier"] #gm-stage button.gms-pill em{
+  font-style: normal;
+  color: var(--muted);
+}
+
+html[data-uiskin="gemini-atelier"] #gm-stage button.gms-pill,
+html[data-uiskin="gemini-atelier"] #gm-stage .gms-kpi{ border-radius: 999px; padding-inline: 14px; }
+html[data-uiskin="gemini-atelier"] #ysk-shop{--uic0_10_2:initial;--uic0_12_2:initial;--uic0_13_2:initial;--uic0_13_2r:initial;--uic0_14_2:initial;--uic0_14_2r:initial;--uic0_15_2:initial;--uic0_15_2r:initial;--uic0_16_1:initial;--uic0_17_0:initial;--uic0_17_1:initial;--uic0_18_0:initial;--uic0_5_0:initial;--uic0_6_1:initial;--uic0_8_1:initial;--uic0_9_1:initial;--uic0_9_2:initial;--uic10_10_1:initial;--uic10_10_2:initial;--uic10_11_2:initial;--uic10_11_2r:initial;--uic10_12_2:initial;--uic10_12_2r:initial;--uic10_13_1:initial;--uic10_13_2:initial;--uic10_13_2r:initial;--uic10_14_1:initial;--uic10_14_1r:initial;--uic10_14_2:initial;--uic10_14_2r:initial;--uic10_15_1:initial;--uic10_15_1r:initial;--uic10_15_2:initial;--uic10_15_2r:initial;--uic10_16_1:initial;--uic10_16_1r:initial;--uic10_17_1:initial;--uic10_18_0:initial;--uic10_4_0:initial;--uic10_4_1:initial;--uic10_5_0:initial;--uic10_5_1:initial;--uic10_6_1:initial;--uic10_7_1:initial;--uic10_8_1:initial;--uic10_8_2:initial;--uic10_9_1:initial;--uic10_9_2:initial;--uic11_10_2:initial;--uic11_13_2:initial;--uic11_13_2r:initial;--uic11_14_2:initial;--uic11_14_2r:initial;--uic11_15_1:initial;--uic11_15_2:initial;--uic11_15_2r:initial;--uic11_17_1:initial;--uic11_17_1r:initial;--uic11_18_0:initial;--uic11_18_0r:initial;--uic11_8_1:initial;--uic11_9_2:initial;--uic1_10_1:initial;--uic1_10_2:initial;--uic1_10_2r:initial;--uic1_11_1:initial;--uic1_11_2:initial;--uic1_12_2:initial;--uic1_12_2r:initial;--uic1_13_2:initial;--uic1_13_2r:initial;--uic1_14_1:initial;--uic1_14_2:initial;--uic1_14_2r:initial;--uic1_15_1:initial;--uic1_15_1r:initial;--uic1_15_2:initial;--uic1_16_1:initial;--uic1_16_1r:initial;--uic1_17_1:initial;--uic1_18_0:initial;--uic1_5_0:initial;--uic1_5_1:initial;--uic1_6_1:initial;--uic1_7_1:initial;--uic1_8_1:initial;--uic1_8_1r:initial;--uic1_9_1:initial;--uic1_9_1r:initial;--uic1_9_2:initial;--uic2_10_0:initial;--uic2_10_1:initial;--uic2_10_1r:initial;--uic2_11_1:initial;--uic2_11_1r:initial;--uic2_12_1:initial;--uic2_13_1:initial;--uic2_14_1:initial;--uic2_14_1r:initial;--uic2_14_2:initial;--uic2_14_2r:initial;--uic2_15_1:initial;--uic2_15_1r:initial;--uic2_15_2:initial;--uic2_15_2r:initial;--uic2_16_1:initial;--uic2_16_1r:initial;--uic2_16_2:initial;--uic2_16_2r:initial;--uic2_17_0:initial;--uic2_17_1:initial;--uic2_18_0:initial;--uic2_6_0:initial;--uic2_6_0r:initial;--uic2_7_0:initial;--uic2_8_0:initial;--uic2_8_1:initial;--uic2_9_0:initial;--uic2_9_1:initial;--uic3_10_0:initial;--uic3_10_1:initial;--uic3_11_0:initial;--uic3_11_1:initial;--uic3_12_1:initial;--uic3_13_1:initial;--uic3_13_1r:initial;--uic3_14_0:initial;--uic3_14_1:initial;--uic3_15_0:initial;--uic3_15_1:initial;--uic3_15_1r:initial;--uic3_16_0:initial;--uic3_16_1:initial;--uic3_16_1r:initial;--uic3_16_2:initial;--uic3_16_2r:initial;--uic3_17_0:initial;--uic3_17_1:initial;--uic3_17_1r:initial;--uic3_17_2:initial;--uic3_17_2r:initial;--uic3_18_0:initial;--uic3_18_0r:initial;--uic3_18_1:initial;--uic3_18_1r:initial;--uic3_18_2:initial;--uic3_18_2r:initial;--uic3_19_0:initial;--uic3_19_0r:initial;--uic3_19_1:initial;--uic3_19_1r:initial;--uic3_19_2:initial;--uic3_6_0:initial;--uic3_7_0:initial;--uic3_7_0r:initial;--uic3_8_0:initial;--uic3_9_0:initial;--uic3_9_1:initial;--uic4_10_1:initial;--uic4_11_1:initial;--uic4_12_1:initial;--uic4_13_2:initial;--uic4_14_2:initial;--uic4_15_1:initial;--uic4_15_2:initial;--uic4_15_2r:initial;--uic4_16_1:initial;--uic4_16_1r:initial;--uic4_16_2:initial;--uic4_16_2r:initial;--uic4_17_2:initial;--uic4_18_1:initial;--uic4_19_1:initial;--uic4_19_2:initial;--uic4_19_2r:initial;--uic4_9_1:initial;--uic5_10_1:initial;--uic5_10_1r:initial;--uic5_11_1:initial;--uic5_11_1r:initial;--uic5_12_1:initial;--uic5_12_1r:initial;--uic5_13_1:initial;--uic5_13_1r:initial;--uic5_13_2:initial;--uic5_13_2r:initial;--uic5_14_1:initial;--uic5_14_1r:initial;--uic5_14_2:initial;--uic5_14_2r:initial;--uic5_15_1:initial;--uic5_15_1r:initial;--uic5_15_2:initial;--uic5_15_2r:initial;--uic5_16_1:initial;--uic5_16_2:initial;--uic5_16_2r:initial;--uic5_17_1:initial;--uic5_17_1r:initial;--uic5_17_2:initial;--uic5_18_0:initial;--uic5_18_1:initial;--uic5_18_2:initial;--uic5_18_2r:initial;--uic5_19_1:initial;--uic5_5_0:initial;--uic5_6_0:initial;--uic5_7_0:initial;--uic5_8_0:initial;--uic5_8_0r:initial;--uic5_8_1:initial;--uic5_9_0:initial;--uic5_9_1:initial;--uic5_9_1r:initial;--uic6_10_1:initial;--uic6_12_1:initial;--uic6_14_1:initial;--uic6_16_1:initial;--uic6_16_1r:initial;--uic6_17_1:initial;--uic6_17_1r:initial;--uic6_18_1:initial;--uic7_10_1:initial;--uic7_10_1r:initial;--uic7_11_0:initial;--uic7_11_1:initial;--uic7_12_1:initial;--uic7_14_1:initial;--uic7_16_1:initial;--uic7_16_1r:initial;--uic7_17_1:initial;--uic7_17_1r:initial;--uic7_18_0:initial;--uic7_18_0r:initial;--uic8_10_1:initial;--uic8_10_1r:initial;--uic8_11_1:initial;--uic8_12_1:initial;--uic8_13_1:initial;--uic8_13_1r:initial;--uic8_14_1:initial;--uic8_14_1r:initial;--uic8_14_2:initial;--uic8_15_1:initial;--uic8_15_1r:initial;--uic8_16_1:initial;--uic8_16_1r:initial;--uic8_17_1:initial;--uic8_17_1r:initial;--uic8_6_0:initial;--uic8_8_0:initial;--uic8_8_1:initial;--uic8_9_1:initial;--uic9_10_1:initial;--uic9_10_2:initial;--uic9_10_2r:initial;--uic9_11_2:initial;--uic9_11_2r:initial;--uic9_12_1:initial;--uic9_12_1r:initial;--uic9_12_2:initial;--uic9_12_2r:initial;--uic9_13_1:initial;--uic9_13_1r:initial;--uic9_13_2:initial;--uic9_13_2r:initial;--uic9_14_1:initial;--uic9_14_1r:initial;--uic9_15_1:initial;--uic9_15_1r:initial;--uic9_16_1:initial;--uic9_17_0:initial;--uic9_17_0r:initial;--uic9_4_0:initial;--uic9_5_0:initial;--uic9_5_0r:initial;--uic9_5_1:initial;--uic9_6_0:initial;--uic9_6_1:initial;--uic9_6_1r:initial;--uic9_7_0:initial;--uic9_7_1:initial;--uic9_7_2:initial;--uic9_8_0:initial;--uic9_8_1:initial;--uic9_8_2:initial;--uic9_9_0:initial;--uic9_9_1:initial;--uic9_9_2:initial;--uin10:initial;--uin10r:initial;--uin11:initial;--uin12:initial;--uin12r:initial;--uin13:initial;--uin13r:initial;--uin14:initial;--uin14r:initial;--uin15:initial;--uin15r:initial;--uin16:initial;--uin16r:initial;--uin17:initial;--uin18:initial;--uin19:initial;--uin20:initial;--uin21:initial;--uin22:initial;--uin22r:initial;--uin23:initial;--uin23r:initial;--uin24:initial;--uin24r:initial;--uin25:initial;--uin25r:initial;--uin26:initial;--uin27:initial;--uin27r:initial;--uin28:initial;--uin28r:initial;--uin29:initial;--uin29r:initial;--uin30:initial;--uin31:initial;--uin32:initial;--uin33:initial;--uin34:initial;--uin35:initial;--uin35r:initial;--uin36:initial;--uin36r:initial;--uin37:initial;--uin37r:initial;--uin38:initial;--uin38r:initial;--uin39:initial;--uin39r:initial;--uin4:initial;--uin40:initial;--uin40r:initial;--uin5:initial;--uin5r:initial;--uin6:initial;--uin6r:initial;--uin7:initial;--uin7r:initial;--uin8:initial;--uin8r:initial;--uin9:initial;--uin9r:initial}
+html[data-uiskin="gemini-atelier"]{--uiskin-ok:gemini-atelier}

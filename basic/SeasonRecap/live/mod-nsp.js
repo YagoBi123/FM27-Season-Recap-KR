@@ -127,7 +127,7 @@
     var grid = !!(ids && UI.edit && /^my:/.test(f));
     var wb = f !== 'auto' ? /^\s*3/.test(f) : ((d.lineup || []).some(function (x) { return /WB/.test(String(x.pos || '')); }) || /^\s*3/.test(String(d.formation || '')));
     if (!need.RB) wb = false;
-    return { f: f, lab: lab, need: need, wb: wb, ids: ids, grid: ids ? grid : false };
+    return { f: f, lab: lab, need: need, wb: wb, ids: ids, grid: ids ? grid : false, side: f === 'auto' ? laneHint(d) : null };
   }
   // FM's current eleven as lane slots, so an odd shape can be kept on this board (S.shapes) even after FM's tactic changes
   function autoIds(d) { return idsOf(formNeed(d, { form: 'auto' })); }
@@ -141,6 +141,11 @@
       var id = row + '_' + lane; if (used[id]) { var alt = ['C', 'LC', 'RC'].filter(function (l) { return !used[row + '_' + l]; })[0]; if (alt) id = row + '_' + alt; } used[id] = 1; return id;
     });
     return out.length === 11 && Object.keys(used).length === 11 ? out : null;
+  }
+  // stagger-v1: the side FM gives each central man of its eleven (DMCL −1 · DMC 0 · DMCR +1), by place
+  function laneHint(d) {
+    var H = {}; (d && d.lineup || []).forEach(function (x) { if (!x || !x.pos) return; var c = String(x.pos).toUpperCase().replace(/\s+/g, ''), m = c.match(/^(?:DM|M|AM|ST|D)C([LR])?$/); if (!m) return; var k = dkPos(x.pos); (H[k] = H[k] || []).push(m[1] === 'L' ? -1 : m[1] === 'R' ? 1 : 0); });
+    return H;
   }
   function spots(F) {
     if (F.ids) {   // lane by lane (전술 연구실 / saved shapes): rows spread over the pitch, lanes at fixed x
@@ -163,10 +168,16 @@
     var side = function (s) { return /^L/.test(s.k) ? 0 : /^R/.test(s.k) ? 2 : 1; };
     var R = {}; out.forEach(function (s) { s.row = row(s); (R[s.row] = R[s.row] || []).push(s); });
     Object.keys(R).forEach(function (r) { var L = R[r].sort(function (a, b) { return side(a) - side(b) || (a.k === 'CDM' ? 0 : a.k === 'CM' ? 1 : 2) - (b.k === 'CDM' ? 0 : b.k === 'CM' ? 1 : 2) || a.i - b.i; });
-      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; }); });
+      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; if (L.length === 4) s.x = [12.5, 37.5, 62.5, 87.5][i]; if (L.length === 2 && /^L/.test(L[0].k) && /^R/.test(L[1].k)) s.x = i ? 87.5 : 12.5; }); });   // wide-pair-v1 (jacob 12-10 '포지션 왜저래'): a row of just LW + RW (LM + RM) stands out wide, over the full-backs   // pivot-v1: four across keep a margin at the touchlines
+    // stagger-v1 (jacob 12-10 '자리별 주전도 CM이랑 CDM 같은 줄에 있는 거 이상해'): CDM and CM keep their own rows (pivot-v1 put them side by
+    // side). A man alone in his row stands on FM's own side of the centre (DMCL · MCR …, F.side from the line-up); one CDM over one CM that
+    // FM both puts dead centre are nudged apart (CDM left, CM right) so CDM · CM · CAM never make one straight line down the middle.
+    var SD = F.side || {}, lone = function (k) { return N[k] === 1 && R[{ CDM: 3, CM: 2, CAM: 1 }[k]] && R[{ CDM: 3, CM: 2, CAM: 1 }[k]].length === 1; };
+    ['CDM', 'CM', 'CAM'].forEach(function (k) { if (lone(k) && SD[k] && SD[k].length === 1 && SD[k][0]) out.forEach(function (s) { if (s.k === k) s.x = 50 + SD[k][0] * 12.5; }); });   // stagger-v2: on the back four's inner columns (37.5 · 62.5)
+    if (lone('CDM') && lone('CM')) { var xD = 0, xM = 0; out.forEach(function (s) { if (s.k === 'CDM') xD = s.x; if (s.k === 'CM') xM = s.x; }); if (xD === 50 && xM === 50) out.forEach(function (s) { if (s.k === 'CDM') s.x = 37.5; if (s.k === 'CM') s.x = 62.5; }); }
     // rows in use spread evenly from top to bottom (a 4-2-3-1 has no empty band where a midfield row would be)
     var used = Object.keys(R).map(Number).sort(function (a, b) { return a - b; }), Y0 = {};
-    used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 8 + i * (83 / (used.length - 1)); });
+    used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 10 + i * (80 / (used.length - 1)); });
     out.forEach(function (s) { s.y = Y0[s.row]; });
     return out;
   }
@@ -464,7 +475,7 @@
       + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + shapeBtn + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
       + (UI.edit ? '<p class="ns-edit">자리 머리(포지션 이름)를 끌어 빈 칸에 놓거나, 누른 다음 빈 칸을 눌러요. 11자리는 그대로예요. 이 모양은 <b>' + esc(F.lab) + '</b>(으)로 저장돼요.</p>' : '')
       + (!UI.edit && UI.rec ? recPanel(d, L) : '')
-      + '<div class="ns-pitch' + (UI.edit ? ' editing' : '') + '">' + (UI.edit && F.ids ? cellsHtml(F) : '') + L.SP.map(slotHtml).join('') + '</div>'
+      + '<div class="ns-pitch' + (UI.edit ? ' editing' : '') + (function () { var c = {}, mx = 0; L.SP.forEach(function (q) { c[q.y] = (c[q.y] || 0) + 1; mx = Math.max(mx, c[q.y]); }); return mx <= 4 ? ' ns-w4' : ''; })() + '">' + (UI.edit && F.ids ? cellsHtml(F) : '') + L.SP.map(slotHtml).join('') + '</div>'
       + '<p class="ns-foot"><b>빨강 · 노랑 자리 이름을 누르면 스카우팅 추천이 나와요.</b> ↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
     var fold = function (id, t, body) { var o = !!UI.fold[id]; return '<div class="ns-fold' + (o ? ' open' : '') + '"><button type="button" data-nsfold="' + id + '">' + (o ? '▾ ' : '▸ ') + t + '</button>' + (o ? '<div class="ns-fb">' + body + '</div>' : '') + '</div>'; };
     return '<div class="ns-wrap">' + tabs(d) + '<p class="ns-guide">ℹ️ 다음 시즌(' + esc(L.P.tg.lab) + ')에 <b>실제로 남는 선수</b>로 자리를 채웠어요. <span class="bad">빨강</span> 사람이 모자람 · <span class="warn">노랑</span> 곧 문제 · <span class="good">초록</span> 든든함. 선수를 <b>끌어서 옮기거나, 누른 다음 자리를 눌러</b> 바꿔요. 내 계획은 야고비에만 저장돼요 (FM은 그대로).</p>'
@@ -541,7 +552,7 @@
       + '.ns-card{margin:0}.ns-card h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ns-card h3 small{font-weight:500}'
       + '.ns-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;font-size:12.5px;color:var(--muted)}.ns-bar select{margin-left:6px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-weight:700}'
       + '.ns-hint{color:var(--acc);font-weight:700}'
-      + '.ns-pitch{position:relative;height:640px;border-radius:10px;background:repeating-linear-gradient(180deg,rgba(var(--uic5_11_1r, 46, 140, 90), .20) 0 56px,rgba(var(--uic5_11_1r, 46, 140, 90), .12) 56px 112px);border:1px solid rgba(var(--uic5_11_1r, 46, 140, 90), .45);overflow:hidden}'
+      + '.ns-pitch{position:relative;height:720px;border-radius:10px;background:repeating-linear-gradient(180deg,rgba(var(--uic5_11_1r, 46, 140, 90), .20) 0 56px,rgba(var(--uic5_11_1r, 46, 140, 90), .12) 56px 112px);border:1px solid rgba(var(--uic5_11_1r, 46, 140, 90), .45);overflow:hidden}'
       + '.ns-pitch:before{content:"";position:absolute;left:50%;top:-56px;width:140px;height:112px;margin-left:-70px;border:2px solid rgba(255,255,255,.10);border-radius:50%}.ns-pitch:after{content:"";position:absolute;left:50%;bottom:0;width:210px;height:64px;margin-left:-105px;border:2px solid rgba(255,255,255,.10);border-bottom:0}'
       + '.ns-slot{position:absolute;z-index:2;width:clamp(104px,19.3%,150px);transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 6px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
       + '.ns-slot.lv-bad{border-color:var(--bad);box-shadow:0 0 0 2px rgba(var(--uic1_13_2r, 229, 96, 79), .25)}.ns-slot.lv-warn{border-color:var(--warn)}'
@@ -575,7 +586,7 @@
       + '.ns-cell{position:absolute;z-index:1;width:clamp(70px,13%,110px);height:34px;transform:translate(-50%,-50%);border:1.5px dashed rgba(255,255,255,.28);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--faint);cursor:pointer}.ns-cell.hot{border-color:var(--acc);color:var(--ink);background:rgba(var(--acc-rgb,122,31,43),.14)}.ns-cell.over,.ns-cell:hover{border-style:solid;border-color:var(--acc);color:var(--ink)}html[data-theme="light"] .ns-cell{border-color:rgba(var(--uin13r, 20, 60, 40), .35)}.ns-sp.mv{cursor:grab;border-radius:5px;margin:-2px -3px 0;padding:2px 3px;background:rgba(var(--acc-rgb,122,31,43),.18)}.ns-sp.mv.on{outline:2px solid var(--acc)}.ns-lnk.on{border-color:var(--acc);color:var(--ink)}.ns-edit{margin:0 0 8px;font-size:12.5px;color:var(--muted)}.ns-edit b{color:var(--ink)}'
       + '.ns-sp.recb{cursor:pointer;border-radius:5px}.ns-sp.recb:hover,.ns-sp.recb.on{background:rgba(var(--acc-rgb,122,31,43),.22)}.ns-recp{margin:0 0 10px;padding:10px 12px;border:1px solid var(--acc);border-radius:10px;background:var(--soft)}.ns-rh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.ns-rh b{font-size:14px}.ns-rh small{color:var(--muted);font-size:12px}.ns-rh .ns-lnk:first-of-type{margin-left:auto}.ns-rr{display:grid;grid-template-columns:22px minmax(0,1fr) 120px auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--hair)}.ns-rn{color:var(--muted);font-size:13px;text-align:center}.ns-ri2{min-width:0}.ns-ri2 b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 small,.ns-ri2 em{display:block;font-size:12px;color:var(--muted);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 em{color:var(--warn)}.ns-rs{position:relative;height:18px;border-radius:5px;background:var(--panel);overflow:hidden}.ns-rs i{position:absolute;left:0;top:0;bottom:0;background:rgba(var(--uic5_14_1r, 63, 191, 127), .35)}.ns-rs b{position:relative;display:block;text-align:center;font-size:12px;line-height:18px}.ns-ru2{font-size:12px;font-weight:700;white-space:nowrap;color:var(--muted)}.ns-rr .ns-btn{margin:0}'
       + '.ns-msg{flex-basis:100%;font-size:12px}html[data-theme="light"] .ns-pitch:before,html[data-theme="light"] .ns-pitch:after{border-color:rgba(var(--uin13r, 20, 60, 40), .28)}html[data-theme="light"] .ns-pitch{border-color:rgba(var(--uic5_10_1r, 30, 110, 70), .55)}'
-      + '.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
+      + '.ns-pitch.ns-w4 .ns-slot{width:clamp(124px,23%,250px)}.ns-chip{font-size:13.5px}.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
       + '.ns-main.n2{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr)}.ns-main.n1{grid-template-columns:1fr}@container nsp (max-width:1100px){.ns-slot .ns-chip small{display:none}}'
       + '@container nsp (max-width:1020px){.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
     document.head.appendChild(c);
@@ -587,5 +598,5 @@
   function planM(d) { var raw = ''; try { raw = localStorage.getItem(key(d)) || ''; } catch (e) { } var k = (d.version || '') + '|' + (d.gameDate || '') + '|' + key(d) + '|' + raw; if (MEMO.k !== k || MEMO.d !== d) { MEMO.L = plan(d); MEMO.k = k; MEMO.d = d; } return MEMO.L; }
   function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
   function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
-  Y.mods.nsp = { autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed };
+  Y.mods.nsp = { autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
 })();

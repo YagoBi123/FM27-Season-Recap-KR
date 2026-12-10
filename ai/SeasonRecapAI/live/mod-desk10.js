@@ -57,6 +57,7 @@
     + '@media (max-width:900px){.d10p-w{grid-template-columns:1fr}}'
     + '.d10g-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.d10g-chip{display:grid;gap:1px;text-align:left;padding:5px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;font:inherit}.d10g-chip b{font-size:12.5px}.d10g-chip small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.d10g-chip.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.d10g-chip.lo small{color:var(--acc)}.d10g-chip.hi small{color:var(--loss, var(--uic1_13_2, #e5533d))}.d10g-chip.ok small{color:var(--win)}'
     + '.d10g-msg{margin:8px 0 6px;font-size:13px}.d10g-msg .ok{color:var(--win);font-weight:800}.d10g-msg .hi{color:var(--acc);font-weight:800}.d10g-l{display:grid;gap:4px;max-width:820px}.d10g-r{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(80px,1fr);gap:12px;align-items:center;padding:5px 8px;border-radius:9px;border:1px solid var(--line)}.d10g-r.over{border-color:var(--acc)}'
+    + '.d10g-r.hl{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 12%,var(--soft))!important}.v6fmt-pair .d10g-l{grid-template-columns:minmax(0,1fr)!important;max-width:none}.v6fmt-pair .d10-bu{margin:0}'
     + '.d10g-r b{font-size:13px}.d10g-r small{display:block;font-size:11.5px;color:var(--muted)}.d10g-ctl{display:flex;align-items:center;gap:6px}.d10g-ctl b{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}.d10g-ctl .d10-btn{width:30px;padding:3px 0}.d10g-bar{height:8px;border-radius:5px;background:var(--soft);border:1px solid var(--line);overflow:hidden}.d10g-bar i{display:block;height:100%;background:var(--acc)}'
     + '.d10-rv summary{cursor:pointer;font-size:14px}.d10-rv summary small{font-size:12px;color:var(--muted);font-weight:600}.d10v-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px}.d10v-tb{width:100%;max-width:820px;border-collapse:collapse;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}.d10v-tb th,.d10v-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center}.d10v-tb th{font-size:12px;color:var(--muted)}.d10v-tb .l{text-align:left}.d10v-tb td small{display:block;font-size:11.5px;color:var(--muted)}.d10v-tb td.up{color:var(--win);font-weight:800}.d10v-tb td.dn{color:var(--acc);font-weight:800}'
     + '#d10-print{display:none}'
@@ -305,7 +306,11 @@
   var NEAR = { GK: ['GK'], CB: ['CB', 'DM', 'FB'], FB: ['FB', 'W', 'CB'], DM: ['DM', 'CM', 'CB'], CM: ['CM', 'DM', 'AM'], AM: ['AM', 'CM', 'W'], W: ['W', 'AM', 'ST', 'FB'], ST: ['ST', 'W', 'AM'] };
   function gof(p, pos) { var g = p && p.group; if (g && NEAR[g]) return g; var q = String(pos || (p && p.pos) || '').toUpperCase().replace(/\s+/g, '');
     if (/GK/.test(q)) return 'GK'; if (/^(CDM|DM|DMC)/.test(q)) return 'DM'; if (/^(CB|DC|SW)/.test(q)) return 'CB'; if (/^(LB|RB|DL|DR|LWB|RWB|WB)/.test(q)) return 'FB'; if (/^(CAM|AMC)$/.test(q)) return 'AM'; if (/^(LW|RW|AML|AMR|LM|RM|ML|MR)/.test(q)) return 'W'; if (/^(ST|CF|STC|FC)/.test(q)) return 'ST'; return 'CM'; }
-  var BU = { g: '' };
+  var BU = { g: '', hl: '' };
+  // bud-side-v1 (jacob 12-10 '선수 목록이랑 같이'): the budget sits beside 선수 목록 (FM 순서) (mod-rooms pairs them); a row picked
+  //   there opens that man's place here and marks his line.
+  function budPick(name) { var d = D(); if (!d) return; var C = budCtx(d); if (!C) return; var k = cn(name), p = C.sq[k]; if (!p) return;
+    var g = C.xi[k] || gof(p); if (!C.cap[g]) g = (NEAR[g] || []).filter(function (x) { return C.cap[x]; })[0] || C.g; BU.g = g; BU.hl = k; redraw('bu', budget); }
   function budCtx(d) {
     var N = Math.min(10, (d.next || []).filter(function (g) { return g && g.date && !friendly(g.comp) && g.league !== false; }).length || 0); if (N < 1) return null;
     var sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name && !p.loanedOut) sq[cn(p.name)] = p; });
@@ -327,7 +332,7 @@
       .sort(function (a, b) { return ((C.A[b] || {})[g] || 0) - ((C.A[a] || {})[g] || 0) || (C.sq[b].apps || 0) - (C.sq[a].apps || 0); }).slice(0, 10);
     var t0 = tot(g), c0 = C.cap[g] * max, msg = t0 === c0 ? '딱 맞아요' : t0 < c0 ? (c0 - t0) + '분이 비어요' : (t0 - c0) + '분 넘쳐요';
     var rows = cand.map(function (n) { var v = (C.A[n] || {})[g] || 0, pt = pTot(n), over = pt > max, other = Object.keys(C.A[n] || {}).filter(function (k) { return k !== g && C.A[n][k]; }).map(function (k) { return (GK_[k] || k) + '에 ' + C.A[n][k] + '분 배정'; }).join(' · ');
-      return '<div class="d10g-r' + (over ? ' over' : '') + '"><span><b>' + esc(n) + '</b><small>' + esc(GK_[gof(C.sq[n])] || '') + (other ? ' · ' + esc(other) : '') + (over ? ' · 전체 ' + pt + '분 (최대 ' + max + ')' : pt >= max ? ' · 이미 ' + max + '분 다 찼어요' : '') + '</small></span>'
+      return '<div class="d10g-r' + (over ? ' over' : '') + (BU.hl && n === BU.hl ? ' hl' : '') + '"><span><b>' + esc(n) + '</b><small>' + esc(GK_[gof(C.sq[n])] || '') + (other ? ' · ' + esc(other) : '') + (over ? ' · 전체 ' + pt + '분 (최대 ' + max + ')' : pt >= max ? ' · 이미 ' + max + '분 다 찼어요' : '') + '</small></span>'
         + '<span class="d10g-ctl"><button type="button" class="d10-btn" data-d10bm="' + esc(n) + '" data-v="-90" aria-label="' + esc(n) + ' 90분 빼기"' + (v ? '' : ' disabled') + '>−</button><b>' + v + '분</b><button type="button" class="d10-btn" data-d10bm="' + esc(n) + '" data-v="90" aria-label="' + esc(n) + ' 90분 더하기"' + (pt >= max ? ' disabled' : '') + '>+</button></span>'
         + '<span class="d10g-bar"><i style="width:' + Math.min(100, v / max * 100).toFixed(0) + '%"></i></span></div>'; }).join('');
     return '<div class="d10 d10-bu"><h3>⏱ 출전 시간 예산<small>남은 리그 ' + C.N + '경기 · 자리마다 ' + max + '분 × 사람 수 · 90분 단위 · 내 계획일 뿐 FM에는 안 보내요</small></h3>'
@@ -389,5 +394,5 @@
     if ((a = t.getAttribute('data-d10pb'))) { var s3 = st(d); s3.print.back = s3.print.back || {}; var v = t.value.trim().slice(0, 40); if (v) s3.print.back[a] = v; else delete s3.print.back[a]; put(d, s3); if (PR.side === 'back') prRedraw('[data-d10pb]'); return; }
   });
 
-  Y.mods = Y.mods || {}; Y.mods.desk10 = { budget: budget, review: review, rules: rules, blind: blind, reunion: reunion, balls: balls, envelope: envelope, envFill: envFill, printOpen: printOpen, _balls: ballsOf, _replay: replay };
+  Y.mods = Y.mods || {}; Y.mods.desk10 = { budget: budget, budPick: budPick, review: review, rules: rules, blind: blind, reunion: reunion, balls: balls, envelope: envelope, envFill: envFill, printOpen: printOpen, _balls: ballsOf, _replay: replay };
 })();

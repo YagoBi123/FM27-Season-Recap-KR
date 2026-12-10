@@ -3350,7 +3350,7 @@ html[data-theme="light"] .sc-tot b.warn, html[data-theme="light"] .sc-spot-top s
 .mtc-sb .tm b { font-size: 17px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mtc-crest { width: 40px; height: 40px; object-fit: contain; flex: none; } span.mtc-crest.none { display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--muted); font-weight: 900; }
 .mtc-sb .sc { text-align: center; display: grid; gap: 1px; } .mtc-sb .sc strong { font-size: 34px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mtc-sb .sc i { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; } .mtc-sb .sc i.live { color: var(--bad); animation: mcblink 1.6s infinite; } .mtc-sb .sc u { text-decoration: none; font-size: 11.5px; color: var(--faint); }
+.mtc-sb .sc i { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; } .mtc-sb .sc i.live { color: var(--bad); animation: mcblink 1.6s steps(2) infinite; } .mtc-sb .sc u { text-decoration: none; font-size: 11.5px; color: var(--faint); }
 @keyframes mcblink { 50% { opacity: .45; } }
 .mtc-live { border-color: rgba(var(--uic1_13_2r, 229, 96, 79), .5); }
 .mtc-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); gap: 18px; } .mtc-grid.two { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
@@ -5548,8 +5548,9 @@ html[data-theme="light"] .capa.c5 { color: #8a6400; } html[data-theme="light"] .
 /* speed (v5.17.10): the live dots blink on the graphics card (opacity / transform only) instead of making the
    page restyle 60 times a second during a match (5.6% → 0.5% CPU while idle) */
 #subs .sub-game.live i, .mtc-sb .sc i.live { will-change: opacity; }
-.mtc-lv u { position: relative; box-shadow: none; animation: mcblink 1.4s ease-out infinite; will-change: opacity; }
-.mtc-lv u::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--uic1_13_2, #ff3b30); pointer-events: none; animation: mtcLvR 1.4s ease-out infinite; will-change: transform, opacity; }
+/* anim-step-v1 (경기 중 CPU): the LIVE dots change a few times a second (steps) instead of 60 redraws a second */
+.mtc-lv u { position: relative; box-shadow: none; animation: mcblink 1.4s steps(2) infinite; will-change: opacity; }
+.mtc-lv u::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--uic1_13_2, #ff3b30); pointer-events: none; animation: mtcLvR 1.4s steps(5) infinite; will-change: transform, opacity; }
 @keyframes mtcLvR { 0% { transform: scale(1); opacity: .6; } 70% { transform: scale(2.7); opacity: 0; } 100% { transform: scale(2.7); opacity: 0; } }
 
 
@@ -10266,6 +10267,8 @@ html[data-theme="light"] .cd-dx.got em { color: var(--uic3_9_1, #7a5300); }
   #view-squad .card.room > h3 { column-span: all; }
   #view-squad .card.room > h4 { break-after: avoid; }
   #view-squad .card.room > div, #view-squad .card.room > p { break-inside: avoid; }
+  /* room-nm-v1 (Fable final 12-10: 'Ethan Galbrait/h' broke mid-name in the narrow columns) */
+  #view-squad .card.room .note { display: block !important; overflow-wrap: normal; word-break: keep-all; } #view-squad .card.room .note b { white-space: nowrap; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; } /* room-nm-v2: label on one line, names wrap between each other */
 }
 @media (min-width: 1900px) {
   #view-squad.view.view { display: grid; }
@@ -11217,6 +11220,22 @@ body.v6 #v6sidec + .side-tools{margin-top:8px!important}
 #v6sidec .th-sp .th-hot{stroke:rgba(var(--uic1_13_2r, 229, 83, 75), .45);stroke-width:1;stroke-dasharray:2 3}#v6sidec .th-sp .th-lb{fill:none;stroke:var(--uic9_13_2, #4f8ff7);stroke-width:1.8;vector-effect:non-scaling-stroke}#v6sidec .th-sp .th-ls{fill:none;stroke:var(--faint,var(--uin26, #8a93a6));stroke-width:1.3;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}#v6sidec .th-sp .th-dot{display:none}
 #v6sidec .v6c-h{font-size:12px;color:var(--muted);font-weight:600}
 #v6sidec .v6c-big{display:block;font-size:17px;font-weight:800;margin:1px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* side-more-v1: 순위 + 최근 5 · 선수단 경고등 (above 다음 경기) */
+#v6sidec .v6c-rkc .v6c-h,#v6sidec .v6c-wl .v6c-h{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+#v6sidec .v6c-h small{font-size:11px;color:var(--faint);font-weight:500}
+#v6sidec .v6c-rkl{display:flex;align-items:baseline;gap:6px;margin-top:1px}#v6sidec .v6c-rkl b{font-size:19px;font-weight:850;color:var(--acc);letter-spacing:-.4px}#v6sidec .v6c-rkl span{font-size:12px;font-weight:700}
+#v6sidec .v6c-rkc .v6c-sub em{font-style:normal;font-weight:800}#v6sidec .v6c-rkc .v6c-sub em.up{color:var(--ok)}#v6sidec .v6c-rkc .v6c-sub em.dn{color:var(--bad)}
+#v6sidec .v6c-fm{display:flex;gap:3px;align-items:center;margin-top:6px}#v6sidec .v6c-fm i{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:800;color:var(--uin39, #fff)}
+#v6sidec .v6c-fm i.w{background:var(--win)}#v6sidec .v6c-fm i.d{background:var(--draw)}#v6sidec .v6c-fm i.l{background:var(--loss)}#v6sidec .v6c-fm small{margin-left:auto;color:var(--faint);font-size:10.5px;white-space:nowrap}
+#v6sidec .v6c-wlg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}#v6sidec .v6c-wlg span{display:flex;flex-direction:column;align-items:center;padding:3px 0;border-radius:6px;background:var(--panel);font-size:11px;color:var(--muted)}
+#v6sidec .v6c-wlg b{font-size:14px;color:var(--ink);line-height:1.2}#v6sidec .v6c-wlg .hot b{color:var(--bad)}#v6sidec .v6c-wlg .warn b{color:var(--warn)}#v6sidec .v6c-wlg .zero{opacity:.5}
+body.v6.v6mini #v6sidec .v6c.v6c-wl{display:none!important}
+@media (max-height:1040px){#v6sidec .v6c-fm{display:none}}
+@media (max-height:980px){#v6sidec .v6c-wl{display:none}}
+@media (max-height:900px){#v6sidec .v6c-rkc{display:none}}
+/* side-slim-v1 (12-10 review P1-2, read with jacob's A안): the rank is said once — the 순위 card has it, so 다음 경기 drops its '1위' while that card shows */
+@media (min-height:901px){body.v6:not(.v6mini) #v6sidec .v6c-rkc ~ .v6c-nx .v6c-rk{display:none}}
+#v6sidec .v6c-bd0 .v6c-big{font-size:14px}#v6sidec .v6c-bd0 .v6c-big.dn{color:var(--bad)}#v6sidec .v6c-bd0 .v6c-h small{color:var(--faint);font-weight:500;font-size:11px}
 #v6sidec .v6c-sub{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v6sidec .v6c-bar{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:5px}#v6sidec .v6c-bar u{display:block;height:100%;border-radius:2px;background:var(--uic5_14_1, #3fb978)}
 html[data-theme="light"] #v6sidec .th-g i{background:var(--uin10, #1b2330)}
@@ -11711,3 +11730,154 @@ html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-c
 .gsroot.gt-on .gs.gl:not(.gs-live) .min::before{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:rgba(255,255,255,.3)}
 .gsroot.gt-on .gs.gl:not(.gs-live) .tx{padding-left:14px}
 .gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min{font-size:21px;min-width:76px}.gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min::before{top:9px;bottom:9px}
+
+/* race-look-v1 (jacob 12-10 시안 '실시간 순위'): the colour bar is the place's zone (zu 우승·자동 승격 · zp 플레이오프 · ze 대륙 대회 · zd 강등),
+   a legend under the full table, bigger rows with the crest, our row in gold (the zone bar stays), a live dot in the '지금' chip */
+.gm-rr.zu { box-shadow: inset 4px 0 0 var(--uic5_14_2, #22c55e); } .gm-rr.zp { box-shadow: inset 4px 0 0 var(--uic9_12_2, #3b82f6); } .gm-rr.zpo { box-shadow: inset 4px 0 0 var(--uic2_15_1, #f0a040); }
+.gm-rr.ze { box-shadow: inset 4px 0 0 var(--uic9_13_2, #4f8dff); } .gm-rr.ze2 { box-shadow: inset 4px 0 0 var(--uic10_13_2, #8c6cff); } .gm-rr.ze3 { box-shadow: inset 4px 0 0 var(--uic6_14_1, #2bb5b0); } .gm-rr.zd { box-shadow: inset 4px 0 0 var(--uic1_13_2, #ef4444); }
+.gm-rr.mine { background: rgba(var(--uic3_16_2r, 234, 179, 8), .13); outline: 1px solid rgba(var(--uic3_16_2r, 234, 179, 8), .5); outline-offset: -1px; }
+.gm-rr.mine:not(.zu):not(.zp):not(.zpo):not(.ze):not(.ze2):not(.ze3):not(.zd) { box-shadow: inset 4px 0 0 var(--uic3_16_2, #eab308); }
+.gm-race.full .gm-rr { grid-template-columns: 20px 22px 21px minmax(0, 1fr) 42px 24px 56px 28px 28px; column-gap: 5px; min-height: 31px; padding: 3px 8px 3px 10px; font-size: 13.5px; border-radius: 7px; }
+.gm-race.full .gm-rr:not(.gr-hd) + .gm-rr { border-top: 1px solid rgba(var(--uin24r, 127, 127, 127), .1); }
+.gm-race.full .gm-rr.mine + .gm-rr, .gm-race.full .gm-rr + .gm-rr.mine { border-top-color: transparent; }
+.gm-race.full .gm-rr > b { font-size: 13.5px; font-weight: 700; color: var(--ink); text-align: center; }
+.gm-race.full .gm-rr em { font-size: 11.5px; }
+.gm-race.full .gm-rr img, .gm-race.full .gm-rr .logo { width: 21px; height: 21px; }
+.gm-race.full .gm-rr > span { font-weight: 600; }
+.gm-race.full .gm-rr.mine > span { font-weight: 800; }
+.gm-race.full .gm-rr > strong:not(.gr-pl):not(.gr-wdl) { font-size: 15px; font-weight: 800; }
+.gm-race.full .gm-rr > small { font-size: 12px; }
+.gm-race.full .gm-rr.gr-hd { min-height: 0; border-top: 0; padding-top: 2px; padding-bottom: 4px; font-size: 11.5px; }
+.gm-race.full .gm-rr.gr-hd > strong:not(.gr-pl):not(.gr-wdl) { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+.gm-race .gr-lv { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; padding: 2px 0; border-radius: 6px; }
+.gm-race .gr-lv u { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.gm-race.full .gr-top { border: 1px solid rgba(var(--uic3_16_2r, 234, 179, 8), .28); background: rgba(var(--uic3_16_2r, 234, 179, 8), .06); padding: 8px 12px; font-size: 13.5px; margin-bottom: 8px; }
+.gm-race.full .gr-top b { font-size: 16px; }
+.gr-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+.gr-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gr-leg i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.gr-leg i.zu { background: var(--uic5_14_2, #22c55e); } .gr-leg i.zp { background: var(--uic9_12_2, #3b82f6); } .gr-leg i.zpo { background: var(--uic2_15_1, #f0a040); } .gr-leg i.ze { background: var(--uic9_13_2, #4f8dff); } .gr-leg i.ze2 { background: var(--uic10_13_2, #8c6cff); } .gr-leg i.ze3 { background: var(--uic6_14_1, #2bb5b0); } .gr-leg i.zd { background: var(--uic1_13_2, #ef4444); }
+html[data-theme="light"] .gm-rr.mine { background: rgba(var(--uic3_16_2r, 234, 179, 8), .16); outline-color: rgba(var(--uic2_11_1r, 161, 98, 7), .55); }
+html[data-theme="light"] .gm-race.full .gr-top { border-color: rgba(var(--uic2_11_1r, 161, 98, 7), .35); background: rgba(var(--uic3_16_2r, 234, 179, 8), .08); }
+
+/* lg-banner-v1 (jacob 12-10 시안 '리그 순위표'): the 홈 table head as a banner — trophy · league · country·season | 시즌 목표 tag | stand sketch |
+   our place big in our club colour (--lgc from d.color). Rows a little taller, the fold button centred with an outline. */
+.card.ltable { overflow: hidden; }
+.lg-head.lg-ban { --lgc: var(--uic0_8_1, #7a2333); position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; margin: -16px -18px 12px; padding: 14px 18px; min-height: 76px; border-bottom: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .55);
+  background: linear-gradient(100deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0) 45%), linear-gradient(90deg, color-mix(in srgb, var(--lgc) 18%, transparent), transparent 60%); }
+.lg-ban .lg-logo { width: 44px; height: 48px; }
+.lg-ban .lg-tro { width: 40px; height: 44px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.lg-ban .lg-tt { padding-left: 14px; border-left: 1px solid rgba(var(--uin24r, 127, 127, 127), .3); min-width: 0; }
+.lg-ban .lg-tt b { display: block; font-size: 21px; font-weight: 900; line-height: 1.2; letter-spacing: -.3px; white-space: nowrap; }
+.lg-ban .lg-tt span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.lg-ban .lg-obj { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; padding-left: 14px; border-left: 1px solid rgba(var(--uin24r, 127, 127, 127), .3); color: var(--ink); z-index: 1; }
+.lg-ban .lg-obj u { text-decoration: none; font-size: 11px; font-weight: 800; color: var(--uic3_15_1, #e0a53a); border: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .7); border-radius: 4px; padding: 1px 6px; }
+.lg-ban .lg-obj b { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.lg-ban .lg-std { position: absolute; right: 190px; bottom: 0; width: 300px; height: 80px; color: var(--ink); opacity: .13; z-index: -1; pointer-events: none; }
+.lg-ban .lg-me { margin: -14px -18px -14px auto; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 180px; padding: 8px 22px 8px 34px; text-align: center; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--lgc) 55%, var(--uin7, #120c10)), color-mix(in srgb, var(--lgc) 85%, #000)); color: #fff; box-shadow: inset 2px 0 0 var(--uic3_15_1, #e0a53a); }
+.lg-ban .lg-me > span { display: block; font-size: 13px; font-weight: 800; color: rgba(255, 255, 255, .88); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.lg-ban .lg-me > div { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.lg-ban .lg-me b { font-size: 34px; font-weight: 900; line-height: 1; color: #fff; letter-spacing: -1px; }
+.lg-ban .lg-me b small { font-size: 20px; margin-left: 1px; letter-spacing: 0; }
+.lg-ban .lg-me i { font-style: normal; font-size: 14px; font-weight: 800; color: var(--uic3_17_1, #f0c06a); padding-left: 10px; border-left: 1px solid rgba(var(--uic3_17_1r, 240, 192, 106), .6); white-space: nowrap; }
+html[data-theme="light"] .lg-head.lg-ban { background: linear-gradient(90deg, color-mix(in srgb, var(--lgc) 10%, transparent), transparent 60%); border-bottom-color: rgba(var(--uic2_11_1r, 161, 98, 7), .5); }
+html[data-theme="light"] .lg-ban .lg-obj u { color: var(--uic2_10_1, #8a5a06); border-color: rgba(var(--uic2_11_1r, 161, 98, 7), .6); }
+html[data-theme="light"] .lg-ban .lg-std { opacity: .16; }
+html[data-theme] .lg-ban .lg-me > span, html .lg-ban .lg-me > span { color: rgba(255, 255, 255, .9); }
+#view-now .ltable table td { padding-top: 5px; padding-bottom: 5px; }
+#view-now .ltable td.pts { font-size: 14.5px; }
+@container ltab (max-width: 560px) { .lg-ban .lg-std { display: none; } .lg-head.lg-ban { gap: 10px; } .lg-ban .lg-tt { padding-left: 10px; } .lg-ban .lg-tt b { font-size: 17px; } .lg-ban .lg-obj { padding-left: 10px; gap: 3px; } .lg-ban .lg-obj b { font-size: 13px; } .lg-ban .lg-me { min-width: 0; padding: 8px 14px 8px 26px; } .lg-ban .lg-me b { font-size: 28px; } .lg-ban .lg-me i { font-size: 12.5px; padding-left: 8px; } }
+@container ltab (max-width: 430px) { .lg-ban .lg-obj { display: none; } }
+/* pd-wide-v1 (test build 12-10): 우리 팀에서 (years at the club + its tip) takes the whole row of the popup grid */
+.pd-grid > .pd-wide { grid-column: 1 / -1; }
+/* co-x-v1 (jacob 12-10 시안): the big board's 비서 strip has a ✕ (hidden until the next line) */
+body.v6 #sbSlim .sbh-co { position: relative; padding-right: 40px; }
+/* sb-coph-v1 (PC 196: 큰 점수판 비서 줄에 사진이 없었어요): the same photo as the 비서 window, small, before the name */
+#sbSlim .sbh-co .co-av.sbh-av { width: 26px; height: 26px; border-width: 1.5px; align-self: center; cursor: default; }
+#sbSlim .sbh-cox { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-size: 12px; line-height: 24px; cursor: pointer; }
+#sbSlim .sbh-cox:hover { background: rgba(255, 255, 255, .18); color: var(--ink); }
+html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }
+/* lgb-gauge-v1 (jacob 12-10 시안 '추천'): 리그 평균과 비교 reads as two gauges — a clear track, the gap between the league average and us
+   filled (green = better than average, red = worse), our value big with the rank */
+.lgb { padding: 12px 16px; }
+.lgb-rows { gap: 8px 28px; }
+.lgb-r { grid-template-columns: 104px minmax(80px, 1fr) auto; gap: 10px; }
+.lgb-r .l { color: var(--ink); font-size: 13px; }
+.lgb-r .bar { height: 10px; border-radius: 5px; background: rgba(var(--uin24r, 127, 127, 127), .2); }
+.lgb-r .bar em { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: rgba(var(--uin24r, 127, 127, 127), .45); }
+.lgb-r.good .bar em { background: linear-gradient(90deg, rgba(var(--uic5_14_2r, 34, 197, 94), .35), rgba(var(--uic5_14_2r, 34, 197, 94), .85)); }
+.lgb-r.bad .bar em { background: linear-gradient(90deg, rgba(var(--uic1_13_2r, 239, 68, 68), .85), rgba(var(--uic1_13_2r, 239, 68, 68), .35)); }
+.lgb-r .bar u { top: -4px; bottom: -4px; width: 2px; }
+.lgb-r .bar b { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px var(--panel); }
+.lgb-r .v b { font-size: 17px; }
+.lgb-r .v small { font-size: 11.5px; color: var(--muted); }
+/* motm-row-v1 (jacob 12-10 시안 '이달의 선수'): 이달 최다 골 · 최다 도움 · 지난달 MVP as one row of three cells */
+.motm-side.ms3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.motm-side.ms3 > span { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); cursor: pointer; min-width: 0; }
+.motm-side.ms3 i { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.motm-side.ms3 b { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.motm-side.ms3 em { font-style: normal; font-size: 15px; font-weight: 900; color: var(--uic5_14_2, #22c55e); white-space: nowrap; }
+.motm-side.ms3 em.r { font-size: 12.5px; padding: 2px 7px; border-radius: 6px; background: rgba(var(--uic5_14_2r, 34, 197, 94), .18); }
+/* xi-look-v1: the look picker beside the formation picker */
+.nx-card h3 .xl-sel { margin-left: auto; font: inherit; font-size: 12px; font-weight: 700; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; }
+.nx-card h3 .xl-sel + .xi-form { margin-left: 6px; }
+html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); } html[data-theme="light"] .motm-side.ms3 em.r { background: rgba(var(--uic5_11_1r, 21, 128, 61), .12); }
+
+/* lead-rank-v1 (jacob 12-10 '여기 순위가 안나오네'): 1·2·3 in front of each leader row */
+.lead .lrow.rk { grid-template-columns: 20px 36px minmax(0, 1fr) auto; gap: 10px; }
+.lead .lrow.rk > .lr { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lead .lrow.rk:first-of-type > .lr { color: var(--acc-t, var(--acc)); }
+/* mc-lay-v1 (6.0.1): ⤢ 피치 크게 — the formation card leads the middle column, tall, with the 경기 기록 under it */
+@media (min-width: 1500px) {
+.mtc-live .mtc-desk.mcl-pitch { grid-template-columns: minmax(0, .95fr) minmax(0, 1.4fr) minmax(0, 1.1fr); }
+.mtc-desk.mcl-pitch .dk-pair { grid-template-columns: minmax(0, 1fr); }
+.mtc-desk.mcl-pitch .dk-pair > .dk-card:has(> .dk-wslot) { order: -1; }
+.mtc-desk.mcl-pitch .dk-wslot .shp-p { min-height: 560px; }
+.mtc-desk.mcl-pitch .dk-wslot .shp-p .mx-p .mx-t > b { font-size: 13.5px; }
+.mtc-desk.mcl-pitch .dk-wslot .shp-p .mx-r { font-size: 12.5px; padding: 4px 7px; }
+}
+
+/* mc-grid-v1 (6.0.1): 매치센터 3+3 배치 — three equal columns under the board; 피치 + 오늘 잘한 선수 side by side */
+.mcl-shp { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.mcl-shp.nop, .mcl-shp > :only-child { grid-column: 1 / -1; }
+.mcl-top h5 { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: var(--faint); }
+.mcl-tp { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.mcl-tp:last-child { border-bottom: 0; }
+.mcl-tp > i { flex: none; width: 18px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--faint); text-align: center; }
+.mcl-tp > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mcl-tp > span b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcl-tp > span small { font-size: 11.5px; color: var(--muted); }
+.mcl-tp > em { flex: none; font-style: normal; font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+.mcl-tp > em.g { background: var(--uic5_13_2, #16a34a); color: #fff; }
+.mcl-tp > em.b { background: var(--uic1_12_2, #dc2626); color: #fff; }
+@media (min-width: 1500px) {
+.mtc-live .mtc-desk.mcl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'd b c'; }
+.mtc-desk.mcl-grid .mcl-shp .shp-p { min-height: 400px; }
+}
+@media (max-width: 1499px) { .mcl-shp { grid-template-columns: minmax(0, 1fr); } }
+
+/* on-acc-v1 (Fable final 12-10): filled accent chips · step numbers read on every skin (every skin sets its own --on-acc) */
+body .sfa-chips button.on, body .yk-ex button.p, body .lab-tabs button.on, body .rvx-seasons button.on, body .rvx-kick,
+body .trn-step .trn-sn, body .te-step > h3 > i { color: var(--on-acc, #fff) !important; }
+
+/* light-ink-v1 (Fable final 12-10 FIX-5: dark-theme gold/yellow text on the cream page, 1.1–2.2 contrast) */
+html[data-theme="light"] body .ach-pay, html[data-theme="light"] body .ach-sum span,
+html[data-theme="light"] body .ach-xg, html[data-theme="light"] body .cd-set-g b, html[data-theme="light"] body .cd-set-r span,
+html[data-theme="light"] body .lgx-kpi b, html[data-theme="light"] body .lgx-c b, html[data-theme="light"] body i.hi { color: var(--uic3_10_1, #7a5600) !important; }
+html[data-theme="light"] body .ach-xg.xg0 { color: var(--uic2_10_1, #8a4b00) !important; } html[data-theme="light"] body .ach-xg.xg1 { color: var(--uic10_9_1, #6b3fa0) !important; }
+html[data-theme="light"] body .ach-xg.xg2 { color: var(--uic8_10_1, #1f5fa8) !important; } html[data-theme="light"] body .ach-xg.xg3 { color: var(--uic0_9_1, #8a3b5c) !important; }
+html[data-theme="light"] body .ycard.empty, html[data-theme="light"] body .ycard.empty * { color: #5a5a5a !important; }
+html[data-theme="light"] body span.warn { color: var(--warn) !important; } html[data-theme="light"] body span.bad { color: var(--bad) !important; }
+html[data-theme="light"] body .bf-tg.now { color: var(--uic3_10_1, #7a5600) !important; }
+html[data-theme="light"] body b.rW { color: var(--ok, var(--uic5_10_1, #2f6b45)) !important; } html[data-theme="light"] body b.rD { color: var(--uin18, #55555a) !important; }
+html[data-theme="light"] body .zf-champion { color: var(--on-acc, var(--uin8, #1a1407)) !important; }
+html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h .rD b { color: var(--uic2_10_1, #8a5a00) !important; } /* light-ink-v2: 무 label readable on light */
+/* ga-ico-v1: ball + boot icons on every pitch (best 11 · 이달의 선수 · 카드 피치) */
+.pitch .pp .pga i u, .pitch .pp .pga i.g u, .pitch .pp .pga i.a u { background: none !important; width: 13px; height: 13px; border-radius: 0; }
+.pitch .pp .pga i u svg, .mx-ga i u svg { width: 13px; height: 13px; display: block; }
+.pitch .pp .pga i { padding: 0 6px 0 3px; gap: 3px; }
+.mx-ga i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; } .mx-ga i u { text-decoration: none; display: inline-grid; }
+/* card-pitch-read-v1 (jacob photo 12-10): the pale holo 기본 카드 gets a dark plate under its name so the label reads */
+.pitch.cardsmode .ycard.t-base .yc-plate { background: rgba(12, 14, 20, .74); border-radius: 6px; }
+.pitch.cardsmode .ycard.t-base .yc-plate .yc-name, .pitch.cardsmode .ycard.t-base .yc-plate .yc-kind { color: #fff !important; text-shadow: none; }

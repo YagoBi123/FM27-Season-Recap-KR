@@ -1295,7 +1295,7 @@ namespace SeasonReview
                 warn?.Invoke("Wages unreadable for all " + data.Players.Count + " players; FullContract.Wage = " + (sample == null ? "(none)" : "'" + (sample.Length > 60 ? sample.Substring(0, 60) : sample) + "'")
                     + "; fields: " + (fields ?? "(none)"));
             }
-            MarkLoansAndLateArrivals(data);
+            MarkLoansAndLateArrivals(data, Number(r.Get(SeasonSpec.Club + ".PlayersOutOnLoanCount")) is double outN && outN >= 0 ? (int?)Math.Round(outN) : null);   // loan-cap-v1
             data.CompetitiveMatches = data.Matches.Count(m => !m.Friendly);
             data.PlayerOfTheSeason = PickPlayerOfTheSeason(data.Squad.ToList(), data.CompetitiveMatches, out data.PlayerOfTheSeasonMinimum);
         }
@@ -1334,7 +1334,7 @@ namespace SeasonReview
             }
         }
 
-        private static void MarkLoansAndLateArrivals(SeasonData data)
+        private static void MarkLoansAndLateArrivals(SeasonData data, int? cap = null)
         {
             var loanedOut = new Dictionary<string, TransferDeal>(StringComparer.Ordinal);
             foreach (var deal in data.Departures.Where(t => t.Loan && t.Player != null))
@@ -1346,26 +1346,21 @@ namespace SeasonReview
                 data.Arrivals.Where(t => t.Player != null && t.Date != null && firstMatch != default && t.Date.Value > firstMatch)
                     .Select(t => t.Player), StringComparer.Ordinal);
 
+            // Came back later in the season (recalled or re-signed)? Then they count again.
+            var away = data.Players.Where(p => p.Name != null && loanedOut.ContainsKey(p.Name)
+                && !data.Arrivals.Any(a => a.Player == p.Name && a.Date != null && loanedOut[p.Name].Date != null && a.Date > loanedOut[p.Name].Date)).ToList();
+            // loan-cap-v1 (PC 12-10 Venezia 4/14: 야고비 36명, FM 성인 선수단 44): a loan that ended (back in January, now unregistered)
+            // has no arrival in FM's transfer list, so its summer departure kept the man 'out on loan'. FM's own count of players out
+            // on loan caps it: the newest loan deals are the ones still running.
+            if (cap is int c && c >= 0 && away.Count > c)
+                away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(c).ToList();
+            var awaySet = new HashSet<PlayerSeason>(away);
             foreach (var p in data.Players)
             {
-                if (loanedOut.TryGetValue(p.Name, out var deal))
-                {
-                    // Came back later in the season (recalled or re-signed)? Then they count again.
-                    bool returned = data.Arrivals.Any(a => a.Player == p.Name && a.Date != null && deal.Date != null && a.Date > deal.Date);
-                    if (!returned)
-                    {
-                        p.LoanedOut = true;
-                        p.LoanClub = deal.OtherClub;
-                    }
-                }
-                // loan-out-field-v1 (PC 12-10 Venezia 4/14: 스쿼드 44명 with Oristanio · Casas · Compagnon, who were out on loan - Oristanio
-                // scored for Torino against us - and 36 on another read): the departures list is the whole league's, at most 80 rows, so
-                // by April a January loan can fall outside it. The player's own 'loan club' (FM's profile shows it) says it too.
-                if (!p.LoanedOut && p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom) && !string.IsNullOrWhiteSpace(p.LoanClubName) && p.LoanClubName != data.Club
-                    && !data.Arrivals.Any(a => a.Player == p.Name && a.Loan))
+                if (awaySet.Contains(p))
                 {
                     p.LoanedOut = true;
-                    p.LoanClub = p.LoanClubName;
+                    p.LoanClub = loanedOut[p.Name].OtherClub;
                 }
                 p.JoinedMidSeason = !p.LoanedOut && lateArrivals.Contains(p.Name);
             }

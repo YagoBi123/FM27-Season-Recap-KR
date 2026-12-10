@@ -156,13 +156,21 @@
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
     var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
     var race = ''; if (Y.mods.desk8) { try { race = Y.mods.desk8.race(d, WI.pick, fx, gid); } catch (e) { } } else if (!WI.d8) { WI.d8 = 1; Y.loadMod('desk8', wiPaint); }   // desk8-v1 ⑧: 승격 경우의 수 (남은 6경기 이하)
+    if (WI.split) { WI.race = race ? '<div class="card ypl-racec">' + race + '</div>' : ''; return '<div class="ypl-wi ypl-wi1"><div>' + rows + acts + '</div></div>'; }   // outlook-v1: results show in 우리 팀 시즌 전망 above, 경우의 수 in its own slot below
     return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>' + race;
   }
-  function whatif(d) {
-    css(); if (!d || !d.table || !d.table.length) return '';
-    return '<div class="card ypl-wicard" id="ypl-wi"><h3>🎚 만약에 계산기<small>다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
+  // outlook-v1: one calculator on 시즌 전망 (6) — the picks repaint 우리 팀 시즌 전망's bars (app.js predMeSync) instead of a second set here
+  function wiSync() {
+    if (!WI.split) return; var rc = $('ypl-race'); if (rc && rc._h !== (WI.race || '')) { rc.innerHTML = WI.race || ''; rc._h = WI.race || ''; }
+    var any = false; for (var k in WI.pick) if (WI.pick[k]) any = true;
+    try { if (IN().predMeSync && WI.res && WI.res.me) IN().predMeSync(WI.res.me, any ? WI.base : null); } catch (e) { }
   }
-  function wiPaint() { var b = $('ypl-wib'), d = Y.state && Y.state.data; if (!b || !d) return; clearTimeout(WI.t); WI.t = setTimeout(function () { try { b.innerHTML = wiBody(d); } catch (e) { } }, 0); }
+  function whatif(d, split) {
+    css(); if (!d || !d.table || !d.table.length) return '';
+    WI.split = !!split;
+    return '<div class="card ypl-wicard' + (split ? ' ypl-wis' : '') + '" id="ypl-wi"><h3>🎚 만약에 계산기<small>' + (split ? '다음 리그 경기 결과를 고르면 위 시즌 전망이 바로 바뀌어요 · 게임에는 아무것도 안 보내요' : '다음 리그 경기 결과를 골라 보면 순위 · 승점 · 목표 확률이 바로 바뀌어요 · 게임에는 아무것도 안 보내요') + '</small></h3><div id="ypl-wib">' + wiBody(d) + '</div></div>';
+  }
+  function wiPaint() { var b = $('ypl-wib'), d = Y.state && Y.state.data; if (!b || !d) return; clearTimeout(WI.t); WI.t = setTimeout(function () { try { b.innerHTML = wiBody(d); wiSync(); } catch (e) { } }, 0); }
 
   // ═════ ⑤ 평소 대비 ═════
   function usual(d, r, mh) {
@@ -189,5 +197,5 @@
   });
 
   Y.mods = Y.mods || {};
-  Y.mods.plus = { depth: depth, whatif: whatif, usual: usual, _wi: WI };
+  Y.mods.plus = { depth: depth, whatif: whatif, wiSync: wiSync, usual: usual, _wi: WI };
 })();
