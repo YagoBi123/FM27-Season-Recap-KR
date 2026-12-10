@@ -913,6 +913,7 @@
 .ph-sp small,
 .ph-sp>em small,
 .ph-wp small,
+.ph-wp>em small,
 .pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
@@ -998,8 +999,8 @@
 .rm-key,
 .rm-ln small,
 .rm-map > .rm-ax,
-.rm-q small,
-.rm-signs small { font-size: 12px }
+.rm-q small { font-size: 12px }
+.rm-signs small,
 .rm-temp small,
 .rt-key,
 .rv-2 h4 small,
@@ -1098,8 +1099,8 @@
 .sh-ent,
 .sh-fl b,
 .sh-g h5 small,
-.sh-it em,
-.sh-row b i { font-size: 12px }
+.sh-it em { font-size: 12px }
+.sh-row b i,
 .sh-row small,
 .sh-rts b,
 .sh-sbst .t,
@@ -1198,8 +1199,8 @@
 .t3-fmfd li.h,
 .t3-fmfs small,
 .t3-fx small,
-.t3-fxt th,
-.t3-heat th { font-size: 12px }
+.t3-fxt th { font-size: 12px }
+.t3-heat th,
 .t3-key em,
 .t3-ln > .t3-sb,
 .t3-lvh small,
@@ -1298,8 +1299,8 @@
 .tl-mini i,
 .tl-mini img.face,
 .tl-mrow span small,
-.tl-mv span,
-.tl-my-r small { font-size: 12px }
+.tl-mv span { font-size: 12px }
+.tl-my-r small,
 .tl-nm i,
 .tl-ob-h small,
 .tl-ob-r small,
@@ -1398,8 +1399,8 @@
 .tw-heat .hh u,
 .tw-heat .hn small,
 .tw-heat i u,
-.tw-kpis em,
-.tw-names span { font-size: 12px }
+.tw-kpis em { font-size: 12px }
+.tw-names span,
 .tw-post > span,
 .tw-stamp small,
 .twh-d small,
@@ -1498,8 +1499,8 @@
 .ycab-name,
 .ycab-season em,
 .ycab-tag,
-.ycd .ycd-acts i,
-.ycd .ycd-day em { font-size: 12px }
+.ycd .ycd-acts i { font-size: 12px }
+.ycd .ycd-day em,
 .ycd .ycd-fh small,
 .ycd .ycd-ln i,
 .ycd .ycd-lock em,
@@ -1598,8 +1599,8 @@
 .yq-nxm small,
 .yq-ph button,
 .yq-pins0 .yq-add,
-.yq-pins0 .yq-add small,
-.yq-pko em { font-size: 12px }
+.yq-pins0 .yq-add small { font-size: 12px }
+.yq-pko em,
 .yq-pko small,
 .yq-pl em,
 .yq-pnew small,

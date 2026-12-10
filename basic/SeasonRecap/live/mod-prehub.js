@@ -38,7 +38,7 @@
     '.ph-prog .ph-story .stx-vo{display:none}.ph-prog .ph-mid>.card{margin:0!important}',
     '.ph-prog .ph-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)}.ph-story>.card{margin:0!important;height:100%}',
     '.ph-watch .ph-w2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph-wp{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--soft);margin-bottom:8px;cursor:pointer;min-width:0}.ph-wp>i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;color:#fff;background:var(--phc,var(--uic0_8_1, #8a1d3f))}.ph-wp.op>i{background:var(--uin16,#3b4558)}',
-    '.ph-wp>div{min-width:0;flex:1}.ph-wp b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph-wp small{font-size:11.5px;color:var(--muted)}.ph-wp>em{flex:none;font-style:normal;font-size:19px;font-weight:900}.ph-w2 h5{margin:0 0 8px;font-size:12px;color:var(--faint)}.ph-wn{font-size:12px;color:var(--muted);padding:8px 2px}',
+    '.ph-wp>div{min-width:0;flex:1}.ph-wp b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph-wp small{font-size:11.5px;color:var(--muted)}.ph-wp>em{flex:none;font-style:normal;font-size:19px;font-weight:900}.ph-w2 h5{margin:0 0 8px;font-size:12px;color:var(--faint)}.ph-wn{font-size:12px;color:var(--muted);padding:8px 2px}.ph-wp.tm{cursor:default}.ph-wp.tm>i{font-size:12px}.ph-wp>em small{font-size:11px;font-weight:700;color:var(--muted);margin-left:1px}',
     /* 작전 보드 */
     '.ph-board .ph-grid{grid-template-columns:minmax(280px,.8fr) minmax(0,2fr) minmax(280px,.85fr)}.ph-board .ph-hero{padding:16px 24px 12px}.ph-board .ph-nm b{font-size:23px}.ph-board .ph-cr,.ph-board .ph-cr img{width:64px;height:64px}.ph-board .ph-dd{font-size:34px}',
     '.ph-board .ph-xi{display:flex;flex-direction:column}.ph-board .ph-xi>h4{order:-2}.ph-calls{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.ph-calls div{padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.45;border:1px solid;background:var(--soft)}.ph-calls .g{border-color:var(--uic3_13_2,#f5a623)}.ph-calls .b{border-color:var(--uic9_13_2,#4c8dff)}.ph-calls h5{margin:0 0 3px;font-size:12px}',
@@ -96,13 +96,22 @@
     return h;
   }
 
-  function watch(d, h) {
+  function watch(d, h, op) {
     var sq = (d.squad || []).filter(function (p) { return p && +p.rating > 0 && (+p.apps || 0) >= 5; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
     var ini = function (n) { var w = String(n || '').trim().split(/\s+/); return esc(((w[0] || '').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase()); };
     var us = sq.map(function (p) { return '<div class="ph-wp" data-pid="' + esc(p.name) + '"><i>' + ini(p.name) + '</i><div><b>' + esc(p.name) + '</b><small>' + esc(p.pos || '') + ' · ' + (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움</small></div><em>' + (+p.rating).toFixed(1) + '</em></div>'; }).join('');
     var om = h.querySelectorAll('.gmd-opp .oc-men span'), them = [].map.call(om, function (sp) { var b = sp.querySelector('b'), r = sp.querySelector('i'), n = b ? b.textContent : ''; return '<div class="ph-wp op"><i>' + ini(n) + '</i><div><b>' + esc(n) + '</b><small>주의할 선수</small></div><em>' + esc(r ? r.textContent : '') + '</em></div>'; }).slice(0, 3).join('');
+    // ph-watch-v2 (PC 12-10: right half empty when FM shows no opponent players): the opponent column falls back to the team's own numbers
+    var tl = '';
+    if (!them && op && +op.played) { var P = +op.played, row = function (ic, b, sm, em) { return '<div class="ph-wp op tm"><i>' + ic + '</i><div><b>' + b + '</b><small>' + sm + '</small></div><em>' + em + '</em></div>'; };
+      var fp = formPts(op.form), fn = String(op.form || '').replace(/[^WDLwdl]/g, '').slice(-5).length;
+      them = row('위', esc(op.team), '리그 ' + esc(op.pos) + '위 · 승점 ' + esc(op.points), esc(op.pos) + '<small>위</small>')
+        + row('득', '경기당 득점', P + '경기 ' + (+op.gf || 0) + '골', ((+op.gf || 0) / P).toFixed(1))
+        + row('실', '경기당 실점', P + '경기 ' + (+op.ga || 0) + '실점', ((+op.ga || 0) / P).toFixed(1))
+        + (fn ? row('폼', '최근 ' + fn + '경기', '승점 ' + fp + ' / ' + fn * 3, fp) : '');
+      tl = '상대는 팀 숫자 (FM이 상대 선수를 아직 안 보여 줘요)'; }
     if (!us && !them) return '';
-    return '<h4>오늘 지켜볼 선수<small>우리 시즌 평점 TOP 3 · 상대 주의할 선수</small></h4><div class="ph-w2"><div><h5>우리</h5>' + (us || '<p class="ph-wn">기록이 쌓이면 보여요</p>') + '</div><div><h5>상대</h5>' + (them || '<p class="ph-wn">FM이 상대 선수 기록을 보여 줄 때 떠요</p>') + '</div></div>';
+    return '<h4>오늘 지켜볼 선수<small>우리 시즌 평점 TOP 3 · ' + (tl || '상대 주의할 선수') + '</small></h4><div class="ph-w2"><div><h5>우리</h5>' + (us || '<p class="ph-wn">기록이 쌓이면 보여요</p>') + '</div><div><h5>' + (tl ? '상대 · 팀 숫자' : '상대') + '</h5>' + (them || '<p class="ph-wn">FM이 상대 선수 기록을 보여 줄 때 떠요</p>') + '</div></div>';
   }
   function calls(h) {
     var g = [].map.call(h.querySelectorAll('.gmd-opp .oc-sw .good p'), function (p) { return esc(p.textContent); }), b = [].map.call(h.querySelectorAll('.gmd-opp .oc-sw .bad p'), function (p) { return esc(p.textContent); });
@@ -116,7 +125,7 @@
     if (d.color) { h.style.setProperty('--phc', d.color); h.style.setProperty('--phc2', 'color-mix(in srgb,' + d.color + ' 55%,#8fb4ff)'); }
     var set = function (k, html) { var e = h.querySelector('[data-ph="' + k + '"]'); if (!e) return; if (html) e.innerHTML = html; else e.remove(); };
     var lay = h.getAttribute('data-lay') || 'hub', root = h.closest('.view') || document;
-    set('hero', hero(d, nx, me, op, lay, root)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T)); set('watch', watch(d, h)); set('calls', calls(h));
+    set('hero', hero(d, nx, me, op, lay, root)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T)); set('watch', watch(d, h, op)); set('calls', calls(h));
     var sl = h.querySelector('[data-ph="story"]'), sx = root.querySelector('.stx-dir'); if (sl) { if (sx) sl.appendChild(sx); else sl.remove(); }
     h.setAttribute('data-ph-done', '1');
   }
