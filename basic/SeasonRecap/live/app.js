@@ -2034,7 +2034,7 @@
       ((d.market && d.market.departures) || []).forEach(function (t) { if (t && t.player) gone['n' + cleanName(t.player)] = 1; if (t && t.id != null) gone['i' + t.id] = 1; });
       return ((d.stats && d.stats.players) || []).filter(function (x) { if (!x || !x.name) return false; var n = 'n' + cleanName(x.name), i = x.id != null ? 'i' + x.id : ''; return !have[n] && !(i && have[i]) && !gone[n] && !(i && gone[i]); }).map(function (x) { return cleanName(x.name); }); } catch (e) { return []; } })();
     var head = '<div class="kpis">' + kpi('스쿼드', players.length + '명', 'U21 ' + u21 + '명' + (sqOut.length ? ' · FM ' + (players.length + sqOut.length) + '명' : '')) + kpi('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '')
-      + kpi('부상', hurt + '명', hurt ? '스쿼드 화면에서 확인' : '모두 출전 가능') + kpi('계약 1년 이내', expiring + '명', expiring ? '재계약 검토' : '')
+      + kpi('부상', hurt + '명', hurt ? (v6On() ? '옆 부상자 명단 ↘' : '스쿼드 화면에서 확인') : '모두 출전 가능') + kpi('계약 1년 이내', expiring + '명', expiring ? '재계약 검토' : '')
       + kpi('팀 평균 평점', (function () { var m = 0, w = 0; players.forEach(function (p) { if (p.rating > 0 && p.minutes) { m += p.rating * p.minutes; w += p.minutes; } }); return w ? rtChip(m / w) : '–'; })(), '출전 시간 가중 평균')
       + kpi('선발 기용', players.filter(function (p) { return p.starts >= 1; }).length + '명', '한 번이라도 선발 출전') + '</div>'
       + (sqOut.length ? '<p class="note sq-out">FM 성인 선수단에는 있지만 이 목록에 없는 ' + sqOut.length + '명: <b>' + esc(sqOut.slice(0, 10).join(' · ')) + (sqOut.length > 10 ? ' 외' : '') + '</b> · FM이 이 선수들의 선수단 정보를 주지 않아요 (주로 등록 명단 밖 선수 · 시즌 기록과 득점 순위에는 들어가요)</p>' : '');
@@ -2054,6 +2054,15 @@
         + '<td class="' + contractClass(p.contract, d.gameDate) + '">' + (p.contract ? ymd(p.contract) : '–') + '</td></tr>';
     }).join('');
     var sqV6 = v6On();   // sq-top-v1: under 6 the injury list and 라커룸 sit beside the pitch under the TOP 3 table (no hole)
+    // sq-order-v1 (12-11): under 6 the list comes right after the pitch, the two 라커룸 cards sit side by side as one row, and the
+    //   출전 시간 예산 planner folds to one line (it is a planning tool, not a daily read).
+    if (sqV6) { v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + modPiece('insight', 'injuries', [d]) + '</div></div>'
+      + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
+      + '<div class="sq-lock">' + modPiece('mood', 'card', [d]) + safeCard(function () { return roomCard(d); }) + '</div>'
+      + '<details class="card sq-bu"' + (state.sqBuOpen ? ' open' : '') + '><summary><b>⏱️ 출전 시간 예산</b><small>남은 리그 경기 · 자리마다 몇 분씩 · 내 계획일 뿐 FM에는 안 보내요</small><span class="sq-bu-go">펼치기</span></summary>' + modPiece('desk10', 'budget', [d]) + '</details>'
+      + modPiece('rot3', 'card', [d]) + safeCard(function () { return regCard(d); }) + modPiece('deep', 'squadFold', [d]) + modPiece('tale', 'arcs', [d]);
+      sqCss(); var sbu = v.querySelector('.sq-bu'); if (sbu) sbu.addEventListener('toggle', function () { state.sqBuOpen = sbu.open; });
+    } else
     v.innerHTML = head + '<div class="cols pitch-cols">' + pitchHtml(d) + '<div class="pitch-side">' + (safeCard(function () { return sideBoards(d, players); }) || leadersHtml(players, ['rating', 'goals', 'assists', 'ga', 'mins', 'p90'])) + (sqV6 ? modPiece('insight', 'injuries', [d]) + safeCard(function () { return roomCard(d); }) : '') + '</div></div>' + (sqV6 ? modPiece('rot3', 'card', [d]) + (v6On() ? modPiece('desk10', 'budget', [d]) : '') : '') /* rot3-v1 (GPT 아이디어 ③): 🔄 다음 3경기 선발 계획 */ + (sqV6 ? '' : safeCard(function () { return roomCard(d); })) + safeCard(function () { return regCard(d); }) + modPiece('mood', 'card', [d]) + (sqV6 ? '' : modPiece('insight', 'injuries', [d])) + modPiece('deep', 'squadFold', [d]) + tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="12" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
       + modPiece('tale', 'arcs', [d]);   // tale-v1
     [].forEach.call(v.querySelectorAll('#pitchMode button'), function (b) { b.onclick = function () { state.pitchMode = b.getAttribute('data-m'); renderSquad(state.data); }; });
@@ -22997,7 +23006,8 @@
     if (M.lead.length) out += '<h4>🧭 리더 그룹<small>리더십 · 의지 · 팀워크 · 경력으로 추림</small></h4><div class="lr-lead">' + M.lead.map(function (x, i) { return '<div class="lr-l' + (i === 0 ? ' cap' : '') + '">' + (i === 0 ? '<i>C</i>' : '') + who(x.p, '리더십 ' + x.l + ' · ' + (x.p.age || '?') + '세') + '</div>'; }).join('') + '</div>'
       + '<p class="note">' + lfSay('라커룸이 흔들릴 때는 ' + esc(lastName(M.lead[0].p.name)) + ' 쪽부터 챙기면 돼요. 이 선수들이 벤치에 오래 있으면 분위기가 같이 처져요.') + '</p>';
     if (M.contr.length) out += '<h4>📝 계약 고민<small>1년 안에 끝나는 주전 · 유망주</small></h4><div class="lr-rows">' + M.contr.map(function (c) { var m = Math.round(c.days / 30.4); return '<div class="lr-r ' + (c.days <= 183 ? 'bad' : 'warn') + '">' + who(c.p, esc(posName(c.p.pos) || '') + ' · ' + (c.p.age || '?') + '세 · 출전 ' + Math.round(M.share(c.p) * 100) + '%') + '<em>' + (c.days < 31 ? 'D-' + c.days : m + '개월') + '</em><span>' + (c.days <= 183 ? '사전 계약 위험' : (c.p.age || 30) >= 31 ? '연장할지 정리할지' : '재계약 협상할 때') + '</span></div>'; }).join('') + '</div>';
-    if (M.risk.length) out += '<h4>⏱️ 불만이 생길 수 있는 선수<small>시즌 출전 20% 미만</small></h4><div class="lr-rows">' + M.risk.map(function (p) { return '<div class="lr-r warn">' + who(p, esc(posName(p.pos) || '') + ' · ' + (p.age || '?') + '세' + (moraleLevel(p.morale) != null ? ' · 사기 ' + ['최악', '나쁨', '보통', '좋음', '아주 좋음', '최상'][moraleLevel(p.morale)] : '')) + '<em>' + Math.round(M.share(p) * 100) + '%</em><span>' + ((p.age || 0) >= 29 ? '역할을 직접 설명해 주세요' : '컵대회에서 기회를 주거나 임대') + '</span></div>'; }).join('') + '</div>';
+    // one-list-v1 (12-11): under 6 the 라커룸 분위기 지도 '먼저 챙길 선수' list (same row) already names these men — one list, not two
+    if (M.risk.length && !v6On()) out += '<h4>⏱️ 불만이 생길 수 있는 선수<small>시즌 출전 20% 미만</small></h4><div class="lr-rows">' + M.risk.map(function (p) { return '<div class="lr-r warn">' + who(p, esc(posName(p.pos) || '') + ' · ' + (p.age || '?') + '세' + (moraleLevel(p.morale) != null ? ' · 사기 ' + ['최악', '나쁨', '보통', '좋음', '아주 좋음', '최상'][moraleLevel(p.morale)] : '')) + '<em>' + Math.round(M.share(p) * 100) + '%</em><span>' + ((p.age || 0) >= 29 ? '역할을 직접 설명해 주세요' : '컵대회에서 기회를 주거나 임대') + '</span></div>'; }).join('') + '</div>';
     var log = (S.log || []).slice(0, state.lrMore ? 40 : 5);
     if (log.length) out += '<h4>📰 라커룸 소식<small>야고비가 본 변화</small></h4><div class="lr-log">' + log.map(function (e) { return '<div class="lr-e ' + esc(e.tone || '') + '"' + (e.pid ? ' data-pid="' + esc(e.pid) + '"' : '') + '><i>' + esc(e.ic) + '</i><span><b>' + esc(e.t) + '</b><small>' + esc(e.x || '') + '</small></span><em>' + esc(md(e.d)) + '</em></div>'; }).join('') + '</div>' + ((S.log || []).length > 5 ? '<button type="button" class="ghost sc-moreb" data-lrmore>' + (state.lrMore ? '접기 ▴' : '더보기 ▾') + '</button>' : '');
     return out;
@@ -23346,10 +23356,19 @@
     return { n: n, plus: plus, icon: lv[1], word: (e.a && n >= 3 ? '성골 유스 · ' : '') + lv[2], academy: !!e.a, since: e.j || null,
       tip: (e.j ? (e.a ? '유스 입단 ' : '입단 ') + e.j : plus ? '야고비를 켜기 전부터 있던 선수라 실제로는 더 오래됐을 수 있어요' : '야고비가 ' + e.f + ' 시즌에 처음 본 선수') };
   }
+  function sqCss() {
+    if (document.getElementById('sqOrderCss')) return; var st = document.createElement('style'); st.id = 'sqOrderCss';
+    st.textContent = '#view-squad.view.view>.sq-lock{order:4;grid-column:1/-1;margin-top:14px}.sq-lock{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;margin:0 0 14px}.sq-lock>.card{margin:0!important}.sq-lock:empty{display:none}@media (max-width:1399px){.sq-lock{grid-template-columns:minmax(0,1fr)}}'
+      + '.sq-bu{padding:0;margin:0 0 14px}.sq-bu>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;padding:11px 16px}.sq-bu>summary::-webkit-details-marker{display:none}.sq-bu>summary b{font-size:14px}.sq-bu>summary small{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sq-bu .sq-bu-go{margin-left:auto;color:var(--acc);font-size:12.5px;font-weight:700;white-space:nowrap}.sq-bu[open] .sq-bu-go{font-size:0}.sq-bu[open] .sq-bu-go:after{content:"접기";font-size:12.5px}.sq-bu>.d10,.sq-bu>.card{margin:0 12px 12px!important;border:0}.sq-bu .d10-bu>h3{display:none}'
+      + 'table.squad .sx-repb{opacity:0;transition:opacity .12s}table.squad tr:hover .sx-repb,table.squad .sx-repb:focus{opacity:1}';   // same-tag-v1: 🔁 on every row → on hover
+    document.head.appendChild(st);
+  }
   function tenBadge(d, p, cls) {
     // v5.17.7: a loan player shows "임대 중" in the place of the years at the club (it is not his club).
     if (p && p.loanedIn) return '<span class="ten loan' + (cls ? ' ' + cls : '') + '" title="' + esc(p.loanFrom ? p.loanFrom + '에서 임대로 온 선수' : '다른 팀에서 임대로 온 선수') + '">🔁 임대 중</span>';
     var t = null; try { t = tenureOf(d, p); } catch (e) { t = null; } if (!t) return '';
+    // same-tag-v1 (12-11): '1년차+' = 야고비 started this season, so every man wore it — a tag on every row says nothing; hide it
+    if (t.n === 1 && t.plus && !t.academy) return '';
     return '<span class="ten t' + Math.min(10, t.n) + (cls ? ' ' + cls : '') + '" title="' + esc(t.word + ' · ' + t.tip) + '">' + t.icon + ' ' + t.n + '년차' + (t.plus ? '+' : '') + '</span>';
   }
   // v5.17.1 — 한 시즌 성장: CA itself is hidden and never read. We keep the visible attributes the first time
