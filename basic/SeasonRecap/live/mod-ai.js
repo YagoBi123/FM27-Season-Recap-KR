@@ -126,7 +126,7 @@
     var f = !w && qi < 0 ? FAIL[id] : null;
     if (f) {   // ai-wait-v1: the reason in words, and for a time-out one button that waits longer this once
       var fb = f.c === 'timeout' && f.j ? '<button type="button" class="aip-go" data-aipwait="' + esc(id) + '" title="이번 한 번만 10분까지 기다려요. 설정은 그대로예요.">⏱ 더 기다리며 다시</button>' : '';
-      return '<span class="ai-badge sm">AI</span><span class="aip-st none">' + esc(FIX[f.c]) + '</span>' + (fb || '<button type="button" class="aip-go again" data-aipgo="' + esc(id) + '">↻ 다시</button>');
+      return '<span class="ai-badge sm">AI</span><span class="aip-st wait">' + esc(FIX[f.c]) + '</span>' + (fb || '<button type="button" class="aip-go again" data-aipgo="' + esc(id) + '">↻ 다시</button>');
     }
     var state = w ? '<span class="aip-st run">✍️ AI가 쓰는 중… ' + ((ST && ST.askSeconds) || 0) + '초 <span class="ai-dots"><i></i><i></i><i></i></span></span>'
       : qi >= 0 ? '<span class="aip-st wait">⏳ 순서 기다리는 중' + (qi > 0 ? ' (앞에 ' + qi + '개)' : '') + '</span>'
