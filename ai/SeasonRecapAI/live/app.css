@@ -11709,3 +11709,62 @@ html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-c
 .gsroot.gt-on .gs.gl:not(.gs-live) .min::before{content:"";position:absolute;right:0;top:14px;bottom:14px;width:1px;background:rgba(255,255,255,.3)}
 .gsroot.gt-on .gs.gl:not(.gs-live) .tx{padding-left:14px}
 .gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min{font-size:21px;min-width:76px}.gsroot.gt-on.gt-slim .gs.gl:not(.gs-live) .min::before{top:9px;bottom:9px}
+
+/* race-look-v1 (jacob 12-10 시안 '실시간 순위'): the colour bar is the place's zone (zu 우승·자동 승격 · zp 플레이오프 · ze 대륙 대회 · zd 강등),
+   a legend under the full table, bigger rows with the crest, our row in gold (the zone bar stays), a live dot in the '지금' chip */
+.gm-rr.zu { box-shadow: inset 4px 0 0 var(--uic5_14_2, #22c55e); } .gm-rr.zp { box-shadow: inset 4px 0 0 var(--uic9_12_2, #3b82f6); } .gm-rr.zpo { box-shadow: inset 4px 0 0 var(--uic2_15_1, #f0a040); }
+.gm-rr.ze { box-shadow: inset 4px 0 0 var(--uic9_13_2, #4f8dff); } .gm-rr.ze2 { box-shadow: inset 4px 0 0 var(--uic10_13_2, #8c6cff); } .gm-rr.ze3 { box-shadow: inset 4px 0 0 var(--uic6_14_1, #2bb5b0); } .gm-rr.zd { box-shadow: inset 4px 0 0 var(--uic1_13_2, #ef4444); }
+.gm-rr.mine { background: rgba(var(--uic3_16_2r, 234, 179, 8), .13); outline: 1px solid rgba(var(--uic3_16_2r, 234, 179, 8), .5); outline-offset: -1px; }
+.gm-rr.mine:not(.zu):not(.zp):not(.zpo):not(.ze):not(.ze2):not(.ze3):not(.zd) { box-shadow: inset 4px 0 0 var(--uic3_16_2, #eab308); }
+.gm-race.full .gm-rr { grid-template-columns: 20px 22px 21px minmax(0, 1fr) 42px 24px 56px 28px 28px; column-gap: 5px; min-height: 31px; padding: 3px 8px 3px 10px; font-size: 13.5px; border-radius: 7px; }
+.gm-race.full .gm-rr:not(.gr-hd) + .gm-rr { border-top: 1px solid rgba(var(--uin24r, 127, 127, 127), .1); }
+.gm-race.full .gm-rr.mine + .gm-rr, .gm-race.full .gm-rr + .gm-rr.mine { border-top-color: transparent; }
+.gm-race.full .gm-rr > b { font-size: 13.5px; font-weight: 700; color: var(--ink); text-align: center; }
+.gm-race.full .gm-rr em { font-size: 11.5px; }
+.gm-race.full .gm-rr img, .gm-race.full .gm-rr .logo { width: 21px; height: 21px; }
+.gm-race.full .gm-rr > span { font-weight: 600; }
+.gm-race.full .gm-rr.mine > span { font-weight: 800; }
+.gm-race.full .gm-rr > strong:not(.gr-pl):not(.gr-wdl) { font-size: 15px; font-weight: 800; }
+.gm-race.full .gm-rr > small { font-size: 12px; }
+.gm-race.full .gm-rr.gr-hd { min-height: 0; border-top: 0; padding-top: 2px; padding-bottom: 4px; font-size: 11.5px; }
+.gm-race.full .gm-rr.gr-hd > strong:not(.gr-pl):not(.gr-wdl) { font-size: 11.5px; font-weight: 800; color: var(--ink); }
+.gm-race .gr-lv { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; padding: 2px 0; border-radius: 6px; }
+.gm-race .gr-lv u { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.gm-race.full .gr-top { border: 1px solid rgba(var(--uic3_16_2r, 234, 179, 8), .28); background: rgba(var(--uic3_16_2r, 234, 179, 8), .06); padding: 8px 12px; font-size: 13.5px; margin-bottom: 8px; }
+.gm-race.full .gr-top b { font-size: 16px; }
+.gr-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+.gr-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gr-leg i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.gr-leg i.zu { background: var(--uic5_14_2, #22c55e); } .gr-leg i.zp { background: var(--uic9_12_2, #3b82f6); } .gr-leg i.zpo { background: var(--uic2_15_1, #f0a040); } .gr-leg i.ze { background: var(--uic9_13_2, #4f8dff); } .gr-leg i.ze2 { background: var(--uic10_13_2, #8c6cff); } .gr-leg i.ze3 { background: var(--uic6_14_1, #2bb5b0); } .gr-leg i.zd { background: var(--uic1_13_2, #ef4444); }
+html[data-theme="light"] .gm-rr.mine { background: rgba(var(--uic3_16_2r, 234, 179, 8), .16); outline-color: rgba(var(--uic2_11_1r, 161, 98, 7), .55); }
+html[data-theme="light"] .gm-race.full .gr-top { border-color: rgba(var(--uic2_11_1r, 161, 98, 7), .35); background: rgba(var(--uic3_16_2r, 234, 179, 8), .08); }
+
+/* lg-banner-v1 (jacob 12-10 시안 '리그 순위표'): the 홈 table head as a banner — trophy · league · country·season | 시즌 목표 tag | stand sketch |
+   our place big in our club colour (--lgc from d.color). Rows a little taller, the fold button centred with an outline. */
+.card.ltable { overflow: hidden; }
+.lg-head.lg-ban { --lgc: var(--uic0_8_1, #7a2333); position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; margin: -16px -18px 12px; padding: 14px 18px; min-height: 76px; border-bottom: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .55);
+  background: linear-gradient(100deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0) 45%), linear-gradient(90deg, color-mix(in srgb, var(--lgc) 18%, transparent), transparent 60%); }
+.lg-ban .lg-logo { width: 44px; height: 48px; }
+.lg-ban .lg-tro { width: 40px; height: 44px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.lg-ban .lg-tt { padding-left: 14px; border-left: 1px solid rgba(var(--uin24r, 127, 127, 127), .3); min-width: 0; }
+.lg-ban .lg-tt b { display: block; font-size: 21px; font-weight: 900; line-height: 1.2; letter-spacing: -.3px; white-space: nowrap; }
+.lg-ban .lg-tt span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.lg-ban .lg-obj { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; padding-left: 14px; border-left: 1px solid rgba(var(--uin24r, 127, 127, 127), .3); color: var(--ink); z-index: 1; }
+.lg-ban .lg-obj u { text-decoration: none; font-size: 11px; font-weight: 800; color: var(--uic3_15_1, #e0a53a); border: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .7); border-radius: 4px; padding: 1px 6px; }
+.lg-ban .lg-obj b { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.lg-ban .lg-std { position: absolute; right: 190px; bottom: 0; width: 300px; height: 80px; color: var(--ink); opacity: .13; z-index: -1; pointer-events: none; }
+.lg-ban .lg-me { margin: -14px -18px -14px auto; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 180px; padding: 8px 22px 8px 34px; text-align: center; clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--lgc) 55%, var(--uin7, #120c10)), color-mix(in srgb, var(--lgc) 85%, #000)); color: #fff; box-shadow: inset 2px 0 0 var(--uic3_15_1, #e0a53a); }
+.lg-ban .lg-me > span { display: block; font-size: 13px; font-weight: 800; color: rgba(255, 255, 255, .88); white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.lg-ban .lg-me > div { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.lg-ban .lg-me b { font-size: 34px; font-weight: 900; line-height: 1; color: #fff; letter-spacing: -1px; }
+.lg-ban .lg-me b small { font-size: 20px; margin-left: 1px; letter-spacing: 0; }
+.lg-ban .lg-me i { font-style: normal; font-size: 14px; font-weight: 800; color: var(--uic3_17_1, #f0c06a); padding-left: 10px; border-left: 1px solid rgba(var(--uic3_17_1r, 240, 192, 106), .6); white-space: nowrap; }
+html[data-theme="light"] .lg-head.lg-ban { background: linear-gradient(90deg, color-mix(in srgb, var(--lgc) 10%, transparent), transparent 60%); border-bottom-color: rgba(var(--uic2_11_1r, 161, 98, 7), .5); }
+html[data-theme="light"] .lg-ban .lg-obj u { color: var(--uic2_10_1, #8a5a06); border-color: rgba(var(--uic2_11_1r, 161, 98, 7), .6); }
+html[data-theme="light"] .lg-ban .lg-std { opacity: .16; }
+html[data-theme] .lg-ban .lg-me > span, html .lg-ban .lg-me > span { color: rgba(255, 255, 255, .9); }
+#view-now .ltable table td { padding-top: 5px; padding-bottom: 5px; }
+#view-now .ltable td.pts { font-size: 14.5px; }
+@container ltab (max-width: 560px) { .lg-ban .lg-std { display: none; } .lg-head.lg-ban { gap: 10px; } .lg-ban .lg-tt { padding-left: 10px; } .lg-ban .lg-tt b { font-size: 17px; } .lg-ban .lg-obj { padding-left: 10px; gap: 3px; } .lg-ban .lg-obj b { font-size: 13px; } .lg-ban .lg-me { min-width: 0; padding: 8px 14px 8px 26px; } .lg-ban .lg-me b { font-size: 28px; } .lg-ban .lg-me i { font-size: 12.5px; padding-left: 8px; } }
+@container ltab (max-width: 430px) { .lg-ban .lg-obj { display: none; } }

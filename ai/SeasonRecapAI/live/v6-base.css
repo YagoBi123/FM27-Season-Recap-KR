@@ -77,8 +77,8 @@ body.v6 .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width:
 /* pol-home-v1: 홈 순위표 = 우리 ±3 + 다음 상대, button opens all */
 .ltable .tfold-btn { display: none; }
 body.v6 .ltable.tfold:not(.tall) tr.tfar { display: none; }
-body.v6 .ltable .tfold-btn { display: block; width: 100%; margin: 8px 0 2px; padding: 7px 0; border: 1px solid var(--acc); border-radius: 8px; background: rgba(var(--uin24r, 127, 127, 127), .06); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
-body.v6 .ltable .tfold-btn:hover { background: var(--acc); color: var(--on-acc); }
+body.v6 .ltable .tfold-btn { display: block; width: auto; min-width: 220px; margin: 12px auto 2px; padding: 7px 26px; border: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .75); border-radius: 8px; background: none; color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+body.v6 .ltable .tfold-btn:hover { background: rgba(var(--uic3_15_1r, 224, 165, 58), .14); color: var(--ink); }
 body.v6 .ltable.tfold:not(.tall) tr.tgap td { border-top: 2px dotted var(--line); }
 /* pol-home-v2 (화면 다듬기, Fable 12-07): 홈 위쪽 띠 = 한 줄 (클럽하우스 소식 + 진행 템포), 알림 알약 자리, 인사이트 확률 줄 빼기 */
 body.v6 .v6news .v6n-tempo { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding-left: 10px; }

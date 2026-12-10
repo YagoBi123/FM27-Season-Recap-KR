@@ -1755,7 +1755,7 @@
     if (!n) return;
     if (state.tblAll == null) { try { state.tblAll = localStorage.getItem('yagobi.v6.tblall') === '1'; } catch (e) { state.tblAll = false; } }   // remembered across restarts (Fable 12-07)
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tfold-btn';
-    var set = function () { c.classList.toggle('tall', !!state.tblAll); b.textContent = state.tblAll ? '▴ 우리 주변만 보기' : '▾ 나머지 ' + n + '팀도 보기 (전체 ' + trs.length + '팀)'; };
+    var set = function () { c.classList.toggle('tall', !!state.tblAll); b.textContent = state.tblAll ? '우리 주변만 보기 ⌃' : '전체 ' + trs.length + '팀 보기 ⌄'; b.title = state.tblAll ? '' : '접힌 ' + n + '팀까지 모두'; };
     b.onclick = function () { state.tblAll = !state.tblAll; try { localStorage.setItem('yagobi.v6.tblall', state.tblAll ? '1' : '0'); } catch (e) { } set(); try { fitMidCol(); } catch (e) { } };
     var wrap = c.querySelector('table'); (wrap && wrap.parentNode ? wrap.parentNode : c).insertAdjacentElement('afterend', b); c.classList.add('tfold'); set();
   }
@@ -1846,11 +1846,17 @@
     for (var i = 0; i < leagueNations.length; i++) if (leagueNations[i][0].test(d.division || '')) return leagueNations[i][1];
     return '';
   }
+  // lg-banner-v1 (jacob 12-10 시안 '리그 순위표'): the 홈 table's head is a banner: the league (FM's own league logo, else a drawn trophy),
+  //   country · season, the board's 시즌 목표 as a tag, a faint stand sketch (drawn here, no real ground), and on the right in our club colour
+  //   our place big with 승점. Pure markup + CSS, built with the card (no timer).
+  var LG_TROPHY = '<svg class="lg-tro" viewBox="0 0 40 44" aria-hidden="true"><defs><linearGradient id="lgTroG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--uic3_18_1, #ffd978)"/><stop offset=".55" style="stop-color:var(--uic3_15_1, #e0a53a)"/><stop offset="1" style="stop-color:var(--uic2_11_1, #9c6a1c)"/></linearGradient></defs><path fill="none" stroke="url(#lgTroG)" stroke-width="3" d="M9 8H3c0 8 3 12 8 13M31 8h6c0 8-3 12-8 13"/><path fill="url(#lgTroG)" d="M9 3h22v9c0 8-5 13-11 13S9 20 9 12z"/><rect fill="url(#lgTroG)" x="17.5" y="24" width="5" height="8"/><path fill="url(#lgTroG)" d="M12 36h16l2 6H10z"/><path fill="#fff" opacity=".35" d="M13 6h3v9c0 3 1 5 3 6-4 0-6-3-6-7z"/></svg>';
+  var LG_STAND = '<svg class="lg-std" viewBox="0 0 300 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" fill="none" stroke="currentColor"><path stroke-width="1.6" d="M18 6v74M10 6h16M10 10h16M10 14h16M12 18h12"/><path stroke-width="1.4" d="M40 34 290 8M40 34v46M290 8v72M40 34l18 6M60 40 290 20"/><path stroke-width=".8" d="M58 46 290 28M58 52 290 36M58 58 290 44M58 64 290 52M58 70 290 60M58 76 290 68"/><path stroke-width=".7" stroke-dasharray="2 5" d="M60 49 290 32M60 55 290 40M60 61 290 48M60 67 290 56M60 73 290 64"/><path stroke-width="1" d="M58 40v40M120 34v46M180 28v52M240 22v58"/></svg>';
   function leagueHead(d) {
-    var logo = d.hasLeagueLogo ? '<img class="lg-logo" src="/img/league" alt="" onerror="this.outerHTML=\'<span class=lg-logo>🏆</span>\'">' : '<span class="lg-logo">🏆</span>';
-    var nation = leagueNation(d), mine = (d.table || []).filter(function (r) { return r.mine; })[0];
-    return '<div class="lg-head">' + logo + '<div><b>' + esc(d.division || '리그') + '</b><span>' + esc([nation, d.season].filter(Boolean).join(' · ')) + '</span>' + (d.leagueObjective ? '<span class="lg-obj">목표 · ' + esc(d.leagueObjective) + '</span>' : '') + '</div>'
-      + (mine ? '<div class="lg-me"><span>우리 순위</span><b>' + mine.pos + '위</b></div>' : '') + '</div>';
+    var logo = d.hasLeagueLogo ? '<img class="lg-logo" src="/img/league" alt="" onerror="this.outerHTML=\'<span class=lg-logo>🏆</span>\'">' : '<span class="lg-logo">' + LG_TROPHY + '</span>';
+    var nation = leagueNation(d), mine = (d.table || []).filter(function (r) { return r.mine; })[0], cc = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '';
+    return '<div class="lg-head lg-ban"' + (cc ? ' style="--lgc:' + cc + '"' : '') + '>' + logo + '<div class="lg-tt"><b>' + esc(d.division || '리그') + '</b><span>' + esc([nation, d.season].filter(Boolean).join(' · ')) + '</span></div>'
+      + (d.leagueObjective ? '<div class="lg-obj"><u>시즌 목표</u><b>' + esc(d.leagueObjective) + '</b></div>' : '') + LG_STAND
+      + (mine ? '<div class="lg-me"><span>' + esc(d.club || mine.team || '우리 순위') + '</span><div><b>' + mine.pos + '<small>위</small></b>' + (mine.points != null ? '<i>승점 ' + mine.points + '</i>' : '') + '</div></div>' : '') + '</div>';
   }
 
   function gamesCard(title, games, played) {
@@ -20476,7 +20482,17 @@
     var G = {}, add = function (x) { if (!x || !x.home || !x.away || x.hs == null || x.hs === '') return; var h = +x.hs || 0, a = +x['as'] || 0, t = x.time || (x.done ? '종료' : ''); G[x.home] = [h, a, t, x.done]; G[x.away] = [a, h, t, x.done]; };
     add(lm.match); (lm.scores || []).forEach(function (x) { if (!x.mine) add(x); });
     var last = state.raceLast || {}, flash = {}; T.forEach(function (r) { if (last[r.team] != null && last[r.team] !== r.pos) flash[r.team] = 1; }); var nl = {}; T.forEach(function (r) { nl[r.team] = r.pos; }); state.raceLast = nl;
-    var zoneOf = function (r) { var z = (B[r.team] || {}).zone || r.zone || ''; return z === 'champion' ? 'zc' : /^europe|promo|up/.test(z) ? 'ze' : /down|releg/.test(z) ? 'zd' : ''; };
+    // race-zone-v1 (jacob 12-10 시안 '실시간 순위'): the colour bar belongs to the PLACE, not the club (a club that drops into the bottom
+    //   three turns red at once). Places come from the DLL's LeagueRules, read off the pre-match table's rows (pos → zone); a legend under
+    //   the full table names each band ('1–2위 우승 · 자동 승격'). A league without rules shows no bars and no legend.
+    var PZ = {}, hasEu = false, hasPo = false; (d.table || []).forEach(function (r) { if (r && r.pos != null && r.zone) { PZ[+r.pos] = r.zone; if (/^europe/.test(r.zone)) hasEu = true; if (r.zone === 'playoff') hasPo = true; } });
+    var zKey = function (z) { return z === 'champion' || z === 'up' ? 'zu' : z === 'playoff' ? (hasEu ? 'zpo' : 'zp') : z === 'europe' ? 'ze' : z === 'europe2' ? 'ze2' : z === 'europe3' ? 'ze3' : z === 'down' ? 'zd' : ''; };
+    var zoneOf = function (r) { return zKey(PZ[+r.pos] || ''); };
+    var zLeg = function () { var out = [], cur = null; for (var p = 1; p <= T.length; p++) { var z = PZ[p] || '', k = zKey(z);
+        if (cur && cur.k === k && k) { cur.to = p; if (cur.zs.indexOf(z) < 0) cur.zs.push(z); continue; } cur = k ? { k: k, from: p, to: p, zs: [z] } : null; if (cur) out.push(cur); }
+      if (!out.length) return '';
+      return '<div class="gr-leg">' + out.map(function (b) { var lb = b.zs.map(function (z) { return z === 'up' && hasPo ? '자동 승격' : zoneLabel(z); }).filter(Boolean).join(' · ');
+        return '<span><i class="' + b.k + '"></i>' + b.from + (b.to > b.from ? '–' + b.to : '') + '위 ' + esc(lb) + '</span>'; }).join('') + '</div>'; };
     var bar = '';
     if (gap && gap[2]) { var lead = me.pos === 1, n = Math.abs(gap[1]), w = Math.max(8, Math.min(100, 100 - n * 12)); bar = '<div class="gr-gap ' + (lead ? 'lead' : 'chase') + '" title="' + esc(lead ? '2위 ' + gap[2].team + '보다 ' + n + '점 앞서요' : gap[2].team + '까지 ' + n + '점') + '"><u style="width:' + w + '%"></u><span>' + (lead ? (n ? '🛡️ 2위와 +' + n : '🤝 2위 ' + esc(gap[2].team) + jos(gap[2].team, '과', '와').slice(String(gap[2].team).length) + ' 승점 같음') : n ? '🎯 ' + esc(gap[2].team) + '까지 ' + n + '점' : '🤝 ' + esc(gap[2].team) + jos(gap[2].team, '과', '와').slice(String(gap[2].team).length) + ' 승점 같음 · 득실로 갈려요') + '</span></div>'; }
     // race-head-v1 (jacob 12-08 '경기수도 필요하고 위에 아무것도 없이 숫자만'): a small header row names every column, 경기 is shown,
@@ -20484,12 +20500,12 @@
     var hd = '<div class="gm-rr gr-hd"><b>#</b><em></em><i></i><span>팀</span><i class="gr-hc">지금</i><strong class="gr-pl">경기</strong><strong class="gr-wdl wd6"><span class="w">승</span><span class="d">무</span><span class="l">패</span></strong><strong>승점</strong><small>차이</small></div>';
     var raceRows = function () { return rows.map(function (r, k) {
         var df = r.points - me.points, b = B[r.team], mv = b && b.pos != null ? b.pos - r.pos : 0, g = G[r.team];
-        var chip = g ? '<i class="gr-lv ' + (g[0] > g[1] ? 'w' : g[0] < g[1] ? 'l' : 'd') + (g[3] ? ' done' : '') + '" title="' + esc('지금 경기 ' + g[0] + '-' + g[1] + (g[2] ? ' · ' + g[2] : '')) + '">' + g[0] + '-' + g[1] + '</i>' : '<i class="gr-lv none"></i>';
+        var chip = g ? '<i class="gr-lv ' + (g[0] > g[1] ? 'w' : g[0] < g[1] ? 'l' : 'd') + (g[3] ? ' done' : '') + '" title="' + esc('지금 경기 ' + g[0] + '-' + g[1] + (g[2] ? ' · ' + g[2] : '')) + '">' + (g[3] ? '' : '<u></u>') + g[0] + '-' + g[1] + '</i>' : '<i class="gr-lv none"></i>';
         return (k > 0 && r.pos - rows[k - 1].pos > 1 ? '<i class="gm-gap">⋯</i>' : '') + '<div class="gm-rr ' + zoneOf(r) + (r.mine ? ' mine' : '') + (flash[r.team] ? ' fl' : '') + '"><b>' + r.pos + '</b><em class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : '') + '" title="경기 전보다">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '') + '</em>' + (r.logo != null ? clubLogo(r.logo) : '<i class="logo"></i>') + '<span>' + esc(r.team) + '</span>' + chip + '<strong class="gr-pl">' + (r.played != null ? r.played : '') + '</strong><strong class="gr-wdl" title="승·무·패 (지금 점수 반영)">' + (r.won != null ? wdl6(+r.won || 0, +r.drawn || 0, +r.lost || 0) : '') + '</strong><strong>' + r.points + '</strong><small>' + (r.mine ? '' : (df > 0 ? '+' : '') + df) + '</small></div>';
       }).join(''); };
     if (full) bar = '';   // tbl-space-v1 (jacob 12-08 '간격 정리'): no label-less gap bar in the full table; the gap sits in the line above
     if (full) return '<div class="gm-race full"><h4><span>실시간 순위 <small class="gr-sub">지금 점수 그대로 끝나면</small></span><span class="gr-sw"><button type="button" data-raceset="all" class="' + (rm === 'all' ? 'on' : '') + '">전체 ' + T.length + '</button><button type="button" data-raceset="near" class="' + (rm === 'near' ? 'on' : '') + '">우리 근처</button></span></h4>'
-      + '<div class="gr-top">' + (base && base.pos != null ? '경기 전 ' + base.pos + '위 · ' : '') + '이대로 끝나면 <b>' + me.pos + '위</b>' + (moved > 0 ? ' <b class="up">▲' + moved + '</b>' : moved < 0 ? ' <b class="dn">▼' + (-moved) + '</b>' : '') + (gap && !bar ? '<em>' + gap[0] + ' ' + (gap[1] ? gap[1] + '점 차' : '승점 같음') + '</em>' : '') + '</div>' + bar + hd + raceRows() + '</div>';
+      + '<div class="gr-top">' + (base && base.pos != null ? '경기 전 ' + base.pos + '위 · ' : '') + '이대로 끝나면 <b>' + me.pos + '위</b>' + (moved > 0 ? ' <b class="up">▲' + moved + '</b>' : moved < 0 ? ' <b class="dn">▼' + (-moved) + '</b>' : '') + (gap && !bar ? '<em>' + gap[0] + ' ' + (gap[1] ? gap[1] + '점 차' : '승점 같음') + '</em>' : '') + '</div>' + bar + hd + raceRows() + zLeg() + '</div>';
     return '<div class="gm-race"><h4><span>📋 이대로 끝나면</span><small>' + (moved > 0 ? '<b class="up">▲' + moved + '</b> ' : moved < 0 ? '<b class="dn">▼' + (-moved) + '</b> ' : '') + me.pos + '위' + (gap ? ' · ' + gap[0] + ' ' + (gap[1] ? gap[1] + '점 차' : '승점 같음') : '') + '</small></h4>' + bar + hd
       + raceRows() + '</div>';
   }
