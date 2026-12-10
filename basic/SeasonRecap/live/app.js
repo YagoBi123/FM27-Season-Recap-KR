@@ -1378,7 +1378,7 @@
       next: nextCard, brief: bfParts.main, form: formToday, season: tdHtml,
       standings: standingsToday
     });
-    setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
+    setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
@@ -1748,6 +1748,16 @@
   // tbl-fill-v1 (jacob 12-10 '왼쪽 빈자리는 펼치기하면 없어지는자리지? · 홈화면'): when the columns beside are taller by about the folded
   // rows, the whole table shows by itself (no empty block under it). Only while nobody chose: a click is remembered as before.
   // Worked out again on every draw (the cards beside change), on the cards' own heights (alignCols' stretch taken off first).
+  // ck-fill-v1 (jacob 12-10 '밑에 글씨들 빈자리에 넣는건'): when the checklist tiles leave an empty cell in their last row,
+  // the 할 일 chips and 가까운 목표 move into that cell instead of a line under the tiles.
+  function homeCkFill(v) {
+    var c = v.querySelector('.nb-info.cmp'), R = c && c.querySelector('.bf-rows'); if (!R) return;
+    var parts = [c.querySelector(':scope > .nb-todo'), c.querySelector(':scope > .gl-top3')].filter(Boolean); if (!parts.length) return;
+    var tiles = [].filter.call(R.children, function (x) { return x.classList.contains('bf-row') && getComputedStyle(x).display !== 'none'; });
+    var cols = getComputedStyle(R).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (cols < 2 || !tiles.length || tiles.length % cols === 0) return;
+    var ex = document.createElement('div'); ex.className = 'ck-extra'; parts.forEach(function (p) { ex.appendChild(p); }); R.appendChild(ex); c.classList.add('ck-in');
+  }
   function homeTblFill(v) {
     var c = v.querySelector('.cols.now3 .card.ltable.tfold'), b = c && c.querySelector('.tfold-btn'); if (!c || !b || state.tblAll || !v6On()) { if (c) c.classList.remove('tauto'); return; }
     var pref = null; try { pref = localStorage.getItem('yagobi.v6.tblall'); } catch (e) { } if (pref != null) { c.classList.remove('tauto'); return; }
