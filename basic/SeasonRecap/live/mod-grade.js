@@ -78,17 +78,17 @@
   function vec(G) { var o = {}; G.tools.forEach(function (t) { o[t.k] = t.now; }); return o; }
 
   // ── 닮은꼴: the five players whose tool shape is nearest (our squad and the pool, same position group) ──
-  function similar(d, M, pl, group, G) {
+  function similar(d, M, pl, group, G, all, pool) {   // sim-up-v1: all = every match (🧬 닮은 선수 찾기), pool = candidates only
     var me = vec(G), out = [];
     (M.all || []).forEach(function (x) {
-      if (x.key === pl.key || !x.attrs || (x.groups || []).indexOf(group) < 0) return;
+      if (x.key === pl.key || !x.attrs || (x.groups || []).indexOf(group) < 0 || (pool && x.mine)) return;
       var g2 = grades(d, M, x, group); if (!g2) return; var v = vec(g2), n = 0, diff = 0, ofs = 0;
       Object.keys(me).forEach(function (k) { if (v[k] == null) return; n++; diff += Math.abs(me[k] - v[k]); ofs += v[k] - me[k]; });
       if (n < 3) return;
       var shape = Object.keys(me).reduce(function (a, k) { return v[k] == null ? a : a + Math.abs((me[k] - v[k]) - ofs / n); }, 0) / n;   // same strengths, any level
       out.push({ x: x, g: g2, sim: Math.max(0, Math.round(100 - shape * 2.2 - Math.abs(ofs / n) * 0.8)) });
     });
-    return out.sort(function (a, b) { return b.sim - a.sim; }).slice(0, 5);
+    out.sort(function (a, b) { return b.sim - a.sim; }); return all ? out : out.slice(0, 5);
   }
   // Our best man in that group (by overall grade), for the tool-by-tool comparison.
   function ourBest(d, M, pl, group) {
@@ -220,5 +220,6 @@
       + '@media (max-width:1280px){.ygp-body,.ygr-body{grid-template-columns:1fr}.ygp-side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px}.ygp-r{grid-template-columns:24px 36px minmax(100px,1.3fr) 48px 32px minmax(70px,1fr) 40px 50px 70px}.ygp-r .bt{display:none}.ygp-sp{width:70px}}';
     document.head.appendChild(s);
   }
-  Y.mods.grade = { report: function (d, key, group, hint) { css(); return report(d, key, group, hint); }, top10: top10, grades: grades, prospects: prospects };
+  Y.mods.grade = { report: function (d, key, group, hint) { css(); return report(d, key, group, hint); }, top10: top10, grades: grades, prospects: prospects,
+    simAll: function (d, M, pl, group) { var G = grades(d, M, pl, group); return G ? similar(d, M, pl, group, G, true, true) : []; } };   // sim-up-v1: 🧬 닮은 선수 찾기 (mod-scup.js) reads the same 닮은꼴
 })();
