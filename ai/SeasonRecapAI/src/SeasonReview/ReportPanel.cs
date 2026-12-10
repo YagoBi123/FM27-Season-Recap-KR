@@ -1365,8 +1365,12 @@ namespace SeasonReview
             return row;
         }
 
-        private static string GoalsAssists(PitchPlayer player) =>
-            ((player.Goals > 0 ? "⚽" + player.Goals : "") + (player.Goals > 0 && player.Assists > 0 ? " " : "") + (player.Assists > 0 ? "👟" + player.Assists : ""));
+        private static string GoalsAssists(PitchPlayer player)
+        {
+            bool ko = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
+            string g = player.Goals > 0 ? (ko ? player.Goals + "골" : "G" + player.Goals) : "", a = player.Assists > 0 ? (ko ? player.Assists + "도움" : "A" + player.Assists) : "";
+            return g + (g.Length > 0 && a.Length > 0 ? " " : "") + a;
+        }   // FM's font draws ⚽/👟 as boxes (PC 12-11)
 
         /// <summary>Text colour that reads on the accent: near-black on bright accents, white on deep ones.</summary>
         private static Color OnAccent(Color accent) =>
