@@ -13118,7 +13118,7 @@
     });
     var wages = (d.squad || []).map(function (p) { return p.wage || 0; }).filter(Boolean).sort(function (a, b) { return a - b; }), med = wages.length ? wages[Math.floor(wages.length * 0.6)] : 0;
     out.unshift(r.age >= 30 ? '25세 이하' : '28세 이하');
-    if (med) out.push('주급 £' + num(Math.round(med / 1000)) + 'K 이하');
+    if (med) out.push('주급 ' + moneyRaw(d, med) + ' 이하');
     return out;
   }
   function dkAlerts(d) {
@@ -13347,7 +13347,7 @@
       html += '<div class="cols"><div class="stack"><div class="card"><h3>📝 계약 만료 임박<small>2년 안에 끝나는 주전 · 로테이션 · 급한 순</small></h3>' + (cs.length ? cs.map(row).join('') : '<p class="empty">2년 안에 계약이 끝나는 주요 선수가 없어요.</p>') + '</div>' + safeCard(function () { return dkCalendar(d); }) + '</div>'
         + '<div class="stack"><div class="card"><h3>👴 세대교체<small>31세 이상 주전과 후계자</small></h3>' + (ag.length ? ag.map(row).join('') : '<p class="empty">31세 이상 주전이 없어요. 아직 걱정할 때가 아니에요.</p>') + '</div>' + safeCard(ageCard) + '</div></div>';
     } else if (tab === 'value') {
-      var T = V.tier, bud = (d.market && d.market.budgetRaw) || 0, seg = function (v0, c, n) { return v0 ? '<i class="' + c + '" style="width:' + (v0 * 100 / Math.max(V.tot, bud || 0, 1)).toFixed(1) + '%" title="' + n + ' £' + num(Math.round(v0 / 1000)) + 'K"></i>' : ''; };
+      var T = V.tier, bud = (d.market && d.market.budgetRaw) || 0, seg = function (v0, c, n) { return v0 ? '<i class="' + c + '" style="width:' + (v0 * 100 / Math.max(V.tot, bud || 0, 1)).toFixed(1) + '%" title="' + n + ' ' + moneyRaw(d, v0) + '"></i>' : ''; };
       var vrow = function (r, i, cls, tag) { var p = r.p; return '<div class="dk-row">' + '<div class="dk-main">' + dkWho(p, esc(posName(p.pos) || '') + ' · 주급 ' + esc(p.wageText || '£' + num(p.wage)) + ' · ' + (p.apps || 0) + '경기 · 평점 ' + (p.rating ? num(p.rating, 2) : '–')) + '</div><span class="dk-tag ' + cls + '">' + tag + '</span></div>'; };
       var worst = V.rows.slice().reverse().filter(function (r) { return r.cost >= 0.7; }).slice(0, 5), best = V.rows.slice(0, 5);
       if (!V.tot) {
@@ -13363,9 +13363,9 @@
           + '<div class="card"><h3>💎 핵심 선수<small>많이 뛰면서 평점이 높은 순</small></h3>' + (top2.length ? top2.map(function (p, i) { return r2(p, 'good', (i + 1) + '위'); }).join('') : '<p class="empty">경기를 더 치르면 나와요.</p>') + '</div></div>'
           + '<div class="cols" style="margin-top:14px"><div class="stack">' + safeCard(ageCard) + '</div><div class="stack">' + safeCard(function () { return dkCalendar(d); }) + safeCard(function () { var c2 = A.filter(function (a) { return a.kind === 'contract'; }).slice(0, 6); return c2.length ? '<div class="card"><h3>📝 계약 만료 임박<small>정리·재계약을 정할 때 같이 보세요</small></h3>' + c2.map(function (a) { return '<div class="dk-row"><span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(posName(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; }).join('') + '</div>' : ''; }) + '</div></div>';
       } else
-      html += modPiece('insight', 'wagemap', [d]) + '<div class="card"><h3>💷 주급 구조<small>주급 합계 £' + num(Math.round(V.tot / 1000)) + 'K' + (bud ? ' · 예산 £' + num(Math.round(bud / 1000)) + 'K' : '') + '</small></h3><div class="dk-wage">' + seg(T[0], 'a', '주전 11명') + seg(T[1], 'b', '로테이션') + seg(T[2], 'c', '벤치') + '</div>'
-        + '<div class="dk-legend"><span><i class="a"></i>주전 11명 £' + num(Math.round(T[0] / 1000)) + 'K</span><span><i class="b"></i>로테이션 £' + num(Math.round(T[1] / 1000)) + 'K</span><span><i class="c"></i>벤치 £' + num(Math.round(T[2] / 1000)) + 'K</span></div>'
-        + '<p class="dk-note">' + (V.idle ? '거의 뛰지 않는 선수(출전 시간 15% 미만)에게 주급 <b>£' + num(Math.round(V.idle / 1000)) + 'K</b>가 나가고 있어요.' : '주급이 뛰는 선수에게 잘 쓰이고 있어요.') + '</p></div>'
+      html += modPiece('insight', 'wagemap', [d]) + '<div class="card"><h3>💷 주급 구조<small>주급 합계 ' + moneyRaw(d, V.tot) + '' + (bud ? ' · 예산 ' + moneyRaw(d, bud) + '' : '') + '</small></h3><div class="dk-wage">' + seg(T[0], 'a', '주전 11명') + seg(T[1], 'b', '로테이션') + seg(T[2], 'c', '벤치') + '</div>'
+        + '<div class="dk-legend"><span><i class="a"></i>주전 11명 ' + moneyRaw(d, T[0]) + '</span><span><i class="b"></i>로테이션 ' + moneyRaw(d, T[1]) + '</span><span><i class="c"></i>벤치 ' + moneyRaw(d, T[2]) + '</span></div>'
+        + '<p class="dk-note">' + (V.idle ? '거의 뛰지 않는 선수(출전 시간 15% 미만)에게 주급 <b>' + moneyRaw(d, V.idle) + '</b>가 나가고 있어요.' : '주급이 뛰는 선수에게 잘 쓰이고 있어요.') + '</p></div>'
         + '<div class="cols"><div class="card"><h3>🚪 방출 후보<small>주급에 비해 출전과 평점이 낮은 순</small></h3>' + (worst.length ? worst.map(function (r, i) { return vrow(r, i, i === 0 ? 'bad' : 'warn', i === 0 ? '가성비 최하' : '애매함'); }).join('') : '<p class="empty">주급 정보를 읽으면 나와요.</p>') + '</div>'
         + '<div class="card"><h3>💎 가성비 최고<small>적은 주급으로 가장 많이 해 주는 선수</small></h3>' + (best.length ? best.map(function (r, i) { return vrow(r, i, 'good', i === 0 ? '가성비 1위' : (i + 1) + '위'); }).join('') : '<p class="empty">주급 정보를 읽으면 나와요.</p>') + '</div></div>'
         + '<div class="cols" style="margin-top:14px"><div class="stack">' + safeCard(ageCard) + '</div><div class="stack">' + safeCard(function () { return dkCalendar(d); }) + safeCard(function () { var c2 = A.filter(function (a) { return a.kind === 'contract'; }).slice(0, 6); return c2.length ? '<div class="card"><h3>📝 계약 만료 임박<small>정리·재계약을 정할 때 같이 보세요</small></h3>' + c2.map(function (a) { return '<div class="dk-row"><span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(posName(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; }).join('') + '</div>' : ''; }) + '</div></div>';
