@@ -27,6 +27,7 @@ namespace YagobiManager.Engine
         public bool DesktopShortcut = true;
         public string Action = "설치";      // 설치 / 업데이트 / 복구 / 판 바꾸기 / 되돌리기
         public string LogoFolder;            // set only when the person picked one by hand
+        public string FaceFolder;            // face-dir-v1: same, for a face pack outside the FM27 문서 folder
         /// <summary>auto-update-v1: the mod first and Yagobi.exe last, so the open Yagobi window keeps showing
         /// "업데이트 중" until the very end and is closed only for the few seconds its own files are copied.</summary>
         public bool AppLast;
@@ -460,6 +461,19 @@ namespace YagobiManager.Engine
                     Log("로고 팩 폴더: " + _o.LogoFolder);
                 }
                 catch (Exception e) { Log("로고 팩 설정 실패: " + e.Message); }
+            }
+            // face-dir-v1: the face pack folder, when picked by hand (the mod also reads graphics\faces by itself).
+            if (!string.IsNullOrWhiteSpace(_o.FaceFolder))
+            {
+                try
+                {
+                    string cfg = Path.Combine(_o.GameDir, "BepInEx", "config", Editions.Config(_o.Edition));
+                    var lines = File.Exists(cfg) ? File.ReadAllLines(cfg, Encoding.UTF8).ToList() : new List<string>();
+                    Directory.CreateDirectory(Path.GetDirectoryName(cfg));
+                    File.WriteAllLines(cfg, Cfg.Set(lines, "Artwork", "FacePackFolder", _o.FaceFolder), new UTF8Encoding(false));
+                    Log("얼굴 팩 폴더: " + _o.FaceFolder);
+                }
+                catch (Exception e) { Log("얼굴 팩 설정 실패: " + e.Message); }
             }
 
             try { Shell.Register(Payload.Version, _o.Edition, Shell.FolderSizeKb(Shell.AppFolder)); }

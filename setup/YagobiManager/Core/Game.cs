@@ -45,6 +45,8 @@ namespace YagobiManager.Core
         public bool GameRunning;
         public string LogoFolder;
         public int LogoCount;
+        public string FaceFolder;           // face-dir-v1: the face pack the mod finds by itself (graphics\faces …)
+        public int FaceCount;
         public bool SdkCached;
 
         public bool LoaderTooOld { get { return LoaderBuild > 0 && LoaderBuild < Game.MinLoaderBuild; } }
@@ -395,6 +397,31 @@ namespace YagobiManager.Core
             return best;
         }
 
+        /// <summary>face-dir-v1: a face pack the mod reads by itself (a folder under graphics whose name says faces /
+        /// newgan / portraits / players), with the most pictures. Null when there is none: then the person can pick one.</summary>
+        public static string FindFacePack(IEnumerable<string> userData, out int pictures)
+        {
+            pictures = 0;
+            string best = null;
+            foreach (var root in userData)
+            {
+                string graphics = Path.Combine(root, "graphics");
+                try
+                {
+                    if (!Directory.Exists(graphics)) continue;
+                    foreach (var candidate in Directory.GetDirectories(graphics))
+                    {
+                        string name = Path.GetFileName(candidate).ToLowerInvariant();
+                        if (!(name.Contains("face") || name.Contains("newgan") || name.Contains("portrait") || name.Contains("player") || name.Contains("얼굴"))) continue;
+                        int n = CountPictures(candidate, 200000);
+                        if (n > pictures) { pictures = n; best = candidate; }
+                    }
+                }
+                catch (Exception) { }
+            }
+            return best;
+        }
+
         public static int CountPictures(string folder, int cap)
         {
             int n = 0;
@@ -445,6 +472,7 @@ namespace YagobiManager.Core
                     s.GameRunning = IsGameRunning(folder);
                 }
                 s.LogoFolder = FindLogoPack(UserDataFolders(), out s.LogoCount);
+                s.FaceFolder = FindFacePack(UserDataFolders(), out s.FaceCount);
                 s.SdkCached = SdkCached();
             }
             catch (Exception e) { s.GameProblem = s.GameProblem ?? e.Message; }
