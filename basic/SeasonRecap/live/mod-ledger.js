@@ -15,7 +15,7 @@
     + '.lgx-sea{display:flex;flex-wrap:wrap;gap:6px}.lgx-sea button{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer}.lgx-sea button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}'
     + '.lgx-g{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:6px;font-weight:900;font-size:12.5px;color:var(--uin8, #10151d)}.lgx-g.S{background:var(--uic3_17_1, #f5c84b)}.lgx-g.A{background:var(--uic5_14_1, #3fbf7f)}.lgx-g.B{background:var(--uic9_13_2, #4f8dff);color:#fff}.lgx-g.C{background:var(--uic2_15_1, #f0a142)}.lgx-g.D{background:var(--uic1_13_2, #e5604f);color:#fff}.lgx-g.W{background:var(--line);color:var(--muted)}.lgx-g.big{min-width:52px;height:46px;font-size:24px;border-radius:10px}'
     + '.lgx-hab{border-left:1px solid var(--line);padding-left:16px;font-size:13px;display:grid;gap:4px}.lgx-hab small{color:var(--muted);font-size:11.5px}.lgx-hab i{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px;margin-right:6px}.lgx-hab .ok i{background:rgba(var(--uic5_14_1r, 63, 191, 127), .18);color:var(--uic5_14_1, #3fbf7f)}.lgx-hab .no i{background:rgba(var(--uic1_13_2r, 229, 96, 79), .18);color:var(--uic1_13_2, #e5604f)}'
-    + '.lgx-f{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lgx-f button{font:inherit;font-size:12.5px;font-weight:750;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-f button.on{border-color:var(--acc);color:var(--acc)}'
+    + '.lgx-f{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lgx-lc .lgx-f button{font-size:12px;padding:3px 9px}.lgx-rc{display:flex;flex-direction:column;gap:12px;min-width:0}.lgx-rc>.card{margin:0}.lgx-rc .stocks .stk{display:grid;grid-template-columns:minmax(0,1fr) 150px 70px 40px;gap:10px;align-items:center}.lgx-rc .stocks .stk span{text-align:right}.lgx-note u{text-decoration:none;color:var(--faint)}.lgx-f button{font:inherit;font-size:12.5px;font-weight:750;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.lgx-f button.on{border-color:var(--acc);color:var(--acc)}'
     + '.lgx-page,.lgx-wrap{container-type:inline-size}.lgx-two{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.6fr);gap:12px;align-items:start}@container (max-width:820px){.lgx-two{grid-template-columns:minmax(0,1fr)}}@container (max-width:1100px){.lgx-top{grid-template-columns:auto 1fr}.lgx-top>div:nth-child(3),.lgx-hab{grid-column:1/-1}.lgx-hab{border-left:0;padding-left:0}}'
     + '.lgx-list{max-height:640px;overflow:auto}.lgx-gh{font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 4px}.lgx-gh:first-child{margin-top:0}.lgx-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;cursor:pointer;border:1px solid transparent}.lgx-row:hover{background:var(--soft)}.lgx-row.on{border-color:var(--acc);background:var(--soft)}.lgx-row .face,.lgx-row .initials{width:30px;height:30px;flex:none}'
     + '.lgx-row .lgx-nm{flex:1;min-width:0}.lgx-row b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-row small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-tg{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--muted);white-space:nowrap}.lgx-tg.good{background:rgba(var(--uic5_14_1r, 63, 191, 127), .16);color:var(--uic5_14_1, #3fbf7f)}.lgx-tg.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--uic1_13_2, #e5604f)}.lgx-tg.miss{background:rgba(var(--uic10_13_2r, 155, 123, 234), .18);color:var(--uic10_15_1, #b59cf5)}'
@@ -128,8 +128,8 @@
     var ss = Object.keys(by).sort(function (a, b) { return H.seasonSortKey(b) - H.seasonSortKey(a); }).slice(0, 5);
     var hb = habits(d, R);
     return '<div class="card lgx-strip"><div class="lgx-top">'
+      + kpiNet(d, net, ga)   // lg-tidy-v1 (jacob 12-10 '이적 장부 창도 더 다듬자'): 이적 수지 first
       + '<div class="lgx-kpi"><small>판단 적중</small><b style="color:var(--uic5_14_1, #3fbf7f)">' + hit + ' / ' + J.length + '</b><u>B 이상으로 끝난 결정</u></div>'
-      + kpiNet(d, net, ga)
       + '<div><div class="lgx-lab">시즌별 단장 성적 · 누르면 그 시즌만</div><div class="lgx-sea">' + (ss.length ? ss.map(function (s) { var o = by[s], g = o.j ? letter(o.p / o.j) : 'W', cur = s === d.season;
         return '<button type="button" data-lgxf="sea:' + esc(s) + '" class="' + (UI.f === 'sea:' + s ? 'on' : '') + '">' + esc(shortSea(s)) + (cur ? ' 진행' : '') + ' · ' + o.ok + '/' + o.j + ' <span class="lgx-g ' + g + '">' + (g === 'W' ? '–' : g) + '</span></button>'; }).join('') : '<small style="color:var(--muted)">영입이 생기면 시즌마다 매겨요</small>') + '</div></div>'
       + '<div class="lgx-hab"><small>🧭 내 영입 버릇 · 스카우팅 비교에도 떠요</small>'
@@ -224,16 +224,18 @@
     return h + cells([['우리 팀 출전', n.a + '경기'], ['골 · 도움', n.g + ' · ' + n.x], ['평점', n.r ? num(n.r, 2) : '–']]) + '<p class="lgx-note">📼 야고비 연결 전 이적이라 FM의 과거 기록(이적료 · 시즌 기록)으로만 채점해요. 업적 · Y코인에는 세지 않아요.</p>';
   }
 
-  function page(d, f) {
+  function page(d, f, stk) {
     css(); if (f && UI.f0 !== f) { UI.f = f; UI.f0 = f; }
     var R = rows(d), cnt = function (k) { var f0 = UI.f; UI.f = k; var n = R.filter(pass).length; UI.f = f0; return n; };
     var L = R.filter(pass); if (!UI.sel || !R.some(function (r) { return r.k === UI.sel; })) { var first = L.filter(function (r) { return r.t === 'in' && r.gr !== 'W'; })[0] || L[0]; UI.sel = first ? first.k : null; }
     var sel = R.filter(function (r) { return r.k === UI.sel; })[0];
+    var FL = '<div class="lgx-f">' + FILT.map(function (x) { return '<button type="button" data-lgxf="' + x[0] + '" class="' + (UI.f === x[0] ? 'on' : '') + '">' + x[1] + ' ' + cnt(x[0]) + '</button>'; }).join('') + (/^sea:/.test(UI.f) ? '<button type="button" data-lgxf="all" class="on">' + esc(shortSea(UI.f.slice(4))) + ' ✕</button>' : '') + '</div>';
+    if (stk != null) UI.stk = stk; stk = UI.stk || '';
+    // lg-tidy-v1: the filters sit in the 장부 card they filter; 선수 주가 goes under the detail (no wide half-empty row); the data note is one ⓘ line
     return '<div class="lgx-page">' + strip(d, R)
-      + '<div class="lgx-f">' + FILT.map(function (x) { return '<button type="button" data-lgxf="' + x[0] + '" class="' + (UI.f === x[0] ? 'on' : '') + '">' + x[1] + ' ' + cnt(x[0]) + '</button>'; }).join('') + (/^sea:/.test(UI.f) ? '<button type="button" data-lgxf="all" class="on">' + esc(shortSea(UI.f.slice(4))) + ' ✕</button>' : '') + '</div>'
-      + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순 · 등급은 영입 성적표 기준</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3><div class="lgx-list">' + list(d, R) + '</div></div>'
-      + '<div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.</p>') + '</div></div></div>'
-      + '<p class="lgx-note">쓰는 데이터: 영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 갱신돼요 (팔로우와 같은 방식).</p></div>';
+      + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순 · 등급은 영입 성적표 기준</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3>' + FL + '<div class="lgx-list">' + list(d, R) + '</div></div>'
+      + '<div class="lgx-rc"><div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.</p>') + '</div>' + stk + '</div></div></div>'
+      + '<p class="lgx-note" title="영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 갱신돼요 (팔로우와 같은 방식).">ⓘ 쓰는 데이터: 영입 날 스냅숏 · 경기 기록 · 영입 성적표 등급 · FM 과거 기록 <u>(올려 두면 자세히)</u></p></div>';
   }
   function swap() { var c = document.querySelector('.lgx-page'), d = Y.state && Y.state.data; if (!c || !d) return; var t = document.createElement('div'); t.innerHTML = page(d); c.replaceWith(t.firstChild); }
   document.addEventListener('click', function (e) {
