@@ -740,3 +740,12 @@ body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t span { flex: 1; min-wi
 body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t b { color: var(--ink); }
 body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .td-chip, body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .tn-c { padding: 3px 8px; font-size: 11.5px; }
 body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t:nth-of-type(n+3) { display: none; }
+/* comp-hub-v1: 홈's cup cards became one line into 매치센터 › 참가 대회 */
+body.v6 #view-now .chh { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; width: 100%; text-align: left; padding: 10px 14px; border: 1px solid var(--line); background: var(--panel); }
+body.v6 #view-now .chh > b { font-size: 13.5px; font-weight: 800; }
+body.v6 #view-now .chh-c { font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+body.v6 #view-now .chh-c i { font-style: normal; font-size: 11.5px; font-weight: 700; border-radius: 20px; padding: 1px 8px; margin-left: 3px; background: rgba(var(--uic5_14_1r, 63, 191, 127), .16); color: var(--ok); }
+body.v6 #view-now .chh-c i.o { background: rgba(var(--uic1_13_2r, 229, 96, 79), .15); color: var(--bad); }
+body.v6 #view-now .chh-c i.w { background: rgba(var(--acc-rgb), .2); color: var(--acc); }
+body.v6 #view-now .chh-go { margin-left: auto; color: var(--acc); font-weight: 700; font-size: 12.5px; }
+body.v6 #view-now .chh:hover { border-color: rgba(var(--acc-rgb), .5); }
