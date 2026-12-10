@@ -581,3 +581,12 @@ body.v6 .tsl .tsl-lv { gap: 6px; }
 /* riv-name-v1 (12-10 review: '맨체스터 시...' ran into the form dots): the rival box may grow and the name keeps a gap before the dots */
 body.v6 .today .tg-riv { max-width: 300px; }
 body.v6 .today .tg-riv .rr-r { column-gap: 7px; }
+/* np-side-v1 (jacob 12-10): 징크스 · 명경기 + 상황별 성적표 in the 이번 호 right column — two 명경기 side by side, table fits ~330–520 px */
+body.v6 .st-top .jxc .bigm{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.v6 .st-top .jxc .bigm>div{padding:7px 9px;min-width:0}
+body.v6 .st-top .jxc .bigm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v6 .st-top .jxc ul.jinx{margin:2px 0 8px;font-size:12.5px}
+body.v6 .st-top .jxc .in-c h4{margin-top:10px!important}
+body.v6 .st-top .jxc .in-tab{font-size:12.5px}
+body.v6 .st-top .jxc .in-tab td:first-child,body.v6 .st-top .jxc .in-tab th:first-child{text-align:left;white-space:nowrap}
+body.v6 .st-top .jxc .in-tab td{padding:4px 3px}

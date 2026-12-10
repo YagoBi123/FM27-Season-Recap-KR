@@ -216,15 +216,15 @@
             list.forEach(function (c) { if (c.bottom > tall.bottom) tall = c; if (c.bottom < short.bottom) short = c; });
             if (tall === short) break;
             var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
-            while (card && !card.offsetHeight && card.previousElementSibling) card = card.previousElementSibling;   // an empty slot (a module still loading) never moves: it fills in later where the page put it
-            if (!card || !card.offsetHeight || (from.children.length < 2 && tall.stacks.length < 2)) break;
+            while (card && (!card.offsetHeight || card.hasAttribute('data-nobal')) && card.previousElementSibling) card = card.previousElementSibling;   // np-side-v1: a data-nobal card stays where the page put it   // an empty slot (a module still loading) never moves: it fills in later where the page put it
+            if (!card || !card.offsetHeight || card.hasAttribute('data-nobal') || (from.children.length < 2 && tall.stacks.length < 2)) break;
             var h = card.getBoundingClientRect().height + 14;
             if (short.bottom + h >= tall.bottom - 30) {
               // page-tidy: the last card is too big to move; try a smaller one from the bottom three of that stack
               card = null;
               for (var ci2 = from.children.length - 2, tries = 0; ci2 >= 1 && tries < 2; ci2--, tries++) {
                 var c2 = from.children[ci2], h2 = c2.getBoundingClientRect().height + 14;
-                if (c2.offsetHeight > 0 && short.bottom + h2 < tall.bottom - 30) { card = c2; h = h2; break; }
+                if (c2.offsetHeight > 0 && !c2.hasAttribute('data-nobal') && short.bottom + h2 < tall.bottom - 30) { card = c2; h = h2; break; }
               }
               if (!card) break;
             }
@@ -8895,7 +8895,7 @@
   });
   function jinxCard(d) {
     var x = d.extras; if (!x || (!x.jinx && !x.big)) return modPiece('insight', 'situ', [d, 0]);
-    var html = '<div class="card"><h3>징크스 · 명경기</h3>';
+    var html = '<div class="card jxc"' + (v6On() ? ' data-nobal="1"' : '') + '><h3>징크스 · 명경기</h3>';
     if (x.jinx) html += '<ul class="jinx">' + x.jinx.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     // heffem-r2 (12-07, MOTTA 비교 R2 · Fable 검수): my own note on a 명경기, kept per career like the other notes (careerKey 'bigmemo',
     // in the backup). How to find the replay in FM is said once in ❓ 도움말 (faq 'replay'), not on every row.
@@ -8922,7 +8922,9 @@
     var paper = sc(function () { return paperCard(d); });
     var press = J([sc(function () { return aiNewsCard(d); }), sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]);
     var v6s = v6On();   // dup-v1 (N2): under 6 the paper room keeps paper · press · story cards; 라이벌 · 이정표 · MVP · 날씨 · 주가 · 트로피 each live in their own room
-    var games = J(v6s ? [jinxCard(d)] : [rivalCard(d), jinxCard(d), milestonesCard(d)]);
+    // np-side-v1 (jacob 12-10 "2번사진에 잘하면 1번사진 들어갈거같은데"): under 6 징크스 · 명경기 + 상황별 성적표 sit in the right column under the AI 매치 리포트 (it was a wide row of its own below)
+    if (v6s) { var jx = jinxCard(d), an = sc(function () { return aiNewsCard(d); }); if (jx) { jx = jx.replace(/^<div class="card( in-c)?"/, '<div class="card$1" data-nobal="1"'); press = J([an, jx, sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]); } }   // right under the AI 매치 리포트, never moved by the column balancer
+    var games = J(v6s ? [] : [rivalCard(d), jinxCard(d), milestonesCard(d)]);
     var season = J([sc(function () { return aiDocuCard(d); }), sc(function () { return seasonReviewCard(d); })].concat(v6s ? [] : [mvpCard(d), weatherCard(d), stocksCard(d)]));
     var ident = J([personaCard('팀 성향', d.extras && d.extras.style), personaCard('감독 유형', d.extras && d.extras.manager), v6s ? '' : trophyCard(d), sc(function () { return albumCard(d); })]);
     var sec = function (t, body, cls) { return body ? '<div class="pg-sec"><h2 class="pg-sh">' + t + '</h2><div class="' + cls + '">' + body + '</div></div>' : ''; };
