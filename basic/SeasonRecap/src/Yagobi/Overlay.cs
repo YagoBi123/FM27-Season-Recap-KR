@@ -657,13 +657,16 @@ namespace Yagobi
         /// <summary>ov-area-v1: where the panels may sit: FM's client area (the game picture, no title bar) kept off the
         /// taskbar; fullscreen FM = its whole monitor; no FM window = the work area of the screen the game is on.</summary>
         // ov-area-v2: the reference for saved shares (FM's whole monitor) and where a saved / dragged panel may go
-        private static Rectangle MapArea() { return GameScreen().Bounds; }
-        private static Rectangle ClampArea()
+        // ov-win-v1 (#244): with FM in a window, saved / dragged spots are shares of FM's picture and stay inside it (they
+        // were shares of the whole monitor, so the fan chat sat at the monitor's edge outside FM's window). Full-screen FM
+        // or no FM: the whole monitor, exactly as before.
+        private static Rectangle MapArea()
         {
             var scr = GameScreen();
-            try { var fm = FmMain(); if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c)) { var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl); if (new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top).Contains(scr.Bounds)) return scr.Bounds; } } catch (Exception) { }
-            return scr.WorkingArea;
+            try { var fm = FmMain(); if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c)) { var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl); var cr = new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top); if (!cr.Contains(scr.Bounds) && cr.Width >= 320 && cr.Height >= 240) return cr; } } catch (Exception) { }
+            return scr.Bounds;
         }
+        private static Rectangle ClampArea() { return GameArea(); }   // full screen = monitor, window = FM's picture (off the taskbar), no FM = work area
         private static Rectangle GameArea()
         {
             var scr = GameScreen();

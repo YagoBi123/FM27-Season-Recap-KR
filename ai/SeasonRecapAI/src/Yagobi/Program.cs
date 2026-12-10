@@ -1989,7 +1989,7 @@ namespace Yagobi
             // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
             if (!again && _update.SetupUrl != null && !_autoBusy)
             {
-                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (경기 중에는 파일을 바꾸지 않아요)", 0); return; }
+                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (FM27이 켜져 있는 동안에는 파일을 바꾸지 않아요)", 0); return; }
                 AutoPrefetch(_update, true);
                 return;
             }
@@ -2078,7 +2078,7 @@ namespace Yagobi
             if (IsDisposed) return;
             // Still here: the update did not close this window (it ends by replacing and reopening it).
             YLog.Write("자동 업데이트 끝 (코드 " + code + ")");
-            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 다음에 할게요 · 경기 중에는 파일을 바꾸지 않아요", 0);
+            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 FM27을 끈 뒤에 할게요", 0);
             else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
             else if (code == 0) { _updateAt = DateTime.MinValue; CheckUpdate(true); }
             else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);
