@@ -11896,3 +11896,5 @@ html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-nm { display: none; }
 @media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .54; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .42; } }
 .mx-ga i b { font: inherit; }
+
+.tfp-c i{font-style:normal;color:var(--muted);margin-left:6px;font-size:11px;opacity:.8}.tfp-c i:hover{color:var(--ink);opacity:1}

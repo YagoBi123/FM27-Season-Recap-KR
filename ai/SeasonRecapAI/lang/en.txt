@@ -168,6 +168,7 @@ transfers.received = Fees received
 transfers.net = Net spend
 transfers.loans = Loans
 transfers.loans.text = joined on loan: {in} · left on loan: {out}
+transfers.headlines = 📸 Transfer headlines
 
 finances.balance.start = Bank balance at the start of the season ({date})
 finances.balance.end = Bank balance now

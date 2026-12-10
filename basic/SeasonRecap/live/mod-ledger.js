@@ -245,5 +245,21 @@
     else if ((b = e.target.closest('[data-lgxshotall]'))) { var d2 = Y.state && Y.state.data; if (!d2) return; var L2 = winList(d2, rows(d2)); Y.loadMod('poster', function () { Y.mods.poster.openGroup(d2, L2); }); }
     else if ((b = e.target.closest('[data-lgxsel]'))) { UI.sel = b.getAttribute('data-lgxsel'); swap(); }
   });
-  Y.mods.ledger = { page: page, habits: habits };
+  // tf-post-v1: 홈's 📸 chip opens one move's poster straight away (false → the caller opens the ledger instead)
+  // list = [{n, t}] (the day's moves) → one window, paged; returns false when none is in the ledger yet
+  function shot(d, n, t, list) {
+    if (!d) return false; var R = rows(d), find = function (n0, t0) { var k = cn(n0); return R.filter(function (x) { return x.n === k && (!t0 || x.t === t0); })[0] || R.filter(function (x) { return x.n === k; })[0] || fresh(k, t0); };
+    // a move FM finished today may not be in the ledger yet (the 떠난 선수 memory fills on the next squad read): draw it from FM's deal
+    function fresh(k, t0) {
+      var m = d.market || {}, inb = t0 === 'in', x = ((inb ? m.arrivals : m.departures) || []).filter(function (y) { return cn(y.player) === k; })[0]; if (!x) return null;
+      var p = (d.squad || []).filter(function (q) { return (x.id != null && q.id === x.id) || cn(q.name) === k; })[0] || {};
+      var r = { t: inb ? 'in' : x.loan ? 'loan' : 'out', k: (inb ? 'in|' : x.loan ? 'loan|' : 'out|') + k, n: k, id: x.id != null ? x.id : p.id, pos: p.pos ? H.posName(p.pos) : '', ag: p.age || null,
+        fee: x.loan ? (inb ? '임대' : '임대 보냄') : x.free || !x.amount ? (inb ? '자유 이적' : '자유 방출') : (x.fee || '이적') + (inb ? '' : ' 판매'), amt: x.loan || x.free ? 0 : x.amount || 0, date: x.date, sea: d.season,
+        from: inb ? x.club : '', to: inb ? '' : x.club || '', loan: !!x.loan, free: !!x.free, here: inb, now: { a: 0, g: 0, x: 0, r: null } };
+      R.push(r); return r;
+    }
+    var q = (list || []).map(function (y) { return find(y.n, y.t); }).filter(Boolean), r = n ? find(n, t) : q[0];
+    if (!r) return false; Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length > 1 ? q : null); }); return true;
+  }
+  Y.mods.ledger = { page: page, habits: habits, shot: shot };
 })();

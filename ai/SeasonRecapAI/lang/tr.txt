@@ -155,6 +155,7 @@ transfers.received = Alınan bonservisler
 transfers.net = Net harcama
 transfers.loans = Kiralıklar
 transfers.loans.text = kiralık gelen: {in} · kiralık giden: {out}
+transfers.headlines = 📸 Transfer manşetleri
 
 finances.balance.start = Sezon başı banka bakiyesi ({date})
 finances.balance.end = Şu anki banka bakiyesi

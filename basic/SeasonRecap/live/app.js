@@ -3593,6 +3593,7 @@
       else if (trNew.length > 1) toast(dl ? '🚨' : '📰', (dl ? '데드라인 데이 속보 · ' : '') + '이적 소식 ' + trNew.length + '건',
         trNew.slice(0, 4).map(function (e) { return lastName(cleanName(e.x.player)) + ' ' + kind(e); }).join(' · ') + (trNew.length > 4 ? ' 외 ' + (trNew.length - 4) + '건' : '') + ' — 스토리 신문에서 기사 보기', 'story');
       saveJson(trKey, trSeen);
+      try { tfpAdd(d, trNew); } catch (er) { }   // tf-post-v1
     } catch (e) { }
     var matchShown = freshMatch;
     if (!matchShown && prev.status && d.status && prev.status.position && d.status.position && prev.status.position !== d.status.position)
@@ -3623,6 +3624,7 @@
     ['pack', '🎴', '카드 팩 팝업', '새 카드가 나오면 뜨는 팩 (꺼도 카드 탭에서 열 수 있어요)'],
     ['walk', '✨', '팩 개봉 연출', '팩에서 가장 좋은 카드를 전광판 · 터널 · 라커룸 장면으로 공개하는 약 5초 연출 (끄면 바로 카드가 보여요 · 눌러서 건너뛰기)'],
     ['window', '💼', '이적시장 결산 팝업', '이적시장이 닫히면 뜨는 성적표'],
+    ['tfpost', '📸', '이적 포스터', '이적이 확정된 날 홈 맨 위 한 줄로 포스터 안내 · 영입·이별 포스터도 바로 띄워요 · 같은 날 여러 건은 한 창에서 넘겨 봐요 · 경기 중엔 기다려요 (꺼도 이적 장부 📸로 만들 수 있어요)'],
     ['rewind', '⏪', '시즌 리와인드 팝업', '시즌이 끝나면 뜨는 스토리'],
     ['review', '📖', '시즌 결산 팝업', '시즌이 끝나면 뜨는 결산 안내'],
     ['trophy', '🏆', '트로피 팝업', '우승하면 뜨는 축하 카드'],
@@ -7599,6 +7601,44 @@
     list.sort(function (a, b) { return b.t - a.t; });
     return all ? list : list.slice(0, 3);
   }
+  // tf-post-v1 (jacob 12-11 "이적 확정되서 가는날이나 오는날 팝업뜨게 · 추천하는대로"): on the day FM completes one of our moves,
+  //   홈's top line says the 📸 poster is ready (HERE WE GO / FAREWELL …, one chip per player, 3 game days, ✕ closes); 🔔 알림함 keeps it
+  //   through the 이적 소식 notice. jacob 12-11 "이적시장때는 팝업뜰거 많이없지않아?": every completed move also opens its poster; the
+  //   day's moves share ONE window paged ‹ › (deadline day stays one pop-up); never during a match or over another pop-up (it waits for
+  //   홈 after the whistle). LEGEND = 150+ games for us. 설정 › 팝업 › 📸 이적 포스터 turns both off.
+  function tfpTitle(x, inbound) { return inbound ? 'HERE WE GO' : x.loan ? 'SEE YOU SOON' : x.free || !x.amount ? 'FAREWELL' : 'THANK YOU'; }
+  function tfpApps(d, x) { var n = cleanName(x.player), a = 0; (d.legends || []).forEach(function (l) { if ((x.id != null && l.id === x.id) || cleanName(l.name) === n) (l.list || []).forEach(function (q) { a += q.a || 0; }); }); return a; }
+  function tfpAdd(d, list) {
+    if (!d || d.archive || !list || !list.length) return;
+    var k = careerKey(d, 'tfpost'), st = loadJson(k, null) || { list: [] }, big = null;
+    list.forEach(function (e) {
+      var x = e.x; if (x.pending) return;
+      var t = e.inbound ? 'in' : x.loan ? 'loan' : 'out', n = cleanName(x.player), ti = tfpTitle(x, e.inbound);
+      if (!e.inbound && !x.loan && tfpApps(d, x) >= 150) ti = 'LEGEND';
+      if (st.list.some(function (y) { return y.n === n && y.t === t; })) return;
+      st.list.push({ n: n, t: t, ti: ti, day: String(x.date || d.gameDate || '').slice(0, 10) });
+      (big = big || []).push({ n: n, t: t });
+    });
+    if (big && popOn('tfpost')) st.big = (st.big || []).concat(big).slice(-12);
+    st.list = st.list.slice(-8); saveJson(k, st);
+  }
+  function tfpLive(d) { var g = Date.parse(d.gameDate || ''), st = loadJson(careerKey(d, 'tfpost'), null); if (!st || !g) return null; st.list = (st.list || []).filter(function (y) { var t = Date.parse(y.day); return !y.x && t && g - t <= 3 * 864e5 && g - t >= 0; }); return st; }
+  function tfpShot(d, n, t, list) {
+    loadMod('ledger', function () { var m = window.YG.mods.ledger; if (!(m && m.shot && m.shot(d, n, t, list)) && n) navGo('desk@ledger'); });
+  }
+  // 홈 one line (mod-rooms news): chips; also opens the waiting big poster once no match is on
+  function tfpItems(d) {
+    if (!d || !popOn('tfpost')) return [];
+    var st = tfpLive(d); if (!st) return [];
+    if (st.big && st.big.length && !matchOnNow() && !pmWaiting() && !document.querySelector('.celebrate, #ysk-settle, #ypo')) { var b = st.big, full = loadJson(careerKey(d, 'tfpost'), {}); delete full.big; saveJson(careerKey(d, 'tfpost'), full); setTimeout(function () { tfpShot(d, null, null, b); }, 400); }
+    return st.list.slice(-4).map(function (y) { return '<button type="button" class="tfp-c" data-tfpshot="' + esc(y.t + '|' + y.n) + '" title="📸 포스터 바로 보기 · 이적 장부에서 다시 만들 수 있어요">📸 <b>' + esc(y.ti) + '</b> ' + esc(lastName(y.n)) + '<i data-tfpx="' + esc(y.t + '|' + y.n) + '" title="닫기">✕</i></button>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t || !state.data) return;
+    var b = t.closest('[data-tfpx]'), d = state.data;
+    if (b) { e.stopPropagation(); var v = b.getAttribute('data-tfpx').split('|'), k = careerKey(d, 'tfpost'), st = loadJson(k, null); if (st) { (st.list || []).forEach(function (y) { if (y.t === v[0] && y.n === v[1]) y.x = 1; }); saveJson(k, st); } var c = b.closest('.tfp-c'); if (c) c.remove(); return; }
+    if ((b = t.closest('[data-tfpshot]'))) { var w = b.getAttribute('data-tfpshot').split('|'); tfpShot(d, w[1], w[0]); }
+  }, true);
   function transferNewsHtml(d) {
     var allL = recentTransfers(d, true), list = allL.slice(0, 3), more = allL.slice(3, 11); if (!list.length) return '';
     var club = d.club || '우리 팀', m = d.market || {}, sq = d.squad || [];
@@ -24309,7 +24349,7 @@
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
   window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
-  window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
+  window.YG.tfPost = { items: tfpItems }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)

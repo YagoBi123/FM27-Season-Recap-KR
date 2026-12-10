@@ -448,6 +448,7 @@ namespace SeasonReview
             facts.Items.Add((_s.Get("transfers.loans"), _s.Format("transfers.loans.text",
                 ("in", N(_d.Arrivals.Count(t => t.Loan))), ("out", N(_d.Departures.Count(t => t.Loan))))));
             section.Add(facts);
+            Safe(() => AddTransferHeadlines(section));   // tf-post-v1
             AddTransferVerdicts(section);
             Safe(() => AddStockBoard(section));
             AddTransferReport(section);
@@ -645,6 +646,26 @@ namespace SeasonReview
         }
 
         private static string Marked(PlayerSeason p) => p.JoinedMidSeason ? p.Name + " *" : p.Name;
+
+        // tf-post-v1 (jacob 12-11): the same headline words the 야고비 poster uses, so the in-game recap (and 결산만 mode) tells the
+        // window the same way: HERE WE GO (every arrival, loans too) · SEE YOU SOON (loaned out) · THANK YOU (sold) · FAREWELL (free / released).
+        private void AddTransferHeadlines(ReportSection section)
+        {
+            if (_d.Arrivals.Count + _d.Departures.Count == 0) return;
+            string Names(IEnumerable<TransferDeal> deals) => string.Join(", ", deals.OrderByDescending(t => t.Fee).Select(t => t.Player).Where(n => !string.IsNullOrWhiteSpace(n)));
+            var groups = new List<(string Title, string Names)>
+            {
+                ("HERE WE GO", Names(_d.Arrivals)),
+                ("THANK YOU", Names(_d.Departures.Where(t => !t.Loan && t.Fee > 0))),
+                ("SEE YOU SOON", Names(_d.Departures.Where(t => t.Loan))),
+                ("FAREWELL", Names(_d.Departures.Where(t => !t.Loan && t.Fee <= 0))),
+            };
+            var facts = new Facts();
+            foreach (var g in groups) if (g.Names.Length > 0) facts.Items.Add((g.Title, g.Names));
+            if (facts.Items.Count == 0) return;
+            section.Add(new Subheading { Text = _s.Get("transfers.headlines") });
+            section.Add(facts);
+        }
 
         private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
         {

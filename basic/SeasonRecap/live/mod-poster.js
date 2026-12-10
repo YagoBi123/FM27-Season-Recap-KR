@@ -333,6 +333,7 @@
     + '.ypo-row b{display:block;font-size:12px;color:var(--muted,var(--uin28, #94a3b8));margin-bottom:5px}.ypo-seg{display:flex;flex-wrap:wrap;gap:5px}.ypo-seg button{font:inherit;font-size:12px;font-weight:750;padding:5px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));cursor:pointer}.ypo-seg button.on{border-color:var(--acc,var(--uic9_13_2, #4f8dff));box-shadow:0 0 0 1px var(--acc,var(--uic9_13_2, #4f8dff)) inset}'
     + '.ypo-side select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));width:100%}'
     + '.ypo-act{display:flex;gap:8px;margin-top:auto}.ypo-act button{flex:1;font:inherit;font-weight:800;font-size:13px;padding:9px 10px;border-radius:10px;border:0;cursor:pointer;background:var(--acc,var(--uic9_13_2, #4f8dff));color:#fff}.ypo-act button.ghost{background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));border:1px solid var(--line,var(--uin13, #2a3342))}'
+    + '.ypo-q{display:flex;align-items:center;gap:8px}.ypo-q button{font:inherit;font-size:16px;font-weight:800;width:32px;height:30px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));cursor:pointer}.ypo-q button:disabled{opacity:.35;cursor:default}.ypo-q b{font-variant-numeric:tabular-nums}.ypo-q small{margin-left:auto}'
     + '.ypo-x{position:absolute;top:14px;right:16px;font-size:18px;background:none;border:0;color:#fff;cursor:pointer}'
     + '@media (max-width:640px){.ypo{flex-direction:column;align-items:center}.ypo-pv{height:56vh}.ypo-side{width:100%}}';
   function css() { if (document.getElementById('ypo-css')) return; var s = document.createElement('style'); s.id = 'ypo-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -340,7 +341,8 @@
   function seg(k, opts) { var v = cfg()[k]; return '<div class="ypo-seg">' + opts.map(function (o) { return '<button type="button" data-ypo="' + k + ':' + o[0] + '" class="' + (String(v) === String(o[0]) ? 'on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; }
   function side() {
     var c = cfg();
-    return '<h3>📸 ' + esc(CUR.label) + '</h3><small>이미지는 이 버튼을 눌렀을 때만 만들어요. 잘한 이적이든 아니든 포스터는 같고, 팬 반응만 달라요.</small>'
+    var q = CUR.q && CUR.q.length > 1 ? '<div class="ypo-q"><button type="button" data-ypo-q="-1"' + (CUR.qi ? '' : ' disabled') + '>‹</button><b>' + (CUR.qi + 1) + ' / ' + CUR.q.length + '</b><button type="button" data-ypo-q="1"' + (CUR.qi < CUR.q.length - 1 ? '' : ' disabled') + '>›</button><small>오늘 확정된 이적</small></div>' : '';
+    return q + '<h3>📸 ' + esc(CUR.label) + '</h3><small>' + (CUR.q ? 'FM이 오늘 이적을 마무리했어요. 이적 장부 📸에서 언제든 다시 만들 수 있어요 · 설정 › 팝업 › 📸 이적 포스터로 끌 수 있어요.' : '이미지는 이 버튼을 눌렀을 때만 만들어요. 잘한 이적이든 아니든 포스터는 같고, 팬 반응만 달라요.') + '</small>'
       + '<div class="ypo-row"><b>선수 그림</b>' + seg('img', [['face', '얼굴 사진'], ['shirt', '등판 유니폼']]) + '<small>얼굴 사진이 없는 선수(생성 선수 등)는 자동으로 등판 유니폼</small></div>'
       + '<div class="ypo-row"><b>유니폼</b>' + seg('kit', [['home', '홈'], ['away', '원정']]) + '<select data-ypopat="1" style="margin-top:6px">' + PATS.map(function (p) { return '<option value="' + p[0] + '"' + (c.pat === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>'
       + '<div class="ypo-row"><b>팬 반응</b>' + seg('fans', [['3', '3줄'], ['0', '끄기']]) + '<div class="ypo-seg" style="margin-top:5px"><button type="button" data-ypo="mild:' + (c.mild ? '0' : '1') + '" class="' + (c.mild ? 'on' : '') + '">순하게</button></div></div>'
@@ -353,9 +355,11 @@
     (CUR.list ? group(CUR.d, CUR.list) : one(CUR.d, CUR.r, CUR.all)).then(function (cv) { if (!CUR || CUR.tok !== tok) return; CUR.cv = cv; box.innerHTML = ''; box.appendChild(cv); })
       .catch(function (e) { box.textContent = '이미지를 만들지 못했어요'; try { Y.modDiag && Y.modDiag('poster', e); } catch (x) { } });
   }
-  function open(d, r, all) {
+  function lab(r) { return r.t === 'in' ? '영입 포스터' : r.t === 'loan' ? '임대 포스터' : '작별 포스터'; }
+  // tf-post-v1: q = the day's completed moves, paged ‹ › inside one window (deadline day stays one pop-up)
+  function open(d, r, all, q) {
     css(); close();
-    CUR = { d: d, r: r, all: all || [], label: r.t === 'in' ? '영입 포스터' : r.t === 'loan' ? '임대 포스터' : '작별 포스터', file: r.n };
+    CUR = { d: d, r: r, all: all || [], label: lab(r), file: r.n, q: q && q.length ? q : null, qi: q && q.length ? Math.max(0, q.indexOf(r)) : 0 };
     show();
   }
   function openGroup(d, list) { if (!list || !list.length) return; if (list.length === 1) return open(d, list[0], list); css(); close(); CUR = { d: d, list: list, label: '이적시장 모아보기', file: (d.season || '') + ' 영입' }; show(); }
@@ -369,6 +373,7 @@
   document.addEventListener('click', function (e) {
     if (!CUR || !e.target.closest) return; var b;
     if (e.target.id === 'ypo' || e.target.closest('[data-ypo-close]')) { close(); return; }
+    if ((b = e.target.closest('[data-ypo-q]')) && CUR.q) { var i = CUR.qi + (+b.getAttribute('data-ypo-q')); if (i < 0 || i >= CUR.q.length) return; CUR.qi = i; CUR.r = CUR.q[i]; CUR.label = lab(CUR.r); CUR.file = CUR.r.n; CUR.cv = null; var pv = document.querySelector('.ypo-pv'); if (pv) pv.textContent = '만드는 중…'; paint(); return; }
     if ((b = e.target.closest('[data-ypo]'))) { var kv = b.getAttribute('data-ypo').split(':'); setCfg(kv[0], kv[0] === 'mild' ? kv[1] === '1' : kv[1]); paint(); return; }
     if (e.target.closest('[data-ypo-save]') && CUR.cv) {
       CUR.cv.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png');
