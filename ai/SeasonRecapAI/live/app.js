@@ -22444,6 +22444,30 @@
     // side-cards-v1b (Fable): in a match only the next-match line stays (no thermo work in-match); otherwise redo only when the data changed
     var inM = gameLive(d), ck = (d.version || '') + '|' + (d.gameDate || '') + '|' + inM + '|' + !!(window.YG && YG.mods && YG.mods.thermo); if (box && ck === sideCk.k) return; sideCk.k = ck;
     var g = (d.next || [])[0], s = d.status || {}, mk = d.market || {}, h = '';
+    // side-more-v1 (jacob 12-10 "왼쪽메뉴 추천만으로 · 밑으로 맞춰줘"): above 다음 경기, two light cards made from data already read —
+    // 순위 (rank · points · gap to 2nd or to 1st · last five results) and 선수단 경고등 (부상 · 불만 · 계약 임박). Not in a match.
+    if (!inM) {
+      try {
+        var tb = d.table || [], me = tb.filter(function (t) { return t.mine; })[0], pos = s.position || (me && me.pos);
+        if (pos && me) {
+          var oth = pos === 1 ? tb.filter(function (t) { return t.pos === 2; })[0] : tb.filter(function (t) { return t.pos === 1; })[0], gp = oth ? (me.points || 0) - (oth.points || 0) : null;
+          var rc = (d.recent || []).slice(0, 5).reverse(), RL = { W: ['w', '승'], D: ['d', '무'], L: ['l', '패'] };
+          h += '<div class="v6c v6c-rkc" data-go="predict" title="' + esc('리그 ' + pos + '위 · 승점 ' + (me.points || 0) + ' · ' + (me.played || s.played || 0) + '경기' + (oth ? ' · ' + oth.pos + '위 ' + oth.team + ' ' + (oth.points || 0) + '점' : '') + ' · 누르면 시즌 전망') + '">'
+            + '<div class="v6c-h"><span>🏆 순위</span><small>' + (me.played || s.played || 0) + '경기</small></div>'
+            + '<div class="v6c-rkl"><b>' + pos + '위</b><span>승점 ' + (me.points || 0) + '</span></div>'
+            + (gp != null ? '<small class="v6c-sub">' + (pos === 1 ? '2위와 <em class="' + (gp > 0 ? 'up' : '') + '">+' + gp + '</em>' : '1위와 <em class="dn">' + (gp < 0 ? '−' + Math.abs(gp) : '±0') + '</em>') + '</small>' : '')
+            + (rc.length ? '<div class="v6c-fm">' + rc.map(function (r) { var x = RL[r.res] || ['d', '–']; return '<i class="' + x[0] + '" title="' + esc((r.date || '') + ' ' + (r.home ? '홈 ' : '원정 ') + (r.opp || '') + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '')) + '">' + x[1] + '</i>'; }).join('') + '<small>최근 ' + rc.length + '</small></div>' : '')
+            + '<em class="v6c-m"><u>순위</u>' + pos + '위</em></div>';
+        }
+        var SQ = d.squad || [], inj = SQ.filter(function (p) { return p.injured; }).length, seenU = {};
+        (d.issues || []).forEach(function (i) { if (i.player) seenU[cleanName(i.player)] = 1; });
+        SQ.forEach(function (p) { if (/poor|abysmal|very low|나쁨|낮음|최악|불만/i.test(p.morale || '')) seenU[cleanName(p.name)] = 1; });
+        var unh = Object.keys(seenU).length, maxM = Math.max.apply(null, SQ.map(function (p) { return p.minutes || 0; }).concat([1]));
+        var con = SQ.filter(function (p) { var m = p.contract ? dkMonths(d, p.contract) : null; return m != null && m >= 0 && m <= 6 && (p.minutes || 0) / maxM >= 0.3; }).length;
+        if (SQ.length) h += '<div class="v6c v6c-wl" data-go="squad" title="부상 ' + inj + '명 · 불만·사기 낮음 ' + unh + '명 · 6개월 안에 계약 끝나는 주전급 ' + con + '명 · 누르면 선수단">'
+          + '<div class="v6c-h"><span>🚦 선수단 경고등</span></div><div class="v6c-wlg">' + [['부상', inj, 'hot'], ['불만', unh, 'warn'], ['계약', con, 'warn']].map(function (x) { return '<span class="' + (x[1] ? x[2] : 'zero') + '">' + x[0] + '<b>' + x[1] + '</b></span>'; }).join('') + '</div></div>';
+      } catch (e) { }
+    }
     if (g && g.opp && d.gameDate) {
       var dd = daysBetween(d.gameDate, g.date), lm = d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
       if (dd != null && dd >= 0) {
