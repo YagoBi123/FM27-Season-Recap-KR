@@ -12,11 +12,18 @@
   function M(n) { n = +n || 0; var a = Math.abs(n); if (WON) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.?0+$/, '') + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
   function midValue(pl) { var r = pl && pl.raw || pl || {}, a = Y.parseMoney(r.valueMin), b = Y.parseMoney(r.valueMax); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
 
+  // bud2wage-v1: transfer money left while the wage room is tight → where FM moves it (read-only, the player does it in FM).
+  // FM spreads a moved sum over about a year of wages (seen on the test save: 13억 → about 0.25억 a week).
+  function bud2wage(budget, wageLeft, wageCap) {
+    if (!(budget > 0) || !(wageCap > 0) || wageLeft > wageCap * 0.05 || budget < wageCap * 0.5) return '';
+    return '<p class="wr-hint">💡 이적 예산이 남아 있어요. <b>FM 재정 › 영입 예산 › 예산 조정</b>에서 이적 예산 일부를 주급 예산으로 옮길 수 있어요 · 남은 ' + M(budget) + ' 전부 옮기면 주급 여유 약 +' + M(budget / 52) + '/주 (정확한 비율은 FM 화면 기준)</p>';
+  }
   function html(d) {
     var mk = d.market || {}, L = null; try { L = Y.windowLive(d); } catch (e) { L = null; }
     var budget = +mk.transferBudgetRaw || 0, start = +mk.transferBudgetStartRaw || 0, wageLeft = +mk.wageLeftRaw || 0, wageCap = +mk.budgetRaw || 0, wages = +mk.wagesRaw || 0;
+    var R = 1;   // win-won-v1: deal amounts (window spent/got) are raw like the budgets, so they take the same rate
     WON = /원/.test(String(mk.transferBudget || mk.wageBudget || ''));
-    if (WON) { var shown = Y.parseMoney(mk.transferBudget), rate = shown && budget ? shown / budget : 0; if (!rate) { var ws = Y.parseMoney(mk.wageBudget); rate = ws && wageCap ? ws / wageCap : 0; } if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; } else WON = false; }
+    if (WON) { var shown = Y.parseMoney(mk.transferBudget), rate = shown && budget ? shown / budget : 0; if (!rate) { var ws = Y.parseMoney(mk.wageBudget); rate = ws && wageCap ? ws / wageCap : 0; } if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; R = rate; } else WON = false; }
     var Mo = null, S = null, slots = []; try { Mo = Y.scModel(d); S = Y.state.scS || Y.scStore(d); slots = Y.scSlots(d) || []; } catch (e) { Mo = null; }
     var by = {}; if (Mo) Mo.all.forEach(function (x) { by[x.key] = x; });
     // the board, by stage, with what each target would cost (the game's value range, middle)
@@ -34,26 +41,29 @@
       return '<div class="wr-col st-' + st[0] + (ks.length ? '' : ' emp') + '"><h4>' + st[2] + ' ' + st[1] + '<small>' + ks.length + '</small></h4>' + (cards ? '<div class="wr-tl">' + cards + '</div>' : '<p class="wr-empty">없음</p>') + (ks.length > (st[0] === 'watch' ? 8 : 6) ? '<p class="wr-more">+' + (ks.length - (st[0] === 'watch' ? 8 : 6)) + '명 · 스카우팅 → 영입 보드에서 전체 보기</p>' : '') + '</div>';
     }).join('');
     // the weakest places and the best fit for each from the scout pool
-    var needs = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) {
+    // need1-v1 (ideas8 #17): under 야고비 6 the weak spots are one line pointing to 스카우팅 › 오늘의 답, not a second list.
+    var ONE = !!(Y.needLine && document.body.classList.contains('v6'));
+    var needs = ONE ? '' : slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) {
       var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2); } catch (e) { top = []; }
       return '<div class="wr-need ' + (sl.lv || '') + '"><b>' + esc(Y.SC_GKO[sl.group] || sl.k) + (Y.SC_GKO[sl.group] && sl.k ? ' <i class="wr-slot">' + esc(sl.k) + '</i>' : '') + '</b><small>' + (sl.lv === 'bad' ? '가장 급해요' : (sl.lv === 'mid' || sl.lv === 'warn') ? '보강하면 좋아요' : '괜찮아요') + '</small>'
-        + (top.length ? top.map(function (r) { var vd = Y.scVerdict(r.ev.total), v = midValue(r.pl); return '<span class="wr-fit" data-wrp="' + esc(r.pl.key) + '">' + Y.scFace(r.pl, 'face xs') + '<i>' + esc(r.pl.name) + '</i><strong class="' + vd[1] + '">' + Math.round(r.ev.total) + '</strong>' + (v ? '<em>' + M(v) + '</em>' : '') + '</span>'; }).join('') : '<span class="wr-dim">후보가 없어요 · FM 선수 검색이나 영입 명단으로 찾아 보세요</span>') + '</div>';
+        + (top.length ? top.map(function (r) { var vd = Y.scVerdict(r.ev.total), v = midValue(r.pl); return '<span class="wr-fit" data-wrp="' + esc(r.pl.key) + '">' + Y.scFace(r.pl, 'face xs') + '<i>' + esc(r.pl.name) + '</i>' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total, 'strong', null, r.pl) : '<strong class="' + vd[1] + '">' + Math.round(r.ev.total) + '</strong>') + (v ? '<em>' + M(v) + '</em>' : '') + '</span>'; }).join('') : '<span class="wr-dim">후보가 없어요 · FM 선수 검색이나 영입 명단으로 찾아 보세요</span>') + '</div>';
     }).join('');
     var spentPct = start ? Math.max(0, Math.min(100, Math.round((start - budget) / start * 100))) : 0;
     var plan = budget ? Math.max(0, Math.min(100, Math.round(cost / budget * 100))) : 0;
-    var clock = L ? '<div class="wr-clock ' + (L.days != null && L.days <= 3 ? 'hot' : '') + '"><b>' + (L.days === 0 ? 'D-DAY' : 'D-' + L.days) + '</b><span>' + esc(L.w.name || '') + ' 이적시장 · ' + esc(Y.md(L.w.to)) + ' 마감</span></div>' : '<div class="wr-clock off"><b>닫힘</b><span>이적시장이 열리면 마감 카운트다운이 떠요</span></div>';
+    var clock = L ? '<div class="wr-clock ' + (L.days != null && L.days <= 3 ? 'hot' : '') + '"><b>' + (L.days === 0 ? 'D-DAY' : 'D-' + L.days) + '</b><span>' + esc(L.w.name || '') + ' 이적시장 · ' + esc(Y.md(L.w.to)) + ' 마감</span></div>' : (function () { var W = ONE && Y.wrWindow ? Y.wrWindow(d) : null; return W && !W.open && W.left != null ? '<div class="wr-clock off"><b>D-' + W.left + '</b><span>' + esc(String(W.n || '').replace(/\s*이적시장$/, '')) + ' 이적시장 개장까지</span></div>' : '<div class="wr-clock off"><b>닫힘</b><span>이적시장이 열리면 마감 카운트다운이 떠요</span></div>'; })();
     var money = '<div class="wr-money">'
-      + '<div><small>남은 이적 예산</small><b>' + M(budget) + '</b><div class="wr-bar"><em style="width:' + spentPct + '%"></em></div><span>' + (start ? '시작 ' + M(start) + ' 중 ' + spentPct + '% 사용' : '') + '</span></div>'
-      + '<div><small>주급 여유</small><b>' + M(wageLeft) + '<i>/주</i></b><div class="wr-bar"><em style="width:' + (wageCap ? Math.min(100, Math.round(wages / wageCap * 100)) : 0) + '%"></em></div><span>' + (wageCap ? '한도 ' + M(wageCap) + ' 중 ' + Math.round(wages / wageCap * 100) + '%' : '') + '</span></div>'
+      + '<div><small>남은 이적 예산</small><b>' + (ONE && mk.transferBudget ? esc(mk.transferBudget) : M(budget)) + '</b><div class="wr-bar"><em style="width:' + spentPct + '%"></em></div><span>' + (start ? (budget > start ? '시작 ' + M(start) + ' · 판매·조정으로 +' + M(budget - start) : '시작 ' + M(start) + ' 중 ' + spentPct + '% 사용') : '') + '</span></div>'
+      + '<div><small>주급 여유</small><b>' + (ONE && mk.wageLeft ? esc(mk.wageLeft) : M(wageLeft)) + '<i>/주</i></b><div class="wr-bar"><em style="width:' + (wageCap ? Math.min(100, Math.round(wages / wageCap * 100)) : 0) + '%"></em></div><span>' + (wageCap ? '한도 ' + M(wageCap) + ' 중 ' + Math.round(wages / wageCap * 100) + '%' : '') + '</span></div>'
       + '<div><small>진행 중인 영입 예상 비용</small><b>' + M(cost) + '</b><div class="wr-bar ' + (cost > budget ? 'over' : '') + '"><em style="width:' + plan + '%"></em></div><span>' + costN + '명 · 몸값 범위의 가운데 값 · ' + (cost > budget ? '예산 초과 ' + M(cost - budget) : '예산 안') + '</span></div>'
-      + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
+      + '<div><small>이번 이적시장</small><b>' + (L && L.r ? '<span class="wr-g">' + esc(L.r.grade[0]) + '</span> ' : '') + M(L && L.r ? L.r.spent * R : 0) + '</b><span>' + (L && L.r ? '영입 ' + (L.r.buys || []).length + ' · 방출 ' + (L.r.sells || []).length + ' · 수입 ' + M(L.r.got * R) : '열려 있을 때 실시간으로 채워져요') + '</span></div></div>';
     return '<div class="card wr"><h3>🗺️ 이적 작전실<small>예산 · 급한 자리 · 영입 보드 진행 상황을 한 판에</small></h3>'
-      + '<div class="wr-top">' + clock + money + '</div>'
+      + '<div class="wr-top">' + clock + money + '</div>' + bud2wage(budget, wageLeft, wageCap)
       + offersHtml(d)
-      + '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>'
+      + (ONE ? Y.needLine(d, slots) + '<div class="wr-grid wr-one' + (nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '">'
+        : '<div class="wr-grid' + (cols.indexOf('wr-tl') < 0 ? ' bd-empty' : nW && nEmp === stages.length - 1 ? ' bd-lone' : '') + '"><div><h4 class="wr-h">🚨 급한 자리와 추천 후보 <small>보이는 능력치로 계산</small></h4><div class="wr-needs">' + (needs || '<p class="wr-dim">스쿼드 정보가 더 필요해요.</p>') + '</div></div>')
       + '<div class="wr-bd"><h4 class="wr-h">📋 영입 보드 진행 <small>스카우팅 · 영입 보드와 같은 목록</small></h4><div class="wr-cols' + (nW && nEmp === stages.length - 1 ? ' lone' : '') + '">' + cols + '</div></div></div>'
       + (function () { try { if (!Y.mods.ai || !Y.mods.ai.warroom) return ''; // v5.18: the AI's war-room memo
-          var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', 점수 ' + Math.round(r.ev.total) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
+          var NX = slots.slice().sort(function (a, b) { return (a.score || 0) - (b.score || 0); }).slice(0, 4).map(function (sl) { var top = []; try { top = Y.scRank(d, sl, 'now').filter(function (r) { return !r.pl.mine; }).slice(0, 2).map(function (r) { var v = midValue(r.pl); return r.pl.name + ' (' + (r.pl.raw.age || '?') + '세' + (v ? ', 몸값 약 ' + M(v) : '') + ', ' + (Y.scGrade ? Y.scGrade(r.ev.total) + ' 등급' : '점수 ' + Math.round(r.ev.total)) + ')'; }); } catch (e) { top = []; } return { pos: Y.SC_GKO[sl.group] || sl.k, lv: sl.lv === 'bad' ? '가장 급함' : sl.lv === 'mid' ? '보강하면 좋음' : '괜찮음', top: top }; });
           var BD = Object.keys(board).filter(function (k) { return board[k].st !== 'drop'; }).slice(0, 12).map(function (k) { var b = board[k], st = Y.SC_STAGES.filter(function (s) { return s[0] === b.st; })[0], v = midValue(by[k]); return b.name + ' · ' + (st ? st[1] : b.st) + (v ? ' · 몸값 약 ' + M(v) : ''); });
           return Y.mods.ai.warroom(d, { L: L, needs: NX, board: BD }); } catch (e) { return ''; } })()
       + '<p class="wr-note">예산과 주급은 게임 화면 값이에요. 협상 단계는 영입 보드에서 ◀ ▶로 옮기면 여기에도 바로 반영돼요. 후보를 누르면 스카우트 리포트가 열려요.</p></div>';

@@ -72,15 +72,23 @@ namespace SeasonReview
             if (string.IsNullOrEmpty(root)) return new List<(string, string)>();
             string ownClub = BaseName(club, "2000", null);
             ownClub = ownClub.Substring(0, ownClub.Length - "_2000".Length);
-            foreach (var folder in new[] { careerFolder == null ? null : Path.Combine(root, careerFolder), root })
+            // past-own-v1 (jacob 12-09, a 2026/27 Bradford save listed '2027-28 · 레이턴 오리엔트'): only seasons before this one, and
+            // from the loose reports folder only this club's files (another career's leftovers lived there); the career's own folder keeps every club.
+            var nowMatch = SeasonReportName.Match((currentBase ?? "") + ".html");
+            string nowYear = nowMatch.Success ? nowMatch.Groups["season"].Value.Substring(0, 4) : null;
+            string ownFolder = careerFolder == null ? null : Path.Combine(root, careerFolder);
+            foreach (var folder in new[] { ownFolder, root })
             {
                 if (folder == null || !Directory.Exists(folder)) continue;
+                bool loose = ownFolder == null || !string.Equals(folder, ownFolder, StringComparison.OrdinalIgnoreCase);
                 foreach (var path in Directory.GetFiles(folder, "*.html"))
                 {
                     string name = Path.GetFileName(path);
                     var match = SeasonReportName.Match(name);
                     if (!match.Success || !seen.Add(name)) continue;
                     if (string.Equals(Path.GetFileNameWithoutExtension(name), currentBase, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (nowYear != null && string.CompareOrdinal(match.Groups["season"].Value.Substring(0, 4), nowYear) >= 0) continue;
+                    if (loose && !string.Equals(match.Groups["club"].Value, ownClub, StringComparison.OrdinalIgnoreCase)) continue;
                     found.Add((match.Groups["season"].Value, match.Groups["club"].Value, path));
                 }
             }

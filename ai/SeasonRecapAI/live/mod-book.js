@@ -86,7 +86,8 @@
     var k = step(), i = Math.max(0, Math.min(P.length - 1, S.bkPage || 0)); if (k === 2) i -= i % 2;
     var page = function (j, side) { return j < P.length ? '<div class="bk-p ' + side + '">' + P[j] + '<span class="bk-pn">' + (j + 1) + '</span></div>' : '<div class="bk-p ' + side + ' blank"></div>'; };
     var dots = ''; for (var j = 0; j < P.length; j += k) dots += '<button type="button" class="' + (j === i ? 'on' : '') + '" data-bkgo="' + j + '" aria-label="' + (j + 1) + '쪽"></button>';
-    return '<div class="card bk-wrap"><div class="bk-nav"><button type="button" class="ghost" data-bkgo="' + Math.max(0, i - k) + '"' + (i <= 0 ? ' disabled' : '') + '>◀ 앞 장</button><div class="bk-dots">' + dots + '</div><button type="button" class="ghost" data-bkgo="' + (i + k) + '"' + (i + k >= P.length ? ' disabled' : '') + '>다음 장 ▶</button></div>'
+    var shelf = ''; if (Y.mods.desk8) { try { shelf = Y.mods.desk8.shelf(d, i); } catch (e) { } } else Y.loadMod('desk8', redraw);   // desk8-v1 ⑤: 시즌 책장 (책등 = 시즌)
+    return '<div class="card bk-wrap">' + shelf + '<div class="bk-nav"><button type="button" class="ghost" data-bkgo="' + Math.max(0, i - k) + '"' + (i <= 0 ? ' disabled' : '') + '>◀ 앞 장</button><div class="bk-dots">' + dots + '</div><button type="button" class="ghost" data-bkgo="' + (i + k) + '"' + (i + k >= P.length ? ' disabled' : '') + '>다음 장 ▶</button></div>'
       + '<div class="bk-book' + (k === 1 ? ' one' : '') + '">' + page(i, 'l') + (k === 2 ? page(i + 1, 'r') : '') + '</div>'
       + '<p class="rt-key">순위 · 트로피는 게임의 커리어 기록에서, 득점 1위 · MVP · 영입 · 명경기 · 장면 · 배지는 야고비가 그 시즌 동안 모은 기록에서 가져와요. ← → 키로도 넘겨요.</p></div>';
   }

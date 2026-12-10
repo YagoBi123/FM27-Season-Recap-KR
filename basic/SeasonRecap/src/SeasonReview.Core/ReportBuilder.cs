@@ -330,6 +330,7 @@ namespace SeasonReview
             var section = Section("players");
             if (Unavailable(section, "players")) return section;
             var pots = _d.PlayerOfTheSeason;
+            Safe(() => AddReportCard(section)); // report-card-v1: the community-style 성적표 leads the players page
             AddMvp(section);
             try { AddMvpVote(section); } catch (Exception) { /* optional extra */ }
             AddLeaderboard(section);
@@ -376,6 +377,41 @@ namespace SeasonReview
             }
             AddPlayerGrowth(section);
             return section;
+        }
+
+        /// <summary>
+        /// report-card-v1 (recap 종합안 1단계): every player who played a real part, by line (goalkeepers, defence,
+        /// midfield, attack), with starts (subs), goals, assists, average rating and the season grade. Players with
+        /// fewer appearances than a fifth of the club's matches are counted in one line below.
+        /// </summary>
+        private void AddReportCard(ReportSection section)
+        {
+            var squad = _d.Squad.Where(p => p.Appearances > 0 && !p.LoanedOut).ToList();
+            if (squad.Count < 5) return;
+            int played = _d.Matches.Count(m => !m.Friendly);
+            int need = Math.Max(3, (int)Math.Round(played * 0.2));
+            int Line(PlayerSeason p) => p.PositionLine == 0 || p.Position == "GK" ? 0 : p.PositionLine is 1 or 2 ? 1 : p.PositionLine == 3 ? 2 : p.PositionLine >= 4 ? 3 : 4;
+            var shown = squad.Where(p => p.Appearances >= need).OrderBy(Line).ThenByDescending(p => p.Minutes).ToList();
+            if (shown.Count < 5) return;
+            section.Add(new Subheading { Text = _s.Get("players.card.title") });
+            var table = new Table
+            {
+                Headers = new[]
+                {
+                    _s.Get("players.card.line"), _s.Get("players.name"), _s.Get("players.card.apps"), _s.Get("players.goals"),
+                    _s.Get("players.assistsshort"), _s.Get("players.rating"), _s.Get("players.card.grade"),
+                },
+                Numeric = new[] { false, false, true, true, true, true, false },
+            };
+            foreach (var p in shown)
+            {
+                string grade = SeasonGrade.Of(p.AverageRating);
+                table.Rows.Add(new[] { _s.Get("players.card.line." + Line(p)), p.Name, Apps(p), N(p.Goals), N(p.Assists), Rating(p), grade });
+                if (grade is "S" or "A") table.CellTones[(table.Rows.Count - 1, 6)] = "soon";
+            }
+            section.Add(table);
+            int fewer = squad.Count - shown.Count;
+            section.Add(new Note { Text = _s.Format("players.card.note", ("min", N(need)), ("more", N(fewer))) });
         }
 
         private ReportSection Transfers()

@@ -30,6 +30,27 @@ namespace SeasonReview
             public List<Board> league = new();
             public List<Club> transfers;
             public List<TeamBoard> teams = new();
+            public List<XgRow> xg;
+            public Shapes shapes;
+        }
+
+        /// <summary>shape-use-v1: FM's 사용한 포메이션 (our shapes in / out of possession).</summary>
+        internal sealed class Shapes { public List<ShapeRow> ip, oop; }
+        internal sealed class ShapeRow
+        {
+            public string f, every;
+            public int? st, gp, min, ch;
+            public double? pct;
+        }
+
+        /// <summary>dh-xg-v1: one team in FM's league xG table (real and expected goals for, against, points).</summary>
+        internal sealed class XgRow
+        {
+            public string team;
+            public long? logo;
+            public int? pos, xpos;
+            public double? gf, xgf, ga, xga, pts, xpts;
+            public bool mine;
         }
 
         /// <summary>One team stat across the league (possession, shots and the like), as the game's team stats screen lists it.</summary>
@@ -183,8 +204,61 @@ namespace SeasonReview
             boards = result.league.Count;
             try { ReadTransfers(r, result); } catch (Exception) { /* optional */ }
             try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
+            try { ReadXg(r, result); } catch (Exception) { /* optional */ }
+            try { ReadShapes(r, result); } catch (Exception) { /* optional */ }
             LastTeamBoards = result.teams.Count;
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        private static void ReadShapes(GameRecord r, Result result)
+        {
+            var holder = r.Items(SeasonSpec.ShapeUse).FirstOrDefault(); if (holder == null) return;
+            int? I(GameRecord item, string path) { var v = SeasonDataBuilder.Number(item.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Number(item.Get(path)) ?? Leading(SeasonDataBuilder.Text(item.Get(path))); return v is double d && d >= 0 && d < 100000 ? (int?)Math.Round(d) : null; }
+            List<ShapeRow> Read(string key)
+            {
+                var list = new List<ShapeRow>();
+                foreach (var item in holder.Items(key))
+                {
+                    string f = SeasonDataBuilder.Text(item.Get("FormationType"));
+                    if (string.IsNullOrWhiteSpace(f)) continue;
+                    var pct = SeasonDataBuilder.Number(item.Get("FormationUsedPercentage")) ?? Leading(SeasonDataBuilder.Text(item.Get("FormationUsedPercentage")));
+                    list.Add(new ShapeRow
+                    {
+                        f = f.Trim(), st = I(item, "FormationStarted"), gp = I(item, "FormationTotalGames"), min = I(item, "FormationUsedMinutes"), ch = I(item, "ChancesCreated"),
+                        pct = pct is double p && p >= 0 && p <= 100 ? Math.Round(p, 1) : (double?)null,
+                        every = SeasonDataBuilder.Text(item.Get("FormationChancesFrequency")),
+                    });
+                }
+                return list.Count > 0 ? list : null;
+            }
+            var s = new Shapes { ip = Read(SeasonSpec.ShapeIp), oop = Read(SeasonSpec.ShapeOop) };
+            if (s.ip != null || s.oop != null) result.shapes = s;
+        }
+
+        private static void ReadXg(GameRecord r, Result result)
+        {
+            double? N(GameRecord item, string path)
+            {
+                var v = SeasonDataBuilder.Number(item.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Number(item.Get(path)) ?? Leading(SeasonDataBuilder.Text(item.Get(path)));
+                return v is double d && !double.IsNaN(d) && !double.IsInfinity(d) && Math.Abs(d) < 1000 ? Math.Round(d, 2) : (double?)null;
+            }
+            int? P(GameRecord item, string path) => N(item, path) is double p && p >= 1 && p < 200 ? (int?)Math.Round(p) : null;
+            var list = new List<XgRow>();
+            foreach (var item in r.Items(SeasonSpec.LeagueXg))
+            {
+                string team = SeasonDataBuilder.Text(item.Get("Team.Name"));
+                if (team == null) continue;
+                var x = new XgRow
+                {
+                    team = team, mine = team == result.club, logo = TrophyPack.DatabaseId(item.Get("Team.Club.UniqueId")),
+                    pos = P(item, "Position"), xpos = P(item, "XGPosition"),
+                    gf = N(item, "XGGoals.ActualValue"), xgf = N(item, "XGGoals.EstimatedValue"),
+                    ga = N(item, "XGGoalsAgainst.ActualValue"), xga = N(item, "XGGoalsAgainst.EstimatedValue"),
+                    pts = N(item, "XGPoints.ActualValue"), xpts = N(item, "XGPoints.EstimatedValue"),
+                };
+                if (x.xgf != null) list.Add(x);
+            }
+            if (list.Count >= 4) result.xg = list;
         }
 
         private static void ReadTransfers(GameRecord r, Result result)

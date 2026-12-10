@@ -38,7 +38,9 @@ namespace YagobiManager.Engine
         }
 
         /// <param name="failTest">CI only (--auto-fail-test): fail after installing, to prove the files go back.</param>
-        public static int Run(string editionArg, bool failTest, string gameArg, bool reopen = true)
+        /// <param name="hot">hot-v1 (--hot): with FM27 running and the FM-켠-채 loader installed, only the new core is
+        /// prepared (core\next.txt); the loader switches to it in the game at a quiet moment and writes the result.</param>
+        public static int Run(string editionArg, bool failTest, string gameArg, bool reopen = true, bool hot = false)
         {
             _reopen = reopen;
             var state = Game.Inspect(gameArg);
@@ -62,7 +64,13 @@ namespace YagobiManager.Engine
                     Log("이미 최신 (" + from + ")");
                     return Write("skip", from, to, "이미 최신 버전", logFile, Nothing);
                 }
-                if (Game.IsGameRunning(state.GameDir)) { Log("FM27이 켜져 있어서 다음에"); return Write("wait", from, to, "FM27이 켜져 있어요", logFile, GameRunning); }
+                if (Game.IsGameRunning(state.GameDir))
+                {
+                    if (hot && edition == Edition.Ai && state.Edition == Edition.Ai && Game.HasHotLoader(state.GameDir) && HotEnabled)
+                        return RunHot(state.GameDir, from, to, logFile);
+                    Log("FM27이 켜져 있어서 다음에");
+                    return Write("wait", from, to, "FM27이 켜져 있어요", logFile, GameRunning);
+                }
 
                 // 2. what gets replaced, kept aside
                 var saved = Save(state.GameDir);
@@ -153,6 +161,55 @@ namespace YagobiManager.Engine
                 SetupCopy = copy != null && File.Exists(copy) ? copy : null,
             });
             _history = null;
+        }
+
+        /// <summary>hot-v1: 'FM 켠 채로 바로 적용' (%LOCALAPPDATA%\Yagobi\hotupdate.txt; on unless "0"). Same file the loader reads.</summary>
+        public static bool HotEnabled
+        {
+            get { try { var f = Path.Combine(Game.LocalAppData, "Yagobi", "hotupdate.txt"); return !File.Exists(f) || File.ReadAllText(f).Trim() != "0"; } catch (Exception) { return true; } }
+        }
+
+        /// <summary>
+        /// hot-v1, FM27 running: build the new core into core\&lt;version&gt;\ and point core\next.txt at it (install.ps1
+        /// -StageCore, nothing else in the game folder changes), then Yagobi.exe when its files differ. No copy is kept
+        /// here: what runs in the game is not touched, and the loader goes back by itself if the new core fails.
+        /// "staged" in last.txt; the loader writes "ok" or "rolledback" once it has switched (Yagobi shows that one).
+        /// </summary>
+        private static int RunHot(string gameDir, string from, string to, string logFile)
+        {
+            Log("FM27이 켜져 있어요 · FM 켠 채로 업데이트: 새 본체 준비");
+            var job = new InstallJob(new InstallOptions
+            {
+                Edition = Edition.Ai,
+                GameDir = gameDir,
+                ReplaceOldLoader = false,
+                DesktopShortcut = File.Exists(Path.Combine(Shell.Desktop, "Yagobi.lnk")),
+                Action = "자동 업데이트 (FM 켠 채)",
+                AppLast = true,
+                StageCore = true,
+            });
+            job.Line += l => Log("  | " + l);
+            job.RunNow();
+            if (job.LogFile != null) Log("설치 기록: " + job.LogFile);
+            if (job.NoHotLoader)
+            {
+                Log("FM 켠 채 업데이트를 받을 수 없는 설치 → FM27이 꺼지면");
+                return Write("wait", from, to, "FM27이 켜져 있어요", logFile, GameRunning);
+            }
+            string error = job.Error;
+            if (error == null)
+            {
+                string waiting = Game.HotCoreVersion(Path.Combine(gameDir, "BepInEx", "plugins", "SeasonRecapAI"));
+                if (waiting == null || Releases.Show(Releases.ParseVersion(waiting)) != to) error = "준비된 본체 버전이 " + (waiting ?? "없음") + "이에요 (기대 " + to + ")";
+            }
+            Reopen();
+            if (error == null)
+            {
+                Log("준비 끝: 경기 중이 아닐 때 게임 안에서 " + from + " → " + to + " 으로 바뀌어요");
+                return Write("staged", from, to, null, logFile, Updated);
+            }
+            Log("[실패] " + error + " · 게임 안 야고비는 그대로");
+            return Write("rolledback", from, to, error, logFile, RolledBack);
         }
 
         /// <summary>The mod's DLL is where FM loads it and, when its version can be read, it is the one this program carries.</summary>
@@ -323,6 +380,7 @@ namespace YagobiManager.Engine
                 }
                 catch (Exception) { }
                 if (result == "rolledback" || result == "broken") fails++;
+                if (result == "staged") lines.Add("hot=1");
                 else if (result == "ok") fails = 0;
                 lines.Add("fails=" + fails);
                 File.WriteAllLines(ResultFile, lines, new UTF8Encoding(false));

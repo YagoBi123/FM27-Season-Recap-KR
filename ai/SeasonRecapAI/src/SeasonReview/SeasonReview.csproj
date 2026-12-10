@@ -2,9 +2,13 @@
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <AssemblyName>SeasonRecapAI</AssemblyName>
+    <!-- hot-v1: the 야고비 core. The loader (../YagobiLoader, installed as SeasonRecapAI.dll) reads it from
+         plugins/SeasonRecapAI/core/<Version>/YagobiCore.bin, so it can be replaced while FM27 runs. -->
+    <AssemblyName>YagobiCore</AssemblyName>
+    <Product>SeasonRecapAI</Product>
+    <Company>SeasonRecapAI</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>5.25.15</Version>
+    <Version>6.0.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -18,6 +22,8 @@
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/Football Manager 27</GameDir>
     <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
     <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+    <!-- CoreStage=true (FM27 running): only the version folder is written; the loader takes it at a quiet moment. -->
+    <CoreStage Condition="'$(CoreStage)' == ''">false</CoreStage>
   </PropertyGroup>
 
   <!-- Compile the shared report code into the plugin and copy its image decoder beside it. -->
@@ -80,17 +86,28 @@
     </ItemGroup>
   </Target>
 
-  <!-- Installs as BepInEx/plugins/SeasonRecapAI/SeasonRecapKR.dll (+ lang/ for translations). -->
+  <!-- Installs the core as BepInEx/plugins/SeasonRecapAI/core/<Version>/YagobiCore.bin (+ live/, lang/, version.txt).
+       Not a .dll on purpose: BepInEx loads every .dll under plugins/. install.ps1 then points core/current.txt (FM27
+       off) or core/next.txt (CoreStage, FM27 running) at it. Without CoreStage the screens and the image decoder
+       beside the loader are written too (the game is off, nothing holds them). -->
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <PropertyGroup>
+      <PluginDir>$(BepInExDir)/plugins/SeasonRecapAI</PluginDir>
+      <CoreDir>$(PluginDir)/core/$(Version)</CoreDir>
+    </PropertyGroup>
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
       <LiveFiles Include="../../live/*" />
     </ItemGroup>
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI" />
-    <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI" />
-    <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI/lang" />
-    <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapAI/live" />
-    <Message Importance="high" Text="SeasonRecapAI.dll copied to $(BepInExDir)/plugins/SeasonRecapAI" />
+    <RemoveDir Directories="$(CoreDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(CoreDir)/YagobiCore.bin" />
+    <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(CoreDir)/lang" />
+    <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(CoreDir)/live" />
+    <WriteLinesToFile File="$(CoreDir)/version.txt" Lines="$(Version)" Overwrite="true" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(PluginDir)" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="@(LangFiles)" DestinationFolder="$(PluginDir)/lang" />
+    <Copy Condition="'$(CoreStage)' != 'true'" SourceFiles="@(LiveFiles)" DestinationFolder="$(PluginDir)/live" />
+    <Message Importance="high" Text="야고비 core $(Version) → $(CoreDir)" />
   </Target>
 
 </Project>
