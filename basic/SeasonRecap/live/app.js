@@ -18611,14 +18611,14 @@
     try { if (out.length > 4) { var hd = out[0], pl = out[out.length - 1], st0 = /^xG /.test(out[1] || '') ? out[1] : null, mid = out.slice(st0 ? 2 : 1, -1), PRI = [/경고|파울/, /체력|교체 카드/, /가장 낮아요/, /위협적/], rk = function (x) { for (var i = 0; i < PRI.length; i++) if (PRI[i].test(x)) return i; return PRI.length; };   // qa522e-v1: short enough for the panel, the toast and the overlay
       mid = mid.map(function (x, i) { return { x: x, r: rk(x), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).slice(0, isOverlay ? 1 : 2).sort(function (a, b) { return a.i - b.i; }).map(function (o) { return o.x; });
       out = [hd].concat(st0 && !isOverlay ? [st0] : [], mid, [pl]); } } catch (e) { }
-    try { var hH = out[0], hS = null, hP = null, hM = [];   // qa522f-v1: headline, stat chips, icon rows, plan box
+    try { var hH = out[0], hS = null, hP = null, hM = [], hVy = function (x) { try { return /[<>]/.test(x) ? x : coVarySns(d, mcId(m), x); } catch (e) { return x; } };   // fv-co-v3: the rows and the plan are worded fresh too (icons are picked from the original words)   // qa522f-v1: headline, stat chips, icon rows, plan box
       out.slice(1).forEach(function (x) { if (!hS && /^xG /.test(x)) hS = x; else if (/^후반 계획: /.test(x)) hP = x.replace(/^후반 계획: /, ''); else hM.push(x); });
       var hK = function (lab, a, b) { return '<span class="ht-k"><i>' + lab + '</i><b>' + a + '</b>' + (b != null ? '<u>:</u><b>' + b + '</b>' : '') + '</span>'; }, hst = '';
       if (hS) { var mx = hS.match(/xG ([\d.]+) 대 ([\d.]+)/), ms = hS.match(/슈팅 (\d+) 대 (\d+)/), mp = hS.match(/점유율 (\d+)%/); hst = (mx ? hK('xG', mx[1], mx[2]) : '') + (ms ? hK('슈팅', ms[1], ms[2]) : '') + (mp ? hK('점유', mp[1] + '%') : ''); }
       var hIc = function (x) { return /경고|파울/.test(x) ? '🟨' : /체력|교체 카드/.test(x) ? '🔋' : /가장 낮아요/.test(x) ? '📉' : /위협적/.test(x) ? '⚠️' : /제일 좋아요/.test(x) ? '⭐' : /일 뒤에|남았어요/.test(x) ? '📅' : /선수단 반응/.test(x) ? '🗣️' : '•'; };
       return { text: '<span class="ht-hd">' + hH + ' </span>' + (hst ? '<span class="ht-st">' + hst + ' </span>' : '')
-        + hM.map(function (x) { return '<span class="ht-pt"><em class="ht-ic">' + hIc(x) + '</em><span>' + coachVoice(x) + ' </span></span>'; }).join('')
-        + (hP ? '<span class="ht-pl"><i>후반 계획</i>' + coachVoice(hP) + '</span>' : ''), chips: [] }; } catch (e) { }   // the rows already say what the chips said
+        + hM.map(function (x) { return '<span class="ht-pt"><em class="ht-ic">' + hIc(x) + '</em><span>' + coachVoice(hVy(x)) + ' </span></span>'; }).join('')
+        + (hP ? '<span class="ht-pl"><i>후반 계획</i>' + coachVoice(hVy(hP)) + '</span>' : ''), chips: [] }; } catch (e) { }   // the rows already say what the chips said
     return { text: out.map(function (x, k) { return k ? coachVoice(x) : x; }).join('<br>'), chips: chips };
   }
   // v5.14: match advice. Every line is built from numbers the game itself shows during a match (score, clock, team stats,
@@ -18994,14 +18994,84 @@
     [/^초반부터 몰아붙여요\.$/, ['처음부터 밀어붙여요.', '시작부터 강하게 가요.']],
     [/^이대로면 (\d+)위, 한 골 넣으면 (\d+)위(.*), 먹히면 (\d+)위예요\.$/, ['지금대로면 $1위, 한 골이면 $2위$3, 실점하면 $4위예요.', '한 골 넣으면 $2위$3, 먹히면 $4위, 이대로면 $1위예요.', '순위로 보면 이대로 $1위, 득점하면 $2위$3, 실점하면 $4위예요.', '지금 스코어대로면 $1위예요. 한 골이면 $2위$3, 먹히면 $4위.']]
   ];
-  function coVarySn(d, mid, sn) { if (coachCfg().tone !== 'calm') return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (mm) return coFresh(d, mid, [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }))); } return sn; }
+  // fv-co-v3: more wordings for the sentences said almost every match, and the follow-ups that may be left out (1). A string is a sample of
+  //   a sentence already in CO_ALT (its list grows); a pattern is a new sentence.
+  [
+    ['4분 동안 점유 57%, 슈팅 3-2.', ['$1분 동안 슈팅 $3-$4, 점유 $2%$5.', '여기까지 점유 $2%, 슈팅 $3-$4$5.', '$1분 지났어요. 슈팅 $3-$4, 점유 $2%$5.', '초반 기록은 슈팅 $3-$4, 점유 $2%$5.', '$1분 스탯은 점유 $2%, 슈팅 $3-$4$5.', '지금 점유율 $2%, 슈팅은 $3 대 $4$5.']],
+    ['우리가 먼저 잡았어요.', ['초반 흐름이 우리 쪽이에요.', '좋은 출발이에요.', '우리가 주도하고 있어요.', '첫 단추는 잘 끼웠어요.', '초반은 우리가 앞서요.']],
+    ['이 흐름 이어 가요.', ['이 리듬 유지해요.', '그대로만 가요.'], 1],
+    ['상대가 먼저 몰아쳐요.', ['초반엔 상대가 세게 나와요.', '상대가 먼저 밀고 들어와요.', '초반 흐름은 상대 거예요.']],
+    ['한 번 끊고 가요.', ['흐름 한 번 끊어 줘요.', '한 템포 쉬어 가요.'], 1],
+    ['아직 서로 탐색 중이에요.', ['아직 판이 안 기울었어요.', '서로 간 보는 중이에요.', '아직은 팽팽해요.']],
+    ['전반은 계획대로였어요.', ['전반은 우리 뜻대로 갔어요.', '전반 내용은 만족스러워요.', '전반은 잘 풀렸어요.']],
+    ['전반은 팽팽했어요.', ['전반은 균형이 맞았어요.', '전반은 비슷하게 주고받았어요.', '전반은 어느 쪽도 못 잡았어요.']],
+    ['전반은 뜻대로 안 됐어요.', ['전반은 생각대로 안 풀렸어요.', '전반은 우리 경기가 아니었어요.', '전반은 답답했어요.']],
+    ['고칠 건 분명해요.', ['손볼 곳이 보여요.', '고칠 데가 있어요.'], 1],
+    ['xG 0.61 대 0.10, 슈팅 3 대 2, 점유율 57%예요.', ['전반 숫자는 슈팅 $3 대 $4, xG $1 대 $2, 점유율 $5%.', '점유율 $5%, 슈팅 $3 대 $4, xG $1 대 $2였어요.', '전반 동안 슈팅 $3 대 $4, xG $1 대 $2, 공은 $5% 우리 쪽.']],
+    ['홈에서 Barnsley전이에요.', ['안방에서 $1 상대해요.', '오늘 상대 $1, 장소는 우리 홈.', '홈 경기예요. 상대는 $1.', '홈에서 맞는 상대는 $1.']],
+    ['원정에서 Barnsley전이에요.', ['원정길이에요. 상대는 $1.', '오늘은 $1 홈으로 가요.', '상대 $1, 원정 경기예요.', '원정에서 만날 상대는 $1.', '남의 안방에서 $1 상대해요.']],
+    ['최근 4경기 2승 1무 1패.', ['최근 $1경기 $2승 $3무 $4패를 기록 중이에요.', '최근 $1경기 결과는 $2승 $3무 $4패.'], 1],
+    ['우리 3위, 상대 5위.', ['지금 우리 $1위, 상대는 $2위.'], 1],
+    ['초반 10분은 차분하게 가요.', ['초반엔 서두르지 말고요.', '처음엔 침착하게 가요.'], 1],
+    ['초반엔 라인 지키고 역습 노려요.', ['처음엔 단단히 서서 역습으로 가요.']],
+    ['초반부터 몰아붙여요.', ['처음부터 압박해요.']],
+    ['홈 경기예요.', ['홈에서 하는 경기예요.'], 1],
+    ['원정이에요.', ['원정 경기예요.'], 1],
+    ['초반부터 우리 템포로 끌고 가죠.', ['처음부터 우리 페이스로요.', '초반 템포는 우리가 정해요.', '우리 리듬으로 시작해요.']],
+    ['홈에서는 우리가 먼저 분위기를 잡아야 해요.', ['홈에서는 분위기 싸움이 먼저예요.', '안방이니까 기선 제압부터 해요.', '홈 경기는 첫 분위기가 중요해요.']],
+    ['팬들도 기다리고 있어요.', ['팬들 응원이 뜨거워요.', '관중석이 우리 편이에요.'], 1],
+    ['초반 15분만 조용히 넘기면 경기가 편해져요.', ['처음 15분이 고비예요.', '초반 15분만 잘 막아요.']],
+    ['원정에서는 첫 골이 정말 커요.', ['원정에선 선제골이 반이에요.', '원정은 첫 골 싸움이에요.']],
+    ['서두르지 말고 기다려 봐요.', ['천천히 기회를 봐요.', '급하게 갈 필요 없어요.']],
+    ['오늘 Wood 몸놀림이 가볍네요(평점 8.1).', ['$1, 오늘 경기 잘 풀리네요(평점 $2).', '$1 오늘 클래스가 보여요(평점 $2).', '$1 오늘 제일 눈에 띄어요(평점 $2).', '오늘 $1 활약이 좋아요(평점 $2).']],
+    ['조용한 경기네요(슈팅 3 대 2).', ['아직 큰 찬스가 없어요(슈팅 $1 대 $2).', '슈팅 $1 대 $2, 조용한 흐름이에요.', '골문이 잘 안 열리는 경기예요(슈팅 $1 대 $2).']],
+    ['이런 날은 세트피스 하나가 커요.', ['이럴 땐 세트피스가 답이에요.'], 1],
+    ['마지막 10분이에요.', ['10분 남았어요.'], 1],
+    ['서두르지 말고 공을 오래 갖고 있으면 돼요.', ['공을 갖고 있는 게 최고의 수비예요.', '서두르지 말고 공을 지켜요.']],
+    ['남은 시간은 집중력 싸움이에요.', [], 1],
+    ['한 번의 실수, 한 번의 세트피스가 승부를 갈라요.', ['작은 장면 하나가 결과를 정해요.'], 1],
+    ['한 골 차로 76분이에요.', ['$1분 현재 한 골 차예요.', '한 골 차, 시계는 $1분이에요.', '$1분, 점수 차는 한 골이에요.']],
+    ['기회는 우리가 더 좋아요(xG 0.61 대 0.10).', ['찬스의 질은 우리가 나아요(xG $1 대 $2).', 'xG로 보면 $1 대 $2, 우리 쪽이에요.', '기대 득점은 우리가 앞서요(xG $1 대 $2).', '더 위협적인 쪽은 우리예요(xG $1 대 $2).']],
+    ['플레이 성향을 올려 승점 3점을 노려 볼 만해요.', ['플레이 성향 한 단계 위로 가 봐도 돼요.', '3점을 노리고 성향을 올려도 돼요.']],
+    ['한 골 지고 76분이에요.', ['$1분인데 아직 한 골이 모자라요.', '$1분 현재 한 골 차로 뒤져요.']],
+    ['⚡ 따라갈 때 기어로 바꿔요: x', ['⚡ 따라갈 때 기어로 가요: $1', '따라갈 시간이에요. ⚡ $1']],
+    ['🛡 지킬 때 기어로 바꿔요: x', ['🛡 지킬 때 기어예요: $1']],
+    ['비기고 있고 기회는 우리가 더 좋아요.', ['동점이지만 찬스는 우리가 더 만들어요.']],
+    ['지고 있어도 고개 숙일 내용은 아니에요.', ['스코어만 밀리지 내용은 해볼 만해요.']],
+    ['기회는 우리가 더 만들었어요.', [], 1],
+    ['선수들도 아직 믿고 있어요.', [], 1],
+    ['한 골 차로 앞서 있어요.', ['한 골 앞선 상황이에요.', '우리가 한 골 앞서요.']],
+    ['아직 수비로 물러서기엔 일러요.', ['아직 잠글 시간은 아니에요.']],
+    ['한 골 지고 있어요.', ['한 골 차로 지고 있어요.', '스코어는 한 골 차 열세예요.']],
+    ['60분에 ⚡ 따라갈 때로 알려 드릴게요.', [], 1],
+    ['Wood는 오늘 컨디션이 정말 좋아 보여요.', ['$1 오늘 감이 좋아요.']],
+    ['Wood은 오늘 컨디션이 정말 좋아 보여요.', ['$1 오늘 감이 좋아요.']],
+    ['평점이 8.1까지 올라갔어요.', [], 1],
+    ["80' 지금이 승부처예요.", [], 1],
+    ['이대로면 3위, 한 골 넣으면 2위, 먹히면 4위예요.', ['스코어 그대로면 $1위, 득점하면 $2위$3, 실점하면 $4위예요.', '지금 끝나면 $1위, 한 골이면 $2위$3, 한 골 먹으면 $4위.']],
+    [/^체력은 아직 넉넉해요\(가장 낮은 선수가 (.+) (\d+)%\)\.$/, ['체력은 괜찮아요(제일 지친 선수 $1 $2%).', '아직 다들 뛸 힘이 있어요(가장 낮은 $1 $2%).', '체력 걱정은 아직 없어요(최저 $1 $2%).', '체력 여유 있어요(제일 낮은 선수 $1 $2%).']],
+    [/^지금 흐름 유지\.$/, ['하던 대로 가요.', '지금 그대로 가요.', '흐름 유지가 먼저예요.', '바꿀 것 없이 이대로요.']],
+    [/^시간을 쓰려면 후반 중반에 템포를 낮춰도 돼요\.$/, ['시간이 필요하면 후반 중반부터 템포를 늦춰요.'], 1],
+    [/^후반에 플레이 성향을 한 단계 공격적으로 올리고, (\d+)분 전에 공격 교체를 준비해요\.$/, ['후반엔 성향을 한 단계 공격적으로 올리고, $1분 전에 공격 교체를 준비해요.', '$1분 전에 공격 교체를 준비하고, 후반엔 한 단계 공격적으로 가요.', '후반 들어 성향을 한 단계 공격적으로 올려요. 공격 교체는 $1분 전에요.']],
+    [/^우리 쪽은 (.+)\(평점 ([\d.]+)\) 쪽이 제일 좋아요\.$/, ['우리 쪽 베스트는 $1, 평점 $2.', '전반 우리 쪽 최고 평점은 $1($2).', '평점 1등은 우리 $1($2).']],
+    [/^공을 그쪽으로 더 보내 봐요\.$/, ['그쪽으로 공을 더 모아요.', '그쪽으로 더 연결해 봐요.'], 1],
+    [/^(\d+)분에 말한 대로 밀어붙인 게 통했어요\.$/, ['$1분에 밀어붙이자고 한 게 통했어요.', '$1분에 올린 승부수가 먹혔어요.'], 1],
+    [/^극단적 공격형은 (\d+)분부터예요\.$/, ['극단적 공격형은 $1분이 되면요.'], 1],
+    [/^마지막 (\d+)분은 ⚡ 따라갈 때 기어\((.+)\)로 승점 (\d+)점을 노려 볼 만해요\.$/, ['마지막 $1분은 ⚡ 따라갈 때 기어($2)로 3점을 노려 봐요.', '남은 $1분, ⚡ 따라갈 때 기어($2)로 승점 $3점을 노려도 돼요.']],
+    [/^이제 "극단적 공격형"(.*)으로 올리고, 크로스를 더 자주 넣게 하고, 수비수 한 명을 공격수로 바꾸는 승부수를 추천해요\.$/, ['"극단적 공격형"$1으로 올리고, 크로스를 늘리고, 수비수 한 명을 공격수로 바꾸는 승부수를 띄워요.', '승부수를 띄울 때예요. "극단적 공격형"$1으로 올리고, 크로스를 더 넣고, 수비수 한 명을 공격수로 바꿔요.']]
+  ].forEach(function (x) { var k = x[0], e = null; if (typeof k === 'string') { for (var i = 0; i < CO_ALT.length; i++) if (CO_ALT[i][0].test(k)) { e = CO_ALT[i]; break; } } if (!e) { if (typeof k === 'string') return; e = [k, []]; CO_ALT.push(e); } e[1] = e[1].concat(x[1]); if (x[2]) e[2] = 1; });
+  // fv-co-v3 (jacob 12-11 05:21 KST: counted sentence by sentence too): an entry marked 1 is a follow-up sentence ('이 흐름 이어 가요.'); when
+  //   every wording of it was said in this career's last 10 matches it is left out (only from a line that keeps another sentence)
+  function coVarySn(d, mid, sn, drop) { if (coachCfg().tone !== 'calm') return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
+      var O = [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }));
+      if (drop && CO_ALT[i][2] && O.every(function (t) { return coAge(d, mid, t) < CO_KEEP; })) return '';
+      return coFresh(d, mid, O); }
+    return sn; }
+  function coVarySns(d, mid, text) { var P = String(text).split(/(?<=[.!?])\s+/), o = P.map(function (sn) { return coVarySn(d, mid, sn, P.length > 1); }).filter(Boolean); return o.length ? o.join(' ') : coVarySn(d, mid, P[0]); }
   function coVary(d, mid, text) {
     if (!text || /[<>]/.test(text) || coachCfg().tone !== 'calm') return text;
-    var parts = String(text).split(/(?<=[.!?])\s+/), hit = false;
-    parts = parts.map(function (sn) { for (var i = 0; i < CO_ALT.length; i++) { var R = CO_ALT[i][0], mm = sn.match(R); if (!mm) continue; hit = true;
-      return coFresh(d, mid, [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }))); }
-      return sn; });
-    var out = parts.join(' '); if (!hit) coMark(d, mid, out); return out;
+    var parts = String(text).split(/(?<=[.!?])\s+/), hit = parts.some(function (sn) { return CO_ALT.some(function (e) { return e[0].test(sn); }); });
+    var out = coVarySns(d, mid, text); if (!hit) coMark(d, mid, out); return out;
   }
   function coachChat(d, m, cur, mh, min, us, ts) {
     var C = [], diff = us - ts, opp = mh ? m.away : m.home, oppE = esc(opp || '상대'), st = d.status || {}, home = !!mh;

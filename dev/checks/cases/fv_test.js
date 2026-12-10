@@ -72,6 +72,11 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
   ok('B3', out.co[3].max < LIM, `비서 3경기 기준: 최대 ${pc(out.co[3].max)} · 평균 ${pc(out.co[3].avg)} (숫자·상대 이름 빼고 같은 문장)`);
   if (N >= 5) ok('B5', out.co[5].max < LIM, `비서 5경기 기준: 최대 ${pc(out.co[5].max)} · 평균 ${pc(out.co[5].avg)}`);
   if (N >= 10) ok('B10', out.co[10].max < LIM, `비서 10경기 기준: 최대 ${pc(out.co[10].max)} · 평균 ${pc(out.co[10].avg)}`);
+  // jacob 12-11 05:21 KST: also counted sentence by sentence (one 비서 message holds 2–4 sentences; a fixed sentence like '초반 10분은 차분하게 가요.' must not come back every match). Bare scorelines ('2-1.') are left out.
+  const sents = cc.map(r => r.flatMap(x => x.t.split(/(?<=[.!?])\s+/).map(t => ({ t: t.trim() }))).filter(x => norm(x).replace(/[#@\s.,!?'-]/g, '').length >= 4));
+  out.cos = {}; for (const w of [3, 10]) if (N >= w) out.cos[w] = win(sents, norm, w);
+  if (N >= 3) ok('B3s', out.cos[3].max < LIM, `비서 문장 하나하나 3경기 기준: 최대 ${pc(out.cos[3].max)} · 평균 ${pc(out.cos[3].avg)} · 경기당 ${Math.round(sents.reduce((a, r) => a + r.length, 0) / N)}문장`);
+  if (N >= 10) ok('B10s', out.cos[10].max < LIM, `비서 문장 하나하나 10경기 기준: 최대 ${pc(out.cos[10].max)} · 평균 ${pc(out.cos[10].avg)}`);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   if (!A.includes('--quiet')) {
     const P = new Set(); res.slice(0, -1).slice(-2).forEach(r => r.forEach(x => P.add(x.t))); const L = res[res.length - 1];
@@ -79,7 +84,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
     const Q = new Set(); cc.slice(0, -1).slice(-2).forEach(r => r.forEach(x => Q.add(norm(x)))); console.log('비서 겹친 말:', cc[cc.length - 1].filter(x => Q.has(norm(x))).map(x => x.k + ':' + x.t.slice(0, 40)).join(' | '));
   }
   if (arg('--json')) fs.writeFileSync(arg('--json'), JSON.stringify(out));
-  if (arg('--dump')) fs.writeFileSync(arg('--dump'), JSON.stringify({ fan: res, co: cc }));
+  if (arg('--dump')) fs.writeFileSync(arg('--dump'), JSON.stringify({ fan: res, co: cc, cos: sents }));
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' ' + r[2]); }); console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
