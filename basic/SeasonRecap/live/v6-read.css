@@ -865,6 +865,9 @@
 .paper .pp-nums span,
 .paper .pp-rate .r small,
 .paper .pp-subh small,
+.paper .pr-man em,
+.paper .pr-man span,
+.paper .pr-xi h6 small,
 .pb-row em,
 .pc-age,
 .pc-k .pc-n,
@@ -896,10 +899,10 @@
 .pf-k small,
 .pf-pl,
 .pf-pos em,
-.pf-r span,
+.pf-r span { font-size: 12px }
 .pg-call small,
 .pg-table small,
-.pgrid i { font-size: 12px }
+.pgrid i,
 .pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
@@ -996,10 +999,10 @@
 .rvx-rc .rc-lr.hd > span,
 .sbh-fl h4 small,
 .sbh-fm i,
-.sbx-clk > small,
+.sbx-clk > small { font-size: 12px }
 .sbx-co .co-chips span,
 .sbx-cofull .hlv-c .hl-tl small,
-.sbx-cofull .sbx-hl .hl-meta { font-size: 12px }
+.sbx-cofull .sbx-hl .hl-meta,
 .sbx-cofull .sbx-hl .hl-ttl small,
 .sbx-comp > b,
 .sbx-comp i,
@@ -1096,10 +1099,10 @@
 .shx-es .pl,
 .shx-pgt small,
 .shx-rf small,
-.shx-sh .nm small,
+.shx-sh .nm small { font-size: 12px }
 .shx-sh .rw em,
 .shx-sh .th i,
-.side-tip { font-size: 12px }
+.side-tip,
 .sk-note span,
 .sl-bar b,
 .sl-c small,
@@ -1196,10 +1199,10 @@
 .t3-tt small,
 .t3-ways .t3-fd,
 .t3-ways button small,
-.t3box .t3-p i,
+.t3box .t3-p i { font-size: 12px }
 .t3box .t3-t small,
 .t3box .t3-warn small,
-.t3v2 .t3-ft { font-size: 12px }
+.t3v2 .t3-ft,
 .t3v2 .t3-h,
 .t3v2 .t3-rk,
 .t3v2 .t3-sb,
@@ -1296,10 +1299,10 @@
 .tl-pk small,
 .tl-pp small,
 .tl-pside .tl-legend,
-.tl-pside .tl-lgn,
+.tl-pside .tl-lgn { font-size: 12px }
 .tl-rab,
 .tl-rcm,
-.tl-rl small { font-size: 12px }
+.tl-rl small,
 .tl-role small,
 .tl-roles .tl-rc em,
 .tl-rr,
@@ -1396,10 +1399,10 @@
 .tz-paper span,
 .tz-yr,
 .ub-card small,
-.ub-ed-nav span,
+.ub-ed-nav span { font-size: 12px }
 .v6fmt-b .fmt-h,
 .v6fmt>summary small,
-.vz-2t small { font-size: 12px }
+.vz-2t small,
 .vz-abt td small,
 .vz-c em,
 .vz-c small,
@@ -1496,10 +1499,10 @@
 .ycp .yp-ph2 small,
 .ycp .yp-pr small,
 .ycp .yp-pt0 small,
-.ycp .yp-ptip,
+.ycp .yp-ptip { font-size: 12px }
 .ycp .yp-r .yp-w small,
 .ycp-r2 u,
-.yct-opt small { font-size: 12px }
+.yct-opt small,
 .ycw .yw-al small,
 .yd-card > .yd-sub,
 .yd-card > em i,
@@ -1596,10 +1599,10 @@
 .yr2-row small,
 .yr2-sec h4 span,
 .yrec .player small,
-.yreg small,
+.yreg small { font-size: 12px }
 .yrv-bar span,
 .yrv-n small,
-.ys-cd h4 small { font-size: 12px }
+.ys-cd h4 small,
 .ys-d b,
 .ys-kp small,
 .ys-li small,

@@ -11228,6 +11228,8 @@ body.v6.v6mini #v6sidec .v6c.v6c-wl{display:none!important}
 @media (max-height:1040px){#v6sidec .v6c-fm{display:none}}
 @media (max-height:980px){#v6sidec .v6c-wl{display:none}}
 @media (max-height:900px){#v6sidec .v6c-rkc{display:none}}
+/* side-slim-v1 (12-10 review P1-2, read with jacob's A안): the rank is said once — the 순위 card has it, so 다음 경기 drops its '1위' while that card shows */
+@media (min-height:901px){body.v6:not(.v6mini) #v6sidec .v6c-rkc ~ .v6c-nx .v6c-rk{display:none}}
 #v6sidec .v6c-bd0 .v6c-big{font-size:14px}#v6sidec .v6c-bd0 .v6c-big.dn{color:var(--bad)}#v6sidec .v6c-bd0 .v6c-h small{color:var(--faint);font-weight:500;font-size:11px}
 #v6sidec .v6c-sub{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v6sidec .v6c-bar{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:5px}#v6sidec .v6c-bar u{display:block;height:100%;border-radius:2px;background:var(--uic5_14_1, #3fb978)}

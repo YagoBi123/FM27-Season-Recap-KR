@@ -216,15 +216,15 @@
             list.forEach(function (c) { if (c.bottom > tall.bottom) tall = c; if (c.bottom < short.bottom) short = c; });
             if (tall === short) break;
             var from = tall.stacks[tall.stacks.length - 1], card = from.lastElementChild;
-            while (card && !card.offsetHeight && card.previousElementSibling) card = card.previousElementSibling;   // an empty slot (a module still loading) never moves: it fills in later where the page put it
-            if (!card || !card.offsetHeight || (from.children.length < 2 && tall.stacks.length < 2)) break;
+            while (card && (!card.offsetHeight || card.hasAttribute('data-nobal')) && card.previousElementSibling) card = card.previousElementSibling;   // np-side-v1: a data-nobal card stays where the page put it   // an empty slot (a module still loading) never moves: it fills in later where the page put it
+            if (!card || !card.offsetHeight || card.hasAttribute('data-nobal') || (from.children.length < 2 && tall.stacks.length < 2)) break;
             var h = card.getBoundingClientRect().height + 14;
             if (short.bottom + h >= tall.bottom - 30) {
               // page-tidy: the last card is too big to move; try a smaller one from the bottom three of that stack
               card = null;
               for (var ci2 = from.children.length - 2, tries = 0; ci2 >= 1 && tries < 2; ci2--, tries++) {
                 var c2 = from.children[ci2], h2 = c2.getBoundingClientRect().height + 14;
-                if (c2.offsetHeight > 0 && short.bottom + h2 < tall.bottom - 30) { card = c2; h = h2; break; }
+                if (c2.offsetHeight > 0 && !c2.hasAttribute('data-nobal') && short.bottom + h2 < tall.bottom - 30) { card = c2; h = h2; break; }
               }
               if (!card) break;
             }
@@ -8508,7 +8508,22 @@
     return '<h5 class="pp-h">📋 선수 평점표 <small>' + esc(md(gm.date)) + ' ' + (gm.home ? '홈 ' : '원정 ') + esc(gm.opp) + ' ' + gm.gf + '-' + gm.ga + (axt ? ' · 기자의 한 줄 평 (AI · 가상)' : ' · 기자의 한 줄 평 (가상)') + ' · 등급 S ~ F</small></h5>' + (function () { var RO = rateOrder(mr), ST = RO.filter(function (q) { return q.on == null; }), SU = RO.filter(function (q) { return q.on != null; }).sort(function (a, b) { return (a.on || 99) - (b.on || 99); }), row = function (q) { var x = q.x, i = q.i, cam = x.m && x.m < 20 && !x.g && !x.a, inM = q.on != null ? q.on : null;
       return '<div class="' + (i === 0 ? 'best' : '') + (inM != null ? ' rsub' : '') + '"><b class="r ' + (cam ? 'rn' : rtClass(x.r)) + (q.grade === 'S' && !cam ? ' gS' : '') + '"' + (cam ? ' title="20분 미만 · 등급 없음"' : '') + '>' + (cam ? '–' : q.grade) + '<small>' + (cam ? '짧게' : num(x.r, 1)) + '</small></b><span><b>' + esc(lastName(x.n)) + '</b><em>' + esc(posName(x.pos) || '') + (inM != null ? ' · 🔄 ' + inM + '분 투입' : x.m && x.m < 90 ? ' · ' + x.m + '분' : '') + (x.g ? ' · ⚽' + (x.g > 1 ? '×' + x.g : '') : '') + (x.a ? ' · 👟' + (x.a > 1 ? '×' + x.a : '') : '') + '</em>' + (function () { var b = []; if (mr.week && mr.week === x.n) b.push('<i class="pr-wk" title="최근 7일 평균 평점 1위">⭐ 이 주의 선수</i>'); if (q.sN) b.push('<i class="pr-s" title="이번 시즌 S 등급(9.0 이상) 받은 경기 수">S×' + q.sN + '</i>'); else if (q.aN >= 2) b.push('<i class="pr-a" title="이번 시즌 A+ 등급 받은 경기 수">A+×' + q.aN + '</i>'); if (q.tr) b.push('<i class="pr-tr ' + q.tr + '" title="최근 3경기 평점 ' + q.l3.slice().reverse().map(function (r) { return num(r, 1); }).join(' → ') + '">' + (q.tr === 'up' ? '▲ 상승세' : '▼ 하락세') + '</i>'); return b.length ? '<span class="pr-bd">' + b.slice(0, 2).join('') + '</span>' : ''; })() + '</span><p>' + esc(axt && axt[x.n] || q.line) + '</p></div>'; }; /* rate-split-v1 (jacob 12-09 '후보들 저렇게 나오니까 보기 어지러워 선발이랑 후보는 따로'): the eleven starters in formation order, then the
       men who came on in their own smaller block, in the order they came on */
-      return '<div class="pp-rate pp-st">' + ST.map(row).join('') + '</div>' + (SU.length ? '<h6 class="pp-subh">🔄 교체로 들어온 선수 <small>' + SU.length + '명 · 들어온 순서</small></h6><div class="pp-rate pp-subs">' + SU.map(row).join('') + '</div>' : ''); })();
+      // pr-xi-v1 (jacob 12-10 "여기 오른쪽에 포메이션 나와도 좋을듯?"): under 6 the eleven starters also stand on a small ink pitch to the right,
+      // grade badge on each, the man who replaced him under his name (↔ 65'). Shape = the rows the game's positions make (merged double pivot = one row).
+      var xi = ''; if (v6On() && ST.length >= 7) try {
+        var subOf = {}, cur = null; RO.forEach(function (q) { if (q.on == null) cur = q; else if (cur && !subOf[cur.x.n]) subOf[cur.x.n] = q; });
+        var mn = mr.men || {}, rowsX = xiLayout(ST, function (q) { var m = mn[q.x.n] || {}; return { pos: q.x.pos, raw: m.raw || m.pos, line: m.line, index: m.index }; });
+        var n = rowsX.length, shape = rowsX.slice().reverse().filter(function (r) { return !(r.length === 1 && cardGroupOf(r[0].it.x.pos) === 'G'); }).map(function (r) { return r.length; }).join('-');
+        if (shape.split('-').length > 4) shape = '';   // rows like 3-2-2-1-2 are not how anyone names a shape: the pitch says it
+        xi = '<div class="pr-xi"><h6>선발' + (shape ? ' <b>' + esc(shape) + '</b>' : '') + '<small>' + (SU.length ? '↔ 교체 들어온 분' : '') + '</small></h6><div class="pr-pitch"><i class="pr-half"></i><i class="pr-box t"></i><i class="pr-box b"></i>'
+          + rowsX.map(function (row, ri) { var y = n > 1 ? 9 + ri * (82 / (n - 1)) : 50;
+              // names closer than 22 % of the pitch touch on a 300 px pitch: such a row is spread evenly (wide enough, centred where it was)
+              var srt = row.slice().sort(function (p, q) { return (p.x != null ? p.x : 50) - (q.x != null ? q.x : 50); }); srt.forEach(function (c) { c.x = c.x != null ? c.x : 50; });
+              if (srt.some(function (c, k) { return k && c.x - srt[k - 1].x < 22; })) { var span = Math.max(srt[srt.length - 1].x - srt[0].x, (srt.length - 1) * 24), mid = (srt[0].x + srt[srt.length - 1].x) / 2, lo = Math.max(8, Math.min(92 - span, mid - span / 2)), st = srt.length > 1 ? Math.min(span, 84) / (srt.length - 1) : 0; srt.forEach(function (c, k) { c.x = Math.max(8, lo) + k * st; }); }
+              return row.map(function (c) { var q = c.it, x = q.x, cam = x.m && x.m < 20 && !x.g && !x.a, sb = subOf[x.n];
+              return '<div class="pr-man" data-pid="' + esc(x.n) + '" style="left:' + (c.x != null ? c.x : 50).toFixed(1) + '%;top:' + (y + (c.deep ? 6 : 0)).toFixed(1) + '%"><b class="r ' + (cam ? 'rn' : rtClass(x.r)) + '">' + (cam ? '–' : q.grade) + '</b><span>' + esc(lastName(x.n)) + '</span>' + (sb ? '<em>↔' + (sb.on != null ? sb.on + "' " : '') + esc(lastName(sb.x.n)) + '</em>' : '') + '</div>'; }).join(''); }).join('') + '</div></div>';
+      } catch (e) { xi = ''; }
+      return (xi ? '<div class="pr-wrap"><div class="pp-rate pp-st">' + ST.map(row).join('') + '</div>' + xi + '</div>' : '<div class="pp-rate pp-st">' + ST.map(row).join('') + '</div>') + (SU.length ? '<h6 class="pp-subh">🔄 교체로 들어온 선수 <small>' + SU.length + '명 · 들어온 순서</small></h6><div class="pp-rate pp-subs">' + SU.map(row).join('') + '</div>' : ''); })();
   }
   // The short version for the result card: the best three and the worst one.
   function matchReviewMini(d, g) {
@@ -8883,7 +8898,7 @@
   });
   function jinxCard(d) {
     var x = d.extras; if (!x || (!x.jinx && !x.big)) return modPiece('insight', 'situ', [d, 0]);
-    var html = '<div class="card"><h3>징크스 · 명경기</h3>';
+    var html = '<div class="card jxc"' + (v6On() ? ' data-nobal="1"' : '') + '><h3>징크스 · 명경기</h3>';
     if (x.jinx) html += '<ul class="jinx">' + x.jinx.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     // heffem-r2 (12-07, MOTTA 비교 R2 · Fable 검수): my own note on a 명경기, kept per career like the other notes (careerKey 'bigmemo',
     // in the backup). How to find the replay in FM is said once in ❓ 도움말 (faq 'replay'), not on every row.
@@ -8910,7 +8925,9 @@
     var paper = sc(function () { return paperCard(d); });
     var press = J([sc(function () { return aiNewsCard(d); }), sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]);
     var v6s = v6On();   // dup-v1 (N2): under 6 the paper room keeps paper · press · story cards; 라이벌 · 이정표 · MVP · 날씨 · 주가 · 트로피 each live in their own room
-    var games = J(v6s ? [jinxCard(d)] : [rivalCard(d), jinxCard(d), milestonesCard(d)]);
+    // np-side-v1 (jacob 12-10 "2번사진에 잘하면 1번사진 들어갈거같은데"): under 6 징크스 · 명경기 + 상황별 성적표 sit in the right column under the AI 매치 리포트 (it was a wide row of its own below)
+    if (v6s) { var jx = jinxCard(d), an = sc(function () { return aiNewsCard(d); }); if (jx) { jx = jx.replace(/^<div class="card( in-c)?"/, '<div class="card$1" data-nobal="1"'); press = J([an, jx, sc(function () { return aiInterviewCard(d); }), sc(function () { return aiColumnCard(d); }), sc(function () { return aiRivalCard(d); })]); } }   // right under the AI 매치 리포트, never moved by the column balancer
+    var games = J(v6s ? [] : [rivalCard(d), jinxCard(d), milestonesCard(d)]);
     var season = J([sc(function () { return aiDocuCard(d); }), sc(function () { return seasonReviewCard(d); })].concat(v6s ? [] : [mvpCard(d), weatherCard(d), stocksCard(d)]));
     var ident = J([personaCard('팀 성향', d.extras && d.extras.style), personaCard('감독 유형', d.extras && d.extras.manager), v6s ? '' : trophyCard(d), sc(function () { return albumCard(d); })]);
     var sec = function (t, body, cls) { return body ? '<div class="pg-sec"><h2 class="pg-sh">' + t + '</h2><div class="' + cls + '">' + body + '</div></div>' : ''; };
