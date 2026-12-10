@@ -158,6 +158,7 @@ td.zone { width: 6px; padding: 0; }
 .player { display: flex; align-items: center; gap: 10px; }
 .face { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; }
 .initials { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 800; flex: none; }
+:root span.initials { flex: none; display: grid; place-items: center; }   /* ini-size-v1 (jacob 12-10 'GP' oval): a row rule like '.ys-row>span{flex:1;display:flex}' stretched the no-photo circle */
 .tag { margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 800; }
 .tag.inj { background: rgba(var(--uic1_13_2r, 229, 96, 79), .22); color: var(--cffc9c1, var(--uic1_18_0, #ffc9c1)); }
 .tag.new { background: rgba(var(--uic9_13_1r, 91, 141, 239), .22); color: var(--ccfe0ff, var(--uin36, #cfe0ff)); }
@@ -10430,14 +10431,14 @@ html[data-theme="light"] .lx-b.warn h4 { color: var(--uic2_11_1, #a16207); } htm
 .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp { width: 88px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp b { max-width: 88px; font-size: 12px; }
 /* cards: smaller */
 /* cards: the top of the card only (rating, face, name, stars); the stat block is in the tooltip and the player sheet */
-.pitch-cols .pitch.cardsmode { --pk: .58; --ph: 182px; gap: 8px; padding: 12px 8px; }
-.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 4px); }
-.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 4px); }
+.pitch-cols .pitch.cardsmode { --pk: .5; --ph: 278px; gap: 8px; padding: 12px 8px; }   /* card-full-v1 (jacob 12-10 "카드 짤린다"): the whole card, a size smaller, instead of its top two thirds */
+.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 34px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 34px); }
 .pitch-cols .pitch.cardsmode .prow.xy.stagger .pp.deep { top: calc(var(--ph) * var(--pk) * .5); }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { height: calc(var(--ph) * var(--pk)); overflow: hidden; border-radius: 0 0 8px 8px; }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom > .ycard { box-shadow: none; }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { box-shadow: 0 8px 18px rgba(0,0,0,.4); }
-@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .5; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
+@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .44; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
 /* jacob 12-04: the ten boards end where the pitch ends (side stretches to the pitch card's height, rows share it evenly) */
 @media (min-width: 1101px) {
   .pitch-cols { align-items: stretch; }
@@ -11851,6 +11852,7 @@ html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); }
 @media (min-width: 1500px) {
 .mtc-live .mtc-desk.mcl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'd b c'; }
 .mtc-desk.mcl-grid .mcl-shp .shp-p { min-height: 400px; }
+.mcl-shp.mcl-pair { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: stretch; } .mcl-pair .mcl-pbars { min-width: 0; } .msr2-ttl { font-size: 13px; font-weight: 800; }   /* mc-grid-v2 */
 }
 @media (max-width: 1499px) { .mcl-shp { grid-template-columns: minmax(0, 1fr); } }
 
