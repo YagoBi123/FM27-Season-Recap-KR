@@ -199,7 +199,10 @@
     if (!wait) {
       var sc = [share != null ? share * 100 : 50, Math.min(100, per / (att ? 0.6 : 0.25) * 100), n.r ? (n.r - 6.2) / 1.4 * 100 : 40, r.amt > 0 && v != null ? Math.min(100, v / r.amt / 1.5 * 100) : r.free || r.loan ? 70 : 50];
       right += '<div class="lgx-lab">' + r.gr + ' 등급 이유 · ' + Math.round((sc[0] + sc[1] + sc[2] + sc[3]) / 4) + '점</div>' + bar('출전 비중', sc[0]) + bar('골 · 도움', sc[1]) + bar('평점', sc[2]) + bar('재판매', sc[3], 1);
-    } else right += '<p class="lgx-note">아직 적응 중이라 등급은 몇 경기 뒤에 매겨요.</p>';
+    } else {   // wait-why-v1 (12-11): say when the grade comes, not just '대기' (same rule as app.js dkVerdict: 5 team games after the signing)
+      var tg = 0; Object.keys(r.seas || {}).forEach(function (k) { tg += (r.seas[k] && r.seas[k].t) || 0; });
+      right += '<p class="lgx-note">등급은 영입 뒤 야고비가 본 팀 경기 <b>5경기</b>가 지나면 나와요 · 지금 <b>' + Math.min(tg, 4) + ' / 5</b>' + (tg >= 5 ? '' : ' (' + (5 - tg) + '경기 남음)') + '. 출전 비중 · 평점 · 이적료 대비로 매겨요.</p>';
+    }
     if (r.badges && r.badges.length) right += '<div class="lgx-bdg">' + r.badges.slice(0, 4).map(function (b) { return '<span title="' + esc(b.why) + '">' + b.ic + ' ' + esc(b.t) + '</span>'; }).join('') + '</div>';
     var ks = Object.keys(r.seas || {}).sort(function (a, b) { return H.seasonSortKey(a) - H.seasonSortKey(b); });
     if (ks.length) { var mx = Math.max.apply(null, ks.map(function (k) { var e = r.seas[k]; return e.t ? e.a / e.t : e.a / 38; }).concat([0.2]));
