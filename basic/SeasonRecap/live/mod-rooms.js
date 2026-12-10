@@ -124,6 +124,7 @@
       '#v6bar button.on{color:var(--ink);border-bottom-color:var(--acc)}',
       '#v6bar .v6room{padding:9px 14px 9px 2px;font-size:13px;font-weight:800;color:var(--ink);opacity:.55;flex:none}',
       '#v6rooms .sub .v6n{min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center;font-style:normal}',
+      'body.v6:not(.v6mini) #v6rooms .sub{position:relative}body.v6:not(.v6mini) #v6rooms .sub .v6n{position:absolute;left:21px;top:2px;min-width:15px;height:15px;line-height:15px;font-size:10px;padding:0 3px}#v6rooms .sub .v6n + small{display:none}',   // side-fit-v1 (jacob 12-10 \'클...\'): the badge sits on the icon\'s corner (no width) and the shortcut number steps aside, so 클럽하우스 is not cut
       '#v6rooms .sub .v6n.w{background:var(--uic3_16_1, #f0b23c);color:var(--uin9, #1a1a1a)}',
       '#v6rooms .sub.dim{opacity:.45}',
       '#v6pins{display:flex;flex-direction:column;gap:1px;margin-top:10px}',
