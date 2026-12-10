@@ -127,7 +127,7 @@
     var grid = !!(ids && UI.edit && /^my:/.test(f));
     var wb = f !== 'auto' ? /^\s*3/.test(f) : ((d.lineup || []).some(function (x) { return /WB/.test(String(x.pos || '')); }) || /^\s*3/.test(String(d.formation || '')));
     if (!need.RB) wb = false;
-    return { f: f, lab: lab, need: need, wb: wb, ids: ids, grid: ids ? grid : false };
+    return { f: f, lab: lab, need: need, wb: wb, ids: ids, grid: ids ? grid : false, side: f === 'auto' ? laneHint(d) : null };
   }
   // FM's current eleven as lane slots, so an odd shape can be kept on this board (S.shapes) even after FM's tactic changes
   function autoIds(d) { return idsOf(formNeed(d, { form: 'auto' })); }
@@ -141,6 +141,11 @@
       var id = row + '_' + lane; if (used[id]) { var alt = ['C', 'LC', 'RC'].filter(function (l) { return !used[row + '_' + l]; })[0]; if (alt) id = row + '_' + alt; } used[id] = 1; return id;
     });
     return out.length === 11 && Object.keys(used).length === 11 ? out : null;
+  }
+  // stagger-v1: the side FM gives each central man of its eleven (DMCL −1 · DMC 0 · DMCR +1), by place
+  function laneHint(d) {
+    var H = {}; (d && d.lineup || []).forEach(function (x) { if (!x || !x.pos) return; var c = String(x.pos).toUpperCase().replace(/\s+/g, ''), m = c.match(/^(?:DM|M|AM|ST|D)C([LR])?$/); if (!m) return; var k = dkPos(x.pos); (H[k] = H[k] || []).push(m[1] === 'L' ? -1 : m[1] === 'R' ? 1 : 0); });
+    return H;
   }
   function spots(F) {
     if (F.ids) {   // lane by lane (전술 연구실 / saved shapes): rows spread over the pitch, lanes at fixed x
@@ -162,11 +167,14 @@
     };
     var side = function (s) { return /^L/.test(s.k) ? 0 : /^R/.test(s.k) ? 2 : 1; };
     var R = {}; out.forEach(function (s) { s.row = row(s); (R[s.row] = R[s.row] || []).push(s); });
-    // pivot-v1 (jacob 12-10 '포메이션 이상' on Bradford's 4-2-3-1 = CDM 1 + CM 1 + CAM 1): one CDM and one CM each alone in their row read
-    // as 4-1-1-1-3 down the middle; they are the double pivot, side by side in one row (as 베스트 11 draws them)
-    if (N.CDM === 1 && N.CM === 1 && R[3] && R[2] && R[3].length === 1 && R[2].length === 1) { R[3].push(R[2][0]); R[2][0].row = 3; delete R[2]; }
     Object.keys(R).forEach(function (r) { var L = R[r].sort(function (a, b) { return side(a) - side(b) || (a.k === 'CDM' ? 0 : a.k === 'CM' ? 1 : 2) - (b.k === 'CDM' ? 0 : b.k === 'CM' ? 1 : 2) || a.i - b.i; });
       L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; if (L.length === 4) s.x = [12.5, 37.5, 62.5, 87.5][i]; }); });   // pivot-v1: four across keep a margin at the touchlines
+    // stagger-v1 (jacob 12-10 '자리별 주전도 CM이랑 CDM 같은 줄에 있는 거 이상해'): CDM and CM keep their own rows (pivot-v1 put them side by
+    // side). A man alone in his row stands on FM's own side of the centre (DMCL · MCR …, F.side from the line-up); one CDM over one CM that
+    // FM both puts dead centre are nudged apart (CDM left, CM right) so CDM · CM · CAM never make one straight line down the middle.
+    var SD = F.side || {}, lone = function (k) { return N[k] === 1 && R[{ CDM: 3, CM: 2, CAM: 1 }[k]] && R[{ CDM: 3, CM: 2, CAM: 1 }[k]].length === 1; };
+    ['CDM', 'CM', 'CAM'].forEach(function (k) { if (lone(k) && SD[k] && SD[k].length === 1 && SD[k][0]) out.forEach(function (s) { if (s.k === k) s.x = 50 + SD[k][0] * 12.5; }); });   // stagger-v2: on the back four's inner columns (37.5 · 62.5)
+    if (lone('CDM') && lone('CM')) { var xD = 0, xM = 0; out.forEach(function (s) { if (s.k === 'CDM') xD = s.x; if (s.k === 'CM') xM = s.x; }); if (xD === 50 && xM === 50) out.forEach(function (s) { if (s.k === 'CDM') s.x = 37.5; if (s.k === 'CM') s.x = 62.5; }); }
     // rows in use spread evenly from top to bottom (a 4-2-3-1 has no empty band where a midfield row would be)
     var used = Object.keys(R).map(Number).sort(function (a, b) { return a - b; }), Y0 = {};
     used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 10 + i * (80 / (used.length - 1)); });
@@ -590,5 +598,5 @@
   function planM(d) { var raw = ''; try { raw = localStorage.getItem(key(d)) || ''; } catch (e) { } var k = (d.version || '') + '|' + (d.gameDate || '') + '|' + key(d) + '|' + raw; if (MEMO.k !== k || MEMO.d !== d) { MEMO.L = plan(d); MEMO.k = k; MEMO.d = d; } return MEMO.L; }
   function counts(d) { try { var L = planM(d); return { bad: L.SP.filter(function (s) { return s.lv === 'bad'; }).length, warn: L.SP.filter(function (s) { return s.lv === 'warn'; }).length, lab: L.P.tg.lab, seen: !!L.S.seen }; } catch (e) { return null; } }
   function dkRows(d) { try { var L = planM(d), rows = L.rows || []; return { rows: rows, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0], nsp: 1 }; } catch (e) { return null; } }
-  Y.mods.nsp = { autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed };
+  Y.mods.nsp = { autoIds: autoIds, edMove: edMove, edStart: edStart, ui: UI, labTactics: labTactics, paint: paint, html: function (d) { S0.d = d; css(); return html(d); }, counts: counts, dkRows: dkRows, plan: plan, spots: spots, formNeed: formNeed, laneHint: laneHint };
 })();
