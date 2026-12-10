@@ -180,7 +180,7 @@
   function detailIn(d, r, R) {
     var n = r.now, s = r.snap, att = isAtt(r.pos), ga = (n.g || 0) + (n.x || 0), per = n.a ? ga / n.a : 0, v = val(n, d), share = r.share != null ? r.share : n.tp ? n.a / n.tp : null, wait = r.gr === 'W';
     var big = r.amt >= 1e7 || s && s.bud >= 30, h = '';
-    h += '<div class="lgx-hd">' + face(r.id, r.n) + '<h4 data-pid="' + esc(r.n) + '">' + esc(r.n) + '</h4><span class="lgx-tg good">' + (r.loan ? '임대 영입' : '영입') + '</span><small>' + esc([r.pos, (r.from ? r.from + ' → ' : '') + (d.club || ''), H.ymd(r.date || ''), r.fee].filter(Boolean).join(' · ')) + '</small><span class="lgx-g big ' + r.gr + '">' + (wait ? '…' : r.gr) + '</span>' + shot(r) + '</div>';
+    h += '<div class="lgx-hd">' + face(r.id, r.n) + '<h4 data-pid="' + esc(r.n) + '">' + esc(r.n) + '</h4><span class="lgx-tg good">' + (r.loan ? '임대 영입' : '영입') + '</span><small>' + esc([r.pos, (r.from ? r.from + ' → ' : '') + (d.club || ''), H.ymd(r.date || ''), r.fee].filter(Boolean).join(' · ')) + '</small><span class="lgx-g big ' + r.gr + '"' + (wait ? ' title="아직 평가 전이에요 · 경기를 더 뛰면 등급이 나와요" style="font-size:12px;font-weight:800;line-height:1.15;white-space:normal;text-align:center;opacity:.75">평가<br>대기' : '>' + r.gr) + '</span>' + shot(r) + '</div>';
     var left = '<div class="lgx-lab"><b>그때</b>영입한 날 자동 저장</div>';
     left += s ? cells([['나이 · 포지션', esc((s.ag || r.ag || '?') + ' · ' + (s.pos || r.pos || '?'))], ['예산 대비', s.bud != null ? s.bud + '%' : r.free ? '자유' : r.loan ? '임대' : '–'], ['그때 우리 ' + (s.grp || '자리'), s.inc ? esc(lastName(s.inc.n)) + (s.inc.inj ? ' 부상' : '') : '없음']])
       : cells([['나이', esc(String(r.ag || '?'))], ['이적료', esc(r.fee)], ['기록', '스냅숏 전']]);

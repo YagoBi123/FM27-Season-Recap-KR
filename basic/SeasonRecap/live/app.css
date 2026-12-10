@@ -11870,3 +11870,11 @@ html[data-theme="light"] body .bf-tg.now { color: var(--uic3_10_1, #7a5600) !imp
 html[data-theme="light"] body b.rW { color: var(--ok, var(--uic5_10_1, #2f6b45)) !important; } html[data-theme="light"] body b.rD { color: var(--uin18, #55555a) !important; }
 html[data-theme="light"] body .zf-champion { color: var(--on-acc, var(--uin8, #1a1407)) !important; }
 html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h .rD b { color: var(--uic2_10_1, #8a5a00) !important; } /* light-ink-v2: 무 label readable on light */
+/* ga-ico-v1: ball + boot icons on every pitch (best 11 · 이달의 선수 · 카드 피치) */
+.pitch .pp .pga i u, .pitch .pp .pga i.g u, .pitch .pp .pga i.a u { background: none !important; width: 13px; height: 13px; border-radius: 0; }
+.pitch .pp .pga i u svg, .mx-ga i u svg { width: 13px; height: 13px; display: block; }
+.pitch .pp .pga i { padding: 0 6px 0 3px; gap: 3px; }
+.mx-ga i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; } .mx-ga i u { text-decoration: none; display: inline-grid; }
+/* card-pitch-read-v1 (jacob photo 12-10): the pale holo 기본 카드 gets a dark plate under its name so the label reads */
+.pitch.cardsmode .ycard.t-base .yc-plate { background: rgba(12, 14, 20, .74); border-radius: 6px; }
+.pitch.cardsmode .ycard.t-base .yc-plate .yc-name, .pitch.cardsmode .ycard.t-base .yc-plate .yc-kind { color: #fff !important; text-shadow: none; }
