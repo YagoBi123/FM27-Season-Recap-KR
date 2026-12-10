@@ -28,6 +28,7 @@ namespace SeasonReview
         private static readonly List<long> ClipIds = new List<long>();
         private static readonly List<string> Pal = new List<string>();
         private static FM.Match.Simulation.Match2DSimulation _sim;
+        private static DateTime _lastAsk = DateTime.MinValue;
         private static DateTime _next = DateTime.MinValue, _nextFind = DateTime.MinValue, _quietUntil = DateTime.MinValue, _cutAt = DateTime.MaxValue;
         private static int _misses, _fails, _hs = -1, _as = -1;
         private static string _match, _note = "아직 안 읽음";
@@ -48,6 +49,8 @@ namespace SeasonReview
             {
                 if (!On) { if (_sim != null) _sim = null; return; }
                 var now = DateTime.UtcNow;
+                // Watchdog (Fable 12-11): the page asks every 8 s while it follows our match. 야고비 closed or frozen → stop reading after 30 s.
+                if ((now - _lastAsk).TotalSeconds > 30) { On = false; _sim = null; _note = "야고비가 안 물어봐서 멈춤"; return; }
                 Score(now);
                 if (_cutAt <= now) Cut();
                 if (now < _next || now < _quietUntil) return;
@@ -167,6 +170,7 @@ namespace SeasonReview
         /// <summary>/api/pitch/clips?since=N&amp;on=0|1 — the clips after id N of the match on now.</summary>
         public static string Json(string query)
         {
+            _lastAsk = DateTime.UtcNow;
             long since = 0;
             if (!string.IsNullOrEmpty(query))
                 foreach (var part in query.Split('&'))
