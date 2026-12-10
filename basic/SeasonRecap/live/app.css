@@ -12069,3 +12069,16 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 .ach-ttl .ttl-b { padding: 5px 12px; border-radius: 7px; border: 0; background: #16a34a; color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .ach-ttl .ttl-b.gh { background: transparent; border: 1px solid var(--line, rgba(255,255,255,.2)); color: var(--muted); }
 .ach-ttl .ttl-on { font-size: 12px; font-weight: 800; color: #f59e0b; white-space: nowrap; }
+/* card-tidy-v1: one number strip, 5 tabs + sub row, legend behind '?' */
+.cd-nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--hair); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+.cd-nums > div { display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 8px 10px; border-left: 1px solid var(--hair); white-space: nowrap; }
+.cd-nums > div:first-child { border-left: 0; }
+.cd-nums small { font-size: 11.5px; color: var(--muted); }
+.cd-nums b { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .cd-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cd-nums > div:nth-child(4) { border-left: 0; } .cd-nums > div:nth-child(n+4) { border-top: 1px solid var(--hair); } }
+.cd-legend-d { position: relative; }
+.cd-legend-d > summary { list-style: none; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--hair); font-size: 12px; font-weight: 700; color: var(--muted); }
+.cd-legend-d > summary::-webkit-details-marker { display: none; }
+.cd-legend-d[open] > summary { color: var(--ink); }
+.cd-legend-d[open] > .cd-legend { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(720px, 80vw); max-width: none; background: var(--panel, #12161f); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.cd-sub { margin: -4px 0 12px; }
