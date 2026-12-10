@@ -301,6 +301,8 @@ namespace SeasonReview
         /// is booked up front), and its projected profit/loss for the season.</summary>
         public double? Income, Expenditure, ProjectedProfit, PreviousIncome, PreviousExpenditure;
         public DateTime? BalanceStartDate;
+        /// <summary>coffer-v1 (6.2 구단 금고): the club's balance graph as the finances screen draws it (one point a month, oldest first).</summary>
+        public List<(DateTime Date, double Value)> BalanceHistory = new();
         public string FinancialStatus;
         public List<(string Name, double? Amount, string Display)> IncomeBreakdown = new(), ExpenditureBreakdown = new();
         public Dictionary<string, double> PreviousIncomeByCategory, PreviousExpenditureByCategory;
@@ -1525,6 +1527,7 @@ namespace SeasonReview
                     var date = Date(point.Get("GraphPointX"));
                     var value = Number(point.Get("GraphPointY"));
                     if (date == null || value == null) continue;
+                    data.BalanceHistory.Add((date.Value, value.Value));   // coffer-v1
                     double distance = Math.Abs((date.Value - start.Value).TotalDays);
                     if (distance > bestDistance) continue;
                     bestDistance = distance;

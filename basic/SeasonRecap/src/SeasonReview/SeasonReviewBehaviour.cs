@@ -160,6 +160,7 @@ namespace SeasonReview
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
+                if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
                 ParseHotkeys();

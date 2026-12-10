@@ -82,7 +82,9 @@
   // ── ② 재정 건강 검진 ─────────────────────────────────────────────
   var FIN = { buy: '', sell: '' };
   function finHtml(d) {
-    var m = d.market; if (!m || (m.wagesRaw == null && m.transferBudgetRaw == null)) return '';
+    var m = d.market, cfOn = !!(d.finance && d.finance.bal != null), CF = cfOn && Y.mods.coffer;   // coffer-v1: 💷 구단 금고 (mod-coffer, lazy) in the same card
+    if (cfOn && !CF && Y.loadMod) Y.loadMod('coffer', function () { try { finPaint(); } catch (e) { } });
+    if (!m || (m.wagesRaw == null && m.transferBudgetRaw == null)) { if (!CF) return ''; m = {}; }
     var open = ls('yagobi.kit.fin') !== '0';
     var w = +m.wagesRaw || 0, wb = +m.budgetRaw || 0, left = m.wageLeftRaw != null ? +m.wageLeftRaw : (wb ? wb - w : null);
     
@@ -90,15 +92,17 @@
     var sq = (d.squad || []).filter(function (p) { return +p.wage > 0; });
     var end = String(d.season || '').match(/\d{4}\/(\d{2,4})/), endY = end ? (end[1].length === 2 ? '20' + end[1] : end[1]) : null;
     var exp = endY ? sq.filter(function (p) { return String(p.contract || '').slice(0, 4) === endY; }) : [], expW = exp.reduce(function (a, p) { return a + (+p.wage || 0); }, 0);
-    var head = '<div class="yk-h">💰 영입하면 얼마 남나 <small>주급 계산기 · FM 재정 숫자로 계산</small><span class="yk-r"><button type="button" class="yk-fold" data-ykfin="1">' + (open ? '접기' : '펼치기') + '</button></span></div>';
+    var head = '<div class="yk-h">' + (CF ? '💷 구단 금고 <small>잔고 · 달마다 늘고 준 돈 · 주급 부담 · 영입 계산기 — FM 재정 숫자로 계산</small>' : '💰 영입하면 얼마 남나 <small>주급 계산기 · FM 재정 숫자로 계산</small>') + '<span class="yk-r"><button type="button" class="yk-fold" data-ykfin="1">' + (open ? '접기' : '펼치기') + '</button></span></div>';
     var facts = [left != null ? '주급 여유 <b>' + money(left) + '/주</b>' + (pct != null ? ' (예산의 ' + pct + '% 사용)' : '') : '', exp.length ? endY + '년 여름 계약 끝나는 <b>' + exp.length + '명</b>의 주급 <b>' + money(expW) + '/주</b>가 비어요' : '', m.net ? '이번 시즌 이적 수지 <b>' + esc(Y.tfNet ? Y.tfNet(d, m.netRaw).v : m.net) + '</b>' + (m.paid || m.received ? ' (씀 ' + esc(m.paid || '0') + ' · 받음 ' + esc(m.received || '0') + ')' : '') : ''].filter(Boolean);
-    var line = '<p class="yk-ok" style="margin:0">' + facts.join(' · ') + '</p>';
-    if (!open) return '<div class="yk-card" id="yk-fin">' + head + line + '</div>';
+    var line = facts.length ? '<p class="yk-ok" style="margin:0">' + facts.join(' · ') + '</p>' : '';
+    if (!open) return '<div class="yk-card" id="yk-fin">' + head + (CF ? '<p class="yk-ok" style="margin:0 0 4px">' + CF.line(d) + '</p>' : '') + line + '</div>';
+    var cfh = CF ? CF.html(d) : '';
     var opts = '<option value="">팔 선수 없음</option>' + sq.slice().sort(function (a, b) { return b.wage - a.wage; }).map(function (p) { return '<option value="' + esc(p.name) + '"' + (FIN.sell === p.name ? ' selected' : '') + '>' + esc(p.name + ' · ' + (p.pos || '') + ' · ' + money(+p.wage) + '/주') + '</option>'; }).join('');
-    var calc = '<div class="yk-calc yk-row"><label>데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
+    var calc = (cfh ? '<div class="yk-sub" style="margin:2px 0 4px;font-weight:700">🧮 영입하면 얼마 남나</div>' : '') + '<div class="yk-calc yk-row"><label>데려올 선수 주급 ' + (rate() ? '원' : '£') + '<input type="number" min="0" step="' + (rate() ? 1000000 : 500) + '" placeholder="' + (rate() ? '예: 50000000' : '예: 32000') + '" data-ykbuy value="' + esc(FIN.buy) + '">/주</label>'
       + '<label>같이 팔 선수 <select data-yksell>' + opts + '</select></label><div class="yk-res" id="yk-finres">' + finRes(d) + '</div></div>';
     var noWage = (d.squad || []).length && !sq.length ? '<p class="yk-sub">선수 주급이 아직 안 읽혀서 "팔 선수"는 비어 있어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p>' : '';
-    return '<div class="yk-card" id="yk-fin">' + head + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
+    if (!m.budgetRaw && cfh) calc = '';
+    return '<div class="yk-card" id="yk-fin">' + head + cfh + calc + line.replace('margin:0', 'margin:8px 0 0') + noWage + '</div>';
   }
   // bo-now-v1: one wage calculator — this card and 이적시장 › 🧩 스쿼드 보강판's 가정 table (Y.mods.kit.fin). Raw game units.
   function finCalc(d, buy, sell) {
@@ -301,6 +305,6 @@
     try { expPaint(); } catch (e) { }
   }
   Y.mods = Y.mods || {};
-  Y.mods.kit = { tick: tick, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
+  Y.mods.kit = { tick: tick, finPaint: function () { finPaint(); }, dealBox: dealBox, checkExtra: checkExtra, asks: asks, fin: finCalc, _: { table: table, posGroup: posGroup } };
   try { a11y(); } catch (e) { }
 })();

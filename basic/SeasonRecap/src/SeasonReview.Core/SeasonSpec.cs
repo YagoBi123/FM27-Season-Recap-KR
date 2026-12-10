@@ -384,7 +384,9 @@ namespace SeasonReview
                     "MatchTime", "MatchHomeScore", "MatchAwayScore", "MatchIsLive", "MatchTimeInMinutes", "MatchScore", "MatchStatePeriod",
                     // The fixture's own running totals (the numbers of the game's score bar), used when "Stats" is not there yet.
                     "HomePossession", "AwayPossession", "HomeShots", "AwayShots", "HomeShotsOnTarget", "AwayShotsOnTarget",
-                    "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls");
+                    "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls",
+                    // mgr-h2h-v1 (6.2 감독 맞대결): the two managers' names as the fixture screen shows them (null when the post is empty).
+                    "HomeTeamManager.Name", "AwayTeamManager.Name");
             return MatchSide(spec, true, MatchStatsHome, MatchPlayersHome);
         }
 

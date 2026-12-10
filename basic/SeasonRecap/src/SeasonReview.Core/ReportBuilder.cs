@@ -478,6 +478,7 @@ namespace SeasonReview
             if (_d.FinancialStatus != null)
                 facts.Items.Add((_s.Get("finances.status"), _s.GameValue("finances.status.value", _d.FinancialStatus)));
             section.Add(facts);
+            AddMonthlyBalance(section);
             AddFinancialDrivers(section);
             AddFinanceBreakdown(section, "finances.income.breakdown", _d.IncomeBreakdown);
             AddFinanceBreakdown(section, "finances.expenditure.breakdown", _d.ExpenditureBreakdown);
