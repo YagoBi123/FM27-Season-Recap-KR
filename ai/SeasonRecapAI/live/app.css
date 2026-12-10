@@ -12058,5 +12058,5 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 .mx-pitch.xi6 .mx-ga { justify-content: center; gap: 8px; font-size: 11.5px; color: var(--uin35, #cfd6e0); margin-top: 2px; }
 .mx-pitch.xi6 .mx-p.star .mx-f { background: linear-gradient(135deg, #f2b134, #fff1c4); box-shadow: 0 0 18px rgba(242,177,52,.55); }
 .mx-pitch.xi6 .mx-p.star .mx-t { border-top-color: #f2b134; background: rgba(40,30,8,.92); }
-.mx-pitch.xi6 .mx-mvp { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); z-index: 3; font-style: normal; font-size: 11px; font-weight: 900; color: #1f1a14; background: #f2b134; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+.mx-pitch.xi6 .mx-mvp { position: absolute; left: 50%; top: 100%; margin-top: 3px; transform: translateX(-50%); z-index: 3; font-style: normal; font-size: 11px; font-weight: 900; color: #1f1a14; background: #f2b134; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
 [data-theme="light"] .mx-pitch.xi6 .mx-t { background: rgba(10,14,20,.8); color: #fff; }
