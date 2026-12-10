@@ -174,6 +174,31 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void MainShapesWithAndWithoutTheBallComeFromFmsCount()
+        {
+            // rc-shape-v1: FM's 사용한 포메이션 rows → the most-used shape each way, with its share of the minutes
+            var r = TestData.Season();
+            GameRecord Row(string f, string pct, string min) { var g = new GameRecord(); g.Values["FormationType"] = f; g.Values["FormationUsedPercentage"] = pct; g.Values["FormationUsedMinutes"] = min; return g; }
+            var holder = new GameRecord();
+            holder.Lists[SeasonSpec.ShapeIp] = new System.Collections.Generic.List<GameRecord> { Row("4-2-3-1", "20%", "300"), Row("3-2-5", "62%", "930"), Row("junk", "18%", "999") };
+            holder.Lists[SeasonSpec.ShapeOop] = new System.Collections.Generic.List<GameRecord> { Row("4-4-2", "71", "1060") };
+            r.Lists[SeasonSpec.ShapeUse] = new System.Collections.Generic.List<GameRecord> { holder };
+            var data = SeasonDataBuilder.Build(r, _ => { });
+            Assert.Equal("3-2-5", data.ShapeInPossession?.Shape);
+            Assert.Equal(62, data.ShapeInPossession?.Share);
+            Assert.Equal("4-4-2", data.ShapeOutOfPossession?.Shape);
+            data.Details = new SeasonDetails { Lineup = new TacticalLineup { Formation = "4-2-3-1", Players = Enumerable.Range(0, 11).Select(i => new LineupPlayer { Name = $"P{i}", Line = i == 0 ? 0 : 1 + i % 3 }).ToList() } };
+            var md = MarkdownRenderer.Render(ReportBuilder.Build(data, TestData.English(), TestData.Money, "test"));
+            Assert.Contains("Main shape in possession", md);
+            Assert.Contains("3-2-5 (62% of minutes)", md);
+            Assert.Contains("4-4-2 (71% of minutes)", md);
+            // FM gives nothing → no line, and the season isn't marked as missing data
+            var none = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            Assert.Null(none.ShapeInPossession);
+            Assert.DoesNotContain("shapes", none.Unavailable);
+        }
+
+        [Fact]
         public void PitchRequiresElevenUniquePlayersAndOneGoalkeeper()
         {
             var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
