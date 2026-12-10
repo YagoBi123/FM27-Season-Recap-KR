@@ -10430,14 +10430,14 @@ html[data-theme="light"] .lx-b.warn h4 { color: var(--uic2_11_1, #a16207); } htm
 .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp { width: 88px; } .pitch-cols .pitch:not(.cardsmode) .prow.xy > .pp b { max-width: 88px; font-size: 12px; }
 /* cards: smaller */
 /* cards: the top of the card only (rating, face, name, stars); the stat block is in the tooltip and the player sheet */
-.pitch-cols .pitch.cardsmode { --pk: .58; --ph: 182px; gap: 8px; padding: 12px 8px; }
-.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 4px); }
-.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 4px); }
+.pitch-cols .pitch.cardsmode { --pk: .5; --ph: 278px; gap: 8px; padding: 12px 8px; }   /* card-full-v1 (jacob 12-10 "카드 짤린다"): the whole card, a size smaller, instead of its top two thirds */
+.pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 34px); }
+.pitch-cols .pitch.cardsmode .prow.xy.stagger { height: calc(var(--ph) * var(--pk) * 1.5 + 34px); }
 .pitch-cols .pitch.cardsmode .prow.xy.stagger .pp.deep { top: calc(var(--ph) * var(--pk) * .5); }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { height: calc(var(--ph) * var(--pk)); overflow: hidden; border-radius: 0 0 8px 8px; }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom > .ycard { box-shadow: none; }
 .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom { box-shadow: 0 8px 18px rgba(0,0,0,.4); }
-@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .5; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
+@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .44; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .4; } }
 /* jacob 12-04: the ten boards end where the pitch ends (side stretches to the pitch card's height, rows share it evenly) */
 @media (min-width: 1101px) {
   .pitch-cols { align-items: stretch; }
