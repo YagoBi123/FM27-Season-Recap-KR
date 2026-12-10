@@ -65,7 +65,7 @@ const U = 'http://127.0.0.1:' + PORT;
   { const cp2 = await ctx.newPage(); cp2.on('pageerror', e => errs.push('set: ' + String(e))); await cp2.goto(U + '/?overlay=1'); await sleep(2500);
     const bg0 = await cp2.evaluate(() => getComputedStyle(document.getElementById('ovRoot')).backgroundColor);
     await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'night')); await sleep(2500);
-    const on = await cp2.evaluate(() => ({ cls: document.body.classList.contains('ysk-ovset-night'), css: !!document.getElementById('ovSetCss'), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
+    const on = await cp2.evaluate(() => ({ cls: document.body.classList.contains('ysk-ovset-night'), css: !!document.getElementById('ovSetCss') && /^\/v6-[a-z0-9-]{1,30}\.css$/.test(new URL(document.getElementById('ovSetCss').href).pathname),   /* LiveServer.cs serves only /app.css and /v6-*.css */ bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
     await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', '')); await sleep(2500);
     const off = await cp2.evaluate(() => ({ cls: /ysk-ovset-/.test(document.body.className), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
     await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'base')); await sleep(2500);

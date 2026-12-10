@@ -204,3 +204,15 @@ html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroo
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min{color:var(--os-tx)!important}
 /* 전광판: the LED dot field behind the board and strip (static) */
 html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gs-live.gt.gbc,html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx){background:radial-gradient(rgba(255,176,0,.09) 1px,transparent 1.5px) 0 0/4px 4px,#050505!important}
+
+/* 비서 cards stacked in the chat window (#ovChat .ov-coach, the 'A' / pop caption styles): the set's text colour, and on the light sets
+   darker kind colours, because the first line and the numbers take --ovc (Fable 6.0.5 re-check S-2: light green / white on white) */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-coach{border-color:var(--os-ln)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-cb p{color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-ch small{color:var(--os-mu)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-chips span{background:var(--os-sys)!important;color:var(--os-mu)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-coach,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-coach{--ovc:#b0122f}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-coach.goal,html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-coach.good,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-coach.goal,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-coach.good{--ovc:#1f7a4a}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-coach.bad,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-coach.bad{--ovc:#9a5200}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-coach .co-av,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-coach .co-av{box-shadow:0 0 0 2px var(--os-solid),0 0 0 4px var(--ovc)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-ch,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-ch{color:var(--os-mu)!important}

@@ -20029,9 +20029,9 @@
      (older exes never do: then nothing is left out). A panel that shows a 비서 line on screen marks it, and the Yagobi window leaves that line out of its strip */
   window.__ovVis = function (on) { state.ovVis = !!on; };
   /* ov-sets-v1 (jacob 12-11, coin shop '📺 중계 세트', 7 sets): the shop writes the worn set to yagobi.ovset; each overlay page puts
-     body.ysk-ovset-<id> on and loads ov-sets.css once (never on pages without a set). 테라스 takes the club colour from the save */
+     body.ysk-ovset-<id> on and loads v6-ovsets.css once (never on pages without a set). 테라스 takes the club colour from the save */
   function ovSetCss() {
-    if (!document.getElementById('ovSetCss')) { var l = document.createElement('link'); l.id = 'ovSetCss'; l.rel = 'stylesheet'; l.href = '/ov-sets.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }
+    if (!document.getElementById('ovSetCss')) { var l = document.createElement('link'); l.id = 'ovSetCss'; l.rel = 'stylesheet'; l.href = '/v6-ovsets.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   /* the name starts v6-: LiveServer.cs serves only /app.css and /v6-*.css */
     try { var c = String((state.data && state.data.color) || ''), q = /^#?([0-9a-f]{6})$/i.exec(c); if (q) { var n = parseInt(q[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, k = L > 0.34 ? 0.34 / L : 1, ds = document.body.style;   /* on body (the set re-declares its defaults there); bright club colours darkened so white and amber text stay readable */
       ds.setProperty('--os-c1', 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')'); ds.setProperty('--os-c2', r > 180 && g > 140 && b < 120 ? '#ffffff' : '#f2b632'); } } catch (e) { }
   }
