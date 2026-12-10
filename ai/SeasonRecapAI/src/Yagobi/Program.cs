@@ -1461,6 +1461,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
                 else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
+                else if (message == "face:get" || message == "face:pick" || message == "face:clear") FaceMessage(message);   // face-dir-v1
                 else if (message == "rc:open") RecapFolderOpen();   // recappost-v1
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
                 {
@@ -1509,7 +1510,7 @@ namespace Yagobi
             {
                 // The waiting screen is up: show what is known about updates, and look once.
                 if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
-                if (e.IsSuccess) PushAuto();
+                if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
                     YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
@@ -1519,6 +1520,7 @@ namespace Yagobi
                 }
             };
             _ready = true;
+            MemSaverStart();   // mem-low-v1
             ShowWaiting();
             CheckServer();
             // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
