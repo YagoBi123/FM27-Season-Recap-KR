@@ -95,4 +95,4 @@ body.v6 .view .dk-card > h4:first-child, body.v6 .view .dk-card > .gm-race > h4:
   font-size: 13px; font-weight: 700;
 }
 /* lead-rank-v1: 1·2·3 column in front of the leader rows */
-body.v6 .view .lead .lrow.rk{ grid-template-columns: 14px 22px minmax(0, 1fr) auto; }
+body.v6 .view .lead .lrow.rk{ grid-template-columns: 18px 22px minmax(0, 1fr) auto; }

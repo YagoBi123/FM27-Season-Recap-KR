@@ -11818,8 +11818,8 @@ html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }
 html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); } html[data-theme="light"] .motm-side.ms3 em.r { background: rgba(var(--uic5_11_1r, 21, 128, 61), .12); }
 
 /* lead-rank-v1 (jacob 12-10 '여기 순위가 안나오네'): 1·2·3 in front of each leader row */
-.lead .lrow.rk { grid-template-columns: 16px 36px minmax(0, 1fr) auto; gap: 10px; }
-.lead .lrow.rk > .lr { font-size: 13px; color: var(--muted); }
+.lead .lrow.rk { grid-template-columns: 20px 36px minmax(0, 1fr) auto; gap: 10px; }
+.lead .lrow.rk > .lr { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lead .lrow.rk:first-of-type > .lr { color: var(--acc-t, var(--acc)); }
 /* mc-lay-v1 (6.0.1): ⤢ 피치 크게 — the formation card leads the middle column, tall, with the 경기 기록 under it */
 @media (min-width: 1500px) {
