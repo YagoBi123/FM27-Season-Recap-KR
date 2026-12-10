@@ -13632,6 +13632,7 @@
     var place = function (t) {
       var r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = r.top - h - 8;
+      if (t.closest('.tg-bar') && r.top - h - 8 >= 8) y = r.top - h - 8;   // tip-up-v1 (jacob 12-11 홈 시즌 목표: '1위 · 승점' tip covered 남은 리그 · 예상 chips): the ladder's tip goes above it
       tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
     };
     document.addEventListener('mouseover', function (e) {
