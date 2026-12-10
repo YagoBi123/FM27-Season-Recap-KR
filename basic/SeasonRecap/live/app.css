@@ -11851,6 +11851,7 @@ html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); }
 @media (min-width: 1500px) {
 .mtc-live .mtc-desk.mcl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'd b c'; }
 .mtc-desk.mcl-grid .mcl-shp .shp-p { min-height: 400px; }
+.mcl-shp.mcl-pair { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: stretch; } .mcl-pair .mcl-pbars { min-width: 0; } .msr2-ttl { font-size: 13px; font-weight: 800; }   /* mc-grid-v2 */
 }
 @media (max-width: 1499px) { .mcl-shp { grid-template-columns: minmax(0, 1fr); } }
 

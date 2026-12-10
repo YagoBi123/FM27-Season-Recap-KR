@@ -17379,7 +17379,7 @@
     D.forEach(function (a) { var near = D.some(function (b) { return Math.abs(b.li - a.li) === 1 && Math.abs(b.Y - a.Y) < 13; }); dots += a.h.replace('@W', near ? ';width:min(70px,' + lw.toFixed(1) + '%)' : ''); });
     return '<div class="mrx-p">' + dots + '</div>';
   }
-  function mcSquadRace(d, m, mineHome) {
+  function mcSquadRace(d, m, mineHome, noXi) {   // noXi (mc-grid-v2): the 3+3 desk shows the pitch beside 경기 기록, so no 평점 포메 tab
     // jacob: TOP 3 each, and nothing below may move: always three rows per list (empty ones keep their place).
     var today = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (x) { if (x && x.name) today[cleanName(x.name)] = { g: +x.goals || 0, a: +x.assists || 0 }; });
     var rows = (d.squad || []).map(function (p) { var n = cleanName(p.name), t = today[n] || { g: 0, a: 0 }; return { id: p.id, n: n, g: (+p.goals || 0) + t.g, a: (+p.assists || 0) + t.a, tg: t.g, ta: t.a }; });
@@ -17395,9 +17395,10 @@
       }
       return '<div class="msr2-l"><h5>' + ic + ' ' + lab + '</h5>' + h + '</div>';
     };
-    var xiOn = false; try { xiOn = localStorage.getItem('yagobi.mc.alt') === 'xi'; } catch (e) { }
+    var xiOn = false; try { xiOn = localStorage.getItem('yagobi.mc.alt') === 'xi'; } catch (e) { } if (noXi) xiOn = false;
     var xi = xiOn ? mcRateXI(d, m, mineHome) : ''; if (!xi) xiOn = false;
     var tabs = '<span class="seg msr2-t"><button type="button" data-mcalt="ga" class="' + (xiOn ? '' : 'on') + '">🥇 시즌 득점 · 도움</button><button type="button" data-mcalt="xi" class="' + (xiOn ? 'on' : '') + '">⭐ 평점 포메</button></span>';
+    if (noXi) tabs = '<b class="msr2-ttl">🥇 시즌 득점 · 도움</b>';
     return '<div class="msr2' + (xiOn ? ' xi' : '') + '"><div class="msr2-h">' + tabs + '<small>' + (xiOn ? '우리 11명 · 평점' : '이번 시즌 모든 대회 합계 · <em>+오늘</em>') + '</small></div>'
       + (xiOn ? xi : '<div class="msr2-c">' + list('g', 'tg', '⚽', '득점') + list('a', 'ta', '🅰️', '도움') + '</div>') + '</div>';
   }
@@ -21012,8 +21013,12 @@
       if (gridOn) {   /* mc-grid-v1: 순위 | 경기 기록 · 타임라인 | 교체 체크 · 피치 + 오늘 잘한 선수 · 지금 평점 */
         var gSh = ''; try { gSh = mcShapeHtml(d, m, mineHome); } catch (e) { gSh = ''; } var gTp = ''; try { gTp = mcTopPerf(m, mineHome); } catch (e) { gTp = ''; }
         var gBr = ''; try { gBr = mcBarsRest(m, true); } catch (e) { gBr = ''; }
-        dB = dk(gBr) + dTl + dMore + dk(dR) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : '');
-        dCm = (dW && !wSlot ? dk(dW) : '') + (gSh || gTp ? '<div class="dk-card mtc-col mcl-shp' + (gSh ? '' : ' nop') + '">' + (gSh ? '<div class="dk-wslot">' + gSh + '</div>' : '') + gTp + '</div>' : '') + '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>';
+        // mc-grid-v2 (jacob 12-10 시안 OK '매치센터 배치 맘에든다'): 경기 기록 | 우리 포메이션 side by side, 교체 체크 above the 타임라인;
+        //   시즌 득점 · 도움 (no 평점 포메 tab) heads the right column and 지금 평점 fills it; 오늘 잘한 선수 goes.
+        var gRace = ''; try { gRace = pOff ? mcSquadRace(d, m, mineHome, true) : ''; } catch (e) { gRace = ''; }
+        dB = (gBr || gSh ? '<div class="dk-card mtc-col mcl-shp mcl-pair' + (gBr && gSh ? '' : ' nop') + '">' + (gBr ? '<div class="mcl-pbars">' + gBr + '</div>' : '') + (gSh ? '<div class="dk-wslot">' + gSh + '</div>' : '') + '</div>' : '')
+          + (dW && !wSlot ? dk(dW) : '') + dTl + dMore + dk(dR);
+        dCm = dk(gRace ? '<div class="ypt-alt">' + gRace + '</div>' : '') + '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>';
         nW = 0; hasW = false; dW = ''; if (!dX) dX = xgLine;
       }
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + (wSlot ? '' : dW)) + '</div></div>';
