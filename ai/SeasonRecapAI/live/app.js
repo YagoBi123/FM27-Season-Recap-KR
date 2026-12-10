@@ -108,7 +108,9 @@
 
   // ── helpers ────────────────────────────────────────────────
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function num(n, d) { return n == null || isNaN(n) ? '–' : Number(n).toLocaleString('ko-KR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+  // num-fmt-v1 (경기 중 CPU): one number formatter per digit count instead of a new one on every call (same text as toLocaleString)
+  var NUMF = {};
+  function num(n, d) { if (n == null || isNaN(n)) return '–'; d = d || 0; var f = NUMF[d] || (NUMF[d] = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d })); return f.format(Number(n)); }
   /* hold-1206 (jacob 12-06 03:42 KST "정말 해야하는건지, 하면 좋아지는지 확인하고 패치"): ideas without a reported problem stay in the
      code but switched off for the 12-06 bundle; jacob picks from the 10-match report. localStorage 'yagobi.hold.<k>' = '0' turns one on to test. */
   // hold-on-v1 (jacob 12-06 21:42 KST "다 잘 다듬어서 넣어줘" on the season-end list, item B): the 21 held items are switched on;
@@ -146,18 +148,21 @@
       var oa = o.attributes, na = n.attributes, j;
       for (j = oa.length - 1; j >= 0; j--) if (!n.hasAttribute(oa[j].name)) o.removeAttribute(oa[j].name);
       for (j = 0; j < na.length; j++) if (o.getAttribute(na[j].name) !== na[j].value) o.setAttribute(na[j].name, na[j].value);
-      if (o.innerHTML !== n.innerHTML) morphKids(o, n);
+      if (!o.isEqualNode(n)) morphKids(o, n);   // mv-eq-v1 (경기 중 CPU): the browser compares the two trees itself; no innerHTML strings built at every level
     }
     while (ak.length > bk.length) a.removeChild(a.lastChild);
   }
-  function morphView(v, html) {
-    if (!v.firstChild || v._yagobiFirst !== v.firstChild) { v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; return; }
+  // bal-live-v1 (경기 중 CPU): prep (v6Unemoji for 매치센터) runs on the new tree before it is compared, so headings match the page
+  //   already on show (before, every second each heading got its emoji back and lost it again, and balanceCols measured the page for it)
+  function morphView(v, html, prep) {
+    v._yagobiPrep = !!prep;
+    if (!v.firstChild || v._yagobiFirst !== v.firstChild) { v.innerHTML = html; if (prep) try { prep(v); } catch (e) { } v._yagobiHtml = html; v._yagobiFirst = v.firstChild; return; }
     if (v._yagobiHtml === html) return;
-    var t = document.createElement('div'); t.innerHTML = html;
-    try { morphKids(v, t); } catch (e) { v.innerHTML = html; }
+    var t = document.createElement('div'); t.innerHTML = html; if (prep) try { prep(t); } catch (e) { }
+    try { morphKids(v, t); } catch (e) { v.innerHTML = html; if (prep) try { prep(v); } catch (e2) { } }
     v._yagobiHtml = html; v._yagobiFirst = v.firstChild;
   }
-  function setView(v, html) { if (v._yagobiHtml === html && v.firstChild && v.firstChild === v._yagobiFirst) return; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } }
+  function setView(v, html) { if (v._yagobiHtml === html && v.firstChild && v.firstChild === v._yagobiFirst) return; v._yagobiPrep = false; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } }
   // Side-by-side card columns: when one column ends far above the other, cards from the bottom of the long one
   // move under the short one, so no half of the screen stays empty. The first card of a column never moves.
   // v5.18.0 (jacob: "네모들이 딱딱 맞아떨어졌으면"): the columns of a screen line up.
@@ -184,6 +189,7 @@
     });
   }
   function balanceCols(v) {
+    if (v && v._yagobiPrep && !v.querySelector('.cols, .bf-rows')) return;   // bal-live-v1: headings done in morphView, nothing here to line up → no page measure
     if (!v || !v.offsetParent || v.closest('.view:not(.on)')) return;   // sw-cv-v1
     try { v6Unemoji(v); } catch (e) { }
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
@@ -1468,7 +1474,7 @@
     i = (i + ls.length) % ls.length; box.setAttribute('data-csi', i);
     [].forEach.call(ls, function (x, k) { x.classList.toggle('on', k === i); }); [].forEach.call(ds, function (x, k) { x.classList.toggle('on', k === i); });
   }
-  setInterval(function () { [].forEach.call(document.querySelectorAll('.co-strip.multi'), function (b) { if (b.matches(':hover') || !b.offsetParent || b.closest('.view:not(.on)')) return; coachStripShow(b, (+b.getAttribute('data-csi') || 0) + 1); }); }, 6000);
+  setInterval(function () { [].forEach.call(document.querySelectorAll('.co-strip.multi'), function (b) { if (b.closest('.view:not(.on)') || b.matches(':hover') || !b.offsetParent) return;   /* bal-live-v1: hidden rooms first, no page measure for them */ coachStripShow(b, (+b.getAttribute('data-csi') || 0) + 1); }); }, 6000);
   document.addEventListener('click', function (e) {
     var dot = e.target.closest ? e.target.closest('[data-csdot]') : null;
     if (dot) { e.stopPropagation(); coachStripShow(dot.closest('.co-strip'), +dot.getAttribute('data-csdot')); return; }
@@ -20688,7 +20694,7 @@
       var plH = modPiece('plot', 'dir', [d]); state.gxPlot = v6On() ? plH : ''; state.gxPlotUsed = false;
       var idl = gmIdleDash(d, auto); html = (state.gxPlotUsed ? '' : plH) + idl; state.gxPlot = '';   // plot-v1 오늘의 줄거리
     }
-    if (gameLive(d)) { morphView(v, html); try { balanceCols(v); } catch (e) { } } else setView(v, html);
+    if (gameLive(d)) { morphView(v, html, v6Unemoji); try { balanceCols(v); } catch (e) { } } else setView(v, html);
     gmFirstPut(gameLive(d) ? gmFirst(d) : '');   // gm-first-v1: above the big board (#sbSlim), so it is the first thing read
     if (v.gmBound) return; v.gmBound = true;
     v.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmauto]'); if (!b) return; try { localStorage.setItem('yagobi.pop.autogame', gameAutoOn() ? 'off' : 'on'); } catch (er) { } try { renderGame(state.data || {}); } catch (er) { } });
@@ -23959,7 +23965,7 @@
   }
   var modPieceSeq = 0;
   var BUILD_TAG = String(Date.now());
-  window.YG = { mods: {}, liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, dkPosition: dkPos, touchScout: function (d, key) {
+  window.YG = { mods: {}, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, dkPosition: dkPos, touchScout: function (d, key) {
       var slot = scSlots(d).find(function (s) { return s.k === key; });
       if (!slot) return [];
       return scWorldNarrow(d, scRank(d, slot, 'now')).filter(function (r) { return !scBlocked(r.pl); }).slice(0, 3).map(function (r) {
@@ -24036,7 +24042,9 @@
       var w = want(), list = loops();
       if (w === 'run') { list.forEach(function (a) { try { if (a.playState === 'paused' && a.__ySaver) { a.__ySaver = 0; a.play(); } } catch (e) { } }); stepping = []; }
       else list.forEach(function (a) { try { if (a.playState === 'running') { a.pause(); a.__ySaver = 1; } } catch (e) { } });
-      if (w === 'step') { stepping = list.filter(function (a) { return a.__ySaver; }); if (!stepTimer) { lastStep = 0; stepTimer = setInterval(step, 42); } }
+      if (w === 'step') stepping = list.filter(function (a) { return a.__ySaver; });
+      // ov-step-v1 (경기 중 CPU): the 24 fps stepper runs only while there is something to move (the overlay woke 24 times a second for nothing)
+      if (w === 'step' && stepping.length) { if (!stepTimer) { lastStep = 0; stepTimer = setInterval(step, 42); } }
       else if (stepTimer) { clearInterval(stepTimer); stepTimer = 0; }
       if (w !== state) { state = w; try { diagNote('꾸밈 움직임: ' + (w === 'run' ? '켜짐' : w === 'step' ? '24fps' : '멈춤') + (onBattery ? ' (배터리)' : '')); } catch (e) { } }
     }
