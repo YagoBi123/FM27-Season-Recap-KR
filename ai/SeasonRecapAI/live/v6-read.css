@@ -859,6 +859,7 @@
 .paper .pp-nums span,
 .paper .pp-rate .r small,
 .paper .pp-subh small,
+.paper-xl.kit .xl-rt,
 .pb-row em,
 .pc-age,
 .pc-k .pc-n,
@@ -898,8 +899,8 @@
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
 .pitch .pp .pga i.g u,
-.pkx .tn .sign small,
-.pl-bs small { font-size: 12px }
+.pkx .tn .sign small { font-size: 12px }
+.pl-bs small,
 .pl-ctl .sc-pos button em,
 .pl-d,
 .pl-dd,
@@ -998,8 +999,8 @@
 .sbx-comp > b,
 .sbx-comp i,
 .sbx-hl.htl .htl-hd,
-.sbx-hl.htl .htl-hd .sum > i,
-.sbx-hl.htl .htl-hd > b { font-size: 12px }
+.sbx-hl.htl .htl-hd .sum > i { font-size: 12px }
+.sbx-hl.htl .htl-hd > b,
 .sbx-hl.htl .htl-r .nm .gt,
 .sbx-hl.htl .htl-r .nm small,
 .sbx-hl.htl .htl-r .tsc,
@@ -1098,8 +1099,8 @@
 .sl-bar b,
 .sl-c small,
 .sl-pos small,
-.sl-s i,
-.sns-post b em { font-size: 12px }
+.sl-s i { font-size: 12px }
+.sns-post b em,
 .sns-post small,
 .sp-ax,
 .sp-box .r u,
@@ -1198,8 +1199,8 @@
 .tb h4 em,
 .td-flow .tf-ax,
 .td-flow .tf-k,
-.td-flow .tf-k i,
-.td-flow .tf-now { font-size: 12px }
+.td-flow .tf-k i { font-size: 12px }
+.td-flow .tf-now,
 .td-tl .tl-ends,
 .td-tl .tl-tip,
 .td-top3 .t3-ah,
@@ -1298,8 +1299,8 @@
 .tl-seg button,
 .tl-set h4 small,
 .tl-sp small,
-.tl-stl .ax,
-.tl-stl .pin { font-size: 12px }
+.tl-stl .ax { font-size: 12px }
+.tl-stl .pin,
 .tl-strow em,
 .tl-strow span small,
 .tl-subm small,
@@ -1398,8 +1399,8 @@
 .vz-ch,
 .vz-chk h5 small,
 .vz-db i,
-.vz-dir h5 small,
-.vz-dt td small { font-size: 12px }
+.vz-dir h5 small { font-size: 12px }
+.vz-dt td small,
 .vz-gc h5 small,
 .vz-gp h5 small,
 .vz-gt td small,
@@ -1498,8 +1499,8 @@
 .yd-chip,
 .yd-chips u,
 .yd-gh i,
-.yd-mv,
-.yd-num i { font-size: 12px }
+.yd-mv { font-size: 12px }
+.yd-num i,
 .yd-num small,
 .yd-pl .face,
 .yd-pl .initials,
@@ -1598,8 +1599,8 @@
 .ys-note,
 .ys-row small,
 .ys-row>em.mu,
-.ys-sw em,
-.ys-wh { font-size: 12px }
+.ys-sw em { font-size: 12px }
+.ys-wh,
 .ys-why,
 .ys.dn > i,
 .ys.up > i,
