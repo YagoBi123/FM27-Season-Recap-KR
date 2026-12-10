@@ -19257,14 +19257,6 @@
   // ══ v5.14: the panel over the 3D match (Yagobi window only). This page opened with "?overlay=1" is the panel's
   // inside: the coach's line when he speaks and a thin row of match numbers. The window follows what we post.
   var isOverlay = /[?&]overlay=1/.test(location.search);
-  // ovset-v1 (coin shop 📺 중계 세트, jacob 12-11): the worn set id lives in localStorage 'yagobi.ovset' (written by the shop in the main
-  // window); every overlay page (chat · top window · caption) wears it as body class 'ysk-ovset-<id>'. The set CSS itself is loaded by
-  // YG.ovSetCss() (overlay thread, ov-sets.css) only when a set is worn. One string compare every 2 s, nothing when unchanged.
-  if (isOverlay) (function () { var last = null;
-    function ovSetTick() { var id = ''; try { id = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(id)) id = ''; if (id === last || !document.body) return; last = id;
-      var b = document.body; (b.className.match(/(^|\s)ysk-ovset-[a-z0-9]+/g) || []).forEach(function (k) { b.classList.remove(k.trim()); });
-      if (id) { b.classList.add('ysk-ovset-' + id); try { if (window.YG && typeof YG.ovSetCss === 'function') YG.ovSetCss(id); } catch (e) { } } }
-    window.addEventListener('storage', function (e) { if (!e || e.key === 'yagobi.ovset') ovSetTick(); }); setInterval(ovSetTick, 2000); setTimeout(ovSetTick, 300); })();
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update
   // they kept the old look until Yagobi restarted. The main window marks each start; the panels reload when it changes.
   (function () { try { var K = 'yagobi.mainboot'; if (!isOverlay) localStorage.setItem(K, String(Date.now())); else { var b0 = localStorage.getItem(K); window.addEventListener('storage', function (e) { if (e.key === K && e.newValue && e.newValue !== b0) setTimeout(function () { location.reload(); }, 800); }); } } catch (e) { } })();
