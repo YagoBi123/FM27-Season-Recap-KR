@@ -1165,7 +1165,12 @@
         diagError('화면 ' + t[0], e);
       }
     });
-    if (!$('drawer').hidden && state.player) { try { openPlayer(state.player); } catch (e) { closePlayer(); } }
+    // pd-calm-v1 (test build 12-10: during a match the player popup was rebuilt twice a second, which wiped the 감독 메모 being typed and
+    // sent the next keys to 찾기): it is not rebuilt while anything inside it has focus, and during a live match at most every 5 s.
+    if (!$('drawer').hidden && state.player) {
+      var pdAe = document.activeElement, pdTyp = pdAe && pdAe !== document.body && $('drawer').contains(pdAe) && /^(input|textarea|select)$/i.test(pdAe.tagName), pdLm = d.liveMatch && d.liveMatch.match, pdNow = Date.now();
+      if (!pdTyp && (first || phaseChanged || !(pdLm && pdLm.live && !pdLm.done) || pdNow - (state.pdAt || 0) >= 5000)) { state.pdAt = pdNow; try { openPlayer(state.player); } catch (e) { closePlayer(); } }
+    }
     if (isMini) { try { renderMini(d); } catch (e) { } try { miniGhostTick(d); } catch (e) { } }
     if (first || (phaseChanged && !state.userChose)) setMode(defaultMode(d), false);
     else if (state.mode === 'report') { if (state.rvPage === 'old' || !$('view-review')) loadReport(false); }
@@ -2905,7 +2910,7 @@
       + '<div class="pd-legend"><span><i class="me"></i>' + esc(p.name) + '</span>' + (avg ? '<span><i class="avg"></i>팀 ' + (p.keeper ? '골키퍼' : '필드 선수') + ' 평균</span>' : '') + '</div></div>';
     else sec.profile += '<div class="pd-sec"><h3>능력치 개요</h3><p class="empty">이 선수의 능력치를 읽지 못했어요. (스카우팅이 덜 된 선수일 수 있어요)</p></div>';
     sec.profile += '<div class="pd-sec"><h3>계약</h3><div class="pd-grid">' + cell('계약 만료', p.contract ? '<em class="' + contractClass(p.contract, d.gameDate) + '">' + ymd(p.contract) + '</em>' : '–')
-      + cell('주급', p.wageText ? esc(p.wageText) : p.wage ? '£' + num(p.wage) : '–') + cell('시즌 중 합류', p.joinedMid ? '예' : '아니요') + (function () { var t = null; try { t = tenureOf(d, p); } catch (e) { } return t ? cell('우리 팀에서', t.icon + ' ' + t.n + '년차' + (t.plus ? '+' : '') + ' · ' + esc(t.word) + '<small class="ten-tip">' + esc(t.tip) + '</small>') : ''; })() + growCell(d, p) + '</div></div>';
+      + cell('주급', p.wageText ? esc(p.wageText) : p.wage ? '£' + num(p.wage) : '–') + cell('시즌 중 합류', p.joinedMid ? '예' : '아니요') + (function () { var t = null; try { t = tenureOf(d, p); } catch (e) { } return t ? cell('우리 팀에서', t.icon + ' ' + t.n + '년차' + (t.plus ? '+' : '') + ' · ' + esc(t.word) + '<small class="ten-tip">' + esc(t.tip) + '</small>').replace('<div>', '<div class="pd-wide">') : '';   /* pd-wide-v1 (test build 12-10: the tip wrapped to 6 lines in one third of the row) */ })() + growCell(d, p) + '</div></div>';
     sec.stats += '<div class="pd-sec"><h3>이번 시즌</h3><div class="pd-grid">' + cell('출전', p.apps + '경기') + cell('선발', p.starts + '경기') + cell('출전 시간', num(m) + '분')
       + cell('골', p.goals) + cell('도움', p.assists) + cell('공격포인트', p.goals + p.assists)
       + cell('90분당 골', m >= 90 ? num(p.goals * 90 / m, 2) : '–') + cell('90분당 공격P', m >= 90 ? num((p.goals + p.assists) * 90 / m, 2) : '–') + cell('득점당 시간', p.goals ? num(m / p.goals) + '분' : '–') + '</div></div>';
@@ -15409,6 +15414,9 @@
         if (r.width) { fl.style.top = Math.round(r.top) + 'px'; fl.style.left = Math.round(r.left) + 'px'; fl.style.right = 'auto'; }
         else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; }
         fl.hidden = false;
+        // fb-clear-v1 (test build 12-10: on the player popup the lifted 🐞 sat right on its ✕, so ✕ opened the bug report): when the copy
+        // covers a popup's close button it moves to the left of that button
+        try { var fr = fl.getBoundingClientRect(); Array.prototype.forEach.call(document.querySelectorAll('#drawerClose, .tw-x, .overlay:not([hidden]) .close, .np-ov .close, [aria-label="닫기"]'), function (x) { if (!x.offsetParent && x.id !== 'drawerClose') return; var xr = x.getBoundingClientRect(); if (!xr.width || xr.right < fr.left || xr.left > fr.right || xr.bottom < fr.top || xr.top > fr.bottom) return; fl.style.left = Math.max(8, Math.round(xr.left - fr.width - 12)) + 'px'; fl.style.right = 'auto'; fr = fl.getBoundingClientRect(); }); var dcr = document.querySelector('aside.drawer:not([hidden]) .drawer-card'); if (dcr) { var dr = dcr.getBoundingClientRect(); if (dr.width && fr.right > dr.left && fr.left < dr.right) fl.style.left = Math.max(8, Math.round(dr.left - fr.width - 12)) + 'px'; } } catch (e) { }   /* the player drawer: always just left of it, so it never covers its tabs either */
       } catch (e) { }
     };
     setInterval(tick, 700);
@@ -16645,7 +16653,7 @@
   // spoil-ft-v1 (GPT 2차 "공개 시점을 확신할 수 없으면 경기 후 표시"): '경기 끝나고' keeps every goal REACTION (팬 채팅 · 비서 자막 ·
   // 미니 알림 · 점수판 골 배너와 골 소리) until full time; the score itself and the analysis keep the 10 s rule.
   function spoilFt() { try { return localStorage.getItem('yagobi.spoil') === 'ft'; } catch (e) { return false; } }
-  function spoilMs() { try { var v = localStorage.getItem('yagobi.spoil'); return v == null || v === '' || v === 'ft' ? 10000 : Math.max(0, Math.min(30, +v || 0)) * 1000; } catch (e) { return 10000; } }
+  function spoilMs() { try { var v = localStorage.getItem('yagobi.spoil'); return v == null || v === '' ? 5000 : v === 'ft' ? 10000 : Math.max(0, Math.min(30, +v || 0)) * 1000; } catch (e) { return 5000; } }   // spoil-5s-v1 (jacob 12-10 card: 가운데 골 띠가 늦어): the default hold 10 s → 5 s; a picked 10/15/20 s stays
   var SPOIL = {};
   // spoil-ht-v1 (버밍엄 사우샘프턴전: a 45+1' goal stayed held at the break, the score read 2-0 and the 하프타임 전술 체크 judged '2-0 앞서는 중'
   // at 3-0): once FM is at half-time (or any break) nothing is held any more
@@ -17921,10 +17929,17 @@
   function coNums(html) { return String(html || '').replace(/(^|>)([^<]+)/g, function (m, a, t) { return a + t.replace(/\d+(?:[.:\-]\d+)*%?/g, '<em class="con">$&</em>'); }); }
   coachSizeApply(); if (isOverlay) setInterval(coachSizeApply, 4000);
   function coachSet(k, v) { var c = loadJson('yagobi.coach', {}) || {}; if (k.indexOf('where.') === 0) { c.where = c.where || {}; c.where[k.slice(6)] = v; } else c[k] = v; saveJson('yagobi.coach', c); }
-  function coachPhoto() { try { var p = localStorage.getItem('yagobi.coach.photo') || ''; return /^data:image\/(jpeg|png);base64,/.test(p) ? p : ''; } catch (e) { return ''; } }
+  // co-ph-var-v1 (jacob 12-10 '렉걸린다' with a custom 비서 photo): the photo is a ~0.5–1 MB data URL. It was read from storage and written
+  // into every avatar's inline style on every render (match ticks too), and re-parsed on each drag/zoom step. Now it is read at most every
+  // 3 s (or right after this window changes it) and set once per document as --co-photo; avatars only say background-image:var(--co-photo).
+  var coPhC = null, coPhAt = 0, coPhVar = null;
+  function coachPhotoDirty() { coPhC = null; }
+  try { window.addEventListener('storage', function (e) { if (!e.key || e.key === 'yagobi.coach.photo') coPhC = null; }); } catch (e) { }
+  function coachPhoto() { var now = Date.now(); if (coPhC !== null && now - coPhAt < 3000) return coPhC; coPhAt = now; try { var p = localStorage.getItem('yagobi.coach.photo') || ''; coPhC = /^data:image\/(jpeg|png);base64,/.test(p) ? p : ''; } catch (e) { coPhC = ''; } return coPhC; }
+  function coachPhotoVar(p) { if (p === coPhVar) return; coPhVar = p; try { if (p) document.documentElement.style.setProperty('--co-photo', 'url("' + p + '")'); else document.documentElement.style.removeProperty('--co-photo'); } catch (e) { } }
   function coachName() { return coachCfg().name || '비서'; }
   // The user's own picture can be zoomed and moved up or down, so a face stays visible in a small circle.
-  function coachAv(cls) { var p = coachPhoto(), c = p ? coachCfg() : null; return p ? '<span class="co-av co-ph ' + (cls || '') + '" data-noshare="1" style="background-image:url(' + p + ');' + coachPhStyle(c) + '"></span>' : '<span class="co-av co-def ' + (cls || '') + '" data-i="' + esc(String(coachName() || '비').charAt(0)) + '"></span>'; }
+  function coachAv(cls) { var p = coachPhoto(), c = p ? coachCfg() : null; coachPhotoVar(p); return p ? '<span class="co-av co-ph ' + (cls || '') + '" data-noshare="1" style="background-image:var(--co-photo);' + coachPhStyle(c) + '"></span>' : '<span class="co-av co-def ' + (cls || '') + '" data-i="' + esc(String(coachName() || '비').charAt(0)) + '"></span>'; }
   function coachOn(where) { var c = coachCfg(); return where === 'live' ? c.freq !== 'off' && c.where.live : !!c.where[where]; }
   // One line per moment and tone. {a} {b} … are filled with numbers and names from the game.
   var COACH_LINES = {
@@ -18872,7 +18887,7 @@
             // Kept sharp: up to 1600px on the long side (big sizes and 4× zoom still look clean). If the browser
             // storage is full, a smaller copy is tried before giving up.
             var keep = function (side, q) { var k = Math.min(1, side / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); var g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height); localStorage.setItem('yagobi.coach.photo', cv.toDataURL('image/jpeg', q)); };
-            try { keep(1000, 0.85); } catch (q1) { try { localStorage.removeItem('yagobi.coach.photo'); keep(1100, 0.88); } catch (q2) { keep(720, 0.86); } } coachSet('pa', +(im.width / im.height).toFixed(3)); coachSet('pz', 1); coachSet('px', 50); coachSet('py', im.height > im.width ? 20 : 50); redraw(); syncFit(); }
+            coachPhotoDirty(); try { keep(1000, 0.85); } catch (q1) { try { localStorage.removeItem('yagobi.coach.photo'); keep(1100, 0.88); } catch (q2) { keep(720, 0.86); } } coachPhotoDirty(); coachSet('pa', +(im.width / im.height).toFixed(3)); coachSet('pz', 1); coachSet('px', 50); coachSet('py', im.height > im.width ? 20 : 50); redraw(); syncFit(); }
           catch (e) { toast('🧢', '사진을 저장하지 못했어요', '다른 사진으로 다시 해 보세요.', false); }
         }; im.src = rd.result;
       }; rd.readAsDataURL(f);
@@ -18881,7 +18896,7 @@
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       if (e.target.closest('[data-copick]')) return ov.querySelector('#coFile').click();
       if (e.target.closest('[data-cofit]')) { fitSave(fitLive(1, 50, coachCfg().pa < 1 ? 20 : 50)); return redraw(); }
-      if (e.target.closest('[data-coreset]')) { try { localStorage.removeItem('yagobi.coach.photo'); } catch (er) { } coachSet('name', ''); ov.querySelector('#coName').value = ''; return redraw(); }
+      if (e.target.closest('[data-coreset]')) { try { localStorage.removeItem('yagobi.coach.photo'); } catch (er) { } coachPhotoDirty(); coachSet('name', ''); ov.querySelector('#coName').value = ''; return redraw(); }
       var cp = e.target.closest('[data-copreset]');
       if (cp) { var P = CO_PRESETS[cp.getAttribute('data-copreset')]; if (P) { coachSet('freq', P.freq); coachSet('chat', P.chat); ovSet('hold', P.hold); var keep = ov.querySelector('.tw-box').scrollTop; close(); openCoachSettings(); try { document.querySelector('.co-ov .tw-box').scrollTop = keep; } catch (er) { } } return; }
       var o1 = e.target.closest('[data-ovon]'), o2 = e.target.closest('[data-ovstrip]'), o3 = e.target.closest('[data-ovplace]');
