@@ -18,6 +18,8 @@
 #view-now .card.hfold .hf-btn,
 #view-now .ltable .fb,
 #view-now .td-wx .td-wxk,
+#view-predict .pv6-dv,
+#view-predict .pv6-me .dist span,
 #view-review .grow-rep b u,
 #view-review .grow-rep small,
 #view-scout small,
@@ -97,9 +99,9 @@
 .bc-f,
 .bd-bc small,
 .bd-bh small,
-.bd-cell small,
+.bd-cell small { font-size: 12px }
 .bd-ci s,
-.bd-cmt { font-size: 12px }
+.bd-cmt,
 .bd-du .bd-r,
 .bd-du small,
 .bd-duel>em,
@@ -197,9 +199,9 @@
 .cc-bet .cb-own small,
 .cc-bet .cb-side i,
 .cc-bet .cb-side span,
-.cc-bet .cb-tot,
+.cc-bet .cb-tot { font-size: 12px }
 .cc-faces .face,
-.cc-faces .initials { font-size: 12px }
+.cc-faces .initials,
 .cc-faces i,
 .cc-foot small,
 .cc-m.co small,
@@ -297,9 +299,9 @@
 .dg-kpis small,
 .dg-n,
 .dist span,
-.dk-age .gt,
+.dk-age .gt { font-size: 12px }
 .dk-agebar i,
-.dk-brief em { font-size: 12px }
+.dk-brief em,
 .dk-brief span,
 .dk-cal-m em,
 .dk-cal-m i,
@@ -397,9 +399,9 @@
 .fw-ev .fw-t small,
 .fw-kp small,
 .fw-ls li,
-.fw-ls li b,
+.fw-ls li b { font-size: 12px }
 .fw-lv,
-.fw-lv button { font-size: 12px }
+.fw-lv button,
 .fw-nb,
 .fw-pr small,
 .fw-ps,
@@ -497,9 +499,9 @@
 .hx-stk em,
 .hx-tb th,
 .hx-tn .pl,
-.ik-front p,
+.ik-front p { font-size: 12px }
 .in-box h4 small,
-.in-c small.in-s { font-size: 12px }
+.in-c small.in-s,
 .in-k em,
 .in-k span,
 .in-p .d,
@@ -551,6 +553,8 @@
 .lc-pos,
 .lc-row b small,
 .lead h4 small,
+.lf-b span,
+.lf-t small,
 .lflag,
 .lg-ban .lg-obj u,
 .lg-bd i,
@@ -595,11 +599,11 @@
 .lrow .face,
 .lrow .initials,
 .ltable .ltxg small,
-.ltable .tbl-old,
+.ltable .tbl-old { font-size: 12px }
 .ltable th.formcol small,
 .lv-big small,
 .lv-feats small,
-.lv-ladder span { font-size: 12px }
+.lv-ladder span,
 .lv-n em,
 .lvup-it i small,
 .lvup-strip > b .lvup-why,
@@ -695,11 +699,11 @@
 .mp-who small,
 .mpc-c em,
 .mpc-c i b,
-.mpc-g small,
+.mpc-g small { font-size: 12px }
 .mpc-h small,
 .mpc-x,
 .mpz > i b,
-.mr-rev span em { font-size: 12px }
+.mr-rev span em,
 .mrow .arr,
 .mrx-d .initials,
 .mrx-d b,
@@ -795,11 +799,11 @@
 .np-badge,
 .np-board,
 .np-box h4 small,
-.np-box h5 small,
+.np-box h5 small { font-size: 12px }
 .np-fans p b,
 .np-fans p small,
 .np-foot,
-.np-form i { font-size: 12px }
+.np-form i,
 .np-h2l i,
 .np-h2l small,
 .np-hot small,
@@ -895,11 +899,11 @@
 .pf-c div,
 .pf-c h5,
 .pf-f,
-.pf-f button,
+.pf-f button { font-size: 12px }
 .pf-ft,
 .pf-h small,
 .pf-k small,
-.pf-pl { font-size: 12px }
+.pf-pl,
 .pf-pos em,
 .pf-r span,
 .pg-call small,
@@ -956,6 +960,8 @@
 .predw th.pc-h small,
 .pt-chips span,
 .ptable td i,
+.pv6-bars .pb-bar s,
+.pv6-bars .pb-r > small,
 .qs-hint,
 .qs-lost button,
 .qs-mode,
@@ -993,13 +999,13 @@
 .rm-ln small,
 .rm-map > .rm-ax,
 .rm-q small,
-.rm-signs small,
+.rm-signs small { font-size: 12px }
 .rm-temp small,
 .rt-key,
 .rv-2 h4 small,
 .rv-bd i,
 .rv-ch>div small,
-.rv-ev .t small { font-size: 12px }
+.rv-ev .t small,
 .rv-g b,
 .rv-pp small,
 .rvx-rc .rc-lr.hd > span,
@@ -1093,13 +1099,13 @@
 .sh-fl b,
 .sh-g h5 small,
 .sh-it em,
-.sh-row b i,
+.sh-row b i { font-size: 12px }
 .sh-row small,
 .sh-rts b,
 .sh-sbst .t,
 .sh-set small,
 .sh-tile small,
-.sh-was { font-size: 12px }
+.sh-was,
 .shelf.has-logo .cupicon em,
 .shx-dxh>div:first-child i,
 .shx-es .pl,
@@ -1193,13 +1199,13 @@
 .t3-fmfs small,
 .t3-fx small,
 .t3-fxt th,
-.t3-heat th,
+.t3-heat th { font-size: 12px }
 .t3-key em,
 .t3-ln > .t3-sb,
 .t3-lvh small,
 .t3-mt div,
 .t3-pre>small,
-.t3-res { font-size: 12px }
+.t3-res,
 .t3-rmap b,
 .t3-rmap small,
 .t3-sb,
@@ -1293,13 +1299,13 @@
 .tl-mini img.face,
 .tl-mrow span small,
 .tl-mv span,
-.tl-my-r small,
+.tl-my-r small { font-size: 12px }
 .tl-nm i,
 .tl-ob-h small,
 .tl-ob-r small,
 .tl-oop,
 .tl-p .initials,
-.tl-p img.face { font-size: 12px }
+.tl-p img.face,
 .tl-p small,
 .tl-pf-kpi b small,
 .tl-pf-kpi small,
@@ -1393,13 +1399,13 @@
 .tw-heat .hn small,
 .tw-heat i u,
 .tw-kpis em,
-.tw-names span,
+.tw-names span { font-size: 12px }
 .tw-post > span,
 .tw-stamp small,
 .twh-d small,
 .twh-g small,
 .twh-go small,
-.twh-key .tw-g { font-size: 12px }
+.twh-key .tw-g,
 .twh-key2,
 .twh-n small,
 .twh-p small,
@@ -1493,13 +1499,13 @@
 .ycab-season em,
 .ycab-tag,
 .ycd .ycd-acts i,
-.ycd .ycd-day em,
+.ycd .ycd-day em { font-size: 12px }
 .ycd .ycd-fh small,
 .ycd .ycd-ln i,
 .ycd .ycd-lock em,
 .ycd .ycd-lvs,
 .ycd .ycd-nx small,
-.ycd .ycd-seg small { font-size: 12px }
+.ycd .ycd-seg small,
 .ycd .ycd-shp button,
 .ycd .yp-r .yp-t,
 .ycd .yp-r .yp-w small,
@@ -1593,13 +1599,13 @@
 .yq-ph button,
 .yq-pins0 .yq-add,
 .yq-pins0 .yq-add small,
-.yq-pko em,
+.yq-pko em { font-size: 12px }
 .yq-pko small,
 .yq-pl em,
 .yq-pnew small,
 .yq-r,
 .yq-sec,
-.yq-stn small { font-size: 12px }
+.yq-stn small,
 .yq-sug button em,
 .yq-sug>small,
 .yr-li .player small,
