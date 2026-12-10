@@ -148,6 +148,8 @@
     if (!z) return '<p class="in-note">걸린 목표가 없어요.</p>';
     var now = me.zones[z] || 0, row = function (r, lab, colr) { var v = (R[r] && R[r].zones && R[r].zones[z]) || 0, dv = Math.round((v - now) * 100); return '<span>' + lab + '</span><div class="bar"><i style="width:' + Math.round(v * 100) + '%;background:' + colr + '"></i></div><b>' + pct(v) + ' <small class="in-s">' + (dv > 0 ? '+' : '') + dv + '%p</small></b>'; };
     var spread = Math.round((((R.W.zones || {})[z] || 0) - ((R.L.zones || {})[z] || 0)) * 100);
+    var so = H.sameOut ? H.sameOut(H.state ? H.state.data : null, ['W', 'D', 'L'].map(function (r) { return pct((R[r] && R[r].zones && R[r].zones[z]) || 0); })) : null;   // same-out-v1
+    if (so) return '<div class="in-stk one">결과와 상관없이 ' + esc(H.zoneLabel(z)) + ' ' + esc(so.v) + (so.z === z && so.sure ? ' · ' + esc(so.sure) : '') + '</div><p class="in-note">이 한 경기로는 ' + esc(H.zoneLabel(z)) + ' 확률이 바뀌지 않아요 · 예상 최종 ' + (R.W.likely || '–') + '위</p>';
     return '<div class="in-stk">' + row('W', '이기면', '#3fbf7f') + row('D', '비기면', '#8b95a5') + row('L', '지면', '#e5604f') + '</div><p class="in-note">' + esc(H.zoneLabel(z)) + ' 확률 지금 ' + pct(now) + ' · 이 한 경기에 <b>' + Math.abs(spread) + '%p</b>가 걸려 있어요 · 예상 최종 ' + (R.W.likely || '–') + '위(승) / ' + (R.L.likely || '–') + '위(패)</p>';
   }
 

@@ -158,6 +158,7 @@
     if (!isLeague(d, g.comp, g) || !me(d) || (+me(d).played || 0) < 6) return null;   // swing-early-v1
     var cur = me(d).pos, w = posIf(d, 3, 1, 1), l = posIf(d, 0, -1, 0), T = d.table || [];
     var above = T.filter(function (r) { return r.pos === w; })[0], my = me(d);
+    var so = Y.sameOut ? Y.sameOut(d, [w + '위', l + '위']) : null; if (so) return { txt: '결과와 상관없이 ' + w + '위' + (w === cur ? ' 유지' : ''), sub: so.sure || '오늘 결과로 순위는 안 바뀌어요', same: 1 };   // same-out-v1
     var txt = w < cur ? '이기면 ' + w + '위' + (zoneName(zoneOf(d, w)) && zoneName(zoneOf(d, w)) !== zoneName(zoneOf(d, cur)) ? ' · ' + zoneName(zoneOf(d, w)) : '') : '이기면 ' + w + '위 유지';
     if (above && w !== cur && above.team && !above.mine) { var gap = (above.points || 0) - ((my.points || 0) + 3); if (gap >= 0 && gap <= 3) txt = '이기면 ' + w + '위 ' + esc(above.team) + '와 ' + gap + '점 차'; }
     return { txt: txt, sub: '지면 ' + l + '위까지' + (zoneName(zoneOf(d, l)) === '강등권' ? ' · 강등권' : '') };
