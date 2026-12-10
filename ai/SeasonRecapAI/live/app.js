@@ -2651,7 +2651,15 @@
   }
 
   // ── Insights (Opta-facts style): short sentences built from what was read ──
-  function insightsCard(d) {
+  function insightsCard(d) { var facts = insightFacts(d); if (!facts.length) return '';
+    return '<div class="card insights' + (v6On() && sfView() === 'wx' ? ' wxin' : '') + '"><h3>Yagobi 인사이트<small>경기가 쌓일수록 늘어나요</small></h3><ul>' + facts.slice(0, 7).map(function (f) { return '<li' + (f[2] ? ' class="' + f[2] + '"' : '') + '><span>' + f[0] + '</span><p>' + f[1] + '</p></li>'; }).join('') + '</ul></div>';
+  }
+  // wx-ins-v1 (jacob 12-11 '인사이트 윗쪽으로' + 시즌 흐름 빈칸): under 6 the 날씨 view of 시즌 흐름 carries the top 3 lines (전부 보기 = all 7)
+  //   and the card further down hides while that view is picked
+  function wxInsHtml(d) { var F = []; try { F = insightFacts(d).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { F = []; } if (!F.length) return '';
+    return '<div class="wx-ins' + (state.wxInsAll ? ' all' : '') + '"><h5><span>💡 Yagobi 인사이트</span>' + (F.length > 3 ? '<button type="button" data-wxins="1">' + (state.wxInsAll ? '접기' : '전부 보기 ' + F.length + ' ›') + '</button>' : '') + '</h5>' + F.map(function (f, i) { return '<p' + (i >= 3 ? ' class="more"' : '') + '><span>' + f[0] + '</span> ' + f[1] + '</p>'; }).join('') + '</div>'; }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wxins]'); if (!b) return; e.preventDefault(); e.stopPropagation(); state.wxInsAll = !state.wxInsAll; var w = b.closest('.wx-ins'); if (w) { w.classList.toggle('all', !!state.wxInsAll); var n = w.querySelectorAll('p').length; b.textContent = state.wxInsAll ? '접기' : '전부 보기 ' + n + ' ›'; } }, true);
+  function insightFacts(d) {
     var facts = [], s = d.status || {}, table = (d.table || []).filter(function (t) { return t.team && t.played; });
     var me = table.filter(function (t) { return t.mine; })[0];
     var form = (s.form || '').slice(-5);
@@ -2700,8 +2708,7 @@
       var ow = (opp.form.match(/W/g) || []).length;
       facts.push(['🔎', '다음 상대 ' + esc(opp.team) + '의 최근 ' + opp.form.length + '경기: <b>' + ow + '승</b>' + (ow === 0 ? ' — 기회예요!' : ow >= 4 ? ' — 기세가 좋아요.' : '')]);
     }
-    if (!facts.length) return '';
-    return '<div class="card insights"><h3>Yagobi 인사이트<small>경기가 쌓일수록 늘어나요</small></h3><ul>' + facts.slice(0, 7).map(function (f) { return '<li' + (f[2] ? ' class="' + f[2] + '"' : '') + '><span>' + f[0] + '</span><p>' + f[1] + '</p></li>'; }).join('') + '</ul></div>';
+    return facts;
   }
 
   // Fixture difficulty from the opponent's table position (1 easy … 5 hard).
@@ -13813,7 +13820,8 @@
     } catch (e) { }
     var sfV = sfView(), wxHtml = wxOrder.length >= 1 ?   /* pr122-i: from the first month */ '<div class="td-wx sfx" data-sfv="' + sfV + '" data-sppop="wx" title="누르면 달마다 자세히"><small>시즌 흐름 <u>' + SF_SUB.map(function (x) { return '<i data-sfs="' + x[0] + '">' + x[2] + '</i>'; }).join('') + '</u>' + (wxNow != null ? '<b class="wx-now">지금 <em>' + wxNow + '위</em></b>' : '') + '<span class="sf-sw" role="group" aria-label="시즌 흐름 보기">' + SF_SUB.map(function (x) { return '<button type="button" data-sfset="' + x[0] + '" title="' + x[2] + '">' + x[1] + '</button>'; }).join('') + '</span></small>' + sfViews(d, wxOrder, wxM, wxPos, wxNow) + '<div class="td-wxr sf-v sf-wx">' + wxOrder.slice(-14).reverse().map(function (k) {
       var q = wxM[k], n = q.w + q.d + q.l, kd = wxKind(q.w, q.d, q.l), mo = (+k.slice(5)) + '월';
-      return '<span class="k' + kd[2] + (d.gameDate && d.gameDate.slice(0, 7) === k ? ' cur' : '') + '" data-spk="' + k + '" data-wxtip="' + esc(mo + ' · ' + kd[1] + (wxPos[k] != null ? ' · 월말 ' + wxPos[k] + '위' : '') + ' · ' + q.w + '승 ' + q.d + '무 ' + q.l + '패 · 경기당 ' + num((q.w * 3 + q.d) / n, 2) + '점') + '">' + (function () { var ps = wxPos[k]; if (ps == null) return '<strong class="wx-ps none">–</strong>'; var ks = wxOrder.slice(0, wxOrder.indexOf(k)).filter(function (x) { return wxPos[x] != null; }), pv = ks.length ? wxPos[ks[ks.length - 1]] : null, dv = pv == null ? 0 : pv - ps; return '<strong class="wx-ps' + (ps === 1 ? ' top' : '') + '">' + ps + '<small>위</small>' + (dv ? '<sup class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</sup>' : '') + '</strong>'; })() + '<i>' + wxIc(kd[0]) + '</i><em>' + mo + '</em><b>' + q.w + '-' + q.d + '-' + q.l + '</b><u class="wx-pp"><u style="width:' + Math.round((q.w * 3 + q.d) / n / 3 * 100) + '%"></u></u></span>'; }).join('') + '</div><p class="td-wxk" data-wxdef="' + esc(wxDef) + '">' + esc(wxDef) + '</p></div>' : '';
+      return '<span class="k' + kd[2] + (d.gameDate && d.gameDate.slice(0, 7) === k ? ' cur' : '') + '" data-spk="' + k + '" data-wxtip="' + esc(mo + ' · ' + kd[1] + (wxPos[k] != null ? ' · 월말 ' + wxPos[k] + '위' : '') + ' · ' + q.w + '승 ' + q.d + '무 ' + q.l + '패 · 경기당 ' + num((q.w * 3 + q.d) / n, 2) + '점') + '">' + (function () { var ps = wxPos[k]; if (ps == null) return '<strong class="wx-ps none">–</strong>'; var ks = wxOrder.slice(0, wxOrder.indexOf(k)).filter(function (x) { return wxPos[x] != null; }), pv = ks.length ? wxPos[ks[ks.length - 1]] : null, dv = pv == null ? 0 : pv - ps; return '<strong class="wx-ps' + (ps === 1 ? ' top' : '') + '">' + ps + '<small>위</small>' + (dv ? '<sup class="' + (dv > 0 ? 'up' : 'dn') + '">' + (dv > 0 ? '▲' : '▼') + Math.abs(dv) + '</sup>' : '') + '</strong>'; })() + '<i>' + wxIc(kd[0]) + '</i><em>' + mo + '</em><b>' + q.w + '-' + q.d + '-' + q.l + '</b><u class="wx-pp"><u style="width:' + Math.round((q.w * 3 + q.d) / n / 3 * 100) + '%"></u></u></span>'; }).join('') + '</div>' + (v6On() ? wxInsHtml(d) : '') + '<p class="td-wxk" data-wxdef="' + esc(wxDef) + '">' + esc(wxDef) + '</p></div>' : '';
+    if (wxHtml && wxHtml.indexOf('class="wx-ins') > 0) wxHtml = wxHtml.replace('<div class="td-wx sfx"', '<div class="td-wx sfx wxi"');   // wx-ins-v1: compact tiles when the 인사이트 lines sit under them
     // v5.16.9: the weather takes half of its cell; the season flow (moved up from the middle column) takes the other half.
     var flowHtml = ''; try { flowHtml = tdFlowHtml(d); } catch (e) { flowHtml = ''; }
     if (wxHtml && flowHtml && !Object.keys(wxPos).length) wxHtml = '<div class="td-wxf">' + wxHtml + flowHtml + '</div>';
@@ -13940,6 +13948,7 @@
     var b = e.target.closest && e.target.closest('[data-sfset]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var v = b.getAttribute('data-sfset'), box = b.closest('.td-wx'); if (box) box.setAttribute('data-sfv', v);
+    try { [].forEach.call(document.querySelectorAll('.card.insights'), function (c) { c.classList.toggle('wxin', v === 'wx' && !!document.querySelector('.td-wx .wx-ins')); }); } catch (er) { }   // wx-ins-v1
     try { localStorage.setItem('yagobi.sfView', v); } catch (er) { }
   }, true);
   function sfViews(d, order, M, P, now) {
