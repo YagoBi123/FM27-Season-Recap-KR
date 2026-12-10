@@ -28,6 +28,22 @@
     '.ph-op{margin-top:2px;padding:9px 12px;border-radius:10px;border:1px dashed var(--line);font-size:12.5px;color:var(--muted)}.ph-op b{color:var(--ink)}',
     '@media (max-width:1400px){.ph-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ph-side{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}}',
     '@media (max-width:900px){.ph-grid{grid-template-columns:minmax(0,1fr)}.ph-hero{grid-template-columns:1fr;text-align:center}.ph-tm,.ph-tm.a{flex-direction:column;text-align:center}.ph-fm,.ph-tm.a .ph-fm{justify-content:center}.ph-rd{grid-template-columns:1fr}}',
+    '.ph-p{height:500px!important}.ph-board .ph-p{height:680px!important}',
+    /* 매치데이 프로그램 */
+    '.ph-prog .ph-hero{background:linear-gradient(115deg,color-mix(in srgb,var(--phc,var(--uic0_8_1, #8a1d3f)) 70%,#000) 0%,color-mix(in srgb,var(--phc,var(--uic0_8_1, #8a1d3f)) 85%,var(--panel)) 36%,var(--panel) 62%,color-mix(in srgb,var(--uin16,#3b4558) 60%,var(--panel)) 100%);padding:28px 34px 18px}',
+    '.ph-prog .ph-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px)}',
+    '.ph-prog .ph-nm b{font-size:32px}.ph-prog .ph-cr,.ph-prog .ph-cr img{width:96px;height:96px}.ph-prog .ph-dd{font-size:58px}',
+    '.ph-tag{display:inline-block;margin-bottom:6px;padding:3px 11px;border-radius:4px;font-size:12px;font-weight:900;letter-spacing:.06em;background:var(--uic3_13_2,#f5a623);color:var(--uin9, #2a1405)}',
+    '.ph-head{grid-column:1/-1;position:relative;display:flex;align-items:baseline;gap:22px;margin-top:10px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}.ph-head span{font-size:12.5px;color:var(--muted);flex:none}.ph-head em{font-style:normal;font-size:24px;font-weight:900;font-family:Georgia,serif;line-height:1.25}.ph-head small{margin-left:auto;font-size:13px;color:var(--muted)}',
+    '.ph-prog .ph-story .stx-vo{display:none}.ph-prog .ph-mid>.card{margin:0!important}',
+    '.ph-prog .ph-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)}.ph-story>.card{margin:0!important;height:100%}',
+    '.ph-watch .ph-w2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph-wp{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--soft);margin-bottom:8px;cursor:pointer;min-width:0}.ph-wp>i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;color:#fff;background:var(--phc,var(--uic0_8_1, #8a1d3f))}.ph-wp.op>i{background:var(--uin16,#3b4558)}',
+    '.ph-wp>div{min-width:0;flex:1}.ph-wp b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph-wp small{font-size:11.5px;color:var(--muted)}.ph-wp>em{flex:none;font-style:normal;font-size:19px;font-weight:900}.ph-w2 h5{margin:0 0 8px;font-size:12px;color:var(--faint)}.ph-wn{font-size:12px;color:var(--muted);padding:8px 2px}',
+    /* 작전 보드 */
+    '.ph-board .ph-grid{grid-template-columns:minmax(280px,.8fr) minmax(0,2fr) minmax(280px,.85fr)}.ph-board .ph-hero{padding:16px 24px 12px}.ph-board .ph-nm b{font-size:23px}.ph-board .ph-cr,.ph-board .ph-cr img{width:64px;height:64px}.ph-board .ph-dd{font-size:34px}',
+    '.ph-board .ph-xi{display:flex;flex-direction:column}.ph-board .ph-xi>h4{order:-2}.ph-calls{order:-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.ph-calls div{padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.45;border:1px solid;background:var(--soft)}.ph-calls .g{border-color:var(--uic3_13_2,#f5a623)}.ph-calls .b{border-color:var(--uic9_13_2,#4c8dff)}.ph-calls h5{margin:0 0 3px;font-size:12px}',
+    '@media (max-width:1400px){.ph-prog .ph-grid,.ph-board .ph-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ph-board .ph-xi{grid-column:1/-1;order:-1}.ph-prog .ph-side{grid-column:1/-1}}',
+    'html[data-theme="light"] .ph-prog .ph-hero{background:linear-gradient(115deg,color-mix(in srgb,var(--phc,var(--uic0_8_1, #8a1d3f)) 22%,var(--panel)) 0%,var(--panel) 60%,color-mix(in srgb,var(--uin16,#3b4558) 14%,var(--panel)) 100%)}',
     'html[data-theme="light"] .ph-hero{background:linear-gradient(100deg,color-mix(in srgb,var(--phc,var(--uic9_8_1, #2d4a8a)) 16%,var(--panel)) 0%,var(--panel) 46%,var(--panel) 54%,color-mix(in srgb,var(--uin16,#3b4558) 12%,var(--panel)) 100%)}'
   ].join('\n');
   function css() { if (document.getElementById('prehub-css')) return; var s = document.createElement('style'); s.id = 'prehub-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -39,7 +55,7 @@
   function formPts(f) { return String(f || '').toUpperCase().replace(/[^WDL]/g, '').slice(-5).split('').reduce(function (a, c) { return a + (c === 'W' ? 3 : c === 'D' ? 1 : 0); }, 0); }
   function crest(id, name) { var src = null; try { src = Y.logoSrc ? Y.logoSrc(id, name) : null; } catch (e) { } var ini = esc(String(name || '?').trim().charAt(0)); return '<span class="ph-cr">' + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.outerHTML=\'<i>' + ini + '</i>\'">' : '<i>' + ini + '</i>') + '</span>'; }
 
-  function hero(d, nx, me, op) {
+  function hero(d, nx, me, op, lay, root) {
     var dd = dayN(d.gameDate, nx.date), st = d.status || {};
     var mePos = me ? me.pos : st.position, mePts = me ? me.points : st.points, meForm = (st.form || (me && me.form) || '');
     var last = (nx.meetings || []).slice(-1)[0];
@@ -49,7 +65,10 @@
     var tm = function (side, name, id, pos, pts, f) { return '<div class="ph-tm ' + side + '">' + crest(id, name) + '<div class="ph-nm"><b>' + esc(name) + '</b><span>' + (pos ? '<em>' + esc(pos) + '위</em>' : '') + (pts != null ? ' · 승점 <em>' + esc(pts) + '</em>' : '') + '</span><div class="ph-fm">' + form(f) + '</div></div></div>'; };
     var H = tm('h', d.club, me ? me.logo : null, mePos, mePts, meForm), A = tm('a', nx.opp, nx.logo != null ? nx.logo : op ? op.logo : null, op ? op.pos : null, op ? op.points : null, op ? op.form : '');
     if (!nx.home) { var t = H; H = A.replace('ph-tm a', 'ph-tm h'); A = t.replace('ph-tm h', 'ph-tm a'); }
-    return H + '<div class="ph-ctr"><div class="ph-vs">VS</div><div class="ph-dd">' + (dd === 0 ? '오늘' : dd > 0 ? 'D-' + dd : '—') + '</div><small>' + (dd === 0 ? '킥오프 전' : dd > 0 ? '경기까지 ' + dd + '일' : '') + '</small></div>' + A + '<div class="ph-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>';
+    var stx = root && root.querySelector('.stx-dir'), stT = stx ? stx.textContent : '', tag = '', head = '';
+    if (lay === 'prog') { tag = /라이벌|더비/.test(stT) ? '라이벌전 · DERBY DAY' : 'MATCHDAY'; var vo = stx ? stx.querySelectorAll('.stx-vo > div') : []; var tx = function (el) { var c = el.cloneNode(true), e = c.querySelector('em'); if (e) e.remove(); return c.textContent.trim(); };
+      if (vo.length) head = '<div class="ph-head"><span>내일 신문 1면</span><em>"' + esc(tx(vo[0])) + '"</em>' + (vo[1] ? '<small>🎙 비서 · ' + esc(tx(vo[1])) + '</small>' : '') + '</div>'; }
+    return H + '<div class="ph-ctr">' + (tag ? '<span class="ph-tag">' + tag + '</span>' : '') + '<div class="ph-vs">VS</div><div class="ph-dd">' + (dd === 0 ? '오늘' : dd > 0 ? 'D-' + dd : '—') + '</div><small>' + (dd === 0 ? '킥오프 전' : dd > 0 ? '경기까지 ' + dd + '일' : '') + '</small></div>' + A + '<div class="ph-chips">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' + head;
   }
 
   var AX = [['경기당 득점', function (r) { return r.gf / r.played; }, 2], ['적게 실점', function (r) { return -r.ga / r.played; }, 2], ['경기당 승점', function (r) { return r.points / r.played; }, 2],
@@ -77,13 +96,28 @@
     return h;
   }
 
+  function watch(d, h) {
+    var sq = (d.squad || []).filter(function (p) { return p && +p.rating > 0 && (+p.apps || 0) >= 5; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
+    var ini = function (n) { var w = String(n || '').trim().split(/\s+/); return esc(((w[0] || '').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase()); };
+    var us = sq.map(function (p) { return '<div class="ph-wp" data-pid="' + esc(p.name) + '"><i>' + ini(p.name) + '</i><div><b>' + esc(p.name) + '</b><small>' + esc(p.pos || '') + ' · ' + (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움</small></div><em>' + (+p.rating).toFixed(1) + '</em></div>'; }).join('');
+    var om = h.querySelectorAll('.gmd-opp .oc-men span'), them = [].map.call(om, function (sp) { var b = sp.querySelector('b'), r = sp.querySelector('i'), n = b ? b.textContent : ''; return '<div class="ph-wp op"><i>' + ini(n) + '</i><div><b>' + esc(n) + '</b><small>주의할 선수</small></div><em>' + esc(r ? r.textContent : '') + '</em></div>'; }).slice(0, 3).join('');
+    if (!us && !them) return '';
+    return '<h4>오늘 지켜볼 선수<small>우리 시즌 평점 TOP 3 · 상대 주의할 선수</small></h4><div class="ph-w2"><div><h5>우리</h5>' + (us || '<p class="ph-wn">기록이 쌓이면 보여요</p>') + '</div><div><h5>상대</h5>' + (them || '<p class="ph-wn">FM이 상대 선수 기록을 보여 줄 때 떠요</p>') + '</div></div>';
+  }
+  function calls(h) {
+    var g = [].map.call(h.querySelectorAll('.gmd-opp .oc-sw .good p'), function (p) { return esc(p.textContent); }), b = [].map.call(h.querySelectorAll('.gmd-opp .oc-sw .bad p'), function (p) { return esc(p.textContent); });
+    if (!g.length && !b.length) return '';
+    return (g.length ? '<div class="g"><h5>상대 강점 · 막아야 할 것</h5>' + g.join('<br>') + '</div>' : '') + (b.length ? '<div class="b"><h5>상대 약점 · 노릴 곳</h5>' + b.join('<br>') + '</div>' : '');
+  }
   function apply(h, d) {
     css(); if (!h || !d) return;
     var opp = h.getAttribute('data-prehub') || '', nx = (d.next || []).filter(function (x) { return x && same(x.opp, opp); })[0] || (d.next || [])[0]; if (!nx) return;
     var T = (d.table || []).filter(Boolean), me = T.filter(function (r) { return r.mine; })[0] || T.filter(function (r) { return same(r.team, d.club); })[0] || null, op = T.filter(function (r) { return same(r.team, nx.opp); })[0] || null;
     if (d.color) { h.style.setProperty('--phc', d.color); h.style.setProperty('--phc2', 'color-mix(in srgb,' + d.color + ' 55%,#8fb4ff)'); }
     var set = function (k, html) { var e = h.querySelector('[data-ph="' + k + '"]'); if (!e) return; if (html) e.innerHTML = html; else e.remove(); };
-    set('hero', hero(d, nx, me, op)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T));
+    var lay = h.getAttribute('data-lay') || 'hub', root = h.closest('.view') || document;
+    set('hero', hero(d, nx, me, op, lay, root)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T)); set('watch', watch(d, h)); set('calls', calls(h));
+    var sl = h.querySelector('[data-ph="story"]'), sx = root.querySelector('.stx-dir'); if (sl) { if (sx) sl.appendChild(sx); else sl.remove(); }
     h.setAttribute('data-ph-done', '1');
   }
   Y.mods = Y.mods || {}; Y.mods.prehub = { apply: apply };

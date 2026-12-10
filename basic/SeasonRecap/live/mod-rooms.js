@@ -271,7 +271,7 @@
     }).join('');
     // mc-grid-v1 (6.0.1): 매치센터 배치 picker at the top right while a match is live (기본 · 큰 피치 · 3+3), app.js reads it (YG.mcLay)
     if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1500px 이상)">' + [['', '배치: 기본'], ['pitch', '배치: 큰 피치'], ['grid', '배치: 3+3']].map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
-    else if (key === 'game' && !live && Y.preLay) { var pl = Y.preLay(); html += '<select class="v6lay pl" data-prelay title="다음 경기 화면 배치 바꾸기">' + [['', '배치: 기본'], ['hub', '배치: 프리뷰 허브']].map(function (o) { return '<option value="' + o[0] + '"' + (pl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    else if (key === 'game' && !live && Y.preLay) { var pl = Y.preLay(); html += '<select class="v6lay pl" data-prelay title="다음 경기 화면 배치 바꾸기">' + [['', '배치: 기본'], ['hub', '배치: 프리뷰 허브'], ['prog', '배치: 매치데이 프로그램'], ['board', '배치: 작전 보드']].map(function (o) { return '<option value="' + o[0] + '"' + (pl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] && !(HOWF[r.k] === 'auto' && HOWSEEN[r.k]) ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     // 묶음 탭의 칩 줄 (한 줄, 탭 줄 바로 아래)

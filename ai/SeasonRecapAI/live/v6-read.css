@@ -899,7 +899,8 @@
 .ph-fm i,
 .ph-sp small,
 .ph-sp>em small,
-.pins > p { font-size: 12px }
+.ph-wp small { font-size: 12px }
+.pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
 .pitch .pp .pga i.g u,
@@ -998,8 +999,8 @@
 .sbx-clk > small,
 .sbx-co .co-chips span,
 .sbx-cofull .hlv-c .hl-tl small,
-.sbx-cofull .sbx-hl .hl-meta,
-.sbx-cofull .sbx-hl .hl-ttl small { font-size: 12px }
+.sbx-cofull .sbx-hl .hl-meta { font-size: 12px }
+.sbx-cofull .sbx-hl .hl-ttl small,
 .sbx-comp > b,
 .sbx-comp i,
 .sbx-hl.htl .htl-hd,
@@ -1098,8 +1099,8 @@
 .shx-sh .nm small,
 .shx-sh .rw em,
 .shx-sh .th i,
-.side-tip,
-.sk-note span { font-size: 12px }
+.side-tip { font-size: 12px }
+.sk-note span,
 .sl-bar b,
 .sl-c small,
 .sl-pos small,
@@ -1198,8 +1199,8 @@
 .t3v2 .t3-ft,
 .t3v2 .t3-h,
 .t3v2 .t3-rk,
-.t3v2 .t3-sb,
-.tag { font-size: 12px }
+.t3v2 .t3-sb { font-size: 12px }
+.tag,
 .tb h4 em,
 .td-flow .tf-ax,
 .td-flow .tf-k,
@@ -1298,8 +1299,8 @@
 .tl-rl small,
 .tl-role small,
 .tl-roles .tl-rc em,
-.tl-rr,
-.tl-scrub small { font-size: 12px }
+.tl-rr { font-size: 12px }
+.tl-scrub small,
 .tl-seg button,
 .tl-set h4 small,
 .tl-sp small,
@@ -1398,8 +1399,8 @@
 .vz-2t small,
 .vz-abt td small,
 .vz-c em,
-.vz-c small,
-.vz-cf small { font-size: 12px }
+.vz-c small { font-size: 12px }
+.vz-cf small,
 .vz-ch,
 .vz-chk h5 small,
 .vz-db i,
@@ -1498,8 +1499,8 @@
 .yct-opt small,
 .ycw .yw-al small,
 .yd-card > .yd-sub,
-.yd-card > em i,
-.yd-card > span { font-size: 12px }
+.yd-card > em i { font-size: 12px }
+.yd-card > span,
 .yd-chip,
 .yd-chips u,
 .yd-gh i,
@@ -1598,8 +1599,8 @@
 .ys-cd h4 small,
 .ys-d b,
 .ys-kp small,
-.ys-li small,
-.ys-mo { font-size: 12px }
+.ys-li small { font-size: 12px }
+.ys-mo,
 .ys-note,
 .ys-row small,
 .ys-row>em.mu,
