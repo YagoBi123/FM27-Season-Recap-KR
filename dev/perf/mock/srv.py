@@ -86,6 +86,9 @@ class H(http.server.SimpleHTTPRequestHandler):
                 lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
             return self.j(d)
+        if p == '/api/tactics/files':   # tsc-v1: saved tactic names (run dir/tactics.json, else four example names)
+            try: return self.j(json.load(open(os.path.join(RUN, 'tactics.json'), encoding='utf-8')))
+            except Exception: return self.j({'ok': True, 'files': [{'n': 'Yagobi_Central_9', 't': '2026-12-09T00:42:00', 'kb': 2}, {'n': 'Yagobi_Central Twik', 't': '2026-12-09T00:29:00', 'kb': 2}, {'n': 'Yagobi_Central_9_v2_1', 't': '2026-12-08T23:28:00', 'kb': 2}, {'n': 'Yagobi_V2_Central_9', 't': '2026-12-08T21:18:00', 'kb': 2}]})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
@@ -102,6 +105,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             if 'stop=1' in self.path: w.update(state='stop', why='user')
             json.dump(w, open(os.path.join(RUN, 'world.json'), 'w'), ensure_ascii=False)
             return self.j(self.world(False))
+        if self.path.startswith('/api/tactics/book'):   # tsc-v1: what the recap line would get
+            with open(os.path.join(RUN, 'tactic-book.json'), 'w', encoding='utf-8') as f: f.write(b)
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
         return self.j({'ok': True})

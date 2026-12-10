@@ -172,6 +172,15 @@ namespace SeasonReview
             foreach (var (key, sh) in new[] { ("details.shapeip", _d.ShapeInPossession), ("details.shapeoop", _d.ShapeOutOfPossession) })
                 if (sh is { } v && !string.IsNullOrWhiteSpace(v.Shape))
                     AddFact(facts, key, v.Share is double p ? _s.Format("details.shapeshare", ("shape", v.Shape), ("pct", N((int)p))) : v.Shape);
+            // tsc-v1: the 야고비 window's ranking of the saved tactics (by the name saved in FM), when it sent one for this season
+            if (TacticBook.Find(_d.Club, _d.Season) is { } tb)
+            {
+                string line = _s.Format("details.tacticbookline", ("name", tb.Name), ("games", N(tb.Games)), ("ppg", (tb.Ppg ?? 0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+                if (tb.Score is int sc) line += " · " + _s.Format("details.tacticbookscore", ("score", N(sc)));
+                AddFact(facts, "details.tacticbook", line);
+                if (!string.IsNullOrWhiteSpace(tb.Best) && tb.Count > 1)
+                    AddFact(facts, "details.tacticbest", _s.Format("details.tacticbestline", ("name", tb.Best), ("count", N(tb.Count))));
+            }
             if (lineup.MatchesWithLineup > 0)
                 AddFact(facts, "lineup.formationusage", _s.Format("lineup.formationcount",
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));

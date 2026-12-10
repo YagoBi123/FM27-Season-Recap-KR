@@ -338,6 +338,8 @@ namespace SeasonReview
             return string.Join(";", new[] { fromApp, fromConfig }.Where(v => !string.IsNullOrWhiteSpace(v)));
         }
 
+        internal static string FmUserFolder() => UserDataFolder();   // tsc-v1
+
         private static string UserDataFolder()
         {
             const string option = "--user_data_location=";
