@@ -1724,6 +1724,7 @@ html[data-uiskin="claude-trophy"] body.v6 .mtc-bar.sp .spb{border-radius:4.4px}
 html[data-uiskin="claude-trophy"] body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4.1px;row-gap:3.1px}
 @media (min-width: 1440px){html[data-uiskin="claude-trophy"] body.v6 #view-predict.on{column-gap:14.3px}}
 @media (min-width: 1280px){html[data-uiskin="claude-trophy"] body.v6 .d10-bu .d10g-l{column-gap:16.3px}}
+html[data-uiskin="claude-trophy"] body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span{padding:10.2px 0 9.2px !important}
 html[data-uiskin="claude-trophy"] body.v6.yl .card{padding:0 12.2px 10.2px}
 html[data-uiskin="claude-trophy"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="claude-trophy"] body.v6.yl .card > h4:first-child{padding:7.1px 12.2px}
