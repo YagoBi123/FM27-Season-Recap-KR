@@ -172,8 +172,9 @@
     ucl: ['#0b1f5c', '#fff'], uel: ['#f26b1d', '#140a02'], uecl: ['#2aa84a', '#071a0d'], usc: ['#0b1f5c', '#fff'], intl: ['#1d2f6f', '#fff'], friendly: ['#3a7d8c', '#fff'], gen: ['#3b4558', '#fff'] };
   /* bc-all-v1 (jacob 12-10 'A 방송 그래픽 완성' + '대회 로고도 나오게'): the competition tab carries the logo from the player's own FM logo pack
      (/img/complogo/<name>, the same route the old boards used); no logo in the pack → the text tab alone */
-  function cpLogo(comp) { return comp ? '<img class="cpl" src="/img/complogo/' + encodeURIComponent(comp) + '" alt="" onerror="this.remove()">' : ''; }
-  function leagueLike(comp) { var k = ''; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; k = x ? x.k : ''; } catch (e) { } if (/^(pl|champ|l1|l2)$/.test(k)) return true; if (k && k !== 'gen') return false; var c = String(comp || ''); return /리그|league|liga|serie|bundesliga|ligue|eredivisie|primeira|championship|division/i.test(c) && !/컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스|슈퍼|shield|playoff|플레이오프/i.test(c); }
+  var NOCPL = {}; Y._noCpl = function (c) { NOCPL[c] = 1; };   // a pack without that logo answers 404 every time → remember, so a redraw asks once
+  function cpLogo(comp) { return comp && !NOCPL[comp] ? '<img class="cpl" src="/img/complogo/' + encodeURIComponent(comp) + '" alt="" onerror="try{YG._noCpl(' + esc(JSON.stringify(String(comp))) + ')}catch(e){}this.remove()">' : ''; }
+  function leagueLike(comp) { var c = String(comp || ''); if (/컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스|슈퍼 ?컵|shield|play-?off|플레이 ?오프|결승|final/i.test(c)) return false; var k = ''; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; k = x ? x.k : ''; } catch (e) { } if (/^(pl|champ|l1|l2)$/.test(k)) return true; if (k && k !== 'gen') return false; return /리그|league|liga|리가|serie|세리에|bundesliga|ligue|eredivisie|에레디비시|primeira|championship|division|디비시/i.test(c); }
   function bcComp(comp) { var k = 'gen'; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; if (x) k = x.k === 'europe' ? (x.v || 'ucl') : x.k === 'eflcup' && x.v === 'vt' ? 'vt' : x.k; } catch (e) { } var c = BCP[k] || BCP.gen; return 'style="--cpc:' + c[0] + ';--cpi:' + c[1] + '"'; }
   var BCSS = ".sbs-bar.sbbc{background:var(--skbg,var(--uin5, #05070c));border-radius:0;overflow:visible}\n" +
     ".sbs-bar.sbbc>.sbs-cpt{display:flex!important;flex-direction:column;justify-content:center;gap:0!important;padding:0 22px 0 12px!important;max-width:132px;font-size:13px;font-weight:850;line-height:1.15;white-space:normal!important;color:var(--cpi,#fff);background:var(--cpc,var(--uin16, #3b4558));clip-path:polygon(0 0,100% 0,86% 100%,0 100%);margin-right:-8px;word-break:keep-all}\n" +
@@ -217,12 +218,12 @@
     /* white score box: the old goal glow started at white digits (blank box on PC 177) → a short pop instead */
     ".sbs-pulse .sbh.sbbc .sbh-sc u{animation:sbhGb .7s ease-out 1}@keyframes sbhGb{0%{transform:scale(1.16)}100%{transform:none}}@media (prefers-reduced-motion:reduce){.sbs-pulse .sbh.sbbc .sbh-sc u{animation:none}}\n" +
     /* bc-all-v1: competition logo inside the tab · result tab on the finished board · half-time score · stats as a broadcast lower band */
-    ".sbs-bar.sbbc>.sbs-cpt{flex-direction:row!important;align-items:center;gap:7px!important}.sbs-bar.sbbc>.sbs-cpt>span{display:block}.sbs-bar.sbbc>.sbs-cpt .cpl{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}\n" +
+    ".sbs-bar.sbbc>.sbs-cpt{flex-direction:row!important;align-items:center;gap:7px!important}@media (min-width:1181px){.sbs-bar.sbbc>.sbs-cpt{max-width:168px}}.sbs-bar.sbbc>.sbs-cpt>span{display:block;min-width:0}@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt .cpl{display:none}.sbs-bar.sbbc>.sbs-cpt{max-width:108px;font-size:11.5px!important}}.sbs-bar.sbbc>.sbs-cpt>span{word-break:keep-all;overflow-wrap:normal}.sbs-bar.sbbc>.sbs-cpt .cpl{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}\n" +
     ".sbh.sbbc .sbh-meta .cp{display:inline-flex;align-items:center;gap:7px}.sbh.sbbc .sbh-meta .cp .cpl{width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}\n" +
     ".sbh-res{margin-left:auto;height:26px;display:inline-flex;align-items:center;padding:0 14px 0 20px;font-weight:850;font-size:13.5px;color:#fff;background:#1e8f4e;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}.sbh-res.d{background:#4b5563}.sbh-res.l{background:#b3262e}\n" +
     ".sbh.sbbc .sbh-sc u:after{display:none}\n" +
     ".sbh.sbbc .sbh-hts{display:block;text-align:center;font-size:12.5px;font-weight:750;color:var(--muted);margin-top:8px}\n" +
-    ".sbh.sbbc .sbh-st{background:#05070c;border-top:0;margin-top:14px;padding:0;column-gap:0;justify-content:stretch;grid-template-columns:repeat(3,minmax(0,1fr)) auto}\n" +
+    ".sbh.sbbc .sbh-st{--muted:#a3abb5;--faint:#8a94a6;--line:#2a3142;color:#fff;background:#05070c;border-top:0;margin-top:14px;padding:0;column-gap:0;justify-content:stretch;grid-template-columns:repeat(3,minmax(0,1fr)) auto}\n" +
     ".sbh.sbbc .sbh-st>.sbh-s{padding:10px 22px 12px;border-left:1px solid #1d2230}.sbh.sbbc .sbh-st>.sbh-s:first-child{border-left:0}\n" +
     ".sbh.sbbc .sbh-st .lb b{color:#fff;font-size:20px;font-weight:850}.sbh.sbbc .sbh-st .lb b.lo{color:#8a94a6}.sbh.sbbc .sbh-st .lb span{color:#a3abb5;font-weight:700}\n" +
     ".sbh.sbbc .sbh-st .bb i{border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}.sbh.sbbc .sbh-st .bb i+i{clip-path:polygon(4px 0,100% 0,100% 100%,0 100%)}\n" +
@@ -330,11 +331,11 @@
     if (!opts.ft) stats = '';
     var resTab = '', htS = '';
     if (opts.ft) { var us = +(mine === 'h' ? m.hs : m.as) || 0, th = +(mine === 'h' ? m.as : m.hs) || 0, rk = us > th ? 'w' : us < th ? 'l' : 'd';
-      if (pk && pk.w) rk = (pk.w === 'W') === (mine === 'h') ? 'w' : 'l';
+      if (pk && pk.w) rk = pk.w === 'W' ? 'w' : 'l';   // psoOf: w is OUR side (W = we won the shoot-out)
       var pts = !(pk && pk.w) && leagueLike(comp) ? (rk === 'w' ? 3 : rk === 'd' ? 1 : 0) : null;
-      resTab = '<span class="sbh-res ' + rk + '">' + (pk && pk.w ? '승부차기 ' : '') + ({ w: '승', d: '무', l: '패' })[rk] + (pts != null ? ' · ' + pts + '점' : '') + '</span>';
+      resTab = m.hs == null || m.as == null ? '' : pk && !pk.w ? '<span class="sbh-res d">승부차기</span>' : '<span class="sbh-res ' + rk + '">' + (pk && pk.w ? '승부차기 ' : '') + ({ w: '승', d: '무', l: '패' })[rk] + (pts != null ? ' · ' + pts + '점' : '') + '</span>';
       var h1 = 0, a1 = 0; goals.forEach(function (g) { if (g.t != null && g.t <= 45) { if (g.side === 'h') h1++; else a1++; } });
-      if (goals.length) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
+      if (goals.length && goals.length === (+m.hs || 0) + (+m.as || 0)) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
     return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc' + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp) + '>' +
       '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + esc(comp) + '</span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
       '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +

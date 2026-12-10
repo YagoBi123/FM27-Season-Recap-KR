@@ -746,3 +746,4 @@ body.v6 :is(.cg-g .score, .mx0-r .mx0-s, td.rs b.rsb){display:inline-flex;align-
 body.v6 :is(.cg-g .score, .mx0-r .mx0-s)::before,body.v6 td.rs b.rsb>i{content:'무';font-style:normal;display:inline-block;padding:0 10px 0 7px;margin-right:6px;background:var(--draw);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
 body.v6 .cg-g .score.W::before,body.v6 .mx0-r.res-W .mx0-s::before,body.v6 td.rs b.rsb.W>i{content:'승';background:var(--win)}
 body.v6 .cg-g .score.L::before,body.v6 .mx0-r.res-L .mx0-s::before,body.v6 td.rs b.rsb.L>i{content:'패';background:var(--loss)}
+body.v6 .mx0-r .mx0-s.nr::before{content:none}body.v6 .mx0-r .mx0-s.nr{padding:0 8px!important}
