@@ -125,7 +125,7 @@
   // played on a later read, so until then the paper says the new one is being written and that this is the last issue.
   function pend(d, page) {
     var o = page.querySelector('.np2-pend'); if (o) o.remove();
-    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) { var w = Y.npWant ? Y.npWant(d) : null; if (!w) return; lm = { done: 1, date: w.day, mineHome: true, home: d.club, away: w.opp, hs: w.gf, as: w.ga }; }   // np-wait-v1: FT match kept after the live data is gone
     var day = String(lm.date || d.gameDate || '').slice(0, 10), r = (d.recent || [])[0]; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
     if (r && String(r.date || '').slice(0, 10) >= day) return;
     var same = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };

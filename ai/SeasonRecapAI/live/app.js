@@ -5594,11 +5594,12 @@
     try { votesTick(d); var e = votesAll(d).mom[(d.club || '') + '|' + g.date + '|' + g.opp], sc9 = ' ' + g.gf + '-' + g.ga; if (e && g.gf != null && String(e.title || '').slice(-sc9.length) !== sc9) e = null;   /* rb-v1: the vote of this result only */ return e && !e.pick && !e.closed ? '<div class="fv-block fv-pop">' + fvBlock(e, 'mom') + '</div>' : ''; } catch (er) { return ''; }
   }
   function matchCard(prev, d, g) {
+    try { if (g && g.date && g.opp) state.lastFt = { day: String(g.date).slice(0, 10), opp: g.opp, gf: g.gf, ga: g.ga }; } catch (e) { }   // np-wait-v1: the paper knows which match should lead it
     if (!popOn('match')) return;
     var box = document.createElement('div'); box.className = 'celebrate matchres';
     box.innerHTML = mcCardHtml(prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
-    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d); } };
+    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } };
     box.setAttribute('data-gd', String(g && g.date || '').slice(0, 10)); box.setAttribute('data-lab', (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga);   // pm-old-open-v1
     celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10), lab: (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga });   // pm-any-v1: the result's day · pm-miss-v1 label
     celebKick();
@@ -7699,7 +7700,41 @@
     return '<div class="pp-trs"><h4>이적 소식</h4>' + arts.join('') + brief + '</div>';
   }
   // The paper in a window of its own (after a match: the result card's "신문 보기").
-  function openPaper(d) {
+  /* np-wait-v1 (jacob 12-11 '이 신문도 그 전경기 나오는데' → '다 리프레시하면 나오게하자'): FM files the match just played into its
+     results list a read or two after full time. Until then the paper would lead with the match before, so opening it first asks for a fresh
+     read and waits (up to 40 s) with a '만드는 중' card; once the new result is in, the new paper opens by itself. Gives up once per match → old paper + 쓰는 중 banner. */
+  function npWant(d, g) {
+    var w = null, lm = d && d.liveMatch && d.liveMatch.match;
+    if (g && g.date && g.opp) w = { day: String(g.date).slice(0, 10), opp: g.opp, gf: g.gf, ga: g.ga };
+    else if (lm && (lm.done || /^FullTime$/i.test(String(lm.period || ''))) && d.club) { var mh = lm.mineHome != null ? !!lm.mineHome : sameTeam(lm.home, d.club); w = { day: String(lm.date || d.gameDate || '').slice(0, 10), opp: mh ? lm.away : lm.home, gf: +(mh ? lm.hs : lm.as) || 0, ga: +(mh ? lm.as : lm.hs) || 0 }; }
+    else if (state.lastFt) w = state.lastFt;
+    if (!w || !w.opp || !/^\d{4}-\d{2}-\d{2}$/.test(w.day || '')) return null;
+    var R = ((d && d.recent) || []).slice(0, 4), gd = String((d && d.gameDate) || '').slice(0, 10);
+    if (R.some(function (r) { var rd = String(r && r.date || '').slice(0, 10); return rd === w.day && sameTeam(r.opp, w.opp) || rd > w.day && (!gd || rd <= gd); })) return null;   // in FM's list (or a later match is)
+    if (d && d.gameDate && String(d.gameDate).slice(0, 10) < w.day) return null;   // another save / an older date: not this career's match
+    w.k = w.day + '|' + w.opp; return w;
+  }
+  function npWait(w) {
+    var old = document.querySelector('.pp-ov'); if (old) old.remove();
+    var sc = w.gf != null && w.ga != null ? ' ' + w.gf + '-' + w.ga : '';
+    var ov = el('<div class="tw-ov pp-ov pp-wait"><div class="tw-box pp-wait-b"><button type="button" class="tw-x" aria-label="닫기">✕</button><div class="ppw-ic">📰</div><h3>' + esc(w.opp) + '전' + esc(sc) + ' 신문을 만드는 중이에요</h3><p>FM에서 방금 끝난 경기 결과를 다시 읽고 있어요 · 들어오면 새 신문이 바로 열려요</p><div class="ppw-bar"><i></i></div><button type="button" class="linkish ppw-old">기다리지 않고 지난 호 보기</button></div></div>').firstChild;
+    document.body.appendChild(ov);
+    var t0 = Date.now(), lastAsk = 0, tm = null;
+    var stop = function () { clearInterval(tm); document.removeEventListener('keydown', onKey); ov.remove(); };
+    var onKey = function (e) { if (e.key === 'Escape') stop(); };
+    var give = function () { state.npGave = state.npGave || {}; state.npGave[w.k] = 1; stop(); openPaper(state.data); };
+    tm = setInterval(function () {
+      if (!ov.isConnected) { clearInterval(tm); return; }
+      var d = state.data; if (d && !npWant(d, w)) { stop(); openPaper(d); return; }
+      if (Date.now() - lastAsk > 6000) { lastAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
+      if (Date.now() - t0 > 40000) give();
+    }, 800);
+    document.addEventListener('keydown', onKey);
+    ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) stop(); else if (e.target.closest('.ppw-old')) give(); };
+  }
+  function openPaper(d, g) {
+    var w = null; try { w = npWant(d, g); } catch (e) { w = null; }
+    if (w && !(state.npGave || {})[w.k]) { npWait(w); return; }
     var html = ''; try { html = paperCard(d); } catch (e) { html = ''; }
     if (!html) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('story'); return; }
     var old = document.querySelector('.pp-ov'); if (old) old.remove();
@@ -24392,7 +24427,7 @@
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
   window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
-  window.YG.tfPost = { items: tfpItems }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
+  window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.data = function () { return state.data; }; // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)

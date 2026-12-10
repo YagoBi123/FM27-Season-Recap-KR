@@ -12003,3 +12003,12 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 @media (min-width: 1500px) { .gxp-lede { font-size: 15px; } }
 .tfp-c i[data-tfpx] { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 22px; margin: -4px -6px -4px 4px; font-size: 12px; border-radius: 6px; }
 .tfp-c i[data-tfpx]:hover { background: var(--soft, rgba(255,255,255,.08)); }
+
+/* np-wait-v1: the '신문 만드는 중' card while a fresh read brings in the match just played */
+.pp-wait-b { max-width: 440px; text-align: center; padding: 26px 28px 18px; }
+.pp-wait-b .ppw-ic { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+.pp-wait-b h3 { margin: 0 0 6px; font-size: 18px; } .pp-wait-b p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.pp-wait-b .ppw-bar { height: 4px; border-radius: 4px; background: var(--soft, rgba(255,255,255,.08)); overflow: hidden; margin: 0 0 12px; }
+.pp-wait-b .ppw-bar i { display: block; width: 35%; height: 100%; background: var(--acc); border-radius: 4px; animation: ppwRun 1.3s ease-in-out infinite; }
+@keyframes ppwRun { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+.pp-wait-b .ppw-old { font-size: 12px; color: var(--muted); }
