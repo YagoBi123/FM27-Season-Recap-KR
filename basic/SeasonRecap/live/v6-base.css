@@ -77,8 +77,8 @@ body.v6 .tsl .tsl-lv.cur small { display: block; white-space: nowrap; max-width:
 /* pol-home-v1: 홈 순위표 = 우리 ±3 + 다음 상대, button opens all */
 .ltable .tfold-btn { display: none; }
 body.v6 .ltable.tfold:not(.tall) tr.tfar { display: none; }
-body.v6 .ltable .tfold-btn { display: block; width: 100%; margin: 8px 0 2px; padding: 7px 0; border: 1px solid var(--acc); border-radius: 8px; background: rgba(var(--uin24r, 127, 127, 127), .06); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
-body.v6 .ltable .tfold-btn:hover { background: var(--acc); color: var(--on-acc); }
+body.v6 .ltable .tfold-btn { display: block; width: auto; min-width: 220px; margin: 12px auto 2px; padding: 7px 26px; border: 1px solid rgba(var(--uic3_15_1r, 224, 165, 58), .75); border-radius: 8px; background: none; color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+body.v6 .ltable .tfold-btn:hover { background: rgba(var(--uic3_15_1r, 224, 165, 58), .14); color: var(--ink); }
 body.v6 .ltable.tfold:not(.tall) tr.tgap td { border-top: 2px dotted var(--line); }
 /* pol-home-v2 (화면 다듬기, Fable 12-07): 홈 위쪽 띠 = 한 줄 (클럽하우스 소식 + 진행 템포), 알림 알약 자리, 인사이트 확률 줄 빼기 */
 body.v6 .v6news .v6n-tempo { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding-left: 10px; }
@@ -528,3 +528,19 @@ body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
 body.v6 .d9-note { max-width: 72em; }
 /* sq-swap-v1 (jacob 12-10 '오른쪽 갭이 너무 많은느낌 · 위 아래 자리바꿀까'): on wide screens 선수단 opens with 시즌 베스트 11 + TOP 3 · 부상자 (full width), and the FM-order list comes after it */
 @media (min-width: 1280px) { body.v6 #view-squad.view.view > #v6fmt { order: 2 !important; } }
+/* pred-row-v1 (jacob 12-10 '순위표랑 최종순위 예측을 한 줄로'): 기록실 › 시즌 전망 on wide screens = 순위표 (FM 순서) beside 최종 순위 예측, then 시즌 전망 · 목표 below; side by side the 1–N 확률 strip is left out (the zone columns carry the same odds) */
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 14px; align-items: start; }
+  body.v6 #view-predict.on > * { grid-column: 1 / -1; }
+  body.v6 #view-predict.on > #v6news { order: -3; }
+  body.v6 #view-predict.on > #v6fmt { grid-column: 1; order: -2 !important; }
+  body.v6 #view-predict.on > .predtop, body.v6 #view-predict.on > .predtop > .stack { display: contents; }
+  body.v6 #view-predict.on > .predtop .card { margin: 0 0 12px; min-width: 0; }
+  body.v6 #view-predict.on > .predtop .pred-final { grid-column: 2; order: -1; }
+  body.v6 #view-predict.on .v6fmt-b > .fmt { max-width: none; }
+}
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on .pred-final table.predict tr > :last-child { display: none; }
+}
+/* bu-two-v1 (jacob 12-10 '빈자리를 채우자'): 출전 시간 예산 list in two columns on wide screens */
+@media (min-width: 1280px) { body.v6 .d10-bu .d10g-l { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; max-width: none; } }
