@@ -20878,7 +20878,7 @@
   // pre-hub-v1 (jacob 12-10 시안 '경기 전 프리뷰', 6.0.1): 다음 경기 배치 picker (mod-rooms tab row) = 기본 · 프리뷰 허브. The hub is lazy (mod-prehub.js);
   //   it reuses the existing cards and data (table, form, squad, FM's own lineup); no win-% block (jacob doesn't use it).
   //   pre-lay-v2 (jacob 12-10 '너무 휑하고 · 업그레이드 시안'): + 매치데이 프로그램 (prog) · 작전 보드 (board), same pieces in other places.
-  function preLay() { try { var v = localStorage.getItem('yagobi.v6.prelay'); return v === 'hub' || v === 'prog' || v === 'board' ? v : ''; } catch (e) { return ''; } }
+  function preLay() { try { var v = localStorage.getItem('yagobi.v6.prelay'); return v === 'hub' || v === 'prog' || v === 'board' || v === 'classic' ? v : ''; } catch (e) { return ''; } }   // pre-paper-v1: '' = 신문 1면 (default), 'classic' = the old 3 columns
   document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-prelay]'); if (!b) return; try { localStorage.setItem('yagobi.v6.prelay', b.value || ''); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   function preApply(v, d) { var h = v.querySelector('[data-prehub]'); if (!h || h.getAttribute('data-ph-done')) return; var go = function () { try { YG.mods.prehub.apply(h, d); } catch (e) { } }; if (YG.mods && YG.mods.prehub) go(); else loadMod('prehub', go); }
   function preXiHtml(d) {   // FM's own current XI (d.lineup) on the 홈 pitch (mxHtml), season FM rating on each chip
@@ -20892,6 +20892,35 @@
     var hm = h.match(/class="mx-pitch(?: cmp)?" style="height:(\d+)px"/), H0 = hm ? +hm[1] : 0;   // tops become shares of the height, so each layout sizes the pitch in CSS (same as mcShapeHtml)
     if (H0) h = h.replace(hm[0], 'class="mx-pitch ph-p"').replace(/left:([\d.]+)%;top:(\d+)px/g, function (a, x, y) { return 'left:' + x + '%;top:' + Math.round(Math.max(6, Math.min(92, +y * 100 / H0)) * 10) / 10 + '%'; });
     return h;
+  }
+  // pre-paper-v1 (jacob 12-11 '여기에 전에 만들어놓은 신문느낌으로 · 경기전에 나오는거', card '이대로 다음 패치에'): 매치센터 › 다음 경기 as a
+  //   newspaper front page: masthead · headline + two-column lede (fixed sentences from FM's table and our records, no AI) · the
+  //   preview card on the right · four columns (상대 분석 · 오늘의 줄거리 · 경기 전 확인 · 걸린 것). Same cards as before, re-inked (CSS .gxp).
+  function prePaper(d, nx, pvC, plot, opp, pc, stake) {
+    var T = (d.table || []).filter(function (r) { return r && r.team; }), me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return sameTeam(r.team, nx.opp); })[0];
+    var club = d.club || (me && me.team) || '우리', ha = nx.home ? '홈' : '원정';
+    var rk = function (k, low) { if (!T.length) return null; var L = T.filter(function (r) { return r.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); for (var i = 0; i < L.length; i++) if (L[i] === me) return i + 1; return null; };
+    var rko = function (r, k, low) { var L = T.filter(function (x) { return x.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); return L.indexOf(r) + 1; };
+    var kick = '다음 경기', head = esc(club) + ', ' + esc(nx.opp) + ' ' + ha + ' 경기';
+    if (me && op) { var dp = Math.abs(me.pos - op.pos), gap2 = me.pos === 1 && T[1] ? me.points - (T[0] === me ? T[1] : T[0]).points : null;
+      kick = dp <= 3 && Math.min(me.pos, op.pos) <= 4 ? '오늘의 빅매치' : dp <= 3 ? '순위 맞대결' : '다음 경기';
+      head = (me.pos === 1 ? '선두 ' : me.pos + '위 ') + esc(club) + ', ' + op.pos + '위 ' + esc(nx.opp) + ' ' + ha
+        + (me.pos === 1 && gap2 != null ? ' — ' + gap2 + '점 차를 굳힐까' : me.pos < op.pos ? ' — 격차를 벌릴까' : op.pos < me.pos && me.points != null && op.points != null && op.points - me.points <= 3 ? ' — 순위를 뒤집을까' : ' — 승점 3점 사냥'); }
+    var st = d.status || {}, form = String(st.form || '').slice(-5), fw = (form.match(/W/g) || []).length, fd = (form.match(/D/g) || []).length, fl = (form.match(/L/g) || []).length;
+    var run = 0; for (var i = String(st.form || '').length - 1; i >= 0 && st.form[i] === 'W'; i--) run++;
+    var sub = run >= 3 ? run + '연승 중. ' + esc(jos(nx.opp, '을', '를')) + ' 넘으면 ' + (run + 1) + '연승이다.' : form.length >= 3 ? '최근 ' + form.length + '경기 ' + fw + '승 ' + fd + '무 ' + fl + '패로 이 경기를 맞는다.' : '';
+    var p1 = [], p2 = [];
+    if (me) { var gr = rk('gf'), cr = rk('ga', true); p1.push(esc(jos(club, '은', '는')) + ' ' + me.pos + '위 · 승점 ' + me.points + (form.length >= 3 ? ', 최근 ' + form.length + '경기 ' + fw + '승 ' + fd + '무 ' + fl + '패' : '') + '.');
+      if (gr && cr) p1.push('리그 득점 ' + gr + '위(' + (me.gf || 0) + '골), 최소 실점 ' + cr + '위(' + (me.ga || 0) + '실점).'); }
+    try { var lg = seasonGames(d).filter(function (m) { return m && m.res; }); var l0 = lg[lg.length - 1]; if (l0 && l0.gf != null) p1.push('지난 경기 ' + esc(l0.opp || '') + '전 ' + l0.gf + '-' + l0.ga + ' ' + ({ W: '승리', D: '무승부', L: '패배' }[l0.res] || '') + '.');
+      var hh = lg.filter(function (m) { return sameTeam(m.opp, nx.opp); }); if (hh.length) { var h0 = hh[hh.length - 1]; p2.push('이번 시즌 맞대결은 ' + (h0.home ? '홈' : '원정') + '에서 ' + h0.gf + '-' + h0.ga + ' ' + ({ W: '승리', D: '무승부', L: '패배' }[h0.res] || '') + '.'); } } catch (e) { }
+    if (op && op.played) { var og = rko(op, 'gf'), oc = rko(op, 'ga', true); p2.unshift(esc(jos(nx.opp, '은', '는')) + ' ' + op.pos + '위 · 승점 ' + op.points + ', 경기당 ' + num((op.gf || 0) / op.played, 1) + '골로 리그 득점 ' + og + '위' + (oc >= Math.ceil(T.length / 2) ? ', 실점은 ' + oc + '위로 많은 편이다.' : ', 최소 실점 ' + oc + '위.')); }
+    var left = (me ? (T.length >= 4 && me.played ? Math.max(0, (T.length - 1) * 2 - me.played) : null) : null);
+    var mast = '<div class="gxp-mast"><span>' + esc(d.division || '') + (nx.comp && nx.comp !== d.division ? ' · ' + esc(nx.comp) : '') + ' · ' + ha + '</span><h2>THE MATCHDAY</h2><span>경기 전 특별판 · ' + esc(String(nx.date || '').replace(/-/g, '.')) + '</span></div>'
+      + '<div class="gxp-meta">' + (me ? '<span>' + esc(club) + ' ' + me.pos + '위 · 승점 ' + me.points + '</span>' : '') + (op ? '<span>' + esc(nx.opp) + ' ' + op.pos + '위 · 승점 ' + op.points + '</span>' : '') + (left ? '<span>남은 리그 ' + left + '경기</span>' : '') + '</div>';
+    var lede = '<div class="gxp-art"><span class="gxp-kick">' + kick + '</span><h3>' + head + '</h3>' + (sub ? '<p class="gxp-sub">' + sub + '</p>' : '') + (p1.length || p2.length ? '<div class="gxp-lede"><p>' + p1.join(' ') + '</p><p>' + p2.join(' ') + '</p></div>' : '') + '</div>';
+    var col = function (h) { return h ? '<div class="gxp-c">' + h + '</div>' : ''; };
+    return '<div class="gx-v gx-next gxp"><div class="gxp-pp">' + mast + '<div class="gxp-top">' + lede + '<div class="gxp-pv">' + pvC + '</div></div><div class="gxp-cols">' + col(opp) + col(plot) + col(pc) + col(stake) + '</div></div></div>';
   }
   function gmIdleDash(d, auto) {
     var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
@@ -20917,7 +20946,7 @@
       // the home card's 이기면 · 비기면 · 지면 and the next fixtures (mod-hubx strip = one calculator); its odds bar is hidden here (the preview has it)
       if (v6p && !fr) { try { var hs = modPiece('hubx', 'strip', [d]); if (hs) { gxStake = '<div class="card gmd-c gmd-stake"><h4>🎯 이 경기에 걸린 것<small>결과만 바꿔 다시 시뮬레이션 · 홈과 같은 계산</small></h4>' + hs + '</div>'; oppC += gxStake; } } catch (e) { } } }
     var pcC = ''; if (v6p && nx && !fr) { try { pcC = modPiece('precheck', 'card', [d, nx]); } catch (e) { pcC = ''; } }   // pre-check-v1 ✅ 경기 전 확인 (못 뛰는 선수 · 야고비 XI ↔ FM · 승부차기)
-    var pLay = preLay(); if (pLay && v6p && nx && !fr && !J) {   /* pre-hub-v1: 프리뷰 허브 배치 — same cards (상대 분석 · 걸린 것 · 경기 전 확인), new hero · 예상 선발 · 팀 비교 filled by mod-prehub */
+    var pLay = preLay(); if (pLay && pLay !== 'classic' && v6p && nx && !fr && !J) {   /* pre-hub-v1: 프리뷰 허브 배치 — same cards (상대 분석 · 걸린 것 · 경기 전 확인), new hero · 예상 선발 · 팀 비교 filled by mod-prehub */
       var pXi = ''; try { pXi = preXiHtml(d); } catch (e) { pXi = ''; }
       var pOpp = gxStake ? oppC.replace(gxStake, '') : oppC, pXiC = pXi ? '<div class="card ph-xi"><h4>예상 선발<small>FM에 지금 넣어 둔 11명 · ' + esc(d.formation || '') + ' · 시즌 평점</small></h4>' + pXi + (pLay === 'board' ? '<div class="ph-calls" data-ph="calls"></div>' : '') + '</div>' : '';
       var pBody = pLay === 'prog' ? '<div class="ph-mid ph-l"><div class="ph-story" data-ph="story"></div>' + pOpp + '</div><div class="ph-mid"><div class="card ph-watch" data-ph="watch"></div></div><div class="ph-side">' + gxStake + pcC + '</div>'
@@ -20939,6 +20968,7 @@
         + '<div class="gmd-c3">' + (J.r.hStats || J.r.aStats ? '<div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(J.r, jm) + '</div>' : '') + '</div>'
         + '<div class="gmd-d">' + (function () { var men = (jm ? J.r.hMen : J.r.aMen) || [], us = +(jm ? J.r.hs : J.r['as']) || 0, ts = +(jm ? J.r['as'] : J.r.hs) || 0; if (!men.length) return ''; try { return '<div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>경기 끝 무렵 기록</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(men, 14, d, ts, us, undefined, true) + '</div></div>'; } catch (e) { return ''; } })() + '</div></div>';
     }
+    if (!last && v6p && !preLay() && nx && !fr) { try { var ppN = prePaper(d, nx, pv, state.gxPlot || '', gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake); if (ppN) { if (state.gxPlot) state.gxPlotUsed = true; return top + '<div class="gx gx-next">' + ppN + '</div>'; } } catch (e) { } }   // pre-paper-v1: first match of a save too
     if (!last) return top + '<div class="gmd gmd-nolast">' + colA + '</div></div>';
     var r = last, mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
     var pitch = ''; try { pitch = mcPitch(d, r); } catch (e) { pitch = ''; }
@@ -20967,6 +20997,7 @@
       var pvC = (fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>';
       var gxPl = state.gxPlot || ''; if (gxPl) state.gxPlotUsed = true;
       var nxV = '<div class="gx-v gx-next"><div class="gx-col">' + frH + pvC + gxPl + '</div><div class="gx-col">' + (gxStake ? oppC.replace(gxStake, '') : oppC) + '</div><div class="gx-col">' + pcC + gxStake + '</div></div>';
+      if (!preLay() && nx && !fr) { try { nxV = prePaper(d, nx, pvC, gxPl, gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake) || nxV; } catch (e) { } }   // pre-paper-v1
       // sb-ft-v1: 지난 경기 board = the same big board as in play (mod-sbslim ft), no competition logo squeezed between the scores
       var sbF = gxFtBoard(r);
       if (sbF) sb = '<div class="gmd-sb gx-ft"><h3 class="gm-lasth">지난 경기' + shareBtn(r) + '</h3>' + sbF + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';

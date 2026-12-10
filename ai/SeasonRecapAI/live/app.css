@@ -11964,3 +11964,27 @@ body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx strong.wx-ps { font-size: 17px !impor
 body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx i { font-size: 17px !important; line-height: 1.15; }
 body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx em { font-size: 11.5px !important; } body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx b { font-size: 12px !important; }
 body.v6 #view-now .td-wx.wxi .td-wxr.sf-wx .wx-pp { margin: 4px 12px 0 !important; height: 3px; }
+
+/* pre-paper-v1 (jacob 12-11 card '이대로 다음 패치에'): 매치센터 › 다음 경기 as a newspaper front page. The cards inside are the usual ones,
+   re-inked with paper colours (the variables below), so every piece keeps its data and its clicks. */
+body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
+.gxp-pp { --ink: #1f1a14; --muted: #5b5246; --faint: #8a8173; --line: rgba(0,0,0,.2); --hair: rgba(0,0,0,.16); --soft: rgba(0,0,0,.05); --uin24r: 60, 52, 40;
+  background: #f3eee2; color: var(--ink); border-radius: 6px; padding: 16px 22px 18px; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.gxp-mast { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 12px; border-bottom: 3px double var(--ink); padding-bottom: 6px; }
+.gxp-mast span { font-size: 12px; color: var(--muted); } .gxp-mast span:last-child { text-align: right; }
+.gxp-mast h2 { margin: 0; font: 900 32px/1 "Noto Serif KR", Georgia, serif; letter-spacing: .02em; color: var(--ink); }
+.gxp-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--muted); padding: 5px 0; border-bottom: 1px solid var(--ink); margin-bottom: 12px; }
+.gxp-top { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.gxp-kick { display: inline-block; background: #b3261e; color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 7px; letter-spacing: .04em; }
+.gxp-art h3 { font: 900 28px/1.2 "Noto Serif KR", Georgia, serif; margin: 6px 0; color: var(--ink); }
+.gxp-sub { font-size: 14.5px; color: #3d352b; margin: 0 0 8px; line-height: 1.5; }
+.gxp-lede { column-count: 2; column-gap: 18px; font-size: 13.5px; line-height: 1.6; color: #2b241c; } .gxp-lede p { margin: 0 0 6px; }
+.gxp-pv > .card { border: 1px solid var(--line) !important; background: rgba(255,255,255,.4) !important; padding: 10px 12px !important; }
+.gxp-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; }
+.gxp-c { padding: 0 16px; border-left: 1px solid var(--line); min-width: 0; } .gxp-c:first-child { border-left: 0; padding-left: 0; } .gxp-c:last-child { padding-right: 0; }
+.gxp-pp .card { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 10px !important; color: var(--ink); }
+.gxp-pp .card h3, .gxp-pp .card h4 { background: none !important; box-shadow: none !important; padding-left: 0 !important; font-family: "Noto Serif KR", Georgia, serif; font-weight: 900; color: var(--ink); border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 8px; }
+.gxp-pp .card h3 small, .gxp-pp .card h4 small { font-family: "Noto Sans KR", sans-serif; color: var(--muted); }
+.gxp-pp .card > * { color: inherit; }
+.gxp-pp b, .gxp-pp strong { color: inherit; }
+@media (max-width: 1499px) { .gxp-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .gxp-c:nth-child(3) { border-left: 0; padding-left: 0; } .gxp-top { grid-template-columns: 1fr; } }
