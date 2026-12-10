@@ -11857,3 +11857,15 @@ html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); }
 /* on-acc-v1 (Fable final 12-10): filled accent chips · step numbers read on every skin (every skin sets its own --on-acc) */
 body .sfa-chips button.on, body .yk-ex button.p, body .lab-tabs button.on, body .rvx-seasons button.on, body .rvx-kick,
 body .trn-step .trn-sn, body .te-step > h3 > i { color: var(--on-acc, #fff) !important; }
+
+/* light-ink-v1 (Fable final 12-10 FIX-5: dark-theme gold/yellow text on the cream page, 1.1–2.2 contrast) */
+html[data-theme="light"] body .ach-pay, html[data-theme="light"] body .ach-sum span,
+html[data-theme="light"] body .ach-xg, html[data-theme="light"] body .cd-set-g b, html[data-theme="light"] body .cd-set-r span,
+html[data-theme="light"] body .lgx-kpi b, html[data-theme="light"] body .lgx-c b, html[data-theme="light"] body i.hi { color: var(--uic3_10_1, #7a5600) !important; }
+html[data-theme="light"] body .ach-xg.xg0 { color: var(--uic2_10_1, #8a4b00) !important; } html[data-theme="light"] body .ach-xg.xg1 { color: var(--uic10_9_1, #6b3fa0) !important; }
+html[data-theme="light"] body .ach-xg.xg2 { color: var(--uic8_10_1, #1f5fa8) !important; } html[data-theme="light"] body .ach-xg.xg3 { color: var(--uic0_9_1, #8a3b5c) !important; }
+html[data-theme="light"] body .ycard.empty, html[data-theme="light"] body .ycard.empty * { color: #5a5a5a !important; }
+html[data-theme="light"] body span.warn { color: var(--warn) !important; } html[data-theme="light"] body span.bad { color: var(--bad) !important; }
+html[data-theme="light"] body .bf-tg.now { color: var(--uic3_10_1, #7a5600) !important; }
+html[data-theme="light"] body b.rW { color: var(--ok, var(--uic5_10_1, #2f6b45)) !important; } html[data-theme="light"] body b.rD { color: var(--uin18, #55555a) !important; }
+html[data-theme="light"] body .zf-champion { color: var(--on-acc, var(--uin8, #1a1407)) !important; }
