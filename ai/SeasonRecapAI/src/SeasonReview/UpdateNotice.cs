@@ -113,6 +113,10 @@ namespace SeasonReview
                             _page = UpdateCheck.ReleasePage(json, Repository);
                         }
                         if (Available != null && _notified != _latest) _toastDue = true;
+                        // recap-only-v1: no Yagobi to press the update chip, so the 결산만 install gets the new
+                        // version by itself (download now, install after FM27 closes).
+                        if (Available != null && AssetUrl != null && Plugin.RecapOnly && Plugin.RecapAutoInstall?.Value != false)
+                            UpdateInstaller.Start(auto: true);
                         _checkedAt = DateTime.UtcNow;
                         _error = null;
                         _fresh = true;
@@ -160,6 +164,9 @@ namespace SeasonReview
                 Hotfix = System.Text.RegularExpressions.Regex.IsMatch(title + " " + head, "hotfix|핫픽스", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != System.Text.Json.JsonValueKind.Array) return;
                 string wanted = AiEdition ? "-AI-v" : "-Basic-v";
+                // recap-only-v1: the 결산만 install takes the small recap zip (no Yagobi.exe); the basic zip
+                // is the fallback for a release made before that zip existed (its installer keeps the marker).
+                if (Plugin.RecapOnly && !AiEdition && HasAsset(assets, "-RecapOnly-v")) wanted = "-RecapOnly-v";
                 foreach (var asset in assets.EnumerateArray())
                 {
                     string name = asset.TryGetProperty("name", out var n) ? n.GetString() : null;
@@ -173,6 +180,15 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { /* the page link still works */ }
+        }
+
+        private static bool HasAsset(System.Text.Json.JsonElement assets, string part)
+        {
+            foreach (var asset in assets.EnumerateArray())
+                if (asset.TryGetProperty("name", out var n) && n.ValueKind == System.Text.Json.JsonValueKind.String
+                    && (n.GetString() ?? "").IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0
+                    && (n.GetString() ?? "").EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         /// <summary>The version to announce in the corner once, or null.</summary>

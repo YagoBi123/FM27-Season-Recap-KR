@@ -752,7 +752,7 @@ namespace SeasonReview
                 bar.Add(side);
             }
             // Achievement notices on/off, saved to the config file at once.
-            if (model.Message == null && Plugin.AchievementToasts != null)
+            if (model.Message == null && Plugin.AchievementToasts != null && !Plugin.RecapOnly)
             {
                 var strings = Plugin.LoadStrings();
                 string ToggleText() => strings.Get(Plugin.AchievementToasts.Value ? "toast.toggle.on" : "toast.toggle.off");
@@ -805,6 +805,19 @@ namespace SeasonReview
                 theme.style.fontSize = new StyleLength(13f);
                 if (!_rows) theme.style.width = new StyleLength(200f);
                 actions.Add(theme);
+                if (Plugin.RecapOnly)
+                {
+                    // recap-only-v1: the 결산만 install has no Yagobi settings screen; its few choices open here.
+                    var gear = MakeButton(Plugin.LoadStrings().Get(_recapSettings ? "recap.settings.close" : "recap.settings"), TabBg, () =>
+                    {
+                        _recapSettings = !_recapSettings;
+                        if (_model != null) Render(_model, _pageIndex);
+                    });
+                    gear.style.marginRight = new StyleLength(8f);
+                    gear.style.fontSize = new StyleLength(13f);
+                    if (!_rows) gear.style.width = new StyleLength(200f);
+                    actions.Add(gear);
+                }
             }
             if (model.Document != null)
             {
@@ -827,7 +840,25 @@ namespace SeasonReview
                     actions.Add(live);
                 }
             }
-            if (UpdateNotice.Available is string newer)
+            if (UpdateNotice.Available is string recapNewer && Plugin.RecapOnly)
+            {
+                // recap-only-v1: no Yagobi to install it, so the button (and the hourly check) does it here:
+                // download now, the installer runs hidden after FM27 is closed.
+                string state = UpdateInstaller.State;
+                string key = state == "waiting" ? "recap.update.ready" : state is "downloading" or "preparing" ? "recap.update.busy"
+                    : state == "error" ? "recap.update.retry" : "recap.update.button";
+                var update = MakeButton(Plugin.LoadStrings().Format(key, ("version", recapNewer)), PagingActionBg, () =>
+                {
+                    if (UpdateInstaller.State is "waiting" or "downloading" or "preparing") return;
+                    UpdateInstaller.Start();
+                    if (_model != null) Render(_model, _pageIndex);
+                });
+                update.style.marginRight = new StyleLength(8f);
+                update.style.fontSize = new StyleLength(13f);
+                if (!_rows) update.style.width = new StyleLength(240f);
+                actions.Add(update);
+            }
+            else if (UpdateNotice.Available is string newer)
             {
                 var update = MakeButton(Plugin.LoadStrings().Format("update.button", ("version", newer)), PagingActionBg, () =>
                 {
@@ -847,6 +878,7 @@ namespace SeasonReview
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
             _box.Add(bar);
+            if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
 
             if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
 

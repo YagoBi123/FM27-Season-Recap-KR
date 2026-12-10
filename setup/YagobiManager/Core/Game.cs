@@ -8,7 +8,26 @@ using System.Text.RegularExpressions;
 
 namespace YagobiManager.Core
 {
-    public enum Edition { None, Basic, Ai }
+    /// <summary>recap-v1 (jacob 12-06 "게임 안 시즌 결산만"): Recap = the basic mod with recap-only.txt beside its DLL —
+    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.</summary>
+    public enum Edition { None, Basic, Ai, Recap }
+
+    /// <summary>recap-v1: one place for the edition's command-line word, payload zip and plugin folder.</summary>
+    public static class Editions
+    {
+        public const string RecapMarker = "recap-only.txt";
+        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : "basic"; }
+        public static Edition Parse(string text)
+        {
+            if (string.Equals(text, "ai", StringComparison.OrdinalIgnoreCase)) return Edition.Ai;
+            if (string.Equals(text, "recap", StringComparison.OrdinalIgnoreCase)) return Edition.Recap;
+            return Edition.Basic;
+        }
+        /// <summary>The payload zip / package folder: the recap edition installs from the basic zip.</summary>
+        public static string Package(Edition e) { return e == Edition.Ai ? "ai" : "basic"; }
+        public static string PluginFolder(Edition e) { return e == Edition.Ai ? "SeasonRecapAI" : "SeasonRecapKR"; }
+        public static string Config(Edition e) { return e == Edition.Ai ? "fm27.seasonrecap.ko.ai.cfg" : "fm27.seasonrecap.ko.cfg"; }
+    }
 
     /// <summary>What is on this PC: the game folder, its mod loader, our mod and other mods. Never throws.</summary>
     public sealed class GameState
@@ -245,7 +264,8 @@ namespace YagobiManager.Core
                     version = Releases.ParseVersion(hot ?? FileVersionInfo.GetVersionInfo(dll).FileVersion);
                 }
                 catch (Exception) { }
-                return dll == ai ? Edition.Ai : Edition.Basic;
+                if (dll == ai) return Edition.Ai;
+                return File.Exists(Path.Combine(Path.GetDirectoryName(basic), Editions.RecapMarker)) ? Edition.Recap : Edition.Basic;
             }
             catch (Exception) { return Edition.None; }
         }
