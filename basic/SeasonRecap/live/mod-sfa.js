@@ -135,7 +135,7 @@
     var chips = '<span class="sfa-chips" data-sfachips="rng">' + P.chips.map(function (c) { return '<button type="button" data-sfarng="' + c.k + '" class="' + (c.k === P.rng ? 'on' : '') + '"' + (c.ok ? '' : ' disabled title="8경기 이상 쌓이면 볼 수 있어요"') + '>' + c.t + '</button>'; }).join('') + '</span>';
     var head = '<h3>🎨 우리 팀 색깔<small>경기 숫자로 본 축구 스타일</small>' + chips + '</h3>';
     var foot = '<p class="sfa-note">공식 ' + (N || seen) + '경기 중 야고비가 본 <b>' + seen + '경기</b> 기준 · 상황별 승률은 <a data-go="story">클럽하우스 › 신문 › 상황별 성적표</a> · 연구실 스타일과 비교는 <a data-go="tactic">전술 연구실</a></p>';
-    if (seen < 5) return '<div class="card sfa sfa-st">' + head + '<p class="sfa-empty">공식 경기 5경기부터 우리 팀 색깔을 보여 줄게요. (지금 ' + seen + '경기)</p>' + foot + '</div>';
+    if (seen < 5) return '<div class="card sfa sfa-st">' + head + (Y.gauge ? Y.gauge('야고비가 본 공식 경기', seen, 5, '경기', '5경기부터 우리 팀 색깔을 한 문장으로 보여 줄게요.') : '<p class="sfa-empty">공식 경기 5경기부터 우리 팀 색깔을 보여 줄게요. (지금 ' + seen + '경기)</p>') + foot + '</div>';   // dl-wait-v1
     // left: sentence + evidence
     var A = agg(d, L); A._possList = L.map(function (r) { return st(r, mineHome(d, r), 'TotalPossession'); }).filter(function (v) { return v != null; });
     var left;

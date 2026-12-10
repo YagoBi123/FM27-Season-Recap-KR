@@ -9,7 +9,7 @@
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_LB) return;
   var H = window.YG_LB(), esc = H.esc, num = H.num;
-  var CSS = '.lx svg{width:100%;height:auto;display:block}.lx svg text{fill:var(--faint);font-size:11px}.lx svg .gl{stroke:var(--line)}.lx svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
+  var CSS = '.lx-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}.lx-ctl input[type=range]{width:150px;accent-color:var(--acc)}.lx-ctl b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:52px}.lx-ctl small{color:var(--faint);font-size:11.5px}.lx-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-left:auto}.lx-seg button{font:inherit;font-size:12px;padding:2px 10px;border:0;background:transparent;color:var(--muted);cursor:pointer}.lx-seg button.on{background:var(--soft);color:var(--ink);font-weight:700}.lx svg{width:100%;height:auto;display:block}.lx svg text{fill:var(--faint);font-size:11px}.lx svg .gl{stroke:var(--line)}.lx svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
     + '.lx-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:6px 0 0}.lx-leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}'
     + '.lx-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 10px}.lx-k{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-width:0}.lx-k span{display:block;font-size:11px;color:var(--faint)}.lx-k b{font-size:18px;font-weight:800}.lx-k em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px}'
     + '.lx-k b.up{color:var(--uic5_14_1, #3fbf7f)}.lx-k b.dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lx-k b.up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-k b.dn{color:var(--uic1_9_2, #a3241a)}'
@@ -34,7 +34,7 @@
   function xg(d) {
     css();
     var G = games(d).filter(function (g) { return g.xf != null && g.xa != null; });
-    if (G.length < 4) return card('📈 xG 추세', '경기마다 저장한 우리 xG · 실점 xG', '<p class="empty">야고비가 본 경기가 4경기 이상 쌓이면 그려져요 (지금 ' + G.length + '경기).</p>');
+    if (G.length < 4) return card('📈 xG 추세', '경기마다 저장한 우리 xG · 실점 xG', (Y.gauge ? Y.gauge('야고비가 본 경기', G.length, 4, '경기', '4경기부터 5경기 이동 평균 선을 그려요.' + (G.length ? ' 지금까지 우리 xG 합 <b>' + num(G.reduce(function (a, g) { return a + (+g.xf || 0); }, 0), 2) + '</b> · 상대 <b>' + num(G.reduce(function (a, g) { return a + (+g.xa || 0); }, 0), 2) + '</b>.' : '')) : '<p class="empty">야고비가 본 경기가 4경기 이상 쌓이면 그려져요 (지금 ' + G.length + '경기).</p>'));
     var n = G.length, ma = function (k, i) { var s = 0, c = 0; for (var j = Math.max(0, i - XN + 1); j <= i; j++) { s += G[j][k]; c++; } return s / c; };
     var W = 760, Ht = 300, L0 = 36, R0 = 12, T0 = 12, B0 = 30, mx = Math.max(2, Math.ceil(Math.max.apply(null, G.map(function (g, i) { return Math.max(ma('xf', i), ma('xa', i), ma('us', i)); })) * 2) / 2);
     var x = function (i) { return L0 + (n === 1 ? 0 : i / (n - 1)) * (W - L0 - R0); }, y = function (v) { return T0 + (1 - v / mx) * (Ht - T0 - B0); };
@@ -87,33 +87,44 @@
   }
 
   // ═════ 🗺 선수 기록 지도 ═════
-  var PM = { x: 'shots', y: 'kp', pos: '' };
+  var PM = { x: 'shots', y: 'kp', pos: '', min: 0, unit: 'p90' };   // dl-map-v1: min 0 = 시즌 진행에 맞춘 자동 기준
   var PAIRS = [['shots', 'kp'], ['xg', 'xa'], ['tkc', 'int'], ['drb', 'prog'], ['hdc', 'tkc']];
   function pmap(d) {
     css();
-    var L = []; try { L = H.labPlayers(d).filter(function (z) { return z.has && (z.p.minutes || 0) >= 450; }); } catch (e) { L = []; }
-    var M = H.LAB_M.filter(function (m) { return m[0] !== 'pcp'; }), lab = {}; H.LAB_M.forEach(function (m) { lab[m[0]] = m[1]; });
+    // dl-map-v1 (jacob 12-10 데이터랩 꾸러미 ③): 450분 고정 → 출전 시간 막대 (자동 = 가장 많이 뛴 선수의 30%, 180–900분), 합계 ↔ 90분당,
+    //   이름은 '둘 다 높은' 쪽 위 5명만 (나머지는 마우스를 올리면). Same labPlayers numbers; totals = 90분당 × 분 ÷ 90.
+    var L0 = []; try { L0 = H.labPlayers(d).filter(function (z) { return z.has; }); } catch (e) { L0 = []; }
+    var mxAll = Math.max.apply(null, [180].concat(L0.map(function (z) { return z.p.minutes || 0; }))), top90 = Math.max(180, Math.ceil(mxAll / 90) * 90);
+    var auto = Math.min(900, Math.max(180, Math.round(mxAll * 0.3 / 90) * 90)), minM = PM.min ? Math.min(PM.min, top90) : auto, tot = PM.unit === 'tot';
+    var L = L0.filter(function (z) { return (z.p.minutes || 0) >= minM; });
+    var M = H.LAB_M.filter(function (m) { return m[0] !== 'pcp'; }), lab = {}, p90 = {}; H.LAB_M.forEach(function (m) { lab[m[0]] = m[1]; p90[m[0]] = !!m[3]; });
+    if (tot) L = L.map(function (z) { var v = {}; Object.keys(z.v).forEach(function (k) { v[k] = z.v[k] == null ? null : p90[k] ? z.v[k] * (z.p.minutes || 0) / 90 : z.v[k]; }); return { p: z.p, v: v, has: z.has }; });
     if (PM.pos) L = L.filter(function (z) { var p = String(z.p.pos || '').toUpperCase(); return PM.pos === 'f' ? /ST|FW|AM|W/.test(p) : PM.pos === 'm' ? /M/.test(p) && !/AM/.test(p) : /D|B/.test(p) && !/M/.test(p); });
     var pts = L.filter(function (z) { return z.v[PM.x] != null && z.v[PM.y] != null; });
     var sel = function (k, cur) { return '<select data-lxpm="' + k + '">' + M.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === cur ? ' selected' : '') + '>' + esc(m[1]) + '</option>'; }).join('') + '</select>'; };
     var bar = '<div class="lx-sel">가로 ' + sel('x', PM.x) + ' 세로 ' + sel('y', PM.y) + ' · ' + [['', '전체'], ['f', '공격'], ['m', '미드'], ['d', '수비']].map(function (q) { return '<button type="button" class="ghost' + (PM.pos === q[0] ? ' on' : '') + '" data-lxpos="' + q[0] + '" style="padding:3px 8px;font-size:12px' + (PM.pos === q[0] ? ';border-color:var(--acc);color:var(--ink)' : '') + '">' + q[1] + '</button>'; }).join('') + ' · ' + PAIRS.map(function (p) { return '<button type="button" class="linkbtn" data-lxpair="' + p.join(',') + '" style="font-size:12px">' + esc(lab[p[0]] + '×' + lab[p[1]]) + '</button>'; }).join(' ') + '</div>';
-    if (pts.length < 3) return card('🗺 선수 기록 지도', '90분당 · 450분 이상 · 우리 선수', bar + '<p class="empty">이 두 기록이 있는 선수가 3명 이상이면 그려져요.</p>', 'wide');
+    bar += '<div class="lx-sel lx-ctl">최소 출전 <input type="range" data-lxmin min="180" max="' + top90 + '" step="90" value="' + minM + '" aria-label="최소 출전 시간"><b data-lxminv>' + minM + '분+</b>'
+      + '<small>' + (PM.min ? '<button type="button" class="linkbtn" data-lxminauto style="font-size:11.5px">자동으로</button>' : '자동 · 가장 많이 뛴 선수의 30%') + '</small>'
+      + '<span class="lx-seg">' + [['tot', '합계'], ['p90', '90분당']].map(function (u) { return '<button type="button" data-lxunit="' + u[0] + '"' + ((tot ? 'tot' : 'p90') === u[0] ? ' class="on"' : '') + '>' + u[1] + '</button>'; }).join('') + '</span></div>';
+    var subT = (tot ? '합계' : '90분당') + ' · ' + minM + '분 이상';
+    if (pts.length < 3) return card('🗺 선수 기록 지도', subT + ' · 우리 선수', bar + (Y.gauge ? Y.gauge('이 두 기록이 있는 선수', pts.length, 3, '명', minM + '분 넘게 뛴 선수 ' + L.length + '명 중 ' + pts.length + '명이 두 기록을 다 갖고 있어요.' + (minM > 180 ? ' 막대를 왼쪽으로 옮기면 더 보여요.' : ' 경기가 쌓이면 늘어나요.')) : '<p class="empty">이 두 기록이 있는 선수가 3명 이상이면 그려져요.</p>'), 'lx-pm wide');
     var xs = pts.map(function (z) { return z.v[PM.x]; }), ys = pts.map(function (z) { return z.v[PM.y]; }), med = function (a) { var b = a.slice().sort(function (p, q) { return p - q; }); return b[b.length >> 1]; };
     var lo = function (a) { var mn = Math.min.apply(null, a), mxv = Math.max.apply(null, a); return mn > mxv * 0.35 ? Math.max(0, mn - (mxv - mn) * 0.12) : 0; }, x0 = lo(xs), y0 = lo(ys), xm = (Math.max.apply(null, xs) - x0) * 1.12 + x0 || 1, ym = (Math.max.apply(null, ys) - y0) * 1.12 + y0 || 1, mx0 = med(xs), my0 = med(ys), mxMin = Math.max.apply(null, pts.map(function (z) { return z.p.minutes || 0; }));
     var W = 760, Ht = 420, L0 = 44, R0 = 14, T0 = 16, B0 = 34, x = function (v) { return L0 + (v - x0) / (xm - x0) * (W - L0 - R0); }, y = function (v) { return T0 + (1 - (v - y0) / (ym - y0)) * (Ht - T0 - B0); }, s = '';
     for (var k = 0; k <= 4; k++) { var vx = x0 + (xm - x0) * k / 4, vy = y0 + (ym - y0) * k / 4; s += '<line class="gl" x1="' + x(vx) + '" x2="' + x(vx) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '"/><text x="' + x(vx) + '" y="' + (Ht - B0 + 15) + '" text-anchor="middle">' + num(vx, 1) + '</text><line class="gl" x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(vy) + '" y2="' + y(vy) + '"/><text x="' + (L0 - 6) + '" y="' + (y(vy) + 4) + '" text-anchor="end">' + num(vy, 1) + '</text>'; }
     s += '<line x1="' + x(mx0) + '" x2="' + x(mx0) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '" stroke="#94a3b8" stroke-dasharray="5 4"/><line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(my0) + '" y2="' + y(my0) + '" stroke="#94a3b8" stroke-dasharray="5 4"/>';
     s += '<text x="' + (W - R0 - 6) + '" y="' + (T0 + 13) + '" text-anchor="end" class="nm" style="fill:var(--uic3_15_1, #e0a92e)">⭐ 둘 다 높음</text><text x="' + (L0 + 6) + '" y="' + (T0 + 13) + '" class="nm" style="fill:var(--uic10_13_2, #9b7bea)">↑ ' + esc(lab[PM.y]) + ' 쪽</text><text x="' + (W - R0 - 6) + '" y="' + (Ht - B0 - 8) + '" text-anchor="end" class="nm" style="fill:var(--uic9_13_2, #4f8dff)">' + esc(lab[PM.x]) + ' 쪽 →</text>';
-    var placed = [], q = { both: [], y: [], x: [] };
+    var placed = [], q = { both: [], y: [], x: [] }, rx = (xm - x0) || 1, ry = (ym - y0) || 1, named = {};
+    pts.slice().sort(function (a, b) { return ((b.v[PM.x] - x0) / rx + (b.v[PM.y] - y0) / ry) - ((a.v[PM.x] - x0) / rx + (a.v[PM.y] - y0) / ry); }).slice(0, 5).forEach(function (z) { named[z.p.name] = 1; });
     pts.sort(function (a, b) { return (b.p.minutes || 0) - (a.p.minutes || 0); }).forEach(function (z) {
       var vx = z.v[PM.x], vy = z.v[PM.y], hx = vx >= mx0, hy = vy >= my0, c = hx && hy ? '#e0a92e' : hy ? '#9b7bea' : hx ? '#4f8dff' : '#94a3b8', r = 5 + (z.p.minutes || 0) / mxMin * 8, px = x(vx), py = y(vy);
       if (hx && hy) q.both.push(z); else if (hy) q.y.push(z); else if (hx) q.x.push(z);
       s += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + c + '" fill-opacity=".3" stroke="' + c + '" stroke-width="2" data-pid="' + esc(z.p.name) + '" style="cursor:pointer"><title>' + esc(H.cleanName(z.p.name) + ' · ' + lab[PM.x] + ' ' + num(vx, 2) + ' · ' + lab[PM.y] + ' ' + num(vy, 2)) + '</title></circle>';
       var nm = H.lastName(z.p.name), lw = nm.length * 6.8 + 4, left = px + r + lw + 4 > W - R0, bx = left ? px - r - 4 - lw : px + r + 4, box = [bx, py - 8, bx + lw, py + 6];
-      if (!placed.some(function (b) { return box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]; })) { placed.push(box); s += '<text x="' + bx.toFixed(1) + '" y="' + (py + 4).toFixed(1) + '" class="nm">' + esc(nm) + '</text>'; }
+      if (named[z.p.name] && !placed.some(function (b) { return box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]; })) { placed.push(box); s += '<text x="' + bx.toFixed(1) + '" y="' + (py + 4).toFixed(1) + '" class="nm">' + esc(nm) + '</text>'; }
     });
     var li = function (a) { return a.slice(0, 3).map(function (z) { return '<div class="lx-row" data-pid="' + esc(z.p.name) + '" style="cursor:pointer"><b>' + esc(H.cleanName(z.p.name)) + '</b><small>' + num(z.v[PM.x], 2) + ' · ' + num(z.v[PM.y], 2) + '</small></div>'; }).join('') || '<p class="lx-note">없어요</p>'; };
-    return card('🗺 선수 기록 지도', '90분당 · 450분 이상 · 점선 = 팀 중간값 · 원 크기 = 출전 시간', bar + '<div class="lx-wrap"><div class="lx-two"><svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="선수 기록 지도">' + s + '</svg>'
+    return card('🗺 선수 기록 지도', subT + ' · 점선 = 팀 중간값 · 원 크기 = 출전 시간 · 이름은 위 5명', bar + '<div class="lx-wrap"><div class="lx-two"><svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="선수 기록 지도">' + s + '</svg>'
       + '<div style="display:grid;gap:8px;align-content:start"><div class="lx-box"><h4>⭐ 둘 다 높음</h4>' + li(q.both) + '</div><div class="lx-box"><h4>↑ ' + esc(lab[PM.y]) + ' 쪽</h4>' + li(q.y) + '</div><div class="lx-box"><h4>' + esc(lab[PM.x]) + ' 쪽 →</h4>' + li(q.x) + '</div></div></div></div>'
       + '<p class="lx-note">우리 선수만 · 다른 팀 선수는 FM이 세부 기록을 주지 않아요</p>', 'lx-pm wide');
   }
@@ -174,10 +185,14 @@
     var t = e.target, d = H.state.data; if (!d || !t.getAttribute) return;
     if (t.getAttribute('data-lxn')) { XN = +t.value || 5; swap('.lx-xg', xg(d)); }
     else if (t.getAttribute('data-lxpm')) { PM[t.getAttribute('data-lxpm')] = t.value; swap('.lx-pm', pmap(d)); }
+    else if (t.hasAttribute('data-lxmin')) { PM.min = +t.value || 0; swap('.lx-pm', pmap(d)); }   // dl-map-v1: redraw once on release
   });
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-lxmin')) return; var o = t.parentNode && t.parentNode.querySelector('[data-lxminv]'); if (o) o.textContent = t.value + '분+'; });
   document.addEventListener('click', function (e) {
     var b, d = H.state.data; if (!d || !e.target.closest) return;
     if ((b = e.target.closest('[data-lxpos]'))) { PM.pos = b.getAttribute('data-lxpos'); swap('.lx-pm', pmap(d)); }
+    else if ((b = e.target.closest('[data-lxunit]'))) { PM.unit = b.getAttribute('data-lxunit'); swap('.lx-pm', pmap(d)); }
+    else if (e.target.closest('[data-lxminauto]')) { PM.min = 0; swap('.lx-pm', pmap(d)); }
     else if ((b = e.target.closest('[data-lxpair]'))) { var p = b.getAttribute('data-lxpair').split(','); PM.x = p[0]; PM.y = p[1]; swap('.lx-pm', pmap(d)); }
     else if ((b = e.target.closest('[data-lxlr]'))) { LR.t = b.getAttribute('data-lxlr'); swap('.lx-lr', lrank(d)); }
   });

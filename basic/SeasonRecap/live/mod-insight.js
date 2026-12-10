@@ -16,7 +16,7 @@
   var mny = function (v) { try { var C = window.YG_CT && window.YG_CT(); if (C && C.moneyRaw) return C.moneyRaw(H.state && H.state.data, v); } catch (e) { } return '£' + Math.round(v / 1000) + 'K'; };
   var RES = { W: '승', D: '무', L: '패' };
 
-  var CSS = '.in-c{font-variant-numeric:tabular-nums}.in-c small.in-s{color:var(--faint);font-size:11.5px}'
+  var CSS = '.in-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px;max-width:760px}.in-kp>div{border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0}.in-kp span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.in-kp b{display:block;font-size:18px;font-variant-numeric:tabular-nums;color:var(--ink)}.in-kp small{display:block;font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.in-c{font-variant-numeric:tabular-nums}.in-c small.in-s{color:var(--faint);font-size:11.5px}'
     + '.in-chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.in-chips button{font:inherit;font-size:12px;font-weight:650;padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}.in-chips button.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}'
     + '.in-svg{width:100%;height:auto;display:block}.in-svg text{fill:var(--faint);font-size:11px}.in-svg .gl{stroke:var(--line);stroke-width:1}.in-svg .dm{stroke:var(--panel);stroke-width:1.5}'
     + '.in-svg text.dl{fill:var(--ink);font-weight:700;font-size:11px}'
@@ -281,10 +281,13 @@
     var tot = ws.reduce(function (a, b) { return a + b; }, 0), ew = exp.reduce(function (a, b) { return a + b.w; }, 0);
     var li = function (L, tag) { return L.slice(0, 4).map(function (o) { return '<div class="in-row" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><b>' + esc(H.cleanName(o.p.name)) + '</b><small>' + mny(o.w) + ' · 출전 ' + Math.round(o.sh * 100) + '% · ' + (o.r ? o.r.toFixed(2) : '–') + '</small>' + tag(o) + '</div>'; }).join(''); };
     var yr = function (c) { return String(c || '').slice(0, 4); };
-    return '<div class="card in-c in-wrap"><h3>🗺 주급 × 활약 지도<small>가로 주급 · 세로 평균 평점 · 원 크기 = 출전 시간 · 점선 = 팀 중간값</small></h3><div class="in-map"><svg class="in-svg" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="주급 효율 지도">' + s + '</svg>'
+    // dl-wage-v1 (jacob 12-10 데이터랩 꾸러미 ⑤): one line on top — the 11 who play most vs the men who hardly play (same P, same mny)
+    var byMin = P.slice().sort(function (a, b) { return b.sh - a.sh; }), t11 = byMin.slice(0, 11).reduce(function (a, o) { return a + o.w; }, 0), idle = P.filter(function (o) { return o.sh < 0.1; }), iw = idle.reduce(function (a, o) { return a + o.w; }, 0);
+    var kp = '<div class="in-kp"><div><span>많이 뛴 11명</span><b>' + (tot ? Math.round(t11 / tot * 100) : 0) + '%</b><small>주급 중</small></div><div><span>거의 안 뛴 ' + idle.length + '명</span><b>' + mny(iw) + '</b><small>출전 10% 미만 · 주급의 ' + (tot ? Math.round(iw / tot * 100) : 0) + '%</small></div><div><span>💸 비싼 벤치 ' + exp.length + '명</span><b>' + (tot ? Math.round(ew / tot * 100) : 0) + '%</b><small>주급 중</small></div></div>';
+    return '<div class="card in-c in-wrap"><h3>🗺 주급 × 활약 지도<small>가로 주급 · 세로 평균 평점 · 원 크기 = 출전 시간 · 점선 = 팀 중간값</small></h3>' + kp + '<div class="in-map"><svg class="in-svg" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="주급 효율 지도">' + s + '</svg>'
       + '<div style="display:grid;gap:10px;align-content:start"><div class="in-box"><h4>💸 비싼 벤치 <small>주급 상위 절반 · 출전 40% 미만</small></h4>' + (exp.length ? li(exp, function (o) { return '<span class="in-bd y">' + (o.p.contract ? '~' + yr(o.p.contract) : '') + '</span>'; }) : '<p class="in-note">없어요. 주급이 뛰는 선수에게 가고 있어요.</p>') + '</div>'
       + '<div class="in-box"><h4>💎 가성비 <small>주급 하위 절반 · 평점 팀 중간 이상</small></h4>' + (val.length ? li(val, function (o) { var dd = o.p.contract ? dayDiff(d.gameDate, o.p.contract) : null; return dd != null && dd < 400 ? '<span class="in-bd g">재계약</span>' : ''; }) : '<p class="in-note">아직 없어요.</p>') + '</div>'
-      + '<p class="in-note">주급의 <b>' + (tot ? Math.round(ew / tot * 100) : 0) + '%</b>가 비싼 벤치 ' + exp.length + '명에게 가요 · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
+      + '<p class="in-note">점이나 이름을 누르면 선수 정보</p></div></div></div>';
   }
 
   // ═════ 9 상황별 성적표 ═════

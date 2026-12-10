@@ -269,7 +269,7 @@
   function pct(d, p, lab) {
     if (!p || p.keeper) return '';
     var all = H.labPlayers(d), me = all.filter(function (x) { return x.p === p || cleanName(x.p.name) === cleanName(p.name); })[0];
-    if (!me || all.length < 4) return '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>';
+    if (!me || all.length < 4) return '<div class="pd-sec mlb"><h3>팀 내 백분위</h3>' + (Y.gauge ? (!me ? Y.gauge(H.cleanName ? H.cleanName(p.name) + ' 출전 시간' : '출전 시간', p.minutes || 0, 180, '분', '180분 넘게 뛰면 팀 동료들과 비교해 보여 줘요.' + (all.length ? ' 지금 ' + all.length + '명은 벌써 볼 수 있어요.' : '')) : Y.gauge('비교할 동료 (180분+)', all.length, 4, '명', '180분 넘게 뛴 필드 선수가 4명 이상이면 비교할 수 있어요.')) : '<p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p>') + '</div>';   // dl-wait-v1
     var ln = LINE(H.posName(p.pos)), same = all.filter(function (x) { return LINE(H.posName(x.p.pos)) === ln; }), pool = same.length >= 6 ? same : all, poolTxt = same.length >= 6 ? { D: '수비수', M: '미드필더', A: '공격수' }[ln] + ' ' + pool.length + '명' : '필드 선수 ' + pool.length + '명';
     var rows = PM.map(function (m) { var v = me.v[m[0]], pc = pctOf(pool.map(function (x) { return x.v[m[0]]; }), v); return { m: m, v: v, p: pc }; }).filter(function (r) { return r.p != null; });
     var grp = function (g) { var L = rows.filter(function (r) { return r.m[2] === g; }); return L.length ? Math.round(L.reduce(function (s, r) { return s + r.p; }, 0) / L.length) : null; };

@@ -82,7 +82,7 @@
     css(); var A = onoffAll(d), n = cn(p.name), q = A.rows.filter(function (r) { return r.n === n; })[0];
     var head = '<div class="card dp-card"><h3>➕➖ 온·오프 득실<small>90분당 (득점 − 실점) · 이번 시즌 이 클럽 공식전</small></h3>';
     if (!A.T.n) return head + '<p class="empty">골 시간까지 남은 경기가 아직 없어요. 경기 중에 야고비를 켜 두면 다음 경기부터 쌓여요.</p></div>';
-    if (!q || !ooEnough(q)) return head + '<p class="empty">' + esc(ln(p.name)) + ' 선수는 아직 ' + (q ? Math.round(q.min) + '분' : '기록이 없어요') + (q ? ' 뛰었어요. 270분 넘게 뛰면 나와요.' : '.') + '</p></div>';
+    if (!q || !ooEnough(q)) return head + (Y.gauge ? Y.gauge(ln(p.name) + ' 출전 시간 (골 시간이 남은 경기)', q ? Math.round(q.min) : 0, 270, '분', '270분 넘게 뛰면 그가 뛸 때와 빠질 때의 득실을 나눠 보여 줘요.' + (A.rows.filter(ooEnough).length ? ' 지금 ' + A.rows.filter(ooEnough).length + '명은 볼 수 있어요.' : '')) : '<p class="empty">' + esc(ln(p.name)) + ' 선수는 아직 ' + (q ? Math.round(q.min) + '분' : '기록이 없어요') + (q ? ' 뛰었어요. 270분 넘게 뛰면 나와요.' : '.') + '</p>') + '</div>';   // dl-wait-v1
     var rank = A.rows.filter(ooEnough).sort(function (a, b) { return b.diff - a.diff; }), at = rank.indexOf(q) + 1;
     var mx = Math.max(1, Math.abs(q.on), Math.abs(q.off || 0));
     var bar = function (v, lab, cls) { var w = Math.round(Math.abs(v) / mx * 50); return '<div class="dp-oo"><span>' + lab + '</span><div class="dp-oob"><i class="' + (v >= 0 ? 'pos' : 'neg') + ' ' + cls + '" style="width:' + w + '%;' + (v >= 0 ? 'left:50%' : 'right:50%') + '"></i><u></u></div><b class="' + (v >= 0 ? 'pos' : 'neg') + '">' + f1(v) + '</b></div>'; };
