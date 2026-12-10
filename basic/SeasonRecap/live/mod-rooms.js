@@ -19,7 +19,7 @@
     { k: 'rec', n: '기록실', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '명예의 전당', 0, [['trophy', '🏆 트로피 · 레전드'], ['recap', '🎬 시즌 리캡'], ['diary', '📓 다이어리']]], ['@report', '시즌 결산']] },
     // side-6-v1 (ideas8 #2): the old LIVE / 시즌 결산 buttons are gone in 6 — 시즌 결산 is 기록실's last tab (first once the season is over),
     //   LIVE = 매치센터's red dot. So the side menu is exactly the six rooms.
-    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문'], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '목표 · 업적', 0, [['ach', '🎯 목표 · 업적'], ['yach', '🪙 Y코인 업적']]], ['shop', '상점']] }
+    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '목표 · 업적', 0, [['ach', '🎯 목표 · 업적'], ['yach', '🪙 Y코인 업적']]], ['shop', '상점']] }
   ];
   function mem(t) { return t[3] || [t]; }
   function flat(r) { var o = []; r.tabs.forEach(function (t) { mem(t).forEach(function (m) { o.push(m); }); }); return o; }
