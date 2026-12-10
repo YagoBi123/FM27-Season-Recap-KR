@@ -11217,7 +11217,7 @@
     var pct = L.next ? Math.max(3, Math.min(100, (L.xp - L.prev) * 100 / Math.max(1, L.next - L.prev))) : 100, e = S.xp && S.xp[clvPk(c)], log = e && e.l ? e.l.slice(0, 4) : [];
     return '<div class="yc-lvbox"><div class="yc-lvh"><b>' + clvStars(L) + '<span>' + (L.lv >= 5 ? 'MAX' : '레벨 ' + L.lv) + ' · ' + CLV_TIER[L.lv] + '</span></b><em>' + (L.next ? '다음 레벨까지 ' + num(L.next - L.xp) : '최고 레벨') + '</em></div><div class="yc-xpbar"><i style="width:' + pct.toFixed(0) + '%"></i></div>'
       + '<small>경험치 ' + num(L.xp) + ' / 💎 ' + num(L.need[3]) + ' · ' + RAR[L.rar][0] + ' 카드라 💎까지 ' + num(L.need[3]) + (L.n > 1 ? ' · 같은 카드 ' + L.n + '번 (+' + num((L.n - 1) * CLV_DUP) + ')' : '') + '</small>'
-      + (log.length ? '<ul class="yc-xplog">' + log.map(function (x) { return '<li><span>' + esc(ymd(x.d)) + ' vs ' + esc(x.o) + ' ' + esc(state.data ? curSc(state.data, x.d, x.o, x.s) : x.s) + ' · ' + esc(x.w) + '</span><b>+' + x.v + '</b></li>'; }).join('') + '</ul>' : '') + '</div>';
+      + (log.length ? '<ul class="yc-xplog">' + log.map(function (x) { var cs = state.data ? curSc(state.data, x.d, x.o, x.s) : x.s; return '<li><span>' + esc(ymd(x.d)) + ' vs ' + esc(x.o) + ' ' + esc(cs) + ' · ' + esc(cs !== x.s ? '다시 한 경기' : x.w) + '</span><b>+' + x.v + '</b></li>'; }).join('') + '</ul>' : '') + '</div>';
   }
   function clvUpsHtml(S, ups) {
     if (!ups || !ups.length) return '';

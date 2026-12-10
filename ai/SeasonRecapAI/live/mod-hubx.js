@@ -39,7 +39,12 @@
     var zs = Object.keys(me.zones || {}).filter(function (z) { return z !== 'down' || (me.zones.down || 0) >= 0.03; });
     // the goal that is most in the balance: the zone whose chance is closest to a coin toss
     zs.sort(function (a, b) { var pa = me.zones[a], pb = me.zones[b]; return Math.min(pb, 1 - pb) - Math.min(pa, 1 - pa); });
-    return zs[0] || '';
+    // stake-zone-v1 (PC 197: 20th place showed 우승 0% for all three): a zone at 0 % is never 'in the balance'; when every zone is
+    // settled (0 or 100 %) the one we are in (highest chance, e.g. 강등 99%+) is shown instead of the first 0 % one.
+    var live = zs.filter(function (z) { return (me.zones[z] || 0) >= 0.01; });
+    if (!live.length) return '';
+    var top = live.slice().sort(function (a, b) { return me.zones[b] - me.zones[a]; })[0], z0 = live[0], p0 = me.zones[z0];
+    return p0 > 0.01 && p0 < 0.99 ? z0 : top;
   }
   // stake-slice-v1 (Fable final review 12-09: the first visit to 매치센터 froze 0.28 s, 1.4 s on a PC busy with FM): the three
   //   what-if seasons (이기면 · 비기면 · 지면) ran back to back in one task. Now one per idle slice, so the window keeps answering.
