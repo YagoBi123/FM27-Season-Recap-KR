@@ -584,11 +584,11 @@ namespace SeasonReview
             var raw = p.Get("FullContract.Wage");
             var n = Positive(Number(raw));
             if (n != null) return n;
-            n = Positive(ShownMoney(raw)); if (n != null) { shown = true; return n; }
+            n = Positive(ShownMoney(raw)); if (n != null) { shown = true; return PerWeek(n, raw); }
             var value = p.Get("FullContract.Wage.PropertyValue");
             n = Positive(Number(value));
             if (n != null) return n;
-            n = Positive(ShownMoney(value)); if (n != null) { shown = true; return n; }
+            n = Positive(ShownMoney(value)); if (n != null) { shown = true; return PerWeek(n, value); }
             // 5.24.1 (#147, Birmingham on FM 27.1.1): the wage came as a small record (SI.Bindable.DynamicReference) whose
             // fields the reader copies in as "FullContract.Wage.<Field>"; take the one that names an amount.
             foreach (var kv in p.Values)
@@ -598,10 +598,16 @@ namespace SeasonReview
                 if (field.IndexOf('.') >= 0 || !WageField(field)) continue;
                 n = Positive(Number(kv.Value));
                 if (n != null) return n;
-                n = Positive(ShownMoney(kv.Value)); if (n != null) { shown = true; return n; }
+                n = Positive(ShownMoney(kv.Value)); if (n != null) { shown = true; return PerWeek(n, kv.Value); }
             }
             return null;
         }
+
+        // wage-week-v1 (GitHub #241): a save that shows wages per year hands over "156억 p/a"-style text; the dashboard's
+        // wage is per week, so a yearly amount is divided by 52.
+        private static readonly System.Text.RegularExpressions.Regex AnnualWord = new System.Text.RegularExpressions.Regex(
+            @"연|년|p\.?\s*/?\s*a\b|/\s*y(ea)?r|per\s*year|a\s*year|annum|yearly|annual", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        internal static double? PerWeek(double? n, string raw) => n is double v && raw != null && AnnualWord.IsMatch(raw) ? v / 52 : n;
 
         /// <summary>An amount written the way the game shows money: "1.2억 원", "124.05만 원", "£1.9K", "€6,400 p/w".
         /// Korean units (억 만 천) and K/M/B count; null when there is no number.</summary>

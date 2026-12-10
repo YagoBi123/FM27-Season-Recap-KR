@@ -896,6 +896,7 @@ namespace SeasonReview
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
             public int? starts, wage;
+            public bool? wageShown;   // wage-week-v1
             public double rating;
             public Dictionary<string, int> attrs;
             /// <summary>attr-range-v1: attributes FM shows as a range → [low, high] (masking on); attrs then hold the midpoint.</summary>
@@ -1056,6 +1057,8 @@ namespace SeasonReview
             public int line = -1;
             public int[] stats;
             public string wageText;
+            /// <summary>wage-week-v1: the wage came from FM's display text (already in real units, never 10,000×).</summary>
+            public bool? wageShown;
             /// <summary>v5.0: morale as the game words it, and the best position text.</summary>
             public string morale, bestPos;
             /// <summary>v5.23: natural / secondary positions and feet as FM words them (라인업 북 profile).</summary>
@@ -1425,6 +1428,7 @@ namespace SeasonReview
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
                     joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
                     wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
+                    wageShown = p.WageShown ? true : (bool?)null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
@@ -1793,6 +1797,7 @@ namespace SeasonReview
                 apps = p.Appearances, starts = p.Starts, goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2),
                 contract = Day(p.ContractEnd), wage = PoundWage(p, money) is double w ? (int?)Math.Round(w) : null,
                 wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
+                wageShown = p.WageShown ? true : (bool?)null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
