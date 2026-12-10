@@ -50,7 +50,7 @@
       + '.np2-ear b{font-variant-numeric:tabular-nums}'
       + '.np2-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--uin18, #5b5246);margin:0 0 10px}'
       // ② spotlight
-      + '.np2-pend{margin:0 0 8px;padding:7px 12px;border:1px dashed rgba(0,0,0,.35);background:rgba(255,196,0,.14);font-size:13px;line-height:1.4}.np2-pend b{font-weight:800;margin-right:4px}'
+      + '.np2-pend{margin:0 0 8px;padding:7px 12px;border:1px dashed rgba(0,0,0,.35);background:rgba(var(--uic3_17_2r, 255, 196, 0), .14);font-size:13px;line-height:1.4}.np2-pend b{font-weight:800;margin-right:4px}'
       + '.np2-spot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid rgba(0,0,0,.16);background:rgba(0,0,0,.035);padding:9px 14px;margin:8px 0 14px}'
       + '.np2-sc{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;white-space:nowrap}.np2-sc em{font-style:normal;font-size:24px;font-variant-numeric:tabular-nums;padding:0 2px}'
       + '.np2-sc .logo{width:24px;height:24px;object-fit:contain}'
