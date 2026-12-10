@@ -15600,9 +15600,13 @@
     var chances = trophyChances(d);
     // v5.16.9: the challenges now stand in the cabinet as silhouettes (see trophyCabinet).
     // The cabinet: every trophy won, a copy per win, on lit wooden shelves; empty places wait for the next one
-    html += trophyCabinet(d, shelves, medals, chances);
+    // cab-one-v1 (12-11, the same trophies stood three times on one page): under 6 the cabinet has one switch — 진열장 (all) or 시즌별
+    //   (the 연도별 트로피룸 shelves) — instead of both stacked under each other.
+    var cabYr = v6On() && state.trCab === 'year', yrs = v6On() ? trophyYears(d, shelves, room) : '';
+    if (v6On() && yrs) html += '<div class="segs tr-cabsw"><button type="button" data-trcab="all" class="' + (cabYr ? '' : 'on') + '">🏆 진열장</button><button type="button" data-trcab="year" class="' + (cabYr ? 'on' : '') + '">📅 시즌별</button></div>';
+    html += cabYr ? yrs : trophyCabinet(d, shelves, medals, chances);
     html += safeCard(function () { return memoryShelf(d, medals); }) + safeCard(function () { return seasonStrip(d); });
-    html += trophyYears(d, shelves, room);
+    if (!v6On()) html += trophyYears(d, shelves, room);
     html += safeCard(function () { return museumCard(d); });
     html += '<div class="tr-tools"><button type="button" class="ghost" id="trophyShare">📷 트로피룸 카드 저장</button></div>';
     setView(v, html);
@@ -23292,6 +23296,7 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !state.data) return; var b;
     if ((b = e.target.closest('[data-trtab]'))) { state.trTab = b.getAttribute('data-trtab'); renderTrophy(state.data); return; }
+    if ((b = e.target.closest('[data-trcab]'))) { state.trCab = b.getAttribute('data-trcab'); renderTrophy(state.data); return; }   // cab-one-v1
     if ((b = e.target.closest('[data-chwiki]'))) { try { localStorage.setItem('yagobi.chwiki', b.getAttribute('data-chwiki')); } catch (er) { } renderTrophy(state.data); return; }   // plot-v1
     if (e.target.closest('[data-chmore]')) { state.chMore = !state.chMore; renderTrophy(state.data); }
   });
