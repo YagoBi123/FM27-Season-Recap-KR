@@ -3350,7 +3350,7 @@ html[data-theme="light"] .sc-tot b.warn, html[data-theme="light"] .sc-spot-top s
 .mtc-sb .tm b { font-size: 17px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mtc-crest { width: 40px; height: 40px; object-fit: contain; flex: none; } span.mtc-crest.none { display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--muted); font-weight: 900; }
 .mtc-sb .sc { text-align: center; display: grid; gap: 1px; } .mtc-sb .sc strong { font-size: 34px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mtc-sb .sc i { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; } .mtc-sb .sc i.live { color: var(--bad); animation: mcblink 1.6s infinite; } .mtc-sb .sc u { text-decoration: none; font-size: 11.5px; color: var(--faint); }
+.mtc-sb .sc i { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 700; } .mtc-sb .sc i.live { color: var(--bad); animation: mcblink 1.6s steps(2) infinite; } .mtc-sb .sc u { text-decoration: none; font-size: 11.5px; color: var(--faint); }
 @keyframes mcblink { 50% { opacity: .45; } }
 .mtc-live { border-color: rgba(var(--uic1_13_2r, 229, 96, 79), .5); }
 .mtc-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); gap: 18px; } .mtc-grid.two { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
@@ -5545,8 +5545,9 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 /* speed (v5.17.10): the live dots blink on the graphics card (opacity / transform only) instead of making the
    page restyle 60 times a second during a match (5.6% → 0.5% CPU while idle) */
 #subs .sub-game.live i, .mtc-sb .sc i.live { will-change: opacity; }
-.mtc-lv u { position: relative; box-shadow: none; animation: mcblink 1.4s ease-out infinite; will-change: opacity; }
-.mtc-lv u::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--uic1_13_2, #ff3b30); pointer-events: none; animation: mtcLvR 1.4s ease-out infinite; will-change: transform, opacity; }
+/* anim-step-v1 (경기 중 CPU): the LIVE dots change a few times a second (steps) instead of 60 redraws a second */
+.mtc-lv u { position: relative; box-shadow: none; animation: mcblink 1.4s steps(2) infinite; will-change: opacity; }
+.mtc-lv u::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--uic1_13_2, #ff3b30); pointer-events: none; animation: mtcLvR 1.4s steps(5) infinite; will-change: transform, opacity; }
 @keyframes mtcLvR { 0% { transform: scale(1); opacity: .6; } 70% { transform: scale(2.7); opacity: 0; } 100% { transform: scale(2.7); opacity: 0; } }
 
 

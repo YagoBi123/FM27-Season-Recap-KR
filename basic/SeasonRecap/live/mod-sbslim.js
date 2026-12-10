@@ -339,7 +339,9 @@
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }
     host.classList.toggle('sbh-host', !!H);
-    host.innerHTML = H ? hero(m, opts) : html(m, opts);
+    var hx = H ? hero(m, opts) : html(m, opts);
+    // sb-morph-v1 (경기 중 CPU): the clock moves every second; only what changed is written (the board was rebuilt whole each second)
+    if (Y.morphInto && host.firstChild) Y.morphInto(host, hx); else host.innerHTML = hx;
     var b = host.querySelector(H ? '.sbh-meta .ls' : '.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
     if (H) [].forEach.call(host.querySelectorAll('[data-sbh]'), function (x) { x.onclick = function () { var k = x.getAttribute('data-sbh'), t = k === 'pause' ? document.querySelector('#view-game .gm-pause') : document.getElementById('sbBigT'); if (t) t.click(); }; });
   }
