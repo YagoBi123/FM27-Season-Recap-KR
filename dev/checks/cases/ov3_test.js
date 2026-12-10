@@ -40,7 +40,7 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('R1', R.r1 && R.r1.kind === 'red' && R.r1.ours === false && R.r1.n === 10 && R.r1.rest === 18 && /Cooper/.test(R.r1.who) && R.r1.team === '밀월', '상대 퇴장을 잡음: ' + JSON.stringify(R.r1));
   ok('R1b', /🟥 퇴장 · 밀월 10명/.test(R.h1) && /수적 우세/.test(R.h1) && /남은 18분/.test(R.h1) && !/class="gs bad"/.test(R.h1), '띠 글: ' + R.h1.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
   ok('R1c', R.busy1 === true, '띠가 떠 있는 동안 비서는 기다림');
-  ok('R2', R.r2 && R.r2.ours === true && R.r2.n === 10 && /Montgomery/.test(R.r2.who) && /class="gs bad"/.test(R.h2) && /수적 열세/.test(R.h2), '우리 퇴장은 빨간 띠 · 수적 열세');
+  ok('R2', R.r2 && R.r2.ours === true && R.r2.n === 10 && /Montgomery/.test(R.r2.who) && /class="gs gl gx bad"/.test(R.h2) && /수적 열세/.test(R.h2), '우리 퇴장은 빨간 띠 · 수적 열세 (red-label-v1: 골 띠와 같은 라벨 모양)');
   ok('C1', R.cat === 'sub,sub,gear,gear,gear,opp,flow,,', '할 일 꼬리표 분류: ' + R.cat);
   ok('C2', R.catK === 'flow,,sub,', '흐름 주의는 흐름 꼬리표, 골 · 모르는 값은 꼬리표 없음: ' + R.catK);
   ok('D1', R.strip === false && R.strip2 === true, '채팅 위 숫자 줄: 기본 끔, 고른 사람은 그대로');

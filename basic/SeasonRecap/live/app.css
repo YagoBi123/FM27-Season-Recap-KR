@@ -11898,3 +11898,28 @@ html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h
 .mx-ga i b { font: inherit; }
 
 .tfp-c i{font-style:normal;color:var(--muted);margin-left:6px;font-size:11px;opacity:.8}.tfp-c i:hover{color:var(--ink);opacity:1}
+
+/* ov-up6 (jacob 12-11 00:34 KST "채팅이랑 비서말이랑 상단 뜨는 정보도 더 업그레이드 · 내용이나 디자인이나 모든 곳에서") */
+/* goal-ctx-v1: what makes this goal special, as a small gold tag after the scorer */
+.gs.gl .gctx{display:inline-block;margin-left:2px;padding:0 6px;border-radius:4px;background:var(--uic3_16_1, #f4b324);color:#1b1208;font-size:.86em;font-weight:900;line-height:1.35;vertical-align:1px}
+.gs.gl.bad .gctx{background:rgba(255,255,255,.2);color:#fff}
+/* red-label-v1: the sending-off strip = the goal strip's label look, minute over RED CARD, a red card mark */
+.gsroot.gt-on .gs.gl.gx:not(.gs-live){background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),var(--uin8, #1e0f1a)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 5px 0 0 var(--uic1_13_2, #ef4444)!important}
+.gsroot.gt-on .gs.gl.gx:not(.gs-live) .min::after{content:"RED CARD";letter-spacing:.6px;color:var(--uic1_13_2, #ef4444)}
+.gsroot.gt-on .gs.gl.gx.bad:not(.gs-live) .min::after{color:#ff8a8a}
+/* xg-race-v1: the two step lines (ours gold, theirs grey) with the goals as dots; 45' as a faint line; club names under it */
+.gt .gt-xr{display:flex;flex-direction:column;gap:2px;min-width:150px}
+.gt .gt-xr svg{display:block;overflow:visible}
+.gt .gt-xr polyline{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.gt .gt-xr polyline.u{stroke:var(--ga, #f2c14e)}.gt .gt-xr polyline.t{stroke:#9aa3b5;stroke-width:1.8}
+.gt .gt-xr circle.u{fill:var(--ga, #f2c14e);stroke:#1e0f1a;stroke-width:1.5}.gt .gt-xr circle.t{fill:#e6e8ee;stroke:#1e0f1a;stroke-width:1.5}
+.gt .gt-xr line.m{stroke:rgba(255,255,255,.16);stroke-width:1;stroke-dasharray:2 3}
+.gt .gt-xl{display:flex;justify-content:space-between;font-size:12px;line-height:1.1;font-style:normal}.gt .gt-xl b{color:var(--ga, #f2c14e);font-weight:800}.gt .gt-xl i{font-style:normal;color:#b8bfcc;font-weight:700}
+.gt .gt-xl b::before,.gt .gt-xl i::before{content:"";display:inline-block;width:10px;height:2px;margin-right:4px;vertical-align:3px;background:currentColor}
+/* co-head-v1: 비서 line = headline + reason; the kind chip in its own colour */
+.ovf-pin p .op-hl{font-weight:800;color:#fff}
+.ovf-pin p .op-rs{font-weight:500;color:var(--uin33, #c3cad8)}
+.ovf-pin .op-h .op-cat.c-sub{background:#8a5a00;color:#fff3d6}.ovf-pin .op-h .op-cat.c-gear{background:#23508f;color:#e4eeff}.ovf-pin .op-h .op-cat.c-opp{background:#5b3a8c;color:#efe5ff}.ovf-pin .op-h .op-cat.c-flow{background:#1f6b45;color:#ddffe9}.ovf-pin .op-h .op-cat.c-around{background:#1d6470;color:#dcfbff}
+.cap-bd p .op-hl{font-weight:800}.cap-bd p .op-rs{font-weight:500;opacity:.86}
+/* vs-fit-v1: numbers and arrows in a card's picture never break over two lines */
+.gt .gt-g .nx-big,.gt .gt-g .nx-up{white-space:nowrap}

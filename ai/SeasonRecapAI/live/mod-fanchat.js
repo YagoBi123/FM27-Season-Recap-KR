@@ -298,6 +298,13 @@
     add('troll', { appLo: ['지지율 바닥 뚫겠네 ㅋㅋ'] });
     add('stat', { award: ['{p} 기록이 증명함'] });
     add('youth', { debut: ['{p} 드디어 나온다 ㅠ', '{p} 데뷔전 화이팅'], kid: ['{p} {n}살 실화냐', '{p} 쑥쑥 커라'] });
+    /* fc-around-v1 (ov-up6): a goal at another ground that matters to us (a team within three places, or the leader). {n} = that club */
+    add('jjin', { osGood: ['{n} 실점 ㅋㅋㅋ', '{n} 먹혔다!!', '다른 구장 소식 좋다', '순위표 보는 맛 ㅋㅋ'], osBad: ['{n} 골 넣었네 ㅡㅡ', '{n} 왜 이기냐 ㅠ', '우리만 이기면 됨', '남 신경 쓰지 말자'] });
+    add('crowd', { osGood: ['{n} 지고 있대 ㅋㅋ', '오 {n} 실점', '다른 경기장 굿굿'], osBad: ['{n} 득점 ㄷㄷ', '{n} 따라온다', '저쪽도 이기고 있음'] });
+    add('stat', { osGood: ['{n} 실점, 순위 계산 다시', '이대로면 순위 오름'], osBad: ['{n} 득점, 순위 변동 각'] });
+    add('old', { osGood: ['라디오로 들었는데 {n} 실점'], osBad: ['{n} 득점이란다 ㅠ'] });
+    add('joke', { osGood: ['{n} 키퍼 고맙다 ㅋㅋ'], osBad: ['{n} 오늘따라 왜 저래'] });
+    add('rival', { osGood: ['남의 경기 보고 웃냐 ㅋㅋ'] });
   })();
   function fanPulse(d, s) { var r = (d && d.recent || []).slice(0, 5), v = 50, w = [10, 8, 6, 5, 4]; r.forEach(function (g, i) { var x = g && g.res; v += x === 'W' ? w[i] : x === 'L' ? -w[i] : 0; }); if (s && s.min > 0) v += Math.max(-12, Math.min(12, ((+s.us || 0) - (+s.ts || 0)) * 5)); return Math.max(6, Math.min(97, Math.round(v))); }
   function awardNews(d) { try { var gd = Date.parse(String(d.gameDate || '').slice(0, 10)); if (!gd) return null; var cn = function (x) { x = String(x || ''); try { if (Y.cleanName) x = Y.cleanName(x); } catch (e) { } return x; }, sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[cn(p.name)] = 1; });
@@ -642,6 +649,15 @@
     try { if (!C.seen.sched && s.min >= 58 && s.min <= 72 && Y.coachNextGame) { var ngF = Y.coachNextGame(d, m); C.seen.sched = 1; if (ngF && ngF.opp && ngF.dd >= 1 && ngF.dd <= 4) burst('sched', { n: ngF.dd, p: Y.cleanName ? Y.cleanName(ngF.opp) : ngF.opp }, rint(2, 3), 6000); }
       if (!C.seen.nosub && s.min >= 70 && s.min <= 80 && !s.paused) { C.seen.nosub = 1; if (!s.men.some(function (p) { return p && (p.on > 0 || p._cameOn === true); }) && s.men.filter(function (p) { return p && p.name; }).length === 11) burst('nosub', {}, rint(2, 3), 6000); }
       if (!C.seen.rank && s.min >= 76 && s.min <= 88 && Y.flPlace && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)) { C.seen.rank = 1; var plF = Y.flPlace(d, m, mh, s.us, s.ts); if (plF && plF.pos) burst('rank', { n: plF.pos }, rint(2, 3), 6000); } } catch (eP) { }
+    /* fc-around-v1 (ov-up6): fans keep an eye on the other grounds. A goal in a league game of a team within three places of us (or the leader)
+       gets a 📡 line from the moderator and a few fans who cheer or worry; at most five a match, four game minutes apart. Reads FM's own scores list */
+    try { if (Y.mcLeagueMatch && Y.mcLeagueMatch(d, m) && s.min >= 1) { var TBo = {}, myo = null, OS = C.os || (C.os = {}), os0 = !C.osInit; C.osInit = 1;
+      (d.table || []).forEach(function (r, i) { if (r && r.team) { TBo[r.team] = r.pos != null && r.pos !== '' ? +r.pos : i + 1; if (r.mine) myo = TBo[r.team]; } });
+      ((d.liveMatch && d.liveMatch.scores) || []).forEach(function (x) { if (!x || x.mine || !x.home || !x.away || x.hs == null || x.hs === '') return; var k = x.home + '|' + x.away, h = +x.hs || 0, a = +x['as'] || 0, o = OS[k]; OS[k] = [h, a]; if (os0 || !o || h + a <= o[0] + o[1]) return;
+        var hs = h > o[0], sc = hs ? x.home : x.away, cd = hs ? x.away : x.home, ps = TBo[sc], pc = TBo[cd], near = function (p) { return myo != null && p != null && p !== myo && (Math.abs(p - myo) <= 3 || p === 1); };
+        if (!near(ps) && !near(pc)) return; if ((C.osN || 0) >= 5 || s.min - (C.osAt == null ? -99 : C.osAt) < 4) return; C.osN = (C.osN || 0) + 1; C.osAt = s.min;
+        sys('mod', '📡 다른 경기장 · ' + shortName(x.home) + ' ' + h + '-' + a + ' ' + shortName(x.away), {}, 400);
+        if (near(ps)) burst('osBad', { n: shortName(sc) }, rint(2, 3), 5000); else burst('osGood', { n: shortName(cd) }, rint(2, 3), 5000); }); } } catch (eO) { }
     if (!C.seen.late && s.min >= 80 && Math.abs(lead) <= 1) { C.seen.late = 1; burst('late', {}, rint(4, 6), 8000); if (chance(0.6)) staffSay('bj', 'late', {}, 3000); }
     if (s.poss != null && s.min >= 20) {
       var half = s.min > 45 ? 2 : 1;
