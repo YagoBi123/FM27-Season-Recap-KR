@@ -162,11 +162,14 @@
     };
     var side = function (s) { return /^L/.test(s.k) ? 0 : /^R/.test(s.k) ? 2 : 1; };
     var R = {}; out.forEach(function (s) { s.row = row(s); (R[s.row] = R[s.row] || []).push(s); });
+    // pivot-v1 (jacob 12-10 '포메이션 이상' on Bradford's 4-2-3-1 = CDM 1 + CM 1 + CAM 1): one CDM and one CM each alone in their row read
+    // as 4-1-1-1-3 down the middle; they are the double pivot, side by side in one row (as 베스트 11 draws them)
+    if (N.CDM === 1 && N.CM === 1 && R[3] && R[2] && R[3].length === 1 && R[2].length === 1) { R[3].push(R[2][0]); R[2][0].row = 3; delete R[2]; }
     Object.keys(R).forEach(function (r) { var L = R[r].sort(function (a, b) { return side(a) - side(b) || (a.k === 'CDM' ? 0 : a.k === 'CM' ? 1 : 2) - (b.k === 'CDM' ? 0 : b.k === 'CM' ? 1 : 2) || a.i - b.i; });
-      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; }); });
+      L.forEach(function (s, i) { s.x = L.length === 1 ? 50 : 10 + i * (80 / (L.length - 1)); if (L.length === 2) s.x = i ? 69 : 31; if (L.length === 3) s.x = [17, 50, 83][i]; if (L.length === 4) s.x = [12.5, 37.5, 62.5, 87.5][i]; }); });   // pivot-v1: four across keep a margin at the touchlines
     // rows in use spread evenly from top to bottom (a 4-2-3-1 has no empty band where a midfield row would be)
     var used = Object.keys(R).map(Number).sort(function (a, b) { return a - b; }), Y0 = {};
-    used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 8 + i * (83 / (used.length - 1)); });
+    used.forEach(function (r, i) { Y0[r] = used.length === 1 ? 50 : 10 + i * (80 / (used.length - 1)); });
     out.forEach(function (s) { s.y = Y0[s.row]; });
     return out;
   }
