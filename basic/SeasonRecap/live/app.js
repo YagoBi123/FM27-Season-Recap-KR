@@ -13420,8 +13420,8 @@
       html += dkMinutesHtml(d);
     } else {
       // 📒 이적 장부 (mod-ledger.js): 영입 · 방출 · 임대 · 놓친 후보 in one list, 그때 vs 1년 뒤 on the right
-      html += modPiece('ledger', 'page', [d, tab === 'loan' ? 'loan' : null]);
-      var stk = safeCard(function () { return stocksCard(d); }); if (stk) html += stk;
+      var stk = safeCard(function () { return stocksCard(d); });   // lg-tidy-v1: 선수 주가 rides in the ledger's right column
+      html += modPiece('ledger', 'page', [d, tab === 'loan' ? 'loan' : null, stk || '']);
     }
     setView(v, html);
   }
