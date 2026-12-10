@@ -43,6 +43,8 @@
     'body.v6 .fmt-n span{display:inline-flex;align-items:center;gap:5px}body.v6 .fmt-n i{display:inline-block;width:3px;height:11px;border-radius:2px}',
     'body.v6 .fmt-n b{color:var(--ink)}body.v6 .fmt-n .r{margin-left:auto}',
     'body.v6 :is(.fmt-fx,.fmt-rs) td.tm{width:34%}',
+    '.fmt-one tr.fx-mon td{padding:7px 8px 5px;font-size:12px;font-weight:800;color:var(--acc);background:var(--soft);border-top:1px solid var(--line)}.fmt-one tr.fx-past td{opacity:.9}.fmt-one tr.fx-next td{background:color-mix(in srgb,var(--acc) 10%,transparent);font-weight:700}',
+    '.fx-rk{display:inline-block;margin-left:7px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;background:var(--soft);color:var(--muted);vertical-align:1px}.fx-when{font-size:12px;color:var(--muted)}.fmt-one tr.fx-next .fx-when{color:var(--acc);font-weight:800}.fx-tight{color:var(--warn,var(--uic2_15_2, #f59e0b));font-weight:700}',
     'body.v6 .fmt-h{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 2px}'
   ].join('\n');
   function css() { if (document.getElementById('fmtab-css')) return; var s = document.createElement('style'); s.id = 'fmtab-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -137,7 +139,25 @@
       return { win: a[0], draw: a[1], loss: a[2] };
     } catch (e) { return null; }
   }
+  // fx-one-v1 (jacob 12-10 시안 C 'FM 일정표+', 6.0.1): 매치센터 › 일정 · 리포트 gets one table like FM's schedule: the last 3 results then the
+  //   coming games, grouped by month, opponent's league place beside the name, days between games (≤3 days flagged). Numbers from d.recent / d.next / d.table only.
+  function rankOf(d, team) { var r = (d.table || []).filter(function (x) { return x.team === team; })[0]; return r ? r.pos : null; }
+  function dnum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; }
+  function fxOne(d, o) {
+    var past = (d.recent || []).slice(0, 3).reverse(), nx = (d.next || []).slice(0, o.limit || 6); if (!past.length && !nx.length) return '';
+    var today = dnum(d.gameDate), prev = null, mon = '', h = '<table class="fmt fmt-fx fmt-one"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th><th class="l">결과 · 간격</th><th class="l">메모</th></tr></thead><tbody>';
+    var monRow = function (s) { var m = /^\d{4}-(\d{2})/.exec(String(s || '')), k = m ? +m[1] + '월' : ''; if (k && k !== mon) { mon = k; h += '<tr class="fx-mon"><td class="l" colspan="6">' + k + '</td></tr>'; } };
+    var rk = function (t) { var r = rankOf(d, t); return r ? '<span class="fx-rk">' + r + '위</span>' : ''; };
+    past.forEach(function (g) { monRow(g.date); prev = dnum(g.date); var c = g.res === 'W' ? 'var(--win)' : g.res === 'L' ? 'var(--loss)' : 'var(--draw)';
+      h += '<tr class="fx-past"><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + cr(g.logo != null ? g.logo : logoOf(d, g.opp), g.opp) + esc(g.opp) + '</td><td class="l">' + (g.home ? '홈' : '원정') + '</td><td class="rs l"><b style="background:' + c + '">' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + ' ' + g.gf + '-' + g.ga + '</b></td><td class="l" style="color:var(--faint)">지난 경기</td></tr>'; });
+    nx.forEach(function (f, i) { monRow(f.date); var t = dnum(f.date), gap = prev != null && t != null ? t - prev : null, dd = today != null && t != null ? t - today : null, mt = (f.meetings || [])[0];
+      var when = i === 0 && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : gap != null ? gap + '일 뒤' : '';
+      var memo = [mt ? '맞대결 <b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> ' + md(mt.date) : '', gap != null && gap <= 3 && i > 0 ? '<span class="fx-tight">⚠ ' + gap + '일 만에 또 경기</span>' : ''].filter(Boolean).join(' · ');
+      h += '<tr' + (i === 0 ? ' class="fx-next"' : '') + '><td class="l"' + (i ? ' style="color:var(--muted)"' : '') + '>' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, f.opp), f.opp) + esc(f.opp) + (f.league !== false ? rk(f.opp) : '') + '</td><td class="l">' + (f.home ? '홈' : '원정') + '</td><td class="l"><span class="fx-when">' + when + '</span></td><td class="l" style="font-size:12px">' + (memo || '<span style="color:var(--faint)">–</span>') + '</td></tr>'; prev = t; });
+    return h + '</tbody></table>';
+  }
   function fixtures(d, o) {
+    if (o.one) return fxOne(d, o);
     var lim = o.limit || 8, nx = (d.next || []).slice(0, lim), rc = (d.recent || []).slice(0, lim), h = '';
     if (nx.length) {
       var anyOdds = nx.some(function (f) { return !!odds(d, f); });
