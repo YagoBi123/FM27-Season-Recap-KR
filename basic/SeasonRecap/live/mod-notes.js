@@ -301,6 +301,7 @@
   function badge(d) {
     var b = document.getElementById('wnBtn'); if (!b) return;
     var n = pending(d), i = b.querySelector('.pn-badge');
+    var mb = document.getElementById('v6moreb'); if (mb) { mb.classList.toggle('pn-dot', !!n); mb.title = n ? '나머지 버튼 · 📋 새 패치 노트 ' + n : '나머지 버튼'; }   // tb-more-v1: 패치 노트 lives under ⋯ in 6
     if (!n) { if (i) i.remove(); return; }
     if (!i) { i = document.createElement('i'); i.className = 'pn-badge'; b.appendChild(i); }
     i.textContent = n;
