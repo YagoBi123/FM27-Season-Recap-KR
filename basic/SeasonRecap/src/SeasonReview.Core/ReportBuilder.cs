@@ -176,7 +176,7 @@ namespace SeasonReview
 
             section.Add(new Subheading { Text = _s.Get("summary.expectations") });
             if (_d.Unavailable.Contains("objectives") || _d.Objectives.Count == 0)
-                section.Add(new Note { Text = _s.Get("common.unavailable") });
+                section.Add(new Note { Text = UnavailableText("objectives") });
             else
             {
                 var table = new Table { Headers = new[] { _s.Get("summary.objective"), _s.Get("summary.verdict") } };
@@ -209,7 +209,7 @@ namespace SeasonReview
         {
             section.Add(new Subheading { Text = _s.Get("summary.cups") });
             if (_d.Unavailable.Contains("matches"))
-                section.Add(new Note { Text = _s.Get("common.unavailable") });
+                section.Add(new Note { Text = UnavailableText("matches") });
             else if (_d.Cups.Count == 0)
                 section.Add(new Paragraph { Text = _s.Get("summary.cups.none") });
             else
@@ -554,9 +554,13 @@ namespace SeasonReview
         private bool Unavailable(ReportSection section, string dataSection)
         {
             if (!_d.Unavailable.Contains(dataSection)) return false;
-            section.Add(new Note { Text = _s.Get("common.unavailable") });
+            section.Add(new Note { Text = UnavailableText(dataSection) });
             return true;
         }
+
+        // na-why-v1 (jacob 12-10 "에러들도 많은거같은데?"): a page the game has not filled yet says when it fills, not "could not read".
+        private string UnavailableText(string dataSection) =>
+            _s.Has("common.unavailable." + dataSection) ? _s.Get("common.unavailable." + dataSection) : _s.Get("common.unavailable");
 
         private void Confidence(ReportSection section, string titleKey, Confidence c)
         {

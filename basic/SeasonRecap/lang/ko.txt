@@ -23,6 +23,15 @@ plural.day.one = {n}일
 plural.day.other = {n}일
 
 common.unavailable = 게임에서 이 항목을 읽을 수 없습니다.
+common.unavailable.summary = 이번 시즌 기본 정보를 아직 못 받았어요. FM에서 하루 진행한 뒤 다시 열어 주세요.
+common.unavailable.league = 리그 순위표가 아직 비어 있어요. 리그 경기를 치르면 여기에 쌓여요.
+common.unavailable.matches = 경기 기록이 아직 없어요. 공식 경기를 치르면 여기에 쌓여요.
+common.unavailable.players = 선수 기록이 아직 없어요. 공식 경기를 치르면 여기에 쌓여요.
+common.unavailable.transfers = 이번 시즌 이적 기록을 아직 못 받았어요. 이적시장에서 거래가 생기면 여기에 쌓여요.
+common.unavailable.finances = 재정 기록이 아직 없어요. 게임 안 재정 화면에 이번 시즌 내역이 생기면 보여요.
+common.unavailable.injuries = 이번 시즌 부상 기록이 아직 없어요.
+common.unavailable.confidence = 이사회·팬 평가가 아직 나오지 않았어요. 게임에서 첫 평가가 나오면 보여요.
+common.unavailable.objectives = 이번 시즌 이사회 목표를 아직 못 받았어요. 시즌이 시작되면 보여요.
 common.unknown = 확인 불가
 common.none = 없음
 common.home = 홈

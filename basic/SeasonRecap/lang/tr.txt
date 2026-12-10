@@ -33,6 +33,15 @@ plural.day.one = {n} gün
 plural.day.other = {n} gün
 
 common.unavailable = Veri alınamadı.
+common.unavailable.summary = Sezon bilgileri henüz gelmedi. FM'de bir gün ilerleyip yeniden açın.
+common.unavailable.league = Lig tablosu henüz boş. Lig maçları oynandıkça dolar.
+common.unavailable.matches = Henüz maç yok. Resmi maçlar oynandıkça burada görünür.
+common.unavailable.players = Henüz oyuncu kaydı yok. Resmi maçlar oynandıkça burada görünür.
+common.unavailable.transfers = Bu sezon için henüz transfer kaydı yok. Transferler oldukça burada görünür.
+common.unavailable.finances = Henüz mali kayıt yok. Oyundaki finans ekranında bu sezonun verileri oluşunca görünür.
+common.unavailable.injuries = Bu sezon henüz sakatlık yok.
+common.unavailable.confidence = Henüz yönetim veya taraftar değerlendirmesi yok. Oyundaki ilk değerlendirmeden sonra görünür.
+common.unavailable.objectives = Henüz yönetim hedefi yok. Sezon başlayınca görünür.
 common.unknown = bilinmiyor
 common.none = Yok.
 common.home = iç saha

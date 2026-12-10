@@ -175,7 +175,7 @@ namespace SeasonReview
                 int members = _doc.Sections.Count(s => s.TabGroup == section.TabGroup);
                 string label = members > 1 && section.TabGroup < _doc.TabGroupNames.Count && !string.IsNullOrEmpty(_doc.TabGroupNames[section.TabGroup])
                     ? _doc.TabGroupNames[section.TabGroup] : section.TabLabel ?? section.Title;
-                Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), section.TabGroup);
+                Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), GroupIcon(section.TabGroup));
             }
             h.AppendLine("</nav>");
             h.Append("<nav class=\"wrap subtabs\" aria-label=\"").Append(E(_doc.SectionMenu)).AppendLine("\">");
@@ -722,6 +722,11 @@ namespace SeasonReview
             Art(h, image, image.FeatherTrophyEdges ? classes + " trophy-photo" : classes);
             h.AppendLine("</span>");
         }
+
+        // tab-ico-v1: the masks are drawn for the old 11 tabs (cover, now, wrapped, competitions, players, cards, transfers &
+        // finances, club & fans, career, achievements, next); the six tabs since tabs6-v1 pick the matching one.
+        internal static readonly int[] GroupIcons = { 0, 3, 4, 6, 7, 8 };
+        internal static int GroupIcon(int group) => group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;
 
         private static void Link(StringBuilder h, ReportSection target, string label, string css = null, int iconGroup = -1)
         {
