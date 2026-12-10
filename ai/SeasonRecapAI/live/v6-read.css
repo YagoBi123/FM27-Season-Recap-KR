@@ -920,6 +920,7 @@
 .ph-sp small,
 .ph-sp>em small,
 .ph-wp small,
+.ph-wp>em small,
 .pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
@@ -998,8 +999,8 @@
 .ra-tut-s small,
 .rb,
 .rc2-row u,
-.rivalposts span,
-.rm-ax { font-size: 12px }
+.rivalposts span { font-size: 12px }
+.rm-ax,
 .rm-dot > b,
 .rm-dot b,
 .rm-key,
@@ -1098,8 +1099,8 @@
 .sgc .sg-det,
 .sh-cap b,
 .sh-cap em,
-.sh-dealtx small,
-.sh-dth .tg-form b { font-size: 12px }
+.sh-dealtx small { font-size: 12px }
+.sh-dth .tg-form b,
 .sh-emos,
 .sh-emos .fc-emo,
 .sh-ent,
@@ -1198,8 +1199,8 @@
 .sx-yb>div small,
 .t3-box h5 small,
 .t3-c > .t3-h,
-.t3-cav,
-.t3-chs>span { font-size: 12px }
+.t3-cav { font-size: 12px }
+.t3-chs>span,
 .t3-cmp th,
 .t3-fm small,
 .t3-fmfd li.h,
@@ -1298,8 +1299,8 @@
 .tl-mdiff small,
 .tl-meta h4 small,
 .tl-mine .fmc i,
-.tl-mine td small,
-.tl-mine th small { font-size: 12px }
+.tl-mine td small { font-size: 12px }
+.tl-mine th small,
 .tl-minec h4 small,
 .tl-mini .initials,
 .tl-mini i,
@@ -1398,8 +1399,8 @@
 .tsl .tsl-bot em,
 .tsl .tsl-form i,
 .tsl .tsl-lv small,
-.tsl .tsl-top em,
-.tw-heat .hh { font-size: 12px }
+.tsl .tsl-top em { font-size: 12px }
+.tw-heat .hh,
 .tw-heat .hh b,
 .tw-heat .hh small,
 .tw-heat .hh u,
@@ -1498,8 +1499,8 @@
 .xi2 .sr-pl.x2 small,
 .xp-h,
 .yach .badge .c,
-.yach .badge p,
-.yc2-chips > i { font-size: 12px }
+.yach .badge p { font-size: 12px }
+.yc2-chips > i,
 .yc2-num i,
 .yc2-num small,
 .ycab-name,
@@ -1598,8 +1599,8 @@
 .yq-gcp.none small,
 .yq-gct small,
 .yq-grade small,
-.yq-it small,
-.yq-it u { font-size: 12px }
+.yq-it small { font-size: 12px }
+.yq-it u,
 .yq-kp small,
 .yq-li small,
 .yq-nxm small,
