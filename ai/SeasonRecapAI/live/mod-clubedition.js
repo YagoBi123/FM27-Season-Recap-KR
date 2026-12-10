@@ -188,8 +188,9 @@
     marker=document.createComment('original side navigation'); side.before(marker); savedSide=side;
     nav=document.createElement('nav'); nav.id='ed-nav'; nav.setAttribute('aria-label','클럽 에디션');
     nav.innerHTML='<button type="button" class="ed-wordmark" data-v6room="today" aria-label="클럽 에디션 홈">Club Edition<span>.</span></button><div class="ed-sections">'+rooms.map(r=>
-      '<button type="button" data-v6room="'+e(r.k)+'">'+e(r.n)+'</button>').join('')+'</div><details class="ed-menu"><summary>전체 메뉴</summary></details>';
+      '<button type="button" data-v6room="'+e(r.k)+'">'+e(r.n)+'</button>').join('')+'</div><button type="button" class="ed-set" title="설정 · 화면 스킨">⚙ 설정</button><details class="ed-menu"><summary>전체 메뉴</summary></details>';
     layout.before(nav); menu=nav.querySelector('details');menu.appendChild(side);
+    nav.querySelector('.ed-set').addEventListener('click',()=>{closeMenu(false);if(Y.openSettings)Y.openSettings();});   // ed-set-v1 (PC 12-10): 설정 always one click away
     desk=document.createElement('section');desk.id='ed-desk';bar.before(desk);
     document.body.classList.add('ed-shell');
     return true;

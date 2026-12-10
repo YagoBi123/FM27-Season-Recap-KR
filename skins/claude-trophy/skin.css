@@ -65,7 +65,7 @@ body.v6 #v6rooms .sub.on :is(span, i, b) { color: var(--tr-gold-ink); }
 body.v6 #v6rooms .sub { border-radius: 6px; }
 
 /* 숫자 = 명조 금 */
-body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-family: "Georgia", serif; color: #ffd57a; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-variant-numeric: tabular-nums; font-weight: 700; color: #ffd57a; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
 html[data-theme="light"] body.v6 .view :is(.kpi strong, .kpi b, strong.num) { color: #7a4808; text-shadow: none; }
 body.v6 .view :is(b, strong):not(:is(.ycard, .pp, .paper, .sbx, .np, .gw, [class*="ysk"], .bx, .sk, .yc, .rc, .tier, .rar, .mtc-sb) *) { font-weight: 700; }
 
@@ -76,6 +76,9 @@ body.v6 :is(.tw-box, .st-box, .overlay-card) { border: 2px solid var(--tr-edge);
 body.v6 .sbh { border: 2px solid var(--tr-edge); background-image: linear-gradient(180deg, rgba(255, 225, 160, .06), transparent), var(--tr-wood); box-shadow: var(--tr-shadow); }
 body.v6 .sbh-sc u { font-family: "Georgia", serif; color: #ffd57a; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 html[data-theme="light"] body.v6 .sbh-sc u { color: #7a4808; text-shadow: none; }
+/* bc-board (B): the broadcast score box is white; gold digits need the dark wood box (light theme keeps white + brown digits) */
+body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: #24180a; box-shadow: 0 0 0 2px #c9a227, 0 10px 24px rgba(0, 0, 0, .35); }
+html[data-theme="light"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: var(--uin39, #f6f7f9); box-shadow: 0 0 0 2px #7a4808, 0 8px 18px rgba(0, 0, 0, .18); }
 body.v6 .sbh-clk { background: var(--tr-gold); color: var(--tr-gold-ink); border-radius: 6px; }
 
 /* 전술 피치 = 녹색 펠트 진열판 */
@@ -103,3 +106,9 @@ body.v6 #v6bar > .v6q, body.v6 header.top .hpbtn { border: 1px solid #c9973a; co
 html[data-theme="light"] body.v6 #v6bar > .v6q { color: #7a4808; border-color: #9a5d0c; }
 body.v6 #v6how { background: rgba(0, 0, 0, .3); border: 1px solid color-mix(in srgb, var(--tr-rim) 60%, transparent); }
 html[data-theme="light"] body.v6 #v6how { background: rgba(120, 70, 20, .07); }
+
+/* fm-read-v1 (FM24 읽기 검수): 고른 메뉴 · 탭은 빗금 없는 금판 + 진한 글자 · 아이콘 (금 위에 금이 안 보였어요) */
+:root { --tr-gold-flat: linear-gradient(180deg, #ffe08a, #f2b33d 60%, #e0a12e); }
+body.v6 :is(#v6rooms .sub.on, #v6bar > button.on:not(.v6q), .seg > button.on) { background: var(--tr-gold-flat); }
+body.v6 #v6rooms .sub.on svg { color: var(--tr-gold-ink); }
+body.v6 #v6rooms .sub { padding-inline: 10px; letter-spacing: 0; }

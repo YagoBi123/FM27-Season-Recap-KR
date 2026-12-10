@@ -24,7 +24,9 @@
     var mine = H.mine || [], byN = {};
     mine.forEach(function (c) { if (c.t === 'bye') return; (byN[c.n] = byN[c.n] || []).push(c); });
     var score = function (c) { var P = H.prtOf(c), L = H.clvInfo(c, S) || {}; return (P ? (P.n === 1 ? 4000 : P.n === 10 ? 3000 : P.n === 50 ? 2000 : 1000) : 0) + (T[c.t] ? T[c.t].rar : 0) * 100 + (L.lv || 0) * 10 + (c.shiny ? 5 : 0) + (c.ovr || 0) / 100; };
-    var best = function (n) { var L = byN[n]; if (!L) return null; return L.slice().sort(function (a, b) { return score(b) - score(a); })[0]; };
+    // desk9-v1 ⑯: a card the manager pinned (📌 대표 카드, card pop-up) stands first while it is still in the album; else the order above
+    var PIN = {}; try { PIN = (Y.loadJson(Y.careerKey(d, 'desk9'), {}) || {}).pin || {}; } catch (e) { PIN = {}; }
+    var best = function (n) { var L = byN[n]; if (!L) return null; var pk = PIN[n] && L.filter(function (c) { return c.k === PIN[n]; })[0]; return pk || L.slice().sort(function (a, b) { return score(b) - score(a); })[0]; };
     // the XI: FM's lineup (line 0 = keeper … higher = further forward, index = left/right), or the most-played eleven
     // The XI: FM's lineup as is (pos, line 0 GK … 5 ST, index = side L -2 … R +2), or the most-played eleven by position.
     // Placement is the one shared layout (YG.xiLayout, same as the dashboard · museum · paper): no layout of our own here.

@@ -155,7 +155,8 @@
     var res = '<div class="ypl-res">' + k('가장 유력한 순위', R ? R.likely + '위' : '–', R && B ? delta(R.likely, B.likely, false, true, 'rank') : '')
       + k('시즌 끝 기대 승점', R ? Math.round(R.exp) : '–', R && B ? delta(R.exp, B.exp, false, false, true) : '') + (zs ? '<div class="ypl-zs">' + zs + '</div>' : '') + '</div>';
     var acts = '<div class="ypl-acts"><span>' + (anyPick ? '고른 ' + fx.filter(function (g) { return WI.pick[gid(g)]; }).length + '경기는 그 결과로, 나머지는 지금 전력대로 ' + ((WI.res && WI.res.runs) || 10000).toLocaleString('en-US') + '번 시뮬레이션 · 세로 줄 = 고르기 전' : '결과를 눌러 보세요 · 안 고른 경기는 지금 전력대로 계산') + '</span>' + (anyPick ? '<button type="button" class="ghost sm" data-yplwireset="1">처음으로</button>' : '') + '</div>';
-    return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>';
+    var race = ''; if (Y.mods.desk8) { try { race = Y.mods.desk8.race(d, WI.pick, fx, gid); } catch (e) { } } else if (!WI.d8) { WI.d8 = 1; Y.loadMod('desk8', wiPaint); }   // desk8-v1 ⑧: 승격 경우의 수 (남은 6경기 이하)
+    return '<div class="ypl-wi"><div>' + rows + acts + '</div>' + res + '</div>' + race;
   }
   function whatif(d) {
     css(); if (!d || !d.table || !d.table.length) return '';

@@ -82,6 +82,9 @@ namespace SeasonReview
         public string LoanFrom;
         /// <summary>Weekly wage in pounds, when the game gives it (FullContract.Wage).</summary>
         public double? WeeklyWage;
+        /// <summary>wage-scale-v2: the wage was read from FM's display text ("1.2억 원", "€6,400"), so it is in the game's
+        /// display money, not pounds; the dashboard turns it back into pounds with the game's own rate.</summary>
+        public bool WageShown;
         /// <summary>Shirt number, when the game gives it (SquadNumber).</summary>
         public int? SquadNumber;
         /// <summary>v5.17.5: CA / PA, only when the person turned that on in Yagobi's settings.</summary>
@@ -571,14 +574,21 @@ namespace SeasonReview
 
         // 5.23.x hotfix (GitHub #147): a player's weekly wage. Some PCs hand it over as text with group separators
         // ("12,500") or a decimal comma ("1234,5"), which the plain number read turned into "-" for every player.
-        internal static double? Wage(GameRecord p)
+        internal static double? Wage(GameRecord p) => Wage(p, out _);
+
+        // wage-scale-v2 (GitHub #230/#147, PC check 5.25.15): a wage given as text is FM's display money. "1.2억 원" used to
+        // read as 1.2 (the 억 was dropped, 2,205원 on screen); now the units count and the amount is marked as display money.
+        internal static double? Wage(GameRecord p, out bool shown)
         {
+            shown = false;
             var raw = p.Get("FullContract.Wage");
-            var n = Positive(Number(raw) ?? LooseNumber(raw));
+            var n = Positive(Number(raw));
             if (n != null) return n;
+            n = Positive(ShownMoney(raw)); if (n != null) { shown = true; return n; }
             var value = p.Get("FullContract.Wage.PropertyValue");
-            n = Positive(Number(value) ?? LooseNumber(value));
+            n = Positive(Number(value));
             if (n != null) return n;
+            n = Positive(ShownMoney(value)); if (n != null) { shown = true; return n; }
             // 5.24.1 (#147, Birmingham on FM 27.1.1): the wage came as a small record (SI.Bindable.DynamicReference) whose
             // fields the reader copies in as "FullContract.Wage.<Field>"; take the one that names an amount.
             foreach (var kv in p.Values)
@@ -586,10 +596,36 @@ namespace SeasonReview
                 if (!kv.Key.StartsWith(WagePrefix, StringComparison.Ordinal)) continue;
                 var field = kv.Key.Substring(WagePrefix.Length);
                 if (field.IndexOf('.') >= 0 || !WageField(field)) continue;
-                n = Positive(Number(kv.Value) ?? LooseNumber(kv.Value));
+                n = Positive(Number(kv.Value));
                 if (n != null) return n;
+                n = Positive(ShownMoney(kv.Value)); if (n != null) { shown = true; return n; }
             }
             return null;
+        }
+
+        /// <summary>An amount written the way the game shows money: "1.2억 원", "124.05만 원", "£1.9K", "€6,400 p/w".
+        /// Korean units (억 만 천) and K/M/B count; null when there is no number.</summary>
+        public static double? ShownMoney(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = raw.Replace(" ", "").Replace("\u00a0", "");
+            if (s.IndexOfAny(new[] { '억', '만', '천' }) >= 0)
+            {
+                double total = 0; bool any = false;
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s, @"([0-9][0-9.,]*)([억만천])"))
+                {
+                    var part = LooseNumber(m.Groups[1].Value); if (part == null) continue;
+                    total += part.Value * (m.Groups[2].Value == "억" ? 1e8 : m.Groups[2].Value == "만" ? 1e4 : 1e3); any = true;
+                }
+                var rest = System.Text.RegularExpressions.Regex.Replace(s, @"[0-9][0-9.,]*[억만천]", "");
+                var tail = System.Text.RegularExpressions.Regex.Match(rest, @"[0-9][0-9.,]*");
+                if (any && tail.Success && LooseNumber(tail.Value) is double t) total += t;
+                return any && total > 0 ? total : null;
+            }
+            var k = System.Text.RegularExpressions.Regex.Match(s, @"([0-9][0-9.,]*)([KkMmBb])(?![a-z])");
+            if (k.Success && LooseNumber(k.Groups[1].Value) is double v)
+                return v * (char.ToLowerInvariant(k.Groups[2].Value[0]) == 'k' ? 1e3 : char.ToLowerInvariant(k.Groups[2].Value[0]) == 'm' ? 1e6 : 1e9);
+            return LooseNumber(raw);
         }
 
         private const string WagePrefix = "FullContract.Wage.";
@@ -608,6 +644,37 @@ namespace SeasonReview
             return Number(s);
         }
 
+        // starts-ref-v1 (GitHub #144/#207): FM never declared "ClubStartsThisSeason" (checked in the 27.1 and 27.2 property
+        // lists), so 선발 always fell back to the lineups Yagobi saw and came out far too low. A person declares
+        // StartingAppearances and SubAppearances (small records); their count is taken only when it adds up with this
+        // season's club appearances (starts + sub = apps), so a career or other-competition count is never used.
+        internal static int? FmStarts(GameRecord p)
+        {
+            var old = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+            if (old != null) return old;
+            var apps = Int(p.Get("ClubAppearancesThisSeason"));
+            var start = RefCount(p, "StartingAppearances");
+            if (apps == null || start == null || start < 0 || start > apps) return null;
+            var sub = RefCount(p, "SubAppearances");
+            if (sub != null) return start + sub == apps ? start : null;
+            return null;
+        }
+
+        /// <summary>A count that the game gives as a plain number or as a small record: the record's own value, else
+        /// its one field named like a value or count, else its only whole-number field.</summary>
+        internal static int? RefCount(GameRecord p, string name)
+        {
+            var direct = Int(p.Get(name + ".PropertyValue")) ?? Int(p.Get(name));
+            if (direct != null) return direct;
+            string prefix = name + ".";
+            var fields = p.Values.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal) && kv.Key.IndexOf('.', prefix.Length) < 0)
+                .Select(kv => (Field: kv.Key.Substring(prefix.Length), N: Int(kv.Value))).Where(x => x.N != null).ToList();
+            var named = fields.Where(x => x.Field.IndexOf("Value", StringComparison.OrdinalIgnoreCase) >= 0 || x.Field.IndexOf("Count", StringComparison.OrdinalIgnoreCase) >= 0
+                || x.Field.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0 || x.Field.IndexOf("Number", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (named.Count == 1) return named[0].N;
+            return fields.Count == 1 ? fields[0].N : null;
+        }
+
         private static bool _wageWarned;
         private static bool _startsWarned;
 
@@ -622,7 +689,7 @@ namespace SeasonReview
             int short_ = played.Count(p => p.Starts == null && p.LineupStarts < p.Appearances);
             if (missing * 2 < played.Count) return;
             _startsWarned = true;
-            var sample = r.Items(SeasonSpec.Players).Select(x => x.Get("ClubStartsThisSeason.PropertyValue") ?? x.Get("ClubStartsThisSeason")).FirstOrDefault(x => x != null);
+            var sample = r.Items(SeasonSpec.Players).Select(x => string.Join(" ", x.Values.Where(kv => kv.Key.StartsWith("StartingAppearances", StringComparison.Ordinal) || kv.Key.StartsWith("SubAppearances", StringComparison.Ordinal)).Take(8).Select(kv => kv.Key + "=" + kv.Value))).FirstOrDefault(x => x.Length > 0);   // starts-ref-v1: what FM gave instead
             warn("Starts: FM count missing for " + missing + "/" + played.Count + " players (raw " + (sample == null ? "(none)" : "'" + (sample.Length > 40 ? sample.Substring(0, 40) : sample) + "'")
                 + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
         }
@@ -951,13 +1018,13 @@ namespace SeasonReview
                     try
                     {
                         player.Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0;
-                        player.Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason"));
+                        player.Starts = FmStarts(p);
                         player.Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0;
                         player.Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0;
                         player.AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2);
                         player.Minutes = Int(p.Get("Minutes.PropertyValue")) ?? Int(p.Get("Minutes")) ?? 0;
                         player.ContractEnd = Date(p.Get("FullContract.EndDate"));
-                        player.WeeklyWage = Wage(p);
+                        player.WeeklyWage = Wage(p, out var shownWage); player.WageShown = shownWage;
                         player.DivisionName = Text(p.Get("Club.Division.Name"));
                     }
                     catch (Exception) { /* optional */ }
@@ -1070,7 +1137,7 @@ namespace SeasonReview
                         PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                         Age = Int(p.Get("Age")) ?? 0,
                         Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
-                        Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason")),
+                        Starts = FmStarts(p),
                         Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
                         Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
                         AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
@@ -1200,7 +1267,7 @@ namespace SeasonReview
                     PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     Age = Int(p.Get("Age")) ?? 0,
                     Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
-                    Starts = Int(p.Get("ClubStartsThisSeason.PropertyValue")) ?? Int(p.Get("ClubStartsThisSeason")),
+                    Starts = FmStarts(p),
                     Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
                     Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
                     AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
@@ -1211,7 +1278,8 @@ namespace SeasonReview
                     LoanFrom = Text(p.Get("OnLoanFrom.Name")),
                     Ca = HiddenValues.AbilityMode >= 1 ? HiddenValues.ReadAbility(p.Get, false) : null,
                     Pa = HiddenValues.AbilityMode >= 2 ? HiddenValues.ReadAbility(p.Get, true) : null,
-                    WeeklyWage = Wage(p),
+                    WeeklyWage = Wage(p, out var shownWage),
+                    WageShown = shownWage,
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
                     Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
                 });
@@ -1289,6 +1357,15 @@ namespace SeasonReview
                         p.LoanedOut = true;
                         p.LoanClub = deal.OtherClub;
                     }
+                }
+                // loan-out-field-v1 (PC 12-10 Venezia 4/14: 스쿼드 44명 with Oristanio · Casas · Compagnon, who were out on loan - Oristanio
+                // scored for Torino against us - and 36 on another read): the departures list is the whole league's, at most 80 rows, so
+                // by April a January loan can fall outside it. The player's own 'loan club' (FM's profile shows it) says it too.
+                if (!p.LoanedOut && p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom) && !string.IsNullOrWhiteSpace(p.LoanClubName) && p.LoanClubName != data.Club
+                    && !data.Arrivals.Any(a => a.Player == p.Name && a.Loan))
+                {
+                    p.LoanedOut = true;
+                    p.LoanClub = p.LoanClubName;
                 }
                 p.JoinedMidSeason = !p.LoanedOut && lateArrivals.Contains(p.Name);
             }

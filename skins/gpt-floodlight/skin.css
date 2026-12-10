@@ -87,7 +87,7 @@ body.v6 aside.side { border-right: 1px solid var(--fl-line); }
 body.v6 #v6rooms .sub { border-radius: 0; }
 body.v6 #v6rooms .sub.on { background: transparent; color: var(--fl-hud); box-shadow: inset 3px 0 0 var(--fl-hud), inset 0 0 18px -6px var(--fl-glow); }
 /* 숫자 = 얇고 큰 전광판 숫자 + 작은 이름표 */
-body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 300; font-size: 1.25em; letter-spacing: .02em; color: var(--ink); text-shadow: 0 0 14px var(--fl-glow); }
+body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 600; font-size: 1.25em; letter-spacing: .02em; color: var(--ink); text-shadow: 0 0 14px var(--fl-glow); }
 body.v6 .view .kpi > :is(small, span, em):not(.rt) { letter-spacing: .04em; font-size: .78em; color: var(--muted); }   /* Fable 12-09: 평점 칩(.rt)은 건드리지 않음 · 한글은 넓은 자간 X */
 /* 팝업 = 꺾쇠 창 */
 body.v6 :is(.tw-box, .st-box, .overlay-card) { border-radius: 2px; border: 1px solid var(--fl-hud); background: var(--fl-corner), var(--panel); box-shadow: inset 0 0 40px -14px var(--fl-glow), 0 26px 60px rgba(0, 0, 0, .6); }
@@ -95,6 +95,8 @@ body.v6 :is(.tw-box, .st-box, .overlay-card) { border-radius: 2px; border: 1px s
 body.v6 .sbh { border-radius: 2px; border: 1px solid var(--fl-hud); background: var(--fl-corner), #0b0c0c; box-shadow: inset 0 0 30px -10px var(--fl-glow); }
 html[data-theme="light"] body.v6 .sbh { background: var(--fl-corner), #1d1c19; color: #f9f9f3; }
 body.v6 .sbh-sc u { font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 300; color: #ffd9bd; text-shadow: 0 0 18px rgba(255, 154, 87, .7); }
+/* bc-board (B): peach glow digits need a dark box, not the white broadcast box */
+body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: #0d0a08; box-shadow: 0 0 0 2px rgba(255, 154, 87, .55), 0 10px 24px rgba(0, 0, 0, .35); }
 body.v6 .sbh-clk { border-radius: 0; background: var(--fl-hud); color: #1b120c; font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 700; }
 body.v6 .sbh-nm { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 /* 안쪽 칸 = 작은 모니터 칸 */

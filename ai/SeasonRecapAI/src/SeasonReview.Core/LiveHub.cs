@@ -783,6 +783,8 @@ namespace SeasonReview
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
             /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
             public CareerLinkInfo careerLink;
+            /// <summary>cr-gen-wait-v1: the restart generation this read was filed under ("" = the first), so 야고비 can tell a read made before it named the generation.</summary>
+            public string careerGen;
             /// <summary>v5.20: 설정 › 지난 기록 › "야고비 연결 이전 기록 불러오기" is off.</summary>
             public bool pastOff;
             /// <summary>v5.20: ask before reading the seasons before 야고비 (the dashboard's confirm card).</summary>
@@ -1105,6 +1107,18 @@ namespace SeasonReview
         private static string Day(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static string Res(MatchResult m) => m.Outcome.ToString();
 
+        // wage-scale-v2: a wage read from FM's display text ("1.2억 원") goes back to pounds with the game's own rate, the
+        // way the game writes £1,000,000 (1 when the game shows pounds). Unknown rate: no number rather than a wrong one.
+        [ThreadStatic] private static Func<double, string> _rateFor; [ThreadStatic] private static double _rate;
+        internal static double? PoundWage(PlayerSeason p, Func<double, string> money)
+        {
+            if (p?.WeeklyWage is not double w) return null;
+            if (!p.WageShown) return w;
+            if (money == null) return null;
+            if (!ReferenceEquals(_rateFor, money)) { _rateFor = money; _rate = 0; try { _rate = (SeasonDataBuilder.ShownMoney(money(1_000_000)) ?? 0) / 1_000_000; } catch (Exception) { _rate = 0; } }
+            return _rate > 0 ? w / _rate : null;
+        }
+
         internal static string Build(SeasonData d, ReportDocument doc, long version, string source, Func<double, string> money = null)
         {
             var snap = new Snap
@@ -1424,10 +1438,10 @@ namespace SeasonReview
                     keeper = keeper, stats = stats, number = p.SquadNumber, line = p.PositionLine,
                     name = p.Name, id = p.PersonId, pos = p.Position, age = p.Age, apps = p.Appearances, starts = Math.Min(Math.Max(0, p.Appearances), p.Starts ?? p.LineupStarts), // v5.22.1 (GitHub #144): FM's own count when it gives one (the lineups we read can count more), never more than the appearances
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
-                    contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
+                    contract = Day(p.ContractEnd), wage = PoundWage(p, money) is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
                     joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
-                    wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                    wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
@@ -1676,14 +1690,17 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            Try(() => { if (d.Career != null) { var bn = CareerLinks.BaseName(d.Career); snap.careerGen = d.Career.Length > bn.Length ? d.Career.Substring(bn.Length) : ""; } });   // cr-gen-wait-v1
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
             Try(() =>
             {
-                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                // cr-tie-v1: a restart generation of this save ('<save>#r<day>', cid-gen-v1) is not a linked save (no 예전 세이브 bar)
+                string linkedTo = d.Career != null && CareerLinks.BaseName(d.Career) != d.SaveName ? d.Career : null;
+                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || linkedTo != null || d.LinkMode != null))
                     snap.careerLink = new Snap.CareerLinkInfo
                     {
-                        save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                        save = d.SaveName, linked = linkedTo, candidates = d.LinkCandidates,
                         mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
                     };
             });
@@ -1791,8 +1808,8 @@ namespace SeasonReview
                 name = p.Name, id = p.PersonId, club = p.ClubName, clubId = p.ClubId, nation = p.NationName, division = p.DivisionName,
                 pos = p.BestPosition, role = p.BestRole, height = p.Height, age = p.Age,
                 apps = p.Appearances, starts = p.Starts, goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2),
-                contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
-                wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                contract = Day(p.ContractEnd), wage = PoundWage(p, money) is double w ? (int?)Math.Round(w) : null,
+                wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
                 attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,

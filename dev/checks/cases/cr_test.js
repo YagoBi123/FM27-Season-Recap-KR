@@ -120,6 +120,24 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
     r = await E(a => ({ id: YG.state.data.career, gens: ((JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {}).gens || [] }), CAREER);
     ok(nm, r.id !== CAREER, 'other career (1 same score, then ' + (recs.length - 1) + ' other scores) is split: ' + JSON.stringify(r));
   }
+  // cr-tie-v1 (PC 12-10 Venezia): an older save of the same career, while a '#r' generation made by an old replay is the one in use and
+  //   holds the same history → the career's own id (the oldest generation), not the replay generation, and no 예전 세이브 bar
+  await E(a => { const G = a.c + '#r2026-09-01', mk = L => JSON.stringify({ list: L.map(x => ({ id: x[0] + '|' + x[1], date: x[0], home: x[2] ? a.club : x[1], away: x[2] ? x[1] : a.club, hs: x[2] ? x[3] : x[4], as: x[2] ? x[4] : x[3], comp: '리그 원', mineHome: x[2] })).reverse(), live: null });
+    Object.keys(localStorage).filter(k => k.indexOf('yagobi.matches.' + a.c) === 0).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('yagobi.matches.' + a.c, mk(a.old)); localStorage.setItem('yagobi.matches.' + G, mk(a.old.slice(0, 2).concat([['2026-09-01', '레이턴 오리엔트', true, 2, 2]])));
+    localStorage.setItem('yagobi.crestart', JSON.stringify({ [a.c]: { gens: [a.c, G], cur: G, keep: {}, from: { [G]: a.c } } })); }, { c: CAREER, club: CLUB, old: OLD });
+  ctl({ gdate: '2026-08-20', bump: 90, patch: { recent: rec(OLD.slice(0, 2)), lastMatch: null, liveMatch: { scores: [] }, careerLink: { save: '"cr 테스트"', linked: '"cr 테스트"#r2026-09-01', candidates: [], mode: null, imported: 0 } } });
+  GEN.length = 0; await pg.reload(); await ready('2026-08-20'); await sleep(4000);
+  r = await E(a => ({ id: YG.state.data.career, cur: ((JSON.parse(localStorage.getItem('yagobi.crestart') || '{}')[a]) || {}).cur, bar: !!document.getElementById('linkCard') }), CAREER);
+  ok('T', r.id === CAREER && r.cur === CAREER && !r.bar && GEN.indexOf('') >= 0, 'older save of the same career while a replay generation was in use → own id, mod told first generation, no 예전 세이브 bar: ' + JSON.stringify(r) + ' gen ' + JSON.stringify(GEN));
+  // cr-gen-wait-v1 (PC 12-10 pc-stage180): the mod's first read is still filed under the replay generation → not shown until the mod,
+  //   told the first generation, reads again
+  const W = { patch: { recent: rec(OLD.slice(0, 2)), lastMatch: null, liveMatch: { scores: [] }, careerGen: '#r2026-09-01', squad: [{ name: 'Stale Man', pos: 'ST', age: 30 }] } };
+  ctl(Object.assign({ gdate: '2026-08-21', bump: 95 }, W));
+  await pg.unroute('**/api/career-link'); let told = 0; await pg.route('**/api/career-link', rt => { try { const j = JSON.parse(rt.request().postData() || '{}'); if (j.action === 'gen' && j.gen === '') { told++; setTimeout(() => ctl({ gdate: '2026-08-21', bump: 96, patch: { recent: rec(OLD.slice(0, 2)), lastMatch: null, liveMatch: { scores: [] }, careerGen: '' } }), 3000); } } catch (e) { } rt.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+  await pg.reload(); let stale = false; for (let i = 0; i < 24; i++) { await sleep(500); const q = await E(() => { const d = window.YG && YG.state && YG.state.data; return d ? { gd: d.gameDate, st: (d.squad || []).some(p => p.name === 'Stale Man') } : null; }).catch(() => null); if (q && q.st) stale = true; if (q && q.gd === '2026-08-21' && !q.st) break; }
+  r = await E(() => ({ gd: YG.state.data.gameDate, st: (YG.state.data.squad || []).some(p => p.name === 'Stale Man') }));
+  ok('W', told >= 1 && !stale && !r.st && r.gd === '2026-08-21', "a read filed under another generation is held back until the mod reads again: " + JSON.stringify(r) + ' told ' + told + ' staleShown ' + stale);
   try { const L = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|Error|TypeError/.test(l)); ok('errors', !L.length, 'app errors: ' + L.slice(0, 3).join(' | ').slice(0, 300)); } catch (e) { ok('errors', true, 'no app log'); }
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));

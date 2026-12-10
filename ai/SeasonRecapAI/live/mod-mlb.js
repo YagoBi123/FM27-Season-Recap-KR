@@ -324,6 +324,9 @@
     // the season holding today's game date, from 1 July (FM's European calendar)
     var gd = String(d.gameDate || '').slice(0, 10), gy = parseInt(gd, 10), from = gy > 1900 ? (+gd.slice(5, 7) >= 7 ? gy : gy - 1) + '-07-01' : '';
     var S = I.mcStore(d), L = ((S && S.list) || []).filter(function (r) { return r && r.date && (!from || String(r.date).slice(0, 10) >= from) && !I.isFriendlyComp(r.comp) && (r.ev || []).length; });
+    // mlb-club-v1 (PC 12-10 Venezia: 기여 승점 listed Middlesbrough's Lankshear · Conway · Edmundson above Adorante): a career that moved
+    //   club mid-season keeps one match store, so only this club's matches count here
+    var cl = cleanName(d.club || ''); if (cl) L = L.filter(function (r) { return cleanName(r.home || '') === cl || cleanName(r.away || '') === cl; });
     return L;
   }
   function pointsAdded(d) {
