@@ -3316,7 +3316,7 @@
   // scaled back and its text rewritten from the number.
   function wageFix(d, p) {
     try {
-      if (!p || p.wageFixed || !(+p.wage > 0)) return; var w = +p.wage, a = +p.age || 30;
+      if (!p || p.wageFixed || p.wageShown || !(+p.wage > 0)) return; var w = +p.wage, a = +p.age || 30;   // wage-week-v1 (#241): a wage read from FM's text is already in real units
       if (!(w >= 1e6 || (a <= 18 && w >= 1e5))) return;
       p.wage = Math.round(w / 1e2) / 1e2; p.wageFixed = 1; var r = moneyRate(d);
       p.wageText = r ? moneyFmt(p.wage * r, true) : '£' + Math.round(p.wage).toLocaleString('en-GB');
