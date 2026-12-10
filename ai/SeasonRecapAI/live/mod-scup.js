@@ -54,7 +54,7 @@
     ks.forEach(function (k) { var P = pct(M, g, k), pa = P(a[k]), pb = P(b[k]); if (pa == null || pb == null) return; n++; var dd = Math.abs(pa - pb); diff += dd; if (dd <= 12 && Math.round(b[k] * 100) / 100 !== 0) near.push([k, b[k]]); });
     return n >= 2 ? { sim: Math.max(0, 100 - diff / n * 1.6), near: near } : null;
   }
-  function fmtStat(k, v) { return STATN[k] + ' ' + (/p$|aer/.test(k) ? Math.round(v) + '%' : num(Math.round(v * 100) / 100)); }
+  function fmtStat(k, v) { return STATN[k] + ' ' + (/p$|aer/.test(k) ? Math.round(v) + '%' : num(v, 2)); }   // Fable FIX-1b: num(n) alone rounds to a whole number
   function simList(d, M, subj, g) {
     var G = Y.mods.grade, A = G && G.simAll ? G.simAll(d, M, subj, g) : [], byA = {}, out = [];
     A.forEach(function (r) { byA[r.x.key] = r; });

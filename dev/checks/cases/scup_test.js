@@ -22,7 +22,8 @@ const C = (id, name, b, extra) => Object.assign({ id, name, club: '테스트 FC'
 const SCO = [C(101, 'Pricey Star', 16, { valueMin: '£9M', valueMax: '£12M', wage: 30000, rating: 7.4, goals: 15, st: { xg: 14 } }), C(102, 'Cheap Gem', 15, { valueMin: '£500K', valueMax: '£900K', wage: 5000, rating: 7.3, goals: 13, age: 22, st: { xg: 12 } }),
   C(103, 'Unlucky Nine', 14, { valueMin: '£1.5M', valueMax: '£2.2M', goals: 5, st: { xg: 10.4 }, rating: 7.0 }), C(104, 'Mid One', 13, { valueMin: '£2M', valueMax: '£3M' }), C(105, 'Mid Two', 13, { valueMin: '£3M', valueMax: '£4M', wage: 14000 }),
   C(106, 'Cheap Weak', 7, { valueMin: '£100K', valueMax: '£200K', wage: 2000, rating: 6.4, goals: 2, st: { xg: 3 } }), C(107, 'No Price', 13, { valueMin: null, valueMax: null, wage: null }),
-  C(108, 'Wing Fair', 14, { pos: 'AM (R)', group: 'W', valueMin: '£2M', valueMax: '£3M' }), C(109, 'Wing Cheap', 15, { pos: 'AM (R)', group: 'W', valueMin: '£600K', valueMax: '£1M', age: 21 })];
+  C(108, 'Wing Fair', 14, { pos: 'AM (R)', group: 'W', valueMin: '£2M', valueMax: '£3M' }), C(109, 'Wing Cheap', 15, { pos: 'AM (R)', group: 'W', valueMin: '£600K', valueMax: '£1M', age: 21 }),
+  C(110, 'Kav Twin', 11, { age: 30, goals: 11, minutes: 2300, apps: 33, rating: 7.05, st: { xg: 10.2 } })];   // scout-up: one man shaped like Kavanagh (🧬 ≥65%)
 const MK = Object.assign({}, BASE.market || {}, { transferBudget: '£15M', transferBudgetRaw: 15000000 });
 const CTL = (o) => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'idle', patch: { squad: SQ, scouting: SCO, stats: STATS, market: MK, gameDate: '2028-08-12', season: '2028/29', seasonComplete: false } }, o || {})));
 CTL();
@@ -77,6 +78,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const subjST = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), x = M.mine.filter(p => /Kavanagh/.test(p.name))[0]; return x ? x.key : null; });
   await pg.evaluate(k => { YG.state.scSimKey = k; YG.renderScout(); }, subjST); await sleep(500);
   const s1b = await pg.evaluate(k => { const d = YG.state.data, M = YG.scModel(d), x = M.mine.filter(p => p.key === k)[0]; return YG.mods.scup.simList(d, M, x, 'ST').map(r => r.x.name); }, subjST);
+  const s1t = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .scu-t tr[data-scp]')].map(x => ({ n: x.querySelector('.scu-who b').textContent, p: +x.querySelector('.scu-pc').textContent.replace('%', ''), w: x.querySelector('.scu-why').textContent })); return { rs, div: !!document.querySelector('#view-scout .scu-div') }; });
+  ok('S1 Kavanagh → Kav Twin on top (≥65%), reasons print decimals not bare 0/1', s1t.rs[0] && s1t.rs[0].n === 'Kav Twin' && s1t.rs[0].p >= 65 && s1t.rs.every(r => !/ (0|1)(\s·|$)/.test(r.w)), JSON.stringify(s1t));
   ok('S1 striker subject → striker candidates only', s1b.length >= 3 && s1b.indexOf('Wing Fair') < 0 && s1b.indexOf('Cheap Gem') >= 0, s1b.join(','));
   await pg.evaluate(k => { const d = YG.state.data, S = YG.scStore(d), M = YG.scModel(d); const x = M.list.filter(p => p.name === 'Mid One')[0]; if (x && !S.board[x.key]) { S.board[x.key] = { st: 'watch', name: x.name, t: d.gameDate }; YG.scSave(d, S); YG.state.scS = S; } }); await sleep(200);
   const bd1 = await pg.evaluate(() => Object.keys(YG.scStore(YG.state.data).board || {}).length);

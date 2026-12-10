@@ -62,7 +62,7 @@
       if (e.wb && (e.rel || 0) < 0.45) return;   // a 🌍 man with few minutes: his numbers say too little
       if (vp != null && q >= 50 && qp >= 60 && qp - vp >= 30) { hit = true; why.push('실력은 이 자리 후보 상위 ' + Math.max(1, 100 - qp) + '% · 몸값은 하위 ' + Math.max(1, vp) + '%'); }
       var st = pl.raw && pl.raw.st, xg = st && st.xg, g = pl.raw && pl.raw.goals;
-      if (FWD[e.group] && xg != null && xg >= 3 && g != null && g <= xg - 2 && pl.minutes >= 900 && qp >= 50) { hit = true; why.push('xG ' + num(Math.round(xg * 10) / 10) + '인데 ' + g + '골 · 운이 나빴던 쪽이라 몸값이 덜 올랐을 수 있어요'); }
+      if (FWD[e.group] && xg != null && xg >= 3 && g != null && g <= xg - 2 && pl.minutes >= 900 && qp >= 50) { hit = true; why.push('xG ' + num(xg, 1) + '인데 ' + g + '골 · 운이 나빴던 쪽이라 몸값이 덜 올랐을 수 있어요'); }
       if (!hit) return;
       if (pl.months != null && pl.months <= 12) why.push('계약 ' + Math.max(0, pl.months) + '개월 · 싸게 데려올 때');
       if (pl.lvl != null && pl.lvl < 0.9) why.push('더 약한 리그 선수예요 · 성적은 리그 수준만큼 낮춰서 봤어요');
@@ -84,7 +84,7 @@
       var n = H.cleanName(p.name), age = p.age || 0, gk = Y.dkPos(p.pos) === 'GK', sh = (p.minutes || 0) / mx, st = S['i' + p.id] || S['n' + n], m = ymdMonths(d, p.contract), v = val(p), vp = v != null && V.length >= 6 ? pctRank(V, v) : null, sig = [], pts = 0, k = K[n];
       if (age >= (gk ? 29 : 27) && age <= (gk ? 31 : 29) && sh >= 0.3) { sig.push(['', '정점 나이 ' + age + '세 · 몸값이 제일 높을 때']); pts++; }
       var old = age >= (gk ? 33 : 31) && sh >= 0.3; if (old) { sig.push(['', age + '세 · 해마다 몸값이 떨어지는 나이']); pts++; }
-      if (st && st.xg != null && st.xg >= 3 && (p.goals || 0) >= st.xg + 3) { sig.push(['k', 'xG ' + num(Math.round(st.xg * 10) / 10) + '인데 ' + p.goals + '골 · 다음 시즌엔 덜 넣을 확률이 높아요']); pts += 2; }
+      if (st && st.xg != null && st.xg >= 3 && (p.goals || 0) >= st.xg + 3) { sig.push(['k', 'xG ' + num(st.xg, 1) + '인데 ' + p.goals + '골 · 다음 시즌엔 덜 넣을 확률이 높아요']); pts += 2; }
       // dbuy-key-v1 (Fable FIX-1): a key regular (half the minutes or more, rating at the team median or better) is not 'sell now' just
       // for his age and contract: renew first, sell only if he will not sign
       var key = sh >= 0.5 && (p.rating || 0) >= med && !old;
