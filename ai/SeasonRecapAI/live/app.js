@@ -16686,6 +16686,7 @@
   // 미니 알림 · 점수판 골 배너와 골 소리) until full time; the score itself and the analysis keep the 10 s rule.
   function spoilFt() { try { return localStorage.getItem('yagobi.spoil') === 'ft'; } catch (e) { return false; } }
   function spoilMs() { try { var v = localStorage.getItem('yagobi.spoil'); return v == null || v === '' ? 5000 : v === 'ft' ? 10000 : Math.max(0, Math.min(30, +v || 0)) * 1000; } catch (e) { return 5000; } }   // spoil-5s-v1 (jacob 12-10 card: 가운데 골 띠가 늦어): the default hold 10 s → 5 s; a picked 10/15/20 s stays
+  function spoilAuto() { try { var v = localStorage.getItem('yagobi.spoil'); return v == null || v === ''; } catch (e) { return true; } }   // scene-v1: the default (no pick)
   var SPOIL = {};
   // spoil-ht-v1 (버밍엄 사우샘프턴전: a 45+1' goal stayed held at the break, the score read 2-0 and the 하프타임 전술 체크 judged '2-0 앞서는 중'
   // at 3-0): once FM is at half-time (or any break) nothing is held any more
@@ -16699,7 +16700,10 @@
     // option is switched off, so switching back holds from what is shown now, never from an old number
     if (fx && spoilFt()) { if (ftEnd) { S.hs = S.fh = S.nh; S.as = S.fa = S.na; } else { if (S.fh == null) { S.fh = S.hs; S.fa = S.as; } return { hs: S.fh, as: S.fa, mn: S.mn, lb: S.lb, wait: S.fh !== S.nh || S.fa !== S.na, nh: S.nh, na: S.na, ft: 1 }; } }
     else if (fx) { S.fh = S.fa = null; }
-    if ((S.hs !== S.nh || S.as !== S.na) && (fin || !D || now - S.at >= D || gameLate)) { S.hs = S.nh; S.as = S.na; }
+    var GS = state.spoil, scene = GS && GS.scene && S.at && S.at - GS.scene >= -1000 && S.at - GS.scene < 4000 && spoilAuto();   // scene-v1 (jacob 12-10 '골 넣자마자 팝업'): the playback slice let this goal out as FM shows it, so the goal strip needs no extra wait (a picked 5–20 s keeps its wait)
+    if (scene && !spoilFt() && (S.hs !== S.nh || S.as !== S.na)) { S.hs = S.nh; S.as = S.na; }
+    var gone = m.done || !m.live, brk = fin && !gone && S.at && now - S.at < Math.min(D, 10000);   // spoil-at-end-v1: a goal in added time that FM follows at once with the whistle (HT/FT) still waits its hold; FM shows the highlight after the whistle
+    if ((S.hs !== S.nh || S.as !== S.na) && ((fin && !brk) || !D || now - S.at >= D || (gameLate && !brk))) { S.hs = S.nh; S.as = S.na; }
     return { hs: S.hs, as: S.as, mn: S.mn, lb: S.lb, wait: S.hs !== S.nh || S.as !== S.na, nh: S.nh, na: S.na }; }
   function mcMinute(m) { var t = String(m.time || ''), c = t.match(/^\s*(\d+):(\d+)/); if (c) return Math.min(130, +c[1] + 1); var x = t.match(/(\d+)(?:\s*\+\s*(\d+))?/); return x ? Math.min(130, (+x[1]) + (x[2] ? +x[2] : 0)) : null; }
   // half-v1: which half is it, by FM's period (HalfTime) or a clock that stands still at the break, never by the minute alone
@@ -16766,7 +16770,7 @@
         // legends QA 12-03: once let out, a goal stays out. FM's replay plays the slices again from before the goal, so the
         // playback slice went back and the goal was taken away again (the 비서 called it '골 취소', the GOAL pop-up came twice).
         var hold = !(G.out || (G.out = {}))[id] && !htNow && now - G.seen[id] < 90000 && (at != null && !isNaN(sl) ? sl > at : im != null && min != null && im > min - 1) && !(im != null && min != null && min >= im + 2) && !(gp != null && im != null && min != null && min >= im && m.playing !== 'False' && now - G.seen[id] >= Math.max(8000, gp * 375 + 3000));   /* spoil-at-v1 (PC 179: a 90' goal held 30 s after FM showed it, cs read behind the goal slice): once FM's clock is at the goal minute, wait no longer than the slice gap seen first (~0.25 s a slice) + 3 s, at least 8 s; never while paused */   // spoil-clk-v1 (브라이튼 첼시전 문자중계: 23' 골, FM 시계 25:23인데 재생 slice가 8칸 뒤라 다음 읽기까지 15초 더 묶임): FM's clock two minutes past the goal lets it out
-        if (!hold) { if (!G.out[id]) { G.out[id] = 1; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's'); } return true; }
+        if (!hold) { if (!G.out[id]) { G.out[id] = 1; if (at != null && !isNaN(sl) && sl <= at && !htNow) G.scene = now; spoilLog('spoil out ' + i.time + ' at ' + at + ' after ' + Math.round((now - G.seen[id]) / 1000) + 's' + (G.scene === now ? ' scene' : '')); } return true; }   // scene-v1: let out because FM's playback reached the goal's slice = FM is showing it now
         held[k === 'og' ? 1 - x[1] : x[1]]++; any = true;
         if (k === 'goal' && i.p) (m[x[1] ? 'aMen' : 'hMen'] || []).forEach(function (p) { if (p && p.name === i.p && +p.goals > 0) p.goals = +p.goals - 1; });
         return false;
