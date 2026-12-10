@@ -109,7 +109,7 @@ namespace SeasonReview
                     injury = Text(p.Get("CurrentInjury.InjuryDescription")), returnDays = Int(p.Get("CurrentInjury.InjuryReturnDays")),
                     returnMinutes = Int(p.Get("CurrentInjury.InjuryReturnMinutesRecommendedForNextMatch"))
                         ?? Int(p.Get("LastInjury.InjuryReturnMinutesRecommendedForNextMatch")),
-                    holiday = Bool(p.Get("IsOnHoliday")), intReturn = Text(p.Get("InternationalReturnDate")),
+                    holiday = Bool(p.Get("IsOnHoliday")), intReturn = GameText.TryParseGameDate(p.Get("InternationalReturnDate"), out var irD) ? irD.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : Text(p.Get("InternationalReturnDate")),   // intret-v1 (PC 12-09: the raw "GameDate { Data1 = … }" reached the page)
                 });
             }
             bool any = info.avg != null || info.week.Count > 0 || info.best.Count > 0 ||

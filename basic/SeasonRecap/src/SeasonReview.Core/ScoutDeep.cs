@@ -70,20 +70,21 @@ namespace SeasonReview
         }
 
         /// <summary>The state and the last good list, for GET /api/scout/deep.</summary>
-        public static string Json
+        public static string Json => Status(true);
+
+        /// <summary>rc-poll-v1: the state only (no "players"), for the page's status polls (GET ?lite=1) while a read runs;
+        /// the page then fetches the list once when "at" is new. Same fields otherwise, so an older page is unaffected.</summary>
+        public static string Status(bool withList)
         {
-            get
+            lock (Gate)
             {
-                lock (Gate)
-                {
-                    long at = _doneAt == default ? 0 : (long)(_doneAt - DateTime.UnixEpoch).TotalMilliseconds;
-                    double secs = _state == "reading" ? (DateTime.UtcNow - _startedAt).TotalSeconds : 0;
-                    return "{\"state\":\"" + _state + "\",\"why\":" + (_why == null ? "null" : "\"" + _why + "\"")
-                        + ",\"at\":" + at + ",\"size\":" + _size + ",\"read\":" + _read + ",\"total\":" + _total
-                        + ",\"secs\":" + Math.Round(secs, 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                        + ",\"limit\":" + TimeoutSeconds + ",\"date\":" + JsonSerializer.Serialize(_gameDate)
-                        + ",\"players\":" + _players + "}";
-                }
+                long at = _doneAt == default ? 0 : (long)(_doneAt - DateTime.UnixEpoch).TotalMilliseconds;
+                double secs = _state == "reading" ? (DateTime.UtcNow - _startedAt).TotalSeconds : 0;
+                return "{\"state\":\"" + _state + "\",\"why\":" + (_why == null ? "null" : "\"" + _why + "\"")
+                    + ",\"at\":" + at + ",\"size\":" + _size + ",\"read\":" + _read + ",\"total\":" + _total
+                    + ",\"secs\":" + Math.Round(secs, 1).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"limit\":" + TimeoutSeconds + ",\"date\":" + JsonSerializer.Serialize(_gameDate)
+                    + (withList ? ",\"players\":" + _players : "") + "}";
             }
         }
     }

@@ -216,7 +216,26 @@ namespace SeasonReview
                             if (q >= 0) int.TryParse(target.Substring(q + 2).Split('&')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out n);
                             ScoutDeep.Request(n);
                         }
-                        Send(stream, 200, "application/json; charset=utf-8", ScoutDeep.Json);
+                        // rc-poll-v1: ?lite=1 = state only, without the (up to 300-row) list the page already has
+                        Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
+                        return;
+                    }
+                    if (path == "/api/scout/world")
+                    {
+                        // world-v1 🌍 전체 선수 훑기 (영입 AI): POST ?go=1&scope=nation|cont&age=34&c=<career> starts (or carries on) the
+                        // league walk, POST ?stop=1 stops it; GET returns progress, GET ?players=1 also the kept candidates (≤ 1,000).
+                        string WorldQ(string wk) { int wat = target.IndexOf((target.Contains("?" + wk + "=") ? "?" : "&") + wk + "=", StringComparison.Ordinal); return wat < 0 ? null : Uri.UnescapeDataString(target.Substring(wat + wk.Length + 2).Split('&')[0]); }
+                        if (method != "POST") ScoutWorld.CareerIs(WorldQ("c"));   // the page's career: another one drops the walk (no mixing of saves)
+                        if (method == "POST")
+                        {
+                            if (WorldQ("stop") == "1") ScoutWorld.Stop();
+                            else if (WorldQ("go") == "1")
+                            {
+                                int.TryParse(WorldQ("age") ?? "", System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int age);
+                                ScoutWorld.Start(WorldQ("scope") ?? "nation", age, WorldQ("c"));
+                            }
+                        }
+                        Send(stream, 200, "application/json; charset=utf-8", ScoutWorld.Json(WorldQ("players") == "1"));
                         return;
                     }
                     if (path == "/api/scout/filter")
@@ -375,6 +394,14 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
                 return;
             }
+            // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
+            // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
+            if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/v6-[a-z0-9-]{1,30}\\.css$"))
+            {
+                SendFile(stream, path.Substring(1), "text/css; charset=utf-8");
+                return;
+            }
             switch (path)
             {
                 case "/":
@@ -400,6 +427,9 @@ namespace SeasonReview
                 case "/api/live":
                     LiveHub.Touch();
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
+                    return;
+                case "/api/club":   // no-club-v1
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.NoClubJson);
                     return;
                 case "/api/update":
                     Send(stream, 200, "application/json; charset=utf-8", UpdateInstaller.StatusJson());

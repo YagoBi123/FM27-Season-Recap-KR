@@ -37,7 +37,22 @@
     if ((outPos === 'GK') !== (inPos === 'GK')) return -9;
     if (outPos === inPos) return 3;
     var d = Math.abs(GROUP[outPos] - GROUP[inPos]);
-    return d === 0 ? 2.4 : d === 1 ? 1.2 : d === 2 ? 0 : -2;
+    // sub-side-v1 (PC 12-06 Stoke HT: "Neumann DC → Buchanan D(L)" while D(C) Klarer sat on the bench): same line but the other side
+    // (CB ↔ LB/RB, LM ↔ CM) is a real step down, so fitness alone can no longer lift a fullback over a centre-back.
+    if (d === 0) return SIDE[outPos] === SIDE[inPos] || outPos === 'SW' || inPos === 'SW' ? 2.4 : 1.6;
+    return d === 1 ? (SIDE[outPos] && SIDE[outPos] === SIDE[inPos] ? 1.6 : 1.2) : d === 2 ? 0 : -2;
+  }
+  var SIDE = { LB: 'L', LWB: 'L', LM: 'L', LW: 'L', RB: 'R', RWB: 'R', RM: 'R', RW: 'R', CB: 'C', CDM: 'C', CM: 'C', CAM: 'C', ST: 'C' };
+  // sub-side-v1: every spot in the squad text ("D (RLC), DM") so a man who plays both CB and LB counts as a CB for a CB slot.
+  function posAll(q) {
+    var out = [], raw = String((q && (q.bestPos || q.pos)) || '');
+    raw.split(/,\s*/).forEach(function (part) {
+      var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*(?:\(([RLC]+)\))?/.exec(part.replace(/\//g, ',').split(',')[0]); if (!m) return;
+      var role = m[1], sides = (m[2] || 'C').split('');
+      var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
+      if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+    });
+    return out;
   }
 
   // ── the match as the table sees it ──
@@ -52,7 +67,7 @@
       var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, rating: p.rating != null ? +p.rating : null, yellow: !!p.yellow, id: q && q.id, goals: p.goals | 0, inj: !!p._inj };
     }).slice(0, 11);
     var bench = ((mineHome ? m.hBench : m.aBench) || []).filter(function (p) { return p && p.name && !played[cleanName(p.name)]; }).map(function (p) {
-      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q, 1), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0, gk: q ? !!(q.keeper || /^GK/i.test(String(q.bestPos || q.pos || ''))) : /^GK/i.test(String(p.pos || '')) ? true : null };
+      var q = sq[cleanName(p.name)] || null; return { name: cleanName(p.name), pos: posOf(p, q, 1), all: posAll(q), cond: p.cond != null ? +p.cond : q && q.cond != null ? +q.cond : null, sharp: p.sharp != null ? +p.sharp : q && q.sharp != null ? +q.sharp : null, id: q && q.id, goals: q ? q.goals | 0 : 0, gk: q ? !!(q.keeper || /^GK/i.test(String(q.bestPos || q.pos || ''))) : /^GK/i.test(String(p.pos || '')) ? true : null };
     }).filter(function (b) { return !S.queue.some(function (x) { return x.in === b.name; }); });
     // v5.18.4: subs FM holds until the next stoppage ("교체 대기 중") stay off the bench and off the pitch list here.
     // sub-ask-v1 (PC 12-05 찰턴전: a goal came while a sent sub waited; FM asked "이 골 이후에 전술 변경을 수행?" and 아니요 dropped it
@@ -95,6 +110,7 @@
   }
   function benchScore(b, outPos, c, mode) {
     var f = fit(outPos, b.pos), g = GROUP[b.pos], og = GROUP[outPos];
+    (b.all || []).forEach(function (ps) { var f2 = fit(outPos, ps); if (f2 > f) f = f2; });   // sub-side-v1
     if (b.gk != null && outPos && (outPos === 'GK') !== b.gk) f = -9;   // sub-gk-v1 (PC 12-05: "Fry CB → O'Sullivan" GK): keepers only for keepers, whatever the position text says
     if (mode === 'goal' && c.us <= c.them && g != null && og != null && g > og) f += 1.4;
     if (mode === 'hold' && c.us > c.them && g != null && og != null && g < og) f += 1.4;
@@ -232,6 +248,7 @@
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
           var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 다음 볼 데드 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
+          try { var dd = Y.state.data, kk = Y.careerKey(dd, 'subsent'), LG = Y.loadJson(kk, []) || [], dt = String((dd.liveMatch && dd.liveMatch.match && dd.liveMatch.match.date) || (dd.next && dd.next[0] && dd.next[0].date) || dd.gameDate || '').slice(0, 10); pairs.forEach(function (p) { LG.push({ date: dt, out: p.out, in: p.in, rec: S.fromRec ? 1 : 0 }); }); if (LG.length > 300) LG = LG.slice(-300); Y.saveJson(kk, LG); } catch (e) { } S.fromRec = 0;   // plot-v1 용병술 장부 (기록만)
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
           // so the 지금 평점 rows, the 교체 체크, the half-time 비서 and the timeline take it as done (FM's own minutes win once it gives them).
           try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^\s*\d+:\d+/.test(tm0) ? Math.min(130, mn + 1) : mn, /* FM counts 36:24 as 37' */ mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
@@ -257,7 +274,7 @@
     closePick();
     var b;
     if ((b = t.closest && t.closest('[data-qs-mode]'))) { setCfg('mode', b.getAttribute('data-qs-mode')); S.dismiss = {}; redraw(); return; }
-    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; e.stopPropagation(); send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
+    if ((b = t.closest && t.closest('.qs-go1'))) { if (!PD || PD.el !== b || PD.out !== b.getAttribute('data-qs-out') || PD.in !== b.getAttribute('data-qs-in')) return; e.stopPropagation(); S.fromRec = 1; /* plot-v1 */ send([{ out: PD.out, in: PD.in }]); PD = null; return; }   // sub-pin-v1: only the pair pressed down on
     if ((b = t.closest && t.closest('.qs-add'))) { addPair(b.getAttribute('data-qs-out'), b.getAttribute('data-qs-in')); redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-lost]'))) { var lo = b.getAttribute('data-qs-lost'); S.lost = (S.lost || []).filter(function (y) { return y.out !== lo; }); redraw(); return; }
     if ((b = t.closest && t.closest('[data-qs-no]'))) { S.dismiss[b.getAttribute('data-qs-no')] = 1; redraw(); return; }
@@ -278,34 +295,34 @@
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style'); s.id = 'qsCss';
     s.textContent = [
-      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:#d8b4fe;background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
-      '.qs-bar{border:1px solid var(--line,#223047);border-radius:12px;padding:9px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--card,#141e2c) 88%,var(--accent,#4ea1ff) 12%)}',
+      '.yg-lab{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;line-height:16px;letter-spacing:0;color:var(--uic10_17_1, #d8b4fe);background:#a855f722;border:1px solid #a855f766;white-space:nowrap;vertical-align:1px;cursor:help}',
+      '.qs-bar{border:1px solid var(--line,var(--uin12, #223047));border-radius:12px;padding:9px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--card,var(--uin9, #141e2c)) 88%,var(--accent,var(--uic8_14_2, #4ea1ff)) 12%)}',
       '.qs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}',
-      '.qs-left{display:inline-flex;align-items:center;gap:3px;color:var(--muted,#8a98ad)}.qs-left i{width:8px;height:8px;border-radius:50%;background:#3ccf7a;display:inline-block}.qs-left i.u{background:#3a465a}.qs-left i.q{background:#4ea1ff}.qs-left em{font-style:normal;margin-left:4px;color:var(--text,#e8eef7);font-weight:700}',
-      '.qs-chip{font-size:11px;border:1px solid var(--line,#223047);border-radius:20px;padding:2px 8px;color:var(--muted,#8a98ad)}',
-      '.qs-chip b{color:var(--text,#e8eef7);font-weight:800}.qs-chip.warn{border-color:#b4532a;color:#f0a070}.qs-chip.warn b{color:#ffb27a}',
-      '.qs-modes{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.qs-mode{font:inherit;font-size:11px;border:1px solid var(--line,#223047);background:transparent;color:var(--muted,#8a98ad);border-radius:8px;padding:3px 7px;cursor:pointer}.qs-mode.on{border-color:var(--accent,#ff5d6c);color:var(--text,#e8eef7);background:color-mix(in srgb,var(--accent,#ff5d6c) 16%,transparent)}',
-      '.qs-recs{display:flex;flex-direction:column;gap:5px;margin-top:8px}.qs-recs h6{margin:0 0 1px;font-size:11px;color:var(--muted,#8a98ad);font-weight:600}',
-      '.qs-rec{border:1px solid var(--line,#223047);border-radius:10px;padding:6px 8px;background:var(--card,#141e2c);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.qs-m{min-width:0;display:flex;flex-direction:column;gap:4px}',
-      '.qs-ln{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;flex-wrap:wrap}.qs-ln .o{color:#ff8f8f}.qs-ln .i{color:#7fe0a6}.qs-ln small{color:var(--muted,#8a98ad);font-weight:500}.qs-ln .ar{color:var(--muted,#8a98ad)}.qs-ln .face{width:20px;height:20px}',
-      '.qs-why{display:flex;flex-wrap:nowrap;gap:4px;overflow:hidden}.qs-why span{white-space:nowrap;font-size:10.5px;border-radius:10px;padding:1px 7px;background:color-mix(in srgb,var(--line,#223047) 80%,transparent);color:var(--text,#c9d4e4)}.qs-why .w{background:#3a2a12;color:#f5c06a}.qs-why .d{background:#3a1717;color:#ff9a9a}.qs-why .i{background:#14304d;color:#9fd0ff}',
-      '.qs-act{display:flex;gap:4px}.qs-act button,.qs-goall{font:inherit;font-weight:700;font-size:12px;border:0;border-radius:8px;padding:6px 8px;cursor:pointer}.qs-go1{min-width:54px;background:#4ea1ff;color:#06121f}.qs-add,.qs-no{background:transparent;border:1px solid var(--line,#223047)!important;color:var(--muted,#8a98ad)}',
-      '.qs-q{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;border:1px dashed #4ea1ff;border-radius:10px;padding:6px 8px;font-size:12px}.qs-qi{background:color-mix(in srgb,#4ea1ff 15%,transparent);border-radius:8px;padding:2px 4px 2px 8px}.qs-qi button{border:0;background:none;color:var(--muted,#8a98ad);cursor:pointer}.qs-goall{margin-left:auto;background:linear-gradient(90deg,#4ea1ff,#7b6cff);color:#fff}.qs-goall[disabled]{opacity:.5}',
-      '.qs-st.ask{color:#ffd166;background:#ffd16614;border:1px solid #ffd16655;border-radius:8px;padding:5px 8px}.qs-st.ask b{color:#fff}.qs-lost{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.qs-lost button{font:inherit;font-size:11.5px;font-weight:700;border-radius:7px;padding:3px 8px;cursor:pointer;border:0}.qs-lost .qs-no{border:1px solid var(--line,#223047);background:transparent;color:var(--muted,#8a98ad)}',
-      '.mtc-subl .msl .alt .msl-go{float:right;margin:-2px 0 0 8px;font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:7px;padding:3px 10px;background:#4ea1ff;color:#06121f;cursor:pointer;min-width:0}',   // sub-one-v1: the 교체 체크 row's 교체 button
-      '.qs-st{margin:7px 0 0;font-size:12px}.qs-st.ok{color:#7fe0a6}.qs-st.bad{color:#ff9a9a}.qs-st.run{color:#9fd0ff}',
-      '.qs-calm,.qs-hint{margin:7px 0 0;font-size:11.5px;color:var(--muted,#8a98ad)}.qs-hint{font-size:10.5px;opacity:.8}',
-      '.qs-on .mtc-man[data-man]{cursor:pointer;position:relative}.qs-on .mtc-man[data-man]:hover{background:color-mix(in srgb,#4ea1ff 10%,transparent)}',
-      '.qs-on .mtc-man[data-man]:hover{box-shadow:inset 3px 0 0 color-mix(in srgb,#4ea1ff 60%,transparent)}',
-      '.mtc-man.qs-pend{background:color-mix(in srgb,#4ea1ff 14%,transparent)!important;box-shadow:inset 3px 0 0 #4ea1ff}.mtc-man.qs-pend::before{content:attr(data-qs-in);position:absolute;right:6px;top:-7px;font-size:10px;font-weight:700;background:#4ea1ff;color:#06121f;border-radius:6px;padding:0 6px}',
-      '.mtc-man.qs-over{outline:2px dashed #4ea1ff;outline-offset:-2px;border-radius:8px}',
+      '.qs-left{display:inline-flex;align-items:center;gap:3px;color:var(--muted,var(--uin27, #8a98ad))}.qs-left i{width:8px;height:8px;border-radius:50%;background:var(--uic5_15_2, #3ccf7a);display:inline-block}.qs-left i.u{background:var(--uin16, #3a465a)}.qs-left i.q{background:var(--uic8_14_2, #4ea1ff)}.qs-left em{font-style:normal;margin-left:4px;color:var(--text,var(--uin38, #e8eef7));font-weight:700}',
+      '.qs-chip{font-size:11px;border:1px solid var(--line,var(--uin12, #223047));border-radius:20px;padding:2px 8px;color:var(--muted,var(--uin27, #8a98ad))}',
+      '.qs-chip b{color:var(--text,var(--uin38, #e8eef7));font-weight:800}.qs-chip.warn{border-color:var(--uic1_11_1, #b4532a);color:var(--uic2_15_1, #f0a070)}.qs-chip.warn b{color:var(--uic2_17_1, #ffb27a)}',
+      '.qs-modes{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.qs-mode{font:inherit;font-size:11px;border:1px solid var(--line,var(--uin12, #223047));background:transparent;color:var(--muted,var(--uin27, #8a98ad));border-radius:8px;padding:3px 7px;cursor:pointer}.qs-mode.on{border-color:var(--accent,var(--uic1_14_2, #ff5d6c));color:var(--text,var(--uin38, #e8eef7));background:color-mix(in srgb,var(--accent,var(--uic1_14_2, #ff5d6c)) 16%,transparent)}',
+      '.qs-recs{display:flex;flex-direction:column;gap:5px;margin-top:8px}.qs-recs h6{margin:0 0 1px;font-size:11px;color:var(--muted,var(--uin27, #8a98ad));font-weight:600}',
+      '.qs-rec{border:1px solid var(--line,var(--uin12, #223047));border-radius:10px;padding:6px 8px;background:var(--card,var(--uin9, #141e2c));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.qs-m{min-width:0;display:flex;flex-direction:column;gap:4px}',
+      '.qs-ln{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;flex-wrap:wrap}.qs-ln .o{color:var(--uic1_15_1, #ff8f8f)}.qs-ln .i{color:var(--uic5_17_1, #7fe0a6)}.qs-ln small{color:var(--muted,var(--uin27, #8a98ad));font-weight:500}.qs-ln .ar{color:var(--muted,var(--uin27, #8a98ad))}.qs-ln .face{width:20px;height:20px}',
+      '.qs-why{display:flex;flex-wrap:nowrap;gap:4px;overflow:hidden}.qs-why span{white-space:nowrap;font-size:10.5px;border-radius:10px;padding:1px 7px;background:color-mix(in srgb,var(--line,var(--uin12, #223047)) 80%,transparent);color:var(--text,var(--uin35, #c9d4e4))}.qs-why .w{background:var(--uin12, #3a2a12);color:var(--uic3_17_1, #f5c06a)}.qs-why .d{background:var(--uin10, #3a1717);color:var(--uic1_16_1, #ff9a9a)}.qs-why .i{background:var(--uic8_6_0, #14304d);color:var(--uic8_17_1, #9fd0ff)}',
+      '.qs-act{display:flex;gap:4px}.qs-act button,.qs-goall{font:inherit;font-weight:700;font-size:12px;border:0;border-radius:8px;padding:6px 8px;cursor:pointer}.qs-go1{min-width:54px;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f)}.qs-add,.qs-no{background:transparent;border:1px solid var(--line,var(--uin12, #223047))!important;color:var(--muted,var(--uin27, #8a98ad))}',
+      '.qs-q{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;border:1px dashed var(--uic8_14_2, #4ea1ff);border-radius:10px;padding:6px 8px;font-size:12px}.qs-qi{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 15%,transparent);border-radius:8px;padding:2px 4px 2px 8px}.qs-qi button{border:0;background:none;color:var(--muted,var(--uin27, #8a98ad));cursor:pointer}.qs-goall{margin-left:auto;background:linear-gradient(90deg,var(--uic8_14_2, #4ea1ff),var(--uic9_12_2, #7b6cff));color:#fff}.qs-goall[disabled]{opacity:.5}',
+      '.qs-st.ask{color:var(--uic3_18_1, #ffd166);background:#ffd16614;border:1px solid #ffd16655;border-radius:8px;padding:5px 8px}.qs-st.ask b{color:#fff}.qs-lost{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.qs-lost button{font:inherit;font-size:11.5px;font-weight:700;border-radius:7px;padding:3px 8px;cursor:pointer;border:0}.qs-lost .qs-no{border:1px solid var(--line,var(--uin12, #223047));background:transparent;color:var(--muted,var(--uin27, #8a98ad))}',
+      '.mtc-subl .msl .alt .msl-go{float:right;margin:-2px 0 0 8px;font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:7px;padding:3px 10px;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f);cursor:pointer;min-width:0}',   // sub-one-v1: the 교체 체크 row's 교체 button
+      '.qs-st{margin:7px 0 0;font-size:12px}.qs-st.ok{color:var(--uic5_17_1, #7fe0a6)}.qs-st.bad{color:var(--uic1_16_1, #ff9a9a)}.qs-st.run{color:var(--uic8_17_1, #9fd0ff)}',
+      '.qs-calm,.qs-hint{margin:7px 0 0;font-size:11.5px;color:var(--muted,var(--uin27, #8a98ad))}.qs-hint{font-size:10.5px;opacity:.8}',
+      '.qs-on .mtc-man[data-man]{cursor:pointer;position:relative}.qs-on .mtc-man[data-man]:hover{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 10%,transparent)}',
+      '.qs-on .mtc-man[data-man]:hover{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 60%,transparent)}',
+      '.mtc-man.qs-pend{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 14%,transparent)!important;box-shadow:inset 3px 0 0 var(--uic8_14_2, #4ea1ff)}.mtc-man.qs-pend::before{content:attr(data-qs-in);position:absolute;right:6px;top:-7px;font-size:10px;font-weight:700;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f);border-radius:6px;padding:0 6px}',
+      '.mtc-man.qs-over{outline:2px dashed var(--uic8_14_2, #4ea1ff);outline-offset:-2px;border-radius:8px}',
       '.mtc-bn[data-bench]{cursor:grab}.mtc-bn.qs-drag{opacity:.55}.mtc-bn.qs-used{opacity:.45}',
-      '.qs-pick{position:fixed;z-index:90;min-width:250px;max-width:330px;max-height:60vh;overflow:auto;background:var(--card,#141e2c);border:1px solid var(--line,#223047);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px}',
-      '.qs-pick h6{margin:2px 4px 6px;font-size:12px;color:var(--muted,#8a98ad)}',
-      '.qs-po{display:grid;grid-template-columns:24px 1fr auto auto auto;align-items:center;gap:6px;width:100%;font:inherit;font-size:12.5px;text-align:left;background:none;border:0;border-radius:8px;padding:5px 6px;color:var(--text,#e8eef7);cursor:pointer}.qs-po:hover{background:color-mix(in srgb,#4ea1ff 14%,transparent)}',
-      '.qs-po .face{width:22px;height:22px}.qs-po .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qs-po .n em{font-style:normal;font-size:10px;background:#4ea1ff;color:#06121f;border-radius:6px;padding:0 5px;margin-left:3px}.qs-po small{color:var(--muted,#8a98ad)}',
-      '.qs-po i{font-style:normal;font-weight:700}.qs-po i.ok{color:#3ccf7a}.qs-po i.mid{color:#f0a73a}.qs-po i.low{color:#e2453c}.qs-po u{text-decoration:none;font-size:10px;color:var(--muted,#8a98ad)}.qs-po u.x{color:#f0a73a}',
-      '.qs-pf,.qs-pe{margin:6px 4px 2px;font-size:11px;color:var(--muted,#8a98ad)}'
+      '.qs-pick{position:fixed;z-index:90;min-width:250px;max-width:330px;max-height:60vh;overflow:auto;background:var(--card,var(--uin9, #141e2c));border:1px solid var(--line,var(--uin12, #223047));border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:8px}',
+      '.qs-pick h6{margin:2px 4px 6px;font-size:12px;color:var(--muted,var(--uin27, #8a98ad))}',
+      '.qs-po{display:grid;grid-template-columns:24px 1fr auto auto auto;align-items:center;gap:6px;width:100%;font:inherit;font-size:12.5px;text-align:left;background:none;border:0;border-radius:8px;padding:5px 6px;color:var(--text,var(--uin38, #e8eef7));cursor:pointer}.qs-po:hover{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 14%,transparent)}',
+      '.qs-po .face{width:22px;height:22px}.qs-po .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qs-po .n em{font-style:normal;font-size:10px;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f);border-radius:6px;padding:0 5px;margin-left:3px}.qs-po small{color:var(--muted,var(--uin27, #8a98ad))}',
+      '.qs-po i{font-style:normal;font-weight:700}.qs-po i.ok{color:var(--uic5_15_2, #3ccf7a)}.qs-po i.mid{color:var(--uic2_16_1, #f0a73a)}.qs-po i.low{color:var(--uic1_12_2, #e2453c)}.qs-po u{text-decoration:none;font-size:10px;color:var(--muted,var(--uin27, #8a98ad))}.qs-po u.x{color:var(--uic2_16_1, #f0a73a)}',
+      '.qs-pf,.qs-pe{margin:6px 4px 2px;font-size:11px;color:var(--muted,var(--uin27, #8a98ad))}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -329,7 +346,7 @@
   function pzBadge() {
     var b = document.getElementById('ygPause');
     if (!PZ.on) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('div'); b.id = 'ygPause'; b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;background:#0b1220ee;border:1px solid #ffd166;color:#ffd166;font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;pointer-events:none;letter-spacing:.3px'; document.body.appendChild(b); }
+    if (!b) { b = document.createElement('div'); b.id = 'ygPause'; b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;background:#0b1220ee;border:1px solid var(--uic3_18_1, #ffd166);color:var(--uic3_18_1, #ffd166);font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;pointer-events:none;letter-spacing:.3px'; document.body.appendChild(b); }
     b.textContent = '⏸ 일시정지 · 스페이스로 다시 시작';
   }
   document.addEventListener('keydown', function (e) {
@@ -370,7 +387,7 @@
     });
   }
   (function () {
-    var st = document.createElement('style'); st.textContent = '.ygsb{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:10.5px;font-weight:800;margin-left:6px;padding:1px 6px 1px 3px;border-radius:9px;vertical-align:middle;line-height:15px}.ygsb svg{width:11px;height:11px;fill:currentColor}.ygsb.on{color:#22c55e;background:#22c55e1f;border:1px solid #22c55e55}.ygsb.off{color:#ff6b6b;background:#ff6b6b1a;border:1px solid #ff6b6b55}.mtc-man.gone .ygsb{opacity:1}';
+    var st = document.createElement('style'); st.textContent = '.ygsb{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:10.5px;font-weight:800;margin-left:6px;padding:1px 6px 1px 3px;border-radius:9px;vertical-align:middle;line-height:15px}.ygsb svg{width:11px;height:11px;fill:currentColor}.ygsb.on{color:var(--uic5_14_2, #22c55e);background:#22c55e1f;border:1px solid #22c55e55}.ygsb.off{color:var(--uic1_14_2, #ff6b6b);background:#ff6b6b1a;border:1px solid #ff6b6b55}.mtc-man.gone .ygsb{opacity:1}';
     document.head.appendChild(st);
     var q = false; new MutationObserver(function () { if (q) return; q = true; requestAnimationFrame(function () { q = false; try { subMarks(); } catch (e) { } }); }).observe(document.body, { childList: true, subtree: true });
     try { subMarks(); } catch (e) { }
