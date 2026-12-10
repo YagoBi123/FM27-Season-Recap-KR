@@ -1305,8 +1305,8 @@
   }
   function every(x) { return x.ch ? Math.round(x.min / x.ch) + '분마다' : '–'; }
   function mineHtml(d, s, t, E) {
-    var F = fmShapes(d), R = resOf(d), v = S.mineV || 'shape', C = shapeCmp(F);
-    var seg = '<div class="tl-mseg"><button type="button" data-tlminev="shape" class="' + (v === 'shape' ? 'on' : '') + '">모양별</button><button type="button" data-tlminev="name" class="' + (v === 'name' ? 'on' : '') + '">이름별 (야고비 기록)</button></div>';
+    var F = fmShapes(d), R = resOf(d), v = S.mineV || 'score', C = shapeCmp(F);
+    var seg = '<div class="tl-mseg"><button type="button" data-tlminev="score" class="' + (v === 'score' || v === 'name' ? 'on' : '') + '">🏅 점수·순위 (저장 이름)</button><button type="button" data-tlminev="shape" class="' + (v === 'shape' ? 'on' : '') + '">모양별</button></div>';
     var say = '';
     if (F && F.now) say = C && !C.wait ? '지금 <b>' + esc(F.now.f) + '</b>은 완벽한 득점 기회 <b>90분당 ' + F.now.p90.toFixed(2) + '번</b>이에요. 가장 오래 쓴 다른 모양 ' + esc(C.other.f) + '(90분당 ' + C.other.p90.toFixed(2) + '번)과 비교하면 <b>' + C.w + '</b>.'
       : '지금 <b>' + esc(F.now.f) + '</b> · ' + F.now.min + '분 · 완벽한 득점 기회 ' + (F.now.ch == null ? '–' : F.now.ch + '번') + '. 다른 모양과 비교는 두 모양 모두 6경기(540분) · 기회 8번을 넘으면 알려 드려요.';
@@ -1324,9 +1324,12 @@
       else if (F.oop.length > 1) body += '<table class="tl-tab sm tl-mine"><thead><tr><th>공 없을 때 모양</th><th class="fmc"><i>FM</i> 쓴 시간</th><th class="fmc"><i>FM</i> 상대 완벽한 득점 기회<small>90분당 · 적을수록 좋아요</small></th></tr></thead><tbody>' + F.oop.map(function (x) { return '<tr><td><b>' + esc(x.f) + '</b></td><td class="fmc">' + x.min + '분</td><td class="fmc"><b>' + (x.p90 == null ? '–' : x.p90.toFixed(2)) + '</b><small>' + every(x) + '</small></td></tr>'; }).join('') + '</tbody></table>';
       body += '<p class="tl-hint"><i class="fmi">FM</i> = FM 데이터 허브 값 (경기 중 바꾼 시간까지 셈) · 나머지 = 야고비가 본 경기 (– = 그 모양으로 시작한 경기가 없거나 모양 이름이 딱 맞지 않음) · 상대와 경기 상황이 달라서 참고만 (쫓아갈 때 쓴 모양이 유리해 보일 수 있어요)</p>';
     } else if (v === 'shape') body = (Y.modPiece ? Y.modPiece('insight', 'forms', [d]) : '');
-    else body = cardHtml(d, s, t, E);
-    return '<div class="card tl-minec" data-tlminec="1"><h4>📊 써 본 전술 성적<small>지금 전술과 전에 쓴 전술 · ' + (F ? 'FM 데이터 허브 + ' : '') + '야고비 경기 기록</small></h4>' + (say ? '<p class="tl-msay">' + say + '</p>' : '') + seg + body + '</div>';
+    else { var TC = Y.mods.tacscore; if (!TC && !S.tcLoad && Y.loadMod) { S.tcLoad = 1; Y.loadMod('tacscore', function () { redraw(); }); }   // tsc-v1 (lazy)
+      body = TC ? TC.html(TCA(), d, s, t) : '<p class="tl-hint">점수·순위를 불러오는 중…</p>'; say = ''; }
+    return '<div class="card tl-minec" data-tlminec="1"><h4>📊 써 본 전술 성적<small>' + (v === 'shape' ? '지금 전술과 전에 쓴 전술 · ' + (F ? 'FM 데이터 허브 + ' : '') + '야고비 경기 기록' : '저장한 전술 이름별 점수 · 순위 · 바꿔 볼 지침') + '</small></h4>' + (say ? '<p class="tl-msay">' + say + '</p>' : '') + seg + body + '</div>';
   }
+  // tsc-v1: what mod-tacscore needs from the lab (records, the plan's instructions, saving)
+  function TCA() { return { matchList: matchList, save: save, redraw: redraw, tiOf: tiOf, evaluate: evaluate, tiClash: tiClash, expShape: expShape, META_WANT: META_WANT }; }
   function cardHtml(d, s, t, E) {
     var T = tally(d, s), u = s.use, same = u && u.name === t.name;
     var dd = u ? Math.max(0, days(u.from, d.gameDate) || 0) : 0, gp = u ? (T.filter(function (x) { return x.n === u.name; })[0] || { p: 0 }).p : 0;
@@ -2114,6 +2117,7 @@
   document.addEventListener('toggle', function (e) { var t = e.target, id = t && t.getAttribute && t.getAttribute('data-tlfo'); if (!id || !!S.fo[id] === !!t.open) return; if (t.open) S.fo[id] = 1; else delete S.fo[id]; foSave(); if (t.open) redraw(); }, true);   // tl-easy-v1: folders draw when opened
   document.addEventListener('change', function (e) {
     var el = e.target; if (el && el.getAttribute && el.getAttribute('data-tlcmpw')) { S.cmpWith = el.value; redraw(); return; }
+    if (el && el.getAttribute && el.getAttribute('data-tscuse') && Y.mods.tacscore && Y.state.data) { var d0 = Y.state.data, s0 = load(d0); Y.mods.tacscore.change(TCA(), e, d0, s0); return; }
     if (el && el.getAttribute && el.getAttribute('data-tlkwf')) { S.kwF = el.value; redraw(); return; }
     if (el && el.getAttribute && el.getAttribute('data-tl3f')) { S.fxF = el.value; redraw(); return; }
     if (el && el.getAttribute && el.getAttribute('data-tl3adj')) { S.fxAdj = !!el.checked; redraw(); return; }
@@ -2137,6 +2141,7 @@
     if ((b = e.target.closest('[data-tl3pre]'))) { var pr = PRESETS[+b.getAttribute('data-tl3pre')]; if (pr) { S.kwH = (S.kwH || []).concat([[kwSel(s).slice(), (S.kwS || []).slice()]]).slice(-20); S.kw = kwClean(pr[1].map(function (x) { return x.replace(/^!/, ''); })); S.kwS = pr[1].filter(function (x) { return x.charAt(0) === '!'; }).map(function (x) { return x.slice(1); }); S.kwNote = '‘' + pr[0] + '’ 키워드를 골랐어요. 더 누르거나 빼서 다듬으세요.'; S.kwHeard = null; } redraw(); return; }
     if (e.target.closest('[data-tl3det]')) { var w0 = wayGet(); S.wayOpen = !(S.wayOpen != null ? S.wayOpen : w0 === 1); redraw(); if (S.wayOpen) { var pn0 = document.querySelector('#view-tactic .t3-pan'); if (pn0 && pn0.scrollIntoView) pn0.scrollIntoView({ block: 'nearest' }); } return; }
     if ((b = e.target.closest('[data-tlminev]'))) { S.mineV = b.getAttribute('data-tlminev'); redraw(); return; }
+    if (Y.mods.tacscore && e.target.closest('[data-tscnew],[data-tscfill],[data-tsclink],[data-tscdone]')) { Y.mods.tacscore.click(TCA(), e, d, s, s.cur); return; }
     if (e.target.closest('[data-tlmine]')) { if (!S.fo.rows) { S.fo.rows = 1; foSave(); redraw(); } setTimeout(function () { var c0 = document.querySelector('#view-tactic [data-tlminec]'); if (c0 && c0.scrollIntoView) c0.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
     if ((b = e.target.closest('[data-tsdict]'))) { var di = +b.getAttribute('data-tsdict'); if (Y.mods.tacsim) Y.mods.tacsim.dict(di); var was = !!S.fo.rd; S.fo.rd = 1; foSave(); redraw();
       if (!was || !b.closest('[data-tlfo="rd"]')) setTimeout(function () { var f = document.querySelector('#view-tactic [data-tlfo="rd"]'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
@@ -2204,7 +2209,7 @@
     if ((b = e.target.closest('[data-tlplanb]'))) { planB(d, s, b.getAttribute('data-tlplanb')); redraw(); return; }
     if ((b = e.target.closest('[data-tlplan]'))) { push(s, planOf(s.cur, b.getAttribute('data-tlplan'))); S.sel = null; save(d, s); redraw(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('[data-tlopp]'))) { var o = b.getAttribute('data-tlopp').split('|'), g = (d.next || [])[0]; push(s, newTactic(o[0], o[1], (g ? g.opp + '전 ' : '') + o[0] + ' ' + STYLES[o[1]].n)); S.sel = null; s.chat.push({ w: 'co', t: (g ? esc(g.opp) + '전에 맞춰 ' : '') + '<b>' + o[0] + ' ' + STYLES[o[1]].n + '</b>으로 짜 봤어요.' }); save(d, s); redraw(); return; }
-    if (e.target.closest('[data-tluse]')) { var n0 = s.cur.name, same = s.use && s.use.name === n0; if (!same) { s.use = { name: n0, from: String(d.gameDate || '').slice(0, 10), base: s.use && s.use.form === s.cur.form ? 40 : 0, form: s.cur.form }; save(d, s); Y.toast('✅', 'FM에서 쓰는 전술로 표시했어요', n0 + ' · 오늘부터 경기가 성적표에 쌓여요'); } S.tab = 'card'; redraw(); return; }
+    if (e.target.closest('[data-tluse]')) { var n0 = s.cur.name, same = s.use && s.use.name === n0; if (!same) { s.use = { name: n0, from: String(d.gameDate || '').slice(0, 10), base: s.use && s.use.form === s.cur.form ? 40 : 0, form: s.cur.form, lab: n0 }; save(d, s); Y.toast('✅', 'FM에서 쓰는 전술로 표시했어요', n0 + ' · 오늘부터 경기가 성적표에 쌓여요'); } S.tab = 'card'; redraw(); return; }
     if ((b = e.target.closest('[data-tlslot]')) && !e.target.closest('[data-pid]')) { var id = b.getAttribute('data-tlslot'); S.sel = S.sel === id ? null : id; redraw(); return; }
   });
   // 📒 라인업 북: the FM name of a lineup, and the squad list's columns dragged into the manager's own order (like FM)

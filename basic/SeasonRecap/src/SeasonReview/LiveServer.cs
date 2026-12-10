@@ -27,6 +27,7 @@ namespace SeasonReview
         {
             try
             {
+                try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
@@ -244,6 +245,18 @@ namespace SeasonReview
                         // v5.20 AI 영입 추천 (①, 실험 기능, 기본 꺼짐): put the conditions into FM's own search screen.
                         // Only a status for now: the FM search-filter events are learned first (see ScoutFilter).
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? ScoutFilter.Queue(ReadBody(stream, rest, length)) : ScoutFilter.Status);
+                        return;
+                    }
+                    if (path == "/api/tactics/files")
+                    {
+                        // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
+                        Send(stream, 200, "application/json; charset=utf-8", TacticBook.FilesJson(Plugin.FmUserFolder()));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/tactics/book")
+                    {
+                        // tsc-v1: this season's tactic ranking summary, for the in-FM recap's one line
+                        Send(stream, 200, "application/json; charset=utf-8", TacticBook.Save(ReadBody(stream, rest, length)));
                         return;
                     }
                     if (path == "/api/capa")
