@@ -2664,11 +2664,21 @@
     if (!list.length) return '';
     return '<div class="card ps-rare"><h3>🎴 이번 시즌 귀한 카드<small>귀한 순서 · <button type="button" class="linkbtn" data-go="cards">카드 앨범 →</button></small></h3><div class="ps-cards">' + list.map(function (c) { return '<span data-pid="' + esc(c.n) + '">' + cardHtml(c, S, { small: true }).replace(/ data-ycard="[^"]*"/, '') + '</span>'; }).join('') + '</div></div>';
   }
+  function top3Box(groups, warn) {   // top3-box-v1
+    var body = groups.filter(function (g) { return g.boxes.length; }).map(function (g) {
+      return (g.t ? '<div class="t3-gh">' + esc(g.t) + '</div>' : '') + '<div class="t3-gr">' + g.boxes.map(function (x) {
+        return '<div class="t3-cd"' + (x.tip ? ' title="' + esc(x.tip) + '"' : '') + '><div class="t3-t"><span>' + esc(x.t) + '</span>' + (x.u ? '<small>' + esc(x.u) + '</small>' : '') + '</div>' + x.rows.map(function (r, i) {
+          return '<div class="t3-p' + (i === 0 ? ' t3-1' : '') + '" data-pid="' + esc(r.p.name) + '"' + (r.why ? ' title="' + esc(r.why) + '"' : '') + '><i>' + (i + 1) + '</i><span>' + esc(lastName(r.p.name)) + '</span><b' + (r.neg ? ' class="dn"' : '') + '>' + r.v + '</b></div>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+    return body ? '<div class="card sq-top t3box"><h3>부문별 TOP 3<small>선수를 누르면 상세</small></h3>' + body + warn + '</div>' : '';
+  }
   function leadersHtml(players, keys) {
     var boards = leaderBoards.filter(function (b) { return !keys || keys.indexOf(b.k) >= 0; });
-    if (v6On() && keys) {   // sq-top-v1
-      var rows = boards.filter(function (b) { return b.k !== 'ga'; }).map(function (b) { var all = players.filter(function (p) { return b.v(p) > 0; }).sort(function (x, y) { return b.v(y) - b.v(x); }); return all.length ? '<tr><th>' + esc(String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</th>' + [0, 1, 2].map(function (i) { var p = all[i]; return p ? '<td data-pid="' + esc(p.name) + '"><span>' + esc(lastName(p.name)) + '</span>' + b.f(b.v(p), i) + '</td>' : '<td></td>'; }).join('') + '</tr>' : ''; }).join('');
-      return rows ? '<div class="card sq-top"><h3>부문별 TOP 3<small>선수를 누르면 상세</small></h3><table class="sq-tt"><tbody>' + rows + '</tbody></table></div>' : '';
+    if (v6On() && keys) {   // top3-box-v1: same boxes when only FM's season totals are there
+      var lb = boards.filter(function (b) { return b.k !== 'ga'; }).map(function (b) { var all = players.filter(function (p) { return b.v(p) > 0; }).sort(function (x, y) { return b.v(y) - b.v(x); }); return all.length ? { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/ 순위$/, ''), u: { goals: '골', assists: '개', p90: '골+도움', mins: '분' }[b.k] || '', rows: all.slice(0, 3).map(function (p) { var v = b.v(p); return { p: p, v: b.k === 'rating' || b.k === 'p90' ? num(v, 2) : num(v) }; }) } : null; }).filter(Boolean);
+      return lb.length ? top3Box([{ t: '', boxes: lb }], '') : '';
     }
     return '<div class="leaders' + (keys ? ' l' + keys.length : '') + '">' + boards.map(function (b) {
       var all = players.filter(function (p) { return b.v(p) > 0; }).sort(function (x, y) { return b.v(y) - b.v(x); });
@@ -2726,12 +2736,14 @@
     // jacob: the ⇄ at a box's top right swaps it with another record (or moves it to where that one sits). Kept per viewer.
     var av = {}, keys = [];
     B.forEach(function (b) { var all = players.filter(function (p) { return b.v(p) > (b.min || 0); }).sort(function (x, y) { return b.v(y) - b.v(x); }); if (all.length) { av[b.k] = { b: b, all: all }; keys.push(b.k); } });
-    if (v6On()) {   // sq-top-v1 (6 점검 S1): under 6 the 10 boxes become one box-score table — record · 1st · 2nd · 3rd (공격P left out: it is goals + assists)
-      var rk = keys.filter(function (k) { return k !== 'x-ga'; });
-      if (!rk.length) return '';
-      return '<div class="card sq-top"><h3>부문별 TOP 3<small>선수를 누르면 상세</small></h3><table class="sq-tt"><tbody>' + rk.map(function (k) {
-        var b = av[k].b; return '<tr' + (b.tip ? ' title="' + esc(b.tip) + '"' : '') + '><th>' + esc(String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</th>' + [0, 1, 2].map(function (i) { var p = av[k].all[i]; var w = p && b.why ? b.why(p) : ''; return p ? '<td data-pid="' + esc(p.name) + '"><span>' + esc(lastName(p.name)) + '</span>' + b.f(b.v(p), i) + (w ? '<small class="lx-why">' + esc(w) + '</small>' : '') + '</td>' : '<td></td>'; }).join('') + '</tr>';
-      }).join('') + '</tbody></table></div>';
+    if (v6On()) {   // top3-box-v1 (jacob 12-10 "가로형식말구 세로형식으로 123등 이렇게 네모마다"): one box per record, 1·2·3 stacked, grouped 공격 · 평점·효율 · 수비·출전; 폼 하락 = one red line at the bottom
+      var T3U = { 'x-goals': '골', 'x-assists': '개', 'x-kp': '개', 'x-p90': '골+도움', 'x-rating': '', 'x-form': '리그·컵', 'x-mom': '회', 'x-fin': '골 − xG', 'x-tk': '회', 'x-cs': '경기', 'x-mins': '분', 'x-starts': '경기' };
+      var t3v = function (k, v) { return k === 'x-rating' || k === 'x-form' || k === 'x-p90' ? num(v, 2) : k === 'x-fin' ? ((v - 100) >= 0 ? '+' : '−') + num(Math.abs(v - 100), 1) : num(v); };
+      var t3g = [['공격', ['x-goals', 'x-assists', 'x-kp', 'x-p90']], ['평점 · 효율', ['x-rating', 'x-form', 'x-mom', 'x-fin']], ['수비 · 출전', ['x-tk', 'x-cs', 'x-mins', 'x-starts']]];
+      var t3 = t3g.map(function (g) { return { t: g[0], boxes: g[1].filter(function (k) { return av[k]; }).map(function (k) { var b = av[k].b; return { t: String(b.t).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '').replace(/\s*\(.*\)$/, ''), u: T3U[k], tip: b.tip, rows: av[k].all.slice(0, 3).map(function (p) { return { p: p, v: t3v(k, b.v(p)), neg: k === 'x-fin' && b.v(p) < 100, why: b.why ? b.why(p) : '' }; }) }; }) }; });
+      if (t3.some(function (g) { return g.boxes.length && g.boxes.length < 4; })) t3 = [{ t: '', boxes: [].concat.apply([], t3.map(function (g) { return g.boxes; })) }];   // a short group would leave holes → one packed grid
+      var dipL = av['x-dip'] ? av['x-dip'].all.slice(0, 3) : [];
+      return top3Box(t3, dipL.length ? '<div class="t3-warn" title="' + esc(av['x-dip'].b.tip || '') + '"><b>⚠ 폼 떨어진 선수</b><small>최근 5경기 vs 시즌</small>' + dipL.map(function (p, i) { return '<span data-pid="' + esc(p.name) + '">' + (i + 1) + ' ' + esc(lastName(p.name)) + ' <em>▼' + num(dip(p), 2) + '</em></span>'; }).join('') + '</div>' : '');
     }
     var saved = []; try { saved = JSON.parse(localStorage.getItem('yagobi.lx.order') || '[]') || []; } catch (e) { saved = []; }
     var slots = []; saved.concat(keys).forEach(function (k) { if (slots.length < 10 && av[k] && slots.indexOf(k) < 0) slots.push(k); });
