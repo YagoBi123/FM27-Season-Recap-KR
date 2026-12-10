@@ -22,7 +22,7 @@ namespace SeasonReview
     {
         private const int VkEscape = 0x1B;
         private const int VkLButton = 0x01;   // close-btn-v1
-        private bool _closeHot, _lmbWasDown;
+        private bool _closeHot, _lmbWasDown, _closeAsk;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
         private const string OwnName = "SeasonRecapKRPanel";
@@ -130,6 +130,7 @@ namespace SeasonReview
                 TickToast();
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
+                if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
@@ -933,7 +934,9 @@ namespace SeasonReview
             // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
             // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
             // goes up there → close. Both log, so the next check shows which one fired.
-            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _openedByUser = false; Close(); });
+            // close-btn-v2 (PC 12-11: 다음 페이지 works, 닫기 alone does nothing): Close() destroys the panel's own GameObject and
+            // PanelSettings from inside that panel's click; like the window-size button (_resizeAsk) it now runs on the next frame.
+            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _closeAsk = true; });
             _closeHot = false;
             OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
