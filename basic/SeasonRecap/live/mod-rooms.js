@@ -144,6 +144,8 @@
       '#v6tour kbd{display:inline-block;min-width:16px;padding:0 4px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:11.5px;font-weight:800;text-align:center}',
       '#v6tour button{padding:6px 14px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc,#fff);font:inherit;font-weight:800;cursor:pointer}',
       '#v6bar .v6q{margin-left:auto;padding:9px 12px;opacity:.55}',
+      '#v6bar .v6lay{margin-left:auto;align-self:center;font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}#v6bar .v6lay + .v6q{margin-left:6px}',
+      '@media (max-width:1499px){#v6bar .v6lay{display:none}#v6bar .v6lay + .v6q{margin-left:auto}}',
       '#v6bar .v6q.on{opacity:1;color:var(--acc)}',
       '#v6sub{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}',
       'body:not(.v6) #v6sub{display:none!important}',
@@ -267,6 +269,8 @@
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
+    // mc-grid-v1 (6.0.1): 매치센터 배치 picker at the top right while a match is live (기본 · 큰 피치 · 3+3), app.js reads it (YG.mcLay)
+    if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1500px 이상)">' + [['', '배치: 기본'], ['pitch', '배치: 큰 피치'], ['grid', '배치: 3+3']].map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     html += HOW[r.k] ? '<button type="button" class="v6q' + (HOWF[r.k] && !(HOWF[r.k] === 'auto' && HOWSEEN[r.k]) ? '' : ' on') + '" data-v6how="' + r.k + '" title="이 방에서 할 수 있는 것">?</button>' : '';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     // 묶음 탭의 칩 줄 (한 줄, 탭 줄 바로 아래)

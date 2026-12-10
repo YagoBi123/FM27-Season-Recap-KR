@@ -612,6 +612,7 @@
 .m2-h,
 .mc-chip,
 .mc-row > em,
+.mcl-tp > span small,
 .mct-h u img,
 .md-cl em,
 .md-cl u,
@@ -698,8 +699,8 @@
 .mrx-d b,
 .mrx-d i,
 .mrx-f,
-.ms em,
-.msr > b { font-size: 12px }
+.ms em { font-size: 12px }
+.msr > b,
 .msr > em,
 .msr-lg,
 .msr-tot .mpz > i b,
@@ -798,8 +799,8 @@
 .np-hot small,
 .np-inj small,
 .np-list li span,
-.np-man small,
-.np-mast span { font-size: 12px }
+.np-man small { font-size: 12px }
+.np-mast span,
 .np-pp b,
 .np-spread.v2 .np-board span i,
 .np-spread.v2 .np-man small,
@@ -898,8 +899,8 @@
 .pins > p,
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
-.pitch .pp .pga i.g u,
-.pkx .tn .sign small { font-size: 12px }
+.pitch .pp .pga i.g u { font-size: 12px }
+.pkx .tn .sign small,
 .pl-bs small,
 .pl-ctl .sc-pos button em,
 .pl-d,
@@ -998,8 +999,8 @@
 .sbx-cofull .sbx-hl .hl-ttl small,
 .sbx-comp > b,
 .sbx-comp i,
-.sbx-hl.htl .htl-hd,
-.sbx-hl.htl .htl-hd .sum > i { font-size: 12px }
+.sbx-hl.htl .htl-hd { font-size: 12px }
+.sbx-hl.htl .htl-hd .sum > i,
 .sbx-hl.htl .htl-hd > b,
 .sbx-hl.htl .htl-r .nm .gt,
 .sbx-hl.htl .htl-r .nm small,
@@ -1098,8 +1099,8 @@
 .sk-note span,
 .sl-bar b,
 .sl-c small,
-.sl-pos small,
-.sl-s i { font-size: 12px }
+.sl-pos small { font-size: 12px }
+.sl-s i,
 .sns-post b em,
 .sns-post small,
 .sp-ax,
@@ -1198,8 +1199,8 @@
 .tag,
 .tb h4 em,
 .td-flow .tf-ax,
-.td-flow .tf-k,
-.td-flow .tf-k i { font-size: 12px }
+.td-flow .tf-k { font-size: 12px }
+.td-flow .tf-k i,
 .td-flow .tf-now,
 .td-tl .tl-ends,
 .td-tl .tl-tip,
@@ -1298,8 +1299,8 @@
 .tl-scrub small,
 .tl-seg button,
 .tl-set h4 small,
-.tl-sp small,
-.tl-stl .ax { font-size: 12px }
+.tl-sp small { font-size: 12px }
+.tl-stl .ax,
 .tl-stl .pin,
 .tl-strow em,
 .tl-strow span small,
@@ -1398,8 +1399,8 @@
 .vz-cf small,
 .vz-ch,
 .vz-chk h5 small,
-.vz-db i,
-.vz-dir h5 small { font-size: 12px }
+.vz-db i { font-size: 12px }
+.vz-dir h5 small,
 .vz-dt td small,
 .vz-gc h5 small,
 .vz-gp h5 small,
@@ -1498,8 +1499,8 @@
 .yd-card > span,
 .yd-chip,
 .yd-chips u,
-.yd-gh i,
-.yd-mv { font-size: 12px }
+.yd-gh i { font-size: 12px }
+.yd-mv,
 .yd-num i,
 .yd-num small,
 .yd-pl .face,
@@ -1598,8 +1599,8 @@
 .ys-mo,
 .ys-note,
 .ys-row small,
-.ys-row>em.mu,
-.ys-sw em { font-size: 12px }
+.ys-row>em.mu { font-size: 12px }
+.ys-sw em,
 .ys-wh,
 .ys-why,
 .ys.dn > i,
@@ -1626,7 +1627,6 @@ button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
 span.tr-cl,
-tall,
 th.zh small { font-size: 12px }
 }
 /* grey-v1: secondary text one step brighter on the dark themes (contrast >= 4.5 on panels); light keeps its own darker greys */

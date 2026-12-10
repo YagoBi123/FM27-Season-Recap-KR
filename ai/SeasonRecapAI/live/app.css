@@ -11799,9 +11799,6 @@ html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }
 .nx-card h3 .xl-sel + .xi-form { margin-left: 6px; }
 html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); } html[data-theme="light"] .motm-side.ms3 em.r { background: rgba(var(--uic5_11_1r, 21, 128, 61), .12); }
 /* mc-lay-v1 (6.0.1): ⤢ 피치 크게 — the formation card leads the middle column, tall, with the 경기 기록 under it */
-.mxg-h .mcl-btn { margin-left: auto; flex: none; font: inherit; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); cursor: pointer; white-space: nowrap; }
-.mxg-h .mcl-btn:hover { color: var(--ink); border-color: var(--acc); }
-@media (max-width: 1499px) { .mxg-h .mcl-btn { display: none; } }
 @media (min-width: 1500px) {
 .mtc-live .mtc-desk.mcl-pitch { grid-template-columns: minmax(0, .95fr) minmax(0, 1.4fr) minmax(0, 1.1fr); }
 .mtc-desk.mcl-pitch .dk-pair { grid-template-columns: minmax(0, 1fr); }
@@ -11810,3 +11807,22 @@ html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); }
 .mtc-desk.mcl-pitch .dk-wslot .shp-p .mx-p .mx-t > b { font-size: 13.5px; }
 .mtc-desk.mcl-pitch .dk-wslot .shp-p .mx-r { font-size: 12.5px; padding: 4px 7px; }
 }
+
+/* mc-grid-v1 (6.0.1): 매치센터 3+3 배치 — three equal columns under the board; 피치 + 오늘 잘한 선수 side by side */
+.mcl-shp { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.mcl-shp.nop, .mcl-shp > :only-child { grid-column: 1 / -1; }
+.mcl-top h5 { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: var(--faint); }
+.mcl-tp { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.mcl-tp:last-child { border-bottom: 0; }
+.mcl-tp > i { flex: none; width: 18px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--faint); text-align: center; }
+.mcl-tp > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mcl-tp > span b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcl-tp > span small { font-size: 11.5px; color: var(--muted); }
+.mcl-tp > em { flex: none; font-style: normal; font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+.mcl-tp > em.g { background: var(--uic5_13_2, #16a34a); color: #fff; }
+.mcl-tp > em.b { background: var(--uic1_12_2, #dc2626); color: #fff; }
+@media (min-width: 1500px) {
+.mtc-live .mtc-desk.mcl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'd b c'; }
+.mtc-desk.mcl-grid .mcl-shp .shp-p { min-height: 400px; }
+}
+@media (max-width: 1499px) { .mcl-shp { grid-template-columns: minmax(0, 1fr); } }
