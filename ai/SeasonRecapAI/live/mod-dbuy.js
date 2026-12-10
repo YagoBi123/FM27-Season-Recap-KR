@@ -62,7 +62,7 @@
       if (e.wb && (e.rel || 0) < 0.45) return;   // a 🌍 man with few minutes: his numbers say too little
       if (vp != null && q >= 50 && qp >= 60 && qp - vp >= 30) { hit = true; why.push('실력은 이 자리 후보 상위 ' + Math.max(1, 100 - qp) + '% · 몸값은 하위 ' + Math.max(1, vp) + '%'); }
       var st = pl.raw && pl.raw.st, xg = st && st.xg, g = pl.raw && pl.raw.goals;
-      if (FWD[e.group] && xg != null && xg >= 3 && g != null && g <= xg - 2 && pl.minutes >= 900 && qp >= 50) { hit = true; why.push('xG ' + num(Math.round(xg * 10) / 10) + '인데 ' + g + '골 · 운이 나빴던 쪽이라 몸값이 덜 올랐을 수 있어요'); }
+      if (FWD[e.group] && xg != null && xg >= 3 && g != null && g <= xg - 2 && pl.minutes >= 900 && qp >= 50) { hit = true; why.push('xG ' + num(xg, 1) + '인데 ' + g + '골 · 운이 나빴던 쪽이라 몸값이 덜 올랐을 수 있어요'); }
       if (!hit) return;
       if (pl.months != null && pl.months <= 12) why.push('계약 ' + Math.max(0, pl.months) + '개월 · 싸게 데려올 때');
       if (pl.lvl != null && pl.lvl < 0.9) why.push('더 약한 리그 선수예요 · 성적은 리그 수준만큼 낮춰서 봤어요');
@@ -84,7 +84,7 @@
       var n = H.cleanName(p.name), age = p.age || 0, gk = Y.dkPos(p.pos) === 'GK', sh = (p.minutes || 0) / mx, st = S['i' + p.id] || S['n' + n], m = ymdMonths(d, p.contract), v = val(p), vp = v != null && V.length >= 6 ? pctRank(V, v) : null, sig = [], pts = 0, k = K[n];
       if (age >= (gk ? 29 : 27) && age <= (gk ? 31 : 29) && sh >= 0.3) { sig.push(['', '정점 나이 ' + age + '세 · 몸값이 제일 높을 때']); pts++; }
       var old = age >= (gk ? 33 : 31) && sh >= 0.3; if (old) { sig.push(['', age + '세 · 해마다 몸값이 떨어지는 나이']); pts++; }
-      if (st && st.xg != null && st.xg >= 3 && (p.goals || 0) >= st.xg + 3) { sig.push(['k', 'xG ' + num(Math.round(st.xg * 10) / 10) + '인데 ' + p.goals + '골 · 다음 시즌엔 덜 넣을 확률이 높아요']); pts += 2; }
+      if (st && st.xg != null && st.xg >= 3 && (p.goals || 0) >= st.xg + 3) { sig.push(['k', 'xG ' + num(st.xg, 1) + '인데 ' + p.goals + '골 · 다음 시즌엔 덜 넣을 확률이 높아요']); pts += 2; }
       // dbuy-key-v1 (Fable FIX-1): a key regular (half the minutes or more, rating at the team median or better) is not 'sell now' just
       // for his age and contract: renew first, sell only if he will not sign
       var key = sh >= 0.5 && (p.rating || 0) >= med && !old;
@@ -116,7 +116,8 @@
     var body = R.rows.length ? R.rows.map(function (x) {
       var p = x.p, s = heir(d, R, x), pos = H.posName ? H.posName(p.pos) : p.pos;
       var suc = (s.h ? '<span>팀 안: <b data-pid="' + esc(s.h.name) + '">' + esc(lastName(s.h.name)) + '</b> <small>' + (s.h.age || '?') + '세 · ' + (s.h.apps || 0) + '경기' + (s.h.rating ? ' · 평점 ' + num(s.h.rating, 2) : '') + '</small></span>' : '<span><small>팀 안엔 같은 자리 후배가 없어요</small></span>')
-        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 🎯 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '');
+        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 🎯 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '')
+        + '<button type="button" data-dbsim="' + esc(x.n) + '" title="이적시장 › 스카우팅 › 🧬 닮은 선수: 이 선수와 스타일이 비슷한 후보">🧬 닮은 스타일 후보 →</button>';   // scout-up-v1 S1
       return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([pos, x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
         + '<span class="dbs-v ' + x.lab[0] + '">' + x.lab[1] + '</span><span class="dbs-why">' + x.sig.map(function (g) { return '<span class="' + g[0] + '">' + esc(g[1]) + '</span>'; }).join('') + '</span><span class="dbs-suc">' + suc + '</span></div>';
     }).join('') : '<p class="dbs-none">지금은 팔 때 신호가 2개 이상인 선수가 없어요. 몸값이 오르는 중이거나 한창 뛰는 선수들이에요.</p>';
@@ -127,8 +128,9 @@
   function sellTop(d) { try { var R = sellRows(d); return R.rows.filter(function (x) { return x.lab[0] !== 'think'; }).slice(0, 3); } catch (e) { return []; } }
 
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-scunder],[data-dbgo]'); if (!b) return;
+    var b = e.target.closest && e.target.closest('[data-scunder],[data-dbgo],[data-dbsim]'); if (!b) return;
     var st = Y.state; if (!st) return;
+    if (b.hasAttribute('data-dbsim')) { var nm = b.getAttribute('data-dbsim'), M = Y.scModel(st.data), me = (M.mine || []).filter(function (x) { return H.cleanName(x.name) === nm; })[0]; st.scSimKey = me ? me.key : null; st.scTab = 'sim'; st.scMore = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0); return; }
     if (b.hasAttribute('data-scunder')) { st.scUnder = !st.scUnder; st.scMore = false; Y.renderScout(); return; }
     st.scSlot = b.getAttribute('data-dbgo'); st.scTab = 'rank'; st.scMore = false; st.scUnder = false; Y.go('scout'); try { Y.renderScout(); } catch (x) { } window.scrollTo(0, 0);
   });

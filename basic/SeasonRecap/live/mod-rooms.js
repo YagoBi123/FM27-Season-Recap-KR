@@ -19,7 +19,7 @@
     { k: 'rec', n: '기록실', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '명예의 전당', 0, [['trophy', '🏆 트로피 · 레전드'], ['recap', '🎬 시즌 리캡'], ['diary', '📓 다이어리']]], ['@report', '시즌 결산']] },
     // side-6-v1 (ideas8 #2): the old LIVE / 시즌 결산 buttons are gone in 6 — 시즌 결산 is 기록실's last tab (first once the season is over),
     //   LIVE = 매치센터's red dot. So the side menu is exactly the six rooms.
-    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적'], ['shop', '상점']] }
+    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적'], ['shop', '상점']] }
   ];
   function mem(t) { return t[3] || [t]; }
   function flat(r) { var o = []; r.tabs.forEach(function (t) { mem(t).forEach(function (m) { o.push(m); }); }); return o; }
@@ -76,6 +76,7 @@
     var v = S.view;
     if (S.mode === 'report') return '@report';
     if (v === 'desk' && (S.dkTab === 'ledger' || S.dkTab === 'loan')) return 'desk@ledger';
+    if (v === 'club' && S.chTab === 'shirts') return 'club@shirts';   // ch6-fix-v1: 등번호 계보 is its own chip under 미디어
     if (v === 'pledge' || v === 'track') return 'ach';
     return v;
   }
@@ -254,6 +255,7 @@
   //   (로고 뒤 은은한 빛 · 지금 있는 방 막대). 점수판은 원래 구단 색이에요. 흰색·검정·회색 구단이면 스킨 색 그대로.
   //   설정 › 기본 › '구단 색 포인트'로 끌 수 있어요 (yagobi.clubtint = 'off'). 색이나 테마가 바뀔 때만 다시 계산해요.
   var CT = { k: null };
+  function artWanted() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
   function clubTintColor(hex, theme) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '';
@@ -298,6 +300,8 @@
     var pb = $('v6pins'), ph = pinsHtml(); if (pb && pb._h !== ph) { pb.innerHTML = ph; pb._h = ph; }
     var bar = $('v6bar'); if (!bar) return;
     try { geminiSkin(r, key, live); } catch (e) { }
+    // mg-art-v1 (jacob 12-11 'Magnific 다 적용'): 배경 그림 (mod-art.js, 처음 한 번은 화면이 그려진 뒤에 불러와요)
+    try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
     if (!r) { bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
     bar.style.display = '';
     var g = grp(r, key);

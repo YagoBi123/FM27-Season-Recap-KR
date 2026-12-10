@@ -180,6 +180,7 @@ namespace SeasonReview
                     if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
 
                     string path = target.Split('?')[0];
+                    if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (path == "/api/pitch")
                     {
                         long since = 0;

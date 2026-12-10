@@ -487,6 +487,21 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void MonthlyBalanceShowsEachMonthAndAnOrdinaryMonth()   // coffer-v1
+        {
+            var d = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            d.BalanceStart = 38000000; d.BalanceStartDate = new DateTime(2026, 7, 1);
+            d.BalanceHistory.Clear();
+            d.BalanceHistory.Add((new DateTime(2026, 6, 30), 38000000));
+            d.BalanceHistory.Add((new DateTime(2026, 7, 31), 37000000));
+            d.BalanceHistory.Add((new DateTime(2026, 8, 31), 35000000));
+            d.BalanceHistory.Add((new DateTime(2026, 9, 30), 34000000));
+            var md = MarkdownRenderer.Render(ReportBuilder.Build(d, TestData.English(), TestData.Money, "test"));
+            Assert.Contains("Month by month (balance at month end)", md);
+            Assert.Contains("A normal month (without transfer fees):", md);
+        }
+
+        [Fact]
         public void TransfersAndNetSpend()
         {
             var d = Build();

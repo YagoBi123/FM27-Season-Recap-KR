@@ -67,7 +67,8 @@
 
   // One player against the whole query: null when a 필수 fails, else the score and the why-chips.
   function judge(d, M, pl, q, C, purpose) {
-    var ev = Y.scEval(d, M, pl, q.pos, null, purpose), r = { pl: pl, ev: ev, why: [], miss: [], sc: [] };
+    var Bs = Y.scBest ? Y.scBest(d, purpose) : null, bs = Bs && Bs[pl.key + '|' + q.pos];   // sc-one-v1: same grade as 🎯 추천 when he fits a spot of this group
+    var ev = bs ? bs.ev : Y.scEval(d, M, pl, q.pos, null, purpose === 'value' ? 'now' : purpose), r = { pl: pl, ev: ev, why: [], miss: [], sc: [] };
     var tr = traitsFor(q.pos).filter(function (t) { return q.t[t[0]]; }), w = 0, acc = 0, lo = 101;
     for (var i = 0; i < tr.length; i++) {
       var t = tr[i], s = Y.scTrait(M, pl, t, q.pos), must = q.t[t[0]] === 'm';
