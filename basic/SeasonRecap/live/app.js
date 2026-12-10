@@ -1975,10 +1975,16 @@
       if (q.sort === 'name' || q.sort === 'pos' || q.sort === 'contract') { x = x || '~'; y = y || '~'; return q.asc ? String(x).localeCompare(String(y), 'ko') : String(y).localeCompare(String(x), 'ko'); }
       x = x == null ? -1 : x; y = y == null ? -1 : y; return q.asc ? x - y : y - x;
     });
-    var head = '<div class="kpis">' + kpi('스쿼드', players.length + '명', 'U21 ' + u21 + '명') + kpi('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '')
+    // sq-out-v1 (PC 12-10 Venezia 4/14: 야고비 36명, FM 성인 선수단 44): FM's squad read leaves out senior men who are not registered
+    //   (Casas · Fila · Venturi …); FM's season stats list still has them. They are named under the numbers instead of silently missing.
+    var sqOut = (function () { try { var have = {}, gone = {}; players.forEach(function (p) { if (p.id != null) have['i' + p.id] = 1; have['n' + cleanName(p.name)] = 1; });
+      ((d.market && d.market.departures) || []).forEach(function (t) { if (t && t.player) gone['n' + cleanName(t.player)] = 1; if (t && t.id != null) gone['i' + t.id] = 1; });
+      return ((d.stats && d.stats.players) || []).filter(function (x) { if (!x || !x.name) return false; var n = 'n' + cleanName(x.name), i = x.id != null ? 'i' + x.id : ''; return !have[n] && !(i && have[i]) && !gone[n] && !(i && gone[i]); }).map(function (x) { return cleanName(x.name); }); } catch (e) { return []; } })();
+    var head = '<div class="kpis">' + kpi('스쿼드', players.length + '명', 'U21 ' + u21 + '명' + (sqOut.length ? ' · FM ' + (players.length + sqOut.length) + '명' : '')) + kpi('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '')
       + kpi('부상', hurt + '명', hurt ? '스쿼드 화면에서 확인' : '모두 출전 가능') + kpi('계약 1년 이내', expiring + '명', expiring ? '재계약 검토' : '')
       + kpi('팀 평균 평점', (function () { var m = 0, w = 0; players.forEach(function (p) { if (p.rating > 0 && p.minutes) { m += p.rating * p.minutes; w += p.minutes; } }); return w ? rtChip(m / w) : '–'; })(), '출전 시간 가중 평균')
-      + kpi('선발 기용', players.filter(function (p) { return p.starts >= 1; }).length + '명', '한 번이라도 선발 출전') + '</div>';
+      + kpi('선발 기용', players.filter(function (p) { return p.starts >= 1; }).length + '명', '한 번이라도 선발 출전') + '</div>'
+      + (sqOut.length ? '<p class="note sq-out">FM 성인 선수단에는 있지만 이 목록에 없는 ' + sqOut.length + '명: <b>' + esc(sqOut.slice(0, 10).join(' · ')) + (sqOut.length > 10 ? ' 외' : '') + '</b> · FM이 이 선수들의 선수단 정보를 주지 않아요 (주로 등록 명단 밖 선수 · 시즌 기록과 득점 순위에는 들어가요)</p>' : '');
     var tools = '<div class="toolbar"><div class="seg" id="squadFilter">' + [['all', '전체'], ['regular', '선발 출전'], ['injured', '부상']].concat(nIss || q.filter === 'issue' ? [['issue', '불만 ' + nIss]] : []).concat([['contract', '계약 1년 이내'], ['u21', 'U21']]).map(function (f) {
       return '<button type="button" data-f="' + f[0] + '" class="' + (q.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
       + '<span class="hint">선수를 누르면 상세 정보</span><button type="button" class="ghost" data-export="squad">⬇ CSV</button><input class="search" id="squadSearch" type="search" placeholder="선수 이름 검색" value="' + esc(q.q) + '"></div>';
