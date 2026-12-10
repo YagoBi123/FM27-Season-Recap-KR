@@ -366,7 +366,7 @@
     list.forEach(function (x) { x.classList.toggle('nf-show', !allOpen && x === NF.one); });
     var chipTxt = function (x) {
       var h = x.querySelector('b, h4, h3, .yq-sec, strong'), ht = String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim();
-      var all = String(x.textContent || '').replace(/\s+/g, ' ').trim(), i = h ? all.indexOf(String(h.textContent || '').replace(/\s+/g, ' ').trim()) : -1;
+      var all = String(x.textContent || '').replace(/✕/g, ' ').replace(/\s+/g, ' ').trim(), i = h ? all.indexOf(String(h.textContent || '').replace(/\s+/g, ' ').trim()) : -1;
       var rest = (i >= 0 ? all.slice(i + String(h.textContent || '').replace(/\s+/g, ' ').trim().length) : all.slice(ht.length)).replace(/^[\s·:,-]+/, '');
       if (ht.length > 18) ht = ht.slice(0, 17) + '…'; if (rest.length > 26) rest = rest.slice(0, 25) + '…';
       return '<b>' + esc(ht || '알림') + '</b>' + (rest ? '<small>' + esc(rest) + '</small>' : '');

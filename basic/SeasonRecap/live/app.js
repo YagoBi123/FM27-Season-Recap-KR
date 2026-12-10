@@ -2652,7 +2652,8 @@
 
   // ── Insights (Opta-facts style): short sentences built from what was read ──
   function insightsCard(d) { var facts = insightFacts(d); if (!facts.length) return '';
-    return '<div class="card insights' + (v6On() && sfView() === 'wx' ? ' wxin' : '') + '"><h3>Yagobi 인사이트<small>경기가 쌓일수록 늘어나요</small></h3><ul>' + facts.slice(0, 7).map(function (f) { return '<li' + (f[2] ? ' class="' + f[2] + '"' : '') + '><span>' + f[0] + '</span><p>' + f[1] + '</p></li>'; }).join('') + '</ul></div>';
+    var wxOk = false; try { wxOk = v6On() && sfView() === 'wx' && seasonGames(d).some(function (m) { return m && m.date && m.res; }); } catch (e) { wxOk = false; }   // ins-keep-v1 (Fable R-4): hide only when the 날씨 box really carries the lines
+    return '<div class="card insights' + (wxOk ? ' wxin' : '') + '"><h3>Yagobi 인사이트<small>경기가 쌓일수록 늘어나요</small></h3><ul>' + facts.slice(0, 7).map(function (f) { return '<li' + (f[2] ? ' class="' + f[2] + '"' : '') + '><span>' + f[0] + '</span><p>' + f[1] + '</p></li>'; }).join('') + '</ul></div>';
   }
   // wx-ins-v1 (jacob 12-11 '인사이트 윗쪽으로' + 시즌 흐름 빈칸): under 6 the 날씨 view of 시즌 흐름 carries the top 3 lines (전부 보기 = all 7)
   //   and the card further down hides while that view is picked
@@ -20901,8 +20902,8 @@
     var club = d.club || (me && me.team) || '우리', ha = nx.home ? '홈' : '원정';
     var rk = function (k, low) { if (!T.length) return null; var L = T.filter(function (r) { return r.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); for (var i = 0; i < L.length; i++) if (L[i] === me) return i + 1; return null; };
     var rko = function (r, k, low) { var L = T.filter(function (x) { return x.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); return L.indexOf(r) + 1; };
-    var kick = '다음 경기', head = esc(club) + ', ' + esc(nx.opp) + ' ' + ha + ' 경기';
-    if (me && op) { var dp = Math.abs(me.pos - op.pos), gap2 = me.pos === 1 && T[1] ? me.points - (T[0] === me ? T[1] : T[0]).points : null;
+    var cup = nx.league === false, kick = cup ? '컵 경기' : '다음 경기', head = esc(club) + ', ' + esc(nx.opp) + ' ' + ha + ' 경기';   // pp-cup-v1 (Fable R-1): no league-table framing for a cup tie
+    if (me && op && !cup) { var dp = Math.abs(me.pos - op.pos), gap2 = me.pos === 1 && T[1] ? me.points - (T[0] === me ? T[1] : T[0]).points : null;
       kick = dp <= 3 && Math.min(me.pos, op.pos) <= 4 ? '오늘의 빅매치' : dp <= 3 ? '순위 맞대결' : '다음 경기';
       head = (me.pos === 1 ? '선두 ' : me.pos + '위 ') + esc(club) + ', ' + op.pos + '위 ' + esc(nx.opp) + ' ' + ha
         + (me.pos === 1 && gap2 != null ? ' — ' + gap2 + '점 차를 굳힐까' : me.pos < op.pos ? ' — 격차를 벌릴까' : op.pos < me.pos && me.points != null && op.points != null && op.points - me.points <= 3 ? ' — 순위를 뒤집을까' : ' — 승점 3점 사냥'); }
@@ -20915,12 +20916,12 @@
     try { var lg = seasonGames(d).filter(function (m) { return m && m.res; }); var l0 = lg[lg.length - 1]; if (l0 && l0.gf != null) p1.push('지난 경기 ' + esc(l0.opp || '') + '전 ' + l0.gf + '-' + l0.ga + ' ' + ({ W: '승리', D: '무승부', L: '패배' }[l0.res] || '') + '.');
       var hh = lg.filter(function (m) { return sameTeam(m.opp, nx.opp); }); if (hh.length) { var h0 = hh[hh.length - 1]; p2.push('이번 시즌 맞대결은 ' + (h0.home ? '홈' : '원정') + '에서 ' + h0.gf + '-' + h0.ga + ' ' + ({ W: '승리', D: '무승부', L: '패배' }[h0.res] || '') + '.'); } } catch (e) { }
     if (op && op.played) { var og = rko(op, 'gf'), oc = rko(op, 'ga', true); p2.unshift(esc(jos(nx.opp, '은', '는')) + ' ' + op.pos + '위 · 승점 ' + op.points + ', 경기당 ' + num((op.gf || 0) / op.played, 1) + '골로 리그 득점 ' + og + '위' + (oc >= Math.ceil(T.length / 2) ? ', 실점은 ' + oc + '위로 많은 편이다.' : ', 최소 실점 ' + oc + '위.')); }
-    var left = (me ? (T.length >= 4 && me.played ? Math.max(0, (T.length - 1) * 2 - me.played) : null) : null);
+    var left = !cup && st.remaining != null && +st.remaining > 0 ? +st.remaining : null;   // pp-left-v1 (Fable R-2): FM's own count, not a 2-round guess
     var mast = '<div class="gxp-mast"><span>' + esc(d.division || '') + (nx.comp && nx.comp !== d.division ? ' · ' + esc(nx.comp) : '') + ' · ' + ha + '</span><h2>THE MATCHDAY</h2><span>경기 전 특별판 · ' + esc(String(nx.date || '').replace(/-/g, '.')) + '</span></div>'
       + '<div class="gxp-meta">' + (me ? '<span>' + esc(club) + ' ' + me.pos + '위 · 승점 ' + me.points + '</span>' : '') + (op ? '<span>' + esc(nx.opp) + ' ' + op.pos + '위 · 승점 ' + op.points + '</span>' : '') + (left ? '<span>남은 리그 ' + left + '경기</span>' : '') + '</div>';
     var lede = '<div class="gxp-art"><span class="gxp-kick">' + kick + '</span><h3>' + head + '</h3>' + (sub ? '<p class="gxp-sub">' + sub + '</p>' : '') + (p1.length || p2.length ? '<div class="gxp-lede"><p>' + p1.join(' ') + '</p><p>' + p2.join(' ') + '</p></div>' : '') + '</div>';
     var col = function (h) { return h ? '<div class="gxp-c">' + h + '</div>' : ''; };
-    return '<div class="gx-v gx-next gxp"><div class="gxp-pp">' + mast + '<div class="gxp-top">' + lede + '<div class="gxp-pv">' + pvC + '</div></div><div class="gxp-cols">' + col(opp) + col(plot) + col(pc) + col(stake) + '</div></div></div>';
+    return '<div class="gx-v gx-next gxp"><div class="gxp-pp">' + mast + '<div class="gxp-top">' + lede + '<div class="gxp-pv">' + (pvC || '<p class="gxp-nopv">승부 예측은 두 팀 경기가 조금 쌓이면 여기에 나와요.</p>') + '</div></div><div class="gxp-cols">' + col(opp) + col(plot) + col(pc) + col(stake) + '</div></div></div>';
   }
   function gmIdleDash(d, auto) {
     var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }

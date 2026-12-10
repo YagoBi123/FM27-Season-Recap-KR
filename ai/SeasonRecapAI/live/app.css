@@ -11988,3 +11988,18 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 .gxp-pp .card > * { color: inherit; }
 .gxp-pp b, .gxp-pp strong { color: inherit; }
 @media (max-width: 1499px) { .gxp-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .gxp-c:nth-child(3) { border-left: 0; padding-left: 0; } .gxp-top { grid-template-columns: 1fr; } }
+
+/* sb-big-v1 (jacob 12-11 '2번사진을 더 크게 · 넘 비어있어보여'): on a wide 매치센터 the board's middle band (teams · score · clock) is drawn
+   1.3× between 경기 흐름 and 누적 xG; zoom scales the band as one piece (no per-tick cost: a static rule, no :has) */
+@media (min-width: 1700px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm { zoom: 1.12; } body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-sc { zoom: 1.35; } }
+@media (min-width: 1500px) and (max-width: 1699px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm, body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-sc { zoom: 1.15; } }
+
+/* fable-605 fixes (검수-결과-d58b7440): FIX-1 the paper re-inks the accent colours too, so dark-skin accents stay readable on cream;
+   R-3 the poster chip ✕ gets a real hit area; user-eye 1 the lede reads larger on a wide paper */
+.gxp-pp { --acc: #8a5300; --ok: #1d6e45; --warn: #7d5200; --bad: #a8281f; }
+.gxp-pp .stx-tag.ar { color: #5b3fa8 !important; }
+.gxp-pp .hx-stk .w b { color: #1d6e45 !important; } .gxp-pp .hx-stk .l b { color: #a8281f !important; }
+.gxp-pp .gxp-nopv { color: var(--muted); font-size: 13px; margin: 8px 0; }
+@media (min-width: 1500px) { .gxp-lede { font-size: 15px; } }
+.tfp-c i[data-tfpx] { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; min-height: 22px; margin: -4px -6px -4px 4px; font-size: 12px; border-radius: 6px; }
+.tfp-c i[data-tfpx]:hover { background: var(--soft, rgba(255,255,255,.08)); }
