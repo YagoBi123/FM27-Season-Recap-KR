@@ -11920,8 +11920,10 @@ html[data-theme="light"] .gm-race.full .gr-lv.w, html[data-theme="light"] .gm-ra
 .gm-race.full .gm-rr .gr-wdl .w, .gm-race.full .gm-rr .gr-wdl .d, .gm-race.full .gm-rr .gr-wdl .l { color: var(--muted); font-weight: 600; font-size: 11.5px; }
 .gm-race.full .gm-rr .gr-wdl .wdb { height: 2px; opacity: .7; }
 .gm-race.full .gm-rr > .gr-pl { font-size: 12px; }
-.gm-race.full .gm-rr > small { color: var(--muted); opacity: .55; font-size: 11.5px; }
-.gm-race.full .gm-rr.grn > small { opacity: 1; color: var(--ink); font-weight: 700; }
+.gm-race.full .gm-rr > small.gr-gd { color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.gm-race.full .gm-rr.mine > small.gr-gd { color: var(--ink); font-weight: 700; }
+.gm-race.full .gm-rr.gr-hd > small.gr-gd { text-align: center; }
+.gm-race.full .gm-rr { grid-template-columns: 20px 22px 21px minmax(0, 1fr) 42px 24px 56px 32px 30px; }
 .gm-race.full .gm-rr.mine { outline-color: rgba(var(--uic3_16_2r, 234, 179, 8), .3); background: rgba(var(--uic3_16_2r, 234, 179, 8), .1); }
 .gm-race.full .gm-rr.gr-hd > *, .gm-race.full .gm-rr.gr-hd > strong:not(.gr-pl):not(.gr-wdl) { color: var(--muted); font-weight: 700; font-size: 11px; }
 .gm-race.full .gm-rr.gr-hd .gr-hc { text-align: right; }
