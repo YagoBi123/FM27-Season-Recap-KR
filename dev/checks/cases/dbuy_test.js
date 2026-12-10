@@ -34,7 +34,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const b = await chromium.launch(); const errs = [];
   const open = async (W) => {
     const pg = await b.newPage({ viewport: { width: W, height: 1000 }, deviceScaleFactor: SHOTS ? 2 : 1 }); pg.on('pageerror', e => errs.push(W + ': ' + String(e)));
-    await pg.addInitScript(`localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.uiskin','claude-classic')`);
+    await pg.addInitScript(`localStorage.setItem('yagobi.whatsnew','9.9.9');localStorage.setItem('yagobi.v6.tour','1');localStorage.setItem('yagobi.v6','1');localStorage.setItem('yagobi.uiskin','claude-classic');` + (process.env.THEME ? `localStorage.setItem('yagobi.theme','${process.env.THEME}');` : ''));
     await pg.goto('http://127.0.0.1:' + PORT + '/');
     for (let i = 0; i < 40; i++) { await sleep(400); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club && YG.state.data.gameDate === '2028-08-12')).catch(() => false)) break; }
     await pg.evaluate(() => document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()));
@@ -98,7 +98,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const S3 = await pg.evaluate(() => [...document.querySelectorAll('#view-desk .dbs-r')].map(r => ({ n: r.querySelector('.dbs-who b').textContent, v: r.querySelector('.dbs-v').textContent, why: r.querySelector('.dbs-why').textContent, suc: r.querySelector('.dbs-suc').textContent, go: !!r.querySelector('[data-dbgo]') })));
   const g3 = n => S3.filter(x => x.n === n)[0];
   ok('③ tab label', await pg.evaluate(() => /주급 · 팔 선수/.test(document.querySelector('#view-desk .cd-tabs').textContent)), '');
-  ok('③ Phillips: 지금 팔 때 (peak + xG + contract)', g3('Adam Phillips') && g3('Adam Phillips').v === '지금 팔 때' && /xG/.test(g3('Adam Phillips').why) && /정점/.test(g3('Adam Phillips').why), JSON.stringify(g3('Adam Phillips')));
+  ok('③ Phillips (key regular): 재계약 먼저, not 지금 팔 때 (Fable FIX-1)', g3('Adam Phillips') && g3('Adam Phillips').v === '재계약 먼저' && /xG/.test(g3('Adam Phillips').why) && /재계약하거나 지금 팔거나/.test(g3('Adam Phillips').why), JSON.stringify(g3('Adam Phillips')));
+  ok('③ Morgan (bench, not key): 지금 팔 때 stays', g3('Kieran Morgan') && g3('Kieran Morgan').v === '지금 팔 때', JSON.stringify(g3('Kieran Morgan')));
   ok('③ Kavanagh: 마지막 기회 (34 + contract)', g3('Calum Kavanagh') && g3('Calum Kavanagh').v === '마지막 기회', JSON.stringify(g3('Calum Kavanagh')));
   ok('③ Morgan: bench + value', g3('Kieran Morgan') && /출전/.test(g3('Kieran Morgan').why), JSON.stringify(g3('Kieran Morgan')));
   ok('③ young regulars not in sell list', !g3('Jenson Metcalfe') && !g3('Will Swan'), S3.map(x => x.n).join(','));
