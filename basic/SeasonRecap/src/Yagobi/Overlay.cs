@@ -123,6 +123,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
+            if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
@@ -249,6 +250,14 @@ namespace Yagobi
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
+        // cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게"): the page learns whether this panel is really on screen,
+        // so the Yagobi window can leave out the 비서 line the panel already shows. Sent on change and again every few ticks (a reload forgets it).
+        private int _visEvery; private int _visSent = -1;
+        private async void VisPush()
+        {
+            int v = Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")"); } catch (Exception) { }
+        }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while

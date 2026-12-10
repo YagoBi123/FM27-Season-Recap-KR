@@ -299,11 +299,11 @@
     add('stat', { award: ['{p} 기록이 증명함'] });
     add('youth', { debut: ['{p} 드디어 나온다 ㅠ', '{p} 데뷔전 화이팅'], kid: ['{p} {n}살 실화냐', '{p} 쑥쑥 커라'] });
     /* fc-around-v1 (ov-up6): a goal at another ground that matters to us (a team within three places, or the leader). {n} = that club */
-    add('jjin', { osGood: ['{n} 실점 ㅋㅋㅋ', '{n} 먹혔다!!', '다른 구장 소식 좋다', '순위표 보는 맛 ㅋㅋ'], osBad: ['{n} 골 넣었네 ㅡㅡ', '{n} 왜 이기냐 ㅠ', '우리만 이기면 됨', '남 신경 쓰지 말자'] });
-    add('crowd', { osGood: ['{n} 지고 있대 ㅋㅋ', '오 {n} 실점', '다른 경기장 굿굿'], osBad: ['{n} 득점 ㄷㄷ', '{n} 따라온다', '저쪽도 이기고 있음'] });
-    add('stat', { osGood: ['{n} 실점, 순위 계산 다시', '이대로면 순위 오름'], osBad: ['{n} 득점, 순위 변동 각'] });
+    add('jjin', { osGood: ['{n} 실점 ㅋㅋㅋ', '{n} 먹혔다!!', '다른 구장 소식 좋다', '순위표 보는 맛 ㅋㅋ'], osBad: ['{n} 골 넣었네 ㅡㅡ', '{n} 넣었다고? ㅠ', '우리만 이기면 됨', '남 신경 쓰지 말자'] });
+    add('crowd', { osGood: ['{n} 먹혔대 ㅋㅋ', '오 {n} 실점', '다른 경기장 굿굿'], osBad: ['{n} 득점 ㄷㄷ', '{n} 따라온다', '저쪽도 한 골 넣음'] });
+    add('stat', { osGood: ['{n} 실점, 순위 계산 다시', '순위표 다시 봐야 함'], osBad: ['{n} 득점, 순위 변동 각'] });
     add('old', { osGood: ['라디오로 들었는데 {n} 실점'], osBad: ['{n} 득점이란다 ㅠ'] });
-    add('joke', { osGood: ['{n} 키퍼 고맙다 ㅋㅋ'], osBad: ['{n} 오늘따라 왜 저래'] });
+    add('joke', { osGood: ['{n} 키퍼 고맙다 ㅋㅋ'], osBad: ['{n} 오늘따라 잘 넣네'] });
     add('rival', { osGood: ['남의 경기 보고 웃냐 ㅋㅋ'] });
   })();
   function fanPulse(d, s) { var r = (d && d.recent || []).slice(0, 5), v = 50, w = [10, 8, 6, 5, 4]; r.forEach(function (g, i) { var x = g && g.res; v += x === 'W' ? w[i] : x === 'L' ? -w[i] : 0; }); if (s && s.min > 0) v += Math.max(-12, Math.min(12, ((+s.us || 0) - (+s.ts || 0)) * 5)); return Math.max(6, Math.min(97, Math.round(v))); }

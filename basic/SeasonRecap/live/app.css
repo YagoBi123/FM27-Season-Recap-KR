@@ -11922,4 +11922,4 @@ html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h
 .ovf-pin .op-h .op-cat.c-sub{background:#8a5a00;color:#fff3d6}.ovf-pin .op-h .op-cat.c-gear{background:#23508f;color:#e4eeff}.ovf-pin .op-h .op-cat.c-opp{background:#5b3a8c;color:#efe5ff}.ovf-pin .op-h .op-cat.c-flow{background:#1f6b45;color:#ddffe9}.ovf-pin .op-h .op-cat.c-around{background:#1d6470;color:#dcfbff}
 .cap-bd p .op-hl{font-weight:800}.cap-bd p .op-rs{font-weight:500;opacity:.86}
 /* vs-fit-v1: numbers and arrows in a card's picture never break over two lines */
-.gt .gt-g .nx-big,.gt .gt-g .nx-up{white-space:nowrap}
+.gt .gt-g .nx-big,.gt .gt-g .nx-up{white-space:nowrap;flex:none}.gt .gt-g .nx-up{margin:0 5px}.gt .gt-g .nx-big+.nx-up+.nx-big~svg,.gt .gt-g .nx-big+.nx-up+.nx-big~.nx-sp{display:none}

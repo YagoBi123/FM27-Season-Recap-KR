@@ -50,10 +50,17 @@ const U = 'http://127.0.0.1:' + PORT;
     const sc = (base.liveMatch.scores || []).filter(x => !x.mine); O.tips(base, m0);   // first read = recorded silently
     for (let i = 0; i < sc.length && !out.tip; i++) for (const side of ['hs', 'as']) { const d = JSON.parse(JSON.stringify(base)), s = d.liveMatch.scores.filter(x => !x.mine)[i]; s[side] = String((+s[side] || 0) + 3); const T = O.tips(d, d.liveMatch.match) || []; out.tried++; const t = T.filter(x => /^around:/.test(x.id))[0]; if (t) { out.tip = t.text; out.cat = O.cat(t.id); break; } O.tips(base, m0); }
     return out; });
-  ok('A1', A.tip && /다른 경기장 소식이에요\. .+ \d+-\d+ .+\. 이대로 끝나면 우리가 \d+위로 (올라가요|내려가요)/.test(A.tip) && A.cat === 'around', '비서: 다른 경기장 골로 예상 순위가 바뀌면 그 경기와 순위 ' + JSON.stringify(A));
+  ok('A1', A.tip && /^이대로면 우리가 \d+위로 (올라가요|내려가요)\. 다른 경기장 소식: .+ \d+-\d+ .+\./.test(A.tip) && A.cat === 'around', '비서: 다른 경기장 골로 예상 순위가 바뀌면 그 경기와 순위 ' + JSON.stringify(A));
   // ⑦ 채팅: 다른 경기장 반응 줄은 22자 안 (긴 클럽 이름 6자 기준)
   const F = await chat.evaluate(() => { const L = YG.mods && YG.mods.fanchat && YG.mods.fanchat._L; if (!L) return { none: 1 }; const long = []; let n = 0; Object.keys(L).forEach(per => ['osGood', 'osBad'].forEach(k => (L[per][k] || []).forEach(t => { n++; const s = t.replace(/\{n\}/g, '울버햄프턴').replace(/\{\w+\}/g, 'x'); if (s.length > 22) long.push(s); }))); return { n, long }; });
   ok('F1', F.n >= 20 && !F.long.length, '채팅 다른 경기장 반응 ' + F.n + '줄, 22자 넘는 줄 없음 ' + JSON.stringify(F.long));
+  // ⑨ cap-once-fm-v1: a 비서 line already on the game screen (panel says it is on screen) is left out of the Yagobi strip, and comes back when the panel stops
+  { const mp = await ctx.newPage(); mp.on('pageerror', e => errs.push('main: ' + String(e))); await mp.goto(U + '/');
+    let has0 = null; for (let i = 0; i < 40 && !has0; i++) { await sleep(1000); has0 = await mp.evaluate(() => { const P = YG.state.coPrev, s = document.querySelector('.mtc-sb .sbx-co, .sbx-co'); return P && P.log && P.log[0] && P.log[0].text && s ? P.log[0].text : null; }); }
+    let gone = null, back = null; if (has0) { const beat = () => mp.evaluate(() => { const P = YG.state.coPrev; localStorage.setItem('yagobi.ovcapup', JSON.stringify({ at: Date.now(), t: P.log[0].text })); });
+      for (let i = 0; i < 8 && !gone; i++) { await beat(); await sleep(800); gone = await mp.evaluate(() => !document.querySelector('.sbx-co')); }
+      await sleep(6500); back = await mp.evaluate(() => !!document.querySelector('.sbx-co')); }
+    ok('M1', has0 && gone && back, '비서 말이 경기 화면 자막에 떠 있으면 야고비 점수판 아래 줄은 빠지고, 자막이 사라지면 다시: ' + JSON.stringify({ had: !!has0, gone, back })); await mp.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' ' + r[2]); }); console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length); process.exit(bad ? 1 : 0);
