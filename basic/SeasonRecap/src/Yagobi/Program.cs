@@ -1116,6 +1116,9 @@ namespace Yagobi
                     if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
                     if (_wasNormal) { _wasNormal = false; _coverTries = 0; } // maximised again by the user: cover again
                     if (b == wa) { _coverTries = 0; return; } // the taskbar is hidden anyway: maximised already fills the monitor
+                    // max-fit-v1 (#244): cover the taskbar only over a full-screen FM on this monitor. Otherwise (FM windowed, FM on
+                    // another monitor, no FM) maximised stays inside the work area, so the taskbar no longer hides the bottom menu.
+                    if (!fmFull) { _coverTries = 0; return; }
                     if (++_coverTries > 3) return; // tried and Windows would not have it: leave it
                     _covered = true; _preCover = RestoreBounds;
                     WindowState = FormWindowState.Normal;
@@ -1126,6 +1129,14 @@ namespace Yagobi
                     YLog.Write("전체화면: 야고비를 모니터 전체로 (작업 표시줄 자리까지). 모니터 " + b + ", 작업 영역 " + wa + ", 창 " + nr.Left + "," + nr.Top + "," + nr.Right + "," + nr.Bottom + ", FM 전체화면 " + fmFull + ", 배율 " + DeviceDpi);
                 }
                 else if (WindowState == FormWindowState.Minimized) { } // restored, it comes back at the cover rect
+                else if (WindowState == FormWindowState.Normal && !fmFull && (fm == IntPtr.Zero || (IsWindowVisible(fm) && !IsIconic(fm))))
+                {
+                    // max-fit-v1: FM closed or left full screen: back to an ordinary maximise inside the work area
+                    _covered = false; _coverTries = 0;
+                    if (_preCover.Width > 200) Bounds = _preCover;
+                    WindowState = FormWindowState.Maximized;
+                    YLog.Write("전체화면: FM이 전체화면이 아니라 작업 표시줄 위까지만 최대화");
+                }
                 else if (WindowState != FormWindowState.Normal)
                 {
                     _covered = false; _coverTries = 0; // maximised or minimised from the cover: the next tick covers again
