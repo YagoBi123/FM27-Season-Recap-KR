@@ -514,6 +514,7 @@
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
       try { doneGate(d); } catch (e) { }
       try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }   // live-day-v1 (PC 12-09 카디프 10/17: top bar 10.16): during our match FM's day is the match's day even when FM's full read is a day behind   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
+      try { nextHold(d); } catch (e) { }   // nx-hold-v1
       try { nextDone(d); } catch (e) { }   // nx-done-v1
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
@@ -19365,6 +19366,15 @@
   // fixtures screen until F5): a window over FM kept its last live match when the game stopped answering, and a restarted FM
   // with no save read yet gave nothing new to replace it. When the game is gone (two failed asks) or answers with no data, the
   // windows over FM drop the live match at once and read everything again when the game is back.
+  // nx-hold-v1 (jacob 12-10 '왜 없다 나오지' → '다시 바꼈다'): one read can come back with no fixtures for a moment while FM is busy; the
+  //   cards then said '일정 없음'. The last list of the same club and season is kept for those reads (only its games from today on).
+  function nextHold(d) {
+    var k = (d.club || '') + '|' + (d.season || ''), day = String(d.gameDate || '').slice(0, 10);
+    if ((d.next || []).length) { state.nxKeep = { k: k, next: d.next }; return; }
+    var K = state.nxKeep; if (!K || K.k !== k || d.seasonComplete) return;
+    var left = (K.next || []).filter(function (g) { return g && g.date && (!day || String(g.date).slice(0, 10) >= day); });
+    if (left.length) { d.next = left; d._nxHeld = 1; }
+  }
   function ovGone() { var d = state.data; if (!d || !d.liveMatch) return; var c = {}, k; for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) c[k] = d[k]; c.liveMatch = null; state.data = c; state.seenVersion = 0; state.fmFl = null; state.fmAwN = 0; overlayTick(c); }
   function fmFlFresh(now) { var f = state.fmFl; return f && now - (state.fmFlAt || 0) < 2500 ? f : null; }
   function fmAway(now) { return !!(fmFlFresh(now) && (state.fmAwN || 0) >= 2); }
