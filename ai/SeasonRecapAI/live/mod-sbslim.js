@@ -115,7 +115,7 @@
     // pso-ft-v1 (블랙번 8/7 요크 ㉟ ㊱: FM said FullTime but not done → '● 90' +1' after the shootout): FM's FullTime ends it too, and a shootout says its result
     var fin = fin0(m), pk = null; if (fin) try { pk = Y.psoOf ? Y.psoOf(null, m) : null; } catch (e) { pk = null; }
     var tag = fin ? 'FT' : ht ? 'HT' : base ? base + "'" : (min != null ? min + "'" : ''), xt = fin ? (pk ? '<em class="xt pk">' + (pk.u != null ? pk.u + '-' + pk.t + ' ' : '') + 'PK' + (pk.w ? (pk.w === 'W' ? '승' : '패') : '') + '</em>' : '') : base ? '<em class="xt">+' + (min - base) + '</em>' : '';
-    if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : wp;
+    if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : null; // ft-wp-v1: no win % after FT
     var card = function (c) { return (c.y ? '<i class="yc"></i>' + (c.y > 1 ? c.y : '') : '') + (c.r ? '<i class="yc rc"></i>' + (c.r > 1 ? c.r : '') : ''); };
     var hc = teamCol(m.homeLogo, again), ac = teamCol(m.awayLogo, again);
     var hcac = apart(hc, ac, m.mineHome ? 'h' : 'a'); hc = hcac[0]; ac = hcac[1];
@@ -306,7 +306,7 @@
     var min = clock(m), ht = half(m), goals = goalsOf(m), T = track(m, min), fin = fin0(m), mine = m.mineHome ? 'h' : 'a';
     var base = ht ? '' : min == null ? '' : min > 90 && !/first|1st/i.test(String(m.period || '')) ? 90 : min > 45 && /first|1st/i.test(String(m.period || '')) ? 45 : min > 120 ? 120 : 0;
     var pk = null; if (fin) try { pk = Y.psoOf ? Y.psoOf(null, m) : null; } catch (e) { pk = null; }
-    var wp = opts.winP; if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : wp;
+    var wp = opts.winP; if (fin && wp) wp = pk && pk.w ? { w: (pk.w === 'W') === (mine === 'h') ? 100 : 0, l: (pk.w === 'W') === (mine === 'a') ? 100 : 0, d: 0 } : null; // ft-wp-v1: no win % after FT
     var w = wp && wp.w != null ? Math.round(mine === 'h' ? wp.w : wp.l) : null, dr = wp && wp.d != null ? Math.round(wp.d) : null, ls = w != null && dr != null ? Math.max(0, 100 - w - dr) : null;
     var hist = whist(fin ? null : w, min);
     var hc = teamCol(m.homeLogo, again), ac = teamCol(m.awayLogo, again);
