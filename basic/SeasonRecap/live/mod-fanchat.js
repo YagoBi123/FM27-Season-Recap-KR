@@ -495,7 +495,7 @@
   // the line said longest ago (never said = oldest), not one of the last 14 of this match
   function pickFresh(pool, R) { R = R || []; var b = pool.filter(function (l) { return R.indexOf(l) < 0; }); if (!b.length) b = pool; var top = -1, a = []; b.forEach(function (l) { var g = Math.min(UM_KEEP + 1, umAge(l)); if (g > top) { top = g; a = [l]; } else if (g === top) a.push(l); }); var t = rnd(a.length ? a : pool); umMark(t); return t; }
   // fv-gen-v1: the big line book (mod-fclines.js, loaded when a match starts) adds lines for the everyday voices, some built from this match and season
-  var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster|rival|troll)$/;
+  var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster|rival|troll|press)$/;
   var PP = { id: null, m: {}, ask: 0 };
   function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!X && !PP.ask && Y.loadMod) { PP.ask = 1; Y.loadMod('fclines'); } if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
     if (PP.id !== C.id) PP = { id: C.id, m: {}, ask: PP.ask }; var g = X ? X.pool(per, sit, C) : null, k = per + '|' + sit + '|' + HEAT, c = PP.m[k]; if (c && c.src === pool && c.g === g) return c.a;   // the book hands out a new list when the score or the men change

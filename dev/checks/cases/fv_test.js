@@ -1,10 +1,10 @@
 // 팬 채팅 · 비서 대사 겹침 (jacob 12-11 "최소 2~3경기는 겹치는게 50퍼 넘지않게 · 정말 최소 기준", "5경기 기준이랑 10경기 기준도";
 // FM코리아 '똑같은 내용들이 매경기마다 반복'): N typical matches in a row on one career (win / draw / loss scripts in turn);
 // for every match, the share of its lines already seen in the k−1 matches before it (k = 2, 3, 5, 10).
-// usage: node fv_test.js <live dir> [port] [--n 10] [--scale 1] [--quiet] [--json out.json]
+// usage: node fv_test.js <live dir> [port] [--n 10 (default)] [--scale 1 = a typical ~175-line match; 2 = a long one ~250] [--quiet] [--json out.json]
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const A = process.argv, arg = (k, v) => { const i = A.indexOf(k); return i > 0 ? A[i + 1] : v; };
-const LIVE = A[2], PORT = +(A[3] && !A[3].startsWith('--') ? A[3] : 27471), N = +arg('--n', 3), SCALE = +arg('--scale', 1), LIM = 0.5, AIM = 0.3;
+const LIVE = A[2], PORT = +(A[3] && !A[3].startsWith('--') ? A[3] : 27471), N = +arg('--n', 10), SCALE = +arg('--scale', 1), LIM = 0.5, AIM = 0.3;
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); };
 const U = 'http://127.0.0.1:' + PORT, pc = v => Math.round(v * 100) + '%';
