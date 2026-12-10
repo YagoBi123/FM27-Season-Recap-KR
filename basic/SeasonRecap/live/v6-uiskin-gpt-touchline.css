@@ -130,9 +130,6 @@ html[data-uiskin="gpt-touchline"] #tc-desk .tc-pitch button small{font-size:12px
 html[data-uiskin="gpt-touchline"] #tc-desk button[aria-pressed="true"] small{color:#193a2a}
 
 
-html[data-uiskin="gpt-touchline"] #tc-desk[data-key="now"] .tc-hero{min-height:clamp(170px,14vw,230px)}
-html[data-uiskin="gpt-touchline"] .tc-hero{min-height:96px}
-html[data-uiskin="gpt-touchline"] #tc-desk h1{font-size:clamp(28px,2.6vw,46px)}
 html[data-uiskin="gpt-touchline"] .tc-strip>div{flex-wrap:wrap;overflow:visible}
 
 html[data-uiskin="gpt-touchline"] #tc-desk .tc-off{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}

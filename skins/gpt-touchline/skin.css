@@ -41,10 +41,7 @@ body:not([class*="ysk-sbst-"]) #sbSlim .sbh {background:#142728;color:#fff;--ink
 #tc-desk .tc-pitch button small {font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tc-desk button[aria-pressed="true"] small {color:#193a2a}
 
-/* fm-read-v1 (FM24 읽기 검수, 12-10): 사진 머리는 그대로, 키 · 제목만 줄여서 첫 화면에 숫자가 보이게 */
-#tc-desk[data-key="now"] .tc-hero {min-height:clamp(170px,14vw,230px)}
-.tc-hero {min-height:96px}
-#tc-desk h1 {font-size:clamp(28px,2.6vw,46px)}
+/* tc-strip-wrap-v1: long names wrap instead of being cut */
 .tc-strip>div {flex-wrap:wrap;overflow:visible}
 /* tc-xi-off-v1 (PC 179): positions the XI doesn't use sit in one small row under the pitch, not as empty boxes on it */
 #tc-desk .tc-off {display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}

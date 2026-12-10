@@ -234,11 +234,3 @@ body.ed-shell:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co b {color:#b9efd6}
 body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub span,body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub small,body.v6.v6mini #ed-nav .ed-menu aside.side .mode span,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub>span,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub-group,body.v6.v6mini #ed-nav .ed-menu #v6del b,body.v6.v6mini #ed-nav .ed-menu #v6pins {display:revert}
 body.v6.v6mini #ed-nav .ed-menu #v6rooms .sub,body.v6.v6mini #ed-nav .ed-menu #rsubs .sub,body.v6.v6mini #ed-nav .ed-menu aside.side .mode {justify-content:flex-start;padding:9px 10px;gap:9px}
 body.v6.v6mini #ed-nav .ed-menu #v6del {width:100%;height:auto;margin:6px 0 0;padding:6px 8px;justify-content:flex-start}
-
-/* fm-read-v1 (FM24 읽기 검수, 12-10): 표지는 그대로, 키 · 제목만 줄여서 첫 화면에 숫자가 보이게 */
-.ed-cover {min-height:clamp(190px,14vw,240px)}
-#ed-desk .ed-cover h1 {font-size:clamp(30px,2.8vw,46px)}
-#ed-desk .ed-ticket h1 {font-size:clamp(26px,2.2vw,38px)}
-.ed-cover {padding:clamp(14px,1.4vw,24px)}
-#ed-desk .ed-tile {min-height:56px;padding-block:9px}
-.view .card:not(.paper) h3 > small {font-family:inherit}
