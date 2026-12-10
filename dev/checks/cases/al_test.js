@@ -16,8 +16,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
     return { k, gd, sp: sp.length, bs: bs.length }; });
   ok(!seed.err && seed.sp >= 1, 'A0 seed ' + JSON.stringify(seed));
   await p.evaluate(() => YG.navGo('cards')); await sleep(2000);
-  const a = await p.evaluate(() => ({ nwAll: document.querySelectorAll('#view-cards .yc-nw').length, strip: !!document.querySelector('#view-cards .cd-nw'), cards: document.querySelectorAll('#view-cards .cd-nw .cd-nwc').length, up: (document.querySelector('#view-cards .cd-nwup') || {}).textContent || '', nw: document.querySelectorAll('#view-cards .cd-stk .yc-nw').length, stk: !!document.querySelector('#view-cards .cd-album.cd-stk'), tabs: [...document.querySelectorAll('#view-cards .cd-tabs button')].map(x => x.textContent).slice(0, 3).join('|') }));
-  ok(a.strip && a.cards >= 1, 'A1 앨범 위 "지난 경기로 생긴 카드" ' + a.cards + '장'); ok(/→/.test(a.up), 'A2 레벨 오른 카드 줄 "' + a.up.slice(0, 60) + '"'); ok(a.nwAll >= 1, 'A3 앨범 NEW 표시 ' + a.nwAll + ' (스티커 칸 ' + a.nw + ')'); ok(a.stk, 'A4 스티커 앨범'); ok(/앨범.*\|.*스페셜.*\|.*순간/.test(a.tabs), 'A5 탭 순서 ' + a.tabs);
+  const a = await p.evaluate(() => ({ nwAll: document.querySelectorAll('#view-cards .yc-nw').length, strip: !!document.querySelector('#view-cards .cd-nw'), cards: document.querySelectorAll('#view-cards .cd-nw .cd-nwc').length, up: (document.querySelector('#view-cards .cd-nwup') || {}).textContent || '', nw: document.querySelectorAll('#view-cards .cd-stk .yc-nw').length, stk: !!document.querySelector('#view-cards .cd-album.cd-stk'), tabs: [...document.querySelectorAll('#view-cards .cd-tabs button[data-cdtab]')].map(x => x.textContent).slice(0, 5).join('|') }));
+  ok(a.strip && a.cards >= 1, 'A1 앨범 위 "지난 경기로 생긴 카드" ' + a.cards + '장'); ok(/→/.test(a.up), 'A2 레벨 오른 카드 줄 "' + a.up.slice(0, 60) + '"'); ok(a.nwAll >= 1, 'A3 앨범 NEW 표시 ' + a.nwAll + ' (스티커 칸 ' + a.nw + ')'); ok(a.stk, 'A4 스티커 앨범'); ok(/^[^|]*앨범\|[^|]*스페셜\|[^|]*선수별\|[^|]*진열장\|[^|]*도감$/.test(a.tabs), 'A5 탭 다섯 개 (card-tidy-v1) ' + a.tabs);
   await p.evaluate(() => document.querySelector('#view-cards .cd-stk .ycard:not(.empty)').click()); await sleep(800);
   const c = await p.evaluate(() => ({ ov: !!document.querySelector('.yc-ov'), cb: (document.querySelector('.yc-ov .yc-cb') || {}).textContent || '' }));
   ok(c.ov, 'A6 카드 상세 열림'); ok(/카드 뒷면/.test(c.cb), 'A7 카드 뒷면 "' + c.cb.slice(0, 70) + '"');
@@ -39,7 +39,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
     d.seasonComplete = true; document.querySelector('[data-cdtab="album"]').click(); await new Promise(r => setTimeout(r, 1000)); const done = (document.querySelector('#view-cards .cd-set h3') || {}).textContent || ''; d.seasonComplete = false;
     const card = [...document.querySelectorAll('#view-cards .cd-stk .ycard[data-ycard]')].find(e => e.getAttribute('data-ycard') === c.k); let cb = '';
     if (card) { card.click(); await new Promise(r => setTimeout(r, 700)); cb = (document.querySelector('.yc-ov .yc-cbst') || {}).textContent || ''; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }
-    document.querySelector('[data-cdtab="mom"]').click(); await new Promise(r => setTimeout(r, 800));
+    YG.navGo('cards@mom'); await new Promise(r => setTimeout(r, 800));
     return { k0: k0, n: document.querySelectorAll('#view-cards .cd-stk .ycard[data-ycard]').length, set: set ? set.textContent.replace(/\s+/g, ' ').slice(0, 90) : '', stp, done, cb, card: !!card, mom: !!document.querySelector('#view-cards .card') }; });
   ok(/세트 등급/.test(v2.set) && /스페셜 종류/.test(v2.set), 'A13 시즌 세트 카드 "' + v2.set + '"');
   ok(/세트 완성/.test(v2.done), 'A14 시즌 끝 → "' + v2.done.slice(0, 40) + '"');
