@@ -555,3 +555,14 @@ body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) b { font
 body.v6 #view-now .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) .wx-pp { height: 4px; margin: 6px 14px 0; }
 /* pred-row-v2 (PC 191): side by side the 순위표 card scrolled inside its 620px box and cut its legend line → show it whole */
 @media (min-width: 1440px) { body.v6 #view-predict.on .v6fmt-b { max-height: none; overflow-y: visible; } }
+/* xg-guide-v1 (12-10 review): 누적 xG level lines + a line at the current minute */
+.mfl-plot.xg .xg-gl { stroke: rgba(var(--uin24r, 127, 127, 127), .28); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+.mfl-plot.xg .xg-now { stroke: rgba(var(--uin24r, 127, 127, 127), .55); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.mfl-plot.xg .xg-yl { position: absolute; left: 3px; transform: translateY(-50%); text-decoration: none; font-size: 9.5px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; pointer-events: none; }
+/* lab-con-v1 (12-10 review): 경기 기록 middle labels and 15분 구간표 headers one step brighter; home ladder icons get air above their names */
+body.v6 .mtc-bar.sp > em { color: var(--ink); opacity: .82; }
+body.v6 .zt-w th { color: var(--ink); opacity: .78; }
+body.v6 .tsl .tsl-lv { gap: 6px; }
+/* riv-name-v1 (12-10 review: '맨체스터 시...' ran into the form dots): the rival box may grow and the name keeps a gap before the dots */
+body.v6 .today .tg-riv { max-width: 300px; }
+body.v6 .today .tg-riv .rr-r { column-gap: 7px; }
