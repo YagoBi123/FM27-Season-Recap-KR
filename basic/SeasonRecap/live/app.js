@@ -3211,7 +3211,7 @@
       }).join('') + '</div></div>';
       html += v6On() ? modPiece('sfa', 'league', [d, tbH]) : tbH;   // sfa-v1: 📊 리그 속 우리 팀 (점줄) · TOP 3 stays as its second view
     }
-    if (v6On()) html += '<p class="note">부문별 TOP 3는 <b>선수단 → 스쿼드</b>, 리그 전체 순위는 <b>기록실 → 선수 기록</b>에 있어요.</p>';   // dup-v1 (K2): one place for our leaders
+    // cut-v1 (12-11): the signpost line ('부문별 TOP 3는 …에 있어요') is gone under 6 — the tabs already say where things are   // dup-v1 (K2): one place for our leaders
     else html += '<div class="sec-title">우리 팀 선수 기록<small>선수를 누르면 상세 정보</small></div>' + leadersHtml(d.squad || [])
       + '<p class="note">다른 팀 선수까지 포함한 리그 전체 순위는 <b>기록실 → 리그 TOP</b>에서 볼 수 있어요.</p>';
     html += monthTimeline(d);
@@ -13300,6 +13300,11 @@
   }
   // Who the goals come from: each player's goals and assists as bars, with the share of the team's goals they had a hand in.
   // Each cup as a road: the rounds played as steps, where it ended or what comes next.
+  // cut-v1 (12-11): under 6 the cup rounds live in 매치센터 › 참가 대회 — the diary keeps one line that goes there
+  function cupLink(d) {
+    var n = ((d.cupRuns || d.cups || []) || []).length;
+    return '<div class="card" style="display:flex;align-items:center;gap:10px;padding:11px 16px"><b style="font-size:14px">🏆 대회 여정</b><small style="color:var(--muted);font-size:12.5px">' + (n ? '컵 대회 ' + n + '개 · ' : '') + '라운드별 진행은 참가 대회에서 한눈에</small><button type="button" class="ghost" data-nav="comps" style="margin-left:auto">매치센터 › 참가 대회 →</button></div>';
+  }
   function cupJourneyCard(d) {
     var runs = (d.cupRuns || []).filter(function (c) { return c && c.name; }); if (!runs.length) return '';
     return '<div class="card cupj"><h3>🏆 대회 여정<small>이번 시즌 컵 대회 · 라운드마다 한 칸</small></h3>' + runs.map(function (c) {
@@ -13842,7 +13847,9 @@
     var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (pos[a.opp] || 99) - (pos[b.opp] || 99) || (b.a[0] + b.a[1] + b.a[2]) - (a.a[0] + a.a[1] + a.a[2]); });
     if (!rows.length) return '';
     var f = function (t) { return t[0] + t[1] + t[2] ? t[0] + '승 ' + t[1] + '무 ' + t[2] + '패' : '–'; };
-    return '<div class="card"><h3>🤜🤛 상대 전적<small>Yagobi가 기록한 경기 기준 · ' + rows.length + '팀</small></h3><div class="tbl"><table class="h2h"><thead><tr><th>상대</th><th>이번 시즌</th><th class="r">득실</th><th>통산</th><th class="r">득실</th><th>최근</th></tr></thead><tbody>'
+    // cut-v1 (12-11): while every game is from this season the 통산 columns repeat 이번 시즌 word for word → one pair of columns
+    var one = rows.every(function (o) { return o.s.join() === o.a.join(); });
+    return '<div class="card' + (one ? ' h2h-one' : '') + '"><h3>🤜🤛 상대 전적<small>Yagobi가 기록한 경기 기준 · ' + rows.length + '팀' + (one ? ' · 모두 이번 시즌' : '') + '</small></h3><style>.h2h-one table.h2h th:nth-child(4),.h2h-one table.h2h th:nth-child(5),.h2h-one table.h2h td:nth-child(4),.h2h-one table.h2h td:nth-child(5){display:none}</style><div class="tbl"><table class="h2h"><thead><tr><th>상대</th><th>이번 시즌</th><th class="r">득실</th><th>통산</th><th class="r">득실</th><th>최근</th></tr></thead><tbody>'
       + rows.slice(0, 30).map(function (o) { var tot = o.a[0] + o.a[1] + o.a[2], wr = tot ? o.a[0] / tot : 0; return '<tr class="in-opp" data-inopp="' + esc(o.opp) + '" title="눌러서 상대 페이지"><td><b>' + esc(o.opp) + '</b>' + (pos[o.opp] ? ' <i>' + pos[o.opp] + '위</i>' : '') + (tot >= 3 && wr >= 0.67 ? ' <i class="g">밥</i>' : tot >= 3 && o.a[2] / tot >= 0.67 ? ' <i class="b">천적</i>' : '') + '</td><td>' + f(o.s) + '</td><td class="r">' + (o.s[0] + o.s[1] + o.s[2] ? o.s[3] + '-' + o.s[4] : '') + '</td><td>' + f(o.a) + '</td><td class="r">' + o.a[3] + '-' + o.a[4] + '</td><td class="h2h-f">' + o.last.slice(-5).map(function (r) { return '<b class="' + r + '">' + { W: '승', D: '무', L: '패' }[r] + '</b>'; }).join('') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   // Today's one card: what matters right now, on top of the first tab.
@@ -15180,7 +15187,7 @@
   }
   function renderDiary(d) {
     var v = $('view-diary');
-    v.innerHTML = '<div class="cols diarycols"><div class="stack">' + safeCard(function () { return diaryCard(d); }) + '</div><div class="stack">' + safeCard(function () { return diarySummaryCard(d); }) + safeCard(function () { return diaryAiCard(d); }) + safeCard(function () { return notesFull(d); }) + safeCard(function () { return cupJourneyCard(d); }) + '</div></div>';
+    v.innerHTML = '<div class="cols diarycols"><div class="stack">' + safeCard(function () { return diaryCard(d); }) + '</div><div class="stack">' + safeCard(function () { return diarySummaryCard(d); }) + safeCard(function () { return diaryAiCard(d); }) + safeCard(function () { return notesFull(d); }) + (v6On() ? cupLink(d) : safeCard(function () { return cupJourneyCard(d); })) + '</div></div>';
     var b = $('diaryText'); if (b) b.onclick = function () { diaryText(d); };
   }
   function rerenderNotes() {

@@ -316,7 +316,7 @@
     R.forEach(function (M) { var k = seaOf(M.date, d) + '|' + M.comp + '|' + M.opp; (grp[k] = grp[k] || { h: [], a: [], sea: seaOf(M.date, d), comp: M.comp, opp: M.opp })[M.h ? 'h' : 'a'].push(M); });
     // one home + one away in the same season · competition (a second meeting at one ground needs its round to pair it: left out)
     var P = Object.keys(grp).map(function (k) { return grp[k]; }).filter(function (g) { return g.h.length === 1 && g.a.length === 1; }).sort(function (a, b) { return String(b.a[0].date > b.h[0].date ? b.a[0].date : b.h[0].date).localeCompare(a.a[0].date > a.h[0].date ? a.a[0].date : a.h[0].date); });
-    if (!P.length) return '<div class="d9 d9a d9-aw"><h3>🧾 홈 · 원정 비교</h3><p class="d9-note">같은 시즌 · 같은 대회에서 한 상대와 홈 · 원정을 한 번씩 치르면 둘을 나란히 비교해요. 친선 경기는 빼요.</p></div>';
+    if (!P.length) return '';   // cut-v1 (12-11): no pair yet → no box (it only explained itself)
     var id = function (g) { return g.sea + '|' + g.comp + '|' + g.opp; }, G = P.filter(function (g) { return id(g) === AW.sel; })[0] || P[0];
     var h = G.h[0], a = G.a[0];
     var stat = function (M, k) { var x = M.h ? M.r.hStats : M.r.aStats; return x && x[k] != null && !isNaN(+x[k]) ? +x[k] : null; };
