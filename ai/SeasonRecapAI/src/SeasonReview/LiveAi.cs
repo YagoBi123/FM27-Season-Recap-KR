@@ -77,6 +77,8 @@ namespace SeasonReview
                     pieces = true, // v5.18: the page may ask for any piece ("piece" kind, its own task and JSON)
                     askSeconds = _askTask != null ? (int)(DateTime.UtcNow - _askStarted).TotalSeconds : 0,
                     askError = _askError,
+                    askErrorCode = _askErrorCode,   // ai-wait-v1
+                    askFailed = _askFailed,
                     answers = StatusAnswers(),
                 });
             }
@@ -174,14 +176,26 @@ namespace SeasonReview
         }
 
         private static Dictionary<string, Answer> _answers;
-        private static string _answersPath, _askKey, _askError;
+        private static string _answersPath, _askKey, _askError, _askErrorCode, _askFailed;
+
+        /// <summary>ai-wait-v1: a short kind for the last failure: timeout, auth, limit, notfound (null = other).</summary>
+        private static string ErrorCode(Exception ex)
+        {
+            if (ex == null) return null;
+            if (ex is TimeoutException) return "timeout";
+            string m = ex.Message ?? "";
+            if (System.Text.RegularExpressions.Regex.IsMatch(m, "429|rate.?limit|quota|usage limit|한도", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "limit";
+            if (System.Text.RegularExpressions.Regex.IsMatch(m, "401|unauthori[sz]ed|expired|log ?in again|re-?login|not logged|sign ?in", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "auth";
+            if (System.Text.RegularExpressions.Regex.IsMatch(m, "is not installed|not found|is not recognized", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "notfound";
+            return null;
+        }
         private static Task<Answer> _askTask;
         private static DateTime _askStarted;
 
         /// <summary>From the dashboard (server thread): {"kind":"diary|note|scout","id":"…","text":"…"}. Runs in the background.</summary>
         private static string Ask(string body)
         {
-            string kind = null, id = null, text = null, pieceTask = null;
+            string kind = null, id = null, text = null, pieceTask = null; int wait = 0;
             try
             {
                 using var json = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
@@ -192,6 +206,8 @@ namespace SeasonReview
                     if (root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String) id = i.GetString();
                     if (root.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) text = t.GetString();
                     if (root.TryGetProperty("task", out var tk) && tk.ValueKind == JsonValueKind.String) pieceTask = tk.GetString();
+                    // ai-wait-v1 (6.1 pack ②): "⏱ 더 기다리며 다시" asks once with a longer limit (1–15 min); the setting stays as it is
+                    if (root.TryGetProperty("timeout", out var to) && to.ValueKind == JsonValueKind.Number && to.TryGetInt32(out var tv)) wait = Math.Clamp(tv, 60, 900);
                 }
             }
             catch (Exception) { }
@@ -209,12 +225,14 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (_askTask != null) return Status(); // one at a time
-                if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요."; return Status(); }
+                if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요."; _askErrorCode = "notfound"; _askFailed = kind + ":" + id; return Status(); }
                 _askError = null;
                 _askKey = kind + ":" + id;
                 _askStarted = DateTime.UtcNow;
                 string prompt = kind == "piece" ? PiecePrompt(pieceTask, text) : AskPrompt(kind, text);
                 int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
+                if (wait > timeout) timeout = wait;
+                _askErrorCode = null;
                 string key = _askKey, askKind = kind, askId = id;
                 _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId));
                 _askTask.ContinueWith(task => FinishAsk(task, key));
@@ -272,8 +290,15 @@ namespace SeasonReview
                     _answers[key] = task.Result;
                     SaveAnswers();
                     _askError = null;
+                    _askErrorCode = null; _askFailed = null;
                 }
-                else _askError = "AI가 답하지 못했어요: " + (task.Exception?.GetBaseException().Message ?? "답이 없어요");
+                else
+                {
+                    var ex = task.Exception?.GetBaseException();
+                    _askError = "AI가 답하지 못했어요: " + (ex?.Message ?? "답이 없어요");
+                    _askErrorCode = ErrorCode(ex);   // ai-wait-v1: the page offers the fix that fits
+                    _askFailed = key;
+                }
             }
             LiveHub.Touch();
         }

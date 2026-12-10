@@ -249,11 +249,11 @@ namespace YagobiManager.UI
             var st = State;
             bool ok = st.GameProblem == null;
             Heading(ok ? "PC를 점검했어요" : "FM27 게임 폴더를 골라 주세요",
-                ok ? "고칠 게 있으면 설치할 때 같이 처리해요. 따로 할 일은 없어요." : "Steam 라이브러리에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기로 열리는 폴더(fm.exe가 있는 곳)예요.");
+                ok ? "고칠 게 있으면 설치할 때 같이 처리해요. 따로 할 일은 없어요." : "Steam: 라이브러리에서 FM27 오른쪽 클릭 → 관리 → 로컬 파일 보기. 게임패스: X:\\XboxGames\\Football Manager 27\\Content (fm.exe가 있는 곳).");
             int y = 98;
             var game = C(_main, Pad, y, ContentW, 66, null, ok ? (Color?)null : Theme.Soft(Theme.Bad, 120));
             L(game, "FM27 게임 폴더", 14, 10, 200, Theme.F(9f), Theme.Text3);
-            if (ok) Ch(game, st.FoundBySteam ? "✓ Steam에서 찾음" : "✓ FM27 폴더", Tone.Good, ContentW - 12, 8);
+            if (ok) Ch(game, st.FoundBySteam ? "✓ Steam에서 찾음" : st.FoundByXbox ? "✓ 게임패스에서 찾음" : "✓ FM27 폴더", Tone.Good, ContentW - 12, 8);
             else Ch(game, "! " + st.GameProblem, Tone.Bad, ContentW - 12, 8);
             L(game, st.GameDir ?? "찾지 못했어요", 14, 36, ContentW - 140, Theme.Mono(9f), Theme.Text2);
             B(game, "폴더 바꾸기", BtnKind.Secondary, ContentW - 104, 33, 92, 26, PickGameFolder).Font = Theme.F(8.5f, true);
@@ -331,17 +331,31 @@ namespace YagobiManager.UI
             SideSteps(1);
             Heading(switching ? "판을 바꿀까요?" : "어떤 판으로 설치할까요?", "나중에 「야고비 설치·관리」에서 언제든 바꿀 수 있어요. 세이브와 기록은 그대로예요.");
             int tw = (ContentW - 14) / 2;
-            Btn basic = null, ai = null;
-            Action pick = () => { basic.Selected = Chosen == Edition.Basic; ai.Selected = Chosen == Edition.Ai; basic.Invalidate(); ai.Invalidate(); };
-            basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 196, () => { Chosen = Edition.Basic; pick(); });
+            Btn basic = null, ai = null, recap = null;
+            CheckBox desk = null;
+            Label optLabel = null;
+            Action pick = () =>
+            {
+                basic.Selected = Chosen == Edition.Basic; ai.Selected = Chosen == Edition.Ai; recap.Selected = Chosen == Edition.Recap;
+                basic.Invalidate(); ai.Invalidate(); recap.Invalidate();
+                // recap-v1: 결산만 has no program, so no desktop icon to make
+                // (hidden rather than greyed out: a disabled box read as broken in the look check)
+                if (desk != null) desk.Visible = Chosen != Edition.Recap;
+                if (optLabel != null) optLabel.Visible = Chosen != Edition.Recap || State.LoaderTooOld;
+            };
+            basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 150, () => { Chosen = Edition.Basic; pick(); });
             basic.Sub = "AI 없이 바로 써요.\n\n• 실시간 대시보드 · 경기 중 화면\n• 시즌 결산 17페이지 · 카드 · 업적\n• 스카우팅 · 유소년 · 기록실\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Basic));
-            ai = B(_main, "AI판", BtnKind.Tile, Pad + tw + 14, 100, tw, 196, () => { Chosen = Edition.Ai; pick(); });
+            ai = B(_main, "AI판", BtnKind.Tile, Pad + tw + 14, 100, tw, 150, () => { Chosen = Edition.Ai; pick(); });
             ai.Sub = "기본판 전부 + 내가 쓰는 AI를 연결해요.\n\n• 비서와 데이터 근거 대화\n• 팬 게시판 · 기자회견 · 칼럼 새로 쓰기\n• AI 키는 내 PC에만 저장\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Ai));
-            pick();
-            int y = 314;
-            L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
+            // recap-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): the first 시즌 결산 idea — only the review inside FM27
+            recap = B(_main, "게임 안 시즌 결산만  ·  가장 가벼움", BtnKind.Tile, Pad, 260, ContentW, 78, () => { Chosen = Edition.Recap; pick(); });
+            recap.Sub = "야고비 프로그램 없이 FM27 안에서 시즌 결산만 봐요. 시즌 끝과 중간에 저절로 뜨고, 언제든 Ctrl+F6.\n대시보드 · 경기 중 화면 · 스카우팅은 없어요. 처음이라면 기본판을 추천해요.   v"
+                + Releases.Show(Payload.EditionVersion(Edition.Recap));
+            int y = 352;
+            optLabel = L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
             y += 26;
-            Check(_main, "바탕화면에 Yagobi 바로가기 만들기", DesktopShortcut, Pad, y, ContentW, v => DesktopShortcut = v);
+            desk = Check(_main, "바탕화면에 Yagobi 바로가기 만들기", DesktopShortcut, Pad, y, ContentW, v => DesktopShortcut = v);
+            pick();
             y += 28;
             if (State.LoaderTooOld)
             {
@@ -428,7 +442,7 @@ namespace YagobiManager.UI
             string waitKind = null;
             waitBtn.Click += (s, e) =>
             {
-                if (waitKind == "firstrun-manual") Shell.Open("steam://rungameid/" + Game.SteamAppId);
+                if (waitKind == "firstrun-manual") { if (State != null && State.FoundBySteam) Shell.Open("steam://rungameid/" + Game.SteamAppId); else Shell.Open("msxbox://"); }
                 else Shell.AskGameToClose();
             };
             wait.Visible = false;
@@ -463,7 +477,7 @@ namespace YagobiManager.UI
                     wait.Visible = w != null;
                     if (w == "game") { waitTitle.Text = "FM27이 켜져 있어요"; waitText.Text = "게임 안 모드 파일은 FM27을 끄면 바꿀 수 있어요. 끄는 순간 이어서 설치해요."; waitBtn.Text = "FM27 끄기 요청"; }
                     else if (w == "firstrun") { waitTitle.Text = "FM27이 처음 한 번 켜졌어요"; waitText.Text = "메인 메뉴가 나오면 게임을 꺼 주세요. 끄면 이어서 설치해요. 처음 설치할 때만 필요해요."; waitBtn.Text = "FM27 끄기 요청"; }
-                    else if (w == "firstrun-manual") { waitTitle.Text = "Steam에서 FM27을 켜 주세요"; waitText.Text = "모드 로더가 처음 한 번 게임 파일을 읽어야 해요. 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요."; waitBtn.Text = "Steam으로 FM27 켜기"; }
+                    else if (w == "firstrun-manual") { bool xb = State != null && !State.FoundBySteam; waitTitle.Text = xb ? "Steam이나 Xbox 앱에서 FM27을 켜 주세요" : "Steam에서 FM27을 켜 주세요"; waitText.Text = "모드 로더가 처음 한 번 게임 파일을 읽어야 해요. 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요."; waitBtn.Text = xb ? "Xbox 앱 열기" : "Steam으로 FM27 켜기"; }
                 }
                 cancel.Enabled = !job.Steps.Any(x => x.Id == "loader" && x.State == StepState.Active);
                 if (job.Finished)
@@ -487,7 +501,14 @@ namespace YagobiManager.UI
             L(_main, History.Ko(Chosen) + " v" + Releases.Show(Payload.EditionVersion(Chosen)) + " · 세이브와 기록은 그대로예요.", Pad + 58, 60, ContentW - 60, Theme.F(9.5f), Theme.Text2);
             var steps = C(_main, Pad, 100, ContentW, 168);
             L(steps, "이제 이렇게 하면 돼요", 16, 12, 300, Theme.F(10f, true), Theme.Text);
-            var todo = new[]
+            bool recapDone = Chosen == Edition.Recap;
+            var todo = recapDone ? new[]
+            {
+                // recap-v1: 결산만 has no program window; everything happens inside FM27
+                new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "시즌 결산 모드가 게임과 함께 켜져요. 야고비 창은 따로 없어요." },
+                new[] { "2", "게임 안에서 Ctrl+F6", "지금까지의 시즌 결산이 열려요. 언제든 볼 수 있어요." },
+                new[] { "3", "시즌 끝과 시즌 중간에는 저절로 떠요", "결산 창 위쪽 「⚙ 설정」에서 자동으로 뜨기 · 자동 업데이트를 켜고 끌 수 있어요." },
+            } : new[]
             {
                 new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "모드가 게임과 함께 켜져요." },
                 new[] { "2", "바탕화면의 Yagobi를 여세요.", "게임과 자동으로 연결돼요. FM27이 켜지면 저절로 열리게 할 수도 있어요." },
@@ -503,19 +524,25 @@ namespace YagobiManager.UI
             }
             var where = C(_main, Pad, 280, ContentW, 84);
             L(where, "설치된 곳", 16, 12, 200, Theme.F(9f), Theme.Text3);
-            L(where, "야고비  " + Shell.AppFolder, 16, 34, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
-            L(where, "모드    " + Path.Combine(State.GameDir ?? "", "BepInEx", "plugins", Chosen == Edition.Ai ? "SeasonRecapAI" : "SeasonRecapKR"), 16, 54, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
+            L(where, (recapDone ? "관리    " : "야고비  ") + Shell.AppFolder, 16, 34, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
+            L(where, "모드    " + Path.Combine(State.GameDir ?? "", "BepInEx", "plugins", Editions.PluginFolder(Chosen)), 16, 54, ContentW - 32, Theme.Mono(8.5f), Theme.Text2);
             var more = C(_main, Pad, 376, ContentW, 92, Theme.Soft(Theme.Info, 22), Theme.Soft(Theme.Info, 70));
             L(more, "업데이트 · 복구 · 판 바꾸기 · 제거", 16, 12, 400, Theme.F(9f, true), Theme.Info);
-            L(more, "시작 메뉴의 「야고비 설치·관리」를 열면 돼요. 새 버전이 나오면 버튼 하나로 업데이트하고, 문제가 생기면 예전 버전으로 되돌릴 수 있어요.", 16, 36, ContentW - 32, Theme.F(9f), Theme.Text2, true);
+            L(more, recapDone
+                ? "새 버전은 게임 안에서 알아서 받아 두고 FM27을 끄면 바뀌어요. 되돌리기 · 야고비 전부로 바꾸기 · 제거는 시작 메뉴의 「야고비 설치·관리」에서 해요."
+                : "시작 메뉴의 「야고비 설치·관리」를 열면 돼요. 새 버전이 나오면 버튼 하나로 업데이트하고, 문제가 생기면 예전 버전으로 되돌릴 수 있어요.", 16, 36, ContentW - 32, Theme.F(9f), Theme.Text2, true);
             if (Chosen == Edition.Ai)
                 B(_main, "AI 연결 도우미 열기", BtnKind.Secondary, Pad, H - 66, 170, 38, () =>
                 {
                     string helper = Path.Combine(Shell.AppFolder, "package", "ai", "AI_연결_도우미.cmd");
                     if (File.Exists(helper)) Shell.Open(helper);
                 });
-            B(_main, "닫기", BtnKind.Secondary, W - Side - Pad - 250, H - 66, 100, 38, Close);
-            B(_main, "야고비 열기", BtnKind.Primary, W - Side - Pad - 140, H - 66, 140, 38, () => { _appOpened = true; Shell.StartOutside(Shell.AppExe); Close(); });
+            if (recapDone) B(_main, "닫기", BtnKind.Primary, W - Side - Pad - 120, H - 66, 120, 38, Close);
+            else
+            {
+                B(_main, "닫기", BtnKind.Secondary, W - Side - Pad - 250, H - 66, 100, 38, Close);
+                B(_main, "야고비 열기", BtnKind.Primary, W - Side - Pad - 140, H - 66, 140, 38, () => { _appOpened = true; Shell.StartOutside(Shell.AppExe); Close(); });
+            }
         }
 
         internal void ShowFailed()
@@ -556,6 +583,7 @@ namespace YagobiManager.UI
             Version mine = Payload.EditionVersion(ed);
             Release online = Online?.Offered;
             Version onlineEd = online == null ? null : ed == Edition.Ai ? online.Version : Payload.BasicOf(online.Version);
+            bool recapNow = ed == Edition.Recap;
 
             L(_main, "지금 설치된 버전", Pad, 24, 200, Theme.F(9f), Theme.Text3);
             L(_main, installed == null ? (st.Edition == Edition.None ? "모드 없음" : "확인 못 함") : "v" + Releases.Show(installed), Pad, 42, 200, Theme.F(22f, true), Theme.Text);
@@ -622,14 +650,14 @@ namespace YagobiManager.UI
             string[][] tiles =
             {
                 new[] { "복구", mine != null && installed != null && mine < installed ? "v" + Releases.Show(mine) + "로 다시 설치" : "같은 버전으로 다시 넣기" },
-                new[] { "판 바꾸기", ed == Edition.Ai ? "AI판 → 기본판" : "기본판 → AI판" },
+                new[] { "판 바꾸기", recapNow ? "결산만 → 야고비 전부" : ed == Edition.Ai ? "AI판 · 기본판 · 결산만" : "기본판 · AI판 · 결산만" },
                 new[] { "문제 보고", "기록 묶어 보내기" },
                 new[] { "제거", "기록 남길지 고르기" },
             };
             Action[] actions =
             {
                 () => { Action = "복구"; StartInstall("복구"); },
-                () => { Chosen = ed == Edition.Ai ? Edition.Basic : Edition.Ai; ShowEdition(true); },
+                () => { Chosen = ed == Edition.Ai || recapNow ? Edition.Basic : Edition.Ai; ShowEdition(true); },
                 Report,
                 ShowUninstall,
             };
@@ -700,7 +728,7 @@ namespace YagobiManager.UI
             try
             {
                 string file = await Updates.DownloadSetupAsync(release, p => { try { BeginInvoke((Action)(() => { bar.Value = p / 100.0; pct.Text = p + "%"; })); } catch (Exception) { } });
-                Process.Start(new ProcessStartInfo(file, "--install --edition " + (Chosen == Edition.Ai ? "ai" : "basic") + " --action 업데이트") { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(file, "--install --edition " + Editions.Arg(Chosen) + " --action 업데이트") { UseShellExecute = true });
                 Close();
             }
             catch (Exception e)
@@ -716,7 +744,7 @@ namespace YagobiManager.UI
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
-                Process.Start(new ProcessStartInfo(entry.SetupCopy, "--install --edition " + (entry.Edition == Edition.Ai ? "ai" : "basic") + " --action 되돌리기") { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(entry.SetupCopy, "--install --edition " + Editions.Arg(entry.Edition) + " --action 되돌리기") { UseShellExecute = true });
                 Close();
             }
             catch (Exception e) { MessageBox.Show(this, e.Message, "야고비"); }

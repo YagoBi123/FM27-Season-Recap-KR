@@ -213,7 +213,7 @@ namespace SeasonReview.Tests
             var players = PanelModelBuilder.Build(doc, strings).Tabs.Single(t => t.Id == "players");
             var row = Assert.Single(players.Rows);
             Assert.Equal(PanelRowKind.Note, row.Kind);
-            Assert.Equal("Data unavailable.", row.Text);
+            Assert.Equal(strings.Get("common.unavailable.players"), row.Text);   // na-why-v1
         }
 
         [Theory]
