@@ -316,9 +316,28 @@
     }
     if (list.length < 2) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
     list.forEach(function (x) { if (!x.classList.contains('nf')) x.classList.add('nf'); });
-    var lab = list.map(function (x) { var h = x.querySelector('b, h4, h3, .yq-sec, strong'); return String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).map(function (t) { return t.length > 20 ? t.slice(0, 19) + '…' : t; }).slice(0, 3).join(' · ');
-    var html = '<span class="nf-n">알림 <b>' + list.length + '</b></span><span class="nf-l">' + esc(lab) + '</span><span class="nf-c">' + (document.body.classList.contains('nf-open') ? '접기 ▴' : '펼치기 ▾') + '</span>';
-    if (!bar) { bar = document.createElement('button'); bar.type = 'button'; bar.id = 'v6alerts'; bar.onclick = function () { document.body.classList.toggle('nf-open'); nfold(); }; }
+    // nf-chips-v1 (tidy-1210 S1 '위 알림 5줄 → 한 줄'): one chip per notice in one row; a chip opens only its own line (again = closes),
+    // '모두' opens every line as before. Nothing is removed: the notices stay where their modules put them, only folded.
+    if (NF.one && list.indexOf(NF.one) < 0) NF.one = null;
+    var allOpen = document.body.classList.contains('nf-open');
+    list.forEach(function (x) { x.classList.toggle('nf-show', !allOpen && x === NF.one); });
+    var chipTxt = function (x) {
+      var h = x.querySelector('b, h4, h3, .yq-sec, strong'), ht = String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim();
+      var all = String(x.textContent || '').replace(/\s+/g, ' ').trim(), i = h ? all.indexOf(String(h.textContent || '').replace(/\s+/g, ' ').trim()) : -1;
+      var rest = (i >= 0 ? all.slice(i + String(h.textContent || '').replace(/\s+/g, ' ').trim().length) : all.slice(ht.length)).replace(/^[\s·:,-]+/, '');
+      if (ht.length > 18) ht = ht.slice(0, 17) + '…'; if (rest.length > 26) rest = rest.slice(0, 25) + '…';
+      return '<b>' + esc(ht || '알림') + '</b>' + (rest ? '<small>' + esc(rest) + '</small>' : '');
+    };
+    var html = '<span class="nf-n">알림 <b>' + list.length + '</b></span><span class="nf-chips">' + list.map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
+      + '<button type="button" class="nf-c" data-nfall="1">' + (allOpen ? '모두 접기 ▴' : '모두 펼치기 ▾') + '</button>';
+    if (!bar) { bar = document.createElement('div'); bar.id = 'v6alerts'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '알림');
+      bar.onclick = function (e) {
+        var t = e.target.closest && e.target.closest('[data-nfi], [data-nfall]'); if (!t) return;
+        if (t.hasAttribute('data-nfall')) { document.body.classList.toggle('nf-open'); NF.one = null; }
+        else { var x = (NF.list || [])[+t.getAttribute('data-nfi')]; document.body.classList.remove('nf-open'); NF.one = NF.one === x ? null : x; }
+        bar._h = ''; nfold();
+      }; }
+    NF.list = list;
     if (bar.parentNode !== v.parentNode || bar.nextSibling !== v) v.parentNode.insertBefore(bar, v);
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     document.body.classList.add('nf-has');

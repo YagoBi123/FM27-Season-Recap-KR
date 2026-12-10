@@ -1386,7 +1386,7 @@
       html = modPiece('clubdesk', 'front', [d, design]) + html;
     if (design === 'gpt-matchposter' && !gameLive(d) && !state.noClub)
       html = modPiece('matchposter', 'cover', [d]) + html;
-    setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
+    setView(v, html); try { homeTblFold(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
@@ -1753,6 +1753,25 @@
   }
   // pol-home-v1 (jacob 12-07 '화면 하나하나 다듬기'): in 6 the 홈 table shows us ±3 places (and the next opponent); one button opens all teams; 1위 always shows.
   //   JS-toggled classes only (no :has()). The choice is remembered (yagobi.v6.tblall). Other screens keep the whole table.
+  // tbl-fill-v1 (jacob 12-10 '왼쪽 빈자리는 펼치기하면 없어지는자리지? · 홈화면'): when the columns beside are taller by about the folded
+  // rows, the whole table shows by itself (no empty block under it). Only while nobody chose: a click is remembered as before.
+  // Worked out again on every draw (the cards beside change), on the cards' own heights (alignCols' stretch taken off first).
+  function homeTblFill(v) {
+    var c = v.querySelector('.cols.now3 .card.ltable.tfold'), b = c && c.querySelector('.tfold-btn'); if (!c || !b || state.tblAll || !v6On()) { if (c) c.classList.remove('tauto'); return; }
+    var pref = null; try { pref = localStorage.getItem('yagobi.v6.tblall'); } catch (e) { } if (pref != null) { c.classList.remove('tauto'); return; }
+    var stk = c.parentNode, cols = c.closest('.cols.now3'); if (!stk || !cols) return;
+    var was = c.classList.contains('tauto'); c.classList.remove('tall', 'tauto');
+    [].forEach.call(cols.querySelectorAll('[data-alh]'), function (x) { x.style.minHeight = ''; x.removeAttribute('data-alh'); });
+    var sr = stk.getBoundingClientRect().right;
+    var others = [].filter.call(cols.querySelectorAll('.stack'), function (x) { return x !== stk && x.closest('.cols') === cols && x.getBoundingClientRect().left >= sr - 4; });
+    var bot = function (x) { var m = 0; [].forEach.call(x.children, function (y) { if (y.offsetHeight > 0) m = Math.max(m, y.getBoundingClientRect().bottom); }); return m; };
+    var trs = [].slice.call(c.querySelectorAll('tbody tr')), hid = trs.filter(function (tr) { return tr.offsetHeight === 0; }).length, shown = trs.filter(function (tr) { return tr.offsetHeight > 0; });
+    var rh = shown.length ? shown[0].getBoundingClientRect().height : 0, gap = others.length ? Math.max.apply(null, others.map(bot)) - bot(stk) : 0;
+    var fill = rh > 0 && hid > 0 && gap >= hid * rh - 24;
+    if (fill) { c.classList.add('tall', 'tauto'); b.textContent = '우리 주변만 보기 ⌃'; b.title = '옆 칸 높이에 맞춰 전체를 보여 줘요'; }
+    else if (was) { b.textContent = '전체 ' + trs.length + '팀 보기 ⌄'; b.title = ''; }
+    try { balanceCols(v); } catch (e) { }
+  }
   function homeTblFold(v, d) {
     // body.v6 can arrive after the first render, so the classes are always set and only v6-base.css (body.v6) acts on them.
     var c = v.querySelector('.cols.now3 .card.ltable'); if (!c || c.querySelector('.tfold-btn')) return;   // setView keeps an unchanged page: no second button
@@ -1766,7 +1785,7 @@
     if (state.tblAll == null) { try { state.tblAll = localStorage.getItem('yagobi.v6.tblall') === '1'; } catch (e) { state.tblAll = false; } }   // remembered across restarts (Fable 12-07)
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tfold-btn';
     var set = function () { c.classList.toggle('tall', !!state.tblAll); b.textContent = state.tblAll ? '우리 주변만 보기 ⌃' : '전체 ' + trs.length + '팀 보기 ⌄'; b.title = state.tblAll ? '' : '접힌 ' + n + '팀까지 모두'; };
-    b.onclick = function () { state.tblAll = !state.tblAll; try { localStorage.setItem('yagobi.v6.tblall', state.tblAll ? '1' : '0'); } catch (e) { } set(); try { fitMidCol(); } catch (e) { } };
+    b.onclick = function () { if (c.classList.contains('tauto')) { c.classList.remove('tauto'); state.tblAll = true; } state.tblAll = !state.tblAll; try { localStorage.setItem('yagobi.v6.tblall', state.tblAll ? '1' : '0'); } catch (e) { } set(); try { fitMidCol(); } catch (e) { } };
     var wrap = c.querySelector('table'); (wrap && wrap.parentNode ? wrap.parentNode : c).insertAdjacentElement('afterend', b); c.classList.add('tfold'); set();
   }
   // pol-home-v2 (Fable U1 '1280 너비 홈이 세로로 아주 길어요'): 이정표 카운트다운 · Yagobi 인사이트 show their first line and a 펼치기 button.
