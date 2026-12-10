@@ -679,6 +679,9 @@ namespace SeasonReview
         /// The one-second tick (SeasonSpec.BuildMatchTick): clock, score, screen state and team numbers laid over the
         /// last full answer. Null when there is nothing to update. Never throws.
         /// </summary>
+        private static DateTime _goalAsk;
+        private static int Goals(string v) => int.TryParse(v, System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : -1;
+
         public static string Tick(GameRecord r)
         {
             try
@@ -706,6 +709,11 @@ namespace SeasonReview
                 var d = last.match;
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
+                // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
+                // (scorer, time slice) only came with the next full read, 15-30 s later, and the page held the goal until then. A score
+                // that went up asks for the full read now, so the incident and its slice arrive within a second or two and the page's
+                // slice gate lets the goal out when FM's playback reaches it (never before the 3D shows it).
+                if ((Goals(m.hs) > Goals(d.hs) || Goals(m.@as) > Goals(d.@as)) && DateTime.UtcNow - _goalAsk > TimeSpan.FromSeconds(3)) { _goalAsk = DateTime.UtcNow; ReadWanted = true; }
                 d.hs = m.hs ?? d.hs; d.@as = m.@as ?? d.@as;
                 d.replay = m.replay ?? d.replay;
                 HoldScore(d);
