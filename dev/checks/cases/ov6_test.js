@@ -68,6 +68,12 @@ const U = 'http://127.0.0.1:' + PORT;
     const on = await cp2.evaluate(() => ({ cls: document.body.classList.contains('ysk-ovset-night'), css: !!document.getElementById('ovSetCss'), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
     await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', '')); await sleep(2500);
     const off = await cp2.evaluate(() => ({ cls: /ysk-ovset-/.test(document.body.className), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'base')); await sleep(2500);
+    const bs = await cp2.evaluate(() => /ysk-ovset-/.test(document.body.className));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'terrace')); await sleep(2500);
+    const tc = await cp2.evaluate(() => ({ c1: getComputedStyle(document.body).getPropertyValue('--os-c1').trim(), club: String(YG.state.data && YG.state.data.color || '') }));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', '')); await sleep(1500);
+    ok('S2', !bs && /^rgb\(/.test(tc.c1) && tc.c1 !== 'rgb(138, 21, 56)', '중계 세트: base는 그대로, 테라스는 클럽 색을 따라감 ' + JSON.stringify({ bs, tc }));
     ok('S1', on.cls && on.css && on.bg !== bg0 && !off.cls && off.bg === bg0, '중계 세트: 입으면 채팅 창 모양이 바뀌고, 벗으면 원래대로 ' + JSON.stringify({ bg0, on, off })); await cp2.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
