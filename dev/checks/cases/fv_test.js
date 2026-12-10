@@ -1,7 +1,7 @@
 // 팬 채팅 · 비서 대사 겹침 (jacob 12-11 "최소 2~3경기는 겹치는게 50퍼 넘지않게 · 정말 최소 기준", "5경기 기준이랑 10경기 기준도";
 // FM코리아 '똑같은 내용들이 매경기마다 반복'): N typical matches in a row on one career (win / draw / loss scripts in turn);
 // for every match, the share of its lines already seen in the k−1 matches before it (k = 2, 3, 5, 10).
-// usage: node fv_test.js <live dir> [port] [--n 10 (default)] [--scale 1 = a typical ~175-line match; 2 = a long one ~250; default = both, one after the other (jacob 12-11: long matches too)] [--quiet] [--json out.json]
+// usage: node fv_test.js <live dir> [port] [--n 10 (default)] [--scale 1 = a typical ~175-line match; 2 = a long one ~250; default = both, one after the other (jacob 12-11: long matches too)] [--quiet] [--json out.json] [--concept global|gall|away|tac (채팅 컨셉; default 스트리머 방)]
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const A = process.argv, arg = (k, v) => { const i = A.indexOf(k); return i > 0 ? A[i + 1] : v; };
 if (A.indexOf('--scale') < 0) { // both match lengths: the gate fails if either fails
@@ -27,6 +27,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
   await pg.waitForFunction(() => !!YG.chatLive, null, { timeout: 20000 }).catch(() => { });
   await pg.evaluate(() => YG.mods.fanchat._stop());
   await pg.evaluate(() => new Promise(r => { if (YG.fcLines || !YG.loadMod) return r(); YG.loadMod('fclines', r); setTimeout(r, 3000); }));
+  const CC = arg('--concept', ''); if (CC) { await pg.evaluate(cc => { const c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}'); c.concept = cc; localStorage.setItem('yagobi.fanchat', JSON.stringify(c)); return new Promise(r => { YG.loadMod('fcconcept', r); setTimeout(r, 3000); }); }, CC); console.log('── 채팅 컨셉 ' + CC + ' ──'); }
   // ── fan chat: a typical match ≈ 180 lines (scale 2 ≈ 330, a long match watched in full) ──
   const res = [];
   for (let k = 0; k < N; k++) {
@@ -34,7 +35,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
     res.push(await pg.evaluate(({ k, opp, sc, kind, S }) => {
       const F = YG.mods.fanchat, C = F._debug(), out = []; if (F._simStart) F._simStart('sim|' + k + '|' + opp, opp); else { C.id = 'sim|' + k; C.recent = []; C.ctx.os = opp; }
       const snap = C.snap; const set = (min, us, ts) => { snap.min = min; snap.us = us; snap.ts = ts; };
-      const run = (sit, n, x) => { C.q = []; F._burst(sit, x || {}, n); C.q.forEach(j => { if (j.tpl) out.push({ t: j.tpl, s: F._fill(j.tpl, j.x || {}).replace(/<[^>]+>/g, '').trim(), sit, per: j.who && j.who.per }); }); C.q = []; for (const w of C.roster) w.busy = 0; };
+      const run = (sit, n, x) => { C.q = []; F._burst(sit, x || {}, n); C.q.forEach(j => { if (j.tpl && !j.sys) out.push({ t: j.tpl, s: F._fill(j.tpl, j.x || {}).replace(/<[^>]+>/g, '').trim(), sit, per: j.who && j.who.per }); }); C.q = []; for (const w of C.roster) w.busy = 0; };
       const idle = (n, a, z) => { n = Math.round(n * S); for (let i = 0; i < n; i++) { set(Math.round(a + (z - a) * i / n), snap.us, snap.ts); const s = snap.min < 12 && !snap.us && !snap.ts ? 'idle0' : snap.us > snap.ts ? 'idleW' : snap.us < snap.ts ? 'idleL' : 'idleD'; run(s, 1); } };
       // W: 1-0, 1-1, 2-1 · D: 0-1, 1-1 · L: 0-1, 1-1, 1-2
       const g1 = kind === 'W' ? [1, 0] : [0, 1], g2 = [1, 1], g3 = kind === 'W' ? [2, 1] : kind === 'L' ? [1, 2] : [1, 1];
