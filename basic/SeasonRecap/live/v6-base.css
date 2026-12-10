@@ -740,3 +740,9 @@ body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t span { flex: 1; min-wi
 body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t b { color: var(--ink); }
 body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .td-chip, body.v6 #view-now .nb-info.cmp .ck-extra > .nb-todo .tn-c { padding: 3px 8px; font-size: 11.5px; }
 body.v6 #view-now .nb-info.cmp .ck-extra > .gl-top3 .gl-t:nth-of-type(n+3) { display: none; }
+
+/* bc-all-v1 (jacob 12-10 'A 방송 그래픽 완성'): every result chip = a small broadcast bug — result tab (승·무·패) + white score box */
+body.v6 :is(.cg-g .score, .mx0-r .mx0-s, td.rs b.rsb){display:inline-flex;align-items:stretch;gap:0;height:22px;line-height:22px;padding:0 8px 0 0!important;border-radius:0!important;background:var(--uin39, #f6f7f9)!important;color:var(--uin7, #111)!important;font-weight:850;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);overflow:hidden;white-space:nowrap}
+body.v6 :is(.cg-g .score, .mx0-r .mx0-s)::before,body.v6 td.rs b.rsb>i{content:'무';font-style:normal;display:inline-block;padding:0 10px 0 7px;margin-right:6px;background:var(--draw);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+body.v6 .cg-g .score.W::before,body.v6 .mx0-r.res-W .mx0-s::before,body.v6 td.rs b.rsb.W>i{content:'승';background:var(--win)}
+body.v6 .cg-g .score.L::before,body.v6 .mx0-r.res-L .mx0-s::before,body.v6 td.rs b.rsb.L>i{content:'패';background:var(--loss)}

@@ -122,7 +122,7 @@
     var w = wp && wp.w != null ? Math.round(mine === 'h' ? wp.w : wp.l) : null, dr = wp && wp.d != null ? Math.round(wp.d) : 0;
     var cpn = opts.comp || m.comp || '', cpv = bcComp(cpn).replace(/^style="|"$/g, '');   // bc-board-v1
     var bar = '<div class="sbs-bar sbd sbbc' + (fin ? ' done' : ht ? ' ht' : '') + (S.strip && (S.strip.k === 'goal' || S.strip.k === 'og') ? ' g-' + S.strip.side : '') + '" role="button" tabindex="0" title="눌러서 15분 점수판 펼치기" style="' + cpv + ';--hc:' + (hc || (mine === 'h' ? 'var(--acc)' : 'var(--sbs-opp)')) + ';--ac:' + (ac || (mine === 'a' ? 'var(--acc)' : 'var(--sbs-opp)')) + '">' +
-      (cpn ? '<span class="sbs-cpt" title="' + esc(cpn) + '">' + esc(cpn) + '</span>' : '') +
+      (cpn ? '<span class="sbs-cpt" title="' + esc(cpn) + '">' + cpLogo(cpn) + '<span>' + esc(cpn) + '</span></span>' : '') +
       '<span class="sbs-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + xt + '</span>' +
       '<span class="sbs-tm h' + (mine === 'h' ? ' me' : '') + '"><i class="cb"></i>' + crest(m.homeLogo, m.home) + '<span class="nm">' + esc(short(m.home)) + '</span><em>' + card(ch) + '</em></span>' +
       '<span class="sbs-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></span>' +
@@ -170,6 +170,10 @@
    * competition's own colour (no logos, no sponsor names), the clock as a dark tab. Same CSS for the big board and the 60px bar; shop skins still paint the bar (--skbg). */
   var BCP = { pl: ['#3d1a5b', '#fff'], champ: ['#c9a227', '#0d1b3a'], l1: ['#1f3f99', '#fff'], l2: ['#b3262e', '#fff'], facup: ['#b3122e', '#fff'], eflcup: ['#1f7a3f', '#fff'], vt: ['#0f7a78', '#fff'],
     ucl: ['#0b1f5c', '#fff'], uel: ['#f26b1d', '#140a02'], uecl: ['#2aa84a', '#071a0d'], usc: ['#0b1f5c', '#fff'], intl: ['#1d2f6f', '#fff'], friendly: ['#3a7d8c', '#fff'], gen: ['#3b4558', '#fff'] };
+  /* bc-all-v1 (jacob 12-10 'A 방송 그래픽 완성' + '대회 로고도 나오게'): the competition tab carries the logo from the player's own FM logo pack
+     (/img/complogo/<name>, the same route the old boards used); no logo in the pack → the text tab alone */
+  function cpLogo(comp) { return comp ? '<img class="cpl" src="/img/complogo/' + encodeURIComponent(comp) + '" alt="" onerror="this.remove()">' : ''; }
+  function leagueLike(comp) { var k = ''; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; k = x ? x.k : ''; } catch (e) { } if (/^(pl|champ|l1|l2)$/.test(k)) return true; if (k && k !== 'gen') return false; var c = String(comp || ''); return /리그|league|liga|serie|bundesliga|ligue|eredivisie|primeira|championship|division/i.test(c) && !/컵|cup|trophy|트로피|챔피언스|유로파|컨퍼런스|슈퍼|shield|playoff|플레이오프/i.test(c); }
   function bcComp(comp) { var k = 'gen'; try { var x = Y.sbxKind ? Y.sbxKind(comp) : null; if (x) k = x.k === 'europe' ? (x.v || 'ucl') : x.k === 'eflcup' && x.v === 'vt' ? 'vt' : x.k; } catch (e) { } var c = BCP[k] || BCP.gen; return 'style="--cpc:' + c[0] + ';--cpi:' + c[1] + '"'; }
   var BCSS = ".sbs-bar.sbbc{background:var(--skbg,var(--uin5, #05070c));border-radius:0;overflow:visible}\n" +
     ".sbs-bar.sbbc>.sbs-cpt{display:flex!important;flex-direction:column;justify-content:center;gap:0!important;padding:0 22px 0 12px!important;max-width:132px;font-size:13px;font-weight:850;line-height:1.15;white-space:normal!important;color:var(--cpi,#fff);background:var(--cpc,var(--uin16, #3b4558));clip-path:polygon(0 0,100% 0,86% 100%,0 100%);margin-right:-8px;word-break:keep-all}\n" +
@@ -212,6 +216,18 @@
     "html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc{background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 12%,transparent) 0,transparent 30%,transparent 70%,color-mix(in srgb,var(--ac) 9%,transparent) 100%),var(--panel,#fff);color:var(--ink);border-color:var(--line)}html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc .sbh-main{background:var(--skbg,linear-gradient(180deg,var(--uin10, #1b2438),var(--uin7, #0b1020)));color:#fff;padding:8px 12px;border-radius:4px;--ink:#fff;--muted:rgba(255,255,255,.78);--faint:rgba(255,255,255,.6);--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.08)}\n" +
     /* white score box: the old goal glow started at white digits (blank box on PC 177) → a short pop instead */
     ".sbs-pulse .sbh.sbbc .sbh-sc u{animation:sbhGb .7s ease-out 1}@keyframes sbhGb{0%{transform:scale(1.16)}100%{transform:none}}@media (prefers-reduced-motion:reduce){.sbs-pulse .sbh.sbbc .sbh-sc u{animation:none}}\n" +
+    /* bc-all-v1: competition logo inside the tab · result tab on the finished board · half-time score · stats as a broadcast lower band */
+    ".sbs-bar.sbbc>.sbs-cpt{flex-direction:row!important;align-items:center;gap:7px!important}.sbs-bar.sbbc>.sbs-cpt>span{display:block}.sbs-bar.sbbc>.sbs-cpt .cpl{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}\n" +
+    ".sbh.sbbc .sbh-meta .cp{display:inline-flex;align-items:center;gap:7px}.sbh.sbbc .sbh-meta .cp .cpl{width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}\n" +
+    ".sbh-res{margin-left:auto;height:26px;display:inline-flex;align-items:center;padding:0 14px 0 20px;font-weight:850;font-size:13.5px;color:#fff;background:#1e8f4e;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}.sbh-res.d{background:#4b5563}.sbh-res.l{background:#b3262e}\n" +
+    ".sbh.sbbc .sbh-sc u:after{display:none}\n" +
+    ".sbh.sbbc .sbh-hts{display:block;text-align:center;font-size:12.5px;font-weight:750;color:var(--muted);margin-top:8px}\n" +
+    ".sbh.sbbc .sbh-st{background:#05070c;border-top:0;margin-top:14px;padding:0;column-gap:0;justify-content:stretch;grid-template-columns:repeat(3,minmax(0,1fr)) auto}\n" +
+    ".sbh.sbbc .sbh-st>.sbh-s{padding:10px 22px 12px;border-left:1px solid #1d2230}.sbh.sbbc .sbh-st>.sbh-s:first-child{border-left:0}\n" +
+    ".sbh.sbbc .sbh-st .lb b{color:#fff;font-size:20px;font-weight:850}.sbh.sbbc .sbh-st .lb b.lo{color:#8a94a6}.sbh.sbbc .sbh-st .lb span{color:#a3abb5;font-weight:700}\n" +
+    ".sbh.sbbc .sbh-st .bb i{border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}.sbh.sbbc .sbh-st .bb i+i{clip-path:polygon(4px 0,100% 0,100% 100%,0 100%)}\n" +
+    ".sbh.sbbc .sbh-st .bb i:first-child{background:color-mix(in srgb,var(--hb) 78%,#fff)!important}.sbh.sbbc .sbh-st .bb i+i{background:color-mix(in srgb,var(--ab) 62%,#fff)!important}\n" +
+    ".sbh.sbbc .sbh-st>.sbh-sp{padding:6px 16px;border-left:1px solid #1d2230;align-self:stretch;display:flex;align-items:center}\n" +
     "@media (prefers-reduced-motion:reduce){.sbs-bar.sbbc,.sbh.sbbc{transition:none}}\n";
   function bcss() { if (document.getElementById('sbbc-css')) return; var st = document.createElement('style'); st.id = 'sbbc-css'; st.textContent = BCSS; document.head.appendChild(st); }
   /* timeline goal list (bc-goals-v1, from jacob's 타임라인 시안): every goal in time order with the running score; our scorer's season count from the squad (squad goals + today's so far) */
@@ -312,9 +328,16 @@
     var comp = opts.comp || m.comp || '';
     // st-move-v1 (jacob 12-08 14:33 KST '이것들도 밑에 경기기록에 넣어버리자'): live board keeps score · clock · win chance; 점유율 · 슈팅 · xG live in the 경기 기록 card
     if (!opts.ft) stats = '';
+    var resTab = '', htS = '';
+    if (opts.ft) { var us = +(mine === 'h' ? m.hs : m.as) || 0, th = +(mine === 'h' ? m.as : m.hs) || 0, rk = us > th ? 'w' : us < th ? 'l' : 'd';
+      if (pk && pk.w) rk = (pk.w === 'W') === (mine === 'h') ? 'w' : 'l';
+      var pts = !(pk && pk.w) && leagueLike(comp) ? (rk === 'w' ? 3 : rk === 'd' ? 1 : 0) : null;
+      resTab = '<span class="sbh-res ' + rk + '">' + (pk && pk.w ? '승부차기 ' : '') + ({ w: '승', d: '무', l: '패' })[rk] + (pts != null ? ' · ' + pts + '점' : '') + '</span>';
+      var h1 = 0, a1 = 0; goals.forEach(function (g) { if (g.t != null && g.t <= 45) { if (g.side === 'h') h1++; else a1++; } });
+      if (goals.length) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
     return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc' + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp) + '>' +
-      '<div class="sbh-meta">' + (comp ? '<span class="cp">' + esc(comp) + '</span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
-      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
+      '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + esc(comp) + '</span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
+      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
       (tlTop ? '' : tl) + (stats ? '<div class="sbh-st">' + stats + '</div>' : '') + (opts.fl || opts.fr ? '<div class="sbh-un"><div class="sbh-fl l">' + (opts.fl || '') + '</div><div class="sbh-fl r">' + (opts.fr || '') + '</div></div>' : '') + (opts.co ? '<div class="sbh-co" title="' + esc(opts.co[1]) + '"><button type="button" class="sbh-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요" aria-label="비서 말 닫기">✕</button>' + (Y.coachAv ? Y.coachAv('sbh-av') : '') + '<b>비서</b>' + (opts.co[0] ? '<small>' + esc(opts.co[0]) + '</small>' : '') + '<span>' + esc(opts.co[1]) + '</span></div>' : '') + '</div></div>';   // ls15-off-v1 (jacob 12-08 '그냥 빼자 안이쁘다'): the big board no longer opens the 15분 점수판 table (button + HT auto-open gone); the desk's 15분 구간표 card stays
   }
   var RH = null; function again() { if (RH) { S.sig = ''; RH(); } }
