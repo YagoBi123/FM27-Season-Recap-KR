@@ -66,6 +66,21 @@
     var cs = top(function (a) { return a.cs; }); if (cs && out.length < 4) out.push({ t: '무실점', n: cs.n, v: cs.cs, tip: '60분 이상 뛴 골키퍼' });
     return out.slice(0, 3);
   }
+  // ch-lg-v1 (PC 207 Venezia: '최다 득점 Akor Adams 2' while he has 9 league goals): 야고비 sees only the games played since it was on, so
+  //   when it missed league games, goals · assists come from FM's season totals minus what it saw in the cups (rating stays per game seen)
+  function lgLeaders(d, pg, me) {
+    var lg = pg.filter(function (g) { return isLg(d, g); }), out = leaders(d, lg);
+    if (!me || !(me.played > lg.length)) return out;
+    var cup = {}; pg.filter(function (g) { return !isLg(d, g); }).forEach(function (g) { (g.ps || []).forEach(function (x) { if (!x || !x.n) return; var c = cup[x.n] = cup[x.n] || { g: 0, a: 0 }; c.g += +x.g || 0; c.a += +x.a || 0; }); });
+    var S = (d.squad || []).filter(function (p) { return p && p.name; }).map(function (p) { var n = cn(p.name), c = cup[n] || { g: 0, a: 0 }; return { n: n, id: p.id, g: Math.max(0, (+p.goals || 0) - c.g), a: Math.max(0, (+p.assists || 0) - c.a) }; });
+    var best = function (k) { return S.filter(function (x) { return x[k] > 0; }).sort(function (x, y) { return y[k] - x[k]; })[0] || null; };
+    var g = best('g'), a = best('a'), tip = '이번 시즌 FM 기록 (컵 경기 골은 뺌)';
+    out = out.filter(function (o) { return o.t !== '최다 득점' && o.t !== '최다 도움'; });
+    var at = out.length && out[0].t === '최고 평점' ? 1 : 0;
+    if (a) out.splice(at, 0, { t: '최다 도움', n: a.n, v: a.a, tip: tip });
+    if (g) out.splice(at, 0, { t: '최다 득점', n: g.n, v: g.g, tip: tip });
+    return out.slice(0, 3);
+  }
   function recOf(d, name, league) { var r = d.records && d.records.comps || []; return r.filter(function (c) { return c && (c.name === name || (league && c.league)); })[0] || null; }
   function list(d) {
     var out = [], pg = perfGames(d), tb = (d.table || []).filter(function (t) { return t && t.team; });
@@ -73,7 +88,7 @@
       var me = tb.filter(function (t) { return t.mine; })[0] || null, nx = (d.next || []).filter(function (g) { return isLg(d, g); })[0] || null;
       var played = (d.recent || []).filter(function (g) { return isLg(d, g) && g.res; });
       out.push({ lg: 1, name: d.division || '리그', kc: kindOf(d.division, 1), img: d.hasLeagueLogo ? '/img/league' : '', table: tb, me: me, obj: d.leagueObjective || '', next: nx,
-        rec: recOf(d, d.division, 1), played: played, pl: leaders(d, pg.filter(function (g) { return isLg(d, g); })), st: d.seasonComplete ? 'done' : me ? 'alive' : 'pre' });
+        rec: recOf(d, d.division, 1), played: played, pl: lgLeaders(d, pg, me), st: d.seasonComplete ? 'done' : me ? 'alive' : 'pre' });
     }
     var seen = {};
     (d.cupRuns || []).forEach(function (r) {
@@ -131,7 +146,7 @@
     if (!c.pl || !c.pl.length) return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><p class="ch-empty">' + (c.st === 'pre' ? '경기를 치르면 나와요' : '야고비가 본 이 대회 경기가 아직 없어요') + '</p></div>';
     return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><div class="ch-plg">' + c.pl.map(function (p) {
       var sq = (d.squad || []).filter(function (x) { return x && cn(x.name) === p.n; })[0], face = '';
-      try { face = Y.faceHtml ? Y.faceHtml(sq || { name: p.n, id: p.id }, 'ch-face') : ''; } catch (e) { face = ''; }
+      try { face = Y.faceHtml ? Y.faceHtml(sq && sq.id != null ? sq.id : p.id, p.n, 'ch-face') : ''; } catch (e) { face = ''; }   // ch-face-v1 (PC 207: a 'c' instead of the photo): faceHtml(id, name, cls)
       if (!face) face = '<span class="ch-face ch-ini">' + esc(p.n.split(' ').map(function (w) { return w[0] || ''; }).join('').slice(0, 2)) + '</span>';
       return '<button type="button" class="ch-pc" data-chpl="' + esc(p.n) + '"' + (p.tip ? ' title="' + esc(p.tip) + '"' : '') + '>' + face + '<span><small>' + p.t + '</small><b>' + esc(p.n) + '</b></span><em>' + p.v + '</em></button>';
     }).join('') + '</div></div>';
@@ -189,7 +204,10 @@
   }
   function sumRow(d, L) {
     var rc = (d.records && d.records.comps || []).filter(function (x) { return x && !(Y.isFriendlyComp && Y.isFriendlyComp(x.name)); }), P = 0, W = 0, D = 0, Lo = 0;
-    rc.forEach(function (x) { P += x.played | 0; W += x.won | 0; D += x.drawn | 0; Lo += x.lost | 0; });
+    // ch-sum-v1 (PC 207 Venezia: header 38 · 7승 vs cards 36 + 1): the total is the sum of the panels shown (league row + cup results), records only as a fallback
+    var T = { P: 0, W: 0, D: 0, L: 0 }; L.forEach(function (c) { if (c.lg) { var m = c.me; if (m) { T.P += m.played | 0; T.W += m.won | 0; T.D += m.drawn | 0; T.L += m.lost | 0; } return; }
+      ((c.run && c.run.games) || []).forEach(function (x) { if (!x || x.gf == null || x.ga == null) return; T.P++; if (+x.gf > +x.ga) T.W++; else if (+x.gf < +x.ga) T.L++; else T.D++; }); });
+    if (T.P) { P = T.P; W = T.W; D = T.D; Lo = T.L; } else rc.forEach(function (x) { P += x.played | 0; W += x.won | 0; D += x.drawn | 0; Lo += x.lost | 0; });
     var on = L.filter(function (c) { return c.st === 'alive' || c.st === 'wait' || (c.lg && c.st === 'alive'); }).length, pre = L.filter(function (c) { return c.st === 'pre'; }).length,
       out = L.filter(function (c) { return c.st === 'out'; }).length, win = L.filter(function (c) { return c.st === 'win'; }).length;
     var nx = (d.next || []).filter(function (g) { return g && !(Y.isFriendlyComp && Y.isFriendlyComp(g.comp)); })[0];

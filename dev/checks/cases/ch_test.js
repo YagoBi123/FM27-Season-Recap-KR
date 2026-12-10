@@ -69,7 +69,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle' }));
   await paint(() => { const d = JSON.parse(JSON.stringify(YG.state.data)); d.table = []; d.division = ''; d.cupRuns = []; d.cups = []; d.records = null; YG.mods.comphub.paint(d); });
   ok('empty', await pg.evaluate(() => /대회 정보가 없어요/.test(document.getElementById('view-comps').textContent)), 'nothing → one quiet line');
   await paint(() => { const d = JSON.parse(JSON.stringify(YG.state.data)); localStorage.setItem('yagobi.perf.Test|2026-07-01|브래드포드 시티|2026/27', JSON.stringify({ games: [] })); YG.mods.comphub.paint(d); });
-  ok('noPerf', await pg.evaluate(() => document.querySelectorAll('#view-comps .ch-pc').length === 0 && /야고비가 본 이 대회 경기가 아직 없어요/.test(document.getElementById('view-comps').textContent)), 'no per-game lines → message, no zeros');
+  // ch-lg-v1: the league panel then falls back to FM's season totals (goals · assists); the cups still say they were not seen
+  ok('noPerf', await pg.evaluate(() => { const v = document.getElementById('view-comps'), lg = v.querySelector('.ch-pan.lg'); return /야고비가 본 이 대회 경기가 아직 없어요/.test(v.textContent) && !!lg && lg.querySelectorAll('.ch-pc').length >= 1 && ![...v.querySelectorAll('.ch-pc em')].some(e => e.textContent.trim() === '0'); }), 'no per-game lines → league from FM totals, cups message, no zeros');
   await pg.evaluate(p => localStorage.setItem('yagobi.perf.Test|2026-07-01|브래드포드 시티|2026/27', p), PERF);
   await paint(() => { const d = JSON.parse(JSON.stringify(YG.state.data)); const g = (dt, st, opp, gf, ga, x) => Object.assign({ date: dt, stage: st, opp: opp, home: true, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D' }, x || {});
     d.cupRuns = [{ name: 'FA 컵', status: 'alive', objective: '3라운드 진출', games: [g('2026-11-07', '1라운드', '버턴 앨비언', 2, 0)], next: { date: '2026-12-05', stage: '2라운드', opp: '아주 아주 긴 이름의 축구 클럽 유나이티드 풋볼 클럽', home: false } },
