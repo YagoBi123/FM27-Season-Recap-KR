@@ -224,13 +224,38 @@ namespace SeasonReview
             CreateHost();
             _open = true;
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
-            Render(PanelModelBuilder.Message(strings, "panel.loading"));
+            // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
+            // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
+            var last = _lastShown;
+            bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
+            if (stale) Render(WithNotice(last, strings.Format("panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
+            else Render(PanelModelBuilder.Message(strings, "panel.loading"));
             _loading = true; _loadingBusySince = DateTime.MinValue;
 
             _controller.RequestPanelRead(model => Guarded("show", () =>
             {
-                if (_open && generation == _generation) { _loading = false; Render(model); }
+                if (!_open || generation != _generation) return;
+                _loading = false;
+                if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; }
+                Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             }));
+        }
+
+        private PanelModel _lastShown;
+        private DateTime _lastShownAt;
+
+        /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
+        private static PanelModel WithNotice(PanelModel m, string line)
+        {
+            var c = new PanelModel
+            {
+                Title = m.Title, Subtitle = m.Subtitle, Banner = m.Banner, Club = m.Club, CoverTitle = m.CoverTitle,
+                PreviousPage = m.PreviousPage, NextPage = m.NextPage, Artwork = m.Artwork, Document = m.Document, Close = m.Close,
+                Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
+            };
+            c.Tiles.AddRange(m.Tiles);
+            c.Tabs.AddRange(m.Tabs);
+            return c;
         }
 
         private void Close()

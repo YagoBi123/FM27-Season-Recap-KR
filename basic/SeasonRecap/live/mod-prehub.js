@@ -62,7 +62,7 @@
     var last = (nx.meetings || []).slice(-1)[0];
     var chips = [(nx.home ? '<b>홈</b> 경기' : '<b>원정</b> 경기'), nx.comp ? esc(nx.comp) : '', nx.date ? esc(md(nx.date)) : '',
       last ? '지난 맞대결 <b>' + (last.res === 'W' ? '승' : last.res === 'L' ? '패' : '무') + ' ' + esc(last.gf) + '-' + esc(last.ga) + '</b> (' + esc(md(last.date)) + (last.home ? ' 홈' : ' 원정') + ')' : '',
-      d.leagueObjective ? '시즌 목표 <b>' + esc(typeof d.leagueObjective === 'string' ? d.leagueObjective : (d.leagueObjective.text || d.leagueObjective.label || '')) + '</b>' : ''].filter(function (x) { return x && !/<b><\/b>$/.test(x); });
+      d.leagueObjective ? '이사회 목표 <b>' + esc(typeof d.leagueObjective === 'string' ? d.leagueObjective : (d.leagueObjective.text || d.leagueObjective.label || '')) + '</b>' : ''].filter(function (x) { return x && !/<b><\/b>$/.test(x); });
     var tm = function (side, name, id, pos, pts, f) { return '<div class="ph-tm ' + side + '">' + crest(id, name) + '<div class="ph-nm"><b>' + esc(name) + '</b><span>' + (pos ? '<em>' + esc(pos) + '위</em>' : '') + (pts != null ? ' · 승점 <em>' + esc(pts) + '</em>' : '') + '</span><div class="ph-fm">' + form(f) + '</div></div></div>'; };
     var H = tm('h', d.club, me ? me.logo : null, mePos, mePts, meForm), A = tm('a', nx.opp, nx.logo != null ? nx.logo : op ? op.logo : null, op ? op.pos : null, op ? op.points : null, op ? op.form : '');
     if (!nx.home) { var t = H; H = A.replace('ph-tm a', 'ph-tm h'); A = t.replace('ph-tm h', 'ph-tm a'); }

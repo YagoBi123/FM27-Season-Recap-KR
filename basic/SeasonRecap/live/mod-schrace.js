@@ -31,10 +31,10 @@
     return '<div><h4>남은 경기<small>난이도 = 상대 리그 순위 · 막대가 길수록 위쪽 팀</small></h4><div class="sr-fx">' + nx.map(function (f, i) {
       var r = f.league !== false ? rowOf(d, f.opp) : null, lv = r && size ? Math.max(1, Math.min(5, 5 - Math.floor((r.pos - 1) / (size / 5)))) : 0;
       var t = dn(f.date), dd = today != null && t != null ? t - today : null, gap = prev != null && t != null ? t - prev : null; prev = t;
-      var when = i === 0 ? (dd != null && dd <= 0 ? '오늘' : dd != null ? 'D-' + dd : '') : gap != null ? gap + '일 뒤' : '';
+      var when = dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';   // fx-dn-v1 (screens-up ②): D-N for every game, not 'N일 뒤' from the game before
       var tight = i > 0 && gap != null && gap <= 3;
       return '<div class="sr-c' + (i === 0 ? ' now' : '') + '"><span class="sr-ha' + (f.home ? ' h' : '') + '">' + (f.home ? '홈' : '원정') + '</span><small>' + esc(md(f.date)) + (when ? ' · ' + when : '') + (tight ? ' · <span class="sr-tight">빡빡</span>' : '') + '</small><b>' + esc(f.opp) + '</b><small>'
-        + (r ? r.pos + '위' + (r.pos === size ? ' · 꼴찌' : '') : esc(f.comp || '컵')) + ((f.meetings || [])[0] ? ' · 맞대결 ' + f.meetings[0].gf + '-' + f.meetings[0].ga : '') + '</small>'
+        + (r ? r.pos + '위' + (r.pos === size ? ' · 꼴찌' : '') : esc(f.comp || '컵')) + ((f.meetings || [])[0] ? ' · 지난 맞대결 ' + f.meetings[0].gf + '-' + f.meetings[0].ga : '') + '</small>'
         + (lv ? '<div class="sr-lv l' + lv + '"><i></i><i></i><i></i><i></i><i></i></div><div class="sr-lvt">' + LV[lv] + '</div>' : '<div class="sr-lvt" style="margin-top:9px">컵 경기 · 순위 없음</div>') + '</div>';
     }).join('') + '</div></div>';
   }

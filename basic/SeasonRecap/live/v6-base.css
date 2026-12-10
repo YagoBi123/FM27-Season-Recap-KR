@@ -13,6 +13,7 @@ body.v6 .side { background: var(--panel); }
 /* cards: flat, hairline, no glow (accent washes → flat panel) */
 body.v6 .card.today { background-image: none; }
 body.v6 :is(.yb-band, .ys-band) { background: var(--panel); }
+body.v6 .yb-band.yb-welcome { background: radial-gradient(120% 160% at 0% 0%, rgba(var(--acc-rgb), .22), transparent 55%), linear-gradient(100deg, rgba(var(--acc-rgb), .10), var(--panel) 60%); border-color: rgba(var(--acc-rgb), .55); padding: 14px 16px 16px; } body.v6 .yb-welcome .yb-hd b { font-size: 17px; } /* wel-open-v1 (screens-up ③): first-run card stands out, CSS only (no image) */
 body.v6 .card, body.v6 .kpi, body.v6 .mode { box-shadow: none; }
 body.v6 .card h3::before { width: 3px; height: 12px; border-radius: 0; }
 body.v6 .kpi { border-radius: 4px; }
@@ -716,7 +717,7 @@ body.v6 #view-now .nb-info.cmp .bf-rows::after { display: none; }
 body.v6 #view-now .nb-info.cmp .bf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ic k w" "v v v"; gap: 6px 6px; align-items: center; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
 body.v6 #view-now .nb-info.cmp .bf-row.lv-bad { border-color: var(--bad); }
 body.v6 #view-now .nb-info.cmp .bf-row.lv-warn { border-color: var(--warn); }
-body.v6 #view-now .nb-info.cmp .bf-row.bf-hl { display: grid; }
+/* one-once-v1 (screens-up ①): the top row already leads 홈's guide line (heffem-home-v1), so its tile stays hidden here */
 body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-v > :not(.bf-roomhint) { display: inline-flex; }
 body.v6 #view-now .nb-info.cmp .bf-row.bf-room .bf-roomhint { display: none; }
 body.v6 #view-now .nb-info.cmp .bf-row > .bf-ic { grid-area: ic; } body.v6 #view-now .nb-info.cmp .bf-row > .bf-k { grid-area: k; font-weight: 700; min-width: 0; }
