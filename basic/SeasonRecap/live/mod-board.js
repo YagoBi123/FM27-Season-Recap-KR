@@ -216,14 +216,14 @@
   function face(mn, cls) { var h = ''; try { h = Y.faceHtml(mn.id, mn.name, 'face'); } catch (e) { h = ''; } var c = mn.cond != null ? mn.cond : 100; return '<span class="bd-f ' + (cls || '') + '" style="--c:' + cc(mn.cond) + ';--p:' + c + '%">' + h + '</span>'; }
   function stars(v) { if (v == null) return ''; var s = Math.max(0.5, Math.min(5, Math.round(v / 10) / 2)), h = ''; for (var i = 1; i <= 5; i++) h += '<i class="' + (s >= i ? 'on' : s >= i - 0.5 ? 'half' : '') + '">★</i>'; return '<span class="bd-stars" title="능력 ' + v + '">' + h + '</span>'; }
   function badges(mn, live) {
-    var k = K(), ball = k ? k.ICO_BALL : '⚽', boot = k ? k.ICO_BOOT : '👟', g = '', a = '';
+    var k = K(), ball = k ? k.ICO_BALL : (Y.icoBall || '⚽'), boot = k ? k.ICO_BOOT : (Y.icoBoot || '👟'), g = '', a = '';
     for (var i = 0; i < Math.min(mn.goals || 0, 3); i++) g += ball; for (i = 0; i < Math.min(mn.assists || 0, 3); i++) a += boot;
     var r = live ? mn.rating : mn.season;
     return (r != null ? '<i class="bd-r ' + rc(r) + '">' + r.toFixed(1) + '</i>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + (g ? '<b class="bd-g">' + g + '</b>' : '') + (a ? '<b class="bd-a">' + a + '</b>' : '') + (mn.inj ? '<b class="bd-j">✚</b>' : '') + (mn.came ? '<b class="bd-cm" title="' + (mn.cameAt != null ? mn.cameAt + '분에 ' : '') + '교체로 들어옴' + (mn.cameFor ? ' · ' + esc(last(mn.cameFor)) + ' 대신' : '') + '">↑' + (mn.cameAt != null ? mn.cameAt + "'" : '') + '</b>' : '');
   }
   // today's goals and assists inline (FotMob-style own icons, overlapping when 2+)
   function gaIcons(mn) {
-    var k = K(), ball = k ? k.ICO_BALL : '⚽', boot = k ? k.ICO_BOOT : '👟', g = '', a = '', i;
+    var k = K(), ball = k ? k.ICO_BALL : (Y.icoBall || '⚽'), boot = k ? k.ICO_BOOT : (Y.icoBoot || '👟'), g = '', a = '', i;
     for (i = 0; i < Math.min(mn.goals || 0, 4); i++) g += ball; for (i = 0; i < Math.min(mn.assists || 0, 4); i++) a += boot;
     return g || a ? '<span class="bd-ga" title="오늘 ' + (mn.goals || 0) + '골 ' + (mn.assists || 0) + '도움">' + (g ? '<b>' + g + '</b>' : '') + (a ? '<b>' + a + '</b>' : '') + '</span>' : '';
   }

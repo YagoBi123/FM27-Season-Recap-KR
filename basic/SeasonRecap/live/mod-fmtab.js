@@ -18,6 +18,7 @@
   var ORDER = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', '', 'down'];
 
   var CSS = [
+    'body.v6 .fmt-sq .ap{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}body.v6 .fmt-sq td.ap b{font-weight:inherit;display:inline-block;min-width:2ch;text-align:right}body.v6 .fmt-sq .ap i{display:inline-block;width:4.2ch;margin-left:3px;text-align:left;font-style:normal;color:var(--faint)}body.v6 .fmt-sq th.ap{padding-right:calc(4.2ch + 11px)}',
     'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}',
     'body.v6 .fmt th{font-size:11px;font-weight:700;color:var(--faint);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}',
     'body.v6 .fmt td{padding:0 6px;height:28px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}',
@@ -113,13 +114,13 @@
   function squad(d) {
     var ps = (d.squad || []).slice(); if (!ps.length) return '';
     ps.sort(function (a, b) { return (a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
-    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th>출전</th><th>골</th><th>도움</th><th>평균 평점</th><th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
+    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th class="ap" title="FM처럼 선발 (교체로 나온 경기)">출전</th><th>골</th><th>도움</th><th>평균 평점</th><th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
     ps.forEach(function (p) {
       var note = [];
       if (p.injured) note.push('<span class="dn">부상</span>');
       if (soon(p.contract, d)) note.push('<span class="dn">계약 1년 이내</span>');
       if (p.apps && p.minutes / Math.max(1, p.apps) < 30) note.push('<span>교체 위주</span>');
-      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td>' + (p.apps || 0) + (p.apps > p.starts ? ' <span style="color:var(--faint)">(' + (p.apps - p.starts) + ')</span>' : '') + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td><td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
+      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td class="ap">' + (function () { var a0 = +p.apps || 0, st = p.starts != null ? Math.min(+p.starts || 0, a0) : a0, sb = a0 - st; return '<b>' + st + '</b><i>' + (sb > 0 ? '(' + sb + ')' : '') + '</i>'; })() + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td><td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
     });
     return h + '</tbody></table>';
   }
