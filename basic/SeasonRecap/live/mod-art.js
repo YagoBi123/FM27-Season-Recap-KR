@@ -11,25 +11,38 @@
   var Y = window.YG; if (!Y || Y.art) return;
   var root = document.documentElement, BT = encodeURIComponent(window.BUILD_TAG || '');
   var LOAD = {}, TINT = { dress: { k: 1.1 }, lounge: { hi: 1 }, terr: { hi: 1 }, pack: { k: 0.72 }, cup: { hi: 1 }, conf: { conf: 1 } };
-  var A = { on: null, look: '', col: '', room: '', tabs: null, obs: null, done: {} };
+  var A = { on: null, look: '', col: '', room: '', kind: '', obs: null, tobs: null, done: {} };
+  // 칠하기 · 그림 풀기는 급하지 않아서 켠 직후 몇 초는 미루고, 그 뒤에도 한가할 때만 해요 (시작이 무거워지지 않게)
+  var idle = function (f) { var w = Math.max(0, 4000 - (window.performance ? performance.now() : 4000)); setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else f(); }, w); };
   function on() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function v(n) { return TINT[n] ? 'var(--mgt-' + n + ',var(--mga-' + n + '))' : 'var(--mga-' + n + ')'; }
   function link(id, href, cb) {
     var l = document.getElementById(id); if (l) { if (cb) { if (l._ok) cb(); else (l._cb = l._cb || []).push(cb); } return; }
     l = document.createElement('link'); l.rel = 'stylesheet'; l.id = id; l.href = href; l._cb = cb ? [cb] : [];
     l.onload = function () { l._ok = 1; var c = l._cb; l._cb = []; c.forEach(function (f) { try { f(); } catch (e) { } }); };
-    l.onerror = function () { l.remove(); };
+    l.onerror = function () { l.remove(); if (id === 'mgArtCss') A.on = null; var n = /^mga-(.+?)(-m)?$/.exec(id); if (n) { delete LOAD[n[1]]; delete A.done[n[1]]; } };
     document.head.appendChild(l);
   }
   function need(n) {
     if (!n || LOAD[n]) return; LOAD[n] = 1;
-    link('mga-' + n, '/v6-art-' + n + '.css?b=' + BT, TINT[n] ? function () { link('mga-' + n + '-m', '/v6-art-' + n + '-m.css?b=' + BT, function () { tint(n); }); } : null);
+    link('mga-' + n, '/v6-art-' + n + '.css?b=' + BT, TINT[n] ? function () { retint(n); } : null);
   }
+  // 칠하기는 늘 '그림 → 마스크 → 칠' 순서 (마스크가 먼저 오면 그림이 아직 없어서 실패하던 것)
+  function retint(n) { link('mga-' + n, '/v6-art-' + n + '.css?b=' + BT, function () { link('mga-' + n + '-m', '/v6-art-' + n + '-m.css?b=' + BT, function () { idle(function () { tint(n); }); }); }); }
   // ── 스킨 색 읽기: 카드 · 팝업 · 머리 띠 · 바탕 → 'r,g,b' (반투명이면 바탕과 섞어요)
-  function rgba(s) { var m = String(s || '').match(/[\d.]+/g); if (!m || m.length < 3) return null; return [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1]; }
+  function rgba(s) {
+    s = String(s || ''); var m = s.match(/[\d.]+/g); if (!m || m.length < 3) return null;
+    if (/^(lab|lch|oklab|oklch|color\((?!srgb ))/.test(s)) return null;
+    if (/^color\(srgb/.test(s)) return [m[0] * 255, m[1] * 255, m[2] * 255, m.length > 3 ? +m[3] : 1].map(function (x, i) { return i < 3 ? Math.round(x) : x; });   // color(srgb 0.1 0.2 0.3 / .5)
+    return [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1];
+  }
   function mix(c, b) { if (!c) return b; if (c[3] >= 0.98 || !b) return c; return [0, 1, 2].map(function (i) { return Math.round(c[i] * c[3] + b[i] * (1 - c[3])); }).concat(1); }
   function probe(cls, parent) { var d = document.createElement('div'); d.className = cls; d.style.cssText = 'position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden'; (parent || document.body).appendChild(d); var c = rgba(getComputedStyle(d).backgroundColor); d.remove(); return c; }
   function look() {
+    var b = document.body, had = b.classList.contains('mgart'); if (had) b.classList.remove('mgart');   // 우리 막 색이 아니라 스킨 원래 색을 읽어야 해서 잠깐 빼고 읽어요 (같은 틱이라 화면엔 안 보여요)
+    try { look0(); } finally { if (had) b.classList.add('mgart'); }
+  }
+  function look0() {
     var bs = getComputedStyle(document.body), bg = rgba(bs.backgroundColor); if (!bg || bg[3] < 0.5) bg = mix(bg, rgba(getComputedStyle(root).backgroundColor) || [16, 16, 16, 1]);
     var vw = document.querySelector('.view.on') || document.querySelector('.content') || document.body;
     var card = document.querySelector('.view.on .card'), cc = card ? rgba(getComputedStyle(card).backgroundColor) : probe('card', vw);
@@ -39,6 +52,7 @@
     var B = f(bg), C = f(cc), P = f(pc), H = f(hc), st = document.body.style;
     st.setProperty('--mgb', B); st.setProperty('--mgc', C); st.setProperty('--mgp', P); st.setProperty('--mgh', H);
     var L = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) / 255; document.body.classList.toggle('mgl', L > 0.5);
+    if (L <= 0.5 && A.on === true && !A.kind) idle(function () { need('home1'); });   // 머리 띠 그림 = 어두운 화면만
   }
   // ── 우리 구단 색 → 칠할 두 색 (흰 · 검 · 회색 구단 = 칠하지 않음)
   function cols() {
@@ -53,6 +67,7 @@
       var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = m[1];
     });
   }
+  function fail(n, key) { if (A.done[n] === key) { delete A.done[n]; root.style.removeProperty('--mgt-' + n); } }   // 칠 실패 = 예전 구단 색 그림도 빼고 원래 그림으로
   function tint(n) {
     var c = cols(), key = c ? c.k : ''; if (A.done[n] === key) return; A.done[n] = key;
     if (!c) { root.style.removeProperty('--mgt-' + n); return; }
@@ -78,17 +93,21 @@
       }
       x.putImageData(px, 0, 0);
       cv.toBlob(function (bl) {
-        if (!bl || A.done[n] !== key) return; var u = URL.createObjectURL(bl), old = A['u' + n]; A['u' + n] = u;
+        if (A.done[n] !== key) return; if (!bl) { fail(n, key); return; } var u = URL.createObjectURL(bl), old = A['u' + n]; A['u' + n] = u;
         root.style.setProperty('--mgt-' + n, 'url("' + u + '")'); if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 4000);
       }, 'image/webp', 0.84);
-    }).catch(function () { });
+    }).catch(function () { fail(n, key); });
   }
   // ── 어느 화면에 어떤 그림 (방 띠: 탭 > 방, y = 그림에서 보일 높이)
-  var ROOM = { today: ['home2', '62%'], match: ['pitch2', '50%'], squad: ['dress', '42%'], buy: ['scout2', '30%'], rec: ['arch2', '40%'], play: ['lounge', '30%'] };
-  var TAB = { tactic: ['tactic', '50%'], training: ['train', '55%'], youth: ['youth', '60%'], desk: ['board', '45%'], market: ['deadline', '45%'], 'desk@ledger': ['deadline', '45%'], xfer: ['deadline', '45%'],
+  var ROOM = { match: ['pitch2', '50%'], squad: ['dress', '42%'], buy: ['scout2', '30%'], rec: ['arch2', '40%'], play: ['lounge', '30%'] };
+  var TAB = { tactic: ['tactic', '50%'], training: ['train', '75%'], youth: ['youth', '60%'], desk: ['board', '45%'], market: ['deadline', '45%'], 'desk@ledger': ['deadline', '45%'], xfer: ['deadline', '45%'],
     lab: ['data', '40%'], rival: ['cup', '45%'], trophy: ['arch1', '35%'], recap: ['conf', '40%'], story: ['press', '45%'], stand: ['press', '45%'], club: ['media', '55%'],
-    cards: ['pack', '40%'], ach: ['arch1', '35%'], comps: ['cup', '45%'], matches: ['day', '62%'] };
-  var MORE = { today: ['home1', 'pitch2', 'empty2'], match: ['tunnel', 'ht2'], buy: ['empty2'], rec: ['arch1', 'conf', 'tiers'], play: ['paper1', 'terr', 'pack', 'tiers', 'trophy2', 'media'], squad: [] };
+    cards: ['shop2', '40%'], ach: ['arch1', '35%'], comps: ['cup', '45%'], matches: ['day', '62%'] };
+  // 그림 쓰는 자리가 화면에 실제로 있을 때만 불러와요 (방마다 미리 다 부르지 않음)
+  var SEL = [['home1', '.card.bmcard'], ['pitch2', '.lg-head.lg-ban'], ['empty2', '.card.sc-empty'], ['arch2', '.card.tr-hero'], ['arch1', '#view-trophy .cabinet'],
+    ['conf', '.rc-page.land'], ['paper1', '.card.paper .book,.ol-sheet'], ['tiers', '.badge.bronze,.badge.silver,.badge.gold'], ['trophy2', '.card.lvcard'],
+    ['terr', '.ch6-fan .card.v6-lead'], ['media', '.ch6-press'], ['ht2', '.hts2'], ['tunnel', '#overlay:not([hidden]) .overlay-card'], ['shop2', '#ysk-shop'], ['shop1', '#ysk-shop']];
+  function scan() { if (A.on !== true) return; if (!LOAD.cup && document.body.style.getPropertyValue('--mgbm') && document.querySelector('.card.bmcard')) need('cup'); for (var i = 0; i < SEL.length; i++) if (!LOAD[SEL[i][0]] && document.querySelector(SEL[i][1])) need(SEL[i][0]); }
   function today() { try { var d = Y.state.data, r = d && d.recent && d.recent[0]; return r && r.date && r.date === d.gameDate ? r.res : ''; } catch (e) { return ''; } }
   function live() { try { var m = Y.state.data.liveMatch.match; return !!(m && m.live && !m.done); } catch (e) { return false; } }
   function matchDay() { try { var d = Y.state.data, n = d.next && d.next[0]; return !!(n && n.date && n.date === d.gameDate); } catch (e) { return false; } }
@@ -104,11 +123,10 @@
     'np-box': 'press', 'pp-box-ov': 'press', 'pp-wait-b': 'press', 'sc-box': 'scout2', 'pvx-box': 'dress', 'mon-box': 'pitch2', 'lgp-box': 'pitch2', 'fmo-box': 'gloom', 'cc-box': 'lounge',
     'ct-box': 'board', 'sr-box': 'conf', 'yc-box': 'pack', 'who-box': 'home2' };
   // 그림에서 위 띠에 보일 높이 (그림 높이 대비 · 음수 px 로 바꿔 씀: 상자 키가 제각각이라 % 는 못 써요)
-  var POPY = { dugout: .32, tunnel: .3, physio: .28, home1: .5, data: .18, press: .2, scout2: .3, dress: .22, pitch2: .42, gloom: .35, lounge: .12, board: .2, conf: .35, pack: .3, home2: .5, cup: .3 };
+  var POPY = { dugout: .32, tunnel: .3, physio: .28, home1: .5, data: .18, press: .2, scout2: .3, dress: .22, pitch2: .42, gloom: .35, lounge: .12, board: .2, conf: .35, pack: .3, home2: .5 };
   function pop(box) {
     if (!box || box.classList.contains('mgpop') || !document.body.classList.contains('mgart')) return;
     var n = null; for (var k in POP) if (box.classList.contains(k)) { n = POP[k]; break; } if (!n) return;
-    if (n === 'BM') n = cupNext() ? 'cup' : 'home1';
     var w = Math.max(600, box.clientWidth || 600), ih = w / 2;   // 그림은 2:1 (폭 600px 아래 상자는 600px 로 그려서 가운데만)
     need(n); box.style.setProperty('--mgpop', v(n)); box.style.setProperty('--mgpy', Math.round(-(POPY[n] || 0.3) * ih) + 'px'); box.classList.add('mgpop');
   }
@@ -120,40 +138,52 @@
         var ovn = nd.classList.contains('tw-ov') ? nd : nd.firstElementChild && nd.firstElementChild.classList.contains('tw-ov') ? nd.firstElementChild : null;   // some windows are added inside el()'s wrapper div
         if (ovn) pop(ovn.querySelector('.tw-box'));
         else if (nd.id === 'ysk-shop' || (nd.querySelector && nd.querySelector('#ysk-shop'))) { need('shop1'); need('shop2'); }
+        else if (nd.id === 'toasts') toasts(nd);
       }
     });
     A.obs.observe(document.body, { childList: true });
+    setTimeout(function () { if (A.on === true) toasts(document.getElementById('toasts')); }, 200);   // 밝은 화면인지(look) 안 다음에
+  }
+  // 알림 카드 그림(라운지)은 첫 알림이 뜰 때 불러요 · 밝은 화면은 알림 그림 없음
+  function toasts(box) {
+    if (!box || A.tobs || LOAD.lounge) return;
+    var go = function () { if (box.children.length && !document.body.classList.contains('mgl')) { need('lounge'); if (A.tobs) { A.tobs.disconnect(); A.tobs = null; } } };
+    A.tobs = new MutationObserver(go); A.tobs.observe(box, { childList: true }); go();
   }
   function off() {
-    var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); });
-    var l = document.getElementById('mgArtCss'); if (l) l.remove(); if (A.obs) { A.obs.disconnect(); A.obs = null; }
+    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); });
+    if (A.obs) { A.obs.disconnect(); A.obs = null; } if (A.tobs) { A.tobs.disconnect(); A.tobs = null; }   // v6-art.css 링크는 그대로 둬요 (빼면 다시 켤 때 기본값 none 이 이겨요)
     [].forEach.call(document.querySelectorAll('.tw-box.mgpop'), function (x) { x.classList.remove('mgpop'); });
   }
   // 방 · 탭이 바뀔 때 (mod-rooms draw), 색 · 스킨 · 설정이 바뀔 때
   function room(key, rk) {
     var want = on(); if (!want) { if (A.on !== false) off(); A.on = false; return; }
     var b = document.body, first = A.on !== true; A.on = true;
-    if (first) { link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); watch(); need('home1'); need('lounge'); [].forEach.call(document.querySelectorAll('.tw-ov .tw-box'), pop); }
     var lk = (root.getAttribute('data-uiskin') || '') + '|' + (root.getAttribute('data-theme') || '') + '|' + (b.classList.contains('yl') ? 1 : 0);
-    if (lk !== A.look) { A.look = lk; setTimeout(look, 80); }
-    var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; Object.keys(LOAD).forEach(function (n) { if (TINT[n]) link('mga-' + n + '-m', '/v6-art-' + n + '-m.css?b=' + BT, function () { tint(n); }); }); }
-    var gem = /^gemini-/.test(root.getAttribute('data-uiskin') || ''); b.classList.toggle('mgnoband', gem);
-    var t = band(key || '', rk || ''); if (t) { need(t[0]); b.style.setProperty('--mgroom', v(t[0])); b.style.setProperty('--mgy', t[1]); } else b.style.removeProperty('--mgroom');
-    (MORE[rk] || []).forEach(need);
-    if (rk === 'today' && cupNext()) { need('cup'); b.style.setProperty('--mgbm', v('cup')); } else b.style.removeProperty('--mgbm');
+    if (first) { A.look = lk; look0(); link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); watch(); [].forEach.call(document.querySelectorAll('.tw-ov .tw-box'), pop); }   // 색 먼저 읽고 켜요 (밝은 스킨이 잠깐 어둡게 번쩍이지 않게)
+    else if (lk !== A.look) { A.look = lk; setTimeout(look, 80); }
+    var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; Object.keys(LOAD).forEach(function (n) { if (TINT[n]) retint(n); }); }
+    var gem = /^gemini-/.test(root.getAttribute('data-uiskin') || ''), t = gem || b.classList.contains('mgl') ? null : band(key || '', rk || ''), bm = rk === 'today' && cupNext();
+    var sig = key + '|' + rk + '|' + gem + '|' + (t ? t.join() : '') + '|' + bm;
+    if (sig === A.sig) return;   // 4초마다 다시 그려도 바뀐 게 없으면 아무것도 안 해요
+    A.sig = sig; b.classList.toggle('mgnoband', gem);
+    b.classList.toggle('mgband', !!t);   // 그림 없는 방(홈)은 띠를 키우지 않아요
+    if (t) { need(t[0]); b.style.setProperty('--mgroom', v(t[0])); b.style.setProperty('--mgy', t[1]); } else b.style.removeProperty('--mgroom');
+    if (first) idle(scan); else { setTimeout(scan, 350); setTimeout(scan, 1600); }   // 켠 직후 첫 화면은 한가할 때 (시작 무게)
+    if (bm) b.style.setProperty('--mgbm', v('cup')); else b.style.removeProperty('--mgbm');
     A.room = rk;
   }
   // FM 위 창: 팬 채팅 창 = 관중석 (팀 색) · 중계 노트 창(위쪽 카드) = 밤 경기장. 자막 · 골 팝업은 글자 · 구단 색 띠가 먼저라 그림 없음.
   //   중계 세트(코인 상점)를 입었으면 세트 모양이 우선 (CSS 가 body[class*=ysk-ovset-] 를 빼요). 그림은 한 장뿐이고 움직이지 않아요 (fps).
   function ov(kind) {
-    var want = on(), b = document.body; if (!want) { if (A.on !== false) off(); A.on = false; return; }
+    var want = on(), b = document.body; A.kind = kind; if (!want) { if (A.on !== false) off(); A.on = false; return; }
     if (A.on !== true) { A.on = true; link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); need(kind === 'note' ? 'pitch2' : 'terr');
       try { var u = (getComputedStyle(root).getPropertyValue('--uin8') || '').trim(), q = /^#([0-9a-f]{6})$/i.exec(u), n = q ? parseInt(q[1], 16) : 0x0e1729; b.style.setProperty('--mgo', (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255)); } catch (e) { } }
     if (kind === 'note') return;
-    var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; if (LOAD.terr) link('mga-terr-m', '/v6-art-terr-m.css?b=' + BT, function () { tint('terr'); }); }
+    var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; if (LOAD.terr) retint('terr'); }
   }
   window.addEventListener('yagobi:uiskin', function () { A.look = ''; if (A.on) setTimeout(look, 120); });
-  window.addEventListener('storage', function (e) { if (e.key === 'yagobi.art' && A.room !== null) { A.look = ''; room(Y.art._key, A.room); } });
+  window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.art') return; try { if (A.kind) ov(A.kind); else if (A.room !== null) { A.look = ''; room(Y.art._key, A.room); } } catch (x) { } });
   Y.art = { room: function (key, rk) { Y.art._key = key; try { room(key, rk); } catch (e) { } }, ov: function (k) { try { ov(k); } catch (e) { } }, redo: function () { A.look = ''; A.on = null; try { room(Y.art._key, A.room); } catch (e) { } } };
   if (Y.artWant) { var w = Y.artWant; Y.artWant = null; w(); }
 })();

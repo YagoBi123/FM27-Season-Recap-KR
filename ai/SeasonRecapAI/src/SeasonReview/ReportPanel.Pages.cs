@@ -395,7 +395,7 @@ namespace SeasonReview
             if (ReportArtwork.Scene is not { } scene || Picture(scene, 1024f, 328f, 1024, true) is not { } art) return;
             if (!Try(() => Anchor(art, 0f))) return;
             Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
-            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.9f); });
+            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.55f); });
             Try(() => cover.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
             cover.Add(art);
         }

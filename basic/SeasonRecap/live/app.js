@@ -20317,7 +20317,7 @@
     document.addEventListener('wheel', function (e) { var r = $('ovRoot'); if (!r || !r.classList.contains('alt') || isCap) return; e.preventDefault(); var fc = loadJson('yagobi.fanchat', null) || {}, n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 14, n2 = Math.max(3, Math.min(28, n + (e.deltaY < 0 ? 1 : -1))); if (n2 === n) return; fc.ovn = n2; saveJson('yagobi.fanchat', fc); try { overlayTick(state.data); } catch (er) { } }, { passive: false });
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
-    if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk) { state.artAsk = 1; if (localStorage.getItem('yagobi.art') !== 'off') { YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
+    if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
     if (!isGoalW && window.YG.mods && YG.mods.ovuni) YG.mods.ovuni.sync(hostMessage, ovCfg().op);   // ov-uni-v1
     if (isNoteW) return pnTick(d);
     if (isGoalW) return gwTick(d);

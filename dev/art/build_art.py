@@ -19,12 +19,14 @@ PICS = {
   'ht2': ('ht2', 1024, 48),
   'dress': ('n-dress', 1024, 50), 'lounge': ('n-lounge', 1024, 50), 'terr': ('n-terr', 452, 52), 'pack': ('n-pack', 533, 52),
   'conf': ('n-conf', 1024, 50), 'cup': ('n-cup', 1024, 50),
-  'day': ('x-day', 1024, 50), 'rain': ('x-rain', 1024, 40), 'snow': ('x-snow', 1024, 34), 'train': ('x-train', 1024, 46),
+  'day': ('x-day', 1024, 50), 'rain': ('x-rain', 1024, 40), 'train': ('x-train', 1024, 46),
   'tactic': ('x-tactic', 1024, 48), 'youth': ('x-youth', 1024, 42), 'deadline': ('x-deadline', 1024, 46), 'physio': ('x-physio', 1024, 46),
   'data': ('x-data', 1024, 46), 'press': ('x-press', 1024, 46), 'media': ('x-media', 1024, 46), 'gloom': ('x-gloom', 1024, 46),
   'tunnel': ('x-tunnel', 1024, 48), 'dugout': ('x-dugout', 1024, 46), 'board': ('x-board', 1024, 46),
 }
 TINT = ('dress', 'lounge', 'terr', 'pack', 'conf', 'cup')
+
+SOFT = {'paper1': 0.72}
 
 def masks(src_dir):
     import numpy as np
@@ -61,6 +63,7 @@ def webp(src_dir):
     for k, (f, mw, q) in PICS.items():
         im = Image.open(os.path.join(src_dir, f + '.jpg')).convert('RGB')
         if im.width > mw: im = im.resize((mw, round(im.height * mw / im.width)), Image.LANCZOS)
+        if k in SOFT: im = Image.blend(im, Image.new('RGB', im.size, (255, 255, 255)), SOFT[k])   # paper: multiply 위에 깔려서 미리 옅게 (질감 ~25%)
         im.save(os.path.join(WEBP, k + '.webp'), 'WEBP', quality=q, method=6)
     for k, (M, p90) in masks(src_dir).items():
         f, mw, q = PICS[k]
