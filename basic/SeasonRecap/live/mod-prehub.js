@@ -126,7 +126,7 @@
     if (d.color) { h.style.setProperty('--phc', d.color); h.style.setProperty('--phc2', 'color-mix(in srgb,' + d.color + ' 55%,#8fb4ff)'); }
     var set = function (k, html) { var e = h.querySelector('[data-ph="' + k + '"]'); if (!e) return; if (html) e.innerHTML = html; else e.remove(); };
     var lay = h.getAttribute('data-lay') || 'hub', root = h.closest('.view') || document;
-    set('hero', hero(d, nx, me, op, lay, root)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T)); set('watch', watch(d, h, op)); var cl = calls(h); set('calls', cl); h.classList.toggle('ph-cl', !!cl && lay === 'board');   // calls-one-v1 (Fable final): 강점·약점 once, on the pitch
+    set('hero', hero(d, nx, me, op, lay, root)); set('radar', radar(d, me, op, T)); set('sc', scorers(d, op, T)); set('watch', watch(d, h, op)); var cl = calls(h); set('calls', cl); h.classList.toggle('ph-cl', !!cl && lay === 'board'); if (cl && lay === 'board') [].forEach.call(h.querySelectorAll('.ph-side .gmd-opp > h4 > small'), function (sm) { sm.textContent = sm.textContent.indexOf('주의할 선수') >= 0 ? '주의할 선수 · 강점·약점은 피치 위' : '강점·약점은 피치 위'; });   // calls-one-v1 (Fable final): 강점·약점 once, on the pitch
     var sl = h.querySelector('[data-ph="story"]'), sx = root.querySelector('.stx-dir'); if (sl) { if (sx) sl.appendChild(sx); else sl.remove(); }
     h.setAttribute('data-ph-done', '1');
   }

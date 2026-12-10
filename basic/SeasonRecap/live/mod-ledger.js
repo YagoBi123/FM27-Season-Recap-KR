@@ -208,7 +208,7 @@
     return h + '<div class="lgx-cols"><div>' + left + '</div><div>' + right + '</div></div>';
   }
   function detailOther(d, r) {
-    var n = r.now || {}, h = '<div class="lgx-hd">' + face(r.id, r.n) + '<h4>' + esc(r.n) + '</h4>' + tag(r) + '<small>' + esc(sub(r)) + '</small>' + (r.gr && r.t !== 'out' && r.t !== 'miss' ? '<span class="lgx-g big ' + r.gr + '">' + (r.gr === 'W' ? '…' : r.gr) + '</span>' : '') + shot(r) + '</div>';
+    var n = r.now || {}, h = '<div class="lgx-hd">' + face(r.id, r.n) + '<h4>' + esc(r.n) + '</h4>' + tag(r) + '<small>' + esc(sub(r)) + '</small>' + (r.gr && r.t !== 'out' && r.t !== 'miss' ? '<span class="lgx-g big ' + r.gr + '"' + (r.gr === 'W' ? ' title="아직 평가 전이에요 · 경기를 더 뛰면 등급이 나와요" style="font-size:12px;font-weight:800;line-height:1.15;white-space:normal;text-align:center;opacity:.75">평가<br>대기' : '>' + r.gr) + '</span>' : '') + shot(r) + '</div>';
     if (r.t === 'out') {
       var u = r.us || {};
       var vb = r.fun || r.why ? '<div class="lgx-box lgx-vd ' + (r.tone || '') + '">' + (r.fun ? '<b>' + esc(r.fun) + '</b>' : '') + (r.why ? '<p>' + esc(r.why) + '</p>' : '') + '<small>' + esc([r.cmp, r.line].filter(Boolean).join(' · ') || '평점 · 가치 정보가 쌓이면 근거가 나와요') + '</small></div>' : '';

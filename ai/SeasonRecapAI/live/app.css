@@ -10265,7 +10265,7 @@ html[data-theme="light"] .cd-dx.got em { color: var(--uic3_9_1, #7a5300); }
   #view-squad .card.room > h4 { break-after: avoid; }
   #view-squad .card.room > div, #view-squad .card.room > p { break-inside: avoid; }
   /* room-nm-v1 (Fable final 12-10: 'Ethan Galbrait/h' broke mid-name in the narrow columns) */
-  #view-squad .card.room .note { overflow-wrap: normal; word-break: keep-all; } #view-squad .card.room .note b { white-space: nowrap; }
+  #view-squad .card.room .note { display: block !important; overflow-wrap: normal; word-break: keep-all; } #view-squad .card.room .note b { white-space: nowrap; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; } /* room-nm-v2: label on one line, names wrap between each other */
 }
 @media (min-width: 1900px) {
   #view-squad.view.view { display: grid; }
@@ -11869,3 +11869,4 @@ html[data-theme="light"] body span.warn { color: var(--warn) !important; } html[
 html[data-theme="light"] body .bf-tg.now { color: var(--uic3_10_1, #7a5600) !important; }
 html[data-theme="light"] body b.rW { color: var(--ok, var(--uic5_10_1, #2f6b45)) !important; } html[data-theme="light"] body b.rD { color: var(--uin18, #55555a) !important; }
 html[data-theme="light"] body .zf-champion { color: var(--on-acc, var(--uin8, #1a1407)) !important; }
+html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h .rD b { color: var(--uic2_10_1, #8a5a00) !important; } /* light-ink-v2: 무 label readable on light */
