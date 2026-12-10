@@ -21837,7 +21837,13 @@
     if (best && best.n < 10) note += ' 아직 ' + best.n + '경기라 운의 몫이 커요. 리그 10경기 넘게 쌓이면 더 믿을 만해요.';
     return '<div class="card"><h3>📝 전술 실험 노트<small>모양 × 상대 · 경기당 평균</small></h3><table class="tn-t"><tr><th>모양</th><th>경기</th><th>점유</th><th>슈팅</th><th>xG</th><th>xGA</th></tr>' + rows + '</table>' + (note ? '<p class="tn-n">' + note + '</p>' : '') + '</div>';
   }
-  function renderMatches(d) {
+  // sch-race-v1 (jacob 12-10 시안 A '시즌 레이스', 6.0.1): 일정 · 리포트 › 배치 = 기본 · 시즌 레이스 (mod-rooms tab row). The race panel is lazy
+  //   (mod-schrace.js) and sits on top of the same page: 남은 경기 (상대 순위로 난이도) · 최근 결과 띠 · 시즌 숫자판. Key yagobi.v6.schlay.
+  function schLay() { try { return localStorage.getItem('yagobi.v6.schlay') === 'race' ? 'race' : ''; } catch (e) { return ''; } }
+  document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-schlay]'); if (!b) return; try { localStorage.setItem('yagobi.v6.schlay', b.value || ''); } catch (er) { } try { if (state.data && state.view === 'matches') renderMatches(state.data); } catch (er) { } });
+  function schApply(d) { var box = $('view-matches'); if (!box || !v6On() || schLay() !== 'race') return; var go = function () { try { YG.mods.schrace.apply(box, d); } catch (e) { } }; if (YG.mods && YG.mods.schrace) go(); else loadMod('schrace', go); }
+  function renderMatches(d) { renderMatches0(d); try { schApply(d); } catch (e) { } }
+  function renderMatches0(d) {
     var S = state.mcS = mcTick(d), list = S.list, box = $('view-matches'); if (!box) return;
     if (!list.length) {
       // page-tidy: no detailed records yet → still show this season's results (from the game) instead of one sentence
@@ -24047,7 +24053,7 @@
   }
   var modPieceSeq = 0;
   var BUILD_TAG = String(Date.now());
-  window.YG = { mods: {}, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, mcLay: mcLay, preLay: preLay, logoSrc: logoSrc, dkPosition: dkPos, touchScout: function (d, key) {
+  window.YG = { mods: {}, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, mcLay: mcLay, preLay: preLay, schLay: schLay, logoSrc: logoSrc, dkPosition: dkPos, touchScout: function (d, key) {
       var slot = scSlots(d).find(function (s) { return s.k === key; });
       if (!slot) return [];
       return scWorldNarrow(d, scRank(d, slot, 'now')).filter(function (r) { return !scBlocked(r.pl); }).slice(0, 3).map(function (r) {
