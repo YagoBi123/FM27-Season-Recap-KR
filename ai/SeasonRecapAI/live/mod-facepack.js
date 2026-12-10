@@ -1,4 +1,4 @@
-/* Yagobi — 🖼️ 얼굴 팩 폴더 (mod-facepack.js, face-dir-v1, 6.1). Loaded only from ⚙️ 설정 › 도움 · 관리 or the ❓ 도움말
+/* Yagobi — 🖼️ 얼굴 팩 폴더 (mod-facepack.js, face-dir-v1, 6.1). Loaded only from ⚙️ 설정 › 도움 · 문제 해결 or the ❓ 도움말
    answer "선수 사진 · 구단 로고가 안 나와요". Nothing runs at start. One small window: which folder, how many pictures,
    [폴더 고르기] / [연결 끊기]. Yagobi.exe shows the Windows folder dialog and writes %LOCALAPPDATA%\Yagobi\facepack.txt;
    the game mod reads it on every artwork load, so no FM restart. Packs in the FM27 문서 graphics folder need nothing. */
@@ -12,14 +12,14 @@
     if (document.getElementById('fp-css')) return;
     var s = document.createElement('style'); s.id = 'fp-css';
     s.textContent = ''
-      + '.fp-box{width:min(520px,100%);padding:22px 24px 18px;display:flex;flex-direction:column;gap:12px}'
-      + '.fp-hd{display:flex;flex-direction:column;gap:2px;padding-right:44px}.fp-hd h2{margin:0;font-size:20px;color:var(--ink)}'
+      + '.tw-box.fp-box{width:min(520px,100%);padding:22px 24px 18px;display:block}.fp-box>*+*{margin-top:12px}'   /* block + under 560px: pop-fix-v1 leaves a small box at its own height */
+      + '.fp-box .fp-hd{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding-right:44px}.fp-hd h2{margin:0;font-size:20px;color:var(--ink)}'
       + '.fp-kick{color:rgba(var(--acc-rgb),1);font-size:12px;font-weight:800}.fp-hd small{color:var(--muted);font-size:12.5px;line-height:1.5}'
       + '.fp-card{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:12px 14px;display:flex;flex-direction:column;gap:6px}'
       + '.fp-lab{color:var(--muted);font-size:12px;font-weight:700}.fp-path{color:var(--ink);font-size:13px;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}'
       + '.fp-num{display:flex;gap:14px;flex-wrap:wrap}.fp-num b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}.fp-num span{color:var(--muted);font-size:12px;margin-left:4px}'
       + '.fp-warn{color:var(--ink);font-size:12.5px;padding:7px 10px;border-radius:8px;background:rgba(230,160,40,.16);border:1px solid rgba(230,160,40,.5)}'
-      + '.fp-btns{display:flex;gap:8px;flex-wrap:wrap}.fp-btns button{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}'
+      + '.fp-box .fp-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fp-box .fp-btns button{margin:0;width:auto;flex:0 0 auto;display:inline-flex;align-items:center;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}'
       + '.fp-btns .fp-go{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.18)}.fp-btns .fp-go:hover{background:rgba(var(--acc-rgb),.3)}'
       + '.fp-btns button:disabled{opacity:.5;cursor:default}.fp-note{color:var(--muted);font-size:12px;line-height:1.5;margin:0}';
     document.head.appendChild(s);

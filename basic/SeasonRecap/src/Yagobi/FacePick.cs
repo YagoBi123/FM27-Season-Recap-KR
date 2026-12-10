@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace Yagobi
 {
-    /// <summary>face-dir-v1 (6.1): the face pack folder picked in ⚙️ 설정 → 도움 · 관리 → 🖼️ 얼굴 팩 폴더. Stored in
+    /// <summary>face-dir-v1 (6.1): the face pack folder picked in ⚙️ 설정 → 도움 · 문제 해결 → 🖼️ 얼굴 팩 폴더. Stored in
     /// %LOCALAPPDATA%\Yagobi\facepack.txt; the game mod reads that file on every artwork load (Plugin.FacePackSetting),
     /// so a pack on another drive shows faces without restarting FM. Messages: face:get · face:pick · face:clear.</summary>
     internal sealed partial class MainForm
