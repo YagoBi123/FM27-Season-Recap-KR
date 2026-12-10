@@ -223,7 +223,9 @@
       + '<div class="nw-strip"><span>빨강 자리 <b class="bad">' + bad + '</b> · 노랑 <b class="warn">' + warn + '</b></span><span>이적 예산 <b>' + esc(m.transferBudget || '–') + '</b></span><span>주급 여유 <b>' + esc(m.wageLeft || '–') + '</b></span><span>기준 ' + esc(d.gameDate || '') + '</span></div>';
     // Fable 3rd ②: in two columns the 가정 result sits under the compare card that makes it; the two-out fold goes under the pitch
     var CM = compare(d, s, h), MS = missHtml(count(h) ? applied(d, h) : d, SP), CP = CM + MS, HY = hypo(d, A, h), b = bucket(); UI.bk = b;
-    var main = b === 3 ? '<div class="nw-main n3">' + pitch + '<div class="ns-col">' + CP + '</div><div class="ns-col">' + HY + '</div></div>'
+    // nw-stack-v1 (jacob 12-10 "이거 위아래로 합치고" · "가로 줄이면"): wide windows too — the 가정 result sits right under the compare card that makes it,
+    // and the pitch gives up width so that column is wide enough for the three cards in a row
+    var main = b === 3 ? '<div class="nw-main n3">' + pitch + '<div class="ns-col">' + CM + HY + MS + '</div></div>'
       : b === 2 ? '<div class="nw-main n2"><div class="ns-col">' + pitch + MS + '</div><div class="ns-col">' + CM + HY + '</div></div>' : '<div class="nw-main n1"><div class="ns-col">' + pitch + CP + HY + '</div></div>';
     return top + main;
   }
@@ -231,7 +233,7 @@
     if (document.getElementById('nw-css')) return;
     var c = document.createElement('style'); c.id = 'nw-css';
     c.textContent = '.nw-strip{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}.nw-strip b{color:var(--ink)}'
-      + '.nw-main{display:grid;gap:14px;align-items:start}.nw-main.n3{grid-template-columns:minmax(600px,1.45fr) minmax(0,1.15fr) minmax(280px,.72fr)}.nw-main.n2{grid-template-columns:minmax(520px,1fr) minmax(0,1fr)}.nw-main.n1{grid-template-columns:1fr}'
+      + '.nw-main{display:grid;gap:14px;align-items:start}.nw-main.n3{grid-template-columns:minmax(560px,720px) minmax(0,1fr)}.nw-main.n2{grid-template-columns:minmax(520px,1fr) minmax(0,1fr)}.nw-main.n1{grid-template-columns:1fr}'
       + '.ns-slot[data-nwsel]{cursor:pointer;width:clamp(104px,19.3%,210px)}.ns-pc .ns-pitch{height:720px}.ns-pc .ns-pitch.ns-r6{height:900px}@media (min-width:1800px){.ns-slot[data-nwsel]{padding:7px 8px 8px}.ns-pc .ns-sp b{font-size:14px}.ns-pc .ns-sp small{font-size:12px}.ns-pc .ns-chip{font-size:14px;padding:5px 9px}.ns-pc .ns-ln + .ns-ln{margin-top:4px}}'   /* ns-big-v1 (jacob 12-10 '좀 더 키워도') */ + '.ns-slot.nw-on{outline:2px solid var(--acc);outline-offset:2px}.ns-slot .ns-chip{cursor:pointer}.ns-inj{font-style:normal;font-size:12px;color:var(--bad);margin-left:4px;white-space:nowrap}.nw-fl{display:flex;flex-wrap:wrap;gap:4px}.nw-flag{font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(var(--uic3_17_1r, 255, 190, 60), .14);color:var(--warn)}.nw-cv{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.nw-cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nw-c{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0;display:flex;flex-direction:column;gap:3px}'
       + '.nw-c>small{font-size:12px;color:var(--muted);font-weight:700}.nw-n{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nw-no{color:var(--faint)}.nw-s{font-size:12px;color:var(--muted);line-height:1.45}'
