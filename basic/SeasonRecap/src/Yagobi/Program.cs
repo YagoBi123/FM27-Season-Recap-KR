@@ -1099,6 +1099,17 @@ namespace Yagobi
         private int _coverTries;
         private Rectangle _preCover;
         private RECT _coverRect;
+        [DllImport("user32.dll", EntryPoint = "ClientToScreen")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+        /// <summary>max-fit-v2: the size to go back to from the cover. The cover rect (or a monitor-sized one) is no place to
+        /// restore to (the □ button then did nothing), so that falls back to the last good one, else 80% of the work area.</summary>
+        private static Rectangle SanePlace(Rectangle want, Rectangle fallback, Rectangle wa)
+        {
+            bool ok(Rectangle r) => r.Width > 200 && r.Height > 150 && (r.Width < wa.Width || r.Height < wa.Height) && wa.IntersectsWith(r);
+            if (ok(want)) return want;
+            if (ok(fallback)) return fallback;
+            int w = wa.Width * 4 / 5, h = wa.Height * 4 / 5;
+            return new Rectangle(wa.Left + (wa.Width - w) / 2, wa.Top + (wa.Height - h) / 2, w, h);
+        }
         private void CoverTick()
         {
             // A maximised window is kept inside the work area by Windows (SetWindowPos on it is undone), so the maximised
@@ -1109,8 +1120,15 @@ namespace Yagobi
                 var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
                 bool fmFull = false;
                 var fm = FmWindow();
-                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetWindowRect(fm, out RECT fr))
-                    fmFull = fr.Left <= b.Left && fr.Top <= b.Top && fr.Right >= b.Right && fr.Bottom >= b.Bottom;
+                // max-fit-v2 (#244, PC: FM 창 모드 still covered): a windowed FM sized to the monitor has a window rect (title bar
+                // and frame included) that reaches past the monitor. Full screen = no title bar and FM's picture (client area)
+                // covers the whole monitor.
+                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetClientRect(fm, out RECT fc))
+                {
+                    var tl = new Point(fc.Left, fc.Top); ClientToScreen(fm, ref tl);
+                    bool caption = (GetWindowLong(fm, -16) & 0x00C00000) == 0x00C00000;   // GWL_STYLE, WS_CAPTION
+                    fmFull = !caption && new Rectangle(tl.X, tl.Y, fc.Right - fc.Left, fc.Bottom - fc.Top).Contains(b);
+                }
                 if (!_covered)
                 {
                     if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
@@ -1120,7 +1138,7 @@ namespace Yagobi
                     // another monitor, no FM) maximised stays inside the work area, so the taskbar no longer hides the bottom menu.
                     if (!fmFull) { _coverTries = 0; return; }
                     if (++_coverTries > 3) return; // tried and Windows would not have it: leave it
-                    _covered = true; _preCover = RestoreBounds;
+                    _covered = true; _preCover = SanePlace(RestoreBounds, _preCover, wa);   // max-fit-v2: never the cover rect itself
                     WindowState = FormWindowState.Normal;
                     int fx = _frameless ? GetSystemMetrics(32) + GetSystemMetrics(92) : 0; // the invisible resize border (left, right, bottom)
                     _coverRect = new RECT { Left = b.Left - fx, Top = b.Top, Right = b.Right + fx, Bottom = b.Bottom + fx };
@@ -1133,13 +1151,16 @@ namespace Yagobi
                 {
                     // max-fit-v1: FM closed or left full screen: back to an ordinary maximise inside the work area
                     _covered = false; _coverTries = 0;
-                    if (_preCover.Width > 200) Bounds = _preCover;
+                    Bounds = SanePlace(_preCover, Rectangle.Empty, wa);
                     WindowState = FormWindowState.Maximized;
                     YLog.Write("전체화면: FM이 전체화면이 아니라 작업 표시줄 위까지만 최대화");
                 }
-                else if (WindowState != FormWindowState.Normal)
+                else if (WindowState == FormWindowState.Maximized)
                 {
-                    _covered = false; _coverTries = 0; // maximised or minimised from the cover: the next tick covers again
+                    // max-fit-v2: title double-click / Win+Up on the cover = the user wants it smaller (it covered again before)
+                    _covered = false; _coverTries = 99; _wasNormal = true;
+                    WindowState = FormWindowState.Normal;
+                    Bounds = SanePlace(_preCover, Rectangle.Empty, wa);
                 }
                 else if (GetWindowRect(Handle, out RECT r) && (r.Left != _coverRect.Left || r.Top != _coverRect.Top || r.Right != _coverRect.Right || r.Bottom != _coverRect.Bottom))
                 {
@@ -1442,7 +1463,7 @@ namespace Yagobi
                 else if (message == "mini:show") SetGhost(false);
                 else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 90 && zoom <= 130 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
-                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
+                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; try { Bounds = SanePlace(_preCover, Rectangle.Empty, Screen.FromHandle(Handle).WorkingArea); } catch (Exception) { } } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
                 else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
