@@ -2031,7 +2031,7 @@ namespace SeasonReview
                     float x = sidesKnown ? 50 + slot.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length;
                     return chosen.TryGetValue(slot, out var player)
                         ? new PitchPlayer(player.Name, _s.Decimal(player.AverageRating), x, _d.Artwork?.Face(player.PersonId),
-                            player.SquadNumber is int number ? N(number) : null)
+                            player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists)
                         : new PitchPlayer("-", null, x, null);
                 }).ToArray());
             }

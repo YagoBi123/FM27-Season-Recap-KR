@@ -1291,7 +1291,7 @@ namespace SeasonReview
             var grass = new Color(0.145f, 0.263f, 0.173f, 1f);
             if (!_rows)
             {
-                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"})")),
+                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"}{(GoalsAssists(player).Length > 0 ? " " + GoalsAssists(player) : "")})")),
                     15f, TextColor);
                 text.style.backgroundColor = new StyleColor(grass);
                 Pad(text, 10f, 8f);
@@ -1329,10 +1329,34 @@ namespace SeasonReview
                 Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
                 Pad(name, 6f, 1f);
                 cell.Add(Spaced(name, 0f, 0f));
-                var rating = Text(player.Rating ?? "-", 12f,
-                    player.Rating == null ? DimColor : new Color(0.89f, 0.76f, 0.48f), wrap: false);
-                Pad(rating, 0f, 0f);
-                cell.Add(Spaced(rating, 0f, 0f));
+                // recap-xi-v1: the rating sits on an accent badge, with ⚽ goals and 👟 assists beside it.
+                bool rated = player.Rating != null;
+                var rating = Text(player.Rating ?? "-", 12f, rated ? OnAccent(AccentColor) : DimColor, wrap: false);
+                Pad(rating, rated ? 6f : 0f, 0f);
+                if (rated)
+                {
+                    rating.style.backgroundColor = new StyleColor(AccentColor);
+                    rating.style.borderTopLeftRadius = rating.style.borderTopRightRadius =
+                        rating.style.borderBottomLeftRadius = rating.style.borderBottomRightRadius = new StyleLength(7f);
+                }
+                var meta = new VisualElement();
+                meta.style.flexDirection = _rowDirection;
+                meta.style.alignItems = new StyleEnum<Align>(Align.Center);
+                meta.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                meta.style.marginTop = new StyleLength(1f);
+                meta.Add(rating);
+                string ga = GoalsAssists(player);
+                if (ga.Length > 0)
+                {
+                    var marks = Text(ga, 12f, new Color(0.96f, 0.96f, 0.96f, 1f), wrap: false);
+                    marks.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
+                    marks.style.marginLeft = new StyleLength(3f);
+                    marks.style.borderTopLeftRadius = marks.style.borderTopRightRadius =
+                        marks.style.borderBottomLeftRadius = marks.style.borderBottomRightRadius = new StyleLength(7f);
+                    Pad(marks, 5f, 0f);
+                    meta.Add(marks);
+                }
+                cell.Add(Spaced(meta, 0f, 0f));
                 Pad(cell, 2f, 0f);
                 row.Add(cell);
                 cells.Add((image, name, rating));
@@ -1341,9 +1365,16 @@ namespace SeasonReview
             return row;
         }
 
+        private static string GoalsAssists(PitchPlayer player) =>
+            ((player.Goals > 0 ? "⚽" + player.Goals : "") + (player.Goals > 0 && player.Assists > 0 ? " " : "") + (player.Assists > 0 ? "👟" + player.Assists : ""));
+
+        /// <summary>Text colour that reads on the accent: near-black on bright accents, white on deep ones.</summary>
+        private static Color OnAccent(Color accent) =>
+            0.299f * accent.r + 0.587f * accent.g + 0.114f * accent.b > 0.55f ? new Color(0.09f, 0.075f, 0.03f, 1f) : Color.white;
+
         private void FitPitch()
         {
-            if (!_open || _pitchRows.Count == 0 || _model.Tabs[_pageIndex].Id != "lineup") return;
+            if (!_open || _pitchRows.Count == 0 || !_model.Tabs[_pageIndex].Shows("lineup")) return;
             float viewportHeight = _tabViews[_pageIndex].contentViewport.layout.height;
             if (!float.IsFinite(viewportHeight) || viewportHeight <= 0f) return;
             int height = PanelLayout.PitchRowHeight(viewportHeight, _pitchRows.Count);

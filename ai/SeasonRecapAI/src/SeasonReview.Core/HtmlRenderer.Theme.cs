@@ -48,10 +48,15 @@ namespace SeasonReview
             catch (Exception) { return html; }
         }
 
-        /// <summary>The look a new page opens with (set from [Panel] Theme).</summary>
-        public static string DefaultTheme { get; set; } = "club";
+        // recap-xi-v1: drawn ball and boot for goals and assists on the pitch cards (FotMob-style marks, our own drawing).
+        private const string GaBall = "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.6\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.2\"/><path d=\"M8 5.2l2.4 1.7-.9 2.8H6.5l-.9-2.8z\" fill=\"#111\"/><path d=\"M8 5.2V2M10.4 6.9l2.9-1M9.5 9.7l1.8 2.6M6.5 9.7l-1.8 2.6M5.6 6.9l-2.9-1\" stroke=\"#111\" stroke-width=\"1\"/></svg>";
+        private const string GaBoot = "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 3.5h4.2l.6 4.1c1.9.4 3.7 1 4.9 1.9.7.5.9 1.3.9 2v.9H2.4c-.5 0-.8-.4-.7-.9z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"1.1\" stroke-linejoin=\"round\"/><path d=\"M2.2 11h11.4M4 13.6v-1.2M7 13.6v-1.2M10 13.6v-1.2\" stroke=\"#111\" stroke-width=\"1\"/></svg>";
 
-        private static string StartTheme => DefaultTheme is "classic" or "paper" ? DefaultTheme : "club";
+        /// <summary>The look a new page opens with (set from [Panel] Theme).</summary>
+        public static string DefaultTheme { get; set; } = "muk";
+
+        private static string StartTheme => DefaultTheme is "classic" or "paper" or "club" or "muk-light" ? DefaultTheme : "muk";
+        private static bool StartsLight => StartTheme is "paper" or "muk-light";
 
         private static string Hex(double r, double g, double b) =>
             "#" + ((int)Math.Round(Math.Max(0, Math.Min(1, r)) * 255)).ToString("x2") + ((int)Math.Round(Math.Max(0, Math.Min(1, g)) * 255)).ToString("x2")
@@ -214,6 +219,41 @@ html[data-theme=paper] .subtabs .sub { border-radius:0; }
 [data-theme=paper] .growth-stats div { background:var(--soft); }
 [data-theme=paper] .growth-trend { color:color-mix(in srgb,var(--trend) 75%,#000); }
 [data-theme=paper] .badge-tally b,[data-theme=paper] .badge-tally em { color:var(--ink); }
+/* recap-muk-v1: 먹빛 (야고비 6 default). Flat ink greys with one warm accent; a dark and a light version. */
+html[data-theme=muk] { color-scheme:dark; --base:#121212; --panel:#1c1c1c; --soft:#242424; --line:#2e2e2e; --hair:rgba(255,255,255,.06); --stripe:rgba(255,255,255,.022); --ink:#ededed; --muted:#b4b4b4; --faint:#8c8c8c; --accent:#ededed; --gold:#f2b134; --gold-deep:#c98d1c; --gold-soft:rgba(242,177,52,.12); --acc-rgb:242,177,52; --on-accent:#171307; --nav:rgba(18,18,18,.94); --gain:#5ad394; --cost:#ff8574; --tab-active:#f2b134; --shadow:none; --radius:10px; }
+html.light[data-theme=muk-light] { color-scheme:light; --base:#e4e4e0; --panel:#f6f6f3; --soft:#ebebe7; --line:#cbcbc6; --hair:rgba(0,0,0,.07); --stripe:rgba(0,0,0,.03); --ink:#171716; --muted:#3c3c39; --faint:#5e5e5a; --accent:#171716; --gold:#9a6400; --gold-deep:#7a4f00; --gold-soft:rgba(154,100,0,.10); --acc-rgb:154,100,0; --on-accent:#ffffff; --nav:rgba(228,228,224,.95); --gain:#17703f; --cost:#b3261e; --tab-active:#9a6400; --shadow:none; --radius:10px; }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] body { background:var(--base); }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .masthead { background:var(--panel); border-bottom:1px solid var(--line); }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .hero { background:var(--panel); border:1px solid var(--line); box-shadow:none; }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .hero::before, html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .hero::after { display:none; }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .tile { background:var(--panel); box-shadow:none; }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .tile .value { background:none; -webkit-background-clip:initial; background-clip:initial; color:var(--ink); }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] :is(.pane,.group,.fort,.fort-box) { box-shadow:none; }
+html:is([data-theme=muk],[data-theme=muk-light])[data-theme] .page-title::before { color:var(--gold); }
+[data-theme=muk-light] :is(.match-cover,.season-mvp,.pitch-field,.stocks,.season-menu,.glance-room,.troom,.pack,.museum-hall,.frame,.fut-pitch,.fut,.fut-binder,.fut-pack) { --ink:#ededed; --muted:#c4c4c4; --faint:#a0a0a0; --line:#3a3a3a; --gold:#f2b134; --acc-rgb:242,177,52; --on-accent:#171307; --gain:#4ade80; --cost:#f87171; color:#ededed; }
+[data-theme=muk-light] .key-hint { background:rgba(246,246,243,.96); }
+html[data-theme=muk-light][data-theme] :is(.notice,.tone-soon) { color:#7a4f00; }
+html[data-theme=muk-light][data-theme] .fan-persona { color:var(--ink) !important; }
+html[data-theme=muk-light][data-theme] :is(.fan-head em,.fort-next) { color:#9a3412 !important; }
+/* recap-tidy-v1: the floating buttons sit in their own lane and never cover the last card */
+body { padding-bottom:120px; }
+.share-buttons, .share-open { bottom:22px; right:80px; }
+.share-buttons { flex-direction:row; align-items:center; }
+.share-open { padding:9px 14px; font-size:13.5px; box-shadow:0 8px 20px -10px rgba(0,0,0,.8); }
+@media (max-width:900px) { .share-buttons, .share-open { right:76px; } .share-buttons { flex-direction:column; align-items:flex-end; } }
+.key-hint { bottom:auto; top:14px; }
+.key-hint.show { transform:translate(-50%,0); }
+.pitch-meta { display:flex; align-items:center; justify-content:center; flex-wrap:nowrap; white-space:nowrap; gap:3px; }
+.pitch-ga { display:inline-flex; gap:3px; }
+.pitch-ga i { display:inline-flex; align-items:center; gap:2px; font-style:normal; font-size:12px; font-weight:800; color:#fff; background:rgba(0,0,0,.55); border-radius:99px; padding:0 5px 0 1px; line-height:16px; }
+.pitch-ga svg { width:14px; height:14px; flex:none; }
+.joined { margin-top:26px; padding-top:18px; border-top:1px solid var(--line); }
+.joined-title { margin:0 0 12px; font-size:18px; font-weight:800; color:var(--ink); }
+.joined-title::before { content:''; display:inline-block; width:4px; height:16px; margin-right:8px; border-radius:2px; background:var(--gold); vertical-align:-2px; }
+.hero-tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; align-self:center; }
+.hero-tiles .tile { padding:14px 16px; }
+.hero-tiles .tile .value { font-size:clamp(24px,2.6vw,34px); }
+@media (max-width:760px) { .hero-tiles { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 ";
     }
 }

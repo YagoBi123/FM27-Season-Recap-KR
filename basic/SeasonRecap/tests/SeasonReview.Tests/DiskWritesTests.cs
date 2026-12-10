@@ -82,7 +82,7 @@ namespace SeasonReview.Tests
                     var strings = TestData.English();
                     var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
                     var model = PanelModelBuilder.Build(ReportBuilder.Build(data, strings, TestData.Money, "test"), strings);
-                    Assert.Equal(17, model.Tabs.Count);
+                    Assert.Equal(12, model.Tabs.Count);   // recap-join-v1: 17 sections on 12 pages
                 }
             }
             finally { Directory.SetCurrentDirectory(before); }

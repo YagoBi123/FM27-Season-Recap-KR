@@ -25,6 +25,9 @@ namespace SeasonReview
         public string Message;
         public readonly List<(string Label, string Value)> Tiles = new();
         public readonly List<PanelTab> Tabs = new();
+
+        /// <summary>recap-join-v1: the part of the page that shows a section (its rows only), or null.</summary>
+        public PanelTab Section(string id) => Tabs.Select(t => t.PartOf(id)).FirstOrDefault(t => t != null);
     }
 
     internal sealed class PanelTab
@@ -40,6 +43,36 @@ namespace SeasonReview
         public int Group;
         public readonly List<PanelRow> Rows = new();
         public readonly List<PanelBlock> Blocks = new();
+        /// <summary>recap-join-v1: the sections drawn on this page, in order, each with the index of its first block
+        /// in <see cref="Blocks"/>; one entry (this page's own id at 0) for a page without joined sections.</summary>
+        public readonly List<(string Id, int FirstBlock)> Parts = new();
+
+        /// <summary>recap-join-v1: one part of the page as a tab of its own (same rows), for the part's usual layout.</summary>
+        public PanelTab Part(int index)
+        {
+            if (Parts.Count <= 1) return this;
+            var (id, first) = Parts[index];
+            int end = index + 1 < Parts.Count ? Parts[index + 1].FirstBlock : Blocks.Count;
+            var part = new PanelTab { Id = id, Label = Label, Title = Title, PagePosition = PagePosition, Group = Group };
+            // The part's own rows only, its blocks pointing into them.
+            foreach (var block in Blocks.Skip(first).Take(end - first))
+            {
+                part.Blocks.Add(block with { Start = part.Rows.Count });
+                part.Rows.AddRange(Rows.Skip(block.Start).Take(block.Count));
+            }
+            part.Parts.Add((id, 0));
+            return part;
+        }
+
+        /// <summary>recap-join-v1: the part of this page that shows a section id, or null.</summary>
+        public PanelTab PartOf(string id)
+        {
+            int at = Parts.FindIndex(p => p.Id == id);
+            return at < 0 ? null : Part(at);
+        }
+
+        /// <summary>recap-join-v1: whether a section id is shown on this page.</summary>
+        public bool Shows(string id) => Id == id || Parts.Any(p => p.Id == id);
     }
 
     internal sealed record PanelBlock(Block Source, int Start, int Count);
@@ -145,7 +178,7 @@ namespace SeasonReview
             };
             model.Tiles.AddRange(doc.Tiles);
 
-            foreach (var section in doc.Sections)
+            foreach (var section in doc.Pages)
             {
                 var key = "panel.tab." + section.Id;
                 var tab = new PanelTab
@@ -156,12 +189,19 @@ namespace SeasonReview
                     PagePosition = section.PagePosition,
                     Group = section.TabGroup,
                 };
-                foreach (var block in section.Blocks)
+                foreach (var part in doc.PageParts(section))
                 {
-                    int start = tab.Rows.Count;
-                    AddBlock(tab.Rows, block, doc.Artwork);
-                    if (start != tab.Rows.Count)
-                        tab.Blocks.Add(new PanelBlock(block, start, tab.Rows.Count - start));
+                    if (part != section && part.Blocks.Count == 0) continue;
+                    tab.Parts.Add((part.Id, tab.Blocks.Count));
+                    // recap-join-v1: a joined section starts under its own heading.
+                    var blocks = part == section ? part.Blocks : part.Blocks.Prepend(new Subheading { Text = part.Title, Key = "join." + part.Id });
+                    foreach (var block in blocks)
+                    {
+                        int start = tab.Rows.Count;
+                        AddBlock(tab.Rows, block, doc.Artwork);
+                        if (start != tab.Rows.Count)
+                            tab.Blocks.Add(new PanelBlock(block, start, tab.Rows.Count - start));
+                    }
                 }
                 model.Tabs.Add(tab);
             }
