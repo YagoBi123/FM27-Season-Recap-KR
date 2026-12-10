@@ -608,3 +608,48 @@ body.v6 .paper .pr-man .r.r9{background:#3f55e8}body.v6 .paper .pr-man .r.r8{bac
 body.v6 .paper .pr-man span{margin-top:2px;font-size:11px;font-weight:800;color:#2a241b;white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis;background:rgba(244,239,227,.85);padding:0 3px;border-radius:3px}
 body.v6 .paper .pr-man em{font-style:normal;font-size:10.5px;color:#2f4fae;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1439px){body.v6 .paper .pr-wrap{grid-template-columns:1fr}body.v6 .paper .pr-xi{display:none}}
+/* outlook-v1 (jacob 12-10 '순위표 + 우리팀시즌전망 + 목표별필요승점 위쪽에 · 밑에 최종순위예측 그래프 형식으로 크게'): 기록실 › 시즌 전망 under 6.
+   Top: 순위표 (FM 순서) | 우리 팀 시즌 전망 + 목표별 필요 승점 + 만약에 계산기 (one calculator: the picks repaint the outlook bars).
+   Below: 최종 순위 예측 = one zone bar per team | 시즌 전망 변화 + 같은 시점 페이스 + 승격 경우의 수. */
+body.v6 #view-predict .pv6row > .stack > .card { margin: 0 0 12px; min-width: 0; }
+body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); }
+@media (min-width: 1440px) {
+  body.v6 #view-predict.on > .pv6a { display: contents; }
+  body.v6 #view-predict.on > .pv6a > .stack { grid-column: 2; order: -2; min-width: 0; }
+  body.v6 #view-predict.on > .pv6b { order: 0; }
+}
+@media (max-width: 1100px) { body.v6 #view-predict .pv6b { grid-template-columns: minmax(0, 1fr); } }
+body.v6 #view-predict .pv6-me .outlook { grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 14px; }
+body.v6 #view-predict .pv6-me .dist { height: 62px; margin-top: 8px; }
+body.v6 #view-predict .pv6-me .dist span { font-size: 10px; }
+body.v6 #view-predict .pv6-me.pv6-pick { box-shadow: inset 3px 0 0 var(--acc); }
+body.v6 #view-predict .pv6-dv { font-style: normal; text-decoration: none; font-size: 11px; font-weight: 800; margin-left: 3px; }
+body.v6 #view-predict .pv6-dv.up { color: var(--good); } body.v6 #view-predict .pv6-dv.dn { color: var(--bad); }
+body.v6 #view-predict .big strong .pv6-dv { font-size: 15px; vertical-align: middle; }
+body.v6 #view-predict .ypl-wis .ypl-wi1 { display: block; }
+body.v6 #view-predict .ypl-wis .ypl-wr { padding: 4px 0; }
+body.v6 #view-predict #ypl-race:empty { display: none; }
+body.v6 #view-predict #ypl-race > * { margin: 0 0 12px; }
+body.v6 .pv6-bars .pb-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+body.v6 .pv6-bars .pb-lg span { display: inline-flex; align-items: center; gap: 5px; }
+body.v6 .pv6-bars .pb-lg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+body.v6 .pv6-bars .pb-lg em { margin-left: auto; font-style: normal; }
+body.v6 .pv6-bars .pb-r { display: grid; grid-template-columns: 24px minmax(110px, 190px) 38px 56px minmax(0, 1fr); align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 13px; }
+body.v6 .pv6-bars .pb-r.mine { background: rgba(var(--acc-rgb), .12); box-shadow: inset 3px 0 0 var(--acc); }
+body.v6 .pv6-bars .pb-r > i { font-style: normal; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+body.v6 .pv6-bars .pb-r .team { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+body.v6 .pv6-bars .pb-r .team img { width: 18px; height: 18px; object-fit: contain; flex: none; }
+body.v6 .pv6-bars .pb-r > b { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+body.v6 .pv6-bars .pb-r > small { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.v6 .pv6-bars .pb-bar { display: flex; height: 20px; border-radius: 5px; overflow: hidden; background: var(--soft); }
+body.v6 .pv6-bars .pb-bar s { display: block; height: 100%; text-decoration: none; color: var(--on-acc); font-size: 11px; font-weight: 800; line-height: 20px; padding-left: 6px; white-space: nowrap; overflow: hidden; }
+body.v6 .pv6-bars .pb-bar s.pb-mid { background: transparent; padding: 0; }
+body.v6 .pv6-bars .pb-bar s.zf-down { text-align: right; padding: 0 6px 0 0; }
+body.v6 #view-predict .pv6-me .zb { grid-template-columns: 170px minmax(0, 1fr) 84px; }
+body.v6 #view-predict .pv6-me .zb b, body.v6 #view-predict .pv6-me .big strong { white-space: nowrap; }
+@media (max-width: 1439px) {
+  body.v6 #view-predict .pv6a { grid-template-columns: minmax(0, 1fr); }
+  body.v6 #view-predict .pv6a > .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
+  body.v6 #view-predict .pv6a > .stack > .pv6-me { grid-row: span 2; }
+}
+@media (max-width: 1100px) { body.v6 #view-predict .pv6a > .stack { grid-template-columns: minmax(0, 1fr); } }

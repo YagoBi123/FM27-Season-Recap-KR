@@ -195,7 +195,7 @@
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
     var W = Math.round(window.innerWidth / 40), memo = state.balMemo || (state.balMemo = {});
     [].forEach.call(v.querySelectorAll('.cols'), function (cols, ci) {
-      if (/\b(eq|diarycols|predtop)\b/.test(cols.className)) return;
+      if (/\b(eq|diarycols|predtop|pv6row)\b/.test(cols.className)) return;
       var stacks = [].filter.call(cols.querySelectorAll('.stack'), function (st) { return st.closest('.cols') === cols; });
       if (stacks.length < 2) return;
       // undo our own stretching first, so the heights below are the cards' own
@@ -2212,7 +2212,7 @@
     var maxO = []; try { maxO = (getSim(d) || []).filter(function (x) { return !x.mine && x.points != null; }).map(function (x) { return x.points + 3 * (x.left || 0); }).sort(function (a, b) { return b - a; }); } catch (e) { maxO = []; }
     return '<div class="card"><h3>목표별 필요 승점<small>시뮬레이션 평균 커트라인 · 남은 ' + left + '경기</small></h3><div class="tg">' + targets.map(function (t) {
       if (maxO.length > t[1] && have > maxO[t[1]]) return '<div class="tgr done"><span>' + esc(t[0]) + '</span><b>' + have + '점</b><em>확정</em><small>남은 경기와 상관없이 확보</small></div>';
-      var line = Math.round(me.cutoffs[t[1]]), need = Math.max(0, line - have), per = left ? need / left : 0;
+      var line = Math.ceil(me.cutoffs[t[1]]), need = Math.max(0, line - have), per = left ? need / left : 0;
       var cls = need === 0 ? 'done' : per > 2.4 || need > left * 3 ? 'hard' : per > 1.8 ? 'mid' : 'ok';
       var say = need === 0 ? '지금 승점으로 충분' : need > left * 3 ? '남은 경기를 다 이겨도 어려워요' : '경기당 ' + num(per, 2) + '점 (' + Math.ceil(need / 3) + '승 정도)';
       return '<div class="tgr ' + cls + '"><span>' + esc(t[0]) + '</span><b>' + line + '점</b><em>' + (need ? '+' + need + '점 필요' : '확보 페이스') + '</em><small>' + say + '</small></div>';
@@ -2342,6 +2342,39 @@
     return '<div class="card"><h3>📊 순위별 확률표<small>' + simLabel() + ' 시뮬레이션 · "이내"는 그 순위 이상으로 마칠 확률</small></h3><div class="pt-chips">' + chips.map(function (c) { return '<div><span>' + c[0] + '</span><b>' + (worst && c[2] && worst <= c[2] ? '확정' : pct(c[1])) + '</b></div>'; }).join('') + '</div>'
       + '<table class="ptable"><thead><tr><th>최종 순위</th><th></th><th class="r">확률</th><th class="r">이내</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
+  // outlook-v1 (jacob 12-10 '순위표 + 우리팀시즌전망 + 목표별필요승점 위쪽에'): 우리 팀 시즌 전망 body; under 6 the 만약에 계산기 repaints it
+  // with the picked results (B = before the picks → ▲▼ beside each number), so the page has one set of outlook bars, not two.
+  function predMeBody(d, me, B) {
+    var zonesSeen = {}; (d.table || []).forEach(function (r) { if (r.zone) zonesSeen[r.zone] = 1; });
+    var zoneKeys = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', 'down'].filter(function (z) { return zonesSeen[z]; });
+    var cuts = zoneCuts((d.table || []).map(function (r) { return r.zone || ''; }));
+    var dv = function (now, was, lowGood) { if (!B || was == null || now == null) return ''; var x = Math.round((now - was) * 100); if (!x) return ''; var good = lowGood ? x < 0 : x > 0; return ' <em class="pv6-dv ' + (good ? 'up' : 'dn') + '">' + (x > 0 ? '▲' : '▼') + Math.abs(x) + '</em>'; };
+    var rk = B && B.likely !== me.likely ? ' <u class="pv6-dv ' + (me.likely < B.likely ? 'up' : 'dn') + '">' + (me.likely < B.likely ? '▲' : '▼') + Math.abs(me.likely - B.likely) + '</u>' : '';
+    return '<div class="outlook"><div class="big"><span>' + (B ? '고른 결과면' : '가장 유력한 순위') + '</span><strong>' + me.likely + '위' + rk + '</strong><em>예상 승점 ' + num(me.exp, 0) + '점' + (B && B.exp != null ? ' (전 ' + num(B.exp, 0) + ')' : '') + ' · 지금 ' + (me.pos || '–') + '위</em></div><div class="zbars">'
+      + zoneKeys.map(function (z) { var p = me.zones[z] || 0, won = zoneIsSure(d, z, cuts); return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + (won ? 100 : Math.round(p * 100)) + '%"></i></div><b>' + (won ? '확정' : pct(p) + dv(p, B && B.zones ? B.zones[z] : null, z === 'down')) + '</b></div>'; }).join('')
+      + (d.media ? '<div class="zb media"><span>📰 시즌 전 언론 예상</span><div></div><b>' + d.media + '위</b></div>' : '') + '</div></div>'
+      + '<div class="dist" title="순위별 확률 · 색은 그 순위의 진출·강등 구역">' + me.probs.map(function (p, i) { var h = Math.max(2, Math.round(p / Math.max.apply(null, me.probs.concat([0.0001])) * 64)); return '<div title="' + (i + 1) + '위 ' + pct(p) + '"><i class="' + ((d.table[i] || {}).zone ? 'zf-' + d.table[i].zone : 'zf-none') + '" style="height:' + h + 'px"></i><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>';
+  }
+  // called by mod-plus (만약에 계산기) after a pick: R = with the picks, B = before (null = no picks → the page's own numbers)
+  function Y6plus() { return window.YG && window.YG.mods && window.YG.mods.plus && window.YG.mods.plus.wiSync ? window.YG.mods.plus : null; }
+  function predMeSync(R, B) { var b = $('pv6me'), d = state.data; if (!b || !d || !R) return; try { var h = predMeBody(d, R, B); if (b._h !== h) { b.innerHTML = h; b._h = h; } b.parentNode.classList.toggle('pv6-pick', !!B); } catch (e) { } }
+  // outlook-v1: 최종 순위 예측 as one bar per team (jacob '예전처럼 그래프 형식으로 크게'): how often the team ends in each zone, left = the top zone
+  function predBars(d, sim, zoneKeys, cuts) {
+    var up = zoneKeys.filter(function (z) { return z !== 'down'; }).sort(function (a, b) { return (cuts[a] ? cuts[a].to : 99) - (cuts[b] ? cuts[b].to : 99); });
+    var sh = { champion: '우승', up: '승격', europe: '유럽', europe2: '유럽', europe3: '유럽', playoff: 'PO', down: '강등' };
+    var lab = function (z) { return sh[z] || zoneLabel(z); };
+    var legend = '<div class="pb-lg">' + up.concat(zoneKeys.indexOf('down') >= 0 ? ['down'] : []).map(function (z) { return '<span><i class="zf-' + z + '"></i>' + zoneHead(z, cuts[z]).replace(/<small>/, ' <small>') + '</span>'; }).join('') + '<span><i class="zf-none"></i>중위</span><em>굵은 숫자 = 예상 승점</em></div>';
+    var rows = sim.map(function (r, i) {
+      var prev = 0, seg = '';
+      up.forEach(function (z) { var p = Math.max(prev, r.zones[z] || 0), w = p - prev; prev = p; if (w >= 0.005) seg += '<s class="zf-' + z + '" style="width:' + (w * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · ' + lab(z) + ' ' + pct(w) + '">' + (w >= 0.1 ? lab(z) + ' ' + pct(w) : '') + '</s>'; });
+      var dn = r.zones.down || 0, mid = Math.max(0, 1 - prev - dn);
+      seg += '<s class="pb-mid" style="width:' + (mid * 100).toFixed(1) + '%"></s>';
+      if (dn >= 0.005) seg += '<s class="zf-down" style="width:' + (dn * 100).toFixed(1) + '%" title="' + esc(r.team) + ' · 강등 ' + pct(dn) + '">' + (dn >= 0.1 ? '강등 ' + pct(dn) : '') + '</s>';
+      return '<div class="pb-r' + (r.mine ? ' mine' : '') + '"><i>' + (i + 1) + '</i><span class="team">' + (r.logo != null ? '<img src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + esc(r.team) + '</span><b>' + num(r.exp, 0) + '</b><small>지금 ' + (r.points == null ? '–' : r.points) + '</small><div class="pb-bar">' + seg + '</div></div>';
+    }).join('');
+    return '<div class="card pred-final pv6-bars"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 막대 = 그 팀이 어느 구역에서 끝날 확률</small></h3>' + legend + '<div class="pb">' + rows + '</div>'
+      + '<p class="note">각 팀의 득점·실점 페이스로 계산해요. 시즌 초반엔 리그 평균 쪽으로 보정하고, 실제 남은 대진표·부상·이적은 반영하지 않아요. 칸마다 숫자는 데이터 랩 › 리그 레이스 › 확률표에 있어요.</p></div>';
+  }
   function renderPredict(d) {
     var v = $('view-predict');
     var sim = getSim(d);
@@ -2361,15 +2394,12 @@
     var zonesSeen = {}; (d.table || []).forEach(function (r) { if (r.zone) zonesSeen[r.zone] = 1; });
     var zoneKeys = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', 'down'].filter(function (z) { return zonesSeen[z]; });
     var cuts = zoneCuts((d.table || []).map(function (r) { return r.zone || ''; }));
-    var meCard = '<div class="card"><h3>우리 팀 시즌 전망<small>남은 시즌 ' + simLabel() + ' 시뮬레이션</small></h3>';
+    var pv6 = v6On();
+    var meCard = '<div class="card' + (pv6 ? ' pv6-me' : '') + '"><h3>우리 팀 시즌 전망<small>남은 시즌 ' + simLabel() + ' 시뮬레이션' + (pv6 ? ' · 아래 만약에 계산기에서 고르면 여기 막대가 바로 바뀌어요' : '') + '</small></h3>';
     if (me) {
-      meCard += '<div class="outlook"><div class="big"><span>가장 유력한 순위</span><strong>' + me.likely + '위</strong><em>예상 승점 ' + num(me.exp, 0) + '점 · 지금 ' + (me.pos || '–') + '위</em></div><div class="zbars">'
-        + zoneKeys.map(function (z) { var p = me.zones[z] || 0, won = zoneIsSure(d, z, cuts); return '<div class="zb"><span><i class="z-' + z + '"></i>' + zoneHead(z, cuts[z]) + '</span><div class="bar"><i class="zf-' + z + '" style="width:' + (won ? 100 : Math.round(p * 100)) + '%"></i></div><b>' + (won ? '확정' : pct(p)) + '</b></div>'; }).join('')
-        + (d.media ? '<div class="zb media"><span>📰 시즌 전 언론 예상</span><div></div><b>' + d.media + '위</b></div>' : '') + '</div></div>'
-        + '<div class="dist">' + me.probs.map(function (p, i) { var h = Math.max(2, Math.round(p / Math.max.apply(null, me.probs.concat([0.0001])) * 64)); return '<div title="' + (i + 1) + '위 ' + pct(p) + '"><i class="' + ((d.table[i] || {}).zone ? 'zf-' + d.table[i].zone : 'zf-none') + '" style="height:' + h + 'px"></i><span>' + (i + 1) + '</span></div>'; }).join('') + '</div>'
-        + '<p class="note">막대: 순위별 확률. 색은 그 순위의 진출·강등 구역이에요.</p>';
+      meCard += pv6 ? '<div id="pv6me">' + predMeBody(d, me, null) + '</div>' : predMeBody(d, me, null) + '<p class="note">막대: 순위별 확률. 색은 그 순위의 진출·강등 구역이에요.</p>';
     } else meCard += '<p class="empty">순위표에서 우리 팀을 찾지 못했어요.</p>';
-    var pv6 = v6On();   // dup-v1 (P1/P2): under 6 the 순위별 확률표 (same numbers as the bars + histogram above) and the 걸린 것 · 이후 일정 (매치센터 다음 경기) stay out
+    // dup-v1 (P1/P2): under 6 the 순위별 확률표 (same numbers as the bars + histogram above) and the 걸린 것 · 이후 일정 (매치센터 다음 경기) stay out
     var outlookSide = meCard + '</div>' + (pv6 ? '' : safeCard(function () { return probTableCard(d, me); }));
 
     var n = sim.length, head = '<tr><th>#</th><th>팀</th><th class="r">승점</th><th class="r">예상</th>' + zoneKeys.map(function (z) { return '<th class="r zh">' + zoneHead(z, cuts[z]) + '</th>'; }).join('')
@@ -2384,6 +2414,16 @@
     var finalCard = '<div class="card pred-final"><h3>최종 순위 예측<small>남은 경기를 ' + simLabel() + ' 시뮬레이션 · 칸 안 숫자는 10% 이상</small></h3><div style="overflow:auto"><table class="predict"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
       + '<p class="note">각 팀의 득점·실점 페이스로 계산해요. 시즌 초반엔 리그 평균 쪽으로 보정하고, 실제 남은 대진표·부상·이적은 반영하지 않아요.</p></div>';
     // Top: our outlook beside the full finishing table. Below: the next match beside targets and trends.
+    // outlook-v1 (6.0.0): under 6 = top 순위표 (FM 순서, placed by mod-rooms) | 우리 팀 시즌 전망 + 목표별 필요 승점 + 만약에 계산기;
+    // below 최종 순위 예측 bars | 시즌 전망 변화 + 같은 시점 페이스 + 승격 경우의 수; then 기여 승점
+    if (pv6) {
+      html = '<div class="cols pv6row pv6a"><div class="stack">' + outlookSide + targetsCard(d, me, cuts) + modPiece('plus', 'whatif', [d, 1]) + '</div></div>'
+        + '<div class="cols pv6row pv6b"><div class="stack">' + safeCard(function () { return predBars(d, sim, zoneKeys, cuts); }) + '</div><div class="stack">' + modPiece('insight', 'outlook', [d]) + modPiece('deep', 'pace', [d]) + '<div id="ypl-race"></div></div></div>'
+        + '<div style="margin-top:14px">' + modPiece('mlb', 'season', [d]) + '</div>';
+      setView(v, html);
+      try { if (Y6plus()) Y6plus().wiSync(); } catch (e) { }
+      return;
+    }
     html = '<div class="cols predtop"><div class="stack">' + outlookSide + targetsCard(d, me, cuts) + '</div><div class="stack">' + finalCard + '</div></div>'
       + '<div style="margin-top:14px">' + modPiece('plus', 'whatif', [d]) + '</div>'   // plus-v1: 만약에 계산기 · 다음 리그 경기 결과를 골라 보기
       + (pv6 ? '<div class="cols" style="margin-top:14px"><div class="stack">' + modPiece('insight', 'outlook', [d]) + '</div><div class="stack">' + modPiece('deep', 'pace', [d]) + '</div></div>'
@@ -23318,7 +23358,7 @@
   window.YG_LG = function () { return { byList: byList, gnList: gnList, pastOf: pastOf, pastSea: pastSea, lgAll: lgAll, lgId: lgId, dkLedgerTick: dkLedgerTick, dkVerdict: dkVerdict, gnMoney: gnMoney, moneyRaw: moneyRaw, tfNet: tfNet, compSet: compSet, faceHtml: faceHtml, youthFace: youthFace, clubLogo: clubLogo, seasonSortKey: seasonSortKey, scModel: scModel, scId: scId, careerKey: careerKey, loadJson: loadJson, saveJson: saveJson, esc: esc, num: num, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, state: state, openPlayer: function (n) { state.player = n; openPlayer(n); } }; };
   window.YG_LB = function () { return { labPlayers: labPlayers, LAB_M: LAB_M, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, md: md, ymd: ymd, cleanName: cleanName, lastName: lastName, posName: posName, faceHtml: faceHtml, state: state, toast: toast }; };
   // next major: helpers for mod-insight.js (시즌 전망 · 부상 일지 · 포메이션별 · 지난 호 · 상대 페이지 · 주급 지도 · 상황별)
-  window.YG_IN = function () { return { oddsHistory: oddsHistory, whatIf: whatIf, zoneLabel: zoneLabel, zoneColors: zoneColors, pctText: pctText, simulate: simulate, getSim: getSim, matchLogKey: matchLogKey, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, clubLogo: clubLogo, cleanName: cleanName, lastName: lastName, state: state }; };
+  window.YG_IN = function () { return { predMeSync: predMeSync, oddsHistory: oddsHistory, whatIf: whatIf, zoneLabel: zoneLabel, zoneColors: zoneColors, pctText: pctText, simulate: simulate, getSim: getSim, matchLogKey: matchLogKey, mcStore: mcStore, isFriendlyComp: isFriendlyComp, careerKey: careerKey, loadJson: loadJson, esc: esc, num: num, ymd: ymd, clubLogo: clubLogo, cleanName: cleanName, lastName: lastName, state: state }; };
   window.YG_CT = function () { return { ctAll: ctAll, ctKey: ctKey, lgAll: lgAll, lgTier: lgTier, LG_TIERS: LG_TIERS, lgId: lgId, lgStore: lgStore, pastOf: pastOf, pastSea: pastSea, cardsAll: cardsAll, CARD_T: CARD_T, votesAll: votesAll, dkLedgerKey: dkLedgerKey, mcStore: mcStore, moneyRaw: moneyRaw, rtChip: rtChip, compPic: compPic, lgFace: lgFace, seasonSortKey: seasonSortKey, tenYear: tenYear, lfSeasonOf: lfSeasonOf, ymd: ymd, num: num, esc: esc, cleanName: cleanName, lastName: lastName, clubLogo: clubLogo, faceHtml: faceHtml, state: state, loadJson: loadJson }; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-inopp]') : null; if (!b || !state.data) return;
