@@ -672,3 +672,15 @@ body.v6 #view-predict .pv6-me .zb b, body.v6 #view-predict .pv6-me .big strong {
 .lf-t em { font-style: normal; } .lf-t em.up { color: var(--ok); } .lf-t em.dn { color: var(--bad); }
 .lf-b i { max-height: calc(100% - 18px); }
 .lf-t b small { display: inline; text-transform: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+/* home-right-v1 (tidy-1210 S1 · P1-1): 이주의 팀 = one folded line; 이정표 4 rows + '+N개 더' */
+body.v6 .tw-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 2px 0; font-size: 13px; }
+body.v6 .tw-fold > summary::-webkit-details-marker { display: none; }
+body.v6 .tw-fold > summary b { font-weight: 800; white-space: nowrap; }
+body.v6 .tw-fold > summary span { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.v6 .tw-fold > summary em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
+body.v6 .tw-fold[open] > summary em { visibility: hidden; }
+body.v6 .tw-fold[open] > summary { margin-bottom: 8px; }
+body.v6 .tw-fold > .srv-more { margin-top: 8px; }
+body.v6 .miles-card .cd-x { margin-top: 4px; }
+body.v6 .miles-card .cd-x > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 4px 0; }
+body.v6 .miles-card .cd-x > summary small { margin-left: 6px; }
