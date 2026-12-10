@@ -22,7 +22,7 @@
     + '.scu-who{display:flex;align-items:center;gap:8px;min-width:0}.scu-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.scu-who small{display:block;color:var(--muted);font-size:12px;white-space:nowrap}'
     + '.scu-why{font-size:12px;color:var(--muted);line-height:1.45}.scu-mo{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.scu-act{white-space:nowrap;text-align:right}'
     + '.scu-act button{font:inherit;font-size:12px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;margin-left:4px}'
-    + '.scu-note{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}'
+    + '.scu-note{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}.scu-t tr.scu-div td{font-size:12px;color:var(--muted);padding:8px 8px 4px;border-bottom:1px solid var(--line);font-weight:600}'
     + '.scl-lane{display:grid;grid-template-columns:132px repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}'
     + '.scl-sp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;background:var(--soft);min-width:0}.scl-sp b{display:block;font-size:14px}.scl-sp small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.scl-sp i{font-style:normal;font-weight:700}.scl-sp i.bad{color:var(--uic1_15_1, #ff8a8f)}.scl-sp i.warn{color:var(--uic3_17_1, #f5c84b)}.scl-sp i.good{color:var(--uic5_14_1, #3fbf7f)}'
@@ -35,7 +35,7 @@
     + '.scl-bare{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:12.5px;color:var(--muted)}.scl-bare button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.scl-bare button.bad{border-color:var(--uic1_15_1, #ff8a8f)}.scl-bare button.warn{border-color:var(--uic3_17_1, #f5c84b)}'
     + '.scl-vw{margin-left:auto;font-size:12px}.scl-more{font-size:12px;color:var(--muted);margin:-2px 0 8px 140px}'
     + 'html[data-theme="light"] .scu-pc.hi,html[data-theme="light"] .scl-sp i.good{color:var(--uic5_9_1, #17643c)}html[data-theme="light"] .scu-pc.mid,html[data-theme="light"] .scl-sp i.warn,html[data-theme="light"] .scl-c.pb .rk{color:var(--uic3_9_1, #7a5a00)}html[data-theme="light"] .scl-sp i.bad{color:var(--uic1_9_2, #a3241a)}'
-    + '@container (max-width:900px){.scl-lane{grid-template-columns:110px repeat(2,minmax(0,1fr))}.scl-lane>:nth-child(4){display:none}}';
+    + '.scl-c .rk{display:block;line-height:16px;height:16px}';
   function css() { if (document.getElementById('scup-css')) return; var s = document.createElement('style'); s.id = 'scup-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
   var S0 = Y.state;
@@ -51,7 +51,7 @@
   function statSim(M, g, a, b) {
     if ((a.minutes || 0) < 450 || (b.minutes || 0) < 450) return null;
     var ks = STAT[g] || [], n = 0, diff = 0, near = [];
-    ks.forEach(function (k) { var P = pct(M, g, k), pa = P(a[k]), pb = P(b[k]); if (pa == null || pb == null) return; n++; var dd = Math.abs(pa - pb); diff += dd; if (dd <= 12 && b[k] > 0) near.push([k, b[k]]); });
+    ks.forEach(function (k) { var P = pct(M, g, k), pa = P(a[k]), pb = P(b[k]); if (pa == null || pb == null) return; n++; var dd = Math.abs(pa - pb); diff += dd; if (dd <= 12 && Math.round(b[k] * 100) / 100 !== 0) near.push([k, b[k]]); });
     return n >= 2 ? { sim: Math.max(0, 100 - diff / n * 1.6), near: near } : null;
   }
   function fmtStat(k, v) { return STATN[k] + ' ' + (/p$|aer/.test(k) ? Math.round(v) + '%' : num(Math.round(v * 100) / 100)); }
@@ -65,7 +65,7 @@
       var why = [];
       if (a && a.g && a.g.tools) { var mt = {}; ((G.grades(d, M, subj, g) || {}).tools || []).forEach(function (t) { mt[t.k] = t; }); a.g.tools.filter(function (t) { return mt[t.k] && Math.abs(mt[t.k].now - t.now) <= 5 && t.now >= 50; }).sort(function (p, q) { return q.now - p.now; }).slice(0, 2).forEach(function (t) { why.push((t.name || t.k) + ' ' + t.now); }); }
       if (s && s.near.length) why.push(fmtStat(s.near[0][0], s.near[0][1]));
-      if (!why.length) why.push(a ? '능력치 모양이 전체적으로 비슷' : '기록 모양이 전체적으로 비슷');
+      if (!why.length && sim >= 65) why.push(a ? '능력치 모양이 전체적으로 비슷' : '기록 모양이 전체적으로 비슷');   // Fable FIX-1: the words never contradict the number
       out.push({ x: x, sim: Math.round(sim), kind: a && s ? 'both' : a ? 'attr' : 'stat', why: why });
     });
     return out.sort(function (p, q) { return q.sim - p.sim; });
@@ -82,34 +82,36 @@
     if (!subj) { subj = SB.mine.filter(function (x) { return SB.sell.indexOf(x.name) >= 0; })[0] || SB.mine[0]; }
     if (!subj) return '<div class="card"><h3>🧬 닮은 선수 찾기</h3><p class="scu-note">우리 선수 정보가 아직 없어요. FM에서 선수단 화면을 한 번 열면 채워져요.</p></div>';
     if (!Y.mods.grade) { Y.loadMod('grade', function () { try { if (S0.view === 'scout') Y.renderScout(S0.data); } catch (e) { } }); }
-    var g = groupOf(d, subj), L = simList(d, M, subj, g), more = S0.scMore, shown = L.slice(0, more ? 20 : 8);
+    // Fable FIX-1: under 40% is not 'alike' at all (left out); 40–64% go under '덜 닮은 후보'
+    var g = groupOf(d, subj), L0 = simList(d, M, subj, g), L = L0.filter(function (r) { return r.sim >= 40; }), hiN = L.filter(function (r) { return r.sim >= 65; }).length, more = S0.scMore, shown = L.slice(0, more ? 20 : 8);
     var opt = function (x, tag) { return '<option value="' + esc(x.key) + '"' + (x.key === subj.key ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(GKO[groupOf(d, x)] || '') + (tag ? ' · ' + tag : '') + '</option>'; };
     var sel = '<select data-scsim aria-label="닮은 선수를 찾을 선수"><optgroup label="우리 선수">' + SB.mine.map(function (x) { return opt(x, SB.sell.indexOf(x.name) >= 0 ? '📈 팔 때' : ''); }).join('') + '</optgroup>'
       + (SB.board.length ? '<optgroup label="📋 영입 보드">' + SB.board.map(function (x) { return opt(x, ''); }).join('') + '</optgroup>' : '') + '</select>';
-    var rows = shown.map(function (r) {
+    var rows = shown.map(function (r, i) {
       var x = r.x, b = grade(d, x), pc = r.sim >= 80 ? 'hi' : r.sim >= 65 ? 'mid' : '';
-      return '<tr data-scp="' + esc(x.key) + '"><td class="scu-pc ' + pc + '">' + r.sim + '%</td><td><div class="scu-who">' + Y.scFace(x, 'face') + '<span><b>' + esc(x.name) + '</b><small>' + Y.scSub(x) + '</small></span></div></td>'
+      return (i === hiN && hiN > 0 && r.sim < 65 ? '<tr class="scu-div"><td colspan="6">덜 닮은 후보 · 스타일이 일부만 비슷해요</td></tr>' : '') + '<tr data-scp="' + esc(x.key) + '"><td class="scu-pc ' + pc + '">' + r.sim + '%</td><td><div class="scu-who">' + Y.scFace(x, 'face') + '<span><b>' + esc(x.name) + '</b><small>' + Y.scSub(x) + '</small></span></div></td>'
         + '<td>' + (b ? gradeHtml(b.ev.total, x) : '<span class="scu-why">–</span>') + '</td><td class="scu-mo">' + esc(Y.scMoneyText(x)) + '</td>'
         + '<td class="scu-why">' + esc(r.why.join(' · ') || '') + (r.kind === 'stat' ? (r.why.length ? ' · ' : '') + '기록만 닮음 (능력치 미확인)' : r.kind === 'attr' ? (r.why.length ? ' · ' : '') + '능력치로만 비교' : '') + '</td>'
         + '<td class="scu-act"><button type="button" data-scsimcmp="' + esc(x.key) + '" title="⚖️ 선수 비교에 넣기">⚖️</button><button type="button" data-scsimbd="' + esc(x.key) + '" title="📋 영입 보드에 넣기">📋</button></td></tr>';
     }).join('');
-    return '<div class="card scu"><h3>🧬 닮은 선수 찾기<small>' + esc(GKO[g] || g) + ' · 후보 ' + L.length + '명 중 닮은 순</small></h3>'
+    return '<div class="card scu"><h3>🧬 닮은 선수 찾기<small>' + esc(GKO[g] || g) + ' · 후보 ' + L0.length + '명 중 40% 넘게 닮은 ' + L.length + '명</small></h3>'
       + '<div class="scu-subj"><div class="sc-ctl">' + sel + '</div><span class="muted">' + (subj.mine ? '이 선수를 대신할 · 비슷한 스타일의 후보' : '이 후보와 비슷한 다른 후보 (플랜 B 찾기)') + '</span></div>'
+      + (L0.length && !hiN ? '<p class="scu-note" style="margin:0 0 6px">많이 닮은 후보(65% 이상)가 아직 없어요 · FM에서 같은 포지션으로 선수 검색을 하면 후보가 늘어요</p>' : '')
       + (L.length ? '<table class="scu-t"><tr><th>닮음</th><th>후보</th><th>등급</th><th style="text-align:right">몸값</th><th>어디가 닮았나</th><th></th></tr>' + rows + '</table>'
         + (L.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (Math.min(20, L.length) - 8) + '명)') + '</button>' : '')
-        : '<p class="scu-note">이 자리 후보 중에 비교할 능력치나 기록이 있는 선수가 아직 없어요. FM에서 같은 포지션으로 선수 검색을 하거나 스카우트를 보내 보세요.</p>')
+        : L0.length ? '' : '<p class="scu-note">이 자리 후보 중에 비교할 능력치나 기록이 있는 선수가 아직 없어요. FM에서 같은 포지션으로 선수 검색을 하거나 스카우트를 보내 보세요.</p>')
       + '<p class="scu-note">닮음 = 20–80 도구 모양(보이는 능력치) 60% + 이 포지션 90분당 기록 모양 40% · 실력 높낮이보다 <b>스타일</b>이 비슷한 순 · 등급은 🎯 추천과 같은 계산 · 숨은 능력치는 안 써요</p></div>';
   }
 
   // ── S2 📋 자리별 1·2·3순위 ──
+  // the spot a board man stands in: his best 🎯 spot, else the first spot of his position group (one rule for drawing and ▲)
+  function laneOf(pl, k, BS, slots) { var b = BS[k]; if (b) return b.slot; if (!pl) return null; var s = slots.filter(function (s) { return (pl.groups || []).indexOf(s.group) >= 0; })[0]; return s ? s.k : null; }
   function lanes(d, M, S) {
     var B = S.board || {}, by = {}; (M.pool || M.list || []).forEach(function (x) { by[x.key] = x; });
     var act = Object.keys(B).filter(function (k) { var st = B[k].st; return st !== 'done' && st !== 'drop'; });
     var slots = Y.scSlots(d) || [], BS = Y.scBest ? Y.scBest(d, 'now') : {}, lv = { bad: 0, warn: 1, good: 2 };
     var lane = {}, other = [];
-    act.forEach(function (k) { var pl = by[k], b = BS[k], sk = b ? b.slot : null;
-      if (!sk && pl) { var s = slots.filter(function (s) { return (pl.groups || []).indexOf(s.group) >= 0; })[0]; sk = s ? s.k : null; }
-      if (sk) (lane[sk] = lane[sk] || []).push(k); else other.push(k); });
+    act.forEach(function (k) { var sk = laneOf(by[k], k, BS, slots); if (sk) (lane[sk] = lane[sk] || []).push(k); else other.push(k); });
     var order = slots.slice().sort(function (a, b) { return (lv[a.lv] != null ? lv[a.lv] : 1) - (lv[b.lv] != null ? lv[b.lv] : 1) || a.score - b.score; });
     var STG = {}; (Y.SC_STAGES || []).forEach(function (s) { STG[s[0]] = s[2] + ' ' + s[1].replace(/ 중$/, ''); });
     var sortK = function (ks) { return ks.slice().sort(function (a, b) { var oa = B[a].ord, ob = B[b].ord; if (oa != null || ob != null) return (oa == null ? 99 : oa) - (ob == null ? 99 : ob);
@@ -148,7 +150,8 @@
     if ((k = b.getAttribute('data-scsimcmp'))) { var c = (S0.scCmp || []).filter(function (x) { return x !== k; }); c.push(k); S0.scCmp = c.slice(-4); S0.scTab = 'cmp'; again(); return; }
     if ((k = b.getAttribute('data-scsimbd'))) { var M = Y.scModel(d), pl = (M.all || []).filter(function (x) { return x.key === k; })[0]; if (pl && !S.board[k]) { S.board[k] = { st: 'watch', name: pl.name, t: d.gameDate }; Y.scSave(d, S); S0.scS = S; } try { Y.toast('📋', '영입 보드에 넣었어요', pl ? pl.name : '', 'info'); } catch (e2) { } again(); return; }
     if ((k = b.getAttribute('data-sclup'))) { var sk = b.getAttribute('data-sk'), M2 = Y.scModel(d), BS = Y.scBest ? Y.scBest(d, 'now') : {};
-      var ks = Object.keys(S.board).filter(function (x) { var s = S.board[x]; return s.st !== 'done' && s.st !== 'drop' && ((BS[x] && BS[x].slot) || '') === (sk === 'other' ? '' : sk); });
+      var by2 = {}; (M2.pool || M2.list || []).forEach(function (x) { by2[x.key] = x; }); var SL2 = Y.scSlots(d) || [];
+      var ks = Object.keys(S.board).filter(function (x) { var s = S.board[x]; return s.st !== 'done' && s.st !== 'drop' && (laneOf(by2[x], x, BS, SL2) || '') === (sk === 'other' ? '' : sk); });
       var cur = lanesOrder(S.board, ks, BS), i = cur.indexOf(k); if (i > 0) { cur.splice(i, 1); cur.splice(i - 1, 0, k); cur.forEach(function (x, j) { S.board[x].ord = j; }); Y.scSave(d, S); S0.scS = S; } void M2; again(); return; }
     if ((k = b.getAttribute('data-sclgo'))) { S0.scSlot = k; S0.scTab = 'rank'; S0.scPurpose = 'now'; again(); window.scrollTo(0, 0); return; }
     if ((k = b.getAttribute('data-sclview'))) { S0.scBoardView = k; again(); }

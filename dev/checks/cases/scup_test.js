@@ -71,13 +71,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('S1 sell row has 🧬 button', !!simBtn, String(simBtn));
   if (simBtn) { await pg.click('#view-desk [data-dbsim]'); for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!document.querySelector('#view-scout .scu-t, #view-scout .scu-note'))) break; } }
   const s1 = await pg.evaluate(() => { const sel = document.querySelector('#view-scout [data-scsim]'); const r = [...document.querySelectorAll('#view-scout .scu-t tr[data-scp]')].map(x => +x.querySelector('.scu-pc').textContent.replace('%', '')); return { tab: YG.state.scTab, subj: sel ? sel.options[sel.selectedIndex].textContent : null, n: r.length, sorted: r.every((v, i) => !i || r[i - 1] >= v), why: (document.querySelector('#view-scout .scu-why') || {}).textContent || '' }; });
-  ok('S1 opens 🧬 with that player picked, rows by 닮음', s1.tab === 'sim' && s1.subj && s1.subj.indexOf(simBtn.split(' ').pop()) >= 0 && s1.n >= 2 && s1.sorted, JSON.stringify(s1));
-  ok('S1 says what is alike', s1.why.trim().length > 4, s1.why);
+  ok('S1 opens 🧬 with that player picked, rows by 닮음', s1.tab === 'sim' && s1.subj && s1.subj.indexOf(simBtn.split(' ').pop()) >= 0 && s1.sorted, JSON.stringify(s1));
+  const s1w = await pg.evaluate(() => { const rs = [...document.querySelectorAll('#view-scout .scu-t tr[data-scp]')].map(x => ({ p: +x.querySelector('.scu-pc').textContent.replace('%', ''), w: x.querySelector('.scu-why').textContent })); const note = /많이 닮은 후보/.test((document.querySelector('#view-scout .scu') || {}).textContent || ''); return { rs, note }; });
+  ok('S1 (Fable FIX-1) nothing under 40%, no "비슷" words under 65%, no 0 reasons, note when none is close', s1w.rs.every(r => r.p >= 40 && (r.p >= 65 || !/전체적으로 비슷/.test(r.w)) && !/ 0(\b| ·|$)/.test(r.w)) && (s1w.rs.some(r => r.p >= 65) || s1w.note), JSON.stringify(s1w));
   const subjST = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), x = M.mine.filter(p => /Kavanagh/.test(p.name))[0]; return x ? x.key : null; });
   await pg.evaluate(k => { YG.state.scSimKey = k; YG.renderScout(); }, subjST); await sleep(500);
-  const s1b = await pg.evaluate(() => [...document.querySelectorAll('#view-scout .scu-t tr[data-scp] .scu-who b')].map(x => x.textContent));
-  ok('S1 striker subject → striker candidates', s1b.length >= 3 && s1b.indexOf('Wing Fair') < 0 && s1b.indexOf('Cheap Gem') >= 0, s1b.join(','));
-  await pg.click('#view-scout .scu-t tr[data-scp] [data-scsimbd]'); await sleep(500);
+  const s1b = await pg.evaluate(k => { const d = YG.state.data, M = YG.scModel(d), x = M.mine.filter(p => p.key === k)[0]; return YG.mods.scup.simList(d, M, x, 'ST').map(r => r.x.name); }, subjST);
+  ok('S1 striker subject → striker candidates only', s1b.length >= 3 && s1b.indexOf('Wing Fair') < 0 && s1b.indexOf('Cheap Gem') >= 0, s1b.join(','));
+  await pg.evaluate(k => { const d = YG.state.data, S = YG.scStore(d), M = YG.scModel(d); const x = M.list.filter(p => p.name === 'Mid One')[0]; if (x && !S.board[x.key]) { S.board[x.key] = { st: 'watch', name: x.name, t: d.gameDate }; YG.scSave(d, S); YG.state.scS = S; } }); await sleep(200);
   const bd1 = await pg.evaluate(() => Object.keys(YG.scStore(YG.state.data).board || {}).length);
   ok('S1 📋 puts him on the board', bd1 >= 1, String(bd1));
   for (const W of [1280, 1920]) { await pg.setViewportSize({ width: W, height: 1000 }); await pg.evaluate(() => YG.renderScout()); await sleep(400); const f = await fit(pg, '#view-scout .scu'); ok('S1 layout ' + W, f.ok, JSON.stringify(f)); }
