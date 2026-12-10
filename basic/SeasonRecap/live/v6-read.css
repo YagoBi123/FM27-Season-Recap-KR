@@ -896,10 +896,13 @@
 .pg-call small,
 .pg-table small,
 .pgrid i,
-.pins > p,
+.ph-fm i,
+.ph-sp small,
+.ph-sp>em small,
+.pins > p { font-size: 12px }
 .pitch .pp .pga i,
 .pitch .pp .pga i u,
-.pitch .pp .pga i.g u { font-size: 12px }
+.pitch .pp .pga i.g u,
 .pkx .tn .sign small,
 .pl-bs small,
 .pl-ctl .sc-pos button em,
@@ -996,10 +999,10 @@
 .sbx-co .co-chips span,
 .sbx-cofull .hlv-c .hl-tl small,
 .sbx-cofull .sbx-hl .hl-meta,
-.sbx-cofull .sbx-hl .hl-ttl small,
+.sbx-cofull .sbx-hl .hl-ttl small { font-size: 12px }
 .sbx-comp > b,
 .sbx-comp i,
-.sbx-hl.htl .htl-hd { font-size: 12px }
+.sbx-hl.htl .htl-hd,
 .sbx-hl.htl .htl-hd .sum > i,
 .sbx-hl.htl .htl-hd > b,
 .sbx-hl.htl .htl-r .nm .gt,
@@ -1096,10 +1099,10 @@
 .shx-sh .rw em,
 .shx-sh .th i,
 .side-tip,
-.sk-note span,
+.sk-note span { font-size: 12px }
 .sl-bar b,
 .sl-c small,
-.sl-pos small { font-size: 12px }
+.sl-pos small,
 .sl-s i,
 .sns-post b em,
 .sns-post small,
@@ -1196,10 +1199,10 @@
 .t3v2 .t3-h,
 .t3v2 .t3-rk,
 .t3v2 .t3-sb,
-.tag,
+.tag { font-size: 12px }
 .tb h4 em,
 .td-flow .tf-ax,
-.td-flow .tf-k { font-size: 12px }
+.td-flow .tf-k,
 .td-flow .tf-k i,
 .td-flow .tf-now,
 .td-tl .tl-ends,
@@ -1296,10 +1299,10 @@
 .tl-role small,
 .tl-roles .tl-rc em,
 .tl-rr,
-.tl-scrub small,
+.tl-scrub small { font-size: 12px }
 .tl-seg button,
 .tl-set h4 small,
-.tl-sp small { font-size: 12px }
+.tl-sp small,
 .tl-stl .ax,
 .tl-stl .pin,
 .tl-strow em,
@@ -1396,10 +1399,10 @@
 .vz-abt td small,
 .vz-c em,
 .vz-c small,
-.vz-cf small,
+.vz-cf small { font-size: 12px }
 .vz-ch,
 .vz-chk h5 small,
-.vz-db i { font-size: 12px }
+.vz-db i,
 .vz-dir h5 small,
 .vz-dt td small,
 .vz-gc h5 small,
@@ -1496,10 +1499,10 @@
 .ycw .yw-al small,
 .yd-card > .yd-sub,
 .yd-card > em i,
-.yd-card > span,
+.yd-card > span { font-size: 12px }
 .yd-chip,
 .yd-chips u,
-.yd-gh i { font-size: 12px }
+.yd-gh i,
 .yd-mv,
 .yd-num i,
 .yd-num small,
@@ -1596,10 +1599,10 @@
 .ys-d b,
 .ys-kp small,
 .ys-li small,
-.ys-mo,
+.ys-mo { font-size: 12px }
 .ys-note,
 .ys-row small,
-.ys-row>em.mu { font-size: 12px }
+.ys-row>em.mu,
 .ys-sw em,
 .ys-wh,
 .ys-why,
