@@ -289,7 +289,8 @@
     return sd('평소 대비', (d >= 0 ? '+' : '−') + fm(Math.abs(d)) + (unit || ''), (RATE[k] ? '평소 ' : '이 시간 평소 ') + fm(exp) + (unit || '') + (big ? '' : ' · 비슷해요'));
   }
   function alt(c, k, lb, fm) { var p = pair(c, k); return p ? sd(lb, (fm ? fm(p[0]) : p[0]) + ' : ' + (fm ? fm(p[1]) : p[1]), '우리 : 상대') : null; }
-  function num(k, lb, unit, dp, ak, al, af) { return function (c) { return vsUsual(c, k, lb, unit, dp) || (ak ? alt(c, ak, al, af) : null); }; }
+  // fn-dup-v1: renamed from a second `function num` that hoisted over num(v) → the ⚔ 맞대결 평균 line threw (num(r).toFixed)
+  function vsNum(k, lb, unit, dp, ak, al, af) { return function (c) { return vsUsual(c, k, lb, unit, dp) || (ak ? alt(c, ak, al, af) : null); }; }
   var SIDE = {
     race: function (c) { var who = c.ev && c.ev.name, L = lead(c, who), me = myRow(c), T = c.d.table || []; if (!L || !me || !(+me.played)) return null; var tot = (T.length - 1) * 2; return sd('시즌 페이스', '약 ' + Math.round(L.v / me.played * tot) + '골', tot + '경기 기준'); },
     tally: function (c) { var who = c.ev && c.ev.name, p = who && sq(c, who), me = myRow(c); if (!p || !me || !(+me.gf)) return null; var n = (p.goals || 0) + (c.ev.today || 1); return sd('팀 골 중', Math.round(n / (me.gf + c.sc.us) * 100) + '%', '팀 ' + (me.gf + c.sc.us) + '골 중 ' + n + '골'); },
@@ -307,18 +308,18 @@
     tired: function (c) { var o = c.old; if (!o || !o.c) return null; var v = Object.keys(o.c).filter(function (n) { return !c.gone[n] && o.c[n] != null; }).map(function (n) { return o.c[n]; }); if (v.length < 6) return null; return sd('팀 평균 체력', Math.round(v.reduce(function (t, x) { return t + x; }, 0) / v.length) + '%', '70% 밑 ' + v.filter(function (x) { return x < 70; }).length + '명'); },
     onegoal: function (c) { var r = c.d.records || {}; return c.sc.th === 0 && r.cleanSheets != null ? sd('이대로 끝나면', '무실점 ' + (r.cleanSheets + 1) + '번째', '이번 시즌') : sd('시즌 승률', winp(games(c)) + '%', games(c).length + '경기'); },
     next: function (c) { var n = nextGame(c), m2 = n && (c.d.next || []).filter(function (g) { return g && g.date > n.date; })[0]; return m2 ? sd('그다음', (m2.home ? '홈 · ' : '원정 · ') + H.cleanName(m2.opp), (m2.comp || '')) : null; },
-    pass: num('PassCompletionPercentage', '패스 성공률', '%', 0, 'TotalPossession', '점유율', function (v) { return Math.round(v) + '%'; }),
-    prog: num('ProgressivePasses', '전진 패스', '', 0, 'FinalThirdPasses', '상대 진영 패스'),
-    final3: num('FinalThirdPasses', '상대 진영 패스', '', 0, 'ChancesCreated', '만든 찬스'),
+    pass: vsNum('PassCompletionPercentage', '패스 성공률', '%', 0, 'TotalPossession', '점유율', function (v) { return Math.round(v) + '%'; }),
+    prog: vsNum('ProgressivePasses', '전진 패스', '', 0, 'FinalThirdPasses', '상대 진영 패스'),
+    final3: vsNum('FinalThirdPasses', '상대 진영 패스', '', 0, 'ChancesCreated', '만든 찬스'),
     dist: function (c) { var p = pair(c, 'DistanceRan'), u = usual(c, 'DistanceRan'); if (!p || !u || c.min < 15) return null; var k = function (v) { return v > 500 ? v / 1000 : v; }, e = k(u.a) * c.min / 90; return sd('평소 대비', (k(p[0]) >= e ? '+' : '−') + f1(Math.abs(k(p[0]) - e)) + 'km', '이 시간 평소 ' + f1(e) + 'km'); },
-    avgr: num('AverageRatingFloat', '평균 평점', '', 2),
-    cc: num('ChancesCreated', '만든 찬스', '', 0, 'ShotsOnTarget', '유효슈팅'),
-    corner: num('Corners', '코너킥', '', 0, 'CrossesCompleted', '크로스 성공'),
-    long: num('LongShots', '중거리 슈팅', '', 0, 'TotalShots', '전체 슈팅'),
+    avgr: vsNum('AverageRatingFloat', '평균 평점', '', 2),
+    cc: vsNum('ChancesCreated', '만든 찬스', '', 0, 'ShotsOnTarget', '유효슈팅'),
+    corner: vsNum('Corners', '코너킥', '', 0, 'CrossesCompleted', '크로스 성공'),
+    long: vsNum('LongShots', '중거리 슈팅', '', 0, 'TotalShots', '전체 슈팅'),
     block: function (c) { var s = stat(c, 'TotalShots', 0); return s == null ? null : sd('상대 슈팅', s, '그중 유효 ' + (stat(c, 'ShotsOnTarget', 0) || 0)); },
     wood: function (c) { return alt(c, 'ShotsOnTarget', '유효슈팅'); },
-    tackle: num('TackleCompleted', '태클 성공', '', 0, 'FoulsMade', '파울'),
-    foul: num('FoulsMade', '파울', '', 0, 'TackleCompleted', '태클 성공'),
+    tackle: vsNum('TackleCompleted', '태클 성공', '', 0, 'FoulsMade', '파울'),
+    foul: vsNum('FoulsMade', '파울', '', 0, 'TackleCompleted', '태클 성공'),
     offside: function (c) { return alt(c, 'FinalThirdPasses', '상대 진영 패스'); },
     flow: function (c) { var a = c.flowAt(c.min - 15), o = c.old; if (!a || !o) return null; var k0 = (o.us.Corners || 0) - (a.us.Corners || 0), k1 = (o.th.Corners || 0) - (a.th.Corners || 0); return sd('최근 15분 코너', k0 + ' : ' + k1, '우리 : 상대'); },
     sotr: function (c) { var x = stat(c, 'ExpectedGoals', 1), s = stat(c, 'TotalShots', 1); return x != null && s ? sd('슈팅당 xG', f2(x / s), s >= 1 && x / s >= 0.12 ? '좋은 자리에서 찼어요' : '먼 거리 슈팅이 많아요') : null; },

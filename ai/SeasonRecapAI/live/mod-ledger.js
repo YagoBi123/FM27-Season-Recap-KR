@@ -247,7 +247,8 @@
   });
   // tf-post-v1: 홈's 📸 chip opens one move's poster straight away (false → the caller opens the ledger instead)
   // list = [{n, t}] (the day's moves) → one window, paged; returns false when none is in the ledger yet
-  function shot(d, n, t, list) {
+  // fn-dup-v1: was a second `function shot` that hoisted over shot(r) → the detail header printed 'false' and lost its 📸 button
+  function posterShot(d, n, t, list) {
     if (!d) return false; var R = rows(d), find = function (n0, t0) { var k = cn(n0); return R.filter(function (x) { return x.n === k && (!t0 || x.t === t0); })[0] || R.filter(function (x) { return x.n === k; })[0] || fresh(k, t0); };
     // a move FM finished today may not be in the ledger yet (the 떠난 선수 memory fills on the next squad read): draw it from FM's deal
     function fresh(k, t0) {
@@ -261,5 +262,5 @@
     var q = (list || []).map(function (y) { return find(y.n, y.t); }).filter(Boolean), r = n ? find(n, t) : q[0];
     if (!r) return false; Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length > 1 ? q : null); }); return true;
   }
-  Y.mods.ledger = { page: page, habits: habits, shot: shot };
+  Y.mods.ledger = { page: page, habits: habits, shot: posterShot };
 })();
