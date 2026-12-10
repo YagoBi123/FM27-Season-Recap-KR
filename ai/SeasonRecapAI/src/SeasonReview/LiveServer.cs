@@ -28,6 +28,7 @@ namespace SeasonReview
             try
             {
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
+                if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
                 LiveHub.ModVersion = Plugin.Version;
                 LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();

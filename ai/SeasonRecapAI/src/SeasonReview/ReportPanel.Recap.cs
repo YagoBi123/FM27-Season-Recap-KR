@@ -1,0 +1,81 @@
+﻿using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // recap-only-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): the 결산만 install's settings, opened from the
+    // ⚙ 설정 button in the title bar. Each choice is saved to the config file at once; nothing else changes.
+    internal sealed partial class ReportPanel
+    {
+        private bool _recapSettings;
+
+        private VisualElement RecapSettingsRow()
+        {
+            var strings = Plugin.LoadStrings();
+            var row = new VisualElement();
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.backgroundColor = new StyleColor(TitleBg);
+            row.style.borderTopWidth = new StyleFloat(1f);
+            row.style.borderTopColor = new StyleColor(CardBorder);
+            Pad(row, 10f, 6f);
+            if (_rows)
+            {
+                row.style.flexDirection = _rowDirection;
+                Try(() => row.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap));
+            }
+
+            void Toggle(BepInEx.Configuration.ConfigEntry<bool> entry, string key, Action after = null)
+            {
+                if (entry == null) return;
+                Button button = null;
+                string Caption() => strings.Get(key + (entry.Value ? ".on" : ".off"));
+                button = MakeButton(Caption(), TabBg, () =>
+                {
+                    entry.Value = !entry.Value;
+                    button.text = Caption();
+                    after?.Invoke();
+                });
+                button.style.marginRight = new StyleLength(8f);
+                button.style.marginBottom = new StyleLength(4f);
+                button.style.fontSize = new StyleLength(13f);
+                if (!_rows) button.style.width = new StyleLength(240f);
+                row.Add(button);
+            }
+
+            Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
+            Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
+            Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
+            Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
+
+            // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
+            // download page. Both start outside the game, so Steam does not count them as part of FM27.
+            var full = MakeButton(strings.Get("recap.set.full"), TabBg, OpenFullYagobi);
+            full.style.marginRight = new StyleLength(8f);
+            full.style.marginBottom = new StyleLength(4f);
+            full.style.fontSize = new StyleLength(13f);
+            full.style.color = new StyleColor(AccentColor);
+            if (!_rows) full.style.width = new StyleLength(240f);
+            row.Add(full);
+
+            var hint = Text(strings.Get("recap.set.hint"), 12f, NoticeColor);
+            hint.style.marginTop = new StyleLength(2f);
+            Try(() => hint.style.width = new StyleLength(Length.Percent(100f)));
+            row.Add(hint);
+            return row;
+        }
+
+        private static void OpenFullYagobi()
+        {
+            try
+            {
+                string manager = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "Yagobi", "Yagobi-Setup.exe");
+                if (System.IO.File.Exists(manager) && UpdateInstaller.RunOutside(manager, "--edition basic", "Yagobi-full")) return;
+                string page = UpdateNotice.Page;
+                if (!UpdateInstaller.LaunchOutside(page, System.IO.Path.GetTempPath())) Application.OpenURL(page);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Could not open 야고비 설치·관리: " + e.Message); }
+        }
+    }
+}

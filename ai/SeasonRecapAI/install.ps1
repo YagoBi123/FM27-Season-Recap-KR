@@ -251,10 +251,32 @@ function Select-GameFolder {
     finally { $dialog.Dispose() }
 }
 
+# gp-v1: FM27 from the Xbox app (Game Pass) lives in X:\XboxGames\Football Manager 27\Content.
+function Test-XboxFolder([string] $Folder) {
+    return [bool] ($Folder -and ($Folder.TrimEnd('\', '/') -match '(?i)\\XboxGames\\[^\\]*(Football Manager 27|FM ?27)[^\\]*\\Content$'))
+}
+
+function Find-XboxGame {
+    foreach ($drive in @([IO.DriveInfo]::GetDrives())) {
+        try {
+            if ($drive.DriveType -ne 'Fixed' -or -not $drive.IsReady) { continue }
+            $root = Join-Path $drive.RootDirectory.FullName 'XboxGames'
+            if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+            foreach ($game in @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue)) {
+                $content = Join-Path $game.FullName 'Content'
+                if ((Test-XboxFolder $content) -and (Test-GameFiles $content)) { return $content }
+            }
+        }
+        catch { }
+    }
+}
+
 function Resolve-GameFolder([string] $RequestedFolder, [string] $SteamGame) {
     if (-not $RequestedFolder) {
         if ($SteamGame) { return $SteamGame }
-        $RequestedFolder = Select-GameFolder
+        $xbox = Find-XboxGame
+        if ($xbox) { Write-Host "게임패스(Xbox 앱) FM27을 찾았습니다: $xbox"; $RequestedFolder = $xbox }
+        else { $RequestedFolder = Select-GameFolder }
     }
     if (-not $RequestedFolder) { throw 'FM27 게임 폴더 선택이 취소됐습니다.' }
     $folder = (Resolve-Path -LiteralPath $RequestedFolder.Trim().Trim('"')).ProviderPath
@@ -262,7 +284,7 @@ function Resolve-GameFolder([string] $RequestedFolder, [string] $SteamGame) {
         throw 'fm.exe, GameAssembly.dll, fm_Data가 있는 FM27 게임 폴더를 선택하세요.'
     }
     $appInfo = Join-Path $folder 'fm_Data/app.info'
-    $isFM27 = ((Split-Path -Leaf $folder) -eq 'Football Manager 27') -or ($folder -eq $SteamGame)
+    $isFM27 = ((Split-Path -Leaf $folder) -eq 'Football Manager 27') -or ($folder -eq $SteamGame) -or (Test-XboxFolder $folder)
     if (Test-Path -LiteralPath $appInfo -PathType Leaf) {
         $product = @(Get-Content -LiteralPath $appInfo -Encoding UTF8)
         if ($product.Count -gt 1 -and $product[1] -match '(?i)^Football Manager \d{2}\b') {
@@ -379,7 +401,7 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         Wait-ForGameExit $Folder 'firstrun'
     }
     elseif (-not $detected) {
-        [void] (Read-Host 'Steam에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
+        [void] (Read-Host 'Steam(게임패스는 Xbox 앱)에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
         Wait-ForGameExit $Folder
     }
     $missing = @(Get-MissingFiles $Folder $InteropPaths)

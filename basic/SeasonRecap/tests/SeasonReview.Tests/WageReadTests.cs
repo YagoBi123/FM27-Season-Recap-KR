@@ -1,3 +1,4 @@
+using System.Linq;
 using SeasonReview;
 using Xunit;
 
@@ -80,6 +81,24 @@ namespace SeasonReview.Tests
         {
             var p = new GameRecord(); p.Values["FullContract.Wage"] = raw;
             Assert.Equal(expected, SeasonDataBuilder.Wage(p, out var shown).Value, 0); Assert.True(shown);
+        }
+
+        // rc-wage-v1 (PC recap check 6.0.4): wages read from FM's text are in the save's currency; the recap's
+        // 급여 효율 table must show them as FM does, not run them through the pound → 원 rate a second time.
+        [Fact]
+        public void WageTable_ShownWagesKeepTheirSize()
+        {
+            System.Func<double, string> won = v => (v * 1838 / 1e4).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "만 원";
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            int i = 0;
+            foreach (var p in data.Players) { p.WeeklyWage = 6700_0000 - 100_0000 * i++; p.WageShown = true; }
+            var doc = ReportBuilder.Build(data, TestData.English(), won, "test");
+            var cells = doc.Sections.SelectMany(s => s.Blocks.OfType<Table>()).Where(t => t.Headers?.Length > 1 && t.Headers[1] == "Wage")
+                .SelectMany(t => t.Rows).Select(r => r[1])
+                .Concat(doc.Sections.SelectMany(s => s.Blocks.OfType<Facts>()).SelectMany(f => f.Items)
+                    .Where(x => x.Label == "Median wage").Select(x => x.Value.Replace(" p/w", ""))).ToList();
+            Assert.NotEmpty(cells);
+            Assert.All(cells, c => Assert.True(double.Parse(c.Replace("만 원", "").Replace(",", ""), System.Globalization.CultureInfo.InvariantCulture) <= 6700));
         }
     }
 }
