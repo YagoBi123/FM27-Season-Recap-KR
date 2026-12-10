@@ -315,7 +315,7 @@ body.v6 #v6morep>#yqNav{display:grid!important;grid-template-columns:1fr 1fr;gap
 body.v6 #v6morep>#yqNav button{width:auto!important;height:30px;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
 body.v6 #v6morep>#yqNav button:disabled{opacity:.45;cursor:default}
 body.v6 #v6morep>#yqNav button[data-yqnav="-1"]::after{content:"뒤로"}body.v6 #v6morep>#yqNav button[data-yqnav="1"]::before{content:"앞으로"}
-body.v6 #v6morep>#aiChip{grid-column:1/-1}body.v6 #v6morep>#aiChip small{white-space:nowrap}
+body.v6 #v6morep>#aiChip{grid-column:1/-1;max-width:none!important;height:auto!important;min-height:30px;overflow:visible!important;white-space:normal!important;text-overflow:clip!important;text-align:left}body.v6 #v6morep>#aiChip small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important}/* ai-row-v1 (PC 199: usage text cut after '강도 ·') */body.v6 #v6morep>#verPill{text-align:left}body.v6 #v6morep>#verPill::before{content:'버전 · ';opacity:.7}
 body.v6 #v6morep>.fbbtn,body.v6 #v6morep>.soundbtn,body.v6 #v6morep>.soundbtn.on{background:transparent!important;border-color:var(--line)!important;color:var(--ink)!important;box-shadow:none!important}
 body.v6 #v6morep>.v6lay,body.v6 #v6morep>:nth-child(2),body.v6 #v6morep>:nth-child(3),body.v6 #v6morep>:nth-child(4){grid-column:1/-1}
 body.v6 #v6morep button{padding:5px 8px!important;font-size:12.5px!important;min-height:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
