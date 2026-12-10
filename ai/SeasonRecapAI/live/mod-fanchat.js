@@ -478,26 +478,29 @@
   }
   // Put lines in the queue: n chatters for one moment, spread over a few seconds.
   function syncF() { var g = C && C.gps; return g && g > 4 ? Math.max(0.25, Math.min(1, 4 / g)) : 1; }   // chat-sync-v1: 1 = real time, smaller = the match runs faster
-  // fv-mem-v1 (FM코리아 '똑같은 내용들이 매경기마다 반복' · jacob 12-11 "2~3경기는 겹치는 게 50% 넘지 않게, 정말 최소 기준"): a line said in this
-  // career's last 3 matches waits its turn (per career in this browser: 'yagobi.fcused.<career>' = { n: match no., ids: {matchId: n}, h: {line hash: n} })
-  var UM = null, UM_T = 0, UMH = {};
+  // fv-mem-v1 (FM코리아 '똑같은 내용들이 매경기마다 반복' · jacob 12-11 "2~3경기는 겹치는 게 50% 넘지 않게, 정말 최소 기준", "5경기·10경기 기준도"):
+  // lines take turns (least recently said first) over this career's last 10 matches. 'yagobi.fcused.<career>' = { n: match no., ids: {matchId: n}, h: {line hash: n} }
+  var UM = null, UM_T = 0, UMH = {}, UM_KEEP = 10;
   function umKey() { var k = C && C.ctx && C.ctx.fk; return 'yagobi.fcused.' + (k ? String(k).slice(15) : '_'); }
   function umH(t) { t = String(t); var v = UMH[t]; if (v) return v; var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; v = (h >>> 0).toString(36); if (t.length < 200) UMH[t] = v; return v; }
-  function umSave(soon) { if (!UM) return; if (soon) { if (!UM_T) UM_T = setTimeout(function () { UM_T = 0; umSave(); }, 8000); return; } try { localStorage.setItem(UM.k, JSON.stringify(UM.o)); } catch (e) { } }
-  function umOk() { if (!C || !C.id) return null; if (UM && UM.id === C.id && UM.k === umKey()) return UM; var k = umKey(), o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { } if (!o || typeof o.n !== 'number' || !o.h || !o.ids) o = { n: 0, ids: {}, h: {} };
-    if (!o.ids[C.id]) { o.n++; o.ids[C.id] = o.n; Object.keys(o.ids).sort(function (a, b) { return o.ids[b] - o.ids[a]; }).slice(6).forEach(function (x) { delete o.ids[x]; }); Object.keys(o.h).forEach(function (x) { if (o.h[x] < o.n - 4) delete o.h[x]; }); }
+  function umRead(k) { var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { } return o && typeof o.n === 'number' && o.h && o.ids ? o : { n: 0, ids: {}, h: {} }; }
+  // merged with what is stored (another window may have written since): the newer match number of each line wins
+  function umSave() { if (UM_T) { clearTimeout(UM_T); UM_T = 0; } if (!UM) return; try { var S = umRead(UM.k), o = UM.o; Object.keys(S.h).forEach(function (x) { if (S.h[x] >= o.n - UM_KEEP && !(o.h[x] >= S.h[x])) o.h[x] = S.h[x]; }); localStorage.setItem(UM.k, JSON.stringify(o)); } catch (e) { } }
+  function umOk() { if (!C || !C.id) return null; if (UM && UM.id === C.id && UM.k === umKey()) return UM; if (UM) umSave();   // the last match's lines are written before switching
+    var k = umKey(), o = umRead(k);
+    if (!o.ids[C.id]) { o.n++; o.ids[C.id] = o.n; Object.keys(o.ids).sort(function (a, b) { return o.ids[b] - o.ids[a]; }).slice(12).forEach(function (x) { delete o.ids[x]; }); Object.keys(o.h).forEach(function (x) { if (o.h[x] < o.n - UM_KEEP) delete o.h[x]; }); }
     UM = { k: k, o: o, n: o.ids[C.id], id: C.id }; umSave(); return UM; }
   function umAge(t) { var u = umOk(); if (!u) return 99; var v = u.o.h[umH(t)]; return v == null ? 99 : u.n - v; }   // 0 = this match, 1 = the match before …
-  function umMark(t) { var u = umOk(); if (!u || !t) return; u.o.h[umH(t)] = u.n; umSave(1); }
-  // the freshest line of a pool: not in the last 14 of this match, not said in the last 3 matches; else the one said longest ago
-  function pickFresh(pool, R) { R = R || []; var a = pool.filter(function (l) { return R.indexOf(l) < 0 && umAge(l) > 3; }); if (!a.length) { var b = pool.filter(function (l) { return R.indexOf(l) < 0; }), top = -1; b.forEach(function (l) { var g = umAge(l); if (g > top) top = g; }); a = b.filter(function (l) { return umAge(l) === top; }); } var t = rnd(a.length ? a : pool); umMark(t); return t; }
+  function umMark(t) { var u = umOk(); if (!u || !t) return; u.o.h[umH(t)] = u.n; if (!UM_T) UM_T = setTimeout(umSave, 8000); }
+  // the line said longest ago (never said = oldest), not one of the last 14 of this match
+  function pickFresh(pool, R) { R = R || []; var b = pool.filter(function (l) { return R.indexOf(l) < 0; }); if (!b.length) b = pool; var top = -1, a = []; b.forEach(function (l) { var g = Math.min(UM_KEEP + 1, umAge(l)); if (g > top) { top = g; a = [l]; } else if (g === top) a.push(l); }); var t = rnd(a.length ? a : pool); umMark(t); return t; }
   // fv-gen-v1: the big line book (mod-fclines.js, loaded when a match starts) adds lines for the everyday voices, some built from this match and season
-  var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster)$/;
+  var FV_PER = /^(jjin|crowd|old|live|abroad|joke|doom|stat|tac|newb|prophet|youth|xfer|capo|fmer|caster|rival|troll)$/;
   var PP = { id: null, m: {}, ask: 0 };
   function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!X && !PP.ask && Y.loadMod) { PP.ask = 1; Y.loadMod('fclines'); } if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
-    if (PP.id !== C.id) PP = { id: C.id, m: {}, ask: PP.ask }; var k = per + '|' + sit + '|' + HEAT + '|' + (X ? 1 : 0), c = PP.m[k]; if (c && c.src === pool) return c.a;
+    if (PP.id !== C.id) PP = { id: C.id, m: {}, ask: PP.ask }; var g = X ? X.pool(per, sit, C) : null, k = per + '|' + sit + '|' + HEAT, c = PP.m[k]; if (c && c.src === pool && c.g === g) return c.a;   // the book hands out a new list when the score or the men change
     var P = L[per] || {}, a = pool; if (/^idle./.test(sit) && P.idle && pool !== P.idle && pool !== P.idle._m) a = a.concat(mildPool(P.idle) || []);   // an idle moment also takes the voice's everyday lines
-    var g = X ? X.pool(per, sit, C) : null; if (g && g.length) a = a.concat(mildPool(g) || []); PP.m[k] = { src: pool, a: a }; return a; } catch (e) { return pool; } }
+    if (g && g.length) a = a.concat(mildPool(g) || []); PP.m[k] = { src: pool, g: g, a: a }; return a; } catch (e) { return pool; } }
   function burst(sit, x, n, spread, rep) {
     try { if (Y.chatLive && !rep) Y.chatLive.note(sit, x, C); } catch (e) { }   // chatlive-v1 · mo-once-v1 (audit 12-09: big-quiet's repeats counted as new moments → '오늘 큰 찬스 23번째 놓침')
     if (/^(goal|conc|redU|redT|bigU|bigT)$/.test(sit) && n > 1) { C.bigTo = Date.now() + 20000; C.bigSit = sit; C.bigX = x || {}; }   // big-quiet-v1: 20 s after a big scene the chat stays on that scene
@@ -508,7 +511,7 @@
       if (per === 'mom') { if (momOnce) continue; momOnce = 1; }
       // the family only cheers or worries about their own boy
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
-      var R = C.recent, tpl = pickFresh(poolPlus(pool, per, sit), R); try { if (Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ R.push(tpl); if (R.length > 14) R.shift();
+      var R = C.recent, tpl = pickFresh(poolPlus(pool, per, sit), R); try { if (Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3 && umAge(cl0) >= umAge(tpl)) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ R.push(tpl); if (R.length > 14) R.shift();
       var sf = syncF(); C.q.push({ at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
     }
     C.q.sort(function (a, b) { return a.at - b.at; });

@@ -18517,7 +18517,8 @@
     // ht-pressed-v1 (블랙번 7/17: 비서 '후반도 이대로 가자' beside the half-time check's '밀려요'): ahead on the score but outplayed is not '계획대로'
     var pressed = us > ts && ((ux != null && tx != null && tx >= ux + 0.5) || (sh != null && so != null && so >= 2 * sh && so - sh >= 4));
     var out = [pressed ? '앞서고는 있지만 내용은 밀려요. 후반엔 버티는 쪽부터 챙겨요.' : coachLine(us > ts ? 'halfW' : ts - us >= 2 ? 'halfLb' : us < ts ? 'halfL' : 'halfD', { gap: ts - us })];
-    if (ux != null && tx != null) out.push('xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + (sh != null && so != null ? ', 슈팅 ' + sh + ' 대 ' + so : '') + (po != null ? ', 점유율 ' + Math.round(po) + '%' : '') + '예요.');
+    try { var hmid = mcId(m); out[0] = String(out[0]).split(/(?<=[.!?])\s+/).map(function (x) { return coVarySn(d, hmid, x); }).join(' '); } catch (e) { }   // fv-co-v2: the half-time text is HTML, so its plain sentences are varied here
+    if (ux != null && tx != null) out.push(coVarySn(d, mcId(m), 'xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + (sh != null && so != null ? ', 슈팅 ' + sh + ' 대 ' + so : '') + (po != null ? ', 점유율 ' + Math.round(po) + '%' : '') + '예요.'));
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return !p.red; }), low = men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return a.rating - b.rating; })[0];
     var tired = men.filter(function (p) { return p.cond != null; }).sort(function (a, b) { return a.cond - b.cond; })[0], chips = [];
     if (low && low.rating < 6.5) { out.push(esc(lastName(low.name)) + jos(lastName(low.name), '이', '가').slice(lastName(low.name).length) + ' 평점 ' + num(low.rating, 1) + (/[036]$/.test(num(low.rating, 1)) ? '으로' : '로') + ' 가장 낮아요.'); chips.push('주의 · ' + esc(lastName(low.name)) + ' ' + num(low.rating, 1)); }
@@ -18853,30 +18854,33 @@
   function hs2(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h; }
   // fv-co-v1 (FM코리아 '똑같은 내용들이 매경기마다 반복' · jacob 12-11 "2~3경기는 겹치는 게 50% 넘지 않게"): a 비서 sentence said in this career's
   // last 3 matches (numbers taken out) waits its turn. careerKey 'cosaid' = { n: match no., ids: { matchId: n }, h: { sentence key: n } }
-  var COM = null, COM_T = 0;
+  var COM = null, COM_T = 0, CO_KEEP = 10;   // fv-co-v2: the last 10 matches, least recently said first
   function coKey(t) { t = String(t || '').replace(/<[^>]+>/g, '').replace(/[0-9]+([.,][0-9]+)?/g, '#').replace(/\s+/g, ' ').trim(); var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-  function coMemOf(d, mid) { if (!d || !mid) return null; var k = careerKey(d, 'cosaid'); if (COM && COM.k === k && COM.id === mid) return COM; var o = loadJson(k, null); if (!o || typeof o.n !== 'number' || !o.h || !o.ids) o = { n: 0, ids: {}, h: {} };
-    if (!o.ids[mid]) { o.n++; o.ids[mid] = o.n; Object.keys(o.ids).sort(function (a, b) { return o.ids[b] - o.ids[a]; }).slice(6).forEach(function (x) { delete o.ids[x]; }); Object.keys(o.h).forEach(function (x) { if (o.h[x] < o.n - 4) delete o.h[x]; }); saveJson(k, o); }
+  function coRead(k) { var o = loadJson(k, null); return o && typeof o.n === 'number' && o.h && o.ids ? o : { n: 0, ids: {}, h: {} }; }
+  function coSave() { if (COM_T) { clearTimeout(COM_T); COM_T = 0; } if (!COM) return; var S = coRead(COM.k), o = COM.o; Object.keys(S.h).forEach(function (x) { if (S.h[x] >= o.n - CO_KEEP && !(o.h[x] >= S.h[x])) o.h[x] = S.h[x]; }); saveJson(COM.k, o); }   // merged: the other window's lines are kept
+  function coMemOf(d, mid) { if (!d || !mid) return null; var k = careerKey(d, 'cosaid'); if (COM && COM.k === k && COM.id === mid) return COM; if (COM) coSave(); var o = coRead(k);
+    if (!o.ids[mid]) { o.n++; o.ids[mid] = o.n; Object.keys(o.ids).sort(function (a, b) { return o.ids[b] - o.ids[a]; }).slice(12).forEach(function (x) { delete o.ids[x]; }); Object.keys(o.h).forEach(function (x) { if (o.h[x] < o.n - CO_KEEP) delete o.h[x]; }); saveJson(k, o); }
     return (COM = { k: k, id: mid, o: o, n: o.ids[mid] }); }
   function coAge(d, mid, t) { var M = coMemOf(d, mid); if (!M) return 99; var v = M.o.h[coKey(t)]; return v == null ? 99 : M.n - v; }   // 0 = this match, 1 = the one before …
-  function coMark(d, mid, t) { var M = coMemOf(d, mid); if (!M || !t) return; M.o.h[coKey(t)] = M.n; if (!COM_T) COM_T = setTimeout(function () { COM_T = 0; if (COM) saveJson(COM.k, COM.o); }, 5000); }
-  // the variant said longest ago in this career (a fresh one at random), marked as said now
-  function coFresh(d, mid, arr) { arr = (arr || []).filter(Boolean); if (!arr.length) return ''; var top = -1, A = []; arr.forEach(function (t) { var a = Math.min(4, coAge(d, mid, t)); if (a > top) { top = a; A = [t]; } else if (a === top) A.push(t); }); var t = A[Math.floor(Math.random() * A.length)]; coMark(d, mid, t); return t; }
+  function coMark(d, mid, t) { var M = coMemOf(d, mid); if (!M || !t) return; M.o.h[coKey(t)] = M.n; if (!COM_T) COM_T = setTimeout(coSave, 5000); }
+  // the variant said longest ago in this career, marked as said now. Among equals the choice follows the match and the sentence,
+  // so the app and the panel over the game word the same moment the same way (v5.18.5)
+  function coFresh(d, mid, arr) { arr = (arr || []).filter(Boolean); if (!arr.length) return ''; var top = -1, A = []; arr.forEach(function (t) { var a = Math.min(CO_KEEP + 1, coAge(d, mid, t)); if (a > top) { top = a; A = [t]; } else if (a === top) A.push(t); }); var t = A[hs2(String(mid) + '|' + arr[0]) % A.length]; coMark(d, mid, t); return t; }
   // fv-co-v1: other ways to say the 비서's most frequent sentences (calm voice). Each sentence of a line is matched on its own,
   // and the wording said longest ago in this career is used ($1… = the numbers and names of the original sentence).
   var CO_ALT = [
     [/^(\d+)분 동안 점유 (\d+)%, 슈팅 (\d+)-(\d+)(, xG [\d.]+-[\d.]+)?\.$/, ['초반 $1분, 점유 $2%에 슈팅 $3-$4$5.', '$1분까지 공은 $2% 우리 쪽, 슈팅은 $3-$4$5.', '지금까지 슈팅 $3 대 $4, 점유율 $2%$5.']],
     [/^우리가 먼저 잡았어요\.$/, ['출발이 좋아요.', '초반 주도권은 우리 거예요.', '시작부터 우리가 밀고 있어요.']],
-    [/^이 흐름 이어 가요\.$/, ['지금 템포 그대로요.', '서두를 필요 없어요.', '먼저 넣으면 훨씬 편해져요.']],
+    [/^이 흐름 이어 가요\.$/, ['지금 템포 그대로요.', '서두를 필요 없어요.', '이대로 밀고 가요.']],
     [/^상대가 먼저 몰아쳐요\.$/, ['초반은 상대 쪽이에요.', '상대 출발이 빨라요.', '지금은 우리가 밀려요.']],
-    [/^한 번 끊고 가요\.$/, ['파울 하나로라도 흐름을 끊어요.', '10분만 버티면 우리 차례가 와요.', '라인을 조금 내리고 버텨요.']],
+    [/^한 번 끊고 가요\.$/, ['차분하게 한 번 끊어 가요.', '급하게 맞서지 말고 한 번 끊어요.']],
     [/^아직 서로 탐색 중이에요\.$/, ['팽팽한 출발이에요.', '서로 조심스러워요.', '아직 큰 차이는 없어요.']],
     [/^전반은 계획대로였어요\.$/, ['전반은 준비한 그대로 흘러갔어요.', '전반 45분, 그림대로였어요.', '전반은 우리가 원하던 모양이었어요.']],
     [/^전반은 팽팽했어요\.$/, ['전반은 서로 한 치도 안 밀렸어요.', '전반은 누구 쪽도 아니었어요.', '전반은 백중세였어요.']],
     [/^전반은 뜻대로 안 됐어요\.$/, ['전반은 우리 축구가 안 나왔어요.', '전반은 꼬였어요.', '전반은 아쉬웠어요.']],
     [/^고칠 건 분명해요\.$/, ['어디를 고칠지는 보여요.', '바꿀 곳은 정해져 있어요.']],
     [/^xG ([\d.]+) 대 ([\d.]+), 슈팅 (\d+) 대 (\d+), 점유율 (\d+)%예요\.$/, ['숫자로 보면 xG $1 대 $2, 슈팅 $3 대 $4, 점유율 $5%예요.', '슈팅 $3 대 $4, xG $1 대 $2, 공은 $5% 우리가 가졌어요.', '전반 기록은 슈팅 $3-$4, xG $1-$2, 점유 $5%예요.']],
-    [/^홈에서는 우리가 먼저 분위기를 잡아야 해요\.$/, ['홈이니까 분위기는 우리가 먼저 가져와요.', '우리 안방이에요. 기 싸움부터 이겨요.', '홈 관중 앞이에요. 첫 10분이 중요해요.']],
+    [/^홈에서는 우리가 먼저 분위기를 잡아야 해요\.$/, ['홈이니까 분위기는 우리가 먼저 가져와요.', '우리 안방이에요. 기 싸움부터 이겨요.', '홈 관중 앞이에요. 초반 흐름이 중요해요.']],
     [/^팬들도 기다리고 있어요\.$/, ['관중석이 벌써 뜨거워요.', '팬들 목소리가 힘이 될 거예요.']],
     [/^홈 경기예요\.$/, ['오늘은 우리 안방이에요.', '홈이에요.']],
     [/^초반부터 우리 템포로 끌고 가죠\.$/, ['처음부터 우리 속도로 가요.', '초반 주도권은 놓치지 말아요.']],
@@ -18893,10 +18897,17 @@
     [/^한 번의 실수, 한 번의 세트피스가 승부를 갈라요\.$/, ['실수 하나, 세트피스 하나가 결과를 바꿔요.', '작은 실수 하나가 승부를 내요.']],
     [/^한 골 차로 (\d+)분이에요\.$/, ['$1분, 한 골 앞서 있어요.', '한 골 리드로 $1분까지 왔어요.', '$1분이고 한 골 차예요.']],
     [/^기회는 우리가 더 좋아요\(xG ([\d.]+) 대 ([\d.]+)\)\.$/, ['좋은 찬스는 우리가 더 만들었어요(xG $1 대 $2).', '내용은 우리가 앞서요(xG $1 대 $2).', 'xG $1 대 $2, 기회는 우리 쪽이에요.']],
-    [/^플레이 성향을 올려 승점 3점을 노려 볼 만해요\.$/, ['한 단계 공격적으로 가서 3점을 노려 봐요.', '플레이 성향을 올리면 이길 수 있어요.']],
+    [/^플레이 성향을 올려 승점 3점을 노려 볼 만해요\.$/, ['한 단계 공격적으로 가서 3점을 노려 봐요.', '플레이 성향을 올려 볼 만해요.']],
+    [/^한 골 지고 있어요\.$/, ['한 골 뒤져 있어요.', '지금 한 골 차로 밀려요.', '한 골만 따라가면 돼요.']],
+    [/^(\d+)분까지는 전술 그대로 두고, 공격 교체 한 장을 준비해요\.$/, ['$1분까지는 지금 전술로 가고, 공격 교체 한 장만 준비해 둬요.', '전술은 $1분까지 그대로예요. 대신 공격수 교체를 미리 골라 둬요.']],
+    [/^(\d+)분에 ⚡ 따라갈 때로 알려 드릴게요\.$/, ['$1분이 되면 ⚡ 따라갈 때로 바꾸자고 할게요.', '⚡ 따라갈 때는 $1분에 말씀드릴게요.']],
+    [/^(\S+)는 오늘 컨디션이 정말 좋아 보여요\.$/, ['$1, 오늘 정말 좋아요.', '오늘 $1 움직임이 살아 있어요.', '$1 오늘 컨디션 최고예요.']],
+    [/^(\S+)은 오늘 컨디션이 정말 좋아 보여요\.$/, ['$1, 오늘 정말 좋아요.', '오늘 $1 움직임이 살아 있어요.', '$1 오늘 컨디션 최고예요.']],
+    [/^평점이 ([\d.]+)까지 올라갔어요\.$/, ['평점 $1이에요.', '벌써 평점 $1이에요.', 'FM 평점도 $1까지 왔어요.']],
     [/^(\d+)' 지금이 승부처예요\.$/, ["$1' 여기서 갈려요.", "$1', 승부는 지금부터예요.", "$1' 이제 진짜 승부예요."]],
     [/^이대로면 (\d+)위, 한 골 넣으면 (\d+)위(.*), 먹히면 (\d+)위예요\.$/, ['지금대로면 $1위, 한 골이면 $2위$3, 실점하면 $4위예요.', '한 골 넣으면 $2위$3, 먹히면 $4위, 이대로면 $1위예요.']]
   ];
+  function coVarySn(d, mid, sn) { if (coachCfg().tone !== 'calm') return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (mm) return coFresh(d, mid, [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }))); } return sn; }
   function coVary(d, mid, text) {
     if (!text || /[<>]/.test(text) || coachCfg().tone !== 'calm') return text;
     var parts = String(text).split(/(?<=[.!?])\s+/), hit = false;
@@ -19120,7 +19131,7 @@
     if (!O.length && hr >= 0 && hr < 5) O = ['늦은 밤 경기네요. 졸리다가도 휘슬 소리에 잠이 확 깼어요!', '이 시간까지 같이 봐 주셔서 고마워요. 오늘 꼭 이겨요!'];
     if (!O.length) O = mh ? ['홈 관중 소리 들려요? 벌써 설레요!', '우리 안방이에요. 오늘 기대돼요!', '경기 시작 전엔 늘 조금 떨려요. 그래도 홈이니까 든든해요.', '오늘도 같이 봐요. 좋은 예감이 들어요!', '킥오프만 기다렸어요. 재밌는 경기 해 봐요!']
       : ['원정이라 조금 긴장돼요. 그래도 우리 할 것만 하면 돼요.', '상대 홈 분위기 장난 아니에요. 그래서 더 이기고 싶어요!', '원정 응원 와 준 팬들 보이죠? 힘내요!', '낯선 경기장이지만 공은 똑같이 둥글어요. 기대돼요!', '원정 승점은 두 배로 달콤해요. 가 봐요!'];
-    var t = pick(O) + ' ' + (mh ? '홈에서 ' : '원정에서 ') + oE + '전이에요.';
+    var t = (coFresh(d, mcId(m), O) || pick(O)) + ' ' + (mh ? '홈에서 ' : '원정에서 ') + oE + '전이에요.';   // fv-co-v2: the opening said longest ago in this career
     if (me && op && me.pos && op.pos) t += ' 우리 ' + me.pos + '위, 상대 ' + op.pos + '위.';
     if (R.length >= 3) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : l >= 3 ? ', 오늘 끊어야죠.' : '.');
     if (me && op && me.pos && op.pos) t += op.pos + 4 <= me.pos ? ' 초반엔 라인 지키고 역습 노려요.' : me.pos + 4 <= op.pos ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.';
@@ -24761,7 +24772,7 @@
     ovApply: function () { ovPlaceSent = ''; try { overlayHostTick(state.data); } catch (e) { } }, gwOn: function () { return gwOn(); }, gsOn: function () { return gsOn(); }, ovCfg: function () { return ovCfg(); }, ovMineSeed: function () { ovMineSeed(); },   // ov-map-v1
     liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, openWho: function (ic) { return openWhoPopup(ic); }, restRank: restRank, mcStore: mcStore, mcSeason: mcThisSeason, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, flPlace: flPlace, mcLeagueMatch: mcLeagueMatch, coachNextGame: coachNextGame, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, scWorldRows: scWorldRows, scWorldMeta: scWorldMeta, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scShownOrder: scShownOrder, scTop5: scTop5, scPerf: scPerf, scWorldF: scWorldF, scWorldFSet: scWorldFSet, scAttrT: scAttrT, scEstM: scEstM, scBlocked: scBlocked, scNoSale: scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName: scSlotName, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick: scPick, needLine: needLine, urgList: urgList, urgCount: urgCount, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFormNeed: scFormNeed, scAutoNeed: scAutoNeed, dkPos: dkPos, SC_FORM_LIST: SC_FORM_LIST, scFace: scFace, scVerdict: scVerdict, scGrade: scGrade, scGradeHtml: scGradeHtml, scGradeVs: scGradeVs, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; } catch (e) { }
-  window.YG._coTick = function (d) { return coachMatchTick(d); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
+  window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
   try { window.YG.ov3 = { gsLive: gsLive, gsLiveHtml: gsLiveHtml, gsSkinHtml: gsSkinHtml, gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom, fanSet: ovFanSet, fl: function (f) { state.fmFl = f; state.fmFlN = f.n; state.fmFlAt = Date.now(); fmFlTick(); return { away: fmAway(Date.now()), on3d: fmOn3d(Date.now()) }; }, rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, gsHtml: gsHtml, wrap: coachWrap, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId: mcId }; } catch (e) { }   // for dev/checks/cases/ov3_test.js
   window.YG.clubLook = function () { return clubLook.profile; };
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
