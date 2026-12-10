@@ -11853,3 +11853,7 @@ html[data-theme="light"] .motm-side.ms3 em { color: var(--uic5_11_1, #15803d); }
 .mtc-desk.mcl-grid .mcl-shp .shp-p { min-height: 400px; }
 }
 @media (max-width: 1499px) { .mcl-shp { grid-template-columns: minmax(0, 1fr); } }
+
+/* on-acc-v1 (Fable final 12-10): filled accent chips · step numbers read on every skin (every skin sets its own --on-acc) */
+body .sfa-chips button.on, body .yk-ex button.p, body .lab-tabs button.on, body .rvx-seasons button.on, body .rvx-kick,
+body .trn-step .trn-sn, body .te-step > h3 > i { color: var(--on-acc, #fff) !important; }

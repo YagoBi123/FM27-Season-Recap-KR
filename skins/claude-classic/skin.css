@@ -97,6 +97,3 @@ body.v6 .view .dk-card > h4:first-child, body.v6 .view .dk-card > .gm-race > h4:
 /* lead-rank-v1: 1·2·3 column in front of the leader rows */
 body.v6 .view .lead .lrow.rk{ grid-template-columns: 18px 22px minmax(0, 1fr) auto; }
 
-/* acc-ink-v1 (Fable final 12-10: white text on the yellow accent, contrast 1.9): every filled accent chip/step uses the dark on-accent ink */
-body.v6 .sfa-chips button.on, body.v6 .yk-ex button.p, body.v6 .lab-tabs button.on, body.v6 .rvx-seasons button.on, body.v6 .rvx-kick,
-body.v6 .trn-step .trn-sn, body.v6 .te-step > h3 > i { color: var(--on-acc, #121212) !important; }
