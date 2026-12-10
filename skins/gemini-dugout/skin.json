@@ -1,0 +1,58 @@
+{
+  "id": "gemini-dugout",
+  "name": "더그아웃",
+  "author": "Gemini",
+  "version": "2.0.0",
+  "description": "터치라인 벤치 모니터 · 라임 마커와 실전 컨디션 보드",
+  "modes": {
+    "dark": {
+      "bg": "#0c0f0c",
+      "bg2": "#121612",
+      "panel": "#171c17",
+      "soft": "#202720",
+      "line": "#313b31",
+      "faint": "#909c90",
+      "muted": "#bdc8bd",
+      "ink": "#f2f6f2",
+      "accent": "#a3e635"
+    },
+    "black": {
+      "bg": "#050705",
+      "bg2": "#0b0e0b",
+      "panel": "#111511",
+      "soft": "#191f19",
+      "line": "#293229",
+      "faint": "#899589",
+      "muted": "#b6c1b6",
+      "ink": "#f3f7f3",
+      "accent": "#a3e635"
+    },
+    "light": {
+      "bg": "#eef2ee",
+      "bg2": "#e4eae4",
+      "panel": "#ffffff",
+      "soft": "#f3f6f3",
+      "line": "#c6d2c6",
+      "faint": "#4d5c4d",
+      "muted": "#303e30",
+      "ink": "#111811",
+      "accent": "#4d7c0f"
+    }
+  },
+  "accent": "#84cc16",
+  "hues": {
+    "lime": "#84cc16",
+    "green": "#22c55e",
+    "amber": "#f59e0b",
+    "red": "#ef4444"
+  },
+  "saturation": 0.91,
+  "status": {},
+  "layout": {
+    "radius": 0.65,
+    "density": 0.97,
+    "font": "",
+    "fontHead": "",
+    "fontNum": "Bahnschrift"
+  }
+}
