@@ -817,7 +817,7 @@
   // ('desk@ledger'). The sidebar marks the group's own item while any of its tabs is on show.
   var HUBS = { now: [['now', '📊 대시보드'], ['lab', '🧪 데이터 카드']], stats: [['stats', '📈 선수 기록'], ['records', '🏟️ 팀 기록 · 수상']],
     story: [['story', '📰 신문 · 칼럼'], ['club', '🎙️ 기자회견 · 이주의 팀']], market: [['market', '💼 이적 현황'], ['desk@ledger', '📒 이적 장부']],
-    ach: [['ach', '🎯 목표 · 업적'], ['yach', '🪙 Y코인 업적'], ['trophy@wall', '🎖️ 업적 벽']] };
+    ach: [['ach', '🎯 목표 · 업적'], ['trophy@wall', '🎖️ 업적 벽']] };   // ach-one-v1: Y코인 업적 → 업적 › ⚔️ 경기 도전
   function hubCur(view) { view = view || state.view; if (view === 'pledge') return 'ach'; if (view === 'desk' && (state.dkTab === 'ledger' || state.dkTab === 'loan')) return 'desk@ledger'; if (view === 'trophy' && state.trTab === 'wall') return 'trophy@wall'; return view; }
   function hubOf(view) { var cur = hubCur(view), hit = null; Object.keys(HUBS).forEach(function (h) { if (HUBS[h].some(function (x) { return x[0] === cur; })) hit = h; }); return hit; }
   function navMark(view) { var h = hubOf(view) || view; [].forEach.call(document.querySelectorAll('#subs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === h); }); }
@@ -830,11 +830,13 @@
     if (v === 'desk') { var dk = t || (state.dkTab === 'ledger' || state.dkTab === 'loan' ? 'room' : state.dkTab); if (dk !== state.dkTab) { state.dkTab = dk; redraw = true; } }
     if (v === 'trophy' && t === 'gone') { t = 'legend'; state.lgSeg = 'gone'; redraw = true; }   // gone-link-v1 (브라이튼: '트로피룸 →' then two more clicks to 떠난 선수 근황)
     if (v === 'trophy') { var tr = t || (state.trTab === 'wall' ? 'room' : state.trTab); if (tr !== state.trTab) { state.trTab = tr; redraw = true; } }
+    if (v === 'yach') { v = 'ach'; t = 'ch'; }   // ach-one-v1: old links to Y코인 업적 land on the 경기 도전 tab
+    if (v === 'ach' && t && ACH_TABS.some(function (x) { return x[0] === t; })) { state.achTab = t; redraw = true; }
     if (v === 'cards' && t) { state.cardTab = t; redraw = true; }
     if (v === 'scout' && t) { state.scTab = t; redraw = true; } // next major: 'scout@follow' (★ 팔로우, from the 3줄 브리핑)
     if (state.mode !== 'live') setMode('live', true);
     state.userChose = true; showView(v);
-    if (redraw && state.data) { try { ({ desk: renderDesk, trophy: renderTrophy, cards: renderCards, scout: renderScout })[v](state.data); balanceCols($('view-' + v)); } catch (e) { } navMark(v); try { hubSync(); } catch (e) { } }
+    if (redraw && state.data) { try { ({ desk: renderDesk, trophy: renderTrophy, cards: renderCards, scout: renderScout, ach: renderAch })[v](state.data); balanceCols($('view-' + v)); } catch (e) { } navMark(v); try { hubSync(); } catch (e) { } }
     window.scrollTo(0, 0);
   }
   function hubSync() {
@@ -898,6 +900,7 @@
   }
   function showView(view) {
     if (view === 'shop') { navShop(); return; }
+    if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
     if (view !== state.view) diagNote('화면 ' + view);
     navRemember(view);
     gaMark(view);   // ga-any-v1
@@ -2051,9 +2054,46 @@
   }
 
   // ── Achievements ───────────────────────────────────────────
+  // ach-one-v1 (jacob 12-11 "코인샵·카드·업적 한 세트 · 전부 이대로"): one 업적 screen with four tabs instead of 목표 · 업적 + Y코인 업적 +
+  // 칭호 in the shop. 이번 시즌 = the season page as before · 커리어 = Yagobi 업적 · 경기 도전 = the match feats (paid in Y코인) · 칭호 = opened by records.
+  var ACH_TABS = [['sea', '📅 이번 시즌'], ['car', '🏛 커리어'], ['ch', '⚔️ 경기 도전'], ['ttl', '🎖 칭호']];
+  function achTabCur() { var t = state.achTab || loadJson('yagobi.achTab', 'sea'); return ACH_TABS.some(function (x) { return x[0] === t; }) ? t : 'sea'; }
+  function achTabsHtml(cur, d) {
+    var Sh = window.YG && window.YG.shop, n = {};
+    try { var T = Sh && Sh.titles ? Sh.titles() : []; if (T.length) n.ttl = T.filter(function (x) { return x.own && x.id !== 'base'; }).length + '/' + (T.length - 1); } catch (e) { }
+    try { var a = d && d.achievements; if (a) n.sea = (a.earned || []).length + ''; } catch (e) { }
+    return '<div class="ach-tabs" role="tablist">' + ACH_TABS.map(function (x) { return '<button type="button" role="tab" data-achtab="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + (n[x[0]] ? '<small>' + esc(n[x[0]]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+  }
+  function achTitlesHtml() {
+    var Sh = window.YG && window.YG.shop, T = Sh && Sh.titles ? Sh.titles() : [];
+    if (!T.length) return '<div class="card"><p class="empty">칭호를 읽는 중이에요…</p></div>';
+    var on = T.filter(function (x) { return x.on; })[0] || T[0], open = T.filter(function (x) { return x.own && x.id !== 'base'; }), shut = T.filter(function (x) { return !x.own; }).sort(function (a, b) { return b.pct - a.pct; });
+    var tile = function (x) { return '<div class="ttl-t' + (x.own ? ' own' : '') + (x.on ? ' on' : '') + '"><i>' + esc(x.icon || '🎖') + '</i><div><b>' + esc(x.name) + '</b><small>' + esc(x.need || (x.own ? '열림' : '')) + '</small>'
+      + (x.own || !x.goal ? '' : '<u><span style="width:' + x.pct + '%"></span></u><em>' + (x.goal ? Math.min(x.v, x.goal).toLocaleString('ko-KR') + ' / ' + x.goal.toLocaleString('ko-KR') : '') + '</em>') + '</div>'
+      + (x.own ? (x.on ? '<span class="ttl-on">✓ 다는 중</span>' : '<button type="button" class="ttl-b" data-ttlwear="' + esc(x.id) + '">달기</button>') : '') + '</div>'; };
+    return '<div class="card ach-ttl"><h3>🎖 감독 칭호<small>기록을 세우면 열려요 · 하나를 달면 팬 채팅에서 그 이름으로 불러요 · 사지 않아요</small></h3>'
+      + '<div class="ttl-now"><i>' + esc(on.icon || '🧢') + '</i><div><small>지금 다는 칭호</small><b>' + esc(on.name) + '</b></div>' + (on.id !== 'base' ? '<button type="button" class="ttl-b gh" data-ttlwear="base">떼기</button>' : '') + '</div>'
+      + '<div class="ttl-hd">열린 칭호 <small>' + open.length + '개</small></div><div class="ttl-g">' + (open.length ? open.map(tile).join('') : '<p class="empty">아직 열린 칭호가 없어요. 아래 가장 가까운 것부터 열려요.</p>') + '</div>'
+      + (shut.length ? '<div class="ttl-hd">잠긴 칭호 <small>가까운 순</small></div><div class="ttl-g">' + shut.map(tile).join('') + '</div>' : '') + '</div>';
+  }
   function renderAch(d) {
-    var a = d.achievements, v = $('view-ach');
-    if (!a) { v.innerHTML = '<div class="card"><p class="empty">업적 정보가 아직 없어요.</p></div><div style="margin-top:14px">' + safeCard(function () { return yAchCard(d); }) + '</div>'; return; }
+    var v = $('view-ach'); if (!v) return;
+    var tab = achTabCur(), Sh = window.YG && window.YG.shop, tabs;
+    if ((tab === 'ch' || tab === 'ttl') && !(Sh && Sh.achPage && Sh.titles)) { v.innerHTML = achTabsHtml(tab, d) + '<div class="card"><p class="empty">업적을 불러오는 중이에요…</p></div>'; loadMod('fanchat', function () { try { if (state.view === 'ach') renderAch(state.data); } catch (e) { } }); return; }
+    tabs = achTabsHtml(tab, d);
+    if (tab === 'car') { setView(v, tabs + safeCard(function () { return yAchCard(d); })); return; }
+    if (tab === 'ch') { setView(v, tabs + '<div class="card yach-card">' + Sh.achPage() + '</div>'); try { hubBadge(); } catch (e) { } return; }
+    if (tab === 'ttl') { setView(v, tabs + achTitlesHtml()); return; }
+    renderAchSea(d, v, tabs);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-achtab],[data-ttlwear]') : null; if (!b) return;
+    if (b.hasAttribute('data-achtab')) { state.achTab = b.getAttribute('data-achtab'); saveJson('yagobi.achTab', state.achTab); }
+    else { var Sh = window.YG && window.YG.shop; try { if (Sh && Sh.wearTitle) Sh.wearTitle(b.getAttribute('data-ttlwear')); } catch (er) { } }
+    try { if (state.data) renderAch(state.data); } catch (er) { } });
+  function renderAchSea(d, v, tabs) {
+    var a = d.achievements;
+    if (!a) { v.innerHTML = tabs + '<div class="card"><p class="empty">이번 시즌 업적 정보가 아직 없어요. 🏛 커리어 · ⚔️ 경기 도전 탭은 볼 수 있어요.</p></div>'; return; }
     a.earned = a.earned || []; a.near = a.near || []; a.locked = a.locked || [];
     var feed = achFeedCard(d, true);
     var pct = a.codexTotal ? Math.round(a.codexEarned * 100 / a.codexTotal) : 0;
@@ -2090,8 +2130,7 @@
     var leftH = lvH + (feed ? feed.replace('achfeed wide', 'achfeed') : '') + sumH;
     var top = '<div class="cols gl-row' + (glH ? '' : ' solo') + '" style="margin-bottom:14px"><div class="stack gl-left">' + leftH + '</div>' + glH + '</div>';
     if (glH) html = html.slice(headH.length);   // the same numbers sit in the left column now
-    v.innerHTML = top + html
-      + '<div style="margin-top:14px">' + safeCard(function () { return yAchCard(d); }) + '</div>';
+    v.innerHTML = tabs + top + html;   // ach-one-v1: Yagobi 업적 moved to the 🏛 커리어 tab
   }
 
   // ── Ratings (club-app style colour scale) ──────────────────

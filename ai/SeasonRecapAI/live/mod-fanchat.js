@@ -17,7 +17,8 @@
   // 예측 · 감독/비서 보너스 · 즉결). What a match was worth goes into that season's jar (sh.pot) and half of it is paid once, quietly,
   // as 🏁 시즌 기록 보상 when the season is over; achievements still pay. No coin alerts, amounts in chat or 정산 pop-ups anywhere:
   // the wallet, the log and the shop wait in 클럽하우스. Old wallets, purchases, cards and achievements are kept as they are.
-  var QUIET = true, POT_K = 0.5, QX = { gift: 1, gold: 1, leg: 1, mgr: 1 };   // QX: achievements fed only by the old coin flows
+  var QUIET = true, POT_K = 0.5, QX = { gift: 1, gold: 1, leg: 1, mgr: 1 };
+  var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goals: 1, final: 1 };   // ach-one-v1: dead under QUIET or the same as 기록실 업적 → gone (coins already paid stay)   // QX: achievements fed only by the old coin flows
   // shop-retire-v1 (jacob 12-11 01:41 KST "전부 이대로 만들기"): categories that show nowhere in 야고비 6 are retired. v6 has no fan chat in
   // the main window and the overlay chat never wears shop skins (chat · flag · mascot · nick), coin alerts · match pay · donations are gone
   // under QUIET (alert · gear · boost · entry), 2D pitch was removed (pitch), and sb (1px frame) · mom (a tint) · cframe were hidden already.
@@ -972,7 +973,7 @@
       + '<div class="fc-tabs">' + tabs.map(function (t) { return '<button type="button" data-fctab="' + t[0] + '" class="' + (C.tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'don' && C.dons.length ? ' <small>' + C.dons.length + '</small>' : '') + '</button>'; }).join('') + '<button type="button" class="fc-shopb" data-fcshop="1" title="팬들이 보낸 ' + CUR.name + '(가상 화폐)으로 이 경기 화면 꾸미기">🛍 꾸미기 <b>' + won(shWallet()) + '</b></button></div>'
       + setHtml() + '<div class="fc-body">' + (function () { var lb = C.tab === 'chat' && document.querySelector('[data-fc] .fc-body .fc-rows') ? document.querySelector('[data-fc] .fc-body') : null; return lb ? lb.innerHTML : bodyHtml(); })() + '</div>'
       + (c.me ? '<form class="fc-in" data-fcform="1" autocomplete="off"><i class="fc-bd me">' + (shTitle() ? shTitle().icon + ' ' + esc(shTitle().name) : '감독') + '</i><input data-fcin="1" maxlength="80" placeholder="' + esc(c.nick) + '(으)로 채팅 · Enter"><button type="submit">전송</button></form>' : '')
-      + '<div class="fc-ft"><span>내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (shTitle() ? ' <i class="fc-ttl2" title="Y코인 상점에서 고른 감독 칭호">' + shTitle().icon + ' ' + esc(shTitle().name) + '</i>' : '') + '</span><span>💬 ' + C.total + '</span>' + (C.banned ? '<span>🔇 ' + C.banned + '</span>' : '') + (C.ai ? '<span class="fc-ai" data-mctip="' + (Y.scTip ? Y.scTip('🤖 AI 대사', '연결한 AI가 이번 경기용 대사를 더 써 줬어요') : '') + '">🤖 AI</span>' : '') + '</div></div>';
+      + '<div class="fc-ft"><span>내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (shTitle() ? ' <i class="fc-ttl2" title="기록실 › 업적 › 칭호에서 단 감독 칭호">' + shTitle().icon + ' ' + esc(shTitle().name) + '</i>' : '') + '</span><span>💬 ' + C.total + '</span>' + (C.banned ? '<span>🔇 ' + C.banned + '</span>' : '') + (C.ai ? '<span class="fc-ai" data-mctip="' + (Y.scTip ? Y.scTip('🤖 AI 대사', '연결한 AI가 이번 경기용 대사를 더 써 줬어요') : '') + '">🤖 AI</span>' : '') + '</div></div>';
   }
   function setHtml() {
     if (!C.setOpen) return '';
@@ -987,7 +988,7 @@
       var body = b.querySelector('.fc-body'); if (body && !paintChat(body)) body.innerHTML = bodyHtml();
       var h = b.querySelector('.fc-hd'); if (h) { var g = h.querySelector('.fc-gear'); h.innerHTML = headHtml(); if (g) h.appendChild(g); }
       var ft = b.querySelector('.fc-ft span:nth-child(2)'); if (ft) ft.textContent = '💬 ' + C.total;
-      var f1 = b.querySelector('.fc-ft span:first-child'), tt = shTitle(), th = '내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (tt ? ' <i class="fc-ttl2" title="Y코인 상점에서 고른 감독 칭호">' + tt.icon + ' ' + esc(tt.name) + '</i>' : ''); if (f1 && f1.innerHTML !== th) f1.innerHTML = th;   // v522 audit: a new 칭호 shows at once
+      var f1 = b.querySelector('.fc-ft span:first-child'), tt = shTitle(), th = '내 팀 <b>' + esc(C.ctx.cs) + '</b>' + (tt ? ' <i class="fc-ttl2" title="기록실 › 업적 › 칭호에서 단 감독 칭호">' + tt.icon + ' ' + esc(tt.name) + '</i>' : ''); if (f1 && f1.innerHTML !== th) f1.innerHTML = th;   // v522 audit: a new 칭호 shows at once
     });
   }
   // qa522r-v1: on a short window the chat box ends on screen (once per window height; only when it starts in the top 60%)
@@ -2130,10 +2131,36 @@
   function achPay(t) { var k = Math.max(0.4, Math.min(1, shPerMatch() / 300000)); return Math.max(1000, Math.round(ACH_T[t][2] * 100 * k / 1000) * 1000); }
   function achLevel(a) { var v = achVal(a[0]), t = 0; a[4].forEach(function (x, i) { if (v >= (a[0] === 'coin' ? x * 100 : x)) t = i + 1; }); return t; }
   function achFmt(a, x) { return a[0] === 'coin' ? won(x * 100) : (x >= 10000 ? (Math.round(x / 1000) / 10) + '만' : x.toLocaleString('ko-KR')) + a[5]; }
+  // title-ach-v1 (jacob 12-11 "전부 이대로"): 감독 칭호 are no longer bought. Each one opens by a career record; owned ones stay.
+  function tyTro() { var d = Y.state && Y.state.data, n = 0; ((d && d.careerSeasons) || []).forEach(function (x) { var t = x && x.trophies; if (Array.isArray(t)) n += t.length; else if (t) n += String(t).split(/[,·/]/).filter(function (q) { return q.trim(); }).length; }); return n; }
+  function tyOut(re) { var d = Y.state && Y.state.data; return ((d && d.careerSeasons) || []).filter(function (x) { return x && re.test(String(x.outcome || '')); }).length; }
+  function tyH(k) { var s = shop(), A = s && s.ach || {}; return (A.hcnt || {})[k] || ((A.hid || {})[k] ? 1 : 0); }
+  function tySt(k) { var st = achSt() || {}; return st[k] || 0; }
+  var TITLE_REQ = {
+    tactic: [function () { return tySt('win'); }, 25, '승리 25번'], wall: [function () { return tySt('cs'); }, 25, '무실점 25경기'], roman: [function () { return tySt('goals'); }, 8, '4골 이상 경기 8번'],
+    iron: [function () { return tySt('streak'); }, 5, '5연승'], magic: [function () { return tySt('streak'); }, 8, '8연승'], prof: [function () { return tySt('match'); }, 100, '함께한 경기 100번'],
+    hype: [function () { return achVal('view'); }, 32000, '시청자 3.2만 명'], giant: [function () { return tyH('gk2') + tyH('gk3') + tyH('gk5'); }, 3, '자이언트 킬링 3번'],
+    promo: [function () { return tyOut(/승격/); }, 1, '승격 한 번'], escape: [function () { return tyOut(/잔류/); }, 1, '강등권에서 잔류 한 번'], youth: [function () { return tyH('teen'); }, 1, '10대 해트트릭'],
+    king: [tyTro, 1, '트로피 1개'], legend: [tyTro, 5, '트로피 5개'], goat: [tyTro, 10, '트로피 10개'],
+    final: [function () { return tySt('final'); }, 1, '결승 · 유럽 대회 승리'], euro: [function () { return tySt('final'); }, 3, '결승 · 유럽 대회 3승'],
+    loyal: [function () { return tySt('match'); }, 50, '함께한 경기 50번'], veteran: [function () { var s = shop(); return Object.keys(s && s.sea || {}).length; }, 3, '3시즌 함께']
+  };
+  function titleList() { var g = shCat('title'); if (!g) return []; var s = shop() || {}, eq = (s.eq || {}).title || 'base';
+    return g.items.filter(function (it) { return shOwn('title', it[0]) || !(/^dx_/.test(it[0]) && RETIRE[it[0].slice(3)]) && (TITLE_REQ[it[0]] || it[4]); }).map(function (it) { var id = it[0], R = TITLE_REQ[id], v = 0, own = shOwn('title', id); try { v = R ? +R[0]() || 0 : 0; } catch (e) { }
+      return { id: id, icon: it[3], name: it[1], own: own, on: eq === id, need: R ? R[2] : it[4] ? shReqTxt(it[4]) : '', v: v, goal: R ? R[1] : 0, pct: R ? Math.min(100, Math.round(v / R[1] * 100)) : own ? 100 : 0, at: ((s.ach || {}).tu || {})[id] || 0 }; }); }
+  function titleTick() { var s = shop(); if (!s || IS_OV) return; achSt(); var A = s.ach, n = 0; A.tu = A.tu || {};
+    Object.keys(TITLE_REQ).forEach(function (id) { if (shOwn('title', id)) return; var R = TITLE_REQ[id], v = 0; try { v = +R[0]() || 0; } catch (e) { } if (v < R[1]) return;
+      s.own['title.' + id] = 1; A.tu[id] = Date.now(); n++; var it = shItem('title', id);
+      if (A.tinit) try { if (Y.onNote) Y.onNote('🎖', '감독 칭호 열림 · ' + (it ? it[3] + ' ' + it[1] : id), R[2] + ' 달성 · 기록실 › 업적 › 🎖 칭호에서 달 수 있어요'); } catch (e) { } });
+    (shCat('title') || { items: [] }).items.forEach(function (it) { if (!/^trk:/.test(it[4] || '') || shOwn('title', it[0]) || !shReqOk(it[4])) return; s.own['title.' + it[0]] = 1; A.tu[it[0]] = Date.now(); n++;   // 시즌 트랙 완주 칭호: free once that season ended
+      if (A.tinit) try { if (Y.onNote) Y.onNote('🎖', '감독 칭호 열림 · ' + it[3] + ' ' + it[1], '시즌 트랙 완주 · 기록실 › 업적 › 🎖 칭호에서 달 수 있어요'); } catch (e) { } });
+    if (!A.tinit) A.tinit = 1;   // first run on an old career: titles open quietly, no bell flood
+    if (n) fcSave(true); }
   function achCheck() {
     if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = []; fcV520();
-    ACH.forEach(function (a) { var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
+    try { titleTick(); } catch (e) { }
+    ACH.forEach(function (a) { if (ACH_CUT[a[0]]) return; var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
       // first run on an old career: steps already passed are marked without paying (no flood), only the next step pays
       if (!A.init) { A.got[key] = -1; continue; }
       var pay = achPay(t); A.got[key] = Date.now(); A.paid += pay; s.earned += pay; A.fresh = (A.fresh || 0) + 1; n++;
@@ -2149,8 +2176,8 @@
     if (n || !A.saved) { A.saved = 1; fcSave(true); if (n && SH_OPEN) shDraw(); }
   }
   function achHtml() {
-    var s = shop(), A = s.ach || { got: {}, paid: 0 }, done = 0, all = ACH.length * 5;
-    var rows = ACH.filter(function (a) { return !(QUIET && QX[a[0]] && !achLevel(a)); }).map(function (a) { var lv = achLevel(a), v = achVal(a[0]), nx = lv < 5 ? a[4][lv] * (a[0] === 'coin' ? 100 : 1) : null, pv = lv ? a[4][lv - 1] * (a[0] === 'coin' ? 100 : 1) : 0; done += lv;
+    var s = shop(), A = s.ach || { got: {}, paid: 0 }, done = 0, AL = ACH.filter(function (a) { return !ACH_CUT[a[0]] && !(QUIET && QX[a[0]] && !achLevel(a)); }), all = AL.length * 5;
+    var rows = AL.map(function (a) { var lv = achLevel(a), v = achVal(a[0]), nx = lv < 5 ? a[4][lv] * (a[0] === 'coin' ? 100 : 1) : null, pv = lv ? a[4][lv - 1] * (a[0] === 'coin' ? 100 : 1) : 0; done += lv;
       var pct = nx ? Math.max(0, Math.min(100, (v - pv) / (nx - pv) * 100)) : 100;
       return '<div class="ach-r lv' + lv + '"><i class="ach-ic">' + a[1] + '</i><div class="ach-m"><b>' + esc(a[2]) + (lv ? ' <em class="ach-t at' + lv + '">' + ACH_T[lv][0] + '</em>' : '') + '</b><small>' + esc(a[3]) + ' ' + (a[0] === 'coin' ? won(v) : achFmt(a, v).replace(/[^\d.,만]+$/, '') ) + (nx ? ' / ' + achFmt(a, a[4][lv]) : ' · 모두 달성') + '</small><u><span style="width:' + pct.toFixed(1) + '%"></span></u></div>'
         + '<div class="ach-st">' + [1, 2, 3, 4, 5].map(function (t) { return '<i class="at' + t + (t <= lv ? ' on' : '') + '" title="' + ACH_T[t][0] + ' · ' + esc(a[3]) + ' ' + esc(String(a[0] === 'coin' ? wonT(a[4][t - 1] * 100) : a[4][t - 1].toLocaleString('ko-KR') + a[5])) + ' · 보상 ' + wonT(achPay(t)) + '"></i>'; }).join('') + '</div>'
@@ -2162,7 +2189,7 @@
     rows += '<div class="ach-hh">🏆 도전 업적 <small>' + xn + ' / ' + ACH_X.length + ' · 처음엔 전액, 다시 하면 25% (시즌마다 5번까지) · 시즌 기록은 시즌마다 한 번</small></div>' + [4, 3, 2, 1, 0].map(function (g) {
       return '<div class="ach-xg xg' + g + '">' + (g ? '◆ ' + XG[g][0] : '😂 웃픈 업적') + '</div>' + ACH_X.filter(function (h) { return h[5] === g; }).map(function (h) { var got = HD[h[0]], n = (A.hcnt || {})[h[0]] || 0;
         return '<div class="ach-r xg' + g + (got ? ' lv5' : '') + '"><i class="ach-ic">' + h[1] + '</i><div class="ach-m"><b>' + esc(h[2]) + (got ? ' <em class="ach-t at' + Math.max(2, Math.min(5, g + 1)) + '">' + (n > 1 ? n + '회' : '달성') + '</em>' : '') + '</b><small>' + esc(h[3]) + '</small></div><div class="ach-st"></div><div class="ach-pay">' + (got ? '다시 +' + won(Math.max(1000, Math.round(h[4] * 25 * kk / 1000) * 1000)) : '+' + won(Math.max(1000, Math.round(h[4] * 100 * kk / 1000) * 1000))) + '</div></div>'; }).join(''); }).join('');
-    return '<section class="sh-g ach"><div class="ach-hd"><div><b>🏅 업적</b><small>' + (QUIET ? '단계마다 ' + CUR.name + '을 조금 받아요. 경기 결과는 시즌이 끝나면 🏁 시즌 기록 보상으로 들어와요.' : '경기 수입에 얹어 주는 깜짝 보너스예요. 단계마다 한 번씩 받아요.') + '</small></div><div class="ach-sum"><span>' + done + ' / ' + all + '</span><small>받은 보너스 ' + won(A.paid || 0) + '</small></div></div>' + rows + '</section>';
+    return '<section class="sh-g ach"><div class="ach-hd"><div><b>🏅 꾸준히 쌓는 업적</b><small>' + (QUIET ? '단계마다 ' + CUR.name + '을 조금 받아요. 경기 결과는 시즌이 끝나면 🏁 시즌 기록 보상으로 들어와요.' : '경기 수입에 얹어 주는 깜짝 보너스예요. 단계마다 한 번씩 받아요.') + '</small></div><div class="ach-sum"><span>' + done + ' / ' + all + '</span><small>받은 보너스 ' + won(A.paid || 0) + '</small></div></div>' + rows + '</section>';
   }
   // small samples on each card
   // 🖥️ shop card sample for scoreboard skins (scoreboards thread): a ~150×44 mini board drawn by CSS (.sh-sbst.k-<id>)
@@ -2259,7 +2286,7 @@
     cap: 'mint pink lav sky wood marble team2 retro sapph emer carbon glass paper dark chat var ice', dbg: 'grass night chalk rain tunnel' });
   SETS.forEach(function (st) { Object.keys(st[2]).forEach(function (c) { if (SH_HIDE[c] || SH_HIDE_IT[c + '.' + st[2][c]]) delete st[2][c]; }); });   // a set sells only what the shop still shows
   function shOwnAny(c) { var s = shop(); return !!(s && s.own && Object.keys(s.own).some(function (k) { return k.indexOf(c + '.') === 0 && s.own[k] && k !== c + '.base'; })); }
-  function shHid(c) { return !!SH_HIDE[c] && !shOwnAny(c); }
+  function shHid(c) { return c === 'title' || !!SH_HIDE[c] && !shOwnAny(c); }   // title-ach-v1: 칭호 live in 기록실 › 업적 now
   function shHidIt(c, id) { return !!SH_HIDE_IT[c + '.' + id] && !shOwn(c, id); }
   // shop-mark-v1: groups follow where things show in 야고비 6 (경기 화면 · 오버레이 중계 · 비서 · 홈/기록 · 클럽하우스) + 👕 내 옷장 (owned only + 도감)
   var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
@@ -2924,9 +2951,11 @@
   Y.shop.sndOn = function () { try { var s = fcEnsure() && shop(); return !!(s && s.snd); } catch (e) { return false; } };
   Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };
   Y.shop.stamps = function (sea) { try { var s = fcEnsure() && shop(), H = s && s.ach && s.ach.hm; return H ? (H[String(sea || '').slice(0, 9)] || []).slice() : []; } catch (e) { return []; } };   // album-v2
+  Y.shop.titles = function () { try { if (!fcEnsure()) return []; titleTick(); return titleList(); } catch (e) { return []; } };   // title-ach-v1
+  Y.shop.wearTitle = function (id) { var s = fcEnsure() && shop(); if (!s || !shItem('title', id) || !shOwn('title', id)) return false; s.eq = s.eq || {}; s.eq.title = id; s.rev = Date.now(); fcSave(true); try { shApply(); } catch (e) { } return true; };
   Y.shop.achFresh = function () { try { var s = fcEnsure() && shop(); return s && s.ach ? s.ach.fresh || 0 : 0; } catch (e) { return 0; } };
   Y.shop.nextAch = function () { if (!fcEnsure()) return null; var best = null;
-    ACH.forEach(function (a) { var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);
+    ACH.forEach(function (a) { if (ACH_CUT[a[0]] || QUIET && QX[a[0]]) return; var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);
       if (!best || p > best.p) best = { p: p, icon: a[1], name: a[2], tier: ACH_T[lv + 1][0], left: a[0] === 'coin' ? wonT(nx - v) : achFmt(a, Math.max(1, Math.ceil((nx - v) / m))) }; });
     return best; };
   Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };
