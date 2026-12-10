@@ -189,6 +189,8 @@ def download_md(v, repo=''):
             '> 아래 **Assets**에서 `Yagobi-Setup-v%s.exe`를 받아 실행하면 끝이에요. 이미 쓰고 있다면 받을 필요 없이 야고비 위쪽 **업데이트** 버튼을 누르세요.' % v,
             '>',
             '> 나머지는 받지 않아도 돼요: `Yagobi-Setup.exe`는 번호만 뺀 같은 파일(항상 최신 링크용)%s, zip 2개(`…-AI-v%s.zip` · `…-Basic-v%s.zip`)는 야고비 안 업데이트가 쓰는 파일이고, Source code는 개발용이에요.' % (' · ' + fixed if fixed else '', v, v),
+            '>',
+            '> 🎯 **게임 안 시즌 결산만** 쓰려면 `Yagobi-Setup-v%s.exe`에서 \'게임 안 시즌 결산만\'을 고르거나, `…-RecapOnly-v%s.zip`(작은 결산만 설치 파일)을 풀고 `Install_FM27.cmd`를 실행하세요. 결산만 설치의 자동 업데이트도 이 zip을 써요.' % (v, v),
             '']
 
 
