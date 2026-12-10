@@ -21,6 +21,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int VkEscape = 0x1B;
+        private const int VkLButton = 0x01;   // close-btn-v1
+        private bool _closeHot, _lmbWasDown;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
         private const string OwnName = "SeasonRecapKRPanel";
@@ -183,6 +185,15 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
                 _escWasDown = escDown;
+                // close-btn-v1: left button released over 닫기 (the click event did not come)
+                var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                if (_open && _closeHot && _lmbWasDown && !lmbDown)
+                {
+                    _closeHot = false; _openedByUser = false;
+                    Plugin.L.LogInfo("Panel: closed by the close button (pointer up).");
+                    Guarded("close", () => Close());
+                }
+                _lmbWasDown = lmbDown;
                 if (_open) ArrowKeys();
             }
             catch (Exception e) { Disable("keys", e); }
@@ -260,6 +271,7 @@ namespace SeasonReview
 
         private void Close()
         {
+            _closeHot = false;
             _loading = false;
             Trail.Mark("close");
             _open = false;
@@ -898,7 +910,12 @@ namespace SeasonReview
                 if (!_rows) update.style.width = new StyleLength(200f);
                 actions.Add(update);
             }
-            var close = MakeButton(model.Close, CloseBg, () => Close());
+            // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
+            // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
+            // goes up there → close. Both log, so the next check shows which one fired.
+            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _openedByUser = false; Close(); });
+            _closeHot = false;
+            OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
