@@ -158,6 +158,7 @@ td.zone { width: 6px; padding: 0; }
 .player { display: flex; align-items: center; gap: 10px; }
 .face { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; }
 .initials { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 800; flex: none; }
+:root span.initials { flex: none; display: grid; place-items: center; }   /* ini-size-v1 (jacob 12-10 'GP' oval): a row rule like '.ys-row>span{flex:1;display:flex}' stretched the no-photo circle */
 .tag { margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 800; }
 .tag.inj { background: rgba(var(--uic1_13_2r, 229, 96, 79), .22); color: var(--cffc9c1, var(--uic1_18_0, #ffc9c1)); }
 .tag.new { background: rgba(var(--uic9_13_1r, 91, 141, 239), .22); color: var(--ccfe0ff, var(--uin36, #cfe0ff)); }
