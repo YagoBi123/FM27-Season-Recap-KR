@@ -11991,12 +11991,12 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 
 /* sb-big-v1 (jacob 12-11 '2번사진을 더 크게 · 넘 비어있어보여'): on a wide 매치센터 the board's middle band (teams · score · clock) is drawn
    1.3× between 경기 흐름 and 누적 xG; zoom scales the band as one piece (no per-tick cost: a static rule, no :has) */
-@media (min-width: 1700px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm { zoom: 1.12; } body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-sc { zoom: 1.35; } }
-@media (min-width: 1500px) and (max-width: 1699px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm, body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-sc { zoom: 1.15; } }
+@media (min-width: 1700px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm { zoom: 1.12; } body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { zoom: 1.18; } }
+@media (min-width: 1500px) and (max-width: 1699px) { body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm, body.v6 #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { zoom: 1.15; } }
 
 /* fable-605 fixes (검수-결과-d58b7440): FIX-1 the paper re-inks the accent colours too, so dark-skin accents stay readable on cream;
    R-3 the poster chip ✕ gets a real hit area; user-eye 1 the lede reads larger on a wide paper */
-.gxp-pp { --acc: #8a5300; --ok: #1d6e45; --warn: #7d5200; --bad: #a8281f; }
+.gxp-pp { --acc: #8a5300; --ok: #1d6e45; --good: #1d6e45; --warn: #7d5200; --bad: #a8281f; }
 .gxp-pp .stx-tag.ar { color: #5b3fa8 !important; }
 .gxp-pp .hx-stk .w b { color: #1d6e45 !important; } .gxp-pp .hx-stk .l b { color: #a8281f !important; }
 .gxp-pp .gxp-nopv { color: var(--muted); font-size: 13px; margin: 8px 0; }
@@ -12042,3 +12042,21 @@ body.v6 .gx.gx-next > .gx-v.gxp { display: block !important; margin-top: 14px; }
 .cap-bd p .op-hl{font-weight:800}.cap-bd p .op-rs{font-weight:500;opacity:.86}
 /* vs-fit-v1: numbers and arrows in a card's picture never break over two lines */
 .gt .gt-g .nx-big,.gt .gt-g .nx-up{white-space:nowrap;flex:none}.gt .gt-g .nx-up{margin:0 5px}.gt .gt-g .nx-big+.nx-up+.nx-big~svg,.gt .gt-g .nx-big+.nx-up+.nx-big~.nx-sp{display:none}
+
+/* xi6-v1 (jacob 12-11 '여기도 좀 더 디자인적으로 업글' + '포메 세로를 좀 늘릴까'): 홈 시즌 베스트 11 = broadcast line-up cards on a lit,
+   mown pitch; taller rows (JS), bigger photos with a club-colour ring, rating chip on the photo's corner, one name plate with ball · boot
+   icons, the best man in gold with '★ 시즌 MVP'. FM's own lanes and lines are untouched (the DM · CM stagger stays as FM draws it). */
+.mx-pitch.xi6 { background: radial-gradient(ellipse 75% 38% at 50% 0%, rgba(255,255,255,.10), transparent 70%), repeating-linear-gradient(180deg, #1f5a3a 0 8.33%, #23643f 8.33% 16.66%); box-shadow: inset 0 0 70px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06); }
+.mx-pitch.xi6 .mx-lines { stroke: rgba(255,255,255,.28); }
+.mx-pitch.xi6 .mx-p { width: 112px; }
+.mx-pitch.xi6 .mx-p .mx-f { width: 56px; height: 56px; margin-bottom: 8px; padding: 3px; border-radius: 50%; background: linear-gradient(135deg, var(--club-acc, var(--acc, #f2b134)), rgba(255,255,255,.7)); box-sizing: border-box; }
+.mx-pitch.xi6 .mx-p .mx-f .face, .mx-pitch.xi6 .mx-p .mx-f .initials { width: 50px; height: 50px; border: 0; box-shadow: none; }
+.mx-pitch.xi6 .mx-r { left: auto; right: -14px; bottom: -5px; transform: none; font-size: 12px; padding: 2px 6px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.mx-pitch.xi6 .mx-f .mx-pos { left: -14px; top: -6px; }
+.mx-pitch.xi6 .mx-t { min-width: 92px; padding: 4px 8px 5px; border-radius: 7px; background: rgba(10,14,20,.84); border-top: 2px solid var(--club-acc, var(--acc, #f2b134)); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.mx-pitch.xi6 .mx-t b { font-size: 13.5px; }
+.mx-pitch.xi6 .mx-ga { justify-content: center; gap: 8px; font-size: 11.5px; color: var(--uin35, #cfd6e0); margin-top: 2px; }
+.mx-pitch.xi6 .mx-p.star .mx-f { background: linear-gradient(135deg, #f2b134, #fff1c4); box-shadow: 0 0 18px rgba(242,177,52,.55); }
+.mx-pitch.xi6 .mx-p.star .mx-t { border-top-color: #f2b134; background: rgba(40,30,8,.92); }
+.mx-pitch.xi6 .mx-mvp { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); z-index: 3; font-style: normal; font-size: 11px; font-weight: 900; color: #1f1a14; background: #f2b134; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+[data-theme="light"] .mx-pitch.xi6 .mx-t { background: rgba(10,14,20,.8); color: #fff; }
