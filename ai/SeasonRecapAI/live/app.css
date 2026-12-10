@@ -11880,3 +11880,19 @@ html[data-theme="light"] body .an-fl b.rD, html[data-theme="light"] body .an-h2h
 /* card-pitch-read-v1 (jacob photo 12-10): the pale holo 기본 카드 gets a dark plate under its name so the label reads */
 .pitch.cardsmode .ycard.t-base .yc-plate { background: rgba(12, 14, 20, .74); border-radius: 6px; }
 .pitch.cardsmode .ycard.t-base .yc-plate .yc-name, .pitch.cardsmode .ycard.t-base .yc-plate .yc-kind { color: #fff !important; text-shadow: none; }
+/* ga-fm-v1 (jacob 12-10 "FOTMOB이랑 똑같이"): goals/assists as small round white icons on the face/card edge, the count as a
+   tiny badge on the icon (FotMob-like, own drawing). Cards on the season XI grow, and the name row under them is dropped:
+   the card already carries the name. */
+.pitch .pp .pga { left: auto; right: -12px; bottom: -4px; transform: none; gap: 8px; flex-direction: row; }
+.pitch .pp .pga i, .pitch .pp .pga i.g, .pitch .pp .pga i.a { position: relative; width: 21px; height: 21px; padding: 0 !important; gap: 0; margin: 0; border-radius: 50%; display: grid; place-items: center; background: #fff !important; box-shadow: 0 1px 4px rgba(0,0,0,.55), 0 0 0 1.5px rgba(0,0,0,.18); }
+.pitch .pp .pga i u, .pitch .pp .pga i.g u, .pitch .pp .pga i.a u { width: 15px !important; height: 15px !important; }
+.pitch .pp .pga i u svg { width: 15px !important; height: 15px !important; }
+.pitch .pp .pga i b { display: none; }
+.pitch .pp .pga i.n b { display: block; position: absolute; top: -6px; right: -7px; min-width: 15px; height: 14px; padding: 0 3px; border-radius: 7px; box-sizing: border-box; background: #10151d; color: #fff; font-size: 9.5px; font-weight: 900; line-height: 14px; text-align: center; box-shadow: 0 0 0 1.5px #fff; font-variant-numeric: tabular-nums; }
+.pitch .pp .pga i.n b::before { content: '×'; font-size: 8px; opacity: .8; margin-right: 0.5px; }
+.pitch .pp.pcard > .pga { left: auto; right: calc(50% - 164px * var(--pk) / 2 - 8px); bottom: auto; top: calc(278px * var(--pk) - 13px); flex-direction: row; gap: 9px; }
+.pitch .pp.pcard > .pga i { margin: 0; width: 23px; height: 23px; }
+.pitch-cols .pitch.cardsmode { --pk: .64; } .pitch-cols .pitch.cardsmode .prow.xy { height: calc(var(--ph) * var(--pk) + 10px); }
+.pitch-cols .pitch.cardsmode .pp.pcard .pc-nm { display: none; }
+@media (max-width: 1500px) { .pitch-cols .pitch.cardsmode { --pk: .54; } } @media (max-width: 760px) { .pitch-cols .pitch.cardsmode { --pk: .42; } }
+.mx-ga i b { font: inherit; }
