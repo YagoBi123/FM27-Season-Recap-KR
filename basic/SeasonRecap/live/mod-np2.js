@@ -50,6 +50,7 @@
       + '.np2-ear b{font-variant-numeric:tabular-nums}'
       + '.np2-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--uin18, #5b5246);margin:0 0 10px}'
       // ② spotlight
+      + '.np2-pend{margin:0 0 8px;padding:7px 12px;border:1px dashed rgba(0,0,0,.35);background:rgba(255,196,0,.14);font-size:13px;line-height:1.4}.np2-pend b{font-weight:800;margin-right:4px}'
       + '.np2-spot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid rgba(0,0,0,.16);background:rgba(0,0,0,.035);padding:9px 14px;margin:8px 0 14px}'
       + '.np2-sc{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;white-space:nowrap}.np2-sc em{font-style:normal;font-size:24px;font-variant-numeric:tabular-nums;padding:0 2px}'
       + '.np2-sc .logo{width:24px;height:24px;object-fit:contain}'
@@ -118,6 +119,21 @@
     var meta = document.createElement('div'); meta.className = 'np2-meta';
     meta.innerHTML = when.split(' · ').filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('<span>·</span>') + '<span>·</span><span>' + (ai ? 'AI 편집국 발행' : '야고비 편집국 발행') + '</span>';
     box.after(meta);
+  }
+
+  // np-pend-v1 (jacob 12-10: after full time the paper still showed the match before): FM's results list only takes in the match just
+  // played on a later read, so until then the paper says the new one is being written and that this is the last issue.
+  function pend(d, page) {
+    var o = page.querySelector('.np2-pend'); if (o) o.remove();
+    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) return;
+    var day = String(lm.date || d.gameDate || '').slice(0, 10), r = (d.recent || [])[0]; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (r && String(r.date || '').slice(0, 10) >= day) return;
+    var same = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
+    var mh = lm.mineHome != null ? !!lm.mineHome : same(lm.home, d.club); if (lm.mineHome == null && mh === same(lm.away, d.club)) return;
+    var gf = +(mh ? lm.hs : lm.as) || 0, ga = +(mh ? lm.as : lm.hs) || 0, opp = mh ? lm.away : lm.home;
+    var b = document.createElement('div'); b.className = 'np2-pend';
+    b.innerHTML = '<b>' + esc(opp) + '전 ' + gf + '-' + ga + ' ' + (gf > ga ? '승' : gf < ga ? '패' : '무') + '</b> 신문은 지금 쓰는 중이에요 · 아래는 지난 호예요';
+    var at = page.querySelector(':scope > .np2-ears') || page.firstElementChild; if (at) at.parentNode.insertBefore(b, at); else page.appendChild(b);
   }
 
   // ── ② spotlight (+ tabloid rating tape) ─────────────────────────────────────
@@ -271,6 +287,7 @@
         var pages = card.querySelectorAll('.bk-page'), first = pages[0] || card;
         tools(card);
         if (first.querySelector(':scope > .pp-mast, :scope > .np2-ears')) ears(d, first, true);
+        try { pend(d, first); } catch (e) { }
         if (first.querySelector('.mod-wait') && (card._np2w = (card._np2w || 0) + 1) <= 4) setTimeout(function () { if (card.isConnected) decorate(card.parentNode, null); }, 700);
         if (first.querySelector('.pp-cols')) { spot(d, first); box(first); next(d, first); chips(d, first); }
         applyLook(card);
