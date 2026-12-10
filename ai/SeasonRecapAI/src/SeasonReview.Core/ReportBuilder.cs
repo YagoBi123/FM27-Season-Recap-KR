@@ -469,9 +469,10 @@ namespace SeasonReview
             facts.Items.Add((_s.Get("finances.expenditure"), Money(_d.Expenditure)));
             var previousIncome = _d.Details?.Finances?.PreviousIncome ?? _d.PreviousIncome;
             var previousExpenditure = _d.Details?.Finances?.PreviousExpenditure ?? _d.PreviousExpenditure;
-            if (_d.Income != null && previousIncome != null)
+            // rc-prev-v1: a first season reads the previous totals as 0 → the change would repeat this season's totals.
+            if (_d.Income != null && previousIncome is double pi && pi != 0)
                 AddChange("details.incomechange", _d.Income - previousIncome);
-            if (_d.Expenditure != null && previousExpenditure != null)
+            if (_d.Expenditure != null && previousExpenditure is double pe && pe != 0)
                 AddChange("details.expenditurechange", _d.Expenditure - previousExpenditure);
             if (_d.ProjectedProfit != null) AddChange("finances.projection", _d.ProjectedProfit);
             facts.Items.Add((_s.Get("finances.wages"), _d.WeeklyWages == null
