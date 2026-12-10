@@ -12359,12 +12359,13 @@
     var fx = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4).map(function (g) { var r = (d.table || []).filter(function (x) { return x.team === g.opp; })[0], ppg = r && r.played ? r.points / r.played : null; return '<div class="fx-cell' + (ppg == null ? '' : ppg >= 1.9 ? ' h' : ppg >= 1.3 ? ' m' : ' e') + '"><small>' + esc(md(g.date)) + ' · ' + (g.home ? '홈' : '원정') + '</small><b>' + teamLogo(d, g.opp, 'tlogo') + esc(g.opp) + '</b><span>' + (r ? r.pos + '위 · 경기당 ' + num(ppg, 2) + '점' : esc(g.comp || '')) + '</span></div>'; }).join('');
     // v5.16.8: the four season cards in one 2×2 view (each scrolls inside, our row brought into view); ⤢ opens one big.
     var qx = function (t) { return t + '<button type="button" class="lq-x" data-labbig="1" title="크게 보기">⤢ 크게</button>'; };
-    var raceH = '<div class="lab-quad">' + card(qx('시즌이 끝나면 · 확률표'), '시뮬레이션 1만 번 · 진할수록 높아요', labProbHtml(d), 'lab-probc lq') + card(qx('기대보다 잘하는 팀 · 못하는 팀'), '득실로 본 기대 승점과 실제 승점', labDumbbell(d), 'lq')
-      + card(qx('우리가 뛰는 레이스'), '지금 승점과 예상 승점', labRace(d), 'lq') + card(qx('파워 랭킹'), '지금 가장 센 팀 · 순위표와 다를 수 있어요', labPower(d), 'lq') + '</div>'
-      + card('🏁 결승선까지', '목표까지 몇 승 · 남은 일정 · 경쟁 팀 기세', labFinish(d), 'lab-fin wide');
-    raceH += '<div class="rvx-grid g2 lab-grid lab-g3"><div class="rvx-col">' + card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml) + card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d)) + '</div>'
-      + '<div class="rvx-col">' + card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', labMap(d)) + '</div>'
-      + '<div class="rvx-col">' + card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)) + '</div></div>';
+    // lab-top-v1 (jacob 12-10 '데이터랩에서 이걸 맨위로올리고 · 여기부분 사이즈 조절해서 맞게'): 결승선까지 first; below the 2×2, the two
+    // tables side by side (요즘 | 그날 이후) and the two maps side by side, each pair the same size
+    var raceH = card('🏁 결승선까지', '목표까지 몇 승 · 남은 일정 · 경쟁 팀 기세', labFinish(d), 'lab-fin wide') + '<div class="lab-quad">' + card(qx('시즌이 끝나면 · 확률표'), '시뮬레이션 1만 번 · 진할수록 높아요', labProbHtml(d), 'lab-probc lq') + card(qx('기대보다 잘하는 팀 · 못하는 팀'), '득실로 본 기대 승점과 실제 승점', labDumbbell(d), 'lq')
+      + card(qx('우리가 뛰는 레이스'), '지금 승점과 예상 승점', labRace(d), 'lq') + card(qx('파워 랭킹'), '지금 가장 센 팀 · 순위표와 다를 수 있어요', labPower(d), 'lq') + '</div>';
+    var labPair = function (a, b, cls) { var xs = [a, b].filter(Boolean); return xs.length ? '<div class="rvx-grid g2 lab-grid lab-pair ' + cls + (xs.length < 2 ? ' one' : '') + '">' + xs.map(function (x) { return '<div class="rvx-col">' + x + '</div>'; }).join('') + '</div>' : ''; };
+    raceH += labPair(card('요즘 순위표', '최근 5경기만으로 매긴 순위', formHtml), card('그날 이후 순위표', '달이 바뀔 때 기억한 순위표와 비교', labSinceHtml(d)), 'lab-tabs2')
+      + labPair(card('공격 · 수비 지도', '점선은 리그 중간값 · 우리 팀은 테두리', labMap(d)), card('팀 기록 지도', '리그 팀 기록 두 가지를 골라 비교 · 점선은 중간값', labTeamMap(d)), 'lab-maps');
     raceH += modPiece('mlb', 'season', [d, 'imp']);   // mlb-v1: 남은 일정 중요도 · 최종 승점 띠
     var teamH = deckH + modPiece('labx', 'xg', [d]) + modPiece('labx', 'net', [d]) + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
     var playerH = '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + wheelCard + (who ? modPiece('mlb', 'pct', [d, who.p, true]) : '') + '</div><div class="rvx-col">' + card('선수 맞대결', '90분당 기록 · 높은 쪽이 굵게', duel) + '</div></div>' + modPiece('labx', 'pmap', [d]) + modPiece('labx', 'lrank', [d]);
