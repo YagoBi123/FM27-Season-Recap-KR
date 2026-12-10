@@ -32,6 +32,15 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   if (chip) { await p.click('#view-tactic .tl-clash button'); await sleep(1500); }
   const box = await p.evaluate(() => { const f = document.querySelector('#view-tactic [data-tlfo="ti"]'), x = f && f.querySelector('.tl-clbox'); if (!x) return null; const r = x.getBoundingClientRect(); return { open: f.open, n: x.querySelectorAll(':scope>div').length, w: Math.round(r.width), fm: /FM: 팀 지침/.test(x.textContent), minF: Math.min.apply(null, [...x.querySelectorAll('b,p,small,h4')].map(e => parseFloat(getComputedStyle(e).fontSize))) }; });
   ok('C4', box && box.open && box.n === 2 && box.fm && box.w <= 830 && box.minF >= 11, '누르면 팀 지침 전체가 열리고 맨 위에 2줄 + FM 경로: ' + JSON.stringify(box));
+  // sp-corner-v1: 🎯 세트피스 tab opens with one corner routine from our own players (distinct men, no GK), and it compares the lab's corner keyword
+  await p.evaluate(() => YG.mods.tactic.fold('rows')); await sleep(1200);
+  await p.evaluate(() => { const b = document.querySelector('#view-tactic [data-tltab="set"]'); if (b) b.click(); }); await sleep(1200);
+  const K = await p.evaluate(() => { const c = document.querySelector('#view-tactic .tl-cn'); if (!c) return null; const cells = [...c.querySelectorAll('.tl-cn-g>div')]; const names = cells.flatMap(x => [...x.querySelectorAll('span b')].map(b => b.textContent));
+    const gk = (YG.state.data.squad || []).filter(p => /^GK|골키퍼/.test(p.pos || '')).map(p => String(p.name).split(' ').pop());
+    return { h: c.querySelector('h4').textContent, n: cells.length, names: names, dup: names.length !== new Set(names).size, gk: names.some(n => gk.indexOf(n) >= 0), w: Math.round(c.getBoundingClientRect().width), minF: Math.min.apply(null, [...c.querySelectorAll('small,span,i,p,b')].map(e => parseFloat(getComputedStyle(e).fontSize))), sets: !!document.querySelector('#view-tactic .tl-sets') }; });
+  ok('K1', K && K.n >= 5 && !K.dup && !K.gk && K.sets && K.w <= 990 && K.minF >= 11, '코너킥 루틴: ' + JSON.stringify(K));
+  const K2 = await p.evaluate(() => { const T = YG.mods.tactic, d = YG.state.data; const L = T.cornerPlan ? 1 : 0; return L; });
+  ok('K2', K2 === 1, 'cornerPlan 내보냄');
   // ② situation cards from first-half numbers
   await p.evaluate(() => { try { YG.loadMod ? YG.loadMod('htcheck') : null; } catch (e) { } if (!YG.mods.htcheck) { const sc = document.createElement('script'); sc.src = 'mod-htcheck.js'; document.head.appendChild(sc); } });
   await p.waitForFunction(() => YG.mods.htcheck, null, { timeout: 30000 }).catch(() => { });
