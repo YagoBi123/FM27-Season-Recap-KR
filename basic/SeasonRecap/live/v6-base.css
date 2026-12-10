@@ -590,3 +590,21 @@ body.v6 .st-top .jxc .in-c h4{margin-top:10px!important}
 body.v6 .st-top .jxc .in-tab{font-size:12.5px}
 body.v6 .st-top .jxc .in-tab td:first-child,body.v6 .st-top .jxc .in-tab th:first-child{text-align:left;white-space:nowrap}
 body.v6 .st-top .jxc .in-tab td{padding:4px 3px}
+/* pr-xi-v1 (jacob 12-10): 신문 평점표 — starters' formation on a small ink pitch to the right (paper colours: the paper is not skinned) */
+body.v6 .paper .pr-wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,30%,360px);gap:0 20px;align-items:start;container-type:inline-size}
+body.v6 .paper .pr-wrap .pp-rate.pp-st{margin-top:4px}
+body.v6 .paper .pr-xi h6{margin:4px 0 6px;font-size:12.5px;font-weight:800;color:#2a241b;display:flex;align-items:baseline;gap:6px}
+body.v6 .paper .pr-xi h6 b{font-family:Georgia,serif;font-size:14px}
+body.v6 .paper .pr-xi h6 small{margin-left:auto;font-size:11px;font-weight:600;color:#6b6152}
+body.v6 .paper .pr-pitch{position:relative;aspect-ratio:3/4;border:1.5px solid #2a241b;background:rgba(42,36,27,.03)}
+body.v6 .paper .pr-pitch i{position:absolute;border:1.2px solid #2a241b;opacity:.55}
+body.v6 .paper .pr-pitch .pr-half{left:0;right:0;top:50%;height:0;border-width:1.2px 0 0}
+body.v6 .paper .pr-pitch .pr-box{left:26%;right:26%;height:13%}
+body.v6 .paper .pr-pitch .pr-box.t{top:-1px;border-top:0}
+body.v6 .paper .pr-pitch .pr-box.b{bottom:-1px;border-bottom:0}
+body.v6 .paper .pr-man{position:absolute;transform:translate(-50%,-30%);display:flex;flex-direction:column;align-items:center;width:78px;text-align:center;cursor:pointer}
+body.v6 .paper .pr-man .r{font-family:Georgia,serif;font-size:12px;font-weight:900;color:#fff;background:#8a7f6c;border-radius:50%;width:24px;height:24px;line-height:24px;padding:0;box-shadow:0 0 0 2px #f4efe3}
+body.v6 .paper .pr-man .r.r9{background:#3f55e8}body.v6 .paper .pr-man .r.r8{background:#0b7b8c}body.v6 .paper .pr-man .r.r7{background:#15803d}body.v6 .paper .pr-man .r.r65{background:#a16207}body.v6 .paper .pr-man .r.r6{background:#c2610c}body.v6 .paper .pr-man .r.r0{background:#b3261e}
+body.v6 .paper .pr-man span{margin-top:2px;font-size:11px;font-weight:800;color:#2a241b;white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis;background:rgba(244,239,227,.85);padding:0 3px;border-radius:3px}
+body.v6 .paper .pr-man em{font-style:normal;font-size:10.5px;color:#2f4fae;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1439px){body.v6 .paper .pr-wrap{grid-template-columns:1fr}body.v6 .paper .pr-xi{display:none}}
