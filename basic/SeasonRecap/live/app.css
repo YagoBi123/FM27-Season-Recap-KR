@@ -11788,6 +11788,8 @@ html[data-theme] .lg-ban .lg-me > span, html .lg-ban .lg-me > span { color: rgba
 .pd-grid > .pd-wide { grid-column: 1 / -1; }
 /* co-x-v1 (jacob 12-10 시안): the big board's 비서 strip has a ✕ (hidden until the next line) */
 body.v6 #sbSlim .sbh-co { position: relative; padding-right: 40px; }
+/* sb-coph-v1 (PC 196: 큰 점수판 비서 줄에 사진이 없었어요): the same photo as the 비서 window, small, before the name */
+#sbSlim .sbh-co .co-av.sbh-av { width: 26px; height: 26px; border-width: 1.5px; align-self: center; cursor: default; }
 #sbSlim .sbh-cox { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-size: 12px; line-height: 24px; cursor: pointer; }
 #sbSlim .sbh-cox:hover { background: rgba(255, 255, 255, .18); color: var(--ink); }
 html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }

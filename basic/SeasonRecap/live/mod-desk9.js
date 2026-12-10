@@ -103,7 +103,12 @@
   function stripFacts(d, M, G, g0) {
     var sea = seaOf(M.date, d), lg = function (x) { return !friendly(x.comp); };
     var L = recs(d).filter(function (x) { return seaOf(x.date, d) === sea && lg(x) && x.date <= M.date; });
-    var cnt = function (k, n) { var t = 0; L.forEach(function (x) { goals(x).forEach(function (g) { if (!g.ours || g.og || g[k] !== n) return; if (x.id === M.id && g.t > g0.t) return; t++; }); }); return t; };
+    // strip-count-v1 (PC 196: panel 02 said 시즌 2호골, the card and the big board 9호): '시즌 N호' counts every competition like FM,
+    // and the goals FM has but our records never saw (before 야고비 tracked this save) are added from FM's own season total.
+    var LA = recs(d).filter(function (x) { return seaOf(x.date, d) === sea && lg(x); });
+    var cnt = function (k, n) { var t = 0, all = 0; LA.forEach(function (x) { goals(x).forEach(function (g) { if (!g.ours || g.og || g[k] !== n) return; all++; if (x.date > M.date || (x.id === M.id && g.t > g0.t)) return; if (x.date === M.date && x.id !== M.id) return; t++; }); });
+      var p = (d.squad || []).filter(function (q) { return q && cn(q.name) === n; })[0], fm = p ? +(k === 'who' ? p.goals : p.assists) || 0 : 0;
+      return t + Math.max(0, fm - all); };
     var res = function (f, a) { return f > a ? 3 : f === a ? 1 : 0; };
     var b = g0.before, af = g0.after, kind;
     if (b[0] === 0 && b[1] === 0) kind = '선제골'; else if (af[0] === af[1]) kind = '동점골'; else if (b[0] < b[1] && af[0] > af[1]) kind = '역전골'; else if (b[0] === b[1] && af[0] > af[1]) kind = '앞서가는 골'; else if (af[0] < af[1]) kind = '따라붙는 골'; else kind = '달아나는 골';
