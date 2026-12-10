@@ -94,7 +94,79 @@
 
   // ═════ ㉜ 세 컷 (desk10, jacob 'Addon 30–33' 12-09): the scene as three comic panels — 01 the pass, 02 the goal minute and
   //    score, 03 the manager's line (the memo above). Text and numbers from the record only; no drawings (no likeness).
+  // strip-art-v1 + strip-facts-v1 (jacob 12-10 "그 느낌 유지는 못하나?" · "3컷도 더 업글시켜바 지금은 의미가없어"): the GPT 시안's hand-drawn
+  // retro strip, and every panel tells something true about THIS goal: 01 how it stood (score, minutes without a goal, the pass and
+  // its maker's season count), 02 the moment (kind of goal, the scorer's season count, brace/hat-trick), 03 what it was worth (final
+  // score, points the goal won, the run it kept, the table after when it was our latest league game) + the manager's own line.
+  // The drawings are a reconstruction (same scenes, fictional men); claret-amber fits Bradford only → other clubs get one ink tone.
+  // Art = mod-desk10art.js, loaded on this click only. Falls back to the flat strip if it can't load.
+  function stripFacts(d, M, G, g0) {
+    var sea = seaOf(M.date, d), lg = function (x) { return !friendly(x.comp); };
+    var L = recs(d).filter(function (x) { return seaOf(x.date, d) === sea && lg(x) && x.date <= M.date; });
+    var cnt = function (k, n) { var t = 0; L.forEach(function (x) { goals(x).forEach(function (g) { if (!g.ours || g.og || g[k] !== n) return; if (x.id === M.id && g.t > g0.t) return; t++; }); }); return t; };
+    var res = function (f, a) { return f > a ? 3 : f === a ? 1 : 0; };
+    var b = g0.before, af = g0.after, kind;
+    if (b[0] === 0 && b[1] === 0) kind = '선제골'; else if (af[0] === af[1]) kind = '동점골'; else if (b[0] < b[1] && af[0] > af[1]) kind = '역전골'; else if (b[0] === b[1] && af[0] > af[1]) kind = '앞서가는 골'; else if (af[0] < af[1]) kind = '따라붙는 골'; else kind = '달아나는 골';
+    if (M.gf > M.ga && g0.after[0] === M.ga + 1) kind = '결승골';   // the goal that put us past the other side's final total
+    var prev = G.filter(function (g) { return g.t < g0.t; }).pop(), quiet = g0.t - (prev ? prev.t : 0);
+    var worth = res(M.gf, M.ga) - res(M.gf - 1, M.ga);
+    var mine = G.filter(function (g) { return g.ours && !g.og && g.who === g0.who && g.t <= g0.t; }).length;
+    var run = 0, R = recs(d).filter(function (x) { return lg(x) && x.date <= M.date; }).sort(function (x, y) { return y.date.localeCompare(x.date); }); for (var k = 0; k < R.length; k++) { if (R[k].gf < R[k].ga) break; run++; }
+    var latest = R[0] && R[0].id === M.id, me = (d.table || []).filter(function (x) { return x && x.mine; })[0];
+    var sx = function (k) { var x = M.h ? M.r.hStats : M.r.aStats, y = M.h ? M.r.aStats : M.r.hStats; return x && y && x[k] != null && y[k] != null ? [+x[k], +y[k]] : null; };
+    return { kind: kind, quiet: quiet, worth: worth, brace: mine, sGoal: g0.og ? 0 : cnt('who', g0.who), sAst: g0.ast ? cnt('ast', g0.ast) : 0, run: run, pos: latest && me ? +me.pos : null, sh: sx('TotalShots'), xg: sx('ExpectedGoals') };
+  }
   function comicPng(d, c) {
+    if (!Y.d10art) { if (Y.loadMod) { Y.loadMod('desk10art', function () { if (Y.d10art) comicPng(d, c); else comicFlat(d, c); }); return; } return comicFlat(d, c); }
+    var M = cardMatch(d, c); if (!M) return; var G = goals(M), g0 = G.filter(function (g) { return g.ours && (g.who === c.n || g.ast === c.n); }).pop(); if (!g0) return;
+    var memo = (document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(c.k) : c.k) + '"]') || {}).value || st(d).memo[c.k] || '';
+    var X = stripFacts(d, M, G, g0);
+    var im = new Image(); im.onerror = function () { comicFlat(d, c); }; im.onload = function () {
+      var W = 1800, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); if (!g) return comicFlat(d, c);
+      var F = getComputedStyle(document.body).fontFamily || 'sans-serif', paper = '#efe6d2', ink = '#2a1d18', red = '#7a2335', brown = '#6b5a44', cap = '#fbe7a1';
+      var mine = /bradford|브래드포드/i.test(String(d.club || ''));
+      var ln0 = function (n) { n = String(n || ''); var p = n.trim().split(/\s+/); return p.length > 1 ? p[p.length - 1] : n; };
+      var who = g0.og ? '상대 자책' : ln0(g0.who), scS = function (a) { return a[0] + '-' + a[1]; };
+      g.fillStyle = paper; g.fillRect(0, 0, W, H);
+      g.fillStyle = ink; g.font = 'italic 900 40px Georgia,serif'; g.fillText('THE MATCH STRIP', 60, 74);
+      g.font = '700 24px ' + F; g.fillStyle = brown; var hd = dt(M.date) + (M.comp ? ' · ' + M.comp : ''), sc = (M.h ? (d.club || '') + ' ' + M.gf + '-' + M.ga + ' ' + cn(M.opp) : cn(M.opp) + ' ' + M.ga + '-' + M.gf + ' ' + (d.club || ''));
+      g.textAlign = 'right'; g.fillText(hd, W - 60, 56); g.fillStyle = ink; g.font = '800 26px ' + F; g.fillText(sc, W - 60, 90); g.textAlign = 'left';
+      g.fillStyle = ink; g.font = '900 58px ' + F; g.fillText(g0.t + '분, ' + who + '의 ' + X.kind + '.', 60, 168);
+      g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(50, 196, W - 100, 750);
+      var sw = im.width / 3, P = [60, 640, 1220], pw = 520, ph = 660, py = 210;
+      P.forEach(function (x, i) {
+        var sx = i * sw + sw * 0.04, sWid = sw * 0.92, sh = sWid * ph / pw, sy = Math.max(0, (im.height - sh) / 2); if (sh > im.height) { sh = im.height; sy = 0; }
+        g.save(); if (!mine) g.filter = 'grayscale(1) sepia(.55) contrast(1.06)'; g.drawImage(im, sx, sy, sWid, sh, x, py, pw, ph); g.restore();
+        g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(x, py, pw, ph);
+      });
+      // narration boxes (comic captions) at the top of each panel: two lines of true facts
+      var box = function (x, l1, l2) { g.font = '900 34px ' + F; var w1 = g.measureText(l1).width; g.font = '700 24px ' + F; var w2 = l2 ? g.measureText(l2).width : 0; var bw = Math.min(pw - 24, Math.max(w1, w2) + 36), bh = l2 ? 96 : 60;
+        g.fillStyle = cap; g.strokeStyle = ink; g.lineWidth = 4; g.fillRect(x + 12, py + 12, bw, bh); g.strokeRect(x + 12, py + 12, bw, bh);
+        g.fillStyle = ink; g.font = '900 34px ' + F; g.fillText(l1, x + 30, py + 54); if (l2) { g.font = '700 24px ' + F; g.fillStyle = '#4a3a2e'; g.fillText(l2, x + 30, py + 90); } };
+      var st0 = g0.before[0] === g0.before[1] ? '팽팽한 ' + scS(g0.before) : g0.before[0] < g0.before[1] ? scS(g0.before) + '로 끌려가던' : scS(g0.before) + '로 앞서던';
+      box(P[0], g0.t + '′ · ' + st0, (X.quiet >= 15 ? X.quiet + '분째 골이 없던 시간' : '직전 골 ' + X.quiet + '분 뒤') + (X.sh ? ' · 슈팅 ' + X.sh[0] + ':' + X.sh[1] : ''));
+      box(P[1], scS(g0.before) + ' → ' + scS(g0.after) + ' ' + X.kind, g0.og ? '상대 수비 맞고 들어간 골' : who + ' 시즌 ' + X.sGoal + '호골' + (X.brace >= 2 ? ' · 오늘 ' + X.brace + '골째' : ''));
+      var wl = M.gf > M.ga ? '승' : M.gf < M.ga ? '패' : '무';
+      box(P[2], '최종 ' + M.gf + '-' + M.ga + ' ' + wl, X.worth > 0 ? '이 골이 승점 +' + X.worth + '을 만들었어요' : (X.run >= 3 && M.gf >= M.ga ? X.run + '경기 무패 이어가기' : X.pos ? '경기 뒤 리그 ' + X.pos + '위' : '끝까지 싸운 골'));
+      // bottom captions: what each panel is
+      g.fillStyle = red; g.font = 'italic 900 30px Georgia,serif'; P.forEach(function (x, i) { g.fillText('0' + (i + 1), x + 4, py + ph + 48); });
+      g.fillStyle = ink; g.font = '800 27px ' + F;
+      g.fillText(g0.ast ? ln0(g0.ast) + '의 패스' + (X.sAst ? ' · 시즌 도움 ' + X.sAst + '개째' : '') : g0.og ? '문전 혼전' : '혼자 만든 기회', P[0] + 56, py + ph + 47);
+      g.fillText(who + (g0.og ? '' : '의 슈팅') + ' · ' + g0.t + '′', P[1] + 56, py + ph + 47);
+      g.fillText('그 뒤 · ' + (X.worth > 0 ? (X.worth === 2 ? '무승부를 승리로' : '패배를 무승부로') : X.pos ? '리그 ' + X.pos + '위' : '감독 한마디'), P[2] + 56, py + ph + 47);
+      // the manager's line (card memo) as a speech bubble on panel 03
+      var line = memo ? (memo.length > 30 ? memo.slice(0, 30) + '…' : memo) : (M.gf > M.ga ? '이게 우리 축구다!' : M.gf === M.ga ? '한 점이라도 챙겼다!' : '다음엔 갚아 준다!');
+      g.font = '900 34px ' + F; var lines = [], cur = ''; line.split(' ').forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > 400 && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); lines = lines.slice(0, 3);
+      var bw = Math.min(460, Math.max.apply(null, lines.map(function (t) { return g.measureText(t).width; })) + 56), bh = lines.length * 44 + 36, bx = P[2] + pw - bw - 26, by = py + ph - bh - 60;
+      g.fillStyle = '#fffaf0'; g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.moveTo(bx + 20, by); g.lineTo(bx + bw - 20, by); g.quadraticCurveTo(bx + bw, by, bx + bw, by + 20); g.lineTo(bx + bw, by + bh - 20); g.quadraticCurveTo(bx + bw, by + bh, bx + bw - 20, by + bh); g.lineTo(bx + 90, by + bh); g.lineTo(bx + 50, by + bh + 34); g.lineTo(bx + 60, by + bh); g.lineTo(bx + 20, by + bh); g.quadraticCurveTo(bx, by + bh, bx, by + bh - 20); g.lineTo(bx, by + 20); g.quadraticCurveTo(bx, by, bx + 20, by); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = ink; lines.forEach(function (t, j) { g.fillText(t, bx + 28, by + 50 + j * 44); });
+      g.fillStyle = red; g.font = '900 40px ' + F; g.fillText((M.h ? 'vs ' : '@ ') + cn(M.opp) + '  ' + M.gf + '-' + M.ga + ' ' + wl, 60, 1030);
+      g.fillStyle = brown; g.font = '700 21px ' + F; g.textAlign = 'right'; g.fillText('야고비 · 그림은 재구성 장면 · 글은 경기 기록 (시즌 몇 호는 기록된 경기 기준)' + (memo ? '' : ' · 카드 메모 = 감독 대사'), W - 60, 1026); g.textAlign = 'left';
+      try { cv.toBlob(function (b2) { if (!b2) return; var a = document.createElement('a'); a.href = URL.createObjectURL(b2); a.download = 'match-strip-' + day(M.date) + '.png'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }, 'image/png'); } catch (e) { }
+    };
+    im.src = Y.d10art.comic;
+  }
+  function comicFlat(d, c) {
     var M = cardMatch(d, c); if (!M) return; var G = goals(M), g0 = G.filter(function (g) { return g.ours && (g.who === c.n || g.ast === c.n); }).pop(); if (!g0) return;
     var memo = (document.querySelector('textarea[data-d9memo="' + (window.CSS && CSS.escape ? CSS.escape(c.k) : c.k) + '"]') || {}).value || st(d).memo[c.k] || '';
     var W = 1800, H = 760, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); if (!g) return;
