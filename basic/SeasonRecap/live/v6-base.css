@@ -526,3 +526,5 @@ html[data-theme="light"] .gr-lv.w {color:var(--uic5_11_1, #15803d)} html[data-th
 body.v6 .wd-sub, body.v6 .d10-note { max-width: 72em; }
 /* tidy-1210 기록실: 상대 전적 help line capped at a readable width (was 1670px wide at 1920) */
 body.v6 .d9-note { max-width: 72em; }
+/* sq-swap-v1 (jacob 12-10 '오른쪽 갭이 너무 많은느낌 · 위 아래 자리바꿀까'): on wide screens 선수단 opens with 시즌 베스트 11 + TOP 3 · 부상자 (full width), and the FM-order list comes after it */
+@media (min-width: 1280px) { body.v6 #view-squad.view.view > #v6fmt { order: 2 !important; } }
