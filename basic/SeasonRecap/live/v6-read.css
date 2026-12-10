@@ -1626,6 +1626,7 @@ button.trl-st,
 h2 .aip-tag,
 i.wr-slot,
 span.tr-cl,
+tall,
 th.zh small { font-size: 12px }
 }
 /* grey-v1: secondary text one step brighter on the dark themes (contrast >= 4.5 on panels); light keeps its own darker greys */
