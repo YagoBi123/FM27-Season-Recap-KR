@@ -10809,7 +10809,7 @@
     // wf-sale-v1 (브라이튼 8/8: Rushworth sold for 155억 after friendlies only, so the album had no card of his and he left without a
     // 작별 card): a short memory of who is in the squad (what a card needs), kept 120 days after a man is gone, so a permanent move
     // of anyone who was ours leaves a card. Loans out still need a card first (wf-rule-v1).
-    try { var SM = S.sqm || {}, gdS = d.gameDate || ''; squad.forEach(function (p) { if (!p || !p.name) return; var k = cleanName(p.name); SM[k] = { id: p.id, pos: posName(p.pos) || '', card: p.card || null, st: p.stats || null, kp: !!p.keeper, at: gdS }; });
+    try { var SM = S.sqm || {}, gdS = d.gameDate || ''; squad.forEach(function (p) { if (!p || !p.name) return; var k = cleanName(p.name); SM[k] = { id: p.id, pos: posName(p.pos) || '', card: p.card || null, st: p.stats || null, kp: !!p.keeper, at: gdS, ag: +p.age || 0, sea: d.season || '', ap: +p.apps || 0, gl: +p.goals || 0 }; });   /* rt-bye-v1: age · season · apps · goals for the retirement card */
       Object.keys(SM).forEach(function (k) { if (gdS && SM[k].at && Date.parse(gdS) - Date.parse(SM[k].at) > 120 * 864e5) delete SM[k]; }); S.sqm = SM; } catch (e) { }
     if (!S.fix592) { // cards handed out for a wrongly worked-out "rating 10.0" before 5.9.2
       var badT = { perfect: 1, motm: 1, wall: 1, saves: 1, veteran: 1 };
@@ -11095,6 +11095,18 @@
         var top = hs.slice().sort(function (a, b) { return shGoals(b) - shGoals(a); })[0];
         if (hs.length > 1 && top === cur && shGoals(cur) >= 10) add(cardGive(d, S, by[cur.n], 'numlegend', 'nl|' + club + '|' + num0 + '|' + cur.n, num0 + '번 역대 최다 득점 · ' + shGoals(cur) + '골'));
       });
+    } catch (e) { }
+    // rt-bye-v1 (jacob 12-11 "우리팀에서 은퇴하는선수"): a man of ours aged 30+ who is gone at the new season with no move on record
+    // (FM lists sales, releases, loans and contract ends as departures; a retirement leaves none) gets the 작별 card with the RETIRED ribbon.
+    // Only men seen in this club's squad last season (S.sqm keeps them 120 days); loan players going home and anyone ever listed as a departure are left out.
+    try { var DEP = S.dep = S.dep || {}; ((d.market && d.market.departures) || []).forEach(function (t) { if (t && t.player) DEP[cleanName(t.player)] = 1; });
+      var inSq = {}; squad.forEach(function (p) { if (p && p.name) inSq[cleanName(p.name)] = 1; });
+      Object.keys(S.sqm || {}).forEach(function (n) { var m = S.sqm[n], rk = 'ret|' + club + '|' + n; if (!m || inSq[n] || DEP[n] || !m.sea || !d.season || m.sea === d.season || !(m.ag >= 30) || S.seen[rk]) return;
+        try { if (loanTag(n)) return; } catch (e) { }
+        S.seen[rk] = 1; if (S.list.some(function (c) { return c.t === 'bye' && c.n === n && c.club === club; }) && cardGone(d, S, n)) return;
+        var had = S.list.filter(function (c) { return c.n === n && c.club === club; }), last = had[had.length - 1];
+        var pb = last ? { name: n, id: last.id, pos: last.pos, card: last.ovr - (CARD_T[last.t].boost || 0), stats: last.st, keeper: last.kp } : { name: n, id: m.id, pos: m.pos, card: m.card, stats: m.st || [], keeper: m.kp };
+        add(cardGive(d, S, pb, 'bye', 'bye|' + club + '|' + n + '|ret|' + m.sea, '현역 은퇴 · ' + m.ag + '세 · ' + m.sea + ' 시즌을 끝으로' + (m.ap ? ' (마지막 시즌 ' + m.ap + '경기' + (m.gl ? ' ' + m.gl + '골' : '') + ')' : ''))); });
     } catch (e) { }
     // Leaving: a last card for those the album already knows
     ((d.market && d.market.departures) || []).forEach(function (t) {
