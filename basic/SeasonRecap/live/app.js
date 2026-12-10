@@ -4137,9 +4137,9 @@
   window.addEventListener('storage', function (e) {
     if (e.key === clubLook.key && state.data) syncClubSkin(state.data, true);
   });
-  var UISK_GONE = { 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'gpt-plus': 'claude-classic', 'gpt-draftdesk': 'claude-classic', 'claude-app': 'claude-classic', 'gpt-ember': 'claude-classic', 'gpt-paper': 'claude-classic', 'gpt-today-briefing': 'claude-classic', 'gpt-locker': 'claude-classic', 'gpt-fanzine': 'claude-classic', 'gpt-matchposter': 'claude-classic', 'gpt-clubedition': 'claude-classic' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
+  var UISK_GONE = { 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'gpt-plus': 'claude-classic', 'gpt-draftdesk': 'claude-classic', 'claude-app': 'claude-classic', 'gpt-ember': 'claude-classic', 'gpt-paper': 'claude-classic', 'gpt-today-briefing': 'claude-classic', 'gpt-locker': 'claude-classic', 'gpt-fanzine': 'claude-classic', 'gpt-matchposter': 'claude-classic', 'gpt-clubedition': 'claude-classic', 'gpt-touchline': 'claude-classic' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
   // sk-def-v1 (jacob 12-10 '먹빛을 기본스킨으로'): nothing chosen yet → 먹빛 (claude-classic); 'default' = the old look (기존 야고비), also where a broken skin falls back to
-  // sk-cut4-v1 (jacob 12-10 '7,8,9,10 지우고'): 라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 removed → 먹빛; the AI 구단 스킨 studio went with them (it only made those three looks)
+  // sk-cut4-v1 (jacob 12-10 '7,8,9,10 지우고'): + '7~11 다 없앨까': 라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐 removed → 먹빛; the AI 구단 스킨 studio went with them (it only made those three looks)
   function uiSkinWant() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } if (!v) return 'claude-classic'; return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
   function uiSkinOff(id, why, keep) {
     var l = $('uiskinCss'); if (l) l.remove();
@@ -4164,8 +4164,10 @@
     var want = uiSkinWant(); if (want === UISK.id || (want && want === UISK.fail)) return;
     var root = document.documentElement, old = $('uiskinCss');
     if (!want) { if (old) old.remove(); root.removeAttribute('data-uiskin'); UISK.id = ''; try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: '' } })); } catch (e) { } return; }
-    if (UISK.main && !UISK.booted) { UISK.booted = 1; try { if (localStorage.getItem('yagobi.uiskin.boot') === want) { uiSkinOff(want, 'boot'); return; } } catch (e) { } }
-    if (UISK.main) try { localStorage.setItem('yagobi.uiskin.boot', want); } catch (e) { }   // 시작을 끝내면(__yReady) · 파일 확인이 끝나면 지움
+    // sk-def-v1b: the default 먹빛 (nobody chose it) gets a second chance before the boot guard drops it (closing 야고비 once during start is not a broken skin)
+    var auto = false; try { auto = !localStorage.getItem('yagobi.uiskin'); } catch (e) { }
+    if (UISK.main && !UISK.booted) { UISK.booted = 1; try { var bt = localStorage.getItem('yagobi.uiskin.boot'); if (bt === want + '#2' || (bt === want && !auto)) { uiSkinOff(want, 'boot'); return; } if (bt === want) { localStorage.setItem('yagobi.uiskin.boot', want + '#2'); UISK.boot2 = 1; } } catch (e) { } }
+    if (UISK.main && !UISK.boot2) try { localStorage.setItem('yagobi.uiskin.boot', want); } catch (e) { }   // 시작을 끝내면(__yReady) · 파일 확인이 끝나면 지움
     UISK.id = want; UISK.ok = ''; var tries = 0;
     var load = function () {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'uiskinCss'; l.href = '/v6-uiskin-' + want + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '');

@@ -15,7 +15,7 @@ import json, math, os, re, sys, shutil, collections
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
-CLUB_DESIGNS = {'gpt-touchline'}   # jacob 12-10 '7,8,9,10 지우고': 라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 removed; 터치라인 다큐 stays
+CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
 MAX_SKINS = 5            # 진열장 · 작전판 · 유리 · 먹빛 (Claude) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도

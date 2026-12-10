@@ -9,9 +9,9 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
-  var DEF = { id: 'default', name: '기존 야고비', author: '야고비', desc: '6.0 전까지의 기본 모습', modes: ['black', 'dark', 'light'], r: 1,
+  var DEF = { id: 'default', name: '기존 야고비', author: '야고비', desc: '예전 기본 모습', modes: ['black', 'dark', 'light'], r: 1,
     pv: { dark: ['#0d0f12', '#13161b', '#191d23', '#242a32', '#eef1f4', '#a3abb5', ''], black: ['#000000', '#0b0b0d', '#141417', '#26262c', '#eef1f4', '#a6a6b0', ''], light: ['#eef1f6', '#ffffff', '#f2f5fa', '#d5dce8', '#111827', '#465163', ''] } };
-  /*SKINS:BEGIN*/var SKINS = [{"id":"claude-classic","name":"먹빛","author":"Claude","ver":"1.1.0","desc":"FM 스킨처럼 어두운 판 · 얇은 선 · 촘촘한 표, 읽기 편한 기본기","modes":["black","dark","light"],"pv":{"dark":["#121212","#1c1c1c","#242424","#2e2e2e","#ededed","#b4b4b4","#f2b134"],"black":["#080808","#141414","#1c1c1c","#282828","#ececec","#b0b0b0","#f2b134"],"light":["#e4e4e0","#f6f6f3","#ebebe7","#cbcbc6","#171716","#3c3c39","#9a6400"]},"r":0.3,"font":""},{"id":"claude-glass","name":"유리","author":"Claude","ver":"1.0.0","desc":"색 번짐 위에 뜬 반투명 유리판 · 파랑→하늘 알약 단추","modes":["black","dark","light"],"pv":{"dark":["#0c1226","#18213f","#1f2a4d","#34416b","#f5f7ff","#c3cbe6","#59b8ff"],"black":["#060914","#111833","#18203f","#2b365c","#f5f7ff","#bdc6e2","#59b8ff"],"light":["#e6ecfb","#ffffff","#f2f5fd","#c8d2ee","#101830","#3a4668","#1f6fd6"]},"r":1.9,"font":""},{"id":"claude-pitch","name":"작전판","author":"Claude","ver":"1.2.0","desc":"감독 브리핑과 자석 보드, 구역별 전술 피치","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":0.25,"font":""},{"id":"claude-trophy","name":"진열장","author":"Claude","ver":"1.0.0","desc":"나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면","modes":["black","dark","light"],"pv":{"dark":["#24130b","#3a1f10","#452614","#6e3f20","#fff4e2","#dcc6a6","#f2b33d"],"black":["#120905","#24130a","#2e180c","#55301a","#fff4e2","#d8c2a2","#f2b33d"],"light":["#efe3c8","#fbf4e2","#f4e9cf","#c9ad7c","#2a1a0b","#5a4226","#9a5d0c"]},"r":1.1,"font":""},{"id":"gpt-floodlight","name":"전광판","author":"GPT","ver":"1.3.0","desc":"경기장 전광판 · 다음 경기가 맨 위, 꺾쇠 판과 얇은 숫자","modes":["black","dark","light"],"pv":{"dark":["#131414","#222323","#2d2e2e","#535555","#f9f9f3","#cdcfca","#ff9a57"],"black":["#090a0a","#191a1a","#242525","#494b4a","#f8f9f4","#c6c9c2","#ff9a57"],"light":["#f2f1ed","#fffefa","#faf9f5","#bbb9b2","#20201c","#494640","#b4531a"]},"r":0.2,"font":""},{"id":"gpt-touchline","name":"터치라인 다큐","author":"GPT","ver":"1.0.0","desc":"경기 다큐와 포지션 전술실 · 선발, 벤치와 영입 후보 비교","modes":["black","dark","light"],"pv":{"dark":["#10181c","#1a292d","#26393c","#465f60","#f2fbf7","#ccdad6","#83e5cc"],"black":["#050909","#101a1c","#192827","#395351","#effaf6","#cbdad6","#92ecd2"],"light":["#e4ece7","#fafdfb","#f0f5f1","#acbfb7","#152d25","#415950","#146657"]},"r":1,"font":""}];/*SKINS:END*/
+  /*SKINS:BEGIN*/var SKINS = [{"id":"claude-classic","name":"먹빛","author":"Claude","ver":"1.1.0","desc":"FM 스킨처럼 어두운 판 · 얇은 선 · 촘촘한 표, 읽기 편한 기본기","modes":["black","dark","light"],"pv":{"dark":["#121212","#1c1c1c","#242424","#2e2e2e","#ededed","#b4b4b4","#f2b134"],"black":["#080808","#141414","#1c1c1c","#282828","#ececec","#b0b0b0","#f2b134"],"light":["#e4e4e0","#f6f6f3","#ebebe7","#cbcbc6","#171716","#3c3c39","#9a6400"]},"r":0.3,"font":""},{"id":"claude-glass","name":"유리","author":"Claude","ver":"1.0.0","desc":"색 번짐 위에 뜬 반투명 유리판 · 파랑→하늘 알약 단추","modes":["black","dark","light"],"pv":{"dark":["#0c1226","#18213f","#1f2a4d","#34416b","#f5f7ff","#c3cbe6","#59b8ff"],"black":["#060914","#111833","#18203f","#2b365c","#f5f7ff","#bdc6e2","#59b8ff"],"light":["#e6ecfb","#ffffff","#f2f5fd","#c8d2ee","#101830","#3a4668","#1f6fd6"]},"r":1.9,"font":""},{"id":"claude-pitch","name":"작전판","author":"Claude","ver":"1.2.0","desc":"감독 브리핑과 자석 보드, 구역별 전술 피치","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":0.25,"font":""},{"id":"claude-trophy","name":"진열장","author":"Claude","ver":"1.0.0","desc":"나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면","modes":["black","dark","light"],"pv":{"dark":["#24130b","#3a1f10","#452614","#6e3f20","#fff4e2","#dcc6a6","#f2b33d"],"black":["#120905","#24130a","#2e180c","#55301a","#fff4e2","#d8c2a2","#f2b33d"],"light":["#efe3c8","#fbf4e2","#f4e9cf","#c9ad7c","#2a1a0b","#5a4226","#9a5d0c"]},"r":1.1,"font":""},{"id":"gpt-floodlight","name":"전광판","author":"GPT","ver":"1.3.0","desc":"경기장 전광판 · 다음 경기가 맨 위, 꺾쇠 판과 얇은 숫자","modes":["black","dark","light"],"pv":{"dark":["#131414","#222323","#2d2e2e","#535555","#f9f9f3","#cdcfca","#ff9a57"],"black":["#090a0a","#191a1a","#242525","#494b4a","#f8f9f4","#c6c9c2","#ff9a57"],"light":["#f2f1ed","#fffefa","#faf9f5","#bbb9b2","#20201c","#494640","#b4531a"]},"r":0.2,"font":""}];/*SKINS:END*/
   var SLOTS = [['Claude', 4], ['GPT', 1]];   // 비어 있는 자리 표시용
   var TH = [['dark', '다크'], ['black', '블랙'], ['light', '화이트']], VW = [['home', '홈'], ['live', '경기 중'], ['pop', '팝업']];
   var UI = { sel: null, th: null, vw: 'home', prev: null };
@@ -22,7 +22,8 @@
   var HOME = 'claude-classic';   // sk-def-v1: 먹빛 = the default skin (nothing chosen → 먹빛)
   function all() { var h = SKINS.filter(function (s) { return s.id === HOME; }); return h.concat([DEF], SKINS.filter(function (s) { return s.id !== HOME; })); }
   function byId(id) { return all().filter(function (s) { return s.id === id; })[0] || DEF; }
-  function cur() { try { var v = localStorage.getItem('yagobi.uiskin') || HOME; return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
+  // sk-def-v1b (Fable): nothing chosen + 먹빛 failed to load → the screen shows the old look, so the picker says so too
+  function cur() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (!v) { var a = ''; try { a = Y.uiSkin(); } catch (e) { a = HOME; } return a === HOME ? HOME : 'default'; } return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
   function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'black' ? t : 'dark'; }
   function bad() { try { var b = (localStorage.getItem('yagobi.uiskin.bad') || '').split('|'); return b[0] && Date.now() - (+b[2] || 0) < 7 * 864e5 ? b[0] : ''; } catch (e) { return ''; } }
   function accNow() { return (getComputedStyle(document.documentElement).getPropertyValue('--acc') || '').trim() || '#f2ad3d'; }
@@ -33,7 +34,6 @@
   // 작은 그림 (카드 안): 왼쪽 메뉴 · 카드 두 장
   function pvHtml(s) {
     var mini = {
-      'gpt-touchline':'<i class="um-touch"><b>Touchline</b><em>전술실</em></i>',
       'gpt-plus':'<i class="um-plus"><b>MATCH DESK</b><u>2 – 1</u></i>'
     }[s.id];
     if (mini) return '<span class="usk-mini" aria-hidden="true">'+mini+'</span>';
@@ -60,10 +60,9 @@
     var home = '<div class="ub-main"><div class="ub-card ub-hero"><small>다음 경기 · 홈</small><b>vs ' + esc(k.opp) + '</b><span class="ub-btn">경기 전 한 장 보기 ›</span></div>'
       + '<div class="ub-row"><div class="ub-card ub-kpi"><small>순위</small><b>2위</b></div><div class="ub-card ub-kpi"><small>승점</small><b>20</b></div><div class="ub-card ub-kpi"><small>무패</small><b>10경기</b></div></div>'
       + '<div class="ub-card ub-tab"><small>리그 순위</small>' + [['1', '1위 팀', '21'], ['2', esc(k.me), '20'], ['3', '3위 팀', '18']].map(function (x, i) { return '<div class="ub-tr' + (i === 1 ? ' me' : '') + '"><span>' + x[0] + '</span><span>' + x[1] + '</span><span>' + x[2] + '</span></div>'; }).join('') + '</div></div>';
-    var design = /^(gpt-touchline)$/.test(s.id);
+    var design = false;
     if (design) {
       var sample = {
-        'gpt-touchline': ['전술실',k.me,'선발 · 교체 · 영입 후보'],
         'gpt-plus': ['다음 경기',k.opp,'선발 배치 · 리그 순위 · 부상 선수'],
         'gpt-draftdesk': ['영입 회의 테이블',k.me,'보강 순위 · 주전 · 후보']
       }[s.id];
@@ -85,12 +84,12 @@
     if (!host) return;
     var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
-    var clubDesign = function (s) { return /^(gpt-touchline)$/.test(s.id); };
+    var clubDesign = function () { return false; };
     var collection = SKINS.filter(clubDesign).map(function (s) { return card(s, c, b); }).join('');
     all().filter(function (s) { return !clubDesign(s); }).forEach(function (s) { h += card(s, c, b); });
     SLOTS.forEach(function (sl) { var n = SKINS.filter(function (s) { return !clubDesign(s) && s.author === sl[0]; }).length; for (var i = n; i < sl[1]; i++) h += empty(sl[0], i + 1); });
     var s = byId(UI.sel), same = s.id === c;
-    host.innerHTML = '<h4>구단 콘셉트 스킨</h4><div class="usk-grid">' + collection + '</div>' + '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
+    host.innerHTML = (collection ? '<h4>구단 콘셉트 스킨</h4><div class="usk-grid">' + collection + '</div>' : '') + '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
       + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + seg(TH, UI.th, 'data-uskth', '미리볼 테마') + '</div>'
       + big(s, UI.th, UI.vw)
       + '<div class="usk-act">' + (same ? '<span class="usk-now">✓ 지금 쓰는 스킨이에요</span>' : '<button type="button" class="primary sm" data-uskapply="' + esc(s.id) + '">적용</button><span class="usk-now">적용하기 전까진 지금 스킨(' + esc(byId(c).name) + ') 그대로예요</span>')
@@ -171,7 +170,7 @@
     });
     var on = function (e) {
       if (!document.body.contains(host)) { window.removeEventListener('yagobi:uiskin', on); return; }
-      var d = e.detail || {}; host._msg = d.fail ? '⚠ "' + d.fail + '" 스킨을 불러오지 못해 기존 야고비 모습으로 돌아왔어요' : d.id ? '✓ 적용했어요 · 모든 화면과 팝업에 같이 입혀지고, 다시 켜도 그대로예요' : host._msg;
+      var d = e.detail || {}; host._msg = d.fail ? '⚠ "' + byId(d.fail).name + '" 스킨을 불러오지 못해 기존 야고비 모습으로 돌아왔어요' : d.id ? '✓ 적용했어요 · 모든 화면과 팝업에 같이 입혀지고, 다시 켜도 그대로예요' : host._msg;
       if (d.fail) UI.sel = 'default';
       var f = document.activeElement && host.contains(document.activeElement) ? document.activeElement.outerHTML.match(/data-(uisk|uskvw|uskth|uskapply)="([^"]*)"/) : null;
       paint(host); if (f) focusBack(host, '[data-' + f[1] + '="' + f[2] + '"]');
