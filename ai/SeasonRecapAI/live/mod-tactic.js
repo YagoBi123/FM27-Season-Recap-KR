@@ -729,8 +729,13 @@
     // tl-twg-v1 (jacob 12-06 "4231 수비때는 양 윙이 하나씩 내려온걸로"): a tracking winger drops to the next line below him, as in FM
     // (4-2-3-1 → 4-4-1-1 beside the DMs; 4-3-3 → 4-1-4-1 beside the CMs), not a fixed distance that left him between lines
     var SL = slotsOf(t.form); SL.forEach(function (s) { var r = t.roles[s.id]; if (s.k !== 'W' || (r.oop !== 'n_twg' && r.oop !== 'n_wg')) return; var below = SL.filter(function (x) { return x.y > s.y && x.k !== 'GK'; }).map(function (x) { return x.y; }).sort(function (a, c) { return a - c; })[0]; if (below == null || below >= 72) return; var ny = below - oopShift; if (r.oop === 'n_wg') ny = Math.min(ny, s.y + 16 - oopShift); M[s.id].o = [M[s.id].o[0], Math.max(M[s.id].o[1], Math.min(90, ny))]; });
+    // tsim-v1 (jacob 12-10 '그림대로 ①②③'): mod-tacsim adds 빌드업 (u), moves men a team-mate's role pushes and says why; without it
+    // u = halfway to 공 있을 때, so the 4-step bar draws exactly like the old 3-step one
+    var TS = Y.mods.tacsim; moves.info = null;
+    if (TS) { try { moves.info = TS.chain(t, SL, M); } catch (e) { Y.diag && Y.diag('tactic.tsim', e); moves.info = null; } }
+    Object.keys(M).forEach(function (id) { var m = M[id]; if (!m.u) m.u = [(m.b[0] + m.i[0]) / 2, (m.b[1] + m.i[1]) / 2]; });
     // keep men from standing on each other: push close pairs apart (sideways when side by side, up/down when in one lane)
-    ['i', 'o'].forEach(function (k) {
+    ['i', 'o', 'u'].forEach(function (k) {
       var ids = Object.keys(M);
       for (var it = 0; it < 12; it++) ids.forEach(function (a, i) { ids.slice(i + 1).forEach(function (b) {
         var A = M[a][k], B = M[b][k], dx = B[0] - A[0], dy = B[1] - A[1];
@@ -766,11 +771,11 @@
   function metaHot(v) { return !!C0().meta && META_TI.some(function (m) { return m[0].test(v); }); }
   function moveWord(mv) { if (!mv) return ''; var dx = mv[0], dy = mv[1]; return dy >= 15 ? '높이 올라가요' : dx <= -14 ? '안쪽으로 좁혀요' : dy <= -10 ? '아래로 내려와요' : dx >= 10 ? '바깥으로 벌려요' : dy >= 8 ? '앞으로 나가요' : dx <= -8 ? '안으로 들어와요' : dy <= -6 ? '조금 내려와요' : ''; }
   function pitch(t, E, ti) {
-    var M = moves(t, ti), pos = S.pos || 0, mode = modeOf(pos);
+    var M = moves(t, ti), pos = S.pos || 0, mode = modeOf(pos), ph = phaseOf(pos), TS = Y.mods.tacsim, info = moves.info; S.simInfo = info;
     var ar = function (k, cls) { return Object.keys(M).map(function (id) { var a = M[id].b, b = M[id][k]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 4) return ''; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="ar ' + cls + '"/><circle cx="' + a[0] + '" cy="' + a[1] + '" r="1.3" class="ag ' + cls + '"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="1.2" class="ad ' + cls + '"/>'; }).join(''); };
     var nodes = E.rows.map(function (r) {
-      var c = r.cur, f = c ? c.x.f : null, s = r.s, on = S.sel === s.id, P = M[s.id], p = lerpPos(P.b, P.i, P.o, pos);
-      return '<button type="button" class="tl-node ' + lv(f) + (on ? ' sel' : '') + (c && c.x.off ? ' off' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%" data-tlslot="' + s.id + '" data-b="' + P.b.join(',') + '" data-i="' + P.i.join(',') + '" data-o="' + P.o.join(',') + '">'
+      var c = r.cur, f = c ? c.x.f : null, s = r.s, on = S.sel === s.id, P = M[s.id], p = lerpPos(P.b, P.i, P.o, pos, P.u);
+      return '<button type="button" class="tl-node ' + lv(f) + (on ? ' sel' : '') + (c && c.x.off ? ' off' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%" data-tlslot="' + s.id + '" data-b="' + P.b.join(',') + '" data-i="' + P.i.join(',') + '" data-o="' + P.o.join(',') + '" data-u="' + P.u.join(',') + '">'
         + '<span class="tl-dot">' + (c ? face(c.pl, 'face') : '') + '<b>' + esc(s.lab) + '</b></span>'
         + '<span class="tl-nm">' + (c ? '<u>' + esc(Y.lastName(c.pl.name)) + '</u><i>' + Math.round(f) + '</i>' : '<i class="no">비어 있음</i>') + '</span>'
         + '<span class="tl-abs' + (C0().ab ? '' : ' full') + '"><span class="tl-ip" title="공 있을 때 · ' + esc(roleName(r.r.ip)) + '">' + esc(C0().ab ? roleAb(r.r.ip) : roleName(r.r.ip, 1)) + '</span><span class="tl-oop" title="공 없을 때 · ' + esc(roleName(r.r.oop)) + '">' + esc(C0().ab ? roleAb(r.r.oop) : roleName(r.r.oop, 1)) + '</span></span></button>';
@@ -779,18 +784,24 @@
     var cap = function (ph, ic) { return '<div class="tl-mv tl-mv-' + ph + '"><b>' + ic + '</b>' + notes(ph).map(function (x) { return '<span><em>' + esc(x.lab) + '</em> ' + esc(x.role) + ' · ' + esc(x.w) + '</span>'; }).join('') + '</div>'; };
     var lay = S.lay === 'zone' && C0().zone ? 'zone' : S.lay === 'pair' && C0().pair ? 'pair' : '', P = lay === 'pair' ? pairList(S.d, E) : null;
     var layBtns = (C0().zone ? '<button type="button" data-tllay="zone" class="tl-lay' + (lay === 'zone' ? ' on' : '') + '">🗺️ 약점</button>' : '') + (C0().pair ? '<button type="button" data-tllay="pair" class="tl-lay' + (lay === 'pair' ? ' on' : '') + '">🤝 호흡</button>' : '');
-    return '<div class="tl-pwrap"><div class="tl-pbar"><button type="button" data-tlmode="oop" class="' + (mode === 'oop' ? 'on' : '') + '">🛡️ 공 없을 때 <small>' + shapeOf(M, 'o') + '</small></button><button type="button" data-tlmode="base" class="' + (mode === 'base' ? 'on' : '') + '">📍 기본 위치 <small>' + t.form + '</small></button><button type="button" data-tlmode="ip" class="' + (mode === 'ip' ? 'on' : '') + '">⚽ 공 있을 때 <small>' + shapeOf(M, 'i') + '</small></button></div>'
-      + '<div class="tl-scrub"><span class="o">🛡️ 공 없을 때</span><input type="range" min="-100" max="100" step="1" value="' + pos + '" data-tlscrub="1" aria-label="움직임 막대: 왼쪽 공 없을 때 · 가운데 기본 · 오른쪽 공 있을 때"><span class="i">공 있을 때 ⚽</span><small>막대를 끌면 선수들이 그만큼 움직여요 · 가운데 = 기본 위치</small></div>'
+    return '<div class="tl-pwrap"><div class="tl-pbar"><button type="button" data-tlmode="oop" class="' + (ph === 'oop' ? 'on' : '') + '">🛡️ 공 없을 때 <small>' + shapeOf(M, 'o') + '</small></button><button type="button" data-tlmode="base" class="' + (ph === 'base' ? 'on' : '') + '">📍 기본 위치 <small>' + t.form + '</small></button><button type="button" data-tlmode="bu" class="' + (ph === 'bu' ? 'on' : '') + '" title="공을 가지고 뒤에서 풀어 나올 때">🧱 빌드업 <small>' + shapeOf(M, 'u') + '</small></button><button type="button" data-tlmode="ip" class="' + (ph === 'ip' ? 'on' : '') + '" title="상대 진영에서 공격을 마무리할 때">⚽ 마무리 <small>' + shapeOf(M, 'i') + '</small></button></div>'
+      + '<div class="tl-scrub"><span class="o">🛡️ 공 없을 때</span><input type="range" min="-100" max="100" step="1" value="' + pos + '" data-tlscrub="1" aria-label="움직임 막대: 왼쪽 공 없을 때 · 가운데 기본 · 오른쪽으로 빌드업 · 끝 마무리"><span class="i">마무리 ⚽</span><small>막대를 끌면 선수들이 그만큼 움직여요 · 가운데 = 기본 위치 · 오른쪽 절반 = 빌드업 · 오른쪽 끝 = 마무리</small></div>'
       + '<div class="tl-prow"><div class="tl-pitch m-' + mode + (lay ? ' lay-' + lay : '') + '" style="' + arrowVars(pos) + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="1.5" width="96" height="97" class="ln"/><line x1="2" y1="50" x2="98" y2="50" class="ln"/><circle cx="50" cy="50" r="9" class="ln"/><rect x="24" y="1.5" width="52" height="15" class="ln"/><rect x="38" y="1.5" width="24" height="5.5" class="ln"/><rect x="24" y="83.5" width="52" height="15" class="ln"/><rect x="38" y="93" width="24" height="5.5" class="ln"/>' + ar('i', 'a-ip') + ar('o', 'a-oop') + (P ? pairLines(P) : '') + '</svg>' + (lay === 'zone' ? zoneLayer(E) : '') + nodes + '</div>'
       // v5.23 화면 점검 T4: the pitch gives up a narrow side column (25% smaller), and the controls + legend live there
       + '<div class="tl-pside"><button type="button" data-tlplay="1" class="tl-play' + (S.play ? ' on' : '') + '">' + (S.play ? '⏸ 멈춤' : '▶ 움직임') + '</button>' + layBtns
       + '<div class="tl-legend"><span class="tl-abt"><button type="button" data-tlab="1" class="' + (C0().ab ? 'on' : '') + '" title="역할을 FM 줄임말로">CHF</button><button type="button" data-tlab="0" class="' + (C0().ab ? '' : 'on') + '" title="역할을 한글 이름으로">한글</button></span><span><i class="lg-ip"></i>공 있을 때</span><span><i class="lg-oop"></i>공 없을 때</span><span><b>58</b> 역할 적합도</span><span><i class="lg-ring"></i>테두리 = 적합도</span>' + (C0().ab ? '<span class="tl-lgn">줄임말에 마우스 = 전체 이름</span>' : '') + '</div></div></div>'
       + (lay === 'zone' ? zoneCard(E) : lay === 'pair' ? pairCard(P) : '')
+      + (TS && info ? TS.card(info) : '')
       + '<details class="tl-mvd"' + (S.mvOpen ? ' open' : '') + '><summary>ⓘ 역할 움직임 설명 <small>공 있을 때 ' + notes('ip').length + ' · 공 없을 때 ' + notes('oop').length + ' · 선수 배치는 전술마다 적합도로 다시 골라요</small></summary><div class="tl-mvs m-' + mode + '">' + cap('ip', '⚽ 공 있을 때') + cap('oop', '🛡️ 공 없을 때') + '</div><p class="tl-mvnote">움직임은 역할 설명으로 그린 그림이에요. 실제 경기 엔진과 조금 다를 수 있어요.</p></details></div>';
   }
   // 움직임 막대: -100 = 공 없을 때 · 0 = 기본 · +100 = 공 있을 때, every node between its positions
-  function modeOf(v) { return v >= 50 ? 'ip' : v <= -50 ? 'oop' : 'base'; }
-  function lerpPos(b, i, o, v) { var to = v >= 0 ? i : o, k = Math.min(1, Math.abs(v) / 100); return [Math.round((b[0] + (to[0] - b[0]) * k) * 10) / 10, Math.round((b[1] + (to[1] - b[1]) * k) * 10) / 10]; }
+  // tsim-v1: four steps on the same bar — -100 공 없을 때 · 0 기본 · +50 빌드업 · +100 마무리 (공 있을 때); CSS keeps the 3 old modes
+  function phaseOf(v) { return v <= -50 ? 'oop' : v < 25 ? 'base' : v < 75 ? 'bu' : 'ip'; }
+  function modeOf(v) { var p = phaseOf(v); return p === 'bu' ? 'ip' : p; }
+  function lerpPos(b, i, o, v, u) {
+    var a = b, to, k; if (v < 0) { to = o; k = Math.min(1, -v / 100); } else if (!u) { to = i; k = Math.min(1, v / 100); } else if (v <= 50) { to = u; k = v / 50; } else { a = u; to = i; k = Math.min(1, (v - 50) / 50); }
+    return [Math.round((a[0] + (to[0] - a[0]) * k) * 10) / 10, Math.round((a[1] + (to[1] - a[1]) * k) * 10) / 10];
+  }
   function arrowVars(v) { return '--ipo:' + (v > 0 ? Math.min(1, v / 60) : 0).toFixed(2) + ';--oopo:' + (v < 0 ? Math.min(1, -v / 60) : 0).toFixed(2); }
   /* meta-tip-v1: one line that says where our instructions differ from the tested meta (and why that can be fine) */
   var META_WANT = [['tr', '수비 전환', /정비/, '재정비'], ['tr', '공격 전환', /진형 유지/, '진형 유지'], ['ip', '템포', /빠르게/, '아주 빠르게'], ['ip', '공격 폭', /좁게/, '아주 좁게'], ['ip', '중거리 슛', /줄이|자제/, '자제'], ['oop', '압박 기준선', /높/, '높게'], ['oop', '수비 라인', /낮|보통/, '낮게'], ['oop', '태클', /적극|강하게/, '강하게 태클하라'], ['oop', '크로스 막기', /허용|없음/, '크로스 허용']];
@@ -1501,7 +1512,7 @@
         return '<button type="button" class="tl-role' + (on ? ' on' : '') + '" data-tlrole="' + ph + '|' + k + '"><span>' + (C0().ab ? '<em class="tl-rab">' + esc(roleAb(k)) + '</em>' : '') + esc(roleName(k, 1)) + '</span>' + (best ? '<small>' + esc(Y.lastName(best.pl.name)) + '</small><b class="' + lv(best.f) + '">' + Math.round(best.f) + '</b>' : '<small>–</small>') + '</button>';
       }).join('');
     };
-    return '<div class="card tl-pick"><h3>✏️ ' + esc(r.s.lab) + ' 역할 고르기<small>숫자 = 그 역할에 가장 잘 맞는 우리 선수의 적합도</small><button type="button" class="tl-x" data-tlsel="">✕</button></h3><div class="tl-pick-g"><div><h4>공 있을 때</h4>' + list('ip') + '</div><div><h4>공 없을 때</h4>' + list('oop') + '</div></div></div>';
+    return '<div class="card tl-pick"><h3>✏️ ' + esc(r.s.lab) + ' 역할 고르기<small>숫자 = 그 역할에 가장 잘 맞는 우리 선수의 적합도</small><button type="button" class="tl-x" data-tlsel="">✕</button></h3><div class="tl-pick-g"><div><h4>공 있을 때</h4>' + list('ip') + '</div><div><h4>공 없을 때</h4>' + list('oop') + '</div></div>' + (Y.mods.tacsim ? Y.mods.tacsim.slot(r.s.id, r.r, S.simInfo) : '') + '</div>';
   }
   function myCard(t, E) {
     if (!t.my) return '';
@@ -2017,6 +2028,7 @@
   }
   function html(d) {
     S.cfg = null; var CF = C0();
+    if (!Y.mods.tacsim && !S.tsLoad && Y.loadMod) { S.tsLoad = 1; Y.loadMod('tacsim', function () { redraw(); }); }   // tsim-v1: 4 steps · 연쇄 반응 · 역할 사전 (lazy, ~30 KB)
     if (!CF.on) return '<div class="card tl-offc"><h3>🧠 전술 연구실이 꺼져 있어요</h3><p class="empty">설정에서 끄면 왼쪽 메뉴와 비서 채팅의 "전술 같이 짜기"가 숨어요.</p><button type="button" class="primary" data-tlon="1">다시 켜기</button> <button type="button" class="ghost" data-tlcfg="1">⚙️ 설정 열기</button></div>';
     if (!d || !d.club) return '<div class="card"><p class="empty">세이브를 읽으면 전술 연구실이 열려요.</p></div>';
     var s = load(d);
@@ -2041,12 +2053,13 @@
     var lg = ''; if (!noAttr) { try { lg = longCard(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.long', e); } }
     var rows = function () { return '<div class="card tl-rows"><div class="tl-tabs">' + TGROUPS.map(function (g) { var bt = tabs.filter(function (x) { return g[1].indexOf(x[0]) >= 0; }); return bt.length ? '<div class="tl-tg"><small>' + g[0] + '</small>' + bt.map(function (x) { return '<button type="button" data-tltab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : ''; }).join('') + '</div>' + (tab === 'xi' ? '<p class="tl-foot">🔭 스카우팅 풀 · 🌱 아카데미 · 숫자 = 역할 적합도 (공 있을 때 60% + 없을 때 40%) · 🔥 많이 쓰는 역할 · 보이는 능력치만</p>' : '') + body + '</div></div>'; };
     var ff = function (id, title, sub, fn) { return ezFold(id, title, sub, S.fo[id] ? (function () { try { return fn(); } catch (e) { Y.diag && Y.diag('tactic.fold.' + id, e); return '<p class="empty">이 칸을 그리지 못했어요.</p>'; } })() : ' '); };
-    var anyOpen = ['ti', 'run', 'rows', 'opp', 'gl'].some(function (k) { return S.fo[k]; });
+    var anyOpen = ['ti', 'run', 'rows', 'opp', 'rd', 'gl'].some(function (k) { return S.fo[k]; });
     var folds = '<div class="te-folds"><div class="te-fh"><b>더 보기</b><span>필요할 때 펼쳐요 · 펼친 폴더는 다음에도 펼쳐져 있어요</span><button type="button" class="te-link" data-tlfoall="' + (anyOpen ? 0 : 1) + '">' + (anyOpen ? '모두 접기' : '모두 펼치기') + '</button></div>'
       + ff('ti', '팀 지침 전체', (t.my ? '내 스타일 조언 전부 · ' : '') + '공 있을 때 · 전환 · 공 없을 때 · 💡 = 비서가 바꾼 줄 · 공격·수비 막대', function () { return (t.my ? myCard(t, E) : '') + resultMeters(t, E, ti) + tiCards(t, ti); })
       + ff('rows', '선수 · 경기 준비 · 기록', '써 본 전술 성적 · 자리별 선수와 개인 지침 · 역할 추천 · 교체 플랜 · 라인업 북 · 세트피스 · 실전 검증 · FM 메타', function () { var m = ''; try { m = mineHtml(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.mine', e); } return m + rows(); })
       + ff('run', '경기 중 운영', '한 전술 오래 쓰기 · 하프타임에 자주 고친 것 · 막판 운영표', function () { return lg; })
       + ff('opp', '다음 상대 · 세 방식 비교', '상대 맞춤 · 세 방식으로 만들면 어떻게 다른지', function () { return opp + cmp3Html(d, s); })
+      + ff('rd', '📒 역할 사전', '헷갈리는 역할 8쌍 1:1 비교 · 예전 이름(FM24 이전) → FM27 역할', function () { return Y.mods.tacsim ? Y.mods.tacsim.dict() : '<p class="empty">불러오는 중이에요…</p>'; })
       + ff('gl', '용어 풀이', '맞는 정도 · 써 본 결과 · 의견 갈림 · 역할 줄임말', function () { return '<dl class="te-gl">' + EZ_GL.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>'; }).join('') + '</dl>'; })
       + '</div>';
     return '<div class="tl-wrap">' + head + fmf + gd + pan + cmp
@@ -2054,25 +2067,25 @@
   }
   // ▶ the movement: base → with the ball → base → without it, by moving the nodes (no redraw)
   function setPos(v, glide) {
-    v = Math.max(-100, Math.min(100, Math.round(+v || 0))); S.pos = v; var mode = modeOf(v); S.mode = mode;
+    v = Math.max(-100, Math.min(100, Math.round(+v || 0))); S.pos = v; var mode = modeOf(v), ph = phaseOf(v); S.mode = mode;
     var w = document.getElementById('view-tactic'); if (!w) return; var p = w.querySelector('.tl-pitch'); if (!p) return;
     p.className = 'tl-pitch m-' + mode + (glide ? '' : ' drag'); p.setAttribute('style', arrowVars(v));
     var mv0 = w.querySelector('.tl-mvs'); if (mv0) mv0.className = 'tl-mvs m-' + mode;
-    var num = function (n, k) { return (n.getAttribute(k) || '').split(',').map(Number); };
-    [].forEach.call(p.querySelectorAll('.tl-node'), function (n) { var xy = lerpPos(num(n, 'data-b'), num(n, 'data-i'), num(n, 'data-o'), v); n.style.left = xy[0] + '%'; n.style.top = xy[1] + '%'; });
+    var num = function (n, k) { var a = n.getAttribute(k); return a ? a.split(',').map(Number) : null; };
+    [].forEach.call(p.querySelectorAll('.tl-node'), function (n) { var xy = lerpPos(num(n, 'data-b'), num(n, 'data-i'), num(n, 'data-o'), v, num(n, 'data-u')); n.style.left = xy[0] + '%'; n.style.top = xy[1] + '%'; });
     var r = w.querySelector('[data-tlscrub]'); if (r && +r.value !== v) r.value = v;
-    [].forEach.call(w.querySelectorAll('[data-tlmode]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tlmode') === mode); });
+    [].forEach.call(w.querySelectorAll('[data-tlmode]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tlmode') === ph); });
   }
-  function applyMode(mode) { setPos(mode === 'ip' ? 100 : mode === 'oop' ? -100 : 0, true); }
+  function applyMode(mode) { setPos(mode === 'ip' ? 100 : mode === 'bu' ? 50 : mode === 'oop' ? -100 : 0, true); }
   // ▶ 재생 slides the bar itself: 기본 → 공 있을 때 → 기본 → 공 없을 때, with a short hold at each end
   function play(on) {
     clearInterval(S.playT); S.play = !!on; var b = document.querySelector('[data-tlplay]'); if (b) { b.classList.toggle('on', S.play); b.textContent = S.play ? '⏸ 멈춤' : '▶ 움직임 재생'; }
-    if (!on) return; var seq = [100, 0, -100, 0], i = 0, hold = 0, v = S.pos || 0;
+    if (!on) return; var seq = [50, 100, 0, -100, 0], i = 0, hold = 0, v = S.pos || 0;   // tsim-v1: 기본 → 빌드업 → 마무리 → 기본 → 공 없을 때
     S.playT = setInterval(function () {
       if (!document.querySelector('#view-tactic.on .tl-pitch')) { play(false); return; }
       if (hold > 0) { hold--; return; } var to = seq[i], step = 4;
       v = Math.abs(to - v) <= step ? to : v + (to > v ? step : -step); setPos(v, false);
-      if (v === to) { i = (i + 1) % seq.length; hold = to === 0 ? 6 : 14; }
+      if (v === to) { i = (i + 1) % seq.length; hold = to === 0 ? 6 : to === 50 ? 10 : 14; }
     }, 40);
   }
   function redraw() { var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !d) return; var f = document.activeElement, val = f && f.hasAttribute && f.hasAttribute('data-tlin') ? f.value : null; v.innerHTML = html(d); v._yagobiHtml = null; if (val != null) { var i = v.querySelector('[data-tlin]'); if (i) { i.value = val; i.focus(); } } var m = v.querySelector('.tl-msgs'); if (m) m.scrollTop = m.scrollHeight; }
@@ -2104,7 +2117,9 @@
     if (e.target.closest('[data-tl3det]')) { var w0 = wayGet(); S.wayOpen = !(S.wayOpen != null ? S.wayOpen : w0 === 1); redraw(); if (S.wayOpen) { var pn0 = document.querySelector('#view-tactic .t3-pan'); if (pn0 && pn0.scrollIntoView) pn0.scrollIntoView({ block: 'nearest' }); } return; }
     if ((b = e.target.closest('[data-tlminev]'))) { S.mineV = b.getAttribute('data-tlminev'); redraw(); return; }
     if (e.target.closest('[data-tlmine]')) { if (!S.fo.rows) { S.fo.rows = 1; foSave(); redraw(); } setTimeout(function () { var c0 = document.querySelector('#view-tactic [data-tlminec]'); if (c0 && c0.scrollIntoView) c0.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
-    if ((b = e.target.closest('[data-tlfoall]'))) { var on0 = b.getAttribute('data-tlfoall') === '1'; ['ti', 'run', 'rows', 'opp', 'gl'].forEach(function (k) { if (on0) S.fo[k] = 1; else delete S.fo[k]; }); foSave(); redraw(); return; }
+    if ((b = e.target.closest('[data-tsdict]'))) { var di = +b.getAttribute('data-tsdict'); if (Y.mods.tacsim) Y.mods.tacsim.dict(di); var was = !!S.fo.rd; S.fo.rd = 1; foSave(); redraw();
+      if (!was || !b.closest('[data-tlfo="rd"]')) setTimeout(function () { var f = document.querySelector('#view-tactic [data-tlfo="rd"]'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); return; }
+    if ((b = e.target.closest('[data-tlfoall]'))) { var on0 = b.getAttribute('data-tlfoall') === '1'; ['ti', 'run', 'rows', 'opp', 'rd', 'gl'].forEach(function (k) { if (on0) S.fo[k] = 1; else delete S.fo[k]; }); foSave(); redraw(); return; }
     if ((b = e.target.closest('[data-tl3way]'))) { var wv = +b.getAttribute('data-tl3way'); if (b.tagName === 'BUTTON' && wv === wayGet()) S.wayOpen = !(S.wayOpen != null ? S.wayOpen : wv === 1); else { waySet(wv); S.wayOpen = b.tagName === 'TR' ? true : null; } redraw(); if (b.tagName === 'TR') { var pn = document.querySelector('#view-tactic .t3-pan'); if (pn && pn.scrollIntoView) pn.scrollIntoView({ block: 'nearest' }); } return; }
     if ((b = e.target.closest('[data-tl3rc]'))) { var q4 = b.getAttribute('data-tl3rc').split('|'), t4 = newTactic(q4[0], q4[1]), E4 = evaluate(d, t4), r4 = E4.rows.filter(function (x) { return x.s.id === q4[2]; })[0]; if (r4) toRecruit(d, rcText(r4, E4.team)); return; }
     if (e.target.closest('[data-tl3diff]')) { S.fxDiff = !S.fxDiff; redraw(); return; }
@@ -2365,5 +2380,7 @@
       '@media (max-width:900px){.te-steps{grid-template-columns:1fr}.te-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}'
     ].join('\n'); document.head.appendChild(c);
   })();
-  Y.mods.tactic = { xi: function () { return S.d ? xiLine(load(S.d).cur) : ''; }, fold: function (id) { if (!S.fo[id]) { S.fo[id] = 1; foSave(); redraw(); } }, lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
+  // tsim-v1: the expected shapes of the plan in use (마무리 · 공 없을 때), for 엔진 통역's 예상 ↔ 실제 line
+  function expShape(d) { try { var t = load(d).cur; if (!t) return null; var ti; try { ti = tiOf(t, evaluate(d, t)); } catch (e2) { ti = t.ti || STYLES[t.st].ti; } var M = moves(t, ti); return { form: t.form, att: shapeOf(M, 'i'), def: shapeOf(M, 'o') }; } catch (e) { return null; } }
+  Y.mods.tactic = { sim: { MOVE_IP: MOVE_IP, MOVE_OOP: MOVE_OOP, FORMS: FORMS, slotsOf: slotsOf, newTactic: newTactic, moves: moves, shapeOf: shapeOf, tiOf: tiOf, SLOT_ROLES: SLOT_ROLES }, expShape: expShape, xi: function () { return S.d ? xiLine(load(S.d).cur) : ''; }, fold: function (id) { if (!S.fo[id]) { S.fo[id] = 1; foSave(); redraw(); } }, lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
 })();
