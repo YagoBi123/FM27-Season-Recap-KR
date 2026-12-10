@@ -11937,3 +11937,10 @@ body.v6 .td-wx .td-wxr.sf-wx > span > .wx-pp { align-self: stretch; }
 body.v6 .td-wx .td-wxr.sf-wx strong.wx-ps { font-size: 22px; }
 body.v6 .td-wx .td-wxr.sf-wx i { font-size: 26px !important; line-height: 1.25; }
 body.v6 .td-wx .td-wxr.sf-wx em { font-size: 12.5px !important; } body.v6 .td-wx .td-wxr.sf-wx b { font-size: 14px !important; }
+
+/* lg-wrap-v1 (jacob 12-11 홈 'EFL 리그 원' 머리: '잉글랜드 · 2026/27' 가 한 글자씩 줄바꿈): the league name and nation · season keep their
+   width; a long 시즌 목표 wraps to two lines (then clips) instead of squeezing them */
+.lg-ban .lg-tt { flex: none; }
+.lg-ban .lg-tt span { white-space: nowrap; }
+.lg-ban .lg-obj { min-width: 0; flex: 1 1 auto; }
+.lg-ban .lg-obj b { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
