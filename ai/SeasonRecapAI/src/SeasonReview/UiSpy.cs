@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -62,6 +62,8 @@ namespace SeasonReview
         // events: GameInteropSubsystem.SendEvent(InteropEventIDs, target, data). A Harmony prefix only READS the call and
         // logs it (the call itself goes on unchanged). Same idea as other FM27 mods' event watch.
         private static HarmonyLib.Harmony _hx;
+        /// <summary>hot-v1: the test listener is on (dev flag) — its game hooks are not undone, so the core is not swapped then.</summary>
+        public static bool Active => _events != null || _hx != null;
         private static int Hook()
         {
             if (_hx != null) return 0;

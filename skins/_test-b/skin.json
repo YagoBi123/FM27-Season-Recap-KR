@@ -1,0 +1,13 @@
+{
+  "id": "test-b",
+  "name": "검사용 B",
+  "author": "검사",
+  "version": "0.1.0",
+  "description": "빠진 색 찾기 검사용 (배포 안 됨) · 민트 다크",
+  "modes": {
+    "dark":  { "bg": "#071312", "bg2": "#091716", "panel": "#0c1c1b", "soft": "#112624", "line": "#1d3a37", "faint": "#6f948f", "muted": "#9fc2bd", "ink": "#e8faf7" }
+  },
+  "accent": "club",
+  "hues": { "red": "#ff5c7a", "amber": "#ffc247" },
+  "layout": { "radius": 1.6, "density": 1.08 }
+}

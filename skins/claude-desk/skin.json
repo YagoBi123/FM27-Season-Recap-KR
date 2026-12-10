@@ -1,0 +1,63 @@
+{
+  "id": "claude-desk",
+  "name": "분석실",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "중계 분석 화면처럼 3단 판 · 옅은 선 · 은은한 색 배지",
+  "modes": {
+    "dark": {
+      "bg": "#090b10",
+      "bg2": "#0c0f15",
+      "panel": "#11151e",
+      "soft": "#181d28",
+      "line": "#232a38",
+      "faint": "#8a93a6",
+      "muted": "#b3bbcb",
+      "ink": "#eef1f7",
+      "accent": "#7aa2ff"
+    },
+    "black": {
+      "bg": "#030406",
+      "bg2": "#06070b",
+      "panel": "#0c0f15",
+      "soft": "#131721",
+      "line": "#262d3c",
+      "faint": "#868fa2",
+      "muted": "#b0b8c8",
+      "ink": "#eef1f7",
+      "accent": "#7aa2ff"
+    },
+    "light": {
+      "bg": "#eef1f6",
+      "bg2": "#e6eaf1",
+      "panel": "#ffffff",
+      "soft": "#f5f7fb",
+      "line": "#dbe0ea",
+      "faint": "#5d6678",
+      "muted": "#3d4556",
+      "ink": "#0f1420",
+      "accent": "#2f5fd6"
+    }
+  },
+  "accent": "#7aa2ff",
+  "hues": {
+    "green": "#34d399",
+    "red": "#fb7185",
+    "blue": "#7aa2ff",
+    "amber": "#f5b94a",
+    "yellow": "#f5c451"
+  },
+  "saturation": 0.82,
+  "status": {
+    "win": "#1f9a6c",
+    "draw": "#8b95a8",
+    "loss": "#e8657a"
+  },
+  "layout": {
+    "radius": 1.5,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}

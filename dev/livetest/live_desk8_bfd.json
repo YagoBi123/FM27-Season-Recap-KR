@@ -1,0 +1,5961 @@
+{
+ "version": 18,
+ "source": "LiveRefresh",
+ "updated": "2099-01-01T00:00:00Z",
+ "gameDate": "2029-04-21",
+ "phase": "season",
+ "club": "브래드포드 시티",
+ "season": "2028/29",
+ "division": "EFL 챔피언십",
+ "color": "#b02e1d",
+ "mod": "4.6.0",
+ "seasonComplete": false,
+ "hasCrest": true,
+ "status": {
+  "position": 3,
+  "size": 24,
+  "remaining": 3,
+  "pace": 72,
+  "played": 43,
+  "won": 6,
+  "drawn": 1,
+  "lost": 3,
+  "goalsFor": 27,
+  "goalsAgainst": 17,
+  "points": 82,
+  "ppg": 1.9,
+  "leader": "카디프",
+  "gap": -2,
+  "form": "WLLWLW",
+  "winRun": 1,
+  "unbeatenRun": 1
+ },
+ "table": [
+  {
+   "pos": 1,
+   "team": "카디프",
+   "zone": "champion",
+   "points": 84,
+   "played": 43,
+   "won": 28,
+   "drawn": 0,
+   "lost": 15,
+   "gd": 30,
+   "gf": 70,
+   "ga": 40,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 100
+  },
+  {
+   "pos": 2,
+   "team": "옥스포드",
+   "zone": "up",
+   "points": 83,
+   "played": 43,
+   "won": 27,
+   "drawn": 2,
+   "lost": 14,
+   "gd": 27,
+   "gf": 69,
+   "ga": 41,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 101
+  },
+  {
+   "pos": 3,
+   "team": "브래드포드 시티",
+   "zone": "playoff",
+   "points": 82,
+   "played": 43,
+   "won": 27,
+   "drawn": 1,
+   "lost": 15,
+   "gd": 24,
+   "gf": 68,
+   "ga": 42,
+   "mine": true,
+   "form": "WWDWL",
+   "logo": 102
+  },
+  {
+   "pos": 4,
+   "team": "위건",
+   "zone": "playoff",
+   "points": 79,
+   "played": 43,
+   "won": 26,
+   "drawn": 1,
+   "lost": 16,
+   "gd": 21,
+   "gf": 67,
+   "ga": 43,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 103
+  },
+  {
+   "pos": 5,
+   "team": "레스터",
+   "zone": "playoff",
+   "points": 77,
+   "played": 43,
+   "won": 25,
+   "drawn": 2,
+   "lost": 16,
+   "gd": 18,
+   "gf": 66,
+   "ga": 44,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 104
+  },
+  {
+   "pos": 6,
+   "team": "플리머스",
+   "zone": "playoff",
+   "points": 74,
+   "played": 43,
+   "won": 24,
+   "drawn": 2,
+   "lost": 17,
+   "gd": 15,
+   "gf": 65,
+   "ga": 45,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 105
+  },
+  {
+   "pos": 7,
+   "team": "더비",
+   "zone": "",
+   "points": 70,
+   "played": 43,
+   "won": 23,
+   "drawn": 1,
+   "lost": 19,
+   "gd": 12,
+   "gf": 64,
+   "ga": 46,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 106
+  },
+  {
+   "pos": 8,
+   "team": "블랙번",
+   "zone": "",
+   "points": 68,
+   "played": 43,
+   "won": 22,
+   "drawn": 2,
+   "lost": 19,
+   "gd": 9,
+   "gf": 63,
+   "ga": 47,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 107
+  },
+  {
+   "pos": 9,
+   "team": "스토크",
+   "zone": "",
+   "points": 66,
+   "played": 43,
+   "won": 22,
+   "drawn": 0,
+   "lost": 21,
+   "gd": 6,
+   "gf": 62,
+   "ga": 48,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 108
+  },
+  {
+   "pos": 10,
+   "team": "헐",
+   "zone": "",
+   "points": 64,
+   "played": 43,
+   "won": 21,
+   "drawn": 1,
+   "lost": 21,
+   "gd": 3,
+   "gf": 61,
+   "ga": 49,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 109
+  },
+  {
+   "pos": 11,
+   "team": "셰필드 웬즈데이",
+   "zone": "",
+   "points": 63,
+   "played": 43,
+   "won": 21,
+   "drawn": 0,
+   "lost": 22,
+   "gd": 0,
+   "gf": 60,
+   "ga": 50,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 110
+  },
+  {
+   "pos": 12,
+   "team": "왓퍼드",
+   "zone": "",
+   "points": 61,
+   "played": 43,
+   "won": 20,
+   "drawn": 1,
+   "lost": 22,
+   "gd": -3,
+   "gf": 59,
+   "ga": 51,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 111
+  },
+  {
+   "pos": 13,
+   "team": "QPR",
+   "zone": "",
+   "points": 60,
+   "played": 43,
+   "won": 20,
+   "drawn": 0,
+   "lost": 23,
+   "gd": -6,
+   "gf": 58,
+   "ga": 52,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 112
+  },
+  {
+   "pos": 14,
+   "team": "밀월",
+   "zone": "",
+   "points": 58,
+   "played": 43,
+   "won": 19,
+   "drawn": 1,
+   "lost": 23,
+   "gd": -9,
+   "gf": 57,
+   "ga": 53,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 113
+  },
+  {
+   "pos": 15,
+   "team": "스완지",
+   "zone": "",
+   "points": 57,
+   "played": 43,
+   "won": 19,
+   "drawn": 0,
+   "lost": 24,
+   "gd": -12,
+   "gf": 56,
+   "ga": 54,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 114
+  },
+  {
+   "pos": 16,
+   "team": "미들즈브러",
+   "zone": "",
+   "points": 56,
+   "played": 43,
+   "won": 18,
+   "drawn": 2,
+   "lost": 23,
+   "gd": -15,
+   "gf": 55,
+   "ga": 55,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 115
+  },
+  {
+   "pos": 17,
+   "team": "선덜랜드",
+   "zone": "",
+   "points": 55,
+   "played": 43,
+   "won": 18,
+   "drawn": 1,
+   "lost": 24,
+   "gd": -18,
+   "gf": 54,
+   "ga": 56,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 116
+  },
+  {
+   "pos": 18,
+   "team": "코번트리",
+   "zone": "",
+   "points": 53,
+   "played": 43,
+   "won": 17,
+   "drawn": 2,
+   "lost": 24,
+   "gd": -21,
+   "gf": 53,
+   "ga": 57,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 117
+  },
+  {
+   "pos": 19,
+   "team": "프레스턴",
+   "zone": "",
+   "points": 52,
+   "played": 43,
+   "won": 17,
+   "drawn": 1,
+   "lost": 25,
+   "gd": -24,
+   "gf": 52,
+   "ga": 58,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 118
+  },
+  {
+   "pos": 20,
+   "team": "브리스톨 시티",
+   "zone": "",
+   "points": 50,
+   "played": 43,
+   "won": 16,
+   "drawn": 2,
+   "lost": 25,
+   "gd": -27,
+   "gf": 51,
+   "ga": 59,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 119
+  },
+  {
+   "pos": 21,
+   "team": "반즐리",
+   "zone": "",
+   "points": 45,
+   "played": 43,
+   "won": 15,
+   "drawn": 0,
+   "lost": 28,
+   "gd": -30,
+   "gf": 50,
+   "ga": 60,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 120
+  },
+  {
+   "pos": 22,
+   "team": "포츠머스",
+   "zone": "down",
+   "points": 43,
+   "played": 43,
+   "won": 14,
+   "drawn": 1,
+   "lost": 28,
+   "gd": -33,
+   "gf": 49,
+   "ga": 61,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 121
+  },
+  {
+   "pos": 23,
+   "team": "루턴",
+   "zone": "down",
+   "points": 40,
+   "played": 43,
+   "won": 13,
+   "drawn": 1,
+   "lost": 29,
+   "gd": -36,
+   "gf": 48,
+   "ga": 62,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 122
+  },
+  {
+   "pos": 24,
+   "team": "레딩",
+   "zone": "down",
+   "points": 36,
+   "played": 43,
+   "won": 12,
+   "drawn": 0,
+   "lost": 31,
+   "gd": -39,
+   "gf": 47,
+   "ga": 63,
+   "mine": false,
+   "form": "WWDWL",
+   "logo": 123
+  }
+ ],
+ "recent": [
+  {
+   "date": "2028-10-21",
+   "comp": "프리미어 리그",
+   "opp": "웨스트 브롬",
+   "home": true,
+   "league": true,
+   "res": "W",
+   "gf": 3,
+   "ga": 1,
+   "logo": 5
+  },
+  {
+   "date": "2028-10-07",
+   "comp": "프리미어 리그",
+   "opp": "토트넘",
+   "home": true,
+   "league": true,
+   "res": "L",
+   "gf": 1,
+   "ga": 2,
+   "logo": 5
+  },
+  {
+   "date": "2028-09-30",
+   "comp": "프리미어 리그",
+   "opp": "첼시",
+   "home": false,
+   "league": true,
+   "res": "W",
+   "gf": 3,
+   "ga": 0,
+   "logo": 5
+  },
+  {
+   "date": "2028-08-30",
+   "comp": "EFL 컵",
+   "opp": "카디프",
+   "home": true,
+   "league": false,
+   "res": "D",
+   "gf": 1,
+   "ga": 1,
+   "penLoss": true,
+   "stage": "2라운드",
+   "logo": 5
+  }
+ ],
+ "next": [
+  {
+   "date": "2029-04-26",
+   "comp": "EFL 챔피언십",
+   "opp": "위건",
+   "home": true,
+   "league": true,
+   "meetings": [
+    {
+     "date": "2028-11-02",
+     "res": "W",
+     "gf": 2,
+     "ga": 0,
+     "home": false
+    }
+   ],
+   "logo": 103
+  },
+  {
+   "date": "2029-05-01",
+   "comp": "EFL 챔피언십",
+   "opp": "레스터",
+   "home": false,
+   "league": true,
+   "meetings": [],
+   "logo": 104
+  },
+  {
+   "date": "2029-05-05",
+   "comp": "EFL 챔피언십",
+   "opp": "카디프",
+   "home": true,
+   "league": true,
+   "meetings": [
+    {
+     "date": "2028-12-20",
+     "res": "L",
+     "gf": 0,
+     "ga": 1,
+     "home": false
+    }
+   ],
+   "logo": 100
+  }
+ ],
+ "cups": [
+  {
+   "name": "EFL 컵",
+   "outcome": "2라운드 탈락",
+   "winner": false
+  },
+  {
+   "name": "FA 컵",
+   "outcome": "3라운드 진출",
+   "winner": false
+  }
+ ],
+ "sides": [
+  {
+   "kind": "home",
+   "title": "홈구장 요새 지수",
+   "grade": "돌담",
+   "detail": "리그 홈 5경기 · 경기당 승점 1.40",
+   "icon": "🏰",
+   "level": 2,
+   "locked": false,
+   "levels": [
+    "모래성",
+    "나무 울타리",
+    "돌담",
+    "성채",
+    "강철 요새"
+   ],
+   "next": "성채까지 경기당 승점 0.4 더"
+  },
+  {
+   "kind": "away",
+   "title": "원정 군단 지수",
+   "grade": "약탈 군단",
+   "detail": "리그 원정 5경기 · 경기당 승점 2.40",
+   "icon": "⚔️",
+   "level": 3,
+   "locked": false,
+   "levels": [
+    "방구석 원정대",
+    "단체 관광객",
+    "깃발 원정대",
+    "약탈 군단",
+    "정복 군단"
+   ],
+   "next": "정복 군단 유지 중"
+  }
+ ],
+ "squad": [
+  {
+   "name": "Sam Walker",
+   "id": 1000,
+   "pos": "GK",
+   "age": 22,
+   "apps": 0,
+   "starts": 0,
+   "goals": 0,
+   "assists": 0,
+   "minutes": 0,
+   "rating": 8.12,
+   "card": 56,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": true,
+   "stats": [
+    46,
+    68,
+    46,
+    57,
+    46,
+    75
+   ],
+   "number": 1,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 0,
+   "morale": "Superb"
+  },
+  {
+   "name": "Brad Halliday",
+   "id": 1001,
+   "pos": "CB",
+   "age": 19,
+   "apps": 8,
+   "starts": 1,
+   "goals": 2,
+   "assists": 2,
+   "minutes": 225,
+   "rating": 7.17,
+   "card": 69,
+   "contract": "2033-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    64,
+    61,
+    68,
+    75,
+    61,
+    86
+   ],
+   "number": 2,
+   "wage": 18000,
+   "wageText": "£18,000 p/w",
+   "line": 1,
+   "morale": "Very Good"
+  },
+  {
+   "name": "Aden Baldwin",
+   "id": 1002,
+   "pos": "CB",
+   "age": 34,
+   "apps": 7,
+   "starts": 6,
+   "goals": 0,
+   "assists": 3,
+   "minutes": 530,
+   "rating": 6.99,
+   "card": 71,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    82,
+    75,
+    71,
+    68,
+    64,
+    68
+   ],
+   "number": 3,
+   "wage": 9000,
+   "wageText": "£9,000 p/w",
+   "line": 1,
+   "morale": "Good"
+  },
+  {
+   "name": "Macaulay Gillesphey",
+   "id": 1003,
+   "pos": "DMCL",
+   "age": 19,
+   "apps": 5,
+   "starts": 5,
+   "goals": 1,
+   "assists": 2,
+   "minutes": 425,
+   "rating": 7.65,
+   "card": 71,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    61,
+    61,
+    86,
+    79,
+    64,
+    75
+   ],
+   "number": 4,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 1,
+   "morale": "Good"
+  },
+  {
+   "name": "Neill Byrne",
+   "id": 1004,
+   "pos": "RB",
+   "age": 19,
+   "apps": 1,
+   "starts": 1,
+   "goals": 0,
+   "assists": 2,
+   "minutes": 85,
+   "rating": 7.32,
+   "card": 73,
+   "contract": "2029-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    82,
+    82,
+    61,
+    61,
+    71,
+    82
+   ],
+   "number": 5,
+   "wage": 3500,
+   "wageText": "£3,500 p/w",
+   "line": 1,
+   "morale": "Okay"
+  },
+  {
+   "name": "Antoni Sarcevic",
+   "id": 1005,
+   "pos": "CDM",
+   "age": 19,
+   "apps": 4,
+   "starts": 4,
+   "goals": 1,
+   "assists": 2,
+   "minutes": 340,
+   "rating": 6.61,
+   "card": 75,
+   "contract": "2032-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    82,
+    79,
+    61,
+    86,
+    79,
+    68
+   ],
+   "number": 6,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 2,
+   "morale": "Poor"
+  },
+  {
+   "name": "Alex Pattison",
+   "id": 1006,
+   "pos": "CM",
+   "age": 31,
+   "apps": 4,
+   "starts": 1,
+   "goals": 0,
+   "assists": 3,
+   "minutes": 145,
+   "rating": 7.51,
+   "card": 72,
+   "contract": "2030-06-30",
+   "injured": true,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    79,
+    57,
+    61,
+    79,
+    75,
+    82
+   ],
+   "number": 7,
+   "wage": 42000,
+   "wageText": "£42,000 p/w",
+   "line": 3,
+   "morale": "Very Good"
+  },
+  {
+   "name": "Tyreik Wright",
+   "id": 1007,
+   "pos": "CM",
+   "age": 23,
+   "apps": 4,
+   "starts": 3,
+   "goals": 0,
+   "assists": 3,
+   "minutes": 275,
+   "rating": 6.67,
+   "card": 53,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    53,
+    50,
+    53,
+    53,
+    57,
+    57
+   ],
+   "number": 8,
+   "wage": 42000,
+   "wageText": "£42,000 p/w",
+   "line": 3,
+   "morale": "Good"
+  },
+  {
+   "name": "Bobby Pointon",
+   "id": 1008,
+   "pos": "AMC",
+   "age": 24,
+   "apps": 38,
+   "starts": 0,
+   "goals": 8,
+   "assists": 7,
+   "minutes": 0,
+   "rating": 0,
+   "card": 68,
+   "contract": "2031-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    68,
+    57,
+    79,
+    50,
+    75,
+    79
+   ],
+   "number": 10,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 4,
+   "morale": "Superb"
+  },
+  {
+   "name": "Josh Neufville",
+   "id": 1009,
+   "pos": "LW",
+   "age": 21,
+   "apps": 1,
+   "starts": 1,
+   "goals": 5,
+   "assists": 3,
+   "minutes": 85,
+   "rating": 6.3,
+   "card": 52,
+   "contract": "2029-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    53,
+    46,
+    53,
+    68,
+    50,
+    46
+   ],
+   "number": 9,
+   "wage": 3500,
+   "wageText": "£3,500 p/w",
+   "line": 5,
+   "morale": "Very Good"
+  },
+  {
+   "name": "Andy Cook",
+   "id": 1010,
+   "pos": "RW",
+   "age": 33,
+   "apps": 2,
+   "starts": 2,
+   "goals": 0,
+   "assists": 2,
+   "minutes": 170,
+   "rating": 6.47,
+   "card": 66,
+   "contract": "2030-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    57,
+    61,
+    68,
+    79,
+    64,
+    71
+   ],
+   "number": 11,
+   "wage": 9000,
+   "wageText": "£9,000 p/w",
+   "line": 5,
+   "morale": "Good"
+  },
+  {
+   "name": "Calum Kavanagh",
+   "id": 1011,
+   "pos": "ST",
+   "age": 34,
+   "apps": 13,
+   "starts": 7,
+   "goals": 8,
+   "assists": 3,
+   "minutes": 715,
+   "rating": 7.41,
+   "card": 63,
+   "contract": "2031-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    68,
+    57,
+    61,
+    57,
+    71,
+    68
+   ],
+   "number": 12,
+   "wage": 6000,
+   "wageText": "£6,000 p/w",
+   "line": 5,
+   "morale": "Good"
+  },
+  {
+   "name": "Kieran Morgan",
+   "id": 1012,
+   "pos": "ST",
+   "age": 25,
+   "apps": 8,
+   "starts": 5,
+   "goals": 0,
+   "assists": 4,
+   "minutes": 485,
+   "rating": 7.05,
+   "card": 60,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    71,
+    57,
+    46,
+    57,
+    71,
+    61
+   ],
+   "number": 13,
+   "wage": 42000,
+   "wageText": "£42,000 p/w",
+   "line": 5,
+   "morale": "Okay"
+  },
+  {
+   "name": "George Pratt",
+   "id": 1013,
+   "pos": "GK",
+   "age": 18,
+   "apps": 12,
+   "starts": 8,
+   "goals": 0,
+   "assists": 0,
+   "minutes": 760,
+   "rating": 7.69,
+   "card": 62,
+   "contract": "2032-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": true,
+   "stats": [
+    61,
+    61,
+    61,
+    71,
+    61,
+    61
+   ],
+   "number": 14,
+   "wage": 9000,
+   "wageText": "£9,000 p/w",
+   "line": 0,
+   "morale": "Poor"
+  },
+  {
+   "name": "Henry Cartwright",
+   "id": 1014,
+   "pos": "CB",
+   "age": 24,
+   "apps": 12,
+   "starts": 4,
+   "goals": 1,
+   "assists": 2,
+   "minutes": 500,
+   "rating": 6.77,
+   "card": 61,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    64,
+    71,
+    64,
+    64,
+    50,
+    57
+   ],
+   "number": 15,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 1,
+   "morale": "Very Good"
+  },
+  {
+   "name": "Will Swan",
+   "id": 1015,
+   "pos": "CM",
+   "age": 20,
+   "apps": 7,
+   "starts": 0,
+   "goals": 1,
+   "assists": 2,
+   "minutes": 140,
+   "rating": 7.42,
+   "card": 76,
+   "contract": "2031-01-31",
+   "injured": true,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    68,
+    68,
+    86,
+    75,
+    89,
+    71
+   ],
+   "number": 16,
+   "wage": 9000,
+   "wageText": "£9,000 p/w",
+   "line": 3,
+   "morale": "Good"
+  },
+  {
+   "name": "Ibou Touray",
+   "id": 1016,
+   "pos": "ST",
+   "age": 22,
+   "apps": 11,
+   "starts": 6,
+   "goals": 2,
+   "assists": 3,
+   "minutes": 610,
+   "rating": 7.16,
+   "card": 66,
+   "contract": "2032-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    64,
+    68,
+    68,
+    68,
+    61,
+    68
+   ],
+   "number": 17,
+   "wage": 42000,
+   "wageText": "£42,000 p/w",
+   "line": 5,
+   "morale": "Superb"
+  },
+  {
+   "name": "Adam Phillips",
+   "id": 1017,
+   "pos": "RW",
+   "age": 31,
+   "apps": 9,
+   "starts": 7,
+   "goals": 5,
+   "assists": 2,
+   "minutes": 635,
+   "rating": 7.68,
+   "card": 57,
+   "contract": "2032-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    75,
+    75,
+    53,
+    46,
+    46,
+    50
+   ],
+   "number": 18,
+   "wage": 6000,
+   "wageText": "£6,000 p/w",
+   "line": 5,
+   "morale": "Very Good"
+  },
+  {
+   "name": "Ciaran Kelly",
+   "id": 1018,
+   "pos": "LB",
+   "age": 29,
+   "apps": 3,
+   "starts": 1,
+   "goals": 0,
+   "assists": 2,
+   "minutes": 125,
+   "rating": 7.56,
+   "card": 65,
+   "contract": "2031-06-30",
+   "injured": false,
+   "joinedMid": true,
+   "keeper": false,
+   "stats": [
+    61,
+    75,
+    57,
+    64,
+    61,
+    75
+   ],
+   "number": 19,
+   "wage": 3500,
+   "wageText": "£3,500 p/w",
+   "line": 1,
+   "morale": "Good"
+  },
+  {
+   "name": "Matty Platt",
+   "id": 1019,
+   "pos": "CB",
+   "age": 23,
+   "apps": 10,
+   "starts": 9,
+   "goals": 2,
+   "assists": 3,
+   "minutes": 785,
+   "rating": 7.15,
+   "card": 85,
+   "contract": "2029-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    93,
+    71,
+    93,
+    71,
+    93,
+    93
+   ],
+   "number": 20,
+   "wage": 42000,
+   "wageText": "£42,000 p/w",
+   "line": 1,
+   "morale": "Good"
+  },
+  {
+   "name": "Jenson Metcalfe",
+   "id": 1020,
+   "pos": "CM",
+   "age": 21,
+   "apps": 12,
+   "starts": 12,
+   "goals": 0,
+   "assists": 1,
+   "minutes": 1020,
+   "rating": 7.54,
+   "card": 63,
+   "contract": "2032-01-31",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": [
+    71,
+    50,
+    75,
+    46,
+    64,
+    75
+   ],
+   "number": 21,
+   "wage": 12000,
+   "wageText": "£12,000 p/w",
+   "line": 3,
+   "morale": "Okay"
+  },
+  {
+   "name": "Jamie Walker",
+   "id": 1021,
+   "pos": "ST",
+   "age": 34,
+   "apps": 0,
+   "starts": 0,
+   "goals": 0,
+   "assists": 2,
+   "minutes": 0,
+   "rating": 0,
+   "card": 57,
+   "contract": "2031-06-30",
+   "injured": false,
+   "joinedMid": false,
+   "keeper": false,
+   "stats": null,
+   "number": 22,
+   "wage": 18000,
+   "wageText": "£18,000 p/w",
+   "line": 5,
+   "morale": "Poor"
+  }
+ ],
+ "injuries": [
+  {
+   "player": "Dane Scarlett",
+   "what": "햄스트링",
+   "duration": "2~3주",
+   "days": 18
+  },
+  {
+   "player": "Callum Wood",
+   "what": "발목 염좌",
+   "duration": "1주",
+   "days": 6
+  }
+ ],
+ "achievements": {
+  "score": "160점 (금 1 · 은 2 · 동 6)",
+  "rank": "시즌 평가: 상승세",
+  "codexEarned": 58,
+  "codexTotal": 333,
+  "categories": [
+   {
+    "label": "리그",
+    "earned": 14,
+    "total": 62
+   },
+   {
+    "label": "컵 대회",
+    "earned": 5,
+    "total": 31
+   },
+   {
+    "label": "선수",
+    "earned": 9,
+    "total": 58
+   },
+   {
+    "label": "클럽 운영",
+    "earned": 4,
+    "total": 22
+   },
+   {
+    "label": "이적",
+    "earned": 6,
+    "total": 36
+   },
+   {
+    "label": "감독 커리어",
+    "earned": 8,
+    "total": 30
+   },
+   {
+    "label": "여정",
+    "earned": 3,
+    "total": 18
+   },
+   {
+    "label": "역사",
+    "earned": 2,
+    "total": 25
+   },
+   {
+    "label": "레전드",
+    "earned": 1,
+    "total": 20
+   },
+   {
+    "label": "재미",
+    "earned": 6,
+    "total": 31
+   }
+  ],
+  "earned": [
+   {
+    "name": "골 폭풍",
+    "detail": "크리스탈 팰리스전 6-1",
+    "tier": "silver",
+    "category": "리그",
+    "first": false
+   },
+   {
+    "name": "연속 득점왕",
+    "detail": "Dane Scarlett 2시즌 연속 팀 득점왕",
+    "tier": "gold",
+    "category": "선수",
+    "first": true
+   },
+   {
+    "name": "원정 연승 행진",
+    "detail": "리그 원정 3연승",
+    "tier": "bronze",
+    "category": "리그",
+    "first": true,
+    "next": "은까지 2 남음",
+    "progress": 0.2
+   },
+   {
+    "name": "데드라인 데이",
+    "detail": "Jordy Makengo 거래",
+    "tier": "bronze",
+    "category": "이적"
+   }
+  ],
+  "near": [
+   {
+    "name": "철옹성 행진",
+    "detail": "동까지 1 모자람",
+    "progress": 0.75
+   },
+   {
+    "name": "멈추지 않는 득점",
+    "detail": "동까지 3 모자람",
+    "progress": 0.5
+   }
+  ]
+ },
+ "chart": {
+  "length": 38,
+  "teams": 20,
+  "rounds": [
+   {
+    "round": 1,
+    "points": 3,
+    "pos": 3,
+    "res": "W"
+   },
+   {
+    "round": 2,
+    "points": 6,
+    "pos": 1,
+    "res": "W"
+   },
+   {
+    "round": 3,
+    "points": 9,
+    "pos": 1,
+    "res": "W"
+   },
+   {
+    "round": 4,
+    "points": 12,
+    "pos": 1,
+    "res": "W"
+   },
+   {
+    "round": 5,
+    "points": 12,
+    "pos": 2,
+    "res": "L"
+   },
+   {
+    "round": 6,
+    "points": 12,
+    "pos": 4,
+    "res": "L"
+   },
+   {
+    "round": 7,
+    "points": 15,
+    "pos": 4,
+    "res": "W"
+   },
+   {
+    "round": 8,
+    "points": 15,
+    "pos": 6,
+    "res": "L"
+   },
+   {
+    "round": 9,
+    "points": 18,
+    "pos": 5,
+    "res": "W"
+   },
+   {
+    "round": 10,
+    "points": 19,
+    "pos": 4,
+    "res": "D"
+   }
+  ]
+ },
+ "media": 9,
+ "market": {
+  "paid": "£24.5M",
+  "received": "£11.2M",
+  "net": "£13.3M",
+  "netRaw": 13300000.0,
+  "wages": "£412K p/w",
+  "wageBudget": "£450K p/w",
+  "wagesRaw": 412000,
+  "budgetRaw": 450000,
+  "arrivals": [
+   {
+    "player": "Harvey Morton",
+    "club": "번리",
+    "fee": "£12M",
+    "amount": 12000000.0,
+    "id": 1015,
+    "clubId": 5,
+    "date": "2028-07-12",
+    "loan": false,
+    "free": false
+   },
+   {
+    "player": "Mason Okafor",
+    "club": "셀틱",
+    "fee": "£8.5M",
+    "amount": 8500000.0,
+    "id": 1016,
+    "clubId": 6,
+    "date": "2028-08-01",
+    "loan": false,
+    "free": false
+   },
+   {
+    "player": "Noah Pike",
+    "club": "첼시",
+    "id": 1018,
+    "clubId": 7,
+    "date": "2029-01-05",
+    "loan": true,
+    "free": false,
+    "amount": 0
+   },
+   {
+    "player": "Finn Walker",
+    "club": "레딩",
+    "id": 1019,
+    "date": "2028-07-01",
+    "loan": false,
+    "free": true,
+    "amount": 0
+   }
+  ],
+  "departures": [
+   {
+    "player": "Kieran Dowell",
+    "club": "노리치",
+    "fee": "£7M",
+    "amount": 7000000.0,
+    "clubId": 8,
+    "date": "2028-08-20",
+    "loan": false,
+    "free": false
+   },
+   {
+    "player": "Ruel Sotona",
+    "club": "포츠머스",
+    "fee": "£4.2M",
+    "amount": 4200000.0,
+    "date": "2028-07-20",
+    "loan": false,
+    "free": false
+   },
+   {
+    "player": "Jack Simpson",
+    "club": "찰턴",
+    "date": "2028-08-30",
+    "loan": true,
+    "free": false,
+    "amount": 0
+   }
+  ],
+  "arrivalsTotal": "£20.5M",
+  "departuresTotal": "£11.2M",
+  "transferBudget": "£12.4M",
+  "transferBudgetRaw": 12400000,
+  "transferBudgetStart": "£25M",
+  "transferBudgetStartRaw": 25000000,
+  "transferBudgetNext": "£18M",
+  "wageLeft": "£42K",
+  "wageLeftRaw": 42000,
+  "wageBudgetNext": "£1.2M",
+  "spend": "£12.6M",
+  "policy": "유망주 위주로 영입",
+  "loansOut": 3
+ },
+ "records": {
+  "longestWin": 3,
+  "longestUnbeaten": 5,
+  "cleanSheets": 4,
+  "failedToScore": 2,
+  "biggestWin": {
+   "date": "2028-09-30",
+   "opp": "첼시",
+   "home": false,
+   "gf": 3,
+   "ga": 0,
+   "res": "W",
+   "league": true
+  },
+  "heaviestDefeat": {
+   "date": "2028-08-23",
+   "opp": "리버풀",
+   "home": false,
+   "gf": 0,
+   "ga": 3,
+   "res": "L",
+   "league": true
+  },
+  "home": {
+   "name": "home",
+   "played": 7,
+   "won": 4,
+   "drawn": 2,
+   "lost": 1,
+   "gf": 12,
+   "ga": 6,
+   "cleanSheets": 2
+  },
+  "away": {
+   "name": "away",
+   "played": 6,
+   "won": 3,
+   "drawn": 1,
+   "lost": 2,
+   "gf": 9,
+   "ga": 7,
+   "cleanSheets": 2
+  },
+  "comps": [
+   {
+    "name": "프리미어 리그",
+    "played": 10,
+    "won": 6,
+    "drawn": 3,
+    "lost": 1,
+    "gf": 18,
+    "ga": 12,
+    "cleanSheets": 3,
+    "league": true
+   },
+   {
+    "name": "EFL 컵",
+    "played": 2,
+    "won": 1,
+    "drawn": 1,
+    "lost": 0,
+    "gf": 3,
+    "ga": 1,
+    "cleanSheets": 1
+   },
+   {
+    "name": "FA 컵",
+    "played": 1,
+    "won": 0,
+    "drawn": 0,
+    "lost": 1,
+    "gf": 0,
+    "ga": 0,
+    "cleanSheets": 0
+   }
+  ]
+ },
+ "awards": [
+  {
+   "name": "이달의 감독",
+   "winner": "YagoBi",
+   "detail": "프리미어 리그 · 9월",
+   "date": "2028-10-03"
+  },
+  {
+   "name": "이달의 선수",
+   "winner": "Tyler Perkins",
+   "detail": "프리미어 리그 · 9월",
+   "date": "2028-10-04"
+  }
+ ],
+ "clubAwards": [
+  {
+   "name": "시즌 MVP",
+   "icon": "👑",
+   "winner": "Dane Scarlett",
+   "detail": "평점 8.12"
+  },
+  {
+   "name": "득점왕",
+   "icon": "⚽",
+   "winner": "Tyler Perkins",
+   "detail": "8골"
+  },
+  {
+   "name": "최고의 골키퍼",
+   "icon": "🧤",
+   "winner": "Dane Scarlett",
+   "detail": "평점 8.12 · 26세"
+  }
+ ],
+ "nation": null,
+ "formation": "4-2-3-1",
+ "lineup": [
+  {
+   "name": "Sam Walker",
+   "id": 1000,
+   "pos": "GK",
+   "line": 0,
+   "index": 0
+  },
+  {
+   "name": "Brad Halliday",
+   "id": 1001,
+   "pos": "RB",
+   "line": 1,
+   "index": 1
+  },
+  {
+   "name": "Aden Baldwin",
+   "id": 1002,
+   "pos": "CB",
+   "line": 1,
+   "index": 2
+  },
+  {
+   "name": "Macaulay Gillesphey",
+   "id": 1003,
+   "pos": "CB",
+   "line": 1,
+   "index": 3
+  },
+  {
+   "name": "Neill Byrne",
+   "id": 1004,
+   "pos": "LB",
+   "line": 1,
+   "index": 4
+  },
+  {
+   "name": "Antoni Sarcevic",
+   "id": 1005,
+   "pos": "CDM",
+   "line": 2,
+   "index": 5
+  },
+  {
+   "name": "Alex Pattison",
+   "id": 1006,
+   "pos": "CM",
+   "line": 2,
+   "index": 6
+  },
+  {
+   "name": "Tyreik Wright",
+   "id": 1007,
+   "pos": "RW",
+   "line": 4,
+   "index": 7
+  },
+  {
+   "name": "Bobby Pointon",
+   "id": 1008,
+   "pos": "CAM",
+   "line": 4,
+   "index": 8
+  },
+  {
+   "name": "Josh Neufville",
+   "id": 1009,
+   "pos": "LW",
+   "line": 4,
+   "index": 9
+  },
+  {
+   "name": "Andy Cook",
+   "id": 1010,
+   "pos": "ST",
+   "line": 5,
+   "index": 10
+  }
+ ],
+ "stats": {
+  "date": "2028-10-27",
+  "club": "레이턴 오리엔트",
+  "players": [
+   {
+    "name": "Dane Scarlett",
+    "id": 1000,
+    "s": {
+     "xg": 0.0,
+     "npxg": 0.0,
+     "xa": 0.0,
+     "shots": 0,
+     "kp": 0,
+     "cc": 0,
+     "pa": 0,
+     "pcp": 74.1,
+     "prog": 0,
+     "cra": 0,
+     "crc": 0,
+     "drb": 0,
+     "tka": 0,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 0,
+     "pwon": 0,
+     "plost": 0,
+     "hda": 0,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 0,
+     "dist": 0.1,
+     "spr90": 25.9,
+     "fls": 0,
+     "fld": 0,
+     "yc": 1,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0,
+     "cs": 3,
+     "sv": 41,
+     "svp": 74.5,
+     "xgp": 1.8,
+     "psv": 1
+    }
+   },
+   {
+    "name": "Omar Beckles",
+    "id": 1001,
+    "s": {
+     "xg": 0.41,
+     "npxg": 0.37,
+     "xa": 0.37,
+     "shots": 1,
+     "kp": 1,
+     "cc": 0,
+     "pa": 50,
+     "pcp": 71.9,
+     "prog": 13,
+     "cra": 3,
+     "crc": 1,
+     "drb": 4,
+     "tka": 0,
+     "tkc": 1,
+     "ktk": 0,
+     "int": 2,
+     "pwon": 5,
+     "plost": 20,
+     "hda": 1,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 0,
+     "dist": 22.6,
+     "spr90": 30.5,
+     "fls": 0,
+     "fld": 3,
+     "yc": 0,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Theo Archibald´",
+    "id": 1002,
+    "s": {
+     "xg": 1.24,
+     "npxg": 1.12,
+     "xa": 0.83,
+     "shots": 3,
+     "kp": 7,
+     "cc": 1,
+     "pa": 191,
+     "pcp": 70.3,
+     "prog": 22,
+     "cra": 16,
+     "crc": 0,
+     "drb": 8,
+     "tka": 0,
+     "tkc": 5,
+     "ktk": 0,
+     "int": 8,
+     "pwon": 18,
+     "plost": 44,
+     "hda": 23,
+     "hdc": 9,
+     "blk": 2,
+     "clr": 9,
+     "dist": 60.0,
+     "spr90": 39.7,
+     "fls": 0,
+     "fld": 7,
+     "yc": 4,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 1
+    }
+   },
+   {
+    "name": "Jamie Sotona",
+    "id": 1003,
+    "s": {
+     "xg": 0.5,
+     "npxg": 0.45,
+     "xa": 0.47,
+     "shots": 12,
+     "kp": 6,
+     "cc": 0,
+     "pa": 281,
+     "pcp": 74.7,
+     "prog": 13,
+     "cra": 10,
+     "crc": 1,
+     "drb": 2,
+     "tka": 1,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 2,
+     "pwon": 26,
+     "plost": 29,
+     "hda": 8,
+     "hdc": 9,
+     "blk": 2,
+     "clr": 10,
+     "dist": 54.8,
+     "spr90": 15.5,
+     "fls": 1,
+     "fld": 6,
+     "yc": 4,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 4
+    }
+   },
+   {
+    "name": "Rob Happe",
+    "id": 1004,
+    "s": {
+     "xg": 0.07,
+     "npxg": 0.06,
+     "xa": 0.15,
+     "shots": 1,
+     "kp": 1,
+     "cc": 0,
+     "pa": 37,
+     "pcp": 71.7,
+     "prog": 1,
+     "cra": 0,
+     "crc": 0,
+     "drb": 0,
+     "tka": 2,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 1,
+     "pwon": 4,
+     "plost": 7,
+     "hda": 3,
+     "hdc": 1,
+     "blk": 0,
+     "clr": 1,
+     "dist": 10.4,
+     "spr90": 28.5,
+     "fls": 0,
+     "fld": 0,
+     "yc": 1,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Ethan Galbraith",
+    "id": 1005,
+    "s": {
+     "xg": 0.51,
+     "npxg": 0.46,
+     "xa": 0.42,
+     "shots": 0,
+     "kp": 1,
+     "cc": 1,
+     "pa": 162,
+     "pcp": 72.9,
+     "prog": 13,
+     "cra": 10,
+     "crc": 3,
+     "drb": 4,
+     "tka": 7,
+     "tkc": 4,
+     "ktk": 0,
+     "int": 0,
+     "pwon": 7,
+     "plost": 42,
+     "hda": 10,
+     "hdc": 7,
+     "blk": 0,
+     "clr": 9,
+     "dist": 39.5,
+     "spr90": 31.9,
+     "fls": 1,
+     "fld": 5,
+     "yc": 0,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Kai Kemp",
+    "id": 1006,
+    "s": {
+     "xg": 0.59,
+     "npxg": 0.53,
+     "xa": 0.36,
+     "shots": 3,
+     "kp": 2,
+     "cc": 1,
+     "pa": 91,
+     "pcp": 77.7,
+     "prog": 9,
+     "cra": 4,
+     "crc": 1,
+     "drb": 1,
+     "tka": 3,
+     "tkc": 2,
+     "ktk": 0,
+     "int": 2,
+     "pwon": 6,
+     "plost": 13,
+     "hda": 3,
+     "hdc": 0,
+     "blk": 1,
+     "clr": 6,
+     "dist": 18.8,
+     "spr90": 31.8,
+     "fls": 0,
+     "fld": 1,
+     "yc": 4,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 1
+    }
+   },
+   {
+    "name": "Lewis Brown",
+    "id": 1007,
+    "s": {
+     "xg": 1.28,
+     "npxg": 1.15,
+     "xa": 0.06,
+     "shots": 6,
+     "kp": 0,
+     "cc": 1,
+     "pa": 119,
+     "pcp": 75.1,
+     "prog": 17,
+     "cra": 4,
+     "crc": 1,
+     "drb": 5,
+     "tka": 2,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 4,
+     "pwon": 9,
+     "plost": 13,
+     "hda": 11,
+     "hdc": 4,
+     "blk": 1,
+     "clr": 10,
+     "dist": 30.5,
+     "spr90": 30.0,
+     "fls": 0,
+     "fld": 1,
+     "yc": 1,
+     "rc": 0,
+     "off": 1,
+     "err": 1,
+     "sot": 2
+    }
+   },
+   {
+    "name": "Ryan Pratley",
+    "id": 1008,
+    "s": {
+     "xg": 0.0,
+     "npxg": 0.0,
+     "xa": 0.0,
+     "shots": 0,
+     "kp": 0,
+     "cc": 0,
+     "pa": 0,
+     "pcp": 70.9,
+     "prog": 0,
+     "cra": 0,
+     "crc": 0,
+     "drb": 0,
+     "tka": 0,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 0,
+     "pwon": 0,
+     "plost": 0,
+     "hda": 0,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 0,
+     "dist": 0.1,
+     "spr90": 18.3,
+     "fls": 0,
+     "fld": 0,
+     "yc": 2,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Callum Wood",
+    "id": 1009,
+    "s": {
+     "xg": 0.31,
+     "npxg": 0.28,
+     "xa": 0.13,
+     "shots": 1,
+     "kp": 0,
+     "cc": 0,
+     "pa": 47,
+     "pcp": 75.9,
+     "prog": 6,
+     "cra": 2,
+     "crc": 0,
+     "drb": 0,
+     "tka": 0,
+     "tkc": 1,
+     "ktk": 0,
+     "int": 0,
+     "pwon": 2,
+     "plost": 4,
+     "hda": 3,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 2,
+     "dist": 10.0,
+     "spr90": 11.1,
+     "fls": 0,
+     "fld": 1,
+     "yc": 4,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Jordan James",
+    "id": 1010,
+    "s": {
+     "xg": 0.37,
+     "npxg": 0.33,
+     "xa": 0.37,
+     "shots": 5,
+     "kp": 0,
+     "cc": 1,
+     "pa": 92,
+     "pcp": 72.9,
+     "prog": 7,
+     "cra": 3,
+     "crc": 1,
+     "drb": 1,
+     "tka": 3,
+     "tkc": 3,
+     "ktk": 0,
+     "int": 3,
+     "pwon": 9,
+     "plost": 16,
+     "hda": 1,
+     "hdc": 2,
+     "blk": 1,
+     "clr": 4,
+     "dist": 21.1,
+     "spr90": 16.4,
+     "fls": 2,
+     "fld": 2,
+     "yc": 2,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 2
+    }
+   },
+   {
+    "name": "Tyler Perkins",
+    "id": 1011,
+    "s": {
+     "xg": 1.04,
+     "npxg": 0.94,
+     "xa": 1.43,
+     "shots": 0,
+     "kp": 8,
+     "cc": 0,
+     "pa": 267,
+     "pcp": 79.3,
+     "prog": 23,
+     "cra": 21,
+     "crc": 1,
+     "drb": 13,
+     "tka": 10,
+     "tkc": 0,
+     "ktk": 1,
+     "int": 10,
+     "pwon": 59,
+     "plost": 57,
+     "hda": 31,
+     "hdc": 14,
+     "blk": 4,
+     "clr": 21,
+     "dist": 82.0,
+     "spr90": 36.4,
+     "fls": 6,
+     "fld": 8,
+     "yc": 1,
+     "rc": 0,
+     "off": 1,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Sam Clarke",
+    "id": 1012,
+    "s": {
+     "xg": 2.24,
+     "npxg": 2.02,
+     "xa": 0.76,
+     "shots": 2,
+     "kp": 5,
+     "cc": 4,
+     "pa": 163,
+     "pcp": 84.8,
+     "prog": 41,
+     "cra": 14,
+     "crc": 3,
+     "drb": 3,
+     "tka": 2,
+     "tkc": 5,
+     "ktk": 0,
+     "int": 5,
+     "pwon": 24,
+     "plost": 21,
+     "hda": 0,
+     "hdc": 4,
+     "blk": 2,
+     "clr": 0,
+     "dist": 63.3,
+     "spr90": 26.3,
+     "fls": 7,
+     "fld": 0,
+     "yc": 0,
+     "rc": 0,
+     "off": 1,
+     "err": 0,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Josh Keeley",
+    "id": 1013,
+    "s": {
+     "xg": 0.0,
+     "npxg": 0.0,
+     "xa": 0.97,
+     "shots": 0,
+     "kp": 13,
+     "cc": 3,
+     "pa": 252,
+     "pcp": 80.8,
+     "prog": 28,
+     "cra": 22,
+     "crc": 7,
+     "drb": 15,
+     "tka": 13,
+     "tkc": 1,
+     "ktk": 1,
+     "int": 0,
+     "pwon": 30,
+     "plost": 78,
+     "hda": 33,
+     "hdc": 0,
+     "blk": 1,
+     "clr": 0,
+     "dist": 83.2,
+     "spr90": 31.7,
+     "fls": 3,
+     "fld": 6,
+     "yc": 3,
+     "rc": 0,
+     "off": 3,
+     "err": 0,
+     "sot": 0,
+     "cs": 3,
+     "sv": 41,
+     "svp": 74.5,
+     "xgp": 1.8,
+     "psv": 1
+    }
+   },
+   {
+    "name": "Alfie Dennis",
+    "id": 1014,
+    "s": {
+     "xg": 2.37,
+     "npxg": 2.13,
+     "xa": 0.87,
+     "shots": 11,
+     "kp": 7,
+     "cc": 4,
+     "pa": 116,
+     "pcp": 83.9,
+     "prog": 37,
+     "cra": 10,
+     "crc": 2,
+     "drb": 9,
+     "tka": 8,
+     "tkc": 2,
+     "ktk": 0,
+     "int": 6,
+     "pwon": 30,
+     "plost": 23,
+     "hda": 20,
+     "hdc": 6,
+     "blk": 1,
+     "clr": 4,
+     "dist": 60.1,
+     "spr90": 36.7,
+     "fls": 1,
+     "fld": 6,
+     "yc": 1,
+     "rc": 0,
+     "off": 2,
+     "err": 0,
+     "sot": 4
+    }
+   },
+   {
+    "name": "Harvey Morton",
+    "id": 1015,
+    "s": {
+     "xg": 0.69,
+     "npxg": 0.62,
+     "xa": 0.05,
+     "shots": 0,
+     "kp": 1,
+     "cc": 0,
+     "pa": 89,
+     "pcp": 82.0,
+     "prog": 9,
+     "cra": 0,
+     "crc": 0,
+     "drb": 2,
+     "tka": 0,
+     "tkc": 1,
+     "ktk": 0,
+     "int": 2,
+     "pwon": 6,
+     "plost": 14,
+     "hda": 3,
+     "hdc": 1,
+     "blk": 1,
+     "clr": 5,
+     "dist": 17.7,
+     "spr90": 24.5,
+     "fls": 0,
+     "fld": 1,
+     "yc": 4,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Mason Okafor",
+    "id": 1016,
+    "s": {
+     "xg": 0.5,
+     "npxg": 0.45,
+     "xa": 0.31,
+     "shots": 4,
+     "kp": 11,
+     "cc": 6,
+     "pa": 386,
+     "pcp": 72.1,
+     "prog": 9,
+     "cra": 19,
+     "crc": 3,
+     "drb": 10,
+     "tka": 6,
+     "tkc": 6,
+     "ktk": 1,
+     "int": 5,
+     "pwon": 37,
+     "plost": 21,
+     "hda": 19,
+     "hdc": 11,
+     "blk": 1,
+     "clr": 12,
+     "dist": 76.0,
+     "spr90": 22.2,
+     "fls": 1,
+     "fld": 1,
+     "yc": 4,
+     "rc": 0,
+     "off": 2,
+     "err": 1,
+     "sot": 1
+    }
+   },
+   {
+    "name": "Leo Hughes",
+    "id": 1017,
+    "s": {
+     "xg": 3.15,
+     "npxg": 2.83,
+     "xa": 1.41,
+     "shots": 14,
+     "kp": 12,
+     "cc": 4,
+     "pa": 255,
+     "pcp": 83.2,
+     "prog": 31,
+     "cra": 20,
+     "crc": 5,
+     "drb": 3,
+     "tka": 19,
+     "tkc": 10,
+     "ktk": 1,
+     "int": 11,
+     "pwon": 31,
+     "plost": 78,
+     "hda": 24,
+     "hdc": 9,
+     "blk": 5,
+     "clr": 21,
+     "dist": 72.1,
+     "spr90": 31.7,
+     "fls": 0,
+     "fld": 3,
+     "yc": 3,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 5
+    }
+   },
+   {
+    "name": "Noah Pike",
+    "id": 1018,
+    "s": {
+     "xg": 0.69,
+     "npxg": 0.62,
+     "xa": 0.31,
+     "shots": 0,
+     "kp": 0,
+     "cc": 1,
+     "pa": 44,
+     "pcp": 74.8,
+     "prog": 5,
+     "cra": 0,
+     "crc": 0,
+     "drb": 1,
+     "tka": 2,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 1,
+     "pwon": 7,
+     "plost": 5,
+     "hda": 0,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 2,
+     "dist": 15.7,
+     "spr90": 29.4,
+     "fls": 0,
+     "fld": 0,
+     "yc": 2,
+     "rc": 0,
+     "off": 0,
+     "err": 1,
+     "sot": 0
+    }
+   },
+   {
+    "name": "Finn Walker",
+    "id": 1019,
+    "s": {
+     "xg": 4.22,
+     "npxg": 3.8,
+     "xa": 1.24,
+     "shots": 26,
+     "kp": 11,
+     "cc": 7,
+     "pa": 201,
+     "pcp": 83.1,
+     "prog": 55,
+     "cra": 1,
+     "crc": 8,
+     "drb": 2,
+     "tka": 12,
+     "tkc": 2,
+     "ktk": 1,
+     "int": 10,
+     "pwon": 20,
+     "plost": 100,
+     "hda": 14,
+     "hdc": 9,
+     "blk": 5,
+     "clr": 12,
+     "dist": 86.0,
+     "spr90": 29.7,
+     "fls": 7,
+     "fld": 3,
+     "yc": 2,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 10
+    }
+   },
+   {
+    "name": "Ollie Grant",
+    "id": 1020,
+    "s": {
+     "xg": 3.32,
+     "npxg": 2.99,
+     "xa": 1.79,
+     "shots": 13,
+     "kp": 15,
+     "cc": 0,
+     "pa": 369,
+     "pcp": 78.8,
+     "prog": 57,
+     "cra": 24,
+     "crc": 3,
+     "drb": 18,
+     "tka": 7,
+     "tkc": 16,
+     "ktk": 0,
+     "int": 17,
+     "pwon": 25,
+     "plost": 44,
+     "hda": 36,
+     "hdc": 20,
+     "blk": 1,
+     "clr": 43,
+     "dist": 110.3,
+     "spr90": 31.2,
+     "fls": 0,
+     "fld": 7,
+     "yc": 0,
+     "rc": 0,
+     "off": 1,
+     "err": 0,
+     "sot": 5
+    }
+   },
+   {
+    "name": "Max Sinclair",
+    "id": 1021,
+    "s": {
+     "xg": 0.0,
+     "npxg": 0.0,
+     "xa": 0.0,
+     "shots": 0,
+     "kp": 0,
+     "cc": 0,
+     "pa": 0,
+     "pcp": 84.1,
+     "prog": 0,
+     "cra": 0,
+     "crc": 0,
+     "drb": 0,
+     "tka": 0,
+     "tkc": 0,
+     "ktk": 0,
+     "int": 0,
+     "pwon": 0,
+     "plost": 0,
+     "hda": 0,
+     "hdc": 0,
+     "blk": 0,
+     "clr": 0,
+     "dist": 0.1,
+     "spr90": 31.0,
+     "fls": 0,
+     "fld": 0,
+     "yc": 1,
+     "rc": 0,
+     "off": 0,
+     "err": 0,
+     "sot": 0
+    }
+   }
+  ],
+  "league": [
+   {
+    "type": 0,
+    "title": "평균 평점",
+    "rows": [
+     {
+      "name": "Player 09",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "13.86",
+      "value": 13.86,
+      "mine": true,
+      "id": 2009
+     },
+     {
+      "name": "Player 00",
+      "team": "첼시",
+      "logo": 5,
+      "text": "13.85",
+      "value": 13.85,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 07",
+      "team": "아스날",
+      "logo": 5,
+      "text": "13.34",
+      "value": 13.34,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 01",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "13.08",
+      "value": 13.08,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 02",
+      "team": "아스날",
+      "logo": 5,
+      "text": "11.18",
+      "value": 11.18,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 08",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "10.58",
+      "value": 10.58,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 06",
+      "team": "첼시",
+      "logo": 5,
+      "text": "8.51",
+      "value": 8.51,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 03",
+      "team": "아스날",
+      "logo": 5,
+      "text": "8.46",
+      "value": 8.46,
+      "mine": false,
+      "id": 2003
+     },
+     {
+      "name": "Player 05",
+      "team": "아스날",
+      "logo": 5,
+      "text": "7.18",
+      "value": 7.18,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 04",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "6.6",
+      "value": 6.6,
+      "mine": false,
+      "id": 2004
+     }
+    ]
+   },
+   {
+    "type": 1,
+    "title": "골",
+    "rows": [
+     {
+      "name": "Player 15",
+      "team": "첼시",
+      "logo": 5,
+      "text": "16",
+      "value": 16.92,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 19",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "16",
+      "value": 16.89,
+      "mine": true,
+      "id": 2009
+     },
+     {
+      "name": "Player 14",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "16",
+      "value": 16.37,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 13",
+      "team": "아스날",
+      "logo": 5,
+      "text": "16",
+      "value": 16.24,
+      "mine": false,
+      "id": 2003
+     },
+     {
+      "name": "Player 12",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "15",
+      "value": 15.15,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 10",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "10",
+      "value": 10.09,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 16",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "9",
+      "value": 9.44,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 18",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "8",
+      "value": 8.01,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 11",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "7",
+      "value": 7.43,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 17",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "5",
+      "value": 5.9,
+      "mine": true,
+      "id": 2007
+     }
+    ]
+   },
+   {
+    "type": 2,
+    "title": "도움",
+    "rows": [
+     {
+      "name": "Player 24",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "17",
+      "value": 17.63,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 27",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "16",
+      "value": 16.49,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 21",
+      "team": "첼시",
+      "logo": 5,
+      "text": "15",
+      "value": 15.42,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 23",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "12",
+      "value": 12.03,
+      "mine": false,
+      "id": 2003
+     },
+     {
+      "name": "Player 26",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "11",
+      "value": 11.72,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 25",
+      "team": "아스날",
+      "logo": 5,
+      "text": "11",
+      "value": 11.33,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 22",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "9",
+      "value": 9.13,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 20",
+      "team": "첼시",
+      "logo": 5,
+      "text": "7",
+      "value": 7.18,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 28",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "6",
+      "value": 6.68,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 29",
+      "team": "아스날",
+      "logo": 5,
+      "text": "2",
+      "value": 2.45,
+      "mine": false,
+      "id": 2009
+     }
+    ]
+   },
+   {
+    "type": 3,
+    "title": "기대 득점",
+    "rows": [
+     {
+      "name": "Player 39",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "18.35",
+      "value": 18.35,
+      "mine": true,
+      "id": 2009
+     },
+     {
+      "name": "Player 30",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "18.3",
+      "value": 18.3,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 36",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "18.22",
+      "value": 18.22,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 35",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "14.79",
+      "value": 14.79,
+      "mine": true,
+      "id": 2005
+     },
+     {
+      "name": "Player 37",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "14.48",
+      "value": 14.48,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 38",
+      "team": "첼시",
+      "logo": 5,
+      "text": "12.3",
+      "value": 12.3,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 32",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "10.4",
+      "value": 10.4,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 33",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "7.23",
+      "value": 7.23,
+      "mine": true,
+      "id": 2003
+     },
+     {
+      "name": "Player 34",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "5.16",
+      "value": 5.16,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 31",
+      "team": "첼시",
+      "logo": 5,
+      "text": "2.55",
+      "value": 2.55,
+      "mine": false,
+      "id": 2001
+     }
+    ]
+   },
+   {
+    "type": 4,
+    "title": "키패스",
+    "rows": [
+     {
+      "name": "Player 43",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "18",
+      "value": 18.0,
+      "mine": true,
+      "id": 2003
+     },
+     {
+      "name": "Player 47",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "16",
+      "value": 16.13,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 48",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "11",
+      "value": 11.71,
+      "mine": true,
+      "id": 2008
+     },
+     {
+      "name": "Player 49",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "11",
+      "value": 11.27,
+      "mine": false,
+      "id": 2009
+     },
+     {
+      "name": "Player 40",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "11",
+      "value": 11.07,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 41",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "9",
+      "value": 9.71,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 42",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "8",
+      "value": 8.59,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 46",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "8",
+      "value": 8.52,
+      "mine": true,
+      "id": 2006
+     },
+     {
+      "name": "Player 44",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "2",
+      "value": 2.6,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 45",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "1",
+      "value": 1.46,
+      "mine": false,
+      "id": 2005
+     }
+    ]
+   },
+   {
+    "type": 5,
+    "title": "태클",
+    "rows": [
+     {
+      "name": "Player 56",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "19",
+      "value": 19.36,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 52",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "17",
+      "value": 17.74,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 57",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "16",
+      "value": 16.99,
+      "mine": true,
+      "id": 2007
+     },
+     {
+      "name": "Player 53",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "16",
+      "value": 16.43,
+      "mine": false,
+      "id": 2003
+     },
+     {
+      "name": "Player 50",
+      "team": "첼시",
+      "logo": 5,
+      "text": "11",
+      "value": 11.69,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 54",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "10",
+      "value": 10.8,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 59",
+      "team": "첼시",
+      "logo": 5,
+      "text": "6",
+      "value": 6.8,
+      "mine": false,
+      "id": 2009
+     },
+     {
+      "name": "Player 55",
+      "team": "첼시",
+      "logo": 5,
+      "text": "4",
+      "value": 4.01,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 51",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "2",
+      "value": 2.71,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 58",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "2",
+      "value": 2.22,
+      "mine": false,
+      "id": 2008
+     }
+    ]
+   },
+   {
+    "type": 6,
+    "title": "인터셉트",
+    "rows": [
+     {
+      "name": "Player 62",
+      "team": "아스날",
+      "logo": 5,
+      "text": "18",
+      "value": 18.08,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 65",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "16",
+      "value": 16.51,
+      "mine": true,
+      "id": 2005
+     },
+     {
+      "name": "Player 67",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "10",
+      "value": 10.29,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 69",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "8",
+      "value": 8.49,
+      "mine": false,
+      "id": 2009
+     },
+     {
+      "name": "Player 68",
+      "team": "첼시",
+      "logo": 5,
+      "text": "7",
+      "value": 7.43,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 61",
+      "team": "아스날",
+      "logo": 5,
+      "text": "6",
+      "value": 6.2,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 66",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "5",
+      "value": 5.66,
+      "mine": false,
+      "id": 2006
+     },
+     {
+      "name": "Player 64",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "3",
+      "value": 3.73,
+      "mine": true,
+      "id": 2004
+     },
+     {
+      "name": "Player 60",
+      "team": "첼시",
+      "logo": 5,
+      "text": "2",
+      "value": 2.6,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 63",
+      "team": "아스날",
+      "logo": 5,
+      "text": "1",
+      "value": 1.49,
+      "mine": false,
+      "id": 2003
+     }
+    ]
+   },
+   {
+    "type": 7,
+    "title": "패스 성공률",
+    "rows": [
+     {
+      "name": "Player 74",
+      "team": "첼시",
+      "logo": 5,
+      "text": "18.38",
+      "value": 18.38,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 78",
+      "team": "아스날",
+      "logo": 5,
+      "text": "17.88",
+      "value": 17.88,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 70",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "16.34",
+      "value": 16.34,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 77",
+      "team": "아스날",
+      "logo": 5,
+      "text": "16.31",
+      "value": 16.31,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 75",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "15.38",
+      "value": 15.38,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 71",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "13.78",
+      "value": 13.78,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 79",
+      "team": "첼시",
+      "logo": 5,
+      "text": "13.17",
+      "value": 13.17,
+      "mine": false,
+      "id": 2009
+     },
+     {
+      "name": "Player 72",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "10.27",
+      "value": 10.27,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 76",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "7.63",
+      "value": 7.63,
+      "mine": true,
+      "id": 2006
+     },
+     {
+      "name": "Player 73",
+      "team": "레이턴 오리엔트",
+      "logo": 5,
+      "text": "2.38",
+      "value": 2.38,
+      "mine": true,
+      "id": 2003
+     }
+    ]
+   },
+   {
+    "type": 8,
+    "title": "슈팅",
+    "rows": [
+     {
+      "name": "Player 84",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "19",
+      "value": 19.83,
+      "mine": false,
+      "id": 2004
+     },
+     {
+      "name": "Player 88",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "19",
+      "value": 19.43,
+      "mine": false,
+      "id": 2008
+     },
+     {
+      "name": "Player 82",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "18",
+      "value": 18.55,
+      "mine": false,
+      "id": 2002
+     },
+     {
+      "name": "Player 81",
+      "team": "아스날",
+      "logo": 5,
+      "text": "16",
+      "value": 16.24,
+      "mine": false,
+      "id": 2001
+     },
+     {
+      "name": "Player 85",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "14",
+      "value": 14.0,
+      "mine": false,
+      "id": 2005
+     },
+     {
+      "name": "Player 87",
+      "team": "리버풀",
+      "logo": 5,
+      "text": "11",
+      "value": 11.05,
+      "mine": false,
+      "id": 2007
+     },
+     {
+      "name": "Player 89",
+      "team": "아스날",
+      "logo": 5,
+      "text": "9",
+      "value": 9.96,
+      "mine": false,
+      "id": 2009
+     },
+     {
+      "name": "Player 80",
+      "team": "첼시",
+      "logo": 5,
+      "text": "7",
+      "value": 7.88,
+      "mine": false,
+      "id": 2000
+     },
+     {
+      "name": "Player 83",
+      "team": "토트넘",
+      "logo": 5,
+      "text": "5",
+      "value": 5.67,
+      "mine": false,
+      "id": 2003
+     },
+     {
+      "name": "Player 86",
+      "team": "맨체스터 시티",
+      "logo": 5,
+      "text": "4",
+      "value": 4.88,
+      "mine": false,
+      "id": 2006
+     }
+    ]
+   }
+  ],
+  "transfers": [
+   {
+    "team": "토트넘",
+    "mine": false,
+    "spent": "£21.4M",
+    "spentRaw": 21416816.438270226,
+    "received": "£32.7M",
+    "receivedRaw": 32653753.51775711,
+    "net": "-£11.2M",
+    "netRaw": -11236937.079486886,
+    "inCount": 5,
+    "outCount": 9,
+    "topSigning": "선수 0",
+    "topSigningFee": "£8.6M",
+    "topSigningRaw": 8566726.57530809,
+    "topSale": "판매 0",
+    "topSaleFee": "£16.3M",
+    "topSaleRaw": 16326876.758878555
+   },
+   {
+    "team": "아스날",
+    "mine": false,
+    "spent": "£42.7M",
+    "spentRaw": 42664818.28924139,
+    "received": "£34.9M",
+    "receivedRaw": 34851125.06100335,
+    "net": "£7.8M",
+    "netRaw": 7813693.228238037,
+    "inCount": 9,
+    "outCount": 0,
+    "topSigning": "선수 1",
+    "topSigningFee": "£17.1M",
+    "topSigningRaw": 17065927.315696556,
+    "topSale": "판매 1",
+    "topSaleFee": "£17.4M",
+    "topSaleRaw": 17425562.530501675
+   },
+   {
+    "team": "뉴캐슬",
+    "mine": false,
+    "spent": "£81.8M",
+    "spentRaw": 81793656.01667924,
+    "received": "£28.2M",
+    "receivedRaw": 28153940.257141296,
+    "net": "£53.6M",
+    "netRaw": 53639715.759537935,
+    "inCount": 8,
+    "outCount": 3,
+    "topSigning": "선수 2",
+    "topSigningFee": "£32.7M",
+    "topSigningRaw": 32717462.406671695,
+    "topSale": "판매 2",
+    "topSaleFee": "£14.1M",
+    "topSaleRaw": 14076970.128570648
+   },
+   {
+    "team": "레이턴 오리엔트",
+    "mine": true,
+    "spent": "£17.3M",
+    "spentRaw": 17256969.359576955,
+    "received": "£43.0M",
+    "receivedRaw": 43028882.35610582,
+    "net": "-£25.8M",
+    "netRaw": -25771912.99652886,
+    "inCount": 8,
+    "outCount": 8,
+    "topSigning": "선수 3",
+    "topSigningFee": "£6.9M",
+    "topSigningRaw": 6902787.743830782,
+    "topSale": "판매 3",
+    "topSaleFee": "£21.5M",
+    "topSaleRaw": 21514441.17805291
+   },
+   {
+    "team": "맨체스터 시티",
+    "mine": false,
+    "spent": "£42.9M",
+    "spentRaw": 42871788.78294014,
+    "received": "£38.3M",
+    "receivedRaw": 38344088.43264972,
+    "net": "£4.5M",
+    "netRaw": 4527700.350290423,
+    "inCount": 2,
+    "outCount": 3,
+    "topSigning": "선수 4",
+    "topSigningFee": "£17.1M",
+    "topSigningRaw": 17148715.513176057,
+    "topSale": "판매 4",
+    "topSaleFee": "£19.2M",
+    "topSaleRaw": 19172044.21632486
+   },
+   {
+    "team": "리버풀",
+    "mine": false,
+    "spent": "£57.1M",
+    "spentRaw": 57137459.24566696,
+    "received": "£52.1M",
+    "receivedRaw": 52082718.42859781,
+    "net": "£5.1M",
+    "netRaw": 5054740.817069152,
+    "inCount": 8,
+    "outCount": 6,
+    "topSigning": "선수 5",
+    "topSigningFee": "£22.9M",
+    "topSigningRaw": 22854983.698266786,
+    "topSale": "판매 5",
+    "topSaleFee": "£26.0M",
+    "topSaleRaw": 26041359.214298904
+   },
+   {
+    "team": "맨체스터 유나이티드",
+    "mine": false,
+    "spent": "£66.7M",
+    "spentRaw": 66712667.058134116,
+    "received": "£40.3M",
+    "receivedRaw": 40284688.52217556,
+    "net": "£26.4M",
+    "netRaw": 26427978.53595856,
+    "inCount": 1,
+    "outCount": 2,
+    "topSigning": "선수 6",
+    "topSigningFee": "£26.7M",
+    "topSigningRaw": 26685066.823253646,
+    "topSale": "판매 6",
+    "topSaleFee": "£20.1M",
+    "topSaleRaw": 20142344.26108778
+   },
+   {
+    "team": "브라이턴",
+    "mine": false,
+    "spent": "£68.2M",
+    "spentRaw": 68240722.16581357,
+    "received": "£35.5M",
+    "receivedRaw": 35465974.97587906,
+    "net": "£32.8M",
+    "netRaw": 32774747.189934507,
+    "inCount": 4,
+    "outCount": 0,
+    "topSigning": "선수 7",
+    "topSigningFee": "£27.3M",
+    "topSigningRaw": 27296288.866325427,
+    "topSale": "판매 7",
+    "topSaleFee": "£17.7M",
+    "topSaleRaw": 17732987.48793953
+   },
+   {
+    "team": "에버턴",
+    "mine": false,
+    "spent": "£74.1M",
+    "spentRaw": 74121346.01099381,
+    "received": "£16.2M",
+    "receivedRaw": 16165900.1437198,
+    "net": "£58.0M",
+    "netRaw": 57955445.86727401,
+    "inCount": 9,
+    "outCount": 6,
+    "topSigning": "선수 8",
+    "topSigningFee": "£29.6M",
+    "topSigningRaw": 29648538.40439752,
+    "topSale": "판매 8",
+    "topSaleFee": "£8.1M",
+    "topSaleRaw": 8082950.0718599
+   },
+   {
+    "team": "아스톤 빌라",
+    "mine": false,
+    "spent": "£64.3M",
+    "spentRaw": 64271653.52500823,
+    "received": "£55.3M",
+    "receivedRaw": 55265920.05503247,
+    "net": "£9.0M",
+    "netRaw": 9005733.469975766,
+    "inCount": 6,
+    "outCount": 9,
+    "topSigning": "선수 9",
+    "topSigningFee": "£25.7M",
+    "topSigningRaw": 25708661.410003293,
+    "topSale": "판매 9",
+    "topSaleFee": "£27.6M",
+    "topSaleRaw": 27632960.027516235
+   },
+   {
+    "team": "첼시",
+    "mine": false,
+    "spent": "£40.0M",
+    "spentRaw": 40015895.04456846,
+    "received": "£56.1M",
+    "receivedRaw": 56135203.30227126,
+    "net": "-£16.1M",
+    "netRaw": -16119308.257702805,
+    "inCount": 5,
+    "outCount": 1,
+    "topSigning": "선수 10",
+    "topSigningFee": "£16.0M",
+    "topSigningRaw": 16006358.017827384,
+    "topSale": "판매 10",
+    "topSaleFee": "£28.1M",
+    "topSaleRaw": 28067601.65113563
+   },
+   {
+    "team": "브렌트퍼드",
+    "mine": false,
+    "spent": "£3.2M",
+    "spentRaw": 3229796.828606698,
+    "received": "£29.7M",
+    "receivedRaw": 29693004.73495734,
+    "net": "-£26.5M",
+    "netRaw": -26463207.906350642,
+    "inCount": 4,
+    "outCount": 6,
+    "topSigning": null,
+    "topSigningFee": "£1.3M",
+    "topSigningRaw": 1291918.7314426794,
+    "topSale": "판매 11",
+    "topSaleFee": "£14.8M",
+    "topSaleRaw": 14846502.36747867
+   },
+   {
+    "team": "웨스트 브롬",
+    "mine": false,
+    "spent": "£70.1M",
+    "spentRaw": 70107532.71280485,
+    "received": "£51.3M",
+    "receivedRaw": 51313534.811597854,
+    "net": "£18.8M",
+    "netRaw": 18793997.901207,
+    "inCount": 6,
+    "outCount": 8,
+    "topSigning": "선수 12",
+    "topSigningFee": "£28.0M",
+    "topSigningRaw": 28043013.08512194,
+    "topSale": "판매 12",
+    "topSaleFee": "£25.7M",
+    "topSaleRaw": 25656767.405798927
+   },
+   {
+    "team": "선덜랜드",
+    "mine": false,
+    "spent": "£75.0M",
+    "spentRaw": 75012940.79965325,
+    "received": "£34.4M",
+    "receivedRaw": 34441364.11737374,
+    "net": "£40.6M",
+    "netRaw": 40571576.682279505,
+    "inCount": 8,
+    "outCount": 9,
+    "topSigning": "선수 13",
+    "topSigningFee": "£30.0M",
+    "topSigningRaw": 30005176.3198613,
+    "topSale": "판매 13",
+    "topSaleFee": "£17.2M",
+    "topSaleRaw": 17220682.05868687
+   },
+   {
+    "team": "크리스탈 팰리스",
+    "mine": false,
+    "spent": "£36.7M",
+    "spentRaw": 36681827.84753041,
+    "received": "£13.9M",
+    "receivedRaw": 13943188.594669892,
+    "net": "£22.7M",
+    "netRaw": 22738639.252860516,
+    "inCount": 5,
+    "outCount": 0,
+    "topSigning": "선수 14",
+    "topSigningFee": "£14.7M",
+    "topSigningRaw": 14672731.139012164,
+    "topSale": "판매 14",
+    "topSaleFee": "£7.0M",
+    "topSaleRaw": 6971594.297334946
+   },
+   {
+    "team": "풀럼",
+    "mine": false,
+    "spent": "£77.1M",
+    "spentRaw": 77076050.97570801,
+    "received": "£59.5M",
+    "receivedRaw": 59459378.69212891,
+    "net": "£17.6M",
+    "netRaw": 17616672.283579107,
+    "inCount": 2,
+    "outCount": 5,
+    "topSigning": "선수 15",
+    "topSigningFee": "£30.8M",
+    "topSigningRaw": 30830420.390283205,
+    "topSale": "판매 15",
+    "topSaleFee": "£29.7M",
+    "topSaleRaw": 29729689.346064456
+   },
+   {
+    "team": "리즈 유나이티드",
+    "mine": false,
+    "spent": "£86.8M",
+    "spentRaw": 86816965.25781552,
+    "received": "£54.3M",
+    "receivedRaw": 54281759.070734195,
+    "net": "£32.5M",
+    "netRaw": 32535206.18708133,
+    "inCount": 9,
+    "outCount": 1,
+    "topSigning": "선수 16",
+    "topSigningFee": "£34.7M",
+    "topSigningRaw": 34726786.10312621,
+    "topSale": "판매 16",
+    "topSaleFee": "£27.1M",
+    "topSaleRaw": 27140879.535367098
+   },
+   {
+    "team": "코번트리",
+    "mine": false,
+    "spent": "£64.2M",
+    "spentRaw": 64243531.815677926,
+    "received": "£12.7M",
+    "receivedRaw": 12667499.020535897,
+    "net": "£51.6M",
+    "netRaw": 51576032.795142025,
+    "inCount": 9,
+    "outCount": 4,
+    "topSigning": "선수 17",
+    "topSigningFee": "£25.7M",
+    "topSigningRaw": 25697412.72627117,
+    "topSale": "판매 17",
+    "topSaleFee": "£6.3M",
+    "topSaleRaw": 6333749.510267949
+   },
+   {
+    "team": "노팅엄 포레스트",
+    "mine": false,
+    "spent": "£25.6M",
+    "spentRaw": 25646171.57875847,
+    "received": "£3.8M",
+    "receivedRaw": 3807634.628713761,
+    "net": "£21.8M",
+    "netRaw": 21838536.95004471,
+    "inCount": 7,
+    "outCount": 1,
+    "topSigning": "선수 18",
+    "topSigningFee": "£10.3M",
+    "topSigningRaw": 10258468.631503388,
+    "topSale": null,
+    "topSaleFee": "£1.9M",
+    "topSaleRaw": 1903817.3143568805
+   },
+   {
+    "team": "본머스",
+    "mine": false,
+    "spent": "£31.0M",
+    "spentRaw": 30967218.071621496,
+    "received": "£4.0M",
+    "receivedRaw": 3996720.944551444,
+    "net": "£27.0M",
+    "netRaw": 26970497.12707005,
+    "inCount": 2,
+    "outCount": 0,
+    "topSigning": "선수 19",
+    "topSigningFee": "£12.4M",
+    "topSigningRaw": 12386887.228648597,
+    "topSale": null,
+    "topSaleFee": "£2.0M",
+    "topSaleRaw": 1998360.472275722
+   }
+  ]
+ },
+ "months": [
+  {
+   "month": "2028-10",
+   "from": "2028-10-01",
+   "to": "",
+   "current": true,
+   "players": [
+    {
+     "name": "Dane Scarlett",
+     "id": 1000,
+     "apps": 2,
+     "goals": 0,
+     "assists": 1,
+     "minutes": 120,
+     "rating": 7.14
+    },
+    {
+     "name": "Omar Beckles",
+     "id": 1001,
+     "apps": 4,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 254,
+     "rating": 7.58
+    },
+    {
+     "name": "Theo Archibald´",
+     "id": 1002,
+     "apps": 1,
+     "goals": 3,
+     "assists": 0,
+     "minutes": 259,
+     "rating": 7.05
+    },
+    {
+     "name": "Jamie Sotona",
+     "id": 1003,
+     "apps": 1,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 429,
+     "rating": 7.6
+    },
+    {
+     "name": "Rob Happe",
+     "id": 1004,
+     "apps": 5,
+     "goals": 0,
+     "assists": 1,
+     "minutes": 75,
+     "rating": 6.43
+    },
+    {
+     "name": "Ethan Galbraith",
+     "id": 1005,
+     "apps": 5,
+     "goals": 0,
+     "assists": 1,
+     "minutes": 411,
+     "rating": 6.72
+    },
+    {
+     "name": "Kai Kemp",
+     "id": 1006,
+     "apps": 4,
+     "goals": 0,
+     "assists": 2,
+     "minutes": 173,
+     "rating": 7.55
+    },
+    {
+     "name": "Lewis Brown",
+     "id": 1007,
+     "apps": 4,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 178,
+     "rating": 7.42
+    },
+    {
+     "name": "Ryan Pratley",
+     "id": 1008,
+     "apps": 4,
+     "goals": 2,
+     "assists": 0,
+     "minutes": 273,
+     "rating": 7.66
+    },
+    {
+     "name": "Callum Wood",
+     "id": 1009,
+     "apps": 5,
+     "goals": 0,
+     "assists": 0,
+     "minutes": 382,
+     "rating": 7.89
+    },
+    {
+     "name": "Jordan James",
+     "id": 1010,
+     "apps": 3,
+     "goals": 0,
+     "assists": 2,
+     "minutes": 230,
+     "rating": 7.74
+    },
+    {
+     "name": "Tyler Perkins",
+     "id": 1011,
+     "apps": 5,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 403,
+     "rating": 6.68
+    },
+    {
+     "name": "Sam Clarke",
+     "id": 1012,
+     "apps": 3,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 261,
+     "rating": 7.28
+    },
+    {
+     "name": "Josh Keeley",
+     "id": 1013,
+     "apps": 1,
+     "goals": 3,
+     "assists": 0,
+     "minutes": 440,
+     "rating": 7.6
+    },
+    {
+     "name": "Alfie Dennis",
+     "id": 1014,
+     "apps": 4,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 340,
+     "rating": 7.72
+    }
+   ]
+  },
+  {
+   "month": "2028-09",
+   "from": "2028-09-01",
+   "to": "",
+   "current": false,
+   "players": [
+    {
+     "name": "Dane Scarlett",
+     "id": 1000,
+     "apps": 1,
+     "goals": 0,
+     "assists": 0,
+     "minutes": 244,
+     "rating": 7.65
+    },
+    {
+     "name": "Omar Beckles",
+     "id": 1001,
+     "apps": 3,
+     "goals": 2,
+     "assists": 2,
+     "minutes": 168,
+     "rating": 7.31
+    },
+    {
+     "name": "Theo Archibald´",
+     "id": 1002,
+     "apps": 5,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 386,
+     "rating": 6.99
+    },
+    {
+     "name": "Jamie Sotona",
+     "id": 1003,
+     "apps": 5,
+     "goals": 2,
+     "assists": 2,
+     "minutes": 287,
+     "rating": 7.15
+    },
+    {
+     "name": "Rob Happe",
+     "id": 1004,
+     "apps": 1,
+     "goals": 0,
+     "assists": 1,
+     "minutes": 298,
+     "rating": 7.8
+    },
+    {
+     "name": "Ethan Galbraith",
+     "id": 1005,
+     "apps": 4,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 144,
+     "rating": 7.24
+    },
+    {
+     "name": "Kai Kemp",
+     "id": 1006,
+     "apps": 2,
+     "goals": 1,
+     "assists": 0,
+     "minutes": 150,
+     "rating": 6.89
+    },
+    {
+     "name": "Lewis Brown",
+     "id": 1007,
+     "apps": 2,
+     "goals": 2,
+     "assists": 2,
+     "minutes": 405,
+     "rating": 7.24
+    },
+    {
+     "name": "Ryan Pratley",
+     "id": 1008,
+     "apps": 4,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 328,
+     "rating": 7.76
+    },
+    {
+     "name": "Callum Wood",
+     "id": 1009,
+     "apps": 3,
+     "goals": 2,
+     "assists": 1,
+     "minutes": 288,
+     "rating": 6.64
+    },
+    {
+     "name": "Jordan James",
+     "id": 1010,
+     "apps": 4,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 331,
+     "rating": 6.77
+    },
+    {
+     "name": "Tyler Perkins",
+     "id": 1011,
+     "apps": 3,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 323,
+     "rating": 7.65
+    },
+    {
+     "name": "Sam Clarke",
+     "id": 1012,
+     "apps": 3,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 239,
+     "rating": 7.25
+    },
+    {
+     "name": "Josh Keeley",
+     "id": 1013,
+     "apps": 5,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 397,
+     "rating": 6.73
+    },
+    {
+     "name": "Alfie Dennis",
+     "id": 1014,
+     "apps": 3,
+     "goals": 1,
+     "assists": 2,
+     "minutes": 197,
+     "rating": 7.56
+    }
+   ]
+  },
+  {
+   "month": "2028-08",
+   "from": "2028-08-14",
+   "to": "",
+   "current": false,
+   "players": [
+    {
+     "name": "Dane Scarlett",
+     "id": 1000,
+     "apps": 2,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 369,
+     "rating": 7.11
+    },
+    {
+     "name": "Omar Beckles",
+     "id": 1001,
+     "apps": 5,
+     "goals": 0,
+     "assists": 2,
+     "minutes": 66,
+     "rating": 7.76
+    },
+    {
+     "name": "Theo Archibald´",
+     "id": 1002,
+     "apps": 4,
+     "goals": 2,
+     "assists": 2,
+     "minutes": 179,
+     "rating": 6.69
+    },
+    {
+     "name": "Jamie Sotona",
+     "id": 1003,
+     "apps": 4,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 387,
+     "rating": 7.69
+    },
+    {
+     "name": "Rob Happe",
+     "id": 1004,
+     "apps": 2,
+     "goals": 1,
+     "assists": 2,
+     "minutes": 259,
+     "rating": 7.51
+    },
+    {
+     "name": "Ethan Galbraith",
+     "id": 1005,
+     "apps": 1,
+     "goals": 1,
+     "assists": 2,
+     "minutes": 81,
+     "rating": 6.85
+    },
+    {
+     "name": "Kai Kemp",
+     "id": 1006,
+     "apps": 1,
+     "goals": 2,
+     "assists": 1,
+     "minutes": 364,
+     "rating": 7.48
+    },
+    {
+     "name": "Lewis Brown",
+     "id": 1007,
+     "apps": 4,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 432,
+     "rating": 7.6
+    },
+    {
+     "name": "Ryan Pratley",
+     "id": 1008,
+     "apps": 4,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 109,
+     "rating": 6.45
+    },
+    {
+     "name": "Callum Wood",
+     "id": 1009,
+     "apps": 4,
+     "goals": 1,
+     "assists": 1,
+     "minutes": 404,
+     "rating": 7.05
+    },
+    {
+     "name": "Jordan James",
+     "id": 1010,
+     "apps": 3,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 257,
+     "rating": 7.26
+    },
+    {
+     "name": "Tyler Perkins",
+     "id": 1011,
+     "apps": 5,
+     "goals": 3,
+     "assists": 2,
+     "minutes": 178,
+     "rating": 7.76
+    },
+    {
+     "name": "Sam Clarke",
+     "id": 1012,
+     "apps": 1,
+     "goals": 2,
+     "assists": 2,
+     "minutes": 403,
+     "rating": 7.44
+    },
+    {
+     "name": "Josh Keeley",
+     "id": 1013,
+     "apps": 3,
+     "goals": 0,
+     "assists": 2,
+     "minutes": 395,
+     "rating": 6.72
+    },
+    {
+     "name": "Alfie Dennis",
+     "id": 1014,
+     "apps": 5,
+     "goals": 2,
+     "assists": 1,
+     "minutes": 123,
+     "rating": 6.5
+    }
+   ]
+  }
+ ],
+ "leagueObjective": "유력 강등 후보",
+ "cupRuns": [
+  {
+   "name": "FA 컵",
+   "objective": "3라운드 진출",
+   "status": "alive",
+   "games": [],
+   "next": {
+    "date": "2028-11-29",
+    "comp": "FA 컵",
+    "opp": "맨체스터 시티",
+    "stage": "3라운드",
+    "home": true,
+    "logo": 5
+   },
+   "hasLogo": false
+  },
+  {
+   "name": "EFL 컵",
+   "objective": "2라운드 진출",
+   "status": "out",
+   "outBy": "카디프 시티",
+   "outStage": "3라운드",
+   "outScore": "1-2",
+   "outLogo": 5,
+   "hasLogo": false,
+   "games": [
+    {
+     "date": "2028-08-14",
+     "comp": "EFL 컵",
+     "opp": "포트 베일",
+     "stage": "1라운드",
+     "home": true,
+     "res": "W",
+     "gf": 3,
+     "ga": 0,
+     "logo": 5
+    },
+    {
+     "date": "2028-08-30",
+     "comp": "EFL 컵",
+     "opp": "카디프",
+     "stage": "2라운드",
+     "home": true,
+     "res": "D",
+     "gf": 1,
+     "ga": 1,
+     "penWin": true
+    },
+    {
+     "date": "2028-09-23",
+     "comp": "EFL 컵",
+     "opp": "카디프 시티",
+     "stage": "3라운드",
+     "home": false,
+     "res": "L",
+     "gf": 1,
+     "ga": 2,
+     "logo": 5
+    }
+   ]
+  },
+  {
+   "name": "UEFA 유로파 리그",
+   "objective": "16강 진출",
+   "status": "alive",
+   "hasLogo": false,
+   "games": [
+    {
+     "date": "2028-09-18",
+     "comp": "UEFA 유로파 리그",
+     "opp": "AS 로마",
+     "stage": "리그 페이즈",
+     "home": true,
+     "res": "W",
+     "gf": 2,
+     "ga": 1
+    },
+    {
+     "date": "2028-10-02",
+     "comp": "UEFA 유로파 리그",
+     "opp": "아약스",
+     "stage": "리그 페이즈",
+     "home": false,
+     "res": "D",
+     "gf": 0,
+     "ga": 0
+    }
+   ],
+   "next": {
+    "date": "2028-11-06",
+    "opp": "셀틱",
+    "stage": "리그 페이즈",
+    "home": true
+   }
+  }
+ ],
+ "career": "Test|2026-07-01",
+ "level": {
+  "level": 14,
+  "levelText": "Lv.14",
+  "title": "노련한 전술가",
+  "specialty": "공격 축구 전문",
+  "xp": "XP 2,340",
+  "next": "Lv.15까지 160 XP",
+  "gained": "이번 시즌 +420 XP",
+  "progress": 0.62,
+  "parts": [
+   "업적 12개 +260",
+   "시즌 완주 +30"
+  ],
+  "ladder": [
+   "Lv.1 신참 감독",
+   "Lv.5 떠오르는 감독",
+   "Lv.10 검증된 감독",
+   "Lv.15 노련한 전술가",
+   "Lv.20 명장",
+   "Lv.25 전설"
+  ],
+  "reached": 3
+ },
+ "missions": [
+  {
+   "name": "리그 8위 이내",
+   "category": "순위",
+   "goal": "금",
+   "status": "현재 8위",
+   "state": 0,
+   "how": "남은 경기 승점 관리"
+  },
+  {
+   "name": "무실점 10경기",
+   "category": "수비",
+   "goal": "은",
+   "status": "7 / 10",
+   "state": 0
+  },
+  {
+   "name": "컵 대회 8강",
+   "category": "컵",
+   "goal": "동",
+   "status": "달성!",
+   "state": 1
+  },
+  {
+   "name": "유스 2명 데뷔",
+   "category": "육성",
+   "goal": "동",
+   "status": "0 / 2",
+   "state": -1
+  }
+ ],
+ "paper": {
+  "masthead": "YAGOBI SPORTS",
+  "edition": "2028년 12월 10일 · 제 142호",
+  "kicker": "단독",
+  "headline": "레이턴 오리엔트, 승격 첫 시즌에 8위 돌풍",
+  "subhead": "예상 강등 후보가 유럽 경쟁권 문턱까지",
+  "lead": "시즌 전 언론이 18위로 예상했던 팀이 15경기 만에 승점 26을 쌓았다.",
+  "body": [
+   "공격진의 폭발력이 돋보인다."
+  ],
+  "quote": "우리는 아직 배고프다",
+  "quoteBy": "감독"
+ },
+ "news": [
+  {
+   "kicker": "연승",
+   "title": "3연승 질주",
+   "text": "최근 5경기 3승"
+  },
+  {
+   "kicker": "스타",
+   "title": "에이스 10골 돌파",
+   "text": "리그 득점 4위"
+  }
+ ],
+ "fans": {
+  "label": "들뜸",
+  "text": "팬들은 유럽대항전을 꿈꾸기 시작했어요.",
+  "mood": 78,
+  "level": 4,
+  "trends": [
+   "유럽가자",
+   "감독님최고"
+  ],
+  "posts": [
+   "이 팀 진짜 미쳤다",
+   "다음 맨유전 무조건 간다"
+  ]
+ },
+ "board": {
+  "overall": "매우 만족",
+  "matches": "기대 이상",
+  "squad": "만족",
+  "transfers": "만족"
+ },
+ "supporters": {
+  "overall": "열광",
+  "matches": "매우 만족",
+  "squad": "만족"
+ },
+ "trophies": [
+  {
+   "name": "EFL 리그 원",
+   "seasons": [
+    "2026/27"
+   ]
+  },
+  {
+   "name": "EFL 챔피언십",
+   "seasons": [
+    "2027/28"
+   ]
+  }
+ ],
+ "trophyTotal": 7,
+ "extras": {
+  "mvpTitle": "시즌 MVP 레이스",
+  "mvp": [
+   {
+    "name": "Dane Scarlett",
+    "pos": "GK",
+    "share": 38,
+    "winner": true
+   },
+   {
+    "name": "Omar Beckles",
+    "pos": "CB",
+    "share": 24,
+    "winner": false
+   },
+   {
+    "name": "Theo Archibald´",
+    "pos": "CB",
+    "share": 16,
+    "winner": false
+   },
+   {
+    "name": "Jamie Sotona",
+    "pos": "DMCL",
+    "share": 12,
+    "winner": false
+   },
+   {
+    "name": "Rob Happe",
+    "pos": "RB",
+    "share": 10,
+    "winner": false
+   }
+  ],
+  "rival": {
+   "title": "라이벌전",
+   "team": "웨스트햄",
+   "subtitle": "런던 동부 더비",
+   "verdict": "최근 3경기 무패",
+   "played": 6,
+   "won": 3,
+   "drawn": 2,
+   "lost": 1,
+   "gf": 9,
+   "ga": 6,
+   "games": [
+    "2028.9.2 · 홈 · 2-1 · 리그|W",
+    "2028.3.4 · 원정 · 1-1 · 리그|D"
+   ]
+  },
+  "stocks": [
+   {
+    "name": "Dane Scarlett",
+    "buy": "£2M",
+    "now": "£9M",
+    "grade": "A+",
+    "change": 350
+   },
+   {
+    "name": "Jamie Sotona",
+    "buy": "£6M",
+    "now": "£4M",
+    "grade": "C",
+    "change": -33
+   }
+  ],
+  "style": {
+   "code": "HPAT",
+   "name": "하이프레스 공격형",
+   "text": "높은 위치에서 압박하고 빠르게 공격해요.",
+   "axes": [
+    {
+     "left": "점유",
+     "right": "역습",
+     "value": 0.7,
+     "rightWins": true
+    },
+    {
+     "left": "수비",
+     "right": "공격",
+     "value": 0.8,
+     "rightWins": true
+    }
+   ]
+  },
+  "manager": {
+   "kicker": "감독 유형",
+   "code": "ENFP",
+   "name": "모험가형 감독",
+   "text": "과감한 선택을 즐겨요.",
+   "axes": [
+    {
+     "left": "안정",
+     "right": "모험",
+     "value": 0.75,
+     "rightWins": true
+    }
+   ]
+  },
+  "weatherHeadline": "가을에 맑음",
+  "weather": [
+   {
+    "month": "8월",
+    "icon": "⛅",
+    "label": "구름",
+    "temp": "1.5",
+    "record": "2승 1무 1패",
+    "level": 2
+   },
+   {
+    "month": "9월",
+    "icon": "☀️",
+    "label": "맑음",
+    "temp": "2.3",
+    "record": "3승 1무",
+    "level": 4
+   },
+   {
+    "month": "10월",
+    "icon": "🌧",
+    "label": "비",
+    "temp": "0.8",
+    "record": "1승 3패",
+    "level": 1
+   }
+  ],
+  "jinx": [
+   "비 오는 날 3전 전패",
+   "일요일 경기 5경기 무패"
+  ],
+  "big": [
+   {
+    "win": true,
+    "label": "최고의 경기",
+    "opp": "토트넘",
+    "score": "3-1",
+    "meta": "원정 · 리그"
+   }
+  ]
+ },
+ "ai": {
+  "edition": true,
+  "writtenAt": "2028년 10월 27일",
+  "engine": "Claude",
+  "interview": [
+   {
+    "reporter": "김도윤",
+    "outlet": "풋볼데일리",
+    "q": "3연승의 비결은 무엇인가요?",
+    "a": "선수들이 압박 타이밍을 완벽히 이해하기 시작했습니다. 아직 갈 길이 멉니다."
+   },
+   {
+    "reporter": "박서연",
+    "outlet": "스포츠위클리",
+    "q": "Finn Walker의 활약이 대단합니다.",
+    "a": "자유 이적으로 데려왔지만 이제는 대체 불가 선수입니다."
+   }
+  ],
+  "column": {
+   "title": "승격팀의 반란은 계속될 것인가",
+   "columnist": "이준혁",
+   "outlet": "더 피치",
+   "pullquote": "이 팀은 겁이 없다",
+   "paragraphs": [
+    "레이턴 오리엔트의 출발은 누구의 예상과도 달랐다.",
+    "전방 압박이 핵심이다."
+   ]
+  },
+  "rivals": [
+   {
+    "team": "브렌트퍼드",
+    "nick": "벌떼군단",
+    "text": "오늘은 할 말이 없다… 다음엔 복수한다"
+   },
+   {
+    "team": "풀럼",
+    "nick": "코티지러",
+    "text": "승격팀한테 이렇게 털릴 줄이야"
+   }
+  ],
+  "documentary": {
+   "title": "동쪽에서 온 사자들",
+   "tagline": "아무도 기대하지 않았던 시즌",
+   "episodes": [
+    {
+     "q": "1화 · 의심",
+     "a": "개막 전 강등 후보 1순위"
+    },
+    {
+     "q": "2화 · 반란",
+     "a": "토트넘 원정 승리"
+    }
+   ]
+  },
+  "lastMatch": {
+   "about": "웨스트 브롬",
+   "title": "오리엔트, 3-1 완승으로 4위 도약",
+   "text": "전반부터 몰아친 압박이 빛났다. Walker의 선제골이 흐름을 바꿨다.",
+   "player": "Dane Scarlett"
+  },
+  "nextMatch": {
+   "about": "에버턴",
+   "title": "에버턴 원정, 4연승 도전",
+   "text": "세트피스 수비가 관건. 상대의 높이에 대비해야 한다.",
+   "player": "Omar Beckles"
+  },
+  "signings": [
+   {
+    "player": "Harvey Morton",
+    "title": "제값 하는 남자",
+    "text": "12M이 아깝지 않은 활약."
+   },
+   {
+    "player": "Finn Walker",
+    "title": "공짜의 기적",
+    "text": "자유 이적으로 와서 팀의 심장이 됐다."
+   }
+  ],
+  "chant": "오리엔트! 동쪽의 사자여\n오늘도 우리는 너와 함께 노래해"
+ },
+ "trophyRooms": [
+  {
+   "label": "전체",
+   "heading": "커리어 전체",
+   "total": 7,
+   "shelves": [
+    {
+     "name": "EFL 리그 원",
+     "wins": [
+      {
+       "season": "2026/27",
+       "club": "레이턴 오리엔트",
+       "logo": null
+      }
+     ]
+    },
+    {
+     "name": "EFL 챔피언십",
+     "wins": [
+      {
+       "season": "2027/28",
+       "club": "레이턴 오리엔트",
+       "logo": null
+      }
+     ]
+    },
+    {
+     "name": "FA컵",
+     "wins": [
+      {
+       "season": "2024/25",
+       "club": "포츠머스",
+       "logo": 300
+      },
+      {
+       "season": "2027/28",
+       "club": "레이턴 오리엔트",
+       "logo": null
+      }
+     ]
+    },
+    {
+     "name": "UEFA 컨퍼런스 리그",
+     "wins": [
+      {
+       "season": "2025/26",
+       "club": "포츠머스",
+       "logo": 300
+      }
+     ]
+    },
+    {
+     "name": "커뮤니티 실드",
+     "wins": [
+      {
+       "season": "2025/26",
+       "club": "포츠머스",
+       "logo": 300
+      }
+     ]
+    },
+    {
+     "name": "EFL 트로피",
+     "wins": [
+      {
+       "season": "2023/24",
+       "club": "포츠머스",
+       "logo": 300
+      }
+     ]
+    }
+   ],
+   "medals": [
+    {
+     "name": "완벽한 안방",
+     "season": "2027/28"
+    },
+    {
+     "name": "무패 우승",
+     "season": "2026/27"
+    }
+   ]
+  },
+  {
+   "label": "포츠머스",
+   "heading": "포츠머스",
+   "total": 4,
+   "shelves": [
+    {
+     "name": "FA컵",
+     "wins": [
+      {
+       "season": "2024/25",
+       "club": "포츠머스",
+       "logo": 300
+      }
+     ]
+    },
+    {
+     "name": "UEFA 컨퍼런스 리그",
+     "wins": [
+      {
+       "season": "2025/26",
+       "club": "포츠머스",
+       "logo": 300
+      }
+     ]
+    }
+   ],
+   "medals": []
+  },
+  {
+   "label": "레이턴 오리엔트",
+   "heading": "레이턴 오리엔트",
+   "total": 3,
+   "shelves": [
+    {
+     "name": "EFL 리그 원",
+     "wins": [
+      {
+       "season": "2026/27",
+       "club": "레이턴 오리엔트",
+       "logo": null
+      }
+     ]
+    }
+   ],
+   "medals": []
+  }
+ ],
+ "careerSeasons": [
+  {
+   "season": "2025/26",
+   "club": "브래드포드 시티",
+   "division": "EFL 리그 투",
+   "position": "1위",
+   "outcome": "우승 · 승격",
+   "tone": "gold",
+   "trophies": "EFL 리그 투",
+   "logo": 300
+  },
+  {
+   "season": "2026/27",
+   "club": "브래드포드 시티",
+   "division": "EFL 리그 원",
+   "position": "8위",
+   "outcome": "",
+   "tone": "plain",
+   "trophies": "",
+   "logo": 300
+  },
+  {
+   "season": "2027/28",
+   "club": "브래드포드 시티",
+   "division": "EFL 리그 원",
+   "position": "2위",
+   "outcome": "자동 승격",
+   "tone": "plain",
+   "trophies": "",
+   "logo": 300
+  }
+ ],
+ "youth": {
+  "intakeDays": 42,
+  "candidates": 14,
+  "previewValid": true,
+  "previewTitle": "유소년 인테이크 예상: 평균 이상",
+  "previewText": "유소년 총괄 코치는 이번 기수에 특출난 공격형 미드필더가 있다고 보고했습니다.",
+  "previewStatus": "3월 15일 예정",
+  "team1": "U21",
+  "team2": "U18",
+  "debuts": 2,
+  "players": [
+   {
+    "name": "Charlie Wood",
+    "id": null,
+    "age": 19,
+    "group": "W",
+    "arch": "insideforward",
+    "ovr": 78,
+    "prev": 73,
+    "first": 70,
+    "grade": "S",
+    "path": "starter",
+    "reason": "level",
+    "pos": "AM (C)",
+    "comps": [
+     "메수트 외질",
+     "케빈 더브라위너"
+    ],
+    "focus": [
+     "Vision",
+     "Decisions"
+    ],
+    "strengths": [
+     {
+      "name": "Technique",
+      "value": 15
+     },
+     {
+      "name": "Passing",
+      "value": 14
+     }
+    ],
+    "weaknesses": [
+     {
+      "name": "Strength",
+      "value": 8
+     }
+    ],
+    "apps": 24,
+    "goals": 3,
+    "assists": 1,
+    "rating": 6.9,
+    "mins": 386,
+    "share": 55,
+    "gap": 1,
+    "blocker": "Bobby Pointon",
+    "firstTeam": true,
+    "onLoan": false,
+    "team": null,
+    "loanClub": null,
+    "loanApps": null,
+    "loanRating": null,
+    "homeGrown": "클럽 육성",
+    "cohort": "2026/27",
+    "score": 80,
+    "attrs": {
+     "Pace": 14,
+     "Acceleration": 14,
+     "Dribbling": 14,
+     "Crossing": 11,
+     "Technique": 13,
+     "Finishing": 10,
+     "Agility": 13,
+     "Movement": 11,
+     "FirstTouch": 12,
+     "Stamina": 12
+    },
+    "starts": 3,
+    "contract": "2031-06-30",
+    "track": {
+     "joined": "2027-03-10",
+     "firstApp": "2028-10-05",
+     "firstStart": "2029-04-02",
+     "firstAssist": "2029-01-12",
+     "firstGoal": null,
+     "cohort": "2026/27",
+     "debut": "2028/29",
+     "team": "first",
+     "group": "CM",
+     "name": "Kobbie Mainoo",
+     "firstOvr": 70,
+     "ovr": 78,
+     "teams": [
+      {
+       "D": null,
+       "T": "U18"
+      },
+      {
+       "D": "2028-07-01",
+       "T": "U21"
+      },
+      {
+       "D": "2028-09-20",
+       "T": "first"
+      }
+     ],
+     "history": [
+      {
+       "M": "2028-07",
+       "A": {
+        "Dribbling": 12,
+        "Acceleration": 13,
+        "Crossing": 10,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      },
+      {
+       "M": "2028-10",
+       "A": {
+        "Dribbling": 14,
+        "Acceleration": 14,
+        "Crossing": 11,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      }
+     ],
+     "loans": null,
+     "last": {
+      "D": "2028-10-27",
+      "Games": 1,
+      "Minutes": 23,
+      "Goals": 1,
+      "Assists": 0,
+      "Start": false,
+      "Rating": 7.1
+     },
+     "apps": 24,
+     "goals": 3,
+     "assists": 1,
+     "minutes": 386,
+     "debutAge": 18,
+     "hattrick": "2029-02-01",
+     "captain": null,
+     "caps": "3/1",
+     "intDebut": "2029-03-20",
+     "loanClubs": 0
+    },
+    "season": "2028/29"
+   },
+   {
+    "name": "Ollie Dunn",
+    "id": null,
+    "age": 18,
+    "group": "ST",
+    "arch": "poacher",
+    "ovr": 66,
+    "prev": 60,
+    "first": 58,
+    "grade": "A",
+    "path": "loan",
+    "reason": "experience",
+    "pos": "AM (C)",
+    "comps": [
+     "필리포 인차기",
+     "뤼트 판 니스텔로이"
+    ],
+    "focus": [
+     "Vision",
+     "Decisions"
+    ],
+    "strengths": [
+     {
+      "name": "Technique",
+      "value": 15
+     },
+     {
+      "name": "Passing",
+      "value": 14
+     }
+    ],
+    "weaknesses": [
+     {
+      "name": "Strength",
+      "value": 8
+     }
+    ],
+    "apps": 0,
+    "goals": 0,
+    "assists": 1,
+    "rating": 6.9,
+    "mins": 0,
+    "share": 20,
+    "gap": -11,
+    "blocker": "Bobby Pointon",
+    "firstTeam": false,
+    "onLoan": false,
+    "team": "U21",
+    "loanClub": null,
+    "loanApps": null,
+    "loanRating": null,
+    "homeGrown": "클럽 육성",
+    "cohort": "2026/27",
+    "score": 80,
+    "attrs": {
+     "Pace": 14,
+     "Acceleration": 14,
+     "Dribbling": 14,
+     "Crossing": 11,
+     "Technique": 13,
+     "Finishing": 10,
+     "Agility": 13,
+     "Movement": 11,
+     "FirstTouch": 12,
+     "Stamina": 12
+    },
+    "starts": 3,
+    "contract": "2029-06-30",
+    "track": {
+     "joined": "2027-03-10",
+     "firstApp": null,
+     "firstStart": null,
+     "firstAssist": null,
+     "firstGoal": null,
+     "cohort": "2026/27",
+     "debut": null,
+     "team": "first",
+     "group": "ST",
+     "name": "Ethan Wheatley",
+     "firstOvr": 58,
+     "ovr": 66,
+     "teams": [
+      {
+       "D": null,
+       "T": "U18"
+      },
+      {
+       "D": "2028-07-01",
+       "T": "U21"
+      },
+      {
+       "D": "2028-09-20",
+       "T": "first"
+      }
+     ],
+     "history": [
+      {
+       "M": "2028-07",
+       "A": {
+        "Dribbling": 12,
+        "Acceleration": 13,
+        "Crossing": 10,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      },
+      {
+       "M": "2028-10",
+       "A": {
+        "Dribbling": 14,
+        "Acceleration": 14,
+        "Crossing": 11,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      }
+     ],
+     "loans": null
+    }
+   },
+   {
+    "name": "Finley Marsh",
+    "id": null,
+    "age": 18,
+    "group": "FB",
+    "arch": "attacking",
+    "ovr": 70,
+    "prev": 66,
+    "first": null,
+    "grade": "A",
+    "path": "onloan",
+    "reason": "loangood",
+    "pos": "AM (C)",
+    "comps": [
+     "메수트 외질",
+     "케빈 더브라위너"
+    ],
+    "focus": [
+     "Vision",
+     "Decisions"
+    ],
+    "strengths": [
+     {
+      "name": "Technique",
+      "value": 15
+     },
+     {
+      "name": "Passing",
+      "value": 14
+     }
+    ],
+    "weaknesses": [
+     {
+      "name": "Strength",
+      "value": 8
+     }
+    ],
+    "apps": 0,
+    "goals": 0,
+    "assists": 1,
+    "rating": 6.9,
+    "mins": 0,
+    "share": 20,
+    "gap": -5,
+    "blocker": "Bobby Pointon",
+    "firstTeam": false,
+    "onLoan": true,
+    "team": null,
+    "loanClub": "해로게이트",
+    "loanApps": 9,
+    "loanRating": 6.85,
+    "homeGrown": "클럽 육성",
+    "cohort": "2026/27",
+    "score": 80,
+    "attrs": {
+     "Pace": 14,
+     "Acceleration": 14,
+     "Dribbling": 14,
+     "Crossing": 11,
+     "Technique": 13,
+     "Finishing": 10,
+     "Agility": 13,
+     "Movement": 11,
+     "FirstTouch": 12,
+     "Stamina": 12
+    },
+    "starts": 3,
+    "contract": "2031-06-30",
+    "track": {
+     "joined": "2027-03-10",
+     "firstApp": null,
+     "firstStart": null,
+     "firstAssist": null,
+     "firstGoal": null,
+     "cohort": "2026/27",
+     "debut": null,
+     "team": "first",
+     "group": "FB",
+     "name": "Harry Amass",
+     "firstOvr": null,
+     "ovr": 70,
+     "teams": [
+      {
+       "D": null,
+       "T": "U18"
+      },
+      {
+       "D": "2028-07-01",
+       "T": "U21"
+      },
+      {
+       "D": "2028-09-20",
+       "T": "loan"
+      }
+     ],
+     "history": [
+      {
+       "M": "2028-07",
+       "A": {
+        "Dribbling": 12,
+        "Acceleration": 13,
+        "Crossing": 10,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      },
+      {
+       "M": "2028-10",
+       "A": {
+        "Dribbling": 14,
+        "Acceleration": 14,
+        "Crossing": 11,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      }
+     ],
+     "loans": [
+      {
+       "D": "2029-01-15",
+       "Club": "해로게이트",
+       "Apps": 1,
+       "Goals": 0,
+       "Assists": 0,
+       "Rating": 6.6
+      },
+      {
+       "D": "2029-02-12",
+       "Club": "해로게이트",
+       "Apps": 4,
+       "Goals": 1,
+       "Assists": 0,
+       "Rating": 6.8
+      },
+      {
+       "D": "2029-03-12",
+       "Club": "해로게이트",
+       "Apps": 4,
+       "Goals": 1,
+       "Assists": 1,
+       "Rating": 6.8
+      },
+      {
+       "D": "2029-04-09",
+       "Club": "해로게이트",
+       "Apps": 9,
+       "Goals": 2,
+       "Assists": 1,
+       "Rating": 6.85
+      }
+     ]
+    }
+   },
+   {
+    "name": "Harvey Bell",
+    "id": null,
+    "age": 17,
+    "group": "ST",
+    "arch": "target",
+    "ovr": 61,
+    "prev": null,
+    "first": null,
+    "grade": "B",
+    "path": "develop",
+    "reason": "young",
+    "pos": "AM (C)",
+    "comps": [
+     "메수트 외질",
+     "케빈 더브라위너"
+    ],
+    "focus": [
+     "Vision",
+     "Decisions"
+    ],
+    "strengths": [
+     {
+      "name": "Technique",
+      "value": 15
+     },
+     {
+      "name": "Passing",
+      "value": 14
+     }
+    ],
+    "weaknesses": [
+     {
+      "name": "Strength",
+      "value": 8
+     }
+    ],
+    "apps": 0,
+    "goals": 0,
+    "assists": 1,
+    "rating": 6.9,
+    "mins": 0,
+    "share": 20,
+    "gap": -5,
+    "blocker": "Bobby Pointon",
+    "firstTeam": false,
+    "onLoan": false,
+    "team": "U18",
+    "loanClub": null,
+    "loanApps": null,
+    "loanRating": null,
+    "homeGrown": "클럽 육성",
+    "cohort": "2026/27",
+    "score": 80,
+    "attrs": {
+     "Pace": 14,
+     "Acceleration": 14,
+     "Dribbling": 14,
+     "Crossing": 11,
+     "Technique": 13,
+     "Finishing": 10,
+     "Agility": 13,
+     "Movement": 11,
+     "FirstTouch": 12,
+     "Stamina": 12
+    },
+    "starts": 3,
+    "contract": "2031-06-30",
+    "track": {
+     "joined": "2027-03-10",
+     "firstApp": null,
+     "firstStart": null,
+     "firstAssist": null,
+     "firstGoal": null,
+     "cohort": "2026/27",
+     "debut": null,
+     "team": "first",
+     "group": "ST",
+     "name": "Chido Obi",
+     "firstOvr": null,
+     "ovr": 61,
+     "teams": [
+      {
+       "D": null,
+       "T": "U18"
+      },
+      {
+       "D": "2028-07-01",
+       "T": "U21"
+      },
+      {
+       "D": "2028-09-20",
+       "T": "first"
+      }
+     ],
+     "history": [
+      {
+       "M": "2028-07",
+       "A": {
+        "Dribbling": 12,
+        "Acceleration": 13,
+        "Crossing": 10,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      },
+      {
+       "M": "2028-10",
+       "A": {
+        "Dribbling": 14,
+        "Acceleration": 14,
+        "Crossing": 11,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      }
+     ],
+     "loans": null
+    }
+   },
+   {
+    "name": "Leo Shaw",
+    "id": null,
+    "age": 17,
+    "group": "CM",
+    "arch": "boxtobox",
+    "ovr": 58,
+    "prev": 55,
+    "first": 55,
+    "grade": "C",
+    "path": "develop",
+    "reason": "young",
+    "pos": "AM (C)",
+    "comps": [
+     "메수트 외질",
+     "케빈 더브라위너"
+    ],
+    "focus": [
+     "Vision",
+     "Decisions"
+    ],
+    "strengths": [
+     {
+      "name": "Technique",
+      "value": 15
+     },
+     {
+      "name": "Passing",
+      "value": 14
+     }
+    ],
+    "weaknesses": [
+     {
+      "name": "Strength",
+      "value": 8
+     }
+    ],
+    "apps": 0,
+    "goals": 0,
+    "assists": 1,
+    "rating": 6.9,
+    "mins": 0,
+    "share": 20,
+    "gap": -5,
+    "blocker": "Bobby Pointon",
+    "firstTeam": false,
+    "onLoan": false,
+    "team": "U18",
+    "loanClub": null,
+    "loanApps": null,
+    "loanRating": null,
+    "homeGrown": "클럽 육성",
+    "cohort": "2026/27",
+    "score": 80,
+    "attrs": {
+     "Pace": 14,
+     "Acceleration": 14,
+     "Dribbling": 14,
+     "Crossing": 11,
+     "Technique": 13,
+     "Finishing": 10,
+     "Agility": 13,
+     "Movement": 11,
+     "FirstTouch": 12,
+     "Stamina": 12
+    },
+    "starts": 3,
+    "contract": "2031-06-30",
+    "track": {
+     "joined": "2027-03-10",
+     "firstApp": null,
+     "firstStart": null,
+     "firstAssist": null,
+     "firstGoal": null,
+     "cohort": "2026/27",
+     "debut": null,
+     "team": "first",
+     "group": "CM",
+     "name": "Jack Fletcher",
+     "firstOvr": 55,
+     "ovr": 58,
+     "teams": [
+      {
+       "D": null,
+       "T": "U18"
+      },
+      {
+       "D": "2028-07-01",
+       "T": "U21"
+      },
+      {
+       "D": "2028-09-20",
+       "T": "first"
+      }
+     ],
+     "history": [
+      {
+       "M": "2028-07",
+       "A": {
+        "Dribbling": 12,
+        "Acceleration": 13,
+        "Crossing": 10,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      },
+      {
+       "M": "2028-10",
+       "A": {
+        "Dribbling": 14,
+        "Acceleration": 14,
+        "Crossing": 11,
+        "Decisions": 10,
+        "Pace": 14
+       }
+      }
+     ],
+     "loans": null
+    }
+   }
+  ],
+  "cohorts": [
+   {
+    "season": "2026/27",
+    "count": 6,
+    "inFirstTeam": 1,
+    "debuts": 2,
+    "best": "Kobbie Mainoo",
+    "bestOvr": 78,
+    "growth": 5,
+    "members": [
+     {
+      "name": "Kobbie Mainoo",
+      "id": null,
+      "group": "W",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": "2028-10-05",
+      "firstGoal": null,
+      "firstOvr": 70,
+      "ovr": 78,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "first"
+       }
+      ]
+     },
+     {
+      "name": "Ethan Wheatley",
+      "id": null,
+      "group": "ST",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": null,
+      "firstGoal": null,
+      "firstOvr": 58,
+      "ovr": 66,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "first"
+       }
+      ]
+     },
+     {
+      "name": "Harry Amass",
+      "id": null,
+      "group": "FB",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": null,
+      "firstGoal": null,
+      "firstOvr": null,
+      "ovr": 70,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "loan"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "season": "2027/28",
+    "count": 4,
+    "inFirstTeam": 0,
+    "debuts": 0,
+    "best": "Chido Obi",
+    "bestOvr": 61,
+    "growth": 0,
+    "members": [
+     {
+      "name": "Kobbie Mainoo",
+      "id": null,
+      "group": "W",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": "2028-10-05",
+      "firstGoal": null,
+      "firstOvr": 70,
+      "ovr": 78,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "first"
+       }
+      ]
+     },
+     {
+      "name": "Ethan Wheatley",
+      "id": null,
+      "group": "ST",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": null,
+      "firstGoal": null,
+      "firstOvr": 58,
+      "ovr": 66,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "first"
+       }
+      ]
+     },
+     {
+      "name": "Harry Amass",
+      "id": null,
+      "group": "FB",
+      "team": "U21",
+      "joined": "2027-03-10",
+      "firstApp": null,
+      "firstGoal": null,
+      "firstOvr": null,
+      "ovr": 70,
+      "teams": [
+       {
+        "D": null,
+        "T": "U18"
+       },
+       {
+        "D": "2028-07-01",
+        "T": "U21"
+       },
+       {
+        "D": "2028-09-20",
+        "T": "loan"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "starters": [
+   {
+    "group": "W",
+    "name": "Callum Wood",
+    "id": 1009,
+    "ovr": 76,
+    "attrs": {
+     "Pace": 15,
+     "Acceleration": 15,
+     "Dribbling": 15,
+     "Crossing": 14,
+     "Technique": 14,
+     "Finishing": 13,
+     "Agility": 14,
+     "Movement": 13,
+     "FirstTouch": 14,
+     "Stamina": 13
+    }
+   }
+  ],
+  "alumni": [
+   {
+    "joined": "2027-03-10",
+    "firstApp": "2028-10-05",
+    "firstStart": "2029-04-02",
+    "firstAssist": "2029-01-12",
+    "firstGoal": null,
+    "cohort": "2026/27",
+    "debut": "2028/29",
+    "team": "first",
+    "group": "CM",
+    "name": "Kobbie Mainoo",
+    "firstOvr": 70,
+    "ovr": 78,
+    "teams": [
+     {
+      "D": null,
+      "T": "U18"
+     },
+     {
+      "D": "2028-07-01",
+      "T": "U21"
+     },
+     {
+      "D": "2028-09-20",
+      "T": "first"
+     }
+    ],
+    "history": [
+     {
+      "M": "2028-07",
+      "A": {
+       "Dribbling": 12,
+       "Acceleration": 13,
+       "Crossing": 10,
+       "Decisions": 10,
+       "Pace": 14
+      }
+     },
+     {
+      "M": "2028-10",
+      "A": {
+       "Dribbling": 14,
+       "Acceleration": 14,
+       "Crossing": 11,
+       "Decisions": 10,
+       "Pace": 14
+      }
+     }
+    ],
+    "loans": null,
+    "last": {
+     "D": "2028-10-27",
+     "Games": 1,
+     "Minutes": 23,
+     "Goals": 1,
+     "Assists": 0,
+     "Start": false,
+     "Rating": 7.1
+    },
+    "apps": 24,
+    "goals": 3,
+    "assists": 1,
+    "minutes": 386,
+    "debutAge": 18,
+    "hattrick": "2029-02-01",
+    "captain": null,
+    "caps": "3/1",
+    "intDebut": "2029-03-20",
+    "loanClubs": 0
+   },
+   {
+    "name": "Old Boy",
+    "id": null,
+    "cohort": "2025/26",
+    "debut": "2026/27",
+    "apps": 120,
+    "goals": 30,
+    "assists": 12,
+    "minutes": 9000,
+    "captain": "2028-08-01",
+    "left": null,
+    "team": "first",
+    "debutAge": 17,
+    "returns": 1
+   },
+   {
+    "name": "Runaway Kid",
+    "id": null,
+    "cohort": "2026/27",
+    "debut": "2027/28",
+    "apps": 12,
+    "goals": 2,
+    "assists": 1,
+    "left": "2028-09-01",
+    "leftTo": "에버턴",
+    "leftFee": "£12M",
+    "leftFeeRaw": 12000000,
+    "bestScore": 80
+   }
+  ],
+  "scouts": [
+   {
+    "name": "Target One",
+    "club": "Ajax",
+    "nation": "Netherlands",
+    "group": "W",
+    "arch": "insideforward",
+    "pos": "AM RL",
+    "age": 19,
+    "ovr": 74,
+    "attrs": {
+     "Dribbling": 15,
+     "Acceleration": 16,
+     "Crossing": 12,
+     "Pace": 16,
+     "Technique": 14
+    }
+   },
+   {
+    "name": "Target Two",
+    "club": "Benfica",
+    "group": "W",
+    "arch": "classic",
+    "age": 20,
+    "ovr": null,
+    "attrs": {
+     "Dribbling": 14
+    }
+   }
+  ],
+  "captain": "Old Boy"
+ },
+ "promises": [
+  {
+   "title": "출전 시간 보장",
+   "text": "주전으로 기용하겠다고 약속했어요",
+   "status": "진행 중",
+   "target": "Kobbie Mainoo",
+   "end": "2027-05-30",
+   "daysLeft": 21,
+   "pct": 70,
+   "ongoing": true
+  },
+  {
+   "title": "영입 약속",
+   "text": "공격수를 영입하겠다",
+   "status": "지킴",
+   "target": "선수단",
+   "daysLeft": null,
+   "pct": 100,
+   "ongoing": false
+  }
+ ],
+ "issues": [
+  {
+   "text": "출전 시간에 불만이 있어요",
+   "player": "Jadon Sancho",
+   "severity": "심각",
+   "level": 4,
+   "agree": 3,
+   "disagree": 1
+  }
+ ],
+ "issuePlayers": 1,
+ "crowd": {
+  "average": 73250,
+  "expected": 74000,
+  "best": 74310,
+  "last": 73100,
+  "homeGames": 12,
+  "bestOpp": "Liverpool",
+  "bestDate": "2027-01-12"
+ },
+ "seasonLines": [
+  {
+   "season": "2025/26",
+   "club": "Man UFC",
+   "division": "Premier League",
+   "pos": 8,
+   "teams": 20,
+   "points": 58,
+   "won": 16,
+   "drawn": 10,
+   "lost": 12,
+   "gf": 55,
+   "ga": 48,
+   "played": 38
+  },
+  {
+   "season": "2026/27",
+   "club": "Man UFC",
+   "division": "Premier League",
+   "pos": 3,
+   "teams": 20,
+   "points": 74,
+   "won": 22,
+   "drawn": 8,
+   "lost": 8,
+   "gf": 70,
+   "ga": 38,
+   "played": 38
+  },
+  {
+   "season": "2027/28",
+   "club": "Man UFC",
+   "division": "Premier League",
+   "pos": 1,
+   "teams": 20,
+   "points": 61,
+   "won": 19,
+   "drawn": 4,
+   "lost": 3,
+   "gf": 55,
+   "ga": 20,
+   "played": 26,
+   "current": true
+  }
+ ],
+ "liveMatch": {},
+ "past": {
+  "club": "브래드포드 시티",
+  "players": [
+   {
+    "id": 1008,
+    "name": "Bobby Pointon",
+    "s": [
+     [
+      "2024/25",
+      2024,
+      30,
+      2,
+      3,
+      6.8
+     ],
+     [
+      "2025/26",
+      2025,
+      34,
+      4,
+      5,
+      6.9
+     ],
+     [
+      "2026/27",
+      2026,
+      32,
+      5,
+      6,
+      7.0
+     ],
+     [
+      "2027/28",
+      2027,
+      36,
+      7,
+      9,
+      7.1
+     ]
+    ],
+    "c": [
+     [
+      "2023/24",
+      2023,
+      "Bradford City U21",
+      null,
+      18,
+      3,
+      2,
+      6.9,
+      "",
+      0
+     ],
+     [
+      "2024/25",
+      2024,
+      "브래드포드 시티",
+      null,
+      30,
+      2,
+      3,
+      6.8,
+      "",
+      0
+     ],
+     [
+      "2025/26",
+      2025,
+      "브래드포드 시티",
+      null,
+      34,
+      4,
+      5,
+      6.9,
+      "",
+      0
+     ],
+     [
+      "2026/27",
+      2026,
+      "브래드포드 시티",
+      null,
+      32,
+      5,
+      6,
+      7.0,
+      "",
+      0
+     ],
+     [
+      "2027/28",
+      2027,
+      "브래드포드 시티",
+      null,
+      36,
+      7,
+      9,
+      7.1,
+      "",
+      0
+     ]
+    ],
+    "m": [],
+    "h": [
+     1
+    ]
+   }
+  ]
+ },
+ "legends": []
+}

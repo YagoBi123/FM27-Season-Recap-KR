@@ -1,0 +1,98 @@
+/* 먹빛 (Claude): FM 스킨(어두운 판 · 얇은 선 · 촘촘한 표)처럼 "한눈에 읽히는" 기본기만 모은 스킨.
+   원칙: 그림자 없음 · 모서리 거의 없음 · 판마다 작은 제목 띠 · 표 한 줄 ~28px + 옅은 줄무늬 ·
+   밝은 색은 노란 강조 하나 (초록/빨강은 뜻이 있을 때만) · 글자 굵기 두 가지 (보통 · 굵게). 그림 · 아이콘은 그대로. */
+:root { --cl-strip: rgba(255, 255, 255, .035); --cl-zebra: rgba(255, 255, 255, .025); --cl-hover: rgba(255, 255, 255, .06); }
+html[data-theme="light"] { --cl-strip: rgba(0, 0, 0, .035); --cl-zebra: rgba(0, 0, 0, .025); --cl-hover: rgba(0, 0, 0, .05); }
+
+/* 판: 평평하게, 1px 선만 */
+body.v6 .view :is(.card:not(.paper), .kpi) { box-shadow: none; border: 1px solid var(--line); }
+body.v6 .view .card:not(.paper) { background: var(--panel); }
+
+/* 판 제목 = 작은 제목 띠 (FM 패널 머리) */
+body.v6 .view .card:not(.paper) > :is(h3, h4:first-child) {
+  background: var(--soft); border-bottom: 1px solid var(--line);
+  padding: 6px 10px; margin-bottom: 10px; border-radius: 2px 2px 0 0;
+  font-size: 13px; font-weight: 700; letter-spacing: .01em;
+}
+body.v6 .view .card:not(.paper) > h3::before { width: 3px; height: 12px; border-radius: 0; }
+body.v6 .view .card:not(.paper) > :is(h3, h4:first-child) > small { font-weight: 400; color: var(--faint); }
+
+/* KPI: 위 색줄 대신 얇은 강조, 큰 숫자는 굵게 하나로 */
+body.v6 .view .kpi { background: var(--panel); }
+body.v6 .view .kpi::before { height: 2px; opacity: .7; }
+body.v6 .view .kpi strong { font-weight: 700; letter-spacing: -.01em; }
+
+/* 표: 촘촘한 줄 + 옅은 줄무늬 + 작은 회색 머리 줄 + 자리 맞춘 숫자 */
+body.v6 .view :is(table, .ltable) { font-variant-numeric: tabular-nums; }
+/* 작은 표 (시즌 흐름 표 · 확률표 · 열지도 · 능력치 등)는 원래 간격 그대로 */
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) th { padding: 5px 8px; font-size: 12px; font-weight: 700; color: var(--faint); background: var(--cl-strip); border-bottom: 1px solid var(--line); }
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) td { padding: 4px 8px; font-size: 13px; }
+body.v6 .view table:not(.sf-tbl, .zt, .lab-prob, .t3-heat, .vz-gt, .ptable, .yd-attrs, .sc-tbl, .mlb-tb, .in-tab, .paper table) > tbody > tr:nth-child(even) { background-color: var(--cl-zebra); }
+html:not(.yg-live) body.v6 .view tbody tr:is(.click, [data-pid]):hover { background-color: var(--cl-hover); }
+
+/* 메뉴: 판처럼 평평하게, 고른 곳은 왼쪽 노란 선 */
+body.v6 #v6rooms .sub { border-radius: 2px; }
+body.v6 #v6rooms .sub.on { background: var(--soft); box-shadow: inset 3px 0 0 var(--acc); }
+body.v6 #v6bar { gap: 0; border-bottom: 1px solid var(--line); }
+body.v6 #v6bar button { border-radius: 0; font-weight: 700; }
+body.v6 #v6bar button.on { background: transparent; color: var(--ink); box-shadow: inset 0 -2px 0 var(--acc); }
+
+/* 고르기 단추 묶음: 각지고 낮게 */
+body.v6 .view .seg { border-radius: 2px; }
+body.v6 .view .seg button { padding: 5px 10px; font-size: 12.5px; }
+
+/* 맨 위 줄: 판 색 + 아래 선 하나 */
+body.v6 header.top { background: var(--bg2); border-bottom: 1px solid var(--line); box-shadow: none; }
+
+/* 팝업 · 창: 테두리 하나 + 위 강조 2px (그림자는 떠 있는 것만 살짝) */
+:is(.st-box, .tw-box, .overlay-card, .fb-pop) { border: 1px solid var(--line); border-top: 2px solid var(--acc); border-radius: 2px; box-shadow: 0 10px 28px rgb(0 0 0 / 35%); }
+
+/* 키보드 위치 */
+:is(#v6rooms, #v6bar, #v6sub, .view, .st-box, .tw-box, .overlay-card) :is(button, a[href], select, input, summary):focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+
+/* 표 안 선수 얼굴은 FM 미니 얼굴처럼 작게 → 한 줄 ~30px */
+body.v6 .view table .player { gap: 7px; }
+body.v6 .view table .player :is(.face, .initials) { width: 22px; height: 22px; font-size: 12px; letter-spacing: -.04em; }
+
+/* ── 먹빛 v1.1 (Fable 사용자 눈 검수: "홈도 FM 패널처럼, 간격은 더 촘촘하게") ── */
+/* 홈 첫 카드: 네 구역을 각각 테두리 있는 판 + 제목 띠로 */
+body.v6 #view-now .card.today { background: var(--bg2); padding: 8px; gap: 6px; }
+body.v6 #view-now .card.today > :is(.td-goal, .td-sides, .td-wxf, .td-top3) { background: var(--panel); border: 1px solid var(--line); border-radius: 2px; padding: 0 10px 10px; box-shadow: none; }
+body.v6 #view-now .card.today :is(.td-goal, .td-sides, .td-wx) > small:first-child,
+body.v6 #view-now .card.today .td-top3 > .t3-ttl {
+  display: flex; align-items: center; gap: 6px; margin: 0 -10px 8px; padding: 5px 10px;
+  background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--ink);
+}
+body.v6 #view-now .card.today .td-wxf .td-wx > small:first-child { margin-inline: 0; }
+
+/* 간격: 판 사이 · 판 안쪽을 FM처럼 촘촘하게 */
+body.v6 .view .card:not(.paper) { padding: 10px 12px; }
+body.v6 .view :is(.cols, .stack, .leaders, .kpis) { gap: 8px; }
+body.v6 .view .kpi { padding: 8px 12px; }
+body.v6 .view .kpi strong { font-size: 21px; margin-top: 2px; }
+body.v6 #v6fmt > summary { padding-block: 6px; }
+
+/* 기록실 부문 목록: FM 줄처럼 (작은 얼굴 · 한 줄 30px) */
+body.v6 .view .lead { padding: 10px 12px 4px; }
+body.v6 .view .lead .lrow { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; }
+body.v6 .view .lead .lrow :is(.face, .initials) { width: 22px; height: 22px; font-size: 12px; }
+body.v6 .view .lead .lrow:nth-child(even) { background: var(--cl-zebra); }
+
+/* 맨 위 줄 단추 · 알약: 모서리 2px */
+body.v6 header.top :is(button, .chip, .pill, #fmState, #date) { border-radius: 2px; }
+body.v6 .view :is(.pill, .chip, .tag) { border-radius: 2px; }
+
+/* 판 제목 옆 설명 글씨는 보통 굵기 · 회색 */
+body.v6 .view .card:not(.paper) > h3 > small { font-size: 12px; }
+
+/* 1위 값 알약: 파랑 대신 하나뿐인 노란 강조 (색 = 뜻 규칙) */
+body.v6 .view .lp.g { background: var(--acc); color: var(--on-acc, #121212); border-radius: 2px; }
+
+/* 경기 중 데스크 판 (실시간 순위 · 지금 평점 · 경기 기록 · 타임라인)도 같은 FM 패널 + 제목 띠 */
+body.v6 .view .dk-card { box-shadow: none; border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+body.v6 .view .dk-card > h4:first-child, body.v6 .view .dk-card > .gm-race > h4:first-child {
+  background: var(--soft); border-bottom: 1px solid var(--line); padding: 5px 10px; margin-bottom: 8px; border-radius: 2px 2px 0 0;
+  font-size: 13px; font-weight: 700;
+}
+/* lead-rank-v1: 1·2·3 column in front of the leader rows */
+body.v6 .view .lead .lrow.rk{ grid-template-columns: 18px 22px minmax(0, 1fr) auto; }
