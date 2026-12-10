@@ -13,12 +13,13 @@ body.v6 aside.side {
   border-inline-end: 1px solid var(--line);
 }
 body.v6 #v6rooms .sub.on {
-  background: var(--acc);
-  color: var(--on-acc, #111805);
+  background: color-mix(in srgb, var(--acc) 18%, var(--soft));
+  color: var(--ink);
+  box-shadow: inset 4px 0 0 var(--acc);
   font-weight: 800;
 }
 body.v6 #v6bar { gap: 5px; border-bottom: 1px solid var(--line); }
-body.v6 #v6bar > button.on {
+body.v6 #v6bar > button.on:not(.v6q) {
   background: var(--acc);
   color: var(--on-acc, #111805);
   font-weight: 800;
@@ -48,7 +49,6 @@ body.v6 .view .kpi {
 .ypt-lines .ypt-stripe { fill: var(--gd-turf); }
 .ypt-lines .ypt-stripe.o { fill: var(--gd-stripe); }
 .ypt-lines .ypt-ln { stroke: var(--gd-mark); }
-#gm-stage { border-inline-start: 5px solid var(--acc); }
 
 /* ── 공통 UI/UX 구조 보정: 모든 팝업 · 경기 중 전환 · 미니창 · 오버레이 ── */
 
@@ -119,7 +119,6 @@ body.v6 .mtc-bar.sp .spb { height: 6px; }
 body.v6 .ht-box,
 body.v6 .hts,
 body.v6 .htc,
-body.v6 .d8b,
 body.v6 .mtc-review.cr {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -311,3 +310,5 @@ html:not(.yg-live) #gm-stage button.gms-pill:hover {
   font-style: normal;
   color: var(--muted);
 }
+/* gem-in-v1: 스킨마다 다른 위쪽 판 모양은 공통 판(8) 뒤에 둬야 먹어요 */
+#gm-stage { border-inline-start: 5px solid var(--acc); }

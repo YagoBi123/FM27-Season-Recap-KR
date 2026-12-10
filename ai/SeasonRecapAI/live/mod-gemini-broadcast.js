@@ -179,6 +179,7 @@
     }
     var m = (d.liveMatch && d.liveMatch.match) || {};
     var isMatchTab = room.k === 'match' && key === 'game';
+    if (isMatchTab && live) { close(); return; }   // gem-in-v1: 경기 중에는 점수판·교체 체크와 겹치고 매번 다시 그려서 판을 안 띄워요 (FPS)
     var anchor = (isMatchTab && live) ? document.getElementById('sbSlim') : null;
 
     if (!root) {
