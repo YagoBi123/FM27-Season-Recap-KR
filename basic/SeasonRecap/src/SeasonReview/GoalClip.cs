@@ -15,8 +15,9 @@ namespace SeasonReview
     /// </summary>
     internal static class GoalClip
     {
-        /// <summary>The page's switch (설정 › 경기 중 › 골 2D 다시 보기): off = nothing read at all.</summary>
-        public static volatile bool On = true;
+        /// <summary>The page's switch (설정 › 경기 중 › 골 2D 다시 보기): off = nothing read at all. Starts off: the page turns it
+        /// on (on=1) while it follows our live match, so nothing is sampled when 야고비 is closed or the switch is off.</summary>
+        public static volatile bool On;
         private const int Ring = 48, StepMs = 250, KeepClips = 24;
         private static readonly object Gate = new object();
         private static readonly string[] Frames = new string[Ring];
@@ -174,7 +175,7 @@ namespace SeasonReview
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                 }
             var sb = new StringBuilder(1024);
-            sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
+            sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture)).Append(",\"max\":").Append(_clipId.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
             lock (Gate)
             {
                 bool first = true;
