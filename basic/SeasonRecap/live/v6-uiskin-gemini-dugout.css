@@ -1,0 +1,2088 @@
+/* 야고비 화면 스킨 "더그아웃" (gemini-dugout) · Gemini · v2.0.0 — tools/skins.py 가 skins/gemini-dugout/ 에서 만든 파일이에요. 여기를 고치지 말고 skins/gemini-dugout/ 를 고친 뒤 build. */
+html[data-uiskin="gemini-dugout"]:not([data-theme]){--uic0_5_0:#381119;--uic0_6_1:#581522;--uic0_8_1:#762c44;--uic0_9_2:#98234e;--uic0_10_2:#b8295e;--uic0_12_2:#d43778;--uic0_13_2:#ea4d98;--uic0_13_2r:234,77,152;--uic0_14_2:#f65fa2;--uic0_14_2r:246,95,162;--uic0_15_2:#ee78b5;--uic0_15_2r:238,120,181;--uic0_16_1:#f89db8;--uic0_17_0:#fcc3d6;--uic0_17_1:#fbb1ca;--uic0_18_0:#fcc6dc;--uic1_5_0:#381109;--uic1_5_1:#3f0d0a;--uic1_6_1:#571411;--uic1_7_1:#6a1d1c;--uic1_8_1:#7c2420;--uic1_8_1r:124,36,32;--uic1_9_1:#883422;--uic1_9_1r:136,52,34;--uic1_9_2:#9d281e;--uic1_10_1:#a13e33;--uic1_10_2:#b12c26;--uic1_10_2r:177,44,38;--uic1_11_1:#ae513b;--uic1_11_2:#bf3e30;--uic1_12_2:#d5433c;--uic1_12_2r:213,67,60;--uic1_13_2:#e55750;--uic1_13_2r:229,87,80;--uic1_14_1:#ea7f70;--uic1_14_2:#f5706a;--uic1_14_2r:245,112,106;--uic1_15_1:#f89082;--uic1_15_1r:248,144,130;--uic1_15_2:#f88067;--uic1_16_1:#f8a39f;--uic1_16_1r:248,163,159;--uic1_17_1:#fbb5ae;--uic1_18_0:#fccac3;--uic2_6_0:#41240c;--uic2_6_0r:65,36,12;--uic2_7_0:#5a3319;--uic2_8_0:#5a3b21;--uic2_8_1:#713d1a;--uic2_9_0:#694b28;--uic2_9_1:#814816;--uic2_10_0:#87603d;--uic2_10_1:#86531c;--uic2_10_1r:134,83,28;--uic2_11_1:#a55e20;--uic2_11_1r:165,94,32;--uic2_12_1:#b57135;--uic2_13_1:#c37d37;--uic2_14_1:#d78b4a;--uic2_14_1r:215,139,74;--uic2_14_2:#f47d33;--uic2_14_2r:244,125,51;--uic2_15_1:#ee9e51;--uic2_15_1r:238,158,81;--uic2_15_2:#f0a035;--uic2_15_2r:240,160,53;--uic2_16_1:#f6aa60;--uic2_16_1r:246,170,96;--uic2_16_2:#f9a331;--uic2_16_2r:249,163,49;--uic2_17_0:#ebcaa5;--uic2_17_1:#f8b984;--uic2_18_0:#fbd8af;--uic3_6_0:#392a06;--uic3_7_0:#45320f;--uic3_7_0r:69,50,15;--uic3_8_0:#5a4722;--uic3_9_0:#6a572d;--uic3_9_1:#735316;--uic3_10_0:#785c30;--uic3_10_1:#7a5d1b;--uic3_11_0:#896c40;--uic3_11_1:#936b22;--uic3_12_1:#9e7c32;--uic3_13_1:#b38937;--uic3_13_1r:179,137,55;--uic3_14_0:#b6a37e;--uic3_14_1:#c5993b;--uic3_15_0:#bda97c;--uic3_15_1:#d4a546;--uic3_15_1r:212,165,70;--uic3_16_0:#d4c08f;--uic3_16_1:#ebb550;--uic3_16_1r:235,181,80;--uic3_16_2:#e7b435;--uic3_16_2r:231,180,53;--uic3_17_0:#d7c79e;--uic3_17_1:#eec65e;--uic3_17_1r:238,198,94;--uic3_17_2:#f6c442;--uic3_17_2r:246,196,66;--uic3_18_0:#f5e0b4;--uic3_18_0r:245,224,180;--uic3_18_1:#fadd84;--uic3_18_1r:250,221,132;--uic3_18_2:#fbd857;--uic3_18_2r:251,216,87;--uic3_19_0:#fef4c3;--uic3_19_0r:254,244,195;--uic3_19_1:#fdeaae;--uic3_19_1r:253,234,174;--uic3_19_2:#fdec4c;--uic4_9_1:#456125;--uic4_10_1:#4f6a30;--uic4_11_1:#537b20;--uic4_12_1:#619338;--uic4_13_2:#69a229;--uic4_14_2:#82b448;--uic4_15_1:#92c264;--uic4_15_2:#89ca37;--uic4_15_2r:137,202,55;--uic4_16_1:#a3d166;--uic4_16_1r:163,209,102;--uic4_16_2:#9ed166;--uic4_16_2r:158,209,102;--uic4_17_2:#ade253;--uic4_18_1:#c6e996;--uic4_19_1:#dbf8a5;--uic4_19_2:#fdf142;--uic4_19_2r:253,241,66;--uic5_5_0:#0a2d18;--uic5_6_0:#173a21;--uic5_7_0:#20482f;--uic5_8_0:#29553c;--uic5_8_0r:41,85,60;--uic5_8_1:#1f5731;--uic5_9_0:#306145;--uic5_9_1:#25643c;--uic5_9_1r:37,100,60;--uic5_10_1:#2b7543;--uic5_10_1r:43,117,67;--uic5_11_1:#298045;--uic5_11_1r:41,128,69;--uic5_12_1:#339560;--uic5_12_1r:51,149,96;--uic5_13_1:#3ca165;--uic5_13_1r:60,161,101;--uic5_13_2:#31a251;--uic5_13_2r:49,162,81;--uic5_14_1:#4dbc81;--uic5_14_1r:77,188,129;--uic5_14_2:#3ec266;--uic5_14_2r:62,194,102;--uic5_15_1:#4ec58a;--uic5_15_1r:78,197,138;--uic5_15_2:#4fcd83;--uic5_15_2r:79,205,131;--uic5_16_1:#6dd39f;--uic5_16_2:#5cdb86;--uic5_16_2r:92,219,134;--uic5_17_1:#8ae5ad;--uic5_17_1r:138,229,173;--uic5_17_2:#41f2a5;--uic5_18_0:#c2efd7;--uic5_18_1:#94eebc;--uic5_18_2:#57fc84;--uic5_18_2r:87,252,132;--uic5_19_1:#bff7d2;--uic6_10_1:#207464;--uic6_12_1:#2d8c80;--uic6_14_1:#38b5a8;--uic6_16_1:#55d2cb;--uic6_16_1r:85,210,203;--uic6_17_1:#72e7d5;--uic6_17_1r:114,231,213;--uic6_18_1:#47fcf7;--uic7_10_1:#22738d;--uic7_10_1r:34,115,141;--uic7_11_0:#397676;--uic7_11_1:#227983;--uic7_12_1:#288e94;--uic7_14_1:#52b2b9;--uic7_16_1:#55d3e0;--uic7_16_1r:85,211,224;--uic7_17_1:#5fe5f8;--uic7_17_1r:95,229,248;--uic7_18_0:#acf2fa;--uic7_18_0r:172,242,250;--uic8_6_0:#18304b;--uic8_8_0:#234c66;--uic8_8_1:#244d71;--uic8_9_1:#215c8e;--uic8_10_1:#1a699c;--uic8_10_1r:26,105,156;--uic8_11_1:#1f71a5;--uic8_12_1:#2f82c8;--uic8_13_1:#5b97d1;--uic8_13_1r:91,151,209;--uic8_14_1:#63a6f0;--uic8_14_1r:99,166,240;--uic8_14_2:#58a1f7;--uic8_15_1:#55bbef;--uic8_15_1r:85,187,239;--uic8_16_1:#8ac6f8;--uic8_16_1r:138,198,248;--uic8_17_1:#8bd2f8;--uic8_17_1r:139,210,248;--uic9_4_0:#0d112e;--uic9_5_0:#112241;--uic9_5_0r:17,34,65;--uic9_5_1:#1e1c48;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d56;--uic9_6_1r:34,45,86;--uic9_7_0:#293b5a;--uic9_7_1:#293c68;--uic9_7_2:#1d179d;--uic9_8_0:#37486b;--uic9_8_1:#28437a;--uic9_8_2:#283a9d;--uic9_9_0:#3b4f72;--uic9_9_1:#1150a1;--uic9_9_2:#2c4eb1;--uic9_10_1:#365bb0;--uic9_10_2:#2752ce;--uic9_10_2r:39,82,206;--uic9_11_2:#3368db;--uic9_11_2r:51,104,219;--uic9_12_1:#4483d4;--uic9_12_1r:68,131,212;--uic9_12_2:#4f7dea;--uic9_12_2r:79,125,234;--uic9_13_1:#608ee5;--uic9_13_1r:96,142,229;--uic9_13_2:#578ff3;--uic9_13_2r:87,143,243;--uic9_14_1:#6a9aeb;--uic9_14_1r:106,154,235;--uic9_15_1:#87b4f7;--uic9_15_1r:135,180,247;--uic9_16_1:#99bbf7;--uic9_17_0:#c8d2fa;--uic9_17_0r:200,210,250;--uic10_4_0:#1b1030;--uic10_4_1:#1c0d3a;--uic10_5_0:#28193b;--uic10_5_1:#261342;--uic10_6_1:#361d58;--uic10_7_1:#3a2c67;--uic10_8_1:#592e81;--uic10_8_2:#4b248e;--uic10_9_2:#5a3fac;--uic10_10_1:#6a519d;--uic10_10_2:#7437c3;--uic10_11_2:#7b45e1;--uic10_11_2r:123,69,225;--uic10_12_2:#8061f1;--uic10_12_2r:128,97,241;--uic10_13_1:#ae7dd0;--uic10_13_2:#a067ee;--uic10_13_2r:160,103,238;--uic10_14_1:#a68ef2;--uic10_14_1r:166,142,242;--uic10_14_2:#bc85f6;--uic10_14_2r:188,133,246;--uic10_15_1:#bba0f4;--uic10_15_1r:187,160,244;--uic10_15_2:#b38ff7;--uic10_15_2r:179,143,247;--uic10_16_1:#c3b3f8;--uic10_16_1r:195,179,248;--uic10_17_1:#d7b6fa;--uic10_18_0:#d9d1fc;--uic11_8_1:#683376;--uic11_9_2:#78328e;--uic11_10_2:#9d2ba9;--uic11_13_2:#ee3ccd;--uic11_13_2r:238,60,205;--uic11_14_2:#de6ae1;--uic11_14_2r:222,106,225;--uic11_15_1:#d09be1;--uic11_15_2:#e780ee;--uic11_15_2r:231,128,238;--uic11_17_1:#edaef7;--uic11_17_1r:237,174,247;--uic11_18_0:#f3d1fb;--uic11_18_0r:243,209,251;--uin4:#030303;--uin5:#050705;--uin5r:5,7,5;--uin6:#090c09;--uin6r:9,12,9;--uin7:#0f120f;--uin7r:15,18,15;--uin8:#171c17;--uin8r:23,28,23;--uin9:#1e241e;--uin9r:30,36,30;--uin10:#272f27;--uin10r:39,47,39;--uin11:#2f392f;--uin12:#364036;--uin12r:54,64,54;--uin13:#3c463c;--uin13r:60,70,60;--uin14:#434e43;--uin14r:67,78,67;--uin15:#4a544a;--uin15r:74,84,74;--uin16:#505b50;--uin16r:80,91,80;--uin17:#5a655a;--uin18:#606b60;--uin19:#657165;--uin20:#6f7a6f;--uin21:#768276;--uin22:#808b80;--uin22r:128,139,128;--uin23:#849084;--uin23r:132,144,132;--uin24:#8d998d;--uin24r:141,153,141;--uin25:#96a296;--uin25r:150,162,150;--uin26:#a0aca0;--uin27:#a6b1a6;--uin27r:166,177,166;--uin28:#b3bfb3;--uin28r:179,191,179;--uin29:#b8c3b8;--uin29r:184,195,184;--uin30:#bfcabf;--uin31:#c5cfc5;--uin32:#cdd6cd;--uin33:#d1dad1;--uin34:#d9e0d9;--uin35:#dde4dd;--uin35r:221,228,221;--uin36:#e5ebe5;--uin36r:229,235,229;--uin37:#ebf0eb;--uin37r:235,240,235;--uin38:#f0f4f0;--uin38r:240,244,240;--uin39:#f7f9f7;--uin39r:247,249,247;--uin40:#fefefe;--uin40r:254,254,254}
+html[data-uiskin="gemini-dugout"]:not([data-theme]) body:not(#uisk){--bg:#0c0f0c;--bg2:#121612;--panel:#171c17;--soft:#202720;--line:#313b31;--faint:#909c90;--muted:#bdc8bd;--ink:#f2f6f2;--hair:rgba(255,255,255,.06);--win:#2f8f56;--draw:#848f84;--loss:#de6656;--ok:#4fbd83;--warn:#ecb44f;--bad:#de6656;--acc:#a3e635;--acc-rgb:163,230,53;--on-acc:#14100a}
+html[data-uiskin="gemini-dugout"][data-theme="black"]{--uic0_5_0:#381119;--uic0_6_1:#581522;--uic0_8_1:#762c44;--uic0_9_2:#98234e;--uic0_10_2:#b8295e;--uic0_12_2:#d43778;--uic0_13_2:#ea4d98;--uic0_13_2r:234,77,152;--uic0_14_2:#f65fa2;--uic0_14_2r:246,95,162;--uic0_15_2:#ee78b5;--uic0_15_2r:238,120,181;--uic0_16_1:#f89db8;--uic0_17_0:#fcc3d6;--uic0_17_1:#fbb1ca;--uic0_18_0:#fcc6dc;--uic1_5_0:#381109;--uic1_5_1:#3f0d0a;--uic1_6_1:#571411;--uic1_7_1:#6a1d1c;--uic1_8_1:#7c2420;--uic1_8_1r:124,36,32;--uic1_9_1:#883422;--uic1_9_1r:136,52,34;--uic1_9_2:#9d281e;--uic1_10_1:#a13e33;--uic1_10_2:#b12c26;--uic1_10_2r:177,44,38;--uic1_11_1:#ae513b;--uic1_11_2:#bf3e30;--uic1_12_2:#d5433c;--uic1_12_2r:213,67,60;--uic1_13_2:#e55750;--uic1_13_2r:229,87,80;--uic1_14_1:#ea7f70;--uic1_14_2:#f5706a;--uic1_14_2r:245,112,106;--uic1_15_1:#f89082;--uic1_15_1r:248,144,130;--uic1_15_2:#f88067;--uic1_16_1:#f8a39f;--uic1_16_1r:248,163,159;--uic1_17_1:#fbb5ae;--uic1_18_0:#fccac3;--uic2_6_0:#41240c;--uic2_6_0r:65,36,12;--uic2_7_0:#5a3319;--uic2_8_0:#5a3b21;--uic2_8_1:#713d1a;--uic2_9_0:#694b28;--uic2_9_1:#814816;--uic2_10_0:#87603d;--uic2_10_1:#86531c;--uic2_10_1r:134,83,28;--uic2_11_1:#a55e20;--uic2_11_1r:165,94,32;--uic2_12_1:#b57135;--uic2_13_1:#c37d37;--uic2_14_1:#d78b4a;--uic2_14_1r:215,139,74;--uic2_14_2:#f47d33;--uic2_14_2r:244,125,51;--uic2_15_1:#ee9e51;--uic2_15_1r:238,158,81;--uic2_15_2:#f0a035;--uic2_15_2r:240,160,53;--uic2_16_1:#f6aa60;--uic2_16_1r:246,170,96;--uic2_16_2:#f9a331;--uic2_16_2r:249,163,49;--uic2_17_0:#ebcaa5;--uic2_17_1:#f8b984;--uic2_18_0:#fbd8af;--uic3_6_0:#392a06;--uic3_7_0:#45320f;--uic3_7_0r:69,50,15;--uic3_8_0:#5a4722;--uic3_9_0:#6a572d;--uic3_9_1:#735316;--uic3_10_0:#785c30;--uic3_10_1:#7a5d1b;--uic3_11_0:#896c40;--uic3_11_1:#936b22;--uic3_12_1:#9e7c32;--uic3_13_1:#b38937;--uic3_13_1r:179,137,55;--uic3_14_0:#b6a37e;--uic3_14_1:#c5993b;--uic3_15_0:#bda97c;--uic3_15_1:#d4a546;--uic3_15_1r:212,165,70;--uic3_16_0:#d4c08f;--uic3_16_1:#ebb550;--uic3_16_1r:235,181,80;--uic3_16_2:#e7b435;--uic3_16_2r:231,180,53;--uic3_17_0:#d7c79e;--uic3_17_1:#eec65e;--uic3_17_1r:238,198,94;--uic3_17_2:#f6c442;--uic3_17_2r:246,196,66;--uic3_18_0:#f5e0b4;--uic3_18_0r:245,224,180;--uic3_18_1:#fadd84;--uic3_18_1r:250,221,132;--uic3_18_2:#fbd857;--uic3_18_2r:251,216,87;--uic3_19_0:#fef4c3;--uic3_19_0r:254,244,195;--uic3_19_1:#fdeaae;--uic3_19_1r:253,234,174;--uic3_19_2:#fdec4c;--uic4_9_1:#456125;--uic4_10_1:#4f6a30;--uic4_11_1:#537b20;--uic4_12_1:#619338;--uic4_13_2:#69a229;--uic4_14_2:#82b448;--uic4_15_1:#92c264;--uic4_15_2:#89ca37;--uic4_15_2r:137,202,55;--uic4_16_1:#a3d166;--uic4_16_1r:163,209,102;--uic4_16_2:#9ed166;--uic4_16_2r:158,209,102;--uic4_17_2:#ade253;--uic4_18_1:#c6e996;--uic4_19_1:#dbf8a5;--uic4_19_2:#fdf142;--uic4_19_2r:253,241,66;--uic5_5_0:#0a2d18;--uic5_6_0:#173a21;--uic5_7_0:#20482f;--uic5_8_0:#29553c;--uic5_8_0r:41,85,60;--uic5_8_1:#1f5731;--uic5_9_0:#306145;--uic5_9_1:#25643c;--uic5_9_1r:37,100,60;--uic5_10_1:#2b7543;--uic5_10_1r:43,117,67;--uic5_11_1:#298045;--uic5_11_1r:41,128,69;--uic5_12_1:#339560;--uic5_12_1r:51,149,96;--uic5_13_1:#3ca165;--uic5_13_1r:60,161,101;--uic5_13_2:#31a251;--uic5_13_2r:49,162,81;--uic5_14_1:#4dbc81;--uic5_14_1r:77,188,129;--uic5_14_2:#3ec266;--uic5_14_2r:62,194,102;--uic5_15_1:#4ec58a;--uic5_15_1r:78,197,138;--uic5_15_2:#4fcd83;--uic5_15_2r:79,205,131;--uic5_16_1:#6dd39f;--uic5_16_2:#5cdb86;--uic5_16_2r:92,219,134;--uic5_17_1:#8ae5ad;--uic5_17_1r:138,229,173;--uic5_17_2:#41f2a5;--uic5_18_0:#c2efd7;--uic5_18_1:#94eebc;--uic5_18_2:#57fc84;--uic5_18_2r:87,252,132;--uic5_19_1:#bff7d2;--uic6_10_1:#207464;--uic6_12_1:#2d8c80;--uic6_14_1:#38b5a8;--uic6_16_1:#55d2cb;--uic6_16_1r:85,210,203;--uic6_17_1:#72e7d5;--uic6_17_1r:114,231,213;--uic6_18_1:#47fcf7;--uic7_10_1:#22738d;--uic7_10_1r:34,115,141;--uic7_11_0:#397676;--uic7_11_1:#227983;--uic7_12_1:#288e94;--uic7_14_1:#52b2b9;--uic7_16_1:#55d3e0;--uic7_16_1r:85,211,224;--uic7_17_1:#5fe5f8;--uic7_17_1r:95,229,248;--uic7_18_0:#acf2fa;--uic7_18_0r:172,242,250;--uic8_6_0:#18304b;--uic8_8_0:#234c66;--uic8_8_1:#244d71;--uic8_9_1:#215c8e;--uic8_10_1:#1a699c;--uic8_10_1r:26,105,156;--uic8_11_1:#1f71a5;--uic8_12_1:#2f82c8;--uic8_13_1:#5b97d1;--uic8_13_1r:91,151,209;--uic8_14_1:#63a6f0;--uic8_14_1r:99,166,240;--uic8_14_2:#58a1f7;--uic8_15_1:#55bbef;--uic8_15_1r:85,187,239;--uic8_16_1:#8ac6f8;--uic8_16_1r:138,198,248;--uic8_17_1:#8bd2f8;--uic8_17_1r:139,210,248;--uic9_4_0:#0d112e;--uic9_5_0:#112241;--uic9_5_0r:17,34,65;--uic9_5_1:#1e1c48;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d56;--uic9_6_1r:34,45,86;--uic9_7_0:#293b5a;--uic9_7_1:#293c68;--uic9_7_2:#1d179d;--uic9_8_0:#37486b;--uic9_8_1:#28437a;--uic9_8_2:#283a9d;--uic9_9_0:#3b4f72;--uic9_9_1:#1150a1;--uic9_9_2:#2c4eb1;--uic9_10_1:#365bb0;--uic9_10_2:#2752ce;--uic9_10_2r:39,82,206;--uic9_11_2:#3368db;--uic9_11_2r:51,104,219;--uic9_12_1:#4483d4;--uic9_12_1r:68,131,212;--uic9_12_2:#4f7dea;--uic9_12_2r:79,125,234;--uic9_13_1:#608ee5;--uic9_13_1r:96,142,229;--uic9_13_2:#578ff3;--uic9_13_2r:87,143,243;--uic9_14_1:#6a9aeb;--uic9_14_1r:106,154,235;--uic9_15_1:#87b4f7;--uic9_15_1r:135,180,247;--uic9_16_1:#99bbf7;--uic9_17_0:#c8d2fa;--uic9_17_0r:200,210,250;--uic10_4_0:#1b1030;--uic10_4_1:#1c0d3a;--uic10_5_0:#28193b;--uic10_5_1:#261342;--uic10_6_1:#361d58;--uic10_7_1:#3a2c67;--uic10_8_1:#592e81;--uic10_8_2:#4b248e;--uic10_9_2:#5a3fac;--uic10_10_1:#6a519d;--uic10_10_2:#7437c3;--uic10_11_2:#7b45e1;--uic10_11_2r:123,69,225;--uic10_12_2:#8061f1;--uic10_12_2r:128,97,241;--uic10_13_1:#ae7dd0;--uic10_13_2:#a067ee;--uic10_13_2r:160,103,238;--uic10_14_1:#a68ef2;--uic10_14_1r:166,142,242;--uic10_14_2:#bc85f6;--uic10_14_2r:188,133,246;--uic10_15_1:#bba0f4;--uic10_15_1r:187,160,244;--uic10_15_2:#b38ff7;--uic10_15_2r:179,143,247;--uic10_16_1:#c3b3f8;--uic10_16_1r:195,179,248;--uic10_17_1:#d7b6fa;--uic10_18_0:#d9d1fc;--uic11_8_1:#683376;--uic11_9_2:#78328e;--uic11_10_2:#9d2ba9;--uic11_13_2:#ee3ccd;--uic11_13_2r:238,60,205;--uic11_14_2:#de6ae1;--uic11_14_2r:222,106,225;--uic11_15_1:#d09be1;--uic11_15_2:#e780ee;--uic11_15_2r:231,128,238;--uic11_17_1:#edaef7;--uic11_17_1r:237,174,247;--uic11_18_0:#f3d1fb;--uic11_18_0r:243,209,251;--uin4:#010101;--uin5:#020302;--uin5r:2,3,2;--uin6:#040504;--uin6r:4,5,4;--uin7:#070a07;--uin7r:7,10,7;--uin8:#111511;--uin8r:17,21,17;--uin9:#171d17;--uin9r:23,29,23;--uin10:#1f261f;--uin10r:31,38,31;--uin11:#273027;--uin12:#2e372e;--uin12r:46,55,46;--uin13:#343d34;--uin13r:52,61,52;--uin14:#3b453b;--uin14r:59,69,59;--uin15:#424c42;--uin15r:66,76,66;--uin16:#485248;--uin16r:72,82,72;--uin17:#525d52;--uin18:#586358;--uin19:#5e695e;--uin20:#677267;--uin21:#6f7a6f;--uin22:#788478;--uin22r:120,132,120;--uin23:#7d887d;--uin23r:125,136,125;--uin24:#869286;--uin24r:134,146,134;--uin25:#8f9b8f;--uin25r:143,155,143;--uin26:#99a599;--uin27:#9faa9f;--uin27r:159,170,159;--uin28:#acb8ac;--uin28r:172,184,172;--uin29:#b1bcb1;--uin29r:177,188,177;--uin30:#b8c3b8;--uin31:#c0cac0;--uin32:#c8d1c8;--uin33:#cdd6cd;--uin34:#d6ddd6;--uin35:#dbe2db;--uin35r:219,226,219;--uin36:#e4eae4;--uin36r:228,234,228;--uin37:#ebf0eb;--uin37r:235,240,235;--uin38:#f1f5f1;--uin38r:241,245,241;--uin39:#f8faf8;--uin39r:248,250,248;--uin40:#fefefe;--uin40r:254,254,254}
+html[data-uiskin="gemini-dugout"][data-theme="black"] body:not(#uisk){--bg:#050705;--bg2:#0b0e0b;--panel:#111511;--soft:#191f19;--line:#293229;--faint:#899589;--muted:#b6c1b6;--ink:#f3f7f3;--hair:rgba(255,255,255,.06);--win:#2f8f56;--draw:#7c887c;--loss:#de6656;--ok:#4fbd83;--warn:#ecb44f;--bad:#de6656;--acc:#a3e635;--acc-rgb:163,230,53;--on-acc:#14100a}
+html[data-uiskin="gemini-dugout"][data-theme="light"]{--uic0_5_0:#381119;--uic0_6_1:#581522;--uic0_8_1:#762c44;--uic0_9_2:#98234e;--uic0_10_2:#b8295e;--uic0_12_2:#d43778;--uic0_13_2:#ea4d98;--uic0_13_2r:234,77,152;--uic0_14_2:#f65fa2;--uic0_14_2r:246,95,162;--uic0_15_2:#ee78b5;--uic0_15_2r:238,120,181;--uic0_16_1:#f89db8;--uic0_17_0:#fcc3d6;--uic0_17_1:#fbb1ca;--uic0_18_0:#fcc6dc;--uic1_5_0:#381109;--uic1_5_1:#3f0d0a;--uic1_6_1:#571411;--uic1_7_1:#6a1d1c;--uic1_8_1:#7c2420;--uic1_8_1r:124,36,32;--uic1_9_1:#883422;--uic1_9_1r:136,52,34;--uic1_9_2:#9d281e;--uic1_10_1:#a13e33;--uic1_10_2:#b12c26;--uic1_10_2r:177,44,38;--uic1_11_1:#ae513b;--uic1_11_2:#bf3e30;--uic1_12_2:#d5433c;--uic1_12_2r:213,67,60;--uic1_13_2:#e55750;--uic1_13_2r:229,87,80;--uic1_14_1:#ea7f70;--uic1_14_2:#f5706a;--uic1_14_2r:245,112,106;--uic1_15_1:#f89082;--uic1_15_1r:248,144,130;--uic1_15_2:#f88067;--uic1_16_1:#f8a39f;--uic1_16_1r:248,163,159;--uic1_17_1:#fbb5ae;--uic1_18_0:#fccac3;--uic2_6_0:#41240c;--uic2_6_0r:65,36,12;--uic2_7_0:#5a3319;--uic2_8_0:#5a3b21;--uic2_8_1:#713d1a;--uic2_9_0:#694b28;--uic2_9_1:#814816;--uic2_10_0:#87603d;--uic2_10_1:#86531c;--uic2_10_1r:134,83,28;--uic2_11_1:#a55e20;--uic2_11_1r:165,94,32;--uic2_12_1:#b57135;--uic2_13_1:#c37d37;--uic2_14_1:#d78b4a;--uic2_14_1r:215,139,74;--uic2_14_2:#f47d33;--uic2_14_2r:244,125,51;--uic2_15_1:#ee9e51;--uic2_15_1r:238,158,81;--uic2_15_2:#f0a035;--uic2_15_2r:240,160,53;--uic2_16_1:#f6aa60;--uic2_16_1r:246,170,96;--uic2_16_2:#f9a331;--uic2_16_2r:249,163,49;--uic2_17_0:#ebcaa5;--uic2_17_1:#f8b984;--uic2_18_0:#fbd8af;--uic3_6_0:#392a06;--uic3_7_0:#45320f;--uic3_7_0r:69,50,15;--uic3_8_0:#5a4722;--uic3_9_0:#6a572d;--uic3_9_1:#735316;--uic3_10_0:#785c30;--uic3_10_1:#7a5d1b;--uic3_11_0:#896c40;--uic3_11_1:#936b22;--uic3_12_1:#9e7c32;--uic3_13_1:#b38937;--uic3_13_1r:179,137,55;--uic3_14_0:#b6a37e;--uic3_14_1:#c5993b;--uic3_15_0:#bda97c;--uic3_15_1:#d4a546;--uic3_15_1r:212,165,70;--uic3_16_0:#d4c08f;--uic3_16_1:#ebb550;--uic3_16_1r:235,181,80;--uic3_16_2:#e7b435;--uic3_16_2r:231,180,53;--uic3_17_0:#d7c79e;--uic3_17_1:#eec65e;--uic3_17_1r:238,198,94;--uic3_17_2:#f6c442;--uic3_17_2r:246,196,66;--uic3_18_0:#f5e0b4;--uic3_18_0r:245,224,180;--uic3_18_1:#fadd84;--uic3_18_1r:250,221,132;--uic3_18_2:#fbd857;--uic3_18_2r:251,216,87;--uic3_19_0:#fef4c3;--uic3_19_0r:254,244,195;--uic3_19_1:#fdeaae;--uic3_19_1r:253,234,174;--uic3_19_2:#fdec4c;--uic4_9_1:#456125;--uic4_10_1:#4f6a30;--uic4_11_1:#537b20;--uic4_12_1:#619338;--uic4_13_2:#69a229;--uic4_14_2:#82b448;--uic4_15_1:#92c264;--uic4_15_2:#89ca37;--uic4_15_2r:137,202,55;--uic4_16_1:#a3d166;--uic4_16_1r:163,209,102;--uic4_16_2:#9ed166;--uic4_16_2r:158,209,102;--uic4_17_2:#ade253;--uic4_18_1:#c6e996;--uic4_19_1:#dbf8a5;--uic4_19_2:#fdf142;--uic4_19_2r:253,241,66;--uic5_5_0:#0a2d18;--uic5_6_0:#173a21;--uic5_7_0:#20482f;--uic5_8_0:#29553c;--uic5_8_0r:41,85,60;--uic5_8_1:#1f5731;--uic5_9_0:#306145;--uic5_9_1:#25643c;--uic5_9_1r:37,100,60;--uic5_10_1:#2b7543;--uic5_10_1r:43,117,67;--uic5_11_1:#298045;--uic5_11_1r:41,128,69;--uic5_12_1:#339560;--uic5_12_1r:51,149,96;--uic5_13_1:#3ca165;--uic5_13_1r:60,161,101;--uic5_13_2:#31a251;--uic5_13_2r:49,162,81;--uic5_14_1:#4dbc81;--uic5_14_1r:77,188,129;--uic5_14_2:#3ec266;--uic5_14_2r:62,194,102;--uic5_15_1:#4ec58a;--uic5_15_1r:78,197,138;--uic5_15_2:#4fcd83;--uic5_15_2r:79,205,131;--uic5_16_1:#6dd39f;--uic5_16_2:#5cdb86;--uic5_16_2r:92,219,134;--uic5_17_1:#8ae5ad;--uic5_17_1r:138,229,173;--uic5_17_2:#41f2a5;--uic5_18_0:#c2efd7;--uic5_18_1:#94eebc;--uic5_18_2:#57fc84;--uic5_18_2r:87,252,132;--uic5_19_1:#bff7d2;--uic6_10_1:#207464;--uic6_12_1:#2d8c80;--uic6_14_1:#38b5a8;--uic6_16_1:#55d2cb;--uic6_16_1r:85,210,203;--uic6_17_1:#72e7d5;--uic6_17_1r:114,231,213;--uic6_18_1:#47fcf7;--uic7_10_1:#22738d;--uic7_10_1r:34,115,141;--uic7_11_0:#397676;--uic7_11_1:#227983;--uic7_12_1:#288e94;--uic7_14_1:#52b2b9;--uic7_16_1:#55d3e0;--uic7_16_1r:85,211,224;--uic7_17_1:#5fe5f8;--uic7_17_1r:95,229,248;--uic7_18_0:#acf2fa;--uic7_18_0r:172,242,250;--uic8_6_0:#18304b;--uic8_8_0:#234c66;--uic8_8_1:#244d71;--uic8_9_1:#215c8e;--uic8_10_1:#1a699c;--uic8_10_1r:26,105,156;--uic8_11_1:#1f71a5;--uic8_12_1:#2f82c8;--uic8_13_1:#5b97d1;--uic8_13_1r:91,151,209;--uic8_14_1:#63a6f0;--uic8_14_1r:99,166,240;--uic8_14_2:#58a1f7;--uic8_15_1:#55bbef;--uic8_15_1r:85,187,239;--uic8_16_1:#8ac6f8;--uic8_16_1r:138,198,248;--uic8_17_1:#8bd2f8;--uic8_17_1r:139,210,248;--uic9_4_0:#0d112e;--uic9_5_0:#112241;--uic9_5_0r:17,34,65;--uic9_5_1:#1e1c48;--uic9_6_0:#1c2b4b;--uic9_6_1:#222d56;--uic9_6_1r:34,45,86;--uic9_7_0:#293b5a;--uic9_7_1:#293c68;--uic9_7_2:#1d179d;--uic9_8_0:#37486b;--uic9_8_1:#28437a;--uic9_8_2:#283a9d;--uic9_9_0:#3b4f72;--uic9_9_1:#1150a1;--uic9_9_2:#2c4eb1;--uic9_10_1:#365bb0;--uic9_10_2:#2752ce;--uic9_10_2r:39,82,206;--uic9_11_2:#3368db;--uic9_11_2r:51,104,219;--uic9_12_1:#4483d4;--uic9_12_1r:68,131,212;--uic9_12_2:#4f7dea;--uic9_12_2r:79,125,234;--uic9_13_1:#608ee5;--uic9_13_1r:96,142,229;--uic9_13_2:#578ff3;--uic9_13_2r:87,143,243;--uic9_14_1:#6a9aeb;--uic9_14_1r:106,154,235;--uic9_15_1:#87b4f7;--uic9_15_1r:135,180,247;--uic9_16_1:#99bbf7;--uic9_17_0:#c8d2fa;--uic9_17_0r:200,210,250;--uic10_4_0:#1b1030;--uic10_4_1:#1c0d3a;--uic10_5_0:#28193b;--uic10_5_1:#261342;--uic10_6_1:#361d58;--uic10_7_1:#3a2c67;--uic10_8_1:#592e81;--uic10_8_2:#4b248e;--uic10_9_2:#5a3fac;--uic10_10_1:#6a519d;--uic10_10_2:#7437c3;--uic10_11_2:#7b45e1;--uic10_11_2r:123,69,225;--uic10_12_2:#8061f1;--uic10_12_2r:128,97,241;--uic10_13_1:#ae7dd0;--uic10_13_2:#a067ee;--uic10_13_2r:160,103,238;--uic10_14_1:#a68ef2;--uic10_14_1r:166,142,242;--uic10_14_2:#bc85f6;--uic10_14_2r:188,133,246;--uic10_15_1:#bba0f4;--uic10_15_1r:187,160,244;--uic10_15_2:#b38ff7;--uic10_15_2r:179,143,247;--uic10_16_1:#c3b3f8;--uic10_16_1r:195,179,248;--uic10_17_1:#d7b6fa;--uic10_18_0:#d9d1fc;--uic11_8_1:#683376;--uic11_9_2:#78328e;--uic11_10_2:#9d2ba9;--uic11_13_2:#ee3ccd;--uic11_13_2r:238,60,205;--uic11_14_2:#de6ae1;--uic11_14_2r:222,106,225;--uic11_15_1:#d09be1;--uic11_15_2:#e780ee;--uic11_15_2r:231,128,238;--uic11_17_1:#edaef7;--uic11_17_1r:237,174,247;--uic11_18_0:#f3d1fb;--uic11_18_0r:243,209,251;--uin4:#070c07;--uin5:#0a0f0a;--uin5r:10,15,10;--uin6:#0c120c;--uin6r:12,18,12;--uin7:#0e140e;--uin7r:14,20,14;--uin8:#101710;--uin8r:16,23,16;--uin9:#131a13;--uin9r:19,26,19;--uin10:#161f16;--uin10r:22,31,22;--uin11:#1a231a;--uin12:#1d271d;--uin12r:29,39,29;--uin13:#202b20;--uin13r:32,43,32;--uin14:#242f24;--uin14r:36,47,36;--uin15:#273327;--uin15r:39,51,39;--uin16:#2a372a;--uin16r:42,55,42;--uin17:#303d30;--uin18:#344234;--uin19:#384638;--uin20:#3f4e3f;--uin21:#455345;--uin22:#4c5b4c;--uin22r:76,91,76;--uin23:#505f50;--uin23r:80,95,80;--uin24:#596859;--uin24r:89,104,89;--uin25:#637263;--uin25r:99,114,99;--uin26:#6e7c6e;--uin27:#738273;--uin27r:115,130,115;--uin28:#818f81;--uin28r:129,143,129;--uin29:#869486;--uin29r:134,148,134;--uin30:#8e9c8e;--uin31:#98a698;--uin32:#a4b1a4;--uin33:#abb8ab;--uin34:#b7c4b7;--uin35:#becabe;--uin35r:190,202,190;--uin36:#cdd7cd;--uin36r:205,215,205;--uin37:#dbe3db;--uin37r:219,227,219;--uin38:#e9eee9;--uin38r:233,238,233;--uin39:#f5f7f5;--uin39r:245,247,245;--uin40:#fdfefd;--uin40r:253,254,253}
+html[data-uiskin="gemini-dugout"][data-theme="light"] body:not(#uisk){--bg:#eef2ee;--bg2:#e4eae4;--panel:#ffffff;--soft:#f3f6f3;--line:#c6d2c6;--faint:#4d5c4d;--muted:#303e30;--ink:#111811;--hair:rgba(15,23,42,.08);--win:#267e42;--draw:#505f50;--loss:#ba4133;--ok:#267e42;--warn:#9d641e;--bad:#ba4133;--acc:#4d7c0f;--acc-rgb:77,124,15;--on-acc:#ffffff;--acc-t:#4d7c0f}
+html[data-uiskin="gemini-dugout"] body:not(#uisk){--r:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6:not(#uisk){--r:3.9px}
+html[data-uiskin="gemini-dugout"] :is(.num,.kpi b,.kpi strong,td.num):not(:is(.ycard,.pp,.paper,.sbx,.np,.gw,[class*="ysk"],.bx,.sk,.yc,.rc,.tier,.rar,.mtc-sb) *){font-family:"Bahnschrift","Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif}
+/* 모서리 · 간격 (layout.radius 0.65 · density 0.97) */
+html[data-uiskin="gemini-dugout"] .ghost{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .banner button{padding:6.8px 13.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .grid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .card{padding:15.5px 17.5px}
+html[data-uiskin="gemini-dugout"] .card h3{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .card h3::before{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .kpis{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .kpi{padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"] .form b{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .stack{gap:13.6px}
+html[data-uiskin="gemini-dugout"] th,
+html[data-uiskin="gemini-dugout"] td{padding:6.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .zlegend i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .game{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .score{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ha{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cup{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sides{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .side{padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"] .side .g{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .ladder i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .seg{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .seg button{padding:6.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .search{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .tag{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .rt{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .rt.big{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ovr{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .bar > i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cat{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .badges{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .badge{padding:11.6px 13.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .badge .first{padding:1px 5.8px;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .near > div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .overlay-card{padding:29.1px 27.2px;border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .pv-side{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .odds{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .obar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .meet{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .outlook .big{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .zb span i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .dist i{border-radius:2px 2px 0 0}
+html[data-uiskin="gemini-dugout"] table.predict td{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .pgrid{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .pgrid i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .lrow{gap:7.8px;padding:4.8px 0}
+html[data-uiskin="gemini-dugout"] .lrow .player{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .lrow.me{border-radius:3.9px;padding-left:3.9px;padding-right:3.9px}
+html[data-uiskin="gemini-dugout"] .drawer-card{padding:21.3px 21.3px 29.1px}
+html[data-uiskin="gemini-dugout"] .pd-legend i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .pd-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .pd-grid > div{padding:8.7px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .deal{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .agerow{gap:3.9px 11.6px;padding:5.8px 0}
+html[data-uiskin="gemini-dugout"] .agebar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .agebar i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .chip{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .wrow{gap:9.7px;padding:3.9px 0}
+html[data-uiskin="gemini-dugout"] .wrow .player{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .tb{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .award{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .fxr{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .tgr{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .kpi strong .rt{padding:1.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .ltable table td{padding:5.8px 5.8px}
+html[data-uiskin="gemini-dugout"] .nx-tag{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .fb{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .lead .lrow{gap:11.6px;padding:8.7px 0}
+html[data-uiskin="gemini-dugout"] .pitch-cols .leaders.l3{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .seg.small button{padding:4.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .kpi strong .rt{padding:1.9px 11.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .prb{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .prb i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .predw td.rk{padding:7.8px 5.8px}
+html[data-uiskin="gemini-dugout"] .predw td .team{padding:7.8px 5.8px}
+html[data-uiskin="gemini-dugout"] .insights li{gap:7.8px;padding:7.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cb i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .motm-main{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .motm-side{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .mtl-i{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lp-row{gap:9.7px;padding:7.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lp-rank{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .toast{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .mini-big > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mini-table,
+html[data-uiskin="gemini-dugout"] .mini-next,
+html[data-uiskin="gemini-dugout"] .mini-last,
+html[data-uiskin="gemini-dugout"] .mini-pred{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ghost.tiny{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] aside.side{padding:15.5px 11.6px}
+html[data-uiskin="gemini-dugout"] aside.side .modes{gap:7.8px}
+html[data-uiskin="gemini-dugout"] aside.side .mode{padding:11.6px 13.6px}
+html[data-uiskin="gemini-dugout"] aside.side .subs{gap:1.9px;padding:13.6px 0 0}
+html[data-uiskin="gemini-dugout"] aside.side .sub{gap:10.7px;padding:9.7px 11.6px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] aside.side .sub kbd{border-radius:3.2px;padding:0 4.8px}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] aside.side{padding:11.6px 7.8px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] aside.side .mode{padding:11.6px 5.8px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] aside.side .sub{padding:10.7px 5.8px}}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] aside.side .soundbtn{padding:5.8px 0}}
+html[data-uiskin="gemini-dugout"] .cupgrid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .cg-rows{padding:3.9px 15.5px}
+html[data-uiskin="gemini-dugout"] .cg-rows > div{gap:9.7px;padding:6.8px 0}
+html[data-uiskin="gemini-dugout"] .cg-g{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cb-card{padding:33px 29.1px 21.3px;border-radius:13px}
+html[data-uiskin="gemini-dugout"] .af{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .af b i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .moneycard .mc-row{gap:1.9px 11.6px;padding:7.8px 0}
+html[data-uiskin="gemini-dugout"] .moneycard .mc-row:first-of-type{padding-top:1.9px}
+html[data-uiskin="gemini-dugout"] .mc-row > span{padding-top:1.9px}
+html[data-uiskin="gemini-dugout"] .mc-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .mc-chip{padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .bud-grid{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .bud{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .segs{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .segs button{padding:3.9px 10.7px}
+html[data-uiskin="gemini-dugout"] .mbar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .mbar i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .tl-row{gap:9.7px;padding:7.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .tl-row .player em{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .dc-row{gap:3.9px 9.7px;padding:8.7px 11.6px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .dc-row .player{gap:8.7px}
+html[data-uiskin="gemini-dugout"] .og i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .mr-odd{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lvcard .lv-top{gap:15.5px}
+html[data-uiskin="gemini-dugout"] .lv-badge{border-radius:11.7px}
+html[data-uiskin="gemini-dugout"] .lv-up{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lv-ladder span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ms{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .mile{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mood-gauge .mg-bar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mg-bar i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .posts p{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .conf{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .rv-bar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .rv-g b{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mv{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .stk{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .stk i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .ps-code{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ax-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .wxm{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .bigm div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .shelf{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cups-row{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .soundbtn{padding:5.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sg-gm{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sg-gm .sg-letter{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sg-pick{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sg-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .sg{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sg-grade{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] body.mini .celebrate .cb-card{padding:15.5px}
+html[data-uiskin="gemini-dugout"] .ai-badge{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ai-badge.sm{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ai-head button{padding:8.7px 15.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ainews .ai-piece{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ai-chant{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pq{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .rivalposts div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .nt-add input[type=text]{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .nt-add button{padding:7.8px 13.6px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .nt-when{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .note{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .nt-check{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .nt-btn{padding:1.9px 3.9px}
+html[data-uiskin="gemini-dugout"] .dy-e{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .dy-ic{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-form i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sc-stat{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-tips li{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .ai-row{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .ai-ask{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .ai-ans{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .bf-row{gap:9.7px;padding:6.8px 0}
+html[data-uiskin="gemini-dugout"] .shelf.has-logo .cups-row{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .tr-stat{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .tr-ch{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tr-season{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .tr-year{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cabinet{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .cab-sign{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cab-row{padding-top:29.1px}
+html[data-uiskin="gemini-dugout"] .cab-lights i{border-radius:0 0 5.2px 5.2px}
+html[data-uiskin="gemini-dugout"] .cab-plate{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cab-row.medals{padding-top:13.6px}
+html[data-uiskin="gemini-dugout"] .cab-empty{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ycab-card{padding-bottom:15.5px}
+html[data-uiskin="gemini-dugout"] .ycab-row{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ycab-tag{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ycab-name{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .prow.stagger{gap:106.7px}
+html[data-uiskin="gemini-dugout"] .nx-g{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .prow.stagger{gap:145.5px}
+html[data-uiskin="gemini-dugout"] .cb-card .cb-go{padding:8.7px 17.5px}
+html[data-uiskin="gemini-dugout"] .ygrid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ytile{border-radius:var(--r, 9.1px);padding:13.6px 15.5px;gap:8.7px}
+html[data-uiskin="gemini-dugout"] .yt-arch{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yt-row{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .ychip{padding:1.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .yt-path{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ycohort td,
+html[data-uiskin="gemini-dugout"] .ycohort th,
+html[data-uiskin="gemini-dugout"] .lm-table td,
+html[data-uiskin="gemini-dugout"] .lm-table th{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .lm-cols{gap:15.5px}
+html[data-uiskin="gemini-dugout"] .lm-table .team{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .lm-score.mine{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .prom .pbar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .morale-bar{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .morale-legend i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .issue{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cr-grid{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .cr-grid div{border-radius:6.5px;padding:9.7px 11.6px}
+html[data-uiskin="gemini-dugout"] .sl{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sl-bar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sl-bar i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .osc{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .omk > i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ytabs{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .ytabs button{padding:8.7px 15.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yroom-kpis{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .ykpi{border-radius:7.8px;padding:11.6px 15.5px}
+html[data-uiskin="gemini-dugout"] .yroom-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ytable th{padding:7.8px}
+html[data-uiskin="gemini-dugout"] .ytable td{padding:7.8px}
+html[data-uiskin="gemini-dugout"] .ybadge{padding:2.9px 9.7px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pbar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .yh-open{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .face.huge,
+html[data-uiskin="gemini-dugout"] .initials.huge{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .spitch{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sdot i{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .succ-card{gap:13.6px;border-radius:7.8px;padding:9.7px 13.6px}
+html[data-uiskin="gemini-dugout"] .succ-cmp{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .succ-cmp th,
+html[data-uiskin="gemini-dugout"] .succ-cmp td{padding:6.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .succ-verdict{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .succ-next{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ccards{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ccard{padding:15.5px 11.6px 11.6px;border-radius:10.4px 10.4px 26px 26px;gap:3.9px}
+html[data-uiskin="gemini-dugout"] .cc-face .face.big,
+html[data-uiskin="gemini-dugout"] .cc-face .initials{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .cc-then{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ccard > span{padding-top:3.9px}
+html[data-uiskin="gemini-dugout"] .cc-line{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yl-why-set input{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yl-why-set button,
+html[data-uiskin="gemini-dugout"] .yl-dec button{padding:5.8px 11.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yl-kpis{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .yl-kpis > div{border-radius:5.2px;padding:9.7px 11.6px}
+html[data-uiskin="gemini-dugout"] .yl-checks > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yl-why{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yl-past span{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yr-ms{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .yr-goal{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] button.primary{padding:11.6px 17.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yr-stats > div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ynote{border-radius:11.7px}
+html[data-uiskin="gemini-dugout"] .yn-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .yfocus{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yn-side h4{padding-left:7.8px}
+html[data-uiskin="gemini-dugout"] .yn-side input,
+html[data-uiskin="gemini-dugout"] .yn-side textarea,
+html[data-uiskin="gemini-dugout"] .yn-memo input{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yn-goalset button,
+html[data-uiskin="gemini-dugout"] .yn-memo-add button{padding:6.8px 11.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .hb{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .exmatch{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mini-score{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mini-scores{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mini-result{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mini-youth{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .succ-row{gap:9.7px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sr-bar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .sc-bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .srow.merged{gap:67.9px}
+html[data-uiskin="gemini-dugout"] .lflag{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yr-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .yr-li{gap:3.9px 7.8px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yr-bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .yr-msnote{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .t-top button{border-radius:3.9px;padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .t-res{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yreg-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .yreg{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mh-btn{gap:2.9px}
+html[data-uiskin="gemini-dugout"] .mh-btn button{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mini-line{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mini-hero{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mini-sec{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mrow{gap:7.8px;padding:2.9px 0}
+html[data-uiskin="gemini-dugout"] .rb{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .dy-score{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ik-intro blockquote{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ik-intro .primary,
+html[data-uiskin="gemini-dugout"] .ik-sum-btn{padding:13.6px 27.2px}
+html[data-uiskin="gemini-dugout"] .ik-grid{gap:15.5px}
+html[data-uiskin="gemini-dugout"] .ik-back,
+html[data-uiskin="gemini-dugout"] .ik-front{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .ik-face .face,
+html[data-uiskin="gemini-dugout"] .ik-face .initials{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ik-summary{border-radius:11.7px}
+html[data-uiskin="gemini-dugout"] .ik-stats > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ik-best{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ik-best .face,
+html[data-uiskin="gemini-dugout"] .ik-best .initials{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ik-form input{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sok-v{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sok-warn{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .diag-box{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .diag-x{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .diag-steps li{padding:13.6px 13.6px 13.6px 50.4px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .diag-go{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .diag-note code{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cb-row{gap:9.7px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-row{gap:11.6px;padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .tw-g,
+html[data-uiskin="gemini-dugout"] .tw-big{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-box{border-radius:11.7px}
+html[data-uiskin="gemini-dugout"] .tw-x{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .tw-big{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .tw-kpis{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .tw-kpis > div{padding:9.7px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-mood{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-deal{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .tw-bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .tw-bar i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .tw-later{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .tw-chip{padding:3.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .ch-pick{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ch-ic{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rw-box{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .rw-chart{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .rw-two > div{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rw-nav button{padding:7.8px 15.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .rw-dots i.on{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .tw-hero{border-radius:11.7px 11.7px 0 0}
+html[data-uiskin="gemini-dugout"] .tw-meter{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .tw-spot{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .tw-cols{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .tw-feed{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .tw-post{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-vote button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .sum-card{padding:25.2px 23.3px 19.4px;border-radius:14.3px}
+html[data-uiskin="gemini-dugout"] .sum-kpis{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .sum-kpis > div{padding:9.7px 5.8px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sum-deal{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .rw-bars i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .rw-auto{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .rw-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .rw-grid > div{padding:17.5px 7.8px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rw-top3 > div{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rw-quotes > div{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sum-card .cb-x{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sum-card .cb-kicker{padding:2.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .pg-call{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pg-table > div{gap:7.8px;padding:5.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .bm-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .bm-grid > div{padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sns-me{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sns-me button{padding:5.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .sns-post{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .al-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .al-photo{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mu-xi{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mu-leg > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mu-leg i{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .book .bk-tabs{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .book .bk-tabs button{padding:5.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .book .bk-nav button{padding:6.8px 13.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sr-pick{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sr-hero{border-radius:11.7px}
+html[data-uiskin="gemini-dugout"] .sr-final > div{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sr-nums > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sr-pitch{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .sr-award{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sr-match{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sr-chart{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sr-tw > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sr-studio > div,
+html[data-uiskin="gemini-dugout"] .sr-fans > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sr-kid{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .srv .book .bk-tabs button{padding:6.8px 15.5px}
+html[data-uiskin="gemini-dugout"] .srv-hero{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .srv-final > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .srv-grid1{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .srv-grid2{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .srv-c{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .srv-aw{border-radius:7.2px}
+html[data-uiskin="gemini-dugout"] .srv-nums > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .srv-chart{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .srv-m{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .col-pull{border-radius:0 6.5px 6.5px 0}
+html[data-uiskin="gemini-dugout"] .col-counter{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .col-grades > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .srv-tw > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .srv-say > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mu-xi > div.mu-pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cd-nwrow{gap:9.7px;padding:3.9px 1.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .cd-set-g{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cd-stp{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cd-grid{gap:13.6px 7.8px}
+html[data-uiskin="gemini-dugout"] .cd-prow{gap:11.6px;padding:9.7px 0}
+html[data-uiskin="gemini-dugout"] .cd-pcards{gap:7.8px;padding:3.9px 1.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .cd-dx{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .pack-box{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .pack-row{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .fv-block{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .fv-opt{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .fv-bar > div{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .fv-bar > div i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .fv-hist > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cd-pack{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .fv-rank > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .tw-week{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pc-block{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .pc-q p i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pc-opts button{gap:1.9px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pc-ans{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pc-news{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sh-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .sh-tile{gap:2.9px;padding:9.7px 5.8px 7.8px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sh-row{gap:9.7px;padding:7.8px 9.7px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sh-row b i{padding:1.9px 6.8px}
+html[data-uiskin="gemini-dugout"] .ns-row{gap:9.7px;padding:7.8px 9.7px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] :focus-visible{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] ::-webkit-scrollbar-thumb{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] aside.side .sub{padding:7.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .side-tools{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .side-tools .soundbtn{padding:6.8px 7.8px}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] .side-tools .soundbtn{padding:5.8px 0}}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] aside.side .sub{padding:9.7px 5.8px}}
+html[data-uiskin="gemini-dugout"] .pb-row{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .pb-bar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .pb-bar i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .rt-trend{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ml-row{gap:7.8px;padding:4.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .pt-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .pt-chips > div{padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ptable td{padding:3.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .ptable td i{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .ptable .pt-bar div{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .ptable .pt-bar i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .ns-themes button{gap:3.9px;padding:9.7px 7.8px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ns-themes i{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .dk-row{gap:11.6px;padding:9.7px 0}
+html[data-uiskin="gemini-dugout"] .dk-wage{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .dk-legend i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .td-todo > div{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .td-chip{padding:4.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .h2h-f b{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .h2h td i.g{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .h2h td i.b{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .mn-row{gap:7.8px;padding:3.9px 5.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mn-last i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .dk-cal-m{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .wn-it{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wn-it i{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .preview.compact .pv-side{column-gap:9.7px}
+html[data-uiskin="gemini-dugout"] .now-side{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ach-rec .ar-lv{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ar-row{gap:11.6px;padding:8.7px 1.9px}
+html[data-uiskin="gemini-dugout"] .aibox.slim .ai-head button{padding:6.8px 13.6px}
+html[data-uiskin="gemini-dugout"] .dk-agesay{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .nx-sc{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .preview.mid .pv-side{column-gap:9.7px}
+html[data-uiskin="gemini-dugout"] .cols.predtop table.predict td,
+html[data-uiskin="gemini-dugout"] .cols.predtop table.predict th{padding:4.8px 5.8px}
+html[data-uiskin="gemini-dugout"] .kpis.k7{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .kpis.k7 .kpi{padding-left:13.6px;padding-right:11.6px}
+html[data-uiskin="gemini-dugout"] .kpis.k7 .form{gap:2.9px}
+html[data-uiskin="gemini-dugout"] .tw-side{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .tw-heat i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .tw-lines > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .wn-grid{gap:11.6px;padding:17.5px 19.4px 0}
+html[data-uiskin="gemini-dugout"] .wn-card{padding:0 0 9.7px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr span{padding:2.9px 0 1.9px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .tw-heat em.rtt{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .dy-chips{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .dy-chips span{padding:1.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .ds-row{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .ds-bar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ds-big > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .bmcard.slim{gap:15.5px;padding:13.6px 17.5px}
+html[data-uiskin="gemini-dugout"] .bmcard.slim .bm-head{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .bmcard.slim .bm-grid > div{padding:7.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .bf-row{padding:7.8px 0 7.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .ds-row{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .cd-legend{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .dk-agebar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .dk-suc{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .dk-miss{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .tw-heat .hn small{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .ns-fonts button{padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ns-fcustom input{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mr-rev .g{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .wn-dpic{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .wn-dtxt li{padding:7.8px 9.7px 7.8px 27.2px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .lvpill i{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lvpill u{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .ns-tsec{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mn-row{gap:7.8px;padding:4.8px 7.8px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mn-mv button,
+html[data-uiskin="gemini-dugout"] .mn-eye{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mn-row input{padding:5.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mn-row input.mn-ic{padding:5.8px 1.9px}
+html[data-uiskin="gemini-dugout"] .mn-row kbd{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .rvx-seasons button{padding:6.8px 13.6px}
+html[data-uiskin="gemini-dugout"] .rvx-hero{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .rvx-crest.ph{border-radius:18.2px}
+html[data-uiskin="gemini-dugout"] .rvx-kpis{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .rvx-k{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rvx-grid{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .rvx-cards{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .rvx-fx{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .nx-none{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .kpis .kpi-pv{padding:9.7px 13.6px 8.7px;gap:4.8px}
+html[data-uiskin="gemini-dugout"] .kpv-row{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .kpv-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .nx-end{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pitch-card .pitch-cards{padding:5.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .pitch.cardsmode{gap:11.6px;padding:17.5px 7.8px}
+html[data-uiskin="gemini-dugout"] .pvx-box > .card > .sec-head,
+html[data-uiskin="gemini-dugout"] .pvx-box > .card > :first-child{padding-right:44.6px}
+html[data-uiskin="gemini-dugout"] .pitch-side{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ps-cards{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .rvx-mo:first-child{padding-top:1.9px}
+html[data-uiskin="gemini-dugout"] .rvx-g{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .rvx-ev li{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .rvx-todo li{gap:7.8px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .rvx-pr{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .rvx-dp{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .as-t{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .dk-pitch .dk-slot.dk-on .pc-zoom{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .dk-ph{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .dk-opt{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .hl-side{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .hl-cards{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .tg-bar i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .fm-cols{gap:15.5px}
+html[data-uiskin="gemini-dugout"] .fm-row{column-gap:8.7px;padding:5.8px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] #view-now .ltable table td{padding-top:2.9px;padding-bottom:2.9px}
+html[data-uiskin="gemini-dugout"] #view-now .ltable table th{padding-top:3.9px;padding-bottom:3.9px}
+html[data-uiskin="gemini-dugout"] #view-now .ltable .fb{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] #view-now .cols.now3,
+html[data-uiskin="gemini-dugout"] #view-now .now-side,
+html[data-uiskin="gemini-dugout"] #view-now .now-side > .stack,
+html[data-uiskin="gemini-dugout"] #view-now .cols.now3 > .stack{gap:11.6px}
+html[data-uiskin="gemini-dugout"] #view-now .cols.now3 .card{padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"] #view-now .bf-row{padding-top:5.8px;padding-bottom:5.8px}
+html[data-uiskin="gemini-dugout"] .lab-cards{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .lcard{gap:1.9px;padding:17.5px 17.5px 29.1px;border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .lc-rows{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .lc-row{gap:7.8px;padding:5.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .db-row{gap:9.7px;padding:2.9px 5.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lab-pick select,
+html[data-uiskin="gemini-dugout"] .lab-duel select{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ld-row{gap:7.8px;padding:4.8px 0}
+html[data-uiskin="gemini-dugout"] .ld-row > b{padding:3.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .ft-row{gap:7.8px;padding:3.9px 5.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ft-row > span{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .fx-cell{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .lab-popc{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .lab-popc .cb-go{padding:8.7px 15.5px}
+html[data-uiskin="gemini-dugout"] .md-if > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .lab-prob th{padding:3.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .lab-prob td{padding:3.9px 7.8px;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .lab-prob td.l{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .lab-prob tr.mine td.l{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .winbtns button{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yd-col{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .yd-card{column-gap:7.8px;row-gap:1.9px;padding:7.8px 8.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yd-chip{padding:1.9px 6.8px}
+html[data-uiskin="gemini-dugout"] .yd-verd{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yd-form input{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .yd-attrs td,
+html[data-uiskin="gemini-dugout"] .yd-attrs th{padding:4.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .xp-row{gap:9.7px;padding:4.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .xp-bar i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .xp-bar i.up{border-radius:0 3.9px 3.9px 0}
+html[data-uiskin="gemini-dugout"] .xp-bar i.dn{border-radius:3.9px 0 0 3.9px}
+@media (max-width: 760px){html[data-uiskin="gemini-dugout"] .xp-row{gap:5.8px}}
+html[data-uiskin="gemini-dugout"] .lab-row2{gap:11.6px}
+@media (max-width: 1500px){html[data-uiskin="gemini-dugout"] .lab-grid.lab-g3 > .rvx-col:nth-child(3){gap:11.6px}}
+html[data-uiskin="gemini-dugout"] .bf-prom{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .bf-moreb{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ts-c{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .kpis .kpi-fan{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .kpi-fan > span{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .fk-c{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .lab-cards{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .lcard{padding:15.5px 13.6px 27.2px}
+html[data-uiskin="gemini-dugout"] .bf-rows:not(.open) .bf-v{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .today .tg-form b{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr span{padding-bottom:3.9px}
+html[data-uiskin="gemini-dugout"] .hm-n small{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .hm-c{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .hm-a{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .hm-key .hm-c{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .tw-stack{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ga-row{gap:9.7px;padding:4.8px 7.8px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .ga-k{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .pw-row{gap:9.7px;padding:4.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .rc2-row{gap:9.7px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .rc2-row .db-t{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .cupj .cj-run{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cj-s{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .mk-t{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ln-row{gap:9.7px;padding:4.8px 7.8px;border-radius:5.9px}
+@media (min-width: 1151px){html[data-uiskin="gemini-dugout"] aside.side #subs .sub-group{gap:10.7px;padding:8.7px 11.6px;border-radius:5.9px}}
+@media (min-width: 1151px){html[data-uiskin="gemini-dugout"] aside.side #subs .sub{padding-left:29.1px}}
+html[data-uiskin="gemini-dugout"] .sc-ctl select,
+html[data-uiskin="gemini-dugout"] .sc-cmp-pick select{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sc-pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sc-slot{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-slot > i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sc-slot > em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sc-dot{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .sc-row{gap:9.7px;padding:8.7px 5.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sc-notes li{padding:5.8px 9.7px 5.8px 11.6px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sc-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .sc-chip{padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .sc-say{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-cmp-p{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-tbl th{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .sc-tbl td{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .sc-col{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sc-bc{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-bc-act button{border-radius:3.9px;padding:1px 6.8px}
+html[data-uiskin="gemini-dugout"] .sc-facts span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-dt-grid{gap:21.3px}
+html[data-uiskin="gemini-dugout"] .sc-attrs b{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .sc-like span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-stage textarea{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-col.wide .sc-cards{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .yr-mail{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yr-sec{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yr-row{gap:9.7px;padding:4.8px 0}
+html[data-uiskin="gemini-dugout"] .mtc-grid{gap:17.5px}
+html[data-uiskin="gemini-dugout"] .mtc-flow{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mtc-key i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .mtc-say{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mtc-bar .tr{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .mtc-bar .tr i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .mtc-man .rt{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mtc-tile{gap:1.9px;padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"] .mtc-row{gap:8.7px;padding:6.8px 8.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mtc-row .res{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-man .no.ps{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .walk-pack{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .walk-chips{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .walk-chip{padding:11.6px 13.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-review{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-y strong{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mtc-live .mtc-grid{gap:15.5px}
+html[data-uiskin="gemini-dugout"] .mtc-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .mtc-chips span{padding:1.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .mtc-man .ys{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mtc-pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-prow{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-sr .wdl{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .mnl-sb{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mnl-pos{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mnl-tabs{gap:3.9px;padding:2.9px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mnl-tabs button{padding:5.8px 1.9px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mnl-st .m{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .mnl-r .p{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mnl-r .rt{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mnl-r .ys{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mnl-pack{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mnl-pack i{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mnl-toast{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mini-head2 .mh-btn{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .co-chips{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .co-chips span{padding:1.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .co-live{border-radius:7.2px}
+html[data-uiskin="gemini-dugout"] .co-day{border-radius:8.5px}
+html[data-uiskin="gemini-dugout"] .co-toast{border-radius:8.5px}
+html[data-uiskin="gemini-dugout"] .co-row{gap:9.7px;padding:9.7px 0}
+html[data-uiskin="gemini-dugout"] .co-row input[type=text]{border-radius:5.2px;padding:6.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .co-tones button{border-radius:6.5px;padding:7.8px}
+html[data-uiskin="gemini-dugout"] .co-try{border-radius:7.2px}
+html[data-uiskin="gemini-dugout"] .ov-ch i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-chips{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .ov-chips span{padding:1px 7.8px;border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-st em{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ov-st em u{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ov-move button{border-radius:3.9px;padding:4.8px 15.5px}
+html[data-uiskin="gemini-dugout"] .co-chk{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .co-tips li{gap:7.8px;padding:4.8px 8.7px;border-radius:5.2px}
+@media (min-width: 1200px){html[data-uiskin="gemini-dugout"] #view-now .kpis.kp2{gap:11.6px}}
+html[data-uiskin="gemini-dugout"] .now-side > .now-top{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .kpi-coach{gap:5.8px;padding:9.7px 13.6px 8.7px}
+html[data-uiskin="gemini-dugout"] .kpi-coach > span{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .kpi-top{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .cdp-l u{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mtc-pc{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .mpc-face{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .mpc-h em{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .mpc-g > div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lm-cols.solo .lm-scores{gap:0 21.3px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow{padding-bottom:11.6px}
+html[data-uiskin="gemini-dugout"] .mfl-side{padding:15.5px 0 17.5px}
+html[data-uiskin="gemini-dugout"] .mfl-plot{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mfl-plot .now em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two{gap:17.5px}
+html[data-uiskin="gemini-dugout"] .nb-todo .td-chip{padding:3.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .kpi-board .kb-r{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .mtc-chips.col{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .mtc-chips.col span{padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .mfl-feed.v2 > span.ev{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mfl-feed.v2 .ev.g > em{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mtc-ev span em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-bh{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .mct-pop{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mct-h i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mct-b .s em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-man .fm.f5 u{border-radius:1.3px 1.3px 0 0 !important}
+html[data-uiskin="gemini-dugout"] .mct-b .f5 span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mct-b .f5r span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .trn-k{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .trn-d{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .trn-tip{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .trn-tip i{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .trn-kg{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .trn-pick button{border-radius:5.2px;padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .trn-ck{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mon-k{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-coach{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-sec{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-yr{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .trn-band{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .trn-band select{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .trn-pre button{padding:5.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .trn-tlb{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .trn-seg{padding:0 9.7px}
+html[data-uiskin="gemini-dugout"] .ca-grade{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ca-list{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ca-man{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lr-l{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lr-l > i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .lr-rows{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .lr-r{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .wr-nums > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wr-c{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ch-tot > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ch-line::before{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ch-s{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .ch-facts > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ch-tro span{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lg-hold{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .lg-seg button{padding:5.8px 13.6px}
+html[data-uiskin="gemini-dugout"] .lg-card{gap:8.7px;padding:11.6px 12.6px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .lg-nums span,
+html[data-uiskin="gemini-dugout"] .gn-nums span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .lg-board{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .lg-row{gap:6.8px;padding:4.8px 0}
+html[data-uiskin="gemini-dugout"] .lg-tbl td.who{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .gn-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .gn-card{gap:8.7px;padding:11.6px 12.6px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .gn-route{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cc-m p{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .cc-m.co p{border-bottom-left-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cc-m.me p{border-bottom-right-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cc-chips{gap:5.8px;padding:9.7px 17.5px 3.9px}
+html[data-uiskin="gemini-dugout"] .cc-chips button{padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .cc-in input{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .lgp-tbl td,
+html[data-uiskin="gemini-dugout"] .lgp-tbl th{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .lgp-out{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .gn-deal{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .by-grade{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .by-badges{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .by-badges span{padding:2.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .by-cp{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] #popAll{gap:7.8px;padding:8.7px 15.5px}
+html[data-uiskin="gemini-dugout"] #popAll b{padding:1px 6.8px}
+html[data-uiskin="gemini-dugout"] body.mini #popAll{padding:5.8px 11.6px}
+@media (min-width: 1200px){html[data-uiskin="gemini-dugout"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-r,
+html[data-uiskin="gemini-dugout"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-r{gap:4.8px !important}}
+@media (min-width: 1200px){html[data-uiskin="gemini-dugout"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f3 > .kpi-cond .fk-c,
+html[data-uiskin="gemini-dugout"] body:not(.zoom-narrow) #view-now .kp2 > .kp-r.f2 > .kpi-cond .fk-c{gap:5.8px;padding:2.9px 7.8px !important}}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr{gap:5.8px !important;padding-bottom:1.9px}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr span{padding:5.8px 0 4.8px !important}
+html[data-uiskin="gemini-dugout"] .kpi.kt3 .kt-2{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .kpi.kt3 .kt-r{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .fm-row em.rtc{padding:1.9px 7.8px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .kpi-rot .rk-r,
+html[data-uiskin="gemini-dugout"] .kpi-riv .rr-r{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .kpi-rot .rk-r i{padding:1px 6.8px}
+html[data-uiskin="gemini-dugout"] .kpi-rot > span,
+html[data-uiskin="gemini-dugout"] .kpi-riv > span{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .kpi-riv .rr-f{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .kpi.kt3 .kt-2{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .trn-g{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .trn-g .trn-staff{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] #ftip{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] #ftip .fr{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .fin-g{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .fin-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .fin-bar i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .fin-fx span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .fin-rvl span{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .now-side > .kpis.kp4{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .sce-steps li{gap:5.8px;padding:13.6px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] #ftip .yt-l li{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .now-side .stack > .kpis.kp3s{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .gm-rr{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .gm-s{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lab-deck .lab-cards{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .lc-pin{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lm-rows{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .lm-bar{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lm-bar > i{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lab-quad .lab-race .rc2-row{padding-top:6.8px;padding-bottom:6.8px}
+html[data-uiskin="gemini-dugout"] .yrv-bar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yrv-bar i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yrv .rtc{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .yd-col h4 > span:last-child{padding:1px 7.8px}
+html[data-uiskin="gemini-dugout"] .yd-card{padding:8.7px 9.7px;row-gap:2.9px}
+html[data-uiskin="gemini-dugout"] .yd-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .yd-chips u{padding:2.9px 7.8px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .yd-mv{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .yd-pl{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ygrid:has(.yc2){gap:13.6px}
+html[data-uiskin="gemini-dugout"] .ytile.yc2{gap:11.6px;padding:13.6px 15.5px 11.6px}
+html[data-uiskin="gemini-dugout"] .yc2-type{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yc2-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .yc2-chip{gap:4.8px;padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .yc2-path{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .yc2-foot b.rtc{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .yr2-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .yr2-kpis{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .yr2-k{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .yr2-grid{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .yr2-sec{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .yr2-row{gap:9.7px;padding:5.8px 0}
+html[data-uiskin="gemini-dugout"] .yr2-b{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .yr2-tl li{gap:1.9px 9.7px;padding:8.7px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cc2-sum > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ccards.cc2s{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .ccard.cc2{gap:4.8px;padding:13.6px 11.6px 9.7px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .cc2-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cc2-bar u{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .ch-g{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .td-wxf{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .td-wxf > .td-flow{padding-left:13.6px !important}
+html[data-uiskin="gemini-dugout"] .nx-card h3{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .nx-pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .nx-row{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .nx-c{border-radius:6.5px 6.5px 9.1px 9.1px}
+html[data-uiskin="gemini-dugout"] .nx-c > u{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sg2-dist{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sg2-bar{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .sg2-pick{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sg2-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .sg2{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .sg2-grade{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sg2-n{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .dl-t{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .dl-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .dl-row{gap:7.8px;padding:4.8px 5.8px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .twh-live{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .twh-row{gap:7.8px;padding:3.9px 0}
+html[data-uiskin="gemini-dugout"] .twh-p{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .agerow2{column-gap:9.7px;padding:7.8px 0}
+html[data-uiskin="gemini-dugout"] .chip.fchip{gap:4.8px;padding-left:2.9px}
+html[data-uiskin="gemini-dugout"] .ln-apps{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ln-rt{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .cr-two .ca-list{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cr-man{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cr-rt{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-row .xg{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .dk-gbar{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ds-r{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .cab-row{padding-top:17.5px !important}
+html[data-uiskin="gemini-dugout"] .tr-fin{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mem-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .mem-p{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ss-row{gap:7.8px;padding-bottom:3.9px}
+html[data-uiskin="gemini-dugout"] .ss-c{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cabinet::after{border-radius:10.4px}
+html[data-uiskin="gemini-dugout"] .cab-plate{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cab-story{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .pc-sum span{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pc-row{gap:9.7px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aw-sum span{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aw-nrow{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .aw-nrow > div{column-gap:7.8px;padding:9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aw-nrow em{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .aw-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .aw-card{gap:9.7px;padding:9.7px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .aw-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .oc-sw > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .oc-rt{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .wr-clock{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wr-money > div{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wr-g{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .wr-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .wr-grid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .wr-of{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wr-ofr button{padding:3.9px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .wr-need{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .wr-fit strong{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .wr-cols{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .wr-col{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .wr-t{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .wr-hint{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .wr-g{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .wr-col.st-watch .wr-tl{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .sq-chip{gap:4.8px;padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .sq-chip i{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .sq-scope button{padding:6.8px 7.8px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sq-presets{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sq-presets button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .sq-presets button.x{padding:3.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .sq-sel select{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sq-act button{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sq-rankon{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .an-f > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .an-v > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .an-sp > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .an-sp span i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .an-fl > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .an-fl span i{border-radius:2px 2px 0 0}
+html[data-uiskin="gemini-dugout"] .an-h2h span{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .bk-book{border-radius:3.9px 3.9px 6.5px 6.5px}
+html[data-uiskin="gemini-dugout"] .bk-toc li{gap:7.8px;padding:7.8px 0}
+html[data-uiskin="gemini-dugout"] .bk-sum{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .bk-rec span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .bk-facts li{gap:5.8px;padding:6.8px 0}
+html[data-uiskin="gemini-dugout"] .bk-next{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .rm-temp{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .rm-map{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .rm-dot b{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .rm-signs > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ah-err{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ah-item{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sgt{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .grow-rep .gr-sum{gap:5.8px 13.6px}
+html[data-uiskin="gemini-dugout"] .gr-a{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .gr-a b u{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .gr-bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .gr-bar i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .x2r{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .x2ga i{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .kc-money{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .kcm-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .kcm-bar u{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .co-strip{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cs-dots i.on{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cs-btn{padding:1.9px 2.9px}
+html[data-uiskin="gemini-dugout"] .kpi-coach.cs-solo{padding:9.7px 11.6px}
+html[data-uiskin="gemini-dugout"] .kpi.kpi-ours{gap:11.6px;padding:9.7px 11.6px}
+html[data-uiskin="gemini-dugout"] .mtc-cohead.pulse{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .lp-row{gap:9.7px;padding:6.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lp-tg{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .lp-row em{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .lp-row em button{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lp-done{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pr-bd i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .card.mday .md-if > div,
+html[data-uiskin="gemini-dugout"] .card.mday .md-if > .W,
+html[data-uiskin="gemini-dugout"] .card.mday .md-if > .D,
+html[data-uiskin="gemini-dugout"] .card.mday .md-if > .L{border-radius:7.8px;padding:11.6px 7.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .card.mday .md-if small{padding:1px 9.7px}
+html[data-uiskin="gemini-dugout"] .card.mday .md-if .md-gap{padding-top:3.9px}
+html[data-uiskin="gemini-dugout"] .card.mday .md-ai{padding:11.6px 13.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mtc-old{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .card.mday .cmp .cb{gap:2.9px}
+html[data-uiskin="gemini-dugout"] .td-wx[data-sppop]:hover,
+html[data-uiskin="gemini-dugout"] .td-flow[data-sppop]:hover{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sp-tabs{gap:5.8px;padding-bottom:3.9px}
+html[data-uiskin="gemini-dugout"] .sp-t{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sp-t > u{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .sp-wx{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sp-kp > span{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sp-man{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sp-g{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sp-box .r u{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .sp-chart{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sp-info{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sp-key .k.bt{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .sp-key .k.bb{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .sp-rs i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .gr-lv{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .gr-gap{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .gr-gap > u{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .aip-bar{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aip-go{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .aip-tag{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .aip-out .aip-pts li{padding:3.9px 7.8px 3.9px 21.3px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .aip-blk .aip-out{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aip-cols{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .aip-col{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .aip-grade{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aip-sq{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .aip-sq input{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .aip-fpi{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .aip-more summary{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .capa{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lg-grid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .lg-sidecol{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .lg-pitch{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .lg-row{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .lg-p{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .lg-bd i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lg-cnt .bar{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lg-cnt .bar i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mfl-tl::before{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .mfl-tl .tl-head,
+html[data-uiskin="gemini-dugout"] .mfl-tl .tl-row{column-gap:7.8px}
+html[data-uiskin="gemini-dugout"] .mfl-tl .tl-row.g .tl-t{padding:2.9px 6.8px}
+html[data-uiskin="gemini-dugout"] .mfl-tl .tl-g{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mfl-tl .tl-g > em{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .mtc-cols .mtc-list{gap:2.9px}
+html[data-uiskin="gemini-dugout"] .mtc-cols .mtc-row{gap:6.8px;padding:4.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-review.cr .cr-head > .ca-grade{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .card.dlcard.has-bnx .dl-top{padding-right:29.1px}
+html[data-uiskin="gemini-dugout"] .card.bmcard.has-bnx{padding-right:36.9px}
+html[data-uiskin="gemini-dugout"] .sc-src{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .sc-src button{gap:5.8px;padding:5.8px 9.7px 5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .sc-src button b{padding:0 5.8px}
+html[data-uiskin="gemini-dugout"] .sc-srcb i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .pl-kpis{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .pl-k{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pl-dsum span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .pl-ev{border-radius:0 4.5px 4.5px 0}
+html[data-uiskin="gemini-dugout"] .pl-srcbar{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .pl-lt{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .pl-pr{border-radius:0 3.9px 3.9px 0}
+html[data-uiskin="gemini-dugout"] .pl-warn{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .pl-sv{border-radius:5.9px}
+@media (max-width: 760px){html[data-uiskin="gemini-dugout"] .sc-row.pl-row .pl-tr{gap:7.8px}}
+@media (max-width: 480px){html[data-uiskin="gemini-dugout"] .sc-row.pl-row{gap:7.8px;padding:7.8px 1.9px}}
+@media (max-width: 480px){html[data-uiskin="gemini-dugout"] .pl-sort button{padding:5.8px 1.9px}}
+@media (max-width: 480px){html[data-uiskin="gemini-dugout"] .pl-ctl .sc-pos button{padding:5.8px 6.8px}}
+@media (max-width: 480px){html[data-uiskin="gemini-dugout"] .sc-src button{padding:4.8px 7.8px 4.8px 5.8px}}
+html[data-uiskin="gemini-dugout"] .kpi-coach.cs-solo.kc-wm{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .rr-swap{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .today .tg-riv{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .cc-trust i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cc-memo-list div{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cc-rich{border-radius:10.4px;border-bottom-left-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cc-faces i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cc-fq,
+html[data-uiskin="gemini-dugout"] .cc-go,
+html[data-uiskin="gemini-dugout"] .cc-act,
+html[data-uiskin="gemini-dugout"] .cc-pick button{padding:4.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .cc-bet{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cc-bet .cb-opts button{padding:3.9px 9.7px;gap:4.8px}
+html[data-uiskin="gemini-dugout"] .cc-bet .cb-opts.who button{padding:1.9px 9.7px 1.9px 2.9px}
+html[data-uiskin="gemini-dugout"] .cc-bet .cb-side{column-gap:5.8px;padding:5.8px 8.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cc-adv-list .adv-kpi{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .cc-adv-list .adv-kpi span{padding:5.8px 3.9px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cc-adv-list > div:not(.adv-kpi){gap:7.8px}
+html[data-uiskin="gemini-dugout"] .mpc-p{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mpc-c i{border-radius:3.2px 3.2px 0 0}
+html[data-uiskin="gemini-dugout"] .mpc-c .dn i{border-radius:0 0 3.2px 3.2px}
+html[data-uiskin="gemini-dugout"] .mtc-bn{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mtc-bn .ps{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ypt-top{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ypt-side{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .ypt-btns{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .ypt-b{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ypt-field{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ypt-dot .nm{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ypt-msg{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ypt-pop{padding:7.8px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ypt-pop-h{padding:5.8px 7.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .ypt-row{gap:11.6px;padding:8.7px 7.8px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ypt-row span{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .ypt-sw{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ypt-tip{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ypt-tip-s span{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ypt-launch{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .ypt-launch i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ypt-inl-b{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cc-me-list .ccm-prof > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cc-me-list .ccm-ach span{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.rv{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-ch i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .fmo-acts button{padding:9.7px 15.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ns-legal{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ovf-row{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .ovf-al .fc-al{border-radius:7.2px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.bj,
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.mgr{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.me{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ypt-inl-row{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .ypt-inl-side{gap:7.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap button{padding:3.9px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .t3v2 .t3-lead{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .t3v2 .t3-bar{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .t3v2 .t3-bar > div{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-lv{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr{gap:3.9px !important}
+html[data-uiskin="gemini-dugout"] .td-wx .td-wxr span{padding:4.8px 0 3.9px !important;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .co-set .co-presets button{gap:7.8px;padding:7.8px 10.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .co-set .co-sec{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .today .tg-riv{border-radius:5.9px}
+@media (min-width: 1251px){html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w){gap:13.6px}}
+@media (min-width: 1251px){html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .mxg-h{gap:5.8px}}
+html[data-uiskin="gemini-dugout"] .msr-b{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .msr-sp{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .msr-bf > span{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .msr-bf i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .msr.before .msr-n,
+html[data-uiskin="gemini-dugout"] .msr.todo .msr-n{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mtc-inj{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .mtc-injc{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap p{border-radius:2.6px 11.7px 11.7px 11.7px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-row{gap:15.5px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap p.cap-o{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-row{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .co-cappv{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-nm b,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-nm i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-h2h span,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-h2h b{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .co-spot > span{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .co-spot u{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cc-card-list .coc-bar{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .cc-card-list .coc-grid{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .coc{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .coc-r{border-radius:13px}
+html[data-uiskin="gemini-dugout"] .coc-q p,
+html[data-uiskin="gemini-dugout"] .coc-pick p,
+html[data-uiskin="gemini-dugout"] .coc-end{border-radius:2.6px 9.1px 9.1px 9.1px}
+html[data-uiskin="gemini-dugout"] .coc-k span{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .cc-card-list{padding-right:1.9px}
+html[data-uiskin="gemini-dugout"] .bgm-tag{border-radius:0 0 7.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .bgm-w em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mpz{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mgm-b{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .msr-b{gap:1.9px;padding-top:6.8px;padding-bottom:6.8px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .msr-b > .msr-tot{padding-top:4.8px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .mgm-b{padding:5.8px 9.7px 6.8px;gap:1.9px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .mgm-s{gap:2.9px;padding-top:4.8px}
+html[data-uiskin="gemini-dugout"] .mtc-live:not(.full) .mtc-flowrow.two:has(.msr-w) .mgm-s{column-gap:9.7px}
+html[data-uiskin="gemini-dugout"] .mtc-live:not(.full) .mtc-flowrow.two:has(.msr-w) .mgm-r{gap:3.9px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap p .cap-h2h span,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap p .cap-h2h b{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .cc-chips{padding:9.7px 17.5px 7.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-nm b{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap .cap-nm i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ypt-fmb-o button{padding:0 10.7px}
+html[data-uiskin="gemini-dugout"] .side-tools .soundbtn{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .mn-key{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mn-keymsg,
+html[data-uiskin="gemini-dugout"] .kh-note{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .kh-grid{gap:1.9px 11.6px}
+html[data-uiskin="gemini-dugout"] .kh-row{gap:9.7px;padding:3.9px 0}
+html[data-uiskin="gemini-dugout"] .kh-row kbd,
+html[data-uiskin="gemini-dugout"] .kh-k kbd{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .as-now{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .as-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .as-tile{gap:8.7px;padding:8.7px 10.7px;border-radius:7.2px}
+html[data-uiskin="gemini-dugout"] .as-tile.on::after{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .as-detail{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .as-f input{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .as-res{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .mgm-th{gap:7.8px;padding-right:35.9px}
+html[data-uiskin="gemini-dugout"] .mgm-th span{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .hubbar{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .hb-tabs{gap:3.9px;padding:3.9px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .hb-tabs button{padding:6.8px 13.6px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .hb-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .hb-chip{gap:5.8px;padding:4.8px 10.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] #subs .sub .nv-new{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .side-tools .side-more{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .yach-card{padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a p{border-radius:6.5px !important;padding:10.7px 17.5px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:2.6px;padding:1.9px 9.7px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:2.6px;padding:1.9px 6.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-c .cap-row{gap:11.6px;padding:9.7px 13.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-c .cap-ph{padding:3.9px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-c .cap-nm i{border-radius:2.6px;padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .ovf-alrow{gap:3.9px !important}
+html[data-uiskin="gemini-dugout"] .ovf-alrow > .ovf-al .fc-al{gap:7.8px;padding:4.8px 9.7px !important;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ovf-alrow > .ovf-al .fc-al > div{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .msr.poss2 > s{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .msr-lg{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .m2-tr > .l{border-radius:2.6px 0 0 2.6px}
+html[data-uiskin="gemini-dugout"] .m2-tr > .r{border-radius:0 2.6px 2.6px 0}
+html[data-uiskin="gemini-dugout"] .dg-kpis{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .dg-kpis > div{border-radius:6.5px;padding:9.7px 7.8px}
+html[data-uiskin="gemini-dugout"] .today .td-sides small .ts-all{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .mon-coach li{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .mon-side{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-xi{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mon-side .mon-sec{padding:7.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .mon-side .mon-r{padding:2.9px 0;gap:6.8px}
+html[data-uiskin="gemini-dugout"] .mon-side .mon-r > span{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .mon-g em{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mx-pitch{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mx-t > small u,
+html[data-uiskin="gemini-dugout"] .mx-t > small span{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .mx-t{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mday > h3.md-h .md-tabs button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .gm-top .gm-pause kbd{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .mgm-b{column-gap:13.6px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .m2{padding-left:11.6px;gap:3.9px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .m2-c{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.two:has(.msr-w) .m2-r{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .gs-scarf .gc-tx{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .gs-cards .gd-grid{gap:2.9px;padding:9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .gs-cards .gd-nm{gap:11.6px;padding:3.9px 17.5px 3.9px 5.8px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .gs-cards .gd-nm em{padding:1.9px 7.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .gs-dragon .gg-name{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .gs-dragon .gg-name em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pack-row{gap:17.5px}
+html[data-uiskin="gemini-dugout"] .pack-box .sum-acts button{padding:9.7px 17.5px}
+html[data-uiskin="gemini-dugout"] .trn-f u,
+html[data-uiskin="gemini-dugout"] .trn-f em{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .trn-say i{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pl-qs button{gap:7.8px;padding:8.7px 9.7px}
+html[data-uiskin="gemini-dugout"] .sc-hm span{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .sc-col > p.empty,
+html[data-uiskin="gemini-dugout"] .sc-col > .empty{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .wr-col > .wr-empty{border-radius:5.2px}
+@media (max-width: 760px){html[data-uiskin="gemini-dugout"] .sc-tbl td,
+html[data-uiskin="gemini-dugout"] .sc-tbl th{padding:5.8px 3.9px}}
+html[data-uiskin="gemini-dugout"] .td-flow.tf2{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .tf2 .tf-bars > i{border-radius:1.3px 1.3px 0 0}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-row{gap:9.7px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-ph{padding:3.9px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.8px 9.7px 3.9px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:5.2px 0 0 0 !important;padding-right:4.8px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 5.2px 0 0 !important;padding-left:1.9px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:5.2px 5.2px 0 0 !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:8.7px 15.5px 9.7px !important;border-radius:0 7.8px 7.8px 7.8px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:4.8px 2.9px 3.9px 9.7px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.8px 9.7px 3.9px 0 !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:9.7px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-line .cap-row{gap:11.6px !important;padding:8.7px 15.5px 8.7px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-line .cap-ph{padding:1.9px !important}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-line .cap-bd{gap:7.8px}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:2.6px !important;padding:1px 5.8px !important}
+html[data-uiskin="gemini-dugout"] .ovf-pin{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ovf-pin .op-h .op-cat{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cappv.st-pin{border-radius:6.5px;padding:6.8px 9.7px 7.8px}
+html[data-uiskin="gemini-dugout"] .st-hd{gap:11.6px;padding:15.5px 62.1px 13.6px 21.3px}
+html[data-uiskin="gemini-dugout"] .st-q{gap:7.8px;padding:0 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .st-flt button{padding:6.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .st-nav{gap:1.9px;padding:11.6px 9.7px}
+html[data-uiskin="gemini-dugout"] .st-nav button{gap:7.8px;padding:0 9.7px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .st-nav button em{padding:1px 6.8px}
+html[data-uiskin="gemini-dugout"] .st-main{padding:13.6px 17.5px 23.3px}
+html[data-uiskin="gemini-dugout"] .st-sec{padding:13.6px 15.5px 15.5px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .st-sh{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .st-acts{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .st-acts .ghost.sm{padding:3.9px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .st-sub{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .st-tsec{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .st-tsec .seg button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .st-grid{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .st-box .ns-row.st-tog{gap:9.7px;padding:7.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .st-opt{gap:5.8px 13.6px;padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .st-opt .seg button{padding:5.8px 10.7px}
+html[data-uiskin="gemini-dugout"] .st-box .ns-themes button{column-gap:11.6px;padding:7.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .st-link{gap:9.7px;padding:7.8px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .st-none{padding:38.8px 0}
+@media (max-width: 860px){html[data-uiskin="gemini-dugout"] .st-nav{padding:7.8px}}
+html[data-uiskin="gemini-dugout"] .td-wx.sfx > small{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .sf-sw{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sf-sw button{padding:1.9px 6.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sf-plot{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .sf-tag{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sf-mb > span{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .sf-wdl{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .sf-tbl td{padding:3.9px 0;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .sf-tile{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .sf-tile > span{gap:1.9px;padding:2.9px 2.9px 1.9px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .sf-ms i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .sf-bars > span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .sf-bars > span > i{border-radius:3.2px 3.2px 1.3px 1.3px}
+html[data-uiskin="gemini-dugout"] .sf-avg small{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .sf-bl > span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mday > h3.md-h .md-tabs button{padding:3.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .td-top3.t3sx .t3-ttl{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x .lg{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x-ga{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-gr{gap:6.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-gb{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x-xg{column-gap:11.6px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-xr{gap:5.8px;padding:2.9px 0}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-xr > em{padding:1px 5.8px;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x-pos{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-mc{gap:3.9px;padding:5.8px 7.8px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-mp em{padding:0 4.8px;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-mw{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-mb{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-kv{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x-st{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-st{gap:1.9px;padding:4.8px 6.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-sw2{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-sb2{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3x-aw{gap:2.9px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-ah,
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-ar{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-ah{padding:0 6.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-ar{padding:3.9px 6.8px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-aw2{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-pc{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .td-top3 .t3-pc i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gmd .card{padding:11.6px 13.6px}
+html[data-uiskin="gemini-dugout"] .ypt-altrow{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .msr2{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .msr2-r{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .msr2-h .msr2-t button{padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .msr2 .mrx-p{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .msr2 .mrx-d .rt{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .st-tip{padding:9.7px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .st-tip ul{padding-left:17.5px}
+html[data-uiskin="gemini-dugout"] .pre-row{gap:7.8px;padding:5.8px 7.8px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .banner .lk-row{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .banner .lk-row button{padding:4.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .banner .lk-modes .lk-mode{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .banner .lk-sum > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .arch-help .ah-case{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.st-bj,
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.st-mgr{border-radius:2.6px;padding-left:5.8px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.bj,
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-bd.mgr{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.sys.goal{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.sys{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .pm-bar{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pm-bar button{border-radius:5.2px;padding:4.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .ra-in input{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-ex button{padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .ra-chips{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .ra-chip{gap:4.8px;padding:2.9px 3.9px 2.9px 3.9px}
+html[data-uiskin="gemini-dugout"] .ra-chip i{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] .ra-chip button{padding:0 3.9px}
+html[data-uiskin="gemini-dugout"] .ra-chip:not(:has(button)){padding-right:8.7px}
+html[data-uiskin="gemini-dugout"] .ra-kp > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-bar{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .ra-pull{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-guide li{gap:5.8px;padding:4.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .ra-say{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-top{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ra-sts > div{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .ra-scope{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ra-sc-h button{padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .ra-sc-bar{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .ra-sc-leg span > i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .ra-narrow{padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ra-narrow > div{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .ra-narrow .ghost{padding:4.8px 10.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-help{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .ra-steps > li{padding:6.8px 9.7px 6.8px 34.9px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-tut{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .ra-tut-s > div{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .ra-tut-f .ghost{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .xi-form{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .pk-dup{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lvup-strip{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mom-grid,
+html[data-uiskin="gemini-dugout"] .mom-row{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .mo-card{padding:11.6px 13.6px;border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .fwcard{padding:9.7px 9.7px 7.8px;border-radius:7.8px !important}
+html[data-uiskin="gemini-dugout"] .fw-grid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .packpop .pack-box > .sum-acts{padding:11.6px 0 13.6px}
+html[data-uiskin="gemini-dugout"] .fw-ls li{gap:4.8px}
+html[data-uiskin="gemini-dugout"] .mo-card{border-radius:10.4px !important}
+html[data-uiskin="gemini-dugout"] .mo-st span{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .mo-hero.crest .face{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .mo-strip .ln{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .fw-grid.fw-few{gap:25.2px 15.5px;padding:5.8px 0 9.7px}
+html[data-uiskin="gemini-dugout"] .fw-grid.fw-some{gap:19.4px 11.6px}
+html[data-uiskin="gemini-dugout"] .mtc-pitchc h4 small{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .cr-pl{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .cr-pl::before{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .cr-mid b em.ps{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cr-r .cr-rt{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .cr-tiles{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .cr-tile{gap:7.8px;padding:7.8px 9.7px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .cr-form u{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cr-tile{gap:6.8px;padding:6.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .pkx .sb{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .pkx .tn .fr{border-radius:50% 50% 3.9px 3.9px / 30% 30% 3.9px 3.9px}
+html[data-uiskin="gemini-dugout"] .pkx .lk .bay{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pkx .lk .door{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pkx .lk .door::before{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .pkx .lk .door::after{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pkx .pylon b{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pkx .sb{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .pkx .sbw .plate{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pkx .tn .sign{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pkx .tn .lamp{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .pkx .lkroom .bench{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pkx .lk .door i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .pk-xp > i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pk-xp > i::after{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .pack-row{padding-bottom:29.1px}
+html[data-uiskin="gemini-dugout"] .pk-medrow{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .pk-medrow span{padding:2.9px 8.7px}
+html[data-uiskin="gemini-dugout"] .st-packfx{gap:11.6px;padding:9.7px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lvup-it{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .cr-mid b small.io{border-radius:3.2px}
+@media (max-width: 1150px){html[data-uiskin="gemini-dugout"] .st-opt .seg{row-gap:3.9px}}
+@media (max-width: 1000px){html[data-uiskin="gemini-dugout"] .mday > h3.md-h .md-tabs{row-gap:3.9px}}
+html[data-uiskin="gemini-dugout"] #gm-wait{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] #gm-wait button{border-radius:5.2px;padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] #gm-wait button.x{padding:3.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .card.pc-card > h3{row-gap:1.9px}
+html[data-uiskin="gemini-dugout"] .yach .badges{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .yach .badge{padding:6.8px 9.7px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .yach .badge.secret{gap:7.8px;padding-top:5.8px;padding-bottom:5.8px}
+html[data-uiskin="gemini-dugout"] .wr-grid.bd-empty .wr-empty{padding:5.8px 0}
+html[data-uiskin="gemini-dugout"] .lwindow td{padding-top:4.8px;padding-bottom:4.8px}
+html[data-uiskin="gemini-dugout"] .mx0-r{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mx0-s{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .yach .ya-sec{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yach .ya-sec > summary{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .yach .ya-bar{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .yach .ya-bar i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .yach .ya-sec > .badges{padding:0 9.7px 9.7px}
+html[data-uiskin="gemini-dugout"] .pg-grid{gap:13.6px}
+html[data-uiskin="gemini-dugout"] .st-top{gap:13.6px}
+@media (min-width: 1500px){html[data-uiskin="gemini-dugout"] #view-cards .card.has-cdprow{column-gap:17.5px}}
+html[data-uiskin="gemini-dugout"] #view-cards .cd-plus4{padding:0 1.9px}
+@media (min-width: 1500px){html[data-uiskin="gemini-dugout"] #view-cards .card.has-cdprow .cd-pcards{gap:5.8px}}
+@media (min-width: 1280px){html[data-uiskin="gemini-dugout"] #view-squad .card.room{column-gap:27.2px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-dugout"] #view-predict .cols.predtop > .stack:first-child{gap:13.6px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-dugout"] #view-predict .cols.predtop > .stack:first-child > .card:nth-child(3) .tg{gap:7.8px}}
+@media (min-width: 1100px) and (max-width: 1899.98px){html[data-uiskin="gemini-dugout"] #view-predict .cols.predtop > .stack:first-child > .card:nth-child(3) .tgr{gap:1.9px}}
+html[data-uiskin="gemini-dugout"] .pitch-cols .leaders.l6{gap:11.6px}
+html[data-uiskin="gemini-dugout"] .pitch-cols .leaders.l6 > .card.lead{padding:11.6px 13.6px 7.8px}
+html[data-uiskin="gemini-dugout"] .pitch-cols .leaders.l6 .lrow{padding:3.9px 0;gap:7.8px}
+html[data-uiskin="gemini-dugout"] .top .fbbtn{gap:5.8px;padding:5.8px 12.6px 5.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .fbbtn.fb-lift{gap:5.8px;padding:5.8px 12.6px 5.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .fb-pop{padding:11.6px 13.6px 11.6px;border-radius:9.1px;gap:8.7px}
+html[data-uiskin="gemini-dugout"] .fb-x{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .fb-kinds button{gap:4.8px;padding:6.8px 3.9px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .fb-pop textarea{padding:7.8px 9.7px;border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .fb-send{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .fb-send kbd{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .fb-ghost{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .fb-lead code{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .fb-done{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .bk-auto{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .bka-head code{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .bka-save{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .bka-row{gap:7.8px;padding:5.8px 7.8px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .bka-k{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .bka-b{border-radius:4.5px}
+@media (max-width: 1640px){html[data-uiskin="gemini-dugout"] .top .fbbtn{padding:5.8px 9.7px}}
+html[data-uiskin="gemini-dugout"] .pitch-side .leaders.lx{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .lx-b .lrow{gap:6.8px;padding:2.9px 0}
+html[data-uiskin="gemini-dugout"] .pitch-cols .pitch:not(.cardsmode){padding:15.5px 7.8px}
+html[data-uiskin="gemini-dugout"] .pitch-cols .pitch.cardsmode{gap:7.8px;padding:11.6px 7.8px}
+html[data-uiskin="gemini-dugout"] .pitch-cols .pitch.cardsmode .pp.pcard .pc-zoom{border-radius:0 0 5.2px 5.2px}
+html[data-uiskin="gemini-dugout"] .lx-b .lx-sw{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lx-menu{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lx-menu button{gap:9.7px;padding:4.8px 7.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lx-menu button.rs{border-radius:0 0 3.9px 3.9px}
+html[data-uiskin="gemini-dugout"] #ysk-shop .sd-eq{border-radius:9.1px}
+html[data-uiskin="gemini-dugout"] .pill-seg,
+html[data-uiskin="gemini-dugout"] .pill-seg button{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .segs button,
+html[data-uiskin="gemini-dugout"] .rvx-seasons button{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .gl-b{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .gl-top3{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lab-tabs button{padding:7.8px 15.5px}
+html[data-uiskin="gemini-dugout"] .lab-snap{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .lc-snap{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] #view-lab .ld-row{padding:2.9px 0}
+html[data-uiskin="gemini-dugout"] #view-lab .ld-row > b{padding:2.9px 7.8px}
+html[data-uiskin="gemini-dugout"] .mtc-subl .msl{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mtc-subl .tg{border-radius:3.9px}
+@media (min-width:1251px){html[data-uiskin="gemini-dugout"] .mtc-flowrow.one{gap:15.5px}}
+html[data-uiskin="gemini-dugout"] details.mk-fold>summary.mk-sh{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .card.mk-ctl{gap:13.6px;padding:9.7px 13.6px}
+html[data-uiskin="gemini-dugout"] #view-scout .kpis .kpi,
+html[data-uiskin="gemini-dugout"] #view-desk .kpis .kpi{column-gap:9.7px;padding-top:8.7px;padding-bottom:8.7px}
+html[data-uiskin="gemini-dugout"] .ht-k{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .ht-pl{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .top.tf2 :is(#coachOn, #miniOn, #refresh, #wnBtn){padding-left:8.7px;padding-right:8.7px}
+html[data-uiskin="gemini-dugout"] .top.tf3 #aiChip{padding-left:6.8px;padding-right:6.8px}
+html[data-uiskin="gemini-dugout"] .gmd-share{border-radius:5.2px}
+@media (min-width: 1251px){html[data-uiskin="gemini-dugout"] .mtc-flowrow.two.z5{gap:13.6px}}
+html[data-uiskin="gemini-dugout"] .mtc-flowrow.z5 .mxg-h{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .zt th{padding:0 1.9px 2.9px}
+html[data-uiskin="gemini-dugout"] .zt td{padding:2.4px 1.9px}
+html[data-uiskin="gemini-dugout"] .zt-pb{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .zt tr.sum td{padding-top:3.9px}
+html[data-uiskin="gemini-dugout"] .bc{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .bc .x i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ftc .k span{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .ftc .bt button{border-radius:4.5px;padding:5.8px}
+html[data-uiskin="gemini-dugout"] .ac-b{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .wr-bd .wr-cols.lone .st-watch .wr-tl{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .wr-bd .wr-cols.lone .wr-col.emp{padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .in-c .in-rows{column-gap:21.3px}
+@media (min-width:1280px){html[data-uiskin="gemini-dugout"] #view-squad .card.in-c{column-gap:21.3px}}
+@media (min-width:1280px){html[data-uiskin="gemini-dugout"] #view-squad .card.in-c .in-rows .in-inj{padding-top:1.9px}}
+html[data-uiskin="gemini-dugout"] .tsl .tsl-bar{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .tsl .tsl-bar i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .tsl .tsl-form i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .st-nav [data-stgo="lab"]{border-radius:0 0 5.9px 5.9px}
+html[data-uiskin="gemini-dugout"] .st-quick > .st-opt{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .st-quick .ns-themes{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .st-box .st-quick .ns-themes button{gap:7.8px;padding:5.8px 11.6px}
+html[data-uiskin="gemini-dugout"] .st-box .st-quick .ns-themes button i{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .st-fold{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .st-fold > summary{gap:7.8px;padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .st-fold[open] > summary{border-radius:7.8px 7.8px 0 0}
+html[data-uiskin="gemini-dugout"] .st-fbody{padding:9.7px 11.6px 11.6px}
+html[data-uiskin="gemini-dugout"] .st-ovgrp{gap:7.8px;padding:9.7px 11.6px;border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .st-ovh{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .st-ovh span{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .st-ovh .ghost.sm{padding:3.9px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .st-ovr{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .st-box .ns-row.st-tog.st-mini{padding:5.8px 7.8px;gap:5.8px}
+html[data-uiskin="gemini-dugout"] .st-chips .ns-row.st-tog{padding:5.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .st-subsec{padding-top:9.7px}
+html[data-uiskin="gemini-dugout"] #st-tactic .st-fbody > .st-grid:first-child{gap:5.8px}
+html[data-uiskin="gemini-dugout"] #st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog{padding:5.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .fb-how{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .sc-subt button{padding:3.9px 10.7px}
+html[data-uiskin="gemini-dugout"] .sc-guide{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .lgb{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .lgb-rows{gap:3.9px 17.5px}
+html[data-uiskin="gemini-dugout"] .lgb-r .bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .sc-ans{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-ans0{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .sc-ans .chips,
+html[data-uiskin="gemini-dugout"] .sc-r2 .chips{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .sc-r2 .bar{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .sc-r2 .bar u{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .sc-hid button{padding:1.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .tie-tag{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .co-tips li.co-top{padding-top:6.8px;padding-bottom:6.8px}
+html[data-uiskin="gemini-dugout"] #yg-noclub{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .gs{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] #main > #yg-crnew{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] #yg-crnew button{border-radius:5.2px;padding:2.9px 9.7px}
+html[data-uiskin="gemini-dugout"] #yg-crnew button.x{padding:1.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.ovf-capln{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .ov-fan .fc-m.ovf-capln .fc-bd.cap{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .mtc-review.cr .cr-pls.cr-cols{column-gap:9.7px}
+html[data-uiskin="gemini-dugout"] .cr-pair.sw{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .md-go6{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .mfl.mfl-none{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .gs-mid .gb{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .gs-mid .gb.thin{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .gs-mid .gm-chips{gap:5.8px}
+html[data-uiskin="gemini-dugout"] .gs-mid .gm-chip{gap:5.8px;padding:1px 5.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .gs.gs-live .gn{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] #ovFan .ovf-grip{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .co-toast > .co-x{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .who-box .who-list .bf-inj{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .who-box .who-list .bf-inj .who-pos{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al{gap:7.8px!important;padding:0 9.7px!important;border-radius:5.2px!important}
+html[data-uiskin="gemini-dugout"] #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > div{gap:6.8px!important}
+html[data-uiskin="gemini-dugout"] #ovFan .ov-fan .ovf-rl .fc-m.don{border-radius:5.9px!important}
+html[data-uiskin="gemini-dugout"] #ovFan .ov-fan .ovf-rl .fc-m.subm{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 #v6sidec{gap:5.8px;padding:9.7px 0 0}
+html[data-uiskin="gemini-dugout"] #v6sidec .v6c{border-radius:6.5px;padding:7.8px 8.7px}
+html[data-uiskin="gemini-dugout"] #v6sidec .v6c-nx{column-gap:5.8px;row-gap:1.9px}
+html[data-uiskin="gemini-dugout"] #v6sidec .ths{border-radius:6.5px;padding:7.8px 8.7px}
+html[data-uiskin="gemini-dugout"] #v6sidec .ths-h{gap:3.9px}
+html[data-uiskin="gemini-dugout"] #v6sidec .th-g{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] #v6sidec .th-g i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] #v6sidec .ths-l{gap:3.9px}
+html[data-uiskin="gemini-dugout"] #v6sidec .v6c-bar{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] #v6sidec .v6c-bar u{border-radius:1.3px}
+@media (max-height:800px){html[data-uiskin="gemini-dugout"] #v6sidec .v6c-bd{gap:5.8px}}
+@media (max-height:700px){html[data-uiskin="gemini-dugout"] #v6sidec .v6c-bd{padding:5.8px 8.7px}}
+html[data-uiskin="gemini-dugout"] body.v6.v6mini #v6sidec .v6c{padding:5.8px 1.9px}
+@media (max-width:1150px){html[data-uiskin="gemini-dugout"] body.v6 #v6sidec .v6c{padding:5.8px 1.9px}}
+html[data-uiskin="gemini-dugout"] body.v6 .sf-line.v6l .sf-mb > span{padding:3.9px 4.8px 4.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .sf-wdl2{gap:1.9px;border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .sf-tile > span{padding:4.8px 4.8px 5.8px;gap:3.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-sides .tsl-bot{row-gap:3.9px}
+html[data-uiskin="gemini-dugout"] .gm-race.full .gr-sw button{padding:2.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .gm-race.full .gr-top{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .dk-ltab{gap:3.9px}
+html[data-uiskin="gemini-dugout"] .dk-ltab button{padding:3.9px 13.6px}
+html[data-uiskin="gemini-dugout"] .dk-pair > .dk-card{padding:11.6px 11.6px}
+html[data-uiskin="gemini-dugout"] .dk-pair .dk-card .mtc-bar.sp{padding:2.9px 0 3.9px;row-gap:2.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-wx .td-wxr.sf-wx > span{padding:6.8px 0 5.8px !important}
+html[data-uiskin="gemini-dugout"] body.v6 .td-wx .td-wxr.sf-wx{gap:5.8px !important}
+html[data-uiskin="gemini-dugout"] .cr6{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .cr6.open{border-radius:3.9px 3.9px 0 0}
+html[data-uiskin="gemini-dugout"] .cr6 .n i.c{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .cr6 .n small.io{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .cr6 .cr-rt{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .cr6x{border-radius:0 0 3.9px 3.9px}
+html[data-uiskin="gemini-dugout"] .gm-race .gm-rr .gr-wdl .wdb{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .nt-add select[data-ntwhen]{border-radius:5.9px}
+html[data-uiskin="gemini-dugout"] .nxw-t th{padding:2.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .nxw-t td{padding:3.9px 5.8px}
+html[data-uiskin="gemini-dugout"] .gs.gs-live.gt{border-radius:0 0 5.2px 5.2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-tab{gap:1.9px}
+html[data-uiskin="gemini-dugout"] .gt.pin .gt-tab{padding-top:5.8px}
+html[data-uiskin="gemini-dugout"] .gt .gt-side{gap:3.9px;padding:4.8px 11.6px 4.8px 0}
+html[data-uiskin="gemini-dugout"] .gt .gt-sp i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-tb>span{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-fm i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .gt .gt-yc i{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-sp i{border-radius:1.3px 1.3px 0 0}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-dots i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-card{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-bar p{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-gauge{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-gauge i{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] .gt .gt-g .nx-tm i{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-on .gs:not(.gs-live){border-radius:0 0 5.2px 5.2px}
+html[data-uiskin="gemini-dugout"] .st-gsx{gap:7.8px;padding:5.8px 7.8px}
+html[data-uiskin="gemini-dugout"] .st-gsx .seg{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .st-gsx .seg button{padding:4.8px 9.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .pf-on > .pf > .pf-grip{border-radius:2px}
+html[data-uiskin="gemini-dugout"] .mx-p .mx-f .mx-pos{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .miles-card.cd-one .mile{gap:9.7px;padding:6.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .miles-card.cd-one .cd-c{padding:1px 5.8px;border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .gn-deal .gn-v{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt.pin .gt-tab{padding-top:2.9px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt .gt-side{padding:1.9px 11.6px 1.9px 0;gap:1.9px}
+html[data-uiskin="gemini-dugout"] .wd-strip{border-radius:7.8px}
+html[data-uiskin="gemini-dugout"] .wd-btn{padding:4.8px 11.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .wd-f select{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .wd-scope button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] details.card.dk-diag > summary{padding:1.9px 0}
+html[data-uiskin="gemini-dugout"] .gt.gbc .gt-tab{padding:0 0 3.9px 11.6px}
+html[data-uiskin="gemini-dugout"] .gt.gbc .gt-side{padding-bottom:7.8px}
+html[data-uiskin="gemini-dugout"] .gt.gbc.nar .gt-tab{padding-left:8.7px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt.gbc .gt-tab{padding-left:9.7px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt.gbc .gt-side{padding-bottom:4.8px}
+html[data-uiskin="gemini-dugout"] .gt.gbc .gt-side{padding-left:13.6px;padding-right:13.6px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt.gbc .gt-side{padding-left:13.6px;padding-right:13.6px}
+html[data-uiskin="gemini-dugout"] .gt.gbc .gt-tab{padding:0 15.5px 2.9px 13.6px;gap:2.9px}
+html[data-uiskin="gemini-dugout"] .gt.gbc.nar .gt-tab{padding-left:9.7px;padding-right:14.5px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-slim .gt.gbc .gt-tab{padding-left:9.7px;padding-right:14.5px}
+html[data-uiskin="gemini-dugout"] .gsroot.gt-on .gs.gl:not(.gs-live){border-radius:5.2px!important}
+html[data-uiskin="gemini-dugout"] .gm-race.full .gm-rr{border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] .gm-race .gr-lv{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .lg-ban .lg-obj u{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] #view-now .ltable table td{padding-top:4.8px;padding-bottom:4.8px}
+html[data-uiskin="gemini-dugout"] body.v6 #sbSlim .sbh-co{padding-right:38.8px}
+html[data-uiskin="gemini-dugout"] .lgb-rows{gap:7.8px 27.2px}
+html[data-uiskin="gemini-dugout"] .lgb-r .bar{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .lgb-r .bar em{border-radius:3.2px}
+html[data-uiskin="gemini-dugout"] .motm-side.ms3{gap:7.8px}
+html[data-uiskin="gemini-dugout"] .motm-side.ms3 > span{gap:1.9px 7.8px;padding:7.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] .motm-side.ms3 em.r{padding:1.9px 6.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .kpi{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .badge{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .ch-pick{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .mode{border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] body.v6 #v6rooms .sub.on{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6 .yach-card .sh-g{column-gap:13.6px}
+@media (min-width: 1280px){html[data-uiskin="gemini-dugout"] body.v6 #view-matches.on{column-gap:13.6px}}
+html[data-uiskin="gemini-dugout"] body.v6 .dk-pitch{padding-bottom:38.8px !important}
+html[data-uiskin="gemini-dugout"] .need1{border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] body.v6 .preview .pv-fj{padding-top:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6 [id^="view-"] button.primary{padding:6.8px 13.6px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 [id^="view-"] button.ghost{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 #soundBtn{padding:5.8px 8.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .ltable .tfold-btn{padding:6.8px 25.2px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 .v6news .v6n-tempo{gap:1.9px;padding-left:9.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .v6news .v6n-tempo button{padding:2.9px 8.7px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] body.v6 .v6news .v6n-tempo button.v6n-x{padding:2.9px 5.8px}
+html[data-uiskin="gemini-dugout"] body.v6.ycw-dock #v6bar{padding-right:291px}
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .card.hfold > h3{gap:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .card.hfold .hf-btn{padding:1.9px 9.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-where{gap:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-tg{padding:1px 5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-jump{border-radius:3.9px;padding:1px 6.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-pgrp{gap:7.8px 13.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-pg{gap:2.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .bf-pi{padding-left:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-wxr.has-tl{gap:7.8px !important}
+html[data-uiskin="gemini-dugout"] body.v6 .td-tl{gap:5.8px;padding:3.9px 9.7px 1.9px 1.9px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-tl .tl-m.tc{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-tl .tl-now{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6 .td-tl .tl-tip{padding:2.9px 7.8px;border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .bm-memo input{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .bm-edit,
+html[data-uiskin="gemini-dugout"] .bm-save{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .gx-seg{gap:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .gx-seg>button[data-gx]{gap:1.9px;padding:8.7px 15.5px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] body.v6 .gx-v.gx-next,
+html[data-uiskin="gemini-dugout"] body.v6 .gx-cols{gap:13.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .gx-col{gap:13.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .tw-box,
+html[data-uiskin="gemini-dugout"] body.v6 .diag-box,
+html[data-uiskin="gemini-dugout"] body.v6 .pms,
+html[data-uiskin="gemini-dugout"] body.v6 .pn-box,
+html[data-uiskin="gemini-dugout"] body.v6 .fm-box,
+html[data-uiskin="gemini-dugout"] body.v6 .yf-box{border-radius:7.8px!important}
+html[data-uiskin="gemini-dugout"] body.v6 .tw-x,
+html[data-uiskin="gemini-dugout"] body.v6 .diag-x{border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-tl6{gap:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-tl6 .mtc-tile{padding:5.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 #view-matches .gx-ft .sbh-main{padding:3.9px 0!important}
+html[data-uiskin="gemini-dugout"] body.v6 .sq-top .sq-tt th{padding:5.8px 7.8px 5.8px 0}
+html[data-uiskin="gemini-dugout"] body.v6 .sq-top .sq-tt td{padding:4.8px 5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .md-go6{padding:7.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 #view-squad .pitch-side .in-c .in-rows .in-inj{padding-top:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 #view-squad .pitch-side .lr-r{row-gap:1.9px}
+html[data-uiskin="gemini-dugout"] body.v6 .ytabs.y5 button{padding:7.8px 13.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .ytabs.y5s{gap:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .ytabs.y5s button{padding:4.8px 11.6px}
+html[data-uiskin="gemini-dugout"] body.v6:not(.hts-on) #sbSlim .sbh-sc{gap:15.5px!important}
+html[data-uiskin="gemini-dugout"] body.v6:not(.hts-on) #sbSlim .sbh-main{gap:19.4px!important}
+html[data-uiskin="gemini-dugout"] body.v6.hts-on .hts-a{padding:9.7px 13.6px 11.6px}
+html[data-uiskin="gemini-dugout"] body.v6 #v6morep{gap:3.9px!important;padding:5.8px!important}
+html[data-uiskin="gemini-dugout"] body.v6 #v6morep button{padding:4.8px 7.8px!important}
+html[data-uiskin="gemini-dugout"] body.v6:not(.hts-on) #sbSlim .sbh-st{padding-top:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6:not(.hts-on) #sbSlim .sbh-co{padding:5.8px 11.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .u21-row{padding:7.8px 11.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] body.v6 .u21-row summary{gap:9.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .u21-row p.u21-ft{gap:11.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .u21-row p.u21-ft button{padding:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bhd{gap:11.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bhd b.h{padding-left:6.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bhd b.a{padding-right:6.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .dk-xgl{gap:9.7px;padding:5.8px 9.7px;border-radius:5.2px}
+html[data-uiskin="gemini-dugout"] body.v6 #v6alerts{gap:11.6px;padding:8.7px 13.6px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] body.v6:not(.sbhero) #view-game .dk-src[hidden]{gap:13.6px}
+html[data-uiskin="gemini-dugout"] body.v6:not(.sbhero) #view-game .dk-src > div{border-radius:7.8px;padding:13.6px 15.5px}
+html[data-uiskin="gemini-dugout"] .ltable .ltxg{gap:3.9px 9.7px}
+html[data-uiskin="gemini-dugout"] .ltable .ltxg-btn{padding:2.9px 9.7px;border-radius:4.5px}
+html[data-uiskin="gemini-dugout"] body.v6 #ys-check .ys-fold{padding:8.7px 11.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .st-nav button{padding:7.8px 9.7px}
+html[data-uiskin="gemini-dugout"] .st-capc{border-radius:7.8px;padding:11.6px 13.6px}
+html[data-uiskin="gemini-dugout"] .st-capg{gap:9.7px}
+html[data-uiskin="gemini-dugout"] .st-capg button{gap:1.9px;padding:7.8px;border-radius:6.5px}
+html[data-uiskin="gemini-dugout"] .st-capg .cv{border-radius:3.9px}
+html[data-uiskin="gemini-dugout"] .st-capg .cv .ch u{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bar.sp{column-gap:7.8px;row-gap:4.8px;padding:5.8px 0 7.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bar.sp .spb{gap:1.9px;border-radius:2.6px}
+html[data-uiskin="gemini-dugout"] body.v6 .ypt-inl-stats .mtc-bar.sp{padding:1.9px 0 3.9px;row-gap:2.9px}
+@media (min-width: 1440px){html[data-uiskin="gemini-dugout"] body.v6 #view-predict.on{column-gap:13.6px}}
+@media (min-width: 1280px){html[data-uiskin="gemini-dugout"] body.v6 .d10-bu .d10g-l{column-gap:15.5px}}
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .td-wxf .td-wx .td-wxr.sf-wx:not(:has(> span:nth-of-type(5))) > span{padding:9.7px 0 8.7px !important}
+html[data-uiskin="gemini-dugout"] body.v6 .tsl .tsl-lv{gap:5.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .today .tg-riv .rr-r{column-gap:6.8px}
+html[data-uiskin="gemini-dugout"] body.v6.yl .card{padding:0 11.6px 9.7px}
+html[data-uiskin="gemini-dugout"] body.v6.yl .card > h3:first-child,
+html[data-uiskin="gemini-dugout"] body.v6.yl .card > h4:first-child{padding:6.8px 11.6px}
+html[data-uiskin="gemini-dugout"] body.v6.yl .kpi{padding:7.8px 11.6px;border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6.yl .badge,
+html[data-uiskin="gemini-dugout"] body.v6.yl .ch-pick,
+html[data-uiskin="gemini-dugout"] body.v6.yl .mode,
+html[data-uiskin="gemini-dugout"] body.v6.yl .side{border-radius:1.3px}
+html[data-uiskin="gemini-dugout"] body.v6.yl table td{padding-top:3.9px;padding-bottom:3.9px}
+html[data-uiskin="gemini-dugout"] body.v6.yl #v6rooms .sub.on{border-radius:1.3px}
+/* skin.css */
+html[data-uiskin="gemini-dugout"]{
+  --uitex-carbon: url("data:image/webp;base64,UklGRkoBAABXRUJQVlA4ID4BAAAwEQCdASoYAbQAPnk8nEskoyKioCgAkA8JaW7dX3R8YPyAJ95+88yaLM8Vf9FwqxxfsG9qaSJ5/RjZxQOzxET7O89BE8jbIuRBNE9E6e+ugzsDb8456fwPeoGUjZHb361Hy/sqODZihEEMqOCTXau8y0u1nURcnpSgMohEUDYLHigbXgbB0WzqHJm6YfZbEfvyAAD++F/vc2nSdFJLEt54m94wlrFglbFXi9EBbW8j42rVGv3uOPurMwWAAwUbRp47EXfDElTsdZpACkwXP9MKVLYmc6jHrB1uWkkPWDOEJZI58Og5cp0QTcC0b2bP0H3zU9qsOJ/k89Fa3Cx7KCuK2vKl5YSEItSEIjcZv5RTpugu2SERc6lcHPxLGLaCGfkoueIrpQMmPrAAHsR6tYVWZ26eSx8pib9vXuXUIAA=");
+}
+
+html[data-uiskin="gemini-dugout"]{ --gd-turf: #162c18; --gd-stripe: #1c371f; --gd-mark: #d9f99d; }
+html[data-uiskin="gemini-dugout"]:not([data-theme="light"]) #main{
+  background-image: linear-gradient(180deg, rgba(12, 15, 12, .76), rgba(12, 15, 12, .94)), var(--uitex-carbon);
+  background-size: cover;
+}
+html[data-uiskin="gemini-dugout"] body.v6 header.top{
+  background: var(--bg2);
+  border-bottom: 2px solid var(--acc);
+}
+html[data-uiskin="gemini-dugout"] body.v6 aside.side{
+  background: var(--bg2);
+  border-inline-end: 1px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"] body.v6 #v6rooms .sub.on{
+  background: var(--acc);
+  color: var(--on-acc, #111805);
+  font-weight: 800;
+}
+html[data-uiskin="gemini-dugout"] body.v6 #v6bar{ gap: 5px; border-bottom: 1px solid var(--line); }
+html[data-uiskin="gemini-dugout"] body.v6 #v6bar > button.on{
+  background: var(--acc);
+  color: var(--on-acc, #111805);
+  font-weight: 800;
+}
+html[data-uiskin="gemini-dugout"] body.v6 .view .card:not(.paper),
+html[data-uiskin="gemini-dugout"] body.v6 .dk-card{
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid color-mix(in srgb, var(--acc) 60%, var(--line));
+}
+html[data-uiskin="gemini-dugout"] body.v6 .view .card:not(.paper) > h3{
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  font-weight: 800;
+}
+html[data-uiskin="gemini-dugout"] body.v6 .view .kpi{
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--acc);
+}
+html[data-uiskin="gemini-dugout"] .tl-wrap .tl-pitch,
+html[data-uiskin="gemini-dugout"] .vz-card .vz-row .vz-p,
+html[data-uiskin="gemini-dugout"] .vz-lab .vz-p,
+html[data-uiskin="gemini-dugout"] .vz-sg .vz-p{
+  background: repeating-linear-gradient(180deg, var(--gd-turf) 0 10%, var(--gd-stripe) 10% 20%);
+  border: 2px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"] .ypt-lines .ypt-stripe{ fill: var(--gd-turf); }
+html[data-uiskin="gemini-dugout"] .ypt-lines .ypt-stripe.o{ fill: var(--gd-stripe); }
+html[data-uiskin="gemini-dugout"] .ypt-lines .ypt-ln{ stroke: var(--gd-mark); }
+html[data-uiskin="gemini-dugout"] #gm-stage{ border-inline-start: 5px solid var(--acc); }
+
+
+
+
+
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-head h2,
+html[data-uiskin="gemini-dugout"] .st-box .st-sh h3{ overflow-wrap: anywhere; }
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-head > div,
+html[data-uiskin="gemini-dugout"] .st-ol{ min-width: 0; }
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-tabs{
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  padding-block: 4px;
+}
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-grid b,
+html[data-uiskin="gemini-dugout"] .view table td,
+html[data-uiskin="gemini-dugout"] .view table th,
+html[data-uiskin="gemini-dugout"] .view .kpi,
+html[data-uiskin="gemini-dugout"] .view .ltable{ font-variant-numeric: tabular-nums; }
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-grid > div:nth-child(4):last-child,
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-grid > div:nth-child(4):nth-last-child(2),
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-grid > div:nth-child(5):last-child{
+  grid-column: 1 / -1;
+}
+html[data-uiskin="gemini-dugout"] .drawer-card .pd-grid .ten-tip{
+  display: block;
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .tsl svg{ margin-bottom: 6px; }
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .today .tg-riv .rr-r{ gap: 6px; }
+html[data-uiskin="gemini-dugout"] body.v6 #view-now .ltable tr.mine > td:first-child{ box-shadow: inset 3px 0 0 var(--acc); }
+
+
+html[data-uiskin="gemini-dugout"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+}
+html[data-uiskin="gemini-dugout"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-clk{
+  background: var(--acc);
+  color: var(--on-acc, #08120e);
+  font-weight: 800;
+}
+html[data-uiskin="gemini-dugout"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.ht .sbh-clk{
+  background: var(--warn);
+  color: #141008;
+}
+html[data-uiskin="gemini-dugout"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co{
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bar.sp > em{
+  color: var(--ink);
+  font-weight: 600;
+}
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-bar.sp .spb{ height: 6px; }
+html[data-uiskin="gemini-dugout"] body.v6 .ht-box,
+html[data-uiskin="gemini-dugout"] body.v6 .hts,
+html[data-uiskin="gemini-dugout"] body.v6 .htc,
+html[data-uiskin="gemini-dugout"] body.v6 .d8b,
+html[data-uiskin="gemini-dugout"] body.v6 .mtc-review.cr{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+
+
+html[data-uiskin="gemini-dugout"] .drawer-card,
+html[data-uiskin="gemini-dugout"] .st-box,
+html[data-uiskin="gemini-dugout"] .yf-box,
+html[data-uiskin="gemini-dugout"] .tw-box,
+html[data-uiskin="gemini-dugout"] .pn-box,
+html[data-uiskin="gemini-dugout"] .fb-pop,
+html[data-uiskin="gemini-dugout"] .overlay-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .38);
+}
+html[data-uiskin="gemini-dugout"] .st-box .st-nav{ background: var(--bg2); border-inline-end: 1px solid var(--line); }
+html[data-uiskin="gemini-dugout"] .st-box .st-nav button.on{
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 750;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+html[data-uiskin="gemini-dugout"] .yf-box .yf-q{ background: var(--bg2); border-bottom: 1px solid var(--line); }
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it{ min-height: 40px; }
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it.on{
+  background: var(--acc);
+  color: var(--on-acc, #0a1014);
+}
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it.on .yf-t b,
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it.on .yf-t small,
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it.on .yf-go{ color: var(--on-acc, #0a1014); }
+html[data-uiskin="gemini-dugout"] .yf-box .yf-it.on mark{ background: var(--panel); color: var(--ink); }
+html[data-uiskin="gemini-dugout"] #toasts .toast{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+html[data-uiskin="gemini-dugout"] #ftip{
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+
+html[data-uiskin="gemini-dugout"] body.mini #view-mini .card,
+html[data-uiskin="gemini-dugout"] body.mini #view-mini .mini-sec{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+html[data-uiskin="gemini-dugout"] body.mini #view-mini .mnl-tabs button.on{
+  box-shadow: inset 0 -2px 0 var(--acc);
+  color: var(--ink);
+  font-weight: 700;
+}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot{
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot .ovf-h,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot .ov-strip{
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"].overlay #ovRoot .ov-st b,
+html[data-uiskin="gemini-dugout"].overlay #ovRoot .ov-tag{ font-variant-numeric: tabular-nums; }
+
+
+html[data-uiskin="gemini-dugout"] header.top button:focus-visible,
+html[data-uiskin="gemini-dugout"] aside.side button:focus-visible,
+html[data-uiskin="gemini-dugout"] #v6bar button:focus-visible,
+html[data-uiskin="gemini-dugout"] #v6sub button:focus-visible,
+html[data-uiskin="gemini-dugout"] .drawer-card button:focus-visible,
+html[data-uiskin="gemini-dugout"] .st-box button:focus-visible,
+html[data-uiskin="gemini-dugout"] .yf-box button:focus-visible,
+html[data-uiskin="gemini-dugout"] .tw-box button:focus-visible,
+html[data-uiskin="gemini-dugout"] .overlay-card button:focus-visible{
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+
+html[data-uiskin="gemini-dugout"] #gm-stage{
+  margin: 0 0 12px;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--ink);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-top{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-kicker{
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--acc);
+  margin-bottom: 2px;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-title{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-sub{
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-kpis{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-kpi{
+  padding: 6px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-width: 78px;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-kpi small{
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-kpi b{
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-strip{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage .gms-lbl{
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+html[data-uiskin="gemini-dugout"] #gm-stage button.gms-pill{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-uiskin="gemini-dugout"]:not(.yg-live) #gm-stage button.gms-pill:hover{
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, var(--soft));
+}
+html[data-uiskin="gemini-dugout"] #gm-stage button.gms-pill.warn{
+  border-color: var(--warn);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage button.gms-pill.bad{
+  border-color: var(--bad);
+}
+html[data-uiskin="gemini-dugout"] #gm-stage button.gms-pill em{
+  font-style: normal;
+  color: var(--muted);
+}
+html[data-uiskin="gemini-dugout"] #ysk-shop{--uic0_10_2:initial;--uic0_12_2:initial;--uic0_13_2:initial;--uic0_13_2r:initial;--uic0_14_2:initial;--uic0_14_2r:initial;--uic0_15_2:initial;--uic0_15_2r:initial;--uic0_16_1:initial;--uic0_17_0:initial;--uic0_17_1:initial;--uic0_18_0:initial;--uic0_5_0:initial;--uic0_6_1:initial;--uic0_8_1:initial;--uic0_9_2:initial;--uic10_10_1:initial;--uic10_10_2:initial;--uic10_11_2:initial;--uic10_11_2r:initial;--uic10_12_2:initial;--uic10_12_2r:initial;--uic10_13_1:initial;--uic10_13_2:initial;--uic10_13_2r:initial;--uic10_14_1:initial;--uic10_14_1r:initial;--uic10_14_2:initial;--uic10_14_2r:initial;--uic10_15_1:initial;--uic10_15_1r:initial;--uic10_15_2:initial;--uic10_15_2r:initial;--uic10_16_1:initial;--uic10_16_1r:initial;--uic10_17_1:initial;--uic10_18_0:initial;--uic10_4_0:initial;--uic10_4_1:initial;--uic10_5_0:initial;--uic10_5_1:initial;--uic10_6_1:initial;--uic10_7_1:initial;--uic10_8_1:initial;--uic10_8_2:initial;--uic10_9_2:initial;--uic11_10_2:initial;--uic11_13_2:initial;--uic11_13_2r:initial;--uic11_14_2:initial;--uic11_14_2r:initial;--uic11_15_1:initial;--uic11_15_2:initial;--uic11_15_2r:initial;--uic11_17_1:initial;--uic11_17_1r:initial;--uic11_18_0:initial;--uic11_18_0r:initial;--uic11_8_1:initial;--uic11_9_2:initial;--uic1_10_1:initial;--uic1_10_2:initial;--uic1_10_2r:initial;--uic1_11_1:initial;--uic1_11_2:initial;--uic1_12_2:initial;--uic1_12_2r:initial;--uic1_13_2:initial;--uic1_13_2r:initial;--uic1_14_1:initial;--uic1_14_2:initial;--uic1_14_2r:initial;--uic1_15_1:initial;--uic1_15_1r:initial;--uic1_15_2:initial;--uic1_16_1:initial;--uic1_16_1r:initial;--uic1_17_1:initial;--uic1_18_0:initial;--uic1_5_0:initial;--uic1_5_1:initial;--uic1_6_1:initial;--uic1_7_1:initial;--uic1_8_1:initial;--uic1_8_1r:initial;--uic1_9_1:initial;--uic1_9_1r:initial;--uic1_9_2:initial;--uic2_10_0:initial;--uic2_10_1:initial;--uic2_10_1r:initial;--uic2_11_1:initial;--uic2_11_1r:initial;--uic2_12_1:initial;--uic2_13_1:initial;--uic2_14_1:initial;--uic2_14_1r:initial;--uic2_14_2:initial;--uic2_14_2r:initial;--uic2_15_1:initial;--uic2_15_1r:initial;--uic2_15_2:initial;--uic2_15_2r:initial;--uic2_16_1:initial;--uic2_16_1r:initial;--uic2_16_2:initial;--uic2_16_2r:initial;--uic2_17_0:initial;--uic2_17_1:initial;--uic2_18_0:initial;--uic2_6_0:initial;--uic2_6_0r:initial;--uic2_7_0:initial;--uic2_8_0:initial;--uic2_8_1:initial;--uic2_9_0:initial;--uic2_9_1:initial;--uic3_10_0:initial;--uic3_10_1:initial;--uic3_11_0:initial;--uic3_11_1:initial;--uic3_12_1:initial;--uic3_13_1:initial;--uic3_13_1r:initial;--uic3_14_0:initial;--uic3_14_1:initial;--uic3_15_0:initial;--uic3_15_1:initial;--uic3_15_1r:initial;--uic3_16_0:initial;--uic3_16_1:initial;--uic3_16_1r:initial;--uic3_16_2:initial;--uic3_16_2r:initial;--uic3_17_0:initial;--uic3_17_1:initial;--uic3_17_1r:initial;--uic3_17_2:initial;--uic3_17_2r:initial;--uic3_18_0:initial;--uic3_18_0r:initial;--uic3_18_1:initial;--uic3_18_1r:initial;--uic3_18_2:initial;--uic3_18_2r:initial;--uic3_19_0:initial;--uic3_19_0r:initial;--uic3_19_1:initial;--uic3_19_1r:initial;--uic3_19_2:initial;--uic3_6_0:initial;--uic3_7_0:initial;--uic3_7_0r:initial;--uic3_8_0:initial;--uic3_9_0:initial;--uic3_9_1:initial;--uic4_10_1:initial;--uic4_11_1:initial;--uic4_12_1:initial;--uic4_13_2:initial;--uic4_14_2:initial;--uic4_15_1:initial;--uic4_15_2:initial;--uic4_15_2r:initial;--uic4_16_1:initial;--uic4_16_1r:initial;--uic4_16_2:initial;--uic4_16_2r:initial;--uic4_17_2:initial;--uic4_18_1:initial;--uic4_19_1:initial;--uic4_19_2:initial;--uic4_19_2r:initial;--uic4_9_1:initial;--uic5_10_1:initial;--uic5_10_1r:initial;--uic5_11_1:initial;--uic5_11_1r:initial;--uic5_12_1:initial;--uic5_12_1r:initial;--uic5_13_1:initial;--uic5_13_1r:initial;--uic5_13_2:initial;--uic5_13_2r:initial;--uic5_14_1:initial;--uic5_14_1r:initial;--uic5_14_2:initial;--uic5_14_2r:initial;--uic5_15_1:initial;--uic5_15_1r:initial;--uic5_15_2:initial;--uic5_15_2r:initial;--uic5_16_1:initial;--uic5_16_2:initial;--uic5_16_2r:initial;--uic5_17_1:initial;--uic5_17_1r:initial;--uic5_17_2:initial;--uic5_18_0:initial;--uic5_18_1:initial;--uic5_18_2:initial;--uic5_18_2r:initial;--uic5_19_1:initial;--uic5_5_0:initial;--uic5_6_0:initial;--uic5_7_0:initial;--uic5_8_0:initial;--uic5_8_0r:initial;--uic5_8_1:initial;--uic5_9_0:initial;--uic5_9_1:initial;--uic5_9_1r:initial;--uic6_10_1:initial;--uic6_12_1:initial;--uic6_14_1:initial;--uic6_16_1:initial;--uic6_16_1r:initial;--uic6_17_1:initial;--uic6_17_1r:initial;--uic6_18_1:initial;--uic7_10_1:initial;--uic7_10_1r:initial;--uic7_11_0:initial;--uic7_11_1:initial;--uic7_12_1:initial;--uic7_14_1:initial;--uic7_16_1:initial;--uic7_16_1r:initial;--uic7_17_1:initial;--uic7_17_1r:initial;--uic7_18_0:initial;--uic7_18_0r:initial;--uic8_10_1:initial;--uic8_10_1r:initial;--uic8_11_1:initial;--uic8_12_1:initial;--uic8_13_1:initial;--uic8_13_1r:initial;--uic8_14_1:initial;--uic8_14_1r:initial;--uic8_14_2:initial;--uic8_15_1:initial;--uic8_15_1r:initial;--uic8_16_1:initial;--uic8_16_1r:initial;--uic8_17_1:initial;--uic8_17_1r:initial;--uic8_6_0:initial;--uic8_8_0:initial;--uic8_8_1:initial;--uic8_9_1:initial;--uic9_10_1:initial;--uic9_10_2:initial;--uic9_10_2r:initial;--uic9_11_2:initial;--uic9_11_2r:initial;--uic9_12_1:initial;--uic9_12_1r:initial;--uic9_12_2:initial;--uic9_12_2r:initial;--uic9_13_1:initial;--uic9_13_1r:initial;--uic9_13_2:initial;--uic9_13_2r:initial;--uic9_14_1:initial;--uic9_14_1r:initial;--uic9_15_1:initial;--uic9_15_1r:initial;--uic9_16_1:initial;--uic9_17_0:initial;--uic9_17_0r:initial;--uic9_4_0:initial;--uic9_5_0:initial;--uic9_5_0r:initial;--uic9_5_1:initial;--uic9_6_0:initial;--uic9_6_1:initial;--uic9_6_1r:initial;--uic9_7_0:initial;--uic9_7_1:initial;--uic9_7_2:initial;--uic9_8_0:initial;--uic9_8_1:initial;--uic9_8_2:initial;--uic9_9_0:initial;--uic9_9_1:initial;--uic9_9_2:initial;--uin10:initial;--uin10r:initial;--uin11:initial;--uin12:initial;--uin12r:initial;--uin13:initial;--uin13r:initial;--uin14:initial;--uin14r:initial;--uin15:initial;--uin15r:initial;--uin16:initial;--uin16r:initial;--uin17:initial;--uin18:initial;--uin19:initial;--uin20:initial;--uin21:initial;--uin22:initial;--uin22r:initial;--uin23:initial;--uin23r:initial;--uin24:initial;--uin24r:initial;--uin25:initial;--uin25r:initial;--uin26:initial;--uin27:initial;--uin27r:initial;--uin28:initial;--uin28r:initial;--uin29:initial;--uin29r:initial;--uin30:initial;--uin31:initial;--uin32:initial;--uin33:initial;--uin34:initial;--uin35:initial;--uin35r:initial;--uin36:initial;--uin36r:initial;--uin37:initial;--uin37r:initial;--uin38:initial;--uin38r:initial;--uin39:initial;--uin39r:initial;--uin4:initial;--uin40:initial;--uin40r:initial;--uin5:initial;--uin5r:initial;--uin6:initial;--uin6r:initial;--uin7:initial;--uin7r:initial;--uin8:initial;--uin8r:initial;--uin9:initial;--uin9r:initial}
+html[data-uiskin="gemini-dugout"]{--uiskin-ok:gemini-dugout}
