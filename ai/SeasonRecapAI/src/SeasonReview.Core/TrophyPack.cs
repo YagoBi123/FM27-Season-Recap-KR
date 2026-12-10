@@ -185,20 +185,59 @@ namespace SeasonReview
             var wanted = ids.ToHashSet();
             var found = new Dictionary<uint, string>();
             if (wanted.Count == 0) return found;
+            // comp-logo-big-v1 (jacob 12-08 'EFL 흐리게'): a pack's 250 px logo was found first while another pack had 400–512 px art for the same
+            // competition. Every competition folder is read and the biggest picture wins; outside folders named like competitions the
+            // search still stops once each id has a logo (face/kit packs are not walked for nothing).
+            var all = ids.ToHashSet();
+            var area = new Dictionary<uint, long>();
+            void Offer(uint id, string file)
+            {
+                long a = PictureArea(file);
+                if (!found.TryGetValue(id, out _)) { found[id] = file; area[id] = a; wanted.Remove(id); }
+                else if (a > area[id]) { found[id] = file; area[id] = a; }
+            }
             foreach (var root in roots)
             {
                 foreach (var folder in Folders(root, false, false, cancellation))
                 {
                     if (folder.TrophyFolder) continue;
-                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), wanted, cancellation))
-                        if (found.TryAdd(id, file)) wanted.Remove(id);
-                    if (wanted.Count > 0 && folder.Path.IndexOf("competition", StringComparison.OrdinalIgnoreCase) >= 0)
+                    bool compFolder = folder.Path.IndexOf("competition", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (wanted.Count == 0 && !compFolder) continue;
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => CompLogoMappingId(image.Target), compFolder ? all : wanted, cancellation))
+                        Offer(id, file);
+                    if (wanted.Count > 0 && compFolder)
                         foreach (uint id in wanted.ToArray())
-                            if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose) { found[id] = loose; wanted.Remove(id); }
-                    if (wanted.Count == 0) return found;
+                            if (ImagePath(folder.Path, id.ToString(CultureInfo.InvariantCulture)) is string loose) Offer(id, loose);
                 }
             }
             return found;
+        }
+
+        /// <summary>comp-logo-big-v1: width × height from a PNG/JPEG header (no decode); file length as a fallback.</summary>
+        private static long PictureArea(string file)
+        {
+            try
+            {
+                using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                var h = new byte[32]; int n = fs.Read(h, 0, h.Length);
+                if (n >= 24 && h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47)
+                    return (long)((h[16] << 24) | (h[17] << 16) | (h[18] << 8) | h[19]) * ((h[20] << 24) | (h[21] << 16) | (h[22] << 8) | h[23]);
+                if (n >= 4 && h[0] == 0xFF && h[1] == 0xD8)
+                {
+                    fs.Position = 2; var b = new byte[9];
+                    while (fs.Position < Math.Min(fs.Length, 1 << 20))
+                    {
+                        if (fs.ReadByte() != 0xFF) continue;
+                        int marker = fs.ReadByte(); if (marker < 0) break;
+                        if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) continue;
+                        if (fs.Read(b, 0, 2) < 2) break; int len = (b[0] << 8) | b[1];
+                        if (marker >= 0xC0 && marker <= 0xC3) { if (fs.Read(b, 0, 5) < 5) break; return (long)((b[1] << 8) | b[2]) * ((b[3] << 8) | b[4]); }
+                        fs.Position += len - 2;
+                    }
+                }
+                return fs.Length / 64;
+            }
+            catch (Exception) { return 0; }
         }
 
         private static uint? CompLogoMappingId(string to)

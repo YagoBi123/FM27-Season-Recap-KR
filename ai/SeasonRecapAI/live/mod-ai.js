@@ -44,12 +44,12 @@
   function writing(id) { return !!(ST && ST.asking === 'piece:' + id); }
 
   // ── queue ──
-  function ask(d, id, task, text, label) {
+  function ask(d, id, task, text, label, eligible) {
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
     if (LV === 'rich') task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
-    Q.push({ id: id, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
+    Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
     paint(); pump();
   }
   function want(d, id) {
@@ -73,6 +73,8 @@
     if (RETRY) { clearTimeout(RETRY); RETRY = null; }
     if (!Q.length || BUSY) return;
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
+    while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
+    if (!Q.length) return;
     var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })
@@ -101,6 +103,8 @@
       else if (kept) { Y.toast('🤖', ((CTX[id] && CTX[id].what) || LABEL[family(id)] || 'AI 글') + ' 도착', DONE[family(id)] || '화면에서 확인해 보세요.'); try { Y.playTone('up'); } catch (e) { } try { Y.rerender(); } catch (e) { } }
       else if (s.askError) failed('AI가 쓰지 못했어요', s.askError);
     } else if (was && !s.asking && /^piece:/.test(was)) { try { Y.rerender(); } catch (e) { } }
+    var studio = Y.mods.clubstudio;
+    if (studio) studio.status(d, s);
     paint();
     if (!s.asking) pump();
     return '';
@@ -205,7 +209,7 @@
     if (kids.length) text.push('- 21세 이하로 뛰는 선수: ' + kids.map(function (p) { return p.name + ' ' + p.age + '세 평점 ' + (p.rating ? (+p.rating).toFixed(2) : '-'); }).join(', '));
     var sad = sq(d).filter(function (p) { return /Poor|Very Poor|Abysmal|나쁨/i.test(p.morale || ''); }).slice(0, 2);
     if (sad.length) text.push('- 사기가 낮은 선수: ' + sad.map(function (p) { return p.name; }).join(', '));
-    try { var wk = Y.dkCheck(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
+    try { var wk = (Y.dkUrgent || Y.dkCheck)(d).rows.slice().sort(function (a, b) { return a.score - b.score; })[0]; if (wk && wk.lv !== 'good') text.push('- 스쿼드에서 가장 얇은 자리: ' + (Y.DK_KO[wk.k] || wk.k)); } catch (e) { }
     var m = d.market || {}; if (m.transferBudget) text.push('- 남은 이적 예산: ' + m.transferBudget);
     (m.arrivals || []).slice(0, 3).forEach(function (a) { text.push('- 최근 영입: ' + a.player + ' (' + (a.club || '') + '에서, ' + (a.loan ? '임대' : a.free ? '자유 이적' : a.fee || '') + ')'); });
     (m.departures || []).slice(0, 2).forEach(function (a) { text.push('- 최근 이적: ' + a.player + ' → ' + (a.club || '')); });
@@ -349,7 +353,7 @@
   function hash(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1000003; return h.toString(36); }
   var GEN = '{ "title": "한 줄 제목", "text": "본문 (문단 사이는 빈 줄)", "points": ["…"] }';
 
-  // ══ 🔬 the analyst after a match (경기 기록실 → 분석실) ══
+  // ══ 🔬 the analyst after a match (지난 경기 기록 → 분석실) ══
   function analysis(d, r, X) {
     if (!on(d) || !r) return '';
     var id = scId(d, 'analysis.' + String(r.date || '').slice(0, 10) + '.' + hash((r.home || '') + (r.away || '')), r.hs, r['as']);
@@ -407,7 +411,7 @@
   }
 
   // ══ 💬 비서와 대화 v2: free questions through the queue; the question picks the data drawers the coach reads ══
-  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 경기 기록실', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
+  var VIEWS = { now: '📊 현황', game: '⚽ 경기 중', predict: '🔮 예측', story: '📰 스토리', squad: '👥 스쿼드', youth: '🌱 유소년', training: '🏋️ 훈련', lab: '📊 Data Lab', scout: '🔭 스카우팅', desk: '🧑‍💼 영입 데스크', tactic: '🧠 전술 연구실', market: '💼 이적시장', stats: '📈 기록실', matches: '🗂️ 지난 경기 기록', records: '🏆 기록·수상', ach: '🏅 업적', trophy: '🏆 트로피룸' };
   function n1(v, k) { return v == null || v === '' || !isFinite(+v) ? '-' : (+v).toFixed(k == null ? 1 : k); }
   var DRAWERS = [
     ['squad', '선수단', /선수|누구|폼|평점|사기|컨디션|체력|계약|주전|후보|벤치|로테|포지션|공격수|수비수|미드|골키퍼|키퍼|에이스|부진|잘하|못하|기용|선발|교체|훈련|능력|성장|팔|방출/, function (d) {
@@ -445,6 +449,8 @@
       var h = m.mineHome != null ? !!m.mineHome : m.home === d.club, S1 = (h ? m.hStats : m.aStats) || {}, S2 = (h ? m.aStats : m.hStats) || {};
       var L = ['[지금 진행 중인 경기] ' + (m.time || '') + ' ' + (h ? '홈' : '원정') + ' vs ' + (h ? m.away : m.home) + ' ' + (h ? m.hs : m['as']) + '-' + (h ? m['as'] : m.hs) + ' · 팀 기록(우리/상대): ' + Object.keys(S1).map(function (k) { return k + ' ' + S1[k] + '/' + (S2[k] != null ? S2[k] : '-'); }).join(', ')];
       ((h ? m.hMen : m.aMen) || []).forEach(function (x) { L.push('- 우리 ' + x.name + ' 평점 ' + (x.rating != null ? x.rating : '-') + (x.cond != null ? ' 체력 ' + x.cond + '%' : '') + (x.goals ? ' ' + x.goals + '골' : '') + (x.yellow ? ' 경고' : '') + (x.red ? ' 퇴장' : '')); });
+      // ht-ai-v1 (버밍엄 셰필드전 0-3: 하프타임 체크 '한 단계 공격적으로' vs 비서 채팅 '균형형으로'): the chat gets the same advice the screen shows
+      try { var HC = Y.mods.htcheck && Y.mods.htcheck.build ? Y.mods.htcheck.build(d, m, h) : null; if (HC && HC.tips && HC.tips.length) { L.push('[야고비 화면의 하프타임 전술 체크 조언 · 이것과 반대 방향으로 말하지 말 것]'); HC.tips.forEach(function (x) { L.push('- ' + x.h + ': ' + x.p); }); } } catch (e) { }
       return L;
     }],
     ['market', '이적·예산', /이적|영입|예산|돈|주급|재정|팔|매각|임대|스카우트|후보|보강|계약/, function (d) {

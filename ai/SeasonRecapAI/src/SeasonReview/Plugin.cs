@@ -11,8 +11,12 @@ using BepInEx.Unity.IL2CPP;
 
 namespace SeasonReview
 {
-    [BepInPlugin(Guid, Name, Version)]
-    public class Plugin : BasePlugin
+    /// <summary>
+    /// hot-v1: the mod's body ("core"). Since 6.0.x it is not a BepInEx plugin of its own: the small loader plugin
+    /// (YagobiLoader, installed as SeasonRecapAI.dll) loads it from bytes and can swap it for a newer one while FM27
+    /// runs (see <see cref="YagobiCore"/>). Everything that used BasePlugin's Log / Config gets them from the loader.
+    /// </summary>
+    public class Plugin
     {
         public const string Guid = "fm27.seasonrecap.ko.ai";
         public const string Name = "Season Recap KR AI";
@@ -60,7 +64,14 @@ namespace SeasonReview
         /// Player Export) or F10 (ManagerLife, which always listens to F10).</summary>
         internal const string DefaultPanelHotkey = "Ctrl+F6";
 
-        public override void Load()
+        /// <summary>From the loader: its BepInEx log and config (the same .cfg file as before) and the plugin folder.</summary>
+        internal static ManualLogSource Log;
+        internal static ConfigFile Config;
+        /// <summary>BepInEx/plugins/SeasonRecapAI: live/, lang/ and StbImageSharp.dll (the core itself is loaded from bytes and has no Location).</summary>
+        internal static string Folder;
+        private static EventHandler _themeChanged;
+
+        internal static void Load()
         {
             L = Log;
             Trail.Start();
@@ -97,8 +108,16 @@ namespace SeasonReview
             }
             PanelPositionText = Config.Bind("Panel", "PanelPosition", "Center",
                 "Where the panel appears: Center, TopLeft, TopRight, BottomLeft or BottomRight.");
-            PanelSizeText = Config.Bind("Panel", "PanelSize", "Large",
-                "Panel size: Large (a centred window over most of the screen, the default), Full (the whole game viewport) or Small (a compact window placed by PanelPosition).");
+            PanelSizeText = Config.Bind("Panel", "PanelSize", "Full",
+                "Panel size: Full (the whole game viewport, the default), Large (a centred window over most of the screen) or Small (a compact window placed by PanelPosition). The window button in the review switches Full and Large.");
+            // win-full-v1 (jacob 12-09 '화면 꽉 채우게'): installs still on the old default Large move to Full once
+            var sizeMovedFull = Config.Bind("Internal", "PanelSizeFullV6", false,
+                "Tracks the one-time move of the panel size default to Full. Leave this value unchanged.");
+            if (!sizeMovedFull.Value)
+            {
+                if (string.Equals((PanelSizeText.Value ?? "").Trim(), "Large", StringComparison.OrdinalIgnoreCase)) PanelSizeText.Value = "Full";
+                sizeMovedFull.Value = true;
+            }
             MidSeasonPopup = Config.Bind("Panel", "MidSeasonPopup", true,
                 "Open an interim review once at the midpoint of the season (1 January for seasons such as 2026/27, 1 July for calendar-year seasons). Requires AutoReport.");
             PanelArrowKeys = Config.Bind("Panel", "PanelArrowKeys", true,
@@ -123,7 +142,7 @@ namespace SeasonReview
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
-            PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
+            _themeChanged = (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value); PanelTheme.SettingChanged += _themeChanged;
             UpdateCheckEnabled = Config.Bind("Update", "Check", true,
                 "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
@@ -165,6 +184,7 @@ namespace SeasonReview
                 "Your own wishes for the AI's writing, e.g. 'more jokes', 'polite tone', 'write like an English tabloid'. Empty = the default style.");
             AiEdition.ExtraRequest = AiExtraRequest.Value;
             try { AiEdition.Root = ReportFolder(); } catch (Exception) { }
+            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
 
             if (!Enabled.Value)
             {
@@ -174,7 +194,7 @@ namespace SeasonReview
 
             CheckLoader();
             Compat.Start();   // FM build now vs last start (patch safety)
-            try { AddComponent<SeasonReviewBehaviour>(); }
+            try { YagobiCore.CreateHost(); }
             catch (Exception e)
             {
                 // v5.17.4 (GitHub #4): an older copy of this mod (same class names) loaded first and took the names, so
@@ -215,12 +235,19 @@ namespace SeasonReview
 
         internal const int MinLoaderBuild = 785;
 
+        /// <summary>hot-v1: undoes what <see cref="Load"/> hooked into shared objects (the config file is the loader's).</summary>
+        internal static void Unhook()
+        {
+            try { if (_themeChanged != null && PanelTheme != null) PanelTheme.SettingChanged -= _themeChanged; } catch (Exception) { }
+            _themeChanged = null;
+        }
+
         /// <summary>Other Season Recap DLLs in the plugins folder (paths relative to it), "" when none.</summary>
         private static string OtherCopies()
         {
             try
             {
-                string own = typeof(Plugin).Assembly.Location ?? "";
+                string own = Path.Combine(Folder ?? "", "SeasonRecapAI.dll");   // hot-v1: the loader
                 string root = Paths.PluginPath;
                 var found = new List<string>();
                 foreach (string f in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
@@ -302,7 +329,7 @@ namespace SeasonReview
             var context = AssemblyLoadContext.GetLoadContext(assembly) ?? AssemblyLoadContext.Default;
             if (!context.Assemblies.Any(a => a.GetName().Name == "StbImageSharp"))
             {
-                var decoder = Path.Combine(Path.GetDirectoryName(assembly.Location), "StbImageSharp.dll");
+                var decoder = Path.Combine(Folder, "StbImageSharp.dll");
                 context.LoadFromAssemblyPath(decoder);
             }
             _artworkDecoderLoaded = true;
@@ -327,7 +354,7 @@ namespace SeasonReview
         {
             try
             {
-                var folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                var folder = Folder;
                 if (!string.IsNullOrEmpty(folder))
                 {
                     var file = Path.Combine(folder, "lang", code + ".txt");

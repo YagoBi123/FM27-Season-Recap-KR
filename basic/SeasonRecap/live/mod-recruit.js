@@ -10,7 +10,7 @@
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, S = Y.state;
 
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
+  function M$(n) { n = +n || 0; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
   var VALUES = [0, 1e6, 3e6, 5e6, 10e6, 20e6, 40e6], WAGES = [0, 5e3, 10e3, 20e3, 40e3, 80e3];
   function up(list, v) { v = +v || 0; if (!v) return 0; for (var i = 1; i < list.length; i++) if (list[i] >= v) return list[i]; return list[list.length - 1]; }
 
@@ -88,32 +88,95 @@
   }
 
   // ── ② the deep read of FM's search ──
-  var poll = null, askedAt = 0;
-  function api(method) {
-    return fetch('/api/scout/deep' + (method === 'POST' ? '?n=250' : ''), method === 'POST' ? { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } } : { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  // rc-poll-v1 (GPT 개선안 batch 1, 12-09): one status request at a time, the next one only after the answer is handled.
+  // Every request carries the job number it was made for (gen); an answer for an older job, another save or after a newer
+  // press is dropped, so a slow '읽는 중' never lands on top of '완료' and the 완료 toast comes once. Away from the tab the
+  // polls slow down (5 s) and still end with the job; coming back asks for the latest state at once. While waiting, the
+  // status comes without the player list (?lite=1; an older core just sends it anyway) and the list is fetched once per result.
+  var poll = null, gen = 0, inflight = 0, flying = false, askedAt = 0;
+  // flying: any status GET still out (also one made for an older job): the next poll waits for it, so FM's web server never
+  // has more than one of ours queued, whatever was pressed
+  function api(method, lite) {
+    var st = method !== 'POST'; if (st) flying = true;
+    return fetch('/api/scout/deep' + (method === 'POST' ? '?n=250' : lite ? '?lite=1' : ''), method === 'POST' ? { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } } : { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (j) { if (st) flying = false; return j; });
   }
+  function saveId() { var d = S.data; return d && Y.careerKey ? Y.careerKey(d, 'rc') : ''; }
+  // the last press, per save, so a finished list that was asked for in another save (the core keeps one list) is not taken
+  function lastAsk() { try { var o = JSON.parse(localStorage.getItem('yagobi.rc.ask') || 'null'); return o && o.k ? o : null; } catch (e) { return null; } }
+  function foreign(j) { var o = lastAsk(), me = saveId(); return !!(o && me && o.k !== me && j.at >= o.t - 2000); }
   function take(j) {
-    if (!j) return;
-    var keep = S.rcDeep || {}; S.rcDeep = { auto: keep.auto, state: j.state, why: j.why, at: j.at, size: j.size, read: j.read, total: j.total, secs: j.secs, limit: j.limit, date: j.date };
-    if (j.state === 'done' && j.at && (!S.scDeep || S.scDeep.at !== j.at)) {
-      S.scDeep = { at: j.at, date: j.date, players: j.players || [], total: j.total, read: j.read, took: askedAt ? Math.max(0, (Date.now() - askedAt) / 1000) : null };
+    if (!j) return '';
+    var keep = S.rcDeep || {}, fresh = j.state === 'done' && j.at && (!S.scDeep || S.scDeep.at !== j.at);
+    if (fresh && foreign(j)) { S.rcDeep = { state: 'idle' }; return ''; }
+    if (fresh && !j.players) { S.rcDeep = { auto: keep.auto, state: 'reading', read: j.read, total: j.total, limit: j.limit }; return 'list'; }
+    S.rcDeep = { auto: keep.auto, state: j.state, why: j.why, at: j.at, size: j.size, read: j.read, total: j.total, secs: j.secs, limit: j.limit, date: j.date };
+    if (fresh) {
+      S.scDeep = { at: j.at, date: j.date, owner: saveId(), players: j.players || [], total: j.total, read: j.read, took: askedAt ? Math.max(0, (Date.now() - askedAt) / 1000) : null };
       S.scM = null;
       if (askedAt) Y.toast('📥', 'FM 검색 결과를 읽었어요', (j.read || 0) + '명' + (j.total ? ' / FM 검색 ' + j.total + '명' : '') + ' · 비서가 다시 골랐어요', 'info');
       askedAt = 0;
     } else if (j.state === 'fail' && askedAt && keep.state !== 'fail') { askedAt = 0; Y.toast('⏱', '이번에는 못 읽었어요', why(j.why), 'warn'); }
+    return '';
   }
-  function redraw() { try { if (S.view === 'scout' && S.scTab === 'rec' && S.data) Y.renderScout(S.data); } catch (e) { } }
-  function watch() {
-    if (poll) return; var n = 0;
-    poll = setInterval(function () {
-      api('GET').then(function (j) { take(j); redraw(); if (!j || (j.state !== 'wait' && j.state !== 'reading') || ++n > 160) { clearInterval(poll); poll = null; redraw(); } });
-    }, 1500);
+  function onTab() { return S.view === 'scout' && S.scTab === 'rec'; }
+  function redraw() { try { if (onTab() && S.data) Y.renderScout(S.data); } catch (e) { } }
+  function stop() { if (poll) { clearTimeout(poll); poll = null; } }
+  function busy() { var st = (S.rcDeep || {}).state; return st === 'wait' || st === 'reading'; }
+  function watch(now) {
+    if (poll || inflight === gen) return; var my = gen, n = 0;
+    (function next(ms) {
+      poll = setTimeout(function () {
+        poll = null; if (my !== gen) return;
+        if (flying) { next(300); return; }
+        inflight = my;
+        api('GET', true).then(function (j) {
+          if (inflight === my) inflight = 0; if (my !== gen) return;
+          if (take(j) === 'list') { inflight = my; return api('GET').then(function (j2) { if (inflight === my) inflight = 0; if (my !== gen) return; take(j2); if (busy() && ++n <= 160) next(1500); redraw(); }); }
+          if (!onTab()) S.rcIn = 0;
+          if (j && busy() && ++n <= 160) next(onTab() ? 1500 : 5000);
+          redraw();
+        });
+      }, ms);
+    })(now ? 0 : 1500);
   }
-  function ask(auto) { askedAt = Date.now(); S.rcAutoAt = Date.now(); S.rcDeepFp = S.rcFpNow || S.rcDeepFp; S.rcDeep = { state: 'wait', auto: !!auto }; redraw(); api('POST').then(function (j) { take(j); if (S.rcDeep) S.rcDeep.auto = !!auto; redraw(); watch(); }); }
-  // v5.20: what FM's search shows now (the light read's first rows). When it changed since the last deep read and the
+  function ask(auto) {
+    var my = ++gen; stop(); askedAt = Date.now(); S.rcAutoAt = Date.now(); S.rcDeepFp = S.rcFpNow || S.rcDeepFp; S.rcDeep = { state: 'wait', auto: !!auto };
+    try { localStorage.setItem('yagobi.rc.ask', JSON.stringify({ k: saveId(), t: Date.now() })); } catch (e) { }
+    redraw();
+    api('POST').then(function (j) { if (my !== gen) return; take(j); if (S.rcDeep) S.rcDeep.auto = !!auto; watch(); redraw(); });
+  }
+  // every draw of the tab: a save switch drops the old save's job; coming back to the tab while a job runs asks for the
+  // latest state at once (S.rcIn is cleared by a poll that finds the tab closed); a job whose polls ran out starts them again
+  function tab0(d) {
+    var me = saveId(), enter = !S.rcIn; S.rcIn = 1;
+    if (S.rcOwner !== me) {
+      if (S.rcOwner) { gen++; stop(); askedAt = 0; S.rcDeep = null; S.rcDeepFp = ''; S.rcFpNow = ''; S.rcAutoAt = 0; S.rcSeen = 0; }
+      S.rcOwner = me;
+    }
+    if (!S.rcSeen) { S.rcSeen = 1; var my = gen; inflight = my; api('GET', true).then(function (j) { if (inflight === my) inflight = 0; if (my !== gen || !j || !j.state || j.state === 'idle') return; if (take(j) === 'list' || busy()) watch(true); redraw(); }); }
+    else if (busy() && !poll && inflight !== gen) watch(true);
+    else if (enter && busy() && poll) { stop(); watch(true); }
+  }
+  // v5.20: what FM's search shows now (the light read, up to 60 rows). When it changed since the last deep read and the
   // 비서 추천 tab is open, the deep read starts by itself: search in FM, come back, the TOP 5 is already there.
-  function fpOf(d) { var L = d.scoutSearch || []; return L.length ? L.length + ':' + L.slice(0, 6).map(function (p) { return p.id || p.name; }).join(',') : ''; }
+  // rc-fp-v1: every row in FM's order with its score inputs (id, value range, scout grade, visible attributes) — not only
+  // the first 6 ids. Match stats are left out so a new match day alone does not start a read. Kept per list object.
+  var fpC = { L: null, v: '' };
+  function fpOf(d) {
+    var L = d.scoutSearch || []; if (!L.length) return ''; if (fpC.L === L) return fpC.v;
+    var h = 2166136261;
+    function add(s) { s = String(s); for (var k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } }
+    for (var i = 0; i < L.length; i++) {
+      var p = L[i] || {}, a = p.attrs || {}, ks = Object.keys(a).sort();
+      add((p.id || p.name || '') + '|' + (p.valueMin || '') + '~' + (p.valueMax || '') + '|' + (p.ovr == null ? '' : p.ovr) + '|' + (p.rec || '') + '|');
+      for (var k = 0; k < ks.length; k++) add(ks[k] + a[ks[k]] + ',');
+      add(';');
+    }
+    fpC = { L: L, v: L.length + ':' + (h >>> 0).toString(36) };
+    return fpC.v;
+  }
   function autoRead(d) {
     var fp = fpOf(d), R = S.rcDeep || {}, live = d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done;
     S.rcFpNow = fp;
@@ -200,10 +263,14 @@
     var r = pl.raw, m = pl.months;
     return [['몸값', Y.scMoneyText(pl)], ['주급', r.wageText || (pl.wage ? M$(pl.wage) + '/주' : '–')], ['계약', m == null ? '–' : m <= 0 ? '만료' : m + '개월'], ['평점', pl.rating ? Y.num(pl.rating, 2) + (pl.minutes ? ' · ' + pl.minutes + '분' : '') : '기록 없음']].filter(function (x) { return x[1] && x[1] !== '–'; }); // v5.20: FM does not show every value for every player: no dashes, the box goes
   }
+  // rc-blk-v1 (PC 베네치아 12-09: 비서 추천 1순위 = '매각 불가' Simeone): men we cannot buy or use soon go after the rest, like the scouting tab
+  function blk(pl) { return !!(Y.scBlocked && Y.scBlocked(pl)); }
+  function blkLast(rows) { var a = [], z = []; rows.forEach(function (r) { (blk(r.pl) ? z : a).push(r); }); return a.concat(z); }
   function topCard(d, r, i, board, cmp) {
     var pl = r.pl, b = board[pl.key], inCmp = cmp.indexOf(pl.key) >= 0, rec = pl.raw.rec || pl.raw.scoutBest;
     return '<div class="ra-top sq-row" data-scp="' + esc(pl.key) + '"><div class="ra-hd"><b class="ra-no">' + (i + 1) + '</b>' + Y.scFace(pl, 'face big') + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (Y.scSrcBadges && pl.src ? Y.scSrcBadges(pl) : '') + '</b><small>' + Y.scSub(pl) + '</small></div>'
-      + '<div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b><small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
+      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score, null, null, pl) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + esc(Y.scVerdict(r.score)[0]) + '</small></div></div>'
+      + (blk(pl) ? '<p class="ra-blk">🚫 지금은 데려오기 어려워요 · ' + (Y.scNoSale && Y.scNoSale(pl) ? '매각 불가' : '한 달 넘는 부상') + '</p>' : '')
       + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 1).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span>'
       + '<div class="ra-sts">' + stats(pl).map(function (s) { return '<div><small>' + s[0] + '</small><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>'
       + (rec ? '<p class="ra-scout">🔭 FM 스카우트: ' + esc(rec) + '</p>' : '')
@@ -226,7 +293,7 @@
   }
   function help() {
     return '<div class="ra-help"><button type="button" class="ra-hx" data-rchelp aria-label="닫기">✕</button><h4>ⓘ 비서는 어디서 선수를 찾나요?</h4>'
-      + '<ul><li><b>FM 화면에 이미 나온 선수만 봐요.</b> 📋 영입 명단 (최대 100명) · 🔭 스카우트 보고 (40명) · 🎯 스카우트 집중 추천 (60명) · 🔍 FM 선수 검색 결과 (평소 앞 60명, <em>깊게 읽기</em>로 250명)</li>'
+      + '<ul><li><b>FM 화면에 이미 나온 선수만 봐요.</b> 📋 영입 명단 (최대 200명) · 🔭 스카우트 보고 (40명) · 🎯 스카우트 집중 추천 (60명) · 🔍 FM 선수 검색 결과 (평소 앞 60명, <em>깊게 읽기</em>로 250명)</li>'
       + '<li><b>왜 FM 전체를 다 보지 않나요?</b> FM 선수는 수만 명이라 한꺼번에 읽으면 게임이 멈출 수 있어요. 그래서 넓게 찾는 건 FM 선수 검색에 맡기고, 야고비는 그 결과를 읽어서 골라요.</li>'
       + '<li><b>잘 쓰는 법:</b> FM 선수 검색에 포지션·나이·이적 가치를 먼저 걸고, 정렬을 이적 가치나 평점 순으로 두면 앞쪽 250명 안에 좋은 후보가 거의 다 들어와요. 조건을 바꿨으면 <em>다시 읽기</em>를 눌러 주세요.</li>'
       + '<li><b>점수는 보이는 정보로만:</b> FM에 보이는 능력치·기록·몸값만 써요. 스카우트가 아직 모르는 선수는 정보가 적어 점수가 낮게 나올 수 있어요. 숨은 능력치는 쓰지 않아요.</li></ul></div>';
@@ -240,19 +307,19 @@
   function tab(d, M) {
     var SQ = Y.mods.search;
     if (!SQ) { Y.loadMod('search', function () { redraw(); }); return '<div class="card"><p class="empty">비서가 검색 엔진을 준비하는 중이에요…</p></div>'; }
-    if (!S.rcSeen) { S.rcSeen = 1; api('GET').then(function (j) { if (j && j.state && j.state !== 'idle') { take(j); if (j.state === 'wait' || j.state === 'reading') watch(); redraw(); } }); }
+    tab0(d);
     var q = Q();
     autoRead(d);
     // every source except the 📼 old records (their values can be weeks old), whatever the 출처 bar says
     var M2 = {}; for (var k in M) M2[k] = M[k];
     M2.list = (M.pool || []).filter(function (x) { return !(x.src && x.src.mem && Object.keys(x.src).length === 1); });
-    var rows = SQ.run(d, M2, q), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
+    var rows = blkLast(SQ.run(d, M2, q)), n = M2.list.filter(function (x) { return x.groups.indexOf(q.pos) >= 0; }).length;
     var st = S.scS || Y.scStore(d), board = st.board || {}, cmp = S.scCmp || [], more = S.scMore, rest = rows.slice(5, more ? 40 : 15);
     var right = '<div class="card ra-res"><h3>🏅 비서 추천 TOP 5<small>' + rows.length + ' / ' + n + '명 · 보이는 능력치와 기록으로만</small></h3>'
       + scope(d, M2, q, n) + (S.rcHelp ? help() : '') + narrow(d, q, rows, n)
       + '<p class="ra-say">' + say(d, q, rows, n) + '</p>'
       + (rows.length ? '<div class="ra-tops">' + rows.slice(0, 5).map(function (r, i) { return topCard(d, r, i, board, cmp); }).join('') + '</div>' : '')
-      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + (Y.scMoneyText(pl) === '–' ? '' : esc(Y.scMoneyText(pl))) + '</small></div><div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b></div></div>'; }).join('')
+      + (rest.length ? '<h4 class="sc-h4">그다음 후보<small>' + (rows.length - 5) + '명</small></h4><div class="ra-rest">' + rest.map(function (r, i) { var pl = r.pl; return '<div class="sc-row kw sq-row" data-scp="' + esc(pl.key) + '"><b class="sc-no">' + (i + 6) + '</b>' + Y.scFace(pl, 'face') + '<div class="sc-who"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><span class="sq-why">' + r.why.slice(0, 2).map(function (w) { return '<em class="' + w[0] + '">' + esc(w[1]) + '</em>'; }).join('') + '</span><div class="sc-num"><small>' + (Y.scMoneyText(pl) === '–' ? '' : esc(Y.scMoneyText(pl))) + '</small></div><div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score, null, null, pl) : '<b>' + Math.round(r.score) + '</b>') + '</div></div>'; }).join('')
         + (rows.length > 15 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + Math.min(25, rows.length - 15) + '명)') + '</button>' : '') + '</div>' : '')
       + '</div>';
     return '<div class="ra-wrap">' + (tutOn() ? tut() : '') + '<div class="cols sc-cols ra-cols"><div class="stack">' + askCard(d, q) + readCard(d, M2, q) + '</div><div class="stack">' + right + '</div></div></div>';
@@ -282,7 +349,7 @@
   document.addEventListener('keydown', function (e) { if (!(e.target && e.target.hasAttribute && e.target.hasAttribute('data-rcq'))) return; if (e.isComposing || e.keyCode === 229) { ime = true; return; } ime = false; if (e.key === 'Enter') { e.preventDefault(); go(e.target.value); } }, true);
   document.addEventListener('keyup', function (e) { if (!ime || e.key !== 'Enter' || !(e.target && e.target.hasAttribute && e.target.hasAttribute('data-rcq'))) return; ime = false; go(e.target.value); }, true);
 
-  Y.mods.recruit = { tab: tab, parse: parse, fmGuide: fmGuide, ask: ask };
+  Y.mods.recruit = { _t: { fpOf: fpOf, autoRead: autoRead, watch: watch, ask: ask, tab0: tab0 }, tab: tab, parse: parse, fmGuide: fmGuide, ask: ask };
   // v5.20: 🎯 영입 센터 (mod-xfer.js, 이적시장 hub) hooks: its "비서에게 물어보기" slot opens this tab for that hole, and the
   // deep read's best fits for a hole come in as extra rows (🤖 tag there). It loads this module when it opens.
   document.addEventListener('click', function (e) {
@@ -303,7 +370,7 @@
       var SQ = Y.mods.search; if (!S.scDeep || !SQ || !h || !h.group) return [];
       var M = Y.scModel(d), M2 = {}; for (var k in M) M2[k] = M[k];
       M2.list = (M.pool || []).filter(function (x) { return x.src && x.src.search; });
-      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).slice(0, 2).map(function (r) {
+      return SQ.run(d, M2, { pos: h.group, t: {}, c: {}, vmax: 0, wmax: 0, nat: '' }).filter(function (r) { return !blk(r.pl); }).slice(0, 2).map(function (r) {
         return { pl: r.pl, ev: { total: r.score }, ai: '비서가 FM 검색 결과에서 고름' + (r.why.length ? ' · ' + r.why.slice(0, 2).map(function (w) { return w[1]; }).join(', ') : '') };
       });
     });

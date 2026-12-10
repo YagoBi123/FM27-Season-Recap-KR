@@ -7,17 +7,20 @@ module.exports = [
     const p2 = await h.ctx.newPage(); p2.on('pageerror', e => h.errs.push('pageerror(2): ' + String(e.message || e).slice(0, 200)));
     await p2.goto(h.R.url('/?mini=1')); await sleep(2500);
     await h.playMatch({ res: [3, 0] }); await sleep(8000);
-    const sh = await h.shop();
-    h.ok('Y01', '창 두 개여도 Y코인 정산 1번', (sh.log || []).length === 1, (sh.log || []).length + '번 ' + JSON.stringify((sh.log || []).map(x => x.settle)));
-    const sum = (sh.log || []).reduce((a, x) => a + (x.total || 0), 0);
-    h.ok('Y01b', '번 돈 (earned) ≥ 기본 지급 + 기록장 합계 (업적 보상은 따로)', sh.earned >= (sh.gift || 0) + sum && sh.earned - (sh.gift || 0) - sum < sum, 'earned ' + sh.earned + ' · gift ' + sh.gift + ' · 기록장 합 ' + sum);
+    await h.until(async () => (await h.pays()).list.length >= 1, 12000); await sleep(4000);
+    const sh = await h.shop(), P = await h.pays();
+    h.ok('Y01', '창 두 개여도 Y코인 정산 1번', P.list.length === 1, P.list.length + '번');
+    await h.potIs('Y01p', '창 두 개여도 시즌 적립 한 번 몫', [P.lastAmt]);
+    const sum = P.list.reduce((a, x) => a + (x.total || 0), 0);
+    if (!P.quiet) h.ok('Y01b', '번 돈 (earned) ≥ 기본 지급 + 기록장 합계 (업적 보상은 따로)', sh.earned >= (sh.gift || 0) + sum && sh.earned - (sh.gift || 0) - sum < sum, 'earned ' + sh.earned + ' · gift ' + sh.gift + ' · 기록장 합 ' + sum);
     h.ok('Y01c', '경기 기록도 1개', (await h.reports()).length === 1);
     await p2.close(); h.noErr('Y01d', '오류 없음');
   } },
   { fam: '코인·카드·업적', name: '정산 카드 보고 있는 동안 재시작·결과 다시 옴', async run(h) {
-    await h.open(); await h.playMatch({ res: [1, 0], after: 500 });
+    await h.open(); await h.playMatch({ res: [1, 0], after: 500 }); await h.until(async () => (await h.pays()).list.length >= 1, 12000); const a2 = (await h.pays()).lastAmt;
     await h.restart(1500); h.ctl(Object.assign({}, h.R.cur)); await sleep(9000);
-    const sh = await h.shop(); h.ok('Y02', '정산 직후 재시작 + 같은 결과 다시 → 정산 1번 (12-06 apply42 이중 정산 막기와 같은 경우)', (sh.log || []).length === 1, (sh.log || []).length + '번');
+    const P2 = await h.pays(); h.ok('Y02', '정산 직후 재시작 + 같은 결과 다시 → 정산 1번 (apply42 이중 정산 막기)', P2.list.length === 1, P2.list.length + '번');
+    await h.potIs('Y02p', '정산 직후 재시작 + 같은 결과 → 시즌 적립 그대로', [a2]);
     h.noErr('Y02b', '오류 없음');
   } },
   { fam: '코인·카드·업적', name: '카드 팩·앨범', async run(h) {

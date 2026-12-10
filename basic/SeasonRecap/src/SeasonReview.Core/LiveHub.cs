@@ -22,6 +22,7 @@ namespace SeasonReview
     {
         private static readonly object Gate = new();
         private static string _json, _html;
+        private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
         private static ReportArtwork _art;
         private static string _division;
@@ -64,6 +65,8 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
+        public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
         /// window switch hears of a 3D clip within a fifth of a second. Null outside a match.</summary>
         public static volatile string Flags;
@@ -84,6 +87,7 @@ namespace SeasonReview
         public static volatile int Slice = -1;
         /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
         public static volatile int LeadCur = -1;
+        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mDay;   // json-memo-v1
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -96,11 +100,22 @@ namespace SeasonReview
                     // v5.20: the seasons before Yagobi (shown marked "야고비 연결 이전"; never counted for achievements).
                     string past = null;
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
-                    if (_statsJson == null && !match && past == null) return _json;
+                    string viz = null;
+                    try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
+                    // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
+                    // FM's own day from the cheap main-thread peek, when it is past the last full read's day
+                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+                    if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
-                    return _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + "}";
+                    // json-memo-v1 (GPT 2차 ② 렉): the main window and every overlay ask for the same answer after each match tick; the whole
+                    // payload (~0.7 MB on a real save) was glued together again for each of them inside FM's process. Same parts → same string.
+                    string m = match ? _matchJson : null;
+                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && _mDay == fmDay) return _memo;
+                    _memo = _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
+                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mDay = fmDay;
+                    return _memo;
                 }
             }
         }
@@ -195,6 +210,18 @@ namespace SeasonReview
         private static volatile bool _eventRequested;
         /// <summary>A read the person asked for is still waiting.</summary>
         public static bool RefreshPending => _refreshRequested;
+        private static long _nextMatchDayTicks;
+        // no-club-v1: the game gave no league season for the manager's team (sacked and without a club, a national team only, a save loading)
+        private static string _noClubJson = "{\"noClub\":false}";
+        public static string NoClubJson => _noClubJson;
+        public static void NoClub(string team, DateTime? day, bool on = true)
+        {
+            string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
+            _noClubJson = j;
+        }
+        /// <summary>mid-day-v1 (버밍엄 1/1: the mid-season review opened on the team screen a minute before kick-off): whether the game day is our next match day.</summary>
+        public static bool IsMatchDay(DateTime day) { long t = System.Threading.Interlocked.Read(ref _nextMatchDayTicks); return t > DateTime.MinValue.Ticks && new DateTime(t).Date == day.Date; }
+        internal static void SetNextMatchDay(DateTime nd) { System.Threading.Interlocked.Exchange(ref _nextMatchDayTicks, nd.Ticks); }   // mid-day-v1: LiveSnapshot sets it (the field is LiveHub's own)
 
         /// <summary>AI edition: the AI's writing for the dashboard (interview, column, match pieces), from a report. Null in the basic edition.</summary>
         public static Func<ReportDocument, object> AiPart;
@@ -209,6 +236,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
+                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
@@ -252,6 +280,7 @@ namespace SeasonReview
                 }
                 _shortReads = 0;
                 _lastWho = who;
+                try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }
             try
@@ -263,6 +292,7 @@ namespace SeasonReview
                 {
                     _json = json;
                     _version = version;
+                    if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.
@@ -329,7 +359,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 160 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
                 }
             }
             catch (Exception) { png = null; }
@@ -681,6 +711,8 @@ namespace SeasonReview
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
             public bool formAllComps;
             public List<Game> recent = new(), next = new();
+            public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
+            public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -716,6 +748,8 @@ namespace SeasonReview
             public Youth youth;
             /// <summary>v5.12: the manager's shortlist with what the scouting desk ranks (visible values only).</summary>
             public List<ScoutFull> scouting;
+            /// <summary>sl-all-v1: every 영입 명단 [name, count text, default 1/0].</summary>
+            public List<object[]> shortlists;
             /// <summary>v5.19: the scouting pool beyond the shortlist: the game's player search list and the scouting centre's players.</summary>
             public List<ScoutFull> scoutSearch, scouted;
             /// <summary>v5.13: the match we played last with its numbers (match report; kept per match by the dashboard).</summary>
@@ -741,6 +775,8 @@ namespace SeasonReview
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
             /// <summary>v5.20 (#34): {save, linked, candidates} for the "same career under another save name" card.</summary>
             public CareerLinkInfo careerLink;
+            /// <summary>cr-gen-wait-v1: the restart generation this read was filed under ("" = the first), so 야고비 can tell a read made before it named the generation.</summary>
+            public string careerGen;
             /// <summary>v5.20: 설정 › 지난 기록 › "야고비 연결 이전 기록 불러오기" is off.</summary>
             public bool pastOff;
             /// <summary>v5.20: ask before reading the seasons before 야고비 (the dashboard's confirm card).</summary>
@@ -837,6 +873,7 @@ namespace SeasonReview
             public List<Track> alumni = new();
             public string captain, vice;
             public List<YouthGame> matches = new();
+            public List<YouthGame> next;   // u21-day-v1: youth fixtures still to play
         }
         internal sealed class YouthGame { public string team, comp, opp, stage, date, res; public bool home; public int gf, ga; }
         internal sealed class ScoutRow { public string name, club, nation, group, arch, pos; public long? id, clubId; public int age; public int? ovr; public Dictionary<string, int> attrs; }
@@ -853,12 +890,25 @@ namespace SeasonReview
             public int? injDays;
             /// <summary>v5.19.2: one of the scouts' recruitment-focus recommendations.</summary>
             public bool? focus;
+            /// <summary>sc-stars-v1: FM's scout report values for a focus-pool man (raw strings, visible on FM's report screen).</summary>
+            public Dictionary<string, string> stars;
             public int? ovr;
             public long? id, clubId;
             public int age, apps, goals, assists, minutes;
             public int? starts, wage;
             public double rating;
             public Dictionary<string, int> attrs;
+            /// <summary>attr-range-v1: attributes FM shows as a range → [low, high] (masking on); attrs then hold the midpoint.</summary>
+            public Dictionary<string, int[]> arng;
+            /// <summary>sl-all-v1 / stats-probe-v1 (🌍 rows): on one of our 영입 명단 · visible season numbers.</summary>
+            public bool? sl;
+            public Dictionary<string, double> st;
+            /// <summary>world-v1 🌍 전체 선수 훑기: his league (name) and its level next to ours (1 = same reputation), and that he came from the walk.</summary>
+            public double? lvl;
+            public string lg;
+            public bool? world;
+            /// <summary>world-v1: FM's value sort number, for the walk's own score only (cleared before the page gets the row).</summary>
+            public double? vsort;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
@@ -966,9 +1016,11 @@ namespace SeasonReview
         internal sealed class Game
         {
             public string date, comp, opp, stage, res;
-            public bool home, league;
+            public bool home, league, friendly;
             public int? gf, ga;
             public bool penWin, penLoss;
+            /// <summary>agg-v1: second leg of a two-legged tie with the aggregate from our side (when the game gives it).</summary>
+            public int? aggF, aggA;
             public List<Meet> meetings;
             public long? logo;
         }
@@ -1045,6 +1097,18 @@ namespace SeasonReview
         private static string Day(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static string Res(MatchResult m) => m.Outcome.ToString();
 
+        // wage-scale-v2: a wage read from FM's display text ("1.2억 원") goes back to pounds with the game's own rate, the
+        // way the game writes £1,000,000 (1 when the game shows pounds). Unknown rate: no number rather than a wrong one.
+        [ThreadStatic] private static Func<double, string> _rateFor; [ThreadStatic] private static double _rate;
+        internal static double? PoundWage(PlayerSeason p, Func<double, string> money)
+        {
+            if (p?.WeeklyWage is not double w) return null;
+            if (!p.WageShown) return w;
+            if (money == null) return null;
+            if (!ReferenceEquals(_rateFor, money)) { _rateFor = money; _rate = 0; try { _rate = (SeasonDataBuilder.ShownMoney(money(1_000_000)) ?? 0) / 1_000_000; } catch (Exception) { _rate = 0; } }
+            return _rate > 0 ? w / _rate : null;
+        }
+
         internal static string Build(SeasonData d, ReportDocument doc, long version, string source, Func<double, string> money = null)
         {
             var snap = new Snap
@@ -1103,6 +1167,12 @@ namespace SeasonReview
                         game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
                     snap.next.Add(game);
                 }
+                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
+                try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); LiveHub.SetNextMatchDay(nd); } catch (Exception) { }
+                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
+                var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
+                    .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
+                if (fr.Count > 0) { fr.ForEach(g => g.friendly = true); snap.friendlies = fr; }
             });
             Try(() =>
             {
@@ -1206,6 +1276,7 @@ namespace SeasonReview
             date = Day(m.Date), comp = m.Competition, opp = m.Opponent, stage = m.Stage, home = m.Home, league = m.League,
             res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
             penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
+            aggF = played && m.SecondLeg ? m.AggregateFor : null, aggA = played && m.SecondLeg ? m.AggregateAgainst : null,
         };
 
         private static Status BuildStatus(SeasonData d)
@@ -1350,10 +1421,10 @@ namespace SeasonReview
                     keeper = keeper, stats = stats, number = p.SquadNumber, line = p.PositionLine,
                     name = p.Name, id = p.PersonId, pos = p.Position, age = p.Age, apps = p.Appearances, starts = Math.Min(Math.Max(0, p.Appearances), p.Starts ?? p.LineupStarts), // v5.22.1 (GitHub #144): FM's own count when it gives one (the lineups we read can count more), never more than the appearances
                     goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2), card = p.CardOverall,
-                    contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
+                    contract = Day(p.ContractEnd), wage = PoundWage(p, money) is double w ? (int?)Math.Round(w) : null,
                     injured = hurt.Contains(p.PersonId?.ToString(CultureInfo.InvariantCulture) ?? "") || p.Name != null && hurt.Contains(p.Name),
                     joinedMid = p.JoinedMidSeason, joined = Day(p.ClubJoined), ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null, loanedIn = p.LoanIn, loanFrom = p.LoanIn == true ? p.LoanFrom : null,
-                    wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                    wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
                     morale = p.Morale, bestPos = p.BestPosition, cond = p.Condition, sharp = p.Sharpness,
                     poss = p.Positions, poss2 = p.Positions2, foot = p.Foot, footL = p.FootL, footR = p.FootR,
                     valueMin = p.ValueMin, valueMax = p.ValueMax, nation = p.NationName,
@@ -1602,14 +1673,17 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            Try(() => { if (d.Career != null) { var bn = CareerLinks.BaseName(d.Career); snap.careerGen = d.Career.Length > bn.Length ? d.Career.Substring(bn.Length) : ""; } });   // cr-gen-wait-v1
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
             Try(() =>
             {
-                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || d.Career != d.SaveName || d.LinkMode != null))
+                // cr-tie-v1: a restart generation of this save ('<save>#r<day>', cid-gen-v1) is not a linked save (no 예전 세이브 bar)
+                string linkedTo = d.Career != null && CareerLinks.BaseName(d.Career) != d.SaveName ? d.Career : null;
+                if (d.SaveName != null && ((d.LinkCandidates?.Count ?? 0) > 0 || linkedTo != null || d.LinkMode != null))
                     snap.careerLink = new Snap.CareerLinkInfo
                     {
-                        save = d.SaveName, linked = d.Career != d.SaveName ? d.Career : null, candidates = d.LinkCandidates,
+                        save = d.SaveName, linked = linkedTo, candidates = d.LinkCandidates,
                         mode = d.LinkMode, imported = d.ImportedSeasons?.Count ?? 0, members = d.LinkMembers,
                     };
             });
@@ -1687,6 +1761,8 @@ namespace SeasonReview
             foreach (var x in report.Starters)
                 youth.starters.Add(new StarterRow { group = x.Group, name = x.Name, id = x.PersonId, ovr = x.Overall, attrs = x.Attributes });
             youth.captain = d.Captain; youth.vice = d.ViceCaptain;
+            if (d.YouthUpcoming.Count > 0)
+                youth.next = d.YouthUpcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(12).Select(m => new YouthGame { team = m.Team, comp = m.Competition, opp = m.Opponent, date = Day(m.Date), home = m.Home }).ToList();
             foreach (var m in d.YouthMatches.OrderByDescending(m => m.Date ?? DateTime.MinValue).Take(60))
                 youth.matches.Add(new YouthGame
                 {
@@ -1703,6 +1779,7 @@ namespace SeasonReview
         private static void BuildScouting(SeasonData d, Snap snap, Func<double, string> money)
         {
             if (d.Shortlist.Count > 0) snap.scouting = d.Shortlist.Select(p => ScoutOf(p, money)).ToList();
+            if (d.Shortlists.Count > 0) snap.shortlists = d.Shortlists.Select(x => new object[] { x.Name, x.Count, x.Default ? 1 : 0 }).ToList();
             if (d.SearchList.Count > 0) snap.scoutSearch = d.SearchList.Select(p => ScoutOf(p, money)).ToList();
             if (d.ScoutedList.Count > 0) snap.scouted = d.ScoutedList.Select(p => ScoutOf(p, money)).ToList();
         }
@@ -1714,12 +1791,12 @@ namespace SeasonReview
                 name = p.Name, id = p.PersonId, club = p.ClubName, clubId = p.ClubId, nation = p.NationName, division = p.DivisionName,
                 pos = p.BestPosition, role = p.BestRole, height = p.Height, age = p.Age,
                 apps = p.Appearances, starts = p.Starts, goals = p.Goals, assists = p.Assists, minutes = p.Minutes, rating = Math.Round(p.AverageRating, 2),
-                contract = Day(p.ContractEnd), wage = p.WeeklyWage is double w ? (int?)Math.Round(w) : null,
-                wageText = p.WeeklyWage is double ww && money != null ? Safe(money, ww) : null,
+                contract = Day(p.ContractEnd), wage = PoundWage(p, money) is double w ? (int?)Math.Round(w) : null,
+                wageText = PoundWage(p, money) is double ww && money != null ? Safe(money, ww) : null,
                 valueMin = p.ValueMin, valueMax = p.ValueMax, scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown,
-                attrs = AttrsOf(p.Attributes), group = GroupSafe(p), ovr = OverallSafe(p),
-                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null,
-                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays,
+                attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
+                rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
+                inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort, sl = p.Shortlisted == true ? true : (bool?)null, st = p.WorldStats,
             };
         }
 

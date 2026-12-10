@@ -26,7 +26,7 @@ class Run {
 
 // one scenario's handle
 class H {
-  constructor(R, sc) { this.R = R; this.sc = sc; this.res = []; this.errs = []; }
+  constructor(R, sc) { this.R = R; this.sc = sc; this.res = []; this.errs = []; this.hist = {}; }
   async open(opts) {
     opts = opts || {};
     this.R.clearLog();
@@ -46,7 +46,16 @@ class H {
   async restart(ms) { try { await this.pg.close(); } catch (e) { } await sleep(300); return this.open({ boot: ms || 3500 }); }
   async close() { this.harvest(); try { await this.ctx.close(); } catch (e) { } }
   harvest() { const L = this.R.applog().split('\n').filter(l => APPERR.test(l)).map(l => 'applog: ' + l.slice(0, 220)); this.errs.push(...L); this.R.clearLog(); }
-  ctl(o) { this.R.ctl(o); }
+  // srv 'dpatch' = deep merge. FM's recent results follow what this career played (h.hist); a date earlier than the last
+  // result (an older save loaded) drops the later results, as FM does.
+  ctl(o) {
+    o = Object.assign({}, o); if (o.patch) { o.dpatch = o.patch; delete o.patch; }
+    const H = this.hist[o.career || CAREER] = this.hist[o.career || CAREER] || [], gd = o.gdate || (o.mode === 'live' ? o.date : null);
+    if (gd && !o.res) for (let i = H.length - 1; i >= 0; i--) if (H[i].date > gd) H.splice(i, 1);
+    if (o.res) { const dt = o.date || '2027-10-20'; for (let i = H.length - 1; i >= 0; i--) if (H[i].date >= dt) H.splice(i, 1); H.unshift({ date: dt, opp: o.opp || '밀월', gf: o.res[0], ga: o.res[1], comp: o.comp, away: o.away }); }
+    if (H.length && !o.nohist) o.hist = H.slice(0, 6);
+    this.R.ctl(o);
+  }
   wait(ms) { return sleep(ms); }
   async until(fn, ms) { const t = Date.now(); let v; while (Date.now() - t < (ms || 12000)) { v = await fn(); if (v) return v; await sleep(500); } return v; }
   async ls(prefix) { return this.pg.evaluate(p => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!p || k.indexOf(p) === 0) o[k] = localStorage.getItem(k); } return o; }, prefix || ''); }
@@ -56,13 +65,27 @@ class H {
   // reports filed for a career
   async reports(career) { const m = await this.lsj('yagobi.matches.' + (career || CAREER), { list: [] }); return (m && m.list) || []; }
   async shop(career) { const f = await this.lsj('yagobi.fanclub.' + (career || CAREER), {}); return (f && f.shop) || {}; }
+  // Y코인 per-match payments, whatever the economy mode. Old (≤5.25.5): one sh.log line per match. Season pot (QUIET, 5.25.x
+  // later): each match adds base+rb+gk to sh.pot[season] and marks fanclub.paid[matchId]; no log line until the season ends.
+  // list = one entry per paid match {id, opp, sc}; pot = sum of sh.pot; lastAmt = what the last match put in the pot.
+  async pays(career) {
+    const f = await this.lsj('yagobi.fanclub.' + (career || CAREER), {}) || {}, sh = f.shop || {};
+    if (sh.pot) {
+      const club = sh.last && sh.last.club, pot = Object.values(sh.pot).reduce((a, x) => a + (+x || 0), 0);
+      const list = Object.keys(f.paid || {}).map(id => { const q = id.split('|'); return { id, opp: q.slice(1).find(x => x !== club) || q[2], sc: sh.last && sh.last.id === id ? sh.last.sc : '' }; });
+      return { quiet: true, list, pot, last: sh.last, lastAmt: sh.last ? (sh.last.base || 0) + (sh.last.rb || 0) + (sh.last.gk || 0) : 0 };
+    }
+    return { quiet: false, list: (sh.log || []).filter(x => !x.pot && x.opp), pot: 0, last: sh.last, lastAmt: 0 };
+  }
+  // season-pot mode: the pot must equal the sum of what each paid match put in (a match paid twice shows up here)
+  async potIs(id, title, amts) { const P = await this.pays(); if (!P.quiet) return; const want = amts.reduce((a, x) => a + x, 0); this.ok(id, title, P.pot === want, 'pot ' + P.pot + ' · 경기별 ' + amts.join('+')); }
   async cards(career) { const c = await this.lsj('yagobi.cards.' + (career || CAREER), { list: [] }); return (c && c.list) || []; }
   // play one live match through to full time, then the result shows up in FM's recent results.
   // o: { res:[gf,ga] (our goals first), away, comp, ev, opp, date, rpatch, lpatch, mpatch, patch, career, club, season, speed, after }
   async playMatch(o) {
     o = o || {}; const res = o.res || [2, 1];
     const ev = o.ev || [].concat(Array.from({ length: res[0] }, (_, i) => [8 + i * 11, 'us']), Array.from({ length: res[1] }, (_, i) => [14 + i * 13, 'them'])).sort((a, b) => a[0] - b[0]);
-    const base = { career: o.career, club: o.club, season: o.season, gdate: o.gdate, patch: o.patch, opp: o.opp || '밀월', date: o.date || '2027-10-20', away: o.away, comp: o.comp, ev };
+    const base = { career: o.career, club: o.club, season: o.season, gdate: o.gdate, dpatch: o.patch, opp: o.opp || '밀월', date: o.date || '2027-10-20', away: o.away, comp: o.comp, ev };
     const n0 = (await this.reports(o.career)).length;
     this.ctl(Object.assign({}, base, { mode: 'live', t0: Date.now() / 1000, speed: o.speed || 0.04, start: 0, mpatch: o.mpatch }));
     await sleep(((93 + 12) * (o.speed || 0.04) + 2) * 1000);

@@ -6,7 +6,9 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. 바로 받기: **[Yagobi-Setup.exe](https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest/download/Yagobi-Setup.exe)** (늘 최신, 야고비 6부터)
+
+❓ 막히면 **[자주 묻는 질문](FAQ.md)** 부터 보세요.
 
 - Steam판 FM27 · Windows 10/11 64비트
 - 받은 파일을 실행하면 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요. 개인이 만든 무료 프로그램이라 서명 인증서가 없어서 나오는 안내예요.
@@ -48,7 +50,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 | **복구** | 빠지거나 망가진 파일을 같은 버전으로 다시 넣어요. |
 | **판 바꾸기** | 기본판 ↔ AI판. 세이브와 기록은 그대로예요. |
 | **문제 보고** | 설치·야고비 기록을 묶어 복사하고 GitHub 이슈 화면을 열어요. 내 PC 사용자 이름은 가려져요. |
-| **제거** | "프로그램과 모드만" 또는 "설정·캐시까지 모두". 게임, 세이브, BepInEx, 다른 모드는 남아요. |
+| **제거** | "프로그램과 모드만" 또는 "설정·캐시까지 모두". 게임, 세이브, 다른 모드는 남아요. BepInEx는 다른 모드가 안 쓰면 같이 지워요. |
 
 세이브와 지난 결산 기록, AI 연결 설정은 업데이트해도 그대로 남아요.
 
@@ -56,7 +58,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ![지금 야고비 지우는 법: FM27 끄기 → 왼쪽 아래 도구 → 야고비 삭제 → 기록 남기기 또는 싹 다 고르기 → 지우기 · 예](docs/images/uninstall-now.png)
 
-두 가지 중에 고를 수 있어요. 어느 쪽이든 **FM27 게임 · 세이브 · BepInEx · 다른 모드 · 로고 팩은 그대로** 남아요. **FM27을 먼저 꺼 주세요.**
+두 가지 중에 고를 수 있어요. 어느 쪽이든 **FM27 게임 · 세이브 · 다른 모드 · 로고 팩은 그대로** 남아요. BepInEx는 다른 모드가 안 쓰면 같이 지우고, 쓰면 로그 창만 꺼요. **FM27을 먼저 꺼 주세요.**
 
 | | 지우는 것 | 남는 것 |
 |---|---|---|
@@ -72,7 +74,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 1. FM27을 끄고, 받은 ZIP을 오른쪽 클릭 → **모두 압축 풀기**
 2. 기본판은 `Install_FM27.cmd`, AI판은 `Install_FM27_AI.cmd` 더블클릭
 3. 처음이라면 게임이 한 번 켜져요. 메인 메뉴가 나오면 FM27만 종료하면 설치 창에서 이어서 진행돼요.
-4. 제거는 FM27을 끄고 게임 폴더의 `BepInEx\plugins\SeasonRecapKR`(AI판은 `SeasonRecapAI`) 폴더만 지우세요. 다른 모드도 쓰는 `BepInEx` 폴더는 지우지 마세요.
+4. 제거는 FM27을 끄고 게임 폴더의 `BepInEx\plugins\SeasonRecapKR`(AI판은 `SeasonRecapAI`) 폴더를 지우세요. 다른 모드를 안 쓰면 `winhttp.dll` · `doorstop_config.ini` · `.doorstop_version` 파일과 `BepInEx` · `dotnet` 폴더도 지우면 깨끗해요. 다른 모드를 쓰면 이것들은 남겨 두세요.
 
 </details>
 
@@ -115,12 +117,22 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 - 게임 폴더의 `BepInEx\LogOutput.log` 파일을 같이 올려 주시면 원인을 훨씬 빨리 찾을 수 있어요.
 - 새 업적이나 기능 아이디어는 **💡 기능·업적 제안** 양식으로 올려 주세요.
 
-### 자주 묻는 질문
+### ❓ 자주 묻는 질문
 
-- **Ctrl+F6을 눌러도 안 열려요** → 구단 관리 화면(메인 화면)에서 눌러 보세요. 그래도 안 되면 `LogOutput.log`를 Issues에 올려 주세요.
-- **사진이 안 나와요** → 그래픽 팩은 선택 사항이에요. 설치된 팩에서 사진을 찾고, 없으면 이름과 기록만 나와요.
-- **'브라우저로 보기'가 안 열려요** → `LogOutput.log`에서 `review page` 줄을 찾아 Issues에 올려 주세요.
-- **스킨을 쓰면 한글이 안 보여요** → `BepInEx\config`의 결산 설정 파일에서 `[Panel] Font = theme`로 바꿔 보세요.
+👉 **[자주 묻는 질문 전체 보기 (FAQ)](FAQ.md)** · 야고비 안에서는 위쪽 **❓**(또는 **F1**)로 같은 내용을 찾을 수 있어요.
+
+| 궁금한 것 | 바로 가기 |
+|---|---|
+| 🧭 메뉴가 바뀌었어요 (방 6개 · 예전 메뉴로) | [메뉴](FAQ.md#menu) · [야고비 Lite](FAQ.md#lite) |
+| 🌍 FM의 다른 선수 중에서도 영입 후보 찾기 | [전체 선수 훑기](FAQ.md#world) |
+| 🗑️ 야고비를 지우고 싶어요 · 앱 목록에 안 보여요 | [지우기](FAQ.md#delete) · [앱 목록](FAQ.md#not-in-apps) |
+| ⬆ 업데이트 · 지금 몇 버전? | [업데이트](FAQ.md#update) |
+| ✥ 경기 화면 위 채팅 · 패널 옮기기 | [옮기기](FAQ.md#move) |
+| 🔕 소리 끄기 | [소리](FAQ.md#sound) |
+| ⏳ 설치가 멈춰요 · 연결이 안 돼요 | [설치](FAQ.md#install-stuck) · [연결](FAQ.md#connect) |
+| 🤖 AI판 · 기본판 차이, AI 무료로 쓰기 (Gemini 키 · Ollama) | [차이](FAQ.md#ai-vs-basic) · [AI](FAQ.md#ai-free) |
+| 💾 기록은 어디에? 다른 PC로? | [기록](FAQ.md#records) |
+| 🎮 게임패스 FM27 | [게임패스](FAQ.md#gamepass) |
 
 ## 📁 폴더 구성 (제작자용)
 

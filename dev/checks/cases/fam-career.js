@@ -13,7 +13,7 @@ module.exports = [
     const r = await h.reports();
     h.ok('C02', '원래 세이브로 돌아오면 기록 2개 그대로 (창고에서 돌아옴)', r.length === 2, r.length + ' · ' + r.map(x => x.away).join(','));
     h.ok('C02b', '원래 세이브에 첼시전 안 섞임', !r.some(x => x.away === '첼시'));
-    const sh = await h.shop(); h.ok('C02c', 'Y코인 기록장에 두 세이브 경기 모두 (지갑은 하나)', null, (sh.log || []).map(x => x.opp).join(','));
+    const sh = await h.shop(); h.ok('C02c', 'Y코인 기록장에 두 세이브 경기 모두 (지갑은 하나)', null, (await h.pays()).list.map(x => x.opp).join(','));
     h.noErr('C02d', '오류 없음');
   } },
   { fam: '커리어', name: '다른 이름으로 저장 (save-as)', async run(h) {

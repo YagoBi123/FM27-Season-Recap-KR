@@ -19,8 +19,9 @@ module.exports = [
     h.ok('S02c', '경기 기록실에 지난 시즌 경기 그대로', (await h.reports()).length === 1, (await h.reports()).length);
     const sw2 = await h.sweep(); h.ok('S02d', '새 시즌 0경기 상태에서 모든 메뉴 열림', sw2.bad.length === 0, sw2.bad.join(',') + ' ' + sw2.errs.slice(0, 2).join(' | '));
     await h.playMatch({ res: [1, 0], season: '2029/30', date: '2029-08-10', gdate: '2029-08-10', opp: '리즈', patch: { phase: 'season' } });
-    const sh = await h.shop();
-    h.ok('S03', '새 시즌 첫 경기 정산이 새 시즌으로', sh.sea && sh.sea['2029/30'] > 0, JSON.stringify(sh.sea));
+    await h.until(async () => { const x = await h.shop(); return (x.pot || x.sea || {})['2029/30'] > 0; }, 12000);
+    const sh = await h.shop(), by = sh.pot || sh.sea || {};
+    h.ok('S03', '새 시즌 첫 경기 정산이 새 시즌 칸으로', by['2029/30'] > 0, JSON.stringify(by));
     h.ok('S03b', '새 시즌 첫 경기 기록 (총 2개)', (await h.reports()).length === 2, (await h.reports()).length);
     h.noErr('S03c', '오류 없음');
   } },
@@ -28,7 +29,7 @@ module.exports = [
     h.ctl({ mode: 'idle', season: '2029', gdate: '2029-04-10', patch: { division: '엘리테세리엔', phase: 'season' } });
     await h.open({ boot: 6000 }); h.noErr('S04', '시즌 이름이 연도 하나 → 오류 없음');
     await h.playMatch({ res: [3, 2], season: '2029', date: '2029-04-14', gdate: '2029-04-14', patch: { division: '엘리테세리엔' } });
-    h.ok('S04b', '달력 연도 리그 경기 기록·정산', (await h.reports()).length === 1 && ((await h.shop()).log || []).length === 1);
+    h.ok('S04b', '달력 연도 리그 경기 기록·정산', (await h.reports()).length === 1 && (await h.pays()).list.length === 1);
     const sw = await h.sweep(); h.ok('S04c', '달력 연도 리그 모든 메뉴', sw.bad.length === 0, sw.bad.join(',') + ' ' + sw.errs.slice(0, 2).join(' | '));
   } },
   { fam: '시즌', name: '강등권·우승·승격 결산', async run(h) {
@@ -52,6 +53,7 @@ module.exports = [
   } },
   { fam: '시즌', name: '옛 세이브 불러오기 (날짜 거꾸로)', async run(h) {
     await h.open();
+    await h.playMatch({ res: [2, 0], date: '2027-10-13', gdate: '2027-10-13', opp: '노리치' });
     await h.playMatch({ res: [2, 0], date: '2027-10-20', gdate: '2027-10-20', opp: '밀월' });
     await h.playMatch({ res: [0, 1], date: '2027-10-24', gdate: '2027-10-24', opp: '리즈' });
     h.ctl({ mode: 'idle', gdate: '2027-10-22' }); await h.wait(7000);   // FM loads a save from before the Leeds match
@@ -60,8 +62,8 @@ module.exports = [
     h.ok('S09b', '되돌아간 뒤 리즈전 (아직 안 한 경기) 처리 — 기록만', null, r.map(x => x.away + ' ' + x.hs + '-' + x.as).join(', '));
     await h.playMatch({ res: [3, 3], date: '2027-10-24', gdate: '2027-10-24', opp: '리즈' });
     const r2 = await h.reports(), leeds = r2.filter(x => x.away === '리즈');
-    h.ok('S09c', '리즈전 다시 함 → 리즈 기록 1개, 새 점수 3-3', leeds.length === 1 && leeds[0].hs === '3' && leeds[0].as === '3', leeds.map(x => x.hs + '-' + x.as).join(', '));
-    const log = ((await h.shop()).log || []).filter(x => x.opp === '리즈');
+    h.ok('S09c', '리즈전 다시 함 → 같은 커리어에 리즈 기록 1개, 새 점수 3-3', leeds.length === 1 && leeds[0].hs === '3' && leeds[0].as === '3', leeds.map(x => x.hs + '-' + x.as).join(', ') + ' · career=' + ((await h.data()) || {}).career);
+    const log = (await h.pays()).list.filter(x => x.opp === '리즈');
     h.ok('S09d', '리즈전 다시 해도 정산 (기록 줄) 겹치지 않음', log.length === 1, log.map(x => x.sc).join(', ') + ' (되돌리기 전 정산이 남는지)');
     h.noErr('S09e', '오류 없음');
   } },

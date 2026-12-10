@@ -13,10 +13,12 @@ const COMPS = [
 module.exports = COMPS.map(([id, comp, rp, away]) => ({ fam: '대회', name: comp + (away ? ' (원정)' : ''), async run(h) {
   await h.open();
   await h.playMatch({ res: [2, 1], comp, away, opp: '레알 마드리드', rpatch: rp });
-  const r = await h.reports(), sh = await h.shop();
+  await h.until(async () => (await h.pays()).list.length >= 1, 12000);
+  const r = await h.reports(), sh = await h.shop(), P = await h.pays();
   h.ok(id, comp + ' 경기 기록 1개', r.length === 1, r.map(x => x.comp + ' ' + x.home + ' ' + x.hs + '-' + x.as + ' ' + x.away).join(','));
-  h.ok(id + 'b', comp + ' 정산 1번 이하', (sh.log || []).length <= 1, JSON.stringify((sh.log || []).map(x => x.comp + ' ' + x.settle)));
-  h.ok(id + 'c', comp + ' 정산 금액 (기록만)', null, JSON.stringify(sh.last && { comp: sh.last.comp, base: sh.last.base, sc: sh.last.sc, res: sh.last.res }));
+  h.ok(id + 'b', comp + ' 정산 1번 이하', P.list.length <= 1, JSON.stringify(P.list.map(x => (x.comp || x.id) + ' ' + (x.settle || ''))));
+  await h.potIs(id + 'p', comp + ' 시즌 적립 한 번 몫', [P.lastAmt]);
+  h.ok(id + 'c', comp + ' 정산 금액 (기록만)', null, JSON.stringify(sh.last && { base: sh.last.base, 적립: P.lastAmt || undefined, sc: sh.last.sc, res: sh.last.res }));
   const t = await h.text('body'); h.ok(id + 'd', comp + ' 화면에 NaN/undefined 없음', !/\bNaN\b|\bundefined\b/.test(t), (t.match(/.{0,25}(NaN|undefined).{0,15}/) || [''])[0]);
   h.noErr(id + 'e', comp + ' 오류 없음');
 } }));

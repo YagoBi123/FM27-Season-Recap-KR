@@ -12,7 +12,7 @@
   var STG = [['watch', '👀', '관찰 중'], ['scout', '🔎', '스카우팅 중'], ['talk', '🤝', '협상 중'], ['done', '✅', '영입 완료']];
   var LV = { bad: ['급함', 'bad'], warn: ['보강', 'warn'], ok: ['괜찮음', 'ok'], good: ['든든', 'ok'] };
 
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
+  function M$(n) { n = +n || 0; if (!(n > 0)) return '–'; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '–'; }
   function months(c, today) { var a = Date.parse(c), b = Date.parse(today); return isNaN(a) || isNaN(b) ? 99 : (a - b) / 2629800000; }
   function face(pl, cls) { try { return Y.scFace ? Y.scFace(pl, cls || 'face') : ''; } catch (e) { return ''; } }
   function model(d) { try { return Y.scModel ? Y.scModel(d) : null; } catch (e) { return null; } }
@@ -103,7 +103,7 @@
       var pl = r.pl, ev = r.ev || {}, v = Y.scVerdict ? Y.scVerdict(ev.total || 0) : ['', ''], b = S.board[pl.key];
       return '<div class="xf-r" data-xfopen="' + esc(pl.key) + '" title="눌러서 스카우팅 화면에서 자세히"><b class="xf-no">' + (i + 1) + '</b>' + face(pl) + '<div class="xf-who"><b>' + esc(pl.name) + '</b><small>' + [pl.age ? pl.age + '세' : '', pl.pos || '', pl.club || ''].filter(Boolean).map(esc).join(' · ') + '</small></div>'
         + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (r.ai ? '<em class="xf-ai" title="' + esc(r.ai) + '">🤖 AI</em>' : '')
-        + '<span class="xf-val">' + M$(pl.value) + '</span><span class="xf-sc ' + v[1] + '"><b>' + Math.round(ev.total || 0) + '</b><small>' + esc(v[0]) + '</small></span>'
+        + '<span class="xf-val">' + M$(pl.value) + '</span><span class="xf-sc ' + v[1] + '"><b' + (Y.scGrade ? ' title="점수 ' + Math.round(ev.total || 0) + '">' + Y.scGrade(ev.total || 0) + (pl && pl.attrR ? ' <small>추정</small>' : '') : '>' + Math.round(ev.total || 0)) + '</b><small>' + esc(v[0]) + '</small></span>'
         + (r.up != null && r.up > 0 ? '<span class="xf-up" title="지금 주전보다 역할 적합도가 이만큼 높아요">▲' + r.up + '</span>' : '<span class="xf-up"></span>')
         + '<span class="xf-act">' + (b ? '<em class="xf-st">' + (STG.filter(function (s) { return s[0] === b.st; })[0] || ['', '📋', '보드'])[1] + ' ' + esc((STG.filter(function (s) { return s[0] === b.st; })[0] || ['', '', '보드'])[2]) + '</em>' : '<button type="button" data-xfadd="' + esc(pl.key) + '" title="영입 보드에 올리기">＋ 관찰</button>') + '</span></div>';
     }).join('') : '<p class="xf-empty">' + (total ? '이 자리에 맞는 후보가 아직 없어요.' : 'FM에서 영입 명단 · 스카우팅 센터 · 선수 검색을 열면 후보가 쌓여요.') + '<small>후보는 영입 명단, 스카우트 보고, FM 선수 검색 결과에서 모여요.</small></p>';
@@ -115,6 +115,18 @@
     if (Y.xferAI && Y.xferAI.button) { try { return Y.xferAI.button(d, h); } catch (e) { } }
     return '<span>🤖 <b>비서에게 물어보기</b> · “' + esc(h.k) + ', 23세 이하, £10M 이하” 처럼 말로 물으면 FM 검색 결과에서 골라 와요</span><em>다음 업데이트</em>';
   }
+  /* xf-deal-v1 (브라이튼 테스트: 야고비 stopped at the value range, the bid itself was guesswork in FM): for a man in 협상 중, an opening
+     offer and a ceiling from FM's own shown value range, contract length and age. Advice only; nothing is sent to FM. */
+  function deal(pl) {
+    if ((Y.held && Y.held('xf-deal'))) return '';
+    var r = pl.raw || {}, P = Y.parseMoney, F = Y.moneyShown; if (!P || !F) return '';
+    var lo = P(r.valueMin), hi = P(r.valueMax); if (lo == null) lo = hi; if (hi == null) hi = lo; if (!(lo > 0)) return '';
+    var mo = pl.months; if (mo != null && mo <= 0) return '<em class="xf-deal">🤝 계약이 끝난 선수<small>이적료 없이 계약 조건만 맞추면 돼요</small></em>';
+    var short = mo != null && mo <= 12, old = pl.age >= 30;
+    var open = lo * (short ? 0.7 : 0.9), cap = hi * (short ? 0.95 : old ? 1 : 1.15);
+    var why = short ? '계약 ' + mo + '개월 남음 · 싸게 시작' : old ? '30세 이상 · 몸값 위로는 쓰지 않기' : '몸값 범위 기준';
+    return '<em class="xf-deal" title="FM이 보여 주는 몸값 범위로 계산한 참고값이에요. 실제 요구액은 구단·선수마다 달라요.">🤝 ' + esc(F(open)) + '부터 · ' + esc(F(cap)) + ' 넘기지 않기<small>' + esc(why) + '</small></em>';
+  }
   function pipe(d) {
     var S = store(d), M = model(d), by = {}; (M && M.pool || M && M.list || []).forEach(function (x) { by[x.key] = x; });
     var cols = STG.map(function (st, i) {
@@ -122,12 +134,33 @@
       var items = ks.slice(0, 6).map(function (k) {
         var b = S.board[k], pl = by[k], nm = pl ? pl.name : b.name;
         return '<div class="xf-pc">' + (pl ? face(pl, 'face sm') : '<i class="xf-nf">' + esc(String(nm || '?').charAt(0)) + '</i>') + '<div><b>' + esc(nm || '') + '</b><small>' + (pl ? [pl.age ? pl.age + '세' : '', pl.pos || '', M$(pl.value)].filter(Boolean).map(esc).join(' · ') : '목록 밖 · ' + esc(String(b.t2 || b.t || '').replace(/-/g, '.'))) + '</small></div>'
+          + (st[0] === 'talk' ? (b.deal && b.deal.s ? '<em class="xf-deal xf-step">📨 ' + esc(b.deal.s) + (b.deal.at ? ' <small style="display:inline">' + esc(String(b.deal.at).slice(5).replace(/-/g, '/')) + '</small>' : '') + '</em>' : '') + (pl ? deal(pl) : '') : '')
           + '<span class="xf-mv">' + (i > 0 ? '<button type="button" data-xfmv="' + esc(k) + '" data-to="' + STG[i - 1][0] + '" title="' + STG[i - 1][2] + '(으)로">‹</button>' : '') + (i < STG.length - 1 ? '<button type="button" data-xfmv="' + esc(k) + '" data-to="' + STG[i + 1][0] + '" title="' + STG[i + 1][2] + '(으)로">›</button>' : '') + '</span></div>';
       }).join('');
       return '<div class="xf-col ' + st[0] + '"><h4>' + st[1] + ' ' + st[2] + '<b>' + ks.length + '</b></h4>' + (items || '<p class="xf-none">' + (i ? '없음' : '추천 후보의 ＋ 관찰로 올려요') + '</p>') + (ks.length > 6 ? '<button type="button" class="xf-more" data-xfgo="board">+' + (ks.length - 6) + '명 더</button>' : '') + '</div>';
     }).join('');
     return '<div class="card xf-card"><h3>📋 영입 진행<small>스카우팅의 영입 보드와 같은 목록 · ‹ › 로 단계 옮기기 · 영입 명단에 넣은 선수는 자동으로 관찰 중</small></h3><div class="xf-pipe">' + cols + '</div></div>';
   }
+  // sell-v1 (jacob 12-07): 📉 빠지면 얼마나 약해지나 — the lab's eleven, each taken out once (mod-tactic sellImpact, the lab's own team fit).
+  // Ranked by the drop; '대체 먼저' when the drop is big and no scouting/academy man fits that spot. Read only.
+  function sellCard(d) {
+    var T = Y.mods.tactic; if (!T || !T.sellImpact) { if (Y.loadMod && !UI.tlAsk) { UI.tlAsk = 1; Y.loadMod('tactic', function () { v_h(); paint(); }); } return ''; }
+    var R = null; try { R = T.sellImpact(d); } catch (e) { Y.diag && Y.diag('xfer.sell', e); R = null; } if (!R || !R.list.length) return '';
+    var ln = function (n) { return esc(Y.lastName ? Y.lastName(n || '') : n); }, L = R.list.slice(0, UI.sellAll ? 11 : 5), mx = Math.max(1.5, R.list[0].drop);
+    var rows = L.map(function (x) {
+      var nx = x.nx ? ln(x.nx.n) + ' ' + Math.round(x.nx.f) + (x.nx.off ? ' <small>(원래 자리 아님)</small>' : '') : '<small>원래 자리 선수 없음</small>';
+      var tag = !x.nx || x.nx.off ? ' <i class="xf-tg r">구멍</i>' : x.thin ? ' <i class="xf-tg a">얇아짐</i>' : '';
+      var rp = x.reps.length ? x.reps.map(function (q) { return (q.from === 'youth' ? '🌱 ' : '🔭 ') + ln(q.n) + ' ' + Math.round(q.f); }).join(' · ') : (x.drop >= 0.6 ? '<small>목록에 없음</small> <button type="button" class="xf-lk" data-xfneed="' + esc(x.dk) + '" data-xfsell="1">🔎 이 자리 후보</button>' : '<small>필요 없음</small>');
+      return '<div class="xf-sr' + (x.first ? ' first' : '') + '"><span><b>' + ln(x.n) + '</b> <small>' + esc(x.lab) + (x.mo != null && x.mo <= 6 ? ' · <em class="xf-tg a">계약 ' + Math.max(0, x.mo) + '개월</em>' : '') + '</small></span><span class="xf-sd">−' + x.drop.toFixed(1) + '</span><span class="xf-sb"><i style="width:' + Math.round(Math.min(100, x.drop / mx * 100)) + '%"></i></span><span>' + nx + tag + '</span><span>' + rp + (x.first ? ' <i class="xf-tg r">대체 먼저</i>' : '') + '</span></div>';
+    }).join('');
+    var F = R.list.filter(function (x) { return x.first; });
+    return '<div class="card xf-card xf-sell"><h3>📉 빠지면 얼마나 약해지나<small>연구실 전술 ' + esc(R.form) + ' 기준 · 주전 한 명씩 빼고 11명을 다시 짜 봐요 · 팀 적합도 ' + Math.round(R.team) + '</small></h3>'
+      + '<div class="xf-sr h"><span>주전</span><span>팀 적합도</span><span></span><span>대신 뛸 우리 선수</span><span>대체 후보 (스카우팅 목록 · 유스)</span></div>' + rows
+      + (R.list.length > 5 ? '<button type="button" class="xf-lk" data-xfsellall="1">' + (UI.sellAll ? '접기' : '11명 모두 보기') + '</button>' : '')
+      + (F.length ? '<p class="xf-sw">⚠️ ' + F.map(function (x) { return ln(x.n); }).join(' · ') + ': 빠지면 팀 적합도가 크게 떨어지고 대체 후보가 없어요. 팔기 전에 이 자리 후보부터 찾아요.</p>' : '')
+      + '<p class="xf-note">능력치(보이는 값)로만 계산해요 · 결정과 협상은 FM에서 · 받은 편지함의 제의 살펴보기에도 같은 숫자가 나와요</p></div>';
+  }
+  function v_h() { var v = document.getElementById('view-xfer'); if (v) v._h = null; }
   function after(d) {
     var SG = signings(d), MS = missed(d), DY = diary(d);
     var sg = SG.length ? SG.map(function (x) { return '<div class="xf-sg"><b class="xf-g ' + x.g[1] + '">' + x.g[0] + '</b>' + (Y.faceHtml ? Y.faceHtml(x.a.id, x.a.player, 'face sm') : '') + '<div><b>' + esc(x.a.player) + '</b><small>' + esc([x.a.loan ? '임대' : x.a.free ? '자유 이적' : x.a.fee, x.apps ? x.apps + '경기' : '', x.r ? '평점 ' + x.r.toFixed(2) : ''].filter(Boolean).join(' · ')) + '</small></div><em>' + esc(x.g[2]) + '</em></div>'; }).join('') : '<p class="xf-empty">이번 시즌 영입이 아직 없어요.</p>';
@@ -140,13 +173,14 @@
   var S0 = { d: null };
   function paint() {
     var v = document.getElementById('view-xfer'), d = S0.d; if (!v || !d) return;
-    var H = holes(d), A = after(d), h = head(d) + holeRow(d, H) + '<div class="xf-main"><div>' + recCard(d, H) + '</div><div>' + A[0] + '</div></div>' + pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>';
+    var H = holes(d), A = after(d), h = head(d) + holeRow(d, H) + sellCard(d) + '<div class="xf-main"><div>' + recCard(d, H) + '</div><div>' + A[0] + '</div></div>' + pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>';
     if (v._h !== h) { v.innerHTML = h; v._h = h; }
   }
   function goScout(tab) { if (Y.state) { Y.state.scTab = tab; Y.state.scMore = false; } Y.navGo('scout'); try { if (Y.renderScout) Y.renderScout(Y.state.data); } catch (e) { } }
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t || !S0.d || !t.closest('#view-xfer')) return; var b, d = S0.d;
-    if ((b = t.closest('[data-xfneed]'))) { UI.need = b.getAttribute('data-xfneed'); paint(); return; }
+    if ((b = t.closest('[data-xfsellall]'))) { UI.sellAll = !UI.sellAll; paint(); return; }
+    if ((b = t.closest('[data-xfneed]'))) { UI.need = b.getAttribute('data-xfneed'); paint(); if (b.getAttribute('data-xfsell')) { var rc = document.querySelector('#view-xfer .xf-main'); if (rc && rc.scrollIntoView) rc.scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
     if ((b = t.closest('[data-xfadd]'))) { var S = store(d), k = b.getAttribute('data-xfadd'), M = model(d), pl = M && (M.pool || M.list || []).filter(function (x) { return x.key === k; })[0]; if (!S.board[k]) { S.board[k] = { st: 'watch', pr: 0, name: pl ? pl.name : k, t: d.gameDate }; try { Y.scSave(d, S); Y.state.scS = S; } catch (er) { } } paint(); return; }
     if ((b = t.closest('[data-xfmv]'))) { try { Y.scMove(b.getAttribute('data-xfmv'), b.getAttribute('data-to')); } catch (er) { } paint(); return; }
     if ((b = t.closest('[data-xfopen]'))) { var key = b.getAttribute('data-xfopen'); goScout('rank'); setTimeout(function () { try { Y.scOpen(key); } catch (er) { } }, 60); return; }
@@ -161,6 +195,7 @@
     if (document.getElementById('xf-css')) return;
     var c = document.createElement('style'); c.id = 'xf-css';
     c.textContent = '#view-xfer{display:none;flex-direction:column;gap:16px}#view-xfer.on{display:flex}'
+      + '.xf-sr{display:grid;grid-template-columns:minmax(120px,1.1fr) 52px minmax(60px,.7fr) minmax(0,1.3fr) minmax(0,1.5fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair);font-size:12.5px}.xf-sr.h{color:var(--faint);font-size:11px;padding:2px 0}.xf-sr small{color:var(--muted);font-size:11px}.xf-sr.first{background:rgba(var(--uic1_13_2r, 229, 83, 61), .06)}.xf-sd{font-weight:800;font-variant-numeric:tabular-nums}.xf-sb{height:7px;border-radius:4px;background:rgba(var(--uin24r, 127, 127, 127), .2);overflow:hidden}.xf-sb i{display:block;height:100%;background:var(--acc,var(--uic1_13_2, #e5533d))}.xf-tg{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:3px}.xf-tg.r{background:var(--uic1_13_2, #e5533d);color:#fff}.xf-tg.a{background:var(--uic3_15_1, #e0a422);color:var(--uin8, #141414)}.xf-lk{border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-top:6px}.xf-sr .xf-lk{margin-top:0}.xf-sw{margin:8px 0 0;font-size:12.5px;color:var(--warn);font-weight:600}.xf-note{margin:6px 0 0;font-size:11px;color:var(--faint)}@media (max-width:1100px){.xf-sr{grid-template-columns:minmax(100px,1fr) 46px minmax(0,1.2fr) minmax(0,1.3fr)}.xf-sr .xf-sb{display:none}}'
       + '.xf-top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.xf-top>div{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}'
       + '.xf-top i{font-style:normal;font-size:22px}.xf-top span{display:flex;flex-direction:column;min-width:0}.xf-top small{color:var(--muted);font-size:11.5px}.xf-top b{font-size:17px;font-weight:800}.xf-top em{font-style:normal;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.xf-card{margin:0}.xf-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.xf-card h3 small{font-weight:500}.xf-hb{margin-left:auto;display:flex;gap:6px}.xf-hb button,.xf-lnk{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}.xf-lnk{margin-left:auto}'
@@ -168,18 +203,18 @@
       + '.xf-h{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:9px 11px;border-radius:10px;border:1px solid var(--line);border-top:3px solid var(--line);background:var(--soft);color:var(--ink);min-width:0}'
       + '.xf-h b{font-size:16px;font-weight:900}.xf-h small{color:var(--muted);font-size:11.5px;justify-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.xf-h span{grid-column:1/-1;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}'
       + '.xf-h.bad{border-top-color:var(--bad)}.xf-h.warn{border-top-color:var(--warn)}.xf-h.ok{border-top-color:var(--ok)}.xf-h.on{background:rgba(var(--acc-rgb),.12);border-color:rgba(var(--acc-rgb),.6)}'
-      + '.xf-h em,.xf-st{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}.xf-h em.bad{background:rgba(229,96,79,.16);color:var(--bad)}.xf-h em.warn{background:rgba(240,178,60,.15);color:var(--warn)}.xf-h em.ok{background:rgba(63,191,127,.15);color:var(--ok)}'
+      + '.xf-h em,.xf-st{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}.xf-h em.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--bad)}.xf-h em.warn{background:rgba(var(--uic3_16_1r, 240, 178, 60), .15);color:var(--warn)}.xf-h em.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .15);color:var(--ok)}'
       + '.xf-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}.xf-main>div>.card{height:100%}'
       + '.xf-r{cursor:pointer;display:grid;grid-template-columns:22px 36px minmax(0,1fr) auto auto 64px 74px 40px 92px;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--hair)}'
       + '.xf-r .face{width:36px;height:36px;border-radius:50%;object-fit:cover}.xf-no{color:var(--faint);text-align:center}.xf-who{min-width:0}.xf-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xf-who small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}'
       + '.xf-val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.xf-sc{display:flex;flex-direction:column;align-items:center;line-height:1.15}.xf-sc b{font-size:17px;font-weight:900}.xf-sc small{font-size:10.5px;color:var(--muted)}.xf-sc.good b{color:var(--ok)}.xf-sc.warn b{color:var(--warn)}'
-      + '.xf-up{color:var(--ok);font-weight:800;font-size:12px;text-align:center}.xf-ai{font-style:normal;font-size:11px;font-weight:800;color:#a78bfa;background:rgba(167,139,250,.14);padding:1px 6px;border-radius:5px}'
+      + '.xf-up{color:var(--ok);font-weight:800;font-size:12px;text-align:center}.xf-ai{font-style:normal;font-size:11px;font-weight:800;color:var(--uic10_14_1, #a78bfa);background:rgba(var(--uic10_14_1r, 167, 139, 250), .14);padding:1px 6px;border-radius:5px}'
       + '.xf-r:hover{background:rgba(255,255,255,.025)}.xf-act{display:flex;gap:4px;justify-content:flex-end}.xf-act button{border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700;padding:4px 8px;border-radius:7px;white-space:nowrap}.xf-act button[data-xfadd]{border-color:rgba(var(--acc-rgb),.5);color:var(--acc)}.xf-st{background:var(--soft);color:var(--muted);white-space:nowrap}'
-      + '.xf-ai-slot{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:9px;border:1px dashed rgba(167,139,250,.45);background:rgba(167,139,250,.06);font-size:12.5px;color:var(--muted)}.xf-ai-slot b{color:var(--ink)}.xf-ai-slot em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:#a78bfa;white-space:nowrap}'
+      + '.xf-ai-slot{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:9px;border:1px dashed rgba(var(--uic10_14_1r, 167, 139, 250), .45);background:rgba(var(--uic10_14_1r, 167, 139, 250), .06);font-size:12.5px;color:var(--muted)}.xf-ai-slot b{color:var(--ink)}.xf-ai-slot em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;color:var(--uic10_14_1, #a78bfa);white-space:nowrap}'
       + '.xf-pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}.xf-col{background:var(--soft);border-radius:10px;padding:8px;min-width:0;border-top:3px solid var(--line)}'
-      + '.xf-col.watch{border-top-color:#7dd3fc}.xf-col.scout{border-top-color:#a78bfa}.xf-col.talk{border-top-color:var(--warn)}.xf-col.done{border-top-color:var(--ok)}'
+      + '.xf-col.watch{border-top-color:var(--uic8_17_1, #7dd3fc)}.xf-col.scout{border-top-color:var(--uic10_14_1, #a78bfa)}.xf-col.talk{border-top-color:var(--warn)}.xf-deal{flex-basis:100%;order:3;display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--warn);margin-top:3px}.xf-step{color:var(--uic9_14_1, #5b9cf0)}.xf-deal small{display:block;font-weight:600;color:var(--faint);font-size:10.5px}.xf-col.done{border-top-color:var(--ok)}'
       + '.xf-col h4{margin:0 0 6px;font-size:12.5px;display:flex;align-items:center;gap:4px}.xf-col h4 b{margin-left:auto;color:var(--muted)}'
-      + '.xf-pc{display:flex;align-items:center;gap:7px;padding:6px;border-radius:8px;background:var(--panel);margin-bottom:5px;min-width:0}.xf-pc .face{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.xf-pc>div{flex:1;min-width:0}.xf-pc b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xf-pc small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.xf-pc{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:6px;border-radius:8px;background:var(--panel);margin-bottom:5px;min-width:0}.xf-pc .face{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}.xf-pc>div{flex:1;min-width:0}.xf-pc b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xf-pc small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.xf-nf{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}'
       + '.xf-mv{display:flex;gap:2px;flex:none}.xf-mv button{border:0;background:var(--soft);color:var(--muted);width:20px;height:22px;border-radius:5px;font-weight:900;padding:0}.xf-mv button:hover{color:var(--ink);background:var(--line)}'
       + '.xf-none{color:var(--faint);font-size:11.5px;text-align:center;margin:10px 0}.xf-more{width:100%;border:0;background:none;color:var(--muted);font-size:11.5px}'

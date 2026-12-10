@@ -1,0 +1,59 @@
+{
+  "id": "gemini-hud",
+  "name": "상황실",
+  "author": "Gemini",
+  "version": "2.0.0",
+  "description": "심해 네이비 상황실 · 시안 계기판과 포지션 레이더",
+  "modes": {
+    "dark": {
+      "bg": "#070e18",
+      "bg2": "#0c1524",
+      "panel": "#101c2e",
+      "soft": "#17263e",
+      "line": "#273d60",
+      "faint": "#89a0c4",
+      "muted": "#b7c8e3",
+      "ink": "#eef5ff",
+      "accent": "#38bdf8"
+    },
+    "black": {
+      "bg": "#03070d",
+      "bg2": "#070d17",
+      "panel": "#0c1422",
+      "soft": "#131f33",
+      "line": "#223654",
+      "faint": "#8399be",
+      "muted": "#b1c3df",
+      "ink": "#f0f6ff",
+      "accent": "#38bdf8"
+    },
+    "light": {
+      "bg": "#eaf1f8",
+      "bg2": "#dfeaf4",
+      "panel": "#ffffff",
+      "soft": "#f0f6fb",
+      "line": "#bfd1e5",
+      "faint": "#4a6180",
+      "muted": "#2b3f5c",
+      "ink": "#0b1626",
+      "accent": "#0284c7"
+    }
+  },
+  "accent": "#38bdf8",
+  "hues": {
+    "cyan": "#06b6d4",
+    "sky": "#38bdf8",
+    "blue": "#3b82f6",
+    "green": "#22c55e",
+    "red": "#f43f5e"
+  },
+  "saturation": 0.96,
+  "status": {},
+  "layout": {
+    "radius": 0.75,
+    "density": 0.93,
+    "font": "",
+    "fontHead": "",
+    "fontNum": "Bahnschrift"
+  }
+}

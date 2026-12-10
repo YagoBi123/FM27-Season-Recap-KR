@@ -17,6 +17,7 @@ on:
       - 'ai/SeasonRecapAI/uninstall.ps1'
       - 'basic/SeasonRecap/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/Yagobi/**'
+      - 'ai/SeasonRecapAI/src/YagobiLoader/**'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -36,6 +37,37 @@ jobs:
       - name: 단위 테스트
         shell: pwsh
         run: dotnet test setup/YagobiManager.Tests --nologo
+
+      # hot-v1 (FM 켠 채 업데이트): the loader's switch with fake cores on Windows (its file rules are the real ones),
+      # and install.ps1's core state files.
+      - name: FM 켠 채 업데이트 로더 시험
+        shell: bash
+        run: bash ai/SeasonRecapAI/src/YagobiLoader/Tests/run.sh "$RUNNER_TEMP/yfakes"
+
+      - name: FM 켠 채 업데이트 설치 스크립트 시험
+        shell: pwsh
+        run: |
+          . ./ai/SeasonRecapAI/install.ps1
+          $g = Join-Path $env:RUNNER_TEMP 'hotgame'; $c = Join-Path $g 'BepInEx/plugins/SeasonRecapAI/core'
+          New-Item -ItemType Directory -Force (Join-Path $c '6.0.1'), (Join-Path $c '6.0.2') | Out-Null
+          'x' | Set-Content (Join-Path $c '6.0.2/YagobiCore.bin'); '6.0.1' | Set-Content (Join-Path $c 'current.txt') -NoNewline
+          "6.0.2`n9.9.9" | Set-Content (Join-Path $c 'bad.txt')
+          $fail = 0; function Check($n, $ok) { if ($ok) { "OK   $n" } else { "FAIL $n"; $script:fail++ } }
+          Check 'loader found' (Test-HotLoader $g)
+          Set-CoreState $g '6.0.2' $true
+          Check 'staged: next.txt' ((Get-Content (Join-Path $c 'next.txt') -Raw).Trim() -eq '6.0.2')
+          Check 'staged: current untouched' ((Get-Content (Join-Path $c 'current.txt') -Raw).Trim() -eq '6.0.1')
+          Check 'fresh build not bad' (-not ((Get-Content (Join-Path $c 'bad.txt')) -contains '6.0.2'))
+          Set-CoreState $g '6.0.2' $false
+          Check 'install: current' ((Get-Content (Join-Path $c 'current.txt') -Raw).Trim() -eq '6.0.2')
+          Check 'install: previous' ((Get-Content (Join-Path $c 'previous.txt') -Raw).Trim() -eq '6.0.1')
+          Check 'install: next gone' (-not (Test-Path (Join-Path $c 'next.txt')))
+          Check 'version from csproj' ((Get-CoreVersion) -match '^\d+\.\d+\.\d+$')
+          # A one-piece plugin over a hot install (prebuilt path): the core folder goes, so nothing thinks a loader runs.
+          Clear-HotState $g
+          Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
+          Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
+          if ($fail) { exit 1 }
 
       - name: Yagobi.exe 빌드
         shell: pwsh
@@ -117,6 +149,69 @@ jobs:
           $hist = Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8
           Check 'history has 4 installs' ($hist.Count -eq 4)
 
+          # auto-update-v1: the hidden update (Yagobi-Setup --auto), started by Yagobi.exe when FM27 is closed.
+          $plug = Join-Path $game 'BepInEx/plugins/SeasonRecapKR'
+          $core = (Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash
+          $other = (Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash
+          'keep me' | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg')
+          $last = Join-Path $env:LOCALAPPDATA 'Yagobi/update/last.txt'
+          function Auto([string[]] $more) { $a = @('--auto', '--edition', 'basic', '--no-reopen', '--game', "`"$game`"") + $more; $x = Start-Process out/test/Yagobi-Setup.exe -ArgumentList $a -Wait -PassThru; return $x.ExitCode }
+          # (a) FM27 running: nothing is touched, exit 2
+          Copy-Item (Join-Path $env:WINDIR 'System32/PING.EXE') (Join-Path $game 'fm.exe') -Force
+          $fm = Start-Process (Join-Path $game 'fm.exe') -ArgumentList @('-n', '120', '127.0.0.1') -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          'OLD stand-in' | Set-Content (Join-Path $plug 'SeasonRecapKR.dll') -Encoding ASCII
+          $c = Auto @()
+          Check 'auto: FM27 running → exit 2' ($c -eq 2)
+          Check 'auto: FM27 running → mod untouched' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'OLD stand-in')
+          Stop-Process -Id $fm.Id -Force; Start-Sleep -Seconds 1
+          # (b) a failing update puts every replaced file back
+          'old marker' | Set-Content (Join-Path $plug 'old-marker.txt')
+          'old app marker' | Set-Content (Join-Path $app 'old-marker.txt')
+          $hist = Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt'
+          $hBefore = @(Get-Content $hist -Encoding UTF8 -ErrorAction SilentlyContinue).Count
+          $c = Auto @('--auto-fail-test')
+          Get-Content $last
+          Check 'auto fail: exit 4 (rolled back)' ($c -eq 4)
+          Check 'auto fail: old mod DLL back' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'OLD stand-in')
+          Check 'auto fail: old files kept' ((Test-Path (Join-Path $plug 'old-marker.txt')) -and (Test-Path (Join-Path $app 'old-marker.txt')))
+          Check 'auto fail: last.txt rolledback, fails=1' (((Get-Content $last) -contains 'result=rolledback') -and ((Get-Content $last) -contains 'fails=1'))
+          Check 'auto fail: history says 되돌림' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌림')
+          Check 'auto fail: history = before + one 되돌림 line (no line for the failed version)' (@(Get-Content $hist -Encoding UTF8).Count -eq ($hBefore + 1))
+          Check 'auto fail: copy cleaned up' (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Yagobi/update/rollback')))
+          # (c) the update itself
+          $c = Auto @()
+          Get-Content $last
+          Check 'auto: exit 0' ($c -eq 0)
+          Check 'auto: new mod DLL in place' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'test stand-in')
+          Check 'auto: Yagobi.exe in place' (Test-Path (Join-Path $app 'Yagobi.exe'))
+          Check 'auto: last.txt ok, fails=0' (((Get-Content $last) -contains 'result=ok') -and ((Get-Content $last) -contains 'fails=0'))
+          Check 'auto: BepInEx untouched' ((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core)
+          Check 'auto: other mod untouched' ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other)
+          Check 'auto: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
+          Check 'auto: history says 자동 업데이트' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '자동 업데이트')
+          'x' | Set-Content (Join-Path $game 'fm.exe')   # the stand-in game file again (the uninstall looks for it)
+          $auto = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Yagobi/update') -Filter 'auto-*.log' | Sort-Object LastWriteTime | Select-Object -Last 2
+          $auto | ForEach-Object { Copy-Item $_.FullName (Join-Path $ci ('auto-update-' + $_.Name)) }
+          # (e) manual 되돌리기 afterwards: the history keeps a copy of the setup program per version, and the 설치 기록
+          # "이 버전으로 되돌리기 ›" button runs that copy (--install --action 되돌리기). Same job here without the window.
+          $hl = (Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1).Split("`t")
+          $copy = if ($hl.Length -gt 4) { $hl[4] } else { '' }
+          Check 'auto: setup copy kept for 되돌리기' (($copy -ne '') -and (Test-Path $copy))
+          'BAD new stand-in' | Set-Content (Join-Path $plug 'SeasonRecapKR.dll') -Encoding ASCII
+          if (($copy -ne '') -and (Test-Path $copy)) {
+            $pb = Start-Process $copy -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic', '--action', '되돌리기') -Wait -PassThru -RedirectStandardOutput "$ci/goback-output.txt"
+            Check 'go back: exit 0' ($pb.ExitCode -eq 0)
+          } else { Check 'go back: exit 0' $false }
+          Check 'go back: kept version reinstalled' ((Get-Content (Join-Path $plug 'SeasonRecapKR.dll') -Raw).Trim() -eq 'test stand-in')
+          Check 'go back: history says 되돌리기' ((Get-Content (Join-Path $env:LOCALAPPDATA 'Yagobi/setup/history.txt') -Encoding UTF8 | Select-Object -Last 1) -match '되돌리기')
+          Check 'go back: BepInEx + other mod untouched' (((Get-FileHash (Join-Path $game 'BepInEx/core/BepInEx.Unity.IL2CPP.dll')).Hash -eq $core) -and ((Get-FileHash (Join-Path $game 'BepInEx/plugins/OtherMod/OtherMod.dll')).Hash -eq $other))
+          Check 'go back: mod settings kept' ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me')
+          # (d) Yagobi.exe's side: GitHub's answer read, the real newest setup downloaded in the background and checked (size + SHA-256)
+          $y = Start-Process (Join-Path $app 'Yagobi.exe') -ArgumentList @('--autoupdate-selftest', "`"$ci/yagobi-autoupdate.txt`"") -Wait -PassThru
+          Get-Content "$ci/yagobi-autoupdate.txt"
+          Check 'Yagobi.exe: update found + setup downloaded + SHA-256 ok' ($y.ExitCode -eq 0)
+
           # del-v2: seed a fake 야고비 file in every place it writes, so both delete modes are proven with real files.
           $docs = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Sports Interactive/Football Manager 27'
           $yag = Join-Path $env:LOCALAPPDATA 'Yagobi'
@@ -126,7 +221,22 @@ jobs:
           'save' | Set-Content (Join-Path $docs 'games/My Career.fm')
           New-Item -ItemType Directory -Force (Join-Path $docs 'graphics/logos/clubs') | Out-Null
           'x' | Set-Content (Join-Path $docs 'graphics/logos/clubs/1.png')
+          # trace-v1: 야고비 files outside its folders (🐞 오류 신고 zips, AI temp, 다운로드 Yagobi_*)
+          $rpt = Join-Path ([Environment]::GetFolderPath('MyDocuments')) '야고비 오류 신고'
+          $oldRpt = Join-Path ([Environment]::GetFolderPath('Desktop')) '야고비_오류보고_0101_0000.zip'
+          $aiTmp = Join-Path $env:TEMP 'SeasonRecapAI'
+          $dlDir = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders').'{374DE290-123F-4565-9164-39C4925E467B}'
+          $dlDir = if ($dlDir) { [Environment]::ExpandEnvironmentVariables($dlDir) } else { Join-Path $env:USERPROFILE 'Downloads' }
+          $dlFile = Join-Path $dlDir 'Yagobi_ci_share.png'
+          $bepCfg = Join-Path $game 'BepInEx/config/BepInEx.cfg'
           function Seed {
+            foreach ($d in @($rpt, (Join-Path $aiTmp 'work'), $dlDir)) { New-Item -ItemType Directory -Force $d | Out-Null }
+            'zip' | Set-Content (Join-Path $rpt '야고비_오류신고_ci.zip')
+            'zip' | Set-Content $oldRpt
+            'a' | Set-Content (Join-Path $aiTmp 'work/answer_ci.txt')
+            'png' | Set-Content $dlFile
+            # unbep-v1: the console turned on, to prove the uninstall turns it off when another mod keeps BepInEx
+            if (Test-Path (Join-Path $game 'BepInEx/config')) { "[Logging.Console]`r`n`r`nEnabled = true" | Set-Content $bepCfg }
             foreach ($d in @($ls, $idb, (Join-Path $yag 'WebView2/EBWebView/Default/Cache'), (Join-Path $yag 'logs'), (Join-Path $yag '야고비 백업'),
                               (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/cache'), (Join-Path $docs 'SeasonReviews-KO'), (Join-Path $docs '야고비 백업'),
                               (Join-Path $env:TEMP 'yagobi-setup-ci'), (Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'), (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap'))) { New-Item -ItemType Directory -Force $d | Out-Null }
@@ -157,14 +267,16 @@ jobs:
             Check "${mode}: FM save kept" (Test-Path (Join-Path $docs 'games/My Career.fm'))
             Check "${mode}: logo pack kept" (Test-Path (Join-Path $docs 'graphics/logos/clubs/1.png'))
             Check "${mode}: FM27 kept" (Test-Path (Join-Path $game 'fm.exe'))
+            Check "${mode}: BepInEx log window off (another mod keeps BepInEx)" ((Test-Path $bepCfg) -and ((Get-Content $bepCfg -Raw) -match '(?m)^\s*Enabled\s*=\s*false'))
           }
           # Independent scan (not the program's own list): every 야고비 file still on this PC, minus what the mode keeps.
           function Scan([bool] $keep) {
             $found = [System.Collections.Generic.List[string]]::new()
             $roots = @($app, $start, (Join-Path $game 'BepInEx/plugins/SeasonRecapKR'), (Join-Path $game 'BepInEx/plugins/SeasonRecapAI'),
                        (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/Yagobi-update'), (Join-Path $game 'BepInEx/SeasonReview'),
-                       (Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'), (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap'), (Join-Path $env:TEMP 'yagobi-setup-ci'))
-            if (-not $keep) { $roots += @($yag, (Join-Path $docs 'SeasonReviews-KO'), (Join-Path $docs '야고비 백업')) }
+                       (Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'), (Join-Path $env:LOCALAPPDATA 'FM27-SeasonRecap'), (Join-Path $env:TEMP 'yagobi-setup-ci'),
+                       $rpt, $oldRpt, $aiTmp)
+            if (-not $keep) { $roots += @($yag, (Join-Path $docs 'SeasonReviews-KO'), (Join-Path $docs '야고비 백업'), $dlFile) }
             foreach ($r in $roots) { if (Test-Path $r) { $found.Add($r); Get-ChildItem $r -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $found.Add($_.FullName) } } }
             if ($keep -and (Test-Path $yag)) {
               $kept = @((Join-Path $yag 'WebView2\EBWebView\Default\Local Storage'), (Join-Path $yag 'WebView2\EBWebView\Default\IndexedDB'), (Join-Path $yag '야고비 백업'))
@@ -208,6 +320,7 @@ jobs:
           Check 'keep: Apps & Features entry removed' (-not (Test-Path $key))
           Check 'keep: start menu removed' (-not (Test-Path $start))
           Check 'keep: desktop shortcut removed' (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yagobi.lnk')))
+          Check 'keep: 다운로드 Yagobi_ file kept' (Test-Path $dlFile)
           Untouched 'keep'
 
           # Reinstall: the kept records are still there to carry on from.
@@ -268,9 +381,93 @@ jobs:
             Check 'button: Y코인 · cards · reports kept' ((Test-Path (Join-Path $ls '000003.log')) -and (Test-Path (Join-Path $idb '000003.log')) -and (Test-Path (Join-Path $docs 'SeasonReviews-KO/2027.html')))
             Untouched 'button'
           }
+          # unbep-v1 (FM코리아 12-06 "야고비 지웠는데 BepInEx 창이 계속 떠요"): with no other mod, BepInEx goes with 야고비.
+          $loaderGone = {
+            param([string] $m)
+            foreach ($n in @('winhttp.dll', 'doorstop_config.ini', '.doorstop_version', 'dotnet', 'BepInEx/core', 'BepInEx/plugins', 'BepInEx/interop')) { Check "${m}: $n removed" (-not (Test-Path (Join-Path $game $n))) }
+            Check "${m}: FM27 files kept" ((Test-Path (Join-Path $game 'fm.exe')) -and (Test-Path (Join-Path $game 'GameAssembly.dll')) -and (Test-Path (Join-Path $game 'fm_Data/app.info')))
+            Check "${m}: FM save + logo pack kept" ((Test-Path (Join-Path $docs 'games/My Career.fm')) -and (Test-Path (Join-Path $docs 'graphics/logos/clubs/1.png')))
+          }
+          Remove-Item (Join-Path $game 'BepInEx/plugins/OtherMod') -Recurse -Force
+          $pn = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/nomod-install-output.txt"
+          Check 'nomod: install exit code 0' ($pn.ExitCode -eq 0)
+          Check 'nomod: dotnet runtime came with BepInEx' (Test-Path (Join-Path $game 'dotnet/coreclr.dll'))
+          Seed
+          $un = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--all', '--report', "`"$ci\leftovers-nomod.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'nomod-all: uninstall exit code 0' ($un.ExitCode -eq 0)
+          Check 'nomod-all: program says 0 leftovers' ((ProgramLeftovers "$ci\leftovers-nomod.txt") -eq 0)
+          Check 'nomod-all: BepInEx folder removed' (-not (Test-Path (Join-Path $game 'BepInEx')))
+          & $loaderGone 'nomod-all'
+          $pn = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/nomod-zip-install-output.txt"
+          Check 'nomod-zip: reinstall exit code 0 (BepInEx put back)' (($pn.ExitCode -eq 0) -and (Test-Path (Join-Path $game 'winhttp.dll')))
+          Seed
+          $uz = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-Quiet', '-GameDir', "`"$game`"") -Wait -PassThru -RedirectStandardOutput "$ci/zip-uninstall-nomod.txt"
+          Check 'nomod-zip-keep: uninstall.ps1 exit code 0' ($uz.ExitCode -eq 0)
+          Check 'nomod-zip-keep: only the mod record book left in BepInEx' ((Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 1)
+          & $loaderGone 'nomod-zip-keep'
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }
+
+      - name: 오류 신고 파일 시험 (rpt-v1)
+        if: always()
+        shell: pwsh
+        run: |
+          $ci = Join-Path $PWD 'dev/installer-ci'
+          $out = [System.Collections.Generic.List[string]]::new()
+          $bad = $false
+          function Check([string] $what, [bool] $ok) { $script:out.Add(($(if ($ok) { 'PASS' } else { 'FAIL' })) + '  ' + $what); if (-not $ok) { $script:bad = $true } }
+          # a stand-in PC: Yagobi log with personal bits, a game folder with the mod's events.log, FM's Player.log and a crash dump
+          $game = Join-Path $env:RUNNER_TEMP 'RptGame/Football Manager 27'
+          New-Item -ItemType Directory -Force (Join-Path $game 'BepInEx/SeasonRecap-logs'), (Join-Path $game 'BepInEx/plugins/SeasonRecapKR'), (Join-Path $game 'BepInEx/config') | Out-Null
+          'x' | Set-Content (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll')
+          "12:00:00 모드 SeasonRecapKR 4.25.4 · 게임 27.1.1 · Windows`n12:00:01 [오류] 시험 오류 at $env:USERPROFILE\Documents\x.txt" | Set-Content (Join-Path $game 'BepInEx/SeasonRecap-logs/events.log') -Encoding UTF8
+          "[Info] loaded from $env:USERPROFILE\AppData" | Set-Content (Join-Path $game 'BepInEx/LogOutput.log') -Encoding UTF8
+          "[General]`nApiKey = sk-ant-abcdefghijklmnopqrstuvwxyz012345" | Set-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Encoding UTF8
+          $gd = Join-Path $env:LOCALAPPDATA 'SeasonRecapKR'; New-Item -ItemType Directory -Force $gd | Out-Null
+          $gdf = Join-Path $gd 'gamedir.txt'; $gdOld = if (Test-Path $gdf) { Get-Content $gdf -Raw } else { $null }
+          Set-Content $gdf $game -Encoding UTF8
+          $yl = Join-Path $env:LOCALAPPDATA 'Yagobi'; New-Item -ItemType Directory -Force $yl | Out-Null
+          "시작 $env:USERPROFILE\AppData\Local\Yagobi · 메일 someone@example.com · 키 AIzaSyA1234567890abcdefghijklmnopqrstuv · PC $env:COMPUTERNAME" | Add-Content (Join-Path $yl 'Yagobi.log') -Encoding UTF8
+          $low = Join-Path (Split-Path $env:LOCALAPPDATA) 'LocalLow/Sports Interactive/Football Manager 27'
+          New-Item -ItemType Directory -Force $low | Out-Null
+          "Player log $env:USERPROFILE" | Set-Content (Join-Path $low 'Player.log') -Encoding UTF8
+          $cd = Join-Path $env:LOCALAPPDATA 'CrashDumps'; New-Item -ItemType Directory -Force $cd | Out-Null
+          [IO.File]::WriteAllBytes((Join-Path $cd 'fm.exe.4242.dmp'), [byte[]](1..200))
+          $ans = Join-Path $env:RUNNER_TEMP 'rpt-answer.txt'
+          $p = Start-Process out/yagobi/Yagobi.exe -ArgumentList @('--make-report', "`"$ans`"") -Wait -PassThru
+          $a = @{}; if (Test-Path $ans) { foreach ($l in Get-Content $ans -Encoding UTF8) { $i = $l.IndexOf('='); if ($i -gt 0) { $a[$l.Substring(0, $i)] = $l.Substring($i + 1) } } }
+          Check 'Yagobi.exe --make-report answered ok' ($a['ok'] -eq 'True')
+          $zip = $a['file']
+          Check 'zip is in Documents\야고비 오류 신고' ($zip -and (Test-Path $zip) -and $zip.StartsWith((Join-Path ([Environment]::GetFolderPath('MyDocuments')) '야고비 오류 신고')))
+          $text = ''
+          if ($zip -and (Test-Path $zip)) {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
+            $names = $z.Entries | ForEach-Object { $_.FullName }
+            $out.Add('entries: ' + ($names -join ' | '))
+            foreach ($e in $z.Entries) { if ($e.FullName -notmatch '\.(png|dmp)$') { $r = New-Object IO.StreamReader($e.Open()); $text += "`n" + $r.ReadToEnd(); $r.Dispose() } }
+            $z.Dispose()
+            foreach ($want in @('신고내용.txt', '읽어주세요.txt', '야고비화면.png', '야고비/Yagobi.log', '모드기록/events.log', 'BepInEx/LogOutput.log', '설정/fm27.seasonrecap.ko.cfg', 'FM/Player.log', '충돌기록/목록.txt', '충돌기록/fm.exe.4242.dmp', 'BepInEx/설치된모드.txt')) { Check ("has " + $want) ($names -contains $want) }
+            Check 'no user profile path in any text' (-not $text.ToLower().Contains($env:USERPROFILE.ToLower()))
+            Check 'no \Users\<name> in any text' (-not $text.ToLower().Contains(('\users\' + $env:USERNAME).ToLower()))
+            Check 'no e-mail' (-not $text.Contains('someone@example.com'))
+            Check 'no Gemini / Claude key' ((-not $text.Contains('AIzaSyA1234567890')) -and (-not $text.Contains('sk-ant-abcdefghijkl')))
+            Check 'no PC name' (-not $text.ToLower().Contains($env:COMPUTERNAME.ToLower()))
+            Check 'FM version read (27.1.1)' ($text.Contains('FM27: 27.1.1'))
+            Check 'note written' ($text.Contains('결과 카드가 안 떠요'))
+            Remove-Item $zip -Force
+          }
+          $u = [string]$a['issue']
+          $out.Add('issue: ' + $u)
+          Check 'issue form: bug template' ($u.StartsWith('https://github.com/YagoBi123/FM27-Season-Recap-KR/issues/new?template=bug_report.yml'))
+          Check 'issue form: fm=27.1.1 and edition filled' ($u.Contains('fm=27.1.1') -and $u.Contains('edition='))
+          Check ('issue form under 8000 chars (' + $u.Length + ')') ($u.Length -lt 8000)
+          if ($gdOld -ne $null) { Set-Content $gdf $gdOld.Trim() -Encoding UTF8 } else { Remove-Item $gdf -Force -ErrorAction SilentlyContinue }
+          $out | Set-Content "$ci/report-check.txt" -Encoding UTF8
+          $out
+          if ($bad) { throw 'report checks failed' }
 
       - name: 결과를 ci-results 브랜치에 올리기
         if: always()

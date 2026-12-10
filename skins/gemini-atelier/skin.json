@@ -1,0 +1,59 @@
+{
+  "id": "gemini-atelier",
+  "name": "아틀리에",
+  "author": "Gemini",
+  "version": "2.0.0",
+  "description": "모던 미니멀 스튜디오 · 알약 탭과 넉넉한 벤토 카드",
+  "modes": {
+    "dark": {
+      "bg": "#0c0d14",
+      "bg2": "#11131d",
+      "panel": "#161926",
+      "soft": "#1f2334",
+      "line": "#2f3550",
+      "faint": "#9199ba",
+      "muted": "#bcc3df",
+      "ink": "#f3f4fa",
+      "accent": "#818cf8"
+    },
+    "black": {
+      "bg": "#06070b",
+      "bg2": "#0b0c13",
+      "panel": "#10121c",
+      "soft": "#181b2a",
+      "line": "#272d44",
+      "faint": "#8b93b3",
+      "muted": "#b6bdd9",
+      "ink": "#f4f5fb",
+      "accent": "#818cf8"
+    },
+    "light": {
+      "bg": "#f2f4fa",
+      "bg2": "#e8ebf5",
+      "panel": "#ffffff",
+      "soft": "#f6f7fc",
+      "line": "#cdd3e8",
+      "faint": "#525a7a",
+      "muted": "#343b57",
+      "ink": "#131626",
+      "accent": "#4f46e5"
+    }
+  },
+  "accent": "#6366f1",
+  "hues": {
+    "indigo": "#6366f1",
+    "purple": "#a855f7",
+    "sky": "#38bdf8",
+    "green": "#10b981",
+    "red": "#f43f5e"
+  },
+  "saturation": 0.89,
+  "status": {},
+  "layout": {
+    "radius": 1.5,
+    "density": 1.06,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  }
+}
