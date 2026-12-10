@@ -123,7 +123,9 @@ namespace SeasonReview
             return frame;
         }
 
-        private VisualElement Picture(ArtworkImage artwork, float width, float height)
+        private VisualElement Picture(ArtworkImage artwork, float width, float height) => Picture(artwork, width, height, 0, false);
+
+        private VisualElement Picture(ArtworkImage artwork, float width, float height, int maxSize, bool crop)
         {
             if (artwork == null) return null;
             VisualElement picture;
@@ -135,7 +137,7 @@ namespace SeasonReview
                     // This enum is in an optional interop assembly on some builds.
                     var scale = typeof(Image).GetProperty("scaleMode");
                     if (scale?.CanWrite == true && scale.PropertyType.IsEnum)
-                        scale.SetValue(image, Enum.Parse(scale.PropertyType, "ScaleToFit"));
+                        scale.SetValue(image, Enum.Parse(scale.PropertyType, crop ? "ScaleAndCrop" : "ScaleToFit"));
                 });
                 picture = image;
             }
@@ -151,7 +153,7 @@ namespace SeasonReview
             }
             else
             {
-                int maximumSize = Math.Clamp((int)Math.Ceiling(Math.Max(width, height) * 2f), 64, 384);
+                int maximumSize = maxSize > 0 ? maxSize : Math.Clamp((int)Math.Ceiling(Math.Max(width, height) * 2f), 64, 384);
                 if (ReferenceEquals(artwork, _model?.Artwork?.MvpPortrait))
                     maximumSize = Math.Max(maximumSize, (int)MvpPortraitSize * 2);
                 if (!_pendingArtwork.TryGetValue(artwork, out var targets))
