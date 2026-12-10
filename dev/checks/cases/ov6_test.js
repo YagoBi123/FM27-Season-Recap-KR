@@ -61,6 +61,20 @@ const U = 'http://127.0.0.1:' + PORT;
       for (let i = 0; i < 8 && !gone; i++) { await beat(); await sleep(800); gone = await mp.evaluate(() => !document.querySelector('.sbx-co')); }
       await sleep(6500); back = await mp.evaluate(() => !!document.querySelector('.sbx-co')); }
     ok('M1', has0 && gone && back, '비서 말이 경기 화면 자막에 떠 있으면 야고비 점수판 아래 줄은 빠지고, 자막이 사라지면 다시: ' + JSON.stringify({ had: !!has0, gone, back })); await mp.close(); }
+  // ⑩ ov-sets-v1: a worn 중계 세트 (yagobi.ovset) dresses the overlay chat; taking it off puts the base look back
+  { const cp2 = await ctx.newPage(); cp2.on('pageerror', e => errs.push('set: ' + String(e))); await cp2.goto(U + '/?overlay=1'); await sleep(2500);
+    const bg0 = await cp2.evaluate(() => getComputedStyle(document.getElementById('ovRoot')).backgroundColor);
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'night')); await sleep(2500);
+    const on = await cp2.evaluate(() => ({ cls: document.body.classList.contains('ysk-ovset-night'), css: !!document.getElementById('ovSetCss'), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', '')); await sleep(2500);
+    const off = await cp2.evaluate(() => ({ cls: /ysk-ovset-/.test(document.body.className), bg: getComputedStyle(document.getElementById('ovRoot')).backgroundColor }));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'base')); await sleep(2500);
+    const bs = await cp2.evaluate(() => /ysk-ovset-/.test(document.body.className));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', 'terrace')); await sleep(2500);
+    const tc = await cp2.evaluate(() => ({ c1: getComputedStyle(document.body).getPropertyValue('--os-c1').trim(), club: String(YG.state.data && YG.state.data.color || '') }));
+    await cp2.evaluate(() => localStorage.setItem('yagobi.ovset', '')); await sleep(1500);
+    ok('S2', !bs && /^rgb\(/.test(tc.c1) && tc.c1 !== 'rgb(138, 21, 56)', '중계 세트: base는 그대로, 테라스는 클럽 색을 따라감 ' + JSON.stringify({ bs, tc }));
+    ok('S1', on.cls && on.css && on.bg !== bg0 && !off.cls && off.bg === bg0, '중계 세트: 입으면 채팅 창 모양이 바뀌고, 벗으면 원래대로 ' + JSON.stringify({ bg0, on, off })); await cp2.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   let bad = 0; rows.forEach(r => { if (!r[1]) bad++; console.log((r[1] ? '✅' : '❌') + ' ' + r[0] + ' ' + r[2]); }); console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length); process.exit(bad ? 1 : 0);

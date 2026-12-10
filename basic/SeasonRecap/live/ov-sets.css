@@ -1,0 +1,206 @@
+/* ov-sets-v1 (jacob 12-11 "채팅창이랑 위에 정보창 비서말 꾸밀수있는거 더 코인샵에 넣을까" → 7 sets picked):
+   📺 중계 세트 = one coin-shop slot that dresses the fan chat, the top info board + goal/red strips, the 비서 card and the caption ring.
+   Loaded only on overlay pages, only while a set is worn (YG.ovSetCss); keyed on body.ysk-ovset-<id> (the shop writes yagobi.ovset).
+   CSS only. Nothing loops: each set has one short animation when a goal strip appears (transform / opacity / background-position),
+   and prefers-reduced-motion turns it off. The base look (ov-up6) stays underneath; a set changes colour, frame and texture. */
+
+/* ── shared hooks: every set fills these variables ── */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"]{--os-bg:#14111c;--os-bg2:#14111c;--os-ln:rgba(255,255,255,.2);--os-ac:#f2c14e;--os-tx:#eef2f8;--os-mu:#b9c0cc;--os-tab:#3a2a5c;--os-tabtx:#fff;--os-tabsub:#e3d6dc;--os-pin:#1a2233;--os-pinln:rgba(255,255,255,.18);--os-cat:#3a4660;--os-cattx:#fff;--os-off:rgba(255,255,255,.14);--os-sys:rgba(255,255,255,.08);--os-num:inherit}
+/* chat window (beats the shared ov-uni panel look, which is html.overlay.ovuni … !important) */
+html.overlay.ovuni:not(.capwin):not(.notewin) body[class*="ysk-ovset-"]{background:var(--os-solid,#14111c)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] #ovRoot#ovRoot:not(.cap):before{background:var(--os-ac)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] #ovRoot#ovRoot:not(.cap):not(.gsroot){background:var(--os-bg)!important;color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan{color:var(--os-tx)!important;border-top-color:var(--os-ln)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-h{color:var(--os-mu)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-t{color:var(--os-tx)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-mo{background:var(--os-cat)!important;color:var(--os-cattx)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-h b{color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-m.sys:not(.goal):not(.conc){color:var(--os-tx)!important;background:var(--os-sys)!important;border-radius:5px!important;padding:0 6px!important}
+/* 비서 card in the chat */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin{background:var(--os-pin)!important;border-color:var(--os-pinln)!important;border-left-color:var(--os-ac)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin .co-av{box-shadow:0 0 0 2px var(--os-pin),0 0 0 3.5px var(--os-ac)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin .op-h{color:var(--os-ac)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin .op-h em{color:var(--os-mu)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin .op-h .op-cat{background:var(--os-cat)!important;color:var(--os-cattx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin p,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin p .op-hl{color:var(--os-tx)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ovf-pin p .op-rs{color:var(--os-mu)!important}
+/* caption window: the photo ring + name */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] #ovRoot#ovRoot.cap:not([class*="sk-"]) .cap-ph .co-av{box-shadow:0 0 0 4px var(--os-solid,#14111c),0 0 0 7px var(--os-ac)!important}
+/* top info board */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gs.gs-live.gt.gbc{--ga:var(--os-ac);background:var(--os-bg2)!important;border-color:var(--os-ln)!important;color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-tab{background:var(--os-tab)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-tab s{color:var(--os-tabtx)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-tab b{color:var(--os-tabsub)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-k,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-s{color:var(--os-mu)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-v{font-family:var(--os-num)!important;color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-side,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-side span,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-side b{color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-side::before{background:var(--os-ln)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-pg>i{background:var(--os-off)!important}
+/* goal strip (red strip keeps its red bar; only the box takes the set) */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs:not(.gs-live){border-color:var(--os-ln)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live){background:var(--os-bg2)!important;color:var(--os-tx)!important;box-shadow:inset 0 0 0 2px var(--os-ac)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .min{font-family:var(--os-num)!important;color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx) .min::after{color:var(--os-ac)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .min::before{background:var(--os-ln)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .tx,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .l1,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .l2,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl:not(.gs-live) .l2 b{color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gs.gl:not(.bad) .gctx{background:var(--os-ac)!important;color:var(--os-bg)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl.bad:not(.gs-live){box-shadow:inset 0 0 0 1px var(--os-ln),inset 5px 0 0 var(--os-mu)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl.gx:not(.gs-live){background:var(--os-bg2)!important;box-shadow:inset 0 0 0 1px var(--os-ln),inset 5px 0 0 #ef4444!important}
+@media (prefers-reduced-motion:reduce){html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gs.gl,html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gs.gl .min{animation:none!important}}
+
+/* light sets: every text in the board and strip turns dark (the base board writes white or see-through white in many places) */
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-mid *:not(em):not(.nx-up),html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side *:not(em):not(.nx-up),html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-mid *:not(em):not(.nx-up),html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-side *:not(em):not(.nx-up){color:inherit!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-side{opacity:1!important}
+
+/* ══ 🌙 night · 심야 중계석 (영웅): navy glass, sky-blue signal, scan lines; goal = one light sweep ══ */
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night{--os-solid:#0a1222;--os-bg:rgba(8,14,26,.94);--os-bg2:linear-gradient(180deg,#0d1626,#0a1020);--os-ln:rgba(111,208,255,.3);--os-ac:#6fd0ff;--os-tx:#e4f1fb;--os-mu:#9db4c8;--os-tab:linear-gradient(90deg,#123a63,#0f2c4d);--os-tabtx:#9fe1ff;--os-tabsub:#d4e8f7;--os-pin:#0f1d33;--os-pinln:rgba(111,208,255,.35);--os-cat:#23508f;--os-cattx:#e4eeff;--os-off:#1b2b44;--os-sys:rgba(111,208,255,.12)}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night #ovRoot#ovRoot:not(.cap):not(.gsroot),html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gs.gs-live.gt.gbc{background-image:repeating-linear-gradient(0deg,rgba(120,200,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#0d1626,#0a1020)!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-h{border-bottom:1px solid rgba(111,208,255,.25)!important;padding-bottom:3px!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ov-fan .fc-n{color:hsl(from var(--nc) h 70% 72%)!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-pin{border-left-width:1px!important;position:relative!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-pin::before,html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-pin::after{content:"";position:absolute!important;width:9px!important;height:9px!important;border:2px solid #6fd0ff!important;pointer-events:none!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-pin::before{left:-1px!important;top:-1px!important;border-right:0!important;border-bottom:0!important}html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-pin::after{right:-1px!important;bottom:-1px!important;border-left:0!important;border-top:0!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gt.gbc .gt-tab{box-shadow:inset 3px 0 0 #6fd0ff!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gt.gbc .gt-pg>i.on{box-shadow:0 0 6px #6fd0ff!important}
+html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad){background:linear-gradient(100deg,transparent 40%,rgba(111,208,255,.35) 50%,transparent 60%) -200% 0/250% 100% no-repeat,linear-gradient(90deg,#0f2c4d,#0a1222 60%)!important;box-shadow:inset 0 0 0 1px rgba(111,208,255,.5),inset 0 -3px 0 #6fd0ff!important;animation:gtgo .22s ease-out both,osNight .6s .1s ease-out 1 both}
+@keyframes osNight{from{background-position:-200% 0,0 0}to{background-position:200% 0,0 0}}
+
+/* ══ 🏛 hall · 명예의 전당 (전설): walnut, gold double frame, serif numbers; goal = gold dust settles ══ */
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall{--os-solid:#141110;--os-bg:rgba(20,17,15,.95);--os-bg2:linear-gradient(180deg,#1c1916,#121010);--os-ln:rgba(214,178,94,.4);--os-ac:#d6b25e;--os-tx:#f3ead6;--os-mu:#cbbd9c;--os-tab:linear-gradient(180deg,#2b2419,#1d1812);--os-tabtx:#e8cf8e;--os-tabsub:#cbbd9c;--os-pin:linear-gradient(180deg,#241f18,#1a1613);--os-pinln:#8c7340;--os-cat:#4a3f2c;--os-cattx:#f1dfae;--os-off:#4a3f2c;--os-sys:rgba(214,178,94,.1);--os-num:Georgia,'Times New Roman',serif}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall #ovRoot#ovRoot:not(.cap):not(.gsroot){box-shadow:inset 0 0 0 1px #6e5a33,inset 0 0 0 3px rgba(20,17,15,.95),inset 0 0 0 4px rgba(214,178,94,.35)!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .ovf-h b{color:#e8cf8e!important;letter-spacing:.3px!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .ov-fan .fc-n{color:hsl(from var(--nc) h 38% 70%)!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .ovf-pin{background:linear-gradient(180deg,#241f18,#1a1613)!important;border-left-width:1px!important;outline:1px solid rgba(214,178,94,.3)!important;outline-offset:2px!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .ovf-pin .co-av{box-shadow:0 0 0 2px #1a1613,0 0 0 3.5px #d6b25e,0 0 0 5px rgba(214,178,94,.35)!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gs.gs-live.gt.gbc{box-shadow:inset 0 0 0 1px #8c7340,inset 0 0 0 4px #121010,inset 0 0 0 5px rgba(214,178,94,.45)!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gt.gbc .gt-tab{clip-path:none!important;box-shadow:inset -1px 0 0 #8c7340!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gt.gbc .gt-tab s{font-family:Georgia,serif!important;font-weight:700!important;letter-spacing:.8px!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gt.gbc .gt-pg{left:8px!important;right:8px!important;bottom:5px!important;height:1px!important;gap:8px!important}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad){background:radial-gradient(circle,rgba(241,223,174,.9) 0 1px,transparent 1.5px) 0 -40px/14px 12px repeat-x,linear-gradient(180deg,#221d16,#141110)!important;box-shadow:inset 0 0 0 1px #8c7340,inset 0 0 0 4px #141110,inset 0 0 0 5px rgba(214,178,94,.5)!important;animation:gtgo .22s ease-out both,osHall .8s .1s ease-out 1 both}
+html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gs.gl:not(.bad) .gctx{background:linear-gradient(180deg,#f1dfae,#c79f4a)!important;color:#2a1d07!important}
+@keyframes osHall{from{background-position:0 -40px,0 0}70%{background-position:0 0,0 0}to{background-position:0 90px,0 0}}
+
+/* ══ 🧣 terrace · 테라스 (희귀): scarf stripes in the club's colour (--os-c1/--os-c2 from YG.ovSetCss); goal = scarf wave ══ */
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace{--os-solid:#17101a;--os-c1:#8a1538;--os-c2:#f2b632;--os-bg:rgba(23,16,26,.94);--os-bg2:#17101a;--os-ln:rgba(255,255,255,.16);--os-ac:var(--os-c2);--os-tx:#fbefe8;--os-mu:#d9c6c9;--os-tab:repeating-linear-gradient(-45deg,var(--os-c1) 0 10px,color-mix(in srgb,var(--os-c1) 70%,#000) 10px 20px);--os-tabtx:#fff;--os-tabsub:#ffe7b0;--os-pin:#241a26;--os-pinln:rgba(255,255,255,.14);--os-cat:color-mix(in srgb,var(--os-c1) 70%,#000);--os-cattx:#fff;--os-off:#2c2430;--os-sys:color-mix(in srgb,var(--os-c1) 45%,transparent)}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace #ovRoot#ovRoot:not(.cap):not(.gsroot){outline:1px dashed color-mix(in srgb,var(--os-c2) 55%,transparent)!important;outline-offset:-4px!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-h{background:repeating-linear-gradient(-45deg,var(--os-c1) 0 10px,color-mix(in srgb,var(--os-c1) 70%,#000) 10px 20px)!important;margin:-7px -12px 5px!important;padding:5px 12px!important;box-shadow:inset 0 -2px 0 var(--os-c2)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-h,html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-h b{color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.5)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ov-fan .fc-n{color:hsl(from var(--nc) h 80% 76%)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-pin{border-left-width:1px!important;padding-right:22px!important;position:relative!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-pin::after{content:"";position:absolute!important;right:12px!important;top:7px!important;bottom:7px!important;border-right:2px dashed color-mix(in srgb,var(--os-c2) 55%,transparent)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-pin .co-av{box-shadow:0 0 0 2px #241a26,0 0 0 4px var(--os-c2)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-tab{clip-path:none!important;position:relative!important;overflow:visible!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-tab::after{content:"";position:absolute!important;right:-6px!important;top:0!important;bottom:0!important;width:6px!important;background:repeating-linear-gradient(180deg,var(--os-c2) 0 3px,transparent 3px 6px)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-tab s,html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-tab b{text-shadow:0 1px 0 rgba(0,0,0,.5)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-mid{padding-left:18px!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc .gt-pg>i.on,html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gt.gbc.pin .gt-pg>i.now{background:repeating-linear-gradient(90deg,var(--os-c1) 0 6px,var(--os-c2) 6px 12px)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad){background:linear-gradient(90deg,var(--os-c1),color-mix(in srgb,var(--os-c1) 55%,#000))!important;box-shadow:inset 0 0 0 2px var(--os-c2)!important}
+html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx) .min{animation:osScarf .5s ease-out 1 both;transform-origin:50% 0!important}
+@keyframes osScarf{0%{transform:skewY(0)}30%{transform:skewY(-6deg)}60%{transform:skewY(4deg)}100%{transform:skewY(0)}}
+
+/* ══ 📰 paper · 1면 헤드라인 (희귀): newsprint, serif headline, red stamp; goal = the stamp lands ══ */
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper{--os-solid:#efe9dc;--os-bg:rgba(239,233,220,.96);--os-bg2:#efe9dc;--os-ln:#16130f;--os-ac:#c8102e;--os-tx:#16130f;--os-mu:#4e463c;--os-tab:#c8102e;--os-tabtx:#fff;--os-tabsub:#ffe1e1;--os-pin:#fff;--os-pinln:#16130f;--os-cat:#16130f;--os-cattx:#efe9dc;--os-off:#cfc6b4;--os-sys:transparent;--os-num:Georgia,'Times New Roman',serif}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovRoot#ovRoot:not(.cap):not(.gsroot),html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gs.gs-live.gt.gbc{background-image:radial-gradient(rgba(0,0,0,.07) 1px,transparent 1.3px),linear-gradient(#efe9dc,#efe9dc)!important;background-size:4px 4px,auto!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-h{border-bottom:3px double #16130f!important;padding-bottom:3px!important;font-family:Georgia,serif!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-h i{border-radius:0!important;background:#c8102e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-fan .fc-m{border-bottom:1px solid #d8cfbd!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-fan .fc-n{color:#3a3128!important;color:hsl(from var(--nc) h 70% 30%)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-fan .fc-m.sys:not(.goal):not(.conc){border-top:2px solid #16130f!important;border-radius:0!important;font-family:Georgia,serif!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-fan .fc-m.sys.goal{color:#1f6b30!important}html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ov-fan .fc-m.sys.conc{color:#b3261e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-pin{border-left-width:1px!important;box-shadow:3px 3px 0 #16130f!important;border-radius:0!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-pin .co-av{filter:grayscale(1)!important;border-radius:3px!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-pin .op-h{font-family:Georgia,serif!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-pin .op-h .op-cat{border-radius:0!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gs.gs-live.gt.gbc{box-shadow:0 2px 0 #16130f!important;border-color:#16130f!important;text-shadow:none!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-tab{clip-path:none!important;box-shadow:inset 0 0 0 2px #efe9dc,inset 0 0 0 3px #c8102e!important;transform:rotate(-2deg) scale(.94)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-tab s{font-family:Georgia,serif!important;font-style:italic!important;letter-spacing:.3px!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-v em{color:#c8102e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side::before{width:2px!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-tb .me{background:rgba(200,16,46,.12)!important;box-shadow:inset 3px 0 0 #c8102e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-pg>i.on,html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc.pin .gt-pg>i.now{background:#16130f!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl:not(.gs-live){box-shadow:0 0 0 1px #16130f,0 3px 0 #16130f!important;text-shadow:none!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min{background:#c8102e!important;color:#fff!important;animation:osStamp .4s cubic-bezier(.2,1.6,.4,1) 1 both}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min::after{color:#ffe1e1!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gs.gl .l1 em{font-style:italic!important;color:#c8102e!important}
+@keyframes osStamp{from{transform:scale(1.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+
+/* ══ 📋 chalk · 작전판 (영웅): green board, chalk lines; goal = a chalk ring round the minute ══ */
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk{--os-solid:#17271f;--os-bg:rgba(20,34,27,.95);--os-bg2:#17271f;--os-ln:rgba(234,240,230,.3);--os-ac:#ffd86b;--os-tx:#f3f6ef;--os-mu:#c3cfbf;--os-tab:transparent;--os-tabtx:#eaf0e6;--os-tabsub:#ffd86b;--os-pin:#203528;--os-pinln:#2d4a3b;--os-cat:#2d4a3b;--os-cattx:#eaf0e6;--os-off:rgba(234,240,230,.18);--os-sys:transparent}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-h{border-bottom:2px dashed rgba(234,240,230,.25)!important;padding-bottom:3px!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-h i{background:#ffd86b!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ov-fan .fc-n{color:hsl(from var(--nc) h 75% 76%)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ov-fan .fc-n::before{content:"";display:inline-block!important;width:7px!important;height:7px!important;border-radius:50%!important;margin-right:4px!important;background:currentColor!important;vertical-align:1px!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ov-fan .fc-m.sys:not(.goal):not(.conc){border:1.5px dashed rgba(234,240,230,.4)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-pin{border-left-width:3px!important;border-radius:0 6px 6px 0!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-pin .co-av{box-shadow:0 0 0 2px #203528,0 0 0 3.5px #eaf0e6!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gs.gs-live.gt.gbc{box-shadow:inset 0 0 0 2px #2d4a3b,inset 0 0 0 8px #17271f,inset 0 0 0 9px rgba(234,240,230,.18)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-tab{clip-path:none!important;border-right:2px dashed rgba(234,240,230,.35)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-tab s{letter-spacing:1px!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-v em{color:#ffd86b!important;border-bottom:2px solid rgba(255,216,107,.6)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-tb .me{background:none!important;box-shadow:inset 0 0 0 1.5px rgba(255,216,107,.8)!important;border-radius:10px!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-pg{left:10px!important;right:10px!important;bottom:6px!important;height:2px!important;gap:6px!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc .gt-pg>i.on,html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gt.gbc.pin .gt-pg>i.now{background:rgba(234,240,230,.85)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gsroot.gt-on .gs.gl:not(.gs-live){box-shadow:inset 0 0 0 2px #2d4a3b,inset 0 0 0 7px #17271f,inset 0 0 0 8px rgba(234,240,230,.22)!important}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min{color:#ffd86b!important;background:radial-gradient(closest-side,transparent calc(100% - 3px),rgba(255,216,107,.6) calc(100% - 2px),transparent 100%) center/0 0 no-repeat!important;animation:osChalk .6s ease-out 1 both}
+html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .gs.gl:not(.bad) .gctx{background:none!important;border:1.5px solid #ffd86b!important;color:#ffd86b!important}
+@keyframes osChalk{to{background-size:78px 62px}}
+
+/* ══ 📟 led · 전광판 (전설): black board, amber LED dots, mono numbers; goal = the board blinks twice ══ */
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led{--os-solid:#050505;--os-bg:rgba(6,6,6,.95);--os-bg2:#050505;--os-ln:#3a2a10;--os-ac:#ffb000;--os-tx:#ffe8b0;--os-mu:#ffcf73;--os-tab:#1a0d00;--os-tabtx:#ffb000;--os-tabsub:#ff8a00;--os-pin:#0f0b05;--os-pinln:#3a2a10;--os-cat:#3a2a10;--os-cattx:#ffdca0;--os-off:#2a1a00;--os-sys:#0f0b05;--os-num:Consolas,'Cascadia Mono',monospace}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ovf-h{font-family:Consolas,monospace!important;border-bottom:1px solid #3a2a10!important;padding-bottom:3px!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ovf-h i{background:#e01e1e!important;box-shadow:0 0 6px rgba(224,30,30,.8)!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ov-fan .fc-n{color:hsl(from var(--nc) h 95% 64%)!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ov-fan .fc-m.sys:not(.goal):not(.conc){color:#ffb000!important;font-family:Consolas,monospace!important;border:1px solid #3a2a10!important;border-radius:2px!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ovf-pin{border-left-width:1px!important;border-radius:2px!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ovf-pin .co-av{box-shadow:0 0 0 2px #0f0b05,0 0 0 3.5px #ffb000,0 0 10px rgba(255,176,0,.5)!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .ovf-pin .op-h{font-family:Consolas,monospace!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gs-live.gt.gbc{box-shadow:inset 0 0 0 1px #2a2a2a,0 0 0 3px #111,0 0 0 4px #333!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-tab{clip-path:none!important;border-right:1px solid #3a2a10!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-tab s{font-family:Consolas,monospace!important;font-size:12px!important;letter-spacing:.4px!important;text-shadow:0 0 6px rgba(255,176,0,.8)!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-v{text-shadow:0 0 8px rgba(255,200,90,.5)!important}html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-v em{color:#ffb000!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-side{font-family:Consolas,monospace!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-tb .me{color:#ffb000!important;text-shadow:0 0 6px rgba(255,176,0,.7)!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-pg{gap:2px!important}html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gt.gbc .gt-pg>i.on{box-shadow:0 0 6px #ffb000!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gsroot.gt-on .gs.gl:not(.gs-live){box-shadow:inset 0 0 0 1px #2a2a2a,0 0 0 3px #111,0 0 0 4px #333!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gsroot.gt-on .gs.gl.gx:not(.gs-live){box-shadow:inset 5px 0 0 #ef4444,0 0 0 3px #111,0 0 0 4px #333!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min{color:#ffb000!important;text-shadow:0 0 10px rgba(255,176,0,.9)!important;animation:osLed .5s steps(1) 1 both}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gl .l1{text-shadow:0 0 6px rgba(255,200,90,.35)!important}html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gl .l1 em{color:#ffb000!important}
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gl:not(.bad) .gctx{box-shadow:0 0 8px rgba(255,176,0,.7)!important;color:#120800!important}
+@keyframes osLed{0%{opacity:1}25%{opacity:.15}50%{opacity:1}75%{opacity:.15}100%{opacity:1}}
+
+/* ══ ⛅ day · 토요일 3시 (희귀): a bright daytime board, navy text, red accents; goal = the strip slides in ══ */
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day{--os-solid:#f6f8fb;--os-bg:rgba(248,250,252,.95);--os-bg2:rgba(248,250,252,.96);--os-ln:#cdd6e2;--os-ac:#b0122f;--os-tx:#0f1b2d;--os-mu:#4a5a72;--os-tab:#0f1b2d;--os-tabtx:#fff;--os-tabsub:#9fb6d6;--os-pin:#fff;--os-pinln:#dde4ee;--os-cat:#e8eef6;--os-cattx:#0f1b2d;--os-off:#dde4ee;--os-sys:#e8eef6}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day #ovRoot#ovRoot:not(.cap):not(.gsroot){border-radius:6px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ovf-h{border-bottom:1px solid #dde4ee!important;padding-bottom:3px!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-fan .fc-n{color:#24344d!important;color:hsl(from var(--nc) h 65% 36%)!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-fan .fc-m.sys.goal{color:#1f7a4a!important}html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-fan .fc-m.sys.conc{color:#b3261e!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-fan .fc-m.st-bj .fc-t,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ov-fan .fc-m.st-mgr .fc-t{color:#0f1b2d!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ovf-pin{border-left-width:1px!important;box-shadow:0 1px 3px rgba(15,27,45,.12)!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .ovf-pin p .con{color:#b3261e!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gs.gs-live.gt.gbc,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl:not(.gs-live){box-shadow:0 4px 14px rgba(0,0,0,.25)!important;text-shadow:none!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-v em{color:#b0122f!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-tb .me{background:#e8eef6!important;box-shadow:inset 3px 0 0 #b0122f!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-pg>i.on,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc.pin .gt-pg>i.now{background:#0f1b2d!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad){box-shadow:0 4px 14px rgba(0,0,0,.25),inset 0 -3px 0 #b0122f!important;animation:osDay .4s cubic-bezier(.2,.9,.25,1) 1 both}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min{background:#b0122f!important;color:#fff!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad) .min::after{color:#ffd9df!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gs.gl .l1 em{color:#b0122f!important}html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gs.gl .l2{color:#3a4a62!important}
+html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gs.gl:not(.bad) .gctx{background:#0f1b2d!important;color:#fff!important}
+@keyframes osDay{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+
+/* ── review fixes (Fable 12-11) ── */
+/* 비서 '채팅 한 줄' row takes the set */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-m.ovf-capln{background:var(--os-sys)!important;border-left-color:var(--os-ac)!important;color:var(--os-tx)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:var(--os-ac)!important;color:var(--os-solid,#14111c)!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-m.ovf-capln .cl-t{color:var(--os-mu)!important}html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .ov-fan .fc-m.ovf-capln .con{color:var(--os-ac)!important}
+/* a set is a solid panel: 투명 (glass) mode keeps the set's own pin and drops the dark text shadow */
+html.ov-glass body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin{background:var(--os-pin)!important}
+html.ov-glass body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gs,html.ov-glass body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] #ovFan .fc-m .fc-t{text-shadow:none!important}
+/* the red strip always keeps its red edge; a warning number keeps its colour */
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gsroot.gt-on .gs.gl.gx:not(.gs-live){border-left:5px solid #ef4444!important}
+html body[class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"][class*="ysk-ovset-"] .gt.gbc .gt-v em.bad{color:#ff6b5e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-v em.bad,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-v em.bad{color:#b3261e!important}
+/* light sets: labels, money rows, pin numbers, the red-card word */
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side em,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-side em,html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-mid em:not(.bad):not(:first-child),html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-mid em:not(.bad):not(:first-child){color:var(--os-mu)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovFan .ov-fan .ovf-rl .fc-m.don,html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovFan .ov-fan .ovf-rl .fc-m.subm,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day #ovFan .ov-fan .ovf-rl .fc-m.don,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day #ovFan .ov-fan .ovf-rl .fc-m.subm{background:rgba(200,16,46,.08)!important;color:var(--os-tx)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovFan .ov-fan .ovf-rl .fc-m.don *,html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovFan .ov-fan .ovf-rl .fc-m.subm *,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day #ovFan .ov-fan .ovf-rl .fc-m.don *,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day #ovFan .ov-fan .ovf-rl .fc-m.subm *{color:var(--os-tx)!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-pin p .con{color:#c8102e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min::after,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min::after{color:#b3261e!important}
+html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gsroot.gt-on .gs.gl.gx:not(.gs-live) .min{color:var(--os-tx)!important}
+/* 전광판: the LED dot field behind the board and strip (static) */
+html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gs.gs-live.gt.gbc,html body.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led.ysk-ovset-led .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx){background:radial-gradient(rgba(255,176,0,.09) 1px,transparent 1.5px) 0 0/4px 4px,#050505!important}
