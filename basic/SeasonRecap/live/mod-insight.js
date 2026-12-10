@@ -12,6 +12,8 @@
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_IN) return;
   var H = window.YG_IN(), esc = H.esc, num = H.num, ymd = H.ymd;
+  // ins-money-v1: wages in the game's own money (원 on a Korean save), the way the lists beside the chart show them
+  var mny = function (v) { try { var C = window.YG_CT && window.YG_CT(); if (C && C.moneyRaw) return C.moneyRaw(H.state && H.state.data, v); } catch (e) { } return '£' + Math.round(v / 1000) + 'K'; };
   var RES = { W: '승', D: '무', L: '패' };
 
   var CSS = '.in-c{font-variant-numeric:tabular-nums}.in-c small.in-s{color:var(--faint);font-size:11.5px}'
@@ -262,7 +264,7 @@
     var rr = P.filter(function (x) { return x.r > 0; }).map(function (x) { return x.r; }), rlo = Math.min(6.2, Math.min.apply(null, rr.concat([6.2]))), rhi = Math.max(7.6, Math.max.apply(null, rr.concat([7.6])));
     var x = function (v) { return L0 + v / wmax * (W - L0 - R0); }, y = function (v) { return T0 + (1 - (v - rlo) / (rhi - rlo)) * (Ht - T0 - B0); };
     var s = '';
-    for (var k = 0; k <= 4; k++) { var wv = wmax * k / 4; s += '<line class="gl" x1="' + x(wv) + '" x2="' + x(wv) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '"/><text x="' + x(wv) + '" y="' + (Ht - B0 + 16) + '" text-anchor="middle">£' + Math.round(wv / 1000) + 'K</text>'; }
+    for (var k = 0; k <= 4; k++) { var wv = wmax * k / 4; s += '<line class="gl" x1="' + x(wv) + '" x2="' + x(wv) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '"/><text x="' + x(wv) + '" y="' + (Ht - B0 + 16) + '" text-anchor="middle">' + mny(wv) + '</text>'; }
     for (var rv = Math.ceil(rlo * 2) / 2; rv <= rhi; rv += 0.5) s += '<line class="gl" x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(rv) + '" y2="' + y(rv) + '"/><text x="' + (L0 - 6) + '" y="' + (y(rv) + 4) + '" text-anchor="end">' + rv.toFixed(1) + '</text>';
     s += '<line x1="' + x(wmed) + '" x2="' + x(wmed) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '" stroke="#8b95a5" stroke-dasharray="5 4"/><line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(rmed) + '" y2="' + y(rmed) + '" stroke="#8b95a5" stroke-dasharray="5 4"/>';
     s += '<text x="' + (L0 + 6) + '" y="' + (T0 + 13) + '" class="dl" style="fill:var(--uic5_14_1, #3fbf7f)">💎 가성비</text><text x="' + (W - R0 - 6) + '" y="' + (T0 + 13) + '" text-anchor="end" class="dl" style="fill:var(--uic9_13_2, #4f8dff)">⭐ 제값</text><text x="' + (W - R0 - 6) + '" y="' + (Ht - B0 - 8) + '" text-anchor="end" class="dl" style="fill:var(--uic1_13_2, #e5604f)">💸 비싼 벤치</text>';
@@ -271,13 +273,13 @@
       var cls = o.w >= wmed && o.sh < 0.4 ? 'exp' : o.w <= wmed && o.r >= rmed && o.sh >= 0.25 ? 'val' : '';
       if (cls === 'exp') exp.push(o); if (cls === 'val') val.push(o);
       var c = cls === 'exp' ? '#e5604f' : cls === 'val' ? '#3fbf7f' : o.w >= wmed ? '#4f8dff' : '#8b95a5', cy = o.r > 0 ? y(o.r) : Ht - B0 - 4, rad = 4 + o.sh * 9;
-      s += '<circle cx="' + x(o.w).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rad.toFixed(1) + '" fill="' + c + '" fill-opacity=".3" stroke="' + c + '" stroke-width="1.6" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><title>' + esc(H.cleanName(o.p.name) + ' · £' + Math.round(o.w / 1000) + 'K · 평점 ' + (o.r ? o.r.toFixed(2) : '–') + ' · 출전 ' + Math.round(o.sh * 100) + '%') + '</title></circle>';
+      s += '<circle cx="' + x(o.w).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rad.toFixed(1) + '" fill="' + c + '" fill-opacity=".3" stroke="' + c + '" stroke-width="1.6" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><title>' + esc(H.cleanName(o.p.name) + ' · ' + mny(o.w) + ' · 평점 ' + (o.r ? o.r.toFixed(2) : '–') + ' · 출전 ' + Math.round(o.sh * 100) + '%') + '</title></circle>';
       if (cls || o.w >= ws[ws.length - 3]) { var nm = H.lastName(o.p.name), lx = x(o.w) + rad + 3, lw = nm.length * 6.6 + 4, box = [lx, cy - 8, lx + lw, cy + 6]; if (lx + lw > W - R0) { box = [x(o.w) - rad - 3 - lw, cy - 8, x(o.w) - rad - 3, cy + 6]; } if (!placed.some(function (q) { return box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]; })) { placed.push(box); s += '<text x="' + box[0].toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" class="dl">' + esc(nm) + '</text>'; } }
     });
     s += '<text x="' + (W - R0) + '" y="' + (Ht - 4) + '" text-anchor="end">주급 →</text><text x="' + L0 + '" y="' + (T0 - 2) + '" text-anchor="start">↑ 평균 평점</text>';
     exp.sort(function (a, b) { return b.w - a.w; }); val.sort(function (a, b) { return b.r - a.r || a.w - b.w; });
     var tot = ws.reduce(function (a, b) { return a + b; }, 0), ew = exp.reduce(function (a, b) { return a + b.w; }, 0);
-    var li = function (L, tag) { return L.slice(0, 4).map(function (o) { return '<div class="in-row" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><b>' + esc(H.cleanName(o.p.name)) + '</b><small>£' + Math.round(o.w / 1000) + 'K · 출전 ' + Math.round(o.sh * 100) + '% · ' + (o.r ? o.r.toFixed(2) : '–') + '</small>' + tag(o) + '</div>'; }).join(''); };
+    var li = function (L, tag) { return L.slice(0, 4).map(function (o) { return '<div class="in-row" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><b>' + esc(H.cleanName(o.p.name)) + '</b><small>' + mny(o.w) + ' · 출전 ' + Math.round(o.sh * 100) + '% · ' + (o.r ? o.r.toFixed(2) : '–') + '</small>' + tag(o) + '</div>'; }).join(''); };
     var yr = function (c) { return String(c || '').slice(0, 4); };
     return '<div class="card in-c in-wrap"><h3>🗺 주급 × 활약 지도<small>가로 주급 · 세로 평균 평점 · 원 크기 = 출전 시간 · 점선 = 팀 중간값</small></h3><div class="in-map"><svg class="in-svg" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="주급 효율 지도">' + s + '</svg>'
       + '<div style="display:grid;gap:10px;align-content:start"><div class="in-box"><h4>💸 비싼 벤치 <small>주급 상위 절반 · 출전 40% 미만</small></h4>' + (exp.length ? li(exp, function (o) { return '<span class="in-bd y">' + (o.p.contract ? '~' + yr(o.p.contract) : '') + '</span>'; }) : '<p class="in-note">없어요. 주급이 뛰는 선수에게 가고 있어요.</p>') + '</div>'
