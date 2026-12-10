@@ -11768,3 +11768,22 @@ html[data-theme] .lg-ban .lg-me > span, html .lg-ban .lg-me > span { color: rgba
 #view-now .ltable td.pts { font-size: 14.5px; }
 @container ltab (max-width: 560px) { .lg-ban .lg-std { display: none; } .lg-head.lg-ban { gap: 10px; } .lg-ban .lg-tt { padding-left: 10px; } .lg-ban .lg-tt b { font-size: 17px; } .lg-ban .lg-obj { padding-left: 10px; gap: 3px; } .lg-ban .lg-obj b { font-size: 13px; } .lg-ban .lg-me { min-width: 0; padding: 8px 14px 8px 26px; } .lg-ban .lg-me b { font-size: 28px; } .lg-ban .lg-me i { font-size: 12.5px; padding-left: 8px; } }
 @container ltab (max-width: 430px) { .lg-ban .lg-obj { display: none; } }
+/* co-x-v1 (jacob 12-10 시안): the big board's 비서 strip has a ✕ (hidden until the next line) */
+body.v6 #sbSlim .sbh-co { position: relative; padding-right: 40px; }
+#sbSlim .sbh-cox { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--muted); font-size: 12px; line-height: 24px; cursor: pointer; }
+#sbSlim .sbh-cox:hover { background: rgba(255, 255, 255, .18); color: var(--ink); }
+html[data-theme="light"] #sbSlim .sbh-cox { background: rgba(0, 0, 0, .06); }
+/* lgb-gauge-v1 (jacob 12-10 시안 '추천'): 리그 평균과 비교 reads as two gauges — a clear track, the gap between the league average and us
+   filled (green = better than average, red = worse), our value big with the rank */
+.lgb { padding: 12px 16px; }
+.lgb-rows { gap: 8px 28px; }
+.lgb-r { grid-template-columns: 104px minmax(80px, 1fr) auto; gap: 10px; }
+.lgb-r .l { color: var(--ink); font-size: 13px; }
+.lgb-r .bar { height: 10px; border-radius: 5px; background: rgba(var(--uin24r, 127, 127, 127), .2); }
+.lgb-r .bar em { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: rgba(var(--uin24r, 127, 127, 127), .45); }
+.lgb-r.good .bar em { background: linear-gradient(90deg, rgba(var(--uic5_14_2r, 34, 197, 94), .35), rgba(var(--uic5_14_2r, 34, 197, 94), .85)); }
+.lgb-r.bad .bar em { background: linear-gradient(90deg, rgba(var(--uic1_13_2r, 239, 68, 68), .85), rgba(var(--uic1_13_2r, 239, 68, 68), .35)); }
+.lgb-r .bar u { top: -4px; bottom: -4px; width: 2px; }
+.lgb-r .bar b { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px var(--panel); }
+.lgb-r .v b { font-size: 17px; }
+.lgb-r .v small { font-size: 11.5px; color: var(--muted); }
