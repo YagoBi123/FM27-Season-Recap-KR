@@ -3302,8 +3302,9 @@
     var prev = months[1] && monthMvp(months[1]);
     return '<div class="card motm"><h3>' + (m.current ? '이달의 선수' : monthLabel(m) + '의 선수') + '<small>' + monthLabel(m) + (m.current ? ' (진행 중)' : '') + (note ? ' · ' + note : '') + '</small></h3>'
       + '<div class="motm-main" data-pid="' + esc(cleanName(mvp.name)) + '">' + faceHtml(mvp.id, cleanName(mvp.name), 'motm-face') + '<div><b>' + esc(cleanName(mvp.name)) + '</b><span>' + mvp.apps + '경기 · ' + mvp.goals + '골 ' + mvp.assists + '도움 · ' + num(mvp.minutes) + '분</span></div>' + rtChip(mvp.rating, true) + '</div>'
-      + '<div class="motm-side">' + (g ? '<span>⚽ 이달 최다 골 <b>' + esc(cleanName(g.name)) + ' ' + g.goals + '골</b></span>' : '') + (a ? '<span>👟 이달 최다 도움 <b>' + esc(cleanName(a.name)) + ' ' + a.assists + '개</b></span>' : '')
-      + (prev ? '<span>지난달(' + monthLabel(months[1]) + ') MVP <b>' + esc(cleanName(prev.name)) + ' ' + num(prev.rating, 2) + '</b></span>' : '') + '</div></div>';
+      // motm-row-v1 (jacob 12-10 시안 '이달의 선수'): the three side facts as one row of cells (label · name · number), not three loose lines
+      + '<div class="motm-side ms3">' + (g ? '<span data-pid="' + esc(cleanName(g.name)) + '"><i>⚽ 이달 최다 골</i><b>' + esc(cleanName(g.name)) + '</b><em>' + g.goals + '골</em></span>' : '') + (a ? '<span data-pid="' + esc(cleanName(a.name)) + '"><i>👟 이달 최다 도움</i><b>' + esc(cleanName(a.name)) + '</b><em>' + a.assists + '개</em></span>' : '')
+      + (prev ? '<span data-pid="' + esc(cleanName(prev.name)) + '"><i>🏆 지난달(' + monthLabel(months[1]) + ') MVP</i><b>' + esc(cleanName(prev.name)) + '</b><em class="r">' + num(prev.rating, 2) + '</em></span>' : '') + '</div></div>';
   }
   function monthTimeline(d) {
     var months = d.months || [];
@@ -16101,7 +16102,7 @@
     var fmt = function (r, v) { return v.toFixed(r.dec) + r.unit; };
     var row = function (r) {
       var sp = (r.hi - r.lo) || 1, X = function (v) { var x = (v - r.lo) / sp; return Math.round(4 + (r.hiGood ? x : 1 - x) * 92); }, cls = r.bad ? 'bad' : r.good ? 'good' : '';
-      return '<div class="lgb-r ' + cls + '" title="' + esc(r.lab + ' · 우리 ' + fmt(r, r.v) + ' · 리그 평균 ' + fmt(r, r.avg) + ' · ' + r.n + '팀 중 ' + r.rk + '위 · 오른쪽일수록 좋아요') + '"><span class="l">' + esc(r.lab) + '</span><i class="bar"><u style="left:' + X(r.avg) + '%"></u><b style="left:' + X(r.v) + '%"></b></i><span class="v"><b>' + fmt(r, r.v) + '</b> <small>평균 ' + fmt(r, r.avg) + ' · ' + r.rk + '위</small></span></div>';
+      return '<div class="lgb-r ' + cls + '" title="' + esc(r.lab + ' · 우리 ' + fmt(r, r.v) + ' · 리그 평균 ' + fmt(r, r.avg) + ' · ' + r.n + '팀 중 ' + r.rk + '위 · 오른쪽일수록 좋아요') + '"><span class="l">' + esc(r.lab) + '</span><i class="bar"><em style="left:' + Math.min(X(r.avg), X(r.v)) + '%;width:' + Math.abs(X(r.v) - X(r.avg)) + '%"></em><u style="left:' + X(r.avg) + '%"></u><b style="left:' + X(r.v) + '%"></b></i><span class="v"><b>' + fmt(r, r.v) + '</b> <small>평균 ' + fmt(r, r.avg) + ' · ' + r.rk + '위</small></span></div>';
     };
     var nm = { def: '실점 줄이는 영입', air: '공중볼 강한 선수', att: '골 넣을 선수' }, gk = { def: '골키퍼 · 센터백 · 풀백 · 수비형 미드', air: '센터백 · 스트라이커', att: '스트라이커 · 윙어 · 공격형 미드' };
     var dR = B.R.filter(function (r) { return r.id === 'def'; })[0], say = B.F.length
@@ -20737,7 +20738,7 @@
     v.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmauto]'); if (!b) return; try { localStorage.setItem('yagobi.pop.autogame', gameAutoOn() ? 'off' : 'on'); } catch (er) { } try { renderGame(state.data || {}); } catch (er) { } });
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mcalt]'); if (!b) return; try { localStorage.setItem('yagobi.mc.alt', b.getAttribute('data-mcalt')); } catch (er) { } try { render(false, false); } catch (er) { } });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cox]'); if (!b) return; e.preventDefault(); state.coHideTxt = state.coLiveTxt; var w = b.closest('.sbx-co'); if (w) w.remove(); });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cox]'); if (!b) return; e.preventDefault(); state.coHideTxt = state.coLiveTxt; var w = b.closest('.sbx-co') || b.closest('.sbh-co'); if (w) w.remove(); try { document.querySelectorAll('.sbx-co, .sbh-co').forEach(function (x) { x.remove(); }); } catch (er) { } });   // co-x-v1 (jacob 12-10 시안): the big board's 비서 strip closes too
   // v522 shop preview (jacob "우리 실제 화면이 어떻게 바뀌는지 나오는 게 좋겠어"): the real 경기 중 screen for the shop's try-on stage.
   // A live match is drawn as it is; otherwise our latest kept match is drawn as if it were on (its own score, players, flow).
   function mcPreviewCard(d) {
@@ -20813,7 +20814,7 @@
       var nW = wSlot ? 0 : ((dW || '').match(/class="msl/g) || []).length, hasW = nW >= 3, xgU = mcSt(m, !!mineHome, 'ExpectedGoals'), xgT = mcSt(m, !mineHome, 'ExpectedGoals');
       var xgLine = xgU != null && xgT != null ? '<div class="dk-xgl"><span>누적 xG</span> <b>우리 ' + num(xgU, 2) + '</b> <em>상대 ' + num(xgT, 2) + '</em></div>' : '';
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + (wSlot ? '' : dW)) + '</div></div>';
-      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co">' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
+      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt ? '<div class="sbx-co"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
         + dSrc + '<div class="mtc-desk' + (dD ? '' : ' nochat') + '">' + (dA ? '<div class="dk-col dk-a">' + dA + '</div>' : '') + '<div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
     }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
