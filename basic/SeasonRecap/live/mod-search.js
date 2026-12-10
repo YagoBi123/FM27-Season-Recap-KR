@@ -9,7 +9,7 @@
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, S = Y.state;
 
-  function M$(n) { n = +n || 0; return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
+  function M$(n) { n = +n || 0; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
   function cm(pl) { var m = String(pl.raw.height || '').match(/(\d{3})/); return m ? +m[1] : null; }
   function vMax(pl) { var b = Y.parseMoney(pl.raw.valueMax), a = Y.parseMoney(pl.raw.valueMin); return b != null ? b : a; }
   function vMin(pl) { var a = Y.parseMoney(pl.raw.valueMin), b = Y.parseMoney(pl.raw.valueMax); return a != null ? a : b; }
@@ -95,7 +95,10 @@
   }
   function run(d, M, q) {
     var C = ctx(d, M), purpose = S.scPurpose || 'now';
-    return pool(d, M, q).map(function (pl) { return judge(d, M, pl, q, C, purpose); }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
+    // rc-nosale-v1 (PC 베네치아 12-09: 비서 추천 1위 Simeone '매각 불가'): men we cannot buy (매각 불가) or use soon (부상 30일+) go after
+    // the rest, as in scouting's 추천 tab (scBlocked) — same rule for the keyword search and 비서 추천
+    var bl = function (r) { return Y.scBlocked && Y.scBlocked(r.pl) ? 1 : 0; };
+    return pool(d, M, q).map(function (pl) { return judge(d, M, pl, q, C, purpose); }).filter(Boolean).sort(function (a, b) { return bl(a) - bl(b) || b.score - a.score; });
   }
   // For 추천 순위: does a ranked row pass the 필수 parts that are not about one position (age, money, contract…)?
   function passMust(d, row) {
@@ -151,7 +154,7 @@
           + '<span class="sq-why">' + r.why.slice(0, 5).map(function (w) { return '<em class="' + w[0] + '">' + (w[0] === 'c' ? '✓ ' : '') + esc(w[1]) + '</em>'; }).join('') + r.miss.slice(0, 2).map(function (m) { return '<em class="x">✗ ' + esc(m) + '</em>'; }).join('') + '</span></div>'
           + '<div class="sc-num"><small>' + (pl.rating ? '평점 ' + Y.num(pl.rating, 2) : '기록 없음') + '</small><small>' + esc(Y.scMoneyText(pl)) + '</small></div>'
           + '<div class="sq-act"><button type="button" class="' + (inCmp ? 'on' : '') + '" data-sqcmp="' + esc(pl.key) + '" title="비교에 ' + (inCmp ? '들어 있어요' : '넣기') + '">⚖️</button><button type="button" class="' + (b && b.st !== 'watch' ? 'on' : '') + '" data-sqboard="' + esc(pl.key) + '" title="' + (stg ? '영입 보드: ' + stg[1] + (b.st === 'watch' ? ' · 누르면 스카우팅으로' : '') : '영입 보드에 넣기') + '">' + (stg && b.st !== 'watch' ? stg[2] : '📋') + '</button></div>'
-          + '<div class="sc-tot"><b class="' + Y.scVerdict(r.score)[1] + '">' + Math.round(r.score) + '</b><small>' + (r.prefN ? '선호 ' + r.prefHit + '/' + r.prefN : anyOn ? '맞춤 점수' : '종합') + '</small></div></div>';
+          + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.score) : '<b>' + Math.round(r.score) + '</b>') + '<small>' + (r.prefN ? '선호 ' + r.prefHit + '/' + r.prefN : anyOn ? '맞춤 점수' : '종합') + '</small></div></div>';
       }).join('') + (rows.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 8) + '명)') + '</button>' : '')
         : '<p class="empty">조건에 맞는 선수가 없어요. 필수를 선호로 바꾸거나 칩을 줄여 보세요.' + (total ? '' : ' 이 포지션 선수가 명단에 없어요.') + '</p>')
       + (cmp.filter(function (k) { return k !== '-'; }).length ? '<button type="button" class="ghost sq-gocmp" data-sctab="cmp">⚖️ 비교 보기 (' + cmp.filter(function (k) { return k !== '-'; }).length + '명)</button>' : '') + '</div>';

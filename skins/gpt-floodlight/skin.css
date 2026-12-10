@@ -1,0 +1,157 @@
+/* 전광판: 조작 패널, 넓은 전술 무대, 경기 수치 보드. */
+:root { --flood-turf: #182c38; --flood-stripe: #203947; --flood-mark: #aec8d3; }
+body.v6 header.top { border-bottom: 2px solid var(--acc); background: var(--bg2); }
+body.v6 #v6rooms { border-inline-start: 1px solid var(--line); }
+body.v6 #v6rooms .sub { border-radius: var(--r); min-height: 34px; }
+body.v6 #v6rooms .sub.on { background: var(--acc); color: var(--on-acc, var(--bg)); box-shadow: none; }
+body.v6 #v6bar { gap: 5px; padding-block: 5px; border-bottom: 1px solid var(--line); }
+body.v6 #v6bar button { background: var(--soft); border-radius: var(--r); }
+body.v6 #v6bar button.on { background: var(--acc); color: var(--on-acc, var(--bg)); }
+body.v6 .view .card:not(.paper) > h3 { border-inline-start: 4px solid var(--acc); padding-inline-start: 10px; }
+body.v6 .view .card:not(.paper) > h3::before { width: 0; margin: 0; }
+body.v6 .view .kpi { background: var(--soft); border-bottom: 3px solid var(--line); }
+body.v6 .view .kpi :is(b, strong) { letter-spacing: .02em; }
+.view .ltable th { color: var(--ink); background: var(--soft); }
+:is(.st-box, .tw-box, .overlay-card, .fb-pop) {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--acc);
+  box-shadow: 0 22px 54px rgb(0 0 0 / 40%);
+}
+:is(#v6rooms, #v6bar, #v6sub, .tl-wrap, .vz-card, .st-box, .tw-box, .overlay-card) :is(button, a[href], select, input, summary):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+@media (min-width: 1150px) {
+  body.v6:not(.yl) #view-tactic .tl-main { grid-template-columns: minmax(0, 1.28fr) minmax(300px, 1fr); gap: 18px; }
+  body.v6:not(.yl) #view-tactic .tl-left { grid-template-columns: minmax(0, 1fr); }
+}
+.tl-wrap .tl-pitch,
+.vz-card .vz-row .vz-p,
+.vz-lab .vz-p,
+.vz-sg .vz-p {
+  background: repeating-linear-gradient(180deg, var(--flood-turf) 0 10%, var(--flood-stripe) 10% 20%);
+  border: 2px solid var(--line);
+}
+.tl-wrap .tl-pitch .ln, :is(.vz-card, .vz-lab, .vz-sg) .vz-p .vz-l {
+  stroke: var(--flood-mark);
+  stroke-width: 1.5;
+}
+.tl-wrap .tl-node .tl-nm { background: var(--flood-turf); color: #ffffff; }
+:is(.vz-card, .vz-lab, .vz-sg) .vz-p :is(.vz-t, .vz-ar) { fill: #ffffff; stroke: var(--flood-turf); }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s0 { stroke-width: 1.5; }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s1 { stroke-width: 3.5; }
+:is(.vz-card, .vz-lab) .vz-p .vz-k.s2 { stroke-width: 5.5; }
+:is(.vz-card, .vz-lab) .vz-kl i.s0 { height: 2px; }
+:is(.vz-card, .vz-lab) .vz-kl i.s1 { height: 4px; }
+:is(.vz-card, .vz-lab) .vz-kl i.s2 { height: 6px; }
+:is(.vz-card, .vz-lab) .vz-db { height: 29px; border-radius: var(--r); }
+:is(.vz-card, .vz-lab) .vz-db i { font-size: 12px; }
+:is(.vz-card, .vz-lab) .vz-c { border-bottom: 3px solid var(--line); background: var(--soft); }
+.ypt-lines .ypt-stripe { fill: var(--flood-turf); }
+.ypt-lines .ypt-stripe.o { fill: var(--flood-stripe); }
+.ypt-lines .ypt-ln { stroke: var(--flood-mark); }
+
+/* ── 모양 v3 (Claude, 키트 k09 HUD 두 벌 · k13 외곽선 색 타일을 공부해서): 전광판 = 모서리 꺾쇠 판 · 안쪽으로 빛나는 테두리 ·
+   얇고 큰 숫자 + 작은 대문자 이름표 · 비스듬히 잘린 탭 · 주황 신호등 ── */
+:root { --fl-hud: #ff9a57; --fl-glow: rgba(255, 154, 87, .55); --fl-line: rgba(255, 154, 87, .28);
+  --fl-corner: linear-gradient(var(--fl-hud), var(--fl-hud)) top left / 14px 2px no-repeat, linear-gradient(var(--fl-hud), var(--fl-hud)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--fl-hud), var(--fl-hud)) top right / 14px 2px no-repeat, linear-gradient(var(--fl-hud), var(--fl-hud)) top right / 2px 14px no-repeat,
+    linear-gradient(var(--fl-hud), var(--fl-hud)) bottom left / 14px 2px no-repeat, linear-gradient(var(--fl-hud), var(--fl-hud)) bottom left / 2px 14px no-repeat,
+    linear-gradient(var(--fl-hud), var(--fl-hud)) bottom right / 14px 2px no-repeat, linear-gradient(var(--fl-hud), var(--fl-hud)) bottom right / 2px 14px no-repeat; }
+html[data-theme="light"] { --fl-hud: #b4531a; --fl-glow: rgba(180, 83, 26, .25); --fl-line: rgba(180, 83, 26, .35); }
+#main { background-image: linear-gradient(rgba(255, 154, 87, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 154, 87, .035) 1px, transparent 1px); background-size: 32px 32px; }
+body.v6 .view .card:not(.paper), body.v6 .dk-card, body.v6 .kpi, body.v6 details.card {
+  border: 1px solid var(--fl-line); border-radius: 2px; background: var(--fl-corner), var(--panel);
+  box-shadow: inset 0 0 22px -8px var(--fl-glow);
+}
+body.v6 .view .card:not(.paper) > h3, body.v6 .dk-card > h4 { font-family: Bahnschrift, "Malgun Gothic", sans-serif; letter-spacing: .06em; font-size: .9em; font-weight: 600; color: var(--fl-hud); border-inline-start: 0; padding-inline-start: 0; }
+body.v6 .card:not(.paper) h3::before { width: 6px; height: 6px; background: var(--fl-hud); box-shadow: 0 0 8px var(--fl-hud); border-radius: 0; }
+/* 탭 = 비스듬히 잘린 판 */
+body.v6 #v6bar { gap: 2px; border-bottom: 1px solid var(--fl-line); }
+body.v6 #v6bar > button:not(.v6q) { border-radius: 0; background: transparent; border: 1px solid var(--fl-line); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); padding-inline: 16px; letter-spacing: .03em; }
+body.v6 #v6bar > button.on:not(.v6q) { background: var(--fl-hud); color: #1b120c; border-color: var(--fl-hud); }
+body.v6 .seg { border-radius: 0; border: 1px solid var(--fl-line); background: transparent; }
+body.v6 .seg > button { border-radius: 0; }
+body.v6 .seg > button.on { background: transparent; color: var(--fl-hud); box-shadow: inset 0 0 0 1px var(--fl-hud), inset 0 0 12px -2px var(--fl-glow); }
+body.v6 button.primary { border-radius: 0; background: var(--fl-hud); color: #1b120c; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); font-weight: 800; letter-spacing: .04em; }
+body.v6 :is(.ghost, .pill) { border-radius: 0; border-color: var(--fl-line); }
+/* 표 = 모니터 표 */
+body.v6 .view table:not(.paper table) th { background: transparent; color: var(--fl-hud); letter-spacing: .04em; font-size: .8em; border-bottom: 1px solid var(--fl-hud); }
+body.v6 .view table:not(.paper table) td { border-color: var(--fl-line); font-family: Bahnschrift, "Malgun Gothic", sans-serif; }
+body.v6 .view table:not(.paper table) tbody tr:nth-child(even) > td { background: rgba(255, 154, 87, .035); }
+/* 머리줄 · 메뉴 */
+body.v6 header.top { background: linear-gradient(180deg, color-mix(in srgb, var(--fl-hud) 7%, var(--bg2)), var(--bg2)); border-bottom: 1px solid var(--fl-hud); box-shadow: 0 1px 14px -4px var(--fl-glow); }
+body.v6 header.top #club { font-family: Bahnschrift, "Malgun Gothic", sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+body.v6 header.top :is(button, .date, .live-dot) { border-radius: 0; border-color: var(--fl-line); }
+body.v6 aside.side { border-right: 1px solid var(--fl-line); }
+body.v6 #v6rooms .sub { border-radius: 0; }
+body.v6 #v6rooms .sub.on { background: transparent; color: var(--fl-hud); box-shadow: inset 3px 0 0 var(--fl-hud), inset 0 0 18px -6px var(--fl-glow); }
+/* 숫자 = 얇고 큰 전광판 숫자 + 작은 이름표 */
+body.v6 .view :is(.kpi strong, .kpi b, strong.num) { font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 600; font-size: 1.25em; letter-spacing: .02em; color: var(--ink); text-shadow: 0 0 14px var(--fl-glow); }
+body.v6 .view .kpi > :is(small, span, em):not(.rt) { letter-spacing: .04em; font-size: .78em; color: var(--muted); }   /* Fable 12-09: 평점 칩(.rt)은 건드리지 않음 · 한글은 넓은 자간 X */
+/* 팝업 = 꺾쇠 창 */
+body.v6 :is(.tw-box, .st-box, .overlay-card) { border-radius: 2px; border: 1px solid var(--fl-hud); background: var(--fl-corner), var(--panel); box-shadow: inset 0 0 40px -14px var(--fl-glow), 0 26px 60px rgba(0, 0, 0, .6); }
+/* 큰 점수판 = 경기장 전광판 */
+body.v6 .sbh { border-radius: 2px; border: 1px solid var(--fl-hud); background: var(--fl-corner), #0b0c0c; box-shadow: inset 0 0 30px -10px var(--fl-glow); }
+html[data-theme="light"] body.v6 .sbh { background: var(--fl-corner), #1d1c19; color: #f9f9f3; }
+body.v6 .sbh-sc u { font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 300; color: #ffd9bd; text-shadow: 0 0 18px rgba(255, 154, 87, .7); }
+/* bc-board (B): peach glow digits need a dark box, not the white broadcast box */
+body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc { background: #0d0a08; box-shadow: 0 0 0 2px rgba(255, 154, 87, .55), 0 10px 24px rgba(0, 0, 0, .35); }
+body.v6 .sbh-clk { border-radius: 0; background: var(--fl-hud); color: #1b120c; font-family: Bahnschrift, "Malgun Gothic", sans-serif; font-weight: 700; }
+body.v6 .sbh-nm { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* 안쪽 칸 = 작은 모니터 칸 */
+body.v6 .view :is(.ts-c, .tg-riv, .t3-lead, .bm-grid > div, .gl-top3, .cg-g, .co-strip, .motm-main, .md-pane .card.scout) { background: rgba(255, 154, 87, .04); border: 1px solid var(--fl-line); border-radius: 0; box-shadow: inset 0 0 14px -8px var(--fl-glow); }
+
+/* 비스듬히 잘린 탭 · 단추는 테두리 선이 잘려서 안쪽 선으로 위치 표시 */
+body.v6 :is(#v6bar > button:not(.v6q), button.primary):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--fl-hud); }
+
+/* ── 중계석 합침 (12-09 jacob '5가지 정도만'): 홈 배치 = 다음 경기가 맨 위에 크게 (app.js gptTodayTheme → broadcast) ── */
+
+body.v6 .gpt-home { display: grid; gap: 12px; margin-bottom: 16px; min-width: 0; }
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) {
+  display: grid; gap: 12px; min-width: 0; align-content: start;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts) > * {
+  min-width: 0; margin-block: 0;
+}
+body.v6 .gpt-home :is(.gpt-main, .gpt-side, .gpt-summary, .gpt-alerts):empty { display: contents; }
+body.v6 .gpt-home .table-wrap { overflow: auto; }
+body.v6 .gpt-home .gpt-alerts { grid-area: alerts; }
+body.v6 .gpt-home .gpt-main { grid-area: main; }
+body.v6 .gpt-home .gpt-side { grid-area: side; }
+body.v6 .gpt-home .gpt-summary { grid-area: summary; }
+body.v6 .gpt-home {
+  grid-template-areas: 'alerts' 'main' 'side' 'summary';
+  grid-template-columns: minmax(0, 1fr);
+}
+
+
+html:not([data-theme="light"]) body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) {
+  color: var(--ink); border: 1px solid var(--fl-hud); border-top: 4px solid var(--fl-hud);
+  padding: clamp(12px, 1.2vw, 18px);
+  background: var(--fl-corner), linear-gradient(180deg, color-mix(in srgb, var(--fl-hud) 10%, #131414), #0b0c0c);   /* Fable 12-09: 경기장 전광판 판 (점수판 .sbh 와 같은 재료) */
+}
+html:not([data-theme="light"]) body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) :is(h2, h3, h4, small) { color: inherit; }
+html[data-theme="light"] body.v6 .gpt-home .gpt-main :is(.mday, .bmcard, .nb-next) { border-top: 4px solid var(--acc); }  /* Claude: 밝은 모드에선 어두운 중계 판 대신 위 줄만 (글자 대비) */
+body.v6 .gpt-home .gpt-main :is(h2, h3.md-h) { font-size: clamp(19px, 2vw, 30px); }
+body.v6 :is(#view-game .card, .mtc-live .card, .overlay-card, #toasts :is(.toast, .co-toast, .tf-pill)) {
+  border-top: 2px solid var(--acc);
+}
+@media (min-width: 1200px) {
+  body.v6:not(.zoom-narrow) .gpt-home {
+    grid-template-areas: 'alerts alerts' 'main side' 'summary summary';   /* Fable 12-09: 다음 경기 | 옆 칸 나란히 (빈 반쪽 없앰) · 시즌 판은 잘리지 않게 한 줄 전체 */
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start;
+  }
+}
+
+/* ── Fable 검수 12-09 ── */
+/* 화이트 테마 경기 중 점수판: 판은 어둡게 두고 안쪽 글자 토큰을 어두운 판에 맞게 */
+html[data-theme="light"] body.v6 .sbh { --ink: #f9f9f3; --muted: #cdcfca; --faint: #9d9f9d; --line: #535555; --panel: #222323; --soft: #2d2e2e; --text: #f9f9f3; }
+/* 카드 제목 옆 설명: 주황 X · 자간 X (제목과 구분, 좁은 폭에서 잘리지 않게) */
+body.v6 .view .card:not(.paper) > h3 > small { letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); font-family: inherit; }
+body.v6 .view .card:not(.paper) > h3 { flex-wrap: wrap; }
+body.v6 .gpt-home .md-h :is(small, .md-op) { letter-spacing: .02em; }
+body.v6 .gpt-home .gpt-side .md-h { flex-wrap: wrap; row-gap: 6px; }
+body.v6 .gpt-home .gpt-side .md-h > .seg { flex: 0 0 auto; max-width: 100%; }
+body.v6 .gpt-home .gpt-side .md-h :is(small, .md-op) { white-space: normal; overflow: visible; text-overflow: clip; }
+body.v6 #v6how { border-radius: 0; border: 1px solid var(--fl-line); background: transparent; }

@@ -812,6 +812,10 @@ namespace SeasonReview
             return !fullScreen && size != PanelSize.Full ? PanelSize.Small : size;
         }
         public const float FullScreenPadding = 28f;
+        /// <summary>Text size factor while the review fills the game window (win-full-v2: 1, jacob found 1.15 too big; the window scales with the screen already).</summary>
+        public const float FullTextBoost = 1f;
+        /// <summary>Gap between the full review and the edge of the game window (win-full-v1).</summary>
+        public const float FullScreenEdge = 14f;
         /// <summary>The panel never takes more than this share of the screen, whatever the resolution or window size.</summary>
         public const float MaxWidthPercent = 90f, MaxHeightPercent = 85f;
         /// <summary>Gap to the screen edge for corner positions.</summary>

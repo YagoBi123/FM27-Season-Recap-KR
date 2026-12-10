@@ -6,7 +6,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ## 📥 다운로드
 
-👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요.
+👉 **[최신 버전 받기 (Releases)](../../releases/latest)** → Assets에서 **`Yagobi-Setup-vX.exe`** 하나만 받으세요. 바로 받기: **[Yagobi-Setup.exe](https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest/download/Yagobi-Setup.exe)** (늘 최신, 야고비 6부터)
 
 ❓ 막히면 **[자주 묻는 질문](FAQ.md)** 부터 보세요.
 
@@ -29,7 +29,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 ### 🎮 게임패스(Xbox 앱)로 설치하기
 
-게임패스판 FM27에서도 야고비의 모든 기능을 Steam판과 똑같이 쓸 수 있어요. 지금 버전(**v5.25.15**)의 설치 프로그램은 게임패스 폴더를 스스로 찾지 못해서, **처음 한 번만 폴더를 직접 골라 주면** 돼요.
+게임패스판 FM27에서도 야고비의 모든 기능을 Steam판과 똑같이 쓸 수 있어요. 지금 공개 버전(**v5.25.15**)과 6.0.0 미리보기의 설치 프로그램은 게임패스 폴더를 스스로 찾지 못해서, **처음 한 번만 폴더를 직접 골라 주면** 돼요.
 
 1. **게임 폴더 위치 확인** — 보통 `C:\XboxGames\Football Manager 27\Content`예요. 다른 드라이브에 깔았다면 `C:` 대신 그 드라이브(예: `D:`)예요.
    - 모르겠으면: **Xbox 앱** → 내 라이브러리에서 FM27 → **⋯ → 관리 → 파일 → 찾아보기**를 누르면 그 폴더가 열려요.
@@ -38,7 +38,7 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 3. **설치** — 처음 설치할 때 FM27이 한 번 저절로 켜져요. 안 켜지고 "Steam에서 FM27을 켜 주세요"가 나오면 **Steam 버튼은 누르지 말고 Xbox 앱에서 FM27을 직접 켜 주세요.** 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요.
 4. **그다음부터는 Steam판과 같아요** — FM27은 평소처럼 Xbox 앱에서 켜고, 업데이트 · 되돌리기 · 제거 · 🐞 오류 신고도 그대로 돼요. 고른 폴더는 기억해 두니 다시 고를 일은 없어요.
 
-- 다음 업데이트부터는 설치 프로그램이 게임패스 폴더를 스스로 찾아요.
+- 6.0.1부터는 설치 프로그램이 게임패스 폴더를 스스로 찾아요.
 - Yagobi Stat을 쓰다 FM 평점 파일을 원래대로 돌려야 하면: Steam의 "무결성 확인" 대신 **Xbox 앱 → FM27 → ⋯ → 관리 → 파일 → 확인 및 복구**를 눌러요.
 - 막히면 [게임패스 도움말](FAQ.md#gamepass)을 보거나 🐞 오류 신고로 알려 주세요.
 
@@ -138,12 +138,14 @@ Football Manager 27 옆에서 쓰는 **무료 한국어 동반 프로그램**이
 
 | 궁금한 것 | 바로 가기 |
 |---|---|
+| 🧭 메뉴가 바뀌었어요 (방 6개 · 예전 메뉴로) | [메뉴](FAQ.md#menu) · [야고비 Lite](FAQ.md#lite) |
+| 🌍 FM의 다른 선수 중에서도 영입 후보 찾기 | [전체 선수 훑기](FAQ.md#world) |
 | 🗑️ 야고비를 지우고 싶어요 · 앱 목록에 안 보여요 | [지우기](FAQ.md#delete) · [앱 목록](FAQ.md#not-in-apps) |
 | ⬆ 업데이트 · 지금 몇 버전? | [업데이트](FAQ.md#update) |
 | ✥ 경기 화면 위 채팅 · 패널 옮기기 | [옮기기](FAQ.md#move) |
 | 🔕 소리 끄기 | [소리](FAQ.md#sound) |
 | ⏳ 설치가 멈춰요 · 연결이 안 돼요 | [설치](FAQ.md#install-stuck) · [연결](FAQ.md#connect) |
-| 🤖 AI 무료로 쓰기 (Gemini 키 · Ollama) | [AI](FAQ.md#ai-free) |
+| 🤖 AI판 · 기본판 차이, AI 무료로 쓰기 (Gemini 키 · Ollama) | [차이](FAQ.md#ai-vs-basic) · [AI](FAQ.md#ai-free) |
 | 💾 기록은 어디에? 다른 PC로? | [기록](FAQ.md#records) |
 | 🎮 게임패스 FM27 | [게임패스](FAQ.md#gamepass) |
 

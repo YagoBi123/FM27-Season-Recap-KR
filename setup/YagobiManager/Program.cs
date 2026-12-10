@@ -48,7 +48,7 @@ namespace YagobiManager
                 if (flag("--auto"))
                 {
                     if (!first) return AutoUpdate.Nothing;
-                    return AutoUpdate.Run(value("--edition"), flag("--auto-fail-test"), value("--game"), !flag("--no-reopen"));
+                    return AutoUpdate.Run(value("--edition"), flag("--auto-fail-test"), value("--game"), !flag("--no-reopen"), flag("--hot"));
                 }
                 if (!first)
                 {

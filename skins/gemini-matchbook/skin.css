@@ -1,0 +1,341 @@
+/* 연감 (gemini-matchbook): 에디토리얼 클럽 연감 & 매거진 리포트 */
+:root { --gm-turf: #1b3326; --gm-stripe: #223e2f; --gm-mark: #d7e8dc; }
+html[data-theme="light"] #main {
+  background-image: linear-gradient(180deg, rgba(243, 239, 229, .78), rgba(243, 239, 229, .92)), url("tex:tex-paper.webp");
+  background-size: 240px 240px;
+}
+body.v6 header.top {
+  background: var(--panel);
+  border-bottom: 2px solid var(--ink);
+}
+body.v6 aside.side {
+  background: var(--bg2);
+  border-inline-end: 1px solid var(--line);
+}
+body.v6 #v6rooms .sub { border-radius: 2px; }
+body.v6 #v6rooms .sub.on {
+  background: var(--panel);
+  color: var(--acc);
+  font-weight: 800;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+body.v6 #v6bar {
+  gap: 2px;
+  border-bottom: 2px solid var(--line);
+  background: var(--panel);
+  padding-inline: 6px;
+}
+body.v6 #v6bar > button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  font-weight: 700;
+}
+body.v6 #v6bar > button.on:not(.v6q) {
+  background: transparent;
+  color: var(--acc);
+  border-bottom-color: var(--acc);
+}
+body.v6 .view .card:not(.paper),
+body.v6 .dk-card {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink);
+  box-shadow: none;
+}
+body.v6 .view .card:not(.paper) > h3 {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+  font-weight: 750;
+}
+body.v6 .view .card:not(.paper) > h3::before { width: 0; margin: 0; }
+body.v6 .view .kpi {
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+body.v6 .view .ltable th {
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+}
+.tl-wrap .tl-pitch,
+.vz-card .vz-row .vz-p,
+.vz-lab .vz-p,
+.vz-sg .vz-p {
+  background: repeating-linear-gradient(180deg, var(--gm-turf) 0 10%, var(--gm-stripe) 10% 20%);
+  border: 1px solid var(--line);
+}
+.ypt-lines .ypt-stripe { fill: var(--gm-turf); }
+.ypt-lines .ypt-stripe.o { fill: var(--gm-stripe); }
+.ypt-lines .ypt-ln { stroke: var(--gm-mark); }
+
+/* ── 공통 UI/UX 구조 보정: 모든 팝업 · 경기 중 전환 · 미니창 · 오버레이 ── */
+
+
+/* 2. 선수 팝업(.drawer-card): 계약 그리드 4·5번째 칸('우리 팀에서' 등) 전체 폭 병합 (9칸 시즌 스탯은 3x3 유지) */
+.drawer-card .pd-head h2,
+.st-box .st-sh h3 { overflow-wrap: anywhere; }
+.drawer-card .pd-head > div,
+.st-ol { min-width: 0; }
+.drawer-card .pd-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  padding-block: 4px;
+}
+.drawer-card .pd-grid b,
+.view table td,
+.view table th,
+.view .kpi,
+.view .ltable { font-variant-numeric: tabular-nums; }
+.drawer-card .pd-grid > div:nth-child(4):last-child,
+.drawer-card .pd-grid > div:nth-child(4):nth-last-child(2),
+.drawer-card .pd-grid > div:nth-child(5):last-child {
+  grid-column: 1 / -1;
+}
+.drawer-card .pd-grid .ten-tip {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* 3. 홈 화면(#view-now): 홈 요새/원정 군단 아이콘-라벨 간격 보정 & 팀명 줄바꿈 안정화 */
+body.v6 #view-now .tsl svg { margin-bottom: 6px; }
+body.v6 #view-now .today .tg-riv .rr-r { gap: 6px; }
+body.v6 #view-now .ltable tr.mine > td:first-child { box-shadow: inset 3px 0 0 var(--acc); }
+
+/* 4. 매치센터 경기 중(#view-game, #sbSlim): 점수판 · 슬림바 · 하프타임 · 교체보드 · 스탯바 대비 */
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+}
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-clk {
+  background: var(--acc);
+  color: var(--on-acc, #08120e);
+  font-weight: 800;
+}
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh.ht .sbh-clk {
+  background: var(--warn);
+  color: #141008;
+}
+body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co {
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+body.v6 .mtc-bar.sp > em {
+  color: var(--ink);
+  font-weight: 600;
+}
+body.v6 .mtc-bar.sp .spb { height: 6px; }
+body.v6 .ht-box,
+body.v6 .hts,
+body.v6 .htc,
+body.v6 .mtc-review.cr {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+
+/* 5. 모든 팝업 · 모달 · 설정 · 전역 찾기(Ctrl+K) · 도움말 · 패치노트 · 오류신고 · 토스트 · 빈/오류 화면 */
+.drawer-card,
+.st-box,
+.yf-box,
+.tw-box,
+.pn-box,
+.fb-pop,
+.overlay-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--acc);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .38);
+}
+.st-box .st-nav { background: var(--bg2); border-inline-end: 1px solid var(--line); }
+.st-box .st-nav button.on {
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 750;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.yf-box .yf-q { background: var(--bg2); border-bottom: 1px solid var(--line); }
+.yf-box .yf-it { min-height: 40px; }
+.yf-box .yf-it.on {
+  background: var(--acc);
+  color: var(--on-acc, #0a1014);
+}
+.yf-box .yf-it.on .yf-t b,
+.yf-box .yf-it.on .yf-t small,
+.yf-box .yf-it.on .yf-go { color: var(--on-acc, #0a1014); }
+.yf-box .yf-it.on mark { background: var(--panel); color: var(--ink); }
+#toasts .toast {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--acc);
+}
+#ftip {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* 6. 경기 중 작은 미니/노트 창 (body.mini) & FM 위 오버레이 (html.overlay #ovRoot) */
+body.mini #view-mini .card,
+body.mini #view-mini .mini-sec {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--acc);
+  border-radius: var(--r);
+}
+body.mini #view-mini .mnl-tabs button.on {
+  box-shadow: inset 0 -2px 0 var(--acc);
+  color: var(--ink);
+  font-weight: 700;
+}
+html.overlay #ovRoot {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+html.overlay #ovRoot .ovf-h,
+html.overlay #ovRoot .ov-strip {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--line);
+}
+html.overlay #ovRoot .ov-st b,
+html.overlay #ovRoot .ov-tag { font-variant-numeric: tabular-nums; }
+
+/* 7. 키보드 포커스 접근성 & 경기 중 FPS 보호 (hover 전환은 경기 중 비활성) */
+header.top button:focus-visible,
+aside.side button:focus-visible,
+#v6bar button:focus-visible,
+#v6sub button:focus-visible,
+.drawer-card button:focus-visible,
+.st-box button:focus-visible,
+.yf-box button:focus-visible,
+.tw-box button:focus-visible,
+.overlay-card button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* 8. Gemini 스킨 전용 상단/라이브 스테이지 데크(#gm-stage) */
+#gm-stage {
+  margin: 0 0 12px;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--ink);
+}
+#gm-stage .gms-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+#gm-stage .gms-kicker {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--acc);
+  margin-bottom: 2px;
+}
+#gm-stage .gms-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+}
+#gm-stage .gms-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#gm-stage .gms-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#gm-stage .gms-kpi {
+  padding: 6px 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-width: 78px;
+}
+#gm-stage .gms-kpi small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+#gm-stage .gms-kpi b {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#gm-stage .gms-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#gm-stage .gms-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+#gm-stage button.gms-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html:not(.yg-live) #gm-stage button.gms-pill:hover {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, var(--soft));
+}
+#gm-stage button.gms-pill.warn {
+  border-color: var(--warn);
+}
+#gm-stage button.gms-pill.bad {
+  border-color: var(--bad);
+}
+#gm-stage button.gms-pill em {
+  font-style: normal;
+  color: var(--muted);
+}
+/* gem-in-v1: 스킨마다 다른 위쪽 판 모양은 공통 판(8) 뒤에 둬야 먹어요 */
+#gm-stage {
+  border-radius: 2px;
+  border-top: 3px solid var(--ink);
+  border-bottom: 2px solid var(--line);
+}
+#gm-stage .gms-title { font-family: Georgia, "Noto Serif KR", serif; font-size: 21px; }
