@@ -15907,7 +15907,7 @@
     var html = trTabs + '<div class="card tr-hero"><div class="tr-hero-l">' + (d.hasCrest ? '<img class="tr-crest" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') + '<div><span class="tr-kick">TROPHY ROOM</span><h2>' + esc(rooms.length > 1 && (state.trophyRoom || 0) === 0 ? '커리어 트로피룸' : (room && room.heading ? room.heading : d.club || '') + ' 트로피룸') + '</h2>'
       + '<p>' + (all.length ? (seasons.length ? '첫 우승 ' + esc(seasons[0]) + ' · 최근 우승 ' + esc(seasons[seasons.length - 1]) : '') + (bestSeason && bySeason[bestSeason].length > 1 ? ' · 최고의 시즌 ' + esc(bestSeason) + ' (' + bySeason[bestSeason].length + '관왕)' : '') : '아직 트로피가 없어요. 첫 우승을 향해!') + '</p></div></div>'
       + '<div class="tr-total"><b>' + (room ? room.total || all.length : 0) + '</b><span>트로피</span></div></div>';
-    html += '<div class="tr-stats">' + trophyTiers.map(function (t) { var n = count(t[0]); return n ? '<div class="tr-stat t-' + t[0] + '"><i>' + yic(t[3], t[2], t[1]) + '</i><b>' + n + '</b><span>' + t[1] + '</span></div>' : ''; }).join('')
+    html += '<div class="tr-stats">' + trophyTiers.map(function (t) { var n = count(t[0]); return n ? '<div class="tr-stat t-' + t[0] + '"><i>' + t[2] + '</i><b>' + n + '</b><span>' + t[1] + '</span></div>'   /* yic-v1: 컵 그림은 이 크기에서 서로 구분이 안 돼서 이모지 그대로 */ : ''; }).join('')
       + (medals.length ? '<div class="tr-stat t-medal"><i>🏅</i><b>' + medals.length + '</b><span>전설 메달</span></div>' : '')
       + (top && (top.wins || []).length > 1 ? '<div class="tr-stat t-fav">' + compPic(top.name, 'tr-pic xs') + '<b>×' + top.wins.length + '</b><span>가장 많이 든 트로피</span></div>' : '') + '</div>';
     html += modPiece('fun', 'wall', [d]);
