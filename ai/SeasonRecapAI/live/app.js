@@ -18137,12 +18137,12 @@
   // for the overlay's 순위 page (flPlace) and the desk's live table (gmRaceHtml): the other games as they stand, our row and the opponent's
   // row = their pre-match row (d.table) + this score. Rows come back sorted with pos = the projected place, base = the pre-match row.
   function liveProj(d, m, us, ts) {
-    var T0 = gmLiveTable(d); if (!T0 || !T0.length) T0 = d.table || []; if (T0.length < 4) return null;
+    var T0 = gmLiveTable(d); if (!T0 || !T0.length) T0 = (d.table || []).length ? d.table : d._tableShow || []; if (T0.length < 4) return null;   // race-cache-v1
     var mh = !!(m && m.mineHome);
     // place-pc-v1 (PC stage 112): rows without a pos take their place in the list; our row (and each row's base row) is found by
     // 'mine', then by crest id, then by a loose name
     var T = T0.filter(Boolean).map(function (r, i) { var o = {}; for (var k in r) o[k] = r[k]; if (o.pos == null || o.pos === '') o.pos = i + 1; return o; });
-    var nk = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, ''); }, BT = (d.table || []).filter(Boolean), B = {}, BL = {}, BN = {};
+    var nk = function (x) { return String(x || '').toLowerCase().replace(/[\s.'’-]+/g, ''); }, BT = ((d.table || []).length ? d.table : d._tableShow || []).filter(Boolean), B = {}, BL = {}, BN = {};
     BT.forEach(function (r, i) { var o = {}; for (var k in r) o[k] = r[k]; if (o.pos == null || o.pos === '') o.pos = i + 1; if (r.team) { B[r.team] = o; BN[nk(r.team)] = o; } if (r.logo != null && r.logo !== '') BL[r.logo] = o; });
     var baseOf = function (r) { return B[r.team] || (r.logo != null && r.logo !== '' ? BL[r.logo] : null) || BN[nk(r.team)] || null; };
     var myLogo = m && m.mineHome != null ? (mh ? m.homeLogo : m.awayLogo) : null, opLogo = m && m.mineHome != null ? (mh ? m.awayLogo : m.homeLogo) : null, myN = nk(d.club);
@@ -21543,7 +21543,7 @@
     if (!mcLeagueMatch(d, (d.liveMatch || {}).match)) { raceWhy(full, 'cup ' + (((d.liveMatch || {}).match || {}).comp || '') + ' / div ' + ((d.liveMatch || {}).division || d.division || '')); return ''; }
     // race-pc-v1 (PC stage 110 ❌, Middlesbrough 0-0 Norwich: no table at all though FM showed its live table): rows without a pos take their
     //   place in the list, and our row is found by 'mine', then by our crest id, then by our club name; an empty live table falls back to d.table
-    var lm = d.liveMatch || {}, T = gmLiveTable(d), proj = false; if (!T || !T.length) T = d.table || [];
+    var lm = d.liveMatch || {}, T = gmLiveTable(d), proj = false; if (!T || !T.length) T = (d.table || []).length ? d.table : d._tableShow || [];   /* race-cache-v1 (PC 12-11 racewhy 'rows 0 … live 0 base 0': no table at all in the match → the last saved table of this season) */
     // live-proj-v1: FM gives no live table (PC 114) → this score on top of the pre-match table, the same sum as the overlay (liveProj)
     try { var pm = lm.match; if (!(lm.table || []).length && pm && pm.hs != null && pm.hs !== '') { var us0 = +(pm.mineHome ? pm.hs : pm['as']) || 0, ts0 = +(pm.mineHome ? pm['as'] : pm.hs) || 0, PJ = liveProj(d, pm, us0, ts0); if (PJ) { T = PJ.T; proj = true; } } } catch (e) { }
     T = T.filter(Boolean).map(function (r, i) { if (r.pos != null && r.pos !== '') return r; var o = {}; for (var k in r) o[k] = r[k]; o.pos = i + 1; return o; }).sort(function (a, b) { return a.pos - b.pos; });
