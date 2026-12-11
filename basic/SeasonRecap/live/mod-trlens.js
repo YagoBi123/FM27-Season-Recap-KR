@@ -285,7 +285,7 @@
   // fam-v1 (jacob 12-11 'ㅇㅇ' to the FM코리아 'ZaZ 새로운 훈련 파일 (연구 정정 포함)' post; source = caiograco Fm-Match-Lab studies
   //   24/25/29, 12-07 corrected names, FM27 27.0–27.1, ~80k engine matches): of FM27's 8 tactical-familiarity areas 공 소유 시 형태 and
   //   압박 트랩 (Pressing Trap) matter most (~3 pts/season each, 45→85), 압박 기준선 3rd (keep it above ~40), 기회 창출 a little, the other four ≤1 pt.
-  //   Training records fade (half ≈ 3 weeks); maxing two areas and dropping the rest loses to 85+ / 40s+. Guide only: no FM write.
+  //   Training records fade (another tester: half ≈ 3 weeks); study 29: two at ~85 + four at 40s beat maxing two; even split worst. Guide only: no FM write.
   var FAM = [['공 소유 시 형태', '시즌 승점 약 +3'], ['압박 트랩', '시즌 승점 약 +3'], ['압박 기준선', '40 아래로만 안 떨어지게']];
   function famMode(d) {   // Fable 1211 #6: the server's d.phase first ('preseason' = no competitive match yet); busy week = app.js 3+ games in 8 days
     var ph = d && d.phase; if (ph === 'review') return ''; if (ph === 'preseason') return 'pre';
@@ -311,7 +311,7 @@
       + '<li>야고비는 FM의 숙련도 원그래프를 읽지 못해요. 정확한 값은 FM 전술 › 전술 효과에서 봐요.</li>'
       + '</ul><small>근거: FM코리아 \'ZaZ 새로운 훈련 파일\' 글 (12월) · caiograco의 FM27 경기 엔진 연구 (Fm-Match-Lab, 약 8만 경기, 27.0~27.1 · 가상 중위권 팀 하나, 두 가지 스타일). 27.2 경기 엔진에서는 아직 다시 확인되지 않았어요. 영역 이름은 FM 한국어판과 조금 다를 수 있어요: In Possession Shape · Pressing Trap · Line of Engagement · Chance Creation.</small></details></div>';
   }
-  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 나머지 넷은 40대가 나았음.'; }
+  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 압박 기준선·패스 스타일·빌드업·기회 창출은 40대가 나았음.'; }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
   function redraw() { var el = document.getElementById('trl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
   document.addEventListener('click', function (e) {
