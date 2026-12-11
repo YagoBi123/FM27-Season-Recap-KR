@@ -17904,16 +17904,19 @@
         var r = L[i];
         if (!r) { h += '<div class="msr2-r none"><i>' + (i + 1) + '</i><span>–</span></div>'; continue; }
         if (r[k] !== prev) { rk = i + 1; prev = r[k]; }
-        h += '<div class="msr2-r' + (r[tk] ? ' live' : '') + (rk === 1 ? ' top' : '') + '"><i>' + rk + '</i>' + faceHtml(r.id, r.n, 'msr2-f') + '<span>' + esc(lastName(r.n)) + '</span>'
-          + '<em' + (r[tk] ? '' : ' class="off"') + '>' + (r[tk] ? '+' + r[tk] : '') + '</em><b>' + r[k] + '</b></div>';
+        // lb-v1 (jacob 12-11 '보기 불편해 디자인적으로 업글좀'): one broadcast leaderboard row — rank · face · name · the number with its
+        //   Korean word (골 / 도움, ga-ko pick) and today's gain as a small chip after it (no longer a badge over the face); every row the
+        //   same ground, the leader marked by a thin accent bar only
+        h += '<div class="msr2-r lb' + (r[tk] ? ' live' : '') + (rk === 1 ? ' top' : '') + '"><i>' + rk + '</i>' + faceHtml(r.id, r.n, 'msr2-f') + '<span>' + esc(lastName(r.n)) + '</span>'
+          + '<em' + (r[tk] ? '' : ' class="off"') + ' title="오늘 경기에서">' + (r[tk] ? '+' + r[tk] + ' 오늘' : '') + '</em><b>' + r[k] + '<u>' + (k === 'g' ? '골' : '도움') + '</u></b></div>';
       }
-      return '<div class="msr2-l"><h5>' + ic + ' ' + lab + '</h5>' + h + '</div>';
+      return '<div class="msr2-l"><h5>' + lab + '</h5>' + h + '</div>';
     };
     var xiOn = false; try { xiOn = localStorage.getItem('yagobi.mc.alt') === 'xi'; } catch (e) { } if (noXi) xiOn = false;
     var xi = xiOn ? mcRateXI(d, m, mineHome) : ''; if (!xi) xiOn = false;
     var tabs = '<span class="seg msr2-t"><button type="button" data-mcalt="ga" class="' + (xiOn ? '' : 'on') + '">🥇 시즌 득점 · 도움</button><button type="button" data-mcalt="xi" class="' + (xiOn ? 'on' : '') + '">⭐ 평점 포메</button></span>';
     if (noXi) tabs = '<b class="msr2-ttl">🥇 시즌 득점 · 도움</b>';
-    return '<div class="msr2' + (xiOn ? ' xi' : '') + '"><div class="msr2-h">' + tabs + '<small>' + (xiOn ? '우리 11명 · 평점' : '이번 시즌 모든 대회 합계 · <em>+오늘</em>') + '</small></div>'
+    return '<div class="msr2' + (xiOn ? ' xi' : '') + '"><div class="msr2-h">' + tabs + '<small>' + (xiOn ? '우리 11명 · 평점' : '이번 시즌 · 모든 대회 · <em>+ 오늘 경기</em>') + '</small></div>'
       + (xiOn ? xi : '<div class="msr2-c">' + list('g', 'tg', '⚽', '득점') + list('a', 'ta', '🅰️', '도움') + '</div>') + '</div>';
   }
 

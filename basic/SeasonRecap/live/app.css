@@ -12123,3 +12123,25 @@ button.scf-s { cursor: pointer; } button.scf-s:hover { background: var(--soft); 
 .pga i.ko u, .mx-ga i.ko u, .pitch .pp .pga i.ko u { display: inline !important; width: auto !important; height: auto !important; background: none !important; border-radius: 0; text-decoration: none; font-size: max(.84em, 10.5px); font-weight: 700; margin-left: 1px; }
 .pga i.g.ko u, .mx-ga i.g.ko u { color: #9fe0b8; }
 .pga i.a.ko u, .mx-ga i.a.ko u { color: #a9cdfc; }
+/* lb-v1 (jacob 12-11 '보기 불편해 디자인적으로 업글좀'): 시즌 득점 · 도움 as one clean leaderboard. Same ground on every row, leader = thin
+   accent bar, ranks one colour, the number carries its Korean word, today's gain a chip after it (never over the face). */
+.msr2-l { grid-template-rows: 20px repeat(3, 46px); gap: 4px; }
+.msr2-l h5 { font-size: 12px; color: var(--ink); opacity: .78; letter-spacing: .02em; }
+.msr2-h small { font-size: 11.5px; color: var(--muted); }
+.msr2-r.lb { grid-template-columns: 16px 30px minmax(0, 1fr) 58px 62px; gap: 8px; height: 46px; padding: 0 10px 0 8px; background: rgba(255,255,255,.04); box-shadow: none; border-radius: 8px; }
+html[data-theme="light"] .msr2-r.lb { background: rgba(0,0,0,.04); }
+.msr2-r.lb.top { background: rgba(255,255,255,.04); box-shadow: inset 3px 0 0 var(--acc); }
+html[data-theme="light"] .msr2-r.lb.top { background: rgba(0,0,0,.04); }
+.msr2-r.lb > i, .msr2-r.lb.top > i { color: var(--muted); font-size: 12px; font-weight: 800; }
+.msr2-r.lb.top > i { color: var(--ink); }
+.msr2-r.lb .msr2-f, .msr2-r.lb .initials { width: 30px; height: 30px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.msr2-r.lb > span { font-size: 14px; font-weight: 700; }
+.msr2-r.lb > b { display: inline-flex; align-items: baseline; gap: 3px; font-size: 20px; font-weight: 900; min-width: 0; }
+.msr2-r.lb > b u { text-decoration: none; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.msr2-r.lb > em { position: static; justify-self: end; box-shadow: none; font-size: 11px; font-weight: 800; line-height: 18px; padding: 0 7px; border-radius: 999px; background: rgba(var(--uic5_16_2r, 74, 222, 128), .16); color: var(--uic5_16_2, #4ade80); white-space: nowrap; }
+.msr2-r.lb > em.off { visibility: hidden; padding: 0; }
+.msr2-r.lb > b { display: flex; justify-content: flex-end; justify-self: stretch; grid-column: -2; } .msr2-r.lb > em { grid-column: -3; } .msr2-r.lb > span:not(.initials) { grid-column: -4; }
+html[data-theme="light"] .msr2-h small em { color: #166534; }
+html[data-theme="light"] .msr2-r.lb > em { background: rgba(22, 101, 52, .12); color: #166534; }
+@container (max-width: 520px) { .msr2-r.lb { grid-template-columns: 12px 24px minmax(0, 1fr) 52px 54px; gap: 6px; padding: 0 8px 0 6px; } .msr2-r.lb .msr2-f, .msr2-r.lb .initials { width: 24px; height: 24px; } .msr2-r.lb > b { font-size: 18px; } .msr2-r.lb > em { padding: 0 5px; font-size: 10.5px; } }
+@container (max-width: 380px) { .msr2-r.lb { grid-template-columns: 22px minmax(0, 1fr) 46px 30px; } .msr2-r.lb > b u { display: none; } }
