@@ -34,9 +34,9 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   await E(() => { const X = YG.shop.__x, Z = YG.shop.__x3; Z.SEA.forEach(e => { if (!X.own(e[0], 's28')) Z.buy(e[0], 's28'); }); X.save(); X.apply(); });
   const m1 = await E(() => JSON.parse(localStorage.getItem('yagobi.sh3') || '{}'));
   ok('S5 set plaque', (m1.pl || []).indexOf('28/29') >= 0, JSON.stringify(m1.pl));
-  // S5b chant / 팬 이벤트 rows stay hidden until the match side reads them (use-ready-v1), then the API works once flipped
-  const hid = await E(async () => { document.querySelector('#ysk-shop [data-shtop="use"]').click(); await new Promise(r => setTimeout(r, 50)); const a = !document.querySelector('#ysk-shop [data-s3use="chant"]') && !document.querySelector('#ysk-shop [data-s3use="evt"]') && !!document.querySelector('#ysk-shop [data-s3use="paper"]'); const R = YG.shop.__x3.ready; R.chant = 1; R.evt = 1; YG.shop.__x.draw(); return a; });
-  ok('S5b hidden until ready', hid, String(hid));
+  // S5b 팬 이벤트 row stays hidden until the match side reads it (use-ready-v1); 응원가 shows once fcp-v1 calls fcUse('chant'), then the API works once flipped
+  const hid = await E(async () => { document.querySelector('#ysk-shop [data-shtop="use"]').click(); await new Promise(r => setTimeout(r, 50)); const a = !!document.querySelector('#ysk-shop [data-s3use="chant"]') && !document.querySelector('#ysk-shop [data-s3use="evt"]') && !!document.querySelector('#ysk-shop [data-s3use="paper"]'); const R = YG.shop.__x3.ready; R.chant = 1; R.evt = 1; YG.shop.__x.draw(); return a; });
+  ok('S5b chant shown, evt hidden until ready', hid, String(hid));
   // S6 one-use queue + fcHas/fcUse (once per match, idempotent in the same match)
   const u = await E(() => { const X = YG.shop.__x, s = X.shop(), sp0 = s.spent, e0 = s.earned; document.querySelector('#ysk-shop [data-shtop="use"]').click(); document.querySelector('#ysk-shop [data-s3use="chant"]').click();
     const sp1 = s.spent; const h1 = YG.fcHas('chant', 'm1'), u1 = YG.fcUse('chant', 'm1'), u2 = YG.fcUse('chant', 'm1'), u3 = YG.fcUse('chant', 'm2'), h2 = YG.fcHas('chant', 'm2');
