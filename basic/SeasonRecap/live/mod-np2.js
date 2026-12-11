@@ -36,7 +36,7 @@
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
       + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
-      + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:300px;min-height:0;background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
+      + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:360px;min-height:0;flex-wrap:nowrap;white-space:nowrap;/* ai-bar-one-v1: one line, never drops onto the tab row */background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
       + '.np2-tools .aip-bar .aip-st{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;color:var(--uin15, #4a4134)}'
       + '.np2-tools .aip-bar .aip-st.none{display:none}.np2-tools .aip-bar .aip-go{padding:3px 9px;font-size:12px;border-radius:999px;white-space:nowrap}'
       + '.np2-pick{display:flex;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--uin33, #cfc4ab);background:rgba(255,255,255,.55)}'

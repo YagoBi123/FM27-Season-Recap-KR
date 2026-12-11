@@ -9290,7 +9290,7 @@
   function aiPaperPages(d, mast) {   // club6-v1: under 6 the AI match report, preview, chant and column are pages of the paper (no side cards)
     if (!v6On() || !aiOn(d)) return [];
     var out = [], a = d.ai || {}, last = (d.recent || [])[0], next = (d.next || [])[0];
-    var lm = a.lastMatch && last && sameTeam(a.lastMatch.about, last.opp) ? a.lastMatch : null, nm = a.nextMatch && next && sameTeam(a.nextMatch.about, next.opp) ? a.nextMatch : null;
+    var lm = aiFor(d, 'last'), nm = aiFor(d, 'next');
     // ai-empty-v1 (jacob 12-11 '?' — the page held only the masthead and a 응원가): AI's pieces were about an older match, so both were
     //   dropped. Now the page says the new article is on its way and still shows the last one it has, named as 지난 기사
     var wait = !lm && !nm ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ↻ 다시를 눌러 주세요.</p></div>'
@@ -15164,11 +15164,24 @@
     return '<div class="ai-piece"><span>' + kicker + (p.about ? ' · ' + (state.data ? teamLogo(state.data, p.about, 'tlogo in') : '') + esc(p.about) : '') + '</span><b>' + esc(p.title || '') + '</b><p>' + esc(p.text || '') + '</p>' + (p.player ? '<em>⭐ ' + esc(p.player) + '</em>' : '') + '</div>';
   }
   function sameTeam(a, b) { a = (a || '').replace(/\s+/g, ''); b = (b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); }
+  // ai-match-v1 (jacob 12-11 'AI 글쓰기해도 응원가밖에 안 나와'): the AI names the opponent its own way ('Millwall', '밀월 FC') while FM's
+  //   list says '밀월', so the finished article was thrown away as "about another match". Now a piece counts when the names match
+  //   OR the edition was written after that match (in-game date), and is not about the match before it.
+  function aiDay(x) { var m = String(x || '').match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
+  function aiFor(d, kind) {
+    var a = (d && d.ai) || {}, p = kind === 'next' ? a.nextMatch : a.lastMatch; if (!p || !(p.text || p.title)) return null;
+    var g = kind === 'next' ? (d.next || [])[0] : (d.recent || [])[0]; if (!g) return null;
+    if (sameTeam(p.about, g.opp) || sameTeam(String(p.about || '').toLowerCase(), String(g.opp || '').toLowerCase())) return p;
+    var w = aiDay(a.writtenAt), last = (d.recent || [])[0], prev = kind === 'next' ? last : (d.recent || [])[1], ld = last ? String(last.date || '').slice(0, 10) : '';
+    if (!w || !ld || w < ld) return null;
+    if (prev && p.about && sameTeam(p.about, prev.opp)) return null;
+    return p;
+  }
   function aiNewsCard(d) {
     if (!aiOn(d)) return '';
     var a = d.ai, last = (d.recent || [])[0], next = (d.next || [])[0];
-    var lm = a.lastMatch && last && sameTeam(a.lastMatch.about, last.opp) ? a.lastMatch : null;
-    var nm = a.nextMatch && next && sameTeam(a.nextMatch.about, next.opp) ? a.nextMatch : null;
+    var lm = aiFor(d, 'last');
+    var nm = aiFor(d, 'next');
     if (!lm && !nm && !a.chant) return '';
     return '<div class="card ainews"><h3>AI 매치 리포트<small>' + esc(a.engine || 'AI') + '</small></h3>' + aiPieceHtml(lm, '📰 경기 기사') + aiPieceHtml(nm, '🔭 다음 경기 프리뷰')
       + (a.chant ? '<div class="ai-chant"><span>🎶 응원가</span><p>' + esc(a.chant).replace(/\n/g, '<br>') + '</p></div>' : '') + '</div>';
@@ -15176,7 +15189,7 @@
   function aiPreviewNote(d) {
     if (!aiOn(d) || !d.ai.nextMatch) return '';
     var next = (d.next || [])[0];
-    if (!next || !sameTeam(d.ai.nextMatch.about, next.opp)) return '';
+    if (!next || !aiFor(d, 'next')) return '';
     return '<div class="card ainote"><span class="ai-badge sm">AI</span><div><b>' + esc(d.ai.nextMatch.title || '프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text || '') + '</p></div></div>';
   }
   function aiInterviewCard(d) {
@@ -25257,7 +25270,7 @@
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
-  window.YG.data = function () { return state.data; }; window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
+  window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } };   // ai-match-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)

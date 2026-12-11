@@ -395,7 +395,7 @@
       + (oi && (oi.strong.length || oi.weak.length) ? '<div class="np3-sw">' + oi.strong.slice(0, 2).map(function (x) { return '<p class="s"><i>강점</i>' + esc(x) + '</p>'; }).join('') + oi.weak.slice(0, 2).map(function (x) { return '<p class="k"><i>약점</i>' + esc(x) + '</p>'; }).join('') + '</div>' : '')
       + (tips.length ? '<p class="np3-tip">' + esc(tips[0][1]) + '</p>' : ''));
     var CMP = box3('우리 vs ' + g.opp, '이번 시즌 리그', (cmpBars(P.me, op, g.home) || '<p class="np3-dim">두 팀 모두 리그 기록이 있어야 비교돼요.</p>')
-      + (d.ai && d.ai.nextMatch && d.ai.nextMatch.text && (!d.ai.nextMatch.about || d.ai.nextMatch.about === g.opp) ? '<div class="np-aipv"><span class="ai-badge sm">AI</span><b>' + esc(d.ai.nextMatch.title || 'AI 프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text) + '</p></div>' : ''));
+      + (d.ai && d.ai.nextMatch && d.ai.nextMatch.text && (!d.ai.nextMatch.about || d.ai.nextMatch.about === g.opp || (Y.aiFor && Y.aiFor(d, 'next') && ((d.next || [])[0] || {}).opp === g.opp)) ? '<div class="np-aipv"><span class="ai-badge sm">AI</span><b>' + esc(d.ai.nextMatch.title || 'AI 프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text) + '</p></div>' : ''));
     var AIP = ''; try { AIP = Y.mods.ai && Y.mods.ai.preview ? Y.mods.ai.preview(d, g, P) : ''; } catch (e) { AIP = ''; }
     var meets = meetAll(d, g), mw = meets.filter(function (m) { return m.res === 'w'; }).length, md = meets.filter(function (m) { return m.res === 'd'; }).length, ml = meets.filter(function (m) { return m.res === 'l'; }).length;
     var wdl = function (w, dd, l, note) { return '<div class="np3-wdl"><span class="w"><b>' + w + '</b>승</span><span class="d"><b>' + dd + '</b>무</span><span class="l"><b>' + l + '</b>패</span>' + (note ? '<em>' + note + '</em>' : '') + '</div>'; };
