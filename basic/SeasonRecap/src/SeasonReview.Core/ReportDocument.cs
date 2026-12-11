@@ -24,6 +24,8 @@ namespace SeasonReview
         /// <summary>Figures for the shareable career card; null before a career has a recorded season.</summary>
         public CareerCard CareerShare;
         public readonly List<(string Label, string Value)> Tiles = new();
+        /// <summary>tile-vs-v1: one small "vs last season" line per tile (same order as Tiles; empty when none); ▲ better, ▼ worse anywhere in it.</summary>
+        public readonly List<string> TileNotes = new();
         /// <summary>Big buttons on the cover to the most fun pages (season wrapped, MVP pack).</summary>
         public readonly List<CoverSpot> Spotlight = new();
         public readonly List<ReportSection> Sections = new();

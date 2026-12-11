@@ -24,6 +24,7 @@ namespace SeasonReview
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>
         public string Message;
         public readonly List<(string Label, string Value)> Tiles = new();
+        public readonly List<string> TileNotes = new();
         public readonly List<PanelTab> Tabs = new();
 
         /// <summary>recap-join-v1: the part of the page that shows a section (its rows only), or null.</summary>
@@ -177,6 +178,7 @@ namespace SeasonReview
                 Close = strings.Get("panel.close"),
             };
             model.Tiles.AddRange(doc.Tiles);
+            model.TileNotes.AddRange(doc.TileNotes);
 
             foreach (var section in doc.Pages)
             {

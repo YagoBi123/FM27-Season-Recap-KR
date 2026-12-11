@@ -65,5 +65,16 @@ namespace SeasonReview.Tests
             foreach (var k in new[] { "outlook.need", "outlook.need.verdict", "outlook.need.why", "outlook.need.red", "outlook.need.yellow", "outlook.need.green", "outlook.need.none", "outlook.need.thin", "outlook.need.contract", "outlook.need.old", "outlook.need.note" })
                 Assert.False(string.IsNullOrWhiteSpace(ko.Get(k)) || ko.Get(k) == k, k);
         }
+
+        [Fact]
+        public void MatchFoldStringsExist()
+        {
+            foreach (var lang in new[] { "ko", "en", "tr" })
+            {
+                var s = TestData.Load(lang);
+                foreach (var k in new[] { "panel.queued.summary", "panel.queued.hint.summary" })
+                    Assert.False(string.IsNullOrWhiteSpace(s.Get(k)) || s.Get(k) == k, lang + " " + k);
+            }
+        }
     }
 }

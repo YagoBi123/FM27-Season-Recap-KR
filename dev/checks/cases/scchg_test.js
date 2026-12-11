@@ -1,6 +1,6 @@
 // 🔄 후보 변화 알림 (sc-chg-v1) + ✈️ 임대 영입 (loan-in-v1), jacob 12-12 업그레이드 찾기 ①②. Same Bradford fixture as scup_test.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
-const LIVE = process.argv[2], PORT = +(process.argv[3] || 27351), SHOTS = process.argv[4] || '';
+const LIVE = process.argv[2], SHOTS = process.argv[3] || '', PORT = +(process.env.PORT || 27351);   // usage: node scchg_test.js <live> [shotdir]
 const RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'scchg-')); const SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const BASEF = path.resolve(__dirname, '../../livetest/live_desk8_bfd.json'); const BASE = JSON.parse(fs.readFileSync(BASEF, 'utf8'));
 const AK = ['Pace', 'Acceleration', 'Stamina', 'WorkRate', 'Finishing', 'Composure', 'OffTheBall', 'Movement', 'FirstTouch', 'Technique', 'Dribbling', 'Heading', 'JumpingReach', 'Strength', 'Anticipation', 'Decisions', 'Passing', 'Vision', 'Teamwork', 'Bravery', 'Balance', 'Agility', 'Concentration', 'Determination', 'Flair', 'LongShots', 'Crossing', 'Marking', 'Tackling', 'Positioning'];
