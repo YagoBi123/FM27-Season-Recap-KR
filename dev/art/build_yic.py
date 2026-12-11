@@ -9,7 +9,7 @@ import base64, io, os
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(R, 'dev', 'art', 'yic-src')
-G1 = 'goal og pen penmiss assist yellow red y2 sub var vardis offside post save cs mom mo5 mo4 mo3 mo2 mo1 fit hot cold'.split()
+G1 = 'goal og pen penmiss assist yellow red y2 sub var vardis offside post save cs mom mo5 mo4 mo3 mo2 mo1 fit hot cold inj hat'.split()
 G2 = 'cup cupeu cupfa shield super boot glove rival hof swin sdraw sloss sbreak sexcl soff sderby supset mic'.split()
 G3 = 'k-win k-draw k-loss k-goal k-master k-peak k-sign k-derby k-wall k-star k-cap k-warn k-red k-ygb p-hot p-race p-rel p-var p-xi p-ten p-flop p-unb p-crisis p-champ p-up p-final p-dead p-free'.split()
 BIG = {'swin', 'sdraw', 'sloss', 'sbreak', 'sexcl', 'soff', 'sderby', 'supset'}

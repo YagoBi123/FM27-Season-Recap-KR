@@ -201,7 +201,8 @@
     switch (e.kind) {
       case 'debut': ic = '🏠'; cls = 'i'; t = esc(d.club) + ' 데뷔'; break;
       case 'fgoal': ic = '⚽'; cls = 'g'; t = '클럽 첫 골'; break;
-      case 'hat': ic = '🎩'; cls = 'g'; t = +e.val > 3 ? e.val + '골 폭발' : '해트트릭'; break;
+      case 'hat': ic = Y.yic ? Y.yic('hat', '🎩', '해트트릭') : '🎩';   // yic-v2: jacob's own hat-trick icon (12-11)
+      cls = 'g'; t = +e.val > 3 ? e.val + '골 폭발' : '해트트릭'; break;
       case 'brace': ic = '⚽'; cls = 'g'; t = '멀티골'; break;
       case 'ast3': ic = '🎯'; cls = 'a'; t = '도움 ' + e.val + '개'; break;
       case 'r9': ic = '🌟'; cls = 'a'; t = '평점 ' + num(+e.val, 1) + ' 인생 경기'; break;
