@@ -19935,6 +19935,27 @@
       var f = +g.aggF, a = +g.aggA, out = f < a || (f === a && !!g.penLoss), thru = f > a || (f === a && !!g.penWin);
       return { f: f, a: a, out: out, thru: thru, agg: '합계 ' + f + '-' + a, txt: '합계 ' + f + '-' + a + (f === a && (g.penWin || g.penLoss) ? ' · 승부차기 ' + (g.penWin ? '승' : '패') : '') }; } catch (e) { return null; }
   }
+  // cup-agg-v1 (jacob 12-12 업그레이드 찾기 ④, Fable pick 5): during a cup 2nd leg one line under the scoreboard — 합계 + 1차전 + 지금대로면.
+  // The DLL marks the fixture (next[].leg2 from FM's IsSecondLeg); the 1st leg is this season's last meeting with that opponent in that cup.
+  // Cheap: a few array scans, cached per date|score.
+  function cupAggOf(d, m) {
+    try { if (held('cup-agg') || !d || !m) return null;
+      var day = String(m.date || d.gameDate || '').slice(0, 10), key = day + '|' + m.hs + '|' + m['as'] + '|' + (d.version || ''), C = state.cupAggC;
+      if (C && C.k === key) return C.v;
+      var v = null, mine = m.mineHome != null ? !!m.mineHome : cleanName(m.home || '') === cleanName(d.club || ''), opp = cleanName(mine ? m.away : m.home);
+      var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day && cleanName(g.opp || '') === opp; })[0];
+      if (nx) {
+        var first = (d.recent || []).filter(function (r) { return r && r.gf != null && r.ga != null && String(r.date || '').slice(0, 10) < day && r.comp === nx.comp && cleanName(r.opp || '') === opp; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+        if (!first && nx.meetings && nx.meetings.length) { var mt = nx.meetings.filter(function (x) { return x && x.gf != null && String(x.date || '').slice(0, 10) < day; }).pop(); if (mt) first = { gf: mt.gf, ga: mt.ga }; }
+        if (first) {
+          var us = +(mine ? m.hs : m['as']) || 0, them = +(mine ? m['as'] : m.hs) || 0, f = first.gf + us, a = first.ga + them;
+          v = { f: f, a: a, cls: f > a ? 'thru' : f < a ? 'out' : 'lvl', txt: '합계 ' + f + '-' + a + ' · 1차전 ' + first.gf + '-' + first.ga + ' · ' + (f > a ? '지금대로면 진출' : f < a ? '지금대로면 탈락 · ' + (a - f) + '골이면 동점' : '합계 동점') };
+        }
+      }
+      state.cupAggC = { k: key, v: v }; return v;
+    } catch (e) { return null; }
+  }
+  function cupAggLine(d, m, live) { var t = live ? cupAggOf(d, m) : null; return t ? '<div class="cup-agg ' + t.cls + '">🧮 ' + esc(t.txt) + '</div>' : ''; }
   function tieSay(t, sc) { return t.out ? sc + ', ' + t.txt + '로 탈락했어요. 아쉽지만 여기까지예요. 이제 리그에 집중해요.' : sc + ', ' + t.txt + '로 다음 라운드 진출이에요! 잘 해냈어요.'; }
   function tieTag(d, g, small, pkShown) { var t = tieOf(d, g); if (!t) return ''; return '<span class="tie-tag' + (t.out ? ' out' : t.thru ? ' thru' : '') + '"' + (small ? ' style="font-size:11px"' : '') + '>' + esc(pkShown ? t.agg : t.txt) + (t.out ? ' · 탈락' : t.thru ? ' · 진출' : '') + '</span>'; }
   // post-ctx-v1 (브라이튼 첼시 3-4 · 마더웰 탈락: every loss got '졌지만 괜찮아 다음엔 꼭 이기자'): one sentence for how it was lost or won
@@ -22240,11 +22261,11 @@
         nW = 0; hasW = false; dW = ''; if (!dX) dX = xgLine;
       }
       var dSrc = '<div class="dk-src" hidden><div class="dk-srcl">' + dFlow + '</div><div class="dk-srcr">' + (hasW ? xgLine + dW : (dX ? '<div class="dk-xgr' + (nW ? ' sm' : '') + '">' + dX + '</div>' : '') + (wSlot ? '' : dW)) + '</div></div>';
-      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
+      return '<div class="card mtc-live full sbx-cofull mtc-dk">' + mcScore(m, true, cupAggLine(state.data, m, true) + (coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev) + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
         + dSrc + '<div class="mtc-desk' + (dD ? '' : ' nochat') + (gridOn ? ' mcl-grid' : mcLay() === 'pitch' ? ' mcl-pitch' : '') + '">' + (dA ? '<div class="dk-col dk-a">' + dA + '</div>' : '') + '<div class="dk-col dk-b">' + dB + '</div><div class="dk-col dk-c">' + dCm + '</div><div class="dk-col dk-d">' + dD + '</div></div>' + (hts ? '</details>' : '') + '</div>';
     }
     // v5.18.2 (jacob "스코어보드 풀로, 비서 말을 거기에 깔끔하게"): the board runs full width and the 비서 speaks on a strip inside it.
-    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, full && coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : '', L.ev)
+    return '<div class="card mtc-live' + (full ? ' full sbx-cofull' : '') + '">' + mcScore(m, true, cupAggLine(state.data, m, true) + (full && coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coNew ? ' pulse' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), L.ev)
       + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
       + (function () { var xg = ''; try { xg = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } return '<div class="mtc-flowrow' + (xg ? ' two z5' : ' one') + (slot ? ' has-slot' : '') + '"><div><h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true) + '</div>' + (xg ? '<div>' + xg + '</div>' : '') + (function () { var z = '', c = '', g = ''; try { flCss(); z = mcZone(m, L.pts, mineHome); } catch (e) { z = ''; } try { c = mcBigCh(m, L.pts, mineHome); } catch (e) { c = ''; } if (!c && pMom && v6On()) { c = '<div class="ypt-alt ypt-up">' + pMom + '</div>'; pMomUp = true; }   /* bc-only-v1: 시즌 득점 · 도움 takes the empty 큰 기회 place, 경기 기록 gets the whole middle */ try { g = mcIsFT(m) ? mcFtCard(d, m, mineHome, L.ev) : ''; } catch (e) { g = ''; } if (!g) try { g = mcMomentum(m, L.pts, mineHome); } catch (e) { g = ''; } return (z ? '<div>' + z + '</div>' : '') + (c ? '<div>' + c + '</div>' : '') + (g ? '<div>' + g + '</div>' : ''); })() + slot + '</div>'; })()
       + (function () { var gmRace = '';   /* 12-05 구조 점검: '이대로 끝나면' 순위가 실험 전술 버튼들 밑에 묻혀 있었다 → 경기 기록 · TOP3 바로 아래 */ try { gmRace = full ? gmRaceHtml(d) : ''; } catch (e) { gmRace = ''; } var cS = '<div class="mtc-col mtc-c-stats">' + (pMom && !pMomUp ? '<div class="ypt-altrow"><div class="ypt-alt-st"><h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + '</div><div class="ypt-alt">' + pMom + '</div></div>' + gmRace + slotTop : (pOff ? '' : full && !isMini ? '<div class="ypt-slot" data-ypt-inline></div>' : '') + slotTop + '<h4>📊 경기 기록</h4>' + mcBars(m, mineHome) + gmRace) + (full ? '' : mcWatch(m, mineHome, 'opp')) + '<h4 class="mtc-subh"><span>⏱ 경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>' + (full ? gmScoresHtml(d) : '') + '</div>';
@@ -25676,6 +25697,7 @@
   }
   try { new MutationObserver(function (L) { L.forEach(function (r) { [].forEach.call(r.addedNodes || [], pfApply); }); }).observe(document.body, { childList: true }); } catch (e) { }
   window.addEventListener('resize', function () { [].forEach.call(document.querySelectorAll('.pf-on > .pf'), function (b) { if (b.classList.contains('pf-fix')) { var w = b.getBoundingClientRect().width, cap = w >= 900 ? 860 : 720; b.style.height = Math.min(cap, window.innerHeight - 40) + 'px'; } var tr = String(b.style.translate || '0px 0px').split(/\s+/); pfClamp(b, parseFloat(tr[0]) || 0, parseFloat(tr[1]) || 0); }); });
+  try { window.YG.cupAggOf = cupAggOf; } catch (e) { }   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens

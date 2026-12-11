@@ -746,6 +746,7 @@ namespace SeasonReview
                             Date = Date(f.Get("FixtureDate")), Competition = competition, League = league, PlayOff = playOff,
                             Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome,
                             Stage = StageText(f.Get("StageName"), competition),
+                            SecondLeg = Bool(f.Get("IsSecondLeg")),   // cup-agg-v1: in-match aggregate line
                         });
                     if (league) data.LeagueFixturesRemaining++;
                     else if (playOff) data.PlayOffFixturesRemaining++;
