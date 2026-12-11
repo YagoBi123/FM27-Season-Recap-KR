@@ -104,14 +104,14 @@ namespace SeasonReview
 /* motta-v1: cover notice strip, trophy row, compact spotlight, season flow, wide-screen page list */
 .notice.strip { margin:0 0 12px; padding:8px 14px; border-radius:8px; font-size:14px; }
 .trow { display:flex; flex-wrap:wrap; gap:14px; margin:12px 0 4px; }
-.trow-set { flex:0 1 auto; min-width:0; padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
-.trow-set h3 { margin:0 0 10px; font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.04em; }
+.trow-set { flex:1 1 100%; display:flex; align-items:center; flex-wrap:wrap; gap:10px 22px; min-width:0; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.trow-set h3 { flex:0 0 auto; margin:0; font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.04em; }
 .trow-set ul { display:flex; flex-wrap:wrap; gap:16px; margin:0; padding:0; list-style:none; }
-.trow-set li { display:flex; flex-direction:column; align-items:center; gap:6px; width:112px; text-align:center; font-size:13px; }
+.trow-set li { display:flex; align-items:center; gap:10px; font-size:13.5px; }
 .trow-set li > span { display:flex; flex-direction:column; gap:2px; color:var(--ink); font-weight:700; line-height:1.3; }
 .trow-set li small { color:var(--muted); font-weight:600; font-size:12px; }
-.trow-set .trophy-display { --trophy-height:72px; width:64px; }
-.trow-cup { width:46px; height:54px; fill:var(--gold); }
+.trow-set .trophy-display { --trophy-height:56px; width:48px; }
+.trow-cup { width:38px; height:44px; fill:var(--gold); }
 .trow-set.miss .trophy-display, .trow-set.miss .trow-cup { filter:grayscale(1) brightness(.45); opacity:.55; }
 .trow-set.miss .trow-cup { fill:var(--muted); }
 .spotlight.compact { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 4px; }
@@ -125,10 +125,11 @@ namespace SeasonReview
 .flow-chips { display:flex; flex-wrap:wrap; gap:5px; }
 .flow-sum { color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .flow-chip { position:relative; min-width:46px; height:30px; padding:0 8px; border:0; border-radius:6px; font:700 12.5px/30px inherit; font-family:inherit; color:#fff; cursor:pointer; font-variant-numeric:tabular-nums; }
-.flow-chip.w { background:#2f9e5f; } .flow-chip.d { background:#6d727a; } .flow-chip.l { background:#c44a40; }
-.flow-chip.auto { outline:2px solid var(--gold); outline-offset:1px; }
+.flow-chip.w { background:#258550; } .flow-chip.d { background:#6d727a; } .flow-chip.l { background:#c44a40; }
+.flow-chip.auto { outline:2px solid #f2b134; outline-offset:1px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35); }   /* fixed gold on every look (Fable FIX-1) */
 .flow-chip.picked { box-shadow:0 0 0 3px #5fd0ff; }
-.flow-chip i { position:absolute; top:-7px; right:-4px; font-style:normal; font-size:9.5px; line-height:13px; padding:0 4px; border-radius:6px; background:var(--panel); color:var(--ink); border:1px solid var(--line); }
+.flow-chip.auto.picked { box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 0 0 5px #5fd0ff; }
+.flow-chip i { position:absolute; top:-8px; right:-4px; font-style:normal; font-size:11px; line-height:14px; padding:0 4px; border-radius:6px; background:var(--panel); color:var(--ink); border:1px solid var(--line); }
 .flow-chip:hover { filter:brightness(1.12); }
 .flow-pick[hidden], .flow-pick-card[hidden], .flow-pick-empty[hidden] { display:none !important; }
 .flow-pick { margin-top:12px; padding:12px 14px; border:1px dashed var(--line); border-radius:10px; }
@@ -137,6 +138,9 @@ namespace SeasonReview
 .flow-pick-card { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 12px; }
 .flow-pick-card .fp-score { font-size:26px; } .flow-pick-card .fp-opp { font-weight:700; font-size:16px; } .flow-pick-card .fp-meta { color:var(--muted); }
 .fp-clear { margin-left:auto; border:1px solid var(--line); background:transparent; color:var(--muted); border-radius:6px; padding:3px 10px; cursor:pointer; font:inherit; font-size:12px; }
+html[data-theme=paper] .rail-g, html[data-theme=paper] .rail a i { color:#555; opacity:1; }
+.page-summary .facts>div { grid-template-columns:minmax(120px,max-content) minmax(0,1fr); }
+.page-summary .facts dd { text-align:left; }
 .bigm-card.goals { background:linear-gradient(135deg,rgba(var(--acc-rgb),.18),var(--panel) 60%); } .bigm-card.goals .bigm-label { color:var(--gold); }
 .rail { display:none; }
 @media (min-width:1560px) {

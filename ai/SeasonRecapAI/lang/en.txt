@@ -1271,7 +1271,7 @@ mgr.average = Career average rating
 mgr.note = Only seasons reviewed with this plugin are counted.
 mgr.note.first = First reviewed season: the career record starts here.
 
-panel.past = Past seasons
+panel.past = Past reviews
 panel.past.folder = Open report folder
 season.menu = Season reviews
 panel.past.opened = Opened
@@ -1988,7 +1988,7 @@ cover.trophy.chasing = Still chasing
 flow.title = Season flow
 flow.legend = One chip per game: green win · grey draw · red loss. A gold ring marks the big-match cards above; 'Cup' marks cup games.
 flow.pick.title = My match of the season
-flow.pick.hint = Click a game in the season flow to keep it here.
+flow.pick.hint = Click a game in the season flow: it gets a blue ring and stays here.
 flow.pick.clear = Clear
 flow.cup = Cup
 flow.month = {games} · {points}

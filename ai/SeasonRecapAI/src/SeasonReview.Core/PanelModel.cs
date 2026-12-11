@@ -534,14 +534,14 @@ namespace SeasonReview
                     foreach (var month in flow.Months)
                     {
                         var cells = new List<string> { Clean(month.Month) };
-                        var tones = new System.Text.StringBuilder("-");
+                        var tones = new System.Text.StringBuilder("_");
                         foreach (var game in month.Games)
                         {
                             cells.Add(Clean(game.Cup ? game.Score + " " + flow.CupMark : game.Score));
                             tones.Append(game.Auto ? char.ToLowerInvariant(game.Outcome) : game.Outcome);
                         }
                         cells.Add(Clean(month.Summary));
-                        tones.Append('-');
+                        tones.Append('_');
                         rows.Add(new PanelRow { Kind = PanelRowKind.Squares, Cells = cells.ToArray(), Tones = tones.ToString() });
                     }
                     rows.Add(Single(PanelRowKind.Note, flow.Legend));

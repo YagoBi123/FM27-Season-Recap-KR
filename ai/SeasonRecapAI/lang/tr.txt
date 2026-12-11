@@ -1363,7 +1363,7 @@ mgr.average = Career average rating
 mgr.note = Only seasons reviewed with this plugin are counted.
 mgr.note.first = First reviewed season: the career record starts here.
 
-panel.past = Geçmiş sezonlar
+panel.past = Geçmiş özetler
 panel.past.folder = Rapor klasörünü aç
 season.menu = Season reviews
 panel.past.opened = Açıldı
@@ -2080,7 +2080,7 @@ cover.trophy.chasing = Hâlâ peşinde
 flow.title = Sezon akışı
 flow.legend = Her kare bir maç: yeşil galibiyet · gri beraberlik · kırmızı yenilgi. Altın çerçeve yukarıdaki büyük maç kartları; 'Kupa' kupa maçı.
 flow.pick.title = Sezonun maçı (benim seçimim)
-flow.pick.hint = Sezon akışında bir maça tıklayın, burada kalır.
+flow.pick.hint = Sezon akışında bir maça tıklayın: mavi çerçeve alır ve burada kalır.
 flow.pick.clear = Temizle
 flow.cup = Kupa
 flow.month = {games} · {points}
