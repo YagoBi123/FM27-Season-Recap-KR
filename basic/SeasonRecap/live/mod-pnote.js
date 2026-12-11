@@ -507,9 +507,14 @@
     if (mode === 'feed') return null;
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     var c = ctxOf(d, m, mh, min), k = null, kind = 'rand';
+    // dp-v1 (jacob 12-11 card ③ '큰 것만 상단 창'): a big 후원 in the fan chat (mod-fanchat writes 'yagobi.fcbig', twice a match at most) gets one
+    // card here, after any goal · sub · card waiting for its own card; it is never older than 45 s
+    var fb = null; try { fb = H.loadJson('yagobi.fcbig', null); } catch (e) { fb = null; }
+    var dc = fb && fb.at && now - fb.at < 45000 && !S.shown['fcbig:' + fb.at] ? fb : null;
     BMODE = 1; try {
       if (mode === 'sit') { var ready = S.q.filter(function (e) { return now - e.at >= 15000; }); if (ready.length) { var ev = ready[0]; S.q.splice(S.q.indexOf(ev), 1); k = choose(c, now, ev); kind = 'sit'; } }
-      else k = choose(c, now, null);
+      else if (!dc) k = choose(c, now, null);   /* a waiting big 후원 takes this slot without using up another card */
+      if (dc && !k) { S.shown['fcbig:' + dc.at] = 1; k = { _id: 'fcbig', tag: '🪙 큰 후원', t: esc(String(dc.n || '')), l1: '"' + esc(String(dc.t || '')) + '"', l2: '팬 채팅 · 오늘 ' + (dc.k || 1) + '번째 큰 후원' }; kind = 'sit'; }
     } catch (e) { k = null; } BMODE = 0;
     if (!k) return null;
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
