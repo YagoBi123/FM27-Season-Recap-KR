@@ -12182,3 +12182,5 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .np-arrive:hover { border-color: var(--acc); }
 .np-arrive u { font-size: 12px; font-weight: 700; color: var(--muted); text-underline-offset: 3px; } .np-arrive u:hover { color: var(--ink); } /* ps-one-v1 */
 @keyframes npArr { from { transform: translateY(12px); opacity: 0; } }
+/* co-quiet-v1: the 비서 tab counts new lines on the live 매치센터 instead of a pop-up (no animation) */
+.dk-ltab .dk-new { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--uic3_17_1, #f2c94c); color: #1a1405; font-size: 11px; font-style: normal; font-weight: 900; line-height: 16px; text-align: center; vertical-align: 1px; }

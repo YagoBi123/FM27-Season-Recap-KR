@@ -17,13 +17,18 @@ const U = 'http://127.0.0.1:' + PORT;
   await pg.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
   try { await pg.waitForSelector('.mtc-desk .dk-d', { timeout: 30000 }); } catch (e) { }
   await sleep(6000);
-  const st = () => pg.evaluate(() => { const c = document.querySelector('.mtc-desk .dk-d'); if (!c) return { none: 1 }; const on = c.querySelector('.dk-ltab button.on'); return { tabs: [].map.call(c.querySelectorAll('.dk-ltab button'), x => x.textContent), on: on ? on.getAttribute('data-lcol2') : '', tbl: !c.querySelector('.dk-oth') && !!c.querySelector('.dk-tbl:not(.dk-colog)'), oth: !!c.querySelector('.dk-oth'), co: !!c.querySelector('.dk-colog'), chat: !!c.querySelector('[data-fc]'), coN: c.querySelectorAll('.dk-co').length }; });
+  const st = () => pg.evaluate(() => { const c = document.querySelector('.mtc-desk .dk-d'); if (!c) return { none: 1 }; const on = c.querySelector('.dk-ltab button.on'); return { tabs: [].map.call(c.querySelectorAll('.dk-ltab button'), x => x.firstChild ? x.firstChild.textContent : ''), on: on ? on.getAttribute('data-lcol2') : '', tbl: !c.querySelector('.dk-oth') && !!c.querySelector('.dk-tbl:not(.dk-colog)'), oth: !!c.querySelector('.dk-oth'), co: !!c.querySelector('.dk-colog'), chat: !!c.querySelector('[data-fc]'), coN: c.querySelectorAll('.dk-co').length }; });
   let s = await st();
   ok('A1', !s.none && s.on === 'table' && s.tbl && !s.chat, '경기 화면 위 채팅 켜짐(기본) → 순위표 ' + JSON.stringify(s));
   ok('A2', s.tabs && s.tabs.indexOf('비서') >= 0 && s.tabs.indexOf('채팅') >= 0, '탭: ' + (s.tabs || []).join(' · '));
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'cs-table.png') });
   const click = async k => { await pg.evaluate(k => { const x = document.querySelector('.mtc-desk .dk-d [data-lcol2="' + k + '"]'); if (x) x.click(); }, k); await sleep(1500); return st(); };
-  s = await click('co'); ok('B1', s.on === 'co' && s.co && !s.chat, '비서 탭 ' + JSON.stringify(s));
+  // co-quiet-v1 (jacob 12-11 '비서 말할 때마다 오른쪽 밑에 팝업 올라오자마자 없어진다'): on the live desk no 비서 pop-up, the 비서 tab counts instead
+  await pg.evaluate(() => { window.__coT = 0; new MutationObserver(ms => ms.forEach(m => [].forEach.call(m.addedNodes, n => { if (n.classList && n.classList.contains('co-toast')) window.__coT++; }))).observe(document.body, { childList: true, subtree: true }); });
+  await sleep(14000); const Q = await pg.evaluate(() => { const t = document.querySelector('.mtc-desk .dk-d [data-lcol2="co"] .dk-new'); return { toasts: window.__coT, badge: t ? +t.textContent : 0, log: (JSON.parse(sessionStorage.getItem('yagobi.colog') || '{}').l || []).length }; });
+  ok('Q1', Q.toasts === 0 && Q.badge >= 1, '매치센터에선 비서 팝업 없음, 비서 탭에 새 말 수 ' + JSON.stringify(Q));
+  if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'cs-badge.png') });
+  s = await click('co'); ok('B1', s.on === 'co' && s.co && !s.chat && !(await pg.evaluate(() => !!document.querySelector('.mtc-desk .dk-d [data-lcol2="co"] .dk-new'))), '비서 탭 ' + JSON.stringify(s));
   await sleep(12000); s = await st(); ok('B2', s.coN >= 1, '비서 말이 쌓임: ' + s.coN + '줄');
   if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'cs-co.png') });
   if ((s.tabs || []).indexOf('다른 경기') >= 0) { s = await click('other'); ok('C1', s.on === 'other' && s.oth, '다른 경기 탭 ' + JSON.stringify(s)); if (SHOT) await pg.screenshot({ path: path.join(SHOT, 'cs-other.png') }); } else ok('C1', true, '다른 경기 없음(목업) → 탭 숨김');
