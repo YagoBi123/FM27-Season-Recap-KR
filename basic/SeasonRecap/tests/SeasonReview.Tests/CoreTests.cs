@@ -1017,7 +1017,7 @@ namespace SeasonReview.Tests
             raw.Lists.Remove(SeasonSpec.Players);
             var doc = ReportBuilder.Build(SeasonDataBuilder.Build(raw, _ => { }), TestData.English(), TestData.Money, "test");
             var players = doc.Sections.Single(s => s.Id == "players");
-            Assert.Equal("Data unavailable.", Assert.IsType<Note>(Assert.Single(players.Blocks)).Text);
+            Assert.Equal(TestData.English().Get("common.unavailable.players"), Assert.IsType<Note>(Assert.Single(players.Blocks)).Text);   // na-why-v1
         }
 
         [Fact]

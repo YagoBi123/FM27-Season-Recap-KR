@@ -10,7 +10,7 @@ namespace SeasonReview
     internal sealed class ReportDocument
     {
         public string Language, Title, Subtitle, Notice, Banner;
-        public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu;
+        public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
         /// <summary>Browser hint for the arrow keys; also "all" for the achievement filter.</summary>
         public string KeysHint;
         public ReportArtwork Artwork;
@@ -24,6 +24,22 @@ namespace SeasonReview
         /// <summary>Big buttons on the cover to the most fun pages (season wrapped, MVP pack).</summary>
         public readonly List<CoverSpot> Spotlight = new();
         public readonly List<ReportSection> Sections = new();
+
+        /// <summary>recap-join-v1: the sections that are pages of their own, in order.</summary>
+        public List<ReportSection> Pages => Sections.Where(s => s.JoinedTo == null).ToList();
+
+        /// <summary>recap-join-v1: the sections shown on a page, the page's own first unless a joined one asks to go first.</summary>
+        public List<ReportSection> PageParts(ReportSection page)
+        {
+            var joined = Sections.Where(s => s.JoinedTo == page.Id).ToList();
+            var parts = joined.Where(s => s.JoinFirst).ToList();
+            parts.Add(page);
+            parts.AddRange(joined.Where(s => !s.JoinFirst));
+            return parts;
+        }
+
+        /// <summary>recap-join-v1: the page a section id is shown on (its own id when it is a page).</summary>
+        public string PageOf(string id) => Sections.FirstOrDefault(s => s.Id == id)?.JoinedTo ?? id;
         /// <summary>This career's own report folder below the reports folder (e.g. "careers/Name_1a2b3c4d"), or null when unknown.</summary>
         public string CareerFolder;
         /// <summary>Other seasons' reports for the season menu of the browser page: label and link relative to the page.</summary>
@@ -390,6 +406,11 @@ namespace SeasonReview
         public string TabLabel, PagePosition;
         /// <summary>Tab group (highlights, story, matches, players, club); tabs of a group sit together.</summary>
         public int TabGroup;
+        /// <summary>recap-join-v1: id of the page this section is shown on (below or, with <see cref="JoinFirst"/>,
+        /// above that page's own content); null for a page of its own. Joined sections stay in
+        /// <see cref="ReportDocument.Sections"/> so everything that reads all blocks still finds them.</summary>
+        public string JoinedTo;
+        public bool JoinFirst;
         public readonly List<Block> Blocks = new();
 
         public ReportSection Add(Block block) { Blocks.Add(block); return this; }
@@ -496,7 +517,8 @@ namespace SeasonReview
         public readonly List<PitchPlayer[]> Lines = new();
     }
 
-    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null);
+    // recap-xi-v1: Goals/Assists draw the ⚽/👟 marks under the name (0 = none shown).
+    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null, int Goals = 0, int Assists = 0);
 
     /// <summary>
     /// The league season match by match: cumulative points, results and, where known, the

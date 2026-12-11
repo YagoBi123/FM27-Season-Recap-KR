@@ -63,13 +63,21 @@ namespace Yagobi
         /// <summary>The person has picked on or off at least once (the 패치 노트 asks until then).</summary>
         public static bool Chosen { get { try { return File.Exists(SettingFile); } catch (Exception) { return false; } } }
 
-        /// <summary>FM27 is running (any fm.exe: the safe side).</summary>
+        /// <summary>FM27 is running: an fm.exe of this engine (GameAssembly.dll beside it, any FM folder: the safe side), or one whose
+        /// path Windows hides but whose window says Football Manager. fm-run-v2 (FM코리아 12-11): any program named fm.exe counted before.</summary>
         public static bool GameRunning()
         {
             try
             {
                 foreach (var name in new[] { "fm", "FM27" })
-                    foreach (var p in Process.GetProcessesByName(name)) using (p) return true;
+                    foreach (var p in Process.GetProcessesByName(name))
+                        using (p)
+                        {
+                            string path = null; try { path = p.MainModule?.FileName; } catch (Exception) { }
+                            if (path != null) { string dir = Path.GetDirectoryName(path); if (dir != null && File.Exists(Path.Combine(dir, "GameAssembly.dll"))) return true; continue; }
+                            string title = ""; try { title = p.MainWindowTitle ?? ""; } catch (Exception) { }
+                            if (System.Text.RegularExpressions.Regex.IsMatch(title, "Football Manager|FM ?27", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return true;
+                        }
             }
             catch (Exception) { }
             return false;

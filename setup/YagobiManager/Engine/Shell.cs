@@ -91,7 +91,7 @@ namespace YagobiManager.Engine
                 key.SetValue("DisplayName", "Yagobi · 야고비 (FM27)");
                 key.SetValue("DisplayVersion", Releases.Show(version));
                 key.SetValue("Publisher", "YagoBi123 (무료 팬 프로젝트)");
-                key.SetValue("DisplayIcon", AppExe);
+                key.SetValue("DisplayIcon", edition == Edition.Recap || !File.Exists(AppExe) ? ManagerExe : AppExe);   // recap-v1: no Yagobi.exe
                 key.SetValue("InstallLocation", AppFolder);
                 key.SetValue("UninstallString", "\"" + ManagerExe + "\" --uninstall");
                 key.SetValue("QuietUninstallString", "\"" + ManagerExe + "\" --uninstall --quiet");

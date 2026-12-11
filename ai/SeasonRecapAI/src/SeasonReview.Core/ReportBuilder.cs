@@ -35,6 +35,8 @@ namespace SeasonReview
                 PreviousPage = _s.Get("book.previous"),
                 NextPage = _s.Get("book.next"),
                 SectionMenu = _s.Get("book.menu"),
+                GoalsLabel = _s.Get("players.goals"),
+                AssistsLabel = _s.Get("players.assistsshort"),
                 KeysHint = _s.Get("html.keys"),
                 Artwork = _d.Artwork ?? new ReportArtwork(),
                 Title = _s.Format("title", ("club", _d.Club ?? "?"), ("season", _d.Season ?? "?")),
@@ -128,12 +130,14 @@ namespace SeasonReview
             Safe(() => AddSpotlight(doc));
             try { AddCoverTeasers(doc); }
             catch (Exception) { /* the cover is complete without its teasers */ }
-            for (int index = 0; index < doc.Sections.Count; index++)
+            Safe(() => JoinPages(doc));
+            var pages = doc.Pages;
+            foreach (var section in doc.Sections)
             {
-                var section = doc.Sections[index];
                 string key = "panel.tab." + section.Id;
                 section.TabLabel = _s.Has(key) ? _s.Get(key) : section.Title;
-                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(doc.Sections.Count)));
+                int index = pages.FindIndex(p => p.Id == doc.PageOf(section.Id));
+                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)));
             }
 
             doc.CareerFolder = ReportFiles.CareerFolder(_d.Career, _d.CareerStart);
@@ -172,7 +176,7 @@ namespace SeasonReview
                 {
                     int actual = _d.LeaguePosition.Value;
                     string key = actual < predicted ? "summary.media.better" : actual > predicted ? "summary.media.worse" : "summary.media.same";
-                    story.Add(_s.Format(key, ("prediction", _s.Ordinal(predicted))));
+                    story.Add(_s.Format(_d.SeasonComplete ? key : key + ".now", ("prediction", _s.Ordinal(predicted))));
                 }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }
@@ -184,7 +188,7 @@ namespace SeasonReview
 
             section.Add(new Subheading { Text = _s.Get("summary.expectations") });
             if (_d.Unavailable.Contains("objectives") || _d.Objectives.Count == 0)
-                section.Add(new Note { Text = _s.Get("common.unavailable") });
+                section.Add(new Note { Text = UnavailableText("objectives") });
             else
             {
                 var table = new Table { Headers = new[] { _s.Get("summary.objective"), _s.Get("summary.verdict") } };
@@ -217,7 +221,7 @@ namespace SeasonReview
         {
             section.Add(new Subheading { Text = _s.Get("summary.cups") });
             if (_d.Unavailable.Contains("matches"))
-                section.Add(new Note { Text = _s.Get("common.unavailable") });
+                section.Add(new Note { Text = UnavailableText("matches") });
             else if (_d.Cups.Count == 0)
                 section.Add(new Paragraph { Text = _s.Get("summary.cups.none") });
             else
@@ -444,6 +448,7 @@ namespace SeasonReview
             facts.Items.Add((_s.Get("transfers.loans"), _s.Format("transfers.loans.text",
                 ("in", N(_d.Arrivals.Count(t => t.Loan))), ("out", N(_d.Departures.Count(t => t.Loan))))));
             section.Add(facts);
+            Safe(() => AddTransferHeadlines(section));   // tf-post-v1
             AddTransferVerdicts(section);
             Safe(() => AddStockBoard(section));
             AddTransferReport(section);
@@ -469,9 +474,10 @@ namespace SeasonReview
             facts.Items.Add((_s.Get("finances.expenditure"), Money(_d.Expenditure)));
             var previousIncome = _d.Details?.Finances?.PreviousIncome ?? _d.PreviousIncome;
             var previousExpenditure = _d.Details?.Finances?.PreviousExpenditure ?? _d.PreviousExpenditure;
-            if (_d.Income != null && previousIncome != null)
+            // rc-prev-v1: a first season reads the previous totals as 0 → the change would repeat this season's totals.
+            if (_d.Income != null && previousIncome is double pi && pi != 0)
                 AddChange("details.incomechange", _d.Income - previousIncome);
-            if (_d.Expenditure != null && previousExpenditure != null)
+            if (_d.Expenditure != null && previousExpenditure is double pe && pe != 0)
                 AddChange("details.expenditurechange", _d.Expenditure - previousExpenditure);
             if (_d.ProjectedProfit != null) AddChange("finances.projection", _d.ProjectedProfit);
             facts.Items.Add((_s.Get("finances.wages"), _d.WeeklyWages == null
@@ -480,6 +486,7 @@ namespace SeasonReview
             if (_d.FinancialStatus != null)
                 facts.Items.Add((_s.Get("finances.status"), _s.GameValue("finances.status.value", _d.FinancialStatus)));
             section.Add(facts);
+            AddMonthlyBalance(section);
             AddFinancialDrivers(section);
             AddFinanceBreakdown(section, "finances.income.breakdown", _d.IncomeBreakdown);
             AddFinanceBreakdown(section, "finances.expenditure.breakdown", _d.ExpenditureBreakdown);
@@ -562,9 +569,13 @@ namespace SeasonReview
         private bool Unavailable(ReportSection section, string dataSection)
         {
             if (!_d.Unavailable.Contains(dataSection)) return false;
-            section.Add(new Note { Text = _s.Get("common.unavailable") });
+            section.Add(new Note { Text = UnavailableText(dataSection) });
             return true;
         }
+
+        // na-why-v1 (jacob 12-10 "에러들도 많은거같은데?"): a page the game has not filled yet says when it fills, not "could not read".
+        private string UnavailableText(string dataSection) =>
+            _s.Has("common.unavailable." + dataSection) ? _s.Get("common.unavailable." + dataSection) : _s.Get("common.unavailable");
 
         private void Confidence(ReportSection section, string titleKey, Confidence c)
         {
@@ -636,6 +647,26 @@ namespace SeasonReview
         }
 
         private static string Marked(PlayerSeason p) => p.JoinedMidSeason ? p.Name + " *" : p.Name;
+
+        // tf-post-v1 (jacob 12-11): the same headline words the 야고비 poster uses, so the in-game recap (and 결산만 mode) tells the
+        // window the same way: HERE WE GO (every arrival, loans too) · SEE YOU SOON (loaned out) · THANK YOU (sold) · FAREWELL (free / released).
+        private void AddTransferHeadlines(ReportSection section)
+        {
+            if (_d.Arrivals.Count + _d.Departures.Count == 0) return;
+            string Names(IEnumerable<TransferDeal> deals) => string.Join(", ", deals.OrderByDescending(t => t.Fee).Select(t => t.Player).Where(n => !string.IsNullOrWhiteSpace(n)));
+            var groups = new List<(string Title, string Names)>
+            {
+                ("HERE WE GO", Names(_d.Arrivals)),
+                ("THANK YOU", Names(_d.Departures.Where(t => !t.Loan && t.Fee > 0))),
+                ("SEE YOU SOON", Names(_d.Departures.Where(t => t.Loan))),
+                ("FAREWELL", Names(_d.Departures.Where(t => !t.Loan && t.Fee <= 0))),
+            };
+            var facts = new Facts();
+            foreach (var g in groups) if (g.Names.Length > 0) facts.Items.Add((g.Title, g.Names));
+            if (facts.Items.Count == 0) return;
+            section.Add(new Subheading { Text = _s.Get("transfers.headlines") });
+            section.Add(facts);
+        }
 
         private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
         {

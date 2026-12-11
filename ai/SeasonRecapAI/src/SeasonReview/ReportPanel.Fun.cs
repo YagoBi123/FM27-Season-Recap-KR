@@ -34,7 +34,7 @@ namespace SeasonReview
                 var ink = pack ? Color.white : new Color(0.10f, 0.07f, 0.02f, 1f);
                 var button = MakeButton("", back, () =>
                 {
-                    int at = _model?.Tabs.FindIndex(tab => tab.Id == target) ?? -1;
+                    int at = _model?.Tabs.FindIndex(tab => tab.Shows(target)) ?? -1;
                     if (at >= 0) SelectTab(at);
                 });
                 button.style.minWidth = new StyleLength(300f);
@@ -400,7 +400,7 @@ namespace SeasonReview
                         views[v].style.display = new StyleEnum<DisplayStyle>(v == pick ? DisplayStyle.Flex : DisplayStyle.None);
                     for (int v = 0; v < buttons.Count; v++)
                         buttons[v].style.backgroundColor = new StyleColor(v == pick ? AccentColor : TabBg);
-                    title.text = PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation;
+                    title.text = ReportPanel.NoEmoji(PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation);
                 }
                 if (shapes.Count > 1 && _rows)
                 {

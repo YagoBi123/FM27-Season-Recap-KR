@@ -11,6 +11,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int TabIconSize = 40;
+        private static readonly int[] GroupIcons = { 0, 3, 4, 6, 7, 8 };   // tab-ico-v1 (same as HtmlRenderer.GroupIcons)
 
         // cover, now, wrapped, competitions, players, cards, transfers & finances, club & fans, career, achievements, next season
         private static readonly string[] TabIconMasks =
@@ -35,6 +36,7 @@ namespace SeasonReview
         /// <summary>The picture of a tab group in one colour, or null when it cannot be made.</summary>
         private Texture2D TabIcon(int group, Color color)
         {
+            group = group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;   // tab-ico-v1: six tabs → the matching old mask
             if (group < 0 || group >= TabIconMasks.Length) return null;
             if (_tabIcons.TryGetValue((group, color), out var cached) && cached != null) return cached;
             Texture2D texture = null;

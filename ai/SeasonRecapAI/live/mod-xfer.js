@@ -20,18 +20,12 @@
   function slots(d) { try { return Y.scSlots ? Y.scSlots(d) : []; } catch (e) { return []; } }
 
   // ── 스쿼드 구멍: the plan's needs plus what makes them urgent now (injury, contract, age) ──
+  // urg-one-v1 (12-11): the level and the reason come from the one 급한 자리 answer (app.js dkRow: injury · contract · age are judged there),
+  //   so this card, 상황실, 시장 현황, 스카우팅 and the 보강판 count the same spots.
   function holes(d) {
-    var sq = d.squad || [], inj = {}; (d.injuries || []).forEach(function (x) { inj[x.player] = x; });
     return slots(d).map(function (s) {
-      var why = [], lv = s.lv || 'warn', st = (s.st || []).map(function (p) { return sq.filter(function (q) { return q.name === p.name; })[0] || p; });
-      if (!st.length) why.push('주전감 없음');
-      st.forEach(function (p) {
-        var ln = Y.lastName ? Y.lastName(p.name || '') : p.name;
-        if (inj[p.name] && (+inj[p.name].days || 0) >= 14) { why.push(ln + ' 부상 ' + (inj[p.name].duration || '')); lv = 'bad'; }
-        if (p.contract && months(p.contract, d.gameDate) < 6) { why.push(ln + ' 계약 ' + Math.max(0, Math.round(months(p.contract, d.gameDate))) + '개월'); if (lv !== 'bad') lv = 'warn'; }
-        if (p.age >= 32) { why.push(ln + ' ' + p.age + '세 · 후계'); if (lv === 'ok' || lv === 'good') lv = 'warn'; }
-      });
-      if (!why.length) why.push(st.length ? '주전 ' + st.map(function (p) { return Y.lastName ? Y.lastName(p.name || '') : p.name; }).slice(0, 2).join(', ') : '');
+      var lv = s.lv || 'warn', st = s.st || [], why = (s.why || []).slice();
+      if (!why.length) why.push(st.length ? '주전 ' + st.map(function (p) { return Y.lastName ? Y.lastName(p.name || '') : p.name; }).slice(0, 2).join(', ') : '주전감 없음');
       var rank = { bad: 0, warn: 1, ok: 2, good: 3 }[lv];
       return { s: s, k: s.k, group: s.group, lv: lv, why: why.slice(0, 2), r: rank == null ? 2 : rank, score: s.score || 0 };
     }).sort(function (a, b) { return a.r - b.r || a.score - b.score; });

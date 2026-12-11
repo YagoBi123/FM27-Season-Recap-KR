@@ -34,7 +34,8 @@ namespace SeasonReview
                     var strings = Plugin.LoadStrings();
                     bool hot = UpdateNotice.Hotfix;   // update-toast-v2: hotfixes say so, and point at Yagobi's own updater
                     ShowToast(new AchievementToast(strings.Format(hot ? "update.toast.title.hotfix" : "update.toast.title", ("version", version)), null,
-                        strings.Get("update.toast.hint"), new List<ToastBadge>()));
+                        strings.Get(!Plugin.RecapOnly ? "update.toast.hint"
+                            : Plugin.RecapAutoInstall?.Value != false ? "recap.update.toast.auto" : "recap.update.toast.hint"), new List<ToastBadge>()));
                 }
             }
             catch (Exception e)

@@ -89,7 +89,7 @@ namespace SeasonReview.Tests
             data.Supporters.Criticism.Add("Fans criticism");
             var strings = TestData.Load("ko");
             var report = ReportBuilder.Build(data, strings, _ => "", "test");
-            var board = PanelModelBuilder.Build(report, strings).Tabs.Single(t => t.Id == "board");
+            var board = PanelModelBuilder.Build(report, strings).Section("board");
             Assert.Equal(new[] { "Board highlight", "Fans highlight" },
                 board.Rows.Where(r => r.Kind == PanelRowKind.PositiveBullet).Select(r => r.Text));
             Assert.Equal(new[] { "Board criticism", "Fans criticism" },

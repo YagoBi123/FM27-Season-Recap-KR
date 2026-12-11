@@ -46,7 +46,14 @@
     'body.v6 :is(.fmt-fx,.fmt-rs) td.tm{width:34%}',
     '.fmt-one tr.fx-mon td{padding:7px 8px 5px;font-size:12px;font-weight:800;color:var(--acc);background:var(--soft);border-top:1px solid var(--line)}.fmt-one tr.fx-past td{opacity:.9}.fmt-one tr.fx-next td{background:color-mix(in srgb,var(--acc) 10%,transparent);font-weight:700}',
     '.fx-rk{display:inline-block;margin-left:7px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:800;background:var(--soft);color:var(--muted);vertical-align:1px}.fx-when{font-size:12px;color:var(--muted)}.fmt-one tr.fx-next .fx-when{color:var(--acc);font-weight:800}.fx-tight{color:var(--warn,var(--uic2_15_2, #f59e0b));font-weight:700}',
-    'body.v6 .fmt-h{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 2px}'
+    'body.v6 .fmt-h{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 2px}',
+    '.fx1-wrap{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start}.fx1-wrap>.fmt-one{flex:0 1 auto;width:auto;min-width:min(100%,520px)}.fx1-wrap>.fx1-side{flex:1 1 260px;min-width:240px}body.v6 .fmt-one td.tm{width:auto;white-space:nowrap}.fmt-one td,.fmt-one th{padding-right:18px}',
+    '.fx-ha{display:inline-block;min-width:32px;box-sizing:border-box;text-align:center;font-size:11px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--soft);color:var(--muted)}.fx-ha.h{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}',
+    '.fx1-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.fx1-b{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--soft);min-width:0}',
+    '.fx1-b small{font-size:11px;color:var(--muted);font-weight:700}.fx1-b b{font-size:14px;font-weight:800;color:var(--ink)}.fx1-b b.big{font-size:22px;line-height:1.1}.fx1-b>span{font-size:12px;color:var(--muted)}.fx1-b em{font-style:normal;font-size:11.5px;color:var(--muted)}',
+    '.fx1-run{display:flex;gap:3px}.fx1-run i{font-style:normal;width:22px;height:20px;display:grid;place-items:center;border-radius:3px;font-size:11px;font-weight:800;color:#fff;background:var(--draw)}.fx1-run i.W{background:var(--win)}.fx1-run i.L{background:var(--loss)}',
+    '.fx1-ld span{display:flex;gap:6px;align-items:baseline;font-size:12.5px;color:var(--muted)}.fx1-ld span i{font-style:normal;font-size:11px;min-width:28px}.fx1-ld span b{font-size:13px}',
+    '@media (max-width:1100px){.fx1-wrap>.fmt-one{width:100%}}'
   ].join('\n');
   function css() { if (document.getElementById('fmtab-css')) return; var s = document.createElement('style'); s.id = 'fmtab-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -146,16 +153,40 @@
   function dnum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; }
   function fxOne(d, o) {
     var past = (d.recent || []).slice(0, 3).reverse(), nx = (d.next || []).slice(0, o.limit || 6); if (!past.length && !nx.length) return '';
-    var today = dnum(d.gameDate), prev = null, mon = '', h = '<table class="fmt fmt-fx fmt-one"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th><th class="l">결과 · 간격</th><th class="l">메모</th></tr></thead><tbody>';
+    var today = dnum(d.gameDate), prev = null, mon = '', h = '<table class="fmt fmt-fx fmt-one"><thead><tr><th class="l">날짜</th><th class="l">대회</th><th class="l">상대</th><th class="l">장소</th><th class="l">결과 · 남은 날</th><th class="l">메모</th></tr></thead><tbody>';
     var monRow = function (s) { var m = /^\d{4}-(\d{2})/.exec(String(s || '')), k = m ? +m[1] + '월' : ''; if (k && k !== mon) { mon = k; h += '<tr class="fx-mon"><td class="l" colspan="6">' + k + '</td></tr>'; } };
     var rk = function (t) { var r = rankOf(d, t); return r ? '<span class="fx-rk">' + r + '위</span>' : ''; };
     past.forEach(function (g) { monRow(g.date); prev = dnum(g.date); var c = g.res === 'W' ? 'var(--win)' : g.res === 'L' ? 'var(--loss)' : 'var(--draw)';
-      h += '<tr class="fx-past"><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + cr(g.logo != null ? g.logo : logoOf(d, g.opp), g.opp) + esc(g.opp) + '</td><td class="l">' + (g.home ? '홈' : '원정') + '</td><td class="rs l"><b class="rsb ' + g.res + '" style="background:' + c + '"><i>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</i>' + g.gf + '-' + g.ga + '</b></td><td class="l" style="color:var(--faint)">지난 경기</td></tr>'; });
+      h += '<tr class="fx-past"><td class="l" style="color:var(--muted)">' + md(g.date) + '</td><td class="l" style="color:var(--muted)">' + esc(g.comp || '') + '</td><td class="l tm">' + cr(g.logo != null ? g.logo : logoOf(d, g.opp), g.opp) + esc(g.opp) + (g.league !== false ? rk(g.opp) : '') + '</td><td class="l"><span class="fx-ha' + (g.home ? ' h' : '') + '">' + (g.home ? '홈' : '원정') + '</span></td><td class="rs l"><b class="rsb ' + g.res + '" style="background:' + c + '"><i>' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</i>' + g.gf + '-' + g.ga + '</b></td><td class="l"></td></tr>'; });   // fx-wide-v1: no '지난 경기' filler
     nx.forEach(function (f, i) { monRow(f.date); var t = dnum(f.date), gap = prev != null && t != null ? t - prev : null, dd = today != null && t != null ? t - today : null, mt = (f.meetings || [])[0];
-      var when = i === 0 && dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : gap != null ? gap + '일 뒤' : '';
-      var memo = [mt ? '맞대결 <b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> ' + md(mt.date) : '', gap != null && gap <= 3 && i > 0 ? '<span class="fx-tight">⚠ ' + gap + '일 만에 또 경기</span>' : ''].filter(Boolean).join(' · ');
-      h += '<tr' + (i === 0 ? ' class="fx-next"' : '') + '><td class="l"' + (i ? ' style="color:var(--muted)"' : '') + '>' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, f.opp), f.opp) + esc(f.opp) + (f.league !== false ? rk(f.opp) : '') + '</td><td class="l">' + (f.home ? '홈' : '원정') + '</td><td class="l"><span class="fx-when">' + when + '</span></td><td class="l" style="font-size:12px">' + (memo || '<span style="color:var(--faint)">–</span>') + '</td></tr>'; prev = t; });
-    return h + '</tbody></table>';
+      var when = dd != null ? (dd <= 0 ? '오늘' : 'D-' + dd) : '';   /* fx-dn-v1 (screens-up ②): every coming game counts from today; the gap to the game before was 'N일 뒤' in the same column and read as days from today */   // a short gap still shows in 메모 as '⚠ N일 만에 또 경기'
+      var memo = [mt ? '지난 맞대결 <b class="' + (mt.res === 'W' ? 'up' : mt.res === 'L' ? 'dn' : '') + '">' + mt.gf + '-' + mt.ga + '</b> ' + md(mt.date) : '', gap != null && gap <= 3 && i > 0 ? '<span class="fx-tight">⚠ ' + gap + '일 만에 또 경기</span>' : ''].filter(Boolean).join(' · ');
+      h += '<tr' + (i === 0 ? ' class="fx-next"' : '') + '><td class="l"' + (i ? ' style="color:var(--muted)"' : '') + '>' + md(f.date) + '</td><td class="l" style="color:var(--muted)">' + esc(f.comp || '') + '</td><td class="l tm">' + cr(logoOf(d, f.opp), f.opp) + esc(f.opp) + (f.league !== false ? rk(f.opp) : '') + '</td><td class="l"><span class="fx-ha' + (f.home ? ' h' : '') + '">' + (f.home ? '홈' : '원정') + '</span></td><td class="l"><span class="fx-when">' + when + '</span></td><td class="l" style="font-size:12px">' + (memo || '<span style="color:var(--faint)">–</span>') + '</td></tr>'; prev = t; });
+    h += '</tbody></table>';
+    var side = ''; try { side = fxSide(d, nx); } catch (e) { side = ''; }
+    return side ? '<div class="fx1-wrap">' + h + side + '</div>' : h;
+  }
+  // fx-wide-v1 (jacob 12-10 '가로줄이고 한눈에 … 빈자리에 다른 정보', '최소 50퍼는 줄일 수 있을 듯'): the table keeps only the width it needs and
+  //   the freed right half shows what helps read the run: our place, the last five, the next three opponents' places and the squad's leaders.
+  function fxSide(d, nx) {
+    var us = typeof Y.myTeamName === 'function' ? Y.myTeamName(d) : d.club, T = d.table || [], me = T.filter(function (x) { return x.team === us; })[0], box = [];
+    var pts = function (r) { return r && (r.pts != null ? r.pts : r.points); };
+    if (me && me.pos) {
+      var up = T.filter(function (x) { return x.pos === me.pos - 1; })[0], dn = T.filter(function (x) { return x.pos === me.pos + 1; })[0], gap = [];
+      if (up && pts(up) != null && pts(me) != null) gap.push('위 팀과 ' + (pts(up) - pts(me)) + '점');
+      if (dn && pts(dn) != null && pts(me) != null) gap.push('아래와 ' + (pts(me) - pts(dn)) + '점');
+      box.push('<div class="fx1-b"><small>리그 순위</small><b class="big">' + me.pos + '위</b>' + (pts(me) != null ? '<span>' + pts(me) + '점</span>' : '') + (gap.length ? '<em>' + gap.join(' · ') + '</em>' : '') + '</div>');
+    }
+    var r5 = (d.recent || []).slice(0, 5).reverse();
+    if (r5.length) {
+      var w = r5.filter(function (g) { return g.res === 'W'; }).length, dr = r5.filter(function (g) { return g.res === 'D'; }).length, gf = 0, ga = 0; r5.forEach(function (g) { gf += +g.gf || 0; ga += +g.ga || 0; });
+      box.push('<div class="fx1-b"><small>최근 ' + r5.length + '경기</small><span class="fx1-run">' + r5.map(function (g) { return '<i class="' + g.res + '" title="' + esc(md(g.date) + ' ' + g.opp + ' ' + g.gf + '-' + g.ga) + '">' + (g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무') + '</i>'; }).join('') + '</span><em>' + w + '승 ' + dr + '무 ' + (r5.length - w - dr) + '패 · 득실 ' + gf + '-' + ga + '</em></div>');
+    }
+    var n3 = (nx || []).slice(0, 3).map(function (f) { return f.league !== false ? rankOf(d, f.opp) : null; }).filter(function (x) { return x; });
+    if (n3.length) { var avg = n3.reduce(function (a, b) { return a + b; }, 0) / n3.length, n = T.length || 24, lvl = avg <= n / 3 ? '어려운 편' : avg <= n * 2 / 3 ? '보통' : '해볼 만한 편';
+      box.push('<div class="fx1-b"><small>다음 ' + n3.length + '경기 상대</small><b>' + n3.map(function (x) { return x + '위'; }).join(' · ') + '</b><em>평균 ' + Math.round(avg) + '위 · ' + lvl + '</em></div>'); }
+    // fx-side-one-v1 (screens-up ②): the squad leaders box (득점 · 도움 · 평점 1위) left the 일정 side: 홈 and 선수단 already show it, and it says nothing about the games ahead
+    return box.length ? '<aside class="fx1-side">' + box.join('') + '</aside>' : '';
   }
   function fixtures(d, o) {
     if (o.one) return fxOne(d, o);

@@ -57,7 +57,10 @@ namespace YagobiManager.Engine
                 if (state.GameProblem != null) { Log("게임 폴더 문제: " + state.GameProblem); return Write("skip", from, to, state.GameProblem, logFile, Nothing); }
                 if (state.Edition == Edition.None) { Log("설치된 모드 없음"); return Write("skip", from, to, "설치된 야고비 모드가 없어요", logFile, Nothing); }
                 Edition edition = state.Edition;
-                if (!string.IsNullOrEmpty(editionArg)) edition = editionArg.Equals("ai", StringComparison.OrdinalIgnoreCase) ? Edition.Ai : Edition.Basic;
+                if (!string.IsNullOrEmpty(editionArg)) edition = Editions.Parse(editionArg);
+                // recap-v1: an automatic update keeps the form that is installed (a basic "--edition basic" from an older
+                // Yagobi.exe never turns 결산만 into 야고비 전부; 결산만 has no Yagobi.exe to start one anyway)
+                if (state.Edition == Edition.Recap && edition == Edition.Basic) edition = Edition.Recap;
                 to = Releases.Show(Payload.EditionVersion(edition));
                 if (!failTest && state.ModVersion != null && Payload.EditionVersion(edition) != null && Payload.EditionVersion(edition) <= state.ModVersion)
                 {
@@ -120,7 +123,7 @@ namespace YagobiManager.Engine
             {
                 Log("[오류] " + e);
                 string back = Directory.Exists(Snapshot) ? Restore(state.GameDir) : null;
-                if (_history != null) { try { FailedHistory(from, state.Edition == Edition.Ai ? Edition.Ai : Edition.Basic, back == null); } catch (Exception) { } }
+                if (_history != null) { try { FailedHistory(from, state.Edition == Edition.None ? Edition.Basic : state.Edition, back == null); } catch (Exception) { } }
                 Reopen();
                 return Write(back == null ? "rolledback" : "broken", from, to, e.Message, logFile, back == null ? RolledBack : Broken);
             }
@@ -220,6 +223,7 @@ namespace YagobiManager.Engine
             if (found != edition) return "설치 뒤 모드 파일을 찾지 못했어요";
             var want = Payload.EditionVersion(edition);
             if (v != null && want != null && Releases.Show(v) != Releases.Show(want)) return "설치된 버전이 " + Releases.Show(v) + "이에요 (기대 " + Releases.Show(want) + ")";
+            if (edition == Edition.Recap) return File.Exists(Shell.AppExe) ? "결산만인데 Yagobi.exe가 남아 있어요" : null;   // recap-v1
             if (!File.Exists(Shell.AppExe)) return "Yagobi.exe가 없어요";
             return null;
         }

@@ -135,7 +135,7 @@
   function nextTxt(g) { if (!g) return ''; return md(g.date) + ' ' + (g.home ? '홈' : '원정') + (g.opp ? ' · ' + esc(g.opp) : ''); }
   function kv(c) {
     var it = [];
-    it.push(['보드 목표', c.obj ? esc(c.obj) + (c.lg ? '' : objDone(c) ? ' <em class="ch-ok">✓ 달성</em>' : '') : '없음']);
+    it.push(['이사회 목표', c.obj ? esc(c.obj) + (c.lg ? '' : objDone(c) ? ' <em class="ch-ok">✓ 달성</em>' : '') : '없음']);
     if (c.lg && c.me) { var gd = c.me.gd != null ? c.me.gd : c.me.gf - c.me.ga; it.push(['득실', (gd > 0 ? '+' : '') + gd]); }
     it.push(['다음', c.next ? (c.lg ? '' : esc(stg(c.next.stage) || '') + ' · ') + nextTxt(c.next) : c.st === 'wait' ? waitTxt(c) : c.st === 'pre' ? '아직 없음' : '–']);
     return '<div class="ch-kv">' + it.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
@@ -182,7 +182,7 @@
     var r = c.run || {}, g = r.games || [], h = '';
     g.forEach(function (x) {
       var res = x.penWin ? 'W' : x.penLoss ? 'L' : x.res;
-      h += '<div class="ch-rd"><span class="r">' + esc(x.stage || '') + '</span><span class="o"><span class="ch-ha' + (x.home ? ' h' : '') + '">' + (x.home ? '홈' : '원정') + '</span>' + logo(x.logo, x.opp) + '<span class="on">' + esc(x.opp || '') + '</span></span><span class="sc ' + esc(res || '') + '">' + (x.gf != null ? x.gf + '-' + x.ga : '–') + (x.penWin ? ' PK승' : x.penLoss ? ' PK패' : '') + '</span></div>';
+      h += '<div class="ch-rd"><span class="r">' + (x.stage ? esc(x.stage) : '<i class="dt">' + md(x.date) + '</i>') + '</span><span class="o"><span class="ch-ha' + (x.home ? ' h' : '') + '">' + (x.home ? '홈' : '원정') + '</span>' + logo(x.logo, x.opp) + '<span class="on">' + esc(x.opp || '') + '</span></span><span class="sc ' + esc(res || '') + '">' + (x.gf != null ? x.gf + '-' + x.ga : '–') + (x.penWin ? ' PK승' : x.penLoss ? ' PK패' : '') + '</span></div>';
     });
     if (c.next) h += '<div class="ch-rd nx"><span class="r">' + esc(stg(c.next.stage) || '다음') + '</span><span class="o">' + (c.next.opp ? '<span class="ch-ha' + (c.next.home ? ' h' : '') + '">' + (c.next.home ? '홈' : '원정') + '</span>' + logo(c.next.logo, c.next.opp) + '<span class="on">' + esc(c.next.opp) + '</span>' : '대진 기다리는 중') + '</span><span class="sc nx">' + md(c.next.date) + '</span></div>';
     else if (c.st === 'wait') { var lw = g[g.length - 1], gp = lw && grp(lw.stage); h += '<div class="ch-rd nx"><span class="r">' + (gp ? '다음 조별 경기' : '다음 라운드') + '</span><span class="o">' + (gp ? 'FM에 일정이 나오면 채워져요' : '대진 발표 기다리는 중') + '</span><span></span></div>'; }
@@ -247,7 +247,7 @@
       return '<div class="ch-lad"><div class="bar">' + bands + '</div>' + (p ? '<span class="me" style="left:' + ((p - 0.5) / n * 100) + '%"><b>' + p + '위</b></span>' : '') + '<span class="tk" style="left:0">1</span><span class="tk" style="left:100%">' + n + '</span></div>';
     }
     var g = (c.run && c.run.games) || [], st = [];
-    g.forEach(function (x) { var w = x.res === 'W' || x.penWin; st.push({ c: w ? 'ok' : x.res === 'D' ? 'dr' : 'ko', t: stg(x.stage), e: esc(x.opp || '') + ' ' + (x.gf != null ? x.gf + '-' + x.ga : '') }); });
+    g.forEach(function (x) { var w = x.res === 'W' || x.penWin; st.push({ c: w ? 'ok' : x.res === 'D' ? 'dr' : 'ko', t: stg(x.stage) || md(x.date), e: esc(x.opp || '') + ' ' + (x.gf != null ? x.gf + '-' + x.ga : '') }); });
     if (c.st === 'alive' || c.st === 'wait' || c.st === 'pre') st.push({ c: 'now', t: c.next ? stg(c.next.stage) || '다음' : '다음', e: c.next ? md(c.next.date) : '대진 전' });
     if (c.st !== 'out' && c.st !== 'win') st.push({ c: '', t: '…', e: '' }, { c: '', t: '결승', e: '' });
     if (c.st === 'win') st.push({ c: 'ok', t: '🏆', e: '우승' });
@@ -315,8 +315,8 @@
       + '.ch-fm{display:inline-flex;gap:2px}.ch-fm i{width:18px;height:18px;border-radius:4px;font-style:normal;font-size:11px;line-height:18px;text-align:center;color:#fff;font-weight:800}.ch-fm .W{background:var(--win)}.ch-fm .D{background:var(--draw)}.ch-fm .L{background:var(--loss)}'
       + '.ch-zl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:6px 12px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line)}.ch-zl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.ch-zl .chz-up i{background:var(--ok)}.ch-zl .chz-eu i,.ch-zl .chz-po i{background:var(--uic7_14_1,#4f8fd8)}.ch-zl .chz-dn i{background:var(--bad)}'
       + '.ch-lnk{margin-left:auto;border:0;background:none;color:var(--acc);font-size:12px;font-weight:700;padding:0}'
-      + '.ch-path{padding:8px 12px;display:flex;flex-direction:column;gap:5px}.ch-rd{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:8px;align-items:center;background:var(--soft);border-radius:7px;padding:6px 9px;font-size:13px}.ch-rd .r{color:var(--muted);font-size:12px;font-weight:600}.ch-rd .o{display:flex;align-items:center;gap:6px;min-width:0}.ch-rd .on{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-      + '.ch-ha{font-size:11px;border-radius:3px;padding:0 4px;background:var(--hair);color:var(--muted);flex:none}.ch-ha.h{background:rgba(var(--acc-rgb),.18);color:var(--acc)}'
+      + '.ch-path{padding:8px 12px;display:flex;flex-direction:column;gap:5px}.ch-rd{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:8px;align-items:center;background:var(--soft);border-radius:7px;padding:6px 9px;font-size:13px}.ch-rd .r{color:var(--muted);font-size:12px;font-weight:600}.ch-rd .r .dt{font-style:normal;font-weight:500;color:var(--faint)}.ch-rd .o{display:flex;align-items:center;gap:6px;min-width:0}.ch-rd .on{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.ch-ha{font-size:11px;border-radius:3px;padding:0 4px;background:var(--hair);color:var(--muted);flex:none;display:inline-block;min-width:32px;box-sizing:border-box;text-align:center}.ch-ha.h{background:rgba(var(--acc-rgb),.18);color:var(--acc)}'
       + '.ch-rd .sc{font-weight:800;border-radius:5px;padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}.ch-rd .sc.W{background:rgba(var(--uic5_14_1r,63,191,127),.2);color:var(--ok)}.ch-rd .sc.L{background:rgba(var(--uic1_13_2r,229,96,79),.2);color:var(--bad)}.ch-rd .sc.D{background:var(--hair)}.ch-rd .sc.nx{color:var(--acc);font-weight:700}'
       + '.ch-rd.nx{background:transparent;border:1px dashed rgba(var(--acc-rgb),.5)}.ch-rd.nx .o{color:var(--acc);font-weight:650}.ch-rd.out{background:transparent;border:1px dashed var(--line);color:var(--muted)}'
       + '.ch-pls{border-top:1px solid var(--line);padding:8px 12px 10px;margin-top:auto}.ch-pls h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:600}.ch-plg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}'
