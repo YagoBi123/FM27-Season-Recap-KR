@@ -806,3 +806,8 @@ body.v6 .ks-pair .motm-main .motm-face, body.v6 .ks-pair .motm-main .initials { 
 body.v6 .ks-pair .motm-main b { font-size: 15px; } body.v6 .ks-pair .motm-main .rt { font-size: 17px; padding: 4px 8px; }
 body.v6 .ks-pair .motm-side { margin-top: 6px; gap: 6px; } body.v6 .ks-pair .motm-side > span { padding: 5px 8px; }
 body.v6 .ks-pair .motm-side i { font-size: 11px; }
+/* ycab-two-v1 (Fable 608 R-1, jacob dislikes empty space): 시즌별 shelves two seasons a row on wide pages; cups sit in the middle of their shelf */
+body.v6 .ycab{grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr))}
+body.v6 .ycab-row{grid-template-columns:180px 1fr}
+body.v6 .ycab-items{justify-content:center;min-height:108px}
+body.v6 .ycab-items:has(.ycab-tro:nth-child(4)){justify-content:flex-start}
