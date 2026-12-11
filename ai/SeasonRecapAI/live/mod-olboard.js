@@ -320,6 +320,190 @@
   var NICK = [['원정석지박령', 'go'], ['시즌권12년차', 'old'], ['전술충', 'tac'], ['짤줍는사람', 'zz'], ['장바구니', 'buy'], ['비관론자', 'neg'], ['유스만본다', 'kid'], ['통계요정', 'tac'], ['직관러', 'go'], ['새벽에FM켬', 'pred'], ['라인업장인', 'tac'], ['이적시장중독', 'buy'], ['박제단', 'zz'], ['3층K석', 'go'], ['매점줄서는중', 'any'], ['긍정왕', 'pos'], ['골키퍼사랑', 'gk'], ['예언가(자칭)', 'pred'], ['하이라이트3회차', 'any'], ['응원가반주', 'old']];
   var CAT = ['경기', '경기', '경기', '짤', '짤', '뇌피셜', '질문', '이적', '일반', '일반'];
 
+  // ── board-pre-v1 (jacob 12-11 'ㅋㅇㅋ': the papers stay post-match only; the board alone opens a 경기 전 스레드 for the next
+  //    match once a day has passed since ours: 선발 예상, 스코어 맞히기, 상대 분석, 직관). Same rules: own pools, no fan-chat lines,
+  //    LRU memory ('q' namespaces), a match keeps what it got. More posts come in as the day nears (D-2+ → 내일 → 오늘).
+  var Q = {
+    프리뷰: [
+      'any|{nopp}전, 이것만 지키자|선제 실점 금지¶세트피스 집중¶마지막 10분 버티기|pre,popp',
+      'any|{nopp} 최근 경기 몇 개 찾아봄|생각보다 빌드업이 깔끔함¶대신 뒷공간은 넓게 비더라|popp,pxi',
+      'any|{nopp}전 승부처는 중원이라 봄|중원 싸움 밀리면 측면도 다 막힘¶여기서 버티면 이긴다|popp,pre',
+      'any|감독이 {nopp}전 어떻게 들고 나올까|지난 경기 그대로 갈지 바꿀지가 제일 궁금¶개인적으로는 그대로 가는 데 한 표|pxi,popp',
+      'any|{nopp}전 앞두고 팀 분위기 어때 보임?|훈련장 사진 보니까 표정은 밝더라¶이번 주는 느낌이 괜찮다|pre,pjx',
+      'nfar|{nopp}전까지 {ndays}일, 준비 시간은 충분|부상자 돌아올 시간도 있고¶전술 다듬을 시간도 있다|pre,pxi',
+      'pos|지금 {pos}위, {nopp}전이 중요한 이유|이번 결과에 따라 순위가 한두 칸 움직임¶이런 경기를 잡아야 위로 간다|pre,popp',
+      'nhome|홈 {nopp}전, 경기장 분위기 기대|홈 팬들 목소리가 무기¶킥오프 전 응원가부터 크게 가자|pgo,pre',
+      'any|{nopp}전 앞두고 정리해 봄 (팬 버전)|{nmd} {nha} 경기.¶상대 순위 {npos}위, 우리는 {pos}위.¶개인적으로 보는 포인트는 첫 20분 압박 버티기|popp,pre',
+      'ntop|{npos}위 {nopp}, 진짜 시험대|위쪽 팀 상대로 어떻게 하는지 보면 우리 수준이 나옴¶여기서 승점 따면 이번 시즌 기대해도 됨|popp,pre',
+      'nlow|{nopp}전은 무조건 잡아야 함|순위 차이 생각하면 승점 3 말고는 답이 없음¶이런 경기 놓치면 나중에 꼭 후회함|pre,pneg',
+      'nhome|홈에서 {nopp} 맞이 준비 끝|홈 경기는 분위기부터 다름¶관중석 꽉 차면 선수들도 한 발 더 뛴다|pgo,pre',
+      'naway|{nopp} 원정, 쉽지 않을 듯|원정 가서 승점 1만 챙겨도 나쁘지 않다고 봄¶이기면 보너스|popp,pneg',
+      'streak|연승 이어 갈 수 있을까: {nopp}전|지금 {run}연승 중.¶이번에 이기면 {nrun}연승. 흐름 탔을 때 계속 가야 함|pre,pjx',
+      'slump|분위기 바꿀 기회: {nopp}전|요즘 결과가 안 나와서 다들 처져 있는데¶한 경기 이기면 또 확 바뀌는 게 축구|pre,pneg',
+      'any|{nopp}전 관전 포인트 3개|1. 선제골을 누가 먼저 넣느냐¶2. 우리 측면이 얼마나 올라가느냐¶3. 70분 이후 체력 싸움|popp,pxi',
+      'top|1위 지키려면 이번 경기가 중요|쫓기는 입장이 더 무서운 법¶{nopp}전도 평소처럼만 하자|pre,popp',
+      'race+gap1|선두랑 {gap}점 차, 이번 경기로 좁히자|{leader:이/가} 미끄러지길 기도하면서¶우리는 우리 할 일만 하자|pre,popp',
+      'drown|강등권 탈출 첫 단추: {nopp}전|지금 순위 보면 한 경기 한 경기가 결승전¶응원 소리라도 크게 내자|pre,pneg',
+      'nmet|지난번 {nopp}전 기억남?|그때 {nlast}.¶이번엔 결과 다르게 가자|popp,pjx',
+      'nmetL|{nopp}한테 진 거 아직 안 잊었다|지난 맞대결 {nlast}.¶이번엔 갚아 줄 차례|popp,pre',
+      'nmetW|{nopp} 상대로 또 이길 수 있을까|지난 맞대결은 {nlast}.¶상대도 이번엔 단단히 준비해 오겠지|popp,pneg',
+      'ntoday|드디어 경기 날|아침부터 일이 손에 안 잡힘¶킥오프만 기다리는 중|pre,pjx',
+      'nnear+!ntoday|하루만 버티면 {nopp}전|내일이 경기 날¶오늘 밤은 지난 경기 하이라이트 복습하고 잔다|pre,pxi',
+      'nhome+high|홈에서 {nopp} 잡으면 위쪽 굳힌다|지금 {pos}위.¶홈 승점 3이면 순위표 보는 맛이 더 좋아짐|pre,popp'
+    ],
+    예상: [
+      'any|{nopp}전 첫 골 시간 맞히기|난 전반 20분 안쪽¶늦어지면 답답해진다|psc,pjx',
+      'any|이번 경기 카드 몇 장 나올까|{nopp}전은 거칠 것 같음¶옐로 4장 예상|psc,popp',
+      'any|{nopp}전 결과 3지선다|승 / 무 / 패¶댓글로 하나만 골라|psc,pre',
+      'any|이번 경기 평점 1위 미리 찍기|난 {star}¶다른 사람 의견도 궁금|psc,pxi',
+      'any|{nopp}전 무실점 가능?|수비 요즘 괜찮아서 기대해 봄¶골키퍼 선방 몇 개 나올지도 궁금|psc,popp',
+      'any|이번 경기 몇 골 경기 될까|난 세 골 넘게 나온다에 한 표¶두 팀 다 공격적이라|psc,pre',
+      'any|교체로 들어가서 골 넣을 선수 찍기|벤치에서 나오는 선수가 해 줄 때가 제일 짜릿함¶난 후반 교체 1번이 넣는다에 건다|psc,pxi',
+      'scorer|{who2} 이번 경기 골 넣을까|요즘 감 좋으니까 넣는다고 봄¶못 넣으면 도움이라도|psc,pxi',
+      'any|{nopp}전 예상 스코어 적고 가자|댓글로 스코어 하나씩 적고 가¶맞히면 다음 경기까지 예언가 대접|psc,pre',
+      'any|{nopp}전 선발 11명 찍어 봄|골키퍼는 그대로 갈 듯¶앞쪽은 {star} 선발에 한 표|pxi,psc',
+      'any|이번 경기 MOM 미리 찍는다|난 {star}.¶요즘 폼이면 이번에도 해 줄 것 같음|psc,pxi',
+      'scorer|{who2} 몇 골까지 갈까|이번 경기에서 넣으면 시즌 {nextg}호골¶득점 순위표 보는 맛이 있다|psc,pre',
+      'any|선제골 누가 넣을지 커피 내기함|친구는 상대가 먼저 넣는다고 함¶난 우리 팀 선제골에 걸었음|psc,pjx',
+      'nhome|홈이니까 두 골 차 승 예상|홈에서는 처음부터 공격적으로 나갈 거라 봄¶실점만 안 하면 된다|psc,pneg',
+      'naway|원정이니까 1-1 예상, 현실적으로|원정에서 승점 1이면 만족¶욕심내다 역습 맞는 그림이 제일 싫다|psc,pneg',
+      'any|이번 경기 교체 예상|60분쯤 측면 바꾸고¶75분에 수비 하나 넣어서 잠글 듯|pxi,psc',
+      'inj|{inj} 없이 라인업 어떻게 짤까|{inj} 빠진 자리에 누가 들어갈지가 제일 궁금¶플랜 B 볼 기회일지도|pxi,popp',
+      'any|감독 이번엔 로테이션 돌릴까?|일정이 빡빡해서 몇 명은 쉬게 할 것 같음¶벤치 선수 보는 재미도 있다|pxi,pre',
+      'streak|이번에도 이기면 몇 연승임?|지금 {run}연승. 이기면 {nrun}연승.¶기록 깨지는 거 보고 싶다|psc,pjx',
+      'any|점유율 몇 % 나올지 맞히기|난 55% 본다¶상대가 내려앉으면 60% 넘을 수도|psc,popp',
+      'any|이번 경기 슈팅 몇 개 나올까|두 자릿수는 나와야 이긴다¶유효슈팅은 다섯 개 이상 가자|psc,pxi',
+      'kid|{kid} 이번에도 선발 나올까|지난 경기 평점 {kr}.¶어린 선수 계속 기회 주는 거 찬성|pxi,pre',
+      'ntoday|라인업 발표 1시간 전, 마지막 예상|바뀐다면 미드필더 한 자리¶나머지는 지난 경기 그대로 본다|pxi,psc'
+    ],
+    직관: [
+      'any|경기 날 같이 볼 사람 구함|혼자 보니까 심심함¶근처 펍에서 같이 보자|pgo,pre',
+      'any|응원 머플러 새로 샀다|이번 경기에 처음 두르고 감¶이기면 행운의 머플러 확정|pjx,pgo',
+      'any|첫 직관 가는데 팁 좀|어디 앉아야 잘 보임?¶응원가는 따라 부를 수 있을지 걱정|pgo,pq',
+      'any|경기 날 날씨 확인함|생각보다 쌀쌀하다던데¶따뜻하게 입고 가자|pgo,pre',
+      'any|아이 데리고 처음 경기 보러 감|우리 팀 좋아하게 만들 기회¶이겨 주면 고맙겠다|pgo,pre',
+      'any|집관 세팅 끝|큰 화면 연결 완료¶간식 준비도 끝|pjx,pgo',
+      'nhome|홈경기 전 경기장 앞 분위기 어때?|일찍 가 본 사람 후기 좀¶푸드트럭 오는지 궁금|pgo,pq',
+      'nhome|{nopp}전 직관 가는 사람 손|난 이번에 가족이랑 감¶경기장 근처 밥집 추천 좀|pgo,pre',
+      'naway|{nopp} 원정 버스 같이 탈 사람?|기차표 끊어 놨다¶원정석에 몇 명이나 갈지 궁금|pgo,pre',
+      'nhome|홈경기 챙길 거 정리|머플러, 유니폼, 목 캔디¶비 오면 우비도|pgo,pjx',
+      'any|이번 경기 유니폼 뭐 입고 봄?|홈 유니폼 입으면 이긴다는 징크스 있음¶다들 하나씩 정해 놓은 거 있지?|pjx,pgo',
+      'naway|원정 가는 사람 꿀팁 공유|원정석 입구는 일찍 열림¶킥오프 1시간 전엔 도착 추천|pgo,pre',
+      'nhome|홈경기 날 가는 길 막힘 주의|지난번에 30분 늦게 들어감¶이번엔 일찍 나선다|pgo,pre',
+      'any|집에서 보는 사람들 뭐 먹으면서 봄?|난 치킨 고정¶이기면 다음에도 똑같이 시킴|pjx,pgo',
+      'nhome|이번 홈경기 매진 각?|예매 페이지 들어가 보니 남은 자리가 거의 없음¶분위기 좋다|pgo,pre',
+      'any|직관 몇 년째인지 말해 보자|난 올해로 9년째¶처음 간 경기 스코어도 아직 기억남|pgo,pre',
+      'naway|원정 응원가 연습하고 감|원정석은 소리가 작게 들려서 더 크게 불러야 함¶목 아껴 두자|pgo,pjx',
+      'ntoday|경기장 가는 중|벌써 사람들 모이기 시작함¶멀리서부터 응원 소리 들림|pgo,pre'
+    ],
+    질문: [
+      'any|{nopp} 감독 어떤 스타일임?|공격적인 편인지 지키는 편인지¶아는 사람 설명 좀|popp,pq',
+      'any|이번 경기 끝나면 다음 일정 어떻게 됨?|일정이 빡빡하다던데¶로테이션 얘기 나올 만함|pq,pxi',
+      'any|경기 전에 뭐 보고 공부함?|상대 하이라이트 찾아보는 편¶다들 어디서 봄?|pq,popp',
+      'any|이번 경기 놓치면 다시 보기 어디서 함?|일 때문에 생방은 못 볼 듯¶스포 피하는 법도 알려 줘|pq,pre',
+      'any|{nopp}전 몇 시 킥오프임?|일정표 봐도 헷갈림¶아는 사람 댓글 좀|pq,pre',
+      'any|{nopp} 선수 중에 조심할 선수 누구임?|상대 팀 잘 아는 사람 설명 좀¶측면이 빠르다는 얘기는 들었음|popp,pq',
+      'inj|{inj} {nopp}전 나올 수 있음?|{injw}라던데¶복귀까지 {injd} 걸린다는 말이 맞나|pq,pxi',
+      'any|{nopp} 요즘 폼 어떰?|최근 결과 아는 사람¶수비가 약하다는 말이 있던데|popp,pq',
+      'any|경기 전 감독 회견 봤음?|라인업 힌트를 줬다는데¶누가 요약 좀|pxi,pq',
+      'any|이번 경기 중계 어디서 봄?|매번 찾는 거 귀찮음¶고정해 두고 보는 데 있으면 알려 줘|pq,pre',
+      'any|{nopp}전 이기려면 뭐가 제일 중요함?|난 세트피스 수비라고 봄¶다들 생각 듣고 싶다|popp,pq',
+      'nmet|{nopp}랑 상대 전적 어떻게 됨?|지난 맞대결이 {nlast}였던 건 기억남¶그 전은 잘 모르겠다|popp,pq',
+      'any|경기 전날 다들 뭐 함?|난 지난 경기 하이라이트 돌려 봄¶이상하게 잠이 안 옴|pjx,pq',
+      'nfar|경기까지 {ndays}일, 너무 길다|경기 없는 날이 제일 지루함¶다들 이 시간에 뭐 하고 버팀?|pq,pre'
+    ],
+    일반: [
+      'any|경기 전날 밤 잡담 스레드|다들 내일 몇 시에 일어남?¶난 알람 세 개 맞춤|pre,pjx',
+      'any|이번 주 게시판 너무 조용하다|경기 다가오니까 이제 좀 살아나네¶다들 어디 갔었냐|pre,pq',
+      'any|경기 기다리는 동안 옛날 유니폼 꺼내 봄|몇 시즌 전 유니폼인데 아직 맞음¶이번 경기 이거 입고 본다|pjx,pgo',
+      'nnear|내일 일 끝나자마자 달려간다|퇴근 시간이 킥오프랑 겹쳐서 아슬아슬¶늦으면 전반은 휴대폰으로 본다|pgo,pre',
+      'any|경기 전에 설레는 사람 나만?|며칠 전부터 일정표만 보고 있음¶이 맛에 축구 본다|pre,pjx',
+      'nnear|비 온다던데 경기 괜찮나|잔디 미끄러우면 경기가 이상해짐¶롱볼 싸움 되는 거 아닌지|pre,popp',
+      'any|경기 전 징크스 공유|난 킥오프 전에 꼭 같은 자리에 앉음¶바꾸면 지는 느낌|pjx,pre',
+      'any|이번 주 응원 문구 정해 보자|현수막에 쓸 문장 아이디어 받음¶짧고 굵게|pgo,pre',
+      'W|지난 경기 이긴 기세 그대로|{opp}전 {sc} 승 느낌이 아직 남아 있음¶이번에도 그대로만|pre,pjx',
+      'L|지난 경기는 잊고 {nopp}전 집중|{opp}전은 이미 지난 일¶다음 경기에서 갚자|pre,pneg',
+      'D|무승부 다음은 꼭 이기자|{opp}전 {sc} 무. 아쉬웠다¶이번엔 승점 3|pre,popp',
+      'any|경기 기다리면서 옛날 명경기 보는 중|몇 년 전 역전승 다시 보는데 소름¶이번 경기도 이렇게만|pjx,pre'
+    ]
+  };
+  var QCAT = ['프리뷰', '예상', '예상', '직관', '질문'], QMORE = { n: ['예상', '일반'], t: ['프리뷰', '직관'] };
+  var QPIN = ['📌 {nopp}전 경기 전 스레드 · {nmd} {nha}', '{nmd} {nha} {nopp}전{nposl}.¶{nlastl}¶라인업, 예상 스코어, 직관 얘기는 여기서. 경기가 끝나면 경기 후 스레드가 새로 열려요.'];
+  var QTH = ['2-1 승리 박제해 둔다', '라인업 언제 나옴?', '{star} 선발 기대', '응원가 미리 연습 중', '1-1 예상. 현실적으로', '킥오프까지 시간 왜 이렇게 안 가냐', 'W:지난 경기 기세 이어 가자', 'L:지난 경기는 잊자', '이번 스레드 댓글 몇 개까지 가나 보자', '경기 전 스레드 열렸다 ㅋㅋ', '난 3-1 승', '0-0은 제발 아니길',
+    '{nopp} 상대로는 늘 어렵더라', '부상자 소식 아는 사람?', '오늘 밤 잠 다 잤다', '선제골 먼저 넣으면 이긴다', '직관 가는 사람 인증 기다림', '{who2} 골 하나 부탁', '이번 경기 놓치면 안 됨', '예상 스코어 적어 두고 경기 끝나고 확인', '경기 전부터 심장 뛴다', '전술 바꿀까 그대로 갈까', '같은 시간에 다른 경기도 있으니 순위표 같이 보자', '좋은 예감', '라인업 뜨면 여기 다시 모이자', '이번 주는 경기 하나만 보고 산다', '1-0이라도 좋으니 이기자', '스레드 열리자마자 들어옴', '원정 가는 사람들 조심히 다녀와', '{nopp} 팬들 게시판도 구경 감 ㅋㅋ', '선발에 깜짝 카드 있을 듯', '킥오프 전 응원가 한 번 부르고 가자', '오늘 일 손에 안 잡히는 사람 모여라', '결과 맞히면 다음 스레드 1빠 양보함', '세트피스 한 방 기대', '수비만 버티면 해볼 만함', '경기 끝나고 다시 여기서 보자', '마지막 훈련 영상 보고 왔다', '이번엔 교체 카드 일찍 쓰자', '긴장해서 밥이 안 넘어감', '집관 장소 정함?', '{star} 오늘도 부탁한다', '무승부도 나쁘지 않은데 이기면 더 좋고', '스레드 댓글 100개 넘기자'];
+  C.pre = ['이번 경기 중요하다', '선제골이 관건', '경기 날만 기다린다', '이번 주가 왜 이렇게 길지', '라인업 나오면 또 시끄럽겠네', '평소처럼만 하면 된다', '긴장되는데 기대도 됨', '킥오프 알람 맞춰 놨다', '이번엔 시작부터 몰아쳤으면', '선수들 컨디션이 좋다는 얘기가 있던데', '이 경기 잡으면 흐름 탄다',
+    '홈이든 원정이든 승점 3', '부상자만 더 안 나오면 됨', '경기 전 분위기 좋다', '오늘따라 글 많이 올라오네', '설레서 잠 못 자는 사람 여기 하나 추가', '기대 반 걱정 반', 'W:지난 경기처럼만 해 줘', 'L:이번엔 다를 거다', '이번 주 훈련 영상 분위기 좋더라', '선수단 단체 사진 표정 밝던데', '이번 경기 끝나면 순위표 확 바뀔 수도', '다들 경기 전 루틴 있음?', '벌써부터 손에 땀 남'];
+  C.pxi = ['{star} 선발은 확정이라 봄', '라인업 나오면 바로 캡처해서 올림', '수비 라인은 지난 경기 그대로 갈 듯', '측면은 바꿀 것 같음', '미드필더 한 명은 쉬게 해 줘야 함', '벤치에 유스 하나 앉혔으면', '포메이션 바꾸면 재밌을 듯', '교체 카드 빨리 썼으면 좋겠다', '{who2} 선발은 무조건', '라인업 예상 맞히면 나 인정해 줘',
+    '지난 경기랑 두 자리만 바뀐다에 한 표', '로테이션 돌려도 이길 전력임', '후반에 {kid} 투입 기대', '주장 완장 누가 찰지 궁금', '왼쪽 풀백 자리 고민될 듯', '스리백 한 번 써 보는 것도 괜찮을 텐데', '라인업은 경기 1시간 전에 나옴', '선발 11명 중 9명은 맞힐 자신 있음'];
+  C.psc = ['2-1 승 걸고 감', '1-0 승. 짠물 수비', '3-1 승. 이번엔 터진다', '1-1 무. 현실적으로 봄', '2-0 승에 한 표', '2-2. 정신없는 경기 예상', '0-0만 아니면 됨', '3-0 간다', '4-1 갈 것 같은 느낌', '1-2 패 예상… 틀리길 바람', '난 2-1. 결승골은 후반', '스코어보다 무실점이 목표', '1-0으로 이기고 지키는 그림',
+    '예상 적어 두고 경기 끝나고 확인하자', '맞히면 다음 주 스레드 내가 연다', '지난번 예상은 틀렸으니 이번엔 반대로 감', '{star} 멀티골에 한 표', '{who2} 골 하나는 넣는다', '세트피스로 한 골 나올 듯', '후반 막판 골에 건다'];
+  C.popp = ['{nopp} 요즘 수비 불안하다던데', '{nopp} 역습 조심해야 함', '{nopp} 홈에서는 강하던데', '{nopp} 측면이 빠르다', '{nopp} 세트피스가 위협적', '{nopp} 최근 결과가 들쑥날쑥', '{nopp} 감독이 전술을 자주 바꾸는 편', '상대 에이스만 막으면 됨', '{nopp:은/는} 후반에 체력이 떨어지는 팀', '{nopp} 원정에서는 약하다던데',
+    '{nopp} 상대로 선제골 먹으면 힘들어짐', '{npos}위 팀이라고 얕보면 안 됨', '{nopp:은/는} 라인이 높아서 뒷공간 노리면 됨', '상대 골키퍼 킥이 약하다는 얘기 있음', '상대 중원이 단단해서 측면으로 풀어야 함', '{nopp} 팬들 원정 많이 온다던데', '{nopp} 부상자 많다는 소식 있음', '전력은 우리가 위라고 봄'];
+  C.pgo = ['나도 간다', '원정석에서 보자', '이번엔 같이 가는 사람 생겨서 좋다', '경기장 앞 버거집 추천', '머플러 챙겨', '목 캔디 필수', '응원가 가사 외워 가자', '사진 찍으면 여기 올려 줘', '직관 가면 꼭 이기더라', '표 아직 남았나?', '집관도 응원이다', '비 오면 우비 꼭', '킥오프 전에 단체 응원 있음',
+    '이번엔 맨 앞줄 잡았다', '주차 지옥이니 대중교통 추천', '끝나고 근처에서 한잔 하자', '원정 버스 신청 마감 임박', '직관 인증 사진 기대한다'];
+  C.pjx = ['난 경기 전에 같은 양말 신음', '이긴 날 먹은 메뉴 그대로 시킴', '징크스 믿는 편인데 이번엔 깨자', '경기 전에 스코어 예상하면 꼭 틀림', '좋은 예감 드는 날이다', '이상하게 이번 경기는 느낌 좋음', '불길한 소리 금지', '같은 자리 같은 컵으로 본다', '지난번에 이긴 날 입은 티셔츠 꺼냄',
+    '응원 루틴 깨면 안 됨', '이번엔 휴대폰 안 보고 경기만 볼 거다', '경기 전날엔 일찍 자는 게 내 루틴', '이긴 경기 하이라이트 틀어 놓고 기 받는 중'];
+  C.pq = ['저녁 킥오프로 알고 있음', '일정표 앱에 다 나옴', '중계는 늘 보던 데서 함', '아는 사람 답 좀', '나도 궁금했음', '나도 그거 찾고 있었다', '공지 글에 있을 걸', '회견 요약: 부상자 빼고 다 뛸 수 있다고 함', '질문 좋다. 나도 궁금', '답 달아 준 사람 고맙다', '그건 경기 전날 공지 나옴', '나도 처음엔 헷갈렸음', '검색해 봤는데 정보가 별로 없음'];
+  C.pneg = ['이번엔 비겨도 다행이라 봄', '기대 너무 하면 실망한다', '{nopp} 만만치 않다', '솔직히 질 것 같음… 틀리길 바람', '우리 원정 성적 생각하면 걱정', '수비 지금 상태로는 두 골은 먹을 각', '부상자 생각하면 불안', '기대치 낮추고 보자', '들뜨지 말자', '이런 경기에서 꼭 미끄러지더라'];
+  RE.pneg = ['ㄴ 경기 전부터 김빼지 마 ㅋㅋ', 'ㄴ 걱정은 경기 끝나고 해', 'ㄴ 그럴 수도 있지만 믿어 보자', 'ㄴ 이 형 경기 전에도 이럼', 'ㄴ 기대치 관리 좋네', 'ㄴ 틀리면 다음 스레드에서 인정하기다', 'ㄴ 신중한 건 인정', 'ㄴ 예상은 자유'];
+  var HOTQ = { psc: 1, pgo: 0.7, popp: 0.5, pxi: 0.6 };
+  function rankQ(id, pi, cat, pools) { if (pools[0] === 'pneg') return -1; var h = hash(id + 'q' + pi); return (h % 34) + (HOTQ[pools[0]] ? 44 * HOTQ[pools[0]] : 0) + (cat === '예상' ? 14 : 0); }
+  function preFlags(c, B, V, on) {
+    var pr = B.pre, n = c.next || {}, t = c.table || {}, d = Math.max(0, pr.days | 0);
+    if (n.home) on.nhome = 1; else on.naway = 1; if (n.pos && n.pos <= 4) on.ntop = 1; if (n.pos && t.size && n.pos > t.size - 5) on.nlow = 1;
+    if (V.gap >= 1) on.gap1 = 1; if (d === 0) on.ntoday = 1; if (d <= 1) on.nnear = 1; if (d >= 2) on.nfar = 1; var L = pr.last; if (L) { on.nmet = 1; on['nmet' + L.res] = 1; }
+  }
+  function preVals(c, B, V) {
+    var pr = B.pre, n = c.next || {}, L = pr.last;
+    V.nopp = n.opp; V.nha = n.home ? '홈' : '원정'; V.nmd = n.md || ''; V.npos = n.pos || null; V.ndays = pr.days; V.nrun = (c.winRun || 0) + 1; V.nextg = V.who2g ? V.who2g + 1 : null;
+    V.nlast = L ? L.gf + '-' + L.ga + ' ' + (L.res === 'W' ? '승리' : L.res === 'L' ? '패배' : '무승부') : null; V.nposl = n.pos ? ' (상대 ' + n.pos + '위)' : ''; V.nlastl = V.nlast ? '지난 맞대결은 ' + V.nlast + '.' : '';
+  }
+  // the pre-match part, built bucket by bucket (f = D-2 or more, n = 내일, t = 오늘)
+  function buildPre(c, B, Bm, V, on, id) {
+    var days = Math.max(0, B.pre.days | 0), bk = days === 0 ? 't' : days === 1 ? 'n' : 'f', qid = id + '|pre', sp = Bm.done[qid];
+    if (!sp) { sp = Bm.done[qid] = { b: [], th: [] }; Bm.dk.push(qid); }
+    if (sp.b.some(function (b) { return b.k === bk; })) return sp;
+    var used = {}; sp.b.forEach(function (b) { b.p.forEach(function (p) { used[p[0] + p[1]] = 1; }); });
+    var cats = sp.b.length ? QMORE[bk] || QMORE.n : QCAT, posts = [], salt = qid + bk;
+    cats.forEach(function (cat, ci) {
+      var L = Q[cat], i = lru(Bm, 'q' + cat, L, function (s, k) { var a = s.split('|'); return !used[cat + k] && okF(a[0], on) && has(a[1] + a[2], V); }, salt + ci);
+      if (i < 0) return; used[cat + i] = 1; use(Bm, 'q' + cat, i); posts.push([cat, i]);
+    });
+    var bu = {}; sp.b.forEach(function (b) { b.p.forEach(function (p) { (p[2] || []).forEach(function (q) { bu[q[0] + q[1]] = 1; }); }); });
+    var rk = posts.map(function (p, pi) { return [pi, rankQ(salt, pi, p[0], Q[p[0]][p[1]].split('|')[3].split(','))]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2).map(function (x) { return x[0]; });
+    posts.forEach(function (p, pi) {
+      var a = Q[p[0]][p[1]].split('|'), pools = a[3].split(','), cm = [], mark = rk.indexOf(pi) >= 0, take = function (pool) { var L = C[pool]; if (!L) return; var k = lru(Bm, 'c' + pool, L, function (s, j) { return has(s, V) && thOk(s, c) && !bu[pool + j]; }, salt + pi + pool + cm.length); if (k < 0) return; if (mark) use(Bm, 'c' + pool, k); bu[pool + k] = 1; cm.push([pool, k]); };
+      take(pools[0]); take(pools[1] || 'pre'); take('pre'); if (hash(salt + pi) % 3) take(pools[0]);
+      if ((p[0] === '프리뷰' || p[0] === '예상') && pools.indexOf('pneg') < 0 && hash(salt + 'c' + pi) % 2) { take('pneg'); var rq = lru(Bm, 'rpneg', RE.pneg, function (s, j) { return !bu['^pneg' + j]; }, salt + pi); if (rq >= 0) { bu['^pneg' + rq] = 1; use(Bm, 'rpneg', rq); cm.push(['^pneg', rq]); } }
+      p.push(cm);
+    });
+    for (var q = 0, nq = sp.b.length ? 2 : 4; q < nq; q++) { var ti = lru(Bm, 'qth', QTH, function (s, j) { return sp.th.indexOf(j) < 0 && has(s, V) && thOk(s, c); }, salt + 'th' + q); if (ti < 0) break; use(Bm, 'qth', ti); sp.th.push(ti); }
+    sp.b.push({ k: bk, d: days, p: posts });
+    return sp;
+  }
+  function renderPre(c, V, B, sp, id, mf) {
+    var days = Math.max(0, B.pre.days | 0), qid = id + '|pre', nickOf = nickFn(id + 'q'), out = [], seq = 0;
+    sp.b.forEach(function (b) {
+      b.p.forEach(function (p, pi) {
+        var a = Q[p[0]][p[1]].split('|'), pools = a[3].split(','), salt = qid + b.k, h = hash(salt + 'q' + pi), neg = pools[0] === 'pneg', V0 = V; V = Object.assign({}, V0, { ndays: b.d });
+        var up = neg ? 5 + h % 11 : Math.round(rankQ(salt, pi, p[0], pools) * mf), dn = neg ? 14 + h % 16 : Math.min(h % 7, Math.floor(up / 3));
+        var cms = (p[2] || []).map(function (q, qi) {
+          var re = q[0].charAt(0) === '^', txt = re ? strip(RE[q[0].slice(1)][q[1]]) : fill(strip(C[q[0]][q[1]]), V), hh = hash(salt + pi + 'c' + qi), cneg = q[0] === 'pneg';
+          return { t: txt, w: nickOf(cneg ? 'neg' : q[0] === 'pgo' ? 'go' : q[0] === 'psc' ? 'pred' : q[0] === 'pxi' ? 'tac' : 'any', b.k + 'c' + pi + qi), re: re, up: cneg ? hh % 6 : 2 + hh % Math.max(8, Math.round(up * 0.45)), dn: cneg ? 6 + hh % 14 : hh % 6 === 0 ? 1 + hh % 3 : 0 };
+        });
+        cms.forEach(function (x, i) { if (x.re && i) x.under = i - 1; });
+        var w = nickOf(neg ? 'neg' : pools[0] === 'psc' ? 'pred' : pools[0] === 'pgo' ? 'go' : pools[0] === 'pxi' ? 'tac' : pools[0] === 'pjx' ? 'old' : 'any', b.k + 'w' + pi);
+        out.push({ k: 'q' + b.k + pi, cat: p[0], pre: 1, t: fill(a[1], V), b: fill(a[2], V).split('¶'), art: '', w: w, up: up, dn: dn, cm: cms.length + Math.round(up * 0.3) + h % 7, view: 90 + up * 12 + h % 300,
+          min: (b.d - days) * 1440 + 6 + (b.p.length - 1 - pi) * 21 + h % 9, cms: cms, neg: neg });
+        V = V0; seq++;
+      });
+    });
+    var oldest = out.reduce(function (m, p) { return Math.max(m, p.min); }, 0);
+    var pin = { k: 'qpin', cat: '공지', pin: 1, pre: 1, t: fill(QPIN[0], V), b: fill(QPIN[1], V).split('¶').filter(Boolean), w: '운영봇', up: 0, dn: 0, cm: 40 + sp.th.length * 9 + hash(qid + 'pin') % 60, view: 1200 + hash(qid + 'v') % 1800, min: oldest + 12,
+      cms: sp.th.map(function (q, i) { var hh = hash(qid + 'th' + i); return { t: fill(strip(QTH[q]), V), w: nickOf('any', 'qth' + i), up: 4 + hh % 30, dn: hh % 8 === 0 ? 1 + hh % 3 : 0 }; }) };
+    return { pin: pin, posts: out };
+  }
+
   // ── values for the slots ──
   function vals(c, X, B) {
     X = X || {}; B = B || {}; var x = X.x || {}, t = c.table || {}, st = c.st || {}, us = (c.goals || []).filter(function (g) { return g.us; }), them = (c.goals || []).filter(function (g) { return !g.us; });
@@ -366,6 +550,7 @@
   // build: the board for one match. c = mod-outlets colCtx, X = app.js toonFacts ({on, x}) or null, B = {inj, arr, budget, mood, label, trends}
   function build(c, X, B, M) {
     var Bm = mem(M || {}), id = String(c.id || ''), V = vals(c, X, B), on = flags(c, X, B, V);
+    var pre = B && B.pre && c.next && c.next.opp ? 1 : 0; if (pre) { preVals(c, B, V); preFlags(c, B, V, on); }
     var spec = Bm.done[id];
     if (!spec) {
       var used = {}, posts = [], tp = {};   // tp: one post per topic (no two goalkeeper posts in one board)
@@ -383,19 +568,35 @@
         p.push(cm);
       });
       var th = []; for (var q = 0; q < 6; q++) { var ti = lru(Bm, 'th', TH, function (s, j) { return th.indexOf(j) < 0 && has(s, V) && thOk(s, c); }, id + 'th' + q); if (ti < 0) break; use(Bm, 'th', ti); th.push(ti); }
-      spec = Bm.done[id] = { p: posts, th: th }; Bm.dk.push(id); while (Bm.dk.length > 10) delete Bm.done[Bm.dk.shift()];
+      spec = Bm.done[id] = { p: posts, th: th }; Bm.dk.push(id);
     }
     var bd = render(c, V, on, B, spec, id);
     if (!spec.h && bd.top) { spec.h = 1; Bm.hist = Bm.hist.filter(function (h) { return h.id !== id; }); Bm.hist.unshift({ id: id, md: c.md, opp: c.opp, t: bd.top.t, up: bd.top.up }); Bm.hist = Bm.hist.slice(0, 8); }
     bd.hist = Bm.hist.filter(function (h) { return h.id !== id; });
+    if (pre) mergePre(bd, c, V, B, buildPre(c, B, Bm, V, on, id), id);
+    while (Bm.dk.length > 20) delete Bm.done[Bm.dk.shift()];
     return bd;
+  }
+  // board-pre-v1: pre-match pin + posts on top; the 경기 후 posts get older by the days since; 골망글 counted again (3 at most, one pre)
+  function mergePre(bd, c, V, B, sp, id) {
+    var mood = B.mood != null ? B.mood : c.res === 'W' ? 70 : c.res === 'L' ? 35 : 50, R = renderPre(c, V, B, sp, id, 0.6 + mood / 100), since = Math.max(1, B.pre.since | 0) * 1440 - 180;
+    var old = bd.posts.slice(1), pin0 = bd.posts[0]; old.forEach(function (p) { p.min += since; }); pin0.min += since;
+    var all = R.posts.concat(old); all.forEach(function (p) { p.hot = 0; });
+    var cand = all.filter(function (p) { return p.up >= 50; }).sort(function (a, b) { return b.up - a.up; });
+    var qh = cand.filter(function (p) { return p.pre; })[0]; if (!qh) { qh = R.posts.filter(function (p) { return !p.neg; }).sort(function (a, b) { return b.up - a.up; })[0]; if (qh) { qh.up = 50 + hash(id + 'qgm') % 20; cand.unshift(qh); } }
+    var gm = qh ? [qh] : []; cand.forEach(function (p) { if (gm.length < 3 && gm.indexOf(p) < 0) gm.push(p); }); cand.forEach(function (p) { if (gm.indexOf(p) < 0) p.up = 31 + hash(id + p.k) % 18; });
+    gm.forEach(function (p) { p.hot = 1; });
+    all.sort(function (a, b) { return a.min - b.min; });
+    bd.posts = [R.pin, pin0].concat(all); bd.top = qh || gm[0] || bd.top; bd.pre = { opp: V.nopp, days: B.pre.days, md: V.nmd, ha: V.nha };
+    bd.newN += R.posts.length * 4; bd.live += 120 + hash(id + 'ql') % 200;
   }
   var HOT = { star: 1, late: 1, streak: 1, bigW: 1, top: 1, kid: 1, gk: 1, pred: 0.5 };
   function rankOf(id, pi, cat, pools, res) { if (pools[0] === 'neg') return -1; var h = hash(id + 'p' + pi); return ((h % 34) + (HOT[pools[0]] ? 46 * HOT[pools[0]] : 0) + (cat === '짤' ? 22 : 0) + (pools[0] === res ? 10 : 0)) * (res === 'L' && cat !== '짤' ? 0.8 : 1.2); }
+  function nickFn(id) { return function (kind, salt) { var h = hash(id + salt); if (h % 10 < 3) return 'ㅇㅇ(' + (60 + h % 160) + '.' + (1 + (h >>> 8) % 250) + ')'; var L = kind === 'any' ? NICK.filter(function (n) { return n[1] !== 'neg' && n[1] !== 'pos'; }) : NICK.filter(function (n) { return n[1] === kind; }); if (!L.length || (h % 3 === 0 && kind !== 'neg' && kind !== 'pos')) L = NICK.filter(function (n) { return n[1] !== 'neg' && n[1] !== 'pos'; }); return L[(h >>> 4) % L.length][0]; }; }
   // numbers and texts (deterministic for a match)
   function render(c, V, on, B, spec, id) {
     var mood = B && B.mood != null ? B.mood : c.res === 'W' ? 70 : c.res === 'L' ? 35 : 50, mf = 0.6 + mood / 100;
-    var nickOf = function (kind, salt) { var h = hash(id + salt); if (h % 10 < 3) return 'ㅇㅇ(' + (60 + h % 160) + '.' + (1 + (h >>> 8) % 250) + ')'; var L = kind === 'any' ? NICK.filter(function (n) { return n[1] !== 'neg' && n[1] !== 'pos'; }) : NICK.filter(function (n) { return n[1] === kind; }); if (!L.length || (h % 3 === 0 && kind !== 'neg' && kind !== 'pos')) L = NICK.filter(function (n) { return n[1] !== 'neg' && n[1] !== 'pos'; }); return L[(h >>> 4) % L.length][0]; };
+    var nickOf = nickFn(id);
     var posts = spec.p.map(function (p, pi) {
       var a = T[p[0]][p[1]].split('|'), pools = a[3].split(','), h = hash(id + 'p' + pi), neg = pools[0] === 'neg';
       var up = neg ? 6 + h % 12 : Math.round(rankOf(id, pi, p[0], pools, c.res) * mf), dn = neg ? 18 + h % 20 : Math.min(h % 9, Math.floor(up / 3));
@@ -422,10 +623,11 @@
   // ── screen ──
   var VLS = 'yagobi.outlets.bdvote', CUR = {}, TAB = {}, OPEN = {};
   function votes() { try { return JSON.parse(localStorage.getItem(VLS) || '{}') || {}; } catch (e) { return {}; } }
-  function ago(m) { return m < 60 ? m + '분' : Math.floor(m / 60) + '시간'; }
+  function ago(m) { return m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : Math.floor(m / 1440) + '일'; }
   var TABS = [['all', '전체글'], ['hot', '⚽ 골망글'], ['경기', '경기'], ['짤', '짤'], ['talk', '뇌피셜·질문'], ['이적', '이적']];
-  var TC = { 공지: '#c0392b', 경기: '#2e7d4f', 짤: '#7a4bc2', 뇌피셜: '#b26b00', 질문: '#2a6f97', 일반: '#5f6368', 이적: '#8a5a2b' };
-  function listOf(bd, tab) { var P = bd.posts; if (tab === 'hot') return P.filter(function (p) { return p.hot; }).sort(function (a, b) { return b.up - a.up; }); if (tab === 'talk') return P.filter(function (p) { return p.cat === '뇌피셜' || p.cat === '질문'; }); if (tab === 'all') return P; return P.filter(function (p) { return p.cat === tab || p.pin; }); }
+  var TC = { 프리뷰: '#1f6f8b', 예상: '#9b3d8a', 직관: '#c2571a', 공지: '#c0392b', 경기: '#2e7d4f', 짤: '#7a4bc2', 뇌피셜: '#b26b00', 질문: '#2a6f97', 일반: '#5f6368', 이적: '#8a5a2b' };
+  function tabsOf(bd) { return bd.pre ? TABS.slice(0, 2).concat([['pre', '경기 전']], TABS.slice(2)) : TABS; }
+  function listOf(bd, tab) { var P = bd.posts; if (tab === 'pre') return P.filter(function (p) { return p.pre; }); if (tab === 'hot') return P.filter(function (p) { return p.hot; }).sort(function (a, b) { return b.up - a.up; }); if (tab === 'talk') return P.filter(function (p) { return p.cat === '뇌피셜' || p.cat === '질문'; }); if (tab === 'all') return P; return P.filter(function (p) { return p.cat === tab || p.pin; }); }
   function artImg(k, title) { var A = (typeof window !== 'undefined' && window.YG && window.YG.oltart) || {}; return '<figure class="bd-zz' + (A[k] ? ' on' : '') + '"><img class="ol-timg" data-k="' + esc(k) + '" alt="' + esc(title) + '"' + (A[k] ? ' src="' + A[k] + '"' : '') + '></figure>'; }
   function postHtml(bd, p, o) {
     var vv = votes()[bd.id + '|' + p.k] || 0, up = p.up + (vv > 0 ? 1 : 0), dn = p.dn + (vv < 0 ? 1 : 0), cms = p.cms.slice().sort(function (a, b) { return (b.up - b.dn) - (a.up - a.dn); });
@@ -440,12 +642,12 @@
     o = o || {}; css(); CUR[bd.id] = { bd: bd, o: o };
     var tab = TAB[bd.id] || 'all', L = listOf(bd, tab), open = OPEN[bd.id] || (bd.top ? bd.top.k : 'pin'), op = bd.posts.filter(function (p) { return p.k === open; })[0] || bd.posts[0];
     var row = function (p) { return '<tr class="' + (p.pin ? 'pin' : '') + (p.k === op.k ? ' on' : '') + '" data-bdopen="' + p.k + '"><td><span class="bd-tg" style="--c:' + (TC[p.cat] || '#5f6368') + '">' + esc(p.cat) + '</span></td><td class="ti">' + (p.hot ? '<i class="h">⚽</i>' : '') + (p.art ? '<i>🖼</i>' : '') + esc(p.t) + ' <em>[' + p.cm + ']</em></td><td class="w">' + esc(p.w) + '</td><td class="n">' + (o.latest ? ago(p.min) : '') + '</td><td class="n u">' + (p.pin ? '' : p.up) + '</td></tr>'; };
-    var hist = bd.posts.filter(function (p) { return p.hot; }).map(function (p) { return { md: bd.V.md, opp: bd.V.opp, t: p.t, up: p.up, cur: 1, k: p.k }; }).concat(bd.hist || []).sort(function (a, b) { return b.up - a.up; }).slice(0, 5);
+    var hist = bd.posts.filter(function (p) { return p.hot; }).map(function (p) { return { md: p.pre ? bd.pre.md : bd.V.md, opp: p.pre ? bd.pre.opp : bd.V.opp, t: p.t, up: p.up, cur: 1, k: p.k }; }).concat(bd.hist || []).sort(function (a, b) { return b.up - a.up; }).slice(0, 5);
     var side = '<div class="bd-side"><div class="bd-sh">최근 골망글 TOP 5</div><ol>' + hist.map(function (h) { return '<li' + (h.cur ? ' class="cur" data-bdopen="' + h.k + '"' : '') + '><span>' + esc(h.t) + '</span><small>' + esc(h.md) + ' ' + esc(h.opp) + '전</small><em>추천 ' + h.up + '</em></li>'; }).join('') + '</ol>'
       + (bd.past.length ? '<div class="bd-sh">지난 경기 스레드</div><ul>' + bd.past.map(function (g) { return '<li><span>' + esc(g.md) + ' ' + esc(g.ha + g.opp) + ' ' + g.sc + '</span><em>댓글 ' + g.n + '</em></li>'; }).join('') + '</ul>' : '')
       + '<div class="bd-sh">게시판 분위기</div><div class="bd-mood"><b>' + esc(bd.mood.label) + '</b>긍정 글 ' + bd.mood.poz + '%' + (bd.mood.trends.length ? ' · ' + bd.mood.trends.slice(0, 3).map(function (t) { return '#' + esc(t); }).join(' ') : '') + '</div></div>';
-    return '<div class="bd" data-bdid="' + esc(bd.id) + '"><div class="bd-top"><b>Back of the <i>Net</i></b><span>' + esc(bd.V.club) + ' 게시판 · ' + (o.latest ? '오늘 새 글 ' + bd.newN + ' · 지금 보는 사람 ' + bd.live.toLocaleString('en-US') : esc(bd.V.md) + ' ' + esc(bd.V.opp) + '전 날의 게시판') + '</span><small>가상 커뮤니티 · 경기 기록으로 지은 글이에요</small></div>'
-      + '<div class="bd-tabs">' + TABS.map(function (t) { var n = listOf(bd, t[0]).length; return '<button type="button" data-bdtab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'hot' ? ' ' + n : '') + '</button>'; }).join('') + '</div>'
+    return '<div class="bd" data-bdid="' + esc(bd.id) + '"><div class="bd-top"><b>Back of the <i>Net</i></b><span>' + esc(bd.V.club) + ' 게시판 · ' + (o.latest && bd.pre ? esc(bd.pre.opp) + '전 ' + (bd.pre.days ? 'D-' + bd.pre.days : '오늘') + ' · ' : '') + (o.latest ? '오늘 새 글 ' + bd.newN + ' · 지금 보는 사람 ' + bd.live.toLocaleString('en-US') : esc(bd.V.md) + ' ' + esc(bd.V.opp) + '전 날의 게시판') + '</span><small>가상 커뮤니티 · 경기 기록으로 지은 글이에요</small></div>'
+      + '<div class="bd-tabs">' + tabsOf(bd).map(function (t) { var n = listOf(bd, t[0]).length; return '<button type="button" data-bdtab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'hot' ? ' ' + n : '') + '</button>'; }).join('') + '</div>'
       + '<div class="bd-body"><div class="bd-l"><table><thead><tr><td>말머리</td><td>제목</td><td>글쓴이</td><td class="n">' + (o.latest ? '시간' : '') + '</td><td class="n">추천</td></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table>' + side
       + '<div class="bd-foot">⚽ 골망글 = 추천 50개를 넘긴 글 · 추천·비추는 글마다 한 번 누를 수 있어요 · 욕설·비하 없는 게시판이에요</div></div>'
       + postHtml(bd, op, o) + '</div></div>';
@@ -466,7 +668,7 @@
       + '.bd-tabs{display:flex;gap:2px;padding:0 12px;background:#e9ebe6;border-bottom:2px solid #2e7d4f;overflow-x:auto}.bd-tabs button{font:700 13px/1 inherit;font-family:inherit;padding:9px 13px;border:0;background:none;color:#444;cursor:pointer;white-space:nowrap;border-radius:5px 5px 0 0}.bd-tabs button.on{background:#2e7d4f;color:#fff}.bd-tabs button:hover:not(.on){background:#dfe3da}'
       + '.bd-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.bd-l{min-width:0}'
       + '.bd table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.bd td{padding:7px 6px;border-bottom:1px solid #e2e3de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd thead td{background:#eef0ea;color:#666;font-size:11.5px;font-weight:700;padding:5px 8px}'
-      + '.bd td:nth-child(1){width:64px}.bd td:nth-child(3){width:104px}.bd td:nth-child(4){width:58px}.bd td:nth-child(5){width:44px}.bd tbody tr{cursor:pointer}.bd tbody tr:hover td{background:#eef4ea}.bd tr.on td{background:#e3efdc}.bd tr.pin td{background:#fff4f2;font-weight:700}'
+      + '.bd td:nth-child(1){width:64px}.bd td:nth-child(3){width:104px}.bd td:nth-child(4){width:66px}.bd td:nth-child(5){width:44px}.bd tbody tr{cursor:pointer}.bd tbody tr:hover td{background:#eef4ea}.bd tr.on td{background:#e3efdc}.bd tr.pin td{background:#fff4f2;font-weight:700}'
       + '.bd-tg{border:1px solid var(--c);color:var(--c);border-radius:4px;padding:0 5px;font-size:11px;font-weight:800}.bd .ti i{font-style:normal;margin-right:3px}.bd .ti i.h{color:#2e7d4f}.bd .ti em{color:#c0392b;font-style:normal;font-weight:800;font-size:12px}.bd .w{color:#555;font-size:12px}.bd .n{color:#888;font-size:12px;text-align:right}.bd .u{color:#2e7d4f;font-weight:800}'
       + '.bd-side{padding:8px 14px 4px;font-size:13px}.bd-sh{font-weight:900;font-size:12.5px;border-bottom:2px solid #23292f;padding:8px 0 5px}.bd-side ol,.bd-side ul{margin:4px 0 6px;padding-left:20px}.bd-side li{padding:4px 0;border-bottom:1px dashed #ddd;display:flex;gap:6px;align-items:baseline}.bd-side li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bd-side li small{color:#888;font-size:11px;white-space:nowrap}.bd-side li.cur span{font-weight:800}.bd-side li.cur{cursor:pointer}.bd-side em{font-style:normal;color:#2e7d4f;font-weight:800;font-size:11.5px;white-space:nowrap}'
       + '.bd-mood{padding:6px 0 8px;color:#444}.bd-mood b{background:#2e7d4f;color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px}.bd-foot{font-size:11px;color:#7a8086;padding:8px 14px;background:#eef0ea}'
@@ -478,7 +680,7 @@
       + '@container (max-width:860px){.bd-body{grid-template-columns:minmax(0,1fr)}.bd-post{border-left:0;border-top:2px solid #23292f}.bd td:nth-child(3){width:92px}.bd-top small{margin-left:0}}';
     document.head.appendChild(s);
   }
-  var api = { build: build, html: html, vals: vals, flags: flags, T: T, C: C, version: 'board-one-v1' };
+  var api = { build: build, html: html, vals: vals, flags: flags, T: T, C: C, Q: Q, QTH: QTH, version: 'board-pre-v1' };
   if (typeof window !== 'undefined') { window.YG = window.YG || {}; window.YG.mods = window.YG.mods || {}; window.YG.mods.olboard = api; }
   if (typeof module !== 'undefined') module.exports = api;
 })();

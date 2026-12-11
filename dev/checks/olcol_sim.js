@@ -12,7 +12,7 @@ let M = {}, fails = [], report = [];
 for (let S = 1; S <= SEASONS; S++) {
   const str = Object.fromEntries(TEAMS.map(t => [t, rnd() * 1.2])), ourStr = 0.6 + S * 0.15; const tbl = Object.fromEntries(TEAMS.concat(CLUB).map(t => [t, { p: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, pl: 0 }]));
   const squad = SQUAD.map(p => ({ name: p[0], pos: p[1], age: p[2] + S - 1, goals: 0, apps: 0 })), recent = [], cal = [];
-  let winRun = 0, unb = 0; const cols = [], stories = [], toons = [], boards = [];
+  let winRun = 0, unb = 0; const cols = [], stories = [], toons = [], boards = [], pres = [];
   const fixtures = []; for (let r = 0; r < 2; r++) TEAMS.forEach(t => fixtures.push({ opp: t, home: r === 0 ? rnd() < 0.5 : !fixtures.find(f => f.opp === t).home }));
   fixtures.forEach((fx, mi) => {
     const lam = 1.1 + ourStr - str[fx.opp] * 0.6 + (fx.home ? 0.25 : 0), olam = 0.9 + str[fx.opp] * 0.7 - ourStr * 0.3;
@@ -44,7 +44,10 @@ for (let S = 1; S <= SEASONS; S++) {
       if (rnd() < 0.06) on.red = 1; if (rnd() < 0.08) on.injury = 1; if (mi < 3 || (mi >= 22 && mi < 26)) on.window = 1; if (rnd() < 0.08) on.busy = 1; const dry = gf ? 0 : 1 + recent.findIndex(g => g.gf > 0); if (!gf && dry >= 2) on.drought = 1; on.calm = 1;
       toons.push(TO.pick(c, { on, x: { nInj: 4, nBusy: 3, nDry: dry, pos } }, M));
       // board-one-v1: the fan board too
-      boards.push(BD.build(c, { on, x: { pos } }, { inj: on.injury ? [{ n: pick(SQUAD)[0], what: '햄스트링', dur: '2~3주' }] : [], arr: on.window ? [{ n: 'Morton', from: '번리', fee: '£12M' }] : [], budget: '£12.4M', mood: Math.max(5, Math.min(95, 50 + winRun * 8 - f3.filter(r => r === 'L').length * 12)), label: '', trends: [] }, M)); }
+      const bB = { inj: on.injury ? [{ n: pick(SQUAD)[0], what: '햄스트링', dur: '2~3주' }] : [], arr: on.window ? [{ n: 'Morton', from: '번리', fee: '£12M' }] : [], budget: '£12.4M', mood: Math.max(5, Math.min(95, 50 + winRun * 8 - f3.filter(r => r === 'L').length * 12)), label: '', trends: [] };
+      boards.push(BD.build(c, { on, x: { pos } }, bB, M));
+      // board-pre-v1: the next match's 경기 전 스레드, opened D-3, then 내일, then 오늘 (posts pile up); the last one is measured
+      if (c.next) { const mt = recent.find(g => g.opp === c.next.opp); let pb = null; [3, 1, 0].forEach(dl => { pb = BD.build(c, { on, x: { pos } }, Object.assign({}, bB, { pre: { days: dl, since: 4 - dl, last: mt ? { res: mt.res, gf: mt.gf, ga: mt.ga } : null } }), M); }); pres.push(pb); } }
     cols.push(col); stories.push(sto); recent.unshift({ date: iso, opp: fx.opp, gf, ga, res, home: fx.home }); cal.push({ id: c.id, md, opp: fx.opp, head: CLUB + ' ' + res + ' ' + gf + '-' + ga });
   });
   // repeats
@@ -68,12 +71,19 @@ for (let S = 1; S <= SEASONS; S++) {
     const rt = rate(bt), rc = rate(bc), inBoard = boards.filter(b => { const a = [].concat(...b.posts.map(p => p.cms.map(x => x.t))); if (new Set(a).size < a.length && args.includes('--dup')) console.log('   dup:', a.filter((x, i) => a.indexOf(x) !== i).join(' | ')); return new Set(a).size < a.length; }).length, hot = boards.reduce((a, b) => a + b.posts.filter(p => p.hot).length, 0) / boards.length;
     console.log(`        게시판: 제목 ${rt.n.toFixed(1)}개/경기 · 직전 3경기 겹침 최대 ${(rt.w3 * 100).toFixed(0)}% · 시즌 안 반복 ${(rt.s * 100).toFixed(0)}% | 댓글 ${rc.n.toFixed(0)}개/경기 · 직전 3경기 최대 ${(rc.w3 * 100).toFixed(0)}% · 시즌 ${(rc.s * 100).toFixed(0)}% | 한 판 안 같은 댓글 ${inBoard}번 · 골망글 ${hot.toFixed(1)}개`);
     if (rt.w3 > 0.15) fails.push(`시즌 ${S} 게시판 제목 직전 3경기 겹침 ${(rt.w3 * 100).toFixed(0)}% > 15%`); if (rc.w3 > 0.2) fails.push(`시즌 ${S} 게시판 댓글 직전 3경기 겹침 ${(rc.w3 * 100).toFixed(0)}% > 20%`); if (inBoard) fails.push(`시즌 ${S} 게시판 한 판 안 같은 댓글 ${inBoard}번`);
+    { // board-pre-v1: pre-match titles / the pre pin + its top post, and no line twice in the merged board
+      const qt = pres.map(b => b.posts.filter(p => p.pre && !p.pin).map(p => sk(p.t, names))), qc = pres.map(b => { const top = b.posts.find(p => b.top && p.k === b.top.k) || b.posts[0]; return b.posts[0].cms.concat(top.pre ? top.cms : []).filter(x => !x.re).map(x => sk(x.t, names)); });
+      const pt = rate(qt), pc = rate(qc), dupQ = pres.filter(b => { const a = [].concat(...b.posts.map(p => p.cms.map(x => x.t))), tt = b.posts.map(p => p.t); if ((new Set(a).size < a.length || new Set(tt).size < tt.length) && args.includes('--dup')) console.log('   dupQ:', a.concat(tt).filter((x, i, A) => A.indexOf(x) !== i).join(' | ')); return new Set(a).size < a.length || new Set(tt).size < tt.length; }).length, qhot = pres.filter(b => b.top && b.top.pre).length;
+      console.log(`        경기 전 스레드: 글 ${pt.n.toFixed(1)}개/경기 · 직전 3경기 제목 겹침 최대 ${(pt.w3 * 100).toFixed(0)}% · 시즌 ${(pt.s * 100).toFixed(0)}% | 댓글 직전 3경기 최대 ${(pc.w3 * 100).toFixed(0)}% · 시즌 ${(pc.s * 100).toFixed(0)}% | 같은 줄 ${dupQ}번 · 맨 위 골망글이 경기 전 글 ${qhot}/${pres.length}`);
+      if (pt.w3 > 0.2) fails.push(`시즌 ${S} 경기 전 제목 직전 3경기 겹침 ${(pt.w3 * 100).toFixed(0)}% > 20%`); if (pc.w3 > 0.25) fails.push(`시즌 ${S} 경기 전 댓글 직전 3경기 겹침 ${(pc.w3 * 100).toFixed(0)}% > 25%`); if (dupQ) fails.push(`시즌 ${S} 경기 전 게시판 같은 줄 ${dupQ}번`);
+      if (args.includes('--pre') && S === SEASONS) pres.slice(0, 2).forEach(b => b.posts.filter(p => p.pre).forEach(p => console.log('   [' + p.cat + '] ' + p.t + ' (' + p.up + '/' + p.dn + ', ' + p.min + '분)' + (p.hot ? ' ⚽' : '') + '\n      ' + p.b.join(' / ') + '\n      ' + p.cms.map(x => x.w + ': ' + x.t).join(' | '))));
+    }
     if (args.includes('--board') && S === SEASONS) boards.slice(0, 2).forEach(b => b.posts.forEach(p => console.log('   [' + p.cat + '] ' + p.t + ' (' + p.up + '/' + p.dn + ')' + (p.hot ? ' ⚽' : '') + '\n      ' + p.b.join(' / ') + '\n      ' + p.cms.map(x => x.w + ': ' + x.t).join(' | '))));
   }
   if (S === 1) { // board-one-v1: the board must not reuse the match-day fan chat's lines (same Korean text, or an 8-letter run)
     const src = require('fs').readFileSync(path.join(__dirname, '../../ai/SeasonRecapAI/live/mod-fanchat.js'), 'utf8'), nm = s => s.replace(/\{[^}]*\}/g, '').replace(/[^가-힣]/g, '');
     const fc = []; (src.match(/'[^'\n]*[가-힣][^'\n]*'/g) || []).forEach(s => s.slice(1, -1).split('|').forEach(x => { const n = nm(x); if (n.length >= 5) fc.push(n); }));
-    const mine = []; for (const k in BD.C) BD.C[k].forEach(s => mine.push(s)); for (const k in BD.T) BD.T[k].forEach(s => { const a = s.split('|'); mine.push(a[1]); a[2].split('¶').forEach(x => mine.push(x)); });
+    const mine = []; for (const k in BD.C) BD.C[k].forEach(s => mine.push(s)); for (const T0 of [BD.T, BD.Q]) for (const k in T0) T0[k].forEach(s => { const a = s.split('|'); mine.push(a[1]); a[2].split('¶').forEach(x => mine.push(x)); }); BD.QTH.forEach(s => mine.push(s));
     const hit = mine.filter(s => { const n = nm(s); if (n.length < 5) return false; return fc.some(f => f === n || (n.length >= 8 && [...Array(n.length - 7).keys()].some(i => f.includes(n.slice(i, i + 8))))); });
     console.log(`        게시판 ↔ 팬 채팅: 겹치는 문장 ${hit.length}개` + (hit.length ? ' (' + hit.slice(0, 5).join(' / ') + ')' : '')); if (hit.length) fails.push(`게시판 문장 ${hit.length}개가 팬 채팅과 겹침`);
   }
