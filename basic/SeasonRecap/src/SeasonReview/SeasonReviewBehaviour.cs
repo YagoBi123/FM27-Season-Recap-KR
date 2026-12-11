@@ -163,6 +163,7 @@ namespace SeasonReview
             {
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
+                TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 if (LiveMatch.LiveNow) Compat.Run("goalclip", GoalClip.Tick);   // gclip-v1: 골 2D clips (only while our match is live)
                 if (!Compat.Checked) CompatCheckTick();
