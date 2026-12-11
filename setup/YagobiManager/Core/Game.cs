@@ -340,6 +340,12 @@ namespace YagobiManager.Core
             return list.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
+        internal static bool LooksLikeFm(Process p)
+        {
+            try { return System.Text.RegularExpressions.Regex.IsMatch(p.MainWindowTitle ?? "", "Football Manager|FM ?27", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+            catch (Exception) { return false; }
+        }
+
         public static bool IsGameRunning(string gameDir)
         {
             try
@@ -351,7 +357,10 @@ namespace YagobiManager.Core
                     {
                         string path = null;
                         try { path = p.MainModule.FileName; } catch (Exception) { }
-                        if (path == null || expected == null || string.Equals(Path.GetFullPath(path), expected, StringComparison.OrdinalIgnoreCase)) return true;
+                        // fm-run-v2 (FM코리아 12-11: still 'FM27이 켜져 있어요' after closing it, ending it in Task Manager and a reboot): a hidden
+                        // path counted as FM27 for any program named fm.exe. Hidden path = FM27 only when its window says Football Manager.
+                        if (path == null) { if (LooksLikeFm(p)) return true; continue; }
+                        if (expected == null || string.Equals(Path.GetFullPath(path), expected, StringComparison.OrdinalIgnoreCase)) return true;
                     }
                     finally { p.Dispose(); }
                 }
