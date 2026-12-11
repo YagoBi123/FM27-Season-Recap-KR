@@ -6169,6 +6169,7 @@ body.ypt-open { overflow: hidden; }
 .fmo-acts button { min-width: 150px; padding: 10px 16px; border-radius: 10px; font-weight: 700; }
 .fmo-chk { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: var(--faint); cursor: pointer; }
 body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9000; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
+body.fm-off[data-offd]::after { content: "FM 꺼짐 · " attr(data-offd) " 기록 보는 중 · FM을 켜면 바로 이어져요"; }   /* off-view-v1 */
 .ns-legal { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hair); background: rgba(var(--acc-rgb), .04); }
 .ns-legal p { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .ns-legal p:last-child { margin: 0; }

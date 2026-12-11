@@ -321,6 +321,7 @@
     var d = state.data;
     // live-ago-v1 (idle QA 09:55: '11분 전 갱신' during a live match while everything moves): 실시간 while our match is on; the text is
     // only written when it changes (this runs five times a second).
+    if (kind === 'on' && state.offline) { var oh = 'FM 꺼짐 <small>· ' + esc(offDay()) + ' 기록 보는 중</small>'; if (text.__h !== oh) { text.innerHTML = oh; text.__h = oh; } dot.className = 'live-dot off'; return; }   // off-view-v1
     if (kind === 'on') { var lm0 = d && d.liveMatch && d.liveMatch.match, h0 = 'FM27 연결됨' + (lm0 && lm0.live && !lm0.done ? ' <small>· 실시간</small>' : d && d.updated ? ' <small>· ' + esc(ago(d.updated)) + ' 갱신</small>' : ''); if (text.__h !== h0) { text.innerHTML = h0; text.__h = h0; } }
     else if (kind === 'off') { text.textContent = '연결 끊김'; text.__h = null; }
     else { text.textContent = '연결 중'; text.__h = null; }
@@ -423,7 +424,7 @@
     pollAt = Date.now();
     api('/api/version').then(function (v) {
       if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
-      state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
+      state.fails = 0; state.lastOk = Date.now(); try { if (v.offline != null) offOn(v.offline); else if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
       try { if (isOverlay && !(v.version > 0)) ovGone(); } catch (e) { }   // ov-gone-v1: a freshly started FM with no save read yet
       if (isOverlay && state.data && v.version > 0) state.ovSeen = Date.now();   // ov-pause-v1 (jacob 12-10: Space in a match hid every panel): a paused FM sends no new match data, but it still answers, so the panels stay
@@ -439,7 +440,7 @@
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
     }).catch(function () {
       state.fails++;
@@ -449,7 +450,7 @@
       if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
       else if (state.fails > 1) overlay(false);
       try { fmOffTick(); } catch (e) { }
-    }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.fails ? 3000 : lv && lv.live && !lv.done ? (ovrRest() ? 500 : 200) : 1500); }); // asks twice as often while connected; the answer is a few bytes
+    }).then(function () { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.offline ? 5000 : state.fails ? 3000 : lv && lv.live && !lv.done ? (ovrRest() ? 500 : 200) : 1500); }); // asks twice as often while connected; the answer is a few bytes
   }
   // no-club-v1 (jacob 12-06 '경질당하고 무직되면 어케되는지'): when FM gives no club season (sacked and without a club, a national team
   // only, a save still loading) the plugin says so on /api/club; a quiet bar tells why nothing new comes and what carries over
@@ -3943,8 +3944,42 @@
   var YG_DISCLAIMER = '<div class="ns-legal"><p><b>야고비는 무료 · 비공식 팬 메이드 도구예요.</b> Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요. 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 사용자가 직접 설치한 로고 팩에서 오며 권리는 각 권리자에게 있어요. 스코어보드 디자인은 중계 스타일에서 영감을 받은 자체 디자인이에요. 비상업적 용도로 무료 배포돼요. 후원 · 기부 · 스폰서 · 유료 기능 없이 팬으로서 만들고 있어요. 팬 채팅의 \'후원\'은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.</p>'
     + '<p lang="en">Yagobi is a free, unofficial fan-made tool, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster. It ships no official logos or trademarks; logos shown come from logo packs users install themselves and belong to their owners. Scoreboard designs are original works inspired by broadcast styles. Distributed free for non-commercial use. Yagobi accepts no donations, sponsorships or payments of any kind; it is made purely by a fan. The "donations" in the fan chat are fictional flavor and involve no real money.</p></div>';
   // v5.18.1 (jacob: "FM꺼졌는데 그냥 구경할꺼냐고"): when the game goes away, ask instead of dimming everything.
+  // off-view-v1 (기록실 업그레이드 ①, jacob 12-12): 야고비 opened with FM off shows the last records. The page hands Yagobi.exe its
+  //   last FM data (when FM goes away, and at most every 10 min of play outside a match, only when the game day moved); Yagobi.exe keeps
+  //   it per career and, with FM off, answers /api/version with "offline":"<date>" and /api/live with it. Keys starting with '_' are the
+  //   page's own working values (made again on load). Nothing of this runs in a match.
+  var OFF = { at: 0, day: '' };
+  function offDay() { var g = String(state.offline || (state.data && state.data.gameDate) || ''), m = /^(\d{4})-(\d{2})-(\d{2})/.exec(g); return m ? +m[2] + '월 ' + +m[3] + '일' : '마지막'; }
+  function offMeta(d) {
+    var me = (d.table || []).filter(function (r) { return r && r.mine; })[0], g = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d.gameDate || ''));
+    return { club: String(d.club || ''), color: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '', date: g ? g[1] + '년 ' + +g[2] + '월 ' + +g[3] + '일' : '', div: String(d.division || ''), pos: me && me.pos ? me.pos + '위' : '', seasons: (function () { var o = {}; (d.careerSeasons || []).forEach(function (c) { if (c && c.season) o[c.season] = 1; }); if (d.season) o[d.season] = 1; return Object.keys(o).length; })() };
+  }
+  function offSave(force) {
+    var d = state.data; if (!d || !d.club || isOverlay || isMini || !(window.chrome && window.chrome.webview) || state.offline) return;
+    var key = (String(d.club) + ' ' + String(d.career || '').replace(/[^0-9A-Za-z]/g, '').slice(-12)).trim();
+    var json = JSON.stringify(d, function (k, v) { return k && k.charAt(0) === '_' ? undefined : v; });
+    var meta = JSON.stringify(offMeta(d));
+    hostMessage('off:live:' + key + '\n' + meta + '\n' + json);
+    OFF.at = Date.now(); OFF.day = String(d.gameDate || '');
+  }
+  function offAuto() {
+    var d = state.data; if (!d || state.offline || isOverlay || isMini) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return;
+    if (String(d.gameDate || '') === OFF.day || Date.now() - OFF.at < 600000) return;
+    if (!OFF.at) { OFF.at = Date.now() - 540000; return; }   // the first save comes about a minute after the start, not during it
+    offSave(false);
+  }
+  function offOn(date) {
+    if (!state.offline) { try { diagNote('FM 없이 보기 · ' + (date || '이 화면 그대로')); } catch (e) { } }
+    state.offline = date || (state.data && state.data.gameDate) || '1';
+    state.fmOffBrowse = true; state.fmOffAsked = true;
+    var o0 = document.querySelector('.fmoff-ov'); if (o0) o0.remove();
+    document.body.classList.remove('stale'); document.body.classList.add('fm-off');
+    document.body.setAttribute('data-offd', offDay());
+  }
   function fmOffTick() {
     if (isMini || /[?&]overlay=1/.test(location.search) || !state.data || !(window.chrome && window.chrome.webview)) return;
+    if (state.offline) return;   // off-view-v1: Yagobi answers for FM now; the 'FM 꺼짐' look stays
     if (state.fails === 0) { state.fmOffAsked = false; state.fmOffBrowse = false; var o0 = document.querySelector('.fmoff-ov'); if (o0) o0.remove(); document.body.classList.remove('fm-off'); return; }
     if (state.fails < 4 || state.fmOffAsked) return;
     state.fmOffAsked = true;
@@ -3956,7 +3991,7 @@
     if (fmPref('fmquit')) { quit('FM이 꺼져서 야고비도 끌게요'); return; }
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-fmo]'); if (!b) return; var k = b.getAttribute('data-fmo');
-      if (k === 'yes') { state.fmOffBrowse = true; document.body.classList.remove('stale'); document.body.classList.add('fm-off'); ov.remove(); }
+      if (k === 'yes') { state.fmOffBrowse = true; document.body.classList.remove('stale'); document.body.classList.add('fm-off'); ov.remove(); try { offSave(true); hostMessage('off:serve:' + String((state.data && state.data.club) || '').slice(0, 80)); } catch (e) { } }   // off-view-v1: screens not opened yet still come (files from disk)
       else if (k === 'no') { if ((ov.querySelector('[data-fmo=always]') || {}).checked) fmPrefSet('fmquit', true); quit('야고비를 종료할게요'); }
     });
   }
