@@ -12200,3 +12200,35 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+
+/* ov-look-v1 (jacob 12-12 'A + C 둘 다'): FM 위 모양. A 또렷하게 (default) · C 작게 + 순간 카드. Static rules only: no :has, no backdrop-filter, no new animation
+   except the C card's time line (transform only, 8 s, once per card) */
+html.overlay.ovl-a .ov-fan .fc-m { font-size: 16px; line-height: 26px; }
+html.overlay.ovl-a body:not(.ysk-ovset-paper):not(.ysk-ovset-day) .ov-fan .fc-t { text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+html.overlay.ovl-a body:not(.ysk-ovset-paper):not(.ysk-ovset-day) .ov-fan .fc-n { text-shadow: 0 1px 2px rgba(0, 0, 0, .85); }
+html.overlay .ov-fan .ovf-race { flex: none; margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: rgba(10, 34, 20, .88); border: 1px solid rgba(74, 222, 128, .45); color: #e8f7ee; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+html.overlay .ov-fan .ovf-race b { color: #ffd166; font-weight: 800; }
+html.overlay .ov-fan .ovf-race .up { color: #4ade80; font-weight: 800; }
+html.overlay .ov-fan .ovf-race .dn { color: #ff8f8f; font-weight: 800; }
+html.overlay.ovl-c #ovFan > .ov-fan:not(.ovf-chip) { height: 72px !important; }   /* the window is one box (no see-through between lines), so C keeps the box and only makes it small */
+html.overlay.ovl-c .ov-fan .ovf-h { display: none; }
+html.overlay.ovl-c .ov-fan .ovf-row { min-height: 0 !important; }
+html.overlay.ovl-c .ov-fan .fc-m { font-size: 16px; line-height: 30px; }
+html.overlay.ovl-c .ov-fan .ovf-rl > .fc-m:first-child:not(:last-child) { opacity: .78; }
+html.overlay .gsroot.ovc-on { background: transparent; }
+html.overlay .ovc-pill { display: inline-flex; align-items: stretch; background: rgba(12, 16, 24, .92); border-radius: 8px; overflow: hidden; font-size: 14.5px; font-weight: 700; color: #eef2f8; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+html.overlay .ovc-pill > span { padding: 6px 12px; border-right: 1px solid rgba(255, 255, 255, .1); }
+html.overlay .ovc-pill > span:last-child { border-right: 0; }
+html.overlay .ovc-pill small { color: #8b96aa; font-size: 12px; margin-right: 6px; font-weight: 700; }
+html.overlay .ovc-pill b { color: #ffd166; }
+html.overlay .ovc-pill .up { color: #4ade80; } html.overlay .ovc-pill .dn { color: #ff8f8f; }
+html.overlay .ovc-mo { position: relative; display: flex; gap: 12px; align-items: center; width: max-content; max-width: 640px; min-width: 360px; padding: 11px 16px 13px; background: rgba(12, 16, 24, .95); border-radius: 12px; border-top: 4px solid #f5c96b; overflow: hidden; box-shadow: 0 8px 26px rgba(0, 0, 0, .5); }
+html.overlay .ovc-mo .co-av { width: 42px; height: 42px; flex: none; }
+html.overlay .ovc-mo .ovc-h { font-size: 13px; font-weight: 800; color: #f5c96b; display: flex; gap: 6px; align-items: center; }
+html.overlay .ovc-mo .ovc-h em { font-style: normal; color: #9aa6b8; font-weight: 700; margin-left: auto; padding-left: 10px; }
+html.overlay .ovc-mo p { margin: 2px 0 0; font-size: 17px; line-height: 1.42; font-weight: 600; color: #eef2f8; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.overlay .ovc-mo .ovc-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f5c96b; transform-origin: left; animation: ovcBar 8s linear forwards; }
+@keyframes ovcBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+html.ov-rest .ovc-mo .ovc-bar { animation: none; }
+html.overlay.ovl-c .ov-fan .ovf-rows { flex: none; height: 60px; -webkit-mask-image: none; mask-image: none; }
+html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-pill { white-space: nowrap; }
