@@ -15,10 +15,10 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector('.card.fc ' + s); if (x) x.click(); }, sel); await sleep(250); };
   const w0 = await p.evaluate(() => YG.shop.wallet());
   await clk('[data-fcpred="w"]'); const chip = await p.evaluate(() => { const c = document.querySelectorAll('.card.fc .fc-pred .fp-a')[1]; return c ? c.getAttribute('data-fcamt') : null; }); await clk('.fc-pred .fp-a[data-fcamt="' + chip + '"]'); await clk('.fc-pred .fp-go');
-  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
-  for (const k of keys.slice(0, 2)) await clk('[data-fctp="' + k + '#0"]'); await clk('[data-fcta="25000"]'); await clk('[data-fctgo]');
+  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx:has([data-fctp])'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
+  for (const k of keys.slice(0, 2)) await clk('[data-fctp="' + k + '#0"]'); await clk('[data-fcta="10000"]'); await clk('[data-fctgo]');
   const on = await p.evaluate(() => { const s = YG.shop.__x.shop(); return { w: YG.shop.wallet(), bet: s.bet && s.bet.amt, tt: s.toto && s.toto.amt }; });
-  ok('O0', on.bet > 0 && on.tt === 25000 && on.w < w0, '켜져 있을 때 예측 + 프로토 걸기 · 지갑 ' + w0 + ' → ' + on.w + ' ' + JSON.stringify(on));
+  ok('O0', on.bet > 0 && on.tt === 10000 && on.w < w0, '켜져 있을 때 예측 + 프로토 걸기 · 지갑 ' + w0 + ' → ' + on.w + ' ' + JSON.stringify(on));
   await p.evaluate(() => { const g = document.querySelector('.card.fc [data-fcgear]'); if (g) g.click(); }); await sleep(500);
   await p.evaluate(() => { const x = document.querySelector('[data-fcset="pred"][data-fcval="false"]'); if (x) x.click(); }); await sleep(800);
   await p.evaluate(() => { const g = document.querySelector('.card.fc [data-fcgear]'); if (g) g.click(); const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(600);

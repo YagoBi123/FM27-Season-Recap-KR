@@ -437,6 +437,12 @@ namespace SeasonReview
         /// <summary>True when the table moved on since the teams' fixture lists were last read (and not tried yet for it).</summary>
         public static bool WantsFixtures { get { lock (Gate) return _tableSig != null && _exactSig != _tableSig && _triedSig != _tableSig; } }
 
+        // yb-pre-v1 (jacob 12-12 card A "라운드 시작 전"): the same fixture lists also carry the league's games still to come and the ones
+        // just played. Kept: every league game from 10 days before to 21 days after the game date (one row per game), so YagoBet can open a
+        // slip on the next round before it starts and settle it when the table moves on again. Memory only; the app keeps its own copy.
+        private static List<LiveSnapshot.RoundFx> _round;
+        public static List<LiveSnapshot.RoundFx> Round { get { lock (Gate) return _round; } }
+
         public static void FixturesStarted() { lock (Gate) _triedSig = _tableSig; }
 
         /// <summary>Reads every league team's results from the stats read's fixture lists. Returns how many teams got results.</summary>
@@ -450,6 +456,8 @@ namespace SeasonReview
                 if (division == null || rows == null || rows.Count < 4) return 0;
                 var found = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
                 int sum = 0;
+                DateTime? today = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"));
+                var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 foreach (var row in rows)
                 {
                     string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
@@ -459,6 +467,7 @@ namespace SeasonReview
                     var games = new List<(DateTime When, char Outcome)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
+                        try { AddRound(round, f, division, today); } catch (Exception) { }
                         if (!SeasonDataBuilder.Bool(f.Get("HasResult")) || SeasonDataBuilder.Bool(f.Get("IsLiveMatch"))) continue;
                         if (SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) continue;
                         if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) continue;
@@ -471,6 +480,7 @@ namespace SeasonReview
                     if (games.Count == 0) continue;
                     found[team] = (played, new string(games.OrderBy(g => g.When).Select(g => g.Outcome).ToArray()));
                 }
+                lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
                 lock (Gate)
                 {
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
@@ -483,6 +493,22 @@ namespace SeasonReview
             catch (Exception) { return 0; }
         }
 
+        private static void AddRound(Dictionary<string, LiveSnapshot.RoundFx> round, GameRecord f, string division, DateTime? today)
+        {
+            if (today == null || SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) return;
+            if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) return;
+            DateTime? when = SeasonDataBuilder.Date(f.Get("FixtureDate"));
+            string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
+            if (when == null || home == null || away == null) return;
+            double days = (when.Value.Date - today.Value.Date).TotalDays;
+            if (days < -10 || days > 21) return;
+            string day = when.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key = day + "|" + home + "|" + away;
+            bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")), done = SeasonDataBuilder.Bool(f.Get("HasResult")) && !live;
+            var x = new LiveSnapshot.RoundFx { d = day, h = home, a = away, lv = live };
+            if (done) { x.hs = SeasonDataBuilder.Int(f.Get("HomeScore")); x.@as = SeasonDataBuilder.Int(f.Get("AwayScore")); x.r = x.hs != null && x.@as != null; }
+            if (!round.TryGetValue(key, out var had) || (x.r && !had.r)) round[key] = x;
+        }
+
         /// <summary>Updates the book from this read and returns each team's last results (oldest first).</summary>
         public static Dictionary<string, string> Update(SeasonData d)
         {
@@ -492,7 +518,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
-                    if (_book == null || _book.Key != key) _book = Load(key);
+                    if (_book == null || _book.Key != key) { _book = Load(key); _round = null; }   // yb-pre-v1 (Fable): another save/career never sees the last one's games
                     bool changed = false;
                     _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
                     foreach (var row in d.Standings)
@@ -745,6 +771,7 @@ namespace SeasonReview
             public List<Game> recent = new(), next = new();
             public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
             public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
+            public List<RoundFx> roundFx;   // yb-pre-v1: league games from 10 days ago to 3 weeks ahead (YagoBet 미리 걸기)
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -1070,6 +1097,9 @@ namespace SeasonReview
         // qol-cal-v1: d = day, c = competition, s = stage, o = opponent, h = home, l = league, r = W/D/L (played only)
         internal sealed class Fx { public string d, c, s, o, r; public bool h, l; public int? gf, ga; }
 
+        /// <summary>yb-pre-v1: one league game near the game date (d = yyyy-MM-dd; r = it has a result).</summary>
+        internal sealed class RoundFx { public string d, h, a; public int? hs, @as; public bool r, lv; }   // lv = being played right now
+
         internal sealed class Cup { public string name, outcome; public bool winner; }
 
         internal sealed class Side
@@ -1377,6 +1407,7 @@ namespace SeasonReview
         private static void BuildTable(SeasonData d, Snap snap)
         {
             var forms = LeagueForm.Update(d);
+            try { var rf = LeagueForm.Round; if (rf != null && rf.Count > 0) snap.roundFx = rf; } catch (Exception) { }
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
