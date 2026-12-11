@@ -241,18 +241,22 @@
   }
   function bgState(d) {
     var c = bgCtx(d), B = bgBoard(d, c), out = [];
+    var lastMd = ''; try { var r0 = (d.recent || [])[0]; lastMd = r0 && /^\d{4}-\d\d-\d\d/.test(String(r0.date || '')) ? String(r0.date).slice(0, 10) : ''; } catch (e) { }
     B.cells.forEach(function (id, i) {
       if (id === 'free') { out.push({ i: i, id: id, free: 1, on: 1, t: '개막', sub: '무료 칸' }); return; }
       var b = bgDef(id); if (!b) { out.push({ i: i, id: id, on: 0, t: '–', sub: '' }); return; }
       var n = typeof b.n === 'function' ? b.n(c, B) : b.n, v = 0; try { v = b.v(c, B); } catch (e) { v = 0; }
       var on = B.done[id] ? 1 : b.end ? (v > 0 ? 1 : 0) : (v >= n ? 1 : 0);
-      if (on && !B.done[id]) { B.done[id] = d.gameDate || 1; B.dirty = 1; }
+      // bg-date-v1: on the board's first look, cells already met by older matches get no date (not the day the screen opened);
+      // later ones get the day of the match that made them
+      if (on && !B.done[id]) { B.done[id] = B.ev ? (lastMd || d.gameDate || 1) : 1; B.dirty = 1; }
       var t = typeof b.t === 'function' ? b.t(n) : b.t, sub = '';
       if (on) sub = B.done[id] && B.done[id] !== 1 ? mdKo(B.done[id]) + ' 달성' : '달성';
       else if (b.end) sub = v < 0 ? '실패' : (b.now ? b.now(c) : '시즌 끝에 판정');
       else sub = (b.who && v > 0 ? b.who(c) + ' ' : '') + Math.max(0, v) + ' / ' + n;
       out.push({ i: i, id: id, on: on, fail: b.end && v < 0, end: !!b.end, t: t, sub: sub, p: !on && !b.end && n > 1 ? Math.min(1, Math.max(0, v) / n) : 0 });
     });
+    if (!B.ev || B.ev !== d.gameDate) { B.ev = d.gameDate || 1; B.dirty = 1; }
     var LINES = []; for (var r = 0; r < 5; r++) { LINES.push([0, 1, 2, 3, 4].map(function (x) { return r * 5 + x; })); LINES.push([0, 1, 2, 3, 4].map(function (x) { return x * 5 + r; })); }
     LINES.push([0, 6, 12, 18, 24]); LINES.push([4, 8, 12, 16, 20]);
     var lines = 0, reach = [], inLine = {};
@@ -448,13 +452,14 @@
       .sort(function (a, b) { return b.m.length - a.m.length || b.all - a.all; });
     return { sets: sets, aw: aw.filter(function (x) { return x.m.length >= 3; }), near: aw.filter(function (x) { return x.m.length === 2; }).slice(0, 4), total: mine.length };
   }
-  function setsPay(d, D) {
+  function setsPay(d, D, first) {
     var S = store(d); S.sets = S.sets || {}; var club = String(d.club || ''), done = S.sets[club] = S.sets[club] || {}, aw = S.awk = S.awk || {}, ch = 0;
-    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = String(d.gameDate || '').slice(0, 10); ch = 1; var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); note('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards'); } });
-    D.aw.forEach(function (p) { var k = club + '|' + p.n; if (!aw[k]) { aw[k] = String(d.gameDate || '').slice(0, 10); ch = 1; note('✦', p.n + ' 각성', '서로 다른 큰 순간 ' + p.m.length + '장 · 카드 앨범 › 세트·각성', 'cards'); } });
+    var stamp = first ? '-' : String(d.gameDate || '').slice(0, 10);   // bg-date-v1: first look = met earlier, no date
+    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = stamp; ch = 1; var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); note('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards'); } });
+    D.aw.forEach(function (p) { var k = club + '|' + p.n; if (!aw[k]) { aw[k] = stamp; ch = 1; note('✦', p.n + ' 각성', '서로 다른 큰 순간 ' + p.m.length + '장 · 카드 앨범 › 세트·각성', 'cards'); } });
     if (ch) save(d); return done;
   }
-  function setsTick(d) { var S = store(d), day = String(d.gameDate || '').slice(0, 10); if (S.setsDay === day) return; S.setsDay = day; setsPay(d, setsData(d)); save(d); }
+  function setsTick(d) { var S = store(d), day = String(d.gameDate || '').slice(0, 10); if (S.setsDay === day) return; var first = !S.setsDay; S.setsDay = day; setsPay(d, setsData(d), first); save(d); }
   // ── C 영구결번 · D 퍼레이드: one calm stage (broadcast lower-third feel, no confetti). A short CSS intro (~2.5 s):
   //    a hairline draws, the number or the word rises, then the facts. Reduced motion skips it. Never during a match.
   function sznSpan(a, b) { return a === b ? a : String(a).slice(0, 4) + ' – ' + b; }

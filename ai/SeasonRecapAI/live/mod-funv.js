@@ -134,7 +134,7 @@
   function bgView(d) {
     if (!K.W()) return '<div class="card"><p class="empty">불러오는 중…</p></div>';
     var G = bgState(d), B = G.B, can = !B.rr[bgMonth(d)] && !d.seasonComplete, rrOn = !!ST.rr && can;
-    var pm = perMatch(), rows = [['빙고 1줄', '경기 보수 ×1', G.lines >= 1], ['빙고 2줄', '+ ×1', G.lines >= 2], ['빙고 3줄', '+ ×1', G.lines >= 3], ['4줄부터', '줄마다 ×0.5', G.lines >= 4], ['모서리 4칸', '+ ×1', !!B.cor], ['25칸 전부', '×5 · 칭호', !!B.all]];
+    var pm = perMatch(), yc = function (x) { return '+' + num(Math.round(pm * x)); }, rows = [['빙고 1줄', yc(1), G.lines >= 1], ['빙고 2줄', yc(1), G.lines >= 2], ['빙고 3줄', yc(1), G.lines >= 3], ['4줄째부터', '줄마다 ' + yc(0.5), G.lines >= 4], ['모서리 4칸', yc(1), !!B.cor], ['25칸 전부', yc(5) + ' · 칭호 빙고 마스터', !!B.all]];   // bg-rw-v1: real amounts, no '+ ×1'
     return '<div class="yz-g2"><div class="yz-c"><h3>' + esc(String(d.season || '')) + ' 시즌 빙고<small>' + esc(d.club || '') + ' · 경기가 끝난 뒤에만 채점</small><span class="r" style="display:flex;gap:6px"><span class="yz-chip a">빙고 ' + G.lines + '줄</span><span class="yz-chip">' + G.n + ' / 25</span></span></h3>' + bgCells(G, rrOn)
       + (rrOn ? '<p class="yz-hint">바꿀 칸을 누르세요 · 다시 누르면 취소</p>' : '') + '</div>'
       + '<div style="display:grid;gap:12px;align-content:start"><div class="yz-c"><h3>보상<small>Y코인 · 게임 속 화폐 · 한 경기 보수 ' + num(pm) + '</small></h3><table class="yz-tbl"><tr><th>달성</th><th>보상</th><th></th></tr>' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + (r[2] ? '<span class="yz-chip g">받음</span>' : '') + '</td></tr>'; }).join('') + '</table></div>'
@@ -165,14 +165,17 @@
     var front = '<div class="yz-mc" style="--tier:' + T[1] + '"><div style="display:flex;align-items:flex-start"><div><div class="m-ovr">' + M.ovr + '</div><div class="m-tier">MANAGER · ' + T[0] + '</div></div><div style="margin-left:auto;text-align:right">' + (function () { try { return Y.teamLogo(d, d.club, 'yz-lg'); } catch (e) { return ''; } })() + '<div class="yz-lbl" style="margin-top:4px">' + esc(String(d.season || '')) + '</div></div></div>'
       + '<div class="m-face">' + (name === '감독' ? (function () { try { return Y.teamLogo(d, d.club, 'yz-lg big'); } catch (e) { return ''; } })() || 'M' : esc(initials(name))) + '</div><div class="m-nm">' + esc(name === '감독' ? shortClub(d.club) + ' 감독' : name) + '</div><div class="m-nick">"' + esc(pick[0]) + '"</div><div class="m-why">' + esc(pick[1]) + '</div>'
       + '<div class="m-st">' + lab.map(function (x) { return '<div><span>' + x[1] + '</span><b>' + M.st[x[0]] + '</b></div>'; }).join('') + '</div></div>';
-    var lines = (d.seasonLines || []).filter(function (s) { return s.played; }).slice(-7), cs = d.careerSeasons || [];
+    var lines = (d.seasonLines || []).filter(function (s) { return s.played; }), cs = d.careerSeasons || [];
+    // mc-now-v1: a first season (or a save whose history has no line yet) still gets its row, from the live table
+    try { var st0 = d.status || {}; if (st0.played && !lines.some(function (s) { return s.season === d.season; })) lines.push({ season: d.season, division: d.division, pos: st0.position, won: +st0.won || 0, drawn: +st0.drawn || 0, lost: +st0.lost || 0, played: +st0.played, current: 1 }); } catch (e) { }
+    lines = lines.slice(-7);
     var tw = 0, td = 0, tl = 0; lines.forEach(function (s) { tw += s.won; td += s.drawn; tl += s.lost; });
     var div = function (s) { return esc(String(s.division || '').replace(/프리미어 ?리그|Premier League/, 'PL').replace(/EFL /, '').replace(/챔피언십|Championship/, 'CH').replace(/리그 원|League One/, 'L1').replace(/리그 투|League Two/, 'L2').slice(0, 6)); };
     var best = null; log(d).forEach(function (m) { var s = (m.gf - m.ga) + (m.opp === rival(d) ? 2 : 0); if (m.res === 'W' && (!best || s > best.s)) best = { m: m, s: s }; });
     var most = (d.squad || []).slice().sort(function (a, b) { return (b.apps || 0) - (a.apps || 0); })[0];
     var pq = press(d).list.filter(function (e) { return e.done && e.head && e.verdict && e.vmood > 0; }).slice(-1)[0];
     var back = '<div class="yz-mcb"><div class="h"><b>' + esc(name === '감독' ? shortClub(d.club) + ' 감독' : name) + '</b><span>감독 커리어</span></div><div style="font-size:10.5px;margin:5px 0 0">' + esc((cs.length ? cs.map(function (s) { return s.club; }).filter(function (c, i, a) { return a.indexOf(c) === i; }).join(' → ') : d.club || '')) + ' · 트로피 ' + M.tro + ' · 승격 ' + M.promo + '</div>'
-      + '<table><tr><th>시즌</th><th>리그</th><th>순위</th><th>승</th><th>무</th><th>패</th><th>승률</th></tr>' + lines.map(function (s) { return '<tr><td>' + esc(String(s.season).replace(/^20/, '').replace('/20', '-').replace('/', '-')) + '</td><td>' + div(s) + '</td><td>' + (s.pos || '') + '</td><td>' + s.won + '</td><td>' + s.drawn + '</td><td>' + s.lost + '</td><td>' + (s.played ? (s.won / s.played).toFixed(3).replace(/^0/, '') : '') + '</td></tr>'; }).join('')
+      + '<table><tr><th>시즌</th><th>리그</th><th>순위</th><th>승</th><th>무</th><th>패</th><th>승률</th></tr>' + lines.map(function (s) { return '<tr' + (s.season === d.season ? ' style="font-style:italic" title="진행 중인 시즌"' : '') + '><td>' + esc(String(s.season).replace(/^20/, '').replace('/20', '-').replace('/', '-')) + '</td><td>' + div(s) + '</td><td>' + (s.pos || '') + '</td><td>' + s.won + '</td><td>' + s.drawn + '</td><td>' + s.lost + '</td><td>' + (s.played ? (s.won / s.played).toFixed(3).replace(/^0/, '') : '') + '</td></tr>'; }).join('')
       + (lines.length > 1 ? '<tr><td><b>통산</b></td><td></td><td></td><td><b>' + tw + '</b></td><td><b>' + td + '</b></td><td><b>' + tl + '</b></td><td><b>' + ((tw + td + tl) ? (tw / (tw + td + tl)).toFixed(3).replace(/^0/, '') : '') + '</b></td></tr>' : '') + '</table>'
       + '<div class="f">' + (best ? '<b>명경기</b> ' + esc(best.m.opp) + ' ' + best.m.gf + '-' + best.m.ga + ' (' + esc(String(best.m.date).slice(0, 7).replace('-', '.')) + ')<br>' : '') + (most ? '<b>최다 출전</b> ' + esc(ln(most.name)) + ' ' + (most.apps || 0) + '경기 (이번 시즌)<br>' : '') + '<b>경기당</b> 득점 ' + num(M.gpg, 2) + ' · 실점 ' + num(M.apg, 2) + ' · 승점 ' + num(M.ppg, 2) + '<br>' + (M.RL ? '<b>라이벌전</b> ' + M.rw + '승 ' + (M.RL - M.rw - M.rl) + '무 ' + M.rl + '패<br>' : '') + (pq ? '<b>말말말</b> "' + esc(pq.head.slice(0, 38)) + '" (적중)' : '<b>기자회견</b> ' + M.pn + '번') + '</div>'
       + '<div class="ft">보이는 기록으로만 계산 · 숨은 능력치 안 씀</div></div>';
@@ -185,7 +188,7 @@
   }
 
   function setsView(d) {
-    css(); var D = setsData(d), done = setsPay(d, D), full = D.sets.filter(function (x) { return done[x.id]; }).length, S = store(d), aw = S.awk || {};
+    css(); var D = setsData(d), done = setsPay(d, D, !store(d).setsDay), full = D.sets.filter(function (x) { return done[x.id]; }).length, S = store(d), aw = S.awk || {};
     var slot = function (x) { return x.c ? '<div class="yz-sl on" title="' + esc(x.T.ko + ' · ' + (x.T.how || '')) + '"><i>' + esc(x.T.icon || '') + '</i><b>' + esc(x.T.ko) + '</b><small>' + esc(ln(x.c.n)) + ' · ' + esc(String(x.c.sea || '')) + (x.n > 1 ? ' · ' + x.n + '장' : '') + '</small></div>'
       : '<div class="yz-sl" title="' + esc(x.T.how || '') + '"><i>' + esc(x.T.icon || '') + '</i><b>' + esc(x.T.ko) + '</b><small>' + esc(x.T.how || '') + '</small></div>'; };
     var setH = D.sets.map(function (x) { var dn = done[x.id], n = x.slots.length; return '<div class="yz-set' + (dn ? ' done' : '') + '"><div class="yz-set-h"><b>' + esc(x.name) + '</b><span class="yz-set-n">' + x.got + '<small>/' + n + '</small></span>' + (dn ? '<em>완성 · ' + esc(mdKo(dn)) + '</em>' : '') + '</div>'
