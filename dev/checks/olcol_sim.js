@@ -55,7 +55,7 @@ for (let S = 1; S <= SEASONS; S++) {
   console.log(`        1면 기사: 기사당 ${ms.n.toFixed(1)}문장 · 직전 3편과 같은 문장 평균 ${(ms.avg3 * 100).toFixed(1)}% (최대 ${(ms.max3 * 100).toFixed(0)}%) · 시즌 안에서 다시 나온 문장 ${(ms.season * 100).toFixed(1)}%`);
   console.log('        주제: ' + Object.entries(angles).map(([k, v]) => k + ' ' + v).join(' · '));
   if (mc.max3 > 0.15) fails.push(`시즌 ${S} 칼럼 직전 3편 겹침 최대 ${(mc.max3 * 100).toFixed(0)}% > 15%`);
-  if (mc.season > 0.45) fails.push(`시즌 ${S} 칼럼 시즌 안 반복 ${(mc.season * 100).toFixed(0)}% > 45%`);
+  if (mc.season > 0.15) fails.push(`시즌 ${S} 칼럼 시즌 안 반복 ${(mc.season * 100).toFixed(0)}% > 15%`);
   if (sameAngleRow > 0) fails.push(`시즌 ${S} 같은 주제 연속 ${sameAngleRow}번`);
   if (ms.max3 > 0.20) fails.push(`시즌 ${S} 1면 기사 직전 3편 겹침 최대 ${(ms.max3 * 100).toFixed(0)}% > 20%`);
   if (ms.season > 0.75) fails.push(`시즌 ${S} 1면 기사 시즌 안 반복 ${(ms.season * 100).toFixed(0)}% > 75%`);
