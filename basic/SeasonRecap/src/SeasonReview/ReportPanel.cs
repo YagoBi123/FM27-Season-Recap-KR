@@ -1546,13 +1546,26 @@ namespace SeasonReview
         /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
         private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
         {
-            var label = new Label(text ?? "");
+            var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
             label.style.fontSize = new StyleLength(size * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>panel-glyph-v1 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 🌡️ … showed as □ boxes. Every panel
+        /// label drops emoji outside the basic plane (and their joiners / variation marks); the HTML report keeps them.</summary>
+        internal static string NoEmoji(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            bool any = false;
+            foreach (char c in text) if (char.IsSurrogate(c) || c == '\uFE0F' || c == '\u200D') { any = true; break; }
+            if (!any) return text;
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text) if (!(char.IsSurrogate(c) || c == '\uFE0F' || c == '\u200D')) sb.Append(c);
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
         }
 
         /// <summary>
@@ -1676,7 +1689,7 @@ namespace SeasonReview
             _handlers.Add(handler);
 
             var button = new Button();
-            button.text = text ?? "";
+            button.text = NoEmoji(text);
             button.style.backgroundColor = new StyleColor(background);
             button.style.color = new StyleColor(TextColor);
             button.style.fontSize = new StyleLength(15f);
