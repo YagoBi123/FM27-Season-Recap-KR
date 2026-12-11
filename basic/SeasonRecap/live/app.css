@@ -11543,7 +11543,7 @@ body.v6 #sbSlim .sbh-co span { overflow: hidden; text-overflow: ellipsis; white-
 body.v6 .co-toast .co-b > p:not(.co-htp) { height: 4.35em; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
 /* tbl-space-v1 (jacob 12-08 '간격 정리 좀더해서 보기편하게'): the full live table — even column widths, each header over its own
    numbers (all centred, 차이 right), a little more row height and soft zebra rows; the table is no wider (team column gives) */
-.gm-race.full .gm-rr { grid-template-columns: 24px 24px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
+.gm-race.full .gm-rr { grid-template-columns: 24px 30px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
 .gm-race.full .gm-rr + .gm-rr { margin-top: 0; }
 .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(255, 255, 255, .03); }
 html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(0, 0, 0, .035); }
@@ -11742,6 +11742,7 @@ html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-c
 .gm-race.full .gm-rr.mine + .gm-rr, .gm-race.full .gm-rr + .gm-rr.mine { border-top-color: transparent; }
 .gm-race.full .gm-rr > b { font-size: 13.5px; font-weight: 700; color: var(--ink); text-align: center; }
 .gm-race.full .gm-rr em { font-size: 11.5px; }
+.gm-rr > em { white-space: nowrap; overflow: visible; }   /* race-mv-v1 (jacob 12-11 shot: '▲10' broke into ▲1 / 0) */
 .gm-race.full .gm-rr img, .gm-race.full .gm-rr .logo { width: 21px; height: 21px; }
 .gm-race.full .gm-rr > span { font-weight: 600; }
 .gm-race.full .gm-rr.mine > span { font-weight: 800; }
@@ -12122,3 +12123,38 @@ button.scf-s { cursor: pointer; } button.scf-s:hover { background: var(--soft); 
 .pga i.ko u, .mx-ga i.ko u, .pitch .pp .pga i.ko u { display: inline !important; width: auto !important; height: auto !important; background: none !important; border-radius: 0; text-decoration: none; font-size: max(.84em, 10.5px); font-weight: 700; margin-left: 1px; }
 .pga i.g.ko u, .mx-ga i.g.ko u { color: #9fe0b8; }
 .pga i.a.ko u, .mx-ga i.a.ko u { color: #a9cdfc; }
+/* lb-v1 (jacob 12-11 '보기 불편해 디자인적으로 업글좀'): 시즌 득점 · 도움 as one clean leaderboard. Same ground on every row, leader = thin
+   accent bar, ranks one colour, the number carries its Korean word, today's gain a chip after it (never over the face). */
+.msr2-l { grid-template-rows: 20px repeat(3, 46px); gap: 4px; }
+.msr2-l h5 { font-size: 12px; color: var(--ink); opacity: .78; letter-spacing: .02em; }
+.msr2-h small { font-size: 11.5px; color: var(--muted); }
+.msr2-r.lb { grid-template-columns: 16px 30px minmax(0, 1fr) 58px 62px; gap: 8px; height: 46px; padding: 0 10px 0 8px; background: rgba(255,255,255,.04); box-shadow: none; border-radius: 8px; }
+html[data-theme="light"] .msr2-r.lb { background: rgba(0,0,0,.04); }
+.msr2-r.lb.top { background: rgba(255,255,255,.04); box-shadow: inset 3px 0 0 var(--acc); }
+html[data-theme="light"] .msr2-r.lb.top { background: rgba(0,0,0,.04); }
+.msr2-r.lb > i, .msr2-r.lb.top > i { color: var(--muted); font-size: 12px; font-weight: 800; }
+.msr2-r.lb.top > i { color: var(--ink); }
+.msr2-r.lb .msr2-f, .msr2-r.lb .initials { width: 30px; height: 30px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.msr2-r.lb > span { font-size: 14px; font-weight: 700; }
+.msr2-r.lb > b { display: inline-flex; align-items: baseline; gap: 3px; font-size: 20px; font-weight: 900; min-width: 0; }
+.msr2-r.lb > b u { text-decoration: none; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.msr2-r.lb > em { position: static; justify-self: end; box-shadow: none; font-size: 11px; font-weight: 800; line-height: 18px; padding: 0 7px; border-radius: 999px; background: rgba(var(--uic5_16_2r, 74, 222, 128), .16); color: var(--uic5_16_2, #4ade80); white-space: nowrap; }
+.msr2-r.lb > em.off { visibility: hidden; padding: 0; }
+.msr2-r.lb > b { display: flex; justify-content: flex-end; justify-self: stretch; grid-column: -2; } .msr2-r.lb > em { grid-column: -3; } .msr2-r.lb > span:not(.initials) { grid-column: -4; }
+html[data-theme="light"] .msr2-h small em { color: #166534; }
+html[data-theme="light"] .msr2-r.lb > em { background: rgba(22, 101, 52, .12); color: #166534; }
+@container (max-width: 520px) { .msr2-r.lb { grid-template-columns: 12px 24px minmax(0, 1fr) 52px 54px; gap: 6px; padding: 0 8px 0 6px; } .msr2-r.lb .msr2-f, .msr2-r.lb .initials { width: 24px; height: 24px; } .msr2-r.lb > b { font-size: 18px; } .msr2-r.lb > em { padding: 0 5px; font-size: 10.5px; } }
+@container (max-width: 380px) { .msr2-r.lb { grid-template-columns: 22px minmax(0, 1fr) 46px 30px; } .msr2-r.lb > b u { display: none; } }
+/* tr-tidy-v1 (jacob 12-11 트로피룸): count tiles = compact chips (not two half-page boxes), every season shelf the same full width,
+   시즌별 성적 tiles share the row instead of sitting tiny at the left */
+body.v6 .tr-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+body.v6 .tr-stat { display: inline-grid; grid-template-columns: 30px auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 0; justify-items: start; align-items: center; padding: 8px 18px 8px 12px; min-width: 150px; text-align: left; }
+body.v6 .tr-stat > :first-child { grid-row: 1 / 3; justify-self: center; }
+body.v6 .tr-stat b { font-size: 20px; line-height: 1.1; } body.v6 .tr-stat span { font-size: 11.5px; }
+body.v6 .ycab { grid-template-columns: 1fr; }
+body.v6 .ss-c { flex: 1 1 140px; max-width: 220px; padding-top: 18px; }
+/* jersey-back-v1: the no-photo circle holds a shirt back (number + surname) instead of initials */
+.initials.jback { overflow: hidden; padding: 0; font-size: 0; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.10), rgba(255,255,255,.03)); }
+.initials.jback svg { width: 100%; height: 100%; display: block; }
+html[data-theme="light"] .initials.jback { background: rgba(0,0,0,.06); }
+img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1b: a row rule like .msr2-f{display:grid} kept a broken picture on screen */
