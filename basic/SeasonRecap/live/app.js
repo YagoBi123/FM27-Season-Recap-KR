@@ -22114,6 +22114,7 @@
       L.push('선수: ' + cleanName(p.name) + ' (' + (p.pos || '') + ', ' + (p.age || '') + '세)' + (x.rating != null ? ' 훈련 평점 ' + x.rating : '') + (x.sharp != null ? ' 경기 감각 ' + x.sharp + '%' : '') + (p.cond != null ? ' 컨디션 ' + p.cond + '%' : '')
         + (t.focus ? ' 개인 훈련 ' + t.focus : '') + (t.position ? ' 훈련 포지션 ' + t.position : '') + (t.loadText ? ' 훈련 부하 ' + t.loadText : '') + (p.minutes != null ? ' 출전 ' + p.minutes + '분' : '')
         + (t.homeGrown ? ' 홈그로운 ' + t.homeGrown : '') + (t.homeGrownDue ? '(' + t.homeGrownDue + ' 예정)' : '') + (p.injured ? ' 부상 중' : '') + (p.scoutBest ? ' 강점 ' + p.scoutBest : '') + (p.scoutWorst ? ' 약점 ' + p.scoutWorst : '')); });
+    var fa = window.YG && YG.mods && YG.mods.trlens && YG.mods.trlens.famAi; if (fa) L.push(fa());   // fam-v1
     trTips(d).slice(0, 6).forEach(function (t) { L.push('코치 체크: ' + String(t.text).replace(/<[^>]+>/g, '')); });
     return L.join('\n');
   }
@@ -22153,7 +22154,7 @@
     else if (d.gameDate) { var t0 = Date.parse(d.gameDate); for (var i = 0; i < 7; i++) { var dt = new Date(t0 + i * 864e5), iso = dt.toISOString().slice(0, 10), g = (d.next || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) === iso; })[0], prev = (d.next || []).filter(function (x) { return x && x.date && daysBetween(iso, x.date) === 1; })[0], after = (d.next || []).filter(function (x) { return x && x.date && daysBetween(x.date, iso) === 1; })[0];
       wk += '<div class="trn-d' + (i === 0 ? ' now' : '') + (g ? ' match' : '') + '"><b>' + days[(dt.getUTCDay() + 6) % 7] + ' ' + dt.getUTCDate() + '</b><span>' + (g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') : after ? '회복' : prev ? '경기 준비' : '훈련') + '</span>' + (g && g.comp ? '<small>' + esc(g.comp) + '</small>' : '') + '</div>'; } }
     wk = wk.replace(/(<div class="trn-d[^"]*"><b>[^<]*<\/b><span>)([^<]+)/g, function (m, a, t) { return a + '<i class="trn-ic">' + trIco(t) + '</i>' + t; });
-    html += '<div class="card"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 회복, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div></div>';
+    html += '<div class="card"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 회복, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div>' + modPiece('trlens', 'fam', [d]) + '</div>';   // fam-v1: 전술 훈련 우선순위 (lazy, mod-trlens)
     // Checks from the coach.
     html += '<div class="card"><h3>📋 코치 체크<small>훈련 · 경기 감각 · 혹사 · 유망주 · 홈그로운</small></h3>' + (tips.length > 1 ? '<div class="trn-tips">' + tips.slice(1, 9).map(function (t, i) { return '<div class="trn-tip"' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '><i>' + esc(t.tag) + '</i><p>' + (on ? coachWrap(t, seed + i + 1) : t.text) + '</p></div>'; }).join('') + '</div>' : '<p class="empty">' + (tips.length ? '위 훈련 보고 말고는 더 챙길 게 없어요.' : '지금은 챙길 게 없어요.') + '</p>') + '</div>';
     // Training ratings with the saved trend, and the kings of past weeks.

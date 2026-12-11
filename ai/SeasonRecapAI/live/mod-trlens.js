@@ -185,6 +185,10 @@
   }
   // 훈련 2.0 layout on the 훈련 view's two-column grid: recommendations full width, week | 코치 체크 side by side, the folded age rule full width.
   var CSS2 = '#view-training.view.view>.card.trl-top{grid-column:1/-1}#view-training.view.view>.card.trl-top+.card{grid-column:1}#view-training.view.view>.card.trl-top+.card+.card{grid-column:2}#view-training.view.view>.trn-plan.trn-fold{grid-column:1/-1;grid-row:auto}'
+    + '.trl-fam{margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line)}.trl-famr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.trl-famr>b{font-size:13px;margin-right:2px}'
+    + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(127,127,127,.1));font-size:13px;font-weight:700;color:var(--ink)}'
+    + '.trl-famr>span i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.trl-famr>span small{font-size:11px;font-weight:500;color:var(--muted)}.trl-famr>span.c2{opacity:.82}'
+    + '.trl-fam>p{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}.trl-fam>p b{color:var(--ink)}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'
     + '.trl-tile{font:inherit;text-align:left;cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:var(--ink)}'
     + '.trl-tile b{font-size:24px;font-weight:900;grid-row:span 2;line-height:1}.trl-tile span{font-weight:800;font-size:13px}.trl-tile small{color:var(--faint);font-size:11.5px}.trl-tile.on{border-color:var(--acc)}.trl-tile.zero b{color:var(--faint)!important}'
@@ -278,6 +282,34 @@
       + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">') + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
       + '<div class="trl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
+  // fam-v1 (jacob 12-11 'ㅇㅇ' to the FM코리아 'ZaZ 새로운 훈련 파일 (연구 정정 포함)' post; source = caiograco Fm-Match-Lab studies
+  //   24/25/29, 12-07 corrected names, FM27 27.0–27.1, ~80k engine matches): of FM27's 8 tactical-familiarity areas 공 소유 시 형태 and
+  //   압박 함정 matter most (~3 pts/season each, 45→85), 압박 기준선 3rd (keep it above ~40), 기회 창출 a little, the other four ≤1 pt.
+  //   Training records fade (half ≈ 3 weeks); maxing two areas and dropping the rest loses to 85+ / 40s+. Guide only: no FM write.
+  var FAM = [['공 소유 시 형태', '시즌 약 3점'], ['압박 함정', '시즌 약 3점'], ['압박 기준선', '40만 넘기면 충분']];
+  function famMode(d) {
+    var st = d && d.status || {}, pl = +st.played || 0, t0 = Date.parse(String(d && d.gameDate || '').slice(0, 10));
+    var wk = isNaN(t0) ? 0 : (d.next || []).filter(function (g) { var k = (Date.parse(String(g && g.date || '').slice(0, 10)) - t0) / 864e5; return k >= 0 && k < 7; }).length;
+    return !pl ? 'pre' : wk >= 3 ? 'busy' : 'season';
+  }
+  var FAM_SAY = { pre: '<b>프리시즌</b> · 새 전술을 익히는 때예요. 일정에 전술 훈련을 넉넉히 넣고 1·2번 위주로 해요.',
+    busy: '<b>이번 주 경기가 많아요</b> · 회복이 먼저예요. 경기 준비 날에 1·2번만 챙겨요.',
+    season: '<b>시즌 중</b> · 훈련 효과는 약 3주면 반으로 줄어요. 매주 1·2번이 든 전술 훈련을 한두 번 넣어요.' };
+  function fam(d) {
+    css2();
+    return '<div class="trl-fam"><div class="trl-famr"><b>🧩 전술 훈련 우선순위</b>' + FAM.map(function (a, i) { return '<span class="c' + i + '"><i>' + (i + 1) + '</i>' + a[0] + '<small>' + a[1] + '</small></span>'; }).join('') + '</div>'
+      + '<p>' + FAM_SAY[famMode(d || {})] + '</p>'
+      + '<details class="trl-guide"><summary>왜 이 순서예요?</summary><ul>'
+      + '<li>FM 전술 화면의 <b>전술 효과</b> 원그래프 8칸 중 경기 결과를 가장 크게 바꾸는 건 <b>공 소유 시 형태</b>와 <b>압박 함정</b>이에요. 둘 다 보통(45)에서 다 익힘(85)으로 올리면 시즌 약 3점씩 늘고, 우리 기회는 늘고 상대 기회는 줄어요.</li>'
+      + '<li><b>압박 기준선</b>은 3순위예요. 40쯤만 넘기면 되고 85 위로는 더 늘지 않아요. <b>기회 창출</b>은 70을 넘으면 조금(시즌 약 1점) 도움이 돼요.</li>'
+      + '<li>패스 스타일 · 빌드업 · 공 미소유 시 형태 · 압박 강도는 시즌 1점 안팎이에요. 예전에 돌던 \'압박 강도·기회 창출·공 미소유 시 형태가 1~3위\'는 이름이 한 칸씩 밀려 있던 것이라 12월에 바로잡혔어요.</li>'
+      + '<li>두 칸만 100으로 채우고 나머지를 버리면 오히려 손해예요. <b>1·2번은 85 이상, 나머지는 40대 이상</b>이 가장 좋았어요.</li>'
+      + '<li>훈련으로 쌓은 숙련도는 <b>약 3주면 반</b>으로 줄고, 경기를 뛰면 조금씩 다시 올라요. 전술을 새로 바꾸면 처음부터 다시 쌓아요.</li>'
+      + '<li>숙련도는 경기 중 예측력 · 오프 더 볼 같은 정신 능력치를 끌어올려요. 주력 · 가속도 같은 신체 능력치는 그대로예요 (그건 개인 훈련 몫).</li>'
+      + '<li>야고비는 FM의 숙련도 원그래프를 읽지 못해요. 정확한 값은 FM 전술 › 전술 효과에서 봐요.</li>'
+      + '</ul><small>근거: FM코리아 \'ZaZ 새로운 훈련 파일\' 글 (12월) · caiograco의 FM27 경기 엔진 연구 (Fm-Match-Lab, 약 8만 경기, 27.0~27.1). 27.2 경기 엔진에서는 다시 확인하고 있어요.</small></details></div>';
+  }
+  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 함정이 가장 중요 (각 시즌 약 3점), 압박 기준선 3순위 (40 넘기면 충분), 기회 창출 조금, 나머지 4칸은 1점 안팎. 훈련 효과는 약 3주면 반으로 줄어서 시즌 중에도 매주 1·2번 전술 훈련. 두 칸만 최대로 하고 나머지를 버리기보다 1·2번 85+ · 나머지 40대+.'; }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
   function redraw() { var el = document.getElementById('trl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
   document.addEventListener('click', function (e) {
@@ -301,5 +333,5 @@
     var rows = model(d || {}).filter(function (z) { return z.chg; });
     return rows.length ? { n: rows.length, names: rows.slice(0, 3).map(function (z) { return H.lastName(H.cleanName(z.x.p.name)) + '→' + z.r.focus; }) } : null;
   }
-  Y.mods = Y.mods || {}; Y.mods.trlens = { rec: rec, top: top, box: top, tip: tip };
+  Y.mods = Y.mods || {}; Y.mods.trlens = { rec: rec, top: top, box: top, tip: tip, fam: fam, famAi: famAi };
 })();
