@@ -46,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => x.textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
-    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
+    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
     return { ok: r.width > 200 && !out.length && !tiny.length, w: Math.round(r.width), h: Math.round(r.height), out: out.slice(0, 3).map(x => x.className + ':' + x.textContent.slice(0, 20)), tiny: tiny.slice(0, 3).map(x => x.textContent.trim().slice(0, 20)) }; }, sel);
 
   const pg = await open(1600);

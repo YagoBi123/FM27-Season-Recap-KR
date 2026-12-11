@@ -96,6 +96,7 @@ namespace SeasonReview
         private readonly ReaderTurns _turns = new ReaderTurns();
         private PanelRead _panelRead;
         private Action<PanelModel> _panelShow;
+        private bool _panelUserWaiting;   // recap-fast-v1: the player is looking at '불러오는 중' (not a quiet pre-read)
 
         public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
 
@@ -168,6 +169,8 @@ namespace SeasonReview
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
+                GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
+                    && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 _reader.Tick();
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
@@ -293,11 +296,27 @@ namespace SeasonReview
         /// and no report wants it (see <see cref="ReaderTurns"/>); the result, or a message such
         /// as "no career loaded", goes to <paramref name="show"/>. Nothing is written.
         /// </summary>
-        public void RequestPanelRead(Action<PanelModel> show)
+        public void RequestPanelRead(Action<PanelModel> show, bool userWaiting = true)
         {
             AbandonPanel();
             _panelShow = show;
+            _panelUserWaiting = userWaiting;
             _turns.RequestPanel();
+        }
+
+        /// <summary>recap-pre-v1: a quiet pre-read is still waiting or running: the panel takes it over (no new read).</summary>
+        public bool PanelReadPending => _panelShow != null && (_turns.PanelWaiting || _panelRead?.InFlight == true);
+
+        public void WaitOnPanelRead(Action<PanelModel> show)
+        {
+            _panelShow = show;
+            _panelUserWaiting = true;
+        }
+
+        /// <summary>recap-pre-v1: a career is loaded (the game's binding tree is there).</summary>
+        internal static bool CareerLoaded()
+        {
+            try { return GameReader.TryGetBindings() != null; } catch (Exception) { return false; }
         }
 
         /// <summary>The panel was closed: cancel its own work and leave report requests alone.</summary>
@@ -306,6 +325,7 @@ namespace SeasonReview
             _turns.CancelPanel();
             AbandonPanel();
             _panelShow = null;
+            _panelUserWaiting = false;
         }
 
         private void AbandonPanel()
@@ -338,6 +358,18 @@ namespace SeasonReview
                     + "; club '" + (bindings == null ? "-" : GameReader.Peek(bindings, SeasonSpec.Team + ".Name") ?? "-") + "'");
             }
             catch (Exception e) { Plugin.L.LogInfo("Yagobi has no data yet (check failed: " + e.Message + ")"); }
+        }
+
+        /// <summary>recap-loadline-v1: what the panel's read is doing now, for the line under '불러오는 중'.
+        /// wait = queued behind another read, header/season = reading the game, build = making the review, busy = game busy.</summary>
+        internal string PanelStage(out int answered, out int requested)
+        {
+            answered = requested = 0;
+            if (_panelShow == null) return null;
+            if (GameBusy()) return "busy";
+            if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
+            if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
+            return _panelRead.Step;
         }
 
         internal bool GameBusy()
@@ -446,7 +478,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 _panelRead = new PanelRead(
                     (spec, done) => bindings != null && _reader.Start(bindings, _owner, spec, done),
-                    Plugin.LoadStrings, Money, Plugin.Version, show, message => Plugin.L.LogWarning(message),
+                    Plugin.LoadStrings, Money, Plugin.Version, model => (_panelShow ?? show)(model), message => Plugin.L.LogWarning(message),
                     prepareDetails: (data, cancellation) => ReadDetails(data, Plugin.ReportFolder(), cancellation));
                 _panelRead.Start();
             }
@@ -1488,6 +1520,10 @@ namespace SeasonReview
             data.ArchiveMode = CareerArchive.Check(folder, data, Warn);
             if (data.ArchiveMode) Plugin.L.LogInfo($"Career archive visit: {data.Season} (newest seen {data.LatestSeason}); recording only.");
             SeasonDetailsFile.ReadInto(data, folder, Warn);
+            // recap-crest-past-v1: the past seasons first, so last seasons' opponents get their club ids before the crests are looked up.
+            SeasonHistory.ReadPastSeasons(data, folder, Warn);
+            int pastIds = ClubIdBook.AddPastOpponents(data);
+            if (pastIds > 0) Plugin.L.LogInfo($"Past opponents: {pastIds} club ids added for their crests.");
             data.Artwork = ReportArtwork.Load(data, folder, Warn, Plugin.ArtworkLocations(),
                 message => Plugin.L.LogInfo(message), cancellation);
             cancellation.ThrowIfCancellationRequested();
@@ -1499,7 +1535,6 @@ namespace SeasonReview
             FinanceHistory.ReadPrevious(data, folder, Warn);
             SeasonHistory.ReadPositions(data, folder, Warn);
             SeasonHistory.ReadPreviousPlayers(data, folder, Warn);
-            SeasonHistory.ReadPastSeasons(data, folder, Warn);
             SeasonHistory.ReadPlayerHistory(data, folder, Warn);
             SeasonHistory.ReadJournal(data, folder, Warn);
             CareerLinks.Shape(data); // v5.20 (#34): what linked saves' seasons count for

@@ -18,6 +18,27 @@ namespace SeasonReview
             trophies.Competitions.AddRange(_d.ConfirmedTitles.Concat(supplemental)
                 .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderByDescending(name => string.Equals(name, _d.Division, StringComparison.OrdinalIgnoreCase)));
+            // motta-cover-v1: what was played for and not (yet) won sits beside the won ones as a grey trophy.
+            try
+            {
+                bool Won(string name) => trophies.Competitions.Contains(name, StringComparer.OrdinalIgnoreCase);
+                string open = _d.SeasonComplete ? null : _s.Get("cover.trophy.open");
+                if (!string.IsNullOrWhiteSpace(_d.Division) && !Won(_d.Division))
+                {
+                    string note = _d.LeaguePosition is int at ? _s.Ordinal(at) : null;
+                    if (open != null) note = note == null ? open : note + " · " + open;
+                    trophies.Entered.Add((_d.Division, note ?? ""));
+                }
+                foreach (var cup in _d.Cups.Where(c => !c.PlayOff && !string.IsNullOrWhiteSpace(c.Competition) && !Won(c.Competition)))
+                {
+                    if (trophies.Entered.Any(e => string.Equals(e.Name, cup.Competition, StringComparison.OrdinalIgnoreCase))) continue;
+                    string note = null;
+                    try { note = CupOutcome(cup); } catch (Exception) { /* the stage is an extra */ }
+                    trophies.Entered.Add((cup.Competition, note ?? open ?? ""));
+                }
+                if (trophies.Entered.Count > 0) trophies.EnteredTitle = _s.Get(_d.SeasonComplete ? "cover.trophy.missed" : "cover.trophy.chasing");
+            }
+            catch (Exception) { trophies.Entered.Clear(); }
             section.Add(trophies);
         }
 

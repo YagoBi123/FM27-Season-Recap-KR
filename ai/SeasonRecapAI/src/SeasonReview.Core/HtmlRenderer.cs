@@ -94,6 +94,7 @@ namespace SeasonReview
             html.AppendLine(FunTheme.Styles);
             html.AppendLine(Fun3Theme.Styles);
             html.AppendLine(UiTheme.Styles);
+            html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
@@ -126,6 +127,7 @@ namespace SeasonReview
             if (_interactive) html.Append("<script>").Append(FunTheme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(Fun3Theme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(UiTheme.Script).AppendLine("</script>");
+            if (_interactive) html.Append("<script>").Append(MottaTheme.Script).AppendLine("</script>");
             if (_interactive && _aiPrompt != null) html.Append("<script>").Append(HtmlTheme.AiScript).AppendLine("</script>");
             return ScopeSvgIds(html.AppendLine("</body></html>").ToString());
         }
@@ -145,6 +147,7 @@ namespace SeasonReview
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine(" .ti{background:var(--gold);opacity:1}");
                 h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
                 h.Append(route).Append(" .subtabs .tab-").Append(i).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(i).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");   // motta-ui-v1
             }
             var joined = _doc.Sections.Where(s => s.JoinedTo != null).ToList();
             for (int k = 0; k < joined.Count; k++)
@@ -157,6 +160,7 @@ namespace SeasonReview
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
                 h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
                 h.Append(route).Append(" .subtabs .tab-").Append(page).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(page).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");
             }
             h.AppendLine("}");
             // Without a target the cover is open: its group's pages are the ones listed.
@@ -177,7 +181,10 @@ namespace SeasonReview
                 h.Append("<span class=\"season\">").Append(E(_doc.CoverTitle)).AppendLine("</span></div>");
             else
             {
-                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle)).Append(" ▾</summary><div class=\"season-menu\">");
+                // motta-ui-v1: the menu says what it holds ("지난 결산"), not only this season's name.
+                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle));
+                if (!string.IsNullOrEmpty(_doc.PastTitle)) h.Append(" · ").Append(E(_doc.PastTitle));
+                h.Append(" ▾</summary><div class=\"season-menu\">");
                 if (!string.IsNullOrEmpty(_doc.OtherSeasonsTitle)) h.Append("<p>").Append(E(_doc.OtherSeasonsTitle)).Append("</p>");
                 h.Append("<span class=\"current\">").Append(E(_doc.CoverTitle)).Append("</span>");
                 foreach (var (label, href) in _doc.OtherSeasons)
@@ -204,6 +211,7 @@ namespace SeasonReview
                 Link(h, section, section.TabLabel ?? section.Title, "sub sub-" + section.TabGroup + " tab-" + (index + 1));
             }
             h.AppendLine("</nav></div></header>");
+            WriteRail(h);   // motta-ui-v1: wide screens list every page on the left instead of the tabs
         }
 
         private void WritePage(StringBuilder h, int index)
@@ -281,6 +289,8 @@ namespace SeasonReview
 
         private void WriteCover(StringBuilder h, ReportSection section, int index)
         {
+            // motta-ui-v1: "중간 결산 · 리그 N경기 남음" as a strip above the cover box.
+            if (_doc.Notice != null) h.Append("<p class=\"notice strip\">").Append(E(_doc.Notice)).AppendLine("</p>");
             var scene = ReportArtwork.Scene;
             h.AppendLine(scene != null ? "<div class=\"hero has-band\">" : "<div class=\"hero\">");
             Art(h, scene, "page-band hero-band");   // recap-art-v2: the same dimmed stadium as the in-FM cover, dark looks only
@@ -294,9 +304,10 @@ namespace SeasonReview
             h.Append("<p class=\"subtitle\">").Append(E(_doc.Subtitle)).AppendLine("</p>");
             if (_pages.Count > index + 1) Link(h, _pages[index + 1], _doc.StartReview + " →", "cta");
             h.AppendLine("</div></div>");
-            // recap-cover-v1: with no trophy yet, the right of the cover shows the season's numbers instead of an empty shelf.
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
+            // (won in gold, the rest as grey shadows) get their own row under it; without numbers the shelf stays in the box.
             var shelves = section.Blocks.OfType<TrophyShelf>().ToList();
-            bool tilesInHero = _doc.Tiles.Count > 0 && shelves.All(shelf => shelf.Competitions.Count == 0);
+            bool tilesInHero = _doc.Tiles.Count > 0;
             if (tilesInHero)
             {
                 h.AppendLine("<div class=\"tiles hero-tiles\">");
@@ -307,17 +318,10 @@ namespace SeasonReview
             }
             else foreach (var trophies in shelves) WriteTrophies(h, trophies);
             h.AppendLine("</div>");
-            Guard(h, part => WriteSpotlight(part));
-            if (_doc.Notice != null) h.Append("<p class=\"notice\">").Append(E(_doc.Notice)).AppendLine("</p>");
-            if (_doc.Tiles.Count > 0 && !tilesInHero)
-            {
-                h.AppendLine("<div class=\"tiles\">");
-                foreach (var (label, value) in _doc.Tiles)
-                    h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
-                h.AppendLine("</div>");
-            }
+            if (tilesInHero) foreach (var trophies in shelves) Guard(h, part => WriteTrophyRow(part, trophies));
             Pane(h, section.Blocks.Where(block => block is not TrophyShelf));
+            // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big banners on top.
+            Guard(h, part => WriteSpotlight(part, compact: true));
         }
 
         private void WriteTrophies(StringBuilder h, TrophyShelf trophies)
@@ -524,7 +528,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -689,6 +693,7 @@ namespace SeasonReview
                 case RivalFanFeed rivalFans: Guard(h, part => WriteRivalFans(part, rivalFans)); break;
                 case AiDocumentary documentary: Guard(h, part => WriteDocumentary(part, documentary)); break;
                 case BigMatches bigMatches: WriteBigMatches(h, bigMatches); break;
+                case SeasonFlow flow: Guard(h, part => WriteSeasonFlow(part, flow)); break;   // motta-flow-v1
                 case AwayConquest conquest: WriteConquest(h, conquest); break;
                 case PlayerCards playerCards: WritePlayerCards(h, playerCards); break;
                 case GrowthChart growthChart: WriteGrowthChart(h, growthChart); break;

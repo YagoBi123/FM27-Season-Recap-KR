@@ -253,14 +253,20 @@
           + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
     }
     // v5.21: the same placement as every other 야고비 pitch (FM's own sides, lopsided shapes kept). Old layout below as fallback.
-    var XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
+    var PH = 0, XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
     if (XR && XR.length) {
       var nR = XR.length; keys = [];
-      XR.forEach(function (row, ri) { var top0 = nR > 1 ? 9 + ri * (82 / (nR - 1)) : 50; lines['r' + ri] = row.map(function (q) { return [q.it, q.x, top0 + (q.deep ? 6 : 0)]; }); keys.push('r' + ri); });
+      // np-xi-tall-v1 (jacob 12-11 '선발 포메 세로 길이 좀 늘리자 겹쳐서 안 보이는 부분이 많다'): the pitch grows with the number of rows
+      //   (≥ 76 px a row) and the top/bottom rows keep the whole card (face + badges + name + position) inside the frame
+      //   a row with a deeper player (lone DM under a CM) gets an extra 0.6 row of room below it, so he never sits on the back line
+      var U = [], u = 0; XR.forEach(function (row, ri) { U.push(u); var dpR = row.some(function (q) { return q.deep; }); u += (ri < nR - 1 ? 1 : 0) + (dpR && ri < nR - 1 ? .6 : 0); });
+      PH = Math.max(420, 84 + u * 78); var pT = 44 / PH * 100, pB = 40 / PH * 100, uH = u > 0 ? (100 - pT - pB) / u : 0;
+      XR.forEach(function (row, ri) { var top0 = nR > 1 ? pT + U[ri] * uH : 50; lines['r' + ri] = row.map(function (q) { return [q.it, q.x, top0 + (q.deep ? .6 * uH : 0)]; }); keys.push('r' + ri); });
     }
     keys.forEach(function (k, li) {
       if (XR && XR.length) { lines[k].forEach(function (q) { emit(q[0], q[1], q[2]); }); return; }
-      var row = lines[k], top = n > 1 ? 91 - li * (82 / (n - 1)) : 50;
+      if (!PH) PH = Math.max(420, 36 + n * 78); var fT = 44 / PH * 100, fB = 40 / PH * 100;
+      var row = lines[k], top = n > 1 ? (100 - fB) - li * ((100 - fT - fB) / (n - 1)) : 50;
       var L = row.filter(function (x) { return posSide(x.pos) === 'L'; }), R = row.filter(function (x) { return posSide(x.pos) === 'R'; }), C = row.filter(function (x) { return posSide(x.pos) === 'C'; });
       C.sort(function (a, b) { return b.i - a.i; });
       var place = [];
@@ -269,7 +275,7 @@
       C.forEach(function (x, j) { place.push([x, C.length === 1 ? 50 : lo + (hi - lo) * j / (C.length - 1)]); });
       place.forEach(function (q) { emit(q[0], q[1], top); });
     });
-    return '<div class="np-pitch"><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
+    return '<div class="np-pitch"' + (PH ? ' style="height:' + PH + 'px"' : '') + '><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
   }
   // Last six results as a little bar chart: goals for up, against down, xG dots from Yagobi's own match archive.
   function formGraph(d) {

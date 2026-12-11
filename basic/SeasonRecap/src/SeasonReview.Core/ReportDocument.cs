@@ -11,6 +11,8 @@ namespace SeasonReview
     {
         public string Language, Title, Subtitle, Notice, Banner;
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
+        /// <summary>motta-ui-v1: the wide-screen page list and the past-reviews menu.</summary>
+        public string RailTitle, PastTitle;
         /// <summary>Browser hint for the arrow keys; also "all" for the achievement filter.</summary>
         public string KeysHint;
         public ReportArtwork Artwork;
@@ -200,7 +202,7 @@ namespace SeasonReview
     }
 
     /// <summary>One match card: the sweetest win or the most painful defeat, with why it was picked.</summary>
-    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons);
+    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons, string Kind = null);   // motta-flow-v1: Kind "goals" = the goal-fest card
 
     internal sealed class BigMatches : Block
     {
@@ -502,6 +504,24 @@ namespace SeasonReview
         public readonly Dictionary<string, string> Notes = new();
         public string Caption(string competition) =>
             competition + " · " + (competition != null && Notes.TryGetValue(competition, out var note) ? note : WinnerLabel);
+        /// <summary>motta-cover-v1: competitions played this season but not won (yet), drawn as grey trophies on the cover.</summary>
+        public readonly List<(string Name, string Note)> Entered = new();
+        public string EnteredTitle;
+    }
+
+    /// <summary>motta-flow-v1: one game of the season flow (W/D/L chip). Auto = the season's big-match pick.</summary>
+    internal sealed record FlowGame(string Id, char Outcome, string Score, string Opponent, string Meta, bool Cup, bool Auto);
+
+    internal sealed record FlowMonth(string Month, string Summary, List<FlowGame> Games);
+
+    /// <summary>
+    /// motta-flow-v1 (jacob 12-11, from MOTTA's recap): every competitive game of the season as a W/D/L chip, month by month.
+    /// The browser lets the reader pick "my match of the season" (kept in the browser); the panel marks the auto picks.
+    /// </summary>
+    internal sealed class SeasonFlow : Block
+    {
+        public string Legend, PickTitle, PickHint, PickClear, StoreKey, CupMark;
+        public readonly List<FlowMonth> Months = new();
     }
 
     internal sealed class CompetitionCard : Block

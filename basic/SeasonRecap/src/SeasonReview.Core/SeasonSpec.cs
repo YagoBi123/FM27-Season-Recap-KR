@@ -716,6 +716,7 @@ namespace SeasonReview
             injuryRow.PlayerPath = "Player";
             spec.List(InjurySummary + ".PastInjuries", injuryRow, 120, PastInjuries);
             spec.List(Team + ".CurrentInjuryList", injuryRow, 80, CurrentInjuries);
+            ClubIdBook.AddTo(spec);   // recap-crest-past-v1: once per FM run and career
 
             return spec;
         }
