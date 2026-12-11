@@ -400,7 +400,7 @@ namespace SeasonReview
                         views[v].style.display = new StyleEnum<DisplayStyle>(v == pick ? DisplayStyle.Flex : DisplayStyle.None);
                     for (int v = 0; v < buttons.Count; v++)
                         buttons[v].style.backgroundColor = new StyleColor(v == pick ? AccentColor : TabBg);
-                    title.text = PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation;
+                    title.text = ReportPanel.NoEmoji(PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation);
                 }
                 if (shapes.Count > 1 && _rows)
                 {
