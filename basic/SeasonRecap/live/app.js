@@ -20247,7 +20247,7 @@
   var GW_MS = 5600,   /* gw-long-v1 (jacob 12-11 '1초 정도 더 남아있게'): 4.6 → 5.6 s */
       GW_ST = { base: 'band', fire: 'band', sakura: 'band', neon: 'slash', slash: 'slash', bolt: 'flash', flash: 'flash', scarf: 'scarf', fwork: 'fwork', pixel: 'cards', cards: 'cards', gold: 'trophy', space: 'warp', dragon: 'dragon', phoenix: 'phoenix', eclipse: 'eclipse' },
       GW_SZ = { band: [760, 230], slash: [760, 270], flash: [760, 270],   /* gw-ctx-v1: slash/flash +40 px so the season · assist ribbon sits under their name bar */
-       scarf: [820, 300], fwork: [820, 300], cards: [820, 300], trophy: [900, 400], warp: [900, 400], dragon: [900, 420], phoenix: [900, 420], eclipse: [900, 420] };
+       scarf: [820, 344], fwork: [820, 344], cards: [820, 344], trophy: [900, 400], warp: [900, 400], dragon: [900, 464], phoenix: [900, 464], eclipse: [900, 464] };   // gw-cx-fit-v1 (jacob 6.0.8 photo: no scorer name on the pixel GOAL): +44 px so the season · assist ribbon sits under the score, not over it
   function gwSkin() { var k = ''; try { k = String(localStorage.getItem('yagobi.sb.skin') || ''); } catch (e) { } return /^[a-z0-9]{2,12}$/.test(k) && k !== 'base' ? k : 'glass'; }
   function gwItem() { var k = ''; try { k = String(localStorage.getItem('yagobi.sb.goalfx') || ''); } catch (e) { } return GW_ST[k] ? k : 'base'; }
   function gwStyle() { return GW_ST[gwItem()] || 'band'; }

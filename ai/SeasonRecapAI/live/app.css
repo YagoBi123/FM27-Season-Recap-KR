@@ -8495,7 +8495,7 @@ body.ysk-sbst-eclipse .ysk-fx i:nth-child(5) { left: 50%; top: 50%; width: 140px
 @keyframes geDia { 0% { scale: 0; } 40% { scale: 2.4; } 100% { scale: .9; } }
 .gs-eclipse .gt-tx { top: 206px; } .gs-eclipse .gt-tx .gw-goal { animation-delay: 1.5s; text-shadow: 5px 5px 0 #8a7a3a; }
 .gs-eclipse .gt-tx .gw-who { animation-delay: 1.9s; border: 2px solid #fffbe8; }
-.gs-eclipse .gw-sc { top: 356px; z-index: 3; animation-delay: 2.1s; }
+.gs-eclipse .gw-sc { top: 380px; z-index: 3; animation-delay: 2.1s; }
 .gs-eclipse .gw-cr { position: absolute; left: 30px; top: 24px; animation: gwPop .55s 1.5s both; transform: none; }
 /* pack-big-v1 (jacob 2026-12-03 "저 카드 너무 작다 더 키워죠 안보여"): the new-card pack fills most of the screen and
    the cards are drawn big enough to read (zoom scales the whole card, face and stats alike). */
@@ -12195,8 +12195,8 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw-ctx small { margin-left: 6px; font-size: 14px; font-weight: 800; padding: 1px 7px; border-radius: 5px; background: rgba(255, 255, 255, .16); color: var(--gt); vertical-align: 2px; }
 .gw-ctx em { font-style: normal; font-size: 15px; font-weight: 900; padding: 2px 8px; border-radius: 5px; background: var(--b3); color: #1a1405; }
 .gw-ctx span { font-weight: 700; opacity: .92; }
-.gw.gw-hascx .gw-band { height: 156px; }
-.gw.gw-hascx .gw-goal { font-size: 80px; }
-.gw.gw-hascx .gw-sc { top: 176px; }
+.gw.gs-band.gw-hascx .gw-band { height: 156px; }
+.gw.gs-band.gw-hascx .gw-goal { font-size: 80px; }
+.gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
