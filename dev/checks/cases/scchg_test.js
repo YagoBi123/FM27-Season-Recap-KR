@@ -54,6 +54,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const pg = await open(1600);
   const STK = await pg.evaluate(() => (YG.scSlots(YG.state.data).filter(s => s.group === 'ST')[0] || {}).k);
   await scout(pg, STK, 'now');
+  await pg.evaluate(() => { YG.state.scTab = 'today'; YG.renderScout(); }); await sleep(400);   // sc-rooms-v1: the card lives in ① 오늘 할 일
   const c1 = await pg.evaluate(() => { const c = document.querySelector('#view-scout .scg-card'); return c ? c.textContent : ''; });
   ok('① first visit: 처음이에요 card says what it remembers', /처음이에요/.test(c1) && /\d+명을 기억/.test(c1), c1.slice(0, 120));
   const store1 = await pg.evaluate(() => { const k = Object.keys(localStorage).filter(k => /^yagobi\.scchg\./.test(k))[0]; return k ? JSON.parse(localStorage.getItem(k)) : null; });
@@ -79,7 +80,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('① rating line after ≥3 games (Pricey Star)', has('Pricey Star', /평점 7\.4 → 7\.8/), '');
   ok('① moved club (Mid Two)', has('Mid Two', /다른 FC\(으\)로 이적/), '');
   ok('① small value move (<10%) is not shown (Wing Fair)', !has('Wing Fair', /./), '');
-  ok('① card sits above the pitch/list, under 오늘의 답', await pg.evaluate(() => { const a = document.querySelector('#view-scout .sc-anss'), c = document.querySelector('#view-scout .scg-card'), m = document.querySelector('#view-scout .sc-main'); return !!(a && c && m && (a.compareDocumentPosition(c) & 4) && (c.compareDocumentPosition(m) & 4)); }), '');
+  ok('① card sits in 오늘 할 일, under 오늘의 답 and above the one-line summary', await pg.evaluate(() => { const a = document.querySelector('#view-scout .sc-anss'), c = document.querySelector('#view-scout .scg-card'), m = document.querySelector('#view-scout .sc-sum'); return !!(a && c && m && (a.compareDocumentPosition(c) & 4) && (c.compareDocumentPosition(m) & 4)); }), '');
   const open1 = await pg.evaluate(() => { const r = document.querySelector('#view-scout .scg-row'); r.click(); return !!document.querySelector('.sc-dt, .modal, .sc-drawer, [class*="sc-dt"]'); });
   ok('① a row opens the player detail', open1, '');
   await pg.evaluate(() => document.querySelectorAll('.modal').forEach(x => x.remove()));
@@ -101,7 +102,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   // layout
   for (const W of [1280, 1920]) { const p2 = await open(W); await p2.evaluate(() => { window.__gd = '2028-08-19'; }); await p2.evaluate(() => { localStorage.setItem(Object.keys(localStorage).filter(k => /^yagobi\.scchg\./.test(k))[0] || 'x', localStorage.getItem(Object.keys(localStorage).filter(k => /^yagobi\.scchg\./.test(k))[0])); });
     for (let i = 0; i < 30; i++) { await sleep(300); if (await p2.evaluate(() => YG.state.data.gameDate === '2028-08-19')) break; }
-    await scout(p2, STK, 'now'); const f = await fit(p2, '#view-scout .scg-card'); ok('layout ' + W + ' card fits, no text < 11px', f.ok, JSON.stringify(f));
+    await scout(p2, STK, 'now'); await p2.evaluate(() => { YG.state.scTab = 'today'; YG.renderScout(); }); await sleep(400); const f = await fit(p2, '#view-scout .scg-card'); ok('layout ' + W + ' card fits, no text < 11px', f.ok, JSON.stringify(f));
     if (SHOTS) { const c = await p2.$('#view-scout .scg-card'); if (c) await c.screenshot({ path: path.join(SHOTS, 'scchg-' + W + '.png') }); await p2.screenshot({ path: path.join(SHOTS, 'scout-' + W + '.png') }); }
     await p2.close(); }
   if (SHOTS) { await scout(pg, STK, 'loan'); await (await pg.$('#view-scout .sc-lcard')).screenshot({ path: path.join(SHOTS, 'loan-1600.png') }); }

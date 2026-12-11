@@ -11670,7 +11670,7 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 
 /* sc-wide-v1 (jacob 12-09 '포메이션이 너무 작고 · 추천순위 가운데 갭이 너무 많은데 줄이고 · 그만큼 포메를 키우면'): the 추천 순위 list gives
    width to the 자리별 1순위 pitch; the pitch keeps a pitch shape (4:5) at its new width, names get wider cards, the list row's middle gap shrinks */
-.sc-main{grid-template-columns:minmax(380px,1fr) minmax(0,1.3fr)}
+.sc-main{grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr)}   /* sc-rooms-v1: the list leads, the pitch sits right */
 .sc-main .sc-pcard .sc-pitch{flex:0 0 auto;height:auto;min-height:0;aspect-ratio:4/5;max-height:min(980px,calc(100vh - 140px));max-width:calc(min(980px,calc(100vh - 140px)) * .8);width:100%;margin:0 auto}   /* sc-wide-v1b (Fable): never taller than the window */
 .sc-main .sc-slot{width:min(170px,24%)}
 .sc-main .sc-slot.tight{width:min(150px,23%)}
@@ -12200,3 +12200,27 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+/* sc-rooms-v1 (12-12 스카우팅 방 5개): ① 오늘 할 일 · ② 목록이 먼저, 1180~1320 창에서도 피치와 나란히 */
+.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: start; margin-top: 12px; }
+.sc-today2 > .card { margin: 0; }
+.sc-chg0 h3, .sc-todo h3 { margin: 0 0 6px; font-size: 15px; }
+.sc-todo { display: flex; flex-direction: column; gap: 6px; }
+.sc-td { display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.sc-td:hover { border-color: var(--acc); }
+.sc-td > b { font-size: 22px; font-weight: 800; text-align: center; color: var(--acc-t, var(--acc)); font-variant-numeric: tabular-nums; }
+.sc-td.zero > b { color: var(--muted); }
+.sc-td > span { display: flex; flex-direction: column; font-size: 13.5px; font-weight: 700; min-width: 0; }
+.sc-td small { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-td > i { font-style: normal; color: var(--muted); }
+.sc-sum { margin-top: 12px; }
+.sc-sum > small { display: block; font-size: 12px; color: var(--muted); margin: 0 0 4px 2px; }
+.sc-sum .scf { margin: 0; }
+.sc-ans0.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-color: var(--uic3_16_2, #eab308); }
+.sc-ans0 .dk-tag { cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; }
+.sc-wnote { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13.5px; }
+.sc-wnote p { margin: 0; flex: 1 1 420px; }
+.sc-wnote span { display: flex; gap: 6px; }
+.sc-main .sc-lcard { order: -1; }
+@media (max-width: 1320px) and (min-width: 1180px) { .sc-main { grid-template-columns: minmax(0, 1fr) 400px; } .sc-main .sc-pcard { position: sticky; top: 8px; } .sc-main .sc-pcard .sc-pitch { width: 100%; max-width: none; } .sc-main .sc-slot b { font-size: 12px; } }
+@media (max-width: 1100px) { .sc-today2 { grid-template-columns: minmax(0, 1fr); } }
+#view-scout > .sx-tmc { max-width: 900px; }
