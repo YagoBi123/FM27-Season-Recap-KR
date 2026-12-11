@@ -180,7 +180,15 @@
       flow = gk ? [pk.two('fl0', ['90분 동안 골은 나오지 않았다.', '전광판은 끝까지 0-0이었다.', '양 팀 모두 골문을 열지 못했다.', '득점 없이 끝난 90분이었다.', '휘슬이 울릴 때까지 숫자는 움직이지 않았다.'],
         ['점유율 {poss}%의 {club:은/는} 공을 더 오래 가졌지만 마지막 패스가 없었다.{?pmore}', '{club:은/는} 점유율 {poss}%로 공을 내주고 역습을 노렸다.{?pless}', '슈팅 {sh}-{osh}, 어느 쪽도 결정적이지 못했다.', '골키퍼 두 명이 가장 바빴다.', '중원 싸움이 길었고 박스 안 장면은 드물었다.', '양 팀 수비가 먼저 웃은 경기였다.'], FX),
         pk.opt('fl0b', ['전반은 서로를 재는 시간이었고, 후반엔 조금 더 문이 열렸지만 거기까지였다.', '후반 막판 몇 번의 기회가 있었지만 마무리가 없었다.', '경기 내내 한 골이 무거워 보였다.', '하이라이트 영상은 짧을 것이다.'], FX)].filter(Boolean)
-        : [pk('fl1', ['경기 기록은 많지 않지만, 흐름은 결과가 말해 준다.', '골 시간 기록이 없어 흐름은 결과로만 남는다.', '세부 기록은 비어 있지만 점수가 많은 걸 말해 준다.'], V)];
+        : (function () { // opp-time-v1 (PC 6.0.8 O11: the box showed Iovu 41' while this said '골 시간 기록이 없어'): the goals whose minute is known, in order, then one honest line for the rest
+          var kn = (c.goals || []).filter(function (e) { return e.m != null; }).sort(function (a, b) { return a.m - b.m; });
+          if (!kn.length) return [pk('fl1', ['경기 기록은 많지 않지만, 흐름은 결과가 말해 준다.', '골 시간 기록이 없어 흐름은 결과로만 남는다.', '세부 기록은 비어 있지만 점수가 많은 걸 말해 준다.'], V)];
+          var t = kn.map(function (e) { var U = { m: e.m, n: e.n, opp: c.opp, club: c.club };
+            return e.og ? pk(e.us ? 'pgou' : 'pgot', e.us ? ['{m}분에는 상대 자책골이 나왔다.'] : ['{m}분에는 자책골로 실점했다.'], U)
+              : e.us ? pk('pgu', ['{m}분, {n:이/가} 골을 넣었다.', '{m}분에 {n}의 골이 나왔다.', '{n:은/는} {m}분에 골망을 흔들었다.'], U)
+              : pk('pgt', ['{m}분, {opp}에 골을 내줬다.', '{m}분에는 {opp:이/가} 골을 넣었다.', '{m}분에 실점이 나왔다.'], U); });
+          if (kn.length < c.gf + c.ga) t.push(pk('pgx', ['나머지 골의 시간은 기록에 남지 않았다.', '다른 골의 시간은 경기 기록에 없다.'], V));
+          return [t.join(' ')]; })();
     }
     S.push({ k: 'flow', h: pk('h1', ['경기 흐름', '90분의 흐름', '전반과 후반', '이렇게 흘렀다', '흐름']), p: flow });
     // ── 승부처 ──

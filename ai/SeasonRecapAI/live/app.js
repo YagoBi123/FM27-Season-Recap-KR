@@ -619,8 +619,12 @@
   function fixAccents(t) {
     t = String(t == null ? '' : t);
     try { t = t.normalize('NFC'); } catch (e) { }
-    return t.replace(ACUTE_RE, function (m, ch) { var c = ch; try { c = (ch + '́').normalize('NFC'); } catch (e) { } return c.length === 1 ? c : ch; });
+    t = t.replace(ACUTE_RE, function (m, ch) { var c = ch; try { c = (ch + '́').normalize('NFC'); } catch (e) { } return c.length === 1 ? c : ch; });
+    // name-mark-v1 (PC 6.0.8: 'Bašić✓', 'Stankovic´' on Latin-Ext names): any stray mark FM leaves in a name (a spacing accent that did not join its
+    //   letter, a combining mark with no letter to sit on, a private-use or symbol glyph) is dropped; real letters, apostrophes and hyphens stay
+    return NM_RE ? t.replace(NM_RE, '') : t;
   }
+  var NM_RE = null; try { NM_RE = new RegExp('(?:[\\p{Sk}\\p{Co}\\p{So}\\uFFFD\\u02B0-\\u02BB\\u02BD-\\u02FF]|(?<![\\p{L}\\p{M}])\\p{M}+)', 'gu'); } catch (e) { NM_RE = null; }
   function cleanText(t) { return fixAccents(t).replace(/[´ˊ́]/g, ''); }
   // cn-memo-v1 (선수 400명 시험: the plan board called cleanName ~1M times → 19 s freeze): same text, same answer, so it is remembered.
   var CN_MEMO = new Map();
@@ -9034,8 +9038,10 @@
   }
   var TOON_N = { race: 'nGap', streak: 'nRun', unbeaten: 'nUnb', drought: 'nDry', injury: 'nInj', busy: 'nBusy' };
   function toonFill(c, x, sid) { var n = x[TOON_N[sid]] != null ? x[TOON_N[sid]] : ''; return String(c).replace(/\{(\w+)\}/g, function (m, k) { var v = k === 'n' ? n : x[k]; return v == null ? '' : String(v); }); }
+  // toon-sc-v1 (PC 6.0.8 O11: after an unsaved replay ended 0-1, the AI 만평 caption still said '1대 2'): a match's cartoon and its AI caption are kept per date AND score
+  function toonId(F, d) { var g = F.g; return g && g.date ? g.date + (g.gf != null && g.ga != null ? '.' + g.gf + '-' + g.ga : '') : (d.gameDate || ''); }
   function toonPick(d) {
-    var F = toonFacts(d), key = careerKey(d, 'toon'), M = loadJson(key, null) || {}, id = (F.g && F.g.date) || d.gameDate || '';
+    var F = toonFacts(d), key = careerKey(d, 'toon'), M = loadJson(key, null) || {}, id = toonId(F, d);
     M.recent = M.recent || []; M.sits = M.sits || [];
     if (M.cur && M.cur.id === id && TOON_SITS[M.cur.s]) return { s: M.cur.s, c: M.cur.c, x: F.x, id: id };
     var ids = Object.keys(F.on).filter(function (k) { return TOON_SITS[k]; });
@@ -9068,7 +9074,7 @@
   function aiBgTick(d) {
     var lm = d.liveMatch && d.liveMatch.match; if (!aiOn(d) || !aiState.status || aiAsking() || (lm && lm.live && !lm.done)) return;
     var s = aiState.status; if (s.state === 'running' || s.state === 'queued') return;
-    var g = (d.recent || [])[0]; if (g && g.date && aiFeat('toon', d)) { var F = toonFacts(d); if (toonAiMaybe(d, g.date, null, F)) return; }
+    var g = (d.recent || [])[0]; if (g && g.date && aiFeat('toon', d)) { var F = toonFacts(d); if (toonAiMaybe(d, toonId(F, d), null, F)) return; }
     var nx = (d.next || [])[0]; if (nx && nx.date && aiFeat('co', d)) coAiAsk(d, nx);
   }
   function coAiKey(date) { return 'colines:' + String(date || '').replace(/[^0-9a-z-]/gi, ''); }
@@ -25405,7 +25411,7 @@
     var aiNone = ai && !lm && !busyA ? '<p class="ol-note">이번 경기 AI 기사는 아직 없어요 · 🤖 AI 기자실에서 쓸 수 있어요.</p>' : '';
     var aiWait = ai && !lm && busyA ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ✍️ AI 기자실에서 다시 쓰기를 눌러 주세요.</p></div>' : '';
     return { col: d.status && d.status.played && !d.seasonComplete ? sf(columnHtml) : '', studio: sf(function () { return punditHtml(d, function (list, salt) { return list[(sd + (salt || 0) * 7) % list.length]; }); }),
-      trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), toonX: (function () { try { var F = toonFacts(d), id = (F.g && F.g.date) || '', a2 = aiOn(d) && id ? aiAnswer('toon:' + id.replace(/[^0-9a-z-]/gi, '')) : null; return { on: F.on, x: F.x, id: id, ai: a2 && a2.text ? { text: String(a2.text).replace(/\s+/g, ' ').slice(0, 140), title: a2.title ? String(a2.title).slice(0, 24) : '' } : null }; } catch (e) { return null; } })(), letters: sf(paperLettersHtml),
+      trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), toonX: (function () { try { var F = toonFacts(d), id = F.g && F.g.date ? toonId(F, d) : '', a2 = aiOn(d) && id ? aiAnswer('toon:' + id.replace(/[^0-9a-z-]/gi, '')) : null; return { on: F.on, x: F.x, id: id, ai: a2 && a2.text ? { text: String(a2.text).replace(/\s+/g, ' ').slice(0, 140), title: a2.title ? String(a2.title).slice(0, 24) : '' } : null }; } catch (e) { return null; } })(), letters: sf(paperLettersHtml),
       ai: ai, aiLast: aiWait + aiNone + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
   };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
