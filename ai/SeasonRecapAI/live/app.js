@@ -496,7 +496,7 @@
   }
 
   function load() {
-    return api('/api/live').then(function (d) {
+    return api('/api/live').then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
@@ -625,6 +625,10 @@
     return NM_RE ? t.replace(NM_RE, '') : t;
   }
   var NM_RE = null; try { NM_RE = new RegExp('(?:[\\p{Sk}\\p{Co}\\p{So}\\uFFFD\\u02B0-\\u02BB\\u02BD-\\u02FF]|(?<![\\p{L}\\p{M}])\\p{M}+)', 'gu'); } catch (e) { NM_RE = null; }
+  // name-mark-v2 (PC 6.0.8 F5: FT card and THE MATCH DAY '같은 자리' still showed 'Bašic´'): those spots print names without cleanName, so every
+  //   short text in a fresh read that carries a loose accent mark is mended once, here, before any screen sees it
+  var NM_HIT = /[\u00b4\u0300-\u036f\u02b0-\u02ff\u2032\u0384\u1ffd\ua78c\u2713\uf000-\uf8ff]/;
+  function nmDeep(o, dp) { if (!o || dp > 8 || typeof o !== 'object') return; for (var k in o) { if (!Object.prototype.hasOwnProperty.call(o, k)) continue; var v = o[k]; if (typeof v === 'string') { if (v.length < 120 && NM_HIT.test(v)) o[k] = fixAccents(v); } else if (v && typeof v === 'object') nmDeep(v, dp + 1); } }
   function cleanText(t) { return fixAccents(t).replace(/[´ˊ́]/g, ''); }
   // cn-memo-v1 (선수 400명 시험: the plan board called cleanName ~1M times → 19 s freeze): same text, same answer, so it is remembered.
   var CN_MEMO = new Map();
@@ -15230,9 +15234,14 @@
   //   list says '밀월', so the finished article was thrown away as "about another match". Now a piece counts when the names match
   //   OR the edition was written after that match (in-game date), and is not about the match before it.
   function aiDay(x) { var m = String(x || '').match(/(\d{4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; }
+  // ai-sc-v1 (PC 6.0.8 F4: after a replay ended 2-4, the paper's 1면 경기 흐름 still printed the AI article of the first run, '0-1로 패했다'):
+  //   an AI match article that writes scores but never this match's score belongs to another run of the day, so it is not shown
+  function aiScoreOk(p, g) { if (!p || !g || g.gf == null || g.ga == null) return true; var t = String(p.title || '') + ' ' + String(p.text || ''), re = /(?<!\d)(\d{1,2})\s*(?:-|–|:|대)\s*(\d{1,2})(?!\d)/g, m, any = false;
+    while ((m = re.exec(t))) { any = true; if ((+m[1] === +g.gf && +m[2] === +g.ga) || (+m[1] === +g.ga && +m[2] === +g.gf)) return true; } return !any; }
   function aiFor(d, kind) {
     var a = (d && d.ai) || {}, p = kind === 'next' ? a.nextMatch : a.lastMatch; if (!p || !(p.text || p.title)) return null;
     var g = kind === 'next' ? (d.next || [])[0] : (d.recent || [])[0]; if (!g) return null;
+    if (kind !== 'next' && !aiScoreOk(p, g)) return null;   // ai-sc-v1
     if (sameTeam(p.about, g.opp) || sameTeam(String(p.about || '').toLowerCase(), String(g.opp || '').toLowerCase())) return p;
     var w = aiDay(a.writtenAt), last = (d.recent || [])[0], prev = kind === 'next' ? last : (d.recent || [])[1], ld = last ? String(last.date || '').slice(0, 10) : '';
     if (!w || !ld || w < ld) return null;
@@ -25416,7 +25425,7 @@
   };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
-  window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } };   // ai-match-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
+  window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk;   // ai-match-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)

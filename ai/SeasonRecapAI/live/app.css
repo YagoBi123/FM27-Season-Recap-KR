@@ -8,10 +8,14 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* name-font-v1 (PC 6.0.8 F5: 'Bašic´' — the Korean UI font has no ć, so the browser drew c + a loose accent): Latin Extended letters only come from Segoe UI */
+@font-face { font-family: "YgLatin"; src: local("Segoe UI"), local("SegoeUI"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "YgLatin"; font-weight: 700; src: local("Segoe UI Bold"), local("SegoeUI-Bold"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "YgLatin"; font-weight: 900; src: local("Segoe UI Black"), local("SegoeUI-Black"); unicode-range: U+0100-024F, U+1E00-1EFF; }
 html, body { margin: 0; }
 body {
   min-height: 100vh; background: radial-gradient(1100px 480px at 80% -240px, rgba(var(--acc-rgb), .14), transparent 70%) no-repeat, var(--bg);
-  color: var(--ink); font: 14px/1.5 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  color: var(--ink); font: 14px/1.5 "YgLatin", "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased; word-break: keep-all;
 }
 button { font: inherit; color: inherit; cursor: pointer; }

@@ -41,6 +41,10 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('stale', !A.p1, 'an old piece whose first score is another (1대 2) is not reused for the 0-1 replay ' + JSON.stringify(A));
   const N = await pg.evaluate(() => { const H = window.YG_FM(); return ['Bašić✓', 'Stankovic´', 'Franjicˈ', 'N’Golo Kanté', 'Maʼafu', '김민수', 'Hojbjerg-Ø'].map(n => H.cleanName(n) + '|' + H.lastName(n)); });
   ok('names', N[0] === 'Bašić|Bašić' && N[1].indexOf('Stankovi') === 0 && !/[´ˈ✓]/.test(N.join()) && N[3] === 'N’Golo Kanté|Kanté' && N[4] === 'Maʼafu|Maʼafu' && N[5] === '김민수|김민수', 'Latin-Ext names lose the stray mark, apostrophes · Hangul · Ø stay: ' + N.join(' / '));
+  const S = await pg.evaluate(() => { const f = YG.aiScoreOk; return [f({ text: 'AS 로마에 0-1로 패했다' }, { gf: 2, ga: 4 }), f({ text: '2-4 패배, 4월 4일' }, { gf: 2, ga: 4 }), f({ text: '점수 이야기 없음' }, { gf: 2, ga: 4 }), f({ title: '로마전 4대 2' }, { gf: 2, ga: 4 })]; });
+  ok('aisc', S.join() === 'false,true,true,true', 'AI match article of an earlier run (0-1) is not shown for the 2-4 replay; its own score or none is fine: ' + S.join());
+  const FF = await pg.evaluate(() => { const fam = getComputedStyle(document.body).fontFamily; return { fam: fam.slice(0, 30), face: [].some.call(document.styleSheets, s => { try { return [].some.call(s.cssRules, r => r.cssText && r.cssText.indexOf('YgLatin') >= 0 && /unicode-range/.test(r.cssText)); } catch (e) { return false; } }) }; });
+  ok('font', /^"?YgLatin/.test(FF.fam) && FF.face, 'Latin Extended letters (ć) come from a font that has them: ' + JSON.stringify(FF));
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));
