@@ -23,7 +23,10 @@ namespace SeasonReview
         private static readonly object Gate = new();
         private static string _json, _html;
         private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
-        private static long _version, _htmlVersion, _fullVersion;   // live-part-v1: _fullVersion moves with everything but a match tick
+        private static long _version, _htmlVersion;
+        // live-part-v1: moves with everything but a match tick; starts from the clock so a new FM never repeats the last one's numbers
+        // (the Yagobi window outlives FM and keeps the old full answer under its fv)
+        private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
         private static string _division;
         private static DateTime? _gameDate;

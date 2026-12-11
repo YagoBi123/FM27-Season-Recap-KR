@@ -143,7 +143,7 @@
   function api(path, opts) {
     // Self-recovery: the two polling reads give up after a while instead of waiting for ever on a game that
     // stopped answering (the screen would freeze until Yagobi was restarted); the next poll simply asks again.
-    var ms = path === '/api/version' ? 10000 : path === '/api/live' ? 45000 : 0, ac = null, timer = 0;
+    var ms = path === '/api/version' ? 10000 : path.indexOf('/api/live') === 0 ? 45000 : 0, ac = null, timer = 0;
     if (ms && !opts && typeof AbortController === 'function') { ac = new AbortController(); timer = setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms); }
     return fetch(path, Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {}, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
@@ -422,6 +422,7 @@
     if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
     pollAt = Date.now();
     api('/api/version').then(function (v) {
+      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: another FM run (or no save yet): never splice into the old full answer
       if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
@@ -442,6 +443,7 @@
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
     }).catch(function () {
+      state.liveFull = null;   // live-part-v1: FM may come back as another run
       state.fails++;
       try { if (isOverlay && state.fails > 1) ovGone(); } catch (e) { }
       setLive(state.fails > 1 ? 'off' : 'wait');
