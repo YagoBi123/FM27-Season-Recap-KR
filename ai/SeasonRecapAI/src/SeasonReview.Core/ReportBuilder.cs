@@ -80,6 +80,9 @@ namespace SeasonReview
             Safe(() => AddWeather(timelinePage));
             Safe(() => AddJinx(timelinePage));
             doc.Sections.Add(timelinePage);
+            ReportSection labPage = null;
+            Safe(() => labPage = LabSection());
+            if (labPage != null) doc.Sections.Add(labPage);
             doc.Sections.Add(Lineup());
             doc.Sections.Add(Transfers());
             doc.Sections.Add(Finances());
@@ -131,6 +134,7 @@ namespace SeasonReview
             try { AddCoverTeasers(doc); }
             catch (Exception) { /* the cover is complete without its teasers */ }
             Safe(() => JoinPages(doc));
+            Safe(() => TidyPages(doc));
             var pages = doc.Pages;
             foreach (var section in doc.Sections)
             {

@@ -392,6 +392,7 @@ namespace SeasonReview
             }
             AddRecords(section, "details.seasonleaders", leaders);
             AddRecords(section, "details.clubrecords", _d.Details?.Records);
+            Safe(() => AddMilestones(section));
             return section;
 
             void AddLeader(string key, PlayerSeason player, Func<PlayerSeason, string> value)
