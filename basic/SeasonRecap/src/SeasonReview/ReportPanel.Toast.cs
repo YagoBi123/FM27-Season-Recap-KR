@@ -167,6 +167,7 @@ namespace SeasonReview
             _toastObject = null;
             _toastSettings = null;
             _toastCloseHandler = null;
+            _queuedToast = false;
         }
     }
 }
