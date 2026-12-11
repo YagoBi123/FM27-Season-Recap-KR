@@ -1570,7 +1570,7 @@
     var injN = R.filter(function (x) { return x.inj; }).length;
     var rows = list.map(function (x) { return '<div class="rk-r" data-pid="' + esc(x.p.name) + '">' + faceHtml(x.p.id, x.p.name, 'face xs', 'me') + '<b>' + esc(lastName(cleanName(x.p.name))) + '</b><i class="' + x.why[0][1] + '">' + esc(x.why[0][0]) + '</i></div>'; }).join('');
     return '<div class="kpi kpi-go kpi-fan kpi-cond kpi-rot" data-cond="1" title="눌러서 선수별 컨디션 보기"><span>🔄 로테이션 경고판<u>' + (list.length ? '쉬게 할 선수 ' + list.length + '명' : '') + '</u></span>'
-      + (rows || '<p class="rk-ok">✅ 지금은 다 쌩쌩해요. 그대로 가도 돼요.</p>') + '<em>' + (injN ? '🩹 부상 ' + injN + '명 · ' : '') + '눌러서 전체 보기 →</em></div>';
+      + (rows || '<p class="rk-ok">✅ 지금은 다 쌩쌩해요. 그대로 가도 돼요.</p>') + '<em>' + (injN ? yic('inj', '🩹', '부상') + ' 부상 ' + injN + '명 · ' : '') + '눌러서 전체 보기 →</em></div>';
   }
   // v5.16.5: the rival radar: the teams just around us (2nd and 3rd when we lead), the gap and how they are going.
   // v5.18.0 (jacob: "둘중 보고싶은거 정할수있게"): the rival radar sits on its own card or in the corner of the season goal.
@@ -1626,7 +1626,7 @@
     var R = condRows(d), ord = function (x) { return x.inj ? 0 : x.mk === 'low' ? 1 : x.over ? 2 : 3; };
     R.sort(function (a, b) { return ord(a) - ord(b) || (b.p.minutes || 0) - (a.p.minutes || 0); });
     var hasCS = R.some(function (x) { return x.p.cond != null || x.p.sharp != null; }), hasMor = R.some(function (x) { return x.mk; });
-    var rows = R.map(function (x) { var p = x.p, st = x.inj ? '<i class="bad">🩹 ' + esc(x.inj.what || '부상') + (x.inj.days > 0 ? ' · 복귀 약 D-' + x.inj.days : '') + '</i>' : x.flag ? '<i class="' + (x.flag[0] === 'bad' ? 'bad' : x.flag[0] === 'good' ? 'ok' : 'warn') + '">' + esc(x.flag[1]) + '</i><small>' + esc(x.flag[2] || '') + '</small>' : '<small>–</small>';
+    var rows = R.map(function (x) { var p = x.p, st = x.inj ? '<i class="bad">' + yic('inj', '🩹', '부상') + ' ' + esc(x.inj.what || '부상') + (x.inj.days > 0 ? ' · 복귀 약 D-' + x.inj.days : '') + '</i>' : x.flag ? '<i class="' + (x.flag[0] === 'bad' ? 'bad' : x.flag[0] === 'good' ? 'ok' : 'warn') + '">' + esc(x.flag[1]) + '</i><small>' + esc(x.flag[2] || '') + '</small>' : '<small>–</small>';
       return '<div class="cdp-r" data-pid="' + esc(p.name) + '"><span class="cdp-n">' + faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(cleanName(p.name)) + '</b><small>' + esc(p.pos || '') + '</small></span>' + (hasCS ? '<span class="cdp-c">' + (p.cond != null ? '<b class="' + (p.cond < 75 ? 'bad' : p.cond < 88 ? 'warn' : 'ok') + '">' + p.cond + '%</b>' : '<b>–</b>') + '<i>' + (p.sharp != null ? p.sharp + '%' : '–') + '</i></span>' : '') + (hasMor ? '<span class="cdp-m ' + x.mk + '">' + (p.morale ? moIc(p.morale) + ' ' : '') + esc(p.morale || '–') + '</span>' : '') + '<span class="cdp-l">' + (x.last.length ? x.last.slice().reverse().map(function (v) { return '<u class="' + (v >= 85 ? 'full' : v > 0 ? 'part' : '') + '" title="' + v + '분">' + (v || '') + '</u>'; }).join('') : '<small>기록 전</small>') + '</span><span class="cdp-s">' + st + '</span></div>'; }).join('');
     var ov = el('<div class="tw-ov cond-ov"><div class="tw-box cond-box' + (hasCS ? ' cs' : '') + (hasMor ? '' : ' nom') + '"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🩺 팀 컨디션</span><h2>선수별 상태</h2><div class="cdp-r cdp-h"><span>선수</span>' + (hasCS ? '<span>컨디션 · 경기력</span>' : '') + (hasMor ? '<span>사기</span>' : '') + '<span>최근 경기 출전(분)</span><span>상태</span></div><div class="cdp-list">' + rows + '</div><p class="cdp-note">' + (hasCS ? '컨디션 · 경기력은 게임의 선수 화면에 보이는 값 그대로예요.' + (hasMor ? '' : ' 사기는 아직 게임에서 읽지 못해요.') : '사기는 게임에 보이는 말 그대로예요. 컨디션(%)은 지금은 경기 중에만 읽어요.') + '</p></div></div>');
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) ov.remove(); });
@@ -15511,7 +15511,7 @@
   function scOurs(d, g) {
     var dd = g && g.date && d.gameDate ? daysBetween(d.gameDate, g.date) : null; if (dd == null || dd < 0) return '';
     var out = (d.injuries || []).filter(function (i) { return i && i.player && i.days != null && i.days > dd; }); if (!out.length) return '';
-    return '<p class="sc-ours"><span>🩹 우리 결장</span>' + out.slice(0, 4).map(function (i) { return '<b data-pid="' + esc(i.player) + '" title="' + esc((i.what || '부상') + (i.duration ? ' · ' + i.duration : '')) + '">' + esc(lastName(cleanName(i.player))) + '<i>' + esc(i.what || '부상') + '</i></b>'; }).join('') + (out.length > 4 ? '<em>+' + (out.length - 4) + '명</em>' : '') + '</p>';
+    return '<p class="sc-ours"><span>' + yic('inj', '🩹', '부상') + ' 우리 결장</span>' + out.slice(0, 4).map(function (i) { return '<b data-pid="' + esc(i.player) + '" title="' + esc((i.what || '부상') + (i.duration ? ' · ' + i.duration : '')) + '">' + esc(lastName(cleanName(i.player))) + '<i>' + esc(i.what || '부상') + '</i></b>'; }).join('') + (out.length > 4 ? '<em>+' + (out.length - 4) + '명</em>' : '') + '</p>';
   }
   function scoutCard(d) {
     var g = (d.next || [])[0]; if (!g) return '';
@@ -16865,7 +16865,7 @@
     if (scFree(pl)) out.push(['g', '🆓 자유계약', '소속 팀이 없어요 · 이적료 없이 주급·계약금만 맞추면 돼요']);
     if (scNoSale(pl)) out.push(['r', '🚫 매각 불가', '소속 팀이 팔지 않는다고 FM에 나와요']);
     if (wOver && wOver !== 'full') out.push(['r', '주급 예산 ' + esc(moneyRaw(d, wOver)) + '/주 넘음', '주급 ' + scWageText(pl) + ' · FM 재정에서 주급 예산을 확인하세요']);
-    if (pl.raw.inj || pl.raw.injured) out.push(['r', '🩹 부상' + (pl.raw.injText ? ' · ' + esc(pl.raw.injText) : '') + (pl.raw.injDays > 0 ? ' · 약 ' + pl.raw.injDays + '일' : '')]);   // sc-inj-v1
+    if (pl.raw.inj || pl.raw.injured) out.push(['r', yic('inj', '🩹', '부상') + ' 부상' + (pl.raw.injText ? ' · ' + esc(pl.raw.injText) : '') + (pl.raw.injDays > 0 ? ' · 약 ' + pl.raw.injDays + '일' : '')]);   // sc-inj-v1
     if (pl.old && pl.months != null && pl.months <= 12) out.push(['w', '📼 계약 다시 확인', (pl.old !== '?' ? ymd(pl.old) + '에 FM 목록에서 본 계약이에요' : '예전에 본 계약이에요') + ' · 그새 다른 팀과 계약했을 수 있어요']);   // sc-stale-v1
     else if (pl.months != null && pl.months <= 12) out.push(['w', pl.months <= 6 ? '⏳ 계약 ' + Math.max(0, pl.months) + '개월 · 사전 계약' : '⏳ 계약 ' + pl.months + '개월']);
     if (pl.age && pl.age >= 33) out.push(['w', pl.age + '세 · 단기용', '길게 보면 다른 선수가 필요해요']);
