@@ -7883,21 +7883,28 @@
   }
   function npWait(w) {
     var old = document.querySelector('.pp-ov'); if (old) old.remove();
-    var sc = w.gf != null && w.ga != null ? ' ' + w.gf + '-' + w.ga : '';
-    var ov = el('<div class="tw-ov pp-ov pp-wait"><div class="tw-box pp-wait-b"><button type="button" class="tw-x" aria-label="닫기">✕</button><div class="ppw-ic">📰</div><h3>' + esc(w.opp) + '전' + esc(sc) + ' 신문을 만드는 중이에요</h3><p>FM에서 방금 끝난 경기 결과를 다시 읽고 있어요 · 들어오면 새 신문이 바로 열려요</p><div class="ppw-bar"><i></i></div><button type="button" class="linkish ppw-old">기다리지 않고 지난 호 보기</button></div></div>').firstChild;
+    // np-wait-v2 (jacob 12-11 'x 눌러도 신문 열리나? 그것도 써줘야할듯'): ✕ only hides the window; the wait goes on quietly and a small
+    //   '신문 도착 · 펼치기' pill shows bottom-right when it is in (nothing pops by itself). The score reads ours first + 승/무/패.
+    var sc = w.gf != null && w.ga != null ? ' ' + w.gf + '-' + w.ga + ' ' + (w.gf > w.ga ? '승' : w.gf < w.ga ? '패' : '무') : '';
+    var ov = el('<div class="tw-ov pp-ov pp-wait"><div class="tw-box pp-wait-b"><button type="button" class="tw-x" aria-label="닫기">✕</button><div class="ppw-ic">📰</div><h3>' + esc(w.opp) + '전' + esc(sc) + ' 신문을 만드는 중이에요</h3><p>FM에서 방금 끝난 경기 결과를 다시 읽고 있어요 · 들어오면 새 신문이 바로 열려요</p><p class="ppw-note">✕로 닫아도 계속 기다려요. 다 되면 오른쪽 아래에 ‘신문 도착’이 떠요.</p><div class="ppw-bar"><i></i></div><button type="button" class="linkish ppw-old">기다리지 않고 지난 호 보기</button></div></div>').firstChild;
     document.body.appendChild(ov);
-    var t0 = Date.now(), lastAsk = 0, tm = null;
+    var t0 = Date.now(), lastAsk = 0, tm = null, bg = false;
     var stop = function () { clearInterval(tm); document.removeEventListener('keydown', onKey); ov.remove(); };
-    var onKey = function (e) { if (e.key === 'Escape') stop(); };
+    var hide = function () { bg = true; document.removeEventListener('keydown', onKey); ov.remove(); };   // np-wait-v2: keeps waiting
+    var onKey = function (e) { if (e.key === 'Escape') hide(); };
     var give = function () { state.npGave = state.npGave || {}; state.npGave[w.k] = 1; stop(); openPaper(state.data); };
+    var arrived = function () { var o = document.getElementById('npArrive'); if (o) o.remove();
+      var pill = el('<button type="button" id="npArrive" class="np-arrive">📰 <b>' + esc(w.opp) + '전' + esc(sc) + ' 신문 도착</b><span>펼치기 ›</span><i aria-label="닫기">✕</i></button>').firstChild;
+      document.body.appendChild(pill); var t = setTimeout(function () { pill.remove(); }, 30000);
+      pill.onclick = function (e) { clearTimeout(t); pill.remove(); if (!e.target.closest('i')) openPaper(state.data); }; };
     tm = setInterval(function () {
-      if (!ov.isConnected) { clearInterval(tm); return; }
-      var d = state.data; if (d && !npWant(d, { date: w.day, opp: w.opp, gf: w.gf, ga: w.ga })) {   /* Fable C: npWant reads g.date */ stop(); openPaper(d); return; }
+      if (!bg && !ov.isConnected) { clearInterval(tm); return; }
+      var d = state.data; if (d && !npWant(d, { date: w.day, opp: w.opp, gf: w.gf, ga: w.ga })) {   /* Fable C: npWant reads g.date */ stop(); if (bg) arrived(); else openPaper(d); return; }
       if (Date.now() - lastAsk > 6000) { lastAsk = Date.now(); try { api('/api/refresh', { method: 'POST' }).catch(function () { }); } catch (e) { } }
-      if (Date.now() - t0 > 40000) give();
+      if (Date.now() - t0 > (bg ? 90000 : 40000)) { if (bg) stop(); else give(); }
     }, 800);
     document.addEventListener('keydown', onKey);
-    ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) stop(); else if (e.target.closest('.ppw-old')) give(); };
+    ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) hide(); else if (e.target.closest('.ppw-old')) give(); };
   }
   function openPaper(d, g) {
     var w = null; try { w = npWant(d, g); } catch (e) { w = null; }
