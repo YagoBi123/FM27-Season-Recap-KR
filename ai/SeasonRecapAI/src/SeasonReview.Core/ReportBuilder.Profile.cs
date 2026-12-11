@@ -99,13 +99,15 @@ namespace SeasonReview
             int leagueTitles = journal.Count(j => j.Champion) + (champion ? 1 : 0);
 
             var facts = new Facts();
-            facts.Items.Add((_s.Get("mgr.seasons"), _s.Format("mgr.seasons.value", ("count", N(seasons)))));
+            // recap-tidy2-v1: the career totals above already list seasons, trophies and achievement points — not twice.
+            bool totalsShown = _d.Total != null;
+            if (!totalsShown) facts.Items.Add((_s.Get("mgr.seasons"), _s.Format("mgr.seasons.value", ("count", N(seasons)))));
             if (distinctClubs.Count > 0)
             {
                 string names = distinctClubs.Count <= 4 ? " (" + string.Join(" → ", distinctClubs) + ")" : "";
                 facts.Items.Add((_s.Get("mgr.clubs"), _s.Format("mgr.clubs.value", ("count", N(distinctClubs.Count))) + names));
             }
-            facts.Items.Add((_s.Get("mgr.trophies"), _s.Format("mgr.trophies.value", ("count", N(trophies)), ("league", N(leagueTitles)))));
+            if (!totalsShown) facts.Items.Add((_s.Get("mgr.trophies"), _s.Format("mgr.trophies.value", ("count", N(trophies)), ("league", N(leagueTitles)))));
             if (_d.Total != null)
             {
                 int wins = journal.Where(j => j.Won.HasValue).Sum(j => j.Won.Value) + _d.Total.Won;
@@ -113,7 +115,7 @@ namespace SeasonReview
             }
             SeasonAchievements();
             int badgeScore = journal.Where(j => j.BadgeScore.HasValue).Sum(j => j.BadgeScore.Value) + (_d.BadgeScore ?? 0);
-            facts.Items.Add((_s.Get("mgr.badges"), _s.Format("mgr.badges.value", ("count", N(badgeScore)))));
+            if (!totalsShown) facts.Items.Add((_s.Get("mgr.badges"), _s.Format("mgr.badges.value", ("count", N(badgeScore)))));
             if (_d.Total != null)
                 facts.Items.Add((_s.Get("mgr.grade"), _s.Format("mgr.grade.value", ("grade", Score.Grade), ("score", N(Score.Total)))));
             var lineup = _d.MatchLineup ?? _d.Details?.Lineup;

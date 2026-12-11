@@ -810,7 +810,7 @@ namespace SeasonReview
                 toggle = MakeButton(ToggleText(), TabBg, () =>
                 {
                     Plugin.AchievementToasts.Value = !Plugin.AchievementToasts.Value;
-                    toggle.text = ToggleText();
+                    toggle.text = ReportPanel.NoEmoji(ToggleText());
                     if (!Plugin.AchievementToasts.Value) HideToast();
                 });
                 toggle.style.marginRight = new StyleLength(8f);
@@ -1085,7 +1085,7 @@ namespace SeasonReview
             _body.Clear();
             _body.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = _model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label;
+            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label);
             Try(() => _previousPage.SetEnabled(index > 0));
             Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
             if (!_loggedLayout)
@@ -1500,6 +1500,8 @@ namespace SeasonReview
                 string cellTone = !header && row.CellTones != null && i < row.CellTones.Length ? row.CellTones[i] : null;
                 if (cellTone == "urgent") color = UrgentColor;
                 else if (cellTone == "soon") color = SoonColor;
+                else if (cellTone == "good") color = WinBar;   // recap-lab-v1 score map: wins / losses
+                else if (cellTone == "bad") color = LossBar;
                 var text = header ? PanelText.Bold(row.Cells[i]) : row.Cells[i];
                 if (sign != AmountSign.None) text = PanelText.SignedAmount(text, sign);
                 var label = Text(text, header ? size - 1.5f : size, header ? DimColor : color, rich: header || sign != AmountSign.None);
@@ -1566,13 +1568,52 @@ namespace SeasonReview
         /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
         private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
         {
-            var label = new Label(text ?? "");
+            var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
             label.style.fontSize = new StyleLength(size * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
+        /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
+        /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        internal static string NoEmoji(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            bool any = false;
+            foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
+            if (!any) return text;
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (GlyphOut(c)) continue;
+                if (c >= '\u0100' && c <= '\u024F') { sb.Append(Plain(c)); continue; }
+                sb.Append(c);
+            }
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
+        }
+
+        // basic-plane characters with emoji presentation (Unicode Emoji_Presentation=Yes) + joiners / variation marks
+        private const string EmojiBmp = "\u231A\u231B\u23E9\u23EA\u23EB\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753\u2754\u2755\u2757\u2795\u2796\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55";
+        private static bool GlyphOut(char c) =>
+            char.IsSurrogate(c) || c == '\uFE0F' || c == '\u200D' || c == '\u20E3' || (c >= '\u2648' && c <= '\u2653') || EmojiBmp.IndexOf(c) >= 0;
+
+        private static string Plain(char c)
+        {
+            switch (c)
+            {
+                case 'đ': return "d"; case 'Đ': return "D"; case 'ł': return "l"; case 'Ł': return "L"; case 'ı': return "i";
+                case 'ħ': return "h"; case 'Ħ': return "H"; case 'ŧ': return "t"; case 'Ŧ': return "T"; case 'œ': return "oe"; case 'Œ': return "OE";
+                case 'ŋ': return "n"; case 'Ŋ': return "N"; case 'ĸ': return "k"; case 'ŀ': return "l"; case 'Ŀ': return "L";
+            }
+            var d = c.ToString().Normalize(System.Text.NormalizationForm.FormD);
+            var o = new System.Text.StringBuilder(2);
+            foreach (char x in d) if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(x) != System.Globalization.UnicodeCategory.NonSpacingMark) o.Append(x);
+            var r = o.ToString().Normalize(System.Text.NormalizationForm.FormC);
+            return r.Length > 0 && r[0] < '\u0100' ? r : c.ToString();
         }
 
         /// <summary>
@@ -1606,7 +1647,7 @@ namespace SeasonReview
                     bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
                         || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
                         || TryOpen(() => Application.OpenURL(new Uri(file).AbsoluteUri), "Unity");
-                    if (!opened) button.text = strings.Get("panel.openhtml.failed");
+                    if (!opened) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 });
                 SmallButton(button);
                 row.Add(button);
@@ -1666,13 +1707,13 @@ namespace SeasonReview
             catch (Exception e)
             {
                 Plugin.L.LogWarning("Could not write the review page: " + e);
-                if (button != null) button.text = strings.Get("panel.openhtml.failed");
+                if (button != null) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 return;
             }
             bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
                 || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
                 || TryOpen(() => Application.OpenURL(new Uri(path).AbsoluteUri), "Unity");
-            if (button != null) button.text = strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed");
+            if (button != null) button.text = ReportPanel.NoEmoji(strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed"));
             if (!opened) Plugin.L.LogWarning("Could not open the browser. Open this file yourself: " + path);
         }
 
@@ -1696,7 +1737,7 @@ namespace SeasonReview
             _handlers.Add(handler);
 
             var button = new Button();
-            button.text = text ?? "";
+            button.text = NoEmoji(text);
             button.style.backgroundColor = new StyleColor(background);
             button.style.color = new StyleColor(TextColor);
             button.style.fontSize = new StyleLength(15f);

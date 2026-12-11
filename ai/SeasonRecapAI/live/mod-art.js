@@ -114,7 +114,7 @@
   function cupNext() { try { var n = Y.state.data.next[0]; return !!(n && n.league === false); } catch (e) { return false; } }
   function band(key, rk) {
     var t = TAB[key] || TAB[String(key).split('@')[0]] || ROOM[rk] || null;
-    if (rk === 'match' && (!TAB[key] || key === 'game')) { var r = today(); t = live() ? ['pitch2', '50%'] : matchDay() && !r ? ['tunnel', '45%'] : r === 'W' ? ['cup', '45%'] : r === 'L' ? ['rain', '55%'] : r === 'D' ? ['gloom', '55%'] : cupNext() ? ['cup', '45%'] : ['pitch2', '50%']; }
+    if (rk === 'match' && (!TAB[key] || key === 'game')) { var r = today(); t = live() ? null : matchDay() && !r ? ['tunnel', '45%'] : r === 'W' ? ['cup', '45%'] : r === 'L' ? ['rain', '55%'] : r === 'D' ? ['gloom', '55%'] : cupNext() ? ['cup', '45%'] : ['pitch2', '50%']; }
     return t;
   }
   // ── 팝업 위쪽 띠: 상자 종류 → 그림

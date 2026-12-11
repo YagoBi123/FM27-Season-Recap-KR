@@ -33,7 +33,7 @@ namespace SeasonReview
                 button = MakeButton(Caption(), TabBg, () =>
                 {
                     entry.Value = !entry.Value;
-                    button.text = Caption();
+                    button.text = ReportPanel.NoEmoji(Caption());
                     after?.Invoke();
                 });
                 button.style.marginRight = new StyleLength(8f);

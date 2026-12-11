@@ -162,7 +162,7 @@ namespace SeasonReview
                     var first = lines[0].Split(' ');
                     if (first.Length < 2) { Send(stream, 400, "text/plain", "bad request"); return; }
                     string method = first[0].ToUpperInvariant(), target = first[1];
-                    string host = null, origin = null;
+                    string host = null, origin = null, inm = null;
                     int length = 0;
                     foreach (var line in lines)
                     {
@@ -173,6 +173,7 @@ namespace SeasonReview
                         if (name.Equals("Host", StringComparison.OrdinalIgnoreCase)) host = value;
                         else if (name.Equals("Origin", StringComparison.OrdinalIgnoreCase)) origin = value;
                         else if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) int.TryParse(value, out length);
+                        else if (name.Equals("If-None-Match", StringComparison.OrdinalIgnoreCase)) inm = value;   // file-etag-v1
                     }
                     // Only pages of this server: another site in the browser cannot read the data.
                     string port = ":" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -388,7 +389,7 @@ namespace SeasonReview
                         return;
                     }
                     if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
-                    Route(stream, path);
+                    Route(stream, path, inm);
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
@@ -400,13 +401,13 @@ namespace SeasonReview
         public static Func<string, string> AiAsk;
         private const string NoAi = "{\"edition\":false}";
 
-        private static void Route(NetworkStream stream, string path)
+        private static void Route(NetworkStream stream, string path, string inm = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
             {
-                SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8");
+                SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8", inm);
                 return;
             }
             // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
@@ -414,20 +415,20 @@ namespace SeasonReview
             if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/v6-[a-z0-9-]{1,30}\\.css$"))
             {
-                SendFile(stream, path.Substring(1), "text/css; charset=utf-8");
+                SendFile(stream, path.Substring(1), "text/css; charset=utf-8", inm);
                 return;
             }
             switch (path)
             {
                 case "/":
                 case "/index.html":
-                    SendFile(stream, "index.html", "text/html; charset=utf-8");
+                    SendFile(stream, "index.html", "text/html; charset=utf-8", inm);
                     return;
                 case "/app.js":
-                    SendFile(stream, "app.js", "text/javascript; charset=utf-8");
+                    SendFile(stream, "app.js", "text/javascript; charset=utf-8", inm);
                     return;
                 case "/app.css":
-                    SendFile(stream, "app.css", "text/css; charset=utf-8");
+                    SendFile(stream, "app.css", "text/css; charset=utf-8", inm);
                     return;
                 case "/api/version":
                     LiveHub.Touch();
@@ -501,18 +502,45 @@ namespace SeasonReview
 
         /// <summary>A page file: from the live folder beside the mod when it exists (so the page can be
         /// updated without restarting the game), otherwise from the copy built into the mod.</summary>
-        private static void SendFile(NetworkStream stream, string name, string type)
+        // file-etag-v1 (6.7 꾸러미 ⑤): every page file used to be read again in full (app.js 3.5 MB copied out of the DLL inside FM)
+        // and sent with no-store, so WebView2 kept nothing. Now each file carries a tag (disk: time + size; built in: the DLL's
+        // build id) and 'no-cache': WebView2 keeps its copy and asks "still this one?" → 304 with no body and no read.
+        private static readonly string BuildTag = Tag(typeof(Plugin).Assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 12));
+
+        private static string Tag(string raw) => "\"" + raw + "\"";
+
+        private static bool SameTag(string inm, string etag)
+        {
+            if (inm == null || etag == null) return false;
+            foreach (var part in inm.Split(','))
+            {
+                var t = part.Trim();
+                if (t == etag || t == "W/" + etag) return true;
+            }
+            return false;
+        }
+
+        private static void SendFile(NetworkStream stream, string name, string type, string inm = null)
         {
             byte[] bytes = null;
+            string etag = null;
             try
             {
                 string folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
                 string file = folder == null ? null : Path.Combine(folder, "live", name);
-                if (file != null && File.Exists(file)) bytes = File.ReadAllBytes(file);
+                if (file != null && File.Exists(file))
+                {
+                    var info = new FileInfo(file);
+                    etag = Tag("d" + info.LastWriteTimeUtc.Ticks.ToString("x") + "-" + info.Length.ToString("x"));
+                    if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
+                    bytes = File.ReadAllBytes(file);
+                }
             }
-            catch (Exception) { bytes = null; }
+            catch (Exception) { bytes = null; etag = null; }
             if (bytes == null)
             {
+                etag = Tag("r" + BuildTag.Trim('"') + "-" + name);
+                if (SameTag(inm, etag)) { NotModified(stream, etag); return; }
                 try
                 {
                     using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
@@ -526,7 +554,15 @@ namespace SeasonReview
                 catch (Exception) { bytes = null; }
             }
             if (bytes == null) { Send(stream, 404, "text/plain", "missing " + name); return; }
-            Send(stream, 200, type, bytes);
+            Send(stream, 200, type, bytes, etag: etag);
+        }
+
+        private static void NotModified(NetworkStream stream, string etag)
+        {
+            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Flush();
+            Finish(stream);
         }
 
         /// <summary>The request's head; whatever of the body came with it is handed back in <paramref name="rest"/>.</summary>
@@ -590,14 +626,15 @@ namespace SeasonReview
         private static void Send(NetworkStream stream, int status, string type, string body) =>
             Send(stream, status, type, Encoding.UTF8.GetBytes(body ?? ""));
 
-        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false)
+        private static void Send(NetworkStream stream, int status, string type, byte[] body, bool cache = false, string etag = null)
         {
             string reason = status switch { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", _ => "Error" };
             var head = new StringBuilder();
             head.Append("HTTP/1.1 ").Append(status).Append(' ').Append(reason).Append("\r\n");
             head.Append("Content-Type: ").Append(type).Append("\r\n");
             head.Append("Content-Length: ").Append(body.Length).Append("\r\n");
-            head.Append(cache ? "Cache-Control: max-age=300\r\n" : "Cache-Control: no-store\r\n");
+            if (etag != null) head.Append("ETag: ").Append(etag).Append("\r\nCache-Control: no-cache\r\n");
+            else head.Append(cache ? "Cache-Control: max-age=300\r\n" : "Cache-Control: no-store\r\n");
             head.Append("X-Content-Type-Options: nosniff\r\n");
             head.Append("Connection: close\r\n\r\n");
             var bytes = Encoding.ASCII.GetBytes(head.ToString());

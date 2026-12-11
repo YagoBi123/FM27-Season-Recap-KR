@@ -185,6 +185,10 @@
   }
   // 훈련 2.0 layout on the 훈련 view's two-column grid: recommendations full width, week | 코치 체크 side by side, the folded age rule full width.
   var CSS2 = '#view-training.view.view>.card.trl-top{grid-column:1/-1}#view-training.view.view>.card.trl-top+.card{grid-column:1}#view-training.view.view>.card.trl-top+.card+.card{grid-column:2}#view-training.view.view>.trn-plan.trn-fold{grid-column:1/-1;grid-row:auto}'
+    + '.trl-fam{margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line)}.trl-famr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.trl-famr>b{font-size:13px;margin-right:2px}'
+    + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(127,127,127,.1));font-size:13px;font-weight:700;color:var(--ink)}'
+    + '.trl-famr>span i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.trl-famr>span small{font-size:11px;font-weight:500;color:var(--muted)}.trl-famr>span.c2{opacity:.82}'
+    + '.trl-fam>p{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}.trl-fam>p b{color:var(--ink)}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'
     + '.trl-tile{font:inherit;text-align:left;cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:var(--ink)}'
     + '.trl-tile b{font-size:24px;font-weight:900;grid-row:span 2;line-height:1}.trl-tile span{font-weight:800;font-size:13px}.trl-tile small{color:var(--faint);font-size:11.5px}.trl-tile.on{border-color:var(--acc)}.trl-tile.zero b{color:var(--faint)!important}'
@@ -278,6 +282,36 @@
       + '<div class="trl-cols"><div class="trl-list">' + (AP_ON ? '<p class="trl-path"><b>⚡ 적용</b>을 누르면 FM 개인 훈련에 바로 들어가요 ' : '<p class="trl-path">') + 'FM에서 바꿔요: 선수 클릭 → 훈련 → 개인 훈련 → 추가 집중 훈련 · 바뀌면 다음 갱신 때 ✓가 붙어요. 줄을 누르면 코치 설명이 나와요.</p>' + chips + rows + '</div>'
       + '<div class="trl-side">' + side(d, M) + effBox(d, M) + loadBox(M) + '</div></div>' + GUIDE;
   }
+  // fam-v1 (jacob 12-11 'ㅇㅇ' to the FM코리아 'ZaZ 새로운 훈련 파일 (연구 정정 포함)' post; source = caiograco Fm-Match-Lab studies
+  //   24/25/29, 12-07 corrected names, FM27 27.0–27.1, ~80k engine matches): of FM27's 8 tactical-familiarity areas 공 소유 시 형태 and
+  //   압박 트랩 (Pressing Trap) matter most (~3 pts/season each, 45→85), 압박 기준선 3rd (keep it above ~40), 기회 창출 a little, the other four ≤1 pt.
+  //   Training records fade (another tester: half ≈ 3 weeks); study 29: two at ~85 + four at 40s beat maxing two; even split worst. Guide only: no FM write.
+  var FAM = [['공 소유 시 형태', '시즌 승점 약 +3'], ['압박 트랩', '시즌 승점 약 +3'], ['압박 기준선', '40 아래로만 안 떨어지게']];
+  function famMode(d) {   // Fable 1211 #6: the server's d.phase first ('preseason' = no competitive match yet); busy week = app.js 3+ games in 8 days
+    var ph = d && d.phase; if (ph === 'review') return ''; if (ph === 'preseason') return 'pre';
+    var st = d && d.status; if (!ph && st && st.played === 0) return 'pre';
+    var t0 = Date.parse(String(d && d.gameDate || '').slice(0, 10));
+    var wk = isNaN(t0) ? 0 : (d.next || []).filter(function (g) { var k = (Date.parse(String(g && g.date || '').slice(0, 10)) - t0) / 864e5; return k >= 0 && k <= 8; }).length;
+    return wk >= 3 ? 'busy' : 'season';
+  }
+  var FAM_SAY = { pre: '<b>프리시즌</b> · 새 전술을 익히는 때예요. 일정에 전술 훈련을 넉넉히 넣고 공 소유 시 형태 · 압박 트랩 위주로 해요.',
+    busy: '<b>이번 주 경기가 많아요</b> · 회복이 먼저예요. 경기 준비 날에 공 소유 시 형태 · 압박 트랩만 챙겨요.',
+    season: '<b>시즌 중</b> · 훈련으로 쌓은 숙련도는 시간이 지나면 줄어요. 매주 공 소유 시 형태 · 압박 트랩이 든 전술 훈련을 한두 번 넣는 걸 추천해요.' };
+  function fam(d) {
+    css2(); var m = famMode(d || {});
+    return '<div class="trl-fam"><div class="trl-famr"><b>🧩 전술 훈련 우선순위</b>' + FAM.map(function (a, i) { return '<span class="c' + i + '"><i>' + (i + 1) + '</i>' + a[0] + '<small>' + a[1] + '</small></span>'; }).join('') + '</div>'
+      + (m ? '<p>' + FAM_SAY[m] + '</p>' : '')
+      + '<details class="trl-guide"><summary>왜 이 순서예요?</summary><ul>'
+      + '<li>FM 전술 화면의 <b>전술 효과</b> 원그래프(100이 꽉 찬 원) 8칸 중 경기 결과를 가장 크게 바꾸는 건 <b>공 소유 시 형태</b>와 <b>압박 트랩</b>이에요. 둘 다 반쯤(45)에서 거의 꽉(85)으로 올리면 시즌 승점이 약 3점씩 늘고, 우리 기회는 늘고 상대 기회는 줄어요.</li>'
+      + '<li><b>압박 기준선</b>은 3순위예요. 40 아래로만 안 떨어지게 하면 되고 85 위로는 더 늘지 않아요. <b>기회 창출</b>은 70을 넘으면 조금(시즌 약 1점) 도움이 돼요.</li>'
+      + '<li>패스 스타일 · 빌드업 · 공 미소유 시 형태는 시즌 1점 안팎이고, 압박 강도는 뚜렷한 효과가 없었어요. 예전에 돌던 \'압박 강도·기회 창출·공 미소유 시 형태가 1~3위\'는 이름이 한 칸씩 밀려 있던 것이라 12월에 바로잡혔어요.</li>'
+      + '<li>나누는 법 세 가지를 비교했더니 <b>1·2순위는 85쯤, 압박 기준선 · 패스 스타일 · 빌드업 · 기회 창출은 40대</b>가 두 칸만 100으로 채운 것보다 나았어요. 8칸을 똑같이 나눈 게 가장 나빴어요.</li>'
+      + '<li>훈련으로 쌓은 몫은 시간이 지나면 줄어요 (다른 테스터 보고로는 약 3주에 반). 경기를 뛰면 조금씩 다시 올라요. 전술을 새로 바꾸면 훈련·경기로 쌓은 몫을 다시 쌓아야 해요.</li>'
+      + '<li>숙련도는 경기 중 예측력 · 오프 더 볼 같은 정신 능력치 위주로 끌어올려요. 주력 · 가속도 같은 신체 능력치는 그대로예요 (그건 개인 훈련 몫).</li>'
+      + '<li>야고비는 FM의 숙련도 원그래프를 읽지 못해요. 정확한 값은 FM 전술 › 전술 효과에서 봐요.</li>'
+      + '</ul><small>근거: FM코리아 \'ZaZ 새로운 훈련 파일\' 글 (12월) · caiograco의 FM27 경기 엔진 연구 (Fm-Match-Lab, 약 8만 경기, 27.0~27.1 · 가상 중위권 팀 하나, 두 가지 스타일). 27.2 경기 엔진에서는 아직 다시 확인되지 않았어요. 영역 이름은 FM 한국어판과 조금 다를 수 있어요: In Possession Shape · Pressing Trap · Line of Engagement · Chance Creation.</small></details></div>';
+  }
+  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 압박 기준선·패스 스타일·빌드업·기회 창출은 40대가 나았음.'; }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
   function redraw() { var el = document.getElementById('trl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
   document.addEventListener('click', function (e) {
@@ -301,5 +335,5 @@
     var rows = model(d || {}).filter(function (z) { return z.chg; });
     return rows.length ? { n: rows.length, names: rows.slice(0, 3).map(function (z) { return H.lastName(H.cleanName(z.x.p.name)) + '→' + z.r.focus; }) } : null;
   }
-  Y.mods = Y.mods || {}; Y.mods.trlens = { rec: rec, top: top, box: top, tip: tip };
+  Y.mods = Y.mods || {}; Y.mods.trlens = { rec: rec, top: top, box: top, tip: tip, fam: fam, famAi: famAi };
 })();

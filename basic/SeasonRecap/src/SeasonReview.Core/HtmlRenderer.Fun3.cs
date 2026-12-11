@@ -298,15 +298,20 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
   });
   // Achievement codex: search by name and show all, earned or locked entries.
   [].forEach.call(document.querySelectorAll('.codex-tools'), function (tools) {
-    var box = tools.parentNode, input = tools.querySelector('.codex-search'), mode = 'all';
+    var box = tools.parentNode, input = tools.querySelector('.codex-search'), first = tools.querySelector('[data-show].on'), mode = first ? first.getAttribute('data-show') : 'none';
     var none = box.querySelector('.codex-nomatch');
     function apply() {
       var q = (input.value || '').trim().toLowerCase(), any = false;
+      if (mode === 'none' && !q) {
+        [].forEach.call(box.querySelectorAll('.codex-row'), function (row) { row.style.display = 'none'; });
+        if (none) none.hidden = true;
+        return;
+      }
       [].forEach.call(box.querySelectorAll('.codex-row'), function (row) {
         var shown = 0;
         [].forEach.call(row.querySelectorAll('li[data-name]'), function (li) {
           var locked = li.classList.contains('locked');
-          var ok = (mode === 'all' || (mode === 'earned') !== locked) && (!q || li.getAttribute('data-name').toLowerCase().indexOf(q) >= 0);
+          var ok = (mode === 'all' || mode === 'none' || (mode === 'earned') !== locked) && (!q || li.getAttribute('data-name').toLowerCase().indexOf(q) >= 0);
           li.style.display = ok ? '' : 'none'; if (ok) shown++;
         });
         row.style.display = shown ? '' : 'none'; if (shown) any = true;
@@ -321,6 +326,7 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
         apply();
       });
     });
+    if (mode !== 'all') apply();
   });
   var top = document.createElement('button'); top.type = 'button'; top.className = 'to-top'; top.textContent = '↑'; top.setAttribute('aria-label', 'top');
   top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -352,6 +358,9 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
   var brand = document.querySelector('.brand') || document.querySelector('.masthead');
   if (brand) {
     brand.appendChild(toggle);
+    // recap-tidy2-v1: the share buttons sit in the top bar instead of floating over the cards
+    var shares = document.querySelector('.share-buttons') || document.querySelector('.share-open');
+    if (shares) { shares.classList.add('in-brand'); brand.insertBefore(shares, toggle); }
     var saved = null;
     try { saved = localStorage.getItem('seasonrecap.look6'); } catch (e) { }
     setTheme(saved);

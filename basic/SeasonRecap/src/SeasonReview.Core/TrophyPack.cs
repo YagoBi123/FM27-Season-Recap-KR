@@ -275,7 +275,9 @@ namespace SeasonReview
                 }
             foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
                 foreach (var root in new[] { Path.Combine(location, "graphics"), Path.Combine(location, "faces"), Path.Combine(location, "skins") })
-                    foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
+                    // face-walk-v1 (GitHub #231): logo / kit / background / stadium / trophy packs are not walked into, so a
+                    // big kit or logo tree can no longer use up the folder budget before the face pack's own folders are reached.
+                    foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation, NotFaceArt))
                     {
                         foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 400_000_000))
                             if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
@@ -306,13 +308,51 @@ namespace SeasonReview
 
         private static bool LooksLikeFaceFolder(string path)
         {
+            // face-walk-v1: the deepest folder name that says what it holds decides: 'logos/clubs' is not a face folder
+            // (club IDs could match person IDs), 'Logo Megapack/faces' is.
+            // Under a logo / kit folder only a plain face name counts ('faces', 'cutout'), not 'players' (kit packs have those).
+            bool face = false, art = false;
             foreach (var part in path.Replace('\\', '/').Split('/'))
             {
-                var name = part.ToLowerInvariant();
-                if (name.Contains("face") || name.Contains("newgan") || name.Contains("portrait") || name.Contains("person") ||
-                    name.Contains("player") || name.Contains("얼굴") || name.Contains("선수")) return true;
+                if (IsOtherArtName(part) && !IsFaceName(part)) { face = false; art = true; }
+                else if (art ? IsPlainFaceName(part) : IsFaceName(part)) { face = true; art = false; }
             }
-            return false;
+            return face;
+        }
+
+        // face-walk-v1 (GitHub #231): Korean community packs name their face folders 건조 / gunzo / 컷아웃 / cutout / DF11 / 펨코.
+        private static readonly string[] FaceWords = { "face", "페이스", "newgan", "portrait", "person", "player", "얼굴", "선수",
+            "gunzo", "건조", "cutout", "컷아웃", "df11", "regen", "리젠", "펨코", "fmkorea" };
+        private static readonly string[] OtherArtWords = { "logo", "로고", "badge", "엠블럼", "background", "배경", "stadium", "경기장",
+            "troph", "트로피", "유니폼", "kitpack", "kit pack" };
+
+        private static bool IsFaceName(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            return FaceWords.Any(n.Contains);
+        }
+
+        private static bool IsPlainFaceName(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            return IsFaceName(n) && !n.Contains("player") && !n.Contains("person") && !n.Contains("선수");
+        }
+
+        private static bool IsOtherArtName(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            return OtherArtWords.Any(n.Contains) || n == "kit" || n == "kits" || n.StartsWith("kits ") || n.StartsWith("kit ") || n.EndsWith(" kits");
+        }
+
+        /// <summary>face-walk-v1: a child folder not worth walking into while looking for faces. A logo / kit pack that keeps
+        /// a face folder right inside it ('Logo Megapack/faces') is still walked.</summary>
+        private static bool NotFaceArt(string path)
+        {
+            var name = Path.GetFileName(path);
+            if (!IsOtherArtName(name) || IsFaceName(name)) return false;
+            foreach (var child in Children(path))
+                if (IsPlainFaceName(Path.GetFileName(child))) return false;
+            return true;
         }
 
         private static List<(uint Id, string File)> FacesByFileName(string folder, HashSet<uint> wanted, CancellationToken cancellation)
@@ -334,7 +374,7 @@ namespace SeasonReview
         }
 
         private static IEnumerable<(string Path, bool TrophyFolder)> Folders(string root, bool forceTrophies, bool skins,
-            CancellationToken cancellation)
+            CancellationToken cancellation, Func<string, bool> skipChild = null)
         {
             if (!Directory.Exists(root)) yield break;
             var queue = new Queue<(string Path, int Depth, bool TrophyFolder)>();
@@ -353,7 +393,8 @@ namespace SeasonReview
                     ? children.ThenByDescending(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase)
                     : children.ThenBy(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase);
                 foreach (var child in children)
-                    queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
+                    if (skipChild == null || !skipChild(child))
+                        queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
             }
         }
 

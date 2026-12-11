@@ -43,6 +43,11 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('NC3', r.bar, 'quiet no-club bar at the top');
   ok('NC4', r.next === 0, 'old next match dropped: ' + r.next);
   ok('NC5', /지금 맡은 클럽이 없어서/.test(r.chk) || !(await E(() => /감독 체크리스트/.test(document.body.innerText))), 'checklist is the no-club line: ' + r.chk.slice(0, 60));
+  // nc-side-v1 (Fable R-1): side cards, checklist rows and the board-goal card follow the switch
+  const v = await E(() => ({ side: !!document.getElementById('v6sidec'), rows: (YG.state.bfRows || []).length, goal: (document.querySelector('.td-goal small') || {}).textContent || '', room: /라커룸 \d+명/.test(document.body.innerText) }));
+  ok('NC8', !v.side, 'side cards (내 자리 온도 · 이적 예산 · D-day) gone: ' + v.side);
+  ok('NC9', v.rows === 0 && !v.room, 'no old checklist rows (라커룸 N명): ' + JSON.stringify(v));
+  ok('NC10', !v.goal || (/마지막 클럽/.test(v.goal) && !/이사회 목표/.test(v.goal)), 'board-goal card marked as the last club: ' + v.goal.slice(0, 60));
   // records kept: the season games are still there
   ok('NC6', (await E(() => YG_YG().seasonGames(YG.state.data).length)) === 20, 'records kept while without a club');
   // a new club: the state goes away again

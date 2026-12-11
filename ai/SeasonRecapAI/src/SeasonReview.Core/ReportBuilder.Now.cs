@@ -69,6 +69,7 @@ namespace SeasonReview
                     fixtures.Rows.Add(new[] { _s.Date(m.Date.Value), (m.Home ? _s.Get("now.home") : _s.Get("now.away")) + " · " + (m.Opponent ?? "?"), m.Competition ?? "" });
                 section.Add(fixtures);
             }
+            Safe(() => AddRunIn(section));
 
             // Who is carrying the team.
             var squad = _d.Squad.Where(p => p.Appearances > 0).ToList();
