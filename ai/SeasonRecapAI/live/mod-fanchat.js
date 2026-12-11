@@ -2672,7 +2672,7 @@
     .forEach(function (g) { if (shCat(g.cat)) return; g.items.forEach(function (it) { it[2] = it[2] * 1000; }); SHOP.push(g); });
   // 🧪 한 번 쓰기 (use-v1): paid each time, gone when used. Queued ones (paper/evt/chant) wait for the next match, one of each kind at a time;
   // targeted ones (rem/gold/frame) mark one card / achievement / YagoBet slip right away. Nothing pops up when one is used; a line goes in 📒 가계부.
-  var USE = { paper: [300, '📰', '신문 1면 특별판', '다음 경기 매치센터 오늘 신문 1면 띠가 금테 특별판으로'], evt: [250, '🎙', '팬 이벤트 정하기', '다음 경기 팬 채팅 이벤트 하나를 내가 골라요'], chant: [200, '🎵', '응원가 한 곡', '다음 경기 팬 채팅에서 처음 다 같이 부르는 응원가가 금색 "우리 응원가" 줄로'],
+  var USE = { paper: [300, '📰', '신문 1면 특별판', '다음 경기 매치센터 오늘 신문 1면 띠가 금테 특별판으로'], evt: [250, '🎙', '팬 이벤트 정하기', '다음 경기 팬 채팅 이벤트 하나를 내가 골라요 · 다음 경기에 못 열리면 그다음 경기로 넘어가요'], chant: [200, '🎵', '응원가 한 곡', '다음 경기 팬 채팅에서 처음 다 같이 부르는 응원가가 금색 "우리 응원가" 줄로'],
     rem: [1500, '🎴', '카드 리마스터', '카드 1장을 /25 크롬 판으로 (기록은 그대로)'], gold: [800, '🏅', '업적 금박 각인', '이룬 업적 하나를 금색 메달로'], frame: [500, '🧾', '적중 슬립 액자', 'YagoBet 맞힌 슬립 1장을 기록실 트로피룸에 걸기'] };
   var USE_READY = { chant: 0, evt: 0 };   // use-ready-v1: 0 = the match side doesn't read it yet (fcplus chant / fcevt kick) → the row stays hidden; flip to 1 when those land
   var LV_CATS = ['ovchat', 'ovtop', 'ovpred', 'ovnick', 'nplate', 'cback'];
