@@ -73,6 +73,8 @@ main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; }
    inside a hidden room, so "is it on screen?" checks also ask el.closest('.view:not(.on)'). */
 .view { display: block; }
 .view:not(.on) { content-visibility: hidden; }
+/* view-cool-v1: a room left >2 min ago (and not one of the last 4) drops its layout to give the memory back. */
+.view.vcold:not(.on) { display: none !important; }
 
 /* ── Building blocks ─────────────────────── */
 .grid { display: grid; gap: 14px; }

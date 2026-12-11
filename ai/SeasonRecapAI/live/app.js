@@ -439,7 +439,7 @@
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
     }).catch(function () {
       state.fails++;
@@ -509,8 +509,24 @@
     try { showView(view); if (y) setTimeout(function () { window.scrollTo(0, y); }, 100); } catch (e) { }
   }
 
+  // live-part-v1 (lightness pass 12-11; FMMatchLens-style): during a match the server's version moves every second, but only the
+  // match part changed. When /api/version's "fv" (everything but the match) is the one of the full answer we keep, only the
+  // match part is asked (a few KB) and put into a fresh copy of that answer, so every step below sees the same data as before
+  // while FM no longer builds and sends ~0.7 MB a second to each window. An older core sends no fv: always the full answer.
+  function liveFetch() {
+    var fv = state.wantFv, L = state.liveFull;
+    if (fv != null && L && L.fv === fv) return api('/api/live?m=1').then(function (m) {
+      if (!m || !(m.version > 0) || m.fv !== fv || !('liveMatch' in m)) { state.liveFull = null; return liveFetch(); }
+      var d = JSON.parse(L.text);
+      ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });
+      d.version = m.version; return d;
+    });
+    var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms) : 0;
+    return fetch('/api/live', Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { clearTimeout(timer); var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, function (e) { clearTimeout(timer); throw e; });
+  }
   function load() {
-    return api('/api/live').then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
+    return liveFetch().then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
@@ -938,6 +954,28 @@
     if (day) r.cards = !mine.some(function (c) { var x = String(c.date || '').slice(0, 10); return x && x < day; }) ? [] : mine.filter(function (c) { return c.t !== 'base' && String(c.date || '').slice(0, 10) === day; }).map(function (c) { var T = CARD_T[c.t] || CARD_T.base; return { icon: T.icon, name: T.ko, who: c.n }; });
     return r;
   }
+  // view-cool-v1 (lightness pass 12-11): sw-cv-v1 keeps every hidden room laid out so switching back is instant, but after a
+  // room tour that is ~33 MB of layout for rooms nobody is looking at. The current room + the 3 last ones stay warm; a room
+  // left more than 2 minutes ago gets .vcold (display:none) and is laid out again only when it is opened next time.
+  var VCOOL = { left: {}, recent: [], timer: 0 };
+  function viewCoolMs() { var o = 0; try { o = +localStorage.getItem('yagobi.vcool.ms') || 0; } catch (e) { } return o > 0 ? o : 120000; }
+  function viewCool(view) {
+    var id = 'view-' + view, now = Date.now(), ms = viewCoolMs();
+    VCOOL.cur = view;
+    VCOOL.recent = [id].concat(VCOOL.recent.filter(function (x) { return x !== id; })).slice(0, 4);
+    var el = document.getElementById(id); if (el) el.classList.remove('vcold');
+    delete VCOOL.left[id];
+    [].forEach.call(document.querySelectorAll('.view'), function (v) { if (v.id !== id && !VCOOL.left[v.id] && !v.classList.contains('vcold')) VCOOL.left[v.id] = now; });
+    var next = 0;
+    Object.keys(VCOOL.left).forEach(function (k) {
+      if (VCOOL.recent.indexOf(k) >= 0) return;
+      var due = VCOOL.left[k] + ms;
+      if (due <= now) { var v = document.getElementById(k); if (v && !v.classList.contains('on')) v.classList.add('vcold'); delete VCOOL.left[k]; }
+      else if (!next || due < next) next = due;
+    });
+    clearTimeout(VCOOL.timer);
+    if (next) VCOOL.timer = setTimeout(function () { try { viewCool(VCOOL.cur); } catch (e) { } }, Math.max(1000, next - now + 50));
+  }
   function showView(view) {
     if (view === 'shop') { navShop(); return; }
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
@@ -952,6 +990,7 @@
     if (view === 'trophy') { var tv = $('view-trophy'); if (tv) { tv.classList.remove('intro'); void tv.offsetWidth; tv.classList.add('intro'); clearTimeout(state.introTimer); state.introTimer = setTimeout(function () { tv.classList.remove('intro'); }, 3000); } }
     if (view === 'trophy' && state.data) { var shown = state.data; clearTimeout(state.trophyTimer); state.trophyTimer = setTimeout(function () { try { if (state.view === 'trophy' && state.mode === 'live') markTrophiesSeen(shown); } catch (e) { } }, 4000); }
     [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
+    try { viewCool(view); } catch (e) { }   // view-cool-v1
     try { var bv = $('view-' + view); if (bv) balanceCols(bv); setTimeout(function () { try { if (state.view === view) balanceCols($('view-' + view)); } catch (e) { } }, 1200); } catch (e) { }
     navMark(view);
     if (view === 'recap') { try { rcFit(); } catch (e) { } }
