@@ -2188,10 +2188,31 @@
   function rtText(r, dp) { return r > 0 ? '<b class="rtt ' + rtClass(r) + '">' + num(r, dp == null ? 2 : dp) + '</b>' : '–'; }
   function rtChip(r, big) { return r > 0 ? '<span class="rt ' + rtClass(r) + (big ? ' big' : '') + '">' + num(r, 2) + '</span>' : '–'; }
   // A face, or when the game has none: the club logo if one is given, else initials (own-club areas show the crest via CSS).
+  // jersey-back-v1 (jacob 12-11 '이렇게 안나오는애들은 그냥 유니폼뒷모습'): a player with no face picture (or a broken one) shows his shirt
+  //   from behind — our club colour (a neutral grey for other clubs' men), his squad number and surname — instead of two initials
+  var JB = {};
+  function jerseyBack(id, name) {
+    var d = state.data || {}, nm = cleanName(name || ''), k = (id != null ? id : '') + '|' + nm + '|' + (d.color || ''); if (JB[k]) return JB[k];
+    var p = null; (d.squad || []).some(function (x) { if (x && ((id != null && x.id === id) || (nm && cleanName(x.name || '') === nm))) { p = x; return true; } return false; });
+    var col = p && /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#5b6475', h = col.slice(1), lum = (parseInt(h.slice(0, 2), 16) * 299 + parseInt(h.slice(2, 4), 16) * 587 + parseInt(h.slice(4, 6), 16) * 114) / 1000, ink = lum > 150 ? '#141821' : '#fff';
+    var no = p && p.number != null && p.number !== '' ? String(p.number).slice(0, 2) : '', sur = String(lastName(nm) || '').toUpperCase().slice(0, 10), fs = sur.length > 7 ? 3.6 : 4.4;
+    var svg = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 6.5 7 9.5 3.5 17l5 2.6 2.4-3.6V37h18.2V16l2.4 3.6 5-2.6L32.9 9.5 27 6.5c-1.4 2-4 3.1-7 3.1s-5.6-1.1-7-3.1z" fill="' + col + '" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>'
+      + '<path d="M13 6.5c1.4 2 4 3.1 7 3.1s5.6-1.1 7-3.1" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.1"/>'
+      + (sur ? '<text x="20" y="15.6" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + ink + '" font-family="Arial,sans-serif" letter-spacing=".2">' + esc(sur) + '</text>' : '')
+      + (no ? '<text x="20" y="31" text-anchor="middle" font-size="' + (no.length > 1 ? 13 : 14) + '" font-weight="900" fill="' + ink + '" font-family="Arial,sans-serif">' + esc(no) + '</text>' : '') + '</svg>';
+    return (JB[k] = svg);
+  }
+  // jersey-back-v1b: a face that failed once is remembered, so the next draw (live cards redraw every few seconds) goes straight to the
+  //   shirt; one capture listener catches failures that an inline onerror misses (a card redrawn while its picture was loading)
+  var FACE_BAD = {};
+  function faceBad(img) { try { var m = /\/img\/face\/([^?#]+)/.exec(img.getAttribute('src') || ''); if (!m) return; FACE_BAD[m[1]] = 1; img.hidden = true; var n = img.nextElementSibling; if (n && n.classList.contains('initials')) n.hidden = false; } catch (e) { } }
+  document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') faceBad(t); }, true);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.naturalWidth < 8 && /\/img\/face\//.test(t.getAttribute('src') || '')) faceBad(t); }, true);
   function faceHtml(id, name, cls, logo) {
-    var initials = (name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2), c = cls || 'face';
+    var c = cls || 'face'; if (id != null && FACE_BAD[id]) id = null;
     var fb = function (hid) { if (logo === 'me') logo = state.data && state.data.hasCrest ? 'me' : null;
-      return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials ' + (cls || '') + '"' + (hid ? ' hidden' : '') + '>' + esc(initials) + '</span>'; };
+      return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials jback ' + (cls || '') + '" title="' + esc(cleanName(name || '')) + '"' + (hid ? ' hidden' : '') + '>' + jerseyBack(id, name) + '</span>'; };
+    // a picture that loads but is broken (a few px, nothing in it) goes the same way as a missing one
     return id != null ? '<img class="' + c + '" loading="lazy" src="/img/face/' + id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' + fb(true) : fb(false);
   }
   // v5.17.1: our own club always shows the one crest the top bar uses. A logo pack can hold two pictures for
@@ -8375,7 +8396,7 @@
     '.rc-body{position:absolute;left:56px;right:56px;top:128px;bottom:56px;display:grid;gap:22px}.rc-page.port .rc-body{left:52px;right:52px;top:136px;bottom:60px}',
     '.rc-h{font-size:15.5px;font-weight:900;letter-spacing:.02em;color:var(--ct);margin-bottom:10px}.rc-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px;min-width:0;min-height:0;overflow:hidden}',
     '.rc-n{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 20px;min-width:0}.rc-n small{display:block;font-size:15px;font-weight:800;color:var(--mut)}.rc-n b{display:block;font-size:44px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-n b u{text-decoration:none;font-size:22px;color:var(--mut);margin-left:4px}.rc-n span{display:block;font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.rc-face{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#2a3550 center/cover no-repeat;color:#dfe6f3;font-weight:900;font-size:18px;flex:none;border:2px solid var(--line)}.rc-face.has{color:transparent}',
+    '.rc-face.jb>svg{width:100%;height:100%;display:block}.rc-face.has>svg{display:none}.rc-face{display:inline-flex;overflow:hidden;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#2a3550 center/cover no-repeat;color:#dfe6f3;font-weight:900;font-size:18px;flex:none;border:2px solid var(--line)}.rc-face.has{color:transparent}',
     // cover
     '.rc-cover{grid-template-columns:1.15fr 1fr;grid-template-rows:auto 1fr}.port .rc-cover{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}',
     '.rc-kick{display:inline-block;padding:5px 14px;border-radius:999px;background:var(--c);color:var(--on);font-size:16px;font-weight:900;letter-spacing:.01em}.rc-cover h1{margin:16px 0 10px;font-size:58px;line-height:1.14;font-weight:900;letter-spacing:-.01em}.port .rc-cover h1{font-size:56px}.rc-tag{font-size:23px;color:var(--mut);font-weight:600}',
@@ -8452,7 +8473,7 @@
     });
   }
   function rcLogo(kind, id) { return id == null || id === '' ? '' : '<i class="rc-lg" data-img="/img/' + kind + '/' + (kind === 'comp' ? encodeURIComponent(id) : id) + '"></i>'; }
-  function rcFace(id, name, cls) { var ini = (name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2); return '<span class="rc-face ' + (cls || '') + '"' + (id != null ? ' data-img="/img/face/' + id + '"' : '') + '>' + esc(ini) + '</span>'; }
+  function rcFace(id, name, cls) { return '<span class="rc-face jb ' + (cls || '') + '"' + (id != null ? ' data-img="/img/face/' + id + '"' : '') + '>' + jerseyBack(id, name) + '</span>'; }   // jersey-back-v1: no photo → shirt back
   function rcRt(r) { return r ? '<span class="rc-rt ' + (r >= 7.5 ? 'a' : r >= 7.1 ? 'b' : r >= 6.8 ? 'c' : r >= 6.5 ? 'd' : 'e') + '">' + num(r, 2) + '</span>' : '–'; }
   function rcHex(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return /^[0-9a-f]{6}$/i.test(h) ? [n >> 16 & 255, n >> 8 & 255, n & 255] : [242, 140, 40]; }
   function rcMix(a, b, t) { return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')'; }
