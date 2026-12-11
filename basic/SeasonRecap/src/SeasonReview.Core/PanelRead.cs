@@ -55,6 +55,8 @@ namespace SeasonReview
         /// <summary>True from <see cref="Start"/> until the last continuation has run: the reader is working for the panel.</summary>
         public bool InFlight { get; private set; }
         public bool ReadingGame => InFlight && _preparation == null;
+        /// <summary>recap-loadline-v1: header (which season), season (the full read) or build (making the review).</summary>
+        public string Step { get; private set; } = "header";
 
         public void Abandon()
         {
@@ -100,6 +102,7 @@ namespace SeasonReview
                 _show(PanelModelBuilder.Message(_loaded, "panel.noclub"));
                 return;
             }
+            Step = "season";
             if (_startRead(SeasonSpec.Build(SeasonYear(season)), OnSeason)) InFlight = true;
             else _show(PanelModelBuilder.Message(_loaded, "panel.failed"));
         });
@@ -128,8 +131,10 @@ namespace SeasonReview
                     }
                 });
                 InFlight = true;
+                Step = "build";
                 return;
             }
+            Step = "build";
             var data = SeasonDataBuilder.Build(raw, _warn);
             _readDetails?.Invoke(data);
             Show(data);

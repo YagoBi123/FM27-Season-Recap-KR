@@ -137,6 +137,8 @@ namespace SeasonReview
         public List<ChallengeEntry> Challenges { get; set; }
         /// <summary>Competitive record against each opponent: played, won, drawn, lost, scored, conceded; null before v1.0.1.</summary>
         public Dictionary<string, int[]> Opponents { get; set; }
+        /// <summary>recap-crest-past-v1: club id of each opponent above, for its crest in later seasons; null before 6.0.8.</summary>
+        public Dictionary<string, uint> TeamIds { get; set; }
         // Home record, team style, squad ages, signings; null before v2.1.
         public int? HomePlayed { get; set; }
         public int? HomeWon { get; set; }
@@ -313,6 +315,15 @@ namespace SeasonReview
 
         // ── Season summaries ───────────────────────────────────────────────
 
+        private static Dictionary<string, uint> OpponentIds(SeasonData data)
+        {
+            var ids = new Dictionary<string, uint>(StringComparer.Ordinal);
+            foreach (var m in data.Matches)
+                if (m.Opponent != null && !ids.ContainsKey(m.Opponent) && (data.TeamIds.TryGetValue(m.Opponent, out var id) || ClubIdBook.TryGet(m.Opponent, out id)))
+                    ids[m.Opponent] = id;
+            return ids.Count > 0 ? ids : null;
+        }
+
         public static SeasonSnapshot Snapshot(SeasonData data)
         {
             var league = data.Matches.Where(m => m.League && !m.Friendly).ToList();
@@ -358,6 +369,7 @@ namespace SeasonReview
                 BadgeScore = data.BadgeScore,
                 Challenges = data.NextChallenges.Select(c => new ChallengeEntry { Id = c.Id, Tier = c.Tier }).ToList(),
                 Opponents = OpponentRecords(data.Matches),
+                TeamIds = OpponentIds(data),
                 HomePlayed = home.Count,
                 HomeWon = home.Count(m => m.Outcome == 'W'),
                 HomeDrawn = home.Count(m => m.Outcome == 'D'),

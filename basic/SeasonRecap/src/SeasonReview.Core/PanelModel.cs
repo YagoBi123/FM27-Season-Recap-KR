@@ -841,7 +841,7 @@ namespace SeasonReview
         public const float CellPadding = 6f;
         /// <summary>Size of the text in rows and tables.</summary>
         public const float TextSize = 16f;
-        public const int MaxPitchRowHeight = 72;
+        public const int MaxPitchRowHeight = 104; // recap-pitch-tall-v1: fill the page (was 72, left space under the pitch)
         public const int MinPitchRowHeight = 46;
 
         // Reserve space in the scrolling area for the lineup title, pitch caption and card padding.

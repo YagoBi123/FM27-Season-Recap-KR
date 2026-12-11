@@ -20,8 +20,20 @@ namespace SeasonReview
     internal sealed class GameReader
     {
         private const string PrivateRoot = "Fm27SeasonRecapKRBindings";
-        private const int MaxOpenRequests = 384;
-        private const int ScopesPerFrame = 6, ListItemsPerFrame = 12, PollsPerFrame = 72, CleanupPerFrame = 72;
+        private const int CleanupPerFrame = 72;
+        // recap-fast-v1 (jacob 12-11 "시즌결산 나오는 속도 좀 못올리나"; PC log: 7,071 of 15,412 values answered, the rest are empty
+        // values that hold one of the 384 open slots until their 240-frame deadline): while the player waits on the panel's
+        // '불러오는 중' and the game is idle (never in a match), more requests stay open and more are polled per frame, inside a
+        // per-frame time box so FM's frame never takes much longer. Same calls on the same (main) thread, only more per frame.
+        internal static bool Boost;
+        private const double BoostFrameMs = 6.0;
+        private static int ScopesPerFrame => Boost ? 16 : 6;
+        private static int ListItemsPerFrame => Boost ? 32 : 12;
+        private static int PollsPerFrame => Boost ? 384 : 72;
+        private static int ListReadsPerFrame => Boost ? 12 : 4;
+        private static int MaxOpenRequests => Boost ? 1536 : 384;
+        private readonly System.Diagnostics.Stopwatch _frameWatch = new();
+        private bool OverFrameBudget => Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
         private const int RequestFrames = 240;
         private int _requestFrames = RequestFrames;
         private const int MaxFrames = 60 * 90;     // hard stop
@@ -78,6 +90,9 @@ namespace SeasonReview
 
         public bool Busy => _bindings != null;
         public string Progress => $"{_answered}/{_requested} values, {_scopeCount} objects";
+        /// <summary>recap-loadline-v1: how far the running read is (values answered / asked so far), for the panel's loading line.</summary>
+        public int Answered => _answered;
+        public int Requested => _requested;
 
         public bool Start(Bindings bindings, Il2CppSystem.Object owner, Spec spec, Action<GameRecord> done)
         {
@@ -182,8 +197,9 @@ namespace SeasonReview
                 return;
             }
             _frames++;
+            _frameWatch.Restart();
 
-            for (int i = 0; i < ListItemsPerFrame && _lists.TryPeek(out var work); i++)
+            for (int i = 0; i < ListItemsPerFrame && !OverFrameBudget && _lists.TryPeek(out var work); i++)
             {
                 if (work.Next < work.Items.Count) ExpandItem(work, work.Items[work.Next++]);
                 if (work.Next >= work.Items.Count)
@@ -194,16 +210,17 @@ namespace SeasonReview
                     Unbind(work.Request);
                 }
             }
-            for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests; i++)
+            for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
                 OpenScope(_scopes.Dequeue());
 
             // Round-robin polling bounds the number of IL2CPP calls even with many lineups.
             int polls = Math.Min(PollsPerFrame, _open.Count);
-            int listReads = 0;
+            int listReads = 0, listCap = ListReadsPerFrame;
             for (int i = 0; i < polls; i++)
             {
+                if ((i & 31) == 31 && OverFrameBudget) break;
                 var r = _open.Dequeue();
-                if (r.List != null && listReads >= 4)
+                if (r.List != null && listReads >= listCap)
                 {
                     if (_frames >= r.Deadline) Unbind(r);
                     else _open.Enqueue(r);
