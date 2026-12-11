@@ -32,6 +32,8 @@ const U = 'http://127.0.0.1:' + PORT;
     const h = YG.ov3.gsSkinHtml({ pages: [{ t: 'note', nk, cls: '', l1: nk.l1, l2: '' }, { t: 'x', l1: 'x' }], i: 0, tm: {}, pa: 0 }); const d = document.createElement('div'); d.innerHTML = h;
     return { a: g('요약하자면, 운영진은 당신이 보여주고 있는 리더십 역량에 대해 기뻐하고 있습니다. 지난 시즌의 성공이 아직도 기억 속에 생생하며, 당신의 현재 성적을 우려하고 있습니다.'), b: g('운영진은 경기를 더 치러보기 전까지는 판단을 보류할 것입니다.'), c: g('운영진은 당신의 성과에 만족하지 못하고 있습니다.'), w: g('좋음'), v: d.querySelector('.gt-v').textContent, s: (d.querySelector('.gt-s') || {}).textContent || '' }; });
   ok('B1', BD.a === '만족' && BD.b === '판단 보류' && BD.c === '불만' && BD.w === '좋음', '보드 요약: ' + [BD.a, BD.b, BD.c, BD.w].join(' / '));
+  const BG2 = await pg.evaluate(() => ['요약하자면, 운영진은 당신이 일을 매우 잘하고 있다고 생각합니다.', '운영진은 당신이 일을 잘하고 있지 않다고 생각합니다.', '운영진은 당신의 일자리가 위태롭다고 느끼고 있습니다.'].map(YG.boardGist));
+  ok('B3', BG2.join('|') === '매우 만족|불만|매우 불만', '보드 문장 더: ' + BG2.join(' · '));
   ok('B2', BD.v.length <= 35 && BD.s.length <= 35 && /…$/.test(BD.v), '긴 글 한 줄: ' + BD.v + ' | ' + BD.s);
   // ③ xG 흐름 쪽
   // gw-ctx-v1 (jacob 12-11 '골 오버레이 어시도 · 시즌 n호골'): season count = squad goals + today's; a competition tag only when the match record adds up

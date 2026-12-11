@@ -20360,7 +20360,13 @@
     t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return ''; if (t.length <= 8) return t.replace(/[.。]+$/, '');
     var f = (t.split(/(?<=[.。!?])\s/)[0] || t).replace(/^(요약하자면|전체적으로|종합하면|간단히 말해|in summary|overall)[,，]?\s*/i, '');
     f = f.replace(/^(운영진|이사회|보드|서포터(즈)?|팬들?)(은|는|이|가)\s*/, '');
-    var w = function (x) { return /매우\s*실망|크게\s*실망|매우\s*불만|극도|분노|격분|격노|최악|참담|인내심이\s*바닥|very\s*(unhappy|disappointed)|furious|appalled/i.test(x) ? '매우 불만'
+    /* bd-gist-v2 (jacob PC 12-11 '이게 줄인버전인가?': '전체 당신이 일을 매우…'): FM's '당신이 일을 (매우) 잘하고 있다 / 훌륭하게' praise forms, job-at-risk forms */
+    var w = function (x) { return /해고|경질|자리를\s*잃|자리가\s*위태|일자리|마지막\s*기회|sack|lose\s*(your|his)\s*job/i.test(x) ? '매우 불만'
+      : /잘\s*하고\s*있지\s*(않|못)|잘\s*못\s*하|형편없|부진|압박|not\s*doing\s*well/i.test(x) ? '불만'
+      : /(매우|아주|정말|대단히|무척|굉장히)\s*(일을\s*)?(잘|훌륭|뛰어|인상|감명|좋은\s*인상)|일을\s*(매우|아주|정말|대단히)\s*(잘|훌륭)|극찬|감탄|excellent\s*job|very\s*(good|impress)/i.test(x) ? '매우 만족'
+      : /잘\s*하고|잘\s*해\s*내|훌륭|인상적|감명|좋은\s*인상|칭찬|신뢰|믿음|good\s*job|impress/i.test(x) ? '만족' : ''; };
+    var w0 = w; w = function (x) { return w0(x) || w1(x); };
+    var w1 = function (x) { return /매우\s*실망|크게\s*실망|매우\s*불만|극도|분노|격분|격노|최악|참담|인내심이\s*바닥|very\s*(unhappy|disappointed)|furious|appalled/i.test(x) ? '매우 불만'
       : /만족하지\s*못|만족스럽지\s*않|실망|불만|우려|걱정|불안|위태|기대\s*이하|못\s*미치|unhappy|disappoint|concern|worr|uneasy/i.test(x) ? '불만'
       : /판단을?\s*보류|보류|시간을\s*주|지켜보|관찰|reserve\s*judg|too\s*early/i.test(x) ? '판단 보류'
       : /열광|황홀|매우\s*기뻐|크게\s*기뻐|매우\s*만족|아주\s*만족|delighted|ecstatic|thrilled|very\s*pleased/i.test(x) ? '매우 만족'
