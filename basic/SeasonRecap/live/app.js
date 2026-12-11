@@ -2210,7 +2210,8 @@
   document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.naturalWidth < 8 && /\/img\/face\//.test(t.getAttribute('src') || '')) faceBad(t); }, true);
   function faceHtml(id, name, cls, logo) {
     var c = cls || 'face'; if (id != null && FACE_BAD[id]) id = null;
-    var fb = function (hid) { if (logo === 'me') logo = state.data && state.data.hasCrest ? 'me' : null;
+    // face-back-v2 (jacob 12-11 '얼굴사진이 있는데 안 나오네' — Detourbet showed our crest): our own player with no face = shirt back, never the club crest
+    var fb = function (hid) { if (logo === 'me') logo = null;
       return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials jback ' + (cls || '') + '" title="' + esc(cleanName(name || '')) + '"' + (hid ? ' hidden' : '') + '>' + jerseyBack(id, name) + '</span>'; };
     // a picture that loads but is broken (a few px, nothing in it) goes the same way as a missing one
     return id != null ? '<img class="' + c + '" loading="lazy" src="/img/face/' + id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' + fb(true) : fb(false);
