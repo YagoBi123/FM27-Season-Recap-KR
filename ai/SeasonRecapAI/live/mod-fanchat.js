@@ -417,7 +417,7 @@
         YB_MERGE.concat(['own', 'eq', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'ttPin', 'ttFree', 'ttSt', 'ttSE', 'x3', 'rev']).forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'bet' || YB_MERGE.indexOf(k) >= 0) delete ms[k]; });
         if (dE != null) { ms.earned = (os.earned || 0) + dE; ms.spent = Math.max(0, (os.spent || 0) + dS); FC_B.e = os.earned || 0; FC_B.s = os.spent || 0; } else ms.spent = os.spent;
       } } catch (e) { } }
-  var YB_MERGE = ['ybB', 'ybN', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
+  var YB_MERGE = ['ybB', 'ybN', 'ybNW', 'ybNH', 'ybX', 'ybS6', 'ybS6L', 'ybFx', 'ybFl', 'ybFlN', 'ybE', 'ybOd'];   // yb-up-v1 keys: the newer window's copy wins
   function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
@@ -2064,8 +2064,10 @@
   // 바닥 안전판 (shop thread rule): a wallet under 300 Y is topped up to 300 Y, once a game day, main window only, when nothing is still open
   // (an open slip may still pay). Shop items, achievements and the jar are never touched.
   var YB_FL = 300000, YB_LOW = 300000;   // 300 Y (shop thread: one small item every few days)
+  function ybAnyOpen(s) { var B = s.ybB, N = s.ybN, any = function (m, f) { return !!(m && typeof m === 'object' && Object.keys(m).some(function (k) { return m[k] && f(m[k]); })); };   // Fable: every career's slip, also before mod-ybx loads
+    return any(B, function (x) { return !x.done; }) || any(N, function () { return true; }); }
   function ybFloor(d) { if (!FC || (TIMER && !LEAD) || IS_OV && !LEAD || noPay() || !QUIET) return; var s = shop(); if (!s) return;
-    if ((s.toto && !s.toto.done) || s.bet || (Y.mods && Y.mods.ybx && Y.mods.ybx.open(s))) return;   // an open slip may still pay
+    if ((s.toto && !s.toto.done) || s.bet || ybAnyOpen(s)) return;   // an open slip may still pay
     var day = ttDay(), w = shWallet(); if (!day || s.ybFl === day || w >= YB_LOW) return;
     var add = YB_FL - w; s.earned += add; s.ybFl = day; s.ybFlN = (s.ybFlN || 0) + 1; s.rev = Date.now(); fcSave(true);
     try { if (Y.onNote) Y.onNote('🎁', 'YagoBet 기본 코인', '지갑이 거의 비어서 ' + wonN(YB_FL) + ' ' + CUR.name + '까지 채웠어요 · 게임 속 하루에 한 번, 비어 있을 때만 와요', ''); } catch (e) { } }

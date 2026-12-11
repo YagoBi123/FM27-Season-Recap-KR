@@ -24,6 +24,7 @@
   function rng(seed) { var x = hash(seed) || 1; return function () { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
   function odd(p, m) { return Math.max(1.05, Math.round((m || 0.92) / Math.max(0.004, p) * 100) / 100); }
   function save(s) { s.rev = Date.now(); H.save(); }
+  function fresh() { H.merge(); return S(); }   // Fable: read the other window's copy right before any write
   function on() { return !!(H.cfg().pred && !H.noPay()); }
   // per-career maps (shared wallet mode: two careers never see each other's slips)
   function mGet(s, k) { var m = s && s[k]; if (!m || typeof m !== 'object' || m.legs || m.side) return null; return m[ck()] || null; }
@@ -39,7 +40,7 @@
     var sq = (d.squad || []).filter(function (p) { return p && !p.injured && (p.apps || 0) >= 3 && (p.goals || 0) > 0; }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0];
     return { day: live ? String(m.date || '').slice(0, 10) : nx ? String(nx.date).slice(0, 10) : '', opp: opp || '', home: home, me: me, op: op, top: sq || null, live: live, nx: nx, league: live ? !!op : !!(nx && nx.league) };
   }
-  function mus(g) { var pg = function (r, k) { return r && r.played ? (r[k] || 0) / r.played : 1.3; };
+  function mus(g) { var pg = function (r, k) { return ((r && r[k]) || 0) + 1.3 * 4 > 0 && r ? (((r[k] || 0) + 1.3 * 4) / ((r.played || 0) + 4)) : 1.3; };   // Fable: pulled toward 1.3 early in the season
     var u = (pg(g.me, 'gf') + pg(g.op, 'ga')) / 2 + (g.home ? 0.12 : -0.05), t = (pg(g.op, 'gf') + pg(g.me, 'ga')) / 2 + (g.home ? -0.05 : 0.12);
     return { u: Math.max(0.35, Math.min(3.2, u)), t: Math.max(0.3, Math.min(3.2, t)) }; }
   function pmf(l, k) { var p = Math.exp(-l); for (var i = 1; i <= k; i++) p *= l / i; return p; }
@@ -62,7 +63,7 @@
     x.R = { w: one('R', 'w'), d: one('R', 'd'), l: one('R', 'l') }; x.G = { u: one('G', 'u'), o: one('G', 'o') }; x.CS = { y: one('CS', 'y'), n: one('CS', 'n') };
     if (x.top) x.S = { 1: one('S', '1'), 2: one('S', '2') };
     return x; }
-  var MK_L = { R: { w: '승', d: '무', l: '패' }, G: { u: '2골 이하', o: '3골 이상' }, S: { 1: '1골 이상', 2: '2골 이상' }, CS: { y: '무실점', n: '실점' } };
+  var MK_L = { R: { w: '승', d: '무', l: '패' }, G: { u: '2골 이하', o: '3골 이상' }, S: { 1: '1골 이상', 2: '2골 이상' }, CS: { y: '무실점', n: '실점 있음' } };
   function legName(l, top, us, op) { return l.m === 'R' ? (l.k === 'w' ? us + ' 승' : l.k === 'l' ? op + ' 승' : '무승부') : l.m === 'G' ? '총 ' + MK_L.G[l.k] : l.m === 'S' ? H.short(top || '') + ' ' + MK_L.S[l.k] : l.k === 'y' ? '무실점' : '실점 있음'; }
   var UB = { p: {}, amt: 0 };   // what is picked, not placed yet
 
@@ -70,7 +71,7 @@
   function bCur() { return mGet(S(), 'ybB'); }
   function bOpen(d) { if (!on()) return false; var g = ourGame(d), C = H.C(); if (!g.day) return false;
     if (g.live) return !!(C && !C.over && !C.rep && C.snap && (C.snap.min || 0) <= 10 && !(C.snap.us + C.snap.ts));
-    return !!(g.nx && dn(g.nx.date) >= dn(day())); }
+    return !!(g.nx && !H.live(d) && dn(g.nx.date) >= dn(day())); }
   function uLegs(x) { var legs = []; ['R', 'G', 'S', 'CS'].forEach(function (m) { var k = UB.p[m], o = k != null && x[m] && x[m][k]; if (o) legs.push({ m: m, k: k, o: o }); }); return legs; }
   function bPlace() {
     var d = D(); H.merge(); var s = S(), x = markets(d); if (!s || !x || !bOpen(d)) return; var B0 = bCur(); if (B0 && !B0.done) return;
@@ -82,7 +83,8 @@
   // Fable: cancel only before the match day (on the day FM may already have played it without us)
   function bCanX(d, B) { return !!(B && !B.done && /^pre\|/.test(B.id) && !H.live(d) && dn(day()) && dn(day()) < dn(B.day)); }
   function bCancel() { var d = D(); H.merge(); var s = S(), B = bCur(); if (!s || !bCanX(d, B)) return; s.spent = Math.max(0, s.spent - B.amt); B.done = 1; B.res = 'x'; B.win = 0; save(s); }
-  function bAdopt(B) { var C = H.C(); if (!B || B.done || !/^pre\|/.test(B.id) || !C || C.rep || C.over || !C.id) return false; if (Math.abs(dn(C.id.slice(0, 10)) - dn(B.day)) > 864e5 / 2) return false; B.id = C.id; return true; }
+  var LIVE0 = {};   // when this window first saw a match live: a slip placed after that is never taken over
+  function bAdopt(B) { var C = H.C(); if (!B || B.done || !/^pre\|/.test(B.id) || !C || C.rep || C.over || !C.id) return false; if (LIVE0[C.id] && B.at > LIVE0[C.id]) return false; if (Math.abs(dn(C.id.slice(0, 10)) - dn(B.day)) > 864e5 / 2) return false; B.id = C.id; return true; }
   function bVoid(s, B, why) { B.done = 1; B.res = 'v'; B.win = 0; s.spent = Math.max(0, s.spent - B.amt); save(s);
     try { if (Y.onNote) Y.onNote('🧩', '한 경기 조합 · ' + why, '건 ' + wonN(B.amt) + ' ' + H.cur.name + '은 돌려받았어요', ''); } catch (e) { } }
   function played(sn, name) { if (!sn || !name) return null; var L = sn.men || []; if (!L.length) return null; var p = L.filter(function (q) { return q && q.name === name; })[0]; return p ? p : false; }
@@ -102,7 +104,7 @@
     if (B.res === 'w') H.bet('hit', { legs: B.legs.length, odds: B.odds, coins: Math.round(B.win / PER), picks: B.legs.map(function (l) { return legName(l, B.top, us0, op0); }) }); }
   function hdr(t, sub) { return '<div class="fpt-hd"><b class="ybet" title="YagoBet · Y코인으로 결과 맞히기 (진짜 돈 아님)">Yago<span>Bet</span></b><small>' + t + '</small></div>' + (sub ? '<div class="ybx-6r">' + sub + '</div>' : ''); }
   function bHtml(d) {
-    if (!on()) return ''; var s = S(), B = bCur(), x = markets(d); if (!s) return '';
+    var s = S(), B = bCur(), on1 = on(); if (!s || (!on1 && !(B && !B.done))) return ''; var x = on1 ? markets(d) : null;
     var g = x ? x.g : ourGame(d), us = H.short(d.club || '우리');
     var resH = '';
     if (B && (!B.done || (B.res !== 'x' && dn(day()) - dn(B.day) <= 2 * 864e5))) {
@@ -116,15 +118,15 @@
     var legs = uLegs(x), od = legs.length >= 2 ? cOdds(x.M, legs) : 0, raw = legs.reduce(function (a, l) { return a * l.o; }, 1), cap = H.cap(), wal = H.wallet();
     var row = function (m, lab, keys, sub) { if (!x[m]) return ''; return '<div class="fpt-fx"><span class="fpt-t">' + lab + (sub ? ' <em>' + esc(sub) + '</em>' : '') + '</span><span class="fpt-oc">' + keys.map(function (k) {
       var tmp = legs.filter(function (l) { return l.m !== m; }).concat([{ m: m, k: k, o: x[m][k] }]), bad = tmp.length >= 2 && !cOdds(x.M, tmp);
-      return '<button type="button" class="' + (UB.p[m] === k ? 'on' : '') + '" data-ybxb="' + m + '#' + k + '"' + (bad ? ' disabled title="같이 일어날 수 없어요"' : '') + '>' + esc(m === 'R' ? (k === 'w' ? us + ' 승' : k === 'l' ? opN + ' 승' : '무') : MK_L[m][k]) + '<b>' + x[m][k].toFixed(2) + '</b></button>'; }).join('') + '</span></div>'; };
+      return '<button type="button" class="' + (UB.p[m] === k ? 'on' : '') + '" data-ybxb="' + m + '#' + k + '"' + (bad ? ' disabled title="같이 나올 수 없어요"' : '') + '>' + esc(m === 'R' ? (k === 'w' ? us + ' 승' : k === 'l' ? opN + ' 승' : '무') : MK_L[m][k]) + '<b>' + x[m][k].toFixed(2) + '</b></button>'; }).join('') + '</span></div>'; };
     var tp = g.top;
     var chips = H.chips().map(function (v) { return '<button type="button" class="fp-a' + (UB.amt === v ? ' on' : '') + '" data-ybxba="' + v + '">' + (v === cap ? '최대 ' : '') + won(v) + '</button>'; }).join('');
     var ok = legs.length >= 2 && od && UB.amt >= 1000 && UB.amt <= cap;
     return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN), '2~4개 골라 한 장으로 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지') + ' · 연장 포함, 승부차기는 무승부')
       + row('R', '결과', ['w', 'd', 'l']) + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', '득점 · ' + esc(H.short(tp.name)), ['1', '2'], (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골 · 안 뛰면 이 칸만 빠져요') : '') + row('CS', '무실점', ['y', 'n'])
-      + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && od < raw - 0.01 ? ' <small>같이 일어나기 쉬워 −' + Math.round((1 - od / raw) * 100) + '%</small>' : od > raw + 0.01 ? ' <small>같이 일어나기 어려워 +' + Math.round((od / raw - 1) * 100) + '%</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 못 일어나요') + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
+      + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && od < raw - 0.01 ? ' <small>같이 일어나기 쉬워 −' + Math.round((1 - od / raw) * 100) + '%</small>' : od > raw + 0.01 ? ' <small>같이 일어나기 어려워 +' + Math.round((od / raw - 1) * 100) + '%</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 나올 수 없어요') + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
       + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(wal) + ' · ' + H.capTx() + '</small></span><div>' + chips + '</div></div>'
-      + '<button type="button" class="primary fp-go" data-ybxbgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🧩 ' + won(UB.amt) + ' 걸기 · 맞히면 +' + won(Math.round(UB.amt * (od - 1) / 1000) * 1000) : cap < 1000 ? '코인이 없어요 · 경기 날 300까지 채워져요' : legs.length < 2 ? '2개 이상 골라 주세요' : !od ? '같이 못 일어나는 묶음이에요' : '금액을 골라 주세요') + '</button></div>';
+      + '<button type="button" class="primary fp-go" data-ybxbgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🧩 ' + won(UB.amt) + ' 걸기 · 맞히면 +' + won(Math.round(UB.amt * (od - 1) / 1000) * 1000) : cap < 1000 ? '코인이 없어요 · 하루 한 번 300까지 채워져요' : legs.length < 2 ? '2개 이상 골라 주세요' : !od ? '같이 나올 수 없는 묶음이에요' : '금액을 골라 주세요') + '</button></div>';
   }
 
   // ── ⚡ 다음 골은? window s.ybNW = { ck, id, at, o, bu, bt, k } (shared by both windows) · pick s.ybN[career] = { id, side u/t/n, amt, o, bu, bt, at, wa } ──
@@ -135,15 +137,15 @@
     if (Date.now() - W.at >= NG_MS || (sn.min || 0) >= 85 || (sn.us || 0) !== W.bu || (sn.ts || 0) !== W.bt) return null; return W; }   // Fable: any score change shuts it at once
   function ngTick() { var C = H.C(), sn = C && C.snap; if (!C || !sn || C.over || C.rep || !on()) return; var tot = (sn.us || 0) + (sn.ts || 0), mn = sn.min || 0, s = S(); if (!s) return;
     if (C.ngTot == null) { C.ngTot = tot; return; }
-    var why = tot !== C.ngTot ? 'goal' : (mn >= 45 && mn <= 47 && s.ybNH !== C.id) ? 'ht' : ''; C.ngTot = tot;
-    if (s.ybNW && s.ybNW.id === C.id && (why === 'goal' || mn >= 85) && !ngWin()) { s.ybNW = null; save(s); }
-    if (!why || mn >= 85) return; if (why === 'ht') s.ybNH = C.id;   // half time once a match, also after a reload
-    var o = ngOdds(sn); s.ybNW = { ck: ck(), id: C.id, at: Date.now(), o: o, bu: sn.us || 0, bt: sn.ts || 0, k: why }; save(s);
+    var why = tot > C.ngTot ? 'goal' : tot < C.ngTot ? 'undo' : (mn >= 45 && mn <= 47 && s.ybNH !== C.id) ? 'ht' : ''; C.ngTot = tot;
+    if (s.ybNW && s.ybNW.id === C.id && (why === 'goal' || why === 'undo' || mn >= 85) && !ngWin()) { s = fresh(); s.ybNW = null; save(s); }
+    if (!why || why === 'undo' || mn >= 85) return; if (why === 'ht') s.ybNH = C.id;   // half time once a match, also after a reload
+    s = fresh(); var o = ngOdds(sn); o.at = Date.now(); s.ybNW = { ck: ck(), id: C.id, at: o.at, o: o, bu: sn.us || 0, bt: sn.ts || 0, k: why }; save(s);
     var am = H.chips()[0] || 0; if (!(am >= 1000)) return;
-    H.sys('⚡ 다음 골은? 30초 · <button type="button" class="fc-plink" data-ybng="u" data-ybns="1">' + esc(C.ctx.cs) + ' ' + o.u.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="t" data-ybns="1">' + esc(C.ctx.os) + ' ' + o.t.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="n" data-ybns="1">추가 골 없음 ' + o.n.toFixed(2) + '</button> · 누르면 ' + won(am), 1200); }
+    H.sys('⚡ 다음 골은? 30초 · <button type="button" class="fc-plink" data-ybng="u" data-ybns="1" data-ybnw="' + o.at + '">' + esc(C.ctx.cs) + ' ' + o.u.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="t" data-ybns="1" data-ybnw="' + o.at + '">' + esc(C.ctx.os) + ' ' + o.t.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="n" data-ybns="1" data-ybnw="' + o.at + '">추가 골 없음 ' + o.n.toFixed(2) + '</button> · 누르면 ' + won(am), 1200); }
   var NG_AMT = 0;
   function ngAmt() { var c = H.chips(); if (NG_AMT && NG_AMT <= H.cap()) return NG_AMT; return c[0] || 0; }
-  function ngPlace(side, small) { var C = H.C(); H.merge(); var s = S(), W = ngWin(); if (!s || !W || !C || mGet(s, 'ybN') || !on() || C.rep || C.over || !W.o[side]) return 'closed';
+  function ngPlace(side, small, wa) { var C = H.C(); H.merge(); var s = S(), W = ngWin(); if (!s || !W || !C || mGet(s, 'ybN') || !on() || C.rep || C.over || !W.o[side] || (wa && +wa !== W.at)) return 'closed';   // Fable: an old chat line never bets at a newer window's odds
     var amt = Math.min(small ? H.chips()[0] || 0 : ngAmt(), H.cap()); if (!(amt >= 1000)) return 'money';
     s.spent += amt; mSet(s, 'ybN', { id: C.id, side: side, amt: amt, o: W.o[side], bu: W.bu, bt: W.bt, at: Date.now(), wa: W.at }); save(s);
     H.sys('⚡ 다음 골 · 감독님 ' + (side === 'u' ? esc(C.ctx.cs) : side === 't' ? esc(C.ctx.os) : '추가 골 없음') + ' ' + won(amt) + ' · ×' + W.o[side].toFixed(2), 200); return 'ok'; }
@@ -153,7 +155,9 @@
     var win = hit ? Math.round(N.amt * (N.o - 1) / 1000) * 1000 : 0; if (hit) { s.spent = Math.max(0, s.spent - N.amt); H.pay(s, win); }
     statAdd(s, 'n', hit ? 'w' : 'l', N.amt, win); save(s);
     if (!quiet) H.sys('⚡ 다음 골 ' + (hit ? '적중 +' + won(win) : '빗나감'), 900); }
-  function ngCheck() { var s = S(), N = mGet(s, 'ybN'), C = H.C(); if (!N || !C || C.id !== N.id || C.rep) return; var sn = C.snap; if (!sn) return; var du = (sn.us || 0) - N.bu, dt = (sn.ts || 0) - N.bt;
+  function ngCheck() { var s = S(), N = mGet(s, 'ybN'), C = H.C(); if (!N || !C || C.id !== N.id || C.rep) return; var sn = C.snap; if (!sn) return;
+    if ((sn.us || 0) < N.bu || (sn.ts || 0) < N.bt) { N.bu = Math.min(N.bu, sn.us || 0); N.bt = Math.min(N.bt, sn.ts || 0); save(s); return; }   // Fable: a goal taken back (VAR) lowers the baseline
+    var du = (sn.us || 0) - N.bu, dt = (sn.ts || 0) - N.bt;
     if (du > 0 && dt > 0) ngSettle(N, s, 'v'); else if (du > 0) ngSettle(N, s, 'u'); else if (dt > 0) ngSettle(N, s, 't'); }
 
   // ── 🎯 스코어 6 (no coins): s.ybS6[career][round] = { g: [{h,a,d,us}], p: {key:[x,y]}, at, done, pts, ex, rs, res {key:[x,y]}, sea } ──
@@ -185,7 +189,7 @@
       var st = function (j) { var b = '<b class="' + (v ? '' : 'nil') + '">' + (v ? v[j] : '?') + '</b>'; return lock ? b : '<button type="button" data-ybs6="' + i + '#' + j + '#-" aria-label="하나 빼기">−</button>' + b + '<button type="button" data-ybs6="' + i + '#' + j + '#+" aria-label="하나 더하기">+</button>'; };
       return '<div class="fpt-fx ybx-s6r' + (x.us ? ' us' : '') + '"><span class="fpt-t">' + nm(x.h) + ' <i>vs</i> ' + nm(x.a) + '</span><span class="ybx-st">' + st(0) + '<i>:</i>' + st(1) + '</span></div>'; }).join('');
     var full = R.g.every(function (x) { return p6[s6Key(x)]; }), same = cur && JSON.stringify(cur.p) === JSON.stringify(p6);
-    return pastH + '<div class="fpt-box ybx-6">' + hdr('🎯 스코어 6 · 무료 · ' + R.rk.slice(5).replace('-', '/') + ' 라운드 · ' + (lock ? '마감' : '첫 경기 시작 전까지'), '정확 <b>5점</b> · 결과 <b>2점</b> · 6개 다 정확하면 <b>잭팟 ' + wonN(S6_JACK) + '</b>') + rows
+    return pastH + '<div class="fpt-box ybx-6">' + hdr('🎯 스코어 6 · ' + R.rk.slice(5).replace('-', '/') + ' 라운드 · ' + (lock ? '마감' : '첫 경기 전까지'), '무료 · 정확 <b>5점</b> · 결과 <b>2점</b> · 6개 다 정확하면 <b>잭팟 ' + wonN(S6_JACK) + '</b>') + rows
       + (lock ? '<div class="fpt-res">제출했어요 · 결과를 기다려요</div>' : '<button type="button" class="primary fp-go" data-ybs6go="' + esc(R.rk) + '"' + (full && !same ? '' : ' disabled') + '>' + (!full ? '6경기 스코어를 다 골라 주세요' : same ? '제출했어요 · 첫 경기 전까지 고칠 수 있어요' : cur ? '🎯 고친 예측 다시 제출 (무료)' : '🎯 제출 (무료)') + '</button>') + lgH + '</div>';
   }
   function s6Step(v) { var d = D(), R = s6R(d); if (!R || s6Lock(d, R)) return; var a = v.split('#'), i = +a[0], j = +a[1], x = R.g[i]; if (!x) return; var k = s6Key(x), p6 = U6[R.rk] = U6[R.rk] || {}, c = p6[k] || [0, 0]; c = c.slice(); c[j] = Math.max(0, Math.min(9, c[j] + (a[2] === '+' ? 1 : -1))); p6[k] = c; }
@@ -232,23 +236,31 @@
     return '<div class="yb-box ybx-rec"><div class="fpl-hd"><b>📒 조합 · 다음 골 · 스코어 6 기록</b><small>이번 시즌 · 적중/횟수 · 딴 코인</small></div><div class="yb-k">' + h + '</div></div>'; }
 
   // ── 하나로 묶는 그림 · tick · settle · off ──
-  function matchHtml() { var d = D(); if (!d || !on()) return ''; var C = H.C(), W = ngWin(), s = S(), N = mGet(s, 'ybN'), h = '';
+  function matchHtml() { var d = D(); if (!d) return ''; if (!on()) return bHtml(d); var C = H.C(), W = ngWin(), s = S(), N = mGet(s, 'ybN'), h = '';
     if (N && C && N.id === C.id) h += '<div class="fpt-box ybx-n">' + hdr('⚡ 다음 골 · ' + (N.side === 'u' ? esc(C.ctx.cs) : N.side === 't' ? esc(C.ctx.os) : '추가 골 없음') + ' · ×' + N.o.toFixed(2) + ' · ' + won(N.amt) + ' · 진행 중') + '</div>';
     else if (W && C) { var sec = Math.max(0, Math.ceil((NG_MS - (Date.now() - W.at)) / 1000)); h += '<div class="fpt-box ybx-n">' + hdr('⚡ 다음 골은? · ' + sec + '초 · ' + (W.k === 'ht' ? '하프타임' : '골 뒤') + ' · 85분 전까지') + '<div class="fpt-oc ybx-ng">'
       + ['u', 't', 'n'].map(function (k) { return '<button type="button" data-ybng="' + k + '">' + (k === 'u' ? esc(C.ctx.cs) : k === 't' ? esc(C.ctx.os) : '추가 골 없음') + '<b>' + W.o[k].toFixed(2) + '</b></button>'; }).join('') + '</div><div class="fp-am"><span>걸 금액</span><div>' + H.chips().map(function (v) { return '<button type="button" class="fp-a' + (ngAmt() === v ? ' on' : '') + '" data-ybna="' + v + '">' + won(v) + '</button>'; }).join('') + '</div></div></div>'; }
     return h + bHtml(d); }
   function wrap(h) { return h ? '<div class="card gmd-c ybq">' + h + '</div>' : ''; }
-  function preHtml(d) { if (!d || !on()) return ''; return wrap(bHtml(d)) + wrap(s6Html(d)); }
+  function preHtml(d) { if (!d) return ''; return wrap(bHtml(d)) + (on() ? wrap(s6Html(d)) : ''); }
   function busy(s) { var B = mGet(s, 'ybB'); if ((B && !B.done) || mGet(s, 'ybN')) return true; var A = mGet(s, 'ybS6'); return !!(A && Object.keys(A).some(function (k) { return A[k] && !A[k].done; })); }
   var LM = 0, S6K = '';
-  function tick(d) { if (!d || !H.lead()) return; var now = Date.now(); if (now - LM > 5000) { LM = now; H.merge(); } var s = S(); if (!s) return;   // Fable: the other window's picks every 5 s, not every poll
-    try { ngTick(); } catch (e) { } if (!busy(s)) return;
+  function bNote(B) { try { if (Y.onNote) Y.onNote('🧩', '한 경기 조합 · ' + (B.res === 'w' ? '적중! +' + wonN(B.win) + ' ' + H.cur.name : B.res === 'v' ? '돌려받았어요' : '빗나감 · ' + (B.sc || '')), 'FM 경기 결과로 정산했어요', ''); } catch (e) { } }
+  function recentOf(d, day0) { var r = ((d && d.recent) || []).filter(function (x) { return x && String(x.date).slice(0, 10) === day0 && x.gf != null; })[0]; return r ? { us: +r.gf || 0, ts: +r.ga || 0, men: [] } : null; }
+  function tick(d) { if (!d || !H.lead()) return; var now = Date.now(), m = d.liveMatch && d.liveMatch.match;
+    if (m && m.live) { var lk = [m.date, m.home, m.away].join('|'); if (!LIVE0[lk]) LIVE0[lk] = now; }
+    var s = S(); if (!s) return; var B0 = mGet(s, 'ybB'), money = (B0 && !B0.done) || mGet(s, 'ybN');
+    if (money || now - LM > 5000) { LM = now; s = fresh(); }   // Fable: an open slip reads the other window every poll, else every 5 s
+    try { ngTick(); } catch (e) { } s = S(); if (!busy(s)) return;
     var C = H.C(), live = H.live(d), td = dn(day()), B = mGet(s, 'ybB');
     if (B && !B.done) { if (bAdopt(B)) save(s);
-      else if (!live && td > dn(B.day) && (/^pre\|/.test(B.id) ? td - dn(B.day) > 864e5 : (!C || C.id !== B.id || C.over))) bVoid(s, B, /^pre\|/.test(B.id) ? '경기를 못 읽었어요' : '경기가 끝까지 정산되지 않았어요'); }   // Fable: a match that never settles gives the stake back
-    var N = mGet(s, 'ybN'); if (N && !live && (!C || C.id !== N.id || C.over) && td > dn(String(N.id).slice(0, 10))) ngSettle(N, s, 'v', 1);
+      else if (!live && td > dn(B.day)) {
+        if (/^pre\|/.test(B.id)) { var r0 = td - dn(B.day) <= 3 * 864e5 && recentOf(d, B.day); if (r0) { B.id = 'fm|' + B.day; bSettle(r0, B, s); bNote(B); } else if (td - dn(B.day) > 864e5) bVoid(s, B, '경기를 못 읽었어요'); }
+        else if (!C || C.id !== B.id || C.over) { var r1 = recentOf(d, B.day); if (r1) { bSettle(r1, B, s); bNote(B); } else if (td - dn(B.day) > 3 * 864e5) bVoid(s, B, '경기 결과를 못 읽었어요'); } } }   // Fable: closing 야고비 mid-match doesn't cancel it: FM's result settles it (the scorer cell drops out)
+    var N = mGet(s, 'ybN'); if (N && !live && (!C || C.id !== N.id || C.over) && td > dn(String(N.id).slice(0, 10))) { var r2 = recentOf(d, String(N.id).slice(0, 10));
+      if (r2) { var du = r2.us - N.bu, dt = r2.ts - N.bt; ngSettle(N, s, du > 0 && dt > 0 ? 'v' : du > 0 ? 'u' : dt > 0 ? 't' : du < 0 || dt < 0 ? 'v' : 'n', 1); } else if (td - dn(String(N.id).slice(0, 10)) > 3 * 864e5) ngSettle(N, s, 'v', 1); }
     try { ngCheck(); } catch (e) { }
-    if (!live) { var k = (d.roundFx ? (d.roundFx.length + ':' + JSON.stringify(d.roundFx).length) : '-') + K + day(); if (k !== S6K) { S6K = k; try { s6Settle(d, null); } catch (e) { } } } }
+    if (!live) { var k = (d.roundFx ? (d.roundFx.length + ':' + JSON.stringify(d.roundFx).length) : '-') + K + day(); if (k !== S6K) { S6K = k; try { fresh(); s6Settle(d, null); } catch (e) { } } } }
   function settle(sn) { var s = S(), C = H.C(); if (!s || !C || C.rep || !H.lead()) return; H.merge(); s = S();
     var B = mGet(s, 'ybB'); if (B && !B.done) { bAdopt(B); if (B.id === C.id) bSettle(sn, B, s); }
     var N = mGet(s, 'ybN'); if (N && N.id === C.id) { var du = (sn.us || 0) - N.bu, dt = (sn.ts || 0) - N.bt; ngSettle(N, s, du > 0 && dt > 0 ? 'v' : du > 0 ? 'u' : dt > 0 ? 't' : 'n'); }
@@ -268,7 +280,7 @@
     else if (t.hasAttribute('data-ybxbgo')) bPlace();
     else if (t.hasAttribute('data-ybxbx')) bCancel();
     else if (t.hasAttribute('data-ybna')) NG_AMT = +t.getAttribute('data-ybna');
-    else if (t.hasAttribute('data-ybng')) { var r = ngPlace(t.getAttribute('data-ybng'), t.hasAttribute('data-ybns')); if (r !== 'ok') { try { t.textContent = r === 'money' ? '코인이 모자라요' : '이번 판은 닫혔어요'; t.disabled = true; } catch (er) { } } }
+    else if (t.hasAttribute('data-ybng')) { var r = ngPlace(t.getAttribute('data-ybng'), t.hasAttribute('data-ybns'), t.getAttribute('data-ybnw')); if (r !== 'ok') { try { t.textContent = r === 'money' ? '코인이 모자라요' : '이번 판은 닫혔어요'; t.disabled = true; } catch (er) { } } }
     else if (t.hasAttribute('data-ybs6')) s6Step(t.getAttribute('data-ybs6'));
     else if (t.hasAttribute('data-ybs6go')) s6Submit(t.getAttribute('data-ybs6go'));
     var box = t.closest('.ybp,.ybq'); if (box && box.parentNode) { var h = ''; try { h = Y.mods.fanchat.ybPre(D()); } catch (er) { } var host = box.parentNode, all = host.querySelectorAll(':scope > .ybp, :scope > .ybq'), first = all[0]; if (first) { first.insertAdjacentHTML('beforebegin', '<i class="ybx-mark"></i>'); [].forEach.call(all, function (x) { x.remove(); }); var mk = host.querySelector(':scope > .ybx-mark'); if (mk) { mk.insertAdjacentHTML('afterend', h); mk.remove(); } } }

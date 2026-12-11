@@ -140,14 +140,20 @@ let srv;
   // ── a slip that took a match id but that match never settled (app closed before full time) → back the next day ──
   await go(); await clk('[data-ybxb="R#w"]'); await clk('[data-ybxb="CS#n"]'); await clk('[data-ybxba="10000"]'); await clk('[data-ybxbgo]');
   const st0 = await S(); await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(), B = s.ybB[YG.mods.ybx._ck()]; B.id = '2027-11-04|a|b'; B.day = '2027-11-04'; X.save(); });
-  ctl({ mode: 'idle', date: '2027-11-05', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(7000);
+  ctl({ mode: 'idle', date: '2027-11-08', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(7000);
   const st1 = await S();
-  ok('V2', st0.B && st1.B.res === 'v' && st1.spent === st0.spent - 10000, '경기 id를 받은 조합이 끝까지 정산 안 되면 다음 날 돌려받음 (' + (st1.B && st1.B.res) + ')');
+  ok('V2', st0.B && st1.B.res === 'v' && st1.spent === st0.spent - 10000, '경기 id를 받은 조합이 끝까지 정산 안 되고 FM 결과도 없으면 사흘 뒤 돌려받음 (' + (st1.B && st1.B.res) + ')');
+  // ── closing 야고비 before full time doesn't cancel it: FM's result settles it ──
+  await go(); await clk('[data-ybxb="R#w"]'); await clk('[data-ybxb="CS#n"]'); await clk('[data-ybxba="10000"]'); await clk('[data-ybxbgo]');
+  const rc0 = await S(); await p.evaluate(() => { YG.__notes = []; });
+  ctl({ mode: 'idle', date: '2027-11-11', patch: { next: nx('2027-11-17', T[13]), roundFx: [], recent: [{ date: '2027-11-10', comp: '프리미어 리그', opp: T[10], home: true, league: true, res: 'W', gf: 2, ga: 1 }] } }); await sleep(7000);
+  const rc1 = await S(), rn = await p.evaluate(() => YG.__notes.filter(x => /조합/.test(x)));
+  ok('V3', rc0.B && rc0.B.id === 'pre|2027-11-10' && rc1.B.res === 'w' && rc1.earned - rc0.earned === rc1.B.win && rn.length === 1, '야고비 없이 끝난 경기도 FM 결과로 정산 (' + (rc1.B && rc1.B.res + ' ' + rc1.B.sc) + ') · 🔔 ' + rn[0]);
   // ── floor: below 300 with nothing open → 300, once a game day ──
   await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(); s.spent = Math.max(0, s.earned - 120000); X.save(); });
-  ctl({ mode: 'idle', date: '2027-11-06', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(5000);
+  ctl({ mode: 'idle', date: '2027-11-12', patch: { next: nx('2027-11-17', T[13]), roundFx: [] } }); await sleep(5000);
   const f1 = await p.evaluate(() => YG.shop.__x.wallet());
-  await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(); s.spent += 100000; X.save(); }); ctl({ mode: 'idle', date: '2027-11-06', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(4000);
+  await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(); s.spent += 100000; X.save(); }); ctl({ mode: 'idle', date: '2027-11-12', patch: { next: nx('2027-11-17', T[13]), roundFx: [] } }); await sleep(4000);
   const f2 = await p.evaluate(() => YG.shop.__x.wallet());
   ok('L1', f1 === 300000 && f2 === 200000, '바닥: 300 아래면 300으로 · 같은 날 두 번은 안 채움 (' + f1 / 1000 + ' → ' + f2 / 1000 + ')');
 
