@@ -34,6 +34,7 @@
   var CFG_KEY = 'yagobi.fanchat';
   function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: +c.ovn >= 3 && +c.ovn <= 28 ? Math.round(+c.ovn) : 14, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false, pred: c.pred !== false, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
+    if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     // v5.21.1: the chat's own "경기 화면 위 보기 / 안 보기" is the same switch as 설정 › 경기 중 화면 › 숫자 줄 · 팬 채팅 (it only fed the panel, so 보기 showed nothing while that one was off).
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
   }
@@ -1035,7 +1036,7 @@
     var c = cfg(), seg = function (k, opts) { return '<div class="fc-seg">' + opts.map(function (o) { return '<button type="button" data-fcset="' + k + '" data-fcval="' + o[0] + '" class="' + (String(c[k]) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
       + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']])
-      + '<label>' + (QUIET ? '후원 줄' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']]) + (QUIET ? '<label>승부 예측</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var o = Y.loadJson('yagobi.overlay', {}) || {}, a = o.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [28, '28줄']]) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
+      + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']]) + (QUIET ? '<label>승부 예측·프로토</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']]) + '<label>내 채팅</label>' + seg('me', [[true, '켜기'], [false, '끄기']]) + '<label>게임 화면 위 채팅</label>' + (function () { var o = Y.loadJson('yagobi.overlay', {}) || {}, a = o.top === 'any'; return '<div class="fc-seg"><button type="button" data-fctop="game" class="' + (a ? '' : 'on') + '">게임 볼 때만</button><button type="button" data-fctop="any" class="' + (a ? 'on' : '') + '">다른 창 쓸 때도</button></div>'; })() + '<label>위 화면 줄 수</label>' + seg('ovn', [[5, '5줄'], [8, '8줄'], [10, '10줄'], [14, '14줄'], [18, '18줄'], [22, '22줄'], [28, '28줄']]) + '<label>조용할 땐 접기</label>' + seg('fold', [[true, '켜기 · 3줄'], [false, '끄기']]) + '<button type="button" class="ghost fc-offb" data-fcset="on" data-fcval="0">채팅 끄기</button></div>';
   }
   function paint() {
     var boxes = document.querySelectorAll('[data-fc]'); if (!boxes.length || !C) return;
@@ -1958,7 +1959,7 @@
     var i = k.charAt(0) === 'u' ? 0 : 1; if (k !== 'set') sc[i] = Math.max(0, Math.min(9, sc[i] + (k.charAt(1) === '+' ? 1 : -1))); U.sc = sc; U.pick = dpRes(sc); }
   function dpHtml() {
     var P = predInfo(); if (!P) return ''; if (P.fr) return '<div class="fc-pred off">🎯 친선 경기는 승부 예측이 없어요</div>';
-    if (!cfg().pred) return '<div class="fc-pred off">🎯 승부 예측은 꺼져 있어요 (⚙ 설정에서 켜요)</div>';
+    if (!cfg().pred) return '<div class="fc-pred off">🎯 승부 예측·프로토는 꺼져 있어요 (⚙ 설정에서 켜요)</div>';
     if (C.rep || repOn()) return '<div class="fc-pred off">🎯 다시 하는 경기는 승부 예측이 없어요</div>';
     var b = predBet(), open = predOpen(), U = C.pp || (C.pp = { pick: '', amt: 0 }), cap = Math.min(U.pick === 'l' ? P.capL : P.cap, shWallet()), L = plGet(), rk = L ? plRank(L) : null, me = rk ? rk.filter(function (r) { return r.me; })[0] : null;
     var hd = '<div class="fp-hd"><b>🎯 승부 예측</b>' + (P.big ? '<em class="fp-big">🔥 ' + esc(P.big) + '</em>' : '') + (me && L.n ? '<em class="fp-big pl">🏆 리그 ' + me.rank + '위</em>' : '') + '<small>' + (open ? '10분까지 (골 나면 마감)' : '마감') + '</small></div>';
@@ -2009,6 +2010,14 @@
       return { key: x.home + TT_K + x.away, h: x.home, a: x.away, hp: h.pos, ap: a.pos, o: [od(ph), od(pd), od(pa)], gl: gl, mn: mn, shut: gl > 0 || mn > 12, sc: (x.hs == null || x.hs === '' ? '' : (+x.hs || 0) + '-' + (+x['as'] || 0)) };
     });
   }
+  function predOffRefund() {
+    if (typeof shMerge === 'function') shMerge(); var s = shop(); if (!s) return; var back = 0;
+    if (s.bet) { back += s.bet.amt || 0; s.spent = Math.max(0, s.spent - (s.bet.amt || 0)); delete s.bet; }
+    var T = s.toto; if (T && !T.done) { back += T.amt || 0; s.spent = Math.max(0, s.spent - (T.amt || 0)); T.done = 1; T.res = 'x'; T.win = 0; }
+    if (C) { C.pp = null; C.tp = null; }
+    s.rev = Date.now(); fcSave(true);
+    if (C && !C.over) sys('mod', '🎯 승부 예측·프로토를 껐어요' + (back ? ' · 건 ' + won(back) + ' 다 돌려받았어요' : ''), { raw: 1 }, 0);
+  }
   function ttCur() { var s = shop(); return s && s.toto || null; }
   Y.fcToto = function () { return ttCur(); };   // tests + 기록실 later
   function ttMine() { var T = ttCur(); return T && C && T.id === C.id ? T : null; }
@@ -2016,11 +2025,11 @@
   function ttOdds(legs) { var o = 1; legs.forEach(function (l) { if (l.r !== 'v') o *= l.o; }); return Math.min(TT_ODD, Math.round(o * 100) / 100); }
   function ttSeaLeft(s, sea) { sea = sea || potCur(); s.ttW = s.ttW || {}; return Math.max(0, TT_SEA - (s.ttW[sea] || 0)); }
   function ttHtml() {
-    var d = Y.state && Y.state.data, T = ttMine(); if (!QUIET || !C || !d) return '';
+    var d = Y.state && Y.state.data, T = ttMine(); if (!QUIET || !C || !d || !cfg().pred) return '';
     var hd = function (t) { return '<div class="fpt-hd"><b>🎫 프로토</b><small>' + t + '</small></div>'; }, LB = ['홈승', '무', '원정승'];
     if (T) {
       var rows = T.legs.map(function (l) { var st = l.r === 'w' ? '✅' : l.r === 'l' ? '❌' : l.r === 'v' ? '➖' : '⏳'; return '<div class="fpt-sl"><span>' + st + ' ' + esc(shortName(l.h)) + ' <i>' + (l.sc || 'vs') + '</i> ' + esc(shortName(l.a)) + ' · <b>' + LB[l.k] + '</b></span><em>×' + l.o.toFixed(2) + '</em></div>'; }).join('');
-      var res = T.done ? (T.res === 'w' ? '적중! 🏺 +' + won(T.win) : T.res === 'v' ? '결과를 못 읽어 돌려받았어요' : '빗나감') : '진행 중 · 맞히면 🏺 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(shop(), T.sea)));
+      var res = T.done ? (T.res === 'w' ? '적중! 🏺 +' + won(T.win) : T.res === 'v' ? '결과를 못 읽어 돌려받았어요' : T.res === 'x' ? '꺼서 돌려받았어요' : '빗나감') : '진행 중 · 맞히면 🏺 +' + won(Math.min(Math.round(T.amt * (T.odds - 1) / 1000) * 1000, ttSeaLeft(shop(), T.sea)));
       return '<div class="fpt-box">' + hd(T.legs.length + '경기 · ×' + T.odds.toFixed(2) + ' · ' + won(T.amt)) + rows + '<div class="fpt-res' + (T.done && T.res === 'w' ? ' hit' : '') + '">' + res + '</div></div>';
     }
     var G = ttGames(d), open = ttOpen();
@@ -2094,7 +2103,7 @@
     var mp = 0; if (b) { mp = b.sc ? pts(b.sc) : b.pick === res ? 1 : 0; L.me.g++; L.me.p += mp; if (mp === 3) L.me.sc++; else if (mp === 1) L.me.rs++; }
     L.n = (L.n || 0) + 1; var after = plRank(L), r0 = before.filter(function (r) { return r.me; })[0], r1 = after.filter(function (r) { return r.me; })[0];
     C.plRes = { mp: mp, bet: !!b, r0: r0.rank, r1: r1.rank, top: after[0].me ? (after[1] || {}).n : after[0].n, topMe: after[0].me ? 1 : 0, gap: after[0].p - r1.p }; evGo('plEnd', C.plRes); }
-  function plHtml() { var L = plGet(); if (!L) return ''; plFill(L); var rk = plRank(L); if (!rk.length) return '';
+  function plHtml() { if (!cfg().pred) return ''; var L = plGet(); if (!L) return ''; plFill(L); var rk = plRank(L); if (!rk.length) return '';
     var gs = L.cur && C && L.cur.id === C.id ? L.cur.g : null, today = gs ? Object.keys(gs).slice(0, 3).map(function (k) { return '<span>' + esc(k) + ' <b>' + gs[k][0] + '-' + gs[k][1] + '</b></span>'; }).join('') : '';
     var show = rk.slice(0, 6), mine = rk.filter(function (r) { return r.me; })[0]; if (mine && show.indexOf(mine) < 0) show.push(mine); if (!(L.n > 0)) return '<div class="fpl-box"><div class="fpl-hd"><b>🏆 예측 리그</b><small>' + esc(L.sea) + ' · 스코어 3점 · 결과 1점</small></div>' + (today ? '<div class="fpl-today"><i>오늘 팬 예측</i>' + today + '</div>' : '') + '<p class="fpl-empty">첫 경기가 끝나면 순위가 생겨요. 감독님과 단골 팬 ' + Object.keys(L.m).length + '명이 시즌 내내 겨뤄요.</p></div>';
     return '<div class="fpl-box"><div class="fpl-hd"><b>🏆 예측 리그</b><small>' + esc(L.sea) + ' · 스코어 3점 · 결과 1점 · ' + (L.n || 0) + '경기</small></div>'
@@ -2105,9 +2114,10 @@
   Y.fcCoinLine = function (g) {
     try { if (!QUIET || !g || !g.date) return ''; var s = shop(), L = s && s.last; if (!L || !L.id || L.rp || String(L.id).split('|')[0].slice(0, 10) !== String(g.date).slice(0, 10) || (g.gf != null && L.sc && L.sc !== g.gf + '-' + g.ga)) return '';
       var TW = s.toto && s.toto.id === L.id && s.toto.res === 'w' ? s.toto.win || 0 : 0, add = Math.round((((L.pa || 0) + (L.pr && L.pr.w || 0)) * POT_K + TW) / 1000) * 1000, bits = [];
-      if (L.dq) bits.push('<span>🪙 후원 <b>' + L.dq + '번</b></span>');
-      var TT = s.toto && s.toto.id === L.id ? s.toto : null; if (TT) bits.push('<span>🎫 프로토 ' + (TT.done ? (TT.res === 'w' ? '<b>적중</b>' : TT.res === 'v' ? '돌려받음' : TT.hits + '/' + TT.legs.length + ' 빗나감') : '진행 중') + '</span>');
-      if (L.pr) bits.push('<span>🎯 ' + (L.pr.h ? '<b>' + (L.pr.x ? '스코어 적중' : '예측 적중') + '</b>' : '예측 빗나감') + '</span>');
+      var CF = cfg();
+      if (L.dq && CF.don) bits.push('<span>🪙 후원 <b>' + L.dq + '번</b></span>');
+      var TT = CF.pred && s.toto && s.toto.id === L.id && s.toto.res !== 'x' ? s.toto : null; if (TT) bits.push('<span>🎫 프로토 ' + (TT.done ? (TT.res === 'w' ? '<b>적중</b>' : TT.res === 'v' ? '돌려받음' : TT.hits + '/' + TT.legs.length + ' 빗나감') : '진행 중') + '</span>');
+      if (L.pr && CF.pred) bits.push('<span>🎯 ' + (L.pr.h ? '<b>' + (L.pr.x ? '스코어 적중' : '예측 적중') + '</b>' : '예측 빗나감') + '</span>');
       if (add > 0) bits.push('<span class="mrc-jar" title="시즌이 끝나면 지갑에 들어와요">🏺 <b>+' + won(add) + '</b><i class="mrc-s">시즌 끝에 지급 · 모인 ' + wonN(potDue()) + '</i></span>');
       return bits.length ? '<div class="mr-coin">' + bits.join('') + '</div>' : '';
     } catch (e) { return ''; }
