@@ -409,7 +409,7 @@
   function shMerge(SH, SK) { if (!FC) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
-      else if (os && ms && (os.rev || 0) > (ms.rev || 0)) ['spent', 'own', 'eq', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'rev'].forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'bet') delete ms.bet; }); } catch (e) { } }
+      else if (os && ms && (os.rev || 0) > (ms.rev || 0)) ['spent', 'own', 'eq', 'wish', 'snd', 'bet', 'betLog', 'toto', 'ttW', 'ttLog', 'x3', 'rev'].forEach(function (k) { if (os[k] !== undefined) ms[k] = os[k]; else if (k === 'bet') delete ms.bet; }); } catch (e) { } }
   function fcSave(force) { if (!FC || !FC_KEY) return; if (!force && Date.now() - FC_DIRTY < 15000) return; FC_DIRTY = Date.now();
     var ks = Object.keys(FC.fans); if (ks.length > 160) ks.sort(function (a, b) { return (FC.fans[a].xp || 0) - (FC.fans[b].xp || 0); }).slice(0, ks.length - 160).forEach(function (k) { delete FC.fans[k]; });
     // the shop's own choices (bought, worn, wished) may have been saved by the other window: the newer ones win
@@ -431,7 +431,8 @@
     var dAp = Math.max(0, (MA.paid || 0) - B.ap - dup), dE = (ms.earned || 0) - B.e - dup, dS = (ms.spent || 0) - B.s;
     N.earned = (N.earned || 0) + dE; N.spent = Math.max(0, (N.spent || 0) + dS); NA.paid = (NA.paid || 0) + dAp;
     Object.keys(ms.pot || {}).forEach(function (k) { var d = (ms.pot[k] || 0) - (B.pot[k] || 0); if (d > 0) { N.pot = N.pot || {}; N.pot[k] = (N.pot[k] || 0) + d; } });
-    if ((ms.rev || 0) > (N.rev || 0)) ['own', 'eq', 'wish', 'snd', 'bet', 'toto', 'ttW', 'rev'].forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if ((ms.rev || 0) > (N.rev || 0)) ['own', 'eq', 'wish', 'snd', 'bet', 'toto', 'ttW', 'x3', 'rev'].forEach(function (k) { if (ms[k] !== undefined) N[k] = ms[k]; });
+    if (ms.ttLog && ms.ttLog.length) { var TL = (N.ttLog || []).slice(), tk = {}; TL.forEach(function (q) { if (q) tk[q.id + '|' + (q.at || 0)] = 1; }); ms.ttLog.forEach(function (q) { if (q && !tk[q.id + '|' + (q.at || 0)]) TL.push(q); }); TL.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); N.ttLog = TL.slice(0, 100); }   // both windows' slips
     FC.shop = N;
     if (Of) { ['pl', 'plPast', 'plCard', 'pres', 'ch', 'rep', 'repSaid', 'part'].forEach(function (k) { if (Of[k] !== undefined) FC[k] = Of[k]; }); var P = FC.paid = FC.paid || {}; Object.keys(Of.paid || {}).forEach(function (k) { if (!P[k]) P[k] = Of.paid[k]; }); }
     try { fcLog('save: rebased on the other window\'s settle ' + (os.last && os.last.id)); } catch (e) { }
@@ -1669,7 +1670,7 @@
     sys('mod', '💰 오늘 받은 ' + CUR.name + ' 정산 +' + won(add) + ' (경기 중 ' + won(got) + ' · 결과 보너스 ' + won(rb) + ' · 오늘 합계 ' + won(Math.max(total, got)) + ')', { raw: 1 }, 9000);
   }
   var SH_OPEN = false, SH_PRE = null, SH_PEEK = false;   // the drawer, what is being tried on (not bought), drawer tucked away to look
-  var SH_UI = { cat: 'all', fil: 'all', sort: 'cat', q: '' };
+  var SH_UI = { cat: 'all', fil: 'all', sort: 'cat', q: '', top: 'sea' };
   function shop() {
     if (!FC) return null; var s = FC.shop;
     if (!s) { var sum = 0; Object.keys(FC.fans || {}).forEach(function (n) { sum += FC.fans[n].don || 0; }); s = FC.shop = { earned: sum + 50000, spent: 0, own: {}, eq: {}, snd: true, gift: 50000 }; }
@@ -1712,6 +1713,7 @@
   function shReqOk(r) {
     if (!r) return true; var s = shop() || {}, d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match, lg = s.log || [];
     if (/^trk:/.test(r)) { try { return !!(Y.track && Y.track.sellable(r)); } catch (e) { return false; } } // ideasTrack
+    if (/^sea:/.test(r)) return +r.slice(4) === seaYY();   // sea-ed-v1: that season only
     if (/^(dex|engr):/.test(r)) return shExt('reqOk', r) === true;   // v522x: 도감 칭호 · 각인 (unlocked by mod-shopx.js)
     if (r === 'final') return !!(m && m.live && /결승/.test(String(m.stage || '')) && !/준결승/.test(String(m.stage || '')));
     if (r === 'euro') return !!(m && m.live && /챔피언스|유로파|컨퍼런스|Champions|Europa|Conference/i.test(String(m.comp || '')));
@@ -1725,7 +1727,7 @@
     if (r === 'trophy') return (s.cards || []).some(function (c) { return c.kind === 'fin'; }) || ((d && d.careerSeasons) || []).some(function (x) { return x && (x.trophies && x.trophies.length || x.trophy || x.won); });
     return false;
   }
-  function shReqTxt(r) { if (/^(dex|engr):/.test(r)) return shExt('reqTxt', r) || '조건을 채운 뒤'; /* v522x */ if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday' ? '한 경기 수입 ' + won(600000) + ' 이상을 찍은 뒤' : REQ[r] || ''; }
+  function shReqTxt(r) { if (/^sea:/.test(r)) return seaLab(r.slice(4)) + ' 시즌에만'; if (/^(dex|engr):/.test(r)) return shExt('reqTxt', r) || '조건을 채운 뒤'; /* v522x */ if (/^trk:/.test(r)) { try { return Y.track.reqTxt(r); } catch (e) { return '시즌 트랙 보상 · 그 시즌이 끝난 뒤'; } } /* ideasTrack */ return r === 'bigday' ? '한 경기 수입 ' + won(600000) + ' 이상을 찍은 뒤' : REQ[r] || ''; }
   function shTitle() { var t = shEq('title'); if (!t || t === 'base') return null; var it = shItem('title', t); return it ? { icon: it[3], name: it[1] } : null; }
   function shEmotes() { var s = shop(); if (!s) return []; var out = []; shCat('emote').items.forEach(function (it) { if (s.own['emote.' + it[0]]) out = out.concat(it[3]); }); return out; }
   // v522 audit (jacob "별 차이가 없어"): a pack's chips look like its tier, so a 전설 pack is not the same orange pill as a 일반 one
@@ -1820,11 +1822,14 @@
   document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ystshop],[data-ystx],[data-ystopen]') : null; if (!t) return; if (t.hasAttribute('data-ystopen')) { setShow(true); return; } setShow(false); if (t.hasAttribute('data-ystshop')) { SH_UI.cat = 'all'; shOpen(true); } });
   function shApply() {
     var b = document.body; if (!b || !FC) return;
-    var keep = (b.className || '').split(/\s+/).filter(function (k) { return k && (k.indexOf('ysk-') !== 0 || k.indexOf('ysk-ovset-') === 0 || IS_OV && /^ysk-(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap)-/.test(k)); });   // ov-parts-v1: on an overlay page its own sync owns the part classes too   // ovset: the overlay's own sync owns that class (no base flash)
+    var keep = (b.className || '').split(/\s+/).filter(function (k) { return k && (k.indexOf('ysk-') !== 0 || k.indexOf('ysk-ovset-') === 0 || IS_OV && /^ysk-(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap|lv[23])-/.test(k)); });   // ov-parts-v1: on an overlay page its own sync owns the part classes too   // ovset: the overlay's own sync owns that class (no base flash)
     ['chat', 'goal', 'sb', 'pitch', 'rt', 'flow', 'alert', 'bg', 'mascot', 'nick', 'boost', 'dth', 'ltb', 'engr', 'album', 'ccase', 'paper', 'troom'].concat(WIDGET_CATS).forEach(function (c) { var v = shEq(c); if (v && v !== 'base') { keep.push('ysk-' + c + '-' + v); if (SH_NEW[c]) shNewCss(); } });
-    var ovp = []; OVP_CATS.concat(OVP_X).forEach(function (c) { var v = shEq(c); if (v && v !== 'base') { keep.push('ysk-' + c + '-' + v); if (OVP_CATS.indexOf(c) >= 0) ovp.push(c + '-' + v); } }); if (/^(press|l3)$/.test(shEq('cap') || '')) ovp.push('cap-' + shEq('cap'));   // ov-parts-v1
+    seaSync(); var ovp = [], LVX = (shop() || {}).x3 && shop().x3.lv || {}; OVP_CATS.concat(OVP_X).forEach(function (c) { var v = shEq(c); if (v && v !== 'base') { var ov = OVP_CATS.indexOf(c) >= 0; keep.push('ysk-' + c + '-' + v); if (ov) ovp.push(c + '-' + v);
+      if (seaId(v)) { keep.push('ysk-' + c + '-sea'); if (ov) ovp.push(c + '-sea'); }   // sea-ed-v1
+      var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +LVX[c + '.' + v] || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
+    if (/^(press|l3)$/.test(shEq('cap') || '')) ovp.push('cap-' + shEq('cap'));   // ov-parts-v1
     if (ovp.length || OVP_X.some(function (c) { var v = shEq(c); return v && v !== 'base'; })) ovpCss();
-    if (!IS_OV) { try { var ovs = ovp.join(' '); if ((localStorage.getItem('yagobi.ovparts') || '') !== ovs) localStorage.setItem('yagobi.ovparts', ovs); } catch (e) { } }
+    if (!IS_OV) { try { var ovs = ovp.join(' '); if ((localStorage.getItem('yagobi.ovparts') || '') !== ovs) localStorage.setItem('yagobi.ovparts', ovs); } catch (e) { } x3Mirror(); }
     var cr = shEq('crown'); if (cr && cr !== 'base') { keep.push('ysk-crown'); keep.push('ysk-crown-' + cr); }
     var fl = shEq('flag'), fit = fl && fl !== 'base' ? shItem('flag', fl) : null, FS = FLAG_ST;
     if (fit) keep.push('ysk-flag-' + (FS[fl] || 'cloth'));
@@ -2093,6 +2098,7 @@
     if (lost) { T.res = 'l'; T.win = 0; }
     else if (!T.hits) { T.res = 'v'; T.win = 0; s.spent = Math.max(0, s.spent - T.amt); }
     else { T.res = 'w'; var od = T.odds, w = Math.min(Math.round(T.amt * (od - 1) / 1000) * 1000, ttSeaLeft(s, T.sea)); T.win = w; s.spent = Math.max(0, s.spent - T.amt); s.ttW = s.ttW || {}; s.ttW[T.sea] = (s.ttW[T.sea] || 0) + w; potAdd(s, T.sea, Math.round(w / POT_K)); try { achAdd('predw', 1); } catch (e) { } }
+    try { var LG = s.ttLog = s.ttLog || [], lid = String(T.id) + '|' + (T.at || 0); if (!LG.some(function (q) { return q && String(q.id) + '|' + (q.at || 0) === lid; })) { LG.unshift({ id: T.id, sea: T.sea, at: T.at || 0, n: T.legs.length, legs: T.legs.map(function (l) { return { h: l.h, a: l.a, k: l.k, o: l.o, r: l.r, sc: l.sc }; }), odds: T.odds, amt: T.amt, win: T.win, res: T.res }); if (LG.length > 100) LG.length = 100; } } catch (e) { }   // tt-log-v1: newest first, ≤100 (the 액자 picker reads the wins)
     s.rev = Date.now(); fcSave(true);
     if (!here) return;
     if (T.res === 'w') { sys('mod', '🎫 YagoBet 적중! ' + T.legs.length + '경기 다 맞혔어요 · 🏺 시즌 항아리에 담았어요', { raw: 1 }, 1500); ['YagoBet 적중 ㄷㄷㄷ', '감독님 이거 실화?', '나는 하나 터졌는데 ㅠ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 3200 + i * 1000, who: w, tpl: tx, x: {}, echo: 1 }); }); }
@@ -2557,11 +2563,11 @@
     if (c === 'ccase') return '<span class="sh-ccs ysk-ccase-' + id + '"><i class="cc"><b class="cd">8.1</b></i></span>';
     if (c === 'paper') return '<span class="sh-ppr ysk-paper-' + id + '"><span class="mp-tz"><span class="mp-th"><i class="mh"></i><i class="ln"></i><i class="ln"></i></span><b>1면</b></span></span>';
     if (c === 'troom') return '<span class="sh-trm ysk-troom-' + id + '"><span class="cabinet"><i>🏆</i><u class="cab-board"></u></span></span>';
-    if (OVP_CATS.indexOf(c) >= 0 || OVP_X.indexOf(c) >= 0) { ovpCss(); var K = ' class="ysk-' + c + '-' + id + '"', W = function (h) { return '<span class="ovpv"><span' + K + '>' + h + '</span></span>'; };   // ov-parts-v1 previews (Bradford sample)
+    if (OVP_CATS.indexOf(c) >= 0 || OVP_X.indexOf(c) >= 0) { ovpCss(); var K = ' class="ysk-' + c + '-' + id + (seaId(id) ? ' ysk-' + c + '-sea' : '') + '"', W = function (h) { return '<span class="ovpv"><span' + K + '>' + h + '</span></span>'; };   // ov-parts-v1 previews (Bradford sample)
       if (c === 'ovchat') return W('<span class="ov-fan"' + (id === 'crest' && Y.state && Y.state.data && Y.state.data.hasCrest ? ' style="--ovp-crest:url(/img/crest)"' : '') + '><span class="ovf-h"><b>팬 채팅</b></span><span class="fc-m"><b class="fc-n">bfd_1903</b><span class="fc-t">스완 오늘 날았다</span></span><span class="fc-m"><b class="fc-n">밸리퍼레이드</b><span class="fc-t">1-0 지키자</span></span></span>');
       if (c === 'ovnick') return W('<span class="ov-fan"><span class="fc-m"><b class="fc-n">bfd_1903</b><span class="fc-t">가자!</span></span><span class="fc-m"><i class="fc-bd me">감독</i><b class="fc-n st-me">감독님</b> <span class="fc-t">교체 준비해</span></span></span>');
       if (c === 'ovtop') return W('<span class="gs gt gbc"><span class="gt-tab"><s>TABLE</s><b>순위</b></span><span class="gt-mid"><span class="gt-k">리그 투</span><span class="gt-v">4위 ▲2</span></span></span>');
-      if (c === 'ovgoal') return W('<span class="gs gl tc" style="--gc:#7a1f2b"><span class="min">34\'</span><span class="tx">⚽ 스완 · 브래드포드 1–0</span></span>');
+      if (c === 'ovgoal') return W('<span class="gs gl tc" style="--gc:#7a1f2b"><span class="min">34\'</span><span class="tx">⚽ 스완 1–0</span></span>');
       if (c === 'ovpred') return W('<span class="fc-pred"><span class="fp-hd"><b>🎯 승부 예측</b><small>10분까지</small></span><span class="fp-opts"><span class="fp-o on"><b>BFD 승</b><em>×1.80</em></span><span class="fp-o"><b>무</b><em>×3.40</em></span><span class="fp-o"><b>PET 승</b><em>×4.10</em></span></span></span>');
       if (c === 'ovbadge') return W('<span class="fpl-tbl"><span class="tr"><span class="fpl-nm">1 bfd_1903</span><span class="fpl-pts">41</span></span><span class="tr fpl-me"><span class="fpl-nm">2 감독님</span><span class="fpl-pts">38</span></span></span>');
       if (c === 'cback') return W('<span class="yflip-back">YAGOBI</span>');
@@ -2591,7 +2597,7 @@
     var d = Y.state && Y.state.data, day = String((d && (d.gameDate || d.date)) || new Date().toISOString().slice(0, 10)), ck = ''; try { ck = Y.careerKey ? String(Y.careerKey(d) || '') : ''; } catch (e) { }
     if (shDeal.k === day + ck && shDeal.v !== undefined && !(shDeal.v && shOwn(shDeal.v.c, shDeal.v.id) && !shDeal.v.kept)) return shDeal.v;
     if (shDeal.k === day + ck && shDeal.v) { shDeal.v.kept = 1; return shDeal.v; }   // bought today: it stays today's deal (shown as owned)
-    var L = []; SHOP.forEach(function (g) { if (g.cat === 'boost' || g.cat === 'gear' || SH_HIDE[g.cat]) return; g.items.forEach(function (it) { if (it[2] && it[2] <= 25000000 && !it[4] && !shSecret(g.cat, it[0]) && !SH_HIDE_IT[g.cat + '.' + it[0]]) L.push([g.cat, it[0]]); }); });
+    var L = []; SHOP.forEach(function (g) { if (g.cat === 'boost' || g.cat === 'gear' || g.cat === 'big' || SH_HIDE[g.cat]) return; g.items.forEach(function (it) { if (it[2] && it[2] <= 25000000 && !it[4] && !shSecret(g.cat, it[0]) && !SH_HIDE_IT[g.cat + '.' + it[0]]) L.push([g.cat, it[0]]); }); });
     var h = 0, str = day + '|' + ck; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
     var v = null; for (var j = 0; j < L.length; j++) { var x = L[(h + j * 7) % L.length]; if (!shOwn(x[0], x[1])) { v = { c: x[0], id: x[1], day: day }; break; } }
     shDeal.k = day + ck; shDeal.v = v; return v;
@@ -2651,6 +2657,45 @@
    { cat: 'jar', name: '🫙 시즌 저금통', note: '상점 위 "이번 시즌 기록 보상" 칸의 모양 (예측으로 건 코인도 여기 모여요) · ● 0', items: [['base', '기본', 0, '🫙'], ['glass', '유리병', 150, '🫙'], ['tin', '깡통', 500, '🥫'], ['ceramic', '도자기 항아리', 1500, '🏺'], ['gold', '황금 항아리', 5500, '🟡']] }
   ].forEach(function (g) { if (shCat(g.cat)) return; g.items.forEach(function (it) { it[2] = it[2] * 1000; }); SHOP.push(g); });
   (function () { var g = shCat('cap'); if (!g) return; [['press', '기자회견 백보드', 900000, '🎤'], ['l3', '방송 하단 자막 2단', 7500000, '📺']].forEach(function (it) { if (!g.items.some(function (x) { return x[0] === it[0]; })) g.items.push(it); }); })();   // ov-parts-v1
+  // ══ 코인샵 3차 (jacob 12-11 "생긴 코인을 어딘가 써야" → picked 화면 + 쓸 곳 세 갈래 전부, 6.0.9): looks only, never odds or coin income.
+  // 🆕 시즌 에디션 (sea-ed-v1): six looks a season, id s<yy> (s27 = 2027/28), sold only in that season (req 'sea:<yy>'); a bought one stays
+  // and can be worn in any later season. The season's colours and "27/28" stamp come from v6-ovparts.css (.ysk-<cat>-s<yy> + .ysk-<cat>-sea).
+  var SEA_ED = [['ovchat', '채팅 창 틀', 900, '💬'], ['ovtop', '상단 창 카드', 900, '📊'], ['ovpred', 'YagoBet 슬립', 800, '🎰'], ['cback', '카드 뒷면', 600, '🎴'], ['nplate', '감독 명패', 1400, '🏷'], ['ovgoal', '골 순간', 2000, '⚽']];
+  function seaYY() { var m = /^(?:19|20)(\d\d)/.exec(String(((Y.state && Y.state.data) || {}).season || '')); return m ? +m[1] : 0; }
+  function seaLab(yy) { var n = (+yy + 1) % 100; return yy + '/' + (n < 10 ? '0' : '') + n; }
+  function seaId(id) { return /^s\d\d$/.test(id || ''); }
+  function seaSync() { var yy = seaYY(), s = FC && FC.shop, want = {}; if (yy) want[yy] = 1; if (s && s.own) Object.keys(s.own).forEach(function (k) { var m = /^[a-z]+\.s(\d\d)$/.exec(k); if (m && s.own[k]) want[m[1]] = 1; });
+    Object.keys(want).forEach(function (y) { SEA_ED.forEach(function (e) { var g = shCat(e[0]), id = 's' + y; if (g && !g.items.some(function (x) { return x[0] === id; })) g.items.push([id, seaLab(y) + ' ' + e[1], e[2] * 1000, e[3], 'sea:' + y]); }); }); }
+  function seaOwnN(yy) { return SEA_ED.filter(function (e) { return shOwn(e[0], 's' + yy); }).length; }
+  // 🏆 큰 목표 (big-v1): bought once, kept for good; what they show is picked per career (s.x3.tg[career]) and drawn by app.js from 'yagobi.sh3'
+  [{ cat: 'big', name: '🏆 큰 목표', multi: true, note: '몇 시즌 모아서 사는 것 · 한 번 사면 영구', items: [['base', '없음', 0, '🏆'], ['stand', '우리 응원석 이름', 12000, '🧣'], ['poster', '시즌 결산 극장판 표지', 15000, '🎞'], ['statue', '레전드 동상', 18000, '🗿'], ['museum', '클럽 박물관 한 칸', 30000, '🏛']] }]
+    .forEach(function (g) { if (shCat(g.cat)) return; g.items.forEach(function (it) { it[2] = it[2] * 1000; }); SHOP.push(g); });
+  // 🧪 한 번 쓰기 (use-v1): paid each time, gone when used. Queued ones (paper/evt/chant) wait for the next match, one of each kind at a time;
+  // targeted ones (rem/gold/frame) mark one card / achievement / YagoBet slip right away. Nothing pops up when one is used; a line goes in 📒 가계부.
+  var USE = { paper: [300, '📰', '신문 1면 특별판', '다음 경기 매치센터 오늘 신문 1면 띠가 금테 특별판으로'], evt: [250, '🎙', '팬 이벤트 정하기', '다음 경기 팬 채팅 이벤트 하나를 내가 골라요'], chant: [200, '🎵', '응원가 한 곡', '다음 경기 팬 채팅에서 처음 다 같이 부르는 응원가가 금색 "우리 응원가" 줄로'],
+    rem: [1500, '🎴', '카드 리마스터', '카드 1장을 /25 크롬 판으로 (기록은 그대로)'], gold: [800, '🏅', '업적 금박 각인', '이룬 업적 하나를 금색 메달로'], frame: [500, '🧾', '적중 슬립 액자', 'YagoBet 맞힌 슬립 1장을 기록실 트로피룸에 걸기'] };
+  var USE_READY = { chant: 0, evt: 0 };   // use-ready-v1: 0 = the match side doesn't read it yet (fcplus chant / fcevt kick) → the row stays hidden; flip to 1 when those land
+  var LV_CATS = ['ovchat', 'ovtop', 'ovpred', 'ovnick', 'nplate', 'cback'];
+  function x3() { var s = shop(); if (!s) return null; var X = s.x3 = s.x3 || {}; X.q = X.q || {}; X.done = X.done || {}; X.tg = X.tg || {}; X.lv = X.lv || {}; X.log = X.log || []; X.inc = X.inc || {}; return X; }
+  function x3Ck() { try { var d = Y.state && Y.state.data; return d ? String(Y.careerKey(d, 'sh3') || '') : ''; } catch (e) { return ''; } }
+  function x3Tg() { var X = x3(); if (!X) return {}; var k = x3Ck() || '_'; return X.tg[k] = X.tg[k] || {}; }
+  function x3Log(k, pr, nm) { var X = x3(); X.log.unshift({ k: k, pr: pr, at: Date.now(), nm: nm }); if (X.log.length > 40) X.log.length = 40; }
+  function x3Spend(k, raw, nm) { try { shMerge(); } catch (e) { } var s = shop(); if (!s || !(raw > 0) || shWallet() < raw) return false; s.spent += raw; x3Log(k, raw, nm); s.rev = Date.now(); return true; }
+  // the match a queued one belongs to: the chat's own match id, else the next fixture of the day
+  function x3Mk(mk) { if (mk) return String(mk); if (C && C.id) return String(C.id); return ''; }
+  function fcHas(kind, mk) { try { if (!fcEnsure()) return kind === 'evt' ? '' : false; var X = x3(), q = X.q[kind], dn = X.done[kind], k = x3Mk(mk);
+      if (dn && k && dn.mk === k) return kind === 'evt' ? dn.v || '' : true; if (q) return kind === 'evt' ? q.v || '' : true; return kind === 'evt' ? '' : false; } catch (e) { return kind === 'evt' ? '' : false; } }
+  function fcUse(kind, mk) { try { if (!fcEnsure() || noPay()) return kind === 'evt' ? '' : false; try { shMerge(); } catch (e) { } var X = x3(), q = X.q[kind], dn = X.done[kind], k = x3Mk(mk);
+      if (dn && k && dn.mk === k) return kind === 'evt' ? dn.v || '' : true; if (!q || !k) return kind === 'evt' ? '' : false;
+      X.done[kind] = { mk: k, at: Date.now(), v: q.v || '' }; delete X.q[kind]; x3Log('use.' + kind, 0, USE[kind] ? USE[kind][2] + ' 사용' : kind); shop().rev = Date.now(); fcSave(true); x3Mirror(); return kind === 'evt' ? q.v || '' : true; } catch (e) { return kind === 'evt' ? '' : false; } }
+  window.YG = window.YG || {}; YG.fcHas = fcHas; YG.fcUse = fcUse;
+  // what app.js draws (trophy room, cards, achievements, newspaper, recap cover, chat head) reads this one key; written by the main window
+  function x3Mirror() { if (IS_OV) return; try { var X = x3(); if (!X) return; var T = x3Tg(), yy = seaYY(), o = {};
+      if (shOwn('big', 'stand') && T.stand) o.stand = T.stand; if (shOwn('big', 'poster')) o.poster = 1; if (shOwn('big', 'statue') && T.statue) o.statue = T.statue; if (shOwn('big', 'museum')) o.museum = 1;
+      if (T.rem && T.rem.length) o.rem = T.rem.slice(0, 60); if (T.gold && T.gold.length) o.gold = T.gold.slice(0, 60); if (T.frame && T.frame.length) o.frame = T.frame.slice(0, 12);
+      var pl = []; for (var y = 20; y <= 60; y++) if (seaOwnN(y) === SEA_ED.length) pl.push(seaLab(y)); if (pl.length) o.pl = pl;
+      if (X.q.paper) o.paperQ = 1; if (X.done.paper) o.paperMk = X.done.paper.mk;
+      var v = JSON.stringify(o); if ((localStorage.getItem('yagobi.sh3') || '{}') !== v) { if (v === '{}') localStorage.removeItem('yagobi.sh3'); else localStorage.setItem('yagobi.sh3', v); } } catch (e) { } }
   function ovpCss() { if (document.getElementById('ovpCss')) return; var l = document.createElement('link'); l.id = 'ovpCss'; l.rel = 'stylesheet'; l.href = '/v6-ovparts.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   // LiveServer serves only /app.css + /v6-*.css
   var SH_HIDE_IT = {};
   (function (o) { Object.keys(o).forEach(function (c) { o[c].split(' ').forEach(function (id) { SH_HIDE_IT[c + '.' + id] = 1; }); }); })({ chat: 'glass club aurora holo diamond mint sunset ice royal cotton night storm lava', bg: 'night rain dusk fog', flow: 'candy royal', q15: 'card glass',
@@ -2658,7 +2703,7 @@
     cap: 'mint pink lav sky wood marble team2 retro sapph emer carbon glass paper dark chat var ice', dbg: 'grass night chalk rain tunnel' });
   SETS.forEach(function (st) { Object.keys(st[2]).forEach(function (c) { if (SH_HIDE[c] || SH_HIDE_IT[c + '.' + st[2][c]]) delete st[2][c]; }); });   // a set sells only what the shop still shows
   function shOwnAny(c) { var s = shop(); return !!(s && s.own && Object.keys(s.own).some(function (k) { return k.indexOf(c + '.') === 0 && s.own[k] && k !== c + '.base'; })); }
-  function shHid(c) { return c === 'title' || !!SH_HIDE[c] && !shOwnAny(c); }   // title-ach-v1: 칭호 live in 기록실 › 업적 now
+  function shHid(c) { return c === 'title' || c === 'big' || !!SH_HIDE[c] && !shOwnAny(c); }   // title-ach-v1: 칭호 live in 기록실 › 업적 now
   function shHidIt(c, id) { return !!SH_HIDE_IT[c + '.' + id] && !shOwn(c, id); }
   // shop-mark-v1: groups follow where things show in 야고비 6 (경기 화면 · 오버레이 중계 · 비서 · 홈/기록 · 클럽하우스) + 👕 내 옷장 (owned only + 도감)
   var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
@@ -2707,12 +2752,6 @@
   var DTH_TXT = { 'dth.derby': '순위 막대가 니트 응원 머플러가 되고, 우리 순위에 배지가 꽂혀 통통 튀어요. 트로피엔 머플러가 감기고 꽃가루가 내려요. TOP3는 경기 티켓이 돼요.', 'dth.stadium': '순위 막대가 투광 조명탑 줄이 돼요. 우리 순위 조명에서 빛줄기가 쏟아지고, 강등권 조명은 깜빡여요. 트로피에 금빛이 스치고, 최근 폼은 전광판 숫자, TOP3는 전광판 소개 패널이 돼요.', 'dth.galaxy': '순위 막대가 굽이치는 별자리 길이 돼요. 1위는 금빛 별, 우리 팀은 고리가 도는 행성이에요. 트로피는 별빛 컵이 되고 위성 별이 그 둘레를 돌아요. 화면 전체에 별이 흘러요.' };
   var TIER_TXT = { c: '깔끔한 단색 디자인이에요.', r: '질감과 그라데이션이 들어간 디자인이에요.', e: '한 가지 움직임이 들어가요.', l: '여러 겹으로 움직이고 빛이 나요.', m: '화면 하나가 통째로 쇼가 돼요.', x: '이 종류에서 하나뿐인 비밀 등급이에요.', b: '처음부터 쓰는 기본 디자인이에요.' };
   function shExt(k, a, b) { try { var X = Y.shop && Y.shop.__ext; return X && typeof X[k] === 'function' ? X[k](a, b) || '' : ''; } catch (e) { return ''; } }   // v522x: mod-shopx.js pieces
-  function shGoalHtml() {
-    var s = shop(), w = shWallet(), best = null; Object.keys(s.wish || {}).forEach(function (k) { var p = k.split('.'), it = shItem(p[0], p[1]); if (it && !shOwn(p[0], p[1]) && (!best || it[2] < best[1][2])) best = [p[0], it]; });
-    if (!best) return '<span class="sh-wgoal0" title="카드 오른쪽 위 ♡를 누르면 목표가 돼요">💗 찜한 아이템이 목표가 돼요</span>';
-    var pr = shPrice(best[0], best[1][0]), pc = Math.min(100, Math.round(w / Math.max(1, pr) * 100));
-    return '<button type="button" class="sh-wgoal" data-shit="' + best[0] + '.' + best[1][0] + '"><span>💗 목표: <b>' + esc(best[1][1]) + '</b><small>' + (w >= pr ? '지금 살 수 있어요!' : shWait(pr)) + '</small></span><u><i style="width:' + pc + '%"></i></u></button>';
-  }
   function shTags(c, id, it, tr) {
     var t = [shCat(c).name.replace(/^(\S+)\s.*$/, '$1') + ' ' + shCat(c).name.replace(/^\S+\s/, '')];
     if (/[elmx]/.test(tr[1])) t.push('✨ 애니메이션'); if (/^(goal|sb|sbst|alert|horn|entry)$/.test(c)) t.push('⚽ 경기 장면에 반응'); if (c === 'chat' || c === 'nick' || c === 'mascot' || c === 'emote' || c === 'flag') t.push('💬 팬 채팅에 보여요');
@@ -2758,6 +2797,7 @@
     var n = L.filter(function (h) { return h.indexOf('sh-slot on') >= 0; }).length;
     return '<div class="sh-worn"><div class="sh-wh"><b>👕 지금 입은 것</b><small>' + n + ' / ' + L.length + '칸 · 칸을 누르면 그 종류만 보여요</small></div><div class="sh-slots">' + L.join('') + '</div></div>';
   }
+  // ══ 코인샵 3차 화면 (shop-top-v1): money row · goal bar · worn chips · six tabs are drawn by mod-shop3.js (shExt money/goal3/worn3/tabs3), loaded when the shop opens
   var SH_NEW = { album: 1, ccase: 1, paper: 1, troom: 1 };
   // shop-new-v1: one style block for the four new kinds (screens + shop samples), added only when one is worn or the shop opens
   function shNewCss() { if (IS_OV || document.getElementById('ysk-new1')) return; var st = document.createElement('style'); st.id = 'ysk-new1'; st.textContent = [
@@ -2812,8 +2852,8 @@
     document.head.appendChild(st);
   }
   function shopHtml() {
-    var s = shop(); if (!s) return '';
-    var w = shWallet(), U = SH_UI, q = U.q.trim().toLowerCase();
+    var s = shop(); if (!s) return ''; seaSync();
+    var w = shWallet(), U = SH_UI, q = U.q.trim().toLowerCase(), look = U.top === 'look' || !(Y.shop.__ext && Y.shop.__ext.tab);   // shop3 not loaded (yet / failed): the plain shelves still work
     if (U.cat === 'dex') U.cat = 'mine';   // shop-mark-v1: 도감 lives inside 👕 내 옷장
     if (U.cat === 'ach' && s.ach) s.ach.fresh = 0; var achN = (s.ach && s.ach.fresh) || 0; shMarkCss(); shNewCss();
     // 🗂 v3 (jacob 2026-12-03 "팝업 가운데 · 가로 메뉴 위에"): groups on one row, that group's kinds on a second row
@@ -2849,10 +2889,11 @@
       var nm = one ? shCat(ks[0]).name.replace(/^\S+\s/, '') + ' · ' + one[1] : SH_PRE.__set ? SETS.filter(function (x) { return x[0] === SH_PRE.__set; })[0][1] : '';
       var dm = one && SH_DEMO[ks[0]] ? '<button type="button" class="ghost" data-shdemo="' + ks[0] + '.' + SH_PRE[ks[0]] + '">' + SH_DEMO[ks[0]] + '</button>' : '', vs = one && ks[0] === 'voice' && VOICE_SAMPLE[SH_PRE.voice] ? '<em class="sh-vs">🗨️ ' + esc(VOICE_SAMPLE[SH_PRE.voice]) + (shop().tried && shop().tried[SH_PRE.voice] ? '' : '') + '<br>🎧 처음 입어 보면 3경기 동안 무료로 써 볼 수 있어요</em>' : '';
       return '<div class="sh-buy"><span>👀 미리 보는 중 <b>' + esc(nm) + '</b>' + vs + '</span><div><button type="button" class="primary" data-shbuy="' + (one ? ks[0] + '.' + SH_PRE[ks[0]] : 'set.' + SH_PRE.__set) + '"' + (ok2 && !(one && one[4] && !shReqOk(one[4])) ? '' : ' disabled') + '>' + (one && one[4] && !shReqOk(one[4]) ? '🔒 ' + shReqTxt(one[4]) + ' 살 수 있어요' : ok2 ? won(price) + ' 사기' : won(price - w) + ' 모자라요 · ' + shWait(price)) + '</button>' + dm + '<button type="button" class="ghost" data-shpeek="1">🖥 경기 화면에서 보기</button><button type="button" class="ghost" data-shundo="1">되돌리기</button></div></div>'; })() : '';
-    return '<div class="sh-hd"><b><i class="ycn"></i> Y코인 꾸미기 상점</b>' + shGoalHtml() + '<span class="sh-w" title="' + CUR.name + '은 팬 채팅에서만 쓰는 가상 화폐예요. 진짜 돈이 아니고, 사고팔 수도 없어요.">' + '<small>내 ' + CUR.name + '</small>' + won(w) + '</span><button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
+    var x3b = look ? '' : (shExt('tab', U.top) || '<p class="sh-none">불러오는 중이에요…</p>');
+    return '<div class="sh-hd sh-hd3"><b><i class="ycn"></i> 상점</b>' + (shExt('money') || '<span class="sh-money"><b>' + wonN(w) + ' Y</b></span>') + '<button type="button" class="sh-x" data-shside="1" title="상점을 반대쪽으로 옮기기">⇄</button><button type="button" class="sh-x" data-shclose="1" aria-label="닫기">✕</button></div>'
       + (s.gift && !s.ret1 ? '<p class="sh-gift">🎉 상점이 커졌어요! 선물로 <b>' + won(s.gift) + '</b>을 넣어 뒀어요.</p>' : '')
       + (s.ret1 && s.ret1.n && !s.ret1.seen ? '<p class="sh-gift sh-ret">🧹 야고비 6 화면에 안 보이는 꾸미기 <b>' + s.ret1.n + '개</b>를 정리하고 산 값 그대로 <b>' + won(s.ret1.v) + '</b>을 돌려드렸어요' + (s.ret1.names && s.ret1.names.length ? ' <small>(' + s.ret1.names.map(esc).join(' · ') + (s.ret1.n > s.ret1.names.length ? ' 외' : '') + ')</small>' : '') + ' <button type="button" class="ghost" data-shretok="1">확인</button></p>' : '')
-      + '<div class="sh-main">' + shWornHtml() + cats + shExt('looks') + '<div class="sh-split"><div class="sh-right">' + fil + jump + '<div class="sh-body">' + (dealH || sets ? '<div class="sh-top' + (dealH ? ' hasd' : '') + '">' + dealH + sets + '</div>' : '') + body + '</div></div><aside class="sh-side">' + shSideHtml() + '</aside></div></div>'
+      + '<div class="sh-main">' + shExt('goal3') + shExt('worn3') + shExt('tabs3') + (look ? cats + shExt('looks') : '') + '<div class="sh-split"><div class="sh-right">' + (look ? fil + jump : '') + '<div class="sh-body">' + (!look ? x3b : (dealH || sets ? '<div class="sh-top' + (dealH ? ' hasd' : '') + '">' + dealH + sets + '</div>' : '') + body) + '</div></div><aside class="sh-side">' + shSideHtml() + '</aside></div></div>'
       + '<div class="sh-ft"><label><input type="checkbox" data-shsnd="1"' + (s.snd ? ' checked' : '') + '> 🔊 골 사운드 · 효과음</label><label title="켜면 산 것과 Y코인이 모든 세이브(새 세이브 포함)에서 같이 쓰여요. 끄면 이 세이브만의 상점이 돼요."><input type="checkbox" data-shall="1"' + (shopShared() ? ' checked' : '') + '> 🔗 모든 세이브에서 같이 쓰기</label><span>모은 ' + CUR.name + ' ' + won(s.earned) + ' · 쓴 것 ' + won(s.spent) + ' · 가상 화폐, 진짜 돈 아님</span></div>';
   }
   // 🎬 미리보기 무대 (jacob 2026-12-03 "미리보는거 안나와"): trying something on away from the live match showed nothing,
@@ -2977,14 +3018,14 @@
     if (pk) pk.remove();
     var bg0 = document.getElementById('ysk-shopbg'); if (!bg0) { bg0 = document.createElement('div'); bg0.id = 'ysk-shopbg'; bg0.setAttribute('data-shclose', '1'); document.body.appendChild(bg0); }
     if (!el) { el = document.createElement('div'); el.id = 'ysk-shop'; document.body.appendChild(el); }
-    el.style.display = ''; el.classList.toggle('left', !!shDraw.left);
-    var sc = el.querySelector('.sh-body'), top = sc ? sc.scrollTop : 0, qf = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute('data-shq');
+    el.style.display = ''; el.classList.toggle('left', !!shDraw.left); el.classList.toggle('s3look', SH_UI.top === 'look');
+    var sc = el.querySelector('.sh-body'), top = sc ? sc.scrollTop : 0, qf = document.activeElement && document.activeElement.hasAttribute && (document.activeElement.hasAttribute('data-shq') ? '[data-shq]' : document.activeElement.hasAttribute('data-s3name') ? '[data-s3name]' : '');
     el.innerHTML = shopHtml(); var sc2 = el.querySelector('.sh-body'); if (sc2) sc2.scrollTop = top;
-    if (qf) { var qi = el.querySelector('[data-shq]'); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
+    if (qf) { var qi = el.querySelector(qf); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
   }
-  function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) YG.loadMod('shoplv'); } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
+  function shOpen(on) { if (on && !IS_OV) try { if (window.YG && YG.loadMod) { YG.loadMod('shoplv'); YG.loadMod('shop3', function () { if (SH_OPEN) shDraw(); }); } } catch (e) { } if (!on && FC && FC.shop && FC.shop.gift) { FC.shop.gift = 0; fcSave(true); } SH_OPEN = on; SH_PEEK = false; STG_KEEP = null; if (!on) SH_PRE = null; if (on) { try { achCheck(); } catch (e) { } } shApply(); shDraw(); }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-shtop],[data-shwall],[data-fcshop],[data-shretok],[data-shwish],[data-shit],[data-shbuy],[data-shundo],[data-shclose],[data-shset],[data-shside],[data-shcat],[data-shfil],[data-shsort],[data-shpeek],[data-shback],[data-shdemo],[data-shba]') : null; if (!t) return;
     e.preventDefault();
     // another window may be running the room (and saving the fan club): start from what is stored
     if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } }
@@ -2998,7 +3039,9 @@
     if (t.hasAttribute('data-shba')) { stgBA(); return; }
     if (STG_KEEP && (t.hasAttribute('data-shback') || t.hasAttribute('data-shundo') || t.hasAttribute('data-shbuy') || t.hasAttribute('data-shdemo'))) { SH_PRE = STG_KEEP; STG_KEEP = null; shApply(); }
     if (t.hasAttribute('data-shdemo')) { var dk2 = t.getAttribute('data-shdemo').split('.'); if (dk2[0] === 'sbst') { try { if (Y.goalSound) Y.goalSound(dk2[1]); } catch (e) { } return; } if (document.getElementById('ysk-stage') && stgDemo(dk2[0], dk2[1])) return; if (!SH_PEEK && SH_PRE && !stgLive() && dk2[0] !== 'horn') { SH_PEEK = true; shDraw(); setTimeout(function () { stgDemo(dk2[0], dk2[1]); }, 120); return; } if (shDemo(dk2[0], dk2[1]) && dk2[0] !== 'horn' && !SH_PEEK) { SH_PEEK = true; shDraw(); } return; }
-    if (t.hasAttribute('data-shcat')) { SH_UI.cat = t.getAttribute('data-shcat'); var b0 = document.querySelector('#ysk-shop .sh-body'); if (b0) b0.scrollTop = 0; shDraw(); return; }
+    if (t.hasAttribute('data-shtop')) { var tp = t.getAttribute('data-shtop'); if (tp === 'mine') { SH_UI.top = 'look'; SH_UI.cat = 'mine'; } else { SH_UI.top = tp; if (tp === 'look' && SH_UI.cat === 'mine') SH_UI.cat = 'all'; } var b1 = document.querySelector('#ysk-shop .sh-body'); if (b1) b1.scrollTop = 0; shDraw(); return; }   // shop-top-v1
+    if (t.hasAttribute('data-shwall')) { SH_UI.wornAll = !SH_UI.wornAll; shDraw(); return; }
+    if (t.hasAttribute('data-shcat')) { SH_UI.top = 'look'; SH_UI.cat = t.getAttribute('data-shcat'); var b0 = document.querySelector('#ysk-shop .sh-body'); if (b0) b0.scrollTop = 0; shDraw(); return; }
     if (t.hasAttribute('data-shfil')) { SH_UI.fil = t.getAttribute('data-shfil'); shDraw(); return; }
     if (t.hasAttribute('data-shsort')) { SH_UI.sort = t.getAttribute('data-shsort'); shDraw(); return; }
     if (t.hasAttribute('data-shwish')) { var wk = t.getAttribute('data-shwish'); s.wish = s.wish || {}; if (s.wish[wk]) delete s.wish[wk]; else s.wish[wk] = 1; fcSave(true); shDraw(); return; }
@@ -3314,7 +3357,7 @@
   };
   Y.shop = {
     owns: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); return shOwn(p[0], p[1]); },
-    open: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
+    open: function (key) { try { fcSync(); } catch (e) { } var p = String(key || '').split(':'); SH_UI.cat = shCat(p[0]) ? p[0] : 'all'; SH_UI.top = /^(sea|use|big)$/.test(p[0]) ? p[0] : shCat(p[0]) && p[0] !== 'big' ? 'look' : p[0] === 'big' ? 'big' : SH_UI.top || 'sea'; if (SH_UI.cat === 'big') SH_UI.cat = 'all'; SH_UI.fil = 'all'; SH_UI.q = ''; shOpen(true); if (p[1] && shItem(p[0], p[1]) && !shOwn(p[0], p[1]) && !(shSecret(p[0], p[1]) && !shSecOpen(p[0]))) { SH_PRE = {}; SH_PRE[p[0]] = p[1]; shApply(); shDraw(); } },
     add: function (cat, list) { var g = shCat(cat); if (!g || !list) return; (list || []).forEach(function (x) { if (!x || !x[0] || shItem(cat, x[0])) return; g.items.push([String(x[0]), String(x[1] || x[0]), priceCurve(Math.max(300000, Math.round((+x[2] || 5000) * 100))), x[3] || '📣']); }); if (SH_OPEN) shDraw(); },
     wallet: function () { try { fcSync(); } catch (e) { } return Math.round(shWallet() / CUR.per); },   // wallet-v4
     settle: function () { try { fcSync(); } catch (e) { } setShow(true); },
@@ -3330,7 +3373,10 @@
   // v522x: 👕 룩 · 🐷 저금통 · 📖 도감 · 🏆 각인 · ↩ 환불 live in mod-shopx.js; it reads the shop through this handle
   Y.shop.__x = { quiet: QUIET, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { STG_KEEP = null; SH_PRE = o; shApply(); shDraw(); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
+  // 코인샵 3차 pieces for mod-shop3.js (the three new tabs + their pickers)
+  Y.shop.__x3 = { x3: x3, tg: x3Tg, ck: x3Ck, spend: x3Spend, log: x3Log, USE: USE, SEA: SEA_ED, yy: seaYY, lab: seaLab, mirror: x3Mirror, LV: LV_CATS, buy: shBuy, potDue: potDue, potCur: potCur, has: fcHas, ovp: function () { return OVP_CATS.slice(); }, grp: SH_GRP, hid: shHid, wornHtml: function () { return shWornHtml(); }, potK: POT_K, ready: USE_READY, sync: function () { if (C && TIMER && (!leadNow() || C.syncAt)) { try { if (Y.state && Y.state.data) fcLoad(Y.state.data); } catch (er) { } } try { shMerge(); } catch (e) { } } };
   Y.shop.hist = function () { var s = fcEnsure() && shop(); if (!s) return null; var P = s.paid || {}, buys = Object.keys(P).filter(function (k) { return P[k] && P[k][0] > 0 && P[k][1]; }).sort(function (a, b) { return P[b][1] - P[a][1]; }).slice(0, 10).map(function (k) { var q = k.split('.'), it = shItem(q[0], q.slice(1).join('.')), g = shCat(q[0]); return { at: P[k][1], pr: P[k][0], nm: (g ? String(g.name || '').replace(/^\S+\s+/, '') + ' · ' : '') + (it ? it[1] : q.slice(1).join('.')) }; });   // ycl-v1
+    if (s.x3 && s.x3.log) { buys = buys.concat(s.x3.log.filter(function (x) { return x && x.pr > 0; }).map(function (x) { return { at: x.at, pr: x.pr, nm: x.nm }; })).sort(function (a, b) { return b.at - a.at; }).slice(0, 10); }   // 코인샵 3차: 한 번 쓰기 · 다듬기 · 큰 목표 고르기
     return { log: (s.log || []).slice(0, 10), bets: (s.betLog || []).slice(0, 20), buys: buys, earned: s.earned || 0, spent: s.spent || 0, wallet: shWallet(), per: CUR.per }; };
   // ⚡ 무게 · 🎚 스킨 레벨 (mod-shoplv.js): not needed at kick-off, so it loads when the shop opens or on the first idle moment after 20 s
   // (well before full time, where it counts skin missions); keeps the match start as light as before
@@ -3427,7 +3473,6 @@
       
       + '#ysk-shop .sd-big>.sd-fake{all:unset;display:flex;align-items:center;justify-content:center;width:150px;transform:scale(1.85);pointer-events:none}#ysk-shop .sd-big>.sd-fake>*{margin:0!important}#ysk-shop .sd-big>.sd-fake>.sh-big,#ysk-shop .sd-big>.sd-fake>.sh-emos,#ysk-shop .sd-big>.sd-fake>.sh-ent,#ysk-shop .sd-big>.sd-fake>.sh-fl,#ysk-shop .sd-big>.sd-fake>.sh-sbst,#ysk-shop .sd-big>.sd-fake>.sh-cap{transform:scale(.8)}'
       + '#ysk-shop .sd-big>.sd-live{transform:none!important;width:92%;display:block!important}#ysk-shop .sd-live .card.fc{margin:0;height:auto;overflow:hidden}#ysk-shop .sd-live .fc-body{height:auto!important;min-height:0}#ysk-shop .sd-live .fc-list{overflow:hidden;padding:6px 10px}#ysk-shop .sd-live .fc-m{font-size:12.5px}'
-      + '#ysk-shop .sh-wgoal b{font-style:normal;font-family:inherit;font-size:12.5px;letter-spacing:0}'
       + '#ysk-shop .sd-big.sd-set{height:auto;flex-wrap:wrap;gap:8px;padding:10px;justify-content:flex-start}#ysk-shop .sd-big.sd-set>span{transform:none;display:grid;gap:3px;justify-items:center;width:calc(25% - 6px)}#ysk-shop .sd-big.sd-set small{font-size:9.5px;color:var(--uin29, #9aa6ba);text-align:center}'
       + '#ysk-shop .sd-act{display:flex;gap:6px;margin-top:9px}#ysk-shop .sd-act button,#ysk-shop .sd-buy button,#ysk-shop .sd-set2 button{flex:1;font:inherit;font-size:12.5px;font-weight:800;padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--uin38, #e8edf5)}'
       + '#ysk-shop .sd-buy{display:flex;gap:8px}#ysk-shop .sd-buy .primary{flex:1.7;background:linear-gradient(180deg,var(--uic3_18_1, #fcd34d),var(--uic2_15_2, #f59e0b));color:var(--uin8, #1b1406);border-color:var(--uic3_17_2, #fbbf24);font-size:14px}#ysk-shop .sd-buy .primary[disabled]{opacity:.6;cursor:default}#ysk-shop .sd-buy .primary small{font-size:11px;font-weight:700}#ysk-shop .sd-buy .ghost.on{color:var(--uic0_16_1, #fda4af);border-color:rgba(var(--uic0_14_2r, 251, 113, 133), .5)}'
@@ -3440,8 +3485,6 @@
       + '#ysk-shop .sd-road>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#ysk-shop .sd-road span{display:grid;font-size:11.5px;font-weight:800;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--uin35, #cbd5e1)}#ysk-shop .sd-road span.ok{color:var(--uic5_17_1, #86efac);border-color:rgba(var(--uic5_17_1r, 134, 239, 172), .3)}#ysk-shop .sd-road span small{font-size:10px;color:var(--uin27, #8b97ad);font-weight:600}'
       + '#ysk-shop .sd-home{padding:14px;border-radius:14px;background:radial-gradient(ellipse at 0 0,rgba(var(--uic3_17_2r, 251, 191, 36), .14),transparent 60%),var(--uin8, #0d1320);border:1px solid rgba(var(--uic3_17_2r, 251, 191, 36), .25)}#ysk-shop .sd-home h6{color:var(--uic3_18_1, #fde68a)}#ysk-shop .sd-w{display:flex;align-items:center;gap:8px;font-size:36px;font-weight:900;color:var(--uic3_18_1, #fde68a);font-variant-numeric:tabular-nums}#ysk-shop .sd-home p{margin:6px 0 0;font-size:12px;color:var(--uin29, #9aa6ba)}'
       + '#ysk-shop .sh-side .sh-inc{margin:0;grid-template-columns:1fr}#ysk-shop .sh-side .sh-inc-w{display:none}#ysk-shop .sh-side .sh-inc-b{justify-content:flex-start}#ysk-shop .sh-side .sh-inc-c{gap:10px}'
-      + '#ysk-shop .sh-wgoal,#ysk-shop .sh-wgoal0{display:grid;gap:5px;min-width:270px;max-width:360px;padding:7px 12px;border-radius:12px;border:1px solid rgba(var(--uic0_14_2r, 251, 113, 133), .35);background:rgba(var(--uic0_14_2r, 251, 113, 133), .07);font:inherit;color:var(--uin36, #fecdd3);text-align:left;cursor:pointer}#ysk-shop .sh-wgoal0{display:inline-flex;align-items:center;font-size:12px;color:var(--uin27, #8b97ad);border-style:dashed;cursor:default}'
-      + '#ysk-shop .sh-wgoal span{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:800}#ysk-shop .sh-wgoal b{color:#fff}#ysk-shop .sh-wgoal small{font-size:11px;color:var(--uin29, #9aa6ba);font-weight:600;white-space:nowrap}#ysk-shop .sh-wgoal u{display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}#ysk-shop .sh-wgoal u i{display:block;height:100%;background:linear-gradient(90deg,var(--uic0_14_2, #fb7185),var(--uic3_17_2, #fbbf24))}'
       + '#ysk-shop .sh-subs{padding:0 20px 8px;margin:0}'
       + '#ysk-shop .sh-items{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}'
       + '#ysk-shop .sh-it.pre,#ysk-shop .sh-it.sel{outline:2px solid var(--uic3_17_2, #fbbf24);outline-offset:1px}'
