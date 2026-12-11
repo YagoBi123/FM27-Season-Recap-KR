@@ -57,9 +57,27 @@ namespace SeasonReview.Tests
         {
             MyTactic.Reset();
             var d = new System.DateTime(2028, 10, 27);
+            Assert.False(MyTactic.Wants(d, true));          // nobody opened 내 전술 yet → no daily read
+            MyTactic.Request();
             Assert.False(MyTactic.Wants(d, false));
             Assert.True(MyTactic.Wants(d, true));
+            MyTactic.Started(d);
+            Assert.False(MyTactic.Wants(d, true));          // started: not again within a minute, and the day is taken
             MyTactic.Publish(R(("CurrentGameDate", "2028-10-27")));
+            Assert.False(MyTactic.Wants(d, true));
+            MyTactic.Reset();
+        }
+
+        [Fact]
+        public void AnotherSaveDropsTheOldTactic()
+        {
+            MyTactic.Reset();
+            MyTactic.Owner("c1", "Bradford");
+            MyTactic.Publish(R(("CurrentGameDate", "2028-10-27")));
+            MyTactic.Owner("c1", "Bradford");
+            Assert.DoesNotContain("notyet", MyTactic.Json);
+            MyTactic.Owner("c2", "Leeds");
+            Assert.Contains("notyet", MyTactic.Json);
             MyTactic.Reset();
         }
     }

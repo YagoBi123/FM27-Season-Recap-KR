@@ -91,6 +91,8 @@ namespace SeasonReview
         private static DateTime? _day;
         private static DateTime _started = DateTime.MinValue;
         private static volatile bool _requested;
+        private static volatile bool _asked;   // Fable 12-12: no daily read for someone who never opens 전술 › 내 전술
+        private static string _who;            // career|club the JSON belongs to: a save switch or new career drops it
 
         /// <summary>Due: the window asked (전술 tab opened, at most once a minute), or nothing yet for this game day.</summary>
         public static bool Wants(DateTime? gameDate, bool clientActive)
@@ -99,13 +101,26 @@ namespace SeasonReview
             {
                 if (!clientActive || DateTime.UtcNow - _started < TimeSpan.FromSeconds(60)) return false;
                 if (_requested) return true;
-                return gameDate is DateTime d && (_day == null || _day.Value.Date != d.Date);
+                return _asked && gameDate is DateTime d && (_day == null || _day.Value.Date != d.Date);
             }
         }
-        public static void Started() { lock (Gate) _started = DateTime.UtcNow; _requested = false; }
-        public static string Request() { _requested = true; return "{\"ok\":true}"; }
+        /// <summary>Called before the read starts: also takes the day, so a read whose date comes back empty (or never calls back) is not repeated every minute.</summary>
+        public static void Started(DateTime? gameDate = null) { lock (Gate) { _started = DateTime.UtcNow; if (gameDate != null) _day = gameDate; } _requested = false; }
+        public static string Request() { _requested = true; _asked = true; return "{\"ok\":true}"; }
+        /// <summary>The save the dashboard reads now; a different career or club drops the old tactic (and reads again if the window asked before).</summary>
+        public static void Owner(string career, string club)
+        {
+            string who = (career ?? "") + "|" + (club ?? "");
+            bool again = false;
+            lock (Gate)
+            {
+                if (_who != null && _who != who) { _json = null; _day = null; _started = DateTime.MinValue; again = _asked; }
+                _who = who;
+            }
+            if (again) _requested = true;
+        }
         public static string Json { get { lock (Gate) return _json ?? "{\"ok\":false,\"why\":\"notyet\"}"; } }
-        public static void Reset() { lock (Gate) { _json = null; _day = null; _started = DateTime.MinValue; } _requested = false; }
+        public static void Reset() { lock (Gate) { _json = null; _day = null; _started = DateTime.MinValue; _who = null; } _requested = false; _asked = false; }
 
         public static void Publish(GameRecord raw)
         {

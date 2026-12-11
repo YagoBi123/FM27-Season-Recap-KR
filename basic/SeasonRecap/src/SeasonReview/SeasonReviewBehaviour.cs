@@ -1083,11 +1083,13 @@ namespace SeasonReview
                     // my-tac-v1: the tactic in use (전술 › 내 전술), read only, once per game day or when the window asks.
                     if (MyTactic.Wants(day, LiveHub.ClientActive))
                     {
-                        if (!_reader.Start(bindings, _owner, MyTactic.Build(), OnLiveTactic)) return false;
-                        MyTactic.Started();
-                        _bindings = bindings;
-                        _job = Job.LiveTactic;
-                        return true;
+                        MyTactic.Started(day);   // Fable 12-12: before Start, so a read that won't start doesn't hold the stats/past reads below
+                        if (_reader.Start(bindings, _owner, MyTactic.Build(), OnLiveTactic))
+                        {
+                            _bindings = bindings;
+                            _job = Job.LiveTactic;
+                            return true;
+                        }
                     }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
