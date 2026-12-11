@@ -380,7 +380,8 @@
     var G = null; try { G = Y.checkRows ? Y.checkRows(S.data) : null; } catch (e) { }
     var gN = G ? G.now.length : 0, gP = G ? G.pre.filter(function (r) { return !(r.ic && G.now.some(function (n) { return n.ic === r.ic; })); }).length : 0;
     // cnt-quiet-v1 (Fable 12-12): the 알림함 counts stay on quiet days
-    if (list.length < 2 && !INS.length && !(gN || gP)) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
+    var cntKeep = (gN || gP) && v && S.view === 'now' && !liveKey();   // only on 홈 outside a live match (the half-time sheet needs the room)
+    if (list.length < 2 && !INS.length && !cntKeep) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
     var fold = list.length >= 2; if (!fold) { list.forEach(function (x) { x.classList.remove('nf'); }); list = []; }
     list.forEach(function (x) { if (!x.classList.contains('nf')) x.classList.add('nf'); });
     // nf-chips-v1 (tidy-1210 S1 '위 알림 5줄 → 한 줄'): one chip per notice in one row; a chip opens only its own line (again = closes),
