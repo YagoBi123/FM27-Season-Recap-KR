@@ -196,7 +196,7 @@
     return { on: on, bench: bench };
   }
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }
-  function cc(v) { return v == null ? '' : v < 70 ? 'lo' : v < 80 ? 'mid' : ''; }
+  function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
   function subsSlot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';

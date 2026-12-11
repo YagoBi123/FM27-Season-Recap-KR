@@ -117,7 +117,9 @@
     return t ? v + '@' + t : v;
   }
   function keyName(k) {
-    var p = String(k).split('@'), n = menuName(p[0]);
+    var p = String(k).split('@'), f = p[1] ? menuName(String(k)) : '';
+    if (f && f !== String(k) && f.indexOf(' › ') > 0) return f;   // al-name-v6-v1b: 6 knows the whole 'desk@ledger' → '이적시장 › …'
+    var n = menuName(p[0]);
     if (p[1]) { var H = Y.hubs || {}, sub = ''; Object.keys(H).forEach(function (h) { H[h].forEach(function (x) { if (x[0] === k) sub = x[1]; }); }); n += ' › ' + (sub || p[1]); }
     return n;
   }
