@@ -71,6 +71,10 @@ namespace SeasonReview
         private Hotkey _hotkey, _probeHotkey;
         private string _parsedFrom;
         private Job _job;
+        /// <summary>flag-busy-v1 (jacob 12-11 '계속 한번씩 없어져 · 잠깐잠깐'): when another read last held the reader (Environment.TickCount).
+        /// The fast flags only run when the reader is free, so a long read (the 20-s live table, a goal's refresh) left them quiet for
+        /// 2-4 s and the page's flag-stale-v1 took that for 'FM is on another screen': every panel over FM blinked out. /api/version says so.</summary>
+        internal static volatile int ReadOtherAt;
         private SI.Bindable.Bindings _bindings;
         private string _seasonKey;
         private (string Date, string Career, string Club, string Season)? _lastCheck;
@@ -231,6 +235,7 @@ namespace SeasonReview
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
                 _reader.Tick();
+                if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
                 if (LiveMatch.LiveNow) MatchPerf.Stop(rjob == Job.LiveFlags ? MatchPerf.FlagsK : rjob == Job.LiveTick ? MatchPerf.TickK : rjob == Job.LiveMatch ? MatchPerf.FullK : MatchPerf.ReaderK, r0);
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).

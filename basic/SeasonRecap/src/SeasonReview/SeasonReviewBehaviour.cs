@@ -57,6 +57,9 @@ namespace SeasonReview
         private Hotkey _hotkey, _probeHotkey;
         private string _parsedFrom;
         private Job _job;
+        /// <summary>flag-busy-v1 (jacob 12-11 '계속 한번씩 없어져'): when another read last held the reader; /api/version says so ('rb') so the page
+        /// does not take quiet flags for 'FM is on another screen'.</summary>
+        internal static volatile int ReadOtherAt;
         private SI.Bindable.Bindings _bindings;
         private string _seasonKey;
         private (string Date, string Career, string Club, string Season)? _lastCheck;
@@ -172,6 +175,7 @@ namespace SeasonReview
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 _reader.Tick();
+                if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
                 if (_job == Job.ScoutWorld && ScoutWorld.ChunkOverdue)
