@@ -339,7 +339,7 @@
     return best[hash(salt + ns) % best.length];
   }
   function pick(c, X, M) {
-    var T = mem(M || {}), id = String(c.id || ''); if (T.done[id] && S[T.done[id].s]) return T.done[id];
+    var T = mem(M || {}), id = String(c.id || ''); if (T.done[id] && S[T.done[id].s]) { if (!T.done[id].k) T.done[id].k = T.done[id].s; return T.done[id]; }   // toon-miss-v1: an issue kept by an older build may lack k → drawing key = situation
     var V = vals(c, X), on = sits(c, X);
     var sc = function (k) { var i = T.last.indexOf(k); return S[k][0] - (i === 0 ? 60 : i === 1 ? 30 : i >= 2 && i < 5 ? 12 : 0) + (hash(id + k) % 10); };
     on.sort(function (a, b) { return sc(b) - sc(a); });
