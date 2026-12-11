@@ -51,10 +51,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('A1', api.n === 1 && api.S.slips === 1 && api.sl && api.pin && api.pinned === 1 && api.res === (FREE ? 'w' : 'c'), 'YG.ybet season/log/slip/pin ' + JSON.stringify(api));
   ok('A2', FREE ? api.S.staked === 0 && api.S.net > 0 : api.S.staked === 25, '손익 계산 ' + JSON.stringify(api.S));
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.tab = 'don'; }); await sleep(1500);
-  const rec = await p.evaluate(() => { const x = document.querySelector('.card.fc .yb-box'); return x ? x.textContent.replace(/\s+/g, ' ') : ''; });
+  const rec = await p.evaluate(() => { const x = document.querySelector('.card.fc .yb-box'); return x ? x.textContent.replace(/\s+/g, ' ') : 'none · tab ' + YG.mods.fanchat._debug().tab + ' · log ' + YG.shop.__x.shop().ttLog.length + ' · ' + YG.mods.fanchat._ybRec().slice(0, 80); });
+  const hid1 = await p.evaluate(() => !document.querySelector('.card.fc .yb-box'));
+  const rec3 = await p.evaluate(() => { const s = YG.shop.__x.shop(), q = s.ttLog[0]; s.ttLog.push(Object.assign({}, q, { at: 1, res: 'l', win: 0 }), Object.assign({}, q, { at: 2, res: 'w', win: 50000, free: 0 })); const h = YG.mods.fanchat._ybRec(); const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' '); });
   await shot('.card.fc .yb-box', FREE ? 'yb-rec-free.png' : 'yb-rec.png'); await shot('.card.fc .fpt-box', FREE ? 'yb-slip-hit.png' : 'yb-slip-co.png');
   if (SD) { await p.evaluate(() => new Promise(r => YG.loadMod ? YG.loadMod('ycoinlog', r) : r())); await p.evaluate(() => YG.mods.ycoinlog && YG.mods.ycoinlog.open()); await sleep(300); await shot('#ycl-ov .ycl-c', FREE ? 'yb-log-free.png' : 'yb-log.png'); await p.evaluate(() => YG.mods.ycoinlog && YG.mods.ycoinlog.close()); }
-  ok('R1', /YagoBet 내 기록/.test(rec) && /1\/1|0\/1/.test(rec), '📒 내 기록 카드: ' + rec.slice(0, 160));
+  ok('R1', hid1 && /YagoBet 내 기록/.test(rec3) && /커리어 적중 *\d\/3/.test(rec3), '📒 내 기록 카드: 1장일 땐 숨김 ' + hid1 + ' · 3장: ' + rec3.slice(0, 160));
   const st = await p.evaluate(() => { const A = YG.shop.__x.shop().ach || {}; return { hid: Object.keys(A.hid || {}).filter(k => /^yb/.test(k)), paid: A.paid || 0 }; });
   ok('S1', FREE ? st.hid.indexOf('ybFirst') >= 0 : st.hid.length === 0, '도장 ' + JSON.stringify(st.hid));
   const e0 = await p.evaluate(() => { const s = YG.shop.__x.shop(); return s.earned; }); await p.evaluate(() => YG.mods.fanchat._hid('ybBig')); const e1 = await p.evaluate(() => YG.shop.__x.shop().earned);

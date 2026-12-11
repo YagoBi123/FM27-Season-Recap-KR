@@ -68,8 +68,10 @@
       if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
       if (F === 'relay' && A.don0()) { var rw = A.pick('jjin'); if (rw) { e.rlF = 1; A.don(rw, line('relSet'), 11000, true); fxUse(A, F); } }
       if (F === 'bt' && A.pred()) { e.btF = 1; var ba = A.pick('crowd'); if (ba) A.say(ba, line('btAsk'), 12500); }
+      if (F && F !== 'side' && !(F === 'plg' ? e.plg : F === 'relay' ? e.rlF : F === 'bt' ? e.btF : 1)) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);   // Fable: say it, don't wait silently
       if (A.poll() && (F === 'side' || A.chance(0.6))) { var b = A.pick(A.chance(0.5) ? 'doom' : 'troll') || A.pick('old'), a = b ? A.pick('jjin', b.nick) : null;
         if (a && b && a.nick !== b.nick) { e.sd = { a: a.nick, b: b.nick, n: 0, m: 0 }; A.say(b, line('sideB', { o: A.os() }), 14500); A.say(a, line('sideA', { o: A.os() }), 18000, b.nick); if (F === 'side') fxUse(A, F); } }
+      if (F === 'side' && !e.sd) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);
       var lg = A.league(); if (lg && lg.L.n > 0) { var rk = lg.rank, me = rk.filter(function (x) { return x.me; })[0], top = rk[0], sec = rk[1];
         A.sys('🏆 예측 리그 · 감독님 ' + me.rank + '위' + (top.me ? (sec ? ' (2위와 ' + (top.p - sec.p) + '점 차)' : '') : ' (1위 ' + top.n + '와 ' + (top.p - me.p) + '점 차)'), 22000);
         var ld = top.me ? null : A.byNick(top.n), g = ld && lg.L.cur && lg.L.cur.g[top.n];
@@ -87,6 +89,7 @@
     },
     end: function (A, s, k) {
       var e = E(A); if (!e || e.end) return; e.end = 1;
+      if (e.btF && !e.bt) A.sys('🎙 감독님 예측이 없어서 감독 예측 내기는 다음 경기로 넘겨요', 3000);
       if (e.plg && !e.plg.done) { var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
       if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a);
         if (k === 'ftL') { if (W) A.say(W, line('sideLossB'), 12500); if (L) A.say(L, line('sideLossA'), 15500); }   /* a loss: nobody gloats */
