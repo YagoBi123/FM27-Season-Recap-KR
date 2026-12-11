@@ -12200,3 +12200,4 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+.fmgo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--muted); border: 1px solid var(--hair); white-space: nowrap; vertical-align: 1px; } /* fm-path-v1 */

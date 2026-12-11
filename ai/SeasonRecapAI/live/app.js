@@ -1469,16 +1469,16 @@
     // ② 확인할 것: 선수단 점검(빨강 먼저) + 체크리스트의 FM 답장 · 약속 · 계약, 4줄까지
     var rows = [], seen = {};
     try { var chk = state.hhChk || null; if (chk) { chk.r.concat(chk.y).forEach(function (x) { if (rows.length >= 4) return; var n = x.club ? '' : lastName(x.p.name); if (n && seen[n]) return; seen[n] = 1; rows.push({ lv: chk.r.indexOf(x) >= 0 ? 'bad' : 'warn', t: (n ? n + ' · ' : '') + String(x.t || '').replace(/<[^>]+>/g, ''), go: 'squad', gn: '선수단' }); }); } } catch (e) { }
-    try { (state.bfRows || []).forEach(function (r) { if (rows.length >= 4 || !/^(📨|🤝|📝|🚪)$/.test(r.ic) || !(r.lv === 'bad' || r.lv === 'warn')) return; rows.push({ lv: r.lv, t: r.t, go: r.ic === '📨' ? '' : 'desk', gn: r.ic === '📨' ? 'FM' : '선수단' }); }); } catch (e) { }
+    try { (state.bfRows || []).forEach(function (r) { if (rows.length >= 4 || !/^(📨|🤝|📝|🚪)$/.test(r.ic) || !(r.lv === 'bad' || r.lv === 'warn')) return; rows.push({ lv: r.lv, t: r.t, go: r.ic === '📨' ? '' : 'desk', gn: r.ic === '📨' ? 'FM' : '선수단', fm: r.ic === '📝' ? '선수 › 계약' : r.ic === '📨' ? '받은 편지함' : '' }); }); } catch (e) { }
     var c2 = '<div class="hh-c hh-k"><h4><i>2</i>경기 전에 확인할 것' + (rows.length ? ' · ' + rows.length + '개' : '') + '<button type="button" class="hh-all" data-bfall="1">전체 보기</button></h4>'
-      + (rows.length ? rows.map(function (r) { return '<div class="hh-r lv-' + r.lv + '"' + (r.go ? ' data-go="' + r.go + '"' : '') + '><i></i><span>' + esc(r.t) + '</span><em>' + esc(r.gn) + (r.go ? ' →' : '') + '</em></div>'; }).join('')
+      + (rows.length ? rows.map(function (r) { return '<div class="hh-r lv-' + r.lv + '"' + (r.go ? ' data-go="' + r.go + '"' : '') + '><i></i><span>' + esc(r.t) + fmGoTag(r) + '</span><em>' + esc(r.gn) + (r.go ? ' →' : '') + '</em></div>'; }).join('')
         : '<div class="hh-r lv-ok"><i></i><span>지금 확인할 게 없어요 · 출전 정지 · 부상 · 계약 모두 문제없음</span><em>OK</em></div>') + '</div>';
-    var tip = ''; try { var tp = coachDayTips(d)[0]; tip = tp ? String(tp.short || tp.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { }
+    var tip = '', tp = null; try { tp = coachDayTips(d)[0]; tip = tp ? String(tp.short || tp.text || '').replace(/<[^>]+>/g, '') : ''; } catch (e) { }
     var c3 = '<div class="hh-c hh-n"><h4><i>3</i>다음 할 일</h4>'
       + '<button type="button" class="hh-a hh-pri" data-hhone="1"><b>경기 전 한 장 보기</b><small>우리 쪽 · 상대 · 신문 한 번에</small></button>'
       + '<button type="button" class="hh-a" data-go="game"><b>상대 분석</b><small>매치센터</small></button>'
       + '<div class="hh-a hh-fm"><b>FM에서 경기 시작</b><small>준비 끝나면 FM에서 진행해요</small></div>'
-      + (tip ? '<p class="hh-tip"><b>비서</b> ' + esc(tip) + '</p>' : '') + '</div>';
+      + (tip ? '<p class="hh-tip"><b>비서</b> ' + esc(tip) + fmGoTag(tp) + '</p>' : '') + '</div>';
     return '<div class="card v6-lead hh">' + c1 + c2 + c3 + '</div>';
   }
 
@@ -1509,7 +1509,7 @@
   function moraleKind(m) { m = String(m || ''); return !m ? '' : /abysmal|very poor|poor|very low|low|매우 나쁨|나쁨|낮음|최악|불만/i.test(m) ? 'low' : /superb|very good|good|최상|훌륭|좋음/i.test(m) ? 'good' : 'mid'; }
   function coachDayTips(d) {
     if (state.noClub) return [];   // nc-home-v1: no squad talks without a club
-    var T = [], add = function (pr, text, short, pid) { T.push({ pr: pr, text: text, short: short || text, pid: pid || '' }); };
+    var T = [], add = function (pr, text, short, pid, fm) { T.push({ pr: pr, text: text, short: short || text, pid: pid || '', fm: fm || '' }); };   // fm-path-v1: fm = where in FM to do it
     var today = d.gameDate, nx = (d.next || []).filter(function (g) { return g && g.date && g.opp; }), ln = function (n) { return esc(lastName(cleanName(n || ''))); };
     var who = function (n, a, b) { var l = lastName(cleanName(n || '')); return esc(l) + jos(l, a, b).slice(l.length); };
     if (today && nx.length) {
@@ -1535,7 +1535,7 @@
     // nsp-v1 (jacob 12-09): once the season is over (or from May) one quiet line about the 다음 시즌 준비 board; its file loads only then
     // nsp-home-v2 (Fable 12-09 ④): only once the season is really over and never during a match; quiet once the board was opened unless a place is empty
     try { if (v6On() && d.seasonComplete && !matchOnNow()) { var NSm = window.YG && window.YG.mods.nsp; if (!NSm) { if (!state.nspLd) { state.nspLd = 1; setTimeout(function () { if (matchOnNow()) { state.nspLd = 0; return; } loadMod('nsp', function () { state.dirty = state.dirty || {}; state.dirty.now = true; try { if (state.view === 'now') renderDirty('now'); } catch (e) { } }); }, 4000); } } else { var NC = NSm.counts(d); if (NC && (NC.bad || (NC.warn && !NC.seen))) add(NC.bad ? 74 : 56, NC.lab + ' 시즌 준비판에 비는 자리 ' + NC.bad + '곳 · 주의할 자리 ' + NC.warn + '곳이 있어요. 이적시장 › 다음 시즌 준비에서 같이 채워 봐요.', '다음 시즌 준비 · 구멍 ' + NC.bad + ' · 주의 ' + NC.warn); } } } catch (e) { }
-    try { var RG = held('reg-card') ? null : regInfo(d); if (RG && (RG.bad || ((RG.fresh.length || RG.inj.length || RG.going.length) && RG.days != null && RG.days <= 7))) add(RG.bad ? 90 : 72, RG.bad ? 'FM이 선수 등록 규정을 못 맞췄다고 해요. 선수단의 명단 등록 체크를 보고 FM 등록 화면에서 고쳐요.' : '이적창 마감 D-' + RG.days + '. ' + (RG.inj.length ? '부상 중인 ' + RG.inj.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(' · ') + '도 등록해야 돌아와서 뛸 수 있어요. ' : '') + (RG.fresh.length ? '새로 온 ' + RG.fresh.slice(0, 3).map(function (p) { return ln(p.name); }).join(' · ') + '이(가) 명단에 들어갔는지 ' : '명단을 ') + '선수단의 명단 등록 체크를 보고 FM에서 확인해요.', RG.bad ? '선수 등록 규정 확인' : '새 영입 명단 등록 확인'); } catch (e) { }   // reg-card-v1: one quiet home line
+    try { var RG = held('reg-card') ? null : regInfo(d); if (RG && (RG.bad || ((RG.fresh.length || RG.inj.length || RG.going.length) && RG.days != null && RG.days <= 7))) add(RG.bad ? 90 : 72, RG.bad ? 'FM이 선수 등록 규정을 못 맞췄다고 해요. 선수단의 명단 등록 체크를 보고 FM 등록 화면에서 고쳐요.' : '이적창 마감 D-' + RG.days + '. ' + (RG.inj.length ? '부상 중인 ' + RG.inj.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(' · ') + '도 등록해야 돌아와서 뛸 수 있어요. ' : '') + (RG.fresh.length ? '새로 온 ' + RG.fresh.slice(0, 3).map(function (p) { return ln(p.name); }).join(' · ') + '이(가) 명단에 들어갔는지 ' : '명단을 ') + '선수단의 명단 등록 체크를 보고 FM에서 확인해요.', RG.bad ? '선수 등록 규정 확인' : '새 영입 명단 등록 확인', '', '선수단 › 등록'); } catch (e) { }   // reg-card-v1: one quiet home line
     var prs = (d.promises || []).filter(function (p) { return p.ongoing && p.daysLeft != null && p.daysLeft <= 14; }).sort(function (a, b) { return a.daysLeft - b.daysLeft; });
     if (prs.length > 1) { var p0 = prs[0], names = prs.map(function (p) { return p.target && p.target !== p.title ? ln(p.target) : ''; }).filter(Boolean).slice(0, 3);
       add(p0.daysLeft <= 7 ? 80 : 66, '기한이 다가오는 약속이 ' + prs.length + '건이에요' + (names.length ? ' (' + names.join(' · ') + ')' : '') + '. 가장 급한 건 ' + (p0.daysLeft <= 0 ? '이미 기한이 지났어요' : p0.daysLeft + '일 남았어요') + '. 지금 챙기죠.', '약속 ' + prs.length + '건 · 기한 ' + p0.daysLeft + '일.', ''); prs = []; }
@@ -1543,7 +1543,7 @@
       add(p.daysLeft <= 7 ? 80 : 66, (t ? who(t, '과', '와') + ' 한 ' : '') + '약속(' + esc(p.title || '약속') + ') 기한이 ' + (p.daysLeft <= 0 ? '지났어요' : p.daysLeft + '일 남았어요') + '. 지금 챙기죠.', '약속 기한 ' + p.daysLeft + '일.', t); });
     var maxMin = Math.max.apply(null, (d.squad || []).map(function (p) { return p.minutes || 0; }).concat([1]));
     (d.squad || []).forEach(function (p) { var m = p.contract && !p.loanedIn ? dkMonths(d, p.contract) : null; if (m == null || m < 0 || m > 6 || (p.minutes || 0) / maxMin < 0.3) return;
-      add(m <= 3 ? 74 : 44, ln(p.name) + ' 계약이 ' + (m < 1 ? '이번 달에 끝나요' : Math.round(m) + '개월 남았어요') + '. 재계약을 서두르죠.', ln(p.name) + ' 재계약.', p.name); });
+      add(m <= 3 ? 74 : 44, ln(p.name) + ' 계약이 ' + (m < 1 ? '이번 달에 끝나요' : Math.round(m) + '개월 남았어요') + '. 재계약을 서두르죠.', ln(p.name) + ' 재계약.', p.name, '선수 › 계약'); });
     var low = (d.squad || []).filter(function (p) { return moraleKind(p.morale) === 'low'; }).length;
     if (low >= 3) add(58, '사기가 낮은 선수가 ' + low + '명이에요. 팀 미팅이나 칭찬으로 분위기를 올려 보죠.', '사기 낮음 ' + low + '명. 분위기 관리.');
     (d.injuries || []).forEach(function (i) { var p = (d.squad || []).filter(function (x) { return x.name === i.player; })[0]; if (p && (p.starts >= 5 || p.apps >= 8) && i.days != null && i.days > 0 && i.days <= 7) add(36, who(i.player, '이', '가') + ' 약 ' + i.days + '일 뒤 돌아와요. 복귀 첫 경기는 교체로 쓰죠.', ln(i.player) + ' 복귀 D-' + i.days + '.', i.player); });
@@ -1551,9 +1551,10 @@
     try { u21Tip(d, add); } catch (e) { }   // u21-inv-v1
     return T.sort(function (a, b) { return b.pr - a.pr; });
   }
+  function fmGoTag(t) { return t && t.fm ? ' <small class="fmgo" title="FM에서 이 화면을 열어 처리해요">FM › ' + esc(t.fm) + '</small>' : ''; }
   function coachDayKpi(d, side) {
     var on = coachOn('app'), T = coachDayTips(d), seed = Math.floor((Date.parse(d.gameDate || '') || 0) / 864e5), lines = [];
-    T.slice(0, 2).forEach(function (t, i) { lines.push('<p' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '>' + (on ? coachWrap(t, seed + i) : t.text) + '</p>'); });
+    T.slice(0, 2).forEach(function (t, i) { lines.push('<p' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '>' + (on ? coachWrap(t, seed + i) : t.text) + fmGoTag(t) + '</p>'); });
     if (lines.length < 2) lines.unshift('<p>' + (on ? coachDayLine(d) : (function () { var g = (d.next || [])[0], dd = g && g.date && topDate(d) ? daysBetween(topDate(d), g.date) : null; return g ? '다음 경기는 ' + esc(g.opp) + (dd === 0 ? '전(오늘)' : dd > 0 ? '전(D-' + dd + ')' : '전') + '이에요.' : '잡힌 경기가 없어요.'; })()) + '</p>');
     return '<div class="kpi kpi-coach"><span>' + (on ? '🧢 오늘의 한마디 · ' + esc(coachName()) + '<u data-cochat="1" title="비서에게 직접 물어보기">💬 대화</u><u data-cosettings="1" title="사진 · 말투 · 표시 시간 · 경기 화면 위 패널">⚙ 비서 설정</u>' : '📋 오늘 챙길 일<u data-cosettings="1" title="비서 켜기 · 사진 · 말투">⚙ 비서 설정</u>') + '</span><div class="co-box kc-b">' + (on ? coachAv() : '') + '<div class="kc-t">' + lines.join('') + '</div>' + (side || '') + '</div></div>';
   }
@@ -1561,7 +1562,7 @@
   // lines take turns every 6 seconds (dots show how many; hover pauses; a click on the line shows them all).
   function coachStripHtml(d) {
     var on = coachOn('app'), T = coachDayTips(d), seed = Math.floor((Date.parse(d.gameDate || '') || 0) / 864e5), L = [];
-    T.slice(0, 6).forEach(function (t, i) { L.push({ h: on ? coachWrap(t, seed + i) : t.text, pid: t.pid }); });
+    T.slice(0, 6).forEach(function (t, i) { L.push({ h: (on ? coachWrap(t, seed + i) : t.text) + fmGoTag(t), pid: t.pid }); });
     if (!L.length) L.push({ h: state.noClub ? '지금은 맡은 클럽이 없어요. 새 일자리를 기다리는 동안 지난 기록을 둘러봐요.' : on ? coachDayLine(d) : '오늘은 특별히 챙길 일이 없어요.', pid: '' });
     state.coLines = L;
     return '<div class="co-strip' + (L.length > 1 ? ' multi' : '') + '" data-costrip="1">' + (on ? '<span class="cs-av" title="비서 설정">' + coachAv('sm') + '</span>' : '<span class="cs-ic">📋</span>')
