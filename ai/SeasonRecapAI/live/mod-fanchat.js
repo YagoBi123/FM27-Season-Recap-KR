@@ -1627,7 +1627,7 @@
     C.lastSettle = { don: got, settle: add, res: res, gl: gl };
     var fr = !!(C.econ.parts[1] && C.econ.parts[1][2] === '친선');
     try { var aT = achSt(); if (!fr) aT.match = (aT.match || 0) + 1; /* fc-friendly-v1 */ if (!fr) resSync(Y.state && Y.state.data, String(C.id || '').split('|')[0].slice(0, 10)); /* fc-runs-v1 */ if (fr) { } else if (RW(s) > 0) { aT.win = (aT.win || 0) + 1; aT.run = (aT.run || 0) + 1; if (aT.run > (aT.streak || 0)) aT.streak = aT.run; var bigS = C.econ.parts.some(function (p) { return p && (p[2] === '결승' || /챔피언스|유로파|컨퍼런스|UEFA|유럽/.test(String(p[2] || ''))); }); if (bigS) aT.final = (aT.final || 0) + 1; } else aT.run = 0; if (!fr && !s.ts) aT.cs = (aT.cs || 0) + 1; if (!fr && (s.us || 0) >= 4) aT.goals = (aT.goals || 0) + 1; } catch (e) { }
-    try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); featCheck(s); } } catch (e) { }
+    try { if (!fr) { var dU = s.us - s.ts; if (dU > 0 && (C.low || 0) <= -2) achHidden('comeback'); if (dU > 0 && C.late) achHidden('late'); if (dU > 0 && C.redU) achHidden('ten'); if (dU >= 5) achHidden('thrash'); if (!dU && s.us >= 3) achHidden('crazy'); if (!dU && !s.us && (s.min || 0) >= 85) achHidden('nil'); fhSave(s, featCheck(s)); } } catch (e) { }
     try { predSettle(s); } catch (e) { }
     try { if (!fr) lvSettled(s, { home: C.home, late: !!C.late, low: C.low || 0 }); } catch (e) { }   // shoplv: 스킨 미션 (lv-lazy-v2: loads the module first when it is not there yet)
     try { var chd = chSettle(s, fr, xr, b6); sh.last.chd = chd; sh.last.chn = FC.ch.subs; if (chd) sys('mod', (chd > 0 ? '📈 구독자 +' : '📉 구독자 ') + chd.toLocaleString('ko-KR') + ' · 지금 ' + FC.ch.subs.toLocaleString('ko-KR') + '명', {}, 9600); } catch (e) { }
@@ -2149,24 +2149,24 @@
   ACH_X.forEach(function (h) { h[4] = XG[h[5]][1]; });
   var FEAT_UP = { poker: 'hat', five: 'poker', dhat: 'five', ast4: 'ast3', hatast: 'hat', run15: 'run8', both90: 'eq90', come3: 'comeht', giant: 'top', ogboth: 'og', gk3: 'gk2', gk5: 'gk3', b6all: 'b6half', b6dbl3: 'b6dbl', b6dblall: 'b6dbl3' };   // a bigger feat replaces the smaller one in the same match
   function featCheck(s) {
-    var d = Y.state && Y.state.data; if (!d || !s) return; var mh = !!s.mh, got = {}, hit = function (k) { got[k] = 1; };
+    var d = Y.state && Y.state.data; if (!d || !s) return; var mh = !!s.mh, got = {}, who = {}, hit = function (k, w) { got[k] = 1; if (w && !who[k]) who[k] = w; };   // fh-card-v1: who did it
     var S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = (S && S.live && S.live.ev || []).slice();
     var G = ev.filter(function (e) { return e.k === 'goal' && e.t != null; }).sort(function (a, b) { return a.t - b.t; });
     var men = s.men || [], sq = d.squad || [], sqOf = function (n) { return sq.filter(function (p) { return p.name === n; })[0] || {}; }, ourN = {}; men.forEach(function (p) { ourN[p.name] = 1; });
     var ours = G.filter(function (e) { return !!e.home === mh; }), theirs = G.filter(function (e) { return !!e.home !== mh; });
     var dU = s.us - s.ts, win = dU > 0, loss = dU < 0;
-    men.forEach(function (p) { var g = p.goals || 0, a = p.assists || 0, q = sqOf(p.name), pos = String(q.pos || p.pos || ''), age = +q.age || 0;
-      if (g >= 3) hit('hat'); if (g >= 4) hit('poker'); if (g >= 5) hit('five'); if (g >= 6) hit('dhat');
-      if (a >= 3) hit('ast3'); if (a >= 4) hit('ast4'); if (g >= 3 && a >= 3) hit('hatast');
-      if (g >= 3 && p.on != null && p.on > 0) hit('subhat'); if (g >= 1 && (/^GK/.test(pos) || q.keeper)) hit('gk');
-      if (g >= 2 && /^(CB|DC|D\(C\))/.test(pos)) hit('cb2'); if (g >= 3 && age && age <= 19) hit('teen'); if (g >= 2 && age >= 35) hit('vet');
-      if (p.rating != null && +p.rating >= 10) hit('perf10'); });
+    men.forEach(function (p) { var g = p.goals || 0, a = p.assists || 0, q = sqOf(p.name), pos = String(q.pos || p.pos || ''), age = +q.age || 0, w = p.name;
+      if (g >= 3) hit('hat', w); if (g >= 4) hit('poker', w); if (g >= 5) hit('five', w); if (g >= 6) hit('dhat', w);
+      if (a >= 3) hit('ast3', w); if (a >= 4) hit('ast4', w); if (g >= 3 && a >= 3) hit('hatast', w);
+      if (g >= 3 && p.on != null && p.on > 0) hit('subhat', w); if (g >= 1 && (/^GK/.test(pos) || q.keeper)) hit('gk', w);
+      if (g >= 2 && /^(CB|DC|D\(C\))/.test(pos)) hit('cb2', w); if (g >= 3 && age && age <= 19) hit('teen', w); if (g >= 2 && age >= 35) hit('vet', w);
+      if (p.rating != null && +p.rating >= 10) hit('perf10', w); });
     var by = {}; ours.forEach(function (e) { if (e.og || !e.who) return; (by[e.who] = by[e.who] || []).push(e); });
-    Object.keys(by).forEach(function (n) { var L = by[n]; for (var i = 0; i + 2 < L.length; i++) if (L[i + 2].t - L[i].t <= 15) hit('flash');
-      if (L.filter(function (e) { return e.pen; }).length >= 3) hit('pen3');
-      var pr = {}; L.forEach(function (e) { if (e.ast) { pr[e.ast] = (pr[e.ast] || 0) + 1; if (pr[e.ast] >= 3) hit('duo'); } }); });
+    Object.keys(by).forEach(function (n) { var L = by[n]; for (var i = 0; i + 2 < L.length; i++) if (L[i + 2].t - L[i].t <= 15) hit('flash', n);
+      if (L.filter(function (e) { return e.pen; }).length >= 3) hit('pen3', n);
+      var pr = {}; L.forEach(function (e) { if (e.ast) { pr[e.ast] = (pr[e.ast] || 0) + 1; if (pr[e.ast] >= 3) hit('duo', n); } }); });
     if (Object.keys(by).length >= 5) hit('scorers5');
-    for (var i = 0; i + 2 < G.length; i++) { var a3 = G.slice(i, i + 3); if (a3.every(function (e) { return !!e.home === mh && !e.og && e.who && e.who === a3[0].who; }) && (a3[2].t <= 45 || a3[0].t > 45)) hit('classic'); }
+    for (var i = 0; i + 2 < G.length; i++) { var a3 = G.slice(i, i + 3); if (a3.every(function (e) { return !!e.home === mh && !e.og && e.who && e.who === a3[0].who; }) && (a3[2].t <= 45 || a3[0].t > 45)) hit('classic', a3[0].who); }
     for (var j = 0; j + 1 < ours.length; j++) if (ours[j + 1].t - ours[j].t <= 5) hit('two5');
     if (ours.some(function (e) { return e.t <= 1; })) hit('kick1');
     // the score as it went
@@ -2196,8 +2196,14 @@
     if ((ss.remaining === 0 || (ss.size && ss.played >= (ss.size - 1) * 2)) && ss.played >= 20 && !ss.lost) hit('invin');
     Object.keys(FEAT_UP).forEach(function (k) { if (got[k]) delete got[FEAT_UP[k]]; }); if (got.dhat || got.five || got.poker) delete got.hat; if (got.hatast) delete got.ast3; if (got.both90) delete got.eq90;
     var gr = function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; return h ? h[5] || 0.5 : 0; }, ks = Object.keys(got).sort(function (a, b) { return gr(b) - gr(a); }); ks.slice(0, 4).forEach(function (k, i) { setTimeout(function () { achHidden(k); }, 14000 + i * 7500); });
-    return ks;
+    ks.who = who; return ks;
   }
+  // fh-card-v1 (jacob 12-11 트리니티 pick ①): the top 경기 도전 of 영웅 grade or above (not the season-long ones) is written down here;
+  // app.js cardsTick turns it into one '⚔️ 그날의 주역' card for the man who did it (team feats: our best-rated player). No coins.
+  function fhSave(s, ks) { try { var d = Y.state && Y.state.data; if (!d || !s || !ks || !ks.length || noPay()) return; var best = null;
+    ks.forEach(function (k) { var h = ACH_X.filter(function (x) { return x[0] === k; })[0]; if (!h || (h[5] || 0) < 2 || h[6]) return; if (!best || h[5] > best[5]) best = h; }); if (!best) return;
+    var key = 'yagobi.feathero.' + (d.career || d.club || ''), L = Y.loadJson(key, []), gd = String((C && C.id) || '').split('|')[0].slice(0, 10), id = gd + '|' + best[0]; if (!Array.isArray(L)) L = []; if (!gd || L.some(function (r) { return r && r.id === id; })) return;
+    L.unshift({ id: id, gd: gd, sc: s.us + '-' + s.ts, opp: (C && C.ctx && C.ctx.os) || '', k: best[0], ico: best[1], nm: best[2], gr: best[5], who: (ks.who || {})[best[0]] || '', club: d.club || '' }); if (L.length > 30) L.length = 30; Y.saveJson(key, L); } catch (e) { } }
   function achHidden(k) {
     if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach; A.hid = A.hid || {}; A.hcnt = A.hcnt || {}; A.hsea = A.hsea || {}; var h = ACH_H.concat(ACH_X).filter(function (x) { return x[0] === k; })[0], isX = ACH_X.indexOf(h) >= 0; if (!h) return;
@@ -2364,7 +2370,7 @@
   function titleList() { var g = shCat('title'); if (!g) return []; var s = shop() || {}, eq = (s.eq || {}).title || 'base';
     return g.items.filter(function (it) { return shOwn('title', it[0]) || !(/^dx_/.test(it[0]) && RETIRE[it[0].slice(3)]) && (TITLE_REQ[it[0]] || it[4]); }).map(function (it) { var id = it[0], R = TITLE_REQ[id], v = 0, own = shOwn('title', id); try { v = R ? +R[0]() || 0 : 0; } catch (e) { }
       return { id: id, icon: it[3], name: it[1], own: own, on: eq === id, need: R ? R[2] : it[4] ? shReqTxt(it[4]) : '', v: v, goal: R ? R[1] : 0, pct: R ? Math.min(100, Math.round(v / R[1] * 100)) : own ? 100 : 0, at: ((s.ach || {}).tu || {})[id] || 0 }; }); }
-  function titleTick() { var s = shop(); if (!s || IS_OV) return; achSt(); var A = s.ach, n = 0; A.tu = A.tu || {};
+  function titleTick() { var s = shop(); if (!s || IS_OV) return; wtMirror(); achSt(); var A = s.ach, n = 0; A.tu = A.tu || {};
     Object.keys(TITLE_REQ).forEach(function (id) { if (shOwn('title', id)) return; var R = TITLE_REQ[id], v = 0; try { v = +R[0]() || 0; } catch (e) { } if (v < R[1]) return;
       s.own['title.' + id] = 1; A.tu[id] = Date.now(); n++; var it = shItem('title', id);
       if (A.tinit) try { if (Y.onNote) Y.onNote('🎖', '감독 칭호 열림 · ' + (it ? it[3] + ' ' + it[1] : id), R[2] + ' 달성 · 기록실 › 업적 › 🎖 칭호에서 달 수 있어요'); } catch (e) { } });
@@ -3235,7 +3241,10 @@
   Y.shop.achPage = function () { if (!fcEnsure()) return '<p class="empty">Y코인 업적을 읽는 중이에요.</p>'; try { fcV520(); achCheck(); } catch (e) { } return achHtml(); };
   Y.shop.stamps = function (sea) { try { var s = fcEnsure() && shop(), H = s && s.ach && s.ach.hm; return H ? (H[String(sea || '').slice(0, 9)] || []).slice() : []; } catch (e) { return []; } };   // album-v2
   Y.shop.titles = function () { try { if (!fcEnsure()) return []; titleTick(); return titleList(); } catch (e) { return []; } };   // title-ach-v1
-  Y.shop.wearTitle = function (id) { var s = fcEnsure() && shop(); if (!s || !shItem('title', id) || !shOwn('title', id)) return false; s.eq = s.eq || {}; s.eq.title = id; s.rev = Date.now(); fcSave(true); try { shApply(); } catch (e) { } return true; };
+  Y.shop.wearTitle = function (id) { var s = fcEnsure() && shop(); if (!s || !shItem('title', id) || !shOwn('title', id)) return false; s.eq = s.eq || {}; s.eq.title = id; s.rev = Date.now(); fcSave(true); try { shApply(); } catch (e) { } wtMirror(); return true; };
+  // dk-ttl-v1 (트리니티 pick ②): the worn 칭호 mirrored per career, so the 시즌 덱's 12번째 칸 reads it without loading this module
+  function wtMirror() { try { var d = Y.state && Y.state.data, s = shop(); if (!d || !s || IS_OV) return; var id = (s.eq || {}).title || 'base', it = shItem('title', id), k = 'yagobi.wtitle.' + (d.career || d.club || ''), o = Y.loadJson(k, null) || {};
+    if (o.id === id && o.name === (it ? it[1] : '')) return; Y.saveJson(k, { id: id, name: it ? it[1] : '', icon: it ? it[3] : '' }); } catch (e) { } }
   Y.shop.achFresh = function () { try { var s = fcEnsure() && shop(); return s && s.ach ? s.ach.fresh || 0 : 0; } catch (e) { return 0; } };
   Y.shop.nextAch = function () { if (!fcEnsure()) return null; var best = null;
     ACH.forEach(function (a) { if (ACH_CUT[a[0]] || QUIET && QX[a[0]]) return; var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);

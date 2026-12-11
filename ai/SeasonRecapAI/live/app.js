@@ -10689,6 +10689,7 @@
     rout: { ko: '대승의 주역', g: '경기', rar: 3, icon: '💥', boost: 2, how: '4골 차 이상 대승에서 팀 최고 평점' },
     hat: { ko: '해트트릭', g: '경기', rar: 4, icon: '🎩', boost: 5, how: '한 경기 3골' },
     poker: { ko: '포트트릭', g: '경기', rar: 5, icon: '🃏', boost: 7, how: '한 경기 4골 이상', hidden: true },
+    feathero: { ko: '그날의 주역', g: '경기', rar: 5, icon: '⚔️', boost: 4, how: '영웅 등급 이상 ⚔️ 경기 도전을 깬 경기의 주역 (그 기록을 낸 선수, 팀 기록이면 그 경기 최고 평점) · 신화 등급이면 샤이니' },   // fh-card-v1
     giant: { ko: '거인 사냥 모먼트', g: '경기', rar: 4, icon: '⚡', boost: 4, how: '순위가 8계단 이상 높은 팀을 이긴 경기에서 골' },
     derby: { ko: '더비 영웅', g: '경기', rar: 4, icon: '🔥', boost: 4, how: '라이벌전 승리에서 골' },
     shame: { ko: '흑역사', g: '경기', rar: 2, icon: '🫣', boost: -3, how: '패배한 경기에서 평점 5.8 이하… 앨범엔 남아요 ㅋㅋ', hidden: true },
@@ -11402,6 +11403,16 @@
         }
       }
     } catch (e) { diagNote('cards21 ' + e); }
+    // fh-card-v1 (jacob 12-11 트리니티 pick ①): 그날의 주역 — mod-fanchat writes the match's top 영웅+ 경기 도전 to yagobi.feathero.<career>;
+    // the card goes to the man who did it, or our best-rated player for a team feat. Once per feat, player and season; record-based, no coins.
+    try { if (!first) { var FH = loadJson(careerKey(d, 'feathero'), []); if (Array.isArray(FH)) FH.forEach(function (r) {
+      if (!r || !r.id || r.club !== club || S.seen['fhr|' + r.id]) return;
+      var gm = games.filter(function (g0) { return !g0.multi && String(g0.date || '').slice(0, 10) === r.gd && (g0.gf + '-' + g0.ga) === r.sc; })[0]; if (!gm) return;
+      S.seen['fhr|' + r.id] = 1; if (d.clubJoined && r.gd < d.clubJoined) return;
+      var ok = (gm.ps || []).filter(function (x) { return by[x.n]; }), wn = r.who ? cleanName(r.who) : '', x = wn ? ok.filter(function (y) { return y.n === wn; })[0] : null;
+      if (!x) x = ok.filter(function (y) { return y.r && y.m > 0; }).sort(function (a, b) { return b.r - a.r || (b.g || 0) - (a.g || 0) || (b.a || 0) - (a.a || 0); })[0]; if (!x) return;
+      var vs = (gm.home ? '홈 ' : '원정 ') + gm.opp + ' ' + gm.gf + '-' + gm.ga;
+      add(cardGive(d, S, by[x.n], 'feathero', 'fh|' + pre + r.k + '|' + x.n, (r.ico || '⚔️') + ' ' + (r.nm || '경기 도전') + ' · ' + vs + (x.r ? ' · 평점 ' + num(x.r, 1) : ''), r.gr >= 4 ? { shiny: 1 } : null)); }); } } catch (eFh) { diagNote('feathero ' + eFh); }
     // Future stars grow: 🌱 → 🌿 → 🌳
     var grown = [];
     S.list.forEach(function (c) {
@@ -12093,6 +12104,16 @@
     ['wall', '🧱', '철벽 라인', 2, '수비 자리에 ★3 이상 카드 3장'], ['young', '🌱', '젊은 피', 2, '21세 이하 선수 카드 3장'], ['inform', '🖤', '인폼 트리오', 1, '인폼 카드 3장'],
     ['fit', '🎯', '제 자리', 1, '11명 모두 자기 포지션'], ['vet', '🧓', '베테랑 리더', 1, '31세 이상 선수의 ★3 이상 카드 1장'], ['front', '⚔️', '골든 프런트', 2, '공격 자리가 모두 ★4 이상'],
     ['home', '🏠', '우리 유스', 1, '유스·유망주 카드 3장'], ['special', '✨', '올 스페셜', 1, '기본 카드 없이 11장'], ['rare', '💎', '보물 창고', 2, '★5 이상 카드 2장'], ['captain', '©️', '주장 완장', 1, '캡틴 카드 1장'], ['duo', '🤝', '환상의 듀오', 2, '듀오 카드의 두 선수가 함께']];
+  // dk-ttl-v1 (jacob 12-11 트리니티 pick ②): the 12번째 칸 — the worn 🎖 감독 칭호 opens one more synergy, same size as the others.
+  var DECK_TTL = { youth: 'youth', wall: 'wall', escape: 'wall', giant: 'under', tactic: 'win', iron: 'win', magic: 'win', king: 'win', legend: 'win', goat: 'win', final: 'win', euro: 'win', promo: 'win' };
+  var DECK_TTS = { youth: ['🌱', '유스 프로젝트', 2, '21세 이하 · 유스 카드 4장'], wall: ['🧱', '철벽의 지휘자', 2, '골키퍼 · 수비 자리 카드 모두 ★3 이상'], win: ['👑', '위닝 멘탈리티', 2, '★4 이상 카드 4장'],
+    under: ['⚔️', '언더독의 반란', 2, '큰 순간 카드 (그날의 주역 · 거인 사냥 · 더비 영웅 · 리벤지) 2장'], arc: ['📖', '구단 아카이브', 1, '덱 안 카드 종류 8가지 이상'] };
+  function deckTitle(d) {
+    var o = loadJson(careerKey(d, 'wtitle'), null);
+    if (!o) try { var Sh = window.YG && window.YG.shop, T = Sh && Sh.titles ? Sh.titles() : [], on = T.filter(function (x) { return x.on; })[0]; if (on) o = { id: on.id, name: on.name, icon: on.icon }; } catch (e) { }
+    if (!o || !o.id || o.id === 'base') return null;
+    var ph = DECK_TTL[o.id] || 'arc'; return { id: o.id, name: o.name || '', icon: o.icon || '🎖', ph: ph, s: DECK_TTS[ph] };
+  }
   function deckBuild(d, CS) {
     CS = CS || cardsAll(d);
     var D = deckAll(d), mine = (D.decks[deckId(d)] || {}).picks || {}, slots = [];
@@ -12134,6 +12155,11 @@
       home: [cnt(function (sl) { return /^(academy|future|teen|wonderkid)$/.test(sl.c.t); }), 3], special: [cnt(function (sl) { return sl.c.t !== 'base'; }), slots.length || 11], rare: [cnt(function (sl) { return rar(sl.c) >= 5; }), 2], captain: [cnt(function (sl) { return sl.c.t === 'captain'; }), 1],
       duo: [(function () { var inDeck = {}; filled.forEach(function (sl) { inDeck[sl.c.n] = 1; }); var both = pool.some(function (c) { return c.t === 'duo' && c.duo && inDeck[c.n] && inDeck[c.duo]; }); if (both) return 2; return pool.some(function (c) { return c.t === 'duo' && inDeck[c.n]; }) ? 1 : 0; })(), 2] };
     var syn = DECK_SYN.map(function (y) { var h = have[y[0]] || [0, 1]; return { id: y[0], icon: y[1], name: y[2], pts: y[3], how: y[4], have: h[0], need: h[1], on: h[1] > 0 && h[0] >= h[1] }; });
+    var TT = null; try { TT = deckTitle(d); } catch (e) { TT = null; }
+    if (TT) { var dl = slots.filter(function (sl) { return grpOf(sl) === 'D' || isKeep(sl); }), BIG = { feathero: 1, giant: 1, derby: 1, revenge: 1 }, kinds = {}; filled.forEach(function (sl) { kinds[sl.c.t] = 1; });
+      var th = { youth: [cnt(function (sl) { return (age[sl.c.n] && age[sl.c.n] <= 21) || /^(academy|future|teen|wonderkid)$/.test(sl.c.t); }), 4], wall: [dl.filter(function (sl) { return sl.c && rar(sl.c) >= 3; }).length, dl.length || 5],
+        win: [cnt(function (sl) { return rar(sl.c) >= 4; }), 4], under: [cnt(function (sl) { return !!BIG[sl.c.t]; }), 2], arc: [Object.keys(kinds).length, 8] }[TT.ph];
+      syn.push({ id: 'ttl', icon: TT.s[0], name: TT.s[1], pts: TT.s[2], how: '🎖 ' + TT.name + ' · ' + TT.s[3], have: th[0], need: th[1], on: th[1] > 0 && th[0] >= th[1], ttl: TT }); }
     var bonus = syn.reduce(function (t, y) { return t + (y.on ? y.pts : 0); }, 0), score = ovr + bonus;
     var grade = score >= 88 ? 'S' : score >= 80 ? 'A' : score >= 72 ? 'B' : score >= 64 ? 'C' : 'D', nextAt = { D: 64, C: 72, B: 80, A: 88 }[grade];
     // Cards left out that would lift a spot.
@@ -12219,7 +12245,9 @@
       side += '<div class="card dk-syn2"><h3>시너지<small>발동 ' + synOn.length + '개 · +' + B.bonus + '점' + (near3.length ? ' · 가까운 ' + near3.length + '개 채우면 +' + gain3 + '점' + (B.nextAt && B.score + gain3 >= B.nextAt ? ' → 다음 등급!' : '') : '') + '</small></h3>'
         + (synOff.length ? '<div class="ds-list">' + synOff.map(function (y, i) { var left = y.need - Math.min(y.have, y.need), pc = Math.round(Math.min(y.have, y.need) * 100 / y.need); return '<div class="ds-r' + (i < 3 ? ' near' : '') + '" title="' + esc(y.how) + '"><i>' + y.icon + '</i><span><b>' + esc(y.name) + '</b><small>' + esc(y.how) + '</small></span><span class="ds-bar"><u style="width:' + pc + '%"></u></span><em>' + (left === 1 ? '1장만 더' : left + '장 더') + '</em><strong>+' + y.pts + '</strong></div>'; }).join('') + '</div>' : '<p class="empty">모든 시너지가 발동 중이에요 🎉</p>')
         + (synOn.length ? '<details class="ds-on"><summary>✅ 발동 중 ' + synOn.length + '개 ' + synOn.map(function (y) { return '<span>' + y.icon + ' ' + esc(y.name) + ' +' + y.pts + '</span>'; }).join('') + '</summary>' + synOn.map(function (y) { return '<p>' + y.icon + ' <b>' + esc(y.name) + ' +' + y.pts + '</b> — ' + esc(y.how) + '</p>'; }).join('') + '</details>' : '')
-        + (B.empty ? '<p class="rvx-note">빈 자리 ' + B.empty + '곳을 채우면 팀 OVR이 올라요.</p>' : '') + '</div>';
+        + (B.empty ? '<p class="rvx-note">빈 자리 ' + B.empty + '곳을 채우면 팀 OVR이 올라요.</p>' : '')
+        + (function () { var t = B.syn.filter(function (y) { return y.id === 'ttl'; })[0]; return '<p class="dk-ttl"><i>🎖</i><span><b>12번째 칸 · 감독 칭호</b><small>' + (t ? esc(t.ttl.icon + ' ' + t.ttl.name) + ' → ' + t.icon + ' ' + esc(t.name) + ' +' + t.pts + (t.on ? ' 발동 중' : ' · ' + (t.need - Math.min(t.have, t.need)) + '장 더') : '칭호를 달면 시너지가 하나 더 열려요') + '</small></span><button type="button" class="linkbtn" data-go="ach@ttl">' + (t ? '칭호 바꾸기' : '칭호 고르기') + ' →</button></p>'; })()
+        + '</div>';
       if (B.tips.length) side += '<div class="card"><h3>바꿀 만한 카드<small>넣으면 그 자리 숫자가 올라요</small></h3><div class="dk-tips">' + B.tips.map(function (t) { var x = ''; try { x = cardHtml(t.c, CS, { small: true }).replace(/ data-ycard="[^"]*"/, ''); } catch (er) { x = ''; } return '<button type="button" class="dk-opt" data-dkset="' + t.sl.id + '" data-k="' + esc(t.c.k) + '">' + x + '<em>' + esc(posName(t.sl.pos) || '') + ' 자리 +' + t.gain + '</em></button>'; }).join('') + '</div></div>';
       html += '<div class="rvx-grid g2 dk-grid"><div class="rvx-col"><div class="card"><h3>내 덱' + (d.formation ? ' · ' + esc(formLabel(d.formation, d.lineup)) : '') + '<small>자리를 누르면 카드를 바꿀 수 있어요' + (B.manual ? ' · <button type="button" class="linkbtn" data-dkreset="1">전부 자동으로</button>' : '') + '</small></h3>' + deckPitchHtml(B, CS, pick) + '</div></div><div class="rvx-col">' + side + '</div></div>';
     }
