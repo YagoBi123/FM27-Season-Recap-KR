@@ -429,7 +429,7 @@ namespace SeasonReview
                 {
                     bool was = DateHeld();
                     if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateGame = game.Value.Date; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
-                    else if (gap <= 2) _dateBad = 0;
+                    else _dateBad = 0;   // date-save-v1: any check within 2 weeks lifts it (a 3–14 day gap used to keep an old hold forever)
                     bool now = DateHeld();
                     if (was != now)
                     {
