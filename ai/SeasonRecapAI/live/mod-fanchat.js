@@ -2235,7 +2235,7 @@
       if (c === 'ovtop') return W('<span class="gs gt gbc"><span class="gt-tab"><s>TABLE</s><b>순위</b></span><span class="gt-mid"><span class="gt-k">리그 투</span><span class="gt-v">4위 ▲2</span></span></span>');
       if (c === 'ovgoal') return W('<span class="gs gl tc" style="--gc:#7a1f2b"><span class="min">34\'</span><span class="tx">⚽ 스완 · 브래드포드 1–0</span></span>');
       if (c === 'ovpred') return W('<span class="fc-pred"><span class="fp-hd"><b>🎯 승부 예측</b><small>10분까지</small></span><span class="fp-opts"><span class="fp-o on"><b>BFD 승</b><em>×1.80</em></span><span class="fp-o"><b>무</b><em>×3.40</em></span><span class="fp-o"><b>PET 승</b><em>×4.10</em></span></span></span>');
-      if (c === 'ovbadge') return W('<span class="pl-tbl"><span class="tr"><span class="pl-nm">1 bfd_1903</span><span class="pl-pts">41</span></span><span class="tr pl-me"><span class="pl-nm">2 감독님</span><span class="pl-pts">38</span></span></span>');
+      if (c === 'ovbadge') return W('<span class="fpl-tbl"><span class="tr"><span class="fpl-nm">1 bfd_1903</span><span class="fpl-pts">41</span></span><span class="tr fpl-me"><span class="fpl-nm">2 감독님</span><span class="fpl-pts">38</span></span></span>');
       if (c === 'cback') return W('<span class="yflip-back">YAGOBI</span>');
       if (c === 'cpack') return W('<span class="packpop"><span class="pack-box"><span class="cb-kicker">🎴 새 카드 팩 · 3장</span></span></span>');
       if (c === 'nplate') return id === 'base' ? '<span class="sh-big">🏷</span>' : W('<span class="ynp-plate"><b>브래드포드 감독</b><small>2번째 시즌</small></span>');

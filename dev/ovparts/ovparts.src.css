@@ -29,8 +29,8 @@
 .ovpv .fp-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 .ovpv .fp-o{display:flex;flex-direction:column;align-items:center;border-radius:5px;border:1px solid rgba(255,255,255,.12);padding:0;font-size:7.5px!important;background:rgba(10,14,22,.5)}
 .ovpv .fp-o em{font-style:normal;font-weight:900;font-size:9.5px!important;color:#ffd76a}.ovpv .fp-o.on{border-color:#f0b429;background:rgba(240,180,41,.14)}
-.ovpv .pl-tbl{display:block;width:150px;border-radius:6px;background:rgba(13,17,23,.88);color:#e6edf3;padding:3px 6px;text-align:left}
-.ovpv .pl-tbl .tr{display:flex;gap:5px;padding:2px 2px}.ovpv .pl-tbl .pl-pts{margin-left:auto;font-weight:800}.ovpv .pl-tbl .pl-me{background:rgba(242,182,50,.13);border-radius:3px}
+.ovpv .fpl-tbl{display:block;width:150px;border-radius:6px;background:rgba(13,17,23,.88);color:#e6edf3;padding:3px 6px;text-align:left}
+.ovpv .fpl-tbl .tr{display:flex;gap:5px;padding:2px 2px}.ovpv .fpl-tbl .fpl-pts{margin-left:auto;font-weight:800}.ovpv .fpl-tbl .fpl-me{background:rgba(242,182,50,.13);border-radius:3px}
 
 /* ── 💬 채팅 창 틀 (ovchat) · overlay fan chat box ── */
 @P(ovchat-glass) .ov-fan{background:rgba(13,17,23,.55);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -133,11 +133,11 @@ html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovg
 @P(ovpred-vip) .fc-pred:not(.off) .fp-o small,@P(ovpred-vip) .fc-pred:not(.off) .fp-hd small{color:#c9a85a}
 @P(ovpred-vip) .fc-pred:not(.off) .fp-o.on{border-color:#d4af37;background:rgba(212,175,55,.18)}
 
-/* ── 🏅 예측 리그 배지 (ovbadge) · next to my name in the 팬 예측 리그 table (tr.pl-me) ── */
-@P(ovbadge-tag) .pl-me .pl-nm:after{content:'예측러';display:inline-block;margin-left:5px;font-size:.75em;font-weight:900;padding:0 4px;border-radius:3px;background:#334155;color:#e2e8f0;vertical-align:1px}
-@P(ovbadge-shield) .pl-me .pl-nm:after{content:'★';display:inline-grid;place-items:center;margin-left:5px;width:14px;height:16px;font-size:.7em;background:#1e3a8a;color:#fde68a;clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);vertical-align:-2px}
-@P(ovbadge-medal) .pl-me .pl-nm:after{content:'◎';display:inline-grid;place-items:center;margin-left:5px;width:15px;height:15px;border-radius:50%;font-size:.7em;background:radial-gradient(#f8fafc,#cbd5e1);color:#334155;box-shadow:inset 0 0 0 2px #94a3b8;vertical-align:-2px}
-@P(ovbadge-crown) .pl-me .pl-nm:after{content:'♛ 예언자';display:inline-block;margin-left:5px;font-size:.72em;font-weight:900;padding:0 5px;border-radius:3px;background:linear-gradient(135deg,#f5d27a,#b8860b);color:#1a1408;box-shadow:0 0 0 1px #8a6a1f;vertical-align:1px}
+/* ── 🏅 예측 리그 배지 (ovbadge) · next to my name in the 팬 예측 리그 table (tr.fpl-me) ── */
+@P(ovbadge-tag) .fpl-me .fpl-nm:after{content:'예측러';display:inline-block;margin-left:5px;font-size:.75em;font-weight:900;padding:0 4px;border-radius:3px;background:#334155;color:#e2e8f0;vertical-align:1px}
+@P(ovbadge-shield) .fpl-me .fpl-nm:after{content:'★';display:inline-grid;place-items:center;margin-left:5px;width:14px;height:16px;font-size:.7em;background:#1e3a8a;color:#fde68a;clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);vertical-align:-2px}
+@P(ovbadge-medal) .fpl-me .fpl-nm:after{content:'◎';display:inline-grid;place-items:center;margin-left:5px;width:15px;height:15px;border-radius:50%;font-size:.7em;background:radial-gradient(#f8fafc,#cbd5e1);color:#334155;box-shadow:inset 0 0 0 2px #94a3b8;vertical-align:-2px}
+@P(ovbadge-crown) .fpl-me .fpl-nm:after{content:'♛ 예언자';display:inline-block;margin-left:5px;font-size:.72em;font-weight:900;padding:0 5px;border-radius:3px;background:linear-gradient(135deg,#f5d27a,#b8860b);color:#1a1408;box-shadow:0 0 0 1px #8a6a1f;vertical-align:1px}
 
 /* ── 🎴 카드 뒷면 (cback) · the back of an unopened card in a pack + the 🔁 back panel of a card ── */
 @P(cback-wine) .yflip-back{background:repeating-linear-gradient(45deg,#7a1f2b 0 9px,#8f2734 9px 18px)!important;box-shadow:inset 0 0 0 4px #f2b632,inset 0 0 0 6px #7a1f2b!important;color:#f2b632!important}
