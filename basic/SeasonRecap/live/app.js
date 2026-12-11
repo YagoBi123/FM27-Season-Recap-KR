@@ -9301,9 +9301,13 @@
     if (!v6On() || !aiOn(d)) return [];
     var out = [], a = d.ai || {}, last = (d.recent || [])[0], next = (d.next || [])[0];
     var lm = aiFor(d, 'last'), nm = aiFor(d, 'next');
+    // ai-paper-v2 (PC 12-11: '쓰는 중' stayed forever): the AI's own column for this edition stands in for the match report, and
+    //   '쓰는 중' shows only while the AI really is writing
+    if (!lm) { try { var pp = YG.mods.ai && YG.mods.ai.paperPiece && YG.mods.ai.paperPiece(d); if (pp && last && pp.about === last.opp && d.seasonComplete) lm = pp; } catch (e) { } }
+    var stA = aiState.status || {}, busyA = stA.state === 'running' || stA.state === 'queued' || /^piece:paper\./.test(stA.asking || '');
     // ai-empty-v1 (jacob 12-11 '?' — the page held only the masthead and a 응원가): AI's pieces were about an older match, so both were
     //   dropped. Now the page says the new article is on its way and still shows the last one it has, named as 지난 기사
-    var wait = !lm && !nm ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ↻ 다시를 눌러 주세요.</p></div>'
+    var wait = !lm && !nm && busyA ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ↻ 다시를 눌러 주세요.</p></div>'
       + (a.lastMatch && a.lastMatch.text ? aiPieceHtml(a.lastMatch, '🗂️ 지난 기사') : '') : '';
     if (lm || nm || a.chant) out.push({ tab: 'AI 경기 기사', html: (mast || '') + '<div class="pp-ai">' + wait + aiPieceHtml(lm, '📰 경기 기사') + aiPieceHtml(nm, '🔭 다음 경기 프리뷰') + (a.chant ? '<div class="ai-chant"><span>🎶 응원가</span><p>' + esc(a.chant).replace(/\n/g, '<br>') + '</p></div>' : '') + '</div>' });
     var c = safeCard(function () { return aiColumnCard(d); }); if (c) out.push({ tab: 'AI 칼럼', html: (mast || '') + '<div class="pp-ai">' + c + '</div>' });
@@ -15172,7 +15176,8 @@
     var line = busy ? '✍️ ' + esc(s.engine || 'AI') + '가 쓰는 중… ' + (s.seconds ? s.seconds + '초' : '') + ' <span class="ai-dots"><i></i><i></i><i></i></span>'
       : s.state === 'error' ? '⚠️ ' + esc(s.error || '실패했어요')
       : d.ai.writtenAt ? '마지막 글: ' + esc(d.ai.writtenAt) + (d.ai.engine ? ' · ' + esc(d.ai.engine) : '')
-      : s.ready === false ? '연결된 AI가 없어요. ⚙️ AI 고르기에서 쓰는 AI를 골라 주세요.' : '아직 AI가 쓴 글이 없어요.';
+      : s.ready === false ? '연결된 AI가 없어요. ⚙️ AI 고르기에서 쓰는 AI를 골라 주세요.'
+      : (function () { try { return YG.mods.ai && YG.mods.ai.paperPiece && YG.mods.ai.paperPiece(d); } catch (e) { return null; } })() ? '마지막 글: 이번 호 신문 칼럼 (5면)' : '아직 AI가 쓴 글이 없어요.';   // ai-paper-v2
     return '<div class="card aibox slim" id="aiBox" title="신문 1면 · 팬 반응 · 기자회견 · 칼럼 · 상대 팬 반응 · 다큐 · 경기 기사 · 다음 경기 프리뷰 · 영입 한 줄 평 · 응원가를 내 AI가 써요. 내가 고른 AI(구독 로그인 · API 키 · 내 PC의 AI)로만 써요."><div class="ai-head"><span class="ai-badge">AI</span><div><b>AI 기자실</b><span>' + line + '</span></div>'
       + '<button type="button" class="ghost ai-pick' + (s.ready === false ? ' warn' : '') + '" data-aisetup title="Claude · ChatGPT · Gemini · Grok · DeepSeek · OpenRouter · Ollama · LM Studio 중 내가 쓰는 AI 고르기">⚙️ AI 고르기' + (s.engine && s.ready !== false ? ' <small>' + esc(s.engine) + '</small>' : '') + '</button>'
       + '<button type="button" class="ghost ai-help' + (s.state === 'error' || s.ready === false || s.askError ? ' warn' : '') + '" data-aihelp title="로그인 실패 · 도구를 못 찾음 · 사용량 한도 같은 문제를 스스로 풀어 보는 방법">🛠️ 문제 해결</button>' + '<button type="button" class="primary" data-ai="write"' + (busy ? ' disabled' : '') + '>' + (busy ? '쓰는 중…' : '✍️ 지금 쓰기') + '</button></div>'
@@ -25326,10 +25331,15 @@
     var sd = 0, sk = (d.gameDate || '') + (d.club || ''); for (var q = 0; q < sk.length; q++) sd = (sd * 31 + sk.charCodeAt(q)) % 100003;
     var news = (d.news || []).length ? '<div class="pp-news">' + d.news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
     var ai = aiOn(d), a = (d && d.ai) || {}, lm = ai ? aiFor(d, 'last') : null, nm = ai ? aiFor(d, 'next') : null, last = (d.recent || [])[0];
-    var aiWait = ai && !lm ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ✍️ AI 기자실에서 다시 쓰기를 눌러 주세요.</p></div>' : '';
+    // ai-paper-v2 (PC 12-11: 3면 said '쓰는 중' forever while the AI had written this edition's column): '쓰는 중' only while it is writing;
+    //   at season end (no 5면 column) the AI's column for this match stands in as the 경기 기사; otherwise one line says where it is
+    var stA = aiState.status || {}, busyA = stA.state === 'running' || stA.state === 'queued' || /^piece:paper\./.test(stA.asking || ''), ppA = null;
+    if (ai && !lm) { try { ppA = YG.mods.ai && YG.mods.ai.paperPiece ? YG.mods.ai.paperPiece(d) : null; if (ppA && !(last && ppA.about === last.opp)) ppA = null; } catch (e) { ppA = null; } if (ppA && d.seasonComplete) { lm = ppA; ppA = null; } }
+    var aiNone = ai && !lm && !busyA ? '<p class="ol-note">' + (ppA ? '이번 호 AI 칼럼은 5면에 실렸어요.' : '이번 경기 AI 기사는 아직 없어요 · 🤖 AI 기자실에서 쓸 수 있어요.') + '</p>' : '';
+    var aiWait = ai && !lm && busyA ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ✍️ AI 기자실에서 다시 쓰기를 눌러 주세요.</p></div>' : '';
     return { col: d.status && d.status.played && !d.seasonComplete ? sf(columnHtml) : '', studio: sf(function () { return punditHtml(d, function (list, salt) { return list[(sd + (salt || 0) * 7) % list.length]; }); }),
       trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), letters: sf(paperLettersHtml),
-      ai: ai, aiLast: aiWait + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
+      ai: ai, aiLast: aiWait + aiNone + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
   };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
