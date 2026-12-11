@@ -1401,7 +1401,7 @@
     var cups4 = now4 ? safeCard(function () { return cupRunsHtml(d); }) : '';
     var standingsToday = safeCard(function () { return tableCard(d); });
     html += '<div class="cols now3' + (cups4 ? ' c4' : '') + '"><div class="stack">' + standingsToday + (v6On() ? safeCard(function () { return milestonesCard(d); }) : (safeCard(function () { return modPiece('hubx', 'pred', [d]); }) || (skel0 ? skelCard('predw', '시즌 예측', 'table', '몇 경기 치르면 순위 확률이 나와요') : '')) + safeCard(function () { return milestonesCard(d); })) + '</div><div class="now-side">' + (kpRow && !colA && !nxR && !xiNext && kL ? '<div class="kpis kp4 c1">' + kL + '</div>' : '') + briefHtml + '<div class="stack">'
-      + colA + (motmUp6 ? monthHtml : '') + (safeCard(function () { return nowXiCard(d); }) || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : xiEmptyLine(d)) + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + (formR ? '' : formToday) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
+      + colA + (motmUp6 ? kioskPair(d, monthHtml) : '') + (safeCard(function () { return nowXiCard(d); }) || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : xiEmptyLine(d)) + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + (formR ? '' : formToday) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || pvInBrief || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>' + (cups4 ? '<div class="stack now-cups">' + cups4 + '</div>' : '') + '</div>'
       + (cups4 ? '' : safeCard(function () { return v6On() ? compsHomeLine(d) : cupRunsHtml(d); }));
     html = arrangeGptToday(html, gptTodayTheme(), {
@@ -3500,6 +3500,36 @@
     var from = (m.from || '').split('-');
     return from.length === 3 && +from[2] > 3 ? (+from[1]) + '월 ' + (+from[2]) + '일부터' : '';
   }
+  // kiosk-b-v1 (jacob 12-11 '이거 반 줄이고 옆에 가판대' → card B '큰 1면 + 헤드라인 4줄'): 이달의 선수 shares its row with a 가판대 card:
+  //   the picked paper's front page big on the left, four other papers' headlines on the right, 가판대 펼치기 → 클럽하우스 › 가판대.
+  //   Light: the headlines are made once per match (mod-outlets loads on idle only when the last match changed) and kept in yagobi.kiosk.
+  var KS = { busy: '' };
+  function kioskId(d) { var g = (d.recent || []).filter(function (x) { return x && x.gf != null; })[0]; return g ? [g.date, g.opp, g.gf + '-' + g.ga, d.club || ''].join('|') : ''; }
+  function kioskGet() { try { return JSON.parse(localStorage.getItem('yagobi.kiosk') || 'null'); } catch (e) { return null; } }
+  function kioskBuild(d, id) {
+    if (KS.busy === id) return; KS.busy = id;
+    var run = function () { loadMod('outlets', function () { var M = window.YG.mods && window.YG.mods.outlets; if (!M || !M.headline) { KS.busy = ''; return; }
+      var star = 'daily'; try { star = (JSON.parse(localStorage.getItem('yagobi.outlets') || '{}') || {}).star || 'daily'; } catch (e) { }
+      var O = (M.outlets || []).slice(), cut = function (s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }, nm = function (o) { return o.k === 'chron' ? (String(d.club || '').split(' ').pop() || '') + ' 크로니클' : o.name; };
+      var big = O.filter(function (o) { return o.k === star; })[0] || O[0], rest = O.filter(function (o) { return o !== big && o.k !== 'offside'; });
+      var g = (d.recent || []).filter(function (x) { return x && x.gf != null; })[0] || {}, res = g.gf > g.ga ? '승' : g.gf < g.ga ? '패' : '무';
+      var K = { id: id, big: { k: big.k, n: nm(big), h: cut(M.headline(d, big.k, 0)) }, rows: rest.slice(0, 4).map(function (o) { return { k: o.k, n: nm(o), h: cut(M.headline(d, o.k, 0)) }; }).filter(function (r) { return r.h; }),
+        dk: (g.opp || '') + ' ' + g.gf + '-' + g.ga + ' ' + res, n: O.length };
+      if (!K.big.h) { KS.busy = ''; return; }
+      try { localStorage.setItem('yagobi.kiosk', JSON.stringify(K)); } catch (e) { }
+      var box = document.querySelector('#view-now .ks-card'); if (box) { var w = document.createElement('div'); w.innerHTML = kioskCard(d); if (w.firstChild) box.replaceWith(w.firstChild); }
+    }); };
+    try { (window.requestIdleCallback || function (f) { return setTimeout(f, 400); })(run, { timeout: 3000 }); } catch (e) { setTimeout(run, 400); }
+  }
+  function kioskCard(d) {
+    var id = kioskId(d); if (!id) return '';
+    var K = kioskGet(); if (!K || K.id !== id) { kioskBuild(d, id); return '<div class="card ks-card ks-wait"><h3>🗞 가판대<small>오늘의 1면</small></h3><p class="empty">신문 7곳이 1면을 찍는 중이에요…</p></div>'; }
+    return '<div class="card ks-card"><h3>🗞 가판대<small>오늘의 1면 · ' + esc(K.dk) + '</small></h3><div class="ks-b">'
+      + '<button type="button" class="ks-cv k-' + esc(K.big.k) + '" data-v6tab="stand"><span class="ks-mh">' + esc(K.big.n) + '</span><b>' + esc(K.big.h) + '</b><small>지난 경기 ' + esc(K.dk) + '</small></button>'
+      + '<div class="ks-tk">' + K.rows.map(function (r) { return '<button type="button" data-v6tab="stand"><i class="k-' + esc(r.k) + '">' + esc(r.n) + '</i><span>' + esc(r.h) + '</span></button>'; }).join('') + '</div></div>'
+      + '<div class="ks-ft"><span>신문 ' + (K.n || 7) + '곳이 1면이 다 달라요</span><button type="button" class="primary" data-v6tab="stand">가판대 펼치기 →</button></div></div>';
+  }
+  function kioskPair(d, month) { if (!month || !v6On()) return month; var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } return k ? '<div class="ks-pair"><div class="ks-in">' + month + k + '</div></div>' : month; }
   function monthCard(d) {
     var months = d.months || [];
     if (!months.length) return '';
