@@ -19579,7 +19579,7 @@
         var fm = parseInt(feed.ev.when, 10);
         if (same && ev && ev.k === feed.ev.k && (ev.title || '') === (feed.ev.title || '') && !cur.log.some(function (l) { return l.text === feed.ev.text; }) && (isNaN(fm) || Math.abs(fm - min) <= 2)) same = false;
         if (!same && /^(press|ontop|tired)$/.test(feed.ev.k) && cur.kAt && cur.kAt[feed.ev.k] != null && min - cur.kAt[feed.ev.k] < 10 && (cur.log[0] || {}).k === feed.ev.k) same = true;
-        if (!same) { ev = feed.ev; ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; cur.log.unshift(ev); if (cur.log.length > 6) cur.log.pop(); return ev; }
+        if (!same) { ev = feed.ev; ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; cur.log.unshift(ev); coRec(id, ev, min); if (cur.log.length > 6) cur.log.pop(); return ev; }
       }
     } catch (e) { }
     if (!isOverlay) { try { advPay(d, m, mh); } catch (e) { diagNote('advpay ' + e); } }
@@ -19598,7 +19598,7 @@
     // co-fast-v1 (버밍엄 스완지전 1/30: FM 핵심 하이라이트로 58'→83'이 실제 30초, 비서 카드 6장이 안 읽힌 채 쌓임): when the last line
     // came under 25 s ago but 5+ match minutes back, FM is running fast → an advice card says how to catch it (read/guide only)
     try { var pv = cur.log[0]; if (pv && pv.at && Date.now() - pv.at < 25000 && min - (cur.said || 0) >= 5 && !/^(goal|lead2|conceded|varus|varthem)$/.test(ev.k)) ev.when = ev.when + ' · ⏸ FM이 빨리 흘러가요 · Space로 멈추고 읽기'; } catch (e) { }
-    ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; if (ev.k === 'press') cur.pressV = cur.pressSw; cur.log.unshift(ev); if (cur.log.length > 6) cur.log.pop();
+    ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; if (ev.k === 'press') cur.pressV = cur.pressSw; cur.log.unshift(ev); coRec(id, ev, min); if (cur.log.length > 6) cur.log.pop();
     try { saveJson('yagobi.cofeed', { id: id, src: COACH_SRC, seq: Date.now() + ':' + Math.random().toString(36).slice(2, 7), at: Date.now(), ev: ev, tip: cur.lastTip && cur.tipSaid[cur.lastTip] === min ? cur.lastTip : '' }); } catch (e) { }
     return ev;
   }
@@ -21439,8 +21439,22 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-raceset]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.race', b.getAttribute('data-raceset')); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   // tbl-chat-v1: which of 순위표 / 채팅 the desk's left column shows (table by default)
   function lcolMode() { var v = ''; try { v = localStorage.getItem('yagobi.v6.lcol') || ''; } catch (e) { } return v === 'chat' ? 'chat' : 'table'; }
+  // chat-swap-v1: the left column pick ('' = automatic) and whether the FM overlay chat is showing (then the app column needs no chat)
+  function lcolPick() { var v = ''; try { v = localStorage.getItem('yagobi.v6.lcol2') || ''; } catch (e) { } return /^(table|other|co|chat)$/.test(v) ? v : ''; }
+  function lcolAuto() { var f = loadJson('yagobi.fanchat', {}) || {}; return f.on !== false && f.ov !== false && (loadJson('yagobi.overlay', {}) || {}).on !== false ? 'info' : 'chat'; }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lcol2]'); if (!b) return; try { localStorage.setItem('yagobi.v6.lcol2', b.getAttribute('data-lcol2')); } catch (er) { } try { if (state.data) renderGame(state.data); } catch (er) { } });
+  // chat-swap-v1: everything the 비서 said this match (the overlay caption fades after 15 s; cur.log keeps only 6), newest first
+  var COLOG = { id: '', L: [] };
+  function coLoad(id) { if (COLOG.id === id) return; COLOG.id = id; COLOG.L = []; try { var o = JSON.parse(sessionStorage.getItem('yagobi.colog') || 'null'); if (o && o.id === id && Array.isArray(o.L)) COLOG.L = o.L; } catch (e) { } }
+  function coRec(id, ev, min) { try { if (!ev || !ev.text) return; coLoad(id);
+    var t = String(ev.text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || COLOG.L.some(function (x) { return x.t === t; })) return;
+    COLOG.L.unshift({ m: Math.max(0, Math.round(+min || 0)), k: String(ev.k || ''), c: String(ev.cls || ''), t: t.slice(0, 160) }); if (COLOG.L.length > 40) COLOG.L.length = 40;
+    try { sessionStorage.setItem('yagobi.colog', JSON.stringify({ id: id, L: COLOG.L })); } catch (e) { } } catch (e) { } }
+  var CO_KT = { goal: ['골', 'g'], lead2: ['골', 'g'], conceded: ['실점', 'b'], varus: ['VAR', ''], varthem: ['VAR', ''], tired: ['교체', 'w'], sub: ['교체', 'w'], subs: ['교체', 'w'], press: ['흐름', ''], ontop: ['흐름', ''], half: ['하프', ''], ht: ['하프', ''], red: ['퇴장', 'b'], redthem: ['퇴장', 'g'], yellow: ['경고', 'w'] };
+  function coLogHtml(m) { coLoad(mcId(m));
+    var L = COLOG.L; return '<h4><span>🎙 오늘 비서가 한 말</span><small>경기 화면 자막은 15초 뒤 사라져요</small></h4>' + (L.length ? '<div class="dk-col-l">' + L.map(function (x) { var kt = CO_KT[x.k] || (/goal/.test(x.c) ? ['골', 'g'] : null); return '<div class="dk-co"><i>' + x.m + '′</i><span>' + (kt ? '<em class="' + kt[1] + '">' + kt[0] + '</em>' : '') + esc(x.t) + '</span></div>'; }).join('') + '</div>' : '<p class="dk-co0">아직 비서가 한 말이 없어요. 경기 중 한마디가 나오면 여기 차례로 남아요.</p>'); }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lcol]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.lcol', b.getAttribute('data-lcol')); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
-  function raceWhy(full, w) { if (!full || state.raceWhyK === w) return; state.raceWhyK = w; try { diagNote('race-empty ' + w); } catch (e) { } }   // race-pc-v1: one log line per reason, for the PC check
+  function raceWhy(full, w) { if (!full || state.raceWhyK === w) return; state.raceWhyK = w; try { diagNote('race-empty ' + w); } catch (e) { } try { localStorage.setItem('yagobi.racewhy', new Date().toISOString().slice(0, 19) + ' ' + w); } catch (e) { } }   /* chat-swap-v1: kept where the PC check can read it (PC 12-11: the table was missing in a Championship game, reason only in memory) */   // race-pc-v1: one log line per reason, for the PC check
   // wdl-bar-v1 (jacob 12-08 '승무패 업그레이드 보기좋게'): the cramped '9-1-1' → three coloured numbers in their own little columns
   // (승 green · 무 grey · 패 red, a 0 dims) over a 3px bar of the same split, so the shape of a season reads at a glance
   function wdl6(w, dr, l) { var n = w + dr + l || 1, f = function (x) { return Math.round(x * 1000 / n) / 10; };
@@ -21844,7 +21858,15 @@
       //   (pair-wp-v1 below). Cup games keep the chat column; full time: as before.
       var dLt = '', lcol = lcolMode(), wSlot = false;   // wSlot: 교체 체크 is no longer moved off the board (kept false)
       if (!mcIsFT(m)) { var dRf = ''; try { dRf = gmRaceHtml(d, true); } catch (e) { dRf = ''; }
-        if (dRf) { lcol = 'table'; dLt = ''; if (lcol === 'table') {   /* chat-off-v1 (jacob 12-08 '채팅창 빼는거 아니였어? · 난 3d하이라이트에 켜있는데'): no 순위표 | 채팅 tab — the chat lives in the FM overlay */ dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; } }   /* 같은 시간 다른 경기 under the table (fills the left column) */
+        /* chat-swap-v1 (jacob 12-11 '3d하이라이트에 채팅 켜놓은사람은 다른정보로 바꿀수있게' · '순위표같은거', picked ①②③ tabs): the left column is a
+           chooser 순위표 · 다른 경기 · 비서 · 채팅 (yagobi.v6.lcol2, remembered). Unpicked: the FM overlay chat on → 순위표 (no table, e.g. a cup →
+           다른 경기, else 비서); overlay chat off → 채팅 as in 5.x. Only what is already read; the fan chat keeps running for the overlay either way. */
+        var lcA = { table: !!dRf, other: !!dS, co: true, chat: true }, lcP = lcolPick(); if (lcP && !lcA[lcP]) lcP = '';
+        lcol = lcP || (lcolAuto() === 'chat' ? 'chat' : dRf ? 'table' : dS ? 'other' : 'co');
+        dLt = '<div class="dk-ltab" role="tablist">' + [['table', '순위표'], ['other', '다른 경기'], ['co', '비서'], ['chat', '채팅']].filter(function (t) { return lcA[t[0]]; }).map(function (t) { return '<button type="button" data-lcol2="' + t[0] + '" class="' + (lcol === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+        if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; }   /* 같은 시간 다른 경기 under the table (fills the left column) */
+        else if (lcol === 'other') { dLt += '<div class="dk-card mtc-col dk-oth">' + dS + '</div>' + (dRf ? '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' : ''); dS = ''; dR = ''; }   /* the table under the scores, so the column is not half empty (the compact one wraps its score chips at this width) */
+        else if (lcol === 'co') { var cLh = ''; try { cLh = coLogHtml(m); } catch (e) { cLh = ''; } dLt += '<div class="dk-card mtc-col dk-tbl dk-colog">' + cLh + '</div>'; }
         // pair-wp-v1 (jacob 12-08 '교체 체크 말고 더 좋은거 · 빈자리없게'): beside 경기 기록 goes the 이기면 · 비기면 · 지면 card (what each result does
         //   to our place, the same story as the table on the left); 교체 체크 goes back to the board's right flank. Both cards fill the row's height.
         var dSh = ''; try { dSh = mcShapeHtml(d, m, mineHome); } catch (e) { dSh = ''; } if (dSh) dG = dSh;   // shape-rt-v1: our shape + live ratings instead of 이기면 · 비기면 · 지면
@@ -21852,7 +21874,7 @@
       // chat-col-v1 (jacob 12-08 '채팅 너무 짧아' · '이대로 끝나면을 경기기록 밑으로'): the chat takes the whole left column; 이대로 끝나면 sits right
       // under 경기 기록, then the rest of the old left column (TOP3 / 경기 끝 카드 · 시즌 득점 · 큰 기회)
       var dB = (/^<div class="dk-pair/.test(dBr) ? dBr : dk(dBr)) + dk(dR) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : '') + dMore + dk(dG) + dk(dS);   /* race-up-v1 (jacob 12-11 '득점도움을 15분 구간표 위로') */ dA = '';
-      var dCm = '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>' + dTl, dD = dLt && lcol === 'table' ? dLt : dLt + modPiece('fanchat', 'panel', [d]);
+      var dCm = '<div class="dk-card mtc-col dk-men mtc-c-men">' + dM + '</div>' + dTl, dD = dLt && lcol !== 'chat' ? dLt : dLt + modPiece('fanchat', 'panel', [d]);
       /* jacob 12-08 00:48 KST: 경기 기록 = 가운데 채팅 위 · 경기 흐름 = 점수판 왼쪽 · 순위표 = 왼쪽 맨 위 */
       // the big board (outside this view) copies these two into its empty flanks: 경기 기록 left of the home side, 교체 체크 right of the away side
       // xg-right-v1 (jacob 12-08 14:34 KST '브래드포드 오른쪽에 xg를 옮길까'): 누적 xG sits on the board's right (mirrors 경기 흐름 on the left), 교체 체크 under it
