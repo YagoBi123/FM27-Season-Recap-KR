@@ -618,6 +618,7 @@
   Y.fcGenFixPay = genFixPay;
   function tick(d) {
     var c = cfg(), m = d && d.liveMatch && d.liveMatch.match;
+    try { ttTick(d); } catch (e) { }   // 🎫 프로토: the other games' results, also after our match
     if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(); if (C && C.qf) qfTry(d); return; }
     if (!c.on) return;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
@@ -989,7 +990,7 @@
   }
   function moodLabel(v) { return v >= 80 ? ['🔥', '열광'] : v >= 62 ? ['😆', '신남'] : v >= 42 ? ['😬', '긴장'] : v >= 22 ? ['😩', '한숨'] : ['🤬', '폭발 직전']; }
   function bodyHtml() {
-    if (C.tab === 'don' && QUIET) return '<div class="fc-don dpw">' + predHtml() + plHtml() + dqList() + '</div>';
+    if (C.tab === 'don' && QUIET) return '<div class="fc-don dpw">' + predHtml() + ttHtml() + plHtml() + dqList() + '</div>';
     if (C.tab === 'don') {
       var tot = C.dons.reduce(function (t, x) { return t + x.amt; }, 0), top = {}; C.dons.forEach(function (x) { top[x.who] = (top[x.who] || 0) + x.amt; });
       var rank = Object.keys(top).sort(function (a, b) { return top[b] - top[a]; }).slice(0, 3);
@@ -1068,11 +1069,14 @@
   function setPaint() { if (!C) return; [].forEach.call(document.querySelectorAll('[data-fc]'), function (card) { var o = card.querySelector('.fc-set'); if (o) o.remove(); var bd = card.querySelector('.fc-body'); if (C.setOpen && bd) bd.insertAdjacentHTML('beforebegin', setHtml()); }); var f = document.querySelector('[data-fc] .fc-set'); if (f && f.scrollIntoView) try { f.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
   function redraw() { if (Y.rerender) Y.rerender(); setTimeout(paint, 30); }
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-fctab],[data-fcset],[data-fcgear],[data-fctop],[data-fcpred],[data-fcamt],[data-fcbet],[data-fcbetx],[data-fcsc]') : null; if (!t) return;
+    var t = e.target && e.target.closest ? e.target.closest('[data-fctab],[data-fcset],[data-fcgear],[data-fctop],[data-fcpred],[data-fcamt],[data-fcbet],[data-fcbetx],[data-fcsc],[data-fctp],[data-fcta],[data-fctgo]') : null; if (!t) return;
     e.preventDefault();
     if (t.hasAttribute('data-fctop')) { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.top = t.getAttribute('data-fctop'); Y.saveJson('yagobi.overlay', o); redraw(); return; }
     if (t.hasAttribute('data-fctab')) { if (C) C.tab = t.getAttribute('data-fctab'); [].forEach.call(document.querySelectorAll('[data-fctab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-fctab') === (C && C.tab)); }); paint(); return; }
     if (t.hasAttribute('data-fcpred') || t.hasAttribute('data-fcamt')) { if (!C || t.disabled) return; C.pp = C.pp || { pick: '', amt: 0 }; if (t.hasAttribute('data-fcpred')) { C.pp.pick = t.getAttribute('data-fcpred'); if (C.pp.sc && dpRes(C.pp.sc) !== C.pp.pick) C.pp.sc = null; } else C.pp.amt = +t.getAttribute('data-fcamt'); paint(); return; }
+    if (t.hasAttribute('data-fctp')) { if (!C || t.disabled) return; ttPick(t.getAttribute('data-fctp')); paint(); return; }
+    if (t.hasAttribute('data-fcta')) { if (!C || t.disabled) return; C.tp = C.tp || { p: {}, amt: 0 }; C.tp.amt = +t.getAttribute('data-fcta'); paint(); return; }
+    if (t.hasAttribute('data-fctgo')) { if (!t.disabled) ttPlace(); paint(); return; }
     if (t.hasAttribute('data-fcsc')) { if (!C || t.disabled) return; dpScore(t.getAttribute('data-fcsc')); paint(); return; }
     if (t.hasAttribute('data-fcbet')) { if (!t.disabled) predPlace(); paint(); return; }
     if (t.hasAttribute('data-fcbetx')) { predCancel(); paint(); return; }
@@ -1987,6 +1991,81 @@
       ['ㅋㅋㅋ 예측 빗나감', '다음엔 맞히실 거예요', '축구는 모르는 거지'].forEach(function (tx, i) { var w = pickChatter(i === 0 ? 'troll' : 'crowd') || pickChatter('crowd'); if (w) C.q.push({ at: Date.now() + 4200 + i * 900, who: w, tpl: tx, x: {}, echo: 1 }); }); }
     evGo('betDone', hit); C.q.sort(function (a, c) { return a.at - c.at; }); fcSave(true);
   }
+  // 🎫 프로토 골라 담기 (jacob 12-11 card B "토토처럼 코인으로 베팅"): the same-day league games FM lists in its live scores (Division.LatestScoresFixtures,
+  // read only with 설정 › 경기 중 성능 › 실시간 순위표·다른 경기 on). Pick 2–4 games, 승·무·패 each; the odds multiply (at most ×20), a stake of at
+  // most 50, open until our 10'. All picks right → the stake back + the winnings into the 🏺 season jar; toto pays at most 3,000 a season.
+  // A game whose result is never read (the list moved on) counts ×1. FC.toto = the one open slip; no pop-up, no sound.
+  var TT_MAX = 4, TT_ODD = 20, TT_STAKE = 50000, TT_SEA = 3000000, TT_K = '|';
+  function ttGames(d) {
+    var T = (d && d.table) || [], R = {}; T.forEach(function (r) { if (r && r.team) R[r.team] = r; });
+    return ((d && d.liveMatch && d.liveMatch.scores) || []).filter(function (x) { return x && !x.mine && x.home && x.away && !x.done && R[x.home] && R[x.away]; }).slice(0, 10).map(function (x) {
+      var h = R[x.home], a = R[x.away], pg = function (r) { return r.played ? r.points / r.played : 0; }, g = (pg(h) - pg(a)) * 0.9 + 0.25 + ((a.pos || 0) - (h.pos || 0)) * 0.01;
+      var ph = 1 / (1 + Math.exp(-1.5 * g)) * 0.76, pd = 0.28 - 0.04 * Math.min(1, Math.abs(g)), pa = Math.max(0.08, 1 - ph - pd); ph = 1 - pd - pa;
+      var od = function (p) { return Math.max(1.1, Math.round(0.92 / p * 100) / 100); }, gl = (+x.hs || 0) + (+x['as'] || 0);
+      return { key: x.home + TT_K + x.away, h: x.home, a: x.away, hp: h.pos, ap: a.pos, o: [od(ph), od(pd), od(pa)], gl: gl, sc: (x.hs == null || x.hs === '' ? '' : (+x.hs || 0) + '-' + (+x['as'] || 0)) };
+    });
+  }
+  Y.fcToto = function () { return FC && FC.toto || null; };   // tests + 기록실 later
+  function ttMine() { return FC && FC.toto && C && FC.toto.id === C.id ? FC.toto : null; }
+  function ttOpen() { return !!(QUIET && cfg().pred && C && !C.over && !C.rep && !repOn() && C.snap && (C.snap.min || 0) <= 10 && !ttMine()); }
+  function ttOdds(legs) { var o = 1; legs.forEach(function (l) { if (l.r !== 'v') o *= l.o; }); return Math.min(TT_ODD, Math.round(o * 100) / 100); }
+  function ttSeaLeft(s) { var sea = potCur(); s.ttW = s.ttW || {}; return Math.max(0, TT_SEA - (s.ttW[sea] || 0)); }
+  function ttHtml() {
+    var d = Y.state && Y.state.data, T = ttMine(); if (!QUIET || !C || !d) return '';
+    var hd = function (t) { return '<div class="fpt-hd"><b>🎫 프로토</b><small>' + t + '</small></div>'; }, LB = ['승', '무', '패'];
+    if (T) {
+      var rows = T.legs.map(function (l) { var st = l.r === 'w' ? '✅' : l.r === 'l' ? '❌' : l.r === 'v' ? '➖' : '⏳'; return '<div class="fpt-sl"><span>' + st + ' ' + esc(shortName(l.h)) + ' vs ' + esc(shortName(l.a)) + ' · <b>' + LB[l.k] + '</b>' + (l.sc ? ' <i>' + l.sc + '</i>' : '') + '</span><em>×' + l.o.toFixed(2) + '</em></div>'; }).join('');
+      var res = T.done ? (T.res === 'w' ? '적중! 🏺 +' + won(T.win) : T.res === 'v' ? '결과를 못 읽어 돌려받았어요' : '빗나감') : '진행 중 · 맞히면 🏺 +' + won(Math.round(T.amt * (T.odds - 1) / 1000) * 1000);
+      return '<div class="fpt-box">' + hd(T.legs.length + '경기 · ×' + T.odds.toFixed(2) + ' · ' + won(T.amt)) + rows + '<div class="fpt-res' + (T.done && T.res === 'w' ? ' hit' : '') + '">' + res + '</div></div>';
+    }
+    var G = ttGames(d), open = ttOpen();
+    if (!G.length) return C.snap && (C.snap.min || 0) <= 10 && !((d.liveMatch && d.liveMatch.scores) || []).length && Y.mcLeagueMatch && Y.mcLeagueMatch(d, d.liveMatch && d.liveMatch.match) ? '<div class="fpt-box">' + hd('같은 날 다른 경기를 못 읽었어요 · 설정 › 경기 중 성능 › 실시간 순위표·다른 경기를 켜 주세요') + '</div>' : '';
+    if (!open) return '<div class="fpt-box">' + hd('마감 · 우리 경기 10분까지') + '</div>';
+    var U = C.tp || (C.tp = { p: {}, amt: 0 }), keys = Object.keys(U.p).filter(function (k) { return G.some(function (g) { return g.key === k && !g.gl; }); }), legs = [];
+    G.forEach(function (g) { if (keys.indexOf(g.key) >= 0) legs.push({ o: g.o[U.p[g.key]] }); });
+    var list = G.map(function (g) { var pk = U.p[g.key], full = keys.length >= TT_MAX && pk == null, dis = g.gl > 0 || full;
+      return '<div class="fpt-fx' + (dis ? ' dim' : '') + '"><span class="fpt-t">' + esc(shortName(g.h)) + '<em>' + (g.hp || '') + '</em> <i>vs</i> ' + esc(shortName(g.a)) + '<em>' + (g.ap || '') + '</em>' + (g.gl ? ' <i>' + g.sc + ' 골 나서 마감</i>' : '') + '</span><span class="fpt-oc">' + g.o.map(function (o, k) { return '<button type="button" class="' + (pk === k ? 'on' : '') + '" data-fctp="' + esc(g.key) + '#' + k + '"' + (dis && pk !== k ? ' disabled' : '') + '>' + LB[k] + '<b>' + o.toFixed(2) + '</b></button>'; }).join('') + '</span></div>'; }).join('');
+    var s = shop(), cap = Math.min(TT_STAKE, shWallet()), od = ttOdds(legs), ok = legs.length >= 2 && U.amt > 0 && U.amt <= cap && s && ttSeaLeft(s) > 0;
+    var chips = [10000, 25000, 50000].map(function (v) { return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcta="' + v + '"' + (v > cap ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
+    return '<div class="fpt-box">' + hd('같은 날 ' + G.length + '경기 중 2~' + TT_MAX + '개 · 전부 맞혀야 당첨 · 10분까지') + list
+      + '<div class="fpt-tot"><span>' + legs.length + '경기 합친 배당' + (od >= TT_ODD ? ' <small>(최대)</small>' : '') + '</span><b>×' + od.toFixed(2) + '</b></div>'
+      + '<div class="fp-am"><span>걸 금액 <small>한 경기 최대 ' + won(TT_STAKE) + ' · 프로토 상금은 시즌 ' + wonN(TT_SEA) + '까지</small></span><div>' + chips + '</div></div>'
+      + '<button type="button" class="primary fp-go" data-fctgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🎫 ' + won(U.amt) + ' 걸기 · 맞히면 🏺 +' + won(Math.round(U.amt * (od - 1) / 1000) * 1000) : legs.length < 2 ? '2경기 이상 골라 주세요' : s && !ttSeaLeft(s) ? '이번 시즌 프로토 상금을 다 받았어요' : '금액을 골라 주세요') + '</button></div>';
+  }
+  function ttPick(v) { if (!ttOpen()) return; var i = v.lastIndexOf('#'), key = v.slice(0, i), k = +v.slice(i + 1), U = C.tp || (C.tp = { p: {}, amt: 0 }); if (U.p[key] === k) delete U.p[key]; else if (U.p[key] != null || Object.keys(U.p).length < TT_MAX) U.p[key] = k; }
+  function ttPlace() {
+    var d = Y.state && Y.state.data, s = shop(), U = C && C.tp; if (!s || !U || !ttOpen() || !ttSeaLeft(s)) return;
+    var G = ttGames(d), legs = []; G.forEach(function (g) { var k = U.p[g.key]; if (k != null && !g.gl) legs.push({ h: g.h, a: g.a, k: k, o: g.o[k], r: null, sc: '' }); });
+    var amt = Math.min(U.amt, TT_STAKE, shWallet()); if (legs.length < 2 || legs.length > TT_MAX || amt < 1000) return;
+    s.spent += amt; s.rev = Date.now(); FC.toto = { id: C.id, sea: potCur(), legs: legs, amt: amt, odds: ttOdds(legs), at: Date.now(), done: 0 }; C.tp = null; fcSave(true);
+    sys('mod', '🎫 감독님 프로토 ' + legs.length + '경기 · ×' + FC.toto.odds.toFixed(2), { raw: 1 }, 300);
+    var f = pickChatter('jjin'), n = 2 + rint(0, 2), fo = Math.round(Math.pow(2.1, n) * 10) / 10, t = f ? pickChatter('troll') || pickChatter('crowd', f.nick) : null;
+    if (f) C.q.push({ at: Date.now() + 1800, who: f, tpl: ['나도 ' + n + '경기 ×' + fo + ' 간다 ㅋㅋ', n + '폴더 박았다 ×' + fo, '감독님 따라 ' + n + '경기 담음'][rint(0, 2)], x: {}, echo: 1 });
+    if (t && f && t.nick !== f.nick) C.q.push({ at: Date.now() + 4200, who: t, tpl: ['프로토는 원래 하나씩 꼭 터짐 ㅋㅋ', '그거 다 맞으면 내가 닉 바꿈', '배당 보니까 욕심이네 ㅋㅋ'][rint(0, 2)], x: {}, echo: 1, re: f.nick });
+    C.q.sort(function (a, b) { return a.at - b.at; });
+  }
+  function ttTick(d) {
+    var T = FC && FC.toto; if (!T || T.done || (TIMER && !LEAD)) return;
+    var S = (d && d.liveMatch && d.liveMatch.scores) || [], here = C && C.id === T.id && !C.rep, ch = 0;
+    T.legs.forEach(function (l) { if (l.r) return; var x = S.filter(function (y) { return y && y.home === l.h && y.away === l.a; })[0]; if (!x) return;
+      if (x.hs != null && x.hs !== '') { var sc = (+x.hs || 0) + '-' + (+x['as'] || 0); if (sc !== l.sc) { l.sc = sc; ch = 1; } }
+      if (x.done) { var h = +x.hs || 0, a = +x['as'] || 0, rk = h > a ? 0 : h === a ? 1 : 2; l.r = rk === l.k ? 'w' : 'l'; ch = 1;
+        if (here) { var live = T.legs.filter(function (q) { return q.r !== 'l'; }).length; sys('mod', '📡 ' + esc(shortName(l.h)) + ' ' + l.sc + ' ' + esc(shortName(l.a)) + ' 끝 · 🎫 ' + (l.r === 'w' ? '✅ ' + T.legs.filter(function (q) { return q.r === 'w'; }).length + '/' + T.legs.length : '❌ 빗나감'), { raw: 1 }, 600); } } });
+    var lost = T.legs.some(function (l) { return l.r === 'l'; }), open = T.legs.some(function (l) { return !l.r; });
+    if (open && !lost && C && C.id !== T.id) { T.legs.forEach(function (l) { if (!l.r) l.r = 'v'; }); open = false; }   // a new match: what was never read counts ×1
+    if (lost || !open) ttFinish(T, lost, here); else if (ch) fcSave(true);
+  }
+  function ttFinish(T, lost, here) {
+    var s = shop(); if (!s) return; T.done = 1; T.hits = T.legs.filter(function (l) { return l.r === 'w'; }).length;
+    if (lost) { T.res = 'l'; T.win = 0; }
+    else if (!T.hits) { T.res = 'v'; T.win = 0; s.spent = Math.max(0, s.spent - T.amt); }
+    else { T.res = 'w'; var od = ttOdds(T.legs), w = Math.min(Math.round(T.amt * (od - 1) / 1000) * 1000, ttSeaLeft(s)); T.win = w; s.spent = Math.max(0, s.spent - T.amt); s.ttW = s.ttW || {}; s.ttW[T.sea] = (s.ttW[T.sea] || 0) + w; potAdd(s, T.sea, Math.round(w / POT_K)); try { achAdd('predw', 1); } catch (e) { } }
+    s.rev = Date.now(); fcSave(true);
+    if (!here) return;
+    if (T.res === 'w') { sys('mod', '🎫 프로토 적중! ' + T.legs.length + '경기 다 맞혔어요 · 🏺 시즌 항아리에 담았어요', { raw: 1 }, 1500); ['프로토 적중 ㄷㄷㄷ', '감독님 이거 실화?', '나는 하나 터졌는데 ㅠ'].forEach(function (tx, i) { var w = pickChatter(i % 2 ? 'crowd' : 'jjin'); if (w) C.q.push({ at: Date.now() + 3200 + i * 1000, who: w, tpl: tx, x: {}, echo: 1 }); }); }
+    else if (T.res === 'l') { var bad = T.legs.filter(function (l) { return l.r === 'l'; })[0]; sys('mod', '🎫 프로토 빗나감 · ' + esc(shortName(bad.h)) + '–' + esc(shortName(bad.a)) + ' ' + bad.sc, { raw: 1 }, 1500); var tr = pickChatter('troll') || pickChatter('crowd'); if (tr) C.q.push({ at: Date.now() + 3600, who: tr, tpl: ['프로토는 원래 하나씩 터짐 ㅋㅋ', '그럴 줄 알았다 ㅋㅋ', '하나 빗나갔네 ㅋㅋ'][rint(0, 2)], x: {}, echo: 1 }); }
+    C.q.sort(function (a, b) { return a.at - b.at; });
+  }
   // 🏆 예측 리그 (E): this season, the manager against eight regulars of the chat; a right score 3, a right result 1. FC.pl per career.
   var PL_N = 8, PL_KIND = ['낙관파', '현실파', '비관파'];
   function plSea() { return potCur(); }
@@ -2019,8 +2098,9 @@
   // the 🏺 season jar (shown as what will be paid, the same half as potDue). Nothing when the match left nothing; no pop-up, no wallet change.
   Y.fcCoinLine = function (g) {
     try { if (!QUIET || !g || !g.date) return ''; var s = shop(), L = s && s.last; if (!L || !L.id || L.rp || String(L.id).split('|')[0].slice(0, 10) !== String(g.date).slice(0, 10) || (g.gf != null && L.sc && L.sc !== g.gf + '-' + g.ga)) return '';
-      var add = Math.round(((L.pa || 0) + (L.pr && L.pr.w || 0)) * POT_K / 1000) * 1000, bits = [];
+      var TW = FC && FC.toto && FC.toto.id === L.id && FC.toto.res === 'w' ? FC.toto.win || 0 : 0, add = Math.round((((L.pa || 0) + (L.pr && L.pr.w || 0)) * POT_K + TW) / 1000) * 1000, bits = [];
       if (L.dq) bits.push('<span>🪙 후원 <b>' + L.dq + '번</b></span>');
+      var TT = FC && FC.toto && FC.toto.id === L.id ? FC.toto : null; if (TT) bits.push('<span>🎫 프로토 ' + (TT.done ? (TT.res === 'w' ? '<b>적중</b>' : TT.res === 'v' ? '돌려받음' : TT.hits + '/' + TT.legs.length + ' 빗나감') : '진행 중') + '</span>');
       if (L.pr) bits.push('<span>🎯 ' + (L.pr.h ? '<b>' + (L.pr.x ? '스코어 적중' : '예측 적중') + '</b>' : '예측 빗나감') + '</span>');
       if (add > 0) bits.push('<span class="mrc-jar" title="시즌이 끝나면 지갑에 들어와요">🏺 <b>+' + won(add) + '</b><i class="mrc-s">시즌 끝에 지급 · 모인 ' + wonN(potDue()) + '</i></span>');
       return bits.length ? '<div class="mr-coin">' + bits.join('') + '</div>' : '';
@@ -2051,6 +2131,11 @@
     '.fc-m.dq{border-radius:6px;padding-left:4px;background:linear-gradient(90deg,rgba(240,178,51,.24),rgba(240,178,51,0) 85%)}.fc-m.dq.big{box-shadow:inset 0 0 0 1px rgba(240,178,51,.7)}'
     + '.fc-dc{display:inline-block;font-size:.78em;font-weight:800;letter-spacing:-1px;margin-right:5px;padding:0 4px;border-radius:5px;background:#2b2108;border:1px solid rgba(242,178,51,.75);vertical-align:1px}.fpl-empty{margin:4px 0 0;font-size:11.5px;color:var(--uin29, #9aa6ba)}'
     + '.mr-coin{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:10px 0 0;padding:6px 10px;border-radius:8px;background:rgba(240,178,51,.07);font-size:12.5px;color:var(--uin36, #d9e0ef)}.mr-coin b{font-weight:800;font-variant-numeric:tabular-nums}.mr-coin>span{white-space:nowrap}.mr-coin .mrc-s{display:inline;font-style:normal;font-size:11.5px;color:var(--uin29, #9aa6ba);margin-left:5px}.mr-coin .ycn{width:13px;height:13px;vertical-align:-2px}'
+    + '.fpt-box{margin:0 0 10px;padding:9px 10px;border-radius:11px;border:1px solid rgba(240,178,51,.35);background:rgba(240,178,51,.05)}.fpt-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.fpt-hd b{font-size:13px}.fpt-hd small{font-size:10.5px;color:var(--uin29, #9aa6ba)}'
+    + '.fpt-fx{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}.fpt-fx.dim .fpt-t{opacity:.5}.fpt-t{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fpt-t em{font-style:normal;font-size:10px;color:var(--uin29, #9aa6ba);margin-left:2px}.fpt-t i{font-style:normal;font-size:10.5px;color:var(--uin29, #9aa6ba)}'
+    + '.fpt-oc{display:flex;gap:3px;flex:none}.fpt-oc button{display:flex;gap:4px;align-items:baseline;padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--uin29, #9aa6ba);font:inherit;font-size:10.5px;cursor:pointer}.fpt-oc button b{color:var(--uin36, #e3e8f0);font-size:11.5px;font-variant-numeric:tabular-nums}.fpt-oc button.on{border-color:#f2b233;background:rgba(240,178,51,.16)}.fpt-oc button.on b{color:#ffd36b}.fpt-oc button[disabled]{opacity:.35;cursor:default}'
+    + '.fpt-tot{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 2px;font-size:12px}.fpt-tot b{font-size:17px;color:#ffd36b;font-variant-numeric:tabular-nums}.fpt-tot small{color:var(--uin29, #9aa6ba);font-size:10.5px}'
+    + '.fpt-sl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px dashed rgba(240,178,51,.22)}.fpt-sl i{font-style:normal;color:var(--uin29, #9aa6ba)}.fpt-sl em{font-style:normal;color:#ffd36b;font-variant-numeric:tabular-nums}.fpt-res{margin-top:6px;font-size:12px;font-weight:700;color:var(--uin36, #d9e0ef)}.fpt-res.hit{color:#ffd36b}'
     + '.fc-re{font-style:normal;font-size:.82em;opacity:.62;margin-right:5px;white-space:nowrap}'
     + '.fp-sc{display:flex;align-items:center;gap:6px;margin-top:8px}.fp-sc span{font-size:11.5px;font-weight:700}.fp-sc span small{display:block;font-weight:500;color:var(--uin29, #9aa6ba);font-size:10px}.fp-sc>div{margin-left:auto;display:flex;align-items:center;gap:4px}'
     + '.fp-sc button{width:24px;height:24px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:800;cursor:pointer}.fp-sc button[disabled]{opacity:.35;cursor:default}.fp-sc b{min-width:16px;text-align:center;font-size:15px}.fp-sc i{font-style:normal;opacity:.6;margin:0 2px}'
