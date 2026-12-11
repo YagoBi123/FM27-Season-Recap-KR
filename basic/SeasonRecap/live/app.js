@@ -13242,8 +13242,8 @@
     }
     // Only the newest of each kind stays open.
     ['pre', 'post'].forEach(function (k) { var open = list.filter(function (e) { return e.kind === k && !e.done && !e.closed && e.club === club; }); open.slice(0, -1).forEach(function (e) { e.closed = 1; changed = true; }); });
-    // press-stale-v1: a 경기 후 회견 nobody answered closes a week after its match, a 경기 전 one once its match day has gone
-    try { var gd0 = String(d.gameDate || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(gd0)) list.forEach(function (e) { if (e.done || e.closed || e.club !== club || !e.date) return; var ed = String(e.date).slice(0, 10), gap = daysBetween(ed, gd0); if ((e.kind === 'post' && gap > 7) || (e.kind === 'pre' && gap > 0)) { e.closed = 1; changed = true; } }); } catch (x) { }
+    // press-stale-v1: a 경기 후 회견 nobody answered closes a week after its match (or at once when its match lies after today: a replay, then a reload), a 경기 전 one once its match day has gone
+    try { var gd0 = String(d.gameDate || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(gd0)) list.forEach(function (e) { if (e.done || e.closed || e.club !== club || !e.date) return; var ed = String(e.date).slice(0, 10), gap = daysBetween(ed, gd0); if ((e.kind === 'post' && (gap > 7 || gap < 0)) || (e.kind === 'pre' && gap > 0)) { e.closed = 1; changed = true; } }); } catch (x) { }
     // What was said before the match is judged by the result.
     perfAll(d).games.forEach(function (g) {
       list.forEach(function (e) {
