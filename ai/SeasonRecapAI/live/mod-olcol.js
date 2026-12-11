@@ -17,17 +17,18 @@
   function ro(w) { var t = String(w == null ? '' : w), c = t.charCodeAt(t.length - 1); if (c >= 0xAC00 && c <= 0xD7A3) { var j = (c - 0xAC00) % 28; return !j || j === 8 ? '로' : '으로'; } if (/\d$/.test(t)) return /[036]$/.test(t) ? '으로' : '로'; return /(?:[mn]|ng|[^aeiou][aeiou](?:tt?|ck|p))$/i.test(t) ? '으로' : '로'; }
   function P(w, pair) { if (pair === '로/으로' || pair === '으로/로') return ro(w); var ab = pair.split('/'); return jo(w, ab[0], ab[1]); }
   // '{opp:을/를} 꺾었다' → '밀월을 꺾었다'; '{n}' plain; missing value → the slot and its particle vanish
-  function fill(t, V) { return String(t).replace(/\{(\w+)(?::([^}]+))?\}/g, function (m, k, pair) { var v = V[k]; if (v == null || v === '') return ''; return pair ? v + P(v, pair) : String(v); }).replace(/\s{2,}/g, ' ').trim(); }
+  function fill(t, V) { return String(t).replace(/\{\?\w+\}/g, '').replace(/\{(\w+)(?::([^}]+))?\}/g, function (m, k, pair) { var v = V[k]; if (v == null || v === '') return ''; return pair ? v + P(v, pair) : String(v); }).replace(/\s{2,}/g, ' ').trim(); }
   function hash(s) { s = String(s); var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   // lead-ins a number sentence can open with (blank = none); one use per column each
   var PRE = ['', '', '', '', '', '', '', '', '참고로', '덧붙이면', '한편', '그사이', '또 하나,', '하나 더 적자면', '여기에 더해'];
+  var SPRE = ['', '', '', '', '', '', '', '', '', '', '이날', '기록상', '한편', '또', '경기 뒤 집계로는', '덧붙이면'];  // story-two-v1: the 1면's lead-ins
   function n1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
   function n2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
 
   // ── memory ──
   function mem(M) { M = M || {}; M.n = M.n || 0; M.used = M.used || {}; M.ang = M.ang || []; M.shp = M.shp || []; M.hist = M.hist || []; M.done = M.done || {}; M.dk = M.dk || []; return M; }
   // pick one entry of list (strings or functions of V) for slot; never one used in the last WIN issues while another is free
-  function has(t, V) { var ok = true; String(t).replace(/\{(\w+)/g, function (m, k) { if (V[k] == null || V[k] === '' || (typeof V[k] === 'number' && isNaN(V[k]))) ok = false; }); return ok; }
+  function has(t, V) { var ok = true; String(t).replace(/\{\??(\w+)/g, function (m, k) { if (V[k] == null || V[k] === '' || (typeof V[k] === 'number' && isNaN(V[k]))) ok = false; }); return ok; }
   function picker(M, seed, ns) {
     var taken = {};
     var pk = function (slot, list, V) {
@@ -49,13 +50,31 @@
       var i = c[k], id = ns + slot + ':' + i; taken[id] = 1; M.used[id] = M.n; return V ? fill(list[i], V) : list[i];
     };
     // a number sentence: one of the phrasings × one of the lead-ins, the pair not repeated within a season
-    pk.combo = function (slot, list, V) {
+    pk.combo = function (slot, list, V, PR) { PR = PR || PRE;
       var okI = list.map(function (t, i) { return i; }).filter(function (i) { return !V || has(list[i], V); }); if (!okI.length) return '';
-      var best = null, bu = Infinity; okI.forEach(function (i) { PRE.forEach(function (p, j) { if (p && (taken['pre' + j] || taken.preMany)) return; var id = ns + slot + ':' + i + '/' + j, u = M.used[id]; u = u == null ? -1e9 : u; var ui = M.used[ns + slot + ':' + i]; ui = ui == null ? -1e9 : ui; var sc = u * 1000 + ui + (hash(seed + slot + i + '/' + j) % 997) / 1e4; if (sc < bu) { bu = sc; best = [i, j]; } }); });
-      var i = best[0], j = best[1]; M.used[ns + slot + ':' + i + '/' + j] = M.n; M.used[ns + slot + ':' + i] = M.n; if (PRE[j]) { taken['pre' + j] = 1; taken.preMany = 1; }
-      return (PRE[j] ? PRE[j] + ' ' : '') + fill(list[i], V);
+      var best = null, bu = Infinity; okI.forEach(function (i) { PR.forEach(function (p, j) { if (p && (taken['pre' + j] || taken.preMany)) return; var id = ns + slot + ':' + i + '/' + j, u = M.used[id]; u = u == null ? -1e9 : u; var ui = M.used[ns + slot + ':' + i]; ui = ui == null ? -1e9 : ui; var sc = u * 1000 + ui + (hash(seed + slot + i + '/' + j) % 997) / 1e4; if (sc < bu) { bu = sc; best = [i, j]; } }); });
+      var i = best[0], j = best[1]; M.used[ns + slot + ':' + i + '/' + j] = M.n; M.used[ns + slot + ':' + i] = M.n; if (PR[j]) { taken['pre' + j] = 1; taken.preMany = 1; }
+      return (PR[j] ? PR[j] + ' ' : '') + fill(list[i], V);
     };
-    pk.two = function (slot, H, T, V) { var h = pk(slot + '.a', H, V), t = pk(slot + '.b', T, V); return (h + (h && t ? ' ' : '') + t).trim(); };
+    // head + tail: the PAIR is what a reader notices, so the least used pair wins (then the least used halves)
+    var okIx = function (L, V) { return L.map(function (t, i) { return i; }).filter(function (i) { return !V || typeof L[i] !== 'string' || has(L[i], V); }); };
+    var pair = function (slot, H, T, V, sep) {
+      var hi = okIx(H, V), ti = okIx(T, V); if (!hi.length || !ti.length) return null;
+      var best = null, bs = Infinity; hi.forEach(function (i) { ti.forEach(function (j) { var u = M.used[ns + slot + '.p:' + i + '/' + j], a = M.used[ns + slot + '.a:' + i], b = M.used[ns + slot + '.b:' + j]; u = u == null ? -1e9 : u; a = a == null ? -1e9 : a; b = b == null ? -1e9 : b; var sc = u * 1e3 + Math.max(a, b) + (hash(seed + slot + i + '/' + j) % 997) / 1e4; if (sc < bs) { bs = sc; best = [i, j]; } }); });
+      var i = best[0], j = best[1]; M.used[ns + slot + '.p:' + i + '/' + j] = M.n; M.used[ns + slot + '.a:' + i] = M.n; M.used[ns + slot + '.b:' + j] = M.n;
+      var h = V ? fill(H[i], V) : H[i], t = V ? fill(T[j], V) : T[j]; return (h + (h && t ? sep : '') + t).trim();
+    };
+    pk.two = function (slot, H, T, V) { var r = pair(slot, H, T, V, ' '); if (r != null) return r; var h = pk(slot + '.a', H, V), t = pk(slot + '.b', T, V); return (h + (h && t ? ' ' : '') + t).trim(); };
+    // story-two-v1: facts in reading order; two neighbours often share one sentence (a joining clause + a closing one),
+    // the rest stand alone with a lead-in now and then. Facts: { k, C: joining clauses ('…했고,'), F: sentences, solo }
+    pk.facts = function (slot, facts, V) { taken.preMany = 0;
+      var L = facts.filter(function (f) { return f && okIx(f.F, V).length; }), out = [], i = 0;
+      while (i < L.length) { var a = L[i], b = L[i + 1], r = null;
+        if (b && a.C && !a.solo && !b.solo && hash(seed + slot + a.k + b.k) % 5) r = pair(slot + '.' + a.k + '>' + b.k, a.C, b.F.filter(function (t) { return t.charAt(0) !== '!'; }), V, ' ');  // '!…' sentences never close a joined one
+        if (r) { out.push(r); i += 2; } else { out.push(pk.combo(slot + '.' + a.k, a.F.filter(function (t) { return has(t, V); }).map(function (t) { return t.replace(/^!/, ''); }), V, SPRE)); i++; } }
+      return out.filter(Boolean);
+    };
+
     pk.many = function (slot, facts, V, n) { taken.preMany = 0; // facts: list of phrasing lists; keeps those whose values exist, least used first
       var ok = facts.map(function (ph, i) { ph = [].concat(ph); return { i: i, ph: ph.filter(function (t) { return has(t, V); }) }; }).filter(function (x) { return x.ph.length; });
       ok.sort(function (a, b) { var ua = M.used[ns + slot + '#' + a.i], ub = M.used[ns + slot + '#' + b.i]; ua = ua == null ? -1 : ua; ub = ub == null ? -1 : ub; return ua - ub || (hash(seed + slot + a.i) % 7) - (hash(seed + slot + b.i) % 7); });
@@ -110,18 +129,18 @@
     if (dec) { V.dm = dec.m; V.dn = dec.n; }
     var sco = (c.scorers || []).map(function (s) { return s.n; }); if (sco.length) V.scs = sco.slice(0, 3).join(', ');
     // ── lead: what happened + why it matters ──
-    lead.push(pk.two('ld', ['{md} {ha}에서 열린 {opp}전에서', '{ha} 경기로 치른 {opp}전에서', '{where}에서 {opp:을/를} 상대한 경기에서', '{att}명이 지켜본 {opp}전에서', '{comp} {played}번째 경기, {opp}전에서', '이번 주 {opp}전에서'],
-      W === 'W' ? ['{club:이/가} {sc} 승리를 거뒀다.', '{club:이/가} 웃었다. 최종 점수 {sc}.', '{club:은/는} {sc:로/으로} 이겨 승점 3을 챙겼다.', '{gf}-{ga} 승리라는 결과를 가져왔다.', '{club:이/가} {gf}골을 넣고 {ga}골만 내주며 이겼다.', '{club:이/가} {sc:로/으로} 승리했다.']
-        : W === 'L' ? ['{club:은/는} {sc:로/으로} 졌다.', '{club:이/가} {gf}-{ga} 패배를 안았다.', '{club:은/는} 승점을 하나도 얻지 못했다({sc}).', '결과는 {gf}-{ga} 패배였다.', '{club:은/는} {ga}골을 내주며 무릎을 꿇었다({gf}-{ga}).']
-        : ['{club:은/는} {sc:로/으로} 비겼다.', '승부는 {gf}-{ga} 무승부로 끝났다.', '{club:은/는} 승점 1을 나눠 가졌다({gf}-{ga}).', '양 팀은 {sc:로/으로} 승부를 가리지 못했다.', '결과는 {gf}-{ga}, 무승부였다.'], V));
+    lead.push(pk.two('ld', ['{md} {ha}에서 열린 {opp}전에서', '{ha} 경기로 치른 {opp}전에서', '{where}에서 {opp:을/를} 상대한 경기에서', '{att}명이 지켜본 {opp}전에서', '{comp} {played}번째 경기, {opp}전에서', '이번 주 {opp}전에서', '{opp:을/를} 맞은 {md} 경기에서', '{ha}에서 치른 {played}라운드 {opp}전에서'],
+      W === 'W' ? ['{club:이/가} {sc} 승리를 거뒀다.', '{club:이/가} 웃었다(최종 점수 {sc}).', '{club:이/가} {sc} 승리로 승점 3을 더했다.', '{club:이/가} {sc:로/으로} 이기며 미소를 지었다.', '{club:은/는} {sc:로/으로} 이겨 승점 3을 챙겼다.', '{gf}-{ga} 승리라는 결과를 가져왔다.', '{club:이/가} {gf}골을 넣고 {ga}골만 내주며 이겼다.', '{club:이/가} {sc:로/으로} 승리했다.']
+        : W === 'L' ? ['{club:은/는} {sc:로/으로} 졌다.', '{club:이/가} {gf}-{ga} 패배를 안았다.', '{club:은/는} 승점을 하나도 얻지 못했다({sc}).', '결과는 {gf}-{ga} 패배였다.', '{club:은/는} {ga}골을 내주며 무릎을 꿇었다({gf}-{ga}).', '{club:은/는} {sc:로/으로} 고개를 숙였다.', '{club:은/는} 빈손으로 돌아섰다({sc}).', '{club:은/는} {sc} 패배를 받아 들었다.']
+        : ['{club:은/는} {sc:로/으로} 비겼다.', '승부는 {gf}-{ga} 무승부로 끝났다.', '{club:은/는} 승점 1을 나눠 가졌다({gf}-{ga}).', '양 팀은 {sc:로/으로} 승부를 가리지 못했다.', '결과는 {gf}-{ga}, 무승부였다.', '{club:은/는} {sc:로/으로} 승점 1을 챙겼다.', '두 팀은 {sc:로/으로} 사이좋게 승점을 나눴다.'], V));
     var why = [];
-    if (W === 'W' && V.run >= 3) why = ['{run}연승, 흐름이 이어지고 있다.', '이로써 연승은 {run}경기로 늘었다.', '{run}경기 연속 승리, 상승세가 뚜렷하다.', '{run}연승을 달린 {club:은/는} 이제 쫓기는 쪽이 아니라 쫓는 쪽이다.'];
-    else if (W !== 'L' && V.unb >= 4) why = ['{unb}경기째 지지 않았다.', '무패 기록은 {unb}경기로 늘었다.', '최근 {unb}경기 동안 패배를 모른다.'];
-    else if (V.pos === 1) why = ['{club:은/는} 여전히 순위표 맨 위다.', '선두 자리는 그대로다.', '1위는 지켰다.'];
-    else if (V.pos && V.size && V.pos > V.size - 3) why = ['강등권({pos}위)에서 맞은 경기라 결과의 무게가 남달랐다.', '{pos}위, 강등권에서 벗어나는 일이 급하다.', '순위는 {pos}위, 바닥에서 버티는 싸움이 이어진다.'];
-    else if (dec && W === 'W') why = ['결승골의 주인공은 {dn:이었다/였다}.', '{dm}분 {dn}의 골이 승부를 갈랐다.', '{dn}의 {dm}분 골이 결승골이 됐다.'];
-    else if (W === 'L') why = ['분위기를 바꿀 계기가 필요해졌다.', '다음 경기까지 숙제가 생겼다.', '내용보다 결과가 더 아픈 하루였다.', '돌아가는 길이 길게 느껴질 패배였다.'];
-    else why = ['{club:은/는} {pos}위(승점 {pts})에 자리했다.', '순위는 {pos}위다.', '승점은 {pts:이/가} 됐다.'];
+    if (W === 'W' && V.run >= 3) why = ['{run}연승, 흐름이 이어지고 있다.', '이로써 연승은 {run}경기로 늘었다.', '{run}경기 연속 승리, 상승세가 뚜렷하다.', '{run}연승을 달린 {club:은/는} 이제 쫓기는 쪽이 아니라 쫓는 쪽이다.', '연승 숫자는 이제 {run}.', '이기는 습관이 붙었다. {run}연승이다.', '{run}경기째 승리가 이어졌다.', '{club}의 연승 행진은 {run}경기까지 왔다.'];
+    else if (W !== 'L' && V.unb >= 4) why = ['{unb}경기째 지지 않았다.', '무패 기록은 {unb}경기로 늘었다.', '최근 {unb}경기 동안 패배를 모른다.', '지지 않는 경기가 {unb}경기째 이어졌다.', '패배 없는 {unb}경기, 쉽게 지지 않는 팀이 됐다.', '{club:은/는} {unb}경기 연속 무패를 이어 갔다.'];
+    else if (V.pos === 1) why = ['{club:은/는} 여전히 순위표 맨 위다.', '선두 자리는 그대로다.', '1위는 지켰다.', '맨 위 자리는 이번 주에도 {club}의 것이다.', '선두 경쟁에서 한 걸음도 물러서지 않았다.', '순위표 첫 줄의 이름은 바뀌지 않았다.'];
+    else if (V.pos && V.size && V.pos > V.size - 3) why = ['강등권({pos}위)에서 맞은 경기라 결과의 무게가 남달랐다.', '{pos}위, 강등권에서 벗어나는 일이 급하다.', '순위는 {pos}위, 바닥에서 버티는 싸움이 이어진다.', '{pos}위에서 보내는 한 주는 길다.', '잔류 경쟁 한복판, {pos}위에서 치른 경기였다.', '{club}의 자리는 여전히 {pos}위, 아래쪽이다.'];
+    else if (dec && W === 'W') why = ['결승골의 주인공은 {dn:이었다/였다}.', '승점 3은 {dn}의 발끝에서 나왔다.', '이날의 주인공은 결승골을 넣은 {dn:이었다/였다}.', '{dn:이/가} 해결사로 나섰다.', '결승골 기록지에는 {dn}의 이름이 적혔다.'];
+    else if (W === 'L') why = ['분위기를 바꿀 계기가 필요해졌다.', '다음 경기까지 숙제가 생겼다.', '내용보다 결과가 더 아픈 하루였다.', '돌아가는 길이 길게 느껴질 패배였다.', '라커룸이 조용했을 하루다.', '훈련장에서 할 말이 많아졌다.', '승점 없이 돌아선 발걸음이 무거웠다.', '이번 주 영상 분석은 길어질 것이다.'];
+    else why = ['{club:은/는} {pos}위(승점 {pts})에 자리했다.', '순위는 {pos}위다.', '승점은 {pts:이/가} 됐다.', '이 결과로 {club}의 승점은 {pts}.', '순위표에서 {club}의 자리는 {pos}위.', '승점 {pts}, 순위는 {pos}위로 정리됐다.'];
     var w1 = pk('why', why, V); if (w1) lead.push(w1);
     S.push({ k: 'lead', h: '', p: [lead.join(' ')] });
     // ── 흐름: phase by phase from the goal minutes ──
@@ -135,65 +154,88 @@
         var a = before[0] + (e.us ? 1 : 0), b = before[1] + (e.us ? 0 : 1), U = { m: e.m, n: e.n, opp: c.opp, club: c.club, s: a + '-' + b, early: e.m <= 15 ? 1 : '', late: e.m >= 80 ? 1 : '' };
         if (e.og) return pk(e.us ? 'ogu' : 'ogt', e.us ? ['{m}분에는 상대 자책골까지 나왔다({s}).', '{m}분, {opp} 수비가 걷어 낸 공이 자기 골문으로 들어갔다({s}).', '행운도 따랐다. {m}분 상대 자책골({s}).'] : ['{m}분, 불운한 자책골로 한 골을 내줬다({s}).', '{m}분, 걷어 내려던 공이 우리 골문으로 향했다({s}).', '{m}분 자책골은 뼈아팠다({s}).'], U);
         if (e.us) {
-          if (before[0] === 0 && before[1] === 0) return pk.two('fg', ['{m}분,', '경기 시작 {m}분 만에', '{m}분이 지났을 때', '시계가 {m}분을 가리킬 때', '먼저 웃은 쪽은 {club:이었다/였다}. {m}분,', '첫 골은 {m}분에 나왔다.'], ['{n:이/가} 선제골을 넣었다.', '{n:이/가} 먼저 골망을 흔들었다.', '{n}의 발끝에서 첫 골이 나왔다.', '{n:이/가} 균형을 깼다.', '{n:이/가} 상대 골문을 열었다.', '{n}의 슈팅이 골라인을 넘었다.'], U);
+          if (before[0] === 0 && before[1] === 0) return pk.two('fg', ['{m}분,', '경기 시작 {m}분 만에', '{m}분이 지났을 때', '시계가 {m}분을 가리킬 때', '먼저 웃은 쪽은 {club}, {m}분', '첫 골이 나온 건 {m}분,', '팽팽하던 0의 균형이 깨진 건 {m}분,', '{m}분, 기다리던 순간에'], ['{n:이/가} 선제골을 넣었다.', '{n:이/가} 먼저 골망을 흔들었다.', '{n}의 발끝에서 첫 골이 나왔다.', '{n:이/가} 균형을 깼다.', '{n:이/가} 상대 골문을 열었다.', '{n}의 슈팅이 골라인을 넘었다.', '{n:이/가} 첫 골의 주인공이 됐다.'], U);
           if (before[0] < before[1] && a === b) return pk.two('eq', ['{m}분,', '끌려가던 {m}분,', '{m}분에 드디어', '포기하지 않은 끝에 {m}분,'], ['{n:이/가} 동점골을 터뜨렸다({s}).', '{n:이/가} 흐름을 돌려놓았다({s}).', '{n}의 한 방으로 다시 균형이 맞았다({s}).', '{n:이/가} 점수를 원점으로 돌렸다({s}).'], U);
           if (a > b && before[0] === before[1]) return pk.two('go', ['{m}분,', '팽팽하던 {m}분,', '{m}분에 다시'], ['{n:이/가} 다시 앞서가는 골을 넣었다({s}).', '{n:이/가} 리드를 되찾아 왔다({s}).', '{n}의 골로 다시 앞섰다({s}).', '{n:이/가} 저울을 다시 기울였다({s}).'], U);
-          if (a < b) return pk('cl', ['{m}분 {n:이/가} 한 골을 만회했다({s}).', '{n:이/가} {m}분에 추격골을 넣었다({s}).', '{m}분, {n}의 골로 한 골 차가 됐다({s}).'], U);
-          return pk.two('ex', ['{m}분에는', '{m}분,', '기세를 탄 {club:은/는} {m}분에', '쐐기는 {m}분에 박혔다.'], ['{n:이/가} 격차를 벌렸다({s}).', '{n:이/가} 한 골을 보탰다({s}).', '{n}의 골로 점수는 {s:이/가} 됐다.', '{n:이/가} 추가골을 넣었다({s}).', '{n:이/가} 골 맛을 봤다({s}).'], U);
+          if (a < b) return pk.two('cl', ['{m}분,', '{m}분에는', '추격의 불씨는 {m}분,', '포기하지 않던 {m}분,'], ['{n:이/가} 한 골을 만회했다({s}).', '{n:이/가} 추격골을 넣었다({s}).', '{n}의 골로 한 골 차가 됐다({s}).', '{n:이/가} 따라가는 골을 넣었다({s}).'], U);
+          return pk.two('ex', ['{m}분에는', '{m}분,', '기세를 탄 {club:은/는} {m}분에', '쐐기를 박듯 {m}분,'], ['{n:이/가} 격차를 벌렸다({s}).', '{n:이/가} 한 골을 보탰다({s}).', '{n}의 골로 점수는 {s:이/가} 됐다.', '{n:이/가} 추가골을 넣었다({s}).', '{n:이/가} 골 맛을 봤다({s}).'], U);
         }
-        if (before[0] === 0 && before[1] === 0) return pk.two('of', ['{m}분,', '불의의 일격은 {m}분에 나왔다.', '{m}분이 되자', '경기가 꼬인 건 {m}분이었다.'], ['먼저 실점했다({s}).', '{opp:이/가} 먼저 앞서갔다({s}).', '{opp}의 선제골이 터졌다({s}).', '우리 골문이 먼저 열렸다({s}).'], U);
-        if (a === b) return pk('oeq', ['{m}분, {opp:이/가} 따라붙었다({s}).', '{m}분에 동점골을 내주며 다시 원점이 됐다({s}).', '리드는 {m}분까지였다. {opp:이/가} 균형을 맞췄다({s}).', '{m}분 실점으로 다시 같은 출발선에 섰다({s}).'], U);
-        if (b > a && before[0] === before[1]) return pk('ogo', ['{m}분 {opp:이/가} 다시 앞서갔다({s}).', '{m}분에 리드를 빼앗겼다({s}).', '{m}분, 저울이 {opp} 쪽으로 기울었다({s}).'], U);
-        if (a > b) return pk('ocl', ['{m}분 한 골을 내줬다({s}).', '{m}분, {opp:이/가} 추격골을 넣었다({s}).', '{m}분 실점으로 한 골 차로 좁혀졌다({s}).'], U);
-        return pk('ox', ['{m}분 {opp:이/가} 한 골을 더했다({s}).', '{m}분 실점으로 점수는 {s:이/가} 됐다.', '{m}분, 또 한 골을 내줬다({s}).', '{m}분 추가 실점까지 나왔다({s}).'], U);
+        if (before[0] === 0 && before[1] === 0) return pk.two('of', ['{m}분,', '불의의 일격은 {m}분,', '{m}분이 되자', '경기가 꼬인 건 {m}분,', '{m}분, 방심한 사이'], ['먼저 실점했다({s}).', '{opp:이/가} 먼저 앞서갔다({s}).', '{opp}의 선제골이 터졌다({s}).', '우리 골문이 먼저 열렸다({s}).'], U);
+        if (a === b) return pk.two('oeq', ['{m}분,', '리드는 {m}분까지였다.', '{m}분에는', '잠잠하던 {m}분,'], ['{opp:이/가} 따라붙었다({s}).', '동점골을 내주며 다시 원점이 됐다({s}).', '{opp:이/가} 균형을 맞췄다({s}).', '실점으로 다시 같은 출발선에 섰다({s}).'], U);
+        if (b > a && before[0] === before[1]) return pk.two('ogo', ['{m}분,', '{m}분에는', '균형은 {m}분에 깨졌다.', '팽팽하던 {m}분,'], ['{opp:이/가} 다시 앞서갔다({s}).', '리드를 빼앗겼다({s}).', '저울이 {opp} 쪽으로 기울었다({s}).', '{opp}에게 다시 골을 내줬다({s}).'], U);
+        if (a > b) return pk.two('ocl', ['{m}분,', '{m}분에는', '한숨 돌리려던 {m}분,', '{m}분, 방심한 틈에'], ['한 골을 내줬다({s}).', '{opp:이/가} 추격골을 넣었다({s}).', '실점으로 한 골 차로 좁혀졌다({s}).', '{opp:이/가} 한 골을 따라왔다({s}).'], U);
+        return pk.two('ox', ['{m}분,', '{m}분에는', '버티던 {m}분,', '{m}분에 또'], ['{opp:이/가} 한 골을 더했다({s}).', '실점으로 점수는 {s:이/가} 됐다.', '또 한 골을 내줬다({s}).', '추가 실점까지 나왔다({s}).', '{opp:이/가} 격차를 벌렸다({s}).'], U);
       };
       var p1 = fh.length ? fh.map(line) : [pk('fh0', ['전반 45분은 서로를 재는 시간이었다. 골은 나오지 않았다.', '전반은 득점 없이 끝났다.', '첫 45분 동안 양 팀 골키퍼는 크게 바쁘지 않았다.', '전반엔 결정적인 장면이 손에 꼽을 정도였다.', '탐색전이 길었다. 전반 스코어는 0-0.', '전반 내내 중원 싸움만 이어졌다.'], V)];
       var HV = { a: ht[0], b: ht[1], club: c.club, opp: c.opp };
-      if (fh.length) p1.push(ht[0] === ht[1] ? pk.two('ht', ['하프타임 점수는 {a}-{b}.', '전반은 {a}-{b}로 끝났다.', '{a}-{b}, 균형 속에 전반이 끝났다.'], ['승부는 후반으로 넘어갔다.', '라커룸에서의 15분이 중요해졌다.', '누구도 앞서지 못했다.', ''], HV)
-        : ht[0] > ht[1] ? pk.two('htw', ['{club:은/는} {a}-{b}로 앞선 채 라커룸에 들어갔다.', '전반이 끝났을 때 전광판은 {a}-{b:이었다/였다}.', '전반 스코어 {a}-{b}.', '{a}-{b}로 전반을 마쳤다.'], ['', '흐름은 {club} 쪽이었다.', '후반은 지키는 싸움이 될 터였다.', '절반은 해냈다.'], HV)
-        : pk.two('htl', ['전반은 {a}-{b}로 뒤진 채 끝났다.', '{a}-{b}, 쫓아가는 입장으로 후반을 맞았다.', '하프타임 전광판은 {a}-{b}.'], ['', '후반에 뭔가 바꿔야 했다.', '갈 길이 멀었다.'], HV));
+      if (fh.length) p1.push(ht[0] === ht[1] ? pk.two('ht', ['하프타임 점수는 {a}-{b:이었고/였고},', '전반은 {a}-{b:로/으로} 끝났고,', '{a}-{b}, 균형 속에 전반이 끝났고,', '전반 45분이 {a}-{b:로/으로} 지나갔고,'], ['승부는 후반으로 넘어갔다.', '라커룸에서의 15분이 중요해졌다.', '누구도 앞서지 못했다.', '진짜 승부는 후반에 기다리고 있었다.'], HV)
+        : ht[0] > ht[1] ? pk.two('htw', ['{club:은/는} {a}-{b:로/으로} 앞선 채 라커룸에 들어갔고,', '전반이 끝났을 때 전광판은 {a}-{b:이었고/였고},', '전반을 {a}-{b:로/으로} 마쳤고,', '{a}-{b} 리드 속에 전반이 끝났고,'], ['흐름은 {club} 쪽이었다.', '후반은 지키는 싸움이 될 터였다.', '절반은 해냈다.', '남은 45분이 관건이었다.', '라커룸 분위기는 밝았을 것이다.'], HV)
+        : pk.two('htl', ['전반은 {a}-{b:로/으로} 뒤진 채 끝났고,', '{a}-{b}, 쫓아가는 입장으로 후반을 맞았고,', '하프타임 전광판은 {a}-{b:이었고/였고},', '전반을 {a}-{b:로/으로} 마쳤고,'], ['후반에 뭔가 바꿔야 했다.', '갈 길이 멀었다.', '라커룸이 조용했을 것이다.', '후반 45분에 모든 걸 걸어야 했다.'], HV));
       var p2 = sh.length ? sh.map(line) : [pk.two('sh0', ['후반에는 골이 나오지 않았다.', '후반 45분은 지키는 쪽과 두드리는 쪽의 싸움이었다.', '후반 들어 경기는 조용해졌다.', '후반엔 양 팀 모두 신중했다.'], ['전반의 점수가 그대로 끝까지 갔다.', '점수는 바뀌지 않았다.', '더 이상의 골은 없었다.', '전광판은 그대로였다.'], V)];
-      if (sh.length && sh[sh.length - 1].m >= 85) p2.push(pk('lt', ['마지막 골은 종료 직전에 나왔다.', '경기는 끝까지 예측할 수 없었다.', '마지막 5분이 이 경기의 하이라이트였다.'], V));
-      if (W === 'W' && c.ga === 0) p2.push(pk('shc', ['마지막 휘슬까지 골문은 닫혀 있었다.', '{gk:은/는} 끝까지 무실점을 지켜 냈다.', '무실점은 덤이었다.', '실점은 없었다.'], V));
+      if (sh.length && sh[sh.length - 1].m >= 85) p2.push(pk.opt('lt', ['마지막 골은 종료 직전에 나왔다.', '경기는 끝까지 예측할 수 없었다.', '마지막 5분이 이 경기의 하이라이트였다.', '끝날 때까지 끝난 게 아니었다.', '종료 휘슬 직전까지 숨 돌릴 틈이 없었다.', '마지막 장면까지 눈을 뗄 수 없었다.'], V));
+      if (W === 'W' && c.ga === 0) p2.push(pk.opt('shc', ['마지막 휘슬까지 골문은 닫혀 있었다.', '{gk:은/는} 끝까지 무실점을 지켜 냈다.', '무실점은 덤이었다.', '실점은 없었다.', '뒷문은 끝까지 잠겨 있었다.', '{gk}의 장갑은 오늘 한 번도 공을 놓치지 않았다.', '클린시트까지 챙겼다.'], V));
       flow = [p1.join(' '), p2.join(' ')];
     } else {
-      flow = [pk('fl0', [V.poss != null ? '점유율 {poss}%, 슈팅 {sh}-{osh}. 숫자가 말해 주듯 {club:은/는} ' + (V.poss >= 50 ? '공을 더 오래 가졌다.' : '공을 내주고 기회를 노렸다.') : '경기 기록은 많지 않지만, 흐름은 결과가 말해 준다.'], V)];
+      var FX = {}; Object.keys(V).forEach(function (k) { FX[k] = V[k]; }); if (V.poss != null) FX[V.poss >= 50 ? 'pmore' : 'pless'] = 1;
+      flow = gk ? [pk.two('fl0', ['90분 동안 골은 나오지 않았다.', '전광판은 끝까지 0-0이었다.', '양 팀 모두 골문을 열지 못했다.', '득점 없이 끝난 90분이었다.', '휘슬이 울릴 때까지 숫자는 움직이지 않았다.'],
+        ['점유율 {poss}%의 {club:은/는} 공을 더 오래 가졌지만 마지막 패스가 없었다.{?pmore}', '{club:은/는} 점유율 {poss}%로 공을 내주고 역습을 노렸다.{?pless}', '슈팅 {sh}-{osh}, 어느 쪽도 결정적이지 못했다.', '골키퍼 두 명이 가장 바빴다.', '중원 싸움이 길었고 박스 안 장면은 드물었다.', '양 팀 수비가 먼저 웃은 경기였다.'], FX),
+        pk.opt('fl0b', ['전반은 서로를 재는 시간이었고, 후반엔 조금 더 문이 열렸지만 거기까지였다.', '후반 막판 몇 번의 기회가 있었지만 마무리가 없었다.', '경기 내내 한 골이 무거워 보였다.', '하이라이트 영상은 짧을 것이다.'], FX)].filter(Boolean)
+        : [pk('fl1', ['경기 기록은 많지 않지만, 흐름은 결과가 말해 준다.', '골 시간 기록이 없어 흐름은 결과로만 남는다.', '세부 기록은 비어 있지만 점수가 많은 걸 말해 준다.'], V)];
     }
     S.push({ k: 'flow', h: pk('h1', ['경기 흐름', '90분의 흐름', '전반과 후반', '이렇게 흘렀다', '흐름']), p: flow });
     // ── 승부처 ──
     var turn = [];
     if (dec) {
       var U2 = { m: dec.m, n: dec.n, opp: c.opp, club: c.club };
-      turn.push(dec.us ? pk.two('dw', ['승부를 가른 건 {m}분 {n}의 골이었다.', '결승골은 {m}분에 나왔다.', '{m}분 {n}의 골이 결승골이 됐다.', '이날의 정답은 {m}분 {n}의 발끝에 있었다.', '돌아보면 {m}분이 승부처였다.'], ['그 뒤로 {club:은/는} 한 번도 리드를 내주지 않았다.', '이후 {opp:은/는} 끝내 답을 찾지 못했다.', '{opp:은/는} 그 골 이후 급해졌다.', '그 골이 경기의 무게를 바꿨다.', ''], U2)
-        : pk.two('dl', ['결국 {m}분 실점이 결정타가 됐다.', '{m}분에 내준 골을 끝내 되돌리지 못했다.', '{m}분, 그 한 장면이 승점을 가져갔다.', '돌아보면 {m}분이 갈림길이었다.'], ['', '그 뒤로 반격은 번번이 막혔다.', '만회할 시간은 충분했지만 마무리가 없었다.', '집중력이 흔들린 대가였다.'], U2));
-    } else if (W === 'D') turn.push(pk('dd', ['누구도 결정타를 날리지 못했다. 승점 1이 공평해 보이는 경기였다.', '양 팀 모두 이길 장면이 한 번씩 있었지만 마지막 한 끗이 모자랐다.', '승부처는 없었다. 대신 끝까지 팽팽했다.', '어느 쪽도 상대를 무너뜨릴 한 방이 없었다.', '두 팀 모두 비기고도 아쉬움이 남았을 경기다.'], V));
-    if (V.osot != null && c.ga === 0 && V.osot >= 3) turn.push(pk('sv', ['상대 유효 슈팅 {osot}개를 모두 막아 낸 {gk}의 공도 컸다.', '{gk:은/는} 유효 슈팅 {osot}개를 전부 걷어 냈다.', '골문 앞에는 {gk:이/가} 있었다. 유효 슈팅 {osot}개, 실점 0.'], V));
-    if (V.sot != null && W !== 'W' && V.sot >= 5 && c.gf <= 1) turn.push(pk('ms', ['유효 슈팅 {sot}개에 골은 {gf}골, 마무리가 아쉬웠다.', '골문으로 향한 슈팅이 {sot}개나 됐지만 결과는 {gf}골이었다.', '{sot}번 골문을 겨냥하고도 {gf}골. 결정력이 문제였다.'], V));
+      turn.push(dec.us ? pk.two('dw', ['승부를 가른 건 {m}분 {n}의 골이었고,', '결승골은 {m}분에 나왔고,', '{m}분 {n}의 골이 결승골이 됐고,', '이날의 정답은 {m}분 {n}의 발끝에 있었고,', '돌아보면 {m}분이 승부처였고,', '{m}분, {n:이/가} 균형을 깨뜨렸고,', '{n}의 {m}분 골이 결국 결승골이었고,', '{m}분 {n}의 한 방이 승점 3을 가져왔고,'], ['그 뒤로 {club:은/는} 한 번도 리드를 내주지 않았다.', '이후 {opp:은/는} 끝내 답을 찾지 못했다.', '{opp:은/는} 그 골 이후 급해졌다.', '그 골이 경기의 무게를 바꿨다.', '남은 시간은 지키는 쪽과 쫓는 쪽의 싸움이었다.', '{opp}의 반격은 거기서 힘을 잃었다.', '경기의 결말은 그때 정해졌다.'], U2)
+        : pk.two('dl', ['결국 {m}분 실점이 결정타가 됐고,', '{m}분에 내준 골을 끝내 되돌리지 못했고,', '{m}분, 그 한 장면이 승점을 가져갔고,', '돌아보면 {m}분이 갈림길이었고,', '{m}분의 실점이 끝내 무거웠고,', '{m}분에 허용한 골이 결승골로 남았고,'], ['그 뒤로 반격은 번번이 막혔다.', '만회할 시간은 충분했지만 마무리가 없었다.', '집중력이 흔들린 대가였다.', '이후 {club:은/는} 끝내 따라붙지 못했다.', '남은 시간 동안 {opp:은/는} 문을 걸어 잠갔다.', '그 골 뒤로 경기는 {opp}의 속도로 흘렀다.'], U2));
+    } else if (W === 'D') turn.push(pk.two('dd', ['누구도 결정타를 날리지 못했고,', '양 팀 모두 이길 장면이 한 번씩 있었지만', '승부처라 할 장면은 없었고,', '어느 쪽도 상대를 무너뜨릴 한 방이 없었고,', '두 팀 모두 마지막 한 끗이 모자랐고,'], ['승점 1이 공평해 보이는 경기였다.', '끝까지 팽팽했다.', '비기고도 아쉬움이 남았을 경기다.', '승점은 사이좋게 나뉘었다.', '휘슬이 울릴 때까지 저울은 움직이지 않았다.'], V));
+    if (V.osot != null && c.ga === 0 && V.osot >= 3) turn.push(pk.opt('sv', ['상대 유효 슈팅 {osot}개를 모두 막아 낸 {gk}의 공도 컸다.', '{gk:은/는} 유효 슈팅 {osot}개를 전부 걷어 냈다.', '골문 앞에는 {gk:이/가} 있었다. 유효 슈팅 {osot}개, 실점 0.', '{osot}번의 유효 슈팅이 모두 {gk}의 손에 걸렸다.', '{gk:이/가} 막아 낸 유효 슈팅만 {osot}개였다.'], V));
+    if (V.sot != null && W !== 'W' && V.sot >= 5 && c.gf <= 1) turn.push(pk.opt('ms', ['유효 슈팅 {sot}개에 골은 {gf}골, 마무리가 아쉬웠다.', '골문으로 향한 슈팅이 {sot}개나 됐지만 결과는 {gf}골이었다.', '{sot}번 골문을 겨냥하고도 {gf}골. 결정력이 문제였다.', '유효 슈팅 {sot}개를 만들고도 골은 {gf}골에 그쳤다.', '골문은 {sot}번 두드렸지만 열린 건 {gf}번이었다.'], V));
     if (turn.length) S.push({ k: 'turn', h: pk('h2', ['승부처', '결정적 장면', '이 경기의 한 장면', '갈림길', '승부를 가른 것']), p: [turn.join(' ')] });
-    // ── 숫자 ──
-    var num = [];
-    if (V.sh != null) num.push(V.sot != null ? pk.two('nsh', ['슈팅 {sh}-{osh}, 유효 슈팅 {sot}-{osot}.', '양 팀 슈팅은 {sh}대 {osh}, 골문으로 향한 건 {sot}대 {osot:이었다/였다}.', '{club:은/는} {sh}번 슈팅해 {sot}번 골문을 겨냥했다.', '슈팅 수는 {sh}대 {osh}.'], V.sh > V.osh + 4 ? ['두드린 쪽은 분명했다.', '공격 횟수에선 앞섰다.', '', '주도권은 우리에게 있었다.'] : V.osh > V.sh + 4 ? ['상대가 더 많이 두드렸다.', '수비하는 시간이 길었다.', '', '버텨야 하는 경기였다.'] : ['', '슈팅만 보면 팽팽했다.', '차이는 크지 않았다.'], V) : pk('nsh0', ['슈팅은 {sh}대 {osh}.', '양 팀 슈팅 {sh}-{osh}.'], V));
-    if (V.xg != null) num.push(Number(V.xg) - c.gf >= 0.8 ? pk('nx1', ['기대 득점 {xg}에 비하면 {gf}골은 적다. 더 넣을 수 있는 경기였다.', '기대 득점은 {xg}. 들어갈 만한 기회를 몇 번 흘렸다는 뜻이다.', '{xg}의 기대 득점을 {gf}골로 바꾼 건 아쉽다.', '기회의 질({xg})에 비해 골이 모자랐다.'], V)
-      : c.gf - Number(V.xg) >= 0.8 ? pk('nx2', ['기대 득점은 {xg}였는데 {gf}골이 나왔다. 결정력이 숫자를 앞질렀다.', '기대 득점 {xg:로/으로} {gf}골, 오늘은 슈팅이 정확했다.', '{xg}의 기대 득점에서 {gf}골을 뽑았다. 효율이 빛났다.', '숫자({xg})보다 골이 많았다. 그만큼 날카로웠다.'], V)
-      : pk.two('nx3', ['기대 득점 {xg} 대 {oxg}.', '기대 득점({xg}-{oxg})을 보면', '기회의 질로 따지면 {xg} 대 {oxg}.'], ['결과와 내용이 크게 다르지 않았다.', '결과는 정직했다.', '점수만큼의 경기였다.', '운으로 설명할 결과는 아니었다.'], V));
-    if (V.poss != null) num.push(V.poss >= 56 ? pk('np1', ['점유율 {poss}%, 공은 대부분 {club}의 발밑에 있었다.', '공은 {poss}% 동안 우리 것이었다.', '점유율 {poss}%로 경기를 쥐고 흔들었다.', '{poss}%의 점유율, 상대는 공을 쫓아다녔다.'], V) : V.poss <= 44 ? pk('np2', ['점유율은 {poss}%에 그쳤다. 공을 내주고 버티는 시간이 길었다.', '공은 {opp}에게 더 많이 있었다({oposs}%).', '점유율 {poss}%, 공 없이 뛰는 시간이 길었다.', '{opp:이/가} {oposs}% 동안 공을 쥐었다.'], V) : pk('np3', ['점유율은 {poss}% 대 {oposs}%로 팽팽했다.', '공 점유는 거의 반반({poss}%)이었다.', '점유율 {poss}%, 어느 쪽도 공을 독점하지 못했다.', '공은 양쪽을 고르게 오갔다({poss}%).'], V));
-    if (V.pass != null && hash(c.id + 'ps') % 2) num.push(pk('nps', ['패스 성공률은 {pass}%.', '패스는 {pass}%가 동료에게 닿았다.', '패스 정확도 {pass}%.', '패스 {pass}% 성공.'], V));
-    if (V.cor != null && V.cor + V.ocor >= 8 && hash(c.id + 'cr') % 2) num.push(pk('ncr', ['코너킥은 {cor}대 {ocor}.', '세트피스 기회(코너킥 {cor}-{ocor})도 적지 않았다.', '코너킥 수 {cor}-{ocor}.'], V));
+    // ── 숫자 · 선수 · 순위 (story-two-v1: facts in reading order, neighbours often joined into one sentence) ──
+    var X = {}; Object.keys(V).forEach(function (k) { X[k] = V[k]; });
+    if (X.sh != null && X.osh != null) { if (X.sh >= X.osh + 4) X.shHi = 1; else if (X.osh >= X.sh + 4) X.shLo = 1; else X.shEv = 1; }
+    if (X.xg != null) { var dx = c.gf - Number(X.xg); if (dx <= -0.8) X.xgU = 1; else if (dx >= 0.8) X.xgO = 1; else X.xgE = 1; }
+    if (X.poss != null) { if (X.poss >= 56) X.pHi = 1; else if (X.poss <= 44) X.pLo = 1; else X.pEv = 1; }
+    var nf = [
+      { k: 'sh', C: ['슈팅은 {sh}대 {osh:이었고/였고},', '{club:은/는} 슈팅 {sh}개를 때렸고,', '{sh}번의 슈팅 가운데 {sot}개가 골문으로 향했고,', '유효 슈팅은 {sot}대 {osot}, 전체 슈팅은 {sh}대 {osh:이었고/였고},', '슈팅 수에서 {sh}-{osh:로/으로} 앞섰고,{?shHi}', '슈팅 수에서 {sh}-{osh:로/으로} 밀렸고,{?shLo}', '슈팅은 {sh}-{osh:로/으로} 팽팽했고,{?shEv}', '{opp:은/는} {osh}번 슈팅했고,'],
+        F: ['슈팅은 {sh}대 {osh:이었다/였다}.', '슈팅 수는 {sh}-{osh}.', '{club:은/는} {sh}번 슈팅해 {sot}번 골문을 겨냥했다.', '골문으로 향한 슈팅은 {sot}대 {osot:이었다/였다}.', '{sh}개의 슈팅 중 {sot}개가 유효 슈팅이었다.', '!두드린 쪽은 분명했다. 슈팅 {sh}-{osh}.{?shHi}', '상대가 더 많이 두드렸다(슈팅 {sh}-{osh}).{?shLo}', '슈팅만 보면 팽팽했다({sh}-{osh}).{?shEv}', '양 팀 슈팅은 {sh}대 {osh}, 골문으로 향한 건 {sot}대 {osot:이었다/였다}.'] },
+      { k: 'xg', C: ['기대 득점은 {xg}-{oxg:이었고/였고},', '기대 득점 {xg:을/를} 기록했고,', '만든 기회의 질은 기대 득점 {xg}, 상대는 {oxg:이었고/였고},', '기대 득점({xg})보다 골이 적었고,{?xgU}', '기대 득점({xg})보다 골이 많았고,{?xgO}', '기대 득점({xg}-{oxg})도 점수와 비슷했고,{?xgE}'],
+        F: ['기대 득점 {xg} 대 {oxg}.', '기대 득점은 {xg}-{oxg:이었다/였다}.', '기대 득점({xg})에 비하면 {gf}골은 아쉬운 결과다.{?xgU}', '들어갈 만한 기회를 몇 번 흘렸다(기대 득점 {xg}).{?xgU}', '기대 득점은 {xg:이었는데/였는데} {gf}골이 나왔다. 결정력이 숫자를 앞질렀다.{?xgO}', '숫자({xg})보다 골이 많았다. 그만큼 날카로웠다.{?xgO}', '기대 득점 {xg} 대 {oxg}, 결과는 정직했다.{?xgE}', '기회의 질({xg}-{oxg})로 보면 점수만큼의 경기였다.{?xgE}'] },
+      { k: 'ps', C: ['점유율 {poss}%로 공을 더 오래 가졌고,{?pHi}', '점유율에서는 {poss}% 대 {oposs}%로 팽팽했고,{?pEv}', '공은 {oposs}% 동안 {opp}에게 있었고,{?pLo}', '{club:은/는} {poss}%의 점유율을 기록했고,', '점유율은 {poss}%까지 올라갔고,{?pHi}', '점유율 {poss}%에 그쳤고,{?pLo}'],
+        F: ['점유율은 {poss}% 대 {oposs}%.', '공은 {poss}% 동안 {club}의 발밑에 있었다.{?pHi}', '점유율 {poss}%로 경기를 쥐고 흔들었다.{?pHi}', '점유율 {poss}%, 공을 내주고 버티는 시간이 길었다.{?pLo}', '{opp:이/가} 공을 가진 시간은 {oposs}%였다.{?pLo}', '공은 양쪽을 고르게 오갔다({poss}%).{?pEv}', '점유율 {poss}%, 어느 쪽도 공을 독점하지 못했다.{?pEv}'] },
+      X.pass != null && hash(c.id + 'ps') % 2 ? { k: 'pa', C: ['패스 성공률은 {pass}%였고,', '패스 {pass}%가 동료에게 닿았고,'], F: ['패스 성공률은 {pass}%.', '패스는 {pass}%가 동료에게 닿았다.', '패스 정확도는 {pass}%였다.'] } : null,
+      X.cor != null && X.cor + X.ocor >= 8 && hash(c.id + 'cr') % 2 ? { k: 'co', C: ['코너킥은 {cor}대 {ocor:이었고/였고},', '코너킥 {cor}개를 얻었고,'], F: ['코너킥 수는 {cor}-{ocor}.', '세트피스 기회(코너킥 {cor}-{ocor})도 적지 않았다.', '코너킥은 {cor}대 {ocor:이었다/였다}.'] } : null];
+    var num = pk.facts('nm', nf, X);
     if (num.length) S.push({ k: 'num', h: pk('h3', ['숫자로 본 90분', '기록으로 보면', '숫자', '기록', '데이터']), p: [num.join(' ')] });
-    // ── 선수 ──
-    var pl = [];
-    if (c.star) pl.push(pk.two('ps', ['이날 최고 평점은 {star}의 {sr}점이었다.', '{star:이/가} 평점 {sr:로/으로} 가장 빛났다.', '본지 평점 1위는 {star}, {sr}점.', '가장 높은 평점({sr})은 {star}에게 돌아갔다.', '경기 최우수 선수는 {star}({sr}).', '평점표 맨 위엔 {star:이/가} 있다({sr}).'], ['', '그만큼 존재감이 컸다.', '경기 내내 눈에 띄었다.', '누가 봐도 오늘의 주인공이었다.', '평점표가 그걸 증명한다.', '감독이 가장 먼저 이름을 부를 선수였다.'], V) + (c.star.line ? ' ' + c.star.line : ''));
-    (c.scorers || []).forEach(function (s) { if (s.season >= 2 && pl.length < 3) pl.push(pk('psg', ['{n:은/는} 이 골로 시즌 {k}골째를 기록했다.', '{n}의 시즌 득점은 {k}골로 늘었다.', '{n:은/는} 벌써 시즌 {k}골이다.', '시즌 {k}호 골, {n}의 득점 행진은 계속된다.', '{n:은/는} 올 시즌 {k}골을 채웠다.'], { n: s.n, k: s.season })); });
-    if (c.sub) pl.push(pk('psb', ['교체로 들어간 {n:은/는} {m}분 동안 평점 {r}을 받았다.', '벤치에서 나온 {n}({m}분, {r})도 제 몫을 했다.', '{m}분을 뛴 교체 선수 {n:은/는} {r}점.', '{n:은/는} 교체로 {m}분을 뛰었다(평점 {r}).'], { n: c.sub.n, m: c.sub.m, r: n1(c.sub.r) }));
-    if (c.kid) pl.push(pk('pk', ['{n}({a}세)의 평점 {r}도 눈에 띄었다.', '{a}세 {n:이/가} 평점 {r:로/으로} 이름을 알렸다.', '어린 {n}({a}세)의 활약({r})도 반가웠다.'], { n: c.kid.n, a: c.kid.age, r: n1(c.kid.r) }));
-    if (c.worst && c.worst.r < 6.4) pl.push(pk('pw', ['{worst}({wr})에게는 아쉬운 하루였다.', '반면 {worst:은/는} 평점 {wr:로/으로} 고개를 숙였다.', '{worst}의 평점은 {wr}, 다음을 기약해야 한다.', '{worst:은/는} {wr}점, 이름값을 하지 못했다.'], V));
+    // players
+    var sg = (c.scorers || []).filter(function (s) { return s.season >= 2; })[0]; if (sg) { X.sgn = sg.n; X.sgk = sg.season; }
+    if (c.sub) { X.subn = c.sub.n; X.subm = c.sub.m; X.subr = n1(c.sub.r); } if (c.kid) { X.kidn = c.kid.n; X.kida = c.kid.age; X.kidr = n1(c.kid.r); }
+    var pf = [
+      c.star ? { k: 'st', C: ['이날 최고 평점은 {star}의 {sr:이었고/였고},', '{star:이/가} 평점 {sr:로/으로} 가장 빛났고,', '{star:이/가} 평점표 맨 위에 섰고({sr}),', '경기 최우수 선수는 {star}({sr}),'],
+        F: ['이날 최고 평점은 {star}의 {sr}점이었다.', '{star:이/가} 평점 {sr:로/으로} 가장 빛났다.', '경기 최우수 선수는 {star}({sr}).', '가장 높은 평점({sr})은 {star}에게 돌아갔다.', '평점표 맨 위엔 {star:이/가} 있다({sr}).', '{star}의 {sr}점이 이날 최고였다.', '누가 봐도 오늘의 주인공은 {star:이었다/였다}({sr}).'] } : null,
+      sg ? { k: 'sg', C: ['{sgn:은/는} 이 골로 시즌 {sgk}골째를 기록했고,', '{sgn}의 시즌 득점은 {sgk}골로 늘었고,', '{sgn:은/는} 올 시즌 {sgk}골을 채웠고,'],
+        F: ['{sgn:은/는} 이 골로 시즌 {sgk}골째를 기록했다.', '{sgn}의 시즌 득점은 {sgk}골로 늘었다.', '{sgn:은/는} 벌써 시즌 {sgk}골이다.', '!시즌 {sgk}호 골, {sgn}의 득점 행진은 계속된다.', '{sgn:은/는} 올 시즌 {sgk}골을 채웠다.', '!{sgn}의 시즌 득점 숫자는 이제 {sgk}.'] } : null,
+      c.sub ? { k: 'sb', C: ['교체로 들어간 {subn:은/는} {subm}분 동안 평점 {subr:을/를} 받았고,', '벤치에서 나온 {subn}({subm}분, {subr})도 제 몫을 했고,'],
+        F: ['교체로 들어간 {subn:은/는} {subm}분 동안 평점 {subr:을/를} 받았다.', '벤치에서 나온 {subn}({subm}분, {subr})도 제 몫을 했다.', '!{subm}분을 뛴 교체 선수 {subn:은/는} {subr}점.', '{subn:은/는} 교체로 {subm}분을 뛰었다(평점 {subr}).', '짧게 뛴 {subn}의 평점도 {subr:이었다/였다}.'] } : null,
+      c.kid ? { k: 'kd', C: ['{kidn}({kida}세)의 평점 {kidr}도 눈에 띄었고,', '{kida}세 {kidn:이/가} 평점 {kidr:로/으로} 이름을 알렸고,'],
+        F: ['{kidn}({kida}세)의 평점 {kidr}도 눈에 띄었다.', '{kida}세 {kidn:이/가} 평점 {kidr:로/으로} 이름을 알렸다.', '어린 {kidn}({kida}세)의 활약({kidr})도 반가웠다.'] } : null,
+      c.worst && c.worst.r < 6.4 && hash(c.id + 'wo') % 2 ? { k: 'wo', solo: 1, F: ['{worst}({wr})에게는 아쉬운 하루였다.', '반면 {worst:은/는} 평점 {wr:로/으로} 고개를 숙였다.', '{worst}의 평점은 {wr}, 다음을 기약해야 한다.', '{worst:은/는} {wr}점, 이름값을 하지 못했다.'] } : null];
+    var pl = pk.facts('pl', pf, X); if (c.star && c.star.line && pl.length) pl[0] += ' ' + c.star.line;
     if (pl.length) S.push({ k: 'pl', h: pk('h4', ['선수', '오늘의 얼굴들', '사람', '선수들', '빛난 이름']), p: [pl.join(' ')] });
-    // ── 순위 · 다음 ──
-    var tb = [];
-    if (V.pos) tb.push(V.pos === 1 ? pk('t1', ['{club:은/는} 승점 {pts:로/으로} 선두를 지켰다.', '순위표 맨 위에는 여전히 {club:이/가} 있다. 승점 {pts}.', '{played}경기를 치른 지금, {club:은/는} 1위다(승점 {pts}).', '선두 {club}, 승점은 {pts}.'], V)
-      : pk.two('t2', ['{club:은/는} 승점 {pts}, {pos}위가 됐다.', '이 결과로 {club}의 순위는 {pos}위, 승점 {pts}.', '{played}경기 {won}승 {drawn}무 {lost}패, 승점 {pts:로/으로} {pos}위.', '순위는 {pos}위(승점 {pts}).', '{club:은/는} {pos}위에 자리했다(승점 {pts}).'], V.gap != null && V.leader ? ['선두 {leader}와는 {gap}점 차.', '1위 {leader}와의 차이는 {gap}점.', '', '선두와 {gap}점.'] : [''], V));
-    if (V.oppPos && hash(c.id + 'op') % 2) tb.push(pk('to', ['상대 {opp:은/는} {oppPos}위.', '{opp:은/는} {oppPos}위에 머물렀다.', '{opp}의 순위는 {oppPos}위.'], V));
-    if (c.next) tb.push(pk.two('tn', ['다음 상대는 {next}, {ndate} {nha} 경기다.', '{club:은/는} {ndate} {next:을/를} {nha}에서 만난다.', '이제 {ndate} {nha} {next}전이다.', '다음 일정은 {ndate} {next}전({nha}).', '쉴 틈 없이 {ndate} {next}전이 기다린다.'], V.npos ? ['상대는 지금 {npos}위.', '{next:은/는} {npos}위 팀이다.', '{npos}위 팀과의 경기다.', ''] : [''], V));
+    // table · next
+    var tf = [
+      X.pos === 1 ? { k: 't1', C: ['{club:은/는} 승점 {pts:로/으로} 선두를 지켰고,', '순위표 맨 위는 여전히 {club}, 승점은 {pts:이었고/였고},', '{played}경기를 치른 지금 {club:은/는} 1위이고,'],
+        F: ['{club:은/는} 승점 {pts:로/으로} 선두를 지켰다.', '!순위표 맨 위에는 여전히 {club:이/가} 있다. 승점 {pts}.', '{played}경기를 치른 지금, {club:은/는} 1위다(승점 {pts}).', '!선두 {club}, 승점은 {pts}.', '{club}의 자리는 여전히 맨 위다(승점 {pts}).'] }
+        : X.pos ? { k: 't2', C: ['{club:은/는} 승점 {pts}, {pos}위가 됐고,', '순위는 {pos}위(승점 {pts})로 바뀌었고,', '{played}경기 {won}승 {drawn}무 {lost}패, 승점 {pts:로/으로} {pos}위에 자리했고,', '이 결과로 {club}의 자리는 {pos}위(승점 {pts})가 됐고,', '승점 {pts:을/를} 쌓은 {club:은/는} {pos}위에 섰고,', '{club}의 순위는 {pos}위, 승점은 {pts:이고/고},'],
+        F: ['{club:은/는} 승점 {pts}, {pos}위가 됐다.', '이 결과로 {club}의 순위는 {pos}위, 승점 {pts}.', '{played}경기 {won}승 {drawn}무 {lost}패, 승점 {pts:로/으로} {pos}위.', '순위는 {pos}위(승점 {pts}).', '{club:은/는} {pos}위에 자리했다(승점 {pts}).', '{club}의 자리는 {pos}위, 승점은 {pts}.'] } : null,
+      X.pos > 1 && X.gap != null && X.leader ? { k: 'gp', C: ['선두 {leader}와는 {gap}점 차이고,', '1위 {leader}와의 거리는 승점 {gap}이고,'], F: ['선두 {leader}와는 {gap}점 차.', '1위 {leader}와의 차이는 {gap}점.', '선두와는 {gap}점.', '{leader}까지 남은 거리는 승점 {gap}.', '맨 위 {leader:은/는} 승점 {gap}점 앞에 있다.', '선두 {leader:을/를} {gap}점 차로 쫓고 있다.'] } : null,
+      X.oppPos && hash(c.id + 'op') % 2 ? { k: 'op', C: ['상대 {opp:은/는} {oppPos}위에 머물렀고,'], F: ['상대 {opp:은/는} {oppPos}위.', '{opp}의 순위는 {oppPos}위.', '{opp:은/는} {oppPos}위에 머물렀다.'] } : null,
+      c.next ? { k: 'nx', C: ['다음 상대는 {next}({ndate}, {nha}),', '{club:은/는} {ndate} {nha}에서 {next:을/를} 만나는데,', '이제 {ndate} {nha} {next}전이고,'],
+        F: ['다음 상대는 {next}, {ndate} {nha} 경기다.', '{club:은/는} {ndate} {next:을/를} {nha}에서 만난다.', '이제 {ndate} {nha} {next}전이다.', '다음 일정은 {ndate} {next}전({nha}).', '쉴 틈 없이 {ndate} {next}전이 기다린다.', '{ndate}에는 {nha}에서 {next:을/를} 상대한다.'] } : null,
+      c.next && X.npos ? { k: 'np', solo: 0, F: ['상대는 지금 {npos}위.', '{next:은/는} {npos}위 팀이다.', '{npos}위 팀과의 경기다.', '{next}의 현재 순위는 {npos}위.', '지금 {npos}위에 있는 팀이다.'] } : null];
+    var tb = pk.facts('tb', tf, X);
     if (tb.length) S.push({ k: 'tb', h: pk('h5', ['순위와 다음 경기', '순위표', '다음은', '앞으로', '순위']), p: [tb.join(' ')] });
     // a player's word (made up, labelled 가상 인터뷰 by the page)
     var who = (c.scorers && c.scorers[0]) ? c.scorers[0].n : c.star ? c.star.n : null, pq = null;
@@ -386,6 +428,7 @@
     if (V.osot != null) V.sv = Math.max(0, V.osot - c.ga);
     // the angle: best fit, but not one of the last AWIN
     var recentA = M.ang.slice(-AWIN), cand = A.map(function (a) { var s = a.score(c, V); if (recentA.indexOf(a.id) >= 0) s = s > 0 && a.id !== 'mood' ? s * 0.15 : s; return { a: a, s: s + (hash(c.id + a.id) % 100) / 400 }; }).filter(function (x) { return x.s > 0; }).sort(function (x, y) { return y.s - x.s; });
+    if (cand.length > 1 && cand[0].a.id === M.ang[M.ang.length - 1]) cand.splice(0, 2, cand[1], cand[0]);  // toon-two-v1: never the same angle twice in a row (mood too)
     var ang = cand[0].a; M.ang.push(ang.id); if (M.ang.length > 30) M.ang = M.ang.slice(-30);
     // the shape: memory needs a past claim; not the last SWIN shapes
     var prev = M.hist.filter(function (h) { return h.id !== c.id; }).slice(-12), back = prev.length ? prev[hash(c.id + 'b') % prev.length] : null;

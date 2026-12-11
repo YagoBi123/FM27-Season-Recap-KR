@@ -510,6 +510,8 @@
   function storyOf(f) { var E = OC(); if (!E) return null; if (f._sto !== undefined) return f._sto; try { f._sto = E.story(colCtx(f), colMem(f.d)); colSave(); } catch (e) { f._sto = null; } return f._sto; }
   function columnOf(f) { var E = OC(); if (!E) return null; if (f._col !== undefined) return f._col; try { f._col = E.column(colCtx(f), colMem(f.d)); colSave(); } catch (e) { f._col = null; } return f._col; }
   function columnSeen(f) { if (!OC()) return null; var M = colMem(f.d), c = colCtx(f); return (M.done || {})['c|' + c.id] || null; }  // a back issue shows the column it had, never a new one
+  // toon-two-v1: the 6면 cartoon (mod-oltoon.js): drawing + headline + match tag + punchline, no repeats in a season
+  function toonOf(f, P) { var T = ((window.YG || {}).mods || {}).oltoon; if (!T) return ''; try { var c = colCtx(f), X = P.toonX || null, t = T.pick(c, X, colMem(f.d)); colSave(); return T.html(t, { ai: X && X.ai, when: c.md + ' ' + c.opp + '전' }); } catch (e) { return ''; } }
   function secHtml(x) { return (x.h ? '<h4 class="ol-rh">' + esc(x.h) + '</h4>' : '') + x.p.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }
   function columnHtml6(f, cc) {
     var ps = cc.paras, mid2 = Math.min(2, ps.length - 1);
@@ -854,8 +856,8 @@
       var lg = '<div>' + IH('리그 순위', '오늘 기준') + tableHtml(rows) + IH('최근 흐름', '6경기') + '<div class="ol-iform">' + formStrip(f, 6) + '</div></div>';
       if (cc) return wrapIn('daily', f, '<div class="ol-ikick">칼럼 · 리그</div>' + c + '<div class="ol-lg6">' + lg + '</div>' + foot(f, '5면 · 칼럼 · 리그'));
       return wrapIn('daily', f, '<div class="ol-ikick">리그 · 칼럼</div><div class="ol-icols">' + lg + '<div class="ol-pp paper ol-ppcol">' + c + '</div></div>' + foot(f, '5면 · 리그 · 칼럼')); },
-    back: function (f) { var P = parts(f), ch = P.chant;
-      return wrapIn('daily', f, '<div class="ol-ikick">만평 · 독자 · 다음 호</div><div class="ol-two"><div class="ol-pp paper">' + (P.toon || '') + '</div><div class="ol-pp paper">' + (P.letters || '') + '</div></div>'
+    back: function (f) { var P = parts(f), ch = P.chant, tn = toonOf(f, P);
+      return wrapIn('daily', f, '<div class="ol-ikick">만평 · 독자 · 다음 호</div>' + (tn ? '<div class="ol-two ol-two6"><div class="ol-pp">' + tn + '</div>' : '<div class="ol-two"><div class="ol-pp paper">' + (P.toon || '') + '</div>') + '<div class="ol-pp paper">' + (P.letters || '') + '</div></div>'
         + (ch ? '<div class="ol-chant"><small>🎶 이번 주 응원가 <i>AI 작사</i></small>' + ch.split(/\n+/).slice(0, 5).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div>' : '')
         + P4(f, 'daily', true).replace(/^<div class="ol-in ol-in-daily"[^>]*>|<\/div>$/g, '')); }
   };
@@ -1258,7 +1260,15 @@
     '.ol-nbox{display:grid;gap:0;margin:0 0 14px}.ol-nbox p{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:6px 0;border-bottom:1px solid #d9ccae;font:600 13.5px ' + SAN + ';color:#4a4033}.ol-nbox b{color:#1c1a17;font-weight:800}.ol-nbox small{color:#7a6d57;font-weight:600}',
     '.ol-nfm{display:inline-flex;gap:3px}.ol-nfm i{display:inline-grid;place-items:center;width:20px;height:20px;font:800 11px ' + SAN + ';font-style:normal;color:#fff;background:#8a8172}.ol-nfm i.rW{background:#2f7a43}.ol-nfm i.rL{background:#a8322a}',
     '.ol-heroscore .ol-hs p.us span{color:#f2c35b}.ol-heroscore .ol-hs p span{color:#efe7d6}',
-    '.ol-sheet .ol-pp .card.aicolumn h3{background:none!important;background-image:none!important;color:#1c1a17!important;border:0!important;box-shadow:none!important;padding:0 0 6px!important;margin:0 0 8px!important;font:900 19px/1.35 ' + SER + '!important;text-shadow:none!important}.ol-sheet .ol-pp .card.aicolumn h3::before,.ol-sheet .ol-pp .card.aicolumn h3::after{display:none!important}.ol-sheet .ol-pp .card.aicolumn h3 small{display:block;margin:2px 0 0!important;color:#6b6151!important}'
+    '.ol-sheet .ol-pp .card.aicolumn h3{background:none!important;background-image:none!important;color:#1c1a17!important;border:0!important;box-shadow:none!important;padding:0 0 6px!important;margin:0 0 8px!important;font:900 19px/1.35 ' + SER + '!important;text-shadow:none!important}.ol-sheet .ol-pp .card.aicolumn h3::before,.ol-sheet .ol-pp .card.aicolumn h3::after{display:none!important}.ol-sheet .ol-pp .card.aicolumn h3 small{display:block;margin:2px 0 0!important;color:#6b6151!important}',
+    '.ol-two.ol-two6{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}@container olp (max-width:760px){.ol-two.ol-two6{grid-template-columns:1fr}}',
+    '.ol-toon2 .ol-tkick{font:800 11px ' + SAN + ';letter-spacing:.14em;color:var(--a,#8b1a1a);text-transform:uppercase}.ol-toon2 .ol-tkick i{font-style:normal;padding:0 5px;border:1px solid currentColor;border-radius:3px;font-size:10px;letter-spacing:0}',
+    '.ol-toon2 h3{margin:2px 0 8px;font:900 22px/1.25 ' + SER + ';color:#1c1a17}',
+    '.ol-tfig{position:relative;margin:0;aspect-ratio:560/313;background:#efe6d2 repeating-linear-gradient(135deg,transparent 0 9px,rgba(60,48,30,.05) 9px 10px);border:2px solid #1c1a17;box-shadow:3px 3px 0 rgba(28,26,23,.18);overflow:hidden}',
+    '.ol-tfig img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.ol-tfig.on img{opacity:1}',
+    '.ol-ttag{position:absolute;left:10px;top:10px;max-width:60%;padding:4px 9px 3px;background:#fbf6ea;border:1.5px solid #1c1a17;box-shadow:2px 2px 0 #8b1a1a;font:800 13px/1.2 ' + SER + ';color:#1c1a17;transform:rotate(-2deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.ol-tcap{margin:10px 2px 4px;font:600 15px/1.55 ' + SER + ';color:#2a241b;text-align:center}.ol-tcap span{display:block;color:#5a4e3c}.ol-tcap b{display:block;margin-top:2px;font-weight:900;color:#1c1a17}.ol-tcap.ol-tai{font-weight:700}',
+    '.ol-tby{display:block;text-align:right;font:500 11px ' + SAN + ';color:#7a6d57}'
   ].join('\n');
 
   Y.mods.outlets = { render: function (d, v) { render(d, v); }, paper: function (d, v) { if (v && v.closest && v.closest('.pp-ov')) { STP.sp = 0; STP.idx = 0; STP.fz = null; STP.key = ''; } render(d, v, 'paper'); }, best: function (d) { var sv = scraps(), b = sv.list.filter(function (x) { return x.id === sv.best; })[0]; return b || null; }, outlets: OUT, facts: facts, words: { tags: tags, picker: picker, fill: fill, jo: jo }, headline: function (d, k, idx) { var f = facts(d, idx || 0); if (f && !idx) calNote(f); return f ? headline(f, k) : ''; } };

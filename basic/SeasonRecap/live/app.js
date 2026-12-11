@@ -962,8 +962,8 @@
   function renderStand(d) {
     var v = $('view-stand'); if (!v) return;
     if (state.view !== 'stand') { state.dirty = state.dirty || {}; state.dirty.stand = true; return; }
-    var m = window.YG && window.YG.mods && window.YG.mods.outlets && window.YG.mods.olcol;
-    if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); }); return; }
+    var m = window.YG && window.YG.mods && window.YG.mods.outlets && window.YG.mods.olcol && window.YG.mods.oltoon;
+    if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('oltoon', function () { loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); }); }); return; }
     var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
     if (v._ols === sig && v.firstChild) return; v._ols = sig;
     m.render(d, v);
@@ -9328,7 +9328,7 @@
     if (window.YG.mods.club6) paint(); else loadMod('club6', paint);
   }
   function psOneOn(d) { return v6On() && !!d && !d.seasonComplete && (d.recent || []).some(function (g) { return g && g.gf != null; }); }
-  function psPaint(host, d) { if (!host) return; var go = function () { var M = window.YG.mods.outlets; if (!M || !M.paper || !host.isConnected) return; try { M.paper(state.data || d, host); } catch (e) { modDiag('outlets', e); } }; if (window.YG.mods.outlets && window.YG.mods.olcol) go(); else loadMod('olcol', function () { loadMod('outlets', go); }); }  // col-one-v1: the paper's own words first
+  function psPaint(host, d) { if (!host) return; var go = function () { var M = window.YG.mods.outlets; if (!M || !M.paper || !host.isConnected) return; try { M.paper(state.data || d, host); } catch (e) { modDiag('outlets', e); } }; if (window.YG.mods.outlets && window.YG.mods.olcol && window.YG.mods.oltoon) go(); else loadMod('olcol', function () { loadMod('oltoon', function () { loadMod('outlets', go); }); }); }  // toon-two-v1: 6면 만평 engine  // col-one-v1: the paper's own words first
   function club6Css() { if (!v6On()) return; var m = window.YG.mods.club6; if (m) m.css(); else loadMod('club6', function () { try { window.YG.mods.club6.css(); } catch (e) { } }); }
   // np2-v1 (jacob 12-10 card '①–⑥ 전부'): 신문 1면 다듬기 + 모양 고르기 (mod-np2.js, loaded the first time the paper shows; 6 only)
   function np2Paper(host) { if (!host || !v6On() || !host.querySelector('.card.paper')) return; var m = window.YG.mods.np2; if (m) { try { m.decorate(host, state.data); } catch (e) { modDiag('np2', e); } } else loadMod('np2', function () { try { window.YG.mods.np2.decorate(host, state.data); } catch (e) { modDiag('np2', e); } }); }
@@ -25287,7 +25287,7 @@
     var ai = aiOn(d), a = (d && d.ai) || {}, lm = ai ? aiFor(d, 'last') : null, nm = ai ? aiFor(d, 'next') : null, last = (d.recent || [])[0];
     var aiWait = ai && !lm ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ✍️ AI 기자실에서 다시 쓰기를 눌러 주세요.</p></div>' : '';
     return { col: d.status && d.status.played && !d.seasonComplete ? sf(columnHtml) : '', studio: sf(function () { return punditHtml(d, function (list, salt) { return list[(sd + (salt || 0) * 7) % list.length]; }); }),
-      trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), letters: sf(paperLettersHtml),
+      trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), toonX: (function () { try { var F = toonFacts(d), id = (F.g && F.g.date) || '', a2 = aiOn(d) && id ? aiAnswer('toon:' + id.replace(/[^0-9a-z-]/gi, '')) : null; return { on: F.on, x: F.x, id: id, ai: a2 && a2.text ? { text: String(a2.text).replace(/\s+/g, ' ').slice(0, 140), title: a2.title ? String(a2.title).slice(0, 24) : '' } : null }; } catch (e) { return null; } })(), letters: sf(paperLettersHtml),
       ai: ai, aiLast: aiWait + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
   };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
