@@ -881,3 +881,70 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.fl-none { height: auto !important; }
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { height: auto !important; max-height: 176px; }
 }
+
+/* ── 공통 틀 v1 (UI redo, jacob 12-12 '이대로 만들기'): fm-chip-v1 · al-one-v1 · head-one-v1 ── */
+/* the one FM status chip: amber while FM waits for the manager (clickable in Yagobi.exe: FM's window to the front) */
+.live-dot.fmw { background: rgba(var(--uic3_16_1r, 240, 178, 60), .14); border-color: rgba(var(--uic3_16_1r, 240, 178, 60), .55); color: var(--uic3_18_1, #ffd36a); cursor: pointer; }
+.live-dot.fmw i { background: var(--uic3_16_1, #f0b23c); box-shadow: 0 0 0 3px rgba(var(--uic3_16_1r, 240, 178, 60), .22); }
+.live-dot.fmw small, .live-dot.off small { color: inherit; opacity: .8; }
+/* 홈's head = one line: status (left) · folded notices · insight · 알림함 counts (right) */
+#v6alerts .nf-hl { flex: none; display: inline-flex; min-width: 0; max-width: 38%; }
+#v6alerts .nf-hl .v6st { max-width: 100%; }
+#v6alerts .nf-cnt { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 3px; border: 1px solid var(--line); border-radius: 16px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+#v6alerts .nf-cnt span { padding: 2px 9px; border-radius: 12px; }
+#v6alerts .nf-cnt .nf-g1 { background: rgba(var(--uic0_13_2r, 229, 86, 107), .16); color: var(--uic0_16_1, #ff9aa8); }
+#v6alerts .nf-cnt .nf-g2 { background: rgba(var(--uic3_16_1r, 240, 178, 60), .16); color: var(--uic3_18_1, #ffd36a); }
+#v6alerts .nf-cnt em { font-style: normal; color: var(--muted); padding-right: 6px; }
+#v6alerts .nf-c + .nf-cnt, #v6alerts .nf-ins + .nf-cnt { margin-left: 0; }
+/* '예전 메뉴로' as a ⋯ item */
+#v6morep #v6tg.v6tg-in { width: 100%; text-align: left; border-radius: 6px; }
+@media (max-width: 1400px) { #v6alerts .nf-cnt em { display: none; } #v6alerts .nf-hl { max-width: 30%; } }
+#v6morep #v6tg.v6tg-in { grid-column: 1 / -1; background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 700; }
+/* es-v1: empty screens = one line drawing (v6-es.css masks, painted with the skin's colour) + a bold line + a quiet line */
+.yes { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 18px 16px 20px; color: var(--muted); }
+.yes > b { color: var(--ink); font-size: 15px; font-weight: 750; }
+.yes > span { font-size: 13px; color: var(--muted); max-width: 46ch; line-height: 1.45; }
+.yes-art { display: block; width: 128px; height: 128px; margin-bottom: 8px; background: var(--muted); opacity: .55; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.yes.yes-sm { padding: 12px 10px 14px; }
+.yes.yes-sm .yes-art { width: 88px; height: 88px; margin-bottom: 4px; }
+/* the welcome's three pictures */
+.yw-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.yw-c { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--soft); min-width: 0; }
+.yw-art { display: block; height: clamp(110px, 8.5vw, 160px); background: var(--panel) center 40% / cover no-repeat; }
+.yw-c p { margin: 0; padding: 10px 14px 12px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.yw-c p b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+.yw-c p em { font-style: normal; color: var(--acc); font-weight: 800; margin-right: 6px; }
+@media (max-width: 1100px) { .yw-steps { grid-template-columns: 1fr; } .yw-art { height: 120px; } }
+
+/* toast-room-v1 + toast-modal-v1 (sweep 12-12): notices never sit on top of an open popup (they are in 🔔 알림함), and at ≤1400 the stack is narrower with the 비서 line held to 3 lines */
+body.v6.ov-open #toasts { visibility: hidden; }
+@media (max-width: 1400px) {
+  body.v6 #toasts { width: min(380px, 92vw); }
+  body.v6 #toasts > .co-toast .co-b > p{ display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+/* ytal-face-v1 (sweep 12-12: the big KM/CO circle hung off the card edge and sat on the 2·3 rows' grade badges): the face sits whole in the top-right corner */
+body.v6 .ytal { padding-right: 16px; }
+body.v6 .ytal .yh-face { top: 14px; right: 14px; bottom: auto; opacity: 1; }
+body.v6 .ytal .yh-face .face.big, body.v6 .ytal .yh-face .initials { width: 72px; height: 72px; font-size: 24px; }
+body.v6 .ytal > .yh-kick, body.v6 .ytal > h2, body.v6 .ytal > p { margin-right: 86px; }
+/* pga-ko-v1 (sweep 12-12: the '8골 3도움' line sat on the card's bottom edge, over the rarity row): one dark pill centred on the card's bottom edge, under the stats */
+body.v6 .pitch .pp.pcard > .pga { left: 50%; right: auto; top: calc(278px * var(--pk) - 11px); bottom: auto; transform: translateX(-50%); gap: 0; padding: 1px 9px; z-index: 4; border-radius: 999px; background: rgba(var(--uin6r, 10, 13, 19), .88); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; font-size: 11px; }
+body.v6 .pitch .pp.pcard > .pga:empty { display: none; }
+/* es-v1 rival: the 'no meeting yet' box shows the two-scarves drawing above its line */
+.rv-none1.yes { flex-direction: column; align-items: center; gap: 4px; flex-wrap: nowrap; }
+/* rm-read-v1 (sweep 12-12: on 라커룸 분위기 지도 the names ran over the corner labels): corner words step back, each name gets its own dark chip */
+body.v6 .rmood .rm-q > b, body.v6 .rmood .rm-q > small, body.v6 .rmood .rm-q > i { opacity: .6; }
+body.v6 .rmood .rm-dot { z-index: 2; }
+body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(var(--uin6r, 10, 13, 19), .86); line-height: 1.45; }
+/* chip-keep-v1 (Fable 12-12): ≤1600 hides the chip's small text, but 'FM이 기다려요 · 기자회견 · 2분째' / '연결 끊김 · 3분 전 화면 그대로' are the point */
+@media (max-width: 1600px) { body.v6.lt-keep .top #liveText small { display: inline; } body.v6.lt-keep .top #gameDate { display: none !important; } }
+body.v6 .rmood .rm-map { height: 440px; }
+/* welc-one-v1 (Fable 12-12: '이 세 가지' showed six boxes): under the three pictures the old tips are one row of small links */
+.yw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.yw-links .yw-l { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.yw-links .yw-l:hover { border-color: var(--accent); }
+.yw-links .yw-l i { font-style: normal; }
+/* bell-now-v1: something to handle now = a small red dot on the bell (the number is unread notices only) */
+#yqBell.yq-now { position: relative; }
+#yqBell.yq-now::after { content: ""; position: absolute; top: 4px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--uic1_13_2, #ef4444); box-shadow: 0 0 0 2px var(--panel, var(--uin8, #10151d)); }
+#yqAl .yq-it.yq-g > em { color: var(--muted); opacity: 1; font-size: 12px; font-weight: 700; }   /* Fable 12-12: the row destination was too faint */
