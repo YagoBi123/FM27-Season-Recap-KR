@@ -27,7 +27,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('E1', !ev.q && ev.done === 'relay' && ev.sys.length === 1 && ev.rl && ev.q2 >= 1, '팬 이벤트 정하기 relay → 바로 시작 · 한 번 씀 ' + JSON.stringify(ev));
   const fr = await p.evaluate(() => !!document.querySelector('.card.fc [data-fcta="free"]'));
   ok('F0', fr, '🎁 무료 한 장 칩이 보여요');
-  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
+  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx:has([data-fctp])'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
   for (const [i, k] of [[0, 1], [1, 0], [2, 2]]) await clk('[data-fctp="' + keys[i] + '#' + k + '"]');
   await clk(FREE ? '[data-fcta="free"]' : '[data-fcta="10000"]');
   const w0 = await p.evaluate(() => YG.shop.wallet());

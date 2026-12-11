@@ -41,10 +41,10 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   const b1 = await bet(p, 2, [2, 1]); const s1b = await snap(p);
   ok('M1a', b1 && b1.amt > 0 && b1.pick === 'w' && s1b.spent - s0.spent === b1.amt, '걸기: ' + JSON.stringify(b1) + ' · 쓴 돈 +' + (s1b.spent - s0.spent));
   await settled(p); await sleep(9000);
-  const s1 = await snap(p), win2 = !b1 ? 0 : Math.round(Math.round(b1.amt * (b1.odds - 1) / 1000) * 1000 / 0.5), mt = s1.last ? s1.last.base + s1.last.rb + s1.last.gk : 0;
+  const s1 = await snap(p), win2 = !b1 ? 0 : Math.round(b1.amt * (b1.odds - 1) / 1000) * 1000, mt = s1.last ? s1.last.base + s1.last.rb + s1.last.gk : 0;
   ok('M1b', !s1.bet && s1.bl === s0.bl + 1 && s1.spent === s0.spent, '정산 뒤: 건 코인 돌려받음 (쓴 돈 ' + s0.spent + ' → ' + s1.spent + ') · 기록 +' + (s1.bl - s0.bl));
-  ok('M1c', s1.pot - s0.pot >= win2 + mt && s1.pot - s0.pot <= win2 + mt + 60000, '항아리 +' + (s1.pot - s0.pot) + ' = 경기 ' + mt + ' + 예측 ' + win2 + (s1.pot - s0.pot - win2 - mt ? ' + 카드 ' + (s1.pot - s0.pot - win2 - mt) : ''));
-  ok('M1d', s1.earned - s0.earned === (s1.ap - s0.ap) + (s1.xtra - s0.xtra), '지갑에 바로 들어온 것 = 업적 +' + (s1.ap - s0.ap) + ' · 보너스 +' + (s1.xtra - s0.xtra) + ' (번 돈 +' + (s1.earned - s0.earned) + ')');
+  ok('M1c', s1.pot - s0.pot >= mt && s1.pot - s0.pot <= mt + 60000, '항아리 +' + (s1.pot - s0.pot) + ' = 경기 ' + mt + (s1.pot - s0.pot - mt ? ' + 카드 ' + (s1.pot - s0.pot - mt) : '') + ' (yb-nolimit-v1: 예측은 지갑으로)');
+  ok('M1d', s1.earned - s0.earned === (s1.ap - s0.ap) + (s1.xtra - s0.xtra) + win2, '지갑에 바로 들어온 것 = 업적 +' + (s1.ap - s0.ap) + ' · 보너스 +' + (s1.xtra - s0.xtra) + ' · 예측 +' + win2 + ' (번 돈 +' + (s1.earned - s0.earned) + ')');
   ok('M1e', s1.paid === s0.paid + 1 && s1.pl === s0.pl + 1, '정산 표시 ' + s0.paid + ' → ' + s1.paid + ' · 예측 리그 ' + s0.pl + ' → ' + s1.pl);
   // ── M1' the same match again ──
   ctl({ mode: 'live', start: 1, date: '2027-10-20' });
@@ -77,10 +77,10 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   // the stale main window saves right after (a shop click, a title tick …) before it read the other window's settle
   await p.evaluate(() => { const X = YG.shop.__x; X.save(); });
   await sleep(500);
-  const st4 = await p.evaluate(() => { const k = Object.keys(localStorage).filter(k => k.indexOf('yagobi.fanclub.') === 0 && k.indexOf('Test') > 0)[0], o = JSON.parse(localStorage.getItem(k)), s = o.shop, sea = '2028/29'; return { blx: (s.betLog || []).map(x => x.day + ':' + x.amt), pot: (s.pot || {})[sea] || 0, bet: s.bet || null, bl: (s.betLog || []).length, spent: s.spent, last: s.last && s.last.id }; });
-  const win3 = b3 ? Math.round(Math.round(b3.amt * (b3.odds - 1) / 1000) * 1000 / 0.5) : 0;
+  const st4 = await p.evaluate(() => { const k = Object.keys(localStorage).filter(k => k.indexOf('yagobi.fanclub.') === 0 && k.indexOf('Test') > 0)[0], o = JSON.parse(localStorage.getItem(k)), s = o.shop, sea = '2028/29'; return { blx: (s.betLog || []).map(x => x.day + ':' + x.amt), pot: (s.pot || {})[sea] || 0, bet: s.bet || null, bl: (s.betLog || []).length, spent: s.spent, earned: s.earned, last: s.last && s.last.id }; });
+  const win3 = b3 ? Math.round(b3.amt * (b3.odds - 1) / 1000) * 1000 : 0;
   ok('W1', ovSet && st4.last && /2027-11-10/.test(st4.last), '창 두 개: 위 화면 창이 정산 ' + st4.last);
-  ok('W2', !st4.bet && st4.bl === s4a.bl + 1 && st4.pot >= s4a.pot + win3 && st4.spent === s4a.spent, '정산 직후 예전 창이 저장해도: 항아리 ' + s4a.pot + ' → ' + st4.pot + ' (예측 ' + win3 + ' 포함) · 남은 걸기 ' + JSON.stringify(st4.bet) + ' · 쓴 돈 ' + s4a.spent + ' → ' + st4.spent);
+  ok('W2', !st4.bet && st4.bl === s4a.bl + 1 && st4.pot >= s4a.pot && st4.earned - s4a.earned >= win3 && st4.spent === s4a.spent, '정산 직후 예전 창이 저장해도: 항아리 ' + s4a.pot + ' → ' + st4.pot + ' · 지갑 번 돈 +' + (st4.earned - s4a.earned) + ' (예측 ' + win3 + ' 포함) · 남은 걸기 ' + JSON.stringify(st4.bet) + ' · 쓴 돈 ' + s4a.spent + ' → ' + st4.spent);
   await p.evaluate(() => YG.mods.fanchat._start()); await sleep(9000);
   const s4 = await snap(p); const ov4 = await snap(ov);
   ok('W3', s4.paid === s4a.paid + 1 && s4.pot === ov4.pot && s4.bl === s4a.bl + 1 && !s4.bet, '두 창 모두: 한 번만 정산 (정산 ' + s4a.paid + ' → ' + s4.paid + ') · 항아리 같음 ' + s4.pot + '/' + ov4.pot);

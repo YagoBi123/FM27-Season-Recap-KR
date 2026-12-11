@@ -16,11 +16,11 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   await p.waitForSelector('.card.fc[data-fc]', { timeout: 30000 }).catch(() => { });
   await p.evaluate(() => YG.shop.__x.ensure());
   await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(800);
-  const box = await p.evaluate(() => ({ rows: [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('.fpt-t').textContent), btn: (document.querySelector('.card.fc [data-fctgo]') || {}).textContent }));
+  const box = await p.evaluate(() => ({ rows: [].map.call(document.querySelectorAll('.card.fc .fpt-fx:has([data-fctp])'), r => r.querySelector('.fpt-t').textContent), btn: (document.querySelector('.card.fc [data-fctgo]') || {}).textContent }));
   if (process.env.TT_SHOT) await p.locator('.card.fc .fpt-box').first().screenshot({ path: process.env.TT_SHOT }).catch(() => { });
   ok('T0', box.rows.length === 3, '🎫 YagoBet: 같은 날 다른 경기 ' + box.rows.length + '개 ' + JSON.stringify(box));
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector('.card.fc ' + s); if (x) x.click(); }, sel); await sleep(200); };
-  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
+  const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx:has([data-fctp])'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
   const LOSE = process.env.TT_LOSE === '1';   // TT_LOSE=1: 홈승 on the 1-1 game → 빗나감, the stake stays spent
   for (const [i, k] of (LOSE ? [[0, 0], [1, 0], [2, 2]] : [[0, 1], [1, 0], [2, 2]])) await clk('[data-fctp="' + keys[i] + '#' + k + '"]');
   await clk('[data-fcta="10000"]');
@@ -34,7 +34,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   for (let k = 0; k < 40; k++) { const st = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return !!(C.settled && C.q.length < 3); }); if (st) break; await sleep(2000); }
   const fin = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); return { w: YG.shop.wallet(), log: (s.ttLog || []).map(q => q.res + ' ' + q.n), ttW: s.ttW, pot: s.pot, sys: C.msgs.filter(m => m.sys).map(m => String(m.html).replace(/<[^>]*>/g, '')).filter(t => /🎫|📡/.test(t)) }; });
   ok('T2', LOSE ? T && T.done && T.res === 'l' && !T.win : T && T.done && T.res === 'w' && T.hits === 3 && T.win > 0, '세 경기 다 끝 → 적중 ' + JSON.stringify(T && { res: T.res, hits: T.hits, win: T.win, legs: T.legs.map(l => l.r + ' ' + l.sc) }));
-  ok('T3', LOSE ? fin.w < t1.w + 25 && !(fin.ttW && Object.values(fin.ttW)[0]) : fin.w >= t1.w + 25 && fin.ttW && Object.values(fin.ttW)[0] === T.win, '건 돈은 돌려받고 딴 건 🏺 항아리로 · 지갑 ' + t1.w + ' → ' + fin.w + ' · 시즌 YagoBet ' + JSON.stringify(fin.ttW));
+  ok('T3', LOSE ? fin.w < t1.w + 25 && !(fin.ttW && Object.values(fin.ttW)[0]) : fin.w >= t1.w + 25 && fin.ttW && Object.values(fin.ttW)[0] === T.win, '건 돈은 돌려받고 딴 건 지갑으로 · 지갑 ' + t1.w + ' → ' + fin.w + ' · 시즌 YagoBet ' + JSON.stringify(fin.ttW));
   ok('T4', fin.sys.some(t => /📡.*🎫/.test(t)) && fin.sys.some(t => (LOSE ? /YagoBet 빗나감/ : /YagoBet 적중/).test(t)), '채팅 한 줄씩: ' + fin.sys.join(' / '));
   const ln = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return (YG.fcCoinLine({ date: String(C.id).split('|')[0], gf: C.snap.us, ga: C.snap.ts }) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); });
   ok('T5', (LOSE ? /YagoBet \d\/3 빗나감/ : /YagoBet 적중/).test(ln), '결과 카드 한 줄: ' + ln);
