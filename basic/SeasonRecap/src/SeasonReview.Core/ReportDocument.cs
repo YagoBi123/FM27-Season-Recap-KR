@@ -276,6 +276,8 @@ namespace SeasonReview
         public string Title, More;
         public TrophyRoomView Room;
         public string RoomTitle, RoomCount, RoomTarget;
+        /// <summary>recap-glory-v1: this season (its trophies glow NEW and come first) and the NEW label; null = none won.</summary>
+        public string RoomSeason, RoomNew;
         public readonly List<CoverTeaser> Items = new();
     }
 
@@ -431,6 +433,8 @@ namespace SeasonReview
     internal sealed class Keywords : Block
     {
         public string Title;
+        /// <summary>recap-glory-v1: "stamp" draws the items as rubber stamps (HTML); the panel shows them as chips.</summary>
+        public string Style;
         public readonly List<string> Items = new();
     }
 

@@ -616,7 +616,7 @@ namespace SeasonReview
                     h.Append("<p>").Append(E(p.Text)).AppendLine("</p>");
                     break;
                 case Keywords k when k.Items.Count > 0:
-                    h.Append("<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
+                    h.Append(k.Style == "stamp" ? "<div class=\"keywords stamps\" aria-label=\"" : "<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
                     foreach (var item in k.Items) h.Append("<span>").Append(E(item)).Append("</span>");
                     h.AppendLine("</div>");
                     break;

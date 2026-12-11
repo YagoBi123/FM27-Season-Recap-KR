@@ -171,6 +171,7 @@ namespace SeasonReview
             if (Unavailable(section, "summary")) return section;
 
             AddTrophies(section);
+            AddGlory(section);   // recap-glory-v1: stamps, title moments, this season inside the career
             if (_d.Total != null)
             {
                 var story = new List<string>();
