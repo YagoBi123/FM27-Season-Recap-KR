@@ -12145,3 +12145,11 @@ html[data-theme="light"] .msr2-h small em { color: #166534; }
 html[data-theme="light"] .msr2-r.lb > em { background: rgba(22, 101, 52, .12); color: #166534; }
 @container (max-width: 520px) { .msr2-r.lb { grid-template-columns: 12px 24px minmax(0, 1fr) 52px 54px; gap: 6px; padding: 0 8px 0 6px; } .msr2-r.lb .msr2-f, .msr2-r.lb .initials { width: 24px; height: 24px; } .msr2-r.lb > b { font-size: 18px; } .msr2-r.lb > em { padding: 0 5px; font-size: 10.5px; } }
 @container (max-width: 380px) { .msr2-r.lb { grid-template-columns: 22px minmax(0, 1fr) 46px 30px; } .msr2-r.lb > b u { display: none; } }
+/* tr-tidy-v1 (jacob 12-11 트로피룸): count tiles = compact chips (not two half-page boxes), every season shelf the same full width,
+   시즌별 성적 tiles share the row instead of sitting tiny at the left */
+body.v6 .tr-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+body.v6 .tr-stat { display: inline-grid; grid-template-columns: 30px auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 0; justify-items: start; align-items: center; padding: 8px 18px 8px 12px; min-width: 150px; text-align: left; }
+body.v6 .tr-stat > :first-child { grid-row: 1 / 3; justify-self: center; }
+body.v6 .tr-stat b { font-size: 20px; line-height: 1.1; } body.v6 .tr-stat span { font-size: 11.5px; }
+body.v6 .ycab { grid-template-columns: 1fr; }
+body.v6 .ss-c { flex: 1 1 140px; max-width: 220px; padding-top: 18px; }

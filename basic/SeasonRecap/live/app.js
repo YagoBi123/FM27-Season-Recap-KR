@@ -15752,8 +15752,8 @@
     // The cabinet: every trophy won, a copy per win, on lit wooden shelves; empty places wait for the next one
     // cab-one-v1 (12-11, the same trophies stood three times on one page): under 6 the cabinet has one switch — 진열장 (all) or 시즌별
     //   (the 연도별 트로피룸 shelves) — instead of both stacked under each other.
-    var cabYr = v6On() && state.trCab === 'year', yrs = v6On() ? trophyYears(d, shelves, room) : '';
-    if (v6On() && yrs) html += '<div class="segs tr-cabsw"><button type="button" data-trcab="all" class="' + (cabYr ? '' : 'on') + '">🏆 진열장</button><button type="button" data-trcab="year" class="' + (cabYr ? 'on' : '') + '">📅 시즌별</button></div>';
+    var cabYr = v6On() && state.trCab !== 'all', yrs = v6On() ? trophyYears(d, shelves, room) : '';
+    if (v6On() && yrs) html += '<div class="segs tr-cabsw"><button type="button" data-trcab="year" class="' + (cabYr ? 'on' : '') + '">📅 시즌별</button><button type="button" data-trcab="all" class="' + (cabYr ? '' : 'on') + '">🏆 진열장</button></div>';   // tr-year-first-v1 (jacob 12-11 '시즌별이 앞으로 가게 그 뒤가 진열장'): 시즌별 first and the default
     html += cabYr ? yrs : trophyCabinet(d, shelves, medals, chances);
     html += safeCard(function () { return memoryShelf(d, medals); }) + safeCard(function () { return seasonStrip(d); });
     if (!v6On()) html += trophyYears(d, shelves, room);
