@@ -936,3 +936,15 @@ body.v6 .pitch .pp.pcard > .pga:empty { display: none; }
 body.v6 .rmood .rm-q > b, body.v6 .rmood .rm-q > small, body.v6 .rmood .rm-q > i { opacity: .6; }
 body.v6 .rmood .rm-dot { z-index: 2; }
 body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(var(--uin6r, 10, 13, 19), .86); line-height: 1.45; }
+/* chip-keep-v1 (Fable 12-12): ≤1600 hides the chip's small text, but 'FM이 기다려요 · 기자회견 · 2분째' / '연결 끊김 · 3분 전 화면 그대로' are the point */
+@media (max-width: 1600px) { body.v6.lt-keep .top #liveText small { display: inline; } body.v6.lt-keep .top #gameDate { display: none !important; } }
+body.v6 .rmood .rm-map { height: 440px; }
+/* welc-one-v1 (Fable 12-12: '이 세 가지' showed six boxes): under the three pictures the old tips are one row of small links */
+.yw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.yw-links .yw-l { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.yw-links .yw-l:hover { border-color: var(--accent); }
+.yw-links .yw-l i { font-style: normal; }
+/* bell-now-v1: something to handle now = a small red dot on the bell (the number is unread notices only) */
+#yqBell.yq-now { position: relative; }
+#yqBell.yq-now::after { content: ""; position: absolute; top: 4px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--uic1_13_2, #ef4444); box-shadow: 0 0 0 2px var(--panel, var(--uin8, #10151d)); }
+#yqAl .yq-it.yq-g > em { color: var(--muted); opacity: 1; font-size: 12px; font-weight: 700; }   /* Fable 12-12: the row destination was too faint */

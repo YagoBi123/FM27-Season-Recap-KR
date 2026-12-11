@@ -56,9 +56,12 @@
 
   function card(d) {
     var B = build(d); if (!B || !B.known.length) return '';
-    var pts = B.list.filter(function (x) { return x.lv != null; }).map(function (x, i) { return { x: x, l: 10 + x.share * 80, t: Math.max(23, Math.min(79, 84 - (x.lv / 5) * 64 + ((i * 37) % 11 - 5) * 1.3)) }; });
+    var pts = B.list.filter(function (x) { return x.lv != null; }).map(function (x, i) { return { x: x, l: 10 + x.share * 80, t: Math.max(29, Math.min(80, 84 - (x.lv / 5) * 64 + ((i * 37) % 11 - 5) * 1.3)) }; });
     // nudge apart faces that would sit on top of each other (a few passes are enough for a squad)
-    for (var it = 0; it < 30; it++) { var moved = false; for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) { var A = pts[a], Bp = pts[b], dx = Bp.l - A.l, dy = Bp.t - A.t; if (Math.abs(dx) < 6 && Math.abs(dy) < 11) { var px = (6 - Math.abs(dx)) / 2 + 0.3; if (dx >= 0) { A.l -= px; Bp.l += px; } else { A.l += px; Bp.l -= px; } moved = true; } } if (!moved) break; }
+    // rm-read-v2 (Fable 12-12: names still collided): a face + name needs ~9% of the width and ~15% of the height; push the pair apart
+    // along the axis that needs the shorter move, and keep every dot inside the box and clear of the corner captions
+    var cl = function (q) { q.l = Math.max(9, Math.min(93, q.l)); q.t = Math.max(29, Math.min(80, q.t)); };
+    for (var it = 0; it < 80; it++) { var moved = false; for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) { var A = pts[a], Bp = pts[b], dx = Bp.l - A.l, dy = Bp.t - A.t, ox = 9 - Math.abs(dx), oy = 15 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox * 1.6 <= oy) { var px = ox / 2 + 0.2, sx = dx >= 0 ? 1 : -1; A.l -= px * sx; Bp.l += px * sx; } else { var py = oy / 2 + 0.2, sy = dy >= 0 ? 1 : -1; A.t -= py * sy; Bp.t += py * sy; } cl(A); cl(Bp); moved = true; } } if (!moved) break; }
     var dots = pts.map(function (q) {
       var x = q.x, left = Math.max(9, Math.min(93, q.l)), top = q.t, cls = [corner(x), x.iss ? 'iss' : '', x.pr ? 'pr' : '', x.inj ? 'inj' : ''].join(' ');
       var tip = x.p.name + ' · 사기 ' + LV[x.lv] + ' · 출전 ' + Math.round(x.share * 100) + '%' + (x.dl ? ' · 지난주보다 ' + (x.dl > 0 ? '▲' : '▼') + Math.abs(x.dl) : '') + (x.iss ? ' · 불만: ' + (x.iss.text || '') : '') + (x.pr ? ' · 약속: ' + (x.pr.title || '') : '') + (x.inj ? ' · 부상' : '') + (x.mo != null && x.mo <= 12 ? ' · 계약 ' + x.mo + '개월' : '');

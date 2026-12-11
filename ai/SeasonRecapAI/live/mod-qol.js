@@ -62,7 +62,8 @@
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
     return b;
   }
-  function bellPaint() { var b = bell(); if (!b) return; var n = unread() + nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); }
+  // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
+  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0); b.title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : ''); }
   function dayLabel(x, today) {
     if (x.gd && today && x.gd.slice(0, 10) === String(today).slice(0, 10)) return '오늘 · ' + md(x.gd);
     return x.gd ? md(x.gd) : '이전';
@@ -78,7 +79,7 @@
     // al-one-v1 (UI redo 공통 틀): three groups, each thing once — 지금 처리 (red rows of the 감독 체크리스트) · 다음 경기 전 (the same rows as
     //   홈's '확인할 것', Y.checkRows) · 읽어볼 소식 (the kept notices below). The first two are worked out now, not stored.
     var G = alFil === 'all' && Y.checkRows ? Y.checkRows(d) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
-    var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑/.test(ic) ? 'squad' : 'desk'; };
+    var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
     if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
     if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; }).join('');
     if (gNow.length || gPre.length) h += '<div class="yq-sec yq-gr">읽어볼 소식' + (L.length ? ' ' + L.length : '') + '</div>';
@@ -573,6 +574,6 @@
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
-  Y.qol = { _ss: function () { return SS; }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
+  Y.qol = { _ss: function () { return SS; }, paint: function () { try { bellPaint(); } catch (e) { } }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
   Y.mods.qol = { tick: tick, resumeDrop: function () { Q.resume = null; try { topPaint(true); } catch (e) { } } };   // rb-hi-v1
 })();
