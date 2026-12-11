@@ -390,6 +390,17 @@ outlook.fringe = Little playing time
 outlook.fringe.note = Players aged 22 or older with fewer than {min}. Worth a decision: new role, loan or sale.
 outlook.veterans = Players aged 32 or older
 outlook.note = A checklist from the game's records, meant as a starting point for planning.
+outlook.need = Positions to strengthen
+outlook.need.verdict = Verdict
+outlook.need.why = Why
+outlook.need.red = Strengthen first
+outlook.need.yellow = Keep an eye on
+outlook.need.green = Fine
+outlook.need.none = Nothing flagged
+outlook.need.thin = Only {count} players (at least {needed})
+outlook.need.contract = {count} regulars out of contract within a year ({names})
+outlook.need.old = Half the regulars are 31+ ({names})
+outlook.need.note = Regulars = played {min} or more this season. Full lists are in the contract and depth tables below. Signings are made in FM.
 
 # Season analysis (0.7.0)
 rating.title = Manager rating

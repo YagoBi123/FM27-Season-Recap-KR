@@ -374,6 +374,17 @@ outlook.fringe = 출전 기회가 적었던 선수
 outlook.fringe.note = 22세 이상 선수 중 출전이 {min} 미만인 선수입니다. 역할 조정·임대·이적을 검토해 보세요.
 outlook.veterans = 32세 이상 선수
 outlook.note = 게임 기록을 바탕으로 만든 참고용 체크리스트입니다.
+outlook.need = 보강이 필요한 자리
+outlook.need.verdict = 판정
+outlook.need.why = 이유
+outlook.need.red = 보강 먼저
+outlook.need.yellow = 지켜보기
+outlook.need.green = 충분
+outlook.need.none = 걸리는 것 없음
+outlook.need.thin = 선수가 {count}명뿐 (최소 {needed}명)
+outlook.need.contract = 주전급 계약 1년 안 {count}명 ({names})
+outlook.need.old = 주전급 절반이 31세 이상 ({names})
+outlook.need.note = 주전급 = 이번 시즌 {min} 이상 뛴 선수예요. 자세한 명단은 아래 계약 · 뎁스 차트에 있어요. 영입은 FM에서 직접 해요.
 
 # Season analysis (0.7.0)
 rating.title = 감독 평가

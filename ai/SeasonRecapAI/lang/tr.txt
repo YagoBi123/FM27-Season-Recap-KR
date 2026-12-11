@@ -482,6 +482,17 @@ outlook.fringe = Az süre alan oyuncular
 outlook.fringe.note = 22 yaş ve üstü, {min} altında forma giyen oyuncular. Rol, kiralık ya da satış kararı için gözden geçirin.
 outlook.veterans = 32 yaş ve üstü oyuncular
 outlook.note = Oyun kayıtlarından hazırlanan, planlamaya başlangıç noktası olacak bir kontrol listesi.
+outlook.need = Takviye gereken mevkiler
+outlook.need.verdict = Durum
+outlook.need.why = Neden
+outlook.need.red = Önce takviye
+outlook.need.yellow = Göz kulak ol
+outlook.need.green = Yeterli
+outlook.need.none = Sorun yok
+outlook.need.thin = Sadece {count} oyuncu (en az {needed})
+outlook.need.contract = Sözleşmesi bir yıl içinde biten {count} as oyuncu ({names})
+outlook.need.old = As oyuncuların yarısı 31+ ({names})
+outlook.need.note = As oyuncu = bu sezon {min} veya daha fazla oynayan. Ayrıntılı listeler aşağıdaki sözleşme ve derinlik tablolarında. Transferler FM'de yapılır.
 
 # Season analysis (0.7.0)
 rating.title = Menajer notu
