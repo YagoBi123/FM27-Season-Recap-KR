@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+namespace SeasonReview
+{
+    /// <summary>my-tac-v1 (jacob 12-12 "내가 지금 쓰는 전술 보는 기능도 없고"): the tactic the manager is using in FM right now,
+    /// read the way FM's own tactics screen shows it (name, slots 1–3, shape in / out of possession, mentality, team instructions,
+    /// each slot's two roles and player, FM's own familiarity). READ ONLY: nothing is ever sent to the game.
+    /// Its own small read, once per game day or when the 야고비 window opens 전술 › 내 전술, never during a match.
+    /// The first build also keeps the raw strings (capped) so the PC check can confirm the value formats.</summary>
+    internal static class MyTactic
+    {
+        public const string Human = "TacHuman";
+        // FM27 27.2: GameCurrentManagerClubTeam.Tactic (TeamTacticReference). The probe lists a context named "Boolean" on it,
+        // so three spellings are read and the first that answers wins (A = none, B = true, C = false).
+        public static readonly string[] Holders = { "TacA", "TacB", "TacC" };
+        public const string Ip = "TacIp", Oop = "TacOop", Men = "TacMen", Slot = "TacSlot";
+        public const int Slots = 11;
+
+        /// <summary>FM's team instructions (UInt32 values; the window turns them into FM's Korean words).</summary>
+        public static readonly string[] Instructions =
+        {
+            "BuildUpStrategy", "PassingDirectness", "Tempo", "TacticWidth", "ProgressThrough", "CreativeFreedom", "Dribbling",
+            "PassReception", "SupportingRuns", "SupportingRunsCombined", "SupportingRunsSecondary", "CrossingStyle", "CrossEngagement",
+            "ShotsFromDistance", "Patience", "AttackingTransition", "DefensiveTransition", "GoalKicks", "GoalkeeperDistributionSpeed",
+            "GoalkeeperDistributionTarget", "PreventGKShort", "LineOfEngagement", "DefensiveLine", "DefensiveLineBehaviour",
+            "PressingTrigger", "PressingTrap", "Tackling", "TimeWasting", "StoppageStrategy", "Marking", "TacticalIntensity",
+        };
+
+        /// <summary>FM's 전술 효과 areas (TacticalEffectiveness › TacticalUnderstanding).</summary>
+        public static readonly string[] Areas =
+        {
+            "InPossessionShape", "OutOfPossessionShape", "BuildUpStrategy", "ChanceCreation", "PassingStyle",
+            "PressingIntensity", "LineOfEngagement", "PressingTrap",
+        };
+        private const string Te = "TacticalEffectiveness.";
+        private static readonly string[] Score = { "MaxValue", "MinValue", "RecentChange", "UsesRange" };
+
+        private static readonly string[] Head =
+        {
+            "Name", "HasTactic", "CurrentTacticSlot", "CurrentTacticSlotName", "TacticSlot1Name", "TacticSlot2Name", "TacticSlot3Name",
+            "TacticSlot1Valid", "TacticSlot2Valid", "TacticSlot3Valid", "TacticCount", "Mentality", "MentalityString", "TacticalStyle",
+            "FormationName", "FormationNameNoWords", "Formation",
+        };
+
+        private static IEnumerable<string> FamiliarityPaths()
+        {
+            foreach (var s in Score) yield return Te + "OverallEffectiveness." + s;
+            foreach (var s in Score) yield return Te + "TacticalUnderstanding.OverallEffectiveness." + s;
+            foreach (var s in Score) yield return Te + "PlayerBuyIn.OverallEffectiveness." + s;
+            foreach (var a in Areas)
+            {
+                yield return Te + "TacticalUnderstanding." + a + ".MaxValue";
+                yield return Te + "TacticalUnderstanding." + a + ".MinValue";
+                yield return Te + "TacticalUnderstanding." + a + ".OverallEffectiveness.MaxValue";
+                yield return Te + "TacticalUnderstanding." + a + ".OverallEffectiveness.MinValue";
+            }
+        }
+
+        private static Spec Tactic(object possession) =>
+            new Spec().Context("human", Spec.Human).Context("InPossession", possession)
+                .Value(Head).Value(Instructions).Value(FamiliarityPaths().ToArray())
+                .List("TacticalPositionsCombined", new Spec().Value("IPPosition", "IPRole", "OOPPosition", "OOPRole", "Person.Name", "Person.UniqueId",
+                    "PlayerIndex", "TeamSelectionIndex", "IsGoalkeeper", "Position", "TacticalPositionShiftHorizontal", "TacticalPositionShiftVertical"), Slots, Men);
+
+        /// <summary>The read: the manager first (for FM's 'human' context), then the team's tactic three ways, the shape out of
+        /// possession, and each of the 11 slots asked by its index (the per-slot roles FM's tactics screen shows).</summary>
+        public static Spec Build()
+        {
+            var spec = new Spec();
+            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = Human, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
+            var team = new Spec()
+                .List("Tactic", Tactic(true), 1, Holders[0])
+                .List("Tactic", Tactic(true).Context("Boolean", true), 1, Holders[1])
+                .List("Tactic", Tactic(true).Context("Boolean", false), 1, Holders[2])
+                .List("Tactic", new Spec().Context("InPossession", false).Value("FormationName", "FormationNameNoWords", "Formation"), 1, Oop);
+            for (int i = 0; i < Slots; i++)
+                team.List("Tactic", new Spec().Context("TeamSelectionIndex", i).Context("InPossession", true)
+                    .Value("IPRole", "OOPRole", "IPPosition", "OOPPosition", "PositionRole", "PlayerFromTeamSelectionIndex.Name",
+                        "PlayerFromTeamSelectionIndex.UniqueId", "IsPlayerOnPitch"), 1, Slot + i);
+            spec.Object(SeasonSpec.Team, team, Ip);
+            spec.Value("CurrentGameDate", SeasonSpec.Club + ".MainTeamTactic");
+            return spec;
+        }
+
+        // ── when to read ──
+        private static readonly object Gate = new();
+        private static string _json;
+        private static DateTime? _day;
+        private static DateTime _started = DateTime.MinValue;
+        private static volatile bool _requested;
+
+        /// <summary>Due: the window asked (전술 tab opened, at most once a minute), or nothing yet for this game day.</summary>
+        public static bool Wants(DateTime? gameDate, bool clientActive)
+        {
+            lock (Gate)
+            {
+                if (!clientActive || DateTime.UtcNow - _started < TimeSpan.FromSeconds(60)) return false;
+                if (_requested) return true;
+                return gameDate is DateTime d && (_day == null || _day.Value.Date != d.Date);
+            }
+        }
+        public static void Started() { lock (Gate) _started = DateTime.UtcNow; _requested = false; }
+        public static string Request() { _requested = true; return "{\"ok\":true}"; }
+        public static string Json { get { lock (Gate) return _json ?? "{\"ok\":false,\"why\":\"notyet\"}"; } }
+        public static void Reset() { lock (Gate) { _json = null; _day = null; _started = DateTime.MinValue; } _requested = false; }
+
+        public static void Publish(GameRecord raw)
+        {
+            string json = BuildJson(raw, out var day);
+            lock (Gate) { _json = json; _day = day ?? _day; }
+        }
+
+        // ── what the window gets ──
+        internal sealed class Result
+        {
+            public bool ok;
+            public string at, via, name, slotName, ip, oop, mentality, style, why;
+            public int? slot;
+            public List<string> slots = new();
+            public Dictionary<string, string> ti = new();
+            public List<Man> men = new();
+            public Fam fam;
+            public Dictionary<string, string> raw;   // first build only: the PC check reads it
+        }
+        internal sealed class Man { public int i; public string name, ipPos, ipRole, oopPos, oopRole; public long? id; }
+        internal sealed class Fam { public int? overall, understanding, buyIn; public Dictionary<string, int> areas = new(); }
+
+        private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
+        internal static string BuildJson(GameRecord raw, out DateTime? day)
+        {
+            day = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"));
+            var r = new Result { at = day?.ToString("yyyy-MM-dd") };
+            try
+            {
+                var team = raw.Items(Ip).FirstOrDefault();
+                if (team == null) { r.why = "noteam"; return JsonSerializer.Serialize(r, Options); }
+                GameRecord t = null;
+                foreach (var key in Holders)
+                {
+                    var h = team.Items(key).FirstOrDefault();
+                    if (h != null && (T(h, "Name") != null || T(h, "FormationName") != null)) { t = h; r.via = key; break; }
+                }
+                r.raw = Raw(raw, team, t);
+                if (t == null) { r.why = "notactic"; return JsonSerializer.Serialize(r, Options); }
+                r.ok = true;
+                r.name = T(t, "Name");
+                r.slot = Int(t, "CurrentTacticSlot");
+                r.slotName = T(t, "CurrentTacticSlotName");
+                for (int i = 1; i <= 3; i++) r.slots.Add(T(t, "TacticSlot" + i + "Name") ?? "");
+                r.ip = T(t, "FormationNameNoWords") ?? T(t, "FormationName");
+                var oop = team.Items(Oop).FirstOrDefault();
+                if (oop != null) r.oop = T(oop, "FormationNameNoWords") ?? T(oop, "FormationName");
+                r.mentality = T(t, "MentalityString") ?? T(t, "Mentality");
+                r.style = T(t, "TacticalStyle");
+                foreach (var k in Instructions) if (T(t, k) is string v) r.ti[k] = v;
+                // the 11 slots: the combined list when FM answers it, else one read per index
+                var listed = t.Items(Men);
+                for (int i = 0; i < Slots; i++)
+                {
+                    GameRecord a = listed.FirstOrDefault(x => Int(x, "TeamSelectionIndex") == i);
+                    var b = team.Items(Slot + i).FirstOrDefault();
+                    var m = new Man
+                    {
+                        i = i,
+                        name = (a != null ? T(a, "Person.Name") : null) ?? (b != null ? T(b, "PlayerFromTeamSelectionIndex.Name") : null),
+                        ipPos = (a != null ? T(a, "IPPosition") : null) ?? (b != null ? T(b, "IPPosition") : null),
+                        ipRole = (a != null ? T(a, "IPRole") : null) ?? (b != null ? T(b, "IPRole") ?? T(b, "PositionRole") : null),
+                        oopPos = (a != null ? T(a, "OOPPosition") : null) ?? (b != null ? T(b, "OOPPosition") : null),
+                        oopRole = (a != null ? T(a, "OOPRole") : null) ?? (b != null ? T(b, "OOPRole") : null),
+                        id = Long(a, "Person.UniqueId") ?? Long(b, "PlayerFromTeamSelectionIndex.UniqueId"),
+                    };
+                    if (m.name != null || m.ipRole != null || m.ipPos != null) r.men.Add(m);
+                }
+                var f = new Fam
+                {
+                    overall = Pct(t, Te + "OverallEffectiveness"),
+                    understanding = Pct(t, Te + "TacticalUnderstanding.OverallEffectiveness"),
+                    buyIn = Pct(t, Te + "PlayerBuyIn.OverallEffectiveness"),
+                };
+                foreach (var a in Areas)
+                    if ((Pct(t, Te + "TacticalUnderstanding." + a + ".OverallEffectiveness") ?? Pct(t, Te + "TacticalUnderstanding." + a)) is int v) f.areas[a] = v;
+                if (f.overall != null || f.understanding != null || f.areas.Count > 0) r.fam = f;
+            }
+            catch (Exception e) { r.ok = false; r.why = "error:" + e.GetType().Name; }
+            return JsonSerializer.Serialize(r, Options);
+        }
+
+        private static string T(GameRecord r, string path)
+        {
+            if (r == null) return null;
+            string v = SeasonDataBuilder.Text(r.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Text(r.Get(path));
+            return string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        }
+        private static int? Int(GameRecord r, string path) => SeasonDataBuilder.Number(r?.Get(path)) is double d && d >= -1000 && d <= 100000 ? (int?)Math.Round(d) : null;
+        private static long? Long(GameRecord r, string path) => r == null ? null : long.TryParse(r.Get(path), out var n) && n > 0 ? n : null;
+        /// <summary>FM shows familiarity as a bar (0–100, or a range MinValue–MaxValue): the top of the range, as FM's bar does.</summary>
+        private static int? Pct(GameRecord r, string scorePath)
+        {
+            double? v = SeasonDataBuilder.Number(r.Get(scorePath + ".MaxValue")) ?? SeasonDataBuilder.Number(r.Get(scorePath + ".MinValue"));
+            return v is double d && d >= 0 && d <= 100 ? (int?)Math.Round(d) : null;
+        }
+
+        /// <summary>The raw strings, capped (300 keys, 120 chars each), so the first PC check can see what FM answers.</summary>
+        private static Dictionary<string, string> Raw(GameRecord root, GameRecord team, GameRecord tactic)
+        {
+            var o = new Dictionary<string, string>();
+            void Add(string prefix, GameRecord r)
+            {
+                if (r == null) return;
+                foreach (var kv in r.Values)
+                {
+                    if (o.Count >= 300) return;
+                    if (string.IsNullOrEmpty(kv.Value)) continue;
+                    o[prefix + kv.Key] = kv.Value.Length > 120 ? kv.Value.Substring(0, 120) : kv.Value;
+                }
+            }
+            Add("", root);
+            foreach (var key in Holders) { var h = team.Items(key).FirstOrDefault(); Add(key + ":", h); if (h != null) foreach (var m in h.Items(Men).Take(3)) Add(key + ".men:", m); }
+            Add("oop:", team.Items(Oop).FirstOrDefault());
+            for (int i = 0; i < 3; i++) Add("slot" + i + ":", team.Items(Slot + i).FirstOrDefault());
+            o["_lists"] = string.Join(",", Holders.Select(k => k + "=" + team.Items(k).Count + "/" + (team.Items(k).FirstOrDefault()?.Items(Men).Count ?? -1)));
+            return o;
+        }
+    }
+}

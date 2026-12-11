@@ -249,6 +249,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? ScoutFilter.Queue(ReadBody(stream, rest, length)) : ScoutFilter.Status);
                         return;
                     }
+                    if (path == "/api/tactics/mine")
+                    {
+                        // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? MyTactic.Request() : MyTactic.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/files")
                     {
                         // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
