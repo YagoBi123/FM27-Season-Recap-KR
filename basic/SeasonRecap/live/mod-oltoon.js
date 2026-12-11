@@ -361,14 +361,15 @@
     var ims = document.querySelectorAll('img.ol-timg[data-k]:not([src])'); if (!ims.length) return;
     Array.prototype.forEach.call(ims, function (im) {
       var k = im.getAttribute('data-k'), set = function () { if (ART[k]) { im.src = ART[k]; im.parentNode.classList.add('on'); } };
-      if (ART[k]) return set(); var L = window.YG && window.YG.loadMod; if (L) L('oltart-' + k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), set);   // toon-route-v1 (Fable FIX-T): LiveServer serves only ^/mod-[a-z0-9-]+\.js$, so 'homeLoss' lives in mod-oltart-home-loss.js
+      if (ART[k]) return set(); if (!im.getAttribute('data-w')) { im.setAttribute('data-w', '1'); setTimeout(function () { if (!im.getAttribute('src') && im.parentNode) im.parentNode.classList.add('no'); }, 6000); }   // toon-miss-v1: a drawing that never arrives leaves the caption only, not an empty frame
+      var L = window.YG && window.YG.loadMod; if (L) L('oltart-' + k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), set);   // toon-route-v1 (Fable FIX-T): LiveServer serves only ^/mod-[a-z0-9-]+\.js$, so 'homeLoss' lives in mod-oltart-home-loss.js
     });
   }
   // ai: { text, title } from the person's AI, or null
   function html(t, o) {
     o = o || {}; var ai = o.ai && o.ai.text ? o.ai : null, title = ai && ai.title ? ai.title : t.title, src = ART[t.k];
     var cap = ai ? '<p class="ol-tcap ol-tai">' + esc(ai.text) + '</p>' : '<p class="ol-tcap"><span>“' + esc(t.a) + '”</span>' + (t.b ? '<b>“' + esc(t.b) + '”</b>' : '') + '</p>';
-    if (typeof setTimeout !== 'undefined' && !src) setTimeout(paint, 0);
+    if (typeof setTimeout !== 'undefined' && !src) [0, 400, 1500, 4000].forEach(function (ms) { setTimeout(paint, ms); });   // toon-miss-v1: also when the page lands in the DOM a moment later
     return '<div class="ol-toon2"><div class="ol-tkick">오늘의 만평' + (ai ? ' · <i>AI</i>' : '') + '</div><h3>' + esc(title) + '</h3>'
       + '<figure class="ol-tfig' + (src ? ' on' : '') + '"><img class="ol-timg" data-k="' + esc(t.k) + '" alt="만평: ' + esc(title) + '"' + (src ? ' src="' + src + '"' : '') + '>' + (t.tag ? '<span class="ol-ttag">' + esc(t.tag) + '</span>' : '') + '</figure>'
       + cap + '<small class="ol-tby">글·그림 오세필 화백' + (o.when ? ' · ' + esc(o.when) : '') + '</small></div>';
