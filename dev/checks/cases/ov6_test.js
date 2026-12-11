@@ -27,6 +27,12 @@ const U = 'http://127.0.0.1:' + PORT;
   // ② 퇴장 띠 = 라벨 모양
   const X = await pg.evaluate(() => YG.ov3.gxHtml({ kind: 'red', ours: true, who: 'Sam Kemp', min: "60'", team: 'A', n: 10, rest: 30, y2: true }));
   ok('X1', /class="gs gl gx bad"/.test(X) && /경고 누적/.test(X) && /30분 동안 10명으로/.test(tx(X)), '퇴장 띠: ' + tx(X));
+  // bd-short-v1 (jacob's photo 12-11 '넘 길당'): FM's board sentences → a short gist; any card's FM text → one short line
+  const BD = await pg.evaluate(() => { const g = YG.boardGist; const nk = { tag: '신문', t: 'Bradford Telegraph', g: '', l1: '<em>브래드퍼드, 홈에서 3연승 질주하며 승격 경쟁에 불을 붙이다 — 감독은 "아직 아무것도 이루지 않았다"</em>', l2: '팬들은 이번 시즌이 다르다고 믿기 시작했고, 시즌권 판매도 지난해보다 크게 늘었다는 소식이 이어졌습니다.' };
+    const h = YG.ov3.gsSkinHtml({ pages: [{ t: 'note', nk, cls: '', l1: nk.l1, l2: '' }, { t: 'x', l1: 'x' }], i: 0, tm: {}, pa: 0 }); const d = document.createElement('div'); d.innerHTML = h;
+    return { a: g('요약하자면, 운영진은 당신이 보여주고 있는 리더십 역량에 대해 기뻐하고 있습니다. 지난 시즌의 성공이 아직도 기억 속에 생생하며, 당신의 현재 성적을 우려하고 있습니다.'), b: g('운영진은 경기를 더 치러보기 전까지는 판단을 보류할 것입니다.'), c: g('운영진은 당신의 성과에 만족하지 못하고 있습니다.'), w: g('좋음'), v: d.querySelector('.gt-v').textContent, s: (d.querySelector('.gt-s') || {}).textContent || '' }; });
+  ok('B1', BD.a === '만족' && BD.b === '판단 보류' && BD.c === '불만' && BD.w === '좋음', '보드 요약: ' + [BD.a, BD.b, BD.c, BD.w].join(' / '));
+  ok('B2', BD.v.length <= 35 && BD.s.length <= 35 && /…$/.test(BD.v), '긴 글 한 줄: ' + BD.v + ' | ' + BD.s);
   // ③ xG 흐름 쪽
   const XR = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'race')[0]; if (!p) return { none: (C && C.pages || []).map(x => x.t).join(',') }; const h = YG.ov3.gsSkinHtml({ pages: [p, { t: 'x', l1: 'x' }], i: 0, tm: C.tm, pa: 0 }); return { h, n: (h.match(/<polyline/g) || []).length }; });
   ok('R1', XR.h && XR.n === 2 && /XG RACE/.test(XR.h) && /gt-xr/.test(XR.h), 'xG 흐름 쪽: 두 줄 그림 + 한 문장 ' + (XR.h ? tx(XR.h).slice(0, 80) : JSON.stringify(XR)));

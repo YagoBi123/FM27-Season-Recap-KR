@@ -210,7 +210,7 @@
     }],
     goal: ['🎯', '시즌 목표', 'ach', function (d) {
       var o = d.leagueObjective, b = d.board || {}; if (!o && !b.overall) return null;
-      return { big: esc(String(b.overall || '–').slice(0, 8)), sub: '보드 평가 · 목표 ' + esc(String(o || '').slice(0, 16)) };
+      return { big: esc(Y.boardGist ? Y.boardGist(b.overall) || '–' : String(b.overall || '–').slice(0, 8)), sub: '보드 평가 · 목표 ' + esc(String(o || '').slice(0, 16)) };
     }],
     youth: ['🌱', '유스', 'youth', function (d) {
       var y = d.youth || {}, n = (y.players || []).length, deb = Array.isArray(y.debuts) ? y.debuts.length : (+y.debuts || 0); if (!n && !deb) return null;
