@@ -962,8 +962,8 @@
   function renderStand(d) {
     var v = $('view-stand'); if (!v) return;
     if (state.view !== 'stand') { state.dirty = state.dirty || {}; state.dirty.stand = true; return; }
-    var m = window.YG && window.YG.mods && window.YG.mods.outlets;
-    if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); return; }
+    var m = window.YG && window.YG.mods && window.YG.mods.outlets && window.YG.mods.olcol;
+    if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); }); return; }
     var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
     if (v._ols === sig && v.firstChild) return; v._ols = sig;
     m.render(d, v);
@@ -9328,7 +9328,7 @@
     if (window.YG.mods.club6) paint(); else loadMod('club6', paint);
   }
   function psOneOn(d) { return v6On() && !!d && !d.seasonComplete && (d.recent || []).some(function (g) { return g && g.gf != null; }); }
-  function psPaint(host, d) { if (!host) return; var go = function () { var M = window.YG.mods.outlets; if (!M || !M.paper || !host.isConnected) return; try { M.paper(state.data || d, host); } catch (e) { modDiag('outlets', e); } }; if (window.YG.mods.outlets) go(); else loadMod('outlets', go); }
+  function psPaint(host, d) { if (!host) return; var go = function () { var M = window.YG.mods.outlets; if (!M || !M.paper || !host.isConnected) return; try { M.paper(state.data || d, host); } catch (e) { modDiag('outlets', e); } }; if (window.YG.mods.outlets && window.YG.mods.olcol) go(); else loadMod('olcol', function () { loadMod('outlets', go); }); }  // col-one-v1: the paper's own words first
   function club6Css() { if (!v6On()) return; var m = window.YG.mods.club6; if (m) m.css(); else loadMod('club6', function () { try { window.YG.mods.club6.css(); } catch (e) { } }); }
   // np2-v1 (jacob 12-10 card '①–⑥ 전부'): 신문 1면 다듬기 + 모양 고르기 (mod-np2.js, loaded the first time the paper shows; 6 only)
   function np2Paper(host) { if (!host || !v6On() || !host.querySelector('.card.paper')) return; var m = window.YG.mods.np2; if (m) { try { m.decorate(host, state.data); } catch (e) { modDiag('np2', e); } } else loadMod('np2', function () { try { window.YG.mods.np2.decorate(host, state.data); } catch (e) { modDiag('np2', e); } }); }
