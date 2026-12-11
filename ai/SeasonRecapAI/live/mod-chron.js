@@ -171,6 +171,7 @@
     var when = c.cur ? '진행 중' : (c.to ? '떠남 ' + md(c.to) : '');
     var sub = [range, c.seasons.length > 1 ? c.seasons.length + '시즌' : '', c.came ? '부임 ' + md(c.came) + (c.gap ? ' · 클럽 없이 ' + c.gap + '일 뒤' : '') : '', when].filter(Boolean).join(' · ');
     var h = '<div class="chr-c" style="--chc:' + col(c.club) + '"><div class="chr-hd"><i>' + (i + 1) + '장</i><b>' + esc(c.club) + '</b><small>' + esc(sub) + '</small></div>';
+    h += seals(c, i);
     if (c.n) {
       h += '<div class="chr-rec"><div><small>공식전</small><b>' + c.n + '경기</b></div><div><small>승 · 무 · 패</small><b>' + c.w + '-' + c.dr + '-' + c.l + '</b></div><div><small>경기당 승점</small><b>' + (c.p / c.n).toFixed(2) + '</b></div></div>';
     } else if (c.pre) h += '<div class="chr-ln"><u>📼</u><span>야고비 연결 이전 · 게임의 감독 경력 기록</span></div>';
@@ -187,6 +188,22 @@
     if (ft) h += '<div class="chr-ft">' + ft + '</div>';
     return h + '</div>';
   }
+  // yic-v2 (jacob 12-11 추가본 전각 도장): 장마다 그 시절을 도장 몇 개로 (명장 · 절정 · 승/무/패 · 결전 · 득점 · 철벽 · 영입 · 신성 · 주장 · 경고 · 퇴장), 최대 5개
+  function seals(c, i) {
+    if (!Y.yic) return '';   // a chapter from before 야고비 (no matches) still gets 명장 · 절정 · 떠남 · 부임
+    var S = [], g = c.n || 0, ppg = g ? c.p / g : 0, add = function (k, t) { if (S.length < 5) S.push(Y.yic(k, '', t)); };
+    if (c.tro.length) add('k-master', '명장 · 트로피 ' + c.tro.length + '개');
+    if (c.best && c.best.pos <= 3) add('k-peak', '절정 · 최고 ' + c.best.pos + '위 (' + c.best.season + ')');
+    if (g >= 5) add(ppg >= 1.8 ? 'k-win' : ppg <= 1.0 ? 'k-loss' : 'k-draw', '경기당 ' + ppg.toFixed(2) + '점');
+    if (c.riv && c.riv.o.n >= 4) add('k-derby', '결전 · ' + jo(c.riv.t, '과', '와') + ' ' + c.riv.o.n + '경기');
+    if (g >= 10 && c.gf / g >= 2) add('k-goal', '득점 · 경기당 ' + (c.gf / g).toFixed(1) + '골');
+    if (g >= 10 && c.ga / g <= 0.9) add('k-wall', '철벽 · 경기당 ' + (c.ga / g).toFixed(1) + '실점');
+    if (c.seasons.length >= 3) add('k-cap', '오래 맡은 팀 · ' + c.seasons.length + '시즌');
+    if (c.cur && g) { var r5 = c.ms.slice(-5), p5 = 0; r5.forEach(function (m) { p5 += pts(m); }); if (r5.length === 5 && p5 <= 4) add('k-warn', '경고 · 최근 5경기 ' + p5 + '점'); }
+    if (!c.cur && c.to) add('k-red', '떠남 · ' + md(c.to));
+    add(i ? 'k-sign' : 'k-star', i ? '새 클럽 부임' : '첫 장 · 감독 데뷔');
+    return '<div class="chr-seal">' + S.join('') + '</div>';
+  }
   function say(d, ch) {
     var c = ch[ch.length - 1], p = ch.length > 1 ? ch[ch.length - 2] : null; if (!c) return '';
     var r = function (x) { return x.n ? (x.p / x.n).toFixed(2) : null; };
@@ -201,7 +218,7 @@
     }
     if (c.tro.length) s += ' 트로피 ' + c.tro.length + '개를 들었어요.';
     var av = ''; try { av = Y.coachAv ? Y.coachAv() : ''; } catch (e) { }
-    return '<div class="chr-say">' + (av || '') + '<span>' + esc(s) + '</span></div>';
+    return '<div class="chr-say">' + (av || '') + '<span>' + esc(s) + '</span>' + (Y.yic ? Y.yic('k-ygb', '', '야고비 연대기') : '') + '</div>';
   }
 
   var CACHE = { k: '', h: '' }, MORE = false;

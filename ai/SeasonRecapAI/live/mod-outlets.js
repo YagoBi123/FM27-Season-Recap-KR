@@ -622,7 +622,7 @@
     var arr = (m.arrivals || []).slice(-3).reverse(), dep = (m.departures || []).slice(-3).reverse();
     return wrapIn('locker', f, '<div class="ol-kpt"><span>SUNDAY 라커룸 2면</span><b>이적 가십</b><em>온도는 본지 상상 · 근거는 게임 기록</em></div>'
       + (list.length ? '<div class="ol-kheat">' + list.map(function (x) { return '<div><img src="' + kitOf(f, x.n) + '" alt=""><div><b>' + esc(x.t) + '</b><span><i>근거</i>' + esc(x.why) + '</span></div><div class="th"><u style="height:' + x.heat + '%"></u></div><em>' + x.heat + '°</em></div>'; }).join('') + '</div>' : '<p class="ol-ip">이번 주는 이적설이 조용해요.</p>')
-      + (m.paid || arr.length ? '<div class="ol-kbook"><h5>구단 이적 장부 <small>실제 기록</small></h5>' + (m.paid ? '<div class="n"><span>쓴 돈<b>' + esc(m.paid) + '</b></span><span>번 돈<b>' + esc(m.received || '-') + '</b></span><span>남은 이적 예산<b>' + esc(m.transferBudget || m.net || '-') + '</b></span></div>' : '')
+      + (m.paid || arr.length ? '<div class="ol-kbook"><h5>구단 이적 장부 <small>실제 기록</small>' + (Y.yic && arr.some(function (x) { return x.free && !x.loan; }) ? Y.yic('p-free', '', '자유 이적 영입') : '') + '</h5>' + (m.paid ? '<div class="n"><span>쓴 돈<b>' + esc(m.paid) + '</b></span><span>번 돈<b>' + esc(m.received || '-') + '</b></span><span>남은 이적 예산<b>' + esc(m.transferBudget || m.net || '-') + '</b></span></div>' : '')
         + '<div class="io"><div><h6>들어온 선수</h6>' + arr.map(function (x) { return '<p><b>' + ko(x.player) + '</b> ← ' + esc(x.club || '') + ' <em>' + esc(x.loan ? '임대' : x.free ? '자유 이적' : x.fee || '') + '</em></p>'; }).join('') + '</div><div><h6>나간 선수</h6>' + (dep.length ? dep.map(function (x) { return '<p><b>' + ko(x.player) + '</b> → ' + esc(x.club || '') + ' <em>' + esc(x.loan ? '임대' : x.free ? '자유 이적' : x.fee || '') + '</em></p>'; }).join('') : '<p>없음</p>') + '</div></div>'
         + (m.wages ? '<p class="w">주급 ' + esc(m.wages) + ' / 예산 ' + esc(m.wageBudget || '-') + '</p>' : '') + '</div>' : '')
       + '<div class="ol-foot"><span>이적 온도는 지어낸 숫자예요. 실제 협상 · 제안과는 관계없어요.</span></div>');
@@ -935,7 +935,25 @@
       + (sp ? '<div class="ol-extra ol-gold"><b>특별판</b><span>' + esc(sp) + '</span><i>' + dateKo(f.date) + '</i></div>' : n === 0 && extra(f) ? '<div class="ol-extra"><b>' + (EN ? 'EXTRA' : '호외') + '</b><span>' + esc(extra(f)) + '</span><i>' + (EN ? '號外 · 특별판' : '號外 · 특별판') + '</i></div>' : '')
       + (n === 0 && k !== 'offside' ? olStamp(f) : '') + page(f, k, n) + (n === 0 ? apology(f, k) : '') + (n === 0 && k === 'daily' && ST.pm ? othersStrip(f, d) : '') + '</div>'; }
   // yic-v1 (jacob 12-11 에셋 팩): 1면 오른쪽 위에 결과 고무 도장 (승 · 무 · 패) + 라이벌전이면 '더비 데이'. 그림을 못 읽으면 아무것도 안 보여요.
-  function olStamp(f) { if (!Y.yic || !f || !f.res) return ''; var t = {}; try { t = tags(f) || {}; } catch (e) { } var r = f.res === 'W' ? ['swin', '승리'] : f.res === 'L' ? ['sloss', '패배'] : ['sdraw', '무승부']; return '<div class="ol-stamps" aria-hidden="true">' + Y.yic(r[0], '', r[1]) + (t.derby ? Y.yic('sderby', '', '더비 데이') : '') + '</div>'; }
+  function olStamp(f) { if (!Y.yic || !f || !f.res) return ''; var t = {}; try { t = tags(f) || {}; } catch (e) { } var r = f.res === 'W' ? ['swin', '승리'] : f.res === 'L' ? ['sloss', '패배'] : ['sdraw', '무승부']; var sp = olSpecial(f, t); return '<div class="ol-stamps" aria-hidden="true">' + Y.yic(r[0], '', r[1]) + (sp ? Y.yic(sp[0], '', sp[1]) : '') + '</div>'; }
+  // yic-v2 (jacob 12-11 추가본 도장 28개): 그날 제일 큰 일 하나만 결과 도장 옆에 (우승 · 승격 · 결승 · 더비 · 위기 · 강등권 · 경질설 · 우승 경쟁 · 무패 · 10점 · 대승 · 역전패 · 이적 마감)
+  function olSpecial(f, t) {
+    var d = f.d || {}, st = d.status || {}, me = (d.table || []).filter(function (r) { return r.mine; })[0] || null, L = f.latest, done = L && st.remaining === 0;
+    if (done && me && me.pos === 1) return ['p-champ', '우승'];
+    if (done && me && /^(up|promo|auto)/i.test(me.zone || '')) return ['p-up', '승격'];
+    if (/결승|final/i.test(f.comp || '') && !/준결승|semi/i.test(f.comp || '')) return ['p-final', '결승전'];
+    if (t.derby) return ['sderby', '더비 데이'];
+    if (t.lrun) return ['p-crisis', '위기 · 3연패'];
+    if (L && me && me.zone === 'down') return ['p-rel', '강등권 싸움'];
+    if (L && /불만|격분|분노/.test(String((d.board || {}).overall || ''))) return ['p-hot', '감독 자리 흔들'];
+    if (L && f.res !== 'L' && f.pos && f.pos <= 2 && (t.top || (f.gap != null && Math.abs(f.gap) <= 3))) return ['p-race', '우승 경쟁'];
+    if (L && f.unb >= 6) return ['p-unb', '무패 행진 ' + f.unb + '경기'];
+    if (f.res === 'W' && f.star && +f.star.r >= 9) return ['p-ten', '오늘의 별 평점 ' + f.star.r];
+    if (f.res === 'W' && t.big) return ['p-xi', '대승 · 베스트 11'];
+    if (t.blown || (f.res === 'L' && t.big)) return ['p-flop', '최악의 경기'];
+    if (L && Y.deadlineOf && Y.deadlineOf(d)) return ['p-dead', '이적 마감 임박'];
+    return null;
+  }
   function scraps() { var v = jget(LSS, {}); if (!Array.isArray(v.list)) v.list = []; return v; }
   function scrapId(f, k) { return mid(f) + '|' + k; }
   function scrapBtn(f, k) { var on = scraps().list.some(function (x) { return x.id === scrapId(f, k); }); return ' <button type="button" class="ol-scrapb' + (on ? ' on' : '') + '" data-olscrap="' + k + '" title="스크랩북에 모으기">' + (on ? '★ 스크랩됨' : '☆ 스크랩') + '</button>'; }

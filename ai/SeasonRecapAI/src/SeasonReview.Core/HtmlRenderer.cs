@@ -300,7 +300,9 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(_doc.Banner))
                 h.Append("<p class=\"band-tag\">").Append(E(_doc.Banner)).AppendLine("</p>");
             h.Append("<h1 id=\"heading-").Append(index).Append("\">").Append(E(_doc.Club ?? _doc.Title)).AppendLine("</h1>");
-            h.Append("<h2>").Append(E(_doc.CoverTitle)).AppendLine("</h2>");
+            h.Append("<h2>").Append(E(_doc.CoverTitle));
+            Art(h, ReportArtwork.Seal(_doc.Seal), "cover-seal");   // yic-v2: the season's seal (명장 · 절정 · 승 · 무 · 패)
+            h.AppendLine("</h2>");
             h.Append("<p class=\"subtitle\">").Append(E(_doc.Subtitle)).AppendLine("</p>");
             if (_pages.Count > index + 1) Link(h, _pages[index + 1], _doc.StartReview + " →", "cta");
             h.AppendLine("</div></div>");

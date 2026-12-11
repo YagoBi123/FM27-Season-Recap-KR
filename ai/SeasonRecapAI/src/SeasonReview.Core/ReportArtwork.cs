@@ -368,6 +368,23 @@ namespace SeasonReview
             }
         }
 
+        private static readonly Dictionary<string, ArtworkImage> Seals = new(StringComparer.Ordinal);
+        /// <summary>yic-v2: a seal by the cover title (assets/seal-&lt;key&gt;.png, 96px, Gemini asset pack vol2). Null for an unknown key.</summary>
+        public static ArtworkImage Seal(string key)
+        {
+            if (string.IsNullOrEmpty(key) || !key.All(char.IsLetter)) return null;
+            lock (Seals)
+            {
+                if (!Seals.TryGetValue(key, out var seal))
+                {
+                    try { seal = Embedded("seal-" + key + ".png", null); }
+                    catch (Exception) { seal = null; }
+                    Seals[key] = seal;
+                }
+                return seal;
+            }
+        }
+
         private static ArtworkImage Embedded(string name, ArtworkCredit credit)
         {
             using var input = typeof(ReportArtwork).Assembly.GetManifestResourceStream("SeasonReview.art." + name);
