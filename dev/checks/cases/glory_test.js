@@ -1,0 +1,44 @@
+// recap-glory-v1 (jacob 12-12 "추천 4개"): 시즌 리캡 트로피 페이지 ① 우승 순간 ② 시즌 도장 ③ 커리어 신기록 ④ 진열장 NEW — rcGlory() alone.
+// usage: node glory_test.js <live dir>
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const src = fs.readFileSync(path.join(process.argv[2] || '.', 'app.js'), 'utf8');
+const i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
+if (i < 0 || j < 0) { console.log('FAIL rcGlory not found'); process.exit(1); }
+const ctx = {}; vm.createContext(ctx); vm.runInContext(src.slice(i, j + 4) + ';this.rcGlory=rcGlory;', ctx);
+const G = ctx.rcGlory; const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
+const table = (pts, others, played) => [{ team: 'Bradford', mine: true, points: pts, played: played }].concat(others.map((p, k) => ({ team: 'T' + k, points: p, played: played })));
+const games = (seq) => seq.split('').map((r, k) => ({ res: r, lg: true, date: '2027-0' + (1 + (k % 9)) + '-01', opp: 'O' + k, gf: 1, ga: 0 }));
+// season end: 24 games, champions, nobody else above 50
+let seq = 'WWWWWWWWWWWWWWWWWWWDDDDL'; // 19W 4D 1L → 61 pts
+let d = { season: '2026/27', division: 'League One', seasonComplete: true, status: { position: 1, played: 24, lost: 1, points: 61 },
+  table: table(61, [50, 40, 30], 24), trophies: [{ name: 'League Two', seasons: ['2025/26'] }],
+  seasonLines: [{ season: '2025/26', played: 24, points: 50, won: 14, gf: 40, ga: 20, lost: 4 }, { season: '2026/27', current: true, played: 24, points: 61, won: 19, gf: 24, ga: 0, lost: 1 }] };
+let g = G(d, games(seq));
+const m = g.moments['LeagueOne'];
+ok('M1', m && /경기 남기고 확정/.test(m.head), 'league decided before the end: ' + (m && m.head));
+ok('M2', m && m.g && m.g.opp, 'moment points at the deciding game');
+ok('S1', g.stamps[0] === '리그 우승', 'title stamp leads: ' + g.stamps.join(','));
+ok('S2', g.stamps.indexOf('1패 시즌') >= 0, '1-loss season stamp');
+ok('S3', g.stamps.length <= 3, 'max 3 stamps');
+ok('R1', g.recs && g.recs.rank === 1 && g.recs.seasons === 2, 'rank 1 of 2 seasons');
+ok('R2', g.recs && g.recs.rows.some(r => r.label === '승점' && r.before === '50점'), 'points record vs 50');
+ok('R3', g.recs && g.recs.rows.some(r => r.label === '최소 실점'), 'fewest conceded record');
+ok('C1', g.shelf && g.shelf.total === 2 && g.shelf.now === 1 && g.shelf.items[1].isNew, 'shelf: old + NEW');
+// mid-season: not decided, no title
+d = Object.assign({}, d, { seasonComplete: false, status: { position: 1, played: 20, lost: 0, points: 50 }, table: table(50, [45, 40, 30], 20) });
+d.seasonLines = [{ season: '2025/26', played: 24, points: 50 }, { season: '2026/27', current: true, played: 20, points: 50, lost: 0 }];
+d.trophies = [{ name: 'League Two', seasons: ['2025/26'] }];
+g = G(d, games('WWWWWWWWWWWWWWWWDDDDD'.slice(0, 20)));
+ok('N1', !Object.keys(g.moments).length, 'no moment mid-season without a title');
+ok('N2', g.stamps.indexOf('20경기 무패') >= 0, 'unbeaten-now stamp: ' + g.stamps.join(','));
+ok('N3', g.recs && g.recs.now && !g.recs.rows.length, 'pace only, no records mid-season');
+ok('N4', !g.shelf || !g.shelf.now, 'no NEW in the shelf mid-season');
+// first career: no past → no shelf, no recs
+g = G({ season: '2026/27', seasonComplete: true, status: { played: 30 }, trophies: [], seasonLines: [{ season: '2026/27', current: true, played: 30, points: 40 }] }, []);
+ok('E1', !g.shelf && !g.recs && !g.stamps.length, 'empty career → nothing extra');
+// missing games → no moment (never guess)
+d = { season: '2026/27', division: 'L', seasonComplete: true, status: { position: 1, played: 24 }, table: table(61, [50, 40], 24), trophies: [] };
+g = G(d, games('WWWWW'));
+ok('E2', !g.moments['L'], 'partial game list → no deciding game');
+let fail = 0; rows.forEach(r => { if (!r[1]) fail++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' ' + r[2]); });
+console.log((rows.length - fail) + '/' + rows.length); process.exit(fail ? 1 : 0);
