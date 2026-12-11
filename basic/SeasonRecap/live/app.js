@@ -455,7 +455,7 @@
   }
   function ncBar() {
     var b = document.getElementById('yg-noclub'), j = state.noClub;
-    if (!!j !== !!NC.rd) { NC.rd = !!j; try { if (state.data) render(false); } catch (e) { } }   // nc-home-v1: header and home follow the switch, once
+    if (!!j !== !!NC.rd) { NC.rd = !!j; try { if (state.data) render(false); } catch (e) { } try { sideCk.k = null; if (state.data) v6SideCards(state.data); } catch (e) { } }   // nc-side-v1 (Fable R-1): 내 자리 온도 · 이적 예산 · D-day cards go with the club   // nc-home-v1: header and home follow the switch, once
     if (!j || NC.hid) { if (b) b.remove(); return; }
     var last = state.data && state.data.club ? cleanName(state.data.club) : '';
     // nc-top-v1 (블랙번 경질 2/15 PC: the bar sat narrow at the bottom left, its 3 lines cut, the '경기 뒤 소식' chip over it): one line at the
@@ -14056,7 +14056,8 @@
     else if (dn && dn.points != null && me.points != null) bits.push((dn.zone ? '<b class="' + (dn.zone === 'down' ? 'dn' : '') + '">' + esc(zoneLabel(dn.zone)) + '</b>' + jos(zoneLabel(dn.zone), '과', '와').slice(String(zoneLabel(dn.zone)).length) + ' ' : esc(dn.pos + '위') + '와 ') + (me.points - dn.points) + '점 차');
     if (s.remaining != null) bits.push('남은 리그 ' + s.remaining + '경기');
     if (s.pace != null && s.played) bits.push('<span title="' + esc('지금까지 경기당 ' + num(s.ppg, 2) + '점 · 이대로 시즌을 마치면 약 ' + num(s.pace) + '점') + '">이 페이스면 약 <b>' + num(s.pace) + '점</b></span>');
-    return '<div class="td-goal" data-go="predict" title="눌러서 예측 보기"><small>이사회 목표' + (d.leagueObjective ? ' <u>' + esc(d.leagueObjective) + '</u>' + objChip(d.leagueObjective, s.position, s.size || rows.length) : '') + '</small><div class="tg-body">' + compPic(d.division || '', 'tg-pic') + '<div class="tg-main"><div class="tg-top"><b>' + s.position + '<i>위</i></b><span>' + (zSure ? esc(zoneLabel(zSure)) + ' 확정' : me.zone ? esc(zoneLabel(me.zone)) + ' 권' : '중위권') + (mood ? ' · ' + esc(mood) : '') + '</span>' + (function () { var f5 = String(me.form || s.form || '').slice(-5), G = formGames(d, f5.length); return f5 ? '<span class="tg-form">' + f5.split('').map(function (c, i) { var g = G[i]; return '<b class="' + c + '"' + (g ? ' data-ftip="' + esc(formTipHtml(d, g)) + '"' : '') + '>' + ({ W: '승', D: '무', L: '패' }[c] || '') + '</b>'; }).join('') + '</span>' : ''; })() + '</div><div class="tg-bar">' + cells + '</div><p>' + bits.join(' · ') + '</p></div></div>' + odds + '</div>';
+    if (state.noClub) odds = '';   // nc-side-v1 (Fable R-1): no club = the last club's final place only, no board goal or title odds
+    return '<div class="td-goal' + (state.noClub ? ' nc-last' : '') + '" data-go="predict" title="눌러서 예측 보기"><small>' + (state.noClub ? '마지막 클럽' + (d.club ? ' <u>' + esc(cleanName(d.club)) + '</u>' : '') + ' · 떠날 때 순위' : '이사회 목표' + (d.leagueObjective ? ' <u>' + esc(d.leagueObjective) + '</u>' + objChip(d.leagueObjective, s.position, s.size || rows.length) : '')) + '</small><div class="tg-body">' + compPic(d.division || '', 'tg-pic') + '<div class="tg-main"><div class="tg-top"><b>' + s.position + '<i>위</i></b><span>' + (zSure ? esc(zoneLabel(zSure)) + ' 확정' : me.zone ? esc(zoneLabel(me.zone)) + ' 권' : '중위권') + (mood ? ' · ' + esc(mood) : '') + '</span>' + (function () { var f5 = String(me.form || s.form || '').slice(-5), G = formGames(d, f5.length); return f5 ? '<span class="tg-form">' + f5.split('').map(function (c, i) { var g = G[i]; return '<b class="' + c + '"' + (g ? ' data-ftip="' + esc(formTipHtml(d, g)) + '"' : '') + '>' + ({ W: '승', D: '무', L: '패' }[c] || '') + '</b>'; }).join('') + '</span>' : ''; })() + '</div><div class="tg-bar">' + cells + '</div><p>' + bits.join(' · ') + '</p></div></div>' + odds + '</div>';
   }
   /* obj-chip-v1 (screens-up ①): the board's league objective as a target position, one calculator for the 홈 chip and the beat-the-odds card. 0 = unknown. */
   function objTarget(lo, size) {
@@ -15462,7 +15463,7 @@
   // ── Today's briefing on the first page: three short lines ──
   function daysBetween(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000); }
   function briefCard(d, aiHtml, split) {
-    if (state.noClub) { var nc = '<div class="card brief nb-info"><h3>감독 체크리스트</h3><p class="empty">🧳 지금 맡은 클럽이 없어서 챙길 일이 없어요. 새 클럽을 맡으면 부상 · 약속 · 라커룸 · 계약이 다시 여기 떠요.</p></div>'; return split ? { main: nc, next: '' } : nc; }   // nc-home-v1
+    if (state.noClub) { state.bfRows = []; state.bfRowsV = d.version; state.bfFull = ''; try { var Y7 = window.YG || {}; if (Y7.homeLine) { Y7.homeLine = null; setTimeout(function () { try { if (Y7.mods && Y7.mods.rooms) Y7.mods.rooms.draw(); } catch (e) { } }, 0); } } catch (e) { }   /* nc-side-v1 (Fable R-1): the 홈 top line ('라커룸 4명') read the old rows */ var nc = '<div class="card brief nb-info"><h3>감독 체크리스트</h3><p class="empty">🧳 지금 맡은 클럽이 없어서 챙길 일이 없어요. 새 클럽을 맡으면 부상 · 약속 · 라커룸 · 계약이 다시 여기 떠요.</p></div>'; return split ? { main: nc, next: '' } : nc; }   // nc-home-v1
     var s = d.status || {}, rows = [], today = topDate(d), next = (d.next || [])[0];
     // 1) Today in one line
     var bits = [];
