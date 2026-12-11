@@ -145,13 +145,14 @@
   function rfInfo(c, id) {   // null = not refundable; else { v, keys, set }
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
+    if (/^s\d\d$/.test(id)) { try { var Z3 = Y.shop.__x3; if (!Z3 || +id.slice(1) !== Z3.yy()) return null; } catch (e) { return null; } }   // a past season's edition can't be bought again → no refund
     var P = (s.paid || {})[k], keys = [k], v;
     if (P && P[2]) { keys = Object.keys(s.paid).filter(function (x) { var q = s.paid[x]; return q && q[2] === P[2] && Math.abs(q[1] - P[1]) < 5000 && X.own(x.split('.')[0], x.split('.')[1]); }); v = keys.reduce(function (a, x) { return a + (s.paid[x][0] || 0); }, 0); }
     else v = P ? P[0] : it[2];
     return { v: Math.round(v / 2 / PER) * PER, keys: keys, set: P && P[2] ? P[2] : '' };
   }
   function refundHtml(c, id) {
-    var R = rfInfo(c, id); if (!R) { var it = X.item(c, id); return it && it[2] > 0 && X.own(c, id) && id !== 'base' ? '<p class="shx-rfno">↩ 이 아이템은 환불할 수 없어요 <small>(각인 · 비밀 · 시즌 트랙 · 받은 아이템)</small></p>' : ''; }
+    var R = rfInfo(c, id); if (!R) { var it = X.item(c, id); return it && it[2] > 0 && X.own(c, id) && id !== 'base' ? '<p class="shx-rfno">↩ 이 아이템은 환불할 수 없어요 <small>(각인 · 비밀 · 시즌 트랙 · 받은 아이템 · 지난 시즌 에디션)</small></p>' : ''; }
     var st = rfState(), left = RF_MAX - (st.n || 0), k = c + '.' + id, setNm = R.set ? ((X.sets.filter(function (x) { return x[0] === R.set; })[0] || [0, '세트'])[1]) : '';
     if (RF_ASK === k) return '<div class="shx-rf ask"><b>' + (setNm ? esc(setNm) + ' 전체(' + R.keys.length + '개)를' : '이 아이템을') + ' 환불할까요?</b><span>' + X.won(R.v) + ' 돌려받아요 (산 값의 50%) · 입고 있던 건 기본으로 돌아가요 · 이번 시즌 ' + (left - 1) + '번 남아요 · 다시 사면 원래 값</span><div><button type="button" class="ghost" data-shxrfno="1">그냥 둘게요</button><button type="button" class="primary shx-red" data-shxrfok="' + k + '">환불하기</button></div></div>';
     return '<div class="shx-rf"><span>↩ 50% 환불 <b>' + X.won(R.v) + '</b>' + (setNm ? '<small>' + esc(setNm) + '는 통째로</small>' : '') + '<small>이번 시즌 ' + Math.max(0, left) + ' / ' + RF_MAX + '번 남음</small></span><button type="button" class="ghost" data-shxrf="' + k + '"' + (left > 0 ? '' : ' disabled') + '>' + (left > 0 ? '환불' : '이번 시즌 끝') + '</button></div>';

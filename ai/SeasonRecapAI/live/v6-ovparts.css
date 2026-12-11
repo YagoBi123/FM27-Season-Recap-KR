@@ -17,8 +17,11 @@
 .ovpv .gs.gl{grid-template-columns:40px 1fr;background:var(--gc,#2b59bf);box-shadow:inset 0 0 0 2px #f4b324;border-radius:6px}
 .ovpv .gs.gl .min{display:flex;flex-direction:column;align-items:center;font-size:13px!important;font-weight:900}
 .ovpv .gs.gl .min:after{content:'GOAL';font-size:6.5px!important;color:#f4b324}
-.ovpv .gs.gl .tx{font-weight:800;padding-right:5px;color:#fff}
+.ovpv .gs.gl .tx{font-weight:800;padding-right:5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ovpv .ysk-ovgoal-sea .gs.gl{background:linear-gradient(100deg,var(--ovgoal-a) 0 86%,var(--ovgoal-b) 86% 91%,var(--ovgoal-a) 91%)!important}
 .ovpv .gs.gl{animation:none!important}
+.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv .gs.gl:not(.bad):not(.gs-live)::after{animation:none!important}
+.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv .ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after{opacity:0!important}
 .ovpv .ysk-ovgoal-net .gs.gl{background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px)!important;background-size:8px 8px!important;transform:translateY(2px) scaleY(1.04)}
 .ovpv .ysk-ovgoal-flood .gs.gl{filter:brightness(1.6) saturate(.7);box-shadow:0 -10px 26px 4px rgba(255,255,255,.55),inset 0 0 0 2px #f4b324!important}
 .ovpv .ysk-ovgoal-mosaic .gs.gl{background:repeating-linear-gradient(90deg,var(--gc,#7a1f2b) 0 12px,#f2b632 12px 24px)!important;text-shadow:0 1px 3px #000}
@@ -167,3 +170,184 @@ html body.ysk-jar-gold.ysk-jar-gold.ysk-jar-gold.ysk-jar-gold.ysk-jar-gold .sh-i
 .ovpv .ynp-plate{min-width:0;padding:4px 12px;margin:0}
 .ovpv .sh-inc-a{display:flex;flex-direction:column;width:130px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#e6edf3;text-align:left}
 .ovpv .sh-inc-a b{font-size:11px!important}
+html body.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea .ov-fan,.ovpv .ysk-ovchat-sea .ov-fan{border:1px solid var(--ovchat-b)!important;border-radius:10px!important;box-shadow:inset 0 3px 0 var(--ovchat-a),0 6px 18px rgba(0,0,0,.3)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--ovchat-a) 38%,rgba(10,12,16,.82)),rgba(10,12,16,.72) 46px)!important}
+html body.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea .ov-fan .ovf-h,.ovpv .ysk-ovchat-sea .ov-fan .ovf-h{border-bottom:1px solid color-mix(in srgb,var(--ovchat-b) 45%,transparent)!important}
+html body.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea.ysk-ovchat-sea .ov-fan .ovf-h b::after,.ovpv .ysk-ovchat-sea .ov-fan .ovf-h b::after{content:var(--ovchat-l)!important;display:inline-block!important;margin-left:6px!important;padding:0 4px!important;border:1px solid var(--ovchat-b)!important;border-radius:3px!important;color:var(--ovchat-b)!important;font-size:9px!important;line-height:13px!important;letter-spacing:.04em!important;transform:rotate(-5deg)!important}
+html body.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea .gs.gt:not(.gl),.ovpv .ysk-ovtop-sea .gs.gt:not(.gl){background:linear-gradient(90deg,var(--ovtop-a) 0 6px,#0d1117 6px)!important;color:#fff!important;border:1px solid color-mix(in srgb,var(--ovtop-b) 55%,transparent)!important}
+html body.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea .gs.gt:not(.gl) .gt-tab,.ovpv .ysk-ovtop-sea .gs.gt:not(.gl) .gt-tab{background:var(--ovtop-a)!important;color:var(--ovtop-b)!important}
+html body.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea.ysk-ovtop-sea .gs.gt:not(.gl) .gt-tab b::after,.ovpv .ysk-ovtop-sea .gs.gt:not(.gl) .gt-tab b::after{content:var(--ovtop-l)!important;display:block!important;font-size:9px!important;font-weight:900!important;color:var(--ovtop-b)!important;letter-spacing:.04em!important}
+html body.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea .fc-pred:not(.off),.ovpv .ysk-ovpred-sea .fc-pred:not(.off){background:linear-gradient(150deg,color-mix(in srgb,var(--ovpred-a) 70%,#0b0f15),#0b0f15 78%)!important;border:0!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px var(--ovpred-b)!important;color:#f3f4f6!important}
+html body.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea .fc-pred:not(.off) .fp-o,.ovpv .ysk-ovpred-sea .fc-pred:not(.off) .fp-o{background:rgba(255,255,255,.06)!important;border:1px solid color-mix(in srgb,var(--ovpred-b) 45%,transparent)!important}
+html body.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea .fc-pred:not(.off) .fp-o.on,.ovpv .ysk-ovpred-sea .fc-pred:not(.off) .fp-o.on{background:var(--ovpred-a)!important;border-color:var(--ovpred-b)!important}
+html body.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea .fc-pred:not(.off) .fp-hd::after,.ovpv .ysk-ovpred-sea .fc-pred:not(.off) .fp-hd::after,html body.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea.ysk-ovpred-sea .fc-pred:not(.off) .fpt-hd::after,.ovpv .ysk-ovpred-sea .fc-pred:not(.off) .fpt-hd::after{content:var(--ovpred-l)!important;margin-left:auto!important;padding:0 4px!important;border:1px solid var(--ovpred-b)!important;border-radius:3px!important;color:var(--ovpred-b)!important;font-size:9px!important;line-height:13px!important;transform:rotate(-5deg)!important}
+html body.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea .yflip-back,.ovpv .ysk-cback-sea .yflip-back{background:linear-gradient(135deg,var(--cback-a),color-mix(in srgb,var(--cback-a) 55%,#000))!important;box-shadow:inset 0 0 0 3px var(--cback-b),inset 0 0 0 6px var(--cback-a)!important;color:var(--cback-b)!important}
+html body.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea.ysk-cback-sea .yc-cb,.ovpv .ysk-cback-sea .yc-cb{border-top:3px solid var(--cback-a)!important}
+html body.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea .ynp-plate,.ovpv .ysk-nplate-sea .ynp-plate{display:flex!important;flex-direction:column!important;align-items:center!important;gap:1px!important;margin:10px auto 2px!important;width:max-content!important;min-width:220px!important;max-width:92%!important;padding:7px 22px!important;border-radius:4px!important;text-align:center!important;background:linear-gradient(180deg,var(--nplate-a),color-mix(in srgb,var(--nplate-a) 60%,#000))!important;color:#fff!important;box-shadow:inset 0 0 0 1px var(--nplate-b),0 3px 8px rgba(0,0,0,.4)!important}
+html body.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea.ysk-nplate-sea .ynp-plate small::after,.ovpv .ysk-nplate-sea .ynp-plate small::after{content:' · ' var(--nplate-l) ' 에디션'!important;color:var(--nplate-b)!important}
+html body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live),.ovpv .ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live),html body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew,.ovpv .ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew{position:relative!important}
+html body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after,.ovpv .ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after,html body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew::after,.ovpv .ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew::after{content:''!important;position:absolute!important;inset:0!important;pointer-events:none!important;background:linear-gradient(100deg,transparent 20%,var(--ovgoal-a) 38%,var(--ovgoal-b) 50%,var(--ovgoal-a) 62%,transparent 80%) -120% 0/60% 100% no-repeat!important;opacity:.55!important;animation:ovpSea 1.4s .1s ease-out 1 both!important}
+@keyframes ovpSea{0%{background-position:-120% 0;opacity:0}15%{opacity:.55}100%{background-position:220% 0;opacity:0}}
+.ysk-ovchat-s26{--ovchat-a:#1f4e79;--ovchat-b:#9ecbff;--ovchat-l:"26/27"}
+.ysk-ovtop-s26{--ovtop-a:#1f4e79;--ovtop-b:#9ecbff;--ovtop-l:"26/27"}
+.ysk-ovpred-s26{--ovpred-a:#1f4e79;--ovpred-b:#9ecbff;--ovpred-l:"26/27"}
+.ysk-cback-s26{--cback-a:#1f4e79;--cback-b:#9ecbff;--cback-l:"26/27"}
+.ysk-nplate-s26{--nplate-a:#1f4e79;--nplate-b:#9ecbff;--nplate-l:"26/27"}
+.ysk-ovgoal-s26{--ovgoal-a:#1f4e79;--ovgoal-b:#9ecbff;--ovgoal-l:"26/27"}
+.ysk-ovchat-s27{--ovchat-a:#7a1f2b;--ovchat-b:#f2b632;--ovchat-l:"27/28"}
+.ysk-ovtop-s27{--ovtop-a:#7a1f2b;--ovtop-b:#f2b632;--ovtop-l:"27/28"}
+.ysk-ovpred-s27{--ovpred-a:#7a1f2b;--ovpred-b:#f2b632;--ovpred-l:"27/28"}
+.ysk-cback-s27{--cback-a:#7a1f2b;--cback-b:#f2b632;--cback-l:"27/28"}
+.ysk-nplate-s27{--nplate-a:#7a1f2b;--nplate-b:#f2b632;--nplate-l:"27/28"}
+.ysk-ovgoal-s27{--ovgoal-a:#7a1f2b;--ovgoal-b:#f2b632;--ovgoal-l:"27/28"}
+.ysk-ovchat-s28{--ovchat-a:#0f5132;--ovchat-b:#a7f3d0;--ovchat-l:"28/29"}
+.ysk-ovtop-s28{--ovtop-a:#0f5132;--ovtop-b:#a7f3d0;--ovtop-l:"28/29"}
+.ysk-ovpred-s28{--ovpred-a:#0f5132;--ovpred-b:#a7f3d0;--ovpred-l:"28/29"}
+.ysk-cback-s28{--cback-a:#0f5132;--cback-b:#a7f3d0;--cback-l:"28/29"}
+.ysk-nplate-s28{--nplate-a:#0f5132;--nplate-b:#a7f3d0;--nplate-l:"28/29"}
+.ysk-ovgoal-s28{--ovgoal-a:#0f5132;--ovgoal-b:#a7f3d0;--ovgoal-l:"28/29"}
+.ysk-ovchat-s29{--ovchat-a:#3b2a6b;--ovchat-b:#c4b5fd;--ovchat-l:"29/30"}
+.ysk-ovtop-s29{--ovtop-a:#3b2a6b;--ovtop-b:#c4b5fd;--ovtop-l:"29/30"}
+.ysk-ovpred-s29{--ovpred-a:#3b2a6b;--ovpred-b:#c4b5fd;--ovpred-l:"29/30"}
+.ysk-cback-s29{--cback-a:#3b2a6b;--cback-b:#c4b5fd;--cback-l:"29/30"}
+.ysk-nplate-s29{--nplate-a:#3b2a6b;--nplate-b:#c4b5fd;--nplate-l:"29/30"}
+.ysk-ovgoal-s29{--ovgoal-a:#3b2a6b;--ovgoal-b:#c4b5fd;--ovgoal-l:"29/30"}
+.ysk-ovchat-s30{--ovchat-a:#8a3b12;--ovchat-b:#fdba74;--ovchat-l:"30/31"}
+.ysk-ovtop-s30{--ovtop-a:#8a3b12;--ovtop-b:#fdba74;--ovtop-l:"30/31"}
+.ysk-ovpred-s30{--ovpred-a:#8a3b12;--ovpred-b:#fdba74;--ovpred-l:"30/31"}
+.ysk-cback-s30{--cback-a:#8a3b12;--cback-b:#fdba74;--cback-l:"30/31"}
+.ysk-nplate-s30{--nplate-a:#8a3b12;--nplate-b:#fdba74;--nplate-l:"30/31"}
+.ysk-ovgoal-s30{--ovgoal-a:#8a3b12;--ovgoal-b:#fdba74;--ovgoal-l:"30/31"}
+.ysk-ovchat-s31{--ovchat-a:#0b3b45;--ovchat-b:#67e8f9;--ovchat-l:"31/32"}
+.ysk-ovtop-s31{--ovtop-a:#0b3b45;--ovtop-b:#67e8f9;--ovtop-l:"31/32"}
+.ysk-ovpred-s31{--ovpred-a:#0b3b45;--ovpred-b:#67e8f9;--ovpred-l:"31/32"}
+.ysk-cback-s31{--cback-a:#0b3b45;--cback-b:#67e8f9;--cback-l:"31/32"}
+.ysk-nplate-s31{--nplate-a:#0b3b45;--nplate-b:#67e8f9;--nplate-l:"31/32"}
+.ysk-ovgoal-s31{--ovgoal-a:#0b3b45;--ovgoal-b:#67e8f9;--ovgoal-l:"31/32"}
+.ysk-ovchat-s32{--ovchat-a:#1f4e79;--ovchat-b:#9ecbff;--ovchat-l:"32/33"}
+.ysk-ovtop-s32{--ovtop-a:#1f4e79;--ovtop-b:#9ecbff;--ovtop-l:"32/33"}
+.ysk-ovpred-s32{--ovpred-a:#1f4e79;--ovpred-b:#9ecbff;--ovpred-l:"32/33"}
+.ysk-cback-s32{--cback-a:#1f4e79;--cback-b:#9ecbff;--cback-l:"32/33"}
+.ysk-nplate-s32{--nplate-a:#1f4e79;--nplate-b:#9ecbff;--nplate-l:"32/33"}
+.ysk-ovgoal-s32{--ovgoal-a:#1f4e79;--ovgoal-b:#9ecbff;--ovgoal-l:"32/33"}
+.ysk-ovchat-s33{--ovchat-a:#7a1f2b;--ovchat-b:#f2b632;--ovchat-l:"33/34"}
+.ysk-ovtop-s33{--ovtop-a:#7a1f2b;--ovtop-b:#f2b632;--ovtop-l:"33/34"}
+.ysk-ovpred-s33{--ovpred-a:#7a1f2b;--ovpred-b:#f2b632;--ovpred-l:"33/34"}
+.ysk-cback-s33{--cback-a:#7a1f2b;--cback-b:#f2b632;--cback-l:"33/34"}
+.ysk-nplate-s33{--nplate-a:#7a1f2b;--nplate-b:#f2b632;--nplate-l:"33/34"}
+.ysk-ovgoal-s33{--ovgoal-a:#7a1f2b;--ovgoal-b:#f2b632;--ovgoal-l:"33/34"}
+.ysk-ovchat-s34{--ovchat-a:#0f5132;--ovchat-b:#a7f3d0;--ovchat-l:"34/35"}
+.ysk-ovtop-s34{--ovtop-a:#0f5132;--ovtop-b:#a7f3d0;--ovtop-l:"34/35"}
+.ysk-ovpred-s34{--ovpred-a:#0f5132;--ovpred-b:#a7f3d0;--ovpred-l:"34/35"}
+.ysk-cback-s34{--cback-a:#0f5132;--cback-b:#a7f3d0;--cback-l:"34/35"}
+.ysk-nplate-s34{--nplate-a:#0f5132;--nplate-b:#a7f3d0;--nplate-l:"34/35"}
+.ysk-ovgoal-s34{--ovgoal-a:#0f5132;--ovgoal-b:#a7f3d0;--ovgoal-l:"34/35"}
+.ysk-ovchat-s35{--ovchat-a:#3b2a6b;--ovchat-b:#c4b5fd;--ovchat-l:"35/36"}
+.ysk-ovtop-s35{--ovtop-a:#3b2a6b;--ovtop-b:#c4b5fd;--ovtop-l:"35/36"}
+.ysk-ovpred-s35{--ovpred-a:#3b2a6b;--ovpred-b:#c4b5fd;--ovpred-l:"35/36"}
+.ysk-cback-s35{--cback-a:#3b2a6b;--cback-b:#c4b5fd;--cback-l:"35/36"}
+.ysk-nplate-s35{--nplate-a:#3b2a6b;--nplate-b:#c4b5fd;--nplate-l:"35/36"}
+.ysk-ovgoal-s35{--ovgoal-a:#3b2a6b;--ovgoal-b:#c4b5fd;--ovgoal-l:"35/36"}
+.ysk-ovchat-s36{--ovchat-a:#8a3b12;--ovchat-b:#fdba74;--ovchat-l:"36/37"}
+.ysk-ovtop-s36{--ovtop-a:#8a3b12;--ovtop-b:#fdba74;--ovtop-l:"36/37"}
+.ysk-ovpred-s36{--ovpred-a:#8a3b12;--ovpred-b:#fdba74;--ovpred-l:"36/37"}
+.ysk-cback-s36{--cback-a:#8a3b12;--cback-b:#fdba74;--cback-l:"36/37"}
+.ysk-nplate-s36{--nplate-a:#8a3b12;--nplate-b:#fdba74;--nplate-l:"36/37"}
+.ysk-ovgoal-s36{--ovgoal-a:#8a3b12;--ovgoal-b:#fdba74;--ovgoal-l:"36/37"}
+.ysk-ovchat-s37{--ovchat-a:#0b3b45;--ovchat-b:#67e8f9;--ovchat-l:"37/38"}
+.ysk-ovtop-s37{--ovtop-a:#0b3b45;--ovtop-b:#67e8f9;--ovtop-l:"37/38"}
+.ysk-ovpred-s37{--ovpred-a:#0b3b45;--ovpred-b:#67e8f9;--ovpred-l:"37/38"}
+.ysk-cback-s37{--cback-a:#0b3b45;--cback-b:#67e8f9;--cback-l:"37/38"}
+.ysk-nplate-s37{--nplate-a:#0b3b45;--nplate-b:#67e8f9;--nplate-l:"37/38"}
+.ysk-ovgoal-s37{--ovgoal-a:#0b3b45;--ovgoal-b:#67e8f9;--ovgoal-l:"37/38"}
+.ysk-ovchat-s38{--ovchat-a:#1f4e79;--ovchat-b:#9ecbff;--ovchat-l:"38/39"}
+.ysk-ovtop-s38{--ovtop-a:#1f4e79;--ovtop-b:#9ecbff;--ovtop-l:"38/39"}
+.ysk-ovpred-s38{--ovpred-a:#1f4e79;--ovpred-b:#9ecbff;--ovpred-l:"38/39"}
+.ysk-cback-s38{--cback-a:#1f4e79;--cback-b:#9ecbff;--cback-l:"38/39"}
+.ysk-nplate-s38{--nplate-a:#1f4e79;--nplate-b:#9ecbff;--nplate-l:"38/39"}
+.ysk-ovgoal-s38{--ovgoal-a:#1f4e79;--ovgoal-b:#9ecbff;--ovgoal-l:"38/39"}
+.ysk-ovchat-s39{--ovchat-a:#7a1f2b;--ovchat-b:#f2b632;--ovchat-l:"39/40"}
+.ysk-ovtop-s39{--ovtop-a:#7a1f2b;--ovtop-b:#f2b632;--ovtop-l:"39/40"}
+.ysk-ovpred-s39{--ovpred-a:#7a1f2b;--ovpred-b:#f2b632;--ovpred-l:"39/40"}
+.ysk-cback-s39{--cback-a:#7a1f2b;--cback-b:#f2b632;--cback-l:"39/40"}
+.ysk-nplate-s39{--nplate-a:#7a1f2b;--nplate-b:#f2b632;--nplate-l:"39/40"}
+.ysk-ovgoal-s39{--ovgoal-a:#7a1f2b;--ovgoal-b:#f2b632;--ovgoal-l:"39/40"}
+.ysk-ovchat-s40{--ovchat-a:#0f5132;--ovchat-b:#a7f3d0;--ovchat-l:"40/41"}
+.ysk-ovtop-s40{--ovtop-a:#0f5132;--ovtop-b:#a7f3d0;--ovtop-l:"40/41"}
+.ysk-ovpred-s40{--ovpred-a:#0f5132;--ovpred-b:#a7f3d0;--ovpred-l:"40/41"}
+.ysk-cback-s40{--cback-a:#0f5132;--cback-b:#a7f3d0;--cback-l:"40/41"}
+.ysk-nplate-s40{--nplate-a:#0f5132;--nplate-b:#a7f3d0;--nplate-l:"40/41"}
+.ysk-ovgoal-s40{--ovgoal-a:#0f5132;--ovgoal-b:#a7f3d0;--ovgoal-l:"40/41"}
+.ysk-ovchat-s41{--ovchat-a:#3b2a6b;--ovchat-b:#c4b5fd;--ovchat-l:"41/42"}
+.ysk-ovtop-s41{--ovtop-a:#3b2a6b;--ovtop-b:#c4b5fd;--ovtop-l:"41/42"}
+.ysk-ovpred-s41{--ovpred-a:#3b2a6b;--ovpred-b:#c4b5fd;--ovpred-l:"41/42"}
+.ysk-cback-s41{--cback-a:#3b2a6b;--cback-b:#c4b5fd;--cback-l:"41/42"}
+.ysk-nplate-s41{--nplate-a:#3b2a6b;--nplate-b:#c4b5fd;--nplate-l:"41/42"}
+.ysk-ovgoal-s41{--ovgoal-a:#3b2a6b;--ovgoal-b:#c4b5fd;--ovgoal-l:"41/42"}
+.ysk-ovchat-s42{--ovchat-a:#8a3b12;--ovchat-b:#fdba74;--ovchat-l:"42/43"}
+.ysk-ovtop-s42{--ovtop-a:#8a3b12;--ovtop-b:#fdba74;--ovtop-l:"42/43"}
+.ysk-ovpred-s42{--ovpred-a:#8a3b12;--ovpred-b:#fdba74;--ovpred-l:"42/43"}
+.ysk-cback-s42{--cback-a:#8a3b12;--cback-b:#fdba74;--cback-l:"42/43"}
+.ysk-nplate-s42{--nplate-a:#8a3b12;--nplate-b:#fdba74;--nplate-l:"42/43"}
+.ysk-ovgoal-s42{--ovgoal-a:#8a3b12;--ovgoal-b:#fdba74;--ovgoal-l:"42/43"}
+.ysk-ovchat-s43{--ovchat-a:#0b3b45;--ovchat-b:#67e8f9;--ovchat-l:"43/44"}
+.ysk-ovtop-s43{--ovtop-a:#0b3b45;--ovtop-b:#67e8f9;--ovtop-l:"43/44"}
+.ysk-ovpred-s43{--ovpred-a:#0b3b45;--ovpred-b:#67e8f9;--ovpred-l:"43/44"}
+.ysk-cback-s43{--cback-a:#0b3b45;--cback-b:#67e8f9;--cback-l:"43/44"}
+.ysk-nplate-s43{--nplate-a:#0b3b45;--nplate-b:#67e8f9;--nplate-l:"43/44"}
+.ysk-ovgoal-s43{--ovgoal-a:#0b3b45;--ovgoal-b:#67e8f9;--ovgoal-l:"43/44"}
+.ysk-ovchat-s44{--ovchat-a:#1f4e79;--ovchat-b:#9ecbff;--ovchat-l:"44/45"}
+.ysk-ovtop-s44{--ovtop-a:#1f4e79;--ovtop-b:#9ecbff;--ovtop-l:"44/45"}
+.ysk-ovpred-s44{--ovpred-a:#1f4e79;--ovpred-b:#9ecbff;--ovpred-l:"44/45"}
+.ysk-cback-s44{--cback-a:#1f4e79;--cback-b:#9ecbff;--cback-l:"44/45"}
+.ysk-nplate-s44{--nplate-a:#1f4e79;--nplate-b:#9ecbff;--nplate-l:"44/45"}
+.ysk-ovgoal-s44{--ovgoal-a:#1f4e79;--ovgoal-b:#9ecbff;--ovgoal-l:"44/45"}
+.ysk-ovchat-s45{--ovchat-a:#7a1f2b;--ovchat-b:#f2b632;--ovchat-l:"45/46"}
+.ysk-ovtop-s45{--ovtop-a:#7a1f2b;--ovtop-b:#f2b632;--ovtop-l:"45/46"}
+.ysk-ovpred-s45{--ovpred-a:#7a1f2b;--ovpred-b:#f2b632;--ovpred-l:"45/46"}
+.ysk-cback-s45{--cback-a:#7a1f2b;--cback-b:#f2b632;--cback-l:"45/46"}
+.ysk-nplate-s45{--nplate-a:#7a1f2b;--nplate-b:#f2b632;--nplate-l:"45/46"}
+.ysk-ovgoal-s45{--ovgoal-a:#7a1f2b;--ovgoal-b:#f2b632;--ovgoal-l:"45/46"}
+.ysk-ovchat-s46{--ovchat-a:#0f5132;--ovchat-b:#a7f3d0;--ovchat-l:"46/47"}
+.ysk-ovtop-s46{--ovtop-a:#0f5132;--ovtop-b:#a7f3d0;--ovtop-l:"46/47"}
+.ysk-ovpred-s46{--ovpred-a:#0f5132;--ovpred-b:#a7f3d0;--ovpred-l:"46/47"}
+.ysk-cback-s46{--cback-a:#0f5132;--cback-b:#a7f3d0;--cback-l:"46/47"}
+.ysk-nplate-s46{--nplate-a:#0f5132;--nplate-b:#a7f3d0;--nplate-l:"46/47"}
+.ysk-ovgoal-s46{--ovgoal-a:#0f5132;--ovgoal-b:#a7f3d0;--ovgoal-l:"46/47"}
+.ysk-ovchat-s47{--ovchat-a:#3b2a6b;--ovchat-b:#c4b5fd;--ovchat-l:"47/48"}
+.ysk-ovtop-s47{--ovtop-a:#3b2a6b;--ovtop-b:#c4b5fd;--ovtop-l:"47/48"}
+.ysk-ovpred-s47{--ovpred-a:#3b2a6b;--ovpred-b:#c4b5fd;--ovpred-l:"47/48"}
+.ysk-cback-s47{--cback-a:#3b2a6b;--cback-b:#c4b5fd;--cback-l:"47/48"}
+.ysk-nplate-s47{--nplate-a:#3b2a6b;--nplate-b:#c4b5fd;--nplate-l:"47/48"}
+.ysk-ovgoal-s47{--ovgoal-a:#3b2a6b;--ovgoal-b:#c4b5fd;--ovgoal-l:"47/48"}
+.ysk-ovchat-s48{--ovchat-a:#8a3b12;--ovchat-b:#fdba74;--ovchat-l:"48/49"}
+.ysk-ovtop-s48{--ovtop-a:#8a3b12;--ovtop-b:#fdba74;--ovtop-l:"48/49"}
+.ysk-ovpred-s48{--ovpred-a:#8a3b12;--ovpred-b:#fdba74;--ovpred-l:"48/49"}
+.ysk-cback-s48{--cback-a:#8a3b12;--cback-b:#fdba74;--cback-l:"48/49"}
+.ysk-nplate-s48{--nplate-a:#8a3b12;--nplate-b:#fdba74;--nplate-l:"48/49"}
+.ysk-ovgoal-s48{--ovgoal-a:#8a3b12;--ovgoal-b:#fdba74;--ovgoal-l:"48/49"}
+.ysk-ovchat-s49{--ovchat-a:#0b3b45;--ovchat-b:#67e8f9;--ovchat-l:"49/50"}
+.ysk-ovtop-s49{--ovtop-a:#0b3b45;--ovtop-b:#67e8f9;--ovtop-l:"49/50"}
+.ysk-ovpred-s49{--ovpred-a:#0b3b45;--ovpred-b:#67e8f9;--ovpred-l:"49/50"}
+.ysk-cback-s49{--cback-a:#0b3b45;--cback-b:#67e8f9;--cback-l:"49/50"}
+.ysk-nplate-s49{--nplate-a:#0b3b45;--nplate-b:#67e8f9;--nplate-l:"49/50"}
+.ysk-ovgoal-s49{--ovgoal-a:#0b3b45;--ovgoal-b:#67e8f9;--ovgoal-l:"49/50"}
+.ysk-ovchat-s50{--ovchat-a:#1f4e79;--ovchat-b:#9ecbff;--ovchat-l:"50/51"}
+.ysk-ovtop-s50{--ovtop-a:#1f4e79;--ovtop-b:#9ecbff;--ovtop-l:"50/51"}
+.ysk-ovpred-s50{--ovpred-a:#1f4e79;--ovpred-b:#9ecbff;--ovpred-l:"50/51"}
+.ysk-cback-s50{--cback-a:#1f4e79;--cback-b:#9ecbff;--cback-l:"50/51"}
+.ysk-nplate-s50{--nplate-a:#1f4e79;--nplate-b:#9ecbff;--nplate-l:"50/51"}
+.ysk-ovgoal-s50{--ovgoal-a:#1f4e79;--ovgoal-b:#9ecbff;--ovgoal-l:"50/51"}
+html body.ysk-lv2-ovchat.ysk-lv2-ovchat.ysk-lv2-ovchat.ysk-lv2-ovchat.ysk-lv2-ovchat .ov-fan,.ovpv.ysk-lv2-ovchat .ov-fan,.ovpv .ysk-lv2-ovchat .ov-fan{outline:1px solid #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv3-ovchat.ysk-lv3-ovchat.ysk-lv3-ovchat.ysk-lv3-ovchat.ysk-lv3-ovchat .ov-fan,.ovpv.ysk-lv3-ovchat .ov-fan,.ovpv .ysk-lv3-ovchat .ov-fan{outline:3px double #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv2-ovtop.ysk-lv2-ovtop.ysk-lv2-ovtop.ysk-lv2-ovtop.ysk-lv2-ovtop .gs.gt:not(.gl),.ovpv.ysk-lv2-ovtop .gs.gt:not(.gl),.ovpv .ysk-lv2-ovtop .gs.gt:not(.gl){outline:1px solid #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv3-ovtop.ysk-lv3-ovtop.ysk-lv3-ovtop.ysk-lv3-ovtop.ysk-lv3-ovtop .gs.gt:not(.gl),.ovpv.ysk-lv3-ovtop .gs.gt:not(.gl),.ovpv .ysk-lv3-ovtop .gs.gt:not(.gl){outline:3px double #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv2-ovpred.ysk-lv2-ovpred.ysk-lv2-ovpred.ysk-lv2-ovpred.ysk-lv2-ovpred .fc-pred:not(.off),.ovpv.ysk-lv2-ovpred .fc-pred:not(.off),.ovpv .ysk-lv2-ovpred .fc-pred:not(.off){outline:1px solid #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv3-ovpred.ysk-lv3-ovpred.ysk-lv3-ovpred.ysk-lv3-ovpred.ysk-lv3-ovpred .fc-pred:not(.off),.ovpv.ysk-lv3-ovpred .fc-pred:not(.off),.ovpv .ysk-lv3-ovpred .fc-pred:not(.off){outline:3px double #d4af37!important;outline-offset:-1px!important}
+html body.ysk-lv2-ovnick.ysk-lv2-ovnick.ysk-lv2-ovnick.ysk-lv2-ovnick.ysk-lv2-ovnick .fc-bd.me,.ovpv.ysk-lv2-ovnick .fc-bd.me,.ovpv .ysk-lv2-ovnick .fc-bd.me{outline:1px solid #d4af37!important;outline-offset:0!important}
+html body.ysk-lv3-ovnick.ysk-lv3-ovnick.ysk-lv3-ovnick.ysk-lv3-ovnick.ysk-lv3-ovnick .fc-bd.me,.ovpv.ysk-lv3-ovnick .fc-bd.me,.ovpv .ysk-lv3-ovnick .fc-bd.me{outline:3px double #d4af37!important;outline-offset:0!important}
+html body.ysk-lv2-nplate.ysk-lv2-nplate.ysk-lv2-nplate.ysk-lv2-nplate.ysk-lv2-nplate .ynp-plate,.ovpv.ysk-lv2-nplate .ynp-plate,.ovpv .ysk-lv2-nplate .ynp-plate{outline:1px solid #d4af37!important;outline-offset:2px!important}
+html body.ysk-lv3-nplate.ysk-lv3-nplate.ysk-lv3-nplate.ysk-lv3-nplate.ysk-lv3-nplate .ynp-plate,.ovpv.ysk-lv3-nplate .ynp-plate,.ovpv .ysk-lv3-nplate .ynp-plate{outline:3px double #d4af37!important;outline-offset:2px!important}
+html body.ysk-lv2-cback.ysk-lv2-cback.ysk-lv2-cback.ysk-lv2-cback.ysk-lv2-cback .yflip-back,.ovpv.ysk-lv2-cback .yflip-back,.ovpv .ysk-lv2-cback .yflip-back{outline:1px solid #d4af37!important;outline-offset:-4px!important}
+html body.ysk-lv3-cback.ysk-lv3-cback.ysk-lv3-cback.ysk-lv3-cback.ysk-lv3-cback .yflip-back,.ovpv.ysk-lv3-cback .yflip-back,.ovpv .ysk-lv3-cback .yflip-back{outline:3px double #d4af37!important;outline-offset:-4px!important}
+@media (prefers-reduced-motion:reduce){html:root body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .gs.gl:not(.bad):not(.gs-live),html:root body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .ov-fan .fc-m.sys.goal.fcnew,html:root body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .gs.gl:not(.bad):not(.gs-live),html:root body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .ov-fan .fc-m.sys.goal.fcnew,html:root body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .gs.gl:not(.bad):not(.gs-live),html:root body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .ov-fan .fc-m.sys.goal.fcnew,html:root body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live),html:root body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew,html:root body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .gs.gl:not(.bad):not(.gs-live),html:root body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .ov-fan .fc-m.sys.goal.fcnew{animation:none!important}html:root body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .gs.gl:not(.bad):not(.gs-live)::after,html:root body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .ov-fan .fc-m.sys.goal.fcnew::after,html:root body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .gs.gl:not(.bad):not(.gs-live)::after,html:root body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .ov-fan .fc-m.sys.goal.fcnew::after,html:root body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .gs.gl:not(.bad):not(.gs-live)::after,html:root body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .ov-fan .fc-m.sys.goal.fcnew::after,html:root body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after,html:root body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew::after,html:root body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .gs.gl:not(.bad):not(.gs-live)::after,html:root body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .ov-fan .fc-m.sys.goal.fcnew::after{animation:none!important;opacity:0!important}}
+html.yl-lite body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .gs.gl:not(.bad):not(.gs-live),html.yl-lite body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .ov-fan .fc-m.sys.goal.fcnew,html.yl-lite body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .gs.gl:not(.bad):not(.gs-live),html.yl-lite body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .ov-fan .fc-m.sys.goal.fcnew,html.yl-lite body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .gs.gl:not(.bad):not(.gs-live),html.yl-lite body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .ov-fan .fc-m.sys.goal.fcnew,html.yl-lite body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live),html.yl-lite body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew,html.yl-lite body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .gs.gl:not(.bad):not(.gs-live),html.yl-lite body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .ov-fan .fc-m.sys.goal.fcnew{animation:none!important}html.yl-lite body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .gs.gl:not(.bad):not(.gs-live)::after,html.yl-lite body.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood.ysk-ovgoal-flood .ov-fan .fc-m.sys.goal.fcnew::after,html.yl-lite body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .gs.gl:not(.bad):not(.gs-live)::after,html.yl-lite body.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic.ysk-ovgoal-mosaic .ov-fan .fc-m.sys.goal.fcnew::after,html.yl-lite body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .gs.gl:not(.bad):not(.gs-live)::after,html.yl-lite body.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net.ysk-ovgoal-net .ov-fan .fc-m.sys.goal.fcnew::after,html.yl-lite body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after,html.yl-lite body.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea.ysk-ovgoal-sea .ov-fan .fc-m.sys.goal.fcnew::after,html.yl-lite body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .gs.gl:not(.bad):not(.gs-live)::after,html.yl-lite body.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke.ysk-ovgoal-smoke .ov-fan .fc-m.sys.goal.fcnew::after{animation:none!important;opacity:0!important}
