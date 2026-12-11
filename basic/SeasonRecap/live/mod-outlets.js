@@ -933,7 +933,9 @@
   function sheet(f, k, d, n) { n = n || 0; var o = BY[k], sp = n === 0 && k === 'daily' ? special(f) : '', nm = pnames(f, k);
     return '<div class="ol-sheet ol-s-' + k + ' ol-pg' + n + '"><div class="ol-folio"><span>' + (n % 2 ? esc(outName(o, d)) : dateKo(f.date)) + '</span><span>' + (n % 2 ? dateKo(f.date) : esc(outName(o, d))) + '</span><span>' + (k === 'offside' ? ['▶ 영상', '커뮤니티', '채널 정보', '광고'][n] : (n + 1) + '면' + (n ? ' · ' + esc(nm[n] || '') : '')) + (n === 0 ? scrapBtn(f, k) : '') + '</span></div>'
       + (sp ? '<div class="ol-extra ol-gold"><b>특별판</b><span>' + esc(sp) + '</span><i>' + dateKo(f.date) + '</i></div>' : n === 0 && extra(f) ? '<div class="ol-extra"><b>' + (EN ? 'EXTRA' : '호외') + '</b><span>' + esc(extra(f)) + '</span><i>' + (EN ? '號外 · 특별판' : '號外 · 특별판') + '</i></div>' : '')
-      + page(f, k, n) + (n === 0 ? apology(f, k) : '') + (n === 0 && k === 'daily' && ST.pm ? othersStrip(f, d) : '') + '</div>'; }
+      + (n === 0 && k !== 'offside' ? olStamp(f) : '') + page(f, k, n) + (n === 0 ? apology(f, k) : '') + (n === 0 && k === 'daily' && ST.pm ? othersStrip(f, d) : '') + '</div>'; }
+  // yic-v1 (jacob 12-11 에셋 팩): 1면 오른쪽 위에 결과 고무 도장 (승 · 무 · 패) + 라이벌전이면 '더비 데이'. 그림을 못 읽으면 아무것도 안 보여요.
+  function olStamp(f) { if (!Y.yic || !f || !f.res) return ''; var t = {}; try { t = tags(f) || {}; } catch (e) { } var r = f.res === 'W' ? ['swin', '승리'] : f.res === 'L' ? ['sloss', '패배'] : ['sdraw', '무승부']; return '<div class="ol-stamps" aria-hidden="true">' + Y.yic(r[0], '', r[1]) + (t.derby ? Y.yic('sderby', '', '더비 데이') : '') + '</div>'; }
   function scraps() { var v = jget(LSS, {}); if (!Array.isArray(v.list)) v.list = []; return v; }
   function scrapId(f, k) { return mid(f) + '|' + k; }
   function scrapBtn(f, k) { var on = scraps().list.some(function (x) { return x.id === scrapId(f, k); }); return ' <button type="button" class="ol-scrapb' + (on ? ' on' : '') + '" data-olscrap="' + k + '" title="스크랩북에 모으기">' + (on ? '★ 스크랩됨' : '☆ 스크랩') + '</button>'; }
