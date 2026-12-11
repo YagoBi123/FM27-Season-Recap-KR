@@ -417,6 +417,7 @@ namespace SeasonReview
         private static int _dateBad;
         private static DateTime _dateBadSince;
         private static string _dateWhy;
+        private static DateTime? _dateGame;   // date-save-v1: the read date the mismatch was seen against
 
         /// <summary>The date FM shows on screen (CurrentGameDate binding), from readers that already have it. Never throws.</summary>
         public static void NoteScreenDate(DateTime screen)
@@ -429,7 +430,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     bool was = DateHeld();
-                    if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
+                    if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateGame = game.Value.Date; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
                     else if (gap <= 2) _dateBad = 0;
                     bool now = DateHeld();
                     if (was != now)
@@ -450,7 +451,9 @@ namespace SeasonReview
             return null;
         }
 
-        private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90;
+        // date-save-v1 (jacob 12-11, test save → Bradford: the banner stayed after Bradford was read): a new full read (another save loaded,
+        // or FM moved on) releases the hold; the next screen date check holds again only if the new read disagrees too
+        private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90 && LiveHub.GameDate?.Date == _dateGame;
 
         // ---------- for Yagobi ----------
         /// <summary>Short field for /api/version: present only while there is something to show.</summary>
