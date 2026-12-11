@@ -1492,10 +1492,11 @@
       next: nextCard, brief: bfParts.main, form: formToday, season: tdHtml,
       standings: standingsToday
     });
+    var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
     // clk-only-v1: the page on show is the same (only clocks moved): the fold / fill / fit passes keep what they did (each of them
     // undid and redid its classes and heights, a full layout of the league table every second); a new window size runs them again
-    var wh = window.innerWidth + 'x' + window.innerHeight; if (v._yagobiSame && state.nowWH === wh) return; state.nowWH = wh;
+    if (v._yagobiSame && state.nowWH === wh) return; state.nowWH = wh;
     try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
@@ -3681,10 +3682,10 @@
     var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; }
     var w = document.createElement('div'); w.innerHTML = k; var c = w.firstChild; if (c && c.classList) c.classList.add('ks-side');
     var had = v.querySelectorAll('.ks-card');   // clk-only-v1: the same card already in place stays (no remove + insert every second)
-    if (c && had.length === 1 && had[0].nextSibling === ck && had[0].outerHTML === c.outerHTML) return;
+    if (c && had.length === 1 && had[0].nextSibling === ck && had[0]._ksRaw === k) return;   // compared with the html it was made from (balanceCols strips heading emoji in place)
     [].forEach.call(had, function (x) { if (x.parentNode) x.parentNode.removeChild(x); });   // setView keeps unchanged nodes: never two
     if (!k || !c) return;
-    ck.parentNode.insertBefore(c, ck);
+    c._ksRaw = k; ck.parentNode.insertBefore(c, ck); try { v6Unemoji(c); } catch (e) { }
   }
   function kioskPair(d, month) { if (!month || !v6On()) return month; var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } return k ? '<div class="ks-pair"><div class="ks-in">' + month + k + '</div></div>' : month; }
   function monthCard(d) {

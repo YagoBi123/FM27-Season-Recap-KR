@@ -429,7 +429,7 @@
     if (S.fitW !== W || S.fitK !== S.key) { S.fitC = {}; S.fitW = W; S.fitK = S.key; }
     var C = S.fitC, over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
     [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n, ix) {
-      var full = n.getAttribute('title') || n.textContent, key = 'n' + ix + '|' + full, r = C[key];
+      var full = n.getAttribute('title') || n.textContent, key = 'n' + ix + '|' + full + '|' + n.clientWidth + '|' + document.body.className, r = C[key];   // the cell's own width (side panels arriving change it at the same board width), skin / name-language classes
       if (r !== undefined) { if (r) { if (r.t && n.textContent !== r.t) n.textContent = r.t; n.style.fontSize = r.fs; } return; }
       if (!n.clientWidth) return;
       if (!over(n)) { C[key] = null; return; }
@@ -440,7 +440,7 @@
       else C[key] = { fs: n.style.fontSize };
     });
     [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d, ix) {
-      var key = 's' + ix + '|' + d.textContent, r = C[key];
+      var key = 's' + ix + '|' + d.textContent + '|' + d.clientWidth, r = C[key];
       if (r !== undefined) { if (r) { d.classList.add('sbh-ne'); if (r.ws) d.style.whiteSpace = 'normal'; } return; }
       if (!d.clientWidth) return;
       if (!over(d)) { C[key] = null; return; }
