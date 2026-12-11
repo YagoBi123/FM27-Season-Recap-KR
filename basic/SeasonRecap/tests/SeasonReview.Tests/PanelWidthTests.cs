@@ -57,10 +57,11 @@ namespace SeasonReview.Tests
         }
 
         [Theory]
-        [InlineData(800f, 6, 72)]
+        [InlineData(800f, 6, 104)]
         [InlineData(520f, 6, 68)]
         [InlineData(396f, 6, 48)]
-        [InlineData(520f, 4, 72)]
+        [InlineData(520f, 4, 103)]
+        [InlineData(700f, 6, 98)]
         public void FormationRowsFitTheVisibleAreaWithRoomForTheHeading(float viewport, int lines, int expectedHeight)
         {
             int rowHeight = PanelLayout.PitchRowHeight(viewport, lines);

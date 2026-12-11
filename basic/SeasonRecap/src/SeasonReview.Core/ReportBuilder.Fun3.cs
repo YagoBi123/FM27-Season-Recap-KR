@@ -29,7 +29,7 @@ namespace SeasonReview
         private static readonly string[][] TabGroups =
         {
             new[] { "summary", "now" },                                           // 표지 · 결과
-            new[] { "league", "timeline" },                                       // 대회
+            new[] { "league", "timeline", "lab" },                                  // 대회
             new[] { "players", "lineup", "awards", "injuries", "youth", "fut" }, // 선수
             new[] { "transfers", "finances" },                                    // 이적 · 재정
             new[] { "story", "fans", "board", "wrapped" },                        // 이야기
