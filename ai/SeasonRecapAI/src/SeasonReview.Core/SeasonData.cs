@@ -432,6 +432,7 @@ namespace SeasonReview
             data.Unavailable.Remove("shapes"); // optional: no line when FM doesn't answer
             Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
+            Section("clubids", () => ClubIdBook.Read(r, (data.Career ?? "") + "|" + (data.CareerStart ?? "")));
             Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
             Section("training", () => data.TrainingRaw = r.Items(SeasonSpec.Training).FirstOrDefault());

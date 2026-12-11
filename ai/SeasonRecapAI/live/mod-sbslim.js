@@ -259,6 +259,9 @@
     "html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc.bc2 .sbh-sc{background:var(--uin8, #0F172A);color:#fff}\n" +
     "body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-main{column-gap:0!important}body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-main.sbhx{column-gap:22px!important}\n" +
     ".sbh.sbbc.bc2 .sbh-wp,body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-wp{width:0!important;min-width:100%;max-width:none}.sbh.sbbc.bc2 .sbh-wp .n{display:none}.sbh.sbbc.bc2 .sbh-wp .ln{gap:8px;white-space:nowrap}\n" +
+    "/* tm-even-v1 (jacob 12-11 '색 있는 걸 처음부터 세로를 좀 더 길게'): both club bands one fixed height from kick-off (fits 3 scorers), so a goal never changes the shape; more scorers scroll inside */\n" +
+    ".sbh.sbbc.bc2 .sbh-main .sbh-tm{align-self:center!important;height:var(--tmh,180px);box-sizing:border-box}.sbh.sbbc.bc2 .sbh-tm .sbh-sl{max-height:76px;overflow:hidden auto;scrollbar-width:thin}.sbh.sbbc.bc2 .sbh-tm .sbh-sl>*{flex:none}\n" +
+    "@media (max-width:1500px){.sbh.sbbc.bc2 .sbh-main .sbh-tm{--tmh:160px}.sbh.sbbc.bc2 .sbh-tm .sbh-sl{max-height:68px}}\n" +
     ".sbh.sbbc.bc2 .sbh-tm .sbh-nm,.sbh.sbbc.bc2 .sbh-tm .sbh-sl,.sbh.sbbc.bc2 .sbh-tm .sbh-ts,.sbs-bar.sbbc.bc2 .sbs-tm .nm{text-shadow:0 1px 2px rgba(0,0,0,.55)}\n" +
     ".sbs.sbs-pulse .sbs-bar.bc2 .sbs-sc u{animation:sbsP2 .6s ease-out 1}.sbs-pulse .sbh.sbbc.bc2 .sbh-sc u{animation:sbsP2 .7s ease-out 1}@keyframes sbsP2{0%{transform:skewX(12deg) scale(1.15)}100%{transform:skewX(12deg)}}@media (prefers-reduced-motion:reduce){.sbs.sbs-pulse .sbs-bar.bc2 .sbs-sc u,.sbs-pulse .sbh.sbbc.bc2 .sbh-sc u{animation:none}}\n" +
     ".sbs-bar.sbbc.bc2>.sbs-cpt>.cpw{display:inline-grid}.bc2 .cpw.ok .cpg{visibility:hidden}\n" +

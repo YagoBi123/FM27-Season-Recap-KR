@@ -17,11 +17,26 @@ namespace SeasonReview
         private DateTime _toastUntil;
         // Kept here (not in the panel's handler list, which a re-render clears) while the notice is up.
         private Il2CppSystem.Action _toastCloseHandler;
+        // toast-once-v1 (FM코리아 호소Zero 12-11: an achievement notice stayed in the corner and its × did nothing):
+        // the × also closes on the left button released over it (its click event does not always come, like 닫기),
+        // with its own hover handlers that a panel re-render does not clear.
+        private bool _toastHot, _toastLmbWasDown;
+        private readonly List<object> _toastHover = new();
 
         private void TickToast()
         {
             try
             {
+                if (_toastObject != null)
+                {
+                    var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                    if (_toastHot && _toastLmbWasDown && !lmbDown)
+                    {
+                        Plugin.L.LogInfo("Notice: closed by its × (pointer up).");
+                        _toastUntil = DateTime.MinValue;
+                    }
+                    _toastLmbWasDown = lmbDown;
+                }
                 if (_toastObject != null && DateTime.UtcNow >= _toastUntil) HideToast();
                 if (_toastObject != null || !GameHasFocus()) return;
                 if (_controller.HasAchievementToast)
@@ -47,6 +62,9 @@ namespace SeasonReview
 
         private void ShowToast(AchievementToast toast)
         {
+            // toast-once-v1: one notice at a time. A second one used to replace _toastObject and leave the first card
+            // in the game with nothing left to remove it (the mid-season notice right after an achievement notice).
+            if (_toastObject != null) HideToast();
             var (host, root, _) = CreateDocument(OwnName + "Toast", 1f, out var own);
             _toastObject = host;
             _toastSettings = own;
@@ -155,7 +173,21 @@ namespace SeasonReview
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.pickingMode = PickingMode.Position;
             close.add_clicked(_toastCloseHandler);
+            Try(() => ToastHover(close));
             return close;
+        }
+
+        private void ToastHover(VisualElement close)
+        {
+            _toastHot = false;
+            var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
+                new Action<PointerEnterEvent>(_ => _toastHot = true));
+            var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
+                new Action<PointerLeaveEvent>(_ => _toastHot = false));
+            close.RegisterCallback(entered, TrickleDown.NoTrickleDown);
+            close.RegisterCallback(left, TrickleDown.NoTrickleDown);
+            _toastHover.Add(entered);
+            _toastHover.Add(left);
         }
 
         private void HideToast()
@@ -167,6 +199,9 @@ namespace SeasonReview
             _toastObject = null;
             _toastSettings = null;
             _toastCloseHandler = null;
+            _toastHot = _toastLmbWasDown = false;
+            _toastHover.Clear();
+            _queuedToast = false;
         }
     }
 }

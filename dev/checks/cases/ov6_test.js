@@ -27,7 +27,22 @@ const U = 'http://127.0.0.1:' + PORT;
   // ② 퇴장 띠 = 라벨 모양
   const X = await pg.evaluate(() => YG.ov3.gxHtml({ kind: 'red', ours: true, who: 'Sam Kemp', min: "60'", team: 'A', n: 10, rest: 30, y2: true }));
   ok('X1', /class="gs gl gx bad"/.test(X) && /경고 누적/.test(X) && /30분 동안 10명으로/.test(tx(X)), '퇴장 띠: ' + tx(X));
+  // bd-short-v1 (jacob's photo 12-11 '넘 길당'): FM's board sentences → a short gist; any card's FM text → one short line
+  const BD = await pg.evaluate(() => { const g = YG.boardGist; const nk = { tag: '신문', t: 'Bradford Telegraph', g: '', l1: '<em>브래드퍼드, 홈에서 3연승 질주하며 승격 경쟁에 불을 붙이다 — 감독은 "아직 아무것도 이루지 않았다"</em>', l2: '팬들은 이번 시즌이 다르다고 믿기 시작했고, 시즌권 판매도 지난해보다 크게 늘었다는 소식이 이어졌습니다.' };
+    const h = YG.ov3.gsSkinHtml({ pages: [{ t: 'note', nk, cls: '', l1: nk.l1, l2: '' }, { t: 'x', l1: 'x' }], i: 0, tm: {}, pa: 0 }); const d = document.createElement('div'); d.innerHTML = h;
+    return { a: g('요약하자면, 운영진은 당신이 보여주고 있는 리더십 역량에 대해 기뻐하고 있습니다. 지난 시즌의 성공이 아직도 기억 속에 생생하며, 당신의 현재 성적을 우려하고 있습니다.'), b: g('운영진은 경기를 더 치러보기 전까지는 판단을 보류할 것입니다.'), c: g('운영진은 당신의 성과에 만족하지 못하고 있습니다.'), w: g('좋음'), v: d.querySelector('.gt-v').textContent, s: (d.querySelector('.gt-s') || {}).textContent || '' }; });
+  ok('B1', BD.a === '만족' && BD.b === '판단 보류' && BD.c === '불만' && BD.w === '좋음', '보드 요약: ' + [BD.a, BD.b, BD.c, BD.w].join(' / '));
+  const BG2 = await pg.evaluate(() => ['요약하자면, 운영진은 당신이 일을 매우 잘하고 있다고 생각합니다.', '운영진은 당신이 일을 잘하고 있지 않다고 생각합니다.', '운영진은 당신의 일자리가 위태롭다고 느끼고 있습니다.'].map(YG.boardGist));
+  ok('B3', BG2.join('|') === '매우 만족|불만|매우 불만', '보드 문장 더: ' + BG2.join(' · '));
+  ok('B2', BD.v.length <= 35 && BD.s.length <= 35 && /…$/.test(BD.v), '긴 글 한 줄: ' + BD.v + ' | ' + BD.s);
   // ③ xG 흐름 쪽
+  // gw-ctx-v1 (jacob 12-11 '골 오버레이 어시도 · 시즌 n호골'): season count = squad goals + today's; a competition tag only when the match record adds up
+  const GW = await pg.evaluate(() => { const O = YG.ov3, d = { season: '2027/28', squad: [{ name: 'Will Swan', goals: 8 }] }, m = { comp: 'EFL 챔피언십' };
+    const a = O.gwCtx(d, m, true, 'Will Swan', 'Yuki Segawa', 1), b = O.gwCtx(d, m, true, 'Will Swan', 'Will Swan', 2);
+    const h = O.gwHtml({ side: 'h', who: 'Will Swan', team: 'A', min: "34'", home: 'A', away: 'B', hs: 2, as: 0, cx: { n: 9, cn: 7, ct: '리그', ast: 'Segawa' } }), h0 = O.gwHtml({ side: 'h', who: 'Will Swan', team: 'A', min: "34'", home: 'A', away: 'B', hs: 2, as: 0 });
+    return { a, b, h: h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), cx: /gw-ctx/.test(h), h0: /gw-ctx/.test(h0) }; });
+  ok('W1', GW.a.n === 9 && GW.a.ast === 'Segawa' && !GW.a.cn && GW.b.n === 10 && GW.b.ast === '' && GW.b.tag === '멀티골', 'GOAL 연출: 시즌 N호골 · 도움 · 멀티골 ' + JSON.stringify([GW.a, GW.b]));
+  ok('W2', GW.cx && !GW.h0 && /시즌 9호골/.test(GW.h) && /리그 7호/.test(GW.h) && /도움 Segawa/.test(GW.h), 'GOAL 연출 둘째 줄: ' + GW.h.slice(0, 120));
   const XR = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'race')[0]; if (!p) return { none: (C && C.pages || []).map(x => x.t).join(',') }; const h = YG.ov3.gsSkinHtml({ pages: [p, { t: 'x', l1: 'x' }], i: 0, tm: C.tm, pa: 0 }); return { h, n: (h.match(/<polyline/g) || []).length }; });
   ok('R1', XR.h && XR.n === 2 && /XG RACE/.test(XR.h) && /gt-xr/.test(XR.h), 'xG 흐름 쪽: 두 줄 그림 + 한 문장 ' + (XR.h ? tx(XR.h).slice(0, 80) : JSON.stringify(XR)));
   // ④ 우리 vs 상대 카드 (jacob 사진 '오프사이드 0 : 3'): 숫자 줄 + 막대, 제목 한 번

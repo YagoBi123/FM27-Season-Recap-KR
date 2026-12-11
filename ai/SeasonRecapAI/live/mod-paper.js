@@ -253,14 +253,20 @@
           + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
     }
     // v5.21: the same placement as every other 야고비 pitch (FM's own sides, lopsided shapes kept). Old layout below as fallback.
-    var XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
+    var PH = 0, XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
     if (XR && XR.length) {
       var nR = XR.length; keys = [];
-      XR.forEach(function (row, ri) { var top0 = nR > 1 ? 9 + ri * (82 / (nR - 1)) : 50; lines['r' + ri] = row.map(function (q) { return [q.it, q.x, top0 + (q.deep ? 6 : 0)]; }); keys.push('r' + ri); });
+      // np-xi-tall-v1 (jacob 12-11 '선발 포메 세로 길이 좀 늘리자 겹쳐서 안 보이는 부분이 많다'): the pitch grows with the number of rows
+      //   (≥ 76 px a row) and the top/bottom rows keep the whole card (face + badges + name + position) inside the frame
+      //   a row with a deeper player (lone DM under a CM) gets an extra 0.6 row of room below it, so he never sits on the back line
+      var U = [], u = 0; XR.forEach(function (row, ri) { U.push(u); var dpR = row.some(function (q) { return q.deep; }); u += (ri < nR - 1 ? 1 : 0) + (dpR && ri < nR - 1 ? .6 : 0); });
+      PH = Math.max(420, 84 + u * 78); var pT = 44 / PH * 100, pB = 40 / PH * 100, uH = u > 0 ? (100 - pT - pB) / u : 0;
+      XR.forEach(function (row, ri) { var top0 = nR > 1 ? pT + U[ri] * uH : 50; lines['r' + ri] = row.map(function (q) { return [q.it, q.x, top0 + (q.deep ? .6 * uH : 0)]; }); keys.push('r' + ri); });
     }
     keys.forEach(function (k, li) {
       if (XR && XR.length) { lines[k].forEach(function (q) { emit(q[0], q[1], q[2]); }); return; }
-      var row = lines[k], top = n > 1 ? 91 - li * (82 / (n - 1)) : 50;
+      if (!PH) PH = Math.max(420, 36 + n * 78); var fT = 44 / PH * 100, fB = 40 / PH * 100;
+      var row = lines[k], top = n > 1 ? (100 - fB) - li * ((100 - fT - fB) / (n - 1)) : 50;
       var L = row.filter(function (x) { return posSide(x.pos) === 'L'; }), R = row.filter(function (x) { return posSide(x.pos) === 'R'; }), C = row.filter(function (x) { return posSide(x.pos) === 'C'; });
       C.sort(function (a, b) { return b.i - a.i; });
       var place = [];
@@ -269,7 +275,7 @@
       C.forEach(function (x, j) { place.push([x, C.length === 1 ? 50 : lo + (hi - lo) * j / (C.length - 1)]); });
       place.forEach(function (q) { emit(q[0], q[1], top); });
     });
-    return '<div class="np-pitch"><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
+    return '<div class="np-pitch"' + (PH ? ' style="height:' + PH + 'px"' : '') + '><i class="np-pbox t"></i><i class="np-pbox b"></i><i class="np-pmid"></i>' + out + '</div>';
   }
   // Last six results as a little bar chart: goals for up, against down, xG dots from Yagobi's own match archive.
   function formGraph(d) {
@@ -373,7 +379,7 @@
     if (vs.length) L.push('<h5>핵심 맞대결</h5>' + vs.join(''));
     if (P.inForm.length) L.push('<h5>요즘 폼 <small>평점</small></h5>' + P.inForm.slice(0, 3).map(function (p) { return row3(faceOf(p, 1), esc(shortName(p.name)), (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움', '<i class="np-badge ' + Y.rtClass(p.rating) + '">' + (+p.rating).toFixed(2) + '</i>', '', p.name); }).join(''));
     L.push('<h5>부상 · 결장 <small>' + P.hurt.length + '명</small></h5>' + (P.hurt.length ? P.hurt.slice(0, 3).map(function (x) { var p = sq[x.player] || { name: x.player }; return row3(faceOf(p, 1), esc(shortName(x.player)), esc(x.what || ''), esc(x.duration || ''), 'hurt', x.player); }).join('') + (P.hurt.length > 3 ? '<p class="np3-more1">그 밖에 ' + P.hurt.slice(3).map(function (x) { return esc(shortName(x.player)); }).join(', ') + '</p>' : '') : '<p class="np3-dim">빠지는 선수 없이 완전체</p>'));
-    if (P.miles.length) L.push('<h5>걸린 기록</h5>' + P.miles.slice(0, 3).map(function (m) { return row3(faceOf(m.p, 1), esc(shortName(m.p.name)), esc(m.t), '', 'mile', m.p.name); }).join(''));
+    if (P.miles.length) L.push('<h5>걸린 기록</h5>' + P.miles.slice(0, 3).map(function (m) { return row3(faceOf(m.p, 1), esc(shortName(m.p.name)), esc(m.t), '', 'np3-mile', m.p.name); }).join(''));
     var facts = [g.comp || '', P.crowd || '', wx && wx.record ? '이 날씨에 ' + wx.record : ''].filter(Boolean);
     var KNOW = box3('알아 둘 것', '', L.join(''), 'np3-know');
     var XI = box3('예상 선발', P.formation + ' · 게임에 지금 정해진 선발', pitchHtml(P, d), 'np3-xi');
@@ -389,7 +395,7 @@
       + (oi && (oi.strong.length || oi.weak.length) ? '<div class="np3-sw">' + oi.strong.slice(0, 2).map(function (x) { return '<p class="s"><i>강점</i>' + esc(x) + '</p>'; }).join('') + oi.weak.slice(0, 2).map(function (x) { return '<p class="k"><i>약점</i>' + esc(x) + '</p>'; }).join('') + '</div>' : '')
       + (tips.length ? '<p class="np3-tip">' + esc(tips[0][1]) + '</p>' : ''));
     var CMP = box3('우리 vs ' + g.opp, '이번 시즌 리그', (cmpBars(P.me, op, g.home) || '<p class="np3-dim">두 팀 모두 리그 기록이 있어야 비교돼요.</p>')
-      + (d.ai && d.ai.nextMatch && d.ai.nextMatch.text && (!d.ai.nextMatch.about || d.ai.nextMatch.about === g.opp) ? '<div class="np-aipv"><span class="ai-badge sm">AI</span><b>' + esc(d.ai.nextMatch.title || 'AI 프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text) + '</p></div>' : ''));
+      + (d.ai && d.ai.nextMatch && d.ai.nextMatch.text && (!d.ai.nextMatch.about || d.ai.nextMatch.about === g.opp || (Y.aiFor && Y.aiFor(d, 'next') && ((d.next || [])[0] || {}).opp === g.opp)) ? '<div class="np-aipv"><span class="ai-badge sm">AI</span><b>' + esc(d.ai.nextMatch.title || 'AI 프리뷰') + '</b><p>' + esc(d.ai.nextMatch.text) + '</p></div>' : ''));
     var AIP = ''; try { AIP = Y.mods.ai && Y.mods.ai.preview ? Y.mods.ai.preview(d, g, P) : ''; } catch (e) { AIP = ''; }
     var meets = meetAll(d, g), mw = meets.filter(function (m) { return m.res === 'w'; }).length, md = meets.filter(function (m) { return m.res === 'd'; }).length, ml = meets.filter(function (m) { return m.res === 'l'; }).length;
     var wdl = function (w, dd, l, note) { return '<div class="np3-wdl"><span class="w"><b>' + w + '</b>승</span><span class="d"><b>' + dd + '</b>무</span><span class="l"><b>' + l + '</b>패</span>' + (note ? '<em>' + note + '</em>' : '') + '</div>'; };

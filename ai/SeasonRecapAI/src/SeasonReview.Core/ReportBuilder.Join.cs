@@ -17,6 +17,8 @@ namespace SeasonReview
             ("injuries", "players", false),
             ("finances", "transfers", false),
             ("board", "fans", false),
+            // recap-tidy2-v1 (jacob 12-11 '페이지들봐봐'): the season wrap is one launcher card; it opens the story page.
+            ("wrapped", "story", true),
         };
 
         internal static void JoinPages(ReportDocument doc)
@@ -57,6 +59,64 @@ namespace SeasonReview
                 if (at < 0) awards.Blocks.AddRange(honours);
                 else awards.Blocks.InsertRange(at, honours);
             }
+        }
+
+        /// <summary>
+        /// recap-tidy2-v1 (jacob 12-11 '결산만 모드 페이지들봐봐'): no big boxes that only say "not yet". Grade cards still
+        /// locked become one line each; headings whose whole content is a "not yet / none" note move into one short list at
+        /// the end of their page; an empty trophy room is not drawn.
+        /// </summary>
+        private void TidyPages(ReportDocument doc)
+        {
+            string none = _s.Get("common.none");
+            foreach (var page in doc.Pages)
+            {
+                if (page.Id == "summary") continue;
+                var parts = doc.PageParts(page);
+                var waiting = new List<string>();
+                var locked = new List<string>();
+                foreach (var section in parts)
+                {
+                    var keep = new List<List<Block>>();
+                    bool changed = false;
+                    foreach (var group in BlockGroups(section))
+                    {
+                        var heading = group[0] as Subheading;
+                        var rest = heading == null ? group : group.Skip(1).ToList();
+                        if (heading != null && rest.Count > 0 && rest.All(b => b is GradeCard { Locked: true }))
+                        {
+                            foreach (var card in rest.Cast<GradeCard>())
+                                locked.Add(string.IsNullOrEmpty(card.NextText) ? card.Title : card.Title + " · " + card.NextText);
+                            changed = true;
+                            continue;
+                        }
+                        if (heading != null && rest.Count > 0 && rest.All(b => b is Note || b is Paragraph { Text: var t } && t == none))
+                        {
+                            var note = rest.OfType<Note>().FirstOrDefault()?.Text;
+                            waiting.Add(heading.Text + " · " + (note ?? none));
+                            changed = true;
+                            continue;
+                        }
+                        keep.Add(group);
+                    }
+                    if (!changed) continue;
+                    section.Blocks.Clear();
+                    foreach (var group in keep) section.Blocks.AddRange(group);
+                }
+                var last = parts.LastOrDefault(p => p.Blocks.Count > 0) ?? page;
+                void Add(string key, List<string> items)
+                {
+                    if (items.Count == 0) return;
+                    last.Blocks.Add(new Subheading { Text = _s.Get(key), Key = key });
+                    var list = new Bullets();
+                    list.Items.AddRange(items);
+                    last.Blocks.Add(list);
+                }
+                Add("recap.locked.title", locked);
+                Add("recap.waiting.title", waiting);
+            }
+            foreach (var section in doc.Sections)
+                section.Blocks.RemoveAll(b => b is TrophyRoom room && room.Rooms.All(r => r.Total == 0));
         }
 
         /// <summary>A section's blocks cut at each heading (the blocks before the first heading are one group).</summary>

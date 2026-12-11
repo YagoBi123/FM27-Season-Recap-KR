@@ -202,7 +202,10 @@
     var id = base + '.' + a + '-' + b, s = store(d);
     if (s[id] || (ST && ST.answers && ST.answers['piece:' + id])) return id;
     var o = s[base], r = o && String(o.raw || '');
-    return r && (r.indexOf(a + '-' + b) >= 0 || r.indexOf(b + '-' + a) >= 0) ? base : id;
+    // sc-first-v1 (PC 6.0.8 O11: the 만평 caption said '1대 2' after a replay that ended 0-1, because a reader's letter happened to say '0-1'):
+    //   an old piece without the score in its key is taken only when the FIRST score it writes is this game's score
+    var m1 = r ? /(\d{1,2})\s*(?:-|–|:|대)\s*(\d{1,2})/.exec(r) : null;
+    return m1 && ((+m1[1] === +a && +m1[2] === +b) || (+m1[1] === +b && +m1[2] === +a)) ? base : id;
   }
   function paperId(d) { var g = lastGame(d); return g ? scId(d, 'paper.' + g.date + '.' + String(g.opp || '').replace(/[^\w가-힣]/g, '').slice(0, 12), g.gf, g.ga) : 'paper.' + String(d.gameDate || '').slice(0, 10); }
   function paperOf(d) { var p = get(d, paperId(d)); return p && p.o ? p : null; }
@@ -676,6 +679,7 @@
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
+    paperPiece: function (d) { var p = paperOf(d), c = p && p.o && p.o.column; if (!c || !(c.lead || arr(c.paragraphs).length)) return null; return { title: str(c.title), text: [str(c.lead)].concat(arr(c.paragraphs).map(str)).filter(Boolean).join('\n\n'), about: (lastGame(d) || {}).opp || '', piece: 1 }; },   // ai-paper-v2
     paperBar: paperBar, paperCol: paperCol, paperStudio: paperStudio, paperRumors: paperRumors, paperRateLines: paperRateLines, paperLetters: paperLetters,
   };
 })();
