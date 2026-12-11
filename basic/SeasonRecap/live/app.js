@@ -19683,6 +19683,9 @@
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
     // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)'))) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
+    /* co-quiet-v1 (jacob 12-11 photo of the 매치센터 desk: '비서 말할 때마다 정신없게 오른쪽 밑에 팝업 올라오자마자 없어진다'): on the live 매치센터 the
+       desk has its own 비서 tab, so the line goes there quietly; the tab shows a small count until it is opened (still in 🔔 알림함) */
+    try { var mlv = document.querySelector('.mtc-live'); if (mlv && mlv.offsetParent !== null && !mlv.closest('.view:not(.on)')) { if (!document.querySelector('.dk-ltab [data-lcol2="co"].on')) { state.coNew = (state.coNew || 0) + 1; var tb = document.querySelector('.dk-ltab [data-lcol2="co"]'); if (tb) tb.innerHTML = '비서<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>'; } return; } } catch (e) { }
     var old = document.querySelector('.co-toast'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips);
     // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
@@ -21967,7 +21970,7 @@
            다른 경기, else 비서); overlay chat off → 채팅 as in 5.x. Only what is already read; the fan chat keeps running for the overlay either way. */
         var lcA = { table: !!dRf, other: !!dS, co: true, chat: true }, lcP = lcolPick(); if (lcP && !lcA[lcP]) lcP = '';
         lcol = lcP || (lcolAuto() === 'chat' ? 'chat' : dRf ? 'table' : dS ? 'other' : 'co');
-        dLt = '<div class="dk-ltab" role="tablist">' + [['table', '순위표'], ['other', '다른 경기'], ['co', '비서'], ['chat', '채팅']].filter(function (t) { return lcA[t[0]]; }).map(function (t) { return '<button type="button" data-lcol2="' + t[0] + '" class="' + (lcol === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+        dLt = '<div class="dk-ltab" role="tablist">' + [['table', '순위표'], ['other', '다른 경기'], ['co', '비서'], ['chat', '채팅']].filter(function (t) { return lcA[t[0]]; }).map(function (t) { if (t[0] === 'co' && lcol === 'co') state.coNew = 0; return '<button type="button" data-lcol2="' + t[0] + '" class="' + (lcol === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'co' && state.coNew ? '<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>' : '') + '</button>'; }).join('') + '</div>';   /* co-quiet-v1 */
         if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; }   /* 같은 시간 다른 경기 under the table (fills the left column) */
         else if (lcol === 'other') { dLt += '<div class="dk-card mtc-col dk-oth">' + dS + '</div>' + (dRf ? '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' : ''); dS = ''; dR = ''; }   /* the table under the scores, so the column is not half empty (the compact one wraps its score chips at this width) */
         else if (lcol === 'co') { var cLh = ''; try { cLh = coLogHtml(m); } catch (e) { cLh = ''; } dLt += '<div class="dk-card mtc-col dk-tbl dk-colog">' + cLh + '</div>'; }
