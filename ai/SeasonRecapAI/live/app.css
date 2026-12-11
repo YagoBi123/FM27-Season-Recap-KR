@@ -9246,6 +9246,7 @@ html.overlay .ov-tag i, html.overlay .ovf-h i, html.overlay .live-dot i { animat
 /* chatcalm-v1 (jacob 12-03): game-screen chat — bigger text, same height, staff lines, darker centred goal line */
 .ov-fan .fc-m { font-size: 15px; line-height: 25px; }
 .ov-fan .ovf-h { font-size: 12.5px; }
+.ov-fan .ovf-h .ovf-ttl { flex: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; color: #f5d27a; border: 1px solid rgba(245,210,122,.5); border-radius: 3px; padding: 0 4px; margin-left: 4px; } /* title-show-v1 */
 .ov-fan .fc-m.st-bj, .ov-fan .fc-m.st-mgr { border-left: 3px solid; border-radius: 4px; padding-left: 6px; }
 .ov-fan .fc-m.st-bj { background: rgba(var(--uic1_13_2r, 229, 72, 77), .22); border-color: var(--uic1_13_2, #e5484d); }
 .ov-fan .fc-m.st-mgr { background: rgba(var(--uic5_12_1r, 47, 158, 110), .22); border-color: var(--uic5_12_1, #2f9e6e); }
