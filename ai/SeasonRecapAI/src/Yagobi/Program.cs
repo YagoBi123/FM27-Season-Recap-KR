@@ -575,6 +575,8 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        /// <summary>off-view-v1: the dashboard page is up, from FM or from a kept snapshot (FM off).</summary>
+        private bool OnPage { get { return _onDashboard || _offline; } }
         // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
         private double _miniOpacity = 1.0;
         private Rectangle _normalPlace;
@@ -1191,7 +1193,7 @@ namespace Yagobi
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == RunSpaceKey) { SpaceKeyHit(); return; }   // win-v2: Space in the 진행 layer
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
-                try { if (_onDashboard || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
+                try { if (OnPage || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
                 return;
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
@@ -1544,7 +1546,7 @@ namespace Yagobi
             core.NavigationCompleted += (s, e) =>
             {
                 // The waiting screen is up: show what is known about updates, and look once.
-                if (_offline) return;   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen
+                if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
                 if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }
                 if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
@@ -1890,7 +1892,7 @@ namespace Yagobi
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
                 try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(_home + "?mini=1");
             }
             else
             {
@@ -1899,7 +1901,7 @@ namespace Yagobi
                 MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home);
+                if (OnPage) _web.CoreWebView2.Navigate(_home);
             }
         }
 
@@ -2071,7 +2073,7 @@ namespace Yagobi
             }
             _autoBusy = false;
             if (exe == null || IsDisposed) return;
-            if (_onDashboard && !now)
+            if (OnPage && !now)   // off-view-v1 (Fable): never install + restart under someone reading records with FM off
             {
                 if (HotPossible(info)) { AutoApplyHot(exe, info); return; }
                 YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치");
@@ -2191,7 +2193,7 @@ namespace Yagobi
             if (!_ready || IsDisposed) return;
             try
             {
-                if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
+                if (!OnPage) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
                 // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
@@ -2306,7 +2308,7 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
-function yOff(a){var o=document.getElementById('of'),l=document.getElementById('ofl');if(!a||!a.length){o.style.display='none';return}l.innerHTML='';a.forEach(function(x,i){var m=x.m||{},b=document.createElement('button');b.type='button';b.className='ofr'+(i?'':' on');var d=document.createElement('i');d.textContent=(m.club||'?').slice(0,1);if(/^#[0-9a-f]{6}$/i.test(m.color||''))d.style.background=m.color;var t=document.createElement('span');var n=document.createElement('b');n.textContent=m.club||x.key;var s=document.createElement('em');s.textContent=[m.date,m.div,m.pos,m.seasons?m.seasons+'시즌째':''].filter(Boolean).join(' · ')||x.at;t.appendChild(n);t.appendChild(s);var g=document.createElement('u');g.textContent=i?'보기':'기록 보기';b.appendChild(d);b.appendChild(t);b.appendChild(g);b.onclick=function(){g.textContent='여는 중…';yPost('off:open:'+x.key)};l.appendChild(b)});o.style.display='block'}
+function yOff(a){var o=document.getElementById('of'),l=document.getElementById('ofl');if(!a||!a.length){o.style.display='none';return}l.innerHTML='';a.forEach(function(x,i){var m={};try{m=typeof x.m==='string'?JSON.parse(x.m):(x.m||{})}catch(e){}var b=document.createElement('button');b.type='button';b.className='ofr'+(i?'':' on');var d=document.createElement('i');d.textContent=(m.club||'?').slice(0,1);if(/^#[0-9a-f]{6}$/i.test(m.color||''))d.style.background=m.color;var t=document.createElement('span');var n=document.createElement('b');n.textContent=m.club||x.key;var s=document.createElement('em');s.textContent=[m.date,m.div,m.pos,m.seasons?m.seasons+'시즌째':''].filter(Boolean).join(' · ')||x.at;t.appendChild(n);t.appendChild(s);var g=document.createElement('u');g.textContent=i?'보기':'기록 보기';b.appendChild(d);b.appendChild(t);b.appendChild(g);b.onclick=function(){g.textContent='여는 중…';yPost('off:open:'+x.key)};l.appendChild(b)});o.style.display='block'}
 window.yOffFail=function(){var l=document.getElementById('ofl');l.insertAdjacentHTML('beforeend','<small class=ofx>기록 파일을 못 열었어요. FM을 켜면 바로 이어져요.</small>')};
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
 function ySet(id,on){document.getElementById(id).style.display=on?'inline-block':'none'}

@@ -7,7 +7,7 @@
      each with one live line.
    · 이맘때 기록 — points after the same number of league games, this season against the earlier ones.
    · 최근 본 기록 (yagobi.rec.seen, kept by app.js recSeen) · 다가오는 이정표 (YG.cdItems, the same countdown as 홈).
-   Loaded the first time the tab opens; worked out once per data version. Nothing runs in a match. */
+   Loaded the first time the tab opens; worked out once per open or game day (match log + lgAll), painted only while the tab is open. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || (Y.mods && Y.mods.lobby)) return;
@@ -19,6 +19,7 @@
   function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
   function dateKo(s) { var q = ymd(s); return q ? q.y + '년 ' + q.m + '월 ' + q.d + '일' : ''; }
   function dayOfYear(q) { return Math.round((Date.UTC(2001, q.m - 1, q.d) - Date.UTC(2001, 0, 1)) / 864e5); }
+  function ddiff(a, b) { var x = Math.abs(dayOfYear(a) - dayOfYear(b)); return Math.min(x, 365 - x); }   // 12-28 vs 01-02 = 5 days
   function league(g) { return g.lg != null ? !!g.lg : /리그|league|championship|챔피언십|프리미어|premier|serie|liga|bundesliga/i.test(g.comp || '') && !/컵|cup|trophy|트로피/i.test(g.comp || ''); }
 
   function model(d) {
@@ -36,21 +37,24 @@
     var push = function (g, tag) { var id = g.date + '|' + g.opp; if (seen[id]) return; seen[id] = 1; mem.push({ g: g, tag: tag }); };
     if (tq) {
       L.forEach(function (g) { var q = ymd(g.date); if (q && q.y < tq.y && q.m === tq.m && q.d === tq.d) push(g, (tq.y - q.y) + '년 전 오늘'); });
-      L.filter(function (g) { var q = ymd(g.date); return q && q.y < tq.y && Math.abs(dayOfYear(q) - dayOfYear(tq)) <= 10; })
-        .sort(function (a, b) { return Math.abs(dayOfYear(ymd(a.date)) - dayOfYear(tq)) - Math.abs(dayOfYear(ymd(b.date)) - dayOfYear(tq)); })
+      L.filter(function (g) { var q = ymd(g.date); return q && q.y < tq.y && ddiff(q, tq) <= 10; })
+        .sort(function (a, b) { return ddiff(ymd(a.date), tq) - ddiff(ymd(b.date), tq); })
         .forEach(function (g) { var q = ymd(g.date); push(g, (tq.y - q.y) + '년 전 이맘때'); });
     }
     L.filter(function (g) { return g.res === 'W' && (+g.gf || 0) - (+g.ga || 0) >= 3; }).sort(function (a, b) { return ((+b.gf || 0) - (+b.ga || 0)) - ((+a.gf || 0) - (+a.ga || 0)); }).slice(0, 6).forEach(function (g) { push(g, '큰 승리'); });
     L.filter(function (g) { return !league(g) && (g.res === 'W' || g.pen === 'W'); }).slice(-6).reverse().forEach(function (g) { push(g, '컵 승리'); });
     // same point of the season: points after n league games, this season and each earlier one
     var bySea = {}; L.forEach(function (g) { if (!league(g)) return; var k = (g.season || '') + '|' + (g.club || ''); (bySea[k] = bySea[k] || []).push(g); });
-    var curK = (d.season || '') + '|' + (d.club || ''), cur = bySea[curK] || [], n = cur.length, pace = [];
+    var curK = (d.season || '') + '|' + (d.club || ''), cur = bySea[curK] || [], n = cur.length, pace = [], pl = d.status && +d.status.played;
+    if (pl > 0 && pl < n) n = pl;   // the table's own count wins (a cup game read as league never inflates it)
     if (n >= 3) Object.keys(bySea).forEach(function (k) {
       var G = bySea[k]; if (G.length < n) return; var pts = 0, f = 0, a = 0; G.slice(0, n).forEach(function (g) { pts += g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; f += +g.gf || 0; a += +g.ga || 0; });
       var p = k.split('|'); pace.push({ s: p[0], club: p[1], pts: pts, gd: f - a, me: k === curK });
     });
     pace.sort(function (a, b) { return String(b.s).localeCompare(String(a.s)); });
-    var v = { L: L, n: L.length, w: w, dr: dr, lo: lo, gf: gf, ga: ga, tro: tro, up: up, seasons: Object.keys(bySea).length || cs.length, mem: mem, pace: pace.slice(0, 5), paceN: n };
+    var lg = []; try { lg = h().lgAll(d) || []; } catch (e) { lg = []; }
+    var topG = null; lg.forEach(function (p) { var g = 0; Object.keys(p.s || {}).forEach(function (s) { g += +p.s[s][1] || 0; }); if (!topG || g > topG.g) topG = { n: p.n, g: g }; });
+    var v = { topG: topG, L: L, n: L.length, w: w, dr: dr, lo: lo, gf: gf, ga: ga, tro: tro, up: up, seasons: Object.keys(bySea).length || cs.length, mem: mem, pace: pace.slice(0, 5), paceN: n };
     MEMO.k = key; MEMO.v = v; return v;
   }
 
@@ -66,8 +70,7 @@
 
   function tiles(d, M) {
     var cs = d.careerSeasons || [], first = cs[0], clubs = {}; cs.forEach(function (c) { if (c.club) clubs[c.club] = 1; });
-    var lg = []; try { lg = h().lgAll(d) || []; } catch (e) { lg = []; }
-    var topG = null; lg.forEach(function (p) { var g = 0; Object.keys(p.s || {}).forEach(function (s) { g += +p.s[s][1] || 0; }); if (!topG || g > topG.g) topG = { n: p.n, g: g }; });
+    var topG = M.topG;
     var T = [
       ['chron', '📜', '감독 연대기', M.seasons ? M.seasons + '시즌' + (Object.keys(clubs).length > 1 ? ' · 클럽 ' + Object.keys(clubs).length + '곳' : '') + (first ? ' · ' + first.season + '부터' : '') : '시즌 막대와 장으로 보는 커리어'],
       ['wiki', '📖', '클럽 위키', '시즌 · 클럽을 백과사전처럼'],
@@ -81,8 +84,9 @@
 
   function side(d, M) {
     var out = '';
-    if (M.pace.length >= 2) out += '<div class="lb-card"><h4>🔁 이맘때 기록 <small>리그 ' + M.paceN + '경기 기준</small></h4><table class="lb-pace">' + M.pace.map(function (p) {
-      return '<tr class="' + (p.me ? 'me' : '') + '"><td>' + E(p.s) + (p.me ? ' <em>지금</em>' : '') + '</td><td class="r"><b>' + p.pts + '</b>점</td><td class="r">' + (p.gd > 0 ? '+' : '') + p.gd + '</td></tr>'; }).join('') + '</table></div>';
+    if (M.pace.length >= 2) out += '<div class="lb-card"><h4>🔁 이맘때 기록 <small>리그 ' + M.paceN + '경기 기준</small></h4><table class="lb-pace"><tr class="hd"><td>시즌</td><td class="r">승점</td><td class="r">골득실</td></tr>' + M.pace.map(function (p) {
+      var many = M.pace.some(function (q) { return q.club !== p.club; });
+      return '<tr class="' + (p.me ? 'me' : '') + '"><td>' + E(p.s) + (many ? ' <small>' + E(p.club) + '</small>' : '') + (p.me ? ' <em>지금</em>' : '') + '</td><td class="r"><b>' + p.pts + '</b>점</td><td class="r">' + (p.gd > 0 ? '+' : '') + p.gd + '</td></tr>'; }).join('') + '</table></div>';
     var seen = []; try { seen = JSON.parse(localStorage.getItem('yagobi.rec.seen') || '[]') || []; } catch (e) { seen = []; }
     seen = seen.filter(function (x) { return x && x.v && x.t; }).slice(0, 4);
     if (seen.length) out += '<div class="lb-card"><h4>🕘 최근 본 기록</h4><div class="lb-seen">' + seen.map(function (x) { return '<button type="button" data-lbseen="' + E(x.v) + '" data-lbtr="' + E(x.tr || '') + '">' + E(x.t) + '</button>'; }).join('') + '</div></div>';
@@ -94,14 +98,13 @@
   function html(d) {
     var M = model(d);
     var nums = [['공식전', M.n], ['승', M.w], ['무', M.dr], ['패', M.lo], ['트로피', M.tro], ['승격', M.up]];
-    var off = !!(Y.state && Y.state.offline);
-    return '<div class="lb-wrap">' + (off ? '<div class="lb-off">🌙 FM이 꺼져 있어요. 마지막으로 본 기록으로 둘러보는 중이에요. FM을 켜면 바로 이어져요.</div>' : '')
+    return '<div class="lb-wrap">' + ''
       + '<div class="lb-grid"><div class="lb-main">' + memCard(d, M)
       + '<div class="lb-nums">' + nums.map(function (x) { return '<div><em>' + x[0] + '</em><b>' + x[1] + '</b></div>'; }).join('') + '</div>'
       + tiles(d, M) + '</div><div class="lb-side">' + side(d, M) + '</div></div></div>';
   }
 
-  var CSS = '.lb-wrap{max-width:1240px}.lb-off{margin:0 0 12px;padding:9px 14px;border-radius:10px;background:rgba(120,160,255,.09);border:1px solid rgba(120,160,255,.28);font-size:13.5px;color:var(--ink)}'
+  var CSS = '.lb-wrap{max-width:1560px}.lb-off{margin:0 0 12px;padding:9px 14px;border-radius:10px;background:rgba(120,160,255,.09);border:1px solid rgba(120,160,255,.28);font-size:13.5px;color:var(--ink)}'
     + '.lb-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:14px;align-items:start}@media (max-width:1150px){.lb-grid{grid-template-columns:1fr}}'
     + '.lb-main{display:grid;gap:12px;min-width:0}.lb-side{display:grid;gap:12px;align-content:start}'
     + '.lb-mem{position:relative;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(var(--acc-rgb,242,140,40),.22),var(--panel) 62%)}'
@@ -113,7 +116,7 @@
     + '.lb-tile{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:2px 8px;text-align:left;padding:11px 13px;border-radius:11px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer}.lb-tile:hover{border-color:var(--acc)}'
     + '.lb-tile i{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:20px}.lb-tile b{font-size:14.5px}.lb-tile span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.lb-card{padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.lb-card h4{margin:0 0 8px;font-size:14px;color:var(--ink)}.lb-card h4 small{font-weight:600;color:var(--muted);font-size:11.5px;margin-left:4px}'
-    + '.lb-pace{width:100%;border-collapse:collapse;font-size:13.5px}.lb-pace td{padding:5px 2px;border-top:1px solid var(--hair,rgba(255,255,255,.06));color:var(--ink)}.lb-pace td.r{text-align:right;color:var(--muted)}.lb-pace td.r b{color:var(--ink)}.lb-pace tr.me td{color:var(--acc)}.lb-pace em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(var(--acc-rgb,242,140,40),.15)}'
+    + '.lb-pace{width:100%;border-collapse:collapse;font-size:13.5px}.lb-pace td{padding:5px 2px;border-top:1px solid var(--hair,rgba(255,255,255,.06));color:var(--ink)}.lb-pace td.r{text-align:right;color:var(--muted)}.lb-pace tr.hd td{border-top:0;font-size:11.5px;color:var(--muted);padding-top:0}.lb-pace small{font-size:11px;color:var(--muted)}.lb-pace td.r b{color:var(--ink)}.lb-pace tr.me td{color:var(--acc)}.lb-pace em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(var(--acc-rgb,242,140,40),.15)}'
     + '.lb-seen{display:grid;gap:4px}.lb-seen button{text-align:left;padding:5px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;border-bottom:1px dashed var(--line)}.lb-seen button:hover{color:var(--acc)}'
     + '.lb-cd{display:grid;gap:5px;font-size:13.5px;color:var(--ink)}.lb-cd em{font-style:normal;color:var(--muted);font-size:12px}';
   function css() { if (document.getElementById('lb-css')) return; var s = document.createElement('style'); s.id = 'lb-css'; s.textContent = CSS; document.head.appendChild(s); }

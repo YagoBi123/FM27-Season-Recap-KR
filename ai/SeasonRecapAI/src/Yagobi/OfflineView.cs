@@ -49,14 +49,13 @@ namespace Yagobi
                 try
                 {
                     Directory.CreateDirectory(OffFolder);
-                    string file = Path.Combine(OffFolder, key + ".json.gz"), tmp = file + ".tmp";
+                    string file = Path.Combine(OffFolder, key + ".json.gz"), tmp = file + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
                     using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write))
                     using (var gz = new GZipStream(fs, CompressionLevel.Fastest))
                     using (var w = new StreamWriter(gz, new UTF8Encoding(false)))
                         w.Write(json);
                     json = null;
-                    if (File.Exists(file)) File.Delete(file);
-                    File.Move(tmp, file);
+                    if (File.Exists(file)) File.Replace(tmp, file, null, true); else File.Move(tmp, file);
                     File.WriteAllText(Path.Combine(OffFolder, key + ".meta"), meta, new UTF8Encoding(false));
                     var all = new DirectoryInfo(OffFolder).GetFiles("*.json.gz");
                     Array.Sort(all, (x, y) => y.LastWriteTimeUtc.CompareTo(x.LastWriteTimeUtc));
@@ -67,7 +66,6 @@ namespace Yagobi
                     YLog.Write("FM 없이 보기용 기록 저장: " + key + " (" + (new FileInfo(file).Length / 1024) + " KB)");
                 }
                 catch (Exception e) { YLog.Write("[알림] FM 없이 보기용 기록 저장 실패: " + e.Message); }
-                finally { GC.Collect(2, GCCollectionMode.Optimized, false); }
             });
         }
 
@@ -87,7 +85,7 @@ namespace Yagobi
                     string key = f.Name.Substring(0, f.Name.Length - ".json.gz".Length), meta = "{}";
                     try { string m = File.ReadAllText(Path.Combine(OffFolder, key + ".meta"), Encoding.UTF8).Trim(); if (m.StartsWith("{", StringComparison.Ordinal) && m.EndsWith("}", StringComparison.Ordinal) && m.Length < 800) meta = m; } catch (Exception) { }
                     if (n++ > 0) sb.Append(',');
-                    sb.Append("{key:'").Append(Js(key)).Append("',at:'").Append(f.LastWriteTime.ToString("M월 d일 HH:mm", CultureInfo.InvariantCulture)).Append("',m:").Append(meta).Append('}');
+                    sb.Append("{key:'").Append(Js(key)).Append("',at:'").Append(f.LastWriteTime.ToString("M월 d일 HH:mm", CultureInfo.InvariantCulture)).Append("',m:'").Append(Js(meta)).Append("'}");   // parsed in yOff (a bad file drops one row, not the list)
                 }
             }
             catch (Exception) { return "[]"; }

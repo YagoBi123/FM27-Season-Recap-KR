@@ -3992,11 +3992,11 @@
       + '<div class="fmo-acts"><button type="button" class="primary" data-fmo="yes">예, 구경할게요</button><button type="button" class="ghost" data-fmo="no">아니요, 야고비 끄기</button></div>'
       + '<label class="fmo-chk"><input type="checkbox" data-fmo="always"> 다음부터 묻지 않고 FM과 같이 끄기</label></div></div>').firstChild;
     document.body.appendChild(ov);
-    if (fmPref('fmquit')) { quit('FM이 꺼져서 야고비도 끌게요'); return; }
+    if (fmPref('fmquit')) { try { offSave(true); } catch (e) { } quit('FM이 꺼져서 야고비도 끌게요'); return; }   // off-view-v1 (Fable): keep the last day for next time
     ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-fmo]'); if (!b) return; var k = b.getAttribute('data-fmo');
       if (k === 'yes') { state.fmOffBrowse = true; document.body.classList.remove('stale'); document.body.classList.add('fm-off'); ov.remove(); try { offSave(true); hostMessage('off:serve:' + String((state.data && state.data.club) || '').slice(0, 80)); } catch (e) { } }   // off-view-v1: screens not opened yet still come (files from disk)
-      else if (k === 'no') { if ((ov.querySelector('[data-fmo=always]') || {}).checked) fmPrefSet('fmquit', true); quit('야고비를 종료할게요'); }
+      else if (k === 'no') { if ((ov.querySelector('[data-fmo=always]') || {}).checked) fmPrefSet('fmquit', true); try { offSave(true); } catch (e) { } quit('야고비를 종료할게요'); }
     });
   }
   // The FM <-> Yagobi window switching lives in mod-pitch (key yagobi.pitch, pop2); 설정 reads and sets it even before that module loads.
