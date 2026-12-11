@@ -7452,7 +7452,10 @@
     var f5 = form.slice(-5), fp = (f5.match(/W/g) || []).length * 3 + (f5.match(/D/g) || []).length;
     // Topic and how strongly the numbers back "yes" (0..1); each panellist leans on that plus their own temper.
     var topic, lean;
-    if (pos && pos > size - 3) { topic = jos(club, '은', '는') + ' 강등을 피할 수 있을까?'; lean = fp >= 7 ? 0.65 : 0.35; }
+    var over = !!d.seasonComplete || s.remaining === 0;   // season-over-v1 (PC 12-11: '강등을 피할 수 있을까?' after the last match had settled it)
+    if (over && pos && pos > size - 3) { topic = '강등, 지금 감독에게 다음 시즌을 맡겨야 할까?'; lean = fp >= 7 ? 0.6 : 0.4; }
+    else if (over && media && pos && media - pos >= 5) { topic = club + '의 돌풍, 다음 시즌에도 이어질까?'; lean = 0.5; }
+    else if (pos && pos > size - 3) { topic = jos(club, '은', '는') + ' 강등을 피할 수 있을까?'; lean = fp >= 7 ? 0.65 : 0.35; }
     else if (share >= 40 && top) { topic = cleanName(top.name) + ' 의존도, 이대로 괜찮은가?'; lean = 0.35; }
     else if (media && pos && media - pos >= 5) { topic = club + '의 돌풍, 시즌 끝까지 갈까?'; lean = fp >= 9 ? 0.7 : 0.5; }
     else if (media && pos && pos - media >= 5) { topic = '지금 감독에게 시간을 더 줘야 할까?'; lean = fp >= 7 ? 0.65 : 0.4; }
