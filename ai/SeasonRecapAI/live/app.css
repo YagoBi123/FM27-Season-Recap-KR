@@ -12200,3 +12200,6 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+
+/* note-block-v1 (Fable 12-12): a paragraph note is one run of text — .note flex split text and <b> into columns (라이벌 설명 등) */
+p.note { display: block; }

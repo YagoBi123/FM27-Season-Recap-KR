@@ -8188,8 +8188,12 @@
     var draw = window.__hkDraw = function () {
       var c = menuCfg(), h = hkNow(), menu = menuParts().filter(function (e) { return e.classList.contains('sub') && !e.classList.contains('mn-hide') && menuKeyOf(c, e); });
       var gl = [['move', '위치 조정 (FM 위 팝업 전부 한 번에 옮기기 · 다시 누르면 저장)'], ['hide', '경기 화면 패널 잠깐 숨기기 / 다시 보이기']];
-      body.innerHTML = '<h4>📌 메뉴 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc((e.querySelector('span') || e).textContent)); }).join('') + '</div>'
-        + '<div class="kh-acts"><button type="button" class="ghost" data-khmenu>🧩 메뉴 단축키 바꾸기</button></div>'
+      // keys-v6-v1 (Fable 12-12): under 6 the digits 1~6 open the rooms and [ ] step tabs (mod-rooms takes them first) — list those, not the old menu's digits
+      var RM = window.YG && YG.mods && YG.mods.rooms, v6k = !!(RM && RM.on && RM.on() && RM.ROOMS);
+      if (v6k) menu = menu.filter(function (e) { return !/^[0-9]$/.test(String(menuKeyOf(c, e))); });
+      body.innerHTML = (v6k ? '<h4>🚪 방 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + RM.ROOMS.map(function (r) { return row('<kbd>' + esc(r.key) + '</kbd>', esc(r.n)); }).join('') + row('<kbd>[</kbd> <kbd>]</kbd>', '방 안에서 이전 · 다음 탭') + '</div>' : '')
+        + (menu.length ? '<h4>📌 ' + (v6k ? '화면 바로 가기' : '메뉴 이동') + ' <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc((e.querySelector('span') || e).textContent)); }).join('') + '</div>' : '')
+        + (v6k ? '' : '<div class="kh-acts"><button type="button" class="ghost" data-khmenu>🧩 메뉴 단축키 바꾸기</button></div>')
         + '<h4>🌐 어디서나 <small>게임 안에서도 · 눌러서 바꾸기</small></h4>'
         + gl.map(function (g) { var on = listen === g[0], tk = h.taken.split(',').indexOf(g[0]) >= 0; return row('<button type="button" class="mn-key' + (on ? ' on' : '') + '" data-khset="' + g[0] + '">' + (on ? '키 누르기…' : esc(h[g[0]])) + '</button>', esc(g[1]) + (tk ? ' <em class="kh-bad">다른 프로그램이 이미 쓰고 있어서 안 돼요. 다른 키로 바꿔 주세요.</em>' : '')); }).join('')
         + (note ? '<p class="kh-note">' + esc(note) + '</p>' : '')

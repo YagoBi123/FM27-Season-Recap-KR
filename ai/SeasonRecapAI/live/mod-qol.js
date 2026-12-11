@@ -24,8 +24,12 @@
   function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {
     if (v === 'trophy@gone') return '✈️ 떠난 선수 근황';   // gone-link-v1
+    // al-name-v6-v1 (Fable 12-12): under 6 a notice says where it goes in the room words ('기록실 › 데이터 랩'), never the old menu name or a code name ('lab', 'track')
+    try { var RM = Y.mods && Y.mods.rooms; if (RM && RM.on && RM.on() && RM.ROOMS) { var k0 = { track: 'ach', pledge: 'ach', yach: 'ach', mcard: 'mcard', report: '@report' }[v] || v, hit = '';
+      RM.ROOMS.forEach(function (r) { r.tabs.forEach(function (t) { (t[3] || [t]).forEach(function (m) { if (!hit && (m[0] === k0 || String(m[0]).split('@')[0] === k0 && m[0].indexOf('@') < 0)) hit = r.n + ' › ' + String(m[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); }); }); });
+      if (hit) return hit; } } catch (e) { }
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
-    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실' };
+    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실', lab: '🧪 데이터 랩', track: '🎯 업적', rival: '⚔️ 라이벌', diary: '📓 다이어리', bingo: '▦ 시즌 빙고', deck: '🃏 시즌 덱', stand: '🗞️ 가판대', club: '🎙️ 기자회견', comps: '🏆 참가 대회', nsp: '🧩 스쿼드 보강판', xfer: '📔 이적 일기', recap: '🎬 시즌 리캡', mcard: '🃏 감독 카드', shop: '🛒 상점' };
     return N[v] || v;
   }
 
