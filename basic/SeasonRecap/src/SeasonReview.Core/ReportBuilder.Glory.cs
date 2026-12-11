@@ -134,7 +134,7 @@ namespace SeasonReview
                     var cup = _d.Cups.FirstOrDefault(c => string.Equals(c.Competition, name, StringComparison.OrdinalIgnoreCase));
                     var final = cup?.LastMatch;
                     if (final != null && (final.Outcome == 'W' || final.PenaltyWin || (final.SecondLeg && final.AggregateFor > final.AggregateAgainst)))
-                        value = (string.IsNullOrWhiteSpace(final.Stage) ? _s.Get("glory.final") : final.Stage) + " · " + Line(final);
+                        value = (string.IsNullOrWhiteSpace(final.Stage) ? "" : final.Stage + " · ") + Line(final);   // no stage text → never claim "final"
                 }
                 facts.Items.Add((name, value ?? _s.Get("glory.won")));
             }

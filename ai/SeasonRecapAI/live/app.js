@@ -8693,7 +8693,7 @@
     }
     (d.cupRuns || []).forEach(function (c) {
       if (!c || !seen[nk(c.name)]) return; var gs = c.games || [], g = gs[gs.length - 1]; if (!g || !(g.res === 'W' || g.penWin || (g.aggF != null && g.aggF > g.aggA))) return;
-      out.moments[nk(c.name)] = { head: g.stage || '결승', g: { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, home: g.home, pen: g.penWin ? 'W' : '' } };
+      out.moments[nk(c.name)] = { head: g.stage || '마지막 경기', g: { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, home: g.home, pen: g.penWin ? 'W' : '' } };
     });
     // ③ this season among all my seasons (points per league game; totals only against seasons of the same length, at season end)
     var L = (d.seasonLines || []).filter(function (l) { return l && l.played >= 10; }), cur = L.filter(function (l) { return l.current; })[0], past = L.filter(function (l) { return !l.current; });
