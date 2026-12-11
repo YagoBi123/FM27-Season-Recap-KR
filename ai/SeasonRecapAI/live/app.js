@@ -7894,9 +7894,9 @@
     var onKey = function (e) { if (e.key === 'Escape') hide(); };
     var give = function () { state.npGave = state.npGave || {}; state.npGave[w.k] = 1; stop(); openPaper(state.data); };
     var arrived = function () { var o = document.getElementById('npArrive'); if (o) o.remove();
-      var pill = el('<button type="button" id="npArrive" class="np-arrive">📰 <b>' + esc(w.opp) + '전' + esc(sc) + ' 신문 도착</b><span>펼치기 ›</span><i aria-label="닫기">✕</i></button>').firstChild;
+      var pill = el('<button type="button" id="npArrive" class="np-arrive">📰 <b>' + esc(w.opp) + '전' + esc(sc) + ' 신문 도착</b><span>펼치기 ›</span>' + (v6On() ? '<u>다른 신문 6곳</u>' : '') + '<i aria-label="닫기">✕</i></button>').firstChild;
       document.body.appendChild(pill); var t = setTimeout(function () { pill.remove(); }, 30000);
-      pill.onclick = function (e) { clearTimeout(t); pill.remove(); if (!e.target.closest('i')) openPaper(state.data); }; };
+      pill.onclick = function (e) { clearTimeout(t); pill.remove(); if (e.target.closest('u')) { if (state.mode !== 'live') setMode('live', true); showView('stand'); } else if (!e.target.closest('i')) openPaper(state.data); }; };
     tm = setInterval(function () {
       if (!bg && !ov.isConnected) { clearInterval(tm); return; }
       var d = state.data; if (d && !npWant(d, { date: w.day, opp: w.opp, gf: w.gf, ga: w.ga })) {   /* Fable C: npWant reads g.date */ stop(); if (bg) arrived(); else openPaper(d); return; }
@@ -7909,6 +7909,13 @@
   function openPaper(d, g) {
     var w = null; try { w = npWant(d, g); } catch (e) { w = null; }
     if (w && !(state.npGave || {})[w.k]) { npWait(w); return; }
+    if (psOneOn(d)) {   // ps-one-v1: the post-match paper is the FM Sports Daily spread (same as 오늘 신문 · 가판대)
+      var o1 = document.querySelector('.pp-ov'); if (o1) o1.remove();
+      var ov1 = el('<div class="tw-ov pp-ov ol-ppov"><div class="tw-box pp-box-ov"><button type="button" class="tw-x" aria-label="닫기">✕</button><div class="ol-ph"></div></div></div>').firstChild;
+      document.body.appendChild(ov1); psPaint(ov1.querySelector('.ol-ph'), d);
+      var close1 = function () { ov1.remove(); document.removeEventListener('keydown', onKey1); }, onKey1 = function (e) { if (e.key === 'Escape') close1(); };
+      document.addEventListener('keydown', onKey1); ov1.onclick = function (e) { if (e.target === ov1 || e.target.closest('.tw-x')) close1(); }; return;
+    }
     var html = ''; try { html = paperCard(d); } catch (e) { html = ''; }
     if (!html) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('story'); return; }
     var old = document.querySelector('.pp-ov'); if (old) old.remove();
@@ -9303,15 +9310,16 @@
     var aiC = safeCard(function () { return aiControlCard(d); }), docu = safeCard(function () { return aiDocuCard(d); }), warn = /class="[^"]*warn/.test(aiC), open = warn;
     try { open = open || localStorage.getItem('yagobi.v6.aibox') === '1'; } catch (e) { }
     if (!paper) { var ap = aiPaperPages(d, ''); if (ap.length) paper = '<div class="card paper">' + bookHtml('paper', ap) + '</div>'; }
+    var one = psOneOn(d); if (one) paper = '<div class="ol-ph"></div>';   // ps-one-v1: 오늘 신문 = the 가판대 FM Sports Daily spread
     var st = d.status || {}, nx = (d.next || [])[0];
     var sub = [d.gameDate ? ymd(d.gameDate) + ' 발행' : '', st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
     v.innerHTML = '<div class="ch6-bar"><b>이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
       + (aiC ? '<button type="button" class="ghost ch6-aib' + (warn ? ' warn' : '') + '" data-ch6ai="1" aria-expanded="' + (open ? 'true' : 'false') + '">✍️ AI 기자실 ⚙</button>' : '') + '</div>'
       + (aiC ? '<div class="ch6-aibox' + (open ? ' on' : '') + '" id="ch6AiBox">' + aiC + '</div>' : '')
-      + '<div class="ch6-pp">' + (paper || '<div class="card"><p class="empty">시즌 경기를 치르면 신문이 나와요. 이적 소식이 있으면 그것만으로도 신문이 만들어져요.</p></div>') + '<aside class="ch6-rail" data-ch6rail="1"></aside></div>'
+      + '<div class="ch6-pp' + (one ? ' olp' : '') + '">' + (paper || '<div class="card"><p class="empty">시즌 경기를 치르면 신문이 나와요. 이적 소식이 있으면 그것만으로도 신문이 만들어져요.</p></div>') + '<aside class="ch6-rail" data-ch6rail="1"></aside></div>'
       + (docu ? '<div class="ch6-docu" id="ch6Docu">' + docu + '</div>' : '');
     var b = $('shareCard'); if (b) b.onclick = function () { shareImage(d); };
-    np2Paper(v);
+    if (one) psPaint(v.querySelector('.ol-ph'), d); else np2Paper(v);
     var o = { docu: !!docu, press: 0, votes: 0, temp: null };
     try { var pe = pressAll(d).list.filter(function (x) { return x.club === d.club && !x.done && !x.closed; }).slice(-1)[0]; if (pe) o.press = pe.qs.filter(function (q) { return !(q.pick >= 0); }).length; } catch (e) { }
     try { o.votes = fvPending(d).length; } catch (e) { }
@@ -9319,6 +9327,8 @@
     var paint = function () { try { if (state.view === 'story' || $('view-story') === v) window.YG.mods.club6.rail(v, state.data || d, o); } catch (e) { modDiag('club6', e); } };
     if (window.YG.mods.club6) paint(); else loadMod('club6', paint);
   }
+  function psOneOn(d) { return v6On() && !!d && !d.seasonComplete && (d.recent || []).some(function (g) { return g && g.gf != null; }); }
+  function psPaint(host, d) { if (!host) return; var go = function () { var M = window.YG.mods.outlets; if (!M || !M.paper || !host.isConnected) return; try { M.paper(state.data || d, host); } catch (e) { modDiag('outlets', e); } }; if (window.YG.mods.outlets) go(); else loadMod('outlets', go); }
   function club6Css() { if (!v6On()) return; var m = window.YG.mods.club6; if (m) m.css(); else loadMod('club6', function () { try { window.YG.mods.club6.css(); } catch (e) { } }); }
   // np2-v1 (jacob 12-10 card '①–⑥ 전부'): 신문 1면 다듬기 + 모양 고르기 (mod-np2.js, loaded the first time the paper shows; 6 only)
   function np2Paper(host) { if (!host || !v6On() || !host.querySelector('.card.paper')) return; var m = window.YG.mods.np2; if (m) { try { m.decorate(host, state.data); } catch (e) { modDiag('np2', e); } } else loadMod('np2', function () { try { window.YG.mods.np2.decorate(host, state.data); } catch (e) { modDiag('np2', e); } }); }
@@ -25268,6 +25278,18 @@
   window.YG.tacCfg = tacCfg; window.YG.tacSet = tacSet; try { tacApply(); } catch (e) { } // 🧠 전술 연구실 설정
   window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
+  /* ps-one-v1 (jacob 12-11 card 'B + 가판대 업그레이드 ①–④'): 오늘 신문 = the 가판대's FM Sports Daily spread. Its 3–6면 take the parts
+     the old 오늘 신문 book had (AI 기사 · 스튜디오 · 이적·루머 · 칼럼 · 만평 · 독자 · 응원가); mod-outlets asks for them here, once per issue. */
+  window.YG.paperParts = function (d) {
+    var sf = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
+    var sd = 0, sk = (d.gameDate || '') + (d.club || ''); for (var q = 0; q < sk.length; q++) sd = (sd * 31 + sk.charCodeAt(q)) % 100003;
+    var news = (d.news || []).length ? '<div class="pp-news">' + d.news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
+    var ai = aiOn(d), a = (d && d.ai) || {}, lm = ai ? aiFor(d, 'last') : null, nm = ai ? aiFor(d, 'next') : null, last = (d.recent || [])[0];
+    var aiWait = ai && !lm ? '<div class="ai-piece ai-wait"><span>📰 경기 기사</span><b>' + (last ? esc(cleanName(last.opp || '')) + '전 기사는 AI가 쓰는 중이에요' : '첫 경기 뒤에 AI 기사가 실려요') + '</b><p>보통 1~2분이면 실려요. 오래 걸리면 위의 ✍️ AI 기자실에서 다시 쓰기를 눌러 주세요.</p></div>' : '';
+    return { col: d.status && d.status.played && !d.seasonComplete ? sf(columnHtml) : '', studio: sf(function () { return punditHtml(d, function (list, salt) { return list[(sd + (salt || 0) * 7) % list.length]; }); }),
+      trn: sf(transferNewsHtml), rum: sf(paperRumorsHtml), news: news, toon: sf(paperCartoonHtml), letters: sf(paperLettersHtml),
+      ai: ai, aiLast: aiWait + (lm ? aiPieceHtml(lm, '📰 경기 기사') : ''), aiNext: nm ? aiPieceHtml(nm, '🔭 다음 경기 프리뷰') : '', aiCol: ai ? safeCard(function () { return aiColumnCard(d); }) : '', chant: ai && a.chant ? String(a.chant) : '' };
+  };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
   window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } };   // ai-match-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
