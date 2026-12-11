@@ -210,6 +210,7 @@ body.hts-on #sbSlim .sbh-cr,body.hts-on #sbSlim .sbh-cr img{width:40px!important
 body.hts-on #sbSlim .sbh-nm{font-size:20px!important}
 body.hts-on #sbSlim .sbh-sc{font-size:40px!important;line-height:1!important}body.hts-on #sbSlim .sbh-sc u{border:0!important;padding:0!important}
 body.hts-on #sbSlim .sbh-meta{margin-bottom:2px!important}
+body.hts-on #sbSlim .sbh-main .sbh-tm{height:auto!important}   /* hts-tm-v1: at half-time the compact board keeps its old height (tm-even-v1 bands are for the live board only), so the report starts at the top */
 /* mc-arch-v1: 일정·리포트 — number boxes folded into the list header; highlight matches as one quiet row */
 body.v6 .mtc-tl6{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 body.v6 .mtc-tl6 .mtc-tile{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--uin10, #1a2331);color:inherit;text-align:left;cursor:pointer;font-size:13px}
