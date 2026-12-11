@@ -16589,7 +16589,9 @@
     }
     if (row.up != null && row.vs) out.push([row.up >= SC_UP ? 'good' : row.up <= -SC_UP ? 'warn' : 'info', '지금 주전 ' + lastName(row.vs.name) + (Math.abs(row.up) < SC_UP ? (row.ev && row.ev.upIn ? '과 비슷하거나 그 언저리예요 (FM이 능력치를 범위로만 보여 줘서 ' + (row.ev.upIn[0] > 0 ? '+' : '') + row.ev.upIn[0] + ' ~ ' + (row.ev.upIn[1] > 0 ? '+' : '') + row.ev.upIn[1] + '점 · 스카우트를 더 보내면 확실해져요).' : '과 역할 적합도가 비슷해요 (' + scNoteGr(row) + ' · 이 정도는 오차 범위).') : '보다 역할 적합도가 ' + (row.up >= 0 ? '높아요' : '낮아요') + ' (' + scNoteGr(row) + ').') + (row.up <= -SC_UP ? ' 당장 주전보다는 백업 · 미래 자원이에요.' : row.up < SC_UP ? ' 주전 교체보다는 백업감이에요.' : '')]);
     ev.flags.forEach(function (f) { if (f[0] !== 'kid') out.push([f[0] === 'gem' || f[0] === 'contract' ? 'good' : 'warn', f[1] + ': ' + f[2]]); });
-    if (pl.wage && M.topWage && pl.wage > M.topWage * 1.3) out.push(['warn', '주급이 우리 팀 최고 주급보다 ' + Math.round((pl.wage / M.topWage - 1) * 100) + '% 높아요. 주급 체계가 흔들릴 수 있어요.']);
+    // wage-x-v1 (6.7 꾸러미 ④, GitHub #183 254857%): past 6× it reads '최고 주급의 N배', past 20× the units must be off (youth deal etc.) → no line
+    var wR = pl.wage && M.topWage ? pl.wage / M.topWage : 0;
+    if (wR > 1.3 && wR <= 20) out.push(['warn', '주급이 우리 팀 ' + (wR > 6 ? '최고 주급의 ' + Math.round(wR) + '배예요' : '최고 주급보다 ' + Math.round((wR - 1) * 100) + '% 높아요') + '. 주급 체계가 흔들릴 수 있어요.']);
     if (pl.minutes && pl.minutes < 450) out.push(['info', '이번 시즌 ' + num(pl.minutes) + '분만 뛰어서 성적은 참고만 하세요.']);
     // idle-QA 12-04: the game's "알 수 없음" / "스카우팅 필요" placeholders are not notes; when nothing is known yet it is one line.
     var unk = function (v) { return !v || /알 ?수 ?없|unknown|스카우팅 ?필요|scouting ?required|^[-–?\s]+$/i.test(String(v)); };
