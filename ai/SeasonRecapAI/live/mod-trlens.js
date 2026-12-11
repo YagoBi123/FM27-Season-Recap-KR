@@ -186,7 +186,7 @@
   // 훈련 2.0 layout on the 훈련 view's two-column grid: recommendations full width, week | 코치 체크 side by side, the folded age rule full width.
   var CSS2 = '#view-training.view.view>.card.trl-top{grid-column:1/-1}#view-training.view.view>.card.trl-top+.card{grid-column:1}#view-training.view.view>.card.trl-top+.card+.card{grid-column:2}#view-training.view.view>.trn-plan.trn-fold{grid-column:1/-1;grid-row:auto}'
     + '.trl-fam{margin:10px 0 0;padding:9px 0 0;border-top:1px solid var(--line)}.trl-famr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.trl-famr>b{font-size:13px;margin-right:2px}'
-    + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(127,127,127,.1));font-size:13px;font-weight:700;color:var(--ink)}'
+    + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(var(--uin24r, 127, 127, 127), .1));font-size:13px;font-weight:700;color:var(--ink)}'
     + '.trl-famr>span i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.trl-famr>span small{font-size:11px;font-weight:500;color:var(--muted)}.trl-famr>span.c2{opacity:.82}'
     + '.trl-fam>p{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}.trl-fam>p b{color:var(--ink)}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'

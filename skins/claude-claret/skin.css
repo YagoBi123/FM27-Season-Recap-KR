@@ -5,9 +5,16 @@ html[data-theme="black"] { --cr-hero: linear-gradient(115deg, #4a101e 0%, #22103
 html[data-theme="light"] { --cr-hero: linear-gradient(115deg, #f3dfe3 0%, #e9e0f1 48%, #dde4f3 100%); --cr-glow: rgba(138, 90, 0, .10); --cr-edge: rgba(122, 31, 43, .18); --cr-me: rgba(122, 31, 43, .12); }
 
 /* 맨 위 한 장 */
-body.v6 .view :is(.card.v6-lead:not(.lab-deck), .card.today) {
+body.v6 .view :is(.card.v6-lead:not(.lab-deck), .card.today:not(.hh-on > *)) {
   background-image: radial-gradient(600px 240px at 12% 0%, var(--cr-glow), transparent 70%), var(--cr-hero);
   border-color: var(--cr-edge);
+}
+/* 어두운 화면: jacob 이 제미나이로 만든 클라렛 배너 (1024px webp 3.7 KB, 스킨을 고를 때만 같이 불러와요) */
+html:not([data-theme="light"]) body.v6 .view :is(.card.v6-lead:not(.lab-deck), .card.today:not(.hh-on > *)) {
+  /* 키 큰 맨 위 카드(스쿼드 · 스카우팅 피치)는 위 ~460px 만 클라렛, 그 아래는 판 색으로 (스킨 스레드 제안) */
+  background-color: var(--panel);
+  background-image: linear-gradient(180deg, rgba(8, 9, 18, .28) 0, rgba(8, 9, 18, .28) 300px, var(--panel) 460px), url("tex:tex-hero-claret.webp");
+  background-size: 100% 100%, 100% 460px; background-repeat: no-repeat; background-position: top center;
 }
 
 /* 메뉴: 고른 방 = 클라렛 번짐 + 노란 선 */
