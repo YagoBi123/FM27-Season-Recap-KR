@@ -46,7 +46,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
       if (kind !== 'D') { set(74, g3[0], g3[1]); run(kind === 'W' ? 'goal' : 'conc', kind === 'W' ? 10 : 8, { g: sc[0] }); }
       idle(10, 75, 85); run('hiR', 2, { p: sc[0] }); run('loR', 2, { p: 'Hart' }); run('late', 6); idle(6, 86, 90); run(kind === 'W' ? 'ftW' : kind === 'L' ? 'ftL' : 'ftD', 10);
       // fcp-v1 (6.0.9): the new lists of mod-fcplus.js count too — two polls, chants, other grounds and YagoBet replies as a heavy match has them
-      const X = YG.fcPlus; if (X) { X._new('sim|' + k); const D = { pvSay: 8, pvWin: 2, pvLose: 1, ch: 1, pl: 1, chase: kind === 'W' ? 0 : 1, hold: kind === 'W' ? 1 : 0, goal: kind === 'W' ? 1 : 0, osUp: 1, osDn: 1, upRe: 2, cashRe: 1, hitRe: 2 };
+      const X = YG.fcPlus; if (X) { X._new('sim|' + k); const D = { pvSay: 8, pvWin: 2, pvLose: 1, ch: 1, pl: 1, chase: kind === 'W' ? 0 : 1, hold: kind === 'W' ? 1 : 0, goal: kind === 'W' ? 1 : 0, osUp: 1, osDn: 1, upRe: 2, cashRe: 1, hitRe: 2, mt_six_k: 3, mt_six_i: 2, mt_six_u: 1, mt_six_t: 1 }; D['mt_six_' + kind] = 2;   // mt-v1: worst case, every match a 6-pointer
         Object.keys(D).forEach(key => { for (let i = 0; i < D[key]; i++) { const t = X.line(key, { w: 'A', l: 'B', o: 'X', n: 3, cs: 'C', p: 'P', g: 'G' }); if (t) out.push({ t: 'px:' + t, s: t, sit: 'px' }); } }); }
       if (F._simEnd) F._simEnd();
       return out; }, { k, opp, sc, kind, S: SCALE }));

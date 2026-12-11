@@ -73,6 +73,21 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const R = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), ps = C.msgs.filter(m => m.px && m.px.c === 'poll'); return { polls: ps.map(m => m.px.k + ':' + m.px.res), foot: ps.map(m => { const d = document.createElement('div'); d.innerHTML = YG.fcPlus.row(m); return (d.querySelector('.pxr') || {}).textContent || ''; }) }; });
   ok('V3', R.polls.length >= 1 && R.polls.every(x => !/:null$/.test(x)) && R.foot.every(t => /^✅ (결과 .+ · 맞힌 사람 \d+%|MOM은)/.test(t)), '경기 끝나면 투표 칸 아래에 결과 (맞힌 사람 %, 내 표) ' + JSON.stringify(R));
   if (SHOT) { const el = await p.$('.card.fc'); if (el) await el.screenshot({ path: path.join(SHOT, 'fcp-panel-ft.png') }); }
+  // mt-v1 (jacob 12-11 'ㅇㅇ' to A+C): kinds of match + the stakes slot
+  const MT = await p.evaluate(() => { const F = YG.fcPlus, A = F.A, C = A.C(), d0 = YG.state.data, out = {};
+    const mk = f => { const d = JSON.parse(JSON.stringify(d0)); f(d); return d; }, m0 = d0.liveMatch.match, mh = m0.mineHome != null ? !!m0.mineHome : m0.home === d0.club;
+    const T = d0.table || [], me = T.filter(r => r.mine)[0], i = T.indexOf(me), nb = T[i + 1] || T[i - 1];
+    const six = mk(d => { const m = d.liveMatch.match; if (mh) m.away = nb.team; else m.home = nb.team; d.table.forEach(r => { if (r.team === nb.team) r.points = me.points - 1; }); d.status.played = 12; d.status.remaining = 20; });
+    const o1 = F._mt(A, C.snap, six); out.six = o1.main; F._stake(A, Object.assign({}, C.snap, { us: 0, ts: 0 }), six, 'kick');
+    const lastD = mk(d => { d.status.remaining = 1; d.status.played = 37; }); out.last = F._mt(A, C.snap, lastD).main;
+    const revD = mk(d => { const opp = mh ? d.liveMatch.match.away : d.liveMatch.match.home; d.next = [{ opp, date: d.liveMatch.match.date || '2099-01-01', meetings: [{ date: '2000-01-01', res: 'L', gf: 1, ga: 2 }] }]; }); const o3 = F._mt(A, C.snap, revD); out.rev = o3.rev;
+    const rm = YG.recordMatches; YG.recordMatches = () => new Array(99).fill({ date: '1999-01-01', opp: 'x' }); out.mile = F._mt(A, C.snap, d0).mile; YG.recordMatches = rm;
+    F._mt(A, C.snap, d0); out.lines = Object.keys(F.MT).reduce((n, k) => n + Object.keys(F.MT[k]).reduce((a, s) => a + F.MT[k][s].length, 0), 0);
+    out.badJosa = []; Object.keys(F.MT).forEach(k => Object.keys(F.MT[k]).forEach(s => F.MT[k][s].forEach(t => { if (/\{o\}(이|가|을|를|은|는|과|와|랑|이랑|으로|로)(\s|$)/.test(t) || t.length > 24) out.badJosa.push(t); }))); return out; });
+  await sleep(4500); const stTxt = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), x = C.msgs.filter(m => m.px && /승점 6점짜리/.test(m.px.tx || '')).pop(); return x ? x.px.tx : ''; });
+  ok('M1', MT.six === 'six' && MT.last === 'last' && MT.rev && MT.rev.ga === 2 && MT.mile === 100, '경기 성격: 승점 6점짜리 · 최종전 · 복수전 · 감독 100번째 경기 ' + JSON.stringify(MT));
+  ok('M2', /^⚖️ 승점 6점짜리 · (이기면 \d+위 · 비기면 \d+위 · 지면 \d+위|이기거나 비기면 \d+위 · 지면 \d+위|이기면 \d+위 · 비기거나 지면 \d+위|어떻게 끝나도 \d+위)$/.test(stTxt), '고정 칸: 이기면 · 비기면 · 지면 순위 ' + JSON.stringify(stTxt));
+  ok('M3', MT.lines >= 150 && !MT.badJosa.length, '전용 대사 ' + MT.lines + '줄 · 이름 뒤 조사 없음 · 24자 안 ' + JSON.stringify(MT.badJosa));
   // repeat bar (jacob: 10 matches, worst < 50%): the new lists over 10 matches, a typical match's draws
   const RP = await p.evaluate(() => { const F = YG.fcPlus, D = { upRe: 2, cashRe: 1, hitRe: 2, pvSay: 8, pvWin: 2, pvLose: 1, osUp: 1, osDn: 1, ch: 2, pl: 1, chase: 1, hold: 1, goal: 1 }, M = [];
     localStorage.removeItem('yagobi.fcplus.r'); for (let k = 0; k < 10; k++) { F._new('rep' + k); const o = []; Object.keys(D).forEach(key => { for (let i = 0; i < D[key]; i++) o.push(F.line(key, { w: 'A', l: 'B', o: 'X', n: 3, cs: 'C', p: 'P', g: 'G' })); }); M.push(o); }

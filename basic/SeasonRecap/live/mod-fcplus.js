@@ -180,18 +180,94 @@
   function pinNow(C) { if (!C) return null; var now = Date.now(), best = null, poll = null;
     for (var i = C.msgs.length - 1; i >= 0 && i >= C.msgs.length - 120; i--) { var x = C.msgs[i], p = x.px; if (!p || !p.pin || !(p.pu > now) || !(p.ps <= now)) continue; if (!best || p.ps > best.px.ps) best = x; if (p.c === 'poll' && p.open && !poll) poll = x; }
     if (poll && best && best !== poll && now - best.px.ps > 12000) return poll; return best; }
+
+  // ── 경기 성격 (mt-v1, jacob 12-11 23:50 KST 'ㅇㅇ' to A+C): lines only these matches get. k kick · i middle · u our goal · t their goal · W/D/L full time
+  var MT = {
+    six: { k: ['오늘은 승점 6점짜리 경기', '{o} 잡으면 순위 바뀐다', '바로 위아래 팀이랑 붙는 날', '이 경기는 두 배로 중요함', '순위표 직접 싸움이다', '{o}만큼은 이겨야 됨', '오늘 지면 순위 뒤집힘', '승점 차 좁은 팀끼리 맞대결', '오늘 결과로 판 갈린다', '경쟁 팀 직접 잡는 날', '{o} 상대로 승점 따야 함', '이건 그냥 한 경기가 아님'],
+      i: ['순위 생각하면 손에 땀 난다', '이 경기 비기면 애매하다', '{o}도 필사적이네', '서로 물러설 데가 없음', '승점 3 꼭 가져오자', '순위표 계속 새로고침 중', '오늘은 내용보다 결과', '{o} 쪽도 긴장한 듯', '실수 하나가 크다 오늘', '집중력 싸움이다'],
+      u: ['승점 6점짜리에서 골!!', '이게 순위 싸움 골이지', '{o} 따돌린다', '순위표 바뀐다 ㄷㄷ', '경쟁 팀 상대로 넣었다', '이 골 두 배 가치'],
+      t: ['경쟁 팀한테 먹으면 아프다', '이건 두 배로 쓰리다', '{o}한테 밀리면 안 돼', '아직 시간 있다 순위 지키자', '순위 내려갈 위기', '여기서 무너지면 안 됨'],
+      W: ['경쟁 팀 잡았다!!', '승점 6점짜리 승리', '순위표 보러 간다', '{o} 따돌렸다', '오늘 승점 두 배 느낌', '이런 경기 이기는 게 진짜'],
+      D: ['비긴 건 아쉽지만 안 진 게 어디', '승점 차 그대로 유지', '승점 하나씩 나눠 가졌네', '본전은 했다'],
+      L: ['경쟁 팀한테 지면 두 배로 아프다', '순위 싸움 졌다 ㅠ', '{o}한테 밀렸네', '다음 경기에서 바로 만회하자', '오늘은 쓰리다 진짜'] },
+    fin: { k: ['큰 경기다 오늘은 다 쏟자', '트로피까지 얼마 안 남았다', '오늘 이기면 역사', '이런 날 보려고 응원했지', '긴장돼서 손 떨림', '큰 무대 체질 보여주자', '오늘은 무조건 우리 날', '{cs} 트로피 들자', '토너먼트는 기세다', '한 경기로 끝나는 승부'],
+      i: ['토너먼트는 한 골 싸움', '실수 하나면 끝이다', '연장 가면 심장 못 버팀', '버티면 기회 온다', '이런 경기는 멘탈이다', '아직 아무것도 안 끝났다', '큰 경기라 조심스럽네', '한 방이면 된다'],
+      u: ['트로피에 한 발 더!!', '결정적인 골 나왔다', '큰 무대 골 미쳤다', '이 골 평생 기억함', '역사 쓰는 중'],
+      t: ['아직 안 끝났다 토너먼트', '한 골이면 따라간다', '멘탈 잡자', '큰 경기는 뒤집힐 수 있음', '포기하면 안 됨'],
+      W: ['해냈다!!!', '이 순간 오래 기억하자', '{cs} 역사에 남는 날', '울컥한다 진짜', '큰 경기 이겼다', '이 맛에 응원한다'],
+      D: ['아직 승부 안 끝났다', '심장 쫄깃하네', '끝까지 가보자'],
+      L: ['너무 아쉽다 여기까지', '그래도 여기까지 온 게 대단', '다음에 또 도전하자', '고개 들자 {cs}', '오늘은 아프다'] },
+    last: { k: ['시즌 마지막 경기다', '올 시즌 마지막 응원 간다', '유종의 미 거두자', '벌써 마지막이네', '마지막 경기 웃으면서 끝내자', '시즌 마무리 잘하자', '오늘 끝나면 비시즌이다 ㅠ', '마지막까지 함께'],
+      i: ['올 시즌 생각보다 빨리 갔다', '이번 시즌 명장면 많았지', '마지막이라 그런지 아쉽다', '내년엔 더 위로 가자', '시즌 정리하는 기분', '끝까지 한 골 더'],
+      u: ['마지막 경기 골 좋다', '시즌 마무리 골!', '유종의 미 보인다', '이렇게 끝내야지'],
+      t: ['마지막까지 쉽지 않네', '끝까지 집중하자', '마지막 경기 지면 찝찝함'],
+      W: ['시즌 승리로 마무리!', '수고했다 올 시즌', '다음 시즌도 함께 간다', '깔끔하게 끝냈다', '감독님 시즌 고생하셨어요'],
+      D: ['무승부로 시즌 마무리', '시즌 수고했습니다', '다음 시즌 더 강해지자'],
+      L: ['마지막이 좀 아쉽네', '그래도 시즌 수고 많았다', '다음 시즌엔 웃으면서 끝내자', '비시즌 영입 기대한다'] },
+    rev: { k: ['지난번 진 거 갚아줄 차례', '오늘은 복수전', '{o}한테 빚 있다', '지난 맞대결 기억함', '이번엔 다르다 보여주자', '설욕하자 오늘'],
+      u: ['복수 시작이다', '지난번 빚 갚는 중', '이거지 설욕 간다'],
+      W: ['복수 성공!!', '빚 갚았다 ㅋㅋ', '지난번 패배 씻었다', '이번엔 우리가 웃었다'],
+      D: ['복수는 다음 기회에', '그래도 지진 않았다', '반은 갚았다'],
+      L: ['또 졌네…', '{o} 우리 천적인가', '다음엔 꼭 갚는다', '이 팀만 만나면 왜 이래'] },
+    mile: { k: ['감독님 {n}번째 경기 축하해요', '오늘 감독님 {n}경기째', '{n}경기 기념 승리 가자', '감독님과 {n}경기 함께했다', '벌써 {n}경기라니'],
+      W: ['{n}경기 기념 승리!', '감독님 {n}경기 축하 승리', '기념 경기 깔끔하게 이겼다'],
+      D: ['{n}번째 경기는 무승부', '기념 경기 아쉽네'],
+      L: ['기념 경기인데 아쉽다', '{n}경기째 이런 날도 있지'] }
+  };
+  Object.keys(MT).forEach(function (k) { Object.keys(MT[k]).forEach(function (s0) { P['mt_' + k + '_' + s0] = MT[k][s0]; }); });
+  function cl(n) { try { return Y.cleanName ? Y.cleanName(n || '') : String(n || ''); } catch (e) { return String(n || ''); } }
+  // what kind of match this is (read once a match): a primary kind for most lines, plus a milestone / revenge note
+  function mtRead(A, s, d) {
+    var e = E(A); if (!e || e.mt) return e && e.mt; var o = { main: '', rev: null, mile: 0, six: null, lg: false }; e.mt = o;
+    try { var m = d && d.liveMatch && d.liveMatch.match; if (!m) return o; var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, opp = cl(mh ? m.away : m.home);
+      o.lg = !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)); o.m = m; o.mh = mh;
+      var bm = null; try { bm = Y.bigMatch ? Y.bigMatch(d) : null; } catch (er) { }
+      var T = d.table || [], me = T.filter(function (r) { return r.mine; })[0], or = T.filter(function (r) { return cl(r.team) === opp; })[0], st = d.status || {};
+      if (o.lg && me && or && (st.played || 0) >= 5 && Math.abs((+me.pos || 0) - (+or.pos || 0)) <= 3 && Math.abs((+me.points || 0) - (+or.points || 0)) <= 3) o.six = { pos: +or.pos, gap: (+or.points || 0) - (+me.points || 0) };
+      var fin = bm && /final|playoff|semi|euroko/.test(bm.kind), last = o.lg && st.remaining === 1;
+      o.main = fin ? 'fin' : last ? 'last' : o.six || (bm && /title|survival/.test(bm.kind)) ? 'six' : '';
+      var g = (d.next || []).concat(d.recent || []).filter(function (x) { return x && cl(x.opp) === opp; })[0], mt0 = g && (g.meetings || [])[0];
+      if (mt0 && mt0.res === 'L' && String(mt0.date || '') < String(m.date || d.gameDate || '9')) o.rev = { gf: mt0.gf, ga: mt0.ga };
+      if (Y.recordMatches) { var R = Y.recordMatches(d) || [], day = String(m.date || '').slice(0, 10), done = R.some(function (r) { return r && String(r.date || '').slice(0, 10) === day && cl(r.opp) === opp; }), n = R.length + (done ? 0 : 1);
+        if (n >= 50 && (n % 50 === 0)) o.mile = n; }
+    } catch (er) { }
+    return o;
+  }
+  function mtSay(A, kind, sit, x, n, ms) { if (!kind || !MT[kind] || !MT[kind][sit]) return; for (var i = 0; i < n; i++) { var w = A.pick(i % 2 ? 'crowd' : 'jjin'); if (w) { var t = line('mt_' + kind + '_' + sit, x); if (t) A.say(w, t, ms + i * rint(2500, 5000)); } } }
+  // C: what this match does to our place (league only): kick-off = 이기면 · 비기면 · 지면, after a goal = 지금 이대로면 + one more goal either way
+  function stake(A, o, s, d, why) {
+    if (!o || !o.lg || !Y.flPlace) return; var us = s.us || 0, ts = s.ts || 0, F = function (a, b) { try { var r = Y.flPlace(d, o.m, o.mh, a, b); return r && r.pos ? r.pos : 0; } catch (e) { return 0; } };
+    var head = o.main === 'six' ? '⚖️ 승점 6점짜리' : o.main === 'last' ? '🏁 시즌 최종전' : '⚖️ 순위 싸움', tx = '';
+    if (why === 'kick') { var w = F(us + 1, ts), dr = F(us, ts), l = F(us, ts + 1); if (!w || !l) return; tx = head + ' · ' + (w === dr && dr === l ? '어떻게 끝나도 ' + w + '위' : w === dr ? '이기거나 비기면 ' + w + '위 · 지면 ' + l + '위' : dr === l ? '이기면 ' + w + '위 · 비기거나 지면 ' + l + '위' : '이기면 ' + w + '위 · 비기면 ' + dr + '위 · 지면 ' + l + '위'); }
+    else { var c = F(us, ts), mx = Math.max(us, ts), tie = F(mx, mx), a = F(us + 1, ts), b = F(us, ts + 1); if (!c) return;
+      tx = head + ' · 지금 ' + us + '-' + ts + ' 이대로면 ' + c + '위' + (us > ts ? (tie && tie !== c ? ' · 동점 되면 ' + tie + '위' : '') : us === ts ? (a && a !== c ? ' · 한 골 넣으면 ' + a + '위' : '') + (b && b !== c ? ' · 먹으면 ' + b + '위' : '') : (tie && tie !== c ? ' · 동점 만들면 ' + tie + '위' : '')); }
+    pinB(A, { c: 'news', tx: tx }, tx, why === 'kick' ? 3500 : 2500);
+  }
+  function mtKick(A, s, d) {
+    var e = E(A), o = mtRead(A, s, d); if (!o || e.mtk) return; e.mtk = 1; var x = { o: A.os(), cs: A.cs(), n: o.mile };
+    if (o.main) mtSay(A, o.main, 'k', x, 3, 12000);
+    if (o.rev) mtSay(A, 'rev', 'k', x, 1, 26000); if (o.mile) mtSay(A, 'mile', 'k', x, 1, 32000);
+    var note = o.rev ? '🔁 복수전 · 지난 맞대결 ' + o.rev.gf + '-' + o.rev.ga + ' 패' : o.mile ? '🎖 감독 ' + o.mile + '번째 경기' : '';
+    if (note) pinB(A, { c: 'news', tx: note }, note, 9000);
+    if (o.main === 'six' || o.main === 'last') stake(A, o, s, d, 'kick');
+  }
+  function mtGoal(A, s, d, side) { var e = E(A), o = e && (e.mt || mtRead(A, s, d)); if (!o) return; e.mg = e.mg || { u: 0, t: 0 };
+    if (o.main && e.mg[side] < 2) { e.mg[side]++; mtSay(A, o.main, side, { o: A.os(), cs: A.cs() }, 1, 7000); } else if (side === 'u' && o.rev && !e.mgr) { e.mgr = 1; mtSay(A, 'rev', 'u', { o: A.os() }, 1, 7000); }
+    if (o.main === 'six' || o.main === 'last') stake(A, o, s, d, 'goal'); }
   // ── the room calls in here ──
   var RUN = {
-    kick: function (A, s, d) { var e = E(A); if (!e || e.k) return; e.k = 1; var own = false; try { own = !!(Y.fcHas && Y.fcHas('chant')); } catch (er) { } if (own || Math.random() < 0.45) chant(A, s, 'ch', { cs: A.cs() }, rint(20000, 40000)); },
+    kick: function (A, s, d) { var e = E(A); if (!e || e.k) return; e.k = 1; try { if ((s.min || 0) <= 10) mtKick(A, s, d); else mtRead(A, s, d); } catch (er) { } var own = false; try { own = !!(Y.fcHas && Y.fcHas('chant')); } catch (er) { } if (own || Math.random() < 0.45) chant(A, s, 'ch', { cs: A.cs() }, rint(20000, 40000)); },
     tick: function (A, s, d) { var e = E(A); if (!e) return; pollTick(A, s); chantTick(A); A.pin();
-      var lead = (s.us || 0) - (s.ts || 0), m = s.min || 0;
+      var lead = (s.us || 0) - (s.ts || 0), m = s.min || 0, o = e.mt || mtRead(A, s, d);
+      if (o && o.main && !s.paused) { if (!e.mi1 && m >= 25 && m <= 38) { e.mi1 = 1; mtSay(A, o.main, 'i', { o: A.os(), cs: A.cs() }, 1, 500); } if (!e.mi2 && m >= 60 && m <= 75) { e.mi2 = 1; mtSay(A, o.main, 'i', { o: A.os(), cs: A.cs() }, 1, 500); } }
       if (!e.p65 && m >= 63 && m <= 72 && !s.paused) { e.p65 = 1; if (Math.random() < 0.75) pollOpen(A, s, '65'); }
       if (!e.late && m >= 80 && m <= 88) { if (lead === 0 || lead === -1) { e.late = 1; chant(A, s, 'chase', { cs: A.cs() }, 1500); } else if (lead >= 1 && m >= 84) { e.late = 1; chant(A, s, 'hold', { cs: A.cs() }, 1500); } } },
     poll: function (A, s) { return pollOpen(A, s, 'ht'); },
     big: function (A, s, d) { if (Math.random() < 0.5) { var p = topScorer(s, d); chant(A, s, p && Math.random() < 0.6 ? 'pl' : 'ch', { cs: A.cs(), p: p }, 2500); } },
-    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); if (Math.random() < 0.4) { var g = s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
-    goalThem: function (A, s) { pollResolve(A, s, 'them'); },
-    end: function (A, s) { pollResolve(A, s, 'end'); },
+    goalUs: function (A, s, d) { pollResolve(A, s, 'us'); mtGoal(A, s, d, 'u'); if (Math.random() < 0.4) { var g = s.g || ''; chant(A, s, 'goal', { cs: A.cs(), g: g || A.cs() }, 14000); } },
+    goalThem: function (A, s, d) { pollResolve(A, s, 'them'); mtGoal(A, s, d, 't'); },
+    end: function (A, s, k) { pollResolve(A, s, 'end'); var e = E(A), o = e && e.mt; if (!o) return; var r = k === 'ftW' ? 'W' : k === 'ftL' ? 'L' : 'D', x = { o: A.os(), cs: A.cs(), n: o.mile };
+      if (o.main) mtSay(A, o.main, r, x, 2, 20000); if (o.rev) mtSay(A, 'rev', r, x, 1, 27000); if (o.mile) mtSay(A, 'mile', r, x, 1, 31000); },
     os: function (A, o) {   // ③ another ground: fanchat passes the score and the place this match's score gives
       var pl = null; try { pl = Y.flPlace && Y.mcLeagueMatch(o.d, o.m) ? Y.flPlace(o.d, o.m, o.mh, o.us, o.ts) : null; } catch (e) { pl = null; }
       var mn = parseInt(String(o.time || ''), 10), tx = '⚡ 다른 경기 · ' + o.home + ' ' + o.h + '-' + o.a + ' ' + o.away + (mn > 0 && mn <= 130 ? ' (' + mn + '\')' : '');
@@ -200,7 +276,7 @@
       if (pl && pl.pos && pl.mv) { var w = A.pick('jjin'); if (w) A.say(w, line(pl.mv > 0 ? 'osUp' : 'osDn', { n: pl.pos }), 6500); }
       return true; }
   };
-  Y.fcPlus = { A: null, row: row, P: P, line: line, pinNow: pinNow, _chant: function (A, s0, k, x) { return chant(A, s0, k, x, 0); }, _poll: function (A, s0, w) { return pollOpen(A, s0, w); }, _new: function (id) { SAID = { id: id, t: {} }; },
+  Y.fcPlus = { A: null, row: row, P: P, line: line, pinNow: pinNow, _chant: function (A, s0, k, x) { return chant(A, s0, k, x, 0); }, _poll: function (A, s0, w) { return pollOpen(A, s0, w); }, _new: function (id) { SAID = { id: id, t: {} }; }, _mt: function (A, s0, d) { var e = E(A); if (e) { e.mt = null; e.mtk = 0; } return mtRead(A, s0, d); }, _kick: function (A, s0, d) { mtKick(A, s0, d); }, _stake: function (A, s0, d, w) { stake(A, E(A).mt, s0, d, w); }, MT: MT,
     run: function (k, A, a, b) { Y.fcPlus.A = A; var f = RUN[k]; return f ? f(A, a, b) : false; } };
   Y.fcBet = function (kind, data) { try { return bet(kind, data); } catch (e) { try { Y.diag('fcplus', e); } catch (e2) { } return false; } };
 })();
