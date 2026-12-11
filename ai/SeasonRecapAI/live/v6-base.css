@@ -874,3 +874,22 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
 }
+
+/* ── 공통 틀 v1 (UI redo, jacob 12-12 '이대로 만들기'): fm-chip-v1 · al-one-v1 · head-one-v1 ── */
+/* the one FM status chip: amber while FM waits for the manager (clickable in Yagobi.exe: FM's window to the front) */
+.live-dot.fmw { background: rgba(240, 178, 60, .14); border-color: rgba(240, 178, 60, .55); color: #ffd36a; cursor: pointer; }
+.live-dot.fmw i { background: #f0b23c; box-shadow: 0 0 0 3px rgba(240, 178, 60, .22); }
+.live-dot.fmw small, .live-dot.off small { color: inherit; opacity: .8; }
+/* 홈's head = one line: status (left) · folded notices · insight · 알림함 counts (right) */
+#v6alerts .nf-hl { flex: none; display: inline-flex; min-width: 0; max-width: 38%; }
+#v6alerts .nf-hl .v6st { max-width: 100%; }
+#v6alerts .nf-cnt { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 3px; border: 1px solid var(--line); border-radius: 16px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+#v6alerts .nf-cnt span { padding: 2px 9px; border-radius: 12px; }
+#v6alerts .nf-cnt .nf-g1 { background: rgba(229, 86, 107, .16); color: #ff9aa8; }
+#v6alerts .nf-cnt .nf-g2 { background: rgba(240, 178, 60, .16); color: #ffd36a; }
+#v6alerts .nf-cnt em { font-style: normal; color: var(--muted); padding-right: 6px; }
+#v6alerts .nf-c + .nf-cnt, #v6alerts .nf-ins + .nf-cnt { margin-left: 0; }
+/* '예전 메뉴로' as a ⋯ item */
+#v6morep #v6tg.v6tg-in { width: 100%; text-align: left; border-radius: 6px; }
+@media (max-width: 1400px) { #v6alerts .nf-cnt em { display: none; } #v6alerts .nf-hl { max-width: 30%; } }
+#v6morep #v6tg.v6tg-in { grid-column: 1 / -1; background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 700; }
