@@ -31,6 +31,7 @@ namespace YagobiManager.UI
         internal bool DesktopShortcut = true;
         internal bool ReplaceLoader = true;
         internal string PickedLogoFolder;
+        internal string PickedFaceFolder;   // face-dir-v1
         internal InstallJob Job;
         internal string Action = "설치";
         internal UpdateCheck Online;
@@ -271,17 +272,25 @@ namespace YagobiManager.UI
                     st.LogoFolder != null || PickedLogoFolder != null ? "✓ 자동 연결" : "기본 엠블럼 사용", st.LogoFolder != null ? Tone.Good : Tone.Muted);
                 if (PickedLogoFolder != null) logo.Controls.OfType<Label>().Skip(1).First().Text = ShortPath(PickedLogoFolder) + " (직접 고름)";
                 y += 54;
+                // face-dir-v1: the face pack row, same shape as the logo row.
+                var face = Row(y, "얼굴 팩", st.FaceFolder != null ? ShortPath(st.FaceFolder) + " · " + st.FaceCount.ToString("N0") + "개" : "찾지 못함 (없어도 돼요)",
+                    st.FaceFolder != null || PickedFaceFolder != null ? "✓ 자동 연결" : "이름 · 기록만 표시", st.FaceFolder != null ? Tone.Good : Tone.Muted);
+                if (PickedFaceFolder != null) face.Controls.OfType<Label>().Skip(1).First().Text = ShortPath(PickedFaceFolder) + " (직접 고름)";
+                y += 54;
                 Row(y, "FM27", st.GameRunning ? "켜져 있음" : "꺼져 있음", st.GameRunning ? "설치 중 끄라고 알려 드려요" : "✓ 바로 설치 가능", st.GameRunning ? Tone.Warn : Tone.Good);
                 y += 54;
                 Row(y, "빌드 도구", st.SdkCached ? ".NET SDK 준비됨" : "처음 한 번 약 300MB 받아요", st.SdkCached ? "✓ 준비됨" : "인터넷 속도에 따라 수 분", st.SdkCached ? Tone.Good : Tone.Info);
                 y += 54;
             }
-            L(_main, "로고·엠블럼은 들어 있지 않아요. 내 PC에 있는 로고 팩만 읽어요.", Pad, H - 58, ContentW - 140, Theme.F(8.5f), Theme.Text3);
+            L(_main, "로고·얼굴 사진은 들어 있지 않아요. 내 PC에 있는 그래픽 팩만 읽어요.", Pad, H - 58, ContentW - 140, Theme.F(8.5f), Theme.Text3);
             var next = B(_main, "다음", BtnKind.Primary, W - Side - Pad - 110, H - 66, 110, 38, () => ShowEdition());
             next.Enabled = ok;
             var logoPick = B(_main, "로고 팩 폴더 고르기", BtnKind.Link, Pad, H - 82, 160, 20, PickLogoFolder);
             logoPick.Font = Theme.F(8.5f);
             logoPick.Visible = ok;
+            var facePick = B(_main, "얼굴 팩 폴더 고르기", BtnKind.Link, Pad + 170, H - 82, 160, 20, PickFaceFolder);
+            facePick.Font = Theme.F(8.5f);
+            facePick.Visible = ok;
         }
 
         private static string ShortPath(string path)
@@ -314,6 +323,18 @@ namespace YagobiManager.UI
                 PickedLogoFolder = d.SelectedPath;
                 State.LogoFolder = d.SelectedPath;
                 State.LogoCount = Game.CountPictures(d.SelectedPath, 200000);
+                ShowCheck();
+            }
+        }
+
+        private void PickFaceFolder()
+        {
+            using (var d = new FolderBrowserDialog { Description = "선수 얼굴 팩 폴더(예: D:\\FM 그래픽\\faces)를 고르세요. 안쪽 폴더도 전부 읽어요.", ShowNewFolderButton = false })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                PickedFaceFolder = d.SelectedPath;
+                State.FaceFolder = d.SelectedPath;
+                State.FaceCount = Game.CountPictures(d.SelectedPath, 200000);
                 ShowCheck();
             }
         }
@@ -401,7 +422,7 @@ namespace YagobiManager.UI
             Job = new InstallJob(new InstallOptions
             {
                 Edition = Chosen, GameDir = State.GameDir, ReplaceOldLoader = ReplaceLoader, DesktopShortcut = DesktopShortcut,
-                Action = action, LogoFolder = PickedLogoFolder,
+                Action = action, LogoFolder = PickedLogoFolder, FaceFolder = PickedFaceFolder,
             });
             ShowProgress();
             // Paint the progress screen before the work starts, so the window is never blank while the

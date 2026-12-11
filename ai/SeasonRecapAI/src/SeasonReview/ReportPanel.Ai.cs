@@ -33,7 +33,7 @@ namespace SeasonReview
                 catch (Exception e)
                 {
                     Plugin.L.LogWarning("AI writing: " + e.Message);
-                    Try(() => button.text = Plugin.LoadStrings().Get("ai.panel.failed"));
+                    Try(() => button.text = ReportPanel.NoEmoji(Plugin.LoadStrings().Get("ai.panel.failed")));
                 }
             });
             if (_aiTask != null && _aiDocument == document) _aiButton = button;
@@ -62,7 +62,7 @@ namespace SeasonReview
                 string cache = AiEdition.CachePath(document);
                 int timeout = Plugin.AiTimeoutSeconds?.Value ?? 300;
                 _aiDocument = document;
-                button.text = strings.Format("ai.panel.running", ("engine", AiEdition.EngineLabel(engine)));
+                button.text = ReportPanel.NoEmoji(strings.Format("ai.panel.running", ("engine", AiEdition.EngineLabel(engine))));
                 Plugin.L.LogInfo($"AI writing: asking {engine} (up to {timeout} s).");
                 string gameDate = document.GameDateText;
                 bool final = document.Banner != null && document.Banner == strings.Get("banner.final");
@@ -78,13 +78,13 @@ namespace SeasonReview
                 try { AiEdition.SavePrompt(document, prompt); } catch (Exception) { }
                 bool copied = AiClipboard.Set(prompt);
                 _aiAwaitPaste = copied;
-                button.text = strings.Get(copied ? "ai.panel.copied" : "ai.panel.failed");
+                button.text = ReportPanel.NoEmoji(strings.Get(copied ? "ai.panel.copied" : "ai.panel.failed"));
                 return;
             }
             var result = AiEdition.Parse(AiClipboard.Get(), "manual");
             if (result == null)
             {
-                button.text = strings.Get("ai.panel.badpaste");
+                button.text = ReportPanel.NoEmoji(strings.Get("ai.panel.badpaste"));
                 return;
             }
             _aiAwaitPaste = false;
@@ -107,7 +107,7 @@ namespace SeasonReview
             if (task.IsFaulted || task.IsCanceled || task.Result == null)
             {
                 Plugin.L.LogWarning("AI writing failed: " + (task.Exception?.GetBaseException().Message ?? "no answer"));
-                if (_aiButton != null) Try(() => _aiButton.text = strings.Get("ai.panel.failed"));
+                if (_aiButton != null) Try(() => _aiButton.text = ReportPanel.NoEmoji(strings.Get("ai.panel.failed")));
                 return;
             }
             Plugin.L.LogInfo("AI writing: answer kept and shown.");
@@ -126,7 +126,7 @@ namespace SeasonReview
             var strings = Plugin.LoadStrings();
             int page = _pageIndex;
             Render(PanelModelBuilder.Build(document, strings), page);
-            if (_aiButton != null) Try(() => _aiButton.text = strings.Get("ai.panel.done") + (string.IsNullOrEmpty(document.AiWrittenAt) ? "" : " (" + document.AiWrittenAt + ")"));
+            if (_aiButton != null) Try(() => _aiButton.text = ReportPanel.NoEmoji(strings.Get("ai.panel.done") + (string.IsNullOrEmpty(document.AiWrittenAt) ? "" : " (" + document.AiWrittenAt + ")")));
         }
     }
 

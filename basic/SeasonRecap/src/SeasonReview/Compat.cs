@@ -48,6 +48,7 @@ namespace SeasonReview
             ("read", "게임 정보 읽기", false),
             ("match", "경기 중 실시간 읽기", false),
             ("pitch2d", "2D 경기 화면", false),
+            ("goalclip", "골 2D 다시 보기", false),   // gclip-v1
             ("highlight", "하이라이트 타이밍", false),
             ("subs", "야고비에서 교체", true),
             ("tweaks", "경기 중 전술 지시", true),

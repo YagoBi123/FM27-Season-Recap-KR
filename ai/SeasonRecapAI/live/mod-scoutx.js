@@ -46,6 +46,10 @@
   var NAT = { GK: ['GK'], LB: ['FB', 'W'], RB: ['FB', 'W'], CB: ['CB'], CDM: ['DM', 'CM'], CM: ['CM', 'DM', 'AM'], CAM: ['AM', 'CM'], LW: ['W', 'AM'], RW: ['W', 'AM'], ST: ['ST'] };
   var AB_FIX = { n_fbip: 'FB', n_wbip: 'WB', n_dmip: 'DM', n_cmip: 'CM', n_wmip: 'WM', n_amip: 'AM', n_wgip: 'W', n_cfip: 'CF', n_wg: 'W', n_twg: 'TW', n_wowg: 'WOW' };
   function ab(k) { return AB_FIX[k] || (Y.SC_ROLES[k] ? String(k).replace(/^n_/, '').toUpperCase() : ''); }
+  // sc-lab-pair-v1 (jacob 12-11: board showed FM24-looking CF/IF/SS/B2B while FM27 shows pairs): the lab's own FM27 abbreviations,
+  // in-possession / out-of-possession like FM's tactics screen (e.g. CHF/TAM)
+  function tab(k) { var T = Y.mods.tactic; return T && T.roleAb ? T.roleAb(k) : ab(k); }
+  function pairAb(s) { return s ? tab(s.ip) + (s.oop && s.oop !== s.ip ? '/' + tab(s.oop) : '') : ''; }
   function roleName(k) { var r = Y.SC_ROLES[k]; return r ? String(r[0]).replace(/\s*\((공격|수비) 시\)/, '') : k; }
   function fitRole(pl, rk) { var f = Y.scRoleFit ? Y.scRoleFit(pl, rk) : null; return f && f.cov >= 0.4 ? f.fit : null; }
   function labCur(d) { try { var s = Y.loadJson(Y.careerKey(d, 'tactic'), null), T = Y.mods.tactic; if (!(s && s.cur) && T && T.cur) s = { cur: T.cur(d) }; return s && s.cur && s.cur.roles ? s.cur : null; } catch (e) { return null; } }
@@ -59,7 +63,7 @@
     var cache = {};
     var api = {
       ip: function (k) { var s = (by[k] || [])[0]; return s ? s.ip : null; },
-      ab: function (k, i) { var s = (by[k] || [])[i || 0] || (by[k] || [])[0]; return s ? ab(s.ip) : ''; },
+      ab: function (k, i) { var s = (by[k] || [])[i || 0] || (by[k] || [])[0]; return pairAb(s); },
       fit: function (k, pl) {
         var s = (by[k] || [])[0]; if (!s || !pl) return null;
         var ck = k + '|' + pl.key; if (ck in cache) return cache[ck];
@@ -71,7 +75,7 @@
         return (cache[ck] = { f: Math.max(0, f - pen), fit: Math.max(0, f - pen), ip: a, oop: b, pen: pen });
       },
       banner: function () { return '<div class="sx-ban"><b>🧠 전술 연구실 역할로 점수</b><small>공 있을 때 ' + w + '% + 없을 때 ' + (100 - w) + '% · 자리 칩 = 내 전술 역할 줄임말</small><em>전술을 바꾸면 순위도 바뀌어요</em></div>'; },
-      head: function (k) { var s = (by[k] || [])[0]; if (!s) return '<span class="sx-roles"><small>이 자리는 내 전술에 없어요 · 기본 역할로 계산</small></span>'; return '<span class="sx-roles"><span class="ip" title="' + esc(roleName(s.ip)) + '">' + esc(ab(s.ip)) + ' ' + esc(roleName(s.ip)) + '</span><span title="' + esc(roleName(s.oop)) + '">' + esc(ab(s.oop)) + ' ' + esc(roleName(s.oop)) + '</span><small>공 있을 때 · 없을 때</small></span>'; }
+      head: function (k) { var s = (by[k] || [])[0]; if (!s) return '<span class="sx-roles"><small>이 자리는 내 전술에 없어요 · 기본 역할로 계산</small></span>'; return '<span class="sx-roles"><span class="ip" title="' + esc(roleName(s.ip)) + '">' + esc(tab(s.ip)) + ' ' + esc(roleName(s.ip)) + '</span><span title="' + esc(roleName(s.oop)) + '">' + esc(tab(s.oop)) + ' ' + esc(roleName(s.oop)) + '</span><small>' + esc(pairAb(s)) + ' = 공 있을 때 / 없을 때 (FM 전술 화면과 같은 표기)</small></span>'; }
     };
     LABC = { k: sig, v: api };
     return api;
@@ -97,7 +101,7 @@
       return '<div class="sx-mr"><b class="' + (d0 > 0 ? 'up' : '') + '">' + (a == null ? '?' : Y.scAttrT ? esc(Y.scAttrT(pl, k)) : a) + '</b><div class="l"><i style="width:' + (a == null ? 0 : a * 5) + '%;background:' + (d0 > 0 ? 'var(--uic5_14_2, #22c55e)' : 'var(--uic9_12_2, #3b82f6)') + '"></i></div><span title="' + esc(Y.attrKo(k)) + '">' + esc(Y.attrKo(k)) + '</span><div><i style="width:' + (b == null ? 0 : b * 5) + '%;background:' + (d0 < 0 ? 'var(--uic1_13_2, #ef4444)' : 'var(--uin22, #64748b)') + '"></i></div><b class="' + (d0 < 0 ? 'dn' : '') + '">' + (b == null ? '?' : b) + '</b></div>';
     }).join('');
     var cRaw = pl.raw || {}, ctr = pl.months != null ? (pl.months <= 6 ? '<b style="color:var(--uic3_16_1, #f0b23c)">' + Math.max(0, pl.months) + '개월 · 사전 계약</b>' : '<b>' + pl.months + '개월 남음</b>') : '<b>–</b>';
-    return '<div class="card sc-spot sx-spot" data-scp="' + esc(pl.key) + '"><h3>🔦 1순위 후보 vs 지금 주전<small>' + esc(Y.DK_KO[(sel || {}).k] || '') + (rk ? ' · ' + esc(ab(rk)) + ' ' + esc(roleName(rk)) + lab : '') + '</small></h3>'
+    return '<div class="card sc-spot sx-spot" data-scp="' + esc(pl.key) + '"><h3>🔦 1순위 후보 vs 지금 주전<small>' + esc(Y.DK_KO[(sel || {}).k] || '') + (rk ? ' · ' + esc(lab ? tab(rk) : ab(rk)) + ' ' + esc(roleName(rk)) + lab : '') + '</small></h3>'
       + '<div class="sx-top">' + Y.scFace(pl, 'face') + '<div class="nm"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><div class="vs"><span style="color:var(--uic3_16_1, #f0b23c)">' + (Y.scGrade ? Y.scGrade(ev.fit != null ? ev.fit : ev.total) : Math.round(ev.fit != null ? ev.fit : ev.total)) + (pl.attrR ? ' <small>추정</small>' : '') + '</span><i>vs</i><span class="b">' + (vsScore == null ? '–' : Y.scGrade ? Y.scGrade(vsScore) : vsScore) + '</span></div>'
       + (vs ? '<div class="nm r"><b>' + esc(vs.name) + '</b><small>' + (vs.age ? vs.age + '세 · ' : '') + '지금 주전</small></div>' + Y.scFace(vs, 'face') : '<div class="nm r"><b>주전 없음</b><small>이 자리</small></div>') + '</div>'
       + (pl.attrs ? bars : '<p class="empty">아직 능력치를 못 봤어요. 스카우트를 보내면 막대가 생겨요.</p>')

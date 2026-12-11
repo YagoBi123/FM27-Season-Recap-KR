@@ -33,7 +33,7 @@ namespace SeasonReview
                 button = MakeButton(Caption(), TabBg, () =>
                 {
                     entry.Value = !entry.Value;
-                    button.text = Caption();
+                    button.text = ReportPanel.NoEmoji(Caption());
                     after?.Invoke();
                 });
                 button.style.marginRight = new StyleLength(8f);
@@ -43,10 +43,41 @@ namespace SeasonReview
                 row.Add(button);
             }
 
+            // recap-info-v1 (screens-up ⑥): the 결산만 ⚙ row is the whole app for these players, so it also says which version this is
+            // and links what the full 야고비 has in its own menu: 이번에 바뀐 것, 자주 묻는 질문, 오류 신고, and the key that opens the panel.
+            string avail = UpdateNotice.Available;
+            var ver = Text(strings.Format("recap.set.ver", ("ver", Plugin.Version)) + "  " + (avail != null ? strings.Format("recap.set.newer", ("ver", avail)) : strings.Get("recap.set.latest"))
+                + "  ·  " + strings.Format("recap.set.key", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), 13f, avail != null ? AccentColor : TextColor);
+            ver.style.marginBottom = new StyleLength(6f);
+            Try(() => ver.style.width = new StyleLength(Length.Percent(100f)));
+            row.Add(ver);
+            void Link(string key, Func<string> url, Action after = null)
+            {
+                var b = MakeButton(strings.Get(key), TabBg, () =>
+                {
+                    try { string u = url(); if (!string.IsNullOrEmpty(u) && !UpdateInstaller.LaunchOutside(u, System.IO.Path.GetTempPath())) Application.OpenURL(u); after?.Invoke(); }
+                    catch (Exception e) { Plugin.L.LogWarning("Recap settings link " + key + ": " + e.Message); }
+                });
+                b.style.marginRight = new StyleLength(8f);
+                b.style.marginBottom = new StyleLength(4f);
+                b.style.fontSize = new StyleLength(13f);
+                if (!_rows) b.style.width = new StyleLength(240f);
+                row.Add(b);
+            }
+            Link("recap.set.notes", () => UpdateNotice.Page);
+            Link("recap.set.faq", () => "https://github.com/" + UpdateNotice.Repository + "/blob/main/FAQ.md");
+            Link("recap.set.bug", () =>
+            {
+                string file = Diagnostics.Bundle("");   // the same zip as 야고비's 🐞 button: logs + settings, no save files
+                if (file != null) TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""), "explorer");
+                return "https://github.com/" + UpdateNotice.Repository + "/issues/new/choose";
+            });
+
             Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
             Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
             Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
             Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
+            Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1
 
             // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
             // download page. Both start outside the game, so Steam does not count them as part of FM27.

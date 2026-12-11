@@ -168,6 +168,19 @@ namespace SeasonReview
 
             var facts = new Facts();
             AddFact(facts, "details.formation", lineup.Formation);
+            // rc-shape-v1: what the shape became with and without the ball (FM's count of minutes), e.g. 4-2-3-1 → 3-2-5 / 4-4-2
+            foreach (var (key, sh) in new[] { ("details.shapeip", _d.ShapeInPossession), ("details.shapeoop", _d.ShapeOutOfPossession) })
+                if (sh is { } v && !string.IsNullOrWhiteSpace(v.Shape))
+                    AddFact(facts, key, v.Share is double p ? _s.Format("details.shapeshare", ("shape", v.Shape), ("pct", N((int)p))) : v.Shape);
+            // tsc-v1: the 야고비 window's ranking of the saved tactics (by the name saved in FM), when it sent one for this season
+            if (TacticBook.Find(_d.Club, _d.Season) is { } tb)
+            {
+                string line = _s.Format("details.tacticbookline", ("name", tb.Name), ("games", N(tb.Games)), ("ppg", (tb.Ppg ?? 0).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+                if (tb.Score is int sc) line += " · " + _s.Format("details.tacticbookscore", ("score", N(sc)));
+                AddFact(facts, "details.tacticbook", line);
+                if (!string.IsNullOrWhiteSpace(tb.Best) && tb.Count > 1)
+                    AddFact(facts, "details.tacticbest", _s.Format("details.tacticbestline", ("name", tb.Best), ("count", N(tb.Count))));
+            }
             if (lineup.MatchesWithLineup > 0)
                 AddFact(facts, "lineup.formationusage", _s.Format("lineup.formationcount",
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
@@ -183,7 +196,7 @@ namespace SeasonReview
                         ordered.Select(p => p.IndexAcrossPitch).Distinct().Count() == ordered.Length;
                     pitch.Lines.Add(ordered.Select((p, i) => new PitchPlayer(p.Name, LineupRating(p),
                         sidesKnown ? 50 + p.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length,
-                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name))).ToArray());
+                        Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
                 // The caption names it; the panel keeps both pitches together in its left column.
@@ -222,6 +235,50 @@ namespace SeasonReview
 
         private ArtworkImage Portrait(string name, uint? id)
             => _d.Artwork?.Face(id ?? _d.PlayerId(name));
+
+        // coffer-v1 (6.2 💷 구단 금고, recap too): the balance at each month's end (FM's own balance graph) and how much it moved,
+        // the ordinary month (median, months without a transfer fee) and wages against income without transfer money.
+        private void AddMonthlyBalance(ReportSection section)
+        {
+            var start = _d.BalanceStartDate;
+            var pts = _d.BalanceHistory.Where(p => double.IsFinite(p.Value)).OrderBy(p => p.Date).ToList();
+            if (pts.Count < 2) return;
+            var months = pts.GroupBy(p => (p.Date.Year, p.Date.Month)).Select(g => (g.Key.Year, g.Key.Month, Value: g.Last().Value)).ToList();
+            double? prev = null; var rows = new List<(int Year, int Month, double Value, double Change)>();
+            foreach (var m in months)
+            {
+                bool inSeason = start == null || new DateTime(m.Year, m.Month, 1) >= new DateTime(start.Value.Year, start.Value.Month, 1);
+                double? basis = prev ?? (inSeason && _d.BalanceStart is double bs ? bs : (double?)null);
+                if (inSeason && basis is double b) rows.Add((m.Year, m.Month, m.Value, m.Value - b));
+                prev = m.Value;
+            }
+            if (rows.Count < 2) return;
+            section.Add(new Subheading { Text = _s.Get("finances.monthly.title") });
+            var table = NewTable(new[] { "chart.month", "finances.monthly.balance", "finances.monthly.change" }, false, true, true);
+            foreach (var r in rows.TakeLast(12))
+            {
+                table.Rows.Add(new[] { _s.Month(r.Month), Money(r.Value), PlusMinus(r.Change) });
+                table.Effects.Add(r.Change);
+            }
+            section.Add(table);
+            var deals = new HashSet<(int, int)>(_d.Arrivals.Concat(_d.Departures).Where(t => !t.Loan && t.Fee > 0 && t.Date.HasValue).Select(t => (t.Date.Value.Year, t.Date.Value.Month)));
+            var plain = rows.Where(r => !deals.Contains((r.Year, r.Month))).Select(r => r.Change).OrderBy(v => v).ToList();
+            if (plain.Count < 2) plain = rows.Select(r => r.Change).OrderBy(v => v).ToList();
+            double typical = plain.Count % 2 == 1 ? plain[plain.Count / 2] : (plain[plain.Count / 2 - 1] + plain[plain.Count / 2]) / 2;
+            string ratio = "";
+            if (_d.WeeklyWages is double w && w > 0 && _d.Income is double inc && start != null && (_d.Date ?? pts[pts.Count - 1].Date) is DateTime endDay)
+            {
+                double ordinary = _d.IncomeBreakdown.Count > 0
+                    ? _d.IncomeBreakdown.Where(r => r.Amount is double a && double.IsFinite(a) && a > 0 && !IsTransferMoney(r.Name)).Sum(r => r.Amount.Value)
+                    : inc;
+                double days = (endDay - start.Value).TotalDays;
+                if (ordinary > 0 && days >= 90) ratio = _s.Format("finances.monthly.ratio", ("pct", N((int)Math.Round(w * 52 / (ordinary / days * 365) * 100))));
+            }
+            section.Add(new Note { Text = _s.Format("finances.monthly.note", ("typical", PlusMinus(typical)), ("ratio", ratio)) });
+        }
+
+        private static bool IsTransferMoney(string name) =>
+            name != null && System.Text.RegularExpressions.Regex.IsMatch(name, "transfer|player sale|sell[- ]?on|loan fee|이적|선수 판매|셀온|임대료", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         private void AddFinancialDrivers(ReportSection section)
         {

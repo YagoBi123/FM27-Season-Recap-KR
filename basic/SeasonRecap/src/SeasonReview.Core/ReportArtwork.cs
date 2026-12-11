@@ -19,7 +19,7 @@ namespace SeasonReview
         public ArtworkCredit Credit { get; init; }
         public bool FeatherTrophyEdges { get; init; }
     }
-    internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack);
+    internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack, string FacePack = null);
 
     internal sealed class ReportArtwork
     {
@@ -185,7 +185,7 @@ namespace SeasonReview
             for (int pass = 0; pass < 3 && remaining.Count > 0; pass++)
             {
                 bool failed = false;
-                foreach (var entry in TrophyPack.LocateFaces(remaining, gameFolders, cancellation, unreadable))
+                foreach (var entry in TrophyPack.LocateFaces(remaining, gameFolders, cancellation, unreadable, locations?.FacePack))
                 {
                     if (ReadImage(entry.Value, warn) is { } image) artwork._faces[entry.Key] = image;
                     else { unreadable.Add(entry.Value); failed = true; }
@@ -345,6 +345,10 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(category) && category.All(c => char.IsLetterOrDigit(c)) && Load("badge-cat-" + category + ".png") is { } shared) return shared;
             return Load("badge-cat-league.png");
         }
+
+        private static readonly Lazy<ArtworkImage> CoverScene = new(() => { try { return Embedded("scene-home.jpg", null); } catch (Exception) { return null; } });
+        /// <summary>mg-art-v1: the dimmed stadium behind the cover (Magnific, Plus licence: background only; shrunk 1024px copy).</summary>
+        public static ArtworkImage Scene => CoverScene.Value;
 
         private static ArtworkImage Embedded(string name, ArtworkCredit credit)
         {

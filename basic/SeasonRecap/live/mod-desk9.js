@@ -25,8 +25,8 @@
     + '.d9c-hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.d9c-hd .tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.d9c-hd .tag.ok{border-color:var(--win);color:var(--win)}'
     + '@media (max-width:760px){.d9c-g{grid-template-columns:1fr}}'
     // 17 track
-    + '.d9t-l{display:grid;gap:6px;margin-top:10px;max-width:760px}.d9t-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px 64px;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font-size:13px}.d9t-r.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}'
-    + '.d9t-r b{font-size:13.5px}.d9t-r small{display:block;color:var(--muted);font-size:12px}.d9t-bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}.d9t-bar i{display:block;height:100%;background:var(--acc)}.d9t-n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}'
+    + '.d9t-l{display:grid;gap:6px;margin-top:10px;max-width:760px}.d9t-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 64px;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font-size:13px}.d9t-r.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}'
+    + '.d9t-r b{font-size:13.5px}.d9t-r small{display:block;color:var(--muted);font-size:12px}.d9t-bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}.d9t-bar i{display:block;height:100%;background:var(--acc)}.d9t-n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:64px}'
     // 18 duo
     + '.d9d-l{display:grid;gap:8px;margin-top:10px;max-width:880px}.d9d-r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}.d9d-min{font-size:22px;font-weight:900;color:color-mix(in srgb,var(--acc) 70%,var(--ink));font-variant-numeric:tabular-nums;text-align:center}'
     + '.d9d-pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}.d9d-p{display:inline-flex;align-items:center;gap:6px}.d9d-p small{display:block;font-size:11.5px;color:var(--muted)}.d9d-arw{font-weight:900;color:var(--muted)}.d9d-vs{font-size:12px;color:var(--muted)}'
@@ -316,7 +316,7 @@
     R.forEach(function (M) { var k = seaOf(M.date, d) + '|' + M.comp + '|' + M.opp; (grp[k] = grp[k] || { h: [], a: [], sea: seaOf(M.date, d), comp: M.comp, opp: M.opp })[M.h ? 'h' : 'a'].push(M); });
     // one home + one away in the same season · competition (a second meeting at one ground needs its round to pair it: left out)
     var P = Object.keys(grp).map(function (k) { return grp[k]; }).filter(function (g) { return g.h.length === 1 && g.a.length === 1; }).sort(function (a, b) { return String(b.a[0].date > b.h[0].date ? b.a[0].date : b.h[0].date).localeCompare(a.a[0].date > a.h[0].date ? a.a[0].date : a.h[0].date); });
-    if (!P.length) return '<div class="d9 d9a d9-aw"><h3>🧾 홈 · 원정 비교</h3><p class="d9-note">같은 시즌 · 같은 대회에서 한 상대와 홈 · 원정을 한 번씩 치르면 둘을 나란히 비교해요. 친선 경기는 빼요.</p></div>';
+    if (!P.length) return '';   // cut-v1 (12-11): no pair yet → no box (it only explained itself)
     var id = function (g) { return g.sea + '|' + g.comp + '|' + g.opp; }, G = P.filter(function (g) { return id(g) === AW.sel; })[0] || P[0];
     var h = G.h[0], a = G.a[0];
     var stat = function (M, k) { var x = M.h ? M.r.hStats : M.r.aStats; return x && x[k] != null && !isNaN(+x[k]) ? +x[k] : null; };
