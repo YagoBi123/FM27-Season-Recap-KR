@@ -8,7 +8,7 @@
     <Product>SeasonRecapAI</Product>
     <Company>SeasonRecapAI</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>6.0.0</Version>
+    <Version>6.0.8</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -30,7 +30,7 @@
   <ItemGroup>
     <Compile Include="../SeasonReview.Core/**/*.cs" Exclude="../SeasonReview.Core/bin/**;../SeasonReview.Core/obj/**" />
     <EmbeddedResource Include="../../lang/*.txt" LogicalName="SeasonReview.lang.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../live/*" LogicalName="SeasonReview.live.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../live/*" Exclude="../../live/v6-art-*" LogicalName="SeasonReview.live.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>

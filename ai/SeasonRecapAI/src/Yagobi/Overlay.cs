@@ -123,6 +123,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
+            if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
@@ -245,15 +246,23 @@ namespace Yagobi
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
         private string Kind { get { return _goalWin ? "goal" : _noteWin ? "note" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
-        private bool _noteWin, _noteHover; private double _noteOp = 0.86;   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
+        private bool _noteWin, _noteHover; private double _noteOp = 0.86; private double _goalOp = 1.0;   // gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): the GOAL pop-up's own 진하기, set by the page ('ov:gop:85')   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
+        // cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게"): the page learns whether this panel is really on screen,
+        // so the Yagobi window can leave out the 비서 line the panel already shows. Sent on change and again every few ticks (a reload forgets it).
+        private int _visEvery; private int _visSent = -1;
+        private async void VisPush()
+        {
+            int v = Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")"); } catch (Exception) { }
+        }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
             // CreateParams keeps WS_EX_LAYERED, so a window without a colour key turns fully see-through. Such windows stop at 0.99.
-            try { double op = _goalWin || _glass ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
+            try { double op = _goalWin ? _goalOp : _glass ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
             GlassSync();
         }
 
@@ -381,6 +390,7 @@ namespace Yagobi
                 if (sh != _shape) { _shape = sh.Length == 0 ? null : sh; UiOp.Note(Kind + " shape"); Round(); }
                 return;
             }
+            if (message.StartsWith("ov:gop:", StringComparison.Ordinal)) { if (_goalWin && int.TryParse(message.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int gop) && gop >= 50 && gop <= 100) { _goalOp = gop / 100.0; ApplyOpacity(); } return; }   // gw-op-v1
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
@@ -648,13 +658,16 @@ namespace Yagobi
         /// <summary>ov-area-v1: where the panels may sit: FM's client area (the game picture, no title bar) kept off the
         /// taskbar; fullscreen FM = its whole monitor; no FM window = the work area of the screen the game is on.</summary>
         // ov-area-v2: the reference for saved shares (FM's whole monitor) and where a saved / dragged panel may go
-        private static Rectangle MapArea() { return GameScreen().Bounds; }
-        private static Rectangle ClampArea()
+        // ov-win-v1 (#244): with FM in a window, saved / dragged spots are shares of FM's picture and stay inside it (they
+        // were shares of the whole monitor, so the fan chat sat at the monitor's edge outside FM's window). Full-screen FM
+        // or no FM: the whole monitor, exactly as before.
+        private static Rectangle MapArea()
         {
             var scr = GameScreen();
-            try { var fm = FmMain(); if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c)) { var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl); if (new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top).Contains(scr.Bounds)) return scr.Bounds; } } catch (Exception) { }
-            return scr.WorkingArea;
+            try { var fm = FmMain(); if (fm != IntPtr.Zero && !IsIconic(fm) && GetClientRect(fm, out RECT c)) { var tl = new Point(c.Left, c.Top); ClientToScreen(fm, ref tl); var cr = new Rectangle(tl.X, tl.Y, c.Right - c.Left, c.Bottom - c.Top); if (!cr.Contains(scr.Bounds) && cr.Width >= 320 && cr.Height >= 240) return cr; } } catch (Exception) { }
+            return scr.Bounds;
         }
+        private static Rectangle ClampArea() { return GameArea(); }   // full screen = monitor, window = FM's picture (off the taskbar), no FM = work area
         private static Rectangle GameArea()
         {
             var scr = GameScreen();

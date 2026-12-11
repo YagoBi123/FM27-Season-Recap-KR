@@ -10,7 +10,9 @@ namespace SeasonReview
     internal sealed class ReportDocument
     {
         public string Language, Title, Subtitle, Notice, Banner;
-        public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu;
+        public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
+        /// <summary>motta-ui-v1: the wide-screen page list and the past-reviews menu.</summary>
+        public string RailTitle, PastTitle;
         /// <summary>Browser hint for the arrow keys; also "all" for the achievement filter.</summary>
         public string KeysHint;
         public ReportArtwork Artwork;
@@ -24,6 +26,22 @@ namespace SeasonReview
         /// <summary>Big buttons on the cover to the most fun pages (season wrapped, MVP pack).</summary>
         public readonly List<CoverSpot> Spotlight = new();
         public readonly List<ReportSection> Sections = new();
+
+        /// <summary>recap-join-v1: the sections that are pages of their own, in order.</summary>
+        public List<ReportSection> Pages => Sections.Where(s => s.JoinedTo == null).ToList();
+
+        /// <summary>recap-join-v1: the sections shown on a page, the page's own first unless a joined one asks to go first.</summary>
+        public List<ReportSection> PageParts(ReportSection page)
+        {
+            var joined = Sections.Where(s => s.JoinedTo == page.Id).ToList();
+            var parts = joined.Where(s => s.JoinFirst).ToList();
+            parts.Add(page);
+            parts.AddRange(joined.Where(s => !s.JoinFirst));
+            return parts;
+        }
+
+        /// <summary>recap-join-v1: the page a section id is shown on (its own id when it is a page).</summary>
+        public string PageOf(string id) => Sections.FirstOrDefault(s => s.Id == id)?.JoinedTo ?? id;
         /// <summary>This career's own report folder below the reports folder (e.g. "careers/Name_1a2b3c4d"), or null when unknown.</summary>
         public string CareerFolder;
         /// <summary>Other seasons' reports for the season menu of the browser page: label and link relative to the page.</summary>
@@ -173,7 +191,9 @@ namespace SeasonReview
     /// </summary>
     internal sealed class FanFeed : Block
     {
-        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note;
+        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note, MoreLabel;
+        /// <summary>recap-tidy2-v1: posts shown before "N more posts" (the in-game panel shows only these).</summary>
+        public const int Shown = 6;
         public int Mood, MoodLevel;
         public readonly List<string> Trends = new();
         public readonly List<FanPost> Posts = new();
@@ -190,7 +210,7 @@ namespace SeasonReview
     }
 
     /// <summary>One match card: the sweetest win or the most painful defeat, with why it was picked.</summary>
-    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons);
+    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons, string Kind = null);   // motta-flow-v1: Kind "goals" = the goal-fest card
 
     internal sealed class BigMatches : Block
     {
@@ -398,6 +418,11 @@ namespace SeasonReview
         public string TabLabel, PagePosition;
         /// <summary>Tab group (highlights, story, matches, players, club); tabs of a group sit together.</summary>
         public int TabGroup;
+        /// <summary>recap-join-v1: id of the page this section is shown on (below or, with <see cref="JoinFirst"/>,
+        /// above that page's own content); null for a page of its own. Joined sections stay in
+        /// <see cref="ReportDocument.Sections"/> so everything that reads all blocks still finds them.</summary>
+        public string JoinedTo;
+        public bool JoinFirst;
         public readonly List<Block> Blocks = new();
 
         public ReportSection Add(Block block) { Blocks.Add(block); return this; }
@@ -487,6 +512,24 @@ namespace SeasonReview
         public readonly Dictionary<string, string> Notes = new();
         public string Caption(string competition) =>
             competition + " · " + (competition != null && Notes.TryGetValue(competition, out var note) ? note : WinnerLabel);
+        /// <summary>motta-cover-v1: competitions played this season but not won (yet), drawn as grey trophies on the cover.</summary>
+        public readonly List<(string Name, string Note)> Entered = new();
+        public string EnteredTitle;
+    }
+
+    /// <summary>motta-flow-v1: one game of the season flow (W/D/L chip). Auto = the season's big-match pick.</summary>
+    internal sealed record FlowGame(string Id, char Outcome, string Score, string Opponent, string Meta, bool Cup, bool Auto);
+
+    internal sealed record FlowMonth(string Month, string Summary, List<FlowGame> Games);
+
+    /// <summary>
+    /// motta-flow-v1 (jacob 12-11, from MOTTA's recap): every competitive game of the season as a W/D/L chip, month by month.
+    /// The browser lets the reader pick "my match of the season" (kept in the browser); the panel marks the auto picks.
+    /// </summary>
+    internal sealed class SeasonFlow : Block
+    {
+        public string Legend, PickTitle, PickHint, PickClear, StoreKey, CupMark;
+        public readonly List<FlowMonth> Months = new();
     }
 
     internal sealed class CompetitionCard : Block
@@ -504,7 +547,8 @@ namespace SeasonReview
         public readonly List<PitchPlayer[]> Lines = new();
     }
 
-    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null);
+    // recap-xi-v1: Goals/Assists draw the ⚽/👟 marks under the name (0 = none shown).
+    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null, int Goals = 0, int Assists = 0);
 
     /// <summary>
     /// The league season match by match: cumulative points, results and, where known, the

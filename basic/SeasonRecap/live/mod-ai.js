@@ -10,6 +10,10 @@
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
   var Q = [], ST = null, BUSY = null, RETRY = null, BUILD = {}, LABEL = {}, CTX = {}, ONDONE = {};
+  // ai-wait-v1 (6.1 pack ②): the last job sent per piece and why it failed, so its bar can offer the fix that fits
+  var SENT = {}, FAIL = {};
+  var FIX = { timeout: '⌛ 시간 초과로 못 썼어요', auth: '🔑 AI 로그인이 풀렸어요 · AI_연결_도우미.cmd로 다시 로그인해 주세요', limit: '🚦 AI 사용 한도에 걸렸어요 · 조금 뒤 다시 눌러 주세요', notfound: '🔍 AI 도구를 못 찾았어요 · 방금 설치했다면 게임을 껐다 켜지 않고 ↻ 다시를 눌러 보세요' };
+  function noteFail(s) { var k = s && s.askFailed, c = s && s.askErrorCode; if (!k || !/^piece:/.test(k) || !FIX[c]) return; var id = k.slice(6); FAIL[id] = { c: c, j: SENT[id] || null }; }
 
   // ── store ──
   function skey(d) { return Y.careerKey(d, 'aipc'); }
@@ -75,14 +79,14 @@
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
     while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
     if (!Q.length) return;
-    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; // v5.18.0: a status poll that lands before the server took the request must not count as done
-    fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text }) })
+    var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
+    fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j.wait ? { kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait } : { kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })
       .then(function (s) {
         INFLIGHT = false;
         if (!s) throw new Error('no answer');
         if (s.asking === 'piece:' + j.id) { if (Q[0] === j) Q.shift(); }
-        else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; failed('AI 요청 실패', s.askError); }
+        else if (!s.asking && s.askError) { if (Q[0] === j) Q.shift(); BUSY = null; noteFail(s); failed('AI 요청 실패', s.askError); }
         else { BUSY = null; RETRY = setTimeout(pump, 6000); } // busy with something else: try again soon
         Y.aiFeed(s);
       })
@@ -101,7 +105,7 @@
       if (kept) refreshBlocks(d, id);
       if (kept && ONDONE[family(id)]) { }
       else if (kept) { Y.toast('🤖', ((CTX[id] && CTX[id].what) || LABEL[family(id)] || 'AI 글') + ' 도착', DONE[family(id)] || '화면에서 확인해 보세요.'); try { Y.playTone('up'); } catch (e) { } try { Y.rerender(); } catch (e) { } }
-      else if (s.askError) failed('AI가 쓰지 못했어요', s.askError);
+      else if (s.askError) { noteFail(s); failed('AI가 쓰지 못했어요', s.askError); }
     } else if (was && !s.asking && /^piece:/.test(was)) { try { Y.rerender(); } catch (e) { } }
     var studio = Y.mods.clubstudio;
     if (studio) studio.status(d, s);
@@ -119,6 +123,11 @@
   }
   function barInner(d, id, opt, p, qi, w) {
     var what = opt.what || LABEL[family(id)] || 'AI 글';
+    var f = !w && qi < 0 ? FAIL[id] : null;
+    if (f) {   // ai-wait-v1: the reason in words, and for a time-out one button that waits longer this once
+      var fb = f.c === 'timeout' && f.j ? '<button type="button" class="aip-go" data-aipwait="' + esc(id) + '" title="이번 한 번만 10분까지 기다려요. 설정은 그대로예요.">⏱ 더 기다리며 다시</button>' : '';
+      return '<span class="ai-badge sm">AI</span><span class="aip-st wait">' + esc(FIX[f.c]) + '</span>' + (fb || '<button type="button" class="aip-go again" data-aipgo="' + esc(id) + '">↻ 다시</button>');
+    }
     var state = w ? '<span class="aip-st run">✍️ AI가 쓰는 중… ' + ((ST && ST.askSeconds) || 0) + '초 <span class="ai-dots"><i></i><i></i><i></i></span></span>'
       : qi >= 0 ? '<span class="aip-st wait">⏳ 순서 기다리는 중' + (qi > 0 ? ' (앞에 ' + qi + '개)' : '') + '</span>'
       : p ? '<span class="aip-st ok" title="' + esc('내 PC의 AI가 쓴 글' + (p.en ? ' · ' + p.en : '') + (p.at ? ' · 게임 날짜 ' + Y.ymd(p.at) : '')) + '">' + esc(what) + (p.at ? ' <small>' + esc(Y.ymd(p.at)) + '</small>' : '') + '</span>'
@@ -137,7 +146,10 @@
     }
   }
   document.addEventListener('click', function (e) {
+    var wb = e.target.closest && e.target.closest('[data-aipwait]');
+    if (wb) { e.preventDefault(); e.stopPropagation(); var wid = wb.getAttribute('data-aipwait'), fj = FAIL[wid] && FAIL[wid].j; delete FAIL[wid]; if (fj && queuedAt(wid) < 0 && !writing(wid)) { Q.unshift({ id: fj.id, eligible: null, task: fj.task, text: fj.text, label: fj.label, wait: 600 }); } paint(); pump(); return; }
     var b = e.target.closest && e.target.closest('[data-aipgo]'); if (!b) return;
+    if (FAIL[b.getAttribute('data-aipgo')]) delete FAIL[b.getAttribute('data-aipgo')];
     e.preventDefault(); e.stopPropagation();
     var d = Y.state.data; if (!d) return;
     want(d, b.getAttribute('data-aipgo'));
@@ -190,7 +202,10 @@
     var id = base + '.' + a + '-' + b, s = store(d);
     if (s[id] || (ST && ST.answers && ST.answers['piece:' + id])) return id;
     var o = s[base], r = o && String(o.raw || '');
-    return r && (r.indexOf(a + '-' + b) >= 0 || r.indexOf(b + '-' + a) >= 0) ? base : id;
+    // sc-first-v1 (PC 6.0.8 O11: the 만평 caption said '1대 2' after a replay that ended 0-1, because a reader's letter happened to say '0-1'):
+    //   an old piece without the score in its key is taken only when the FIRST score it writes is this game's score
+    var m1 = r ? /(\d{1,2})\s*(?:-|–|:|대)\s*(\d{1,2})/.exec(r) : null;
+    return m1 && ((+m1[1] === +a && +m1[2] === +b) || (+m1[1] === +b && +m1[2] === +a)) ? base : id;
   }
   function paperId(d) { var g = lastGame(d); return g ? scId(d, 'paper.' + g.date + '.' + String(g.opp || '').replace(/[^\w가-힣]/g, '').slice(0, 12), g.gf, g.ga) : 'paper.' + String(d.gameDate || '').slice(0, 10); }
   function paperOf(d) { var p = get(d, paperId(d)); return p && p.o ? p : null; }
@@ -664,6 +679,7 @@
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
+    paperPiece: function (d) { var p = paperOf(d), c = p && p.o && p.o.column; if (!c || !(c.lead || arr(c.paragraphs).length)) return null; return { title: str(c.title), text: [str(c.lead)].concat(arr(c.paragraphs).map(str)).filter(Boolean).join('\n\n'), about: (lastGame(d) || {}).opp || '', piece: 1 }; },   // ai-paper-v2
     paperBar: paperBar, paperCol: paperCol, paperStudio: paperStudio, paperRumors: paperRumors, paperRateLines: paperRateLines, paperLetters: paperLetters,
   };
 })();

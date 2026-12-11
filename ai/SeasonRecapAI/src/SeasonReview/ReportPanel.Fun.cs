@@ -19,7 +19,7 @@ namespace SeasonReview
         private static float TextScale => TextScaleStep() / 100f * s_sizeBoost;
 
         /// <summary>Big buttons on the cover to the season wrapped and the MVP pack tabs.</summary>
-        private VisualElement SpotlightButtons(ReportDocument document)
+        private VisualElement SpotlightButtons(ReportDocument document, bool compact = false)
         {
             var row = new VisualElement();
             row.style.flexShrink = new StyleFloat(0f);
@@ -34,21 +34,25 @@ namespace SeasonReview
                 var ink = pack ? Color.white : new Color(0.10f, 0.07f, 0.02f, 1f);
                 var button = MakeButton("", back, () =>
                 {
-                    int at = _model?.Tabs.FindIndex(tab => tab.Id == target) ?? -1;
+                    int at = _model?.Tabs.FindIndex(tab => tab.Shows(target)) ?? -1;
                     if (at >= 0) SelectTab(at);
                 });
-                button.style.minWidth = new StyleLength(300f);
-                button.style.marginRight = new StyleLength(10f);
+                button.style.minWidth = new StyleLength(compact ? 0f : 300f);
+                button.style.marginRight = new StyleLength(compact ? 8f : 10f);
                 button.style.marginBottom = new StyleLength(6f);
                 button.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
-                Pad(button, 16f, 10f);
-                Round(button, 12f);
-                var title = Text(PanelText.Bold(spot.Title + "  →"), 17f, ink, rich: true, wrap: false);
+                // motta-ui-v1: compact = one small pill each (title only), so the cover's numbers lead.
+                Pad(button, compact ? 12f : 16f, compact ? 5f : 10f);
+                Round(button, compact ? 14f : 12f);
+                var title = Text(PanelText.Bold(spot.Title + "  →"), compact ? 13.5f : 17f, ink, rich: true, wrap: false);
                 title.pickingMode = PickingMode.Ignore;
                 button.Add(title);
-                var sub = Text(spot.Sub, 12.5f, new Color(ink.r, ink.g, ink.b, 0.8f), wrap: false);
-                sub.pickingMode = PickingMode.Ignore;
-                button.Add(sub);
+                if (!compact)
+                {
+                    var sub = Text(spot.Sub, 12.5f, new Color(ink.r, ink.g, ink.b, 0.8f), wrap: false);
+                    sub.pickingMode = PickingMode.Ignore;
+                    button.Add(sub);
+                }
                 row.Add(button);
             }
             return row;
@@ -400,7 +404,7 @@ namespace SeasonReview
                         views[v].style.display = new StyleEnum<DisplayStyle>(v == pick ? DisplayStyle.Flex : DisplayStyle.None);
                     for (int v = 0; v < buttons.Count; v++)
                         buttons[v].style.backgroundColor = new StyleColor(v == pick ? AccentColor : TabBg);
-                    title.text = PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation;
+                    title.text = ReportPanel.NoEmoji(PanelText.Bold(squad.TotsTitle) + "  " + shapes[pick].Formation);
                 }
                 if (shapes.Count > 1 && _rows)
                 {

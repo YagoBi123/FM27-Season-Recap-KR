@@ -74,7 +74,7 @@
     // board · fans
     // brief-board-v1 (idle QA 10:40 '…기뻐하고 있습니다.에서 바뀜'): the board's sentence without its full stop, the old one quoted.
     var bq = function (t) { return String(t || '').trim().replace(/[.。]+$/, ''); };
-    if (a.board && b.board && a.board !== b.board) out.push({ pr: 82, ic: '🏛️', h: '보드 평가 <b>' + esc(bq(b.board)) + '</b>', s: '이전: ‘' + esc(bq(a.board)) + '’', go: 'now' });
+    if (a.board && b.board && a.board !== b.board && (!Y.boardGist || Y.boardGist(a.board) !== Y.boardGist(b.board))) out.push({ pr: 82, ic: '🏛️', h: '보드 평가 <b>' + esc(Y.boardGist ? Y.boardGist(b.board) : bq(b.board)) + '</b>', s: '이전: ‘' + esc(Y.boardGist ? Y.boardGist(a.board) : bq(a.board)) + '’', go: 'now' });   // bd-short-v1: the gist, and only when it changed
     if (a.mood && b.mood && Math.abs(b.mood - a.mood) >= 8) out.push({ pr: 50, ic: b.mood > a.mood ? '📣' : '😤', h: '팬 분위기 ' + (b.mood > a.mood ? '<b class="up">▲' : '<b class="dn">▼') + Math.abs(b.mood - a.mood) + '</b>', s: esc((d.fans || {}).label || ''), go: 'fans' });
     // contracts
     var newExp = b.exp.filter(function (n) { return a.exp.indexOf(n) < 0; });

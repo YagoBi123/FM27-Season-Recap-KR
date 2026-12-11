@@ -23,10 +23,17 @@ namespace SeasonReview.Tests
             var doc = Document(strings);
             var model = PanelModelBuilder.Build(doc, strings);
 
-            Assert.Equal(doc.Sections.Select(s => s.Id), model.Tabs.Select(t => t.Id));
-            Assert.Equal(new[] { "summary", "wrapped", "league", "timeline", "players", "awards", "injuries", "lineup", "fut", "transfers", "finances", "board", "fans", "story", "career", "achievements", "outlook" }, model.Tabs.Select(t => t.Id));
-            Assert.Equal(new[] { "Summary", "Achievements", "League", "Timeline", "Lineup", "Transfers", "Finances", "Awards", "Players", "Injuries", "Board", "Next season" }, model.Tabs.Select(t => t.Label));
-            Assert.Equal(Enumerable.Range(1, 17).Select(i => $"{i} / 17"), model.Tabs.Select(tab => tab.PagePosition));
+            // recap-join-v1: thin sections ride on the page they belong with; every section is still shown once.
+            Assert.Equal(doc.Pages.Select(s => s.Id), model.Tabs.Select(t => t.Id));
+            Assert.Equal(new[] { "summary", "league", "lab", "players", "awards", "fut", "transfers", "story", "fans", "career", "achievements", "outlook" }, model.Tabs.Select(t => t.Id));
+            Assert.Equal(doc.Sections.Select(s => s.Id).OrderBy(id => id), model.Tabs.SelectMany(t => t.Parts.Select(p => p.Id)).OrderBy(id => id));
+            Assert.Equal(new[] { "lineup", "players", "injuries" }, model.Tabs.Single(t => t.Id == "players").Parts.Select(p => p.Id));
+            Assert.Equal(new[] { "transfers", "finances" }, model.Tabs.Single(t => t.Id == "transfers").Parts.Select(p => p.Id));
+            Assert.Equal(new[] { "fans", "board" }, model.Tabs.Single(t => t.Id == "fans").Parts.Select(p => p.Id));
+            Assert.Equal(new[] { "wrapped", "story" }, model.Tabs.Single(t => t.Id == "story").Parts.Select(p => p.Id));   // recap-tidy2-v1
+            Assert.Equal(new[] { "league", "timeline" }, model.Tabs.Single(t => t.Id == "league").Parts.Select(p => p.Id));
+            Assert.Equal(Enumerable.Range(1, 12).Select(i => $"{i} / 12 · {model.Tabs[i - 1].Label}"), model.Tabs.Select(tab => tab.PagePosition));   // motta-ui-v1: page name beside the number
+            Assert.StartsWith("4 / 12 · ", doc.Sections.Single(s => s.Id == "injuries").PagePosition);
             string html = HtmlRenderer.Render(doc);
             for (int index = 0; index < model.Tabs.Count; index++)
             {
@@ -39,7 +46,11 @@ namespace SeasonReview.Tests
                     Assert.Contains($"<a href=\"#{model.Tabs[index - 1].Id}\" class=\"previous\">", page);
                 else Assert.DoesNotContain("class=\"previous\"", page);
             }
-            Assert.Equal(doc.Sections.Select(s => s.Title), model.Tabs.Select(t => t.Title));
+            // A joined section is drawn inside its page and its old link still opens that page.
+            Assert.DoesNotContain("<section class=\"page page-finances\"", html);
+            Assert.Contains("class=\"joined joined-finances\"", html);
+            Assert.Contains("<span class=\"route\" id=\"finances\">", html);
+            Assert.Equal(doc.Pages.Select(s => s.Title), model.Tabs.Select(t => t.Title));
             Assert.All(model.Tabs, t => Assert.NotEmpty(t.Rows));
             Assert.Null(model.Message);
         }
@@ -210,10 +221,38 @@ namespace SeasonReview.Tests
             raw.Lists.Remove(SeasonSpec.Players);
             var strings = TestData.English();
             var doc = ReportBuilder.Build(SeasonDataBuilder.Build(raw, _ => { }), strings, TestData.Money, "test");
-            var players = PanelModelBuilder.Build(doc, strings).Tabs.Single(t => t.Id == "players");
+            var players = PanelModelBuilder.Build(doc, strings).Section("players");
             var row = Assert.Single(players.Rows);
             Assert.Equal(PanelRowKind.Note, row.Kind);
-            Assert.Equal("Data unavailable.", row.Text);
+            Assert.Equal(strings.Get("common.unavailable.players"), row.Text);   // na-why-v1
+        }
+
+        [Fact]
+        public void PageWithOnlyUnreadNotesWaitsOnTheCover()   // recap-skip-v1
+        {
+            ReportSection Page(string id, params Block[] blocks)
+            {
+                var section = new ReportSection { Id = id, Title = id, TabGroup = id == "summary" ? 0 : 3 };
+                section.Blocks.AddRange(blocks);
+                return section;
+            }
+            var doc = new ReportDocument();
+            doc.Sections.Add(Page("summary", new Paragraph { Text = "cover" }));
+            doc.Sections.Add(Page("transfers", new Note { Text = "transfers fill in the summer" }));
+            doc.Sections.Add(Page("finances", new Note { Text = "finances later" }));
+            doc.Sections.Add(Page("story", new Paragraph { Text = "story" }));
+            ReportBuilder.JoinPages(doc);
+            Assert.Equal(new[] { "summary", "story" }, doc.Pages.Select(p => p.Id));
+            Assert.Equal(new[] { "summary", "transfers", "finances" }, doc.PageParts(doc.Pages[0]).Select(p => p.Id));
+            Assert.Equal("summary", doc.PageOf("finances"));
+
+            // A page that has something of its own keeps its unread part.
+            doc = new ReportDocument();
+            doc.Sections.Add(Page("summary", new Paragraph { Text = "cover" }));
+            doc.Sections.Add(Page("transfers", new Note { Text = "transfers fill in the summer" }));
+            doc.Sections.Add(Page("finances", new Facts()));
+            ReportBuilder.JoinPages(doc);
+            Assert.Equal(new[] { "summary", "transfers" }, doc.Pages.Select(p => p.Id));
         }
 
         [Theory]

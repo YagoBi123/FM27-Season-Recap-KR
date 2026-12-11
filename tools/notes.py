@@ -189,6 +189,8 @@ def download_md(v, repo=''):
             '> 아래 **Assets**에서 `Yagobi-Setup-v%s.exe`를 받아 실행하면 끝이에요. 이미 쓰고 있다면 받을 필요 없이 야고비 위쪽 **업데이트** 버튼을 누르세요.' % v,
             '>',
             '> 나머지는 받지 않아도 돼요: `Yagobi-Setup.exe`는 번호만 뺀 같은 파일(항상 최신 링크용)%s, zip 2개(`…-AI-v%s.zip` · `…-Basic-v%s.zip`)는 야고비 안 업데이트가 쓰는 파일이고, Source code는 개발용이에요.' % (' · ' + fixed if fixed else '', v, v),
+            '>',
+            '> 🎯 **게임 안 시즌 결산만** 쓰려면 `Yagobi-Setup-v%s.exe`에서 \'게임 안 시즌 결산만\'을 고르거나, `…-RecapOnly-v%s.zip`(작은 결산만 설치 파일)을 풀고 `Install_FM27.cmd`를 실행하세요. 결산만 설치의 자동 업데이트도 이 zip을 써요.' % (v, v),
             '']
 
 
@@ -356,6 +358,23 @@ def sort_items_pairs(fr):
     return sorted(fr, key=lambda px: ORDER.index(px[1]['type']))
 
 
+def faq_latest(v):
+    """faq-latest-v1 (screens-up ④): 도움말 said '최신 v6.0.0' on 6.0.5 because docs/faq/faq.json latest was kept by hand.
+    A cut now writes the new version there and rebuilds mod-help.js + FAQ.md."""
+    fp = os.path.join(ROOT, 'docs', 'faq', 'faq.json')
+    if not os.path.exists(fp):
+        return
+    with open(fp, encoding='utf-8') as f:
+        txt = f.read()
+    new = re.sub(r'"latest"\s*:\s*"[^"]*"', '"latest": "%s"' % v, txt, count=1)
+    if new != txt:
+        with open(fp, 'w', encoding='utf-8') as f:
+            f.write(new)
+    import subprocess, sys
+    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'faq.py')], check=False)
+    print('✅ FAQ 최신 버전 ← v%s' % v)
+
+
 def cmd_cut(a):
     v = a.version.lstrip('v')
     if not re.match(r'^\d+\.\d+\.\d+$', v):
@@ -392,6 +411,7 @@ def cmd_cut(a):
         bump(v)
     build(doc)
     write_release(doc, v)
+    faq_latest(v)
     print('\n다음: 이 변경을 커밋 → main 으로 PR. 머지되면 release.yml 이 pre-release 를 만들고, latest.txt 로 Latest.')
 
 

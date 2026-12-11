@@ -67,6 +67,7 @@ namespace SeasonReview
                 TrendTitle = _s.Get("fans.trend"),
                 FeedTitle = _s.Get("fans.feed"),
                 HotLabel = _s.Get("fans.hot"),
+                MoreLabel = _s.Get("fans.more"),
                 Note = _s.Get("fans.note"),
             };
             try { feed.Trends.AddRange(SeasonKeywords().Take(6)); } catch (Exception) { }

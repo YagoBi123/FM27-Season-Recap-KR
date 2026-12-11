@@ -1,0 +1,225 @@
+/* 야고비 6.2 · 🎞 골 2D 다시 보기 (mod-goalclip.js, gclip-v1; 6.2 확장팩 ①, jacob 12-11 "골 2D까지 4개 다")
+ * FM 2D 경기 화면이 보여 준 골 직전 약 12초(선수 · 공 자리, 0.25초마다)를 DLL(GoalClip)이 잘라 두면, 이 모듈이 받아서 보관하고 다시 보여 준다.
+ *   경기 중: 8초마다 /api/pitch/clips?on=1&since=N (작은 JSON · 새 골이 있을 때만 커짐). 설정이 꺼져 있으면 on=0 한 번 보내고 끝.
+ *   보관: IndexedDB 'yagobi-gclip' (경기마다 · 최근 150골 + ⭐ 보관한 골). 이 브라우저(야고비 앱) 안에만.
+ *   보기: 매치센터 › 일정 · 리포트의 경기 리포트에 '🎞 골 2D 다시 보기' 줄 → ▶ 버튼 → 2D 화면 (0.5 · 1 · 1.5배, 공 꼬리, ⭐ 보관, 🎬 영상 저장).
+ * 2D 화면은 FM이 실제로 2D 경기 장면을 재생할 때만 기록된다(하이라이트로 안 보여 준 골은 없음). 경기 중 그림은 그리지 않는다:
+ * 다시 보기 창은 사람이 눌렀을 때만 열린다. 읽기 · 안내만 (FM에 아무것도 보내지 않음, 2D 기록 켜기/끄기만).
+ * 저장 값: localStorage yagobi.gclip.idx ({경기 키: 골 수} — 리포트가 DB를 안 열고도 줄을 그릴지 안다), IndexedDB yagobi-gclip.
+ */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y || !Y.mods || Y.mods.goalclip) return;
+  var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var cn = function (n) { try { return Y.cleanName ? Y.cleanName(n || '') : String(n || '').trim(); } catch (e) { return String(n || ''); } };
+  var ln = function (n) { try { return Y.lastName ? Y.lastName(cn(n)) : cn(n).split(' ').pop(); } catch (e) { return cn(n); } };
+  var day = function (s) { return String(s || '').slice(0, 10); };
+  var KEEP = 150, POLL = 8000, IDX = 'yagobi.gclip.idx';
+  function on() { try { return localStorage.getItem('yagobi.pop.gclip') !== 'off'; } catch (e) { return true; } }
+  function mkey(home, away, date) { return day(date) + '|' + cn(home) + '|' + cn(away); }
+  function idx() { try { return JSON.parse(localStorage.getItem(IDX) || '{}') || {}; } catch (e) { return {}; } }
+  function idxSet(o) { try { localStorage.setItem(IDX, JSON.stringify(o)); } catch (e) { } }
+
+  // ── IndexedDB ────────────────────────────────────────────────
+  var dbP = null;
+  function db() {
+    if (dbP) return dbP;
+    dbP = new Promise(function (ok, no) {
+      if (!window.indexedDB) { no('no idb'); return; }
+      var rq = indexedDB.open('yagobi-gclip', 1);
+      rq.onupgradeneeded = function () { var s = rq.result.createObjectStore('clips', { keyPath: 'uid' }); s.createIndex('mk', 'mk'); s.createIndex('at', 'at'); };
+      rq.onsuccess = function () { ok(rq.result); }; rq.onerror = function () { no(rq.error); };
+    });
+    dbP.catch(function () { dbP = null; });
+    return dbP;
+  }
+  function tx(mode, fn) { return db().then(function (b) { return new Promise(function (ok, no) { var t = b.transaction('clips', mode), s = t.objectStore('clips'), out = fn(s); t.oncomplete = function () { ok(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { no(t.error); }; }); }); }
+  function byMatch(mk) { return tx('readonly', function (s) { return s.index('mk').getAll(mk); }); }
+  function put(c) { return tx('readwrite', function (s) { s.put(c); }); }
+  function prune() {
+    return tx('readwrite', function (s) {
+      var rq = s.index('at').openCursor(null, 'prev'), n = 0;
+      rq.onsuccess = function () { var cur = rq.result; if (!cur) return; var v = cur.value; if (!v.pin && ++n > KEEP) { cur.delete(); var I = idx(); if (I[v.mk]) { I[v.mk]--; if (I[v.mk] <= 0) delete I[v.mk]; idxSet(I); } } cur.continue(); };
+    });
+  }
+
+  // ── following our live match ─────────────────────────────────
+  var F = { since: 0, at: 0, busy: false, offSent: false, m: null, tail: 0 };
+  function tick(d) {
+    var lm = d && d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
+    if (!on()) { if (!F.offSent && live) { F.offSent = true; fetch('/api/pitch/clips?on=0').catch(function () { }); } return; }
+    F.offSent = false;
+    if (live) { F.m = { home: lm.home, away: lm.away, date: lm.date, mine: lm.mineHome != null ? !!lm.mineHome : cn(lm.home) === cn(d.club), club: d.club }; F.tail = 3; }
+    else if (!F.tail) return;   // after the final whistle: three more reads (the last goal can be cut a little later)
+    var now = Date.now(); if (F.busy || now - F.at < POLL) return; F.at = now; F.busy = true;
+    if (!live) F.tail--;
+    fetch('/api/pitch/clips?on=1&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      F.busy = false; if (!j) return;
+      if (j.max != null && j.max < F.since) { F.since = 0; F.at = 0; return; }   // FM started again: ids count from 1
+      (j.clips || []).forEach(function (c) { if (c.id > F.since) F.since = c.id; keep(d, c); });
+    }).catch(function () { F.busy = false; });
+  }
+  function keep(d, c) {
+    var p = String(c.m || '').split('|'), M = F.m || {}, home = p[0] || M.home, away = p[1] || M.away, date = p.slice(2).join('|') || M.date;
+    var mk = mkey(home, away, date), uid = mk + '|' + c.min + '|' + c.hs + '-' + c.as + '|' + c.side;
+    var mine = M.mine != null ? M.mine : cn(home) === cn(d.club);
+    var rec = { uid: uid, mk: mk, ck: (function () { try { return Y.careerKey(d, ''); } catch (e) { return ''; } })(), at: Date.now(), pin: false, home: cn(home), away: cn(away), date: day(date), mine: mine, side: c.side, min: c.min, hs: c.hs, as: c['as'], clip: c };
+    byMatch(mk).then(function (L) {
+      if ((L || []).some(function (x) { return x.uid === uid; })) return;
+      return put(rec).then(function () { var I = idx(); I[mk] = (I[mk] || 0) + 1; idxSet(I); return prune(); });
+    }).catch(function () { });
+  }
+
+  // ── the report's line ───────────────────────────────────────
+  function rKey(r) { return mkey(r.home, r.away, r.date); }
+  function strip(d, r) {
+    var mk = rKey(r), n = idx()[mk]; if (!n) return '';
+    addCss(); setTimeout(function () { fill(d, r, mk); }, 0);
+    return '<div class="gc-strip" data-gcmk="' + esc(mk) + '"><b>🎞 골 2D 다시 보기</b><span class="gc-list"><small>골 ' + n + '개 불러오는 중…</small></span></div>';
+  }
+  function minN(s) { var m = String(s || '').match(/(\d+)(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? +m[2] / 100 : 0) : null; }
+  function who(r, c) {
+    var mm = minN(c.min), home = c.side === 'h', best = null;
+    (r && r.ev || []).forEach(function (e) { if (!e || (e.k !== 'goal' && e.k !== 'og') || !!e.home !== home || mm == null) return; var dt = Math.abs((+e.t || 0) - Math.floor(mm)); if (dt <= 3 && (!best || dt < best.dt)) best = { dt: dt, who: e.who, og: e.k === 'og' }; });
+    return best && best.who ? ln(best.who) + (best.og ? ' (자책)' : '') : '';
+  }
+  function sortClips(L) { return (L || []).slice().sort(function (a, b) { return (minN(a.min) || 0) - (minN(b.min) || 0); }); }
+  function fill(d, r, mk) {
+    byMatch(mk).then(function (L) {
+      var el = document.querySelector('.gc-strip[data-gcmk="' + (window.CSS && CSS.escape ? CSS.escape(mk) : mk) + '"] .gc-list'); if (!el) return;
+      L = sortClips(L); if (!L.length) { el.innerHTML = '<small>이 경기 골 장면이 아직 없어요.</small>'; return; }
+      el.innerHTML = L.map(function (x) {
+        var ours = x.mine === (x.side === 'h'), w = who(r, x);
+        return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
+      }).join('');
+      S.r = r;
+    }).catch(function () { });
+  }
+
+  // ── the player ───────────────────────────────────────────────
+  var S = { r: null, raf: 0, el: null };
+  var D36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+  function q(s, i) { return ((D36.indexOf(s.charAt(i)) * 36 + D36.indexOf(s.charAt(i + 1))) - 100) / 1000; }
+  function decode(c) {
+    var F2 = (c.f || []).map(function (f) {
+      var s = String(f[1] || ''), o = { t: +f[0] || 0, bx: q(s, 0), by: q(s, 2), p: [] };
+      for (var i = 4; i + 7 <= s.length; i += 7) o.p.push({ k: D36.indexOf(s.charAt(i)), n: D36.indexOf(s.charAt(i + 1)) * 36 + D36.indexOf(s.charAt(i + 2)), x: q(s, i + 3), y: q(s, i + 5) });
+      return o;
+    });
+    var pal = (c.pal || []).map(function (h) { h = String(h || ''); return { bg: '#' + (h.slice(0, 6) || '888888'), fg: '#' + (h.slice(6, 12) || 'ffffff') }; });
+    return { fr: F2, pal: pal };
+  }
+  // Which kit scored: the two kits with most players are the teams; the one standing deeper towards the goal the ball ends in defended it.
+  function teams(C) {
+    var f0 = C.fr[0], fl = C.fr[C.fr.length - 1]; if (!f0) return null;
+    var cnt = {}; f0.p.forEach(function (p) { cnt[p.k] = (cnt[p.k] || 0) + 1; });
+    var ks = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 2).map(Number); if (ks.length < 2) return null;
+    var gx = fl.bx < 0.5 ? 0 : 1, dist = function (k) { var L = f0.p.filter(function (p) { return p.k === k; }); return L.reduce(function (a, p) { return a + Math.abs(p.x - gx); }, 0) / (L.length || 1); };
+    var def = dist(ks[0]) < dist(ks[1]) ? ks[0] : ks[1];
+    return { scorer: def === ks[0] ? ks[1] : ks[0], conceder: def };
+  }
+  function open(uid) {
+    tx('readonly', function (s) { return s.get(uid); }).then(function (x) { if (x) show(x); }).catch(function () { });
+  }
+  function show(x) {
+    close(); addCss();
+    var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), w = who(S.r && rKey(S.r) === x.mk ? S.r : null, x);
+    var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
+    var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
+    var el = document.createElement('div'); el.className = 'gc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '골 2D 다시 보기');
+    el.innerHTML = '<div class="gc-box"><div class="gc-hd"><b>🎞 ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + (ours ? '골' : '실점') + ' · ' + esc(x.home) + ' ' + esc(x.hs) + '-' + esc(x.as) + ' ' + esc(x.away) + '</b>'
+      + '<span class="gc-lg">' + (kUs != null ? dot(kUs) + esc(us) + ' ' + dot(kThem) + esc(them) : '') + '</span><button type="button" class="gc-x" data-gcclose aria-label="닫기">✕</button></div>'
+      + '<canvas class="gc-cv" width="1050" height="680"></canvas>'
+      + '<div class="gc-ctl"><button type="button" data-gcpp>❚❚ 멈춤</button><span class="gc-sp">' + [0.5, 1, 1.5].map(function (v) { return '<button type="button" data-gcsp="' + v + '"' + (v === 1 ? ' class="on"' : '') + '>' + v + '배</button>'; }).join('') + '</span>'
+      + '<button type="button" data-gcpin>' + (x.pin ? '⭐ 보관됨' : '☆ 보관') + '</button>' + (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button type="button" data-gcrec>🎬 영상 저장</button>' : '')
+      + '<small>골 직전 약 ' + Math.round(((C.fr[C.fr.length - 1] || {}).t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
+    document.body.appendChild(el); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
+    var cv = el.querySelector('canvas'), g = cv.getContext('2d');
+    var end = (C.fr[C.fr.length - 1] || { t: 0 }).t + 800;
+    var frame = function (ts) {
+      if (!S.el) return;
+      if (S.last && S.play) S.t += (ts - S.last) * S.spd; S.last = ts;
+      if (S.t > end) { S.t = S.rec ? end : 0; if (S.rec) { stopRec(); } }
+      draw(g, C, S.t); S.raf = requestAnimationFrame(frame);
+    };
+    S.raf = requestAnimationFrame(frame);
+  }
+  function at(C, t) {
+    var F2 = C.fr, i = 0; while (i < F2.length - 1 && F2[i + 1].t <= t) i++;
+    var a = F2[i], b = F2[Math.min(F2.length - 1, i + 1)], u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0;
+    var L = function (p, q2) { return p + (q2 - p) * u; };
+    var bm = {}; b.p.forEach(function (p) { bm[p.k + ':' + p.n] = p; });
+    return { i: i, bx: L(a.bx, b.bx), by: L(a.by, b.by), p: a.p.map(function (p) { var q2 = bm[p.k + ':' + p.n] || p; return { k: p.k, n: p.n, x: L(p.x, q2.x), y: L(p.y, q2.y) }; }) };
+  }
+  function draw(g, C, t) {
+    var W = 1050, H = 680, m = 30, X = function (x) { return m + x * (W - 2 * m); }, Yp = function (y) { return m + y * (H - 2 * m); };
+    g.fillStyle = '#2f7a3d'; g.fillRect(0, 0, W, H);
+    for (var s = 0; s < 10; s++) if (s % 2) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(X(s / 10), m, (W - 2 * m) / 10, H - 2 * m); }
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.strokeRect(X(0), Yp(0), W - 2 * m, H - 2 * m);
+    g.beginPath(); g.moveTo(X(0.5), Yp(0)); g.lineTo(X(0.5), Yp(1)); g.stroke();
+    g.beginPath(); g.arc(X(0.5), Yp(0.5), 9.15 / 68 * (H - 2 * m), 0, Math.PI * 2); g.stroke();
+    [[0, 1], [1, -1]].forEach(function (z) {   // boxes: 16.5 m × 40.3 m and 5.5 m × 18.3 m on a 105 × 68 pitch
+      var x0 = z[0], dir = z[1], bw = 16.5 / 105, bh = 40.3 / 68, sw = 5.5 / 105, sh = 18.3 / 68;
+      g.strokeRect(X(dir > 0 ? x0 : x0 - bw), Yp(0.5 - bh / 2), bw * (W - 2 * m), bh * (H - 2 * m));
+      g.strokeRect(X(dir > 0 ? x0 : x0 - sw), Yp(0.5 - sh / 2), sw * (W - 2 * m), sh * (H - 2 * m));
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(X(x0) - (dir > 0 ? 8 : 0), Yp(0.5 - 3.66 / 68), 8, 7.32 / 68 * (H - 2 * m));
+    });
+    var P = at(C, t);
+    // ball trail (last 1.5 s)
+    g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.beginPath();
+    var st = false; C.fr.forEach(function (f) { if (f.t > t || f.t < t - 1500) return; if (!st) { g.moveTo(X(f.bx), Yp(f.by)); st = true; } else g.lineTo(X(f.bx), Yp(f.by)); });
+    if (st) { g.lineTo(X(P.bx), Yp(P.by)); g.stroke(); } g.setLineDash([]);
+    P.p.forEach(function (p) {
+      var c = C.pal[p.k] || { bg: '#999', fg: '#fff' };
+      g.beginPath(); g.arc(X(p.x), Yp(p.y), 13, 0, Math.PI * 2); g.fillStyle = c.bg; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
+      g.fillStyle = c.fg; g.font = 'bold 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(p.n || ''), X(p.x), Yp(p.y) + 0.5);
+    });
+    g.beginPath(); g.arc(X(P.bx), Yp(P.by), 7, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke();
+  }
+  var rec = null;
+  function startRec() {
+    if (!S.el || rec) return; var cv = S.el.querySelector('canvas'), chunks = [];
+    try { var st = cv.captureStream(30); rec = new MediaRecorder(st, { mimeType: MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' }); } catch (e) { rec = null; return; }
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      var x = S.x || {}, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+      a.download = 'Yagobi_골2D_' + (x.date || '') + '_' + String(x.min || '').replace(/[^\d+]/g, '') + '분.webm'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); rec = null; S.rec = false; var b = S.el && S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = false; b.textContent = '🎬 영상 저장'; }
+    };
+    S.t = 0; S.spd = 1; S.play = true; S.rec = true; rec.start();
+    var b = S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = true; b.textContent = '⏺ 녹화 중…'; }
+  }
+  function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); S.rec = false; }
+  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); S.el = null; }
+  document.addEventListener('click', function (e) {
+    var t = e.target, b;
+    if (!t || !t.closest) return;
+    if ((b = t.closest('[data-gcplay]'))) { e.preventDefault(); open(b.getAttribute('data-gcplay')); return; }
+    if (!S.el || !S.el.contains(t)) { if (S.el && t === S.el) close(); return; }
+    if (t === S.el || t.closest('[data-gcclose]')) { close(); return; }
+    if ((b = t.closest('[data-gcpp]'))) { S.play = !S.play; b.textContent = S.play ? '❚❚ 멈춤' : '▶ 재생'; return; }
+    if ((b = t.closest('[data-gcsp]'))) { S.spd = +b.getAttribute('data-gcsp') || 1; [].forEach.call(S.el.querySelectorAll('[data-gcsp]'), function (z) { z.classList.toggle('on', z === b); }); return; }
+    if ((b = t.closest('[data-gcpin]'))) { var x = S.x; x.pin = !x.pin; put(x).catch(function () { }); b.textContent = x.pin ? '⭐ 보관됨' : '☆ 보관'; var sb = document.querySelector('[data-gcplay="' + (window.CSS && CSS.escape ? CSS.escape(x.uid) : x.uid) + '"]'); if (sb) sb.innerHTML = sb.innerHTML.replace(/ ⭐$/, '') + (x.pin ? ' ⭐' : ''); return; }
+    if ((b = t.closest('[data-gcrec]'))) { startRec(); return; }
+  });
+  document.addEventListener('keydown', function (e) { if (S.el && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  var css = false;
+  function addCss() {
+    if (css) return; css = true; var s = document.createElement('style'); s.id = 'gc-css';
+    s.textContent = [
+      '.gc-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,rgba(127,127,127,.06));font-size:13px}',
+      '.gc-list{display:flex;gap:6px;flex-wrap:wrap}.gc-list small{color:var(--muted)}',
+      '.gc-b{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.gc-b.us{border-color:var(--acc,#3d7eff)}.gc-b em{font-style:normal;color:var(--muted);margin-left:2px}.gc-b:hover{background:var(--soft,rgba(127,127,127,.12))}',
+      '.gc-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}',
+      '.gc-box{background:var(--panel,#1b1d22);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:min(960px,94vw,calc((100vh - 130px) * 105 / 68));box-shadow:0 12px 40px rgba(0,0,0,.5)}',
+      '.gc-hd{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}.gc-lg{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-left:auto}',
+      '.gc-dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #fff;margin-left:6px}',
+      '.gc-x{font:inherit;border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:1px 8px;cursor:pointer}',
+      '.gc-cv{display:block;width:100%;height:auto;aspect-ratio:105/68;border-radius:8px}',
+      '.gc-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.gc-ctl button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}',
+      '.gc-ctl button.on{background:var(--acc,#3d7eff);border-color:transparent;color:var(--bg,#111)}.gc-sp{display:flex;gap:4px}.gc-ctl small{color:var(--muted);font-size:11.5px;margin-left:auto}'
+    ].join('');
+    document.head.appendChild(s);
+  }
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, show: show, put: put } };
+})();

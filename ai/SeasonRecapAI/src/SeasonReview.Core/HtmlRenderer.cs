@@ -14,10 +14,13 @@ namespace SeasonReview
         private readonly ReportArtwork _art;
         private readonly Dictionary<ArtworkImage, int> _pictures = new();
         private readonly bool _interactive;
+        /// <summary>recap-join-v1: the sections that are pages of their own; joined ones are drawn inside their page.</summary>
+        private readonly List<ReportSection> _pages;
 
         private HtmlRenderer(ReportDocument doc, bool interactive)
         {
             _doc = doc;
+            _pages = doc.Pages;
             _art = doc.Artwork ?? new ReportArtwork();
             _interactive = interactive;
             if (interactive)
@@ -43,13 +46,16 @@ namespace SeasonReview
         {
             var body = new StringBuilder();
             body.AppendLine("<div class=\"routes\" aria-hidden=\"true\">");
-            foreach (var section in _doc.Sections)
+            foreach (var section in _pages)
+                body.Append("<span class=\"route\" id=\"").Append(E(section.Id)).AppendLine("\"></span>");
+            // recap-join-v1: a joined section's id still opens the page it sits on.
+            foreach (var section in _doc.Sections.Where(s => s.JoinedTo != null))
                 body.Append("<span class=\"route\" id=\"").Append(E(section.Id)).AppendLine("\"></span>");
             body.AppendLine("</div>");
             WriteNavigation(body);
             body.AppendLine("<main class=\"wrap\"><div class=\"pages\">");
             var problems = new List<string>();
-            for (int index = 0; index < _doc.Sections.Count; index++)
+            for (int index = 0; index < _pages.Count; index++)
             {
                 // A page that fails is replaced by a short notice; every other page still renders.
                 var page = new StringBuilder();
@@ -60,7 +66,7 @@ namespace SeasonReview
                 }
                 catch (Exception e)
                 {
-                    var failed = _doc.Sections[index];
+                    var failed = _pages[index];
                     problems.Add(failed.Id + ": " + e);
                     body.Append("<section class=\"page page-").Append(E(failed.Id)).Append("\" aria-labelledby=\"heading-").Append(index)
                         .Append("\"><div class=\"chapter-head\"><h2 class=\"page-title\" id=\"heading-").Append(index).Append("\">").Append(E(failed.Title))
@@ -81,13 +87,14 @@ namespace SeasonReview
             var html = new StringBuilder();
             html.AppendLine("<!DOCTYPE html>");
             html.Append("<html lang=\"").Append(E(_doc.Language)).Append("\" data-theme=\"").Append(StartTheme).Append("\" data-default-theme=\"").Append(StartTheme)
-                .Append('"').Append(StartTheme == "paper" ? " class=\"light\"" : "").AppendLine("><head>");
+                .Append('"').Append(StartsLight ? " class=\"light\"" : "").AppendLine("><head>");
             html.AppendLine("<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
             html.Append("<title>").Append(E(_doc.Title)).AppendLine("</title><style>");
             html.AppendLine(HtmlTheme.Styles);
             html.AppendLine(FunTheme.Styles);
             html.AppendLine(Fun3Theme.Styles);
             html.AppendLine(UiTheme.Styles);
+            html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
@@ -120,6 +127,7 @@ namespace SeasonReview
             if (_interactive) html.Append("<script>").Append(FunTheme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(Fun3Theme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(UiTheme.Script).AppendLine("</script>");
+            if (_interactive) html.Append("<script>").Append(MottaTheme.Script).AppendLine("</script>");
             if (_interactive && _aiPrompt != null) html.Append("<script>").Append(HtmlTheme.AiScript).AppendLine("</script>");
             return ScopeSvgIds(html.AppendLine("</body></html>").ToString());
         }
@@ -130,28 +138,42 @@ namespace SeasonReview
             // On older browsers all pages stay visible.
             h.AppendLine("@supports selector(body:has(.route:target)){");
             h.AppendLine(".page,body:has(.route:target) .page{display:none}.page:first-child{display:block}");
-            for (int i = 1; i <= _doc.Sections.Count; i++)
+            for (int i = 1; i <= _pages.Count; i++)
             {
                 string route = $"body:has(.route:nth-child({i}):target)";
-                int group = _doc.Sections[i - 1].TabGroup;
+                int group = _pages[i - 1].TabGroup;
                 h.Append(route).Append(" .page:nth-child(").Append(i).AppendLine("){display:block}");
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine(" .ti{background:var(--gold);opacity:1}");
                 h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
                 h.Append(route).Append(" .subtabs .tab-").Append(i).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(i).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");   // motta-ui-v1
+            }
+            var joined = _doc.Sections.Where(s => s.JoinedTo != null).ToList();
+            for (int k = 0; k < joined.Count; k++)
+            {
+                int page = _pages.FindIndex(p => p.Id == joined[k].JoinedTo) + 1;
+                if (page <= 0) continue;
+                string route = $"body:has(.route:nth-child({_pages.Count + k + 1}):target)";
+                int group = _pages[page - 1].TabGroup;
+                h.Append(route).Append(" .page:nth-child(").Append(page).AppendLine("){display:block}");
+                h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
+                h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
+                h.Append(route).Append(" .subtabs .tab-").Append(page).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(page).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");
             }
             h.AppendLine("}");
             // Without a target the cover is open: its group's pages are the ones listed.
-            if (_doc.Sections.Count > 0)
-                h.Append("body:not(:has(.route:target)) .subtabs .sub-").Append(_doc.Sections[0].TabGroup).AppendLine("{display:inline-flex}");
+            if (_pages.Count > 0)
+                h.Append("body:not(:has(.route:target)) .subtabs .sub-").Append(_pages[0].TabGroup).AppendLine("{display:inline-flex}");
         }
 
         private void WriteNavigation(StringBuilder h)
         {
             h.AppendLine("<header class=\"masthead\"><div class=\"wrap brand\">");
-            if (_doc.Sections.Count > 0)
+            if (_pages.Count > 0)
             {
-                h.Append("<a href=\"#").Append(E(_doc.Sections[0].Id)).Append("\">");
+                h.Append("<a href=\"#").Append(E(_pages[0].Id)).Append("\">");
                 Art(h, _art.Crest, "symbol");
                 h.Append(E(_doc.Club ?? _doc.Title)).AppendLine("</a>");
             }
@@ -159,7 +181,10 @@ namespace SeasonReview
                 h.Append("<span class=\"season\">").Append(E(_doc.CoverTitle)).AppendLine("</span></div>");
             else
             {
-                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle)).Append(" ▾</summary><div class=\"season-menu\">");
+                // motta-ui-v1: the menu says what it holds ("지난 결산"), not only this season's name.
+                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle));
+                if (!string.IsNullOrEmpty(_doc.PastTitle)) h.Append(" · ").Append(E(_doc.PastTitle));
+                h.Append(" ▾</summary><div class=\"season-menu\">");
                 if (!string.IsNullOrEmpty(_doc.OtherSeasonsTitle)) h.Append("<p>").Append(E(_doc.OtherSeasonsTitle)).Append("</p>");
                 h.Append("<span class=\"current\">").Append(E(_doc.CoverTitle)).Append("</span>");
                 foreach (var (label, href) in _doc.OtherSeasons)
@@ -168,55 +193,47 @@ namespace SeasonReview
             }
             // Main tabs: one per group, opening its first page. Below them, the pages of the open group.
             h.Append("<div class=\"nav-wrap\"><nav class=\"wrap tabs\" aria-label=\"").Append(E(_doc.SectionMenu)).AppendLine("\">");
-            for (int index = 0; index < _doc.Sections.Count; index++)
+            for (int index = 0; index < _pages.Count; index++)
             {
-                var section = _doc.Sections[index];
-                if (index > 0 && section.TabGroup == _doc.Sections[index - 1].TabGroup) continue;
-                int members = _doc.Sections.Count(s => s.TabGroup == section.TabGroup);
+                var section = _pages[index];
+                if (index > 0 && section.TabGroup == _pages[index - 1].TabGroup) continue;
+                int members = _pages.Count(s => s.TabGroup == section.TabGroup);
                 string label = members > 1 && section.TabGroup < _doc.TabGroupNames.Count && !string.IsNullOrEmpty(_doc.TabGroupNames[section.TabGroup])
                     ? _doc.TabGroupNames[section.TabGroup] : section.TabLabel ?? section.Title;
-                Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), section.TabGroup);
+                Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), GroupIcon(section.TabGroup));
             }
             h.AppendLine("</nav>");
             h.Append("<nav class=\"wrap subtabs\" aria-label=\"").Append(E(_doc.SectionMenu)).AppendLine("\">");
-            for (int index = 0; index < _doc.Sections.Count; index++)
+            for (int index = 0; index < _pages.Count; index++)
             {
-                var section = _doc.Sections[index];
-                if (_doc.Sections.Count(s => s.TabGroup == section.TabGroup) < 2) continue;
+                var section = _pages[index];
+                if (_pages.Count(s => s.TabGroup == section.TabGroup) < 2) continue;
                 Link(h, section, section.TabLabel ?? section.Title, "sub sub-" + section.TabGroup + " tab-" + (index + 1));
             }
             h.AppendLine("</nav></div></header>");
+            WriteRail(h);   // motta-ui-v1: wide screens list every page on the left instead of the tabs
         }
 
         private void WritePage(StringBuilder h, int index)
         {
-            var section = _doc.Sections[index];
+            var section = _pages[index];
             h.Append("<section class=\"page page-").Append(E(section.Id)).Append("\" aria-labelledby=\"heading-")
                 .Append(index).AppendLine("\">");
             if (section.Id == "summary")
             {
                 WritePager(h, index, "pager-top cover-pager");
                 WriteCover(h, section, index);
+                WriteJoined(h, section);
             }
             else
             {
-                h.AppendLine("<div class=\"chapter-head\">");
+                var band = ReportArtwork.Band(section.Id);
+                h.AppendLine(band != null ? "<div class=\"chapter-head has-band\">" : "<div class=\"chapter-head\">");
+                Art(h, band, "page-band");   // recap-art-v2: dark looks only (CSS hides it on the light ones)
                 h.Append("<h2 class=\"page-title\" id=\"heading-").Append(index).Append("\">").Append(E(section.Title)).AppendLine("</h2>");
                 WritePager(h, index, "pager-top");
                 h.AppendLine("</div>");
-                switch (section.Id)
-                {
-                    case "league": WriteCompetitions(h, section); break;
-                    case "lineup": WriteLineup(h, section); break;
-                    case "transfers": WriteTransfers(h, section); break;
-                    case "finances": WriteFinances(h, section); break;
-                    case "awards": WriteAwards(h, section); break;
-                    case "outlook": GroupGrid(h, section.Blocks); break;
-                    case "now": WriteNow(h, section); break;
-                    case "players": WritePlayers(h, section); break;
-                    case "board": WriteBoard(h, section); break;
-                    default: Pane(h, section.Blocks); break;
-                }
+                WriteJoined(h, section);
                 if (section.Id == "fans" && _interactive && _aiPrompt != null) WriteAiBox(h);
             }
 
@@ -224,23 +241,59 @@ namespace SeasonReview
             h.AppendLine("</section>");
         }
 
+        private void WriteJoined(StringBuilder h, ReportSection section)
+        {
+            foreach (var part in _doc.PageParts(section))
+            {
+                if (part == section) { if (section.Id != "summary") WriteBody(h, part); continue; }
+                if (part.Blocks.Count == 0) continue;
+                // recap-join-v1: a joined section under its own small heading, with its usual layout.
+                h.Append("<div class=\"joined joined-").Append(E(part.Id)).AppendLine("\">");
+                h.Append("<h3 class=\"joined-title\">").Append(E(part.Title)).AppendLine("</h3>");
+                WriteBody(h, part);
+                h.AppendLine("</div>");
+            }
+        }
+
+        private void WriteBody(StringBuilder h, ReportSection section)
+        {
+            switch (section.Id)
+            {
+                case "league": WriteCompetitions(h, section); break;
+                case "lineup": WriteLineup(h, section); break;
+                case "transfers": WriteTransfers(h, section); break;
+                case "finances": WriteFinances(h, section); break;
+                case "awards": WriteAwards(h, section); break;
+                case "outlook": GroupGrid(h, section.Blocks); break;
+                case "now": WriteNow(h, section); break;
+                case "lab": GroupGrid(h, section.Blocks); break;   // recap-lab-v1: two cards a row
+                case "players": WritePlayers(h, section); break;
+                case "board": WriteBoard(h, section); break;
+                default: Pane(h, section.Blocks); break;
+            }
+        }
+
         private void WritePager(StringBuilder h, int index, string css)
         {
             h.Append("<nav class=\"pager ").Append(css).Append("\" aria-label=\"")
                 .Append(E(_doc.SectionMenu)).AppendLine("\">");
             if (index > 0)
-                Link(h, _doc.Sections[index - 1], "← " + _doc.PreviousPage, "previous");
-            var position = _doc.Sections[index].PagePosition;
+                Link(h, _pages[index - 1], "← " + _doc.PreviousPage, "previous");
+            var position = _pages[index].PagePosition;
             if (!string.IsNullOrEmpty(position))
                 h.Append("<span class=\"page-position\">").Append(E(position)).AppendLine("</span>");
-            if (index + 1 < _doc.Sections.Count)
-                Link(h, _doc.Sections[index + 1], _doc.NextPage + " →", "next");
+            if (index + 1 < _pages.Count)
+                Link(h, _pages[index + 1], _doc.NextPage + " →", "next");
             h.AppendLine("</nav>");
         }
 
         private void WriteCover(StringBuilder h, ReportSection section, int index)
         {
-            h.AppendLine("<div class=\"hero\">");
+            // motta-ui-v1: "중간 결산 · 리그 N경기 남음" as a strip above the cover box.
+            if (_doc.Notice != null) h.Append("<p class=\"notice strip\">").Append(E(_doc.Notice)).AppendLine("</p>");
+            var scene = ReportArtwork.Scene;
+            h.AppendLine(scene != null ? "<div class=\"hero has-band\">" : "<div class=\"hero\">");
+            Art(h, scene, "page-band hero-band");   // recap-art-v2: the same dimmed stadium as the in-FM cover, dark looks only
             h.AppendLine("<div class=\"hero-brand\">");
             Art(h, _art.Crest, "crest");
             h.AppendLine("<div class=\"hero-copy\">");
@@ -249,21 +302,26 @@ namespace SeasonReview
             h.Append("<h1 id=\"heading-").Append(index).Append("\">").Append(E(_doc.Club ?? _doc.Title)).AppendLine("</h1>");
             h.Append("<h2>").Append(E(_doc.CoverTitle)).AppendLine("</h2>");
             h.Append("<p class=\"subtitle\">").Append(E(_doc.Subtitle)).AppendLine("</p>");
-            if (_doc.Sections.Count > index + 1) Link(h, _doc.Sections[index + 1], _doc.StartReview + " →", "cta");
+            if (_pages.Count > index + 1) Link(h, _pages[index + 1], _doc.StartReview + " →", "cta");
             h.AppendLine("</div></div>");
-            foreach (var trophies in section.Blocks.OfType<TrophyShelf>()) WriteTrophies(h, trophies);
-            h.AppendLine("</div>");
-            Guard(h, part => WriteSpotlight(part));
-            if (_doc.Notice != null) h.Append("<p class=\"notice\">").Append(E(_doc.Notice)).AppendLine("</p>");
-            if (_doc.Tiles.Count > 0)
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
+            // (won in gold, the rest as grey shadows) get their own row under it; without numbers the shelf stays in the box.
+            var shelves = section.Blocks.OfType<TrophyShelf>().ToList();
+            bool tilesInHero = _doc.Tiles.Count > 0;
+            if (tilesInHero)
             {
-                h.AppendLine("<div class=\"tiles\">");
+                h.AppendLine("<div class=\"tiles hero-tiles\">");
                 foreach (var (label, value) in _doc.Tiles)
                     h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
                         .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
                 h.AppendLine("</div>");
             }
+            else foreach (var trophies in shelves) WriteTrophies(h, trophies);
+            h.AppendLine("</div>");
+            if (tilesInHero) foreach (var trophies in shelves) Guard(h, part => WriteTrophyRow(part, trophies));
             Pane(h, section.Blocks.Where(block => block is not TrophyShelf));
+            // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big banners on top.
+            Guard(h, part => WriteSpotlight(part, compact: true));
         }
 
         private void WriteTrophies(StringBuilder h, TrophyShelf trophies)
@@ -409,7 +467,8 @@ namespace SeasonReview
             if (section.Blocks.FirstOrDefault() is SeasonMvp mvp) WriteMvp(h, mvp);
             var groups = Groups(section.Blocks.Where(block => block is not SeasonMvp));
             if (groups.Count == 0) return;
-            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).ToArray();
+            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).Reverse()
+                .Concat(groups.Where(group => group[0] is Subheading { Key: "mile.title" })).ToArray();   // recap-mile-v1: milestones under the records
             var awards = groups.Except(records).ToArray();
             h.Append(records.Length > 0 ? "<div class=\"split awards-board\">" : "<div>");
             h.AppendLine("<div class=\"award-stack\">");
@@ -418,7 +477,7 @@ namespace SeasonReview
             if (records.Length > 0)
             {
                 h.AppendLine("<div class=\"award-stack\">");
-                foreach (var group in Enumerable.Reverse(records)) Group(h, group);
+                foreach (var group in records) Group(h, group);
                 h.AppendLine("</div>");
             }
             h.AppendLine("</div>");
@@ -469,7 +528,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -504,7 +563,15 @@ namespace SeasonReview
                     if (player.Name == "-") h.Append("<span class=\"player-dot\" aria-hidden=\"true\"></span>");
                     else KitShirt(h, player.Number);
                     h.Append("<span class=\"player-name\">").Append(E(player.Name)).AppendLine("</span>");
-                    h.Append("<span class=\"pitch-rating\">").Append(E(player.Rating ?? "-")).AppendLine("</span>");
+                    h.Append("<span class=\"pitch-meta\"><span class=\"pitch-rating\">").Append(E(player.Rating ?? "-")).Append("</span>");
+                    if (player.Goals > 0 || player.Assists > 0)
+                    {
+                        h.Append("<span class=\"pitch-ga\">");
+                        if (player.Goals > 0) h.Append("<i class=\"ga-g\" title=\"").Append(E(_doc.GoalsLabel)).Append("\">").Append(GaBall).Append(player.Goals.ToString(CultureInfo.InvariantCulture)).Append("</i>");
+                        if (player.Assists > 0) h.Append("<i class=\"ga-a\" title=\"").Append(E(_doc.AssistsLabel)).Append("\">").Append(GaBoot).Append(player.Assists.ToString(CultureInfo.InvariantCulture)).Append("</i>");
+                        h.Append("</span>");
+                    }
+                    h.AppendLine("</span>");
                     h.AppendLine("</div>");
                 }
                 h.AppendLine("</div>");
@@ -626,6 +693,7 @@ namespace SeasonReview
                 case RivalFanFeed rivalFans: Guard(h, part => WriteRivalFans(part, rivalFans)); break;
                 case AiDocumentary documentary: Guard(h, part => WriteDocumentary(part, documentary)); break;
                 case BigMatches bigMatches: WriteBigMatches(h, bigMatches); break;
+                case SeasonFlow flow: Guard(h, part => WriteSeasonFlow(part, flow)); break;   // motta-flow-v1
                 case AwayConquest conquest: WriteConquest(h, conquest); break;
                 case PlayerCards playerCards: WritePlayerCards(h, playerCards); break;
                 case GrowthChart growthChart: WriteGrowthChart(h, growthChart); break;
@@ -722,6 +790,11 @@ namespace SeasonReview
             Art(h, image, image.FeatherTrophyEdges ? classes + " trophy-photo" : classes);
             h.AppendLine("</span>");
         }
+
+        // tab-ico-v1: the masks are drawn for the old 11 tabs (cover, now, wrapped, competitions, players, cards, transfers &
+        // finances, club & fans, career, achievements, next); the six tabs since tabs6-v1 pick the matching one.
+        internal static readonly int[] GroupIcons = { 0, 3, 4, 6, 7, 8 };
+        internal static int GroupIcon(int group) => group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;
 
         private static void Link(StringBuilder h, ReportSection target, string label, string css = null, int iconGroup = -1)
         {

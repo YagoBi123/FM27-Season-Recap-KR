@@ -384,7 +384,9 @@ namespace SeasonReview
                     "MatchTime", "MatchHomeScore", "MatchAwayScore", "MatchIsLive", "MatchTimeInMinutes", "MatchScore", "MatchStatePeriod",
                     // The fixture's own running totals (the numbers of the game's score bar), used when "Stats" is not there yet.
                     "HomePossession", "AwayPossession", "HomeShots", "AwayShots", "HomeShotsOnTarget", "AwayShotsOnTarget",
-                    "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls");
+                    "HomeExpectedGoals", "AwayExpectedGoals", "HomeCorners", "AwayCorners", "HomeFouls", "AwayFouls",
+                    // mgr-h2h-v1 (6.2 감독 맞대결): the two managers' names as the fixture screen shows them (null when the post is empty).
+                    "HomeTeamManager.Name", "AwayTeamManager.Name");
             return MatchSide(spec, true, MatchStatsHome, MatchPlayersHome);
         }
 
@@ -560,6 +562,12 @@ namespace SeasonReview
                 Team + ".Captain.Name", Team + ".ViceCaptain.Name");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
+            // rc-shape-v1 (jacob 12-10 '결산만 모드도 같이'): the season's main shapes in and out of possession as FM counted them
+            // (FM 데이터 허브 › 사용한 포메이션, the same read as Yagobi's shape-use-v1), so the recap says it without the app. Optional.
+            var shapeUse = new Spec().Value("FormationType", "FormationUsedPercentage", "FormationUsedMinutes", "FormationTotalGames");
+            spec.Object(Team, new Spec().Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self)
+                .List("ExpectedFormations.FormationsUsed.InPossessionFormations", shapeUse, 6, ShapeIp)
+                .List("ExpectedFormations.FormationsUsed.OutPossessionFormations", shapeUse, 6, ShapeOop), ShapeUse);
             // v5.17.5: the game's own picks (visible on the competition's awards screens).
             var bestTeamPick = new Spec().Value("Player.Name", "Position", "PositionString", "Team.Name", "AverageRating", "Goals", "Appearances");
             spec.Object(Division + ".LatestTeamOfTheWeekAwardData", new Spec().Value("Name", "AwardPeriodString", "MediaNewsSubjectString")
@@ -708,6 +716,7 @@ namespace SeasonReview
             injuryRow.PlayerPath = "Player";
             spec.List(InjurySummary + ".PastInjuries", injuryRow, 120, PastInjuries);
             spec.List(Team + ".CurrentInjuryList", injuryRow, 80, CurrentInjuries);
+            ClubIdBook.AddTo(spec);   // recap-crest-past-v1: once per FM run and career
 
             return spec;
         }

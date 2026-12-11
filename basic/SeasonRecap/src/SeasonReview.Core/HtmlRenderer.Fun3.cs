@@ -15,10 +15,10 @@ namespace SeasonReview
             "board" => "🏛️ ", "outlook" => "🔭 ", _ => "",
         };
 
-        private void WriteSpotlight(StringBuilder h)
+        private void WriteSpotlight(StringBuilder h, bool compact = false)
         {
             if (_doc.Spotlight.Count == 0) return;
-            h.AppendLine("<div class=\"spotlight\">");
+            h.AppendLine(compact ? "<div class=\"spotlight compact\">" : "<div class=\"spotlight\">");
             foreach (var spot in _doc.Spotlight)
                 h.Append("<a class=\"spot spot-").Append(E(spot.Kind)).Append("\" href=\"#").Append(E(spot.Target)).Append("\" data-spot=\"").Append(E(spot.Kind))
                     .Append("\"><span class=\"spot-ico\">").Append(E(spot.Icon)).Append("</span><span class=\"spot-copy\"><b>").Append(E(spot.Title)).Append("</b><small>")
@@ -298,15 +298,20 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
   });
   // Achievement codex: search by name and show all, earned or locked entries.
   [].forEach.call(document.querySelectorAll('.codex-tools'), function (tools) {
-    var box = tools.parentNode, input = tools.querySelector('.codex-search'), mode = 'all';
+    var box = tools.parentNode, input = tools.querySelector('.codex-search'), first = tools.querySelector('[data-show].on'), mode = first ? first.getAttribute('data-show') : 'none';
     var none = box.querySelector('.codex-nomatch');
     function apply() {
       var q = (input.value || '').trim().toLowerCase(), any = false;
+      if (mode === 'none' && !q) {
+        [].forEach.call(box.querySelectorAll('.codex-row'), function (row) { row.style.display = 'none'; });
+        if (none) none.hidden = true;
+        return;
+      }
       [].forEach.call(box.querySelectorAll('.codex-row'), function (row) {
         var shown = 0;
         [].forEach.call(row.querySelectorAll('li[data-name]'), function (li) {
           var locked = li.classList.contains('locked');
-          var ok = (mode === 'all' || (mode === 'earned') !== locked) && (!q || li.getAttribute('data-name').toLowerCase().indexOf(q) >= 0);
+          var ok = (mode === 'all' || mode === 'none' || (mode === 'earned') !== locked) && (!q || li.getAttribute('data-name').toLowerCase().indexOf(q) >= 0);
           li.style.display = ok ? '' : 'none'; if (ok) shown++;
         });
         row.style.display = shown ? '' : 'none'; if (shown) any = true;
@@ -321,6 +326,7 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
         apply();
       });
     });
+    if (mode !== 'all') apply();
   });
   var top = document.createElement('button'); top.type = 'button'; top.className = 'to-top'; top.textContent = '↑'; top.setAttribute('aria-label', 'top');
   top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -339,21 +345,24 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
 
   var ko = document.documentElement.lang === 'ko';
   // Three looks: the club's colours (default), classic navy and gold, and a light newspaper.
-  var themes = ['club', 'classic', 'paper'];
-  var names = ko ? { club: '🎨 클럽 컬러', classic: '🎨 클래식', paper: '🎨 신문' } : { club: '🎨 Club colours', classic: '🎨 Classic', paper: '🎨 Paper' };
+  var themes = ['muk', 'muk-light', 'club', 'classic', 'paper'];
+  var names = ko ? { muk: '🎨 먹빛', 'muk-light': '🎨 먹빛 밝게', club: '🎨 클럽 컬러', classic: '🎨 클래식', paper: '🎨 신문' } : { muk: '🎨 Ink', 'muk-light': '🎨 Ink light', club: '🎨 Club colours', classic: '🎨 Classic', paper: '🎨 Paper' };
   function setTheme(name) {
-    if (themes.indexOf(name) < 0) name = document.documentElement.getAttribute('data-default-theme') || 'club';
+    if (themes.indexOf(name) < 0) name = document.documentElement.getAttribute('data-default-theme') || 'muk';
     document.documentElement.setAttribute('data-theme', name);
-    document.documentElement.classList.toggle('light', name === 'paper');
+    document.documentElement.classList.toggle('light', name === 'paper' || name === 'muk-light');
     toggle.textContent = names[name];
-    try { localStorage.setItem('seasonrecap.look', name); } catch (e) { }
+    try { localStorage.setItem('seasonrecap.look6', name); } catch (e) { }
   }
   var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'theme-toggle';
   var brand = document.querySelector('.brand') || document.querySelector('.masthead');
   if (brand) {
     brand.appendChild(toggle);
+    // recap-tidy2-v1: the share buttons sit in the top bar instead of floating over the cards
+    var shares = document.querySelector('.share-buttons') || document.querySelector('.share-open');
+    if (shares) { shares.classList.add('in-brand'); brand.insertBefore(shares, toggle); }
     var saved = null;
-    try { saved = localStorage.getItem('seasonrecap.look'); } catch (e) { }
+    try { saved = localStorage.getItem('seasonrecap.look6'); } catch (e) { }
     setTheme(saved);
     toggle.addEventListener('click', function () {
       var at = themes.indexOf(document.documentElement.getAttribute('data-theme'));

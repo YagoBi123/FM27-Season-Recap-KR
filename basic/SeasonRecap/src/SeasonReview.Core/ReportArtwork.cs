@@ -19,7 +19,7 @@ namespace SeasonReview
         public ArtworkCredit Credit { get; init; }
         public bool FeatherTrophyEdges { get; init; }
     }
-    internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack);
+    internal sealed record ArtworkFolders(IReadOnlyList<string> GameFolders, string TrophyPack, string LogoPack, string FacePack = null);
 
     internal sealed class ReportArtwork
     {
@@ -185,7 +185,7 @@ namespace SeasonReview
             for (int pass = 0; pass < 3 && remaining.Count > 0; pass++)
             {
                 bool failed = false;
-                foreach (var entry in TrophyPack.LocateFaces(remaining, gameFolders, cancellation, unreadable))
+                foreach (var entry in TrophyPack.LocateFaces(remaining, gameFolders, cancellation, unreadable, locations?.FacePack))
                 {
                     if (ReadImage(entry.Value, warn) is { } image) artwork._faces[entry.Key] = image;
                     else { unreadable.Add(entry.Value); failed = true; }
@@ -344,6 +344,28 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(id) && id.All(c => char.IsLetterOrDigit(c)) && Load("badge-" + id + ".png") is { } own) return own;
             if (!string.IsNullOrEmpty(category) && category.All(c => char.IsLetterOrDigit(c)) && Load("badge-cat-" + category + ".png") is { } shared) return shared;
             return Load("badge-cat-league.png");
+        }
+
+        private static readonly Lazy<ArtworkImage> CoverScene = new(() => { try { return Embedded("scene-home.jpg", null); } catch (Exception) { return null; } });
+        /// <summary>mg-art-v1: the dimmed stadium behind the cover (Magnific, Plus licence: background only; shrunk 1024px copy).</summary>
+        public static ArtworkImage Scene => CoverScene.Value;
+
+        private static readonly Dictionary<string, ArtworkImage> Bands = new(StringComparer.Ordinal);
+        /// <summary>recap-art-v2 (jacob 12-11 '메그니픽 이용하면 더 업글'): a dimmed picture band behind a page's title
+        /// (Magnific, background only; 640x160 JPG copies in assets/band-&lt;page&gt;.jpg). Null when the page has none.</summary>
+        public static ArtworkImage Band(string page)
+        {
+            if (string.IsNullOrEmpty(page) || page == "summary") return null;
+            lock (Bands)
+            {
+                if (!Bands.TryGetValue(page, out var band))
+                {
+                    try { band = Embedded("band-" + page + ".jpg", null); }
+                    catch (Exception) { band = null; }
+                    Bands[page] = band;
+                }
+                return band;
+            }
         }
 
         private static ArtworkImage Embedded(string name, ArtworkCredit credit)

@@ -25,6 +25,9 @@ namespace SeasonReview
         public string Message;
         public readonly List<(string Label, string Value)> Tiles = new();
         public readonly List<PanelTab> Tabs = new();
+
+        /// <summary>recap-join-v1: the part of the page that shows a section (its rows only), or null.</summary>
+        public PanelTab Section(string id) => Tabs.Select(t => t.PartOf(id)).FirstOrDefault(t => t != null);
     }
 
     internal sealed class PanelTab
@@ -40,6 +43,36 @@ namespace SeasonReview
         public int Group;
         public readonly List<PanelRow> Rows = new();
         public readonly List<PanelBlock> Blocks = new();
+        /// <summary>recap-join-v1: the sections drawn on this page, in order, each with the index of its first block
+        /// in <see cref="Blocks"/>; one entry (this page's own id at 0) for a page without joined sections.</summary>
+        public readonly List<(string Id, int FirstBlock)> Parts = new();
+
+        /// <summary>recap-join-v1: one part of the page as a tab of its own (same rows), for the part's usual layout.</summary>
+        public PanelTab Part(int index)
+        {
+            if (Parts.Count <= 1) return this;
+            var (id, first) = Parts[index];
+            int end = index + 1 < Parts.Count ? Parts[index + 1].FirstBlock : Blocks.Count;
+            var part = new PanelTab { Id = id, Label = Label, Title = Title, PagePosition = PagePosition, Group = Group };
+            // The part's own rows only, its blocks pointing into them.
+            foreach (var block in Blocks.Skip(first).Take(end - first))
+            {
+                part.Blocks.Add(block with { Start = part.Rows.Count });
+                part.Rows.AddRange(Rows.Skip(block.Start).Take(block.Count));
+            }
+            part.Parts.Add((id, 0));
+            return part;
+        }
+
+        /// <summary>recap-join-v1: the part of this page that shows a section id, or null.</summary>
+        public PanelTab PartOf(string id)
+        {
+            int at = Parts.FindIndex(p => p.Id == id);
+            return at < 0 ? null : Part(at);
+        }
+
+        /// <summary>recap-join-v1: whether a section id is shown on this page.</summary>
+        public bool Shows(string id) => Id == id || Parts.Any(p => p.Id == id);
     }
 
     internal sealed record PanelBlock(Block Source, int Start, int Count);
@@ -145,7 +178,7 @@ namespace SeasonReview
             };
             model.Tiles.AddRange(doc.Tiles);
 
-            foreach (var section in doc.Sections)
+            foreach (var section in doc.Pages)
             {
                 var key = "panel.tab." + section.Id;
                 var tab = new PanelTab
@@ -156,12 +189,19 @@ namespace SeasonReview
                     PagePosition = section.PagePosition,
                     Group = section.TabGroup,
                 };
-                foreach (var block in section.Blocks)
+                foreach (var part in doc.PageParts(section))
                 {
-                    int start = tab.Rows.Count;
-                    AddBlock(tab.Rows, block, doc.Artwork);
-                    if (start != tab.Rows.Count)
-                        tab.Blocks.Add(new PanelBlock(block, start, tab.Rows.Count - start));
+                    if (part != section && part.Blocks.Count == 0) continue;
+                    tab.Parts.Add((part.Id, tab.Blocks.Count));
+                    // recap-join-v1: a joined section starts under its own heading.
+                    var blocks = part == section ? part.Blocks : part.Blocks.Prepend(new Subheading { Text = part.Title, Key = "join." + part.Id });
+                    foreach (var block in blocks)
+                    {
+                        int start = tab.Rows.Count;
+                        AddBlock(tab.Rows, block, doc.Artwork);
+                        if (start != tab.Rows.Count)
+                            tab.Blocks.Add(new PanelBlock(block, start, tab.Rows.Count - start));
+                    }
                 }
                 model.Tabs.Add(tab);
             }
@@ -213,6 +253,10 @@ namespace SeasonReview
                         trophy.Image = artwork?.Trophy(name);
                         rows.Add(trophy);
                     }
+                    // motta-cover-v1: what was played for and not (yet) won, as one quiet line under the trophies.
+                    if (trophies.Entered.Count > 0)
+                        rows.Add(Single(PanelRowKind.Note, Clean(trophies.EnteredTitle + " · " +
+                            string.Join("  ·  ", trophies.Entered.Select(e => string.IsNullOrEmpty(e.Note) ? e.Name : e.Name + " (" + e.Note + ")")))));
                     break;
                 case CompetitionCard card:
                     rows.Add(new PanelRow
@@ -471,7 +515,7 @@ namespace SeasonReview
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(fans.MoodTitle), Clean(fans.MoodLabel), Clean(fans.MoodText) } });
                     if (fans.Trends.Count > 0) rows.Add(new PanelRow { Kind = PanelRowKind.Keywords, Cells = fans.Trends.Select(trend => Clean(trend)).ToArray() });
                     rows.Add(Single(PanelRowKind.Heading, fans.FeedTitle));
-                    foreach (var post in fans.Posts)
+                    foreach (var post in fans.Posts.Take(FanFeed.Shown))   // recap-tidy2-v1: the rest is in the browser view
                     {
                         var postKind = post.Tone > 0 ? PanelRowKind.PositiveBullet : post.Tone < 0 ? PanelRowKind.NegativeBullet : PanelRowKind.Bullet;
                         rows.Add(Single(postKind, (post.Hot ? fans.HotLabel + "  " : "") + (string.IsNullOrEmpty(post.Persona) ? "" : "[" + post.Persona + "] ") + post.Nick + " · " + post.Text + "   ▲" + post.Likes));
@@ -484,6 +528,23 @@ namespace SeasonReview
                         rows.Add(Single(candidate.Winner ? PanelRowKind.PositiveBullet : PanelRowKind.Bullet,
                             (candidate.Winner ? vote.WinnerLabel + "  " : "") + candidate.Name + " — " + candidate.Share + "% · " + candidate.Line));
                     rows.Add(Single(PanelRowKind.Note, vote.Note));
+                    break;
+                case SeasonFlow flow:
+                    // motta-flow-v1: a row of result squares a month (gold ring = the big-match picks), the month's sum at the end.
+                    foreach (var month in flow.Months)
+                    {
+                        var cells = new List<string> { Clean(month.Month) };
+                        var tones = new System.Text.StringBuilder("_");
+                        foreach (var game in month.Games)
+                        {
+                            cells.Add(Clean(game.Cup ? game.Score + " " + flow.CupMark : game.Score));
+                            tones.Append(game.Auto ? char.ToLowerInvariant(game.Outcome) : game.Outcome);
+                        }
+                        cells.Add(Clean(month.Summary));
+                        tones.Append('_');
+                        rows.Add(new PanelRow { Kind = PanelRowKind.Squares, Cells = cells.ToArray(), Tones = tones.ToString() });
+                    }
+                    rows.Add(Single(PanelRowKind.Note, flow.Legend));
                     break;
                 case BigMatches bigMatches:
                     foreach (var match in bigMatches.Matches)
@@ -829,7 +890,7 @@ namespace SeasonReview
         public const float CellPadding = 6f;
         /// <summary>Size of the text in rows and tables.</summary>
         public const float TextSize = 16f;
-        public const int MaxPitchRowHeight = 72;
+        public const int MaxPitchRowHeight = 104; // recap-pitch-tall-v1: fill the page (was 72, left space under the pitch)
         public const int MinPitchRowHeight = 46;
 
         // Reserve space in the scrolling area for the lineup title, pitch caption and card padding.

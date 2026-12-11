@@ -1,4 +1,4 @@
-﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes')
+﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [string] $RecapOnly = '')
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
@@ -171,23 +171,84 @@ function Install-Yagobi([string] $Folder, [string] $Dotnet, [string] $WorkFolder
 # zip-uninstall-v1 (12-05 FM코리아 "Yagobi 안보이네요"): a ZIP install was missing from Windows 설정 → 앱, so it could
 # only be removed by hand. Lists it there with uninstall.ps1 (the same two choices as 야고비 설치·관리). When 야고비
 # 설치·관리 has its own entry, that one stays.
-function Register-ZipUninstall([string] $Target, [string] $Folder) {
+function Register-ZipUninstall([string] $Target, [string] $Folder, [bool] $Recap = $false) {
     if ($FromSetup) { return }
     $script = Join-Path $PSScriptRoot 'uninstall.ps1'
     if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { return }
     try {
+        [void] [IO.Directory]::CreateDirectory($Target)
         Copy-Item -LiteralPath $script -Destination (Join-Path $Target 'uninstall.ps1') -Force
         $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Yagobi'
         $old = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
         if ($old -and $old.UninstallString -and $old.UninstallString -notmatch 'uninstall\.ps1') { return }
         $run = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Target 'uninstall.ps1') + '" -GameDir "' + $Folder + '"'
         [void] (New-Item -Path $key -Force)
-        foreach ($pair in @(@('DisplayName', 'Yagobi · 야고비 (FM27)'), @('Publisher', 'YagoBi123 (무료 팬 프로젝트)'), @('DisplayIcon', (Join-Path $Target 'Yagobi.exe')),
+        $icon = if ($Recap) { Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe' } else { Join-Path $Target 'Yagobi.exe' }
+        foreach ($pair in @(@('DisplayName', 'Yagobi · 야고비 (FM27)'), @('Publisher', 'YagoBi123 (무료 팬 프로젝트)'), @('DisplayIcon', $icon), @('Comments', $(if ($Recap) { '결산만' } else { '기본판' })),
                             @('InstallLocation', $Target), @('UninstallString', $run), @('QuietUninstallString', $run + ' -Quiet'))) {
             Set-ItemProperty -LiteralPath $key -Name $pair[0] -Value $pair[1]
         }
         Set-ItemProperty -LiteralPath $key -Name 'NoRepair' -Value 1 -Type DWord
     } catch { }
+}
+
+# recap-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): the 결산만 form of this edition = the mod with recap-only.txt
+# beside its DLL. The mod then starts no Yagobi server and reads nothing during matches; only the season review inside
+# FM27 (Ctrl+F6) is there. Which form: -RecapOnly on/off when asked (야고비 설치·관리), else the 결산만 ZIP's own
+# recap-only.txt beside this script, else what is installed now (so an in-game update keeps the form it found).
+$RecapMarkerName = 'recap-only.txt'
+function Get-RecapChoice([string] $Folder) {
+    if ($RecapOnly -eq 'on') { return $true }
+    if ($RecapOnly -eq 'off') { return $false }
+    if (Test-Path -LiteralPath (Join-Path $PSScriptRoot $RecapMarkerName) -PathType Leaf) { return $true }
+    return (Test-Path -LiteralPath (Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$RecapMarkerName") -PathType Leaf)
+}
+
+# 결산만 after the copy: the marker in, the Yagobi screen files out (the mod carries them inside its DLL as well, so
+# turning 야고비 전부 on again needs nothing from here). 야고비 전부: the marker out.
+function Set-RecapForm([string] $Folder, [bool] $Recap) {
+    $plugin = Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR'
+    $marker = Join-Path $plugin $RecapMarkerName
+    if ($Recap) {
+        [IO.File]::WriteAllText($marker, "결산만: 게임 안 시즌 결산만 (야고비 프로그램 없음). 이 파일은 지우지 마세요. 야고비 전부로 바꾸려면 결산 창 ⚙ 설정 › 야고비 전부 켜기.`r`n", (New-Object Text.UTF8Encoding($true)))
+        $live = Join-Path $plugin 'live'
+        if (Test-Path -LiteralPath $live) { Remove-Item -LiteralPath $live -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    elseif (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue }
+}
+
+# 결산만 from a ZIP: a Yagobi program left by an earlier 야고비 전부 install goes (its window could only wait for a
+# game that no longer talks to it). The records in %LOCALAPPDATA%\Yagobi stay, and so does 야고비 설치·관리.
+# rh-v1 (PC 211: the 결산만 auto-update wrote no line in %LOCALAPPDATA%\Yagobi\setup\history.txt): same tab format as YagobiManager History
+function Add-RecapHistory([string] $folder) {
+    $dll = Join-Path $folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'
+    $ver = ''
+    try { $ver = ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -split '[+ ]')[0] } catch { }
+    if (-not $ver) { return }
+    $dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $file = Join-Path $dir 'history.txt'
+    $action = if ($Quiet) { '업데이트' } else { '설치' }
+    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`trecap`t" + $action
+    $lines = @(); if (Test-Path $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
+    $lines += $line
+    [IO.File]::WriteAllLines($file, [string[]] $lines, (New-Object Text.UTF8Encoding($false)))
+}
+
+function Remove-YagobiProgram {
+    $target = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi'
+    foreach ($place in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'Yagobi'))) {
+        if (-not $place) { continue }
+        $link = Join-Path $place 'Yagobi.lnk'
+        if (Test-Path -LiteralPath $link) { Remove-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $target 'Yagobi.exe'))) { return }
+    [void] (Stop-Yagobi)
+    foreach ($item in @(Get-ChildItem -LiteralPath $target -Force)) {
+        if ($item.Name -in @('Yagobi-Setup.exe', 'package', 'uninstall.ps1')) { continue }
+        Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host '결산만: 야고비 프로그램은 지웠어요. 기록(Y코인 · 카드 · 기록실)은 그대로 남아서 나중에 야고비 전부를 다시 켜면 이어져요.'
 }
 
 function Save-GameFolder([string] $Cache, [string] $Folder) {
@@ -251,10 +312,32 @@ function Select-GameFolder {
     finally { $dialog.Dispose() }
 }
 
+# gp-v1: FM27 from the Xbox app (Game Pass) lives in X:\XboxGames\Football Manager 27\Content.
+function Test-XboxFolder([string] $Folder) {
+    return [bool] ($Folder -and ($Folder.TrimEnd('\', '/') -match '(?i)\\XboxGames\\[^\\]*(Football Manager 27|FM ?27)[^\\]*\\Content$'))
+}
+
+function Find-XboxGame {
+    foreach ($drive in @([IO.DriveInfo]::GetDrives())) {
+        try {
+            if ($drive.DriveType -ne 'Fixed' -or -not $drive.IsReady) { continue }
+            $root = Join-Path $drive.RootDirectory.FullName 'XboxGames'
+            if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+            foreach ($game in @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue)) {
+                $content = Join-Path $game.FullName 'Content'
+                if ((Test-XboxFolder $content) -and (Test-GameFiles $content)) { return $content }
+            }
+        }
+        catch { }
+    }
+}
+
 function Resolve-GameFolder([string] $RequestedFolder, [string] $SteamGame) {
     if (-not $RequestedFolder) {
         if ($SteamGame) { return $SteamGame }
-        $RequestedFolder = Select-GameFolder
+        $xbox = Find-XboxGame
+        if ($xbox) { Write-Host "게임패스(Xbox 앱) FM27을 찾았습니다: $xbox"; $RequestedFolder = $xbox }
+        else { $RequestedFolder = Select-GameFolder }
     }
     if (-not $RequestedFolder) { throw 'FM27 게임 폴더 선택이 취소됐습니다.' }
     $folder = (Resolve-Path -LiteralPath $RequestedFolder.Trim().Trim('"')).ProviderPath
@@ -262,7 +345,7 @@ function Resolve-GameFolder([string] $RequestedFolder, [string] $SteamGame) {
         throw 'fm.exe, GameAssembly.dll, fm_Data가 있는 FM27 게임 폴더를 선택하세요.'
     }
     $appInfo = Join-Path $folder 'fm_Data/app.info'
-    $isFM27 = ((Split-Path -Leaf $folder) -eq 'Football Manager 27') -or ($folder -eq $SteamGame)
+    $isFM27 = ((Split-Path -Leaf $folder) -eq 'Football Manager 27') -or ($folder -eq $SteamGame) -or (Test-XboxFolder $folder)
     if (Test-Path -LiteralPath $appInfo -PathType Leaf) {
         $product = @(Get-Content -LiteralPath $appInfo -Encoding UTF8)
         if ($product.Count -gt 1 -and $product[1] -match '(?i)^Football Manager \d{2}\b') {
@@ -336,14 +419,21 @@ function Install-Loader([string] $Folder, [string] $WorkFolder) {
 }
 
 function Get-GameProcess([string] $Folder) {
+    # fm-run-v2 (FM코리아 12-11: 'FM27이 켜져 있어요' after closing FM, killing it and a reboot): another program named fm.exe whose
+    # path Windows would not show counted as FM27. Now: its path is this game's fm.exe, or (path hidden) its window says Football Manager.
     $expected = Join-Path $Folder 'fm.exe'
+    try { $expected = [IO.Path]::GetFullPath($expected) } catch { }
     Get-Process -Name fm -ErrorAction SilentlyContinue | Where-Object {
-        -not $_.Path -or $_.Path -eq $expected
+        $p = $null; try { $p = $_.Path } catch { }
+        if ($p) { try { [IO.Path]::GetFullPath($p) -eq $expected } catch { $p -eq $expected } }
+        else { "$($_.MainWindowTitle)" -match 'Football Manager|FM ?27' }
     }
 }
 
 function Wait-ForGameExit([string] $Folder, [string] $Why = 'game') {
-    if (-not (Get-GameProcess $Folder)) { return }
+    $found = @(Get-GameProcess $Folder)
+    if (-not $found) { return }
+    foreach ($g in $found) { $gp = $null; try { $gp = $g.Path } catch { }; Write-Host "FM27 켜짐 확인: pid $($g.Id) · $(if ($gp) { $gp } else { '(경로 안 보임)' }) · 창 '$($g.MainWindowTitle)'" }   # fm-run-v2: for a report
     Mark "wait $Why"
     while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
     Mark 'wait-end'
@@ -379,7 +469,7 @@ function Initialize-Game([string] $Folder, [string] $SteamGame, [string[]] $Inte
         Wait-ForGameExit $Folder 'firstrun'
     }
     elseif (-not $detected) {
-        [void] (Read-Host 'Steam에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
+        [void] (Read-Host 'Steam(게임패스는 Xbox 앱)에서 FM27을 열고 메인 메뉴에 도착하면 종료한 뒤 Enter를 눌러 주세요')
         Wait-ForGameExit $Folder
     }
     $missing = @(Get-MissingFiles $Folder $InteropPaths)
@@ -604,6 +694,8 @@ function Install-SeasonRecap([string] $RequestedGame) {
     $steamGame = Find-SteamGame @(Get-SteamRoots)
     $folder = Resolve-GameFolder $RequestedGame $steamGame
     Write-Host "게임 폴더  $folder"
+    $recap = Get-RecapChoice $folder
+    if ($recap) { Write-Host '설치 형태  게임 안 시즌 결산만 (야고비 프로그램 없이)' }
     Mark 'step start'
     if (Get-GameProcess $folder) {
         Write-Host 'FM27을 종료하면 설치를 시작합니다.'
@@ -664,9 +756,16 @@ function Install-SeasonRecap([string] $RequestedGame) {
         )
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-OtherCopies $folder 'SeasonRecapKR'
+        Set-RecapForm $folder $recap
         try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
-        if (-not $FromSetup) {
+        if ($recap -and -not $FromSetup) {
+            # recap-v1: no program to install; the ZIP install still shows in Windows 설정 → 앱, for removing it
+            try { Remove-YagobiProgram } catch { Write-Host ('야고비 프로그램 정리는 건너뛰었어요: ' + $_.Exception.Message) }
+            Register-ZipUninstall (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi') $folder $true
+            try { Add-RecapHistory $folder } catch { }   # rh-v1: the 결산만 ZIP / auto-update leaves a line in 설치 기록 like the setup does
+        }
+        elseif (-not $FromSetup) {
             $sdk = $null
             if (Get-Variable -Name dotnet -Scope Local -ErrorAction SilentlyContinue) { $sdk = $dotnet }
             $made = $false
@@ -681,7 +780,8 @@ function Install-SeasonRecap([string] $RequestedGame) {
             }
         }
         Mark 'step done'
-        Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green
+        if ($recap) { Write-Host '설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.' -ForegroundColor Green }
+        else { Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green }
     }
     finally {
         Remove-Item -LiteralPath $work -Force -Recurse -ErrorAction SilentlyContinue

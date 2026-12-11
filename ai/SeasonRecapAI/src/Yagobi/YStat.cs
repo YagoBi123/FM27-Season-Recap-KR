@@ -288,7 +288,7 @@ namespace Yagobi
                 string cur = game == null ? "none" : Kind(FileSha(Simatch(game)));
                 if (cur != "stock" && cur != "other" && cur != "none")
                 {
-                    if (FmRunning()) { YLog.Write("[Yagobi Stat] 삭제: FM이 켜져 있어 원본으로 못 되돌림 (FM을 끈 뒤 Steam 무결성 확인)"); return; }
+                    if (FmRunning()) { YLog.Write("[Yagobi Stat] 삭제: FM이 켜져 있어 원본으로 못 되돌림 (FM을 끈 뒤 Steam 무결성 확인 · 게임패스는 Xbox 앱 확인 및 복구)"); return; }
                     SetWant("stock"); _nextTry = DateTime.MinValue; Tick();
                 }
                 TryDelete(WantFile);

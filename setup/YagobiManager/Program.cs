@@ -76,7 +76,7 @@ namespace YagobiManager
                 form.State = Game.Inspect(null);
                 form.Past = History.Load();
                 string edition = value("--edition");
-                if (edition != null) form.Chosen = edition.Equals("ai", StringComparison.OrdinalIgnoreCase) ? Edition.Ai : Edition.Basic;
+                if (edition != null) form.Chosen = Editions.Parse(edition);
                 else if (form.State.Edition != Edition.None) form.Chosen = form.State.Edition;
 
                 bool installed = Shell.AppInstalled || form.State.Edition != Edition.None;
@@ -113,14 +113,18 @@ namespace YagobiManager
                 OtherMods = new List<string> { "UnityExplorer", "FMRealNames" },
                 LogoFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Sports Interactive\Football Manager 27\graphics\logos"),
                 LogoCount = 21480,
+                FaceFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Sports Interactive\Football Manager 27\graphics\faces"),
+                FaceCount = 48210,
                 SdkCached = false,
             };
             var notes = "- 경기 중 화면: 팬 채팅, 2D 피치, 대회별 스코어보드\n- 비서: 데이터 근거 대화, 조언 기록표, 업적\n- FM27이 꺼지면 구경/종료 선택 창\n- 버그 14개 수정";
             var shots = new List<KeyValuePair<string, Action<MainForm>>>
             {
                 new KeyValuePair<string, Action<MainForm>>("1-check", f => { f.State.Edition = Edition.None; f.ShowCheck(); }),
-                new KeyValuePair<string, Action<MainForm>>("1b-check-notfound", f => { f.State = new GameState { GameProblem = "Steam에서 FM27을 찾지 못했어요" }; f.ShowCheck(); }),
+                new KeyValuePair<string, Action<MainForm>>("1b-check-notfound", f => { f.State = new GameState { GameProblem = "Steam · 게임패스에서 FM27을 찾지 못했어요" }; f.ShowCheck(); }),
+                new KeyValuePair<string, Action<MainForm>>("1c-check-gamepass", f => { f.State = new GameState { GameDir = @"D:\XboxGames\Football Manager 27\Content", FoundByXbox = true, LoaderBuild = 0, OtherMods = new List<string>(), SdkCached = true }; f.ShowCheck(); }),
                 new KeyValuePair<string, Action<MainForm>>("2-edition", f => { f.Chosen = Edition.Basic; f.ShowEdition(); }),
+                new KeyValuePair<string, Action<MainForm>>("2b-edition-recap", f => { f.Chosen = Edition.Recap; f.ShowEdition(); }),
                 new KeyValuePair<string, Action<MainForm>>("3-progress", f =>
                 {
                     f.Chosen = Edition.Basic;
@@ -134,6 +138,7 @@ namespace YagobiManager
                     SetWaiting(f.Job, "firstrun");
                 }),
                 new KeyValuePair<string, Action<MainForm>>("4-done", f => { f.Chosen = Edition.Ai; f.ShowDone(); }),
+                new KeyValuePair<string, Action<MainForm>>("4c-done-recap", f => { f.Chosen = Edition.Recap; f.ShowDone(); }),
                 new KeyValuePair<string, Action<MainForm>>("4b-failed", f =>
                 {
                     f.Chosen = Edition.Basic;
@@ -223,8 +228,8 @@ namespace YagobiManager
         {
             return new GameState
             {
-                GameDir = s.GameDir, FoundBySteam = s.FoundBySteam, LoaderInstalled = s.LoaderInstalled, LoaderBuild = s.LoaderBuild, InteropReady = s.InteropReady,
-                Edition = s.Edition, ModVersion = s.ModVersion, OtherMods = new List<string>(s.OtherMods), LogoFolder = s.LogoFolder, LogoCount = s.LogoCount, SdkCached = s.SdkCached,
+                GameDir = s.GameDir, FoundBySteam = s.FoundBySteam, FoundByXbox = s.FoundByXbox, LoaderInstalled = s.LoaderInstalled, LoaderBuild = s.LoaderBuild, InteropReady = s.InteropReady,
+                Edition = s.Edition, ModVersion = s.ModVersion, OtherMods = new List<string>(s.OtherMods), LogoFolder = s.LogoFolder, LogoCount = s.LogoCount, FaceFolder = s.FaceFolder, FaceCount = s.FaceCount, SdkCached = s.SdkCached,
             };
         }
 
@@ -249,7 +254,7 @@ namespace YagobiManager
             var job = new InstallJob(new InstallOptions
             {
                 GameDir = gameDir,
-                Edition = string.Equals(edition, "ai", StringComparison.OrdinalIgnoreCase) ? Edition.Ai : Edition.Basic,
+                Edition = Editions.Parse(edition),
                 DesktopShortcut = false,
                 Action = string.IsNullOrEmpty(action) ? "설치" : action,   // CI: --action 되돌리기 = the history's "이 버전으로 되돌리기" without its window
             });

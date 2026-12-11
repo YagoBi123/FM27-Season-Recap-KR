@@ -568,6 +568,40 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
         /// <summary>Full path of the tool's program or script, or null when it is not installed.</summary>
         public static string Find(string name)
         {
+            var found = FindIn(name);
+            // path-fresh-v1 (6.1 pack ②): a tool installed while Steam/FM was open is missing from the game's old PATH (Windows hands a
+            // process the PATH of the moment it started), so "도구를 찾지 못했어요" asked for a Steam restart. Read the user's and the
+            // machine's PATH again (at most every 20 s) and look once more: a fresh install is found at once.
+            if (found == null && RefreshPath()) found = FindIn(name);
+            return found;
+        }
+
+        private static long _pathAt;
+        private static bool RefreshPath()
+        {
+            long now = Environment.TickCount64;
+            if (_pathAt != 0 && now - Interlocked.Read(ref _pathAt) < 20000) return false;
+            Interlocked.Exchange(ref _pathAt, now);
+            try
+            {
+                string cur = Environment.GetEnvironmentVariable("PATH") ?? "";
+                var have = new HashSet<string>(cur.Split(Path.PathSeparator).Select(x => x.Trim().TrimEnd('\\')), StringComparer.OrdinalIgnoreCase);
+                var add = new List<string>();
+                foreach (var target in new[] { EnvironmentVariableTarget.User, EnvironmentVariableTarget.Machine })
+                    foreach (var f in (Environment.GetEnvironmentVariable("PATH", target) ?? "").Split(Path.PathSeparator))
+                    {
+                        string x = Environment.ExpandEnvironmentVariables(f.Trim());
+                        if (x.Length > 0 && have.Add(x.TrimEnd('\\'))) add.Add(x);
+                    }
+                if (add.Count == 0) return false;
+                Environment.SetEnvironmentVariable("PATH", cur.TrimEnd(Path.PathSeparator) + Path.PathSeparator + string.Join(Path.PathSeparator.ToString(), add));
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        private static string FindIn(string name)
+        {
             var folders = new List<string>();
             folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -681,7 +715,7 @@ $@"너는 축구 게임 Football Manager 27 속 세계의 스포츠 미디어 �
                     if (cancel.IsCancellationRequested || DateTime.UtcNow > deadline)
                     {
                         try { process.Kill(true); } catch (Exception) { }
-                        throw new TimeoutException(engine + " took too long");
+                        throw new TimeoutException(engine + " took too long (시간 초과, " + Math.Max(30, timeoutSeconds) + "초)");   // to-kr-v1: the 🛠️ help matches "시간 초과"
                     }
                 }
                 process.WaitForExit();

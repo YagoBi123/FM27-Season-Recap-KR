@@ -116,9 +116,69 @@ namespace SeasonReview
                 cards.Matches.Add(new BigMatch(false, _s.Get("bigmatch.worst"), worst.Match.Opponent ?? "?",
                     worst.Match.GoalsFor + "-" + worst.Match.GoalsAgainst, Meta(worst.Match), reasons));
             }
+            // motta-flow-v1 (jacob 12-11, from MOTTA's recap): the game with the most goals, when it is not one of the two above.
+            var fest = games.Where(m => m != best.Match && m != worst.Match && m.GoalsFor + m.GoalsAgainst >= 5)
+                .OrderByDescending(m => m.GoalsFor + m.GoalsAgainst).ThenByDescending(m => m.GoalsFor).ThenBy(m => m.Date ?? DateTime.MaxValue)
+                .FirstOrDefault();
+            if (fest != null)
+            {
+                var reasons = new List<string> { _s.Format("bigmatch.why.total", ("count", N(fest.GoalsFor + fest.GoalsAgainst))) };
+                if (fest.Outcome == 'D') reasons.Add(_s.Get("bigmatch.why.draw"));
+                if (!fest.League && !string.IsNullOrEmpty(fest.Competition)) reasons.Add(fest.Competition);
+                cards.Matches.Add(new BigMatch(fest.Outcome == 'W', _s.Get("bigmatch.fest"), fest.Opponent ?? "?",
+                    fest.GoalsFor + "-" + fest.GoalsAgainst, Meta(fest), reasons, "goals"));
+            }
+            _bigPicks.Clear();
+            foreach (var m in new[] { best.Match, worst.Match, fest }) if (m != null) _bigPicks.Add(m);
             if (cards.Matches.Count == 0) return;
             section.Add(new Subheading { Text = _s.Get("bigmatch.title"), Key = "bigmatch.title" });
             section.Add(cards);
+        }
+
+        /// <summary>The games the big-match cards picked: the season flow marks them.</summary>
+        private readonly List<MatchResult> _bigPicks = new();
+
+        // ── Season flow: every game as a W/D/L chip, month by month ───────
+
+        /// <summary>
+        /// motta-flow-v1 (jacob 12-11 "전부 넣기", from MOTTA's recap): the season game by game, one row a month, each chip a
+        /// result (league and cups; cups carry a small mark). The browser lets the reader pick their own match of the season.
+        /// </summary>
+        private void AddSeasonFlow(ReportSection section)
+        {
+            var games = _d.Matches.Where(m => !m.Friendly && m.Date != null).OrderBy(m => m.Date.Value).ToList();
+            if (games.Count < 3) return;
+            var flow = new SeasonFlow
+            {
+                Legend = _s.Get("flow.legend"),
+                PickTitle = _s.Get("flow.pick.title"),
+                PickHint = _s.Get("flow.pick.hint"),
+                PickClear = _s.Get("flow.pick.clear"),
+                CupMark = _s.Get("flow.cup"),
+                StoreKey = "seasonrecap.pick." + (_d.Club ?? "club") + "." + (_d.Season ?? "season"),
+            };
+            int index = 0;
+            foreach (var month in games.GroupBy(m => new DateTime(m.Date.Value.Year, m.Date.Value.Month, 1)))
+            {
+                var list = new List<FlowGame>();
+                int points = 0, league = 0;
+                foreach (var m in month)
+                {
+                    index++;
+                    if (m.League) { league++; points += m.Outcome == 'W' ? 3 : m.Outcome == 'D' ? 1 : 0; }
+                    string meta = string.Join(" · ", new[]
+                    {
+                        _s.Date(m.Date.Value), m.Competition, _s.Get(m.Home ? "fortress.home" : "fortress.away"),
+                    }.Where(x => !string.IsNullOrEmpty(x)));
+                    list.Add(new FlowGame("g" + index, m.Outcome, m.GoalsFor + "-" + m.GoalsAgainst, m.Opponent ?? "?", meta, !m.League, _bigPicks.Contains(m)));
+                }
+                string summary = league > 0
+                    ? _s.Format("flow.month", ("games", _s.Count(league, "leaguematch")), ("points", _s.Count(points, "point")))
+                    : _s.Format("flow.month.cups", ("games", _s.Count(list.Count, "match")));
+                flow.Months.Add(new FlowMonth(_s.Month(month.Key.Month), summary, list));
+            }
+            section.Add(new Subheading { Text = _s.Get("flow.title"), Key = "flow.title" });
+            section.Add(flow);
         }
 
         // ── Away conquest ──────────────────────────────────────────────────

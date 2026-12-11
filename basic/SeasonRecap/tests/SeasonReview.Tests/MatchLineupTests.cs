@@ -136,12 +136,12 @@ namespace SeasonReview.Tests
                 var strings = TestData.English();
                 var report = ReportBuilder.Build(season, strings, TestData.Money, "test");
                 var panel = PanelModelBuilder.Build(report, strings);
-                var starter = panel.Tabs.Single(tab => tab.Id == "lineup").Rows.Single(row => row.Kind == PanelRowKind.TableRow);
-                var arrival = panel.Tabs.Single(tab => tab.Id == "transfers").Rows.First(row => row.Kind == PanelRowKind.TableRow);
+                var starter = panel.Section("lineup").Rows.Single(row => row.Kind == PanelRowKind.TableRow);
+                var arrival = panel.Section("transfers").Rows.First(row => row.Kind == PanelRowKind.TableRow);
                 Assert.NotNull(starter.CellArtwork[0]);
                 Assert.NotNull(arrival.CellArtwork[0]);
                 Assert.NotNull(arrival.CellArtwork[1]);
-                foreach (var tab in panel.Tabs.Where(tab => tab.Id is "awards" or "players"))
+                foreach (var tab in panel.Tabs.Where(tab => tab.Id is "awards"))   // recap-join-v1: the MVP card is on the awards page only
                 {
                     var mvp = tab.Rows[0].Mvp;
                     Assert.NotNull(mvp);
@@ -151,7 +151,7 @@ namespace SeasonReview.Tests
                 }
                 var html = HtmlRenderer.Render(report);
                 Assert.Contains("illustrated-cell", html);
-                Assert.Equal(2, html.Split(" mvp-portrait\"", StringSplitOptions.None).Length - 1);
+                Assert.Equal(1, html.Split(" mvp-portrait\"", StringSplitOptions.None).Length - 1);   // recap-join-v1: once, on the awards page
             }
             finally { Directory.Delete(folder, true); }
         }
