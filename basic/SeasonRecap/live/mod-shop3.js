@@ -113,7 +113,7 @@
     if (!Z.spend('use.' + k, raw, u[2] + ' · ' + o[1])) return false; T = Z.tg();   // spend may have taken the other window's store
     if (k === 'rem') (T.rem = T.rem || []).unshift(v);
     else if (k === 'gold') (T.gold = T.gold || []).unshift(v);
-    else if (k === 'frame') { var t = o[2] || {}; (T.frame = T.frame || []).unshift({ id: v, day: String(t.id || '').split('|')[0].slice(0, 10), n: (t.legs || []).length, o: (+t.odds || 0).toFixed(2), w: Math.round((t.win || 0) / K) }); if (T.frame.length > 12) T.frame.length = 12; }
+    else if (k === 'frame') { var t = o[2] || {}; (T.frame = T.frame || []).unshift({ id: v, day: String(t.id || '').split('|')[0].slice(0, 10), n: (t.legs || []).length, o: (+t.odds || 0).toFixed(2), w: Math.round((t.win || 0) / K) }); if (T.frame.length > 12) T.frame.length = 12; try { if (window.YG && YG.ybet && YG.ybet.pin) YG.ybet.pin(v); } catch (e) { } }   // keep the framed slip past the 100 log
     return true; }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-s3use],[data-s3pick],[data-s3go],[data-s3goal],[data-s3big],[data-s3set],[data-s3save],[data-s3lv]') : null; if (!t || !t.closest('#ysk-shop')) return;
