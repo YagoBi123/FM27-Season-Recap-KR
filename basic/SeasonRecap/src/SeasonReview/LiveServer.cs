@@ -559,7 +559,7 @@ namespace SeasonReview
 
         private static void NotModified(NetworkStream stream, string etag)
         {
-            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
+            var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 304 Not Modified\r\nETag: " + etag + "\r\nCache-Control: no-cache\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
             Finish(stream);

@@ -19,12 +19,15 @@ namespace SeasonReview.Tests
                 Directory.CreateDirectory(Path.Combine(graphics, "Gunzo Cutout"));
                 Directory.CreateDirectory(Path.Combine(graphics, "logos", "clubs"));
                 Directory.CreateDirectory(Path.Combine(graphics, "Kits", "players"));
+                Directory.CreateDirectory(Path.Combine(graphics, "Logo Megapack 27", "faces"));
+                File.WriteAllBytes(Path.Combine(graphics, "Logo Megapack 27", "faces", "2000555.png"), new byte[] { 1 });
                 File.WriteAllBytes(Path.Combine(graphics, "건조 페이스팩 2027", "01_Update", "2000111.png"), new byte[] { 1 });
                 File.WriteAllBytes(Path.Combine(graphics, "Gunzo Cutout", "2000222.png"), new byte[] { 1 });
                 File.WriteAllBytes(Path.Combine(graphics, "logos", "clubs", "2000333.png"), new byte[] { 1 });
                 File.WriteAllBytes(Path.Combine(graphics, "Kits", "players", "2000444.png"), new byte[] { 1 });
-                var found = TrophyPack.LocateFaces(new uint[] { 2000111, 2000222, 2000333, 2000444 }, new[] { root });
-                Assert.Equal(2, found.Count);
+                var found = TrophyPack.LocateFaces(new uint[] { 2000111, 2000222, 2000333, 2000444, 2000555 }, new[] { root });
+                Assert.Equal(3, found.Count);
+                Assert.EndsWith("2000555.png", found[2000555]);
                 Assert.EndsWith("2000111.png", found[2000111]);
                 Assert.EndsWith("2000222.png", found[2000222]);
                 Assert.False(found.ContainsKey(2000333));
