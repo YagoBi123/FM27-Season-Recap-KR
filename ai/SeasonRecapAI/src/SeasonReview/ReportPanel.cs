@@ -163,7 +163,7 @@ namespace SeasonReview
                 }
                 // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
                 // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
-                if (!_open && !_openWhenIdle && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())
+                if (!_open && !_openWhenIdle && _toastObject == null && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())   // toast-once-v1: waits for a notice still up
                 {
                     var strings = Plugin.LoadStrings();
                     Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
