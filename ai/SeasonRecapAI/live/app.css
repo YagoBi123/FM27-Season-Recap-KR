@@ -12201,7 +12201,7 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
 /* sc-rooms-v1 (12-12 스카우팅 방 5개): ① 오늘 할 일 · ② 목록이 먼저, 1180~1320 창에서도 피치와 나란히 */
-.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: stretch; margin-top: 12px; }
+.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: start; margin-top: 12px; }
 .sc-today2 > .card { margin: 0; }
 .sc-chg0 h3, .sc-todo h3 { margin: 0 0 6px; font-size: 15px; }
 .sc-todo { display: flex; flex-direction: column; gap: 6px; }
