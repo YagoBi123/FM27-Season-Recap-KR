@@ -20,10 +20,13 @@
     { k: 'chron', name: '크로니클', ico: '🔴', tone: '우리 팀 편파 신문', sp: 2 },
     { k: 'terrace', name: '더 테라스', ico: '✎', tone: '찐팬 팬진', sp: 0 }
   ];
-  var BY = {}; OUT.forEach(function (o) { BY[o.k] = o; });
+  // board-one-v1 (jacob 12-11 card '빼지 말고 8곳으로'): the 8th medium is a fan community board (mod-olboard.js), not a paper —
+  //   the 7-paper tables (같은 장면 7개의 시선, 기자 적중판, ads) keep OUT; the card row, order, subscriptions and rack use ALL
+  var BOARD = { k: 'board', name: '백 오브 더 넷', ico: '⚽', tone: '팬 커뮤니티 게시판', sp: 2 }, ALL = OUT.concat([BOARD]);
+  var BY = {}; ALL.forEach(function (o) { BY[o.k] = o; });
   var REP = { daily: ['박정석', '수석 축구기자'], whistle: ['한방울', '휘슬 축구팀'], locker: ['문채린', '라커룸 담당'], offside: ['덕배', '채널 운영자'], pitch: ['정수현', '데이터 분석관'], chron: ['최동구', '편집장 · 시즌권 12년차'], terrace: ['테라스 편집부', '자원봉사'] };
 
-  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { p = {}; } if (!p.sub) p.sub = {}; OUT.forEach(function (o) { if (p.sub[o.k] == null) p.sub[o.k] = true; }); if (!BY[p.star]) p.star = 'daily'; if (!BY[p.cur]) p.cur = p.star; if (p.mode !== 'rack') p.mode = 'one'; if (p.en == null) p.en = true; var o = (Array.isArray(p.order) ? p.order : []).filter(function (k, i, a) { return BY[k] && a.indexOf(k) === i; }); OUT.forEach(function (x) { if (o.indexOf(x.k) < 0) o.push(x.k); }); p.order = o; return p; }
+  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { p = {}; } if (!p.sub) p.sub = {}; ALL.forEach(function (o) { if (p.sub[o.k] == null) p.sub[o.k] = true; }); if (!BY[p.star]) p.star = 'daily'; if (!BY[p.cur]) p.cur = p.star; if (p.mode !== 'rack') p.mode = 'one'; if (p.en == null) p.en = true; var o = (Array.isArray(p.order) ? p.order : []).filter(function (k, i, a) { return BY[k] && a.indexOf(k) === i; }); ALL.forEach(function (x) { if (o.indexOf(x.k) < 0) o.push(x.k); }); p.order = o; return p; }
   function ordered(p) { return p.order.map(function (k) { return BY[k]; }); }
   function savePrefs(p) { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) { } }
   function clubName(d) { return (d && d.club) || '우리 팀'; }
@@ -521,7 +524,7 @@
       + '<div class="ol-cbody">' + ps.map(function (p, i) { return '<p' + (i === 0 ? ' class="ol-dc"' : '') + '>' + esc(p) + '</p>' + (i === mid2 - 1 ? '<blockquote class="ol-cpull">' + esc(cc.pull) + '</blockquote>' : ''); }).join('') + '</div>'
       + '<p class="ol-cnote">칼럼은 경기 기록과 이번 시즌 흐름으로 쓴 가상의 글이에요. 같은 주제와 문장이 몇 주 동안 다시 나오지 않아요.</p></div>';
   }
-  var ENM = { daily: 'FM Sports Daily', whistle: 'Daily Whistle', locker: 'Sunday Locker Room', offside: 'Offside TV', pitch: 'Inside Pitch', chron: 'The Chronicle', terrace: 'The Terrace' };
+  var ENM = { daily: 'FM Sports Daily', whistle: 'Daily Whistle', locker: 'Sunday Locker Room', offside: 'Offside TV', pitch: 'Inside Pitch', chron: 'The Chronicle', terrace: 'The Terrace' , board: 'Back of the Net' };
 
   // ── FM 스포츠 데일리: 2면 경기 분석 · 평점, 3면 리그 · 칼럼 ──
   P2.daily = function (f) {
@@ -781,7 +784,15 @@
   // the one-line front page of a paper (row of cards · rack · 지난 호)
   function front(f, k) { try { return hl(f, k === 'locker' ? 'whistle' : k).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); } catch (e) { return ''; } }   // hl-text-v1 (PC: card showed '감독 &quot;볼로냐'): plain text, callers escape
   function frontLocker(f) { var h = f.hero ? sur(f.hero) : shortClub(f.club); return f.res === 'W' ? h + ', 새 축구화 샀다?' : f.res === 'L' ? '패배 다음 날 라커룸, 한숨 37번' : '무승부 다음 날 매점 회의?'; }
-  function headline(f, k) { return k === 'locker' ? frontLocker(f) : front(f, k); }
+  function headline(f, k) { return k === 'board' ? boardHead(f) : k === 'locker' ? frontLocker(f) : front(f, k); }
+  // board-one-v1: the community board for a match (mod-olboard, loaded with the stand); its card headline = the top 골망글
+  function OB() { return ((window.YG || {}).mods || {}).olboard || null; }
+  function boardOf(f) { var E = OB(); if (!E) return null; if (f._bd !== undefined) return f._bd; try { var d = f.d, m = d.market || {}, fan = d.fans || {}, X = null; if (f.latest && Y.paperParts) { try { X = (Y.paperParts(d) || {}).toonX || null; } catch (e) { X = null; } }
+      var B = { inj: f.latest ? (d.injuries || []).slice(0, 3).map(function (x) { return { n: sur(x.player), what: x.what || '', dur: x.duration || '' }; }) : [], arr: f.latest ? (m.arrivals || []).slice(-2).reverse().map(function (x) { return { n: sur(x.player), from: x.club || '', fee: x.loan ? '임대' : x.free ? '자유 이적' : x.fee || '' }; }) : [],
+        budget: f.latest && m.transferBudget ? m.transferBudget : null, mood: f.latest && fan.mood != null ? +fan.mood : null, label: f.latest ? fan.label || '' : '', trends: f.latest && Array.isArray(fan.trends) ? fan.trends : [] };
+      f._bd = E.build(colCtx(f), X, B, colMem(d)); colSave(); } catch (e) { f._bd = null; if (Y.diag) Y.diag('olboard', e); } return f._bd; }
+  function boardHead(f) { var bd = boardOf(f); return bd && bd.top ? bd.top.t : f.opp + '전 경기 후 스레드 · ' + scoreLine(f); }
+  function boardBody(f) { var E = OB(), bd = E && boardOf(f); if (!bd) { try { Y.loadMod('olboard', rerender); } catch (e) { } return '<div class="card"><p class="empty">게시판을 여는 중이에요…</p></div>'; } return E.html(bd, { latest: f.latest }); }
 
   // ══ ps-one-v1 (jacob 12-11 card 'B + 가판대 업그레이드 ①–④'): 오늘 신문 = this FM Sports Daily, one paper in three doors
   //    (클럽하우스 › 오늘 신문, the window after a match, 가판대 first card). The latest issue has 6면: 1 · 2 as before (1면's
@@ -953,7 +964,7 @@
     css(); try { Y.loadMod('olfont'); Y.loadMod('olserif'); } catch (e) { }
     var pf = prefs(), list = (d.recent || []).filter(function (g) { return g && g.gf != null; }).slice(0, 8); EN = !!pf.en;
     if (pm && list.length) { pf.cur = 'daily'; pf.mode = 'one'; pf.sub.daily = true; }
-    if (!list.length) { if (pm) { v.innerHTML = ''; return; } v.innerHTML = '<div class="card ol-empty"><h3>🗞 가판대</h3><p class="empty">경기가 끝나면 신문 7곳이 1면을 내요. 첫 경기 뒤에 다시 와 주세요.</p></div>'; return; }
+    if (!list.length) { if (pm) { v.innerHTML = ''; return; } v.innerHTML = '<div class="card ol-empty"><h3>🗞 가판대</h3><p class="empty">경기가 끝나면 신문 7곳이 1면을 내고, 팬 게시판에 글이 올라와요. 첫 경기 뒤에 다시 와 주세요.</p></div>'; return; }
     if (ST.idx >= list.length) ST.idx = 0;
     var f = curF(d); if (!f && ST.fz) { ST.fz = null; f = facts(d, ST.idx); } if (!f) return; if (f.latest) calNote(f);
     var ORD = ordered(pf), subs = ORD.filter(function (o) { return pf.sub[o.k]; }); if (!subs.length) subs = [BY.daily];
@@ -971,6 +982,7 @@
       body = '<div class="ol-rackwrap"><div class="awn"></div><div class="sign"><b>야고비 가판대</b><small>' + dateKo(f.date) + ' · ' + scoreLine(f) + ' · 신문을 눌러 뽑아 보세요</small></div><div class="ol-rack">' + subs.map(function (o) { return '<button type="button" class="ol-np ol-n-' + o.k + '" data-olpull="' + o.k + '"><div class="mh">' + esc(outName(o, d)) + '</div><div class="hd">' + esc(headline(f, o.k)) + '</div>' + (o.k === 'daily' || o.k === 'pitch' || o.k === 'terrace' ? '' : (f.hero ? '<img src="' + kitOf(f, f.hero) + '" alt="">' : '')) + '</button>'; }).join('') + '</div></div>';
     } else {
       var kk = pf.cur + '|' + (ST.fz ? 'z' + ST.fz.date : ST.idx); if (ST.key !== kk) { ST.key = kk; ST.sp = 0; }
+      if (pf.cur === 'board') { ST.nsp = 1; ST.sp = 0; v.innerHTML = '<div class="ol-view' + (pm ? ' ol-pmode' : '') + '">' + head.replace('%%PNAV%%', '') + (pm ? '' : row) + boardBody(f) + '</div>'; var T0 = ((window.YG || {}).mods || {}).oltoon; if (T0 && T0.paint) T0.paint(); return; }
       var nm = pnames(f, pf.cur), nsp = Math.ceil(pagesOf(f, pf.cur).length / 2); if (ST.sp >= nsp) ST.sp = nsp - 1; var a = ST.sp * 2; ST.nsp = nsp;
       var pnav = '<div class="ol-pnav"' + (pm ? ' title="← → 키로도 넘겨요"' : '') + '><button type="button" data-olsp="-1"' + (ST.sp ? '' : ' disabled') + ' aria-label="앞 면">◀</button>' + Array.apply(null, Array(nsp)).map(function (x, i) { return '<button type="button" data-olsp="=' + i + '" class="' + (ST.sp === i ? 'on' : '') + '"><b>' + (i * 2 + 1) + '–' + (i * 2 + 2) + '면</b><small>' + esc(nm[i * 2] + ' · ' + nm[i * 2 + 1]) + '</small></button>'; }).join('') + '<button type="button" data-olsp="1"' + (ST.sp < nsp - 1 ? '' : ' disabled') + ' aria-label="다음 면">▶</button><span>← → 로 넘기기' + (pm ? '' : ' · Esc 진열대') + '</span></div>';
       body = (pm ? '' : pnav) + '<div class="ol-spread">' + sheet(f, pf.cur, d, a) + sheet(f, pf.cur, d, a + 1) + '</div>' + pnav.replace('ol-pnav', 'ol-pnav bot')
@@ -988,7 +1000,7 @@
     if ((b = t.closest('[data-olbt]'))) { ST.bt = b.getAttribute('data-olbt'); rerender(); return; }
     if ((b = t.closest('[data-olcal]'))) { var d1 = Y.data(), C1 = jget(LSC, {}), it1 = (C1.list || []).filter(function (x) { return x.id === b.getAttribute('data-olcal'); })[0]; if (it1 && d1) { var l1 = (d1.recent || []).filter(function (g2) { return g2 && g2.gf != null; }).slice(0, 8), i1 = l1.map(function (g2) { return g2.date + '|' + g2.opp; }).indexOf(it1.id); ST.idx = i1 >= 0 ? i1 : 0; ST.fz = i1 >= 0 ? null : it1.g; ST.book = false; if (ST !== STP) { pf.cur = it1.k; pf.mode = 'one'; savePrefs(pf); } rerender(); } return; }
     if ((b = t.closest('[data-olcalbest]'))) { var d2 = Y.data(), id2 = b.getAttribute('data-olcalbest'), sv2 = scraps(), C2 = jget(LSC, {}), it2 = (C2.list || []).filter(function (x) { return x.id + '|' + x.k === id2; })[0]; if (sv2.best === id2) sv2.best = ''; else { if (it2 && !sv2.list.some(function (x) { return x.id === id2; })) sv2.list.push({ id: id2, k: it2.k, date: it2.date, opp: it2.opp, sc: it2.sc, head: it2.head, g: it2.g }); sv2.best = id2; } jset(LSS, sv2); rerender(); return; }
-    if ((b = t.closest('[data-olsub]'))) { e.stopPropagation(); var k = b.getAttribute('data-olsub'); pf.sub[k] = !pf.sub[k]; if (!OUT.some(function (o) { return pf.sub[o.k]; })) pf.sub[k] = true; savePrefs(pf); rerender(); return; }
+    if ((b = t.closest('[data-olsub]'))) { e.stopPropagation(); var k = b.getAttribute('data-olsub'); pf.sub[k] = !pf.sub[k]; if (!ALL.some(function (o) { return pf.sub[o.k]; })) pf.sub[k] = true; savePrefs(pf); rerender(); return; }
     if ((b = t.closest('[data-olstar]'))) { e.stopPropagation(); pf.star = b.getAttribute('data-olstar'); pf.sub[pf.star] = true; savePrefs(pf); rerender(); return; }
     if ((b = t.closest('[data-olvote]'))) { var d5 = Y.data(), f5 = d5 && curF(d5); if (f5) { var vv = jget(LSV, {}), nm5 = b.getAttribute('data-olvote'), id5 = mid(f5); if (vv[id5] === nm5) delete vv[id5]; else vv[id5] = nm5; var ks = Object.keys(vv); if (ks.length > 60) delete vv[ks[0]]; jset(LSV, vv); rerender(); } return; }
     if ((b = t.closest('[data-olscrap]'))) { var d6 = Y.data(), f6 = d6 && curF(d6); if (f6) { var k6 = b.getAttribute('data-olscrap'), sv = scraps(), id6 = scrapId(f6, k6), at = sv.list.map(function (x) { return x.id; }).indexOf(id6); if (at >= 0) sv.list.splice(at, 1); else { sv.list.push({ id: id6, k: k6, date: f6.date, opp: f6.opp, sc: scoreLine(f6), head: headline(f6, k6), g: { date: f6.date, opp: f6.opp, home: f6.home, gf: f6.gf, ga: f6.ga, res: f6.res, comp: f6.comp } }); if (sv.list.length > 120) sv.list.shift(); } jset(LSS, sv); rerender(); } return; }
@@ -1046,10 +1058,11 @@
     '.ol-book .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.ol-book .it{position:relative;background:#ebe2cd;color:#1c1a17;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;border:2px solid transparent}.ol-book .it.best{border-color:#f0b429}.ol-book .it em{position:absolute;top:-9px;right:8px;font:900 10.5px ' + SAN + ';font-style:normal;background:#f0b429;padding:1px 6px;border-radius:5px}.ol-book .it small{font:700 11px ' + SAN + ';opacity:.7}.ol-book .it b{font:900 14.5px/1.3 ' + SAN + '}.ol-book .it span{display:flex;gap:5px;align-items:center;margin-top:auto}.ol-book .it span button{border-color:rgba(0,0,0,.25)}.ol-book .it span i{font:600 11px ' + SAN + ';font-style:normal;opacity:.6;flex:1}.ol-book .e{font:600 13px ' + SAN + ';opacity:.75;margin:4px 0}',
     '.ol-aip{margin-top:12px;border:1px solid #8f8571;padding:10px 12px;background:rgba(255,255,255,.35)}.ol-aip small{font:900 11px ' + SAN + ';color:#7c3aed;letter-spacing:.06em}.ol-aip b{display:block;font:800 17px/1.35 ' + HED + ';margin:3px 0}.ol-aip p{font:500 14.5px/1.65 ' + SER + ';margin:0!important}',
     '.ol-wlogo.en{font-size:44px;letter-spacing:0}.ol-wlogo.en em{font-size:.5em;display:block;letter-spacing:.12em}.ol-klogo.en{font-size:34px!important;letter-spacing:.01em}.ol-pitch header b.en{font:400 32px ' + TAB + ';letter-spacing:.02em}.ol-hmast h1.en{font-style:italic}.ol-tmast h1.en{letter-spacing:.02em}',
-    '.ol-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:12px}',
+    '.ol-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:12px}',
     '.ol-card{container-type:inline-size;position:relative;border-radius:9px;padding:7px 9px 6px;background:#ebe2cd;color:#1c1a17;cursor:pointer;border:2px solid transparent;display:flex;flex-direction:column;gap:3px;min-height:92px;transition:transform .12s}.ol-card:hover{transform:translateY(-2px)}.ol-card.cur{border-color:#f0b429;box-shadow:0 0 0 2px rgba(240,180,41,.35)}.ol-card.off{opacity:.45}',
     '.ol-card .nm{font:900 12.5px ' + SAN + ';display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden}.ol-card .nm i{font-style:normal}.ol-card .nm .t{font:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ol-card .nm u{flex:none}.ol-card .nm u{text-decoration:none;margin-left:auto;font-size:10px;background:#1c1a17;color:#f0b429;padding:0 5px;border-radius:3px}',
     '.ol-card .hl{font:800 12.5px/1.3 ' + SAN + ';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ol-card .ft{margin-top:auto;display:flex;gap:4px;align-items:center;font:700 10.5px ' + SAN + ';color:#6b6151}.ol-card .ft span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ol-card .ft button{border:1px solid #b9ab8c;background:transparent;border-radius:4px;font:900 11px ' + SAN + ';width:20px;height:18px;padding:0;cursor:pointer;color:#1c1a17}',
+    '.ol-c-board{background:#20252b;color:#e8f2e0;box-shadow:inset 0 0 0 1px #8fd16a55}.ol-c-board .nm b,.ol-c-board .nm i{color:#8fd16a}.ol-c-board .ft,.ol-c-board .ft button{color:#a9c79a;border-color:#5d7f4c}.ol-n-board{background:#20252b;color:#e8f2e0}.ol-n-board .mh{color:#8fd16a;font-family:Anton,sans-serif;letter-spacing:.04em}' +
     '.ol-c-daily .nm{font-family:' + SER + '}.ol-c-whistle{background:#c8241c;color:#fff}.ol-c-whistle .ft,.ol-c-whistle .ft button{color:#ffe1dc;border-color:#ff9a8f}.ol-c-locker{background:#2a1520;color:#fff}.ol-c-locker .nm{color:#ff7fb1}.ol-c-locker .ft,.ol-c-locker .ft button{color:#d9b8c6;border-color:#6b3a52}.ol-c-offside{background:#121417;color:#fff}.ol-c-offside .nm{color:#ffd400}.ol-c-offside .ft,.ol-c-offside .ft button{color:#9aa0a6;border-color:#3a3f47}.ol-c-chron .nm{color:#c8102e}.ol-c-terrace{background:#f2efe8}',
     // newsprint sheet
     '.ol-sheet{container:olp/inline-size;position:relative;margin:6px auto 0;padding:24px 32px 26px;color:#24211c;background-color:#ebe2cd;background-image:linear-gradient(180deg,transparent 49.2%,rgba(70,50,20,.10) 49.7%,rgba(255,255,255,.35) 50.1%,transparent 50.8%),linear-gradient(90deg,rgba(90,70,40,.10),transparent 4%,transparent 96%,rgba(90,70,40,.12)),radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),transparent 60%);box-shadow:0 2px 0 #d9ccb0,0 3px 0 #cbbd9e,0 4px 0 #d9ccb0,0 22px 50px rgba(0,0,0,.5);clip-path:polygon(0 .3%,12% 0,31% .25%,55% 0,78% .2%,100% 0,99.85% 25%,100% 52%,99.8% 78%,100% 100%,70% 99.75%,44% 100%,20% 99.8%,0 100%,.15% 70%,0 40%);font-family:' + SAN + '}',
