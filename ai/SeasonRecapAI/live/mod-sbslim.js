@@ -101,7 +101,7 @@
     var team = e.own === 'h' ? m.home : m.away, mn = e.t != null ? '<b>' + e.t + "'</b>" : '';
     if (e.k === 'goal' || e.k === 'og') {
       var ch = e.w0 != null && wp ? ' · 이길 확률 ' + Math.round(e.w0) + '% → <b>' + Math.round(wp) + '%</b>' : '';
-      return '<span class="ic">⚽</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
+      return '<span class="ic">' + (Y.evIc ? Y.evIc({ k: 'goal', og: e.k === 'og' }) : '⚽') + '</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
     }
     if (e.k === 'yellow' || e.k === 'red') return '<i class="yc' + (e.k === 'red' ? ' rc' : '') + '"></i>' + mn + ' <b>' + esc(e.p || '') + '</b> <small>' + esc(team || '') + ' · ' + (e.k === 'red' ? '퇴장' : e.y2 ? '경고 두 장째' : '경고') + '</small>';
     return '<b>교체</b> <span class="in">▲</span> ' + esc(e.p) + (e.p2 ? ' <span class="out">▼</span> ' + esc(e.p2) : '') + ' <small>' + esc(team || '') + '</small>';
@@ -333,7 +333,7 @@
       if (c.y) o += '<span class="sbh-cap" title="경고 ' + c.y + '장"><i class="y"></i>' + c.y + '</span>'; if (c.r) o += '<span class="sbh-cap" title="퇴장 ' + c.r + '명"><i class="r"></i>' + c.r + '</span>'; if (n) o += '<span class="sbh-cap" title="교체 ' + n + '명">교체 ' + n + '</span>';
       return o; };
     var scl = function (s) { var by = {}, order = [], ogN = {}; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = (g.og ? 'og|' : '') + (g.p || '?'); if (!by[n]) { by[n] = []; order.push(n); } if (!g.og) ogN[n] = 1; by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
-      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>⚽ <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
+      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>' + (Y.evIc ? Y.evIc({ k: 'goal', og: /^og\|/.test(n) }) : '⚽') + ' <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
