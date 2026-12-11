@@ -465,10 +465,10 @@ namespace SeasonReview
                 identity.style.flexGrow = new StyleFloat(1.35f);
             }
             cover.Add(identity);
-            // recap-cover-v1: with no trophy yet, the cover's right side shows the season's numbers, not an empty shelf.
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
+            // (won, and the line of the ones still chased or missed) get their own card under it.
             var shelves = tab.Blocks.Where(block => block.Source is TrophyShelf).ToList();
-            bool tilesInCover = _model.Tiles.Count > 0 &&
-                shelves.All(shelf => tab.Rows.Skip(shelf.Start).Take(shelf.Count).All(row => row.Kind != PanelRowKind.Trophy));
+            bool tilesInCover = _model.Tiles.Count > 0;
             if (tilesInCover)
             {
                 var numbers = Tiles(_model.Tiles, compact: true);
@@ -485,17 +485,31 @@ namespace SeasonReview
                 foreach (var shelf in shelves)
                     cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
             page.Add(cover);
-            if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument)));
+            if (tilesInCover)
+                foreach (var shelf in shelves)
+                {
+                    var rows = tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray();
+                    var source = shelf.Source as TrophyShelf;
+                    if (source == null || source.Competitions.Count == 0 && source.Entered.Count == 0) continue;
+                    Try(() =>
+                    {
+                        var trophyCard = Card();
+                        trophyCard.Add(CoverTrophies(rows, standalone: true));
+                        page.Add(Spaced(trophyCard, 8f, 0f));
+                    });
+                }
 
-            if (_model.Tiles.Count > 0 && !tilesInCover) page.Add(Spaced(Tiles(_model.Tiles), 8f, 14f));
             AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
+            // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big buttons on top.
+            if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument, compact: true)));
         }
 
-        private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows)
+        private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows, bool standalone = false)
         {
             var shelf = new VisualElement();
             shelf.style.minWidth = new StyleLength(0f);
-            if (WidePage)
+            if (standalone) { }   // motta-cover-v1: a card of its own under the cover box
+            else if (WidePage)
             {
                 shelf.style.flexBasis = new StyleLength(0f);
                 shelf.style.flexGrow = new StyleFloat(1f);
@@ -506,6 +520,7 @@ namespace SeasonReview
             }
             else shelf.style.marginTop = new StyleLength(12f);
             var tiles = new VisualElement();
+            var after = new List<PanelRow>();
             if (_rows)
             {
                 tiles.style.flexDirection = _rowDirection;
@@ -515,7 +530,9 @@ namespace SeasonReview
             {
                 if (row.Kind != PanelRowKind.Trophy)
                 {
-                    shelf.Add(Row(row));
+                    // motta-cover-v1: the "still chasing / missed" line goes under the trophies, the heading above them.
+                    if (standalone && row.Kind == PanelRowKind.Note) after.Add(row);
+                    else shelf.Add(Row(row));
                     continue;
                 }
                 var tile = new VisualElement();
@@ -532,6 +549,7 @@ namespace SeasonReview
                 tiles.Add(tile);
             }
             shelf.Add(tiles);
+            foreach (var row in after) shelf.Add(Row(row));
             return shelf;
         }
 

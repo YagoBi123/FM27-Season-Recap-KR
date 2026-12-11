@@ -15,10 +15,10 @@ namespace SeasonReview
             "board" => "🏛️ ", "outlook" => "🔭 ", _ => "",
         };
 
-        private void WriteSpotlight(StringBuilder h)
+        private void WriteSpotlight(StringBuilder h, bool compact = false)
         {
             if (_doc.Spotlight.Count == 0) return;
-            h.AppendLine("<div class=\"spotlight\">");
+            h.AppendLine(compact ? "<div class=\"spotlight compact\">" : "<div class=\"spotlight\">");
             foreach (var spot in _doc.Spotlight)
                 h.Append("<a class=\"spot spot-").Append(E(spot.Kind)).Append("\" href=\"#").Append(E(spot.Target)).Append("\" data-spot=\"").Append(E(spot.Kind))
                     .Append("\"><span class=\"spot-ico\">").Append(E(spot.Icon)).Append("</span><span class=\"spot-copy\"><b>").Append(E(spot.Title)).Append("</b><small>")

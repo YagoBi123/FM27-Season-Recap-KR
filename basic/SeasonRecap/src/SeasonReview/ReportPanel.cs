@@ -20,6 +20,7 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
+        private static readonly Color MarkGold = new Color(0.949f, 0.694f, 0.204f, 1f);
         private const int VkEscape = 0x1B;
         private const int VkLButton = 0x01;   // close-btn-v1
         private bool _closeHot, _lmbWasDown, _closeAsk;
@@ -1317,6 +1318,17 @@ namespace SeasonReview
                     for (int i = 0; i < row.Cells.Length; i++)
                     {
                         char tone = i < tones.Length ? tones[i] : '-';
+                        if (tone == '_')
+                        {
+                            // motta-flow-v1: '_' = a plain label in the row (month name, month sum), not a result square.
+                            var plain = Text(PanelText.Bold(row.Cells[i]), 11.5f, DimColor, rich: true, wrap: false);
+                            plain.style.flexShrink = new StyleFloat(0f);
+                            plain.style.marginRight = new StyleLength(6f);
+                            plain.style.minWidth = new StyleLength(i == 0 ? 40f : 0f);
+                            Pad(plain, 2f, 3f);
+                            squares.Add(plain);
+                            continue;
+                        }
                         bool marked = char.IsLower(tone);
                         char upper = char.ToUpperInvariant(tone);
                         var fill = upper == 'W' ? WinBar : upper == 'D' ? DrawBar : upper == 'L' ? LossBar : TileBg;
@@ -1331,7 +1343,7 @@ namespace SeasonReview
                         square.style.borderTopWidth = square.style.borderBottomWidth =
                             square.style.borderLeftWidth = square.style.borderRightWidth = new StyleFloat(marked || upper == '-' ? 2f : 0f);
                         square.style.borderTopColor = square.style.borderBottomColor =
-                            square.style.borderLeftColor = square.style.borderRightColor = new StyleColor(marked ? AccentColor : DrawBar);
+                            square.style.borderLeftColor = square.style.borderRightColor = new StyleColor(marked ? MarkGold : DrawBar);   // fixed gold on every look (Fable motta FIX-1)
                         Round(square, label ? 9f : 4f);
                         square.style.marginRight = new StyleLength(4f);
                         square.style.marginBottom = new StyleLength(4f);
