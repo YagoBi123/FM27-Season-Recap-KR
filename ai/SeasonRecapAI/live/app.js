@@ -21997,10 +21997,10 @@
         /* chat-swap-v1 (jacob 12-11 '3d하이라이트에 채팅 켜놓은사람은 다른정보로 바꿀수있게' · '순위표같은거', picked ①②③ tabs): the left column is a
            chooser 순위표 · 다른 경기 · 비서 · 채팅 (yagobi.v6.lcol2, remembered). Unpicked: the FM overlay chat on → 순위표 (no table, e.g. a cup →
            다른 경기, else 비서); overlay chat off → 채팅 as in 5.x. Only what is already read; the fan chat keeps running for the overlay either way. */
-        var lcA = { table: !!dRf, other: !!dS, co: true, chat: true }, lcP = lcolPick(); if (lcP && !lcA[lcP]) lcP = '';
+        var lgT = false; try { lgT = !!mcLeagueMatch(d, m); } catch (e) { } var lcA = { table: !!dRf || lgT, other: !!dS, co: true, chat: true }, lcP = lcolPick();   /* tbl-keep-v1 (jacob 12-11 '순위보는거 어디감'): a league match keeps its 순위표 tab even before a table arrives */ if (lcP && !lcA[lcP]) lcP = '';
         lcol = lcP || (lcolAuto() === 'chat' ? 'chat' : dRf ? 'table' : dS ? 'other' : 'co');
         dLt = '<div class="dk-ltab" role="tablist">' + [['table', '순위표'], ['other', '다른 경기'], ['co', '비서'], ['chat', '채팅']].filter(function (t) { return lcA[t[0]]; }).map(function (t) { if (t[0] === 'co' && lcol === 'co') state.coNew = 0; return '<button type="button" data-lcol2="' + t[0] + '" class="' + (lcol === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'co' && state.coNew ? '<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>' : '') + '</button>'; }).join('') + '</div>';   /* co-quiet-v1 */
-        if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' + dk(dS); dR = ''; dS = ''; }   /* 같은 시간 다른 경기 under the table (fills the left column) */
+        if (lcol === 'table') { dLt += '<div class="dk-card mtc-col dk-tbl">' + (dRf || '<div class="dk-co0">순위표를 기다리는 중이에요 · FM이 이 경기의 순위를 아직 보내지 않았어요. 오면 바로 여기 떠요</div>') + '</div>' + dk(dS); dR = ''; dS = ''; }   /* 같은 시간 다른 경기 under the table (fills the left column) */
         else if (lcol === 'other') { dLt += '<div class="dk-card mtc-col dk-oth">' + dS + '</div>' + (dRf ? '<div class="dk-card mtc-col dk-tbl">' + dRf + '</div>' : ''); dS = ''; dR = ''; }   /* the table under the scores, so the column is not half empty (the compact one wraps its score chips at this width) */
         else if (lcol === 'co') { var cLh = ''; try { cLh = coLogHtml(m); } catch (e) { cLh = ''; } dLt += '<div class="dk-card mtc-col dk-tbl dk-colog">' + cLh + '</div>'; }
         // pair-wp-v1 (jacob 12-08 '교체 체크 말고 더 좋은거 · 빈자리없게'): beside 경기 기록 goes the 이기면 · 비기면 · 지면 card (what each result does
