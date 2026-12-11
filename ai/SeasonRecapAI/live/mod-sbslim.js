@@ -386,7 +386,7 @@
       if (goals.length && goals.length === (+m.hs || 0) + (+m.as || 0)) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
     return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc bc2' + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp) + '>' +
       '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + '<span>' + esc(comp) + '</span></span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
-      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
+      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' + (opts.fl ? '' : ' fl0l') + (opts.fr ? '' : ' fl0r') + (/mfl-none/.test(opts.fl || '') ? ' flnl' : '') + (/mfl-none/.test(opts.fr || '') ? ' flnr' : '') : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
       (tlTop ? '' : tl) + (stats ? '<div class="sbh-st">' + stats + '</div>' : '') + (opts.fl || opts.fr ? '<div class="sbh-un"><div class="sbh-fl l">' + (opts.fl || '') + '</div><div class="sbh-fl r">' + (opts.fr || '') + '</div></div>' : '') + (opts.co ? '<div class="sbh-co" title="' + esc(opts.co[1]) + '"><button type="button" class="sbh-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요" aria-label="비서 말 닫기">✕</button>' + (Y.coachAv ? Y.coachAv('sbh-av') : '') + '<b>비서</b>' + (opts.co[0] ? '<small>' + esc(opts.co[0]) + '</small>' : '') + '<span>' + esc(opts.co[1]) + '</span></div>' : '') + '</div></div>';   // ls15-off-v1 (jacob 12-08 '그냥 빼자 안이쁘다'): the big board no longer opens the 15분 점수판 table (button + HT auto-open gone); the desk's 15분 구간표 card stays
   }
   var RH = null; function again() { if (RH) { S.sig = ''; RH(); } }
@@ -416,23 +416,35 @@
     var hx = H ? hero(m, opts) : html(m, opts);
     // sb-morph-v1 (경기 중 CPU): the clock moves every second; only what changed is written (the board was rebuilt whole each second)
     if (Y.morphInto && host.firstChild) Y.morphInto(host, hx); else host.innerHTML = hx;
-    if (H) { try { heroFit(host); } catch (e) { } }   // ko-name-v2
+    if (H) { try { heroFit(host, opts._w); } catch (e) { } }   // ko-name-v2
     var b = host.querySelector(H ? '.sbh-meta .ls' : '.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
     if (H) [].forEach.call(host.querySelectorAll('[data-sbh]'), function (x) { x.onclick = function () { var k = x.getAttribute('data-sbh'), t = k === 'pause' ? document.querySelector('#view-game .gm-pause') : document.getElementById('sbBigT'); if (t) t.click(); }; });
   }
   // ko-name-v2 (jacob 12-11 '브래드포... / 웨스트 ... / Swan 28' ...'): a team name that does not fit gets smaller letters (85 %, then 72 %),
   // then the short name (브래드퍼드, 웨스트 브롬); a scorer line that does not fit drops its '시즌 N호' (the goal strip has it), then wraps.
-  function heroFit(host) {
-    var over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
-    [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n) {
-      if (!n.clientWidth || !over(n)) return;
-      var base = parseFloat(getComputedStyle(n).fontSize) || 30, full = n.getAttribute('title') || n.textContent, i;
-      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) return; }
+  // fit-memo-v1 (lightness pass 12-12): the board is morphed every second (the clock), which puts the full names and sizes back, and
+  // heroFit then measured every name again (forced layout each second). The answer for a name at a board width is kept and put
+  // back without measuring; a new name, scorer line or board width is measured once.
+  function heroFit(host, W) {
+    if (S.fitW !== W || S.fitK !== S.key) { S.fitC = {}; S.fitW = W; S.fitK = S.key; }
+    var C = S.fitC, over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
+    [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n, ix) {
+      var full = n.getAttribute('title') || n.textContent, key = 'n' + ix + '|' + full, r = C[key];
+      if (r !== undefined) { if (r) { if (r.t && n.textContent !== r.t) n.textContent = r.t; n.style.fontSize = r.fs; } return; }
+      if (!n.clientWidth) return;
+      if (!over(n)) { C[key] = null; return; }
+      var base = parseFloat(getComputedStyle(n).fontSize) || 30, i;
+      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) { C[key] = { fs: n.style.fontSize }; return; } }
       var sh = /[가-힣]/.test(full) && Y.sbxCode ? Y.sbxCode(full) : '';
-      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; }
+      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; C[key] = { t: sh, fs: n.style.fontSize }; }
+      else C[key] = { fs: n.style.fontSize };
     });
-    [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d) {
-      if (!d.clientWidth || !over(d)) return; d.classList.add('sbh-ne'); if (over(d)) d.style.whiteSpace = 'normal';
+    [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d, ix) {
+      var key = 's' + ix + '|' + d.textContent, r = C[key];
+      if (r !== undefined) { if (r) { d.classList.add('sbh-ne'); if (r.ws) d.style.whiteSpace = 'normal'; } return; }
+      if (!d.clientWidth) return;
+      if (!over(d)) { C[key] = null; return; }
+      d.classList.add('sbh-ne'); var ws = over(d); if (ws) d.style.whiteSpace = 'normal'; C[key] = { ws: ws };
     });
   }
   /* sb-ft-v1 (jacob 12-08 '스코어보드 디자인이랑 대회 로고 이상하게'): the last match between matches gets the same big board, finished —
