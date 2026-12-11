@@ -981,7 +981,7 @@
     if (!C || !cfg().ov || !LEAD) return;   // only the window running the room writes it (a waiting window holds old lines)
     var now = Date.now(); if (now - FEED_AT < 600) { if (!feed.t) feed.t = setTimeout(function () { feed.t = null; feed(); }, 650); return; } FEED_AT = now;
     var ml = moodLabel(C.mood);
-    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), rows: C.msgs.slice(-30).map(function (x) { var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }); } catch (e) { }
+    try { Y.saveJson('yagobi.fcfeed', { id: C.id, at: now, viewers: Math.round(C.viewers).toLocaleString('ko-KR'), mood: ml[0] + ' ' + ml[1], hot: C.hotTo || 0, al: (function () { var a = alertNow(); return a ? { html: alertHtml(a), until: a.shown + alMs(a) } : null; })(), px: pxPinHtml(1), rows: C.msgs.filter(function (x) { return !(x.px && x.px.pin); }).slice(-30).map(function (x) { var h = msgHtml(x, 1).replace(/ data-mctip="[^"]*"/g, ''); return { at: x.at || now, html: now - (x.at || 0) > 600 ? h.replace('class="fc-m', 'class="fc-m fcs') : h }; }) }); } catch (e) { }
   }
   // keep the panel alive in quiet spells (it hides a feed older than 20 s)
   setInterval(function () { if (C && !C.over) feed(); }, 8000);
@@ -1006,6 +1006,7 @@
     return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';
   }
   function msgHtml(x, ov) {
+    if (x.sys && x.px && x.px.pin) return '<div class="fc-m pxh" style="display:none"></div>';   // pin-v1: shown in the slot on top, not as a line
     if (x.sys && x.px) { try { if (Y.fcPlus) return Y.fcPlus.row(x, ov); } catch (e) { } return '<div class="fc-m sys px pxc-' + (x.px.c === 'hit' ? 'hit' : 'news') + '"><span class="fc-t">' + x.html + '</span></div>'; }   // fcp-v1 (mod-fcplus.js)
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
     if (x.don) return '<div class="fc-m don' + (x.don >= 30000 ? ' big' : '') + '"><div class="fc-dh">🎁 ' + nickHtml(x.who) + ' <em>' + won(x.don) + '</em></div><span class="fc-t">' + x.html + '</span></div>';
@@ -1035,6 +1036,8 @@
     return '<div class="fc-alw">' + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + C.msgs.slice(-60).map(rowHtml).join('') + '</div></div>';
   }
   function gpinHtml() { var g = C && C.gpin; return g && Date.now() - g.at < 75000 ? msgHtml(g).replace('class="fc-m', 'class="fc-m fc-gpin') : ''; }   // qa522r-v1
+  function pxPinHtml(ov) { try { var x = Y.fcPlus && Y.fcPlus.pinNow(C); return x ? Y.fcPlus.row(x, ov).replace('class="fc-m', 'class="fc-m pxpin') : ''; } catch (e) { return ''; } }   // pin-v1
+  function pxPinPaint() { if (!C) return; [].forEach.call(document.querySelectorAll('[data-fc] .fc-body > .fc-alw'), function (alw) { if (!alw.parentNode.querySelector('.fc-pxpin')) { var pw = document.createElement('div'); pw.className = 'fc-pxpin'; alw.parentNode.insertBefore(pw, alw.nextSibling); } }); var h = pxPinHtml(); [].forEach.call(document.querySelectorAll('[data-fc] .fc-pxpin'), function (el) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }); }
   function rowHtml(x) { return msgHtml(x).replace('class="fc-m', 'data-mid="' + (x.id || 0) + '" class="fc-m fcs'); }
   function headHtml() {
     var ml = moodLabel(C.mood), v = Math.max(1, Math.round(C.viewers));
@@ -1078,6 +1081,7 @@
     if (C.tab !== 'chat') return false;
     var rows = body.querySelector('.fc-rows'), list = body.querySelector('.fc-list'), alw = body.querySelector('.fc-alw'); if (!rows || !list || !alw) return false;
     var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
+    pxPinPaint();   // pin-v1
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
     var rk = String(C.id || '') + '|' + (C.startAt || ''), top = C.msgs.length ? (C.msgs[C.msgs.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
     if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-60).map(rowHtml).join(''); return true; }
@@ -2207,6 +2211,7 @@
     + '.pxo{position:relative;display:flex;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;margin:3px 0;padding:4px 9px;border-radius:7px;border:1px solid transparent;background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:12.5px;font-weight:700;text-align:left;overflow:hidden}'
     + 'button.pxo{cursor:pointer}button.pxo:hover{border-color:rgba(97,183,251,.6)}.pxo i{position:absolute;left:0;top:0;bottom:0;background:rgba(97,183,251,.26);transition:width .6s ease}.pxo span,.pxo em{position:relative;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pxo em{flex:none;font-variant-numeric:tabular-nums}'
     + '.fc-m.px.pxc-ch.pxmine{border-left-color:#f2c94c;box-shadow:inset 0 0 0 1px rgba(242,201,76,.5)}.pxmine u{text-decoration:none;font-size:11px;padding:0 6px;margin-right:4px;border-radius:99px;background:#f2c94c;color:#2a1d00;vertical-align:1px}'
+    + '.fc-pxpin:empty{display:none}.fc-pxpin{margin:0 0 4px}.fc-pxpin .fc-m.px{margin:0;box-shadow:0 2px 10px rgba(0,0,0,.25)}.pxf.pxr{color:#9ff0c2;font-weight:700}#ovFan .ov-fan .ovf-px .fc-m.px.pxone{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}#ovFan .ov-fan .ovf-px .fc-m.px{display:block!important;white-space:normal!important;text-align:left!important;font-size:14px!important;line-height:1.45!important;padding:5px 10px!important;margin:0 0 5px!important;border-radius:7px!important}'
     + '.pxo.me{border-color:#61b7fb}.pxo.win{border-color:#3cd07d}.pxo.win i{background:rgba(60,208,125,.3)}.pxf{font-size:11px;font-weight:500;color:var(--uin29, #9aa6ba);margin-top:3px}'
     + '[data-theme="light"] .fc-m.px.pxc-warn{color:#8a3d00}[data-theme="light"] .fc-m.px.pxc-cash{color:#0b4a7a}[data-theme="light"] .fc-m.px.pxc-news{color:#0d5a2e}[data-theme="light"] .fc-m.px.pxc-ch{color:#7a1230;background:rgba(194,58,94,.12)}[data-theme="light"] .pxh-v{color:#3a2a00}[data-theme="light"] .pxh-t{color:#8a5a00}[data-theme="light"] .pxh-s{color:#6b5a2a}[data-theme="light"] .fc-m.px.pxc-poll{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.12)}[data-theme="light"] .pxo{background:rgba(0,0,0,.04)}'
     + '#ovFan .ov-fan .ovf-rl .fc-m.px{display:block!important;white-space:normal!important;text-align:left!important;-webkit-line-clamp:none!important;font-size:14px!important;line-height:1.45!important;padding:5px 10px!important;margin:4px 0!important;border-radius:7px!important}'
@@ -2218,7 +2223,7 @@
   var PX_API = null;
   function pxApi() { if (PX_API) return PX_API; var A = evApi(); PX_API = { C: A.C, pick: A.pick, say: A.say, cs: A.cs, os: A.os,
       blk: function (px, plain, ms) { if (C) sys('px', esc(plain), { raw: 1, px: px }, ms || 0); }, feed: function () { feed(); },
-      viewers: function () { return C ? C.viewers || 0 : 0; }, mood: function () { return C ? C.mood : 50; }, nick: function () { return cfg().nick; } }; return PX_API; }
+      pin: function () { pxPinPaint(); }, viewers: function () { return C ? C.viewers || 0 : 0; }, mood: function () { return C ? C.mood : 50; }, nick: function () { return cfg().nick; } }; return PX_API; }
   function pxGo(k, a, b) { if (!C || C.rep || IS_OV) return false; try { if (!Y.fcPlus) { if (Y.loadMod && !pxGo.ask) { pxGo.ask = 1; setTimeout(function () { if (!Y.fcPlus) pxGo.ask = 0; }, 20000); Y.loadMod('fcplus', function () { if (C && C.snap && C.snap.min <= 8) pxGo('kick', C.snap, Y.state && Y.state.data); }); } return false; }
     return !!Y.fcPlus.run(k, pxApi(), a, b); } catch (e) { Y.diag('fanchat', e); return false; } }
   // 🏅 업적: a small surprise bonus on top of the match money (jacob: "보너스 느낌"). Five steps per line, paid once each.
