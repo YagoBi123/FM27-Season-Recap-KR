@@ -5,7 +5,9 @@
    ② 내가 누르는 투표     the half-time (and ~65') poll is a box in the chat: buttons, bars that fill, my vote marked, a result line later
    ③ 다른 경기 속보 줄    fc-around-v1's 📡 line becomes a green news row with the place this score gives us ("이대로면 우리 3위 ▲1")
    ④ 응원가 떼창          a chant is one row whose "× N" counts up while the room joins, instead of N lines of the same words
-   Rows are plain chat rows (msg.sys 'px', msg.px = the state); mod-fanchat draws them through YG.fcPlus.row, also for the overlay.
+   Rows are chat rows (msg.sys 'px', msg.px = the state); mod-fanchat draws them through YG.fcPlus.row, also for the overlay.
+   pin-v1 (jacob 12-11 21:41 KST '채팅에 저러면 너무 정신없나? 따로 빼거나'): 투표 · 속보 · YagoBet are not chat lines but ONE fixed slot
+   on top of the chat (newest first; an open poll comes back after 12 s), like the pinned poll of a streaming site. 응원가 stays a chat line.
    Every list takes turns over matches (yagobi.fcplus.r) and a text is said once per match. */
 (function () {
   var Y = window.YG; if (!Y || Y.fcPlus) return;
@@ -49,6 +51,12 @@
   // ── rows ──
   function row(x, ov) {
     var p = x.px || {}, c = p.c || 'news', h;
+    if (ov && p.pin) {   // pin-v1: on the game screen the slot is ONE line, so it sits under a pinned 비서 card without pushing the chat away
+      var t1 = p.tx || '';
+      if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
+      if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = String(p.q).replace(/^감독 투표 · /, '');
+        t1 = p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + o + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }
+      return '<div class="fc-m sys px pxone pxc-' + c + '"><span class="fc-t">' + esc(t1) + '</span></div>'; }
     if (c === 'poll') h = pollHtml(x, ov);
     else if (c === 'ch') { var n = chN(p); h = '<span class="fc-t">' + (p.mine ? '🎵 <u>우리 응원가</u> ' : '♪ ') + esc(p.tx) + '</span><small class="pxn">× ' + num(n) + '</small>'; }
     else if (c === 'hit') h = '<span class="pxh-t">🎯 YagoBet 적중 인증 · ' + esc(p.who || '감독') + '</span><span class="pxh-v">' + esc(p.v) + '</span>' + (p.s ? '<span class="pxh-s">' + esc(p.s) + '</span>' : '');
@@ -60,14 +68,19 @@
     var p = x.px, tot = p.v.reduce(function (a, b) { return a + b; }, 0);
     var o = p.o.map(function (lab, i) { var w = pct(p.v[i], tot), cls = 'pxo' + (p.me === i ? ' me' : '') + (p.res === i ? ' win' : ''), inner = '<i style="width:' + w + '%"></i><span>' + (p.res === i ? '✅ ' : p.me === i ? '✓ ' : '') + esc(lab) + '</span><em>' + w + '%</em>';
       return p.open && !ov ? '<button type="button" class="' + cls + '" data-fcpv="' + x.id + ':' + i + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>'; }).join('');
-    var f = num(tot) + '명 참여 · ' + (p.res != null && p.res >= 0 ? '결과 나왔어요' : p.open ? (ov ? '매치센터 채팅에서 누를 수 있어요' : (p.me >= 0 ? '내 표 들어갔어요 · ' : '누르면 내 표도 들어가요 · ') + p.cl + '분까지') : '마감 · 결과 기다리는 중');
+    if (p.res != null) { var me = p.me >= 0 ? (p.me === p.res ? ' · 나도 맞힘 🎉' : ' · 나는 빗나감') : '';
+      return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf pxr">✅ ' + (p.res >= 0 ? '결과 ' + esc(p.o[p.res]) + ' · 맞힌 사람 ' + pct(p.v[p.res], tot) + '%' : 'MOM은 ' + esc(p.why || '다른 선수') + ' · 아무도 못 맞혔어요') + me + '</div>'; }
+    var f = num(tot) + '명 참여 · ' + (p.open ? (ov ? '매치센터 채팅에서 누를 수 있어요' : (p.me >= 0 ? '내 표 들어갔어요 · ' : '누르면 내 표도 들어가요 · ') + p.cl + '분까지') : '마감 · 결과 기다리는 중');
     return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf">' + f + '</div>';
   }
   function repaint(A, x) {
+    if (x.px && x.px.pin) { A.pin(); A.feed(); return; }
     try { var h = row(x).replace('class="fc-m', 'data-mid="' + (x.id || 0) + '" class="fc-m fcs');
       [].forEach.call(document.querySelectorAll('.fc-rows [data-mid="' + (x.id || 0) + '"]'), function (el) { el.outerHTML = h; }); } catch (e) { }
     A.feed();
   }
+  var PIN_S = { news: 20, warn: 20, cash: 15, hit: 30 };
+  function pinB(A, px, plain, ms) { px.pin = 1; px.ps = Date.now() + (ms || 0); px.pu = px.c === 'poll' ? 9e15 : px.ps + (PIN_S[px.c] || 20) * 1000; A.blk(px, plain, ms); setTimeout(function () { A.pin(); }, (ms || 0) + 50); }
   function find(A, pid) { var C = A.C(); if (!C) return null; for (var i = C.msgs.length - 1; i >= 0; i--) if (C.msgs[i].px && C.msgs[i].px.id === pid) return C.msgs[i]; return null; }
 
   // ── ② 투표 ──
@@ -95,7 +108,7 @@
     var n = Math.max(40, Math.min(2400, Math.round(A.viewers() * (0.02 + Math.random() * 0.03)))), id = 'pv' + Date.now();
     var px = { c: 'poll', id: id, k: k, q: def.q, o: def.o, a: def.a, nm: def.nm || null, v: def.o.map(function () { return 0; }), sp: sp, n: n, me: -1, open: true, t0: Date.now(), cl: Math.min(89, (s.min || 0) + (when === 'ht' ? 10 : 7)), res: null,
       g0: (s.us || 0) + (s.ts || 0), u0: s.us || 0, t0s: s.ts || 0 };
-    A.blk(px, '📊 ' + def.q + ' · ' + def.o.join(' / '), 600);
+    pinB(A, px, '📊 ' + def.q + ' · ' + def.o.join(' / '), 600);
     var top = 0; sp.forEach(function (v, i) { if (v > sp[top]) top = i; });
     for (var j = 0; j < rint(3, 5); j++) { var w = A.pick(j % 2 ? 'crowd' : 'jjin'); if (!w) continue; var oi = Math.random() < 0.6 ? top : rint(0, def.o.length - 1), t = line('pvSay', { o: def.a[oi] }); if (t) A.say(w, t, 2500 + j * rint(1200, 2200)); }
     return true;
@@ -105,7 +118,7 @@
     C.msgs.forEach(function (x) { var p = x.px; if (!p || p.c !== 'poll') return; var ch = false;
       if (p.open) { var f = Math.min(1, (now - p.t0) / 90000), tg = Math.round(p.n * (1 - Math.pow(1 - f, 2)));
         var cur = p.v.reduce(function (a, b) { return a + b; }, 0) - (p.me >= 0 ? 1 : 0); if (tg > cur) { for (var i = cur; i < tg; i++) { var r = Math.random(), acc = 0, oi = p.sp.length - 1; for (var k = 0; k < p.sp.length; k++) { acc += p.sp[k] / p.sp.reduce(function (a, b) { return a + b; }, 0); if (r < acc) { oi = k; break; } } p.v[oi]++; } ch = true; }
-        if ((s.min || 0) >= p.cl && !s.paused) { p.open = false; ch = true; } }
+        if ((s.min || 0) >= p.cl && !s.paused) { p.open = false; p.pu = now + 8000; ch = true; } }
       if (ch && (!p.pa || now - p.pa > 1500 || !p.open)) { p.pa = now; repaint(A, x); } });
   }
   function pollResolve(A, s, ev) {   // ev: 'us' | 'them' (a goal) or 'end'
@@ -119,10 +132,8 @@
       else if (ev === 'end' && p.k === 'g2h') { var g = (s.us || 0) + (s.ts || 0) - p.g0; r = g <= 0 ? 0 : g === 1 ? 1 : 2; }
       else if (ev === 'end' && p.k === 'mom') { var b = s.best && s.best.name; r = p.nm ? p.nm.indexOf(b) : -1; if (r < 0) { r = -1; why = (b ? (Y.lastName ? Y.lastName(b) : b) : ''); } }
       if (r == null) return;
-      p.open = false; p.res = r; repaint(A, x);
-      var tot = p.v.reduce(function (a, b2) { return a + b2; }, 0), me = p.me >= 0 ? (p.me === r ? ' (나도 맞힘)' : ' (나는 아쉽게 빗나감)') : '';
-      var tx = r >= 0 ? '✅ 투표 결과 · ' + p.o[r] + ' · 맞힌 사람 ' + pct(p.v[r], tot) + '%' + me : '✅ 투표 결과 · MOM은 ' + (why || '다른 선수') + ' · 아무도 못 맞혔어요' + (p.me >= 0 ? ' (나도)' : '');
-      A.blk({ c: 'news', tx: tx }, tx, ev === 'end' ? 9000 : 2500);
+      p.open = false; p.res = r; p.why = why; var dl = ev === 'end' ? 9000 : 2500;
+      setTimeout(function () { p.ps = Date.now(); p.pu = p.ps + 30000; repaint(A, x); }, dl);   // the box comes back on top with the answer
       var w1 = A.pick('jjin'), w2 = A.pick('crowd'); if (w1) A.say(w1, line('pvWin'), (ev === 'end' ? 9000 : 2500) + 1800); if (w2 && w2 !== w1 && Math.random() < 0.6) A.say(w2, line('pvLose'), (ev === 'end' ? 9000 : 2500) + 3600);
     });
   }
@@ -156,19 +167,23 @@
     if (kind === 'upset') { if (e.up >= 3) return true; e.up++;
       var hs = +d0.hs || 0, as = +d0['as'] || 0, home = d0.home || '', away = d0.away || '', lead = hs === as ? null : hs > as ? home : away, lost = lead === home ? away : home;
       var tx = '📢 이변 경보 · ' + home + ' ' + hs + '-' + as + ' ' + away + (d0.min ? ' (' + d0.min + '\')' : '') + (d0.legNo ? ' · 내 YagoBet ' + d0.legNo + '번째 경기' : ' · 내 YagoBet 경기');
-      A.blk({ c: 'warn', tx: tx }, tx, 300); says(A, 'upRe', { w: cut(lost || home, 10), l: cut(lead || away, 10) }, rint(1, 2), 1800); return true; }
+      pinB(A, { c: 'warn', tx: tx }, tx, 300); says(A, 'upRe', { w: cut(lost || home, 10), l: cut(lead || away, 10) }, rint(1, 2), 1800); return true; }
     if (kind === 'cashout') { var tx2 = '💸 조기 정산 · ×' + (+d0.odds || 1).toFixed(2).replace(/0$/, '') + '에서 멈췄어요' + (d0.coins ? ' (+' + num(d0.coins) + ' Y)' : '');
-      A.blk({ c: 'cash', tx: tx2 }, tx2, 300); says(A, 'cashRe', {}, rint(1, 2), 1800); return true; }
+      pinB(A, { c: 'cash', tx: tx2 }, tx2, 300); says(A, 'cashRe', {}, rint(1, 2), 1800); return true; }
     if (kind === 'hit') { var legs = +d0.legs || (d0.picks || []).length || 1, v = (legs > 1 ? legs + '경기 다 맞힘' : '적중') + ' ×' + (+d0.odds || 1).toFixed(2).replace(/0$/, '') + (d0.coins ? ' · +' + num(d0.coins) + ' Y' : '');
       var sl = (d0.picks || []).slice(0, 4).map(function (x) { return String(x); }).join(' · ');
-      A.blk({ c: 'hit', who: A.nick(), v: v, s: cut(sl, 60) }, '🎯 YagoBet 적중 인증 · ' + v, 400); says(A, 'hitRe', {}, rint(2, 3), 1800); return true; }
+      pinB(A, { c: 'hit', who: A.nick(), v: v, s: cut(sl, 60) }, '🎯 YagoBet 적중 인증 · ' + v, 400); says(A, 'hitRe', {}, rint(2, 3), 1800); return true; }
     return false;
   }
 
+  // the one block in the slot now: the newest live one; an open poll takes the slot back 12 s after something else
+  function pinNow(C) { if (!C) return null; var now = Date.now(), best = null, poll = null;
+    for (var i = C.msgs.length - 1; i >= 0 && i >= C.msgs.length - 120; i--) { var x = C.msgs[i], p = x.px; if (!p || !p.pin || !(p.pu > now) || !(p.ps <= now)) continue; if (!best || p.ps > best.px.ps) best = x; if (p.c === 'poll' && p.open && !poll) poll = x; }
+    if (poll && best && best !== poll && now - best.px.ps > 12000) return poll; return best; }
   // ── the room calls in here ──
   var RUN = {
     kick: function (A, s, d) { var e = E(A); if (!e || e.k) return; e.k = 1; var own = false; try { own = !!(Y.fcHas && Y.fcHas('chant')); } catch (er) { } if (own || Math.random() < 0.45) chant(A, s, 'ch', { cs: A.cs() }, rint(20000, 40000)); },
-    tick: function (A, s, d) { var e = E(A); if (!e) return; pollTick(A, s); chantTick(A);
+    tick: function (A, s, d) { var e = E(A); if (!e) return; pollTick(A, s); chantTick(A); A.pin();
       var lead = (s.us || 0) - (s.ts || 0), m = s.min || 0;
       if (!e.p65 && m >= 63 && m <= 72 && !s.paused) { e.p65 = 1; if (Math.random() < 0.75) pollOpen(A, s, '65'); }
       if (!e.late && m >= 80 && m <= 88) { if (lead === 0 || lead === -1) { e.late = 1; chant(A, s, 'chase', { cs: A.cs() }, 1500); } else if (lead >= 1 && m >= 84) { e.late = 1; chant(A, s, 'hold', { cs: A.cs() }, 1500); } } },
@@ -181,11 +196,11 @@
       var pl = null; try { pl = Y.flPlace && Y.mcLeagueMatch(o.d, o.m) ? Y.flPlace(o.d, o.m, o.mh, o.us, o.ts) : null; } catch (e) { pl = null; }
       var mn = parseInt(String(o.time || ''), 10), tx = '⚡ 다른 경기 · ' + o.home + ' ' + o.h + '-' + o.a + ' ' + o.away + (mn > 0 && mn <= 130 ? ' (' + mn + '\')' : '');
       if (pl && pl.pos) tx += pl.pos === 1 ? ' · 이대로면 우리가 1위!' : ' · 이대로면 우리 ' + pl.pos + '위' + (pl.mv > 0 ? ' ▲' + pl.mv : pl.mv < 0 ? ' ▼' + (-pl.mv) : '');
-      A.blk({ c: 'news', tx: tx }, tx, 400);
+      pinB(A, { c: 'news', tx: tx }, tx, 400);
       if (pl && pl.pos && pl.mv) { var w = A.pick('jjin'); if (w) A.say(w, line(pl.mv > 0 ? 'osUp' : 'osDn', { n: pl.pos }), 6500); }
       return true; }
   };
-  Y.fcPlus = { A: null, row: row, P: P, line: line, _chant: function (A, s0, k, x) { return chant(A, s0, k, x, 0); }, _poll: function (A, s0, w) { return pollOpen(A, s0, w); }, _new: function (id) { SAID = { id: id, t: {} }; },
+  Y.fcPlus = { A: null, row: row, P: P, line: line, pinNow: pinNow, _chant: function (A, s0, k, x) { return chant(A, s0, k, x, 0); }, _poll: function (A, s0, w) { return pollOpen(A, s0, w); }, _new: function (id) { SAID = { id: id, t: {} }; },
     run: function (k, A, a, b) { Y.fcPlus.A = A; var f = RUN[k]; return f ? f(A, a, b) : false; } };
   Y.fcBet = function (kind, data) { try { return bet(kind, data); } catch (e) { try { Y.diag('fcplus', e); } catch (e2) { } return false; } };
 })();

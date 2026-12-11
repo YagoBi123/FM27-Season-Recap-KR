@@ -21,20 +21,23 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('L1', L0.plus && L0.bet === 'function' && L0.ov, '경기가 열리면 mod-fcplus.js를 그때 불러요 (YG.fcBet 준비) ' + JSON.stringify(L0));
   const A = () => p.evaluate(() => !!YG.fcPlus.A);
   ok('L2', await A(), '채팅 방이 모듈과 연결됨');
-  // ① YagoBet
-  await p.evaluate(() => { YG.fcBet('upset', { home: 'Burnley', away: 'Bolton', hs: 0, as: 2, min: 61, legNo: 2 }); YG.fcBet('cashout', { odds: 2.4, coins: 96 }); YG.fcBet('hit', { legs: 3, odds: 5.4, coins: 270, picks: ['Bradford 승', 'Hull 무', 'Ipswich 승'] }); });
-  await sleep(6500);
-  const B = await p.evaluate(() => { const q = s => [...document.querySelectorAll('.card.fc .fc-rows ' + s)].map(x => x.textContent.trim()); const C = YG.mods.fanchat._debug(); return { warn: q('.pxc-warn'), cash: q('.pxc-cash'), hit: q('.pxc-hit'), fans: C.msgs.filter(m => m.who && /배당|슬립|이변|정산|레시피|촉|점쟁이|맞혔|인증|선택|챙길|수익|국룰|욕심|쫄보|운전|끝까지 가|남는 게|부럽|존경|실화|끼워|보는 눈|운 다/.test(m.html)).length, pop: document.querySelectorAll('.fc-al').length }; });
-  ok('B1', B.warn.length === 1 && /이변 경보 · Burnley 0-2 Bolton \(61'\) · 내 YagoBet 2번째 경기/.test(B.warn[0]), '이변 경보 줄 ' + JSON.stringify(B.warn));
-  ok('B2', B.cash.length === 1 && /조기 정산 · ×2\.4에서 멈췄어요 \(\+96 Y\)/.test(B.cash[0]), '조기 정산 줄 ' + JSON.stringify(B.cash));
-  ok('B3', B.hit.length === 1 && /3경기 다 맞힘 ×5\.4 · \+270 Y/.test(B.hit[0]) && /Hull 무/.test(B.hit[0]), '적중 인증 블록 ' + JSON.stringify(B.hit));
-  ok('B4', B.fans >= 3 && !B.pop, '팬들이 답해요 (' + B.fans + '줄) · 팝업 0');
-  // ③ 다른 경기 속보 (a goal in another game)
-  const O = await p.evaluate(() => { const F = YG.fcPlus, d = YG.state.data, m = d.liveMatch.match, mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, sn = F.A.C().snap;
-    F.run('os', F.A, { home: 'Hull', away: 'Leicester', h: 1, a: 1, time: '78:12', d, m, mh, us: sn.us, ts: sn.ts }); return 1; });
-  await sleep(1500);
-  const O1 = await p.evaluate(() => [...document.querySelectorAll('.card.fc .fc-rows .pxc-news')].map(x => x.textContent.trim()).filter(t => /다른 경기/.test(t)));
-  ok('O1', O1.length === 1 && /⚡ 다른 경기 · Hull 1-1 Leicester \(78'\)/.test(O1[0]), '다른 경기 속보 줄 (리그면 이대로 순위까지) ' + JSON.stringify(O1));
+  // ① YagoBet — pin-v1: these sit in ONE slot on top of the chat (not chat lines), newest first
+  const pinTxt0 = () => p.evaluate(() => { const x = document.querySelector('.card.fc .fc-pxpin .fc-m.px'); return x ? x.className.replace(/.*pxc-(\w+).*/, '$1') + '|' + x.textContent.trim() : ''; });
+  let pinLast = ''; const pinTxt = async () => { let t = ''; for (let i = 0; i < 16; i++) { t = await pinTxt0(); if (t && t !== pinLast) break; await sleep(400); } pinLast = t; return t; };
+  await p.evaluate(() => YG.fcBet('upset', { home: 'Burnley', away: 'Bolton', hs: 0, as: 2, min: 61, legNo: 2 })); const b1 = await pinTxt();
+  ok('B1', /^warn\|📢 이변 경보 · Burnley 0-2 Bolton \(61'\) · 내 YagoBet 2번째 경기/.test(b1), '이변 경보 = 위 고정 칸 ' + JSON.stringify(b1));
+  await p.evaluate(() => YG.fcBet('cashout', { odds: 2.4, coins: 96 })); const b2 = await pinTxt();
+  ok('B2', /^cash\|💸 조기 정산 · ×2\.4에서 멈췄어요 \(\+96 Y\)/.test(b2), '조기 정산이 칸을 이어받아요 ' + JSON.stringify(b2));
+  await p.evaluate(() => YG.fcBet('hit', { legs: 3, odds: 5.4, coins: 270, picks: ['Bradford 승', 'Hull 무', 'Ipswich 승'] })); const b3 = await pinTxt();
+  ok('B3', /^hit\|.*3경기 다 맞힘 ×5\.4 · \+270 Y.*Hull 무/.test(b3), '적중 인증 블록 ' + JSON.stringify(b3));
+  await sleep(5000);
+  const B = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { slots: document.querySelectorAll('.card.fc .fc-pxpin .fc-m.px').length, inRows: document.querySelectorAll('.card.fc .fc-rows .fc-m.px:not(.pxc-ch)').length, fans: C.msgs.filter(m => m.who && /배당|슬립|이변|정산|레시피|촉|점쟁이|맞혔|인증|선택|챙길|수익|국룰|욕심|쫄보|운전|끝까지 가|남는 게|부럽|존경|실화|끼워|보는 눈|운 다|박제|타이밍|냄새|공개/.test(m.html)).length, pop: document.querySelectorAll('.fc-al').length }; });
+  ok('B4', B.slots === 1 && B.inRows === 0 && B.fans >= 3 && !B.pop, '고정 칸은 하나 · 채팅 줄엔 안 섞임 · 팬 답은 채팅에 (' + B.fans + '줄) · 팝업 0 ' + JSON.stringify(B));
+  // ③ 다른 경기 속보
+  await p.evaluate(() => { const F = YG.fcPlus, d = YG.state.data, m = d.liveMatch.match, mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, sn = F.A.C().snap;
+    F.run('os', F.A, { home: 'Hull', away: 'Leicester', h: 1, a: 1, time: '78:12', d, m, mh, us: sn.us, ts: sn.ts }); });
+  await sleep(1500); const O1 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), x = C.msgs.filter(m => m.px && m.px.pin && /Hull/.test(m.px.tx || '')).pop(), d = document.createElement('div'); if (!x) return ''; d.innerHTML = YG.fcPlus.row(x); return 'news|' + d.textContent.trim(); });
+  ok('O1', /^news\|⚡ 다른 경기 · Hull 1-1 Leicester \(78'\)/.test(O1), '다른 경기 속보 = 고정 칸 (리그면 이대로 순위까지) ' + JSON.stringify(O1));
   // ④ 응원가: one row, × N counts up
   await p.evaluate(() => { const F = YG.fcPlus, C = F.A.C(); C.pxd = C.pxd || {}; C.pxd.chM = -99; C.pxd.ch = 0; F._chant(F.A, Object.assign({}, C.snap, { min: 30 }), 'ch', { cs: F.A.cs() }); });
   await sleep(1400); const c1 = await p.evaluate(() => { const r = [...document.querySelectorAll('.card.fc .fc-rows .pxc-ch')].pop(); return r ? r.textContent.trim() : ''; });
@@ -50,25 +53,25 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // ② 투표: the half-time poll is a box with buttons (wait for FM's half time)
   // (the mock has no FM half-time pause, so the room's half-time call is made here as FM's 'ht' would)
   await p.evaluate(() => { const F = YG.fcPlus, C = F.A.C(); F.run('poll', F.A, Object.assign({}, C.snap, { min: 45 })); });
-  await p.waitForFunction(() => document.querySelector('.card.fc .fc-rows .pxc-poll button.pxo'), null, { timeout: 20000 }).catch(() => { });
-  const v0 = await p.evaluate(() => { const r = [...document.querySelectorAll('.card.fc .fc-rows .pxc-poll')].pop(); return r ? { q: r.querySelector('.pxq').textContent, n: r.querySelectorAll('button.pxo').length, f: r.querySelector('.pxf').textContent } : null; });
+  await p.waitForFunction(() => document.querySelector('.card.fc .fc-pxpin .pxc-poll button.pxo'), null, { timeout: 20000 }).catch(() => { });
+  const v0 = await p.evaluate(() => { const r = document.querySelector('.card.fc .fc-pxpin .pxc-poll'); return r ? { q: r.querySelector('.pxq').textContent, n: r.querySelectorAll('button.pxo').length, f: r.querySelector('.pxf').textContent } : null; });
   ok('V1', v0 && v0.n >= 2 && /감독 투표/.test(v0.q) && /누르면 내 표도/.test(v0.f), '하프타임 투표 = 채팅 안 버튼 ' + JSON.stringify(v0));
-  await p.evaluate(() => { const r = [...document.querySelectorAll('.card.fc .fc-rows .pxc-poll')].pop(); const bt = r && r.querySelectorAll('button.pxo')[0]; if (bt) bt.click(); });
+  await p.evaluate(() => { const r = document.querySelector('.card.fc .fc-pxpin .pxc-poll'); const bt = r && r.querySelectorAll('button.pxo')[0]; if (bt) bt.click(); });
   await sleep(2500);
-  const v1 = await p.evaluate(() => { const r = [...document.querySelectorAll('.card.fc .fc-rows .pxc-poll')].pop(); const C = YG.mods.fanchat._debug(), m = C.msgs.filter(x => x.px && x.px.c === 'poll').pop(); return r ? { me: !!r.querySelector('.pxo.me'), mark: (r.querySelector('.pxo.me span') || {}).textContent || '', tot: m.px.v.reduce((a, b) => a + b, 0), meI: m.px.me, f: r.querySelector('.pxf').textContent } : null; });
+  const v1 = await p.evaluate(() => { const r = document.querySelector('.card.fc .fc-pxpin .pxc-poll'); const C = YG.mods.fanchat._debug(), m = C.msgs.filter(x => x.px && x.px.c === 'poll').pop(); return r ? { me: !!r.querySelector('.pxo.me'), mark: (r.querySelector('.pxo.me span') || {}).textContent || '', tot: m.px.v.reduce((a, b) => a + b, 0), meI: m.px.me, f: r.querySelector('.pxf').textContent } : null; });
   ok('V2', v1 && v1.me && /^✓ /.test(v1.mark) && v1.meI === 0 && v1.tot > 1 && /내 표 들어갔어요/.test(v1.f), '누르면 내 표 ✓ + 막대가 차요 ' + JSON.stringify(v1));
   if (SHOT) { const el = await p.$('.card.fc'); if (el) await el.screenshot({ path: path.join(SHOT, 'fcp-panel-ht.png') }); }
   // the overlay window shows the same rows; the poll there has bars, no buttons
   const ov = await ctx.newPage(); ov.on('pageerror', e => errs.push('ov ' + String(e))); await ov.setViewportSize({ width: 520, height: 760 }); await ov.goto(U + '/?overlay=1');
-  await ov.waitForFunction(() => document.querySelectorAll('#ovFan .fc-m.px').length >= 3, null, { timeout: 20000 }).catch(() => { });
-  const OV = await ov.evaluate(() => ({ px: document.querySelectorAll('#ovFan .fc-m.px').length, poll: document.querySelectorAll('#ovFan .pxc-poll').length, btn: document.querySelectorAll('#ovFan .pxc-poll button').length, hint: /매치센터 채팅에서 누를 수/.test(((document.querySelector('#ovFan .pxc-poll .pxf') || {}).textContent) || ''), wrap: (() => { const r = document.querySelector('#ovFan .pxc-warn, #ovFan .pxc-news'); return r ? getComputedStyle(r).whiteSpace : ''; })() }));
-  ok('W1', OV.px >= 3 && (OV.poll === 0 || (OV.btn === 0 && OV.hint)) && OV.wrap === 'normal', '게임 위 채팅에도 같은 줄 · 투표는 막대만 (누르기는 매치센터) ' + JSON.stringify(OV));
+    await ov.waitForFunction(() => document.querySelector('#ovFan .ovf-px .fc-m.px'), null, { timeout: 20000 }).catch(() => { });
+  const OV = await ov.evaluate(() => { const x = document.querySelector('#ovFan .ovf-px .fc-m.px'); return { one: !!(x && x.classList.contains('pxone')), btn: document.querySelectorAll('#ovFan button.pxo').length, h: x ? Math.round(x.getBoundingClientRect().height) : 0, t: x ? x.textContent : '', inRows: document.querySelectorAll('#ovFan .ovf-rl .fc-m.px:not(.pxc-ch)').length }; });
+  ok('W1', OV.one && !OV.btn && OV.h > 0 && OV.h <= 36 && /📊 .*%/.test(OV.t) && !OV.inRows, '게임 위에서는 고정 칸이 한 줄 (비서 카드 밑에 붙어도 채팅을 안 밀어요) ' + JSON.stringify(OV));
   if (SHOT) { await sleep(800); await ov.screenshot({ path: path.join(SHOT, 'fcp-overlay.png') }); }
   // result after the whistle
   await p.waitForFunction(() => { const C = YG.mods.fanchat._debug(); return C && C.over; }, null, { timeout: 90000 }).catch(() => { });
   await sleep(12000);
-  const R = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), ps = C.msgs.filter(m => m.px && m.px.c === 'poll'); return { polls: ps.map(m => m.px.k + ':' + m.px.res), lines: [...document.querySelectorAll('.card.fc .fc-rows .pxc-news')].map(x => x.textContent.trim()).filter(t => /투표 결과/.test(t)) }; });
-  ok('V3', R.polls.length >= 1 && R.polls.every(x => !/:null$/.test(x)) && R.lines.length >= 1 && /맞힌 사람 \d+%|아무도/.test(R.lines[0]), '경기 끝나면 투표 결과 한 줄 (맞힌 사람 %, 내 표) ' + JSON.stringify(R));
+  const R = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), ps = C.msgs.filter(m => m.px && m.px.c === 'poll'); return { polls: ps.map(m => m.px.k + ':' + m.px.res), foot: ps.map(m => { const d = document.createElement('div'); d.innerHTML = YG.fcPlus.row(m); return (d.querySelector('.pxr') || {}).textContent || ''; }) }; });
+  ok('V3', R.polls.length >= 1 && R.polls.every(x => !/:null$/.test(x)) && R.foot.every(t => /^✅ (결과 .+ · 맞힌 사람 \d+%|MOM은)/.test(t)), '경기 끝나면 투표 칸 아래에 결과 (맞힌 사람 %, 내 표) ' + JSON.stringify(R));
   if (SHOT) { const el = await p.$('.card.fc'); if (el) await el.screenshot({ path: path.join(SHOT, 'fcp-panel-ft.png') }); }
   // repeat bar (jacob: 10 matches, worst < 50%): the new lists over 10 matches, a typical match's draws
   const RP = await p.evaluate(() => { const F = YG.fcPlus, D = { upRe: 2, cashRe: 1, hitRe: 2, pvSay: 8, pvWin: 2, pvLose: 1, osUp: 1, osDn: 1, ch: 2, pl: 1, chase: 1, hold: 1, goal: 1 }, M = [];
