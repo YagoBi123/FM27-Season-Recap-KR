@@ -11,7 +11,7 @@ SRC = os.path.join(R, 'dev', 'art', 'yic-src')
 G1 = 'goal og pen penmiss assist yellow red y2 sub var vardis offside post save cs mom mo5 mo4 mo3 mo2 mo1 fit hot cold'.split()
 G2 = 'cup cupeu cupfa shield super boot glove rival hof swin sdraw sloss sbreak sexcl soff sderby supset mic'.split()
 BIG = {'swin', 'sdraw', 'sloss', 'sbreak', 'sexcl', 'soff', 'sderby', 'supset'}
-BASE = ('y-i.yic{display:inline-block;width:1.2em;height:1.2em;line-height:1;vertical-align:-.22em;background:center/contain no-repeat;'
+BASE = ('y-i.yic{display:inline-block;width:1.35em;height:1.35em;line-height:1;vertical-align:-.3em;text-shadow:none;background:center/contain no-repeat;'
         'color:transparent!important;overflow:hidden;text-indent:-99em;white-space:nowrap;flex:none;font-style:normal}')
 def build(names, out, extra=''):
     css = ['/* 야고비 그림 아이콘 (yic-v1). dev/art/build_yic.py가 만들어요. 손으로 고치지 마세요. */', BASE] + ([extra] if extra else [])
@@ -27,6 +27,5 @@ def build(names, out, extra=''):
     print(out, len(body))
 EXTRA2 = ('.ol-sheet{position:relative}.ol-stamps{position:absolute;right:16px;top:40px;display:flex;gap:2px;transform:rotate(-9deg);pointer-events:none;z-index:3;opacity:.93}'
           '.ol-stamps y-i.yic{width:62px;height:62px;filter:saturate(1.5) contrast(1.3) brightness(.92) drop-shadow(0 1px 1px rgba(0,0,0,.25))}'
-          '.tr-stat y-i.yic{width:26px;height:26px;vertical-align:middle}'
           '@media (max-width:1100px){.ol-stamps y-i.yic{width:46px;height:46px}.ol-stamps{top:34px;right:10px}}')
 build(G1, 'v6-yic.css'); build(G2, 'v6-yic2.css', EXTRA2)
