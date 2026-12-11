@@ -361,7 +361,7 @@
     var ims = document.querySelectorAll('img.ol-timg[data-k]:not([src])'); if (!ims.length) return;
     Array.prototype.forEach.call(ims, function (im) {
       var k = im.getAttribute('data-k'), set = function () { if (ART[k]) { im.src = ART[k]; im.parentNode.classList.add('on'); } };
-      if (ART[k]) return set(); var L = window.YG && window.YG.loadMod; if (L) L('oltart-' + k, set);
+      if (ART[k]) return set(); var L = window.YG && window.YG.loadMod; if (L) L('oltart-' + k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), set);   // toon-route-v1 (Fable FIX-T): LiveServer serves only ^/mod-[a-z0-9-]+\.js$, so 'homeLoss' lives in mod-oltart-home-loss.js
     });
   }
   // ai: { text, title } from the person's AI, or null
