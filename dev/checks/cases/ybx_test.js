@@ -12,9 +12,10 @@ const B = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../livetest/liv
 let bump = 0; const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ bump: ++bump }, o)));
 const nx = (dt, opp) => [{ date: dt, comp: '프리미어 리그', opp: opp, home: true, league: true }];
 const fx = (d, pairs) => pairs.map(([h, a, hs, as]) => hs == null ? { d, h, a, r: false } : { d, h, a, r: true, hs, as });
+const OPP = T[12];
 const R1P = [[T[0], T[6]], [T[1], T[9]], [T[2], T[11]], [T[3], T[4]], [T[5], T[7]]];
-const R1 = fx('2027-10-20', R1P.concat([[ME, '밀월']]));
-ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } });
+const R1 = fx('2027-10-20', R1P.concat([[ME, OPP]]));
+ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', OPP), roundFx: R1 } });
 process.on('exit', () => { try { srv.kill(); } catch (e) { } });
 let srv;
 (async () => {
@@ -27,7 +28,7 @@ let srv;
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data && YG.mods.fanchat && YG.mods.ybx, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { YG.__notes = []; const o = YG.onNote; YG.onNote = function (i, t, x, v) { YG.__notes.push(i + ' ' + t + ' | ' + x); try { return o && o.apply(this, arguments); } catch (e) { } }; YG.shop.__x.ensure(); });
   const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); };
-  const S = () => p.evaluate(() => { const s = YG.shop.__x.shop(); return JSON.parse(JSON.stringify({ B: s.ybB || null, N: s.ybN || null, S6: s.ybS6 || {}, L: s.ybS6L || {}, X: s.ybX || {}, Fx: s.ybFx || {}, toto: s.toto || null, spent: s.spent, earned: s.earned, w: YG.shop.__x.wallet() })); });
+  const S = () => p.evaluate(() => { const s = YG.shop.__x.shop(), k = YG.mods.ybx._ck(), g = (n) => (s[n] && s[n][k]) || null; return JSON.parse(JSON.stringify({ B: g('ybB'), N: g('ybN'), S6: g('ybS6') || {}, L: g('ybS6L') || {}, X: g('ybX') || {}, Fx: s.ybFx || {}, toto: s.toto || null, spent: s.spent, earned: s.earned, w: YG.shop.__x.wallet() })); });
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector(s); if (x) x.click(); }, sel); await sleep(220); };
   await go(); await p.waitForSelector('.ybq .ybx-b', { timeout: 15000 }).catch(() => { });
 
@@ -37,6 +38,8 @@ let srv;
   ok('S0', c0.s6 === 6 && /무료/.test(c0.s6t) && /잭팟/.test(c0.s6t), '🎯 스코어 6 카드 · ' + c0.s6 + '경기 · 무료 · 잭팟');
   if (SD) try { await (await p.$('.ybq:has(.ybx-b)')).screenshot({ path: path.join(SD, 'ybx-builder.png') }); await (await p.$('.ybq:has(.ybx-6)')).screenshot({ path: path.join(SD, 'ybx-score6.png') }); await (await p.$('.ybp')).screenshot({ path: path.join(SD, 'ybx-deco.png') }); } catch (e) { }
   await clk('[data-ybxb="R#l"]'); const bad = await p.evaluate(() => { const x = document.querySelector('[data-ybxb="CS#y"]'); return !!(x && x.disabled); });
+  const imp = await p.evaluate(() => { const x = YG.mods.ybx._m(); return { lc: YG.mods.ybx._p([{ m: 'R', k: 'l', o: x.R.l }, { m: 'CS', k: 'n', o: x.CS.n }]), l: x.R.l, wnu: YG.mods.ybx._p([{ m: 'R', k: 'w' }, { m: 'CS', k: 'n' }, { m: 'G', k: 'u' }]) }; });
+  ok('B1b', imp.lc <= imp.l && imp.wnu === 0, '한 점수표로 값 매김: 패+실점 ×' + imp.lc + ' ≤ 패 ×' + imp.l + ' (지면 실점은 당연) · 승+실점+2골 이하는 못 골라요 (' + imp.wnu + ')');
   ok('B1', bad, '지면서 무실점은 같이 못 골라요 (버튼 꺼짐)'); await clk('[data-ybxb="R#l"]');
   const d0 = await p.evaluate(() => ({ boost: document.querySelectorAll('.ybp .yb-boost').length, pop: document.querySelectorAll('.ybp .yb-pop').length, rows: document.querySelectorAll('.ybp .fpt-fx').length }));
   ok('D0', d0.boost === 1 && d0.pop === d0.rows && d0.rows === 5, '미리 걸기 목록: 🚀 부스트 1경기 · 팬 % ' + d0.pop + '/' + d0.rows);
@@ -63,8 +66,8 @@ let srv;
   ok('S1', s3.S6[rk] && Object.keys(s3.S6[rk].p).length === 6 && s3.spent === s1.spent, '스코어 6 제출 (코인 안 씀) · ' + Object.keys((s3.S6[rk] || {}).p || {}).length + '경기');
 
   // ── kick-off ──
-  ctl({ mode: 'live', t0: Date.now() / 1000, speed: 0.35, start: 1, date: '2027-10-20', others: 1, patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } });
-  let ad = null; for (let k = 0; k < 30; k++) { await sleep(1000); ad = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); return { id: s.ybB && s.ybB.id, cid: C && C.id }; }); if (ad.id && ad.id === ad.cid) break; }
+  ctl({ mode: 'live', t0: Date.now() / 1000, speed: 0.35, start: 1, date: '2027-10-20', others: 1, opp: OPP, patch: { next: nx('2027-10-20', OPP), roundFx: R1 } });
+  let ad = null; for (let k = 0; k < 30; k++) { await sleep(1000); ad = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); const B = s.ybB && s.ybB[YG.mods.ybx._ck()]; return { id: B && B.id, cid: C && C.id }; }); if (ad.id && ad.id === ad.cid) break; }
   ok('A1', ad && ad.id === ad.cid && !/^pre/.test(ad.id || ''), '킥오프 → 조합이 이 경기 장으로 ' + JSON.stringify(ad));
   const lk = await p.evaluate(() => { const six = document.querySelector('.ybq .ybx-6'); return six ? !six.querySelector('[data-ybs6]') : true; });
   ok('S2', lk, '경기가 시작되면 스코어 6은 못 고쳐요');
@@ -73,9 +76,9 @@ let srv;
   if (ngOk !== 'ok') console.log('dbg', await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return JSON.stringify({ t: C.ngTot, ht: C.ngHT, w: C.ngW, sn: C.snap && [C.snap.min, C.snap.us, C.snap.ts], over: C.over, now: Date.now() }); }));
   ok('N1', ngOk === 'ok' && sN && sN.post.N && sN.post.spent - sN.pre.spent === sN.post.N.amt, '⚡ 다음 골은? 30초 창 · 한 번 걸기 ' + JSON.stringify(sN && sN.post.N && { side: sN.post.N.side, o: sN.post.N.o, amt: sN.post.N.amt }));
   if (SD) try { await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(500); await (await p.$('.card.fc')).screenshot({ path: path.join(SD, 'ybx-live-don.png') }); await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="chat"]') || document.querySelector('.card.fc [data-fctab]'); if (t) t.click(); }); } catch (e) { }
-  const dbl = await p.evaluate(() => { const x = document.querySelector('[data-ybng="t"]'); if (x) x.click(); const s = YG.shop.__x.shop(); return s.ybN && s.ybN.side; });
+  const dbl = await p.evaluate(() => { const x = document.querySelector('[data-ybng="t"]'); if (x) x.click(); const s = YG.shop.__x.shop(), N = s.ybN && s.ybN[YG.mods.ybx._ck()]; return N && N.side; });
   ok('N2', dbl === 'u', '한 판에 한 번만 (두 번째 클릭은 안 들어가요)');
-  let fin = null; for (let k = 0; k < 90; k++) { await sleep(1000); fin = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); return { over: !!(C && C.over), settled: !!(C && C.settled), us: C && C.snap && C.snap.us, ts: C && C.snap && C.snap.ts, B: s.ybB, N: s.ybN }; }); if (fin.over && fin.settled && fin.B && fin.B.done) break; }
+  let fin = null; for (let k = 0; k < 90; k++) { await sleep(1000); fin = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); const k = YG.mods.ybx._ck(); return { over: !!(C && C.over), settled: !!(C && C.settled), us: C && C.snap && C.snap.us, ts: C && C.snap && C.snap.ts, B: s.ybB && s.ybB[k], N: s.ybN && s.ybN[k] }; }); if (fin.over && fin.settled && fin.B && fin.B.done) break; }
   const s4 = await S(), Bf = s4.B || {}, us = +fin.us || 0, ts = +fin.ts || 0, exp = us > ts && us + ts >= 3 ? 'w' : 'l';
   ok('B5', Bf.done && Bf.res === exp && Bf.sc === us + '-' + ts, '조합 판정 = 우리 경기 ' + us + '-' + ts + ' → ' + Bf.res + (Bf.res === 'w' ? ' +' + Bf.win / 1000 : ''));
   ok('B6', exp === 'w' ? s4.earned - s3.earned >= Bf.win && s4.spent <= s3.spent - 10000 + (sN && sN.post.N ? sN.post.N.amt : 0) : s4.spent >= s3.spent, '돈: ' + (exp === 'w' ? '건 돈 돌려받고 딴 건 지갑으로' : '건 돈은 그대로 쓴 돈'));
@@ -88,7 +91,7 @@ let srv;
 
   // ── the rest of the round from FM's list, off-match ──
   const live = { [T[0] + '|' + T[6]]: [1, 1], [T[1] + '|' + T[9]]: [1, 0], [T[2] + '|' + T[11]]: [0, 2] };
-  const R1r = fx('2027-10-20', R1P.map(([h, a]) => { const r = live[h + '|' + a] || (h === T[3] ? [2, 2] : [0, 1]); return [h, a, r[0], r[1]]; }).concat([[ME, '밀월', us, ts]]));
+  const R1r = fx('2027-10-20', R1P.map(([h, a]) => { const r = live[h + '|' + a] || (h === T[3] ? [2, 2] : [0, 1]); return [h, a, r[0], r[1]]; }).concat([[ME, OPP, us, ts]]));
   ctl({ mode: 'idle', date: '2027-10-21', patch: { next: nx('2027-10-27', T[8]), roundFx: R1r } }); await sleep(6000);
   const s5 = await S(), P = s5.S6[rk] || {}; let pts = 0; R6.g.forEach(x => { const k = x.h + '|' + x.a, pr = P6[k], r = (P.res || {})[k]; if (!r) return; if (pr[0] === r[0] && pr[1] === r[1]) pts += 5; else if (Math.sign(pr[0] - pr[1]) === Math.sign(r[0] - r[1])) pts += 2; });
   ok('S4', P.done && P.pts === pts && Object.keys(P.res || {}).length === 6, '스코어 6 정산 · ' + P.pts + '점 (정확 ' + P.ex + ' · 결과 ' + P.rs + ')');
@@ -107,6 +110,9 @@ let srv;
   await clk('.ybp [data-ybpa="10000"]'); await clk('.ybp [data-ybpgo]');
   const s6 = await S();
   ok('F0', s6.toto && !s6.toto.done && s6.toto.legs.length === 4 && s6.S6['2027-10-27'], '2라운드: 미리 걸기 4경기 + 스코어 6 제출');
+  ctl({ mode: 'idle', date: '2027-10-25', patch: { next: nx('2027-10-27', T[8]), roundFx: R2.map((x, i) => i === 2 ? Object.assign({ lv: 1 }, x) : x) } }); await sleep(4500); await go();
+  const lk2 = await p.evaluate(() => { const six = [].filter.call(document.querySelectorAll('.ybq .ybx-6'), b => /라운드 · /.test(b.textContent) && /10\/27/.test(b.textContent))[0]; return six ? { st: !!six.querySelector('[data-ybs6]'), t: /마감/.test(six.textContent) } : null; });
+  ok('S7', lk2 && !lk2.st && lk2.t, '한 경기라도 시작하면 스코어 6 마감 ' + JSON.stringify(lk2));
   const R2r = fx('2027-10-27', R2P.map(([h, a]) => [h, a].concat(res2[h + '|' + a])).concat([[ME, T[8], 3, 0]]));
   const e0 = s6.earned; const R3 = fx('2027-11-03', [[T[0], T[2]], [T[1], T[3]], [T[4], T[6]]]); ctl({ mode: 'idle', date: '2027-10-28', patch: { next: nx('2027-11-03', T[9]), roundFx: R2r.concat(R3) } }); await sleep(6500);
   const s7 = await S(), P2 = s7.S6['2027-10-27'] || {};
@@ -131,6 +137,12 @@ let srv;
   ok('O1', sa.B && !sa.B.done && sb.B.res === 'x' && sb.spent === sa.spent - 10000 && hid, '예측 끄면 조합 코인 돌려받고 카드 숨김');
   await p.evaluate(() => { const x = document.createElement('button'); x.setAttribute('data-fcset', 'pred'); x.setAttribute('data-fcval', 'true'); document.body.appendChild(x); x.click(); x.remove(); }); await sleep(400);
 
+  // ── a slip that took a match id but that match never settled (app closed before full time) → back the next day ──
+  await go(); await clk('[data-ybxb="R#w"]'); await clk('[data-ybxb="CS#n"]'); await clk('[data-ybxba="10000"]'); await clk('[data-ybxbgo]');
+  const st0 = await S(); await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(), B = s.ybB[YG.mods.ybx._ck()]; B.id = '2027-11-04|a|b'; B.day = '2027-11-04'; X.save(); });
+  ctl({ mode: 'idle', date: '2027-11-05', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(7000);
+  const st1 = await S();
+  ok('V2', st0.B && st1.B.res === 'v' && st1.spent === st0.spent - 10000, '경기 id를 받은 조합이 끝까지 정산 안 되면 다음 날 돌려받음 (' + (st1.B && st1.B.res) + ')');
   // ── floor: below 300 with nothing open → 300, once a game day ──
   await p.evaluate(() => { const X = YG.shop.__x, s = X.shop(); s.spent = Math.max(0, s.earned - 120000); X.save(); });
   ctl({ mode: 'idle', date: '2027-11-06', patch: { next: nx('2027-11-10', T[10]), roundFx: [] } }); await sleep(5000);
