@@ -1877,6 +1877,7 @@ html[data-uiskin="gemini-atelier"] body.v6 #view-now .hh-fm i{border-radius:7.5p
 html[data-uiskin="gemini-atelier"] body.v6 #view-now .hh-r{gap:10.6px;padding:9.5px 12.7px;border-radius:15px}
 html[data-uiskin="gemini-atelier"] body.v6 #view-now .hh-a{padding:10.6px 14.8px;border-radius:15px}
 @media (max-width: 1400px){html[data-uiskin="gemini-atelier"] body.v6 #view-now .hh-n{gap:8.5px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-atelier"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:18px;padding:8.5px 12.7px}}
 html[data-uiskin="gemini-atelier"] body.v6.yl .card{padding:0 12.7px 10.6px}
 html[data-uiskin="gemini-atelier"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-atelier"] body.v6.yl .card > h4:first-child{padding:7.4px 12.7px}

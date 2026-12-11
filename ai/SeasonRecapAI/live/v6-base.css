@@ -859,3 +859,18 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
   body.v6 #view-now .hh-n > h4, body.v6 #view-now .hh-n > .hh-tip { grid-column: 1 / -1; margin-bottom: 0; }
   body.v6 #view-now .hh-n .hh-a { margin: 0; }
 }
+
+/* sb-wide-v1 (디자인·UI 새로 하기, jacob 12-11 B안 '팀색 판은 양쪽 끝까지'): 넓은 창(1800+)의 큰 점수판에서
+   팀색 비스듬한 판이 점수판 양쪽 끝까지 가고, 경기 흐름(왼쪽) · 누적 xG + 교체 체크(오른쪽)는 판 바깥쪽 위 반투명 칸에 올라가요.
+   높이는 그대로. 이름 · 엠블럼 · 점수는 가운데 그대로 (ko-name-v2 heroFit 그대로). 1799 이하는 원래대로 판 아래. 상점 중계 세트는 손대지 않음. */
+@media (min-width: 1800px) {
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx { --sbw-l: clamp(280px, 18vw, 380px); --sbw-r: clamp(260px, 16vw, 330px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; position: relative; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.h { grid-column: 1; grid-row: 1; padding-left: calc(var(--sbw-l) + 40px); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { grid-column: 2; grid-row: 1; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.a { grid-column: 3; grid-row: 1; padding-right: calc(var(--sbw-r) + 36px); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl { position: absolute; top: 12px; bottom: auto; height: 176px !important; z-index: 3; overflow: hidden auto; scrollbar-width: thin; background: rgba(var(--uin5r, 6, 8, 14), .58); border-radius: 12px; padding: 8px 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l { left: 46px; width: var(--sbw-l); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { right: 40px; width: var(--sbw-r); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
+}

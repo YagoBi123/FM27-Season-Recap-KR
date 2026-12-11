@@ -1154,6 +1154,7 @@ html[data-uiskin="claude-glass"] body.v6 #view-now .hh-bx{border-radius:19px}
 html[data-uiskin="claude-glass"] body.v6 #view-now .hh-fm i{border-radius:9.5px}
 html[data-uiskin="claude-glass"] body.v6 #view-now .hh-r{border-radius:19px}
 html[data-uiskin="claude-glass"] body.v6 #view-now .hh-a{border-radius:19px}
+@media (min-width: 1800px){html[data-uiskin="claude-glass"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:22.8px}}
 html[data-uiskin="claude-glass"] body.v6.yl .kpi{border-radius:3.8px}
 html[data-uiskin="claude-glass"] body.v6.yl .badge,
 html[data-uiskin="claude-glass"] body.v6.yl .ch-pick,
