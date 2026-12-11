@@ -32,8 +32,8 @@ namespace SeasonReview.Tests
             Assert.Equal(new[] { "fans", "board" }, model.Tabs.Single(t => t.Id == "fans").Parts.Select(p => p.Id));
             Assert.Equal(new[] { "wrapped", "story" }, model.Tabs.Single(t => t.Id == "story").Parts.Select(p => p.Id));   // recap-tidy2-v1
             Assert.Equal(new[] { "league", "timeline" }, model.Tabs.Single(t => t.Id == "league").Parts.Select(p => p.Id));
-            Assert.Equal(Enumerable.Range(1, 12).Select(i => $"{i} / 12"), model.Tabs.Select(tab => tab.PagePosition));
-            Assert.Equal("4 / 12", doc.Sections.Single(s => s.Id == "injuries").PagePosition);
+            Assert.Equal(Enumerable.Range(1, 12).Select(i => $"{i} / 12 · {model.Tabs[i - 1].Label}"), model.Tabs.Select(tab => tab.PagePosition));   // motta-ui-v1: page name beside the number
+            Assert.StartsWith("4 / 12 · ", doc.Sections.Single(s => s.Id == "injuries").PagePosition);
             string html = HtmlRenderer.Render(doc);
             for (int index = 0; index < model.Tabs.Count; index++)
             {

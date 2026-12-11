@@ -35,6 +35,8 @@ namespace SeasonReview
                 PreviousPage = _s.Get("book.previous"),
                 NextPage = _s.Get("book.next"),
                 SectionMenu = _s.Get("book.menu"),
+                RailTitle = _s.Get("html.rail"),
+                PastTitle = _s.Get("html.past"),
                 GoalsLabel = _s.Get("players.goals"),
                 AssistsLabel = _s.Get("players.assistsshort"),
                 KeysHint = _s.Get("html.keys"),
@@ -141,7 +143,8 @@ namespace SeasonReview
                 string key = "panel.tab." + section.Id;
                 section.TabLabel = _s.Has(key) ? _s.Get(key) : section.Title;
                 int index = pages.FindIndex(p => p.Id == doc.PageOf(section.Id));
-                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)));
+                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)),
+                    ("title", index >= 0 ? pages[index].TabLabel ?? pages[index].Title : section.TabLabel ?? section.Title));   // motta-ui-v1: "2 / 11 · 대회"
             }
 
             doc.CareerFolder = ReportFiles.CareerFolder(_d.Career, _d.CareerStart);
@@ -184,12 +187,8 @@ namespace SeasonReview
                 }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }
-            AddSeasonKeywords(section);
-            var level = LevelCard();
-            level.Compact = true;
-            section.Add(level);
-            AddHeadlines(section);
-
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the board's goals and the season's key moments come right
+            // after the opening paragraph, above the level card, teasers and headlines.
             section.Add(new Subheading { Text = _s.Get("summary.expectations") });
             if (_d.Unavailable.Contains("objectives") || _d.Objectives.Count == 0)
                 section.Add(new Note { Text = UnavailableText("objectives") });
@@ -214,8 +213,22 @@ namespace SeasonReview
             if (moments.Items.Count > 0)
             {
                 section.Add(new Subheading { Text = _s.Get("summary.moments") });
-                section.Add(moments);
+                // motta-cover-v1: "label · what" lines read as a two-column list (label left, the moment right).
+                var split = moments.Items.Select(item => item.Split(new[] { " · " }, 2, StringSplitOptions.None)).ToList();
+                if (split.All(parts => parts.Length == 2))
+                {
+                    var facts = new Facts();
+                    foreach (var parts in split) facts.Items.Add((parts[0], parts[1]));
+                    section.Add(facts);
+                }
+                else section.Add(moments);
             }
+            AddSeasonKeywords(section);
+            var level = LevelCard();
+            level.Compact = true;
+            section.Add(level);
+            AddHeadlines(section);
+
             AddManagerRating(section);
             AddAchievementTeaser(section);
             return section;

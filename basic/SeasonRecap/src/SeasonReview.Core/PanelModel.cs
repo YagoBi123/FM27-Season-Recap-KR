@@ -253,6 +253,10 @@ namespace SeasonReview
                         trophy.Image = artwork?.Trophy(name);
                         rows.Add(trophy);
                     }
+                    // motta-cover-v1: what was played for and not (yet) won, as one quiet line under the trophies.
+                    if (trophies.Entered.Count > 0)
+                        rows.Add(Single(PanelRowKind.Note, Clean(trophies.EnteredTitle + " · " +
+                            string.Join("  ·  ", trophies.Entered.Select(e => string.IsNullOrEmpty(e.Note) ? e.Name : e.Name + " (" + e.Note + ")")))));
                     break;
                 case CompetitionCard card:
                     rows.Add(new PanelRow
@@ -496,6 +500,23 @@ namespace SeasonReview
                         rows.Add(Single(candidate.Winner ? PanelRowKind.PositiveBullet : PanelRowKind.Bullet,
                             (candidate.Winner ? vote.WinnerLabel + "  " : "") + candidate.Name + " — " + candidate.Share + "% · " + candidate.Line));
                     rows.Add(Single(PanelRowKind.Note, vote.Note));
+                    break;
+                case SeasonFlow flow:
+                    // motta-flow-v1: a row of result squares a month (gold ring = the big-match picks), the month's sum at the end.
+                    foreach (var month in flow.Months)
+                    {
+                        var cells = new List<string> { Clean(month.Month) };
+                        var tones = new System.Text.StringBuilder("-");
+                        foreach (var game in month.Games)
+                        {
+                            cells.Add(Clean(game.Cup ? game.Score + " " + flow.CupMark : game.Score));
+                            tones.Append(game.Auto ? char.ToLowerInvariant(game.Outcome) : game.Outcome);
+                        }
+                        cells.Add(Clean(month.Summary));
+                        tones.Append('-');
+                        rows.Add(new PanelRow { Kind = PanelRowKind.Squares, Cells = cells.ToArray(), Tones = tones.ToString() });
+                    }
+                    rows.Add(Single(PanelRowKind.Note, flow.Legend));
                     break;
                 case BigMatches bigMatches:
                     foreach (var match in bigMatches.Matches)

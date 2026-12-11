@@ -468,7 +468,7 @@ namespace SeasonReview
             h.AppendLine("<div class=\"bigm\">");
             foreach (var m in matches.Matches)
             {
-                h.Append("<article class=\"bigm-card ").Append(m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
+                h.Append("<article class=\"bigm-card ").Append(m.Kind == "goals" ? "goals" : m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Kind == "goals" ? "🔥 " : m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
                 h.Append("<div class=\"bigm-score\"><b>").Append(E(m.Score)).Append("</b><span>").Append(E(m.Opponent)).AppendLine("</span></div>");
                 h.Append("<p class=\"bigm-meta\">").Append(E(m.Meta)).AppendLine("</p>");
                 if (m.Reasons.Count > 0)

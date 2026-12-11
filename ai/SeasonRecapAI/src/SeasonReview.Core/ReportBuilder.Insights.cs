@@ -771,6 +771,7 @@ namespace SeasonReview
             AddNewspaper(section);
             AddAwardsCeremony(section);
             try { AddBigMatches(section); } catch (Exception) { /* optional extra */ }
+            try { AddSeasonFlow(section); } catch (Exception) { /* optional extra */ }   // motta-flow-v1
             AddTeamStyle(section);
             AddWhatIf(section);
             if (section.Blocks.Count == 0) section.Add(new Note { Text = _s.Get("common.unavailable") });
