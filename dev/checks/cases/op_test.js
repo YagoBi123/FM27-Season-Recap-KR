@@ -19,7 +19,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // P2 catalog
   const cat = await main.evaluate(() => { const X = YG.shop.__x; X.ensure(); const r = {}; ['ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'cback', 'cpack', 'nplate', 'jar'].forEach(c => { const g = X.cat(c); r[c] = g ? g.items.filter(it => it[0] !== 'base').map(it => it[2] / 1000) : null; }); const cg = X.cat('cap'); r.cap = ['press', 'l3'].map(id => (cg.items.find(it => it[0] === id) || [0, 0, 0])[2] / 1000); return r; });
   const n = Object.keys(cat).filter(k => k !== 'cap').reduce((a, k) => a + (cat[k] ? cat[k].length : 0), 0);
-  ok('P2 catalog', n === 40 && cat.cap[0] === 900 && cat.cap[1] === 7500 && cat.ovgoal.join() === '400,1200,3000,9000', n + ' new items + cap ' + cat.cap.join('/'));
+  ok('P2 catalog', n === 41 && cat.cap[0] === 900 && cat.cap[1] === 7500 && cat.ovgoal.join() === '400,1200,3000,9000', n + ' new items + cap ' + cat.cap.join('/'));
   // P3 previews
   const pv = await main.evaluate(() => { const X = YG.shop.__x; return ['ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'cback', 'cpack', 'nplate', 'jar'].filter(c => X.cat(c).items.filter(it => it[0] !== 'base').every(it => /class="ovpv"/.test(X.sample(c, it[0], it)))).length; });
   ok('P3 previews', pv === 10, pv + '/10 kinds draw a preview');
