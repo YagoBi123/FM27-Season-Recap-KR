@@ -43,8 +43,10 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   await settled(p); await sleep(9000);
   const s1 = await snap(p), win2 = !b1 ? 0 : Math.round(Math.round(b1.amt * (b1.odds - 1) / 1000) * 1000 / 0.5), mt = s1.last ? s1.last.base + s1.last.rb + s1.last.gk : 0;
   ok('M1b', !s1.bet && s1.bl === s0.bl + 1 && s1.spent === s0.spent, '정산 뒤: 건 코인 돌려받음 (쓴 돈 ' + s0.spent + ' → ' + s1.spent + ') · 기록 +' + (s1.bl - s0.bl));
-  ok('M1c', s1.pot - s0.pot >= win2 + mt && s1.pot - s0.pot <= win2 + mt + 60000, '항아리 +' + (s1.pot - s0.pot) + ' = 경기 ' + mt + ' + 예측 ' + win2 + (s1.pot - s0.pot - win2 - mt ? ' + 카드 ' + (s1.pot - s0.pot - win2 - mt) : ''));
-  ok('M1d', s1.earned - s0.earned === (s1.ap - s0.ap) + (s1.xtra - s0.xtra), '지갑에 바로 들어온 것 = 업적 +' + (s1.ap - s0.ap) + ' · 보너스 +' + (s1.xtra - s0.xtra) + ' (번 돈 +' + (s1.earned - s0.earned) + ')');
+  // coin-bal-v1: match pay (×1.35) goes to the wallet; the jar gets half of it (= a 25% season bonus after POT_K) + the 예측 win
+  const mp = s1.last ? s1.last.pa || 0 : 0, jm = mp * 0.5, dj = s1.pot - s0.pot;
+  ok('M1c', mp === Math.round(mt * 1.35 / 1000) * 1000 && dj >= win2 + jm && dj <= win2 + jm + 60000, '항아리 +' + dj + ' = 경기 보너스 ' + jm + ' + 예측 ' + win2 + (dj - win2 - jm ? ' + 카드 ' + (dj - win2 - jm) : '') + ' · 경기 수입 ' + mp + ' (기준 ' + mt + ')');
+  ok('M1d', s1.earned - s0.earned === mp + (s1.ap - s0.ap) + (s1.xtra - s0.xtra), '지갑에 바로 들어온 것 = 경기 ' + mp + ' + 업적 +' + (s1.ap - s0.ap) + ' · 보너스 +' + (s1.xtra - s0.xtra) + ' (번 돈 +' + (s1.earned - s0.earned) + ')');
   ok('M1e', s1.paid === s0.paid + 1 && s1.pl === s0.pl + 1, '정산 표시 ' + s0.paid + ' → ' + s1.paid + ' · 예측 리그 ' + s0.pl + ' → ' + s1.pl);
   // ── M1' the same match again ──
   ctl({ mode: 'live', start: 1, date: '2027-10-20' });
