@@ -120,7 +120,7 @@
     var tp = g.top;
     var chips = H.chips().map(function (v) { return '<button type="button" class="fp-a' + (UB.amt === v ? ' on' : '') + '" data-ybxba="' + v + '">' + (v === cap ? '최대 ' : '') + won(v) + '</button>'; }).join('');
     var ok = legs.length >= 2 && od && UB.amt >= 1000 && UB.amt <= cap;
-    return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN) + ' · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지'), '2~4개 골라 한 장으로 · 연장 포함, 승부차기는 무승부')
+    return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN), '2~4개 골라 한 장으로 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지') + ' · 연장 포함, 승부차기는 무승부')
       + row('R', '결과', ['w', 'd', 'l']) + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', '득점 · ' + esc(H.short(tp.name)), ['1', '2'], (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골 · 안 뛰면 이 칸만 빠져요') : '') + row('CS', '무실점', ['y', 'n'])
       + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && od < raw - 0.01 ? ' <small>같이 일어나기 쉬워 −' + Math.round((1 - od / raw) * 100) + '%</small>' : od > raw + 0.01 ? ' <small>같이 일어나기 어려워 +' + Math.round((od / raw - 1) * 100) + '%</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 못 일어나요') + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
       + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(wal) + ' · ' + H.capTx() + '</small></span><div>' + chips + '</div></div>'
