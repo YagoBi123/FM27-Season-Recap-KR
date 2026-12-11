@@ -761,3 +761,16 @@ body.v6 .mx0-r .mx0-s.nr::before{content:none}body.v6 .mx0-r .mx0-s.nr{padding:0
 body.v6 :is(.cg-g .score, .mx0-r .mx0-s, td.rs b.rsb){clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);padding-right:12px!important}body.v6 :is(.cg-g .score, .mx0-r .mx0-s)::before,body.v6 td.rs b.rsb>i{padding-left:10px}body.v6 .mx0-r .mx0-s.nr{clip-path:none}
 /* tidy-1211 매치센터 (daily structure pass): 경기 전 예상 '리그 평균 = 100' help line capped at a readable width (was 992px wide at 1280) */
 body.v6 .opow > p { max-width: 72em; }
+/* ins-bar-v1 (jacob 12-11 '인사이트만 옮겨서'): Yagobi 인사이트 = one sentence in the 알림 line's right side; 전부 보기 drops the list under it */
+body.v6 #v6alerts { position: relative; }
+body.v6 #v6alerts .nf-ins { flex: 0 1 520px; min-width: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
+body.v6 #v6alerts .nf-ins:first-child { flex: 1 1 auto; padding-left: 0; border-left: 0; }
+body.v6 #v6alerts .nf-ins > b { flex: none; font-weight: 700; font-size: 12.5px; color: var(--muted); }
+body.v6 #v6alerts .nf-it { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+body.v6 #v6alerts button.nf-ia { flex: none; border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--acc-t, var(--acc)); cursor: pointer; white-space: nowrap; }
+body.v6 #v6alerts .nf-insp { position: absolute; right: 8px; top: calc(100% + 6px); z-index: 40; width: min(560px, calc(100% - 16px)); max-height: 60vh; overflow: auto; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+body.v6 #v6alerts .nf-insp p { margin: 0; padding: 5px 0; font-size: 13px; line-height: 1.45; border-top: 1px solid rgba(var(--uin24r, 127, 127, 127), .14); }
+body.v6 #v6alerts .nf-insp p:first-child { border-top: 0; }
+body.v6 #v6alerts .nf-insp p b { color: var(--ink); }
+body.v6.nf-insb #view-now .card.insights { display: none !important; }
+@media (max-width: 1100px) { body.v6 #v6alerts { flex-wrap: wrap; } body.v6 #v6alerts .nf-ins { flex: 1 1 100%; padding-left: 0; border-left: 0; } }
