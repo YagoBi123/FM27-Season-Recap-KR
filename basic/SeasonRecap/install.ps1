@@ -403,14 +403,21 @@ function Install-Loader([string] $Folder, [string] $WorkFolder) {
 }
 
 function Get-GameProcess([string] $Folder) {
+    # fm-run-v2 (FM코리아 12-11: 'FM27이 켜져 있어요' after closing FM, killing it and a reboot): another program named fm.exe whose
+    # path Windows would not show counted as FM27. Now: its path is this game's fm.exe, or (path hidden) its window says Football Manager.
     $expected = Join-Path $Folder 'fm.exe'
+    try { $expected = [IO.Path]::GetFullPath($expected) } catch { }
     Get-Process -Name fm -ErrorAction SilentlyContinue | Where-Object {
-        -not $_.Path -or $_.Path -eq $expected
+        $p = $null; try { $p = $_.Path } catch { }
+        if ($p) { try { [IO.Path]::GetFullPath($p) -eq $expected } catch { $p -eq $expected } }
+        else { "$($_.MainWindowTitle)" -match 'Football Manager|FM ?27' }
     }
 }
 
 function Wait-ForGameExit([string] $Folder, [string] $Why = 'game') {
-    if (-not (Get-GameProcess $Folder)) { return }
+    $found = @(Get-GameProcess $Folder)
+    if (-not $found) { return }
+    foreach ($g in $found) { $gp = $null; try { $gp = $g.Path } catch { }; Write-Host "FM27 켜짐 확인: pid $($g.Id) · $(if ($gp) { $gp } else { '(경로 안 보임)' }) · 창 '$($g.MainWindowTitle)'" }   # fm-run-v2: for a report
     Mark "wait $Why"
     while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
     Mark 'wait-end'
