@@ -1,22 +1,25 @@
 /* 클라렛 (Claude, 디자인·UI 새로 하기 12-11): 남색 밤 바탕, 둥근 판, 방마다 맨 위 한 장(v6-lead · 홈 오늘 카드)만
    클라렛 → 보라 → 남색 그라데이션. 움직임 없음. 데이터 랩 보라 덱 · 신문 · 점수판 · 카드는 그대로. */
-:root { --cr-hero: linear-gradient(115deg, #5c1626 0%, #2b1640 48%, #16203d 100%); --cr-glow: rgba(245, 181, 46, .13); --cr-me: rgba(122, 31, 43, .30); }
+:root { --cr-hero: linear-gradient(115deg, #5c1626 0%, #2b1640 48%, #16203d 100%); --cr-glow: rgba(245, 181, 46, .08); --cr-edge: rgba(255, 255, 255, .08); --cr-me: rgba(122, 31, 43, .30); }
 html[data-theme="black"] { --cr-hero: linear-gradient(115deg, #4a101e 0%, #221034 48%, #0f1730 100%); }
-html[data-theme="light"] { --cr-hero: linear-gradient(115deg, #f3dfe3 0%, #e9e0f1 48%, #dde4f3 100%); --cr-glow: rgba(138, 90, 0, .10); --cr-me: rgba(122, 31, 43, .12); }
+html[data-theme="light"] { --cr-hero: linear-gradient(115deg, #f3dfe3 0%, #e9e0f1 48%, #dde4f3 100%); --cr-glow: rgba(138, 90, 0, .10); --cr-edge: rgba(122, 31, 43, .18); --cr-me: rgba(122, 31, 43, .12); }
 
 /* 맨 위 한 장 */
 body.v6 .view :is(.card.v6-lead:not(.lab-deck), .card.today:not(.hh-on > *)) {
   background-image: radial-gradient(600px 240px at 12% 0%, var(--cr-glow), transparent 70%), var(--cr-hero);
-  border-color: transparent;
+  border-color: var(--cr-edge);
 }
 /* 어두운 화면: jacob 이 제미나이로 만든 클라렛 배너 (1024px webp 3.7 KB, 스킨을 고를 때만 같이 불러와요) */
 html:not([data-theme="light"]) body.v6 .view :is(.card.v6-lead:not(.lab-deck), .card.today:not(.hh-on > *)) {
-  background-image: linear-gradient(rgba(8, 9, 18, .28), rgba(8, 9, 18, .28)), url("tex:tex-hero-claret.webp");
-  background-size: cover; background-position: center;
+  /* 키 큰 맨 위 카드(스쿼드 · 스카우팅 피치)는 위 ~460px 만 클라렛, 그 아래는 판 색으로 (스킨 스레드 제안) */
+  background-color: var(--panel);
+  background-image: linear-gradient(180deg, rgba(8, 9, 18, .28) 0, rgba(8, 9, 18, .28) 300px, var(--panel) 460px), url("tex:tex-hero-claret.webp");
+  background-size: 100% 100%, 100% 460px; background-repeat: no-repeat; background-position: top center;
 }
 
 /* 메뉴: 고른 방 = 클라렛 번짐 + 노란 선 */
 body.v6 #v6rooms .sub.on { background: linear-gradient(90deg, rgba(122, 31, 43, .34), rgba(122, 31, 43, .06)); box-shadow: inset 3px 0 0 var(--acc); }
 
 /* 표: 내 팀 줄 클라렛 */
-body.v6 .view tr:is(.me, .us, .mine) > td { background-color: var(--cr-me); }
+/* claret-fix-v1 (Fable): 내 팀 줄만 — 신문/종이 표(.np-tbl · .gxp-tbl)와 다른 뜻의 .me/.us 줄은 빼요 */
+body.v6 .view table:not(.np-tbl, .gxp-tbl) tr.mine > td, body.v6 .view .fmt-lg tr.me > td { background-color: var(--cr-me); }
