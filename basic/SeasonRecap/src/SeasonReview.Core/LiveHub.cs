@@ -471,8 +471,8 @@ namespace SeasonReview
             double days = (when.Value.Date - today.Value.Date).TotalDays;
             if (days < -10 || days > 21) return;
             string day = when.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key = day + "|" + home + "|" + away;
-            bool done = SeasonDataBuilder.Bool(f.Get("HasResult")) && !SeasonDataBuilder.Bool(f.Get("IsLiveMatch"));
-            var x = new LiveSnapshot.RoundFx { d = day, h = home, a = away };
+            bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")), done = SeasonDataBuilder.Bool(f.Get("HasResult")) && !live;
+            var x = new LiveSnapshot.RoundFx { d = day, h = home, a = away, lv = live };
             if (done) { x.hs = SeasonDataBuilder.Int(f.Get("HomeScore")); x.@as = SeasonDataBuilder.Int(f.Get("AwayScore")); x.r = x.hs != null && x.@as != null; }
             if (!round.TryGetValue(key, out var had) || (x.r && !had.r)) round[key] = x;
         }
@@ -486,7 +486,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
-                    if (_book == null || _book.Key != key) _book = Load(key);
+                    if (_book == null || _book.Key != key) { _book = Load(key); _round = null; }   // yb-pre-v1 (Fable): another save/career never sees the last one's games
                     bool changed = false;
                     _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
                     foreach (var row in d.Standings)
@@ -1061,7 +1061,7 @@ namespace SeasonReview
         internal sealed class Fx { public string d, c, s, o, r; public bool h, l; public int? gf, ga; }
 
         /// <summary>yb-pre-v1: one league game near the game date (d = yyyy-MM-dd; r = it has a result).</summary>
-        internal sealed class RoundFx { public string d, h, a; public int? hs, @as; public bool r; }
+        internal sealed class RoundFx { public string d, h, a; public int? hs, @as; public bool r, lv; }   // lv = being played right now
 
         internal sealed class Cup { public string name, outcome; public bool winner; }
 

@@ -29,9 +29,9 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   const pick = async () => { const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.ybp .fpt-fx'), r => r.querySelector('[data-ybpp]').getAttribute('data-ybpp').split('#')[0]));
     for (const [i, k] of [[0, 1], [1, 0], [2, 2]]) await clk('[data-ybpp="' + keys[i] + '#' + k + '"]'); await clk('[data-ybpa="25000"]'); await clk('[data-ybpgo]'); await sleep(400); };
   const w0 = await p.evaluate(() => YG.shop.wallet()); await pick();
-  let s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: localStorage.getItem('yagobi.ybpend'), x: !!document.querySelector('.ybp [data-ybpx]') }));
+  let s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: Object.keys(localStorage).filter(k => k.indexOf('yagobi.ybpend.') === 0).map(k => localStorage.getItem(k)).join(''), x: !!document.querySelector('.ybp [data-ybpx]') }));
   ok('P1', s1.T && s1.T.pre === '2027-10-20' && /^pre\|/.test(s1.T.id) && s1.T.legs.length === 3 && w0 - s1.w === 25 && s1.f && s1.x, '미리 건 장 · 25 Y · 취소 버튼 ' + JSON.stringify({ id: s1.T && s1.T.id, odds: s1.T && s1.T.odds, w0, w: s1.w }));
-  await clk('[data-ybpx]'); const x1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: localStorage.getItem('yagobi.ybpend'), list: document.querySelectorAll('.ybp .fpt-fx').length }));
+  await clk('[data-ybpx]'); const x1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: Object.keys(localStorage).filter(k => k.indexOf('yagobi.ybpend.') === 0).map(k => localStorage.getItem(k)).join(''), list: document.querySelectorAll('.ybp .fpt-fx').length }));
   ok('X1', x1.T.res === 'x' && x1.w === w0 && !x1.f && x1.list === 3, '킥오프 전 취소 → 다 돌려받고 다시 고를 수 있어요 ' + JSON.stringify({ res: x1.T.res, w: x1.w }));
   await pick(); s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet() }));
   // match day: the programme gets the card under every block it already has
@@ -56,7 +56,7 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   await p.evaluate(() => { YG.__notes = []; });
   const R2d = R2.map((x, i) => Object.assign({}, x, { r: true, hs: i ? 0 : 2, as: i ? 1 : 0 }));
   ctl({ mode: 'idle', date: '2027-10-25', patch: { next: nx('2027-10-31', '풀럼'), roundFx: R2d } });
-  let t3 = null; for (let k = 0; k < 20; k++) { await sleep(1000); t3 = await p.evaluate(() => ({ T: YG.fcToto(), notes: YG.__notes.slice(), f: localStorage.getItem('yagobi.ybpend'), log: YG.ybet.log().length })); if (t3.T && t3.T.done) break; }
+  let t3 = null; for (let k = 0; k < 20; k++) { await sleep(1000); t3 = await p.evaluate(() => ({ T: YG.fcToto(), notes: YG.__notes.slice(), f: Object.keys(localStorage).filter(k => k.indexOf('yagobi.ybpend.') === 0).map(k => localStorage.getItem(k)).join(''), log: YG.ybet.log().length })); if (t3.T && t3.T.done) break; }
   ok('R2', t3.T.done && t3.T.res === 'w' && t3.T.legs.map(l => l.sc).join() === '2-0,0-1' && !t3.f && t3.log >= 2, '경기 밖에서 라운드 결과로 정산 ' + JSON.stringify({ res: t3.T.res, sc: t3.T.legs.map(l => l.sc), win: t3.T.win }));
   ok('R3', t3.notes.filter(x => /YagoBet 적중/.test(x)).length === 1, '🔔 한 줄 ' + JSON.stringify(t3.notes));
   await go(); const c4 = await p.evaluate(() => ((document.querySelector('.ybp') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 120));
