@@ -10108,20 +10108,25 @@
   function crLog(t) { diagNote(t); try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[career] ' + t }).catch(function () { }); } catch (e) { } }
   function crMatches(id) { try { return mdRecs(loadJson('yagobi.matches.' + id, {}) || {}); } catch (e) { return []; } }   // cid-restart-v2: with the 'later' shelf (records after FM's date, set aside when an older save was opened)
   function crFit(d, id) {
-    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0, redo = 0, ta = 0, aLast = '', sc = [];
+    var L = crMatches(id), by = {}, agree = 0, clash = 0, gd = String(d.gameDate || '').slice(0, 10), fut = 0, redo = 0, ta = 0, aLast = '', sc = [], shelf = [];
+    // cr-redo-v3 (PC 12-11 Venezia: the (v02) save loaded again without saving, 5/30 볼로냐 played 0-5 then 1-2 → '새 커리어' bar and a
+    //   '#r2027-05-30' generation, because only one earlier day could agree): a stored row on the 'later' shelf was set aside because FM's
+    //   date went back before it (an unsaved future of this same save); the same fixture with another score is that match played again
+    var LT = {}; try { var S0 = loadJson('yagobi.matches.' + id, {}) || {}; (Array.isArray(S0.later) ? S0.later : []).forEach(function (r) { if (r) LT[r.id || (r.date + '|' + r.home + '|' + r.away)] = 1; }); } catch (e) { }
     L.forEach(function (r) { var t = String(r && r.date || '').slice(0, 10); if (!t) return; (by[t] = by[t] || []).push(r); if (t > gd) fut++; });
     (d.recent || []).forEach(function (x) { var t = String(x && x.date || '').slice(0, 10), R = by[t]; if (!R || !x.opp) return;
       var hit = R.filter(function (r) { return sameTeam(r.home, x.opp) || sameTeam(r.away, x.opp); })[0];
       if (!hit) { clash++; return; }
       var mh = hit.mineHome != null ? !!hit.mineHome : !sameTeam(hit.home, x.opp), us = +(mh ? hit.hs : hit['as']), th = +(mh ? hit['as'] : hit.hs);
       var known = x.gf != null && x.ga != null && !isNaN(us) && !isNaN(th);
-      if (known && (us !== +x.gf || th !== +x.ga)) sc.push(t); else { agree++; if (known) { ta++; if (!aLast || t > aLast) aLast = t; } } });
+      if (known && (us !== +x.gf || th !== +x.ga)) { if (LT[hit.id || (hit.date + '|' + hit.home + '|' + hit.away)]) shelf.push(t); else sc.push(t); } else { agree++; if (known) { ta++; if (!aLast || t > aLast) aLast = t; } } });
     // cr-redo-v1 (PC 12-09: Venezia 4/18 played, not saved, the save loaded again and 4/18 played again 2-2 vs the stored 1-5 → the career
     //   split): the same fixture with another score after the days that agree is the same career playing a match again (see v2 below)
     // cr-redo-v2 (Fable 12-09: one same score on the first shared day must not pull another career in): a replay only when 2+ days
     //   agree with a known score, at most 2 differ, and every one that differs is after the last agreeing day; else they clash
     var rp = ta >= 2 && sc.length <= 2 && sc.every(function (t) { return t > aLast; });
     sc.forEach(function () { if (rp) redo++; else clash++; });
+    redo += shelf.length;
     return { agree: agree, clash: clash, fut: fut, n: L.length, redo: redo };
   }
   // cid-restart-v2 (release thread 12-08: the DLL's 과거 세이브 check (arch-club-v1) keeps one newest season per name + start + club, so a
