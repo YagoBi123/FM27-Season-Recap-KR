@@ -23539,7 +23539,7 @@
     if (JSON.stringify(rec) !== JSON.stringify(old)) { S.s[id] = rec; saveJson(K, S); }
   }
   // wiki-season-v1: the league place after each round of this season (FM's chart), as a short list of numbers.
-  function wkPr(d) { var R = (d.chart && d.chart.rounds) || []; var pl = +((d.status || {}).played) || 0; if (!R.length || R.length > pl + 1 || !R.every(function (r) { return r && r.pos > 0; })) return null; return R.slice(0, 60).map(function (r) { return r.pos; }); }   // a chart longer than the games played is last season's
+  function wkPr(d) { var R = (d.chart && d.chart.rounds) || []; var pl = +((d.status || {}).played) || 0; if (!R.length || R.length > pl + 1 || R.filter(function (r) { return r && r.pos > 0; }).length < 2) return null; return R.slice(0, 60).map(function (r) { return r && r.pos > 0 ? r.pos : 0; }); }   // 0 = no place kept for that round   // a chart longer than the games played is last season's
   function chHeadline(c, cs) {
     var o = String((cs && cs.outcome) || ''), tr = String((cs && cs.trophies) || '');
     if (/우승|champion/i.test(o) || c && c.pos === 1 && c.done) return ['👑', '정상에 선 시즌', 'champ'];
