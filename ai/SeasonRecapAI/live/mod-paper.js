@@ -379,7 +379,7 @@
     if (vs.length) L.push('<h5>핵심 맞대결</h5>' + vs.join(''));
     if (P.inForm.length) L.push('<h5>요즘 폼 <small>평점</small></h5>' + P.inForm.slice(0, 3).map(function (p) { return row3(faceOf(p, 1), esc(shortName(p.name)), (+p.goals || 0) + '골 ' + (+p.assists || 0) + '도움', '<i class="np-badge ' + Y.rtClass(p.rating) + '">' + (+p.rating).toFixed(2) + '</i>', '', p.name); }).join(''));
     L.push('<h5>부상 · 결장 <small>' + P.hurt.length + '명</small></h5>' + (P.hurt.length ? P.hurt.slice(0, 3).map(function (x) { var p = sq[x.player] || { name: x.player }; return row3(faceOf(p, 1), esc(shortName(x.player)), esc(x.what || ''), esc(x.duration || ''), 'hurt', x.player); }).join('') + (P.hurt.length > 3 ? '<p class="np3-more1">그 밖에 ' + P.hurt.slice(3).map(function (x) { return esc(shortName(x.player)); }).join(', ') + '</p>' : '') : '<p class="np3-dim">빠지는 선수 없이 완전체</p>'));
-    if (P.miles.length) L.push('<h5>걸린 기록</h5>' + P.miles.slice(0, 3).map(function (m) { return row3(faceOf(m.p, 1), esc(shortName(m.p.name)), esc(m.t), '', 'mile', m.p.name); }).join(''));
+    if (P.miles.length) L.push('<h5>걸린 기록</h5>' + P.miles.slice(0, 3).map(function (m) { return row3(faceOf(m.p, 1), esc(shortName(m.p.name)), esc(m.t), '', 'np3-mile', m.p.name); }).join(''));
     var facts = [g.comp || '', P.crowd || '', wx && wx.record ? '이 날씨에 ' + wx.record : ''].filter(Boolean);
     var KNOW = box3('알아 둘 것', '', L.join(''), 'np3-know');
     var XI = box3('예상 선발', P.formation + ' · 게임에 지금 정해진 선발', pitchHtml(P, d), 'np3-xi');
