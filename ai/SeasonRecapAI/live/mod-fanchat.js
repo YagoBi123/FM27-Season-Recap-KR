@@ -1416,7 +1416,7 @@
     BG('nebula', 'background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0/70px 70px,radial-gradient(circle,rgba(196,181,253,.9) 0 1px,transparent 1.6px) 35px 20px/110px 110px,radial-gradient(ellipse at 30% 20%,rgba(236,72,153,.28),transparent 45%),radial-gradient(ellipse at 70% 60%,rgba(99,102,241,.32),transparent 50%),radial-gradient(ellipse at 40% 90%,rgba(34,211,238,.18),transparent 45%),#04050d!important;animation:ymNeb 30s linear infinite', 'background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 0 0/14px 14px,radial-gradient(ellipse at 30% 20%,rgba(236,72,153,.7),transparent 60%),radial-gradient(ellipse at 70% 70%,rgba(99,102,241,.8),transparent 60%),#04050d;background-size:14px 14px,200% 200%,200% 200%,auto;animation:ymNebS 6s ease-in-out infinite alternate');
 
     // ── MVP crowns ──
-    var CR = function (k, icon, row, rt, anim) { var sel = 'body.ysk-crown-' + k + ' ' + L + ' .mtc-man.ysk-mvp'; r += sel + ' .rt::after,.sh-crs.ysk-crown-' + k + ' b::after{content:"' + icon + '"' + (anim ? ';animation:' + anim : '') + '}' + sel + '{' + row + '}' + sel + ' .rt,.sh-crs.ysk-crown-' + k + ' b{' + rt + '}'; };
+    var CR = function (k, icon, row, rt, anim) { var sel = 'body.ysk-crown.ysk-crown-' + k + ' ' + L + ' .mtc-man.ysk-mvp';   /* crown-v2 (shop audit): one class more than the generic 👑 rule in #ysk-css, which is appended later and won */ r += sel + ' .rt::after,.sh-crs.ysk-crown-' + k + ' b::after{content:"' + icon + '"' + (anim ? ';animation:' + anim : '') + '}' + sel + '{' + row + '}' + sel + ' .rt,.sh-crs.ysk-crown-' + k + ' b{' + rt + '}'; };
     CR('laurel', '🌿', 'background:linear-gradient(90deg,rgba(74,222,128,.16),transparent 70%);box-shadow:inset 3px 0 0 #4ade80', 'box-shadow:0 0 0 2px #4ade80,0 0 10px rgba(74,222,128,.6)');
     CR('star', '⭐', 'background:linear-gradient(90deg,rgba(250,204,21,.2),transparent 70%);box-shadow:inset 3px 0 0 #facc15', 'box-shadow:0 0 0 2px #facc15,0 0 14px rgba(250,204,21,.8)', 'ymCrSpin 2.4s linear infinite');
     CR('thunder', '⚡👑', 'background:linear-gradient(90deg,rgba(96,165,250,.25),transparent 70%);box-shadow:inset 3px 0 0 #60a5fa', 'box-shadow:0 0 0 2px #93c5fd,0 0 18px #3b82f6;animation:ymThun 8s infinite');
@@ -1862,6 +1862,7 @@
       var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +LVX[c + '.' + v] || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
     if (/^(press|l3)$/.test(shEq('cap') || '')) ovp.push('cap-' + shEq('cap'));   // ov-parts-v1
     if (ovp.length || OVP_X.some(function (c) { var v = shEq(c); return v && v !== 'base'; })) ovpCss();
+    if (keep.some(function (k) { return /^ysk-q15-(?!base$)/.test(k); }) && !document.getElementById('q15Css')) { try { var lq = document.createElement('link'); lq.id = 'q15Css'; lq.rel = 'stylesheet'; lq.href = '/v6-q15.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(lq); } catch (e) { } }   // q15-v2: lazy, only while a 15분 패널 look is worn
     if (!IS_OV) { try { var ovs = ovp.join(' '); if ((localStorage.getItem('yagobi.ovparts') || '') !== ovs) localStorage.setItem('yagobi.ovparts', ovs); } catch (e) { } x3Mirror(); }
     var cr = shEq('crown'); if (cr && cr !== 'base') { keep.push('ysk-crown'); keep.push('ysk-crown-' + cr); }
     var fl = shEq('flag'), fit = fl && fl !== 'base' ? shItem('flag', fl) : null, FS = FLAG_ST;
@@ -2881,7 +2882,7 @@
   function ovpCss() { if (document.getElementById('ovpCss')) return; var l = document.createElement('link'); l.id = 'ovpCss'; l.rel = 'stylesheet'; l.href = '/v6-ovparts.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   // LiveServer serves only /app.css + /v6-*.css
   var SH_HIDE_IT = {};
   (function (o) { Object.keys(o).forEach(function (c) { o[c].split(' ').forEach(function (id) { SH_HIDE_IT[c + '.' + id] = 1; }); }); })({ chat: 'glass club aurora holo diamond mint sunset ice royal cotton night storm lava', bg: 'night rain dusk fog', flow: 'candy royal', q15: 'card glass',
-    rt: 'pastel mint neon pulse', crown: 'laurel star thunder', sbst: 'slim flat bcast holo', alert: 'pop', mascot: 'bear fox penguin frog hamster owl octopus dino robot alien tbird',
+    rt: 'pastel mint neon pulse', sbst: 'slim flat bcast holo', alert: 'pop', mascot: 'bear fox penguin frog hamster owl octopus dino robot alien tbird',
     cap: 'mint pink lav sky wood marble team2 retro sapph emer carbon glass paper dark chat var ice', dbg: 'grass night chalk rain tunnel' });
   Object.keys(RET2_IT).forEach(function (k) { SH_HIDE_IT[k] = 1; });   // shop-tidy-v2
   SETS.forEach(function (st) { Object.keys(st[2]).forEach(function (c) { if (SH_HIDE[c] || SH_HIDE_IT[c + '.' + st[2][c]]) delete st[2][c]; }); });   // a set sells only what the shop still shows
