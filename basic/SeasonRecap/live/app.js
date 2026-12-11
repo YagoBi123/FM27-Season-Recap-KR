@@ -379,16 +379,22 @@
         msg = c.checked ? '✅ <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 모두 확인했어요. 그대로 쓰시면 돼요.' : '🔎 <b>FM이 업데이트됐어요' + (c.game ? ' (' + esc(c.game) + ')' : '') + '</b> · 야고비가 쓰는 부분을 확인하고 있어요. 문제가 있는 기능만 잠시 꺼요.';
       }
     }
+    // cb-x-v1 (jacob 12-11 '저 위에 버그표 끄는것도 있어야할듯'): ✕ hides the strip until what it says changes; it sits under the top bar so it
+    // never covers the top-bar buttons (야고비 6 으로, 지금 갱신 …)
+    var sig = tone + '|' + msg; if (msg && state.compatX === sig) msg = '';
     if (!msg) { if (bar) bar.remove(); return; }
     if (!document.getElementById('compatCss')) {
       var st = document.createElement('style'); st.id = 'compatCss';
-      st.textContent = '#compatBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9000;max-width:min(920px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:var(--uin38, #eef2f7);background:rgba(var(--uin8r, 17, 24, 36), .96);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 24px rgba(0,0,0,.35)}#compatBar.warn{border-color:var(--uic3_15_1, #d9a441);background:rgba(var(--uin10r, 40, 30, 12), .96)}#compatBar.ok{border-color:var(--uic5_13_1, #3fae6e)}#compatBar b{font-weight:700}#compatBar button{flex:none;border:0;background:rgba(255,255,255,.1);color:inherit;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit}';
+      st.textContent = '#compatBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9000;max-width:min(920px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:var(--uin38, #eef2f7);background:rgba(var(--uin8r, 17, 24, 36), .96);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 24px rgba(0,0,0,.35)}#compatBar.warn{border-color:var(--uic3_15_1, #d9a441);background:rgba(var(--uin10r, 40, 30, 12), .96)}#compatBar.ok{border-color:var(--uic5_13_1, #3fae6e)}#compatBar b{font-weight:700}#compatBar button{flex:none;border:0;background:rgba(255,255,255,.1);color:inherit;border-radius:6px;padding:2px 8px;cursor:pointer;font:inherit}#compatBar button.cb-x{background:none;opacity:.7;padding:2px 6px}#compatBar button.cb-x:hover{opacity:1;background:rgba(255,255,255,.1)}';
       document.head.appendChild(st);
     }
     if (!bar) { bar = document.createElement('div'); bar.id = 'compatBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
     bar.className = tone;
     bar.title = more;
-    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '') + (hold && hold !== 'check' ? '<button type="button" data-compatrpt="1" title="오류 신고에 안전 멈춤 코드가 같이 들어가요">🐞 알리기</button>' : '');
+    bar.innerHTML = '<span>' + msg + '</span>' + (tone === 'ok' ? '<button type="button" data-compatok="1" title="이 FM 버전에서는 다시 안 보여요">확인</button>' : '') + (hold && hold !== 'check' ? '<button type="button" data-compatrpt="1" title="오류 신고에 안전 멈춤 코드가 같이 들어가요">🐞 알리기</button>' : '') + (tone === 'warn' ? '<button type="button" class="cb-x" data-compatx="1" title="닫기 · 내용이 바뀌면 다시 보여요" aria-label="닫기">✕</button>' : '');
+    try { var hd = document.querySelector('header.top'), hb = hd ? hd.getBoundingClientRect().bottom : 0; bar.style.top = (hb > 0 && hb < 200 ? Math.round(hb) + 6 : 8) + 'px'; } catch (e) { }
+    var xb = bar.querySelector('[data-compatx]');
+    if (xb) xb.onclick = function () { state.compatX = sig; bar.remove(); };
     var r = bar.querySelector('[data-compatrpt]');
     if (r) r.onclick = function () { try { diagNote('안전 멈춤 신고 · ' + (bar.title || '')); } catch (e) { } openDiag(); };
     var b = bar.querySelector('[data-compatok]');
