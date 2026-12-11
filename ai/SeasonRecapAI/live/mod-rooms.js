@@ -616,7 +616,7 @@
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
-    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden])')) return;
+    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card')) return;   // recshow-v1: not under 감상 모드
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }

@@ -45,7 +45,7 @@ function seedLog() {
     const sh = await p.evaluate(() => { const o = document.querySelector('.rs-ov'); return o ? { dots: o.querySelectorAll('.rs-dots button').length, t: (o.querySelector('h1') || {}).textContent || '' } : null; });
     await p.keyboard.press('ArrowRight'); await sleep(300); const k2 = await p.evaluate(() => (document.querySelector('.rs-k') || {}).textContent || '');
     await p.keyboard.press('Escape'); await sleep(300); const gone = await p.evaluate(() => !document.querySelector('.rs-ov'));
-    ok('S3', sh && sh.dots >= 3 && /CHAPTER 2/.test(k2) && gone, '감상 모드: ' + (sh && sh.dots) + '장 · → 다음 장 · Esc 닫기');
+    ok('S3', sh && sh.dots >= 3 && /^2장/.test(k2) && gone, '감상 모드: ' + (sh && sh.dots) + '장 · → 다음 장 · Esc 닫기');
     ok('E1', !errs.length, '페이지 에러 ' + errs.length + (errs.length ? ' · ' + errs.slice(0, 2).join(' | ') : ''));
   } finally { await b.close(); srv.kill(); }
   console.log(pass + '/' + n); process.exit(pass === n ? 0 : 1);

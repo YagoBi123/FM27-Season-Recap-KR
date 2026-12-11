@@ -17,21 +17,21 @@
     var S = []; try { S = (Y.mods.wiki._.seasons(d) || []).filter(function (s) { return !s.pre || s.pos; }); } catch (e) { S = []; }
     var many = S.some(function (s) { return s.club !== (S[0] || {}).club; });
     var C = S.map(function (s, i) {
-      var gp = (s.w || 0) + (s.dr || 0) + (s.l || 0), hl = s.hl || [];
+      var gp = (s.w || 0) + (s.dr || 0) + (s.l || 0), hl = s.hl || [], part = gp && s.pts != null && +s.pts !== (s.w || 0) * 3 + (s.dr || 0);   // W-D-L seen only in part next to the table's points: show the points only
       var title = hl[1] || (s.pos ? s.pos + '위로 마친 시즌' : s.s + ' 시즌');
       var story = [s.div ? s.div + (s.pos ? ' ' + s.pos + '위' + (s.cur ? '(지금)' : '') : '') : '', s.outcome || '', s.tro.length ? s.tro.join(' · ') + ' 우승' : ''].filter(Boolean).join(' · ');
-      var nums = [['순위', s.pos ? s.pos + '위' : '–'], ['승점', s.pts != null ? s.pts : '–'], ['승-무-패', gp ? s.w + '-' + s.dr + '-' + s.l : '–'], ['득실', s.gf != null && s.ga != null ? s.gf + ':' + s.ga : '–']];
+      var nums = [['순위', s.pos ? s.pos + '위' : '–'], ['승점', s.pts != null ? s.pts : '–'], ['승-무-패', gp && !part ? s.w + '-' + s.dr + '-' + s.l : '–'], ['득실', s.gf != null && s.ga != null ? s.gf + ':' + s.ga : '–']];
       var best = s.best ? { k: '명경기', t: cn(s.best.opp) + ' ' + s.best.gf + '-' + s.best.ga, sub: [md(s.best.date), s.best.comp || ''].filter(Boolean).join(' · ') } : null;
       var side = [];
       var mvp = s.mvp && s.mvp.n ? s.mvp : s.top && s.top.n ? s.top : null; if (mvp) side.push(['올해의 선수', cn(mvp.n), mvp.g ? mvp.g + '골' : mvp.x || '']);
       if (s.buy && s.buy.n) side.push(['최고 영입', cn(s.buy.n), s.buy.fee || '']);
       nums = nums.filter(function (n) { return n[1] !== '–'; });
-      return { kick: 'CHAPTER ' + (i + 1) + ' / ' + (S.length + 1) + ' · ' + s.s + (many ? ' · ' + s.club : ''), icon: hl[0] || '📘', title: title, story: story, nums: nums, best: best, side: side, cur: s.cur };
+      return { kick: (i + 1) + '장 / ' + (S.length + 1) + ' · ' + s.s + (many ? ' · ' + s.club : ''), icon: hl[0] || '📘', title: title, story: story, nums: nums, best: best, side: side, cur: s.cur };
     });
     if (S.length) {
       var W = 0, D = 0, L = 0, T = 0, clubs = {}; S.forEach(function (s) { W += s.w || 0; D += s.dr || 0; L += s.l || 0; T += s.tro.length; clubs[s.club] = 1; });
       var top = null; try { var R = Y.mods.rec2 && Y.mods.rec2.ranked(d, 'g'); top = R && R.list[0]; } catch (e) { }
-      C.push({ kick: 'CHAPTER ' + (S.length + 1) + ' / ' + (S.length + 1) + ' · 지금까지', icon: '📚', title: '그리고, 계속', story: S[0].s + '부터 ' + S.length + '시즌 · 클럽 ' + Object.keys(clubs).length + '곳 · 다음 장은 FM에서 이어서 써요.',
+      C.push({ kick: (S.length + 1) + '장 / ' + (S.length + 1) + ' · 지금까지', icon: '📚', title: '그리고, 계속', story: S[0].s + '부터 ' + S.length + '시즌' + (S.some(function (s) { return s.pre; }) ? '(야고비 연결 전 포함)' : '') + ' · 클럽 ' + Object.keys(clubs).length + '곳 · 다음 장은 FM에서 이어서 써요.',
         nums: [['시즌', S.length], ['리그 승-무-패', W + '-' + D + '-' + L], ['트로피', T]], best: top ? { k: '통산 최다 득점', t: cn(top.n) + ' ' + top.goals + '골', sub: top.apps + '경기' } : null, side: [], end: true });
     }
     return C;
@@ -54,7 +54,7 @@
     if (!P) return; var c = P.C[P.i];
     P.ov.innerHTML = '<div class="rs-box"><div class="rs-top"><span class="rs-k">' + E(c.kick) + '</span><span class="rs-ctl">'
       + '<button type="button" data-rs="prev" title="앞 장 (←)">◀</button><button type="button" data-rs="pp" title="자동 재생 (Space)">' + (P.on ? '⏸ 자동 재생' : '▶ 자동 재생') + '</button><button type="button" data-rs="next" title="다음 장 (→)">▶</button>'
-      + '<button type="button" data-rs="png" title="이 장을 1280×720 이미지로">📸</button><button type="button" data-rs="fs" title="전체 화면">⛶ 전체 화면</button><button type="button" data-rs="x" title="닫기 (Esc)">✕</button></span></div>'
+      + '<button type="button" data-rs="png" title="이 장을 1280×720 이미지로">📸</button>' + (document.fullscreenEnabled ? '<button type="button" data-rs="fs" title="전체 화면">⛶ 전체 화면</button>' : '') + '<button type="button" data-rs="x" title="닫기 (Esc)">✕</button></span></div>'
       + '<div class="rs-body"><div class="rs-l"><h1><i>' + E(c.icon) + '</i>' + E(c.title) + '</h1><p class="rs-st">' + E(c.story) + '</p>'
       + '<div class="rs-nums">' + c.nums.map(function (n) { return '<div><small>' + E(n[0]) + '</small><b>' + E(n[1]) + '</b></div>'; }).join('') + '</div></div>'
       + (c.best || c.side.length ? '<div class="rs-r">' + (c.best ? '<div class="rs-best"><small>' + E(c.best.k) + '</small><b>' + E(c.best.t) + '</b><span>' + E(c.best.sub) + '</span></div>' : '')
@@ -68,15 +68,15 @@
     if (b.hasAttribute('data-rsi')) return go(+b.getAttribute('data-rsi'));
     var k = b.getAttribute('data-rs');
     if (k === 'prev') go(P.i - 1); else if (k === 'next') go(P.i + 1); else if (k === 'pp') { P.on = !P.on; if (P.on && P.i === P.C.length - 1) P.i = 0; draw(); }
-    else if (k === 'fs') { try { if (document.fullscreenElement) document.exitFullscreen(); else P.ov.requestFullscreen(); } catch (er) { } }
+    else if (k === 'fs') { try { var pr = document.fullscreenElement ? document.exitFullscreen() : P.ov.requestFullscreen(); if (pr && pr.catch) pr.catch(function () { }); } catch (er) { } }
     else if (k === 'png') { P.on = false; draw(); card(P.d, 'chapter', P.i); }
     else if (k === 'x') close();
   }
   function onKey(e) {
     if (!P || document.querySelector('.rs-card')) return;
-    if (e.key === 'Escape') { if (!document.fullscreenElement) close(); } else if (e.key === 'ArrowRight') go(P.i + 1); else if (e.key === 'ArrowLeft') go(P.i - 1); else if (e.key === ' ') { e.preventDefault(); P.on = !P.on; draw(); } else return;
+    if (e.key === 'Escape') { if (!document.fullscreenElement) close(); } else if (e.key === 'ArrowRight') go(P.i + 1); else if (e.key === 'ArrowLeft') go(P.i - 1); else if (e.key === ' ') { e.preventDefault(); P.on = !P.on; if (P.on && P.i === P.C.length - 1) P.i = 0; draw(); } else return;
   }
-  function close() { if (!P) return; clearTimeout(P.t); document.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } P.ov.remove(); P = null; }
+  function close() { if (!P) return; clearTimeout(P.t); document.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) { var x = document.exitFullscreen(); if (x && x.catch) x.catch(function () { }); } } catch (e) { } P.ov.remove(); P = null; }
 
   // ── ⑦ 기록 한 장 (1280×720) ──
   function cssv(n, f) { try { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; } catch (e) { return f; } }
@@ -88,7 +88,13 @@
     var r = c.createRadialGradient(260, 120, 20, 260, 120, 760); r.addColorStop(0, acc + '55'); r.addColorStop(1, acc + '00'); c.fillStyle = r; c.fillRect(0, 0, 1280, 720);
     c.fillStyle = acc; c.fillRect(0, 0, 1280, 6);
   }
-  function hex(v) { return /^#[0-9a-f]{6}$/i.test(v) ? v : '#f28c28'; }
+  function hex(v) {   // the club colour, lifted when it is too dark to read on the dark card (navy, black…)
+    if (!/^#[0-9a-f]{6}$/i.test(v)) return '#f28c28';
+    var n = parseInt(v.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (L >= 0.42) return v.toLowerCase();
+    var k = (0.42 - L) / (1 - L) + 0.08, f = function (c) { return Math.round(c + (255 - c) * k); }, o = (f(r) << 16) | (f(g) << 8) | f(b);
+    return '#' + ('000000' + o.toString(16)).slice(-6);
+  }
   function card(d, kind, idx) {
     need(['wiki', 'rec2'], function () {
       var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; var c = cv.getContext('2d'), F = (getComputedStyle(document.body).fontFamily || 'sans-serif');
@@ -102,7 +108,7 @@
         L.forEach(function (p, i) {
           var y = 206 + i * 82, v = st(p, R.c); c.fillStyle = 'rgba(255,255,255,.07)'; rr(0, c, 72, y, 720, 66, 12); c.fill();
           c.fillStyle = acc + '55'; rr(0, c, 72, y, Math.max(24, 720 * (R.c === 'r' ? Math.max(.08, (v - 6) / ((mx - 6) || 1)) : v / mx)), 66, 12); c.fill();
-          c.fillStyle = acc; c.font = '900 30px ' + F; c.fillText(String(i + 1), 98, y + 45);
+          c.fillStyle = '#fff'; c.font = '900 30px ' + F; c.fillText(String(i + 1), 98, y + 45);
           c.fillStyle = '#fff'; c.font = '800 30px ' + F; c.fillText(fit(c, cn(p.n), 470), 150, y + 45);
           c.font = '900 34px ' + F; c.textAlign = 'right'; c.fillText(R.c === 'r' ? (+v).toFixed(2) : String(v), 770, y + 46); c.textAlign = 'left';
         });
@@ -135,7 +141,7 @@
   function preview(cv, file) {
     css(); var ov = document.createElement('div'); ov.className = 'rs-card';
     ov.innerHTML = '<div class="rs-cbox"><div class="rs-cimg"></div><div class="rs-cact"><span>1280×720 · FM코리아 글에 그대로 올리면 선명해요</span><button type="button" data-rc="save">💾 저장</button><button type="button" data-rc="copy">📋 복사</button><button type="button" data-rc="x">닫기</button></div><div class="rs-cmsg"></div></div>';
-    ov.querySelector('.rs-cimg').appendChild(cv); document.body.appendChild(ov);
+    ov.querySelector('.rs-cimg').appendChild(cv); (document.fullscreenElement || document.body).appendChild(ov);   // inside 전체 화면 too
     var msg = ov.querySelector('.rs-cmsg'), blob = function (cb) { try { cv.toBlob(function (b) { cb(b); }, 'image/png'); } catch (e) { cb(null); } };
     var esc = function (e) { if (e.key === 'Escape') { e.stopPropagation(); done(); } }, done = function () { document.removeEventListener('keydown', esc, true); ov.remove(); };
     document.addEventListener('keydown', esc, true);
