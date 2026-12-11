@@ -37,6 +37,7 @@ FIX = {
     '10men':    ('4-4-1', L('GK', 'DR', 'DCR', 'DCL', 'DL', 'MR', 'MCR', 'MCL', 'ML', 'STC')),
     '8only':    ('4-4-2', L('GK', 'DR', 'DCR', 'DCL', 'DL', 'MR', 'MCR', 'MCL')),
     'blank':    ('4-4-2', L('GK', 'DR', 'DCR', 'DCL', 'DL', 'MR', 'MCR', 'MCL', 'ML', 'STCR', 'STCL')),
+    '41131':    ('4-1-1-3-1 DM Asym', L('GK', 'DR', 'DCR', 'DCL', 'DL', 'DMCL', 'MCR', 'AMR', 'AMC', 'AML', 'STC')),   # jacob 12-11 Bradford: 7 lines, lone DMCL + MCR pivot
     'nolineup': ('', []),
 }
 FIX['blank'][1][6]['name'] = ''

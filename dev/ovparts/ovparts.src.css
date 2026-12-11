@@ -47,7 +47,7 @@
 @P(ovchat-prog) .ov-fan .fc-t,@P(ovchat-prog) .ov-fan .ovf-h,@P(ovchat-prog) .ov-fan .ovf-h span,@P(ovchat-prog) .ov-fan .ovf-h em{color:#2a2117}
 @P(ovchat-prog) .ov-fan .fc-n{color:#7a1f2b}
 @P(ovchat-prog) .ov-fan .ovf-h b{color:#7a1f2b;letter-spacing:.06em}
-@P(ovchat-prog) .ov-fan .ovf-h b:before{content:'MATCHDAY · ';font-size:.85em}
+@P(ovchat-prog) .ov-fan .ovf-h b:before{content:'MATCH DAY · ';font-size:.85em}
 @P(ovchat-prog) .ov-fan .fc-m.sys{background:rgba(122,31,43,.08);color:#2a2117}
 /* 🛡 우리 팀 로고 워터마크 (ov-crest-v1): the crest FM gives us (/img/crest → --ovp-crest set by ovPartSync), faint, centred behind the lines; no background change so every 중계 세트 keeps its look; static (no fps cost) */
 @P(ovchat-crest) .ov-fan{position:relative;isolation:isolate}

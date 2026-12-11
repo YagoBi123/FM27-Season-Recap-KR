@@ -24,6 +24,7 @@
     + '.lgx-chk{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lgx-chk:first-child{border-top:0}.lgx-chk span{flex:1;min-width:0}.lgx-chk em{font-style:normal;font-weight:800;white-space:nowrap}.lgx-chk em.y{color:var(--uic5_14_1, #3fbf7f)}.lgx-chk em.n{color:var(--uic1_13_2, #e5604f)}.lgx-chk em.w{color:var(--muted)}'
     + '.lgx-bar{display:grid;grid-template-columns:76px minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.lgx-bar i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lgx-bar i u{display:block;height:100%;background:var(--uic5_14_1, #3fbf7f);border-radius:4px}.lgx-bar i u.b{background:var(--uic9_13_2, #4f8dff)}.lgx-bar b{text-align:right;font-variant-numeric:tabular-nums}'
     + '.lgx-box{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);margin-top:8px}.lgx-box h5{margin:0 0 6px;font-size:13px}.lgx-box h5 small{font-weight:600;color:var(--muted);margin-left:6px;font-size:11.5px}'
+    + '.lgx-tr{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 16px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.lgx-tr>small{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}.lgx-tc{min-width:0;font-size:13px}.lgx-tc small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgx-tc b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-size:14px}@container (max-width:820px){.lgx-tr{grid-template-columns:repeat(2,minmax(0,1fr))}.lgx-tr>small{grid-column:1/-1}}'
     + '.lgx-sb{display:flex;gap:8px;align-items:flex-end;height:96px}.lgx-sb div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}.lgx-sb div i{display:block;background:var(--uic5_14_1, #3fbf7f);border-radius:5px 5px 0 0;min-height:4px}.lgx-sb div.old i{background:var(--uic5_11_1, #2a8a5c)}.lgx-sb div.pre i{background:var(--line)}.lgx-sb small{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.lgx-bdg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}.lgx-bdg span{font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}.lgx-note{font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.5}'
     + 'html[data-theme="light"] .lgx-chk em.y,html[data-theme="light"] .lgx-tg.good,html[data-theme="light"] .lgx-hab .ok i{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lgx-chk em.n,html[data-theme="light"] .lgx-tg.bad,html[data-theme="light"] .lgx-hab .no i{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .lgx-tg.miss{color:var(--uic10_9_2, #5b3fb0)}'
@@ -120,6 +121,26 @@
     var se = m.netRaw != null ? T(d, +m.netRaw) : null, cr = T(d, net);
     return '<div class="lgx-kpi"><small>이적 수지 · ' + (se ? '이번 시즌' : '커리어') + '</small><b>' + esc((se || cr).v) + '</b><u>' + esc((se || cr).sub) + (se ? ' · 커리어 ' + esc(cr.v) : '') + (ga && net > 0 ? ' · 1골당 ' + esc(M(d, net / ga)) : '') + '</u></div>';
   }
+  // dbuy-v1 ④ (jacob 12-11 데이터 영입 "사고팔기 성적"): under the strip, one row about money: the best buy for what he cost, the dearest
+  //   miss, and what the sales made over what we had paid (a sale whose buy we know: an earlier 영입 row or FM's past deal; free = 0)
+  function tradeRow(d, R) {
+    var IN = R.filter(function (r) { return r.t === 'in' && r.gr && r.gr !== 'W' && !r.loan; }), paid = IN.filter(function (r) { return r.amt > 0; });
+    var best = paid.slice().sort(function (a, b) { return ((PTS[b.gr] || 0) + 4) / b.amt - ((PTS[a.gr] || 0) + 4) / a.amt; })[0];
+    if (best && !/S|A|B/.test(best.gr)) best = null;
+    var freeHit = IN.filter(function (r) { return !r.amt && /S|A/.test(r.gr); });
+    var miss = paid.filter(function (r) { return /C|D/.test(r.gr); }).sort(function (a, b) { return b.amt - a.amt; })[0];
+    var buyOf = function (n) { var x = R.filter(function (r) { return (r.t === 'in' || r.t === 'past') && r.n === n && !r.loan; })[0]; return x ? x.amt || 0 : null; };
+    var fl = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).map(function (r) { var b = buyOf(r.n); return b == null ? null : { r: r, b: b, p: r.amt - b }; }).filter(Boolean);
+    var unk = R.filter(function (r) { return r.t === 'out' && r.amt > 0; }).length - fl.length;
+    if (!best && !miss && !fl.length && !freeHit.length) return '';
+    var sum = fl.reduce(function (t, x) { return t + x.p; }, 0), top = fl.slice().sort(function (a, b) { return b.p - a.p; })[0];
+    var cell = function (lab, b, sub) { return '<div class="lgx-tc"><small>' + lab + '</small><b>' + b + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+    return '<div class="lgx-tr"><small>💷 사고팔기</small>'
+      + (best ? cell('돈값 제일 한 영입', esc(best.n) + ' <span class="lgx-g ' + best.gr + '">' + best.gr + '</span>', esc(M(d, best.amt)) + ' · ' + esc(shortSea(best.sea || '')) + (freeHit.length ? ' · 공짜로 A 이상 ' + freeHit.length + '명' : '')) : freeHit.length ? cell('돈값 제일 한 영입', esc(freeHit[0].n) + ' <span class="lgx-g ' + freeHit[0].gr + '">' + freeHit[0].gr + '</span>', '자유 이적 · 공짜로 A 이상 ' + freeHit.length + '명') : cell('돈값 제일 한 영입', '–', '평가 끝난 유료 영입이 아직 없어요'))
+      + (miss ? cell('제일 비싼 아쉬움', esc(miss.n) + ' <span class="lgx-g ' + miss.gr + '">' + miss.gr + '</span>', esc(M(d, miss.amt)) + ' · ' + esc(shortSea(miss.sea || ''))) : cell('제일 비싼 아쉬움', '없음', 'C 이하로 끝난 유료 영입이 없어요'))
+      + (fl.length ? cell('되판 이익 · ' + fl.length + '명', '<span style="color:' + (sum >= 0 ? 'var(--uic5_14_1, #3fbf7f)' : 'var(--uic1_13_2, #ef4444)') + '">' + (sum >= 0 ? '+' : '−') + esc(M(d, Math.abs(sum))) + '</span>', top && top.p > 0 ? '최고 ' + esc(top.r.n) + ' ' + esc(M(d, top.b)) + ' → ' + esc(M(d, top.r.amt)) : '산 값보다 싸게 판 선수가 더 많아요') : cell('되판 이익', '–', unk ? '판 ' + unk + '명은 산 값을 몰라서 (유스 출신 · 야고비 이전) 빼요' : '아직 판 선수가 없어요'))
+      + '</div>';
+  }
   function strip(d, R) {
     var IN = R.filter(function (r) { return r.t === 'in'; }), J = IN.filter(function (r) { return r.gr !== 'W'; }), hit = J.filter(function (r) { return /S|A|B/.test(r.gr); }).length;
     var spent = IN.reduce(function (t, r) { return t + (r.amt || 0); }, 0), got = R.filter(function (r) { return r.t === 'out'; }).reduce(function (t, r) { return t + (r.amt || 0); }, 0), net = spent - got;
@@ -136,7 +157,7 @@
       + (hb.good ? '<div class="ok"><i>강점</i>' + esc(hb.good.label) + ' → <b>' + Math.round(hb.good.rate * 100) + '%</b> 성공 (' + hb.good.n + '명)</div>' : '')
       + (hb.warn ? '<div class="no"><i>주의</i>' + esc(hb.warn.label) + ' ' + hb.warn.n + '명 중 <b>' + (hb.warn.n - hb.warn.ok) + '명 C 이하</b></div>' : '')
       + (!hb.good && !hb.warn ? '<div>평가 끝난 영입이 쌓이면 (지금 ' + hb.n + '명) 강점 · 주의가 보여요.</div>' : '') + '</div>'
-      + '</div></div>';
+      + '</div>' + tradeRow(d, R) + '</div>';
   }
 
   // ═════ the list ═════
@@ -199,7 +220,10 @@
     if (!wait) {
       var sc = [share != null ? share * 100 : 50, Math.min(100, per / (att ? 0.6 : 0.25) * 100), n.r ? (n.r - 6.2) / 1.4 * 100 : 40, r.amt > 0 && v != null ? Math.min(100, v / r.amt / 1.5 * 100) : r.free || r.loan ? 70 : 50];
       right += '<div class="lgx-lab">' + r.gr + ' 등급 이유 · ' + Math.round((sc[0] + sc[1] + sc[2] + sc[3]) / 4) + '점</div>' + bar('출전 비중', sc[0]) + bar('골 · 도움', sc[1]) + bar('평점', sc[2]) + bar('재판매', sc[3], 1);
-    } else right += '<p class="lgx-note">아직 적응 중이라 등급은 몇 경기 뒤에 매겨요.</p>';
+    } else {   // wait-why-v1 (12-11): say when the grade comes, not just '대기' (same rule as app.js dkVerdict: 5 team games after the signing)
+      var tg = 0; Object.keys(r.seas || {}).forEach(function (k) { tg += (r.seas[k] && r.seas[k].t) || 0; });
+      right += '<p class="lgx-note">등급은 영입 뒤 야고비가 본 팀 경기 <b>5경기</b>가 지나면 나와요 · 지금 <b>' + Math.min(tg, 4) + ' / 5</b>' + (tg >= 5 ? '' : ' (' + (5 - tg) + '경기 남음)') + '. 출전 비중 · 평점 · 이적료 대비로 매겨요.</p>';
+    }
     if (r.badges && r.badges.length) right += '<div class="lgx-bdg">' + r.badges.slice(0, 4).map(function (b) { return '<span title="' + esc(b.why) + '">' + b.ic + ' ' + esc(b.t) + '</span>'; }).join('') + '</div>';
     var ks = Object.keys(r.seas || {}).sort(function (a, b) { return H.seasonSortKey(a) - H.seasonSortKey(b); });
     if (ks.length) { var mx = Math.max.apply(null, ks.map(function (k) { var e = r.seas[k]; return e.t ? e.a / e.t : e.a / 38; }).concat([0.2]));
@@ -247,7 +271,8 @@
   });
   // tf-post-v1: 홈's 📸 chip opens one move's poster straight away (false → the caller opens the ledger instead)
   // list = [{n, t}] (the day's moves) → one window, paged; returns false when none is in the ledger yet
-  function shot(d, n, t, list) {
+  // fn-dup-v1: was a second `function shot` that hoisted over shot(r) → the detail header printed 'false' and lost its 📸 button
+  function posterShot(d, n, t, list) {
     if (!d) return false; var R = rows(d), find = function (n0, t0) { var k = cn(n0); return R.filter(function (x) { return x.n === k && (!t0 || x.t === t0); })[0] || R.filter(function (x) { return x.n === k; })[0] || fresh(k, t0); };
     // a move FM finished today may not be in the ledger yet (the 떠난 선수 memory fills on the next squad read): draw it from FM's deal
     function fresh(k, t0) {
@@ -261,5 +286,5 @@
     var q = (list || []).map(function (y) { return find(y.n, y.t); }).filter(Boolean), r = n ? find(n, t) : q[0];
     if (!r) return false; Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length > 1 ? q : null); }); return true;
   }
-  Y.mods.ledger = { page: page, habits: habits, shot: shot };
+  Y.mods.ledger = { page: page, habits: habits, shot: posterShot, trade: tradeRow };
 })();

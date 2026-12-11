@@ -160,7 +160,7 @@ namespace SeasonReview.Tests
                 next.ExpenditureBreakdown.Add(("Operations", -6_000_000, null)); // no comparable value
                 FinanceHistory.ReadPrevious(next, folder, message => throw new Exception(message));
                 var report = ReportBuilder.Build(next, TestData.English(), TestData.Money, "test");
-                var changes = report.Sections.Single(s => s.Id == "finances").Blocks.OfType<Table>().Single();
+                var changes = report.Sections.Single(s => s.Id == "finances").Blocks.OfType<Table>().Last();   // coffer-v1: the month table comes first; the drivers table is last
                 Assert.Collection(changes.Rows,
                     row => Assert.Equal(new[] { "TV", "£10M", "£15M", "+£5M" }, row),
                     row => Assert.Equal(new[] { "Wages", "£12M", "£11M", "+£1M" }, row));

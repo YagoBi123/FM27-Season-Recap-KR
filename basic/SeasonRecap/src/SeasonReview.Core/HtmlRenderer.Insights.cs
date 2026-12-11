@@ -335,10 +335,15 @@ namespace SeasonReview
                     h.Append("<li><b>").Append(i + 1).Append("</b>").Append(E(feed.Trends[i].StartsWith("#") ? feed.Trends[i] : "#" + feed.Trends[i])).Append("</li>");
                 h.AppendLine("</ol></div>");
             }
-            h.Append("</div><h4 class=\"fans-feed-title\">").Append(E(feed.FeedTitle)).AppendLine("</h4><ul class=\"fans-feed\">");
+            // recap-tidy2-v1: the first posts show, the rest open with one button (pure CSS: a checkbox before the list).
+            bool fold = feed.Posts.Count > FanFeed.Shown && !string.IsNullOrEmpty(feed.MoreLabel);
+            h.Append("</div><h4 class=\"fans-feed-title\">").Append(E(feed.FeedTitle)).AppendLine("</h4>");
+            if (fold) h.AppendLine("<input type=\"checkbox\" class=\"fans-more-toggle\" id=\"fans-more-toggle\" hidden>");
+            h.AppendLine("<ul class=\"fans-feed\">");
+            int index = 0;
             foreach (var post in feed.Posts)
             {
-                h.Append("<li class=\"fan-post t").Append(post.Tone > 0 ? "pos" : post.Tone < 0 ? "neg" : "mid").Append("\"><span class=\"fan-avatar\">").Append(E(post.Avatar))
+                h.Append("<li class=\"fan-post t").Append(post.Tone > 0 ? "pos" : post.Tone < 0 ? "neg" : "mid").Append(fold && index++ >= FanFeed.Shown ? " fan-extra" : "").Append("\"><span class=\"fan-avatar\">").Append(E(post.Avatar))
                     .Append("</span><div class=\"fan-body\"><p class=\"fan-head\"><b>").Append(E(post.Nick)).Append("</b>");
                 if (!string.IsNullOrEmpty(post.Persona)) h.Append("<i class=\"fan-persona p-").Append(E(post.PersonaKey ?? "")).Append("\">").Append(E(post.Persona)).Append("</i>");
                 h.Append("<span>").Append(E(post.Ago)).Append("</span>");
@@ -354,7 +359,11 @@ namespace SeasonReview
                 }
                 h.AppendLine("</div></li>");
             }
-            h.Append("</ul><p class=\"note\">").Append(E(feed.Note)).AppendLine("</p></section>");
+            h.Append("</ul>");
+            if (fold)
+                h.Append("<label for=\"fans-more-toggle\" class=\"fans-more\">")
+                    .Append(E(feed.MoreLabel.Replace("{count}", (feed.Posts.Count - FanFeed.Shown).ToString(CultureInfo.InvariantCulture)))).Append("</label>");
+            h.Append("<p class=\"note\">").Append(E(feed.Note)).AppendLine("</p></section>");
         }
 
         private void WriteDerby(StringBuilder h, DerbyCard d)
@@ -459,7 +468,7 @@ namespace SeasonReview
             h.AppendLine("<div class=\"bigm\">");
             foreach (var m in matches.Matches)
             {
-                h.Append("<article class=\"bigm-card ").Append(m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
+                h.Append("<article class=\"bigm-card ").Append(m.Kind == "goals" ? "goals" : m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Kind == "goals" ? "🔥 " : m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
                 h.Append("<div class=\"bigm-score\"><b>").Append(E(m.Score)).Append("</b><span>").Append(E(m.Opponent)).AppendLine("</span></div>");
                 h.Append("<p class=\"bigm-meta\">").Append(E(m.Meta)).AppendLine("</p>");
                 if (m.Reasons.Count > 0)

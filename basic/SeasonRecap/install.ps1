@@ -219,6 +219,22 @@ function Set-RecapForm([string] $Folder, [bool] $Recap) {
 
 # 결산만 from a ZIP: a Yagobi program left by an earlier 야고비 전부 install goes (its window could only wait for a
 # game that no longer talks to it). The records in %LOCALAPPDATA%\Yagobi stay, and so does 야고비 설치·관리.
+# rh-v1 (PC 211: the 결산만 auto-update wrote no line in %LOCALAPPDATA%\Yagobi\setup\history.txt): same tab format as YagobiManager History
+function Add-RecapHistory([string] $folder) {
+    $dll = Join-Path $folder 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'
+    $ver = ''
+    try { $ver = ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion -split '[+ ]')[0] } catch { }
+    if (-not $ver) { return }
+    $dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $file = Join-Path $dir 'history.txt'
+    $action = if ($Quiet) { '업데이트' } else { '설치' }
+    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`trecap`t" + $action
+    $lines = @(); if (Test-Path $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
+    $lines += $line
+    [IO.File]::WriteAllLines($file, [string[]] $lines, (New-Object Text.UTF8Encoding($false)))
+}
+
 function Remove-YagobiProgram {
     $target = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi'
     foreach ($place in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'Yagobi'))) {
@@ -403,14 +419,21 @@ function Install-Loader([string] $Folder, [string] $WorkFolder) {
 }
 
 function Get-GameProcess([string] $Folder) {
+    # fm-run-v2 (FM코리아 12-11: 'FM27이 켜져 있어요' after closing FM, killing it and a reboot): another program named fm.exe whose
+    # path Windows would not show counted as FM27. Now: its path is this game's fm.exe, or (path hidden) its window says Football Manager.
     $expected = Join-Path $Folder 'fm.exe'
+    try { $expected = [IO.Path]::GetFullPath($expected) } catch { }
     Get-Process -Name fm -ErrorAction SilentlyContinue | Where-Object {
-        -not $_.Path -or $_.Path -eq $expected
+        $p = $null; try { $p = $_.Path } catch { }
+        if ($p) { try { [IO.Path]::GetFullPath($p) -eq $expected } catch { $p -eq $expected } }
+        else { "$($_.MainWindowTitle)" -match 'Football Manager|FM ?27' }
     }
 }
 
 function Wait-ForGameExit([string] $Folder, [string] $Why = 'game') {
-    if (-not (Get-GameProcess $Folder)) { return }
+    $found = @(Get-GameProcess $Folder)
+    if (-not $found) { return }
+    foreach ($g in $found) { $gp = $null; try { $gp = $g.Path } catch { }; Write-Host "FM27 켜짐 확인: pid $($g.Id) · $(if ($gp) { $gp } else { '(경로 안 보임)' }) · 창 '$($g.MainWindowTitle)'" }   # fm-run-v2: for a report
     Mark "wait $Why"
     while (Get-GameProcess $Folder) { Start-Sleep -Seconds 1 }
     Mark 'wait-end'
@@ -740,6 +763,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
             # recap-v1: no program to install; the ZIP install still shows in Windows 설정 → 앱, for removing it
             try { Remove-YagobiProgram } catch { Write-Host ('야고비 프로그램 정리는 건너뛰었어요: ' + $_.Exception.Message) }
             Register-ZipUninstall (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Yagobi') $folder $true
+            try { Add-RecapHistory $folder } catch { }   # rh-v1: the 결산만 ZIP / auto-update leaves a line in 설치 기록 like the setup does
         }
         elseif (-not $FromSetup) {
             $sdk = $null

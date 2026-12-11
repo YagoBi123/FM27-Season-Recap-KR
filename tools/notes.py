@@ -358,6 +358,23 @@ def sort_items_pairs(fr):
     return sorted(fr, key=lambda px: ORDER.index(px[1]['type']))
 
 
+def faq_latest(v):
+    """faq-latest-v1 (screens-up ④): 도움말 said '최신 v6.0.0' on 6.0.5 because docs/faq/faq.json latest was kept by hand.
+    A cut now writes the new version there and rebuilds mod-help.js + FAQ.md."""
+    fp = os.path.join(ROOT, 'docs', 'faq', 'faq.json')
+    if not os.path.exists(fp):
+        return
+    with open(fp, encoding='utf-8') as f:
+        txt = f.read()
+    new = re.sub(r'"latest"\s*:\s*"[^"]*"', '"latest": "%s"' % v, txt, count=1)
+    if new != txt:
+        with open(fp, 'w', encoding='utf-8') as f:
+            f.write(new)
+    import subprocess, sys
+    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'faq.py')], check=False)
+    print('✅ FAQ 최신 버전 ← v%s' % v)
+
+
 def cmd_cut(a):
     v = a.version.lstrip('v')
     if not re.match(r'^\d+\.\d+\.\d+$', v):
@@ -394,6 +411,7 @@ def cmd_cut(a):
         bump(v)
     build(doc)
     write_release(doc, v)
+    faq_latest(v)
     print('\n다음: 이 변경을 커밋 → main 으로 PR. 머지되면 release.yml 이 pre-release 를 만들고, latest.txt 로 Latest.')
 
 

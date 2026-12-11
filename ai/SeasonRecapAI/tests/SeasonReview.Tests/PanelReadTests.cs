@@ -109,7 +109,7 @@ namespace SeasonReview.Tests
             Assert.False(_reader.Busy);
             var model = Assert.Single(_shown);
             Assert.Null(model.Message);
-            Assert.Equal(12, model.Tabs.Count);   // recap-join-v1: 17 sections on 12 pages
+            Assert.Equal(12, model.Tabs.Count);   // recap-join-v1 + recap-tidy2-v1 + recap-lab-v1: 18 sections on 12 pages
             Assert.Contains(TestData.Club, model.Title);
             Assert.Empty(_warnings);
         }

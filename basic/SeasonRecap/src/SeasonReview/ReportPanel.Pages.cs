@@ -22,8 +22,9 @@ namespace SeasonReview
             bool pitchFirst = tab.Blocks.Take(4).Any(b => b.Source is Pitch);
             // win-full-v2 (jacob 12-09 '너무 다 크니까 보기가 어려운데'): the whole-window review keeps its page title small, the content is the point
             bool fullWin = _panelSize == PanelSize.Full;
-            page.Add(Spaced(Text(PanelText.Bold(tab.Title), fullWin ? 18f : pitchFirst ? 22f : 24f, TextColor, rich: true),
-                4f, pitchFirst ? 6f : 10f));
+            var title = Spaced(Text(PanelText.Bold(tab.Title), fullWin ? 18f : pitchFirst ? 22f : 24f, TextColor, rich: true),
+                4f, pitchFirst ? 6f : 10f);
+            page.Add(PageBand(tab, title, fullWin) ?? title);
             // recap-join-v1: a page with joined sections draws each part with that section's usual layout.
             for (int part = 0; part < Math.Max(1, tab.Parts.Count); part++)
             {
@@ -386,6 +387,46 @@ namespace SeasonReview
             return card;
         }
 
+        // mg-art-v1 (jacob 12-11 'Magnific 다 적용 · 결산만도 같이'): the cover card gets the dimmed stadium (the same picture as
+        //   야고비's header) behind its words — dark looks only (the light paper looks keep the plain card), off with Panel.BackgroundArt.
+        private void CoverArt(VisualElement cover)
+        {
+            if (!_absolute || Plugin.PanelArt?.Value == false) return;
+            if (0.299f * TextColor.r + 0.587f * TextColor.g + 0.114f * TextColor.b < 0.5f) return;
+            if (ReportArtwork.Scene is not { } scene || Picture(scene, 1024f, 328f, 1024, true) is not { } art) return;
+            if (!Try(() => Anchor(art, 0f))) return;
+            Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
+            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.55f); });
+            Try(() => cover.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
+            cover.Add(art);
+        }
+
+        // recap-art-v2 (jacob 12-11 '메그니픽 이용하면 더 업글'): each page's title sits on a dimmed Magnific picture band
+        //   (assets/band-<page>.jpg, 640x160) — dark looks only, off with Panel.BackgroundArt, like the cover's stadium.
+        private VisualElement PageBand(PanelTab tab, VisualElement title, bool fullWin)
+        {
+            if (!_absolute || Plugin.PanelArt?.Value == false) return null;
+            if (0.299f * TextColor.r + 0.587f * TextColor.g + 0.114f * TextColor.b < 0.5f) return null;
+            if (ReportArtwork.Band(tab.Id) is not { } picture || Picture(picture, 640f, 160f, 640, true) is not { } art) return null;
+            if (!Try(() => Anchor(art, 0f))) return null;
+            var band = Card();
+            Try(() => band.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden));
+            Try(() => band.style.minHeight = new StyleLength(fullWin ? 60f : 82f));
+            Try(() => band.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
+            Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
+            Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.38f); });
+            band.Add(art);
+            // Fable R-6: a flat veil of the card colour under the title (UI Toolkit has no gradient), so busy pictures stay quiet
+            var veil = new VisualElement();
+            if (Try(() => Anchor(veil, 0f)))
+            {
+                veil.style.backgroundColor = new StyleColor(new Color(TitleBg.r, TitleBg.g, TitleBg.b, 0.35f));
+                band.Add(veil);
+            }
+            band.Add(title);
+            return band;
+        }
+
         private void Cover(VisualElement page, PanelTab tab)
         {
             var identity = new VisualElement();
@@ -415,6 +456,7 @@ namespace SeasonReview
             identity.Add(copy);
 
             var cover = Card();
+            CoverArt(cover);
             if (WidePage)
             {
                 cover.style.flexDirection = _rowDirection;
@@ -423,10 +465,10 @@ namespace SeasonReview
                 identity.style.flexGrow = new StyleFloat(1.35f);
             }
             cover.Add(identity);
-            // recap-cover-v1: with no trophy yet, the cover's right side shows the season's numbers, not an empty shelf.
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
+            // (won, and the line of the ones still chased or missed) get their own card under it.
             var shelves = tab.Blocks.Where(block => block.Source is TrophyShelf).ToList();
-            bool tilesInCover = _model.Tiles.Count > 0 &&
-                shelves.All(shelf => tab.Rows.Skip(shelf.Start).Take(shelf.Count).All(row => row.Kind != PanelRowKind.Trophy));
+            bool tilesInCover = _model.Tiles.Count > 0;
             if (tilesInCover)
             {
                 var numbers = Tiles(_model.Tiles, compact: true);
@@ -443,17 +485,31 @@ namespace SeasonReview
                 foreach (var shelf in shelves)
                     cover.Add(CoverTrophies(tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray()));
             page.Add(cover);
-            if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument)));
+            if (tilesInCover)
+                foreach (var shelf in shelves)
+                {
+                    var rows = tab.Rows.Skip(shelf.Start).Take(shelf.Count).ToArray();
+                    var source = shelf.Source as TrophyShelf;
+                    if (source == null || source.Competitions.Count == 0 && source.Entered.Count == 0) continue;
+                    Try(() =>
+                    {
+                        var trophyCard = Card();
+                        trophyCard.Add(CoverTrophies(rows, standalone: true));
+                        page.Add(Spaced(trophyCard, 8f, 0f));
+                    });
+                }
 
-            if (_model.Tiles.Count > 0 && !tilesInCover) page.Add(Spaced(Tiles(_model.Tiles), 8f, 14f));
             AddGrid(page, tab, tab.Blocks.Where(b => b.Source is not TrophyShelf).ToList(), 2);
+            // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big buttons on top.
+            if (_model.Document is { } spotDocument && spotDocument.Spotlight.Count > 0) Try(() => page.Add(SpotlightButtons(spotDocument, compact: true)));
         }
 
-        private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows)
+        private VisualElement CoverTrophies(IReadOnlyList<PanelRow> rows, bool standalone = false)
         {
             var shelf = new VisualElement();
             shelf.style.minWidth = new StyleLength(0f);
-            if (WidePage)
+            if (standalone) { }   // motta-cover-v1: a card of its own under the cover box
+            else if (WidePage)
             {
                 shelf.style.flexBasis = new StyleLength(0f);
                 shelf.style.flexGrow = new StyleFloat(1f);
@@ -464,6 +520,7 @@ namespace SeasonReview
             }
             else shelf.style.marginTop = new StyleLength(12f);
             var tiles = new VisualElement();
+            var after = new List<PanelRow>();
             if (_rows)
             {
                 tiles.style.flexDirection = _rowDirection;
@@ -473,7 +530,9 @@ namespace SeasonReview
             {
                 if (row.Kind != PanelRowKind.Trophy)
                 {
-                    shelf.Add(Row(row));
+                    // motta-cover-v1: the "still chasing / missed" line goes under the trophies, the heading above them.
+                    if (standalone && row.Kind == PanelRowKind.Note) after.Add(row);
+                    else shelf.Add(Row(row));
                     continue;
                 }
                 var tile = new VisualElement();
@@ -490,6 +549,7 @@ namespace SeasonReview
                 tiles.Add(tile);
             }
             shelf.Add(tiles);
+            foreach (var row in after) shelf.Add(Row(row));
             return shelf;
         }
 

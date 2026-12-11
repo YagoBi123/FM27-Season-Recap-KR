@@ -135,7 +135,7 @@
   function nextTxt(g) { if (!g) return ''; return md(g.date) + ' ' + (g.home ? '홈' : '원정') + (g.opp ? ' · ' + esc(g.opp) : ''); }
   function kv(c) {
     var it = [];
-    it.push(['보드 목표', c.obj ? esc(c.obj) + (c.lg ? '' : objDone(c) ? ' <em class="ch-ok">✓ 달성</em>' : '') : '없음']);
+    it.push(['이사회 목표', c.obj ? esc(c.obj) + (c.lg ? '' : objDone(c) ? ' <em class="ch-ok">✓ 달성</em>' : '') : '없음']);
     if (c.lg && c.me) { var gd = c.me.gd != null ? c.me.gd : c.me.gf - c.me.ga; it.push(['득실', (gd > 0 ? '+' : '') + gd]); }
     it.push(['다음', c.next ? (c.lg ? '' : esc(stg(c.next.stage) || '') + ' · ') + nextTxt(c.next) : c.st === 'wait' ? waitTxt(c) : c.st === 'pre' ? '아직 없음' : '–']);
     return '<div class="ch-kv">' + it.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
