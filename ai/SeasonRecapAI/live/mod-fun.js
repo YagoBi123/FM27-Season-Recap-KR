@@ -271,7 +271,7 @@
     var G = bgState(d), B = G.B, S0 = store(d);
     // coin-first-v1 (coin audit 12-11): the first board a career ever gets (the update lands mid-season on an old career) counts lines,
     // the 25 and the corners already met as paid without paying — like 업적 on an old career, no flood of coins on the first look
-    if (!S0.bgInit) { S0.bgInit = String(d.gameDate || '-').slice(0, 10); if (B.paid == null) { B.paid = G.lines; if (G.n === 25) B.all = B.all || '-'; if (G.corners === 4) B.cor = 1; } save(d); }
+    if (!S0.bgInit) { S0.bgInit = String(d.gameDate || '-').slice(0, 10); B.paid = Math.max(B.paid || 0, G.lines); if (G.n === 25) B.all = B.all || '-'; if (G.corners === 4) B.cor = 1; save(d); }
     var paid = B.paid || 0;
     if (G.lines > paid) {
       var y = 0; for (var l = paid + 1; l <= G.lines; l++) y += Math.round(perMatch() * (l <= 3 ? 1 : 0.5));
