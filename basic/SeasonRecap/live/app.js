@@ -17066,7 +17066,13 @@
     if (LB && LB.F.length) cards.forEach(function (c) { var sl = slots.filter(function (x) { return x.k === c.k; })[0]; if (sl && c.lv === 'bad' && lgBonus(LB, sl.group)) c.chips = '<em class="sc-ch b lgb-ch" title="리그 평균과 비교해서 먼저 볼 자리예요">리그 평균 기준 먼저</em>' + (c.chips || ''); });
     // sc-ans-urg-v1 (12-12 스카우팅 정리 점검: '급한 자리는 없어요' while the pitch and the board said LW · CDM 보강 먼저): no answer card is not
     // 'no weak spot' — with spots on the shared urgent list (urgList) the line names them and says why there is no buy yet
-    if (!cards.length) { var uw = urgList(slots); return uw.length ? '<div class="sc-ans0 warn">🚨 보강이 필요한 자리 ' + uw.slice(0, 4).map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" data-scslot="' + s.k + '">' + scSlotName(d, s.k) + '</button>'; }).join('') + ' · 지금 후보 중엔 주전보다 확실히 나은 선수가 아직 없어요.<button type="button" class="ghost sm" data-sctab="kw">🔎 찾기에서 더 모으기 →</button></div>' : '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>'; }
+    // Fable 12-12: a spot with no answer card may simply lack a starter's fit to compare — if the ranking there still has a clearly
+    // better man (▲, in budget) the line says so and points to 자리별 추천 instead of claiming there is nobody
+    if (!cards.length) { var uw = urgList(slots); if (!uw.length) return '<div class="sc-ans0">✅ 급한 자리는 없어요. 지금은 <b>미래 유망주</b> 기준으로 지켜보면 좋아요.</div>';
+      var upN = {}, upT = 0; uw.forEach(function (s) { var n = (cache[s.k] || (cache[s.k] = scRank(d, s, purpose))).filter(function (r) { return r.up != null && r.up >= SC_UP && !scOver(d, r.pl) && !scBlocked(r.pl) && !scOld(r.pl); }).length; if (n) { upN[s.k] = n; upT += n; } });
+      var g0 = (uw.filter(function (s) { return !upN[s.k]; })[0] || uw[0]).group;
+      return '<div class="sc-ans0 warn">🚨 보강이 필요한 자리 ' + uw.slice(0, 4).map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" data-scslot="' + s.k + '"' + (upN[s.k] ? ' title="주전보다 나은 후보 ' + upN[s.k] + '명"' : '') + '>' + scSlotName(d, s.k) + (upN[s.k] ? ' ▲' + upN[s.k] : '') + '</button>'; }).join('') + (uw.length > 4 ? '<small>+' + (uw.length - 4) + '</small>' : '')
+        + (upT ? ' · ▲ 자리엔 주전보다 나은 후보가 있어요. 자리를 누르면 자리별 추천에서 비교해요.' : ' · 지금 후보 중엔 주전보다 확실히 나은 선수가 아직 없어요.') + '<button type="button" class="ghost sm" data-scfind="' + esc(g0) + '">🔎 찾기에서 더 모으기 →</button></div>'; }
     return '<div class="sc-ansg">' + cards.slice(0, 3).map(function (c, i) {
       return '<button type="button" class="sc-ans ' + c.lv + '" data-scslot="' + c.k + '"><i class="n">' + (i + 1) + '</i><span class="b"><small>' + c.slot + '</small><b>' + c.h + '</b><span class="p">' + c.p + '</span><span class="chips">' + c.chips + '</span></span><span class="sc"><b class="scg scg-' + String(c.sc).charAt(0) + '">' + c.sc + '</b><em>' + c.dl + '</em></span></button>';
     }).join('') + '</div>';
@@ -17177,8 +17183,8 @@
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
     var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = Object.keys(S.board).filter(function (k) { var b = S.board[k]; return b.st !== 'done' && b.st !== 'drop'; }).length, mk = d.market || {};
     var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[2][0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="sc-ctx"><span title="점수 기준 전술 · 추천 탭 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
-    if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
+      + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
+    if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].filter(function (k) { return k !== 'blind' || v6On(); }).map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
     var wN = M.list.filter(function (x) { return x.src && x.src.world && !x.src.list && !x.src.scouted && !x.src.focus && !x.src.search; }).length;   // world-v1
     if ((tab === 'pool' || tab === 'kw') && (M.pool || []).length) html += scSrcBar(M);
     if (tab === 'today') html += M.list.length ? scTodayRoom(d, M, S, slots, sel, purpose, cache, wN, FO, LC) : scEmptyHtml(d, slots);
@@ -17187,7 +17193,7 @@
     else if (tab === 'world') html += modPiece('world', 'bar', [d]) + scWorldNote(d, M, wN);   // world-v1 🌍 전체 선수 훑기 (sc-rooms-v1: one place, 찾기)
     else if (tab === 'follow') html += modPiece('follow', 'tab', [d, M]); // ★ 팔로우 (mod-follow.js)
     else if (tab === 'pool') { var WF = scWorldF(d); html += modPiece('pool', 'poolTab', [d, WF ? Object.assign({}, M, { list: M.list.filter(function (x) { return !scWorldOut(x, WF); }) }) : M]); }
-    else if (tab === 'blind') html += scBlindHtml(d, M, S) || '<div class="card"><p class="empty">영입 보드에 아직 안 데려온 후보가 2명 넘게 있으면, 이름·나이·소속·주급을 가리고 기록만으로 비교해 볼 수 있어요.</p><button type="button" class="ghost" data-sctab="board">📋 영입 보드로</button></div>';
+    else if (tab === 'blind') html += scBlindHtml(d, M, S) || '<div class="card"><p class="empty">영입 보드에 아직 안 데려온 후보가 2명 이상 있으면, 이름·나이·소속·주급을 가리고 기록만으로 비교해 볼 수 있어요.</p><button type="button" class="ghost" data-sctab="board">📋 영입 보드로</button></div>';
     else if (tab === 'timing') html += modPiece('scoutx', 'timing', [d, M, slots, 'now']);
     else if (!M.list.length && tab !== 'board') html += scEmptyHtml(d, slots);
     else if (tab === 'rank') { html += scRankTab(d, M, S, slots, sel, purpose, cache);
@@ -17360,15 +17366,15 @@
   function scTodo(d, M, S, slots, cache) {
     var w = urgList(slots), seen = {}, send = [];
     w.forEach(function (s) { var rows = cache[s.k] || (cache[s.k] = scRank(d, s, 'now')); rows.filter(function (r) { return r.ev.wb && !scBlocked(r.pl) && !scOld(r.pl); }).sort(function (a, b) { return b.ev.total - a.ev.total; }).slice(0, 2).forEach(function (r) { if (!seen[r.pl.key]) { seen[r.pl.key] = 1; send.push(r.pl); } }); });
-    var hits = [], P = window.YG.mods.pool; try { var A = P && P.load ? P.load(d) : null, t0 = Date.parse(d.gameDate); if (A) Object.keys(A.hits || {}).forEach(function (k) { var t = Date.parse(A.hits[k]); if (!isNaN(t) && !isNaN(t0) && t0 - t <= 7 * 864e5) hits.push(k.split('|')[0]); }); } catch (e) { }
+    var hits = [], P = window.YG.mods.pool; try { var A = P && P.load ? (state.poolA || P.load(d)) : null, t0 = Date.parse(d.gameDate); if (A) Object.keys(A.hits || {}).forEach(function (k) { var t = Date.parse(A.hits[k]); if (!isNaN(t) && !isNaN(t0) && t0 - t <= 7 * 864e5) hits.push(k.split('|')[0]); }); } catch (e) { }
     if (!P) loadMod('pool', function () { try { if (state.view === 'scout') renderScout(state.data); } catch (e) { } });
     var hn = {}; hits.forEach(function (n) { hn[n] = (hn[n] || 0) + 1; });
     var B = S.board || {}, talk = 0, watch = 0; Object.keys(B).forEach(function (k) { var st = B[k] && B[k].st; if (st === 'talk') talk++; else if (st && st !== 'done' && st !== 'drop') watch++; });
-    var row = function (n, h, sub, go, cls) { return '<button type="button" class="sc-td' + (n ? '' : ' zero') + (cls ? ' ' + cls : '') + '" ' + go + '><b>' + n + '</b><span>' + h + '<small>' + sub + '</small></span><i>→</i></button>'; };
+    var row = function (n, h, sub, go, cls) { return '<button type="button" class="sc-td' + (n ? '' : ' zero') + (cls ? ' ' + cls : '') + '" ' + go + '><b>' + n + '</b><span>' + h + '<small title="' + esc(String(sub).replace(/<[^>]+>/g, '')) + '">' + sub + '</small></span><i>→</i></button>'; };
     return '<div class="card sc-todo"><h3>📝 이번 주 할 일</h3>'
       + row(send.length, '스카우트 보낼 후보', send.length ? send.slice(0, 3).map(function (p) { return esc(lastName(p.name)); }).join(' · ') + ' · 성적은 좋은데 능력치를 몰라요' : '급한 자리에 능력치 모르는 후보가 없어요', 'data-sctab="pool"')
       + row(hits.length, '저장한 검색에 새 후보', hits.length ? Object.keys(hn).slice(0, 2).map(function (n) { return '‘' + esc(n) + '’ ' + hn[n] + '명'; }).join(' · ') + ' · 이번 주' : '이번 주엔 없어요 · 찾기에서 검색을 저장해 두면 알려 드려요', 'data-sctab="kw"')
-      + row(talk, '협상 중 · 관찰 ' + watch, '영입 보드', 'data-sctab="board"') + '</div>';
+      + row(talk + watch, '영입 보드에서 진행 중', '협상 ' + talk + ' · 관찰 ' + watch, 'data-sctab="board"') + '</div>';
   }
   // 🌍 전체 선수 훑기 sub-room: the strip does the work; one line says where the found men show up
   function scWorldNote(d, M, wN) {
@@ -17427,7 +17433,9 @@
     if ((b = e.target.closest('[data-sctab]'))) { state.scTab = b.getAttribute('data-sctab'); state.scMore = false; again(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('[data-scsrc]'))) { var so = scSrcOn(), sk = b.getAttribute('data-scsrc'); if (so[sk]) delete so[sk]; else so[sk] = 1; if (!Object.keys(so).length) so.list = 1; saveJson('yagobi.scsrc', so); state.scM = null; state.scMore = false; again(); return; }
     if ((b = e.target.closest('[data-scpur]'))) { state.scPurpose = b.getAttribute('data-scpur'); again(); return; }
-    if ((b = e.target.closest('[data-scslot]'))) { state.scSlot = b.getAttribute('data-scslot'); state.scMore = false; if (state.scTab === 'today' || !state.scTab) { state.scTab = 'rank'; window.scrollTo(0, 0); } again(); return; }
+    // sc-find-v1 (Fable 12-12: the old '급한 자리부터 찾아보기' one-click came back): the urgent-spot line opens 찾기 › 조건으로 찾기 on that position
+    if ((b = e.target.closest('[data-scfind]'))) { var fq = state.scQ || (state.scQ = { pos: 'ST', t: {}, c: {}, vmax: 0, wmax: 0, nat: '', scope: 'list', rank: false }); fq.pos = b.getAttribute('data-scfind') || fq.pos; state.scTab = 'kw'; window.scrollTo(0, 0); again(); return; }
+    if ((b = e.target.closest('[data-scslot]'))) { state.scSlot = b.getAttribute('data-scslot'); state.scMore = false; if (b.closest('.sc-anss')) { state.scTab = 'rank'; window.scrollTo(0, 0); } again(); return; }
     if (e.target.closest('[data-scmore]')) { state.scMore = !state.scMore; again(); return; }
     if (e.target.closest('[data-scold]')) { state.scOld = !state.scOld; again(); return; }
     if (e.target.closest('[data-scxtra]')) { state.scXtra = !state.scXtra; again(); return; }

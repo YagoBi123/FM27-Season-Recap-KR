@@ -116,7 +116,7 @@
     var body = R.rows.length ? R.rows.map(function (x) {
       var p = x.p, s = heir(d, R, x), pos = H.posName ? H.posName(p.pos) : p.pos;
       var suc = (s.h ? '<span>팀 안: <b data-pid="' + esc(s.h.name) + '">' + esc(lastName(s.h.name)) + '</b> <small>' + (s.h.age || '?') + '세 · ' + (s.h.apps || 0) + '경기' + (s.h.rating ? ' · 평점 ' + num(s.h.rating, 2) : '') + '</small></span>' : '<span><small>팀 안엔 같은 자리 후배가 없어요</small></span>')
-        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 🎯 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '')
+        + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 › 자리별 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '')
         + '<button type="button" data-dbsim="' + esc(x.n) + '" title="이적시장 › 스카우팅 › 🧬 닮은 선수: 이 선수와 스타일이 비슷한 후보">🧬 닮은 스타일 후보 →</button>';   // scout-up-v1 S1
       return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([pos, x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
         + '<span class="dbs-v ' + x.lab[0] + '">' + x.lab[1] + '</span><span class="dbs-why">' + x.sig.map(function (g) { return '<span class="' + g[0] + '">' + esc(g[1]) + '</span>'; }).join('') + '</span><span class="dbs-suc">' + suc + '</span></div>';
