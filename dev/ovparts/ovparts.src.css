@@ -1,0 +1,183 @@
+/* ov-parts-v1 (jacob 12-11 "코인시스템은 오버레이들 꾸미는걸 메인으로" → picked 오버레이 28 + 곁가지 16).
+   Coin-shop PARTS for the FM-over windows + 4 클럽하우스 extras. CSS only, no images, nothing loops at rest.
+   @P(cat-id) = the worn class: on a real page `html body.ysk-<cat>-<id>` (×5 so a part beats a 중계 세트's ×4 and mod-ovuni's !important),
+   in the shop preview `.ovpv .ysk-<cat>-<id>`. Build: python3 dev/ovparts/build.py → live/v6-ovparts.css (LiveServer serves only /v6-*.css). */
+
+/* ── shop preview base (a small pitch behind a mini replica) ── */
+.ovpv *{font-size:inherit!important;line-height:1.25!important;margin:0;letter-spacing:normal}
+.ovpv{width:178px;max-width:100%;height:46px;font-size:8.5px!important;border-radius:7px;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#24502f 0 18px,#21492b 18px 36px);display:grid;place-items:center;font-family:inherit}
+.ovpv .ov-fan{display:block;width:150px;padding:3px 7px;border-radius:7px;background:rgba(20,17,28,.92);color:#eef2f8;text-align:left}
+.ovpv .ovf-h{display:block;font-weight:800;opacity:.85}
+.ovpv .fc-m{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovpv .fc-n{font-weight:800;color:#93c5fd;margin-right:4px}
+.ovpv .fc-bd.me{display:inline-block;font-size:8px;font-weight:900;border-radius:4px;padding:0 4px;margin-right:4px;line-height:14px;background:#f2b632;color:#111;font-style:normal}
+.ovpv .gs{display:grid;grid-template-columns:44px 1fr;align-items:center;width:150px;height:38px;border-radius:0 0 7px 7px;background:#14111c;color:#eef2f8;font-size:9px;text-align:left;box-shadow:inset 0 0 0 1px #f2c14e}
+.ovpv .gs .gt-tab,.ovpv .gs .gt-mid{position:static!important;width:auto!important;height:auto!important;inset:auto!important}
+.ovpv .gs .gt-tab{display:flex;background:#3a2a5c;align-self:stretch;justify-content:center;flex-direction:column;padding-left:7px;border-right:1px solid rgba(255,255,255,.15)}
+.ovpv .gs .gt-tab s{text-decoration:none;font-size:7px!important;opacity:.8}.ovpv .gs .gt-tab b{font-size:9px!important}
+.ovpv .gs .gt-mid{display:flex;flex-direction:column;align-items:center}.ovpv .gs .gt-k{font-size:7.5px!important;opacity:.8}.ovpv .gs .gt-v{font-size:13px!important;font-weight:900}
+.ovpv .gs.gl{grid-template-columns:40px 1fr;background:var(--gc,#2b59bf);box-shadow:inset 0 0 0 2px #f4b324;border-radius:6px}
+.ovpv .gs.gl .min{display:flex;flex-direction:column;align-items:center;font-size:13px!important;font-weight:900}.ovpv .gs.gl .min:after{content:'GOAL';font-size:6.5px!important;color:#f4b324}
+.ovpv .gs.gl .tx{font-weight:800;padding-right:5px;color:#fff}
+.ovpv .gs.gl{animation:none!important}
+.ovpv .ysk-ovgoal-net .gs.gl{background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px)!important;background-size:8px 8px!important;transform:translateY(2px) scaleY(1.04)}
+.ovpv .ysk-ovgoal-flood .gs.gl{filter:brightness(1.6) saturate(.7);box-shadow:0 -10px 26px 4px rgba(255,255,255,.55),inset 0 0 0 2px #f4b324!important}
+.ovpv .ysk-ovgoal-mosaic .gs.gl{background:repeating-linear-gradient(90deg,var(--gc,#7a1f2b) 0 12px,#f2b632 12px 24px)!important;text-shadow:0 1px 3px #000}
+.ovpv .ysk-ovgoal-smoke .gs.gl{box-shadow:inset 0 -34px 24px -8px rgba(249,115,22,.75),inset 0 0 0 2px #f4b324!important}
+.ovpv .fc-pred{display:block;width:156px;padding:2px 5px 3px;border-radius:7px;background:rgba(20,17,28,.92);color:#eef2f8;text-align:left;border:1px solid rgba(240,180,41,.35)}
+.ovpv .fp-hd{display:flex;justify-content:space-between;margin-bottom:1px}.ovpv .fp-hd small{opacity:.7}
+.ovpv .fp-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.ovpv .fp-o{display:flex;flex-direction:column;align-items:center;border-radius:5px;border:1px solid rgba(255,255,255,.12);padding:0;font-size:7.5px!important;background:rgba(10,14,22,.5)}
+.ovpv .fp-o em{font-style:normal;font-weight:900;font-size:9.5px!important;color:#ffd76a}.ovpv .fp-o.on{border-color:#f0b429;background:rgba(240,180,41,.14)}
+.ovpv .fpl-tbl{display:block;width:150px;border-radius:6px;background:rgba(13,17,23,.88);color:#e6edf3;padding:3px 6px;text-align:left}
+.ovpv .fpl-tbl .tr{display:flex;gap:5px;padding:2px 2px}.ovpv .fpl-tbl .fpl-pts{margin-left:auto;font-weight:800}.ovpv .fpl-tbl .fpl-me{background:rgba(242,182,50,.13);border-radius:3px}
+
+/* ── 💬 채팅 창 틀 (ovchat) · overlay fan chat box ── */
+@P(ovchat-glass) .ov-fan{background:rgba(13,17,23,.55);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@P(ovchat-glass) .ov-fan .ovf-h{border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:3px}
+@P(ovchat-led) .ov-fan{background:#050608;border-radius:3px;box-shadow:inset 0 0 0 1px #3f3f46,inset 0 0 0 3px #050608,inset 0 0 0 4px #27272a;background-image:radial-gradient(rgba(253,230,138,.07) 1px,transparent 1.2px);background-size:3px 3px}
+@P(ovchat-led) .ov-fan .fc-t{color:#fde68a;font-family:Consolas,ui-monospace,monospace}
+@P(ovchat-led) .ov-fan .fc-n{color:#fb923c;font-family:Consolas,ui-monospace,monospace}
+@P(ovchat-led) .ov-fan .ovf-h b{color:#fb923c;font-family:Consolas,ui-monospace,monospace;letter-spacing:.08em}
+@P(ovchat-booth) .ov-fan{background:linear-gradient(#3b2414,#2b190d);border-radius:5px;box-shadow:inset 0 0 0 2px #7c4a24,inset 0 0 0 4px #1a0e06,inset 0 0 0 5px rgba(202,163,106,.45)}
+@P(ovchat-booth) .ov-fan .fc-t{color:#f5e6cf}
+@P(ovchat-booth) .ov-fan .fc-n{color:#f2b632}
+@P(ovchat-booth) .ov-fan .ovf-h b:before{content:'중계석 · ';color:#caa36a;letter-spacing:.08em}
+@P(ovchat-prog) .ov-fan{background:#f3ecdc;border-radius:3px;border-top:7px solid #7a1f2b;box-shadow:0 0 0 1px #c9b994,0 8px 20px rgba(0,0,0,.3)}
+@P(ovchat-prog) .ov-fan .fc-t,@P(ovchat-prog) .ov-fan .ovf-h,@P(ovchat-prog) .ov-fan .ovf-h span,@P(ovchat-prog) .ov-fan .ovf-h em{color:#2a2117}
+@P(ovchat-prog) .ov-fan .fc-n{color:#7a1f2b}
+@P(ovchat-prog) .ov-fan .ovf-h b{color:#7a1f2b;letter-spacing:.06em}
+@P(ovchat-prog) .ov-fan .ovf-h b:before{content:'MATCHDAY · ';font-size:.85em}
+@P(ovchat-prog) .ov-fan .fc-m.sys{background:rgba(122,31,43,.08);color:#2a2117}
+
+/* ── 🏷 내 닉 스타일 (ovnick) · my own chat lines (badge .fc-bd.me + nick .fc-n.st-me) ── */
+@P(ovnick-init) .fc-bd.me{background:#7a1f2b;color:#f2b632;border-radius:999px;padding:0 6px;box-shadow:0 0 0 1px #f2b632}
+@P(ovnick-init) .fc-n.st-me{font-weight:900;color:#fca5a5}
+@P(ovnick-arm) .fc-bd.me{background:#f2b632;color:#111;border-radius:2px;transform:skewX(-8deg);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+@P(ovnick-arm) .fc-n.st-me{color:#fde68a;font-weight:900}
+@P(ovnick-ink) .fc-bd.me{background:transparent;color:#bfdbfe;border:1px solid #93c5fd}
+@P(ovnick-ink) .fc-n.st-me{font-family:'Nanum Pen Script','Gaegu',cursive;font-style:italic;font-size:1.12em;color:#bfdbfe;border-bottom:1px solid rgba(191,219,254,.55)}
+@P(ovnick-gold) .fc-bd.me{background:linear-gradient(135deg,#f5d27a,#b8860b);color:#1a1408;box-shadow:0 0 0 1px #8a6a1f}
+@P(ovnick-gold) .fc-n.st-me{background:linear-gradient(90deg,#f5d27a,#d4a017);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+@P(ovnick-gold) .fc-n.st-me:after{content:' ◆';-webkit-text-fill-color:#d4af37;color:#d4af37;font-size:.75em}
+
+/* ── 🗨️ 비서 자막 (cap) · 2 new items in the existing cap category (caption window + the pin card in the chat) ── */
+html.overlay #ovRoot.cap.sk-press p,html.overlay #ovRoot.cap.sk-press p.cap-o{background:#fff;color:#111;border-color:transparent;border-radius:3px!important;background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(122,31,43,.07) 22px 44px)}
+html.overlay #ovRoot.cap.sk-press .cap-bd:before{border-top-color:#fff}
+html.overlay #ovRoot.cap.sk-press .cap-nm b:after{content:' · PRESS';font-size:11px;color:#fda4af;letter-spacing:.1em}
+html.overlay #ovRoot.cap.sk-press p .con{color:#7a1f2b}
+html.overlay #ovRoot.cap.sk-l3 p,html.overlay #ovRoot.cap.sk-l3 p.cap-o{background:linear-gradient(90deg,#7a1f2b,#4a1019);color:#fff;border-color:transparent;border-radius:0!important;border-left:6px solid #f2b632!important;box-shadow:0 6px 16px rgba(0,0,0,.45)!important}
+html.overlay #ovRoot.cap.sk-l3 .cap-bd:before{display:none}
+html.overlay #ovRoot.cap.sk-l3 .cap-nm b{color:#f2b632;letter-spacing:.12em}
+html.overlay #ovRoot.cap.sk-l3 p .con{color:#fde68a}
+.ovf-pin.sk-press{background:#fff!important;color:#111!important;border-left-color:#7a1f2b!important}
+.ovf-pin.sk-l3{background:linear-gradient(90deg,#7a1f2b,#4a1019)!important;color:#fff!important;border-left-color:#f2b632!important}
+.sh-cap.sk-press em{background:#fff;color:#111;border-radius:2px;background-image:repeating-linear-gradient(135deg,transparent 0 8px,rgba(122,31,43,.1) 8px 16px)}
+.sh-cap.sk-l3 em{background:linear-gradient(90deg,#7a1f2b,#4a1019);color:#fff;border-radius:0;border-left:3px solid #f2b632}
+
+/* ── 📊 상단 창 카드 (ovtop) · the info board in the top window (.gs.gt) ── */
+@P(ovtop-bug) .gs.gt:not(.gl){background:#0b0f14;color:#fff;border:0;border-radius:4px;box-shadow:inset 0 -3px 0 #f2b632}
+@P(ovtop-bug) .gs.gt:not(.gl) .gt-tab{background:#f2b632;color:#111}
+@P(ovtop-bug) .gs.gt:not(.gl) .gt-tab *{color:#111}
+@P(ovtop-ticket) .gs.gt:not(.gl){background:#f4efe3;color:#1f1a14;border:0;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+@P(ovtop-ticket) .gs.gt:not(.gl) *{color:#1f1a14}
+@P(ovtop-ticket) .gs.gt:not(.gl) .gt-tab{background:transparent;border-right:2px dashed rgba(0,0,0,.3)}
+@P(ovtop-ticket) .gs.gt:not(.gl) .gt-tab s{color:#7a1f2b}
+@P(ovtop-board) .gs.gt:not(.gl){background:#1f3a2a;color:#e6f2e9;border:0;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(230,242,233,.85),inset 0 0 0 5px #1f3a2a,inset 0 0 0 6px rgba(230,242,233,.25)}
+@P(ovtop-board) .gs.gt:not(.gl) *{color:#e6f2e9}
+@P(ovtop-board) .gs.gt:not(.gl) .gt-tab{background:transparent;border-right:1px dashed rgba(230,242,233,.4)}
+@P(ovtop-dot) .gs.gt:not(.gl){background:#050608;color:#fbbf24;border:0;border-radius:3px;box-shadow:inset 0 0 0 1px #3f3f46;background-image:radial-gradient(rgba(251,191,36,.09) 1px,transparent 1.2px);background-size:3px 3px}
+@P(ovtop-dot) .gs.gt:not(.gl) *{color:#fbbf24;font-family:Consolas,ui-monospace,monospace}
+@P(ovtop-dot) .gs.gt:not(.gl) .gt-tab{background:transparent;border-right:1px solid #3f3f46}
+
+/* ── ⚽ 오버레이 골 순간 (ovgoal) · our goal only: the goal strip of the top window + the goal line of the chat, once, ≤1.5 s ── */
+@P(ovgoal-net) .gs.gl:not(.bad):not(.gs-live),@P(ovgoal-mosaic) .gs.gl:not(.bad):not(.gs-live),@P(ovgoal-net) .ov-fan .fc-m.sys.goal.fcnew,@P(ovgoal-mosaic) .ov-fan .fc-m.sys.goal.fcnew{position:relative}
+@P(ovgoal-net) .gs.gl:not(.bad):not(.gs-live){animation:gtgo .22s ease-out both,ovpShake .5s .1s ease-out 1 both}
+@P(ovgoal-net) .gs.gl:not(.bad):not(.gs-live)::after,@P(ovgoal-net) .ov-fan .fc-m.sys.goal.fcnew::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px) 0 0/10px 10px,linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px) 0 0/10px 10px;animation:ovpFade 1.3s .1s ease-out 1 both}
+@keyframes ovpShake{0%{transform:none}30%{transform:translateY(3px) scaleY(1.04)}60%{transform:translateY(-1px)}100%{transform:none}}
+@keyframes ovpFade{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@P(ovgoal-flood) .gs.gl:not(.bad):not(.gs-live){animation:gtgo .22s ease-out both,ovpFlood 1.4s .1s ease-out 1 both}
+@P(ovgoal-flood) .ov-fan .fc-m.sys.goal.fcnew{animation:ovpFlood 1.4s ease-out 1 both}
+@keyframes ovpFlood{0%{filter:brightness(1)}15%{filter:brightness(1.9) saturate(.6);box-shadow:0 -18px 46px 8px rgba(255,255,255,.55)}100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@P(ovgoal-mosaic) .gs.gl:not(.bad):not(.gs-live)::after,@P(ovgoal-mosaic) .ov-fan .fc-m.sys.goal.fcnew::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,var(--gc,#7a1f2b) 0 14px,#f2b632 14px 28px);mix-blend-mode:normal;animation:ovpCards 1.4s .1s ease-out 1 both}
+@keyframes ovpCards{0%{opacity:0;clip-path:inset(100% 0 0 0)}25%{opacity:.5;clip-path:inset(0 0 0 0)}70%{opacity:.42;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 0)}}
+@P(ovgoal-smoke) .gs.gl:not(.bad):not(.gs-live){animation:gtgo .22s ease-out both,ovpSmoke 1.5s .1s ease-out 1 both}
+@P(ovgoal-smoke) .ov-fan .fc-m.sys.goal.fcnew{animation:ovpSmoke 1.5s ease-out 1 both}
+@keyframes ovpSmoke{0%{box-shadow:inset 0 -6px 16px -4px rgba(249,115,22,.9)}40%{box-shadow:inset 0 -60px 40px -10px rgba(249,115,22,.65)}100%{box-shadow:inset 0 -90px 50px -40px rgba(249,115,22,0)}}
+@media (prefers-reduced-motion:reduce){body[class*="ysk-ovgoal-"] .gs.gl,body[class*="ysk-ovgoal-"] .fc-m.sys.goal,body[class*="ysk-ovgoal-"] .gs.gl::after,body[class*="ysk-ovgoal-"] .fc-m.sys.goal::after{animation:none!important;opacity:0!important}}
+html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovgoal-"] .fc-m.sys.goal{animation:none!important}html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl::after,html.yl-lite body[class*="ysk-ovgoal-"] .fc-m.sys.goal::after{animation:none!important;opacity:0!important}
+
+/* ── 🔮 예측 티켓 (ovpred) · the 승부 예측 card (.fc-pred), main window and overlay ── */
+@P(ovpred-ticket) .fc-pred:not(.off){background:#f4efe3;color:#1f1a14;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #c9b994}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-hd small,@P(ovpred-ticket) .fc-pred:not(.off) .fp-o small,@P(ovpred-ticket) .fc-pred:not(.off) .fp-am small{color:#6b5d48}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-o{background:#fffaf0;border:1px dashed #b9a67e;color:#1f1a14}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-o em{color:#7a1f2b}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-o.on{background:#7a1f2b;color:#fff;border:1px solid #7a1f2b}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-o.on em,@P(ovpred-ticket) .fc-pred:not(.off) .fp-o.on small{color:#fde68a}
+@P(ovpred-ticket) .fc-pred:not(.off) .fp-my em{color:#7a1f2b}
+@P(ovpred-note) .fc-pred:not(.off){background:#fffdf5;color:#1e3a8a;border:0;border-radius:4px;background-image:repeating-linear-gradient(0deg,transparent 0 15px,#c7d2fe 15px 16px);box-shadow:inset 3px 0 0 #fca5a5}
+@P(ovpred-note) .fc-pred:not(.off) .fp-hd b{font-family:'Nanum Pen Script','Gaegu',cursive;font-size:1.2em}
+@P(ovpred-note) .fc-pred:not(.off) .fp-hd small,@P(ovpred-note) .fc-pred:not(.off) .fp-o small{color:#475569}
+@P(ovpred-note) .fc-pred:not(.off) .fp-o{background:transparent;border:1px solid #93c5fd;color:#1e3a8a}
+@P(ovpred-note) .fc-pred:not(.off) .fp-o em{color:#dc2626}
+@P(ovpred-note) .fc-pred:not(.off) .fp-o.on{background:rgba(220,38,38,.08);border:2px solid #dc2626;border-radius:50% 45% 50% 40%/40% 50% 45% 50%}
+@P(ovpred-dot) .fc-pred:not(.off){background:#050608;color:#fbbf24;border:0;border-radius:3px;box-shadow:inset 0 0 0 1px #3f3f46;background-image:radial-gradient(rgba(251,191,36,.08) 1px,transparent 1.2px);background-size:3px 3px;font-family:Consolas,ui-monospace,monospace}
+@P(ovpred-dot) .fc-pred:not(.off) .fp-o{background:#0b0b0d;border:1px solid #3f3f46;color:#fbbf24}
+@P(ovpred-dot) .fc-pred:not(.off) .fp-o em{color:#fde68a}
+@P(ovpred-dot) .fc-pred:not(.off) .fp-o small,@P(ovpred-dot) .fc-pred:not(.off) .fp-hd small{color:#a16207}
+@P(ovpred-dot) .fc-pred:not(.off) .fp-o.on{border-color:#fbbf24;background:rgba(251,191,36,.12)}
+@P(ovpred-vip) .fc-pred:not(.off){background:linear-gradient(135deg,#1a1408,#2b210c);color:#f5d27a;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #d4af37,inset 0 0 0 4px #1a1408,inset 0 0 0 5px #8a6a1f}
+@P(ovpred-vip) .fc-pred:not(.off) .fp-hd b:before{content:'VIP · ';letter-spacing:.1em}
+@P(ovpred-vip) .fc-pred:not(.off) .fp-o{background:rgba(0,0,0,.35);border:1px solid #8a6a1f;color:#f5d27a}
+@P(ovpred-vip) .fc-pred:not(.off) .fp-o em{color:#fff3c4}
+@P(ovpred-vip) .fc-pred:not(.off) .fp-o small,@P(ovpred-vip) .fc-pred:not(.off) .fp-hd small{color:#c9a85a}
+@P(ovpred-vip) .fc-pred:not(.off) .fp-o.on{border-color:#d4af37;background:rgba(212,175,55,.18)}
+
+/* ── 🏅 예측 리그 배지 (ovbadge) · next to my name in the 팬 예측 리그 table (tr.fpl-me) ── */
+@P(ovbadge-tag) .fpl-me .fpl-nm:after{content:'예측러';display:inline-block;margin-left:5px;font-size:.75em;font-weight:900;padding:0 4px;border-radius:3px;background:#334155;color:#e2e8f0;vertical-align:1px}
+@P(ovbadge-shield) .fpl-me .fpl-nm:after{content:'★';display:inline-grid;place-items:center;margin-left:5px;width:14px;height:16px;font-size:.7em;background:#1e3a8a;color:#fde68a;clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);vertical-align:-2px}
+@P(ovbadge-medal) .fpl-me .fpl-nm:after{content:'◎';display:inline-grid;place-items:center;margin-left:5px;width:15px;height:15px;border-radius:50%;font-size:.7em;background:radial-gradient(#f8fafc,#cbd5e1);color:#334155;box-shadow:inset 0 0 0 2px #94a3b8;vertical-align:-2px}
+@P(ovbadge-crown) .fpl-me .fpl-nm:after{content:'♛ 예언자';display:inline-block;margin-left:5px;font-size:.72em;font-weight:900;padding:0 5px;border-radius:3px;background:linear-gradient(135deg,#f5d27a,#b8860b);color:#1a1408;box-shadow:0 0 0 1px #8a6a1f;vertical-align:1px}
+
+/* ── 🎴 카드 뒷면 (cback) · the back of an unopened card in a pack + the 🔁 back panel of a card ── */
+@P(cback-wine) .yflip-back{background:repeating-linear-gradient(45deg,#7a1f2b 0 9px,#8f2734 9px 18px)!important;box-shadow:inset 0 0 0 4px #f2b632,inset 0 0 0 6px #7a1f2b!important;color:#f2b632!important}
+@P(cback-wine) .yc-cb{border-top:3px solid #7a1f2b}
+@P(cback-ledger) .yflip-back{background:#efe6cf!important;background-image:repeating-linear-gradient(0deg,transparent 0 11px,rgba(122,96,60,.25) 11px 12px)!important;color:#3b2f1e!important;box-shadow:inset 0 0 0 1px #b9a67e,inset 0 0 0 5px #efe6cf,inset 0 0 0 6px #b9a67e!important}
+@P(cback-ledger) .yc-cb{border-top:3px double #b9a67e}
+@P(cback-carbon) .yflip-back{background:repeating-linear-gradient(45deg,#111 0 3px,#1c1c1c 3px 6px),#111!important;color:#d4d4d8!important;box-shadow:inset 0 0 0 2px #71717a!important}
+@P(cback-carbon) .yc-cb{border-top:3px solid #71717a}
+@P(cback-foil) .yflip-back{background:conic-gradient(from 210deg at 50% 50%,#c7d2fe,#fbcfe8,#fde68a,#bbf7d0,#bae6fd,#c7d2fe)!important;color:#1e1b4b!important;box-shadow:inset 0 0 0 3px rgba(255,255,255,.75)!important}
+@P(cback-foil) .yc-cb{border-top:3px solid #c7d2fe}
+
+/* ── 📦 카드 팩 포장 (cpack) · the box the new cards come in ── */
+@P(cpack-kraft) .packpop .pack-box{background:#b88a57!important;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px)!important;color:#2b1d0e!important;box-shadow:inset 0 10px 0 -7px #8a6234,0 18px 50px rgba(0,0,0,.5)!important;border-top:2px dashed #6f4c23!important}
+@P(cpack-kraft) .packpop .pack-box h2,@P(cpack-kraft) .packpop .pack-box .pack-tip,@P(cpack-kraft) .packpop .pack-box .cb-kicker{color:#2b1d0e!important}
+@P(cpack-foilp) .packpop .pack-box{background:linear-gradient(160deg,#e5e7eb,#9ca3af 45%,#e5e7eb 55%,#6b7280)!important;color:#111827!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 18px 50px rgba(0,0,0,.5)!important}
+@P(cpack-foilp) .packpop .pack-box h2,@P(cpack-foilp) .packpop .pack-box .pack-tip,@P(cpack-foilp) .packpop .pack-box .cb-kicker{color:#111827!important}
+@P(cpack-tin) .packpop .pack-box{background:linear-gradient(#3f4652,#262b33)!important;box-shadow:inset 0 0 0 3px #596170,inset 0 0 0 7px #262b33,inset 0 0 0 8px rgba(255,255,255,.12),0 18px 50px rgba(0,0,0,.5)!important;background-image:radial-gradient(circle,#8b93a1 2px,transparent 2.5px),linear-gradient(#3f4652,#262b33)!important;background-size:22px 22px,auto!important;background-position:11px 11px,0 0!important;background-repeat:repeat-x,no-repeat!important}
+@P(cpack-vault) .packpop .pack-box{background:linear-gradient(135deg,#0b0b0d,#1c1c20)!important;box-shadow:inset 0 0 0 2px #d4af37,inset 0 0 0 6px #0b0b0d,inset 0 0 0 7px #8a6a1f,0 18px 50px rgba(0,0,0,.6)!important}
+@P(cpack-vault) .packpop .pack-box .cb-kicker{color:#f5d27a!important;letter-spacing:.08em}
+
+/* ── 🏷 감독 명패 (nplate) · a plate under the trophy cabinet (기록실 › 트로피룸); shown only while one is worn ── */
+.ynp-plate{display:none}
+@P(nplate-brass) .ynp-plate,@P(nplate-wood) .ynp-plate,@P(nplate-marble) .ynp-plate,@P(nplate-gold) .ynp-plate{display:flex;flex-direction:column;align-items:center;gap:1px;margin:10px auto 2px;width:max-content;min-width:220px;max-width:92%;padding:7px 22px;border-radius:4px;text-align:center}
+.ynp-plate b{font-size:15px;font-weight:900;letter-spacing:.04em;color:inherit!important}.ynp-plate small{font-size:11px;opacity:.85;color:inherit!important}
+@P(nplate-brass) .ynp-plate{background:linear-gradient(180deg,#d9b46a,#a67c34);color:#2b1d0a;box-shadow:inset 0 0 0 1px #f3d99a,0 3px 8px rgba(0,0,0,.4)}
+@P(nplate-wood) .ynp-plate{background:linear-gradient(180deg,#6b3f1d,#4a2a12);color:#f5e6cf;box-shadow:inset 0 0 0 2px #8a5a2c,0 3px 8px rgba(0,0,0,.4)}
+@P(nplate-marble) .ynp-plate{background:linear-gradient(115deg,#f4f1ec,#d9d4cc 40%,#f4f1ec 60%,#cfc8bd);color:#2a2622;box-shadow:inset 0 0 0 1px #b8b0a3,0 3px 8px rgba(0,0,0,.35)}
+@P(nplate-gold) .ynp-plate{background:linear-gradient(135deg,#1a1408,#2b210c);color:#f5d27a;box-shadow:inset 0 0 0 1px #d4af37,inset 0 0 0 4px #1a1408,inset 0 0 0 5px #8a6a1f,0 3px 10px rgba(0,0,0,.45)}
+
+/* ── 🫙 시즌 저금통 (jar) · the "이번 시즌 기록 보상" box at the top of the shop (coins from predictions land here too) ── */
+@P(jar-glass) .sh-inc-a{background:linear-gradient(90deg,rgba(186,230,253,.12),rgba(186,230,253,.05))!important;border:1px solid rgba(186,230,253,.4)!important;border-radius:6px 6px 18px 18px!important;box-shadow:inset 0 5px 0 -2px rgba(186,230,253,.35)!important}
+@P(jar-tin) .sh-inc-a{background:repeating-linear-gradient(0deg,#4b5563 0 5px,#3f4652 5px 10px)!important;border:1px solid #9ca3af!important;border-radius:5px!important;color:#e5e7eb!important}
+@P(jar-ceramic) .sh-inc-a{background:#efe8da!important;border:1px solid #c9bda4!important;border-radius:16px!important;box-shadow:inset 0 -6px 0 #2f5b9a!important}
+@P(jar-ceramic) .sh-inc-a,@P(jar-ceramic) .sh-inc-a small,@P(jar-ceramic) .sh-inc-a b,@P(jar-ceramic) .sh-inc-a em{color:#2a2622!important}
+@P(jar-gold) .sh-inc-a{background:linear-gradient(135deg,#2b210c,#1a1408)!important;border:1px solid #d4af37!important;border-radius:6px 6px 18px 18px!important;box-shadow:inset 0 0 0 3px #1a1408,inset 0 0 0 4px #8a6a1f!important}
+@P(jar-gold) .sh-inc-a b{color:#f5d27a!important}
+
+/* shop previews of the 4 extras */
+.ovpv .yflip-back{display:grid;place-items:center;width:30px;height:42px;border-radius:4px;font-size:6px!important;font-weight:900;background:#1e293b;color:#cbd5e1}
+.ovpv .packpop .pack-box{display:grid;place-items:center;width:140px;height:38px;border-radius:7px;font-weight:800;background:#1b2130;color:#e6edf3}
+.ovpv .ynp-plate b{font-size:10px!important}.ovpv .ynp-plate small{font-size:7.5px!important}.ovpv .ynp-plate{min-width:0;padding:4px 12px;margin:0}
+.ovpv .sh-inc-a{display:flex;flex-direction:column;width:130px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#e6edf3;text-align:left}
+.ovpv .sh-inc-a b{font-size:11px!important}

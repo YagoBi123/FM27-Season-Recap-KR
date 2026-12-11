@@ -15840,7 +15840,7 @@
     //   (the 연도별 트로피룸 shelves) — instead of both stacked under each other.
     var cabYr = v6On() && state.trCab !== 'all', yrs = v6On() ? trophyYears(d, shelves, room) : '';
     if (v6On() && yrs) html += '<div class="segs tr-cabsw"><button type="button" data-trcab="year" class="' + (cabYr ? 'on' : '') + '">📅 시즌별</button><button type="button" data-trcab="all" class="' + (cabYr ? '' : 'on') + '">🏆 진열장</button></div>';   // tr-year-first-v1 (jacob 12-11 '시즌별이 앞으로 가게 그 뒤가 진열장'): 시즌별 first and the default
-    html += cabYr ? yrs : trophyCabinet(d, shelves, medals, chances);
+    html += cabYr ? yrs + cabPlate(d) : trophyCabinet(d, shelves, medals, chances);   // ov-parts-v1b: the 명패 shows under 시즌별 too
     html += safeCard(function () { return memoryShelf(d, medals); }) + safeCard(function () { return seasonStrip(d); });
     if (!v6On()) html += trophyYears(d, shelves, room);
     html += safeCard(function () { return museumCard(d); });
@@ -15981,6 +15981,10 @@
     return all;
   }
   function trophySeen(d) { return loadJson(saveKey(d, 'trophyseen').replace(/\|[^|]*$/, ''), null); }
+  // ov-parts-v1 🏷 감독 명패 (coin shop): a plate under the trophy cabinet, drawn only while one is worn (body.ysk-nplate-*)
+  function cabPlate(d) { try { if (!/(?:^|\s)ysk-nplate-/.test(document.body.className)) return ''; var X = window.YG && YG.shop && YG.shop.__x, t = X && X.eq('title'), it = t && t !== 'base' ? X.item('title', t) : null;
+    var n = (d.careerSeasons || []).filter(function (x) { return x && x.club === d.club; }).length + 1;
+    return '<div class="ynp-plate"><b>' + esc(d.club || '') + ' 감독</b><small>' + (it ? esc((it[3] || '') + ' ' + it[1]) + ' · ' : '') + n + '번째 시즌</small></div>'; } catch (e) { return ''; } }
   function trophyCabinet(d, shelves, medals, chances) {
     var all = trophyKeyList(shelves), seenRaw = trophySeen(d), seen = seenRaw || [], cols = 8;
     // v5.16.9: only the shelves the trophies need; the next empty places hold this season's challenges as silhouettes.
@@ -16012,7 +16016,7 @@
     }).join('') + '</div><div class="cab-board"></div></div>' : '';
     var empty = !all.length ? '<div class="cab-empty"><b>진열장이 아직 비어 있어요</b><span>우승할 때마다 여기에 트로피가 하나씩 올라가요</span></div>' : '';
     var det = ''; try { det = trophyDetail(d, all.filter(function (t) { return t.key === state.trPick; })[0]); } catch (e) { det = ''; }
-    return '<div class="cabinet">' + TRO_DEFS + '<div class="cab-top"><span class="cab-sign">' + esc(d.club || '') + ' · TROPHY CABINET</span></div>' + empty + rows + medalRow + '<div class="cab-floor"></div></div>' + det;
+    return '<div class="cabinet">' + TRO_DEFS + '<div class="cab-top"><span class="cab-sign">' + esc(d.club || '') + ' · TROPHY CABINET</span></div>' + empty + rows + medalRow + '<div class="cab-floor"></div></div>' + cabPlate(d) + det;
   }
   // A new trophy since last time: celebrate once, note it in the diary; the cabinet shows it as NEW until opened.
   function checkNewTrophies(d, quiet) {
@@ -20706,6 +20710,12 @@
   }
   function ovSetSync() { var id = ''; try { id = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } if (!/^(night|hall|terrace|paper|chalk|led|day)$/.test(id)) id = '';   /* only the 7 sets: 'base' or anything else = no set */ if (id === state.ovSetId && (!id || state.ovSetC === (state.data && state.data.color) && document.body.classList.contains('ysk-ovset-' + id))) return;   /* the overlay page resets body classes on some ticks: put it back */ state.ovSetId = id; state.ovSetC = state.data && state.data.color;
     var bc = document.body.classList; [].slice.call(bc).forEach(function (k) { if (/^ysk-ovset-/.test(k) && k !== 'ysk-ovset-' + id) bc.remove(k); }); if (id) { bc.add('ysk-ovset-' + id); ovSetCss(); } }
+  /* ov-parts-v1 (jacob 12-11 coin shop 'overlay parts'): the shop writes the worn parts to yagobi.ovparts ('ovchat-glass ovtop-dot …'); each overlay page
+     wears body.ysk-<part> and loads v6-ovparts.css once (never without a part). A part sits on top of a 중계 세트 (its selectors are heavier). */
+  function ovPartSync() { var v = ''; try { v = String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { } if (v === state.ovPartV && (!v || document.body.classList.contains('ysk-' + v.split(' ')[0]))) return; state.ovPartV = v;
+    var want = v.split(' ').filter(function (x) { return /^(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap)-[a-z0-9]{2,10}$/.test(x); }).map(function (x) { return 'ysk-' + x; }), bc = document.body.classList;
+    [].slice.call(bc).forEach(function (k) { if (/^ysk-(ovchat|ovnick|ovtop|ovgoal|ovpred|ovbadge|cap)-/.test(k) && want.indexOf(k) < 0) bc.remove(k); }); want.forEach(function (k) { bc.add(k); });
+    if (want.length && !document.getElementById('ovpCss')) { var l = document.createElement('link'); l.id = 'ovpCss'; l.rel = 'stylesheet'; l.href = '/v6-ovparts.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); } }
   function ovCapBeat(t) { if (state.ovVis !== true || !t) return; var now = Date.now(); if (now - (state.capBeatAt || 0) < 1000 && state.capBeatT === t) return; state.capBeatAt = now; state.capBeatT = t; try { localStorage.setItem('yagobi.ovcapup', JSON.stringify({ at: now, t: t })); } catch (e) { } }
   function capOnFm(m) { try { var hb = loadJson('yagobi.ovcapup', null), P = state.coPrev, ev = P && m && P.id === mcId(m) && P.log[0]; return !!(hb && ev && ev.text && Date.now() - (+hb.at || 0) < 4000 && hb.t === ev.text); } catch (e) { return false; } }
   window.__ovAlt = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('alt', !!on); if (isGoalW) gwAlt(!!on); };
@@ -20716,6 +20726,7 @@
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
+    try { ovPartSync(); } catch (e) { }   // ov-parts-v1
     if (!isGoalW && window.YG.mods && YG.mods.ovuni) YG.mods.ovuni.sync(hostMessage, ovCfg().op);   // ov-uni-v1
     if (isNoteW) return pnTick(d);
     if (isGoalW) return gwTick(d);
