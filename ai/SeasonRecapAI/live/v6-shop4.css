@@ -1,33 +1,29 @@
 /* 코인샵 4차 · shop-new-20: looks for 20 round-4 items (🖥️ 스코어보드 스타일 · ⏱ 타임라인 아이콘 · ⚽ GOAL 연출). Lazy: loaded by mod-fanchat sh4Css()
    only while one of these is worn (or the shop is open). Never styles a skin. Nothing loops at rest; the goal strip plays once when it appears. */
-
 /* ── ⚽ GOAL 연출 (goal) · shop previews of the 4 new looks (the strip look is goal-v6 below) ── */
 .sh-goal.ysk-goal-kop{background:repeating-linear-gradient(90deg,#7a1f2b 0 10px,#f5b400 10px 12px) 0 0/100% 50% no-repeat,repeating-linear-gradient(90deg,#f5b400 0 10px,#7a1f2b 10px 12px) 0 100%/100% 50% no-repeat}.sh-goal.ysk-goal-kop b{color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000}
 .sh-goal.ysk-goal-extra{background:#efe8d6;position:relative}.sh-goal.ysk-goal-extra b{color:#1f1a14;font-family:Georgia,serif}.sh-goal.ysk-goal-extra::after{content:'호외';position:absolute;right:8px;top:6px;font-size:11px;font-weight:900;color:#b91c1c;border:2px solid #b91c1c;border-radius:4px;padding:0 4px;transform:rotate(-9deg)}
 .sh-goal.ysk-goal-chalk{background:#1f2a24;box-shadow:inset 0 0 0 3px #5b4632}.sh-goal.ysk-goal-chalk b{font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400;color:#e8efe9;font-size:1.4em}
 .sh-goal.ysk-goal-tunnel{background:repeating-radial-gradient(ellipse at 50% 50%,#07070a 0 10px,rgba(245,180,0,.6) 10px 12px,#07070a 12px 22px)}.sh-goal.ysk-goal-tunnel b{color:#fff7e0;text-shadow:0 0 10px #f5b400}
-
 /* ── ⚽ GOAL 연출 (goal) · goal-v6: the 매치센터 goal strip (kop · extra · chalk · tunnel); the pop-up window takes a built shape via app.js GW_ST ── */
 body:is(.ysk-goal-kop,.ysk-goal-extra,.ysk-goal-chalk,.ysk-goal-tunnel) .sbh-gs .gs.gl:not(.bad){position:relative;isolation:isolate}
 body.ysk-goal-kop .sbh-gs .gs.gl:not(.bad){background:#121212!important;border-color:var(--acc,#7a1f2b)!important}body.ysk-goal-kop .sbh-gs .gs.gl:not(.bad) .min{background:var(--acc,#7a1f2b)!important;color:#fff!important}body.ysk-goal-kop .sbh-gs .gs.gl:not(.bad) .side{background:#f5b400!important}
 body.ysk-goal-kop .sbh-gs .gs.gl:not(.bad)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(90deg,var(--acc,#7a1f2b) 0 12px,#f5b400 12px 15px,var(--acc,#7a1f2b) 15px 27px) 0 0/100% 50% no-repeat,repeating-linear-gradient(90deg,#f5b400 0 12px,var(--acc,#7a1f2b) 12px 15px,#f5b400 15px 27px) 0 100%/100% 50% no-repeat;opacity:0;animation:s4Grows 1.1s ease-out 1 both}
 body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad){background:#efe8d6!important;border-color:#1f1a14!important}body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .min{background:#1f1a14!important;color:#efe8d6!important}body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .side{background:#b91c1c!important}
-body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad)::after{content:'호외';position:absolute;left:4px;bottom:3px;z-index:2;pointer-events:none;font-size:9px;background:#efe8d6;transform:rotate(-6deg);font-weight:900;color:#b91c1c;border:2px solid #b91c1c;border-radius:4px;padding:0 3px;line-height:1.35;animation:s4Gstamp .8s .1s ease-out 1 both}
+body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad)::after{content:'호외';position:absolute;left:6px;bottom:5px;z-index:2;pointer-events:none;font-size:11px;background:#efe8d6;transform:rotate(-6deg);font-weight:900;color:#b91c1c;border:1.5px solid #b91c1c;border-radius:4px;padding:0 3px;line-height:1.35;animation:s4Gstamp .8s .1s ease-out 1 both}
 body.ysk-goal-chalk .sbh-gs .gs.gl:not(.bad){background:#1f2a24!important;border-color:#5b4632!important}body.ysk-goal-chalk .sbh-gs .gs.gl:not(.bad) .min{background:#16201b!important;color:#e8efe9!important}body.ysk-goal-chalk .sbh-gs .gs.gl:not(.bad) .side{background:#e8efe9!important}
 body.ysk-goal-chalk .sbh-gs .gs.gl:not(.bad)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(232,239,233,.85),rgba(232,239,233,.85)) 12px calc(100% - 6px)/calc(100% - 24px) 3px no-repeat;animation:s4Gdraw 1.1s ease-out 1 both}
 body.ysk-goal-tunnel .sbh-gs .gs.gl:not(.bad){background:#07070a!important;border-color:#f5b400!important}body.ysk-goal-tunnel .sbh-gs .gs.gl:not(.bad) .min{background:#111!important;color:#f5b400!important}body.ysk-goal-tunnel .sbh-gs .gs.gl:not(.bad) .side{background:#f5b400!important}
 body.ysk-goal-tunnel .sbh-gs .gs.gl:not(.bad)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 14px,rgba(245,180,0,.55) 14px 17px,transparent 17px 34px);opacity:0;animation:s4Gzoom 1.1s ease-out 1 both}
 body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .tx,body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .l1,body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .l2,body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .l2 b{color:#1f1a14!important}body.ysk-goal-extra .sbh-gs .gs.gl:not(.bad) .l1 em{color:#b91c1c!important}
-
 body.ysk-goal-chalk .sbh-gs .gs.gl:not(.bad) .l1{font-family:"Nanum Pen Script","Gaegu",sans-serif;font-weight:400;font-size:1.25em}
 @keyframes s4Grows{0%{opacity:.9;clip-path:inset(100% 0 0 0)}50%{clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 0)}}
-@keyframes s4Gstamp{0%{opacity:0;transform:scale(2.2) rotate(-16deg)}40%{opacity:1;transform:scale(.95) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
+@keyframes s4Gstamp{0%{opacity:0;transform:scale(2.2) rotate(-16deg)}40%{opacity:1;transform:scale(.95) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-6deg)}}
 @keyframes s4Gdraw{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
 @keyframes s4Gzoom{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(2.4)}}
 html.yl-lite body:is(.ysk-goal-kop,.ysk-goal-tunnel) .sbh-gs .gs.gl::after{animation:none!important;opacity:0!important}html.yl-lite body:is(.ysk-goal-extra,.ysk-goal-chalk) .sbh-gs .gs.gl::after{animation:none!important;opacity:1!important}
 @media (prefers-reduced-motion:reduce){body:is(.ysk-goal-kop,.ysk-goal-tunnel) .sbh-gs .gs.gl::after{animation:none!important;opacity:0!important}body:is(.ysk-goal-extra,.ysk-goal-chalk) .sbh-gs .gs.gl::after{animation:none!important;opacity:1!important}}
 /* ── end goal-v6 ── */
-
 /* ── 🖥️ 스코어보드 스타일 (sbst) · the v6 big board (.sbh in #sbSlim) takes --skbg/--skac; each new one adds its own score box ── */
 body.ysk-sbst-flip .sbs{--skbg:linear-gradient(180deg,#1a1a1a,#0e0e0e);--skac:#f5f5f5}
 body.ysk-sbst-flip .sbh.sbbc .sbh-sc u{display:inline-block;min-width:.9em;padding:0 .12em;border-radius:6px;background:linear-gradient(#2b2b2b 0 49%,#0a0a0a 49% 51%,#232323 51%);color:#f5f5f5;box-shadow:0 2px 0 #000,inset 0 0 0 1px #3a3a3a;text-align:center}
@@ -43,7 +39,6 @@ body.ysk-sbst-tape .sbh.sbbc .sbh-sc{background:#e9e4d4;transform:rotate(-1.2deg
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc u{color:#121212;font-family:'Nanum Pen Script','Gaegu',sans-serif;font-weight:400}
 body.ysk-sbst-tape .sbh.sbbc .sbh-sc b{color:#555}
 body.ysk-sbst-tape .sbh.sbbc .sbh-clk{background:#e9e4d4;color:#121212}
-
 /* ── tl-v1: ⏱ 타임라인 아이콘 (cards keep yellow/red in every look; only their frame changes) — the picture icons (y-i.yic) in 경기 흐름 · 경기 타임라인 · event strip, and the full-time board timeline svg ── */
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > circle:nth-of-type(2) { fill: rgba(214,48,58,.14); stroke: #d6303a; stroke-width: 2.4px; stroke-dasharray: 3 1.4; r: 7.5px; }
 body.ysk-tl-stamp .sbh-tl .sbh-tlm > rect:nth-of-type(2) { stroke: #d6303a; stroke-width: 1.4px; rx: 0; transform-box: fill-box; transform-origin: center; transform: rotate(-12deg); }
