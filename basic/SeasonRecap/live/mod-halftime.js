@@ -288,8 +288,10 @@
   ];
   // Register the packs with the Y코인 shop (it ignores ids it already has).
   var packsAdded = false;
-  function packsToShop() { if (packsAdded || !Y.shop || !Y.shop.add) return; try { Y.shop.add('speech', PACKS.filter(function (p) { return p.price > 0; }).map(function (p) { return [p.id, p.name, p.price, p.icon]; })); packsAdded = true; } catch (e) { } }
-  function packOwned(id) { if (id === 'base') return true; try { return !Y.shop || !Y.shop.owns || !!Y.shop.owns('speech:' + id); } catch (e) { return true; } }
+  // shop-tidy-v2 (jacob 12-12): team talk is not sent to FM while that 실험 기능 is off, so a paid pack changed nothing in the game.
+  // Every pack is free now and no longer sold; buyers got their coins back (mod-fanchat RET_WAVES ret2).
+  function packsToShop() { packsAdded = true; }
+  function packOwned() { return true; }
   function packId() { var k = 'base'; try { k = localStorage.getItem('yagobi.ht.pack') || 'base'; } catch (e) { } return PACKS.some(function (p) { return p.id === k; }) && packOwned(k) ? k : 'base'; }
   function pack(id) { return PACKS.filter(function (p) { return p.id === id; })[0] || PACKS[0]; }
   var SIT_I = { lead: 0, draw: 1, behind: 2 };

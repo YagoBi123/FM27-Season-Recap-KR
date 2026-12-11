@@ -17,11 +17,11 @@
   var shop = X.shop, shWallet = X.wallet, potDue = Z.potDue, potCur = Z.potCur, CUR = X.CUR, shItem = X.item, shOwn = X.own, shCat = X.cat, shPrice = X.price, x3 = Z.x3, x3Tg = Z.tg, SH_UI = X.ui, SH_GRP = Z.grp, shHid = Z.hid, shWornHtml = Z.wornHtml, seaYY = Z.yy, SEA_ED = Z.SEA;
   function x3Rate() { var s = shop(), X = x3(), cur = potCur(); if (!X.inc[cur]) { X.inc[cur] = { e0: s.earned || 0 }; }
     var ks = Object.keys(X.inc).filter(function (k) { return k !== cur; }).sort(), p = ks[ks.length - 1], r = p ? (X.inc[cur].e0 - X.inc[p].e0) : 0;
-    var lo = 4000 * CUR.per, hi = 40000 * CUR.per; return r >= lo && r <= hi ? r : 13000 * CUR.per; }
+    var lo = 4000 * CUR.per, hi = 150000 * CUR.per; return r >= lo && r <= hi ? r : 30000 * CUR.per;   /* coin-bal-v1 */ }
   function x3Eta(raw) { var w = shWallet(), need = raw - w; if (need <= 0) return '지금 살 수 있어요'; if (need <= potDue()) return '이번 시즌이 끝나면 (항아리)'; var n = Math.max(0.1, (need - potDue()) / x3Rate()); return '이 속도면 약 ' + (Math.round(n * 10) / 10) + '시즌 뒤'; }
   function shMoney() { var s = shop(), w = shWallet(), jd = potDue(), tw = (s.ttW || {})[potCur()] || 0;
     return '<div class="sh-money"><span class="sh-m mw"><small>내 ' + CUR.name + '</small><b><i class="ycn"></i>' + wonN(w) + '</b></span>'
-      + '<span class="sh-m mj" title="경기 결과·예측이 쌓이는 항아리 · 시즌이 끝나면 들어와요"><small>🏺 시즌 항아리</small><b>' + (jd ? '약 ' + wonN(jd) : '아직 0') + '</b></span>'
+      + '<span class="sh-m mj" title="경기 수입의 25%가 쌓이는 보너스 항아리 · 시즌이 끝나면 들어와요"><small>🏺 시즌 항아리</small><b>' + (jd ? '약 ' + wonN(jd) : '아직 0') + '</b></span>'
       + '<span class="sh-m mb" title="YagoBet에서 이번 시즌 맞혀서 항아리에 넣은 코인"><small><b class="ybet">Yago<span>Bet</span></b> 이번 시즌</small><b>' + (tw ? '+' + wonN(tw) : '아직 0') + '</b></span></div>'; }
   function shGoal3() { var s = shop(), X = x3(), w = shWallet(), g = null;
     var pick = function (k) { var p = String(k || '').split('.'), it = shItem(p[0], p[1]); return it && !shOwn(p[0], p[1]) ? [p[0], it] : null; };

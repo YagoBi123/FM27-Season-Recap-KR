@@ -147,6 +147,7 @@
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
     if (/^s\d\d$/.test(id)) { try { var Z3 = Y.shop.__x3; if (!Z3 || +id.slice(1) !== Z3.yy()) return null; } catch (e) { return null; } }   // a past season's edition can't be bought again → no refund
     var P = (s.paid || {})[k], keys = [k], v;
+    if (P && !P[2] && !(+P[0] > 0)) return null;   // shop-tidy-v2b: a look given free (a folded look-alike) can't be sold back
     if (P && P[2]) { keys = Object.keys(s.paid).filter(function (x) { var q = s.paid[x]; return q && q[2] === P[2] && Math.abs(q[1] - P[1]) < 5000 && X.own(x.split('.')[0], x.split('.')[1]); }); v = keys.reduce(function (a, x) { return a + (s.paid[x][0] || 0); }, 0); }
     else v = P ? P[0] : it[2];
     return { v: Math.round(v / 2 / PER) * PER, keys: keys, set: P && P[2] ? P[2] : '' };
@@ -248,7 +249,7 @@
       if ((window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(g.comp) : /친선|friendl/i.test(String(g.comp || ''))) || seen[day]) { Q.done[k] = 0; ch = 1; return; }
       var E = X.econ(d, { comp: g.comp, live: false }), T = E && E.T || 0, res = g.res === 'W' ? 1.05 : g.res === 'L' ? 0.85 : 1, gl = 1 + 0.05 * Math.min(6, +g.gf || 0);
       var pay = Math.round(T * res * gl * QR_PCT / 1000) * 1000; Q.done[k] = pay; ch = 1; if (!(pay > 0)) return;
-      if (X.quiet) { X.potAdd(s, sea, pay); return; }   // yc-quiet-v1: into the season jar, quietly
+      if (X.quiet) { pay = Math.round(pay * (X.econK || 1) / 1000) * 1000; X.potAdd(s, sea, pay * 0.5); }   // coin-bal-v1: to the wallet like every match, 25% season bonus in the jar
       s.earned = (s.earned || 0) + pay; s.sea = s.sea || {}; s.sea[sea] = (s.sea[sea] || 0) + pay;
       s.log = s.log || []; s.log.unshift({ day: day, opp: g.opp, sc: (+g.gf || 0) + '-' + (+g.ga || 0), comp: '⚡ 즉결 · ' + String(g.comp || ''), don: 0, settle: pay, total: pay, qr: 1 }); if (s.log.length > 60) s.log.length = 60;
       var y = Math.round(pay / X.CUR.per).toLocaleString('ko-KR');
