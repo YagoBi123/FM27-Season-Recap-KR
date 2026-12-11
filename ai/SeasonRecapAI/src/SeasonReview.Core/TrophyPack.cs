@@ -275,7 +275,9 @@ namespace SeasonReview
                 }
             foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
                 foreach (var root in new[] { Path.Combine(location, "graphics"), Path.Combine(location, "faces"), Path.Combine(location, "skins") })
-                    foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
+                    // face-walk-v1 (GitHub #231): logo / kit / background / stadium / trophy packs are not walked into, so a
+                    // big kit or logo tree can no longer use up the folder budget before the face pack's own folders are reached.
+                    foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation, NotFaceArt))
                     {
                         foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 400_000_000))
                             if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
@@ -306,14 +308,32 @@ namespace SeasonReview
 
         private static bool LooksLikeFaceFolder(string path)
         {
-            foreach (var part in path.Replace('\\', '/').Split('/'))
-            {
-                var name = part.ToLowerInvariant();
-                if (name.Contains("face") || name.Contains("newgan") || name.Contains("portrait") || name.Contains("person") ||
-                    name.Contains("player") || name.Contains("얼굴") || name.Contains("선수")) return true;
-            }
-            return false;
+            var parts = path.Replace('\\', '/').Split('/');
+            // face-walk-v1: a folder under a logo / kit pack is never a face folder (club IDs could match person IDs)
+            if (parts.Any(part => IsOtherArtName(part) && !IsFaceName(part))) return false;
+            return parts.Any(IsFaceName);
         }
+
+        // face-walk-v1 (GitHub #231): Korean community packs name their face folders 건조 / gunzo / 컷아웃 / cutout / DF11 / 펨코.
+        private static readonly string[] FaceWords = { "face", "페이스", "newgan", "portrait", "person", "player", "얼굴", "선수",
+            "gunzo", "건조", "cutout", "컷아웃", "df11", "regen", "리젠", "펨코", "fmkorea" };
+        private static readonly string[] OtherArtWords = { "logo", "로고", "badge", "엠블럼", "background", "배경", "stadium", "경기장",
+            "troph", "트로피", "유니폼", "kitpack", "kit pack" };
+
+        private static bool IsFaceName(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            return FaceWords.Any(n.Contains);
+        }
+
+        private static bool IsOtherArtName(string name)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            return OtherArtWords.Any(n.Contains) || n == "kit" || n == "kits" || n.StartsWith("kits ") || n.StartsWith("kit ") || n.EndsWith(" kits");
+        }
+
+        /// <summary>face-walk-v1: a child folder not worth walking into while looking for faces.</summary>
+        private static bool NotFaceArt(string name) => IsOtherArtName(name) && !IsFaceName(name);
 
         private static List<(uint Id, string File)> FacesByFileName(string folder, HashSet<uint> wanted, CancellationToken cancellation)
         {
@@ -334,7 +354,7 @@ namespace SeasonReview
         }
 
         private static IEnumerable<(string Path, bool TrophyFolder)> Folders(string root, bool forceTrophies, bool skins,
-            CancellationToken cancellation)
+            CancellationToken cancellation, Func<string, bool> skipChild = null)
         {
             if (!Directory.Exists(root)) yield break;
             var queue = new Queue<(string Path, int Depth, bool TrophyFolder)>();
@@ -353,7 +373,8 @@ namespace SeasonReview
                     ? children.ThenByDescending(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase)
                     : children.ThenBy(c => Path.GetFileName(c), StringComparer.OrdinalIgnoreCase);
                 foreach (var child in children)
-                    queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
+                    if (skipChild == null || !skipChild(Path.GetFileName(child)))
+                        queue.Enqueue((child, folder.Depth + 1, folder.TrophyFolder || IsTrophyName(Path.GetFileName(child))));
             }
         }
 
