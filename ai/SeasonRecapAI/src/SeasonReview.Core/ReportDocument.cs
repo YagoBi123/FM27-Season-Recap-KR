@@ -10,6 +10,7 @@ namespace SeasonReview
     internal sealed class ReportDocument
     {
         public string Language, Title, Subtitle, Notice, Banner;
+        public string Seal;   // yic-v2: the cover's seal (master · peak · win · draw · loss), null for none
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
         /// <summary>motta-ui-v1: the wide-screen page list and the past-reviews menu.</summary>
         public string RailTitle, PastTitle;
