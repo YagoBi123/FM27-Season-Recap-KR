@@ -20,19 +20,16 @@ namespace SeasonReview.Tests
                 ("FormationNameNoWords", "3-2-5"), ("MentalityString", "균형"), ("Tempo", "4"), ("DefensiveLine", "2"),
                 ("TacticalEffectiveness.OverallEffectiveness.MaxValue", "78"), ("TacticalEffectiveness.TacticalUnderstanding.PressingTrap.OverallEffectiveness.MaxValue", "52"));
             tac.Lists[MyTactic.Men] = new List<GameRecord> { R(("TeamSelectionIndex", "0"), ("Person.Name", "Sam Walker"), ("IPRole", "노넌센스 키퍼"), ("Person.UniqueId", "1000")) };
-            var teamA = new GameRecord();
-            teamA.Lists[MyTactic.Holders[0]] = new List<GameRecord> { new GameRecord() };   // A (no context) answers nothing
-            var team = new GameRecord();                                                      // B: the team read with Boolean=true
-            team.Lists[MyTactic.Holders[1]] = new List<GameRecord> { tac };
+            var team = new GameRecord();                                                      // D: Boolean=true + team/human (PC v3)
+            team.Lists[MyTactic.Holders[0]] = new List<GameRecord> { tac };
             team.Lists[MyTactic.Oop] = new List<GameRecord> { R(("FormationName", "4-4-1-1")) };
             team.Lists[MyTactic.Slot + 1] = new List<GameRecord> { R(("PlayerFromTeamSelectionIndex.Name", "Brad Halliday"), ("IPRole", "윙백"), ("OOPRole", "풀백")) };
             var root = R(("CurrentGameDate", "2028-10-27"));
-            root.Lists[MyTactic.Teams[0]] = new List<GameRecord> { teamA };
-            root.Lists[MyTactic.Teams[1]] = new List<GameRecord> { team };
+            root.Lists[MyTactic.Teams[0]] = new List<GameRecord> { team };
 
             var j = JsonDocument.Parse(MyTactic.BuildJson(root, out var day)).RootElement;
             Assert.True(j.GetProperty("ok").GetBoolean());
-            Assert.Equal("TacB", j.GetProperty("via").GetString());
+            Assert.Equal("TacD", j.GetProperty("via").GetString());
             Assert.Equal("4-2-3-1 빠른 역습", j.GetProperty("name").GetString());
             Assert.Equal("3-2-5", j.GetProperty("ip").GetString());
             Assert.Equal("4-4-1-1", j.GetProperty("oop").GetString());
@@ -50,7 +47,7 @@ namespace SeasonReview.Tests
         {
             var root = new GameRecord();
             Assert.Contains("noteam", MyTactic.BuildJson(root, out _));
-            root.Lists[MyTactic.Ip] = new List<GameRecord> { new GameRecord() };
+            root.Lists[MyTactic.Teams[0]] = new List<GameRecord> { new GameRecord() };
             Assert.Contains("notactic", MyTactic.BuildJson(root, out _));
         }
 

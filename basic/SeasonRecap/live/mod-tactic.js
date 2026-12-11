@@ -2122,7 +2122,23 @@
     return ROLE_IX[n] || ROLE_IX[n.replace(/공격시$|inpossession$/, '')] || null;
   }
   // FM's position word → the lab's row/lane (GK, D L/C/R, WB, DM, M, AM, ST; "DMCL", "AM R", "D (C)" all read)
+  // PC v3 (12-12, Venezia 27.2.0): FM sends positions as bit masks (1 GK · 4 DR · 16 DC · 128 DMC · 1024 MC · 16384 STC …,
+  //   +0x100000 = the left one of a pair, +0x200000 = the right one), the same masks 매치센터 reads.
+  var FM_PBITS = [[1, 'GK'], [2, 'DC'], [4, 'DR'], [8, 'DL'], [16, 'DC'], [32, 'WBR'], [64, 'WBL'], [128, 'DMC'], [256, 'MR'], [512, 'ML'], [1024, 'MC'], [2048, 'AMR'], [4096, 'AML'], [8192, 'AMC'], [16384, 'STC']];
+  function fmPosBits(n) {
+    n = +n; if (!(n > 0)) return ''; var lo = n % 32768, code = '';
+    for (var i = 0; i < FM_PBITS.length; i++) if (lo & FM_PBITS[i][0]) { code = FM_PBITS[i][1]; break; }
+    if (!code) return ''; var side = n & 0x100000 ? 'L' : n & 0x200000 ? 'R' : '';
+    return side && /C$/.test(code) ? code + side : code;
+  }
+  // the role's words: FM's own text when it sends text, else the man's role name FM shows (TacticsRoleName, 'IP / OOP' when two)
+  function fmRoleTxt(m, k) {
+    var v = m && m[k]; if (v && !/^\d+$/.test(String(v))) return String(v);
+    var n = String((m && (m.roleName || m.roleDrop)) || ''); if (!n || /^\d+$/.test(n)) return '';
+    var ps = n.split(/\s*[\/|]\s*/); return k === 'ipRole' ? ps[0] : (ps[1] || ps[0]);
+  }
   function fmPos(p) {
+    if (/^\d+$/.test(String(p || ''))) p = fmPosBits(p);
     var s = String(p || '').toUpperCase().replace(/[^A-Z]/g, ''); if (!s) return null;
     var m = /^(GK|WB|DM|AM|ST|SC|D|M|F)(L|R|C|LC|RC|CL|CR)?$/.exec(s); if (!m) return null;
     var row = { GK: 'GK', D: 'D', WB: 'DM', DM: 'DM', M: 'M', AM: 'AM', ST: 'ST', SC: 'ST', F: 'ST' }[m[1]], l = m[2] || 'C';
@@ -2136,12 +2152,12 @@
     if (!j || !j.men || j.men.length < 7) return null;
     // FM's own spots first: one slot per man at the spot FM shows without the ball (the same place FM's tactic screen draws him)
     var ids = [], seen = {}, fx = [];
-    j.men.forEach(function (m) { var p = fmPos(m.oopPos) || fmPos(m.ipPos); if (!p) return; var id = p.row + '_' + p.lane; if (seen[id]) return; seen[id] = 1; ids.push(id); fx.push({ m: m, id: id, ip: roleKey(m.ipRole), oop: roleKey(m.oopRole) }); });
+    j.men.forEach(function (m) { var p = fmPos(m.oopPos) || fmPos(m.ipPos); if (!p) return; var id = p.row + '_' + p.lane; if (seen[id]) return; seen[id] = 1; ids.push(id); fx.push({ m: m, id: id, ip: roleKey(fmRoleTxt(m, 'ipRole')), oop: roleKey(fmRoleTxt(m, 'oopRole')) }); });
     if (fx.length >= 7 && seen.GK_C && fx.length === j.men.length) {
       var sh = (/\d(?:-\d){2,4}/.exec(String(j.oop || j.ip || '')) || [''])[0], fk = (sh || 'FM') + '·FM·' + ids.join(' ');
       FMF[fk] = ids.join(' ');
       var t1 = { form: fk, st: 'press', name: j.name || 'FM 전술', roles: {}, pin: {}, fmLab: {}, fmMiss: {}, fmXY: {}, fm: 1, fmShape: { o: j.oop || null, i: j.ip || null, b: sh || null }, mind: j.mentality || null, t: 0 }, def1 = styleRoles(fk, 'press');
-      fx.forEach(function (x) { var dd = def1[x.id] || {}; t1.roles[x.id] = { ip: x.ip || dd.ip, oop: x.oop || dd.oop }; t1.fmXY[x.id] = { i: fmPos(x.m.ipPos) || fmPos(x.m.oopPos), o: fmPos(x.m.oopPos) || fmPos(x.m.ipPos) }; t1.fmLab[x.id] = [x.m.ipRole || '', x.m.oopRole || '']; t1.fmMiss[x.id] = [!x.ip && !!x.m.ipRole, !x.oop && !!x.m.oopRole]; if (x.m.name) t1.pin[x.id] = x.m.name; });
+      fx.forEach(function (x) { var dd = def1[x.id] || {}; t1.roles[x.id] = { ip: x.ip || dd.ip, oop: x.oop || dd.oop }; t1.fmXY[x.id] = { i: fmPos(x.m.ipPos) || fmPos(x.m.oopPos), o: fmPos(x.m.oopPos) || fmPos(x.m.ipPos) }; t1.fmLab[x.id] = [fmRoleTxt(x.m, 'ipRole'), fmRoleTxt(x.m, 'oopRole')]; t1.fmMiss[x.id] = [!x.ip && !!t1.fmLab[x.id][0], !x.oop && !!t1.fmLab[x.id][1]]; if (x.m.name) t1.pin[x.id] = x.m.name; });
       return t1;
     }
     return fmToTpl(d, j);
@@ -2149,14 +2165,14 @@
   // the same tactic on the nearest of the lab's own shapes (what 바꿔 보기 keeps: the plan has to survive a reload)
   function fmToTpl(d, j) {
     if (!j || !j.men || j.men.length < 7) return null;
-    var form = shapeKey(j.oop) || shapeKey(j.ip) || '4-2-3-1', sl = slotsOf(form), men = j.men.map(function (m) { return { m: m, ip: roleKey(m.ipRole), oop: roleKey(m.oopRole), p: fmPos(m.oopPos) || fmPos(m.ipPos) }; });
+    var form = shapeKey(j.oop) || shapeKey(j.ip) || '4-2-3-1', sl = slotsOf(form), men = j.men.map(function (m) { return { m: m, ip: roleKey(fmRoleTxt(m, 'ipRole')), oop: roleKey(fmRoleTxt(m, 'oopRole')), p: fmPos(m.oopPos) || fmPos(m.ipPos) }; });
     var grp = function (x) { var k = x.oop || x.ip, r = k && Y.SC_ROLES[k]; return r ? r[1][0] : null; };
     var score = function (x, s) { var v = 0, g = grp(x); if (x.p) { if (x.p.row === s.row) v += 6; if (x.p.lane === s.lane) v += 4; else if (x.p.lane.charAt(0) === s.lane.charAt(0)) v += 2; } if (g && g === KIND[s.k][1]) v += 5; else if (g && KIND[s.k][2].indexOf(g) >= 0) v += 2; if (s.k === 'GK' && x.m.i === 0) v += 9; return v; };
     var used = {}, t = { form: form, st: 'press', name: j.name || 'FM 전술', roles: {}, pin: {}, fmLab: {}, fmMiss: {}, fmXY: {}, fm: 1, fmShape: { o: j.oop || null, i: j.ip || null }, mind: j.mentality || null, t: 0 };
     sl.map(function (s) { return s; }).sort(function (a, b) { return (a.k === 'GK' ? -1 : 0) - (b.k === 'GK' ? -1 : 0); }).forEach(function (s) {
       var best = null, bv = -1; men.forEach(function (x, i) { if (used[i]) return; var v = score(x, s); if (v > bv) { bv = v; best = i; } }); if (best == null) return; used[best] = 1;
       var x = men[best], def = styleRoles(form, 'press')[s.id] || {};
-      t.roles[s.id] = { ip: x.ip || def.ip, oop: x.oop || def.oop }; t.fmXY[s.id] = { i: fmPos(x.m.ipPos), o: fmPos(x.m.oopPos) }; t.fmLab[s.id] = [x.m.ipRole || '', x.m.oopRole || '']; t.fmMiss[s.id] = [!x.ip && !!x.m.ipRole, !x.oop && !!x.m.oopRole];
+      t.roles[s.id] = { ip: x.ip || def.ip, oop: x.oop || def.oop }; t.fmXY[s.id] = { i: fmPos(x.m.ipPos), o: fmPos(x.m.oopPos) }; t.fmLab[s.id] = [fmRoleTxt(x.m, 'ipRole'), fmRoleTxt(x.m, 'oopRole')]; t.fmMiss[s.id] = [!x.ip && !!t.fmLab[s.id][0], !x.oop && !!t.fmLab[s.id][1]];
       if (x.m.name) t.pin[s.id] = x.m.name;
     });
     var dflt = styleRoles(form, 'press'); sl.forEach(function (s) { if (!t.roles[s.id]) t.roles[s.id] = { ip: (dflt[s.id] || {}).ip || 'n_cm', oop: (dflt[s.id] || {}).oop || 'n_cm' }; });   // Fable 12-12: fewer men than slots → the rest keep the shape's default roles
@@ -2168,7 +2184,7 @@
     LineOfEngagement: ['oop', '압박 기준선'], DefensiveLine: ['oop', '수비 라인'], DefensiveLineBehaviour: ['oop', '수비 라인 운영'], PressingTrigger: ['oop', '압박 강도'], PressingTrap: ['oop', '압박 트랩'], Tackling: ['oop', '태클'], CrossEngagement: ['oop', '크로스 막기'], PreventGKShort: ['oop', '골키퍼 짧은 배급 막기'], TimeWasting: ['oop', '시간 끌기'] };
   // FM sends each instruction as a number; the words per number come from the PC check (FM_TI_VAL). Until then: '단계 N'.
   var FM_TI_VAL = {};
-  function fmTiVal(k, v) { var L = FM_TI_VAL[k]; if (L && L[v] != null) return L[v]; if (/^\d+$/.test(String(v))) return '단계 ' + v; return String(v); }
+  function fmTiVal(k, v) { var L = FM_TI_VAL[k]; if (L && L[v] != null) return L[v]; if (/^\d+$/.test(String(v))) return +v <= 20 ? '단계 ' + v : null; return String(v); }   // PC v3: FM sends each choice as a 4-letter option id (Tempo 1345339954 = 'P0B2'), not a step → null until FM_TI_VAL knows it
   var FAM_KO = [['InPossessionShape', '공 소유 시 형태'], ['OutOfPossessionShape', '공 비소유 시 형태'], ['LineOfEngagement', '압박 기준선'], ['PressingTrap', '압박 트랩'], ['BuildUpStrategy', '빌드업'], ['ChanceCreation', '찬스 만들기'], ['PassingStyle', '패스 스타일'], ['PressingIntensity', '압박 강도']];
   function pgNav(pg) {
     return '<div class="tl-pgn" role="tablist">' + PG.map(function (p) { return '<button type="button" role="tab" data-tlpg="' + p[0] + '" class="' + (p[0] === pg ? 'on' : '') + '">' + p[1] + '</button>'; }).join('')
@@ -2194,13 +2210,13 @@
     var head = '<div class="card tm-head"><div class="tm-ttl">' + src + '<h2>' + (j ? esc(j.name || 'FM 전술') : '<span class="tm-plan">야고비 계획</span>' + esc(tt.name)) + '</h2><p class="tm-facts">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</p></div>' + slotRow + famBox + '</div>';
     // right column: team instructions in FM's order and words, then three lines from the 비서
     var tiBox;
-    if (j && j.ti && Object.keys(j.ti).length) {
+    if (j && j.ti && Object.keys(j.ti).some(function (k) { return FM_TI_KO[k] && fmTiVal(k, j.ti[k]) != null; })) {
       var G = [['ip', '공 있을 때'], ['tr', '전환'], ['oop', '공 없을 때']];
       var numOnly = Object.keys(j.ti).some(function (k) { return /^단계/.test(fmTiVal(k, j.ti[k])); });
-      tiBox = '<div class="card tm-ti"><h3>팀 지침<small>FM과 같은 순서' + (numOnly ? '' : ' · FM 값') + '</small></h3>' + (numOnly ? '<p class="tm-fine">단계 = FM 지침 막대에서 몇 번째 칸인지예요 (1 = 가장 낮음·짧음). FM 말로 바꾸는 중이에요.</p>' : '') + G.map(function (g) { var rows = Object.keys(FM_TI_KO).filter(function (k) { return FM_TI_KO[k][0] === g[0] && j.ti[k] != null; }); return rows.length ? '<h4>' + g[1] + '</h4><div class="tm-tig">' + rows.map(function (k) { return '<div><span>' + FM_TI_KO[k][1] + '</span><b>' + esc(fmTiVal(k, j.ti[k])) + '</b></div>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
+      tiBox = '<div class="card tm-ti"><h3>팀 지침<small>FM과 같은 순서' + (numOnly ? '' : ' · FM 값') + '</small></h3>' + (numOnly ? '<p class="tm-fine">단계 = FM 지침 막대에서 몇 번째 칸인지예요 (1 = 가장 낮음·짧음). FM 말로 바꾸는 중이에요.</p>' : '') + G.map(function (g) { var rows = Object.keys(FM_TI_KO).filter(function (k) { return FM_TI_KO[k][0] === g[0] && j.ti[k] != null && fmTiVal(k, j.ti[k]) != null; }); return rows.length ? '<h4>' + g[1] + '</h4><div class="tm-tig">' + rows.map(function (k) { return '<div><span>' + FM_TI_KO[k][1] + '</span><b>' + esc(fmTiVal(k, j.ti[k])) + '</b></div>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
     } else {
       var G2 = [['ip', '공 있을 때'], ['tr', '전환'], ['oop', '공 없을 때']];
-      tiBox = '<div class="card tm-ti"><h3>팀 지침<small>' + (j ? 'FM 지침을 아직 못 읽었어요 · 야고비 계획' : '야고비 계획') + '</small></h3>' + G2.map(function (g) { return (tit[g[0]] || []).length ? '<h4>' + g[1] + '</h4><div class="tm-tig">' + tit[g[0]].map(function (x) { return '<div' + (x[3] ? ' class="sug" title="' + esc(x[3]) + '"' : '') + '><span>' + esc(fmTiName(x[0], String(x[1] || ''))) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
+      tiBox = '<div class="card tm-ti"><h3>팀 지침<small>' + (j ? '야고비 계획' : '야고비 계획') + '</small></h3>' + (j ? '<p class="tm-fine">FM 팀 지침은 아직 FM 말로 못 읽어요 (FM이 칸마다 암호 같은 번호로 보내요). 그동안 야고비 계획의 지침을 보여 줘요.</p>' : '') + G2.map(function (g) { return (tit[g[0]] || []).length ? '<h4>' + g[1] + '</h4><div class="tm-tig">' + tit[g[0]].map(function (x) { return '<div' + (x[3] ? ' class="sug" title="' + esc(x[3]) + '"' : '') + '><span>' + esc(fmTiName(x[0], String(x[1] || ''))) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' : ''; }).join('') + '</div>';
     }
     var Ct = C; if (tf) { try { Ct = checks(d, tf, Et); } catch (e) { Ct = []; } }
     var good = Et.rows.filter(function (r) { return r.cur && r.cur.x.f >= 63; }).sort(function (a, b) { return b.cur.x.f - a.cur.x.f; }).slice(0, 2);

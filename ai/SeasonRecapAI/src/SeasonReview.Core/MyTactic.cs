@@ -17,8 +17,9 @@ namespace SeasonReview
         // PC 12-12 (Venezia, 27.2.0): with the context on the tactic's own item the list came back empty all three ways → the
         // context belongs to the TEAM's scope (where "Tactic" is resolved). v2 reads the team four ways, the first that answers wins:
         // A = no context, B = Boolean true, C = Boolean false, D = Boolean true + team/human (like the squad read).
-        public static readonly string[] Holders = { "TacA", "TacB", "TacC", "TacD" };
-        public static readonly string[] Teams = { "TacIp", "TacIpB", "TacIpC", "TacIpD" };
+        // PC v3 (12-12, Venezia 27.2.0): only D answered (A/B/C = 0 items) → v4 reads D alone.
+        public static readonly string[] Holders = { "TacD" };
+        public static readonly string[] Teams = { "TacIpD" };
         public const string Ip = "TacIp", Oop = "TacOop", Men = "TacMen", Slot = "TacSlot";
         public const int Slots = 11;
 
@@ -62,10 +63,13 @@ namespace SeasonReview
             }
         }
 
+        // v4: positions and roles come as FM's bit masks (PC v3) → also each man's role NAME (Person.TacticsRoleName, ctx team),
+        // so the tactic and its men carry the team context down (OwnerTeamContext).
         private static Spec Tactic(object possession) =>
-            new Spec().Context("human", Spec.Human).Context("InPossession", possession)
+            new Spec { OwnerTeamContext = true }.Context("human", Spec.Human).Context("InPossession", possession)
                 .Value(Head).Value(Instructions).Value(FamiliarityPaths().ToArray())
-                .List("TacticalPositionsCombined", new Spec().Value("IPPosition", "IPRole", "OOPPosition", "OOPRole", "Person.Name", "Person.UniqueId",
+                .List("TacticalPositionsCombined", new Spec { OwnerTeamContext = true }.Value("IPPosition", "IPRole", "OOPPosition", "OOPRole", "Person.Name", "Person.UniqueId",
+                    "Person.TacticsRoleName", "Player.TacticsRoleName",
                     "PlayerIndex", "TeamSelectionIndex", "IsGoalkeeper", "Position", "TacticalPositionShiftHorizontal", "TacticalPositionShiftVertical"), Slots, Men);
 
         /// <summary>The read: the manager first (for FM's 'human' context), then the team's tactic three ways, the shape out of
@@ -76,16 +80,13 @@ namespace SeasonReview
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = Human, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
             for (int v = 0; v < Teams.Length; v++)
             {
-                var team = new Spec();
-                if (v == 1 || v == 3) team.Context("Boolean", true);
-                if (v == 2) team.Context("Boolean", false);
-                if (v == 3) team.Context("team", Spec.Self).Context("human", Spec.Human);
+                var team = new Spec().Context("Boolean", true).Context("team", Spec.Self).Context("human", Spec.Human);
                 team.List("Tactic", Tactic(true), 1, Holders[v])
                     .List("Tactic", new Spec().Context("InPossession", false).Value("FormationName", "FormationNameNoWords", "Formation"), 1, Oop);
                 for (int i = 0; i < Slots; i++)
-                    team.List("Tactic", new Spec().Context("TeamSelectionIndex", i).Context("InPossession", true)
+                    team.List("Tactic", new Spec { OwnerTeamContext = true }.Context("TeamSelectionIndex", i).Context("InPossession", true)
                         .Value("IPRole", "OOPRole", "IPPosition", "OOPPosition", "PositionRole", "PlayerFromTeamSelectionIndex.Name",
-                            "PlayerFromTeamSelectionIndex.UniqueId", "IsPlayerOnPitch"), 1, Slot + i);
+                            "PlayerFromTeamSelectionIndex.UniqueId", "PlayerFromTeamSelectionIndex.TacticsRoleName", "CurrentRoleDropdown", "IsPlayerOnPitch"), 1, Slot + i);
                 spec.Object(SeasonSpec.Team, team, Teams[v]);
             }
             spec.Value("CurrentGameDate", SeasonSpec.Club + ".MainTeamTactic");
@@ -147,7 +148,7 @@ namespace SeasonReview
             public Fam fam;
             public Dictionary<string, string> raw;   // first build only: the PC check reads it
         }
-        internal sealed class Man { public int i; public string name, ipPos, ipRole, oopPos, oopRole; public long? id; }
+        internal sealed class Man { public int i; public string name, ipPos, ipRole, oopPos, oopRole, roleName, roleDrop; public long? id; }
         internal sealed class Fam { public int? overall, understanding, buyIn; public Dictionary<string, int> areas = new(); }
 
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -196,6 +197,8 @@ namespace SeasonReview
                         oopPos = (a != null ? T(a, "OOPPosition") : null) ?? (b != null ? T(b, "OOPPosition") : null),
                         oopRole = (a != null ? T(a, "OOPRole") : null) ?? (b != null ? T(b, "OOPRole") : null),
                         id = Long(a, "Person.UniqueId") ?? Long(b, "PlayerFromTeamSelectionIndex.UniqueId"),
+                        roleName = (a != null ? T(a, "Person.TacticsRoleName") ?? T(a, "Player.TacticsRoleName") : null) ?? (b != null ? T(b, "PlayerFromTeamSelectionIndex.TacticsRoleName") : null),
+                        roleDrop = b != null ? T(b, "CurrentRoleDropdown") : null,
                     };
                     if (m.name != null || m.ipRole != null || m.ipPos != null) r.men.Add(m);
                 }

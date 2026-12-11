@@ -4,6 +4,7 @@
 const { chromium } = require('playwright'); const cp=require('child_process'),fs=require('fs'),path=require('path'),os=require('os');
 const LIVE=path.resolve(process.argv[2]||'basic/SeasonRecap/live'), PORT=+(process.argv[3]||27463), ROOT=path.resolve(__dirname,'../../..'), RUN=fs.mkdtempSync(path.join(os.tmpdir(),'fx-'));
 const FIX=JSON.parse(cp.execFileSync('python3',['-c',"import sys,json,importlib.util;sys.argv=['x'];s=importlib.util.spec_from_file_location('f','dev/checks/formations.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m);print(json.dumps({k:{'form':f,'pos':[x.get('pos') or x.get('position') for x in lu],'names':[x.get('name') for x in lu]} for k,(f,lu) in m.FIX.items()}))"],{cwd:ROOT}).toString()); // Fable 12-12: odd payloads too — two men on one spot (→ nearest lab shape), positions FM words can't be parsed from, no GK
+FIX.bitsV3={form:'4-2-2-2',pos:['1','4','2097168','1048592','8','256','2097280','1048704','512','2113536','1064960'],names:[]};   // PC v3 Venezia: FM's bit masks (4-2-2-2 DM out of possession)
 FIX.dupSpot={form:'4-4-2',pos:['GK','DR','DCR','DCL','DL','MR','MCR','MCR','ML','STCR'],names:[]};
 FIX.junkPos={form:'5-2-1-2',pos:['골키퍼','?','3','x','','DC','MC','MC','AMC','STC','STC'],names:[]};
 FIX.noGK={form:'4-4-2',pos:['DR','DCR','DCL','DL','MR','MCR','MCL','ML','STCR','STCL','AMC'],names:[]};
