@@ -68,13 +68,14 @@ namespace SeasonReview
             section.Add(new Subheading { Text = _s.Get("lab.opp.title"), Key = "lab.opp.title" });
             section.Add(new Note { Text = _s.Format("lab.opp.note", ("size", N(size)), ("third", N(third))) });
             section.Add(table);
-            var seen = ppgs.Where(x => x.Played >= 3).ToList();
-            if (seen.Count >= 2)
+            var seen = ppgs.Where(x => x.Played >= 4).OrderByDescending(x => x.Ppg).ToList();
+            if (seen.Count >= 2 && seen[0].Ppg - seen[^1].Ppg >= 0.3)
             {
-                var best = seen.OrderByDescending(x => x.Ppg).First();
-                var worst = seen.OrderBy(x => x.Ppg).First();
-                if (best.Ppg - worst.Ppg >= 0.5)
-                    section.Add(new Bullets { Items = { _s.Format("lab.opp.read", ("best", _s.Get(best.Key)), ("worst", _s.Get(worst.Key))) } });
+                bool bestAlone = seen[0].Ppg - seen[1].Ppg >= 0.1, worstAlone = seen[^2].Ppg - seen[^1].Ppg >= 0.1;
+                string read = bestAlone && worstAlone ? _s.Format("lab.opp.read", ("best", _s.Get(seen[0].Key)), ("worst", _s.Get(seen[^1].Key)))
+                    : bestAlone ? _s.Format("lab.opp.read.best", ("best", _s.Get(seen[0].Key)))
+                    : worstAlone ? _s.Format("lab.opp.read.worst", ("worst", _s.Get(seen[^1].Key))) : null;
+                if (read != null) section.Add(new Bullets { Items = { read } });
             }
         }
 
@@ -117,7 +118,7 @@ namespace SeasonReview
             var counts = new int[cap + 1, cap + 1];
             foreach (var m in games) counts[Math.Min(cap, m.GoalsFor), Math.Min(cap, m.GoalsAgainst)]++;
             string Label(int g) => g == cap ? N(cap) + "+" : N(g);
-            var headers = new[] { _s.Get("lab.score.corner") }.Concat(Enumerable.Range(0, cap + 1).Select(Label)).ToArray();
+            var headers = new[] { _s.Get("lab.score.corner") }.Concat(Enumerable.Range(0, cap + 1).Select(g => _s.Format("lab.score.against", ("goals", Label(g))))).ToArray();
             var table = new Table { Headers = headers, Numeric = new[] { false }.Concat(Enumerable.Repeat(true, cap + 1)).ToArray() };
             int lastRow = 0;
             for (int f = 0; f <= cap; f++)
@@ -135,6 +136,7 @@ namespace SeasonReview
                 table.Rows.Add(row);
             }
             section.Add(new Subheading { Text = _s.Get("lab.score.title"), Key = "lab.score.title" });
+            section.Add(new Note { Text = _s.Get("lab.score.how") });
             section.Add(table);
             var common = games.GroupBy(m => (m.GoalsFor, m.GoalsAgainst)).OrderByDescending(g => g.Count()).First();
             if (common.Count() >= 3)
@@ -269,6 +271,8 @@ namespace SeasonReview
             int size = _d.Standings.Count;
             if (size < 6) return;
             var left = _d.Upcoming.Where(m => m.League && !m.Friendly && !m.PlayOff)
+                .Where(m => m.Date != null).OrderBy(m => m.Date)
+                .Take(_d.LeagueFixturesRemaining > 0 ? _d.LeagueFixturesRemaining : int.MaxValue)   // never more than the games left
                 .Select(m => (Match: m, Place: TablePlace(m.Opponent))).Where(x => x.Place != null).ToList();
             if (left.Count < 3) return;
             int third = (int)Math.Ceiling(size / 3.0);

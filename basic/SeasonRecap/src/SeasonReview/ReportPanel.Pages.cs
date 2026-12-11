@@ -416,6 +416,13 @@ namespace SeasonReview
             Try(() => { art.style.width = new StyleLength(Length.Percent(100f)); art.style.height = new StyleLength(Length.Percent(100f)); });
             Try(() => { if (art is Image img) img.tintColor = new Color(1f, 1f, 1f, 0.38f); });
             band.Add(art);
+            // Fable R-6: a flat veil of the card colour under the title (UI Toolkit has no gradient), so busy pictures stay quiet
+            var veil = new VisualElement();
+            if (Try(() => Anchor(veil, 0f)))
+            {
+                veil.style.backgroundColor = new StyleColor(new Color(TitleBg.r, TitleBg.g, TitleBg.b, 0.35f));
+                band.Add(veil);
+            }
             band.Add(title);
             return band;
         }
