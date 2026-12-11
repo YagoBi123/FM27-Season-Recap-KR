@@ -591,6 +591,9 @@
       if (!H) try { checkChallenge(d); } catch (e) { }
       if (!H) try { checkRewind(d); } catch (e) { }
       if (!H) try { v52Tick(d); } catch (e) { }
+      // hold-menu-v1 (jacob 12-11: 야고비 opened in the OLD menu while '기록 잠시 멈춤' was on): v52Tick is a saving step, so it waits during a hold —
+      // but it is also what loads mod-rooms (the 6 menu). The menu is display only: it loads in a hold too.
+      if (H && d && d.club && !isMini && !/[?&]overlay=1/.test(location.search)) try { loadMod('rooms', function () { var m = window.YG.mods.rooms; if (m && m.tick && state.data) m.tick(state.data); }); } catch (e) { }
       if (!H) try { checkYagobiAch(d, !wprev); } catch (e) { }
       if (!H) try { recordDiary(wprev, d); } catch (e) { }
       if (!H) try { checkNewTrophies(d, !wprev); } catch (e) { }
@@ -24956,7 +24959,6 @@
   // v5.17: screens that live in their own files (mod-*.js), loaded the first time they are needed.
   // They get the shared helpers through window.YG and give back their screens through YG.mods.
   var MODS = {}, MOD_WAIT = {};
-  var MOD_FAILN = {};
   function loadMod(name, done) {
     if (MODS[name] === true) { if (done) done(); return true; }
     (MOD_WAIT[name] = MOD_WAIT[name] || []).push(done || function () { });
@@ -24964,9 +24966,7 @@
     MODS[name] = 'loading';
     var sc = document.createElement('script'); sc.src = '/mod-' + name + '.js?b=' + encodeURIComponent(BUILD_TAG);
     sc.onload = function () { MODS[name] = true; var w = MOD_WAIT[name] || []; MOD_WAIT[name] = []; w.forEach(function (f) { try { f(); } catch (e) { modDiag('mod ' + name, e); } }); };
-    // mod-retry-v1 (jacob 12-11: 야고비 came up in the old menu after FM was closed/reopened — mod-rooms failed to load once and never again):
-    // a failed module is asked for again a few times (4 s, 8 s, … up to 5 tries); waiting callbacks are kept and run once it loads
-    sc.onerror = function () { MODS[name] = 'failed'; modDiag('mod ' + name, 'load failed'); try { sc.remove(); } catch (e) { } var n = (MOD_FAILN[name] = (MOD_FAILN[name] || 0) + 1); if (n <= 5) setTimeout(function () { if (MODS[name] !== 'failed') return; delete MODS[name]; var w = MOD_WAIT[name] || []; MOD_WAIT[name] = []; loadMod(name, function () { w.forEach(function (f) { try { f(); } catch (e) { modDiag('mod ' + name, e); } }); }); }, 4000 * n); };
+    sc.onerror = function () { MODS[name] = 'failed'; modDiag('mod ' + name, 'load failed'); };
     document.head.appendChild(sc);
     return false;
   }
