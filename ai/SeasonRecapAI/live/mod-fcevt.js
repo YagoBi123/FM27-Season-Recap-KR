@@ -33,6 +33,8 @@
     trollRe: ['넌 0원 응원 중이고?', 'ㅋㅋㅋ 팩트 맞음', '부러우면 쏴라', '마음 응원도 0원임', '질투 ㅋㅋㅋ', '조용히 해라 ㅋㅋ', '너나 응원해 ㅋㅋ', '배 아프냐 ㅋㅋ', '분탕 컷 해주세요', '말은 공짜지 ㅋㅋ'],
     promCall: ['약속 기억하시죠 ㅋㅋ', '이겼습니다 한 번 더!', '쏘신다고 했죠?', '박제해둔 거 있음 ㅋㅋ', '약속 이행 기다림', '이겼다 약속!!'],
     promPay: ['약속 지킵니다 승리 축하!!', '이겼으니 한 번 더!', '말했으면 쏜다 ㅋㅋ', '승리 기념 한 번 더', '약속대로 쏩니다!!', '오늘 최고였다 한 번 더'],
+    relSet: ['오늘 이기면 한 번 더 쏜다', '오늘 이기면 또 쏩니다 ㅋㅋ', '오늘 이기면 두 번 쏜다 약속', '오늘 이기면 한 번 더 간다!!', '오늘 이기면 바로 또 쏨', '오늘 이기면 지갑 또 연다'],
+    btAsk: ['감독님 오늘 예측 거시죠? 내기 준비 됨', '감독님 픽 나오면 바로 편 가릅니다', '오늘 감독님 예측 맞히나 내기 ㄱ?', '감독님 예측 기다리는 중 ㅋㅋ', '감독님 오늘 픽 뭐예요 내기 걸게'],
     plLead: ['1위의 예측 {sc} ㅋㅋ', '리그 1위 예측은 {sc}', '나 {sc} 간다 따라와', '1위가 말한다 {sc}', '오늘도 {sc} 적중 간다', '{sc} 찍었다 ㅋㅋ', '1위 지킨다 {sc}', '감독님 {sc} 따라 하세요'],
     plReply: ['감독님이 뒤집는다', '1위 오늘 내려온다', '오늘은 감독님 차례', '그 예측 빗나간다', '1위 자리 위험함', '감독님 따라잡자', '오만하다 ㅋㅋ', '오늘 순위 바뀐다'],
     plUp: ['1위 뺏겼네요 ㅋㅋㅋ', '순위 바뀌었다 ㅋㅋ', '감독님 올라간다', '예측 리그 판도 변화', '이제 감독님이 위', '역전이다 ㅋㅋ'],
@@ -54,13 +56,22 @@
     var sq = ((d && d.squad) || []).filter(function (p) { return p && on[p.name] && (p.goals || 0) > 0; }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); }).slice(0, 3);
     var p = sq.length ? sq[Math.floor(Math.random() * sq.length)] : null; return p ? A.last(p.name) : '';
   }
+  // 🎙 팬 이벤트 정하기 (coin shop r3 one-use, 6.0.9): YG.fcHas('evt') names the kind the manager bought for this match; that one starts
+  // for sure (no dice), and YG.fcUse('evt') spends it only once it really started — a kind that can't open today waits for the next match
+  var EVN = { plg: '골 공약', side: '예측 편 가르기', relay: '후원 릴레이', bt: '감독 예측 내기' };
+  function fx() { try { return Y.fcHas ? String(Y.fcHas('evt') || '') : ''; } catch (e) { return ''; } }
+  function fxUse(A, k) { try { if (Y.fcUse && Y.fcUse('evt') === k) A.sys('🎙 감독님이 고른 팬 이벤트 · ' + EVN[k], 4000); } catch (e) { } }
   var RUN = {
     kick: function (A, s, d) {
-      var e = E(A); if (!e || e.k) return; e.k = 1;
-      var p = scorer(A, s, d), w = p && A.don0() && A.chance(0.6) ? A.pick('jjin') : null;
-      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); }
-      if (A.poll() && A.chance(0.6)) { var b = A.pick(A.chance(0.5) ? 'doom' : 'troll') || A.pick('old'), a = b ? A.pick('jjin', b.nick) : null;
-        if (a && b && a.nick !== b.nick) { e.sd = { a: a.nick, b: b.nick, n: 0, m: 0 }; A.say(b, line('sideB', { o: A.os() }), 14500); A.say(a, line('sideA', { o: A.os() }), 18000, b.nick); } }
+      var e = E(A); if (!e || e.k) return; e.k = 1; var F = fx(); e.fx = F;
+      var p = scorer(A, s, d), w = p && A.don0() && (F === 'plg' || A.chance(0.6)) ? A.pick('jjin') : null;
+      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
+      if (F === 'relay' && A.don0()) { var rw = A.pick('jjin'); if (rw) { e.rlF = 1; A.don(rw, line('relSet'), 11000, true); fxUse(A, F); } }
+      if (F === 'bt' && A.pred()) { e.btF = 1; var ba = A.pick('crowd'); if (ba) A.say(ba, line('btAsk'), 12500); }
+      if (F && F !== 'side' && !(F === 'plg' ? e.plg : F === 'relay' ? e.rlF : F === 'bt' ? e.btF : 1)) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);   // Fable: say it, don't wait silently
+      if (A.poll() && (F === 'side' || A.chance(0.6))) { var b = A.pick(A.chance(0.5) ? 'doom' : 'troll') || A.pick('old'), a = b ? A.pick('jjin', b.nick) : null;
+        if (a && b && a.nick !== b.nick) { e.sd = { a: a.nick, b: b.nick, n: 0, m: 0 }; A.say(b, line('sideB', { o: A.os() }), 14500); A.say(a, line('sideA', { o: A.os() }), 18000, b.nick); if (F === 'side') fxUse(A, F); } }
+      if (F === 'side' && !e.sd) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);
       var lg = A.league(); if (lg && lg.L.n > 0) { var rk = lg.rank, me = rk.filter(function (x) { return x.me; })[0], top = rk[0], sec = rk[1];
         A.sys('🏆 예측 리그 · 감독님 ' + me.rank + '위' + (top.me ? (sec ? ' (2위와 ' + (top.p - sec.p) + '점 차)' : '') : ' (1위 ' + top.n + '와 ' + (top.p - me.p) + '점 차)'), 22000);
         var ld = top.me ? null : A.byNick(top.n), g = ld && lg.L.cur && lg.L.cur.g[top.n];
@@ -78,6 +89,7 @@
     },
     end: function (A, s, k) {
       var e = E(A); if (!e || e.end) return; e.end = 1;
+      if (e.btF && !e.bt) A.sys('🎙 감독 예측 내기는 오늘 못 열었어요 · 다음 경기로 넘겨요', 3000);
       if (e.plg && !e.plg.done) { var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
       if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a);
         if (k === 'ftL') { if (W) A.say(W, line('sideLossB'), 12500); if (L) A.say(L, line('sideLossA'), 15500); }   /* a loss: nobody gloats */
@@ -85,15 +97,15 @@
       if (e.prom && k === 'ftW') { var pc = A.pick('crowd', e.prom), pw = A.byNick(e.prom); if (pc && pw) { A.say(pc, line('promCall'), 18500, e.prom); A.don(pw, line('promPay'), 22000, true); } }
     },
     bet: function (A) {
-      var e = E(A); if (!e || e.bt || !A.chance(0.75)) return; var y = A.pick('jjin'), n = y ? A.pick('troll') || A.pick('crowd', y.nick) : null;
-      if (y && n && y.nick !== n.nick) { e.bt = { y: y.nick, n: n.nick }; A.say(y, line('betY'), 5000); A.say(n, line('betN'), 7500, y.nick); }
+      var e = E(A); if (!e || e.bt || !(e.btF || A.chance(0.75))) return; var y = A.pick('jjin'), n = y ? A.pick('troll') || A.pick('crowd', y.nick) : null;
+      if (y && n && y.nick !== n.nick) { e.bt = { y: y.nick, n: n.nick }; A.say(y, line('betY'), 5000); A.say(n, line('betN'), 7500, y.nick); if (e.btF) fxUse(A, 'bt'); }
     },
     betDone: function (A, hit) {
       var e = E(A); if (!e || !e.bt || e.btd) return; e.btd = 1; var W = A.byNick(hit ? e.bt.y : e.bt.n), L = A.byNick(hit ? e.bt.n : e.bt.y);
       if (W && L) { A.say(W, line('betWin'), 8000, L.nick); A.say(L, line('betLose'), 11000); }
     },
     bigDon: function (A, j) {
-      var e = E(A); if (!e || (e.td || 0) >= 2 || !A.chance(0.55)) return; var t = A.pick('troll'); if (!t || (j.who && t.nick === j.who.nick)) return; e.td = (e.td || 0) + 1;
+      var e = E(A); if (!e || (e.td || 0) >= 2 || !(e.rlF && !e.td || A.chance(0.55))) return; var t = A.pick('troll'); if (!t || (j.who && t.nick === j.who.nick)) return; e.td = (e.td || 0) + 1;
       A.say(t, line('trollDon'), 4500); var r1 = A.pick('jjin', t.nick); if (r1) A.say(r1, line('trollRe'), 6500, t.nick); var r2 = A.chance(0.6) ? A.pick('crowd', t.nick) : null; if (r2 && (!r1 || r2.nick !== r1.nick)) A.say(r2, line('trollRe'), 8200, t.nick);
     },
     plEnd: function (A, R0) {

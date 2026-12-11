@@ -476,7 +476,7 @@ namespace SeasonReview
                 case CareerRoad road:
                     foreach (var stop in road.Stops)
                         rows.Add(Single(stop.Current ? PanelRowKind.PositiveBullet : PanelRowKind.Bullet,
-                            stop.Season + "  " + stop.Club + "  " + stop.Place + (stop.Titles.Count > 0 ? "  🏆×" + stop.Titles.Count : "")));
+                            stop.Season + "  " + stop.Club + "  " + stop.Place + (stop.Titles.Count > 0 ? "  우승 " + stop.Titles.Count + "회" : "")   /* yic-v1: FM 글꼴엔 🏆가 없어 패널에 "×2"만 남던 것 */));
                     break;
                 case YouthAlbum album:
                     rows.Add(Single(PanelRowKind.Note, album.Subtitle));

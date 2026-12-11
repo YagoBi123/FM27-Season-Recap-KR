@@ -57,7 +57,7 @@
       var mile = [5, 10, 15, 20, 25, 30].filter(function (m) { return g0 < m && g1 >= m; }).pop();
       if (mile) out.push({ pr: 70 + mile / 2, ic: '⚽', face: p, h: esc(p.name) + ' <em class="gold">시즌 ' + g1 + '골</em>', s: '리그 + 컵 합계' + (g1 > mile ? ' · ' + mile + '골 돌파' : '') + (g1 - g0 > 1 ? ' · 이번 경기 ' + (g1 - g0) + '골' : ''), go: 'stats' });   // num-label-v1: 제목과 합계가 같은 숫자 (예전: '시즌 15골' 옆에 '합계 16골')
       else if (!g0 && p.age && p.age <= 21) out.push({ pr: 78, ic: '🌱', face: p, h: esc(p.name) + ' <em class="gold">시즌 첫 골</em>', s: p.age + '세', go: 'stats' });
-      else if (g1 - g0 >= 3) out.push({ pr: 84, ic: '🎩', face: p, h: esc(p.name) + ' <em class="gold">해트트릭</em>', s: '시즌 ' + g1 + '골', go: 'stats' });
+      else if (g1 - g0 >= 3) out.push({ pr: 84, ic: Y.yic ? Y.yic('hat', '🎩', '해트트릭') : '🎩', face: p, h: esc(p.name) + ' <em class="gold">해트트릭</em>', s: '시즌 ' + g1 + '골', go: 'stats' });
     });
     // youth debut
     if (b.ydeb > a.ydeb) out.push({ pr: 80, ic: '🌱', h: '유스 데뷔 <em class="gold">+' + (b.ydeb - a.ydeb) + '</em>', s: '이번 시즌 유스 데뷔 ' + b.ydeb + '명', go: 'youth' });

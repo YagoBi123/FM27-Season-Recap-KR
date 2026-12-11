@@ -197,7 +197,7 @@ function cmpUniv(ph, base, now) {
 
   const E = await runPhase('E', NEW, 'v6 다시');
   for (const sv of SAVES) cmpFam('E v6 다시', sv, B.now[sv.k], E.now[sv.k]);
-  for (const sv of SAVES) { const a = B.now[sv.k].wallet, b = E.now[sv.k].wallet; check('E v6 다시', sv.k + ' 지갑 (두 번 환불 없음)', a && b && b.spent === a.spent && b.earned >= a.earned && b.own.length === a.own.length && JSON.stringify(a.v8m) === JSON.stringify(b.v8m), (a && a.bal) + ' → ' + (b && b.bal) + ' · 쓴 돈 ' + (a && a.spent) + ' → ' + (b && b.spent)); }
+  for (const sv of SAVES) { const a = B.now[sv.k].wallet, b = E.now[sv.k].wallet; check('E v6 다시', sv.k + ' 지갑 (두 번 환불 없음 · 새로 딴 칭호만 늘 수 있음)', a && b && b.spent === a.spent && b.earned >= a.earned && a.own.every(k => b.own.indexOf(k) >= 0) && b.own.filter(k => a.own.indexOf(k) < 0).every(k => /^title\./.test(k)) && JSON.stringify(a.v8m) === JSON.stringify(b.v8m), (a && a.bal) + ' → ' + (b && b.bal) + ' · 쓴 돈 ' + (a && a.spent) + ' → ' + (b && b.spent)); }
   for (const sv of SAVES) { const a = B.now[sv.k], b = E.now[sv.k]; check('E v6 다시', sv.k + ' 같은 기록 id', a.id === b.id, a.id + ' / ' + b.id); }
   cmpUniv('E v6 다시', B.U, E.U); check('E v6 다시', '화면 오류 0', !E.err.length, E.err.slice(0, 3).join(' | '));
   out.phases.E = E;

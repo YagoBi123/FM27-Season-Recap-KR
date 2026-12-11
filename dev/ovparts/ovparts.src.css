@@ -18,8 +18,10 @@
 .ovpv .gs .gt-mid{display:flex;flex-direction:column;align-items:center}.ovpv .gs .gt-k{font-size:7.5px!important;opacity:.8}.ovpv .gs .gt-v{font-size:13px!important;font-weight:900}
 .ovpv .gs.gl{grid-template-columns:40px 1fr;background:var(--gc,#2b59bf);box-shadow:inset 0 0 0 2px #f4b324;border-radius:6px}
 .ovpv .gs.gl .min{display:flex;flex-direction:column;align-items:center;font-size:13px!important;font-weight:900}.ovpv .gs.gl .min:after{content:'GOAL';font-size:6.5px!important;color:#f4b324}
-.ovpv .gs.gl .tx{font-weight:800;padding-right:5px;color:#fff}
+.ovpv .gs.gl .tx{font-weight:800;padding-right:5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}   /* shop-fix (design check 1366 · 150%): one line, no overlap */
+.ovpv .ysk-ovgoal-sea .gs.gl{background:linear-gradient(100deg,var(--ovgoal-a) 0 86%,var(--ovgoal-b) 86% 91%,var(--ovgoal-a) 91%)!important}
 .ovpv .gs.gl{animation:none!important}
+.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv .gs.gl:not(.bad):not(.gs-live)::after{animation:none!important}.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv.ovpv .ysk-ovgoal-sea .gs.gl:not(.bad):not(.gs-live)::after{opacity:0!important}   /* the preview is a still: no sweep, even when the same part is worn on body */
 .ovpv .ysk-ovgoal-net .gs.gl{background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px)!important;background-size:8px 8px!important;transform:translateY(2px) scaleY(1.04)}
 .ovpv .ysk-ovgoal-flood .gs.gl{filter:brightness(1.6) saturate(.7);box-shadow:0 -10px 26px 4px rgba(255,255,255,.55),inset 0 0 0 2px #f4b324!important}
 .ovpv .ysk-ovgoal-mosaic .gs.gl{background:repeating-linear-gradient(90deg,var(--gc,#7a1f2b) 0 12px,#f2b632 12px 24px)!important;text-shadow:0 1px 3px #000}
@@ -185,3 +187,32 @@ html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovg
 .ovpv .ynp-plate b{font-size:10px!important}.ovpv .ynp-plate small{font-size:7.5px!important}.ovpv .ynp-plate{min-width:0;padding:4px 12px;margin:0}
 .ovpv .sh-inc-a{display:flex;flex-direction:column;width:130px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#e6edf3;text-align:left}
 .ovpv .sh-inc-a b{font-size:11px!important}
+
+/* ── 🆕 시즌 에디션 (shop round 3, sea-ed-v1): one item a season in six kinds, id s<yy> (s27 = 2027/28). @S(cat) = @P(cat-sea), worn next to ysk-<cat>-s<yy>;
+   the season's two colours and its "27/28" stamp come from --<cat>-a/-b/-l, set by the generated .ysk-<cat>-s<yy> rules below. Static; the goal one plays once on our goal (≤1.5 s). */
+@S(ovchat) .ov-fan{border:1px solid var(--ovchat-b);border-radius:10px;box-shadow:inset 0 3px 0 var(--ovchat-a),0 6px 18px rgba(0,0,0,.3);background:linear-gradient(180deg,color-mix(in srgb,var(--ovchat-a) 38%,rgba(10,12,16,.82)),rgba(10,12,16,.72) 46px)}
+@S(ovchat) .ov-fan .ovf-h{border-bottom:1px solid color-mix(in srgb,var(--ovchat-b) 45%,transparent)}
+@S(ovchat) .ov-fan .ovf-h b::after{content:var(--ovchat-l);display:inline-block;margin-left:6px;padding:0 4px;border:1px solid var(--ovchat-b);border-radius:3px;color:var(--ovchat-b);font-size:9px;line-height:13px;letter-spacing:.04em;transform:rotate(-5deg)}
+@S(ovtop) .gs.gt:not(.gl){background:linear-gradient(90deg,var(--ovtop-a) 0 6px,#0d1117 6px);color:#fff;border:1px solid color-mix(in srgb,var(--ovtop-b) 55%,transparent)}
+@S(ovtop) .gs.gt:not(.gl) .gt-tab{background:var(--ovtop-a);color:var(--ovtop-b)}
+@S(ovtop) .gs.gt:not(.gl) .gt-tab b::after{content:var(--ovtop-l);display:block;font-size:9px;font-weight:900;color:var(--ovtop-b);letter-spacing:.04em}
+@S(ovpred) .fc-pred:not(.off){background:linear-gradient(150deg,color-mix(in srgb,var(--ovpred-a) 70%,#0b0f15),#0b0f15 78%);border:0;border-radius:8px;box-shadow:inset 0 0 0 1px var(--ovpred-b);color:#f3f4f6}
+@S(ovpred) .fc-pred:not(.off) .fp-o{background:rgba(255,255,255,.06);border:1px solid color-mix(in srgb,var(--ovpred-b) 45%,transparent)}
+@S(ovpred) .fc-pred:not(.off) .fp-o.on{background:var(--ovpred-a);border-color:var(--ovpred-b)}
+@S(ovpred) .fc-pred:not(.off) .fp-hd::after,@S(ovpred) .fc-pred:not(.off) .fpt-hd::after{content:var(--ovpred-l);margin-left:auto;padding:0 4px;border:1px solid var(--ovpred-b);border-radius:3px;color:var(--ovpred-b);font-size:9px;line-height:13px;transform:rotate(-5deg)}
+@S(cback) .yflip-back{background:linear-gradient(135deg,var(--cback-a),color-mix(in srgb,var(--cback-a) 55%,#000))!important;box-shadow:inset 0 0 0 3px var(--cback-b),inset 0 0 0 6px var(--cback-a)!important;color:var(--cback-b)!important}
+@S(cback) .yc-cb{border-top:3px solid var(--cback-a)}
+@S(nplate) .ynp-plate{display:flex;flex-direction:column;align-items:center;gap:1px;margin:10px auto 2px;width:max-content;min-width:220px;max-width:92%;padding:7px 22px;border-radius:4px;text-align:center;background:linear-gradient(180deg,var(--nplate-a),color-mix(in srgb,var(--nplate-a) 60%,#000));color:#fff;box-shadow:inset 0 0 0 1px var(--nplate-b),0 3px 8px rgba(0,0,0,.4)}
+@S(nplate) .ynp-plate small::after{content:' · ' var(--nplate-l) ' 에디션';color:var(--nplate-b)}
+@S(ovgoal) .gs.gl:not(.bad):not(.gs-live),@S(ovgoal) .ov-fan .fc-m.sys.goal.fcnew{position:relative}
+@S(ovgoal) .gs.gl:not(.bad):not(.gs-live)::after,@S(ovgoal) .ov-fan .fc-m.sys.goal.fcnew::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 20%,var(--ovgoal-a) 38%,var(--ovgoal-b) 50%,var(--ovgoal-a) 62%,transparent 80%) -120% 0/60% 100% no-repeat;opacity:.55;animation:ovpSea 1.4s .1s ease-out 1 both}
+@keyframes ovpSea{0%{background-position:-120% 0;opacity:0}15%{opacity:.55}100%{background-position:220% 0;opacity:0}}
+@SEAVARS
+
+/* ── ⬆️ 부품 다듬기 (shop round 3, ovlv-v1): Lv2 = a gold hairline, Lv3 = a double gold rim; outline only, so the part's own look stays; static ── */
+@L(ovchat) .ov-fan{outline:1px solid #d4af37;outline-offset:-1px}
+@L(ovtop) .gs.gt:not(.gl){outline:1px solid #d4af37;outline-offset:-1px}
+@L(ovpred) .fc-pred:not(.off){outline:1px solid #d4af37;outline-offset:-1px}
+@L(ovnick) .fc-bd.me{outline:1px solid #d4af37;outline-offset:0}
+@L(nplate) .ynp-plate{outline:1px solid #d4af37;outline-offset:2px}
+@L(cback) .yflip-back{outline:1px solid #d4af37;outline-offset:-4px}

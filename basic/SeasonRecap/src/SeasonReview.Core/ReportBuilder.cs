@@ -45,6 +45,16 @@ namespace SeasonReview
                 Subtitle = _s.Format("subtitle", ("division", _d.Division ?? "?"), ("date", _s.Date(_d.Date))),
                 Banner = _s.Get("banner.interim"),
             };
+            // yic-v2 (jacob 12-11 추가본 전각 도장): one seal by the cover title — 명장 (a trophy won), 절정 (3+ places above the
+            //   media's guess), else the season's lean by points a game (승 ≥1.8 · 패 ≤1.0 · 무); nothing before 5 league games.
+            try
+            {
+                var rec = _d.Total;
+                if (_d.ConfirmedTitles.Count > 0) doc.Seal = "master";
+                else if (_d.LeaguePosition is int sealPlace && _d.MediaPrediction is int sealGuess && sealGuess - sealPlace >= 3) doc.Seal = "peak";
+                else if (rec != null && rec.Played >= 5) { double ppg = (double)rec.Points / rec.Played; doc.Seal = ppg >= 1.8 ? "win" : ppg <= 1.0 ? "loss" : "draw"; }
+            }
+            catch (Exception) { doc.Seal = null; }
             if (_d.ReadyForFinalReview)
                 doc.Banner = _s.Get("banner.final");
             else if (_d.SeasonComplete)

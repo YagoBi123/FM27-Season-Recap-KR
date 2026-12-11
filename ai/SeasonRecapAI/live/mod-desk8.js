@@ -196,13 +196,13 @@
     return { on: on, bench: bench };
   }
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }
-  function cc(v) { return v == null ? '' : v < 70 ? 'lo' : v < 80 ? 'mid' : ''; }
+  function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
   function subsSlot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
-    var tired = C.on.filter(function (p) { return p.cond != null && p.cond < 70; }).length, booked = C.on.filter(function (p) { return p.y; }).length;
-    var head = '<summary>🔁 교체 타이밍 보드 <small>컨디션 70% 아래 ' + tired + '명 · 경고 ' + booked + '명 · 눌러서 ' + (SB.open ? '접기' : '비교') + '</small></summary>';
+    var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72;   /* tired-one-v1 (Fable 12-12): one 'tired' line everywhere in-match = 72% (65% = 교체 권장) */ }).length, booked = C.on.filter(function (p) { return p.y; }).length;
+    var head = '<summary>🔁 교체 타이밍 보드 <small>지친 선수(72% 이하) ' + tired + '명 · 경고 ' + booked + '명 · 눌러서 ' + (SB.open ? '접기' : '비교') + '</small></summary>';
     if (!SB.open) return '<details class="d8b" data-d8sb="1">' + head + '</details>';
     css();
     var fx = (m.home || '') + '|' + (m.away || '') + '|' + (m.date || ''), st = store(d);

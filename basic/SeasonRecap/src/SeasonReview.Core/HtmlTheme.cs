@@ -24,6 +24,7 @@ a:focus-visible, .table-scroll:focus-visible { outline:2px solid var(--gold); ou
 .tabs a:hover { color:var(--ink); }
 body:not(:has(.route:target)) .tabs .tab-1,.tabs a:active { color:var(--ink); border-color:var(--tab-active); font-weight:700; }
 .art { display:block; background:var(--picture) center/contain no-repeat; }
+.cover-seal { display:inline-block; width:52px; height:52px; margin-left:12px; vertical-align:middle; }
 .page { padding-top:30px; }
 .chapter-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px 24px; margin:0 0 22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
 .page-title { margin:0; font-size:clamp(28px,3.4vw,40px); line-height:1.2; font-weight:800; letter-spacing:-.025em; }
