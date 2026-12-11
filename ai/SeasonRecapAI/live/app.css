@@ -11543,7 +11543,7 @@ body.v6 #sbSlim .sbh-co span { overflow: hidden; text-overflow: ellipsis; white-
 body.v6 .co-toast .co-b > p:not(.co-htp) { height: 4.35em; overflow: auto; overscroll-behavior: contain; margin-top: 2px; }
 /* tbl-space-v1 (jacob 12-08 '간격 정리 좀더해서 보기편하게'): the full live table — even column widths, each header over its own
    numbers (all centred, 차이 right), a little more row height and soft zebra rows; the table is no wider (team column gives) */
-.gm-race.full .gm-rr { grid-template-columns: 24px 24px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
+.gm-race.full .gm-rr { grid-template-columns: 24px 30px 20px minmax(0, 1fr) 40px 30px 66px 34px 34px; column-gap: 6px; min-height: 28px; padding: 3px 8px; }
 .gm-race.full .gm-rr + .gm-rr { margin-top: 0; }
 .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(255, 255, 255, .03); }
 html[data-theme="light"] .gm-race.full .gm-rr:not(.gr-hd):not(.mine):nth-child(even) { background: rgba(0, 0, 0, .035); }
@@ -11742,6 +11742,7 @@ html[data-theme="light"] .om-ch .om-off{color:var(--uic1_10_2, #b91c1c);border-c
 .gm-race.full .gm-rr.mine + .gm-rr, .gm-race.full .gm-rr + .gm-rr.mine { border-top-color: transparent; }
 .gm-race.full .gm-rr > b { font-size: 13.5px; font-weight: 700; color: var(--ink); text-align: center; }
 .gm-race.full .gm-rr em { font-size: 11.5px; }
+.gm-rr > em { white-space: nowrap; overflow: visible; }   /* race-mv-v1 (jacob 12-11 shot: '▲10' broke into ▲1 / 0) */
 .gm-race.full .gm-rr img, .gm-race.full .gm-rr .logo { width: 21px; height: 21px; }
 .gm-race.full .gm-rr > span { font-weight: 600; }
 .gm-race.full .gm-rr.mine > span { font-weight: 800; }
