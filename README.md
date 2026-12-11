@@ -168,7 +168,7 @@ MIT. Football Manager는 Sports Interactive의 상표이며, 이 모드는 공�
 - **야고비는 무료 · 비공식 팬 메이드 도구예요.** Sports Interactive · SEGA, 어떤 리그 · 클럽 · 방송사와도 관련이 없고 승인받지 않았어요.
 - 야고비에는 공식 로고나 상표가 들어 있지 않아요. 화면의 로고는 **사용자가 직접 받아 설치한 로고 팩**에서 오며, 권리는 각 권리자에게 있어요.
 - 스코어보드 디자인은 중계 스타일에서 영감을 받은 **자체 디자인**이에요.
-- **비상업적** 용도로 무료 배포돼요. **후원 · 기부 · 스폰서 · 유료 기능을 받지 않아요.** 팬으로서 만들고 있어요. 팬 채팅의 "후원"은 경기 분위기를 위한 가상 연출이고 실제 돈이 오가지 않아요.
+- **비상업적** 용도로 무료 배포돼요. **후원 · 기부 · 스폰서 · 유료 기능을 받지 않아요.** 팬으로서 만들고 있어요. 팬 채팅의 "후원"과 🎯 승부 예측은 경기 분위기를 위한 가상 연출이에요. 거기 쓰이는 Y코인은 게임 안 점수일 뿐이라 충전 · 환전 · 거래가 안 되고, 실제 돈이 오가지 않아요.
 
 - **Yagobi is a free, unofficial fan-made tool**, not affiliated with or endorsed by Sports Interactive, SEGA, or any league, club or broadcaster.
 - It ships no official logos or trademarks. Logos shown come from **logo packs users download and install themselves** and belong to their respective owners.

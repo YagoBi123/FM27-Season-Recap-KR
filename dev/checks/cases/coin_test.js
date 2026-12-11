@@ -89,6 +89,9 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
   ctl({ mode: 'idle', date: '2028-05-20', patch: { seasonComplete: true } }); await sleep(7000);
   const s5 = await snap(p);
   ok('E1', s5.potPaid === s4.pot && s5.earned - s4.earned >= Math.round(s4.pot * 0.5 / 1000) * 1000, '시즌 끝: 항아리 ' + s4.pot + ' 의 절반 +' + (s5.earned - s4.earned));
+  await p.evaluate(() => { const s = YG.shop.__x.shop(); ['2026/27', '2027/28'].forEach(k => s.log.push({ day: k.slice(5) + '-05-20', opp: '', sc: '', comp: '🏁 ' + k + ' 시즌 기록 보상', don: 0, settle: 11800000, total: 11800000, pot: 1 })); });   // two earlier quiet seasons
+  const pm = await p.evaluate(() => ({ pm: YG.shop.__x.perMatch(), T: (YG.shop.__x.econ(YG.state.data, null) || {}).T }));
+  ok('E1b', pm.pm <= pm.T * 2, '시즌 보상 줄이 한 경기 값으로 안 잡힘: 경기당 ' + Math.round(pm.pm) + ' (경기 기준 ' + pm.T + ') → 예측 한도 · 업적 보상 크기 그대로');
   await p.reload(); await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }); await p.evaluate(() => YG.shop.__x.ensure()); await sleep(6000);
   const s6 = await snap(p);
   ok('E2', s6.earned - s5.earned === s6.ap - s5.ap && s6.potPaid === s5.potPaid, '다시 켜도 두 번 안 받음 (번 돈 ' + s5.earned + ' → ' + s6.earned + ')');
