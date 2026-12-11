@@ -21,12 +21,14 @@
     sideA: ['승 팀이 다수임 ㅋㅋ', '무승부?? 소수파네', '우리가 이긴다 걱정 마', '나는 승에 올인', '비관론자 등장 ㅋㅋ', '오늘 이긴다 보장함', '끝나고 얘기하자', '승 팀 기다린다 ㅋㅋ', '그래 끝나고 보자', '반대로 간다 ㅋㅋ'],
     sideUp: ['무승부 팀 어디 감?', '비긴다며?? ㅋㅋㅋ', '승 팀 웃는다 ㅋㅋ', '아까 뭐라 했더라', '말이 없어졌네 ㅋㅋ', '이래도 무승부?', '조용해졌다 ㅋㅋㅋ', '비관론 박살', '역시 승이지', '봤냐 ㅋㅋㅋ'],
     sideDn: ['무승부 팀 웃는다 ㅋㅋ', '거봐 쉽지 않다니까', '승 팀 조용하네?', '내 말 맞지?', '아직 안 끝났다', '보장한다며 ㅋㅋ', '이래서 비관함', '승 팀 어디 감 ㅋㅋ', '현실을 봐라', '말했잖아 ㅋㅋ'],
-    sideWin: ['내가 맞았다 ㅋㅋ', '끝나고 얘기하자 했지', '오늘 내가 이김 ㅋㅋ', '예측 적중 ㅋㅋㅋ', '봤지? ㅋㅋ', '다음에도 나 믿어라', '역시 내 감', '내 편이 이겼다'],
+    sideWin: ['내가 맞았다 ㅋㅋ', '끝나고 얘기하자 했지', '편 가르기는 내 승', '내 편이 이겼다', '다음에도 내 편 서라', '말한 대로 됐지?', '오늘 판은 내 거', '아까 한 말 기억함'],
+    sideLossB: ['…진 건 아쉽다', '이런 건 안 맞고 싶었는데', '맞혀도 기분 안 좋네', '다음엔 틀리고 싶다', '오늘은 웃을 수가 없음', '이건 맞아도 슬프다'],
+    sideLossA: ['인정… 오늘은 졌다', '내 편이 틀렸네', '다음 경기는 이긴다', '할 말 없다 오늘은', '그래도 응원은 계속', '다음엔 맞힌다 진짜'],
     sideLose: ['…인정합니다', '내가 졌다 ㅋㅋ', '다음엔 맞힌다', '할 말 없음', '오늘은 졌다 인정', '내 감이 틀렸네', '조용히 있겠습니다', '오늘만 봐준다'],
     betY: ['감독님이 맞힌다에 한 표', '나는 감독님 믿는다', '이번엔 맞힐 듯', '감독님 촉 믿어봄', '맞힌다 쪽에 선다', '감독 예측 찬성', '오늘 감 좋아 보임', '맞힌다 진짜로'],
     betN: ['나는 틀린다에 건다', '이번엔 빗나간다 ㅋㅋ', '틀리면 웃어줄게', '감독님 이번엔 아님', '반대로 간다 ㅋㅋ', '빗나간다 장담함', '틀린다 쪽 ㅋㅋ', '이번엔 감 없다'],
     betLose: ['…닉 바꿉니다', '내가 졌다 인정', '벌칙으로 조용히 함', '다음엔 맞힌다', '오늘은 졌다', '감독님 죄송합니다', '반성합니다 ㅋㅋ', '할 말이 없네'],
-    betWin: ['내 말 맞지 ㅋㅋ', '이겼다 ㅋㅋㅋ', '닉 바꾸는 거 봐야지', '약속 지켜라 ㅋㅋ', '오늘 내가 이김', '봤냐 ㅋㅋ', '역시 내 감', '벌칙 수행하세요'],
+    betWin: ['내기는 내가 이김 ㅋㅋ', '닉 바꾸는 거 봐야지', '약속 지켜라 ㅋㅋ', '감독님 예측 내기 승', '벌칙 수행하세요', '내기 정산 ㅋㅋ', '감독님 덕에 이김', '이 내기 내가 가져감'],
     trollDon: ['돈으로 응원하네 ㅋㅋ', '후원하면 이기냐 ㅋㅋ', '돈 자랑 ㅋㅋㅋ', '부럽다 부러워 ㅋㅋ', '그 돈으로 선수 사라', '지갑 응원 ㅋㅋ', '후원 무쓸모 ㅋㅋ', '나는 마음으로 응원함'],
     trollRe: ['넌 0원 응원 중이고?', 'ㅋㅋㅋ 팩트 맞음', '부러우면 쏴라', '마음 응원도 0원임', '질투 ㅋㅋㅋ', '조용히 해라 ㅋㅋ', '너나 응원해 ㅋㅋ', '배 아프냐 ㅋㅋ', '분탕 컷 해주세요', '말은 공짜지 ㅋㅋ'],
     promCall: ['약속 기억하시죠 ㅋㅋ', '이겼습니다 한 번 더!', '쏘신다고 했죠?', '박제해둔 거 있음 ㅋㅋ', '약속 이행 기다림', '이겼다 약속!!'],
@@ -38,13 +40,15 @@
   };
   // each list takes turns: the lines used in the last matches wait (kept per list, at most 6 or all but two)
   var RK = 'yagobi.fcevt.r', R = null;
+  var SAID = { id: '', t: {} };   // one text once per match across all lists
   function line(k, x) {
     var L = P[k]; if (!L) return ''; if (!R) R = Y.loadJson(RK, {}) || {}; var used = R[k] || [], keep = Math.min(6, L.length - 2);
-    var ok = []; for (var i = 0; i < L.length; i++) if (used.indexOf(i) < 0) ok.push(i); var ix = ok.length ? ok[Math.floor(Math.random() * ok.length)] : Math.floor(Math.random() * L.length);
+    var ok = []; for (var i = 0; i < L.length; i++) if (used.indexOf(i) < 0 && !SAID.t[L[i]]) ok.push(i); if (!ok.length) for (var j = 0; j < L.length; j++) if (!SAID.t[L[j]]) ok.push(j); var ix = ok.length ? ok[Math.floor(Math.random() * ok.length)] : Math.floor(Math.random() * L.length);
     used = used.filter(function (n) { return n !== ix; }); used.push(ix); while (used.length > keep) used.shift(); R[k] = used; try { Y.saveJson(RK, R); } catch (e) { }
+    SAID.t[L[ix]] = 1;
     return L[ix].replace(/\{(\w+)\}/g, function (m, t) { return x && x[t] != null ? String(x[t]) : ''; });
   }
-  function E(A) { var C = A.C(); return C ? (C.evd = C.evd || {}) : null; }
+  function E(A) { var C = A.C(); if (!C) return null; if (SAID.id !== C.id) SAID = { id: C.id, t: {} }; return (C.evd = C.evd || {}); }
   function scorer(A, s, d) {   // a starter who scores: the top scorers on the pitch now
     var on = {}; (s.men || []).forEach(function (p) { if (p && p.name && !(p.on > 0)) on[p.name] = 1; });
     var sq = ((d && d.squad) || []).filter(function (p) { return p && on[p.name] && (p.goals || 0) > 0; }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); }).slice(0, 3);
@@ -66,16 +70,18 @@
       var e = E(A); if (!e) return;
       if (e.plg && !e.plg.done && s.g && s.g === e.plg.p) { e.plg.done = 1; var w = A.byNick(e.plg.n), c = A.pick('crowd', e.plg.n);
         if (c) A.say(c, line('plgCall', { p: e.plg.p }), 5000, e.plg.n); if (w) A.don(w, line('plgPay', { p: e.plg.p }), 9000); var r = A.pick('jjin', e.plg.n); if (r && w) A.say(r, line('plgPraise'), 13500, e.plg.n); }
-      if (e.sd && e.sd.n < 2 && A.chance(0.75)) { var a = A.byNick(e.sd.a); if (a) { e.sd.n++; A.say(a, line('sideUp'), 7500, e.sd.b); } }
+      if (e.sd && e.sd.n < 2 && s.us >= s.ts && A.chance(0.75)) { var a = A.byNick(e.sd.a); if (a) { e.sd.n++; A.say(a, line('sideUp'), 7500, e.sd.b); } }
     },
-    goalThem: function (A) {
+    goalThem: function (A, s) {
       var e = E(A); if (!e) return;
-      if (e.sd && e.sd.m < 2 && A.chance(0.75)) { var b = A.byNick(e.sd.b); if (b) { e.sd.m++; A.say(b, line('sideDn'), 7500, e.sd.a); } }
+      if (e.sd && e.sd.m < 2 && (!s || s.us <= s.ts) && A.chance(0.75)) { var b = A.byNick(e.sd.b); if (b) { e.sd.m++; A.say(b, line('sideDn'), 7500, e.sd.a); } }
     },
     end: function (A, s, k) {
       var e = E(A); if (!e || e.end) return; e.end = 1;
       if (e.plg && !e.plg.done) { var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
-      if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a); if (W && L) { A.say(W, line('sideWin'), 12500, L.nick); A.say(L, line('sideLose'), 15500); } }
+      if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a);
+        if (k === 'ftL') { if (W) A.say(W, line('sideLossB'), 12500); if (L) A.say(L, line('sideLossA'), 15500); }   /* a loss: nobody gloats */
+        else if (W && L) { A.say(W, line('sideWin'), 12500, L.nick); A.say(L, line('sideLose'), 15500); } }
       if (e.prom && k === 'ftW') { var pc = A.pick('crowd', e.prom), pw = A.byNick(e.prom); if (pc && pw) { A.say(pc, line('promCall'), 18500, e.prom); A.don(pw, line('promPay'), 22000, true); } }
     },
     bet: function (A) {
