@@ -47,18 +47,20 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
-        public void MidSeasonDeciderCountsTheGamesLeft()
+        public void DeciderNeedsEveryGameAndTheSeasonOver()
         {
-            // 4 teams → 6 rounds; after 5 games we have 15, others at most 3 + 3 = 6 → sure with 1 left.
+            // Mid-season there are no rival timelines → never a deciding game.
             var games = Games("WWWWW");
             var table = new List<(string Team, int? Position, LeagueRecord Record, int? Points)>
             {
                 ("Us", 1, new LeagueRecord { Played = 5 }, 15), ("A", 2, new LeagueRecord { Played = 5 }, 3),
                 ("B", 3, new LeagueRecord { Played = 5 }, 2), ("C", 4, new LeagueRecord { Played = 5 }, 1),
             };
-            var d = ReportBuilder.LeagueDecider(games, table, "Us", complete: false);
-            Assert.NotNull(d);
-            Assert.Equal(1, d.Value.Left);
+            Assert.Null(ReportBuilder.LeagueDecider(games, table, "Us", complete: false));
+            // A league game we never saw (table says 13 played) → no claim.
+            Assert.Null(ReportBuilder.LeagueDecider(Games("WWWWWWWWWWLL"), Table("Us", 33, 13, 28, 20), "Us", complete: true));
+            // Points deduction (games add up to 30, table says 27) → no claim.
+            Assert.Null(ReportBuilder.LeagueDecider(Games("WWWWWWWWWWLL"), Table("Us", 27, 12, 26, 20), "Us", complete: true));
         }
 
         [Fact]

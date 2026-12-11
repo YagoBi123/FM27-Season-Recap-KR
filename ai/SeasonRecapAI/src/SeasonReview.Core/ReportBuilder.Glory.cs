@@ -58,7 +58,9 @@ namespace SeasonReview
             var titles = SeasonTitles();
             bool leagueTitle = _d.Division != null && titles.Contains(_d.Division, StringComparer.OrdinalIgnoreCase);
             var journal = _d.CareerJournal ?? new List<JournalEntry>();
-            bool first = titles.Count > 0 && journal.Count > 0 && journal.All(j => (j.Titles?.Count ?? 0) == 0);
+            // A first trophy only when nothing before this season holds one (journal and linked past seasons alike).
+            bool first = titles.Count > 0 && journal.Count > 0 && journal.All(j => (j.Titles?.Count ?? 0) == 0)
+                && _d.PastSeasons.All(p => (p.Titles?.Count ?? 0) == 0);
             var total = _d.Total;
             int played = total?.Played ?? 0, lost = total?.Lost ?? 0, points = _d.PointsFromTable ?? total?.Points ?? 0;
             bool promoted = SeasonHistory.OwnZone(_d) == "up";
@@ -83,35 +85,28 @@ namespace SeasonReview
         // ── ① title moments ──────────────────────────────────────────────
 
         /// <summary>
-        /// The league game after which nobody could catch us any more. With the final table: the first game after which our
-        /// points beat every other team's final points. Before the season ends (title already confirmed): the latest league game,
-        /// with the games still to play when the table makes it sure. Returns the game and the league games left after it.
+        /// The league game after which our points passed every other team's FINAL points (season over only; there are no
+        /// rival timelines, so this is "passed the runner-up's final total", not the day the title was sure). Only when the
+        /// games add up exactly to our table line (every league game seen, no deduction, no split or play-off round);
+        /// otherwise null. Returns the game and the league games left after it.
         /// </summary>
         internal static (MatchResult Game, int Left)? LeagueDecider(IReadOnlyList<MatchResult> league,
             IReadOnlyList<(string Team, int? Position, LeagueRecord Record, int? Points)> table, string club, bool complete)
         {
+            if (!complete) return null;
             var games = league.Where(m => m.Date != null).OrderBy(m => m.Date).ToList();
             var others = table.Where(r => !string.Equals(r.Team, club, StringComparison.Ordinal) && r.Points != null).ToList();
-            if (games.Count < 5 || others.Count < 2) return null;
-            int teams = table.Count, rounds = 2 * (teams - 1);
-            if (complete)
-            {
-                int best = others.Max(r => r.Points.Value), pts = 0;
-                for (int i = 0; i < games.Count; i++)
-                {
-                    var g = games[i];
-                    pts += g.Outcome == 'W' ? 3 : g.Outcome == 'D' ? 1 : 0;
-                    if (pts > best) return (g, games.Count - 1 - i);
-                }
-                return null;
-            }
-            // Not over yet: everyone's best possible finish (each team plays 'rounds' league games).
-            if (others.Any(r => r.Record == null || r.Record.Played > rounds)) return null;
             var me = table.FirstOrDefault(r => string.Equals(r.Team, club, StringComparison.Ordinal));
-            if (me.Points == null) return null;
-            int ceiling = others.Max(r => r.Points.Value + 3 * (rounds - r.Record.Played));
-            if (me.Points.Value <= ceiling) return null;
-            return (games[^1], Math.Max(0, rounds - games.Count));
+            if (games.Count < 5 || others.Count < 2 || me.Points == null || me.Record == null || me.Record.Played != games.Count) return null;
+            static int P(MatchResult g) => g.Outcome == 'W' ? 3 : g.Outcome == 'D' ? 1 : 0;
+            if (games.Sum(P) != me.Points.Value) return null;
+            int best = others.Max(r => r.Points.Value), pts = 0;
+            for (int i = 0; i < games.Count; i++)
+            {
+                pts += P(games[i]);
+                if (pts > best) return (games[i], games.Count - 1 - i);
+            }
+            return null;
         }
 
         private void AddTitleMoments(ReportSection section)
@@ -165,7 +160,7 @@ namespace SeasonReview
             {
                 double ppg = (_d.PointsFromTable ?? total.Points) / (double)total.Played;
                 int rank = SeasonRank(ppg, past.Select(p => p.Points / (double)p.Played)) ?? 1;
-                facts.Items.Add((_s.Get("glory.rank"), _s.Format(rank == 1 ? "glory.rank.best" : "glory.rank.value",
+                facts.Items.Add((_s.Get(_d.SeasonComplete ? "glory.rank" : "glory.rank.now"), _s.Format(rank == 1 ? "glory.rank.best" : "glory.rank.value",
                     ("seasons", N(past.Count + 1)), ("rank", N(rank)), ("ppg", Decimal2(ppg)))));
                 var records = ClubRecords();
                 if (records.Count > 0)

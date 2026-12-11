@@ -8588,7 +8588,7 @@
     '.rc-shelf,.rc-recs{flex:none;padding:14px 20px}.rc-shelf .rc-h i{font-style:normal;color:#f5c75a;margin-left:10px}.rc-recs .rc-h b{color:#f5c75a}',
     '.rc-shr{display:flex;gap:10px;align-items:flex-end;overflow:hidden}.rc-sh{display:flex;flex-direction:column;align-items:center;width:96px;flex:none;text-align:center}.rc-tp .rc-sh .rc-tro{width:52px;height:60px;opacity:.85}.rc-sh b{font-size:13px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.rc-sh small{font-size:12.5px;color:var(--mut);font-weight:700}',
     '.rc-tp .rc-sh.new .rc-tro{opacity:1;filter:drop-shadow(0 0 12px rgba(242,178,51,.75))}.rc-sh.new small{color:#f5c75a;font-weight:900}.rc-shm{align-self:center;font-weight:900;color:var(--mut);font-size:16px}',
-    '.rc-rr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.rc-rr span{background:rgba(255,255,255,.04);border-radius:12px;padding:8px 12px;min-width:0}.rc-rr small{display:block;font-size:13.5px;font-weight:800;color:var(--mut)}.rc-rr b{font-size:24px;font-weight:900}.rc-rr i{display:block;font-style:normal;font-size:12.5px;color:#8fe0b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.port .rc-shelf,.port .rc-recs{padding:10px 18px}.port .rc-tp .rc-sh .rc-tro{width:40px;height:46px}.port .rc-rr{gap:8px}.port .rc-rr span{padding:5px 10px}.port .rc-rr b{font-size:20px}.port .rc-tp .rc-tph .rc-stamps{max-width:260px}.rc-glw{display:flex;flex-direction:column;gap:22px}.port .rc-glw{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}.port .rc-glw .rc-shelf{max-width:340px}.port .rc-glw .rc-shelf .rc-h{white-space:nowrap}.port .rc-glw .rc-rr{grid-template-columns:1fr 1fr}.port .glx + .rc-side{grid-template-columns:1fr 1fr}.port .glx + .rc-side > .rc-card:nth-child(3){grid-column:1/-1}',
+    '.rc-rr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.rc-rr span{background:rgba(255,255,255,.04);border-radius:12px;padding:8px 12px;min-width:0}.rc-rr small{display:block;font-size:13.5px;font-weight:800;color:var(--mut)}.rc-rr b{font-size:24px;font-weight:900}.rc-rr i{display:block;font-style:normal;font-size:12.5px;color:#8fe0b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.port .rc-shelf,.port .rc-recs{padding:10px 18px}.port .rc-tp .rc-sh .rc-tro{width:40px;height:46px}.port .rc-rr{gap:8px}.port .rc-rr span{padding:5px 10px}.port .rc-rr b{font-size:20px}.port .rc-tp .rc-tph .rc-stamps{max-width:260px}.rc-glw{display:flex;flex-direction:column;gap:22px}.land .rc-glw.solo{flex:1;min-height:0}.land .rc-glw.solo .rc-shelf{flex:1;display:flex;flex-direction:column}.land .rc-glw.solo .rc-shr{flex:1;align-items:center;justify-content:center;gap:28px}.land .rc-tp .rc-glw.solo .rc-sh .rc-tro{width:96px;height:112px}.land .rc-glw.solo .rc-sh{width:150px}.land .rc-glw.solo .rc-sh b{font-size:17px}.land .rc-glw.solo .rc-sh small{font-size:15px}.port .rc-glw{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}.port .rc-glw .rc-shelf{max-width:340px}.port .rc-glw .rc-shelf .rc-h{white-space:nowrap}.port .rc-glw .rc-rr{grid-template-columns:1fr 1fr}.port .glx + .rc-side{grid-template-columns:1fr 1fr}.port .glx + .rc-side > .rc-card:nth-child(3){grid-column:1/-1}.port .gls .rc-glw{grid-template-columns:1fr}.port .gls .rc-glw .rc-shelf{max-width:none}.port .gls .rc-shr{justify-content:center;gap:28px;padding:8px 0}.port .rc-tp .gls .rc-sh .rc-tro{width:84px;height:98px}.port .gls .rc-sh{width:150px}.port .gls .rc-sh b{font-size:17px}.port .gls .rc-sh small{font-size:15px}.port .glx.gls + .rc-side{grid-template-columns:1fr}',
     '.rc-tro{display:block;width:180px;height:180px;background:center/contain no-repeat}.rc-tro svg{display:block;width:100%;height:100%}.rc-tro.has svg{display:none}.rc-tros.n3 .rc-tro,.rc-tros.n4 .rc-tro{width:140px;height:140px}.port .rc-tro,.port .rc-tros.n3 .rc-tro{width:130px;height:130px}.rc-tros.none .rc-troc{border-style:dashed;border-color:var(--line);background:var(--panel)}.rc-tros.none .rc-tro{filter:grayscale(1);opacity:.35}.rc-tros.none small{color:var(--mut)}.port .rc-troc{padding:26px 16px}',
     // project
     '.rc-pj{grid-template-rows:auto auto 1fr}.rc-pj h1{font-size:56px;line-height:1.14;font-weight:900;margin:14px 0 8px}.rc-pt{grid-template-rows:1fr}.rc-ps{display:grid;grid-template-columns:110px minmax(0,1.6fr) 84px 150px 110px 90px minmax(0,1.5fr);gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:19px;font-variant-numeric:tabular-nums}.port .rc-ps{grid-template-columns:96px minmax(0,1.4fr) 70px 130px 90px 70px;font-size:17px}.port .rc-ps > :nth-child(7){display:none}.rc-ps.hd{font-size:13.5px;font-weight:900;color:var(--mut);border-bottom:2px solid var(--line)}.rc-ps > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-ps .pos{font-weight:900;font-size:24px;color:var(--ct)}'
@@ -8677,20 +8677,19 @@
     (d.cups || []).forEach(function (c) { if (c && c.winner) add(c.name); });
     if (done && s.position === 1 && d.division) add(d.division);
     var leagueWon = !!d.division && !!seen[nk(d.division)];
-    // ① the league game after which nobody could catch us (only when 야고비 saw every league game of the season)
+    // ① season over: the league game after which our points passed every other team's FINAL points (no rival timelines,
+    //    so it says exactly that, not 'decided'); only when the seen league games add up to our table line (every game seen,
+    //    no deduction, no split/play-off round). Mid-season: nothing.
     var lg = (games || []).filter(function (g) { return g && g.res && (g.lg === true || (g.lg == null && nk(g.comp) === nk(d.division))); });
-    if (leagueWon && me && T.length > 2 && lg.length >= 5 && lg.length === (me.played || 0)) {
+    var gp = function (g) { return g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; };
+    if (done && leagueWon && me && T.length > 2 && lg.length >= 5 && lg.length === (me.played || 0) && me.points != null
+      && lg.reduce(function (a, g) { return a + gp(g); }, 0) === me.points) {
       var others = T.filter(function (x) { return !x.mine && x.points != null; }), hit = null;
       if (others.length) {
-        if (done) {
-          var best = Math.max.apply(null, others.map(function (x) { return x.points; })), pts = 0;
-          for (var i = 0; i < lg.length && !hit; i++) { pts += lg[i].res === 'W' ? 3 : lg[i].res === 'D' ? 1 : 0; if (pts > best) hit = [lg[i], lg.length - 1 - i]; }
-        } else {
-          var rounds = 2 * (T.length - 1), ceil = Math.max.apply(null, others.map(function (x) { return x.points + 3 * Math.max(0, rounds - (x.played || 0)); }));
-          if (me.points != null && me.points > ceil && others.every(function (x) { return (x.played || 0) <= rounds; })) hit = [lg[lg.length - 1], Math.max(0, rounds - lg.length)];
-        }
+        var best = Math.max.apply(null, others.map(function (x) { return x.points; })), pts = 0;
+        for (var i = 0; i < lg.length && !hit; i++) { pts += gp(lg[i]); if (pts > best) hit = [lg[i], lg.length - 1 - i]; }
       }
-      if (hit) out.moments[nk(d.division)] = { head: hit[1] > 0 ? hit[1] + '경기 남기고 확정' : '마지막 경기에서 확정', g: hit[0] };
+      if (hit) out.moments[nk(d.division)] = { head: (hit[1] > 0 ? hit[1] + '경기 남기고' : '마지막 경기에서') + ' 2위 최종 승점 돌파', g: hit[0] };
     }
     (d.cupRuns || []).forEach(function (c) {
       if (!c || !seen[nk(c.name)]) return; var gs = c.games || [], g = gs[gs.length - 1]; if (!g || !(g.res === 'W' || g.penWin || (g.aggF != null && g.aggF > g.aggA))) return;
@@ -8711,7 +8710,7 @@
     }
     // ② stamps (strongest three; the title one leads)
     var played = s.played || 0, lost = s.lost == null ? -1 : s.lost, pts0 = s.points || 0, z = me && me.zone || '', st = [];
-    var nT = won.length; if (nT >= 4) st.push(nT + '관왕'); else if (nT === 3) st.push('트레블'); else if (nT === 2) st.push('더블'); else if (nT === 1) st.push(leagueWon ? '리그 우승' : won[0] + ' 우승');
+    var nT = won.length; if (nT >= 4) st.push(nT + '관왕'); else if (nT === 3) st.push('3관왕'); else if (nT === 2) st.push('2관왕'); else if (nT === 1) st.push(leagueWon ? '리그 우승' : won[0] + ' 우승');
     if (played >= 10 && lost === 0) st.push(done ? (leagueWon ? '무패 우승' : '무패 시즌') : played + '경기 무패');
     else if (played >= 15 && lost === 1) st.push(done ? '1패 시즌' : played + '경기 1패');
     if (done && /promo|up/.test(z)) st.push('승격');
@@ -8865,7 +8864,7 @@
       + (GL.shelf.items.length > shN ? '<span class="rc-shm">+' + (GL.shelf.items.length - shN) + '</span>' : '') + '</div></div>' : '';
     var R3 = GL && GL.recs, glRecs = R3 ? '<div class="rc-card rc-recs"><div class="rc-h">' + (R3.now ? '지금 페이스 · ' : '') + '커리어 ' + R3.seasons + '시즌 중 <b>' + R3.rank + '위</b> · 경기당 승점 ' + num(R3.ppg, 2) + '</div>'
       + (R3.rows.length ? '<div class="rc-rr">' + R3.rows.slice(0, 4).map(function (x) { return '<span><small>' + esc(x.label) + '</small><b>' + esc(x.now) + '</b><i>▲ 이전 ' + esc(x.before + ' · ' + String(x.season || '').replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')) + '</i></span>'; }).join('') + '</div>' : '') + '</div>' : '';
-    var tp = '<div class="rc-body rc-tp"><div class="rc-tpl' + (glShelf || glRecs ? ' glx' : '') + '"><div class="rc-tph"><div><span class="rc-kick">' + (done ? '시즌의 트로피' : '지금까지의 트로피') + '</span><h1>' + esc(tHead) + '</h1><p class="rc-tag">' + esc(tSub) + '</p></div>' + glStamps + '</div>' + troHtml + (glShelf || glRecs ? '<div class="rc-glw">' + glShelf + glRecs + '</div>' : '') + '</div>'
+    var tp = '<div class="rc-body rc-tp"><div class="rc-tpl' + (glShelf || glRecs ? ' glx' : '') + (!nT && glShelf ? ' gls' : '') + '"><div class="rc-tph"><div><span class="rc-kick">' + (done ? '시즌의 트로피' : '지금까지의 트로피') + '</span><h1>' + esc(tHead) + '</h1><p class="rc-tag">' + esc(tSub) + '</p></div>' + glStamps + '</div>' + (nT || !glShelf ? troHtml : '') + (glShelf || glRecs ? '<div class="rc-glw' + (nT ? '' : ' solo') + '">' + glShelf + glRecs + '</div>' : '') + '</div>'
       + '<div class="rc-side"><div class="rc-card"><div class="rc-h">대회별 성적</div><div class="rc-kv">' + runs.map(function (x) { return '<small>' + rcLogo('comp', x[0]) + esc(x[0]) + '</small><b>' + esc(x[1]) + (x[2] ? '<i class="rc-exs">' + x[2] + '</i>' : '') + '</b>'; }).join('') + '</div></div>'
       + '<div class="rc-card"><div class="rc-h">받은 상</div>' + (aw || '<p class="rc-none">아직 받은 상이 없어요.</p>') + '</div>'
       + '<div class="rc-card"><div class="rc-h">구단 자체 시상</div>' + (ca || '<p class="rc-none">경기가 쌓이면 뽑혀요.</p>') + '</div></div></div>';

@@ -15,7 +15,7 @@ let d = { season: '2026/27', division: 'League One', seasonComplete: true, statu
   seasonLines: [{ season: '2025/26', played: 24, points: 50, won: 14, gf: 40, ga: 20, lost: 4 }, { season: '2026/27', current: true, played: 24, points: 61, won: 19, gf: 24, ga: 0, lost: 1 }] };
 let g = G(d, games(seq));
 const m = g.moments['LeagueOne'];
-ok('M1', m && /경기 남기고 확정/.test(m.head), 'league decided before the end: ' + (m && m.head));
+ok('M1', m && /^7경기 남기고 2위 최종 승점 돌파$/.test(m.head), 'passed the runner-up\'s final points: ' + (m && m.head));
 ok('M2', m && m.g && m.g.opp, 'moment points at the deciding game');
 ok('S1', g.stamps[0] === '리그 우승', 'title stamp leads: ' + g.stamps.join(','));
 ok('S2', g.stamps.indexOf('1패 시즌') >= 0, '1-loss season stamp');
@@ -24,6 +24,12 @@ ok('R1', g.recs && g.recs.rank === 1 && g.recs.seasons === 2, 'rank 1 of 2 seaso
 ok('R2', g.recs && g.recs.rows.some(r => r.label === '승점' && r.before === '50점'), 'points record vs 50');
 ok('R3', g.recs && g.recs.rows.some(r => r.label === '최소 실점'), 'fewest conceded record');
 ok('C1', g.shelf && g.shelf.total === 2 && g.shelf.now === 1 && g.shelf.items[1].isNew, 'shelf: old + NEW');
+// points deduction (table 58, games add to 61) → no claim
+g = G(Object.assign({}, d, { table: table(58, [50, 40, 30], 24) }), games(seq));
+ok('M3', !g.moments['LeagueOne'], 'games ≠ table points → no deciding game');
+// title already won mid-season → no deciding game (no rival timelines)
+g = G(Object.assign({}, d, { seasonComplete: false, trophies: d.trophies.concat([{ name: 'League One', seasons: ['2026/27'] }]) }), games(seq));
+ok('M4', !g.moments['LeagueOne'] && g.won.length === 1, 'mid-season title → trophy without a deciding game');
 // mid-season: not decided, no title
 d = Object.assign({}, d, { seasonComplete: false, status: { position: 1, played: 20, lost: 0, points: 50 }, table: table(50, [45, 40, 30], 20) });
 d.seasonLines = [{ season: '2025/26', played: 24, points: 50 }, { season: '2026/27', current: true, played: 20, points: 50, lost: 0 }];
