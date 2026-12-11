@@ -873,6 +873,13 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { right: 40px; width: var(--sbw-r); }
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
   body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
+  /* sb-wide-v2 (sweep 12-12): no empty box — an empty side (xG / 교체 체크 before the first read) is not drawn and its name keeps no room;
+     a flow box that only says 'starts reading at N'' is one short line, not a 176px box */
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl:empty { display: none; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx:has(> .sbh-fl.r:empty) > .sbh-tm.a { padding-right: 36px; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx:has(> .sbh-fl.l:empty) > .sbh-tm.h { padding-left: 40px; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl:has(.mfl-none) { height: auto !important; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { height: auto !important; max-height: 176px; }
 }
 
 /* ── 공통 틀 v1 (UI redo, jacob 12-12 '이대로 만들기'): fm-chip-v1 · al-one-v1 · head-one-v1 ── */
