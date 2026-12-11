@@ -61,7 +61,9 @@
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
     b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
-    var co = document.getElementById('coachOn'); st.insertBefore(b, co && co.parentNode === st ? co : null);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
+    // bell-ins-v2 (PC 12-12: bell landed right of ─ ☐ ✕ = misclick on close): before 비서, else before 맨 위 고정 / 미니 / the window buttons, never after them
+    var at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; });
+    st.insertBefore(b, at);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
     return b;
   }
