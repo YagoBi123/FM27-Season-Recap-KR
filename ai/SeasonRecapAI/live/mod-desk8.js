@@ -143,7 +143,7 @@
     var day = String(g.date || '').slice(5, 10).replace('-', '.'), home = H ? me : g.opp, away = H ? g.opp : me;
     var team = function (mine) { var r = mine ? myRow : opRow; return '<div>' + (mine ? crest : opLogo) + '<b>' + esc(mine ? me : g.opp) + '</b><small>' + (r ? r.pos + '위 · ' + r.points + '점' : '') + '</small></div>'; };
     var scene = '';
-    if (i === 0) { img = art('tunnel'); scene = '<div class="d8o-cp"><small>' + esc((g.comp || 'MATCHDAY') + ' · ' + day) + '</small><h2>킥오프를 앞두고<em>' + (H ? '홈 경기' : '원정 경기') + '</em>' + esc(home) + ' vs ' + esc(away) + '</h2></div>'; }
+    if (i === 0) { img = art('tunnel'); scene = '<div class="d8o-cp"><small>' + esc((g.comp || 'MATCH DAY') + ' · ' + day) + '</small><h2>킥오프를 앞두고<em>' + (H ? '홈 경기' : '원정 경기') + '</em>' + esc(home) + ' vs ' + esc(away) + '</h2></div>'; }
     else if (i === 1) { img = art('tunnel'); scene = '<div class="d8o-vs">' + (H ? team(true) : team(false)) + '<i>VS</i>' + (H ? team(false) : team(true)) + '</div>'; }
     else { img = art('tunnel'); scene = '<div class="d8o-cp"><small>FM 지금 선발 · ' + esc(d.formation || '') + '</small><h2>' + esc(me) + '<em>킥오프 전에 바뀔 수 있어요</em></h2></div><div class="d8o-xi">' + xi.map(function (s) { return '<span class="d8o-m" style="left:' + s.x + '%;top:' + s.y + '%"><b>' + esc(s.no || '·') + '</b><small>' + esc(s.n) + '</small></span>'; }).join('') + '</div>'; }
     var steps = [['0', '터널'], ['1', '대진']].concat(xi ? [['2', '선발']] : []);

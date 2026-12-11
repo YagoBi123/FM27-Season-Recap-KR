@@ -268,7 +268,11 @@
   function lineName(li) { return li < 10 ? (li % 2 === 0 ? (Math.floor(li / 2) + 1) + '행' : (Math.floor(li / 2) + 1) + '열') : '대각선'; }
   // pay for new lines (first three at a match's pay each, later ones at half), the blackout at five
   function bgPay(d) {
-    var G = bgState(d), B = G.B, paid = B.paid || 0;
+    var G = bgState(d), B = G.B, S0 = store(d);
+    // coin-first-v1 (coin audit 12-11): the first board a career ever gets (the update lands mid-season on an old career) counts lines,
+    // the 25 and the corners already met as paid without paying — like 업적 on an old career, no flood of coins on the first look
+    if (!S0.bgInit) { S0.bgInit = String(d.gameDate || '-').slice(0, 10); B.paid = Math.max(B.paid || 0, G.lines); if (G.n === 25) B.all = B.all || '-'; if (G.corners === 4) B.cor = 1; save(d); }
+    var paid = B.paid || 0;
     if (G.lines > paid) {
       var y = 0; for (var l = paid + 1; l <= G.lines; l++) y += Math.round(perMatch() * (l <= 3 ? 1 : 0.5));
       B.paid = G.lines; save(d); grant(y, '시즌 빙고');
@@ -455,7 +459,7 @@
   function setsPay(d, D, first) {
     var S = store(d); S.sets = S.sets || {}; var club = String(d.club || ''), done = S.sets[club] = S.sets[club] || {}, aw = S.awk = S.awk || {}, ch = 0;
     var stamp = first ? '-' : String(d.gameDate || '').slice(0, 10);   // bg-date-v1: first look = met earlier, no date
-    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = stamp; ch = 1; var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); note('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards'); } });
+    D.sets.forEach(function (x) { if (x.got >= x.slots.length && x.slots.length && !done[x.id]) { done[x.id] = stamp; ch = 1; if (first) return;   /* coin-first-v1: sets met before the first look are marked, not paid */ var n = perMatch() * 3; grant(n, '세트 완성 · ' + x.name); note('🧩', '세트 완성 · ' + x.name, '카드 ' + x.slots.length + '장 · ' + n.toLocaleString('ko-KR') + ' Y코인', 'cards'); } });
     D.aw.forEach(function (p) { var k = club + '|' + p.n; if (!aw[k]) { aw[k] = stamp; ch = 1; note('✦', p.n + ' 각성', '서로 다른 큰 순간 ' + p.m.length + '장 · 카드 앨범 › 세트·각성', 'cards'); } });
     if (ch) save(d); return done;
   }
