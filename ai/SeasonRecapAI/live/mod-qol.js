@@ -90,7 +90,7 @@
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
     }
     var rows = L.filter(function (x) { return alFil === 'all' || x.k === alFil; }), lastSec = '';
-    if (!rows.length && !(B && alFil === 'all')) h += '<p class="yq-empty">아직 지나간 알림이 없어요. 알림이 뜨면 여기 모여요.</p>';
+    if (!rows.length && !(B && alFil === 'all')) h += '<div class="yes yq-empty">' + (Y.esArt ? Y.esArt('done') : '') + '<b>알림 다 봤어요</b><span>새 알림이 오면 여기 모여요</span></div>';   /* es-v1 */
     rows.forEach(function (x, i) {
       var sec = x.lv ? '경기 중에 쌓인 것 · ' + md(x.gd) : dayLabel(x, today);
       if (sec !== lastSec) { h += '<div class="yq-sec">' + esc(sec) + '</div>'; lastSec = sec; }

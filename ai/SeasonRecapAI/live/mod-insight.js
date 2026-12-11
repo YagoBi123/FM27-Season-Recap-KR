@@ -182,7 +182,7 @@
     var kp = '<div class="in-kpis"><div class="in-k"><span>지금 부상</span><b>' + cur.length + '</b><em>명</em></div><div class="in-k"><span>이번 시즌 부상</span><b>' + seas.length + '</b><em>건</em></div><div class="in-k"><span>누적 결장</span><b>' + totDays + '</b><em>일</em></div></div>';
     var fold = bl.length ? '<details class="in-fold"' + (cur.length ? '' : ' open') + '><summary>📒 이번 시즌 부상 일지 <small class="in-s">' + bl.length + '명 · 빠진 동안 성적</small></summary><table class="in-tab"><thead><tr><th>선수</th><th>부상</th><th>결장</th><th>빠진 동안</th><th></th></tr></thead><tbody>'
       + bl.slice(0, 14).map(function (b) { var p = sq[b.p], g = b.w + b.dr + b.l; return '<tr><td><b>' + esc(H.cleanName(b.p)) + '</b></td><td>' + b.n + '회 <small class="in-s">' + esc(b.whats.slice(0, 2).join(', ')) + '</small></td><td>' + b.days + '일</td><td>' + (g ? b.w + '승 ' + b.dr + '무 ' + b.l + '패' : '–') + '</td><td>' + (b.n >= 2 ? '<span class="in-bd">잦음</span>' : '') + (heavy(p) ? '<span class="in-bd y">과부하</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table><p class="in-note">과부하 = 이번 시즌 가능한 시간의 88% 이상 뛴 29세 이상 (또는 95% 이상) · 일지는 야고비를 켠 날부터 쌓여요</p></details>' : '';
-    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<p class="in-note">지금 다친 선수는 없어요.</p>') + fold + '</div>';
+    return '<div class="card in-c" style="margin-top:14px"><h3>🩹 부상자 명단<small>지금 부상 · 이번 시즌 부상 일지</small></h3>' + kp + (rows ? '<div class="in-rows">' + rows + '</div>' : '<div class="yes yes-sm">' + (window.YG && YG.esArt ? YG.esArt('med') : '') + '<b>지금 다친 선수는 없어요</b><span>선수단 전원 뛸 수 있어요</span></div>') + fold + '</div>';
   }
 
   // ═════ 4 포메이션별 ═════
