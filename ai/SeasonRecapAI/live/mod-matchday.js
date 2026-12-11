@@ -148,7 +148,7 @@
   M.report = function (d, m) { try { var L = liveCtx(d, m), S = mst(d, m, L); return (S.recs || []).map(function (r) { return { ic: r.ic, t: r.t, s: recState(r, L, true) }; }); } catch (e) { return []; } };
 
   // ══ 📜 매치데이 프로그램 ══
-  function formChips(f) { return String(f || '').slice(-5).split('').map(function (c) { var k = c === 'W' || c === '승' ? 'w' : c === 'D' || c === '무' ? 'd' : c === 'L' || c === '패' ? 'l' : ''; return k ? '<i class="f' + k + '">' + (k === 'w' ? 'W' : k === 'd' ? 'D' : 'L') + '</i>' : ''; }).join(''); }
+  function formChips(f) { return String(f || '').slice(-5).split('').map(function (c) { var k = c === 'W' || c === '승' ? 'w' : c === 'D' || c === '무' ? 'd' : c === 'L' || c === '패' ? 'l' : ''; return k ? '<i class="f' + k + '">' + (k === 'w' ? '승' : k === 'd' ? '무' : '패') + '</i>' : ''; }).join(''); }
   function per(r, k) { return r && r.played ? (r[k] || 0) / r.played : null; }
   function bar(lab, a, b, fmt, lowGood) {
     if (a == null || b == null) return ''; var mx = Math.max(a, b, 0.0001), aw = a / mx * 100, bw = b / mx * 100, aw2 = lowGood ? a <= b : a >= b;

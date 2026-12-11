@@ -869,6 +869,8 @@
   // A tab of a hub, or the sidebar: 'desk@ledger' opens 스쿼드 플랜's tab under 이적시장; the plain items leave those tabs.
   function navGo(key) {
     var p = String(key || '').split('@'), v = p[0], t = p[1] || '', redraw = false;
+    // toast-room-v1 (sweep 12-12, 1280: the 비서 bubble covered a quarter of every room it followed into): a room change drops a bubble that has been up 8 s+ (it stays in 🔔 알림함)
+    try { [].forEach.call(document.querySelectorAll('#toasts > .co-toast'), function (c) { if (!c.__at) c.__at = Date.now(); else if (Date.now() - c.__at > 8000) c.remove(); }); } catch (e) { }
     // inbox-off-v1 (jacob 12-08 15:39 KST card '완전히 빼기'): under 야고비 6 there is no 받은 편지함 screen; mail is read and answered in FM.
     // The inbox reader still runs (FM 답장 N건 line, 비서 summaries, other features read its data); a jump to it goes to FM.
     if (v === 'inbox' && v6On()) { try { if (window.YG && YG.fmFront && window.chrome && window.chrome.webview) YG.fmFront(); else toast('📨', 'FM 받은 편지함에서 확인해 주세요', '메일 읽기 · 답장은 FM에서 해요', false); } catch (e) { } return; }
@@ -16288,7 +16290,7 @@
   // so 🐞 오류 신고 could not be pressed while the problem was on screen. While one is open, a copy of the button sits in
   // the same spot above the dim; it opens the same form, and the capture still shows the popup.
   if (!isOverlay && !isMini && $('fbBtn')) (function () {
-    var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
+    var SEL = 'aside.drawer:not([hidden]), div.overlay:not([hidden]), .ynote-wrap, .intake-ov, .np-ov, .mp-ov, .tw-ov, .rw-ov, .celebrate, .diag-ov', fl = null;
     var tick = function () {
       try {
         var b = $('fbBtn'), on = !document.hidden && b && !b.hidden && !!document.querySelector(SEL);
@@ -16301,7 +16303,9 @@
         var r = b.getBoundingClientRect();
         var sp = b.querySelector('span'), cs = getComputedStyle(b); fl.classList.toggle('fb-icon', !!sp && getComputedStyle(sp).display === 'none'); fl.style.padding = cs.padding;
         if (r.width) { fl.style.top = Math.round(r.top) + 'px'; fl.style.left = Math.round(r.left) + 'px'; fl.style.right = 'auto'; }
-        else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; }
+        else { var bl = $('yqBell'), br = bl && bl.getBoundingClientRect();   // fb-bell-v1 (sweep 12-12: under 6 the button lives in ⋯, so the copy fell on top of 🔔 알림): sit just left of the bar's buttons
+          if (br && br.width) { var row = bl.parentElement, rr = row && row.getBoundingClientRect(), lx = rr && rr.width && rr.width < innerWidth * .6 ? Math.min(rr.left, br.left) : br.left; fl.style.top = Math.round(br.top + (br.height - 30) / 2) + 'px'; fl.style.right = Math.round(innerWidth - lx + 8) + 'px'; fl.style.left = 'auto'; }
+          else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; } }
         fl.hidden = false;
         // fb-clear-v1 (test build 12-10: on the player popup the lifted 🐞 sat right on its ✕, so ✕ opened the bug report): when the copy
         // covers a popup's close button it moves to the left of that button
@@ -19880,7 +19884,7 @@
     var el = document.createElement('div'); el.className = 'co-toast ' + (ev.cls || ''); el.innerHTML = coachBox(ev.text, ev.when, ev.chips);
     // co-x-v1 (jacob 12-08 '오른쪽밑 비서 팝업 바로 끌 수 있게 오른쪽위 x'): one tap closes it (it stays in 🔔 알림함)
     var cx = document.createElement('button'); cx.type = 'button'; cx.className = 'co-x'; cx.setAttribute('aria-label', '닫기'); cx.title = '닫기 (알림함에 남아요)'; cx.textContent = '✕';
-    cx.addEventListener('click', function (e) { e.stopPropagation(); el.remove(); }); el.appendChild(cx); (toastStack() || document.body).appendChild(el);
+    cx.addEventListener('click', function (e) { e.stopPropagation(); el.remove(); }); el.appendChild(cx); el.__at = Date.now(); (toastStack() || document.body).appendChild(el);
     setTimeout(function () { if (el.parentNode) el.remove(); }, ovHoldMs(ev) || 30000);
   }
   function coachSecondHalfOn(m) { return mcHalf(m) === '2h' && m.overview !== 'True' && m.playing !== 'False'; }   // half-v1
@@ -25521,7 +25525,7 @@
   // es-v1 (UI redo 공통 틀): an empty screen gets one line drawing (jacob's Gemini set, painted with the skin's colour through a mask) above its sentence.
   //   The drawings live in v6-es.css (~38 KB), read only the first time an empty screen is drawn; the welcome pictures in v6-welc.css (first run only).
   function esCss(id, f) { if (document.getElementById(id)) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = id; l.href = '/' + f + '?b=' + encodeURIComponent(String((state.data && state.data.version) || '')); document.head.appendChild(l); }
-  function esArt(k) { esCss('yesCss', 'v6-es.css'); return '<i class="yes-art yes-' + k + '" aria-hidden="true"></i>'; }
+  function esArt(k) { if (/^(note|rival|mic|net|trend|log)$/.test(k)) esCss('yesCss2', 'v6-es2.css'); else esCss('yesCss', 'v6-es.css'); return '<i class="yes-art yes-' + k + '" aria-hidden="true"></i>'; }
   try { $('liveDot').addEventListener('click', function () { if (!this.classList.contains('fmw')) return; try { if (window.YG && YG.fmFront && window.chrome && window.chrome.webview) YG.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } }); } catch (e) { }   // fm-chip-v1: only FM's window comes to the front; nothing is sent to FM
   window.YG = { mods: {}, esArt: esArt, esCss: esCss, liveRepaint: function () { if (state.data && state.fails === 0) setLive('on'); }, checkRows: function (d, max) { try { d = d || state.data; var Ysd = window.YG && window.YG.sched, chk = Ysd && Ysd.check && d ? Ysd.check(d) : state.hhChk; return { pre: hhRows(chk, max || 8), now: (state.bfRows || []).filter(function (r) { return r.lv === 'bad'; }) }; } catch (e) { return { pre: [], now: [] }; } }, yic: yic, evIc: evIc, moIc: moIc, deadlineOf: function (d) { try { return deadlineOf(d); } catch (e) { return null; } }, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name: name, fn: fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview: matchReview, rateOrder: rateOrder, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn: aiOn, aiAuto: aiAuto, aiLevel: aiLevel, aiFeat: aiFeat, aiLvLoad: aiLvLoad, aiLvSave: aiLvSave, aiLvPreset: aiLvPreset, aiLvCareerSet: aiLvCareerSet, aiX: aiX, held: held, dkCheck: dkCheck, mcLay: mcLayPick, preLay: preLay, schLay: schLay, logoSrc: logoSrc, dkPosition: dkPos, touchScout: function (d, key) {
       var slot = scSlots(d).find(function (s) { return s.k === key; });

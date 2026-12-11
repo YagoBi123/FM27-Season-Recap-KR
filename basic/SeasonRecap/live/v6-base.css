@@ -915,3 +915,24 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
 .yw-c p b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
 .yw-c p em { font-style: normal; color: var(--acc); font-weight: 800; margin-right: 6px; }
 @media (max-width: 1100px) { .yw-steps { grid-template-columns: 1fr; } .yw-art { height: 120px; } }
+
+/* toast-room-v1 + toast-modal-v1 (sweep 12-12): notices never sit on top of an open popup (they are in 🔔 알림함), and at ≤1400 the stack is narrower with the 비서 line held to 3 lines */
+body.v6:has(:is(.tw-ov, .rw-ov, .diag-ov, .mp-ov, .np-ov, .pl-ov, .pn-ov, .gc-ov, .intake-ov, .ysh-ov, .yz-ov, .fb-pop):not([hidden]):not(.hide):not(.off), .ypt[style*="flex"]) #toasts { visibility: hidden; }
+@media (max-width: 1400px) {
+  body.v6 #toasts { width: min(380px, 92vw); }
+  body.v6 #toasts > .co-toast .co-b > p{ display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+/* ytal-face-v1 (sweep 12-12: the big KM/CO circle hung off the card edge and sat on the 2·3 rows' grade badges): the face sits whole in the top-right corner */
+body.v6 .ytal { padding-right: 16px; }
+body.v6 .ytal .yh-face { top: 14px; right: 14px; bottom: auto; opacity: 1; }
+body.v6 .ytal .yh-face .face.big, body.v6 .ytal .yh-face .initials { width: 72px; height: 72px; font-size: 24px; }
+body.v6 .ytal > .yh-kick, body.v6 .ytal > h2, body.v6 .ytal > p { margin-right: 86px; }
+/* pga-ko-v1 (sweep 12-12: the '8골 3도움' line sat on the card's bottom edge, over the rarity row): one dark pill centred on the card's bottom edge, under the stats */
+body.v6 .pitch .pp.pcard > .pga { left: 50%; right: auto; top: calc(278px * var(--pk) - 11px); bottom: auto; transform: translateX(-50%); gap: 0; padding: 1px 9px; z-index: 4; border-radius: 999px; background: rgba(10, 13, 19, .88); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; font-size: 11px; }
+body.v6 .pitch .pp.pcard > .pga:empty { display: none; }
+/* es-v1 rival: the 'no meeting yet' box shows the two-scarves drawing above its line */
+.rv-none1.yes { flex-direction: column; align-items: center; gap: 4px; flex-wrap: nowrap; }
+/* rm-read-v1 (sweep 12-12: on 라커룸 분위기 지도 the names ran over the corner labels): corner words step back, each name gets its own dark chip */
+body.v6 .rmood .rm-q > b, body.v6 .rmood .rm-q > small, body.v6 .rmood .rm-q > i { opacity: .6; }
+body.v6 .rmood .rm-dot { z-index: 2; }
+body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(10, 13, 19, .86); line-height: 1.45; }
