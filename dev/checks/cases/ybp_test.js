@@ -27,10 +27,10 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   if (SD) try { await (await p.$('.ybp')).screenshot({ path: path.join(SD, 'ybp-pick.png') }); } catch (e) { }
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector('.ybp ' + s); if (x) x.click(); }, sel); await sleep(200); };
   const pick = async () => { const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.ybp .fpt-fx'), r => r.querySelector('[data-ybpp]').getAttribute('data-ybpp').split('#')[0]));
-    for (const [i, k] of [[0, 1], [1, 0], [2, 2]]) await clk('[data-ybpp="' + keys[i] + '#' + k + '"]'); await clk('[data-ybpa="25000"]'); await clk('[data-ybpgo]'); await sleep(400); };
+    for (const [i, k] of [[0, 1], [1, 0], [2, 2]]) await clk('[data-ybpp="' + keys[i] + '#' + k + '"]'); await clk('[data-ybpa="10000"]'); await clk('[data-ybpgo]'); await sleep(400); };
   const w0 = await p.evaluate(() => YG.shop.wallet()); await pick();
   let s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: Object.keys(localStorage).filter(k => k.indexOf('yagobi.ybpend.') === 0).map(k => localStorage.getItem(k)).join(''), x: !!document.querySelector('.ybp [data-ybpx]') }));
-  ok('P1', s1.T && s1.T.pre === '2027-10-20' && /^pre\|/.test(s1.T.id) && s1.T.legs.length === 3 && w0 - s1.w === 25 && s1.f && s1.x, '미리 건 장 · 25 Y · 취소 버튼 ' + JSON.stringify({ id: s1.T && s1.T.id, odds: s1.T && s1.T.odds, w0, w: s1.w }));
+  ok('P1', s1.T && s1.T.pre === '2027-10-20' && /^pre\|/.test(s1.T.id) && s1.T.legs.length === 3 && w0 - s1.w === 10 && s1.f && s1.x, '미리 건 장 · 25 Y · 취소 버튼 ' + JSON.stringify({ id: s1.T && s1.T.id, odds: s1.T && s1.T.odds, w0, w: s1.w }));
   await clk('[data-ybpx]'); const x1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), f: Object.keys(localStorage).filter(k => k.indexOf('yagobi.ybpend.') === 0).map(k => localStorage.getItem(k)).join(''), list: document.querySelectorAll('.ybp .fpt-fx').length }));
   ok('X1', x1.T.res === 'x' && x1.w === w0 && !x1.f && x1.list === 3, '킥오프 전 취소 → 다 돌려받고 다시 고를 수 있어요 ' + JSON.stringify({ res: x1.T.res, w: x1.w }));
   await pick(); s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet() }));

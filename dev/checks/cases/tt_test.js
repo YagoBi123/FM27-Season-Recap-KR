@@ -23,12 +23,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
   const LOSE = process.env.TT_LOSE === '1';   // TT_LOSE=1: 홈승 on the 1-1 game → 빗나감, the stake stays spent
   for (const [i, k] of (LOSE ? [[0, 0], [1, 0], [2, 2]] : [[0, 1], [1, 0], [2, 2]])) await clk('[data-fctp="' + keys[i] + '#' + k + '"]');
-  await clk('[data-fcta="25000"]');
+  await clk('[data-fcta="10000"]');
   const w0 = await p.evaluate(() => YG.shop.wallet()), go = await p.evaluate(() => { const g = document.querySelector('.card.fc [data-fctgo]'); return g ? g.textContent + (g.disabled ? ' [off]' : '') : ''; });
   if (SHOT) { const el = await p.$('.card.fc .fpt-box'); if (el) await el.screenshot({ path: path.join(SHOT, 'tt-pick.png') }); }
   await clk('[data-fctgo]'); await sleep(500);
   const t1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), slip: !!document.querySelector('.card.fc .fpt-sl') }));
-  ok('T1', t1.T && t1.T.legs.length === 3 && t1.T.amt === 25000 && w0 - t1.w === 25 && t1.slip, '걸기 "' + go + '" → 슬립 ' + JSON.stringify(t1.T && { n: t1.T.legs.length, odds: t1.T.odds, amt: t1.T.amt }) + ' · 지갑 ' + w0 + ' → ' + t1.w);
+  ok('T1', t1.T && t1.T.legs.length === 3 && t1.T.amt === 10000 && w0 - t1.w === 10 && t1.slip, '걸기 "' + go + '" → 슬립 ' + JSON.stringify(t1.T && { n: t1.T.legs.length, odds: t1.T.odds, amt: t1.T.amt }) + ' · 지갑 ' + w0 + ' → ' + t1.w);
   if (SHOT) { const el = await p.$('.card.fc'); if (el) await el.screenshot({ path: path.join(SHOT, 'tt-slip.png') }); }
   let T = null; for (let k = 0; k < 90; k++) { await sleep(2000); T = await p.evaluate(() => YG.fcToto()); if (T && T.done) break; }
   for (let k = 0; k < 40; k++) { const st = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return !!(C.settled && C.q.length < 3); }); if (st) break; await sleep(2000); }

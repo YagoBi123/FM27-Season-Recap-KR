@@ -29,11 +29,11 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('F0', fr, '🎁 무료 한 장 칩이 보여요');
   const keys = await p.evaluate(() => [].map.call(document.querySelectorAll('.card.fc .fpt-fx'), r => r.querySelector('[data-fctp]').getAttribute('data-fctp').split('#')[0]));
   for (const [i, k] of [[0, 1], [1, 0], [2, 2]]) await clk('[data-fctp="' + keys[i] + '#' + k + '"]');
-  await clk(FREE ? '[data-fcta="free"]' : '[data-fcta="25000"]');
+  await clk(FREE ? '[data-fcta="free"]' : '[data-fcta="10000"]');
   const w0 = await p.evaluate(() => YG.shop.wallet());
   await clk('[data-fctgo]'); await sleep(500);
   const t1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet(), sp: YG.shop.__x.shop().spent, fr: !!document.querySelector('.card.fc [data-fcta="free"]') }));
-  ok('F1', FREE ? t1.T && t1.T.free === 1 && t1.w === w0 : t1.T && !t1.T.free && w0 - t1.w === 25, (FREE ? '무료 슬립: 지갑 그대로 ' : '25 Y 슬립: 지갑 ') + w0 + ' → ' + t1.w + ' ' + JSON.stringify(t1.T && { free: t1.T.free, amt: t1.T.amt, odds: t1.T.odds }));
+  ok('F1', FREE ? t1.T && t1.T.free === 1 && t1.w === w0 : t1.T && !t1.T.free && w0 - t1.w === 10, (FREE ? '무료 슬립: 지갑 그대로 ' : '25 Y 슬립: 지갑 ') + w0 + ' → ' + t1.w + ' ' + JSON.stringify(t1.T && { free: t1.T.free, amt: t1.T.amt, odds: t1.T.odds }));
   let T = null;
   if (!FREE) {   // 💸 조기 정산 once the button shows (our 25'+)
     let cv = 0; for (let k = 0; k < 40; k++) { await sleep(1500); cv = await p.evaluate(() => { const b = document.querySelector('.card.fc [data-fctco]'); return b ? YG.mods.fanchat._ybCo() : 0; }); if (cv) break; }
@@ -53,7 +53,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   await sleep(600);
   const api = await p.evaluate(() => { const S = YG.ybet.season(), L = YG.ybet.log(), k = L[0] && (L[0].id + '|' + L[0].at), sl = k ? YG.ybet.slip(null, k) : null; return { S, n: L.length, res: L[0] && L[0].res, free: L[0] && L[0].free, sl: !!sl, pin: k ? YG.ybet.pin(k) : false, pinned: Object.keys(YG.shop.__x.shop().ttPin || {}).length }; });
   ok('A1', api.n === 1 && api.S.slips === 1 && api.sl && api.pin && api.pinned === 1 && api.res === (FREE ? 'w' : 'c'), 'YG.ybet season/log/slip/pin ' + JSON.stringify(api));
-  ok('A2', FREE ? api.S.staked === 0 && api.S.net > 0 : api.S.staked === 25, '손익 계산 ' + JSON.stringify(api.S));
+  ok('A2', FREE ? api.S.staked === 0 && api.S.net > 0 : api.S.staked === 10, '손익 계산 ' + JSON.stringify(api.S));
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.tab = 'don'; }); await sleep(1500);
   const rec = await p.evaluate(() => { const x = document.querySelector('.card.fc .yb-box'); return x ? x.textContent.replace(/\s+/g, ' ') : 'none · tab ' + YG.mods.fanchat._debug().tab + ' · log ' + YG.shop.__x.shop().ttLog.length + ' · ' + YG.mods.fanchat._ybRec().slice(0, 80); });
   const hid1 = await p.evaluate(() => !document.querySelector('.card.fc .yb-box'));
