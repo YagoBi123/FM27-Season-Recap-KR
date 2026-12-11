@@ -328,7 +328,7 @@
     memory: ['{back} 오늘 그 이야기를 다시 꺼내야겠다.', '{back} 그때 쓴 글을 다시 읽어 봤다.', '{back} 기억하는 독자가 있을지 모르겠다.', '{back}', '{back} 그 문장이 오늘 다시 떠올랐다.'],
     confess: ['솔직히 고백하면, 경기 전 나는 {doubt}', '경기 전에 써 둔 칼럼을 지웠다. 나는 {doubt}', '이번 주 원고는 두 번 썼다. 처음 원고에서 나는 {doubt}', '틀린 걸 먼저 인정하자. {doubt}', '예상은 빗나갔다. {doubt}', '고백부터 해야겠다. {doubt}']
   };
-  var SHAPES = { scene: ['open', 'claim', 'evidence', 'ctx', 'counter', 'verdict'], question: ['open', 'evidence', 'claim', 'counter', 'ctx', 'verdict'], number: ['open', 'claim', 'counter', 'evidence', 'ctx', 'verdict'], memory: ['open', 'claim', 'evidence', 'ctx', 'verdict'], confess: ['open', 'evidence', 'claim', 'ctx', 'counter', 'verdict'] };
+  var SHAPES = { scene: ['open', 'claim', 'evidence', 'ctx', 'counter', 'verdict'], question: ['open', 'evidence', 'claim', 'moment', 'counter', 'ctx', 'verdict'], number: ['open', 'claim', 'moment', 'counter', 'evidence', 'ctx', 'verdict'], memory: ['open', 'claim', 'moment', 'evidence', 'ctx', 'counter', 'verdict'], confess: ['open', 'moment', 'evidence', 'claim', 'ctx', 'counter', 'verdict'] };
   // the wider view: the season so far, today's names, an earlier match (any angle)
   var CTX = [
     ['{played}경기 {won}승 {drawn}무 {lost}패, 승점 {pts}.', '지금까지 {played}경기에서 {won}번 이기고 {lost}번 졌다.', '{played}경기를 치른 지금 성적은 {won}승 {drawn}무 {lost}패다.', '시즌 성적표는 {won}승 {drawn}무 {lost}패, 승점 {pts}.', '승점 {pts}, {played}경기의 결과다.', '{played}경기에서 모은 승점이 {pts}이다.', '{won}승 {drawn}무 {lost}패. 이게 지금 이 팀의 이력서다.', '{played}번 싸워 {won}번 웃었다.'],
@@ -341,6 +341,12 @@
     W: ['', '', '', '', '이긴 날에 이런 말을 하는 게 김빠지는 일이라는 건 안다.', '이긴 날일수록 이런 이야기를 해야 한다.', '승점 3은 이미 받았다. 이제는 이유를 따질 차례다.', '결과에 취하면 이 부분을 놓친다.', '{opp}전 승리가 그걸 보여 줬다.', '이기는 경기 속에도 질문은 남는다.', '팬들은 이미 알고 있을지도 모른다.', '오늘 경기장에서 그걸 다시 확인했다.', '{sc}라는 점수 안에 답이 있다.', '좋을 때 짚어 두는 게 나중에 덜 아프다.'],
     L: ['', '', '', '', '진 날에 하는 말은 변명처럼 들리기 쉽다. 그래도 해야겠다.', '{sc} 패배를 두고 할 말은 많지만, 하나만 하겠다.', '패배는 아프지만 숨길 필요는 없다.', '오늘 같은 날이 오히려 기회다.', '화가 난 팬들의 마음도 이해한다.', '결과만 보면 할 말이 없다. 그래도 들여다봐야 한다.', '진 경기에서 배울 게 더 많다는 말은 반만 맞다.', '{opp}에게 진 이유를 한 줄로 줄이긴 어렵다.'],
     D: ['', '', '', '', '비긴 경기는 해석하기 나름이다.', '승점 1을 어떻게 볼지는 다음 경기가 정한다.', '무승부는 두 가지 얼굴을 가진다.', '이긴 것도 진 것도 아닌 날, 오히려 많은 게 보인다.', '{sc}라는 점수는 많은 걸 숨기고 있다.', '애매한 결과일수록 숫자를 꼼꼼히 봐야 한다.', '어떤 팬은 아쉬워하고 어떤 팬은 안도했을 것이다.'] };
+  CTX.push(['지금 속도({ppg}점)라면 시즌이 끝날 때 승점은 {pace}점 안팎이다.', '경기당 {ppg}점. 이대로 가면 최종 승점은 {pace}점 근처다.', '계산기를 두드려 보면 이 페이스의 끝은 승점 {pace}점이다.', '이 속도를 유지하면 {pace}점, 그 숫자가 어느 자리에 해당하는지는 독자들도 알 것이다.'],
+    ['홈에서 {hw}승 {hd}무 {hl}패, 원정에서 {aw}승 {ad}무 {al}패.', '안방 성적 {hw}승 {hd}무 {hl}패, 적지 성적 {aw}승 {ad}무 {al}패.', '홈과 원정을 나눠 보면 {hw}승 {hd}무 {hl}패와 {aw}승 {ad}무 {al}패다.']);
+  // a sentence that tells the reader what the numbers mean (optional, never two in a row the same)
+  var SOWHAT = ['', '', '', '', '', '숫자 하나하나는 작지만, 모아 보면 방향이 보인다.', '이 숫자들이 한 방향을 가리킨다는 게 중요하다.', '기록은 감정보다 늦게 오지만, 더 오래 남는다.', '여기서 눈여겨볼 건 꾸준함이다.', '좋은 팀과 운 좋은 팀은 이런 데서 갈린다.', '데이터는 칭찬도 비난도 하지 않는다. 그저 보여 줄 뿐이다.', '숫자는 이 정도로 해 두자.', '이 숫자들을 기억해 두자.', '기록지는 거짓말을 하지 않는다.', '숫자 뒤에는 늘 사람이 있다.', '이런 숫자는 한 번 더 들여다볼 가치가 있다.', '표정은 숨겨도 기록은 숨길 수 없다.'];
+  var REBUT = ['', '', '', '그래도 나는 생각을 바꾸지 않겠다.', '맞는 말이다. 하지만 그게 전부는 아니다.', '그 점까지 감안해도 결론은 같다.', '다만 그 반론이 오늘 경기를 설명하지는 못한다.', '이 부분은 다음 몇 경기가 답해 줄 것이다.', '그 걱정을 지우려면 증명밖에 없다.', '나도 그 점이 마음에 걸린다. 그래서 더 지켜보려 한다.', '하지만 축구는 가정이 아니라 기록으로 말한다.', '그렇다고 오늘 본 것을 부정할 이유는 없다.', '이 반론이 틀렸다고 말하려는 게 아니다. 순서의 문제다.', '그래서 이 칼럼은 단정 대신 관찰을 택한다.', '한 경기 더 보고 판단해도 늦지 않다.'];
+  var KICK = ['', '', '', '', '{next}전이 끝나면 이 글을 다시 꺼내 보겠다.', '다음 주 이 자리에서 다시 이야기하자.', '틀렸다면 기꺼이 사과문을 쓰겠다.', '그때까지 이 생각은 유효하다.', '독자 여러분의 생각은 어떤가.', '시즌은 길다. 그래서 이 이야기도 계속된다.', '{ndate} {next}전, 답은 거기서 나온다.', '숫자는 다음 경기 뒤에 다시 세어 보자.', '이 팀의 다음 장이 궁금하다.', '이 생각이 맞는지는 순위표가 말해 줄 것이다.'];
   var CTXL = ['', '', '', '', '', '', '', '시야를 조금 넓혀 보자.', '시즌 전체로 보면 이렇다.', '한 경기 밖으로 나와 보자.', '큰 그림도 봐야 한다.', '순위표를 펼쳐 보자.', '시즌의 지도 위에 오늘을 놓아 보자.', '오늘 하루만 보면 놓치는 게 있다.', '잠깐 숫자 몇 개를 더 꺼내 보자.'];
   var LINK = {
     evidence: ['', '', '', '', '', '', '', '', '근거는 이렇다.', '숫자를 보자.', '기록이 그걸 말해 준다.', '몇 가지를 짚어 보자.', '데이터는 이렇게 말한다.', '말로만 하지 말고 기록을 펼쳐 보자.', '증거를 대 보겠다.', '감이 아니라 기록 얘기다.', '이유를 들어 보자.', '경기 기록지를 다시 꺼냈다.', '그냥 하는 말이 아니다.', '내 말이 과장인지 확인해 보자.', '경기 뒤 기록을 한 줄씩 짚어 봤다.'],
@@ -354,6 +360,9 @@
     var rr = r.slice(0, k); V.k = k; V.rw = rr.filter(function (g) { return g.res === 'W'; }).length; V.rd = rr.filter(function (g) { return g.res === 'D'; }).length; V.rl = rr.filter(function (g) { return g.res === 'L'; }).length;
     V.rf = rr.reduce(function (s, g) { return s + g.gf; }, 0); V.ra = rr.reduce(function (s, g) { return s + g.ga; }, 0); V.cs = rr.filter(function (g) { return g.ga === 0; }).length; V.lk = rr.filter(function (g) { return g.ga > 0; }).length;
     V.hi = (c.rows || []).filter(function (x) { return x.r >= 7; }).length;
+    var tb = c.table || {}; if (tb.pace && tb.played >= 4) { V.pace = tb.pace; V.ppg = tb.ppg != null ? n2(tb.ppg) : ''; }
+    var ha = { h: [0, 0, 0], a: [0, 0, 0] }; r.forEach(function (g) { var x = ha[g.home ? 'h' : 'a']; x[g.res === 'W' ? 0 : g.res === 'D' ? 1 : 2]++; });
+    if (r.length >= 6 && ha.h[0] + ha.h[1] + ha.h[2] >= 2 && ha.a[0] + ha.a[1] + ha.a[2] >= 2) { V.hw = ha.h[0]; V.hd = ha.h[1]; V.hl = ha.h[2]; V.aw = ha.a[0]; V.ad = ha.a[1]; V.al = ha.a[2]; }
     var ts = topScorer(c), s2 = (c.squad || []).filter(function (p) { return p.goals > 0 && p !== ts; }).sort(function (a, b) { return b.goals - a.goals; })[0];
     if (ts) { V.ts = ts.name; V.tg = ts.goals; V.tp = (c.table || {}).gf ? Math.round(ts.goals * 100 / c.table.gf) : ''; V.t2 = s2 ? s2.goals : 0; if (ts.goals >= 3) V.tg3 = ts.goals; }
     if (c.kid) { V.kn = c.kid.n; V.ka = c.kid.age; V.kr = n1(c.kid.r); V.kapp = c.kid.apps || ''; }
@@ -390,10 +399,11 @@
       if (part === 'open') { paras.push(pk('o.' + shp, OPEN[shp], OV)); return; }
       if (part === 'claim') { var el = pk('el.' + c.res, ELAB[c.res] || ELAB.D, V); var cl = L('claim', ang.claim); pullT = String(cl).split(/(?<=[.?!])\s+/)[0]; if (shp === 'memory' && back) cl = (back.a === ang.id ? pk('o.bk2', ['그때와 같은 질문을 오늘 다시 던진다.', '오늘 경기는 그 주장에 대한 답처럼 보였다.', '그 주장이 맞았는지 확인할 때가 왔다.', '그 글을 쓴 뒤로 이 주제를 계속 지켜봤다.', '같은 주제로 돌아오는 건 그만큼 중요하기 때문이다.']) : pk('o.bk3', ['오늘은 조금 다른 이야기를 해야겠다.', '그 이야기와 오늘 경기는 이어져 있다.', '그 사이 팀의 고민이 바뀌었다.', '그때와 지금, 팀이 붙잡고 있는 질문이 다르다.', '오늘의 이야기는 그 글의 다음 장이다.', '주제는 바뀌었지만 뿌리는 같다.'])) + ' ' + cl; paras.push(cl + (el ? ' ' + el : '')); return; }
       if (part === 'evidence') { var ev = pk.many(ang.id + '.ev', ang.evidence, V, 3), lead = pk('lk.ev', LINK.evidence);
-        paras.push((lead ? lead + ' ' : '') + ev.join(' ')); return; }
-      if (part === 'ctx') { var cx = pk.many('cx', CTX, V, 3), lx = pk('lk.cx', CTXL), rc = recall(c, V, pk); if (cx.length || rc) paras.push((lx ? lx + ' ' : '') + cx.join(' ') + (rc ? ' ' + rc : '')); return; }
-      if (part === 'counter') { var lc = pk('lk.co', LINK.counter); paras.push((lc ? lc + ' ' : '') + L('counter', ang.counter)); return; }
-      if (part === 'verdict') { var lv = pk('lk.ve', LINK.verdict), close = L('verdict', ang.verdict); if (back && shp !== 'memory' && hash(c.id + 'cb') % 3 === 0) close += ' ' + fill(pk('o.cb', ['{d} {o}전 뒤에 쓴 “{t}”라는 말은 아직 유효하다.', '참고로 {d}에 이 칼럼은 “{t}”라고 썼다. 그 생각은 지금도 같다.', '{d}에 쓴 “{t}”라는 문장을 아직 지우지 않았다.', '{o}전 뒤 “{t}”라고 쓴 적이 있다. 오늘도 그 말을 거둘 생각은 없다.', '“{t}” — {d}의 그 주장은 오늘 조금 더 단단해졌다.', '{d}의 칼럼(“{t}”)과 같은 결론이라는 점도 적어 둔다.']), { d: back.md, o: back.opp, t: back.th }); paras.push((lv ? lv + ' ' : '') + close); }
+        var sw = pk('sw', SOWHAT); paras.push((lead ? lead + ' ' : '') + ev.join(' ') + (sw ? ' ' + sw : '')); return; }
+      if (part === 'moment') { var ml = pk('lk.mo', ['', '', '{m}분을 떠올려 보자.', '기억나는 장면이 하나 있다.', '오늘 경기의 한 장면부터 적자.', '{opp}전의 한 장면.', '경기 뒤에도 머릿속에 남은 장면이 있다.', '이 장면은 적어 둘 만하다.'], OV); if (OV.scene) paras.push((ml ? ml + ' ' : '') + OV.scene); return; }
+      if (part === 'ctx') { var cx = pk.many('cx', CTX, V, 3 + (hash(c.id + 'c4') % 2)), lx = pk('lk.cx', CTXL), rc = recall(c, V, pk); if (cx.length || rc) paras.push((lx ? lx + ' ' : '') + cx.join(' ') + (rc ? ' ' + rc : '')); return; }
+      if (part === 'counter') { var lc = pk('lk.co', LINK.counter); var rb = pk('rb', REBUT, V); paras.push((lc ? lc + ' ' : '') + L('counter', ang.counter) + (rb ? ' ' + rb : '')); return; }
+      if (part === 'verdict') { var lv = pk('lk.ve', LINK.verdict), close = L('verdict', ang.verdict); if (back && shp !== 'memory' && hash(c.id + 'cb') % 3 === 0) close += ' ' + fill(pk('o.cb', ['{d} {o}전 뒤에 쓴 “{t}”라는 말은 아직 유효하다.', '참고로 {d}에 이 칼럼은 “{t}”라고 썼다. 그 생각은 지금도 같다.', '{d}에 쓴 “{t}”라는 문장을 아직 지우지 않았다.', '{o}전 뒤 “{t}”라고 쓴 적이 있다. 오늘도 그 말을 거둘 생각은 없다.', '“{t}” — {d}의 그 주장은 오늘 조금 더 단단해졌다.', '{d}의 칼럼(“{t}”)과 같은 결론이라는 점도 적어 둔다.']), { d: back.md, o: back.opp, t: back.th }); var kk = pk('kk', KICK, V); paras.push((lv ? lv + ' ' : '') + close + (kk ? ' ' + kk : '')); }
     });
     var title = L('title', typeof ang.title === 'function' ? ang.title(c, V) : ang.title);
     var out = { kick: '칼럼 · ' + (c.comp || '리그'), title: title, dek: thesis, by: '한도윤 · FM 스포츠 데일리 칼럼니스트', paras: paras.map(function (p) { return p.replace(/\s{2,}/g, ' ').trim(); }).filter(Boolean), pull: pullT && pullT !== thesis ? pullT : thesis, angle: ang.id, shape: shp };

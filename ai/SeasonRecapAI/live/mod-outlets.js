@@ -501,7 +501,7 @@
       cal: ((jget(LSC, {}) || {}).list || []).map(function (x) { return { id: x.id + '|' + x.sc, md: Y.md(x.date), opp: x.opp, head: x.head }; }), ai: aiPiece(f) };
     var kid = (f.rows || []).filter(function (x) { var a = age(x.n); return a && a <= 21 && x.r >= 7.3 && (x.m == null || x.m >= 45); })[0]; if (kid) c.kid = { n: sur(kid.n), age: age(kid.n), r: kid.r };
     var sub = (f.rows || []).filter(function (x) { return x.m != null && x.m < 45 && x.r >= 6.8; })[0]; if (sub) c.sub = { n: sur(sub.n), m: sub.m, r: sub.r };
-    if (f.latest && f.pos) { c.table = { pos: f.pos, pts: f.pts, played: f.played || s.played, size: s.size || (d.table || []).length, won: s.won, drawn: s.drawn, lost: s.lost, gf: s.goalsFor, ga: s.goalsAgainst };
+    if (f.latest && f.pos) { c.table = { pos: f.pos, pts: f.pts, played: f.played || s.played, size: s.size || (d.table || []).length, won: s.won, drawn: s.drawn, lost: s.lost, gf: s.goalsFor, ga: s.goalsAgainst, ppg: s.ppg, pace: s.pace };
       if (f.pos > 1 && s.leader) { c.table.leader = s.leader; c.table.gap = s.gap; }
       var or = (d.table || []).filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(f.opp); })[0]; if (or) c.oppPos = or.pos; }
     if (f.next && !f.next.past) { var np = (d.table || []).filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(f.next.opp); })[0]; c.next = { opp: f.next.opp, home: !!f.next.home, md: Y.md(f.next.date), pos: np ? np.pos : null }; }
@@ -514,6 +514,7 @@
   function columnHtml6(f, cc) {
     var ps = cc.paras, mid2 = Math.min(2, ps.length - 1);
     return '<div class="ol-col6"><small class="ol-ck">' + esc(cc.kick) + '</small><h2>' + esc(cc.title) + '</h2><p class="ol-cdek">' + esc(cc.dek) + '</p>'
+      + (function () { var t = (colCtx(f).table) || {}; return t.played ? '<p class="ol-cst">' + t.played + '경기 ' + (t.won || 0) + '승 ' + (t.drawn || 0) + '무 ' + (t.lost || 0) + '패 · 승점 ' + t.pts + (t.gf != null ? ' · ' + t.gf + '득점 ' + t.ga + '실점' : '') + ' · ' + t.pos + '위</p>' : ''; })()
       + '<div class="ol-cby">' + ini('한도윤') + '<span><b>한도윤</b> FM 스포츠 데일리 칼럼니스트</span></div>'
       + '<div class="ol-cbody">' + ps.map(function (p, i) { return '<p' + (i === 0 ? ' class="ol-dc"' : '') + '>' + esc(p) + '</p>' + (i === mid2 - 1 ? '<blockquote class="ol-cpull">' + esc(cc.pull) + '</blockquote>' : ''); }).join('') + '</div>'
       + '<p class="ol-cnote">칼럼은 경기 기록과 이번 시즌 흐름으로 쓴 가상의 글이에요. 같은 주제와 문장이 몇 주 동안 다시 나오지 않아요.</p></div>';
@@ -541,7 +542,7 @@
         : '<div class="ol-ip2' + (/^\d/.test(p[0] || '') ? ' nodc' : '') + '">' + p.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>')
       + (ev.length ? IH('골 장면', '분 · 스코어') + '<div class="ol-igl">' + ev.map(function (e) { return '<div class="' + (e.us ? 'us' : 'th') + '"><em>' + (e.m != null ? e.m + '′' : '–') + '</em><b>' + ko(e.n) + (e.og ? ' <small>자책</small>' : '') + '</b><span>' + esc(e.us ? cl : f.opp) + '</span><i>' + e.s + '</i></div>'; }).join('') + '</div>' : '')
       + (s.sh != null ? IH('경기 기록', f.home ? esc(cl) + ' · ' + esc(f.opp) + ' (홈 먼저)' : esc(f.opp) + ' · ' + esc(cl) + ' (홈 먼저)') + '<div class="ol-imir">' + mirror(homeFirst(f, [['슈팅', s.sh, s.osh], ['유효 슈팅', s.sot, s.osot], ['기대 득점', s.xg, s.oxg, s.xg != null ? num(s.xg, 2) : '', s.oxg != null ? num(s.oxg, 2) : ''], ['점유율', s.pos, s.opos, s.pos + '%', s.opos + '%'], ['패스 성공', s.pass, s.opass, s.pass + '%', s.opass + '%'], ['코너킥', s.cor, s.ocor]])) + '</div>' : '')
-      + (rows.length ? IH('전원 평점', '10점 만점 · 뛴 시간 · 본지 기준') + shapeOf(f) + '<table class="ol-it ol-irt">' + rows.map(function (x) { return '<tr' + (x.m != null && x.m < 45 ? ' class="ol-sub"' : '') + '><td><b>' + num(x.r, 1) + '</b></td><td>' + ko(x.n) + ' <small>' + esc(x.pos || '') + (x.m != null ? ' · ' + x.m + '′' : '') + '</small>' + (x.g ? ' <i class="g">' + new Array(x.g + 1).join('⚽') + '</i>' : '') + (x.a ? ' <i>도움 ' + x.a + '</i>' : '') + '</td><td>' + esc(x.line || '') + '</td></tr>'; }).join('') + '</table>' : '')
+      + (rows.length ? IH('전원 평점 · 포메이션', '10점 만점 · 뛴 시간 · 본지 기준') + '<div class="ol-rx"><div class="ol-rxl">' + (xiOf(f) ? '' : shapeOf(f)) + '<table class="ol-it ol-irt">' + rows.map(function (x) { return '<tr' + (x.m != null && x.m < 45 ? ' class="ol-sub"' : '') + '><td><b>' + num(x.r, 1) + '</b></td><td>' + ko(x.n) + ' <small>' + esc(x.pos || '') + (x.m != null ? ' · ' + x.m + '′' : '') + '</small>' + (x.g ? ' <i class="g">' + new Array(x.g + 1).join('⚽') + '</i>' : '') + (x.a ? ' <i>도움 ' + x.a + '</i>' : '') + '</td><td>' + esc(x.line || '') + '</td></tr>'; }).join('') + '</table></div>' + xiOf(f) + '</div>' : '')
       + (function () { var ap = sto ? null : aiPiece(f); return ap ? '<div class="ol-aip"><small>AI 기자의 시선</small><b>' + esc(ap.title || '') + '</b><p>' + esc(ap.text || '') + '</p>' + (f.pages > 4 ? '<button type="button" class="ol-golink" data-olsp="=1">전문 · 다음 경기 프리뷰는 3면 ›</button>' : '') + '</div>' : ''; })()
       + foot(f, '2면 · 경기 분석'));
   };
@@ -790,6 +791,7 @@
     try { if (!Y.pressAll) return ''; var t0 = Date.parse(f.date), e = Y.pressAll(f.d).list.filter(function (x) { return x && x.club === f.d.club && x.qs && x.date && Math.abs(Date.parse(String(x.date).slice(0, 10)) - t0) <= 2 * 864e5 && (!x.opp || Y.cleanName(x.opp) === Y.cleanName(f.opp)); }).slice(-1)[0];
       var q = e && e.qs.filter(function (x) { return x.pick >= 0 && x.o && x.o[x.pick] && x.o[x.pick].t; })[0]; return q ? String(q.o[q.pick].t).slice(0, 80) : ''; } catch (e2) { return ''; }
   }
+  function xiOf(f) { if (f._xi !== undefined) return f._xi; f._xi = ''; try { if (f.rec && Y.mcShapeHtml) { var mh = f.rec.mineHome != null ? !!f.rec.mineHome : f.rec.home === f.d.club, h = Y.mcShapeHtml(f.d, f.rec, mh); if (h) f._xi = '<div class="ol-xi ol-xi2">' + h.replace('우리 포메이션 · 지금 평점', '우리 포메이션 · 평점') + '</div>'; } } catch (e) { } return f._xi; }
   function shapeOf(f) { try { if (!f.rec || !Y.mcShapeHtml) return ''; var mh = f.rec.mineHome != null ? !!f.rec.mineHome : f.rec.home === f.d.club, h = Y.mcShapeHtml(f.d, f.rec, mh); return h ? '<div class="ol-shape">' + h + '</div>' : ''; } catch (e) { return ''; } }
   function seasonDays(f) { // 최고의 날 / 잊고 싶은 날 among this season's results we have
     var r = (f.d.records || {}), bw = r.biggestWin, hd = r.heaviestDefeat, L = (f.d.recent || []).filter(function (g) { return g && g.gf != null; });
@@ -815,8 +817,8 @@
     if (star) h += '<div class="ol-potd"><small>오늘의 선수</small><b>' + ko(star.n) + ' <i>' + esc(star.pos || '') + '</i></b><em>' + num(star.r, 1) + '</em></div>';
     else h += '<p class="ol-note">평점은 경기 기록이 쌓이면 실려요.</p>';
     // xi-box-v2 (jacob 12-11 '오른쪽 밑 포메넣을까 평점나오게해서'): this match's shape with ratings at the bottom of the side box
-    if (f.rec && Y.mcShapeHtml) { var xmh = f.rec.mineHome != null ? !!f.rec.mineHome : f.rec.home === f.d.club, xsh = Y.mcShapeHtml(f.d, f.rec, xmh); if (xsh) h += '<div class="ol-xi">' + xsh.replace('우리 포메이션 · 지금 평점', '우리 포메이션 · 평점') + '</div>'; }
-    if (ratings.length) h += '<p class="ol-sm">골 장면 · 경기 기록 · 전원 평점 ▶ <b>2면</b></p>';
+    // xi-box-v3 (jacob 12-11 '평점이랑 포메랑 같이두고'): the shape with ratings moved to 2면, beside 전원 평점
+    if (ratings.length) h += '<p class="ol-sm">골 장면 · 경기 기록 · 전원 평점 · 포메이션 ▶ <b>2면</b></p>';
     return '<aside class="ol-side">' + h + '</aside>';
   }
   // 3–6면 of the latest daily: what the old 오늘 신문 book carried, in the spread's own type
@@ -1247,6 +1249,8 @@
     '.ol-col6 .ol-cby{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid #1c1a17;font:600 12.5px ' + SAN + ';color:#4a4033}.ol-col6 .ol-cby b{color:#1c1a17;margin-right:4px}',
     '.ol-cbody{columns:2 230px;column-gap:24px;column-rule:1px solid #d9ccae}',
     '.ol-cbody p{margin:0 0 10px;font:500 15px/1.75 ' + SER + ';color:#24211c;word-break:keep-all}',
+    '.ol-rx{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 20px}.ol-rxl{flex:1 1 300px;min-width:0}.ol-rx .ol-xi2{flex:0 1 250px;min-width:220px;margin-top:0;padding-top:0;border-top:0}.ol-rxl .ol-irt{table-layout:fixed;width:100%}.ol-rxl .ol-irt td{white-space:normal;overflow:hidden;vertical-align:top}.ol-rxl .ol-irt td:nth-child(1){width:40px}.ol-rxl .ol-irt td:nth-child(2){width:48%}.ol-rxl .ol-irt td:nth-child(3){font-size:12.5px;line-height:1.35}',
+    '.ol-col6 .ol-cst{margin:-4px 0 10px;font:800 12.5px ' + SAN + ';color:#1c1a17;letter-spacing:.02em}',
     '.ol-lg6{margin-top:16px;padding-top:4px;border-top:3px double #1c1a17}.ol-lg6 .ol-it{font-size:13px}',
     '.ol-cbody p.ol-dc::first-letter{float:left;font:900 46px/.9 ' + SER + ';margin:4px 6px 0 0;color:var(--a,#8b1a1a)}',
     '.ol-cpull{break-inside:avoid;margin:6px 0 14px;padding:10px 0;border-top:3px solid #1c1a17;border-bottom:1px solid #1c1a17;font:800 19px/1.4 ' + SER + ';color:#1c1a17;text-align:center}',
