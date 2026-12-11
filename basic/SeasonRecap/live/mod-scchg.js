@@ -2,13 +2,13 @@
    Lazy: loaded when 이적시장 › 스카우팅 › 🎯 추천 opens. Shows, at the top of the tab, only the candidates that changed since the
    last game day the user looked: FM value range up/down (≥ 10%), injured / back, contract into its last year or last 6 months,
    moved club, and the rating line after ≥ 3 more games. Watched men = our 내 영입 보드 + FM 영입 명단 + FM 스카우트 추천 (≤ 150).
-   Visible values only (the same pool rows the tab already has). Store: careerKey 'scchg' = { cur: {dt, p}, prev: {dt, p} }, ~6 KB.
+   Visible values only (the same pool rows the tab already has). Store: careerKey 'scchg' = { cur: {dt, p}, prev: {dt, p} }, ≤150 men × 2 ≈ 40 KB per career (bounded).
    A new game day moves cur → prev; the card compares prev with today. Nothing is sent to FM. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.scchg) return;
   var H = window.YG_LG ? window.YG_LG() : {}, esc = Y.esc || H.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var MAX = 150, SHOW = 4;
+  var MAX = 150, SHOW = 3;
   var CSS = '.scg-card{margin:0 0 12px;padding:10px 14px}.scg-card h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:15px}.scg-card h3 small{font-size:12px;color:var(--muted);font-weight:500}'
     + '.scg-row{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.scg-row:first-of-type{border-top:0}.scg-row:hover{background:var(--soft)}'
     + '.scg-who{display:flex;align-items:center;gap:8px;min-width:0}.scg-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scg-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -28,8 +28,9 @@
     out.sort(function (a, b) { return b.w - a.w; });
     return out.slice(0, MAX).map(function (o) { return o.x; });
   }
-  function sig(x) { var r = x.raw || {}; return { n: x.name, c: r.club || '', v: x.value != null ? Math.round(x.value) : null, vt: Y.scMoneyText ? Y.scMoneyText(x) : '', m: x.months, i: r.inj ? 1 : 0, it: r.injText || '', r: r1(x.rating), a: r.apps || 0 }; }
+  function sig(x) { var r = x.raw || {}; return { n: x.name, c: r.club || '', v: x.value != null ? Math.round(x.value) : null, vt: Y.scMoneyText ? Y.scMoneyText(x) : '', m: x.months, i: (r.inj || r.injured) ? 1 : 0, it: r.injText || '', r: r1(x.rating), a: r.apps || 0 }; }
   function snap(d, M) { var p = {}; watched(d, M).forEach(function (x) { p[x.key] = sig(x); }); return { dt: d.gameDate || '', p: p }; }
+  function days(a, b) { var x = Date.parse(String(a || '').slice(0, 10)), y = Date.parse(String(b || '').slice(0, 10)); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function md(iso) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(iso || ''); return m ? (+m[1]) + '월 ' + (+m[2]) + '일' : ''; }
   // what changed for one man: [cls, text, tip]
   function diff(o, n) {
@@ -55,7 +56,8 @@
     css();
     var st = load(d), now = snap(d, M), today = now.dt;
     if (!st.cur) { st.cur = now; save(d, st); return '<div class="card scg-card"><h3>🔄 후보 변화 알림<small>처음이에요</small></h3><p class="scg-note">지금 영입 보드 · FM 영입 명단에 있는 후보 ' + Object.keys(now.p).length + '명을 기억해 뒀어요. 다음 경기 날부터 그 사이 몸값 · 부상 · 계약 · 평점이 바뀐 후보만 여기에 모아 보여 드려요.</p></div>'; }
-    if (st.cur.dt !== today) { st.prev = st.cur; st.cur = now; save(d, st); savedAt = Date.now(); }
+    // sc-chg-v1b (Fable FIX-2): the base stays up to a week, so a change is seen for some days and '3경기 더' rating moves can show
+    if (st.cur.dt !== today) { var age = days(st.prev && st.prev.dt, today); if (!st.prev || age == null || age >= 7 || age < 0) st.prev = st.cur; st.cur = now; save(d, st); savedAt = Date.now(); }
     else if (Date.now() - savedAt > 60000) { st.cur = now; save(d, st); savedAt = Date.now(); }   // same day: keep the base, refresh today (at most once a minute)
     var P = st.prev; if (!P || !P.p) return '';
     var rows = [];

@@ -18,7 +18,7 @@ namespace SeasonReview.Tests
 
         private static SeasonSnapshot Last(SeasonData d, int pointsLess, string division = null) => new SeasonSnapshot
         {
-            Season = "2025/26", Division = division ?? d.Division, Position = (d.LeaguePosition ?? 5) + 2,
+            Season = FinanceHistory.PreviousSeason(d.Season), Division = division ?? d.Division, Position = (d.LeaguePosition ?? 5) + 2,
             Played = d.Total.Played, Won = d.Total.Won - 2, Drawn = d.Total.Drawn, Lost = d.Total.Lost + 2,
             GoalsFor = d.Total.GoalsFor - 3, GoalsAgainst = d.Total.GoalsAgainst + 1, Points = (d.PointsFromTable ?? d.Total.Points) - pointsLess,
             PointsByMatch = Enumerable.Range(1, 60).Select(i => i).ToList(),
@@ -41,6 +41,13 @@ namespace SeasonReview.Tests
         public void OtherDivision_NoNotes()
         {
             var (_, doc) = Build(d => { d.SeasonComplete = true; d.PastSeasons.Add(Last(d, 6, "Other League")); });
+            Assert.Empty(doc.TileNotes);
+        }
+
+        [Fact]
+        public void OlderSeasonOnly_NoNotes()
+        {
+            var (_, doc) = Build(d => { d.SeasonComplete = true; var l = Last(d, 6); l.Season = FinanceHistory.PreviousSeason(l.Season); d.PastSeasons.Add(l); });
             Assert.Empty(doc.TileNotes);
         }
 

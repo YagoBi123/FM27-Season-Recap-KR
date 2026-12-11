@@ -18,6 +18,7 @@ namespace SeasonReview
             doc.TileNotes.Clear();
             if (_d.PastSeasons.Count == 0 || doc.Tiles.Count != 4) return;
             var last = _d.PastSeasons[0];
+            if (last.Season != FinanceHistory.PreviousSeason(_d.Season)) return;   // Fable FIX-4: a missing season file must not make an older one '작년'
             if (last.Division == null || _d.Division == null || last.Division != _d.Division) return;
             string Diff(int diff, bool lowerIsBetter = false, bool plainNumber = false)
             {
