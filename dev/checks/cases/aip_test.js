@@ -25,7 +25,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   });
   ok('piece', r.pp === 'AIP 칼럼 제목' && r.about === r.opp, 'paperPiece reads the stored column: ' + JSON.stringify(r));
   const t = await pg.evaluate(() => { const d = YG.data(), P = YG.paperParts(d); d.seasonComplete = true; const Q = YG.paperParts(d); delete d.seasonComplete; return { normal: P.aiLast, end: Q.aiLast }; });
-  ok('where', /5면에 실렸어요/.test(t.normal) && !/쓰는 중/.test(t.normal), 'normal week: 3면 points to the 5면 AI column, no 쓰는 중: ' + t.normal.slice(0, 120));
+  ok('where', /AIP 칼럼 제목/.test(t.normal) && !/쓰는 중/.test(t.normal), 'normal week: 3면 경기 기사 = the AI edition column, no 쓰는 중: ' + t.normal.slice(0, 120));
   ok('season', /AIP 칼럼 제목/.test(t.end) && !/쓰는 중/.test(t.end), 'season end: the AI column is the 경기 기사: ' + t.end.slice(0, 120));
   const u = await pg.evaluate(() => { const d = YG.data(); const g = d.recent[0], o = g.gf; g.gf = +g.gf + 7; const r = YG.paperParts(d).aiLast; g.gf = o; return r; });
   ok('none', /아직 없어요/.test(u) && !/쓰는 중/.test(u), 'no piece, nothing writing: one quiet line: ' + u.slice(0, 100));
