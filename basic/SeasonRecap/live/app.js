@@ -18512,7 +18512,7 @@
       return mcSplitOn() ? mcSplitRow(b, u, t, f) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
-    return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd"><b class="h">' + esc(m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars">' + rows + '</div>' : '';
+    return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd"><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars">' + rows + '</div>' : '';
   }
   function mcBars(m, mineHome) {
     // Same order as the big scoreboard: home on the left, away on the right. Our side carries the club colour.
@@ -21230,7 +21230,7 @@
   // ko-name-v1: short Korean club name for the bug. Latin tags (AS, FC) go, a name of up to 6 letters stays whole,
   // a longer one keeps its first word when the rest is a club suffix (브래드퍼드 시티 → 브래드퍼드), else first letters (맨유).
   var SBX_KO_FIX = { '맨체스터유나이티드': '맨유', '맨체스터시티': '맨시티' };
-  var SBX_KO_SUF = /^(시티|유나이티드|타운|원더러스|로버스|알비온|카운티|애슬레틱|애슬레틱스|웬즈데이|홋스퍼|아가일|오리엔트|빅토리아|칼치오|FC|SC)$/;
+  var SBX_KO_SUF = /^(시티|유나이티드|타운|원더러스|로버스|알비온|카운티|애슬레틱|애슬레틱스|웬즈데이|홋스퍼|앨비언|알비온|아가일|오리엔트|빅토리아|칼치오|FC|SC)$/;
   function sbxKo(n) {
     var w = String(n || '').split(/\s+/).filter(function (x) { return x && /[가-힣]/.test(x); });
     if (!w.length) return String(n || '').slice(0, 3);
@@ -21238,7 +21238,8 @@
     if (j.length <= 6) return w.join(' ');
     if (w[0].length >= 2 && w[0].length <= 6 && (w.length === 1 || w.slice(1).every(function (x) { return SBX_KO_SUF.test(x); }))) return w[0];
     if (w.length === 1) return w[0].slice(0, 6);
-    return w.map(function (x) { return x.slice(0, 1); }).join('').slice(0, 4);
+    if ((w[0] + w[1]).length <= 7) return w[0] + ' ' + w[1];   // ko-name-v2: 웨스트 브로미치 앨비언 → 웨스트 브로미치, never initials (웨브앨)
+    return w[0].length >= 2 ? w[0] : w[0] + ' ' + w[1];
   }
   // Three-letter code for the compact bug: Latin names → first letters (MAN CITY → MCI style), Korean → first two syllables.
   function sbxCode(n) {

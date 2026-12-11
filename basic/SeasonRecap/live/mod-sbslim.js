@@ -205,7 +205,7 @@
     "html[data-theme='light'] .sbh.sbbc .sbh-sc{box-shadow:0 0 0 2px var(--uin7, #0c111d),0 8px 18px rgba(0,0,0,.18)}\n" +
     ".sbs-under.hasgl{flex-wrap:nowrap}.sbs-under.hasgl>.sbs-st{flex:none}.sbs-gl>span{flex:none}\n" +
     "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{border-top:3px solid var(--cpc,var(--uin16, #3b4558))}.sbs-under.hasgl>.sbs-st{display:none!important}}\n" +
-    ".sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
+    ".sbh-sl>div.sbh-ne em{display:none}.sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
     "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:0 12px 0 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 14px)}.sbh.sbbc .sbh-tm.a{padding:0 24px 0 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:0 12px}}\n" +
     "@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt{max-width:92px;font-size:12px;padding:0 16px 0 9px!important}.sbs-bar.sbbc .sbs-tm.h{padding-left:22px}.sbs-bar.sbbc .sbs-tm.a{padding-right:22px}.sbs-bar.sbbc .sbs-tm{gap:6px!important}.sbh.sbbc .sbh-sl em{display:none}}\n" +
     /* bc-skin-v1: a bought shop skin (body.ysk-sbst-<id>) paints the whole board, score block included; only the competition tab keeps its colour, the clubs stay as a thin stripe */
@@ -416,8 +416,24 @@
     var hx = H ? hero(m, opts) : html(m, opts);
     // sb-morph-v1 (경기 중 CPU): the clock moves every second; only what changed is written (the board was rebuilt whole each second)
     if (Y.morphInto && host.firstChild) Y.morphInto(host, hx); else host.innerHTML = hx;
+    if (H) { try { heroFit(host); } catch (e) { } }   // ko-name-v2
     var b = host.querySelector(H ? '.sbh-meta .ls' : '.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
     if (H) [].forEach.call(host.querySelectorAll('[data-sbh]'), function (x) { x.onclick = function () { var k = x.getAttribute('data-sbh'), t = k === 'pause' ? document.querySelector('#view-game .gm-pause') : document.getElementById('sbBigT'); if (t) t.click(); }; });
+  }
+  // ko-name-v2 (jacob 12-11 '브래드포... / 웨스트 ... / Swan 28' ...'): a team name that does not fit gets smaller letters (85 %, then 72 %),
+  // then the short name (브래드퍼드, 웨스트 브롬); a scorer line that does not fit drops its '시즌 N호' (the goal strip has it), then wraps.
+  function heroFit(host) {
+    var over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
+    [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n) {
+      if (!n.clientWidth || !over(n)) return;
+      var base = parseFloat(getComputedStyle(n).fontSize) || 30, full = n.getAttribute('title') || n.textContent, i;
+      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) return; }
+      var sh = /[가-힣]/.test(full) && Y.sbxCode ? Y.sbxCode(full) : '';
+      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; }
+    });
+    [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d) {
+      if (!d.clientWidth || !over(d)) return; d.classList.add('sbh-ne'); if (over(d)) d.style.whiteSpace = 'normal';
+    });
   }
   /* sb-ft-v1 (jacob 12-08 '스코어보드 디자인이랑 대회 로고 이상하게'): the last match between matches gets the same big board, finished —
      no live buttons, no event strip; the live board's own state (shots per 15', win-chance line) is left as it was */
