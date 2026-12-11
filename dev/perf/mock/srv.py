@@ -78,7 +78,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
                 G = [(T[0], T[6], [(58, 'a'), (77, 'h')]), (T[1], T[9], [(64, 'h')]), (T[2], T[11], [(20, 'a'), (70, 'a')])] if len(T) >= 12 else []
-                d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': True, 'done': False, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
+                d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': t < 92, 'done': t >= 92, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
                 d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
