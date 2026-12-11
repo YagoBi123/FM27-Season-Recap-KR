@@ -21774,6 +21774,18 @@
     var mast = '<div class="gxp-mast"><span>' + esc(d.division || '') + (nx.comp && nx.comp !== d.division ? ' · ' + esc(nx.comp) : '') + ' · ' + ha + '</span><h2>THE MATCHDAY</h2><span>경기 전 특별판 · ' + esc(String(nx.date || '').replace(/-/g, '.')) + '</span></div>'
       + '<div class="gxp-meta">' + (me ? '<span>' + esc(club) + ' ' + me.pos + '위 · 승점 ' + me.points + '</span>' : '') + (op ? '<span>' + esc(nx.opp) + ' ' + op.pos + '위 · 승점 ' + op.points + '</span>' : '') + (left ? '<span>남은 리그 ' + left + '경기</span>' : '') + '</div>';
     var lede = '<div class="gxp-art"><span class="gxp-kick">' + kick + '</span><h3>' + head + '</h3>' + (sub ? '<p class="gxp-sub">' + sub + '</p>' : '') + (p1.length || p2.length ? '<div class="gxp-lede"><p>' + p1.join(' ') + '</p><p>' + p2.join(' ') + '</p></div>' : '') + '</div>';
+    // pp-tbl-v1 (jacob 12-11 '여기 잘 조절해서 순위표도 나오면 좋을듯'): a compact league table under the lede, 1위 + the rows around both
+    //   teams (gaps shown as ⋯), both highlighted; fills the empty space left of the preview
+    if (me && op && !cup && T.length >= 6) { try {
+      var TS = T.slice().sort(function (a, b) { return a.pos - b.pos; }), want = {}; [1, me.pos - 1, me.pos, me.pos + 1, op.pos - 1, op.pos, op.pos + 1].forEach(function (q) { if (q >= 1 && q <= TS.length) want[q] = 1; });
+      if (Object.keys(want).length < 7) for (var q2 = 2; q2 <= TS.length && Object.keys(want).length < 7; q2++) want[q2] = 1;
+      var lead = TS[0], rows = '', prev = 0;
+      TS.forEach(function (r) { if (!want[r.pos]) return; if (prev && r.pos > prev + 1) rows += '<tr class="gap"><td colspan="5">⋯</td></tr>'; prev = r.pos;
+        var cls = r === me ? ' class="me"' : r === op ? ' class="op"' : '', gdv = (+r.gf || 0) - (+r.ga || 0);
+        rows += '<tr' + cls + '><td>' + r.pos + '</td><td>' + esc(r.team) + '</td><td>' + (r.played || 0) + '</td><td>' + (gdv > 0 ? '+' : '') + gdv + '</td><td><b>' + (r.points || 0) + '</b></td></tr>'; });
+      var gl = lead && lead !== me ? lead.points - me.points : null;
+      lede = lede.replace(/<\/div>$/, '<div class="gxp-tbl"><h5>순위표<small>' + (gl != null ? '선두와 ' + gl + '점 차' : '우리가 선두') + ' · ' + esc(jos(nx.opp, '과', '와')) + ' ' + Math.abs(me.points - op.points) + '점 차</small></h5><table><thead><tr><th>#</th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>');
+    } catch (e) { } }
     var col = function (h) { return h ? '<div class="gxp-c">' + h + '</div>' : ''; };
     return '<div class="gx-v gx-next gxp"><div class="gxp-pp">' + mast + '<div class="gxp-top">' + lede + '<div class="gxp-pv">' + (pvC || '<p class="gxp-nopv">승부 예측은 두 팀 경기가 조금 쌓이면 여기에 나와요.</p>') + '</div></div><div class="gxp-cols">' + col(opp) + col(plot) + col(pc) + col(stake) + '</div></div></div>';
   }
