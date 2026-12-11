@@ -963,7 +963,7 @@
   function renderStand(d) {
     var v = $('view-stand'); if (!v) return;
     if (state.view !== 'stand') { state.dirty = state.dirty || {}; state.dirty.stand = true; return; }
-    var m = window.YG && window.YG.mods && window.YG.mods.outlets && window.YG.mods.olcol && window.YG.mods.oltoon;
+    var M0 = (window.YG && window.YG.mods) || {}, m = M0.outlets && M0.olcol && M0.oltoon ? M0.outlets : null;   // toon-two-v2: m is the outlets module (v1 picked oltoon → stand never drew)
     if (!m) { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">가판대를 펼치는 중이에요…</p></div>'; loadMod('olcol', function () { loadMod('oltoon', function () { loadMod('outlets', function () { try { if (state.view === 'stand') renderStand(state.data); } catch (e) { } }); }); }); return; }
     var sig = (d.recent || []).slice(0, 8).map(function (g) { return g.date + g.gf + g.ga; }).join('|') + '|' + (d.gameDate || '');
     if (v._ols === sig && v.firstChild) return; v._ols = sig;

@@ -221,7 +221,7 @@
     var ratings = f.rows.slice(0, 11), sto = f.latest || !f.fz ? storyOf(f) : null;
     var ears = '<div class="ol-ear"><small>오늘의 숫자</small><b>' + (f.st.sh != null ? f.st.sh : f.gf) + '</b><span>' + (f.st.sh != null ? '우리 슈팅 수' : '넣은 골') + '</span></div>';
     var earR = f.next ? '<div class="ol-ear r"><small>다음 경기</small><b>' + esc(f.next.opp) + ' (' + (f.next.home ? '홈' : '원정') + ')</b><span>' + esc(Y.md(f.next.date)) + '</span></div>' : '<div class="ol-ear r"><small>경기</small><b>' + esc(f.comp || '') + '</b><span>' + esc(Y.md(f.date)) + '</span></div>';
-    var heroN = f.hero, secondN = (f.sc.filter(function (s) { return s.n !== heroN; })[0] || {}).n || (f.rows[1] && f.rows[1].n !== heroN ? f.rows[1].n : null);
+    var heroN = f.hero, sameN = function (n) { return !n || !heroN || n === heroN || sur(n) === sur(heroN); }, secondN = (f.sc.filter(function (s) { return !sameN(s.n); })[0] || {}).n || ((f.rows.filter(function (r) { return !sameN(r.n); })[0] || {}).n) || null;   // kit-two-v1 (PC: two 'ADAMS 45' shirts when scorer = star under another name form)
     return '<div class="ol-daily">'
       + '<header class="ol-mast">' + ears + '<div class="ol-title"><h1>' + (EN ? 'FM Sports Daily' : 'FM 스포츠 데일리') + '</h1><div class="ol-dl">' + dateKo(f.date) + ' <i>·</i> 축구 전문 일간 <i>·</i> ' + esc(f.comp || '') + '</div></div>' + earR + '</header>'
       + '<div class="ol-secbar"><b>' + esc(f.comp || '축구') + '</b><span>경기 리포트</span><em>' + scoreLine(f) + '</em></div>'
@@ -779,7 +779,7 @@
   }
 
   // the one-line front page of a paper (row of cards · rack · 지난 호)
-  function front(f, k) { try { return hl(f, k === 'locker' ? 'whistle' : k).replace(/<[^>]+>/g, ''); } catch (e) { return ''; } }
+  function front(f, k) { try { return hl(f, k === 'locker' ? 'whistle' : k).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); } catch (e) { return ''; } }   // hl-text-v1 (PC: card showed '감독 &quot;볼로냐'): plain text, callers escape
   function frontLocker(f) { var h = f.hero ? sur(f.hero) : shortClub(f.club); return f.res === 'W' ? h + ', 새 축구화 샀다?' : f.res === 'L' ? '패배 다음 날 라커룸, 한숨 37번' : '무승부 다음 날 매점 회의?'; }
   function headline(f, k) { return k === 'locker' ? frontLocker(f) : front(f, k); }
 
