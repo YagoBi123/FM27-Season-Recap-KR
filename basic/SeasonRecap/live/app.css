@@ -6267,7 +6267,7 @@ body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; positi
 .sbx-bugt { display: inline-flex; justify-content: center; margin-top: -1px; } .sbx-bugt > * { margin: 0 !important; border-radius: 0 0 8px 8px !important; }
 .mnl-sb.mnl-bug { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0; padding: 14px 10px 10px; }
 .mnl-bug .mnl-sub { margin-top: 6px; color: var(--sb-mut); font-size: 11px; text-align: center; }
-.gm-bug { justify-content: space-between; } .gm-bug > span.sbx { display: flex; flex-direction: column; align-items: center; } .gm-bug .sbx-bug .bt { font-size: 14px; }
+.gm-bug { justify-content: space-between; } .gm-bug > span.sbx { display: flex; flex-direction: column; align-items: center; } .gm-bug .sbx-bug .bt { font-size: 14px; } .sbx-bug .bt, .bx-t .cd { white-space: nowrap; } /* ko-name-v1 */
 
 /* ── 올드스쿨 2012: a chrome bar with a blue swoosh, full names, a red score box and a blue clock tab with added time ── */
 .sbx.sbx-retro > :not(.sbx-old):not(.sbx-sty):not(.sbx-gl):not(.sbx-lt):not(.sbx-co):not(.sbx-hl) { display: none !important; }

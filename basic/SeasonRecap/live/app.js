@@ -21157,10 +21157,23 @@
     var pc = min == null ? 0 : Math.min(100, min / (min > 90 ? 120 : 90) * 100);
     return '<span class="sbx-clk"><u></u><b>' + esc(t || 'LIVE') + '</b><small>' + half + '</small><span class="sbx-pr"><i style="width:' + pc.toFixed(1) + '%"></i></span></span>';
   }
+  // ko-name-v1: short Korean club name for the bug. Latin tags (AS, FC) go, a name of up to 6 letters stays whole,
+  // a longer one keeps its first word when the rest is a club suffix (브래드퍼드 시티 → 브래드퍼드), else first letters (맨유).
+  var SBX_KO_FIX = { '맨체스터유나이티드': '맨유', '맨체스터시티': '맨시티' };
+  var SBX_KO_SUF = /^(시티|유나이티드|타운|원더러스|로버스|알비온|카운티|애슬레틱|애슬레틱스|웬즈데이|홋스퍼|아가일|오리엔트|빅토리아|칼치오|FC|SC)$/;
+  function sbxKo(n) {
+    var w = String(n || '').split(/\s+/).filter(function (x) { return x && /[가-힣]/.test(x); });
+    if (!w.length) return String(n || '').slice(0, 3);
+    var j = w.join(''); if (SBX_KO_FIX[j]) return SBX_KO_FIX[j];
+    if (j.length <= 6) return w.join(' ');
+    if (w[0].length >= 2 && w[0].length <= 6 && (w.length === 1 || w.slice(1).every(function (x) { return SBX_KO_SUF.test(x); }))) return w[0];
+    if (w.length === 1) return w[0].slice(0, 6);
+    return w.map(function (x) { return x.slice(0, 1); }).join('').slice(0, 4);
+  }
   // Three-letter code for the compact bug: Latin names → first letters (MAN CITY → MCI style), Korean → first two syllables.
   function sbxCode(n) {
     n = String(n || '').trim(); if (!n) return '?';
-    if (/[가-힣]/.test(n)) { var w = n.split(/\s+/); return w.length > 1 ? (w[0].slice(0, 1) + w[1].slice(0, 1) + (w[2] ? w[2].slice(0, 1) : '')) : n.slice(0, 3); }
+    if (/[가-힣]/.test(n)) return sbxKo(n); // ko-name-v1: Korean names stay readable (베네치아, 로마), not cut to 3 letters
     var p = n.replace(/[^A-Za-z\s]/g, '').split(/\s+/).filter(function (x) { return x && !/^(fc|afc|cf|sc|ac|the|de|club)$/i.test(x); });
     if (!p.length) return n.slice(0, 3).toUpperCase();
     return (p.length === 1 ? p[0].slice(0, 3) : p.length === 2 ? p[0].slice(0, 1) + p[1].slice(0, 2) : p[0][0] + p[1][0] + p[2][0]).toUpperCase();
@@ -25425,7 +25438,7 @@
   };
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
   window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
-  window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk;   // ai-match-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
+  window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk; window.YG.sbxCode = sbxCode;   // ai-match-v1, ko-name-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
   window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
