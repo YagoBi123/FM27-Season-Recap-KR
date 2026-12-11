@@ -19936,7 +19936,8 @@
       return { f: f, a: a, out: out, thru: thru, agg: '합계 ' + f + '-' + a, txt: '합계 ' + f + '-' + a + (f === a && (g.penWin || g.penLoss) ? ' · 승부차기 ' + (g.penWin ? '승' : '패') : '') }; } catch (e) { return null; }
   }
   // cup-agg-v1 (jacob 12-12 업그레이드 찾기 ④, Fable pick 5): during a cup 2nd leg one line under the scoreboard — 합계 + 1차전 + 지금대로면.
-  // The DLL marks the fixture (next[].leg2 from FM's IsSecondLeg); the 1st leg is this season's last meeting with that opponent in that cup.
+  // The DLL marks the fixture (next[].leg2 from FM's IsSecondLeg); the 1st leg is the last result in recent (8 games) with that opponent in that
+  // cup. No guess from head-to-head (it has no competition): without the 1st leg in recent there is no line rather than a wrong sum.
   // Cheap: a few array scans, cached per date|score.
   function cupAggOf(d, m) {
     try { if (held('cup-agg') || !d || !m) return null;
@@ -19946,7 +19947,6 @@
       var nx = (d.next || []).filter(function (g) { return g && g.leg2 && String(g.date || '').slice(0, 10) === day && cleanName(g.opp || '') === opp; })[0];
       if (nx) {
         var first = (d.recent || []).filter(function (r) { return r && r.gf != null && r.ga != null && String(r.date || '').slice(0, 10) < day && r.comp === nx.comp && cleanName(r.opp || '') === opp; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
-        if (!first && nx.meetings && nx.meetings.length) { var mt = nx.meetings.filter(function (x) { return x && x.gf != null && String(x.date || '').slice(0, 10) < day; }).pop(); if (mt) first = { gf: mt.gf, ga: mt.ga }; }
         if (first) {
           var us = +(mine ? m.hs : m['as']) || 0, them = +(mine ? m['as'] : m.hs) || 0, f = first.gf + us, a = first.ga + them;
           v = { f: f, a: a, cls: f > a ? 'thru' : f < a ? 'out' : 'lvl', txt: '합계 ' + f + '-' + a + ' · 1차전 ' + first.gf + '-' + first.ga + ' · ' + (f > a ? '지금대로면 진출' : f < a ? '지금대로면 탈락 · ' + (a - f) + '골이면 동점' : '합계 동점') };
