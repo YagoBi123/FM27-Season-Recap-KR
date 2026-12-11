@@ -216,3 +216,35 @@ html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovg
 @L(ovnick) .fc-bd.me{outline:1px solid #d4af37;outline-offset:0}
 @L(nplate) .ynp-plate{outline:1px solid #d4af37;outline-offset:2px}
 @L(cback) .yflip-back{outline:1px solid #d4af37;outline-offset:-4px}
+
+/* ══ 코인샵 4차 · shop-new-20: 8 more parts. Same rules as above: no size/padding change on the chat (.ovf-px stays one line), nothing moves at rest.
+   Club colours: --ovp-c1/--ovp-c2 from ovClubVars (app.js ovPartSync). The #ovFan copy outweighs v6-art.css's match-art chat background (body.mgart … #ovFan .ov-fan). ── */
+/* 💬 채팅 창 틀 */
+@P(ovchat-scarf) .ov-fan,@P(ovchat-scarf) #ovFan .ov-fan{border-radius:8px;border-top:0;box-shadow:inset 0 6px 0 var(--ovp-c1,#7a1f2b),inset 0 9px 0 var(--ovp-c2,#f2b632),inset 0 12px 0 var(--ovp-c1,#7a1f2b),0 6px 18px rgba(0,0,0,.3);background:rgba(16,14,14,.86)}
+@P(ovchat-scarf) .ov-fan .ovf-h{border-bottom:1px dashed color-mix(in srgb,var(--ovp-c2,#f2b632) 50%,transparent)}
+@P(ovchat-scarf) .ov-fan .ovf-h b{color:var(--ovp-c2,#f2b632)}
+@P(ovchat-slate2) .ov-fan,@P(ovchat-slate2) #ovFan .ov-fan{background:#1f2a24;border-radius:4px;box-shadow:inset 0 0 0 3px #5b4632,inset 0 0 0 5px #1f2a24,inset 0 0 0 6px rgba(232,239,233,.18)}
+@P(ovchat-slate2) .ov-fan .fc-t{color:#e8efe9}
+@P(ovchat-slate2) .ov-fan .fc-n{font-family:'Nanum Pen Script','Gaegu',cursive;font-size:1.1em;color:#fde68a}
+@P(ovchat-slate2) .ov-fan .ovf-h b{font-family:'Nanum Pen Script','Gaegu',cursive;font-size:1.15em;color:#e8efe9}
+@P(ovchat-radio) .ov-fan,@P(ovchat-radio) #ovFan .ov-fan{background:linear-gradient(#2a2622,#1d1a17);border-radius:10px;box-shadow:inset 0 0 0 1px #6b5e4c,inset 0 0 0 4px #1d1a17,inset 0 0 0 5px rgba(245,180,0,.25),0 6px 18px rgba(0,0,0,.35)}
+@P(ovchat-radio) .ov-fan .ovf-h{background:repeating-linear-gradient(90deg,rgba(245,180,0,.35) 0 1px,transparent 1px 7px);border-bottom:1px solid #6b5e4c;padding-bottom:3px}
+@P(ovchat-radio) .ov-fan .ovf-h b::before{content:'FM 97.3 · ';color:#f5b400;font-family:Consolas,ui-monospace,monospace;font-size:.9em}
+@P(ovchat-radio) .ov-fan .fc-t{color:#efe6d6}
+@P(ovchat-kit) .ov-fan,@P(ovchat-kit) #ovFan .ov-fan{background:linear-gradient(90deg,var(--ovp-c1,#7a1f2b) 0 4px,transparent 4px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--ovp-c1,#7a1f2b) 22%,rgba(14,14,16,.88)) 0 26px,rgba(14,14,16,.88) 26px 52px);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+@P(ovchat-kit) .ov-fan .ovf-h b{color:var(--ovp-c2,#f2b632)}
+/* 📊 상단 창 카드 */
+@P(ovtop-flip2) .gs.gt:not(.gl){background:#151515;border:0;border-radius:6px;box-shadow:inset 0 0 0 1px #3a3a3a}
+@P(ovtop-flip2) .gs.gt:not(.gl) .gt-v{background:linear-gradient(#2b2b2b 0 49%,#111 49% 51%,#232323 51%);color:#f5f5f5;border-radius:4px;padding:0 6px;box-shadow:0 1px 0 #000}
+@P(ovtop-flip2) .gs.gt:not(.gl) .gt-tab{background:#222}
+@P(ovtop-pennant) .gs.gt:not(.gl){background:linear-gradient(90deg,var(--ovp-c1,#7a1f2b),color-mix(in srgb,var(--ovp-c1,#7a1f2b) 60%,#000));border:0;border-radius:0;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%);color:#fff}
+@P(ovtop-pennant) .gs.gt:not(.gl) .gt-tab{background:transparent;border-right:1px solid rgba(255,255,255,.35)}
+@P(ovtop-pennant) .gs.gt:not(.gl) *{color:#fff}
+@P(ovtop-pennant) .gs.gt:not(.gl) .gt-tab s{color:var(--ovp-c2,#f2b632)}
+@P(ovtop-slate3) .gs.gt:not(.gl){background:#2b2f33;color:#e7e9ea;border:0;border-radius:4px;box-shadow:inset 0 0 0 1px #50575e,inset 0 -3px 0 #1d2023}
+@P(ovtop-slate3) .gs.gt:not(.gl) *{color:#e7e9ea}
+@P(ovtop-slate3) .gs.gt:not(.gl) .gt-tab{background:#22262a}
+@P(ovtop-slate3) .gs.gt:not(.gl) .gt-v{font-family:'Nanum Pen Script','Gaegu',cursive;font-size:1.2em}
+@P(ovtop-scarf2) .gs.gt:not(.gl){background:rgba(14,14,16,.92);border:0;border-radius:4px;box-shadow:inset 0 -5px 0 var(--ovp-c1,#7a1f2b),inset 0 -8px 0 var(--ovp-c2,#f2b632)}
+@P(ovtop-scarf2) .gs.gt:not(.gl) .gt-tab{background:repeating-linear-gradient(90deg,var(--ovp-c1,#7a1f2b) 0 6px,var(--ovp-c2,#f2b632) 6px 9px)}
+@P(ovtop-scarf2) .gs.gt:not(.gl) .gt-tab *{color:#fff;text-shadow:0 1px 2px #000}
