@@ -21,6 +21,8 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int VkEscape = 0x1B;
+        private const int VkLButton = 0x01;   // close-btn-v1
+        private bool _closeHot, _lmbWasDown, _closeAsk;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
         private const string OwnName = "SeasonRecapKRPanel";
@@ -128,6 +130,7 @@ namespace SeasonReview
                 TickToast();
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
+                if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
@@ -195,6 +198,15 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown) { _openedByUser = false; Guarded("close", () => Close()); }
                 _escWasDown = escDown;
+                // close-btn-v1: left button released over 닫기 (the click event did not come)
+                var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                if (_open && _closeHot && _lmbWasDown && !lmbDown)
+                {
+                    _closeHot = false; _openedByUser = false;
+                    Plugin.L.LogInfo("Panel: closed by the close button (pointer up).");
+                    Guarded("close", () => Close());
+                }
+                _lmbWasDown = lmbDown;
                 if (_open) ArrowKeys();
             }
             catch (Exception e) { Disable("keys", e); }
@@ -236,17 +248,43 @@ namespace SeasonReview
             CreateHost();
             _open = true;
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
-            Render(PanelModelBuilder.Message(strings, "panel.loading"));
+            // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
+            // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
+            var last = _lastShown;
+            bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
+            if (stale) Render(WithNotice(last, strings.Format("panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
+            else Render(PanelModelBuilder.Message(strings, "panel.loading"));
             _loading = true; _loadingBusySince = DateTime.MinValue;
 
             _controller.RequestPanelRead(model => Guarded("show", () =>
             {
-                if (_open && generation == _generation) { _loading = false; Render(model); }
+                if (!_open || generation != _generation) return;
+                _loading = false;
+                if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; }
+                Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
             }));
+        }
+
+        private PanelModel _lastShown;
+        private DateTime _lastShownAt;
+
+        /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
+        private static PanelModel WithNotice(PanelModel m, string line)
+        {
+            var c = new PanelModel
+            {
+                Title = m.Title, Subtitle = m.Subtitle, Banner = m.Banner, Club = m.Club, CoverTitle = m.CoverTitle,
+                PreviousPage = m.PreviousPage, NextPage = m.NextPage, Artwork = m.Artwork, Document = m.Document, Close = m.Close,
+                Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
+            };
+            c.Tiles.AddRange(m.Tiles);
+            c.Tabs.AddRange(m.Tabs);
+            return c;
         }
 
         private void Close()
         {
+            _closeHot = false;
             _loading = false;
             Trail.Mark("close");
             _open = false;
@@ -772,7 +810,7 @@ namespace SeasonReview
                 toggle = MakeButton(ToggleText(), TabBg, () =>
                 {
                     Plugin.AchievementToasts.Value = !Plugin.AchievementToasts.Value;
-                    toggle.text = ToggleText();
+                    toggle.text = ReportPanel.NoEmoji(ToggleText());
                     if (!Plugin.AchievementToasts.Value) HideToast();
                 });
                 toggle.style.marginRight = new StyleLength(8f);
@@ -893,7 +931,14 @@ namespace SeasonReview
                 if (!_rows) update.style.width = new StyleLength(200f);
                 actions.Add(update);
             }
-            var close = MakeButton(model.Close, CloseBg, () => Close());
+            // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
+            // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
+            // goes up there → close. Both log, so the next check shows which one fired.
+            // close-btn-v2 (PC 12-11: 다음 페이지 works, 닫기 alone does nothing): Close() destroys the panel's own GameObject and
+            // PanelSettings from inside that panel's click; like the window-size button (_resizeAsk) it now runs on the next frame.
+            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _closeAsk = true; });
+            _closeHot = false;
+            OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
             if (side != null) AddPastSeasons(side, model.Document);
@@ -1040,7 +1085,7 @@ namespace SeasonReview
             _body.Clear();
             _body.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = _model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label;
+            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label);
             Try(() => _previousPage.SetEnabled(index > 0));
             Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
             if (!_loggedLayout)
@@ -1291,7 +1336,7 @@ namespace SeasonReview
             var grass = new Color(0.145f, 0.263f, 0.173f, 1f);
             if (!_rows)
             {
-                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"})")),
+                var text = Text(string.Join("  ·  ", lineup.PitchPlayers.Select(player => $"{player.Name} ({player.Rating ?? "-"}{(GoalsAssists(player).Length > 0 ? " " + GoalsAssists(player) : "")})")),
                     15f, TextColor);
                 text.style.backgroundColor = new StyleColor(grass);
                 Pad(text, 10f, 8f);
@@ -1329,10 +1374,34 @@ namespace SeasonReview
                 Try(() => name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
                 Pad(name, 6f, 1f);
                 cell.Add(Spaced(name, 0f, 0f));
-                var rating = Text(player.Rating ?? "-", 12f,
-                    player.Rating == null ? DimColor : new Color(0.89f, 0.76f, 0.48f), wrap: false);
-                Pad(rating, 0f, 0f);
-                cell.Add(Spaced(rating, 0f, 0f));
+                // recap-xi-v1: the rating sits on an accent badge, with ⚽ goals and 👟 assists beside it.
+                bool rated = player.Rating != null;
+                var rating = Text(player.Rating ?? "-", 12f, rated ? OnAccent(AccentColor) : DimColor, wrap: false);
+                Pad(rating, rated ? 6f : 0f, 0f);
+                if (rated)
+                {
+                    rating.style.backgroundColor = new StyleColor(AccentColor);
+                    rating.style.borderTopLeftRadius = rating.style.borderTopRightRadius =
+                        rating.style.borderBottomLeftRadius = rating.style.borderBottomRightRadius = new StyleLength(7f);
+                }
+                var meta = new VisualElement();
+                meta.style.flexDirection = _rowDirection;
+                meta.style.alignItems = new StyleEnum<Align>(Align.Center);
+                meta.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                meta.style.marginTop = new StyleLength(1f);
+                meta.Add(rating);
+                string ga = GoalsAssists(player);
+                if (ga.Length > 0)
+                {
+                    var marks = Text(ga, 12f, new Color(0.96f, 0.96f, 0.96f, 1f), wrap: false);
+                    marks.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
+                    marks.style.marginLeft = new StyleLength(3f);
+                    marks.style.borderTopLeftRadius = marks.style.borderTopRightRadius =
+                        marks.style.borderBottomLeftRadius = marks.style.borderBottomRightRadius = new StyleLength(7f);
+                    Pad(marks, 5f, 0f);
+                    meta.Add(marks);
+                }
+                cell.Add(Spaced(meta, 0f, 0f));
                 Pad(cell, 2f, 0f);
                 row.Add(cell);
                 cells.Add((image, name, rating));
@@ -1341,9 +1410,20 @@ namespace SeasonReview
             return row;
         }
 
+        private static string GoalsAssists(PitchPlayer player)
+        {
+            bool ko = string.Equals(Plugin.Language.Value?.Trim(), "ko", StringComparison.OrdinalIgnoreCase);
+            string g = player.Goals > 0 ? (ko ? player.Goals + "골" : "G" + player.Goals) : "", a = player.Assists > 0 ? (ko ? player.Assists + "도움" : "A" + player.Assists) : "";
+            return g + (g.Length > 0 && a.Length > 0 ? " " : "") + a;
+        }   // FM's font draws ⚽/👟 as boxes (PC 12-11)
+
+        /// <summary>Text colour that reads on the accent: near-black on bright accents, white on deep ones.</summary>
+        private static Color OnAccent(Color accent) =>
+            0.299f * accent.r + 0.587f * accent.g + 0.114f * accent.b > 0.55f ? new Color(0.09f, 0.075f, 0.03f, 1f) : Color.white;
+
         private void FitPitch()
         {
-            if (!_open || _pitchRows.Count == 0 || _model.Tabs[_pageIndex].Id != "lineup") return;
+            if (!_open || _pitchRows.Count == 0 || !_model.Tabs[_pageIndex].Shows("lineup")) return;
             float viewportHeight = _tabViews[_pageIndex].contentViewport.layout.height;
             if (!float.IsFinite(viewportHeight) || viewportHeight <= 0f) return;
             int height = PanelLayout.PitchRowHeight(viewportHeight, _pitchRows.Count);
@@ -1486,13 +1566,52 @@ namespace SeasonReview
         /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
         private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
         {
-            var label = new Label(text ?? "");
+            var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
             label.style.fontSize = new StyleLength(size * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
+        /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
+        /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        internal static string NoEmoji(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            bool any = false;
+            foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
+            if (!any) return text;
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (GlyphOut(c)) continue;
+                if (c >= '\u0100' && c <= '\u024F') { sb.Append(Plain(c)); continue; }
+                sb.Append(c);
+            }
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
+        }
+
+        // basic-plane characters with emoji presentation (Unicode Emoji_Presentation=Yes) + joiners / variation marks
+        private const string EmojiBmp = "\u231A\u231B\u23E9\u23EA\u23EB\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753\u2754\u2755\u2757\u2795\u2796\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55";
+        private static bool GlyphOut(char c) =>
+            char.IsSurrogate(c) || c == '\uFE0F' || c == '\u200D' || c == '\u20E3' || (c >= '\u2648' && c <= '\u2653') || EmojiBmp.IndexOf(c) >= 0;
+
+        private static string Plain(char c)
+        {
+            switch (c)
+            {
+                case 'đ': return "d"; case 'Đ': return "D"; case 'ł': return "l"; case 'Ł': return "L"; case 'ı': return "i";
+                case 'ħ': return "h"; case 'Ħ': return "H"; case 'ŧ': return "t"; case 'Ŧ': return "T"; case 'œ': return "oe"; case 'Œ': return "OE";
+                case 'ŋ': return "n"; case 'Ŋ': return "N"; case 'ĸ': return "k"; case 'ŀ': return "l"; case 'Ŀ': return "L";
+            }
+            var d = c.ToString().Normalize(System.Text.NormalizationForm.FormD);
+            var o = new System.Text.StringBuilder(2);
+            foreach (char x in d) if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(x) != System.Globalization.UnicodeCategory.NonSpacingMark) o.Append(x);
+            var r = o.ToString().Normalize(System.Text.NormalizationForm.FormC);
+            return r.Length > 0 && r[0] < '\u0100' ? r : c.ToString();
         }
 
         /// <summary>
@@ -1526,7 +1645,7 @@ namespace SeasonReview
                     bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
                         || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
                         || TryOpen(() => Application.OpenURL(new Uri(file).AbsoluteUri), "Unity");
-                    if (!opened) button.text = strings.Get("panel.openhtml.failed");
+                    if (!opened) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 });
                 SmallButton(button);
                 row.Add(button);
@@ -1586,13 +1705,13 @@ namespace SeasonReview
             catch (Exception e)
             {
                 Plugin.L.LogWarning("Could not write the review page: " + e);
-                if (button != null) button.text = strings.Get("panel.openhtml.failed");
+                if (button != null) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 return;
             }
             bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
                 || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
                 || TryOpen(() => Application.OpenURL(new Uri(path).AbsoluteUri), "Unity");
-            if (button != null) button.text = strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed");
+            if (button != null) button.text = ReportPanel.NoEmoji(strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed"));
             if (!opened) Plugin.L.LogWarning("Could not open the browser. Open this file yourself: " + path);
         }
 
@@ -1616,7 +1735,7 @@ namespace SeasonReview
             _handlers.Add(handler);
 
             var button = new Button();
-            button.text = text ?? "";
+            button.text = NoEmoji(text);
             button.style.backgroundColor = new StyleColor(background);
             button.style.color = new StyleColor(TextColor);
             button.style.fontSize = new StyleLength(15f);

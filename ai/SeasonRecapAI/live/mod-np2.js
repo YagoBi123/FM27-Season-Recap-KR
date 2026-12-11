@@ -35,7 +35,7 @@
       // tool row: AI bar (small) · look picker · 크게 보기, right of the page tabs
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
-      + '.paper.np2 .book .bk-tabs{padding-right:var(--np2tw,0px)}'
+      + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
       + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:300px;min-height:0;background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
       + '.np2-tools .aip-bar .aip-st{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;color:var(--uin15, #4a4134)}'
       + '.np2-tools .aip-bar .aip-st.none{display:none}.np2-tools .aip-bar .aip-go{padding:3px 9px;font-size:12px;border-radius:999px;white-space:nowrap}'
@@ -125,7 +125,7 @@
   // played on a later read, so until then the paper says the new one is being written and that this is the last issue.
   function pend(d, page) {
     var o = page.querySelector('.np2-pend'); if (o) o.remove();
-    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) return;
+    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) { var w = Y.npWant ? Y.npWant(d) : null; if (!w) return; lm = { done: 1, date: w.day, mineHome: true, home: d.club, away: w.opp, hs: w.gf, as: w.ga }; }   // np-wait-v1: FT match kept after the live data is gone
     var day = String(lm.date || d.gameDate || '').slice(0, 10), r = (d.recent || [])[0]; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
     if (r && String(r.date || '').slice(0, 10) >= day) return;
     var same = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
@@ -275,7 +275,6 @@
     pk.innerHTML = LOOKS.map(function (l) { return '<button type="button" data-np2look="' + l[0] + '">' + l[1] + '</button>'; }).join(''); t.appendChild(pk);
     var z = card.querySelector(':scope > .pp-zoom'); if (z && !card.closest('.pp-ov')) t.appendChild(z);
     card.appendChild(t);
-    var tabs = card.querySelector('.book .bk-tabs'); if (tabs) tabs.style.setProperty('--np2tw', (t.offsetWidth + 18) + 'px');
   }
 
   function decorate(host, d) {

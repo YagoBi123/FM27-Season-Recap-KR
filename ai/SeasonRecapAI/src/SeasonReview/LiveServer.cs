@@ -27,6 +27,7 @@ namespace SeasonReview
         {
             try
             {
+                try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
@@ -179,6 +180,7 @@ namespace SeasonReview
                     if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
 
                     string path = target.Split('?')[0];
+                    if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (path == "/api/pitch")
                     {
                         long since = 0;
@@ -259,6 +261,18 @@ namespace SeasonReview
                         // v5.19.7: 경기 중 성능 (preset and single reads) from Yagobi's settings; the window switch state from the page.
                         if (method == "POST") MatchPerf.Apply(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "");
                         Send(stream, 200, "application/json; charset=utf-8", MatchPerf.Json());
+                        return;
+                    }
+                    if (path == "/api/tactics/files")
+                    {
+                        // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
+                        Send(stream, 200, "application/json; charset=utf-8", TacticBook.FilesJson(Plugin.FmUserFolder()));
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/tactics/book")
+                    {
+                        // tsc-v1: this season's tactic ranking summary, for the in-FM recap's one line
+                        Send(stream, 200, "application/json; charset=utf-8", TacticBook.Save(ReadBody(stream, rest, length)));
                         return;
                     }
                     if (path == "/api/capa")

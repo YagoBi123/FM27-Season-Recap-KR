@@ -281,7 +281,13 @@
      bar is a team swatch, not a 'bad' signal). Too dark on navy → lifted toward white; two colours too close → the opponent goes neutral grey. */
   function pairCols(hc, ac, hb, ab, mine) {
     var rgb = function (c) { var x = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(String(c || '')); return x ? [+x[1], +x[2], +x[3]] : null; };
-    var lift = function (v) { var l = (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255; if (l >= 0.32) return v; var k = Math.min(0.6, (0.32 - l) / 0.32 * 0.75 + 0.2); return v.map(function (c) { return Math.round(c + (255 - c) * k); }); };
+    // bar-deep-v1 (jacob 12-11 '색상도 좀더 진하면'): a dark club colour is lifted in lightness only (HSL), keeping its saturation, so
+    //   maroon reads crimson, not washed-out pink; a greyish colour stays as it is
+    var lift = function (v) { var r = v[0] / 255, g = v[1] / 255, b = v[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn, S = d ? d / (1 - Math.abs(2 * L - 1)) : 0, H = 0;
+      if (d) { H = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H = (H * 60 + 360) % 360; }
+      if (S < 0.15) { if (L >= 0.5) return v; L = 0.55; } else { L = Math.max(L, 0.47); if (L > 0.72) L = 0.72; S = Math.max(S, 0.62); }
+      var C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m0 = L - C / 2, q = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+      return q.map(function (c) { return Math.round((c + m0) * 255); }); };
     var h = rgb(hc), a = rgb(ac); h = h && lift(h); a = a && lift(a);
     var out = [h ? 'rgb(' + h.join(',') + ')' : hb, a ? 'rgb(' + a.join(',') + ')' : ab];
     if (h && a) { var d = Math.sqrt(Math.pow(h[0] - a[0], 2) + Math.pow(h[1] - a[1], 2) + Math.pow(h[2] - a[2], 2)); if (d < 120) out[mine === 'h' ? 1 : 0] = '#8a94a6'; }

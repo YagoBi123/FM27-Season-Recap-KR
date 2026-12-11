@@ -43,7 +43,8 @@ namespace SeasonReview
         public static bool TestBuild { get { if (_test == null) { try { var f = new System.IO.FileInfo(System.IO.Path.Combine(Plugin.Folder ?? "", "test-build.txt")); _test = f.Exists && f.Length > 0; } catch (Exception) { _test = false; } } return _test.Value; } }
         public static string Page => _page ?? "https://github.com/" + Repository + "/releases/latest";
 
-        private static string Repository => string.IsNullOrWhiteSpace(Plugin.UpdateRepository?.Value)
+        /// <summary>recap-info-v1: the 결산 ⚙ row links the FAQ and the bug form of the same repository.</summary>
+        internal static string Repository => string.IsNullOrWhiteSpace(Plugin.UpdateRepository?.Value)
             ? "YagoBi123/FM27-Season-Recap-KR" : Plugin.UpdateRepository.Value.Trim().Trim('/');
 
         private static string StatePath => Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".update.txt");

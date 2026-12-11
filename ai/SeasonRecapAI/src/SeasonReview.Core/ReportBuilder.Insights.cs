@@ -183,7 +183,7 @@ namespace SeasonReview
             var mvp = _d.PlayerOfTheSeason;
             paper.Photo = mvp != null ? Portrait(mvp.Name, mvp.PersonId) ?? _d.Artwork?.Crest : _d.Artwork?.Crest;
             paper.PhotoCaption = mvp != null ? _s.Format("paper.caption.mvp", ("player", mvp.Name), ("rating", Rating(mvp))) : club;
-            paper.Lead = _s.Format("paper.lead." + (place.HasValue ? "place" : "noplace"), ("club", club), ("division", _d.Division ?? "?"),
+            paper.Lead = _s.Format("paper.lead." + (place.HasValue ? "place" : "noplace") + (_d.SeasonComplete ? "" : ".now"), ("club", club), ("division", _d.Division ?? "?"),
                 ("position", place is int pos ? _s.Ordinal(pos) : "?"), ("points", N(_d.PointsFromTable ?? total.Points)),
                 ("prediction", _d.MediaPrediction is int media && media > 0 ? _s.Ordinal(media) : "-"));
             var squad = _d.Squad.Where(p => p.Appearances > 0).ToList();

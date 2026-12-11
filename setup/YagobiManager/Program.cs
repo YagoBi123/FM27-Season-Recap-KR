@@ -113,6 +113,8 @@ namespace YagobiManager
                 OtherMods = new List<string> { "UnityExplorer", "FMRealNames" },
                 LogoFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Sports Interactive\Football Manager 27\graphics\logos"),
                 LogoCount = 21480,
+                FaceFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), @"Sports Interactive\Football Manager 27\graphics\faces"),
+                FaceCount = 48210,
                 SdkCached = false,
             };
             var notes = "- 경기 중 화면: 팬 채팅, 2D 피치, 대회별 스코어보드\n- 비서: 데이터 근거 대화, 조언 기록표, 업적\n- FM27이 꺼지면 구경/종료 선택 창\n- 버그 14개 수정";
@@ -227,7 +229,7 @@ namespace YagobiManager
             return new GameState
             {
                 GameDir = s.GameDir, FoundBySteam = s.FoundBySteam, FoundByXbox = s.FoundByXbox, LoaderInstalled = s.LoaderInstalled, LoaderBuild = s.LoaderBuild, InteropReady = s.InteropReady,
-                Edition = s.Edition, ModVersion = s.ModVersion, OtherMods = new List<string>(s.OtherMods), LogoFolder = s.LogoFolder, LogoCount = s.LogoCount, SdkCached = s.SdkCached,
+                Edition = s.Edition, ModVersion = s.ModVersion, OtherMods = new List<string>(s.OtherMods), LogoFolder = s.LogoFolder, LogoCount = s.LogoCount, FaceFolder = s.FaceFolder, FaceCount = s.FaceCount, SdkCached = s.SdkCached,
             };
         }
 

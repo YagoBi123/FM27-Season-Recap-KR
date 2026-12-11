@@ -54,7 +54,7 @@ const SNAP = String(function () {
     var n = 0; for (var k in o) n += Array.isArray(o[k]) ? o[k].length : 1; return n; }
   for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('yagobi.') || !part(k, id)) continue; var sig = k.split(id).join('<ID>'); out.fam[sig] = meas(localStorage.getItem(k), k); if (window.__DUMP && window.__DUMP.test(sig)) (out.vals = out.vals || {})[sig] = localStorage.getItem(k); }
   try { var yc = JSON.parse(localStorage.getItem('yagobi.yachc.' + id) || 'null'); if (yc) out.yachc = Object.keys(yc).sort(); } catch (e) { }
-  try { var X = YG.shop && YG.shop.__x, s = X && X.shop(); if (s) out.wallet = { bal: s.earned - s.spent, earned: s.earned, spent: s.spent, own: Object.keys(s.own || {}).sort(), cards: (s.cards || []).length, ach: Object.keys((s.ach && s.ach.got) || {}).length, v8m: s.v8m || null, v8q: s.v8q || null }; } catch (e) { out.wallet = { err: String(e) }; }
+  try { var X = YG.shop && YG.shop.__x, s = X && X.shop(); if (s) out.wallet = { bal: s.earned - s.spent, earned: s.earned, spent: s.spent, own: Object.keys(s.own || {}).sort(), cards: (s.cards || []).length, ach: Object.keys((s.ach && s.ach.got) || {}).length, v8m: s.v8m || null, ret1: s.ret1 || null, retCats: X.retire ? Object.keys(X.retire) : [], v8q: s.v8q || null }; } catch (e) { out.wallet = { err: String(e) }; }
   return out;
 });
 // every record anywhere: localStorage + the 세이브 창고 (yagobi-park) + report charts (yagobi/mdet)
@@ -170,7 +170,9 @@ function cmpUniv(ph, base, now) {
   // wallet: v6 = v5 + refund, refund exactly the logged amount and only for the items the rules name
   for (const sv of SAVES) {
     const a = v5[sv.k].wallet, b = B.now[sv.k].wallet; if (!a || !b || a.err || b.err) { check('B v6', sv.k + ' 지갑', false, JSON.stringify(a || b)); continue; }
-    const back = b.v8m ? b.v8m.back : 0, ownLost = a.own.filter(k => b.own.indexOf(k) < 0);
+    // shop-retire-v1: kinds that show nowhere in 6 are refunded in full once (s.ret1) and leave the wardrobe; anything else must stay
+    const RC = b.retCats || [], back = (b.v8m ? b.v8m.back : 0) + (b.ret1 ? b.ret1.v : 0), ownLost = a.own.filter(k => b.own.indexOf(k) < 0 && RC.indexOf(k.split('.')[0]) < 0);
+    if (RC.length) { const gone = a.own.filter(k => RC.indexOf(k.split('.')[0]) >= 0 && !/\.base$/.test(k)); check('B v6', sv.k + ' 정리한 꾸미기 ' + gone.length + '개 환불 기록', !gone.length || (b.ret1 && b.ret1.n === gone.length && b.own.every(k => RC.indexOf(k.split('.')[0]) < 0)), b.ret1 ? b.ret1.n + '개 · ' + b.ret1.v : '기록 없음'); }
     let want = 0; const pw = (own && own.added) || []; const price = k => { const x = pw.find(p => p[0] === k); return x ? x[1] : 0; };
     if (sv.k === 'A' || sv.k === 'A-v03') { if (a.own.includes('sbst.flame') && a.own.includes('goal.fire')) want += price('goal.fire'); if (a.own.includes('title.king')) want += price('title.king'); }
     check('B v6', sv.k + ' 지갑 ' + a.bal + ' → ' + b.bal, b.spent === a.spent - back && b.earned >= a.earned && ownLost.length === 0 && (want === 0 || back === want || !HAS_V8), '환불 ' + back + (want ? ' (규칙대로면 ' + want + ')' : '') + (ownLost.length ? ' · 사라진 아이템 ' + ownLost.join(',') : '') + (b.v8q && Object.keys(b.v8q).length ? ' · 돌려받기 고를 것 ' + Object.keys(b.v8q).length + '개' : ''));
