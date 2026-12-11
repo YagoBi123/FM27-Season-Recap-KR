@@ -89,7 +89,7 @@
     },
     end: function (A, s, k) {
       var e = E(A); if (!e || e.end) return; e.end = 1;
-      if (e.btF && !e.bt) A.sys('🎙 감독님 예측이 없어서 감독 예측 내기는 다음 경기로 넘겨요', 3000);
+      if (e.btF && !e.bt) A.sys('🎙 감독 예측 내기는 오늘 못 열었어요 · 다음 경기로 넘겨요', 3000);
       if (e.plg && !e.plg.done) { var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
       if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a);
         if (k === 'ftL') { if (W) A.say(W, line('sideLossB'), 12500); if (L) A.say(L, line('sideLossA'), 15500); }   /* a loss: nobody gloats */

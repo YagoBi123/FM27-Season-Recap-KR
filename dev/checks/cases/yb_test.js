@@ -37,6 +37,10 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   let T = null;
   if (!FREE) {   // 💸 조기 정산 once the button shows (our 25'+)
     let cv = 0; for (let k = 0; k < 40; k++) { await sleep(1500); cv = await p.evaluate(() => { const b = document.querySelector('.card.fc [data-fctco]'); return b ? YG.mods.fanchat._ybCo() : 0; }); if (cv) break; }
+    // off after the window (our 15'+): the slip is kept, not refunded; on again → the same slip and its 💸
+    const flip = v => p.evaluate(v => { const c = document.querySelector('.card.fc') || document.body, x = document.createElement('button'); x.setAttribute('data-fcset', 'pred'); x.setAttribute('data-fcval', v); c.appendChild(x); x.click(); x.remove(); }, v);
+    const wk0 = await p.evaluate(() => YG.shop.wallet()); await flip('false'); await sleep(300); const kp = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet() })); await flip('true'); await sleep(1200);
+    ok('K1', kp.T && !kp.T.done && kp.w === wk0, '10분 뒤 끄기 → 슬립 그대로 (환불 없음) ' + JSON.stringify({ done: kp.T && kp.T.done, w0: wk0, w: kp.w }));
     await shot('.card.fc .fpt-box', 'yb-cashout.png');
     const w1 = await p.evaluate(() => YG.shop.wallet());
     await clk('[data-fctco]'); const mid = await p.evaluate(() => ({ arm: !!document.querySelector('.card.fc .fpt-co.arm'), done: YG.fcToto().done })); await clk('[data-fctco]'); await sleep(400);
