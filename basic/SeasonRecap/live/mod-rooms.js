@@ -50,7 +50,7 @@
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 리포트: 일정표 · 달력 · 지난 경기 리포트', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수'],
     squad: ['스쿼드: 평점 · 득점 · 베스트 11', '전술 · 훈련 · 아카데미: 팀 만들기', '스쿼드 플랜 · 계약: 재계약과 방출 정리 (안쪽 탭)'],
     buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '다음 시즌 준비: 누가 남고 떠나는지 · 비는 자리 · 여름 할 일', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
-    rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 한 시즌 정리'],
+    rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
     play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
   var HOWSEEN = {}, HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
@@ -324,8 +324,8 @@
     // tab-one-v1 (12-11, 기록실 › 명예의 전당 was three rows of tabs: room tab › 트로피·레전드 chip › 트로피룸/연대기/커리어 북/레전드관/유니폼):
     //   the trophy screen's own tabs join this chip row, so it is one row; its in-screen row hides (CSS below). Clicks keep app.js's data-trtab.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits)$/.test(tt || '') : tt === k); };
-      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
+      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }

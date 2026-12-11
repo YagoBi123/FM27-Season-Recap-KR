@@ -24,7 +24,7 @@ function seedLog() {
     await p.evaluate(L => { const F = YG_FM(), k = F.matchLogKey(F.state.data); YG_COH().saveJson(k, L); YG.navGo('now'); }, seedLog()); await sleep(9000);
     await p.evaluate(() => YG.navGo('lobby')); await sleep(1500);
     const l = await p.evaluate(() => { const v = document.getElementById('view-lobby'); return { mem: (v.querySelector('.lb-mem .lb-k') || {}).textContent || '', nums: v.querySelectorAll('.lb-nums > div').length, tiles: v.querySelectorAll('.lb-tile').length, pace: v.querySelectorAll('.lb-pace tr').length, cd: typeof YG.cdItems, recgo: typeof YG.recGo }; });
-    ok('L1', /2년 전 오늘/.test(l.mem), '오늘의 기억 = 2년 전 오늘 (' + l.mem + ')'); ok('L2', l.nums === 6 && l.tiles === 6, '숫자 6칸 · 바로가기 6개'); ok('L3', l.pace >= 2, '이맘때 기록 ' + l.pace + '줄'); ok('L4', l.cd === 'function' && l.recgo === 'function', 'YG.cdItems · YG.recGo 살아 있음');
+    ok('L1', /2년 전 오늘/.test(l.mem), '오늘의 기억 = 2년 전 오늘 (' + l.mem + ')'); ok('L2', l.nums === 6 && l.tiles === 8, '숫자 6칸 · 바로가기 8개'); ok('L3', l.pace >= 2, '이맘때 기록 ' + l.pace + '줄'); ok('L4', l.cd === 'function' && l.recgo === 'function', 'YG.cdItems · YG.recGo 살아 있음');
     const W = async () => p.evaluate(() => { const c = document.getElementById('recBack'), h = document.querySelector('#wk-wrap .wk-page h2'); return { v: YG.state.view, tr: YG.state.trTab, h: h && h.offsetParent ? h.textContent : '', chip: c && !c.hidden ? c.textContent : '' }; });
     await p.click('[data-lbgo="chron"]'); await sleep(1200);
     const links = await p.$$eval('#view-trophy [data-rgo]', a => a.length); ok('K1', links >= 3, '연대기에 눌러서 들어가는 곳 ' + links + '개');
@@ -35,6 +35,17 @@ function seedLog() {
     await p.evaluate(() => YG.recGo('pl:Bobby Pointon')); await sleep(800); await p.evaluate(() => YG.navGo('now')); await sleep(600); await p.evaluate(() => YG.navGo('records')); await sleep(600);
     w = await W(); ok('K5', !w.chip, '기록실을 나가면 지나온 길 지움');
     for (const t of ['predict', 'stats', 'records', 'rival', 'lab', 'trophy@room', 'trophy@legend', 'trophy@book', 'recap']) { await p.evaluate(t => YG.navGo(t), t); await sleep(900); }
+    await p.evaluate(() => YG.navGo('trophy@stat2')); await sleep(2000);
+    const r2 = await p.evaluate(() => { const w = document.getElementById('r2-wrap'); return w ? { rows: w.querySelectorAll('.r2-t tr').length - 1, cmp: w.querySelectorAll('.r2-c tr').length, ch: !!w.querySelector('.r2-ch polyline'), links: w.querySelectorAll('[data-rgo]').length } : null; });
+    ok('S1', r2 && r2.rows >= 3 && r2.cmp >= 8 && r2.ch && r2.links >= 3, '통산 · 비교: 순위 ' + (r2 && r2.rows) + '줄 · 비교 ' + (r2 && r2.cmp) + '줄 · 그래프 · 이름 링크');
+    await p.click('#r2-wrap [data-r2png]'); await sleep(1500);
+    const cv = await p.evaluate(() => { const c = document.querySelector('.rs-card canvas'); return c ? c.width + 'x' + c.height : ''; }); ok('S2', cv === '1280x720', '📸 기록 한 장 ' + cv);
+    await p.evaluate(() => { const x = document.querySelector('.rs-card [data-rc="x"]'); if (x) x.click(); YG.navGo('lobby'); }); await sleep(1200);
+    await p.click('[data-lbgo="show"]'); await sleep(2500);
+    const sh = await p.evaluate(() => { const o = document.querySelector('.rs-ov'); return o ? { dots: o.querySelectorAll('.rs-dots button').length, t: (o.querySelector('h1') || {}).textContent || '' } : null; });
+    await p.keyboard.press('ArrowRight'); await sleep(300); const k2 = await p.evaluate(() => (document.querySelector('.rs-k') || {}).textContent || '');
+    await p.keyboard.press('Escape'); await sleep(300); const gone = await p.evaluate(() => !document.querySelector('.rs-ov'));
+    ok('S3', sh && sh.dots >= 3 && /CHAPTER 2/.test(k2) && gone, '감상 모드: ' + (sh && sh.dots) + '장 · → 다음 장 · Esc 닫기');
     ok('E1', !errs.length, '페이지 에러 ' + errs.length + (errs.length ? ' · ' + errs.slice(0, 2).join(' | ') : ''));
   } finally { await b.close(); srv.kill(); }
   console.log(pass + '/' + n); process.exit(pass === n ? 0 : 1);
