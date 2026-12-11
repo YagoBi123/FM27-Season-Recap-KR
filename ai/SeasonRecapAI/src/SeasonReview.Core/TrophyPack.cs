@@ -256,11 +256,23 @@ namespace SeasonReview
         }
 
         public static Dictionary<uint, string> LocateFaces(IEnumerable<uint> ids, IEnumerable<string> userData,
-            CancellationToken cancellation = default, ISet<string> skip = null)
+            CancellationToken cancellation = default, ISet<string> skip = null, string facePack = null)
         {
             var wanted = ids.ToHashSet();
             var faces = new Dictionary<uint, string>();
             if (wanted.Count == 0) return faces;
+            // face-dir-v1: face pack folders the person picked (「설치·관리」 or FacePackFolder, ';' between several) come
+            // first, so a pack on another drive works too. Every folder in them counts as a face folder.
+            foreach (var root in FacePackRoots(facePack))
+                foreach (var folder in Folders(root, false, false, cancellation))
+                {
+                    foreach (var (id, file) in ReadMappings(folder.Path, image => PortraitMappingId(image.Target), wanted, cancellation, 400_000_000))
+                        if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
+                    if (wanted.Count > 0)
+                        foreach (var (id, file) in FacesByFileName(folder.Path, wanted, cancellation))
+                            if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
+                    if (wanted.Count == 0) return faces;
+                }
             foreach (var location in userData.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
                 foreach (var root in new[] { Path.Combine(location, "graphics"), Path.Combine(location, "faces"), Path.Combine(location, "skins") })
                     foreach (var folder in Folders(root, false, Path.GetFileName(root).Equals("skins", StringComparison.OrdinalIgnoreCase), cancellation))
@@ -276,6 +288,20 @@ namespace SeasonReview
                         if (wanted.Count == 0) return faces;
                     }
             return faces;
+        }
+
+        /// <summary>face-dir-v1: the picked face pack folders that exist (';' or '|' between several).</summary>
+        public static List<string> FacePackRoots(string facePack)
+        {
+            var roots = new List<string>();
+            if (string.IsNullOrWhiteSpace(facePack)) return roots;
+            foreach (var part in facePack.Split(new[] { ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var path = part.Trim().Trim('"');
+                try { if (path.Length > 0 && Directory.Exists(path) && !roots.Contains(path, StringComparer.OrdinalIgnoreCase)) roots.Add(path); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+            }
+            return roots;
         }
 
         private static bool LooksLikeFaceFolder(string path)

@@ -35,7 +35,7 @@
       // tool row: AI bar (small) · look picker · 크게 보기, right of the page tabs
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
-      + '.paper.np2 .book .bk-tabs{padding-right:var(--np2tw,0px)}'
+      + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
       + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:300px;min-height:0;background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
       + '.np2-tools .aip-bar .aip-st{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;color:var(--uin15, #4a4134)}'
       + '.np2-tools .aip-bar .aip-st.none{display:none}.np2-tools .aip-bar .aip-go{padding:3px 9px;font-size:12px;border-radius:999px;white-space:nowrap}'
@@ -50,6 +50,7 @@
       + '.np2-ear b{font-variant-numeric:tabular-nums}'
       + '.np2-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--uin18, #5b5246);margin:0 0 10px}'
       // ② spotlight
+      + '.np2-pend{margin:0 0 8px;padding:7px 12px;border:1px dashed rgba(0,0,0,.35);background:rgba(var(--uic3_17_2r, 255, 196, 0), .14);font-size:13px;line-height:1.4}.np2-pend b{font-weight:800;margin-right:4px}'
       + '.np2-spot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid rgba(0,0,0,.16);background:rgba(0,0,0,.035);padding:9px 14px;margin:8px 0 14px}'
       + '.np2-sc{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;white-space:nowrap}.np2-sc em{font-style:normal;font-size:24px;font-variant-numeric:tabular-nums;padding:0 2px}'
       + '.np2-sc .logo{width:24px;height:24px;object-fit:contain}'
@@ -118,6 +119,21 @@
     var meta = document.createElement('div'); meta.className = 'np2-meta';
     meta.innerHTML = when.split(' · ').filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('<span>·</span>') + '<span>·</span><span>' + (ai ? 'AI 편집국 발행' : '야고비 편집국 발행') + '</span>';
     box.after(meta);
+  }
+
+  // np-pend-v1 (jacob 12-10: after full time the paper still showed the match before): FM's results list only takes in the match just
+  // played on a later read, so until then the paper says the new one is being written and that this is the last issue.
+  function pend(d, page) {
+    var o = page.querySelector('.np2-pend'); if (o) o.remove();
+    var lm = d.liveMatch && d.liveMatch.match; if (!lm || !(lm.done || /^FullTime$/i.test(String(lm.period || '')))) { var w = Y.npWant ? Y.npWant(d) : null; if (!w) return; lm = { done: 1, date: w.day, mineHome: true, home: d.club, away: w.opp, hs: w.gf, as: w.ga }; }   // np-wait-v1: FT match kept after the live data is gone
+    var day = String(lm.date || d.gameDate || '').slice(0, 10), r = (d.recent || [])[0]; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    if (r && String(r.date || '').slice(0, 10) >= day) return;
+    var same = function (a, b) { a = String(a || '').replace(/\s+/g, ''); b = String(b || '').replace(/\s+/g, ''); return !!a && !!b && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0); };
+    var mh = lm.mineHome != null ? !!lm.mineHome : same(lm.home, d.club); if (lm.mineHome == null && mh === same(lm.away, d.club)) return;
+    var gf = +(mh ? lm.hs : lm.as) || 0, ga = +(mh ? lm.as : lm.hs) || 0, opp = mh ? lm.away : lm.home;
+    var b = document.createElement('div'); b.className = 'np2-pend';
+    b.innerHTML = '<b>' + esc(opp) + '전 ' + gf + '-' + ga + ' ' + (gf > ga ? '승' : gf < ga ? '패' : '무') + '</b> 신문은 지금 쓰는 중이에요 · 아래는 지난 호예요';
+    var at = page.querySelector(':scope > .np2-ears') || page.firstElementChild; if (at) at.parentNode.insertBefore(b, at); else page.appendChild(b);
   }
 
   // ── ② spotlight (+ tabloid rating tape) ─────────────────────────────────────
@@ -259,7 +275,6 @@
     pk.innerHTML = LOOKS.map(function (l) { return '<button type="button" data-np2look="' + l[0] + '">' + l[1] + '</button>'; }).join(''); t.appendChild(pk);
     var z = card.querySelector(':scope > .pp-zoom'); if (z && !card.closest('.pp-ov')) t.appendChild(z);
     card.appendChild(t);
-    var tabs = card.querySelector('.book .bk-tabs'); if (tabs) tabs.style.setProperty('--np2tw', (t.offsetWidth + 18) + 'px');
   }
 
   function decorate(host, d) {
@@ -271,6 +286,7 @@
         var pages = card.querySelectorAll('.bk-page'), first = pages[0] || card;
         tools(card);
         if (first.querySelector(':scope > .pp-mast, :scope > .np2-ears')) ears(d, first, true);
+        try { pend(d, first); } catch (e) { }
         if (first.querySelector('.mod-wait') && (card._np2w = (card._np2w || 0) + 1) <= 4) setTimeout(function () { if (card.isConnected) decorate(card.parentNode, null); }, 700);
         if (first.querySelector('.pp-cols')) { spot(d, first); box(first); next(d, first); chips(d, first); }
         applyLook(card);

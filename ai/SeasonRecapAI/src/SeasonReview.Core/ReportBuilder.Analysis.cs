@@ -2031,7 +2031,7 @@ namespace SeasonReview
                     float x = sidesKnown ? 50 + slot.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length;
                     return chosen.TryGetValue(slot, out var player)
                         ? new PitchPlayer(player.Name, _s.Decimal(player.AverageRating), x, _d.Artwork?.Face(player.PersonId),
-                            player.SquadNumber is int number ? N(number) : null)
+                            player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists)
                         : new PitchPlayer("-", null, x, null);
                 }).ToArray());
             }
@@ -2322,30 +2322,35 @@ namespace SeasonReview
         private void AddWageEfficiency(ReportSection section)
         {
             section.Add(new Subheading { Text = _s.Get("wage.title") });
-            var paid = _d.Squad.Where(p => p.WeeklyWage is double wage && wage > 0).ToList();
+            // rc-wage-v1: a wage read from FM's display text is in the save's currency, not pounds; Cash() expects pounds.
+            var pw = new Dictionary<PlayerSeason, double>();
+            foreach (var p in _d.Squad)
+                if (LiveSnapshot.PoundWage(p, _money) is double w && w > 0) pw[p] = w;
+            double Wk(PlayerSeason p) => pw[p];
+            var paid = pw.Keys.ToList();
             if (paid.Count < 5)
             {
                 section.Add(new Note { Text = _s.Get("wage.missing") });
                 return;
             }
-            var byWage = paid.OrderByDescending(p => p.WeeklyWage).ToList();
+            var byWage = paid.OrderByDescending(p => Wk(p)).ToList();
             int Rank(PlayerSeason p) => byWage.IndexOf(p) + 1;
-            double median = byWage[byWage.Count / 2].WeeklyWage.Value;
-            double expensive = byWage[Math.Max(0, byWage.Count / 4 - 1)].WeeklyWage.Value;
+            double median = Wk(byWage[byWage.Count / 2]);
+            double expensive = Wk(byWage[Math.Max(0, byWage.Count / 4 - 1)]);
             var rated = paid.Where(p => p.AverageRating > 0 && p.Appearances >= 5).ToList();
             double average = rated.Count > 0 ? rated.Average(p => p.AverageRating) : 6.9;
             int matches = Math.Max(1, _d.CompetitiveMatches);
 
-            var bargains = rated.Where(p => p.WeeklyWage <= median && p.AverageRating >= average && p.Appearances >= matches * 0.3)
+            var bargains = rated.Where(p => Wk(p) <= median && p.AverageRating >= average && p.Appearances >= matches * 0.3)
                 .OrderByDescending(p => p.AverageRating).ThenByDescending(p => p.Minutes).Take(5).ToList();
-            var costly = paid.Where(p => p.WeeklyWage >= expensive
+            var costly = paid.Where(p => Wk(p) >= expensive
                     && (p.Appearances < matches * 0.4 || (p.AverageRating > 0 && p.AverageRating < average - 0.1)))
-                .OrderByDescending(p => p.WeeklyWage).Take(5).ToList();
+                .OrderByDescending(p => Wk(p)).Take(5).ToList();
 
             AddWageTable("wage.bargains", bargains);
             AddWageTable("wage.costly", costly);
             var facts = new Facts();
-            facts.Items.Add((_s.Get("wage.total"), _s.Format("finances.wages.value", ("amount", Cash(paid.Sum(p => p.WeeklyWage.Value) * 52)))));
+            facts.Items.Add((_s.Get("wage.total"), _s.Format("finances.wages.value", ("amount", Cash(paid.Sum(p => Wk(p)) * 52)))));
             facts.Items.Add((_s.Get("wage.median"), _s.Format("wage.weekly", ("amount", Cash(median)))));
             section.Add(facts);
             section.Add(new Note { Text = _s.Get("wage.note") });
@@ -2361,7 +2366,7 @@ namespace SeasonReview
                 var table = NewTable(new[] { "players.name", "wage.weeklywage", "wage.rank", "players.apps", "players.rating" },
                     false, true, true, true, true);
                 foreach (var p in players)
-                    table.Rows.Add(new[] { Marked(p), Cash(p.WeeklyWage.Value), _s.Format("wage.rank.value", ("rank", N(Rank(p))), ("count", N(byWage.Count))),
+                    table.Rows.Add(new[] { Marked(p), Cash(Wk(p)), _s.Format("wage.rank.value", ("rank", N(Rank(p))), ("count", N(byWage.Count))),
                         Apps(p), Rating(p) });
                 section.Add(table);
             }

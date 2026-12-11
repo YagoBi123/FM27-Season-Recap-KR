@@ -1,0 +1,21 @@
+/* 야고비 6 — 6.1 디자인 꾸러미 (jacob 12-10 'ㄱㄱ'): v6-base · v6-read 다음에 읽혀요 (mod-rooms sheet('v6-polish')). 6일 때만.
+   ① 글자 위계: 지금 탭 · 지금 방만 굵게, 나머지는 힘을 빼요. 큰 숫자(.kpi strong.num)는 더 크게, 그 위 라벨은 얇게.
+      카드 제목 앞 색 막대는 화면 맨 위 카드(.v6-lead, mod-rooms leadCard) 하나만 강조색, 나머지는 조용한 선 색.
+      스킨이 제목 앞 표시를 따로 그리면(점 · 마름모 · 없음) 스킨 것이 그대로 이겨요.
+   ③ 구단 색 포인트 (body.v6club, mod-rooms clubTint): 로고 뒤 은은한 빛 + 지금 있는 방 막대. 설정에서 끌 수 있어요.
+   · 위키 글은 한 줄이 너무 길어지지 않게 78자. */
+body.v6 #v6bar button { font-weight: 600; }
+body.v6 #v6bar button.on { font-weight: 800; }
+body.v6 #v6rooms .sub { font-weight: 600; }
+body.v6 #v6rooms .sub.on { font-weight: 800; }
+body.v6 .view .card:not(.v6-lead):not(.paper) > h3::before { background: var(--line); }
+body.v6 .kpi > span:first-child { font-weight: 500; color: var(--muted); }
+body.v6 .kpi > strong.num { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+html body.v6.v6club #crest { filter: drop-shadow(0 0 9px var(--club-acc-glow)); }
+html body.v6.v6club #v6rooms .sub.on { box-shadow: inset 3px 0 0 var(--club-acc); background: var(--club-acc-soft); }
+html body.v6.v6club #v6rooms .sub.on .v6ic { color: var(--club-acc); }
+
+body.v6 .wk-page p { max-width: 78ch; }
+/* 좁은 창(반화면)에서 '🗓 다음 경기' 제목이 두 줄로 꺾이던 것 */
+body.v6 .gmd-top > b { white-space: nowrap; flex: none; }

@@ -168,6 +168,28 @@ namespace YagobiManager.Tests
 
         public void Dispose() { try { Directory.Delete(_root, true); } catch (Exception) { } }
 
+        [Fact]
+        public void GamePassContentFolderIsFm27()
+        {
+            // gp-v1: X:\XboxGames\Football Manager 27\Content passes even when app.info has no product line
+            string gp = Path.Combine(_root, "XboxGames", "Football Manager 27", "Content");
+            string other = Path.Combine(_root, "XboxGames", "Some Other Game", "Content");
+            foreach (var folder in new[] { gp, other })
+            {
+                Directory.CreateDirectory(Path.Combine(folder, "fm_Data", "il2cpp_data", "Metadata"));
+                File.WriteAllText(Path.Combine(folder, "fm.exe"), "x");
+                File.WriteAllText(Path.Combine(folder, "GameAssembly.dll"), "x");
+                File.WriteAllText(Path.Combine(folder, "fm_Data", "il2cpp_data", "Metadata", "global-metadata.dat"), "x");
+                File.WriteAllText(Path.Combine(folder, "fm_Data", "app.info"), "Sports Interactive\n\n");
+            }
+            Assert.True(Game.IsXboxFolder(gp));
+            Assert.False(Game.IsXboxFolder(other));
+            Assert.Null(Game.CheckFolder(gp));
+            Assert.NotNull(Game.CheckFolder(other));
+            File.WriteAllText(Path.Combine(gp, "fm_Data", "app.info"), "Sports Interactive\nFootball Manager 26\n");
+            Assert.NotNull(Game.CheckFolder(gp));   // app.info still wins when it names another FM
+        }
+
         private string MakeGame(string library, string dirName, string product = "Football Manager 27")
         {
             string apps = Path.Combine(library, "steamapps");

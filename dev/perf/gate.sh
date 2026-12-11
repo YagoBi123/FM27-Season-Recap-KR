@@ -81,6 +81,10 @@ echo "4) 포메이션 그림 점검 (새 버전)"
 V6="$V6" LITE="$LITE" python3 "$R/dev/checks/formations.py" --quick --jobs 3 --url "http://127.0.0.1:27182/" --out "$OUTD/formations" | tail -12; FRC=${PIPESTATUS[0]}
 { echo; echo "## 포메이션 그림 점검: $([ "$FRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/formations/report.md")"; } >> "$OUTD/report.md"
 [ "$FRC" = 0 ] || RC=1
+# 5) 같은 이름 함수 두 번 (fn-dup-v1, 12-11): 두 번째가 첫 번째를 덮어써서 조용히 깨짐 (장부 'false', 매치 노트 오류)
+python3 "$R/dev/checks/fndup.py" "$W/head" > "$OUTD/fndup.txt"; DRC=$?
+{ echo; echo "## 같은 이름 함수 점검: $([ "$DRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/fndup.txt")"; } >> "$OUTD/report.md"
+[ "$DRC" = 0 ] || RC=1
 [ -n "$V6" ] && [ -z "${NOMIG:-}" ] && mig
 if [ "$CASES" = 1 ]; then   # 5) 경우의 수 점검: 경기·시즌·세이브·선수단·대회·코인·카드·업적·팝업·신문·이상한 데이터 (새 버전만)
   echo "5) 경우의 수 점검 (새 버전) → $OUTD/cases/report.md"

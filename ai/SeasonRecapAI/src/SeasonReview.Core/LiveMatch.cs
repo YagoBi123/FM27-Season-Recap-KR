@@ -41,6 +41,8 @@ namespace SeasonReview
             public string commentary, banner;
             /// <summary>Scoreboard: the game's match period and score text as it says them (to spot a penalty shootout and its score).</summary>
             public string period, mscore;
+            /// <summary>mgr-h2h-v1: the home and away managers' names (null when unknown or the post is empty).</summary>
+            public string hMgr, aMgr;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -499,6 +501,7 @@ namespace SeasonReview
                     date = day,
                     att = Whole(f.Get("Attendance")), scorers = SeasonDataBuilder.Text(f.Get("GoalscorersString")),
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
+                    hMgr = SeasonDataBuilder.Text(f.Get("HomeTeamManager.Name")), aMgr = SeasonDataBuilder.Text(f.Get("AwayTeamManager.Name")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
                     hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
                     hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
@@ -674,11 +677,16 @@ namespace SeasonReview
         public static volatile bool ReadWanted;
 
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
+        public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
         /// <summary>
         /// The one-second tick (SeasonSpec.BuildMatchTick): clock, score, screen state and team numbers laid over the
         /// last full answer. Null when there is nothing to update. Never throws.
         /// </summary>
+        private static DateTime _goalAsk;
+        private static int Goals(string v) => int.TryParse(v, System.Globalization.NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : -1;
+
         public static string Tick(GameRecord r)
         {
             try
@@ -706,6 +714,11 @@ namespace SeasonReview
                 var d = last.match;
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
+                // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
+                // (scorer, time slice) only came with the next full read, 15-30 s later, and the page held the goal until then. A score
+                // that went up asks for the full read now, so the incident and its slice arrive within a second or two and the page's
+                // slice gate lets the goal out when FM's playback reaches it (never before the 3D shows it).
+                if ((Goals(m.hs) > Goals(d.hs) || Goals(m.@as) > Goals(d.@as)) && DateTime.UtcNow - _goalAsk > TimeSpan.FromSeconds(3)) { _goalAsk = DateTime.UtcNow; ReadWanted = true; }
                 d.hs = m.hs ?? d.hs; d.@as = m.@as ?? d.@as;
                 d.replay = m.replay ?? d.replay;
                 HoldScore(d);

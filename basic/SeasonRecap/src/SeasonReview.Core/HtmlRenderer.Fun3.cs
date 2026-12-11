@@ -339,21 +339,21 @@ html.light .pack,html.light .museum-hall { background:#1a1f2b; }
 
   var ko = document.documentElement.lang === 'ko';
   // Three looks: the club's colours (default), classic navy and gold, and a light newspaper.
-  var themes = ['club', 'classic', 'paper'];
-  var names = ko ? { club: '🎨 클럽 컬러', classic: '🎨 클래식', paper: '🎨 신문' } : { club: '🎨 Club colours', classic: '🎨 Classic', paper: '🎨 Paper' };
+  var themes = ['muk', 'muk-light', 'club', 'classic', 'paper'];
+  var names = ko ? { muk: '🎨 먹빛', 'muk-light': '🎨 먹빛 밝게', club: '🎨 클럽 컬러', classic: '🎨 클래식', paper: '🎨 신문' } : { muk: '🎨 Ink', 'muk-light': '🎨 Ink light', club: '🎨 Club colours', classic: '🎨 Classic', paper: '🎨 Paper' };
   function setTheme(name) {
-    if (themes.indexOf(name) < 0) name = document.documentElement.getAttribute('data-default-theme') || 'club';
+    if (themes.indexOf(name) < 0) name = document.documentElement.getAttribute('data-default-theme') || 'muk';
     document.documentElement.setAttribute('data-theme', name);
-    document.documentElement.classList.toggle('light', name === 'paper');
+    document.documentElement.classList.toggle('light', name === 'paper' || name === 'muk-light');
     toggle.textContent = names[name];
-    try { localStorage.setItem('seasonrecap.look', name); } catch (e) { }
+    try { localStorage.setItem('seasonrecap.look6', name); } catch (e) { }
   }
   var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'theme-toggle';
   var brand = document.querySelector('.brand') || document.querySelector('.masthead');
   if (brand) {
     brand.appendChild(toggle);
     var saved = null;
-    try { saved = localStorage.getItem('seasonrecap.look'); } catch (e) { }
+    try { saved = localStorage.getItem('seasonrecap.look6'); } catch (e) { }
     setTheme(saved);
     toggle.addEventListener('click', function () {
       var at = themes.indexOf(document.documentElement.getAttribute('data-theme'));

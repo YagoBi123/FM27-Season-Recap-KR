@@ -117,9 +117,10 @@
   var SHORT = { GK: 'GK', CB: 'CB', FB: '풀백', DM: 'DM', CM: 'CM', AM: 'AM', W: '윙어', ST: 'ST' };
   function poolTab(d, M) {
     var A = S.poolA || load(d), purpose = S.scPurpose || 'now', pos = S.plPos || 'ALL', sort = S.plSort || 'score', st = S.scS || Y.scStore(d), board = st.board || {};
+    var B = Y.scBest ? Y.scBest(d, purpose) : {};   // sc-one-v1: the same grade as 🎯 추천 (his best spot in the formation)
     var L = M.list.map(function (x) {
-      var g = x.groups[0] || 'CM', e = A.p[x.key] || null;
-      return { pl: x, g: g, e: e, ev: Y.scEval(d, M, x, g, null, purpose), age: e ? days(e.f, d.gameDate) : null, tr: trendOf(e) };
+      var g = x.groups[0] || 'CM', e = A.p[x.key] || null, b = B[x.key];
+      return { pl: x, g: b ? b.group : g, slot: b ? b.slot : null, e: e, ev: b ? b.ev : Y.scEval(d, M, x, g, null, purpose === 'value' ? 'now' : purpose), age: e ? days(e.f, d.gameDate) : null, tr: trendOf(e) };
     });
     var groups = {}; L.forEach(function (r) { r.pl.groups.forEach(function (g) { groups[g] = (groups[g] || 0) + 1; }); });
     var rows = pos === 'ALL' ? L : L.filter(function (r) { return r.pl.groups.indexOf(pos) >= 0; });
@@ -155,7 +156,7 @@
       + '<div class="sc-who"><b>' + esc(pl.name) + (pl.clubId != null ? Y.clubLogo(pl.clubId) : '') + (stg ? '<i class="pl-stg" data-mctip="' + tip('영입 보드: ' + stg[1]) + '">' + stg[2] + '</i>' : '') + (pl.raw.onIt ? '<i class="pl-on" data-mctip="' + tip('스카우트가 지금 보는 중') + '">🔎</i>' : '') + '</b><small>' + Y.scSub(pl) + '</small>'
       + '<span class="pl-meta">' + (Y.scSrcBadges ? Y.scSrcBadges(pl) : '') + (seen ? '<em data-mctip="' + tip('처음 본 날 ' + Y.ymd(e.f), firstSrc ? '처음 본 곳: ' + srcName(firstSrc) : '') + '">' + esc(seen) + '</em>' : '') + (pl.months != null && pl.months >= 0 && pl.months <= 12 ? '<em class="ct">계약 ' + pl.months + '개월</em>' : '') + rec + '</span></div>'
       + '<div class="pl-tr" data-mctip="' + trTip + '">' + spark(e && e.h) + '<small>' + esc(Y.scMoneyText(pl)) + '</small>' + trTxt + '</div>'
-      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total, null, null, r.pl) : '<b>' + Math.round(r.ev.total) + '</b>') + '<small>' + esc(Y.SC_GKO[r.g] || r.g) + '</small></div></div>';
+      + '<div class="sc-tot">' + (Y.scGradeHtml ? Y.scGradeHtml(r.ev.total, null, null, r.pl) : '<b>' + Math.round(r.ev.total) + '</b>') + '<small>' + (r.slot && Y.scSlotName ? Y.scSlotName(d, r.slot) + ' 자리' : esc(Y.SC_GKO[r.g] || r.g)) + '</small></div></div>';
   }
 
   function diaryCard(d, M, A) {

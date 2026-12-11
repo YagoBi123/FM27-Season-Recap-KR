@@ -1099,6 +1099,17 @@ namespace Yagobi
         private int _coverTries;
         private Rectangle _preCover;
         private RECT _coverRect;
+        [DllImport("user32.dll", EntryPoint = "ClientToScreen")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+        /// <summary>max-fit-v2: the size to go back to from the cover. The cover rect (or a monitor-sized one) is no place to
+        /// restore to (the □ button then did nothing), so that falls back to the last good one, else 80% of the work area.</summary>
+        private static Rectangle SanePlace(Rectangle want, Rectangle fallback, Rectangle wa)
+        {
+            bool ok(Rectangle r) => r.Width > 200 && r.Height > 150 && (r.Width < wa.Width || r.Height < wa.Height) && wa.IntersectsWith(r);
+            if (ok(want)) return want;
+            if (ok(fallback)) return fallback;
+            int w = wa.Width * 4 / 5, h = wa.Height * 4 / 5;
+            return new Rectangle(wa.Left + (wa.Width - w) / 2, wa.Top + (wa.Height - h) / 2, w, h);
+        }
         private void CoverTick()
         {
             // A maximised window is kept inside the work area by Windows (SetWindowPos on it is undone), so the maximised
@@ -1109,15 +1120,25 @@ namespace Yagobi
                 var scr = Screen.FromHandle(Handle); var b = scr.Bounds; var wa = scr.WorkingArea;
                 bool fmFull = false;
                 var fm = FmWindow();
-                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetWindowRect(fm, out RECT fr))
-                    fmFull = fr.Left <= b.Left && fr.Top <= b.Top && fr.Right >= b.Right && fr.Bottom >= b.Bottom;
+                // max-fit-v2 (#244, PC: FM 창 모드 still covered): a windowed FM sized to the monitor has a window rect (title bar
+                // and frame included) that reaches past the monitor. Full screen = no title bar and FM's picture (client area)
+                // covers the whole monitor.
+                if (fm != IntPtr.Zero && IsWindowVisible(fm) && !IsIconic(fm) && GetClientRect(fm, out RECT fc))
+                {
+                    var tl = new Point(fc.Left, fc.Top); ClientToScreen(fm, ref tl);
+                    bool caption = (GetWindowLong(fm, -16) & 0x00C00000) == 0x00C00000;   // GWL_STYLE, WS_CAPTION
+                    fmFull = !caption && new Rectangle(tl.X, tl.Y, fc.Right - fc.Left, fc.Bottom - fc.Top).Contains(b);
+                }
                 if (!_covered)
                 {
                     if (WindowState != FormWindowState.Maximized) { if (_coverTries >= 99 && WindowState == FormWindowState.Normal) _wasNormal = true; return; }
                     if (_wasNormal) { _wasNormal = false; _coverTries = 0; } // maximised again by the user: cover again
                     if (b == wa) { _coverTries = 0; return; } // the taskbar is hidden anyway: maximised already fills the monitor
+                    // max-fit-v1 (#244): cover the taskbar only over a full-screen FM on this monitor. Otherwise (FM windowed, FM on
+                    // another monitor, no FM) maximised stays inside the work area, so the taskbar no longer hides the bottom menu.
+                    if (!fmFull) { _coverTries = 0; return; }
                     if (++_coverTries > 3) return; // tried and Windows would not have it: leave it
-                    _covered = true; _preCover = RestoreBounds;
+                    _covered = true; _preCover = SanePlace(RestoreBounds, _preCover, wa);   // max-fit-v2: never the cover rect itself
                     WindowState = FormWindowState.Normal;
                     int fx = _frameless ? GetSystemMetrics(32) + GetSystemMetrics(92) : 0; // the invisible resize border (left, right, bottom)
                     _coverRect = new RECT { Left = b.Left - fx, Top = b.Top, Right = b.Right + fx, Bottom = b.Bottom + fx };
@@ -1126,9 +1147,20 @@ namespace Yagobi
                     YLog.Write("전체화면: 야고비를 모니터 전체로 (작업 표시줄 자리까지). 모니터 " + b + ", 작업 영역 " + wa + ", 창 " + nr.Left + "," + nr.Top + "," + nr.Right + "," + nr.Bottom + ", FM 전체화면 " + fmFull + ", 배율 " + DeviceDpi);
                 }
                 else if (WindowState == FormWindowState.Minimized) { } // restored, it comes back at the cover rect
-                else if (WindowState != FormWindowState.Normal)
+                else if (WindowState == FormWindowState.Normal && !fmFull && (fm == IntPtr.Zero || (IsWindowVisible(fm) && !IsIconic(fm))))
                 {
-                    _covered = false; _coverTries = 0; // maximised or minimised from the cover: the next tick covers again
+                    // max-fit-v1: FM closed or left full screen: back to an ordinary maximise inside the work area
+                    _covered = false; _coverTries = 0;
+                    Bounds = SanePlace(_preCover, Rectangle.Empty, wa);
+                    WindowState = FormWindowState.Maximized;
+                    YLog.Write("전체화면: FM이 전체화면이 아니라 작업 표시줄 위까지만 최대화");
+                }
+                else if (WindowState == FormWindowState.Maximized)
+                {
+                    // max-fit-v2: title double-click / Win+Up on the cover = the user wants it smaller (it covered again before)
+                    _covered = false; _coverTries = 99; _wasNormal = true;
+                    WindowState = FormWindowState.Normal;
+                    Bounds = SanePlace(_preCover, Rectangle.Empty, wa);
                 }
                 else if (GetWindowRect(Handle, out RECT r) && (r.Left != _coverRect.Left || r.Top != _coverRect.Top || r.Right != _coverRect.Right || r.Bottom != _coverRect.Bottom))
                 {
@@ -1431,7 +1463,7 @@ namespace Yagobi
                 else if (message == "mini:show") SetGhost(false);
                 else if (message != null && message.StartsWith("zoom:", StringComparison.Ordinal)) { int zoom; if (int.TryParse(message.Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out zoom) && zoom >= 90 && zoom <= 130 && _web != null && Math.Abs(_web.ZoomFactor - zoom / 100.0) > 0.001) _web.ZoomFactor = zoom / 100.0; }
                 else if (message == "win:min") WindowState = FormWindowState.Minimized;
-                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; if (_preCover.Width > 200) Bounds = _preCover; } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
+                else if (message == "win:max") { if (_mini) { } else if (_covered) { _covered = false; _coverTries = 99; try { Bounds = SanePlace(_preCover, Rectangle.Empty, Screen.FromHandle(Handle).WorkingArea); } catch (Exception) { } } else WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
                 else if (message == "win:close") Close();
                 else if (message == "pin:1" || message == "pin:0") SetPin(message == "pin:1");
                 else if (message == "app:uninstall" || message == "app:uninstall:all") StartUninstall(message == "app:uninstall:all");   // :all = 싹 다 지우기 (picked on the 제거 screen, which asks again)
@@ -1461,6 +1493,7 @@ namespace Yagobi
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
                 else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
+                else if (message == "face:get" || message == "face:pick" || message == "face:clear") FaceMessage(message);   // face-dir-v1
                 else if (message == "rc:open") RecapFolderOpen();   // recappost-v1
                 else if (message != null && message.StartsWith("hotkeys:set:", StringComparison.Ordinal))
                 {
@@ -1509,7 +1542,7 @@ namespace Yagobi
             {
                 // The waiting screen is up: show what is known about updates, and look once.
                 if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
-                if (e.IsSuccess) PushAuto();
+                if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
                     YLog.Write("대시보드 연결 끊김 (" + e.WebErrorStatus + "): 다시 기다림");
@@ -1519,6 +1552,7 @@ namespace Yagobi
                 }
             };
             _ready = true;
+            MemSaverStart();   // mem-low-v1
             ShowWaiting();
             CheckServer();
             // auto-update-v1: Yagobi opened together with FM27 never sees its waiting screen; look now and then anyway
@@ -1976,7 +2010,7 @@ namespace Yagobi
             // auto-update-v1: a newer version with its setup program goes in the hidden way, with the copy kept for going back.
             if (!again && _update.SetupUrl != null && !_autoBusy)
             {
-                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (경기 중에는 파일을 바꾸지 않아요)", 0); return; }
+                if (AutoUpdate.GameRunning()) { SetUpdate("available", "FM27을 끄면 바로 업데이트할 수 있어요 (FM27이 켜져 있는 동안에는 파일을 바꾸지 않아요)", 0); return; }
                 AutoPrefetch(_update, true);
                 return;
             }
@@ -2065,7 +2099,7 @@ namespace Yagobi
             if (IsDisposed) return;
             // Still here: the update did not close this window (it ends by replacing and reopening it).
             YLog.Write("자동 업데이트 끝 (코드 " + code + ")");
-            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 다음에 할게요 · 경기 중에는 파일을 바꾸지 않아요", 0);
+            if (code == 2) SetUpdate("available", "FM27이 켜져 있어서 업데이트는 FM27을 끈 뒤에 할게요", 0);
             else if (code == 4 || code == 5) { var r = AutoUpdate.Unshown(); AutoUpdate.MarkShown(); SetUpdate("error", AutoUpdate.Line(r) ?? "자동 업데이트가 끝나지 않았어요. 예전 버전 그대로예요.", 0); }
             else if (code == 0) { _updateAt = DateTime.MinValue; CheckUpdate(true); }
             else SetUpdate("available", "새 버전 v" + info.Latest + "이 있어요", 0);

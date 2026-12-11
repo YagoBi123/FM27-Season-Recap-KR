@@ -91,6 +91,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('hist') is not None:   # cases: FM's recent results = what this career really played (newest first), then the old ones
                 d['recent'] = [{'date': x['date'], 'comp': x.get('comp', '프리미어 리그'), 'opp': x['opp'], 'home': not x.get('away'), 'league': x.get('comp', '프리미어 리그') == '프리미어 리그',
                                 'res': 'W' if x['gf'] > x['ga'] else 'L' if x['gf'] < x['ga'] else 'D', 'gf': x['gf'], 'ga': x['ga'], 'logo': 5} for x in c['hist']] + d['recent']
+            if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
+                t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
+                G = [(T[0], T[6], [(58, 'a'), (77, 'h')]), (T[1], T[9], [(64, 'h')]), (T[2], T[11], [(20, 'a'), (70, 'a')])] if len(T) >= 12 else []
+                d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': True, 'done': False, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
                 if c.get('hist') is None: d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': c.get('comp', '프리미어 리그'), 'opp': c.get('opp', '밀월'), 'home': not c.get('away'), 'league': c.get('comp', '프리미어 리그') == '프리미어 리그',
@@ -102,7 +106,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('mpatch') and isinstance(d['liveMatch'].get('match'), dict) and d['liveMatch']['match'].get('live'): merge(d['liveMatch']['match'], c['mpatch'])
             if c.get('dpatch'): merge(d, json.loads(json.dumps(c['dpatch'])))   # cases: deep merge (ctl 'patch' above replaces whole keys)
             return self.j(d)
+        if p == '/api/tactics/files':   # tsc-v1: saved tactic names (run dir/tactics.json, else four example names)
+            try: return self.j(json.load(open(os.path.join(RUN, 'tactics.json'), encoding='utf-8')))
+            except Exception: return self.j({'ok': True, 'files': [{'n': 'Yagobi_Central_9', 't': '2026-12-09T00:42:00', 'kb': 2}, {'n': 'Yagobi_Central Twik', 't': '2026-12-09T00:29:00', 'kb': 2}, {'n': 'Yagobi_Central_9_v2_1', 't': '2026-12-08T23:28:00', 'kb': 2}, {'n': 'Yagobi_V2_Central_9', 't': '2026-12-08T21:18:00', 'kb': 2}]})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
+        if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
+            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
@@ -118,6 +127,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             if 'stop=1' in self.path: w.update(state='stop', why='user')
             json.dump(w, open(os.path.join(RUN, 'world.json'), 'w'), ensure_ascii=False)
             return self.j(self.world(False))
+        if self.path.startswith('/api/tactics/book'):   # tsc-v1: what the recap line would get
+            with open(os.path.join(RUN, 'tactic-book.json'), 'w', encoding='utf-8') as f: f.write(b)
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')
         return self.j({'ok': True})
