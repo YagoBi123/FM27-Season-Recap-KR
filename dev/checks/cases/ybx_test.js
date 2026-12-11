@@ -29,13 +29,13 @@ let srv;
   const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); };
   const S = () => p.evaluate(() => { const s = YG.shop.__x.shop(); return JSON.parse(JSON.stringify({ B: s.ybB || null, N: s.ybN || null, S6: s.ybS6 || {}, L: s.ybS6L || {}, X: s.ybX || {}, Fx: s.ybFx || {}, toto: s.toto || null, spent: s.spent, earned: s.earned, w: YG.shop.__x.wallet() })); });
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector(s); if (x) x.click(); }, sel); await sleep(220); };
-  await go(); await p.waitForSelector('.ybq.ybx-b', { timeout: 15000 }).catch(() => { });
+  await go(); await p.waitForSelector('.ybq .ybx-b', { timeout: 15000 }).catch(() => { });
 
   // ── 🧩 builder before kick-off ──
-  const c0 = await p.evaluate(() => { const b = document.querySelector('.ybq.ybx-b'), six = document.querySelector('.ybq.ybx-6'); return { rows: b ? b.querySelectorAll('.fpt-fx').length : 0, t: b ? b.textContent : '', s6: six ? six.querySelectorAll('.ybx-s6r').length : 0, s6t: six ? six.textContent : '' }; });
+  const c0 = await p.evaluate(() => { const b = document.querySelector('.ybq .ybx-b'), six = document.querySelector('.ybq .ybx-6'); return { rows: b ? b.querySelectorAll('.fpt-fx').length : 0, t: b ? b.textContent : '', s6: six ? six.querySelectorAll('.ybx-s6r').length : 0, s6t: six ? six.textContent : '' }; });
   ok('B0', c0.rows >= 3 && /한 경기 조합/.test(c0.t) && /킥오프 전까지/.test(c0.t), '매치센터: 한 경기 조합 카드 · 시장 ' + c0.rows + '개');
   ok('S0', c0.s6 === 6 && /무료/.test(c0.s6t) && /잭팟/.test(c0.s6t), '🎯 스코어 6 카드 · ' + c0.s6 + '경기 · 무료 · 잭팟');
-  if (SD) try { await (await p.$('.ybq.ybx-b')).screenshot({ path: path.join(SD, 'ybx-builder.png') }); await (await p.$('.ybq.ybx-6')).screenshot({ path: path.join(SD, 'ybx-score6.png') }); } catch (e) { }
+  if (SD) try { await (await p.$('.ybq:has(.ybx-b)')).screenshot({ path: path.join(SD, 'ybx-builder.png') }); await (await p.$('.ybq:has(.ybx-6)')).screenshot({ path: path.join(SD, 'ybx-score6.png') }); await (await p.$('.ybp')).screenshot({ path: path.join(SD, 'ybx-deco.png') }); } catch (e) { }
   await clk('[data-ybxb="R#l"]'); const bad = await p.evaluate(() => { const x = document.querySelector('[data-ybxb="CS#y"]'); return !!(x && x.disabled); });
   ok('B1', bad, '지면서 무실점은 같이 못 골라요 (버튼 꺼짐)'); await clk('[data-ybxb="R#l"]');
   const d0 = await p.evaluate(() => ({ boost: document.querySelectorAll('.ybp .yb-boost').length, pop: document.querySelectorAll('.ybp .yb-pop').length, rows: document.querySelectorAll('.ybp .fpt-fx').length }));
@@ -66,12 +66,13 @@ let srv;
   ctl({ mode: 'live', t0: Date.now() / 1000, speed: 0.35, start: 1, date: '2027-10-20', others: 1, patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } });
   let ad = null; for (let k = 0; k < 30; k++) { await sleep(1000); ad = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); return { id: s.ybB && s.ybB.id, cid: C && C.id }; }); if (ad.id && ad.id === ad.cid) break; }
   ok('A1', ad && ad.id === ad.cid && !/^pre/.test(ad.id || ''), '킥오프 → 조합이 이 경기 장으로 ' + JSON.stringify(ad));
-  const lk = await p.evaluate(() => { const six = document.querySelector('.ybq.ybx-6'); return six ? !six.querySelector('[data-ybs6]') : true; });
+  const lk = await p.evaluate(() => { const six = document.querySelector('.ybq .ybx-6'); return six ? !six.querySelector('[data-ybs6]') : true; });
   ok('S2', lk, '경기가 시작되면 스코어 6은 못 고쳐요');
   // ⚡ next goal: wait for the window (a goal or half time), pick one side
-return JSON.stringify({ cm: C && C.snap && C.snap.min, dm: m && m.minute, ng: !!(C && C.ngW), t: C && C.ngTot }); })); const w = await p.evaluate(() => !!YG.mods.ybx._ng()); if (w) { const pre = await S(); for (let j = 0; j < 15 && ngOk !== 'ok'; j++) { await sleep(300); ngOk = await p.evaluate(() => { const x = document.querySelector('[data-ybng="u"]'); if (!x) return 'nobtn'; x.click(); return 'ok'; }); } await sleep(400); sN = { pre, post: await S() }; break; } }
+  let ngOk = null, sN = null; for (let k = 0; k < 300; k++) { await sleep(400); const w = await p.evaluate(() => !!YG.mods.ybx._ng()); if (w) { const pre = await S(); for (let j = 0; j < 15 && ngOk !== 'ok'; j++) { await sleep(300); ngOk = await p.evaluate(() => { const x = document.querySelector('[data-ybng="u"]'); if (!x) return 'nobtn'; x.click(); return 'ok'; }); } await sleep(400); sN = { pre, post: await S() }; break; } }
   if (ngOk !== 'ok') console.log('dbg', await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return JSON.stringify({ t: C.ngTot, ht: C.ngHT, w: C.ngW, sn: C.snap && [C.snap.min, C.snap.us, C.snap.ts], over: C.over, now: Date.now() }); }));
   ok('N1', ngOk === 'ok' && sN && sN.post.N && sN.post.spent - sN.pre.spent === sN.post.N.amt, '⚡ 다음 골은? 30초 창 · 한 번 걸기 ' + JSON.stringify(sN && sN.post.N && { side: sN.post.N.side, o: sN.post.N.o, amt: sN.post.N.amt }));
+  if (SD) try { await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(500); await (await p.$('.card.fc')).screenshot({ path: path.join(SD, 'ybx-live-don.png') }); await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="chat"]') || document.querySelector('.card.fc [data-fctab]'); if (t) t.click(); }); } catch (e) { }
   const dbl = await p.evaluate(() => { const x = document.querySelector('[data-ybng="t"]'); if (x) x.click(); const s = YG.shop.__x.shop(); return s.ybN && s.ybN.side; });
   ok('N2', dbl === 'u', '한 판에 한 번만 (두 번째 클릭은 안 들어가요)');
   let fin = null; for (let k = 0; k < 90; k++) { await sleep(1000); fin = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), s = YG.shop.__x.shop(); return { over: !!(C && C.over), settled: !!(C && C.settled), us: C && C.snap && C.snap.us, ts: C && C.snap && C.snap.ts, B: s.ybB, N: s.ybN }; }); if (fin.over && fin.settled && fin.B && fin.B.done) break; }

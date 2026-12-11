@@ -90,7 +90,7 @@
     if (B && (!B.done || (B.res !== 'x' && dn(day()) - dn(B.day) <= 2 * 864e5)) && (!x || B.day === g.day || B.done)) {
       var rows = B.legs.map(function (l) { var st = l.r === 'w' ? '✅' : l.r === 'l' ? '❌' : B.done ? '⏹' : '⏳'; return '<div class="fpt-sl"><span>' + st + ' ' + esc(legName(l, B.top, us, op)) + '</span><em>×' + l.o.toFixed(2) + '</em></div>'; }).join('');
       var res = B.done ? (B.res === 'w' ? '적중! +' + won(B.win) : B.res === 'v' ? '경기를 못 읽어 돌려받았어요' : '빗나감' + (B.sc ? ' · ' + B.sc : '')) : '진행 중 · 맞히면 +' + won(Math.round(B.amt * (B.odds - 1) / 1000) * 1000);
-      resH = '<div class="' + (where ? 'card gmd-c ybq ' : '') + 'fpt-box ybx-b">' + hd('🧩 한 경기 조합 · ' + esc(us) + ' vs ' + esc(H.short(B.opp || op)) + ' · ×' + B.odds.toFixed(2) + ' · ' + won(B.amt)) + rows + '<div class="fpt-res' + (B.res === 'w' ? ' hit' : '') + '">' + res + '</div>' + (bCanX(d, B) ? '<button type="button" class="fpt-x" data-ybxbx="1">취소 · 킥오프 전이라 ' + won(B.amt) + ' 다 돌려받아요</button>' : '') + '</div>';
+      resH = '<div class="' + 'fpt-box ybx-b">' + hd('🧩 한 경기 조합 · ' + esc(us) + ' vs ' + esc(H.short(B.opp || op)) + ' · ×' + B.odds.toFixed(2) + ' · ' + won(B.amt)) + rows + '<div class="fpt-res' + (B.res === 'w' ? ' hit' : '') + '">' + res + '</div>' + (bCanX(d, B) ? '<button type="button" class="fpt-x" data-ybxbx="1">취소 · 킥오프 전이라 ' + won(B.amt) + ' 다 돌려받아요</button>' : '') + '</div>';
       if (!B.done || B.day === g.day || !x || !bOpen(d)) return resH;   // a finished slip of an earlier match stays on top of the next match's picker
     }
     if (!x || !bOpen(d) || (B && !B.done)) return resH; var opN = H.short(g.opp || '상대');
@@ -101,7 +101,7 @@
     var od = legs.length >= 2 ? bOdds(legs) : 0, raw = legs.reduce(function (a, l) { return a * l.o; }, 1), cap = H.cap();
     var chips = H.chips().map(function (v) { return '<button type="button" class="fp-a' + (UB.amt === v ? ' on' : '') + '" data-ybxba="' + v + '">' + (v === cap ? '최대 ' : '') + won(v) + '</button>'; }).join('');
     var ok = legs.length >= 2 && UB.amt >= 1000 && UB.amt <= cap;
-    return resH + '<div class="' + (where ? 'card gmd-c ybq ' : '') + 'fpt-box ybx-b">' + hd('🧩 한 경기 조합 · ' + esc(us) + ' vs ' + esc(opN) + ' · 2~4개 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지'))
+    return resH + '<div class="' + 'fpt-box ybx-b">' + hd('🧩 한 경기 조합 · ' + esc(us) + ' vs ' + esc(opN) + ' · 2~4개 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지'))
       + row('R', '결과', ['w', 'd', 'l']) + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', '득점 · ' + esc(H.short(tp.name)), ['1', '2'], (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골') : '') + row('CS', '무실점', ['y', 'n'])
       + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od < raw - 0.01 ? ' <small>같이 일어나기 쉬워 −' + Math.round((1 - od / raw) * 100) + '%</small>' : '') + '</span><b>×' + od.toFixed(2) + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
       + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(H.wallet()) + ' · 한 장은 보유의 절반까지</small></span><div>' + chips + '</div></div>'
@@ -146,7 +146,7 @@
     if (!on()) return ''; var s = S(); if (!s) return ''; var R = s6Games(d), A = s.ybS6 || {}, past = Object.keys(A).filter(function (k) { return A[k].done && dn(day()) - dn(k) <= 3 * 864e5; }).sort().pop();
     var hd = function (t) { return '<div class="fpt-hd"><b class="ybet">Yago<span>Bet</span></b><small>' + t + '</small></div>'; };
     var lg = s6League(s); var lgH = lg ? '<div class="ybx-lg">' + lg.slice(0, 5).map(function (r, i) { return '<span class="' + (r.me ? 'me' : '') + '">' + (i + 1) + ' ' + esc(r.n) + ' <b>' + r.p + '</b></span>'; }).join('') + '</div>' : '';
-    if (past && (!R || A[R.rk] == null || !R)) { var P = A[past]; return '<div class="' + (where ? 'card gmd-c ybq ' : '') + 'fpt-box ybx-6">' + hd('🎯 스코어 6 · ' + past.slice(5).replace('-', '/') + ' 라운드 결과 · ' + P.pts + '점' + (P.jack ? ' · 🎉 잭팟 +' + won(S6_JACK) : '')) + P.g.map(function (x) { var k = s6Key(x), p = P.p[k], r = P.res && P.res[k]; var pt = !p || !r ? 0 : p[0] === r[0] && p[1] === r[1] ? 5 : Math.sign(p[0] - p[1]) === Math.sign(r[0] - r[1]) ? 2 : 0;
+    if (past && (!R || A[R.rk] == null || !R)) { var P = A[past]; return '<div class="' + 'fpt-box ybx-6">' + hd('🎯 스코어 6 · ' + past.slice(5).replace('-', '/') + ' 라운드 결과 · ' + P.pts + '점' + (P.jack ? ' · 🎉 잭팟 +' + won(S6_JACK) : '')) + P.g.map(function (x) { var k = s6Key(x), p = P.p[k], r = P.res && P.res[k]; var pt = !p || !r ? 0 : p[0] === r[0] && p[1] === r[1] ? 5 : Math.sign(p[0] - p[1]) === Math.sign(r[0] - r[1]) ? 2 : 0;
       return '<div class="fpt-sl"><span>' + esc(H.short(x.h)) + ' <i>' + (r ? r[0] + '-' + r[1] : '–') + '</i> ' + esc(H.short(x.a)) + ' · 내 예측 ' + (p ? p[0] + '-' + p[1] : '–') + '</span><em>' + (r ? '+' + pt : '…') + '</em></div>'; }).join('') + lgH + '</div>'; }
     if (!R) return ''; var cur = A[R.rk]; if (cur && cur.g) R = { rk: R.rk, g: cur.g }; var lock = s6Lock(d, R), mine = cur ? cur.p : null;   // the games as they were sent (FM drops a game from the list once it starts)
     var p6 = U6[R.rk] || (U6[R.rk] = JSON.parse(JSON.stringify(mine || {})));
@@ -155,7 +155,7 @@
       var st = function (j) { return lock ? '<b>' + (v ? v[j] : '–') + '</b>' : '<button type="button" data-ybs6="' + i + '#' + j + '#-">−</button><b>' + (v ? v[j] : '–') + '</b><button type="button" data-ybs6="' + i + '#' + j + '#+">+</button>'; };
       return '<div class="fpt-fx ybx-s6r' + (x.us ? ' us' : '') + '"><span class="fpt-t">' + nm(x.h) + ' <i>vs</i> ' + nm(x.a) + (sv ? ' <em>결과 ' + sv[0] + '-' + sv[1] + '</em>' : '') + '</span><span class="ybx-st">' + st(0) + '<i>:</i>' + st(1) + '</span></div>'; }).join('');
     var full = R.g.every(function (x) { return p6[s6Key(x)]; }), same = cur && JSON.stringify(cur.p) === JSON.stringify(p6);
-    return '<div class="' + (where ? 'card gmd-c ybq ' : '') + 'fpt-box ybx-6">' + hd('🎯 스코어 6 · 무료 · 정확 5점 · 결과 2점 · 6개 다 맞히면 잭팟 ' + wonN(S6_JACK) + ' ' + H.cur.name + (lock ? ' · 마감' : ' · 킥오프 전까지')) + rows
+    return '<div class="' + 'fpt-box ybx-6">' + hd('🎯 스코어 6 · 무료 · ' + (lock ? '마감' : '킥오프 전까지')) + '<div class="ybx-6r">정확 <b>5점</b> · 결과 <b>2점</b> · 6개 다 정확하면 <b>잭팟 ' + wonN(S6_JACK) + '</b></div>' + rows
       + (lock ? (cur ? '<div class="fpt-res">제출했어요 · 결과를 기다려요</div>' : '<div class="fpt-res">이번 라운드는 마감됐어요</div>') : '<button type="button" class="primary fp-go" data-ybs6go="' + esc(R.rk) + '"' + (full && !same ? '' : ' disabled') + '>' + (!full ? '6경기 스코어를 다 골라 주세요' : same ? '제출했어요 · 킥오프 전까지 바꿀 수 있어요' : cur ? '🎯 고친 예측 다시 제출 (무료)' : '🎯 제출 (무료)') + '</button>') + lgH + '</div>';
   }
   function s6R(d) { var R = s6Games(d), s = S(), cur = R && s && s.ybS6 && s.ybS6[R.rk]; return cur && cur.g ? { rk: R.rk, g: cur.g } : R; }
@@ -206,7 +206,8 @@
     else if (W && C && !C.rep) { var sec = Math.max(0, Math.ceil((NG_MS - (Date.now() - W.at)) / 1000)); h += '<div class="fpt-box ybx-n"><div class="fpt-hd"><b class="ybet">Yago<span>Bet</span></b><small>⚡ 다음 골은? · ' + sec + '초 · ' + (W.k === 'ht' ? '하프타임' : '골 뒤') + '</small></div><div class="fpt-oc ybx-ng">'
       + ['u', 't', 'n'].map(function (k) { return '<button type="button" data-ybng="' + k + '">' + (k === 'u' ? esc(C.ctx.cs) : k === 't' ? esc(C.ctx.os) : '더 안 나옴') + '<b>' + W.o[k].toFixed(2) + '</b></button>'; }).join('') + '</div><div class="fp-am"><span>걸 금액</span><div>' + H.chips().map(function (v) { return '<button type="button" class="fp-a' + (ngAmt() === v ? ' on' : '') + '" data-ybna="' + v + '">' + won(v) + '</button>'; }).join('') + '</div></div></div>'; }
     return h + bHtml(d, 0); }
-  function preHtml(d) { if (!d || !on()) return ''; return bHtml(d, 1) + s6Html(d, 1); }
+  function wrap(h) { return h ? '<div class="card gmd-c ybq">' + h + '</div>' : ''; }
+  function preHtml(d) { if (!d || !on()) return ''; return wrap(bHtml(d, 1)) + wrap(s6Html(d, 1)); }
   function busy(s) { if ((s.ybB && !s.ybB.done) || s.ybN) return true; var A = s.ybS6; return !!(A && Object.keys(A).some(function (k) { return A[k] && !A[k].done; })); }
   function tick(d) { if (!d || !H.lead()) return; var s = S(); if (!s) return; if (!busy(s)) { try { ngTick(); } catch (e) { } return; } H.merge(); s = S();
     var B = bCur(); if (B && !B.done) { if (bAdopt(B)) save(s); else if (/^pre\|/.test(B.id) && dn(day()) - dn(B.day) > 864e5 && !H.live(d)) { B.done = 1; B.res = 'v'; s.spent = Math.max(0, s.spent - B.amt); save(s); try { if (Y.onNote) Y.onNote('🧩', '한 경기 조합 · 경기를 못 읽었어요', '건 ' + wonN(B.amt) + ' ' + H.cur.name + '은 돌려받았어요', ''); } catch (e) { } } }
@@ -236,8 +237,8 @@
     try { H.paint(); } catch (er) { }
   }, true);
   (function () { if (document.getElementById('ybx-css')) return; var st = document.createElement('style'); st.id = 'ybx-css'; st.textContent =
-    '.ybx-b,.ybx-6,.ybx-n{margin:0 0 10px}.ybq.ybx-b,.ybq.ybx-6{margin:0}.gmd-c:is(.ybp,.ybq)+.gmd-c.ybq{margin-top:10px}'
-    + '.ybx-st{display:flex;align-items:center;gap:3px;flex:none}.ybx-st button{width:20px;height:20px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font-size:12px;line-height:1}.ybx-st b{min-width:14px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.ybx-st i{font-style:normal;color:var(--uin29, #9aa6ba)}'
+    '.ybx-b,.ybx-6,.ybx-n{margin:0 0 10px}.gmd-c:is(.ybp,.ybq)+.gmd-c.ybq{margin-top:10px}.ybq .fpt-box+.fpt-box{border-top:1px solid rgba(255,255,255,.08)!important}.ybq .ybx-s6r{flex-wrap:nowrap!important;align-items:center}.ybq .ybx-s6r .fpt-t{flex:1 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ybx-6r{font-size:11px;color:var(--uin29, #9aa6ba);margin:-2px 0 4px}.ybx-6r b{color:var(--uin36, #e3e8f0)}'
+    + '.ybx-st{display:flex;align-items:center;gap:3px;flex:none}.ybx-st button{width:22px;height:22px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;cursor:pointer;font-size:12px;line-height:1}.ybx-st b{min-width:14px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.ybx-st i{font-style:normal;color:var(--uin29, #9aa6ba)}'
     + '.ybx-s6r.us .fpt-t{font-weight:800}.ybx-lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-size:11px;color:var(--uin29, #9aa6ba)}.ybx-lg .me{color:#ffd36b;font-weight:800}.ybx-lg b{color:var(--uin36, #e3e8f0)}'
     + '.ybx-ng{display:flex;gap:4px}.ybx-ng button{flex:1;justify-content:center}.ybx-rec .yb-k small{display:block;font-size:10px;color:#2ecc71}';
     document.head.appendChild(st); })();
