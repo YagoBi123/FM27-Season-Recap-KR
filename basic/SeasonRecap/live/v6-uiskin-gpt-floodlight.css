@@ -1879,6 +1879,7 @@ html[data-uiskin="gpt-floodlight"] body.v6 #view-now .hh-fm i{border-radius:1px}
 html[data-uiskin="gpt-floodlight"] body.v6 #view-now .hh-r{gap:9.3px;padding:8.4px 11.2px;border-radius:2px}
 html[data-uiskin="gpt-floodlight"] body.v6 #view-now .hh-a{padding:9.3px 13px;border-radius:2px}
 @media (max-width: 1400px){html[data-uiskin="gpt-floodlight"] body.v6 #view-now .hh-n{gap:7.4px}}
+@media (min-width: 1800px){html[data-uiskin="gpt-floodlight"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:2.4px;padding:7.4px 11.2px}}
 html[data-uiskin="gpt-floodlight"] body.v6.yl .card{padding:0 11.2px 9.3px}
 html[data-uiskin="gpt-floodlight"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gpt-floodlight"] body.v6.yl .card > h4:first-child{padding:6.5px 11.2px}

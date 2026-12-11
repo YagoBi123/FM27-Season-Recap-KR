@@ -1879,6 +1879,7 @@ html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-fm i{border-radius:1.
 html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-r{gap:10.3px;padding:9.3px 12.4px;border-radius:3.5px}
 html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-a{padding:10.3px 14.4px;border-radius:3.5px}
 @media (max-width: 1400px){html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-n{gap:8.2px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:4.2px;padding:8.2px 12.4px}}
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card{padding:0 12.4px 10.3px}
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card > h4:first-child{padding:7.2px 12.4px}
