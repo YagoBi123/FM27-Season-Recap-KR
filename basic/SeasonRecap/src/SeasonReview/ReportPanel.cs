@@ -1157,7 +1157,7 @@ namespace SeasonReview
             _body.Clear();
             _body.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label);
+            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);   // motta-ui-fix1: book.position already ends with the page name
             Try(() => _previousPage.SetEnabled(index > 0));
             Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
             if (!_loggedLayout)
