@@ -20685,7 +20685,8 @@
       if (sh.ovc && sh.mo && !state.gsT) state.gsT = setTimeout(function () { state.gsT = 0; try { gsWinTick(state.data); } catch (e) { } }, OVC_MS + 80);   // ov-look-v1: the card leaves on time
       if (!sh.smp && sh.kind !== 'live' && !state.gsT) state.gsT = setTimeout(function () { state.gsT = 0; try { gsWinTick(state.data); } catch (e) { } }, GS_MS - (now - sh.at) + 50);
     }
-    if (sh.ovc) { try { if (now - (state.ovcUpAt || 0) > 1000) { state.ovcUpAt = now; localStorage.setItem('yagobi.ovcup', String(now)); } } catch (e) { } try { var rr = root.getBoundingClientRect(), sz = Math.ceil(rr.width) + 'x' + Math.ceil(rr.height); if (state.ovcSz !== sz) { state.ovcSz = sz; hostMessage('ov:show:' + sz); } } catch (e) { } }   // ov-look-v1: fonts can land after the first draw
+    if (sh.ovc || (sh.kind !== 'live' && !sh.smp && ovLook() === 'c' && ovcTakes())) { try { if (now - (state.ovcUpAt || 0) > 1000) { state.ovcUpAt = now; localStorage.setItem('yagobi.ovcup', String(now)); } } catch (e) { } }   // ov-look-v1: the stamp runs through goal / red strips too
+    if (sh.ovc) { try { var rr = root.getBoundingClientRect(), sz = Math.ceil(rr.width) + 'x' + Math.ceil(rr.height); if (state.ovcSz !== sz) { state.ovcSz = sz; hostMessage('ov:show:' + sz); } } catch (e) { } }   // ov-look-v1: fonts can land after the first draw
     try { var gse = gcol ? root.querySelector('.gs:not(.gs-live)') : null; if (gse && gse.style.getPropertyValue('--gc') !== gcol) { gse.classList.add('tc'); gse.style.setProperty('--gc', gcol); } } catch (e) { }   /* goal-club-v1: colour set in place, no redraw when it arrives late */
     return true;
   }

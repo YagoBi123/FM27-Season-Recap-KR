@@ -64,6 +64,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const F4 = await run({ when: 'match', on: true }, async (pg, main) => { await main.evaluate(() => localStorage.setItem('yagobi.ovset', 'paper')); const p = await pg('/?overlay=1'); await p.waitForSelector('.ov-fan .ovf-race .rk', { timeout: 15000 }).catch(() => { });
     return p.evaluate(() => { const e = document.querySelector('.ov-fan .ovf-race .rk'); return e ? getComputedStyle(e).color : ''; }); });
   ok('F4', F4 === 'rgb(255, 209, 102)', '밝은 세트(종이)에서도 순위 숫자는 금색: ' + F4);
+
+  const F5 = await run({ when: 'match', on: true }, async pg => { const p = await pg('/?overlay=1'); await sleep(1500);
+    return p.evaluate(() => { const rl = document.querySelector('.ov-fan .ovf-rl'); if (!rl) return ''; const d = document.createElement('div'); d.className = 'fc-m'; d.innerHTML = '<b class="fc-n st-mgr">매니저</b> <span class="fc-t">x</span>'; rl.appendChild(d); return getComputedStyle(d.querySelector('.fc-n')).color; }); });
+  ok('F5', F5 && F5 !== 'rgb(201, 209, 221)', 'A: 매니저 · BJ 닉네임은 자기 색 그대로: ' + F5);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' / '));
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2])); console.log(rows.filter(r => r[1]).length + '/' + rows.length);
   await b.close(); srv.kill(); process.exit(rows.every(r => r[1]) ? 0 : 1);

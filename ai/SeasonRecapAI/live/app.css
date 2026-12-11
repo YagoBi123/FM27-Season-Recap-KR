@@ -12204,7 +12204,7 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 /* ov-look-v1 (jacob 12-12 'A + C 둘 다'): FM 위 모양. A 또렷하게 (default) · C 작게 + 순간 카드. Static rules only: no :has, no backdrop-filter, no new animation
    except the C card's time line (transform only, 8 s, once per card) */
 html.overlay.ovl-a .ov-fan .fc-m { font-size: 16px; }
-html.overlay.ovl-a .ov-fan .fc-n { color: var(--nc, #c9d1dd) !important; }   /* the three colours as they are (the old 42 % mix made them one tone); light sets still darken them */
+html.overlay.ovl-a .ov-fan .fc-n:not([class*="st-"]) { color: var(--nc, #c9d1dd) !important; }   /* the three colours as they are (the old 42 % mix made them one tone); light sets still darken them */
 html.overlay.ovl-a body:not(.ysk-ovset-paper):not(.ysk-ovset-day) .ov-fan .fc-t { text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
 html.overlay .ov-fan .ovf-race { flex: none; margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: rgba(10, 34, 20, .88); border: 1px solid rgba(74, 222, 128, .45); color: #e8f7ee; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 html.overlay .ov-fan .ovf-race .rk, html.overlay body .ov-fan .ovf-h .ovf-race .rk { color: #ffd166 !important; font-weight: 800; }
@@ -12214,7 +12214,7 @@ html.overlay.ovl-c #ovFan > .ov-fan:not(.ovf-chip) { height: auto !important; } 
 html.overlay.ovl-c .ov-fan .ovf-h { display: none; }
 html.overlay.ovl-c .ov-fan .ovf-row { min-height: 0 !important; flex: none !important; }
 html.overlay.ovl-c .ov-fan .fc-m { font-size: 16px; }
-html.overlay.ovl-c .ov-fan .ovf-capln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.overlay.ovl-c .ov-fan .fc-m.ovf-capln { -webkit-line-clamp: 1; }
 html.overlay.ovl-c .ov-fan .ovf-rl > .fc-m:first-child:not(:last-child) { opacity: .78; }
 html.overlay .gsroot.ovc-on { background: transparent; }
 html.overlay .ovc-pill { display: inline-flex; align-items: stretch; background: rgba(12, 16, 24, .92); border-radius: 8px; overflow: hidden; font-size: 14.5px; font-weight: 700; color: #eef2f8; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
