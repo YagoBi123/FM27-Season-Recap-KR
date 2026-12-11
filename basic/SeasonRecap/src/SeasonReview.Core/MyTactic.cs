@@ -13,9 +13,12 @@ namespace SeasonReview
     internal static class MyTactic
     {
         public const string Human = "TacHuman";
-        // FM27 27.2: GameCurrentManagerClubTeam.Tactic (TeamTacticReference). The probe lists a context named "Boolean" on it,
-        // so three spellings are read and the first that answers wins (A = none, B = true, C = false).
-        public static readonly string[] Holders = { "TacA", "TacB", "TacC" };
+        // FM27 27.2: GameCurrentManagerClubTeam.Tactic (TeamTacticReference) declares a context named "Boolean".
+        // PC 12-12 (Venezia, 27.2.0): with the context on the tactic's own item the list came back empty all three ways → the
+        // context belongs to the TEAM's scope (where "Tactic" is resolved). v2 reads the team four ways, the first that answers wins:
+        // A = no context, B = Boolean true, C = Boolean false, D = Boolean true + team/human (like the squad read).
+        public static readonly string[] Holders = { "TacA", "TacB", "TacC", "TacD" };
+        public static readonly string[] Teams = { "TacIp", "TacIpB", "TacIpC", "TacIpD" };
         public const string Ip = "TacIp", Oop = "TacOop", Men = "TacMen", Slot = "TacSlot";
         public const int Slots = 11;
 
@@ -71,16 +74,20 @@ namespace SeasonReview
         {
             var spec = new Spec();
             spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = Human, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
-            var team = new Spec()
-                .List("Tactic", Tactic(true), 1, Holders[0])
-                .List("Tactic", Tactic(true).Context("Boolean", true), 1, Holders[1])
-                .List("Tactic", Tactic(true).Context("Boolean", false), 1, Holders[2])
-                .List("Tactic", new Spec().Context("InPossession", false).Value("FormationName", "FormationNameNoWords", "Formation"), 1, Oop);
-            for (int i = 0; i < Slots; i++)
-                team.List("Tactic", new Spec().Context("TeamSelectionIndex", i).Context("InPossession", true)
-                    .Value("IPRole", "OOPRole", "IPPosition", "OOPPosition", "PositionRole", "PlayerFromTeamSelectionIndex.Name",
-                        "PlayerFromTeamSelectionIndex.UniqueId", "IsPlayerOnPitch"), 1, Slot + i);
-            spec.Object(SeasonSpec.Team, team, Ip);
+            for (int v = 0; v < Teams.Length; v++)
+            {
+                var team = new Spec();
+                if (v == 1 || v == 3) team.Context("Boolean", true);
+                if (v == 2) team.Context("Boolean", false);
+                if (v == 3) team.Context("team", Spec.Self).Context("human", Spec.Human);
+                team.List("Tactic", Tactic(true), 1, Holders[v])
+                    .List("Tactic", new Spec().Context("InPossession", false).Value("FormationName", "FormationNameNoWords", "Formation"), 1, Oop);
+                for (int i = 0; i < Slots; i++)
+                    team.List("Tactic", new Spec().Context("TeamSelectionIndex", i).Context("InPossession", true)
+                        .Value("IPRole", "OOPRole", "IPPosition", "OOPPosition", "PositionRole", "PlayerFromTeamSelectionIndex.Name",
+                            "PlayerFromTeamSelectionIndex.UniqueId", "IsPlayerOnPitch"), 1, Slot + i);
+                spec.Object(SeasonSpec.Team, team, Teams[v]);
+            }
             spec.Value("CurrentGameDate", SeasonSpec.Club + ".MainTeamTactic");
             return spec;
         }
@@ -151,15 +158,17 @@ namespace SeasonReview
             var r = new Result { at = day?.ToString("yyyy-MM-dd") };
             try
             {
-                var team = raw.Items(Ip).FirstOrDefault();
-                if (team == null) { r.why = "noteam"; return JsonSerializer.Serialize(r, Options); }
-                GameRecord t = null;
-                foreach (var key in Holders)
+                GameRecord team = null, t = null;
+                for (int v = 0; v < Teams.Length; v++)
                 {
-                    var h = team.Items(key).FirstOrDefault();
-                    if (h != null && (T(h, "Name") != null || T(h, "FormationName") != null)) { t = h; r.via = key; break; }
+                    var tm = raw.Items(Teams[v]).FirstOrDefault();
+                    if (tm == null) continue;
+                    team ??= tm;
+                    var h = tm.Items(Holders[v]).FirstOrDefault();
+                    if (h != null && (T(h, "Name") != null || T(h, "FormationName") != null)) { team = tm; t = h; r.via = Holders[v]; break; }
                 }
-                r.raw = Raw(raw, team, t);
+                if (team == null) { r.why = "noteam"; return JsonSerializer.Serialize(r, Options); }
+                r.raw = Raw(raw, t);
                 if (t == null) { r.why = "notactic"; return JsonSerializer.Serialize(r, Options); }
                 r.ok = true;
                 r.name = T(t, "Name");
@@ -220,7 +229,7 @@ namespace SeasonReview
         }
 
         /// <summary>The raw strings, capped (300 keys, 120 chars each), so the first PC check can see what FM answers.</summary>
-        private static Dictionary<string, string> Raw(GameRecord root, GameRecord team, GameRecord tactic)
+        private static Dictionary<string, string> Raw(GameRecord root, GameRecord tactic)
         {
             var o = new Dictionary<string, string>();
             void Add(string prefix, GameRecord r)
@@ -234,10 +243,18 @@ namespace SeasonReview
                 }
             }
             Add("", root);
-            foreach (var key in Holders) { var h = team.Items(key).FirstOrDefault(); Add(key + ":", h); if (h != null) foreach (var m in h.Items(Men).Take(3)) Add(key + ".men:", m); }
-            Add("oop:", team.Items(Oop).FirstOrDefault());
-            for (int i = 0; i < 3; i++) Add("slot" + i + ":", team.Items(Slot + i).FirstOrDefault());
-            o["_lists"] = string.Join(",", Holders.Select(k => k + "=" + team.Items(k).Count + "/" + (team.Items(k).FirstOrDefault()?.Items(Men).Count ?? -1)));
+            var lists = new List<string>();
+            for (int v = 0; v < Teams.Length; v++)
+            {
+                var team = root.Items(Teams[v]).FirstOrDefault();
+                if (team == null) { lists.Add(Teams[v] + "=noteam"); continue; }
+                var h = team.Items(Holders[v]).FirstOrDefault();
+                Add(Holders[v] + ":", h); if (h != null) foreach (var m in h.Items(Men).Take(3)) Add(Holders[v] + ".men:", m);
+                if (h != null && tactic == h) { Add("oop:", team.Items(Oop).FirstOrDefault()); for (int i = 0; i < 3; i++) Add("slot" + i + ":", team.Items(Slot + i).FirstOrDefault()); }
+                lists.Add(Holders[v] + "=" + team.Items(Holders[v]).Count + "/" + (h?.Items(Men).Count ?? -1));
+                foreach (var n in team.ListNotes) o["note." + Holders[v] + "." + n.Key] = n.Value.Length > 120 ? n.Value.Substring(0, 120) : n.Value;
+            }
+            o["_lists"] = string.Join(",", lists);
             return o;
         }
     }
