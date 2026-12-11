@@ -57,6 +57,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const tbl = await p.evaluate(() => ({ rows: document.querySelectorAll('.card.fc .fpl-tbl tr').length, me: !!document.querySelector('.card.fc .fpl-tbl tr.fpl-me'), list: !!document.querySelector('.card.fc .dq-list') }));
   ok('L2', tbl.rows >= 4 && tbl.me && tbl.list, '예측 탭: 리그 표 ' + tbl.rows + '줄 (내 줄 표시) + 오늘 후원 목록');
   if (SHOT) { const el = await p.$('.card.fc'); if (el) await el.screenshot({ path: path.join(SHOT, 'dp-pred-tab.png') }); }
+  // mr-coin-v1: the result card gets one quiet coin line (후원 count · prediction · 🏺 jar), no pop-up
+  const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'idle', date: '2027-10-20' }, o)));
+  ctl({ bump: 1 }); await sleep(6000); ctl({ bump: 2, res: [2, 1] }); await sleep(9000);   // FM ends the match: the result card comes
+  let mc = null; for (let k = 0; k < 8 && !(mc && mc.dom); k++) { mc = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), day = String(C.id || '').split('|')[0], h = YG.fcCoinLine ? YG.fcCoinLine({ date: day }) : '', el = document.querySelector('.matchres .mr-coin'); return { h: h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), dom: el ? el.textContent : '' }; }); if (!mc.dom) await sleep(3000); }
+  ok('M1', mc && /후원/.test(mc.h) && /예측 적중|스코어 적중/.test(mc.h) && /🏺/.test(mc.h), '결과 카드 코인 한 줄: ' + (mc && mc.h) + (mc && mc.dom ? ' (카드에 표시됨)' : ' (카드 아직)'));
+  if (SHOT) { const el = await p.$('.matchres .mrcard'); if (el) await el.screenshot({ path: path.join(SHOT, 'dp-result-card.png') }); }
   ok('Z', !errs.length, 'JS 에러 ' + errs.length + (errs.length ? ': ' + errs.slice(0, 2).join(' / ') : ''));
   await b.close(); srv.kill(); console.log((pass === n ? '✅' : '❌') + ' dp ' + pass + '/' + n); process.exit(pass === n ? 0 : 1);
 })();
