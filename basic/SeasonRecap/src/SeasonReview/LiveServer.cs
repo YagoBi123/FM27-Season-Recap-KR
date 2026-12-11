@@ -435,7 +435,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonReviewBehaviour.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonReviewBehaviour.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") : "") + "}");   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
