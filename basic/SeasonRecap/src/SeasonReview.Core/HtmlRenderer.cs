@@ -304,9 +304,17 @@ namespace SeasonReview
             if (tilesInHero)
             {
                 h.AppendLine("<div class=\"tiles hero-tiles\">");
+                int tileAt = 0;
                 foreach (var (label, value) in _doc.Tiles)
+                {
+                    string note = tileAt < _doc.TileNotes.Count ? _doc.TileNotes[tileAt] : null;
+                    tileAt++;
                     h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
+                        .Append("</div><div class=\"value\">").Append(E(value)).Append("</div>");
+                    if (!string.IsNullOrEmpty(note))
+                        h.Append("<div class=\"tnote").Append(note.Contains("▲") ? " up" : note.Contains("▼") ? " down" : "").Append("\">").Append(E(note)).Append("</div>");
+                    h.AppendLine("</div>");
+                }
                 h.AppendLine("</div>");
             }
             else foreach (var trophies in shelves) WriteTrophies(h, trophies);

@@ -62,6 +62,11 @@ tile.position = Lig sırası
 tile.points = Puan
 tile.record = G-B-M
 tile.goals = Goller
+tile.vs.last = geçen sezona göre {change}
+tile.vs.wins = Galibiyet, geçen sezona göre {change}
+tile.vs.gd = Averaj, geçen sezona göre {change}
+tile.vs.sametime = geçen sezonun bu noktasına göre {change}
+tile.vs.same = geçen sezonla aynı
 
 section.summary = Sezon özeti
 section.league = Lig performansı
@@ -1445,6 +1450,7 @@ versus.rating = Manager rating (score)
 versus.badges = Achievement score
 versus.trophies = Trophies
 versus.topscorer = Top scorer's goals
+versus.crowd = Ortalama seyirci
 versus.otherdivision = Last season was played in {division}.
 versus.inprogress = This season is still going, so the comparison uses the record so far. ▲ better, ▼ worse.
 

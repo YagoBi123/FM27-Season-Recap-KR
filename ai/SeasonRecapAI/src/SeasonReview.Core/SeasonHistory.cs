@@ -143,6 +143,8 @@ namespace SeasonReview
         public int? HomePlayed { get; set; }
         public int? HomeWon { get; set; }
         public int? HomeDrawn { get; set; }
+        /// <summary>tile-vs-v1: average home league crowd; null before 6.0.10.</summary>
+        public int? Attendance { get; set; }
         public int? HomeLost { get; set; }
         public int? HomeFor { get; set; }
         public int? HomeAgainst { get; set; }
@@ -373,6 +375,7 @@ namespace SeasonReview
                 HomePlayed = home.Count,
                 HomeWon = home.Count(m => m.Outcome == 'W'),
                 HomeDrawn = home.Count(m => m.Outcome == 'D'),
+                Attendance = data.AverageAttendance is double crowd && crowd > 0 ? (int)Math.Round(crowd) : (int?)null,
                 HomeLost = home.Count(m => m.Outcome == 'L'),
                 HomeFor = home.Sum(m => m.GoalsFor),
                 HomeAgainst = home.Sum(m => m.GoalsAgainst),

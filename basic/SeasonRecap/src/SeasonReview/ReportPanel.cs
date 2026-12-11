@@ -323,6 +323,7 @@ namespace SeasonReview
                 Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
             };
             c.Tiles.AddRange(m.Tiles);
+            c.TileNotes.AddRange(m.TileNotes);
             c.Tabs.AddRange(m.Tabs);
             return c;
         }
@@ -1219,7 +1220,7 @@ namespace SeasonReview
         };
 
         private VisualElement Tiles(IEnumerable<(string Label, string Value)> values, bool compact = false,
-            Facts signs = null, float tileWidth = 0f)
+            Facts signs = null, float tileWidth = 0f, IReadOnlyList<string> notes = null)
         {
             if (!_rows)
                 return Spaced(Text(string.Join("   ·   ", values.Select(t => t.Label + ": " + t.Value)), 16f, TextColor), 8f, 0f);
@@ -1253,6 +1254,10 @@ namespace SeasonReview
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
                 tile.Add(Text(shown, compact ? 19f : 24f, TextColor, rich: true));
+                // tile-vs-v1: one small '작년 대비' line under the cover numbers (▲ green, ▼ red)
+                string note = notes != null && index - 1 < notes.Count ? notes[index - 1] : null;
+                if (!string.IsNullOrEmpty(note))
+                    tile.Add(Text(note, 11.5f, note.Contains("▲") ? new Color(0.35f, 0.83f, 0.58f) : note.Contains("▼") ? new Color(1f, 0.52f, 0.45f) : DimColor));
                 tiles.Add(tile);
             }
             return tiles;

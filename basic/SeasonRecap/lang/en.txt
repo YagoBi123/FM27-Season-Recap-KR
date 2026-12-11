@@ -68,6 +68,11 @@ tile.position = League position
 tile.points = Points
 tile.record = W-D-L
 tile.goals = Goals
+tile.vs.last = vs last season {change}
+tile.vs.wins = Wins vs last season {change}
+tile.vs.gd = Goal difference vs last season {change}
+tile.vs.sametime = vs this point last season {change}
+tile.vs.same = same as last season
 
 section.summary = The season in brief
 section.league = League performance
@@ -1353,6 +1358,7 @@ versus.rating = Manager rating (score)
 versus.badges = Achievement score
 versus.trophies = Trophies
 versus.topscorer = Top scorer's goals
+versus.crowd = Average crowd
 versus.otherdivision = Last season was played in {division}.
 versus.inprogress = This season is still going, so the comparison uses the record so far. ▲ better, ▼ worse.
 
