@@ -342,6 +342,7 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !t.closest('#wk-wrap')) return; var b;
+    if (Y.recPush && t.closest('[data-wkt],[data-wks],[data-wkera],[data-wkpl]')) { var bb = t.closest('[data-wks]'); if (!bb || bb.getAttribute('data-wks')) { Y.recPush(); setTimeout(function () { try { Y.recChip(); } catch (er) { } }, 0); } }   // rec-link-v1: ◀ 뒤로 comes back to this page
     if ((b = t.closest('[data-wkt]'))) { UI.t = b.getAttribute('data-wkt'); keep(); redraw(); return; }
     if ((b = t.closest('[data-wks]'))) { if (!b.getAttribute('data-wks')) return; UI.t = 'season'; UI.s = b.getAttribute('data-wks'); keep(); redraw(); return; }
     if ((b = t.closest('[data-wkera]'))) { UI.t = 'era'; UI.e = b.getAttribute('data-wkera'); keep(); redraw(); return; }
@@ -349,5 +350,6 @@
     if ((b = t.closest('[data-wkref]'))) { try { Y.navGo('matches'); } catch (er) { } return; }
     if ((b = t.closest('[data-wkcopy]'))) { var pg = document.querySelector('#wk-wrap .wk-page'); if (!pg) return; var txt = plain(pg); try { navigator.clipboard.writeText(txt).then(function () { try { Y.toast('📋', '위키 문서를 복사했어요', '커뮤니티 글에 붙여 넣으면 돼요'); } catch (er) { } }); } catch (er) { } }
   });
-  Y.mods.wiki = { page: page, _: { seasons: seasons, eras: eras, plain: plain } };
+  function show(ui) { Object.keys(ui || {}).forEach(function (k) { UI[k] = ui[k]; }); keep(); redraw(); }   // rec-link-v1: open a page from elsewhere in 기록실
+  Y.mods.wiki = { page: page, show: show, _: { seasons: seasons, eras: eras, plain: plain } };
 })();

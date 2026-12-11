@@ -12201,3 +12201,13 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+/* rec-link-v1 (기록실 ③): ◀ 뒤로 chip + 지나온 길, and names/seasons that open their page */
+.rec-back { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-width: 0; }
+.rec-back[hidden] { display: none; }
+.rec-back > button[data-recback] { flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(var(--acc-rgb), .5); background: rgba(var(--acc-rgb), .12); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rec-back > button[data-recback]:hover { background: rgba(var(--acc-rgb), .22); }
+.rec-back .rb-trail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.rec-back .rb-trail b { color: var(--ink); }
+.rec-back .rb-x { flex: none; margin-left: auto; border: 0; background: none; color: var(--faint, var(--muted)); font-size: 12px; cursor: pointer; padding: 4px 6px; }
+.rgo { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(var(--acc-rgb), .6); text-underline-offset: 3px; }
+.rgo:hover { color: var(--acc); text-decoration-style: solid; }

@@ -58,7 +58,7 @@
     if (!M.mem.length) return '<div class="lb-mem lb-empty"><div class="lb-k">📅 오늘의 기억</div><div class="lb-mt">아직 쌓인 경기가 적어요</div><div class="lb-ms">경기를 치를수록 지난 시즌의 오늘, 큰 승리, 컵 승리가 여기 떠요.</div></div>';
     var pk = M.mem.length + '|' + d.club; if (PICK.k !== pk) { PICK.k = pk; PICK.i = 0; }
     var m = M.mem[PICK.i % M.mem.length], g = m.g, sc = g.gf + '-' + g.ga + (g.pen ? ' (승부차기 ' + (g.pen === 'W' ? '승' : '패') + ')' : '');
-    var sub = [g.comp, g.season, g.club && g.club !== d.club ? g.club : '', g.home ? '홈' : '원정'].filter(Boolean).map(E).join(' · ');
+    var sub = [E(g.comp), g.season ? '<button type="button" class="rgo" data-rgo="' + E('ss:' + g.season + '|' + (g.club || d.club)) + '">' + E(g.season) + ' 시즌</button>' : '', g.club && g.club !== d.club ? E(g.club) : '', g.home ? '홈' : '원정'].filter(Boolean).join(' · ');
     return '<div class="lb-mem r' + E(g.res) + '"><div class="lb-k">📅 ' + E(m.tag) + ' · ' + E(dateKo(g.date)) + '</div>'
       + '<div class="lb-mt">' + E(h().cleanName(g.opp)) + ' ' + E(sc) + ' <b>' + resKo(g.res) + '</b></div><div class="lb-ms">' + sub + '</div>'
       + '<div class="lb-acts"><button type="button" data-lbgo="matches">지난 경기 기록 ›</button>' + (M.mem.length > 1 ? '<button type="button" data-lbmem="1">다른 추억 ↻ <small>' + (PICK.i % M.mem.length + 1) + '/' + M.mem.length + '</small></button>' : '') + '</div></div>';
@@ -119,12 +119,9 @@
   function css() { if (document.getElementById('lb-css')) return; var s = document.createElement('style'); s.id = 'lb-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   function go(v, tr) {
-    var S = Y.state || {};
-    if (v === 'chron' || v === 'wiki' || v === 'legend' || v === 'book' || v === 'kits' || v === 'room') {
-      if (v === 'wiki' || v === 'chron') { try { localStorage.setItem('yagobi.chwiki', v === 'wiki' ? '1' : '0'); } catch (e) { } }
-      tr = v === 'wiki' ? 'chron' : v; v = 'trophy';
-    }
-    try { Y.navGo(v === 'trophy' && tr ? 'trophy@' + tr : v); } catch (e) { }
+    if (v === 'chron' || v === 'wiki' || v === 'legend' || v === 'book' || v === 'kits' || v === 'room') { tr = v === 'chron' || v === 'wiki' ? '' : v; if (tr) v = 'trophy'; }
+    var k = v === 'trophy' && tr ? 'trophy@' + tr : v;
+    try { if (Y.recGo) Y.recGo('v:' + k); else Y.navGo(k); } catch (e) { }   // rec-link-v1: through recGo so ◀ 뒤로 comes back to the lobby
   }
   var bound = false;
   function bind(el) {
@@ -132,7 +129,7 @@
     el.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-lbgo],[data-lbmem],[data-lbseen]'); if (!t) return;
       if (t.hasAttribute('data-lbmem')) { PICK.i++; paint(Y.state && Y.state.data); return; }
-      if (t.hasAttribute('data-lbseen')) { go(t.getAttribute('data-lbseen'), t.getAttribute('data-lbtr')); return; }
+      if (t.hasAttribute('data-lbseen')) { var sv = t.getAttribute('data-lbseen'), st = t.getAttribute('data-lbtr'); if (sv === 'trophy' && st === 'chron') sv = t.textContent === '클럽 위키' ? 'wiki' : 'chron'; go(sv, st); return; }
       go(t.getAttribute('data-lbgo'));
     });
   }
