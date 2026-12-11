@@ -483,7 +483,7 @@ namespace SeasonReview
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(fans.MoodTitle), Clean(fans.MoodLabel), Clean(fans.MoodText) } });
                     if (fans.Trends.Count > 0) rows.Add(new PanelRow { Kind = PanelRowKind.Keywords, Cells = fans.Trends.Select(trend => Clean(trend)).ToArray() });
                     rows.Add(Single(PanelRowKind.Heading, fans.FeedTitle));
-                    foreach (var post in fans.Posts)
+                    foreach (var post in fans.Posts.Take(FanFeed.Shown))   // recap-tidy2-v1: the rest is in the browser view
                     {
                         var postKind = post.Tone > 0 ? PanelRowKind.PositiveBullet : post.Tone < 0 ? PanelRowKind.NegativeBullet : PanelRowKind.Bullet;
                         rows.Add(Single(postKind, (post.Hot ? fans.HotLabel + "  " : "") + (string.IsNullOrEmpty(post.Persona) ? "" : "[" + post.Persona + "] ") + post.Nick + " · " + post.Text + "   ▲" + post.Likes));

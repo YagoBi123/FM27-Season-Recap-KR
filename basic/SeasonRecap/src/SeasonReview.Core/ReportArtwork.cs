@@ -350,6 +350,24 @@ namespace SeasonReview
         /// <summary>mg-art-v1: the dimmed stadium behind the cover (Magnific, Plus licence: background only; shrunk 1024px copy).</summary>
         public static ArtworkImage Scene => CoverScene.Value;
 
+        private static readonly Dictionary<string, ArtworkImage> Bands = new(StringComparer.Ordinal);
+        /// <summary>recap-art-v2 (jacob 12-11 '메그니픽 이용하면 더 업글'): a dimmed picture band behind a page's title
+        /// (Magnific, background only; 640x160 JPG copies in assets/band-&lt;page&gt;.jpg). Null when the page has none.</summary>
+        public static ArtworkImage Band(string page)
+        {
+            if (string.IsNullOrEmpty(page) || page == "summary") return null;
+            lock (Bands)
+            {
+                if (!Bands.TryGetValue(page, out var band))
+                {
+                    try { band = Embedded("band-" + page + ".jpg", null); }
+                    catch (Exception) { band = null; }
+                    Bands[page] = band;
+                }
+                return band;
+            }
+        }
+
         private static ArtworkImage Embedded(string name, ArtworkCredit credit)
         {
             using var input = typeof(ReportArtwork).Assembly.GetManifestResourceStream("SeasonReview.art." + name);

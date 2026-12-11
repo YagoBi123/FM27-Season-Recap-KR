@@ -348,7 +348,9 @@ namespace SeasonReview
             }
             h.AppendLine("</ul></div>");
             h.Append("<div class=\"codex-tools\"><input type=\"search\" class=\"codex-search\" placeholder=\"").Append(E(codex.SearchLabel)).Append("\" aria-label=\"")
-                .Append(E(codex.SearchLabel)).Append("\"><div class=\"codex-show\" role=\"group\"><button type=\"button\" class=\"on\" data-show=\"all\">").Append(E(codex.ShowAllLabel))
+                .Append(E(codex.SearchLabel)).Append("\"><div class=\"codex-show\" role=\"group\"><button type=\"button\"").Append(" data-show=\"all\">").Append(E(codex.ShowAllLabel))
+                // recap-tidy2-v1: the codex opens folded (the progress bars only; the season's badges are the tiles above) — a button
+                //   or a search opens the list (333 names were a wall of small print, and 'earned' repeated the tiles)
                 .Append("</button><button type=\"button\" data-show=\"earned\">").Append(E(codex.ShowEarnedLabel))
                 .Append("</button><button type=\"button\" data-show=\"locked\">").Append(E(codex.ShowLockedLabel))
                 .Append("</button></div></div><p class=\"codex-nomatch\" hidden>").Append(E(codex.NoMatchLabel)).AppendLine("</p>");

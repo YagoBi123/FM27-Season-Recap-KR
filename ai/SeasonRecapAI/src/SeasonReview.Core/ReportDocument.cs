@@ -189,7 +189,9 @@ namespace SeasonReview
     /// </summary>
     internal sealed class FanFeed : Block
     {
-        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note;
+        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note, MoreLabel;
+        /// <summary>recap-tidy2-v1: posts shown before "N more posts" (the in-game panel shows only these).</summary>
+        public const int Shown = 6;
         public int Mood, MoodLevel;
         public readonly List<string> Trends = new();
         public readonly List<FanPost> Posts = new();

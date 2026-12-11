@@ -211,7 +211,9 @@ namespace SeasonReview
             }
             else
             {
-                h.AppendLine("<div class=\"chapter-head\">");
+                var band = ReportArtwork.Band(section.Id);
+                h.AppendLine(band != null ? "<div class=\"chapter-head has-band\">" : "<div class=\"chapter-head\">");
+                Art(h, band, "page-band");   // recap-art-v2: dark looks only (CSS hides it on the light ones)
                 h.Append("<h2 class=\"page-title\" id=\"heading-").Append(index).Append("\">").Append(E(section.Title)).AppendLine("</h2>");
                 WritePager(h, index, "pager-top");
                 h.AppendLine("</div>");
@@ -247,6 +249,7 @@ namespace SeasonReview
                 case "awards": WriteAwards(h, section); break;
                 case "outlook": GroupGrid(h, section.Blocks); break;
                 case "now": WriteNow(h, section); break;
+                case "lab": GroupGrid(h, section.Blocks); break;   // recap-lab-v1: two cards a row
                 case "players": WritePlayers(h, section); break;
                 case "board": WriteBoard(h, section); break;
                 default: Pane(h, section.Blocks); break;
@@ -269,7 +272,9 @@ namespace SeasonReview
 
         private void WriteCover(StringBuilder h, ReportSection section, int index)
         {
-            h.AppendLine("<div class=\"hero\">");
+            var scene = ReportArtwork.Scene;
+            h.AppendLine(scene != null ? "<div class=\"hero has-band\">" : "<div class=\"hero\">");
+            Art(h, scene, "page-band hero-band");   // recap-art-v2: the same dimmed stadium as the in-FM cover, dark looks only
             h.AppendLine("<div class=\"hero-brand\">");
             Art(h, _art.Crest, "crest");
             h.AppendLine("<div class=\"hero-copy\">");
@@ -449,7 +454,8 @@ namespace SeasonReview
             if (section.Blocks.FirstOrDefault() is SeasonMvp mvp) WriteMvp(h, mvp);
             var groups = Groups(section.Blocks.Where(block => block is not SeasonMvp));
             if (groups.Count == 0) return;
-            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).ToArray();
+            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).Reverse()
+                .Concat(groups.Where(group => group[0] is Subheading { Key: "mile.title" })).ToArray();   // recap-mile-v1: milestones under the records
             var awards = groups.Except(records).ToArray();
             h.Append(records.Length > 0 ? "<div class=\"split awards-board\">" : "<div>");
             h.AppendLine("<div class=\"award-stack\">");
@@ -458,7 +464,7 @@ namespace SeasonReview
             if (records.Length > 0)
             {
                 h.AppendLine("<div class=\"award-stack\">");
-                foreach (var group in Enumerable.Reverse(records)) Group(h, group);
+                foreach (var group in records) Group(h, group);
                 h.AppendLine("</div>");
             }
             h.AppendLine("</div>");

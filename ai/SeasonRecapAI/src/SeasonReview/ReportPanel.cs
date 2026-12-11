@@ -1500,6 +1500,8 @@ namespace SeasonReview
                 string cellTone = !header && row.CellTones != null && i < row.CellTones.Length ? row.CellTones[i] : null;
                 if (cellTone == "urgent") color = UrgentColor;
                 else if (cellTone == "soon") color = SoonColor;
+                else if (cellTone == "good") color = WinBar;   // recap-lab-v1 score map: wins / losses
+                else if (cellTone == "bad") color = LossBar;
                 var text = header ? PanelText.Bold(row.Cells[i]) : row.Cells[i];
                 if (sign != AmountSign.None) text = PanelText.SignedAmount(text, sign);
                 var label = Text(text, header ? size - 1.5f : size, header ? DimColor : color, rich: header || sign != AmountSign.None);
