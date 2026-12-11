@@ -209,6 +209,49 @@ namespace SeasonReview
             section.Add(paper);
         }
 
+        // recap-front-v1 (가판대 '올해의 1면', for the panel and 결산만 too): one match of the season as its front page, picked from
+        // the season data alone: the day we first went top, a rival win, the biggest win, the start of the longest winning run.
+        private void AddYearFront(ReportSection section)
+        {
+            var league = LeagueMatches().Where(m => m.Date != null).OrderBy(m => m.Date).ToList();
+            var all = _d.Matches.Where(m => !m.Friendly && m.Date != null).OrderBy(m => m.Date).ToList();
+            if (all.Count < 3) return;
+            MatchResult pick = null; string reason = null, head = null;
+            string club = _d.Club ?? "?";
+            var top = (_d.PositionHistory ?? new List<PositionPoint>()).Where(p => p.Position == 1).OrderBy(p => p.Date).FirstOrDefault();
+            if (top != null && league.LastOrDefault(m => m.Date.Value.Date <= top.Date.Date) is { } first && first.Outcome != 'L' && league.IndexOf(first) >= 2)
+            { pick = first; reason = "top"; }
+            if (pick == null)
+            {
+                var rivals = new HashSet<string>(_d.RivalsFierce.Concat(_d.RivalsOther), StringComparer.Ordinal);
+                pick = all.Where(m => m.Outcome == 'W' && m.Opponent != null && rivals.Contains(m.Opponent))
+                    .OrderByDescending(m => m.GoalsFor - m.GoalsAgainst).ThenByDescending(m => m.GoalsFor).FirstOrDefault();
+                if (pick != null) reason = "derby";
+            }
+            if (pick == null && _d.BiggestWin is { } big && big.GoalsFor - big.GoalsAgainst >= 2) { pick = big; reason = "bigwin"; }
+            if (pick == null && _d.LongestWinningRun >= 3)
+            {
+                int run = 0;
+                for (int i = 0; i < league.Count; i++)
+                {
+                    run = league[i].Outcome == 'W' ? run + 1 : 0;
+                    if (run == _d.LongestWinningRun) { pick = league[i - run + 1]; reason = "run"; break; }
+                }
+            }
+            if (pick == null) return;
+            string opp = pick.Opponent ?? "?";
+            head = _s.Format("front.head." + reason, ("club", club), ("opponent", opp), ("for", N(pick.GoalsFor)), ("against", N(pick.GoalsAgainst)),
+                ("count", N(_d.LongestWinningRun)));
+            string score = pick.Home ? $"{pick.GoalsFor}-{pick.GoalsAgainst}" : $"{pick.GoalsAgainst}-{pick.GoalsFor}";
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("front.match"), _s.Format("front.matchvalue", ("date", _s.Date(pick.Date)),
+                ("side", _s.Get(pick.Home ? "front.home" : "front.away")), ("opponent", opp), ("score", score))));
+            facts.Items.Add((_s.Get("front.headline"), head));
+            facts.Items.Add((_s.Get("front.reason"), _s.Format("front.why." + reason, ("count", N(_d.LongestWinningRun)))));
+            section.Add(new Subheading { Text = _s.Get(_d.SeasonComplete ? "front.title" : "front.title.now"), Key = "front.title" });
+            section.Add(facts);
+        }
+
         // ── What if ────────────────────────────────────────────────────────
 
         private void AddWhatIf(ReportSection section)
@@ -769,6 +812,7 @@ namespace SeasonReview
             if (!_d.Unavailable.Contains("transfers")) _d.BigHits = TransferVerdicts().Count(v => v.Grade == 4);
             TeamStyle();
             AddNewspaper(section);
+            try { AddYearFront(section); } catch (Exception) { /* optional extra */ }
             AddAwardsCeremony(section);
             try { AddBigMatches(section); } catch (Exception) { /* optional extra */ }
             try { AddSeasonFlow(section); } catch (Exception) { /* optional extra */ }   // motta-flow-v1

@@ -111,6 +111,41 @@
   function f2(v) { return (Math.round(v * 100) / 100).toFixed(2); }
   function sq(c, name) { var k = H.cleanName(name); return (c.d.squad || []).filter(function (p) { return p && H.cleanName(p.name) === k; })[0] || null; }
   function face(c, name, id) { var p = sq(c, name) || {}; return '<div class="nx-ph">' + (H.faceHtml ? H.faceHtml(id != null ? id : p.id, name, 'pnt-fimg') : E(ln(name).slice(0, 2))) + '</div><!--ph-->'; }
+  /* jinx-short-v1 (jacob's photo 12-11: '이기면 계속 이겨요 — 승리 다음 경기 승점 2.40…' cut off, hard to read): FM report sentences are split into
+     a short headline + one plain line 'X 평균 승점 2.4 · 평소 1.6', and a finding that fits today's match (after a win/loss, rest, weekday) goes first */
+  var JX = [
+    [/승리 다음|after a win/i, 'afterwin', '이긴 다음 경기', '이기면 계속 이겨요', '이기면 방심해요'],
+    [/패배 다음|after a loss|after a defeat/i, 'afterloss', '진 다음 경기', '지면 바로 반등해요', '지면 연패 조심'],
+    [/휴식 후|쉬고|break|rest/i, 'afterbreak', '10일 넘게 쉬고 온 날', '쉬고 오면 강해요', '쉬고 오면 무거워요'],
+    [/3일 안에|빡빡한|tight|congest/i, 'tight', '3일 안에 또 뛰는 날', '빡빡해도 강해요', '빡빡하면 지쳐요'],
+    [/컵 경기|cup/i, 'aftercup', '컵 경기 다음 리그', '컵 다음엔 더 강해요', '컵 다음엔 무거워요'],
+    [/주중|midweek/i, 'midweek', '주중 경기', '주중 경기 강자', '주중엔 무거워요'],
+    [/주말|weekend/i, 'weekend', '주말 경기', '주말의 지배자', '주말 징크스']];
+  var JDAY = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+  function jinxOne(s) {
+    s = String(s || ''); if (s.indexOf('—') < 0) return s ? { raw: s, k: 'raw', head: s, lab: '', ppg: null } : null;   /* an older/odd line: shown as it is */
+    var pg = /([\d]+(?:\.\d+)?)\s*(?:\(|points|$)/.exec(s.replace(/.*승점\s*/, '')), r = /\((\d+)-(\d+)-(\d+)\)/.exec(s), bad = /징크스|무거|방심|연패|후유증|바닥|조심|jinx|complacent|heavy|tired|hangover/i.test(s), k = null, lab = '', head = '';
+    for (var i = 0; i < JX.length; i++) if (JX[i][0].test(s)) { k = JX[i]; break; }
+    if (k) { lab = k[2]; head = k[bad ? 4 : 3]; }
+    else { var dy = JDAY.filter(function (d) { return s.indexOf(d) >= 0; })[0]; if (!dy) return null; lab = dy + ' 경기'; head = dy + (bad ? ' 징크스' : ' 강자'); k = [0, 'day' + JDAY.indexOf(dy)]; }
+    return { k: k[1], lab: lab, head: head, bad: bad, ppg: pg ? Math.round(+pg[1] * 10) / 10 : null, n: r ? +r[1] + +r[2] + +r[3] : 0 };
+  }
+  function jinxToday(c) {
+    var today = Date.parse(c.m.date || c.d.gameDate || ''), on = {}; if (isNaN(today)) return on;
+    var dw = new Date(today).getUTCDay(); on['day' + dw] = 1; if (dw === 0 || dw === 6) on.weekend = 1; else if (dw >= 2 && dw <= 4) on.midweek = 1;
+    var p = (c.d.recent || []).filter(function (g) { return g && g.date && Date.parse(g.date) < today; })[0];
+    if (p) { if (p.res === 'W') on.afterwin = 1; if (p.res === 'L') on.afterloss = 1; var gap = Math.round((today - Date.parse(p.date)) / 864e5); if (gap >= 10) on.afterbreak = 1; if (gap >= 1 && gap <= 3) on.tight = 1; if (p.league === false) on.aftercup = 1; }
+    return on;
+  }
+  function jinxCard(c) {
+    var J = (c.d.extras || {}).jinx; if (!J || !J.length) return null;
+    var F = J.map(jinxOne).filter(Boolean); if (!F.length) return null;
+    var on = jinxToday(c), hit = F.filter(function (f) { return on[f.k]; }), f = hit[0] || F[0];
+    var R = c.d.records || {}, h = R.home || {}, a = R.away || {}, P = (h.played || 0) + (a.played || 0), avg = P >= 5 ? Math.round(((h.won || 0) * 3 + (h.drawn || 0) + (a.won || 0) * 3 + (a.drawn || 0)) / P * 10) / 10 : null;
+    return { tag: '징크스', t: hit.length ? '오늘이 딱 그날' : '이 팀의 징크스', g: icon(f.bad ? '🔮' : '🍀'),
+      l1: '<em' + (f.bad ? ' class="bad"' : '') + '>' + E(f.head) + '</em>',
+      l2: f.raw ? '' : E(f.lab) + (f.ppg != null ? ' 평균 승점 ' + f.ppg.toFixed(1) : '') + (avg != null && f.ppg != null ? ' · 평소 ' + avg.toFixed(1) : '') };
+  }
   function memCard(c) { var Y0 = window.YG; if (!Y0.coHist) { if (!S.chAsk && window.YG_FM) { S.chAsk = 1; try { window.YG_FM().loadMod('cohist'); } catch (e) { } } return null; } try { return Y0.coHist.strip(c.d, c.m, c.mh, icon); } catch (e) { return null; } }   // cohist-v1
   function icon(t) { return '<div class="nx-ph nx-ic">' + t + '</div>'; }
   function tmc(c, us, right) { var t = us ? c.U : c.T; return '<div class="nx-tm">' + (right ? E(t.s) + '<i style="background:' + t.col + '"></i>' : '<i style="background:' + t.col + '"></i>' + E(t.s)) + '</div>'; }
@@ -246,7 +281,7 @@
     { id: 'xgtop', cat: 'season', make: function (c) { var P = ((c.d.stats || {}).players || []).filter(function (p) { return p && p.s && p.s.xg > 0; }).sort(function (a, b) { return b.s.xg - a.s.xg; })[0]; if (!P) return null; var p = sq(c, P.name) || {}; return { tag: '시즌', t: '시즌 xG 1위', g: face(c, P.name, P.id), l1: '<em>' + E(ln(P.name)) + '</em> xG ' + f1(P.s.xg), l2: p.goals != null ? '실제 ' + p.goals + '골 · ' + (p.goals >= P.s.xg ? '기대보다 잘 넣어요' : '기대보다 덜 넣었어요') : '' }; } },
     { id: 'month', cat: 'race', make: function (c) { var M = (c.d.months || []).filter(function (x) { return x && x.current; })[0]; if (!M || !(M.players || []).length) return null; var p = M.players.slice().sort(function (a, b) { return (b.goals * 2 + b.assists) - (a.goals * 2 + a.assists) || (b.rating || 0) - (a.rating || 0); })[0]; return { tag: '이달의 선수', t: '이번 달 팀 안', g: face(c, p.name, p.id), l1: '<em>' + E(ln(p.name)) + '</em> ' + p.apps + '경기 ' + p.goals + '골 ' + p.assists + '도움', l2: p.rating ? '평점 ' + f2(p.rating) : '' }; } },
     { id: 'mvp', cat: 'race', make: function (c) { var M = (c.d.extras || {}).mvp; if (!M || M.length < 2) return null; return { tag: 'MVP 레이스', t: E((c.d.extras || {}).mvpTitle || '시즌 MVP'), g: rank(M.slice(0, 3).map(function (p, i) { return { n: i + 1, name: ln(p.name), v: p.share, t: p.share + '%', me: !i }; })), l1: '', l2: '' }; } },
-    { id: 'jinx', cat: 'rival', make: function (c) { var J = (c.d.extras || {}).jinx; if (!J || !J.length) return null; return { tag: '징크스', t: '이런 날엔', g: icon('🔮'), l1: '<em>' + E(J[0]) + '</em>', l2: J[1] ? E(J[1]) : '' }; } },
+    { id: 'jinx', cat: 'rival', make: jinxCard },   /* jinx-short-v1 */
     { id: 'mission', cat: 'goal', make: function (c) { var ms = (c.d.missions || []).filter(function (x) { return x && x.state !== 1 && /^\s*\d+\s*\/\s*\d+\s*$/.test(x.status || ''); }); ms = ms.filter(function (x) { var q0 = x.status.split('/').map(function (v) { return +v; }); return q0[1] > 0 && q0[0] / q0[1] >= 0.75; });   /* card-trim-v1 (audit 12-09): '0 / 2' says nothing mid-match, only a mission that is nearly done */ if (!ms.length) return null; var x = ms[Math.floor(Math.random() * ms.length)], q = x.status.split('/').map(function (v) { return +v; }); return { tag: '미션', t: E(x.name), g: gauge(q[0] / q[1] * 100), l1: '<em>' + q[0] + ' / ' + q[1] + '</em>', l2: E(x.category || '') + ' 미션 · ' + E(x.goal || '') }; } },
     { id: 'level', cat: 'goal', make: function (c) { var L = c.d.level; if (!L || !L.levelText || !((L.progress || 0) >= 0.85)) return null;   /* card-trim-v1: only close to the next level */ return { tag: '감독', t: E(L.levelText + ' ' + (L.title || '')), g: gauge((L.progress || 0) * 100), l1: E(L.next || ''), l2: E(L.gained || '') }; } },
     { id: 'promise', cat: 'mood', make: function (c) { var P = (c.d.promises || []).filter(function (x) { return x && x.ongoing && x.target && c.onPitch[H.cleanName(x.target)]; })[0]; if (!P) return null; return { tag: '약속', t: E(ln(P.target)) + '에게', g: face(c, P.target) + gauge(P.pct || 0), l1: E(P.title) + ' <em>' + (P.pct || 0) + '%</em>', l2: (P.daysLeft != null ? P.daysLeft + '일 남음 · ' : '') + '오늘 뛰고 있어요' }; } },
@@ -507,14 +542,9 @@
     if (mode === 'feed') return null;
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     var c = ctxOf(d, m, mh, min), k = null, kind = 'rand';
-    // dp-v1 (jacob 12-11 card ③ '큰 것만 상단 창'): a big 후원 in the fan chat (mod-fanchat writes 'yagobi.fcbig', twice a match at most) gets one
-    // card here, after any goal · sub · card waiting for its own card; it is never older than 45 s
-    var fb = null; try { fb = H.loadJson('yagobi.fcbig', null); } catch (e) { fb = null; }
-    var dc = fb && fb.at && now - fb.at < 45000 && !S.shown['fcbig:' + fb.at] ? fb : null;
     BMODE = 1; try {
       if (mode === 'sit') { var ready = S.q.filter(function (e) { return now - e.at >= 15000; }); if (ready.length) { var ev = ready[0]; S.q.splice(S.q.indexOf(ev), 1); k = choose(c, now, ev); kind = 'sit'; } }
-      else if (!dc) k = choose(c, now, null);   /* a waiting big 후원 takes this slot without using up another card */
-      if (dc && !k) { S.shown['fcbig:' + dc.at] = 1; k = { _id: 'fcbig', tag: '🪙 큰 후원', t: esc(String(dc.n || '')), l1: '"' + esc(String(dc.t || '')) + '"', l2: '팬 채팅 · 오늘 ' + (dc.k || 1) + '번째 큰 후원' }; kind = 'sit'; }
+      else k = choose(c, now, null);
     } catch (e) { k = null; } BMODE = 0;
     if (!k) return null;
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }

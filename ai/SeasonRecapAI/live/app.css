@@ -8147,7 +8147,7 @@ html.goalwin #ovRoot.gwin { all: unset; display: block; position: fixed; inset: 
 #ovRoot.gwin.alt .gw { outline: 3px dashed var(--uic3_17_1, #f2c94c); outline-offset: -3px; }
 #ovRoot.gwin.alt { outline: 0; } #ovRoot.gwin.alt::after { content: '✥ 끌어서 옮기기 · 놓은 자리를 기억해요'; background: var(--uin8, #111827); font-size: 12px; z-index: 5; }
 .gw { --g1: var(--uin9, #101a33); --g2: var(--uic9_6_0, #1c2a4d); --gt: #ffffff; --gs: var(--tc); --p2: var(--uin39, #f4f6fb); --pt: var(--uin7, #0b1020); --b1: var(--tc); --b2: #ffffff; --b3: var(--uic3_17_1, #f2c94c);
-  position: absolute; inset: 0; overflow: hidden; font-family: inherit; animation: gwOut .45s 4.1s both cubic-bezier(.6,0,.9,.4); }
+  position: absolute; inset: 0; overflow: hidden; font-family: inherit; animation: gwOut .45s 5.1s both cubic-bezier(.6,0,.9,.4); }
 .gw-band { position: absolute; left: 34px; right: 34px; top: 16px; height: 138px; display: flex; align-items: center; gap: 22px; padding: 0 34px 0 30px; overflow: hidden;
   background: linear-gradient(180deg, var(--g2), var(--g1)); border-left: 16px solid var(--tc); transform: skewX(-10deg); animation: gwIn .45s both cubic-bezier(.2,1.25,.4,1); }
 .gw-band > * { transform: skewX(10deg); }
@@ -12182,3 +12182,17 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .np-arrive:hover { border-color: var(--acc); }
 .np-arrive u { font-size: 12px; font-weight: 700; color: var(--muted); text-underline-offset: 3px; } .np-arrive u:hover { color: var(--ink); } /* ps-one-v1 */
 @keyframes npArr { from { transform: translateY(12px); opacity: 0; } }
+/* co-quiet-v1: the 비서 tab counts new lines on the live 매치센터 instead of a pop-up (no animation) */
+.dk-ltab .dk-new { display: inline-block; margin-left: 5px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--uic3_17_1, #f2c94c); color: #1a1405; font-size: 11px; font-style: normal; font-weight: 900; line-height: 16px; text-align: center; vertical-align: 1px; }
+/* gw-ctx-v1 (jacob 12-11 '어시도 같이 · 시즌 n호골'): the GOAL pop-up's second line — season count (+ this competition's), assist */
+.gw-ctx { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; color: var(--gt); white-space: nowrap; animation: gwRiseS .4s .7s both; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+.gw-ctx > i { width: 5px; height: 5px; border-radius: 50%; background: var(--gt); opacity: .55; flex: none; }
+.gw-ctx b { font-weight: 900; color: var(--b3); }
+.gw-ctx small { margin-left: 6px; font-size: 14px; font-weight: 800; padding: 1px 7px; border-radius: 5px; background: rgba(255, 255, 255, .16); color: var(--gt); vertical-align: 2px; }
+.gw-ctx em { font-style: normal; font-size: 15px; font-weight: 900; padding: 2px 8px; border-radius: 5px; background: var(--b3); color: #1a1405; }
+.gw-ctx span { font-weight: 700; opacity: .92; }
+.gw.gw-hascx .gw-band { height: 156px; }
+.gw.gw-hascx .gw-goal { font-size: 80px; }
+.gw.gw-hascx .gw-sc { top: 176px; }
+.gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
+.gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }

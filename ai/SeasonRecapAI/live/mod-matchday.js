@@ -170,7 +170,7 @@
     if (!bm && !P) return '';
     /* np-tz-v1 (jacob 12-11 '신문펼치기가 너무 작아서 사람들이 이용하기 어려울 거 같아'): the paper is a cream 1면 preview strip (thumb · headline ·
        sub line); the whole strip opens it. The big-match 특집 line stays above it when there is one. */
-    var tz = ''; if (P && P.build) { try { var B = P.build(d, g); if (B && B.headline) tz = '<button type="button" class="mp-tz" data-mppaper="1" title="오늘 신문 펼치기"><span class="mp-th" aria-hidden="true"><i class="mh">MATCHDAY</i><i class="hl">' + esc(tag || '오늘 신문') + '</i><i class="ln"></i><i class="ln"></i><i class="ln s"></i></span><span class="mp-tzt"><small>📰 오늘 신문' + (tag ? ' · ' + esc(tag) : '') + '</small><b>' + esc(B.headline) + '</b>' + (B.sub ? '<em>' + esc(B.sub) + '</em>' : '') + '</span><span class="mp-go">신문 펼치기 →</span></button>'; } catch (e) { tz = ''; } }
+    var tz = ''; if (P && P.build) { try { var B = P.build(d, g); if (B && B.headline) tz = '<button type="button" class="mp-tz" data-mppaper="1" title="오늘 신문 펼치기"><span class="mp-th" aria-hidden="true"><i class="mh">MATCH DAY</i><i class="hl">' + esc(tag || '오늘 신문') + '</i><i class="ln"></i><i class="ln"></i><i class="ln s"></i></span><span class="mp-tzt"><small>📰 오늘 신문' + (tag ? ' · ' + esc(tag) : '') + '</small><b>' + esc(B.headline) + '</b>' + (B.sub ? '<em>' + esc(B.sub) + '</em>' : '') + '</span><span class="mp-go">신문 펼치기 →</span></button>'; } catch (e) { tz = ''; } }
     if (tz && !bm) return tz;
     return (tz ? tz : '') + '<div class="mp-x">' + (bm ? '<span class="mp-big">' + bm.kind[0] + ' <b>' + esc(bm.kind[1]) + '</b> 특집</span><button type="button" class="ghost sm" data-mpbig="1">특집 보기</button>' : '')
       + (P && !tz ? '<span class="mp-np">📰 ' + esc(tag || '오늘 신문') + '</span><button type="button" class="ghost sm" data-mppaper="1">신문 펼치기</button>' : '') + '</div>';
@@ -202,7 +202,7 @@
     var tg = top('goals'), ta = top('assists'), tr = sq.filter(function (p) { return (p.apps || 0) >= 3; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
     var who = [[tg, '⚽ 득점', tg && tg.goals + '골'], [ta, '🅰️ 도움', ta && ta.assists + '도움'], [tr, '⭐ 평점', tr && num(tr.rating, 2)]].filter(function (x) { return x[0] && x[2] && !/^0/.test(String(x[2])); });
     return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp">'
-      + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCHDAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
+      + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCH DAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
       + kickExtra(d, g)
       + '<div class="mp-cards">' + cards.map(function (c) { return '<div class="' + c[3] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b>' + (c[2] ? '<em>' + c[2] + '</em>' : '') + '</div>'; }).join('') + '</div>'
       + (function () { try { return Y.mods.sched && Y.mods.sched.oneHtml ? Y.mods.sched.oneHtml(d) : ''; } catch (e) { return ''; } })()   // one-sheet-v1: 경기 전 점검 inside this one sheet
