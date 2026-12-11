@@ -140,6 +140,10 @@ const U = 'http://127.0.0.1:' + PORT;
   await ov.evaluate(() => clearInterval(window.__rbI)); await sleep(1900); const v7 = await vis();
   await ov.evaluate(() => YG.ov3.fl({ n: 9006, t: '69:50', o: 0, h: 1, r: 0, p: 1 })); await sleep(300); const v8 = await vis();
   ok('F4', v6 && !v7 && v8, '야고비가 다른 걸 읽느라 FM 신호가 잠깐 늦을 때(20초마다 순위표 · 골 직후)는 채팅 · 위쪽 정보창이 안 깜박임 (진짜 다른 화면이면 그대로 숨음) ' + JSON.stringify([v6, v7, v8]));
+  // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen, other reads kept 'rb' on and the panels stayed 12 s+): 'rb' excuses quiet flags for 4.5 s at most
+  await ov.evaluate(() => { YG.ov3.fl({ n: 9007, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.rb(); window.__rbI = setInterval(() => YG.ov3.rb(), 400); }); await sleep(2600); const v9 = await vis(); await sleep(3200); const v10 = await vis();
+  await ov.evaluate(() => { clearInterval(window.__rbI); YG.ov3.fl({ n: 9008, t: '70:10', o: 0, h: 1, r: 0, p: 1 }); }); await sleep(300); const v11 = await vis();
+  ok('F5', v9 && !v10 && v11, 'FM 전술 화면처럼 오래 신호가 끊기면 다른 읽기 중이어도 4.5초 뒤엔 숨고, 신호 오면 바로 나옴 ' + JSON.stringify([v9, v10, v11]));
   // chat-glide-v1: 새 줄은 한 줄씩, 띠 전체가 부드럽게 밀려 올라감 (깜박임 없음)
   const GL = await st.evaluate(async () => { const mk = n => { let h = ''; for (let i = 0; i < n; i++) h += '<div class="fc-m"><b class="fc-n">팬' + i + '</b> <span class="fc-t">말 ' + i + '</span></div>'; return '<div class="ov-fan" style="--ovn:21"><div class="ovf-h"></div><div class="ovf-row ovf-alrow"><div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + h + '</div></div></div></div></div>'; };
     const fe = document.createElement('div'); fe.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;display:block'; (document.getElementById('ovRoot') || document.body).appendChild(fe); window.__dbg = [getComputedStyle(fe).display, fe.offsetHeight]; const nRows = () => fe.querySelectorAll('.ovf-rl .fc-m').length, rl = () => fe.querySelector('.ovf-rl'), w = ms => new Promise(r => setTimeout(r, ms));
