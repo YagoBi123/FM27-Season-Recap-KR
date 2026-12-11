@@ -917,7 +917,7 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
 @media (max-width: 1100px) { .yw-steps { grid-template-columns: 1fr; } .yw-art { height: 120px; } }
 
 /* toast-room-v1 + toast-modal-v1 (sweep 12-12): notices never sit on top of an open popup (they are in 🔔 알림함), and at ≤1400 the stack is narrower with the 비서 line held to 3 lines */
-body.v6:has(:is(.tw-ov, .rw-ov, .diag-ov, .mp-ov, .np-ov, .pl-ov, .pn-ov, .gc-ov, .intake-ov, .ysh-ov, .yz-ov, .fb-pop):not([hidden]):not(.hide):not(.off), .ypt[style*="flex"]) #toasts { visibility: hidden; }
+body.v6.ov-open #toasts { visibility: hidden; }
 @media (max-width: 1400px) {
   body.v6 #toasts { width: min(380px, 92vw); }
   body.v6 #toasts > .co-toast .co-b > p{ display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
