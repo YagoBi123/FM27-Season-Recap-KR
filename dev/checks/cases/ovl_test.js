@@ -45,6 +45,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('C5', !K, 'C + 비서 자막 창(오른쪽 위 카드)을 따로 쓰면 위쪽 카드는 안 겹쳐 나옴');
   const S = await run({}, async (pg, main) => { const r = await main.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); await w(3000); YG.openSettings('match'); await w(1200); const bs = [...document.querySelectorAll('[data-stov="look"]')]; const c = bs.find(x => x.getAttribute('data-v') === 'c'); if (c) c.click(); await w(200); return { n: bs.length, txt: bs.map(x => x.textContent).join('|'), saved: (JSON.parse(localStorage.getItem('yagobi.overlay') || '{}')).look }; }); return r; });
   ok('S1', S.n === 2 && S.saved === 'c', '설정 › 경기 중 › FM 위 모양 두 칸 (' + S.txt + ') · 누르면 저장: ' + S.saved);
+
+  // Fable 검수 고침: 카드 동안 다시 그리지 않음 · 자막 끔 · 위쪽 창 끔 · 밝은 세트 순위 칩
+  const R = await run({ when: 'match', on: true, look: 'c' }, async pg => { const n = await pg('/?overlay=1&note=1'); await n.waitForSelector('#ovRoot .ovc-pill', { timeout: 20000 }).catch(() => { });
+    const d0 = await (await fetch(U + '/api/live')).json(), m0 = d0.liveMatch.match, id = [m0.date || '', m0.home || '', m0.away || ''].join('|');
+    await n.evaluate(() => { window.__mut = 0; new MutationObserver(() => window.__mut++).observe(document.getElementById('ovRoot'), { childList: true }); });
+    await n.evaluate(id => localStorage.setItem('yagobi.cofeed', JSON.stringify({ id, src: 't', seq: 'r' + Date.now(), at: Date.now(), ev: { k: 'tip', text: '카드 동안 다시 그리기 점검이에요.', when: '70:00' } })), id); await sleep(7000);
+    return n.evaluate(() => window.__mut); });
+  ok('F1', R <= 3, 'C 카드가 떠 있는 7초 동안 위쪽 창을 ' + R + '번만 다시 그림');
+  const F2 = await run({ when: 'match', on: true, look: 'c', cap: false }, async pg => { const n = await pg('/?overlay=1&note=1'); await n.waitForSelector('#ovRoot .ovc-pill', { timeout: 20000 }).catch(() => { });
+    const d0 = await (await fetch(U + '/api/live')).json(), m0 = d0.liveMatch.match, id = [m0.date || '', m0.home || '', m0.away || ''].join('|');
+    await n.evaluate(id => localStorage.setItem('yagobi.cofeed', JSON.stringify({ id, src: 't', seq: 'f' + Date.now(), at: Date.now(), ev: { k: 'tip', text: '자막을 끈 사람에겐 안 보여요.', when: '70:00' } })), id); await sleep(3000);
+    return n.evaluate(() => !!document.querySelector('#ovRoot .ovc-mo')); });
+  ok('F2', !F2, '비서 자막을 직접 끄면 C에서도 카드가 안 나옴');
+  const F3 = await run({ when: 'match', on: true, look: 'c', cap: true, capStyle: 'pin', gslive: false }, async pg => { const p = await pg('/?overlay=1'); await sleep(4000);
+    return p.evaluate(() => { const f = document.querySelector('.ov-fan'), rs = f && f.querySelector('.ovf-rows'); return { n: f ? f.querySelectorAll('.ovf-rl .fc-m').length : -1, rh: rs ? rs.offsetHeight : 0, fh: f ? f.offsetHeight : 0, sh: f ? f.scrollHeight : 0 }; }); });
+  ok('F3', F3.n > 0 && F3.rh >= 50 && F3.sh <= F3.fh + 2, 'C + 위쪽 정보창 끔: 비서는 채팅으로 돌아오고 채팅 줄도 보임, 상자 안 잘림 ' + JSON.stringify(F3));
+  const F4 = await run({ when: 'match', on: true }, async (pg, main) => { await main.evaluate(() => localStorage.setItem('yagobi.ovset', 'paper')); const p = await pg('/?overlay=1'); await p.waitForSelector('.ov-fan .ovf-race .rk', { timeout: 15000 }).catch(() => { });
+    return p.evaluate(() => { const e = document.querySelector('.ov-fan .ovf-race .rk'); return e ? getComputedStyle(e).color : ''; }); });
+  ok('F4', F4 === 'rgb(255, 209, 102)', '밝은 세트(종이)에서도 순위 숫자는 금색: ' + F4);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' / '));
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2])); console.log(rows.filter(r => r[1]).length + '/' + rows.length);
   await b.close(); srv.kill(); process.exit(rows.every(r => r[1]) ? 0 : 1);
