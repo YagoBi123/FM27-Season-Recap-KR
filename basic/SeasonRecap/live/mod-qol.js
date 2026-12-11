@@ -55,6 +55,7 @@
     if (L.length > 50) L.length = 50;
     alSave(); bellPaint();
   }
+  function nowN() { try { var S0 = Y.state || {}; return (S0.bfRows || []).filter(function (r) { return r.lv === 'bad'; }).length; } catch (e) { return 0; } }   // al-one-v1: 지금 처리 counts on the bell too
   function unread() { return (AL.list || []).filter(function (x) { return !x.rd; }).length; }
   function bell() {
     var b = document.getElementById('yqBell'); if (b) return b;
@@ -67,7 +68,8 @@
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
     return b;
   }
-  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); }
+  // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
+  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0); b.title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : ''); }
   function dayLabel(x, today) {
     if (x.gd && today && x.gd.slice(0, 10) === String(today).slice(0, 10)) return '오늘 · ' + md(x.gd);
     return x.gd ? md(x.gd) : '이전';
@@ -80,6 +82,13 @@
     var chips = '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
       + ['pl', 'ach', 'co', 'fw', 'etc'].filter(function (k) { return cnt[k]; }).map(function (k) { return '<button type="button" data-yqfil="' + k + '" class="' + (alFil === k ? 'on' : '') + '">' + KIND[k][0] + ' ' + KIND[k][1] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
     var h = '<div class="yq-hd"><b>🔔 알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>' + chips + '<div class="yq-body">';
+    // al-one-v1 (UI redo 공통 틀): three groups, each thing once — 지금 처리 (red rows of the 감독 체크리스트) · 다음 경기 전 (the same rows as
+    //   홈's '확인할 것', Y.checkRows) · 읽어볼 소식 (the kept notices below). The first two are worked out now, not stored.
+    var G = alFil === 'all' && Y.checkRows ? Y.checkRows(d) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
+    var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
+    if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
+    if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; }).join('');
+    if (gNow.length || gPre.length) h += '<div class="yq-sec yq-gr">읽어볼 소식' + (L.length ? ' ' + L.length : '') + '</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};
       // inb-old-v1 (블랙번 7/20 ㉗: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0' was the May league game; friendlies don't count): an older band says which game it means
@@ -88,7 +97,7 @@
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');
     }
     var rows = L.filter(function (x) { return alFil === 'all' || x.k === alFil; }), lastSec = '';
-    if (!rows.length && !(B && alFil === 'all')) h += '<p class="yq-empty">아직 지나간 알림이 없어요. 알림이 뜨면 여기 모여요.</p>';
+    if (!rows.length && !(B && alFil === 'all')) h += '<div class="yes yq-empty">' + (Y.esArt ? Y.esArt('done') : '') + '<b>알림 다 봤어요</b><span>새 알림이 오면 여기 모여요</span></div>';   /* es-v1 */
     rows.forEach(function (x, i) {
       var sec = x.lv ? '경기 중에 쌓인 것 · ' + md(x.gd) : dayLabel(x, today);
       if (sec !== lastSec) { h += '<div class="yq-sec">' + esc(sec) + '</div>'; lastSec = sec; }
@@ -494,7 +503,7 @@
       + '.yq-sm{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}.yq-sm:hover{color:var(--ink)}'
       + '.yq-x{border:0;background:none;color:var(--faint);font-size:14px;padding:2px 6px;border-radius:6px;cursor:pointer}.yq-x:hover{color:var(--ink);background:var(--soft)}'
       + '.yq-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}.yq-chips button{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;cursor:pointer}.yq-chips button.on{border-color:rgba(var(--acc-rgb),.8);color:var(--ink);background:rgba(var(--acc-rgb),.12)}'
-      + '.yq-body{overflow:auto;min-height:0}.yq-sec{font-size:11px;font-weight:800;color:var(--faint);margin:9px 2px 3px;letter-spacing:.2px}'
+      + '.yq-body{overflow:auto;min-height:0}.yq-sec{font-size:11px;font-weight:800;color:var(--faint);margin:9px 2px 3px;letter-spacing:.2px}.yq-sec.yq-gn{color:var(--bad, var(--uic0_15_1, #ff8a96))}.yq-sec.yq-gp{color:var(--warn, var(--uic3_18_1, #ffd36a))}.yq-sec.yq-gr{color:var(--acc2, var(--uic9_16_1, #9fc0ff));border-top:1px solid var(--hair);padding-top:8px}.yq-it i.yq-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;margin:0 9px;background:var(--warn, var(--uic3_16_1, #f0b23c))}.yq-it i.yq-dot.lv-bad{background:var(--bad, var(--uic0_13_2, #e5566b))}'
       + '.yq-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);background:none;color:var(--ink);padding:7px 4px;cursor:pointer;min-width:0}.yq-it:hover{background:var(--soft)}.yq-it.rd{opacity:.62}'
       + '.yq-it>i{font-style:normal;width:26px;height:26px;border-radius:7px;background:var(--soft);display:grid;place-items:center;flex:none;font-size:13px}.yq-it>span{display:flex;flex-direction:column;min-width:0;flex:1}.yq-it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yq-it small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yq-it em{font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}.yq-it u{text-decoration:none;font-size:9.5px;font-weight:800;background:var(--uic1_13_2, #e5534b);color:#fff;border-radius:5px;padding:1px 5px}.yq-it.brief>i{background:rgba(var(--acc-rgb),.16)}.yq-it.cur{background:rgba(var(--acc-rgb),.12)}'
@@ -562,7 +571,7 @@
     if (!d || !d.club) return;
     Q.d = d; alLoad(d);
     if (!Q.inited) {
-      Q.inited = true; css(); Y.onNote = note; Q.resume = lget(ck(d, 'lastrun'), null); Q.resumeFor = d.career || d.club;
+      Q.inited = true; css(); Y.onNote = note; try { (Y.noteQ || []).splice(0).forEach(function (a) { note(a[0], a[1], a[2], a[3]); }); } catch (e) { }   /* al-one-v1 */ Q.resume = lget(ck(d, 'lastrun'), null); Q.resumeFor = d.career || d.club;
       setInterval(sessWatch, 5000);
       setTimeout(glossLoad, 6000);
     }
@@ -573,6 +582,6 @@
     if (schedNeed(d) || SCH.want) schedLoad();
     if (GL.want && Y.mods.gloss) Y.mods.gloss.tick(d);
   }
-  Y.qol = { _ss: function () { return SS; }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
+  Y.qol = { _ss: function () { return SS; }, paint: function () { try { bellPaint(); } catch (e) { } }, note: note, alarm: function () { alToggle(true); }, back: function () { nvGo(NV.i - 1); }, session: function () { if (Q.d) sessOpen(Q.d, ''); }, compShort: compShort, top: function () { return document.getElementById('yq-top'); } };
   Y.mods.qol = { tick: tick, resumeDrop: function () { Q.resume = null; try { topPaint(true); } catch (e) { } } };   // rb-hi-v1
 })();

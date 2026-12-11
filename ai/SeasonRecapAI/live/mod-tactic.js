@@ -2049,7 +2049,7 @@
       L = C.slice(0, 3).map(function (x) { return '<div class="te-ch"><div class="w">' + esc(fmTiName(x[0], String(x[1] || ''))) + (x[2] ? ' <span class="fr">' + esc(x[2]) + '</span> →' : '') + ' <span class="to">' + esc(String(x[1]).split(' · ')[0]) + '</span></div><div class="y">' + esc(x[3]) + '</div></div>'; });
       more = Math.max(0, C.length - 3); if (L.length) note = '이미 전술에 넣어 뒀어요' + (more ? ' · ' + more + '개 더는 아래 ‘팀 지침 전체’' : '');
     }
-    if (!L.length) L = ['<p class="te-ok">✓ 우리 선수와 부딪히는 지침이 없어요. 이대로 써도 돼요.</p>'];
+    if (!L.length) L = [E && E.P && !E.P.mine.length ? '<p class="te-p">선수 능력치를 받으면 우리 선수와 부딪히는 지침을 찾아 드려요.</p>' : '<p class="te-ok">✓ 우리 선수와 부딪히는 지침이 없어요. 이대로 써도 돼요.</p>'];   // es-v1: no '이대로 써도 돼요' before anything was read
     var nt = S.ezNote ? '<p class="te-ok">' + esc(S.ezNote) + '</p>' : ''; S.ezNote = '';
     return nt + '<p class="te-sub">' + head + '</p>' + L.join('') + (note ? '<p class="te-fine">' + note + '</p>' : '') + '<p class="te-fine">선수 역할은 아래 그림에서 선수를 눌러 바꿔요.</p>';
   }
@@ -2254,7 +2254,7 @@
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
-    if (noAttr) return '<div class="tl-wrap">' + head + '</div>' + '<div class="card"><p class="empty">선수 능력치를 아직 못 받았어요. FM에서 스쿼드 화면을 한 번 열면 채워져요.</p></div>';
+    if (noAttr) return '<div class="tl-wrap">' + head + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
