@@ -5578,7 +5578,7 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 .pl-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 6px; }
 .pl-ctl .sc-pos { flex: 1 1 auto; } .pl-ctl .sc-pos button em { font-style: normal; font-size: 10.5px; font-weight: 900; margin-left: 4px; opacity: .75; } .pl-ctl .sc-pos button.zero { opacity: .5; }
 .pl-sort { margin-left: auto; }
-.sc-row.pl-row { grid-template-columns: 18px 40px minmax(0, 1fr) 92px 64px; }
+.sc-row.pl-row { grid-template-columns: 18px 40px minmax(0, 1fr) 92px 84px; }   /* sc-rooms-v1: room for "스트라이커 자리" */
 .sc-row.pl-row.mem { opacity: .72; } .sc-row.pl-row.mem .face { filter: grayscale(.8); }
 .pl-stg, .pl-on { font-style: normal; font-size: 12px; flex: none; }
 .pl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; min-width: 0; }
@@ -12201,7 +12201,7 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
 /* sc-rooms-v1 (12-12 스카우팅 방 5개): ① 오늘 할 일 · ② 목록이 먼저, 1180~1320 창에서도 피치와 나란히 */
-.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: start; margin-top: 12px; }
+.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: stretch; margin-top: 12px; }
 .sc-today2 > .card { margin: 0; }
 .sc-chg0 h3, .sc-todo h3 { margin: 0 0 6px; font-size: 15px; }
 .sc-todo { display: flex; flex-direction: column; gap: 6px; }
@@ -12224,3 +12224,4 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 @media (max-width: 1320px) and (min-width: 1180px) { .sc-main { grid-template-columns: minmax(0, 1fr) 400px; } .sc-main .sc-pcard { position: sticky; top: 8px; } .sc-main .sc-pcard .sc-pitch { width: 100%; max-width: none; } .sc-main .sc-slot b { font-size: 12px; } }
 @media (max-width: 1100px) { .sc-today2 { grid-template-columns: minmax(0, 1fr); } }
 #view-scout > .sx-tmc { max-width: 900px; }
+.sc-row.pl-row .sc-tot small { white-space: normal; word-break: keep-all; line-height: 1.25; text-align: right; }
