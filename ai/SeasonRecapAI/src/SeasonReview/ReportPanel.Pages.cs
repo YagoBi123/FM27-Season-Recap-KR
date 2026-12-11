@@ -451,7 +451,22 @@ namespace SeasonReview
             copy.Add(Spaced(Text(_model.Banner, 15f, NoticeColor), 4f, 5f));
             copy.Add(Spaced(Text(PanelText.Bold(_model.Club), WidePage ? 56f : 32f,
                 TextColor, rich: true), 0f, 4f));
-            copy.Add(Text(_model.CoverTitle, WidePage ? 37f : 23f, AccentColor));
+            var coverTitle = Text(_model.CoverTitle, WidePage ? 37f : 23f, AccentColor);
+            // yic-v2 (jacob 12-11 추가본 전각 도장): the season's seal right of the title (결산만 mode shows the same panel)
+            float sealSize = WidePage ? 58f : 42f;
+            var sealPic = _model.Document?.Seal is { } sealKey ? Picture(ReportArtwork.Seal(sealKey), sealSize, sealSize) : null;
+            if (sealPic != null)
+            {
+                var titleRow = new VisualElement();
+                titleRow.style.flexDirection = _rowDirection;
+                titleRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+                Try(() => sealPic.style.marginLeft = new StyleLength(12f));
+                Try(() => sealPic.style.flexShrink = new StyleFloat(0f));
+                titleRow.Add(coverTitle);
+                titleRow.Add(sealPic);
+                copy.Add(titleRow);
+            }
+            else copy.Add(coverTitle);
             copy.Add(Spaced(Text(_model.Subtitle, 16f, DimColor), 8f, 8f));
             identity.Add(copy);
 

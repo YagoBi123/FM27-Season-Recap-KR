@@ -27,6 +27,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
   await pg.waitForFunction(() => !!YG.chatLive, null, { timeout: 20000 }).catch(() => { });
   await pg.evaluate(() => YG.mods.fanchat._stop());
   await pg.evaluate(() => new Promise(r => { if (YG.fcLines || !YG.loadMod) return r(); YG.loadMod('fclines', r); setTimeout(r, 3000); }));
+  await pg.evaluate(() => new Promise(r => { localStorage.removeItem('yagobi.fcplus.r'); if (YG.fcPlus || !YG.loadMod) return r(); YG.loadMod('fcplus', r); setTimeout(r, 3000); }));   // fcp-v1
   const CC = arg('--concept', ''); if (CC) { await pg.evaluate(cc => { const c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}'); c.concept = cc; localStorage.setItem('yagobi.fanchat', JSON.stringify(c)); return new Promise(r => { YG.loadMod('fcconcept', r); setTimeout(r, 3000); }); }, CC); console.log('── 채팅 컨셉 ' + CC + ' ──'); }
   // ── fan chat: a typical match ≈ 180 lines (scale 2 ≈ 330, a long match watched in full) ──
   const res = [];
@@ -44,6 +45,9 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
       set(58, g2[0], g2[1]); run(g1[0] ? 'conc' : 'goal', g1[0] ? 8 : 10, { g: sc[1] }); idle(8, 58, 65); run('sub', 2, { p: sc[1] }); run('sub', 2, { p: 'Hart' }); idle(8, 65, 73); run('bigT', 4);
       if (kind !== 'D') { set(74, g3[0], g3[1]); run(kind === 'W' ? 'goal' : 'conc', kind === 'W' ? 10 : 8, { g: sc[0] }); }
       idle(10, 75, 85); run('hiR', 2, { p: sc[0] }); run('loR', 2, { p: 'Hart' }); run('late', 6); idle(6, 86, 90); run(kind === 'W' ? 'ftW' : kind === 'L' ? 'ftL' : 'ftD', 10);
+      // fcp-v1 (6.0.9): the new lists of mod-fcplus.js count too — two polls, chants, other grounds and YagoBet replies as a heavy match has them
+      const X = YG.fcPlus; if (X) { X._new('sim|' + k); const D = { pvSay: 8, pvWin: 2, pvLose: 1, ch: 1, pl: 1, chase: kind === 'W' ? 0 : 1, hold: kind === 'W' ? 1 : 0, goal: kind === 'W' ? 1 : 0, osUp: 1, osDn: 1, upRe: 2, cashRe: 1, hitRe: 2, mt_six_k: 3, mt_six_i: 2, mt_six_u: 1, mt_six_t: 1 }; D['mt_six_' + kind] = 2;   // mt-v1: worst case, every match a 6-pointer
+        Object.keys(D).forEach(key => { for (let i = 0; i < D[key]; i++) { const t = X.line(key, { w: 'A', l: 'B', o: 'X', n: 3, cs: 'C', p: 'P', g: 'G' }); if (t) out.push({ t: 'px:' + t, s: t, sit: 'px' }); } }); }
       if (F._simEnd) F._simEnd();
       return out; }, { k, opp, sc, kind, S: SCALE }));
   }

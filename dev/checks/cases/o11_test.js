@@ -45,6 +45,10 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('aisc', S.join() === 'false,true,true,true', 'AI match article of an earlier run (0-1) is not shown for the 2-4 replay; its own score or none is fine: ' + S.join());
   const FF = await pg.evaluate(() => { const fam = getComputedStyle(document.body).fontFamily; return { fam: fam.slice(0, 30), face: [].some.call(document.styleSheets, s => { try { return [].some.call(s.cssRules, r => r.cssText && r.cssText.indexOf('YgLatin') >= 0 && /unicode-range/.test(r.cssText)); } catch (e) { return false; } }) }; });
   ok('font', /^"?YgLatin/.test(FF.fam) && FF.face, 'Latin Extended letters (ć) come from a font that has them: ' + JSON.stringify(FF));
+  const K = await pg.evaluate(() => { const c = YG.sbxCode; const r = ['베네치아', 'AS 로마', '브래드퍼드 시티', '맨체스터 유나이티드', 'Manchester City'].map(c);
+    const d = document.createElement('div'); d.className = 'gm-bug'; d.style.cssText = 'position:fixed;left:0;top:0;width:1920px'; d.innerHTML = '<span class="sbx"><div class="sbx-bug"><span class="bt h">' + r[0] + '</span><b class="bs">0</b><span class="bl"></span><b class="bs">1</b><span class="bt a">' + r[1] + '</span></div></span>'; document.body.appendChild(d);
+    const cut = [].some.call(d.querySelectorAll('.bt'), e => e.scrollWidth > e.clientWidth + 1 || e.getClientRects().length !== 1 || e.offsetHeight > 40); d.remove(); return { r, cut }; });
+  ok('koname', K.r.join() === '베네치아,로마,브래드퍼드,맨유,MCI' && !K.cut, 'slim bug keeps Korean club names readable on one line (not 베네치/A로): ' + JSON.stringify(K));
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' · ' + r[2]));

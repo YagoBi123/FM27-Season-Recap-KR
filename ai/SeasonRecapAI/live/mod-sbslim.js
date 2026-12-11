@@ -101,7 +101,7 @@
     var team = e.own === 'h' ? m.home : m.away, mn = e.t != null ? '<b>' + e.t + "'</b>" : '';
     if (e.k === 'goal' || e.k === 'og') {
       var ch = e.w0 != null && wp ? ' · 이길 확률 ' + Math.round(e.w0) + '% → <b>' + Math.round(wp) + '%</b>' : '';
-      return '<span class="ic">⚽</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
+      return '<span class="ic">' + (Y.evIc ? Y.evIc({ k: 'goal', og: e.k === 'og' }) : '⚽') + '</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
     }
     if (e.k === 'yellow' || e.k === 'red') return '<i class="yc' + (e.k === 'red' ? ' rc' : '') + '"></i>' + mn + ' <b>' + esc(e.p || '') + '</b> <small>' + esc(team || '') + ' · ' + (e.k === 'red' ? '퇴장' : e.y2 ? '경고 두 장째' : '경고') + '</small>';
     return '<b>교체</b> <span class="in">▲</span> ' + esc(e.p) + (e.p2 ? ' <span class="out">▼</span> ' + esc(e.p2) : '') + ' <small>' + esc(team || '') + '</small>';
@@ -205,7 +205,7 @@
     "html[data-theme='light'] .sbh.sbbc .sbh-sc{box-shadow:0 0 0 2px var(--uin7, #0c111d),0 8px 18px rgba(0,0,0,.18)}\n" +
     ".sbs-under.hasgl{flex-wrap:nowrap}.sbs-under.hasgl>.sbs-st{flex:none}.sbs-gl>span{flex:none}\n" +
     "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{border-top:3px solid var(--cpc,var(--uin16, #3b4558))}.sbs-under.hasgl>.sbs-st{display:none!important}}\n" +
-    ".sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
+    ".sbh-sl>div.sbh-ne em{display:none}.sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
     "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:0 12px 0 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 14px)}.sbh.sbbc .sbh-tm.a{padding:0 24px 0 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:0 12px}}\n" +
     "@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt{max-width:92px;font-size:12px;padding:0 16px 0 9px!important}.sbs-bar.sbbc .sbs-tm.h{padding-left:22px}.sbs-bar.sbbc .sbs-tm.a{padding-right:22px}.sbs-bar.sbbc .sbs-tm{gap:6px!important}.sbh.sbbc .sbh-sl em{display:none}}\n" +
     /* bc-skin-v1: a bought shop skin (body.ysk-sbst-<id>) paints the whole board, score block included; only the competition tab keeps its colour, the clubs stay as a thin stripe */
@@ -333,7 +333,7 @@
       if (c.y) o += '<span class="sbh-cap" title="경고 ' + c.y + '장"><i class="y"></i>' + c.y + '</span>'; if (c.r) o += '<span class="sbh-cap" title="퇴장 ' + c.r + '명"><i class="r"></i>' + c.r + '</span>'; if (n) o += '<span class="sbh-cap" title="교체 ' + n + '명">교체 ' + n + '</span>';
       return o; };
     var scl = function (s) { var by = {}, order = [], ogN = {}; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = (g.og ? 'og|' : '') + (g.p || '?'); if (!by[n]) { by[n] = []; order.push(n); } if (!g.og) ogN[n] = 1; by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
-      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>⚽ <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
+      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>' + (Y.evIc ? Y.evIc({ k: 'goal', og: /^og\|/.test(n) }) : '⚽') + ' <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
@@ -386,7 +386,7 @@
       if (goals.length && goals.length === (+m.hs || 0) + (+m.as || 0)) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
     return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc bc2' + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp) + '>' +
       '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + '<span>' + esc(comp) + '</span></span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
-      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
+      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' + (opts.fl ? '' : ' sbh-l0') + (opts.fr ? '' : ' sbh-r0') : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l' + (/mfl-none/.test(opts.fl || '') ? ' fl-none' : '') + '">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r' + (/mfl-none/.test(opts.fr || '') ? ' fl-none' : '') + '">' + (opts.fr || '') + '</div>' : '') + '</div>' +
       (tlTop ? '' : tl) + (stats ? '<div class="sbh-st">' + stats + '</div>' : '') + (opts.fl || opts.fr ? '<div class="sbh-un"><div class="sbh-fl l">' + (opts.fl || '') + '</div><div class="sbh-fl r">' + (opts.fr || '') + '</div></div>' : '') + (opts.co ? '<div class="sbh-co" title="' + esc(opts.co[1]) + '"><button type="button" class="sbh-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요" aria-label="비서 말 닫기">✕</button>' + (Y.coachAv ? Y.coachAv('sbh-av') : '') + '<b>비서</b>' + (opts.co[0] ? '<small>' + esc(opts.co[0]) + '</small>' : '') + '<span>' + esc(opts.co[1]) + '</span></div>' : '') + '</div></div>';   // ls15-off-v1 (jacob 12-08 '그냥 빼자 안이쁘다'): the big board no longer opens the 15분 점수판 table (button + HT auto-open gone); the desk's 15분 구간표 card stays
   }
   var RH = null; function again() { if (RH) { S.sig = ''; RH(); } }
@@ -416,8 +416,24 @@
     var hx = H ? hero(m, opts) : html(m, opts);
     // sb-morph-v1 (경기 중 CPU): the clock moves every second; only what changed is written (the board was rebuilt whole each second)
     if (Y.morphInto && host.firstChild) Y.morphInto(host, hx); else host.innerHTML = hx;
+    if (H) { try { heroFit(host); } catch (e) { } }   // ko-name-v2
     var b = host.querySelector(H ? '.sbh-meta .ls' : '.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
     if (H) [].forEach.call(host.querySelectorAll('[data-sbh]'), function (x) { x.onclick = function () { var k = x.getAttribute('data-sbh'), t = k === 'pause' ? document.querySelector('#view-game .gm-pause') : document.getElementById('sbBigT'); if (t) t.click(); }; });
+  }
+  // ko-name-v2 (jacob 12-11 '브래드포... / 웨스트 ... / Swan 28' ...'): a team name that does not fit gets smaller letters (85 %, then 72 %),
+  // then the short name (브래드퍼드, 웨스트 브롬); a scorer line that does not fit drops its '시즌 N호' (the goal strip has it), then wraps.
+  function heroFit(host) {
+    var over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
+    [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n) {
+      if (!n.clientWidth || !over(n)) return;
+      var base = parseFloat(getComputedStyle(n).fontSize) || 30, full = n.getAttribute('title') || n.textContent, i;
+      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) return; }
+      var sh = /[가-힣]/.test(full) && Y.sbxCode ? Y.sbxCode(full) : '';
+      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; }
+    });
+    [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d) {
+      if (!d.clientWidth || !over(d)) return; d.classList.add('sbh-ne'); if (over(d)) d.style.whiteSpace = 'normal';
+    });
   }
   /* sb-ft-v1 (jacob 12-08 '스코어보드 디자인이랑 대회 로고 이상하게'): the last match between matches gets the same big board, finished —
      no live buttons, no event strip; the live board's own state (shots per 15', win-chance line) is left as it was */
