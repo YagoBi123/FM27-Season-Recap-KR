@@ -12167,3 +12167,7 @@ body.v6 .ss-c { flex: 1 1 140px; max-width: 220px; padding-top: 18px; }
 .initials.jback svg { width: 100%; height: 100%; display: block; }
 html[data-theme="light"] .initials.jback { background: rgba(0,0,0,.06); }
 img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1b: a row rule like .msr2-f{display:grid} kept a broken picture on screen */
+/* ai-empty-v1: on the paper the 응원가 box is ink on paper (the theme's dark --soft made a cream→black gradient) */
+.pp-ai .ai-chant { background: color-mix(in srgb, currentColor 6%, transparent); border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); color: inherit; }
+.pp-ai .ai-chant span { color: inherit; opacity: .65; }
+.pp-ai .ai-wait { border-left: 3px solid color-mix(in srgb, currentColor 35%, transparent); padding-left: 12px; } .pp-ai .ai-wait p { opacity: .75; }
