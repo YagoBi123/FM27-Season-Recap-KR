@@ -4365,7 +4365,7 @@
         + fold('', '자막 모양 · 보이는 때', '5개', '<div class="st-grid st-opts">' + opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', '말풍선'], ['c', '오른쪽 위 카드']], oc.capStyle))
           + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
           + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
-          + opt('골 연출 진하기', 'GOAL 화면이 경기를 얼마나 가릴지 · 연하게: 경기가 더 비쳐요 · 채팅창보다 연해지지는 않아요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()))   /* gw-op-v1 */
+          + opt('골 연출 진하기', 'GOAL 화면이 경기를 얼마나 가릴지 · 연하게: 경기가 더 비쳐요 · 직접 고르기 전엔 채팅창보다 연해지지 않아요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()))   /* gw-op-v1 */
           + opt('보이는 때', '경기 중 계속: 하이라이트 사이에도 보여요', seg('data-stov="when" data-v', [['3d', '3D 장면에서만'], ['match', '경기 중 계속']], oc.when))
         + opt('FM 위 창 진하기', '채팅 · 비서 · 중계 노트 같이 · 유리처럼: 바탕만 비치고 글씨는 또렷하게', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
