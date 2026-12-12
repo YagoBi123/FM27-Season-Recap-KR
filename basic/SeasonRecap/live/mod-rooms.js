@@ -18,7 +18,7 @@
     //   상황실 → 한눈에, 플랜 › 출전 시간 → 선수 › 출전 시간 (navGo redirects old desk@room / desk@mins links).
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
     { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
-    { k: 'rec', n: '기록실', key: '5', tabs: [['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '명예의 전당', 0, [['trophy', '🏆 트로피 · 레전드'], ['recap', '🎬 시즌 리캡'], ['diary', '📓 다이어리'], ['mcard', '🃏 감독 카드']]], ['@report', '시즌 결산']] },
+    { k: 'rec', n: '기록실', key: '5', tabs: [['lobby', '기록 로비'], ['predict', '시즌 전망'], ['stats', '선수 기록'], ['records', '팀 기록'], ['rival', '라이벌'], ['lab', '데이터 랩'], ['trophy', '명예의 전당', 0, [['trophy', '🏆 트로피 · 레전드'], ['recap', '🎬 시즌 리캡'], ['diary', '📓 다이어리'], ['mcard', '🃏 감독 카드']]], ['@report', '시즌 결산']] },
     // side-6-v1 (ideas8 #2): the old LIVE / 시즌 결산 buttons are gone in 6 — 시즌 결산 is 기록실's last tab (first once the season is over),
     //   LIVE = 매치센터's red dot. So the side menu is exactly the six rooms.
     { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
@@ -52,7 +52,7 @@
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 리포트: 일정표 · 달력 · 지난 경기 리포트', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간', '전술 · 스쿼드 플랜(뎁스 · 계약 · 주급) · 훈련 · 아카데미'],
     buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '다음 시즌 준비: 누가 남고 떠나는지 · 비는 자리 · 여름 할 일', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
-    rec: ['시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 한 시즌 정리'],
+    rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
     play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
   var HOWSEEN = {}, HOWCUR = '', HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
@@ -328,8 +328,8 @@
     // tab-one-v1 (12-11, 기록실 › 명예의 전당 was three rows of tabs: room tab › 트로피·레전드 chip › 트로피룸/연대기/커리어 북/레전드관/유니폼):
     //   the trophy screen's own tabs join this chip row, so it is one row; its in-screen row hides (CSS below). Clicks keep app.js's data-trtab.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits)$/.test(tt || '') : tt === k); };
-      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
+      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
@@ -622,7 +622,7 @@
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
-    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden])')) return;
+    if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card')) return;   // recshow-v1: not under 감상 모드
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
     if ((r || e.key === '[' || e.key === ']') && $('v6tour')) $('v6tour').remove();
     if (r) { e.preventDefault(); e.stopImmediatePropagation(); openRoom(r.k); return; }

@@ -587,6 +587,8 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        /// <summary>off-view-v1: the dashboard page is up, from FM or from a kept snapshot (FM off).</summary>
+        private bool OnPage { get { return _onDashboard || _offline; } }
         // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
         private double _miniOpacity = 1.0;
         private Rectangle _normalPlace;
@@ -1203,7 +1205,7 @@ namespace Yagobi
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == RunSpaceKey) { SpaceKeyHit(); return; }   // win-v2: Space in the 진행 layer
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
-                try { if (_onDashboard || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
+                try { if (OnPage || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
                 return;
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
@@ -1506,6 +1508,9 @@ namespace Yagobi
                 else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
                 else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
+                else if (message != null && message.StartsWith("off:live:", StringComparison.Ordinal)) OfflineSave(message.Substring(9));   // off-view-v1
+                else if (message != null && message.StartsWith("off:serve", StringComparison.Ordinal)) { if (!OfflineStart(null, false)) YLog.Write("[알림] FM 없이 보기 못 켬"); else if (message.Length > 10) _offClub = message.Substring(10); }
+                else if (message != null && message.StartsWith("off:open:", StringComparison.Ordinal)) { if (!OfflineStart(message.Substring(9), true)) Script("if(window.yOffFail)yOffFail()"); }
                 else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
                 else if (message == "face:get" || message == "face:pick" || message == "face:clear") FaceMessage(message);   // face-dir-v1
@@ -1556,7 +1561,8 @@ namespace Yagobi
             core.NavigationCompleted += (s, e) =>
             {
                 // The waiting screen is up: show what is known about updates, and look once.
-                if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
+                if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
+                if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }
                 if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
@@ -1930,7 +1936,7 @@ namespace Yagobi
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
                 try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(_home + "?mini=1");
             }
             else
             {
@@ -1939,7 +1945,7 @@ namespace Yagobi
                 MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home);
+                if (OnPage) _web.CoreWebView2.Navigate(_home);
             }
         }
 
@@ -2111,7 +2117,7 @@ namespace Yagobi
             }
             _autoBusy = false;
             if (exe == null || IsDisposed) return;
-            if (_onDashboard && !now)
+            if (OnPage && !now)   // off-view-v1 (Fable): never install + restart under someone reading records with FM off
             {
                 if (HotPossible(info)) { AutoApplyHot(exe, info); return; }
                 YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치");
@@ -2231,7 +2237,7 @@ namespace Yagobi
             if (!_ready || IsDisposed) return;
             try
             {
-                if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
+                if (!OnPage) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
                 // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
@@ -2282,6 +2288,7 @@ namespace Yagobi
             _checking = false;
             if (!up || _onDashboard || IsDisposed) return;
             _retry.Stop();
+            OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
             _web.CoreWebView2.Navigate(_home);
@@ -2324,6 +2331,10 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
 .dls{margin-top:16px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.dl{border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .d{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
+.of{display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left}.of>b{display:block;font-size:14px}.of>small{display:block;color:#8b95a5;font-size:12px;margin-bottom:4px}
+.ofr{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid #2b3a52;background:#121a26;color:#eef2f8;font:inherit;text-align:left;cursor:pointer}.ofr:hover{border-color:#f28c28}
+.ofr i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;background:#3a4a66;color:#fff}.ofr span{flex:1;min-width:0}.ofr span b{display:block;font-size:14px}.ofr span em{display:block;font-style:normal;color:#9aa8bc;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ofr u{flex:none;text-decoration:none;padding:6px 11px;border-radius:8px;border:1px solid #33435c;font-weight:800;font-size:12.5px}.ofr.on u{background:#f28c28;border-color:#f28c28;color:#1a1206}.ofx{display:block;margin-top:6px;color:#fca5a5;font-size:12px}
 .rn{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}.rn b{color:#eef2f8}
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
@@ -2332,6 +2343,7 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
 <div class=n id=un></div>
+<div class=of id=of><b>그동안 기록 보기</b><small>FM 없이도 마지막으로 본 기록을 그대로 열어요</small><div id=ofl></div></div>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
 <div class=dls><button class=dl id=rpt title='FM이 튕기거나 안 켜질 때: 기록 파일을 만들고 GitHub 신고 양식을 열어요'>🐞 오류 신고</button><button class=dl id=dlt>🗑️ 야고비 삭제</button></div>
 <div class=rn id=rn></div>
@@ -2340,6 +2352,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
+function yOff(a){var o=document.getElementById('of'),l=document.getElementById('ofl');if(!a||!a.length){o.style.display='none';return}l.innerHTML='';a.forEach(function(x,i){var m={};try{m=typeof x.m==='string'?JSON.parse(x.m):(x.m||{})}catch(e){}var b=document.createElement('button');b.type='button';b.className='ofr'+(i?'':' on');var d=document.createElement('i');d.textContent=(m.club||'?').slice(0,1);if(/^#[0-9a-f]{6}$/i.test(m.color||''))d.style.background=m.color;var t=document.createElement('span');var n=document.createElement('b');n.textContent=m.club||x.key;var s=document.createElement('em');s.textContent=[m.date,m.div,m.pos,m.seasons?m.seasons+'시즌째':''].filter(Boolean).join(' · ')||x.at;t.appendChild(n);t.appendChild(s);var g=document.createElement('u');g.textContent=i?'보기':'기록 보기';b.appendChild(d);b.appendChild(t);b.appendChild(g);b.onclick=function(){g.textContent='여는 중…';yPost('off:open:'+x.key)};l.appendChild(b)});o.style.display='block'}
+window.yOffFail=function(){var l=document.getElementById('ofl');l.insertAdjacentHTML('beforeend','<small class=ofx>기록 파일을 못 열었어요. FM을 켜면 바로 이어져요.</small>')};
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
 function ySet(id,on){document.getElementById(id).style.display=on?'inline-block':'none'}
 function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}

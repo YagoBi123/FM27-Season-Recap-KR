@@ -6193,6 +6193,7 @@ body.ypt-open { overflow: hidden; }
 .fmo-acts button { min-width: 150px; padding: 10px 16px; border-radius: 10px; font-weight: 700; }
 .fmo-chk { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; color: var(--faint); cursor: pointer; }
 body.fm-off::after { content: "FM 꺼짐 · 마지막 기록 보는 중"; position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 9000; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; }
+body.fm-off[data-offd]::after { content: "FM 꺼짐 · " attr(data-offd) " 기록"; }   /* off-view-v1 */
 .ns-legal { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hair); background: rgba(var(--acc-rgb), .04); }
 .ns-legal p { margin: 0 0 8px; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .ns-legal p:last-child { margin: 0; }
@@ -12377,3 +12378,13 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
   background: linear-gradient(135deg, transparent 0 45%, rgba(255,255,255,.9) 45% 52%, transparent 52% 64%, rgba(255,255,255,.9) 64% 71%, transparent 71% 83%, rgba(255,255,255,.9) 83% 90%, transparent 90%); filter: drop-shadow(0 0 1px #000); }
 .st-ovz { margin: 4px 0 0; font-size: 12px; color: var(--faint); }
 .st-ovzb { all: unset; cursor: pointer; color: var(--acc); text-decoration: underline; }
+/* rec-link-v1 (기록실 ③): ◀ 뒤로 chip + 지나온 길, and names/seasons that open their page */
+.rec-back { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-width: 0; }
+.rec-back[hidden] { display: none; }
+.rec-back > button[data-recback] { flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(var(--acc-rgb), .5); background: rgba(var(--acc-rgb), .12); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.rec-back > button[data-recback]:hover { background: rgba(var(--acc-rgb), .22); }
+.rec-back .rb-trail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.rec-back .rb-trail b { color: var(--ink); }
+.rec-back .rb-x { flex: none; margin-left: auto; border: 0; background: none; color: var(--faint, var(--muted)); font-size: 12px; cursor: pointer; padding: 4px 6px; }
+.rgo { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(var(--acc-rgb), .6); text-underline-offset: 3px; }
+.rgo:hover { color: var(--acc); text-decoration-style: solid; }
