@@ -20478,7 +20478,6 @@
         if (!same) { ev = feed.ev; ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; cur.log.unshift(ev); coRec(id, ev, min); if (cur.log.length > 6) cur.log.pop(); return ev; }
       }
     } catch (e) { }
-    if (o.fjIn) pcrest = crest;   /* gw-noface-v1 (jacob 12-12 20:15 KST '첫 goal에는 선수 얼굴 안나오고 그냥 goal만'): the face waits for the 득점 카드 */
     if (!isOverlay) { try { advPay(d, m, mh); } catch (e) { diagNote('advpay ' + e); } }
     if (!ev) return null;
     var gmn = /^(goal|lead2|conceded)$/.test(ev.k) && spz.mn ? spz.mn : null; if (gmn) { x.min = gmn; if (!ev.when) ev.when = gmn + "'"; }   // spoil-v1
@@ -20947,6 +20946,7 @@
     /* gw-up-v1 (jacob 12-12 '1번이 맘에들고 또 더 업글'): the scorer's FM photo with the crest as a badge (falls back to the crest), what the goal means (쐐기골 …),
        '이대로면 N위' as the score bug's last cell (league only), and the match's goal flow under the bug (2+ goals) */
     var pid = o.cx && o.cx.pid, pcrest = pid != null && /^\d+$/.test(String(pid)) ? '<span class="gw-cr gw-fc"><img src="/img/face/' + pid + '" alt="" onerror="this.parentNode.className=\'gw-cr\';this.remove()">' + mcLogo(o.logo, o.team) + '</span>' : crest;
+    if (o.fjIn) pcrest = crest;   /* gw-noface-v1 (jacob 12-12 20:15 KST '첫 goal에는 선수 얼굴 안나오고 그냥 goal만'): the face waits for the 득점 카드 · co-o-v1 (#265, 6.0.13): this line had landed in coachMatchTick, where o is undefined → ReferenceError every tick, so the 비서 said nothing (no caption, empty '오늘 비서가 한 말') */
     var mean = o.mean ? '<b class="gw-mean">' + esc(o.mean) + '</b>' : '', race = o.race ? '<s class="gw-race">' + o.race + '</s>' : '';   /* jacob '스코어는 가운데 고정' + card '골 흐름 줄 오른쪽 끝': the race ends the goal-flow row under the centred score bug */
     var who = '<div class="gw-who">' + min + '<span>' + esc(nm) + '</span>' + mean + '</div>';
     var cx = gwCtxHtml(o.cx), cxIn = !!cx && !/^(slash|flash|dragon)$/.test(st); if (cxIn && st !== 'cards') who += cx; else if (cx && !cxIn) cx = cx.replace('gw-ctx', 'gw-ctx gw-cxr');   /* gw-plate-v1: the season line sits inside the name block (lower-third) wherever there is one; slash/flash/dragon keep the ribbon */   /* gw-ctx-v1: the band carries it under the name, other styles as a ribbon at the bottom */
