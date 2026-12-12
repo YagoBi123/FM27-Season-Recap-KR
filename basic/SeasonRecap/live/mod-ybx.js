@@ -124,7 +124,7 @@
     var ok = legs.length >= 2 && od && UB.amt >= 1000 && UB.amt <= cap;
     return resH + '<div class="fpt-box ybx-b">' + hdr('🧩 한 경기 조합 · vs ' + esc(opN), '2~4개 골라 한 장으로 · ' + (g.live ? '10분·무득점까지' : '킥오프 전까지') + ' · 연장 포함, 승부차기는 무승부')
       + row('R', '결과', ['w', 'd', 'l']) + row('G', '총 골', ['u', 'o'], '예상 ' + (x.M.u + x.M.t).toFixed(1) + '골') + (tp ? row('S', '득점 · ' + esc(H.short(tp.name)), ['1', '2'], (tp.apps || 0) + '경기 ' + (tp.goals || 0) + '골 · 안 뛰면 이 칸만 빠져요') : '') + row('CS', '무실점', ['y', 'n'])
-      + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && od < raw - 0.01 ? ' <small>같이 일어나기 쉬워 −' + Math.round((1 - od / raw) * 100) + '%</small>' : od > raw + 0.01 ? ' <small>같이 일어나기 어려워 +' + Math.round((od / raw - 1) * 100) + '%</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 나올 수 없어요') + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
+      + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '개 묶음' + (od && Math.abs(od - raw) > 0.01 ? ' <small>따로 곱하면 ×' + raw.toFixed(2) + ' · ' + (od < raw ? '같이 일어나기 쉬운 묶음이라 배당이 낮아요' : '같이 일어나기 어려운 묶음이라 배당이 높아요') + '</small>' : '') + '</span><b>' + (od ? '×' + od.toFixed(2) : '같이 나올 수 없어요') + '</b></div>' : '<div class="fpt-tot"><span>2개 이상 고르면 배당이 곱해져요</span></div>')
       + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(wal) + ' · ' + H.capTx() + '</small></span><div>' + chips + '</div></div>'
       + '<button type="button" class="primary fp-go" data-ybxbgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🧩 ' + won(UB.amt) + ' 걸기 · 맞히면 +' + won(Math.round(UB.amt * (od - 1) / 1000) * 1000) : cap < 1000 ? '코인이 없어요 · 하루 한 번 300까지 채워져요' : legs.length < 2 ? '2개 이상 골라 주세요' : !od ? '같이 나올 수 없는 묶음이에요' : '금액을 골라 주세요') + '</button></div>';
   }
@@ -141,8 +141,19 @@
     if (s.ybNW && s.ybNW.id === C.id && (why === 'goal' || why === 'undo' || mn >= 85) && !ngWin()) { s = fresh(); s.ybNW = null; save(s); }
     if (!why || why === 'undo' || mn >= 85) return; if (why === 'ht') s.ybNH = C.id;   // half time once a match, also after a reload
     s = fresh(); var o = ngOdds(sn); o.at = Date.now(); s.ybNW = { ck: ck(), id: C.id, at: o.at, o: o, bu: sn.us || 0, bt: sn.ts || 0, k: why }; save(s);
+    setTimeout(function () { try { H.paint(); } catch (e) { } }, NG_MS + 150);   // Fable: the box leaves on time even in a quiet spell
     var am = H.chips()[0] || 0; if (!(am >= 1000)) return;
-    H.sys('⚡ 다음 골은? 30초 · <button type="button" class="fc-plink" data-ybng="u" data-ybns="1" data-ybnw="' + o.at + '">' + esc(C.ctx.cs) + ' ' + o.u.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="t" data-ybns="1" data-ybnw="' + o.at + '">' + esc(C.ctx.os) + ' ' + o.t.toFixed(2) + '</button> <button type="button" class="fc-plink" data-ybng="n" data-ybns="1" data-ybnw="' + o.at + '">추가 골 없음 ' + o.n.toFixed(2) + '</button> · 누르면 ' + won(am), 1200); }
+    var Nw = mGet(s, 'ybN'); if (!(Nw && Nw.id === C.id)) H.sys('⚡ 다음 골은? 30초 · 바로 위 노란 칸에서 골라요', 600); }   // ng-pin-v1 (PC 12-12: buttons inside the scrolling chat moved every second, 3 clicks missed)
+  var NG_PH = { k: '', h: '' };
+  function ngPin(ov) {   // ng-pin-v1: the open ⚡ window sits in the fixed slot above the chat (fcp-pin .fc-pxpin); the html changes only when its state does, so a click never lands on a redrawn button
+    var W = ngWin(), C = H.C(); if (!W || !C || !on()) return ''; var s = S(), N = s && mGet(s, 'ybN'), am = H.chips()[0] || 0, mine = N && N.id === C.id, nm = { u: esc(C.ctx.cs), t: esc(C.ctx.os), n: '추가 골 없음' };   // Fable: an earlier pick still waiting = no buttons (one pick at a time)
+    if (!mine && am < 1000) return '';   // Fable: an empty wallet gets no box
+    if (ov) return '<div class="fc-m sys px pxone ybng-pin">⚡ 다음 골은? ' + (mine ? '감독님 ' + nm[N.side] + ' ×' + N.o.toFixed(2) + (N.wa === W.at ? '' : ' · 기다리는 중') : nm.u + ' ' + W.o.u.toFixed(2) + ' · ' + nm.t + ' ' + W.o.t.toFixed(2) + ' · 없음 ' + W.o.n.toFixed(2) + ' · 야고비에서 골라요') + '</div>';
+    var k = W.at + '|' + (mine ? N.side + N.at : 'o' + am); if (NG_PH.k === k) return NG_PH.h;
+    var body = mine ? '<span class="ybng-t">⚡ 다음 골 · 감독님 <b>' + nm[N.side] + '</b> ' + won(N.amt) + ' · ×' + N.o.toFixed(2) + (N.wa === W.at ? '' : ' <small>앞 판이 아직 진행 중이에요</small>') + '</span>'
+      : '<span class="ybng-t">⚡ 다음 골은? <small>누르면 ' + won(am) + '</small></span><span class="ybx-ng">' + ['u', 't', 'n'].map(function (x) { return '<button type="button" class="fc-plink" data-ybng="' + x + '" data-ybns="1" data-ybnw="' + W.at + '">' + nm[x] + ' <b>' + W.o[x].toFixed(2) + '</b></button>'; }).join('') + '</span>';
+    var gone = Math.max(0, (Date.now() - W.at) / 1000);
+    NG_PH = { k: k, h: '<div class="fc-m sys ybng-pin">' + body + '<i class="ybng-bar" style="animation-duration:' + NG_MS / 1000 + 's;animation-delay:-' + gone.toFixed(1) + 's"></i></div>' }; return NG_PH.h; }
   var NG_AMT = 0;
   function ngAmt() { var c = H.chips(); if (NG_AMT && NG_AMT <= H.cap()) return NG_AMT; return c[0] || 0; }
   function ngPlace(side, small, wa) { var C = H.C(); H.merge(); var s = S(), W = ngWin(); if (!s || !W || !C || mGet(s, 'ybN') || !on() || C.rep || C.over || !W.o[side] || (wa && +wa !== W.at)) return 'closed';   // Fable: an old chat line never bets at a newer window's odds
@@ -291,9 +302,10 @@
     + '.ybq .ybx-s6r{flex-wrap:nowrap!important;align-items:center}.ybq .ybx-s6r .fpt-t{flex:1 1 auto!important;min-width:0;font-size:12px;line-height:1.3}.ybx-6r{font-size:11px;color:var(--uin29, #9aa6ba);margin:-2px 0 5px}.ybx-6r b{color:var(--uin36, #e3e8f0)}'
     + '.ybx-st{display:flex;align-items:center;gap:3px;flex:none}.ybx-st button{width:22px;height:22px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;cursor:pointer;font-size:13px;line-height:1}.ybx-st b{min-width:14px;text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums}.ybx-st b.nil{color:var(--uin29, #9aa6ba);font-weight:500}.ybx-st i{font-style:normal;color:var(--uin29, #9aa6ba)}'
     + '.ybx-s6r.us .fpt-t{font-weight:800}.ybx-lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;font-size:11px;color:var(--uin29, #9aa6ba)}.ybx-lg>i{font-style:normal;font-weight:700}.ybx-lg .me{color:#ffd36b;font-weight:800}.ybx-lg b{color:var(--uin36, #e3e8f0)}'
+    + '.ybng-pin{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:6px 9px 8px!important;border:1px solid rgba(255,211,107,.45);border-radius:8px;background:rgba(255,211,107,.08);overflow:hidden}.ybng-pin .ybng-t{font-weight:700}.ybng-pin .ybng-t small{font-weight:600;opacity:.9;margin-left:4px}.ybng-pin .ybx-ng{flex:1 1 100%}.ybng-pin .ybx-ng button{padding:7px 8px;min-height:34px;font-size:13px}.ybng-pin .ybx-ng button b{margin-left:3px}.ybng-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#ffd36b;transform-origin:left;animation:ybngBar linear forwards}@keyframes ybngBar{to{transform:scaleX(0)}}@media (prefers-reduced-motion:reduce){.ybng-bar{animation:none}}'
     + '.ybx-ng{display:flex;gap:4px}.ybx-ng button{flex:1;justify-content:center}.ybx-rec .yb-k small{display:block;font-size:10px;color:#2ecc71}';
     document.head.appendChild(st); })();
-  Y.mods.ybx = { tick: tick, settle: settle, matchHtml: matchHtml, preHtml: preHtml, recHtml: recHtml, deco: deco, off: off, open: openAny,
+  Y.mods.ybx = { tick: tick, settle: settle, matchHtml: matchHtml, preHtml: preHtml, recHtml: recHtml, deco: deco, off: off, open: openAny, pin: ngPin,
     _m: function () { return markets(D()); }, _ng: function () { return ngWin(); }, _s6: function () { return s6Games(D()); }, _set6: function (rk, p) { U6[rk] = p; }, _p: function (legs) { var x = markets(D()); return x ? cOdds(x.M, legs) : 0; }, _ck: ck };
   try { if (Y.rerender) setTimeout(Y.rerender, 50); } catch (e) { }
 })();

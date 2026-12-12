@@ -7436,7 +7436,7 @@
       if (!quiet) {
         var x = { name: a.name, tier: a.tier, detail: a.how, category: 'Yagobi 업적 · ' + a.cat, first: false, view: a.cat.indexOf('유소년') === 0 ? 'youth' : 'ach' };
         var yk = yAchKey(d) + '|' + a.id; if (YCEL[yk]) return; YCEL[yk] = 1;   // pr122-b: once per session, even if the save fails
-        rememberAch(d, x); if (achPopOn()) celebrate(x);
+        rememberAch(d, x); if (achPopOn()) { var lm = d.liveMatch && d.liveMatch.match, mid = lm && !lm.done && !/full/i.test(String(lm.period || '')); if ((/^(bronze|silver)$/.test(a.tier || '') || mid) && window.YG && window.YG.onNote) { try { window.YG.onNote('🏅', '새 업적 · ' + a.name, a.how || '', 'ach'); } catch (e) { celebrate(x); } } else celebrate(x); }   // yach-quiet-v1 (PC 12-12: '반짝반짝' popped mid-screen in a match and ate the next YagoBet click): small ones and anything during a match go to 🔔, like kit-v1
       }
     });
     if (changed) saveJson(yAchKey(d), got);

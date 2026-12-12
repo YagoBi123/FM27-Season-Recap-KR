@@ -1057,7 +1057,9 @@
     return '<div class="fc-alw">' + alertHtml(alertNow()) + gpinHtml() + '</div><div class="fc-list"><div class="fc-rows">' + C.msgs.slice(-60).map(rowHtml).join('') + '</div></div>';
   }
   function gpinHtml() { var g = C && C.gpin; return g && Date.now() - g.at < 75000 ? msgHtml(g).replace('class="fc-m', 'class="fc-m fc-gpin') : ''; }   // qa522r-v1
-  function pxPinHtml(ov) { try { var x = Y.fcPlus && Y.fcPlus.pinNow(C); return x ? Y.fcPlus.row(x, ov).replace('class="fc-m', 'class="fc-m pxpin') : ''; } catch (e) { return ''; } }   // pin-v1
+  function pxPinHtml(ov) { var ng = ''; try { ng = (Y.mods.ybx && Y.mods.ybx.pin && Y.mods.ybx.pin(ov)) || ''; } catch (e) { }   // ng-pin-v1: an open ⚡ 다음 골 window sits on top of the slot (main window: with the 투표/속보 row under it; over the game: one line, theirs first)
+    var px = ''; try { var x = Y.fcPlus && Y.fcPlus.pinNow(C); px = x ? Y.fcPlus.row(x, ov).replace('class="fc-m', 'class="fc-m pxpin') : ''; } catch (e) { px = ''; }   // pin-v1
+    return ov ? px || ng : ng + px; }
   function pxPinPaint() { if (!C) return; [].forEach.call(document.querySelectorAll('[data-fc] .fc-body > .fc-alw'), function (alw) { if (!alw.parentNode.querySelector('.fc-pxpin')) { var pw = document.createElement('div'); pw.className = 'fc-pxpin'; alw.parentNode.insertBefore(pw, alw.nextSibling); } }); var h = pxPinHtml(); [].forEach.call(document.querySelectorAll('[data-fc] .fc-pxpin'), function (el) { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }); }
   function rowHtml(x) { return msgHtml(x).replace('class="fc-m', 'data-mid="' + (x.id || 0) + '" class="fc-m fcs'); }
   function headHtml() {
