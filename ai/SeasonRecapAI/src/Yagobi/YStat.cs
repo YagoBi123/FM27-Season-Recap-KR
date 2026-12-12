@@ -37,9 +37,9 @@ namespace Yagobi
             // FM 27.2 (Steam build 27154886): the same 1.5.2 weights; 27.2's new rating block also takes FM's new 90-minute
             // starting points (GK -0.10 ...), the 27.1 block keeps the 27.1 ones, so it is right whichever block FM reads
             new Line { Fm = "272", Stock = "0AB88D25730B5E460FDF0F93FFB26D040E018B17FFDCDFC54267A38FE9E0FA21", Build = "27154886", StockTab = "stock272", Presets = new[] {
-                new[] { "salty", "@@SALTY272@@", "salty16", "YStat-272-salty.ysp" },
-                new[] { "base", "@@BASE272@@", "base16", "YStat-272-base.ysp" },
-                new[] { "generous", "@@GEN272@@", "generous16", "YStat-272-generous.ysp" } } },
+                new[] { "salty", "B3DF8DA8B9F4F369348E069825D8EA88C8D78C6108F1A96D32E1E7D21F24F699", "salty16", "YStat-272-salty.ysp" },
+                new[] { "base", "5C4736A884B3F8CED372147B1149AD2CD0CF50D2591F212189CFF721BF47DF27", "base16", "YStat-272-base.ysp" },
+                new[] { "generous", "343F0E6C44893866509278FA6B129908A9DB5AA6C71F29F68A6A864773CA8514", "generous16", "YStat-272-generous.ysp" } } },
         };
         // Earlier private test builds (1.0-1.3): ours, so we may switch away from them (with a stock backup).
         private static readonly string[] Old =
