@@ -46,6 +46,11 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // a second pledge the same match is refused (one gauge per match); the result card names the top fan
   const again = await p.evaluate(nk => { const C = YG.mods.fanchat._debug(), w = C.roster.filter(x => x.nick === nk[0])[0]; return YG.mods.fanchat._dqPg(w, 'Cook'); }, nk);
   ok('C5', again === false, '한 경기 공약 게이지는 한 번');
+  // Fable r2 D2: once half the pay is shown, a big gift has no number, no block, plain BJ thanks · D1: after settlement the same
+  const cap = await p.evaluate(async () => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'); const T = C.econ.T * 1.35 * 0.5; const s0 = C.dqSum; C.dqSum = Math.round(T / 1000) * 1000 + 5000; C.dqAt = 0; C.dqBig = 0; C.dqN = 0; const n0 = C.msgs.length;
+    C.q.push({ at: Date.now(), don: 3000000, who: r[2] || r[0], tpl: '상한 확인 큰 후원', x: {}, dsit: 'goal' }); C.q.sort((a, b) => a.at - b.at); await new Promise(r => setTimeout(r, 2600));
+    const L = C.msgs.slice(n0), g = L.filter(m => m.dq)[0], bj = L.filter(m => m.who && m.who.staff === 'bj').map(m => m.html); const out = { am: g && g.am, blk: !!(g && g.blk), dq: g && g.dq, sum: C.dqSum - (Math.round(T / 1000) * 1000 + 5000), bj: bj, one: Math.round(T / 3 / 1000) * 1000 }; C.dqSum = s0 + 0; return out; });
+  ok('C7', cap.dq && !cap.am && !cap.blk && cap.sum === 0 && !cap.bj.some(h => /🪙 0|🪙 1\b/.test(h)), '상한 넘으면 숫자·블록 없음, BJ 평범한 감사 ' + JSON.stringify(cap));
   const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(Object.assign({ mode: 'idle', date: '2027-10-20' }, o)));
   ctl({ bump: 1 }); await sleep(6000); ctl({ bump: 2, res: [2, 1] }); await sleep(9000);
   let mc = ''; for (let k = 0; k < 8 && !/후원왕/.test(mc); k++) { mc = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), day = String(C.id || '').split('|')[0]; return (YG.fcCoinLine ? YG.fcCoinLine({ date: day }) : '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }); if (!/후원왕/.test(mc)) await sleep(3000); }
