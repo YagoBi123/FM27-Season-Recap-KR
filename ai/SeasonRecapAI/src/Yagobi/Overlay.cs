@@ -394,8 +394,22 @@ namespace Yagobi
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             if (message == "ov:moveall") { if (_noteWin) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
+            if (message == "ov:hide") { _sizeHeld = null;   /* stall-ab-v1 */ if (_moving) return; if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
+            if (_muted) return;   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
+            // stall-ab-v1 sizegate: a size change within 250 ms of the last one waits, and only the newest is applied
+            if (_shown && StallLab.Has("sizegate"))
+            {
+                double since = (DateTime.UtcNow - _sizeAt).TotalMilliseconds;
+                if (since < 250)
+                {
+                    _sizeHeld = message;
+                    if (_sizeTimer == null) { _sizeTimer = new System.Windows.Forms.Timer(); _sizeTimer.Tick += (s2, e2) => { _sizeTimer.Stop(); string m = _sizeHeld; _sizeHeld = null; if (m != null && !IsDisposed) OnPage(m); }; }
+                    _sizeTimer.Stop(); _sizeTimer.Interval = Math.Max(15, (int)(250 - since)); _sizeTimer.Start();
+                    return;
+                }
+            }
+            _sizeAt = DateTime.UtcNow;
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
@@ -407,6 +421,17 @@ namespace Yagobi
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else { Place(); if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
             ApplyOpacity();
+        }
+
+        // stall-ab-v1
+        private bool _muted; private DateTime _sizeAt = DateTime.MinValue; private string _sizeHeld; private System.Windows.Forms.Timer _sizeTimer;
+        internal bool Muted => _muted;
+        /// <summary>keepnote: hide and keep the window (true), or let it show again and have its page say its size anew (false).</summary>
+        internal void SetMuted(bool on)
+        {
+            if (_muted == on) return; _muted = on;
+            if (on) { _sizeHeld = null; if (_shown) UiOp.Note(Kind + " hide (muted)"); _shown = false; ApplyOpacity(); }
+            else { try { if (_web.CoreWebView2 != null) _web.CoreWebView2.Reload(); } catch (Exception) { } }
         }
 
         private string _shape;

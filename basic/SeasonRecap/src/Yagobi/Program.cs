@@ -1291,7 +1291,7 @@ namespace Yagobi
             LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
-            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
+            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
             Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
@@ -1370,7 +1370,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
@@ -1716,9 +1716,10 @@ namespace Yagobi
             _noteWanted = on;
             try
             {
+                if (!on && _note != null && !_note.IsDisposed && !_note.Moving && StallLab.Has("keepnote")) { UiOp.Note("note mute"); _note.SetMuted(true); YLog.Write("선수 노트 창 숨김 (보관)"); return; }   // stall-ab-v1
                 if (!on) { if (_note != null && !_note.Moving) { UiOp.Note("note close"); var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
                 if (_note != null && _note.IsDisposed) _note = null;
-                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } return; }
+                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
                 if (_environment == null || _noteStarting) return;
                 _noteStarting = true;
                 var form = new OverlayForm(_home + "?overlay=1&note=1");

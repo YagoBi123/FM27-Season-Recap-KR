@@ -21,6 +21,7 @@ namespace Yagobi
                 _memOff = System.IO.File.Exists(flag) && System.IO.File.ReadAllText(flag).Trim() == "0";
             }
             catch (Exception) { }
+            if (StallLab.Has("nomem")) _memOff = true;   // stall-ab-v1
             if (_memOff || _memTimer != null) return;
             _memTimer = new System.Windows.Forms.Timer { Interval = 5000 };
             _memTimer.Tick += (s, e) => MemTick();

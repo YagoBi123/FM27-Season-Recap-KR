@@ -111,4 +111,33 @@ namespace Yagobi
             return string.Join(" · ", parts);
         }
     }
+
+    /// <summary>stall-ab-v1: test switches for the stall hunt, one word per line in %LOCALAPPDATA%\Yagobi\stall-ab.txt.
+    /// No file (every user) = nothing changes. Read once at start; the active ones are written to the log.
+    ///   nofocus    the main window does not push focus into the page when it comes to the front
+    ///   occl       the engine's own window-cover tracking stays on (CalculateNativeWinOcclusion not disabled)
+    ///   bg         the three "keep running in the background" engine flags are left out
+    ///   nomem      the hidden-window memory saver is off
+    ///   keepnote   the player note window is hidden and kept, not closed and made again
+    ///   sizegate   an FM-top window changes size at most once per 250 ms</summary>
+    internal static class StallLab
+    {
+        private static HashSet<string> _on;
+        internal static bool Has(string key)
+        {
+            if (_on == null)
+            {
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    string f = System.IO.Path.Combine(Settings.Folder, "stall-ab.txt");
+                    if (System.IO.File.Exists(f)) foreach (var line in System.IO.File.ReadAllLines(f)) { string k = line.Trim(); if (k.Length > 0 && k.Length < 20 && !k.StartsWith("#", StringComparison.Ordinal)) set.Add(k); }
+                    if (set.Count > 0) YLog.Write("[시험] 멈춤 시험 스위치: " + string.Join(", ", set));
+                }
+                catch (Exception) { }
+                _on = set;
+            }
+            return _on.Contains(key);
+        }
+    }
 }
