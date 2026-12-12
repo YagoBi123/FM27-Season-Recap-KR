@@ -60,8 +60,10 @@ const U = 'http://127.0.0.1:' + PORT;
   // gs-tl-v1 (jacob 12-12 photo: 위쪽 정보창은 왼쪽 위 FM 점수판 밑): default place 'tl', 위 가운데 kept as a choice, a dragged place stays
   const PL = await pg.evaluate(() => { const r = []; const f = () => (window.__ovPlaces() || '').split('|')[3]; const k = 'yagobi.ovnote', o = localStorage.getItem(k);
     localStorage.removeItem(k); r.push(f()); localStorage.setItem(k, JSON.stringify({ pl: 'tc' })); r.push(f()); localStorage.setItem(k, JSON.stringify({ fx: 0.2, fy: 0.3 })); r.push(f()); localStorage.setItem(k, JSON.stringify({ fx: 0.36, fy: 0.62, pl: 'bc' })); r.push(f());
+    localStorage.removeItem(k); const oc = localStorage.getItem('yagobi.overlay'), c = JSON.parse(oc || '{}'); localStorage.setItem('yagobi.overlay', JSON.stringify(Object.assign({}, c, { on: true, place: 'tl' }))); r.push(f()); localStorage.setItem(k, JSON.stringify({ pl: 'tl' })); r.push(f());
+    if (oc == null) localStorage.removeItem('yagobi.overlay'); else localStorage.setItem('yagobi.overlay', oc);
     if (o == null) localStorage.removeItem(k); else localStorage.setItem(k, o); return r; });
-  ok('P1', PL[0] === 'tl' && PL[1] === 'tc0' && /^free:0\.2000:0\.3000$/.test(PL[2]) && PL[3] === 'bc', '위쪽 정보창 자리: 기본 왼쪽 위 · 위 가운데 · 옮긴 자리 · 아래 가운데 ' + JSON.stringify(PL));
+  ok('P1', PL[0] === 'tl' && PL[1] === 'tc0' && /^free:0\.2000:0\.3000$/.test(PL[2]) && PL[3] === 'bc' && PL[4] === 'tc0' && PL[5] === 'tl', '위쪽 정보창 자리: 기본 왼쪽 위 · 위 가운데 · 옮긴 자리 · 아래 가운데 · 채팅이 왼쪽 위면 위 가운데 · 고른 왼쪽 위는 그대로 ' + JSON.stringify(PL));
   const XR = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'race')[0]; if (!p) return { none: (C && C.pages || []).map(x => x.t).join(',') }; const h = YG.ov3.gsSkinHtml({ pages: [p, { t: 'x', l1: 'x' }], i: 0, tm: C.tm, pa: 0 }); return { h, n: (h.match(/<polyline/g) || []).length }; });
   ok('R1', XR.h && XR.n === 2 && /XG RACE/.test(XR.h) && /gt-xr/.test(XR.h), 'xG 흐름 쪽: 두 줄 그림 + 한 문장 ' + (XR.h ? tx(XR.h).slice(0, 80) : JSON.stringify(XR)));
   // ④ 우리 vs 상대 카드 (jacob 사진 '오프사이드 0 : 3'): 숫자 줄 + 막대, 제목 한 번
