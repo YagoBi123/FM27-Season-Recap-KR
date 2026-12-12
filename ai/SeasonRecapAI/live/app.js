@@ -16831,6 +16831,14 @@
   // sc-tune-2 (PC 2차 표본: 유망 TOP 5에 34세 GK, 점수 38~42 15~16세가 남음; 1차 표본 점수 55+ → PA 127~145, 50 미만 → PA 80~110):
   // 미래 유망주 = 23세까지만, and a young man under SC_FUT is listed after the rest under its own line.
   var SC_FUT_AGE = 24, SC_FUT = 50;
+  // sc-capa-v1 (CA/PA answer key, Venezia 12-12: GK 미래 목록이 비어 있음): keepers peak later, so a keeper prospect runs to 26
+  function scFutAge(group) { return group === 'GK' ? 26 : SC_FUT_AGE; }
+  // sc-capa-v1 (same check: 지금 주전감 ST 1위가 32세 · 그 주전보다 약함): the 지금 score is fit + value rank, which never saw age,
+  // so past 30 (keepers 32) every year takes 2 off — for candidates and our starters alike (one scale)
+  function scNowAge(pl, group) { var a = pl && +pl.age, o = group === 'GK' ? 32 : 30; return a && a > o ? (a - o) * 2 : 0; }
+  // sc-capa-v1 (wingers ranked #1 at RB/LB, DMs at CB): a man from the spot next door at a back-line spot is a positional retrain in FM,
+  // not a like-for-like swap, so his 지금/미래 score loses 10 (the near chip already says it; other spots keep the chip only)
+  var SC_NEAR_DEF = { FB: 10, CB: 10 };
   // sc-tune-3 (PC 3차 표본, 12-09 15:20): 23세 컷이 FM 스카우트가 🎯 추천한 24세 PA 130대(Radaelli · Tonoli · Barbieri)를 뺐고, 15–16세 PA 80대
   // (보이는 맞춤 35–42)가 TOP 5를 채웠어요. → 24세까지, 17세 이하는 맞춤 45 미만이면 '지켜보기만' (FM 스카우트가 추천한 선수는 예외),
   // '지켜보기만' 줄은 TOP 5에 안 들어가고 더보기에서만, FM 스카우트 추천(🎯)은 미래 · 되팔기 점수에 +4.
@@ -17144,8 +17152,8 @@
     var stEv = null; try { if (starters[0]) stEv = scEval(d, M, starters[0], slot.group, rk, purpose); } catch (e) { stEv = null; }
     // sc-one-score-v1: for 지금 주전감 our starters are scored once, like every candidate (his own best fit for the spot + value rank),
     // not in each candidate's role — so ▲/≈/▼ follows the same score as the grade and the bar
-    var stNow = purpose === 'now' ? starters.map(function (s) { try { var e = scEval(d, M, s, slot.group, rk, purpose), lf = LX ? LX.fit(slot.k, s) : null, f = lf && lf.fit != null ? lf.fit : e && e.fit; if (f == null) scRolesFor(slot.group).forEach(function (k) { var r = scRoleFit(s, k); if (r && r.cov >= 0.4 && (f == null || r.fit > f)) f = r.fit; }); return f == null ? null : f + 0.2 * ((scPctOf(M, slot.group, 'value', s.value) == null ? 50 : scPctOf(M, slot.group, 'value', s.value)) - 50); } catch (e2) { return null; } }) : null;
-    var OUT = M.list.filter(function (x) { return !(purpose === 'future' && x.age && x.age > SC_FUT_AGE); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
+    var stNow = purpose === 'now' ? starters.map(function (s) { try { var e = scEval(d, M, s, slot.group, rk, purpose), lf = LX ? LX.fit(slot.k, s) : null, f = lf && lf.fit != null ? lf.fit : e && e.fit; if (f == null) scRolesFor(slot.group).forEach(function (k) { var r = scRoleFit(s, k); if (r && r.cov >= 0.4 && (f == null || r.fit > f)) f = r.fit; }); return f == null ? null : f + 0.2 * ((scPctOf(M, slot.group, 'value', s.value) == null ? 50 : scPctOf(M, slot.group, 'value', s.value)) - 50) - scNowAge(s, slot.group); } catch (e2) { return null; } }) : null;
+    var OUT = M.list.filter(function (x) { return !(purpose === 'future' && x.age && x.age > scFutAge(slot.group)); }).filter(function (x) { return x.groups.indexOf(slot.group) >= 0 || (!scWBlind(x) && x.groups.some(function (g) { return near.indexOf(g) >= 0; })); }).map(function (x) {
       var ev = scEval(d, M, x, slot.group, rk, purpose), up = null, vs = null;
       if (ev.wb) { ev.fit = null; return { pl: x, ev: ev, up: null, vs: null }; }
       if (x.groups.indexOf(slot.group) < 0) { ev.total = Math.max(0, Math.round((ev.total - 10) * 10) / 10); ev.flags.unshift(['near', '원래 ' + (SC_GKO[x.groups[0]] || '다른 자리'), '이 자리 바로 옆 포지션 선수예요. 적응이 필요할 수 있어요.']); }
@@ -17160,7 +17168,7 @@
         ev.flags.unshift(['side', inv ? '반대쪽 · 이 역할엔 괜찮아요' : '반대쪽 · 적응 필요', 'FM 포지션은 ' + oth + '만이에요. ' + (inv ? '안으로 파고드는 역할이라 반대쪽 선수(안쪽 발)도 잘 맞을 수 있어요.' : '측면 끝으로 뛰는 역할은 같은 쪽 발(바깥 발)이 좋아요.') + ' 주발은 FM 선수 화면에서 확인하세요.']); }
       // sc-one-score-v1 (Fable 3차 #2: B+ '▲' above an A- '백업용'): for 지금 주전감 the grade, the ▲/≈/▼ split and the bar use one
       // score = role fit + 0.2 × (FM value rank − 50), and our starter is put on the same scale
-      var vp = scPctOf(M, slot.group, 'value', x.value), nowV = function (fit, v) { return fit + (purpose === 'now' && v != null ? 0.2 * (v - 50) : 0); };
+      var vp = scPctOf(M, slot.group, 'value', x.value), nowV = function (fit, v) { return fit + (purpose === 'now' && v != null ? 0.2 * (v - 50) : 0) - (purpose === 'now' ? scNowAge(x, slot.group) : 0) - (x.groups.indexOf(slot.group) < 0 ? SC_NEAR_DEF[slot.group] || 0 : 0); };
       if (stNow && ev.fit != null) starters.forEach(function (s, i) { if (stNow[i] == null) return; var dlt = nowV(ev.fit, vp) - stNow[i]; if (up == null || dlt > up) { up = dlt; vs = s; } });
       else if (ev.role && ev.fit != null) starters.forEach(function (s) { var f = LX ? LX.fit(slot.k, s) : scRoleFit(s, ev.role); if (f && (up == null || ev.fit - f.fit > up)) { up = ev.fit - f.fit; vs = s; } });
       // sc-tune-5 (PC 5차, 등급 vs PA: 미래 점수 r 0.17): for a prospect the best visible sign of potential is how good he already is
@@ -17170,7 +17178,7 @@
       if (purpose === 'now' && ev.fit != null && !ev.wb) { ev.nowMix = ev.total; ev.total = Math.max(0, Math.min(100, Math.round((nowV(ev.fit, vp)) * 10) / 10)); }   // a man from the spot next door: chip only, no −10 here (replay: with it Leyton now 35→29; sc-near-v2 already caps them at 2)
       // no fit for our starter (no attributes seen): compare with his total, after this row's own total is final (one scale)
       if (up == null && stEv && stEv.total != null) { up = ev.total - stEv.total; vs = starters[0]; }
-      if (purpose === 'future' && ev.fit != null && x.age && !ev.wb) { ev.futMix = ev.total; ev.total = Math.max(0, Math.min(100, Math.round((ev.fit + 1.25 * Math.max(0, 24 - x.age) + 0.3 * ((scPctOf(M, slot.group, 'value', x.value) == null ? 50 : scPctOf(M, slot.group, 'value', x.value)) - 50)) * 10) / 10)); }
+      if (purpose === 'future' && ev.fit != null && x.age && !ev.wb) { ev.futMix = ev.total; ev.total = Math.max(0, Math.min(100, Math.round((ev.fit - (x.groups.indexOf(slot.group) < 0 ? SC_NEAR_DEF[slot.group] || 0 : 0) + 1.25 * Math.max(0, scFutAge(slot.group) - x.age) + 0.3 * ((scPctOf(M, slot.group, 'value', x.value) == null ? 50 : scPctOf(M, slot.group, 'value', x.value)) - 50)) * 10) / 10)); }
       if ((purpose === 'future' || purpose === 'resale') && !ev.wb && x.src && x.src.focus) ev.total = Math.min(100, Math.round((ev.total + 4) * 10) / 10);   // sc-tune-3: FM 스카우트가 🎯 추천한 선수
       // attr-range-v1: a man FM shows only in ranges is scored on the midpoint (order) and carries the grade at the range's low/high end
       if (x.attrR && ev.fit != null && !ev.wb) { var fAt = function (w) { var A = {}; Object.keys(x.attrs).forEach(function (k) { var r = x.attrR[k]; A[k] = r ? r[w] : x.attrs[k]; }); var xa = Object.assign({}, x, { attrs: A }), f = LX ? LX.fit(slot.k, xa) : scRoleFit(xa, ev.role || rk); return f && f.fit != null ? f.fit : null; };
@@ -17634,7 +17642,7 @@
       + '<p class="sc-cmpl">' + (st ? '지금 그 자리: <b>' + esc(st) + '</b> · ' : '') + '등급 <b>S</b> 월드클래스 › A › B › C › D · 막대 = ' + (RP === 'now' ? '점수' : '전술 맞춤') + ', 흰 줄 = 지금 주전 · ' + esc(SC_PURPOSE.filter(function (p) { return p[0] === purpose; })[0][1]) + (purpose === 'loan' ? ' 후보 · 23세 이하 · 이번 시즌 덜 뛴 · 사기엔 비싼 선수만 · 순서는 지금 주전감 점수 · 임대는 이적료가 없어서 예산 넘는 선수도 보여요' : purpose === 'value' ? ' 기준 · 점수를 드는 돈 (FM 몸값 + 주급 3년치의 절반)으로 나눈 순 · 지금 주전보다 확실히 낮은 후보는 순위 밖' : purpose === 'now' ? ' 기준 · 전술 맞춤 + FM 몸값 순' : ' 기준 · 맞춤 · 성적 · 나이 · 몸값을 섞은 점수 순') + '</p>'
       + (function () { var wf = (d.market || {}).wageLeftRaw; return wf != null && !isNaN(+wf) && +wf <= 0 ? '<p class="sc-cmpl warn">💸 주급 예산이 이미 꽉 찼어요 · 누구를 데려오든 FM 재정에서 주급 예산부터 확인하세요</p>' : ''; })()
       + (purpose === 'now' && sel && st && main.some(function (r) { return !r.ev.wb; }) && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && (r.up == null || r.up >= SC_UP); }) ? '<p class="sc-cmpl">지금 주전 <b>' + esc(st) + '</b>보다 ' + (main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && r.up != null && r.up >= 0; }) ? '<b>확실히</b> 나은 후보는 아직 없어요 · ≈ 비슷한 후보는 FM에서 직접 비교해 보세요</p>' : '나은 후보가 아직 없어요 · 아래는 백업 · 미래 자원이에요</p>') : '')
-      + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && !scFutLow(r); }) ? '<p class="sc-cmpl">' + (over.length ? '예산 안에선 ' : '이 자리엔 ') + '눈에 띄는 ' + SC_FUT_AGE + '세 이하 유망주가 아직 없어요 · ' + (over.length ? '아래 예산 넘는 후보도 보세요 · ' : '') + '스카우트를 더 보내 보세요</p>' : '')
+      + (purpose === 'future' && sel && main.length && !main.some(function (r) { return !r.ev.wb && !scBlocked(r.pl) && !scFutLow(r); }) ? '<p class="sc-cmpl">' + (over.length ? '예산 안에선 ' : '이 자리엔 ') + '눈에 띄는 ' + scFutAge(sel.group) + '세 이하 유망주가 아직 없어요 · ' + (over.length ? '아래 예산 넘는 후보도 보세요 · ' : '') + '스카우트를 더 보내 보세요</p>' : '')
       + (shown.filter(function (r) { return r.ev.estLo != null; }).length >= 3 ? '<p class="sc-cmpl">🔍 FM이 능력치를 범위로만 보여 주는 선수가 많아요 · 이런 선수의 등급은 범위로 매긴 추정이에요 (예: C+~B+) · 스카우트를 보내면 좁아져요</p>' : '')
       + (main.length ? shown.map(function (r, i) { var p = i ? shown[i - 1] : null, h = '';
           if (r.ev.wb && (!p || !p.ev.wb)) h = '<p class="sc-wbh">🌍 성적으로 찾은 후보 · 능력치를 아직 몰라요 · FM에서 스카우트를 보내고 영입 명단에 넣으면 능력치로 다시 매겨요</p>';
@@ -17666,7 +17674,8 @@
   function scNoneHere(d, M, slots, sel, purpose) {
     var other = slots.filter(function (s) { return s !== sel; }).map(function (s) { return { s: s, n: scRank(d, s, purpose).length }; }).filter(function (x) { return x.n; });
     var lost = M.list.filter(function (x) { return !x.groups.length; });
-    return '<p class="empty">이 자리에 맞는 후보가 아직 없어요. FM에서 이 포지션으로 선수 검색을 하거나 영입 명단에 넣으면 1분 안에 여기 떠요.</p>'
+    var fa = sel ? scFutAge(sel.group) : SC_FUT_AGE;
+    return '<p class="empty">' + (purpose === 'future' && sel ? '후보 없음 · ' + fa + '세 이하 ' + esc(DK_KO[sel.k] || sel.k) + ' 후보가 아직 없어요. FM 선수 검색에서 이 포지션 · 나이 ' + fa + '세 이하로 찾거나 영입 명단에 넣으면 1분 안에 여기 떠요. 🌍 전체 선수 훑기로 찾아도 돼요.' : '이 자리에 맞는 후보가 아직 없어요. FM에서 이 포지션으로 선수 검색을 하거나 영입 명단에 넣으면 1분 안에 여기 떠요.') + '</p>'
       + (other.length ? '<p class="sc-here">후보가 있는 자리: ' + other.map(function (x) { return '<button type="button" class="ghost" data-scslot="' + x.s.k + '">' + esc(DK_KO[x.s.k]) + ' ' + x.n + '명</button>'; }).join(' ') + '</p>' : '')
       + (lost.length ? '<p class="sc-here">포지션을 못 읽은 선수 ' + lost.length + '명: ' + lost.slice(0, 6).map(function (x) { return '<u data-scp="' + esc(x.key) + '">' + esc(x.name) + '</u>' + (x.pos ? ' (' + esc(x.pos) + ')' : ''); }).join(', ') + (lost.length > 6 ? ' 외' : '') + '. 스카우트 보고가 오면 능력치로 자리를 찾아요.</p>' : '');
   }
