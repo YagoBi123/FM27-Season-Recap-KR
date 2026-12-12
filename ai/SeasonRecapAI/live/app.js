@@ -17320,13 +17320,14 @@
   }
   // cmp-v2 (jacob 12-12 "다른팀 선수 둘을 비교하거나" + FM 비교 화면보다 보기 좋게): the comparison lives in mod-cmp.js (lazy); app.js only
   // hands it the one calculator and the formatters it needs (H), so numbers match the rest of the scouting desk.
-  function scCmpH() { return { state: state, esc: esc, num: num, lastName: lastName, cleanName: cleanName, scSlots: scSlots, scEval: scEval, scGrade: scGrade, scFace: scFace, scSub: scSub, scMoneyText: scMoneyText, scWageText: scWageText,
+  function scCmpH() { return { state: state, esc: esc, num: num, moraleLevel: moraleLevel, lastName: lastName, cleanName: cleanName, scSlots: scSlots, scEval: scEval, scGrade: scGrade, scFace: scFace, scSub: scSub, scMoneyText: scMoneyText, scWageText: scWageText,
     SC_GKO: SC_GKO, SC_ROLES: SC_ROLES, scSlotName: scSlotName, scLayout: scLayout, scBudget: scBudget, scAttrKo: scAttrKo, scAttrT: scAttrT, scStore: scStore, stageKo: function (k) { var s = SC_STAGES.filter(function (x) { return x[0] === k; })[0]; return s ? s[2] + ' ' + s[1] : k || ''; } }; }
   function scCmpTab(d, M) { return modPiece('cmp', 'tab', [d, M, scCmpH()]) || '<div class="card"><p class="empty">⚖️ 선수 비교를 여는 중…</p></div>'; }
   // ⚖️ 담기 (cmp-add-v1): from 선수단 · 스카우팅 · 찾기 — the key is the scouting desk's key (scId), a squad name is matched by name
   function cmpAdd(ref) {
-    var d = state.data; if (!d || !ref) return; var M = scModel(d), pl = M.all.filter(function (x) { return x.key === ref; })[0] || M.all.filter(function (x) { return x.name === cleanName(ref); })[0]; if (!pl) return;
-    loadMod('cmp', function () { var n = window.YG.mods.cmp.add(d, scCmpH(), pl.key); toast('⚖️', lastName(pl.name) + ' · 비교에 담았어요 (' + n + '/4)', n >= 2 ? '이적시장 › 스카우팅 › 영입 보드 › 비교에서 바로 볼 수 있어요' : '한 명 더 담으면 비교가 열려요', 'scout@cmp'); try { if (state.view === 'scout') renderScout(d); } catch (e) { } });
+    var d = state.data; if (!d || !ref) return; var M = scModel(d), pl = M.all.filter(function (x) { return x.key === ref; })[0] || M.all.filter(function (x) { return x.name === cleanName(ref); })[0];
+    if (!pl) { toast('⚖️', '이 선수는 아직 비교에 담을 수 없어요', 'FM에서 영입 명단에 넣거나 스카우트 보고를 받으면 담을 수 있어요'); return; }
+    loadMod('cmp', function () { var r = window.YG.mods.cmp.add(d, scCmpH(), pl.key, M), n = r.n; toast('⚖️', lastName(pl.name) + ' · 비교에 담았어요 (' + n + '/4)', (r.out ? '4명까지라 먼저 담은 ' + lastName(r.out) + '는 뺐어요 · ' : '') + (n >= 2 ? '이적시장 › 스카우팅 › 영입 보드 › 선수 비교에서 바로 볼 수 있어요' : '한 명 더 담으면 비교가 열려요'), 'scout@cmp'); try { if (state.view === 'scout') renderScout(d); } catch (e) { } });
   }
   // sc-rooms-v1: 🙈 이름 가리고 비교 (desk10-v1 ㉓) on its own — board players not yet signed, numbers only; '' when fewer than two
   function scBlindHtml(d, M, S) {
@@ -17422,7 +17423,7 @@
     if ((b = e.target.closest('[data-sckt]')) || (b = e.target.closest('[data-sckc]'))) { var isT = b.hasAttribute('data-sckt'), arr = state.scKw[isT ? 'traits' : 'conds'], id = b.getAttribute(isT ? 'data-sckt' : 'data-sckc'), ix = arr.indexOf(id); if (ix >= 0) arr.splice(ix, 1); else arr.push(id); again(); return; }
     if (e.target.closest('[data-sckclear]')) { state.scKw.traits = []; state.scKw.conds = []; again(); return; }
     if ((b = e.target.closest('[data-cmpdel]'))) { var C0 = window.YG.mods.cmp; if (C0) C0.setPicks(d, scCmpH(), (state.scCmp || []).filter(function (k) { return k && k !== '-' && k !== b.getAttribute('data-cmpdel'); })); again(); return; }
-    if ((b = e.target.closest('[data-cmppick]'))) { var C1 = window.YG.mods.cmp; if (C1) C1.add(d, scCmpH(), b.getAttribute('data-cmppick')); again(); setTimeout(function () { var q = document.querySelector('#view-scout [data-cmpq]'); if (q && !q.disabled) q.focus(); }, 0); return; }
+    if ((b = e.target.closest('[data-cmppick]'))) { var C1 = window.YG.mods.cmp; if (C1) C1.add(d, scCmpH(), b.getAttribute('data-cmppick'), scModel(d)); again(); setTimeout(function () { var q = document.querySelector('#view-scout [data-cmpq]'); if (q && !q.disabled) q.focus(); }, 0); return; }
     if (e.target.closest('.cmp-find')) return;
     if ((b = e.target.closest('[data-scpr]'))) { var S = scStore(d), k = b.getAttribute('data-scpr'); if (S.board[k]) { S.board[k].pr = ((S.board[k].pr || 0) + 1) % 4; scSave(d, S); } again(); return; }
     if ((b = e.target.closest('[data-scmv]'))) { scMove(b.getAttribute('data-scmv'), b.getAttribute('data-to')); again(); return; }
@@ -17442,7 +17443,9 @@
   document.addEventListener('keydown', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-cmpq')) return; var box = t.parentNode.querySelector('.cmp-res'), bs = box ? [].slice.call(box.querySelectorAll('button')) : [], at = bs.findIndex(function (x) { return x.classList.contains('on'); });
     if (e.key === 'Escape') { t.value = ''; if (box) { box.hidden = true; box.innerHTML = ''; } return; }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && bs.length) { e.preventDefault(); bs.forEach(function (x) { x.classList.remove('on'); }); bs[(at + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].classList.add('on'); return; }
-    if (e.key === 'Enter' && bs.length) { e.preventDefault(); (bs[at] || bs[0]).click(); } });
+    if (e.key === 'Enter' && bs.length && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); (bs[at] || bs[0]).click(); } });
+  // the search list closes when the box loses focus (a click on a result lands first: mousedown keeps focus)
+  document.addEventListener('focusout', function (e) { var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-cmpq')) return; setTimeout(function () { var f = t.parentNode, box = f && f.querySelector('.cmp-res'); if (box && !f.contains(document.activeElement)) box.hidden = true; }, 150); });
   // ══ v5.12: the academy director's monthly report (one letter per game month, kept so older ones can be read
   // again) and, in the growth note, the styles a prospect resembles. Rules only; hidden values are never read.
   function yrAvg(h) { var ks = Object.keys((h && h.A) || {}); return ks.length ? ks.reduce(function (t, k) { return t + h.A[k]; }, 0) / ks.length : null; }

@@ -97,6 +97,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await pg.reload(); for (let i = 0; i < 30; i++) { await sleep(300); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false)) break; }
   await pg.evaluate(() => { YG.state.scCmp = null; }); await cmp();
   ok('C9 picks survive a restart (careerKey cmp)', (await pg.evaluate(() => [...document.querySelectorAll('.cmp-pick')].map(x => x.textContent).join('|'))).includes('Morgan'));
+  const own = await pg.evaluate(() => document.querySelector('#view-scout .cmp-more').textContent);
+  ok('C12 our own man is not told "싸게 데려올 기회" · gets 재계약 hint instead', !/싸게 데려올/.test(own) && /재계약/.test(own), own.slice(0, 160));
+  // Fable 12-12: a ⚖️ press right after a restart (tab never drawn) keeps the saved picks
+  await pg.reload(); for (let i = 0; i < 30; i++) { await sleep(300); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club && YG.mods && YG.mods.cmp)).catch(() => false)) break; if (i === 5) await pg.addScriptTag({ url: '/mod-cmp.js' }).catch(() => {}); }
+  const keep = await pg.evaluate(() => { YG.state.scCmp = null; const M = YG.scModel(YG.state.data), k = M.all.find(p => p.name === 'Keeper Two').key; const r = YG.mods.cmp.add(YG.state.data, { state: YG.state }, k, M); return r.n; });
+  ok('C13 ⚖️ after a restart adds to the saved picks (2 → 3), not over them', keep === 3, String(keep));
+  await pg.evaluate(() => { const M = YG.scModel(YG.state.data); YG.mods.cmp.setPicks(YG.state.data, { state: YG.state }, [M.all.find(p => p.name === 'Pricey Star').key, M.all.find(p => p.name === 'Kieran Morgan').key]); }); await cmp();
   // widths
   for (const W of [1000, 1280, 1600, 1920]) {
     await pg.setViewportSize({ width: W, height: 1000 }); await sleep(300); await pg.evaluate(() => YG.renderScout()); await sleep(300);

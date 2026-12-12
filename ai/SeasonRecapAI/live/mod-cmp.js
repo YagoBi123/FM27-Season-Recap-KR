@@ -21,21 +21,21 @@
     + '.cmp-hero{display:grid;gap:10px;align-items:stretch}.cmp-hero.n2{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}'
     + '.cmp-vs{display:grid;place-items:center}.cmp-vs b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);color:var(--muted);font-size:14px}'
     + '.cmp-pc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:center;align-content:start;border-top:3px solid var(--c);margin:0;padding:12px 14px}'
-    + '.cmp-pc .face{width:64px;height:64px;border-radius:50%;border:2px solid var(--c)}.cmp-pc .nm{font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--c)}'
-    + '.cmp-pc .nm span{color:var(--text)}.cmp-tag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--muted)}.cmp-tag.us{color:var(--c)}'
-    + '.cmp-pc .sub{color:var(--muted);font-size:12.5px;margin-top:2px}.cmp-facts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.8fr);gap:6px;margin-top:2px}'
+    + '.cmp-pc .face{width:64px;height:64px;border-radius:50%;border:2px solid var(--c)}.cmp-pc .cmp-nm{font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--c)}'
+    + '.cmp-pc .cmp-nm span{color:var(--text)}.cmp-tag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--muted)}.cmp-tag.us{color:var(--c)}'
+    + '.cmp-pc .cmp-sub{color:var(--muted);font-size:12.5px;margin-top:2px}.cmp-facts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.8fr);gap:6px;margin-top:2px}'
     + '.cmp-facts div{background:var(--soft);border-radius:8px;padding:5px 8px;min-width:0}.cmp-facts small{display:block;font-size:11.5px;color:var(--muted)}.cmp-facts b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}'
     + '.cmp-say{margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--uic3_16_2,#6b5520);background:rgba(245,184,46,.08);font-size:14px;line-height:1.55}'
     + '.cmp-g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1fr);gap:10px;align-items:stretch}.cmp-g3>.card,.cmp-g2>.card,.cmp-g2>div>.card{margin:0}'
     + '.cmp-g2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-top:10px;align-items:start}.cmp-g2>div{display:grid;gap:10px}'
     + '.cmp-card h3{margin:0 0 8px;font-size:14.5px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.cmp-card h3 small{font-size:12px;color:var(--muted);font-weight:500}'
     + '.cmp-lg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.cmp-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}'
-    + '.cmp-radar{width:100%;height:auto;max-height:250px;display:block}.cmp-radar text{font-size:11px;fill:var(--muted)}.cmp-radar .g{fill:none;stroke:var(--line)}'
+    + '.cmp-radar{width:100%;height:auto;max-height:300px;display:block}.cmp-radar text{font-size:12.5px;fill:var(--muted)}.cmp-radar .g{fill:none;stroke:var(--line)}'
     + '.cmp-pitch{position:relative;height:160px;border-radius:8px;background:var(--pitch,#183121);border:1px solid rgba(255,255,255,.08);margin:0 0 8px;overflow:hidden}'
     + '.cmp-pitch:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(255,255,255,.1)}'
     + '.cmp-sp{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:11px;line-height:1.15;color:#c9d6cd;white-space:nowrap}'
     + '.cmp-sp i{display:block;width:14px;height:14px;margin:0 auto 1px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25)}'
-    + '.cmp-sp.on i{width:18px;height:18px;background:transparent;border:3px solid var(--c)}.cmp-sp.on b{color:#fff;font-size:11.5px}'
+    + '.cmp-sp.on i{width:18px;height:18px;background:transparent;border:3px solid var(--c)}.cmp-sp.on{z-index:2}.cmp-sp.on span{display:inline-block;background:rgba(10,16,12,.85);border-radius:5px;padding:0 4px}.cmp-sp.on b{color:#fff;font-size:11.5px}'
     + '.cmp-fit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line)}.cmp-fit:first-of-type{border-top:0}'
     + '.cmp-fit b{color:var(--c)}.cmp-fit em{font-style:normal;font-weight:800}.cmp-fit small{grid-column:1/-1;color:var(--muted);font-size:12px}'
     + '.cmp-mrow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}.cmp-mrow>span{color:var(--muted);font-size:12.5px}'
@@ -48,7 +48,7 @@
     + '.cmp-bf .v{font-weight:800;text-align:center;font-variant-numeric:tabular-nums;border-radius:5px}.cmp-bf .v.w{background:rgba(63,191,127,.18);color:var(--uic5_14_1,#3fbf7f)}.cmp-bf .k{text-align:center;font-size:12.5px}'
     + '.cmp-tb{width:100%;border-collapse:collapse;font-size:12.5px}.cmp-tb th,.cmp-tb td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.cmp-tb th:first-child,.cmp-tb td:first-child{text-align:left;color:var(--muted);font-weight:500}'
     + '.cmp-tb td.w{font-weight:800;color:var(--uic5_14_1,#3fbf7f)}.cmp-tb td.na{color:var(--muted)}'
-    + '.cmp-avg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.cmp-avg div{background:var(--soft);border-radius:8px;padding:5px 8px;font-size:12px;color:var(--muted)}.cmp-avg b{font-size:13.5px}'
+    + '.cmp-avg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:8px}.cmp-avg div{background:var(--soft);border-radius:8px;padding:5px 8px;font-size:12px;color:var(--muted)}.cmp-avg b{font-size:13.5px}.cmp-avg .cmp-avgh{background:none;padding-left:0;font-weight:700}'
     + '.cmp-card details{margin-top:6px}.cmp-card details>summary{cursor:pointer;font-size:12.5px;color:var(--muted);padding:6px 10px;border:1px dashed var(--line);border-radius:8px;list-style:none}'
     + '.cmp-full{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:8px}.cmp-full h5{grid-column:1/-1;margin:6px 0 0;font-size:12px;color:var(--muted)}'
     + '.cmp-fr{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),30px);gap:4px;font-size:12.5px;align-items:center}.cmp-fr b{text-align:center;font-variant-numeric:tabular-nums}.cmp-fr b.w{color:var(--uic5_14_1,#3fbf7f)}'
@@ -72,14 +72,20 @@
   function srcTxt(pl) { if (pl.mine) return '우리 팀'; var s = pl.src || {}; return s.list ? '영입 명단' : s.focus ? '스카우트 집중' : s.scouted ? '스카우트 보고' : s.search ? 'FM 검색' : s.world ? '🌍 전체 선수' : s.mem ? '지난 기록' : '다른 팀'; }
 
   function store(d) { try { return Y.careerKey(d, 'cmp'); } catch (e) { return 'yagobi.cmp'; } }
+  // saved picks come back before anything reads or writes them (a ⚖️ press before the tab was ever drawn must not wipe them)
+  function load(d, H) { var st = H.state; if (!st.scCmp) { try { var s = JSON.parse(localStorage.getItem(store(d)) || 'null'); if (s && s.length) st.scCmp = s; } catch (e) { } } }
   function picksOf(d, M, H) {
-    var st = H.state; if (!st.scCmp) { try { var s = JSON.parse(localStorage.getItem(store(d)) || 'null'); if (s && s.length) st.scCmp = s; } catch (e) { } }
+    load(d, H); var st = H.state;
     var keys = (st.scCmp || []).filter(function (k) { return k && k !== '-'; }), by = {}; M.all.forEach(function (x) { by[x.key] = x; });
     return keys.map(function (k) { return by[k]; }).filter(Boolean).slice(0, 4);
   }
   function setPicks(d, H, keys) { H.state.scCmp = keys.length ? keys.slice(0, 4) : ['-']; try { localStorage.setItem(store(d), JSON.stringify(keys.slice(0, 4))); } catch (e) { } }
   // ⚖️ 담기 from anywhere (app.js data-cmpadd): adds the man, returns how many are picked now
-  function add(d, H, key) { var keys = (H.state.scCmp || []).filter(function (k) { return k && k !== '-' && k !== key; }); keys.push(key); if (keys.length > 4) keys = keys.slice(keys.length - 4); setPicks(d, H, keys); return keys.length; }
+  // only keys still in the pool count (a man who left it is dropped quietly); a 5th pick drops the oldest and says who
+  function add(d, H, key, M) { load(d, H); var ok = {}; if (M) M.all.forEach(function (x) { ok[x.key] = x; });
+    var keys = (H.state.scCmp || []).filter(function (k) { return k && k !== '-' && k !== key && (!M || ok[k]); }), out = null; keys.push(key);
+    if (keys.length > 4) { out = keys[0]; keys = keys.slice(keys.length - 4); } setPicks(d, H, keys);
+    return { n: keys.length, out: out && ok[out] ? ok[out].name : null }; }
 
   // 우리 전술의 어느 자리에서 볼지: 그 선수가 뛸 수 있는 자리 중 가장 약한 자리 (same as scOpen)
   function slotOf(H, slots, pl) { var s = slots.filter(function (x) { return pl.groups.indexOf(x.group) >= 0; }).sort(function (a, b) { return a.score - b.score; }); return s[0] || null; }
@@ -109,12 +115,12 @@
       var sub = [r.club || (p.mine ? d.club : null), r.nation, p.age ? p.age + '세' : null, r.height || null, r.foot || null].filter(Boolean).map(esc).join(' · ');
       var pos = [p.pos || r.pos || '', H.SC_GKO[o.grp] ? H.SC_GKO[o.grp] + ' 기준' : ''].filter(Boolean).map(esc).join(' · ');
       var ct = r.contract ? String(r.contract).slice(0, 7).replace('-', '.') : '–';
-      return '<div class="card cmp-pc"' + cs(j) + '>' + H.scFace(p, 'face') + '<div style="min-width:0"><div class="nm">' + esc(p.name) + ' <span class="cmp-tag' + (p.mine ? ' us' : '') + '">' + esc(srcTxt(p)) + '</span></div><div class="sub">' + sub + '</div><div class="sub">' + pos + '</div></div>'
-        + '<div class="cmp-facts">' + fact('몸값', p.mine && !r.valueMin ? '–' : H.scMoneyText(p)) + fact('주급', H.scWageText(p) || '–') + fact('계약', ct) + fact('등급', o.ev.total != null ? (H.scGrade(o.ev.total) || '–') + (p.attrs ? '' : ' (성적만)') : '–') + '</div></div>'; });
+      return '<div class="card cmp-pc"' + cs(j) + '>' + H.scFace(p, 'face') + '<div style="min-width:0"><div class="cmp-nm">' + esc(p.name) + ' <span class="cmp-tag' + (p.mine ? ' us' : '') + '">' + esc(srcTxt(p)) + '</span></div><div class="cmp-sub">' + sub + '</div><div class="cmp-sub">' + pos + '</div></div>'
+        + '<div class="cmp-facts">' + fact('몸값', p.mine && !r.valueMin ? '–' : H.scMoneyText(p)) + fact('주급', String(H.scWageText(p) || '–').replace(/\s*p\/w$/, '')) + fact('계약', ct) + fact('등급', o.ev.total != null ? (H.scGrade(o.ev.total) || '–') + (p.attrs ? '' : ' (성적만)') : '–') + '</div></div>'; });
     var heroHtml = '<div class="cmp-hero' + (n === 2 ? ' n2' : '') + '" style="' + (n > 2 ? 'grid-template-columns:repeat(' + n + ',minmax(0,1fr))' : '') + '">' + (n === 2 ? hero[0] + '<div class="cmp-vs"><b>VS</b></div>' + hero[1] : hero.join('')) + '</div>';
     // ── 비서 한 줄
     var nm = function (o) { return '<b style="color:' + COLS[info.indexOf(o)] + '">' + esc(H.lastName(o.p.name)) + '</b>'; };
-    var now = info.slice().sort(function (a, b) { return b.ev.total - a.ev.total; })[0], fut = info.slice().sort(function (a, b) { return b.evF.total - a.evF.total; })[0];
+    var now = info.slice().sort(function (a, b) { return (b.ev.total || 0) - (a.ev.total || 0); })[0], fut = info.slice().sort(function (a, b) { return (b.evF.total || 0) - (a.evF.total || 0); })[0];
     var why = function (o) { if (!o.p.attrs) return o.p.rating ? '이번 시즌 평점 ' + H.num(o.p.rating, 2) : ''; var others = picks.filter(function (q) { return q !== o.p && q.attrs; }); if (!others.length) return '';
       var gaps = Object.keys(o.p.attrs).filter(function (k) { return cats.some(function (c) { return c[0] !== '세트피스' && c[1].indexOf(k) >= 0; }); }).map(function (k) { var best = Math.max.apply(null, others.map(function (q) { return q.attrs[k] || 0; })); return { k: k, v: o.p.attrs[k], g: o.p.attrs[k] - best }; }).filter(function (x) { return x.g >= 3; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 2);
       return gaps.map(function (x) { return H.scAttrKo(x.k) + ' ' + x.v; }).join(' · '); };
@@ -122,6 +128,7 @@
     var vals = info.filter(function (o) { return !o.p.mine && o.p.value > 0; }), mv = info.filter(function (o) { return o.p.value > 0; });
     if (mv.length >= 2) { var hi = mv.slice().sort(function (a, b) { return b.p.value - a.p.value; }), x = hi[0].p.value / hi[hi.length - 1].p.value; if (x >= 1.8) say += ' 몸값은 ' + nm(hi[0]) + '가 ' + nm(hi[hi.length - 1]) + '의 <b>약 ' + (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + '배</b>예요.'; }
     var blind = info.filter(function (o) { return !o.p.attrs; }); if (blind.length) say += ' ' + blind.map(nm).join(' · ') + '는 능력치를 아직 못 봐서 성적으로만 견줬어요.';
+    if (GK && picks.some(function (p) { return p.groups[0] !== 'GK'; })) say += ' 골키퍼와 필드 선수는 능력치가 달라서 겹치는 것만 견줘요.';
     var zero = info.filter(function (o) { return !(o.p.minutes > 0); }); if (zero.length && zero.length < n) say += ' ' + zero.map(nm).join(' · ') + '는 이번 시즌 1군 기록이 없어요.';
     // ── 능력치 모양
     var anyA = picks.some(function (p) { return p.attrs; });
@@ -131,7 +138,7 @@
     var lay = []; try { lay = H.scLayout(slots); } catch (e) { lay = []; }
     lay.forEach(function (o) { o.hits = []; }); info.forEach(function (q, j) { if (!q.s) return; var c = lay.filter(function (z) { return z.s.k === q.s.k; }), o = c.filter(function (z) { return !z.hits.length; })[0] || c[0]; if (o) o.hits.push(j); });
     var spots = lay.map(function (o) { var st = o.s.st[o.i], h = o.hits;
-      return '<div class="cmp-sp' + (h.length ? ' on' : '') + '" style="left:' + o.x + '%;top:' + Math.max(12, Math.min(90, o.y)) + '%' + (h.length ? ';--c:' + COLS[h[0]] : '') + '"><i' + (h.length > 1 ? ' style="box-shadow:0 0 0 3px ' + COLS[h[1]] + '"' : '') + '></i>' + (h.length ? h.map(function (j) { return '<b style="color:' + COLS[j] + '">' + esc(H.lastName(info[j].p.name)) + '</b>'; }).join(' · ') : esc(st ? H.lastName(st.name) : o.s.k)) + '</div>'; }).join('');
+      return '<div class="cmp-sp' + (h.length ? ' on' : '') + '" style="left:' + o.x + '%;top:' + Math.max(12, Math.min(90, o.y)) + '%' + (h.length ? ';--c:' + COLS[h[0]] : '') + '"><i' + (h.length > 1 ? ' style="box-shadow:0 0 0 3px ' + COLS[h[1]] + '"' : '') + '></i>' + (h.length ? h.map(function (j) { return '<b style="color:' + COLS[j] + '">' + esc(H.lastName(info[j].p.name)) + '</b>'; }).join(' · ').replace(/^/, '<span>') + '</span>' : esc(st ? H.lastName(st.name) : o.s.k)) + '</div>'; }).join('');
     var fits = info.map(function (o, j) { var p = o.p, s = o.s, st = s && s.st[0], me = st && cleanN(st.name) === cleanN(p.name), stP = st && !me ? M.mine.filter(function (x) { return x.name === cleanN(st.name); })[0] : null, stE = stP ? H.scEval(d, M, stP, o.grp, null, 'now') : null;
       var g = o.ev.fit != null ? H.scGrade(o.ev.fit) : null, role = o.ev.role && H.SC_ROLES[o.ev.role] ? H.SC_ROLES[o.ev.role][0] : null, dv = stE && o.ev.total != null ? Math.round(o.ev.total - stE.total) : null;
       return '<div class="cmp-fit"' + cs(j) + '><span><b>' + esc(H.lastName(p.name)) + '</b> · ' + (s ? esc(H.scSlotName(d, s.k)) : '맞는 자리 없음') + (role ? ' · ' + esc(role) : '') + '</span><em>' + (g ? '전술 맞춤 ' + g : p.attrs ? '–' : '능력치 모름') + '</em>'
@@ -141,10 +148,10 @@
     var mrow = function (label, arr, fmt) { var mx = Math.max.apply(null, arr.map(function (v) { return v || 0; })); if (!(mx > 0)) return ''; return '<div class="cmp-mrow"><span>' + label + '</span><div class="cmp-mb">' + arr.map(function (v, j) { return '<div' + cs(j) + '><div class="cmp-bar"><i style="width:' + (v ? Math.max(3, Math.round(v * 100 / mx)) : 0) + '%"></i></div><b style="color:' + COLS[j] + '">' + (v == null ? '–' : fmt(v, j)) + '</b></div>'; }).join('') + '</div></div>'; };
     var bud = H.scBudget(d), buy = info.filter(function (o) { return !o.p.mine && o.p.value > 0 && bud != null; });
     var monC = '<div class="card cmp-card cmp-money"><h3>💷 돈과 시간</h3><div class="cmp-mg">'
-      + mrow('몸값', info.map(function (o) { return o.p.value || null; }), function (v, j) { return H.scMoneyText(info[j].p); })
-      + mrow('주급', info.map(function (o) { return o.p.wage || null; }), function (v, j) { return H.scWageText(info[j].p); })
+      + mrow('몸값', info.map(function (o) { return o.p.value || null; }), function (v, j) { return esc(H.scMoneyText(info[j].p)); })
+      + mrow('주급', info.map(function (o) { var t = H.scWageText(o.p); return t && t !== '–' ? o.p.wage || null : null; }), function (v, j) { return esc(H.scWageText(info[j].p)); })
       + mrow('계약 남음', info.map(function (o) { return o.p.months != null ? Math.max(0, o.p.months) : null; }), function (v) { return v >= 12 ? Math.floor(v / 12) + '년 ' + (v % 12 ? v % 12 + '개월' : '') : v + '개월'; })
-      + mrow('3년 뒤 나이', info.map(function (o) { return o.p.age ? o.p.age + 3 : null; }), function (v, j) { var a = v; return a + '세 · ' + (a <= 24 ? '크는 중' : a <= 29 ? '한창' : a <= 32 ? '꺾이기 시작' : '내리막'); })
+      + (info.some(function (o) { return o.p.age; }) ? '<div class="cmp-mrow"><span>3년 뒤 나이</span><div class="cmp-mb">' + info.map(function (o, j) { var a = o.p.age ? o.p.age + 3 : null; return '<div' + cs(j) + '><b style="color:' + COLS[j] + '">' + (a ? a + '세 · ' + (a <= 24 ? '크는 중' : a <= 29 ? '한창' : a <= 32 ? '꺾이기 시작' : '내리막') : '–') + '</b></div>'; }).join('') + '</div></div>' : '')
       + '</div>' + (buy.length ? '<p class="cmp-note">이적 예산 기준: ' + buy.map(function (o) { return nm(o) + (o.p.value <= bud ? ' 살 수 있어요' : ' 예산 넘어요'); }).join(' · ') + ' (FM 몸값 가운데 값)</p>' : '')
       + '</div>';
     // ── 능력치 차이 큰 것부터
@@ -164,7 +171,7 @@
         + '<div class="cmp-cnt" style="--n:' + (withA.length + 1) + '">' + withA.map(function (o, j) { return '<div><b style="color:' + cj(o) + '">' + cnt[j] + '개</b>' + esc(H.lastName(o.p.name)) + '가 가장 높음</div>'; }).join('') + '<div><b>' + same + '개</b>같음</div></div>'
         + (top.length ? rows : '<p class="cmp-note">능력치 차이가 거의 없어요 (모두 1 이하).</p>')
         + '<details><summary>▸ 전체 ' + keys.length + '개 보기 (FM처럼 ' + cats.length + '묶음)' + (withA.some(function (o) { return o.p.attrR; }) ? ' · 범위로 보이는 값은 스카우트 추정' : '') + '</summary>' + full + '</details>'
-        + '<div class="cmp-avg">' + avgs + '</div></div>';
+        + '<div class="cmp-avg"><div class="cmp-avgh">묶음 평균</div>' + avgs + '</div></div>';
     } else attrC = '<div class="card cmp-card"><h3>📊 능력치</h3><p class="cmp-note">능력치를 본 선수가 ' + (withA.length ? '한 명뿐' : '없') + '이에요. 다른 팀 선수는 FM과 똑같이 스카우트를 보낸 뒤에 보여요.</p></div>';
     // ── 이번 시즌 기록 (somebody must have the number)
     var ST = [['경기 (선발)', function (p) { return p.raw.apps != null ? p.raw.apps : null; }, function (v, p) { return v + (p.raw.starts != null ? ' (' + p.raw.starts + ')' : ''); }], ['출전 시간', function (p) { return p.minutes || null; }, function (v) { return H.num(v) + '분'; }],
@@ -182,13 +189,14 @@
     var more = info.map(function (o, j) { var p = o.p, r = p.raw || {}, li = [];
       if (p.lg || r.division) li.push('<li>리그: ' + esc(p.lg || r.division) + (p.lvl != null ? ' · 우리 리그 대비 수준 ' + Math.round(p.lvl * 100) + '%' : '') + '</li>');
       if (r.cond != null || r.sharp != null) li.push('<li>컨디션 ' + (r.cond != null ? r.cond + '%' : '–') + ' · 경기 감각 ' + (r.sharp != null ? r.sharp + '%' : '–') + '</li>');
-      if (r.morale) li.push('<li>사기: ' + esc(r.morale) + '</li>');
+      if (p.mine && p.months != null && p.months <= 12) li.push('<li class="m">계약 ' + Math.max(0, p.months) + '개월 남음 · 재계약을 챙기세요</li>');
+      if (r.morale) { var ml = H.moraleLevel ? H.moraleLevel(r.morale) : null; li.push('<li>사기: ' + esc(ml != null ? ['아주 나쁨', '나쁨', '보통', '좋음', '좋음', '아주 좋음'][ml] : r.morale) + '</li>'); }
       if (o.ev.trend != null && Math.abs(o.ev.trend) >= 0.2) li.push('<li>' + (o.ev.trend > 0 ? '최근 능력치 ▲ 오르는 중' : '최근 능력치 ▼ 내려가는 중') + '</li>');
       if (r.poss) li.push('<li>포지션: ' + esc(r.poss) + (r.poss2 ? ' · 가능: ' + esc(r.poss2) : '') + '</li>');
       if (r.homeGrown) li.push('<li>홈그로운: ' + esc(r.homeGrown) + '</li>');
       if (r.scoutBest) li.push('<li>스카우트 장점: ' + esc(r.scoutBest) + '</li>');
       if (r.scoutWorst) li.push('<li class="m">스카우트 단점: ' + esc(r.scoutWorst) + '</li>');
-      (o.ev.flags || []).slice(0, 3).forEach(function (f) { li.push('<li' + (/old|misfit|contract|blind/.test(f[0]) ? ' class="m"' : '') + '>' + esc(f[1]) + (f[2] ? ' · ' + esc(f[2]) : '') + '</li>'); });
+      (o.ev.flags || []).filter(function (f) { return !(p.mine && /contract/.test(f[0])); }).slice(0, 3).forEach(function (f) { li.push('<li' + (/old|misfit|contract|blind/.test(f[0]) ? ' class="m"' : '') + '>' + esc(f[1]) + (f[2] ? ' · ' + esc(f[2]) : '') + '</li>'); });
       if (r.injured || r.inj) li.push('<li class="m">부상 중' + (typeof r.inj === 'string' ? ' · ' + esc(r.inj) : '') + '</li>');
       if (r.loanedIn) li.push('<li>임대로 온 선수' + (r.loanFrom ? ' (' + esc(r.loanFrom) + ')' : '') + '</li>');
       if (p.moved) li.push('<li class="m">최근 ' + esc(p.moved.from) + '에서 이적</li>');
@@ -201,7 +209,7 @@
 
   // search results (drawn without redrawing the room, so typing keeps focus)
   function search(d, M, H, q) {
-    q = String(q || '').trim().toLowerCase(); if (q.length < 2) return '';
+    q = String(q || '').trim().toLowerCase(); if (q.length < 2) return ''; load(d, H);
     var have = {}; (H.state.scCmp || []).forEach(function (k) { have[k] = 1; });
     var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }, qq = norm(q);
     var hits = M.all.filter(function (x) { return !have[x.key] && norm(x.name).indexOf(qq) >= 0; }).sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.attrs ? 1 : 0) - (a.attrs ? 1 : 0) || (norm(a.name).indexOf(qq) - norm(b.name).indexOf(qq)); }).slice(0, 8);
