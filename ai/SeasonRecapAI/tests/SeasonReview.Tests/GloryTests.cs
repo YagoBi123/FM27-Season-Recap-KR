@@ -64,6 +64,16 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void EngravedYearsStackOldestFirstAndFold()
+        {
+            Assert.Equal(new[] { "2025/26", "2026/27" }, ReportBuilder.EngravedYears(new[] { "2026/27", "2025/26", "2026/27" }));
+            var many = ReportBuilder.EngravedYears(Enumerable.Range(0, 8).Select(i => $"20{20 + i}/{21 + i}"), 6);
+            Assert.Equal(6, many.Count);
+            Assert.Equal("+3", many[0]);
+            Assert.Equal("2027/28", many[^1]);
+        }
+
+        [Fact]
         public void StampsKeepTheStrongestThree()
         {
             var s = ReportBuilder.StampsFor(titles: 4, leagueTitle: true, complete: true, played: 46, lost: 0, points: 102,
@@ -109,6 +119,26 @@ namespace SeasonReview.Tests
             Assert.DoesNotContain(strings.Get("keyword.champion"), tags);
             var teasers = doc.Sections.SelectMany(sec => sec.Blocks).OfType<CoverTeasers>().FirstOrDefault(t => t.Room != null);
             if (teasers != null) Assert.Equal(data.Season, teasers.RoomSeason);   // ④ this season's trophies marked NEW
+        }
+
+        [Fact]
+        public void CareerShowsEngravedPlates()
+        {
+            var strings = TestData.Load("ko");
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            data.SeasonComplete = true;
+            data.ConfirmedTitles.Add(data.Division);
+            data.CareerJournal.Add(new JournalEntry { Season = "2024/25", Club = data.Club, Titles = new List<string> { data.Division } });
+            data.CareerJournal.Add(new JournalEntry { Season = "2025/26", Club = data.Club, Titles = new List<string> { "Kupa" } });
+            var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
+            var blocks = doc.Sections.SelectMany(sec => sec.Blocks).ToList();
+            int at = blocks.FindIndex(b => b is Subheading h && h.Key == "engrave.title");
+            Assert.True(at >= 0);
+            var facts = Assert.IsType<Facts>(blocks[at + 1]);
+            var league = facts.Items.First();
+            Assert.Equal(data.Division, league.Label);
+            Assert.Contains(data.Season, league.Value);
+            Assert.Contains(strings.Format("engrave.count", ("count", "2")), league.Value);   // repeat win → years stack
         }
     }
 }

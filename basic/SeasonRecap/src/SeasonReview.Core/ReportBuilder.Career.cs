@@ -79,6 +79,7 @@ namespace SeasonReview
             if (_d.Total != null) AddCareerTotals(section);
             AddCareerTimeline(section);
             AddTrophyRoom(section);
+            Safe(() => AddEngravings(section));   // trophy-engrave-v1
             Safe(() => AddCareerRoad(section));
             Safe(() => AddManagerType(section));
             Safe(() => AddConquest(section));

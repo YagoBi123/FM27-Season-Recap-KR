@@ -781,6 +781,8 @@ namespace SeasonReview
             /// <summary>v5.16: players who left the club (this season and the seasons before) and where they are now.</summary>
             public List<Gone> gone;
             public int? trophyTotal;
+            /// <summary>trophy-engrave-v1: the manager's name, engraved on a trophy plate only when the user turns that on.</summary>
+            public string manager;
             /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
             public bool archive;
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
@@ -1737,6 +1739,7 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            Try(() => { var mn = d.Details?.Manager?.Name; if (!string.IsNullOrWhiteSpace(mn)) snap.manager = mn; });   // trophy-engrave-v1
             Try(() => { if (d.Career != null) { var bn = CareerLinks.BaseName(d.Career); snap.careerGen = d.Career.Length > bn.Length ? d.Career.Substring(bn.Length) : ""; } });   // cr-gen-wait-v1
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });

@@ -4693,6 +4693,8 @@ body.zoom-narrow .lab-quad { grid-template-columns: minmax(0, 1fr); }
 .cab-plate.chal { background: rgba(0,0,0,.45) !important; border: 1px dashed rgba(var(--uic3_17_2r, 250, 204, 21), .6); } .cab-plate.chal em { color: var(--uic3_17_2, #facc15) !important; font-weight: 800; }
 @media (max-width: 1300px) { .cab-slots { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } }
 .tr-det { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 10px; position: relative; padding-right: 40px !important; }
+.tr-eng { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 10px; }   /* trophy-engrave-v1 */
+.tr-eng .rc-eng span { font-size: 13.5px; color: #3a2606; } .tr-eng .rc-eng u { color: #3a2606; } .tr-engm { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); cursor: pointer; }
 .tr-det b { display: block; font-size: 15px; } .tr-det span { font-size: 12.5px; color: var(--muted); } .tr-x { position: absolute; right: 10px; top: 10px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; }
 .tr-fin { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--acc); background: rgba(var(--acc-rgb), .12); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; } .tr-fin.none { border: 0; background: none; font-style: normal; color: var(--muted); font-weight: 500; }
 .mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }

@@ -172,6 +172,53 @@ namespace SeasonReview
             section.Add(facts);
         }
 
+        // ── trophy-engrave-v1 (jacob 12-12 "우승하면 각인하자나", picked A 명판 + C 연도 쌓기) ──────────────
+        // Under the trophy room: each trophy's engraved plate — every season it was won (repeat wins stack up as years) and,
+        // for this season's wins, the full engraving (season · club · the record). No manager name here: that line is
+        // opt-in and lives in 야고비's own setting. Only data the report already has.
+
+        internal static List<string> EngravedYears(IEnumerable<string> seasons, int max = 6)
+        {
+            var list = seasons.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList();
+            if (list.Count <= max) return list;
+            var tail = list.Skip(list.Count - (max - 1)).ToList();
+            tail.Insert(0, "+" + (list.Count - (max - 1)));
+            return tail;
+        }
+
+        private void AddEngravings(ReportSection section)
+        {
+            var view = section.Blocks.OfType<TrophyRoom>().LastOrDefault()?.Rooms.FirstOrDefault();
+            if (view == null || view.Total == 0) return;
+            var facts = new Facts();
+            var shelves = view.Shelves.OrderByDescending(s => s.Wins.Any(w => w.Season == _d.Season)).ThenByDescending(s => s.Wins.Count).Take(8);
+            foreach (var shelf in shelves)
+            {
+                var years = EngravedYears(shelf.Wins.Select(w => w.Season));
+                string value = (shelf.Wins.Count >= 2 ? _s.Format("engrave.count", ("count", N(shelf.Wins.Count))) + " · " : "") + string.Join(" · ", years);
+                var now = shelf.Wins.FirstOrDefault(w => w.Season == _d.Season && _d.Season != null);
+                if (now != null)
+                {
+                    var parts = new List<string> { now.Season, now.Club ?? _d.Club ?? "" };
+                    string rec = null;
+                    if (string.Equals(shelf.Competition, _d.Division, StringComparison.OrdinalIgnoreCase) && _d.Total is { Played: >= 10 } t)
+                        rec = _s.Format("engrave.league", ("points", N(_d.PointsFromTable ?? t.Points)), ("won", N(t.Won)), ("drawn", N(t.Drawn)), ("lost", N(t.Lost)));
+                    else
+                    {
+                        var m = _d.Cups.FirstOrDefault(c => string.Equals(c.Competition, shelf.Competition, StringComparison.OrdinalIgnoreCase))?.LastMatch;
+                        if (m != null && (m.Outcome == 'W' || m.PenaltyWin || (m.SecondLeg && m.AggregateFor > m.AggregateAgainst)) && !string.IsNullOrWhiteSpace(m.Opponent))
+                            rec = _s.Format("engrave.cup", ("opponent", m.Opponent), ("score", $"{m.GoalsFor}-{m.GoalsAgainst}" + (m.PenaltyWin ? " " + _s.Get("glory.pens") : "")));
+                    }
+                    if (rec != null) parts.Add(rec);
+                    value = string.Join(" · ", parts.Where(x => !string.IsNullOrWhiteSpace(x))) + (shelf.Wins.Count >= 2 ? " — " + value : "");
+                }
+                facts.Items.Add((shelf.Competition, value));
+            }
+            if (facts.Items.Count == 0) return;
+            section.Add(new Subheading { Text = _s.Get("engrave.title"), Key = "engrave.title" });
+            section.Add(facts);
+        }
+
         private string Decimal2(double value) =>
             value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace(".", _s.Get("format.decimal"));
     }

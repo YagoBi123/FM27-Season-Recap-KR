@@ -2,9 +2,10 @@
 // usage: node glory_test.js <live dir>
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(process.argv[2] || '.', 'app.js'), 'utf8');
-const i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
+const i0 = src.indexOf('  // trophy-engrave-v1 (jacob'), i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
 if (i < 0 || j < 0) { console.log('FAIL rcGlory not found'); process.exit(1); }
-const ctx = {}; vm.createContext(ctx); vm.runInContext(src.slice(i, j + 4) + ';this.rcGlory=rcGlory;', ctx);
+const store = {}; const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, esc: x => String(x) };
+vm.createContext(ctx); vm.runInContext(src.slice(i0 < 0 ? i : i0, j + 4) + ';this.rcGlory=rcGlory;this.rcEngrave=typeof rcEngrave!=="undefined"?rcEngrave:null;this.engPlinth=typeof engPlinth!=="undefined"?engPlinth:null;', ctx);
 const G = ctx.rcGlory; const rows = []; const ok = (id, c, m) => rows.push([id, !!c, m]);
 const table = (pts, others, played) => [{ team: 'Bradford', mine: true, points: pts, played: played }].concat(others.map((p, k) => ({ team: 'T' + k, points: p, played: played })));
 const games = (seq) => seq.split('').map((r, k) => ({ res: r, lg: true, date: '2027-0' + (1 + (k % 9)) + '-01', opp: 'O' + k, gf: 1, ga: 0 }));
@@ -46,5 +47,17 @@ ok('E1', !g.shelf && !g.recs && !g.stamps.length, 'empty career → nothing extr
 d = { season: '2026/27', division: 'L', seasonComplete: true, status: { position: 1, played: 24 }, table: table(61, [50, 40], 24), trophies: [] };
 g = G(d, games('WWWWW'));
 ok('E2', !g.moments['L'], 'partial game list → no deciding game');
+// trophy-engrave-v1: plate + plinth
+const E1 = ctx.rcEngrave({ season: '2026/27', club: 'Bradford', manager: 'YagoBi', trophies: [{ name: 'League One', seasons: ['2024/25'] }],
+  seasonLines: [{ season: '2026/27', division: 'League One', played: 46, points: 109, won: 32, drawn: 13, lost: 1 }] }, 'League One', '2026/27', null);
+ok('G1', E1.years.join(',') === '2024/25,2026/27' && E1.count === 2, 'years stack: ' + E1.years.join(','));
+ok('G2', E1.line === '2026/27 · Bradford · 승점 109 · 32승 13무 1패', 'plate line: ' + E1.line);
+ok('G3', E1.mgr === '', 'manager name off by default');
+store['yagobi.engrave.mgr'] = '1';
+ok('G4', ctx.rcEngrave({ season: '2026/27', club: 'B', manager: 'YagoBi' }, 'Cup', '2026/27', { g: { opp: 'Wigan', gf: 2, ga: 1 } }).mgr === '감독 YagoBi', 'manager name when turned on');
+ok('G5', /결승 상대 Wigan 2-1/.test(ctx.rcEngrave({ season: '2026/27', club: 'B' }, 'Cup', '2026/27', { g: { opp: 'Wigan', gf: 2, ga: 1 } }).line), 'cup plate names the final');
+const P = ctx.engPlinth({ years: ['2019/20', '2020/21', '2022/23', '2024/25', '2026/27'] }, '2026/27');
+ok('G6', (P.match(/<i/g) || []).length === 4 && /\+1 · /.test(P) && /class="new">26\/27/.test(P), 'plinth: 4 places, +1, newest glows');
+ok('G7', /empty/.test(ctx.engPlinth({ years: ['2024/25', '2026/27'] }, '2026/27')) && !/empty/.test(ctx.engPlinth({ years: ['2026/27'] }, '2026/27')), 'empty place only for repeat winners');
 let fail = 0; rows.forEach(r => { if (!r[1]) fail++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' ' + r[2]); });
 console.log((rows.length - fail) + '/' + rows.length); process.exit(fail ? 1 : 0);
