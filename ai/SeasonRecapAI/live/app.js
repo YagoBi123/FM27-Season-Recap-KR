@@ -17464,6 +17464,7 @@
       var L = function (t) { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[capa-qa] ' + t }).catch(function () { }); };
       var f = function (r) { return r[0] + ' ' + (r[1] == null ? '?' : r[1]) + '/' + (r[2] == null ? '?' : r[2]) + (r[3] ? ' ' + r[3] + '세' : '') + (r[4] != null ? ' fit' + r[4] : '') + (r[6] ? ' ' + r[6] : ''); };
       L(q.date + ' mode' + q.mode + ' · ' + q.spots.length + ' spots · now avgCA vs best starter: ' + q.spots.map(function (s) { return s.k + ' ' + (s.now.ca == null ? '?' : s.now.ca) + '/' + (s.bestCa || '?') + ' (' + (s.now.overStarter == null ? '?' : s.now.overStarter) + '↑)'; }).join(' · '));
+      var nm = false; try { nm = localStorage.getItem('yagobi.capaqa.names') === '1'; } catch (e) { } if (!nm) return;   // Fable 614 FIX-4: logs go into 🐞 reports, so names + CA/PA only on a QA PC that sets this key; the line above is averages only
       q.spots.forEach(function (s) { L(s.k + ' | 주전 ' + s.st.map(f).join(', ') + ' | now ' + s.now.top.map(f).join(', ') + ' | future ' + s.future.top.map(f).join(', ') + ' | resale ' + s.resale.top.map(f).join(', ')); });
     } catch (e) { }
   }
