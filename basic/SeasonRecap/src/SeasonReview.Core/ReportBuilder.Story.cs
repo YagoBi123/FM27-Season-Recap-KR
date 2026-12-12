@@ -350,6 +350,47 @@ namespace SeasonReview
 
         // ── Next season ────────────────────────────────────────────────────
 
+        // need-spot-v1 (jacob 12-12 업그레이드 찾기 ⑧): one table at the top of 다음 시즌 — per line (골키퍼 · 수비 · 미드필드 · 공격) the
+        // signals of the lists below, counted among the men who really play there (주전급 = a third of the matches or more): fewer
+        // players than the line needs, contracts ending within a year, and a line that is half 31+. Red when the line is thin or two
+        // signals meet, yellow on one, green otherwise; red first. Recap-only users get it without 야고비's scouting. Visible values only.
+        private void AddNeedSpots(ReportSection section, List<PlayerSeason> squad, DateTime today)
+        {
+            if (!squad.Any(p => p.PositionLine >= 0)) return;
+            var lines = new (string Key, int From, int To, int Needed)[]
+            {
+                ("squad.line.gk", 0, 0, 2), ("squad.line.def", 1, 1, 5), ("squad.line.mid", 2, 3, 5), ("squad.line.att", 4, 5, 4),
+            };
+            int regular = Math.Max(3, _d.CompetitiveMatches / 3);
+            string Names(List<PlayerSeason> l) => string.Join(", ", l.Take(3).Select(p => p.Name)) + (l.Count > 3 ? " …" : "");
+            var rows = new List<(int Rank, string[] Cells, string Tone)>();
+            foreach (var line in lines)
+            {
+                var group = squad.Where(p => p.PositionLine >= line.From && p.PositionLine <= line.To).ToList();
+                var core = group.Where(p => p.Appearances >= regular).OrderByDescending(p => p.Minutes).ToList();
+                var ending = core.Where(p => p.ContractEnd is DateTime e && e.Date >= today && e.Date < today.AddYears(1)).ToList();
+                var old = core.Where(p => p.Age >= 31).ToList();
+                bool thin = group.Count < line.Needed;
+                var reasons = new List<string>();
+                if (thin) reasons.Add(_s.Format("outlook.need.thin", ("count", N(group.Count)), ("needed", N(line.Needed))));
+                if (ending.Count > 0) reasons.Add(_s.Format("outlook.need.contract", ("count", N(ending.Count)), ("names", Names(ending))));
+                if (core.Count > 0 && old.Count * 2 >= core.Count) reasons.Add(_s.Format("outlook.need.old", ("count", N(old.Count)), ("names", Names(old))));
+                int rank = thin || reasons.Count >= 2 ? 0 : reasons.Count == 1 ? 1 : 2;
+                rows.Add((rank, new[] { _s.Get(line.Key), _s.Get(rank == 0 ? "outlook.need.red" : rank == 1 ? "outlook.need.yellow" : "outlook.need.green"),
+                    reasons.Count == 0 ? _s.Get("outlook.need.none") : string.Join(" · ", reasons) }, rank == 0 ? "urgent" : rank == 1 ? "soon" : "later"));
+            }
+            section.Add(new Subheading { Text = _s.Get("outlook.need") });
+            var table = NewTable(new[] { "squad.line", "outlook.need.verdict", "outlook.need.why" }, false, false, false);
+            table.WrapText = true;
+            foreach (var r in rows.OrderBy(r => r.Rank))
+            {
+                table.Rows.Add(r.Cells);
+                table.CellTones[(table.Rows.Count - 1, 1)] = r.Tone;
+            }
+            section.Add(table);
+            section.Add(new Note { Text = _s.Format("outlook.need.note", ("min", _s.Count(regular, "match"))) });
+        }
+
         private ReportSection Outlook()
         {
             var section = Section("outlook");
@@ -365,6 +406,8 @@ namespace SeasonReview
             // Short dates (2029.06.30) keep the checklist tables on one line.
             string Expiry(PlayerSeason p) => p.ContractEnd is DateTime end
                 ? end.ToString("yyyy.MM.dd", CultureInfo.InvariantCulture) : "-";
+
+            AddNeedSpots(section, squad, _d.Date?.Date ?? reference);   // need-spot-v1: the summary first, the lists below
 
             // Contracts
             section.Add(new Subheading { Text = _s.Get("outlook.contracts") });

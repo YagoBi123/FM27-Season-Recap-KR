@@ -24,6 +24,8 @@ namespace SeasonReview
         /// <summary>Figures for the shareable career card; null before a career has a recorded season.</summary>
         public CareerCard CareerShare;
         public readonly List<(string Label, string Value)> Tiles = new();
+        /// <summary>tile-vs-v1: one small "vs last season" line per tile (same order as Tiles; empty when none); ▲ better, ▼ worse anywhere in it.</summary>
+        public readonly List<string> TileNotes = new();
         /// <summary>Big buttons on the cover to the most fun pages (season wrapped, MVP pack).</summary>
         public readonly List<CoverSpot> Spotlight = new();
         public readonly List<ReportSection> Sections = new();
@@ -276,6 +278,8 @@ namespace SeasonReview
         public string Title, More;
         public TrophyRoomView Room;
         public string RoomTitle, RoomCount, RoomTarget;
+        /// <summary>recap-glory-v1: this season (its trophies glow NEW and come first) and the NEW label; null = none won.</summary>
+        public string RoomSeason, RoomNew;
         public readonly List<CoverTeaser> Items = new();
     }
 
@@ -431,6 +435,8 @@ namespace SeasonReview
     internal sealed class Keywords : Block
     {
         public string Title;
+        /// <summary>recap-glory-v1: "stamp" draws the items as rubber stamps (HTML); the panel shows them as chips.</summary>
+        public string Style;
         public readonly List<string> Items = new();
     }
 
@@ -489,6 +495,8 @@ namespace SeasonReview
         public readonly Dictionary<(int Row, int Column), string> CellTones = new();
         /// <summary>The manager's own club, drawn highlighted.</summary>
         public int? HighlightRow;
+        /// <summary>xbook-v1: band rows that head a group (a transfer window): drawn like the highlighted row, text only.</summary>
+        public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
         public bool WrapText;
         public void IllustrateLastRow(int column, ArtworkImage image)

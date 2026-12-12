@@ -78,7 +78,9 @@ namespace SeasonReview
             section.Add(LevelCard());
             if (_d.Total != null) AddCareerTotals(section);
             AddCareerTimeline(section);
+            Safe(() => AddAllTimeTop(section));   // rec-car-v1 (기록실 ⑧)
             AddTrophyRoom(section);
+            Safe(() => AddEngravings(section));   // trophy-engrave-v1
             Safe(() => AddCareerRoad(section));
             Safe(() => AddManagerType(section));
             Safe(() => AddConquest(section));
@@ -88,6 +90,39 @@ namespace SeasonReview
             AddManagerProfile(section);
             AddChronicle(section);
             return section;
+        }
+
+        /// <summary>rec-car-v1 (기록실 업그레이드 ⑧, jacob 12-12): the club's all-time scorers TOP 5 on the 커리어 page, with the
+        /// 추격 line (the best player still here chasing the one above) — the same idea as 야고비's 기록실 › 통산 · 비교, so the
+        /// recap (and 결산만 mode) is complete on its own. Text only (FM font), from the seasons this mod recorded.</summary>
+        private void AddAllTimeTop(ReportSection section)
+        {
+            if (_d.PastPlayers.Count == 0) return;
+            var list = ClubCareers().Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenBy(p => p.Appearances).ToList();
+            if (list.Count < 2) return;
+            bool Here(ClubCareer p) => _d.Squad.Any(s => (p.PersonId != null && s.PersonId == p.PersonId) || s.Name == p.Name);
+            var table = new Table
+            {
+                Headers = new[] { "#", _s.Get("rc.player"), _s.Get("rc.seasons"), _s.Get("rc.apps"), _s.Get("rc.goals") },
+                Numeric = new[] { true, false, true, true, true },
+            };
+            for (int i = 0; i < Math.Min(5, list.Count); i++)
+            {
+                var p = list[i];
+                table.Rows.Add(new[] { N(i + 1), Here(p) ? p.Name : p.Name + " " + _s.Get("rc.gone"), N(p.Seasons), N(p.Appearances), N(p.Goals) });
+                if (Here(p)) table.HighlightRow ??= table.Rows.Count - 1;
+            }
+            section.Add(new Subheading { Text = _s.Format("rc.top", ("club", _d.Club ?? ""), ("seasons", N(_d.PastPlayers.Count + 1))), Key = "rc.top" });
+            section.Add(table);
+            for (int i = 1; i < Math.Min(25, list.Count); i++)
+            {
+                var p = list[i]; if (!Here(p)) continue;
+                var above = list[i - 1]; int gap = above.Goals - p.Goals + 1; if (gap <= 0) continue;
+                double per = p.Seasons > 0 ? (double)p.Goals / p.Seasons : 0;
+                string when = per <= 0 ? "" : gap <= per * 0.6 ? _s.Get("rc.chase.soon") : _s.Format("rc.chase.seasons", ("count", N((int)Math.Max(1, Math.Ceiling(gap / per)))));
+                section.Add(new Note { Text = _s.Format("rc.chase", ("who", p.Name), ("rank", N(i + 1)), ("target", above.Name), ("gap", N(gap))) + (when.Length > 0 ? " · " + when : "") });
+                break;
+            }
         }
 
         private void AddCareerTotals(ReportSection section)

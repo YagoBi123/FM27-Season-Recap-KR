@@ -12,7 +12,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   process.on('exit', () => { try { srv.kill(); } catch (e) { } });
   const b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.tl.fo', JSON.stringify({ rows: 1 })); } catch (e) { } });
+  await p.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.tl.fo', JSON.stringify({ rows: 1 })); if (!localStorage.getItem('yagobi.tl.pg')) localStorage.setItem('yagobi.tl.pg', 'rec'); } catch (e) { } });   // my-tac-v1: the lab opens on 내 전술; 써 본 전술 성적 sits on the 성적표 page
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.navGo && (YG.state.data.squad || []).some(x => x.attrs), null, { timeout: 60000 }).catch(() => { });
   await sleep(5000);

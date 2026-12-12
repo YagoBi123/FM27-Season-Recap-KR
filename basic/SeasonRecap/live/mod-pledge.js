@@ -311,10 +311,12 @@
     var el = document.getElementById('pl-ov'); if (!el) { el = document.createElement('div'); el.id = 'pl-ov'; el.className = 'pl-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '개막 공약 발표'); document.body.appendChild(el); el.addEventListener('click', function (e) { if (e.target === el) popClose(); }); }
     el._h = ''; popPaint(); document.addEventListener('keydown', popKeyEv, true); return true;
   }
+  var PL_SEEN = null;
   function popTick(d) {
+    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && !lm.done && (lm.live || lm.period || /[1-9]/.test(String(lm.time || '')))) PL_SEEN = String(d.gameDate || '').slice(0, 10) || null; } catch (e) { }   // pl-ht-v2 (PC 12-12 노팅엄 첫 경기: the card came up at half time, the break's live data didn't look live): once today's match was seen live, no pop that day (the menu route stays)
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
-    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && lm.live && !lm.done) return; } catch (e) { }   // pl-live-v1 (버밍엄 8/15 셰필드전 0-3: the pledge card covered 야고비 mid-match) → after full time
+    if (PL_SEEN && PL_SEEN === String(d.gameDate || '').slice(0, 10)) return;   // pl-ht-v2
     if ((Y.popBusy && Y.popBusy('#pl-ov')) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog, .ht-ov')) return;   // next tick · pop-gate-v1 (pl-ht-v1: never over the locker room)
     popOpen(d);
   }

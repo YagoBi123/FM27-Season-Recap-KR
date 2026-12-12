@@ -7,6 +7,7 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc, S = Y.state;
+  function rg(to, label) { return '<button type="button" class="rgo" data-rgo="' + esc(to) + '">' + esc(label) + '</button>'; }   // rec-link-v1: 눌러서 위키 문서로
   var TIER = ['브론즈', '실버', '골드'];
 
   function n(v) { return v == null || isNaN(v) ? null : +v; }
@@ -46,13 +47,13 @@
       + '<div class="bk-sum"><p><b>' + G + '</b>경기 <b>' + W + '</b>승 <b>' + D + '</b>무 <b>' + L + '</b>패</p><p>득점 <b>' + GF + '</b> · 실점 <b>' + GA + '</b> · 득실 <b>' + (GF - GA > 0 ? '+' : '') + (GF - GA) + '</b></p></div></div>');
     rows.forEach(function (r, i) {
       var c = r.c, bm = bestMatch(d, r.x.season), mom = album.filter(function (a) { return a.season === r.x.season && (!a.club || a.club === r.x.club); }).slice(-3).reverse(), wb = wallIn(d, r.x.season), facts = [];
-      if (c.top) facts.push(['⚽', '득점 1위', esc(c.top.n) + ' ' + c.top.g + '골']);
-      if (c.mvp) facts.push(['👑', '시즌 MVP', esc(c.mvp.n)]);
-      if (c.buy) facts.push(['✍️', '최고의 영입', esc(c.buy.n) + (c.buy.fee ? ' · ' + esc(c.buy.fee) : '')]);
+      if (c.top) facts.push(['⚽', '득점 1위', rg('pl:' + c.top.n, c.top.n) + ' ' + c.top.g + '골']);
+      if (c.mvp) facts.push(['👑', '시즌 MVP', rg('pl:' + c.mvp.n, c.mvp.n)]);
+      if (c.buy) facts.push(['✍️', '최고의 영입', rg('pl:' + c.buy.n, c.buy.n) + (c.buy.fee ? ' · ' + esc(c.buy.fee) : '')]);
       if (bm) facts.push(['🔥', '그 시즌의 경기', (bm.mh ? '' : '@ ') + esc(bm.opp) + ' ' + bm.u + '-' + bm.t + ' · ' + esc(Y.md(bm.r.date))]);
       (c.aw || []).slice(0, 1).forEach(function (a) { facts.push(['🎖️', '감독상', esc(a)]); });
       var story = [r.div ? esc(r.div) + '에서' : '', r.pos ? (r.cur ? '지금 ' + r.pos + '위' : r.pos + '위로 마쳤어요') + (r.teams ? ' (' + r.teams + '팀 중)' : '') : (r.cs.position ? esc(r.cs.position) : ''), r.cs.outcome ? '· ' + esc(r.cs.outcome) : ''].filter(Boolean).join(' ');
-      P.push('<div class="bk-ch h-' + r.h[2] + '"><span class="bk-no">제' + (i + 1) + '장</span><h2>' + r.h[0] + ' ' + esc(r.cur ? '지금 쓰는 중 · ' + r.h[1] : r.h[1]) + '</h2><p class="bk-meta"><b>' + esc(r.x.season) + '</b> · ' + esc(r.x.club || '') + '</p>'
+      P.push('<div class="bk-ch h-' + r.h[2] + '"><span class="bk-no">제' + (i + 1) + '장</span><h2>' + r.h[0] + ' ' + esc(r.cur ? '지금 쓰는 중 · ' + r.h[1] : r.h[1]) + '</h2><p class="bk-meta"><b>' + rg('ss:' + r.x.season + '|' + (r.x.club || d.club), r.x.season) + '</b> · ' + esc(r.x.club || '') + '</p>'
         + (function () { var A = null; try { A = Y.mods.ai && Y.mods.ai.bookChapter ? Y.mods.ai.bookChapter(d, r) : null; } catch (e) { A = null; } // v5.18: the AI writer's chapter
           return (A && A.story ? '<p class="bk-story ai">' + A.story + '</p>' : '<p class="bk-story">' + (story || '이 시즌의 기록은 짧아요.') + '</p>') + (A && A.bar ? A.bar : ''); })()
         + (r.w != null ? '<div class="bk-rec"><span><b>' + r.w + '</b>승</span><span><b>' + (r.dr || 0) + '</b>무</span><span><b>' + (r.l || 0) + '</b>패</span>' + (r.gf != null ? '<span><b>' + r.gf + ':' + (r.ga || 0) + '</b>득실</span>' : '') + (r.pts != null ? '<span><b>' + r.pts + '</b>승점</span>' : '') + '</div>' : '')

@@ -1018,6 +1018,10 @@
   }
   function fwDraw(kind, ms, st) {
     var el = document.getElementById('yfw');
+    // fm-chip-v1 (UI redo 공통 틀): under 6 FM's wait goes to the top bar's one status chip (app.js setLive) instead of this line
+    try { var w0 = kind ? { kind: kind, what: FW_WHAT[st] || '', min: Math.max(1, Math.floor(ms / 60000)) } : null, o0 = Y.fmWaitNow || null; Y.fmWaitNow = w0;
+      if (JSON.stringify(o0) !== JSON.stringify(w0) && Y.liveRepaint) Y.liveRepaint();
+      if (kind && document.body.classList.contains('v6')) { if (el) el.remove(); FW.key = ''; return; } } catch (e) { }
     if (!kind) { if (el) el.remove(); FW.key = ''; return; }
     var min = Math.max(1, Math.floor(ms / 60000)), key = kind + st + min;
     if (el && FW.key === key) return;

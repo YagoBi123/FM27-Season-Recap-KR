@@ -43,6 +43,20 @@ const U = 'http://127.0.0.1:' + PORT;
     return { a, b, h: h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), cx: /gw-ctx/.test(h), h0: /gw-ctx/.test(h0) }; });
   ok('W1', GW.a.n === 9 && GW.a.ast === 'Segawa' && !GW.a.cn && GW.b.n === 10 && GW.b.ast === '' && GW.b.tag === '멀티골', 'GOAL 연출: 시즌 N호골 · 도움 · 멀티골 ' + JSON.stringify([GW.a, GW.b]));
   ok('W2', GW.cx && !GW.h0 && /시즌 9호골/.test(GW.h) && /리그 7호/.test(GW.h) && /도움 Segawa/.test(GW.h), 'GOAL 연출 둘째 줄: ' + GW.h.slice(0, 120));
+  // gw-comp-v1 · gw-sctop-v1 · gw-plate-v1 · gw-up-v1 (jacob 12-12: 대회 이름 · 스코어 맨 위 가운데 고정 · 얼굴 · 골 의미 · 골 흐름 줄 끝에 순위)
+  const GU = await pg.evaluate(async () => { const O = YG.ov3, d = { season: '2027/28', squad: [{ name: 'Will Swan', goals: 8, id: 77 }] };
+    const c1 = O.gwCtx(d, { comp: 'EFL 리그 원' }, true, 'Will Swan', 'Yuki Segawa', 1), c2 = O.gwCtx(d, { comp: 'UEFA 유로파 리그' }, true, 'Will Swan', '', 1), c3 = O.gwCtx(d, { comp: '프리시즌 친선' }, true, 'Will Swan', '', 1);
+    localStorage.setItem('yagobi.sb.goalfx', 'pixel'); const o = { side: 'a', who: 'Will Swan', team: 'B', min: "89'", home: 'A', away: 'B', hs: 0, as: 2, cx: c1, mean: '쐐기골', race: '이대로면 <strong class="rk">3위</strong>', tl: [{ p: 40, o: 1 }] };
+    const r = document.createElement('div'); r.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:600px'; document.body.appendChild(r); r.innerHTML = O.gwHtml(o);
+    const g = r.firstElementChild, sc = g.querySelector('.gw-sc'), sn = sc.querySelector('.gw-sn').getBoundingClientRect(), gb = g.getBoundingClientRect(), tr = g.querySelector('.gw-tr');
+    const kids = [...g.children].map(x => x.className.split(' ')[0]);
+    const one = O.gwHtml(Object.assign({}, o, { race: '' })); r.innerHTML = O.gwHtml(Object.assign({}, o, { cx: Object.assign({}, c1, { pid: 'x' }) }));
+    const nofc = !r.querySelector('.gw-fc'); r.remove(); localStorage.removeItem('yagobi.sb.goalfx');
+    return { cm: [c1.cm, c2.cm, c3.cm], pid: c1.pid, kids, mid: Math.abs((sn.left + sn.right) / 2 - (gb.left + gb.right) / 2), on: sc.querySelector('b.on') && sc.querySelector('b.on').textContent, tab: (sc.querySelector('.gw-scc') || {}).textContent,
+      row: !!tr && /3위/.test(tr.textContent), mean: /쐐기골/.test(g.querySelector('.gd-nm').textContent), face: !!g.querySelector('.gw-fc img[src="/img/face/77"]'), oneRow: /gw-tr/.test(one), nofc }; });
+  ok('W3', GU.cm.join('|') === '리그 원|유로파 리그|' && GU.pid === 77 && GU.tab === '리그 원', 'GOAL 연출 대회 이름: ' + JSON.stringify(GU.cm));
+  ok('W4', GU.kids[0] === 'gw-sc' && GU.kids[1] === 'gw-tr' && GU.mid < 2 && GU.on === '2', 'GOAL 연출: 스코어 맨 위 · 가운데 고정 (어긋남 ' + GU.mid + 'px) · 득점 쪽 숫자만 켜짐');
+  ok('W5', GU.row && GU.mean && GU.face && !GU.oneRow && GU.nofc, 'GOAL 연출: 순위는 골 흐름 줄 끝, 골 하나에 순위 없으면 줄 없음, 쐐기골 · 얼굴 (숫자 아닌 id는 엠블럼) ' + JSON.stringify(GU));
   const XR = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'race')[0]; if (!p) return { none: (C && C.pages || []).map(x => x.t).join(',') }; const h = YG.ov3.gsSkinHtml({ pages: [p, { t: 'x', l1: 'x' }], i: 0, tm: C.tm, pa: 0 }); return { h, n: (h.match(/<polyline/g) || []).length }; });
   ok('R1', XR.h && XR.n === 2 && /XG RACE/.test(XR.h) && /gt-xr/.test(XR.h), 'xG 흐름 쪽: 두 줄 그림 + 한 문장 ' + (XR.h ? tx(XR.h).slice(0, 80) : JSON.stringify(XR)));
   // ④ 우리 vs 상대 카드 (jacob 사진 '오프사이드 0 : 3'): 숫자 줄 + 막대, 제목 한 번

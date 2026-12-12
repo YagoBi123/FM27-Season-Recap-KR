@@ -97,6 +97,7 @@ namespace SeasonReview
             html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
+            html.AppendLine(DenseStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             foreach (var (picture, number) in _pictures)
@@ -313,9 +314,17 @@ namespace SeasonReview
             if (tilesInHero)
             {
                 h.AppendLine("<div class=\"tiles hero-tiles\">");
+                int tileAt = 0;
                 foreach (var (label, value) in _doc.Tiles)
+                {
+                    string note = tileAt < _doc.TileNotes.Count ? _doc.TileNotes[tileAt] : null;
+                    tileAt++;
                     h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
+                        .Append("</div><div class=\"value\">").Append(E(value)).Append("</div>");
+                    if (!string.IsNullOrEmpty(note))
+                        h.Append("<div class=\"tnote").Append(note.Contains("▲") ? " up" : note.Contains("▼") ? " down" : "").Append("\">").Append(E(note)).Append("</div>");
+                    h.AppendLine("</div>");
+                }
                 h.AppendLine("</div>");
             }
             else foreach (var trophies in shelves) WriteTrophies(h, trophies);
@@ -535,7 +544,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" or "xbook.ledger" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -621,7 +630,7 @@ namespace SeasonReview
                     h.Append("<p>").Append(E(p.Text)).AppendLine("</p>");
                     break;
                 case Keywords k when k.Items.Count > 0:
-                    h.Append("<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
+                    h.Append(k.Style == "stamp" ? "<div class=\"keywords stamps\" aria-label=\"" : "<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
                     foreach (var item in k.Items) h.Append("<span>").Append(E(item)).Append("</span>");
                     h.AppendLine("</div>");
                     break;
@@ -721,7 +730,7 @@ namespace SeasonReview
             {
                 var row = table.Rows[index];
                 string rowClass = (table.RowZones.TryGetValue(index, out var zone) ? "zone-" + zone : "")
-                    + (table.HighlightRow == index ? " mine" : "");
+                    + (table.HighlightRow == index ? " mine" : "") + (table.GroupRows.Contains(index) ? " group" : "");
                 h.Append(rowClass.Length == 0 ? "<tr>" : "<tr class=\"" + E(rowClass.Trim()) + "\">");
                 for (int i = 0; i < row.Length; i++)
                 {

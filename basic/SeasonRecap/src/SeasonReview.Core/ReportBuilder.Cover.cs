@@ -26,6 +26,14 @@ namespace SeasonReview
                 teasers.Room = view;
                 teasers.RoomTitle = _s.Get("cover.room");
                 teasers.RoomCount = _s.Format("cover.room.count", ("count", N(view.Total)));
+                // recap-glory-v1 ④: this season's trophies are marked NEW in the career cabinet.
+                int won = view.Shelves.Sum(s => s.Wins.Count(w => w.Season == _d.Season));
+                if (won > 0 && _d.Season != null)
+                {
+                    teasers.RoomCount = _s.Format("cover.room.count.plus", ("count", N(view.Total)), ("now", N(won)));
+                    teasers.RoomSeason = _d.Season;
+                    teasers.RoomNew = _s.Get("glory.new");
+                }
                 teasers.RoomTarget = "career";
             }
 
