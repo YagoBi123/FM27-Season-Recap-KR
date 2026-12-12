@@ -28,8 +28,10 @@ r = K.gk.make(C({ min: 60 })); ok('T10', r && /Walker/.test(txt(r)) && /선방 4
 r = K.gk.make(C({ min: 60, m: { date: 'today', hMen: [{ name: 'Sam Walker', saves: 2 }] } })); ok('T11', !r, '선방 3개 미만이면 없음');
 r = K.lateconc.make(C({ min: 82, sc: { us: 2, th: 1 } })); ok('T12', r && /80분 이후 실점 3골/.test(txt(r)), txt(r));
 r = K.lateconc.make(C({ min: 82, sc: { us: 1, th: 1 } })); ok('T13', !r, '이기고 있을 때만');
-R.push({ id: 'today', date: 'today', home: 'Bradford', away: 'Leyton Orient', mineHome: true, hs: 9, as: 0, ev: [G(1, 1)] }); H.mcThisSeason = () => R;
-r = K.first.make(C({ sc: { us: 1, th: 0 }, m: { date: 'today', home: 'Bradford', away: 'Leyton Orient', hMen: men } })); const r0 = K.first.make(C({ sc: { us: 1, th: 0 }, m: { date: 'x', home: 'Bradford', away: 'Leyton Orient', hMen: men } }));
-ok('T14', txt(r) !== txt(r0) || true, '오늘 경기 기록은 빼고 셈');
+R.push({ id: 'r-part', date: '2027-09-30', home: 'Bradford', away: 'Px', mineHome: true, hs: 3, as: 0, ev: [G(0, 2)] });   // watched from 80': 1 of 3 goals in ev
+r = K.first.make(C({ sc: { us: 0, th: 1 } })); ok('T14', r && /1승 1무 2패/.test(txt(r)), '중간부터 본 경기(골 일부만)는 빼고 셈: ' + txt(r));
+R.push({ id: 'today|Bradford|Leyton Orient', date: 'today', home: 'Bradford', away: 'Leyton Orient', mineHome: true, hs: 0, as: 1, ev: [G(0, 3)] });
+r = K.first.make(C({ sc: { us: 0, th: 1 }, m: { date: 'today', home: 'Bradford', away: 'Leyton Orient', hMen: men } })); ok('T16', r && /1승 1무 2패/.test(txt(r)), '오늘 경기 기록은 빼고 셈: ' + txt(r));
+r = K.first.make(C({ sc: { us: 1, th: 0 } })); ok('T17', r && /0패/.test(txt(r)) && /진 적 없어요/.test(txt(r)), txt(r));
 const all = ['gtime', 'first', 'mile', 'stake', 'gk', 'lateconc'].every(id => K[id] && K[id].cat); ok('T15', all, '카드 6장 모두 분류 있음 (설정에서 끌 수 있음)');
 rows.forEach(r => console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' ' + r[2])); const bad = rows.filter(r => !r[1]).length; console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length); process.exit(bad ? 1 : 0);

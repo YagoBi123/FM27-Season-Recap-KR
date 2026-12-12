@@ -18,6 +18,10 @@ a = F.pool('jjin', 'conc', C({ min: 60, us: 1, ts: 1 })); const c2 = F.pool('jji
 ok('S8', has(a, F._fan.concD) && !has(c2, F._fan.concD), '동점 허용 대사는 동점일 때만');
 a = F.pool('live', 'idle', C({})); ok('S9', !a.some(t => /엄마가 밥|치킨 시켰는데/.test(t)), '집에서 보는 아무말은 찐팬·시청자만');
 a = F.pool('jjin', 'idle', C({})); ok('S10', a.some(t => /치킨 시켰는데/.test(t)) && !a.some(t => t.charAt(0) === '~'), '찐팬은 아무말도 함 · ~ 표시 없음');
+a = F.pool('jjin', 'idleW', C({ min: 40, us: 1, ts: 0, sh: 0, osh: 0, poss: null })); ok('S13', !has(a, D.sh0), '이기고 있거나 숫자가 없으면 슈팅 0개 대사 없음');
+['idleL', 'goal', 'conc', 'ftL'].forEach(k => { const p = F.pool('jjin', k, C({ min: 70, us: 1, ts: 3 })); ok('S14' + k, !p.some(t => /ㅋㅋ/.test(t)), '지고 있을 때 ' + k + ' 합친 풀에 ㅋㅋ 없음'); });
+a = F.pool('jjin', 'idleL', C({ min: 70, us: 0, ts: 3 })); ok('S15', !a.some(t => /레전드 된다|평점 미리 9점|귀엽냐/.test(t)), '지고 있을 때 들뜬 말 없음');
+ok('S16', !Object.values(F._fan).some(L => L.some(t => /브래드퍼드/.test(t))), '구단 이름은 {c}로');
 const all = [].concat(...Object.values(F._fan), ...Object.values(D)).join('\n');
 ok('S11', !/ㅅㅂ|ㅈㄴ|시발|씨발|병신|ㅄ|토토|배팅|베팅|도박|꺼져|죽어|감독 경질|팔아라/.test(all), '욕설·도박·비난 단어 없음');
 ok('S12', ['ftL', 'conc', 'idleL'].every(k => !F._fan[k].some(t => /ㅋㅋ/.test(t))), '지는 상황 대사에 ㅋㅋ 없음');
