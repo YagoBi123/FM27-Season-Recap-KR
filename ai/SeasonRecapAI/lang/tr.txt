@@ -158,6 +158,7 @@ transfers.date = Tarih
 transfers.paid = Ödenen bonservisler
 transfers.received = Alınan bonservisler
 transfers.net = Net harcama
+transfers.netgain = Net gelir
 transfers.loans = Kiralıklar
 transfers.loans.text = kiralık gelen: {in} · kiralık giden: {out}
 transfers.headlines = Transfer manşetleri

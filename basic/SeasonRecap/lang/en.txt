@@ -171,6 +171,7 @@ transfers.date = Date
 transfers.paid = Fees paid
 transfers.received = Fees received
 transfers.net = Net spend
+transfers.netgain = Net income
 transfers.loans = Loans
 transfers.loans.text = joined on loan: {in} · left on loan: {out}
 transfers.headlines = Transfer headlines
