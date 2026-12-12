@@ -57,15 +57,15 @@
     + '.fjc-t5 i{display:block;height:8px;border-radius:4px;background:#3a4859}.fjc-t5 b{text-align:right;font-weight:900}.fjc-t5 .mine i{background:var(--tc,#d9505a)}.fjc-t5 .me span,.fjc-t5 .me b,.fjc-t5 .me em{color:#ffd166}.fjc-t5 .me i{background:#ffd166}'
     + '.fjc-ft>div.fjc-hit{background:#2a1d00;font-size:15px}'
     + '.fjc-tg.pk{background:#2a1d00;color:#ffd166;border:1px solid #f2c14e}'
-    + '.fjc-gx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0d131b;border-top:2px solid #1c2735;height:104px}.fjc-gx>div{padding:7px 14px 5px;min-width:0;overflow:hidden}.fjc-gx>div+div{border-left:2px solid #1c2735}'
-    + '.fjc-gx h5{margin:0;font-size:12.5px;color:#9fb0c2;font-weight:800;white-space:nowrap}.fjc-gx svg{display:block;width:100%;height:56px;margin-top:2px}.fjc-gx h5{display:flex;align-items:center;gap:6px}.fjc-gx h5 small{font-weight:600;color:#7f8c9b}.fjc-gx .lg{margin-left:auto;font-size:11px;font-weight:700;color:#8fa0b3;display:flex;align-items:center;gap:4px}.fjc-gx .lg i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-left:4px}.fjc-gx p{margin:1px 0 0;font-size:12px;color:#9fb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-gx p b{color:#eef2f6}.fjc-gx p .y{color:#ffd166}'
+    + '.fjc-gx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0d131b;border-top:2px solid #1c2735;height:110px}.fjc-gx>div{padding:6px 14px 8px;min-width:0;overflow:hidden}.fjc-gx>div+div{border-left:2px solid #1c2735}'
+    + '.fjc-gx h5{margin:0;font-size:12.5px;color:#9fb0c2;font-weight:800;white-space:nowrap}.fjc-gx svg{display:block;width:100%;height:60px;margin-top:1px}.fjc-gx h5{display:flex;align-items:center;gap:6px}.fjc-gx h5 small{font-weight:600;color:#7f8c9b}.fjc-gx .lg{margin-left:auto;font-size:11px;font-weight:700;color:#8fa0b3;display:flex;align-items:center;gap:4px}.fjc-gx .lg i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-left:4px}.fjc-gx p{margin:1px 0 0;font-size:12px;color:#9fb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-gx p b{color:#eef2f6}.fjc-gx p .y{color:#ffd166}'
     /* fj-big-v1 (jacob 12-12 18:18 KST picked ② 큰 사진): the photo column is wider and filled with the club colour + the season's goal count
-       behind; the face itself grows only to 120 px (FM's photos are small, bigger would blur), the shirt-back fallback the same */
+       behind; the face itself grows only to 104 px (Fable: 64 px photos) (FM's photos are small, bigger would blur), the shirt-back fallback the same */
     + '.fjc-bd{grid-template-columns:150px minmax(0,1fr) 300px}.fjc-ph{padding:0!important;position:relative;overflow:hidden;background:linear-gradient(165deg,var(--tc,#9b1c31) 0%,#2c0e15 64%,#130a0d 100%)}'
-    + '.fjc-ph .wm{position:absolute;left:-4px;bottom:-22px;font-size:120px;font-weight:900;line-height:1;color:#fff;opacity:.1;letter-spacing:-.04em;pointer-events:none}'
+    + '.fjc-ph .wm{position:absolute;left:-6px;top:-30px;font-size:96px;font-weight:900;line-height:1;color:#fff;opacity:.1;letter-spacing:-.04em;pointer-events:none}'
     + '.fjc-ph .fjc-fc{position:absolute!important;left:0;right:0;bottom:0;width:auto!important;height:160px!important;border:0!important;border-radius:0!important;background:transparent!important;display:flex;align-items:flex-end;justify-content:center}'
-    + '.fjc-ph .fjc-fc img.fjc-img,.fjc-ph .fjc-fc .initials{width:120px!important;height:120px!important;max-width:120px;object-fit:contain;object-position:50% 100%;background:transparent}'
-    + '.fjc-ph .fjc-fc img.fjc-img{margin-bottom:16px;border-radius:9px;border:2px solid rgba(255,255,255,.18);object-fit:cover}.fjc-ph .fjc-fc .fc{background-color:transparent}.fjc-ph .fjc-fc .fjc-cr{right:8px!important;bottom:8px!important}'
+    + '.fjc-ph .fjc-fc img.fjc-img,.fjc-ph .fjc-fc .initials{width:104px!important;height:104px!important;max-width:104px;object-fit:contain;object-position:50% 100%;background:transparent}'
+    + '.fjc-ph .fjc-fc img.fjc-img{margin-bottom:14px;border-radius:9px;border:2px solid rgba(255,255,255,.18);object-fit:cover}.fjc-ph .fjc-fc .fc{background-color:transparent}.fjc-ph .fjc-fc .fjc-cr{right:8px!important;bottom:8px!important}'
     + '.fjc .up{color:#5fe08f;font-weight:800}.fjc .y{color:#ffd166;font-weight:800}.fjc .rk{color:#ffd166}.fjc .dn{color:#ff8d8d;font-weight:800}';
   function art() { if (document.getElementById('fja-css')) return; var l = document.createElement('link'); l.id = 'fja-css'; l.rel = 'stylesheet'; l.href = '/v6-art-fj.css'; document.head.appendChild(l); }
   function css() { art(); if (document.getElementById('fjc-css')) return; var st = document.createElement('style'); st.id = 'fjc-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -109,8 +109,8 @@
     if (sh.live) tdy.push(sh.live); else if (sh.race) tdy.push(sh.race);
     var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
     var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre); } catch (e) { gx = ''; }
-    var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 106 : 0) + 4;
-    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div>', w: 900, h: hgt, hot: [863, 6, 32, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
+    var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 112 : 0) + 4;
+    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div>', w: 900, h: hgt, gx: !!gx, hot: [863, 6, 32, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
   /* fj-gx-v1 (jacob 12-12 17:44 KST '골넣으면 나오는 화면에 그래프나 이미지 좀더'): a strip of 3 small charts under the card, from 야고비's own
      match-by-match records (perf: one line per match per player): 최근 10경기 골 · 시즌 누적 골 (+ 구단 한 시즌 최다 · 이 선수 지난 시즌) · 평점 흐름.
@@ -120,17 +120,17 @@
     (G || []).forEach(function (g) { if (!g || g.multi || !g.ps || mine.length >= Math.min(n, 60)) return; var x = g.ps.filter(function (y) { return y && cn(y.n) === k; })[0]; if (x) mine.push({ g: x.g | 0, a: x.a | 0, r: +x.r || 0, o: cn(g.opp || '') }); });
     if (mine.length < 3) return '';
     mine.reverse();   // oldest → newest
-    var tdy = I.tdy | 0, tdA = I.tdyA && cn(I.ast) === k ? I.tdyA | 0 : 0, W = 268, Hh = 56, f1 = function (v) { return v.toFixed(1); };
-    var T = function (x, y, t, c, an, sz, wt) { return '<text x="' + f1(x) + '" y="' + f1(y) + '" fill="' + c + '" font-size="' + (sz || 10.5) + '" font-weight="' + (wt || 800) + '" text-anchor="' + (an || 'middle') + '">' + t + '</text>'; };
+    var tdy = I.tdy | 0, tdA = I.tdyA && cn(I.ast) === k ? I.tdyA | 0 : 0, W = 268, Hh = 60, f1 = function (v) { return v.toFixed(1); };
+    var T = function (x, y, t, c, an, sz, wt) { return '<text x="' + f1(x) + '" y="' + f1(y) + '" fill="' + c + '" font-size="' + (sz || 11) + '" font-weight="' + (wt || 800) + '" text-anchor="' + (an || 'middle') + '">' + t + '</text>'; };
     // ① last 10 games: goals (stacked: goals, then assists on top), number over each bar, today gold + '오늘'
-    var L10 = mine.slice(-9).concat([{ g: tdy, a: tdA, o: '오늘' }]), mx = Math.max.apply(null, L10.map(function (x) { return x.g + x.a; }).concat([2])), bw = W / 10, unit = 30 / mx, base = Hh - 13;
+    var L10 = mine.slice(-9).concat([{ g: tdy, a: tdA, o: '오늘' }]), mx = Math.max.apply(null, L10.map(function (x) { return x.g + x.a; }).concat([2])), bw = W / 10, unit = 30 / mx, base = Hh - 14;
     var bars = '<line x1="0" x2="' + W + '" y1="' + (base + .5) + '" y2="' + (base + .5) + '" stroke="#263241"/>' + L10.map(function (x, i) {
       var t = i === L10.length - 1, x0 = i * bw + 4, w = bw - 8, hg = x.g * unit, ha = x.a * unit, out = '';
       if (x.g) out += '<rect x="' + f1(x0) + '" y="' + f1(base - hg) + '" width="' + f1(w) + '" height="' + f1(hg) + '" rx="2" fill="' + (t ? '#ffd166' : '#8aa2c4') + '"/>';
       if (x.a) out += '<rect x="' + f1(x0) + '" y="' + f1(base - hg - ha) + '" width="' + f1(w) + '" height="' + f1(Math.max(2, ha - 1.5)) + '" rx="2" fill="#4fbf86"/>';
       if (!x.g && !x.a) out += '<rect x="' + f1(x0) + '" y="' + (base - 2) + '" width="' + f1(w) + '" height="2" fill="#33445a"/>';
-      if (x.g) out += T(x0 + w / 2, base - hg - ha - 3, x.g, t ? '#ffd166' : '#cfd8e2');
-      return out + T(x0 + w / 2, Hh - 1, t ? '오늘' : esc(/[\uac00-\ud7a3]/.test(x.o || '') ? String(x.o).replace(/\s.*$/, '').slice(0, 2) : String(x.o || '').slice(0, 3)), t ? '#ffd166' : '#6f7f92', 'middle', 9, t ? 800 : 600);
+      if (x.g) out += T(x0 + w / 2, base - hg - ha - 3, x.g, t ? '#ffd166' : '#cfd8e2'); else if (x.a) out += T(x0 + w / 2, base - ha - 3, x.a, '#4fbf86');
+      return out + T(x0 + w / 2, Hh - 1, t ? '오늘' : esc(/[\uac00-\ud7a3]/.test(x.o || '') ? String(x.o).replace(/\s.*$/, '').slice(0, 2) : String(x.o || '').slice(0, 3)), t ? '#ffd166' : '#8796a8', 'middle', 11, t ? 800 : 600);
     }).join('');
     var s10 = L10.reduce(function (a, x) { return a + x.g; }, 0), a10 = L10.reduce(function (a, x) { return a + x.a; }, 0), sc = L10.filter(function (x) { return x.g; }).length;
     // ② season cumulative (all comps): unrecorded goals become the start value; reference lines labelled at the right; ✓ where he passed last season
@@ -146,8 +146,8 @@
       + '<polyline fill="none" stroke="#eef2f6" stroke-width="2.3" stroke-linejoin="round" points="' + pts.map(function (v, i) { return f1(X(i)) + ',' + f1(Yv(v)); }).join(' ') + '"/>'
       + (pass > 0 ? '<circle cx="' + f1(X(pass)) + '" cy="' + f1(Yv(pts[pass])) + '" r="3.5" fill="#111821" stroke="#8796a8" stroke-width="1.5"/>' : '')
       + '<circle cx="' + f1(X(pts.length - 1)) + '" cy="' + f1(Yv(seaN)) + '" r="4.5" fill="#ffd166" stroke="#111821" stroke-width="1.5"/>';
-    var gpg = seaN / Math.max(1, n + 1), sub2 = '<b>' + seaN + '골</b> · 경기당 ' + gpg.toFixed(2)
-      + (best ? (seaN >= best[0] ? ' · <span class="y">구단 최다 넘었다!</span>' : ' · <span class="y">최다 넘기까지 ' + (best[0] - seaN + 1) + '골</span>') : '')
+    var gpg = seaN / Math.max(1, n + 1), sub2 = '<b>' + seaN + '골</b>'
+      + (best ? (seaN >= best[0] ? ' · <span class="y">구단 최다 넘었다!</span>' : ' · <span class="y">최다 넘기까지 ' + (best[0] - seaN + 1) + '골</span>') : '') + ' · 경기당 ' + gpg.toFixed(2)
       + (last ? (seaN > last ? ' · 작년 ' + last + '골 넘음' : ' · 작년 ' + last + '골') : '');
     // ③ rating trend: last 5 rated + today (live); season average dashed; dots coloured by band, value over each dot
     var R = mine.filter(function (x) { return x.r > 0; }).slice(-5).map(function (x) { return x.r; }), rt = I.r > 0 ? +I.r : 0; if (rt) R.push(rt);
@@ -157,7 +157,7 @@
       var band = function (v) { return v >= 7.5 ? '#5fe08f' : v < 6.5 ? '#ff8d8d' : '#cfd8e2'; };
       c3 = '<div><h5>평점 흐름</h5><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + (av ? '<line x1="4" x2="' + (W - 4) + '" y1="' + f1(Yr(av)) + '" y2="' + f1(Yr(av)) + '" stroke="#55657a" stroke-width="1.2" stroke-dasharray="3 3"/>' : '')
         + '<polyline fill="none" stroke="#6f86a6" stroke-width="2" stroke-linejoin="round" points="' + R.map(function (v, i) { return f1(Xr(i)) + ',' + f1(Yr(v)); }).join(' ') + '"/>'
-        + R.map(function (v, i) { var e = i === R.length - 1 && rt; return '<circle cx="' + f1(Xr(i)) + '" cy="' + f1(Yr(v)) + '" r="' + (e ? 5 : 3.5) + '" fill="' + (e ? '#ffd166' : band(v)) + '" stroke="#111821" stroke-width="1.2"/>' + T(Xr(i), Yr(v) - 7, v.toFixed(1), e ? '#ffd166' : '#b8c4d2', 'middle', e ? 11 : 9.5); }).join('')
+        + R.map(function (v, i) { var e = i === R.length - 1 && rt; return '<circle cx="' + f1(Xr(i)) + '" cy="' + f1(Yr(v)) + '" r="' + (e ? 5 : 3.5) + '" fill="' + (e ? '#ffd166' : band(v)) + '" stroke="#111821" stroke-width="1.2"/>' + T(Xr(i), Yr(v) - 7, v.toFixed(1), e ? '#ffd166' : '#b8c4d2', 'middle', e ? 12 : 11); }).join('')
         + '</svg><p>최근 ' + (R.length - (rt ? 1 : 0)) + '경기' + (rt ? ' → 오늘 <b class="y">' + rt.toFixed(1) + '</b>' : '') + (av ? ' · ┄ 시즌 평균 ' + av.toFixed(2) : '') + '</p></div>';
     } else c3 = '<div><h5>평점 흐름</h5><svg viewBox="0 0 ' + W + ' ' + Hh + '"></svg><p>평점 기록이 3경기 넘게 쌓이면 나와요</p></div>';
     return '<div class="fjc-gx"><div><h5>최근 10경기 <span class="lg"><i style="background:#8aa2c4"></i>골 <i style="background:#4fbf86"></i>도움</span></h5><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + bars + '</svg><p><b>' + s10 + '골 ' + a10 + '도움</b> · ' + sc + '경기에서 골</p></div>'
