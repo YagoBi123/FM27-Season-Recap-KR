@@ -37,13 +37,13 @@ namespace SeasonReview
                 table.Rows.Add(new[] { j.Season, LedgerLeague(j.Division, j.Position), j.Crowd is int c ? Big(c) : "–",
                     j.BalanceEnd is double b ? Signed(b) : "–", j.WeeklyWages is double w ? Cash(w * 52) : "–" });
             var last = past.LastOrDefault();
-            table.Rows.Add(new[] { _d.Season, LedgerLeague(_d.Division, _d.LeaguePosition),
+            table.Rows.Add(new[] { _d.SeasonComplete ? _d.Season : _s.Format("ledger.running", ("season", _d.Season)), LedgerLeague(_d.Division, _d.LeaguePosition),
                 crowd is int cc ? Big(cc) + Arrow(cc, last?.Crowd) : "–",
                 _d.BalanceEnd is double bb ? Signed(bb) + Arrow(bb, last?.BalanceEnd) : "–",
                 _d.WeeklyWages is double ww ? Cash(ww * 52) + Arrow(ww, last?.WeeklyWages) : "–" });
             table.HighlightRow = table.Rows.Count - 1;
             section.Add(table);
-            if (past.Count == 0) section.Add(new Note { Text = _s.Get("ledger.first") });
+            section.Add(new Note { Text = past.Count == 0 ? _s.Get("ledger.first") + " " + _s.Get("ledger.how") : _s.Get("ledger.how") });
 
             static string Arrow(double now, double? before) =>
                 before is double b && Math.Abs(now - b) > Math.Max(1, Math.Abs(b) * 0.01) ? (now > b ? " ▲" : " ▼") : "";
@@ -64,7 +64,7 @@ namespace SeasonReview
             Row("flow.income", inc, inc);
             Row("flow.spend", -exp, -exp);
             if (Math.Abs(other) > Math.Max(1, (inc + exp) * 0.02)) Row("flow.other", other, other);
-            Row("flow.end", end, Math.Abs(end) < 1 ? 0 : end);
+            Row(_d.SeasonComplete ? "flow.end" : "flow.now", end, Math.Abs(end) < 1 ? 0 : end);   // Fable C1: no "끝" mid-season
             section.Add(new Subheading { Text = _s.Get("flow.title"), Key = "flow.title" });
             section.Add(table);
             var tops = new List<string>();
@@ -72,7 +72,7 @@ namespace SeasonReview
             if (ti.Name != null && inc > 0) tops.Add(_s.Format("flow.topin", ("name", ti.Name), ("pct", N((int)Math.Round(Math.Abs(ti.Amount.Value) * 100 / inc)))));
             var te = _d.ExpenditureBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
             if (te.Name != null && exp > 0) tops.Add(_s.Format("flow.topout", ("name", te.Name), ("pct", N((int)Math.Round(Math.Abs(te.Amount.Value) * 100 / exp)))));
-            if (tops.Count > 0) section.Add(new Note { Text = string.Join(" · ", tops) });
+            if (tops.Count > 0) { var chips = new Keywords { Title = _s.Get("flow.title") }; chips.Items.AddRange(tops); section.Add(chips); }   // Fable C3: prominent chips
         }
     }
 }

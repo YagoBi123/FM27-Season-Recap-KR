@@ -12241,3 +12241,5 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .rvx-wf .in span { background: var(--win); } .rvx-wf .out span { background: var(--loss); } .rvx-wf .end span { background: var(--acc); }
 .rvx-wf b { font-size: 12.5px; white-space: nowrap; } .rvx-wf small { font-size: 11.5px; color: var(--muted); }
 .rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.rvx-card.rvx-ldgc { max-width: 900px; } .rvx-ldg td i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.rvx-ldg em { font-size: 12px; } .rvx-ldg em.nt { color: var(--muted); } .rvx-wf span.neg { background: transparent; border: 2px dashed var(--loss); }
