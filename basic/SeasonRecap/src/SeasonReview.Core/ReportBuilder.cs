@@ -506,6 +506,7 @@ namespace SeasonReview
             if (_d.FinancialStatus != null)
                 facts.Items.Add((_s.Get("finances.status"), _s.GameValue("finances.status.value", _d.FinancialStatus)));
             section.Add(facts);
+            Safe(() => AddMoneyFlow(section));
             AddMonthlyBalance(section);
             AddFinancialDrivers(section);
             AddFinanceBreakdown(section, "finances.income.breakdown", _d.IncomeBreakdown);
@@ -576,9 +577,10 @@ namespace SeasonReview
         private ReportSection BoardAndSupporters()
         {
             var section = Section("board");
-            if (Unavailable(section, "confidence")) return section;
+            if (Unavailable(section, "confidence")) { Safe(() => AddClubLedger(section)); return section; }
             Confidence(section, "board.board", _d.Board);
             Confidence(section, "board.supporters", _d.Supporters);
+            Safe(() => AddClubLedger(section));
             return section;
         }
 

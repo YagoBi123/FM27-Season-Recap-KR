@@ -12228,3 +12228,16 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .rvx-rc .rc-n { padding: 8px 12px; border-radius: 10px; } .rvx-rc .rc-n b { font-size: 22px; line-height: 1.2; } .rvx-rc .rc-n b u { font-size: 13px; } .rvx-rc .rc-n small, .rvx-rc .rc-n span { font-size: 12px; }
 .rvx-kpis.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rvx-kpis.n1 { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1150px) { .rvx-kpis.n5, .rvx-kpis.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* club-ledger-v1: 구단 살림 연표 · 돈의 흐름 (결산 › 팬 · 구단) */
+.rvx-ldg { width: 100%; max-width: 860px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvx-ldg th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg th:nth-child(-n+2), .rvx-ldg td:nth-child(-n+2) { text-align: left; }
+.rvx-ldg tr.now td { color: var(--acc); font-weight: 700; }
+.rvx-ldg em { font-style: normal; font-size: 11px; } .rvx-ldg em.up { color: var(--win); } .rvx-ldg em.dn { color: var(--loss); }
+.rvx-wf { display: flex; align-items: flex-end; gap: 8px; height: 150px; margin: 4px 0 6px; }
+.rvx-wf > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+.rvx-wf span { width: 72%; border-radius: 4px 4px 0 0; background: #5a6270; margin-bottom: 4px; }
+.rvx-wf .in span { background: var(--win); } .rvx-wf .out span { background: var(--loss); } .rvx-wf .end span { background: var(--acc); }
+.rvx-wf b { font-size: 12.5px; white-space: nowrap; } .rvx-wf small { font-size: 11.5px; color: var(--muted); }
+.rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
