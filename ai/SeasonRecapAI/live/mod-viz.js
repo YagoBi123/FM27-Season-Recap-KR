@@ -539,7 +539,7 @@
     var tip = near && near.m < 22 ? '<p class="vz-say ok">우리가 수비할 때 그 자리 가까이 선 선수: <b>' + esc(near.q.no) + ' ' + esc(ln(near.q.nm)) + '</b> (평균 자리 기준 약 ' + Math.round(near.m) + ' m)</p>' : '';
     var leg = '<p class="vz-kl">' + BANDR.map(function (b, k) { return '<span><i class="s' + k + '"></i>' + b + '</span>'; }).join('') + (hubOk ? '<span><i class="oh"></i>가장 많이 거친 선수</span>' : '') + '</p>';
     return '<div class="vz-row vz-omb">' + pitch(P, { links: svgL, team: 'op', arrow: '상대 공격 ↑', label: '상대 평균 위치와 패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + tip + leg
-      + '<p class="vz-src">상대 쪽에서 본 그림이라 위쪽이 우리 골문, 상대 오른쪽(화면 오른쪽) = 우리 왼쪽이에요 · 지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
+      + '<p class="vz-src"><b>위쪽이 우리 골문 · 화면 오른쪽 = 우리 왼쪽</b> (상대 쪽에서 본 그림)</p><p class="vz-src">지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
   }
 
   // ── viz-ht-v1 하프타임 시트 (jacob 12-12 "히트맵이랑 패스맵은 하프타임 리포트에도"): two boxes for mod-htcheck's .hts-row3
@@ -562,7 +562,7 @@
     s += '<line x1="' + HW / 2 + '" y1="0" x2="' + HW / 2 + '" y2="' + HH + '" ' + a + '/><circle cx="' + HW / 2 + '" cy="' + HH / 2 + '" r="' + (HW * 0.087).toFixed(1) + '" ' + a + '/>';
     [[1, bw, bh], [1, sw, sh], [HW - 1 - bw, bw, bh], [HW - 1 - sw, sw, sh]].forEach(function (b) { s += '<rect x="' + b[0].toFixed(1) + '" y="' + ((HH - b[2]) / 2).toFixed(1) + '" width="' + b[1].toFixed(1) + '" height="' + b[2].toFixed(1) + '" ' + a + '/>'; });
     var dots = P.map(function (q) { var X = hx(q.x).toFixed(1), Yp = hy(q.y).toFixed(1); return '<g class="vz-d"><circle cx="' + X + '" cy="' + Yp + '" r="8.5"/><text x="' + X + '" y="' + (hy(q.y) + 3.5).toFixed(1) + '" class="vz-n">' + esc(q.no) + '</text><title>' + esc(q.no + ' ' + cn(q.nm)) + '</title></g>'; }).join('');
-    return '<svg class="vz-hp" viewBox="0 0 ' + HW + ' ' + HH + '" role="img" aria-label="' + esc(label) + '">' + s + (inner || '') + '<text x="' + (HW - 8) + '" y="' + (HH - 8) + '" class="vz-ar" text-anchor="end">공격 →</text>' + (cap ? '<text x="8" y="14" class="vz-ar vz-hc">' + esc(cap) + '</text>' : '') + dots + '</svg>';
+    return '<svg class="vz-hp" viewBox="0 0 ' + HW + ' ' + HH + '" role="img" aria-label="' + esc(label) + '">' + s + (inner || '') + '<text x="' + (HW - 8) + '" y="' + (HH - 8) + '" class="vz-ar" text-anchor="end">공격 →</text>' + (cap ? '<text x="8" y="' + (HH - 8) + '" class="vz-ar vz-hc">' + esc(cap) + '</text>' : '') + dots + '</svg>';
   }
   function htMaps(d, m, mh) {
     var r = htRec(d, m); if (!r) return '';
@@ -1273,7 +1273,7 @@
     + '.vz-kl{display:flex;gap:4px 14px;flex-wrap:wrap;margin:0 0 6px;font-size:11.5px;color:var(--muted)}.vz-kl span{white-space:nowrap}.vz-kl i{display:inline-block;width:20px;height:5px;border-radius:3px;margin-right:6px;vertical-align:2px;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.vz-kl i.s0{background:var(--uin27, #8f9aa8)}.vz-kl i.s1{background:var(--uic8_16_1, #5cc8ff)}.vz-kl i.s2{background:var(--uic3_18_1, #ffd84d)}.vz-kl .vz-kn{color:var(--faint);flex-basis:100%}'
     + '.vz-lg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,280px) minmax(240px,420px);gap:18px;margin-top:8px}.vz-lt h5{margin:0 0 6px;font-size:13px}.vz-lc h5{margin:0 0 6px;font-size:13px;color:var(--ink)}.vz-lc .vz-cs{margin-top:8px}'
     + '.vz-opp{margin:6px 0 0;font-size:12.5px;color:var(--ink)}'
-    + '.hts-map{min-width:0}.vz-hp{display:block;width:100%;max-width:184px;max-height:120px;height:auto;background:var(--uin10, #10261a);border-radius:6px}.vz-hp .vz-n{font-size:9.5px}.vz-h2{display:grid;grid-template-columns:repeat(2,minmax(0,184px)) minmax(150px,1fr);gap:8px;align-items:start}.vz-h2 figure{margin:0}.vz-h2 figcaption{font-size:11px;color:var(--muted);margin-top:2px}'
+    + '.hts-map{min-width:0}.vz-hp{display:block;width:100%;max-width:184px;max-height:120px;height:auto;background:var(--uin10, #10261a);border-radius:6px}.vz-hp .vz-n{font-size:9.5px}.vz-h2{display:grid;grid-template-columns:repeat(2,minmax(0,184px)) minmax(150px,1fr);gap:8px;align-items:start}.vz-h2 figure{margin:0}'
     + '.vz-hn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:11.5px;color:var(--muted);margin-top:4px}.vz-hn span{min-width:52px;color:var(--ink);font-weight:700}.vz-hn b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.vz-hn small{font-size:11px;margin-right:2px}.vz-hn em{font-style:normal;font-size:11px;margin-right:8px}.vz-hn em.up{color:var(--uic3_15_1, #e0a422)}.vz-hn em.dn{color:var(--uic8_16_1, #5cc8ff)}'
     + '.vz-ht{border-collapse:collapse;font-size:12px;width:100%}.vz-ht th{font-size:11px;color:var(--muted);font-weight:600;text-align:right;padding:2px 4px}.vz-ht td{padding:3px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.vz-ht td:first-child{text-align:left;color:var(--muted)}.vz-ht td b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.vz-ht em{font-style:normal;font-size:11px;margin-left:4px;color:var(--muted)}.vz-ht em.up{color:var(--uic3_15_1, #e0a422)}.vz-ht em.dn{color:var(--uic8_16_1, #5cc8ff)}'
     + '.vz-hc{font-weight:700}.vz-h1{display:grid;grid-template-columns:minmax(0,184px) minmax(0,1fr);gap:10px;align-items:start}.vz-h1 .vz-say{font-size:12.5px;padding:5px 8px}'

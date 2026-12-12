@@ -233,7 +233,7 @@ namespace SeasonReview
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
-                if (_job == Job.VizHt && !VizFm.IsHalfTime(LiveMatch.PeriodNow)) { _job = Job.None; _bindings = null; _reader.Cancel(); }
+                if (_job == Job.VizHt && (!VizFm.IsHalfTime(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10)) {   // period freezes while the reader is busy (Fable) → hard 10 s cap _job = Job.None; _bindings = null; _reader.Cancel(); }
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
@@ -1355,7 +1355,7 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi viz read failed to start: " + e.Message); return false; }
         }
 
-        private DateTime _nextVizHt = DateTime.MinValue;
+        private DateTime _nextVizHt = DateTime.MinValue, _vizHtStart = DateTime.MinValue;
         private bool TryVizHt()
         {
             try
@@ -1371,7 +1371,7 @@ namespace SeasonReview
                 if (!_reader.Start(bindings, _owner, VizFm.BuildHt(), raw => { _job = Job.None; _bindings = null; VizFm.TakeHt(raw, key, home, msg => Plugin.L.LogInfo(msg)); })) return false;
                 VizFm.HtStarted();
                 _bindings = bindings;
-                _job = Job.VizHt;
+                _job = Job.VizHt; _vizHtStart = DateTime.UtcNow;
                 return true;
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi viz-ht read failed to start: " + e.Message); return false; }
