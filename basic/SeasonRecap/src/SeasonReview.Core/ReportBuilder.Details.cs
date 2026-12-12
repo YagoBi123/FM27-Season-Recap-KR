@@ -428,15 +428,30 @@ namespace SeasonReview
         /// the match this season (competitive matches), top five, from the fixture list the recap already reads.</summary>
         private void AddMomCollection(ReportSection section)
         {
-            var byName = _d.Squad.Where(p => !string.IsNullOrWhiteSpace(p.Name)).GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First());
-            var counts = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrWhiteSpace(m.Potm) && byName.ContainsKey(m.Potm))
-                .GroupBy(m => m.Potm).Select(g => (Name: g.Key, N: g.Count())).OrderByDescending(x => x.N).ThenBy(x => x.Name).Take(5).ToList();
+            // fj-mom-recap-v2 (PC 221 Venezia: the block didn't show): FM's MOM name may differ from the squad's spelling (accents, case,
+            // 'G. Simeone'), so match on a folded name, then on a surname that only one of our players has
+            var squad = _d.Squad.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
+            var byName = squad.GroupBy(p => MomFold(p.Name)).ToDictionary(g => g.Key, g => g.First());
+            var bySur = squad.GroupBy(p => MomSur(p.Name)).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+            PlayerSeason Find(string n) { var f = MomFold(n); if (byName.TryGetValue(f, out var a)) return a; return bySur.TryGetValue(MomSur(n), out var b) ? b : null; }
+            var counts = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrWhiteSpace(m.Potm)).Select(m => Find(m.Potm)).Where(p => p != null)
+                .GroupBy(p => p.Name).Select(g => (Name: g.Key, N: g.Count())).OrderByDescending(x => x.N).ThenBy(x => x.Name).Take(5).ToList();
+            var byKey = squad.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First());
             if (counts.Count == 0) return;
             var facts = new Facts();
-            foreach (var c in counts) facts.Items.Add((Marked(byName[c.Name]), _s.Format("details.mom.count", ("count", N(c.N)))));
+            foreach (var c in counts) facts.Items.Add((Marked(byKey[c.Name]), _s.Format("details.mom.count", ("count", N(c.N)))));
             section.Add(new Subheading { Text = _s.Get("details.momcollection"), Key = "details.momcollection" });
             section.Add(facts);
         }
+
+        private static string MomFold(string n)
+        {
+            var d = (n ?? "").Trim().Normalize(System.Text.NormalizationForm.FormD);
+            var b = new System.Text.StringBuilder(d.Length);
+            foreach (var ch in d) if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark) b.Append(char.ToLowerInvariant(ch));
+            return b.ToString();
+        }
+        private static string MomSur(string n) { var f = MomFold(n); var i = f.LastIndexOf(' '); return i >= 0 ? f.Substring(i + 1) : f.TrimStart('.'); }
 
         private void AddRecords(ReportSection section, string heading, List<NamedRecord> records)
         {
