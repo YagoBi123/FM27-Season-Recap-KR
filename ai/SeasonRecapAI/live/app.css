@@ -12211,3 +12211,12 @@ p.note { display: block; }
 .gs-mid .gm-chips .gm-chip b, .gs-mid .gm-chips .gm-chip.on b { font-size: 15px !important; }
 .gs-mid .gm-chip.on { background: rgba(199, 125, 255, .14) !important; border-color: rgba(199, 125, 255, .6); box-shadow: none !important; }
 .gs-mid .gm-chip.on em { color: var(--uin37, #e5e7eb); }
+/* badge-mute-v1 (jacob 12-12 UI 키트 ★5): chat title badges step back so the words read first. Colour only (no size, no layout, no effect) */
+#ovFan .ov-fan .fc-bd.bj{background:rgba(var(--uic1_13_2r, 229, 72, 77), .22)!important;color:var(--uic1_16_1, #ff9ca0)!important}
+#ovFan .ov-fan .fc-bd.mgr{background:rgba(var(--uic5_12_1r, 34, 150, 100), .24)!important;color:var(--uic5_17_1, #6fe0ae)!important}
+#ovFan .ov-fan .fc-bd.me{background:rgba(var(--uic3_16_1r, 242, 173, 61), .22)!important;color:var(--uic3_18_1, #ffd479)!important}
+#ovFan .ov-fan .fc-mo{background:rgba(var(--uic10_12_2r, 157, 78, 221), .16)!important;color:color-mix(in srgb, var(--uic10_17_1, #e0b3ff) 75%, #9aa4b2)!important;border-color:transparent!important}
+#ovFan .ov-fan .fc-mo.y1{background:rgba(var(--uic10_10_2r, 123, 44, 191), .3)!important;color:var(--uic10_17_1, #e0b3ff)!important}
+#ovFan .ov-fan .fc-tier{opacity:.75}
+/* no-weak-v1 (jacob 12-12 UI 키트 ★6): 상대 분석 with nothing on one side shows one small badge */
+.oc-none { display: inline-block; margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--soft, rgba(255,255,255,.06)); border-radius: 6px; padding: 2px 8px; }

@@ -2739,7 +2739,7 @@
   // only after it leaves the match screens): the preview uses the last saved table of this career and season meanwhile, and says so
   // pv-pre-v1 (블랙번 7/24 EFL컵 요크 시티 프리뷰 ㉙: '10위 · 승점 0' before the league began): before anyone has played a league game
   // a row says '시즌 전'; a row from last season's table says so.
-  function pvRowTxt(d, row, old) { if (!row) return ''; if (old) return '지난 시즌 ' + row.pos + '위'; var T = d && d.table || []; if (!(+row.played > 0) && !T.some(function (r) { return r && +r.played > 0; })) return '시즌 전'; return row.pos + '위 · 승점 ' + row.points; }
+  function pvRowTxt(d, row, old) { if (!row) return ''; if (old) return row.pos + '위 · 저장된 순위';   /* pv-old-txt-v1 (UI kit triage): the saved table is this season's (tableCache keeps season + club), never last season's */ var T = d && d.table || []; if (!(+row.played > 0) && !T.some(function (r) { return r && +r.played > 0; })) return '시즌 전'; return row.pos + '위 · 승점 ' + row.points; }
   function pvTable(d) { return (d.table || []).length >= 4 ? d.table : (d._tableShow || []); }
   function previewCard(d, g, st, wide) {
     if (!g) return '<div class="card"><h3>다음 경기</h3><p class="empty">남은 일정이 없어요.</p></div>';
@@ -18578,9 +18578,9 @@
   // underneath. The side ahead keeps its number bold and its bar in full colour; the side behind fades. 파울 · 오프사이드: fewer is ahead.
   var MC_LOWER = { FoulsMade: 1, Offsides: 1 };
   function mcSplitOn() { try { return !!(document.body && document.body.classList.contains('v6')); } catch (e) { return false; } }
-  function mcSplitRow(b, u, t, f) {
+  function mcSplitRow(b, u, t, f, mh) {   /* us-grey-v1 (jacob 12-12 '막대도 우리색'): mh = we are home → our bar takes --acc, theirs grey */
     var tot = u + t, pu = tot > 0 ? Math.round(u / tot * 100) : 50, lo = !!MC_LOWER[b[0]], hu = u !== t && (lo ? u < t : u > t), ht = u !== t && !hu;
-    return '<div class="mtc-bar sp' + (lo ? ' lo' : '') + '"><b class="h' + (hu ? ' mlead' : '') + '">' + f(u) + '</b><em>' + b[1] + '</em><b class="a' + (ht ? ' mlead' : '') + '">' + f(t) + '</b>'
+    return '<div class="mtc-bar sp' + (lo ? ' lo' : '') + (mh == null ? '' : mh ? ' mh' : ' ma') + '"><b class="h' + (hu ? ' mlead' : '') + '">' + f(u) + '</b><em>' + b[1] + '</em><b class="a' + (ht ? ' mlead' : '') + '">' + f(t) + '</b>'
       + (tot > 0 ? '<span class="spb"><i class="h" style="width:' + pu + '%"></i><i class="a" style="width:' + (100 - pu) + '%"></i></span>'   /* bar-one-v1 (jacob 12-11 '색상 통일이 안되는듯'): each team keeps one colour in every row; the better number alone is bold */ : '<span class="spb z"></span>') + '</div>';   // tc-bar-v1: 0:0 = one dim empty track
   }
   // mc-desk-v3: the 경기 기록 rows the big board does not already show (점유율 · 슈팅 · 유효 슈팅 · xG are on it)
@@ -18588,7 +18588,7 @@
     var rows = MC_BARS.slice(all ? 0 : 4).map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
       u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : num(v, b[2] === 2 ? 2 : 0); };
-      return mcSplitOn() ? mcSplitRow(b, u, t, f) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
+      return mcSplitOn() ? mcSplitRow(b, u, t, f, m.mineHome == null ? null : !!m.mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
     return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd"><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars">' + rows + '</div>' : '';
@@ -18598,7 +18598,7 @@
     var rows = MC_BARS.map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
       u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : b[2] === 2 ? num(v, 2) : num(v, 0); };
-      return mcSplitOn() ? mcSplitRow(b, u, t, f) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
+      return mcSplitOn() ? mcSplitRow(b, u, t, f, mineHome == null ? null : !!mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // bars-wait-v1 (버밍엄 링컨전 1/23: FM ran two more days straight after full time; for ~2 min the report said '받지 못했어요' though the
     // stats came at the next read): a match newer than FM's last result is still being read
@@ -22010,7 +22010,9 @@
   //   newspaper front page: masthead · headline + two-column lede (fixed sentences from FM's table and our records, no AI) · the
   //   preview card on the right · four columns (상대 분석 · 오늘의 줄거리 · 경기 전 확인 · 걸린 것). Same cards as before, re-inked (CSS .gxp).
   function prePaper(d, nx, pvC, plot, opp, pc, stake) {
-    var T = (d.table || []).filter(function (r) { return r && r.team; }), me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return sameTeam(r.team, nx.opp); })[0];
+    // pp-old-v1 (UI kit triage, D-5: the left page sat ~220px empty while the preview on the right already used the saved table): the page reads the same saved table and says so
+    var T0 = (d.table || []).length >= 4 ? d.table : (d._tableOld && (d._tableShow || []).length >= 4 ? d._tableShow : (d.table || [])), ppOld = T0 !== d.table;
+    var T = T0.filter(function (r) { return r && r.team; }), me = T.filter(function (r) { return r.mine; })[0], op = T.filter(function (r) { return sameTeam(r.team, nx.opp); })[0];
     var club = d.club || (me && me.team) || '우리', ha = nx.home ? '홈' : '원정';
     var rk = function (k, low) { if (!T.length) return null; var L = T.filter(function (r) { return r.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); for (var i = 0; i < L.length; i++) if (L[i] === me) return i + 1; return null; };
     var rko = function (r, k, low) { var L = T.filter(function (x) { return x.played; }).slice().sort(function (a, b) { var x = (+a[k] || 0) / (a.played || 1), y = (+b[k] || 0) / (b.played || 1); return low ? x - y : y - x; }); return L.indexOf(r) + 1; };
@@ -22030,7 +22032,7 @@
     if (op && op.played) { var og = rko(op, 'gf'), oc = rko(op, 'ga', true); p2.unshift(esc(jos(nx.opp, '은', '는')) + ' ' + op.pos + '위 · 승점 ' + op.points + ', 경기당 ' + num((op.gf || 0) / op.played, 1) + '골로 리그 득점 ' + og + '위' + (oc >= Math.ceil(T.length / 2) ? ', 실점은 ' + oc + '위로 많은 편이다.' : ', 최소 실점 ' + oc + '위.')); }
     var left = !cup && st.remaining != null && +st.remaining > 0 ? +st.remaining : null;   // pp-left-v1 (Fable R-2): FM's own count, not a 2-round guess
     var mast = '<div class="gxp-mast"><span>' + esc(d.division || '') + (nx.comp && nx.comp !== d.division ? ' · ' + esc(nx.comp) : '') + ' · ' + ha + '</span><h2>THE MATCH DAY</h2><span>경기 전 특별판 · ' + esc(String(nx.date || '').replace(/-/g, '.')) + '</span></div>'
-      + '<div class="gxp-meta">' + (me ? '<span>' + esc(club) + ' ' + me.pos + '위 · 승점 ' + me.points + '</span>' : '') + (op ? '<span>' + esc(nx.opp) + ' ' + op.pos + '위 · 승점 ' + op.points + '</span>' : '') + (left ? '<span>남은 리그 ' + left + '경기</span>' : '') + '</div>';
+      + '<div class="gxp-meta">' + (me ? '<span>' + esc(club) + ' ' + me.pos + '위 · 승점 ' + me.points + '</span>' : '') + (op ? '<span>' + esc(nx.opp) + ' ' + op.pos + '위 · 승점 ' + op.points + '</span>' : '') + (left ? '<span>남은 리그 ' + left + '경기</span>' : '') + (ppOld ? '<span class="gxp-old">⏳ ' + esc(String(d._tableOld).replace(/-/g, '.')) + ' 기준 저장된 순위</span>' : '') + '</div>';
     var lede = '<div class="gxp-art"><span class="gxp-kick">' + kick + '</span><h3>' + head + '</h3>' + (sub ? '<p class="gxp-sub">' + sub + '</p>' : '') + (p1.length || p2.length ? '<div class="gxp-lede"><p>' + p1.join(' ') + '</p><p>' + p2.join(' ') + '</p></div>' : '') + '</div>';
     // pp-tbl-v1 (jacob 12-11 '여기 잘 조절해서 순위표도 나오면 좋을듯'): a compact league table under the lede, 1위 + the rows around both
     //   teams (gaps shown as ⋯), both highlighted; fills the empty space left of the preview
