@@ -12459,3 +12459,18 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .rvx-card.rvx-ldgc { max-width: 900px; } .rvx-ldg td i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
 .rvx-ldg em { font-size: 12px; } .rvx-ldg em.nt { color: var(--muted); } .rvx-wf span.neg { background: transparent; border: 2px dashed var(--loss); }
+/* ov-edge-v1: a width / height the user dragged (right / bottom edge) wins over the page's own size; longer content scrolls inside */
+html.overlay.ov-bw #ovRoot { width: var(--ovbw) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box; }
+html.overlay.ov-bw #ovRoot.cap p { max-width: none; }
+html.overlay.ov-bh #ovRoot { max-height: var(--ovbh) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
+html.overlay.ov-rsz-r, html.overlay.ov-rsz-r * { cursor: ew-resize !important; }
+html.overlay.ov-rsz-b, html.overlay.ov-rsz-b * { cursor: ns-resize !important; }
+html.overlay.ov-rsz-r body::after, html.overlay.ov-rsz-b body::after { content: ''; position: fixed; z-index: 99999; pointer-events: none; background: rgba(255,255,255,.75); box-shadow: 0 0 4px rgba(0,0,0,.8); border-radius: 2px; }
+html.overlay.ov-rsz-r body::after { right: 1px; top: 25%; bottom: 25%; width: 3px; }
+html.overlay.ov-rsz-b body::after { bottom: 1px; left: 25%; right: 25%; height: 3px; }
+html.overlay.ov-bw #ovRoot.ppwin, html.overlay.ov-bh #ovRoot.ppwin { overflow: auto !important; }
+html.overlay.ov-bh #ovRoot.ppwin .pp-t thead th { position: sticky; top: 0; z-index: 2; background: rgba(13,16,20,.98); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-nm, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm { position: sticky; z-index: 1; background: rgba(13,16,20,.98); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-pos { left: 0; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-nm { left: 40px; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-hd { position: sticky; left: 0; top: 0; z-index: 3; background: rgba(13,16,20,.98); }
