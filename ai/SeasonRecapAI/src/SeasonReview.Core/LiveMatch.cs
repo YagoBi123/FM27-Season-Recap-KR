@@ -643,13 +643,18 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
-            _last = result.match != null ? result : null; _miss = 0;
+            // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
+            // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
+            // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
+            bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
+            if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; }
             _lastAt = DateTime.UtcNow;
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             return JsonSerializer.Serialize(result, Options);
         }
 
         private static Result _last;
+        private static DateTime _liveEndAt = DateTime.MinValue;
         private static string _heldMatch;
         private static int _heldHome, _heldAway;
 
@@ -710,7 +715,7 @@ namespace SeasonReview
                     // one: the game can drop the node for a moment) end the live state at once instead of after the
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
-                    last.match.live = false;
+                    last.match.live = false; _liveEndAt = DateTime.UtcNow;
                     if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
