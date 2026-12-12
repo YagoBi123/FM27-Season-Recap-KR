@@ -20708,7 +20708,7 @@
     if (gwant !== state.gwHost || (gwant !== 'goalfx:off' && Date.now() - (state.gwHostAt || 0) > 15000)) { state.gwHost = gwant; state.gwHostAt = Date.now(); hostMessage(gwant); }
     var pnw = (labOn('pnote') || gsOn()) && m && m.live && !m.done ? 'pnote:on:' + pnPlace() : 'pnote:off'; if (pnw !== state.pnHost || (pnw !== 'pnote:off' && Date.now() - (state.pnHostAt || 0) > 15000)) { state.pnHost = pnw; state.pnHostAt = Date.now(); hostMessage(pnw); if (pnw !== 'pnote:off' && labOn('pnote')) loadMod('pnote'); }   // pnote-v1
     // pp-ov-v1 (jacob 12-12 picked B): the 선수 기록 판 window over FM, only while turned on (설정 › 경기 중) and a match is on
-    var ppk = loadJson('yagobi.ovpp', {}) || {}, ppw = ppOn() && m && m.live && !m.done ? 'ppov:on:' + (ppk.fx >= 0 && ppk.fx <= 1 && ppk.fy >= 0 && ppk.fy <= 1 ? 'free:' + (+ppk.fx).toFixed(4) + ':' + (+ppk.fy).toFixed(4) : 'bl') : 'ppov:off';
+    var ppk = loadJson('yagobi.ovpp', {}) || {}, ppw = ppOn() && m && m.live && !m.done ? 'ppov:on:' + (ppk.fx >= 0 && ppk.fx <= 1 && ppk.fy >= 0 && ppk.fy <= 1 ? 'free:' + (+ppk.fx).toFixed(4) + ':' + (+ppk.fy).toFixed(4) : ppDef()) : 'ppov:off';
     if (ppw !== state.ppHost || (ppw !== 'ppov:off' && Date.now() - (state.ppHostAt || 0) > 15000)) { state.ppHost = ppw; state.ppHostAt = Date.now(); hostMessage(ppw); }
     // #166 (5.24.4): with "채팅창 고정" the line is drawn inside the fan chat, so the caption window is not opened at all
     // (it used to stay up as an empty box on some PCs).
@@ -20731,6 +20731,7 @@
   var isGoalW = isOverlay && /[?&]goal=1/.test(location.search);
   var isNoteW = isOverlay && /[?&]note=1/.test(location.search);   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
+  function ppDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'bl') || (c.cap && !capPinHost() && capSpot() === 'bl') ? 'br' : 'bl'; } catch (e) { return 'bl'; } }   // pp-on-v1 FIX-P1: bottom left yields to a chat/caption set there (same rule as pnDef)
   function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v1 (jacob 12-12 22:03 KST 'FM 위 선수 판 13에'): ON by default, a user's off is kept
   var isCap = isOverlay && /[?&]cap=1/.test(location.search) && !isGoalW;
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
