@@ -80,16 +80,16 @@
     return '<td' + (v === 0 || tx === '0' || tx === '0.00' ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
   }
   function nameCell(p) {
-    var ic = ''; if (p.goals) ic += new Array(Math.min(4, p.goals) + 1).join('<i class="pp-gi" title="골">⚽</i>'); if (p.assists) ic += new Array(Math.min(4, p.assists) + 1).join('<i class="pp-ai" title="도움">A</i>');
+    var ic = ''; if (p.goals) ic += new Array(Math.min(4, p.goals) + 1).join('<i class="pp-gi" title="골">⚽</i>'); if (p.assists) ic += new Array(Math.min(4, p.assists) + 1).join('<i class="ppt-ai" title="도움">A</i>');
     if (p.red) ic += '<i class="pp-rc" title="퇴장"></i>'; else if (p.yellow) ic += '<i class="pp-yc" title="경고"></i>';
     if (p._inj && !p._gone) ic += '<i class="pp-inj" title="부상">✚</i>';
     var sub = ''; try { var x = p.x || {}, mt = p._gone ? (p.off != null ? p.off : x.MatchTime) : p._came ? (p.on != null ? p.on : x.MatchTime) : null; if (mt != null && !isNaN(mt) && (p._gone || p._came)) sub = '<i class="pp-sb ' + (p._gone ? 'off' : 'on') + '" title="' + Math.round(+mt) + '분 ' + (p._gone ? '교체 아웃' : '투입') + '">' + (p._gone ? '↓' : '↑') + Math.round(+mt) + '\'</i>'; } catch (e) { }
-    return '<td class="c-nm"><u>' + (p.no != null ? p.no : '') + '</u><b>' + esc(Y.lastName ? Y.lastName(cleanName(p.name)) : p.name) + '</b>' + ic + sub + '</td>';
+    return '<td class="c-nm">' + (p.no != null && p.no !== '' ? '<u>' + p.no + '</u>' : '') + '<b>' + esc(Y.lastName ? Y.lastName(cleanName(p.name)) : p.name) + '</b>' + ic + sub + '</td>';
   }
   function posOf(p) { var b = ''; try { b = Y.mcBitPos(p) || p._ps || ''; } catch (e) { b = p._ps || ''; } return POS[b] || b || ''; }
   // the table for one side; opts: { live, menu (rows answer a press), ov (overlay: men taken off left out) }
   function table(d, list, opts) {
-    opts = opts || {}; var c = cfg(), cols = c.cols, O = null;
+    opts = opts || {}; var c = cfg(), cols = opts.ov ? c.cols.slice(0, OV_MAX) : c.cols, O = null;   // the panel over FM keeps to OV_MAX stat columns (wider would run off the window)
     try { O = Y.mcOrder(list || [], 16, d); } catch (e) { O = { men: (list || []).slice() }; }
     var men = (O.men || []).filter(function (p) { return p && p.name && !(opts.ov && p._gone); });
     if (!men.length) return '<p class="pp-none">FM이 선수 기록을 보여 주면 여기에 나와요.</p>';
@@ -99,21 +99,21 @@
     }).join('');
     return '<table class="pp-t"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
   }
-  function picker() {
+  function picker(ov) {
     var c = cfg(), on = {}; c.cols.forEach(function (k) { on[k] = 1; });
-    return '<div class="pp-pick"><div class="pp-pkh"><b>보일 항목</b><small>' + c.cols.length + '개 켜짐 · 제목 줄을 끌면 순서가 바뀌어요</small><button type="button" data-ppdef="1">기본으로</button><button type="button" data-pppick="0">닫기</button></div>'
+    return '<div class="pp-pick"><div class="pp-pkh"><b>보일 항목</b><small>' + c.cols.length + '개 켜짐 · 제목 줄을 끌면 순서가 바뀌어요' + (ov || c.cols.length > OV_MAX ? ' · FM 위 판에는 앞의 ' + OV_MAX + '개까지' : '') + '</small><button type="button" data-ppdef="1">기본으로</button><button type="button" data-pppick="0">닫기</button></div>'
       + GROUPS.map(function (g) { var L = C.filter(function (x) { return x[3] === g; }); return '<div class="pp-pkg"><h6>' + g + '</h6>' + L.map(function (x) { return '<label class="' + (on[x[0]] ? 'on' : '') + '"><input type="checkbox" data-ppon="' + x[0] + '"' + (on[x[0]] ? ' checked' : '') + '>' + esc(x[2]) + '</label>'; }).join('') + '</div>'; }).join('') + '</div>';
   }
-  var S = { pick: false };
+  var S = { pick: false }, OV_MAX = 12;
   function sideHtml(d, m, mineHome, opts) {
     opts = opts || {};
     var c = cfg(), mine = (mineHome ? m.hMen : m.aMen) || [], theirs = (mineHome ? m.aMen : m.hMen) || [], opp = mineHome ? m.away : m.home, us = mineHome ? m.home : m.away;
     var oppOpen = !!c.fold.opp;
     return '<div class="ppt' + (opts.ov ? ' ppt-ov' : '') + '">'
-      + (S.pick ? picker() : '')
-      + '<div class="pp-wrap">' + table(d, mine, { live: opts.live, menu: !opts.ov && opts.live, ov: opts.ov }) + '</div>'
-      + (theirs.length ? '<div class="pp-opp"><button type="button" class="pp-oh" data-ppopp="1"><span>' + esc(opp || '상대 팀') + '</span><small>선수 기록</small><em>' + (oppOpen ? '▾ 접기' : '▸ 펼치기') + '</em></button>'
-        + (oppOpen ? '<div class="pp-wrap">' + table(d, theirs, { live: opts.live, ov: opts.ov }) + '</div>' : '') + '</div>' : '')
+      + (S.pick ? picker(opts.ov) : '')
+      + (opts.ov && (S.pick || oppOpen) ? '' : '<div class="pp-wrap">' + table(d, mine, { live: opts.live, menu: !opts.ov && opts.live, ov: opts.ov }) + '</div>')   // over FM: one table at a time (the window stays under FM's height), the list hides it while picking
+      + (theirs.length ? '<div class="pp-opp"><button type="button" class="pp-oh" data-ppopp="1"><span>' + esc(opp || '상대 팀') + '</span><small>선수 기록</small><em>' + (oppOpen ? (opts.ov ? '◂ 우리 팀' : '▾ 접기') : opts.ov ? '▸ 보기' : '▸ 펼치기') + '</em></button>'
+        + (oppOpen && !(opts.ov && S.pick) ? '<div class="pp-wrap">' + table(d, theirs, { live: opts.live, ov: opts.ov }) + '</div>' : '') + '</div>' : '')
       + '</div>';
   }
   // ── A: 매치센터 › 지금 평점, 표 보기 ──
@@ -229,7 +229,7 @@
       '.pp-t td.c-nm{text-align:left;font-weight:600;width:1%}.pp-t td.c-nm u{text-decoration:none;color:var(--muted,#8b95a4);font-weight:500;font-size:11px;display:inline-block;min-width:18px;text-align:right;margin-right:6px}',
       '.pp-t .z,.pp-t td.zv{color:var(--muted,#8b95a4);opacity:.7}',
       '.pp-gi{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#f2f4f7;color:#111;font-size:9px;font-style:normal;margin-left:4px;vertical-align:1px}',
-      '.pp-ai{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:3px;background:#3a4252;color:#dfe5ee;font-size:9.5px;font-weight:800;font-style:normal;margin-left:4px;vertical-align:1px}',
+      '.ppt-ai{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:3px;background:#3a4252;color:#dfe5ee;font-size:9.5px;font-weight:800;font-style:normal;margin-left:4px;vertical-align:1px}',
       '.pp-yc,.pp-rc{display:inline-block;width:8px;height:11px;border-radius:1.5px;background:#f2c94c;margin-left:5px;vertical-align:-1px}.pp-rc{background:#e5484d}',
       '.pp-inj{font-style:normal;color:#f39c4a;font-weight:800;margin-left:4px;font-size:11px}',
       '.pp-sb{font-style:normal;font-size:10.5px;font-weight:700;margin-left:5px}.pp-sb.on{color:#4ade80}.pp-sb.off{color:#ff6b6b}',
@@ -238,6 +238,7 @@
       '.pp-bl{display:inline-flex;align-items:center;gap:5px;font-size:12px}.pp-bl i{width:8px;height:8px;border-radius:50%;background:#8b95a4;flex:none}.pp-bl.ok i{background:#4ade80}.pp-bl.warn i{background:#f39c4a}.pp-bl.bad i{background:#ff6b6b}',
       '.pp-ft{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;min-width:58px}.pp-ft b{font-weight:700;min-width:22px;text-align:right}',
       '.pp-ft s{position:relative;width:28px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;text-decoration:none}.pp-ft s em{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#8b95a4}',
+      '[data-theme="light"] .pp-rt.ok{color:#1d7a45;border-color:#1d7a45}[data-theme="light"] .pp-ft.y b{color:#9a6a00}[data-theme="light"] .pp-ft.o b{color:#b4540d}[data-theme="light"] .pp-ft.r b{color:#c62828}[data-theme="light"] .pp-rt.lo{color:#c62828;border-color:#c62828}',
       '.pp-ft.y b{color:#e9b93c}.pp-ft.y em{background:#e9b93c}.pp-ft.o b{color:#f39c4a}.pp-ft.o em{background:#f39c4a}.pp-ft.r b{color:#ff6b6b}.pp-ft.r em{background:#ff6b6b}',
       '.pp-opp{margin-top:6px;border-top:1px solid var(--line,rgba(255,255,255,.08))}',
       '.pp-oh{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 6px;border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;text-align:left}.pp-oh span{font-weight:700}.pp-oh small{color:var(--muted,#8b95a4)}.pp-oh em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--muted,#8b95a4)}',
@@ -245,19 +246,19 @@
       '.pp-pick{border:1px solid var(--line,rgba(255,255,255,.1));border-radius:4px;padding:8px 10px;margin:0 0 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;font-size:12px}',
       '.pp-pkh{grid-column:1/-1;display:flex;align-items:center;gap:8px}.pp-pkh small{color:var(--muted,#8b95a4);flex:1}.pp-pkh button{font-size:11.5px;padding:1px 8px;border-radius:3px;border:1px solid var(--line,rgba(255,255,255,.18));background:transparent;color:inherit;cursor:pointer}',
       '.pp-pkg h6{margin:4px 0 2px;font-size:11px;color:var(--muted,#8b95a4);font-weight:700}.pp-pkg label{display:flex;align-items:center;gap:5px;padding:1px 0;cursor:pointer;min-width:0;line-height:1.3}.pp-pkg label.on{color:inherit}.pp-pkg label:not(.on){opacity:.75}',
-      '.pp-menu{position:fixed;z-index:9999;width:270px;background:var(--card,#1a1e25);border:1px solid var(--line,#2c323c);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:13px;overflow:hidden}',
+      '.pp-menu{position:fixed;z-index:9999;width:270px;background:var(--panel,#1a1e25);color:var(--ink,#e8ecf2);border:1px solid var(--line,#2c323c);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:13px;overflow:hidden}',
       '.pp-mw{padding:9px 12px;border-bottom:1px solid var(--line,#2a3039)}.pp-mw b{display:block;font-size:13.5px}.pp-mw small{color:var(--muted,#8b95a4);font-size:11.5px}',
       '.pp-mr{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 12px;border:0;border-top:1px solid var(--line,#232831);background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:left}.pp-mr span{flex:1}.pp-mr:hover:not([disabled]){background:rgba(127,127,127,.12)}',
       '.pp-mr i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:3px;padding:0 6px;border:1px solid var(--line,#3a414c);color:var(--muted,#aeb6c2)}.pp-mr i.ok{background:#4ade80;border-color:#4ade80;color:#0d1a12}',
       '.pp-mr.fm span{color:var(--muted,#9aa4b2)}.pp-mr.na{opacity:.55;cursor:default}',
       '.pp-mn{margin:0;padding:5px 12px 7px;font-size:11.5px;color:var(--muted,#8b95a4);line-height:1.45}.pp-mfm{background:rgba(127,127,127,.08);color:inherit}',
       /* B: the window over FM (dark, compact, like the reference post) */
-      'html.overlay #ovRoot.ppwin{display:inline-block;min-width:240px;background:rgba(13,16,20,.96);color:#e8ecf2;font-size:13px}',
+      'html.overlay #ovRoot.ppwin{display:inline-block;position:absolute;left:0;top:0;width:max-content;max-width:none;min-width:240px;background:rgba(13,16,20,.96);color:#e8ecf2;font-size:13px}',
       'html.overlay #ovRoot.ppwin .pp-hd{display:flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 10px;border-bottom:1px solid rgba(255,255,255,.08)}',
       'html.overlay #ovRoot.ppwin .pp-grab{flex:1;display:flex;align-items:center;gap:7px;min-width:0;cursor:move;height:100%}.pp-cr{width:12px;height:12px;border-radius:50%;background:#7a1f1a;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.25)}',
       'html.overlay #ovRoot.ppwin .pp-grab b{font-size:13px}html.overlay #ovRoot.ppwin .pp-grab small{color:#9aa4b2;font-size:12px}',
       'html.overlay #ovRoot.ppwin .pp-btns{display:flex;gap:4px}html.overlay #ovRoot.ppwin .pp-btns button{font-size:11.5px;padding:1px 8px;border-radius:3px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#c4ccd8;cursor:pointer}',
-      'html.overlay #ovRoot.ppwin .ppt{padding:0 4px 4px}html.overlay #ovRoot.ppwin .pp-pick{margin:6px 4px}html.overlay #ovRoot.ppwin .pp-wrap{overflow:visible}',
+      'html.overlay #ovRoot.ppwin .pp-pick{width:480px;box-sizing:border-box}html.overlay #ovRoot.ppwin .ppt{padding:0 4px 4px}html.overlay #ovRoot.ppwin .pp-pick{margin:6px 4px}html.overlay #ovRoot.ppwin .pp-wrap{overflow:visible}',
       'html.overlay #ovRoot.ppwin .pp-t th{color:#7d8796;border-color:rgba(255,255,255,.07)}html.overlay #ovRoot.ppwin .pp-t td{color:#cdd3dc;height:25px}html.overlay #ovRoot.ppwin .pp-t td.c-nm b{color:#f1f3f6}',
       'html.overlay #ovRoot.ppwin .pp-t tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}'
     ].join('\n');
