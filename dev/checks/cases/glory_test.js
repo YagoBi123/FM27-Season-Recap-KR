@@ -55,8 +55,12 @@ ok('G2', E1.line === '2026/27 · Bradford · 승점 109 · 32승 13무 1패', 'p
 ok('G3', E1.mgr === '', 'manager name off by default');
 store['yagobi.engrave.mgr'] = '1';
 ok('G4', ctx.rcEngrave({ season: '2026/27', club: 'B', manager: 'YagoBi' }, 'Cup', '2026/27', { g: { opp: 'Wigan', gf: 2, ga: 1 } }).mgr === '감독 YagoBi', 'manager name when turned on');
-ok('G5', /결승 상대 Wigan 2-1/.test(ctx.rcEngrave({ season: '2026/27', club: 'B' }, 'Cup', '2026/27', { g: { opp: 'Wigan', gf: 2, ga: 1 } }).line), 'cup plate names the final');
+ok('G5', /결승 상대 Wigan 2-1/.test(ctx.rcEngrave({ season: '2026/27', club: 'B' }, 'Cup', '2026/27', { head: '결승', g: { opp: 'Wigan', gf: 2, ga: 1 } }).line), 'cup plate names the final');
+ok('G5b', ctx.rcEngrave({ season: '2026/27', club: 'B' }, 'Cup', '2026/27', { head: '마지막 경기', g: { opp: 'Wigan', gf: 2, ga: 1 } }).line === '2026/27 · B', 'no stage → no "결승 상대"');
+ok('G5c', ctx.rcEngrave({ season: '2026/27', club: 'B' }, 'Cup', '2026/27', { head: '준결승', g: { opp: 'Wigan', gf: 2, ga: 1 } }).line === '2026/27 · B', 'semi-final → no "결승 상대"');
+ok('G5d', ctx.rcEngrave({ season: '2026/27', club: 'B', division: 'League One' }, 'League One', '2026/27', { head: '결승', g: { opp: 'Wigan', gf: 2, ga: 1 } }).line === '2026/27 · B', 'league trophy never takes the cup wording');
 const P = ctx.engPlinth({ years: ['2019/20', '2020/21', '2022/23', '2024/25', '2026/27'] }, '2026/27');
+ok('G8', /첫 우승/.test(ctx.engPlinth({ years: ['2026/27'] }, '2026/27')), 'first win: 첫 우승 on the plinth');
 ok('G6', (P.match(/<i/g) || []).length === 4 && /\+1 · /.test(P) && /class="new">26\/27/.test(P), 'plinth: 4 places, +1, newest glows');
 ok('G7', /empty/.test(ctx.engPlinth({ years: ['2024/25', '2026/27'] }, '2026/27')) && !/empty/.test(ctx.engPlinth({ years: ['2026/27'] }, '2026/27')), 'empty place only for repeat winners');
 let fail = 0; rows.forEach(r => { if (!r[1]) fail++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + ' ' + r[2]); });

@@ -206,7 +206,7 @@ namespace SeasonReview
                     else
                     {
                         var m = _d.Cups.FirstOrDefault(c => string.Equals(c.Competition, shelf.Competition, StringComparison.OrdinalIgnoreCase))?.LastMatch;
-                        if (m != null && (m.Outcome == 'W' || m.PenaltyWin || (m.SecondLeg && m.AggregateFor > m.AggregateAgainst)) && !string.IsNullOrWhiteSpace(m.Opponent))
+                        if (m != null && IsFinalStage(m.Stage) && (m.Outcome == 'W' || m.PenaltyWin || (m.SecondLeg && m.AggregateFor > m.AggregateAgainst)) && !string.IsNullOrWhiteSpace(m.Opponent))   // only a game known to be the final
                             rec = _s.Format("engrave.cup", ("opponent", m.Opponent), ("score", $"{m.GoalsFor}-{m.GoalsAgainst}" + (m.PenaltyWin ? " " + _s.Get("glory.pens") : "")));
                     }
                     if (rec != null) parts.Add(rec);
