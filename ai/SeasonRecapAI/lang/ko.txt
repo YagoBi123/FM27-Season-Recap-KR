@@ -161,6 +161,7 @@ transfers.date = 날짜
 transfers.paid = 지출 이적료
 transfers.received = 수입 이적료
 transfers.net = 이적 순지출
+transfers.netgain = 이적 순수익
 transfers.loans = 임대
 transfers.loans.text = 임대 영입 {in}명 · 임대 방출 {out}명
 transfers.headlines = 이적 한 줄 정리

@@ -20,13 +20,49 @@ namespace SeasonReview
         /// <summary>v5.17.5: the person's own opt-in in Yagobi's settings (CA/PA 보기). 0 = off (default), 1 = CA, 2 = CA and PA.
         /// Only these two exact values are let through; every other hidden value stays hidden.</summary>
         public static volatile int AbilityMode;
-        public static readonly string[] AbilityPaths = { "CurrentAbility", "PotentialAbility", "CurrentAbility.PropertyValue", "PotentialAbility.PropertyValue" };
+        /// <summary>capa-probe-v1: the binding names FM uses for CA / PA on a player. "CurrentAbility" / "PotentialAbility" were a guess
+        /// (PC 12-09: never answered on FM27); the name probe replaces them with what the running game declares.</summary>
+        public static volatile string[] CaNames = { "CurrentAbility" }, PaNames = { "PotentialAbility" };
+        /// <summary>The paths a player row asks for (read only while the opt-in is on; the reader skips them otherwise).</summary>
+        public static string[] AbilityPaths
+        {
+            get
+            {
+                var list = new System.Collections.Generic.List<string>();
+                foreach (var n in CaNames) { list.Add(n); list.Add(n + ".PropertyValue"); }
+                foreach (var n in PaNames) { list.Add(n); list.Add(n + ".PropertyValue"); }
+                return list.ToArray();
+            }
+        }
         /// <summary>Names (never values) of ability-like fields met while the opt-in is on, to check the game's naming.</summary>
         public static readonly ConcurrentDictionary<string, byte> AbilityNamesSeen = new(StringComparer.Ordinal);
+        /// <summary>capa-probe-v1: "Type::Name" of every ability-like binding name the probe found (names only), and its state.</summary>
+        public static readonly ConcurrentDictionary<string, byte> AbilityProbeFound = new(StringComparer.Ordinal);
+        public static volatile bool ProbeWanted;
+        public static volatile string ProbeState = "";
+
+        /// <summary>CA (or PA) from a row: the first of the known names that answers a number 1-200.</summary>
+        public static int? ReadAbility(Func<string, string> get, bool potential)
+        {
+            foreach (var n in potential ? PaNames : CaNames)
+                foreach (var path in new[] { n, n + ".PropertyValue" })
+                {
+                    var text = get(path);
+                    if (string.IsNullOrWhiteSpace(text)) continue;
+                    if (double.TryParse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v >= 1 && v <= 200)
+                        return (int)Math.Round(v);
+                }
+            return null;
+        }
+
+        private static bool In(string[] names, string name)
+        {
+            foreach (var n in names) if (n.Equals(name, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
 
         private static bool AbilityAllowed(string name) =>
-            AbilityMode >= 1 && name.Equals("CurrentAbility", StringComparison.OrdinalIgnoreCase)
-            || AbilityMode >= 2 && name.Equals("PotentialAbility", StringComparison.OrdinalIgnoreCase);
+            AbilityMode >= 1 && In(CaNames, name) || AbilityMode >= 2 && In(PaNames, name);
 
         public static bool IsHidden(string name)
         {

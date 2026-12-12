@@ -430,7 +430,9 @@ namespace SeasonReview
             // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
             .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
-            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray())
+            // capa-scout-v1 (jacob 12-09): CA/PA only when the person turned 🔍 CA/PA 보기 on (the reader skips these paths otherwise).
+            .Value(HiddenValues.AbilityPaths);
 
         /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
         private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted", "TransferValueRange.TransferValueRangeString");
@@ -488,7 +490,9 @@ namespace SeasonReview
             // sl-all-v1: on any of our 영입 명단 (FM's own tick; needs the manager as "human")
             "IsShortlisted")
             // stats-probe-v1 (GPT 6차 GK · CB · WB): the season numbers FM's player stats screen shows anybody, for role scores
-            .Value(WorldStats.Select(s => s.Property + ".PropertyValue").ToArray());
+            .Value(WorldStats.Select(s => s.Property + ".PropertyValue").ToArray())
+            // capa-scout-v1: shown only when 🔍 CA/PA 보기 is on (skipped by the reader otherwise); never part of the walk's score.
+            .Value(HiddenValues.AbilityPaths);
         /// <summary>stats-probe-v1: the few season numbers the 🌍 rows carry (a subset of <see cref="PlayerStats"/>).</summary>
         public static readonly (string Property, string Key)[] WorldStats =
         {
