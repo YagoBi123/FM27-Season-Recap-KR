@@ -47,6 +47,6 @@ body.mgart #overlay .overlay-card{background:linear-gradient(rgba(var(--mgp),.72
 body.mgart .tw-box.mgpop{background:linear-gradient(rgba(var(--mgp),.68) 0,rgba(var(--mgp),.9) 92px,rgb(var(--mgp)) 168px),var(--mgpop) 50% var(--mgpy,-90px)/max(100%,600px) auto no-repeat,rgb(var(--mgp))!important}
 body.mgart:not(.mgl) .tw-box.mgpop>h2,body.mgart:not(.mgl) .tw-box.mgpop>.cb-kicker,body.mgart:not(.mgl) .tw-box.mgpop>h3{text-shadow:0 1px 3px rgba(0,0,0,.8)}
 /* ⑲ FM 위 팬 채팅: 관중석 (팀 색) · 중계 세트를 입혔으면 세트가 우선 */
-html:not(.ov-glass) body.mgart:not([class*="ysk-ovset-"]) #ovFan .ov-fan{background:linear-gradient(rgba(14,16,20,.66),rgba(14,16,20,.8) 45%,rgba(14,16,20,.84)),var(--mgt-terr,var(--mga-terr)) center 42%/cover!important}
+html:not(.ov-glass) body.mgart:not([class*="ysk-ovset-"]) #ovFan .ov-fan{background:linear-gradient(rgba(14,16,20,.9),rgba(14,16,20,.94) 45%,rgba(14,16,20,.96)),var(--mgt-terr,var(--mga-terr)) center 42%/cover!important}
 /* ⑳ 중계 노트 창 (FM 위쪽 카드): 본문 줄 뒤에 밤 경기장, 왼쪽은 원래 색 그대로라 글자 대비 그대로 */
 html:not(.ov-glass) body.mgart:not([class*="ysk-ovset-"]) .nx:not(.simple) .nx-bd{background:linear-gradient(90deg,rgb(var(--mgo,14,23,41)) 0,rgba(var(--mgo,14,23,41),.9) 45%,rgba(var(--mgo,14,23,41),.55) 100%),var(--mga-pitch2) center 52%/cover}
