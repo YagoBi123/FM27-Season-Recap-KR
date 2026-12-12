@@ -67,9 +67,10 @@ namespace Yagobi
         {
             long beat = DateTime.UtcNow.Ticks; int waiting = 0;
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
+            StallDiag.MarkUi();   // stall-diag-v1
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -78,10 +79,13 @@ namespace Yagobi
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
-                            form.BeginInvoke((Action)(() => { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); Interlocked.Exchange(ref waiting, 0); }));
+                        { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
                         else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        // stall-diag-v1: at a lag over 1 s, once per hitch and at most every 30 s, what the window's thread waits for
+                        if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > 30) { probed = true; lastProbe = now; YLog.Write("[끊김] " + lag.ToString("0.0", CultureInfo.InvariantCulture) + "초째 · " + StallDiag.Probe(BrowserPid) + " · " + LastMessage.Describe()); }
+                        else if (lag < 0.6) probed = false;
                         if (lag > 2.5)
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
@@ -94,7 +98,7 @@ namespace Yagobi
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
-                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : ""));
+                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : "") + " · 돌아온 직후 " + LastMessage.Describe());   // stall-diag-v1
                             try
                             {
                                 double secs = (now - stallFrom).TotalSeconds; var kn = Intruders.KnownNow();
@@ -108,7 +112,7 @@ namespace Yagobi
                         if ((now - lastAlive).TotalMinutes >= 10)
                         {
                             lastAlive = now;
-                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount);
+                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount + StallDiag.TakeHitches());   // stall-diag-v1
                         }
                     }
                     catch (Exception) { /* closing */ }
