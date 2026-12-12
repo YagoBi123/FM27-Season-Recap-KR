@@ -674,5 +674,5 @@
     if (!el.__pn) { el.__pn = 1; el.addEventListener('change', function (e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-pnsel'), ct = t.getAttribute && t.getAttribute('data-pncat'); if (!k && !ct) return; e.stopPropagation(); var c = lj('yagobi.pnote'); if (k) c[k] = t.value; else { c.off = c.off || {}; if (t.checked) delete c.off[ct]; else c.off[ct] = 1; } try { localStorage.setItem('yagobi.pnote', JSON.stringify(c)); } catch (er) { } try { Y.toast('📺', '중계 노트 설정을 바꿨어요', '다음 카드부터 적용돼요'); } catch (er) { } }); }
   }
   if (!/[?&]overlay=1/.test(location.search) && !Y.__pnGo) { Y.__pnGo = 1; window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.pnote.go' || !e.newValue) return; try { var g = JSON.parse(e.newValue); if (g && g.n && Date.now() - (g.at || 0) < 10000) { Y.hostMessage('pop:on'); Y.openPlayer(g.n); } } catch (er) { } }); }
-  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
+  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, hide: hide, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
 })();

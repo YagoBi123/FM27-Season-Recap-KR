@@ -434,7 +434,18 @@ namespace SeasonReview
             var squad = _d.Squad.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
             var byName = squad.GroupBy(p => MomFold(p.Name)).ToDictionary(g => g.Key, g => g.First());
             var bySur = squad.GroupBy(p => MomSur(p.Name)).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
-            PlayerSeason Find(string n) { var f = MomFold(n); if (byName.TryGetValue(f, out var a)) return a; return bySur.TryGetValue(MomSur(n), out var b) ? b : null; }
+            // Fable 614 M1: Potm has no team and can be an opponent ('Harry Wilson' vs our only Wilson), so the surname fallback only
+            // takes short forms: one word ('Simeone') or an initial ('G. Simeone') whose letter matches our player's first name
+            PlayerSeason Find(string n)
+            {
+                var f = MomFold(n); if (byName.TryGetValue(f, out var a)) return a;
+                if (!bySur.TryGetValue(MomSur(n), out var b)) return null;
+                var w = f.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (w.Length == 1) return b;
+                var ini = w[0].TrimEnd('.');
+                if (w.Length == 2 && ini.Length == 1) { var pf = MomFold(b.Name); return pf.Length > 0 && pf[0] == ini[0] ? b : null; }
+                return null;
+            }
             var counts = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrWhiteSpace(m.Potm)).Select(m => Find(m.Potm)).Where(p => p != null)
                 .GroupBy(p => p.Name).Select(g => (Name: g.Key, N: g.Count())).OrderByDescending(x => x.N).ThenBy(x => x.Name).Take(5).ToList();
             var byKey = squad.GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First());
