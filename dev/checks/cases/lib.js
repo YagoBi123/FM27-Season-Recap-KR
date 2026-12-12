@@ -78,7 +78,9 @@ class H {
     return { quiet: false, list: (sh.log || []).filter(x => !x.pot && x.opp), pot: 0, last: sh.last, lastAmt: 0 };
   }
   // season-pot mode: the pot must equal the sum of what each paid match put in (a match paid twice shows up here)
-  async potIs(id, title, amts) { const P = await this.pays(); if (!P.quiet) return; const want = amts.reduce((a, x) => a + x, 0); this.ok(id, title, P.pot === want, 'pot ' + P.pot + ' · 경기별 ' + amts.join('+')); }
+  // the pot takes a share of each match's pay (1.0 at first, later ECON_K 1.35 × 0.5 ≈ 0.68); a match paid twice doubles it, so
+  // the ratio pot / sum of matches must stay one share: 0.25–1.05 (a double would be ≥ 1.3)
+  async potIs(id, title, amts) { const P = await this.pays(); if (!P.quiet) return; const want = amts.reduce((a, x) => a + x, 0), r = want ? P.pot / want : 0; this.ok(id, title, r >= 0.25 && r <= 1.05, 'pot ' + P.pot + ' · 경기별 ' + amts.join('+') + ' · 비율 ' + r.toFixed(2)); }
   async cards(career) { const c = await this.lsj('yagobi.cards.' + (career || CAREER), { list: [] }); return (c && c.list) || []; }
   // play one live match through to full time, then the result shows up in FM's recent results.
   // o: { res:[gf,ga] (our goals first), away, comp, ev, opp, date, rpatch, lpatch, mpatch, patch, career, club, season, speed, after }
