@@ -274,6 +274,7 @@ html[data-theme="light"] body.v6 .ytabs.y5s button.on{background:var(--uin38, #e
 body.v6 #view-training.view.view{grid-auto-flow:row dense}
 body.v6 #view-training.view.view>*{grid-column:auto!important;grid-row:auto!important}
 body.v6 #view-training.view.view>:nth-child(-n+2),body.v6 #view-training.view.view>.trn-plan,body.v6 #view-training.view.view>.trn-ai{grid-column:1/-1!important}
+body.v6 #view-training.view.view>.trl-top{grid-column:1/-1!important}
 body.v6 #view-training .trn-ks[hidden]{display:none!important}
 /* fan-sub-wrap-v1 (screens 1280@150%: fan-name-v1's longer subtitle was cut to 170/427 px): the 민심 card's subtitle wraps */
 body.v6 .fv-moodc h3 small{white-space:normal;overflow:visible;text-overflow:clip}

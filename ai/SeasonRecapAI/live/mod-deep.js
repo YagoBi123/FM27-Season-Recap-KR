@@ -151,7 +151,7 @@
       + '<div class="dp-fr"><h4>➕➖ 온·오프 득실<small>뛸 때 vs 빠졌을 때 · 90분당 득실</small></h4>' + onoffTop(d) + '</div></div></details>';
   }
   // 클럽하우스 › 이주의 팀: the heat map moved to 선수단 (one place); this line points there
-  function heatMoved() { css(); return '<p class="dp-moved"><span>🌡️ 평점 히트맵은 <b>선수단 › 스쿼드 › 📋 시즌 한눈에</b>로 옮겼어요</span><button type="button" class="dp-go" data-go="squad">선수단에서 보기 →</button></p>'; }   // moved-slim-v1 (jacob 12-10 사진): one line, not a whole card; readable button on every skin
+  function heatMoved() { css(); return '<p class="dp-moved"><span>🌡️ 평점 히트맵은 <b>' + (document.body.classList.contains('v6') ? '선수단 › 선수 › 📋 목록 아래 시즌 한눈에' : '선수단 › 스쿼드 › 📋 시즌 한눈에') + '</b>로 옮겼어요</span><button type="button" class="dp-go" ' + (document.body.classList.contains('v6') ? 'data-nav="squad@list"' : 'data-go="squad"') + '>선수단에서 보기 →</button></p>'; }   // moved-slim-v1 (jacob 12-10 사진): one line, not a whole card; readable button on every skin
 
   // ════ 💹 팔 타이밍 (계약 센터 줄마다) ════
   function grp(p) { var s = String((Y.posName ? Y.posName(p.pos) : p.pos) || p.pos || ''); return /GK|골키퍼/.test(s) ? 'G' : /^(D|CB|LB|RB|WB|SW)|수비|풀백|센터백|윙백/.test(s) ? 'D' : /ST|CF|공격수|스트라이커/.test(s) ? 'A' : 'M'; }
