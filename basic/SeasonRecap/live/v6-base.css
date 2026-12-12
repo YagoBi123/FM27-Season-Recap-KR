@@ -951,3 +951,5 @@ body.v6 .rmood .rm-map { height: 440px; }
 #yqBell.yq-now { position: relative; }
 #yqBell.yq-now::after { content: ""; position: absolute; top: 4px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--uic1_13_2, #ef4444); box-shadow: 0 0 0 2px var(--panel, var(--uin8, #10151d)); }
 #yqAl .yq-it.yq-g > em { color: var(--muted); opacity: 1; font-size: 12px; font-weight: 700; }   /* Fable 12-12: the row destination was too faint */
+/* tidy-1212 선수단 (daily structure pass): 훈련 '전술 훈련 우선순위' note capped at a readable width (was 1034px wide at 1280) */
+body.v6 .trl-fam > p { max-width: 72em; }
