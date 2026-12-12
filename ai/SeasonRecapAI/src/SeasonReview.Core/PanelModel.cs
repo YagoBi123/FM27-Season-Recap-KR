@@ -342,7 +342,11 @@ namespace SeasonReview
                     rows.Add(Single(PanelRowKind.Heading, glance.Title));
                     if (glance.Room != null)
                         rows.Add(Single(PanelRowKind.Note, glance.RoomTitle + " · " + glance.Room.Total + glance.RoomCount + " — "
-                            + string.Join(", ", glance.Room.Shelves.Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count))));
+                            + string.Join(", ", glance.Room.Shelves
+                                // recap-glory-v1 ④: this season's trophies first, marked NEW.
+                                .OrderByDescending(glanceShelf => glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason))
+                                .Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count
+                                    + (glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason) ? " " + glance.RoomNew : "")))));
                     {
                         var glanceFacts = new Facts();
                         foreach (var teaser in glance.Items)

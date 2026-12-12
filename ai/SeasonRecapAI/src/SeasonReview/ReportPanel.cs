@@ -1691,10 +1691,22 @@ namespace SeasonReview
             var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
-            label.style.fontSize = new StyleLength(size * TextScale);
+            label.style.fontSize = new StyleLength(TypeStep(size) * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
+        /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
+        internal static float TypeStep(float size)
+        {
+            if (size < 12.75f) return size < 11f ? size : 12f;
+            if (size < 14.25f) return 13.5f;
+            if (size < 17f) return 15f;
+            if (size < 25f) return 19f;
+            if (size < 32f) return 28f;
+            return 36f;
         }
 
         /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin

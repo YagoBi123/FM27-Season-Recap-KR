@@ -290,17 +290,24 @@ namespace SeasonReview
                 h.Append("<span>").Append(E(teasers.RoomTitle)).Append("</span><strong>").Append(room.Total).Append("</strong><em>")
                     .Append(E(teasers.RoomCount)).Append("</em><b>").Append(E(teasers.More)).AppendLine("</b></div>");
                 h.AppendLine("<div class=\"glance-cups\">");
-                int shown = 0, shelfIndex = 0;
-                foreach (var shelf in room.Shelves)
+                int shown = 0;
+                // recap-glory-v1 ④: this season's trophies first, glowing, with NEW under them.
+                foreach (bool pass in teasers.RoomSeason == null ? new[] { false } : new[] { true, false })
                 {
-                    bool gold = shelfIndex++ % 3 == 0;
-                    foreach (var win in shelf.Wins)
+                    int shelfIndex = 0;
+                    foreach (var shelf in room.Shelves)
                     {
-                        if (shown++ >= 12) break;
-                        h.Append("<figure title=\"").Append(E(shelf.Competition + " · " + win.Season)).Append("\">");
-                        if (shelf.Image?.Bytes != null) TrophyArt(h, shelf.Image, "trophy-art");
-                        else h.Append(RoomCup(gold, false));
-                        h.Append("<figcaption>").Append(E(win.Season)).AppendLine("</figcaption></figure>");
+                        bool gold = shelfIndex++ % 3 == 0;
+                        foreach (var win in shelf.Wins)
+                        {
+                            bool isNew = teasers.RoomSeason != null && win.Season == teasers.RoomSeason;
+                            if (teasers.RoomSeason != null && isNew != pass) continue;
+                            if (shown++ >= 12) break;
+                            h.Append(isNew ? "<figure class=\"new\" title=\"" : "<figure title=\"").Append(E(shelf.Competition + " · " + win.Season)).Append("\">");
+                            if (shelf.Image?.Bytes != null) TrophyArt(h, shelf.Image, "trophy-art");
+                            else h.Append(RoomCup(gold || isNew, false));
+                            h.Append("<figcaption>").Append(E(isNew ? win.Season + " · " + teasers.RoomNew : win.Season)).AppendLine("</figcaption></figure>");
+                        }
                     }
                 }
                 if (room.Total > 12) h.Append("<span class=\"troom-more\">+").Append(room.Total - 12).AppendLine("</span>");
