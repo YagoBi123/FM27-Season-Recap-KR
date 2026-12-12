@@ -204,10 +204,14 @@ namespace SeasonReview
                 Pane(h, section.Blocks);
                 return;
             }
+            // club-ledger-v1 (Fable C3): the 구단 살림 연표 is its own full-width box under 이사회 / 팬, not inside 팬.
+            int ledger = section.Blocks.FindIndex(block => block is Subheading { Key: "ledger.title" });
+            var feedback = ledger > supporters ? section.Blocks.Take(ledger).ToList() : section.Blocks;
             h.AppendLine("<div class=\"split feedback-split\">");
-            Pane(h, section.Blocks.Take(supporters));
-            Pane(h, section.Blocks.Skip(supporters));
+            Pane(h, feedback.Take(supporters));
+            Pane(h, feedback.Skip(supporters));
             h.AppendLine("</div>");
+            if (ledger > supporters) Pane(h, section.Blocks.Skip(ledger));
         }
 
         private void WriteLeaderboard(StringBuilder h, Leaderboard board)

@@ -12444,3 +12444,18 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .preview.compact .fjp-b{padding:4px 7px;gap:6px}.preview.compact .fjp-f{width:26px;height:26px}
 /* gw-bare-v1 (jacob 12-12 16:56 KST '이제 goal화면은 그냥 goal만'): 방송 패널 on → beat 1 is the GOAL! show alone (names · tickers go to the 득점 카드) */
 .gw.gw-bare .gf-tick,.gw.gw-bare .gd-nm,.gw.gw-bare .gd-nr,.gw.gw-bare .gd-nt,.gw.gw-bare .gg-name,.gw.gw-bare .gs-bar,.gw.gw-bare .gw-ctx,.gw.gw-bare .gw-who{display:none!important}
+/* club-ledger-v1: 구단 살림 연표 · 돈의 흐름 (결산 › 팬 · 구단) */
+.rvx-ldg { width: 100%; max-width: 860px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvx-ldg th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg th:nth-child(-n+2), .rvx-ldg td:nth-child(-n+2) { text-align: left; }
+.rvx-ldg tr.now td { color: var(--acc); font-weight: 700; }
+.rvx-ldg em { font-style: normal; font-size: 11px; } .rvx-ldg em.up { color: var(--win); } .rvx-ldg em.dn { color: var(--loss); }
+.rvx-wf { display: flex; align-items: flex-end; gap: 8px; height: 150px; margin: 4px 0 6px; }
+.rvx-wf > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+.rvx-wf span { width: 72%; border-radius: 4px 4px 0 0; background: #5a6270; margin-bottom: 4px; }
+.rvx-wf .in span { background: var(--win); } .rvx-wf .out span { background: var(--loss); } .rvx-wf .end span { background: var(--acc); }
+.rvx-wf b { font-size: 12.5px; white-space: nowrap; } .rvx-wf small { font-size: 11.5px; color: var(--muted); }
+.rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.rvx-card.rvx-ldgc { max-width: 900px; } .rvx-ldg td i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.rvx-ldg em { font-size: 12px; } .rvx-ldg em.nt { color: var(--muted); } .rvx-wf span.neg { background: transparent; border: 2px dashed var(--loss); }

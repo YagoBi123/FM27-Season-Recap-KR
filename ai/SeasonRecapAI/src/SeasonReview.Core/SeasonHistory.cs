@@ -73,6 +73,11 @@ namespace SeasonReview
         public string BestBadge { get; set; }
         public int? Legends { get; set; }
         public int? Golds { get; set; }
+        /// <summary>club-ledger-v1 (12-12): the club's size at the end of the season — average home crowd, balance and
+        /// weekly wage bill — for the 구단 살림 연표; null before 6.0.13.</summary>
+        public int? Crowd { get; set; }
+        public double? BalanceEnd { get; set; }
+        public double? WeeklyWages { get; set; }
         /// <summary>v5.20 (#34): copied in from a linked save name (in memory only).</summary>
         [System.Text.Json.Serialization.JsonIgnore] public bool Imported { get; set; }
     }
@@ -509,6 +514,9 @@ namespace SeasonReview
                 BestBadge = data.BestBadge,
                 Legends = data.EarnedBadges.Values.Count(tier => tier >= 3),
                 Golds = data.EarnedBadges.Values.Count(tier => tier == 2),
+                Crowd = ReportBuilder.SeasonCrowd(data),
+                BalanceEnd = data.BalanceEnd,
+                WeeklyWages = data.WeeklyWages,
             });
             if (data.ArchiveMode)
             {
