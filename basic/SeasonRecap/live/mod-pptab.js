@@ -194,8 +194,8 @@
     root.className = 'ppwin';
     var m = d && d.liveMatch && d.liveMatch.match;
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
-    var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = mh ? m.home : m.away;
-    var crest = d.color ? 'background:' + esc(d.color) : '';
+    var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
+    var crest = d.color && !c.fold.opp ? 'background:' + esc(d.color) : '';
     var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 모서리를 끌면 크기"><i class="pp-cr" style="' + crest + '"></i><b>' + esc(us || '') + '</b><small>선수 기록' + (m.time ? ' · ' + esc(String(m.time).split(':')[0]) + '\'' : '') + '</small></span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button></span></div>'
       + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
