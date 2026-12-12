@@ -21358,7 +21358,7 @@
   function gwBare(sh, mv) { return sh && sh.fjIn && !mv && GW_BARE[gwStyle()] ? Object.assign({}, sh, { bare: 1 }) : sh; }   /* Fable B2: only the styles whose GOAL-only window was fitted (band · pixel · bolt); the big shop shows keep their own full 3 s */   // gw-bare-v1: GOAL! alone before the 득점 카드 ('원래처럼' keeps the full pop-up)
   var FJ_AT = 3000;   // GOAL! (shop goal effect included) plays its first 3 s untouched, then the same window becomes the scorer card
   function fjDur() { var v = 'm'; try { v = localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { } return v === 's' ? 5000 : v === 'l' ? 9000 : 6500; }   // jacob 12-12 16:31 KST '떠있는시간도 늘려야하나': card 짧게 5 / 보통 6.5 / 길게 9 s
-  function gwMs(sh) { return sh && sh.fjIn ? FJ_AT + fjDur() : GW_MS; }
+  function gwMs(sh) { return sh && sh.fjIn ? FJ_AT + fjDur() + (sh.fjc && sh.fjc.gx ? 1500 : 0) : GW_MS; }   // Fable R-1: +1.5 s when the graph strip shows
   function fjIn(d, m, mh, who, ast) {
     if (!who) return null; var men = (mh ? m.hMen : m.aMen) || [], k = cleanName(who), ka = ast ? cleanName(ast) : '', o = { who: who, ast: ast || '', tdy: 0, tdyA: 0, xg: null, sh: null, lg: false, mn: mcMinute(m) };
     men.forEach(function (p) { if (!p || !p.name) return; var n = cleanName(p.name); if (n === k) { o.tdy = p.goals | 0; o.xg = p.xg != null ? +p.xg : null; o.sh = p.shots != null ? +p.shots : null; o.r = p.rating > 0 ? +p.rating : null; } if (ka && n === ka) o.tdyA = p.assists | 0; });
@@ -21392,7 +21392,8 @@
       tot.sort(function (x, y) { return y.g - x.g; }); tot.forEach(function (t, i) { if (t.g > 0 || t.a > 0) car[cleanName(t.n)] = [t.a, t.g, t.g > 0 ? i + 1 : null]; });
       var cs = (d.careerSeasons || []).filter(function (c) { return c && cleanName(c.club) === cleanName(d.club) && c.season !== d.season; }), last = cs.length ? cs[cs.length - 1] : null;
       var seas = Object.keys(bySea).filter(function (x) { return x !== d.season; }).sort().slice(-4).map(function (x) { return [x, bySea[x][0], bySea[x][1]]; });
-      saveJson('yagobi.fj.pre', { club: d.club, season: d.season, at: d.gameDate, car: car, best: best && best[0] > 0 ? best : null, tops: seas, last: last ? { season: last.season, pos: parseInt(last.position, 10) || null, div: last.division || '', out: last.outcome || '' } : null });
+      var lsSea = Object.keys(bySea).filter(function (x) { return x !== d.season; }).sort().slice(-1)[0], ls = {}; if (lsSea) L.forEach(function (e) { var v = (e.s || {})[lsSea]; if (v && v[1] > 0) ls[cleanName(e.n)] = v[1]; });   // fj-gx-v1: each player's goals last season (card's 누적 골 chart)
+      saveJson('yagobi.fj.pre', { club: d.club, season: d.season, at: d.gameDate, car: car, ls: ls, best: best && best[0] > 0 ? best : null, tops: seas, last: last ? { season: last.season, pos: parseInt(last.position, 10) || null, div: last.division || '', out: last.outcome || '' } : null });
     } catch (e) { diagNote('fjPre ' + e); } }
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
