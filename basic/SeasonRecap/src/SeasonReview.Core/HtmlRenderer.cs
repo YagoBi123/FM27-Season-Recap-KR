@@ -90,6 +90,7 @@ namespace SeasonReview
             html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
+            html.AppendLine(DenseStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             foreach (var (picture, number) in _pictures)

@@ -2934,7 +2934,27 @@ body.reportmode .content main:has(#view-review.on) { padding: 14px 18px 19px; } 
 .rvx-rc.trophy .rc-tros.none { min-height: 0; } /* rv-tro0-v1 */
 .rvx-rc .rc-hero { margin-top: 0; } .rvx-rc .rc-three { gap: 10px; }
 html[data-theme="light"] .rvx-rc .rc-pl { color: #fff; }
-@media (max-width: 1500px) { .rvx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rvx-grid.g3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rvx-hl h1 { font-size: 36px; } .rvx-pos b { font-size: 80px; } }
+/* recap-dense-v1 (jacob 12-12 "결산창 너무 다 큼지막해서 눈에 안 들어와 · 먹빛 그 느낌", Fable ui-density): one big number per screen
+   (the position), everything else on the 먹빛 scale — 13 px body, 12 px helper, 22 px numbers, compact hero and KPI row. */
+.rvx-top { margin: 0 0 10px; } .rvx-top b { font-size: 16px; font-weight: 800; } .rvx-top span { font-size: 12px; }
+.rvx-hero { gap: 20px; padding: 16px 24px 16px 28px; border-radius: 14px; margin-bottom: 10px; } .rvx-hero::before { width: 4px; }
+.rvx-crest { width: 76px; height: 76px; } .rvx-crest.ph { font-size: 36px; border-radius: 18px; }
+.rvx-kick { padding: 3px 10px; font-size: 11.5px; } .rvx-hl h1 { margin: 6px 0 3px; font-size: 30px; font-weight: 800; line-height: 1.15; } .rvx-hl p { font-size: 13px; }
+.rvx-acts { margin-top: 10px; gap: 6px; } .rvx-acts button { font-size: 12.5px; padding: 6px 11px; }
+.rvx-pos b { font-size: 64px; } .rvx-pos b i { font-size: 22px; } .rvx-pos span { margin-top: 4px; font-size: 12.5px; } .rvx-pos em { font-size: 12px; }
+.rvx-kpis { gap: 8px; margin-bottom: 10px; } .rvx-k { padding: 8px 12px; border-radius: 10px; } .rvx-k small { font-size: 12px; font-weight: 700; }
+.rvx-kpis.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rvx-kpis.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rvx-k b { font-size: 22px; line-height: 1.2; } .rvx-k.w b { font-size: 16px; line-height: 1.65; } .rvx-k span { font-size: 12px; }
+.rvx-note { font-size: 13px; line-height: 1.5; } .rvx-how { font-size: 13px; line-height: 1.5; gap: 6px; }
+.rvx-rc { font-size: 14px; } .rvx-rc .rc-card { padding: 12px 14px; }
+.rvx-rc .rc-tb .rc-tr { font-size: 13px; font-weight: 500; padding-top: 4px; padding-bottom: 4px; } .rvx-rc .rc-tb .rc-tr b { font-weight: 700; }
+.rvx-rc.pitch .rc-pitch { height: 460px; } .rvx-flow svg.chart { max-height: 200px; } .rvx-rc.flow svg { height: 170px; }
+.rvx-rc.trophy h1 { margin: 6px 0 3px; font-size: 22px; } .rvx-rc.trophy .rc-tros { min-height: 0; } .rvx-rc .rc-tag { font-size: 13px; }
+.rvx-rc .rc-stamps { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; } .rvx-rc .rc-stamps span { transform: none; font-size: 13px; padding: 2px 9px; border-width: 1.5px; border-radius: 999px; }
+.rvx-rc .rc-troc b { font-size: 18px; } .rvx-rc .rc-glm { font-size: 13px; } .rvx-rc .rc-eng span { font-size: 13px; } .rvx-rc .rc-li b, .rvx-rc .rc-li strong { font-size: 14px; }
+.rvx-rc .rc-trt > b { font-size: 20px; } .rvx-rc .rc-trt .rc-glm b { font-size: 16px; }
+.rvx-rc .rc-li { padding-top: 5px; padding-bottom: 5px; } .rvx-pr { padding: 4px 8px; } .rvx-pr > b { font-size: 13px; }
+@media (max-width: 1500px) { .rvx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rvx-grid.g3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rvx-hl h1 { font-size: 26px; } .rvx-pos b { font-size: 56px; } }
 @media (max-width: 1150px) { .rvx-grid.g2, .rvx-grid.g3 { grid-template-columns: minmax(0, 1fr); } .rvx-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 24px; } .rvx-crest { width: 84px; height: 84px; } .rvx-pos { text-align: left; padding: 0; } .rvx-kpis, .rvx-kpis.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rvx-rc .rc-three { grid-template-columns: 1fr 1fr; } }
 /* Waiting for a save is not loading: the spinner stops and the ways out are listed */
 .overlay.idle .spinner { animation: none; opacity: .35; border-top-color: transparent; }
