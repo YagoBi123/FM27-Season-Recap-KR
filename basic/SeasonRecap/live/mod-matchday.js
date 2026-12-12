@@ -141,7 +141,7 @@
     }
     var C = clutch(d, m, L);
     if (C && !S.said.cl) { S.said.cl = min; mSave(S); var z = C.zu && C.zu !== C.zn ? ' · ' + C.zu : '';
-      return { k: 'mdclutch', cls: 'half', title: '⏱ 클러치 타임', text: min + "' 지금이 승부처예요. 이대로면 " + C.now + '위, 한 골 넣으면 ' + C.up + '위' + z + ', 먹히면 ' + C.dn + '위예요.' }; }
+      return { k: 'mdclutch', cls: 'half', title: '⏱ 클러치 타임', text: min + "' 지금이 승부처예요. " + (C.up !== C.now && C.dn !== C.now ? '이대로면 ' + C.now + '위, 한 골 넣으면 ' + C.up + '위' + z + ', 먹히면 ' + C.dn + '위예요.' : C.up !== C.now ? '한 골 넣으면 ' + C.up + '위' + z + '예요. 먹혀도 ' + C.now + '위는 지켜요.' : C.dn !== C.now ? '먹히면 ' + C.dn + '위로 내려가요. 넣어도 ' + C.now + '위 그대로예요.' : '어떻게 끝나도 ' + C.now + '위예요.') }; }   // rank-say-v1: no '한 골 넣으면 1위' when that is already the place
     return null;
   };
   // the report after the match: what today's records came to (used by the coach card / anyone who asks)
