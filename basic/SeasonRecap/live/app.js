@@ -942,6 +942,7 @@
     if (view === 'shop') { navShop(); return; }
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
     if (view !== state.view) diagNote('화면 ' + view);
+    if (view === 'training' && state.view !== 'training') { state.trnTab = state.trnNext || 'week'; state.trnNext = null; }   // trn-tabs-v1: links land on 이번 주 unless they ask for a tab
     navRemember(view);
     gaMark(view);   // ga-any-v1
     if (view !== 'game') { var gfh = document.getElementById('gmFirst'); if (gfh) gfh.hidden = true; }   // gm-first-v1
@@ -22655,6 +22656,14 @@
       + kp('이번 주 훈련왕', (function () { var b = T && T.best && T.best[0]; return b ? esc(lastName(cleanName(b.name))) : '–'; })(), T && T.best && T.best[0] && T.best[0].rating != null ? '평점 ' + num(T.best[0].rating, 2) : '주간 최고 훈련 평점')
       + '</div></div>';
     if (v6On() && !T && !sharpAll.length) html = html.replace('<div class="trn-ks">', '<div class="trn-ks" hidden>');   // tr-v6 (점검 R1): four '–' boxes before any training data → just the coach's line
+    // trn-tabs-v1 (jacob 12-12 14:59 KST "새로로 너무 긴거아냐 … 창을 여러개로 나누든"): the 훈련 page (≈2,000 px at 2203, 3,000 with folds open)
+    //   is split into 4 inner tabs under the coach's line: 이번 주 (default) · 선수별 집중 훈련 · 평점·훈련왕 · ⚙ 나이 규칙. Everything is still
+    //   rendered once; the view's data-trt picks what shows (CSS in trnTabCss), so lazy pieces and links keep working.
+    trnTabCss();
+    var TT = state.trnTab || 'week';
+    var bdg = { rule: 0 }; try { bdg.rule = trCand(d).todo.length; } catch (e) { }
+    try { var trl = window.YG && YG.mods && YG.mods.trlens; if (trl && trl.tip) { var tp = trl.tip(d); bdg.focus = tp ? tp.n : 0; } } catch (e) { }
+    html += '<div class="trn-tabs"><div class="seg" role="tablist">' + [['week', '📅 이번 주'], ['focus', '🔍 선수별 집중 훈련'], ['rate', '🏋️ 평점 · 훈련왕'], ['rule', '⚙ 나이 규칙']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (TT === t[0]) + '" data-trntab="' + t[0] + '"' + (TT === t[0] ? ' class="on"' : '') + '>' + t[1] + '<i class="trn-bdg"' + (bdg[t[0]] ? '' : ' hidden') + '>' + (bdg[t[0]] || '') + '</i></button>'; }).join('') + '</div></div>';
     if (d.medical) html += modPiece('med', 'card', [d, R]);   // med-v1 (6.2 ③): 🩺 부상 · 복귀 관리 — returned players' minutes cap + injury calendar (mod-med.js, lazy)
     // 훈련 2.0 (trlens-v2, jacob 12-06 "ㄱㄱ 잘 다듬어서"): right under the coach's word, the to-do tiles, the per-player
     // focus recommendations with the coach's explanation, 추천이 맞았나? and 강도·부하 (mod-trlens.js, lazy · read/guide only).
@@ -22665,12 +22674,12 @@
     if (!week.some(function (x) { return x && x.session && !/^\d+$/.test(String(x.session)); })) week = [];
     var wk = '';
     if (week.length) wk = week.map(function (x) { return '<div class="trn-d' + (x.today ? ' now' : '') + (x.past ? ' past' : '') + (x.opponent ? ' match' : '') + '"><b>' + esc(x.day || '') + '</b><span>' + esc(x.session || (x.opponent ? '경기' : '–')) + '</span>' + (x.opponent ? '<small>vs ' + esc(x.opponent) + '</small>' : '') + '</div>'; }).join('');
-    else if (d.gameDate) { var t0 = Date.parse(d.gameDate); for (var i = 0; i < 7; i++) { var dt = new Date(t0 + i * 864e5), iso = dt.toISOString().slice(0, 10), g = (d.next || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) === iso; })[0], prev = (d.next || []).filter(function (x) { return x && x.date && daysBetween(iso, x.date) === 1; })[0], after = (d.next || []).filter(function (x) { return x && x.date && daysBetween(x.date, iso) === 1; })[0];
-      wk += '<div class="trn-d' + (i === 0 ? ' now' : '') + (g ? ' match' : '') + '"><b>' + days[(dt.getUTCDay() + 6) % 7] + ' ' + dt.getUTCDate() + '</b><span>' + (g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') : after ? '회복' : prev ? '경기 준비' : '훈련') + '</span>' + (g && g.comp ? '<small>' + esc(g.comp) + '</small>' : '') + '</div>'; } }
-    wk = wk.replace(/(<div class="trn-d[^"]*"><b>[^<]*<\/b><span>)([^<]+)/g, function (m, a, t) { return a + '<i class="trn-ic">' + trIco(t) + '</i>' + t; });
-    html += '<div class="card"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 회복, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div>' + modPiece('trlens', 'fam', [d]) + '</div>';   // fam-v1: 전술 훈련 우선순위 (lazy, mod-trlens)
+    else if (d.gameDate) { var t0 = Date.parse(d.gameDate); for (var i = 0; i < 7; i++) { var dt = new Date(t0 + i * 864e5), iso = dt.toISOString().slice(0, 10), g = (d.next || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) === iso; })[0], prev = (d.next || []).filter(function (x) { return x && x.date && daysBetween(iso, String(x.date).slice(0, 10)) === 1; })[0], after = (d.next || []).concat(d.recent || []).filter(function (x) { return x && x.date && daysBetween(String(x.date).slice(0, 10), iso) === 1; })[0];   // bob-v6: yesterday's played match counts too (today = rest)
+      wk += '<div class="trn-d' + (i === 0 ? ' now' : '') + (g ? ' match' : '') + '"><b>' + days[(dt.getUTCDay() + 6) % 7] + ' ' + dt.getUTCDate() + '</b><span>' + (g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') : after ? '완전 휴식' : prev ? '경기 준비' : '훈련') + '</span>' + (g && g.comp ? '<small>' + esc(g.comp) + '</small>' : '') + '</div>'; } }
+    wk = wk.replace(/(<div class="trn-d([^"]*)"><b>[^<]*<\/b><span>)([^<]+)/g, function (m, a, c, t) { return a + '<i class="trn-ic">' + (/\bmatch\b/.test(c) ? '🏟️' : trIco(t)) + '</i>' + t; });   // bob-v6 tidy: match day showed the training icon ('홈 상대' has no '경기')
+    html += '<div class="card trn-wk"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 완전 휴식, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div>' + modPiece('trlens', 'fam', [d]) + '</div>';   // fam-v1: 전술 훈련 우선순위 (lazy, mod-trlens)
     // Checks from the coach.
-    html += '<div class="card"><h3>📋 코치 체크<small>훈련 · 경기 감각 · 혹사 · 유망주 · 홈그로운</small></h3>' + (tips.length > 1 ? '<div class="trn-tips">' + tips.slice(1, 9).map(function (t, i) { return '<div class="trn-tip"' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '><i>' + esc(t.tag) + '</i><p>' + (on ? coachWrap(t, seed + i + 1) : t.text) + '</p></div>'; }).join('') + '</div>' : '<p class="empty">' + (tips.length ? '위 훈련 보고 말고는 더 챙길 게 없어요.' : '지금은 챙길 게 없어요.') + '</p>') + '</div>';
+    html += '<div class="card trn-chk"><h3>📋 코치 체크<small>훈련 · 경기 감각 · 혹사 · 유망주 · 홈그로운</small></h3>' + (tips.length > 1 ? '<div class="trn-tips">' + tips.slice(1, 9).map(function (t, i) { return '<div class="trn-tip"' + (t.pid ? ' data-pid="' + esc(t.pid) + '"' : '') + '><i>' + esc(t.tag) + '</i><p>' + (on ? coachWrap(t, seed + i + 1) : t.text) + '</p></div>'; }).join('') + '</div>' : '<p class="empty">' + (tips.length ? '위 훈련 보고 말고는 더 챙길 게 없어요.' : '지금은 챙길 게 없어요.') + '</p>') + '</div>';
     // Training ratings with the saved trend, and the kings of past weeks.
     var rows = R.filter(function (x) { return x.rating != null || x.sharp != null; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0) || (b.sharp || 0) - (a.sharp || 0); });
     var tHead = '<div class="trn-r trn-h"><span>선수</span><span>훈련 평점</span><span>추이</span><span>경기 감각</span><span>훈련</span></div>', tShow = rows.slice(0, state.trMore ? 60 : 14), tHalf = Math.ceil(tShow.length / 2);
@@ -22679,10 +22688,10 @@
       return (ti === tHalf ? tHead : '') + '<div class="trn-r" data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name)) + '"><span class="trn-n"><i class="trn-rk">' + (ti + 1) + '</i>' + faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(lastName(cleanName(p.name))) + '</b><small>' + esc(p.pos || '') + (p.age ? ' · ' + p.age : '') + '</small></span><span class="trn-v ' + trRateCls(x.rating) + '">' + trBar(x.rating != null ? num(x.rating, 2) : '–', x.rating != null ? (x.rating - 5.5) / 3.5 : 0) + '</span><span>' + trSpark(x.hist) + '</span><span class="trn-v ' + (x.sharp == null ? '' : x.sharp < 55 ? 'bad' : x.sharp < 70 ? 'warn' : 'ok') + '">' + trBar(x.sharp != null ? x.sharp + '%' : '–', x.sharp != null ? x.sharp / 100 : 0) + '</span><span class="trn-f">' + (t.position ? '<u>' + esc(t.position) + '</u>' : '') + (t.focus ? '<em>' + esc(t.focus) + '</em>' : '') + (t.position || t.focus ? '' : '–') + '</span></div>'; }).join('') + '</div>' + (rows.length > 14 ? '<button type="button" class="ghost sc-moreb" data-trmore="1">' + (state.trMore ? '접기' : '전체 ' + rows.length + '명 보기') + '</button>' : '') : '<p class="empty">' + (has ? '' : '훈련 평점은 모드가 게임의 훈련 화면 값을 읽으면 보여요. 하루가 지나면 채워져요.') + '</p>';
     var kings = Object.keys(S.kings).sort().reverse().slice(0, 8).map(function (w) { var k = S.kings[w]; return '<div class="trn-kg"><small>' + esc(md(w)) + ' 주</small><b>👑 ' + esc(lastName(cleanName(k.n))) + '</b><i>' + num(k.v, 2) + '</i></div>'; }).join('');
     var tally = {}; Object.keys(S.kings).forEach(function (w) { var n = S.kings[w].n; tally[n] = (tally[n] || 0) + 1; }); var tk = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; })[0];
-    html += '<div class="card"><h3>🏋️ 훈련 평점 · 훈련왕<small>FM은 최근 것만 · 야고비는 날마다 모아요 · 주마다 평균 1위가 훈련왕</small></h3><div class="trn-kbar">' + (kings ? (tk ? '<p class="trn-tk">👑 최다 훈련왕 <b>' + esc(cleanName(tk)) + '</b> ' + tally[tk] + '회</p>' : '') + '<div class="trn-kgs">' + kings + '</div>' : '<p class="trn-tk">👑 한 주가 끝나면 첫 훈련왕이 나와요.</p>') + '</div>' + tbl + '</div>';
+    html += '<div class="card trn-rate"><h3>🏋️ 훈련 평점 · 훈련왕<small>FM은 최근 것만 · 야고비는 날마다 모아요 · 주마다 평균 1위가 훈련왕</small></h3><div class="trn-kbar">' + (kings ? (tk ? '<p class="trn-tk">👑 최다 훈련왕 <b>' + esc(cleanName(tk)) + '</b> ' + tally[tk] + '회</p>' : '') + '<div class="trn-kgs">' + kings + '</div>' : '<p class="trn-tk">👑 한 주가 끝나면 첫 훈련왕이 나와요.</p>') + '</div>' + tbl + '</div>';
     // Prospects and home-grown status.
     var young = R.filter(function (x) { return x.p.age != null && x.p.age <= 21; }).sort(function (a, b) { return a.p.age - b.p.age; });
-    if (young.length && !v6On()) html += '<div class="card"><h3>🌱 유망주 · 홈그로운<small>21세 이하 · 클럽 육성 = 21세 전 이 클럽에서 3시즌</small></h3><div class="trn-tbl trn-y"><div class="trn-r trn-h"><span>선수</span><span>홈그로운</span><span>출전</span><span>훈련 평점</span><span>코치 판단</span></div>' + young.slice(0, 16).map(function (x) {
+    if (young.length && !v6On()) html += '<div class="card trn-young"><h3>🌱 유망주 · 홈그로운<small>21세 이하 · 클럽 육성 = 21세 전 이 클럽에서 3시즌</small></h3><div class="trn-tbl trn-y"><div class="trn-r trn-h"><span>선수</span><span>홈그로운</span><span>출전</span><span>훈련 평점</span><span>코치 판단</span></div>' + young.slice(0, 16).map(function (x) {
       var p = x.p, t = x.t, hg = t.homeGrown || p.homeGrown || '', due = t.homeGrownDue, played = (d.status && d.status.played) || 0, maxM = Math.max.apply(null, R.map(function (y) { return y.p.minutes || 0; }).concat([90])), share = (p.minutes || 0) / maxM;
       var say = p.loanedIn ? '<i>임대 온 선수 · 우리 육성 대상 아님</i>' : due ? '<i class="warn">' + esc(due) + ' 달성 예정 · 팔지 말기</i>' : p.age >= 18 && played >= 8 && share < 0.1 ? '<i class="warn">출전 부족 · 임대 검토</i>' : p.age < 18 ? '<i>훈련으로 크는 나이 · 신체 위주</i>' : x.rating != null && x.rating >= 7.5 ? '<i class="ok">잘 크는 중 · 칭찬</i>' : share >= 0.4 ? '<i class="ok">1군 주전급 · 꾸준히 기용</i>' : share >= 0.15 ? '<i>1군 로테이션</i>' : '<i>1군 교체로 기회</i>';
       return '<div class="trn-r" data-pid="' + esc(p.name) + '"><span class="trn-n">' + faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(cleanName(p.name)) + '</b><small>' + p.age + '세 · ' + esc(p.pos || '') + '</small></span><span class="trn-f">' + esc(hg || '–') + (t.clubTrained ? '<small> ' + esc(t.clubTrained) + '</small>' : '') + '</span><span class="trn-v">' + trBar(num(p.minutes || 0) + '분', share) + '</span><span class="trn-v ' + trRateCls(x.rating) + '">' + trBar(x.rating != null ? num(x.rating, 2) : '–', x.rating != null ? (x.rating - 5.5) / 3.5 : 0) + '</span><span class="trn-say">' + say + '</span></div>'; }).join('') + '</div></div>';
@@ -22715,7 +22724,7 @@
     var grp = function (cls, title, sub, list, open) { if (!list.length) return ''; return '<details class="trn-g ' + cls + '"' + (open ? ' open' : '') + '><summary><b>' + title + '</b> <em>' + list.length + '명</em><small>' + sub + '</small></summary><div class="trn-tbl trn-pl">' + list.slice(0, 60).map(rowOf).join('') + '</div></details>'; };
     // 훈련 2.0: the age rule (the only part that sends to FM, unchanged) is folded as an advanced tool; open while it is sending.
     html += '<details class="card trn-plan trn-fold"' + (state.trPlanOpen || (ap && (ap.busy || ap.msg)) ? ' open' : '') + '><summary><h3>⚙ 나이 규칙 자동 맞추기<small>고급 · 나이대마다 같은 훈련을 한 번에 · 원래 쓰던 ⚡ 기능 그대로</small></h3></summary>'
-      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 21세까진 <b>신속함</b>을 추천해요 (가속도·주력은 어릴 때 많이 커요). 선수마다 다른 추천은 위 🔍 선수별 추천에 있어요.</p>'
+      + '<p class="trn-intro">나이마다 어떤 <b>개인 훈련</b>을 시킬지 정하면, 야고비가 FM 개인 훈련 화면에서 고르는 것과 똑같이 게임에 넣어줘요. 21세까진 <b>신속함</b>을 추천해요 (가속도·주력은 어릴 때 많이 커요). 선수마다 다른 추천은 <button type="button" class="linkish" data-trntab="focus">🔍 선수별 집중 훈련 탭</button>에 있어요.</p>'
       + '<div class="trn-step"><span class="trn-sn">1</span><div><h4>규칙 정하기 <small>빠른 설정을 누르거나, 아래에서 나이 구간과 훈련을 바꿔요</small></h4>' + presets + timeline + '<div class="trn-bands">' + bandsHtml + '</div></div></div>'
       + '<div class="trn-step"><span class="trn-sn">2</span><div><h4>바뀔 선수 확인 <small>' + cand.length + '명 중 ' + nDone + '명은 이미 맞아요</small></h4>'
       + (cand.length ? grp('todo', '바꿀 선수', '지금 훈련 → 바뀔 훈련', gTodo, true)
@@ -22725,8 +22734,32 @@
       + '</details>';
     if (((d.youth && d.youth.players) || []).length) html += modPiece('ygrow', 'box', [d]); // 🏋️ 훈련 효과 (mod-ygrow.js, same box as 유소년 › 성장 그래프)
     try { html += trAiHtml(d); } catch (e) { }
+    v.setAttribute('data-trt', TT);
+    if (TT === 'rule') html = html.replace('<details class="card trn-plan trn-fold"', '<details open class="card trn-plan trn-fold"');
     v.innerHTML = html;
   }
+  function trnTabCss() {
+    if (document.getElementById('trn-tabs-css')) return;
+    var V = 'html body #view-training.view.view[data-trt]', K = ':not(.trn-hero):not(.trn-tabs)';
+    var c = V + '>*{grid-column:1/-1!important;grid-row:auto!important}' + V + '[data-trt="week"]>.trn-wk,' + V + '[data-trt="week"]>.trn-chk{grid-column:auto!important}'
+      + V + '[data-trt="week"]>:is(.trl-top,.yg-box,.trn-rate,.trn-young,.trn-plan){display:none!important}'
+      + V + '[data-trt="focus"]>' + K + ':not(.trl-top):not(.yg-box){display:none!important}'
+      + V + '[data-trt="rate"]>' + K + ':not(.trn-rate):not(.trn-young){display:none!important}'
+      + V + '[data-trt="rule"]>' + K + ':not(.trn-plan){display:none!important}'
+      + '.trn-tabs{margin:4px 0 12px}.trn-tabs .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}html body .trn-tabs .seg button{cursor:pointer;padding:9px 18px!important;font-size:14px!important;font-weight:750;display:inline-flex;align-items:center;gap:7px}'
+      + '.trn-bdg{font-style:normal;font-size:11.5px;font-weight:800;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--ink);text-align:center}.trn-bdg[hidden]{display:none}.trn-tabs .seg button.on .trn-bdg{background:rgba(0,0,0,.18);color:inherit}'
+      + V + '[data-trt="rule"]>.trn-fold>summary{pointer-events:none}' + V + '[data-trt="rule"]>.trn-fold>summary h3:before{content:none}'
+      + '.linkish{font:inherit;background:none;border:0;padding:0;color:var(--acc);font-weight:750;cursor:pointer;text-decoration:underline}';
+    var s = document.createElement('style'); s.id = 'trn-tabs-css'; s.textContent = c; document.head.appendChild(s);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-trntab]'); if (!b) return;
+    var k = b.getAttribute('data-trntab'), v = $('view-training'); if (!v || state.trnTab === k) return;
+    state.trnTab = k; v.setAttribute('data-trt', k);
+    Array.prototype.forEach.call(v.querySelectorAll('.trn-tabs [data-trntab]'), function (x) { var on = x.getAttribute('data-trntab') === k; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (k === 'rule') { var f = v.querySelector('.trn-plan.trn-fold'); if (f) f.open = true; }
+    window.scrollTo(0, 0);
+  });
   document.addEventListener('click', function (e) {
     var ap = e.target.closest('[data-trapply]');
     if (ap) { trApply(); return; }
@@ -23174,7 +23207,9 @@
   function trApply(list, auto) {
     var orders = list || state.trTodo || []; if (!orders.length || (state.trApply && state.trApply.busy)) return;
     state.trApply = { busy: true }; try { if ($('view-training') && state.view === 'training') renderTraining(state.data || {}); } catch (e) { }
-    var done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg, lines: (st && st.lines) || null, n: orders.length }; try { trLog(orders, st, auto); } catch (e) { } try { renderTraining(state.data || {}); } catch (e) { } };
+    var done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg, lines: (st && st.lines) || null, n: orders.length };
+      if (state.view !== 'training' || !/^(focus|rule)$/.test(state.trnTab || 'week')) { try { toast('⚡', '개인 훈련', state.trApply.msg); } catch (e) { } }   /* trn-tabs-v1: the result line lives in a tab the user may not be on */
+      try { trLog(orders, st, auto); } catch (e) { } try { renderTraining(state.data || {}); } catch (e) { } };
     fetch('/api/training/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orders) }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) { done('보내지 못했어요' + (j && j.error ? ' (' + j.error + ')' : '')); return; }
       var tries = 0, poll = function () {
@@ -23674,7 +23709,7 @@
   // ca-go-at-v1 (미들즈브러 7/20: '→ 수비 지침 보기' opened the lab at the top, under the ⚡ card, with no hint where to look): the button
   // lands on its part of the screen (team-instruction column or tab), opens folds around it and marks it for a moment
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cago]'); if (!b) return; e.preventDefault();
-    var a = String(b.getAttribute('data-cago')).split('|'), at = a[1] || ''; try { navGo(a[0]); } catch (er) { } if (!at) return;
+    var a = String(b.getAttribute('data-cago')).split('|'), at = a[1] || ''; if (a[0] === 'training') state.trnNext = 'focus'; try { navGo(a[0]); } catch (er) { } if (!at) return;
     var n = 0; (function seek() {
       var el = null; try { var TL = window.YG && window.YG.mods && window.YG.mods.tactic; if (a[0] === 'tactic' && TL && TL.fold) TL.fold(/^tab:/.test(at) ? 'rows' : 'ti'); } catch (er) { }   // tl-easy-v1: the lab's parts live in folders now (fold is a no-op once open)
       if (/^tab:/.test(at)) { var tb = document.querySelector('[data-tltab="' + at.slice(4) + '"]'); if (tb) { if (!tb.classList.contains('on')) tb.click(); el = document.querySelector('.tl-rows'); } }
