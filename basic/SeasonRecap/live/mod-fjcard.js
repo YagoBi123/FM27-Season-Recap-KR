@@ -108,7 +108,7 @@
     if (I.xg != null && T.length && T[T.length - 1].indexOf('통산') >= 0) tdy.push('오늘 xG <b>' + (Math.round(I.xg * 100) / 100).toFixed(2) + '</b>' + (I.sh != null ? ' · 슈팅 ' + I.sh : ''));
     if (sh.live) tdy.push(sh.live); else if (sh.race) tdy.push(sh.race);
     var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
-    var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre); } catch (e) { gx = ''; }
+    var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre) || gxFew(sq, p, I, k); } catch (e) { gx = ''; }
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 112 : 0) + 4;
     return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div>', w: 900, h: hgt, gx: !!gx, hot: [863, 6, 32, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
@@ -163,6 +163,31 @@
     return '<div class="fjc-gx"><div><h5>최근 10경기 <span class="lg"><i style="background:#8aa2c4"></i>골 <i style="background:#4fbf86"></i>도움</span></h5><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + bars + '</svg><p><b>' + s10 + '골 ' + a10 + '도움</b> · ' + sc + '경기에서 골</p></div>'
       + '<div><h5>시즌 누적 골 <small>(모든 대회)</small></h5><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + line + '</svg><p>' + sub2 + '</p></div>' + c3 + '</div>';
   }
+  /* fj-gx-few-v1 (12-12 PC: the strip vanished on a save with <3 recorded matches): the same strip from FM's own season numbers instead —
+     ① 90분당 골 · 도움 vs 팀 평균 ② 평점 자리 (팀 평균 · 시즌 · 오늘) ③ 오늘 슈팅 · xG → 골 */
+  function gxFew(sq, p, I, k) {
+    var W = 268, Hh = 60, f1 = function (v) { return v.toFixed(1); }, C = [];
+    var T = function (x, y, t, c, an, sz, wt) { return '<text x="' + f1(x) + '" y="' + f1(y) + '" fill="' + c + '" font-size="' + (sz || 11) + '" font-weight="' + (wt || 800) + '" text-anchor="' + (an || 'start') + '">' + t + '</text>'; };
+    var mins = p.minutes | 0, out = (sq || []).filter(function (q) { return q && !q.keeper && (q.minutes | 0) >= 270; });
+    if (mins >= 180 && out.length >= 5) {
+      var per = function (v, m) { return m > 0 ? v * 90 / m : 0; }, g9 = per((p.goals | 0) + (I.tdy | 0), mins + (I.mn | 0)), a9 = per(p.assists | 0, mins);
+      var tg = out.reduce(function (s0, q) { return s0 + per(q.goals | 0, q.minutes); }, 0) / out.length, ta = out.reduce(function (s0, q) { return s0 + per(q.assists | 0, q.minutes); }, 0) / out.length;
+      var mx = Math.max(g9, a9, tg, ta, .3) * 1.15, bar = function (y, v, col, lb) { var w = Math.max(3, (v / mx) * (W - 92)); return T(0, y + 10, lb, '#9fb0c2', 'start', 11, 700) + '<rect x="40" y="' + y + '" width="' + f1(w) + '" height="11" rx="3" fill="' + col + '"/>' + T(44 + w, y + 10, v.toFixed(2), col === '#33445a' ? '#9fb0c2' : '#eef2f6', 'start', 11); };
+      C.push('<div><h5>90분당 <span class="lg"><i style="background:#ffd166"></i>이 선수 <i style="background:#33445a"></i>팀 평균</span></h5><svg viewBox="0 0 ' + W + ' ' + Hh + '">' + bar(2, g9, '#ffd166', '골') + bar(15, tg, '#33445a', '') + bar(32, a9, '#4fbf86', '도움') + bar(45, ta, '#33445a', '') + '</svg><p>이번 시즌 ' + Math.round((mins + (I.mn | 0)) / 90 * 10) / 10 + '경기 분량 · FM 시즌 기록</p></div>');
+    }
+    var rs = (sq || []).filter(function (q) { return q && q.rating > 0 && (q.apps | 0) >= 2; }), av = rs.length ? rs.reduce(function (s0, q) { return s0 + +q.rating; }, 0) / rs.length : 0, sr = +p.rating || 0, tr = +I.r || 0;
+    if ((sr || tr) && av) {
+      var lo = Math.min(6.2, sr || 9, tr || 9, av) - .2, hi = Math.max(8, sr, tr, av) + .2, X = function (v) { return 8 + (v - lo) / (hi - lo) * (W - 16); }, y0 = 34;
+      var mk = function (v, col, lb, up, big) { var x = X(v); return '<circle cx="' + f1(x) + '" cy="' + y0 + '" r="' + (big ? 6 : 4.5) + '" fill="' + col + '" stroke="#111821" stroke-width="1.5"/>' + T(x, up ? y0 - 11 : y0 + 21, lb + ' ' + v.toFixed(1), col, 'middle', 11); };
+      var ticks = ''; for (var t = Math.ceil(lo * 2) / 2; t <= hi; t += .5) ticks += '<line x1="' + f1(X(t)) + '" x2="' + f1(X(t)) + '" y1="' + (y0 - 3) + '" y2="' + (y0 + 3) + '" stroke="#33445a"/>';
+      C.push('<div><h5>평점 자리</h5><svg viewBox="0 0 ' + W + ' ' + Hh + '"><line x1="8" x2="' + (W - 8) + '" y1="' + y0 + '" y2="' + y0 + '" stroke="#263241" stroke-width="3"/>' + ticks + mk(av, '#8796a8', '팀', false) + (sr ? mk(sr, '#6fe3a0', '시즌', true) : '') + (tr ? mk(tr, '#ffd166', '오늘', !sr || Math.abs(X(tr) - X(sr)) > 52 ? true : false, 1) : '') + '</svg><p>' + (sr ? '시즌 평균 <b>' + sr.toFixed(2) + '</b> · ' : '') + '팀 평균 ' + av.toFixed(2) + (tr ? ' · 오늘 <b class="y">' + tr.toFixed(1) + '</b>' : '') + '</p></div>');
+    }
+    if (I.xg != null && I.sh != null) {
+      var xg = +I.xg || 0, gl = I.tdy | 0, mx3 = Math.max(gl, xg, 1), bw = W - 70, bar3 = function (y, v, col, lb, txt) { var w = Math.max(3, v / mx3 * bw); return T(0, y + 11, lb, '#9fb0c2', 'start', 11, 700) + '<rect x="40" y="' + y + '" width="' + f1(w) + '" height="13" rx="3" fill="' + col + '"/>' + T(46 + w, y + 11, txt, '#eef2f6', 'start', 11); };
+      C.push('<div><h5>오늘 결정력</h5><svg viewBox="0 0 ' + W + ' ' + Hh + '">' + bar3(6, xg, '#6f86a6', 'xG', xg.toFixed(2)) + bar3(30, gl, '#ffd166', '골', gl + '골') + '</svg><p>슈팅 ' + (I.sh | 0) + ' · ' + (gl > xg + .5 ? '<b class="y">기대보다 ' + (gl - xg).toFixed(1) + '골 더</b>' : gl >= xg ? '기대만큼 넣었어요' : '기회에 비해 아직 적어요') + '</p></div>');
+    }
+    return C.length >= 2 ? '<div class="fjc-gx" style="grid-template-columns:repeat(' + C.length + ',minmax(0,1fr))">' + C.join('') + '</div>' : '';
+  }
   Y.fjGx = gxFrom;
   function shortClub(c) { c = cn(c); var w = c.split(' '); return w[0].length >= 2 ? w[0] : c; }
   function scoreBug(o, h) {   // own broadcast score bug (same facts as the GOAL pop-up's top line; own markup so the goal window's styles don't move it)
@@ -184,10 +209,11 @@
       var rows = R5.map(function (r) { var isMe = r.n === k; return '<div class="' + (isMe ? 'me' : r.mine ? 'mine' : '') + '"><em>' + (r.tie ? '=' : '') + r.rk + '</em><span>' + esc(ln(r.n)) + (r.team && !isMe ? '<small>' + esc(shortClub(r.team)) + '</small>' : '') + '</span><i style="width:' + Math.round(10 + (r.v - lo) / Math.max(1, mx - lo) * 80) + '%"></i><b>' + r.v + '</b></div>'; }).join('');
       return '<h4><span>' + esc(H().gwCompNm ? (H().gwCompNm(d.division) || '리그') : '리그') + ' 득점 TOP 5</span>' + (head ? '<b>' + head + '</b>' : '') + '</h4><div class="fjc-t5">' + rows + '</div>';
     }
-    // no league leaders (first week, cup-only data): the squad's own top scorers, the scorer lit
-    var S = sq.filter(function (p) { return p && p.goals > 0 || cn(p.name) === k; }).map(function (p) { return { n: cn(p.name), v: (p.goals | 0) + (cn(p.name) === k ? I.tdy : 0) }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 4);
-    if (!S.length) return ''; var mx = Math.max(1, S[0].v);
-    return '<h4><span>팀 안 득점 순위</span><b>이번 시즌 전체</b></h4><div class="fjc-sq">' + S.map(function (r) { return '<div class="' + (r.n === k ? 'me' : '') + '"><span>' + esc(ln(r.n)) + '</span><i style="width:' + Math.round(14 + r.v / mx * 96) + 'px"></i><b>' + r.v + '</b></div>'; }).join('') + '</div>';
+    // no league leaders (first week, cup-only data): the squad's own top scorers, the scorer lit — same bars as the TOP 5 (fj-polish-v1: PC 12-12 the old list read thin)
+    var all = sq.filter(function (p) { return p && (p.goals > 0 || cn(p.name) === k); }).map(function (p) { return { n: cn(p.name), v: (p.goals | 0) + (cn(p.name) === k ? I.tdy : 0) }; }).sort(function (a, b) { return b.v - a.v; });
+    if (!all.length) return ''; var tg = all.reduce(function (a, r) { return a + r.v; }, 0), mx = Math.max(1, all[0].v), S = all.slice(0, 5), mi = all.filter(function (r) { return r.n === k; })[0];
+    if (mi && S.indexOf(mi) < 0) S[4] = mi;
+    return '<h4><span>팀 안 득점 순위 (모든 대회)</span>' + (mi ? '<b>팀 ' + tg + '골 중 ' + mi.v + '골</b>' : '') + '</h4><div class="fjc-t5">' + S.map(function (r) { var rk = 1 + all.filter(function (x) { return x.v > r.v; }).length, tie = all.filter(function (x) { return x.v === r.v; }).length > 1; return '<div class="' + (r.n === k ? 'me' : 'mine') + '"><em>' + (tie ? '=' : '') + rk + '</em><span>' + esc(ln(r.n)) + '</span><i style="width:' + Math.round(12 + r.v / mx * 78) + '%"></i><b>' + r.v + '</b></div>'; }).join('') + '</div>';
   }
 
   // ── MOM block on top of the match report ──
