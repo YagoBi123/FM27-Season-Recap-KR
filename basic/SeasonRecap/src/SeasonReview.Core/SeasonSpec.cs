@@ -559,7 +559,9 @@ namespace SeasonReview
                 Club + ".YouthCandidatesPreview.YouthIntakeDescription", Club + ".YouthCandidatesPreview.YouthIntakeStatus",
                 Club + ".HighestLevelYouthTeam.Name", Club + ".SecondHighestLevelYouthTeam.Name",
                 Team + ".AverageAttendance", Club + ".AverageOrExpectedAttendance", Team + ".HappinessIssuesPlayerCount",
-                Team + ".Captain.Name", Team + ".ViceCaptain.Name");
+                Team + ".Captain.Name", Team + ".ViceCaptain.Name",
+                // home-ground-v1 (PC probe 12-12: 구단 정보 binds Club.MainTeam.Stadium.*): the home ground for the 홈 구장 카드. Optional.
+                Team + ".Stadium.Name", Team + ".Stadium.TotalCapacity", Team + ".Stadium.YearBuilt", Club + ".SeasonTicketHolders");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
             // rc-shape-v1 (jacob 12-10 '결산만 모드도 같이'): the season's main shapes in and out of possession as FM counted them
@@ -633,7 +635,8 @@ namespace SeasonReview
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
-                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch",
+                "PlayerOfTheMatch.Name");   // fj-mom-recap-v1: MOM 컬렉션 in the recap (same field the match report already reads)
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.

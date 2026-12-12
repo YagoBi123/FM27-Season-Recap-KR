@@ -305,6 +305,7 @@
     return '<section class="hts hts2" data-hts="' + esc(id) + '">'
       + '<div class="hts-lead"><h3>' + esc(say ? say[1] : tac.h) + '</h3><small>⏸ 후반 계획' + (say ? ' · 💬 ' + esc(say[0]) + ' 한마디' : '') + ' · 조언만 해요, 바꾸는 건 FM에서' + (sub ? '<br>' + sub : '') + by + '</small></div>'
       + plan
+      + (function () { try { return window.YG && YG.fjHtRow ? YG.fjHtRow(d, m, mh) || '' : ''; } catch (e) { return ''; } })()   // fj-ht-v1: 전반 주인공 · ★ 내 예측 · 후반 조심 ('야고비가 다' only)
       + '<div class="hts-row2"><div class="hts-c hts-cmp"><h4><span>📊 전반 한눈에</span><small><i class="hts-sw a"></i>' + esc(ours) + ' <i class="hts-sw b"></i>' + esc(opp) + '</small></h4>' + bars + vd + '</div>'
       + (men ? '<div class="hts-c hts-mc"><h4><span>👥 후반에 볼 선수</span></h4>' + men + '</div>' : '')
       + (stake || late ? '<div class="hts-c hts-stk"><h4><span>' + (late ? '⏱ 후반 운영' + (stake ? ' · 🎯 걸린 것' : '') : '🎯 후반에 걸린 것') + '</span>' + (late && late.indexOf('hts-late-x') < 0 ? '<small>스코어 그대로면</small>' : '') + '</h4>' + late + stake + '</div>' : '') + '</div>' + maps + '</section>';   // late-gear row (tactic ④) lives in the third box: the sheet stays one screen at 1456×819

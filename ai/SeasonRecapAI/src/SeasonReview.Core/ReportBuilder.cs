@@ -517,6 +517,7 @@ namespace SeasonReview
                 facts.Items.Add((_s.Get("finances.status"), _s.GameValue("finances.status.value", _d.FinancialStatus)));
             section.Add(facts);
             AddMonthlyBalance(section);
+            Safe(() => AddMoneyFlow(section));   // after the monthly chart: HTML keeps that chart beside the tiles, the flow goes full width below
             AddFinancialDrivers(section);
             AddFinanceBreakdown(section, "finances.income.breakdown", _d.IncomeBreakdown);
             AddFinanceBreakdown(section, "finances.expenditure.breakdown", _d.ExpenditureBreakdown);
@@ -586,9 +587,11 @@ namespace SeasonReview
         private ReportSection BoardAndSupporters()
         {
             var section = Section("board");
-            if (Unavailable(section, "confidence")) return section;
+            if (Unavailable(section, "confidence")) { Safe(() => AddHomeGround(section)); Safe(() => AddClubLedger(section)); return section; }
             Confidence(section, "board.board", _d.Board);
             Confidence(section, "board.supporters", _d.Supporters);
+            Safe(() => AddHomeGround(section));
+            Safe(() => AddClubLedger(section));
             return section;
         }
 

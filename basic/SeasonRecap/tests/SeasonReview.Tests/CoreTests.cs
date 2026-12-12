@@ -89,6 +89,20 @@ namespace SeasonReview.Tests
 
     public class StringsTests
     {
+        // Fable 613 FIX-1: a key written twice lets the later line win silently (flow.title = 시즌 흐름 became 돈의 흐름)
+        [Theory]
+        [InlineData("en")]
+        [InlineData("ko")]
+        [InlineData("tr")]
+        public void NoLanguageKeyIsWrittenTwice(string code)
+        {
+            var keys = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "lang", code + ".txt"))
+                .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#") && l.Contains('='))
+                .Select(l => l.Substring(0, l.IndexOf('=')).Trim());
+            var twice = keys.GroupBy(k => k).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Assert.True(twice.Count == 0, code + ": " + string.Join(", ", twice));
+        }
+
         [Fact]
         public void EnglishOrdinals()
         {
