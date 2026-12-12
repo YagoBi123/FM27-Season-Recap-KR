@@ -20422,6 +20422,8 @@
     var menOf = function (L) { var o = {}; (L || []).forEach(function (p) { if (p && p.name) o[p.name] = p.goals | 0; }); return o; };
     if (!G || G.id !== id) { G = state.gs = { id: id, u: u, t: t, us: menOf(mh ? m.hMen : m.aMen), them: menOf(mh ? m.aMen : m.hMen), behind: u < t, ahead: u > t, cur: null }; return null; }   // joined late / reloaded: old goals never replay
     if (u === G.u && t === G.t) { if (G.cur && !G.cur.who) gsWho(d, m, mh, G); if (G.cur && sp.wait && (+sp.nh || 0) + (+sp.na || 0) > u + t) G.cur.old = 1; return G.cur; }   // gs-old-v1
+    /* gs-var-v1 (PC 221 아스톤 빌라전: '0-1 선제골' stayed after FM's VAR said 인정되지 않은 득점): one goal taken off = the strip says so instead */
+    if (u + t === G.u + G.t - 1 && u <= G.u && t <= G.t) { var cut = u < G.u, sc0 = mh ? [u, t] : [t, u], mn0 = mcMinute(m); G.u = u; G.t = t; G.cur = { at: Date.now(), id: id, ours: !cut, mean: 'VAR · 골 취소', min: mn0 != null ? mn0 + "'" : '', home: cleanName(m.home), away: cleanName(m.away), hs: sc0[0], as: sc0[1], p0: null, p1: null, who: cut ? '우리 골이 취소됐어요' : '상대 골이 취소됐어요', n: 0, today: 0, var: 1, fr: isFriendlyComp(m.comp) }; if (!gsOn()) G.cur.old = 1; return G.cur; }
     if (u + t < G.u + G.t || u - G.u + t - G.t > 2) { G.u = u; G.t = t; G.cur = null; return null; }   // a corrected / jumped score is not a moment
     var ours = u > G.u, u0 = ours ? u - 1 : u, t0 = ours ? t : t - 1, min = mcMinute(m), O = null, p0 = null, p1 = null, gi0 = null;
     try { gi0 = gwIncGoal(m, ours ? mh : !mh, ours ? u : t); } catch (e) { gi0 = null; }
@@ -20743,9 +20745,9 @@
   function gsHtml(c, sample) {
     if (!c) return '';
     var dlt = c.p0 != null && c.p1 != null ? gsPct(c.p1) - gsPct(c.p0) : null;
-    var l1 = '⚽ ' + (c.ours ? '' : '실점 · ') + esc(c.home) + ' ' + c.hs + '–' + c.as + ' ' + esc(c.away) + '<em>' + esc(c.mean) + '</em>';
+    var l1 = (c.var ? '🚩 ' : '⚽ ' + (c.ours ? '' : '실점 · ')) + esc(c.home) + ' ' + c.hs + '–' + c.as + ' ' + esc(c.away) + '<em>' + esc(c.mean) + '</em>';
     var tag = c.today >= 4 ? '오늘 ' + c.today + '골째' : c.today >= 3 ? '해트트릭!' : c.today === 2 ? '멀티골' : c.sub ? '교체 ' + c.sub + '분 만에' : '', pt = c.ours && c.n ? (c.n === 1 ? ' 시즌 첫 골' : ' 시즌 ' + c.n + '호골') : c.today >= 2 && !tag ? ' 오늘 ' + c.today + '골' : '';   /* goal-ctx-v1 */
-    var who = c.who ? '<b>' + esc(c.smp ? c.who : lastName(c.who) || c.who) + '</b>' + pt + (tag ? ' <span class="gctx">' + tag + '</span>' : '') + (c.ast && (pt + tag).length < 16 ? ' · 도움 ' + esc(lastName(c.ast) || c.ast) : '') : '';
+    var who = c.var ? esc(c.who) : c.who ? '<b>' + esc(c.smp ? c.who : lastName(c.who) || c.who) + '</b>' + pt + (tag ? ' <span class="gctx">' + tag + '</span>' : '') + (c.ast && (pt + tag).length < 16 ? ' · 도움 ' + esc(lastName(c.ast) || c.ast) : '') : '';
     var pr = c.p0 != null && c.p1 != null ? '승리 확률 ' + gsPct(c.p0) + '% → ' + gsPct(c.p1) + '%' + (dlt ? ' <span class="' + (dlt > 0 ? 'up' : 'dn') + '">' + (dlt > 0 ? '▲' : '▼') + Math.abs(dlt) + '</span>' : '') : '';
     if (pr) { var mnL = 90 - (c.nowMin != null ? c.nowMin : (parseInt(c.min, 10) || 0)); pr = c.ht ? '하프타임' : mnL > 0 ? '남은 ' + mnL + '분' : ''; }   // gs-nowp-v1 (jacob 12-08: 승리 확률 out everywhere — goal strip too); was gs-flat-v1 (PC 12-07 '승리 확률 1% → 1%'): an unchanged number says nothing
     var l2 = [who, pr, c.fr ? '친선 경기' : ''].filter(Boolean).join(' · ');
@@ -20815,6 +20817,7 @@
       var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
       var them = +(mh ? spg.as : spg.hs) || 0;
       if (G.id !== id) { G.id = id; G.us = us; G.men = men; G.show = null; G.bh = us < them; }   // a match we join late (or a reload) never replays old goals
+      else if (us < G.us) { if (G.show) G.show = null; }   // gs-var-v1: FM's VAR took our goal back → the GOAL pop-up / 득점 카드 goes at once
       else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
       else if (us > G.us) {
         var who = ''; Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) who = cleanName(n); });
