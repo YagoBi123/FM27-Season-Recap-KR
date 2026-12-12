@@ -87,7 +87,7 @@ namespace SeasonReview
         public static volatile int Slice = -1;
         /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
         public static volatile int LeadCur = -1;
-        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mDay;   // json-memo-v1
+        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mVht, _mDay;   // json-memo-v1
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -102,19 +102,20 @@ namespace SeasonReview
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
                     string viz = null;
                     try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
+                    string vht = null; try { vht = VizFm.HtJson; } catch (Exception) { }   // viz-ht-v1
                     // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
                     // FM's own day from the cheap main-thread peek, when it is past the last full read's day
                     string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-                    if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
+                    if (_statsJson == null && !match && past == null && viz == null && vht == null && fmDay == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
                     // json-memo-v1 (GPT 2차 ② 렉): the main window and every overlay ask for the same answer after each match tick; the whole
                     // payload (~0.7 MB on a real save) was glued together again for each of them inside FM's process. Same parts → same string.
                     string m = match ? _matchJson : null;
-                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && _mDay == fmDay) return _memo;
+                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && ReferenceEquals(_mVht, vht) && _mDay == fmDay) return _memo;
                     _memo = _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
-                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mDay = fmDay;
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (vht != null ? ",\"vizHt\":" + vht : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
+                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mVht = vht; _mDay = fmDay;
                     return _memo;
                 }
             }

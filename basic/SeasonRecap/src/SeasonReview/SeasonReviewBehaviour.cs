@@ -257,6 +257,8 @@ namespace SeasonReview
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
                 // world-v1 🌍 전체 선수 훑기: one small chunk of the league walk, only when the page started it and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && TryScoutWorld()) return;
+                // viz-ht-v1: the same maps of the running match, once at half-time (FM stopped; flag-gated until the PC check passes).
+                if (LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && TryVizHt()) return;
                 // viz-fm-v1: FM's post-match analysis of our last match (평균 위치 · 패스 연결), once per played match, never in a match.
                 if (LiveServer.Running && !LiveMatch.LiveNow && LiveHub.ClientActive && VizFm.Due && TryVizFm()) return;
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
@@ -1263,6 +1265,25 @@ namespace SeasonReview
                 return true;
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi viz read failed to start: " + e.Message); return false; }
+        }
+
+        private bool TryVizHt()
+        {
+            try
+            {
+                if (VizFm.FlagPath == null) VizFm.FlagPath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "viz-ht.flag");
+                var sn = LiveMatch.ScoreNow; var ours = LiveMatch.Ours;
+                if (sn == null || ours == null || !VizFm.HtDue(sn.Value.Key, LiveMatch.PeriodNow)) return false;
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || GameReader.Peek(bindings, "GameProcessing") == "True") return false;
+                string key = sn.Value.Key; bool home = ours.Value.Home;
+                if (!_reader.Start(bindings, _owner, VizFm.BuildHt(), raw => { _job = Job.None; _bindings = null; VizFm.TakeHt(raw, key, home, msg => Plugin.L.LogInfo(msg)); })) return false;
+                VizFm.HtStarted();
+                _bindings = bindings;
+                _job = Job.VizFm;
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi viz-ht read failed to start: " + e.Message); return false; }
         }
 
         private bool TryScoutDeep()

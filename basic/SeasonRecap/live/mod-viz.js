@@ -536,6 +536,56 @@
       + '<p class="vz-src">지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
   }
 
+  // ── viz-ht-v1 하프타임 시트 (jacob 12-12 "히트맵이랑 패스맵은 하프타임 리포트에도"): two boxes for mod-htcheck's .hts-row3
+  // (contract with the half-time thread: each box .hts-c.hts-map, h4 13px, picture ≤170 px tall). FM's first-half maps (d.vizHt,
+  // read once at half-time) go through the same fromFm/meters/pairs as the post-match card: one calculator. Not stored.
+  // Pitches lie on their side here (attack →) so two fit in the short box. Heat map: added once the PC check shows FM's values.
+  var HTC = { k: '', r: null };
+  function htRec(d, m) {
+    var v = d && d.vizHt; if (!v || !v.raw || !v.key) return null;
+    if (m && m.home && m.away && (v.key.indexOf(m.home + '|' + m.away) !== 0)) return null;   // another match's read
+    if (HTC.k === v.key + '|' + v.min) return HTC.r;
+    var r = fromFm(d, v.raw, { id: 'ht|' + v.key, date: '', opp: v.weHome ? v.away : v.home, home: !!v.weHome, club: d.club, season: d.season, form: '' });
+    HTC.k = v.key + '|' + v.min; HTC.r = r; return r;
+  }
+  var HW = 200, HH = 130;
+  function hx(x) { return 6 + x * (HW - 12); }
+  function hy(y) { return 6 + y * (HH - 12); }
+  function hpitch(P, inner, label) {
+    var a = 'class="vz-l"', bw = HW * 0.157, bh = HH * 0.592, sw = HW * 0.052, sh = HH * 0.266, s = '<rect x="1" y="1" width="' + (HW - 2) + '" height="' + (HH - 2) + '" ' + a + '/>';
+    s += '<line x1="' + HW / 2 + '" y1="0" x2="' + HW / 2 + '" y2="' + HH + '" ' + a + '/><circle cx="' + HW / 2 + '" cy="' + HH / 2 + '" r="' + (HW * 0.087).toFixed(1) + '" ' + a + '/>';
+    [[1, bw, bh], [1, sw, sh], [HW - 1 - bw, bw, bh], [HW - 1 - sw, sw, sh]].forEach(function (b) { s += '<rect x="' + b[0].toFixed(1) + '" y="' + ((HH - b[2]) / 2).toFixed(1) + '" width="' + b[1].toFixed(1) + '" height="' + b[2].toFixed(1) + '" ' + a + '/>'; });
+    var dots = P.map(function (q) { var X = hx(q.x).toFixed(1), Yp = hy(q.y).toFixed(1); return '<g class="vz-d"><circle cx="' + X + '" cy="' + Yp + '" r="8.5"/><text x="' + X + '" y="' + (hy(q.y) + 3.5).toFixed(1) + '" class="vz-n">' + esc(q.no) + '</text><title>' + esc(q.no + ' ' + cn(q.nm)) + '</title></g>'; }).join('');
+    return '<svg class="vz-hp" viewBox="0 0 ' + HW + ' ' + HH + '" role="img" aria-label="' + esc(label) + '">' + s + (inner || '') + '<text x="' + (HW - 8) + '" y="' + (HH - 8) + '" class="vz-ar" text-anchor="end">공격 →</text>' + dots + '</svg>';
+  }
+  function htMaps(d, m, mh) {
+    var r = htRec(d, m); if (!r) return '';
+    css();
+    var A = players(r, 'att').st, D = players(r, 'def').st; if (A.length < 7 || D.length < 7) return '';
+    var MA = meters(r, A), MD = meters(r, D), UD = usual(d, r, 'def'), UA = usual(d, r, 'att');
+    var dv = function (v, u) { if (u == null) return ''; var k = Math.round(v - u); return Math.abs(k) < 3 ? '<em>≈</em>' : '<em class="' + (k > 0 ? 'up' : 'dn') + '">' + (k > 0 ? '+' : '−') + Math.abs(k) + '</em>'; };
+    var cell = function (M, U, k) { return M ? '<td><b>' + M[k] + '</b>' + dv(M[k], U && U[k]) + '</td>' : '<td>–</td>'; };
+    var tbl = '<table class="vz-ht"><thead><tr><th></th><th>공 없을 때</th><th>가졌을 때</th></tr></thead><tbody>'
+      + [['line', '수비 줄 높이'], ['width', '좌우 폭'], ['length', '앞뒤 길이']].map(function (k) { return '<tr><td>' + k[1] + ' <small>m</small></td>' + cell(MD, UD, k[0]) + cell(MA, UA, k[0]) + '</tr>'; }).join('')
+      + '</tbody></table>' + (UD || UA ? '<p class="vz-src">± = 평소(지난 ' + ((UD || UA).n) + '경기 전체)와 차이</p>' : '<p class="vz-src">경기가 3개 넘게 쌓이면 평소와 차이도 나와요</p>');
+    var min = d.vizHt && d.vizHt.min ? String(d.vizHt.min).split(':')[0] + '분까지' : '전반';
+    var box1 = '<div class="hts-c hts-map"><h4><span>🗺️ 전반 자리</span><small>FM 경기 분석 · ' + esc(min) + '</small></h4>'
+      + '<div class="vz-h2"><figure>' + hpitch(D, '', '공 없을 때 평균 자리') + '<figcaption>공 없을 때</figcaption></figure><figure>' + hpitch(A, '', '공 가졌을 때 평균 자리') + '<figcaption>공 가졌을 때</figcaption></figure><div class="vz-side">' + tbl + '</div></div></div>';
+    var box2 = '';
+    if (r.links && r.links.length) {
+      var P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
+      var prs = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 12);
+      var L = prs.slice().reverse().map(function (o) { var a = at[o.a], c = at[o.b]; return '<line class="vz-k s' + band(o.n, true) + '" x1="' + hx(a.x).toFixed(1) + '" y1="' + hy(a.y).toFixed(1) + '" x2="' + hx(c.x).toFixed(1) + '" y2="' + hy(c.y).toFixed(1) + '"/>'; }).join('');
+      var tot = touches(r, P), g = gkOf(r, P), cand = P.filter(function (q) { return q !== g; }).sort(function (a, b) { return tot[a.no] - tot[b.no]; }), lone = cand[0], top = prs[0];
+      var say = top ? '가장 많이 이어진 길: <b>' + esc(ln(at[top.a].nm)) + ' ↔ ' + esc(ln(at[top.b].nm)) + '</b>' : '';
+      if (lone && cand.length > 3 && tot[lone.no] <= tot[cand[Math.floor(cand.length / 2)].no] * 0.5) say += '<br>가장 외로웠던 선수: <b>' + esc(lone.no + ' ' + ln(lone.nm)) + '</b> (패스 관여 ' + tot[lone.no] + '회)';
+      var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 1/3 ' + z[0] + ' · 가운데 ' + z[1] + ' · 상대 1/3 ' + z[2] + '</p>' : '';
+      box2 = '<div class="hts-c hts-map"><h4><span>🔗 전반 패스맵</span><small>두 선수 사이 패스 양 · FM 3단계</small></h4><div class="vz-h1">' + hpitch(P, L, '전반 패스 연결 지도')
+        + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + '<p class="vz-kl">' + BANDR.map(function (b, k) { return '<span><i class="s' + k + '"></i>' + b + '</span>'; }).join('') + '</p>' + zl + '</div></div></div>';
+    }
+    return box1 + box2;
+  }
+
   // ── 기록실 › 팀 기록: this season's goals on two half pitches (Fable ③-1) ──────────────────────────────
   function seasonGoals(d) {
     var A = null; try { A = Y.loadJson(key(d, 'vizg'), null); } catch (e) { }
@@ -1217,6 +1267,10 @@
     + '.vz-kl{display:flex;gap:4px 14px;flex-wrap:wrap;margin:0 0 6px;font-size:11.5px;color:var(--muted)}.vz-kl span{white-space:nowrap}.vz-kl i{display:inline-block;width:20px;height:5px;border-radius:3px;margin-right:6px;vertical-align:2px;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.vz-kl i.s0{background:var(--uin27, #8f9aa8)}.vz-kl i.s1{background:var(--uic8_16_1, #5cc8ff)}.vz-kl i.s2{background:var(--uic3_18_1, #ffd84d)}.vz-kl .vz-kn{color:var(--faint);flex-basis:100%}'
     + '.vz-lg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,280px) minmax(240px,420px);gap:18px;margin-top:8px}.vz-lt h5{margin:0 0 6px;font-size:13px}.vz-lc h5{margin:0 0 6px;font-size:13px;color:var(--ink)}.vz-lc .vz-cs{margin-top:8px}'
     + '.vz-opp{margin:6px 0 0;font-size:12.5px;color:var(--ink)}'
+    + '.hts-map{min-width:0}.vz-hp{display:block;width:100%;max-width:200px;height:auto;background:var(--uin10, #10261a);border-radius:6px}.vz-hp .vz-n{font-size:9.5px}.vz-h2{display:grid;grid-template-columns:repeat(2,minmax(0,200px)) minmax(150px,1fr);gap:8px;align-items:start}.vz-h2 figure{margin:0}.vz-h2 figcaption{font-size:11px;color:var(--muted);margin-top:2px}'
+    + '.vz-hn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:11.5px;color:var(--muted);margin-top:4px}.vz-hn span{min-width:52px;color:var(--ink);font-weight:700}.vz-hn b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.vz-hn small{font-size:11px;margin-right:2px}.vz-hn em{font-style:normal;font-size:11px;margin-right:8px}.vz-hn em.up{color:var(--uic3_15_1, #e0a422)}.vz-hn em.dn{color:var(--uic8_16_1, #5cc8ff)}'
+    + '.vz-ht{border-collapse:collapse;font-size:12px;width:100%}.vz-ht th{font-size:11px;color:var(--muted);font-weight:600;text-align:right;padding:2px 4px}.vz-ht td{padding:3px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.vz-ht td:first-child{text-align:left;color:var(--muted)}.vz-ht td b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}.vz-ht em{font-style:normal;font-size:11px;margin-left:4px;color:var(--muted)}.vz-ht em.up{color:var(--uic3_15_1, #e0a422)}.vz-ht em.dn{color:var(--uic8_16_1, #5cc8ff)}'
+    + '.vz-h1{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:10px;align-items:start}.vz-h1 .vz-say{font-size:12.5px;padding:5px 8px}'
     + '.vz-om{margin:8px 0 0;container-type:inline-size}.vz-om summary{cursor:pointer;font-size:12.5px;color:var(--ink);font-weight:650}.vz-om summary b{font-weight:800}.vz-omb{margin-top:8px;grid-template-columns:minmax(0,220px) minmax(0,1fr)}.vz-omb .vz-p{max-width:220px}@container (max-width:470px){.vz-omb{grid-template-columns:1fr}.vz-omb .vz-p{max-width:210px}}'
     + '.vz-p.op .vz-d circle{fill:var(--uic3_15_1, #e0a422)}.vz-oh{fill:none;stroke:var(--uic1_13_2, #e5533d);stroke-width:2.5}.vz-kl i.oh{background:transparent;border:2px solid var(--uic1_13_2, #e5533d);border-radius:50%;width:9px;height:9px}.vz-say.ok{border-left-color:var(--uic5_14_1, #3bb273)}'
     + '.vz-sgb{display:grid;grid-template-columns:minmax(0,330px) minmax(0,330px) minmax(220px,380px);gap:18px;align-items:start}.vz-gt{padding-top:24px}.vz-gc h5{margin:0 0 6px;font-size:13px}.vz-gc h5 b{font-size:15px;margin-left:2px}.vz-gc h5 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:6px}'
@@ -1256,6 +1310,6 @@
     + '@media (max-width:1100px){.vz-lg,.vz-sgb{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-lt,.vz-gt{grid-column:1/-1;padding-top:0}}@media (max-width:640px){.vz-lg,.vz-sgb{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('vz-css')) return; var s = document.createElement('style'); s.id = 'vz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  Y.mods.viz = { feed: feed, putFm: putFm, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

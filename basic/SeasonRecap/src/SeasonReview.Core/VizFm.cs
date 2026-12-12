@@ -106,7 +106,7 @@ namespace SeasonReview
             catch (Exception e) { log?.Invoke("Yagobi viz read failed: " + e.Message); }
         }
 
-        private static int Side(StringBuilder sb, GameRecord us, string side)
+        private static int Side(StringBuilder sb, GameRecord us, string side, string pre = "LastFixture.")
         {
             int n = 0;
             sb.Append('{');
@@ -142,11 +142,111 @@ namespace SeasonReview
                 }
                 sb.Append("]]");
             }
-            string pm = "LastFixture." + side + "PassMap.PassCompletionData.";
+            string pm = pre + side + "PassMap.PassCompletionData.";
             sb.Append("],\"thirds\":[").Append(Int(us.Get(pm + "DefensiveThirdPassesCompleted"))).Append(',').Append(Int(us.Get(pm + "MiddleThirdPassesCompleted")))
               .Append(',').Append(Int(us.Get(pm + "FinalThirdPassesCompleted"))).Append("]}");
             return n;
         }
+
+        // ── viz-ht-v1 (jacob 12-12 "히트맵이랑 패스맵은 하프타임 리포트에도"): the same maps for the RUNNING match, read once at
+        // half-time (FM stopped, on FM's main thread like every read), from the root "Match" object (probe-properties: Match has
+        // Home/AwayAveragePositionMap · PassMap · HeatMap). Served as "vizHt". Off until the PC check passes: needs
+        // BepInEx/SeasonReview/viz-ht.flag. The heat-map values are unknown yet: their raw text goes to the log for the PC check.
+        private static string _htJson, _htFor, _htNext;
+        private static int _htTries;
+        private static DateTime _htAt = DateTime.MinValue, _flagAt = DateTime.MinValue;
+        private static bool _flag;
+        /// <summary>Set by the plugin: BepInEx/SeasonReview/viz-ht.flag (Core has no BepInEx reference).</summary>
+        public static string FlagPath;
+
+        public static string HtJson { get { lock (Gate) return _htJson; } }
+
+        private static bool FlagOn()
+        {
+            var now = DateTime.UtcNow;
+            if (now >= _flagAt)
+            {
+                _flagAt = now.AddSeconds(20);
+                try { _flag = FlagPath != null && System.IO.File.Exists(FlagPath); } catch (Exception) { _flag = false; }
+            }
+            return _flag;
+        }
+
+        /// <summary>Half-time of our live match (period text says half), not read yet for this match, at most 2 tries 30 s apart.</summary>
+        public static bool HtDue(string matchKey, string period)
+        {
+            if (matchKey == null || period == null || period.IndexOf("half", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (!FlagOn()) return false;
+            lock (Gate)
+            {
+                if (matchKey != _htNext) { _htNext = matchKey; _htTries = 0; }
+                return _htFor != matchKey && _htTries < 2 && DateTime.UtcNow >= _htAt;
+            }
+        }
+        public static void HtStarted() { lock (Gate) { _htTries++; _htAt = DateTime.UtcNow.AddSeconds(30); } }
+
+        public static Spec BuildHt()
+        {
+            var ms = new Spec().Context("human", Spec.Human).Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self).Context("PossessionMode", 0)
+                .Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "MatchTime");
+            var pos = new Spec().Value("SquadNumber", "Player.Name", "AveragePosition.XaxisData", "AveragePosition.YaxisData");
+            var combo = new Spec().Value("PassMapColourScale", "Player.Name");
+            var pass = new Spec().Value("TotalPassCombinations", "PassCompletionPercentage", "PlayerMatchData.SquadNumber", "PlayerMatchData.Player.Name",
+                    "PlayerMatchData.AveragePosition.XaxisData", "PlayerMatchData.AveragePosition.YaxisData")
+                .List("PassCombinations", combo, 14, "PassCombinations");
+            var hp = new Spec().Value("SquadNumber", "PlayerIndex", "IsSub", "Player.Name");
+            foreach (var s in Sides)
+            {
+                string am = s + "AveragePositionMap", pm = s + "PassMap", hm = s + "HeatMap";
+                foreach (var v in Views) ms.List(am + "." + v, pos, 14, s + ":" + v);
+                ms.List(pm + ".SubjectTeamPlayerData", pass, 14, s + ":pass");
+                ms.Value(pm + ".PassCompletionData.DefensiveThirdPassesCompleted", pm + ".PassCompletionData.MiddleThirdPassesCompleted", pm + ".PassCompletionData.FinalThirdPassesCompleted");
+                ms.Value(hm + ".HeatMapXResolution", hm + ".HeatMapYResolution", hm + ".GraphType", hm + ".SubjectTeamPlayerData");
+                ms.List("HeatMap" + s + "TeamPlayerList", hp, 16, s + ":heatlist");
+            }
+            ms.Value("HomePassMap.TeamMatchVisualisationData.PitchLength", "HomePassMap.TeamMatchVisualisationData.PitchWidth");
+            var spec = new Spec().Value("CurrentGameDate");
+            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = "Human", Item = new Spec { CaptureHuman = true }.Value("Name"), MaxItems = 1 });
+            spec.Global("Match", ms, "Us");
+            return spec;
+        }
+
+        /// <summary>Half-time read → "vizHt" { key, min, home, away, weHome, raw: same shape as vizFm's raw (+ heat: raw text for the PC check) }. Never throws.</summary>
+        public static void TakeHt(GameRecord raw, string matchKey, bool weHome, Action<string> log)
+        {
+            try
+            {
+                var m = raw?.Items("Us").FirstOrDefault();
+                if (m == null) { log?.Invoke("Yagobi viz-ht: no match in the read"); return; }
+                string home = Name(m.Get("HomeTeam.Name")), away = Name(m.Get("AwayTeam.Name"));
+                string usSide = weHome ? "Home" : "Away", opSide = weHome ? "Away" : "Home";
+                var sb = new StringBuilder();
+                sb.Append("{\"key\":").Append(Q(matchKey)).Append(",\"min\":").Append(Q(m.Get("MatchTime"))).Append(",\"home\":").Append(Q(home)).Append(",\"away\":").Append(Q(away))
+                  .Append(",\"weHome\":").Append(weHome ? "true" : "false").Append(",\"raw\":{");
+                sb.Append("\"len\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchLength"), 105))
+                  .Append(",\"wid\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchWidth"), 68));
+                int n = 0;
+                sb.Append(",\"us\":"); n += Side(sb, m, usSide, "");
+                sb.Append(",\"op\":"); Side(sb, m, opSide, "");
+                // heat (PC check): whatever FM gives, as text, cut short
+                sb.Append(",\"heat\":{");
+                for (int i = 0; i < 2; i++)
+                {
+                    string s = i == 0 ? usSide : opSide, hm = s + "HeatMap.";
+                    if (i > 0) sb.Append(',');
+                    sb.Append('"').Append(i == 0 ? "us" : "op").Append("\":{\"x\":").Append(Int(m.Get(hm + "HeatMapXResolution"))).Append(",\"y\":").Append(Int(m.Get(hm + "HeatMapYResolution")))
+                      .Append(",\"type\":").Append(Q(Cut(m.Get(hm + "GraphType"), 80))).Append(",\"data\":").Append(Q(Cut(m.Get(hm + "SubjectTeamPlayerData"), 1500)))
+                      .Append(",\"players\":").Append(m.Items(s + ":heatlist").Count()).Append('}');
+                    log?.Invoke("Yagobi viz-ht heat " + s + ": x=" + m.Get(hm + "HeatMapXResolution") + " y=" + m.Get(hm + "HeatMapYResolution") + " type=" + Cut(m.Get(hm + "GraphType"), 80)
+                        + " players=" + m.Items(s + ":heatlist").Count() + " data=" + Cut(m.Get(hm + "SubjectTeamPlayerData"), 600));
+                }
+                sb.Append("}}}");
+                lock (Gate) { _htFor = matchKey; if (n > 0) _htJson = sb.ToString(); }
+                log?.Invoke("Yagobi viz-ht: " + home + "–" + away + " at " + m.Get("MatchTime") + ", " + n + " positions");
+            }
+            catch (Exception e) { log?.Invoke("Yagobi viz-ht read failed: " + e.Message); }
+        }
+        private static string Cut(string s, int n) => s == null ? null : s.Length <= n ? s : s.Substring(0, n);
 
         // same cleaner as LiveMatch/SeasonData so team and player names stay byte-identical across d.liveMatch and d.vizFm
         private static string Name(string raw) => string.IsNullOrWhiteSpace(raw) ? null : SeasonDataBuilder.Text(raw);
