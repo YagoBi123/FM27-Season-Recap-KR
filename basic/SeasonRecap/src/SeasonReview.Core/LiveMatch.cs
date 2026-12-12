@@ -189,6 +189,8 @@ namespace SeasonReview
             public bool? gone;
             /// <summary>Body language as the game words it in the match tactics screen, with its level and direction of change (null when not given).</summary>
             public string body, bodyLv, bodyCh;
+            /// <summary>cond-live-v1: morale (the game's number) and its one-word performance from the match player row (null when not given).</summary>
+            public string mor, perf;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
             public Dictionary<string, double> x;
         }
@@ -294,6 +296,8 @@ namespace SeasonReview
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"));
                     m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
                     m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
+                    m.mor = SeasonDataBuilder.Text(q.Get("Morale")); m.perf = SeasonDataBuilder.Text(q.Get("Performance"));
                 }
             }
             catch (Exception) { }
@@ -437,7 +441,7 @@ namespace SeasonReview
             try
             {
                 var x = f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).FirstOrDefault() ?? f?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).FirstOrDefault();
-                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(10)) + "]";
+                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(16)) + "]";
             }
             catch (Exception) { return ""; }
         }

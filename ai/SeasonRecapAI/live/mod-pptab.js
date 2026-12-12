@@ -24,7 +24,7 @@
     ['xg', 'xG', '기대 득점 (xG)', '공격', function (p) { return n0(p.xg); }, function (p) { return f2(n0(p.xg)); }],
     ['xa', 'xA', '기대 도움 (xA)', '패스', function (p) { return n0(p.xa); }, function (p) { return f2(n0(p.xa)); }],
     ['rt', '평점', 'FM 평점', '기본', function (p) { return n0(p.rating); }],
-    ['body', '컨디션', '컨디션 (선수 표정)', '기본', function (p) { return p.body ? 1 : null; }],
+    ['body', '컨디션', '컨디션 (FM 표정 · 오늘 경기력)', '기본', function (p) { return p.body ? 1 : null; }],
     ['cond', '체력', '체력 (남은 %)', '기본', function (p) { return n0(p.cond); }],
     ['sh', '슈팅', '슈팅', '공격', function (p) { return n0(p.shots); }],
     ['sot', '유효', '유효 슈팅', '공격', function (p) { return n0(p.onTarget); }],
@@ -73,8 +73,8 @@
   function cell(k, p, d, live) {
     var c = BY[k], v = c[4](p), z = '<span class="z">–</span>';
     if (k === 'rt') return '<td class="c-rt"><span class="pp-rt ' + rtCls(v) + '">' + (v != null ? f1(v) : '–') + '</span></td>';
-    if (k === 'body') { var t = String(p.body || ''), tn = bodyTone(t); return '<td class="c-body">' + (t ? '<span class="pp-bl ' + tn + '" title="' + esc(t) + (p.bodyCh ? ' · ' + esc(p.bodyCh) : '') + '"><i></i>' + esc(t.length > 6 ? t.slice(0, 6) + '…' : t) + '</span>' : z) + '</td>'; }
-    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b><s><em style="width:' + Math.max(4, Math.min(100, v)) + '%"></em></s></span></td>'; }
+    if (k === 'body') { var t = String(p.body || p.perf || ''), tn = bodyTone(t); return '<td class="c-body">' + (t ? '<span class="pp-bl ' + tn + '" title="' + esc(p.body ? 'FM 표정: ' + p.body : 'FM이 보는 오늘 경기력: ' + t) + (p.bodyCh ? ' · ' + esc(p.bodyCh) : '') + '"><i></i>' + esc(t.length > 6 ? t.slice(0, 6) + '…' : t) + '</span>' : z) + '</td>'; }
+    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b>' + (dd >= 3 ? '<small class="pp-dd">▼' + dd + '</small>' : '') + '<s><em style="width:' + Math.max(4, Math.min(100, v)) + '%"></em></s></span></td>'; }
     var tx = c[5] ? c[5](p) : v != null ? String(Math.round(v * 100) / 100) : null;
     if (tx == null) return '<td>' + z + '</td>';
     return '<td' + (v === 0 || tx === '0' || tx === '0.00' ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
@@ -172,6 +172,7 @@
     if ((b = t.closest && t.closest('[data-pppick]'))) { e.preventDefault(); S.pick = b.getAttribute('data-pppick') === '1'; redraw(); return; }
     if ((b = t.closest && t.closest('[data-ppdef]'))) { e.preventDefault(); var c0 = cfg(); c0.cols = DEF.slice(); save(c0); redraw(); return; }
     if ((b = t.closest && t.closest('[data-ppopp]'))) { e.preventDefault(); var c1 = cfg(); c1.fold.opp = !c1.fold.opp; save(c1); redraw(); return; }
+    if ((b = t.closest && t.closest('[data-ppoff]'))) { e.preventDefault(); try { var oc = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}') || {}; oc.pp = false; localStorage.setItem('yagobi.overlay', JSON.stringify(oc)); } catch (er) { } OV.sent = 'ov:hide'; try { window.chrome.webview.postMessage('ov:hide'); } catch (er) { } return; }   // pp-on-v1 FIX-P2: ✕ turns the panel off (same switch as 설정)
     if ((b = t.closest && t.closest('[data-ppall]'))) { e.preventDefault(); var c2 = cfg(); c2.fold.all = !c2.fold.all; save(c2); redraw(); return; }
     var mn = document.getElementById('ppMenu');
     if (mn && t.closest && t.closest('#ppMenu')) {
@@ -196,7 +197,7 @@
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
     var crest = d.color && !c.fold.opp ? 'background:' + esc(d.color) : '';
-    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 모서리를 끌면 크기"><i class="pp-cr" style="' + crest + '"></i><b>' + esc(us || '') + '</b><small>선수 기록' + (m.time ? ' · ' + esc(String(m.time).split(':')[0]) + '\'' : '') + '</small></span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button></span></div>'
+    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 모서리를 끌면 크기"><i class="pp-cr" style="' + crest + '"></i><b>' + esc(us || '') + '</b><small>선수 기록' + (m.time ? ' · ' + esc(String(m.time).split(':')[0]) + '\'' : '') + '</small></span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
       + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(240, w) + 'x' + Math.max(32, h);
@@ -237,7 +238,7 @@
       '.pp-rt.hi{background:#1f9d55;border-color:#2fbf6c;color:#fff}.pp-rt.ok{border-color:#2f8f57;color:#6fd99a}.pp-rt.lo{border-color:#b33a3a;color:#ff8a8a}',
       '.pp-bl{display:inline-flex;align-items:center;gap:5px;font-size:12px}.pp-bl i{width:8px;height:8px;border-radius:50%;background:#8b95a4;flex:none}.pp-bl.ok i{background:#4ade80}.pp-bl.warn i{background:#f39c4a}.pp-bl.bad i{background:#ff6b6b}',
       '.pp-ft{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;min-width:58px}.pp-ft b{font-weight:700;min-width:22px;text-align:right}',
-      '.pp-ft s{position:relative;width:28px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;text-decoration:none}.pp-ft s em{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#8b95a4}',
+      '.pp-ft s{position:relative;width:28px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;text-decoration:none}.pp-ft s em{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#3ecf7a}.pp-dd{font-size:10px;color:var(--muted,#8b95a4);font-weight:600;min-width:20px;text-align:left}',
       '[data-theme="light"] .pp-rt.ok{color:#1d7a45;border-color:#1d7a45}[data-theme="light"] .pp-ft.y b{color:#9a6a00}[data-theme="light"] .pp-ft.o b{color:#b4540d}[data-theme="light"] .pp-ft.r b{color:#c62828}[data-theme="light"] .pp-rt.lo{color:#c62828;border-color:#c62828}',
       '.pp-ft.y b{color:#e9b93c}.pp-ft.y em{background:#e9b93c}.pp-ft.o b{color:#f39c4a}.pp-ft.o em{background:#f39c4a}.pp-ft.r b{color:#ff6b6b}.pp-ft.r em{background:#ff6b6b}',
       '.pp-opp{margin-top:6px;border-top:1px solid var(--line,rgba(255,255,255,.08))}',

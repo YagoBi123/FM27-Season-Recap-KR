@@ -356,7 +356,10 @@ namespace SeasonReview
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
         public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
-            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType" };
+            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType",
+            // cond-live-v1 (jacob 12-12 PC: 체력 barely moved, 컨디션 always empty): the match's own player row (MatchPlayerReference) has the condition the
+            // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
+            "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
@@ -563,7 +566,9 @@ namespace SeasonReview
                 Club + ".YouthCandidatesPreview.YouthIntakeDescription", Club + ".YouthCandidatesPreview.YouthIntakeStatus",
                 Club + ".HighestLevelYouthTeam.Name", Club + ".SecondHighestLevelYouthTeam.Name",
                 Team + ".AverageAttendance", Club + ".AverageOrExpectedAttendance", Team + ".HappinessIssuesPlayerCount",
-                Team + ".Captain.Name", Team + ".ViceCaptain.Name");
+                Team + ".Captain.Name", Team + ".ViceCaptain.Name",
+                // home-ground-v1 (PC probe 12-12: 구단 정보 binds Club.MainTeam.Stadium.*): the home ground for the 홈 구장 카드. Optional.
+                Team + ".Stadium.Name", Team + ".Stadium.TotalCapacity", Team + ".Stadium.YearBuilt", Club + ".SeasonTicketHolders");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
             // rc-shape-v1 (jacob 12-10 '결산만 모드도 같이'): the season's main shapes in and out of possession as FM counted them
@@ -637,7 +642,8 @@ namespace SeasonReview
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
-                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch",
+                "PlayerOfTheMatch.Name");   // fj-mom-recap-v1: MOM 컬렉션 in the recap (same field the match report already reads)
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.
