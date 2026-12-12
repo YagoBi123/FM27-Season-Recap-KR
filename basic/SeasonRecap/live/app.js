@@ -20878,7 +20878,7 @@
      worked out in the main window off-match, at most every 10 minutes, into 'yagobi.fj.pre'; the goal window only reads it */
   function fjPreTick(d) {
     if (isOverlay || !d || !d.club || matchOnNow()) return; var mk = [d.club, d.season, d.gameDate, (d.squad || []).length].join('|'), now = Date.now();
-    if (state.fjPreK === mk || now - (state.fjPreAt || 0) < 600000) return; state.fjPreK = mk; state.fjPreAt = now;
+    if (state.fjPreK === mk || (now - (state.fjPreAt || 0) < 600000 && state.fjPreD === d.gameDate)) return; state.fjPreK = mk; state.fjPreAt = now; state.fjPreD = d.gameDate;   // Fable A1: a new game date always recounts (fast matches)
     try { var L = lgAll(d) || [], car = {}, tot = [], best = null, bySea = {};
       L.forEach(function (e) { var g = 0, a = 0; Object.keys(e.s || {}).forEach(function (sea) { var v = e.s[sea]; a += v[0] || 0; g += v[1] || 0; if (sea !== d.season) { if (!best || (v[1] || 0) > best[0]) best = [v[1] || 0, e.n, sea]; } var b = bySea[sea]; if ((v[1] || 0) > 0 && (!b || v[1] > b[0])) bySea[sea] = [v[1], e.n]; }); tot.push({ n: e.n, g: g, a: a }); });
       tot.sort(function (x, y) { return y.g - x.g; }); tot.forEach(function (t, i) { if (t.g > 0 || t.a > 0) car[cleanName(t.n)] = [t.a, t.g, t.g > 0 ? i + 1 : null]; });
