@@ -468,6 +468,15 @@ namespace SeasonReview
                 Send(stream, 200, "image/png", logo, cache: true);
                 return;
             }
+            if (path.StartsWith("/img/trophy/", StringComparison.Ordinal))   // drawn-trophy-v1
+            {
+                string name;
+                try { name = Uri.UnescapeDataString(path.Substring("/img/trophy/".Length)); } catch (Exception) { name = null; }
+                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("trophy", null, name) : null;
+                if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", picture);
+                return;
+            }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
             {
                 // A competition's logo or trophy by its name, as the graphics packs have it.

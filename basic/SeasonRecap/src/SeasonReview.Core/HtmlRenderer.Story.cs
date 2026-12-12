@@ -60,14 +60,21 @@ namespace SeasonReview
                     .Append("\" text-anchor=\"end\">").Append(p.ToString(CultureInfo.InvariantCulture)).AppendLine("</text>");
             }
 
+            // flow-gap-v1 (FM코리아 12-12 '시즌 흐름 짤림'): a round without a saved position is bridged with a dashed stroke instead of breaking the line.
             var path = new StringBuilder();
+            var gaps = new StringBuilder();
             bool open = false;
+            string previous = null;
             foreach (var round in chart.Rounds)
             {
                 if (round.Position is not int position) { open = false; continue; }
-                path.Append(open ? " L" : " M").Append(F(X(round.Round, count))).Append(' ').Append(F(Y(position)));
+                string point = F(X(round.Round, count)) + " " + F(Y(position));
+                if (!open && previous != null) gaps.Append(" M").Append(previous).Append(" L").Append(point);
+                path.Append(open ? " L" : " M").Append(point);
                 open = true;
+                previous = point;
             }
+            if (gaps.Length > 0) h.Append("<path class=\"position-line\" stroke-dasharray=\"3 4\" opacity=\".55\" d=\"").Append(gaps.ToString().Trim()).AppendLine("\"/>");
             if (path.Length > 0) h.Append("<path class=\"position-line\" d=\"").Append(path.ToString().Trim()).AppendLine("\"/>");
 
             foreach (var round in chart.Rounds)

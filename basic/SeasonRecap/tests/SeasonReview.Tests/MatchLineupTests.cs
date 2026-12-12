@@ -114,7 +114,7 @@ namespace SeasonReview.Tests
                 var faces = Directory.CreateDirectory(Path.Combine(folder, "graphics", "Faces", "Portraits")).FullName;
                 var logos = Directory.CreateDirectory(Path.Combine(folder, "graphics", "Logos")).FullName;
                 var season = new SeasonData { Club = TestData.Club, Division = "Premier League" };
-                var photo = ReportArtwork.Load(season, folder, _ => { }).Trophy("Premier League").Bytes;
+                var photo = ReportArtwork.DrawnTrophy("Premier League", null).Bytes;
                 File.WriteAllBytes(Path.Combine(faces, "starter.jpg"), photo);
                 File.WriteAllBytes(Path.Combine(faces, "arrival.jpg"), photo);
                 File.WriteAllBytes(Path.Combine(faces, "mvp.jpg"), photo);

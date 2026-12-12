@@ -326,13 +326,18 @@ namespace SeasonReview
                 return;
             }
             h.AppendLine("<ul>");
+            bool drawn = false;
             foreach (var trophy in trophies.Competitions)
             {
                 h.Append("<li>");
-                TrophyArt(h, _art.Trophy(trophy), "cup trophy-art");
+                drawn |= _art.Trophy(trophy) == null;
+                TrophyArt(h, _art.TrophyOrDrawn(trophy), "cup trophy-art");   // drawn-trophy-v1
                 h.Append("<span>").Append(E(trophies.Caption(trophy))).AppendLine("</span></li>");
             }
-            h.AppendLine("</ul></div>");
+            h.AppendLine("</ul>");
+            // drawn-trophy-v1: a pack's real trophy always wins, so say how to get one.
+            if (drawn) h.AppendLine("<p class=\"note trophy-pack-hint\">FM 그래픽 폴더에 트로피 팩을 넣으면 진짜 트로피 사진으로 나와요.</p>");
+            h.AppendLine("</div>");
         }
 
         private void WriteCompetitions(StringBuilder h, ReportSection section)
@@ -348,7 +353,7 @@ namespace SeasonReview
                     if (!string.IsNullOrEmpty(card.Outcome))
                         h.Append("<p class=\"match-result\">").Append(E(card.Outcome)).AppendLine("</p>");
                     h.AppendLine("</div>");
-                    TrophyArt(h, _art.Trophy(card.Name), "trophy-art");
+                    TrophyArt(h, card.Winner ? _art.TrophyOrDrawn(card.Name) : _art.Trophy(card.Name), "trophy-art");
                     h.AppendLine("</div>");
                     Block(h, card.Facts);
                     h.AppendLine("</article>");
