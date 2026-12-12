@@ -20835,13 +20835,13 @@
     if (mv) sh = { cx: { n: 9, cn: 7, ct: '리그', cm: gwCompNm(m && m.comp) || '리그', ast: 'Cook', tag: '' }, mean: '역전골', tl: [{ p: 22, o: 0 }, { p: 51, o: 1 }, { p: 70, o: 1 }], side: 'h', who: 'Kemp', team: (m && (mh ? m.home : m.away)) || '우리 팀', logo: m ? (mh ? m.homeLogo : m.awayLogo) : null, min: "63'", home: (m && m.home) || '우리 팀', away: (m && m.away) || '상대 팀', hs: '2', as: '1' };
     var fc = sh && !mv ? fjBeat(d, sh, now) : null;   /* fj-card-v1: beat 2 = the same window turns into the 득점 카드 */
     var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (fc ? 'fj' : '') + '|' + (sh.who || '') + '|' + (sh.min || '') + '|' + (sh.cx ? gwCtxHtml(sh.cx) : '') + '|' + (sh.tl ? sh.tl.length : 0) + '|' + gwSkin() + '|' + gwItem() : '';
-    if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? (fc ? fc.html : gwHtml(gwBare(sh, mv), mv)) : ''; }
+    if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? (fc ? (fjPad() ? '<div style="padding-top:' + fjPad() + 'px">' + fc.html + '</div>' : fc.html) : gwHtml(gwBare(sh, mv), mv)) : ''; }
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): the goal window lets every click through; only the card's ✕ takes one (ov:hot, the
        spot the top window's ‹ › already use), so FM's own clicks are never caught. A press closes this goal's pop-up at once. */
     if (!root.__fjx) { root.__fjx = 1; root.addEventListener('click', function (e) { var ob = e.target && e.target.closest && e.target.closest('[data-fjop]'); if (ob) { var st0 = [70, 85, 100], nx = st0[(st0.indexOf(gwOpE()) + 1) % 3]; ovSet('gop', nx); ovSet('gopU', 1); state.gwOpS = nx; hostMessage('ov:gop:' + nx); var sp = ob.querySelector('span'); if (sp) sp.textContent = nx === 70 ? '연하게' : nx === 85 ? '보통' : '진하게'; return; }   /* gw-opbtn-v1 (jacob 12-12 20:21 KST 'X자 옆에 투명도 바꿀수있는버튼' + '설정에도') */
       var t = e.target && e.target.closest && e.target.closest('[data-fjx]'); if (!t || !state.gw || !state.gw.show) return; state.gw.show.x = 1; try { gwTick(state.data); } catch (er) { } }); }
     if (window.__ovHot) { var hx = '', xb = fc && !mv ? (root.querySelector('[data-fjhot]') || root.querySelector('[data-fjx]')) : null; if (xb) { var xr = xb.getBoundingClientRect(); if (xr.width > 0) hx = [Math.max(0, Math.round(xr.left) - 3), Math.max(0, Math.round(xr.top) - 3), Math.round(xr.width) + 6, Math.round(xr.height) + 6].join(':'); } if ('ov:hot:' + hx !== state.gwHot) { state.gwHot = 'ov:hot:' + hx; hostMessage(state.gwHot); } }
-    var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + fc.h : gwSize(gwBare(sh, mv))[0] + 'x' + gwSize(gwBare(sh, mv))[1]) : 'ov:hide';
+    var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + (fc.h + fjPad()) : gwSize(gwBare(sh, mv))[0] + 'x' + gwSize(gwBare(sh, mv))[1]) : 'ov:hide';
     if (sh && (msg !== state.gwSent || state.gwOpS !== gwOpE())) { state.gwOpS = gwOpE(); hostMessage('ov:gop:' + (mv ? 100 : gwOpE())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
     if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < FJ_AT ? FJ_AT : gwMs(sh)) - el + 50)); }
@@ -20858,6 +20858,9 @@
     if (!who) return null; var men = (mh ? m.hMen : m.aMen) || [], k = cleanName(who), ka = ast ? cleanName(ast) : '', o = { who: who, ast: ast || '', tdy: 0, tdyA: 0, xg: null, sh: null, lg: false, mn: mcMinute(m) };
     men.forEach(function (p) { if (!p || !p.name) return; var n = cleanName(p.name); if (n === k) { o.tdy = p.goals | 0; o.xg = p.xg != null ? +p.xg : null; o.sh = p.shots != null ? +p.shots : null; o.r = p.rating > 0 ? +p.rating : null; } if (ka && n === ka) o.tdyA = p.assists | 0; });
     try { o.lg = !!mcLeagueMatch(d, m); } catch (e) { } o.tdy = o.tdy || 1; if (ka && !o.tdyA) o.tdyA = 1; return o; }
+  /* fj-low-v1 (Fable 6.0.13 R-4: at 1366×768 the centred 900×406 card covered the top-left info window under FM's scoreboard): on short screens the
+     card's window grows by a see-through band on top, so the card itself sits ~75 px lower (the window stays centred at 42 %) */
+  function fjPad() { var h = 0; try { h = window.screen && screen.height || 0; } catch (e) { } return h && h <= 820 ? 150 : 0; }
   function fjBeat(d, sh, now) {
     if (!sh.fjIn || now - sh.at - (sh.hold || 0) < FJ_AT) return null; if (sh.fjc !== undefined) return sh.fjc;
     var M = window.YG && YG.mods && YG.mods.fjcard; if (!M || !M.goal) return null; var c = null; try { fjHelp(); c = M.goal(d, sh) || null; } catch (e) { c = null; } sh.fjc = c; return c; }
