@@ -33,7 +33,7 @@ namespace SeasonReview.Tests
             data.BalanceStart = 1000; data.Income = 900; data.Expenditure = 400; data.BalanceEnd = 1300;   // 200 elsewhere
             var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
             var fin = doc.Sections.First(s => s.Id == "finances");
-            int at = fin.Blocks.FindIndex(b => b is Subheading h && h.Key == "flow.title");
+            int at = fin.Blocks.FindIndex(b => b is Subheading h && h.Key == "mflow.title");
             Assert.True(at >= 0);
             var table = Assert.IsType<Table>(fin.Blocks[at + 1]);
             Assert.Equal(5, table.Rows.Count);                 // start, in, out, other, end
