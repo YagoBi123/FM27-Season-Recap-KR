@@ -17091,11 +17091,13 @@
   // evenly, pairs stand side by side, and cards that would still touch are moved apart.
   function scLayout(slots) {
     var n = {}; slots.forEach(function (s) { n[s.k] = s.n; });
-    var Y = { GK: 92.5, RB: 68, LB: 68, CB: 79, CDM: 57, CM: 42, CAM: 26, RW: 21, LW: 21, ST: 9 }, FX = { RB: 87, LB: 13, RW: 87, LW: 13 };
+    // sc-lines-v1 (jacob 12-12 '포지션이 이상해': full-backs ahead of the centre-backs, the pivot on the halfway line, a hole behind it): the same lines as the
+    // other pitches (LINE_OF: back four on one line, holders, midfield, the three behind the striker on one line).
+    var Y = { GK: 92.5, RB: 77, LB: 77, CB: 77, CDM: 61, CM: 46, CAM: 28, RW: 28, LW: 28, ST: 9 }, FX = { RB: 87, LB: 13, RW: 87, LW: 13 };
     var SP = { 1: [50], 2: [37, 63], 3: [25, 50, 75], 4: [17, 39, 61, 83], 5: [12, 31, 50, 69, 88] };
-    if ((n.CB || 0) >= 3) Y.RB = Y.LB = n.CDM ? 47 : 54;          // wing-backs play higher beside three centre-backs
-    if (slots.some(function (s) { return s.wideMid; })) Y.RW = Y.LW = n.CAM || !n.CM ? 30 : Y.CM;
-    if (n.CDM === 1 && n.CM === 1) { Y.CDM = Y.CM = 51; }          // one holder + one central man: a pair, not a column
+    if ((n.CB || 0) >= 3) Y.RB = Y.LB = n.CDM ? 46 : 58;          // wing-backs play higher beside three centre-backs
+    if (slots.some(function (s) { return s.wideMid; })) Y.RW = Y.LW = n.CAM || !n.CM ? 28 : Y.CM;
+    if (n.CDM === 1 && n.CM === 1) { Y.CDM = 59; Y.CM = 50; }     // one holder + one central man: a staggered pair (holder deeper), like the main pitch's double pivot
     var out = [];
     slots.forEach(function (s) {
       var c = Math.max(1, Math.min(5, s.n)), xs, ys = [];
