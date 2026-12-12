@@ -19,8 +19,19 @@ namespace SeasonReview.Tests
         public void HalfTimeReadIsOffWithoutTheFlagAndOnlyAtHalfTime()
         {
             string flag = Path.Combine(Path.GetTempPath(), "viz-ht-" + System.Guid.NewGuid().ToString("N") + ".flag");
-            VizFm.FlagPath = flag;
-            Assert.False(VizFm.HtDue("A|B|2027-01-01", "HalfTime"));   // no flag
+            string keep = VizFm.FlagPath;
+            try
+            {
+                VizFm.FlagPath = flag;
+                Assert.False(VizFm.HtDue("A|B|2027-01-01", "HalfTime"));   // no flag
+                Assert.True(VizFm.IsHalfTime("HalfTime"));
+                Assert.True(VizFm.IsHalfTime("Half Time"));
+                Assert.False(VizFm.IsHalfTime("FirstHalf"));
+                Assert.False(VizFm.IsHalfTime("SecondHalf"));
+                Assert.False(VizFm.IsHalfTime("ExtraTimeHalf"));
+                Assert.False(VizFm.IsHalfTime(null));
+            }
+            finally { VizFm.FlagPath = keep; }
         }
 
         [Fact]

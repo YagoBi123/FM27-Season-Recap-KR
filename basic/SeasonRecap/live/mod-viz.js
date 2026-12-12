@@ -195,11 +195,14 @@
     if (o && o.att && o.att.length >= 7) {
       var sh = function (a) { var q = pt(a); return [q[0], ln(q[1]) || q[1], q[2], q[3]]; };
       var OL = function (k) { return (o[k] || []).filter(function (a) { return a && a[0] != null && isFinite(+a[2]) && isFinite(+a[3]); }).map(sh); };
-      r.op = { att: OL('att'), def: OL('def') };
+      r.op = { att: OL('att').slice(0, 11) };   // Fable: att only, 11 players (def was never drawn)
       if (o.pass && o.pass.length) {
         var on = {}; o.pass.forEach(function (a) { on[String(a[1])] = +a[0]; on[fmName(a[1])] = +a[0]; });
         r.op.pt = {}; r.op.links = [];
-        o.pass.forEach(function (a) { r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || (+c[1] || 0) < 0.1) return; r.op.links.push([+a[0], bb, +(+c[1] || 0).toFixed(2)]); }); });
+        var keep = {}; r.op.att.forEach(function (q) { keep[+q[0]] = 1; });
+        o.pass.forEach(function (a) { if (!keep[+a[0]]) return; r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || !keep[bb] || (+c[1] || 0) < 0.1) return; r.op.links.push([+a[0], bb, +(+c[1] || 0).toFixed(2)]); }); });
+        var top = {}; pairs({ lk: 'r', links: r.op.links }).slice(0, 12).forEach(function (k) { top[k.a + '-' + k.b] = 1; });   // Fable: only the 12 busiest pairs are drawn, so only they are kept
+        r.op.links = r.op.links.filter(function (k) { return top[Math.min(k[0], k[1]) + '-' + Math.max(k[0], k[1])]; });
       }
     }
     return r;
@@ -505,8 +508,11 @@
     var line = side ? '<p class="vz-opp">🗺️ 지난 맞대결(' + when + ')에서 상대가 노린 곳: <b>' + side + '</b></p>' : '';
     var m = oppMap(r, side);
     if (!m) return line;
-    return '<details class="vz-om"><summary>🗺️ 지난 맞대결(' + when + ') 상대 지도' + (side ? ' · 노린 곳 <b>' + side + '</b>' : '') + '</summary>' + m + '</details>';
+    return '<details class="vz-om"' + (OMO ? ' open' : '') + '><summary>🗺️ 지난 맞대결(' + when + ') 상대 지도' + (side ? ' · 노린 곳 <b>' + side + '</b>' : '') + '</summary>' + m + '</details>';
   }
+  // open/closed survives the 상대 분석 re-render (Fable): remembered for this session only
+  var OMO = false;
+  try { document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('vz-om')) OMO = !!t.open; }, true); } catch (e) { }
   // ④ 상대 지도: the opponent's average places with the ball + their pass links (FM's 3 steps), the man most passes went
   // through, and which of ours stood nearest him when we defended. Facts from one meeting only, said so.
   function oppMap(r, side) {
@@ -524,16 +530,16 @@
     if (hubOk) svgL += '<circle class="vz-oh" cx="' + sx(hub.y).toFixed(1) + '" cy="' + sy(hub.x).toFixed(1) + '" r="17"/>';
     // ours with no ball, turned into their frame (we face each other: their x = 1 − ours, their left = our right)
     var near = null;
-    if (hubOk) {
+    // mirror check (Fable): only when their keeper really sits at their own end and our lineup was not flipped by the safety net
+    if (hubOk && g && g.x < 0.3 && !r.my) {
       var len = +r.len || 105, wid = +r.wid || 68, U = players(r, 'def').st;
       U.forEach(function (q) { var dm = Math.hypot((1 - q.x - hub.x) * len, (1 - q.y - hub.y) * wid); if (!near || dm < near.m) near = { q: q, m: dm }; });
     }
-    var say = hubOk ? '상대 공이 가장 많이 거친 선수: <b>상대 ' + esc(hub.no) + '번 ' + esc(hub.nm) + '</b>' + (O.pt ? ' (패스 관여 ' + tot[hub.no] + '회)' : '') + '.' : '';
-    if (side) say += ' 노린 곳은 <b>' + side + '</b>.';
-    var tip = near && near.m < 22 ? '<p class="vz-say ok">우리가 수비할 때 그 자리 가까이 선 선수: <b>' + esc(near.q.no) + ' ' + esc(ln(near.q.nm)) + '</b> (평균 자리 사이 ' + Math.round(near.m) + ' m)</p>' : '';
+    var say = hubOk ? '상대 패스가 가장 많이 거쳐 간 선수: <b>상대 ' + esc(hub.no) + '번 ' + esc(hub.nm) + '</b>' + (O.pt ? ' (패스 관여 ' + tot[hub.no] + '회)' : '') + '.' : '';
+    var tip = near && near.m < 22 ? '<p class="vz-say ok">우리가 수비할 때 그 자리 가까이 선 선수: <b>' + esc(near.q.no) + ' ' + esc(ln(near.q.nm)) + '</b> (평균 자리 기준 약 ' + Math.round(near.m) + ' m)</p>' : '';
     var leg = '<p class="vz-kl">' + BANDR.map(function (b, k) { return '<span><i class="s' + k + '"></i>' + b + '</span>'; }).join('') + (hubOk ? '<span><i class="oh"></i>가장 많이 거친 선수</span>' : '') + '</p>';
     return '<div class="vz-row vz-omb">' + pitch(P, { links: svgL, team: 'op', arrow: '상대 공격 ↑', label: '상대 평균 위치와 패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + tip + leg
-      + '<p class="vz-src">지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
+      + '<p class="vz-src">상대 쪽에서 본 그림이라 위쪽이 우리 골문, 상대 오른쪽(화면 오른쪽) = 우리 왼쪽이에요 · 지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
   }
 
   // ── viz-ht-v1 하프타임 시트 (jacob 12-12 "히트맵이랑 패스맵은 하프타임 리포트에도"): two boxes for mod-htcheck's .hts-row3
@@ -567,7 +573,7 @@
     var cell = function (M, U, k) { return M ? '<td><b>' + M[k] + '</b>' + dv(M[k], U && U[k]) + '</td>' : '<td>–</td>'; };
     var tbl = '<table class="vz-ht"><thead><tr><th></th><th>공 없을 때</th><th>가졌을 때</th></tr></thead><tbody>'
       + [['line', '수비 줄 높이'], ['width', '좌우 폭'], ['length', '앞뒤 길이']].map(function (k) { return '<tr><td>' + k[1] + ' <small>m</small></td>' + cell(MD, UD, k[0]) + cell(MA, UA, k[0]) + '</tr>'; }).join('')
-      + '</tbody></table>' + (UD || UA ? '<p class="vz-src">± = 평소(지난 ' + ((UD || UA).n) + '경기 전체)와 차이</p>' : '<p class="vz-src">경기가 3개 넘게 쌓이면 평소와 차이도 나와요</p>');
+      + '</tbody></table>' + (UD || UA ? '<p class="vz-src">± = 평소(지난 ' + ((UD || UA).n) + '경기 전체)와 차이</p>' : '<p class="vz-src">FM 경기 분석이 3경기 이상 쌓이면 평소와 차이도 나와요</p>');
     var min = d.vizHt && d.vizHt.min ? String(d.vizHt.min).split(':')[0] + '분까지' : '전반';
     var box1 = '<div class="hts-c hts-map"><h4><span>🗺️ 전반 자리</span><small>FM 경기 분석 · ' + esc(min) + '</small></h4>'
       + '<div class="vz-h2"><figure>' + hpitch(D, '', '공 없을 때 평균 자리') + '<figcaption>공 없을 때</figcaption></figure><figure>' + hpitch(A, '', '공 가졌을 때 평균 자리') + '<figcaption>공 가졌을 때</figcaption></figure><div class="vz-side">' + tbl + '</div></div></div>';
@@ -577,9 +583,9 @@
       var prs = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 12);
       var L = prs.slice().reverse().map(function (o) { var a = at[o.a], c = at[o.b]; return '<line class="vz-k s' + band(o.n, true) + '" x1="' + hx(a.x).toFixed(1) + '" y1="' + hy(a.y).toFixed(1) + '" x2="' + hx(c.x).toFixed(1) + '" y2="' + hy(c.y).toFixed(1) + '"/>'; }).join('');
       var tot = touches(r, P), g = gkOf(r, P), cand = P.filter(function (q) { return q !== g; }).sort(function (a, b) { return tot[a.no] - tot[b.no]; }), lone = cand[0], top = prs[0];
-      var say = top ? '가장 많이 이어진 길: <b>' + esc(ln(at[top.a].nm)) + ' ↔ ' + esc(ln(at[top.b].nm)) + '</b>' : '';
+      var say = top ? '가장 많이 이어진 길: <b>' + esc(top.a + ' ' + ln(at[top.a].nm)) + ' ↔ ' + esc(top.b + ' ' + ln(at[top.b].nm)) + '</b>' : '';
       if (lone && cand.length > 3 && tot[lone.no] <= tot[cand[Math.floor(cand.length / 2)].no] * 0.5) say += '<br>가장 외로웠던 선수: <b>' + esc(lone.no + ' ' + ln(lone.nm)) + '</b> (패스 관여 ' + tot[lone.no] + '회)';
-      var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 1/3 ' + z[0] + ' · 가운데 ' + z[1] + ' · 상대 1/3 ' + z[2] + '</p>' : '';
+      var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 진영 ' + z[0] + ' · 중원 ' + z[1] + ' · 상대 진영 ' + z[2] + '</p>' : '';
       box2 = '<div class="hts-c hts-map"><h4><span>🔗 전반 패스맵</span><small>두 선수 사이 패스 양 · FM 3단계</small></h4><div class="vz-h1">' + hpitch(P, L, '전반 패스 연결 지도')
         + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + '<p class="vz-kl">' + BANDR.map(function (b, k) { return '<span><i class="s' + k + '"></i>' + b + '</span>'; }).join('') + '</p>' + zl + '</div></div></div>';
     }

@@ -175,14 +175,16 @@ namespace SeasonReview
         /// <summary>Half-time of our live match (period text says half), not read yet for this match, at most 2 tries 30 s apart.</summary>
         public static bool HtDue(string matchKey, string period)
         {
-            if (matchKey == null || period == null || period.IndexOf("half", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            if (matchKey == null || !IsHalfTime(period)) return false;
             if (!FlagOn()) return false;
             lock (Gate)
             {
-                if (matchKey != _htNext) { _htNext = matchKey; _htTries = 0; }
+                if (matchKey != _htNext) { _htNext = matchKey; _htTries = 0; _htJson = null; }
                 return _htFor != matchKey && _htTries < 2 && DateTime.UtcNow >= _htAt;
             }
         }
+        /// <summary>FM's period text for the break itself ("HalfTime"), never FirstHalf / SecondHalf / ExtraTimeHalf (Fable 빌드 검수 1).</summary>
+        public static bool IsHalfTime(string period) => period != null && System.Text.RegularExpressions.Regex.IsMatch(period, @"^\s*half\s*-?\s*time\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         public static void HtStarted() { lock (Gate) { _htTries++; _htAt = DateTime.UtcNow.AddSeconds(30); } }
 
         public static Spec BuildHt()
@@ -228,20 +230,19 @@ namespace SeasonReview
                 int n = 0;
                 sb.Append(",\"us\":"); n += Side(sb, m, usSide, "");
                 sb.Append(",\"op\":"); Side(sb, m, opSide, "");
-                // heat (PC check): whatever FM gives, as text, cut short
+                // heat (PC check): sizes only here; FM's raw text goes to the log
                 sb.Append(",\"heat\":{");
                 for (int i = 0; i < 2; i++)
                 {
                     string s = i == 0 ? usSide : opSide, hm = s + "HeatMap.";
                     if (i > 0) sb.Append(',');
                     sb.Append('"').Append(i == 0 ? "us" : "op").Append("\":{\"x\":").Append(Int(m.Get(hm + "HeatMapXResolution"))).Append(",\"y\":").Append(Int(m.Get(hm + "HeatMapYResolution")))
-                      .Append(",\"type\":").Append(Q(Cut(m.Get(hm + "GraphType"), 80))).Append(",\"data\":").Append(Q(Cut(m.Get(hm + "SubjectTeamPlayerData"), 1500)))
                       .Append(",\"players\":").Append(m.Items(s + ":heatlist").Count()).Append('}');
                     log?.Invoke("Yagobi viz-ht heat " + s + ": x=" + m.Get(hm + "HeatMapXResolution") + " y=" + m.Get(hm + "HeatMapYResolution") + " type=" + Cut(m.Get(hm + "GraphType"), 80)
                         + " players=" + m.Items(s + ":heatlist").Count() + " data=" + Cut(m.Get(hm + "SubjectTeamPlayerData"), 600));
                 }
                 sb.Append("}}}");
-                lock (Gate) { _htFor = matchKey; if (n > 0) _htJson = sb.ToString(); }
+                lock (Gate) { if (n > 0) { _htFor = matchKey; _htJson = sb.ToString(); } }   // no positions: the second try may still get them
                 log?.Invoke("Yagobi viz-ht: " + home + "–" + away + " at " + m.Get("MatchTime") + ", " + n + " positions");
             }
             catch (Exception e) { log?.Invoke("Yagobi viz-ht read failed: " + e.Message); }
