@@ -264,6 +264,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", MatchPerf.Json());
                         return;
                     }
+                    if (path == "/api/tactics/mine")
+                    {
+                        // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? MyTactic.Request() : MyTactic.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/files")
                     {
                         // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
@@ -285,7 +291,8 @@ namespace SeasonReview
                             string mode = q.Contains("mode=both") ? "both" : q.Contains("mode=ca") ? "ca" : "off";
                             Plugin.CaPaMode.Value = mode;
                             HiddenValues.AbilityMode = mode == "both" ? 2 : mode == "ca" ? 1 : 0;
-                            if (HiddenValues.AbilityMode == 0) HiddenValues.AbilityNamesSeen.Clear();
+                            if (HiddenValues.AbilityMode == 0) { HiddenValues.AbilityNamesSeen.Clear(); HiddenValues.AbilityProbeFound.Clear(); }
+                            else HiddenValues.ProbeWanted = true; // capa-probe-v1: find the game's own CA/PA names (names only)
                             LiveHub.RequestRefresh();
                         }
                         Send(stream, 200, "application/json", "{\"mode\":\"" + (Plugin.CaPaMode?.Value ?? "off").Replace("\"", "") + "\"}");
@@ -469,7 +476,7 @@ namespace SeasonReview
                         return;
                     }
                     if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
-                    Route(stream, path, inm);
+                    Route(stream, path, inm, target);   // live-part-v1b: /api/live?m=1 needs the query
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
@@ -481,7 +488,7 @@ namespace SeasonReview
         public static Func<string, string> AiAsk;
         private const string NoAi = "{\"edition\":false}";
 
-        private static void Route(NetworkStream stream, string path, string inm = null)
+        private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
@@ -515,7 +522,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
-                        + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
+                        + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
@@ -523,6 +530,7 @@ namespace SeasonReview
                     return;
                 case "/api/live":
                     LiveHub.Touch();
+                    if (target != null && target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
                     return;
                 case "/api/club":   // no-club-v1

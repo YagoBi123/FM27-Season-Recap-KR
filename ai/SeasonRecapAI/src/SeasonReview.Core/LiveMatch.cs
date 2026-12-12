@@ -189,6 +189,8 @@ namespace SeasonReview
             public bool? gone;
             /// <summary>Body language as the game words it in the match tactics screen, with its level and direction of change (null when not given).</summary>
             public string body, bodyLv, bodyCh;
+            /// <summary>cond-live-v1: morale (the game's number) and its one-word performance from the match player row (null when not given).</summary>
+            public string mor, perf;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
             public Dictionary<string, double> x;
         }
@@ -294,6 +296,8 @@ namespace SeasonReview
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"));
                     m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
                     m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
+                    m.mor = SeasonDataBuilder.Text(q.Get("Morale")); m.perf = SeasonDataBuilder.Text(q.Get("Performance"));
                 }
             }
             catch (Exception) { }
@@ -437,7 +441,7 @@ namespace SeasonReview
             try
             {
                 var x = f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).FirstOrDefault() ?? f?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).FirstOrDefault();
-                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(10)) + "]";
+                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(16)) + "]";
             }
             catch (Exception) { return ""; }
         }
@@ -676,6 +680,8 @@ namespace SeasonReview
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;
 
+        /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
+        public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }

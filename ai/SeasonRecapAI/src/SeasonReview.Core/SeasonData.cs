@@ -165,6 +165,8 @@ namespace SeasonReview
         public string Player, OtherClub;
         public uint? PersonId, OtherClubId;
         public double Fee;
+        /// <summary>xbook-v1: the fee with every add-on clause met (FM's transfer history shows it in brackets); null until the reader knows FM's field.</summary>
+        public double? MaxFee;
         public bool Loan;
         public DateTime? Date;
         /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
@@ -351,6 +353,9 @@ namespace SeasonReview
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
         public bool YouthPreviewValid;
         public double? AverageAttendance, ExpectedAttendance;
+        /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
+        public string StadiumName, StadiumYear;
+        public int? StadiumCapacity, SeasonTicketHolders;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -748,6 +753,7 @@ namespace SeasonReview
                             Date = Date(f.Get("FixtureDate")), Competition = competition, League = league, PlayOff = playOff,
                             Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome,
                             Stage = StageText(f.Get("StageName"), competition),
+                            SecondLeg = Bool(f.Get("IsSecondLeg")),   // cup-agg-v1: in-match aggregate line
                         });
                     if (league) data.LeagueFixturesRemaining++;
                     else if (playOff) data.PlayOffFixturesRemaining++;
@@ -1045,6 +1051,11 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
+                    if (HiddenValues.AbilityMode >= 1) // capa-scout-v1: the person's own opt-in only
+                    {
+                        player.Ca = HiddenValues.ReadAbility(p.Get, false);
+                        if (HiddenValues.AbilityMode >= 2) player.Pa = HiddenValues.ReadAbility(p.Get, true);
+                    }
                     if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     if (byId)
                         try
@@ -1134,6 +1145,10 @@ namespace SeasonReview
             data.YouthTeamName2 = Text(r.Get(SeasonSpec.Club + ".SecondHighestLevelYouthTeam.Name"));
             data.AverageAttendance = Positive(Number(r.Get(SeasonSpec.Team + ".AverageAttendance")));
             data.ExpectedAttendance = Positive(Number(r.Get(SeasonSpec.Club + ".AverageOrExpectedAttendance")));
+            data.StadiumName = Text(r.Get(SeasonSpec.Team + ".Stadium.Name"));
+            data.StadiumYear = Text(r.Get(SeasonSpec.Team + ".Stadium.YearBuilt"));
+            data.StadiumCapacity = Positive(Int(r.Get(SeasonSpec.Team + ".Stadium.TotalCapacity")));
+            data.SeasonTicketHolders = Positive(Int(r.Get(SeasonSpec.Club + ".SeasonTicketHolders")));
             data.HappinessIssueCount = Int(r.Get(SeasonSpec.Team + ".HappinessIssuesPlayerCount"));
 
             var firstTeam = new HashSet<string>(data.Players.Select(p => p.Name), StringComparer.Ordinal);
@@ -1287,8 +1302,8 @@ namespace SeasonReview
                     ClubJoined = Date(p.Get("ClubJoinDate")),
                     LoanIn = string.IsNullOrWhiteSpace(p.Get("IsLoanIn")) ? (bool?)null : Bool(p.Get("IsLoanIn")) || p.Get("IsLoanIn").Trim() == "1",
                     LoanFrom = Text(p.Get("OnLoanFrom.Name")),
-                    Ca = HiddenValues.AbilityMode >= 1 ? Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue"))) : null,
-                    Pa = HiddenValues.AbilityMode >= 2 ? Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue"))) : null,
+                    Ca = HiddenValues.AbilityMode >= 1 ? HiddenValues.ReadAbility(p.Get, false) : null,
+                    Pa = HiddenValues.AbilityMode >= 2 ? HiddenValues.ReadAbility(p.Get, true) : null,
                     WeeklyWage = Wage(p, out var shownWage),
                     WageShown = shownWage,
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),

@@ -238,6 +238,8 @@
   Y.mods.scoutx = {
     lab: lab, spot: safe(spot), repPop: repPop, dkOf: dkOf,
     left: safe(function (d, M, slots, purpose) { return buyGrow(d, M, slots, purpose) + timing(d, M, slots, purpose); }),
+    grow: safe(function (d, M, slots, purpose) { return buyGrow(d, M, slots, purpose); }),   // sc-rooms-v1: 자세한 분석 keeps 사 올까 키울까 …
+    timing: safe(function (d, M, slots, purpose) { return timing(d, M, slots, purpose) || '<div class="card sx-tmc"><h3>⏳ 영입 타이밍<small>후보 계약 · 우리 계약이 끝나는 달</small></h3><p class="empty">계약이 1년 반 안에 끝나는 후보가 아직 없어요. 계약이 짧은 후보가 생기면 몇 월에 데려오기 좋은지 여기에 보여 드려요.</p></div>'; }),   // … and ⏳ 영입 타이밍 is a sub-room of 영입 보드
     right: safe(function (d, M, slots, purpose) { return valueMap(d, M, slots, purpose); })
   };
 })();

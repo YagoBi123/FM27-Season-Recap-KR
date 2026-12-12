@@ -18,7 +18,7 @@
   function tip(t, a) { return Y.scTip ? Y.scTip(t, a) : esc(t + (a ? ' · ' + a : '')); }
   function srcName(k) { var s = (Y.SC_SRC || []).filter(function (x) { return x[0] === k; })[0]; return s ? s[1] + ' ' + s[2] : k; }
   function live(x) { return !x.sticky && x.src && (x.src.list || x.src.scouted || x.src.focus || x.src.search); }
-  function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '') o[k] = r[k]; return o; }
+  function trimRaw(r) { var o = {}; for (var k in r) if (r[k] != null && r[k] !== '' && k !== 'ca' && k !== 'pa') o[k] = r[k]; return o; }   // capa-scout-v1: hidden CA/PA never stored
   function addLog(A, d, k, x, text) { A.log.push({ t: d.gameDate, k: k, key: x.key, n: x.name, id: x.raw && x.raw.id != null ? x.raw.id : null, c: x.clubId != null ? x.clubId : null, x: text || '' }); }
 
   // ── the record: run on every data refresh, cheap when nothing changed ──
@@ -140,7 +140,7 @@
       + '<div class="seg small pl-sort">' + SORTS.map(function (s) { return '<button type="button" data-plsort="' + s[0] + '" class="' + (sort === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div></div>'
       + (rows.length ? '<div class="pl-rows">' + shown.map(function (r, i) { return rowHtml(d, r, i, board); }).join('') + '</div>' + (rows.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (rows.length - 8) + '명)') + '</button>' : '')
         : '<p class="empty">' + (L.length ? '이 포지션 후보가 없어요. 게임에서 이 포지션 선수를 검색하거나 쇼트리스트에 넣어 보세요.' : '켜 둔 출처에 후보가 없어요. 위의 출처 버튼을 켜 보세요.') + '</p>') + '</div>';
-    var right = diaryCard(d, M, A) + mixCard(d, M, L) + savedCard(d, M);
+    var right = diaryCard(d, M, A) + mixCard(d, M, L);   // sc-rooms-v1: 🔔 저장한 검색 lives in 찾기 › 조건으로 찾기 (its presets) + 오늘 할 일 (this week's hits)
     return '<div class="cols sc-cols pl-cols"><div class="stack">' + left + '</div><div class="stack">' + right + '</div></div>';
   }
 
@@ -178,21 +178,13 @@
   function mixCard(d, M, L) {
     var slots = []; try { slots = Y.scSlots(d) || []; } catch (e) { slots = []; }
     var need = {}; slots.forEach(function (s) { if (!need[s.group] || s.score < need[s.group].score) need[s.group] = s; });
-    var G = Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }), max = 1, by = {};
+    var G = Y.SC_POSN.filter(function (p) { return p[0] !== 'ALL'; }), by = {};
     G.forEach(function (p) { by[p[0]] = { n: 0, good: 0 }; });
     L.forEach(function (r) { var g = by[r.pl.groups[0]]; if (!g) return; g.n++; if (r.ev.total >= 62) g.good++; });
-    G.forEach(function (p) { max = Math.max(max, by[p[0]].n); });
-    var src = (Y.SC_SRC || []).map(function (s) { return [s, L.filter(function (r) { return r.pl.src && r.pl.src[s[0]]; }).length]; }), stot = Math.max(1, L.length);
     var thin = G.filter(function (p) { var s = need[p[0]]; return s && s.lv && s.lv !== 'good' && by[p[0]].good === 0; });
-    var mv = S.plMix === 'lg' ? 'lg' : 'pos', seg = '<span class="seg small pl-mixv"><button type="button" data-plmix="pos" class="' + (mv === 'pos' ? 'on' : '') + '">자리별</button><button type="button" data-plmix="lg" class="' + (mv === 'lg' ? 'on' : '') + '">리그별</button></span>';
-    if (mv === 'lg') return '<div class="card pl-mix"><h3>📊 풀 구성<small>후보가 어느 리그에 몰려 있나 · 칸을 누르면 그 리그만</small>' + seg + '</h3>' + lgMap(d, L, need) + '</div>';
-    return '<div class="card pl-mix"><h3>📊 풀 구성<small>자리별 후보 · 진한 칸 = 추천(62점+)</small>' + seg + '</h3>'
-      + '<div class="pl-srcbar">' + src.filter(function (x) { return x[1]; }).map(function (x) { return '<i class="sb-' + x[0][0] + '" style="flex:' + x[1] + '" data-mctip="' + tip(x[0][1] + ' ' + x[0][2] + ' ' + x[1] + '명', Math.round(x[1] / stot * 100) + '% · 한 선수가 여러 곳에 있으면 모두 셉니다') + '">' + x[0][1] + ' ' + x[1] + '</i>'; }).join('') + '</div>'
-      + '<div class="pl-pos">' + G.map(function (p) {
-        var g = by[p[0]], s = need[p[0]], lv = s ? s.lv : '';
-        return '<div class="pl-pr ' + esc(lv || '') + '" data-plpos="' + p[0] + '" data-mctip="' + tip(p[1] + ' 후보 ' + g.n + '명', '추천 ' + g.good + '명' + (s ? ' · 우리 팀 이 자리: ' + (lv === 'bad' ? '급함' : lv === 'warn' ? '주의' : '탄탄') : '')) + '"><span>' + esc(p[1]) + '</span><div class="pb-bar"><i class="all" style="width:' + Math.round(g.n / max * 100) + '%"></i><i class="good" style="width:' + Math.round(g.good / max * 100) + '%"></i></div><b>' + g.n + '</b></div>';
-      }).join('') + '</div>'
-      + (thin.length ? '<p class="pl-warn">⚠️ <b>' + thin.map(function (p) { return esc(p[1]); }).join(' · ') + '</b> 보강이 필요한데 추천할 후보가 없어요. 게임에서 이 자리를 검색해 보세요.</p>' : '') + '</div>';
+    // sc-rooms-v1: only the league view — the 자리별 view repeated the pitch colours of 자리별 추천; thin urgent spots keep their warning
+    return '<div class="card pl-mix"><h3>📊 풀 구성<small>후보가 어느 리그에 몰려 있나 · 칸을 누르면 그 리그만</small></h3>' + lgMap(d, L, need)
+      + (thin.length ? '<p class="pl-warn">⚠️ <b>' + thin.map(function (p) { return esc(p[1]); }).join(' · ') + '</b> 보강이 필요한데 추천할 후보가 없어요. 찾기에서 이 자리를 검색해 보세요.</p>' : '') + '</div>';
   }
 
   // lg-map-v1 (jacob 12-08 '영입 후보 지도'): the pool by the league each candidate plays in (FM's division text; nation when the
@@ -217,27 +209,6 @@
       if (where.length === 1) say.push('급한 자리 <b>' + esc(nm[g] || g) + '</b> 추천 후보는 <b>' + esc(where[0].k) + '</b>에만 있어요.');
     });
     return '<div class="pl-lgm">' + top.map(tile).join('') + '</div>' + (say.length ? '<p class="pl-lgs">' + say.slice(0, 2).join(' ') + '</p>' : '');
-  }
-
-  // v5.19: an empty 저장한 검색 card offers one-click searches for the spots the squad needs most.
-  function quickStarts(d) {
-    var slots = []; try { slots = Y.scSlots(d) || []; } catch (e) { }
-    var seen = {}, need = slots.filter(function (s) { return s.lv && s.lv !== 'good'; }).sort(function (a, b) { return a.score - b.score; }).filter(function (s) { if (seen[s.group]) return false; seen[s.group] = 1; return true; }).slice(0, 4);
-    if (!need.length) return '';
-    var nm = {}; (Y.SC_POSN || []).forEach(function (p) { nm[p[0]] = p[1]; });
-    return '<div class="pl-qs"><small>급한 자리부터 찾아보기</small>' + need.map(function (s) { return '<button type="button" class="ghost ' + esc(s.lv) + '" data-plqs="' + esc(s.group) + '"><i></i>' + esc(nm[s.group] || s.group) + '<em>점수 ' + s.score + '</em></button>'; }).join('') + '</div>';
-  }
-  function savedCard(d, M) {
-    var P = Y.loadJson(Y.careerKey(d, 'scsearch'), []) || [], SQ = Y.mods.search;
-    if (!P.length) return '<div class="card pl-saved"><h3>🔔 저장한 검색<small>새 후보가 맞으면 알려 드려요</small></h3><p class="pl-svhint">키워드로 찾기에서 <b>💾 이 검색 저장</b>을 누르면, 새로 들어온 후보 중 맞는 선수를 알려 드려요.</p>' + quickStarts(d) + '</div>';
-    if (!SQ) Y.loadMod('search', function () { if (S.scTab === 'pool' && S.data) Y.renderScout(S.data); });
-    var A = S.poolA || load(d);
-    return '<div class="card pl-saved"><h3>🔔 저장한 검색<small>새 후보가 맞으면 알려 드려요</small></h3>' + P.map(function (p, i) {
-      var q = p.q || {}, rows = SQ && q.pos ? SQ.run(d, M, { pos: q.pos, t: q.t || {}, c: q.c || {}, vmax: q.vmax || 0, wmax: q.wmax || 0, nat: q.nat || '', scope: 'list', rank: false }) : null;
-      var good = rows ? rows.filter(function (r) { return r.score >= 60; }) : null, top = good && good[0];
-      var hits = Object.keys(A.hits || {}).filter(function (k) { return k.indexOf(p.name + '|') === 0; }).length;
-      return '<div class="pl-sv" data-plpreset="' + i + '"><b>' + esc(p.name) + '</b><span>' + (good ? '<em class="' + (good.length ? 'hi' : '') + '">' + good.length + '명</em>' : '<em>…</em>') + (top ? Y.scFace(top.pl, 'face xs') + '<small>' + esc(Y.lastName(top.pl.name)) + ' ' + Math.round(top.score) + '</small>' : '') + (hits ? '<i data-mctip="' + tip('지금까지 알림 ' + hits + '번') + '">🔔' + hits + '</i>' : '') + '</span></div>';
-    }).join('') + '</div>';
   }
 
   function inScout(e) { var v = document.getElementById('view-scout'); return v && e.target.closest && v.contains(e.target); }

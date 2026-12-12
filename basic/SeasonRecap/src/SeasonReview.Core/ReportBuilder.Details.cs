@@ -207,7 +207,10 @@ namespace SeasonReview
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
             AddFact(facts, "details.tactic", lineup.Tactic);
             if (facts.Items.Count > 0) section.Add(facts);
-            if (lineup.HasCompletePitch)
+            // best11-only-v1 (jacob 12-12 "그냥 시즌 베스트11만나오게하는게좋을듯 그래야 더 크고"): one big pitch — the season's
+            // best XI when there is one, the most-started XI only as the fallback.
+            if (lineup.HasCompletePitch && BestEleven(lineup) is Pitch best) section.Add(best);
+            else if (lineup.HasCompletePitch)
             {
                 var pitch = new Pitch { Caption = _s.Get("details.pitch") };
                 foreach (var line in players.GroupBy(p => p.Line).OrderByDescending(g => g.Key))
@@ -220,8 +223,6 @@ namespace SeasonReview
                         Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
-                // The caption names it; the panel keeps both pitches together in its left column.
-                if (BestEleven(lineup) is Pitch best) section.Add(best);
             }
             // The substitute column only when the game gave it for someone.
             bool subs = players.Any(p => p.SubstituteAppearances != null);

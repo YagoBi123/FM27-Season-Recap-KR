@@ -198,7 +198,7 @@ namespace SeasonReview
                 {
                     if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
                     else if (_openWhenIdle) { _openWhenIdle = false; if (_queuedToast) HideToast(); }
-                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); ShowQueuedToast(); }
+                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); ShowQueuedToast(summary: true); }
                     else { _openedByUser = true; Plugin.L.LogInfo("Panel: opened by the hotkey."); Guarded("open", Open); }
                     return;
                 }
@@ -335,6 +335,7 @@ namespace SeasonReview
                 Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
             };
             c.Tiles.AddRange(m.Tiles);
+            c.TileNotes.AddRange(m.TileNotes);
             c.Tabs.AddRange(m.Tabs);
             return c;
         }
@@ -353,14 +354,23 @@ namespace SeasonReview
 
         // recap-loadline-v1: Ctrl+F6 during a match or while days advance used to do nothing visible until the game stopped.
         private bool _queuedToast;
-        private void ShowQueuedToast()
+        // match-fold-v1 (jacob 12-12 업그레이드 찾기 ⑬, Fable pick 1): Ctrl+F6 during a match or while days advance shows the last review's
+        // cover numbers (순위 · 승점 · 전적) in the same small corner notice instead of only '예약됨' — nothing covers FM, nothing is read
+        // during the match; the full panel still opens by itself when the game stops. Only when this FM run already read a review.
+        private void ShowQueuedToast(bool summary = false)
         {
             try
             {
                 if (_toastObject != null) HideToast();
                 var strings = Plugin.LoadStrings();
-                ShowToast(new AchievementToast(strings.Get("panel.queued.title"), null,
-                    strings.Format("panel.queued.hint", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), new List<ToastBadge>()));
+                string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
+                var last = summary ? _lastShown : null;
+                if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
+                    more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
+                ShowToast(more == null
+                    ? new AchievementToast(strings.Get("panel.queued.title"), null, strings.Format("panel.queued.hint", ("key", key)), new List<ToastBadge>())
+                    : new AchievementToast(strings.Format("panel.queued.summary", ("when", _lastShownAt.ToString("HH:mm"))), more,
+                        strings.Format("panel.queued.hint.summary", ("key", key)), new List<ToastBadge>()));
                 _queuedToast = true;
                 _toastUntil = DateTime.UtcNow.AddSeconds(20);
             }
@@ -1230,7 +1240,7 @@ namespace SeasonReview
         };
 
         private VisualElement Tiles(IEnumerable<(string Label, string Value)> values, bool compact = false,
-            Facts signs = null, float tileWidth = 0f)
+            Facts signs = null, float tileWidth = 0f, IReadOnlyList<string> notes = null)
         {
             if (!_rows)
                 return Spaced(Text(string.Join("   ·   ", values.Select(t => t.Label + ": " + t.Value)), 16f, TextColor), 8f, 0f);
@@ -1264,6 +1274,10 @@ namespace SeasonReview
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
                 tile.Add(Text(shown, compact ? 19f : 24f, TextColor, rich: true));
+                // tile-vs-v1: one small '작년 대비' line under the cover numbers (▲ green, ▼ red)
+                string note = notes != null && index - 1 < notes.Count ? notes[index - 1] : null;
+                if (!string.IsNullOrEmpty(note))
+                    tile.Add(Text(note, 11.5f, note.Contains("▲") ? new Color(0.35f, 0.83f, 0.58f) : note.Contains("▼") ? new Color(1f, 0.52f, 0.45f) : DimColor));
                 tiles.Add(tile);
             }
             return tiles;
@@ -1691,10 +1705,22 @@ namespace SeasonReview
             var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
-            label.style.fontSize = new StyleLength(size * TextScale);
+            label.style.fontSize = new StyleLength(TypeStep(size) * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
+        /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
+        internal static float TypeStep(float size)
+        {
+            if (size < 12.75f) return size < 11f ? size : 12f;
+            if (size < 14.25f) return 13.5f;
+            if (size < 17f) return 15f;
+            if (size < 25f) return 19f;
+            if (size < 32f) return 28f;
+            return 36f;
         }
 
         /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin

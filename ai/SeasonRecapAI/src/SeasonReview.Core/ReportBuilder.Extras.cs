@@ -10,6 +10,47 @@ namespace SeasonReview
     internal sealed partial class ReportBuilder
     {
         /// <summary>This season next to the last recorded one, with the change and whether it is better.</summary>
+        // tile-vs-v1 (jacob 12-12 업그레이드 찾기 ⑫, Fable pick 3): the cover numbers carry one small '작년 대비' line each, from the
+        // same last-season snapshot as the 작년 vs 올해 table below. Same division only (a promoted side's points don't compare). Mid-season
+        // only the points tile speaks, against last season after the same number of league games (PointsByMatch).
+        private void TileNotes(ReportDocument doc)
+        {
+            doc.TileNotes.Clear();
+            if (_d.PastSeasons.Count == 0 || doc.Tiles.Count != 4) return;
+            var last = _d.PastSeasons[0];
+            if (last.Season != FinanceHistory.PreviousSeason(_d.Season)) return;   // Fable FIX-4: a missing season file must not make an older one '작년'
+            if (last.Division == null || _d.Division == null || last.Division != _d.Division) return;
+            string Diff(int diff, bool lowerIsBetter = false, bool plainNumber = false)
+            {
+                if (diff == 0) return _s.Get("tile.vs.same");
+                bool better = lowerIsBetter ? diff < 0 : diff > 0;
+                return (better ? "▲ " : "▼ ") + (plainNumber ? N(Math.Abs(diff)) : (diff > 0 ? "+" : "−") + N(Math.Abs(diff)));
+            }
+            var notes = new[] { "", "", "", "" };
+            if (_d.SeasonComplete)
+            {
+                var now = SeasonHistory.Snapshot(_d);
+                if (last.Position is int lp && now.Position is int np) notes[0] = _s.Format("tile.vs.last", ("change", Diff(np - lp, lowerIsBetter: true, plainNumber: true)));
+                notes[1] = _s.Format("tile.vs.last", ("change", Diff(now.Points - last.Points)));
+                notes[2] = _s.Format("tile.vs.wins", ("change", Diff(now.Won - last.Won)));
+                notes[3] = _s.Format("tile.vs.gd", ("change", Diff((now.GoalsFor - now.GoalsAgainst) - (last.GoalsFor - last.GoalsAgainst))));
+            }
+            else
+            {
+                int played = 0, points = 0;
+                foreach (var m in _d.Matches)
+                {
+                    if (!m.League || m.Friendly || (m.Outcome != 'W' && m.Outcome != 'D' && m.Outcome != 'L')) continue;
+                    played++; points += m.Outcome == 'W' ? 3 : m.Outcome == 'D' ? 1 : 0;
+                }
+                var before = last.PointsByMatch;
+                if (played < 3 || before == null || before.Count < played) return;
+                notes[1] = _s.Format("tile.vs.sametime", ("change", Diff(points - before[played - 1])));
+            }
+            if (notes.All(string.IsNullOrEmpty)) return;
+            doc.TileNotes.AddRange(notes);
+        }
+
         private void AddSeasonVersus(ReportSection section)
         {
             if (_d.Total == null || _d.PastSeasons.Count == 0) return;
@@ -48,6 +89,7 @@ namespace SeasonReview
             Row("versus.badges", last.BadgeScore, now.BadgeScore);
             Row("versus.trophies", last.Titles?.Count, now.Titles?.Count ?? 0);
             Row("versus.topscorer", last.TopScorerGoals, now.TopScorerGoals);
+            Row("versus.crowd", last.Attendance, now.Attendance);
             if (table.Rows.Count == 0) return;
             section.Add(table);
             if (last.Division != null && _d.Division != null && last.Division != _d.Division)

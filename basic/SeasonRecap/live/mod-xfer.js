@@ -181,7 +181,10 @@
     if ((b = t.closest('[data-xfgo]'))) { goScout(b.getAttribute('data-xfgo')); return; }
     if ((b = t.closest('[data-xfhub]'))) { Y.navGo(b.getAttribute('data-xfhub')); return; }
   });
-  function tick(d) { if (!d || !d.club) return; S0.d = d; ensureView(); if (!S0.rl) { S0.rl = 1; try { Y.loadMod && Y.loadMod('recruit', function () { if (Y.state && Y.state.view === 'xfer') paint(); }); } catch (e) { } } if (Y.state && Y.state.view === 'xfer') paint(); findReg(); }
+  function tick(d) { if (!d || !d.club) return; S0.d = d; ensureView(); recLoad(); if (Y.state && Y.state.view === 'xfer') paint(); findReg(); }
+  // xfer-lazy-v1 (lightness pass 12-11): 비서 추천 (mod-recruit + mod-search, ~60 KB) loads the first time 이적시장 opens, not at boot.
+  function recLoad() { if (S0.rl || !(Y.state && Y.state.view === 'xfer')) return; S0.rl = 1; try { Y.loadMod && Y.loadMod('recruit', function () { if (Y.state && Y.state.view === 'xfer') paint(); }); } catch (e) { } }
+  try { window.addEventListener('yagobi:view', recLoad); } catch (e) { }
   var fr = false;
   function findReg() { if (fr || !Y.find) return; fr = true; Y.find.add(function (d) { return holes(d).slice(0, 4).map(function (h) { return { g: '바로 하기', icon: '🎯', t: h.k + ' 추천 후보 보기', s: '영입 센터 · ' + h.why.join(' · '), k: '영입 추천 후보 ' + h.k, go: function () { UI.need = h.k; Y.navGo('xfer'); paint(); } }; }); }); }
 

@@ -14,12 +14,16 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.navGo && (YG.state.data.squad || []).some(x => x.attrs), null, { timeout: 60000 }).catch(() => { });
   await sleep(6000);
+  // my-tac-v1: the lab is five pages (내 전술 · 바꿔 보기 · 새로 짜기 · 경기 준비 · 성적표) → the 비서 list lives on 새로 짜기, the 비서 chat and folders on 바꿔 보기
+  const setPg = async (pg) => { await p.evaluate(pg => { localStorage.setItem('yagobi.tl.pg', pg); YG.mods.tactic && YG.mods.tactic.page && YG.mods.tactic.page(pg); }, pg); await sleep(500); };
+  await setPg('new');
   const go = async () => { for (let i = 0; i < 30; i++) { await p.evaluate(() => YG.navGo('tactic')); await sleep(700); if (await p.evaluate(() => !!document.querySelector('#view-tactic .te-t tbody tr'))) break; await p.evaluate(() => YG.navGo('home')); } await sleep(300); };   // attributes arrive a few seconds after the first paint
   await go();
   // way ① list
-  const read = () => p.evaluate(() => { const v = document.getElementById('view-tactic'), rows = [...v.querySelectorAll('.te-t tbody tr')].map(r => ({ nm: (r.querySelector('td b') || {}).textContent || '', tag: !!r.querySelector('.te-tag.ht'), now: r.classList.contains('now') }));
+  const read0 = () => p.evaluate(() => { const v = document.getElementById('view-tactic'), rows = [...v.querySelectorAll('.te-t tbody tr')].map(r => ({ nm: (r.querySelector('td b') || {}).textContent || '', tag: !!r.querySelector('.te-tag.ht'), now: r.classList.contains('now') }));
     const chat = [...v.querySelectorAll('.tl-chat, .tl-say, .tl-co, [class*=chat]')].map(e => e.textContent).join(' | ');
     return { rows: rows, keep: !!v.querySelector('.te-keep'), chat: chat, all: v.textContent }; });
+  const read = async () => { const r = await read0(); await setPg('tune'); await sleep(400); const t = await p.evaluate(() => document.getElementById('view-tactic').textContent); await setPg('new'); await go(); r.all += ' ' + t; r.keep = r.keep || await p.evaluate(() => !!document.querySelector('#view-tactic .te-keep')); return r; };
   let A = await read();
   ok('T0', A.rows.length >= 2, '비서 추천 목록 ' + A.rows.length + '줄: ' + A.rows.map(r => r.nm).join(' · '));
   // pick the worst-fitting shape the lab knows, so the 비서 has something to recommend
@@ -36,9 +40,10 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: 
   ok('T3', !B.keep || !B.rows.some(r => r.tag), '1위 근처 계획: keep=' + B.keep + ' · 추천 표시 ' + B.rows.filter(r => r.tag).length + '개');
   ok('T4', /종합 점수/.test(B.all), '목록 숫자 이름 = 종합 점수 (위 맞는 정도와 구분)');
   // FM27 words, all folders + way ③ table open
-  await p.evaluate(() => { const b = document.querySelector('[data-tlfoall]'); b && b.click(); }); await sleep(800);
   await p.evaluate(() => { const w = document.querySelector('[data-tl3way="2"]'); w && w.click(); }); await sleep(800);
-  const W = await p.evaluate(() => { const v = document.getElementById('view-tactic'); [...v.querySelectorAll('details')].forEach(x => x.open = true); return v.textContent.replace(/\s+/g, ' '); });
+  const W1 = await p.evaluate(() => { const v = document.getElementById('view-tactic'); [...v.querySelectorAll('details')].forEach(x => x.open = true); return v.textContent.replace(/\s+/g, ' '); });
+  await setPg('tune'); await p.evaluate(() => YG.mods.tactic.fold && YG.mods.tactic.fold('ti')); await sleep(900);
+  const W = W1 + ' ' + await p.evaluate(() => { const v = document.getElementById('view-tactic'); [...v.querySelectorAll('details')].forEach(x => x.open = true); return v.textContent.replace(/\s+/g, ' '); });
   const T = await p.evaluate(() => { const T = YG.mods.tactic, bad = []; Object.keys(T.STYLES).forEach(k => { const ti = T.STYLES[k].ti || {}; ['ip', 'oop'].forEach(g => (ti[g] || []).forEach(x => { if ((x[0] === '중거리 슛' && /줄이/.test(x[1])) || (x[0] === '태클' && /적극/.test(x[1]))) bad.push(k + ':' + x.join(' ')); })); }); return bad; });
   ok('T5', !T.length && !/중거리 슛\s*(→\s*)?줄이기/.test(W) && !/태클\s*(→\s*)?적극적으로/.test(W), 'FM27 말: 중거리 슛 자제 · 강하게 태클하라 (스타일 데이터 옛말 ' + T.length + '개)' + (/자제|강하게 태클하라/.test(W) ? ' · 화면에 FM 말 보임' : ''));
   if (process.env.TL_DBG) console.log((W.match(/.{60}(중거리 슛\s*(→\s*)?줄이기|태클\s*(→\s*)?적극적으로).{40}/g) || []).join('\n'));
@@ -60,8 +65,8 @@ ok('T8b', RS.sh3 === '3-4-3', '셰필드 HT 선수 자리 (3 CB · 2 WB · 2 DMC
     ok('T8', RS.syn === '3-4-3' && RS.built === '3-4-3' && RS.bad === null && RS.got.every(x => /^\d(-\d){2,4}$/.test(x)), '경기 기록 모양: 저장된 모양 그대로 · 선수 자리로 읽으면 ' + RS.built + ' · 9명이면 ' + RS.bad + ' · 이번 시즌 ' + RS.n + '경기 중 선수 자리로 읽은 ' + RS.got.length + '경기 ' + [...new Set(RS.got)].join(' · '));
   // rec-shape-v2 (PC 12-09 볼턴): men without FM's position masks → today's match reads FM's own line-up (4-1-1 under three AMs = 4-2-3-1)
   fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 0.5, start: 20, date: '2027-10-20' })); await sleep(6000);
-  const LS = await p.evaluate(() => { const d = YG.state.data, m = d.liveMatch && d.liveMatch.match; return { live: !!(m && m.live), pos: ((m && m.hMen) || []).some(x => x && x.x && x.x.Position), lu: (d.lineup || []).length, sh: YG.liveShape(d), old: YG.recShape(d, { mineHome: true, hMen: (m && m.hMen) || [], aMen: [] }) }; });
-  ok('T9', LS.live && (LS.pos || (LS.lu === 11 && LS.sh === '4-2-3-1')) && (LS.pos || LS.old === null), '경기 중 모양: ' + LS.sh + ' (선수 자리 마스크 ' + (LS.pos ? '있음' : '없음 → FM 라인업 ' + LS.lu + '명') + ') · 지난 기록은 라인업으로 안 읽음 ' + LS.old);
+  const LS = await p.evaluate(() => { const d = YG.state.data, m = d.liveMatch && d.liveMatch.match; return { live: !!(m && m.live), pos: ((m && m.hMen) || []).some(x => x && x.x && x.x.Position), lu: (d.lineup || []).length, lp: (d.lineup || []).map(x => x && x.pos).join(','), sh: YG.liveShape(d), old: YG.recShape(d, { mineHome: true, hMen: (m && m.hMen) || [], aMen: [] }) }; });
+  if (process.env.TL_DBG) console.log(JSON.stringify(LS)); ok('T9', LS.live && (LS.pos || (LS.lu === 11 && LS.sh === '4-2-3-1')) && (LS.pos || LS.old === null), '경기 중 모양: ' + LS.sh + ' (선수 자리 마스크 ' + (LS.pos ? '있음' : '없음 → FM 라인업 ' + LS.lu + '명') + ') · 지난 기록은 라인업으로 안 읽음 ' + LS.old);
   fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', t0: Date.now() / 1000, date: '2027-10-20', res: [2, 1] })); await sleep(9000);
   const RC = await p.evaluate(() => { const d = YG.state.data, S = YG.mcStore(d), r = (S.list || [])[0]; return r ? { id: r.id, shape: r.shape || null, form: r.form || null } : null; });
   ok('T10', !!(RC && RC.shape === '4-2-3-1'), '끝난 경기 기록에 뛴 모양: ' + JSON.stringify(RC));
