@@ -10,7 +10,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [];
   const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: SHOT ? 2 : 1 }); p.on('pageerror', e => errs.push(String(e)));
-  await p.addInitScript(() => { try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.lcol2', 'chat'); } catch (e) { } });
+  await p.addInitScript(() => { window.__dqPgFast = 1; try { localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.lcol2', 'chat'); } catch (e) { } });
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
@@ -32,7 +32,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const s2 = await p.evaluate(() => { const rg = [].map.call(document.querySelectorAll('.card.fc .fc-rows .fc-m.dq .dq-rg'), e => e.textContent); return rg; });
   ok('C2', s2.length >= 1 && /단골 \d+회/.test(s2[0]), '단골 배지: ' + JSON.stringify(s2));
   // 골 공약 opens → fans join → gauge in the slot
-  const op = await p.evaluate(nk => { const C = YG.mods.fanchat._debug(), w = C.roster.filter(x => x.nick === nk[1])[0]; const r = YG.mods.fanchat._dqPg(w, 'Swan') || !!(C.dqPg && !C.dqPg.done); window.__pgP = C.dqPg && C.dqPg.p; C.q.forEach(x => { if (x.pga) x.at = Date.now() + 200 + Math.random() * 600; }); C.q.sort((a, b) => a.at - b.at); return { r: r, adds: C.q.filter(x => x.pga).length }; }, nk);
+  const op = await p.evaluate(nk => { const C = YG.mods.fanchat._debug(), w = C.roster.filter(x => x.nick === nk[1])[0]; window.__dqPgFast = 1; const r = YG.mods.fanchat._dqPg(w, 'Swan') || !!(C.dqPg && !C.dqPg.done); window.__pgP = C.dqPg && C.dqPg.p; return { r: r, adds: (C.dqPg && C.dqPg.plan) || 0 }; }, nk);
   await sleep(2200);
   const s3 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), g = document.querySelector('.card.fc .fc-pxpin .dqpg'); return { g: g ? g.textContent : '', G: C.dqPg && { f: C.dqPg.fans.length, s: C.dqPg.sum, goal: C.dqPg.goal } }; });
   ok('C3', op.r && s3.G && s3.G.f >= 1 + Math.min(1, op.adds) && /🎯 \S+ 골 공약/.test(s3.g) && /🪙 [\d,]+ \/ [\d,]+ · \d명/.test(s3.g), '골 공약 게이지: ' + s3.g + ' ' + JSON.stringify(s3.G) + ' (합류 예정 ' + op.adds + ')');
