@@ -189,6 +189,19 @@
     }
     if (u.thirds && u.thirds.length === 3) r.zones = { us: u.thirds.map(function (v) { return +v || 0; }) };
     r.my = mirrorY(d, r.pos.all);   // safety net only: FM's frame already has our left at −X
+    // opp-map-v1 (jacob 12-12 "페이블 추천하는것들 넣자", ④ 상대 지도): the opponent's side of the same read, kept small (~1 KB)
+    // for 🔍 상대 분석 next time we meet them. Its own frame, as ours: x 0..1 toward the goal THEY attack, y 0..1 from THEIR left.
+    var o = raw.op;
+    if (o && o.att && o.att.length >= 7) {
+      var sh = function (a) { var q = pt(a); return [q[0], ln(q[1]) || q[1], q[2], q[3]]; };
+      var OL = function (k) { return (o[k] || []).filter(function (a) { return a && a[0] != null && isFinite(+a[2]) && isFinite(+a[3]); }).map(sh); };
+      r.op = { att: OL('att'), def: OL('def') };
+      if (o.pass && o.pass.length) {
+        var on = {}; o.pass.forEach(function (a) { on[String(a[1])] = +a[0]; on[fmName(a[1])] = +a[0]; });
+        r.op.pt = {}; r.op.links = [];
+        o.pass.forEach(function (a) { r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || (+c[1] || 0) < 0.1) return; r.op.links.push([+a[0], bb, +(+c[1] || 0).toFixed(2)]); }); });
+      }
+    }
     return r;
   }
   function putFm(d, raw, meta) { var r = fromFm(d, raw, meta || {}); return r && meta && meta.id ? put(d, meta.id, r) : false; }
@@ -321,7 +334,7 @@
       return '<g class="vz-d' + (q.sub ? ' sub' : '') + (mc ? ' m' + mc : '') + '"><circle cx="' + X + '" cy="' + Yp + '" r="' + (small ? 10 : 12) + '"/><text x="' + X + '" y="' + (o.Y + 4).toFixed(1) + '" class="vz-n">' + esc(q.no != null ? q.no : '') + '</text>'
         + (!small && nm ? '<text x="' + o.tx.toFixed(1) + '" y="' + o.ty.toFixed(1) + '" class="vz-t">' + esc(nm) + '</text>' : '') + '<title>' + esc((cn(q.nm) || '#' + q.no) + (q.sub && !q.dim ? ' (교체)' : '')) + '</title></g>';
     }).join('');
-    return '<svg class="vz-p' + (small ? ' sm' : '') + '" viewBox="0 0 ' + PW + ' ' + PH + '" role="img" aria-label="' + esc(opt.label || '평균 위치 지도') + '">' + lines(PW, PH) + ring + links + '<text x="8" y="17" class="vz-ar" text-anchor="start">공격 ↑</text>' + dots + '</svg>';
+    return '<svg class="vz-p' + (small ? ' sm' : '') + (opt.team ? ' ' + opt.team : '') + '" viewBox="0 0 ' + PW + ' ' + PH + '" role="img" aria-label="' + esc(opt.label || '평균 위치 지도') + '">' + lines(PW, PH) + ring + links + '<text x="8" y="17" class="vz-ar" text-anchor="start">' + esc(opt.arrow || '공격 ↑') + '</text>' + dots + '</svg>';
   }
   function bars(D) {
     var lab = ['우리 왼쪽', '가운데', '우리 오른쪽'];
@@ -485,9 +498,42 @@
   // ── 매치센터 › 다음 경기 › 🔍 상대 분석: where this opponent went for us last time (one line) ─────────────
   function oppLine(d, opp) {
     var S = get(d), o = cn(opp), L0 = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && cn(r.opp) === o; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    var r = L0[0]; if (!r) return ''; var D = dirOf(r).op; if (!D) return '';
-    var i = D.indexOf(Math.max.apply(null, D)); if (D[i] < 40) return '';
-    return '<p class="vz-opp">🗺️ 지난 맞대결(' + esc(String(r.date).slice(5).replace('-', '/')) + ')에서 상대가 노린 곳: <b>' + ['우리 왼쪽', '가운데', '우리 오른쪽'][i] + ' ' + D[i] + '%</b></p>';
+    var r = L0[0]; if (!r) return '';
+    var D = dirOf(r).op, i = D ? D.indexOf(Math.max.apply(null, D)) : -1, when = esc(String(r.date).slice(5).replace('-', '/'));
+    try { (Y.mcStore(d).list || []).some(function (x) { if (!x || x.id !== r.id || x.hs == null || x['as'] == null) return false; var mh = x.mineHome != null ? !!x.mineHome : !!r.home, f = mh ? +x.hs : +x['as'], a2 = mh ? +x['as'] : +x.hs; when += ' · ' + f + '-' + a2 + ' ' + (f > a2 ? '승' : f < a2 ? '패' : '무'); return true; }); } catch (e) { }
+    var side = i >= 0 && D[i] >= 40 ? ['우리 왼쪽', '가운데', '우리 오른쪽'][i] + ' ' + D[i] + '%' : '';
+    var line = side ? '<p class="vz-opp">🗺️ 지난 맞대결(' + when + ')에서 상대가 노린 곳: <b>' + side + '</b></p>' : '';
+    var m = oppMap(r, side);
+    if (!m) return line;
+    return '<details class="vz-om"><summary>🗺️ 지난 맞대결(' + when + ') 상대 지도' + (side ? ' · 노린 곳 <b>' + side + '</b>' : '') + '</summary>' + m + '</details>';
+  }
+  // ④ 상대 지도: the opponent's average places with the ball + their pass links (FM's 3 steps), the man most passes went
+  // through, and which of ours stood nearest him when we defended. Facts from one meeting only, said so.
+  function oppMap(r, side) {
+    var O = r.op; if (!O || !O.att || O.att.length < 7) return '';
+    css();
+    var P = O.att.map(function (a) { return { no: a[0], nm: a[1], x: a[2], y: a[3] }; }), at = {}; P.forEach(function (q) { at[q.no] = q; });
+    var rr = { lk: 'r', links: O.links || [] }, prs = pairs(rr).filter(function (k) { return at[k.a] && at[k.b]; }).slice(0, 12);
+    var tot = {}; P.forEach(function (q) { tot[q.no] = O.pt && O.pt[q.no] ? +O.pt[q.no][0] || 0 : 0; });
+    if (!O.pt) prs.forEach(function (k) { tot[k.a] += k.n; tot[k.b] += k.n; });
+    var g = P.slice().sort(function (a, b) { return a.x - b.x; })[0];
+    var hub = P.filter(function (q) { return q !== g; }).sort(function (a, b) { return tot[b.no] - tot[a.no]; })[0];
+    var hubOk = hub && tot[hub.no] > 0;
+    var svgL = prs.slice().reverse().map(function (k) { var a = at[k.a], c = at[k.b];
+      return '<line class="vz-k s' + band(k.n, true) + '" x1="' + sx(a.y).toFixed(1) + '" y1="' + sy(a.x).toFixed(1) + '" x2="' + sx(c.y).toFixed(1) + '" y2="' + sy(c.x).toFixed(1) + '"><title>' + esc(a.nm + ' ↔ ' + c.nm + ' · ' + BANDR[band(k.n, true)]) + '</title></line>'; }).join('');
+    if (hubOk) svgL += '<circle class="vz-oh" cx="' + sx(hub.y).toFixed(1) + '" cy="' + sy(hub.x).toFixed(1) + '" r="17"/>';
+    // ours with no ball, turned into their frame (we face each other: their x = 1 − ours, their left = our right)
+    var near = null;
+    if (hubOk) {
+      var len = +r.len || 105, wid = +r.wid || 68, U = players(r, 'def').st;
+      U.forEach(function (q) { var dm = Math.hypot((1 - q.x - hub.x) * len, (1 - q.y - hub.y) * wid); if (!near || dm < near.m) near = { q: q, m: dm }; });
+    }
+    var say = hubOk ? '상대 공이 가장 많이 거친 선수: <b>상대 ' + esc(hub.no) + '번 ' + esc(hub.nm) + '</b>' + (O.pt ? ' (패스 관여 ' + tot[hub.no] + '회)' : '') + '.' : '';
+    if (side) say += ' 노린 곳은 <b>' + side + '</b>.';
+    var tip = near && near.m < 22 ? '<p class="vz-say ok">우리가 수비할 때 그 자리 가까이 선 선수: <b>' + esc(near.q.no) + ' ' + esc(ln(near.q.nm)) + '</b> (평균 자리 사이 ' + Math.round(near.m) + ' m)</p>' : '';
+    var leg = '<p class="vz-kl">' + BANDR.map(function (b, k) { return '<span><i class="s' + k + '"></i>' + b + '</span>'; }).join('') + (hubOk ? '<span><i class="oh"></i>가장 많이 거친 선수</span>' : '') + '</p>';
+    return '<div class="vz-row vz-omb">' + pitch(P, { links: svgL, team: 'op', arrow: '상대 공격 ↑', label: '상대 평균 위치와 패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + tip + leg
+      + '<p class="vz-src">지난 맞대결 1경기 · FM 경기 분석 기준 (공 가졌을 때 자리) · 그때와 선발이 다를 수 있어요</p></div></div>';
   }
 
   // ── 기록실 › 팀 기록: this season's goals on two half pitches (Fable ③-1) ──────────────────────────────
@@ -1171,6 +1217,8 @@
     + '.vz-kl{display:flex;gap:4px 14px;flex-wrap:wrap;margin:0 0 6px;font-size:11.5px;color:var(--muted)}.vz-kl span{white-space:nowrap}.vz-kl i{display:inline-block;width:20px;height:5px;border-radius:3px;margin-right:6px;vertical-align:2px;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.vz-kl i.s0{background:var(--uin27, #8f9aa8)}.vz-kl i.s1{background:var(--uic8_16_1, #5cc8ff)}.vz-kl i.s2{background:var(--uic3_18_1, #ffd84d)}.vz-kl .vz-kn{color:var(--faint);flex-basis:100%}'
     + '.vz-lg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,280px) minmax(240px,420px);gap:18px;margin-top:8px}.vz-lt h5{margin:0 0 6px;font-size:13px}.vz-lc h5{margin:0 0 6px;font-size:13px;color:var(--ink)}.vz-lc .vz-cs{margin-top:8px}'
     + '.vz-opp{margin:6px 0 0;font-size:12.5px;color:var(--ink)}'
+    + '.vz-om{margin:8px 0 0;container-type:inline-size}.vz-om summary{cursor:pointer;font-size:12.5px;color:var(--ink);font-weight:650}.vz-om summary b{font-weight:800}.vz-omb{margin-top:8px;grid-template-columns:minmax(0,220px) minmax(0,1fr)}.vz-omb .vz-p{max-width:220px}@container (max-width:470px){.vz-omb{grid-template-columns:1fr}.vz-omb .vz-p{max-width:210px}}'
+    + '.vz-p.op .vz-d circle{fill:var(--uic3_15_1, #e0a422)}.vz-oh{fill:none;stroke:var(--uic1_13_2, #e5533d);stroke-width:2.5}.vz-kl i.oh{background:transparent;border:2px solid var(--uic1_13_2, #e5533d);border-radius:50%;width:9px;height:9px}.vz-say.ok{border-left-color:var(--uic5_14_1, #3bb273)}'
     + '.vz-sgb{display:grid;grid-template-columns:minmax(0,330px) minmax(0,330px) minmax(220px,380px);gap:18px;align-items:start}.vz-gt{padding-top:24px}.vz-gc h5{margin:0 0 6px;font-size:13px}.vz-gc h5 b{font-size:15px;margin-left:2px}.vz-gc h5 small{font-weight:600;color:var(--faint);font-size:11px;margin-left:6px}'
     + '.vz-gl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted)}.vz-gl b{color:var(--ink);font-variant-numeric:tabular-nums}'
     + '.vz-gf{fill:var(--uic3_18_1, #ffd84d);stroke:var(--uin7, #0b1016);stroke-width:1.5}.vz-ga{fill:var(--uin10, #10261a);stroke:var(--uic1_17_1, #ffb3a1);stroke-width:2.6}'
