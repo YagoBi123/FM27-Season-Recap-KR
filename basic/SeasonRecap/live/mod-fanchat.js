@@ -2471,7 +2471,7 @@
     msg.am = C.settled ? 0 : Math.max(1000, Math.min(msg.am, dqRoom()));   /* Fable: no number once the bonus is paid · the chat's coins stay within half a match's pay */
     C.dqSum = (C.dqSum || 0) + msg.am; C.dqC = (C.dqC || 0) + 1;
     if (j.chain && C.dqRel && now - C.dqRel.t0 < 16000) { dqRelAdd(j, msg, t, txt, now); return; }   /* dqb2-v1: the 따라 쏘기 after a big one is one growing line under it */
-    if (!j.chain && !j.ev) C.dqRel = q === 3 && (C.dqBig || 0) < DQ_BIG ? { t0: now, id: 0, ns: [], s: 0, n: 0 } : null;
+    if (!j.chain && !j.ev) C.dqRel = q === 3 && (C.dqBig || 0) < DQ_BIG ? { t0: now, id: 0, ns: [], s: 0, n: 0 } : C.dqRel && now - C.dqRel.t0 < 16000 ? C.dqRel : null;   /* only a new big block starts a fresh 묶음; small gifts in between don't cut it (16 s window) */
     msg.t = C.snap ? C.snap.min : 0; msg.at = now; msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++;
     C.dqN = (C.dqN || 0) + 1; if (!/^(goal|conc|ft|kick|half)/.test(j.dsit || '') && !j.ev && !j.chain) C.dqAt = now;
     var fd = fanOf(j.who); if (fd) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; fd.dn = (fd.dn || 0) + 1; if (fd.dn >= 5) msg.rg = fd.dn; fcSave(true); }   /* dqbd-v1: 단골 = 5th gift on */
