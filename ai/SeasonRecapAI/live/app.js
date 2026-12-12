@@ -4301,6 +4301,52 @@
       [].forEach.call(document.querySelectorAll('[data-nsys]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsys') === want); });
     } catch (e) { }
   };
+  // set-tabs-v1 (jacob 12-12 20:22 KST "새로로 길게보다 가로형식 · 위에서 방을 누르는형식"): under 야고비 6 the settings window
+  // shows one room (tab) at a time along the top, and each room is up to three cards side by side instead of one long column.
+  // The rows are the same nodes the builder made (same data-* keys and handlers); this only moves them into cards.
+  // Anything a card list does not name stays in the room in a last card, so nothing can go missing.
+  function stTabLay(ov) {
+    var Q = function (s) { return ov.querySelector(s); };
+    var row = function (s) { if (s.charAt(0) === '^') { var d = Q(s.slice(1)); return d ? d.closest('details.st-fold') : null; } var e = Q(s); return e ? (e.closest('.st-tog, .st-opt, .st-link, .st-capc, details.st-fold, .ns-ingame, .st-subsec') || e) : null; };   // '^sel' = the fold around it
+    var flat = function (s) { var f = Q(s); if (f && f.tagName === 'DETAILS') { f.open = true; f.classList.add('st-flat'); } return f ? s : null; };
+    var card = function (title, items, cls) { return { t: title, i: items, c: cls || '' }; };
+    var lay = function (id, cards) {
+      var sec = Q('#st-' + id); if (!sec) return;
+      var box = document.createElement('div'); box.className = 'st-cards';
+      cards.forEach(function (cd) {
+        var c = document.createElement('div'); c.className = 'st-card' + (cd.c ? ' ' + cd.c : ''); c.innerHTML = '<h4>' + cd.t + '</h4><div class="st-cg st-grid' + (cd.c === 'st-cscr' ? ' st-quick' : '') + '"></div>';
+        var g = c.lastChild; cd.i.forEach(function (it) { var n = it && row(it); if (n && !c.contains(n) && !n.contains(box)) g.appendChild(n); });
+        if (g.children.length) box.appendChild(c);
+      });
+      var left = [].filter.call(sec.children, function (x) { return !x.classList.contains('st-sh') && !x.classList.contains('st-cards') && (x.querySelector('[data-sttxt], .st-omw, button, input') || x.classList.contains('st-tip')); });
+      [].slice.call(sec.children).forEach(function (x) { if (!x.classList.contains('st-sh') && left.indexOf(x) < 0) x.remove(); });   // emptied grids and folds (mod-rooms looks for the first .st-grid)
+      if (left.length) { var lc = document.createElement('div'); lc.className = 'st-card st-cwide'; lc.innerHTML = '<div class="st-cg"></div>'; left.forEach(function (x) { lc.firstChild.appendChild(x); }); box.appendChild(lc); }
+      [].forEach.call(box.querySelectorAll('.st-opt'), function (o) { var sm = o.querySelector('.st-ol small'); if (sm && !o.title) o.title = sm.textContent; });   // rows show one line; the whole sentence on hover
+      sec.appendChild(box);
+    };
+    // 자주 바꾸는 것
+    lay('look', [card('🖥️ 화면', ['[data-nstheme]', '[data-nszoom]', '[data-nsclub]', '[data-nsart]'], 'st-cscr'),
+      card('🎨 화면 스킨', ['.st-uisk'], 'st-csk'),
+      card('🔊 소리 · 업데이트', ['[data-stsnd3]', '^[data-stsnd="alert"]', '[data-nsauto]', '[data-nshot]', '^[data-nsfont]'])]);
+    var skc = Q('.st-csk'); if (skc) { var kb = document.createElement('button'); kb.type = 'button'; kb.className = 'st-skbtn'; kb.textContent = '크게 미리보기 ▾'; kb.onclick = function () { var on = skc.classList.toggle('st-skbig'); kb.textContent = on ? '크게 미리보기 접기 ▴' : '크게 미리보기 ▾'; }; skc.appendChild(kb); }
+    // 경기 중 FM 위: the 야고비 경기 화면 switches and 끊김 줄이기 move to the next room first
+    var mv = ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]'].map(row).filter(Boolean), perf = Q('#st-perf');
+    var hold = document.createElement('div'); mv.forEach(function (n) { hold.appendChild(n); }); if (perf) { perf.open = true; perf.classList.add('st-flat'); hold.appendChild(perf); }
+    var ovr = Q('.st-ovr'); if (ovr) { var omw = Q('.st-omw'); if (omw) { var fd = document.createElement('details'); fd.className = 'st-fold st-omf'; fd.innerHTML = '<summary><span class="st-fi">▸</span><b>FM 화면 자리 지도</b><small>어디에 뜨는지 · 옮기기 · 끄기</small></summary><div class="st-fbody"></div>'; fd.lastChild.appendChild(omw); ovr.appendChild(fd); } }
+    lay('match', [card('👀 무엇을 띄울까', ['.st-ovr']),
+      card('📺 방송 패널 · 진하기', ['[data-stpm="fjmode"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '[data-stov="op"]', '[data-stpm="fmjh"]']),
+      card('🎛️ 모양 · 비서', ['[data-stov="look"]', '[data-stov="when"]', '[data-stov="top"]', '.st-capc', '[data-stov="hold"]', '[data-nscoach]'])]);
+    var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
+    lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]']),
+      card('🔗 FM과 같이', ['[data-nsfm="fmstart"]', '[data-nsfm="fmquit"]', '[data-stpin]', '.ns-ingame', '#st-cont']),
+      card('🪶 경기 중 끊김 줄이기', ['#st-perf'])]);
+    lay('noti', [card('⚡ 한 번에 정하기', ['.st-popq', '[data-stpm="pmstyle"]', '[data-stpm="pmpack"]', '[data-nstsec]', '[data-sttempo]']),
+      card('🪟 큰 팝업', [flat('#st-pops')]), card('💬 작은 알림 <small>오른쪽 아래</small>', [flat('#st-toasts')])]);
+    lay('feat', [card('🧩 기능', ['[data-nskey="sgrow"]', '[data-nstac="on"]', '[data-aisetup]', '[data-shall]', '[data-nsysm]', flat('#st-capa')]),
+      card('🧠 전술 연구실 세부', [flat('#st-tactic')], 'st-ctac'), card('📼 지난 기록 · 세이브', [flat('#st-arch')], 'st-carch')]);
+    var ah = Q('.st-carch .arch-help'); if (ah) { var hd = document.createElement('details'); hd.className = 'st-fold st-ahf'; hd.innerHTML = '<summary><span class="st-fi">▸</span><b>이럴 때 써요</b><small>3가지 경우 · 예전 기록 때문에 Y코인이 생기거나 지워지는 일은 없어요</small></summary><div class="st-fbody"></div>'; ah.parentNode.appendChild(hd); hd.lastChild.appendChild(ah); }
+    var lf = Q('#st-labf'); if (lf) { lf.open = true; lf.classList.add('st-flat'); var ls = Q('#st-lab .st-sh > small'); if (ls) ls.textContent = '아직 다듬는 중이라 모두 기본 꺼짐 · 켜면 가끔 멈추거나 늦을 수 있어요'; }
+  }
   function openNotiSettings(goSec) {
     var old = document.querySelector('.ns-ov'); if (old) old.remove();
     var oc = ovCfg(), hk = hkNow();
@@ -4316,7 +4362,7 @@
     var SECS = [['look', '⭐', '기본'], ['match', '⚽', '경기 중'], ['noti', '🔔', '알림 · 소리'], ['fm', '🔗', 'FM과 함께'], ['feat', '🧩', '기능 · 기록'], ['about', '🛟', '도움 · 관리'], ['lab', '🧪', '실험 기능']];
     // set-v6-v1 (jacob 12-08 14:11 KST '설정도 좀더 다듬어야할듯 머가먼지모르겠어'): under 야고비 6 the menu says what you want to do,
     // and the 비서 한마디 place is picked from four small pictures (no letters). Same switches and keys as before.
-    var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 글자 · 소리'], match: ['경기 볼 때', 'FM 위에 뜨는 것 · 비서 한마디'], noti: ['경기 뒤 알림 · 소리', '팝업 양 · 진행 빠르기'], fm: ['FM과 같이 켜고 끄기', '시작 · 종료 · 맨 위'], feat: ['기능 켜고 끄기', '전술 연구실 · 성장 ▲▼ · AI · 지난 기록'], about: ['도움 · 문제 해결', '도움말 · 백업 · 오류 신고'], lab: ['실험 기능', '베타 · 기본 꺼짐'] };
+    var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 스킨 · 소리'], match: ['경기 중 FM 위', '방송 패널 · 골 · 채팅 · 비서'], noti: ['경기 뒤 알림', '팝업 양 · 작은 알림'], fm: ['경기 화면 · FM 연결', '켜고 끄기 · 끊김 줄이기'], feat: ['기능', '전술 연구실 · 지난 기록'], about: ['도움', '도움말 · 백업 · 진단'], lab: ['실험', '기본 꺼짐'] };   // set-tabs-v1: the tab row is narrow, so short names
     if (V6S) SECS = SECS.map(function (x) { return [x[0], x[1], SECN[x[0]] ? SECN[x[0]][0] : x[2], SECN[x[0]] ? SECN[x[0]][1] : '']; });
     var capCards = function () {
       var C = [['pin', '채팅창 맨 위에 고정', '마지막 한마디가 팬 채팅 위에 남아요'], ['line', '채팅 속 한 줄', '팬 채팅 사이에 한 줄로 섞여요'], ['a', '말풍선', 'FM 해설 줄 바로 위 · 사진과 함께'], ['c', '오른쪽 위 카드', '화면 구석에 작은 카드로']];
@@ -4362,7 +4408,7 @@
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', 'FM 화면 위에 비서 한마디 · 사진 · 말투 · 크기 · 자막 길이는 비서 설정에서', ' st-mini') + '</div>' + (v6On() ? '<div class="st-omw" data-sttxt="fm 화면 자리 지도 오버레이 자리 위치 옮기기 끄기 켜기 골 연출 팬 채팅 비서 자막 위쪽 정보창">' /* om-find-v1: the map is found by its name in the settings search */ + modPiece('ovmap', 'html', []) + '</div>' : '') + '</div>'   // ov-map-v1
         + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 야고비 방송 패널', '다 보여주기 = GOAL! 3초 뒤 득점 카드(TOP 5 · 이정표 · 실시간 순위), 경기 전 ★ 찍기, 25′ · 70′ 주인공 · 구단 기록 · 이벤트 카드, 하프타임 한 줄, 경기 결과 맨 위 MOM · 원래처럼 = GOAL! 팝업과 기본 카드만', seg('data-stpm="fjmode" data-v', [['all', '다 보여주기'], ['off', '원래처럼']], fjAll() ? 'all' : 'off')) + (fjAll() ? opt('⏱️ 득점 카드 보여주는 시간', 'GOAL! 3초 뒤 득점 카드가 이만큼 떠 있어요 · Alt를 누르고 있으면 멈춰요', seg('data-stpm="fjdur" data-v', [['s', '짧게 5초'], ['m', '보통 6.5초'], ['l', '길게 9초']], (function () { try { return localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { return 'm'; } })())) : '') + opt('📺 경기 전 방송 플러그인과 같이 쓰기', '켜면 다음 경기 프리뷰에서 방송에도 나오는 숫자(최근 폼 · 맞대결 · 득실)를 접고, 야고비에만 있는 승부 예측 · 상대 분석을 위에 둬요 · 자동 = 방송 플러그인이 보이면 켜요', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')   // fmjh-v1 (ideas8 #11) (ideas8 #10): under 6 the 자리 지도 holds ✥ 옮기기 · ↺ 처음 자리
         + link('data-nscoach="1"', '🧢', '비서 설정', '사진 · 이름 · 말투 · 말하는 빈도 · 자막 크기 · 자막 길이 · 자리') + '</div>'
-        + fold('', '자막 모양 · 보이는 때', '5개', '<div class="st-grid st-opts">' + opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', '말풍선'], ['c', '오른쪽 위 카드']], oc.capStyle))
+        + fold('', '자막 모양 · 보이는 때', '5개', '<div class="st-grid st-opts">' + (V6S ? '' : opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', '말풍선'], ['c', '오른쪽 위 카드']], oc.capStyle)))   /* set-tabs-v1: under 6 the four pictures above pick the same thing */
           + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
           + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
           + opt('골 연출 진하기', 'GOAL 화면이 경기를 얼마나 가릴지 · 연하게: 경기가 더 비쳐요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOp()))   /* gw-op-v1 */
@@ -4451,8 +4497,11 @@
       + '<div class="st-body"><nav class="st-nav">' + SECS.map(function (s, i) { return '<button type="button" data-stgo="' + s[0] + '" class="' + (i ? '' : 'on') + '"' + (s[0] === 'perf' ? ' hidden' : '') + '><i>' + s[1] + '</i><span>' + s[2] + (s[3] ? '<small class="st-nsub">' + s[3] + '</small>' : '') + '</span><em></em></button>'; }).join('') + '</nav>'
       + '<div class="st-main">' + html + '<p class="st-none" hidden>찾는 설정이 없어요. 다른 말로 찾아보세요.</p></div></div></div></div>').firstChild;
     document.body.appendChild(ov);
+    var TABS = V6S; if (TABS) { ov.classList.add('st-tabs'); try { stTabLay(ov); } catch (e) { TABS = false; ov.classList.remove('st-tabs'); } }   // set-tabs-v1
     try { if (ysHostOk()) window.chrome.webview.postMessage('ystat:get'); } catch (e) { }   // 🧪 Yagobi Stat: ask Yagobi.exe what is in the game now
     var main = ov.querySelector('.st-main'), q = ov.querySelector('.st-q input'), flt = 'all';
+    var tabGo = function (id) { var s1 = ov.querySelector('#st-' + id); if (!s1) return; [].forEach.call(ov.querySelectorAll('.st-sec'), function (x) { x.classList.toggle('st-cur', x === s1); }); [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', b.getAttribute('data-stgo') === id); }); main.scrollTop = 0; };   // set-tabs-v1
+    if (TABS) tabGo('look');
     // Counts: each section's "켜짐 n/m" and the filter totals, redrawn after every change.
     var counts = function () {
       var all = 0, on = 0;
@@ -4465,6 +4514,7 @@
       });
       [].forEach.call(ov.querySelectorAll('[data-stflt]'), function (b) { var k = b.getAttribute('data-stflt'); b.querySelector('b').textContent = k === 'all' ? all : k === 'on' ? on : all - on; });
       [].forEach.call(ov.querySelectorAll('.st-tog'), function (l) { var c = l.querySelector('input'); l.classList.toggle('is-on', !!(c && c.checked)); });
+      [].forEach.call(ov.querySelectorAll('.st-card'), function (c) { var g = c.querySelector('.st-cg'); c.hidden = !!g && ![].some.call(g.children, function (x) { return !x.hidden; }); });   // set-tabs-v1: a card whose rows all wait for the game stays hidden
       var tm = ov.querySelector('[data-nskey="toast"]'); [].forEach.call(ov.querySelectorAll('[data-nskey^="t-"]'), function (c) { var l = c.closest('.st-tog'); l.classList.toggle('st-dim', !!tm && !tm.checked); l.title = (tm && !tm.checked ? '작은 알림 전체가 꺼져 있어서 지금은 안 떠요 · ' : '') + l.querySelector('small').textContent; });
     };
     // Search and the 켜짐/꺼짐 filter hide tiles and rows; a section with nothing left is hidden too.
@@ -4489,7 +4539,7 @@
     };
     var spyLock = 0; // QA 12-03: a clicked section stays lit while the smooth scroll runs (the last section otherwise wins at the bottom)
     var spy = function () {
-      if (Date.now() < spyLock) return;
+      if (TABS || Date.now() < spyLock) return;
       var top = main.getBoundingClientRect().top + 40, cur = null;
       [].forEach.call(ov.querySelectorAll('.st-sec:not(.st-hide)'), function (s) { if (s.getBoundingClientRect().top <= top || !cur) cur = s; });
       if (main.scrollTop + main.clientHeight >= main.scrollHeight - 4) { var vis = ov.querySelectorAll('.st-sec:not(.st-hide)'); if (vis.length) cur = vis[vis.length - 1]; }
@@ -4559,6 +4609,7 @@
     ov.onclick = function (e) {
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       var go = e.target.closest('[data-stgo]');
+      if (go && TABS) { if (q.value) { q.value = ''; filter(); } tabGo(go.getAttribute('data-stgo')); return; }   // set-tabs-v1: a tab shows that room only
       if (go) { if (go.getAttribute('data-stgo') === 'lab') openFold('labf', true); var s0 = ov.querySelector('#st-' + go.getAttribute('data-stgo')); if (s0 && !s0.classList.contains('st-hide')) { spyLock = Date.now() + 900; main.scrollTo({ top: s0.offsetTop - main.offsetTop - 4, behavior: 'smooth' }); } [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', b === go); }); return; }
       var fl = e.target.closest('[data-stflt]');
       if (fl) { flt = fl.getAttribute('data-stflt'); [].forEach.call(ov.querySelectorAll('[data-stflt]'), function (b) { b.classList.toggle('on', b === fl); }); filter(); main.scrollTop = 0; spy(); return; }
@@ -4648,6 +4699,7 @@
     if (typeof goSec === 'string' && /^[a-z]+$/.test(goSec)) {
       goSec = ({ player: 'feat', tools: 'feat', cont: 'fm', lab: 'labf' })[goSec] || goSec;   // set-tidy-v2: old section names → where they live now
       var g0 = ov.querySelector('#st-' + goSec); if (g0 && g0.tagName === 'DETAILS') g0.open = true;
+      if (g0 && TABS) { var gs = g0.closest('.st-sec'); if (gs) tabGo(gs.getAttribute('data-stsec')); }   // set-tabs-v1
       if (g0) setTimeout(function () { main.scrollTop += g0.getBoundingClientRect().top - main.getBoundingClientRect().top - 4; spy(); }, 0);
     }
     setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { } }, 50);
