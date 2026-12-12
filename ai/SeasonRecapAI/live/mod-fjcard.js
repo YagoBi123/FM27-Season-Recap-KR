@@ -41,7 +41,7 @@
     + '.fjc-ti{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:7px}.fjc-t{background:#0b1118;border:1px solid #1f2b39;border-radius:8px;padding:6px 9px 7px;min-width:0}'
     + '.fjc-t span{display:block;font-size:12.5px;color:#8fa0b3;font-weight:700}.fjc-t b{display:block;font-size:29px;font-weight:900;line-height:1.05}.fjc-t b small{font-size:14.5px;font-weight:700;color:#cfd8e2;margin-left:2px}.fjc-t i{display:block;font-style:normal;font-size:12px;color:#8fa0b3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.fjc-t.hl{border-color:#6b4d12;background:#1a1408}.fjc-t.hl b{color:#ffd166}'
-    + '.fjc-rc{padding:11px 14px 8px;min-width:0}.fjc-rc h4{margin:0 0 4px;font-size:12.5px;color:#8fa0b3;font-weight:700;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.fjc-rc h4 b{color:#ffd166}'
+    + '.fjc-rc{padding:9px 14px 6px;min-width:0}.fjc-rc h4{margin:0 0 4px;font-size:12.5px;color:#8fa0b3;font-weight:700;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.fjc-rc h4 b{color:#ffd166}'
     + '.fjc-ld{position:relative;height:116px}.fjc-ld .ax{position:absolute;left:0;right:0;top:56px;height:3px;background:#263241}'
     + '.fjc-ld .gp{position:absolute;top:50px;height:0;border-top:2px dashed #ffd166}.fjc-ld .gl{position:absolute;top:66px;font-size:12.5px;color:#ffd166;font-weight:800;white-space:nowrap;transform:translateX(-50%)}'
     + '.fjc-pn{position:absolute;top:44px;transform:translateX(-50%);text-align:center}.fjc-pn u{text-decoration:none;width:26px;height:26px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#0b0f14;background:#8796a8;border:2px solid #111821}'
@@ -51,9 +51,11 @@
     + '.fjc-as{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#141c26;border-top:2px solid #1c2735;font-size:14.5px;white-space:nowrap}.fjc-as .fjc-k{font-size:12.5px;color:#8fa0b3;font-weight:700}.fjc-as b.n{font-size:18px;font-weight:800}.fjc-as .g{background:#173b2a;color:#7ee2a8;border:1px solid #2a6b4a;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:800}.fjc-as .r{margin-left:auto}.fjc-as .r b{font-size:19px}'
     + '.fjc-ft{display:grid;grid-template-columns:1fr 1fr;background:#0d131b;border-top:2px solid #1c2735}.fjc-ft>div{padding:8px 14px;display:flex;align-items:center;gap:9px;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden}.fjc-ft>div+div{border-left:2px solid #1c2735}.fjc-ft .fjc-k{font-size:12.5px;color:#8fa0b3;font-weight:700}'
     + '.fjc-ms{flex:1;height:8px;background:#1c2633;border-radius:4px;position:relative;overflow:hidden;min-width:80px}.fjc-ms i{position:absolute;left:0;top:0;bottom:0;background:#ffd166;border-radius:4px}'
-    + '.fjc-bd{height:160px}.fjc-t5{display:flex;flex-direction:column;gap:3px}.fjc-t5 div{display:grid;grid-template-columns:24px 118px minmax(0,1fr) 26px;gap:6px;align-items:center;font-size:13px;height:21px}'
+    + '.fjc-bd{height:160px}.fjc-t5{display:flex;flex-direction:column;gap:2px}.fjc-t5 div{display:grid;grid-template-columns:24px 118px minmax(0,1fr) 26px;gap:6px;align-items:center;font-size:13px;height:20px}'
     + '.fjc-t5 em{font-style:normal;color:#8fa0b3;font-weight:800;font-size:12px}.fjc-t5 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.fjc-t5 span small{font-size:11px;color:#7f8c9b;margin-left:5px;font-weight:600}'
     + '.fjc-t5 i{display:block;height:8px;border-radius:4px;background:#3a4859}.fjc-t5 b{text-align:right;font-weight:900}.fjc-t5 .mine i{background:var(--tc,#d9505a)}.fjc-t5 .me span,.fjc-t5 .me b,.fjc-t5 .me em{color:#ffd166}.fjc-t5 .me i{background:#ffd166}'
+    + '.fjc-ft>div.fjc-hit{background:#2a1d00;font-size:15px}'
+    + '.fjc-tg.pk{background:#2a1d00;color:#ffd166;border:1px solid #f2c14e}'
     + '.fjc .up{color:#5fe08f;font-weight:800}.fjc .y{color:#ffd166;font-weight:800}.fjc .rk{color:#ffd166}.fjc .dn{color:#ff8d8d;font-weight:800}';
   function art() { if (document.getElementById('fja-css')) return; var l = document.createElement('link'); l.id = 'fja-css'; l.rel = 'stylesheet'; l.href = '/v6-art-fj.css'; document.head.appendChild(l); }
   function css() { art(); if (document.getElementById('fjc-css')) return; var st = document.createElement('style'); st.id = 'fjc-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -78,8 +80,9 @@
     var rc = raceHtml(LG, k, d, sq, I);
     var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjc-img') : '';
     var crest = h.mcLogo ? '<span class="fjc-cr">' + h.mcLogo(sh.logo, sh.team) + '</span>' : '';
-    var tags = (sh.mean ? '<span class="fjc-tg">' + esc(sh.mean) + '</span>' : '') + ((p.apps | 0) === 0 ? '<span class="fjc-tg">구단 데뷔골</span>' : seaN === 1 ? '<span class="fjc-tg b">시즌 첫 골</span>' : '') + (I.tdy >= 2 ? '<span class="fjc-tg b">' + (I.tdy === 2 ? '멀티골' : I.tdy === 3 ? '해트트릭' : '오늘 ' + I.tdy + '골') + '</span>' : '');
-    var nm = '<div class="fjc-nm">' + (fn(I.who) ? '<small>' + esc(fn(I.who)) + '</small>' : '') + '<b>' + esc(ln(I.who).toUpperCase()) + '</b>' + tags + '</div>';
+    var tags = (sh.mean ? '<span class="fjc-tg">' + esc(sh.mean) + '</span>' : '') + '' + ((p.apps | 0) === 0 ? '<span class="fjc-tg">구단 데뷔골</span>' : seaN === 1 ? '<span class="fjc-tg b">시즌 첫 골</span>' : '') + (I.tdy >= 2 ? '<span class="fjc-tg b">' + (I.tdy === 2 ? '멀티골' : I.tdy === 3 ? '해트트릭' : '오늘 ' + I.tdy + '골') + '</span>' : '');
+    var pk = (h.pick && h.pick()) || null, isPk = pk && cn(pk.name) === k;
+    var nm = '<div class="fjc-nm">' + (isPk ? '<span class="fjc-tg pk">★ 내가 찍은 선수</span>' : '') + (fn(I.who) ? '<small>' + esc(fn(I.who)) + '</small>' : '') + '<b>' + esc(ln(I.who).toUpperCase()) + '</b>' + tags + '</div>';
     var body = '<div class="fjc-bd"><div class="fjc-ph"><div class="fjc-fc">' + face + crest + '</div></div><div class="fjc-md">' + nm + '<div class="fjc-ti" style="--n:' + T.length + '">' + T.join('') + '</div></div><div class="fjc-rc">' + rc + '</div></div>';
     // assist row
     var asr = '';
@@ -89,10 +92,12 @@
       var sA = (pa.assists | 0) + I.tdyA, line = ma ? '리그 <b>' + ma.v + '</b> 도움 · ' + (ma.rk === 1 && !ma.tie ? (before > 1 || (before === 1 && LA.filter(function (r) { return r.n !== ka && r.v === ma.v - I.tdyA; }).length) ? '<span class="up">단독 1위로</span>' : '<span class="y">도움 1위</span>') : '도움 ' + (ma.tie ? '공동 ' : '') + ma.rk + '위' + (before && before > ma.rk ? ' <span class="up">▲' + (before - ma.rk) + '</span>' : '')) : '시즌 <b>' + sA + '</b> 도움';
       asr = '<div class="fjc-as"><span class="fjc-k">도움</span><b class="n">' + esc(cn(I.ast)) + '</b>' + (I.tdyA ? '<span class="g">오늘 ' + I.tdyA + '도움</span>' : '') + '<span class="r">' + line + '</span></div>'; }
     // milestone + today
-    var ms = milestone(seaN, carG), tdy = [];
+    var ms = milestone(seaN, carG), tdy = [], hit = null;
+    if (I.tdy > 0) { if (carG != null && carG > seaN && carG % 25 < I.tdy) hit = '구단 통산 ' + (carG - carG % 25) + '골'; else if (STEPS.indexOf(seaN) >= 0 && seaN >= 10) hit = '시즌 ' + seaN + '골'; }
+    if (hit) ms = { t: hit, hit: 1, p: 100 };
     if (I.xg != null && T.length && T[T.length - 1].indexOf('통산') >= 0) tdy.push('오늘 xG <b>' + (Math.round(I.xg * 100) / 100).toFixed(2) + '</b>' + (I.sh != null ? ' · 슈팅 ' + I.sh : ''));
-    if (sh.race) tdy.push(sh.race);
-    var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>' : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
+    if (sh.live) tdy.push(sh.live); else if (sh.race) tdy.push(sh.race);
+    var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
     var sc = scoreBug(sh, h);
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + 4;
     return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + '</div>', w: 900, h: hgt };
@@ -138,6 +143,7 @@
     + '.fjm-sg em{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjm-sg u{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}.fjm-sg u i{display:block;height:100%;background:#f2c14e}'
     + '.fjm-sg div.rt{background:#2a2108;border:1px solid #6b4d12}.fjm-sg div.rt b{color:#ffd166;font-size:22px}.fjm-sg div.rt span{color:#e9c46a}'
     + '.fjm-st{display:flex;gap:10px;align-items:center;font-size:13.5px;border-left:3px solid #f2c14e;padding:3px 0 3px 10px}.fjm-st b{font-size:11.5px;color:#f2c14e;font-weight:800;flex:none}'
+    + '.fjm-pk{font-size:12.5px;font-weight:800;padding:2px 9px;border-radius:5px;border:1px solid var(--line);color:var(--muted)}.fjm-pk.ok{border-color:#f2c14e;color:#ffd166;background:#2a1d00}'
     + '.fjm-ft{display:flex;align-items:center;gap:8px;margin-top:auto}.fjm-ft .chip{font-size:12px;font-weight:800;padding:2px 8px;border-radius:5px;background:#f2c14e;color:#1a1300}.fjm-ft button{margin-left:auto;font:inherit;font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:inherit;cursor:pointer}';
   function grp(p, sq) { var ps = String((sq && sq.pos) || p.pos || ''); if (/GK|골키퍼/i.test(ps) || (!ps && p.saves > 0)) return 'gk'; if (/^(D|WB)|수비|풀백|윙백/i.test(ps)) return 'df'; if (/^ST|FW|공격수|스트라이커/i.test(ps)) return 'fw'; return 'mf'; }
   // FMJH shows 4 fixed cells; ours: FM rating first, then cells that fit the position (with the small 'how' line and a bar where it is a rate)
@@ -151,8 +157,8 @@
     if (p.km > 0 && C.length < 5) c('뛴 거리', (+p.km).toFixed(1), 'km');
     return C.slice(0, 5);
   }
-  function story(p, us, them, mineM) { var b = []; if (p.goals) b.push(p.goals === 1 ? '1골' : p.goals + '골'); if (p.assists) b.push(p.assists + '도움'); if (p.saves >= 3) b.push('선방 ' + p.saves + '회'); if (p.tackles >= 3) b.push('태클 ' + p.tackles + '회'); if (p.interceptions >= 2) b.push('가로채기 ' + p.interceptions + '회'); if (p.keyPasses >= 2) b.push('키패스 ' + p.keyPasses + '회');
-if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return b.slice(0, 4).join(' · '); }
+  function story(p, us, them, mineM) { var b = []; if (p.goals) b.push(p.goals === 1 ? '1골' : p.goals + '골'); if (p.assists) b.push(p.assists + '도움'); if (p.saves >= 3) b.push('선방 ' + p.saves + '회'); if (p.tackles >= 3) b.push('태클 ' + p.tackles + '회'); if (p.interceptions >= 2) b.push('가로채기 ' + p.interceptions + '회'); if (p.keyPasses >= 2) b.push('키패스 ' + p.keyPasses + '회'); if (p.onTarget >= 2) b.push('유효 슈팅 ' + p.onTarget + (p.shots ? ' / ' + p.shots : '')); if (p.dribbles >= 3) b.push('드리블 ' + p.dribbles + '회'); if (p.xg >= 0.5 && !p.goals) b.push('xG ' + (+p.xg).toFixed(2));
+if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return b.slice(0, 5).join(' · '); }
   function mcss() { art(); if (document.getElementById('fjm-css')) return; var st = document.createElement('style'); st.id = 'fjm-css'; st.textContent = MCSS; document.head.appendChild(st); }
   function r1(v) { return v == null || isNaN(+v) ? null : (Math.round(+v * 10) / 10).toFixed(1); }
   function mom(d, r) {
@@ -189,7 +195,9 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     var ttl = '<div class="fjm-tt"><b>MOM 오늘의 선수</b>' + (yTop ? (same ? '<span class="ok">FM 선정 = 야고비 점수 1위</span>' : '<span>FM 선정 · 야고비 1위는 ' + esc(ln(T[0].m.name)) + '</span>') : '') + '</div>';
     var pos2 = sq && h.posName ? h.posName(sq.pos) || '' : '', mins = pm.min != null ? (pm.min >= 90 ? '풀타임 · ' : '') + pm.min + '분' : '';
     var them = +(mh ? r['as'] : r.hs) || 0, st = story(pm, us, them, mineM), cm = r.comp || r.competition || '';
-    var foot = '<div class="fjm-ft">' + (cm ? '<span class="chip">' + esc(cm) + ' · FT ' + esc(r.hs) + '-' + esc(r['as']) + '</span>' : '') + (mineM ? '<button data-pid="' + esc(cn(pm.name)) + '">기록 더 보기</button>' : '') + '</div>';
+    var pkk = (h.pick && h.pick(r)) || null, pkH = '';
+    if (pkk && pkk.name) { var hit = cn(pkk.name) === pk; pkH = '<span class="fjm-pk' + (hit ? ' ok' : '') + '">★ 내 예측 ' + esc(ln(pkk.name)) + (hit ? ' · 적중!' : ' · 아쉽게 빗나감') + (pkk.season ? ' · 시즌 ' + pkk.season[0] + ' / ' + pkk.season[1] + '경기' : '') + '</span>'; }
+    var foot = '<div class="fjm-ft">' + pkH + (cm ? '<span class="chip">' + esc(cm) + ' · FT ' + esc(r.hs) + '-' + esc(r['as']) + '</span>' : '') + (mineM ? '<button data-pid="' + esc(cn(pm.name)) + '">기록 더 보기</button>' : '') + '</div>';
     return '<div class="card gmd-c fjm">' + '<div class="fjm-ph"><div class="fjm-fc">' + face(pm, 'fjm-img', !mineM) + '</div></div>'
       + '<div class="fjm-mc">' + ttl + '<div class="fjm-nm">' + esc(cn(pm.name)) + '</div><div class="fjm-ln">' + esc([mineM ? pos2 : '상대 · ' + cn(mh ? r.away : r.home), mins].filter(Boolean).join(' · ')) + '</div><div class="fjm-sg" style="--n:' + cells.length + '">' + cells.join('') + '</div>' + (st ? '<div class="fjm-st"><b>경기 이야기</b><span>' + esc(st) + '</span></div>' : '') + (why.length ? '<div class="fjm-why">왜 이 선수? ' + why.join(' · ') + '</div>' : '') + foot + '</div>'
       + side + tr + '</div>';
