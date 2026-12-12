@@ -24014,7 +24014,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cago]'); if (!b) return; e.preventDefault();
     var a = String(b.getAttribute('data-cago')).split('|'), at = a[1] || ''; if (a[0] === 'training') state.trnNext = 'focus'; try { navGo(a[0]); } catch (er) { } if (!at) return;
     var n = 0; (function seek() {
-      var el = null; try { var TL = window.YG && window.YG.mods && window.YG.mods.tactic; if (a[0] === 'tactic' && TL && TL.fold) TL.fold(/^tab:/.test(at) ? 'rows' : 'ti'); } catch (er) { }   // tl-easy-v1: the lab's parts live in folders now (fold is a no-op once open)
+      var el = null; try { var TL = window.YG && window.YG.mods && window.YG.mods.tactic; if (a[0] === 'tactic' && TL && TL.fold) TL.fold(/^tab:/.test(at) ? at : 'ti'); } catch (er) { }   // tl-easy-v1: the lab's parts live in folders now (fold is a no-op once open)
       if (/^tab:/.test(at)) { var tb = document.querySelector('[data-tltab="' + at.slice(4) + '"]'); if (tb) { if (!tb.classList.contains('on')) tb.click(); el = document.querySelector('.tl-rows'); } }
       else if (/^ti:/.test(at)) el = document.querySelectorAll('.tl-ti .tl-tic')[+at.slice(3)] || null;
       if (!el) { if (n++ < 30) setTimeout(seek, 150); return; }

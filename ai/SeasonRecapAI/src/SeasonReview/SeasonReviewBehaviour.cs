@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -1171,6 +1171,17 @@ namespace SeasonReview
                 DateTime? day = GameText.TryParseGameDate(GameReader.KeepDay(bindings, _owner) ?? GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
                 if (!LiveHub.WantsRefresh(day))
                 {
+                    // my-tac-v1: the tactic in use (전술 › 내 전술), read only, once per game day or when the window asks.
+                    if (MyTactic.Wants(day, LiveHub.ClientActive))
+                    {
+                        MyTactic.Started(day);   // Fable 12-12: before Start, so a read that won't start doesn't hold the stats/past reads below
+                        if (_reader.Start(bindings, _owner, MyTactic.Build(), OnLiveTactic))
+                        {
+                            _bindings = bindings;
+                            _job = Job.LiveTactic;
+                            return true;
+                        }
+                    }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1416,6 +1427,19 @@ namespace SeasonReview
                 ScoutDeep.Fail("error");
                 Plugin.L.LogWarning("Yagobi scout deep read failed: " + e.Message);
             }
+        }
+
+        private void OnLiveTactic(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                MyTactic.Publish(raw);
+                LiveHub.PastChanged();   // the window fetches again
+                Plugin.L.LogInfo("Yagobi tactic: " + (MyTactic.Json.Length > 160 ? MyTactic.Json.Substring(0, 160) : MyTactic.Json));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi tactic read failed: " + e.Message); }
         }
 
         private void OnLiveStats(GameRecord raw)
