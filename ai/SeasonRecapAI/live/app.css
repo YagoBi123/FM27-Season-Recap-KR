@@ -12208,11 +12208,11 @@ p.note { display: block; }
    as its words (no 572px box with empty halves), equal cells, at least 112px; the live-score cell lit */
 .gt.gt-t3{width:max-content!important;min-width:0!important}
 .gt .gt-tri{flex:none;display:grid;grid-template-columns:repeat(3,minmax(112px,1fr));cursor:pointer}
-.gt .gt-tri>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 14px 6px;text-align:center;border-left:1px solid rgba(255,255,255,.09);position:relative;opacity:.8;box-sizing:border-box}
+.gt .gt-tri>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 14px 6px;text-align:center;border-left:1px solid rgba(255,255,255,.09);position:relative;opacity:.9;box-sizing:border-box}
 .gt .gt-tri>span:first-child{border-left:0}
 .gt .gt-tri small{font-size:13px;font-weight:600;color:var(--uin31, #b9b3c7);line-height:1.25}
 .gt .gt-tri b{font-size:18px;font-weight:800;color:#fff;white-space:nowrap;line-height:1.25}
-.gt .gt-tri u{text-decoration:none;font-size:12.5px;color:var(--uin26, #9a93ab);white-space:nowrap;line-height:1.25}
+.gt .gt-tri u{text-decoration:none;font-size:12.5px;color:var(--uin31, #b9b3c7);white-space:nowrap;line-height:1.25}
 .gt .gt-tri .on{opacity:1;background:linear-gradient(rgba(var(--uic3_17_1r, 242, 193, 78), .16),rgba(var(--uic3_17_1r, 242, 193, 78), .04));box-shadow:inset 0 -3px 0 var(--ga)}
 .gt .gt-tri .on b{color:var(--ga);font-size:20px}.gt .gt-tri .on small{color:#fff}.gt .gt-tri .on u{color:var(--uin33, #c9c3d6)}
 .gt .gt-tri .bad b{color:var(--uic1_15_1, #ff8a7a)}
@@ -12221,3 +12221,4 @@ p.note { display: block; }
 .gt.gt-ft .gt-mid{align-items:center;text-align:center;padding:2px 22px 6px 8px}.gt.gt-ft .gt-v em{color:var(--uic5_17_1, #7ee0a0)}.gt.gt-ft .gt-v em.bad{color:var(--uic1_15_1, #ff8a7a)}
 .gt.gt-ft .gt-pg>i.now{background:var(--uic5_17_1, #7ee0a0)}.gt.gt-ft.bad .gt-pg>i.now{background:var(--uin21, #6b6580)}
 .gt.gt-ft .gt-tab{background:linear-gradient(135deg,rgba(0,0,0,.1),rgba(0,0,0,.42)),var(--uic5_8_1, #1f6b3a)}.gt.gt-ft.bad .gt-tab{background:linear-gradient(135deg,rgba(0,0,0,.1),rgba(0,0,0,.42)),var(--uin14, #4a4458)}
+.gs-mid .gm-chips.c3{gap:4px}.gs-mid .gm-chips.c3 .gm-chip{gap:3px;padding:1px 4px}.gs-mid .gm-chips.c3 .gm-chip em{font-size:12px}.gs-mid .gm-chips.c3 .gm-chip b{font-size:14px;white-space:nowrap}

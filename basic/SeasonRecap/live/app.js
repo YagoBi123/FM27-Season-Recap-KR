@@ -20386,22 +20386,23 @@
      the runs before today's game, counted over every finished game at this club we know (the saved match log, this season's FM fixtures and
      FM's last 8), newest first. FM's last 8 alone capped 무패 at '9경기'. Read-only (no log write from a window over FM); worked out once a match. */
   function stkRuns(d) {
-    var club = d.club || '', day = String(d.gameDate || '').slice(0, 10), by = {}, add = function (dt, r, c, cur) { dt = String(dt || '').slice(0, 10); if (!dt || !/^[WDL]$/.test(String(r || '')) || (day && dt >= day) || isFriendlyComp(c)) return; if (!by[dt] || cur) by[dt] = { dt: dt, r: r, cur: !!(cur || (by[dt] && by[dt].cur)) }; };
+    var club = d.club || '', day = String(d.gameDate || '').slice(0, 10), J = String(d.clubJoined || '').slice(0, 10), by = {}, add = function (dt, r, c, cur) { dt = String(dt || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(dt) || (J && dt < J) || !/^[WDL]$/.test(String(r || '')) || (day && dt >= day) || isFriendlyComp(c)) return; if (!by[dt] || cur) by[dt] = { dt: dt, r: r, cur: !!(cur || (by[dt] && by[dt].cur)) }; };
     try { loadJson(matchLogKey(d), []).forEach(function (m) { if (m && m.club === club) add(m.date, m.res, m.comp, m.season === (d.season || '')); }); } catch (e) { }
     (d.fixtures || []).forEach(function (f) { if (f && f.d) add(f.d, f.r, f.c, 1); });
     (d.recent || []).forEach(function (g) { if (g) add(g.date, g.res, g.comp, 1); });
     var L = Object.keys(by).sort().reverse().map(function (k) { return by[k]; }); if (!L.length) return null;
-    var run = function (ok) { var n = 0; for (var k = 0; k < L.length && ok(L[k].r); k++) n++; return n; }, S = L.filter(function (x) { return x.cur; }).reverse(), best = function (ok) { var b = 0, n = 0; S.forEach(function (x) { n = ok(x.r) ? n + 1 : 0; if (n > b) b = n; }); return b; };
+    var gap = function (a, b) { var t = (Date.parse(a) - Date.parse(b)) / 864e5, ma = +a.slice(5, 7), mb = +b.slice(5, 7); return t > 45 && !(t < 125 && ma >= 7 && ma <= 9 && mb >= 4 && mb <= 6); },   /* a hole in the saved log (games 야고비 never saw) ends the run; the summer break does not */
+      run = function (ok) { var n = 0; for (var k = 0; k < L.length && ok(L[k].r); k++) { if (k && gap(L[k - 1].dt, L[k].dt)) break; n++; } return n; }, S = L.filter(function (x) { return x.cur; }).reverse(), best = function (ok) { var b = 0, n = 0; S.forEach(function (x) { n = ok(x.r) ? n + 1 : 0; if (n > b) b = n; }); return b; };
     var W = function (r) { return r === 'W'; }, U = function (r) { return r !== 'L'; }, NW = function (r) { return r !== 'W'; }, Lz = function (r) { return r === 'L'; };
     return { ws: run(W), ub: run(U), wl: run(NW), ls: run(Lz), bw: best(W), bu: best(U) };   /* bw · bu: this season's best runs before today */
   }
   // the three cells: what a win · a draw · a loss today does to the runs. null when nothing is on the line (as before: no run of note)
   function stkTri(R) {
-    var ws = R.ws, ub = R.ub, wl = R.wl, ls = R.ls; if (!(ws >= 1 || wl >= 2 || ub >= 2 || ls >= 1)) return null;
-    var rec = function (n, b, w) { return n > b && b >= 2 ? '시즌 최다 ' + w : n === b && b >= 3 ? '시즌 최다 타이' : ''; };
-    var win = ws >= 1 ? { v: (ws + 1) + '연승', s: rec(ws + 1, R.bw, '연승') || (ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '') } : wl >= 2 ? { v: '무승 탈출', s: (wl + 1) + '경기 만에 승리' } : ls >= 1 ? { v: '연패 끊기', s: '' } : { v: '승리', s: ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '' };
-    var drw = ub >= 1 ? { v: '무패 ' + (ub + 1) + '경기', s: rec(ub + 1, R.bu, '무패') || (ws >= 2 ? ws + '연승은 멈춤' : '') } : ls >= 1 ? { v: ls >= 2 ? ls + '연패 끊기' : '패배 끊기', s: wl >= 1 ? '무승 ' + (wl + 1) + '경기' : '' } : { v: '무승부', s: '' };
-    var los = ub >= 2 ? { v: '무패 끝', s: ub + '경기에서 멈춤', bad: 1 } : ls >= 1 ? { v: (ls + 1) + '연패', s: wl > ls ? '무승 ' + (wl + 1) + '경기' : '', bad: 1 } : wl >= 1 ? { v: '무승 ' + (wl + 1) + '경기', s: '', bad: 1 } : { v: '패배', s: ws >= 2 ? ws + '연승 멈춤' : '', bad: 1 };
+    var ws = R.ws, ub = R.ub, wl = R.wl, ls = R.ls; if (!(ws >= 2 || wl >= 3 || ub >= 3 || ls >= 2)) return null;   /* Fable 12-12: a single win or loss is no run worth a page */
+    var rec = function (n, b, w) { return n > b && b >= 3 ? '시즌 최다 ' + w : n === b && b >= 4 ? '시즌 최다 타이' : ''; };
+    var win = ls >= 2 && wl === ls ? { v: ls + '연패 끊기', s: '' } : ws >= 1 ? { v: (ws + 1) + '연승', s: rec(ws + 1, R.bw, '연승') || (ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '') } : wl >= 2 ? { v: '무승 탈출', s: (wl + 1) + '경기 만에 승리' } : ls >= 2 ? { v: ls + '연패 끊기', s: '' } : ls === 1 ? { v: '승리', s: '연패 막음' } : { v: '승리', s: ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '' };
+    var drw = ub >= 1 ? { v: '무패 ' + (ub + 1) + '경기', s: rec(ub + 1, R.bu, '무패') || (ws >= 2 ? ws + '연승은 멈춤' : '') } : { v: ls >= 2 ? ls + '연패 끊기' : '연패 면함', s: '' };
+    var los = ub >= 2 ? { v: '무패 끝', s: ub + '경기에서 멈춤', bad: 1 } : ls >= 1 ? { v: (ls + 1) + '연패', s: wl > ls ? '무승 ' + (wl + 1) + '경기' : '', bad: 1 } : wl >= 1 ? { v: '무승 ' + (wl + 1) + '경기', s: '', bad: 1 } : { v: ws >= 2 ? ws + '연승 끝' : '패배', s: '', bad: 1 };
     win.k = '이기면'; drw.k = '비기면'; los.k = '지면'; return [win, drw, los];
   }
   /* stake3-v1 E: at the final whistle the same window says once (15 s) whether the run went on or ended. Only when the page was built for this
@@ -20413,17 +20414,20 @@
     var per = String(m.period || ''); if (!(m.done || /^FullTime$/i.test(per))) return null;
     if (/pen|shoot/i.test(per) || (m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) { state.gf = { id: id, cur: null }; return null; }
     var mh = mnMineHome(d, m), sp = spoilSc(m); if (sp.wait) return null; var u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, T3 = stkTri(L.R);
+    try { if (!m.done && coEtAhead(m, mcMinute(m) || 0, u, t)) return null; } catch (e) { }   /* a cup tie level at 90' waits for extra time (not locked) */
     if (!T3) { state.gf = { id: id, cur: null }; return null; }
     var c = T3[u > t ? 0 : u === t ? 1 : 2], R = L.R, v = c.v, s = c.s;
     if (u > t) v = /연승|탈출|끊기/.test(v) ? v + '!' : '승리'; else if (u === t) v = /^무패/.test(v) ? v + ' 이어 감' : v; else v = c.v === '무패 끝' ? '무패 ' + R.ub + '경기에서 멈춤' : v;
     if (u < t && c.v === '무패 끝') s = R.ub >= R.bu && R.bu >= 3 ? '시즌 최다 무패였어요' : '다음 경기부터 다시';
+    if (u > t && v === '승리') { if (!s) { state.gf = { id: id, cur: null }; return null; } v = s; s = ''; }   /* the big line never repeats '승리' from the line above */
+    if (u < t && v === '패배') { state.gf = { id: id, cur: null }; return null; }
     var cur = { kind: 'ft', at: Date.now(), id: id, good: u >= t && !c.bad, k: '경기 끝 · ' + u + '–' + t + ' ' + (u > t ? '승리' : u === t ? '무승부' : '패배'), v: v, s: s };
     state.gf = { id: id, cur: cur }; return cur;
   }
   function gfHtml(c, skin) {
     if (!skin) return '<div class="gs gl gf' + (c.good ? '' : ' bad') + '"><span class="side"></span><span class="min">FT</span><span class="tx"><span class="l1">' + esc(c.v) + '</span><span class="l2">' + esc(c.k) + (c.s ? ' · ' + esc(c.s) : '') + '</span></span></div>';
     return '<div class="gs gs-live gt gbc gt-ft wide' + (c.good ? '' : ' bad') + '" style="width:max-content;min-width:' + Math.min(Math.min(580, gsMax()), 380) + 'px"><span class="gt-tab"><s>FULL TIME</s><i>' + (c.good ? '✅' : '⏱') + '</i><b>' + (c.good ? '달성' : '종료') + '</b></span>'
-      + '<span class="gt-mid"><span class="gt-bx"><span class="gt-k">' + esc(c.k) + '</span><span class="gt-v' + (c.v.length > 15 ? ' sm' : '') + '"><em' + (c.good ? '' : ' class="bad"') + '>' + esc(c.v) + '</em></span>' + (c.s ? '<span class="gt-s">' + esc(c.s) + '</span>' : '') + '</span></span><span class="gt-pg"><i class="now"></i></span></div>';
+      + '<span class="gt-mid"><span class="gt-bx"><span class="gt-k">' + esc(c.k) + (c.s && gsSlim() ? '<span class="gt-ks"> · ' + esc(c.s) + '</span>' : '') + '</span><span class="gt-v' + (c.v.length > 15 ? ' sm' : '') + '"><em' + (c.good ? '' : ' class="bad"') + '>' + esc(c.v) + '</em></span>' + (c.s ? '<span class="gt-s">' + esc(c.s) + '</span>' : '') + '</span></span><span class="gt-pg"><i class="now"></i></span></div>';
   }
   function gxHtml(c) {
     var l2 = [c.who ? '<b>' + esc(lastName(c.who) || c.who) + '</b>' + (c.y2 ? ' 경고 누적' : '') : '', c.rest ? '남은 ' + c.rest + '분' + (c.ours ? ' 동안 ' + c.n + '명으로' : '') : ''].filter(Boolean).join(' · ');
@@ -20562,7 +20566,7 @@
       if (yl.length) P.push({ t: 'card', ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
     /* stake3-v1 (jacob 12-12 13:14 KST picked 'A 세 갈래 + E 끝 순간'): the page is three fixed cells 이기면 · 비기면 · 지면, the cell of the live
        score lit; streaks are counted from the whole run at this club (stkRuns), not FM's last 8 games, so 무패 10경기 no longer reads as 9 */
-    try { var R = C.stk || (C.stk = stkRuns(d)), T3 = R && stkTri(R);
+    try { var R = C.stk != null ? C.stk : (C.stk = stkRuns(d) || 0), T3 = R && stkTri(R);
       if (T3) { var lit = u > t ? 0 : u === t ? 1 : 2; T3.forEach(function (x, j) { x.on = j === lit; }); state.stkLast = { id: id, R: R };
         P.push({ t: 'stake', ck: '오늘 걸린 기록', tri: T3, chips: T3.map(function (x) { return { k: x.k, v: x.v, on: x.on }; }), cls: u > t ? '' : u < t ? ' bad' : ' even', l1: '오늘 걸린 기록', l2: '' }); } } catch (e) { }
     try { var h45 = null; C.hist.forEach(function (h) { if (h.min <= 45) h45 = h; });
@@ -20588,7 +20592,7 @@
     var spark = function (a) { if (!a || a.length < 3) return ''; var n = a.length, lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), sp = Math.max(0.15, hi - lo), mdl = (lo + hi) / 2, pts = a.map(function (v, k) { return (k / (n - 1) * 44).toFixed(1) + ',' + (7 - ((+v || 0) - mdl) / sp * 12).toFixed(1); }).join(' '); return '<svg width="44" height="14" viewBox="0 0 44 14" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>'; };
     if (p.nk) { var N = p.nk, nlen = String(N.l1 || '').replace(/<[^>]+>/g, '').length; return open(' gs-note') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + N.tag + (N.t ? ' · <b>' + N.t + '</b>' : '') + '</span><span class="gm-tm r"></span></span><span class="gm-note' + (nlen > 17 ? ' lg' : '') + '"><b>' + N.l1 + '</b>' + (N.l2 && nlen <= 17 ? '<i>' + N.l2 + '</i>' : '') + '</span>' + close; }   /* note-board-v1 */
     if (p.bar) { var B = p.bar; return open(' gs-bar') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + B.k + spark(B.sp) + '</span>' + tmR + '</span><span class="gm-bar"><b>' + B.a + '</b>' + gb(B.seg, B.mid) + '<b>' + B.b + '</b></span>' + close; }
-    if (p.chips) { return open(' gs-chips') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + (p.ck || '경기 뒤 순위') + '</span><span class="gm-tm r"></span></span><span class="gm-chips">' + p.chips.map(function (x) { return '<span class="gm-chip' + (x.on ? ' on' : '') + '"><em>' + x.k + '</em><b>' + x.v + '</b></span>'; }).join('') + '</span>' + close; }
+    if (p.chips) { return open(' gs-chips') + '<span class="gm-top">' + tmL + '<span class="gm-k">' + (p.ck || '경기 뒤 순위') + '</span><span class="gm-tm r"></span></span><span class="gm-chips' + (p.chips.length >= 3 ? ' c3' : '') + '">' + p.chips.map(function (x) { return '<span class="gm-chip' + (x.on ? ' on' : '') + '"><em>' + x.k + '</em><b>' + x.v + '</b></span>'; }).join('') + '</span>' + close; }
     if (p.mid) { var M = p.mid, xb = (+M.a || 0) + (+M.b || 0) > 0 ? gb([M.a, 0, M.b], '', 1) : ''; return open('') + '<span class="gm-top">' + tmL + duo(M, 1) + tmR + '</span>' + xb + (M.cells.length ? '<span class="gm-cells' + (xb ? ' nb' : '') + '">' + M.cells.map(function (x) { return duo(x, 0); }).join('') + '</span>' : '') + close; }
     return '<div class="gs gs-live gs-ctr' + p.cls + '"><span class="side"></span><span class="tx"><span class="l1">' + p.l1 + '</span>' + (p.l2 ? '<span class="l2">' + p.l2 + '</span>' : '') + '</span>' + pg + '</div>';
   }
@@ -20646,7 +20650,7 @@
       var la = /small/.test(B.a) ? plain(B.a).replace(/^\S+\s*/, '') : plain(B.a), lbb = /small/.test(B.b) ? plain(B.b).replace(/^\S+\s*/, '') : plain(B.b); side = duoRow(la, /small/.test(B.a) ? '슈팅' : '기대 득점', lbb) + split(B.seg); }
     else if (p.t === 'rank' && p.chips && p.chips.length) { var on = p.chips.filter(function (x) { return x.on; })[0] || p.chips[0], ot = p.chips.filter(function (x) { return x !== on; }); ic = '🏆'; lb = '순위'; k = on.k; v = '<em>' + on.v.replace(/^(\d+위)/, '$1</em>') + (/^\d+위/.test(on.v) ? '' : '</em>'); sub = ot.map(function (x) { return x.k + ' ' + plain(x.v); }).join(' · ');
       if (p.rows && p.rows.length >= 2) side = '<span class="gt-tb">' + p.rows.map(function (r) { return '<span class="' + (r.me ? 'me' : '') + '"><b>' + r.pos + '</b>' + cr(r.logo) + '<u>' + esc(r.team) + '</u><i>' + r.pts + '</i></span>'; }).join('') + '</span>'; }
-    else if (p.t === 'stake' && p.tri) { ic = '🔥'; lb = '오늘'; tri = '<span class="gt-tri">' + p.tri.map(function (x) { return '<span class="' + (x.on ? 'on' : '') + (x.bad ? ' bad' : '') + '"><small>' + x.k + '</small><b>' + x.v + '</b>' + (x.s ? '<u>' + x.s + '</u>' : '') + '</span>'; }).join('') + '</span>'; }
+    else if (p.t === 'stake' && p.tri) { ic = '🔥'; lb = '오늘'; tri = '<span class="gt-tri" data-gpin="1">' + p.tri.map(function (x) { return '<span class="' + (x.on ? 'on' : '') + (x.bad ? ' bad' : '') + '"><small>' + x.k + '</small><b>' + x.v + '</b>' + (x.s ? '<u>' + x.s + '</u>' : '') + '</span>'; }).join('') + '</span>'; }
     else if (p.t === 'stake' && p.chips && p.chips.length) { var s0 = p.chips.filter(function (x) { return x.on; })[0] || p.chips[0], so = p.chips.filter(function (x) { return x !== s0; }); ic = '🔥'; lb = '오늘'; k = s0.k; v = '<em>' + s0.v + '</em>'; sub = so.map(function (x) { return x.k + ' ' + x.v; }).join(' · ');
       if (p.form && p.form.length) side = '<span class="gt-fk">최근 ' + (p.form.length + 1) + '경기</span><span class="gt-fm">' + p.form.map(function (r) { return '<i class="' + (r === 'W' ? 'w' : r === 'D' ? 'd' : 'l') + '">' + (r === 'W' ? '승' : r === 'D' ? '무' : '패') + '</i>'; }).join('') + '<i class="q">?</i></span>'; }
     else if (p.t === 'card' && p.chips && p.chips.length) { ic = '🟨'; lb = '경고'; k = '한 장 더면 퇴장'; v = p.chips.map(function (x) { return x.v; }).join(' · '); side = '<span class="gt-yc">' + p.chips.map(function () { return '<i></i>'; }).join('') + '</span>'; }
@@ -20669,7 +20673,7 @@
     if (tri) side = '';
     return '<div class="gs gs-live gt gbc' + (tri ? ' gt-t3' : '') + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:max-content;max-width:' + Math.min(W + 24, Math.floor(900 / gsZoom())) + 'px;min-width:' + Math.min(W, 380) + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><s>' + (GT_EN[lb] || 'INFO') + '</s><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
-      + (tri ? tri.replace('<span class="gt-tri">', '<span class="gt-tri" data-gpin="1">') : '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k || (sub && gsSlim()) ? '<span class="gt-k">' + k + (sub && gsSlim() ? '<span class="gt-ks">' + (k ? ' · ' : '') + sub + '</span>' : '') + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>')
+      + (tri ? tri : '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k || (sub && gsSlim()) ? '<span class="gt-k">' + k + (sub && gsSlim() ? '<span class="gt-ks">' + (k ? ' · ' : '') + sub + '</span>' : '') + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>')
       + (side ? '<span class="gt-side">' + side + '</span>' : '')
       + (P.length > 1 ? '<span class="gt-nv"><i data-gnav="-1">‹</i><em>' + (i + 1) + '/' + P.length + '</em><i data-gnav="1">›</i></span>' : '')
       + (P.length > 1 ? '<span class="gt-pg">' + P.map(function (q, j) { return '<i class="' + (j < i ? 'on' : j === i ? 'now' : '') + '">' + (j === i && !pin && c.pa ? '<i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i>' : '') + '</i>'; }).join('') + '</span>' : '') + '</div>';   /* bcast-v1: the pages as segments, the running one carries the clock */

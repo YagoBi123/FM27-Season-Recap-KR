@@ -13,6 +13,7 @@ const U = 'http://127.0.0.1:' + PORT;
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, screen: { width: 1920, height: 1080 }, deviceScaleFactor: SHOT ? 2 : 1 }); const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
+  await pg.route('**/api/live*', async route => { const r = await route.fetch(); const j = await r.json(); j.recent = [1, 2, 3, 4, 5].map(i => ({ date: new Date(Date.parse('2027-10-20') - i * 7 * 864e5).toISOString().slice(0, 10), res: 'W', comp: '프리미어 리그', opp: 'X' + i, league: true })); route.fulfill({ response: r, json: j }); });   // FM's last games = a 5-win run
   await pg.goto(U + '/?overlay=1&note=1');
   await pg.waitForFunction(() => window.YG && YG.ov3 && YG.state && YG.state.data && YG.state.data.liveMatch && YG.state.data.liveMatch.match, null, { timeout: 30000 });
   await sleep(4000);
@@ -29,11 +30,20 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('R1', R.r1.ub === 12 && R.r1.ws === 4 && R.r1.bu === 12, '무패 12경기 = 시즌 전체로 셈 (FM 8경기 상한 없음): ' + JSON.stringify(R.r1));
   ok('R2', R.t1 && R.t1.map(x => x.v).join('|') === '5연승|무패 13경기|무패 끝' && R.t1[2].s === '12경기에서 멈춤' && R.t1[1].s === '시즌 최다 무패', '세 칸: ' + JSON.stringify(R.t1));
   ok('R3', R.t2 && R.t2[0].v === '무승 탈출' && R.t2[0].s === '4경기 만에 승리' && R.t2[1].v === '2연패 끊기' && R.t2[2].v === '3연패' && R.t2[2].bad, '연패 중 세 칸: ' + JSON.stringify(R.t2));
-  ok('R4', R.t3 && R.t3[1].v === '무패 2경기' && R.t5 && R.t5[2].v === '무패 끝', '무승부 뒤: ' + JSON.stringify([R.t3, R.t5]));
-  ok('R5', R.t4 && R.t4[0].v === '2연승' && R.t4[1].v === '무패 2경기', '1승 뒤: ' + JSON.stringify(R.t4));
-  // ② the live page has three cells, one lit
-  const L = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'stake')[0]; return p ? { tri: p.tri, on: p.tri.filter(x => x.on).length, kinds: C.pages.map(x => x.t).join(',') } : { none: (C && C.pages || []).map(x => x.t).join(',') }; });
-  ok('L1', L.tri ? L.on === 1 && L.tri.length === 3 : true, '라이브 쪽 세 칸 · 불 하나 (mock 기록에 연속 기록이 없으면 쪽 없음): ' + JSON.stringify(L));
+  ok('R4', R.t3 == null && R.t4 == null && R.t5 == null, '짧은 기록(1승·1패·무패 2)은 쪽 안 만듦');
+  const R6 = await pg.evaluate(() => { const O = YG.ov3, mk = (dt, r) => ({ date: dt, res: r, comp: '리그 1' });
+    localStorage.setItem('yagobi.matchlog.stk-gap', JSON.stringify([mk('2026-09-01', 'W'), mk('2026-09-08', 'W'), mk('2026-09-15', 'W')].map(x => Object.assign(x, { club: 'B', season: '2026/27' }))));
+    const gapR = O.stkRuns({ club: 'B', season: '2027/28', career: 'stk-gap', gameDate: '2027-10-20', recent: [mk('2027-10-10', 'W')] });
+    localStorage.setItem('yagobi.matchlog.stk-sum', JSON.stringify([mk('2027-05-01', 'W'), mk('2027-05-08', 'W')].map(x => Object.assign(x, { club: 'B', season: '2026/27' }))));
+    const sumR = O.stkRuns({ club: 'B', season: '2027/28', career: 'stk-sum', gameDate: '2027-08-20', recent: [mk('2027-08-10', 'W')] });
+    const joinR = O.stkRuns({ club: 'B', season: '2027/28', career: 'stk-j', clubJoined: '2027-10-01', gameDate: '2027-10-20', recent: [mk('2027-10-10', 'W'), mk('2027-10-03', 'W'), mk('2027-09-25', 'W'), mk('2027-09-18', 'W')] });
+    return { gapR, sumR, joinR }; });
+  ok('R6', R6.gapR.ws === 1 && R6.sumR.ws === 3 && R6.joinR.ws === 2, '기록 구멍에서 끊고 여름 휴식은 이어 셈, 부임 전 경기 뺌: ' + JSON.stringify(R6));
+  // ② the live page has three cells, one lit (FM's recent list swapped for a 5-win run)
+  const L = await pg.evaluate(async () => { const st = YG.state, gd = String(st.data.gameDate || '2027-10-20').slice(0, 10), base = Date.parse(gd);
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 250)); const C = st.gslC, p = (C && C.pages || []).filter(x => x.t === 'stake')[0]; if (p) return { tri: p.tri, on: p.tri.filter(x => x.on).length, last: !!(st.stkLast && st.stkLast.id === C.id) }; }
+    return { none: (st.gslC && st.gslC.pages || []).map(x => x.t).join(',') }; });
+  ok('L1', L.tri && L.on === 1 && L.tri.length === 3 && L.tri[0].v === '6연승' && L.last, '라이브 쪽 세 칸 · 불 하나 · 끝 순간 준비: ' + JSON.stringify(L));
   // ③ fit: normal + slim, 1920 and 1280 widths; widest cell vs narrowest equal, nothing cut, no empty half
   const draw = async (slim, tri) => pg.evaluate(([slim, tri]) => { const r = document.getElementById('ovRoot') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ovRoot' })); document.documentElement.classList.add('gswin'); r.className = 'gsroot gt-on' + (slim ? ' gt-slim' : '');
     r.innerHTML = YG.ov3.gsSkinHtml({ pages: [{ t: 'stake', tri, chips: tri, cls: ' even' }, { t: 'x', l1: 'x' }], i: 0, tm: { cu: 'rgb(122,31,43)' }, pa: 0 }); const g = r.querySelector('.gt'), gr = g.getBoundingClientRect();
@@ -69,6 +79,12 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('E3', E2.d && E2.d.v === '무패 4경기 이어 감' && /시즌 최다/.test(E2.d.s || ''), '비김: ' + JSON.stringify(E2.d));
   ok('E4', E2.l && E2.l.v === '무패 3경기에서 멈춤' && !E2.l.good, '짐: ' + JSON.stringify(E2.l));
   ok('E5', E2.pen == null, '승부차기 경기는 끝 순간 없음');
+  const E6 = await pg.evaluate(() => { const O = YG.ov3, st = YG.state, base = YG.state.data.liveMatch.match, id0 = st.gslC && st.gslC.id, R = { ws: 2, ub: 3, wl: 1, ls: 0, bw: 2, bu: 3 };
+    const m = Object.assign({}, base, { comp: 'FA컵', stage: '3라운드', hs: 1, as: 1, period: 'FullTime', done: false, hInc: [], aInc: [] }); st.gf = null; st.stkLast = { id: id0, R };
+    const a = O.gfTrack(Object.assign({}, st.data, { liveMatch: { match: m } })); const b2 = O.gfTrack(Object.assign({}, st.data, { liveMatch: { match: Object.assign({}, m, { done: true }) } }));
+    st.gf = null; st.stkLast = { id: id0, R: { ws: 0, ub: 0, wl: 3, ls: 3, bw: 2, bu: 3 } }; const lw = O.gfTrack(Object.assign({}, st.data, { liveMatch: { match: Object.assign({}, base, { hs: base.mineHome === false ? 0 : 1, as: base.mineHome === false ? 1 : 0, period: 'FullTime', done: true, hInc: [], aInc: [] }) } }));
+    return { a, b: b2 && b2.v, lw: lw && lw.v }; });
+  ok('E6', E6.a == null && E6.b === '무패 4경기 이어 감' && E6.lw === '3연패 끊기!', '컵 90분 동점은 연장 기다림, 끝나면 표시 · 연패 끊은 승리: ' + JSON.stringify(E6));
   if (SHOT) { await pg.evaluate(() => { const O = YG.ov3, r = document.getElementById('ovRoot'); r.className = 'gsroot gt-on'; r.innerHTML = O.gfHtml({ good: true, k: '경기 끝 · 1–1 무승부', v: '무패 9경기 이어 감', s: '시즌 최다 무패' }, true); }); await (await pg.$('.gt')).screenshot({ path: path.join(SHOT, '4-끝-이어감.png') });
     await pg.evaluate(() => { const O = YG.ov3, r = document.getElementById('ovRoot'); r.innerHTML = O.gfHtml({ good: false, k: '경기 끝 · 0–1 패배', v: '무패 8경기에서 멈춤', s: '다음 경기부터 다시' }, true); }); await (await pg.$('.gt')).screenshot({ path: path.join(SHOT, '5-끝-멈춤.png') }); }
   ok('Z', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
