@@ -2468,7 +2468,8 @@
     if ((C.dqN || 0) >= DQ_MAX) return false; var mo = /^(goal|conc|ft|kick|half)/.test(j.dsit || ''); return mo || Date.now() - (C.dqAt || 0) > 150000; }
   function dqEmit(j) { var now = Date.now(); if (!j.who || (j.who.mutedTill && j.who.mutedTill > now)) return;
     var t = yTier(j.don), q = t >= 4 ? 3 : t >= 3 ? 2 : 1, txt = fill(j.tpl, j.x), msg = { who: j.who, dq: q, html: txt, yt: t, am: Math.max(1000, Math.round(j.don * ECON_K * DQ_K / 1000) * 1000) };   /* dq-num-v1 (jacob 12-12 "채팅에 숫자나오게"): the coins this fan sent, already counted inside the match bonus */
-    msg.am = C.settled ? 0 : Math.max(1000, Math.min(msg.am, dqRoom()));   /* Fable: no number once the bonus is paid · the chat's coins stay within half a match's pay */
+    msg.am = C.settled ? 0 : Math.min(msg.am, dqRoom(), dqOne()); if (msg.am < 1000) msg.am = 0; else msg.am = Math.round(msg.am / 1000) * 1000;   /* Fable r2 D1/D2: after settlement or once half the pay is shown → no number, no big/legend block, plain thanks; one gift ≤ a third of that half */
+    if (!msg.am) { if (q === 3) q = 2; if (t > 3) t = 3; msg.dq = q; msg.yt = t; }   /* Fable: no number once the bonus is paid · the chat's coins stay within half a match's pay */
     C.dqSum = (C.dqSum || 0) + msg.am; C.dqC = (C.dqC || 0) + 1;
     if (j.chain && C.dqRel && now - C.dqRel.t0 < 16000) { dqRelAdd(j, msg, t, txt, now); return; }   /* dqb2-v1: the 따라 쏘기 after a big one is one growing line under it */
     if (!j.chain && !j.ev) C.dqRel = q === 3 && (C.dqBig || 0) < DQ_BIG ? { t0: now, id: 0, ns: [], s: 0, n: 0 } : C.dqRel && now - C.dqRel.t0 < 16000 ? C.dqRel : null;   /* only a new big block starts a fresh 묶음; small gifts in between don't cut it (16 s window) */
@@ -2486,7 +2487,7 @@
   }
   function dqRelAdd(j, msg, t, txt, now) { var R = C.dqRel, fd = fanOf(j.who); if (!R.id) C.dqN = (C.dqN || 0) + 1; R.n++; R.s += msg.am; if (R.ns.indexOf(j.who.nick) < 0) R.ns.push(j.who.nick);
     if (fd) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; fcSave(true); } C.dons.unshift({ who: j.who.nick, amt: j.don, html: txt, m: C.snap ? C.snap.min : 0, q: 1, am: msg.am, yt: t }); if (C.dons.length > 40) C.dons.pop(); try { achAdd('gift', 1); } catch (e) { }
-    var h = '<i class="dqr-n">×' + R.n + '</i>따라 쏘기 <b>' + R.ns.slice(0, 2).map(esc).join(' · ') + '</b>' + (R.ns.length > 2 ? ' 외 ' + (R.ns.length - 2) : '') + ' · 🪙 +' + wonN(R.s), m = R.id ? C.msgs.filter(function (x) { return x.id === R.id; })[0] : null;
+    var h = '<i class="dqr-n">×' + R.n + '</i>따라 쏘기 <b>' + R.ns.slice(0, 2).map(esc).join(' · ') + '</b>' + (R.ns.length > 2 ? ' 외 ' + (R.ns.length - 2) : '') + (R.s ? ' · 🪙 +' + wonN(R.s) : ''), m = R.id ? C.msgs.filter(function (x) { return x.id === R.id; })[0] : null;
     if (m) { m.html = h; R.v = (R.v || 0) + 1; } else { m = { sys: 'dqrel', html: h, t: C.snap ? C.snap.min : 0, at: now }; m.id = C.mid = (C.mid || 0) + 1; R.id = m.id; R.v = 1; C.msgs.push(m); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120); C.total++; }
     try { yReact(j); } catch (e) { } feed(); }
   function dqRelPaint(rows) { var R = C.dqRel; if (!R || !R.id) return; var el = rows.querySelector('[data-mid="' + R.id + '"]'), m = el && C.msgs.filter(function (x) { return x.id === R.id; })[0]; if (m && el.__v !== R.v) { var w = document.createElement('div'); w.innerHTML = rowHtml(m); var ne = w.firstElementChild; if (ne) { ne.__v = R.v; el.parentNode.replaceChild(ne, el); } } }   /* dqb2-v1: the relay line grows in place */
@@ -2494,6 +2495,7 @@
   var DQ_PGADD = ['나도 {p} 골에 🪙 {a} 보탭니다', '{p} 공약 합류 🪙 {a}', '{p} 넣으면 나도 🪙 {a} 쏜다', '공약 같이 겁니다 🪙 {a}', '{p} 골이면 나도 🪙 {a}', '나도 껴요 🪙 {a} ㅋㅋ'];
   var DQ_PGHIT = ['{p} 공약 터졌다!! 다들 감사합니다!!', '공약 달성!! {p} 최고!!', '{p} 골에 공약 다 같이 터졌어요!!'];
   var DQ_PGCH = ['⚽ {p}! {p}! {p}!', '{p} 공약 성공 ㅋㅋㅋ', '오늘의 주인공 {p}', '공약 걸길 잘했다'];
+  function dqOne() { return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 3 / 1000) * 1000 : 1e12; }
   function dqRoom() { var G = C.dqPg && !C.dqPg.done ? C.dqPg.sum : 0; return C.econ && C.econ.T ? Math.round(C.econ.T * ECON_K * 0.5 / 1000) * 1000 - (C.dqSum || 0) - G : 1e12; }
   function dqTop() { var M = {}, best = null; (C.dons || []).forEach(function (x) { if (!x.q) return; M[x.who] = (M[x.who] || 0) + (x.am || 0); if (!best || M[x.who] > M[best]) best = x.who; }); return best ? { n: best, am: M[best] } : null; }
   function dqBoardHtml(ov) { if (!C || !QUIET || !cfg().don) return ''; var L = (C.dons || []).filter(function (x) { return x.q; }), G = C.dqPg, h = '', PX1 = ov ? ' px pxone' : '';
