@@ -33,10 +33,11 @@ namespace Yagobi
         }
 
         private static int _wakes, _wakeOk;
-        /// <summary>stall-wake-v1: one sent WM_NULL (150 ms, never waits on a hung window) to the window whose beat is late.</summary>
+        /// <summary>stall-wake-v1: one sent WM_NULL to the window whose beat is late; waits 150 ms at most.
+        /// v1b (Fable): no SMTO_ABORTIFHUNG — after ~5 s Windows marks the window hung and that flag would then skip the send, exactly when it is needed.</summary>
         internal static void Wake(IntPtr form)
         {
-            try { IntPtr r; Interlocked.Increment(ref _wakes); if (SendMessageTimeout(form, 0, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 150, out r) != IntPtr.Zero) Interlocked.Increment(ref _wakeOk); }
+            try { IntPtr r; Interlocked.Increment(ref _wakes); if (SendMessageTimeout(form, 0, IntPtr.Zero, IntPtr.Zero, 0x0000 /* SMTO_NORMAL */, 150, out r) != IntPtr.Zero) Interlocked.Increment(ref _wakeOk); }
             catch (Exception) { }
         }
 

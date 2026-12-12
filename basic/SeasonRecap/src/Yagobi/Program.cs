@@ -78,6 +78,8 @@ namespace Yagobi
                     {
                         // stall-wake-v1: this thread overslept too → the whole program (or PC) stood still, not the window alone
                         double over = (DateTime.UtcNow.Ticks - slept0) / 1e7; if (over > 2.5) YLog.Write("[멈춤 아님] 야고비 전체(또는 PC)가 " + over.ToString("0.0", CultureInfo.InvariantCulture) + "초 서 있었음 (창만 멈춘 게 아님)");
+                        // stall-wake-v1b (Fable): after such a pause the old beat time is stale; without this the same pass logged a false stall (and past 60 s could run the escape)
+                        if (over > 2.5) { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); continue; }
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
