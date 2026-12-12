@@ -1089,3 +1089,8 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-ov .st-ex{display:block;font-style:normal;font-size:11px;line-height:1.35;margin-top:2px;color:var(--accent,#d9a33a);opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
 html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
 .st-card #st-tactic .ns-row.st-tog .st-ex,.st-card .st-chips .st-ex{display:none}
+
+/* set-short-v1 + set-fj-rows */
+.st-ov .st-fjhide{display:none!important}
+@media (max-width:1100px){.st-ov.st-tabs #st-pops .st-chips{grid-template-columns:minmax(0,1fr)}}
+.st-ov.st-tabs .st-card .ns-fonts{grid-template-columns:repeat(3,minmax(0,1fr))}.st-ov.st-tabs .st-card .ns-fonts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* set-short-v1: font names were cut 5 to a row in the narrow card */
