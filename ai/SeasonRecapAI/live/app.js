@@ -8259,7 +8259,8 @@
     // snap-table-v1 (FM코리아 12-12 '지난 시즌 최종 순위표 비어 있음'): the game often hands over the league table a moment after the season
     //   ends, so a snapshot taken then kept an empty table for good. The last table read this season fills it, and a later
     //   tick of the same season patches a snapshot that still has none.
-    var rows = (d.table || []).length >= 4 ? d.table : (d._tableShow || []).length >= 4 ? d._tableShow : null;
+    var full = function (t) { if (!t || t.length < 4) return false; var me = t.filter(function (x) { return x && x.mine; })[0]; return !me || (me.played || 0) >= ((d.status && d.status.played) || 0); };   // never next season's zeroed table
+    var rows = full(d.table) ? d.table : full(d._tableShow) ? d._tableShow : null;
     var had = all.filter(function (x) { return x.id === id; })[0];
     if (had) {
       if (rows && had.d && !((had.d.table || []).length >= 4)) { had.d.table = rows; try { localStorage.setItem(rvSnapKey(d), JSON.stringify(all)); } catch (e) { } }

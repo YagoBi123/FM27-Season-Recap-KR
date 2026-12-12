@@ -137,24 +137,27 @@ namespace SeasonReview
             var t = " " + (name ?? "").ToLowerInvariant() + " ";
             bool Has(params string[] words) => words.Any(w => t.Contains(w));
             if (Has("club world", "클럽 월드컵", "intercontinental", "인터컨티넨탈")) return "world";
-            if (Has("super", "슈퍼", "shield", "실드", "trophée des champions", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
-            bool uefa = !Has("afc", "caf", "concacaf", "아시아", "아프리카", "북중미", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나");
+            bool superLeague = Has("super league", "superliga", "super lig", "슈퍼리그", "슈퍼 리그", "슈퍼리가", "쉬페르 리그");
+            if (!superLeague && Has("super", "슈퍼", "shield", "실드", "trophée des champions", "트로페 데 샹피옹", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
+            bool uefa = !Has("afc", "caf", "concacaf", "ofc", "아시아", "아프리카", "북중미", "오세아니아", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나");
             if (uefa && Has("champions league", "챔피언스리그", "챔피언스 리그")) return "ucl";
-            if (Has("europa", "유로파")) return "uel";
             if (Has("conference league", "컨퍼런스")) return "uecl";
+            if (Has("europa", "유로파")) return "uel";
             if (Has("champions ", "챔피언스", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나", "concacaf", "afc ", "caf ", " acl",
                     "continental", "대륙", "asian", "african", "아시아", "아프리카", "북중미", "oceania", "오세아니아")) return "cont";
             if (Has("efl trophy", "efl 트로피", "fa trophy", "fa 트로피", "vertu", "papa john", "fa vase", "county cup", "트로피 ")) return "cup3";
             if (Has("league cup", "리그컵", "리그 컵", "efl cup", "efl컵", "carabao", "카라바오", "coupe de la ligue", "쿠프 드 라 리그", "copa de la liga", "taça da liga")) return "lcup";
-            bool cupWord = Has("cup", "컵", "copa", "coppa", "pokal", "포칼", "coupe", "쿠프", "taça", "타사", "beker", "trophy", "트로피", "kupa", "puchar");
+            bool cupWord = Has("cup", "컵", "copa", "coppa", "코파", "코퍼", "pokal", "포칼", "coupe", "쿠프", "taça", "타사", "beker", "trophy", "트로피", "kupa", "puchar");
             bool sameAsDivision = !string.IsNullOrWhiteSpace(division) && string.Equals(name?.Trim(), division.Trim(), StringComparison.OrdinalIgnoreCase);
             if (!cupWord && (sameAsDivision || Has("league", "liga", "ligue", " lig", "리그", "division", "serie", "세리에", "eredivisie", "에레디비시",
                     "bundesliga", "분데스리가", "championship", "챔피언십", "premiership", "디비전", "primeira", "프리메이라", "superliga", "ekstraklasa", "allsvenskan", "eliteserien")))
             {
+                if (Has("k리그1", "k 리그1", "k리그 1", "k league 1", "k-league 1", "k league1")) return "league1";
+                if (Has("k리그2", "k 리그2", "k리그 2", "k league 2", "k-league 2", "k league2")) return "league2";
                 if (Has("league one", "league two", "리그 원", "리그원", "리그 투", "리그투", "national league", "내셔널리그", "내셔널 리그", "3. liga", "3.리가", "3. 리가",
                         "serie c", "세리에 c", "national", "regionalliga", "primera federación", "segunda federación", "3부", "4부", "5부", "championnat national",
                         "league 1", "league 2", "리그1", "리그2", "k3", "k4")
-                    && !Has("k리그1", "k 리그1", "k리그 1")) return "league3";
+                    ) return "league3";
                 if (Has("championship", "챔피언십", "segunda", "세군다", "serie b", "세리에 b", "ligue 2", "리그 되", "리그되", "2. bundesliga", "2. 분데스리가",
                         "eerste divisie", "에이르스터", "2부", "k리그2", "k 리그2", "k리그 2", "liga 2", "1. lig", "laliga2", "laliga 2", "hypermotion", "ligapro")) return "league2";
                 return "league1";
