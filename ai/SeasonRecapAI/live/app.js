@@ -22665,7 +22665,7 @@
     if (!week.some(function (x) { return x && x.session && !/^\d+$/.test(String(x.session)); })) week = [];
     var wk = '';
     if (week.length) wk = week.map(function (x) { return '<div class="trn-d' + (x.today ? ' now' : '') + (x.past ? ' past' : '') + (x.opponent ? ' match' : '') + '"><b>' + esc(x.day || '') + '</b><span>' + esc(x.session || (x.opponent ? '경기' : '–')) + '</span>' + (x.opponent ? '<small>vs ' + esc(x.opponent) + '</small>' : '') + '</div>'; }).join('');
-    else if (d.gameDate) { var t0 = Date.parse(d.gameDate); for (var i = 0; i < 7; i++) { var dt = new Date(t0 + i * 864e5), iso = dt.toISOString().slice(0, 10), g = (d.next || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) === iso; })[0], prev = (d.next || []).filter(function (x) { return x && x.date && daysBetween(iso, x.date) === 1; })[0], after = (d.next || []).concat(d.recent || []).filter(function (x) { return x && x.date && daysBetween(String(x.date).slice(0, 10), iso) === 1; })[0];   // bob-v6: yesterday's played match counts too (today = rest)
+    else if (d.gameDate) { var t0 = Date.parse(d.gameDate); for (var i = 0; i < 7; i++) { var dt = new Date(t0 + i * 864e5), iso = dt.toISOString().slice(0, 10), g = (d.next || []).filter(function (x) { return x && x.date && String(x.date).slice(0, 10) === iso; })[0], prev = (d.next || []).filter(function (x) { return x && x.date && daysBetween(iso, String(x.date).slice(0, 10)) === 1; })[0], after = (d.next || []).concat(d.recent || []).filter(function (x) { return x && x.date && daysBetween(String(x.date).slice(0, 10), iso) === 1; })[0];   // bob-v6: yesterday's played match counts too (today = rest)
       wk += '<div class="trn-d' + (i === 0 ? ' now' : '') + (g ? ' match' : '') + '"><b>' + days[(dt.getUTCDay() + 6) % 7] + ' ' + dt.getUTCDate() + '</b><span>' + (g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp || '') : after ? '완전 휴식' : prev ? '경기 준비' : '훈련') + '</span>' + (g && g.comp ? '<small>' + esc(g.comp) + '</small>' : '') + '</div>'; } }
     wk = wk.replace(/(<div class="trn-d([^"]*)"><b>[^<]*<\/b><span>)([^<]+)/g, function (m, a, c, t) { return a + '<i class="trn-ic">' + (/\bmatch\b/.test(c) ? '🏟️' : trIco(t)) + '</i>' + t; });   // bob-v6 tidy: match day showed the training icon ('홈 상대' has no '경기')
     html += '<div class="card"><h3>📅 이번 주 훈련 · 경기<small>' + (week.length ? '게임 훈련 일정' : '경기 일정으로 본 일주일 · 경기 다음 날 완전 휴식, 전날 경기 준비') + '</small></h3><div class="trn-week">' + wk + '</div>' + modPiece('trlens', 'fam', [d]) + '</div>';   // fam-v1: 전술 훈련 우선순위 (lazy, mod-trlens)
@@ -22749,8 +22749,7 @@
     { name: '추천', b: [{ max: 21, focus: '신속함' }], why: '가속도·주력은 경기에 가장 큰 영향을 주고 21세 전에 잘 커요. 21세까지는 신속함 (골키퍼는 🔍 선수별 추천의 GK 훈련).' },
     { name: '단계별', b: [{ max: 18, focus: '신속함' }, { max: 21, focus: '민첩성' }], why: '18세까지 속도, 19~21세는 민첩성·균형으로 1대1 몸놀림을 다듬어요.' },
     { name: '속도 + 체력', b: [{ max: 19, focus: '신속함' }, { max: 22, focus: '지구력' }], why: '어릴 땐 속도, 1군 출전이 늘어나는 나이엔 지구력으로 90분을 버티게.' },
-    { name: '어린 선수만', b: [{ max: 17, focus: '신속함' }], why: '유소년(17세 이하)만 속도 훈련, 그 위는 감독이 직접 골라요.' },
-    { name: '모두 신속함', b: [{ max: 30, focus: '신속함' }], why: '나이와 상관없이 신속함 먼저 (FM코리아 bob 훈련 V6). 포지션별 2순위는 🔍 선수별 추천의 코치 설명에 나와요.' }   // bob-v6 ④
+    { name: '어린 선수만', b: [{ max: 17, focus: '신속함' }], why: '유소년(17세 이하)만 속도 훈련, 그 위는 감독이 직접 골라요.' }
   ];
   function trPlan(S) {
     var P = S.plan || (S.plan = {});

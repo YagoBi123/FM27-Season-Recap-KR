@@ -189,7 +189,7 @@
     + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(var(--uin24r, 127, 127, 127), .1));font-size:13px;font-weight:700;color:var(--ink)}'
     + '.trl-famr>span i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.trl-famr>span small{font-size:11px;font-weight:500;color:var(--muted)}.trl-famr>span.c2{opacity:.82}'
     + '.trl-fam>p{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}.trl-fam>p b{color:var(--ink)}'
-    + '.trl-wk{margin-top:6px}.trl-wk>span{font-weight:650;opacity:1}.trl-ti{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.trl-ti span{display:flex;flex-direction:column;gap:1px;padding:5px 9px;border-radius:8px;font-size:12.5px;font-weight:750;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.trl-ti small{font-size:11px;font-weight:600;color:var(--muted)}.trl-ti em{font-style:normal;font-weight:800;color:var(--ink)}.trl-ti .x{border-left:3px solid var(--uic2_15_1, #f0a142)}.trl-ti .up{border-left:3px solid var(--uic5_14_1, #3fbf7f)}'
+    + '#view-training .trn-d span{word-break:keep-all}.trl-wk{margin-top:6px}.trl-wk>span{font-weight:650;opacity:1}.trl-wk>b small{font-size:10.5px;font-weight:500;color:var(--faint);margin-left:5px}.trl-ti{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.trl-ti span{display:flex;flex-direction:column;gap:1px;padding:5px 9px;border-radius:8px;font-size:12.5px;font-weight:750;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.trl-ti small{font-size:11px;font-weight:600;color:var(--muted)}.trl-ti em{font-style:normal;font-weight:800;color:var(--ink)}.trl-ti i{font-style:normal;font-size:10.5px;font-weight:500;color:var(--faint)}.trl-tih{margin:10px 0 0;font-size:12px;font-weight:800;color:var(--ink)}.trl-tih small{font-weight:500;color:var(--faint);margin-left:4px}.trl-ti .x{border-left:3px solid var(--uic2_15_1, #f0a142)}.trl-ti .z em{color:var(--faint)}.trl-ti .up{border-left:3px solid var(--uic5_14_1, #3fbf7f)}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'
     + '.trl-tile{font:inherit;text-align:left;cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:var(--ink)}'
     + '.trl-tile b{font-size:24px;font-weight:900;grid-row:span 2;line-height:1}.trl-tile span{font-weight:800;font-size:13px}.trl-tile small{color:var(--faint);font-size:11.5px}.trl-tile.on{border-color:var(--acc)}.trl-tile.zero b{color:var(--faint)!important}'
@@ -221,7 +221,7 @@
       + '<span class="trl-w">' + esc(short(r)) + (r.warn.length ? ' ' + r.warn.map(function (w) { return '<u>⚠ ' + esc(w.split(' · ')[0]) + '</u>'; }).join(' ') : '') + '</span>' + st + '</div>';
   }
   // bob-v6 ④: the post's per-position 1st·2nd focus (all ages 신속함 first): ST·CB → 몸싸움, everyone else outfield → 지구력 (FM27 focus names)
-  function pos2(pos) { var r = String(pos || ''), s = r.toUpperCase().replace(/[^A-Z]/g, ''); return /^(ST|CF|FW|SC)/.test(s) || /^(DC|CB)[LR]?$/.test(s) || /공격수|스트라이커|중앙 수비|센터백/.test(r) ? '몸싸움' : '지구력'; }
+  function pos2(pos) { var r = String(pos || '').split(/[,/]/)[0], s = r.toUpperCase().replace(/[^A-Z]/g, ''); return /^(ST|CF|FW|SC)/.test(s) || /^(CB[LR]?|D[LR]*C[LR]*)$/.test(s) || /공격수|스트라이커|중앙 수비|센터백|수비수\s*\(.*중앙/.test(r) ? '몸싸움' : '지구력'; }
   function side(d, M) {
     var z = M.filter(function (q) { return q.x.p.name === UI.sel; })[0]; if (!z) return '';
     var p = z.x.p, t = z.x.t, r = z.r, A = p.attrs || {}, nm = H.cleanName(p.name);
@@ -235,17 +235,18 @@
     var steps = '<ol class="trl-steps"><li>FM에서&nbsp;<b>' + esc(nm) + '</b>&nbsp;클릭</li><li><b>훈련 → 개인 훈련</b>&nbsp;탭' + (t.staff ? '에서&nbsp;<b>직접 관리</b>&nbsp;고르기 (지금은 코치 담당)' : '') + '</li><li><b>추가 집중 훈련</b>을&nbsp;<b>' + esc(r.focus) + '</b>(으)로</li></ol>';
     var btn = z.ok ? '' : z.send ? '<button type="button" class="primary trl-ap1" data-' + (t.staff ? 'tlask' : 'tlap') + '="' + esc(p.name) + '"' + (H.state.trApply && H.state.trApply.busy ? ' disabled' : '') + '>' + (t.staff ? '🧑‍🏫 FM에 직접 맡기 물어보기' : '⚡ ' + esc(nm) + ' 바로 적용 (' + esc(z.send) + ')') + '</button>' : '';
     return '<div class="trl-box"><h4>🧑‍🏫 코치 설명<small>' + esc(nm) + ' · ' + p.age + '세' + (r.role ? ' · ' + esc(r.role) : '') + '</small></h4><div class="trl-say"><i>🧑‍🏫</i><span>' + esc(r.why) + (r.alt ? ' 2순위는 ' + esc(focusLabel(r.alt.a)) + ' (' + esc(ko(r.alt.a)) + ' ' + r.alt.v + ').' : '') + '</span></div>'
-      + (r.band === 'gk' ? '' : '<p class="trl-ld" style="font-size:12px">포지션별로 고르면: <b>신속함 → ' + esc(pos2(p.pos)) + '</b> <small style="color:var(--faint)">(커뮤니티 bob V6 방식)</small></p>')
+      + (r.band === 'gk' ? '' : '<p class="trl-ld" style="font-size:12px;color:var(--faint)">' + (r.band === 'u21' ? '2순위로는 <b style="color:var(--muted)">' + esc(pos2(p.pos)) + '</b> (커뮤니티 bob V6 방식)' : '다른 방법 (커뮤니티 bob V6 · 검증 안 됨): 1순위 신속함, 2순위 ' + esc(pos2(p.pos)) + '. 야고비 추천은 위 코치 설명이에요.') + '</p>')
       + (bars ? '<div style="font-size:11.5px;color:var(--faint);margin:0 0 2px">' + (r.band === 'u21' ? '21세 이하 렌즈 · 가속도·주력 먼저' : r.band === 'gk' ? 'GK 렌즈 · 반사 신경·민첩성 1.5배' : '역할 렌즈 · 낮은 순') + '</div>' + bars : '<p class="trl-ld">능력치를 아직 못 읽었어요. 나이 기준으로만 추천해요.</p>')
       + (r.band === 'gk' ? '' : ageLine) + steps + btn + '</div>';
   }
   function loadBox(M) {
     var L = M.filter(function (z) { return z.load; }).slice(0, 4).map(function (z) { var t = z.x.t, n = esc(H.cleanName(z.x.p.name)); return '<p class="trl-ld"><b>' + n + '</b> ' + (t.returnMinutes > 0 && t.returnMinutes < 90 ? '복귀 직후 · 다음 경기 ' + t.returnMinutes + '분까지' : '훈련 부하 ' + esc(t.loadText) + ' · 개인 강도 한 단계 낮추기') + '</p>'; }).join('');
     // bob-v6 ③: the post's 팀 강도 panel (FM27, by condition band), with how many of ours sit in each half now (p.cond = FM condition %)
-    var cs = M.map(function (z) { return z.x.p.cond; }).filter(function (c) { return c != null && !isNaN(+c); }), lo = cs.filter(function (c) { return +c <= 75; }).length;
+    var cs = M.filter(function (z) { return !z.x.p.injured; }).map(function (z) { return z.x.p.cond; }).filter(function (c) { return c != null && !isNaN(+c); }), lo = cs.filter(function (c) { return +c <= 75; }).length;
     var nn = function (k) { return cs.length ? ' <em>지금 ' + k + '명</em>' : ''; };
-    var TI = '<div class="trl-ti"><span class="x"><small>컨디션 75 이하' + nn(lo) + '</small>훈련·재활에서 제외</span><span class="up"><small>76 이상' + nn(cs.length - lo) + '</small>두 배 강도</span></div>'
-      + '<p class="trl-ld" style="font-size:11.5px">FM 훈련 › <b>팀 강도</b> (컨디션별 5칸) · 커뮤니티 설정, 참고용. 선수별로 직접 정한 강도도 이걸로 바뀌어요.</p>';
+    var TI = '<p class="trl-tih">팀 강도 커뮤니티 설정 <small>bob V6 · 글쓴이도 큰 테스트는 안 함</small></p>'
+      + '<div class="trl-ti"><span class="x' + (cs.length && !lo ? ' z' : '') + '"><small>컨디션 75 이하' + nn(lo) + '</small>훈련 쉬기<i>FM: 훈련이나 재활에서 제외</i></span><span class="up"><small>컨디션 76 이상' + nn(cs.length - lo) + '</small>두 배 강도</span></div>'
+      + '<p class="trl-ld" style="font-size:11.5px">FM 훈련 › <b>팀 강도</b>: 5칸 중 75 이하 3칸은 제외, 76 이상 2칸은 두 배 강도. 원글은 선수별로 직접 정해 둔 강도도 이 설정대로 바뀐다고 해요. 두 배 강도는 부상·피로가 늘 수 있으니 위에 부하가 높다고 나온 선수는 개인 강도를 따로 낮춰요.</p>';
     return '<div class="trl-box"><h4>⚖️ 강도·부하<small>FM 숫자 그대로</small></h4>' + (L || '<p class="trl-ld">부하가 높은 선수는 없어요.</p>') + TI + '<p class="trl-ld" style="color:var(--faint);font-size:11.5px">강도는 성장 \'양\'이 아니라 \'방향\'을 바꿔요. 부하가 높으면 한 단계 낮추는 게 먼저예요.</p></div>';
   }
   function effBox(d, M) {
@@ -268,7 +269,7 @@
     + '<li><b>활동량</b>이 6 아래면 손해가 커요. 10~20은 차이가 작으니 10 이상으로만 올려 두면 돼요.</li>'
     + '<li><b>예측력·집중력</b>이 낮으면 꾸준히 손해를 봐요. 침착성은 생각보다 덜 중요해요.</li>'
     + '<li>두 번째 포지션 숙련도가 <b>13 이상</b>이 되면 그만해요. 더 하면 능력(CA)을 써요.</li>'
-    + '<li>나이와 상관없이 <b>신속함</b>을 먼저 두고 포지션별 2순위를 붙이는 방식도 있어요: 공격수·센터백 <b>몸싸움</b>, 윙어·미드필더·풀백 <b>지구력</b>, 골키퍼 <b>슈팅 방어</b> (FM코리아 bob V6). 아래 ⚙ 나이 규칙의 \'모두 신속함\'이 그 1순위예요.</li>'
+    + '<li>나이와 상관없이 <b>신속함</b>을 먼저 두고 포지션별 2순위를 붙이는 방식도 있어요: 공격수·센터백 <b>몸싸움</b>, 윙어·미드필더·풀백 <b>지구력</b>, 골키퍼 <b>슈팅 방어</b> (FM코리아 bob V6). 검증된 방법은 아니라서 야고비 추천은 그대로 두고 참고로만 보여 줘요.</li>'
     + '<li>경기 결과에는 <b>경기 감각</b>도 커요. 주전은 감각을 유지해 주세요.</li>'
     + '</ul><small>근거: SI 공식 포럼 · FM 공식 덕아웃 · 커뮤니티 경기 엔진 테스트. 실험 시기에 따라 FM27과는 조금 다를 수 있어요 (FM27은 팀 훈련이 \'다음 경기 준비\' 중심으로 바뀌었고, 개인 훈련은 그대로 성장 방향을 정해요).</small></details>';
   function inner(d) {
@@ -310,12 +311,12 @@
   // bob-v6 (jacob 12-12 14:30 KST picked A, FM코리아 '[FM27] bob 훈련 스케줄 V6' post; its sources: ZaZ 2.0, Zergos V5, DRAGN set-piece study):
   //   set pieces once a week is enough (1–3×/week gave the same routine familiarity), swap that slot for tactical sessions once the routines
   //   are learned (back if it drops), full rest the day after a match. Guide only: 야고비 reads neither condition % nor set-piece familiarity.
-  var WK_TIPS = [['경기 다음 날 완전 휴식', '부상·피로 관리'], ['세트피스 주 1회', '1~3회 차이 없음'], ['세트피스 숙련도가 차면', '그 칸을 전술 훈련으로']];
+  var WK_TIPS = [['경기 다음 날 완전 휴식', '부상·피로 관리'], ['세트피스 주 1회', '1~3회 차이 없음'], ['세트피스 숙련도가 차면', '그 칸을 전술 훈련으로 · FM에서 확인']];
   function fam(d) {
     css2(); var m = famMode(d || {});
     return '<div class="trl-fam"><div class="trl-famr"><b>🧩 전술 훈련 우선순위</b>' + FAM.map(function (a, i) { return '<span class="c' + i + '"><i>' + (i + 1) + '</i>' + a[0] + '<small>' + a[1] + '</small></span>'; }).join('') + '</div>'
       + (m ? '<p>' + FAM_SAY[m] + '</p>' : '')
-      + '<div class="trl-famr trl-wk"><b>📅 일정 팁</b>' + WK_TIPS.map(function (a) { return '<span>' + a[0] + '<small>' + a[1] + '</small></span>'; }).join('') + '</div>'
+      + '<div class="trl-famr trl-wk"><b>📅 일정 팁<small>커뮤니티 · 참고용</small></b>' + WK_TIPS.map(function (a) { return '<span>' + a[0] + '<small>' + a[1] + '</small></span>'; }).join('') + '</div>'
       + '<details class="trl-guide"><summary>왜 이 순서예요?</summary><ul>'
       + '<li>FM 전술 화면의 <b>전술 효과</b> 원그래프(100이 꽉 찬 원) 8칸 중 경기 결과를 가장 크게 바꾸는 건 <b>공 소유 시 형태</b>와 <b>압박 트랩</b>이에요. 둘 다 반쯤(45)에서 거의 꽉(85)으로 올리면 시즌 승점이 약 3점씩 늘고, 우리 기회는 늘고 상대 기회는 줄어요.</li>'
       + '<li><b>압박 기준선</b>은 3순위예요. 40 아래로만 안 떨어지게 하면 되고 85 위로는 더 늘지 않아요. <b>기회 창출</b>은 70을 넘으면 조금(시즌 약 1점) 도움이 돼요.</li>'
@@ -324,11 +325,11 @@
       + '<li>훈련으로 쌓은 몫은 시간이 지나면 줄어요 (다른 테스터 보고로는 약 3주에 반). 경기를 뛰면 조금씩 다시 올라요. 전술을 새로 바꾸면 훈련·경기로 쌓은 몫을 다시 쌓아야 해요.</li>'
       + '<li>숙련도는 경기 중 예측력 · 오프 더 볼 같은 정신 능력치 위주로 끌어올려요. 주력 · 가속도 같은 신체 능력치는 그대로예요 (그건 개인 훈련 몫).</li>'
       + '<li>야고비는 FM의 숙련도 원그래프를 읽지 못해요. 정확한 값은 FM 전술 › 전술 효과에서 봐요.</li>'
-      + '<li><b>세트피스</b>는 주 1회와 3회의 숙련도 차이가 없었어요. FM 세트피스 숙련도가 다 차면 그 훈련 칸을 전술 훈련으로 바꾸고, 다시 떨어지면 되돌려요. 바꾸기 번거로우면 주 1회를 그대로 둬도 돼요.</li>'
-      + '<li><b>경기 다음 날은 완전 휴식</b>이 부상 위험과 쌓인 피로를 줄여요. 경기 일정이 바뀌어도 다음 날은 쉬게 해요.</li>'
+      + '<li>커뮤니티 실험(DRAGN)에서는 <b>세트피스</b> 주 1회와 3회의 숙련도 차이가 없었어요. FM 세트피스 숙련도가 다 차면 그 훈련 칸을 전술 훈련으로 바꾸고, 다시 떨어지면 되돌려요. 바꾸기 번거로우면 주 1회를 그대로 둬도 돼요.</li>'
+      + '<li><b>경기 다음 날은 완전 휴식</b>이 부상 위험과 쌓인 피로를 줄인다고 봐요 (글쓴이 경험, 따로 테스트는 없음). 경기 일정이 바뀌어도 다음 날은 쉬게 해요.</li>'
       + '</ul><small>근거: FM코리아 \'ZaZ 새로운 훈련 파일\' · \'bob 훈련 스케줄 V6\' 글 (12월, DRAGN 세트피스 실험 포함) · caiograco의 FM27 경기 엔진 연구 (Fm-Match-Lab, 약 8만 경기, 27.0~27.1 · 가상 중위권 팀 하나, 두 가지 스타일). 27.2 경기 엔진에서는 아직 다시 확인되지 않았어요. 영역 이름은 FM 한국어판과 조금 다를 수 있어요: In Possession Shape · Pressing Trap · Line of Engagement · Chance Creation.</small></details></div>';
   }
-  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 압박 기준선·패스 스타일·빌드업·기회 창출은 40대가 나았음. 세트피스 훈련은 주 1회면 충분 (주 1~3회 숙련도 차이 없음), 숙련도가 차면 그 칸을 전술 훈련으로. 경기 다음 날은 완전 휴식. 팀 강도(컨디션별) 커뮤니티 설정: 75 이하 훈련·재활 제외, 76 이상 두 배 강도.'; }
+  function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 압박 기준선·패스 스타일·빌드업·기회 창출은 40대가 나았음. 세트피스 훈련은 주 1회면 충분 (주 1~3회 숙련도 차이 없음), 숙련도가 차면 그 칸을 전술 훈련으로. 경기 다음 날은 완전 휴식. 팀 강도(컨디션별) 커뮤니티 설정: 75 이하 훈련·재활 제외, 76 이상 두 배 강도. (이 세 가지는 FM코리아 bob V6 글, 글쓴이도 대규모 검증 안 함 · 참고용으로만 말하고, 두 배 강도는 부상·피로 위험도 같이 말할 것)'; }
   function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
   function redraw() { var el = document.getElementById('trl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
   document.addEventListener('click', function (e) {
