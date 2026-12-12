@@ -59,7 +59,7 @@
     chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
     goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],
-    gs: [['tc0', '맨 위 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
+    gs: [['tl', '왼쪽 위 · 점수판 밑'], ['tc0', '맨 위 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
   };
   var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 위쪽 정보창 · 골 띠' };
   // om-off-v1 (jacob 12-09 02:25 KST "골 연출 못 끄나?" · "끄고 싶을 수도 있으니까" · "채팅이나 비서 말은?"): every window has 끄기 / 켜기 right here.
@@ -93,7 +93,7 @@
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
     var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
-    var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tc0';
+    var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.pl === 'tc' ? 'tc0' : nk.pl === 'tl' || nk.pl === 'bc' ? nk.pl : nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tl';   // gs-tl-v1: default top left under FM's score box
     var mine = lj('yagobi.ovmine', {}) || {}, M = {}; ['chat', 'cap', 'goal', 'gs'].forEach(function (w) { var k = mine[w]; if (k && k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) M[w] = 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); });   /* place-keep-v1 */
     return { P: out, M: M, pinIn: capOn && pin && chatOn, on: { chat: chatOn, cap: capOn, goal: goalOn, gs: gsOn } };
   }
@@ -102,7 +102,7 @@
     var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
     if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
     else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
-    else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }
+    else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else if (place === 'tc0') sj('yagobi.ovnote', { pl: 'tc' }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }   // gs-tl-v1: no key = 왼쪽 위
     else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
   }
