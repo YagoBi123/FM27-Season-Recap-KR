@@ -1094,3 +1094,4 @@ html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
 .st-ov .st-fjhide{display:none!important}
 @media (max-width:1100px){.st-ov.st-tabs #st-pops .st-chips{grid-template-columns:minmax(0,1fr)}}
 .st-ov.st-tabs .st-card .ns-fonts{grid-template-columns:repeat(3,minmax(0,1fr))}.st-ov.st-tabs .st-card .ns-fonts button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* set-short-v1: font names were cut 5 to a row in the narrow card */
+.st-ov.st-tabs .st-card .ns-fonts button{padding-left:8px;padding-right:8px}.st-ov.st-tabs .st-card .ns-fonts button b{font-size:13px}
