@@ -2699,9 +2699,9 @@
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); });
   }
   // rb-v1 (idle QA 12-04): the opponent of the card it sits in (after the whistle FM still lists the match just played first)
-  // fmjh-v1 (ideas8 #11 · idle-qa/fmjh-compare.md): FMJH's pre-match broadcast already shows both teams' recent form, the last
+  // fmjh-v1 (ideas8 #11 · idle-qa/fmjh-compare.md): 방송 플러그인's pre-match broadcast already shows both teams' recent form, the last
   // meeting and goals for / against per game. With it in use, 야고비's preview folds those rows and keeps what only 야고비 has
-  // (승부 예측, 경기당 승점 · 승률, 상대 분석, 친정 매치) on top. 자동 = a BepInEx plugin named like FMJH / its broadcast is there
+  // (승부 예측, 경기당 승점 · 승률, 상대 분석, 친정 매치) on top. 자동 = a BepInEx plugin named like 방송 플러그인 / its broadcast is there
   // (read once per session from /api/plugins, which the 플러그인 점검 already uses).
   function fmjhPref() { try { var v = localStorage.getItem('yagobi.fmjh'); return v === 'on' || v === 'off' ? v : 'auto'; } catch (e) { return 'auto'; } }
   function fmjhOn() {
@@ -2715,7 +2715,7 @@
      Names (jacob 12-12 16:52 KST: no other program's name in settings, own name + two modes, card 16:53 KST): 📺 야고비 방송 패널 · 다 보여주기 / 원래처럼. */
   function fjMode() { var v = 'all'; try { v = localStorage.getItem('yagobi.fjmode') || 'all'; } catch (e) { } return v === 'off' ? 'off' : 'all'; }   // jacob 12-12 16:30 KST: 기본 = 야고비가 다, 끄기 = 원래처럼
   function fjAll() { return fjMode() === 'all'; }
-  /* fj-pick-v1 (FMJH 대신 '야고비가 다', 시안 v2 ① 경기 전, jacob OK 12-12 16:30 KST): before kick-off the preview offers three of our players to
+  /* fj-pick-v1 (방송 플러그인 대신 '야고비가 다', 시안 v2 ① 경기 전, jacob OK 12-12 16:30 KST): before kick-off the preview offers three of our players to
      '찍기' (stored per save: date|opponent → name). The goal card and the MOM block show the ★ tag; the season count = picks that became MOM.
      Read-only, no coins (YagoBet decides any betting). Also 오늘 걸린 이정표 (1–2 goals from a step) and 상대 경계 (their top scorer in FM's league table). */
   function fjPickKey(date, opp) { return String(date || '').slice(0, 10) + '|' + cleanName(opp || ''); }
@@ -20205,7 +20205,7 @@
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and FMJH show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -20403,7 +20403,7 @@
     return '<div class="gw-ctx">' + a.join('<i></i>') + '</div>'; }
   // ═════ gstrip-v1 골 순간 띠 (jacob 12-07 "기본을 항상 켜놓음으로 하고 가운데 위에" · 시안 v6-design/goal-strip OK 11:52 KST) ═════
   // At every goal (ours or theirs) one slim two-line strip: line 1 = minute · score · what the goal means, line 2 = the scorer's season
-  // count (ours) · 승리 확률 before → after (the same flOddsFor model as the chart). It is what FMJH's goal card lacks, so no name card,
+  // count (ours) · 승리 확률 before → after (the same flOddsFor model as the chart). It is what 방송 플러그인's goal card lacks, so no name card,
   // no photo. Over FM it sits top centre in FM's empty top-bar middle (the note window "?overlay=1&note=1", which Yagobi.exe already
   // makes, flush to the top edge) for 9 s; in 매치센터 the same line sits on top of the live view until the next goal or 2 minutes.
   // Weight: the detection is a score compare per data tick; the odds run only on the tick a goal shows. Default ON (설정 › 경기 중).
@@ -20466,7 +20466,7 @@
   }
   // ═════ gs-live-v2 (jacob 12-07 22:11–22:12 KST "그냥 그 창은 계속 나오게 하고 · 몇 초마다 한 번씩 정보 바뀌게"): while the match is on,
   // the top window is a small turning board, one page every 8 s in random order: 승리 확률 · 기대 득점 · 슈팅 · 점유 · 최근 10분 흐름 · 이대로 끝나면
-  // 몇 위 (league). No score, clock or ratings (FM and FMJH show those), no advice (that is the 비서's). A goal or a sending-off
+  // 몇 위 (league). No score, clock or ratings (FM and 방송 플러그인 show those), no advice (that is the 비서's). A goal or a sending-off
   // takes the window for 9 s, then the board goes on. Weight: the numbers are worked out once per match minute or score change
   // and the window is redrawn only when its text changes (once per 8 s at most); its width is fixed so it never resizes.
   var GSL_MS = 5000, GSL_SHORT = 4000, GSL_LONG = 11000;   /* page-11s-v1 (jacob 12-09 00:47 KST "1초 정도 줄여도 될 거 같아"): 12 s → 11 s */   // gs-pace-v1 (jacob 12-07 22:21 KST '4-5초 · 한 장면에 2-3개'): PC clips today 12-31 s, middle 18 s → short pages 4 s, two-liners 5 s
@@ -20603,7 +20603,7 @@
     if (old) { var du = Math.max(0, xu - old.xu), dt = Math.max(0, xt - old.xt), hs = su != null && st != null && old.su != null && old.st != null, sa = hs ? Math.max(0, su - old.su) : 0, sb = hs ? Math.max(0, st - old.st) : 0, hs = hs && sa + sb > 0, df = du - dt + (sa - sb) * 0.08, who = df > 0.12 ? '우리가 밀고 있어요' : df < -0.12 ? '상대가 밀고 있어요' : '팽팽해요'; C.flowS = Math.abs(df) > 0.25;
       P.push({ t: 'flow', bar: { k: '최근 ' + span + '분' + (hs ? '' : ' 기대 득점') + ' · <b>' + who + '</b>', a: hs ? '<small>슈팅</small> ' + sa : num(du, 2), b: hs ? '<small>슈팅</small> ' + sb : num(dt, 2), seg: hs && sa + sb > 0 ? [sa + du * 2, 0, sb + dt * 2] : [du, 0, dt], mid: '' }, cls: df > 0.12 ? '' : df < -0.12 ? ' bad' : ' even', l1: '최근 ' + span + '분 <b>' + who + '</b>', l2: (hs ? '슈팅 <b>' + sa + '</b> : ' + sb + ' · ' : '') + '기대 득점 <b>' + num(du, 2) + '</b> : ' + num(dt, 2) + ' (' + old.min + "'부터)" }); }
     /* xg-race-v1 (ov-up6): the broadcast 'xG race' — both sides' expected goals since kick-off as two step lines with the goals on them, and one
-       sentence on what the gap between goals and chances means (FM, FMJH and the other plug-ins show the number, not the story) */
+       sentence on what the gap between goals and chances means (FM, 방송 플러그인 and the other plug-ins show the number, not the story) */
     try { var hr = C.hist.filter(function (h) { return h && h.xu != null && h.xt != null; });
       if (min >= 15 && hr.length >= 6 && hr[0].min <= 12 && xu + xt >= 0.3) {   /* a history that starts late (window opened mid-match) would draw a false story */ var gmn = function (L, n) { return (L || []).filter(function (q) { return q && mcIncKind(q.type) === 'goal'; }).map(function (q) { return mcIncMin(q); }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; }).slice(0, n); };
         var gU = gmn(mh ? m.hInc : m.aInc, u), gT = gmn(mh ? m.aInc : m.hInc, t), rv, rs = 'xG <b>' + num(xu, 2) + '</b> : ' + num(xt, 2), rc = ' even';
@@ -20655,7 +20655,7 @@
   /* top-skin-v1 (jacob 12-09 00:12 KST "상단 나오는 것도 더 업그레이드 · 이미지나 UI나 UX나 여러가지로", tapped 'A + B + C 전부' 00:18 KST):
      A one broadcast-caption layout for every page: kind tab · one big line · a small graphic. B pictures: mini table with crests, player
      photo, 승무패 boxes. C a click pins the page, size in three steps, quiet mode, three places, pages slide in. Off: yagobi.overlay.tskin = false */
-  /* gt-slim-v1: two-line board (60px) so it never reaches the other plugins' cards under the top bar. yagobi.overlay.gslim true / false forces it; unset = when Match Portraits · Player Stats · FMJH are found (/api/plugins, read once per window) */
+  /* gt-slim-v1: two-line board (60px) so it never reaches the other plugins' cards under the top bar. yagobi.overlay.gslim true / false forces it; unset = when Match Portraits · Player Stats · 방송 플러그인 are found (/api/plugins, read once per window) */
   /* bd-short-v1 (jacob's photo 12-11 14:07 KST "넘 길당": the top strip pasted FM's whole board sentence over two lines): FM's board /
      supporter verdict as one or two words. The game gives a word or whole sentences ('요약하자면, 운영진은 … 기뻐하고 있습니다. 지난 시즌의 …');
      the verdict is in the first sentence, the rest is background. Used by the top strip, the note card, 홈 and the brief; the full text stays in
@@ -20844,10 +20844,10 @@
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < FJ_AT ? FJ_AT : gwMs(sh)) - el + 50)); }
     if (live && fjAll() && !state.fjLd) { state.fjLd = 1; try { fjHelp(); loadMod('fjcard', function () { }); } catch (e) { } }   /* the card module comes in at kick-off, before any goal */
   }
-  /* fj-card-v1 (jacob 12-12 15:42–15:57 KST, FMJH 득점 패널 → 야고비 '야고비가 다'): 2.5 s after GOAL! the same pop-up window becomes the 득점 카드
+  /* fj-card-v1 (jacob 12-12 15:42–15:57 KST, 방송 플러그인 득점 패널 → 야고비 '야고비가 다'): 2.5 s after GOAL! the same pop-up window becomes the 득점 카드
      (photo · 리그 / 시즌 / 구단 통산 · 득점 레이스 줄 · 도움 · 이정표 · 오늘 xG), 9 s in all. Ingredients are taken once at the goal; the card is
      built once (mod-fjcard, loaded at kick-off) and kept. Nothing new is read from FM. */
-  function gwBare(sh, mv) { return sh && sh.fjIn && !mv ? Object.assign({}, sh, { bare: 1 }) : sh; }   // gw-bare-v1: GOAL! alone before the 득점 카드 ('원래처럼' keeps the full pop-up)
+  function gwBare(sh, mv) { return sh && sh.fjIn && !mv && GW_BARE[gwStyle()] ? Object.assign({}, sh, { bare: 1 }) : sh; }   /* Fable B2: only the styles whose GOAL-only window was fitted (band · pixel · bolt); the big shop shows keep their own full 3 s */   // gw-bare-v1: GOAL! alone before the 득점 카드 ('원래처럼' keeps the full pop-up)
   var FJ_AT = 3000;   // GOAL! (shop goal effect included) plays its first 3 s untouched, then the same window becomes the scorer card
   function fjDur() { var v = 'm'; try { v = localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { } return v === 's' ? 5000 : v === 'l' ? 9000 : 6500; }   // jacob 12-12 16:31 KST '떠있는시간도 늘려야하나': card 짧게 5 / 보통 6.5 / 길게 9 s
   function gwMs(sh) { return sh && sh.fjIn ? FJ_AT + fjDur() : GW_MS; }
@@ -21225,7 +21225,7 @@
     // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
     var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(live && (near3d || (c.when === 'match' && ovRun)), m, !near3d); } catch (e) { fanHtml = ''; }
-    // ovchip-v3 (블랙번 8/7 ㊹: the chip stayed all match top right and covered FMJH's pre-match title): it says why for 8 s each time the chat
+    // ovchip-v3 (블랙번 8/7 ㊹: the chip stayed all match top right and covered 방송 플러그인's pre-match title): it says why for 8 s each time the chat
     // steps away, and never before the clock has run
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
     try { if (!fanHtml && !mv && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
@@ -21816,7 +21816,7 @@
   function gmStallTick() {
     var d = state.data, m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gmStall || (state.gmStall = {});
     var p = !!(m && m.live && !m.done && gmPaused(d)); if (!p) state.gmMine = false;
-    // fm-wait-v4 (블랙번 7/17: the bar named a yes/no dialog or the tactics screen while FMJH's pre-match broadcast was up): before kick-off
+    // fm-wait-v4 (블랙번 7/17: the bar named a yes/no dialog or the tactics screen while 방송 플러그인's pre-match broadcast was up): before kick-off
     // FM waits on its own pre-match screens (team talk, line-ups, another mod's broadcast); no bar then
     var preKo = !!(m && /^\s*0?0:0\d/.test(String((state.fmFl && Date.now() - (state.fmFlAt || 0) < 4000 && state.fmFl.t) || m.time || '')) && !(m.ev || []).length);
     if (!p || preKo || gmBreak(d) || state.gmMine) { G.at = 0; G.told = 0; G.hid = 0; gmWaitBar(false); return; }

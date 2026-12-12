@@ -264,7 +264,7 @@
       var n = nextGame(c); if (!n) return null; var days = c.d.gameDate && n.date ? Math.round((Date.parse(n.date) - Date.parse(c.d.gameDate)) / 864e5) : null; if (days != null && (days < 0 || days > 60)) days = null; var o = (c.d.table || []).filter(function (r) { return H.cleanName(r.team) === H.cleanName(n.opp); })[0];
       return { tag: '다음 경기', t: days != null ? days + '일 뒤' : E(n.comp || ''), g: o && o.form ? dots(String(o.form).split('').slice(-5)) : icon('📅'), l1: '<em>' + (n.home ? '홈' : '원정') + ' · ' + E(H.cleanName(n.opp)) + '</em>', l2: E(n.comp || '') + (o ? ' · 상대 ' + o.pos + '위' : '') };
     } },
-    // ── fj-note-v1: '야고비가 다' cards (FMJH 주요 선수·기록 패널 대신, jacob 12-12 16:30 KST OK). fj: 1 = only in that mode ──
+    // ── fj-note-v1: '야고비가 다' cards (방송 플러그인 주요 선수·기록 패널 대신, jacob 12-12 16:30 KST OK). fj: 1 = only in that mode ──
     { id: 'fjstar1', cat: 'sit', fj: 1, at: [25, 29], make: function (c) { return fjStar(c, '전반'); } },
     { id: 'fjstar2', cat: 'sit', fj: 1, at: [70, 74], make: function (c) { return fjStar(c, '후반'); } },
     { id: 'fjdanger', cat: 'opp', fj: 1, at: [3, 20], make: function (c) {
@@ -298,7 +298,7 @@
       var up = L.pos - (+me.pos || 0), same = !L.div || /championship|챔피언십/i.test(L.div) === /championship|챔피언십/i.test(c.d.division || L.div);
       return { tag: '지난 시즌', t: '지난 시즌 최종 순위와 비교', g: '<b class="nx-big" style="color:var(--uin27, #8b97ab)">' + L.pos + '</b><span class="nx-up ' + (up >= 0 ? '' : 'dn') + '">' + (up > 0 ? '▲' + up : up < 0 ? '▼' + (-up) : '–') + '</span><b class="nx-big" style="color:var(--uic3_17_1, #ffcf4a)">' + me.pos + '위</b>', l1: '지난 시즌 <em>' + L.pos + '위</em>' + (L.div && !same ? ' (' + E(L.div) + ')' : '') + ' → 지금 <em>' + me.pos + '위</em>', l2: L.out ? E(String(L.out).slice(0, 40)) : (up > 0 ? '작년보다 높은 곳에 있어요' : up < 0 ? '작년보다 아래예요' : '작년과 같은 자리') };
     } },
-    // event strips (FMJH 이벤트 띠 대신): answered on our goal, after the card for it; or in their minute window
+    // event strips (방송 플러그인 이벤트 띠 대신): answered on our goal, after the card for it; or in their minute window
     { id: 'fjsuper', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, sm = n && (S.subMin || {})[n]; if (sm == null) return null; return { tag: '이벤트', t: '슈퍼 서브', g: face(c, n) + fji('g06'), l1: '<em>' + E(ln(n)) + '</em> 교체 ' + Math.max(1, c.min - sm) + '분 만에 골', l2: sm + '′ 투입' }; } },
     { id: 'fjdbl', cat: 'sit', fj: 1, sit: ['goal_us'], make: function (c) { var n = c.ev && c.ev.name, p = n && manOf(c, n); if (!p || !(p.assists > 0)) return null; return { tag: '이벤트', t: '골 + 도움', g: face(c, n), l1: '<em>' + E(ln(n)) + '</em> 오늘 ' + (c.ev.today || 1) + '골 ' + p.assists + '도움', l2: '공격 포인트 ' + ((c.ev.today || 1) + p.assists) + '개' }; } },
     { id: 'fjhatw', cat: 'sit', fj: 1, at: [55, 86], make: function (c) { var old = sample(); if (!old) return null; var n = Object.keys(old.g || {}).filter(function (k) { return old.g[k] === 2 && !c.gone[k]; })[0]; if (!n) return null; return { tag: '이벤트', t: '해트트릭 도전', g: face(c, n) + fji('g05'), l1: '<em>' + E(ln(n)) + '</em> 오늘 2골 · 한 골 더면 해트트릭', l2: '남은 시간 ' + Math.max(1, 90 - c.min) + '분' }; } },
