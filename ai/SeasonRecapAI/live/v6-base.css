@@ -518,6 +518,8 @@ body.v6 .mtc-bar.sp .spb{grid-area:s;display:flex;gap:2px;height:8px;border-radi
 body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
 body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhc,var(--sbhb,var(--uic9_13_2, #4c8dff)))!important}
 body.v6 .mtc-bar.sp .spb i.a{background:var(--sbac,var(--sbab,var(--uin35, #cfd6e0)))!important}
+body.v6 .mtc-bar.sp.mh .spb i.h,body.v6 .mtc-bar.sp.ma .spb i.a{background:var(--acc)!important}
+body.v6 .mtc-bar.sp.mh .spb i.a,body.v6 .mtc-bar.sp.ma .spb i.h{background:var(--uin28,#94a3b8)!important}   /* us-grey-v1: same us/them colours as 흐름 · xG · 15분 charts */
 body.v6 .mtc-bar.sp .spb.z{opacity:.45}
 body.v6 .mtc-bar.sp .spb i.dim{opacity:.6}   /* bar-deep-v1: the side behind stays readable */
 body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
