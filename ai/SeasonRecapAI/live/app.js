@@ -4246,17 +4246,19 @@
   // file work (only when FM is fully closed, from the user's own original, checked by fingerprint, original backed up);
   // this page only picks. Nothing changes until something is picked here.
   var YS_HOST = null;
-  var YS_PRE = [['stock', 'FM 원본', '평균 6.99 · 8점+ 10% · FM 그대로. 골 넣은 공격수가 유리하고 GK만 혼자 평균이 높아요'],
-    ['salty', '짠물', '평균 6.88 · 8점+ 6.5% · 9점+ 1% · 폭이 좁아 8점 하나하나가 귀해요 · 냉정하게 평가받고 싶을 때'],
-    ['base', '기본', '평균 6.94 · 8점+ 8.5% · 9점+ 1.5% · FM 눈높이 그대로, 수비수 · 미드필더 대우만 바로잡았어요'],
-    ['generous', '후함 ★', '평균 7.00 · 8점+ 10.5% · 9점+ 2.5% · 평균은 FM과 같아 인플레 없이, 잘한 경기는 확실히 보상 (추천)']];
+  // ys16-v1: numbers from 112 FM matches (2,283 ratings), FM 27.2 formula vs ours computed on the same records (FM's extra bonuses not counted)
+  var YS_PRE = [['stock', 'FM 원본', 'FM 그대로 (27.1 · 27.2 모두). 골 넣은 공격수가 유리해요'],
+    ['salty', '짠물', '평균은 FM보다 0.05 낮게 · 8점+ FM의 1.3배 · 폭이 좁아 8점 하나하나가 귀해요 · 냉정하게 평가받고 싶을 때'],
+    ['base', '기본', '평균은 FM과 거의 같게 · 8점+ FM의 1.6배 · FM 눈높이 그대로, 수비수 · 미드필더 대우만 바로잡았어요'],
+    ['generous', '후함 ★', '평균은 FM보다 0.1 높게 · 8점+ FM의 2배 · 잘한 경기는 확실히 보상 (추천)']];
+  var YS_NOTE = '같은 경기 기록으로 계산해 비교한 값이에요 (실제 FM 경기 112개)';
   function ysHostOk() { return !!(window.chrome && window.chrome.webview); }
   function ysStatusText(j) {
     if (!ysHostOk()) return '야고비 프로그램 창에서만 바꿀 수 있어요.';
     if (!j) return '지금 상태를 확인하는 중…';
     var nm = function (k) { for (var i = 0; i < YS_PRE.length; i++) if (YS_PRE[i][0] === k) return YS_PRE[i][1].replace(' ★', ''); return k; };
     if (j.cur === 'nogame') return '⚠ FM27 폴더를 못 찾았어요. 야고비 설치 도구를 한 번 다시 실행해 주세요.';
-    if (j.cur === 'other' && j.oth === 'aisel') return '✅ 지금 게임: 야고비 AI 선발 (개인용) + Yagobi Stat ' + (j.rate === 'generous15' ? '1.5' : '1.4') + ' · 후함. 이 PC만을 위한 파일이라 여기서는 바꾸지 않아요.';
+    if (j.cur === 'other' && j.oth === 'aisel') return '✅ 지금 게임: 야고비 AI 선발 (개인용) + Yagobi Stat ' + ({ generous14: '1.4', generous15: '1.5.x', generous16: '1.6' }[j.rate] || '') + ' · 후함. 이 PC만을 위한 파일이라 여기서는 바꾸지 않아요.';
     if (j.cur === 'other' && j.oth === 'fmupdate') return 'ℹ FM이 업데이트됐어요. 새 FM 버전용 Yagobi Stat은 야고비 업데이트로 나와요. 그때까지는 FM 원본 평점이에요.';
     if (j.cur === 'other') return 'ℹ 게임에 다른 평점 모드(예: Realistic Football)가 깔려 있어요. 같은 FM 파일을 바꾸는 모드라 Yagobi Stat과 같이 쓸 수 없어요. 야고비는 그 파일을 건드리지 않아요. Yagobi Stat을 쓰려면 그 모드를 지우고(Steam → FM27 → 속성 → 설치된 파일 → 무결성 확인) 여기서 다시 고르세요.';
     if (j.cur === 'none') return '⚠ FM 평점 파일을 못 찾았어요. Steam → FM27 → 속성 → 설치된 파일 → "무결성 확인"을 해 주세요 (게임패스는 Xbox 앱 → FM27 → ⋯ → 관리 → 파일 → "확인 및 복구").';
@@ -4264,7 +4266,7 @@
       var why = { fm: '⏳ FM이 켜져 있어요. FM을 완전히 끄면 바로 바뀌어요 (다음 경기부터 적용).', nostock: '⚠ 원본 백업이 없어 멈췄어요. Steam "무결성 확인"(게임패스는 Xbox 앱 "확인 및 복구")으로 원본을 받은 뒤 다시 골라 주세요.', access: '⚠ 권한이 없어 못 바꿨어요. 야고비를 마우스 오른쪽 → 관리자 권한으로 한 번 실행해 주세요.', busy: '⏳ 파일을 쓰는 중이라 잠시 뒤 다시 해요.', patch: '⚠ 만든 파일을 확인하다 멈췄어요. 원본은 그대로예요.', write: '⚠ 쓰기를 확인하다 멈췄어요. 원본은 그대로예요.', backup: '⚠ 원본 백업을 못 만들어 멈췄어요.' }[j.err];
       return (why || '⏳ 바꾸는 중…') + ' · 고른 것: ' + nm(j.want);
     }
-    var now = j.cur === 'stock' ? 'FM 원본' : j.cur === 'old' ? '예전 Yagobi Stat (1.3 이하)' : 'Yagobi Stat ' + (j.ver || '').replace(/\.0$/, '') + ' · ' + nm(j.cur);
+    var now = j.cur === 'stock' ? 'FM 원본' : j.cur === 'old' ? '예전 Yagobi Stat (1.5 이하)' : 'Yagobi Stat ' + (j.line === '271' ? '1.5.2' : (j.ver || '').replace(/\.0$/, '')) + ' · ' + nm(j.cur);
     return '✅ 지금 게임: ' + now + (j.done && j.done === j.cur ? ' · 방금 바꿨어요, 다음 경기부터 적용' : '') + (j.want ? '' : ' (설치 도구로 켠 상태)');
   }
   function ysLabHtml(opt, seg) {
@@ -4272,18 +4274,17 @@
     return '<div class="st-grid st-g1 ns-ysw">' + opt('🧮 Yagobi Stat · FM 경기 평점 공식' + '<i class="yg-lab">🧪 실험</i>', '골은 여전히 가장 크게, 골 · 도움이 없어도 차단 · 패스 · 선방을 FM 안에서 드물게 잘하면 제대로 · 포지션끼리 공정하게 · FM이 꺼져 있을 때 바뀌고 다음 경기부터 적용 · 기본은 FM 원본',
       seg('data-nsys', YS_PRE.map(function (p) { return [p[0], p[1]]; }), cur), 'st-wide') + '</div>'
       + '<p class="st-note ns-ysst">' + esc(ysStatusText(YS_HOST)) + '</p>'
-      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '</p>'
+      + '<p class="st-note ns-ysd">' + YS_PRE.map(function (p) { return '<b>' + p[1] + '</b> ' + esc(p[2]); }).join('<br>') + '<br><i>' + esc(YS_NOTE) + '</i></p>'
       + '<details class="st-note ns-ysx"><summary><b>❓ 왜 만들었고, 점수는 어떻게 나와요?</b></summary>'
-      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 1,013명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 같아서 점수가 부풀지 않아요.</p>'
+      + '<p><b>왜</b> · FM 기본 평점은 골 넣은 공격수에게 유리해요. 골 · 도움 없이 차단 · 패스 · 선방으로 경기를 지배한 선수는 6점대에 머무는 일이 많았어요. 그래서 골은 여전히 가장 크게 두고, 다른 포지션의 좋은 경기도 제대로 보이게 만들었어요. 실제 FM 경기 112경기 · 2,283명(우리 팀 + 상대 팀) 기록으로 맞췄고, 평균은 FM과 거의 같아요 (후함만 +0.1).</p>'
       + '<p><b>어떻게</b> · FM과 같은 방식으로, FM 엔진이 경기 중에 직접 계산해요.<br>'
       + '① 6.70에서 시작 → ② 기록마다 더하고 빼기 → ③ 출전 시간 보정 → ④ 결승골 · 좋은 골 같은 FM 보너스는 그대로<br>'
       + '• 골 약 +1.1 · 도움 약 +0.65: 가장 큰 점수<br>'
       + '• 차단 · 태클 · 패스 · 공중볼 · 선방 · 키패스는 "FM 안에서 얼마나 드문가"로: 같은 라인 선수 중간값보다 많을수록 오르고, 상위 10% 수준이면 한 항목에 +0.2~0.3<br>'
       + '• 포지션 보정: 조용한 경기의 기준선을 맞춰 GK · 수비 · 미드 · 공격 평균이 비슷해요<br>'
-      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5)</p>'
-      + '<p><b>예시 (후함)</b> · 1골 7.3 · 2골 8.5 · 해트트릭만 9.7 · 해트트릭 + 키패스 10 · 골 · 도움 없이 차단 9개 7.6 · 무실점 선방 6개 GK 7.9 · 0-3 패배 실점 실수 CB 4.9<br>'
-      + '경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
-      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM 업데이트 날엔 Steam이 원본으로 되돌려 자동으로 꺼져요 · 세이브 파일은 건드리지 않아요</p>';
+      + '• 감점: 실점으로 이어진 실수 약 -0.9 · 자책골 · 퇴장 · PK 실축 · 실점 · 경고 · 수비수는 실점 · 공중볼 경합 패배 · 태클 실패도 더 깎여요 (1.5.2)</p>'
+      + '<p>경기 리포트의 🧮 평점 해설에서 선수마다 점수가 어떻게 나왔는지 쪼개서 볼 수 있어요.</p></details>'
+      + '<p class="st-note">⚠ 온라인 멀티 커리어에서는 FM 원본으로 두세요 · 다른 평점 · 엔진 모드(예: Realistic Football)와 같이 못 써요 · FM이 업데이트되면 Steam이 원본으로 되돌리고, 야고비가 아는 FM 버전(27.1 · 27.2)이면 FM을 끈 뒤 고른 공식을 다시 넣어요 · 세이브 파일은 건드리지 않아요</p>';
   }
   // Yagobi.exe answers ystat:get / ystat:set with the game's state.
   window.yYStat = function (j) {
@@ -4291,9 +4292,9 @@
     window.YG_YSTAT_CUR = j && j.cur || '';   // 🧮 평점 해설: 'other' = another rating mod is in the game
     window.YG_YSTAT_OTH = j && j.oth || '';   // why 'other': aisel (our personal build) / rf · mod (another mod) / fmupdate
     try {
-      var tab = { salty: 'salty15', base: 'base15', generous: 'generous15' }[j && j.cur] || (j && j.cur === 'other' && j.oth === 'aisel' && j.rate) || '';
+      var tab = (j && j.cur !== 'stock' && j.tab) || { salty: 'salty15', base: 'base15', generous: 'generous15' }[j && j.cur] || (j && j.cur === 'other' && j.oth === 'aisel' && j.rate) || '';   // ys16-v1: host sends the line-aware table
       if (tab && (!window.YG_YSTAT || window.YG_YSTAT.preset !== tab)) { window.YG_YSTAT = { preset: tab, version: j.ver, by: 'yagobi' }; ysModeApply(); }
-      else if (j && j.cur === 'stock' && window.YG_YSTAT && window.YG_YSTAT.preset !== 'stock') { window.YG_YSTAT = { preset: 'stock', version: j.ver, by: 'yagobi' }; ysModeApply(); }
+      else if (j && j.cur === 'stock' && (j.tab || 'stock') !== (window.YG_YSTAT ? window.YG_YSTAT.preset : 'stock')) { window.YG_YSTAT = { preset: j.tab || 'stock', version: j.ver, by: 'yagobi' }; ysModeApply(); }
       var st = document.querySelector('.ns-ysst'); if (st) st.textContent = ysStatusText(YS_HOST);
       var want = j ? (j.want || j.cur) : '';
       [].forEach.call(document.querySelectorAll('[data-nsys]'), function (b0) { b0.classList.toggle('on', b0.getAttribute('data-nsys') === want); });
@@ -19058,7 +19059,7 @@
   function mcYsOn() { try { return localStorage.getItem('yagobi.mc.ys') !== 'off'; } catch (e) { return true; } }
   // Yagobi Stat 모드: the private Yagobi Stat add-on changes FM's own ratings to our formula, so FM 평점 and 야고비 점수
   // are the same number. Detected from the installer's mod-ystatcfg.js; on by default when found, can be turned off in 설정.
-  function ysDetected() { var c = window.YG_YSTAT; return !!(c && c.preset && c.preset !== 'stock'); }
+  function ysDetected() { var c = window.YG_YSTAT; return !!(c && c.preset && !/^stock/.test(c.preset)); }   // ys16-v1: stock272 = FM's own 27.2 formula
   function ysMode() { if (!ysDetected()) return false; try { return localStorage.getItem('yagobi.ysmode') !== 'off'; } catch (e) { return true; } }
   function ysModeApply() { try { document.documentElement.classList.toggle('ysm', ysMode()); } catch (e) { } mcYsApply(); }
   function mcYsApply() { try { document.documentElement.classList.toggle('mc-noys', !mcYsOn() || ysMode()); } catch (e) { } }
