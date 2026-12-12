@@ -733,7 +733,7 @@ namespace SeasonReview
                     PicturedColumns = pictured,
                     WrapText = table.WrapText,
                     Zone = r > 0 && table.RowZones.TryGetValue(r - 1, out var zone) ? zone : null,
-                    Highlight = r > 0 && table.HighlightRow == r - 1,
+                    Highlight = r > 0 && (table.HighlightRow == r - 1 || table.GroupRows.Contains(r - 1)),
                     CellTones = r == 0 || table.CellTones.Count == 0 ? null : Enumerable.Range(0, columns)
                         .Select(column => table.CellTones.TryGetValue((r - 1, column), out var tone) ? tone : null).ToArray(),
                 });

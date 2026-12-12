@@ -3147,3 +3147,20 @@ lab.score.against = {goals} yediği
 lab.score.how = Sol = attığımız gol, üst = yediğimiz gol, sayı = o skorun kaç kez çıktığı · yeşil = galibiyet, kırmızı = mağlubiyet
 lab.opp.read.best = En güçlü {best} karşısında.
 lab.opp.read.worst = En zayıf {worst} karşısında.
+# xbook-v1 (이적 장부)
+xbook.total = toplam {fee}
+xbook.profit = Kâr
+xbook.now = Yeni kulüpte
+xbook.now.value = {apps} maç {goals} gol
+xbook.summer = Yaz dönemi
+xbook.winter = Kış dönemi
+xbook.winter.spring = Kış/bahar dönemi
+xbook.window.count = {count}
+xbook.day = {day}.{month}
+xbook.note.max = * parantez içi = tüm bonus maddeleriyle en fazla
+xbook.note.profit = Kâr = satış bedeli - ödediğimiz
+xbook.note.unknown = ? = transferi rapor kaydından önce
+xbook.best = En değerli transfer
+xbook.best.value = {player} · {rating}
+xbook.sale = En kârlı satış
+xbook.sale.value = {player} +{profit}

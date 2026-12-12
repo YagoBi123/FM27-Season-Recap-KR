@@ -695,6 +695,7 @@ tr[class*=zone-] td { background:color-mix(in srgb,var(--zone) 9%,transparent); 
 tr[class*=zone-] td:first-child { box-shadow:inset 5px 0 0 var(--zone); font-weight:700; }
 tr.zone-champion { --zone:#f4c24d; } tr.zone-europe { --zone:#5c9efa; } tr.zone-europe2 { --zone:#ee66b3; } tr.zone-europe3 { --zone:#ebdc4d; } tr.zone-up { --zone:#54cc85; } tr.zone-playoff { --zone:#b38cfa; } tr.zone-down { --zone:#f2615c; }
 tr.mine td { background:rgba(var(--acc-rgb),.13); color:var(--gold); font-weight:700; }
+tr.group td { background:rgba(127,127,127,.12); color:var(--muted,inherit); font-size:.92em; font-weight:700; }
 .profile-summary { margin:4px 0 10px; font-weight:700; font-size:14.5px; }
 .profile { list-style:none; margin:0; padding:0; max-width:640px; }
 .profile li { --tone:#4c5b72; display:grid; grid-template-columns:52px minmax(0,1fr) auto 96px 150px; align-items:center; gap:10px; margin:0; padding:7px 2px; border-bottom:1px solid var(--hair); font-size:14px; }

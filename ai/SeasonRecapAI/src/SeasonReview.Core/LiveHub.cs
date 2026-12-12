@@ -999,6 +999,7 @@ namespace SeasonReview
             public string player, club, fee, date;
             public long? id, clubId;
             public double amount;
+            public double? maxFee;   // xbook-v1: fee with every clause met, once the reader knows FM's field
             public bool loan, free;
             // v5.16: how a signing is doing now (value range as the profile shows it, still with us, season numbers).
             public string vmin, vmax, nowClub;
@@ -1574,7 +1575,7 @@ namespace SeasonReview
             Deal Of(TransferDeal t) => new()
             {
                 player = t.Player, club = t.OtherClub, id = t.PersonId, clubId = t.OtherClubId, date = Day(t.Date),
-                amount = t.Fee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
+                amount = t.Fee, maxFee = t.MaxFee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
                 vmin = t.NowValueMin, vmax = t.NowValueMax, nowClub = t.NowClub, nowClubId = t.NowClubId, age = t.NowAge,
                 apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
