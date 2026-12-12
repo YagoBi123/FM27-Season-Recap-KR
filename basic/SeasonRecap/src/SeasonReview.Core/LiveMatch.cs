@@ -718,6 +718,10 @@ namespace SeasonReview
                 }
                 _miss = 0;
                 var d = last.match;
+                // ko-gap-v1 (jacob's PC 12-12 22:36: every window over FM went off ~30 s right after kick-off): two quiet looks while FM was
+                // still settling into the match ended the live state, and only the next full read (15-30 s later) brought it back although
+                // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
+                if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
                 // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
