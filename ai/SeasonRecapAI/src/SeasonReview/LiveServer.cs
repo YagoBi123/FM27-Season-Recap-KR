@@ -515,7 +515,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
-                        + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
+                        + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"mv\":\"" + Plugin.Version + "\"" + (LiveMatch.LiveNow ? ",\"match\":1" : "")   // hot-v1: the page reloads when the core is swapped; Yagobi.exe never updates during a match
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
@@ -523,6 +523,7 @@ namespace SeasonReview
                     return;
                 case "/api/live":
                     LiveHub.Touch();
+                    if (target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
                     return;
                 case "/api/club":   // no-club-v1

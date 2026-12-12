@@ -425,7 +425,7 @@
   }
   function season(d, part) {
     if (part === 'lead') { var lb0 = ''; try { lb0 = leaderboard(d); } catch (e) { lb0 = ''; } return '<div class="card mlb"><h3>🏅 기여 승점 순위<small>누가 승점을 만들었나 · 이번 시즌 우리 팀</small></h3>' + lb0 + '</div>'; }
-    var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + ((d.next || [])[0] || {}).opp, id = 'mlbimp' + (++SEQ), imp;
+    var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + ((d.next || [])[0] || {}).opp, id = 'mlbimp-' + (part || 'all'), imp;   // clk-only-v1: one id per place (a new number each draw made the whole 예측 room look new every second)
     if (IMP.k === key && IMP.v !== undefined && !IMP.busy) imp = impHtml(d, IMP.v);
     else { imp = '<p class="mlb-note">계산 중…</p>'; if (!(IMP.busy && IMP.k === key)) { IMP.k = key; IMP.busy = true; impCompute(d, function (v) { IMP.v = v; IMP.busy = false; var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, v); }); } else { var w = setInterval(function () { if (!IMP.busy) { clearInterval(w); var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, IMP.v); } }, 400); } }
     var bd = ''; try { bd = band(d); } catch (e) { bd = ''; }

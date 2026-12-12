@@ -24,6 +24,9 @@ namespace SeasonReview
         private static string _json, _html;
         private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
+        // live-part-v1: moves with everything but a match tick; starts from the clock so a new FM never repeats the last one's numbers
+        // (the Yagobi window outlives FM and keeps the old full answer under its fv)
+        private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
         private static string _division;
         private static DateTime? _gameDate;
@@ -65,6 +68,25 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>live-part-v1 (lightness pass 12-11): moves on every change except a match tick. While it stays, a page that has the
+        /// full answer asks only <see cref="MatchPart"/> (a few KB) instead of the whole ~0.7 MB payload every second, for every window.</summary>
+        public static long FullVersion { get { lock (Gate) return _fullVersion; } }
+        /// <summary>live-part-v1: the parts of <see cref="Json"/> that change without <see cref="FullVersion"/> moving.</summary>
+        public static string MatchPart
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
+                    string viz = null;
+                    try { viz = VizFm.Json; } catch (Exception) { }
+                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+                    return "{\"version\":" + _version.ToString(CultureInfo.InvariantCulture) + ",\"fv\":" + _fullVersion.ToString(CultureInfo.InvariantCulture)
+                        + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
+                }
+            }
+        }
         /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
         public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
@@ -160,7 +182,7 @@ namespace SeasonReview
         /// <summary>The match is over: stop handing out the last live answer.</summary>
         public static void ClearMatch()
         {
-            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; }
+            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; _fullVersion++; }
         }
 
         public static void PublishMatch(string json)
@@ -174,7 +196,7 @@ namespace SeasonReview
         }
 
         /// <summary>v5.20: new past records were read: the dashboard should fetch again.</summary>
-        public static void PastChanged() { lock (Gate) _version++; }
+        public static void PastChanged() { lock (Gate) { _version++; _fullVersion++; } }
 
         public static void PublishStats(string json, DateTime? gameDate)
         {
@@ -183,7 +205,7 @@ namespace SeasonReview
             {
                 _statsJson = json;
                 _statsDate = gameDate;
-                _version++;
+                _version++; _fullVersion++;
             }
         }
         public static string Html { get { lock (Gate) return _html; } }
@@ -237,7 +259,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
+                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; _fullVersion++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
@@ -292,7 +314,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     _json = json;
-                    _version = version;
+                    _version = version; _fullVersion++;
                     if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
                     _division = data.Division;

@@ -143,7 +143,7 @@
   function api(path, opts) {
     // Self-recovery: the two polling reads give up after a while instead of waiting for ever on a game that
     // stopped answering (the screen would freeze until Yagobi was restarted); the next poll simply asks again.
-    var ms = path === '/api/version' ? 10000 : path === '/api/live' ? 45000 : 0, ac = null, timer = 0;
+    var ms = path === '/api/version' ? 10000 : path.indexOf('/api/live') === 0 ? 45000 : 0, ac = null, timer = 0;
     if (ms && !opts && typeof AbortController === 'function') { ac = new AbortController(); timer = setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms); }
     return fetch(path, Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {}, opts || {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
@@ -176,7 +176,21 @@
     try { morphKids(v, t); } catch (e) { v.innerHTML = html; if (prep) try { prep(v); } catch (e2) { } }
     v._yagobiHtml = html; v._yagobiFirst = v.firstChild;
   }
-  function setView(v, html) { if (v._yagobiHtml === html && v.firstChild && v.firstChild === v._yagobiFirst) return; v._yagobiPrep = false; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } }
+  // clk-only-v1 (lightness pass 12-12): during a match 홈 changed only in the live strip's clock each second, and the whole room
+  // (league table, cards) was written again and laid out for it. When only clocks differ, the clocks are patched in place.
+  var CLK_RE = /(<i class="mtc-lv"><u><\/u>)([^<]*)(<\/i>)/g;
+  function setViewClk(v, html) {
+    var old = v._yagobiHtml; if (!old || !v._yagobiFirst || v._yagobiFirst.parentNode !== v || old.length !== html.length && Math.abs(old.length - html.length) > 40) return false;
+    if (html.indexOf('class="mtc-lv"') < 0 || old.replace(CLK_RE, '$1$3') !== html.replace(CLK_RE, '$1$3')) return false;
+    var T = [], m; CLK_RE.lastIndex = 0; while ((m = CLK_RE.exec(html))) T.push(m[2]);
+    var els = v.querySelectorAll('i.mtc-lv'); if (els.length !== T.length) return false;
+    for (var i = 0; i < els.length; i++) { var t = els[i].lastChild; if (!t || t.nodeType !== 3) return false; }
+    for (i = 0; i < els.length; i++) { var tx = T[i].replace(/&#39;/g, "'").replace(/&amp;/g, '&'); if (els[i].lastChild.nodeValue !== tx) els[i].lastChild.nodeValue = tx; }
+    v._yagobiHtml = html; return true;
+  }
+  // clk-only-v1: a module's band put above the page (mod-brief #yb-wrap keeps itself first) no longer counts as 'page replaced'
+  // (홈 was written again every second on a real save)
+  function setView(v, html) { v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } }
   // Side-by-side card columns: when one column ends far above the other, cards from the bottom of the long one
   // move under the short one, so no half of the screen stays empty. The first card of a column never moves.
   // v5.18.0 (jacob: "네모들이 딱딱 맞아떨어졌으면"): the columns of a screen line up.
@@ -422,6 +436,7 @@
     if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
     pollAt = Date.now();
     api('/api/version').then(function (v) {
+      if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: another FM run (or no save yet): never splice into the old full answer
       if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
@@ -439,9 +454,10 @@
       // Load when the server's version moves (stats and the live match add to the data without a new snapshot number).
       var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; }, function (e) { state.seenVersion = 0; state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
     }).catch(function () {
+      state.liveFull = null;   // live-part-v1: FM may come back as another run
       state.fails++;
       try { if (isOverlay && state.fails > 1) ovGone(); } catch (e) { }
       setLive(state.fails > 1 ? 'off' : 'wait');
@@ -509,8 +525,24 @@
     try { showView(view); if (y) setTimeout(function () { window.scrollTo(0, y); }, 100); } catch (e) { }
   }
 
+  // live-part-v1 (lightness pass 12-11; FMMatchLens-style): during a match the server's version moves every second, but only the
+  // match part changed. When /api/version's "fv" (everything but the match) is the one of the full answer we keep, only the
+  // match part is asked (a few KB) and put into a fresh copy of that answer, so every step below sees the same data as before
+  // while FM no longer builds and sends ~0.7 MB a second to each window. An older core sends no fv: always the full answer.
+  function liveFetch() {
+    var fv = state.wantFv, L = state.liveFull;
+    if (fv != null && L && L.fv === fv) return api('/api/live?m=1').then(function (m) {
+      if (!m || !(m.version > 0) || m.fv !== fv || !('liveMatch' in m)) { state.liveFull = null; return liveFetch(); }
+      var d = JSON.parse(L.text);
+      ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });
+      d.version = m.version; return d;
+    });
+    var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms) : 0;
+    return fetch('/api/live', Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { clearTimeout(timer); var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, function (e) { clearTimeout(timer); throw e; });
+  }
   function load() {
-    return api('/api/live').then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
+    return liveFetch().then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
@@ -942,6 +974,28 @@
     if (day) r.cards = !mine.some(function (c) { var x = String(c.date || '').slice(0, 10); return x && x < day; }) ? [] : mine.filter(function (c) { return c.t !== 'base' && String(c.date || '').slice(0, 10) === day; }).map(function (c) { var T = CARD_T[c.t] || CARD_T.base; return { icon: T.icon, name: T.ko, who: c.n }; });
     return r;
   }
+  // view-cool-v1 (lightness pass 12-11): sw-cv-v1 keeps every hidden room laid out so switching back is instant, but after a
+  // room tour that is ~33 MB of layout for rooms nobody is looking at. The current room + the 3 last ones stay warm; a room
+  // left more than 2 minutes ago gets .vcold (display:none) and is laid out again only when it is opened next time.
+  var VCOOL = { left: {}, recent: [], timer: 0 };
+  function viewCoolMs() { var o = 0; try { o = +localStorage.getItem('yagobi.vcool.ms') || 0; } catch (e) { } return o > 0 ? o : 120000; }
+  function viewCool(view) {
+    var id = 'view-' + view, now = Date.now(), ms = viewCoolMs();
+    VCOOL.cur = view;
+    VCOOL.recent = [id].concat(VCOOL.recent.filter(function (x) { return x !== id; })).slice(0, 4);
+    var el = document.getElementById(id); if (el) el.classList.remove('vcold');
+    delete VCOOL.left[id];
+    [].forEach.call(document.querySelectorAll('.view'), function (v) { if (v.id !== id && !VCOOL.left[v.id] && !v.classList.contains('vcold')) VCOOL.left[v.id] = now; });
+    var next = 0;
+    Object.keys(VCOOL.left).forEach(function (k) {
+      if (VCOOL.recent.indexOf(k) >= 0) return;
+      var due = VCOOL.left[k] + ms;
+      if (due <= now) { var v = document.getElementById(k); if (v && !v.classList.contains('on')) v.classList.add('vcold'); delete VCOOL.left[k]; }
+      else if (!next || due < next) next = due;
+    });
+    clearTimeout(VCOOL.timer);
+    if (next) VCOOL.timer = setTimeout(function () { try { viewCool(VCOOL.cur); } catch (e) { } }, Math.max(1000, next - now + 50));
+  }
   function showView(view) {
     if (view === 'shop') { navShop(); return; }
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
@@ -957,6 +1011,7 @@
     if (view === 'trophy') { var tv = $('view-trophy'); if (tv) { tv.classList.remove('intro'); void tv.offsetWidth; tv.classList.add('intro'); clearTimeout(state.introTimer); state.introTimer = setTimeout(function () { tv.classList.remove('intro'); }, 3000); } }
     if (view === 'trophy' && state.data) { var shown = state.data; clearTimeout(state.trophyTimer); state.trophyTimer = setTimeout(function () { try { if (state.view === 'trophy' && state.mode === 'live') markTrophiesSeen(shown); } catch (e) { } }, 4000); }
     [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
+    try { viewCool(view); } catch (e) { }   // view-cool-v1
     try { var bv = $('view-' + view); if (bv) balanceCols(bv); setTimeout(function () { try { if (state.view === view) balanceCols($('view-' + view)); } catch (e) { } }, 1200); } catch (e) { }
     navMark(view);
     if (view === 'recap') { try { rcFit(); } catch (e) { } }
@@ -1219,7 +1274,7 @@
       // A note being typed is not wiped by new data: that tab is drawn again next time.
       var typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName) && document.activeElement.value && $('view-' + t[0]).contains(document.activeElement);
       if (typing) return;
-      try { t[1](d); balanceCols($('view-' + t[0])); }
+      try { var bv0 = $('view-' + t[0]); if (bv0) bv0._yagobiSame = false; t[1](d); if (!(bv0 && bv0._yagobiSame && state.bcWH === window.innerWidth + 'x' + window.innerHeight)) balanceCols(bv0); state.bcWH = window.innerWidth + 'x' + window.innerHeight; }   // clk-only-v1: an unchanged page is not measured again
       catch (e) {
         $('view-' + t[0]).innerHTML = '<div class="card"><p class="empty">' + t[2] + ' 그리지 못했어요. 잠시 뒤 자동으로 다시 시도해요.</p></div>';
         if (window.console) console.error('Yagobi', t[0], e);
@@ -1442,7 +1497,12 @@
       next: nextCard, brief: bfParts.main, form: formToday, season: tdHtml,
       standings: standingsToday
     });
-    setView(v, html); try { homeKsPlace(v, d); } catch (e) { } try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
+    var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
+    setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
+    // clk-only-v1: the page on show is the same (only clocks moved): the fold / fill / fit passes keep what they did (each of them
+    // undid and redid its classes and heights, a full layout of the league table every second); a new window size runs them again
+    if (v._yagobiSame && state.nowWH === wh) return; state.nowWH = wh;
+    try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
@@ -3649,10 +3709,13 @@
   function homeKsPlace(v, d) {
     if (!v6On() || state.noClub) return;
     var ck = v.querySelector('.card.brief.nb-info'); if (!ck || !ck.parentNode) return;
-    [].forEach.call(v.querySelectorAll('.ks-card'), function (x) { if (x.parentNode) x.parentNode.removeChild(x); });   // setView keeps unchanged nodes: never two
-    var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } if (!k) return;
-    var w = document.createElement('div'); w.innerHTML = k; var c = w.firstChild; if (!c) return;
-    c.classList.add('ks-side'); ck.parentNode.insertBefore(c, ck);
+    var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; }
+    var w = document.createElement('div'); w.innerHTML = k; var c = w.firstChild; if (c && c.classList) c.classList.add('ks-side');
+    var had = v.querySelectorAll('.ks-card');   // clk-only-v1: the same card already in place stays (no remove + insert every second)
+    if (c && had.length === 1 && had[0].nextSibling === ck && had[0]._ksRaw === k) return;   // compared with the html it was made from (balanceCols strips heading emoji in place)
+    [].forEach.call(had, function (x) { if (x.parentNode) x.parentNode.removeChild(x); });   // setView keeps unchanged nodes: never two
+    if (!k || !c) return;
+    c._ksRaw = k; ck.parentNode.insertBefore(c, ck); try { v6Unemoji(c); } catch (e) { }
   }
   function kioskPair(d, month) { if (!month || !v6On()) return month; var k = ''; try { k = kioskCard(d); } catch (e) { k = ''; } return k ? '<div class="ks-pair"><div class="ks-in">' + month + k + '</div></div>' : month; }
   function monthCard(d) {
@@ -22402,7 +22465,11 @@
       try { return matchCentreCard(dd, true); } finally { state.mcS = keep; }
     } catch (e) { return ''; }
   }
-  function matchCentreCard(d, full) {
+  // has-off-v1 (lightness pass 12-12): '.sbx-cofull:has(.mtc-sb > .sbx-hl.htl)' made the browser re-check the whole 매치센터 card on
+  // every change of the per-second redraw; the card says it in a class instead (sbxHl is the only writer of .sbx-hl.htl, always as
+  // a direct child of .mtc-sb).
+  function matchCentreCard(d, full) { var h = matchCentreCard0(d, full); return typeof h === 'string' && h.indexOf(' sbx-cofull') > 0 && h.indexOf('<div class="sbx-hl htl') > 0 ? h.replace(' sbx-cofull', ' sbx-cofull has-htl') : h; }
+  function matchCentreCard0(d, full) {
     var m = d.liveMatch && d.liveMatch.match; if (!m || !m.live) return '';
     var S = state.mcS || mcStore(d), L = S.live && S.live.id === mcId(m) ? S.live : { pts: [], ev: [] }, mineHome = m.mineHome != null ? !!m.mineHome : m.home === d.club, menOld = mcMenKeep(m), mine = mineHome ? m.hMen : m.aMen;
     // v5.17.1 (jacob): on the full match screen the coach sits up top, beside the score; the right column moves up.
