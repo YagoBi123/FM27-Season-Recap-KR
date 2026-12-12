@@ -531,7 +531,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" or "flow.title" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
