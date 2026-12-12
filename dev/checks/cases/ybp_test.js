@@ -20,7 +20,7 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data && YG.mods.fanchat && YG.mods.fanchat.ybPre, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { YG.__notes = []; const o = YG.onNote; YG.onNote = function (i, t, x, v) { YG.__notes.push(i + ' ' + t + ' | ' + x); try { return o && o.apply(this, arguments); } catch (e) { } }; YG.shop.__x.ensure(); });
-  const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); };
+  const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); await p.evaluate(() => { const y = document.querySelector('#view-game [data-gx="yb"]'); if (y && !y.classList.contains('on')) y.click(); }); await sleep(300); };   // yb-door-v1: YagoBet lives in 매치센터 › 🎫 YagoBet
   await go(); await p.waitForSelector('.ybp', { timeout: 15000 }).catch(() => { });
   const c0 = await p.evaluate(() => ({ n: document.querySelectorAll('.ybp .fpt-fx').length, t: (document.querySelector('.ybp') || {}).textContent || '' }));
   ok('P0', c0.n === 3 && /이번 라운드 미리 걸기/.test(c0.t), '매치센터 카드 · 이번 라운드 ' + c0.n + '경기');
@@ -36,8 +36,8 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   await pick(); s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet() }));
   // match day: the programme gets the card under every block it already has
   ctl({ mode: 'idle', date: '2027-10-20', patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } }); await sleep(4500);
-  const mp = await p.evaluate(() => new Promise(r => YG.loadMod('matchday', () => { try { YG.mods.matchday.program(YG.state.data); } catch (e) { } setTimeout(() => { const el = document.querySelector('#md-prog'); r({ on: !!el, ybp: !!(el && el.querySelector('.mp-body + .mp-ybp .ybp')), secs: el ? el.querySelectorAll('.mp-body > section').length : 0, slip: el ? /미리 건 장/.test(el.querySelector('.mp-ybp') ? el.querySelector('.mp-ybp').textContent : '') : false }); }, 400); })));
-  ok('M1', mp.on && mp.ybp && mp.secs === 3 && mp.slip, '경기 날 한 장 · 기존 3칸 그대로 + 아래에 YagoBet ' + JSON.stringify(mp));
+  const mp = await p.evaluate(() => new Promise(r => YG.loadMod('matchday', () => { try { YG.mods.matchday.program(YG.state.data); } catch (e) { } setTimeout(() => { const el = document.querySelector('#md-prog'); r({ on: !!el, ybp: !(el && el.querySelector('.mp-ybp, .mp-ybs .ybp')), secs: el ? el.querySelectorAll('.mp-body > section').length : 0, slip: !!el }); }, 400); })));
+  ok('M1', mp.on && mp.ybp && mp.secs === 3 && mp.slip, '경기 날 한 장 · 기존 3칸 그대로 · 다른 경기 미리 걸기는 매치센터에만 (jacob: 경기 날 창엔 우리 경기만) ' + JSON.stringify(mp));
   if (SD) try { await (await p.$('#md-prog .mp')).screenshot({ path: path.join(SD, 'ybp-matchday.png') }); } catch (e) { }
   await p.evaluate(() => { const el = document.querySelector('#md-prog'); if (el) el.remove(); });
   // kick-off: the slip becomes this match's slip, the live list fills it
