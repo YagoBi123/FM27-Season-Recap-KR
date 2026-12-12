@@ -26,12 +26,13 @@
   }
   var CSS = '.fjc{position:relative;font-family:inherit;color:#eef2f6;background:#111821;border:2px solid #263241;border-radius:10px;overflow:hidden;box-sizing:border-box;letter-spacing:-.01em;font-feature-settings:"tnum"}'
     + '.fjc *{box-sizing:border-box}'
-    + '.fjc-sb{display:grid;grid-template-columns:150px minmax(0,1fr) auto minmax(0,1fr) 150px;align-items:center;height:44px;background:#0b1017;font-size:17px;font-weight:800;white-space:nowrap}'
+    + '.fjc-sb{display:grid;grid-template-columns:230px minmax(0,1fr) auto minmax(0,1fr) 230px;align-items:center;height:44px;background:#0b1017;font-size:17px;font-weight:800;white-space:nowrap}'
     + '.fjc-sb em{font-style:normal;height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1a2431;border-left:6px solid var(--tc,#b8202a);font-size:13px;color:#cfd8e2;overflow:hidden;text-overflow:ellipsis}'
     + '.fjc-sb span{overflow:hidden;text-overflow:ellipsis;color:#8796a8;padding:0 12px}.fjc-sb span.h{text-align:right}.fjc-sb span.on{color:#fff}'
     + '.fjc-sb u{text-decoration:none;display:flex;align-items:center;gap:8px;background:#1c2735;height:36px;padding:0 14px;border-radius:6px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.fjc-sb u b.on{color:#ff6b6b}.fjc-sb u i{width:9px;height:3px;background:#8796a8}'
     + '.fjc-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:6px;background:#26313f;color:#cfd8e2;font:900 15px/28px inherit;text-align:center;cursor:pointer;padding:0;z-index:3}.fjc-x:hover{background:#b8202a;color:#fff}'
-    + '.fjc-sb .mn{justify-self:end;margin-right:44px;background:#f2c14e;color:#1a1300;border-radius:5px;padding:2px 9px;font-size:14px}'
+    + '.fjc-bt{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:3}.fjc-bt .fjc-x{position:static}.fjc-op{height:28px;border:0;border-radius:6px;padding:0 9px;background:#26313f;color:#cfd8e2;font:800 12.5px/28px inherit;cursor:pointer;white-space:nowrap}.fjc-op:hover{background:#3a4859;color:#fff}'
+    + '.fjc-sb .mn{justify-self:end;margin-right:128px;background:#f2c14e;color:#1a1300;border-radius:5px;padding:2px 9px;font-size:14px}'
     + '.fjc-bd,.fjc-as{background:#111821 var(--fja-navy) center/cover no-repeat}'
     + '.fjc-bd{display:grid;grid-template-columns:112px minmax(0,1fr) 300px;border-top:2px solid #0b1017}'
     + '.fjc-ph{padding:12px 0 12px 12px}.fjc-ph .fjc-fc{width:100px;height:120px;border-radius:9px;background:#1f2b3b;border:2px solid var(--tc,#b8202a);position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}'
@@ -110,7 +111,7 @@
     var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
     var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre) || gxFew(sq, p, I, k); } catch (e) { gx = ''; }
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 112 : 0) + 4;
-    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div>', w: 900, h: hgt, gx: !!gx, hot: [863, 6, 32, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
+    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<div class="fjc-bt" data-fjhot="1"><button type="button" class="fjc-op" data-fjop="1" title="진하기 바꾸기 (설정 › 득점 카드 진하기와 같아요)">\u25d0 <span>' + opLb() + '</span></button>' + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div></div>', w: 900, h: hgt, gx: !!gx, hot: [775, 6, 120, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
   /* fj-gx-v1 (jacob 12-12 17:44 KST '골넣으면 나오는 화면에 그래프나 이미지 좀더'): a strip of 3 small charts under the card, from 야고비's own
      match-by-match records (perf: one line per match per player): 최근 10경기 골 · 시즌 누적 골 (+ 구단 한 시즌 최다 · 이 선수 지난 시즌) · 평점 흐름.
@@ -188,6 +189,7 @@
     }
     return C.length >= 2 ? '<div class="fjc-gx" style="grid-template-columns:repeat(' + C.length + ',minmax(0,1fr))">' + C.join('') + '</div>' : '';
   }
+  function opLb() { var v = 85; try { v = H().gop ? H().gop() : 85; } catch (e) { } return v >= 100 ? '진하게' : v >= 85 ? '보통' : '연하게'; }
   Y.fjGx = gxFrom;
   function shortClub(c) { c = cn(c); var w = c.split(' '); return w[0].length >= 2 ? w[0] : c; }
   function scoreBug(o, h) {   // own broadcast score bug (same facts as the GOAL pop-up's top line; own markup so the goal window's styles don't move it)
