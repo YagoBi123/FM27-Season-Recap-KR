@@ -822,8 +822,7 @@ namespace SeasonReview.Tests
             Assert.StartsWith("<!DOCTYPE html>", html);
             foreach (var forbidden in new[] { "<script", "<link", "src=", "@import" })
                 Assert.DoesNotContain(forbidden, html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("data:image/jpeg;base64,", html);
-            Assert.Contains("FYI2023", html);
+            Assert.Contains("data:image/png;base64,", html);   // drawn-trophy-v1: the Carabao Cup gets the drawn league-cup trophy
             Assert.All(System.Text.RegularExpressions.Regex.Matches(html, @"url\(([^)]+)\)"),
                 css => Assert.Matches("^'data:image/(png|jpeg);base64,", css.Groups[1].Value));
         }

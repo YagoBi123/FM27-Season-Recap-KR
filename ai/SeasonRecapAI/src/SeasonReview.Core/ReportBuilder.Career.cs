@@ -196,7 +196,7 @@ namespace SeasonReview
 
             List<TrophyRoomShelf> Shelves(IEnumerable<(string Name, TrophyWin Win)> wins) =>
                 wins.GroupBy(w => w.Name).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
-                    .Select(g => new TrophyRoomShelf(g.Key, _d.Artwork?.Trophy(g.Key), g.Select(x => x.Win).ToList())).ToList();
+                    .Select(g => new TrophyRoomShelf(g.Key, _d.Artwork?.TrophyOrDrawn(g.Key), g.Select(x => x.Win).ToList())).ToList();
 
             var room = new TrophyRoom
             {

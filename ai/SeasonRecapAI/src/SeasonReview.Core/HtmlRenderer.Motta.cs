@@ -22,7 +22,7 @@ namespace SeasonReview
                 foreach (var trophy in shelf.Competitions)
                 {
                     h.Append("<li>");
-                    var image = _art.Trophy(trophy);
+                    var image = _art.TrophyOrDrawn(trophy);   // drawn-trophy-v1
                     if (image?.Bytes != null) TrophyArt(h, image, "cup trophy-art");
                     else h.Append(CupPath);
                     h.Append("<span>").Append(E(shelf.Caption(trophy))).AppendLine("</span></li>");
