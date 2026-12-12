@@ -6,7 +6,7 @@
 # 결과: <out>/report.md (통과/실패 표), result.json. 실패면 exit 1.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"; P="$R/dev/perf"
-ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""; MIGONLY=""
+ROUNDS=2; SECS=30; OUTD=""; POS=(); V6=""; LITE=""; NOSPLIT=""; MIGONLY=""; CASES=1
 while [ $# -gt 0 ]; do case "$1" in
   --quick) ROUNDS=2; SECS=12 ;;
   --rounds) ROUNDS="$2"; shift ;;
@@ -15,7 +15,8 @@ while [ $# -gt 0 ]; do case "$1" in
   --v6) V6=1 ;;                 # 새 버전 쪽: 야고비 6 켜고(+ 6 미리보기 안내 끔) dev/v6/split.js 로 나눈 빌드로 잰다
   --lite) V6=1; LITE=1 ;;
   --nosplit) NOSPLIT=1 ;;       # --v6 와 같이: 나누지 않은 빌드로
-  --mig-only) MIGONLY=1 ;;      # --v6 와 같이: 무게 측정 없이 기록 이사 점검만 (약 10분)
+  --mig-only) MIGONLY=1 ;;
+  --nocases) CASES=0 ;;        # 마지막 '경우의 수 점검'(dev/checks/cases, 약 10분) 빼기      # --v6 와 같이: 무게 측정 없이 기록 이사 점검만 (약 10분)
   *) POS+=("$1") ;;
 esac; shift; done
 BASE="${POS[0]:-$(cat "$R/release-notes/latest.txt" 2>/dev/null | tr -d '[:space:]')}"; HEAD="${POS[1]:-WORKTREE}"
@@ -85,6 +86,12 @@ python3 "$R/dev/checks/fndup.py" "$W/head" > "$OUTD/fndup.txt"; DRC=$?
 { echo; echo "## 같은 이름 함수 점검: $([ "$DRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/fndup.txt")"; } >> "$OUTD/report.md"
 [ "$DRC" = 0 ] || RC=1
 [ -n "$V6" ] && [ -z "${NOMIG:-}" ] && mig
+if [ "$CASES" = 1 ]; then   # 5) 경우의 수 점검: 경기·시즌·세이브·선수단·대회·코인·카드·업적·팝업·신문·이상한 데이터 (새 버전만)
+  echo "5) 경우의 수 점검 (새 버전) → $OUTD/cases/report.md"
+  node "$R/dev/checks/cases/cases.js" "$W/head" --out "$OUTD/cases" --port 27411 | grep -v '^✅'; CRC=${PIPESTATUS[0]}
+  { echo; echo "## 경우의 수 점검: $([ "$CRC" = 0 ] && echo '✅ 0' || echo "❌ $OUTD/cases/report.md")"; } >> "$OUTD/report.md"
+  [ "$CRC" = 0 ] || RC=1
+fi
 set -e
 rm -rf "$W"
 exit $RC

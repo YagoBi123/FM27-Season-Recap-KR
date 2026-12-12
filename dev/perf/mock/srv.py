@@ -23,14 +23,19 @@ def clock(c):
     return min(t - 12, 93), False
 def match(c):
     t, ht = clock(c); mn = int(t)
-    ev = [(12, 'h', 'goal', sq[9], sq[7]), (31, 'a', 'goal', opp[9], None), (71, 'h', 'goal', sq[10], sq[9])]
+    aw = bool(c.get('away'))   # cases: we play away (home = the opponent)
+    if c.get('ev') is not None:   # cases: [[minute, 'us'|'them', scorer]] → the final score the case wants
+        ev = [(e[0], ('h' if (e[1] == 'us') != aw else 'a'), 'goal', e[2] if len(e) > 2 else (sq[9] if e[1] == 'us' else opp[9]), None) for e in c['ev']]
+    else:
+        ev = [(12, 'h', 'goal', sq[9], sq[7]), (31, 'a', 'goal', opp[9], None), (71, 'h', 'goal', sq[10], sq[9])]
+    usS = 'a' if aw else 'h'
     hs = sum(1 for e in ev if e[0] <= mn and e[1] == 'h'); as_ = sum(1 for e in ev if e[0] <= mn and e[1] == 'a')
     men = []
     for i, n in enumerate(sq):
         r = 6.6 + ((i * 7) % 10) / 10
         if i == 9 and mn >= 12: r = 8.1
         if i == 4 and mn >= 50: r = 5.8
-        p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == 'h'),
+        p = {'name': n, 'rating': round(r, 1) if mn >= 3 else None, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] == usS),
              'assists': sum(1 for e in ev if e[0] <= mn and e[4] == n), 'cond': 90 - mn // 3}
         if i == 6 and mn >= 38: p['yellow'] = True
         if c.get('more') and mn >= 3: p.update(shots=(i * 3 + mn // 20) % 4 if i > 4 else 0, passes=20 + (i * 7 + mn) % 30, passesOk=16 + (i * 5 + mn) % 22, keyPasses=(i + mn // 30) % 3, tackles=(i * 2 + mn // 15) % 5, saves=(mn // 25) if i == 0 else 0)
@@ -44,22 +49,30 @@ def match(c):
         if i >= 11 and not (i == 11 and mn >= 62) and not (c.get('subs') and i in (12, 13)): continue
         if i == 11: p['on'] = 62
         men.append(p)
-    them = [{'name': n, 'rating': 6.8, 'goals': 1 if (n == opp[9] and mn >= 31) else 0, 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
+    them = [{'name': n, 'rating': 6.8, 'goals': sum(1 for e in ev if e[0] <= mn and e[3] == n and e[1] != usS), 'yellow': (n == opp[3] and mn >= 23), 'red': (n == opp[5] and mn >= 84)} for n in opp]
     xg = 0.08 * mn / 10 + (0.45 if mn >= 12 else 0) + (0.35 if mn >= 40 else 0) + (0.5 if mn >= 71 else 0)
     oxg = 0.05 * mn / 10 + (0.38 if mn >= 31 else 0) + (0.4 if mn >= 66 else 0)
     if c.get('flip'): xg, oxg = xg * 0.4, oxg * 2.2   # ctl 'flip': the other side dominates (half-time advice checks)
-    r = {'home': BASE['club'], 'away': c.get('opp', '밀월'), 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': '프리미어 리그',
-            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93 or bool(c.get('fakedone')), 'mineHome': True,   # fakedone: FM's stale HasResult at kick-off (done-gate-v1)
+    oname = c.get('opp', '밀월')
+    r = {'home': oname if aw else BASE['club'], 'away': BASE['club'] if aw else oname, 'hs': str(hs), 'as': str(as_), 'time': '%d:%02d' % (mn, int((t % 1) * 60)), 'comp': c.get('comp', '프리미어 리그'),
+            'date': c.get('date', '2027-10-20'), 'live': True, 'done': mn >= 93 or bool(c.get('fakedone')), 'mineHome': not aw,   # fakedone: FM's stale HasResult at kick-off (done-gate-v1)
             'overview': 'True' if ht else 'False', 'playing': 'False' if ht else 'True', 'highlight': 'True',
             'hStats': {'ExpectedGoals': round(xg, 2), 'TotalShots': (mn // 9 if c.get('flip') else mn // 6), 'TotalPossession': (38 if c.get('flip') else 57)}, 'aStats': {'ExpectedGoals': round(oxg, 2), 'TotalShots': (mn // 3 if c.get('flip') else mn // 9), 'TotalPossession': (62 if c.get('flip') else 43)},
-            'hMen': men, 'aMen': them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
+            'hMen': them if aw else men, 'aMen': men if aw else them, 'hInc': [{'type': '1', 'time': str(e[0]), 'p': e[3], 'p2': e[4]} for e in ev if e[0] <= mn and e[1] == 'h'],
             'aInc': [{'type': '1', 'time': str(e[0]), 'p': e[3]} for e in ev if e[0] <= mn and e[1] == 'a']}
+    if aw: r['hStats'], r['aStats'] = r['aStats'], r['hStats']
     if c.get('bench'):   # ctl 'bench' (desk8-v1 ⑥): FM's bench list during play — men 11+ of the squad, fresh legs
         r['hBench'] = [{'name': n, 'cond': 97 - i * 3} for i, n in enumerate(BASE_SQ[11:18]) if not any(p['name'] == n for p in men)]
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
     return r
+def merge(a, b):   # cases harness: ctl 'dpatch'/'lpatch'/'mpatch' deep-merge into the data (lists and None replace; '__del__' removes a key)
+    for k, v in b.items():
+        if v == '__del__': a.pop(k, None)
+        elif isinstance(v, dict) and isinstance(a.get(k), dict): merge(a[k], v)
+        else: a[k] = v
+    return a
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
@@ -77,16 +90,23 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            if c.get('hist') is not None:   # cases: FM's recent results = what this career really played (newest first), then the old ones
+                d['recent'] = [{'date': x['date'], 'comp': x.get('comp', '프리미어 리그'), 'opp': x['opp'], 'home': not x.get('away'), 'league': x.get('comp', '프리미어 리그') == '프리미어 리그',
+                                'res': 'W' if x['gf'] > x['ga'] else 'L' if x['gf'] < x['ga'] else 'D', 'gf': x['gf'], 'ga': x['ga'], 'logo': 5} for x in c['hist']] + d['recent']
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
                 G = [(T[0], T[6], [(58, 'a'), (77, 'h')]), (T[1], T[9], [(64, 'h')]), (T[2], T[11], [(20, 'a'), (70, 'a')])] if len(T) >= 12 else []
                 d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': t < 92, 'done': t >= 92, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
-                d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
+                if c.get('hist') is None: d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': c.get('comp', '프리미어 리그'), 'opp': c.get('opp', '밀월'), 'home': not c.get('away'), 'league': c.get('comp', '프리미어 리그') == '프리미어 리그',
                                 'res': 'W' if gf > ga else 'L' if gf < ga else 'D', 'gf': gf, 'ga': ga, 'logo': 5}] + d['recent']
-                lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
+                lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(ga if c.get('away') else gf), **{'as': str(gf if c.get('away') else ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
+                if c.get('rpatch'): d['recent'][0].update(c['rpatch'])   # cases: penalties, cup, away…
+                if c.get('lpatch'): merge(lm, c['lpatch'])
+            if c.get('mpatch') and isinstance(d['liveMatch'].get('match'), dict) and d['liveMatch']['match'].get('live'): merge(d['liveMatch']['match'], c['mpatch'])
+            if c.get('dpatch'): merge(d, json.loads(json.dumps(c['dpatch'])))   # cases: deep merge (ctl 'patch' above replaces whole keys)
             if '?m=1' in self.path: return self.j({'version': d['version'], 'fv': self.fv(c), 'liveMatch': d['liveMatch'], 'vizFm': d.get('vizFm'), 'fmDay': d.get('fmDay')})   # live-part-v1
             return self.j(d)
         if p == '/api/tactics/files':   # tsc-v1: saved tactic names (run dir/tactics.json, else four example names)
