@@ -31,7 +31,8 @@ namespace SeasonReview
             if (_d.StadiumCapacity is int cap) facts.Items.Add((_s.Get("ground.capacity"), _s.Format("ground.seats", ("count", Big(cap)))));
             if (SeasonCrowd(_d) is int avg)
                 facts.Items.Add((_s.Get("ledger.crowd"), _d.StadiumCapacity is int c2
-                    ? _s.Format("ground.fill", ("count", Big(avg)), ("pct", N((int)Math.Round(Math.Min(100.0, avg * 100.0 / c2)))))
+                    ? (avg >= c2 ? _s.Format("ground.packed", ("count", Big(avg)))
+                        : _s.Format("ground.fill", ("count", Big(avg)), ("pct", N((int)Math.Round(Math.Min(99.0, avg * 100.0 / c2))))))
                     : _s.Format("lab.people", ("count", Big(avg)))));
             if (home.Count > 0)
             {
