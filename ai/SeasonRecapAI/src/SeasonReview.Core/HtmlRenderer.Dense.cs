@@ -13,7 +13,7 @@ body { line-height:1.5; }
 .hero-tiles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .hero-tiles .tile { padding:10px 12px; }
 .tile .value,.hero-tiles .tile .value { font-size:clamp(20px,2vw,26px); }
-.pane > p:first-child { font-size:14px; line-height:1.55; max-width:760px; }
+.pane > p:first-child,.pane > .stamps + p { font-size:14px; line-height:1.55; max-width:760px; }
 .pane > h3,.group > h3 { font-size:14px; padding-bottom:7px; }
 .facts>div { padding:5px 4px; font-size:13.5px; }
 @media (min-width:1100px) {

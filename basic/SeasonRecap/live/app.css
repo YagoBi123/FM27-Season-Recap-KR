@@ -2948,7 +2948,7 @@ html[data-theme="light"] .rvx-rc .rc-pl { color: #fff; }
 .rvx-note { font-size: 13px; line-height: 1.5; } .rvx-how { font-size: 13px; line-height: 1.5; gap: 6px; }
 .rvx-rc { font-size: 14px; } .rvx-rc .rc-card { padding: 12px 14px; }
 .rvx-rc .rc-tb .rc-tr { font-size: 13px; font-weight: 500; padding-top: 4px; padding-bottom: 4px; } .rvx-rc .rc-tb .rc-tr b { font-weight: 700; }
-.rvx-rc.pitch .rc-pitch { height: 460px; } .rvx-flow svg.chart { max-height: 200px; } .rvx-rc.flow svg { height: 170px; }
+.rvx-flow svg.chart { max-height: 200px; } .rvx-rc.flow svg { height: 170px; }
 .rvx-rc.trophy h1 { margin: 6px 0 3px; font-size: 22px; } .rvx-rc.trophy .rc-tros { min-height: 0; } .rvx-rc .rc-tag { font-size: 13px; }
 .rvx-rc .rc-stamps { flex-direction: row; align-items: center; gap: 6px; padding-top: 0; } .rvx-rc .rc-stamps span { transform: none; font-size: 13px; padding: 2px 9px; border-width: 1.5px; border-radius: 999px; }
 .rvx-rc .rc-troc b { font-size: 18px; } .rvx-rc .rc-glm { font-size: 13px; } .rvx-rc .rc-eng span { font-size: 13px; } .rvx-rc .rc-li b, .rvx-rc .rc-li strong { font-size: 14px; }
@@ -12222,3 +12222,9 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .gw.gs-band.gw-hascx .gw-sc { top: 176px; }
 .gw-ctx.gw-cxr { --tx: -50%; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 5px 16px; border-radius: 10px; background: rgba(8, 12, 22, .82); animation: gwRise .45s .85s both; z-index: 6; }
 .gs-flash .gw-ctx.gw-cxr { bottom: auto; top: 140px; }
+/* recap-dense-v1 Fable re-check (D1–D5) + best11-only-v1 */
+.rvx-rc.pitch { min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.rvx-card .rvx-flow svg.chart { height: 220px; max-height: 220px; width: 100%; }
+.rvx-rc .rc-n { padding: 8px 12px; border-radius: 10px; } .rvx-rc .rc-n b { font-size: 22px; line-height: 1.2; } .rvx-rc .rc-n b u { font-size: 13px; } .rvx-rc .rc-n small, .rvx-rc .rc-n span { font-size: 12px; }
+.rvx-kpis.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rvx-kpis.n1 { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1150px) { .rvx-kpis.n5, .rvx-kpis.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
