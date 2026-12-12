@@ -299,14 +299,14 @@ body.v6:not(.hts-on) #sbSlim .sbh-nm{font-size:24px!important;white-space:nowrap
 body.v6:not(.hts-on) #sbSlim .sbh-cr,body.v6:not(.hts-on) #sbSlim .sbh-cr img{width:64px!important;height:64px!important}
 body.v6:not(.hts-on) #sbSlim .sbh-cr .ini{width:58px!important;height:58px!important;font-size:22px!important}
 body.v6:not(.hts-on) #sbSlim .sbh-main{gap:20px!important}
-body.v6.hts-on .hts-lead h3{font-size:20px}
-body.v6.hts-on .hts-lead p,body.v6.hts-on .hts-lead small{font-size:13px}
-body.v6.hts-on .hts-a{padding:10px 14px 12px;border-top-width:3px}
-body.v6.hts-on .hts-a h5{font-size:13px;margin-bottom:6px}
-body.v6.hts-on .hts-a>b{font-size:17px}
-body.v6.hts-on .hts-a>p{font-size:13.5px;line-height:1.45}
-body.v6.hts-on .hts-acts>.hts-a:first-child>b{font-size:20px}
-body.v6.hts-on .hts-acts>.hts-a:not(:first-child){border-top-color:var(--line)}
+body.v6.hts-on .hts-lead h3{font-size:16px}
+body.v6.hts-on .hts-lead p,body.v6.hts-on .hts-lead small{font-size:12px}
+body.v6.hts-on .hts-a{padding:9px 12px 10px}
+body.v6.hts-on .hts-a h5{font-size:12px;margin-bottom:0}
+body.v6.hts-on .hts-a>b{font-size:15.5px}
+body.v6.hts-on .hts-a>p{font-size:12.5px;line-height:1.45}
+body.v6.hts-on .hts-acts>.hts-a:first-child>b{font-size:16px}
+body.v6.hts-on .hts-acts>.hts-a:not(:first-child){border-top-color:var(--line)}   /* ht-dense-v1: cards mark their state on the left edge now */
 body.v6.hts-on .hts-acts>.hts-a:not(:first-child) h5 u{background:var(--uin16, #3a4558);color:var(--uin38, #e8edf5)}
 /* the ⋯ menu: a small two-column panel instead of a tall list over the board's right side */
 body.v6 #v6morep{min-width:0!important;width:300px;display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;padding:6px!important;font-size:12.5px}
