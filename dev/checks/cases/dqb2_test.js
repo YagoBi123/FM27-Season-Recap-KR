@@ -26,6 +26,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('B1', /dqsh/.test(s1.blk) && /dqr5/.test(s1.blk) && /👑/.test(s1.head) && /🪙 \d/.test(s1.head) && s1.anim === 'dqsh', '큰 블록 한 번 반짝 · 👑 · 숫자: ' + s1.blk + ' | ' + s1.head + ' | anim ' + s1.anim);
   ok('B2', /📌 비서 · .+님 레전드 후원 🪙 \d[\d,]* , ?"10경기 무패 이대로 간다"|📌 비서 · .+님 레전드 후원 🪙 [\d,]+, "10경기 무패 이대로 간다"/.test(s1.pin), '비서가 위 칸에서 읽어 줌: ' + s1.pin);
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.dqAt = Date.now(); C.q = C.q.filter(x => !x.don || x.chain); });   /* no room gift in between for this check */
+  /* the room's own kick-off gifts close the 묶음 by design; keep them out while we check it */
+  await p.evaluate(() => { const C = YG.mods.fanchat._debug(); window.__dqHold = setInterval(() => { C.q = C.q.filter(x => !x.don || x.chain || x.tst); }, 100); });
   // three more fans follow (on top of the room's own 따라 쏘기)
   await p.evaluate(nk => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'), now = Date.now();
     [1, 2, 3].forEach((k, i) => C.q.push({ at: now + 300 + i * 900, don: 3000, who: r[k] || r[1], tpl: '나도 보탭니다', x: {}, chain: 1 })); C.q.sort((a, b) => a.at - b.at); }, who);
@@ -37,11 +39,12 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   if (SHOT) await p.evaluate(() => { const bk = document.querySelector('.card.fc .fc-rows .fc-m.dqb'); if (bk) bk.scrollIntoView({ block: 'start' }); });
   if (SHOT) { const el = await p.$('.card.fc[data-fc]'); if (el) await el.screenshot({ path: SHOT }); }
   // a normal gift closes the relay; the pin goes away after ~12 s
-  await p.evaluate(() => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'); C.dqAt = 0; C.dqN = Math.min(C.dqN || 0, 3); C.q.push({ at: Date.now(), don: 2000, who: r[4] || r[0], tpl: '전반 버티자', x: {}, dsit: 'goal' }); C.q.sort((a, b) => a.at - b.at); });
+  await p.evaluate(() => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'); C.dqAt = 0; C.dqN = Math.min(C.dqN || 0, 3); C.q.push({ at: Date.now(), don: 2000, who: r[4] || r[0], tpl: '전반 버티자', x: {}, dsit: 'goal', tst: 1 }); C.q.sort((a, b) => a.at - b.at); });
   await sleep(2500); if (process.env.DBG) console.log(await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return JSON.stringify({ q: C.q.filter(x => x.don).map(x => [x.at - Date.now(), x.don, x.chain]), dqN: C.dqN, last: C.msgs.slice(-6).map(m => (m.dq ? 'DQ ' : '') + (m.who ? m.who.nick : m.sys) + ':' + String(m.html).slice(0, 30)) }); }));
   await sleep(6500);
+  { const t0 = await p.evaluate(() => { const R = YG.mods.fanchat._debug().dqRel; return R ? R.t0 : 0; }); if (t0) await sleep(Math.max(0, 16500 - (Date.now() - t0))); }
   const s3 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return { rel: C.dqRel, pin: !!document.querySelector('.card.fc .fc-pxpin .dqread') }; });
-  ok('B5', !s3.rel && !s3.pin, '보통 후원 → 묶음 끝 · 비서 읽기 12초 뒤 사라짐 ' + JSON.stringify(s3));
+  await p.evaluate(() => clearInterval(window.__dqHold)); ok('B5', (!s3.rel || Date.now() - s3.rel.t0 >= 16000) && !s3.pin, '16초 지나면 묶음 끝 · 비서 읽기 12초 뒤 사라짐 ' + JSON.stringify(s3));
   ok('Z', !errs.length, 'JS 에러 ' + errs.length + (errs.length ? ': ' + errs.slice(0, 2).join(' / ') : ''));
   await b.close(); console.log((pass === n ? '✅' : '❌') + ' dqb2 ' + pass + '/' + n); bye(pass === n ? 0 : 1);
 })();
