@@ -1341,6 +1341,7 @@ namespace Yagobi
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
+                try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1461,6 +1462,8 @@ namespace Yagobi
                 else if (message == "goalfx:off") SetGoal(false, null);
                 else if (message != null && message.StartsWith("pnote:on", StringComparison.Ordinal)) SetNote(true, message.Length > 9 ? message.Substring(9) : "tc0");   // pnote-v1
                 else if (message == "pnote:off") SetNote(false, null);
+                else if (message != null && message.StartsWith("ppov:on", StringComparison.Ordinal)) SetPp(true, message.Length > 8 ? message.Substring(8) : "bl");   // pp-ov-v1
+                else if (message == "ppov:off") SetPp(false, null);
                 else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
@@ -1735,6 +1738,34 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("선수 노트 창 실패: " + e.Message); }
             finally { _noteStarting = false; }
+        }
+
+        // pp-ov-v1 (jacob 12-12 13:29 KST, card 'A + B 둘 다'): the 선수 기록 판 over FM's 3D match (view only; moved by its title strip,
+        // resized by its corner like every other window). Made only while the user turned it on and a match is on.
+        private OverlayForm _pp; private bool _ppWanted, _ppStarting, _ppLive; private string _ppPlace;
+        private async void SetPp(bool on, string place) { _ppLive = on; try { await PpAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task PpAsync(bool on, string place)
+        {
+            _ppWanted = on;
+            try
+            {
+                if (!on) { if (_pp != null && !_pp.Moving) { var old = _pp; _pp = null; old.Close(); old.Dispose(); YLog.Write("선수 기록 판 끔"); } return; }
+                if (_pp != null && _pp.IsDisposed) _pp = null;
+                if (_pp != null) { if (place != _ppPlace) { _ppPlace = place; _pp.SetPlace(place); } return; }
+                if (_environment == null || _ppStarting) return;
+                _ppStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&pp=1");
+                _ppPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ppLive) SetPp(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_ppWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _pp = form;
+                YLog.Write("선수 기록 판 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
+            finally { _ppStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
