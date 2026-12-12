@@ -396,7 +396,7 @@ namespace SeasonReview
                         return;
                     }
                     if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
-                    Route(stream, path, inm, target);
+                    Route(stream, path, inm, target);   // live-part-v1b: /api/live?m=1 needs the query
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
@@ -408,7 +408,7 @@ namespace SeasonReview
         public static Func<string, string> AiAsk;
         private const string NoAi = "{\"edition\":false}";
 
-        private static void Route(NetworkStream stream, string path, string inm = null, string target = "")   // target: live-part-v1 reads ?m=1
+        private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
@@ -450,7 +450,7 @@ namespace SeasonReview
                     return;
                 case "/api/live":
                     LiveHub.Touch();
-                    if (target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
+                    if (target != null && target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
                     return;
                 case "/api/club":   // no-club-v1
