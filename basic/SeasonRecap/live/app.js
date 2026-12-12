@@ -2714,6 +2714,45 @@
      'off' = 끄기 (원래처럼): none of those. The older FMJH preview setting (yagobi.fmjh) is separate and untouched. */
   function fjMode() { var v = 'all'; try { v = localStorage.getItem('yagobi.fjmode') || 'all'; } catch (e) { } return v === 'off' ? 'off' : 'all'; }   // jacob 12-12 16:30 KST: 기본 = 야고비가 다, 끄기 = 원래처럼
   function fjAll() { return fjMode() === 'all'; }
+  /* fj-pick-v1 (FMJH 대신 '야고비가 다', 시안 v2 ① 경기 전, jacob OK 12-12 16:30 KST): before kick-off the preview offers three of our players to
+     '찍기' (stored per save: date|opponent → name). The goal card and the MOM block show the ★ tag; the season count = picks that became MOM.
+     Read-only, no coins (YagoBet decides any betting). Also 오늘 걸린 이정표 (1–2 goals from a step) and 상대 경계 (their top scorer in FM's league table). */
+  function fjPickKey(date, opp) { return String(date || '').slice(0, 10) + '|' + cleanName(opp || ''); }
+  function fjPicks(d) { return loadJson(careerKey(d || state.data || {}, 'fjpick'), {}) || {}; }
+  function fjPick(r) {
+    var d = state.data || {}, P = fjPicks(d), key = '';
+    if (r) { var rm = r.mineHome != null ? r.mineHome : cleanName(r.home) === cleanName(d.club); key = fjPickKey(r.date, rm ? r.away : r.home); }
+    else { var m = d.liveMatch && d.liveMatch.match; if (!m) return null; var mh = m.mineHome != null ? !!m.mineHome : cleanName(m.home) === cleanName(d.club); key = fjPickKey(m.date || d.gameDate, mh ? m.away : m.home); }
+    var nm = P[key]; if (!nm) return null; return { name: nm, season: fjPickSeason(d, key, r && r.potm ? r : null) };
+  }
+  function fjPickSeason(d, key, r) {   // [hits, picked matches with a MOM] this season, from 야고비's match log (+ r, a result not logged yet)
+    var P = fjPicks(d), hit = 0, n = 0; try { var L = mcStore(d).list || [], yr = +String(key).slice(0, 4), mo = +String(key).slice(5, 7), from = (mo >= 7 ? yr : yr - 1) + '-07-01';
+      L.forEach(function (x) { if (!x || !x.potm || String(x.date || '') < from) return; var xm = x.mineHome != null ? x.mineHome : cleanName(x.home) === cleanName(d.club), k2 = fjPickKey(x.date, xm ? x.away : x.home); if (!P[k2]) return; n++; if (cleanName(P[k2]) === cleanName(x.potm)) hit++; });
+      if (r && P[key] && !L.some(function (x) { return x && x.id === r.id; })) { n++; if (cleanName(P[key]) === cleanName(r.potm)) hit++; } } catch (e) { }
+    return n ? [hit, n] : null;
+  }
+  function fjPreBox(d, g) {
+    if (!fjAll() || !g || !g.opp || !(d.squad || []).length) return '';
+    var key = fjPickKey(g.date, g.opp), cur = fjPicks(d)[key] || '', inj = {}; (d.injuries || []).forEach(function (i) { if (i && i.player) inj[cleanName(i.player)] = 1; });
+    var C = (d.squad || []).filter(function (p) { return p && p.name && !p.keeper && !p.injured && !inj[cleanName(p.name)] && (p.apps || 0) >= 2; })
+      .map(function (p) { return { p: p, s: (p.goals || 0) + (p.assists || 0) * 0.6 + (p.rating > 0 ? (p.rating - 6.6) * 3 : 0) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3).map(function (o) { return o.p; });
+    if (cur && !C.some(function (p) { return cleanName(p.name) === cleanName(cur); })) { var cp = (d.squad || []).filter(function (p) { return p && cleanName(p.name) === cleanName(cur); })[0]; if (cp) C[2] = cp; }
+    if (!C.length) return '';
+    var pre = loadJson('yagobi.fj.pre', {}) || {}, car = cleanName(pre.club || '') === cleanName(d.club || '') ? pre.car || {} : {}, ms = [];
+    (d.squad || []).forEach(function (p) { if (!p || !p.name || ms.length >= 3) return; var gl = p.goals || 0, st = [5, 10, 15, 20, 25, 30, 40, 50].filter(function (x) { return x > gl; })[0], cc = car[cleanName(p.name)], cg = cc ? cc[1] : null, ns = cg != null ? (Math.floor(cg / 25) + 1) * 25 : null;
+      if (cg != null && cg >= 20 && ns - cg <= 2) ms.push([p.name, '구단 통산 ' + ns + '골까지 ' + (ns - cg) + '골']); else if (st && gl >= 4 && st - gl <= 2) ms.push([p.name, '시즌 ' + st + '골까지 ' + (st - gl) + '골']); });
+    var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && /득점|골|goal/i.test(b.title || '') && !/평균|기대|90|당|xG|%/i.test(b.title || ''); })[0], dz = null;
+    if (B && B.rows) B.rows.some(function (r, i) { if (r && cleanName(r.team || '') === cleanName(g.opp)) { dz = { n: r.name, v: r.value, rk: i + 1 }; return true; } return false; });
+    var pk = fjPickSeason(d, key, null);
+    return '<div class="fjp" data-fjk="' + esc(key) + '"><div class="fjp-h"><b>★ 오늘 주목할 선수 찍기</b><small>MOM이 되면 적중 · 골 카드와 경기 결과에 ★로 나와요' + (pk ? ' · 지금까지 ' + pk[0] + ' / ' + pk[1] : '') + '</small></div>'
+      + '<div class="fjp-c">' + C.map(function (p) { var on = cleanName(p.name) === cleanName(cur); return '<button type="button" class="fjp-b' + (on ? ' on' : '') + '" data-fjpick="' + esc(cleanName(p.name)) + '"><span class="fjp-f">' + faceHtml(p.id, p.name, 'fjp-img') + '</span><span class="fjp-t"><b>' + esc(lastName(p.name)) + '</b><small>' + [(p.goals || 0) + '골', (p.assists || 0) + '도움', p.rating > 0 ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ') + '</small></span><em>' + (on ? '★ 찍음' : '찍기') + '</em></button>'; }).join('') + '</div>'
+      + (ms.length || dz ? '<div class="fjp-x">' + ms.map(function (x) { return '<span class="ms">🎯 <b>' + esc(lastName(x[0])) + '</b> ' + esc(x[1]) + '</span>'; }).join('') + (dz ? '<span class="dz">⚠ 상대 경계 <b>' + esc(lastName(dz.n)) + '</b> 리그 ' + esc(dz.v) + '골 · ' + dz.rk + '위</span>' : '') + '</div>' : '') + '</div>';
+  }
+  function fjPickOn() { if (state.fjPkOn) return; state.fjPkOn = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-fjpick]') : null; if (!t) return; var box = t.closest('.fjp'); if (!box) return; e.preventDefault(); e.stopPropagation();
+    var d = state.data || {}, k = careerKey(d, 'fjpick'), P = loadJson(k, {}) || {}, key = box.getAttribute('data-fjk'), nm = t.getAttribute('data-fjpick'), on = P[key] === nm; if (on) delete P[key]; else P[key] = nm;
+    var ks = Object.keys(P).sort(); while (ks.length > 120) delete P[ks.shift()]; saveJson(k, P);
+    [].forEach.call(box.querySelectorAll('.fjp-b'), function (b) { var me = !on && b === t; b.classList.toggle('on', me); var em = b.querySelector('em'); if (em) em.textContent = me ? '★ 찍음' : '찍기'; });
+    try { if (!on && window.YG && YG.fjSig) YG.fjSig('pick', { name: nm, key: key }); } catch (er) { } }, true); }
   function oppX(d, g) { if (state.pvNoOpp) return ''; g = g || (d.next || [])[0]; return g && g.opp ? '<details class="opp-x"' + (state.oppOpen ? ' open' : '') + '><summary>🔍 상대 분석 · ' + esc(g.opp) + ' <small>강점 · 약점 · 주의할 선수</small></summary>' + modPiece('paper', 'oppCard', [d, g]) + '</details>' : ''; }
   // pk-x-v1 (season-end list A7 승부차기 키커 보기, read only): a knockout cup tie gets a folded list of five kickers and two spares, from the
   // visible numbers (페널티킥 0.6 + 침착성 0.4), men in FM's eleven first; FM decides, 야고비 only shows
@@ -2790,7 +2829,7 @@
     } else state.pvFj = '';
     var meet = (g.meetings || []).map(function (m) { return '<span class="meet ' + m.res + '">' + md(m.date) + ' ' + (m.home ? '홈' : '원정') + ' <b>' + m.gf + '-' + m.ga + '</b></span>'; }).join('');
     return '<div class="card preview' + (wide === 'compact' ? ' compact' : wide === 'mid' ? ' mid' : '') + '"><h3>다음 경기 프리뷰<small>' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</small>' + paperBtn(d, g) + '</h3>'
-      + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml
+      + '<div class="pv"><span class="pv-when">' + ymd(g.date) + '<em>' + (home ? '홈 경기' : '원정 경기') + '</em></span>' + left + '<span class="pv-vs">VS</span>' + right + '</div>' + oddsHtml + (function () { try { fjPickOn(); return fjPreBox(d, g); } catch (e) { return ''; } })()
       + (function () { var h2h = '<div class="h2h"><span>이번 시즌 맞대결</span>' + (meet || '<em>아직 없음</em>') + '</div>', ex = exAtClub(d, g.opp), exH = ex.length ? '<div class="exmatch">🔁 <b>친정 매치</b> — 상대 팀에 우리 유스 출신 ' + ex.map(function (t) { return '<b>' + esc(t.name) + '</b>'; }).join(', ') + ' 선수가 있어요. 제자에게 한 수 가르쳐 줄 시간!</div>' : '';
         if (!(v6On() && fmjhOn())) return cmp + h2h + oppX(d, g) + pkX(d, g) + exH;
         return cmp + oppX(d, g) + pkX(d, g) + exH + '<details class="pv-fj"><summary>📺 FMJH 방송에도 나오는 것 · 최근 폼 · 맞대결 · 득실</summary>' + (state.pvFj || '') + h2h + '</details>'; })() + '</div>';
@@ -20490,7 +20529,7 @@
   function ovOneOn() { var c = loadJson('yagobi.overlay', {}) || {}, fc = loadJson('yagobi.fanchat', null) || {}; return c.oneb === true /* board-top-v1 (jacob 12-09 00:11 KST "비서+채팅으로 가고 상단은 따로 빼자" · "다 거기 나오게"): the info board is back in the top window; the chat window keeps 비서 + 채팅. one-def-v1 withdrawn */ && ovCfg().on && fc.on !== false && fc.ov !== false && gsLiveOn(); }
   // one-fall-v1 (Fable review 12-08): the chat window says each second that it is drawing the board; when it does not (no chat box up: no lines yet, the feed stopped, the 'back soon' chip) the window at the top draws the board as before, so it never shows nowhere
   function ovOneUp() { try { return Date.now() - (+localStorage.getItem('yagobi.ovoneup') || 0) < 3000; } catch (e) { return false; } }
-  function pnH() { var Y = window.YG; if (Y && !Y.pnoteH) Y.pnoteH = { loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, perfAll: perfAll, posName: posName, faceHtml: faceHtml, jos: jos, labOn: labOn, mineHome: mnMineHome, mcId: mcId, mcMinute: mcMinute, spoilSc: spoilSc, host: hostMessage, moving: function () { return !!state.ovMove; }, mvBtns: ovMvBtns, fg: function () { return ovCfg().top === 'any' ? 'any' : 'game'; } }; }
+  function pnH() { var Y = window.YG; if (Y && !Y.pnoteH) Y.pnoteH = { loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, perfAll: perfAll, posName: posName, faceHtml: faceHtml, jos: jos, labOn: labOn, mineHome: mnMineHome, mcId: mcId, mcMinute: mcMinute, spoilSc: spoilSc, host: hostMessage, moving: function () { return !!state.ovMove; }, mvBtns: ovMvBtns, fj: fjAll, pick: fjPick, fg: function () { return ovCfg().top === 'any' ? 'any' : 'game'; } }; }
   /* note-board-v1: the 중계 노트 cards (mod-pnote, 62 kinds) feed the info board; the module is loaded once, only in an overlay window with a live match */
   function gsNoteMod(d) { var Y = window.YG; if (!Y) return null; var M = Y.mods && Y.mods.pnote; if (!M || !M.board) { if (!state.pnLd) { state.pnLd = 1; try { pnH(); loadMod('pnote', function () { }); } catch (e) { } } return null; } pnH(); try { M.board(d, 'feed'); } catch (e) { } return M; }
   function gsLive(d, now, one) {
@@ -20527,7 +20566,7 @@
            4) else a 중계 노트 card (always in the first 15' and from 75', otherwise 6 in 10) or a random page of the board, never the one just shown */
         var nk = null; try { if (PNm) nk = PNm.board(d, 'sit'); } catch (e) { nk = null; }
         if (!nk) { if (C.pSc != null && C.pSc !== sc && (idx('rank') >= 0 || idx('stat') >= 0)) want = idx('rank') >= 0 ? 'rank' : 'stat'; else if (min >= 75 && idx('rank') >= 0 && C.t !== 'rank') want = 'rank';
-          else { if (PNm && (min < 15 || min >= 75 || n < 2 || Math.random() < 0.6)) { try { nk = PNm.board(d, 'any'); } catch (e) { nk = null; } }
+          else { if (PNm && (min < 15 || min >= 75 || n < 2 || Math.random() < 0.6 || (fjAll() && ((min >= 25 && min <= 29) || (min >= 70 && min <= 74)))))   /* fj-note-v1: the 주인공 windows always ask */ { try { nk = PNm.board(d, 'any'); } catch (e) { nk = null; } }
             if (!nk) { if (min < 15 && idx('stake') >= 0 && C.t !== 'stake') want = 'stake'; else { var pool = C.pages.filter(function (x) { return x.t !== C.t && x.t !== 'note'; }); if (pool.length) want = pool[Math.floor(Math.random() * pool.length)].t; } } } }
         if (nk) { C.note = nk; C.pages = C.pages.filter(function (x) { return x.t !== 'note'; }).concat([{ t: 'note', nk: nk, cls: ' even', l1: nk.l1, l2: nk.l2 }]); n = C.pages.length; want = 'note'; }
         if (!n) { C.pSc = sc; C.i = 0; return; }
@@ -20806,7 +20845,11 @@
   function fjBeat(d, sh, now) {
     if (!sh.fjIn || now - sh.at - (sh.hold || 0) < FJ_AT) return null; if (sh.fjc !== undefined) return sh.fjc;
     var M = window.YG && YG.mods && YG.mods.fjcard; if (!M || !M.goal) return null; var c = null; try { fjHelp(); c = M.goal(d, sh) || null; } catch (e) { c = null; } sh.fjc = c; return c; }
-  function fjHelp() { var Y = window.YG; if (Y && !Y.fjH) Y.fjH = { esc: esc, cleanName: cleanName, lastName: lastName, loadJson: loadJson, faceHtml: faceHtml, mcLogo: mcLogo, gwCompNm: gwCompNm, mode: fjMode, num: num, perfAll: perfAll, mcStore: mcStore, mrTable: mrTable, posName: posName }; return Y && Y.fjH; }
+  function fjHelp() { var Y = window.YG; if (Y && !Y.fjH) Y.fjH = { esc: esc, cleanName: cleanName, lastName: lastName, loadJson: loadJson, faceHtml: faceHtml, mcLogo: mcLogo, gwCompNm: gwCompNm, mode: fjMode, num: num, perfAll: perfAll, mcStore: mcStore, mrTable: mrTable, posName: posName, pick: fjPick, sig: function (k, o) { try { fjSig(k, o); } catch (e) { } } }; return Y && Y.fjH; }
+  /* fj-sig-v1 (coin shop link, 시안 v2 ⑧): moments other parts (shop achievements · cards) may listen to. 야고비 only reports them, quietly:
+     the last 40 in 'yagobi.fj.sig' {k, o, at, mid} (once per kind+key) + a 'yg:fjsig' event in that window. No coins, no pop-ups here. */
+  function fjSig(k, o) { o = o || {}; var L = loadJson('yagobi.fj.sig', []) || [], id = k + '|' + (o.key || o.name || '') + '|' + (o.mid || ''); if (L.some(function (x) { return x && x.id === id; })) return; L.push({ id: id, k: k, o: o, at: Date.now() }); while (L.length > 40) L.shift(); saveJson('yagobi.fj.sig', L); try { window.dispatchEvent(new CustomEvent('yg:fjsig', { detail: { k: k, o: o } })); } catch (e) { } }
+  try { window.YG = window.YG || {}; YG.fjSig = fjSig; } catch (e) { }
   /* fj-pre-v1: what the card needs from 야고비's own records (구단 통산 per player, the club's best one-season scorer, last season's finish) is
      worked out in the main window off-match, at most every 10 minutes, into 'yagobi.fj.pre'; the goal window only reads it */
   function fjPreTick(d) {
