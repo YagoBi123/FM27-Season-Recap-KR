@@ -1233,15 +1233,15 @@ html[data-uiskin="claude-trophy"] .td-flow.tf2{gap:6.1px}
 html[data-uiskin="claude-trophy"] .tf2 .tf-bars > i{border-radius:2.2px 2.2px 0 0}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a .cap-row{gap:10.2px !important}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a .cap-ph{padding:4.1px !important}
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.1px 10.2px 4.1px !important}
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b,
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:5.1px 10.2px 4.1px !important}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:8.8px 0 0 0 !important;padding-right:5.1px !important}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 8.8px 0 0 !important}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:8.8px 8.8px 0 0 !important}
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:9.2px 16.3px 10.2px !important;border-radius:0 13.2px 13.2px 13.2px !important}
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:5.1px 3.1px 4.1px 10.2px !important}
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.1px 10.2px 4.1px 0 !important}
-html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:10.2px !important}
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) p{padding:9.2px 16.3px 10.2px !important;border-radius:0 13.2px 13.2px 13.2px !important}
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b{padding:5.1px 3.1px 4.1px 10.2px !important}
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:5.1px 10.2px 4.1px 0 !important}
+html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child{padding-right:10.2px !important}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-line .cap-row{gap:12.2px !important;padding:9.2px 16.3px 9.2px 12.2px;border-radius:11px}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-line .cap-bd{gap:8.2px}
 html[data-uiskin="claude-trophy"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:4.4px !important;padding:1px 6.1px !important}
@@ -1859,9 +1859,9 @@ html[data-uiskin="claude-trophy"] body.v6 #view-now .hh-fm i{border-radius:5.5px
 html[data-uiskin="claude-trophy"] body.v6 #view-now .hh-r{gap:10.2px;padding:9.2px 12.2px;border-radius:11px}
 html[data-uiskin="claude-trophy"] body.v6 #view-now .hh-a{padding:10.2px 14.3px;border-radius:11px}
 @media (max-width: 1400px){html[data-uiskin="claude-trophy"] body.v6 #view-now .hh-n{gap:8.2px}}
-@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:13.2px;padding:8.2px 12.2px}}
-@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:36.7px}}
-@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:40.8px}}
+@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:13.2px;padding:8.2px 12.2px}}
+@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:36.7px}}
+@media (min-width: 1800px){html[data-uiskin="claude-trophy"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:40.8px}}
 html[data-uiskin="claude-trophy"] #v6alerts .nf-cnt{gap:6.1px;padding:3.1px 4.1px 3.1px 3.1px;border-radius:17.6px}
 html[data-uiskin="claude-trophy"] #v6alerts .nf-cnt span{padding:2px 9.2px;border-radius:13.2px}
 html[data-uiskin="claude-trophy"] #v6alerts .nf-cnt em{padding-right:6.1px}
@@ -1967,8 +1967,8 @@ html[data-uiskin="claude-trophy"] body.v6 .sbh{ border: 2px solid var(--tr-edge)
 html[data-uiskin="claude-trophy"] body.v6 .sbh-sc u{ font-family: "Georgia", serif; color: #ffd57a; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 html[data-uiskin="claude-trophy"][data-theme="light"] body.v6 .sbh-sc u{ color: #7a4808; text-shadow: none; }
 
-html[data-uiskin="claude-trophy"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc{ background: #24180a; box-shadow: 0 0 0 2px #c9a227, 0 10px 24px rgba(0, 0, 0, .35); }
-html[data-uiskin="claude-trophy"][data-theme="light"] body.v6:not([class*="ysk-sbst-"]) .sbh.sbbc .sbh-sc{ background: var(--uin39, #f6f7f9); box-shadow: 0 0 0 2px #7a4808, 0 8px 18px rgba(0, 0, 0, .18); }
+html[data-uiskin="claude-trophy"] body.v6:not(.ysw-sbst) .sbh.sbbc .sbh-sc{ background: #24180a; box-shadow: 0 0 0 2px #c9a227, 0 10px 24px rgba(0, 0, 0, .35); }
+html[data-uiskin="claude-trophy"][data-theme="light"] body.v6:not(.ysw-sbst) .sbh.sbbc .sbh-sc{ background: var(--uin39, #f6f7f9); box-shadow: 0 0 0 2px #7a4808, 0 8px 18px rgba(0, 0, 0, .18); }
 html[data-uiskin="claude-trophy"] body.v6 .sbh-clk{ background: var(--tr-gold); color: var(--tr-gold-ink); border-radius: 6px; }
 
 

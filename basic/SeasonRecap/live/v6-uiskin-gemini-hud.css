@@ -1243,15 +1243,15 @@ html[data-uiskin="gemini-hud"] .td-flow.tf2{gap:5.6px}
 html[data-uiskin="gemini-hud"] .tf2 .tf-bars > i{border-radius:1.5px 1.5px 0 0}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a .cap-row{gap:9.3px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a .cap-ph{padding:3.7px !important}
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.7px 9.3px 3.7px !important}
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b,
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:4.7px 9.3px 3.7px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:6px 0 0 0 !important;padding-right:4.7px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 6px 0 0 !important;padding-left:1.9px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:6px 6px 0 0 !important}
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:8.4px 14.9px 9.3px !important;border-radius:0 9px 9px 9px !important}
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:4.7px 2.8px 3.7px 9.3px !important}
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.7px 9.3px 3.7px 0 !important}
-html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:9.3px !important}
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) p{padding:8.4px 14.9px 9.3px !important;border-radius:0 9px 9px 9px !important}
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b{padding:4.7px 2.8px 3.7px 9.3px !important}
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:4.7px 9.3px 3.7px 0 !important}
+html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child{padding-right:9.3px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-line .cap-row{gap:11.2px !important;padding:8.4px 14.9px 8.4px 11.2px;border-radius:7.5px}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-line .cap-ph{padding:1.9px !important}
 html[data-uiskin="gemini-hud"].overlay #ovRoot.cap.st-line .cap-bd{gap:7.4px}
@@ -1878,9 +1878,9 @@ html[data-uiskin="gemini-hud"] body.v6 #view-now .hh-fm i{border-radius:3.8px}
 html[data-uiskin="gemini-hud"] body.v6 #view-now .hh-r{gap:9.3px;padding:8.4px 11.2px;border-radius:7.5px}
 html[data-uiskin="gemini-hud"] body.v6 #view-now .hh-a{padding:9.3px 13px;border-radius:7.5px}
 @media (max-width: 1400px){html[data-uiskin="gemini-hud"] body.v6 #view-now .hh-n{gap:7.4px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:9px;padding:7.4px 11.2px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:33.5px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:37.2px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:9px;padding:7.4px 11.2px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:33.5px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-hud"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:37.2px}}
 html[data-uiskin="gemini-hud"] #v6alerts .nf-cnt{gap:5.6px;padding:2.8px 3.7px 2.8px 2.8px;border-radius:12px}
 html[data-uiskin="gemini-hud"] #v6alerts .nf-cnt span{padding:1.9px 8.4px;border-radius:9px}
 html[data-uiskin="gemini-hud"] #v6alerts .nf-cnt em{padding-right:5.6px}
@@ -2002,25 +2002,25 @@ html[data-uiskin="gemini-hud"] body.v6 #view-now .today .tg-riv .rr-r{ gap: 6px;
 html[data-uiskin="gemini-hud"] body.v6 #view-now .ltable tr.mine > td:first-child{ box-shadow: inset 3px 0 0 var(--acc); }
 
 
-html[data-uiskin="gemini-hud"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh{
+html[data-uiskin="gemini-hud"] body:not(.ysw-sbst) #sbSlim .sbh{
   background: var(--panel);
   border: 1px solid var(--line);
   border-top: 3px solid var(--acc);
 }
-html[data-uiskin="gemini-hud"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-clk{
+html[data-uiskin="gemini-hud"] body:not(.ysw-sbst) #sbSlim .sbh .sbh-clk{
   background: var(--acc);
   color: var(--on-acc, #08120e);
   font-weight: 800;
 }
-html[data-uiskin="gemini-hud"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh.ht .sbh-clk{
+html[data-uiskin="gemini-hud"] body:not(.ysw-sbst) #sbSlim .sbh.ht .sbh-clk{
   background: var(--warn);
   color: #141008;
 }
-html[data-uiskin="gemini-hud"] body:not([class*="ysk-sbst-"]) #sbSlim .sbh .sbh-co{
+html[data-uiskin="gemini-hud"] body:not(.ysw-sbst) #sbSlim .sbh .sbh-co{
   background: var(--soft);
   border: 1px solid var(--line);
 }
-html[data-uiskin="gemini-hud"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbs-bar{
+html[data-uiskin="gemini-hud"] body.v6:not(.ysw-sbst) #sbSlim .sbs-bar{
   background: var(--panel);
   border: 1px solid var(--line);
   border-inline-start: 4px solid var(--acc);

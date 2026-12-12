@@ -38,7 +38,7 @@ body.v6 .yach-card .sh-g > :not(.ach-r) { grid-column: 1 / -1; }
 /* 경기 › 경기 리포트: 다가오는 경기(FM 순서)와 경기 기록실을 나란히 — 앞으로 할 경기 | 지난 경기 (넓은 화면) */
 @media (min-width: 1280px) {
   body.v6 #view-matches.on { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 14px; align-items: start; }
-  body.v6 #view-matches.on > * { grid-column: 1 / -1; min-width: 0; }
+  body.v6 #view-matches.view > * { grid-column: 1 / -1; min-width: 0; }
   body.v6 #view-matches.on > .v6fmt:has(~ .mx0) { grid-column: 1; }   /* sched-one-v1: no fixed row, so 일정 · 결과 switch + 방금 경기 line stay above the pair */
   body.v6 #view-matches.on > .v6fmt ~ .mx0 { grid-column: 2; }
   body.v6 #view-matches.on > #v6news, body.v6 #view-matches.on > #ys-cal { order: -2; }   /* v6fmt carries order:-1 */
@@ -558,7 +558,7 @@ body.v6 .d9-note { max-width: 72em; }
 /* pred-row-v1 (jacob 12-10 '순위표랑 최종순위 예측을 한 줄로'): 기록실 › 시즌 전망 on wide screens = 순위표 (FM 순서) beside 최종 순위 예측, then 시즌 전망 · 목표 below; side by side the 1–N 확률 strip is left out (the zone columns carry the same odds) */
 @media (min-width: 1440px) {
   body.v6 #view-predict.on { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 14px; align-items: start; }
-  body.v6 #view-predict.on > * { grid-column: 1 / -1; }
+  body.v6 #view-predict.view > * { grid-column: 1 / -1; }
   body.v6 #view-predict.on > #v6news { order: -3; }
   body.v6 #view-predict.on > #v6fmt { grid-column: 1; order: -2 !important; }
   body.v6 #view-predict.on > .predtop, body.v6 #view-predict.on > .predtop > .stack { display: contents; }
@@ -567,7 +567,7 @@ body.v6 .d9-note { max-width: 72em; }
   body.v6 #view-predict.on .v6fmt-b > .fmt { max-width: none; }
 }
 @media (min-width: 1440px) {
-  body.v6 #view-predict.on .pred-final table.predict tr > :last-child { display: none; }
+  body.v6 #view-predict.view .pred-final table.predict tr > :last-child { display: none; }
 }
 /* bu-two-v1 (jacob 12-10 '빈자리를 채우자'): 출전 시간 예산 list in two columns on wide screens */
 @media (min-width: 1280px) { body.v6 .d10-bu .d10g-l { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; max-width: none; } }
@@ -867,22 +867,22 @@ html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)
    팀색 비스듬한 판이 점수판 양쪽 끝까지 가고, 경기 흐름(왼쪽) · 누적 xG + 교체 체크(오른쪽)는 판 바깥쪽 위 반투명 칸에 올라가요.
    높이는 그대로. 이름 · 엠블럼 · 점수는 가운데 그대로 (ko-name-v2 heroFit 그대로). 1799 이하는 원래대로 판 아래. 상점 중계 세트는 손대지 않음. */
 @media (min-width: 1800px) {
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx { --sbw-l: clamp(280px, 18vw, 380px); --sbw-r: clamp(260px, 16vw, 330px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; position: relative; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.h { grid-column: 1; grid-row: 1; padding-left: calc(var(--sbw-l) + 40px); }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { grid-column: 2; grid-row: 1; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.a { grid-column: 3; grid-row: 1; padding-right: calc(var(--sbw-r) + 36px); }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl { position: absolute; top: 12px; bottom: auto; height: 176px !important; z-index: 3; overflow: hidden auto; scrollbar-width: thin; background: rgba(var(--uin5r, 6, 8, 14), .58); border-radius: 12px; padding: 8px 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l { left: 46px; width: var(--sbw-l); }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { right: 40px; width: var(--sbw-r); }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx { --sbw-l: clamp(280px, 18vw, 380px); --sbw-r: clamp(260px, 16vw, 330px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; position: relative; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.h { grid-column: 1; grid-row: 1; padding-left: calc(var(--sbw-l) + 40px); }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { grid-column: 2; grid-row: 1; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.a { grid-column: 3; grid-row: 1; padding-right: calc(var(--sbw-r) + 36px); }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl { position: absolute; top: 12px; bottom: auto; height: 176px !important; z-index: 3; overflow: hidden auto; scrollbar-width: thin; background: rgba(var(--uin5r, 6, 8, 14), .58); border-radius: 12px; padding: 8px 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l { left: 46px; width: var(--sbw-l); }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { right: 40px; width: var(--sbw-r); }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
   /* sb-wide-v2 (sweep 12-12): no empty box — an empty side (xG / 교체 체크 before the first read) is not drawn and its name keeps no room;
      a flow box that only says 'starts reading at N'' is one short line, not a 176px box */
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl:empty { display: none; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a { padding-right: 36px; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h { padding-left: 40px; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.fl-none { height: auto !important; }
-  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { height: auto !important; max-height: 176px; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl:empty { display: none; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a { padding-right: 36px; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h { padding-left: 40px; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.fl-none { height: auto !important; }
+  body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { height: auto !important; max-height: 176px; }
 }
 
 /* ── 공통 틀 v1 (UI redo, jacob 12-12 '이대로 만들기'): fm-chip-v1 · al-one-v1 · head-one-v1 ── */

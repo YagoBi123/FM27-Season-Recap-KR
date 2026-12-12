@@ -838,7 +838,7 @@ html[data-uiskin="claude-claret"] .tf2 .tf-bars > i{border-radius:2.5px 2.5px 0 
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:10px 0 0 0 !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 10px 0 0 !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:10px 10px 0 0 !important}
-html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{border-radius:0 15px 15px 15px !important}
+html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a:not(.skn) p{border-radius:0 15px 15px 15px !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-line .cap-row{border-radius:12.5px}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:5px !important}
 html[data-uiskin="claude-claret"] .ovf-pin{border-radius:10px}
@@ -1154,7 +1154,7 @@ html[data-uiskin="claude-claret"] body.v6 #view-now .hh-bx{border-radius:12.5px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-fm i{border-radius:6.2px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-r{border-radius:12.5px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-a{border-radius:12.5px}
-@media (min-width: 1800px){html[data-uiskin="claude-claret"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:15px}}
+@media (min-width: 1800px){html[data-uiskin="claude-claret"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:15px}}
 html[data-uiskin="claude-claret"] #v6alerts .nf-cnt{border-radius:20px}
 html[data-uiskin="claude-claret"] #v6alerts .nf-cnt span{border-radius:15px}
 html[data-uiskin="claude-claret"] #v6morep #v6tg.v6tg-in{border-radius:7.5px}
