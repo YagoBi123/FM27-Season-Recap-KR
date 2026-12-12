@@ -676,6 +676,8 @@ namespace SeasonReview
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;
 
+        /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
+        public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }

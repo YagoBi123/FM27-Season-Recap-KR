@@ -24,6 +24,7 @@ namespace SeasonReview
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>
         public string Message;
         public readonly List<(string Label, string Value)> Tiles = new();
+        public readonly List<string> TileNotes = new();
         public readonly List<PanelTab> Tabs = new();
 
         /// <summary>recap-join-v1: the part of the page that shows a section (its rows only), or null.</summary>
@@ -177,6 +178,7 @@ namespace SeasonReview
                 Close = strings.Get("panel.close"),
             };
             model.Tiles.AddRange(doc.Tiles);
+            model.TileNotes.AddRange(doc.TileNotes);
 
             foreach (var section in doc.Pages)
             {
@@ -250,7 +252,7 @@ namespace SeasonReview
                     foreach (var name in trophies.Competitions)
                     {
                         var trophy = Single(PanelRowKind.Trophy, trophies.Caption(name));
-                        trophy.Image = artwork?.Trophy(name);
+                        trophy.Image = artwork?.TrophyOrDrawn(name);   // drawn-trophy-v1
                         rows.Add(trophy);
                     }
                     // motta-cover-v1: what was played for and not (yet) won, as one quiet line under the trophies.
@@ -263,7 +265,7 @@ namespace SeasonReview
                     {
                         Kind = PanelRowKind.Highlight,
                         Cells = new[] { "", Clean(card.Name), Clean(card.Outcome) },
-                        Image = artwork?.Trophy(card.Name),
+                        Image = card.Winner ? artwork?.TrophyOrDrawn(card.Name) : artwork?.Trophy(card.Name),
                     });
                     AddBlock(rows, card.Facts, artwork);
                     break;
@@ -301,7 +303,7 @@ namespace SeasonReview
                         foreach (var shelf in view.Shelves)
                         {
                             var cup = Single(PanelRowKind.Trophy, shelf.Competition + " ×" + shelf.Wins.Count + " · " + string.Join(", ", shelf.Wins.Select(w => w.Season)));
-                            cup.Image = shelf.Image ?? artwork?.Trophy(shelf.Competition);
+                            cup.Image = shelf.Image ?? artwork?.TrophyOrDrawn(shelf.Competition);
                             rows.Add(cup);
                         }
                         if (view.Medals.Count > 0)
@@ -342,7 +344,11 @@ namespace SeasonReview
                     rows.Add(Single(PanelRowKind.Heading, glance.Title));
                     if (glance.Room != null)
                         rows.Add(Single(PanelRowKind.Note, glance.RoomTitle + " · " + glance.Room.Total + glance.RoomCount + " — "
-                            + string.Join(", ", glance.Room.Shelves.Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count))));
+                            + string.Join(", ", glance.Room.Shelves
+                                // recap-glory-v1 ④: this season's trophies first, marked NEW.
+                                .OrderByDescending(glanceShelf => glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason))
+                                .Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count
+                                    + (glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason) ? " " + glance.RoomNew : "")))));
                     {
                         var glanceFacts = new Facts();
                         foreach (var teaser in glance.Items)
@@ -701,7 +707,7 @@ namespace SeasonReview
                     PicturedColumns = pictured,
                     WrapText = table.WrapText,
                     Zone = r > 0 && table.RowZones.TryGetValue(r - 1, out var zone) ? zone : null,
-                    Highlight = r > 0 && table.HighlightRow == r - 1,
+                    Highlight = r > 0 && (table.HighlightRow == r - 1 || table.GroupRows.Contains(r - 1)),
                     CellTones = r == 0 || table.CellTones.Count == 0 ? null : Enumerable.Range(0, columns)
                         .Select(column => table.CellTones.TryGetValue((r - 1, column), out var tone) ? tone : null).ToArray(),
                 });

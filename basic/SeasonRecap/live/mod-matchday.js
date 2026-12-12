@@ -141,18 +141,24 @@
     }
     var C = clutch(d, m, L);
     if (C && !S.said.cl) { S.said.cl = min; mSave(S); var z = C.zu && C.zu !== C.zn ? ' · ' + C.zu : '';
-      return { k: 'mdclutch', cls: 'half', title: '⏱ 클러치 타임', text: min + "' 지금이 승부처예요. 이대로면 " + C.now + '위, 한 골 넣으면 ' + C.up + '위' + z + ', 먹히면 ' + C.dn + '위예요.' }; }
+      return { k: 'mdclutch', cls: 'half', title: '⏱ 클러치 타임', text: min + "' 지금이 승부처예요. " + (C.up !== C.now && C.dn !== C.now ? '이대로면 ' + C.now + '위, 한 골 넣으면 ' + C.up + '위' + z + ', 먹히면 ' + C.dn + '위예요.' : C.up !== C.now ? '한 골 넣으면 ' + C.up + '위' + z + '예요. 먹혀도 ' + C.now + '위는 지켜요.' : C.dn !== C.now ? '먹히면 ' + C.dn + '위로 내려가요. 넣어도 ' + C.now + '위 그대로예요.' : '어떻게 끝나도 ' + C.now + '위예요.') }; }   // rank-say-v1: no '한 골 넣으면 1위' when that is already the place
     return null;
   };
   // the report after the match: what today's records came to (used by the coach card / anyone who asks)
   M.report = function (d, m) { try { var L = liveCtx(d, m), S = mst(d, m, L); return (S.recs || []).map(function (r) { return { ic: r.ic, t: r.t, s: recState(r, L, true) }; }); } catch (e) { return []; } };
 
   // ══ 📜 매치데이 프로그램 ══
-  function formChips(f) { return String(f || '').slice(-5).split('').map(function (c) { var k = c === 'W' || c === '승' ? 'w' : c === 'D' || c === '무' ? 'd' : c === 'L' || c === '패' ? 'l' : ''; return k ? '<i class="f' + k + '">' + (k === 'w' ? 'W' : k === 'd' ? 'D' : 'L') + '</i>' : ''; }).join(''); }
+  function formChips(f) { return String(f || '').slice(-5).split('').map(function (c) { var k = c === 'W' || c === '승' ? 'w' : c === 'D' || c === '무' ? 'd' : c === 'L' || c === '패' ? 'l' : ''; return k ? '<i class="f' + k + '">' + (k === 'w' ? '승' : k === 'd' ? '무' : '패') + '</i>' : ''; }).join(''); }
   function per(r, k) { return r && r.played ? (r[k] || 0) / r.played : null; }
+  // mp-split-v1 (jacob 12-12 '이 표도 좀더 보기쉽게'): one split bar per row on a shared scale, so 2.19 vs 1.62 reads as a real gap;
+  // the better side is solid with a bright number, the other side steps back; 실점 says it counts the other way
   function bar(lab, a, b, fmt, lowGood) {
-    if (a == null || b == null) return ''; var mx = Math.max(a, b, 0.0001), aw = a / mx * 100, bw = b / mx * 100, aw2 = lowGood ? a <= b : a >= b;
-    return '<div class="mp-bar"><b class="' + (aw2 ? 'hi' : '') + '">' + fmt(a) + '</b><span class="l"><i style="width:' + aw.toFixed(0) + '%"></i></span><em>' + lab + '</em><span class="r"><i style="width:' + bw.toFixed(0) + '%"></i></span><b class="' + (!aw2 ? 'hi' : '') + '">' + fmt(b) + '</b></div>';
+    if (a == null || b == null) return ''; var ea = lowGood ? 1 / Math.max(a, 0.05) : Math.max(a, 0), eb = lowGood ? 1 / Math.max(b, 0.05) : Math.max(b, 0), tot = ea + eb;
+    var sh = tot > 0 ? ea / tot * 100 : 50, tie = Math.abs(a - b) < 1e-9, win = tie ? 0 : (lowGood ? a < b : a > b) ? 1 : 2;
+    sh = Math.max(8, Math.min(92, sh));
+    return '<div class="mp-bar mps' + (tie ? ' mps-t0' : win === 1 ? ' mps-wl' : ' mps-wr') + '"><b class="' + (win !== 2 ? 'hi' : '') + '">' + fmt(a) + '</b>'
+      + '<div class="mps-c"><em>' + lab + (lowGood ? '<small>적을수록 좋아요</small>' : '') + '</em><span class="mps-t"><i class="l" style="width:' + sh.toFixed(1) + '%"></i><i class="r"></i></span></div>'
+      + '<b class="' + (win !== 1 ? 'hi' : '') + '">' + fmt(b) + '</b></div>';
   }
   function stake(d, g) {
     if (!isLeague(d, g.comp, g) || !me(d) || (+me(d).played || 0) < 6) return null;   // swing-early-v1
@@ -204,7 +210,8 @@
     var sq = (d.squad || []).filter(function (p) { return !p.injured && (p.apps || 0) > 0; }), top = function (k) { return sq.slice().sort(function (a, b) { return (b[k] || 0) - (a[k] || 0); })[0]; };
     var tg = top('goals'), ta = top('assists'), tr = sq.filter(function (p) { return (p.apps || 0) >= 3; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
     var who = [[tg, '⚽ 득점', tg && tg.goals + '골'], [ta, '🅰️ 도움', ta && ta.assists + '도움'], [tr, '⭐ 평점', tr && num(tr.rating, 2)]].filter(function (x) { return x[0] && x[2] && !/^0/.test(String(x[2])); });
-    return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp">'
+    var ybs = ''; try { var yf = Y.mods.fanchat; ybs = yf && yf.ybMine ? yf.ybMine(d) : ''; } catch (e) { ybs = ''; }
+    return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp' + (ybs ? ' mp-wy' : '') + '">' + (ybs ? '<div class="mp-l">' : '')
       + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCH DAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
       + kickExtra(d, g)
       + '<div class="mp-cards">' + cards.map(function (c) { return '<div class="' + c[3] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b>' + (c[2] ? '<em>' + c[2] + '</em>' : '') + '</div>'; }).join('') + '</div>'
@@ -214,8 +221,9 @@
       + '<section><h4><span>🌟 우리 쪽 주목할 선수</span></h4>' + (who.length ? who.map(function (x) { var p = x[0]; return '<div class="mp-who"><em>' + x[1] + '</em><b>' + esc(clean(p.name)) + '</b><span>' + esc(x[2]) + '</span><small>' + (p.apps || 0) + '경기</small></div>'; }).join('') : '<p class="mp-no">아직 기록이 없어요</p>')
       + (calls.length ? '<h5>해설진 예측</h5><div class="mp-calls">' + calls.slice(0, 4).map(function (c) { return '<i class="' + (c.gf > c.ga ? 'fw' : c.gf === c.ga ? 'fd' : 'fl') + '">' + c.gf + '-' + c.ga + '</i>'; }).join('') + '</div>' : '') + '</section>'
       + '<section><h4><span>🎯 오늘 걸린 기록</span><small>경기 중엔 스코어보드 아래 칩으로</small></h4>' + (recs.length ? recs.map(function (r, i) { return '<div class="mp-rec' + (i ? '' : ' top') + '"><em>' + r.ic + '</em><span><b>' + esc(r.t) + '</b><small>' + esc(r.s) + '</small></span></div>'; }).join('') : '<p class="mp-no">오늘은 걸린 기록이 없어요. 새 기록을 만들 날이에요.</p>') + '</section></div>'
+      // yb-md-v1 (jacob 12-12 '내 경기 거는거 · 오른쪽에 새로로'): other games' 미리 걸기 · 스코어 6 stay in 매치센터; our own match goes in the right column
       + '<div class="mp-ft"><small>경기 날 한 번만 떠요 · 진행 템포 \'빠른\'이면 알림 한 줄로 · 설정 › 팝업에서 끌 수 있어요</small><span style="display:flex;gap:8px"><button type="button" class="ghost" data-mpopen="1">🎬 오프닝</button><button type="button" class="primary" data-mpok="1">경기로 <kbd>Space</kbd></button></span></div>'
-      + '</div></div>';
+      + (ybs ? '</div><aside class="mp-ybs ybq">' + ybs + '</aside>' : '') + '</div></div>';
   }
   function progClose() { var el = document.getElementById('md-prog'); if (el) el.remove(); document.removeEventListener('keydown', progKey, true); }
   function progKey(e) { var o8 = document.querySelector('#md-prog .d8o'); if (o8) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); o8.remove(); } return; }   // desk8-v1: the opening takes keys first (Enter/Space press its buttons, Esc closes it)
@@ -285,8 +293,13 @@
     + '.mp-body h4{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 2px;font-size:13.5px}.mp-body h4 small{color:var(--uin27, #8b95a3);font-weight:500;font-size:11px}.mp-body h4 .op{color:var(--uic1_15_1, #ff8a7a)}.mp-body h5{margin:6px 0 0;font-size:12px;color:var(--uin29, #9aa5b4);font-weight:600}'
     + '.mp-bar{display:grid;grid-template-columns:44px 1fr 98px 1fr 44px;align-items:center;gap:8px;font-size:12.5px}.mp-bar b{font-weight:800;color:var(--uin29, #9aa5b4);font-variant-numeric:tabular-nums}.mp-bar b.hi{color:#fff}.mp-bar b:last-child{text-align:right}.mp-bar em{font-style:normal;text-align:center;color:var(--uin29, #9aa5b4);font-size:11.5px}'
     + '.mp-bar span{height:7px;border-radius:4px;background:rgba(255,255,255,.06);display:flex;overflow:hidden}.mp-bar .l{justify-content:flex-end}.mp-bar .l i{background:var(--uic9_13_2, #4c8dff);border-radius:4px}.mp-bar .r i{background:var(--uic1_13_2, #e5534b);border-radius:4px}'
+    + '.mp-bar.mps{grid-template-columns:52px minmax(0,1fr) 52px;gap:12px;font-size:14px;padding:4px 0;align-items:end}.mp-bar.mps b{font-size:15px;line-height:1;transform:translateY(3px)}.mp-bar.mps b.hi{color:var(--uin38, #f3f6fb)}.mp-bar.mps b:not(.hi){color:var(--uin27, #7d8796);font-weight:700}'
+    + '.mps-c{display:grid;gap:5px;min-width:0}.mps-c em{text-align:center;font-size:12.5px;color:var(--uin31, #b4bdca);display:flex;justify-content:center;align-items:baseline;gap:6px}.mps-c em small{font-size:12px;color:var(--uin27, #7d8796)}'
+    + '.mp-bar .mps-t{height:8px;border-radius:5px;background:none;display:flex;gap:3px;overflow:visible}.mp-bar .mps-t i{display:block;height:100%;border-radius:5px}.mp-bar .mps-t i.r{flex:1 1 0}'
+    + '.mps-t i.l{background:var(--uic9_13_2, #4c8dff)}.mps-t i.r{background:var(--uic1_13_2, #e5534b)}.mps-wl .mps-t i.r,.mps-wr .mps-t i.l{opacity:.32}.mps-t0 .mps-t i{opacity:.7}'
     + '.mp-h2h,.mp-calls{display:flex;gap:5px;flex-wrap:wrap}.mp-who{display:grid;grid-template-columns:62px 1fr auto auto;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.03);font-size:13px}.mp-who em{font-style:normal;color:var(--uin29, #9aa5b4);font-size:11.5px}.mp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mp-who span{font-weight:800;color:var(--uic3_18_1, #f5d36a)}.mp-who small{color:var(--uin23, #6d7684);font-size:11px}'
     + '.mp-rec{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}.mp-rec.top{border-color:rgba(var(--uic3_16_1r, 245, 185, 58), .5);background:linear-gradient(90deg,rgba(var(--uic3_16_1r, 245, 185, 58), .1),transparent)}.mp-rec em{font-style:normal;font-size:18px}.mp-rec span{display:flex;flex-direction:column;align-items:flex-start;text-align:left;flex:1;min-width:0}.mp-rec b{font-size:13.5px}.mp-rec small{color:var(--uin27, #8b95a3);font-size:11.5px}'
+    + '.mp.mp-wy{width:min(1500px,100%);flex-direction:row;align-items:flex-start}.mp-l{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px}.mp-ybs{flex:0 0 300px;box-sizing:border-box;position:sticky;top:0;padding:12px 13px!important;border-radius:12px;border:1.5px solid rgba(46,204,113,.5);background:linear-gradient(180deg,rgba(46,204,113,.07),var(--uin8, #131820) 40%)}.mp-ybs .fpt-box{margin:0!important;padding:0!important;border:0!important;background:none!important}.mp-ybs .fpt-box+.fpt-box{margin-top:12px!important;padding-top:12px!important;border-top:1px solid rgba(255,255,255,.08)!important}.mp-ybs .fpt-hd small{font-size:14px!important;font-weight:800;color:var(--uin38, #e6ebf2)!important}.mp-ybs .ybx-6r{margin:2px 0 8px!important;line-height:1.45}.mp-ybs .fpt-fx{padding:6px 0!important}.ybx-mdl{margin-top:10px;font-size:11px;color:var(--uin27, #8b95a3);text-align:center}@media (max-width:1250px){.mp.mp-wy{flex-direction:column;align-items:stretch}.mp-ybs{flex:none;position:static}}'
     + '.mp-no{color:var(--uin23, #6d7684);font-size:12px;margin:4px 0}.mp-ft{display:flex;justify-content:space-between;align-items:center;gap:10px}.mp-ft small{color:var(--uin23, #6d7684);font-size:11.5px}.mp-ft kbd{margin-left:6px;font:700 10.5px inherit;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.3)}'
     // the 비서 score bet: own score with − / + (app.js ccBetHtml)
     + '.cc-bet .cb-own{display:flex;align-items:center;gap:8px;margin-top:6px}.cc-bet .cb-own small{color:var(--muted,var(--uin27, #8b95a3));font-size:11.5px}'

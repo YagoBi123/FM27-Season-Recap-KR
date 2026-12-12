@@ -207,7 +207,10 @@ namespace SeasonReview
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
             AddFact(facts, "details.tactic", lineup.Tactic);
             if (facts.Items.Count > 0) section.Add(facts);
-            if (lineup.HasCompletePitch)
+            // best11-only-v1 (jacob 12-12 "그냥 시즌 베스트11만나오게하는게좋을듯 그래야 더 크고"): one big pitch — the season's
+            // best XI when there is one, the most-started XI only as the fallback.
+            if (lineup.HasCompletePitch && BestEleven(lineup) is Pitch best) section.Add(best);
+            else if (lineup.HasCompletePitch)
             {
                 var pitch = new Pitch { Caption = _s.Get("details.pitch") };
                 foreach (var line in players.GroupBy(p => p.Line).OrderByDescending(g => g.Key))
@@ -220,8 +223,6 @@ namespace SeasonReview
                         Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
-                // The caption names it; the panel keeps both pitches together in its left column.
-                if (BestEleven(lineup) is Pitch best) section.Add(best);
             }
             // The substitute column only when the game gave it for someone.
             bool subs = players.Any(p => p.SubstituteAppearances != null);
@@ -413,6 +414,7 @@ namespace SeasonReview
             }
             AddRecords(section, "details.seasonleaders", leaders);
             AddRecords(section, "details.clubrecords", _d.Details?.Records);
+            Safe(() => AddMomCollection(section));   // fj-mom-recap-v1
             Safe(() => AddMilestones(section));
             return section;
 
@@ -421,6 +423,20 @@ namespace SeasonReview
                 if (player == null) return;
                 leaders.Add(new NamedRecord { Name = _s.Get(key), Holder = Marked(player), Value = value(player) });
             }
+        }
+
+        /// <summary>fj-mom-recap-v1 (FMJH 득점 패널·MOM 대신, jacob 12-12): how often each of our players was the game's player of
+        /// the match this season (competitive matches), top five, from the fixture list the recap already reads.</summary>
+        private void AddMomCollection(ReportSection section)
+        {
+            var byName = _d.Squad.Where(p => !string.IsNullOrWhiteSpace(p.Name)).GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.First());
+            var counts = _d.Matches.Where(m => !m.Friendly && !string.IsNullOrWhiteSpace(m.Potm) && byName.ContainsKey(m.Potm))
+                .GroupBy(m => m.Potm).Select(g => (Name: g.Key, N: g.Count())).OrderByDescending(x => x.N).ThenBy(x => x.Name).Take(5).ToList();
+            if (counts.Count == 0) return;
+            var facts = new Facts();
+            foreach (var c in counts) facts.Items.Add((Marked(byName[c.Name]), _s.Format("details.mom.count", ("count", N(c.N)))));
+            section.Add(new Subheading { Text = _s.Get("details.momcollection"), Key = "details.momcollection" });
+            section.Add(facts);
         }
 
         private void AddRecords(ReportSection section, string heading, List<NamedRecord> records)

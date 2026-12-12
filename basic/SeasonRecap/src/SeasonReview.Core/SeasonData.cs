@@ -34,6 +34,8 @@ namespace SeasonReview
         public int? AggregateFor, AggregateAgainst;
         /// <summary>The crowd, when the game gives it (v5.0).</summary>
         public int? Attendance;
+        /// <summary>fj-mom-recap-v1: the game's player of the match (any side), or null.</summary>
+        public string Potm;
     }
 
     internal sealed class CupRun
@@ -163,6 +165,8 @@ namespace SeasonReview
         public string Player, OtherClub;
         public uint? PersonId, OtherClubId;
         public double Fee;
+        /// <summary>xbook-v1: the fee with every add-on clause met (FM's transfer history shows it in brackets); null until the reader knows FM's field.</summary>
+        public double? MaxFee;
         public bool Loan;
         public DateTime? Date;
         /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
@@ -349,6 +353,9 @@ namespace SeasonReview
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
         public bool YouthPreviewValid;
         public double? AverageAttendance, ExpectedAttendance;
+        /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
+        public string StadiumName, StadiumYear;
+        public int? StadiumCapacity, SeasonTicketHolders;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -746,6 +753,7 @@ namespace SeasonReview
                             Date = Date(f.Get("FixtureDate")), Competition = competition, League = league, PlayOff = playOff,
                             Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome,
                             Stage = StageText(f.Get("StageName"), competition),
+                            SecondLeg = Bool(f.Get("IsSecondLeg")),   // cup-agg-v1: in-match aggregate line
                         });
                     if (league) data.LeagueFixturesRemaining++;
                     else if (playOff) data.PlayOffFixturesRemaining++;
@@ -784,6 +792,7 @@ namespace SeasonReview
                     AggregateFor = Int(f.Get(isHome ? "AggregateHomeScore" : "AggregateAwayScore")),
                     AggregateAgainst = Int(f.Get(isHome ? "AggregateAwayScore" : "AggregateHomeScore")),
                     Attendance = Positive(Int(f.Get("Attendance"))),
+                    Potm = Text(f.Get("PlayerOfTheMatch.Name")),   // fj-mom-recap-v1
                 });
             }
 
@@ -1131,6 +1140,10 @@ namespace SeasonReview
             data.YouthTeamName2 = Text(r.Get(SeasonSpec.Club + ".SecondHighestLevelYouthTeam.Name"));
             data.AverageAttendance = Positive(Number(r.Get(SeasonSpec.Team + ".AverageAttendance")));
             data.ExpectedAttendance = Positive(Number(r.Get(SeasonSpec.Club + ".AverageOrExpectedAttendance")));
+            data.StadiumName = Text(r.Get(SeasonSpec.Team + ".Stadium.Name"));
+            data.StadiumYear = Text(r.Get(SeasonSpec.Team + ".Stadium.YearBuilt"));
+            data.StadiumCapacity = Positive(Int(r.Get(SeasonSpec.Team + ".Stadium.TotalCapacity")));
+            data.SeasonTicketHolders = Positive(Int(r.Get(SeasonSpec.Club + ".SeasonTicketHolders")));
             data.HappinessIssueCount = Int(r.Get(SeasonSpec.Team + ".HappinessIssuesPlayerCount"));
 
             var firstTeam = new HashSet<string>(data.Players.Select(p => p.Name), StringComparer.Ordinal);

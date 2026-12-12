@@ -22,7 +22,7 @@ namespace SeasonReview
                 foreach (var trophy in shelf.Competitions)
                 {
                     h.Append("<li>");
-                    var image = _art.Trophy(trophy);
+                    var image = _art.TrophyOrDrawn(trophy);   // drawn-trophy-v1
                     if (image?.Bytes != null) TrophyArt(h, image, "cup trophy-art");
                     else h.Append(CupPath);
                     h.Append("<span>").Append(E(shelf.Caption(trophy))).AppendLine("</span></li>");
@@ -111,7 +111,7 @@ namespace SeasonReview
 .trow-set li > span { display:flex; flex-direction:column; gap:2px; color:var(--ink); font-weight:700; line-height:1.3; }
 .trow-set li small { color:var(--muted); font-weight:600; font-size:12px; }
 .trow-set .trophy-display { --trophy-height:56px; width:48px; }
-.trow-cup { width:38px; height:44px; fill:var(--gold); }
+.trow-cup { box-sizing:border-box; width:48px; height:56px; padding:9px 7px 8px; border-radius:6px; fill:var(--gold); background:radial-gradient(80% 70% at 50% 35%, rgba(234,179,8,.22), rgba(0,0,0,.35) 75%); box-shadow:inset 0 0 0 1px rgba(234,179,8,.35); }
 .trow-set.miss .trophy-display, .trow-set.miss .trow-cup { filter:grayscale(1) brightness(.45); opacity:.55; }
 .trow-set.miss .trow-cup { fill:var(--muted); }
 .spotlight.compact { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 4px; }

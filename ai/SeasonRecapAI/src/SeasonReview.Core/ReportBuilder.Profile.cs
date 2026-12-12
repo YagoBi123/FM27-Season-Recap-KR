@@ -23,7 +23,10 @@ namespace SeasonReview
             var tags = SeasonKeywords();
             if (tags.Count == 0) return;
             var block = new Keywords { Title = _s.Get("keyword.title") };
-            block.Items.AddRange(tags);
+            // recap-glory-v1: a tag a stamp already says (#우승 under '리그 우승') is left out here, never in the season's data.
+            var stamped = new HashSet<string>(_stampedKeywords.Select(id => _s.Get("keyword." + id)), StringComparer.Ordinal);
+            block.Items.AddRange(tags.Where(t => !stamped.Contains(t)));
+            if (block.Items.Count == 0) return;
             section.Add(block);
         }
 

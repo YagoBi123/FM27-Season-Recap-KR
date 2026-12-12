@@ -97,6 +97,7 @@ namespace SeasonReview
             html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
+            html.AppendLine(DenseStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             foreach (var (picture, number) in _pictures)
@@ -313,9 +314,17 @@ namespace SeasonReview
             if (tilesInHero)
             {
                 h.AppendLine("<div class=\"tiles hero-tiles\">");
+                int tileAt = 0;
                 foreach (var (label, value) in _doc.Tiles)
+                {
+                    string note = tileAt < _doc.TileNotes.Count ? _doc.TileNotes[tileAt] : null;
+                    tileAt++;
                     h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
+                        .Append("</div><div class=\"value\">").Append(E(value)).Append("</div>");
+                    if (!string.IsNullOrEmpty(note))
+                        h.Append("<div class=\"tnote").Append(note.Contains("▲") ? " up" : note.Contains("▼") ? " down" : "").Append("\">").Append(E(note)).Append("</div>");
+                    h.AppendLine("</div>");
+                }
                 h.AppendLine("</div>");
             }
             else foreach (var trophies in shelves) WriteTrophies(h, trophies);
@@ -335,13 +344,18 @@ namespace SeasonReview
                 return;
             }
             h.AppendLine("<ul>");
+            bool drawn = false;
             foreach (var trophy in trophies.Competitions)
             {
                 h.Append("<li>");
-                TrophyArt(h, _art.Trophy(trophy), "cup trophy-art");
+                drawn |= _art.Trophy(trophy) == null;
+                TrophyArt(h, _art.TrophyOrDrawn(trophy), "cup trophy-art");   // drawn-trophy-v1
                 h.Append("<span>").Append(E(trophies.Caption(trophy))).AppendLine("</span></li>");
             }
-            h.AppendLine("</ul></div>");
+            h.AppendLine("</ul>");
+            // drawn-trophy-v1: a pack's real trophy always wins, so say how to get one.
+            if (drawn) h.AppendLine("<p class=\"note trophy-pack-hint\">FM 그래픽 폴더에 트로피 팩을 넣으면 진짜 트로피 사진으로 나와요.</p>");
+            h.AppendLine("</div>");
         }
 
         private void WriteCompetitions(StringBuilder h, ReportSection section)
@@ -357,7 +371,7 @@ namespace SeasonReview
                     if (!string.IsNullOrEmpty(card.Outcome))
                         h.Append("<p class=\"match-result\">").Append(E(card.Outcome)).AppendLine("</p>");
                     h.AppendLine("</div>");
-                    TrophyArt(h, _art.Trophy(card.Name), "trophy-art");
+                    TrophyArt(h, card.Winner ? _art.TrophyOrDrawn(card.Name) : _art.Trophy(card.Name), "trophy-art");
                     h.AppendLine("</div>");
                     Block(h, card.Facts);
                     h.AppendLine("</article>");
@@ -530,7 +544,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" or "xbook.ledger" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -616,7 +630,7 @@ namespace SeasonReview
                     h.Append("<p>").Append(E(p.Text)).AppendLine("</p>");
                     break;
                 case Keywords k when k.Items.Count > 0:
-                    h.Append("<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
+                    h.Append(k.Style == "stamp" ? "<div class=\"keywords stamps\" aria-label=\"" : "<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
                     foreach (var item in k.Items) h.Append("<span>").Append(E(item)).Append("</span>");
                     h.AppendLine("</div>");
                     break;
@@ -716,7 +730,7 @@ namespace SeasonReview
             {
                 var row = table.Rows[index];
                 string rowClass = (table.RowZones.TryGetValue(index, out var zone) ? "zone-" + zone : "")
-                    + (table.HighlightRow == index ? " mine" : "");
+                    + (table.HighlightRow == index ? " mine" : "") + (table.GroupRows.Contains(index) ? " group" : "");
                 h.Append(rowClass.Length == 0 ? "<tr>" : "<tr class=\"" + E(rowClass.Trim()) + "\">");
                 for (int i = 0; i < row.Length; i++)
                 {

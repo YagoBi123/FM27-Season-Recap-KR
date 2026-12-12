@@ -89,6 +89,20 @@ namespace SeasonReview.Tests
 
     public class StringsTests
     {
+        // Fable 613 FIX-1: a key written twice lets the later line win silently (flow.title = 시즌 흐름 became 돈의 흐름)
+        [Theory]
+        [InlineData("en")]
+        [InlineData("ko")]
+        [InlineData("tr")]
+        public void NoLanguageKeyIsWrittenTwice(string code)
+        {
+            var keys = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "lang", code + ".txt"))
+                .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#") && l.Contains('='))
+                .Select(l => l.Substring(0, l.IndexOf('=')).Trim());
+            var twice = keys.GroupBy(k => k).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Assert.True(twice.Count == 0, code + ": " + string.Join(", ", twice));
+        }
+
         [Fact]
         public void EnglishOrdinals()
         {
@@ -807,10 +821,30 @@ namespace SeasonReview.Tests
             Assert.StartsWith("<!DOCTYPE html>", html);
             foreach (var forbidden in new[] { "<script", "<link", "src=", "@import" })
                 Assert.DoesNotContain(forbidden, html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("data:image/jpeg;base64,", html);
-            Assert.Contains("FYI2023", html);
+            Assert.Contains("data:image/png;base64,", html);   // drawn-trophy-v1: the Carabao Cup gets the drawn league-cup trophy
             Assert.All(System.Text.RegularExpressions.Regex.Matches(html, @"url\(([^)]+)\)"),
                 css => Assert.Matches("^'data:image/(png|jpeg);base64,", css.Groups[1].Value));
+        }
+
+        [Fact]
+        public void CareerPageHasAllTimeTopAndChase()   // rec-car-v1 (기록실 ⑧)
+        {
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            var here = data.Squad.First();
+            data.PastPlayers.Add(("2025/26", new List<PlayerSnapshot>
+            {
+                new PlayerSnapshot { PersonId = 990001, Name = "Old Striker", Appearances = 40, Goals = 30 },
+                new PlayerSnapshot { PersonId = here.PersonId, Name = here.Name, Appearances = 30, Goals = 10 },
+            }));
+            var doc = ReportBuilder.Build(data, TestData.English(), TestData.Money, "test");
+            var career = doc.Sections.First(s => s.Id == "career");
+            Assert.Contains(career.Blocks.OfType<Subheading>(), h => h.Key == "rc.top");
+            var table = career.Blocks.OfType<Table>().First(t => t.Headers.Length == 5 && t.Rows.Count >= 2);
+            Assert.Equal("1", table.Rows[0][0]);
+            Assert.Contains("Old Striker", table.Rows[0][1]);
+            Assert.Contains(career.Blocks.OfType<Note>(), n => n.Text.StartsWith("Chasing:", StringComparison.Ordinal));
+            Assert.DoesNotContain("{", HtmlRenderer.Render(doc).Split("Chasing:")[1].Substring(0, 80));
+            if (Environment.GetEnvironmentVariable("RC_OUT") is { Length: > 0 } outPath) File.WriteAllText(outPath, HtmlRenderer.Render(ReportBuilder.Build(data, TestData.Load("ko"), TestData.Money, "test")));
         }
 
         [Fact]

@@ -249,6 +249,12 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? ScoutFilter.Queue(ReadBody(stream, rest, length)) : ScoutFilter.Status);
                         return;
                     }
+                    if (path == "/api/tactics/mine")
+                    {
+                        // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? MyTactic.Request() : MyTactic.Json);
+                        return;
+                    }
                     if (path == "/api/tactics/files")
                     {
                         // tsc-v1: names + save times of the tactics saved with FM's own 저장 (files are never opened)
@@ -389,7 +395,7 @@ namespace SeasonReview
                         return;
                     }
                     if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
-                    Route(stream, path, inm);
+                    Route(stream, path, inm, target);   // live-part-v1b: /api/live?m=1 needs the query
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
@@ -401,7 +407,7 @@ namespace SeasonReview
         public static Func<string, string> AiAsk;
         private const string NoAi = "{\"edition\":false}";
 
-        private static void Route(NetworkStream stream, string path, string inm = null)
+        private static void Route(NetworkStream stream, string path, string inm = null, string target = null)
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
@@ -435,6 +441,7 @@ namespace SeasonReview
                     Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
+                        + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
                         + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") : "") + "}");   // flag-busy-v1
                     return;
                 case "/api/compat":
@@ -442,6 +449,7 @@ namespace SeasonReview
                     return;
                 case "/api/live":
                     LiveHub.Touch();
+                    if (target != null && target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1
                     Send(stream, 200, "application/json; charset=utf-8", LiveHub.Json ?? "{\"version\":0}");
                     return;
                 case "/api/club":   // no-club-v1
@@ -466,6 +474,15 @@ namespace SeasonReview
                 var logo = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("complogo", null, name) : null;
                 if (logo == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", logo, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/trophy/", StringComparison.Ordinal))   // drawn-trophy-v1
+            {
+                string name;
+                try { name = Uri.UnescapeDataString(path.Substring("/img/trophy/".Length)); } catch (Exception) { name = null; }
+                var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("trophy", null, name) : null;
+                if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", picture);
                 return;
             }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))

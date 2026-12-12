@@ -24,6 +24,9 @@ namespace SeasonReview
         private static string _json, _html;
         private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
+        // live-part-v1: moves with everything but a match tick; starts from the clock so a new FM never repeats the last one's numbers
+        // (the Yagobi window outlives FM and keeps the old full answer under its fv)
+        private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
         private static string _division;
         private static DateTime? _gameDate;
@@ -65,6 +68,25 @@ namespace SeasonReview
         }
 
         public static long Version { get { lock (Gate) return _version; } }
+        /// <summary>live-part-v1 (lightness pass 12-11): moves on every change except a match tick. While it stays, a page that has the
+        /// full answer asks only <see cref="MatchPart"/> (a few KB) instead of the whole ~0.7 MB payload every second, for every window.</summary>
+        public static long FullVersion { get { lock (Gate) return _fullVersion; } }
+        /// <summary>live-part-v1: the parts of <see cref="Json"/> that change without <see cref="FullVersion"/> moving.</summary>
+        public static string MatchPart
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    bool match = _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2);
+                    string viz = null;
+                    try { viz = VizFm.Json; } catch (Exception) { }
+                    string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+                    return "{\"version\":" + _version.ToString(CultureInfo.InvariantCulture) + ",\"fv\":" + _fullVersion.ToString(CultureInfo.InvariantCulture)
+                        + ",\"liveMatch\":" + (match ? _matchJson : "null") + ",\"vizFm\":" + (viz ?? "null") + ",\"fmDay\":" + (fmDay != null ? "\"" + fmDay + "\"" : "null") + "}";
+                }
+            }
+        }
         /// <summary>The game date of the last published read (hold-v1 compares FM's screen date with it).</summary>
         public static DateTime? GameDate { get { lock (Gate) return _gameDate; } }
         /// <summary>v5.18.6: the match screen's flags as a JSON object (MatchFlagsJson), sent with /api/version so the
@@ -87,7 +109,7 @@ namespace SeasonReview
         public static volatile int Slice = -1;
         /// <summary>v5.19.0 (spoiler gate): FM's match engine playback slice (HighlightLead), -1 when unknown.</summary>
         public static volatile int LeadCur = -1;
-        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mDay;   // json-memo-v1
+        private static string _memo, _mJson, _mStats, _mPast, _mMatch, _mViz, _mVht, _mDay;   // json-memo-v1
         /// <summary>The dashboard's data with the latest stats read added as "stats".</summary>
         public static string Json
         {
@@ -102,19 +124,20 @@ namespace SeasonReview
                     try { if (PastRecords.Enabled) past = PastRecords.Json; } catch (Exception) { }
                     string viz = null;
                     try { viz = VizFm.Json; } catch (Exception) { }   // viz-fm-v1
+                    string vht = null; try { vht = VizFm.HtJson; } catch (Exception) { }   // viz-ht-v1
                     // fm-day-v1 (PC 12-09 렉섬전 날 'D-1': gameDate stayed on the last match's day while the full read did not come):
                     // FM's own day from the cheap main-thread peek, when it is past the last full read's day
                     string fmDay = _peekDay is DateTime pd && (_gameDate == null || pd.Date > _gameDate.Value.Date) ? pd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-                    if (_statsJson == null && !match && past == null && viz == null && fmDay == null) return _json;
+                    if (_statsJson == null && !match && past == null && viz == null && vht == null && fmDay == null) return _json;
                     int end = _json.LastIndexOf('}');
                     if (end <= 0) return _json;
                     // json-memo-v1 (GPT 2차 ② 렉): the main window and every overlay ask for the same answer after each match tick; the whole
                     // payload (~0.7 MB on a real save) was glued together again for each of them inside FM's process. Same parts → same string.
                     string m = match ? _matchJson : null;
-                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && _mDay == fmDay) return _memo;
+                    if (_memo != null && ReferenceEquals(_mJson, _json) && ReferenceEquals(_mStats, _statsJson) && ReferenceEquals(_mPast, past) && ReferenceEquals(_mMatch, m) && ReferenceEquals(_mViz, viz) && ReferenceEquals(_mVht, vht) && _mDay == fmDay) return _memo;
                     _memo = _json.Substring(0, end) + (_statsJson != null ? ",\"stats\":" + _statsJson : "") + (past != null ? ",\"past\":" + past : "")
-                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
-                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mDay = fmDay;
+                        + (match ? ",\"liveMatch\":" + _matchJson : "") + (viz != null ? ",\"vizFm\":" + viz : "") + (vht != null ? ",\"vizHt\":" + vht : "") + (fmDay != null ? ",\"fmDay\":\"" + fmDay + "\"" : "") + "}";
+                    _mJson = _json; _mStats = _statsJson; _mPast = past; _mMatch = m; _mViz = viz; _mVht = vht; _mDay = fmDay;
                     return _memo;
                 }
             }
@@ -159,7 +182,7 @@ namespace SeasonReview
         /// <summary>The match is over: stop handing out the last live answer.</summary>
         public static void ClearMatch()
         {
-            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; }
+            lock (Gate) { if (_matchJson == null) return; _matchJson = null; _matchAt = DateTime.MinValue; _version++; _fullVersion++; }
         }
 
         public static void PublishMatch(string json)
@@ -173,7 +196,7 @@ namespace SeasonReview
         }
 
         /// <summary>v5.20: new past records were read: the dashboard should fetch again.</summary>
-        public static void PastChanged() { lock (Gate) _version++; }
+        public static void PastChanged() { lock (Gate) { _version++; _fullVersion++; } }
 
         public static void PublishStats(string json, DateTime? gameDate)
         {
@@ -182,7 +205,7 @@ namespace SeasonReview
             {
                 _statsJson = json;
                 _statsDate = gameDate;
-                _version++;
+                _version++; _fullVersion++;
             }
         }
         public static string Html { get { lock (Gate) return _html; } }
@@ -236,7 +259,7 @@ namespace SeasonReview
         {
             lock (Gate)
             {
-                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
+                if (gameDate is DateTime pk) { if (_peekDay == null || _peekDay.Value.Date != pk.Date) { _peekDay = pk; if (_gameDate != null && pk.Date > _gameDate.Value.Date) { _version++; _fullVersion++; /* fm-day-v3: the page fetches on a new version, so fmDay reaches it now */ } if (_gameDate != null && pk.Date > _gameDate.Value.Date) Trace?.Invoke("Yagobi: FM day " + pk.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " is past the last full read (" + _gameDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ")"); } }   // fm-day-v1
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90)) return false;
                 // A refresh asked for by the person waits only a moment; an automatic one at most every 20 seconds.
                 if (_refreshRequested && DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(4)) return true;
@@ -267,6 +290,7 @@ namespace SeasonReview
             // not lose matches and then show them again as new.
             int played = data.Matches?.Count ?? 0;
             string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
+            MyTactic.Owner(data.Career, data.Club);   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {
                 if (who == _lastWho && played < _lastPlayed && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))
@@ -291,7 +315,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     _json = json;
-                    _version = version;
+                    _version = version; _fullVersion++;
                     if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;
                     _division = data.Division;
@@ -352,6 +376,7 @@ namespace SeasonReview
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(_division),
                     "comp" => art.Trophy(name),
+                    "trophy" => art.TrophyOrDrawn(name),   // drawn-trophy-v1: cabinets and trophy rows (a drawn trophy when no pack has one)
                     "complogo" => art.CompLogo(name),
                     _ => null,
                 };
@@ -359,7 +384,7 @@ namespace SeasonReview
                 if (bytes != null && bytes.Length > 0)
                 {
                     try { BeforePictures?.Invoke(); } catch (Exception) { }
-                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
+                    png = ArtworkPixels.SmallPng(bytes, kind == "face" ? 200 : kind == "comp" || kind == "trophy" ? 240 : kind == "complogo" ? 240 : kind == "crest" || kind == "club" ? 256 : 128); // trophies stand tall in the cabinet; club crests up to 256 px so the scoreboard stays sharp on 125–150 % screens
                 }
             }
             catch (Exception) { png = null; }
@@ -405,6 +430,12 @@ namespace SeasonReview
         /// <summary>True when the table moved on since the teams' fixture lists were last read (and not tried yet for it).</summary>
         public static bool WantsFixtures { get { lock (Gate) return _tableSig != null && _exactSig != _tableSig && _triedSig != _tableSig; } }
 
+        // yb-pre-v1 (jacob 12-12 card A "라운드 시작 전"): the same fixture lists also carry the league's games still to come and the ones
+        // just played. Kept: every league game from 10 days before to 21 days after the game date (one row per game), so YagoBet can open a
+        // slip on the next round before it starts and settle it when the table moves on again. Memory only; the app keeps its own copy.
+        private static List<LiveSnapshot.RoundFx> _round;
+        public static List<LiveSnapshot.RoundFx> Round { get { lock (Gate) return _round; } }
+
         public static void FixturesStarted() { lock (Gate) _triedSig = _tableSig; }
 
         /// <summary>Reads every league team's results from the stats read's fixture lists. Returns how many teams got results.</summary>
@@ -418,6 +449,8 @@ namespace SeasonReview
                 if (division == null || rows == null || rows.Count < 4) return 0;
                 var found = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
                 int sum = 0;
+                DateTime? today = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"));
+                var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 foreach (var row in rows)
                 {
                     string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
@@ -427,6 +460,7 @@ namespace SeasonReview
                     var games = new List<(DateTime When, char Outcome)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
+                        try { AddRound(round, f, division, today); } catch (Exception) { }
                         if (!SeasonDataBuilder.Bool(f.Get("HasResult")) || SeasonDataBuilder.Bool(f.Get("IsLiveMatch"))) continue;
                         if (SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) continue;
                         if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) continue;
@@ -439,6 +473,7 @@ namespace SeasonReview
                     if (games.Count == 0) continue;
                     found[team] = (played, new string(games.OrderBy(g => g.When).Select(g => g.Outcome).ToArray()));
                 }
+                lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
                 lock (Gate)
                 {
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
@@ -451,6 +486,22 @@ namespace SeasonReview
             catch (Exception) { return 0; }
         }
 
+        private static void AddRound(Dictionary<string, LiveSnapshot.RoundFx> round, GameRecord f, string division, DateTime? today)
+        {
+            if (today == null || SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) return;
+            if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) return;
+            DateTime? when = SeasonDataBuilder.Date(f.Get("FixtureDate"));
+            string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
+            if (when == null || home == null || away == null) return;
+            double days = (when.Value.Date - today.Value.Date).TotalDays;
+            if (days < -10 || days > 21) return;
+            string day = when.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key = day + "|" + home + "|" + away;
+            bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")), done = SeasonDataBuilder.Bool(f.Get("HasResult")) && !live;
+            var x = new LiveSnapshot.RoundFx { d = day, h = home, a = away, lv = live };
+            if (done) { x.hs = SeasonDataBuilder.Int(f.Get("HomeScore")); x.@as = SeasonDataBuilder.Int(f.Get("AwayScore")); x.r = x.hs != null && x.@as != null; }
+            if (!round.TryGetValue(key, out var had) || (x.r && !had.r)) round[key] = x;
+        }
+
         /// <summary>Updates the book from this read and returns each team's last results (oldest first).</summary>
         public static Dictionary<string, string> Update(SeasonData d)
         {
@@ -460,7 +511,7 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
-                    if (_book == null || _book.Key != key) _book = Load(key);
+                    if (_book == null || _book.Key != key) { _book = Load(key); _round = null; }   // yb-pre-v1 (Fable): another save/career never sees the last one's games
                     bool changed = false;
                     _tableSig = d.Standings.Count >= 4 ? Sig(d.Division, d.Standings.Sum(x => x.Record?.Played ?? 0)) : null;
                     foreach (var row in d.Standings)
@@ -713,6 +764,7 @@ namespace SeasonReview
             public List<Game> recent = new(), next = new();
             public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
             public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
+            public List<RoundFx> roundFx;   // yb-pre-v1: league games from 10 days ago to 3 weeks ahead (YagoBet 미리 걸기)
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
             public List<Side> sides = new();
@@ -774,6 +826,8 @@ namespace SeasonReview
             /// <summary>v5.16: players who left the club (this season and the seasons before) and where they are now.</summary>
             public List<Gone> gone;
             public int? trophyTotal;
+            /// <summary>trophy-engrave-v1: the manager's name, engraved on a trophy plate only when the user turns that on.</summary>
+            public string manager;
             /// <summary>v5.20: an older save of this career (archive visit): record only, no achievements or Y코인.</summary>
             public bool archive;
             internal sealed class CareerLinkInfo { public string save, linked, mode; public int imported; public List<CareerLinks.Candidate> candidates; public List<string> members; }
@@ -954,8 +1008,8 @@ namespace SeasonReview
         internal sealed class CohortRow { public string season, best; public int count, inFirstTeam, debuts, bestOvr, growth; public bool guess; public List<Track> members = new(); }
         internal sealed class PromiseRow { public string title, text, status, target, end; public int? daysLeft, pct; public bool ongoing; }
         internal sealed class IssueRow { public string text, player, severity; public int? level, agree, disagree; }
-        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames; public string bestOpp, bestDate; }
-        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played; public bool current; }
+        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames, capacity, full, tickets; public string bestOpp, bestDate, stadium, since; }
+        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played, crowd; public double? bal, wages; public bool current; }
         internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
         internal sealed class Stock { public string name, buy, now, grade; public double change; }
         internal sealed class Persona { public string kicker, code, name, text; public List<Axis> axes = new(); }
@@ -988,6 +1042,7 @@ namespace SeasonReview
             public string player, club, fee, date;
             public long? id, clubId;
             public double amount;
+            public double? maxFee;   // xbook-v1: fee with every clause met, once the reader knows FM's field
             public bool loan, free;
             // v5.16: how a signing is doing now (value range as the profile shows it, still with us, season numbers).
             public string vmin, vmax, nowClub;
@@ -1026,12 +1081,17 @@ namespace SeasonReview
             public bool penWin, penLoss;
             /// <summary>agg-v1: second leg of a two-legged tie with the aggregate from our side (when the game gives it).</summary>
             public int? aggF, aggA;
+            /// <summary>cup-agg-v1: a fixture still to play that is the second leg of a two-legged tie (null otherwise).</summary>
+            public bool? leg2;
             public List<Meet> meetings;
             public long? logo;
         }
 
         // qol-cal-v1: d = day, c = competition, s = stage, o = opponent, h = home, l = league, r = W/D/L (played only)
         internal sealed class Fx { public string d, c, s, o, r; public bool h, l; public int? gf, ga; }
+
+        /// <summary>yb-pre-v1: one league game near the game date (d = yyyy-MM-dd; r = it has a result).</summary>
+        internal sealed class RoundFx { public string d, h, a; public int? hs, @as; public bool r, lv; }   // lv = being played right now
 
         internal sealed class Cup { public string name, outcome; public bool winner; }
 
@@ -1302,6 +1362,7 @@ namespace SeasonReview
             res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
             penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
             aggF = played && m.SecondLeg ? m.AggregateFor : null, aggA = played && m.SecondLeg ? m.AggregateAgainst : null,
+            leg2 = !played && m.SecondLeg ? true : null,
         };
 
         private static Status BuildStatus(SeasonData d)
@@ -1339,6 +1400,7 @@ namespace SeasonReview
         private static void BuildTable(SeasonData d, Snap snap)
         {
             var forms = LeagueForm.Update(d);
+            try { var rf = LeagueForm.Round; if (rf != null && rf.Count > 0) snap.roundFx = rf; } catch (Exception) { }
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
@@ -1563,7 +1625,7 @@ namespace SeasonReview
             Deal Of(TransferDeal t) => new()
             {
                 player = t.Player, club = t.OtherClub, id = t.PersonId, clubId = t.OtherClubId, date = Day(t.Date),
-                amount = t.Fee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
+                amount = t.Fee, maxFee = t.MaxFee, loan = t.Loan, free = !t.Loan && t.Fee <= 0, fee = t.Fee > 0 ? M(t.Fee) : null,
                 vmin = t.NowValueMin, vmax = t.NowValueMax, nowClub = t.NowClub, nowClubId = t.NowClubId, age = t.NowAge,
                 apps = t.NowApps, goals = t.NowGoals, assists = t.NowAssists, rating = t.NowRating,
             };
@@ -1730,6 +1792,7 @@ namespace SeasonReview
             });
             Try(() => snap.extras = BuildExtras(blocks));
             Try(() => snap.legends = BuildLegends(d));
+            Try(() => { var mn = d.Details?.Manager?.Name; if (!string.IsNullOrWhiteSpace(mn)) snap.manager = mn; });   // trophy-engrave-v1
             Try(() => { if (d.Career != null) { var bn = CareerLinks.BaseName(d.Career); snap.careerGen = d.Career.Length > bn.Length ? d.Career.Substring(bn.Length) : ""; } });   // cr-gen-wait-v1
             snap.archive = d.ArchiveMode; snap.latestSeason = d.ArchiveMode ? d.LatestSeason : null;
             Try(() => { snap.pastOff = !PastRecords.Enabled; snap.pastAsk = d.PastAsk; });
@@ -1917,7 +1980,7 @@ namespace SeasonReview
             Try(() =>
             {
                 var home = d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance != null).ToList();
-                if (home.Count == 0 && d.AverageAttendance == null) return;
+                if (home.Count == 0 && d.AverageAttendance == null && d.StadiumName == null) return;
                 var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
                 snap.crowd = new Crowd
                 {
@@ -1925,6 +1988,10 @@ namespace SeasonReview
                     expected = d.ExpectedAttendance, homeGames = home.Count,
                     best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
                     last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,
+                    // home-ground-v1
+                    stadium = d.StadiumName, capacity = d.StadiumCapacity, tickets = d.SeasonTicketHolders,
+                    since = d.StadiumYear != null && System.Text.RegularExpressions.Regex.IsMatch(d.StadiumYear.Trim(), "^(1[89]|20)\\d\\d$") ? d.StadiumYear.Trim() : null,
+                    full = d.StadiumCapacity is int cap && home.Count >= 3 ? home.Count(m => m.Attendance.Value >= cap * 0.95) : (int?)null,
                 };
             });
             Try(() =>
@@ -1933,6 +2000,7 @@ namespace SeasonReview
                 {
                     season = j.Season, club = j.Club, division = j.Division, pos = j.Position, teams = j.Teams, points = j.Points,
                     won = j.Won, drawn = j.Drawn, lost = j.Lost, gf = j.GoalsFor, ga = j.GoalsAgainst, played = j.Played,
+                    crowd = j.Crowd, bal = j.BalanceEnd, wages = j.WeeklyWages,   // club-ledger-v1
                 }).ToList();
                 if (d.Total != null && d.Season != null && lines.All(l => l.season != d.Season || l.club != d.Club))
                     lines.Add(new SeasonLine
@@ -1940,6 +2008,7 @@ namespace SeasonReview
                         season = d.Season, club = d.Club, division = d.Division, pos = d.LeaguePosition, teams = d.LeagueSize,
                         points = d.PointsFromTable ?? d.Total.Points, won = d.Total.Won, drawn = d.Total.Drawn, lost = d.Total.Lost,
                         gf = d.Total.GoalsFor, ga = d.Total.GoalsAgainst, played = d.Total.Played, current = true,
+                        crowd = ReportBuilder.SeasonCrowd(d), bal = d.BalanceEnd, wages = d.WeeklyWages,
                     });
                 if (lines.Count >= 2) snap.seasonLines = lines.TakeLast(15).ToList();
             });
