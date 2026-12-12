@@ -587,9 +587,10 @@ namespace SeasonReview
         private ReportSection BoardAndSupporters()
         {
             var section = Section("board");
-            if (Unavailable(section, "confidence")) { Safe(() => AddClubLedger(section)); return section; }
+            if (Unavailable(section, "confidence")) { Safe(() => AddHomeGround(section)); Safe(() => AddClubLedger(section)); return section; }
             Confidence(section, "board.board", _d.Board);
             Confidence(section, "board.supporters", _d.Supporters);
+            Safe(() => AddHomeGround(section));
             Safe(() => AddClubLedger(section));
             return section;
         }

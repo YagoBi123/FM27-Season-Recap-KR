@@ -3215,3 +3215,15 @@ mflow.topout = En büyük gider: {name} %{pct}
 mflow.now = Şu anki bakiye
 ledger.running = {season} · sürüyor
 ledger.how = Yıllık maaş = haftalık maaş × 52. Bakiyeler her sezonun raporundaki değerdir.
+ground.title = İç saha
+ground.name = Stadyum
+ground.since = {name} · {year} açılış
+ground.capacity = Kapasite
+ground.seats = {count} koltuk
+ground.fill = {count} · ortalama %{pct} dolu
+ground.packed = {count} · ortalama kapasitenin üstünde (tam dolu)
+ground.record = En kalabalık maç
+ground.game = {count} · {date} {opponent} maçı
+ground.full = Neredeyse dolu maçlar (%95+)
+ground.fullcount = {games} iç saha maçının {count} tanesi
+ground.tickets = Kombine bilet

@@ -3223,3 +3223,15 @@ mflow.topout = 제일 큰 지출: {name} {pct}%
 mflow.now = 현재 잔액
 ledger.running = {season} · 진행 중
 ledger.how = 연봉 총액 = 주급 × 52. 잔액은 그 시즌 결산 때 값이에요.
+ground.title = 홈 구장
+ground.name = 구장
+ground.since = {name} · {year}년 개장
+ground.capacity = 수용 인원
+ground.seats = {count}석
+ground.fill = {count}명 · 평균 {pct}% 채움
+ground.packed = {count}명 · 평균이 수용 인원 이상 (만원)
+ground.record = 최다 관중
+ground.game = {count}명 · {date} {opponent}전
+ground.full = 거의 꽉 찬 경기 (95%+)
+ground.fullcount = 홈 {games}경기 중 {count}경기
+ground.tickets = 시즌권
