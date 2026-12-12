@@ -1081,6 +1081,7 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card .st-omw .om-b span{font-size:11px}
 .st-card .st-gsx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start;gap:6px 8px}
 .st-card .st-gsx small{grid-column:1/-1}
+.st-card .st-gsx .seg{flex-wrap:wrap}.st-card .st-gsx .seg button{white-space:nowrap}   /* set-find-v1: 6.0.13 "위 왼쪽 (점수판 밑)" stays on one line */
 @media (max-width:1180px){.st-ov.st-tabs .st-nav .st-nsub{display:none}.st-ov.st-tabs .st-nav button{padding:8px 10px}}
 @media (max-width:900px){.st-ov.st-tabs .st-nav button>i{display:none}.st-ov.st-tabs .st-nav button{padding:8px 8px}}
 
