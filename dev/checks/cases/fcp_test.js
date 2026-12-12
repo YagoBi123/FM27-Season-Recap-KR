@@ -64,8 +64,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   // the overlay window shows the same rows; the poll there has bars, no buttons
   const ov = await ctx.newPage(); ov.on('pageerror', e => errs.push('ov ' + String(e))); await ov.setViewportSize({ width: 520, height: 760 }); await ov.goto(U + '/?overlay=1');
     await ov.waitForFunction(() => document.querySelector('#ovFan .ovf-px .fc-m.px'), null, { timeout: 20000 }).catch(() => { });
-  const OV = await ov.evaluate(() => { const x = document.querySelector('#ovFan .ovf-px .fc-m.px'); return { one: !!(x && x.classList.contains('pxone')), btn: document.querySelectorAll('#ovFan button.pxo').length, h: x ? Math.round(x.getBoundingClientRect().height) : 0, t: x ? x.textContent : '', inRows: document.querySelectorAll('#ovFan .ovf-rl .fc-m.px:not(.pxc-ch)').length }; });
-  ok('W1', OV.one && !OV.btn && OV.h > 0 && OV.h <= 36 && /📊 .*%/.test(OV.t) && !OV.inRows, '게임 위에서는 고정 칸이 한 줄 (비서 카드 밑에 붙어도 채팅을 안 밀어요) ' + JSON.stringify(OV));
+  const OV = await ov.evaluate(() => { const x = document.querySelector('#ovFan .ovf-px .fc-m.px'); return { one: !!(x && x.classList.contains('pxone')), btn: document.querySelectorAll('#ovFan button.pxo').length, h: x ? Math.round(x.getBoundingClientRect().height) : 0, full: x ? x.scrollHeight <= x.clientHeight + 1 : false, t: x ? x.textContent : '', inRows: document.querySelectorAll('#ovFan .ovf-rl .fc-m.px:not(.pxc-ch)').length }; });
+  ok('W1', OV.one && !OV.btn && OV.h > 0 && OV.h <= 56 && OV.full && /📊 .*%$/.test(OV.t.trim()) && !OV.inRows, '게임 위에서는 고정 칸이 한 줄, 길면 두 줄까지 · 마지막 % 까지 보여요 (poll-pin-v1) ' + JSON.stringify(OV));
   if (SHOT) { await sleep(800); await ov.screenshot({ path: path.join(SHOT, 'fcp-overlay.png') }); }
   // result after the whistle
   await p.waitForFunction(() => { const C = YG.mods.fanchat._debug(); return C && C.over; }, null, { timeout: 90000 }).catch(() => { });
