@@ -1083,3 +1083,8 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card .st-gsx small{grid-column:1/-1}
 @media (max-width:1180px){.st-ov.st-tabs .st-nav .st-nsub{display:none}.st-ov.st-tabs .st-nav button{padding:8px 10px}}
 @media (max-width:900px){.st-ov.st-tabs .st-nav button>i{display:none}.st-ov.st-tabs .st-nav button{padding:8px 8px}}
+
+/* set-ex-v1: concrete example line under a setting */
+.st-ov .st-ex{display:block;font-style:normal;font-size:11px;line-height:1.35;margin-top:2px;color:var(--accent,#d9a33a);opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
+.st-card #st-tactic .ns-row.st-tog .st-ex,.st-card .st-chips .st-ex{display:none}
