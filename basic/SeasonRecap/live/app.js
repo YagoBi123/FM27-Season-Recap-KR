@@ -4710,21 +4710,22 @@
       if (g0 && TABS) { var gs = g0.closest('.st-sec'); if (gs) tabGo(gs.getAttribute('data-stsec')); }   // set-tabs-v1
       if (g0) setTimeout(function () { main.scrollTop += g0.getBoundingClientRect().top - main.getBoundingClientRect().top - 4; spy(); }, 0);
     }
-    if (typeof findQ === 'string' && findQ) { q.value = findQ; filter(); main.scrollTop = 0; }   // set-find-v1: the finder (Ctrl+K) opens settings already searched for that row
-    try { setIdxSave(ov); } catch (e) { }
+    if (typeof findQ === 'string' && findQ) { q.value = findQ; filter(); main.scrollTop = 0; if (!ov.querySelector('.st-none').hidden) { q.value = ''; filter(); } }   // a row hidden here (e.g. off for this PC) → just its room   // set-find-v1: the finder (Ctrl+K) opens settings already searched for that row
+    setTimeout(function () { try { if (ov.isConnected) setIdxSave(ov); } catch (e) { } }, 1500);   // after the late rows (화면 모양, 색약, FM 기다림) are in
     setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { } }, 50);
   }
   // set-find-v1 (PC check 6.0.13: Ctrl+K '방송 패널' found the shop item, '원래처럼' nothing): every settings row (title · room · search words incl. choices)
   //   is remembered when settings opens, so the finder lists the row itself; mod-find has a built-in copy for before the first open.
   function setIdxSave(ov) {
-    var out = [];
+    var out = [], hid = [];
     [].forEach.call(ov.querySelectorAll('.st-sec [data-sttxt]'), function (it) {
       var b = it.querySelector('b'), sec = it.closest('.st-sec'); if (!b || !sec) return;
       var t = b.textContent.replace(/🧪\s*실험$/, '').trim(); if (!t) return;
-      out.push([t, sec.getAttribute('data-stsec'), it.getAttribute('data-sttxt').slice(0, 260)]);
+      if (it.closest('[hidden]')) { hid.push(t + '|' + sec.getAttribute('data-stsec')); return; }   // not shown on this PC → the finder leaves it out
+      out.push([t, sec.getAttribute('data-stsec'), it.getAttribute('data-sttxt').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 260)]);
     });
     if (out.length < 20) return;
-    var js = JSON.stringify(out); try { if (localStorage.getItem('yagobi.setidx') !== js) localStorage.setItem('yagobi.setidx', js); } catch (e) { }
+    var js = JSON.stringify({ rows: out, hid: hid }); try { if (localStorage.getItem('yagobi.setidx') !== js) localStorage.setItem('yagobi.setidx', js); } catch (e) { }
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   function themeNow() { try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
