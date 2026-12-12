@@ -189,7 +189,7 @@
     + '.trl-famr>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:8px;background:var(--bg2,rgba(var(--uin24r, 127, 127, 127), .1));font-size:13px;font-weight:700;color:var(--ink)}'
     + '.trl-famr>span i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.trl-famr>span small{font-size:11px;font-weight:500;color:var(--muted)}.trl-famr>span.c2{opacity:.82}'
     + '.trl-fam>p{margin:6px 0 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}.trl-fam>p b{color:var(--ink)}'
-    + '#view-training .trn-d span{word-break:keep-all}.trl-rows{max-height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.trl-wk{margin-top:6px}.trl-wk>span{font-weight:650;opacity:1}.trl-wk>b small{font-size:10.5px;font-weight:500;color:var(--faint);margin-left:5px}.trl-ti{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.trl-ti span{display:flex;flex-direction:column;gap:1px;padding:5px 9px;border-radius:8px;font-size:12.5px;font-weight:750;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.trl-ti small{font-size:11px;font-weight:600;color:var(--muted)}.trl-ti em{font-style:normal;font-weight:800;color:var(--ink)}.trl-ti i{font-style:normal;font-size:10.5px;font-weight:500;color:var(--faint)}.trl-tih{margin:10px 0 0;font-size:12px;font-weight:800;color:var(--ink)}.trl-tih small{font-weight:500;color:var(--faint);margin-left:4px}.trl-ti .x{border-left:3px solid var(--uic2_15_1, #f0a142)}.trl-ti .z em{color:var(--faint)}.trl-ti .up{border-left:3px solid var(--uic5_14_1, #3fbf7f)}'
+    + '#view-training .trn-d span{word-break:keep-all}.trl-rows{max-height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:18px}.trl-wk{margin-top:6px}.trl-wk>span{font-weight:650;opacity:1}.trl-wk>b small{font-size:10.5px;font-weight:500;color:var(--faint);margin-left:5px}.trl-ti{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.trl-ti span{display:flex;flex-direction:column;gap:1px;padding:5px 9px;border-radius:8px;font-size:12.5px;font-weight:750;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.trl-ti small{font-size:11px;font-weight:600;color:var(--muted)}.trl-ti em{font-style:normal;font-weight:800;color:var(--ink)}.trl-ti i{font-style:normal;font-size:10.5px;font-weight:500;color:var(--faint)}.trl-tih{margin:10px 0 0;font-size:12px;font-weight:800;color:var(--ink)}.trl-tih small{font-weight:500;color:var(--faint);margin-left:4px}.trl-ti .x{border-left:3px solid var(--uic2_15_1, #f0a142)}.trl-ti .z em{color:var(--faint)}.trl-ti .up{border-left:3px solid var(--uic5_14_1, #3fbf7f)}'
     + '.trl-top{container-type:inline-size}.trl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}'
     + '.trl-tile{font:inherit;text-align:left;cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;color:var(--ink)}'
     + '.trl-tile b{font-size:24px;font-weight:900;grid-row:span 2;line-height:1}.trl-tile span{font-weight:800;font-size:13px}.trl-tile small{color:var(--faint);font-size:11.5px}.trl-tile.on{border-color:var(--acc)}.trl-tile.zero b{color:var(--faint)!important}'
@@ -330,8 +330,12 @@
       + '</ul><small>근거: FM코리아 \'ZaZ 새로운 훈련 파일\' · \'bob 훈련 스케줄 V6\' 글 (12월, DRAGN 세트피스 실험 포함) · caiograco의 FM27 경기 엔진 연구 (Fm-Match-Lab, 약 8만 경기, 27.0~27.1 · 가상 중위권 팀 하나, 두 가지 스타일). 27.2 경기 엔진에서는 아직 다시 확인되지 않았어요. 영역 이름은 FM 한국어판과 조금 다를 수 있어요: In Possession Shape · Pressing Trap · Line of Engagement · Chance Creation.</small></details></div>';
   }
   function famAi() { return '전술 숙련도 참고 (커뮤니티 엔진 연구, FM27 27.0~27.1): 공 소유 시 형태·압박 트랩이 가장 중요 (각 45→85에서 시즌 승점 약 +3), 압박 기준선 3순위 (40 아래로만 안 떨어지게), 기회 창출 조금, 패스 스타일·빌드업·공 미소유 시 형태는 1점 안팎, 압박 강도는 효과 불분명. 훈련으로 쌓은 몫은 시간이 지나면 줄어서 시즌 중에도 매주 공 소유 시 형태·압박 트랩 전술 훈련을 추천. 두 칸만 100으로 채우기보다 둘은 85쯤, 압박 기준선·패스 스타일·빌드업·기회 창출은 40대가 나았음. 세트피스 훈련은 주 1회면 충분 (주 1~3회 숙련도 차이 없음), 숙련도가 차면 그 칸을 전술 훈련으로. 경기 다음 날은 완전 휴식. 팀 강도(컨디션별) 커뮤니티 설정: 75 이하 훈련·재활 제외, 76 이상 두 배 강도. (이 세 가지는 FM코리아 bob V6 글, 글쓴이도 대규모 검증 안 함 · 참고용으로만 말하고, 두 배 강도는 부상·피로 위험도 같이 말할 것)'; }
-  function top(d) { css2(); var h = inner(d || {}); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
-  function redraw() { var el = document.getElementById('trl-root'); if (el) el.innerHTML = inner(H.state.data || {}); }
+  function top(d) { css2(); keepSc(); var h = inner(d || {}); if (h) setTimeout(function () { putSc(); var t = tip(d || {}), b = document.querySelector('.trn-tabs [data-trntab="focus"] .trn-bdg'); if (b) { b.textContent = t ? t.n : ''; b.hidden = !t; } }, 0); return h ? '<div class="card trl-top trl-wrap" id="trl-root">' + h + '</div>' : ''; }
+  // trn-tabs-v1 (Fable): the list scrolls inside .trl-rows now — keep its place across redraws (row click, ⚡, page re-render); filter chips reset it
+  var SC = { y: 0 };
+  function keepSc() { var r = document.querySelector('#trl-root .trl-rows'); if (r) SC.y = r.scrollTop; }
+  function putSc() { var r = document.querySelector('#trl-root .trl-rows'); if (r && SC.y) r.scrollTop = SC.y; }
+  function redraw() { var el = document.getElementById('trl-root'); if (el) { keepSc(); el.innerHTML = inner(H.state.data || {}); putSc(); } }
   document.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('#trl-root')) return;
     var ap = e.target.closest('[data-tlap],[data-tlask]'), all = e.target.closest('[data-tlall]');
@@ -345,7 +349,7 @@
       H.trApply(orders([z], M)); return;
     }
     var f = e.target.closest('[data-tlf]'), r = e.target.closest('[data-tlp]');
-    if (f) { var k = f.getAttribute('data-tlf'); UI.f = UI.f === k && /^(warn|loan|load)$/.test(k) ? 'chg' : k; UI.sel = null; redraw(); }
+    if (f) { SC.y = 0; var r0 = document.querySelector('#trl-root .trl-rows'); if (r0) r0.scrollTop = 0; var k = f.getAttribute('data-tlf'); UI.f = UI.f === k && /^(warn|loan|load)$/.test(k) ? 'chg' : k; UI.sel = null; redraw(); }
     else if (r) { UI.sel = r.getAttribute('data-tlp'); redraw(); }
   });
   // one line for the coach check / AI prompt
