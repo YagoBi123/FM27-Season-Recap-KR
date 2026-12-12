@@ -582,8 +582,8 @@
     var right = '<div class="ht-col ht-subs">' + flowStats + '<h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
       + pitch(C, P) + subH + (C.bench.length ? '<div class="ht-sub-h">후보 · 후보를 누른 다음 경기장의 선수를 누르면 교체</div><div class="ht-bench">' + bench + '</div>' : '<p class="ht-mu">후보 명단을 기다리는 중이에요.</p>')
       + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 보낼 때 FM에 바로 적용돼요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
-      + (Object.keys(P.tw || {}).some(function (k) { return P.tw[k]; }) ? '' : '<p class="ht-mu ht-twbase">기본: 전술 그대로 · 보내는 것 없음</p>')
-      + (sit(C) === 'lead' ? '<p class="ht-mu ht-twbase">FM 엔진 실험(27.1, 외부 연구)에서 전술 조정은 경기 내내 걸면 대부분 효과가 거의 없었고, 잠그기는 손해였어요.</p>' : '')
+      + (Object.keys(P.tw || {}).some(function (k) { return P.tw[k]; }) ? '' : '<p class="ht-mu ht-twbase">기본: 전술 조정 없이 그대로 가요</p>')
+      + (sit(C) === 'lead' ? '<p class="ht-mu ht-twbase">FM 엔진 실험(27.1, 외부 연구)에서 전술 조정은 경기 내내 걸면 대부분 효과가 거의 없었고, 잠그기는 손해였어요 (막판에만 쓰는 경우는 실험에 없어요).</p>' : '')
       + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
       + '<div class="ht-mh"><div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div>'
       + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'

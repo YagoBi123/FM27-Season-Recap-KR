@@ -102,15 +102,16 @@
   // and the note's number), the tile and the tool deltas compare with that starter; without it, our best by grade as before ('1순위').
   // ml-eng-v1 (jacob 12-12 '페이블 추천으루', FM Match Lab study 13b): the visible attributes FM27's engine paid most for in each
   // position (27.1, one club's matches, 50,000 random set-ups). Shown folded, never added to the grade.
-  var ENG = { GK: ['Agility', 'Reflexes'], CB: ['JumpingReach', 'Acceleration', 'Pace', 'Anticipation'], FB: ['Acceleration', 'Pace', 'Stamina', 'Concentration'],
+  var ENG = { GK: ['Agility', 'Reflexes'], CB: ['JumpingReach', 'Acceleration', 'Pace', 'Anticipation'], FB: ['Acceleration', 'Pace', 'Stamina', 'Dribbling'],
     DM: ['Acceleration', 'Pace', 'Stamina'], CM: ['Acceleration', 'Pace', 'Stamina'], AM: ['Pace', 'Acceleration', 'JumpingReach', 'Stamina'], W: ['Pace', 'Acceleration', 'JumpingReach', 'Stamina'],
     ST: ['Pace', 'Acceleration', 'JumpingReach', 'Finishing'] };
+  var BOR = { CM: '중앙 미드필더는 따로 실험하지 않아 수비형 미드필더 값을 빌렸어요.', AM: '중앙 공격형은 따로 실험하지 않아 측면 공격형 값을 빌렸어요.' };   // 13b measured GK FB CB DM wide-AM ST only
   function engLine(pl, group) {
     var L = ENG[group], A = pl && pl.attrs; if (!L || !A) return '';
     var ko = function (k) { try { return Y.attrKo ? Y.attrKo(k) : k; } catch (e) { return k; } };
     var cells = L.map(function (k) { var v = A[k]; return '<span><small>' + esc(ko(k)) + '</small><b>' + (v == null || isNaN(v) ? '–' : Math.round(+v)) + '</b></span>'; }).join('');
-    return '<details class="ygr-eng"><summary>🔬 FM 엔진이 높게 친 능력치 <small>이 자리 · 앞일수록 큼</small></summary><div class="ygr-ec">' + cells + '</div>'
-      + '<p class="ygr-note">FM27 27.1 엔진 실험(외부 연구, 한 팀 경기 기준)에서 이 자리 선수의 이 능력치를 올렸을 때 결과가 가장 많이 좋아졌어요' + (group === 'ST' ? ' · 골 결정력은 기회보다 골로 이어져요' : '') + '. 등급 계산에는 안 넣어요 · 27.2에서 다시 확인해요.</p></details>';
+    return '<details class="ygr-eng"><summary>🔬 FM 엔진이 높게 친 능력치 <small>' + (BOR[group] ? '가까운 자리 기준' : '이 자리') + ' · 앞일수록 큼</small></summary><div class="ygr-ec">' + cells + '</div>'
+      + '<p class="ygr-note">' + (BOR[group] ? BOR[group] + ' ' : '') + 'FM27 27.1 엔진 실험(외부 연구, 한 팀 경기 기준)에서 이 자리 선수의 이 능력치를 올렸을 때 결과가 가장 많이 좋아졌어요' + (group === 'ST' ? ' · 골 결정력은 기회보다 골로 이어져요' : '') + '. 등급 계산에는 안 넣어요 · 27.2에서 다시 확인해요.</p></details>';
   }
   function report(d, key, group, hint) {
     var M = Y.scModel(d), pl = (M.all || []).filter(function (x) { return x.key === key; })[0]; if (!pl) return '';
