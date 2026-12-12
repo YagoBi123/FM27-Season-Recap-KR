@@ -30,7 +30,8 @@
     + '.fjc-sb em{font-style:normal;height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1a2431;border-left:6px solid var(--tc,#b8202a);font-size:13px;color:#cfd8e2;overflow:hidden;text-overflow:ellipsis}'
     + '.fjc-sb span{overflow:hidden;text-overflow:ellipsis;color:#8796a8;padding:0 12px}.fjc-sb span.h{text-align:right}.fjc-sb span.on{color:#fff}'
     + '.fjc-sb u{text-decoration:none;display:flex;align-items:center;gap:8px;background:#1c2735;height:36px;padding:0 14px;border-radius:6px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.fjc-sb u b.on{color:#ff6b6b}.fjc-sb u i{width:9px;height:3px;background:#8796a8}'
-    + '.fjc-sb .mn{justify-self:end;margin-right:12px;background:#f2c14e;color:#1a1300;border-radius:5px;padding:2px 9px;font-size:14px}'
+    + '.fjc-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:6px;background:#26313f;color:#cfd8e2;font:900 15px/28px inherit;text-align:center;cursor:pointer;padding:0;z-index:3}.fjc-x:hover{background:#b8202a;color:#fff}'
+    + '.fjc-sb .mn{justify-self:end;margin-right:44px;background:#f2c14e;color:#1a1300;border-radius:5px;padding:2px 9px;font-size:14px}'
     + '.fjc-bd,.fjc-as{background:#111821 var(--fja-navy) center/cover no-repeat}'
     + '.fjc-bd{display:grid;grid-template-columns:112px minmax(0,1fr) 300px;border-top:2px solid #0b1017}'
     + '.fjc-ph{padding:12px 0 12px 12px}.fjc-ph .fjc-fc{width:100px;height:120px;border-radius:9px;background:#1f2b3b;border:2px solid var(--tc,#b8202a);position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}'
@@ -100,7 +101,7 @@
     var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
     var sc = scoreBug(sh, h);
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + 4;
-    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + '</div>', w: 900, h: hgt };
+    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div>', w: 900, h: hgt, hot: [863, 6, 32, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
   function shortClub(c) { c = cn(c); var w = c.split(' '); return w[0].length >= 2 ? w[0] : c; }
   function scoreBug(o, h) {   // own broadcast score bug (same facts as the GOAL pop-up's top line; own markup so the goal window's styles don't move it)
@@ -130,6 +131,7 @@
 
   // ── MOM block on top of the match report ──
   var MCSS = '.fjm{display:grid;grid-template-columns:118px minmax(0,1fr) 250px;gap:0;padding:0;overflow:hidden}.fjm-ph{padding:14px 0 14px 14px}.fjm-ph .fjm-fc{width:104px;height:124px;border-radius:9px;overflow:hidden;background:var(--soft);border:2px solid #f2c14e;position:relative}.fjm-fc img,.fjm-fc .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:28px}'
+    + '.fjm{position:relative}.fjm-x{position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;border:0;border-radius:6px;padding:0;background:rgba(255,255,255,.08);color:inherit;font:900 13px/26px inherit;text-align:center;cursor:pointer;opacity:.75}.fjm-x:hover{opacity:1;background:#b8202a;color:#fff}.fjm-fl{display:none}.fjm-sd h5{padding-right:30px}.fjm.fold{min-height:0;padding:8px 14px}.fjm.fold>*:not(.fjm-fl):not(.fjm-x){display:none!important}.fjm.fold .fjm-x{display:none}.fjm.fold .fjm-fl{display:flex;grid-column:1/-1;align-items:center;gap:10px;font-size:14px;cursor:pointer}.fjm-fl b{font-weight:900}.fjm-fl em{font-style:normal;opacity:.75;margin-left:auto;font-size:12.5px}'
     + '.fjm-mc{padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}.fjm-tt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.fjm-tt b{font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:5px;background:#f2c14e;color:#1a1300}.fjm-tt span{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--soft);color:var(--muted)}.fjm-tt span.ok{color:var(--ok)}'
     + '.fjm-nm{font-size:30px;font-weight:900;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjm-ln{font-size:13.5px;color:var(--muted)}'
     + '.fjm-sg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.fjm-sg div{background:var(--soft);border-radius:7px;padding:5px 4px;text-align:center}.fjm-sg b{display:block;font-size:18px;font-weight:900}.fjm-sg span{font-size:11.5px;color:var(--muted)}.fjm-sg b.r{color:var(--ok)}'
@@ -198,9 +200,13 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     var pkk = (h.pick && h.pick(r)) || null, pkH = '';
     if (pkk && pkk.name) { var hit = cn(pkk.name) === pk; pkH = '<span class="fjm-pk' + (hit ? ' ok' : '') + '">★ 내 예측 ' + esc(ln(pkk.name)) + (hit ? ' · 적중!' : ' · 아쉽게 빗나감') + (pkk.season ? ' · 시즌 ' + pkk.season[0] + ' / ' + pkk.season[1] + '경기' : '') + '</span>'; }
     var foot = '<div class="fjm-ft">' + pkH + (cm ? '<span class="chip">' + esc(cm) + ' · FT ' + esc(r.hs) + '-' + esc(r['as']) + '</span>' : '') + (mineM ? '<button data-pid="' + esc(cn(pm.name)) + '">기록 더 보기</button>' : '') + '</div>';
-    return '<div class="card gmd-c fjm">' + '<div class="fjm-ph"><div class="fjm-fc">' + face(pm, 'fjm-img', !mineM) + '</div></div>'
+    /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): ✕ folds the block to one line (remembered for every match), pressing again opens it */
+    var fold = false; try { fold = localStorage.getItem('yagobi.fj.momfold') === '1'; } catch (e) { } foldOn();
+    var fl = '<div class="fjm-fl" data-fjmx="1"><b>MOM</b><span>' + esc(cn(pm.name)) + (r1(rt) ? ' · 평점 ' + r1(rt) : '') + (st ? ' · ' + esc(st.split(' · ').slice(0, 2).join(' · ')) : '') + '</span><em>펼치기 ▾</em></div><button type="button" class="fjm-x" data-fjmx="1" aria-label="접기" title="접기 / 펼치기">' + (fold ? '\u25BE' : '\u2715') + '</button>';
+    return '<div class="card gmd-c fjm' + (fold ? ' fold' : '') + '">' + fl + '<div class="fjm-ph"><div class="fjm-fc">' + face(pm, 'fjm-img', !mineM) + '</div></div>'
       + '<div class="fjm-mc">' + ttl + '<div class="fjm-nm">' + esc(cn(pm.name)) + '</div><div class="fjm-ln">' + esc([mineM ? pos2 : '상대 · ' + cn(mh ? r.away : r.home), mins].filter(Boolean).join(' · ')) + '</div><div class="fjm-sg" style="--n:' + cells.length + '">' + cells.join('') + '</div>' + (st ? '<div class="fjm-st"><b>경기 이야기</b><span>' + esc(st) + '</span></div>' : '') + (why.length ? '<div class="fjm-why">왜 이 선수? ' + why.join(' · ') + '</div>' : '') + foot + '</div>'
       + side + tr + '</div>';
   }
+  function foldOn() { if (Y.__fjmx) return; Y.__fjmx = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjmx]'); if (!t) return; var c = t.closest('.fjm'); if (!c) return; e.preventDefault(); e.stopPropagation(); var f = !c.classList.contains('fold'); try { localStorage.setItem('yagobi.fj.momfold', f ? '1' : '0'); } catch (er) { } [].forEach.call(document.querySelectorAll('.fjm'), function (x) { x.classList.toggle('fold', f); var b = x.querySelector('.fjm-x'); if (b) b.textContent = f ? '\u25BE' : '\u2715'; }); }, true); }
   Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, mom: mom, _leaders: leaders, _milestone: milestone };
 })();
