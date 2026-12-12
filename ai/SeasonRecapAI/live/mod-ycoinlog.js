@@ -30,10 +30,10 @@
       + ybet(H, w)
       + '<h4>최근 산 것 <small style="font-weight:400">· 실제 날짜</small></h4>' + (buys ? '<table class="ycl-t">' + buys + '</table>' : '<p class="ycl-e">아직 산 게 없어요.</p>') + '</div></div>';
   }
-  // 🎫 YagoBet (6.0.9): the last 10 slips — 건 것, 결과, 🏺 항아리에 담긴 것 (paid with the season jar at season end)
+  // 🎫 YagoBet: the last 10 slips — 건 것, 결과, 딴 것 (yb-nolimit-v1: wins go to the wallet)
   function ybet(H, w) { var L = H.ybet || []; if (!L.length) return ''; var S = H.ybS || {}, LB = ['홈승', '무', '원정승'];
     var rows = L.map(function (q) { var dt = String(q.id || '').split('|')[0].slice(5, 10).replace('-', '.'), r = q.res === 'w' ? '<span class="w">적중</span>' : q.res === 'c' ? '<span class="d">조기 정산</span>' : q.res === 'l' ? '<span class="l">빗나감</span>' : '<span class="d">돌려받음</span>';
-      var lost = q.free ? 0 : q.res === 'l' ? q.amt : q.res === 'c' ? Math.max(0, q.amt - (q.co || 0)) : 0, v = q.win ? '<span class="w">🏺 +' + w(q.win) + '</span>' : lost ? '<span class="l">−' + w(lost) + '</span>' : '–';
+      var lost = q.free ? 0 : q.res === 'l' ? q.amt : q.res === 'c' ? Math.max(0, q.amt - (q.co || 0)) : 0, v = q.win ? '<span class="w">+' + w(q.win) + '</span>' : lost ? '<span class="l">−' + w(lost) + '</span>' : '–';
       return '<tr><td>' + esc(dt) + '</td><td class="o" title="' + esc((q.legs || []).map(function (l) { return l.h + '–' + l.a + ' ' + LB[l.k]; }).join(' · ')) + '">' + q.n + '경기 ×' + (+q.odds || 1).toFixed(2) + (q.free ? ' 🎁' : '') + '</td><td>' + r + '</td><td class="n">' + (q.free ? '무료' : w(q.amt)) + '</td><td class="n">' + v + '</td></tr>'; }).join('');
     return '<h4>🎫 YagoBet <small style="font-weight:400">· 이번 시즌 ' + (S.hits || 0) + '/' + (S.slips || 0) + '장 적중 · 손익 ' + ((S.net || 0) > 0 ? '+' : (S.net || 0) < 0 ? '−' : '') + Math.abs(S.net || 0).toLocaleString('ko-KR') + '</small></h4><table class="ycl-t"><tr><th>날짜</th><th>슬립</th><th>결과</th><th class="n">건 것</th><th class="n">손익</th></tr>' + rows + '</table>'; }
   function close() { var o = document.getElementById('ycl-ov'); if (o) o.remove(); }

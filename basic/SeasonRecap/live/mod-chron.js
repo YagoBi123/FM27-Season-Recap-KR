@@ -13,6 +13,7 @@
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.chron) return;
   var esc = Y.esc;
+  function rg(to, label) { return '<button type="button" class="rgo" data-rgo="' + esc(to) + '">' + esc(label) + '</button>'; }   // rec-link-v1
   function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
   function md(s) { var p = String(s || '').slice(5, 10).split('-'); return p.length === 2 && +p[0] ? +p[0] + '/' + +p[1] : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
@@ -170,19 +171,19 @@
     var range = c.seasons[0] + (c.seasons.length > 1 ? ' ~ ' + c.seasons[c.seasons.length - 1] : '');
     var when = c.cur ? '진행 중' : (c.to ? '떠남 ' + md(c.to) : '');
     var sub = [range, c.seasons.length > 1 ? c.seasons.length + '시즌' : '', c.came ? '부임 ' + md(c.came) + (c.gap ? ' · 클럽 없이 ' + c.gap + '일 뒤' : '') : '', when].filter(Boolean).join(' · ');
-    var h = '<div class="chr-c" style="--chc:' + col(c.club) + '"><div class="chr-hd"><i>' + (i + 1) + '장</i><b>' + esc(c.club) + '</b><small>' + esc(sub) + '</small></div>';
+    var h = '<div class="chr-c" style="--chc:' + col(c.club) + '"><div class="chr-hd"><i>' + (i + 1) + '장</i><b>' + rg(c.club === d.club ? 'club:' : 'ss:' + c.seasons[c.seasons.length - 1] + '|' + c.club, c.club) + '</b><small>' + esc(sub) + '</small></div>';
     h += seals(c, i);
     if (c.n) {
       h += '<div class="chr-rec"><div><small>공식전</small><b>' + c.n + '경기</b></div><div><small>승 · 무 · 패</small><b>' + c.w + '-' + c.dr + '-' + c.l + '</b></div><div><small>경기당 승점</small><b>' + (c.p / c.n).toFixed(2) + '</b></div></div>';
     } else if (c.pre) h += '<div class="chr-ln"><u>📼</u><span>야고비 연결 이전 · 게임의 감독 경력 기록</span></div>';
-    if (c.rows.length > 1) h += '<div class="chr-ss">' + c.rows.slice(-4).map(function (r) { return '<span><b>' + esc(r.s) + '</b>' + [r.n ? r.n + '경기 · ' + r.p.toFixed(2) + '점' : '', r.pos ? r.pos + '위' + (r.done ? '' : ' (지금)') : ''].filter(Boolean).join(' · ') + '</span>'; }).join('') + '</div>';
+    if (c.rows.length > 1) h += '<div class="chr-ss">' + c.rows.slice(-4).map(function (r) { return '<span><b>' + rg('ss:' + r.s + '|' + c.club, r.s) + '</b>' + [r.n ? r.n + '경기 · ' + r.p.toFixed(2) + '점' : '', r.pos ? r.pos + '위' + (r.done ? '' : ' (지금)') : ''].filter(Boolean).join(' · ') + '</span>'; }).join('') + '</div>';
     var fin = [];
     if (c.best) fin.push('최고 ' + c.best.pos + '위' + (c.seasons.length > 1 ? ' (' + c.best.season + ')' : ''));
     if (c.tro.length) fin.push('🏆 ' + c.tro.length + ' · ' + c.tro.slice(-2).map(function (t) { return t.t; }).join(', '));
     if (fin.length) h += '<div class="chr-ln"><u>성적</u><span title="' + esc(fin.join(' · ')) + '">' + esc(fin.join(' · ')) + '</span></div>';
     if (c.paper) h += '<div class="chr-pp" title="' + esc((c.paper.tag || '') + ' · ' + (c.paper.date || '')) + '"><em>' + esc(c.paper.name || '야고비 스포츠') + ' · ' + esc(md(c.paper.date)) + '</em><b>' + esc(c.paper.hl || '') + '</b>' + (c.paper.sub ? '<span>' + esc(c.paper.sub) + '</span>' : '') + '</div>';
-    if (c.riv) { var o = c.riv.o; h += '<div class="chr-ln"><u>' + esc(c.riv.kind) + '</u><span>' + esc(c.riv.t) + ' · ' + o.n + '경기 ' + o.w + '승 ' + o.dr + '무 ' + o.l + '패</span></div>'; }
-    if (c.bw) { var m = c.bw.m; h += '<div class="chr-ln"><u>최고의 승리</u><span>' + (m.home ? '' : '@ ') + esc(m.opp) + ' ' + (+m.gf || 0) + '-' + (+m.ga || 0) + ' · ' + esc(md(m.date)) + '</span></div>'; }
+    if (c.riv) { var o = c.riv.o; h += '<div class="chr-ln"><u>' + esc(c.riv.kind) + '</u><span>' + rg('v:rival', c.riv.t) + ' · ' + o.n + '경기 ' + o.w + '승 ' + o.dr + '무 ' + o.l + '패</span></div>'; }
+    if (c.bw) { var m = c.bw.m; h += '<div class="chr-ln"><u>최고의 승리</u><span>' + (m.home ? '' : '@ ') + rg('v:matches', m.opp) + ' ' + (+m.gf || 0) + '-' + (+m.ga || 0) + ' · ' + esc(md(m.date)) + '</span></div>'; }
     var ft = '';
     if (c.rv) ft += '<button type="button" class="ghost" data-sropen="' + esc(c.rv.id) + '">📖 ' + esc(c.rv.season) + ' 시즌 결산</button>';
     if (ft) h += '<div class="chr-ft">' + ft + '</div>';

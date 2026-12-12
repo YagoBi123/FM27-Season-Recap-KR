@@ -30,7 +30,7 @@ function players(n, clubId) {
     await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); });
     await pg.goto('http://127.0.0.1:' + PORT + '/');
     let ready = false; for (let i = 0; i < 40 && !ready; i++) { await sleep(500); ready = await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false); }
-    await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'rank'; YG.navGo('scout'); });
+    await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'world'; YG.navGo('scout'); });
     for (let i = 0; i < 20; i++) { await sleep(300); if (await pg.evaluate(() => !!document.querySelector('#view-scout .wd-strip'))) break; }
     return pg;
   };
@@ -126,15 +126,15 @@ function players(n, clubId) {
   ok("snapshot", snp.skip || (snp.n > 0 && snp.elig > 0 && snp.top5 && snp.st > 0), JSON.stringify(snp));
   // sc-wrap-v1: ranks 10+ on one line, pitch names one line (ellipsis) at 1280/1600/1920
   for (const WD of [1280, 1600, 1920]) { await pg.setViewportSize({ width: WD, height: 1000 });
-    const wr = await pg.evaluate(() => { YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
+    const wr = await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.state.scPurpose = 'now'; YG.state.scMore = true; YG.renderScout(YG.state.data);
       const lh = el => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
       const no = [...document.querySelectorAll('#view-scout .sc-r2 .no')], nm = [...document.querySelectorAll('#view-scout .sc-slot > b')];
       const r = { rows: no.length, big: no.filter(x => x.textContent.length > 1).length, noWrap: no.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length, names: nm.length, nmWrap: nm.filter(x => x.getBoundingClientRect().height > lh(x) * 1.5).length };
       YG.state.scMore = false; return r; });
     ok('wrap ' + WD, wr.big > 0 && !wr.noWrap && wr.names > 0 && !wr.nmWrap, JSON.stringify(wr)); }
-  const strip = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
+  const strip = await pg.evaluate(() => { YG.state.scTab = 'world'; YG.renderScout(YG.state.data); return (document.querySelector('#view-scout .wd-strip') || {}).textContent || ''; });
   ok('done strip', /반영 중/.test(strip) && /후보 302명/.test(strip) && /다시 훑기/.test(strip), strip.slice(0, 100));
-  const chip = await pg.evaluate(() => { YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });
+  const chip = await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.renderScout(YG.state.data); return [...document.querySelectorAll('#view-scout .sc-r2 .who small')].map(x => x.textContent).filter(t => /리그 원|챔피언십|프리미어 리그|리그 투/.test(t)).length; });
   ok('league chip', chip > 0, chip + ' rows show the league');
   // our own club never; the source switch takes them out
   const mine = await pg.evaluate(() => { const d = YG.state.data, M = YG.scModel(d), mn = {}; M.mine.forEach(x => mn[x.name] = 1); return M.list.filter(x => mn[x.name]).length; });
@@ -144,7 +144,7 @@ function players(n, clubId) {
   // a restarted 야고비 (DLL memory empty) keeps the stored list
   W({ state: 'idle', pct: 0, leagues: 0, kept: 0, seen: 0, at: 0 }); await pg.reload();
   for (let i = 0; i < 30; i++) { await sleep(400); if (await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false)) break; }
-  await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.navGo('scout'); }); await sleep(1500);
+  await pg.evaluate(() => { YG.state.scTab = 'world'; YG.navGo('scout'); }); await sleep(1500);
   const kept = await pg.evaluate(() => { YG.state.scM = null; return YG.scModel(YG.state.data).pool.filter(x => x.src.world).length; });
   ok('reload keeps', kept === 302, kept + ' after restart');
   // world-attr-v1: a save that shows attributes (masking off) keeps them for 🌍 men → rated, not 성적만
@@ -200,7 +200,7 @@ function players(n, clubId) {
   ok('one score', one.rows > 0 && !one.bad, JSON.stringify(one));
   ok('world shortlist + stats', ws.sl > 0 && ws.st === ws.sl && ws.svp === 71.5 && ws.xgp === false && ws.meta === ws.want, JSON.stringify(ws));
   // old walk: strip says so
-  await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.renderScout(d); });
+  await pg.evaluate(() => { const d = YG.state.data, k = YG.careerKey(d, 'scworld'), A = JSON.parse(localStorage.getItem(k)); A.date = '2027-05-01'; localStorage.setItem(k, JSON.stringify(A)); YG.state.scWorld = null; YG.state.scM = null; YG.state.scTab = 'world'; YG.renderScout(d); });
   await sleep(300);
   const old = await pg.evaluate(() => (document.querySelector('#view-scout .wd-strip') || {}).textContent || '');
   ok('old', /지났어요/.test(old), old.slice(0, 120));

@@ -54,15 +54,16 @@
     var seen = {}; return S.sort(function (a, b) { return b[0] - a[0]; }).filter(function (x) { var k = x[2].split(' · ')[0]; if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 6);
   }
 
-  function card(d) {
+  function card(d, o) {
     var B = build(d); if (!B || !B.known.length) return '';
-    var pts = B.list.filter(function (x) { return x.lv != null; }).map(function (x, i) { var l0 = 10 + x.share * 80, t0 = 84 - (x.lv / 5) * 64 + ((i * 37) % 11 - 5) * 1.3; if (l0 < 38 || l0 > 70) t0 = Math.max(25, Math.min(76, t0));   /* rm-lbl-v1: keep faces off the corner titles (만족하는 벤치 · 행복한 핵심 · 불만 · 지쳐 가는 주전), before the nudge below */
-      return { x: x, l: l0, t: t0 }; });
+    var pts = B.list.filter(function (x) { return x.lv != null; }).map(function (x, i) { return { x: x, l: 10 + x.share * 80, t: Math.max(29, Math.min(80, 84 - (x.lv / 5) * 64 + ((i * 37) % 11 - 5) * 1.3)) }; });
     // nudge apart faces that would sit on top of each other (a few passes are enough for a squad)
-    for (var it = 0; it < 30; it++) { var moved = false; for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) { var A = pts[a], Bp = pts[b], dx = Bp.l - A.l, dy = Bp.t - A.t; if (Math.abs(dx) < 8 && Math.abs(dy) < 11) { var px = (8 - Math.abs(dx)) / 2 + 0.3; if (dx >= 0) { A.l -= px; Bp.l += px; } else { A.l += px; Bp.l -= px; } if (A.l < 7 || Bp.l < 7 || A.l > 95 || Bp.l > 95) { A.l = Math.max(7, Math.min(95, A.l)); Bp.l = Math.max(7, Math.min(95, Bp.l)); var py = 11 - Math.abs(dy) + 0.3, lo = A.t >= Bp.t ? A : Bp, hi = lo === A ? Bp : A; if (hi.t < 50) lo.t += py; else hi.t -= py; if (A.l < 38 || A.l > 70) A.t = Math.max(25, Math.min(76, A.t)); if (Bp.l < 38 || Bp.l > 70) Bp.t = Math.max(25, Math.min(76, Bp.t)); }   /* rm-lbl-v1: at the edge, step apart up/down instead */
-        moved = true; } } if (!moved) break; }
+    // rm-read-v2 (Fable 12-12: names still collided): a face + name needs ~9% of the width and ~15% of the height; push the pair apart
+    // along the axis that needs the shorter move, and keep every dot inside the box and clear of the corner captions
+    var cl = function (q) { q.l = Math.max(9, Math.min(93, q.l)); q.t = Math.max(29, Math.min(80, q.t)); };
+    for (var it = 0; it < 80; it++) { var moved = false; for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) { var A = pts[a], Bp = pts[b], dx = Bp.l - A.l, dy = Bp.t - A.t, ox = 9 - Math.abs(dx), oy = 15 - Math.abs(dy); if (ox > 0 && oy > 0) { if (ox * 1.6 <= oy) { var px = ox / 2 + 0.2, sx = dx >= 0 ? 1 : -1; A.l -= px * sx; Bp.l += px * sx; } else { var py = oy / 2 + 0.2, sy = dy >= 0 ? 1 : -1; A.t -= py * sy; Bp.t += py * sy; } cl(A); cl(Bp); moved = true; } } if (!moved) break; }
     var dots = pts.map(function (q) {
-      var x = q.x, left = Math.max(7, Math.min(95, q.l)), top = q.t, cls = [corner(x), x.iss ? 'iss' : '', x.pr ? 'pr' : '', x.inj ? 'inj' : ''].join(' ');
+      var x = q.x, left = Math.max(9, Math.min(93, q.l)), top = q.t, cls = [corner(x), x.iss ? 'iss' : '', x.pr ? 'pr' : '', x.inj ? 'inj' : ''].join(' ');
       var tip = x.p.name + ' · 사기 ' + LV[x.lv] + ' · 출전 ' + Math.round(x.share * 100) + '%' + (x.dl ? ' · 지난주보다 ' + (x.dl > 0 ? '▲' : '▼') + Math.abs(x.dl) : '') + (x.iss ? ' · 불만: ' + (x.iss.text || '') : '') + (x.pr ? ' · 약속: ' + (x.pr.title || '') : '') + (x.inj ? ' · 부상' : '') + (x.mo != null && x.mo <= 12 ? ' · 계약 ' + x.mo + '개월' : '');
       return '<span class="rm-dot ' + cls + '" data-pid="' + esc(x.p.name) + '" style="left:' + left.toFixed(1) + '%;top:' + Math.max(4, Math.min(94, top)).toFixed(1) + '%" title="' + esc(tip) + '">' + Y.faceHtml(x.p.id, x.p.name, 'face xs') + '<b>' + esc((Y.sqName || Y.lastName)(x.p.name)) + (x.dl ? '<u class="' + (x.dl > 0 ? 'up' : 'dn') + '">' + (x.dl > 0 ? '▲' : '▼') + '</u>' : '') + '</b></span>';
     }).join('');
@@ -79,8 +80,25 @@
     return '<div class="card rmood"><h3>🗺️ 라커룸 분위기 지도<small>가로 = 출전 비중 · 세로 = 사기 · 선수를 누르면 자세히</small></h3>' + head
       + '<div class="rm-map"><div class="rm-quads">' + quads + '</div>' + dots + '<span class="rm-ax x">출전 많음 →</span><span class="rm-ax y">사기 좋음 ↑</span></div>'
       + '<p class="rm-key"><span><i class="k iss"></i>불만</span><span><i class="k pr"></i>약속 진행 중</span><span><i class="k inj"></i>부상</span><span>▲▼ 지난주보다</span></p>'
-      + (S.length ? '<h4 class="ca-h">🚨 먼저 챙길 선수<small>불만 · 약속 마감 · 처진 사기 · 계약</small></h4><div class="rm-signs">' + S.map(function (s) { return '<div><i>' + s[1] + '</i><span><b>' + s[2] + '</b><small>' + esc(s[3]) + '</small></span></div>'; }).join('') + '</div>' : '<p class="rb-ok">😊 지금 급히 챙길 선수는 없어요.</p>')
+      + (o && o.noSigns ? '' : S.length ? '<h4 class="ca-h">🚨 먼저 챙길 선수<small>불만 · 약속 마감 · 처진 사기 · 계약</small></h4><div class="rm-signs">' + S.map(function (s) { return '<div><i>' + s[1] + '</i><span><b>' + s[2] + '</b><small>' + esc(s[3]) + '</small></span></div>'; }).join('') + '</div>' : '<p class="rb-ok">😊 지금 급히 챙길 선수는 없어요.</p>')
       + AI + '</div>';
   }
-  Y.mods.mood = { card: card, build: build };
+  // sq-rooms-v1 (jacob 12-12 A): 선수단 › 한눈에 '먼저 챙길 선수' — the map's warning signs (불만 · 약속 · 사기 · 계약) in one list,
+  //   most urgent first. The map card under it is drawn without its own sign tiles (card(d, { noSigns: 1 })).
+  function care(d) {
+    var B = build(d) || { list: [] }, S = B.list.length ? signs(d, B) : [], inj = [];
+    // injuries are not repeated here: 부상자 명단 sits right beside this card (one info, one place)
+    var TAG = { '😠': ['r', '불만'], '🪑': ['y', '사기'], '😞': ['y', '사기'], '📉': ['y', '사기 ▼'], '🤝': ['y', '약속'], '✍️': ['', '계약'] };
+    var rows = inj.concat(S.map(function (s) { var bits = s[2].split(' · '), tg = TAG[s[1]] || ['', '']; return [s[0], s[1], bits[0], bits.slice(1).join(' · ') + ' · ' + esc(s[3]), tg[0], tg[1]]; })).slice(0, 8);
+    if (!rows.length) return '<div class="card rcare"><h3>🚨 먼저 챙길 선수</h3><p class="rb-ok">😊 라커룸에서 급히 챙길 선수는 없어요. 부상은 옆 명단에서 봐요.</p></div>';
+    return '<div class="card rcare"><h3>🚨 먼저 챙길 선수<small>불만 · 약속 · 사기 · 계약 · 급한 순 · 부상은 옆 명단</small></h3><ul class="rc-l">' + rows.map(function (r) {
+      return '<li data-pid="' + String(r[2]).split(' <small>')[0] + '"><i>' + r[1] + '</i><b>' + r[2] + '</b><span>' + r[3] + '</span>' + (r[5] ? '<em class="' + r[4] + '">' + r[5] + '</em>' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+  (function () { if (document.getElementById('rcareCss')) return; var c = document.createElement('style'); c.id = 'rcareCss';
+    c.textContent = '.rcare .rc-l{list-style:none;margin:0;padding:0}.rcare .rc-l li{display:grid;grid-template-columns:24px minmax(110px,max-content) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}.rcare .rc-l li:hover{background:var(--soft)}'
+      + '.rcare .rc-l i{font-style:normal;font-size:15px;text-align:center}.rcare .rc-l b{white-space:nowrap}.rcare .rc-l b small{color:var(--muted);font-size:11px;font-weight:600;margin-left:3px}.rcare .rc-l span{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      + '.rcare .rc-l em{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);white-space:nowrap}.rcare .rc-l em.r{background:rgba(var(--uic1_12_2r, 220, 60, 50), .16);color:var(--uic1_14_2, #ff6b5e)}.rcare .rc-l em.y{background:rgba(var(--uic2_16_1r, 245, 165, 36), .16);color:var(--warn,var(--uic2_16_1, #f5a524))}';
+    document.head.appendChild(c); })();
+  Y.mods.mood = { card: card, build: build, care: care };
 })();

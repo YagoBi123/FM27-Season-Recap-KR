@@ -486,7 +486,7 @@ namespace SeasonReview
             bool tilesInCover = _model.Tiles.Count > 0;
             if (tilesInCover)
             {
-                var numbers = Tiles(_model.Tiles, compact: true);
+                var numbers = Tiles(_model.Tiles, compact: true, notes: _model.TileNotes);
                 if (WidePage)
                 {
                     numbers.style.flexBasis = new StyleLength(0f);

@@ -137,10 +137,10 @@ namespace SeasonReview.Tests
                 var report = ReportBuilder.Build(season, strings, TestData.Money, "test");
                 var panel = PanelModelBuilder.Build(report, strings);
                 var starter = panel.Section("lineup").Rows.Single(row => row.Kind == PanelRowKind.TableRow);
-                var arrival = panel.Section("transfers").Rows.First(row => row.Kind == PanelRowKind.TableRow);
+                var arrival = panel.Section("transfers").Rows.First(row => row.Kind == PanelRowKind.TableRow && !row.Highlight);   // xbook-v1: window band rows first; date | player | club
                 Assert.NotNull(starter.CellArtwork[0]);
-                Assert.NotNull(arrival.CellArtwork[0]);
                 Assert.NotNull(arrival.CellArtwork[1]);
+                Assert.NotNull(arrival.CellArtwork[2]);
                 foreach (var tab in panel.Tabs.Where(tab => tab.Id is "awards"))   // recap-join-v1: the MVP card is on the awards page only
                 {
                     var mvp = tab.Rows[0].Mvp;
