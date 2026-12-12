@@ -47,15 +47,16 @@
   function pct(a, t) { return t ? Math.round(a * 100 / t) : 0; }
   function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
   function cut(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function cutT(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+$/, '') + '…' : s; }
 
   // ── rows ──
   function row(x, ov) {
     var p = x.px || {}, c = p.c || 'news', h;
-    if (ov && p.pin) {   // pin-v1: on the game screen the slot is ONE line, so it sits under a pinned 비서 card without pushing the chat away
+    if (ov && p.pin) {   // pin-v1: on the game screen the slot is one line (two at most, poll-pin-v1), so it sits under a pinned 비서 card without pushing the chat away
       var t1 = p.tx || '';
       if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
       if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = String(p.q).replace(/^감독 투표 · /, '');
-        t1 = p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + o + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }
+        t1 = p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
       return '<div class="fc-m sys px pxone pxc-' + c + '"><span class="fc-t">' + esc(t1) + '</span></div>'; }
     if (c === 'poll') h = pollHtml(x, ov);
     else if (c === 'ch') { var n = chN(p); h = '<span class="fc-t">' + (p.mine ? '🎵 <u>우리 응원가</u> ' : '♪ ') + esc(p.tx) + '</span><small class="pxn">× ' + num(n) + '</small>'; }

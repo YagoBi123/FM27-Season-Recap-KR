@@ -2057,7 +2057,10 @@
   function chartSvg(c, small) {
     if (!c || !c.rounds || c.rounds.length < 2) return '<p class="empty">리그 2경기를 치르면 그래프가 나와요.</p>';
     var rs = c.rounds, W = small ? 440 : 760, H = small ? 200 : 240, L = small ? 30 : 36, R = small ? 34 : 40, T = 14, B = 24, n = Math.max(c.length || 0, rs.length), teams = Math.max(2, c.teams || 20);
-    var last = rs[rs.length - 1], maxPts = Math.max(3, last.points || 0), withPos = rs.filter(function (r) { return r.pos != null; }), posMode = withPos.length >= 2;
+    var last = rs[rs.length - 1], maxPts = Math.max(3, last.points || 0), withPos = rs.filter(function (r) { return r.pos != null; }),
+      // lead-gap-v1 (PC 12-12 Venezia: pos only for rounds 30–31 → the line started at round 30, the FM코리아 '짤림'): positions saved only late in the season
+      // (Yagobi turned on mid-season) can't be rebuilt, so the chart shows the full-season points line instead and says from which round ranks exist.
+      firstPos = withPos.length ? withPos[0].round : 0, posMode = withPos.length >= 2 && (firstPos <= 3 || firstPos - 1 <= rs.length * 0.4);
     var col = function (r) { return { W: 'var(--win)', D: 'var(--draw)', L: 'var(--loss)' }[r.res] || 'var(--draw)'; };
     function x(r) { return L + (r - 0.5) * ((W - L - R) / n); }
     function yPos(p) { return T + (p - 1) / (teams - 1) * (H - T - B); }
@@ -2093,10 +2096,12 @@
         + '<circle cx="' + x(last.round) + '" cy="' + yPts(last.points) + '" r="6" fill="none" stroke="var(--acc)" stroke-width="2"/><text class="now" x="' + Math.min(W - 26, x(last.round) + 10) + '" y="' + (yPts(last.points) + 4) + '">' + last.points + '</text>';
       var w = rs.filter(function (r) { return r.res === 'W'; }).length, dr = rs.filter(function (r) { return r.res === 'D'; }).length, lo = rs.filter(function (r) { return r.res === 'L'; }).length;
       foot = [['승점', (last.points || 0) + '점'], ['경기당', num((last.points || 0) / Math.max(1, last.round || rs.length), 2) + '점']].concat(w + dr + lo ? [['승 · 무 · 패', w + ' · ' + dr + ' · ' + lo]] : []);
+      var lpk = withPos[withPos.length - 1]; if (lpk && lpk.round === last.round) foot.unshift(['현재', lpk.pos + '위']);
     }
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="시즌 흐름">' + grid + body + axis + '</svg>'
       + '<div class="chart-foot"><span class="cf-key">' + (posMode ? '선 <b>리그 순위</b> · 면 누적 승점' : '선 <b>누적 승점</b>') + ' · <i class="W"></i>승 <i class="D"></i>무 <i class="L"></i>패</span>' + foot.map(function (f) { return '<span><em>' + f[0] + '</em><b>' + f[1] + '</b></span>'; }).join('') + '</div>'
-      + (posMode ? '' : '<p class="chart-note">라운드별 순위는 Yagobi를 켜 둔 뒤의 라운드부터 쌓여요.</p>');
+      + (posMode ? (firstPos > 3 ? '<p class="chart-note">순위는 ' + firstPos + '라운드부터 기록돼 있어요.</p>' : '')
+        : '<p class="chart-note">' + (firstPos ? '순위는 ' + firstPos + '라운드부터 기록돼 있어서, 시즌 전체는 누적 승점으로 보여 드려요.' : '라운드별 순위는 Yagobi를 켜 둔 뒤의 라운드부터 쌓여요.') + '</p>');
   }
 
   // ── Squad ──────────────────────────────────────────────────
@@ -16183,6 +16188,9 @@
   function cabPlate(d) { try { if (!/(?:^|\s)ysk-nplate-/.test(document.body.className)) return ''; var X = window.YG && YG.shop && YG.shop.__x, t = X && X.eq('title'), it = t && t !== 'base' ? X.item('title', t) : null;
     var n = (d.careerSeasons || []).filter(function (x) { return x && x.club === d.club; }).length + 1;
     return '<div class="ynp-plate"><b>' + esc(d.club || '') + ' 감독</b><small>' + (it ? esc((it[3] || '') + ' ' + it[1]) + ' · ' : '') + n + '번째 시즌</small></div>'; } catch (e) { return ''; } }
+  // cab-pic-v1 (jacob 12-12 '이것도 트로피모습 바뀜?'): the cabinet shows the same trophy picture as the season recap (/img/trophy: the user's
+  // trophy pack first, else the built-in trophy of that kind); the drawn SVG cup stays only as the fallback when no picture comes back
+  function cabPic(name) { return '<img class="tro-pic" src="/img/trophy/' + encodeURIComponent(name) + '" alt="" onerror="this.parentNode.classList.add(\'nopic\');this.remove()">'; }
   function trophyCabinet(d, shelves, medals, chances) {
     var all = trophyKeyList(shelves), seenRaw = trophySeen(d), seen = seenRaw || [], cols = 8;
     // v5.16.9: only the shelves the trophies need; the next empty places hold this season's challenges as silhouettes.
@@ -16201,10 +16209,10 @@
     for (var r = 0; r < shelvesNeeded; r++) {
       var cells = slots.slice(r * cols, r * cols + cols).map(function (t, c) {
         var idx = r * cols + c;
-        if (!t) { var c0 = ch[idx - all.length]; if (c0) return '<div class="cab-slot vacant chal" title="' + esc(c0.name + ' · ' + c0.text) + '"><span class="cab-tro sil svgt">' + trophySvg(compTier(c0.name)) + '</span><span class="cab-plate chal"><b>' + esc(c0.name) + '</b><em>' + (c0.p != null ? '도전 중 · ' + pctText(c0.p) : '도전 중') + '</em></span></div>'; return '<div class="cab-slot vacant"><span class="cab-ghost">🏆</span></div>'; }
+        if (!t) { var c0 = ch[idx - all.length]; if (c0) return '<div class="cab-slot vacant chal" title="' + esc(c0.name + ' · ' + c0.text) + '"><span class="cab-tro sil svgt cpic">' + cabPic(c0.name) + trophySvg(compTier(c0.name)) + '</span><span class="cab-plate chal"><b>' + esc(c0.name) + '</b><em>' + (c0.p != null ? '도전 중 · ' + pctText(c0.p) : '도전 중') + '</em></span></div>'; return '<div class="cab-slot vacant"><span class="cab-tro vpic">' + cabPic('Cup') + '<span class="cab-ghost">🏆</span></span></div>'; }
         var isNew = seenRaw != null && seen.indexOf(t.key) < 0;
         return '<div class="cab-slot t-' + t.tier + (isNew ? ' new' : '') + (state.trPick === t.key ? ' picked' : '') + '" data-trpick="' + esc(t.key) + '" style="--i:' + idx + '">'
-          + '<span class="cab-glow"></span><span class="cab-tro svgt">' + trophySvg(t.tier) + '<img class="tro-badge" src="/img/comp/' + encodeURIComponent(t.name) + '" alt="" onerror="this.remove()"></span>'
+          + '<span class="cab-glow"></span><span class="cab-tro svgt cpic">' + cabPic(t.name) + trophySvg(t.tier) + '<img class="tro-badge" src="/img/comp/' + encodeURIComponent(t.name) + '" alt="" onerror="this.remove()"></span>'
           + (function () { var S0 = story(t); return '<span class="cab-plate"><b>' + esc(t.name) + '</b><em>' + esc(t.season || '') + (S0.kp ? ' · ' + esc(lastName(S0.kp)) : '') + '</em></span>' + S0.html; })() + (isNew ? '<span class="cab-new">NEW</span>' : '') + '</div>';
       }).join('');
       rows += '<div class="cab-row"><div class="cab-lights">' + '<i></i><i></i><i></i>' + '</div><div class="cab-slots">' + cells + '</div><div class="cab-board"></div></div>';
@@ -17086,11 +17094,13 @@
   // evenly, pairs stand side by side, and cards that would still touch are moved apart.
   function scLayout(slots) {
     var n = {}; slots.forEach(function (s) { n[s.k] = s.n; });
-    var Y = { GK: 92.5, RB: 68, LB: 68, CB: 79, CDM: 57, CM: 42, CAM: 26, RW: 21, LW: 21, ST: 9 }, FX = { RB: 87, LB: 13, RW: 87, LW: 13 };
+    // sc-lines-v1 (jacob 12-12 '포지션이 이상해': full-backs ahead of the centre-backs, the pivot on the halfway line, a hole behind it): the same lines as the
+    // other pitches (LINE_OF: back four on one line, holders, midfield, the three behind the striker on one line).
+    var Y = { GK: 92.5, RB: 77, LB: 77, CB: 77, CDM: 61, CM: 46, CAM: 28, RW: 28, LW: 28, ST: 9 }, FX = { RB: 87, LB: 13, RW: 87, LW: 13 };
     var SP = { 1: [50], 2: [37, 63], 3: [25, 50, 75], 4: [17, 39, 61, 83], 5: [12, 31, 50, 69, 88] };
-    if ((n.CB || 0) >= 3) Y.RB = Y.LB = n.CDM ? 47 : 54;          // wing-backs play higher beside three centre-backs
-    if (slots.some(function (s) { return s.wideMid; })) Y.RW = Y.LW = n.CAM || !n.CM ? 30 : Y.CM;
-    if (n.CDM === 1 && n.CM === 1) { Y.CDM = Y.CM = 51; }          // one holder + one central man: a pair, not a column
+    if ((n.CB || 0) >= 3) Y.RB = Y.LB = n.CDM ? 46 : 58;          // wing-backs play higher beside three centre-backs
+    if (slots.some(function (s) { return s.wideMid; })) Y.RW = Y.LW = n.CAM || !n.CM ? 28 : Y.CM;
+    if (n.CDM === 1 && n.CM === 1) { Y.CDM = 59; Y.CM = 50; }     // one holder + one central man: a staggered pair (holder deeper), like the main pitch's double pivot
     var out = [];
     slots.forEach(function (s) {
       var c = Math.max(1, Math.min(5, s.n)), xs, ys = [];
