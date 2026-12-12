@@ -396,7 +396,7 @@ namespace SeasonReview
                         return;
                     }
                     if (method != "GET" && method != "HEAD") { Send(stream, 405, "text/plain", "method not allowed"); return; }
-                    Route(stream, path, inm);
+                    Route(stream, path, inm, target);
                 }
             }
             catch (Exception) { /* a closed window or a timeout: nothing to do */ }
@@ -408,7 +408,7 @@ namespace SeasonReview
         public static Func<string, string> AiAsk;
         private const string NoAi = "{\"edition\":false}";
 
-        private static void Route(NetworkStream stream, string path, string inm = null)
+        private static void Route(NetworkStream stream, string path, string inm = null, string target = "")   // target: live-part-v1 reads ?m=1
         {
             // v5.17: screens in their own files (mod-<name>.js), loaded by the page when first needed.
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
