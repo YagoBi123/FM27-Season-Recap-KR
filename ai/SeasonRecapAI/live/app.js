@@ -25546,7 +25546,7 @@
   window.YG.clubLook = function () { return clubLook.profile; };
   // viz-ht-v1: the half-time sheet (mod-htcheck) asks for 🗺️ 전반 자리 + 패스맵 boxes; FM's first-half maps come as d.vizHt (read once at
   // half-time). The map module loads on first ask; until it (and the read) is there the answer is '' and the sheet draws nothing.
-  window.YG.htMaps = function (d, m, mh) { try { if (!d) return ''; if (!d.vizHt) { if (!state.vizHt) return ''; var d2 = Object.create(d); d2.vizHt = state.vizHt; d = d2; } var V = window.YG.mods.viz; if (!V) { loadMod('viz', function () { }); return ''; } return V.htMaps ? V.htMaps(d, m, mh) || '' : ''; } catch (e) { return ''; } };
+  window.YG.htMaps = function (d, m, mh) { try { if (!d) return ''; if (!d.vizHt) { if (!state.vizHt || !m || !m.home || !m.away || String(state.vizHt.key || '').indexOf(m.home + '|' + m.away + (m.date ? '|' + String(m.date).slice(0, 10) : '')) !== 0) return '';   /* fallback only for this match (Fable) */ var d2 = Object.create(d); d2.vizHt = state.vizHt; d = d2; } var V = window.YG.mods.viz; if (!V) { loadMod('viz', function () { }); return ''; } return V.htMaps ? V.htMaps(d, m, mh) || '' : ''; } catch (e) { return ''; } };
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
   window.YG.dkWindow = dkWindow;   // plus-v1: 다음 시즌 준비 › 할 일 uses the same window dates
   window.YG.caUsual = caUsual;   // fable-delta ③: mod-plus 평소 대비 = the report's ▲▼ basis
