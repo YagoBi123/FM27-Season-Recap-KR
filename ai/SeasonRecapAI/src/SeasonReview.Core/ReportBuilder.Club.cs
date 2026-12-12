@@ -58,21 +58,21 @@ namespace SeasonReview
             if (_d.BalanceStart is not double start || _d.BalanceEnd is not double end || _d.Income is not double inc || _d.Expenditure is not double exp) return;
             if (inc <= 0 && exp <= 0) return;
             double other = end - start - (inc - exp);
-            var table = new Table { Headers = new[] { _s.Get("flow.item"), _s.Get("flow.amount") }, Numeric = new[] { false, true } };
+            var table = new Table { Headers = new[] { _s.Get("mflow.item"), _s.Get("mflow.amount") }, Numeric = new[] { false, true } };
             void Row(string key, double value, double effect) { table.Rows.Add(new[] { _s.Get(key), Signed(value) }); table.Effects.Add(effect); }
-            Row("flow.start", start, Math.Abs(start) < 1 ? 0 : start);
-            Row("flow.income", inc, inc);
-            Row("flow.spend", -exp, -exp);
-            if (Math.Abs(other) > Math.Max(1, (inc + exp) * 0.02)) Row("flow.other", other, other);
-            Row(_d.SeasonComplete ? "flow.end" : "flow.now", end, Math.Abs(end) < 1 ? 0 : end);   // Fable C1: no "끝" mid-season
-            section.Add(new Subheading { Text = _s.Get("flow.title"), Key = "flow.title" });
+            Row("mflow.start", start, Math.Abs(start) < 1 ? 0 : start);
+            Row("mflow.income", inc, inc);
+            Row("mflow.spend", -exp, -exp);
+            if (Math.Abs(other) > Math.Max(1, (inc + exp) * 0.02)) Row("mflow.other", other, other);
+            Row(_d.SeasonComplete ? "mflow.end" : "mflow.now", end, Math.Abs(end) < 1 ? 0 : end);   // Fable C1: no "끝" mid-season
+            section.Add(new Subheading { Text = _s.Get("mflow.title"), Key = "mflow.title" });
             section.Add(table);
             var tops = new List<string>();
             var ti = _d.IncomeBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
-            if (ti.Name != null && inc > 0) tops.Add(_s.Format("flow.topin", ("name", ti.Name), ("pct", N((int)Math.Round(Math.Abs(ti.Amount.Value) * 100 / inc)))));
+            if (ti.Name != null && inc > 0) tops.Add(_s.Format("mflow.topin", ("name", ti.Name), ("pct", N((int)Math.Round(Math.Abs(ti.Amount.Value) * 100 / inc)))));
             var te = _d.ExpenditureBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
-            if (te.Name != null && exp > 0) tops.Add(_s.Format("flow.topout", ("name", te.Name), ("pct", N((int)Math.Round(Math.Abs(te.Amount.Value) * 100 / exp)))));
-            if (tops.Count > 0) { var chips = new Keywords { Title = _s.Get("flow.title") }; chips.Items.AddRange(tops); section.Add(chips); }   // Fable C3: prominent chips
+            if (te.Name != null && exp > 0) tops.Add(_s.Format("mflow.topout", ("name", te.Name), ("pct", N((int)Math.Round(Math.Abs(te.Amount.Value) * 100 / exp)))));
+            if (tops.Count > 0) { var chips = new Keywords { Title = _s.Get("mflow.title") }; chips.Items.AddRange(tops); section.Add(chips); }   // Fable C3: prominent chips
         }
     }
 }
