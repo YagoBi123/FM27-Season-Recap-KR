@@ -84,7 +84,15 @@ namespace Yagobi
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         // stall-diag-v1: at a lag over 1 s, once per hitch and at most every 30 s, what the window's thread waits for
-                        if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > 30) { probed = true; lastProbe = now; YLog.Write("[끊김] " + lag.ToString("0.0", CultureInfo.InvariantCulture) + "초째 · " + StallDiag.Probe(BrowserPid) + " · " + LastMessage.Describe()); }
+                        //   (a stall already over 2.5 s waits only 10 s, so the second one of a cluster is kept). The probe's own pings can wake the thread,
+                        //   so the line says how long the probe took and whether the window answered during it; now and lag are read again after it.
+                        if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > (lag > 2.5 ? 10 : 30))
+                        {
+                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe(); var pw = Stopwatch.StartNew();
+                            string pr = StallDiag.Probe(BrowserPid, form.Handle); pw.Stop();
+                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : ""));
+                            now = DateTime.UtcNow; lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        }
                         else if (lag < 0.6) probed = false;
                         if (lag > 2.5)
                         {

@@ -10,7 +10,7 @@ namespace Yagobi
 {
     /// <summary>stall-diag-v1 (12-12, Fable stage 0 of "야고비 더 부드럽게"): the 3–13 s window stalls end on a user
     /// focus/activation event and start without one, so the log must say what the window's thread is waiting for.
-    /// Watchdog thread only; nothing here runs on the UI thread or changes behaviour.
+    /// Runs on the watchdog thread (Beat alone runs on the UI thread: four counter updates); changes no behaviour.
     /// - Hitch counts (UI answer delay ≥0.3 / ≥1 / ≥2.5 s), written with the 10-minute [상태] line.
     /// - At a lag over 1 s (once per stall): the UI thread's focus/active/capture windows, the foreground window, and a
     ///   200 ms no-hang ping of every Chrome_WidgetWin window of ours and of the browser processes.
@@ -23,7 +23,7 @@ namespace Yagobi
         /// <summary>Call on the UI thread.</summary>
         internal static void MarkUi() { UiTid = GetCurrentThreadId(); }
 
-        /// <summary>Called by the watchdog with how long a posted beat waited on the UI thread.</summary>
+        /// <summary>Called on the UI thread with how long a posted beat waited there (max is a best-effort number).</summary>
         internal static void Beat(double secs)
         {
             if (secs >= 0.3) Interlocked.Increment(ref _h03);
@@ -47,46 +47,65 @@ namespace Yagobi
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr w, StringBuilder s, int n);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
-        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
         private delegate bool EnumProc(IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint tid, EnumProc f, IntPtr l);
         [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumProc f, IntPtr l);
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc f, IntPtr l);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr w);
 
+        [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SendMessageTimeout(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr w, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr w);
+        private static readonly uint MyPid = (uint)Process.GetCurrentProcess().Id;
+
         private static string Name(IntPtr h)
         {
             if (h == IntPtr.Zero) return "-";
             var sb = new StringBuilder(64); GetClassName(h, sb, 64); uint pid; GetWindowThreadProcessId(h, out pid);
-            string who = pid == (uint)Process.GetCurrentProcess().Id ? "야고비" : ProcName(pid);
-            return sb + "@" + who;
+            return sb + "@" + (pid == MyPid ? "야고비" : ProcName(pid));
         }
 
         private static string ProcName(uint pid) { try { using (var p = Process.GetProcessById((int)pid)) return p.ProcessName + "#" + pid; } catch (Exception) { return "#" + pid; } }
 
-        /// <summary>One line: focus state of the UI thread + foreground + ping of every Chrome_WidgetWin window we own or the
-        /// browser owns (slow ones named). Bounded: at most 40 pings of 200 ms each.</summary>
-        internal static string Probe(int browserPid)
+        // The top form a window sits in (class is the same for all of ours, so the title tells them apart).
+        private static string Root(IntPtr w)
+        {
+            try { var r = GetAncestor(w, 2 /* GA_ROOT */); if (r == IntPtr.Zero || r == w) return ""; var sb = new StringBuilder(48); GetWindowText(r, sb, 48); return " (" + (sb.Length > 0 ? sb.ToString() : "제목 없음") + ")"; }
+            catch (Exception) { return ""; }
+        }
+
+        private static string Gui(uint tid)
+        {
+            var gi = new GUITHREADINFO { cbSize = Marshal.SizeOf(typeof(GUITHREADINFO)) };
+            if (tid == 0 || !GetGUIThreadInfo(tid, ref gi)) return "?";
+            return "활성 " + Name(gi.hwndActive) + " · 포커스 " + Name(gi.hwndFocus) + " · 잡힘 " + Name(gi.hwndCapture) + (gi.flags != 0 ? " · flags 0x" + gi.flags.ToString("X") : "");
+        }
+
+        /// <summary>One line: focus state of the UI thread and of the browser's UI thread, the foreground window, and one
+        /// 200 ms no-hang ping per window THREAD (a ping measures a thread, not a window; Fable review). Bounded: at most
+        /// 8 threads. A ping that our own stalled UI thread answers means it sits in a wait that still takes sent messages.</summary>
+        internal static string Probe(int browserPid, IntPtr mainForm)
         {
             var parts = new List<string>();
             try
             {
-                var gi = new GUITHREADINFO { cbSize = Marshal.SizeOf(typeof(GUITHREADINFO)) };
-                if (UiTid != 0 && GetGUIThreadInfo(UiTid, ref gi))
-                    parts.Add("창 스레드: 활성 " + Name(gi.hwndActive) + " · 포커스 " + Name(gi.hwndFocus) + " · 잡힘 " + Name(gi.hwndCapture) + (gi.flags != 0 ? " · flags 0x" + gi.flags.ToString("X") : ""));
+                parts.Add("창 스레드: " + Gui(UiTid) + (mainForm != IntPtr.Zero && IsHungAppWindow(mainForm) ? " · 윈도우가 '응답 없음'으로 봄" : ""));
                 parts.Add("맨 앞 " + Name(GetForegroundWindow()));
-                var hw = new List<IntPtr>(); uint me = (uint)Process.GetCurrentProcess().Id;
-                EnumProc child = (w, l) => { var sb = new StringBuilder(32); GetClassName(w, sb, 32); if (sb.ToString().StartsWith("Chrome_WidgetWin", StringComparison.Ordinal) && hw.Count < 40) hw.Add(w); return true; };
-                if (UiTid != 0) EnumThreadWindows(UiTid, (w, l) => { EnumChildWindows(w, child, IntPtr.Zero); return true; }, IntPtr.Zero);
-                if (browserPid > 0) EnumWindows((w, l) => { uint p; GetWindowThreadProcessId(w, out p); if (p == (uint)browserPid && IsWindowVisible(w)) child(w, l); return true; }, IntPtr.Zero);
-                int ok = 0; var slow = new List<string>();
-                foreach (var w in hw)
+                var byThread = new Dictionary<uint, IntPtr>(); uint browserUi = 0;
+                EnumProc child = (w, l) => { var sb = new StringBuilder(32); GetClassName(w, sb, 32); if (sb.ToString().StartsWith("Chrome_WidgetWin", StringComparison.Ordinal)) { uint p; uint t = GetWindowThreadProcessId(w, out p); if (t != 0 && !byThread.ContainsKey(t) && byThread.Count < 8) byThread[t] = w; if (browserUi == 0 && p == (uint)browserPid) browserUi = t; } return true; };
+                if (UiTid != 0) EnumThreadWindows(UiTid, (w, l) => { if (!byThread.ContainsKey(UiTid)) byThread[UiTid] = w; EnumChildWindows(w, child, IntPtr.Zero); return true; }, IntPtr.Zero);
+                if (browserPid > 0) EnumWindows((w, l) => { uint p; GetWindowThreadProcessId(w, out p); if (p == (uint)browserPid) child(w, l); return true; }, IntPtr.Zero);
+                if (browserUi != 0) parts.Add("화면 엔진 스레드: " + Gui(browserUi));
+                var res = new List<string>();
+                foreach (var kv in byThread)
                 {
                     var t = Stopwatch.StartNew(); IntPtr r;
-                    bool answered = SendMessageTimeout(w, 0, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 200, out r) != IntPtr.Zero;
-                    if (answered && t.ElapsedMilliseconds < 100) ok++; else slow.Add(Name(w) + (answered ? " " + t.ElapsedMilliseconds + "ms" : " 응답 없음"));
+                    bool answered = SendMessageTimeout(kv.Value, 0, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 200, out r) != IntPtr.Zero;
+                    int err = answered ? 0 : Marshal.GetLastWin32Error();
+                    res.Add((kv.Key == UiTid ? "창" : kv.Key == browserUi ? "엔진" : Name(kv.Value)) + "#" + kv.Key + Root(kv.Value) + " " + (answered ? t.ElapsedMilliseconds + "ms" : err == 1460 || err == 0 ? "응답 없음" : "창 없어짐(" + err + ")"));
                 }
-                parts.Add("화면 엔진 창 " + hw.Count + "개 · 바로 응답 " + ok + (slow.Count > 0 ? " · 느림: " + string.Join(", ", slow) : ""));
+                parts.Add("스레드별 응답: " + string.Join(", ", res));
             }
             catch (Exception e) { parts.Add("확인 실패 " + e.GetType().Name); }
             return string.Join(" · ", parts);
