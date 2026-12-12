@@ -64,6 +64,13 @@ namespace SeasonReview
                 if (!_rows) b.style.width = new StyleLength(240f);
                 row.Add(b);
             }
+            Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
+            Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
+            Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
+            Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
+            Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1
+
+            // set-tabs-v1 (jacob 12-12 settings tidy): the switches come first, then 이번에 바뀐 것 · 자주 묻는 질문 · 오류 신고, then 야고비 전부 켜기.
             Link("recap.set.notes", () => UpdateNotice.Page);
             Link("recap.set.faq", () => "https://github.com/" + UpdateNotice.Repository + "/blob/main/FAQ.md");
             Link("recap.set.bug", () =>
@@ -72,12 +79,6 @@ namespace SeasonReview
                 if (file != null) TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""), "explorer");
                 return "https://github.com/" + UpdateNotice.Repository + "/issues/new/choose";
             });
-
-            Toggle(Plugin.AutoOpenPanel, "recap.set.autoopen");
-            Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
-            Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
-            Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
-            Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1
 
             // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
             // download page. Both start outside the game, so Steam does not count them as part of FM27.
