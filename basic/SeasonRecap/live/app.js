@@ -21502,7 +21502,9 @@
   function fjPad() { if (gwPlace() !== 'mid') return 0; var h = 0; try { h = window.screen && screen.height || 0; } catch (e) { } return h && h <= 820 ? 150 : 0; }
   /* fj-tl-v1 (jacob 12-12 22:40 KST '왼쪽 스코어보드 밑에 뜨게'): with the 방송 패널 on, GOAL! and the 득점 카드 come up top left, right under
      FM's score box ('tl' = 16 px in, 84 px down); a dragged place or a picked 가운데 / 왼쪽 위 (yagobi.ovgoal.pl) wins; 원래처럼 stays centred */
-  function gwPlace() { var gk = loadJson('yagobi.ovgoal', {}) || {}; if (gk.fx >= 0 && gk.fx <= 1 && gk.fy >= 0 && gk.fy <= 1) return 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4); if (gk.pl === 'mid' || gk.pl === 'tl') return gk.pl; return fjAll() ? 'tl' : 'mid'; }
+  function gwPlace() { var gk = loadJson('yagobi.ovgoal', {}) || {}; if (gk.fx >= 0 && gk.fx <= 1 && gk.fy >= 0 && gk.fy <= 1) return 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4); if (gk.pl === 'mid' || gk.pl === 'tl') return gk.pl; if (!fjAll()) return 'mid';
+    try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; if ((c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl')) return 'mid'; } catch (e) { }   /* Fable 614 G1: a chat / own 비서 window set top left keeps its spot, the card goes centred */
+    return 'tl'; }
   /* the info window under the score box steps aside while the goal window sits there (the goal window stamps yagobi.gwup while shown) */
   function gwUpTl() { try { return Date.now() - (+localStorage.getItem('yagobi.gwup') || 0) < 1500; } catch (e) { return false; } }
   function fjBeat(d, sh, now) {
