@@ -3154,3 +3154,20 @@ lab.score.against = {goals}실점
 lab.score.how = 왼쪽 = 우리가 넣은 골, 위 = 내준 골, 숫자 = 그 스코어가 나온 횟수 · 초록 = 이긴 스코어, 빨강 = 진 스코어
 lab.opp.read.best = {best} 상대로 가장 강했어요.
 lab.opp.read.worst = {worst} 상대로 가장 약했어요.
+# xbook-v1 (이적 장부)
+xbook.total = 총 {fee}
+xbook.profit = 남긴 돈
+xbook.now = 새 팀에서
+xbook.now.value = {apps}경기 {goals}골
+xbook.summer = 여름 이적시장
+xbook.winter = 겨울 이적시장
+xbook.winter.spring = 겨울·봄 이적시장
+xbook.window.count = {count}명
+xbook.day = {month}월 {day}일
+xbook.note.max = * 괄호 = 추가 조항을 다 채웠을 때 최대 금액
+xbook.note.profit = 남긴 돈 = 판 값 - 우리가 산 값
+xbook.note.unknown = ? = 결산이 영입 기록을 갖기 전에 온 선수
+xbook.best = 최고의 한 수
+xbook.best.value = {player} · 평점 {rating}
+xbook.sale = 가장 남긴 판매
+xbook.sale.value = {player} +{profit}

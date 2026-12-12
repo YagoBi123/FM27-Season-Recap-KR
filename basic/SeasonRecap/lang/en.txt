@@ -3132,3 +3132,20 @@ lab.score.against = {goals} conceded
 lab.score.how = Left = goals we scored, top = goals we conceded, number = times that score came up · green = wins, red = losses
 lab.opp.read.best = Strongest against {best}.
 lab.opp.read.worst = Weakest against {worst}.
+# xbook-v1 (이적 장부)
+xbook.total = total {fee}
+xbook.profit = Profit
+xbook.now = At new club
+xbook.now.value = {apps} apps {goals} gls
+xbook.summer = Summer window
+xbook.winter = Winter window
+xbook.winter.spring = Winter/spring window
+xbook.window.count = {count}
+xbook.day = {day}/{month}
+xbook.note.max = * in brackets = the most with every add-on met
+xbook.note.profit = Profit = sale fee - what we paid
+xbook.note.unknown = ? = joined before the recap kept his deal
+xbook.best = Best value signing
+xbook.best.value = {player} · {rating}
+xbook.sale = Best sale
+xbook.sale.value = {player} +{profit}

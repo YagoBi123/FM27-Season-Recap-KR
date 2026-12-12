@@ -489,6 +489,8 @@ namespace SeasonReview
         public readonly Dictionary<(int Row, int Column), string> CellTones = new();
         /// <summary>The manager's own club, drawn highlighted.</summary>
         public int? HighlightRow;
+        /// <summary>xbook-v1: band rows that head a group (a transfer window): drawn like the highlighted row, text only.</summary>
+        public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
         public bool WrapText;
         public void IllustrateLastRow(int column, ArtworkImage image)

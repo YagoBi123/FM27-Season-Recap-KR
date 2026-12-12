@@ -163,6 +163,8 @@ namespace SeasonReview
         public string Player, OtherClub;
         public uint? PersonId, OtherClubId;
         public double Fee;
+        /// <summary>xbook-v1: the fee with every add-on clause met (FM's transfer history shows it in brackets); null until the reader knows FM's field.</summary>
+        public double? MaxFee;
         public bool Loan;
         public DateTime? Date;
         /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
