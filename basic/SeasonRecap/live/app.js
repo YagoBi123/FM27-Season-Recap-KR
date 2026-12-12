@@ -21936,9 +21936,9 @@
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
     var ovzKind = isNoteW ? 'gs' : isGoalW ? 'goal' : isPP ? 'pp' : isCap ? 'cap' : 'chat';
     /* gw-big-v1 (jacob 12-12 22:56 KST 'goal 뜨는거 더 키우자 · 한 20퍼정도'): the goal window starts 20 % bigger; on a short screen only as big as
-       keeps the 900×412 card above FM's commentary bar (top 84 + card ≤ 77 % of the screen) and within 80 % of its width. Measured once at
+       keeps the 900×412 card above FM's commentary bar (top 84 + card ≤ 77 % of the screen) and within 45 % of its width. Measured once at
        load (window zoom 1), so it never feeds on its own zoom. A size the user set with the corner stays. */
-    var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(1, Math.min(1.2, (sh0 * 0.77 - 84) / 412, sw0 * 0.8 / 900)); ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } }
+    var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(0.75, Math.min(1.2, (sh0 * 0.77 - 84) / 412, sw0 * 0.45 / 900));   /* jacob 22:58 '화면기준 넘 큰데': the card ≤ 45 % of the screen width (2560: 1.2 · 1920: 0.96 · 1366: 0.75 floor so its text stays readable) */ ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } }
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { document.documentElement.classList.toggle('ov-rsz', !!on); };
     window.__ovZoomed = function (z) { z = +z; if (!(z >= 0.6 && z <= 2)) return; var k = loadJson('yagobi.ovzoom', {}) || {}; if (Math.abs(z - ovzDef) < 0.01) delete k[ovzKind]; else k[ovzKind] = Math.round(z * 100) / 100; saveJson('yagobi.ovzoom', k); document.documentElement.classList.remove('ov-rsz'); };
