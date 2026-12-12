@@ -12203,3 +12203,14 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 
 /* note-block-v1 (Fable 12-12): a paragraph note is one run of text — .note flex split text and <b> into columns (라이벌 설명 등) */
 p.note { display: block; }
+/* pp-tab-v1: 지금 평점 목록 | 표 switch (the 표 itself is styled by mod-pptab) */
+.mtc-vw { display: inline-flex; margin-left: 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.mtc-vw button { all: unset; cursor: pointer; padding: 1px 9px; font-size: 11px; color: var(--faint); }
+.mtc-vw button.on { color: var(--ink); background: rgba(127,127,127,.18); }
+.mtc-vw button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+/* ov-rsz-v1: while the pointer is on a window's corner, a small grip shows where to drag (Yagobi.exe does the resizing) */
+html.overlay.ov-rsz, html.overlay.ov-rsz * { cursor: nwse-resize !important; }
+html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bottom: 2px; width: 14px; height: 14px; z-index: 99999; pointer-events: none;
+  background: linear-gradient(135deg, transparent 0 45%, rgba(255,255,255,.9) 45% 52%, transparent 52% 64%, rgba(255,255,255,.9) 64% 71%, transparent 71% 83%, rgba(255,255,255,.9) 83% 90%, transparent 90%); filter: drop-shadow(0 0 1px #000); }
+.st-ovz { margin: 4px 0 0; font-size: 12px; color: var(--faint); }
+.st-ovzb { all: unset; cursor: pointer; color: var(--acc); text-decoration: underline; }
