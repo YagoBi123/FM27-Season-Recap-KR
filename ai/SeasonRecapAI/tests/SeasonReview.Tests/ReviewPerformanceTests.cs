@@ -74,8 +74,7 @@ namespace SeasonReview.Tests
             {
                 var path = Directory.CreateDirectory(Path.Combine(folder, "artwork")).FullName;
                 var filename = Path.Combine(path, "crest.jpg");
-                var photos = ReportArtwork.Load(new SeasonData { Division = "Premier League" }, folder, _ => { });
-                File.WriteAllBytes(filename, photos.Trophy("Premier League").Bytes);
+                File.WriteAllBytes(filename, ReportArtwork.DrawnTrophy("Premier League", null).Bytes);
                 var data = new SeasonData
                 {
                     Details = new SeasonDetails { Artwork = new ArtworkSettings { Crest = "crest.jpg" } },
