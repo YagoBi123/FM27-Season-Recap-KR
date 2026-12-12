@@ -37,8 +37,11 @@ const U = 'http://127.0.0.1:' + PORT;
     localStorage.setItem('yagobi.matchlog.stk-sum', JSON.stringify([mk('2027-05-01', 'W'), mk('2027-05-08', 'W')].map(x => Object.assign(x, { club: 'B', season: '2026/27' }))));
     const sumR = O.stkRuns({ club: 'B', season: '2027/28', career: 'stk-sum', gameDate: '2027-08-20', recent: [mk('2027-08-10', 'W')] });
     const joinR = O.stkRuns({ club: 'B', season: '2027/28', career: 'stk-j', clubJoined: '2027-10-01', gameDate: '2027-10-20', recent: [mk('2027-10-10', 'W'), mk('2027-10-03', 'W'), mk('2027-09-25', 'W'), mk('2027-09-18', 'W')] });
-    return { gapR, sumR, joinR }; });
-  ok('R6', R6.gapR.ws === 1 && R6.sumR.ws === 3 && R6.joinR.ws === 2, '기록 구멍에서 끊고 여름 휴식은 이어 셈, 부임 전 경기 뺌: ' + JSON.stringify(R6));
+    localStorage.setItem('yagobi.matchlog.stk-win', JSON.stringify([mk('2026-11-20', 'W'), mk('2026-11-27', 'W')].map(x => Object.assign(x, { club: 'B', season: '2026' }))));
+    const winR = O.stkRuns({ club: 'B', season: '2027', career: 'stk-win', gameDate: '2027-03-10', recent: [mk('2027-03-01', 'W')] });
+    const t3w = O.stkTri({ ws: 3, ub: 3, wl: 0, ls: 0, bw: 5, bu: 5 });
+    return { gapR, sumR, joinR, winR, t3w }; });
+  ok('R6', R6.gapR.ws === 1 && R6.sumR.ws === 3 && R6.joinR.ws === 2 && R6.winR.ws === 3 && R6.t3w[2].v === '3연승 끝' && R6.t3w[0].s === '', '기록 구멍에서 끊고 여름 휴식은 이어 셈, 부임 전 경기 뺌: ' + JSON.stringify(R6));
   // ② the live page has three cells, one lit (FM's recent list swapped for a 5-win run)
   const L = await pg.evaluate(async () => { const st = YG.state, gd = String(st.data.gameDate || '2027-10-20').slice(0, 10), base = Date.parse(gd);
     for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 250)); const C = st.gslC, p = (C && C.pages || []).filter(x => x.t === 'stake')[0]; if (p) return { tri: p.tri, on: p.tri.filter(x => x.on).length, last: !!(st.stkLast && st.stkLast.id === C.id) }; }

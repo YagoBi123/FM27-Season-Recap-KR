@@ -20391,8 +20391,8 @@
     (d.fixtures || []).forEach(function (f) { if (f && f.d) add(f.d, f.r, f.c, 1); });
     (d.recent || []).forEach(function (g) { if (g) add(g.date, g.res, g.comp, 1); });
     var L = Object.keys(by).sort().reverse().map(function (k) { return by[k]; }); if (!L.length) return null;
-    var gap = function (a, b) { var t = (Date.parse(a) - Date.parse(b)) / 864e5, ma = +a.slice(5, 7), mb = +b.slice(5, 7); return t > 45 && !(t < 125 && ma >= 7 && ma <= 9 && mb >= 4 && mb <= 6); },   /* a hole in the saved log (games 야고비 never saw) ends the run; the summer break does not */
-      run = function (ok) { var n = 0; for (var k = 0; k < L.length && ok(L[k].r); k++) { if (k && gap(L[k - 1].dt, L[k].dt)) break; n++; } return n; }, S = L.filter(function (x) { return x.cur; }).reverse(), best = function (ok) { var b = 0, n = 0; S.forEach(function (x) { n = ok(x.r) ? n + 1 : 0; if (n > b) b = n; }); return b; };
+    var gap = function (a, b) { var t = (Date.parse(a) - Date.parse(b)) / 864e5, ma = +a.slice(5, 7), mb = +b.slice(5, 7); return t > 45 && !(t < 125 && ((ma >= 7 && ma <= 9 && mb >= 4 && mb <= 6) || (ma <= 3 && mb >= 10))); },   /* a hole in the saved log (games 야고비 never saw) ends the run; the summer break does not */
+      run = function (ok) { var n = 0; for (var k = 0; k < L.length && ok(L[k].r); k++) { if (k && !(L[k - 1].cur && L[k].cur) && gap(L[k - 1].dt, L[k].dt)) break; n++; } return n; }, S = L.filter(function (x) { return x.cur; }).reverse(), best = function (ok) { var b = 0, n = 0; S.forEach(function (x) { n = ok(x.r) ? n + 1 : 0; if (n > b) b = n; }); return b; };
     var W = function (r) { return r === 'W'; }, U = function (r) { return r !== 'L'; }, NW = function (r) { return r !== 'W'; }, Lz = function (r) { return r === 'L'; };
     return { ws: run(W), ub: run(U), wl: run(NW), ls: run(Lz), bw: best(W), bu: best(U) };   /* bw · bu: this season's best runs before today */
   }
@@ -20400,9 +20400,9 @@
   function stkTri(R) {
     var ws = R.ws, ub = R.ub, wl = R.wl, ls = R.ls; if (!(ws >= 2 || wl >= 3 || ub >= 3 || ls >= 2)) return null;   /* Fable 12-12: a single win or loss is no run worth a page */
     var rec = function (n, b, w) { return n > b && b >= 3 ? '시즌 최다 ' + w : n === b && b >= 4 ? '시즌 최다 타이' : ''; };
-    var win = ls >= 2 && wl === ls ? { v: ls + '연패 끊기', s: '' } : ws >= 1 ? { v: (ws + 1) + '연승', s: rec(ws + 1, R.bw, '연승') || (ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '') } : wl >= 2 ? { v: '무승 탈출', s: (wl + 1) + '경기 만에 승리' } : ls >= 2 ? { v: ls + '연패 끊기', s: '' } : ls === 1 ? { v: '승리', s: '연패 막음' } : { v: '승리', s: ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '' };
+    var win = ls >= 2 && wl === ls ? { v: ls + '연패 끊기', s: '' } : ws >= 1 ? { v: (ws + 1) + '연승', s: rec(ws + 1, R.bw, '연승') || (ub > ws ? '무패 ' + (ub + 1) + '경기' : '') } : wl >= 2 ? { v: '무승 탈출', s: (wl + 1) + '경기 만에 승리' } : ls >= 2 ? { v: ls + '연패 끊기', s: '' } : ls === 1 ? { v: '승리', s: '연패 막음' } : { v: '승리', s: ub >= 2 ? '무패 ' + (ub + 1) + '경기' : '' };
     var drw = ub >= 1 ? { v: '무패 ' + (ub + 1) + '경기', s: rec(ub + 1, R.bu, '무패') || (ws >= 2 ? ws + '연승은 멈춤' : '') } : { v: ls >= 2 ? ls + '연패 끊기' : '연패 면함', s: '' };
-    var los = ub >= 2 ? { v: '무패 끝', s: ub + '경기에서 멈춤', bad: 1 } : ls >= 1 ? { v: (ls + 1) + '연패', s: wl > ls ? '무승 ' + (wl + 1) + '경기' : '', bad: 1 } : wl >= 1 ? { v: '무승 ' + (wl + 1) + '경기', s: '', bad: 1 } : { v: ws >= 2 ? ws + '연승 끝' : '패배', s: '', bad: 1 };
+    var los = ws >= 2 && ws === ub ? { v: ws + '연승 끝', s: '', bad: 1 } : ub >= 2 ? { v: '무패 끝', s: ub + '경기에서 멈춤', bad: 1 } : ls >= 1 ? { v: (ls + 1) + '연패', s: wl > ls ? '무승 ' + (wl + 1) + '경기' : '', bad: 1 } : wl >= 1 ? { v: '무승 ' + (wl + 1) + '경기', s: '', bad: 1 } : { v: ws >= 2 ? ws + '연승 끝' : '패배', s: '', bad: 1 };
     win.k = '이기면'; drw.k = '비기면'; los.k = '지면'; return [win, drw, los];
   }
   /* stake3-v1 E: at the final whistle the same window says once (15 s) whether the run went on or ended. Only when the page was built for this
