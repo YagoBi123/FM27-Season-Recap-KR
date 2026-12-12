@@ -1085,12 +1085,16 @@ namespace SeasonReview
                 var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
                 if (v == null) return;
                 try { MatchPerf.Scene(v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay")); } catch (Exception) { }
+                // goal-now-v2 (jacob 12-12 22:50 KST '골 들어가자마자'): the flags read (every 200–500 ms) now carries the score; when it moves,
+                // the one-second tick runs on the very next frame, so the page sees the goal within ~0.5 s instead of up to 1–2 s later
+                try { string sc = v.Get("MatchHomeScore") + "-" + v.Get("MatchAwayScore"); if (sc != "-" && sc != _flagScore) { if (_flagScore != null) _nextMatchTick = DateTime.UtcNow; _flagScore = sc; } } catch (Exception) { }
                 LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
                     v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
                 if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi match flags failed: " + e.Message); }
         }
+        private string _flagScore;
         private int _ticks;
         private double _tickMs;
 
