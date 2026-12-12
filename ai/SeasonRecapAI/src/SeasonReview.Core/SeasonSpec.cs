@@ -356,7 +356,10 @@ namespace SeasonReview
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
         public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
-            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType" };
+            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType",
+            // cond-live-v1 (jacob 12-12 PC: 체력 barely moved, 컨디션 always empty): the match's own player row (MatchPlayerReference) has the condition the
+            // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
+            "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
