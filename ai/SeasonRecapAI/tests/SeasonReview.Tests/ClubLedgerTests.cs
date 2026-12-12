@@ -41,6 +41,33 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void HomeGroundShowsSeatsFillAndNearSellOuts()
+        {
+            var strings = TestData.Load("ko");
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            data.StadiumName = "밸리 퍼레이드"; data.StadiumYear = "1886"; data.StadiumCapacity = 25000; data.SeasonTicketHolders = 18000;
+            data.AverageAttendance = 20000;
+            var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
+            var board = doc.Sections.First(s => s.Id == "board");
+            int at = board.Blocks.FindIndex(b => b is Subheading h && h.Key == "ground.title");
+            Assert.True(at >= 0);
+            var facts = Assert.IsType<Facts>(board.Blocks[at + 1]);
+            Assert.Contains(facts.Items, i => i.Value.Contains("1886") && i.Value.Contains("밸리 퍼레이드"));
+            Assert.Contains(facts.Items, i => i.Value.Contains("80%"));
+            int ledger = board.Blocks.FindIndex(b => b is Subheading h && h.Key == "ledger.title");
+            Assert.True(ledger > at);                                       // 홈 구장 then 연표
+        }
+
+        [Fact]
+        public void NoGroundWithoutNameOrSeats()
+        {
+            var strings = TestData.Load("ko");
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            var doc = ReportBuilder.Build(data, strings, TestData.Money, "test");
+            Assert.DoesNotContain(doc.Sections.SelectMany(s => s.Blocks), b => b is Subheading h && h.Key == "ground.title");
+        }
+
+        [Fact]
         public void JournalKeepsTheClubSize()
         {
             var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });

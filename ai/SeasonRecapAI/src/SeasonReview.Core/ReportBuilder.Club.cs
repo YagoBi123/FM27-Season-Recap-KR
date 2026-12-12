@@ -18,6 +18,34 @@ namespace SeasonReview
             return home.Count >= 3 ? (int)Math.Round(home.Average(m => (double)m.Attendance.Value)) : (int?)null;
         }
 
+        /// <summary>③ home-ground-v1: the home ground — name, seats, how full it was on average, the biggest crowd, games at
+        /// 95 %+ and season-ticket holders. Hidden when the game gives neither a name nor a capacity.</summary>
+        private void AddHomeGround(ReportSection section)
+        {
+            if (_d.StadiumName == null && _d.StadiumCapacity == null) return;
+            var home = _d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance is int n && n > 0).ToList();
+            var facts = new Facts();
+            string year = _d.StadiumYear != null && System.Text.RegularExpressions.Regex.IsMatch(_d.StadiumYear.Trim(), "^(1[89]|20)\\d\\d$") ? _d.StadiumYear.Trim() : null;
+            if (_d.StadiumName != null)
+                facts.Items.Add((_s.Get("ground.name"), year != null ? _s.Format("ground.since", ("name", _d.StadiumName), ("year", year)) : _d.StadiumName));
+            if (_d.StadiumCapacity is int cap) facts.Items.Add((_s.Get("ground.capacity"), _s.Format("ground.seats", ("count", Big(cap)))));
+            if (SeasonCrowd(_d) is int avg)
+                facts.Items.Add((_s.Get("ledger.crowd"), _d.StadiumCapacity is int c2
+                    ? _s.Format("ground.fill", ("count", Big(avg)), ("pct", N((int)Math.Round(Math.Min(100.0, avg * 100.0 / c2)))))
+                    : _s.Format("lab.people", ("count", Big(avg)))));
+            if (home.Count > 0)
+            {
+                var top = home.OrderByDescending(m => m.Attendance).First();
+                facts.Items.Add((_s.Get("ground.record"), _s.Format("ground.game", ("count", Big(top.Attendance.Value)), ("date", _s.Date(top.Date)), ("opponent", top.Opponent ?? "?"))));
+                if (_d.StadiumCapacity is int c3 && home.Count >= 3)
+                    facts.Items.Add((_s.Get("ground.full"), _s.Format("ground.fullcount", ("count", N(home.Count(m => m.Attendance.Value >= c3 * 0.95))), ("games", N(home.Count)))));
+            }
+            if (_d.SeasonTicketHolders is int st) facts.Items.Add((_s.Get("ground.tickets"), _s.Format("lab.people", ("count", Big(st)))));
+            if (facts.Items.Count < 2) return;
+            section.Add(new Subheading { Text = _s.Get("ground.title"), Key = "ground.title" });
+            section.Add(facts);
+        }
+
         /// <summary>① one row per season at this club (journal lines with the new numbers + this season), oldest first.</summary>
         private void AddClubLedger(ReportSection section)
         {

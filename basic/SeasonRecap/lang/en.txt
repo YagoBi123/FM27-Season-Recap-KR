@@ -3188,3 +3188,14 @@ flow.topout = Biggest cost: {name} {pct}%
 flow.now = Balance now
 ledger.running = {season} · in progress
 ledger.how = Wage bill = weekly wages × 52. Balances are as of each season's review.
+ground.title = Home ground
+ground.name = Stadium
+ground.since = {name} · since {year}
+ground.capacity = Capacity
+ground.seats = {count} seats
+ground.fill = {count} · {pct}% full on average
+ground.record = Biggest crowd
+ground.game = {count} · {date} vs {opponent}
+ground.full = Near sell-outs (95%+)
+ground.fullcount = {count} of {games} home games
+ground.tickets = Season tickets

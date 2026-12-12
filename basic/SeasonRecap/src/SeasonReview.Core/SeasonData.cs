@@ -349,6 +349,9 @@ namespace SeasonReview
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
         public bool YouthPreviewValid;
         public double? AverageAttendance, ExpectedAttendance;
+        /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
+        public string StadiumName, StadiumYear;
+        public int? StadiumCapacity, SeasonTicketHolders;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -1131,6 +1134,10 @@ namespace SeasonReview
             data.YouthTeamName2 = Text(r.Get(SeasonSpec.Club + ".SecondHighestLevelYouthTeam.Name"));
             data.AverageAttendance = Positive(Number(r.Get(SeasonSpec.Team + ".AverageAttendance")));
             data.ExpectedAttendance = Positive(Number(r.Get(SeasonSpec.Club + ".AverageOrExpectedAttendance")));
+            data.StadiumName = Text(r.Get(SeasonSpec.Team + ".Stadium.Name"));
+            data.StadiumYear = Text(r.Get(SeasonSpec.Team + ".Stadium.YearBuilt"));
+            data.StadiumCapacity = Positive(Int(r.Get(SeasonSpec.Team + ".Stadium.TotalCapacity")));
+            data.SeasonTicketHolders = Positive(Int(r.Get(SeasonSpec.Club + ".SeasonTicketHolders")));
             data.HappinessIssueCount = Int(r.Get(SeasonSpec.Team + ".HappinessIssuesPlayerCount"));
 
             var firstTeam = new HashSet<string>(data.Players.Select(p => p.Name), StringComparer.Ordinal);
