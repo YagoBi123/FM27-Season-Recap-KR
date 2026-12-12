@@ -22,6 +22,7 @@
     // find-words-v1: 'xG (기대 득점)' is an exact hit for 'xg', above 'xG 허용'
     if ((it._tp != null ? it._tp : (it._tp = norm(String(it.t || '').split(/\s*[(（]/)[0]))) === q) return 98;
     if (t.indexOf(q) === 0) return 90 - Math.min(20, t.length - q.length);
+    if (it.set && q.length >= 2 && t.indexOf(q) >= 0) return 96;   // set-find-v1: a settings row whose own name holds the words beats a shop item of the same name
     var i = all.indexOf(q); if (i >= 0) return 70 - Math.min(30, i);
     // letters in order (perkins → "prk")
     var j = 0; for (var n = 0; n < t.length && j < q.length; n++) if (t[n] === q[j]) j++;
@@ -63,9 +64,19 @@
     });
     return out;
   }
+  // set-find-v1 (PC check 6.0.13: '방송 패널' found the shop item, '원래처럼' nothing): every settings row is its own result, above the shop.
+  //   Rows = what app.js saved the last time settings opened (yagobi.setidx: title · room · search words); before that, this built-in copy.
+  var SETROOM = { look: '자주 바꾸는 것', match: '경기 중 FM 화면 위', noti: '경기 뒤 알림', fm: '경기 화면 · FM 연결', feat: '기능', about: '도움', lab: '실험' };
+  var SETSEED = [["화면 테마","look"],["글자 크기","look","자동 90% 100% 110% 120% 130%"],["화면 모양","look","야고비 야고비 Lite FM 느낌"],["구단 색 포인트","look"],["배경 그림","look"],["🎨 화면 스킨","look"],["🔊 소리","look","켜기 알림음만 끄기 다 끄기"],["알림음","look","켜기 끄기"],["골 · 스킨 소리","look","켜기 끄기"],["글꼴","look"],["색약용 색","look"],["움직임 줄이기","look"],["팬 채팅 · 숫자 패널","match","오버레이"],["골 연출","match"],["골 순간 띠","match"],["위쪽 정보창","match","오버레이 3d"],["선수 기록 판","match"],["조용히 모드","match"],["비서 자막","match","비서 한마디 말"],["🗺️ FM 화면 자리 지도","match"],["📺 야고비 방송 패널","match","다 보여주기 원래처럼"],["⏱️ 득점 카드 떠 있는 시간","match","짧게 5초 보통 65초 길게 9초"],["🔆 득점 카드 진하기","match","연하게 보통 진하게 골 연출 진하기 투명도"],["FM 위 창 진하기","match","유리처럼 연하게 보통 진하게"],["📺 다른 방송 플러그인과 같이 쓰기","match","자동 켜기 끄기"],["🧩 FM 위 모양","match","또렷하게 기본 작게  순간 카드"],["FM 위 창 보이는 때","match","하이라이트 때만 경기 중 계속 3d 장면 오버레이"],["다른 창을 띄웠을 때","match","게임 볼 때만 항상 맨 위"],["비서 한마디 자리","match"],["비서 한마디 떠 있는 시간","match","7초 15초 30초 항상"],["비서 설정","match"],["🔔 팝업 양","noti","다 보기 알맞게 조용히"],["경기 뒤 소식","noti","한눈 요약 같은 크기로 하나씩 하나씩 예전"],["카드 팩 순서","noti","결과 먼저 팩 먼저"],["작은 알림 사라지는 시간","noti","안 닫음 5초 10초 30초"],["경기 뒤 팝업 속도","noti","빠른 보통 몰입 템포 흐름"],["큰 소식 보여 주는 방법","noti","팝업으로 한 줄만"],["경기 결과 팝업","noti"],["업적 팝업","noti"],["카드 팩 팝업","noti"],["팩 개봉 연출","noti","전광판 애니메이션"],["이적시장 결산 팝업","noti"],["이적 포스터","noti"],["시즌 리와인드 팝업","noti"],["시즌 결산 팝업","noti"],["트로피 팝업","noti"],["챌린지 완료 팝업","noti"],["패치 노트 팝업","noti"],["빅매치 특집 팝업","noti"],["매치데이 프로그램","noti"],["데이터 카드 팝업","noti"],["신문 · 칼럼 도착 알림","noti"],["작은 알림 전체","noti"],["이적 소식 알림","noti"],["카드 알림","noti"],["기자회견 알림","noti"],["팬 투표 알림","noti"],["경기 시작하면 경기 화면 열기","fm"],["경기 화면 맨 위에 점수 고정","fm","전광판 스코어보드"],["야고비에서 경기 멈추기","fm","일시정지 pause"],["골 2D 다시 보기","fm"],["FM 켜면 야고비도 켜기","fm"],["FM 끄면 야고비도 끄기","fm"],["야고비 창을 맨 위에 고정","fm"],["FM 안 시즌 결산 창","fm"],["FM이 기다릴 때 알려주기","fm"],["야고비가 경기 중 읽는 양","fm","가벼움 보통 풍부 성능 fps 프레임"],["경기 중 실시간 읽기","fm","live 프레임 fps"],["실시간 평점 · 선수 기록","fm"],["실시간 순위표 · 다른 경기","fm"],["시즌 성장 ▲▼ 보이기","feat","스쿼드"],["전술 연구실","feat"],["AI 고르기","feat"],["Y코인 · 산 물건 모든 세이브에서 쓰기","feat"],["🔍 CA/PA 보기","feat","다 끄기 CA만 CAPA 다 스쿼드 숨은 능력치"],["AI로 전술 대화","feat"],["비서의 팀 지침 추천","feat"],["선수별 역할 추천","feat"],["개인 지침 추천","feat"],["역할 이름을 FM 줄임말로","feat"],["자리별 약점 지도","feat"],["호흡 짝꿍","feat"],["교체 플랜","feat"],["전술 A/B 비교","feat"],["움직임 화살표 · 재생","feat"],["열 때 움직임 자동 재생","feat"],["다음 상대 맞춤 카드","feat"],["비서 체크","feat"],["FM 메타 보이기","feat"],["스카우팅 풀 후보","feat"],["아카데미 후보 · 유스 성장 경로","feat"],["비서 추천(영입)으로 이어 찾기","feat"],["자리 적합도 계산","feat","50 : 50 60 : 40 기본 70 : 30"],["야고비 깔기 전 기록 불러오기","feat"],["같은 커리어의 다른 세이브 알려 주기","feat","대시보드"],["🔗 예전 세이브 이어 보기","feat"],["도움말 · 자주 묻는 질문","about"],["오류 신고","about"],["패치 노트","about"],["처음 안내 다시 보기","about","대시보드 홈"],["기록 백업 · 다른 PC로","about"],["얼굴 팩 폴더","about"],["단축키 바꾸기","about"],["문제 진단","about"],["야고비 삭제","about"],["경기 중 야고비에서 FM 조작","lab"],["비서 추천 조건을 FM 선수 검색에 넣기","lab"],["야고비에서 FM 날짜 진행","lab"],["중계 노트","lab"],["🧮 Yagobi Stat · FM 경기 평점 공식","lab","FM 원본 짠물 기본 후함"]];
+  function setRows() { var r = null; try { r = JSON.parse(localStorage.getItem('yagobi.setidx') || 'null'); } catch (e) { } return Array.isArray(r) && r.length >= 20 ? r : SETSEED; }
   function settings() {
+    var seen = {};
+    var rows = setRows().map(function (x) {
+      var m = String(x[0]).match(/^([^\s\w가-힣ㄱ-ㅎ]+)\s+(.+)$/), t = m ? m[2] : x[0], key = t + '|' + x[1]; if (seen[key]) return null; seen[key] = 1;
+      return { g: '설정', icon: m ? m[1] : '⚙', t: t, s: '⚙ 설정 › ' + (SETROOM[x[1]] || '설정'), k: '설정 ' + (x[2] || ''), set: 1, go: function () { Y.openSettings(x[1], x[0]); } };
+    }).filter(Boolean);
     // find-2d-v1 (PC 12-05: '2D 피치' found only shop skins): the 2D pitch switch itself, above the skins
-    return SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; })
+    return rows.concat(SETS.map(function (s) { return { g: '설정', icon: s[1], t: s[2], s: '⚙ 설정', k: '설정 ' + s[0], go: function () { Y.openSettings(s[0]); } }; }))
       .concat([{ g: '바로 하기', icon: '🟩', t: '2D 피치 켜기 · 끄기', s: '⚙ 설정 › 경기 중 성능', k: '2d 피치 2D 경기장 실시간 pitch 미니맵 켜기 끄기', go: function () { Y.openSettings('perf'); } }]);
   }
   function shopItems() {

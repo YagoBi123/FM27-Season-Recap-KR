@@ -54,12 +54,12 @@
       + (wait.length ? (has.length ? ' · ' : '') + '<b>' + esc(wait.map(function (m) { return m.n; }).join(' · ')) + '</b> 자리 확인 대기 <small>화면 캡처로 확인되면 지도에 들어가요</small>' : '') + '</p>';
   }
   // our windows: approximate sizes and the spots each can take
-  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920
+  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.47, 0.38], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920 · goal = the 900×406 득점 카드 (fj-low-v1)
   var SPOTS = {
     chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
     goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],
-    gs: [['tc0', '맨 위 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
+    gs: [['tl', '왼쪽 위 · 점수판 밑'], ['tc0', '맨 위 가운데'], ['bc', '아래 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
   };
   var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 위쪽 정보창 · 골 띠' };
   // om-off-v1 (jacob 12-09 02:25 KST "골 연출 못 끄나?" · "끄고 싶을 수도 있으니까" · "채팅이나 비서 말은?"): every window has 끄기 / 켜기 right here.
@@ -93,7 +93,7 @@
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
     if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
     var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
-    var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : 'tc0';
+    var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.pl === 'tc' ? 'tc0' : nk.pl === 'tl' || nk.pl === 'bc' ? nk.pl : nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : (Y.pnDef ? Y.pnDef() : 'tl');   // gs-tl-v1: default top left under FM's score box
     var mine = lj('yagobi.ovmine', {}) || {}, M = {}; ['chat', 'cap', 'goal', 'gs'].forEach(function (w) { var k = mine[w]; if (k && k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) M[w] = 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); });   /* place-keep-v1 */
     return { P: out, M: M, pinIn: capOn && pin && chatOn, on: { chat: chatOn, cap: capOn, goal: goalOn, gs: gsOn } };
   }
@@ -102,7 +102,7 @@
     var f = String(place).match(/^free:([\d.]+):([\d.]+)$/);
     if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
     else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
-    else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }
+    else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else if (place === 'tc0' || place === 'tl') sj('yagobi.ovnote', { pl: place === 'tl' ? 'tl' : 'tc' }); else if (place === 'bc') sj('yagobi.ovnote', { fx: 0.36, fy: 0.62, pl: 'bc' }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }   // gs-tl-v1: no key = 왼쪽 위
     else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
   }
@@ -110,7 +110,7 @@
   function clashes(w, place, P) {
     var r = rectOf(w, place), out = [];
     zones().forEach(function (z) { if (hit(r, z)) out.push({ n: z.n, hard: !!z.hard }); });
-    Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal' || w === 'gs' || o === 'gs') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
+    Object.keys(P).forEach(function (o) { if (o !== w && !(w === 'goal' || o === 'goal') && hit(r, rectOf(o, P[o]))) out.push({ n: NAME[o], hard: true }); });   // the goal pop-up lasts 4 s and may sit over the rest
     return out;
   }
   function score(cl) { var h = 0, so = 0; cl.forEach(function (c) { if (c.hard) h++; else so++; }); return h * 10 + so; }
