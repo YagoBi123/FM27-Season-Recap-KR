@@ -172,6 +172,7 @@
     if ((b = t.closest && t.closest('[data-pppick]'))) { e.preventDefault(); S.pick = b.getAttribute('data-pppick') === '1'; redraw(); return; }
     if ((b = t.closest && t.closest('[data-ppdef]'))) { e.preventDefault(); var c0 = cfg(); c0.cols = DEF.slice(); save(c0); redraw(); return; }
     if ((b = t.closest && t.closest('[data-ppopp]'))) { e.preventDefault(); var c1 = cfg(); c1.fold.opp = !c1.fold.opp; save(c1); redraw(); return; }
+    if ((b = t.closest && t.closest('[data-ppoff]'))) { e.preventDefault(); try { var oc = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}') || {}; oc.pp = false; localStorage.setItem('yagobi.overlay', JSON.stringify(oc)); } catch (er) { } OV.sent = 'ov:hide'; try { window.chrome.webview.postMessage('ov:hide'); } catch (er) { } return; }   // pp-on-v1 FIX-P2: ✕ turns the panel off (same switch as 설정)
     if ((b = t.closest && t.closest('[data-ppall]'))) { e.preventDefault(); var c2 = cfg(); c2.fold.all = !c2.fold.all; save(c2); redraw(); return; }
     var mn = document.getElementById('ppMenu');
     if (mn && t.closest && t.closest('#ppMenu')) {
@@ -196,7 +197,7 @@
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
     var crest = d.color && !c.fold.opp ? 'background:' + esc(d.color) : '';
-    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 모서리를 끌면 크기"><i class="pp-cr" style="' + crest + '"></i><b>' + esc(us || '') + '</b><small>선수 기록' + (m.time ? ' · ' + esc(String(m.time).split(':')[0]) + '\'' : '') + '</small></span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button></span></div>'
+    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 모서리를 끌면 크기"><i class="pp-cr" style="' + crest + '"></i><b>' + esc(us || '') + '</b><small>선수 기록' + (m.time ? ' · ' + esc(String(m.time).split(':')[0]) + '\'' : '') + '</small></span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
       + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(240, w) + 'x' + Math.max(32, h);
