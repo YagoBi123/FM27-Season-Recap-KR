@@ -27,7 +27,7 @@ let srv;
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data && YG.mods.fanchat && YG.mods.ybx, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { YG.__notes = []; const o = YG.onNote; YG.onNote = function (i, t, x, v) { YG.__notes.push(i + ' ' + t + ' | ' + x); try { return o && o.apply(this, arguments); } catch (e) { } }; YG.shop.__x.ensure(); });
-  const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); };
+  const go = async () => { await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); try { YG.rerender && YG.rerender(); } catch (e) { } }); await sleep(900); await p.evaluate(() => { const y = document.querySelector('#view-game [data-gx="yb"]'); if (y && !y.classList.contains('on')) y.click(); }); await sleep(300); };   // yb-door-v1: YagoBet lives in 매치센터 › 🎫 YagoBet
   const S = () => p.evaluate(() => { const s = YG.shop.__x.shop(), k = YG.mods.ybx._ck(), g = (n) => (s[n] && s[n][k]) || null; return JSON.parse(JSON.stringify({ B: g('ybB'), N: g('ybN'), S6: g('ybS6') || {}, L: g('ybS6L') || {}, X: g('ybX') || {}, Fx: s.ybFx || {}, toto: s.toto || null, spent: s.spent, earned: s.earned, w: YG.shop.__x.wallet() })); });
   const clk = async sel => { await p.evaluate(s => { const x = document.querySelector(s); if (x) x.click(); }, sel); await sleep(220); };
   await go(); await p.waitForSelector('.ybq .ybx-b', { timeout: 15000 }).catch(() => { });
@@ -53,10 +53,29 @@ let srv;
   ok('B3', s1.B && s1.B.odds <= raw + 0.01 && s1.B.odds < raw * 0.97, '같이 일어나기 쉬운 묶음은 배당을 깎아요 · ×' + (s1.B && s1.B.odds) + ' < ×' + raw.toFixed(2));
   await clk('[data-ybxbx]'); const s2 = await S();
   ok('B4', s2.B && s2.B.res === 'x' && s2.spent === s0.spent, '킥오프 전 취소 → 다 돌려받음');
+  // ── 경기 날 창 오른쪽 칸: 우리 경기만, 하나만 골라도 (yb-md-v1) ──
+  const mdOpen = () => p.evaluate(() => new Promise(r => YG.loadMod('matchday', () => { document.querySelectorAll('#md-prog').forEach(e => e.remove()); try { YG.mods.matchday.program(YG.state.data); } catch (e) { } setTimeout(() => { const el = document.querySelector('#md-prog'), a = el && el.querySelector('.mp-wy > .mp-ybs'); r({ on: !!el, side: !!a, t: a ? a.textContent : '', ybp: !!(el && el.querySelector('.mp-ybp')), r: a ? a.querySelectorAll('[data-ybxb^="R#"]').length : 0, sc: a ? a.querySelectorAll('[data-ybxsc]').length : 0, w: a ? Math.round(a.getBoundingClientRect().width) : 0 }); }, 400); })));
+  const m0 = await mdOpen();
+  ok('M0', m0.on && m0.side && !m0.ybp && m0.r === 3 && m0.sc === 4 && /오늘 우리 경기/.test(m0.t) && !/스코어 6/.test(m0.t.replace('스코어 6 → 매치센터', '')), '경기 날 창 오른쪽 세로 칸 = 우리 경기만 (승무패 · 스코어 · 총 골 · 득점 · 무실점) · 폭 ' + m0.w);
+  if (SD) try { await (await p.$('#md-prog .mp')).screenshot({ path: path.join(SD, 'ybx-matchday.png') }); } catch (e) { }
+  const xw = await p.evaluate(() => YG.mods.ybx._m().R.w), m1p = await S();
+  const m1t = await p.evaluate(() => { document.querySelectorAll('#md-prog').forEach(e => e.remove()); try { YG.mods.matchday.program(YG.state.data); } catch (e) { } const q = s => { const x = document.querySelector('#md-prog .mp-ybs ' + s); if (x) x.click(); return !!x; }; const r = [q('[data-ybxb="R#w"]'), q('[data-ybxba="10000"]'), q('[data-ybxbgo]')].join(); const a = document.querySelector('#md-prog .mp-ybs'); return r + ' ' + (a ? a.textContent : ''); }); await sleep(300);   // the test date is the day before, when the real programme would not be up: click in one go
+  const m1 = await S();
+  ok('M1', m1.B && !m1.B.done && m1.B.legs.length === 1 && m1.B.legs[0].k === 'w' && Math.abs(m1.B.odds - xw) < 0.011 && m1.spent - m1p.spent === 10000 && /취소/.test(m1t), m1t.slice(0, 160) + ' | 승무패 하나만 걸기 · ' + JSON.stringify(m1.B && { l: m1.B.legs.map(l => l.m + l.k), d: m1.B.done, r: m1.B.res, o: m1.B.odds }) + ' sp ' + (m1.spent - m1p.spent) + ' · ×' + (m1.B && m1.B.odds) + ' = 승 ×' + xw + ' · 칸에 진행 중 장 + 취소');
+  await clk('[data-ybxbx]'); const m2 = await S();
+  ok('M2', m2.B && m2.B.res === 'x' && m2.spent === m1p.spent, '경기 날 전이면 그 칸에서 바로 취소');
+  const xs = await p.evaluate(() => { const x = YG.mods.ybx._m(); return { b: x.Xb, o: x.X[x.Xb], p: YG.mods.ybx._p([{ m: 'X', k: '2-1' }, { m: 'R', k: 'l' }]), q: YG.mods.ybx._p([{ m: 'X', k: '2-1' }, { m: 'R', k: 'w' }]), o21: x.X['2-1'] }; });
+  ok('M3', xs.b && xs.o > 1 && xs.p === 0 && xs.q > 0 && Math.abs(xs.q - xs.o21) < xs.o21 * 0.1, '스코어 맞히기: 기본은 가장 흔한 ' + xs.b + ' ×' + xs.o + ' · 2-1 + 패는 못 골라요 · 2-1 + 승 ≈ 2-1 ×' + xs.o21);
+  await p.evaluate(() => document.querySelectorAll('#md-prog').forEach(e => e.remove()));
   await clk('[data-ybxb="R#w"]'); await clk('[data-ybxb="G#o"]'); await clk('[data-ybxba="10000"]'); await clk('[data-ybxbgo]');
   // cap: half of the wallet, at least 300, never more than the wallet
   const cap = await p.evaluate(() => { const H = YG.ybx_, w = H.wallet(); return { w, cap: H.cap(), chips: H.chips() }; });
   ok('C0', cap.cap === Math.min(cap.w, Math.max(300000, Math.floor(cap.w * 0.5 / 1000) * 1000)) && cap.chips[cap.chips.length - 1] === cap.cap, '한도 = max(300, 보유의 50%) · 보유 ' + cap.w / 1000 + ' → 한 장 ' + cap.cap / 1000);
+
+  // ── yb-door-v1: top-bar 🎫 = jump to 매치센터 › 🎫 YagoBet (number = open slips) ──
+  const y1 = await p.evaluate(async () => { const b = document.getElementById('ybDoor'); if (!b) return null; const n = b.querySelector('.ybd-n'); document.querySelector('[data-go="home"]') && document.querySelector('[data-go="home"]').click(); await new Promise(r => setTimeout(r, 400)); b.click(); await new Promise(r => setTimeout(r, 900)); const v = document.querySelector('#view-game .gx'); return { vis: !b.hidden, n: n && !n.hidden ? n.textContent : '', on: !!(document.querySelector('#view-game.on') || document.querySelector('#view-game.view.on')), gx: v ? v.className : '', cards: document.querySelectorAll('#view-game .gx-yb .ybq, #view-game .gx-yb .ybp').length, tabOn: !!document.querySelector('#view-game [data-gx="yb"].on') }; });
+  if (SD) try { await p.setViewportSize({ width: 1600, height: 1000 }); await sleep(300); await (await p.$('#view-game')).screenshot({ path: path.join(SD, 'ybx-tab.png') }); await p.setViewportSize({ width: 1600, height: 900 }); } catch (e) { }
+  ok('Y1', y1 && y1.vis && y1.n === '1' && /gx-yb/.test(y1.gx) && y1.tabOn && y1.cards >= 3, '위쪽 🎫 → 매치센터 › 🎫 YagoBet 탭 (우리 경기 · 다른 경기 · 스코어 6 · 기록) · 진행 중 숫자 ' + JSON.stringify(y1));
 
   // ── 🎯 스코어 6: fill and send ──
   const rk = '2027-10-20', R6 = await p.evaluate(() => YG.mods.ybx._s6());
@@ -84,6 +103,8 @@ let srv;
   ok('B5', Bf.done && Bf.res === exp && Bf.sc === us + '-' + ts, '조합 판정 = 우리 경기 ' + us + '-' + ts + ' → ' + Bf.res + (Bf.res === 'w' ? ' +' + Bf.win / 1000 : ''));
   ok('B6', exp === 'w' ? s4.earned - s3.earned >= Bf.win && s4.spent <= s3.spent - 10000 + (sN && sN.post.N ? sN.post.N.amt : 0) : s4.spent >= s3.spent, '돈: ' + (exp === 'w' ? '건 돈 돌려받고 딴 건 지갑으로' : '건 돈은 그대로 쓴 돈'));
   ok('N3', !s4.N && s4.X && Object.values(s4.X).some(x => x.n && x.n[0] === 1), '⚡ 다음 골 정산 끝 · 기록 ' + JSON.stringify(Object.values(s4.X)[0] || {}));
+  const yr = await p.evaluate(() => (YG.fcYbNext({ date: '2027-10-20' }) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '));
+  ok('R1', /조합 2개.*적중/.test(yr) && /⚡ 다음 골/.test(yr), '경기 결과 창 YagoBet 줄: ' + yr);
   const ours = s4.S6[rk] && s4.S6[rk].res && s4.S6[rk].res[R6.g[0].h + '|' + R6.g[0].a];
   ok('S3', ours && ours[0] === us && ours[1] === ts, '스코어 6 · 우리 경기 결과는 경기에서 ' + JSON.stringify(ours));
   // replay: a settled match shown again never pays twice

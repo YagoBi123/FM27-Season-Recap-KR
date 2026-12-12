@@ -36,8 +36,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   ok('T2', LOSE ? T && T.done && T.res === 'l' && !T.win : T && T.done && T.res === 'w' && T.hits === 3 && T.win > 0, '세 경기 다 끝 → 적중 ' + JSON.stringify(T && { res: T.res, hits: T.hits, win: T.win, legs: T.legs.map(l => l.r + ' ' + l.sc) }));
   ok('T3', LOSE ? fin.w < t1.w + 25 && !(fin.ttW && Object.values(fin.ttW)[0]) : fin.w >= t1.w + 25 && fin.ttW && Object.values(fin.ttW)[0] === T.win, '건 돈은 돌려받고 딴 건 지갑으로 · 지갑 ' + t1.w + ' → ' + fin.w + ' · 시즌 YagoBet ' + JSON.stringify(fin.ttW));
   ok('T4', fin.sys.some(t => /📡.*🎫/.test(t)) && fin.sys.some(t => (LOSE ? /YagoBet 빗나감/ : /YagoBet 적중/).test(t)), '채팅 한 줄씩: ' + fin.sys.join(' / '));
-  const ln = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return (YG.fcCoinLine({ date: String(C.id).split('|')[0], gf: C.snap.us, ga: C.snap.ts }) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); });
-  ok('T5', (LOSE ? /YagoBet \d\/3 빗나감/ : /YagoBet 적중/).test(ln), '결과 카드 한 줄: ' + ln);
+  const ln = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return (YG.fcYbNext({ date: String(C.id).split('|')[0], gf: C.snap.us, ga: C.snap.ts }) || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '); });
+  ok('T5', (LOSE ? /다른 경기 3개 · \d\/3.*빗나감/ : /다른 경기 3개.*적중/).test(ln), '결과 카드 YagoBet 줄: ' + ln);
   ok('T6', fin.log.length === 1 && fin.log[0] === (LOSE ? 'l' : 'w') + ' 3', '슬립 기록 s.ttLog ' + JSON.stringify(fin.log));
   ok('Z', !errs.length, 'JS 에러 ' + errs.length + (errs.length ? ': ' + errs.slice(0, 2).join(' / ') : ''));
   await b.close(); srv.kill(); console.log((pass === n ? '✅' : '❌') + ' tt ' + pass + '/' + n); process.exit(pass === n ? 0 : 1);

@@ -5807,7 +5807,7 @@
     var box = document.createElement('div'); box.className = 'celebrate matchres';
     box.innerHTML = mcCardHtml(prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
-    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } };
+    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } else if (e.target.closest('[data-ybgo]')) close(); };   // yb-door-v1: the document listener then opens YagoBet
     box.setAttribute('data-gd', String(g && g.date || '').slice(0, 10)); box.setAttribute('data-lab', (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga);   // pm-old-open-v1
     celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10), lab: (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga });   // pm-any-v1: the result's day · pm-miss-v1 label
     celebKick();
@@ -5854,7 +5854,7 @@
     return '<div class="cb-card mrcard res-' + (g.penWin ? 'W' : g.penLoss ? 'L' : g.res) + '"><button type="button" class="cb-x" aria-label="닫기" title="닫기">✕</button><span class="cb-kicker">경기 종료 · ' + esc(g.comp || '') + (g.stage ? ' · ' + esc(g.stage) : '') + '</span>'
       + mcScoreHtml(d, g, res)
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
-      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '<button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
+      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '<button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
@@ -16351,7 +16351,7 @@
     var aiChk = e.target.closest ? e.target.closest('[data-ai="auto"]') : null;
     if (aiChk) { try { localStorage.setItem('yagobi.aiauto', aiChk.checked ? 'on' : 'off'); } catch (er) { } toast(aiChk.checked ? '✅' : '⏸', aiChk.checked ? '경기 후 자동 AI 기사 켜짐' : '경기 후 자동 AI 기사 꺼짐', '', false); return; }
     var gxb = e.target.closest ? e.target.closest('[data-gx]') : null;   // mc-gx-v1: 다음 경기 ↔ 지난 경기
-    if (gxb) { state.gxView = gxb.getAttribute('data-gx'); state.gxFor = gxb.getAttribute('data-gxid'); var gxw = document.querySelector('#view-game .gx'); if (gxw) { gxw.className = 'gx gx-' + state.gxView; [].forEach.call(document.querySelectorAll('#view-game [data-gx]'), function (x) { x.classList.toggle('on', x === gxb); }); } return; }
+    if (gxb) { state.gxView = gxb.getAttribute('data-gx'); state.gxFor = gxb.getAttribute('data-gxid'); var gxw = document.querySelector('#view-game .gx'); if (gxw) { gxw.className = 'gx gx-' + state.gxView; if (state.gxView === 'yb') { var gyv = gxw.querySelector('.gx-yb'); if (gyv) try { gyv.innerHTML = YG.mods.fanchat.ybHome(state.data); } catch (eY) { } }   /* yb-door-v1 */ [].forEach.call(document.querySelectorAll('#view-game [data-gx]'), function (x) { x.classList.toggle('on', x === gxb); }); } return; }
     var go = e.target.closest ? e.target.closest('[data-goto]') : null;
     if (go) { state.userChose = true; showView(go.getAttribute('data-goto')); window.scrollTo(0, 0); return; }
     var lts = e.target.closest ? e.target.closest('[data-ltsort]') : null;
@@ -21990,7 +21990,7 @@
       // the home card's 이기면 · 비기면 · 지면 and the next fixtures (mod-hubx strip = one calculator); its odds bar is hidden here (the preview has it)
       if (v6p && !fr) { try { var hs = modPiece('hubx', 'strip', [d]); if (hs) { gxStake = '<div class="card gmd-c gmd-stake"><h4>🎯 이 경기에 걸린 것<small>결과만 바꿔 다시 시뮬레이션 · 홈과 같은 계산</small></h4>' + hs + '</div>'; oppC += gxStake; } } catch (e) { } } }
     var pcC = ''; if (v6p && nx && !fr) { try { pcC = modPiece('precheck', 'card', [d, nx]); } catch (e) { pcC = ''; } }   // pre-check-v1 ✅ 경기 전 확인 (못 뛰는 선수 · 야고비 XI ↔ FM · 승부차기)
-    if (v6p && nx && !fr && nx.league) { try { var ybF = window.YG && window.YG.mods && window.YG.mods.fanchat; if (ybF && ybF.ybPre) pcC += ybF.ybPre(d) || ''; } catch (e) { } }   // ybp-v1 🗓 YagoBet 이번 라운드 미리 걸기 (jacob 12-12 card A); fan chat module is loaded at start, nothing extra is loaded here
+    if (v6p && nx && !fr && nx.league) { try { var ybF = window.YG && window.YG.mods && window.YG.mods.fanchat; if (ybF && ybF.ybLink) pcC += ybF.ybLink(d) || ''; } catch (e) { } }   // ybp-v1 🗓 YagoBet 이번 라운드 미리 걸기 (jacob 12-12 card A); fan chat module is loaded at start, nothing extra is loaded here
     var pLay = preLay(); if (pLay && pLay !== 'classic' && v6p && nx && !fr && !J) {   /* pre-hub-v1: 프리뷰 허브 배치 — same cards (상대 분석 · 걸린 것 · 경기 전 확인), new hero · 예상 선발 · 팀 비교 filled by mod-prehub */
       var pXi = ''; try { pXi = preXiHtml(d); } catch (e) { pXi = ''; }
       var pOpp = gxStake ? oppC.replace(gxStake, '') : oppC, pXiC = pXi ? '<div class="card ph-xi"><h4>예상 선발<small>FM에 지금 넣어 둔 11명 · ' + esc(d.formation || '') + ' · 시즌 평점</small></h4>' + pXi + (pLay === 'board' ? '<div class="ph-calls" data-ph="calls"></div>' : '') + '</div>' : '';
@@ -22013,7 +22013,12 @@
         + '<div class="gmd-c3">' + (J.r.hStats || J.r.aStats ? '<div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(J.r, jm) + '</div>' : '') + '</div>'
         + '<div class="gmd-d">' + (function () { var men = (jm ? J.r.hMen : J.r.aMen) || [], us = +(jm ? J.r.hs : J.r['as']) || 0, ts = +(jm ? J.r['as'] : J.r.hs) || 0; if (!men.length) return ''; try { return '<div class="card gmd-c gmd-men"><h4><span>⭐ 우리 선수 평점</span><small>경기 끝 무렵 기록</small></h4><div class="mtc-men">' + mcMenHead(true) + mcMen(men, 14, d, ts, us, undefined, true) + '</div></div>'; } catch (e) { return ''; } })() + '</div></div>';
     }
-    if (!last && v6p && !preLay() && nx && !fr) { try { var ppN = prePaper(d, nx, pv, state.gxPlot || '', gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake); if (ppN) { if (state.gxPlot) state.gxPlotUsed = true; return top + '<div class="gx gx-next">' + ppN + '</div>'; } } catch (e) { } }   // pre-paper-v1: first match of a save too
+    if (!last && v6p && !preLay() && nx && !fr) { try { var ppN = prePaper(d, nx, pv, state.gxPlot || '', gxStake ? oppC.replace(gxStake, '') : oppC, pcC, gxStake); if (ppN) { if (state.gxPlot) state.gxPlotUsed = true;
+        var yb0 = !!(window.YG && YG.mods && YG.mods.fanchat && YG.mods.fanchat.ybLink && YG.mods.fanchat.ybLink(d)), gid0 = 'first|' + String(nx.date || '').slice(0, 10); if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = gid0;
+        if (!yb0) return top + '<div class="gx gx-next">' + ppN + '</div>';
+        var gv0 = state.gxView === 'yb' && state.gxFor === gid0 ? 'yb' : 'next';   // yb-door-v1: the first match of a save has no 지난 경기, but the 🎫 YagoBet tab is there
+        var seg0 = '<div class="gm-top gmd-top gx-seg"><button type="button" data-gx="next" data-gxid="' + esc(gid0) + '"' + (gv0 === 'next' ? ' class="on"' : '') + '><small>다음 경기</small><b>' + esc(nx.opp || '') + ' ' + (nx.home ? '홈' : '원정') + '</b></button><button type="button" data-gx="yb" data-gxid="' + esc(gid0) + '"' + (gv0 === 'yb' ? ' class="on"' : '') + '><small>🎫 YagoBet</small><b>우리 경기 · 다른 경기 · 스코어 6</b></button></div>';
+        return top + seg0 + '<div class="gx gx-' + gv0 + '">' + ppN + '<div class="gx-v gx-yb">' + (gv0 === 'yb' ? YG.mods.fanchat.ybHome(d) : '') + '</div></div>'; } } catch (e) { } }   // pre-paper-v1: first match of a save too
     if (!last) return top + '<div class="gmd gmd-nolast">' + colA + '</div></div>';
     var r = last, mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
     var pitch = ''; try { pitch = mcPitch(d, r); } catch (e) { pitch = ''; }
@@ -22036,9 +22041,10 @@
     //   right after a match (same day or the day after) 지난 경기 opens first, otherwise 다음 경기. The pick is kept for that match.
     if (v6p) {
       var gid = mcId(r), gdd = null; try { gdd = topDate(d) && r.date ? daysBetween(String(r.date).slice(0, 10), topDate(d)) : null; } catch (e) { gdd = null; }
-      var gv = state.gxFor === gid && state.gxView ? state.gxView : (gdd != null && gdd <= 1 ? 'last' : 'next');
+      if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = gid;   // yb-door-v1: the top-bar 🎫 opens the YagoBet tab for this match
+      var gv = state.gxFor === gid && state.gxView ? state.gxView : (gdd != null && gdd <= 1 ? 'last' : 'next'); var ybOk = !!(window.YG && YG.mods && YG.mods.fanchat && YG.mods.fanchat.ybHome && YG.mods.fanchat.ybLink(d)); if (gv === 'yb' && !ybOk) gv = 'next';
       var nxL = fr ? esc(fr.opp) + ' (친선)' : nx ? esc(nx.opp) + ' ' + (nx.home ? '홈' : '원정') + (dd === 0 ? ' · 오늘' : dd > 0 ? ' · D-' + dd : '') : '일정 기다리는 중';
-      var seg = '<div class="gm-top gmd-top gx-seg"><button type="button" data-gx="next" data-gxid="' + esc(gid) + '"' + (gv === 'next' ? ' class="on"' : '') + '><small>다음 경기</small><b>' + nxL + '</b></button><button type="button" data-gx="last" data-gxid="' + esc(gid) + '"' + (gv === 'last' ? ' class="on"' : '') + '><small>지난 경기</small><b>' + (us > ts ? '승' : us < ts ? '패' : '무') + ' ' + us + '-' + ts + ' ' + esc(mh ? r.away : r.home) + '</b></button>' + auto + '</div>';
+      var seg = '<div class="gm-top gmd-top gx-seg"><button type="button" data-gx="next" data-gxid="' + esc(gid) + '"' + (gv === 'next' ? ' class="on"' : '') + '><small>다음 경기</small><b>' + nxL + '</b></button><button type="button" data-gx="last" data-gxid="' + esc(gid) + '"' + (gv === 'last' ? ' class="on"' : '') + '><small>지난 경기</small><b>' + (us > ts ? '승' : us < ts ? '패' : '무') + ' ' + us + '-' + ts + ' ' + esc(mh ? r.away : r.home) + '</b></button>' + (ybOk ? '<button type="button" data-gx="yb" data-gxid="' + esc(gid) + '"' + (gv === 'yb' ? ' class="on"' : '') + '><small>🎫 YagoBet</small><b>우리 경기 · 다른 경기 · 스코어 6</b></button>' : '') + auto + '</div>';
       var pvC = (fr && pv ? pv.replace('다음 경기 프리뷰', '그다음 공식 경기') : pv) || '<div class="card gmd-none"><h3>다음 경기를 기다리는 중</h3><p class="note">일정이 잡히면 여기에 다음 경기 프리뷰(승부 예측 · 비교 · 맞대결)가 떠요.</p></div>';
       var gxPl = state.gxPlot || ''; if (gxPl) state.gxPlotUsed = true;
       var nxV = '<div class="gx-v gx-next"><div class="gx-col">' + frH + pvC + gxPl + '</div><div class="gx-col">' + (gxStake ? oppC.replace(gxStake, '') : oppC) + '</div><div class="gx-col">' + pcC + gxStake + '</div></div>';
@@ -22051,7 +22057,8 @@
       var gxOne = co.indexOf('class="ca-h"') >= 0;
       var lsV = '<div class="gx-v gx-last">' + sb + '<div class="gx-cols"><div class="gx-col">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '</div><div class="gx-col"><div class="card gmd-c gmd-fl"><h4>📈 경기 흐름</h4>' + fl2 + '</div><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r])
         + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + '</div><div class="gx-col">' + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + (gxOne ? colD.replace(/^<div class="gmd-d">/, '').replace(/<\/div>$/, '').replace(gxMen, '') : colD.replace(/^<div class="gmd-d">/, '').replace(/<\/div>$/, '')) + '</div></div></div>';
-      return seg + '<div class="gx gx-' + gv + '">' + nxV + lsV + '</div>';
+      var ybV = ''; if (ybOk) { try { ybV = '<div class="gx-v gx-yb">' + (gv === 'yb' ? YG.mods.fanchat.ybHome(d) : '') + '</div>'; } catch (e) { ybV = ''; } }   // yb-door-v1: filled only when open
+      return seg + '<div class="gx gx-' + gv + '">' + nxV + lsV + ybV + '</div>';
     }
     return top + '<div class="gmd">' + sb + colA + colB + colC + colD + '</div>';
   }
