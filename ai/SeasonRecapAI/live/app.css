@@ -5521,6 +5521,9 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 /* v5.17.5 CA/PA chips (opt-in) */
 .capa { display: inline-block; min-width: 34px; padding: 2px 6px; border-radius: 7px; font-weight: 900; font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: center; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
 .capa.c5 { background: rgba(var(--uic3_15_1r, 212, 175, 55), .22); border-color: rgba(var(--uic3_15_1r, 212, 175, 55), .7); color: var(--uic3_18_1, #f3d46a); } .capa.c4 { background: rgba(var(--uic5_13_1r, 46, 160, 90), .2); border-color: rgba(var(--uic5_13_1r, 46, 160, 90), .6); color: var(--uic5_17_1, #7fe0a3); } .capa.c3 { background: rgba(var(--uic9_12_1r, 60, 130, 220), .18); border-color: rgba(var(--uic9_12_1r, 60, 130, 220), .55); color: var(--uic9_16_1, #8fbaf2); } .capa.c2 { color: var(--txt); } .capa.c1 { color: var(--mut); }
+/* capa-scout-v1: CA/PA chips beside a player's line in 이적시장 lists (only while 🔍 CA/PA 보기 is on) */
+.capa-pair { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; } .capa-pair .capa { min-width: 0; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: 6px; font-weight: 800; }
+html[data-theme="light"] .capa.c5 { color: #8a6400; } html[data-theme="light"] .capa.c4 { color: #1d7a45; } html[data-theme="light"] .capa.c3 { color: #1f5fae; }
 .ns-capa .ns-capah { cursor: default; } .ns-capa .seg { margin: 4px 0 8px 44px; }
 /* v5.17.5 리그 공식 베스트 */
 .lg-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; } @media (max-width: 1100px) { .lg-grid { grid-template-columns: 1fr; } }
@@ -12459,3 +12462,21 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
 .rvx-card.rvx-ldgc { max-width: 900px; } .rvx-ldg td i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
 .rvx-ldg em { font-size: 12px; } .rvx-ldg em.nt { color: var(--muted); } .rvx-wf span.neg { background: transparent; border: 2px dashed var(--loss); }
+/* ov-edge-v1: a width / height the user dragged (right / bottom edge) wins over the page's own size; longer content scrolls inside */
+html.overlay.ov-bw #ovRoot { width: var(--ovbw) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box; }
+html.overlay.ov-bw #ovRoot.cap p { max-width: none; }
+html.overlay.ov-bh #ovRoot { max-height: var(--ovbh) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
+html.overlay.ov-rsz-r, html.overlay.ov-rsz-r * { cursor: ew-resize !important; }
+html.overlay.ov-rsz-b, html.overlay.ov-rsz-b * { cursor: ns-resize !important; }
+html.overlay.ov-rsz-r body::after, html.overlay.ov-rsz-b body::after { content: ''; position: fixed; z-index: 99999; pointer-events: none; background: rgba(255,255,255,.75); box-shadow: 0 0 4px rgba(0,0,0,.8); border-radius: 2px; }
+html.overlay.ov-rsz-r body::after { right: 1px; top: 25%; bottom: 25%; width: 3px; }
+html.overlay.ov-rsz-b body::after { bottom: 1px; left: 25%; right: 25%; height: 3px; }
+html.overlay.ov-bw #ovRoot.ppwin, html.overlay.ov-bh #ovRoot.ppwin { overflow: auto !important; }
+html.overlay.ov-bh #ovRoot.ppwin .pp-t thead th { position: sticky; top: 30px; z-index: 2; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-nm, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm { position: sticky; z-index: 1; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-pos { left: 0; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-nm { left: 40px; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-hd { position: sticky; left: 0; top: 0; z-index: 3; background: rgb(13,16,20); }
+html.overlay #ovRoot.ppwin .pp-grab b, html.overlay #ovRoot.ppwin .pp-grab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html.overlay.ov-bh #ovRoot.ppwin .pp-hd { position: sticky; top: 0; z-index: 3; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm, html.overlay.ov-bh #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bh #ovRoot.ppwin .pp-t th.c-nm { z-index: 4; }

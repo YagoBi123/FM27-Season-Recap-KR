@@ -211,7 +211,18 @@ namespace SeasonReview
             Pane(h, feedback.Take(supporters));
             Pane(h, feedback.Skip(supporters));
             h.AppendLine("</div>");
-            if (ledger > supporters) Pane(h, section.Blocks.Skip(ledger));
+            if (ledger <= supporters) return;
+            // panel-width-v1: 홈 구장 (3 short columns) beside the 연표 instead of one more full-width box with a spread-out table.
+            var rest = section.Blocks.Skip(ledger).ToList();
+            int book = rest.FindIndex(block => block is Subheading { Key: "ledger.title" });
+            if (book > 0)
+            {
+                h.AppendLine("<div class=\"split ground-split\">");
+                Pane(h, rest.Take(book));
+                Pane(h, rest.Skip(book));
+                h.AppendLine("</div>");
+            }
+            else Pane(h, rest);
         }
 
         private void WriteLeaderboard(StringBuilder h, Leaderboard board)

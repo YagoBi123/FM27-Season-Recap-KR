@@ -58,13 +58,13 @@
   var SPOTS = {
     chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
-    goal: [['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],
+    goal: [['tl', '왼쪽 위 · 점수판 밑'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']],   // fj-tl-v1
     gs: [['tl', '왼쪽 위 · 점수판 밑'], ['tc0', '맨 위 가운데'], ['bc', '아래 가운데'], ['free:0.3350:0.0700', '위 가운데 한 칸 아래']]
   };
   var NAME = { chat: '💬 팬 채팅', cap: '🧢 비서 자막', goal: '🎆 골 연출', gs: '⚽ 위쪽 정보창 · 골 띠' };
   // om-off-v1 (jacob 12-09 02:25 KST "골 연출 못 끄나?" · "끄고 싶을 수도 있으니까" · "채팅이나 비서 말은?"): every window has 끄기 / 켜기 right here.
   // It writes the same switches as the toggles above the map (yagobi.overlay on · cap · goal · gstrip), so the two always agree.
-  var ALL = ['chat', 'cap', 'goal', 'gs'], KEY = { chat: 'on', cap: 'cap', goal: 'goal', gs: 'gstrip' }, OFFN = { chat: '숫자 줄과 팬 채팅이 FM 위에 안 떠요', cap: '비서 한마디가 FM 위에 안 떠요', goal: '골이 들어가도 가운데 연출이 안 떠요', gs: '위쪽 정보판과 골 · 퇴장 띠가 안 떠요' };
+  var ALL = ['chat', 'cap', 'goal', 'gs'], KEY = { chat: 'on', cap: 'cap', goal: 'goal', gs: 'gstrip' }, OFFN = { chat: '숫자 줄과 팬 채팅이 FM 위에 안 떠요', cap: '비서 한마디가 FM 위에 안 떠요', goal: '골이 들어가도 골 연출이 안 떠요', gs: '위쪽 정보판과 골 · 퇴장 띠가 안 떠요' };
   function setOn(w, on) {
     var c = lj('yagobi.overlay', {}) || {}, pc = false; try { pc = Y.ovCfg ? Y.ovCfg().cap === true : false; } catch (e) { pc = false; } c[KEY[w]] = !!on; if (w === 'chat' && c.cap == null && pc) c.cap = true;   /* a 비서 that was on stays on when the chat goes off */ sj('yagobi.overlay', c);
     if (w === 'chat' && on) { var fc = lj('yagobi.fanchat', {}) || {}; if (fc.on === false || fc.ov === false) { fc.on = true; fc.ov = true; sj('yagobi.fanchat', fc); } }
@@ -91,7 +91,7 @@
     if (chatOn) out.chat = c.place === 'free' && c.fx != null ? 'free:' + (+c.fx).toFixed(4) + ':' + (+c.fy).toFixed(4) : (c.place || 'tr');
     if (capOn && !(pin && chatOn) && !inChat) out.cap = /^(tl|tr|bl|br|bc)$/.test(cap.at || '') ? cap.at : cap.fx != null && cap.fx >= 0 ? 'free:' + (+cap.fx).toFixed(4) + ':' + (+cap.fy).toFixed(4) : 'br';
     var goalOn = true; try { goalOn = Y.gwOn ? !!Y.gwOn() : true; } catch (e) { }
-    if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : 'mid';
+    if (goalOn) out.goal = gk.fx >= 0 && gk.fy >= 0 && gk.fx != null ? 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4) : gk.pl === 'tl' || gk.pl === 'mid' ? gk.pl : (Y.gwPlace ? Y.gwPlace() : 'mid');   // fj-tl-v1: 방송 패널 on = top left
     var gsOn = true; try { gsOn = Y.gsOn ? !!Y.gsOn() : false; } catch (e) { }   // gstrip-v1: it lives in the note window (yagobi.ovnote)
     var nk = lj('yagobi.ovnote', {}) || {}; if (gsOn) out.gs = nk.pl === 'tc' ? 'tc0' : nk.pl === 'tl' || nk.pl === 'bc' ? nk.pl : nk.fx >= 0 && nk.fy >= 0 && nk.fx != null ? 'free:' + (+nk.fx).toFixed(4) + ':' + (+nk.fy).toFixed(4) : (Y.pnDef ? Y.pnDef() : 'tl');   // gs-tl-v1: default top left under FM's score box
     var mine = lj('yagobi.ovmine', {}) || {}, M = {}; ['chat', 'cap', 'goal', 'gs'].forEach(function (w) { var k = mine[w]; if (k && k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) M[w] = 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); });   /* place-keep-v1 */
@@ -103,7 +103,7 @@
     if (w === 'chat') { var c = lj('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = place; delete c.fx; delete c.fy; } sj('yagobi.overlay', c); }
     else if (w === 'cap') sj('yagobi.ovcap', f ? { fx: +f[1], fy: +f[2] } : { at: place });
     else if (w === 'gs') { if (f) sj('yagobi.ovnote', { fx: +f[1], fy: +f[2] }); else if (place === 'tc0' || place === 'tl') sj('yagobi.ovnote', { pl: place === 'tl' ? 'tl' : 'tc' }); else if (place === 'bc') sj('yagobi.ovnote', { fx: 0.36, fy: 0.62, pl: 'bc' }); else try { localStorage.removeItem('yagobi.ovnote'); } catch (e) { } }   // gs-tl-v1: no key = 왼쪽 위
-    else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
+    else if (w === 'goal') { if (f) sj('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else if (place === 'tl' || place === 'mid') sj('yagobi.ovgoal', { pl: place }); else try { localStorage.removeItem('yagobi.ovgoal'); } catch (e) { } }
     try { if (Y.ovApply) Y.ovApply(); } catch (e) { }
   }
   // what a window at `place` runs into: other things' zones and our other windows
