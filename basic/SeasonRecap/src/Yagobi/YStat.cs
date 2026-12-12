@@ -62,8 +62,8 @@ namespace Yagobi
             new[] { "7A8B2E4A3CD77C3FAA643B8CF18EE05D2C70C97C9C973CDB932A51F2B3975EB1", "aisel", "generous14" },
             new[] { "B52AB742E462BC993774ECBA922C5E368D08955528CA7EBBBE1FDA71C5E01879", "aisel", "generous15" },
             new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous15" }, new[] { "29B3AA8F62344F0C6795FC3F827F90E6C35D7FFF7E781461A5A2BBAE182DF68D", "aisel", "generous15" },   // 1.5.1 / 1.5.2 + AI (27.1)
-            new[] { "3747B8575E0676D5360868B0A0EBCE12DE5E210C1838F6D070B196E1555A7DAD", "aisel", "generous16" },   // 1.5.2 + AI v1 (27.2)
-            new[] { "73FFC99FB513EABBD3E572AD5E8FF07C9DC9D0360580967CEE4163A761E5AEFD", "aisel", "generous16" },   // 1.5.2 + AI v2 (27.2)
+            new[] { "3747B8575E0676D5360868B0A0EBCE12DE5E210C1838F6D070B196E1555A7DAD", "aisel", "generous15" },   // 1.5.2 + AI v1 (27.2; ported with 27.1 starting points)
+            new[] { "73FFC99FB513EABBD3E572AD5E8FF07C9DC9D0360580967CEE4163A761E5AEFD", "aisel", "generous15" },   // 1.5.2 + AI v2 (27.2; ported with 27.1 starting points)
             new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
         };
 
@@ -226,7 +226,9 @@ namespace Yagobi
                         }
                         catch (Exception e) { YLog.Write("[Yagobi Stat] 백업 못 씀 (" + bk + "): " + e.Message); }
                     }
-                    if (!(File.Exists(Backup1(game)) || File.Exists(Backup2))) { _err = "backup"; return; }
+                    bool backed = false;   // ys16-v1: a stale backup from another FM build doesn't count
+                    foreach (var bk in new[] { Backup1(game), Backup2 }) try { if (File.Exists(bk) && Sha(File.ReadAllBytes(bk)) == Stock) backed = true; } catch (Exception) { }
+                    if (!backed) { _err = "backup"; return; }
 
                     // 3. Build the file and check it before it goes in.
                     var row = want == "stock" ? null : Row(line, want);

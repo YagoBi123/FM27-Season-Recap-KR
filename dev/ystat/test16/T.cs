@@ -21,7 +21,6 @@ namespace Yagobi {
         Go("stock"); Check(name+" back to stock", Sha(sim)==st);
         Check(name+" json stock tab", YStat.Json().Contains(name=="272"?"\"tab\":\"stock272\"":"\"tab\":\"stock\""));
         // Steam update simulation: 27.1 generous in game, then file replaced by the 27.2 original
-        if(name=="272"){ Go("generous"); File.Copy(a[0],sim,true); /* pretend 27.1 stock came back? no: use unknown */ }
       }
       // unknown file
       string g2=Path.Combine(Path.GetTempPath(),"gameX"), s2=Path.Combine(g2,"shared","data","simatch.fmf"); Directory.CreateDirectory(Path.GetDirectoryName(s2)); File.WriteAllBytes(s2,new byte[]{1,2,3}); Updater.Dir=g2;
