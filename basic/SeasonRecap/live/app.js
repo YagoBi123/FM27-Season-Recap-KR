@@ -20850,6 +20850,17 @@
      the last 40 in 'yagobi.fj.sig' {k, o, at, mid} (once per kind+key) + a 'yg:fjsig' event in that window. No coins, no pop-ups here. */
   function fjSig(k, o) { o = o || {}; var L = loadJson('yagobi.fj.sig', []) || [], id = k + '|' + (o.key || o.name || '') + '|' + (o.mid || ''); if (L.some(function (x) { return x && x.id === id; })) return; L.push({ id: id, k: k, o: o, at: Date.now() }); while (L.length > 40) L.shift(); saveJson('yagobi.fj.sig', L); try { window.dispatchEvent(new CustomEvent('yg:fjsig', { detail: { k: k, o: o } })); } catch (e) { } }
   try { window.YG = window.YG || {}; YG.fjSig = fjSig; } catch (e) { }
+  /* fj-ht-v1 (시안 v2 ④ 하프타임, jacob OK 16:30 KST): one slim row on the HT sheet — our first-half star, the ★ pick's half, the man to watch on their side */
+  function fjHtRow(d, m, mh) {
+    if (!fjAll() || !m) return ''; var us = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.rating > 0; }), th = ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name && p.rating > 0; });
+    if (!us.length) return ''; var sc = function (p) { return +p.rating + (p.goals | 0) * 0.8 + (p.assists | 0) * 0.5; }, by = function (a, b) { return sc(b) - sc(a); };
+    var st = us.slice().sort(by)[0], op = th.slice().sort(by)[0], pk = fjPick(), pp = pk ? us.filter(function (p) { return cleanName(p.name) === cleanName(pk.name); })[0] : null;
+    var ln = function (p) { return [p.goals > 0 ? p.goals + '골' : '', p.assists > 0 ? p.assists + '도움' : '', p.shots > 0 ? '슈팅 ' + p.shots : '', p.keyPasses > 0 ? '키패스 ' + p.keyPasses : '', p.tackles > 1 ? '태클 ' + p.tackles : '', p.saves > 0 ? '선방 ' + p.saves : ''].filter(Boolean).slice(0, 3).join(' · '); };
+    var cell = function (k, cls, p, extra) { return '<div class="fjh-c' + cls + '"><span>' + k + '</span><b data-pid="' + esc(cleanName(p.name)) + '">' + esc(lastName(p.name)) + '<em>' + num(+p.rating, 1) + '</em></b><small>' + esc(extra || ln(p) || '조용한 전반') + '</small></div>'; };
+    if (!document.getElementById('fjh-css')) { var css = document.createElement('style'); css.id = 'fjh-css'; css.textContent = '.fjh{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0 0}.fjh-c{display:flex;flex-direction:column;gap:1px;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}.fjh-c span{font-size:12px;font-weight:800;color:var(--muted)}.fjh-c b{font-size:15.5px;font-weight:900;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjh-c b em{font-style:normal;margin-left:7px;color:var(--acc)}.fjh-c small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjh-c.pk{border-color:rgba(var(--acc-rgb),.55)}.fjh-c.op b em{color:var(--bad)}'; document.head.appendChild(css); }
+    return '<div class="fjh">' + cell('⭐ 전반 주인공' + (pp && pp === st ? ' · ★ 내가 찍은 선수' : ''), pp && pp === st ? ' pk' : '', st) + (pp && pp !== st ? cell('★ 내가 찍은 선수', ' pk', pp) : '') + (op ? cell('⚠ 후반 조심 · 상대', ' op', op) : '') + '</div>';
+  }
+  try { YG.fjHtRow = fjHtRow; } catch (e) { }
   /* fj-pre-v1: what the card needs from 야고비's own records (구단 통산 per player, the club's best one-season scorer, last season's finish) is
      worked out in the main window off-match, at most every 10 minutes, into 'yagobi.fj.pre'; the goal window only reads it */
   function fjPreTick(d) {
@@ -25686,6 +25697,7 @@
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
   try { window.YG.ov3 = { gwHtml: gwHtml, gwCtx: gwCtx, gsLive: gsLive, gsLiveHtml: gsLiveHtml, gsSkinHtml: gsSkinHtml, gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom, fanSet: ovFanSet, rb: function () { state.fmRbAt = Date.now(); }, tc: function (on) { state.fmTcAt = on ? Date.now() : 0; fmFlTick(1); }, fl: function (f) { state.fmFl = f; state.fmFlN = f.n; state.fmFlAt = Date.now(); fmFlTick(); return { away: fmAway(Date.now()), on3d: fmOn3d(Date.now()) }; }, rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, gsHtml: gsHtml, wrap: coachWrap, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId: mcId }; } catch (e) { }   // for dev/checks/cases/ov3_test.js
   window.YG.clubLook = function () { return clubLook.profile; };
+  window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
   window.YG.dkWindow = dkWindow;   // plus-v1: 다음 시즌 준비 › 할 일 uses the same window dates
   window.YG.caUsual = caUsual;   // fable-delta ③: mod-plus 평소 대비 = the report's ▲▼ basis
