@@ -8755,10 +8755,10 @@
     out.won = won;
     return out;
   }
-  // best11-only-v1: bestXi's season XI as plain lineup items (name/id of the pick in the slot's place); null under 9 picks.
+  // best11-only-v1: bestXi's season XI as plain lineup items (name/id of the pick in the slot's place); null unless all 11 fill.
   function rcBestXI(d) {
     var sl = []; try { sl = bestXi(d); } catch (e) { return null; }
-    if (!sl || sl.length !== 11 || sl.filter(function (x) { return x.best; }).length < 9) return null;
+    if (!sl || sl.length !== 11 || sl.filter(function (x) { return x.best; }).length < 11) return null;   // Fable R-1: never a '–' face under '시즌 베스트 11'
     return sl.map(function (x) { var p = x.best || {}; return { name: p.name || '–', id: p.id, pos: x.pos, line: x.line, side: x.side, index: x.index }; });
   }
   function rcSeasonPages(d, o) {
@@ -8783,7 +8783,7 @@
     // 2 — best XI and the season's people
     // The same layout the squad pitch uses: sides from the game, and a lone DM behind a lone CM read as a double pivot.
     // best11-only-v1 (jacob 12-12 "그냥 시즌 베스트11만나오게하는게좋을듯 그래야 더 크고"): the season's best XI (the same pick as
-    // 선수단 › 시즌 베스트 11), the most-used XI only when fewer than 9 regulars have a rating.
+    // 선수단 › 시즌 베스트 11), the most-used XI when the best XI can't fill all 11.
     var bxi = rcBestXI(d), xiItems = bxi || d.lineup || [];
     var xr = []; try { xr = xiLayout(xiItems, function (x) { return x; }); } catch (e) { xr = []; }
     var rows = xr.map(function (row) { return '<div class="rc-row' + (row.merged ? ' mg' : '') + '">' + row.map(function (q) { var x = q.it, p = byN[cleanName(x.name)] || {}; return '<div class="rc-pl' + (row.merged ? (q.deep ? ' dp' : ' up') : '') + '" data-pid="' + esc(cleanName(x.name)) + '" style="left:' + (q.x != null ? q.x : 50).toFixed(1) + '%">' + rcFace(x.id != null ? x.id : p.id, x.name) + '<b>' + esc(lastName(x.name)) + '</b><small>' + esc(posName(x.pos) || '') + (p.rating ? ' · ' + num(p.rating, 2) : '') + '</small></div>'; }).join('') + '</div>'; }).join('');
