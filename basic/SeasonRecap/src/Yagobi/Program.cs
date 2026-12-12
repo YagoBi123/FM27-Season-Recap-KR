@@ -73,14 +73,22 @@ namespace Yagobi
                 DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
                 while (true)
                 {
-                    Thread.Sleep(500);
+                    long slept0 = DateTime.UtcNow.Ticks; Thread.Sleep(500);
                     try
                     {
+                        // stall-wake-v1: this thread overslept too → the whole program (or PC) stood still, not the window alone
+                        double over = (DateTime.UtcNow.Ticks - slept0) / 1e7; if (over > 2.5) YLog.Write("[멈춤 아님] 야고비 전체(또는 PC)가 " + over.ToString("0.0", CultureInfo.InvariantCulture) + "초 서 있었음 (창만 멈춘 게 아님)");
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
                         { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
-                        else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
+                        else
+                        {
+                            try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
+                            // stall-wake-v1 (12-13): a POSTED message does not end the wait the window sits in during a stall, a SENT one does
+                            // (both stalls the 6.0.12 probe caught ended during its ping). So a beat unanswered for half a second gets one sent WM_NULL.
+                            if (!StallLab.Has("nowake")) StallDiag.Wake(form.Handle);
+                        }
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         // stall-diag-v1: at a lag over 1 s, once per hitch and at most every 30 s, what the window's thread waits for

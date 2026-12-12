@@ -32,12 +32,21 @@ namespace Yagobi
             if (secs > _max) _max = secs;
         }
 
+        private static int _wakes, _wakeOk;
+        /// <summary>stall-wake-v1: one sent WM_NULL (150 ms, never waits on a hung window) to the window whose beat is late.</summary>
+        internal static void Wake(IntPtr form)
+        {
+            try { IntPtr r; Interlocked.Increment(ref _wakes); if (SendMessageTimeout(form, 0, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 150, out r) != IntPtr.Zero) Interlocked.Increment(ref _wakeOk); }
+            catch (Exception) { }
+        }
+
         /// <summary>" · 끊김 0.3초+ N · 1초+ N · 2.5초+ N · 최장 X초" since the last call, then reset.</summary>
         internal static string TakeHitches()
         {
             int a = Interlocked.Exchange(ref _h03, 0), b = Interlocked.Exchange(ref _h1, 0), c = Interlocked.Exchange(ref _h25, 0);
             double m = _max; _max = 0;
-            return " · 끊김 0.3초+ " + a + " · 1초+ " + b + " · 2.5초+ " + c + " · 최장 " + m.ToString("0.0", CultureInfo.InvariantCulture) + "초";
+            return " · 끊김 0.3초+ " + a + " · 1초+ " + b + " · 2.5초+ " + c + " · 최장 " + m.ToString("0.0", CultureInfo.InvariantCulture) + "초"
+                + " · 깨움 " + Interlocked.Exchange(ref _wakes, 0) + "(응답 " + Interlocked.Exchange(ref _wakeOk, 0) + ")";
         }
 
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
@@ -119,6 +128,7 @@ namespace Yagobi
     ///   bg         the three "keep running in the background" engine flags are left out
     ///   nomem      the hidden-window memory saver is off
     ///   keepnote   the player note window is hidden and kept, not closed and made again
+    ///   nowake     the watchdog does not send its wake-up message (stall-wake-v1 off)
     ///   sizegate   an overlay window changes size at most once per 250 ms</summary>
     internal static class StallLab
     {
