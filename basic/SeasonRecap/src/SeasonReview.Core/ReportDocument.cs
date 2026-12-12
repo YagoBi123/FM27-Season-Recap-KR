@@ -499,6 +499,9 @@ namespace SeasonReview
         public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
         public bool WrapText;
+        /// <summary>panel-width-v1: a short table whose box should be used: this column takes the spare width (up to
+        /// PanelLayout.GrowTableWidth), so the row fills its card without pushing a label away from its value.</summary>
+        public int? GrowColumn;
         public void IllustrateLastRow(int column, ArtworkImage image)
         {
             if (image != null) Artwork[(Rows.Count - 1, column)] = image;
