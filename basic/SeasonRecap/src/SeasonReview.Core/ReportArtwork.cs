@@ -25,18 +25,8 @@ namespace SeasonReview
     {
         private const int MaxFileBytes = 8 * 1024 * 1024;
         private const int MaxCompetitionImages = 12;
-        private static readonly Dictionary<uint, Lazy<ArtworkImage>> Photos = new()
-        {
-            [11] = new(() => Embedded("premier-league.jpg", new ArtworkCredit("Premier League trophy", "Ank Kumar",
-                "https://commons.wikimedia.org/wiki/File:Premier_League_Trophy_at_Manchester%27s_National_Football_Museum_(Ank_Kumar)_02.jpg",
-                "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"))),
-            [1301426] = new(() => Embedded("fa-cup.jpg", new ArtworkCredit("FA Cup trophy", "FYI2023",
-                "https://commons.wikimedia.org/wiki/File:FA_Cup_trophy_displayed_in_Liverpool_museum.jpg",
-                "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"))),
-            [1301427] = new(() => Embedded("efl-cup.jpg", new ArtworkCredit("EFL Cup trophy", "FYI2023",
-                "https://commons.wikimedia.org/wiki/File:EFL_Cup_trophy_displyed_in_Liverpool_FC_museum.jpg",
-                "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"))),
-        };
+        // drawn-trophy-v1 (jacob 12-12 '자체적으로 나오는 사진들은 바꾸자'): the three bundled museum photos are gone; a competition
+        // without a pack picture gets one of the twelve original trophies by kind (TrophyOrDrawn).
         private readonly Dictionary<string, ArtworkImage> _competitions = new(StringComparer.OrdinalIgnoreCase), _compLogos = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<uint, ArtworkImage> _faces = new(), _crests = new();
 
@@ -124,6 +114,53 @@ namespace SeasonReview
 
         public ArtworkImage Trophy(string name) =>
             name != null && _competitions.TryGetValue(name, out var image) ? image : null;
+
+        // drawn-trophy-v1 (jacob 12-12 '모든대회 트로피나오게', FM코리아: a Europa League win had an empty trophy): every competition
+        // without a picture in a pack gets one of our own drawn trophies (original art, no real trophy or logo), by its kind.
+        private static readonly string[] DrawnKinds = { "ucl", "uel", "uecl", "cont", "world", "league1", "league2", "league3", "cup", "lcup", "cup3", "super" };
+        private static readonly Dictionary<string, Lazy<ArtworkImage>> Drawn =
+            DrawnKinds.ToDictionary(kind => kind, kind => new Lazy<ArtworkImage>(() => Embedded("trophy-drawn-" + kind + ".png", null)));
+        private string _division;
+
+        /// <summary>The competition's trophy picture, or our drawn trophy of its kind when no pack has one (trophy shelves, rooms, cabinets).</summary>
+        public ArtworkImage TrophyOrDrawn(string name) => Trophy(name) ?? DrawnTrophy(name, _division);
+
+        public static ArtworkImage DrawnTrophy(string name, string division)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            try { return Drawn[TrophyKind(name, division)].Value; } catch (Exception) { return null; }
+        }
+
+        /// <summary>Which drawn trophy: ucl · uel · uecl · cont · world · league1-3 · cup · lcup · cup3 · super, from the name (English/Korean game text).</summary>
+        public static string TrophyKind(string name, string division)
+        {
+            var t = " " + (name ?? "").ToLowerInvariant() + " ";
+            bool Has(params string[] words) => words.Any(w => t.Contains(w));
+            if (Has("club world", "클럽 월드컵", "intercontinental", "인터컨티넨탈")) return "world";
+            if (Has("super", "슈퍼", "shield", "실드", "trophée des champions", "community", "supercopa", "supercoppa", "수페르코파", "수페르코파")) return "super";
+            bool uefa = !Has("afc", "caf", "concacaf", "아시아", "아프리카", "북중미", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나");
+            if (uefa && Has("champions league", "챔피언스리그", "챔피언스 리그")) return "ucl";
+            if (Has("europa", "유로파")) return "uel";
+            if (Has("conference league", "컨퍼런스")) return "uecl";
+            if (Has("champions ", "챔피언스", "libertadores", "리베르타도레스", "sudamericana", "수다메리카나", "concacaf", "afc ", "caf ", " acl",
+                    "continental", "대륙", "asian", "african", "아시아", "아프리카", "북중미", "oceania", "오세아니아")) return "cont";
+            if (Has("efl trophy", "efl 트로피", "fa trophy", "fa 트로피", "vertu", "papa john", "fa vase", "county cup", "트로피 ")) return "cup3";
+            if (Has("league cup", "리그컵", "리그 컵", "efl cup", "efl컵", "carabao", "카라바오", "coupe de la ligue", "쿠프 드 라 리그", "copa de la liga", "taça da liga")) return "lcup";
+            bool cupWord = Has("cup", "컵", "copa", "coppa", "pokal", "포칼", "coupe", "쿠프", "taça", "타사", "beker", "trophy", "트로피", "kupa", "puchar");
+            bool sameAsDivision = !string.IsNullOrWhiteSpace(division) && string.Equals(name?.Trim(), division.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (!cupWord && (sameAsDivision || Has("league", "liga", "ligue", " lig", "리그", "division", "serie", "세리에", "eredivisie", "에레디비시",
+                    "bundesliga", "분데스리가", "championship", "챔피언십", "premiership", "디비전", "primeira", "프리메이라", "superliga", "ekstraklasa", "allsvenskan", "eliteserien")))
+            {
+                if (Has("league one", "league two", "리그 원", "리그원", "리그 투", "리그투", "national league", "내셔널리그", "내셔널 리그", "3. liga", "3.리가", "3. 리가",
+                        "serie c", "세리에 c", "national", "regionalliga", "primera federación", "segunda federación", "3부", "4부", "5부", "championnat national",
+                        "league 1", "league 2", "리그1", "리그2", "k3", "k4")
+                    && !Has("k리그1", "k 리그1", "k리그 1")) return "league3";
+                if (Has("championship", "챔피언십", "segunda", "세군다", "serie b", "세리에 b", "ligue 2", "리그 되", "리그되", "2. bundesliga", "2. 분데스리가",
+                        "eerste divisie", "에이르스터", "2부", "k리그2", "k 리그2", "k리그 2", "liga 2", "1. lig", "laliga2", "laliga 2", "hypermotion", "ligapro")) return "league2";
+                return "league1";
+            }
+            return cupWord ? "cup" : "cup3";
+        }
         /// <summary>The player's face, or the club kit when the face is missing or could not be found.</summary>
         public ArtworkImage Face(uint? id) => id is uint key && _faces.TryGetValue(key, out var image) && image != null ? image : Kit;
         public ArtworkImage ClubLogo(uint? id) => id is uint key && _crests.TryGetValue(key, out var image) ? image : null;
@@ -133,6 +170,7 @@ namespace SeasonReview
         {
             cancellation.ThrowIfCancellationRequested();
             var artwork = new ReportArtwork();
+            artwork._division = data.Division;
             var folder = Path.Combine(reportFolder, "artwork");
             var settings = data.Details?.Artwork;
             var gameFolders = locations?.GameFolders ?? Array.Empty<string>();
@@ -232,19 +270,14 @@ namespace SeasonReview
             catch (OperationCanceledException) { throw; }
             catch (Exception) { /* scoreboards fall back to drawn badges */ }
             var missing = new List<string>();
-            int localCount = 0, photoCount = 0;
+            int localCount = 0;
             foreach (var entry in wanted)
             {
                 cancellation.ThrowIfCancellationRequested();
                 var image = entry.Ids.Where(files.ContainsKey).Select(id => ReadImage(files[id], warn))
                     .FirstOrDefault(photo => photo != null);
                 if (image != null) localCount++;
-                else
-                {
-                    if (artwork._competitions.ContainsKey(entry.Name)) continue;
-                    image = entry.Ids.Where(Photos.ContainsKey).Select(id => Photos[id].Value).FirstOrDefault(photo => photo != null);
-                    if (image != null) photoCount++;
-                }
+                else if (artwork._competitions.ContainsKey(entry.Name)) continue;
                 if (image == null) missing.Add($"{entry.Name} ({(entry.Ids.Length > 0 ? string.Join("/", entry.Ids) : "no ID")})");
                 else artwork._competitions[entry.Name] = TrophyImage(image);
             }
@@ -252,7 +285,7 @@ namespace SeasonReview
                 $"portraits {artwork._faces.Count} of {portraitIds.Count} players" +
                 (artwork._faces.Count < portraitIds.Count ? $" (no picture: {string.Join(", ", portraitIds.Where(id => !artwork._faces.ContainsKey(id)).Take(12))})" : "") +
                 $", club logos {artwork._crests.Count}, trophies from local packs {localCount}, " +
-                $"bundled photos {photoCount}; unpaired: {string.Join(", ", missing)}");
+                $"drawn trophies for the rest; unpaired: {string.Join(", ", missing)}");
             return artwork;
         }
 

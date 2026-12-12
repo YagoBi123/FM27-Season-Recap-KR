@@ -2125,7 +2125,7 @@ namespace SeasonReview
             var cup = _d.Cups.FirstOrDefault(c => !c.PlayOff && c.Competition != null && _d.ConfirmedTitles.Contains(c.Competition));
             if (cup != null)
                 news.Stories.Add(new Headline(_s.Get("news.kicker.cup"), _s.Format("news.cup.title", ("competition", cup.Competition)),
-                    cup.LastMatch == null ? "" : MatchLine(cup.LastMatch), _d.Artwork?.Trophy(cup.Competition)));
+                    cup.LastMatch == null ? "" : MatchLine(cup.LastMatch), _d.Artwork?.TrophyOrDrawn(cup.Competition)));
             else if (_d.BiggestWin != null)
                 news.Stories.Add(new Headline(_s.Get("news.kicker.match"), _s.Format("news.bigwin.title",
                         ("opponent", _d.BiggestWin.Opponent ?? "?"), ("score", $"{_d.BiggestWin.GoalsFor}-{_d.BiggestWin.GoalsAgainst}")),

@@ -250,7 +250,7 @@ namespace SeasonReview
                     foreach (var name in trophies.Competitions)
                     {
                         var trophy = Single(PanelRowKind.Trophy, trophies.Caption(name));
-                        trophy.Image = artwork?.Trophy(name);
+                        trophy.Image = artwork?.TrophyOrDrawn(name);   // drawn-trophy-v1
                         rows.Add(trophy);
                     }
                     // motta-cover-v1: what was played for and not (yet) won, as one quiet line under the trophies.
@@ -263,7 +263,7 @@ namespace SeasonReview
                     {
                         Kind = PanelRowKind.Highlight,
                         Cells = new[] { "", Clean(card.Name), Clean(card.Outcome) },
-                        Image = artwork?.Trophy(card.Name),
+                        Image = card.Winner ? artwork?.TrophyOrDrawn(card.Name) : artwork?.Trophy(card.Name),
                     });
                     AddBlock(rows, card.Facts, artwork);
                     break;
@@ -301,7 +301,7 @@ namespace SeasonReview
                         foreach (var shelf in view.Shelves)
                         {
                             var cup = Single(PanelRowKind.Trophy, shelf.Competition + " ×" + shelf.Wins.Count + " · " + string.Join(", ", shelf.Wins.Select(w => w.Season)));
-                            cup.Image = shelf.Image ?? artwork?.Trophy(shelf.Competition);
+                            cup.Image = shelf.Image ?? artwork?.TrophyOrDrawn(shelf.Competition);
                             rows.Add(cup);
                         }
                         if (view.Medals.Count > 0)
