@@ -100,6 +100,18 @@
   // ── the card in the scouting window ──
   // st-one-v1 (⑥, Fable 검수 3): with the scouting list's starter (hint.vs, hint.up = 역할 적합도 gap, the list's '주전보다 +N'
   // and the note's number), the tile and the tool deltas compare with that starter; without it, our best by grade as before ('1순위').
+  // ml-eng-v1 (jacob 12-12 '페이블 추천으루', FM Match Lab study 13b): the visible attributes FM27's engine paid most for in each
+  // position (27.1, one club's matches, 50,000 random set-ups). Shown folded, never added to the grade.
+  var ENG = { GK: ['Agility', 'Reflexes'], CB: ['JumpingReach', 'Acceleration', 'Pace', 'Anticipation'], FB: ['Acceleration', 'Pace', 'Stamina', 'Concentration'],
+    DM: ['Acceleration', 'Pace', 'Stamina'], CM: ['Acceleration', 'Pace', 'Stamina'], AM: ['Pace', 'Acceleration', 'JumpingReach', 'Stamina'], W: ['Pace', 'Acceleration', 'JumpingReach', 'Stamina'],
+    ST: ['Pace', 'Acceleration', 'JumpingReach', 'Finishing'] };
+  function engLine(pl, group) {
+    var L = ENG[group], A = pl && pl.attrs; if (!L || !A) return '';
+    var ko = function (k) { try { return Y.attrKo ? Y.attrKo(k) : k; } catch (e) { return k; } };
+    var cells = L.map(function (k) { var v = A[k]; return '<span><small>' + esc(ko(k)) + '</small><b>' + (v == null || isNaN(v) ? '–' : Math.round(+v)) + '</b></span>'; }).join('');
+    return '<details class="ygr-eng"><summary>🔬 FM 엔진이 높게 친 능력치 <small>이 자리 · 앞일수록 큼</small></summary><div class="ygr-ec">' + cells + '</div>'
+      + '<p class="ygr-note">FM27 27.1 엔진 실험(외부 연구, 한 팀 경기 기준)에서 이 자리 선수의 이 능력치를 올렸을 때 결과가 가장 많이 좋아졌어요' + (group === 'ST' ? ' · 골 결정력은 기회보다 골로 이어져요' : '') + '. 등급 계산에는 안 넣어요 · 27.2에서 다시 확인해요.</p></details>';
+  }
   function report(d, key, group, hint) {
     var M = Y.scModel(d), pl = (M.all || []).filter(function (x) { return x.key === key; })[0]; if (!pl) return '';
     var G = grades(d, M, pl, group); if (!G) return '';
@@ -123,7 +135,7 @@
       + sim.map(function (s) { var x = s.x; return '<div class="ygr-st"><span><b>' + esc(x.name) + '</b><small>' + esc(x.mine ? '우리 팀' : (x.club || '')) + '</small></span><span class="' + (s.sim >= 85 ? 'hi' : '') + '">' + s.sim + '%</span><span>' + (x.age || '–') + '세 · ' + (x.rating ? num(x.rating, 2) : '–') + '</span><span>' + s.g.ofp + '</span></div>'; }).join('')
       + '<p class="ygr-note">강점의 모양이 닮았다는 뜻이에요. 같은 길을 간다는 예측은 아니에요.</p></div>' : '';
     return '<div class="ygr"><div class="ygr-h"><h4>⚾ 스카우트 등급 20–80</h4><small>' + (G.rel ? '50 = 후보 풀 같은 포지션 평균 (' + G.n + '명) · 10 = 표준편차 1칸' : '비교할 선수가 적어 고정 척도로 매겼어요') + '</small></div>' + kpi
-      + '<div class="ygr-body"><div class="ygr-tools"><div class="ygr-leg"><span>현재 <i class="n"></i></span><span>장래 <i class="f"></i> (나이 곡선 · 야고비 추정)</span>' + (ob ? '<span>오른쪽 숫자 = ' + (st ? '주전 ' + obn + '와 등급 차이' : '우리 1순위와 등급 차이') + '</span>' : '') + '</div>' + rows + '</div>' + simH + '</div></div>';
+      + '<div class="ygr-body"><div class="ygr-tools"><div class="ygr-leg"><span>현재 <i class="n"></i></span><span>장래 <i class="f"></i> (나이 곡선 · 야고비 추정)</span>' + (ob ? '<span>오른쪽 숫자 = ' + (st ? '주전 ' + obn + '와 등급 차이' : '우리 1순위와 등급 차이') + '</span>' : '') + '</div>' + rows + engLine(pl, group) + '</div>' + simH + '</div></div>';
   }
 
   // ── 유망주 Top 10 (academy tab) ──
@@ -206,6 +218,7 @@
       + '.ygr-st{display:grid;grid-template-columns:minmax(0,1fr) 46px 86px 36px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--hair);font-size:12.5px}.ygr-st span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ygr-st span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}'
       + '.ygr-st b{display:inline;margin-right:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ygr-st small{color:var(--faint);font-size:10.5px}.ygr-st .hi{color:var(--acc);font-weight:800}.ygr-st.hd{color:var(--faint);font-size:10.5px;font-weight:700;padding-top:0}'
       + '.ygr-note,.ygp-foot{margin:6px 0 0;color:var(--faint);font-size:11px}'
+      + '.ygr-eng{margin-top:8px;border-top:1px solid var(--line,rgba(255,255,255,.08));padding-top:6px}.ygr-eng>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}.ygr-eng>summary small{font-weight:500;color:var(--faint);margin-left:6px}.ygr-ec{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ygr-ec span{display:flex;align-items:baseline;gap:6px;background:var(--soft,rgba(255,255,255,.05));border-radius:7px;padding:3px 9px;font-size:12px}.ygr-ec small{color:var(--muted)}.ygr-ec b{font-variant-numeric:tabular-nums}'
       + '.ygp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ygp-h h3{margin:0;flex:1}.ygp-tabs{display:flex;gap:4px}.ygp-tabs button{padding:4px 11px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.ygp-tabs button.on{color:var(--ink);border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.12)}'
       + '.ygp-body{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;margin-top:10px}'
       + '.ygp-r{display:grid;grid-template-columns:26px 40px minmax(110px,1.3fr) 54px 36px minmax(90px,1.2fr) minmax(80px,1fr) 40px 54px 96px;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid var(--hair);font-size:13px;cursor:pointer}'
