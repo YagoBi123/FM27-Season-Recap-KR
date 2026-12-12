@@ -2144,7 +2144,7 @@
       if (v === to) { i = (i + 1) % seq.length; hold = to === 0 ? 6 : to === 50 ? 10 : 14; }
     }, 40);
   }
-  function redraw() { var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !d) return; var f = document.activeElement, val = f && f.hasAttribute && f.hasAttribute('data-tlin') ? f.value : null; v.innerHTML = html(d); v._yagobiHtml = null; if (val != null) { var i = v.querySelector('[data-tlin]'); if (i) { i.value = val; i.focus(); } } var m = v.querySelector('.tl-msgs'); if (m) m.scrollTop = m.scrollHeight; }
+  function redraw() { var v = document.getElementById('view-tactic'), d = Y.state.data; if (!v || !d) return; var f = document.activeElement, val = f && f.hasAttribute && f.hasAttribute('data-tlin') ? f.value : null; v.innerHTML = html(d); try { if (Y.zeroMute) Y.zeroMute(v); } catch (e0) { } v._yagobiHtml = null; if (val != null) { var i = v.querySelector('[data-tlin]'); if (i) { i.value = val; i.focus(); } } var m = v.querySelector('.tl-msgs'); if (m) m.scrollTop = m.scrollHeight; }
 
   document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-tllt')) S.ltOpen = !!t.open; }, true);
   document.addEventListener('toggle', function (e) { var t = e.target, id = t && t.getAttribute && t.getAttribute('data-tlfo'); if (!id || !!S.fo[id] === !!t.open) return; if (t.open) S.fo[id] = 1; else delete S.fo[id]; foSave(); if (t.open) redraw(); }, true);   // tl-easy-v1: folders draw when opened

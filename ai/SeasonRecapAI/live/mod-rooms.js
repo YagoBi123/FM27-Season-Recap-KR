@@ -386,9 +386,9 @@
     list.forEach(function (x) { x.classList.toggle('nf-show', !allOpen && x === NF.one); });
     var chipTxt = function (x) {
       var h = x.querySelector('b, h4, h3, .yq-sec, strong'), ht = String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim();
-      var tw = document.createTreeWalker(x, 4), tn, tp = []; while ((tn = tw.nextNode())) { if (!(tn.parentNode && tn.parentNode.closest && tn.parentNode.closest('button, [role="button"], .yb-tempo'))) tp.push(tn.nodeValue); }   // chip-gap-v1: '승' + '2029.04.21' no longer glued, button words left out
-      var all = tp.join(' ').replace(/✕/g, ' ').replace(/\s+/g, ' ').trim(), i = h ? all.indexOf(String(h.textContent || '').replace(/\s+/g, ' ').trim()) : -1;
-      var rest = (i >= 0 ? all.slice(i + String(h.textContent || '').replace(/\s+/g, ' ').trim().length) : all.slice(ht.length)).replace(/^[\s·:,-]+/, '');
+      var tw = document.createTreeWalker(x, 4), tn, tp = []; while ((tn = tw.nextNode())) { if (!(tn.parentNode && tn.parentNode.closest && tn.parentNode.closest('.yb-tempo, .yb-more, .yb-fold, .yb-x, .nf-skip')) && !(h && h.contains(tn))) tp.push(tn.nodeValue); }   // chip-gap-v1: '승' + '2029.04.21' no longer glued, button words left out
+      var all = tp.join(' ').replace(/✕/g, ' ').replace(/\s+/g, ' ').trim();
+      var rest = (h ? all : all.slice(ht.length)).replace(/^[^\wㄱ-힣£$€₩]+/, '');   // the heading's own words are skipped above (h.contains)
       if (ht.length > 18) ht = ht.slice(0, 17) + '…'; if (rest.length > 26) rest = rest.slice(0, 25) + '…';
       return '<b>' + esc(ht || '알림') + '</b>' + (rest ? '<small>' + esc(rest) + '</small>' : '');
     };

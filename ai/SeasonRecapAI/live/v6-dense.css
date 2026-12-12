@@ -4,9 +4,10 @@
 /* ① 알림 상자 — 폭 300 · 두 줄 · 사진 없음 */
 html body.mgart:not(.mgl) #toasts .toast { background: rgb(var(--mgp)) !important; }
 #toasts .toast { padding: 8px 10px 8px 12px; gap: 8px; max-width: 300px; justify-self: end; }
+#toasts .toast.ytoast, #toasts .toast.cc-t { max-width: none; }
 #toasts .toast .ti { font-size: 18px; line-height: 1.2; }
 #toasts .toast b { font-size: 13.5px; }
-#toasts .toast p { font-size: 12px; line-height: 1.4; margin: 2px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#toasts .toast:not(.ytoast):not(.cc-t) p { font-size: 12px; line-height: 1.4; margin: 2px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #toasts .toast .tgo { font-size: 11.5px; margin-top: 3px; }
 #toasts .toast button { font-size: 14px; }
 /* 'N개 더' 알약은 알림 상자 윗변에 붙어요 */
