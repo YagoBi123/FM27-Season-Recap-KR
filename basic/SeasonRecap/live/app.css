@@ -12233,3 +12233,38 @@ html.overlay .ovc-mo .ovc-bar { position: absolute; left: 0; bottom: 0; height: 
 html.ov-rest .ovc-mo .ovc-bar { animation: none; }
 html.overlay.ovl-c .ov-fan .ovf-rows { flex: none; height: 60px; -webkit-mask-image: none; mask-image: none; }
 html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-pill { white-space: nowrap; }
+/* gw-comp-v1 (jacob 12-12 photo '어떤대회인지'): competition chip leads the GOAL pop-up's second line */
+.gw-ctx small.gw-cm { margin-left: 0; font-size: 15px; padding: 2px 9px; border-radius: 6px; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); color: var(--gt); vertical-align: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+/* gw-sctop-v1 (jacob 12-12 '스코어줄 맨위'): the score line is the pop-up's first row; everything else sits in .gw-in 60 px lower,
+   and the ribbon styles' season line takes the score's old place */
+.gw-in { position: absolute; left: 0; right: 0; top: 60px; bottom: 0; }
+.gw.gw-sctop.gw-sctop > .gw-sc { top: 6px; animation-delay: .25s; }   /* doubled class beats .gw.gs-band.gw-hascx .gw-sc */
+.gw.gw-hascx.gs-slash .gw-cxr { bottom: auto; top: 172px; }
+.gw.gw-hascx.gs-dragon .gw-cxr { bottom: auto; top: 356px; }
+/* gw-plate-v1 (jacob 12-12 '디자인적으로 좀더 개선'): broadcast score bug — one solid bar, competition tab in the club colour,
+   names quiet, one light score block with the side that scored lit; the season line below reads as a caption, not a third pill.
+   Solid colours only (the goal window is colour-keyed). */
+.gw .gw-sc { gap: 0; height: 46px; padding: 0; border-radius: 8px; overflow: hidden; background: var(--g1); color: var(--gt); box-shadow: inset 0 0 0 2px var(--g2); }
+.gw .gw-sc span { padding: 0 18px; font-size: 18px; font-weight: 800; max-width: 210px; }
+.gw .gw-scc { align-self: stretch; display: flex; align-items: center; padding: 0 14px 0 16px; background: var(--tc); color: #ffffff; font-style: normal; font-size: 14px; font-weight: 900; letter-spacing: .02em; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw .gw-sn { align-self: stretch; display: flex; align-items: center; gap: 2px; padding: 0 4px; background: var(--p2); color: var(--pt); text-decoration: none; }
+.gw .gw-sn b { min-width: 40px; height: 38px; display: grid; place-items: center; border-radius: 5px; font-size: 28px; line-height: 1; }
+.gw .gw-sn b.on { background: var(--tc); color: #ffffff; }
+.gw .gw-sn i { width: 8px; height: 3px; margin: 0 3px; background: var(--pt); opacity: .5; }
+.gw-ctx.gw-cxr { padding: 0; background: none; font-size: 18px; gap: 12px; }
+.gw-ctx.gw-cxr b { color: var(--b3); }
+.gw-ctx small.gw-cm { background: none; box-shadow: none; padding: 0; font-size: 18px; color: var(--gt); opacity: .8; }
+.gs-cards .gd-nm.gd-cx { padding: 6px 20px 6px 8px; gap: 14px; }
+.gd-nt { display: grid; gap: 3px; justify-items: start; } .gd-nr { display: flex; align-items: center; gap: 12px; }
+.gs-cards .gd-nm .gw-ctx { font-size: 17px; gap: 10px; animation: none; text-shadow: none; } .gs-cards .gd-nm .gw-ctx b { font-size: 17px; color: var(--b3); }
+.gw-who + .gw-ctx, .gw-tx .gw-ctx { justify-content: center; }
+.gw.gw-sctop.gw-hascx .gw-band { height: 166px; } .gw.gw-sctop.gw-hascx .gw-band .gw-goal { font-size: 76px; }
+.gt-tx .gw-ctx { justify-self: center; padding: 3px 14px; border-radius: 8px; background: var(--g1); text-shadow: none; font-size: 17px; }
+/* gw-plate-v1 · Fable user-eye fixes: red only on the scored number, tab = dark with a club-colour edge, neutral score digits,
+   scoring side's name bright and the other dimmed, brighter caption line, confetti under the bar, fireworks band up */
+.gw .gw-scc { background: #0b1020; box-shadow: inset 6px 0 0 var(--tc); padding-left: 18px; font-size: 14px; color: #e8ecef; }
+.gw .gw-sn { background: #0b1020; color: #e8ecef; } .gw .gw-sn b:not(.on) { color: #aab3bf; } .gw .gw-sn i { background: #aab3bf; }
+.gw .gw-sc span { color: var(--gt); opacity: .68; } .gw .gw-sc span.on { opacity: 1; font-weight: 900; }
+.gw.gw-sctop.gw-sctop > .gw-sc { z-index: 6; }
+.gs-cards .gd-nm .gw-ctx { font-size: 19px; color: #ffffff; } .gs-cards .gd-nm .gw-ctx b { font-size: 19px; font-weight: 900; }
+.gw.gw-sctop.gs-fwork .gw-band { top: 14px; }
