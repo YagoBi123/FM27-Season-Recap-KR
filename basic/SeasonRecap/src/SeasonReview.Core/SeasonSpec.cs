@@ -255,7 +255,8 @@ namespace SeasonReview
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
         public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
-                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice"), MatchFlags);
+                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice",
+                "MatchHomeScore", "MatchAwayScore"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read
         public const string MatchFlags = "MatchFlags";
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";

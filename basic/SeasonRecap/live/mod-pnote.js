@@ -610,8 +610,8 @@
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
-      if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1];
-        if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else S.q.push({ k: 'goal_them', at: now - 20000 }); S.gl = gl; }
+      if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, th = mh ? sp.as : sp.hs, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1], thWas = mh ? was[1] : was[0];
+        if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else if (+th > +thWas) S.q.push({ k: 'goal_them', at: now - 20000 }); else { S.q = S.q.filter(function (e) { return e.k !== (+us < +usWas ? 'goal_us' : 'goal_them'); }); if (+us < +usWas) S.lastSc = null; }   /* gs-var-v2 (PC 221: after a VAR-cancelled goal the next card was '교체 27분 만에 골'): a goal taken back drops its queued goal cards */ S.gl = gl; }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
     S.q = S.q.filter(function (e) { return now - e.at < 240000; });
   }
@@ -674,5 +674,5 @@
     if (!el.__pn) { el.__pn = 1; el.addEventListener('change', function (e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-pnsel'), ct = t.getAttribute && t.getAttribute('data-pncat'); if (!k && !ct) return; e.stopPropagation(); var c = lj('yagobi.pnote'); if (k) c[k] = t.value; else { c.off = c.off || {}; if (t.checked) delete c.off[ct]; else c.off[ct] = 1; } try { localStorage.setItem('yagobi.pnote', JSON.stringify(c)); } catch (er) { } try { Y.toast('📺', '중계 노트 설정을 바꿨어요', '다음 카드부터 적용돼요'); } catch (er) { } }); }
   }
   if (!/[?&]overlay=1/.test(location.search) && !Y.__pnGo) { Y.__pnGo = 1; window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.pnote.go' || !e.newValue) return; try { var g = JSON.parse(e.newValue); if (g && g.n && Date.now() - (g.at || 0) < 10000) { Y.hostMessage('pop:on'); Y.openPlayer(g.n); } } catch (er) { } }); }
-  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
+  Y.mods = Y.mods || {}; Y.mods.pnote = { board: board, tick: tick, hide: hide, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
 })();
