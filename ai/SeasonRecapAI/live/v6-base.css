@@ -1069,3 +1069,17 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-ov.st-tabs #st-labf>.st-fbody{padding:0}
 .st-ov.st-tabs .st-link[data-nsdel] b{color:var(--bad,#e5484d)}
 .st-ov.st-tabs .st-card .st-capc{padding:8px 0;border:0;background:none;margin:0}
+/* set-tabs-v1 Fable fixes */
+.st-ov.st-tabs .st-box{height:min(860px,calc(100vh - 40px));min-height:0}
+.st-ov.st-tabs .st-card.st-hide{display:none}
+.st-ov.st-tabs #st-noti .st-cards{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,.85fr)}
+.st-card .ns-row.st-tog small,.st-card .ns-row.st-tog.st-mini small{-webkit-line-clamp:2}
+.st-card .st-chips .ns-row.st-tog small,.st-card #st-tactic .ns-row.st-tog small{display:none!important}
+.st-card .ns-row small b{display:inline}
+.st-ov.st-tabs.st-filtering .st-nav button.on{background:none;border-color:transparent;box-shadow:none}
+.st-ov.st-tabs.st-filtering .st-nav button.on>span{color:var(--ink)}
+.st-card .st-omw .om-b span{font-size:11px}
+.st-card .st-gsx{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:start;gap:6px 8px}
+.st-card .st-gsx small{grid-column:1/-1}
+@media (max-width:1180px){.st-ov.st-tabs .st-nav .st-nsub{display:none}.st-ov.st-tabs .st-nav button{padding:8px 10px}}
+@media (max-width:900px){.st-ov.st-tabs .st-nav button>i{display:none}.st-ov.st-tabs .st-nav button{padding:8px 8px}}

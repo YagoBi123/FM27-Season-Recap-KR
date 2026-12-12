@@ -4321,7 +4321,7 @@
       var left = [].filter.call(sec.children, function (x) { return !x.classList.contains('st-sh') && !x.classList.contains('st-cards') && (x.querySelector('[data-sttxt], .st-omw, button, input') || x.classList.contains('st-tip')); });
       [].slice.call(sec.children).forEach(function (x) { if (!x.classList.contains('st-sh') && left.indexOf(x) < 0) x.remove(); });   // emptied grids and folds (mod-rooms looks for the first .st-grid)
       if (left.length) { var lc = document.createElement('div'); lc.className = 'st-card st-cwide'; lc.innerHTML = '<div class="st-cg"></div>'; left.forEach(function (x) { lc.firstChild.appendChild(x); }); box.appendChild(lc); }
-      [].forEach.call(box.querySelectorAll('.st-opt'), function (o) { var sm = o.querySelector('.st-ol small'); if (sm && !o.title) o.title = sm.textContent; });   // rows show one line; the whole sentence on hover
+      [].forEach.call(box.querySelectorAll('.st-opt, .st-tog, .st-link'), function (o) { var sm = o.querySelector('small'); if (sm && !o.title) o.title = sm.textContent; });   // rows show one line; the whole sentence on hover
       sec.appendChild(box);
     };
     // 자주 바꾸는 것
@@ -4362,7 +4362,7 @@
     var SECS = [['look', '⭐', '기본'], ['match', '⚽', '경기 중'], ['noti', '🔔', '알림 · 소리'], ['fm', '🔗', 'FM과 함께'], ['feat', '🧩', '기능 · 기록'], ['about', '🛟', '도움 · 관리'], ['lab', '🧪', '실험 기능']];
     // set-v6-v1 (jacob 12-08 14:11 KST '설정도 좀더 다듬어야할듯 머가먼지모르겠어'): under 야고비 6 the menu says what you want to do,
     // and the 비서 한마디 place is picked from four small pictures (no letters). Same switches and keys as before.
-    var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 스킨 · 소리'], match: ['경기 중 FM 위', '방송 패널 · 골 · 채팅 · 비서'], noti: ['경기 뒤 알림', '팝업 양 · 작은 알림'], fm: ['경기 화면 · FM 연결', '켜고 끄기 · 끊김 줄이기'], feat: ['기능', '전술 연구실 · 지난 기록'], about: ['도움', '도움말 · 백업 · 진단'], lab: ['실험', '기본 꺼짐'] };   // set-tabs-v1: the tab row is narrow, so short names
+    var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 스킨 · 소리'], match: ['경기 중 FM 화면 위', '방송 패널 · 골 · 채팅 · 비서'], noti: ['경기 뒤 알림', '팝업 양 · 작은 알림'], fm: ['경기 화면 · FM 연결', '켜고 끄기 · 끊김 줄이기'], feat: ['기능', '전술 연구실 · 지난 기록'], about: ['도움', '도움말 · 백업 · 진단'], lab: ['실험', '기본 꺼짐'] };   // set-tabs-v1: the tab row is narrow, so short names
     if (V6S) SECS = SECS.map(function (x) { return [x[0], x[1], SECN[x[0]] ? SECN[x[0]][0] : x[2], SECN[x[0]] ? SECN[x[0]][1] : '']; });
     var capCards = function () {
       var C = [['pin', '채팅창 맨 위에 고정', '마지막 한마디가 팬 채팅 위에 남아요'], ['line', '채팅 속 한 줄', '팬 채팅 사이에 한 줄로 섞여요'], ['a', '말풍선', 'FM 해설 줄 바로 위 · 사진과 함께'], ['c', '오른쪽 위 카드', '화면 구석에 작은 카드로']];
@@ -4497,11 +4497,15 @@
       + '<div class="st-body"><nav class="st-nav">' + SECS.map(function (s, i) { return '<button type="button" data-stgo="' + s[0] + '" class="' + (i ? '' : 'on') + '"' + (s[0] === 'perf' ? ' hidden' : '') + '><i>' + s[1] + '</i><span>' + s[2] + (s[3] ? '<small class="st-nsub">' + s[3] + '</small>' : '') + '</span><em></em></button>'; }).join('') + '</nav>'
       + '<div class="st-main">' + html + '<p class="st-none" hidden>찾는 설정이 없어요. 다른 말로 찾아보세요.</p></div></div></div></div>').firstChild;
     document.body.appendChild(ov);
-    var TABS = V6S; if (TABS) { ov.classList.add('st-tabs'); try { stTabLay(ov); } catch (e) { TABS = false; ov.classList.remove('st-tabs'); } }   // set-tabs-v1
+    var TABS = V6S && !window.__stNoTabs; if (TABS) { ov.classList.add('st-tabs'); try { stTabLay(ov); } catch (e) { ov.remove(); window.__stNoTabs = true; try { return openNotiSettings(goSec); } finally { window.__stNoTabs = false; } } }   // set-tabs-v1: if moving rows ever fails, open the plain list instead of a half-moved one
     try { if (ysHostOk()) window.chrome.webview.postMessage('ystat:get'); } catch (e) { }   // 🧪 Yagobi Stat: ask Yagobi.exe what is in the game now
     var main = ov.querySelector('.st-main'), q = ov.querySelector('.st-q input'), flt = 'all';
-    var tabGo = function (id) { var s1 = ov.querySelector('#st-' + id); if (!s1) return; [].forEach.call(ov.querySelectorAll('.st-sec'), function (x) { x.classList.toggle('st-cur', x === s1); }); [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { b.classList.toggle('on', b.getAttribute('data-stgo') === id); }); main.scrollTop = 0; };   // set-tabs-v1
-    if (TABS) tabGo('look');
+    var tabGo = function (id) { var s1 = ov.querySelector('#st-' + id); if (!s1) return; [].forEach.call(ov.querySelectorAll('.st-sec'), function (x) { x.classList.toggle('st-cur', x === s1); }); [].forEach.call(ov.querySelectorAll('[data-stgo]'), function (b) { var on = b.getAttribute('data-stgo') === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }); main.scrollTop = 0; };   // set-tabs-v1
+    if (TABS) {
+      var nav0 = ov.querySelector('.st-nav'); nav0.setAttribute('role', 'tablist'); [].forEach.call(nav0.querySelectorAll('[data-stgo]'), function (b) { b.setAttribute('role', 'tab'); });
+      nav0.addEventListener('keydown', function (e) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var bs = [].filter.call(nav0.querySelectorAll('[data-stgo]'), function (b) { return !b.hidden; }), i = bs.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); var n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); tabGo(n.getAttribute('data-stgo')); });
+      tabGo('look');
+    }
     // Counts: each section's "켜짐 n/m" and the filter totals, redrawn after every change.
     var counts = function () {
       var all = 0, on = 0;
@@ -4533,6 +4537,7 @@
         s.classList.toggle('st-hide', !shown); if (shown) any = true;
         var nv = ov.querySelector('[data-stgo="' + s.getAttribute('data-stsec') + '"]'); if (nv) nv.classList.toggle('dim', !shown);
       });
+      [].forEach.call(ov.querySelectorAll('.st-card'), function (c) { c.classList.toggle('st-hide', (!!v || flt !== 'all') && !c.querySelector('[data-sttxt]:not(.st-hide)')); });   // set-tabs-v1: no title-only cards while searching
       ov.querySelector('.st-none').hidden = any;
       ov.classList.toggle('st-filtering', !!v || flt !== 'all');
       [].forEach.call(ov.querySelectorAll('details.st-fold'), function (f) { if (v) { if (f.__was == null) f.__was = f.open; f.open = !!f.querySelector('[data-sttxt]:not(.st-hide)'); } else if (f.__was != null) { f.open = f.__was; f.__was = null; } });
