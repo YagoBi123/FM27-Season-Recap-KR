@@ -182,7 +182,7 @@
       '#v6how b{font-size:12px;font-weight:800}',
       '#v6how span{display:inline-flex;align-items:center;gap:6px}',
       '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
-      '#v6how .v6how-q{gap:4px;flex-wrap:wrap}#v6how .v6how-q em{font-style:normal;color:var(--muted);font-size:11.5px;margin-right:2px}#v6how .v6how-q button{margin:0;padding:1px 8px;border:1px solid var(--hair);border-radius:999px;color:var(--ink);font-weight:600;font-size:11.5px}#v6how .v6how-q button:hover{border-color:var(--acc)}',   // room-faq-v1
+      '#v6how .v6how-q{gap:4px;flex-wrap:wrap}#v6how .v6how-q em{font-style:normal;color:var(--text,inherit);opacity:.78;font-size:11.5px;margin-right:2px}#v6how .v6how-q button{margin:0;padding:1px 8px;border:1px solid var(--hair);border-radius:999px;color:var(--ink);font-weight:600;font-size:11.5px}#v6how .v6how-q button:hover{border-color:var(--acc)}',   // room-faq-v1
       '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
       '#v6more{position:relative;display:inline-flex}',
       '#v6moreb{min-width:36px;font-size:18px;font-weight:900;line-height:1}',
