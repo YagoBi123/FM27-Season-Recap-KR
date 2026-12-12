@@ -21950,7 +21950,7 @@
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : 'ov-rsz'); };
     // ov-edge-v1 (jacob 12-12 22:41 KST "가로세로 둘다" · "오버레이 다"): dragging the right edge sets the panel's width, the bottom edge its
     // height (longer content scrolls inside; the chat keeps its newest line in view). Kept per window in yagobi.ovbox; 설정 resets it.
-    var ovBoxApply = function () { var b = (loadJson('yagobi.ovbox', {}) || {})[ovzKind] || {}, h = document.documentElement, w = +b.w >= 120 && +b.w <= 3000 ? Math.round(+b.w) : 0, hh = +b.h >= 50 && +b.h <= 2000 ? Math.round(+b.h) : 0;
+    var ovBoxApply = function () { var b = ovzKind === 'goal' ? {} : (loadJson('yagobi.ovbox', {}) || {})[ovzKind] || {}, h = document.documentElement, w = +b.w >= 120 && +b.w <= 3000 ? Math.max(ovzKind === 'pp' ? 300 : 0, Math.round(+b.w)) : 0, hh = +b.h >= 50 && +b.h <= 2000 ? Math.round(+b.h) : 0;
       h.classList.toggle('ov-bw', !!w); h.classList.toggle('ov-bh', !!hh); if (w) h.style.setProperty('--ovbw', w + 'px'); else h.style.removeProperty('--ovbw'); if (hh) h.style.setProperty('--ovbh', hh + 'px'); else h.style.removeProperty('--ovbh'); };
     window.__ovBox = function (w, h, fin) { w = +w || 0; h = +h || 0; var k = loadJson('yagobi.ovbox', {}) || {}, b = k[ovzKind] || {}; if (w) b.w = w; if (h) b.h = h; k[ovzKind] = b; if (fin) { saveJson('yagobi.ovbox', k); document.documentElement.classList.remove('ov-rsz-r', 'ov-rsz-b'); } else { try { localStorage.setItem('yagobi.ovbox', JSON.stringify(k)); } catch (e) { } } ovBoxApply(); try { overlayTick(state.data); } catch (e) { } };
     ovBoxApply();

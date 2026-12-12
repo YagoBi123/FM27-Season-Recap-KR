@@ -200,7 +200,7 @@ namespace Yagobi
             {
                 var a = ClampArea(); float sc = Sc;
                 int w = Width, h = Height;
-                if (_rszMode == 2) w = Math.Max((int)(160 * sc), Math.Min(a.Right - Left, _rszS0.Width + cur.X - _rszFrom.X));
+                if (_rszMode == 2) w = Math.Max((int)((_ppWin ? 300 : 160) * sc), Math.Min(a.Right - Left, _rszS0.Width + cur.X - _rszFrom.X));
                 if (_rszMode == 3) h = Math.Max((int)(60 * sc), Math.Min(a.Bottom - Top, _rszS0.Height + cur.Y - _rszFrom.Y));
                 if (w != Width || h != Height) { _size = new Size(w, h); Bounds = new Rectangle(Left, Top, w, h); Round(); }
                 int cw = _rszMode == 2 ? (int)Math.Round(w / sc) : 0, ch = _rszMode == 3 ? (int)Math.Round(h / sc) : 0;
@@ -230,7 +230,7 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = Opacity > 0.05 && !_drag && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
+            int hm = Opacity > 0.05 && !_drag && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
