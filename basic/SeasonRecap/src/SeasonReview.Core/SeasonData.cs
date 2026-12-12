@@ -34,6 +34,8 @@ namespace SeasonReview
         public int? AggregateFor, AggregateAgainst;
         /// <summary>The crowd, when the game gives it (v5.0).</summary>
         public int? Attendance;
+        /// <summary>fj-mom-recap-v1: the game's player of the match (any side), or null.</summary>
+        public string Potm;
     }
 
     internal sealed class CupRun
@@ -787,6 +789,7 @@ namespace SeasonReview
                     AggregateFor = Int(f.Get(isHome ? "AggregateHomeScore" : "AggregateAwayScore")),
                     AggregateAgainst = Int(f.Get(isHome ? "AggregateAwayScore" : "AggregateHomeScore")),
                     Attendance = Positive(Int(f.Get("Attendance"))),
+                    Potm = Text(f.Get("PlayerOfTheMatch.Name")),   // fj-mom-recap-v1
                 });
             }
 

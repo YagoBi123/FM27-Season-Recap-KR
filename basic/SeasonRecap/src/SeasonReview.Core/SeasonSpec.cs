@@ -633,7 +633,8 @@ namespace SeasonReview
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
-                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch",
+                "PlayerOfTheMatch.Name");   // fj-mom-recap-v1: MOM 컬렉션 in the recap (same field the match report already reads)
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.

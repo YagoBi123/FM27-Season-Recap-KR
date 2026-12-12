@@ -12431,3 +12431,16 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .cmp-add { position: absolute; right: 0; top: 0; border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; opacity: .8; }
 .cmp-add:hover, .cmp-add:focus-visible { opacity: 1; }
 .cmp-add2 { margin-top: 4px; font-size: 12px; }
+/* fj-pick-v1: ★ 오늘 주목할 선수 찍기 + 걸린 이정표 · 상대 경계 (preview, '야고비가 다' only) */
+.fjp{margin:10px 0 4px;padding:9px 10px 8px;border:1px solid rgba(var(--acc-rgb),.35);border-radius:10px;background:rgba(var(--acc-rgb),.08)}
+.fjp-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:7px}.fjp-h b{font-size:14px;font-weight:900}.fjp-h small{font-size:12px;color:var(--muted)}
+.fjp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fjp-b{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;border:1px solid rgba(127,127,127,.28);border-radius:9px;background:rgba(127,127,127,.07);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.fjp-b:hover{border-color:var(--acc)}.fjp-b.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:rgba(var(--acc-rgb),.14)}
+.fjp-f{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:var(--line)}.fjp-f img{width:100%;height:100%;object-fit:cover}
+.fjp-t{min-width:0;flex:1;display:flex;flex-direction:column}.fjp-t b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjp-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fjp-b em{font-style:normal;font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}.fjp-b.on em{color:var(--acc)}
+.fjp-x{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:12.5px}.fjp-x>span{display:inline;white-space:nowrap}.fjp-x .fjp-dz{color:var(--bad,#d4544c)}
+.preview.compact .fjp-b{padding:4px 7px;gap:6px}.preview.compact .fjp-f{width:26px;height:26px}
+/* gw-bare-v1 (jacob 12-12 16:56 KST '이제 goal화면은 그냥 goal만'): 방송 패널 on → beat 1 is the GOAL! show alone (names · tickers go to the 득점 카드) */
+.gw.gw-bare .gf-tick,.gw.gw-bare .gd-nm,.gw.gw-bare .gd-nr,.gw.gw-bare .gd-nt,.gw.gw-bare .gg-name,.gw.gw-bare .gs-bar,.gw.gw-bare .gw-ctx,.gw.gw-bare .gw-who{display:none!important}
