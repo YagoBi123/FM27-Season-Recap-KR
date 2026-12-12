@@ -20732,7 +20732,7 @@
   var isNoteW = isOverlay && /[?&]note=1/.test(location.search);   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
   function ppDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'bl') || (c.cap && !capPinHost() && capSpot() === 'bl') ? 'br' : 'bl'; } catch (e) { return 'bl'; } }   // pp-on-v1 FIX-P1: bottom left yields to a chat/caption set there (same rule as pnDef)
-  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v1 (jacob 12-12 22:03 KST 'FM 위 선수 판 13에'): ON by default, a user's off is kept
+  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp === true; }   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
   var isCap = isOverlay && /[?&]cap=1/.test(location.search) && !isGoalW;
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
   // and advice to act on now (subs, a red-card risk, injuries).
