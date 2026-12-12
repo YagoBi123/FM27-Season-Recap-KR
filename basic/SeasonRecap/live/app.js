@@ -16508,6 +16508,9 @@
   function cabPlate(d) { try { var X = window.YG && YG.shop && YG.shop.__x, np = X && X.eq('nplate'); if (!/(?:^|\s)ysk-nplate-/.test(document.body.className) && !(np && np !== 'base')) return '';   /* nplate-v2 (shop audit): the first plate worn showed only after the room re-rendered */ t = X && X.eq('title'), it = t && t !== 'base' ? X.item('title', t) : null;
     var n = (d.careerSeasons || []).filter(function (x) { return x && x.club === d.club; }).length + 1;
     return '<div class="ynp-plate"><b>' + esc(d.club || '') + ' 감독</b><small>' + (it ? esc((it[3] || '') + ' ' + it[1]) + ' · ' : '') + n + '번째 시즌</small></div>'; } catch (e) { return ''; } }
+  // cab-pic-v1 (jacob 12-12 '이것도 트로피모습 바뀜?'): the cabinet shows the same trophy picture as the season recap (/img/trophy: the user's
+  // trophy pack first, else the built-in trophy of that kind); the drawn SVG cup stays only as the fallback when no picture comes back
+  function cabPic(name) { return '<img class="tro-pic" src="/img/trophy/' + encodeURIComponent(name) + '" alt="" onerror="this.parentNode.classList.add(\'nopic\');this.remove()">'; }
   function trophyCabinet(d, shelves, medals, chances) {
     var all = trophyKeyList(shelves), seenRaw = trophySeen(d), seen = seenRaw || [], cols = 8;
     // v5.16.9: only the shelves the trophies need; the next empty places hold this season's challenges as silhouettes.
@@ -16526,10 +16529,10 @@
     for (var r = 0; r < shelvesNeeded; r++) {
       var cells = slots.slice(r * cols, r * cols + cols).map(function (t, c) {
         var idx = r * cols + c;
-        if (!t) { var c0 = ch[idx - all.length]; if (c0) return '<div class="cab-slot vacant chal" title="' + esc(c0.name + ' · ' + c0.text) + '"><span class="cab-tro sil svgt">' + trophySvg(compTier(c0.name)) + '</span><span class="cab-plate chal"><b>' + esc(c0.name) + '</b><em>' + (c0.p != null ? '도전 중 · ' + pctText(c0.p) : '도전 중') + '</em></span></div>'; return '<div class="cab-slot vacant"><span class="cab-ghost">🏆</span></div>'; }
+        if (!t) { var c0 = ch[idx - all.length]; if (c0) return '<div class="cab-slot vacant chal" title="' + esc(c0.name + ' · ' + c0.text) + '"><span class="cab-tro sil svgt cpic">' + cabPic(c0.name) + trophySvg(compTier(c0.name)) + '</span><span class="cab-plate chal"><b>' + esc(c0.name) + '</b><em>' + (c0.p != null ? '도전 중 · ' + pctText(c0.p) : '도전 중') + '</em></span></div>'; return '<div class="cab-slot vacant"><span class="cab-tro vpic">' + cabPic('Cup') + '<span class="cab-ghost">🏆</span></span></div>'; }
         var isNew = seenRaw != null && seen.indexOf(t.key) < 0;
         return '<div class="cab-slot t-' + t.tier + (isNew ? ' new' : '') + (state.trPick === t.key ? ' picked' : '') + '" data-trpick="' + esc(t.key) + '" style="--i:' + idx + '">'
-          + '<span class="cab-glow"></span><span class="cab-tro svgt">' + trophySvg(t.tier) + '<img class="tro-badge" src="/img/comp/' + encodeURIComponent(t.name) + '" alt="" onerror="this.remove()"></span>'
+          + '<span class="cab-glow"></span><span class="cab-tro svgt cpic">' + cabPic(t.name) + trophySvg(t.tier) + '<img class="tro-badge" src="/img/comp/' + encodeURIComponent(t.name) + '" alt="" onerror="this.remove()"></span>'
           + (function () { var S0 = story(t); return '<span class="cab-plate"><b>' + esc(t.name) + '</b><em>' + esc(t.season || '') + (S0.kp ? ' · ' + esc(lastName(S0.kp)) : '') + '</em></span>' + S0.html; })() + (isNew ? '<span class="cab-new">NEW</span>' : '') + '</div>';
       }).join('');
       rows += '<div class="cab-row"><div class="cab-lights">' + '<i></i><i></i><i></i>' + '</div><div class="cab-slots">' + cells + '</div><div class="cab-board"></div></div>';
