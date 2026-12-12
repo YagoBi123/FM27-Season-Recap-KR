@@ -1244,15 +1244,15 @@ html[data-uiskin="claude-pitch"] .td-flow.tf2{gap:5.5px}
 html[data-uiskin="claude-pitch"] .tf2 .tf-bars > i{border-radius:0.5px 0.5px 0 0}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a .cap-row{gap:9.2px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a .cap-ph{padding:3.7px !important}
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.6px 9.2px 3.7px !important}
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b,
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:4.6px 9.2px 3.7px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:2px 0 0 0 !important;padding-right:4.6px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 2px 0 0 !important;padding-left:1.8px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:2px 2px 0 0 !important}
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:8.3px 14.7px 9.2px !important;border-radius:0 3px 3px 3px !important}
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:4.6px 2.8px 3.7px 9.2px !important}
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:4.6px 9.2px 3.7px 0 !important}
-html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:9.2px !important}
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) p{padding:8.3px 14.7px 9.2px !important;border-radius:0 3px 3px 3px !important}
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b{padding:4.6px 2.8px 3.7px 9.2px !important}
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:4.6px 9.2px 3.7px 0 !important}
+html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child{padding-right:9.2px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-line .cap-row{gap:11px !important;padding:8.3px 14.7px 8.3px 11px;border-radius:2.5px}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-line .cap-ph{padding:1.8px !important}
 html[data-uiskin="claude-pitch"].overlay #ovRoot.cap.st-line .cap-bd{gap:7.4px}
@@ -1879,9 +1879,9 @@ html[data-uiskin="claude-pitch"] body.v6 #view-now .hh-fm i{border-radius:1.2px}
 html[data-uiskin="claude-pitch"] body.v6 #view-now .hh-r{gap:9.2px;padding:8.3px 11px;border-radius:2.5px}
 html[data-uiskin="claude-pitch"] body.v6 #view-now .hh-a{padding:9.2px 12.9px;border-radius:2.5px}
 @media (max-width: 1400px){html[data-uiskin="claude-pitch"] body.v6 #view-now .hh-n{gap:7.4px}}
-@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:3px;padding:7.4px 11px}}
-@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:33.1px}}
-@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:36.8px}}
+@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:3px;padding:7.4px 11px}}
+@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:33.1px}}
+@media (min-width: 1800px){html[data-uiskin="claude-pitch"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:36.8px}}
 html[data-uiskin="claude-pitch"] #v6alerts .nf-cnt{gap:5.5px;padding:2.8px 3.7px 2.8px 2.8px;border-radius:4px}
 html[data-uiskin="claude-pitch"] #v6alerts .nf-cnt span{padding:1.8px 8.3px;border-radius:3px}
 html[data-uiskin="claude-pitch"] #v6alerts .nf-cnt em{padding-right:5.5px}
