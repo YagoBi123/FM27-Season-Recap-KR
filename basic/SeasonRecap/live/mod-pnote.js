@@ -280,12 +280,20 @@
       return { tag: '상대 경계', t: E(c.oppName) + ' 공격의 핵심', g: fji('g04'), l1: '<em>' + E(ln(r.name)) + '</em> 리그 ' + E(r.value) + '골 · 득점 ' + (at + 1) + '위', l2: om ? (td ? '오늘 ' + td : '오늘 선발로 뛰는 중') : '오늘은 벤치 또는 결장' };
     } },
     { id: 'fjclub', cat: 'goal', fj: 1, make: function (c) {
-      var car = preCar(c); if (!car) return null; var best = null;
-      Object.keys(car).forEach(function (k) { var v = car[k], nm = c.onPitch[k]; if (!nm || !v || !(v[1] >= 5) || best) return; var g = v[1], rk = v[2], up = rk > 1 ? Object.keys(car).filter(function (x) { return car[x][2] === rk - 1; })[0] : null, ug = up ? car[up][1] : null, ns = (Math.floor(g / 25) + 1) * 25;
+      var car = preCar(c); if (!car) return null; var best = null, ls = S.lastSc && Date.now() - S.lastSc.at < 150000 ? S.lastSc.n : '';   // fj-dedup-v1: the goal card just showed the scorer's 구단 통산 (방송 패널 rule: one story, once)
+      Object.keys(car).forEach(function (k) { var v = car[k], nm = c.onPitch[k]; if (!nm || !v || !(v[1] >= 5) || best || (ls && H.cleanName(nm) === H.cleanName(ls))) return; var g = v[1], rk = v[2], up = rk > 1 ? Object.keys(car).filter(function (x) { return car[x][2] === rk - 1; })[0] : null, ug = up ? car[up][1] : null, ns = (Math.floor(g / 25) + 1) * 25;
         if (up && ug - g <= 2 && ug - g >= 0) best = { n: nm, g: g, rk: rk, l2: (ug === g ? '<em>' + E(ln(up)) + '</em>와 공동 ' + (rk - 1) + '위 · 한 골이면 단독' : (rk - 1) + '위 ' + E(ln(up)) + ' (' + ug + '골)까지 ' + (ug - g) + '골'), w: rk <= 3 ? '구단 레전드 도전' : '구단 기록 도전' };
         else if (g >= 20 && ns - g <= 2) best = { n: nm, g: g, rk: rk, l2: '구단 통산 ' + ns + '골까지 ' + (ns - g) + '골', w: '구단 이정표' }; });
       if (!best) return null;
       return { tag: '구단 기록', t: best.w, g: face(c, best.n) + fji('g11'), l1: '<em>' + E(ln(best.n)) + '</em> 구단 통산 ' + best.g + '골' + (best.rk ? ' · 역대 ' + best.rk + '위' : ''), l2: best.l2 };
+    } },
+    /* fj-apps-v1 (PC capture m11 'MILESTONE 커리어 200번째 경기'): a player on the pitch playing his 50th / 100th / 150th … game for the club
+       (야고비's 구단 기록: apps before today + 1), early in the match */
+    { id: 'fjapps', cat: 'season', fj: 1, at: [2, 12], make: function (c) {
+      var car = preCar(c); if (!car) return null; var hit = null;
+      Object.keys(car).forEach(function (k) { var v = car[k], nm = c.onPitch[k]; if (hit || !nm || !v) return; var n = (v[0] | 0) + 1; if (n >= 50 && n % 50 === 0) hit = { n: nm, a: n, g: v[1] | 0, rk: v[2] }; });
+      if (!hit) return null;
+      return { tag: '이정표', t: '구단 ' + hit.a + '번째 경기', g: face(c, hit.n) + fji('a07'), l1: '<em>' + E(ln(hit.n)) + '</em> 오늘 구단 ' + hit.a + '경기째', l2: (hit.g > 0 ? '구단 통산 ' + hit.g + '골' + (hit.rk ? ' · 역대 ' + hit.rk + '위' : '') + ' · ' : '') + '야고비 기록 기준' };
     } },
     { id: 'fjback', cat: 'season', fj: 1, make: function (c) {
       var G = games(c); if (G.length < 5) return null; var pick = null;
@@ -603,7 +611,7 @@
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
       if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1];
-        if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); } else S.q.push({ k: 'goal_them', at: now - 20000 }); S.gl = gl; }
+        if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else S.q.push({ k: 'goal_them', at: now - 20000 }); S.gl = gl; }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
     S.q = S.q.filter(function (e) { return now - e.at < 240000; });
   }
