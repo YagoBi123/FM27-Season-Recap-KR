@@ -1008,8 +1008,8 @@ namespace SeasonReview
         internal sealed class CohortRow { public string season, best; public int count, inFirstTeam, debuts, bestOvr, growth; public bool guess; public List<Track> members = new(); }
         internal sealed class PromiseRow { public string title, text, status, target, end; public int? daysLeft, pct; public bool ongoing; }
         internal sealed class IssueRow { public string text, player, severity; public int? level, agree, disagree; }
-        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames; public string bestOpp, bestDate; }
-        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played; public bool current; }
+        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames, capacity, full, tickets; public string bestOpp, bestDate, stadium, since; }
+        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played, crowd; public double? bal, wages; public bool current; }
         internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
         internal sealed class Stock { public string name, buy, now, grade; public double change; }
         internal sealed class Persona { public string kicker, code, name, text; public List<Axis> axes = new(); }
@@ -1980,7 +1980,7 @@ namespace SeasonReview
             Try(() =>
             {
                 var home = d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance != null).ToList();
-                if (home.Count == 0 && d.AverageAttendance == null) return;
+                if (home.Count == 0 && d.AverageAttendance == null && d.StadiumName == null) return;
                 var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
                 snap.crowd = new Crowd
                 {
@@ -1988,6 +1988,10 @@ namespace SeasonReview
                     expected = d.ExpectedAttendance, homeGames = home.Count,
                     best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
                     last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,
+                    // home-ground-v1
+                    stadium = d.StadiumName, capacity = d.StadiumCapacity, tickets = d.SeasonTicketHolders,
+                    since = d.StadiumYear != null && System.Text.RegularExpressions.Regex.IsMatch(d.StadiumYear.Trim(), "^(1[89]|20)\\d\\d$") ? d.StadiumYear.Trim() : null,
+                    full = d.StadiumCapacity is int cap && home.Count >= 3 ? home.Count(m => m.Attendance.Value >= cap * 0.95) : (int?)null,
                 };
             });
             Try(() =>
@@ -1996,6 +2000,7 @@ namespace SeasonReview
                 {
                     season = j.Season, club = j.Club, division = j.Division, pos = j.Position, teams = j.Teams, points = j.Points,
                     won = j.Won, drawn = j.Drawn, lost = j.Lost, gf = j.GoalsFor, ga = j.GoalsAgainst, played = j.Played,
+                    crowd = j.Crowd, bal = j.BalanceEnd, wages = j.WeeklyWages,   // club-ledger-v1
                 }).ToList();
                 if (d.Total != null && d.Season != null && lines.All(l => l.season != d.Season || l.club != d.Club))
                     lines.Add(new SeasonLine
@@ -2003,6 +2008,7 @@ namespace SeasonReview
                         season = d.Season, club = d.Club, division = d.Division, pos = d.LeaguePosition, teams = d.LeagueSize,
                         points = d.PointsFromTable ?? d.Total.Points, won = d.Total.Won, drawn = d.Total.Drawn, lost = d.Total.Lost,
                         gf = d.Total.GoalsFor, ga = d.Total.GoalsAgainst, played = d.Total.Played, current = true,
+                        crowd = ReportBuilder.SeasonCrowd(d), bal = d.BalanceEnd, wages = d.WeeklyWages,
                     });
                 if (lines.Count >= 2) snap.seasonLines = lines.TakeLast(15).ToList();
             });
