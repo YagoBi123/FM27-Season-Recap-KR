@@ -54,7 +54,7 @@
       + (wait.length ? (has.length ? ' · ' : '') + '<b>' + esc(wait.map(function (m) { return m.n; }).join(' · ')) + '</b> 자리 확인 대기 <small>화면 캡처로 확인되면 지도에 들어가요</small>' : '') + '</p>';
   }
   // our windows: approximate sizes and the spots each can take
-  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.32, 0.3], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920
+  var SZ = { chat: [0.165, 0.42], cap: [0.22, 0.1], goal: [0.47, 0.38], gs: [0.33, 0.056] };   // gstrip-v1: the goal strip, ~630×60 at 1920 · goal = the 900×406 득점 카드 (fj-low-v1)
   var SPOTS = {
     chat: [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.0100:0.3000', '왼쪽 가운데'], ['free:0.8250:0.3000', '오른쪽 가운데']],
     cap: [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bc', '아래 가운데'], ['bl', '왼쪽 아래'], ['br', '오른쪽 아래']],
