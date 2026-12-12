@@ -1646,7 +1646,7 @@ namespace Yagobi
                 if (_overlay != null) _overlay.BeginMove();
                 if (_caption != null && !noCap) _caption.BeginMove();
                 if (_goal != null) _goal.BeginMove();
-                if (_note != null) _note.BeginMove();
+                if (_note != null && !_note.Muted) _note.BeginMove();   // stall-ab-v1: a kept (hidden) note window is not part of a move
                 YLog.Write("위치 조정: 팝업 전부 옮기기 시작" + (noCap ? " (자막은 채팅창 고정)" : ""));
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }

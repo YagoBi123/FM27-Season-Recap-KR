@@ -119,7 +119,7 @@ namespace Yagobi
     ///   bg         the three "keep running in the background" engine flags are left out
     ///   nomem      the hidden-window memory saver is off
     ///   keepnote   the player note window is hidden and kept, not closed and made again
-    ///   sizegate   an FM-top window changes size at most once per 250 ms</summary>
+    ///   sizegate   an overlay window changes size at most once per 250 ms</summary>
     internal static class StallLab
     {
         private static HashSet<string> _on;
