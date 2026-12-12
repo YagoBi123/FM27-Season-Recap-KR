@@ -204,7 +204,7 @@
     if (msg !== OV.sent) { OV.sent = msg; send(msg); }
     // the parts that take the mouse (everything else lets clicks through to FM): title strip, buttons, header rows, the 항목 list, the opponent bar
     var R = [], add = function (el) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) R.push([Math.round(r.left), Math.round(r.top), Math.ceil(r.width), Math.ceil(r.height)].join(':')); };
-    add(root.querySelector('.pp-hd')); [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
+    add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
     var hm = 'ov:hot:' + R.slice(0, 8).join(';'); if (hm !== OV.hot) { OV.hot = hm; send(hm); }
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
