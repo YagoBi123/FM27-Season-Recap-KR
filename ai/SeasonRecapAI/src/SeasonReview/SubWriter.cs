@@ -271,6 +271,7 @@ namespace SeasonReview
 
         private static void Send(EventSubsystem events, SI.Interop.InteropReference target, FM.GamePlugin.InteropEventIDs id, TypedValue data)
         {
+            TacWatch.OwnUntil = Environment.TickCount + 4000;   // tac-hide-v1: our own tactics events do not hide the windows
             var evt = FM.GamePlugin.EventToPlugin.GetPooled();
             evt.ID = id;
             evt.Target = target;

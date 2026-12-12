@@ -143,7 +143,7 @@
     var day = String(g.date || '').slice(5, 10).replace('-', '.'), home = H ? me : g.opp, away = H ? g.opp : me;
     var team = function (mine) { var r = mine ? myRow : opRow; return '<div>' + (mine ? crest : opLogo) + '<b>' + esc(mine ? me : g.opp) + '</b><small>' + (r ? r.pos + '위 · ' + r.points + '점' : '') + '</small></div>'; };
     var scene = '';
-    if (i === 0) { img = art('tunnel'); scene = '<div class="d8o-cp"><small>' + esc((g.comp || 'MATCHDAY') + ' · ' + day) + '</small><h2>킥오프를 앞두고<em>' + (H ? '홈 경기' : '원정 경기') + '</em>' + esc(home) + ' vs ' + esc(away) + '</h2></div>'; }
+    if (i === 0) { img = art('tunnel'); scene = '<div class="d8o-cp"><small>' + esc((g.comp || 'MATCH DAY') + ' · ' + day) + '</small><h2>킥오프를 앞두고<em>' + (H ? '홈 경기' : '원정 경기') + '</em>' + esc(home) + ' vs ' + esc(away) + '</h2></div>'; }
     else if (i === 1) { img = art('tunnel'); scene = '<div class="d8o-vs">' + (H ? team(true) : team(false)) + '<i>VS</i>' + (H ? team(false) : team(true)) + '</div>'; }
     else { img = art('tunnel'); scene = '<div class="d8o-cp"><small>FM 지금 선발 · ' + esc(d.formation || '') + '</small><h2>' + esc(me) + '<em>킥오프 전에 바뀔 수 있어요</em></h2></div><div class="d8o-xi">' + xi.map(function (s) { return '<span class="d8o-m" style="left:' + s.x + '%;top:' + s.y + '%"><b>' + esc(s.no || '·') + '</b><small>' + esc(s.n) + '</small></span>'; }).join('') + '</div>'; }
     var steps = [['0', '터널'], ['1', '대진']].concat(xi ? [['2', '선발']] : []);
@@ -196,13 +196,13 @@
     return { on: on, bench: bench };
   }
   function grp(pos) { pos = String(pos || '').toUpperCase(); return /GK/.test(pos) ? 'G' : /^(D|RB|LB|CB|WB)/.test(pos) ? 'D' : /^(DM|CDM|M|CM|LM|RM)/.test(pos) ? 'M' : 'A'; }
-  function cc(v) { return v == null ? '' : v < 70 ? 'lo' : v < 80 ? 'mid' : ''; }
+  function cc(v) { return v == null ? '' : v <= 72 ? 'lo' : v < 80 ? 'mid' : ''; }
   function pc(v) { return v == null ? '–' : Math.round(v) + '%'; }
   function subsSlot(d, m, mineHome) {
     if (!m || !m.live || m.done) return '';
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
-    var tired = C.on.filter(function (p) { return p.cond != null && p.cond < 70; }).length, booked = C.on.filter(function (p) { return p.y; }).length;
-    var head = '<summary>🔁 교체 타이밍 보드 <small>컨디션 70% 아래 ' + tired + '명 · 경고 ' + booked + '명 · 눌러서 ' + (SB.open ? '접기' : '비교') + '</small></summary>';
+    var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72;   /* tired-one-v1 (Fable 12-12): one 'tired' line everywhere in-match = 72% (65% = 교체 권장) */ }).length, booked = C.on.filter(function (p) { return p.y; }).length;
+    var head = '<summary>🔁 교체 타이밍 보드 <small>지친 선수(72% 이하) ' + tired + '명 · 경고 ' + booked + '명 · 눌러서 ' + (SB.open ? '접기' : '비교') + '</small></summary>';
     if (!SB.open) return '<details class="d8b" data-d8sb="1">' + head + '</details>';
     css();
     var fx = (m.home || '') + '|' + (m.away || '') + '|' + (m.date || ''), st = store(d);

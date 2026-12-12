@@ -113,10 +113,10 @@ namespace SeasonReview.Tests
                 season.CompetitionIds["FA Cup"] = 1301426;
                 season.CompetitionIds["Carabao Cup"] = 1301427;
                 season.CompetitionIds["Other cup"] = 472;
-                var bundled = ReportArtwork.Load(season, folder, message => throw new Exception(message));
-                var image1 = bundled.Trophy("FA Cup");
-                var image2 = bundled.Trophy("Carabao Cup");
-                File.WriteAllBytes(Path.Combine(logos, "11.jpg"), bundled.Trophy("Premier League").Bytes);
+                var image1 = ReportArtwork.DrawnTrophy("FA Cup", null);
+                var image2 = ReportArtwork.DrawnTrophy("Carabao Cup", null);
+                Assert.NotEqual(image1.Bytes, image2.Bytes);
+                File.WriteAllBytes(Path.Combine(logos, "11.jpg"), ReportArtwork.DrawnTrophy("Premier League", null).Bytes);
                 File.WriteAllBytes(Path.Combine(logos, "large.jpg"), image2.Bytes);
                 File.WriteAllBytes(Path.Combine(logos, "small.jpg"), image1.Bytes);
                 File.WriteAllText(Path.Combine(logos, "config.xml"), """

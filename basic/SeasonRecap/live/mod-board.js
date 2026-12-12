@@ -53,7 +53,8 @@
   function fit(slot, man) { if (!man) return 0; var n = man.nat && man.nat.length ? man.nat : [man.pos]; return Math.max.apply(null, n.map(function (x) { return fit1(slot, x); })); }
 
   // ── the model: slots (geometry from FM's lineup) and the men in them, plus the bench ──
-  var MORALE = { Superb: ['😁', '최고'], 'Very Good': ['😊', '아주 좋음'], Good: ['🙂', '좋음'], Okay: ['😐', '보통'], Poor: ['🙁', '나쁨'], 'Very Poor': ['😟', '아주 나쁨'], Abysmal: ['😫', '최악'] };
+  var MORALE = { Superb: ['😁', '최고', 'mo5'], 'Very Good': ['😊', '아주 좋음', 'mo4'], Good: ['🙂', '좋음', 'mo4'], Okay: ['😐', '보통', 'mo3'], Poor: ['🙁', '나쁨', 'mo2'], 'Very Poor': ['😟', '아주 나쁨', 'mo1'], Abysmal: ['😫', '최악', 'mo1'] };
+  function moIc(mo) { return Y.yic ? Y.yic(mo[2], mo[0], '사기 ' + mo[1]) : mo[0]; }   // yic-v1: 사기 화살표 그림
   function man(p, q) {
     q = q || {};
     var r = p.rating != null && !isNaN(p.rating) ? +p.rating : null;
@@ -287,7 +288,7 @@
           + '<td>' + (mn.sharp != null ? '<small>' + mn.sharp + '%</small>' : '<small class="dim">—</small>') + '</td>'
           + (M.live ? '<td>' + (mn.rating != null ? '<i class="bd-r ' + rc(mn.rating) + '">' + mn.rating.toFixed(1) + '</i>' : '<small class="dim">—</small>') + '</td>' : '')
           + '<td>' + (mn.season != null ? '<b class="bd-sr ' + rc(mn.season) + '">' + mn.season.toFixed(2) + '</b>' : '<small class="dim">—</small>') + '</td>'
-          + '<td title="' + esc(mo ? mo[1] : mn.morale) + '">' + (mo ? mo[0] : '·') + '</td>'
+          + '<td title="' + esc(mo ? mo[1] : mn.morale) + '">' + (mo ? moIc(mo) : '·') + '</td>'
           + (M.live ? '<td>' + (gaIcons(mn) || '<small class="dim">—</small>') + '</td>' : '') + '<td><small>' + mn.sgoals + ' · ' + mn.sassists + '</small></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -359,7 +360,7 @@
     var bars = bins.map(function (v, j) { var h = Math.round(Math.abs(v) / pk * 100); return '<div class="bd-fb' + (j > now ? ' fut' : '') + '" title="' + (j * 5) + '~' + (j * 5 + 5) + '′"><div class="u">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="d">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
     var good = 0, badn = 0; bins.slice(0, now + 1).forEach(function (v) { if (v > 0.2) good++; else if (v < -0.2) badn++; });
     var last3 = bins.slice(Math.max(0, now - 2), now + 1).reduce(function (x, y) { return x + y; }, 0), trend = last3 > 0.3 ? ['g', '최근 15분 우리 흐름 ▲'] : last3 < -0.3 ? ['d', '최근 15분 상대 흐름 ▼'] : ['', '최근 15분 팽팽'];
-    var ev = (L.ev || []).slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).slice(0, 7).map(function (e) { var ours = e.home === mh; return '<div class="bd-ev ' + (ours ? 'us' : 'th') + '"><b>' + (e.t != null ? e.t + '′' : '') + '</b><i>' + (e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</i><span>' + esc(last(e.who || '')) + '</span></div>'; }).join('');
+    var ev = (L.ev || []).slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).slice(0, 7).map(function (e) { var ours = e.home === mh; return '<div class="bd-ev ' + (ours ? 'us' : 'th') + '"><b>' + (e.t != null ? e.t + '′' : '') + '</b><i>' + (Y.evIc ? Y.evIc(e) : e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨') + '</i><span>' + esc(last(e.who || '')) + '</span></div>'; }).join('');
     return vsHead(M, (M.min || 0) + '′') + '<div class="bd-u-flow"><div class="bd-fl"><h5>📈 흐름 <small>5분 단위 · 파랑 우리 · 빨강 상대</small></h5><div class="bd-fbs">' + bars + '</div><div class="bd-fx"><span>0′</span><span>HT</span><span>90′</span></div>'
       + '<div class="bd-trend"><span class="' + trend[0] + '">' + trend[1] + '</span><span>우리가 민 구간 <b>' + good + '</b></span><span>밀린 구간 <b>' + badn + '</b></span></div></div>'
       + '<div class="bd-fs2"><h5>📊 경기 기록</h5>' + (statRows(M, [['TotalPossession', '점유율', '%'], ['ExpectedGoals', 'xG', 2], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ChancesCreated', '만든 기회'], ['PassCompletionPercentage', '패스 성공', '%'], ['Corners', '코너킥'], ['FoulsMade', '파울', 0, 1]]) || '<p class="bd-empty">팀 기록을 기다리는 중이에요</p>') + '</div>'
@@ -390,7 +391,7 @@
     var p = x.mn, mo = MORALE[p.morale] || null, best = A.slots.map(function (s) { return s.pos; }).filter(function (q, j, a) { return a.indexOf(q) === j; }).map(function (q) { return [q, fit(q, p)]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3);
     var st = function (v, t, c) { return '<div><b' + (c ? ' style="color:' + c + '"' : '') + '>' + (v == null ? '—' : v) + '</b><small>' + t + '</small></div>'; };
     return '<div class="bd-pd"><div class="bd-pdh">' + face(p) + '<div><b>' + esc(p.name) + '</b><small>' + esc(x.slot) + ' · ' + esc((p.nat || []).join(', ')) + '</small>' + stars(p.card) + '</div>' + '' + '</div>'
-      + '<div class="bd-pds">' + st(p.cond != null ? p.cond + '%' : null, '컨디션', cc(p.cond)) + st(p.sharp != null ? p.sharp + '%' : null, '경기 감각') + st(M.live && p.rating != null ? p.rating.toFixed(1) : null, '지금 평점') + st(p.season != null ? p.season.toFixed(2) : null, '시즌 평점') + st(p.sgoals + '·' + p.sassists, '시즌 골·도움') + st(mo ? mo[0] + ' ' + mo[1] : (p.morale || null), '사기') + '</div>'
+      + '<div class="bd-pds">' + st(p.cond != null ? p.cond + '%' : null, '컨디션', cc(p.cond)) + st(p.sharp != null ? p.sharp + '%' : null, '경기 감각') + st(M.live && p.rating != null ? p.rating.toFixed(1) : null, '지금 평점') + st(p.season != null ? p.season.toFixed(2) : null, '시즌 평점') + st(p.sgoals + '·' + p.sassists, '시즌 골·도움') + st(mo ? moIc(mo) + ' ' + mo[1] : (p.morale || null), '사기') + '</div>'
       + '<h5>📍 어울리는 자리</h5><div class="bd-pfit">' + best.map(function (b) { return '<span class="' + (b[1] >= 2.6 ? 'g' : b[1] >= 2 ? 'o' : 'r') + '">' + b[0] + '</span>'; }).join('') + '</div>'
       + '<p class="bd-note">경기장·표·후보에서 선수를 누르면 여기에 떠요</p></div>';
   }

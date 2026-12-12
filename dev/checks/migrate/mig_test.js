@@ -155,7 +155,7 @@ function cmpUniv(ph, base, now) {
   const exp = {}; for (const sv of SAVES) { const w = v5[sv.k].wallet; if (!w || !w.own) continue; exp[sv.k] = null; }
   const runPhase = async (ph, dir, label, v6on) => {
     log(ph + ') ' + label); await serve(dir); await open();
-    if (v6on === false) { await waitSave(SAVES[0]); const b = await pg.waitForSelector('#v6tg', { timeout: 15000 }).catch(() => null); check(ph + ' 예전 메뉴', "위쪽 '예전 메뉴로' 버튼", !!b, b ? await b.textContent() : '없음'); if (b) await pg.evaluate(() => document.querySelector('#v6tg').click()); await sleep(800); await pg.reload(); }
+    if (v6on === false) { await waitSave(SAVES[0]); const b = await pg.waitForSelector('#v6tg', { state: 'attached', timeout: 15000 })   /* fm-chip-v1 ②: in 6 the button lives in the ⋯ menu (hidden until opened) */.catch(() => null); check(ph + ' 예전 메뉴', "위쪽 '예전 메뉴로' 버튼", !!b, b ? await b.textContent() : '없음'); if (b) await pg.evaluate(() => document.querySelector('#v6tg').click()); await sleep(800); await pg.reload(); }
     const now = {}; for (const sv of SAVES) now[sv.k] = await visit(sv);
     const a2 = await visit(SAVES[0]); { const sh = Object.keys(now[SAVES[0].k].fam).filter(g => (a2.fam[g] == null ? -1 : a2.fam[g]) < now[SAVES[0].k].fam[g]); check(ph, '세이브를 오간 뒤 ' + SAVES[0].k + ' 그대로', !sh.length, sh.map(g => g.replace('yagobi.', '') + ' ' + now[SAVES[0].k].fam[g] + '→' + a2.fam[g]).join(', ')); }
     await parkNow(); await sleep(1500);
@@ -197,7 +197,7 @@ function cmpUniv(ph, base, now) {
 
   const E = await runPhase('E', NEW, 'v6 다시');
   for (const sv of SAVES) cmpFam('E v6 다시', sv, B.now[sv.k], E.now[sv.k]);
-  for (const sv of SAVES) { const a = B.now[sv.k].wallet, b = E.now[sv.k].wallet; check('E v6 다시', sv.k + ' 지갑 (두 번 환불 없음)', a && b && b.spent === a.spent && b.earned >= a.earned && b.own.length === a.own.length && JSON.stringify(a.v8m) === JSON.stringify(b.v8m), (a && a.bal) + ' → ' + (b && b.bal) + ' · 쓴 돈 ' + (a && a.spent) + ' → ' + (b && b.spent)); }
+  for (const sv of SAVES) { const a = B.now[sv.k].wallet, b = E.now[sv.k].wallet; check('E v6 다시', sv.k + ' 지갑 (두 번 환불 없음 · 새로 딴 칭호만 늘 수 있음)', a && b && b.spent === a.spent && b.earned >= a.earned && a.own.every(k => b.own.indexOf(k) >= 0) && b.own.filter(k => a.own.indexOf(k) < 0).every(k => /^title\./.test(k)) && JSON.stringify(a.v8m) === JSON.stringify(b.v8m), (a && a.bal) + ' → ' + (b && b.bal) + ' · 쓴 돈 ' + (a && a.spent) + ' → ' + (b && b.spent)); }
   for (const sv of SAVES) { const a = B.now[sv.k], b = E.now[sv.k]; check('E v6 다시', sv.k + ' 같은 기록 id', a.id === b.id, a.id + ' / ' + b.id); }
   cmpUniv('E v6 다시', B.U, E.U); check('E v6 다시', '화면 오류 0', !E.err.length, E.err.slice(0, 3).join(' | '));
   out.phases.E = E;

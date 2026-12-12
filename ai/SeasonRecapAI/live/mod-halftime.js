@@ -11,6 +11,7 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.halftime) return;   // loaded once (app.js and the 교체 bar may both ask)
+  var YIC_HT = { '⚽': 'goal', '🟥': 'red', '🟨': 'yellow' };   // yic-v1: 전반 타임라인 그림 아이콘
   var esc = Y.esc, cleanName = Y.cleanName;
   function okName(n) { return /[^\d\s().,#-]{2,}/.test(String(n || '').replace(/\b\d{1,3}(st|nd|rd|th)\b/gi, '')); }   // qa523a-v1
   function last(n) { n = String(n || '').replace(/\s*\(?\b\d{1,3}(st|nd|rd|th)\b\)?/gi, ' ').trim(); /* qa523a-v1 */ try { return Y.lastName(n); } catch (e) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; } }
@@ -287,8 +288,10 @@
   ];
   // Register the packs with the Y코인 shop (it ignores ids it already has).
   var packsAdded = false;
-  function packsToShop() { if (packsAdded || !Y.shop || !Y.shop.add) return; try { Y.shop.add('speech', PACKS.filter(function (p) { return p.price > 0; }).map(function (p) { return [p.id, p.name, p.price, p.icon]; })); packsAdded = true; } catch (e) { } }
-  function packOwned(id) { if (id === 'base') return true; try { return !Y.shop || !Y.shop.owns || !!Y.shop.owns('speech:' + id); } catch (e) { return true; } }
+  // shop-tidy-v2 (jacob 12-12): team talk is not sent to FM while that 실험 기능 is off, so a paid pack changed nothing in the game.
+  // Every pack is free now and no longer sold; buyers got their coins back (mod-fanchat RET_WAVES ret2).
+  function packsToShop() { packsAdded = true; }
+  function packOwned() { return true; }
   function packId() { var k = 'base'; try { k = localStorage.getItem('yagobi.ht.pack') || 'base'; } catch (e) { } return PACKS.some(function (p) { return p.id === k; }) && packOwned(k) ? k : 'base'; }
   function pack(id) { return PACKS.filter(function (p) { return p.id === id; })[0] || PACKS[0]; }
   var SIT_I = { lead: 0, draw: 1, behind: 2 };
@@ -366,9 +369,11 @@
   function tweaks(C) {
     var s = sit(C), out = [];
     // qa522v-v1: a man up / a man down changes the picks
-    if (!H.pre && C.man > 0) out.push.apply(out, s === 'lead' ? [['patience', '🐢 인내심 있게', 1], ['width', '↔️ 폭 넓히기'], ['lock', '🔒 잠그기']] : s === 'behind' ? [['width', '↔️ 폭 넓히기', 1], ['urgency', '⚡ 더 급하게'], ['sink', '🚀 총공세']] : [['width', '↔️ 폭 넓히기', 1], ['something', '✨ 뭔가 만들어 봐'], ['patience', '🐢 인내심 있게']]);
-    else if (!H.pre && C.man < 0) out.push.apply(out, s === 'lead' ? [['lock', '🔒 잠그기', 1], ['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게']] : s === 'behind' ? [['urgency', '⚡ 더 급하게', 1], ['patience', '🐢 인내심 있게'], ['width', '↔️ 폭 넓히기']] : [['breath', '😮‍💨 숨 고르기', 1], ['patience', '🐢 인내심 있게'], ['lock', '🔒 잠그기']]);
-    else if (s === 'lead') out.push(['lock', '🔒 잠그기', 1], ['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게']);
+    if (!H.pre && C.man > 0) out.push.apply(out, s === 'lead' ? [['patience', '🐢 인내심 있게'], ['width', '↔️ 폭 넓히기'], ['lock', '🔒 잠그기 · 막판용']] : s === 'behind' ? [['width', '↔️ 폭 넓히기', 1], ['urgency', '⚡ 더 급하게'], ['sink', '🚀 총공세']] : [['width', '↔️ 폭 넓히기', 1], ['something', '✨ 뭔가 만들어 봐'], ['patience', '🐢 인내심 있게']]);
+    else if (!H.pre && C.man < 0) out.push.apply(out, s === 'lead' ? [['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게'], ['lock', '🔒 잠그기 · 막판용']] : s === 'behind' ? [['urgency', '⚡ 더 급하게', 1], ['patience', '🐢 인내심 있게'], ['width', '↔️ 폭 넓히기']] : [['breath', '😮‍💨 숨 고르기', 1], ['patience', '🐢 인내심 있게'], ['lock', '🔒 잠그기']]);
+    // ml-tw-v1 (jacob 12-12 '페이블 추천으루', FM Match Lab study 8): over a whole match FM's tweaks did little on average and locking
+    // cost points, so when ahead nothing is pre-picked (기본 = 전술 그대로, nothing sent) and 잠그기 is marked for the closing minutes.
+    else if (s === 'lead') out.push(['breath', '😮‍💨 숨 고르기'], ['patience', '🐢 인내심 있게'], ['lock', '🔒 잠그기 · 막판용']);
     else if (s === 'behind') out.push(['urgency', '⚡ 더 급하게', 1], ['width', '↔️ 폭 넓히기'], ['press', '🔥 강하게 압박'], ['sink', '🚀 총공세']);
     else out.push(['something', '✨ 뭔가 만들어 봐', 1], ['width', '↔️ 폭 넓히기'], ['patience', '🐢 인내심 있게'], ['press', '🔥 강하게 압박']);
     C.on.filter(function (p) { return p.yellow; }).slice(0, 2).forEach(function (p) { out.push(['ease:' + p.name, '🧯 ' + last(p.name) + ' 태클 자제', /^(CB|LB|RB|CDM)$/.test(p.pos) ? 1 : 0]); });
@@ -485,8 +490,8 @@
     return '<div class="ht-pitch"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shape.reduce(function (a, b) { return a + b; }, 0) === 10 ? '<span class="ht-shape">' + shape.join('-') + '</span>' : '') + html + '</div>';
   }
   // Our own small icons (no outside assets): a ball and a boot, stacked with overlap when there are two or more.
-  var ICO_BALL = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#fff" stroke-width="1.2" style="stroke:var(--uin7, #111)"/><path d="M8 4.6l2.9 2.1-1.1 3.4H6.2L5.1 6.7z" style="fill:var(--uin7, #111)"/><path d="M8 4.6V1.2M10.9 6.7l3.2-1M9.8 10.1l2 2.8M6.2 10.1l-2 2.8M5.1 6.7l-3.2-1" stroke-width="1" style="stroke:var(--uin7, #111)"/></svg>';
-  var ICO_BOOT = '<svg viewBox="0 0 16 16"><path d="M2.2 3.2h4.6l.6 4.2c2.6.5 5.6 1.4 6.6 2.7.5.7.3 1.9-.6 2.2H2.4c-.6 0-1-.4-1-1l.8-8.1z" fill="#fff" stroke-width="1.1" stroke-linejoin="round" style="stroke:var(--uin7, #111)"/><path d="M3 13.6h1.3M6.3 13.6h1.3M9.6 13.6h1.3" stroke-width="1.3" style="stroke:var(--uin7, #111)"/></svg>';
+  var ICO_BALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.4" fill="#fff"/><path d="M8.00 4.80 L11.04 7.01 L9.88 10.59 L6.12 10.59 L4.96 7.01zM10.28 3.11L11.95 4.32L14.13 3.86A7.4 7.4 0 0 1 10.04 0.89zM13.36 8.66L12.72 10.62L13.83 12.56A7.4 7.4 0 0 1 15.40 7.74zM9.03 13.30L6.97 13.30L5.47 14.95A7.4 7.4 0 0 1 10.53 14.95zM3.28 10.62L2.64 8.66L0.60 7.74A7.4 7.4 0 0 1 2.17 12.56zM4.05 4.32L5.72 3.11L5.96 0.89A7.4 7.4 0 0 1 1.87 3.86z" style="fill:var(--uin7, #111)"/><path d="M11.04 7.01L11.95 4.32M11.04 7.01L13.36 8.66M9.88 10.59L12.72 10.62M9.88 10.59L9.03 13.30M6.12 10.59L6.97 13.30M6.12 10.59L3.28 10.62M4.96 7.01L2.64 8.66M4.96 7.01L4.05 4.32M8.00 4.80L5.72 3.11M8.00 4.80L10.28 3.11" stroke-width="0.7" fill="none" stroke-linecap="round" style="stroke:var(--uin7, #111)"/><circle cx="8" cy="8" r="7.4" fill="none" stroke-width="0.6" style="stroke:var(--uin7, #111)"/></svg>';
+  var ICO_BOOT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.6 5.2c0-.7.6-1.2 1.3-1.1l2.6.4c.4 1.1 1.4 1.9 2.7 2.1l3.6.7c1.6.3 2.9 1.2 3.3 2.3.2.7-.3 1.4-1 1.4H2.3c-.5 0-.8-.4-.8-.9z" fill="#fff"/><path d="M6.6 6.2l.9-1.1M8 6.6l.9-1.1M9.4 6.9l.8-1" stroke-width="1" stroke-linecap="round" style="stroke:var(--uin7, #111)"/><path d="M1.6 9.6h13.4" stroke-width="1.1" style="stroke:var(--uin7, #111)"/><path d="M2.8 11h1.4l-.7 1.6zM6 11h1.4l-.7 1.6zM10.2 11h1.4l-.7 1.6zM12.8 11h1.4l-.7 1.6z" fill="#fff"/></svg>';
   function rcls(r) { return r >= 7 ? 'g' : r >= 6.5 ? 'o' : 'r'; }
   function condCol(v) { return v == null ? '#3a465a' : v >= 80 ? '#3ccf7a' : v >= 68 ? '#f0b04a' : '#ff6b6b'; }
   function face(id, name) { try { return Y.faceHtml(id, name, 'face xs', 'me'); } catch (e) { return '<i class="face xs"></i>'; } }
@@ -510,7 +515,7 @@
     var P = H.plan, bins = flowBins(C), peak = Math.max(1, Math.max.apply(null, bins.map(Math.abs))), spells = badSpells(bins), ev = keyEvents(C), facts = keyFacts(C);
     var mvp = C.on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
     var tpH = H.pre ? tablePos(C) : null;
-    var lastX = -99, tl = ev.map(function (e) { var x = Math.max(2, Math.min(98, e.t / 47 * 100)), lab = x - lastX >= 8; if (lab) lastX = x; var full = e.t + '′ ' + (e.who || ''); return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + x.toFixed(0) + '%" title="' + esc(full) + '"><b>' + e.ic + '</b>' + (lab ? '<i class="lb">' + esc(e.t + '′ ' + (e.who ? last(e.who) : '')) + '</i>' : '') + '</span>'; }).join('');   // qa523g-v1: kmFit() lays the labels out by width   // qa522u-v1: no labels on top of each other
+    var lastX = -99, tl = ev.map(function (e) { var x = Math.max(2, Math.min(98, e.t / 47 * 100)), lab = x - lastX >= 8; if (lab) lastX = x; var full = e.t + '′ ' + (e.who || ''); return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + x.toFixed(0) + '%" title="' + esc(full) + '"><b>' + (Y.evIc && YIC_HT[e.ic] ? Y.evIc({ k: YIC_HT[e.ic] }) : e.ic) + '</b>' + (lab ? '<i class="lb">' + esc(e.t + '′ ' + (e.who ? last(e.who) : '')) + '</i>' : '') + '</span>'; }).join('');   // qa523g-v1: kmFit() lays the labels out by width   // qa522u-v1: no labels on top of each other
     var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + (function () { var U = logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>', T = '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo), aw = C.mh === false;   /* qa522l-v1: home on the left, like the scoreboard */
       if (aw) { U = logo(C.oppLogo) + '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>'; T = '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>' + logo(C.ourLogo); }
       return '<div class="ht-sc">' + U + '<span class="n">' + (H.pre ? 'VS' : aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'; })()
@@ -577,6 +582,8 @@
     var right = '<div class="ht-col ht-subs">' + flowStats + '<h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
       + pitch(C, P) + subH + (C.bench.length ? '<div class="ht-sub-h">후보 · 후보를 누른 다음 경기장의 선수를 누르면 교체</div><div class="ht-bench">' + bench + '</div>' : '<p class="ht-mu">후보 명단을 기다리는 중이에요.</p>')
       + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 보낼 때 FM에 바로 적용돼요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
+      + (Object.keys(P.tw || {}).some(function (k) { return P.tw[k]; }) ? '' : '<p class="ht-mu ht-twbase">기본: 전술 조정 없이 그대로 가요</p>')
+      + (sit(C) === 'lead' ? '<p class="ht-mu ht-twbase">FM 엔진 실험(27.1, 외부 연구)에서 전술 조정은 경기 내내 걸면 대부분 효과가 거의 없었고, 잠그기는 손해였어요 (막판에만 쓰는 경우는 실험에 없어요).</p>' : '')
       + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
       + '<div class="ht-mh"><div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div>'
       + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
@@ -728,7 +735,7 @@
     ['ThrowTheKitchenSink', '🚀 총공세'], ['MakeSomethingHappen', '✨ 뭔가 만들어 봐'], ['ExploitTheWidth', '↔️ 폭을 활용해'], ['GoNarrower', '↕️ 좁게 가'],
     ['PressAggressively', '🔥 강하게 압박'], ['PressLessAggressively', '🧊 압박을 줄여'], ['GoLong', '🎯 길게 차'], ['PlayOutTheBack', '🧱 뒤에서부터 빌드업'],
     ['KeepItSimple', '📏 단순하게'], ['ExpressYourself', '🎨 자유롭게'], ['GetPhysical', '💪 몸으로 부딪쳐'], ['Disrupt', '🪤 흐름 끊기'],
-    ['StickToThePlan', '📋 계획대로'], ['SwapWings', '🔁 윙 위치 바꾸기'], ['GkUpForSetPieces', '🧤 세트피스에 GK 올리기']
+    ['StickToThePlan', '📋 계획대로'], ['SwapWings', '🔁 윙 위치 바꾸기'], ['GkUpForSetPieces', '🧤 세트피스에 GK 올리기 ⚠']
   ];
   var TW_OF = { lock: 'LockItDown', breath: 'TakeABreather', patience: 'PlayWithMorePatience', urgency: 'PlayWithMoreUrgency', width: 'ExploitTheWidth', press: 'PressAggressively', sink: 'ThrowTheKitchenSink', something: 'MakeSomethingHappen' };
   var twOn = {};
@@ -753,7 +760,8 @@
     if (TWS.id !== mid(m)) TWS = { id: mid(m), on: {}, msg: '', busy: false };
     css();
     return '<div class="ht-tws"><div class="ht-kh">🎛️ <b>전술 조정</b>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + ' <small>누르면 FM에 바로 켜고 꺼요</small>' + (TWS.busy ? ' <small>⏳</small>' : '') + '</div><div class="ht-tones">'
-      + TWEAKS.map(function (t) { return '<button class="ht-tone' + (TWS.on[t[0]] ? ' on' : '') + '" data-twk="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
+      + TWEAKS.map(function (t) { return '<button class="ht-tone' + (TWS.on[t[0]] ? ' on' : '') + '" data-twk="' + t[0] + '"' + (t[0] === 'GkUpForSetPieces' ? ' title="골키퍼가 올라간 사이 실점이 늘어요 (FM 엔진 실험: 경기당 약 +0.2골) · 꼭 한 골이 필요한 마지막 몇 분만"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>'
+      + (TWS.on.GkUpForSetPieces ? '<p class="ht-mu" style="margin:6px 0 0">⚠ GK 올리기는 실점이 늘어요 (FM 엔진 실험: 경기당 약 +0.2골) · 마지막 몇 분만</p>' : '')
       + (TWS.msg ? '<p class="ht-mu" style="margin:6px 0 0">' + esc(TWS.msg) + '</p>' : '') + '</div>';
   }
   document.addEventListener('click', function (e) {
@@ -875,7 +883,7 @@
       '.ht-fs{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}.ht-fs .ht-box{background:var(--cd2)}.ht-fs .ht-mbars{height:46px}.ht-kmh{flex:1;min-width:0;max-width:760px;margin:0 auto;background:#0006;padding:6px 12px}.ht-kmh .ht-tl{height:28px}.ht-kmh .ht-kc span{font-size:11px;padding:2px 7px}.ht-hd .ht-st{margin-left:0}.ht-km{display:flex;flex-direction:column;gap:6px}.ht-tl{position:relative;height:32px;margin:0 10px}.ht-tl:before{content:"";position:absolute;left:0;right:0;top:12px;border-top:2px solid var(--uin14, #2a3a55)}',
       '.ht-ev{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--mu);white-space:nowrap}.ht-ev b{font-size:14px;line-height:1;background:var(--cd);padding:0 2px}.ht-ev.opp{color:var(--uic8_16_1, #9cc8ff)}.ht-ev .lb{font-style:normal;display:block}',
       '.ht-kc{display:flex;gap:6px;flex-wrap:wrap}.ht-kc span{font-size:11.5px;background:var(--cd2);border:1px solid var(--ln);border-radius:8px;padding:3px 8px}.ht-kc b{color:#fff}.ht-kc b.g{color:var(--uic5_17_1, #7fe0a6)}.ht-kc b.b{color:var(--uic1_16_1, #ff9a9a)}',
-      '.ht-none,.ht-mu{color:var(--mu);font-size:12px;margin:0}',
+      '.ht-none,.ht-mu{color:var(--mu);font-size:12px;margin:0}.ht-twbase{margin-top:5px}',
       '.ht-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);gap:12px;padding:12px 14px}',
       '@media (min-width:2200px){.ht-pop{width:min(1760px,88vw)}}',
       '@media (max-width:1300px){.ht-strip{grid-template-columns:minmax(240px,300px) 1fr}.ht-km{grid-column:1/-1}}',

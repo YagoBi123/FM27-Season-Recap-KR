@@ -290,17 +290,24 @@ namespace SeasonReview
                 h.Append("<span>").Append(E(teasers.RoomTitle)).Append("</span><strong>").Append(room.Total).Append("</strong><em>")
                     .Append(E(teasers.RoomCount)).Append("</em><b>").Append(E(teasers.More)).AppendLine("</b></div>");
                 h.AppendLine("<div class=\"glance-cups\">");
-                int shown = 0, shelfIndex = 0;
-                foreach (var shelf in room.Shelves)
+                int shown = 0;
+                // recap-glory-v1 ④: this season's trophies first, glowing, with NEW under them.
+                foreach (bool pass in teasers.RoomSeason == null ? new[] { false } : new[] { true, false })
                 {
-                    bool gold = shelfIndex++ % 3 == 0;
-                    foreach (var win in shelf.Wins)
+                    int shelfIndex = 0;
+                    foreach (var shelf in room.Shelves)
                     {
-                        if (shown++ >= 12) break;
-                        h.Append("<figure title=\"").Append(E(shelf.Competition + " · " + win.Season)).Append("\">");
-                        if (shelf.Image?.Bytes != null) TrophyArt(h, shelf.Image, "trophy-art");
-                        else h.Append(RoomCup(gold, false));
-                        h.Append("<figcaption>").Append(E(win.Season)).AppendLine("</figcaption></figure>");
+                        bool gold = shelfIndex++ % 3 == 0;
+                        foreach (var win in shelf.Wins)
+                        {
+                            bool isNew = teasers.RoomSeason != null && win.Season == teasers.RoomSeason;
+                            if (teasers.RoomSeason != null && isNew != pass) continue;
+                            if (shown++ >= 12) break;
+                            h.Append(isNew ? "<figure class=\"new\" title=\"" : "<figure title=\"").Append(E(shelf.Competition + " · " + win.Season)).Append("\">");
+                            if (shelf.Image?.Bytes != null) TrophyArt(h, shelf.Image, "trophy-art");
+                            else h.Append(RoomCup(gold || isNew, false));
+                            h.Append("<figcaption>").Append(E(isNew ? win.Season + " · " + teasers.RoomNew : win.Season)).AppendLine("</figcaption></figure>");
+                        }
                     }
                 }
                 if (room.Total > 12) h.Append("<span class=\"troom-more\">+").Append(room.Total - 12).AppendLine("</span>");
@@ -335,10 +342,15 @@ namespace SeasonReview
                     h.Append("<li><b>").Append(i + 1).Append("</b>").Append(E(feed.Trends[i].StartsWith("#") ? feed.Trends[i] : "#" + feed.Trends[i])).Append("</li>");
                 h.AppendLine("</ol></div>");
             }
-            h.Append("</div><h4 class=\"fans-feed-title\">").Append(E(feed.FeedTitle)).AppendLine("</h4><ul class=\"fans-feed\">");
+            // recap-tidy2-v1: the first posts show, the rest open with one button (pure CSS: a checkbox before the list).
+            bool fold = feed.Posts.Count > FanFeed.Shown && !string.IsNullOrEmpty(feed.MoreLabel);
+            h.Append("</div><h4 class=\"fans-feed-title\">").Append(E(feed.FeedTitle)).AppendLine("</h4>");
+            if (fold) h.AppendLine("<input type=\"checkbox\" class=\"fans-more-toggle\" id=\"fans-more-toggle\" hidden>");
+            h.AppendLine("<ul class=\"fans-feed\">");
+            int index = 0;
             foreach (var post in feed.Posts)
             {
-                h.Append("<li class=\"fan-post t").Append(post.Tone > 0 ? "pos" : post.Tone < 0 ? "neg" : "mid").Append("\"><span class=\"fan-avatar\">").Append(E(post.Avatar))
+                h.Append("<li class=\"fan-post t").Append(post.Tone > 0 ? "pos" : post.Tone < 0 ? "neg" : "mid").Append(fold && index++ >= FanFeed.Shown ? " fan-extra" : "").Append("\"><span class=\"fan-avatar\">").Append(E(post.Avatar))
                     .Append("</span><div class=\"fan-body\"><p class=\"fan-head\"><b>").Append(E(post.Nick)).Append("</b>");
                 if (!string.IsNullOrEmpty(post.Persona)) h.Append("<i class=\"fan-persona p-").Append(E(post.PersonaKey ?? "")).Append("\">").Append(E(post.Persona)).Append("</i>");
                 h.Append("<span>").Append(E(post.Ago)).Append("</span>");
@@ -354,7 +366,11 @@ namespace SeasonReview
                 }
                 h.AppendLine("</div></li>");
             }
-            h.Append("</ul><p class=\"note\">").Append(E(feed.Note)).AppendLine("</p></section>");
+            h.Append("</ul>");
+            if (fold)
+                h.Append("<label for=\"fans-more-toggle\" class=\"fans-more\">")
+                    .Append(E(feed.MoreLabel.Replace("{count}", (feed.Posts.Count - FanFeed.Shown).ToString(CultureInfo.InvariantCulture)))).Append("</label>");
+            h.Append("<p class=\"note\">").Append(E(feed.Note)).AppendLine("</p></section>");
         }
 
         private string AiText(string key) => _doc.AiTexts.TryGetValue(key, out var text) ? text : key;
@@ -553,7 +569,7 @@ namespace SeasonReview
             h.AppendLine("<div class=\"bigm\">");
             foreach (var m in matches.Matches)
             {
-                h.Append("<article class=\"bigm-card ").Append(m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
+                h.Append("<article class=\"bigm-card ").Append(m.Kind == "goals" ? "goals" : m.Win ? "win" : "loss").Append("\"><p class=\"bigm-label\">").Append(m.Kind == "goals" ? "🔥 " : m.Win ? "⚡ " : "💔 ").Append(E(m.Label)).AppendLine("</p>");
                 h.Append("<div class=\"bigm-score\"><b>").Append(E(m.Score)).Append("</b><span>").Append(E(m.Opponent)).AppendLine("</span></div>");
                 h.Append("<p class=\"bigm-meta\">").Append(E(m.Meta)).AppendLine("</p>");
                 if (m.Reasons.Count > 0)

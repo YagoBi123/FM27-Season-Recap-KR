@@ -173,7 +173,10 @@
     if (k) o.key = k; if (u !== undefined) o.url = u; if (m !== undefined) o.model = m;
     return o;
   }
-  function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
+  // ai-basic-v1 (FM코리아 12-06·12-11: '설정을 읽지 못했어요: SyntaxError … "not found"'): the basic edition has no AI, so its game
+  // answers 404 'not found' here. Say so in words instead of a JSON error.
+  var NO_AI = '지금 쓰는 야고비는 기본판이라 AI를 고를 수 없어요. AI가 신문 · 비서 대화 · 분석 글을 쓰게 하려면 야고비 설치·관리에서 AI판으로 설치해 주세요. (기본판 기능은 그대로 다 써요)';
+  function load() { return fetch('/api/ai/setup', { cache: 'no-store' }).then(function (r) { if (r.status === 404) return { error: NO_AI }; return r.json(); }).then(function (s) { st.setup = s; if (!st.sel) st.sel = current() || 'auto'; render(); }).catch(function (e) { st.setup = { error: '설정을 읽지 못했어요: ' + e }; render(); }); }
   function done(s, msg) { st.setup = s; render(); try { Y.toast && Y.toast('🤖', msg, ''); } catch (e) { } try { fetch('/api/ai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { if (Y.aiFeed) Y.aiFeed(a); }); } catch (e) { } }
 
   function open(pick, tab) {

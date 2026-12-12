@@ -101,7 +101,7 @@
     var team = e.own === 'h' ? m.home : m.away, mn = e.t != null ? '<b>' + e.t + "'</b>" : '';
     if (e.k === 'goal' || e.k === 'og') {
       var ch = e.w0 != null && wp ? ' · 이길 확률 ' + Math.round(e.w0) + '% → <b>' + Math.round(wp) + '%</b>' : '';
-      return '<span class="ic">⚽</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
+      return '<span class="ic">' + (Y.evIc ? Y.evIc({ k: 'goal', og: e.k === 'og' }) : '⚽') + '</span>' + mn + ' <b>' + esc(e.p || '') + '</b>' + (e.k === 'og' ? ' <small>자책골</small>' : e.p2 ? ' <small>도움 ' + esc(e.p2) + '</small>' : '') + '<small>' + ch + '</small>';
     }
     if (e.k === 'yellow' || e.k === 'red') return '<i class="yc' + (e.k === 'red' ? ' rc' : '') + '"></i>' + mn + ' <b>' + esc(e.p || '') + '</b> <small>' + esc(team || '') + ' · ' + (e.k === 'red' ? '퇴장' : e.y2 ? '경고 두 장째' : '경고') + '</small>';
     return '<b>교체</b> <span class="in">▲</span> ' + esc(e.p) + (e.p2 ? ' <span class="out">▼</span> ' + esc(e.p2) : '') + ' <small>' + esc(team || '') + '</small>';
@@ -141,6 +141,7 @@
    * 같은 S(이벤트 띠·15분 점수판·팀색)를 그대로 쓴다. 색: 막대·점은 안전한 팀색(빨강 계열 팀은 흰색) → 빨강 = 나쁨·LIVE 만.
    * 가벼움: 타이머 없음(기존 8 s 띠 하나), 그림자·블러·애니메이션 없음, 숫자가 바뀔 때만 다시 그림. 이길 확률 기록은 분마다 한 점(sessionStorage, F5 안전). */
   var HCSS = ".sbh{position:relative;overflow:hidden;border-radius:14px;padding:16px 24px 14px;color:var(--ink,var(--uin39, #f1f4f8));background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 22%,transparent) 0,transparent 30%,transparent 70%,color-mix(in srgb,var(--ac) 16%,transparent) 100%),var(--panel,var(--uin9, #131a26));font-variant-numeric:tabular-nums}\n" +
+    ".sbh-meta .sbh-agg{padding:2px 9px;border-radius:5px;font-weight:800;color:var(--ink,#eef2f7);background:rgba(127,127,127,.16);border-left:3px solid var(--muted,#aeb9c9);white-space:nowrap}.sbh-meta .sbh-agg.thru{border-left-color:#2fbf71}.sbh-meta .sbh-agg.out{border-left-color:#e0594f}.sbh-meta .sbh-agg.lvl{border-left-color:#f0a531}\n" +
     ".sbh-meta{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--muted,var(--uin31, #aeb9c9))}\n.sbh-meta .cp{height:22px;padding:0 9px;border-radius:5px;background:var(--soft,var(--uin10, #1a2331));color:var(--ink,#fff);display:inline-flex;align-items:center}\n.sbh-meta .ls{margin-left:auto;height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--line,var(--uin14, #2f3b50));background:none;color:var(--muted);font-weight:700;font-size:12.5px;cursor:pointer}\n" +
     ".sbh-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:30px;margin-top:8px}\n.sbh-tm{display:flex;align-items:center;gap:18px;min-width:0}\n.sbh-tm.h{justify-content:flex-end;text-align:right}\n.sbh-tm>div{min-width:0}\n" +
     ".sbh-nm{font-size:38px;font-weight:800;line-height:1.1;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sbh-ts{margin-top:5px;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n.sbh-tm.h .sbh-ts{justify-content:flex-end}\n" +
@@ -205,7 +206,7 @@
     "html[data-theme='light'] .sbh.sbbc .sbh-sc{box-shadow:0 0 0 2px var(--uin7, #0c111d),0 8px 18px rgba(0,0,0,.18)}\n" +
     ".sbs-under.hasgl{flex-wrap:nowrap}.sbs-under.hasgl>.sbs-st{flex:none}.sbs-gl>span{flex:none}\n" +
     "@media (max-width:1040px){.sbs-bar.sbbc>.sbs-cpt{display:none!important}.sbs-bar.sbbc{border-top:3px solid var(--cpc,var(--uin16, #3b4558))}.sbs-under.hasgl>.sbs-st{display:none!important}}\n" +
-    ".sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
+    ".sbh-sl>div.sbh-ne em{display:none}.sbh.sbbc .sbh-tm>div{min-width:0}.sbh.sbbc .sbh-sl>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbh.sbbc .sbh-sl em{white-space:nowrap}\n" +
     "@media (max-width:1500px){.sbh.sbbc .sbh-tm.h{padding:0 12px 0 24px;background:linear-gradient(100deg,transparent 0 14px,color-mix(in srgb,var(--hc) 45%,var(--uin7, #0b0f18)) 14px)}.sbh.sbbc .sbh-tm.a{padding:0 24px 0 12px;background:linear-gradient(80deg,color-mix(in srgb,var(--ac) 45%,var(--uin7, #0b0f18)) 0 calc(100% - 14px),transparent calc(100% - 14px))}.sbh.sbbc .sbh-sc{padding:0 12px}}\n" +
     "@media (max-width:1180px){.sbs-bar.sbbc>.sbs-cpt{max-width:92px;font-size:12px;padding:0 16px 0 9px!important}.sbs-bar.sbbc .sbs-tm.h{padding-left:22px}.sbs-bar.sbbc .sbs-tm.a{padding-right:22px}.sbs-bar.sbbc .sbs-tm{gap:6px!important}.sbh.sbbc .sbh-sl em{display:none}}\n" +
     /* bc-skin-v1: a bought shop skin (body.ysk-sbst-<id>) paints the whole board, score block included; only the competition tab keeps its colour, the clubs stay as a thin stripe */
@@ -259,6 +260,9 @@
     "html[data-theme='light'] body[class*=\"ysk-sbst-\"] .sbh.sbbc.bc2 .sbh-sc{background:var(--uin8, #0F172A);color:#fff}\n" +
     "body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-main{column-gap:0!important}body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-main.sbhx{column-gap:22px!important}\n" +
     ".sbh.sbbc.bc2 .sbh-wp,body.v6:not(.hts-on) #sbSlim .sbh.bc2 .sbh-wp{width:0!important;min-width:100%;max-width:none}.sbh.sbbc.bc2 .sbh-wp .n{display:none}.sbh.sbbc.bc2 .sbh-wp .ln{gap:8px;white-space:nowrap}\n" +
+    "/* tm-even-v1 (jacob 12-11 '색 있는 걸 처음부터 세로를 좀 더 길게'): both club bands one fixed height from kick-off (fits 3 scorers), so a goal never changes the shape; more scorers scroll inside */\n" +
+    ".sbh.sbbc.bc2 .sbh-main .sbh-tm{align-self:center!important;height:var(--tmh,180px);box-sizing:border-box}.sbh.sbbc.bc2 .sbh-tm .sbh-sl{max-height:76px;overflow:hidden auto;scrollbar-width:thin}.sbh.sbbc.bc2 .sbh-tm .sbh-sl>*{flex:none}\n" +
+    "@media (max-width:1500px){.sbh.sbbc.bc2 .sbh-main .sbh-tm{--tmh:160px}.sbh.sbbc.bc2 .sbh-tm .sbh-sl{max-height:68px}}\n" +
     ".sbh.sbbc.bc2 .sbh-tm .sbh-nm,.sbh.sbbc.bc2 .sbh-tm .sbh-sl,.sbh.sbbc.bc2 .sbh-tm .sbh-ts,.sbs-bar.sbbc.bc2 .sbs-tm .nm{text-shadow:0 1px 2px rgba(0,0,0,.55)}\n" +
     ".sbs.sbs-pulse .sbs-bar.bc2 .sbs-sc u{animation:sbsP2 .6s ease-out 1}.sbs-pulse .sbh.sbbc.bc2 .sbh-sc u{animation:sbsP2 .7s ease-out 1}@keyframes sbsP2{0%{transform:skewX(12deg) scale(1.15)}100%{transform:skewX(12deg)}}@media (prefers-reduced-motion:reduce){.sbs.sbs-pulse .sbs-bar.bc2 .sbs-sc u,.sbs-pulse .sbh.sbbc.bc2 .sbh-sc u{animation:none}}\n" +
     ".sbs-bar.sbbc.bc2>.sbs-cpt>.cpw{display:inline-grid}.bc2 .cpw.ok .cpg{visibility:hidden}\n" +
@@ -330,7 +334,7 @@
       if (c.y) o += '<span class="sbh-cap" title="경고 ' + c.y + '장"><i class="y"></i>' + c.y + '</span>'; if (c.r) o += '<span class="sbh-cap" title="퇴장 ' + c.r + '명"><i class="r"></i>' + c.r + '</span>'; if (n) o += '<span class="sbh-cap" title="교체 ' + n + '명">교체 ' + n + '</span>';
       return o; };
     var scl = function (s) { var by = {}, order = [], ogN = {}; goals.filter(function (g) { return g.side === s; }).forEach(function (g) { var n = (g.og ? 'og|' : '') + (g.p || '?'); if (!by[n]) { by[n] = []; order.push(n); } if (!g.og) ogN[n] = 1; by[n].push((g.t != null ? g.t + "'" : '') + (g.og ? ' (자책)' : '')); });
-      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>⚽ <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
+      return order.map(function (n) { var full = n.replace(/^og\|/, ''), sn = s === mine && ogN[n] && !fin ? seasonN(opts.sq, full, by[n].length) : 0; return '<div>' + (Y.evIc ? Y.evIc({ k: 'goal', og: /^og\|/.test(n) }) : '⚽') + ' <b>' + esc(last(full) || '?') + '</b> ' + by[n].join(' ') + (sn ? ' <em>시즌 ' + sn + '호</em>' : '') + '</div>'; }).join(''); };   // bc-goals-v1: our scorer's season count
     var crestH = function (id, nm, c) { return '<span class="sbh-cr" style="--c:' + (c || '#3b4558') + '"><i class="ini">' + esc(String(nm || '?').charAt(0)) + '</i>' + (function () { var u = null; try { u = Y.logoSrc ? Y.logoSrc(id, nm) : null; } catch (e) { } if (!u && id != null) u = '/img/club/' + encodeURIComponent(id); return u ? '<img src="' + esc(u) + '" alt="" onerror="this.remove()">' : ''; })() + '</span>'; };   // crest-src-v1
     var team = function (s) {
       var nm = s === 'h' ? m.home : m.away, t = tb[s] || {}, info = (t.pos ? t.pos + '위 ' : '') + fm(t.form);
@@ -382,8 +386,8 @@
       var h1 = 0, a1 = 0; goals.forEach(function (g) { if (g.t != null && g.t <= 45) { if (g.side === 'h') h1++; else a1++; } });
       if (goals.length && goals.length === (+m.hs || 0) + (+m.as || 0)) htS = '<small class="sbh-hts">전반 ' + h1 + '–' + a1 + '</small>'; }
     return '<div class="sbd-wrap sbh-wrap' + (S.open && !opts.ft ? ' uo' : '') + '" style="--hc:' + (hc || hb) + ';--ac:' + (ac || ab) + ';--hb:' + hb + ';--ab:' + ab + '"><div class="sbh sbbc bc2' + (fin ? ' done' : ht ? ' ht' : '') + (opts.ft ? ' ftc' : '') + '" ' + bcComp(comp) + '>' +
-      '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + '<span>' + esc(comp) + '</span></span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
-      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r">' + (opts.fr || '') + '</div>' : '') + '</div>' +
+      '<div class="sbh-meta">' + (comp ? '<span class="cp">' + cpLogo(comp) + '<span>' + esc(comp) + '</span></span>' : '') + (opts.line ? '<span>' + esc(opts.line) + '</span>' : '') + (opts.agg ? '<span class="sbh-agg ' + esc(opts.agg.cls) + '">🧮 ' + esc(opts.agg.txt) + '</span>' : '') + (opts.ft ? '' : '<div class="sbh-gs">' + (opts.gs || '') + '</div>') + (tlTop ? tl : '') + (opts.ft ? '' : '<button type="button" class="ls2" data-sbh="slim" title="60px 작은 점수판으로 바꿔요">작은 점수판</button>') + (opts.ft ? resTab : '') + (opts.pause && !fin ? '<button type="button" class="ls2 pz" data-sbh="pause" title="FM 경기 일시정지 (스페이스바)">' + esc(opts.pause) + '<kbd>Space</kbd></button>' : '') + '</div>' + ev +
+      '<div class="sbh-main' + (opts.fl || opts.fr ? ' sbhx' + (opts.fl ? '' : ' sbh-l0') + (opts.fr ? '' : ' sbh-r0') : '') + '">' + (opts.fl || opts.fr ? '<div class="sbh-fl l' + (/mfl-none/.test(opts.fl || '') ? ' fl-none' : '') + '">' + (opts.fl || '') + '</div>' : '') + team('h') + '<div class="sbh-ctr"><span class="sbh-clk">' + (m.live && !fin && !ht ? '<i></i>' : '') + tag + sub + '</span><div class="sbh-sc"><u class="h">' + esc(m.hs == null ? '0' : m.hs) + '</u><b>–</b><u class="a">' + esc(m.as == null ? '0' : m.as) + '</u></div>' + htS + wpb + '</div>' + team('a') + (opts.fl || opts.fr ? '<div class="sbh-fl r' + (/mfl-none/.test(opts.fr || '') ? ' fl-none' : '') + '">' + (opts.fr || '') + '</div>' : '') + '</div>' +
       (tlTop ? '' : tl) + (stats ? '<div class="sbh-st">' + stats + '</div>' : '') + (opts.fl || opts.fr ? '<div class="sbh-un"><div class="sbh-fl l">' + (opts.fl || '') + '</div><div class="sbh-fl r">' + (opts.fr || '') + '</div></div>' : '') + (opts.co ? '<div class="sbh-co" title="' + esc(opts.co[1]) + '"><button type="button" class="sbh-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요" aria-label="비서 말 닫기">✕</button>' + (Y.coachAv ? Y.coachAv('sbh-av') : '') + '<b>비서</b>' + (opts.co[0] ? '<small>' + esc(opts.co[0]) + '</small>' : '') + '<span>' + esc(opts.co[1]) + '</span></div>' : '') + '</div></div>';   // ls15-off-v1 (jacob 12-08 '그냥 빼자 안이쁘다'): the big board no longer opens the 15분 점수판 table (button + HT auto-open gone); the desk's 15분 구간표 card stays
   }
   var RH = null; function again() { if (RH) { S.sig = ''; RH(); } }
@@ -406,6 +410,7 @@
     }
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
     var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
+    sig += '|' + (opts && opts.agg ? opts.agg.txt : '');   // cup-agg-v1
     sig += '|' + ((opts && opts.gs) || '').length + ((opts && opts.gs) || '').slice(-60);   // gs-top-v1
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }
@@ -413,8 +418,37 @@
     var hx = H ? hero(m, opts) : html(m, opts);
     // sb-morph-v1 (경기 중 CPU): the clock moves every second; only what changed is written (the board was rebuilt whole each second)
     if (Y.morphInto && host.firstChild) Y.morphInto(host, hx); else host.innerHTML = hx;
+    if (H) { try { heroFit(host, opts._w); } catch (e) { } }   // ko-name-v2
+    if (H && Y.bmiKick) { try { Y.bmiKick(host, m); } catch (e) { } }   // bmi-v6: 🔥 빅매치 인트로 over the v6 board (once per match, item worn)
     var b = host.querySelector(H ? '.sbh-meta .ls' : '.sbs-bar'); if (b) b.onclick = function () { S.open = !S.open; S.sig = ''; render(host, m, opts); };
     if (H) [].forEach.call(host.querySelectorAll('[data-sbh]'), function (x) { x.onclick = function () { var k = x.getAttribute('data-sbh'), t = k === 'pause' ? document.querySelector('#view-game .gm-pause') : document.getElementById('sbBigT'); if (t) t.click(); }; });
+  }
+  // ko-name-v2 (jacob 12-11 '브래드포... / 웨스트 ... / Swan 28' ...'): a team name that does not fit gets smaller letters (85 %, then 72 %),
+  // then the short name (브래드퍼드, 웨스트 브롬); a scorer line that does not fit drops its '시즌 N호' (the goal strip has it), then wraps.
+  // fit-memo-v1 (lightness pass 12-12): the board is morphed every second (the clock), which puts the full names and sizes back, and
+  // heroFit then measured every name again (forced layout each second). The answer for a name at a board width is kept and put
+  // back without measuring; a new name, scorer line or board width is measured once.
+  function heroFit(host, W) {
+    if (S.fitW !== W || S.fitK !== S.key) { S.fitC = {}; S.fitW = W; S.fitK = S.key; }
+    var C = S.fitC, over = function (x) { return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2; };
+    [].forEach.call(host.querySelectorAll('.sbh-nm'), function (n, ix) {
+      var full = n.getAttribute('title') || n.textContent, key = 'n' + ix + '|' + full + '|' + n.clientWidth + '|' + document.body.className, r = C[key];   // the cell's own width (side panels arriving change it at the same board width), skin / name-language classes
+      if (r !== undefined) { if (r) { if (r.t && n.textContent !== r.t) n.textContent = r.t; n.style.fontSize = r.fs; } return; }
+      if (!n.clientWidth) return;
+      if (!over(n)) { C[key] = null; return; }
+      var base = parseFloat(getComputedStyle(n).fontSize) || 30, i;
+      for (i = 0; i < 2; i++) { n.style.fontSize = Math.round(base * (i ? .72 : .85)) + 'px'; if (!over(n)) { C[key] = { fs: n.style.fontSize }; return; } }
+      var sh = /[가-힣]/.test(full) && Y.sbxCode ? Y.sbxCode(full) : '';
+      if (sh && sh !== full) { n.textContent = sh; n.style.fontSize = Math.round(base * .85) + 'px'; if (over(n)) n.style.fontSize = Math.round(base * .72) + 'px'; C[key] = { t: sh, fs: n.style.fontSize }; }
+      else C[key] = { fs: n.style.fontSize };
+    });
+    [].forEach.call(host.querySelectorAll('.sbh-sl>div'), function (d, ix) {
+      var key = 's' + ix + '|' + d.textContent + '|' + d.clientWidth, r = C[key];
+      if (r !== undefined) { if (r) { d.classList.add('sbh-ne'); if (r.ws) d.style.whiteSpace = 'normal'; } return; }
+      if (!d.clientWidth) return;
+      if (!over(d)) { C[key] = null; return; }
+      d.classList.add('sbh-ne'); var ws = over(d); if (ws) d.style.whiteSpace = 'normal'; C[key] = { ws: ws };
+    });
   }
   /* sb-ft-v1 (jacob 12-08 '스코어보드 디자인이랑 대회 로고 이상하게'): the last match between matches gets the same big board, finished —
      no live buttons, no event strip; the live board's own state (shots per 15', win-chance line) is left as it was */

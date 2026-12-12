@@ -1,0 +1,17 @@
+{
+  "id": "claude-claret",
+  "name": "클라렛",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "남색 밤 경기장 · 방마다 맨 위 한 장만 클라렛 그라데이션",
+  "modes": {
+    "dark":  { "bg": "#0b0d16", "bg2": "#0e1120", "panel": "#131624", "soft": "#1a1e30", "line": "#262c44", "faint": "#8a91ad", "muted": "#b9bfd6", "ink": "#f2f4fa", "accent": "#f5b52e" },
+    "black": { "bg": "#05060c", "bg2": "#080a14", "panel": "#0e1020", "soft": "#151829", "line": "#22273d", "faint": "#878ea9", "muted": "#b6bcd3", "ink": "#f0f2f8", "accent": "#f5b52e" },
+    "light": { "bg": "#e9eaf1", "bg2": "#e1e3ec", "panel": "#f8f8fc", "soft": "#eeeff6", "line": "#cfd2e0", "faint": "#5a5f75", "muted": "#383c50", "ink": "#141624", "accent": "#8a5a00" }
+  },
+  "accent": "#8a5a00",
+  "hues": { "green": "#2fbf71", "red": "#f0565a", "blue": "#5b8cff", "yellow": "#f5b52e" },
+  "saturation": 1.0,
+  "status": {},
+  "layout": { "radius": 1.25, "density": 1.0, "font": "", "fontHead": "", "fontNum": "" }
+}

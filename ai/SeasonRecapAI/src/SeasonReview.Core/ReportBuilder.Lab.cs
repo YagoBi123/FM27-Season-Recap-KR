@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace SeasonReview
+{
+    // recap-lab-v1: "데이터 랩" — the season's numbers cut a few ways the other pages don't:
+    // results by the opponent's table place, close games, a scoreline map, who shares the goals
+    // and the minutes, and the home crowd. Only what the season read already has; each part
+    // shows only once there is enough to say something (no empty boxes).
+    internal sealed partial class ReportBuilder
+    {
+        private ReportSection LabSection()
+        {
+            if (_d.Unavailable.Contains("matches")) return null;
+            var games = _d.Matches.Where(m => !m.Friendly).ToList();
+            if (games.Count < 5) return null;
+            var section = Section("lab");
+            Safe(() => AddLabOpponents(section));
+            Safe(() => AddLabMargins(section, games));
+            Safe(() => AddLabScoreMap(section, games));
+            Safe(() => AddLabGoalShare(section));
+            Safe(() => AddLabMinutes(section, games));
+            Safe(() => AddLabCrowd(section, games));
+            return section.Blocks.Count >= 2 ? section : null;
+        }
+
+        private static string Big(int value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        private int? TablePlace(string team)
+        {
+            if (string.IsNullOrEmpty(team)) return null;
+            var row = _d.Standings.FirstOrDefault(r => string.Equals(r.Team, team, StringComparison.OrdinalIgnoreCase));
+            return row.Team != null ? row.Position : null;
+        }
+
+        // League results against the top, middle and bottom third of today's table.
+        private void AddLabOpponents(ReportSection section)
+        {
+            int size = _d.Standings.Count;
+            if (size < 6) return;
+            var league = LeagueMatches().Where(m => TablePlace(m.Opponent) != null).ToList();
+            if (league.Count < 6) return;
+            int third = (int)Math.Ceiling(size / 3.0);
+            var bands = new (string Key, Func<int, bool> In)[]
+            {
+                ("lab.opp.top", p => p <= third),
+                ("lab.opp.mid", p => p > third && p <= size - third),
+                ("lab.opp.bottom", p => p > size - third),
+            };
+            var table = NewTable(new[] { "lab.opp.band", "lab.h.played", "lab.h.wdl", "lab.h.goals", "lab.h.ppg" }, false, true, false, true, true);
+            var ppgs = new List<(string Key, double Ppg, int Played)>();
+            foreach (var band in bands)
+            {
+                var group = league.Where(m => band.In(TablePlace(m.Opponent).Value)).ToList();
+                if (group.Count == 0) { table.Rows.Add(new[] { _s.Get(band.Key), "0", "-", "-", "-" }); table.Effects.Add(0); continue; }
+                double ppg = group.Sum(Points) / (double)group.Count;
+                ppgs.Add((band.Key, ppg, group.Count));
+                table.Rows.Add(new[]
+                {
+                    _s.Get(band.Key), N(group.Count),
+                    $"{group.Count(m => m.Outcome == 'W')}-{group.Count(m => m.Outcome == 'D')}-{group.Count(m => m.Outcome == 'L')}",
+                    $"{group.Sum(m => m.GoalsFor)}-{group.Sum(m => m.GoalsAgainst)}",
+                    Decimal1(ppg),
+                });
+                table.Effects.Add(Math.Max(0.1, ppg));
+            }
+            section.Add(new Subheading { Text = _s.Get("lab.opp.title"), Key = "lab.opp.title" });
+            section.Add(new Note { Text = _s.Format("lab.opp.note", ("size", N(size)), ("third", N(third))) });
+            section.Add(table);
+            var seen = ppgs.Where(x => x.Played >= 4).OrderByDescending(x => x.Ppg).ToList();
+            if (seen.Count >= 2 && seen[0].Ppg - seen[^1].Ppg >= 0.3)
+            {
+                bool bestAlone = seen[0].Ppg - seen[1].Ppg >= 0.1, worstAlone = seen[^2].Ppg - seen[^1].Ppg >= 0.1;
+                string read = bestAlone && worstAlone ? _s.Format("lab.opp.read", ("best", _s.Get(seen[0].Key)), ("worst", _s.Get(seen[^1].Key)))
+                    : bestAlone ? _s.Format("lab.opp.read.best", ("best", _s.Get(seen[0].Key)))
+                    : worstAlone ? _s.Format("lab.opp.read.worst", ("worst", _s.Get(seen[^1].Key))) : null;
+                if (read != null) section.Add(new Bullets { Items = { read } });
+            }
+        }
+
+        // One-goal games, draws and big margins.
+        private void AddLabMargins(ReportSection section, List<MatchResult> games)
+        {
+            if (games.Count < 6) return;
+            var rows = new (string Key, Func<MatchResult, bool> In)[]
+            {
+                ("lab.margin.one", m => Math.Abs(m.GoalsFor - m.GoalsAgainst) == 1),
+                ("lab.margin.two", m => Math.Abs(m.GoalsFor - m.GoalsAgainst) == 2),
+                ("lab.margin.big", m => Math.Abs(m.GoalsFor - m.GoalsAgainst) >= 3),
+                ("lab.margin.draw", m => m.GoalsFor == m.GoalsAgainst),
+            };
+            var table = NewTable(new[] { "lab.margin.kind", "lab.h.played", "lab.h.won", "lab.h.lost" }, false, true, true, true);
+            foreach (var row in rows)
+            {
+                var group = games.Where(row.In).ToList();
+                if (group.Count == 0) continue;
+                bool draw = row.Key == "lab.margin.draw";
+                table.Rows.Add(new[] { _s.Get(row.Key), N(group.Count), draw ? "-" : N(group.Count(m => m.Outcome == 'W')), draw ? "-" : N(group.Count(m => m.Outcome == 'L')) });
+            }
+            if (table.Rows.Count < 2) return;
+            section.Add(new Subheading { Text = _s.Get("lab.margin.title"), Key = "lab.margin.title" });
+            section.Add(table);
+            var close = games.Where(m => Math.Abs(m.GoalsFor - m.GoalsAgainst) == 1).ToList();
+            if (close.Count >= 4)
+            {
+                int won = close.Count(m => m.Outcome == 'W');
+                string key = won * 3 >= close.Count * 2 ? "lab.margin.read.good" : won * 3 <= close.Count ? "lab.margin.read.bad" : "lab.margin.read.even";
+                section.Add(new Bullets { Items = { _s.Format(key, ("won", N(won)), ("count", N(close.Count))) } });
+            }
+        }
+
+        // How often each scoreline came up: goals for down, goals against across, 4+ folded.
+        private void AddLabScoreMap(ReportSection section, List<MatchResult> games)
+        {
+            if (games.Count < 8) return;
+            const int cap = 4;
+            var counts = new int[cap + 1, cap + 1];
+            foreach (var m in games) counts[Math.Min(cap, m.GoalsFor), Math.Min(cap, m.GoalsAgainst)]++;
+            string Label(int g) => g == cap ? N(cap) + "+" : N(g);
+            var headers = new[] { _s.Get("lab.score.corner") }.Concat(Enumerable.Range(0, cap + 1).Select(g => _s.Format("lab.score.against", ("goals", Label(g))))).ToArray();
+            var table = new Table { Headers = headers, Numeric = new[] { false }.Concat(Enumerable.Repeat(true, cap + 1)).ToArray() };
+            int lastRow = 0;
+            for (int f = 0; f <= cap; f++)
+                for (int a = 0; a <= cap; a++)
+                    if (counts[f, a] > 0) lastRow = Math.Max(lastRow, f);
+            for (int f = 0; f <= lastRow; f++)
+            {
+                var row = new string[cap + 2];
+                row[0] = _s.Format("lab.score.for", ("goals", Label(f)));
+                for (int a = 0; a <= cap; a++)
+                {
+                    row[a + 1] = counts[f, a] > 0 ? N(counts[f, a]) : "·";
+                    if (counts[f, a] > 0) table.CellTones[(table.Rows.Count, a + 1)] = f > a ? "good" : f < a ? "bad" : "even";
+                }
+                table.Rows.Add(row);
+            }
+            section.Add(new Subheading { Text = _s.Get("lab.score.title"), Key = "lab.score.title" });
+            section.Add(new Note { Text = _s.Get("lab.score.how") });
+            section.Add(table);
+            var common = games.GroupBy(m => (m.GoalsFor, m.GoalsAgainst)).OrderByDescending(g => g.Count()).First();
+            if (common.Count() >= 3)
+                section.Add(new Bullets { Items = { _s.Format("lab.score.read", ("score", common.Key.GoalsFor + "-" + common.Key.GoalsAgainst), ("count", N(common.Count()))) } });
+        }
+
+        // Who shares the goals: by line (the players page already lists the top scorers by name).
+        private void AddLabGoalShare(ReportSection section)
+        {
+            var squad = _d.Squad.Where(p => !p.LoanedOut && p.Appearances > 0).ToList();
+            int goals = squad.Sum(p => p.Goals);
+            if (goals < 6) return;
+            var scorers = squad.Where(p => p.Goals > 0).OrderByDescending(p => p.Goals).ThenByDescending(p => p.Assists).ToList();
+            var lines = new (string Key, Func<PlayerSeason, bool> In)[]
+            {
+                ("lab.line.def", p => p.PositionLine is 0 or 1),
+                ("lab.line.mid", p => p.PositionLine is 2 or 3),
+                ("lab.line.att", p => p.PositionLine is 4 or 5),
+                ("lab.line.none", p => p.PositionLine < 0),
+            };
+            var table = NewTable(new[] { "lab.h.line", "lab.h.goals1", "lab.h.assists", "lab.h.share" }, false, true, true, true);
+            foreach (var line in lines)
+            {
+                var group = squad.Where(line.In).ToList();
+                int g = group.Sum(p => p.Goals), a = group.Sum(p => p.Assists);
+                if (g == 0 && a == 0) continue;
+                double share = g * 100.0 / goals;
+                table.Rows.Add(new[] { _s.Get(line.Key), N(g), N(a), N((int)Math.Round(share)) + "%" });
+                table.Effects.Add(Math.Max(0.1, share));
+            }
+            section.Add(new Subheading { Text = _s.Get("lab.share.title"), Key = "lab.share.title" });
+            if (table.Rows.Count >= 2) section.Add(table);
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("lab.share.scorers"), _s.Format("lab.people", ("count", N(scorers.Count)))));
+            facts.Items.Add((_s.Get("lab.share.top"), _s.Format("lab.share.topvalue", ("player", scorers[0].Name), ("pct", N((int)Math.Round(scorers[0].Goals * 100.0 / goals))))));
+            if (scorers.Count >= 3)
+                facts.Items.Add((_s.Get("lab.share.topthree"), N((int)Math.Round(scorers.Take(3).Sum(p => p.Goals) * 100.0 / goals)) + "%"));
+            section.Add(facts);
+        }
+
+        // Minutes: how wide the rotation was (the players page has the per-player lists).
+        private void AddLabMinutes(ReportSection section, List<MatchResult> games)
+        {
+            var squad = _d.Squad.Where(p => !p.LoanedOut && !p.JoinedMidSeason && p.Minutes > 0).ToList();
+            if (squad.Count < 11 || games.Count < 6) return;
+            double possible = games.Count * 90.0;
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("lab.min.used"), _s.Format("lab.people", ("count", N(squad.Count)))));
+            int regulars = squad.Count(p => p.Minutes >= possible * 0.5);
+            facts.Items.Add((_s.Get("lab.min.regulars"), _s.Format("lab.people", ("count", N(regulars)))));
+            double total = squad.Sum(p => (double)p.Minutes);
+            int eleven = (int)Math.Round(squad.OrderByDescending(p => p.Minutes).Take(11).Sum(p => (double)p.Minutes) * 100 / Math.Max(1, total));
+            facts.Items.Add((_s.Get("lab.min.eleven"), N(eleven) + "%"));
+            var iron = squad.OrderByDescending(p => p.Minutes).Take(3).ToList();
+            facts.Items.Add((_s.Get("lab.min.iron"), string.Join(" · ", iron.Select(p =>
+                _s.Format("lab.min.ironvalue", ("player", p.Name), ("pct", N((int)Math.Round(Math.Min(100, p.Minutes * 100.0 / possible)))))))));
+            section.Add(new Subheading { Text = _s.Get("lab.min.title"), Key = "lab.min.title" });
+            section.Add(facts);
+        }
+
+        // The home crowd: average, biggest, smallest and the direction over the season.
+        private void AddLabCrowd(ReportSection section, List<MatchResult> games)
+        {
+            var home = games.Where(m => m.Home && m.Attendance is int n && n > 0 && m.Date != null).OrderBy(m => m.Date).ToList();
+            if (home.Count < 3) return;
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("lab.crowd.avg"), _s.Format("lab.people", ("count", Big((int)Math.Round(home.Average(m => (double)m.Attendance.Value)))))));
+            var most = home.OrderByDescending(m => m.Attendance).First();
+            facts.Items.Add((_s.Get("lab.crowd.max"), _s.Format("lab.crowd.game", ("count", Big(most.Attendance.Value)), ("team", most.Opponent ?? "?"))));
+            var least = home.OrderBy(m => m.Attendance).First();
+            facts.Items.Add((_s.Get("lab.crowd.min"), _s.Format("lab.crowd.game", ("count", Big(least.Attendance.Value)), ("team", least.Opponent ?? "?"))));
+            if (home.Count >= 6)
+            {
+                int half = home.Count / 2;
+                double first = home.Take(half).Average(m => (double)m.Attendance.Value);
+                double last = home.Skip(home.Count - half).Average(m => (double)m.Attendance.Value);
+                double change = (last - first) * 100 / Math.Max(1, first);
+                string key = change >= 5 ? "lab.crowd.up" : change <= -5 ? "lab.crowd.down" : "lab.crowd.flat";
+                facts.Items.Add((_s.Get("lab.crowd.trend"), _s.Format(key, ("pct", N((int)Math.Round(Math.Abs(change)))))));
+            }
+            section.Add(new Subheading { Text = _s.Get("lab.crowd.title"), Key = "lab.crowd.title" });
+            section.Add(facts);
+        }
+
+        // recap-mile-v1: club milestones (appearances, goals, assists over the recorded seasons):
+        // reached this season, and the ones a player is close to. Needs at least one past season.
+        private void AddMilestones(ReportSection section)
+        {
+            if (_d.PastPlayers.Count == 0) return;
+            var careers = ClubCareers();
+            var kinds = new (string Key, int[] Marks, int Near, Func<PlayerSeason, int> Now, Func<ClubCareer, int> Total)[]
+            {
+                ("apps", new[] { 50, 100, 150, 200, 250, 300, 400, 500 }, 5, p => p.Appearances, c => c.Appearances),
+                ("goals", new[] { 10, 25, 50, 75, 100, 150, 200, 250 }, 3, p => p.Goals, c => c.Goals),
+                ("assists", new[] { 25, 50, 75, 100, 150 }, 3, p => p.Assists, c => c.Assists),
+            };
+            var reached = new List<(int Mark, string[] Row)>();
+            var near = new List<(int Gap, int Mark, string[] Row)>();
+            foreach (var p in _d.Squad.Where(p => !p.LoanedOut && p.Appearances > 0))
+            {
+                var career = careers.FirstOrDefault(c => SamePlayer(c.PersonId, c.Name, p.PersonId, p.Name));
+                if (career == null) continue;
+                foreach (var kind in kinds)
+                {
+                    int total = kind.Total(career), before = total - kind.Now(p);
+                    int hit = kind.Marks.Where(m => before < m && m <= total).DefaultIfEmpty(0).Max();
+                    string mark(int m) => _s.Format("mile." + kind.Key, ("count", N(m)));
+                    if (hit > 0)
+                        reached.Add((hit, new[] { p.Name, mark(hit), _s.Get("mile.done") }));
+                    int next = kind.Marks.FirstOrDefault(m => m > total);
+                    if (next > 0 && next - total <= kind.Near)
+                        near.Add((next - total, next, new[] { p.Name, mark(next), _s.Format("mile.left." + kind.Key, ("count", N(next - total))) }));
+                }
+            }
+            if (reached.Count + near.Count == 0) return;
+            var table = NewTable(new[] { "mile.h.player", "mile.h.mark", "mile.h.state" }, false, false, false);
+            foreach (var r in reached.OrderByDescending(r => r.Mark).Take(6)) table.Rows.Add(r.Row);
+            foreach (var r in near.OrderBy(r => r.Gap).ThenByDescending(r => r.Mark).Take(Math.Max(2, 8 - table.Rows.Count)))
+            {
+                table.Rows.Add(r.Row);
+                table.CellTones[(table.Rows.Count - 1, 2)] = "soon";
+            }
+            section.Add(new Subheading { Text = _s.Get("mile.title"), Key = "mile.title" });
+            section.Add(new Note { Text = _s.Format("mile.note", ("seasons", N(_d.PastPlayers.Count + 1))) });
+            section.Add(table);
+        }
+
+        // recap-runin-v1: how hard the league games already on the calendar look, by the opponents'
+        // places in today's table (the now page lists the next five; this sums up all scheduled ones).
+        private void AddRunIn(ReportSection section)
+        {
+            int size = _d.Standings.Count;
+            if (size < 6) return;
+            var left = _d.Upcoming.Where(m => m.League && !m.Friendly && !m.PlayOff)
+                .Where(m => m.Date != null).OrderBy(m => m.Date)
+                .Take(_d.LeagueFixturesRemaining > 0 ? _d.LeagueFixturesRemaining : int.MaxValue)   // never more than the games left
+                .Select(m => (Match: m, Place: TablePlace(m.Opponent))).Where(x => x.Place != null).ToList();
+            if (left.Count < 3) return;
+            int third = (int)Math.Ceiling(size / 3.0);
+            double average = left.Average(x => (double)x.Place.Value);
+            double middle = (size + 1) / 2.0;
+            string verdict = average <= middle - 2 ? "runin.hard" : average >= middle + 2 ? "runin.easy" : "runin.even";
+            var facts = new Facts();
+            facts.Items.Add((_s.Get("runin.games"), _s.Count(left.Count, "leaguematch")));
+            facts.Items.Add((_s.Get("runin.avg"), _s.Format("runin.avg.value", ("place", Decimal1(average)), ("verdict", _s.Get(verdict)))));
+            facts.Items.Add((_s.Get("runin.split"), _s.Format("runin.split.value",
+                ("top", N(left.Count(x => x.Place <= third))), ("mid", N(left.Count(x => x.Place > third && x.Place <= size - third))), ("bottom", N(left.Count(x => x.Place > size - third))))));
+            var toughest = left.OrderBy(x => x.Place).First();
+            facts.Items.Add((_s.Get("runin.toughest"), _s.Format("runin.toughest.value", ("team", toughest.Match.Opponent ?? "?"), ("place", _s.Ordinal(toughest.Place.Value)),
+                ("side", _s.Get(toughest.Match.Home ? "now.home" : "now.away")))));
+            section.Add(new Subheading { Text = _s.Get("runin.title"), Key = "runin.title" });
+            section.Add(facts);
+        }
+    }
+}

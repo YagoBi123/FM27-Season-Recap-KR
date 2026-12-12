@@ -210,6 +210,7 @@ body.hts-on #sbSlim .sbh-cr,body.hts-on #sbSlim .sbh-cr img{width:40px!important
 body.hts-on #sbSlim .sbh-nm{font-size:20px!important}
 body.hts-on #sbSlim .sbh-sc{font-size:40px!important;line-height:1!important}body.hts-on #sbSlim .sbh-sc u{border:0!important;padding:0!important}
 body.hts-on #sbSlim .sbh-meta{margin-bottom:2px!important}
+body.hts-on #sbSlim .sbh-main .sbh-tm{height:auto!important}   /* hts-tm-v1: at half-time the compact board keeps its old height (tm-even-v1 bands are for the live board only), so the report starts at the top */
 /* mc-arch-v1: 일정·리포트 — number boxes folded into the list header; highlight matches as one quiet row */
 body.v6 .mtc-tl6{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 body.v6 .mtc-tl6 .mtc-tile{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--uin10, #1a2331);color:inherit;text-align:left;cursor:pointer;font-size:13px}
@@ -273,6 +274,7 @@ html[data-theme="light"] body.v6 .ytabs.y5s button.on{background:var(--uin38, #e
 body.v6 #view-training.view.view{grid-auto-flow:row dense}
 body.v6 #view-training.view.view>*{grid-column:auto!important;grid-row:auto!important}
 body.v6 #view-training.view.view>:nth-child(-n+2),body.v6 #view-training.view.view>.trn-plan,body.v6 #view-training.view.view>.trn-ai{grid-column:1/-1!important}
+body.v6 #view-training.view.view>.trl-top{grid-column:1/-1!important}
 body.v6 #view-training .trn-ks[hidden]{display:none!important}
 /* fan-sub-wrap-v1 (screens 1280@150%: fan-name-v1's longer subtitle was cut to 170/427 px): the 민심 card's subtitle wraps */
 body.v6 .fv-moodc h3 small{white-space:normal;overflow:visible;text-overflow:clip}
@@ -298,14 +300,14 @@ body.v6:not(.hts-on) #sbSlim .sbh-nm{font-size:24px!important;white-space:nowrap
 body.v6:not(.hts-on) #sbSlim .sbh-cr,body.v6:not(.hts-on) #sbSlim .sbh-cr img{width:64px!important;height:64px!important}
 body.v6:not(.hts-on) #sbSlim .sbh-cr .ini{width:58px!important;height:58px!important;font-size:22px!important}
 body.v6:not(.hts-on) #sbSlim .sbh-main{gap:20px!important}
-body.v6.hts-on .hts-lead h3{font-size:20px}
-body.v6.hts-on .hts-lead p,body.v6.hts-on .hts-lead small{font-size:13px}
-body.v6.hts-on .hts-a{padding:10px 14px 12px;border-top-width:3px}
-body.v6.hts-on .hts-a h5{font-size:13px;margin-bottom:6px}
-body.v6.hts-on .hts-a>b{font-size:17px}
-body.v6.hts-on .hts-a>p{font-size:13.5px;line-height:1.45}
-body.v6.hts-on .hts-acts>.hts-a:first-child>b{font-size:20px}
-body.v6.hts-on .hts-acts>.hts-a:not(:first-child){border-top-color:var(--line)}
+body.v6.hts-on .hts-lead h3{font-size:16px}
+body.v6.hts-on .hts-lead p,body.v6.hts-on .hts-lead small{font-size:12px}
+body.v6.hts-on .hts-a{padding:9px 12px 10px}
+body.v6.hts-on .hts-a h5{font-size:12px;margin-bottom:0}
+body.v6.hts-on .hts-a>b{font-size:15.5px}
+body.v6.hts-on .hts-a>p{font-size:12.5px;line-height:1.45}
+body.v6.hts-on .hts-acts>.hts-a:first-child>b{font-size:15.5px}
+body.v6.hts-on .hts-acts>.hts-a:not(:first-child){border-top-color:var(--line)}   /* ht-dense-v1: cards mark their state on the left edge now */
 body.v6.hts-on .hts-acts>.hts-a:not(:first-child) h5 u{background:var(--uin16, #3a4558);color:var(--uin38, #e8edf5)}
 /* the ⋯ menu: a small two-column panel instead of a tall list over the board's right side */
 body.v6 #v6morep{min-width:0!important;width:300px;display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;padding:6px!important;font-size:12.5px}
@@ -516,6 +518,8 @@ body.v6 .mtc-bar.sp .spb{grid-area:s;display:flex;gap:2px;height:8px;border-radi
 body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
 body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhc,var(--sbhb,var(--uic9_13_2, #4c8dff)))!important}
 body.v6 .mtc-bar.sp .spb i.a{background:var(--sbac,var(--sbab,var(--uin35, #cfd6e0)))!important}
+body.v6 .mtc-bar.sp.mh .spb i.h,body.v6 .mtc-bar.sp.ma .spb i.a{background:var(--acc)!important}
+body.v6 .mtc-bar.sp.mh .spb i.a,body.v6 .mtc-bar.sp.ma .spb i.h{background:var(--uin28,#94a3b8)!important}   /* us-grey-v1: same us/them colours as 흐름 · xG · 15분 charts */
 body.v6 .mtc-bar.sp .spb.z{opacity:.45}
 body.v6 .mtc-bar.sp .spb i.dim{opacity:.6}   /* bar-deep-v1: the side behind stays readable */
 body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}
@@ -761,3 +765,191 @@ body.v6 .mx0-r .mx0-s.nr::before{content:none}body.v6 .mx0-r .mx0-s.nr{padding:0
 body.v6 :is(.cg-g .score, .mx0-r .mx0-s, td.rs b.rsb){clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);padding-right:12px!important}body.v6 :is(.cg-g .score, .mx0-r .mx0-s)::before,body.v6 td.rs b.rsb>i{padding-left:10px}body.v6 .mx0-r .mx0-s.nr{clip-path:none}
 /* tidy-1211 매치센터 (daily structure pass): 경기 전 예상 '리그 평균 = 100' help line capped at a readable width (was 992px wide at 1280) */
 body.v6 .opow > p { max-width: 72em; }
+/* ins-bar-v1 (jacob 12-11 '인사이트만 옮겨서'): Yagobi 인사이트 = one sentence in the 알림 line's right side; 전부 보기 drops the list under it */
+body.v6 #v6alerts { position: relative; }
+body.v6 #v6alerts .nf-ins { flex: 0 1 520px; min-width: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
+body.v6 #v6alerts .nf-ins:first-child { flex: 1 1 auto; padding-left: 0; border-left: 0; }
+body.v6 #v6alerts .nf-ins > b { flex: none; font-weight: 700; font-size: 12.5px; color: var(--muted); }
+body.v6 #v6alerts .nf-it { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+body.v6 #v6alerts button.nf-ia { flex: none; border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--acc-t, var(--acc)); cursor: pointer; white-space: nowrap; }
+body.v6 #v6alerts .nf-insp { position: absolute; right: 8px; top: calc(100% + 6px); z-index: 40; width: min(560px, calc(100% - 16px)); max-height: 60vh; overflow: auto; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+body.v6 #v6alerts .nf-insp p { margin: 0; padding: 5px 0; font-size: 13px; line-height: 1.45; border-top: 1px solid rgba(var(--uin24r, 127, 127, 127), .14); }
+body.v6 #v6alerts .nf-insp p:first-child { border-top: 0; }
+body.v6 #v6alerts .nf-insp p b { color: var(--ink); }
+body.v6.nf-insb #view-now .card.insights { display: none !important; }
+@media (max-width: 1100px) { body.v6 #v6alerts { flex-wrap: wrap; } body.v6 #v6alerts .nf-ins { flex: 1 1 100%; padding-left: 0; border-left: 0; } }
+/* kiosk-b-v1 (jacob 12-11 card B): 이달의 선수 + 가판대 (큰 1면 + 헤드라인 4줄) side by side when the column is wide, one under the other when narrow */
+body.v6 .ks-pair { container-type: inline-size; min-width: 0; margin-bottom: 12px; }
+body.v6 .ks-in { display: grid; grid-template-columns: 1fr; gap: 12px; min-width: 0; }
+body.v6 .ks-in > .card { margin: 0; min-width: 0; }
+@container (min-width: 820px) { body.v6 .ks-in { grid-template-columns: 1fr 1fr; } }
+body.v6 .ks-card h3 small { font-weight: 500; }
+body.v6 .ks-b { display: grid; grid-template-columns: minmax(150px, 44%) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+body.v6 .ks-cv { display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left; padding: 0 0 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--uin38, #f4efe3); color: var(--uin9, #1a1a1a); cursor: pointer; font: inherit; box-shadow: 0 8px 18px -10px rgba(0,0,0,.7); }
+body.v6 .ks-cv .ks-mh { padding: 5px 9px; font: 900 12.5px/1.2 Georgia, "Noto Serif KR", serif; border-bottom: 2px solid var(--uin9, #1a1a1a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v6 .ks-cv b { padding: 4px 9px 0; font: 900 16px/1.25 Georgia, "Noto Serif KR", serif; color: var(--uin7, #111); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+body.v6 .ks-cv small { padding: 0 9px; font-size: 11.5px; color: var(--uin18, #555); margin-top: auto; }
+body.v6 .ks-cv:hover { outline: 2px solid var(--acc); }
+body.v6 .ks-cv.k-whistle .ks-mh { background: var(--uic1_11_2, #c8102e); color: #fff; border: 0; font-style: italic; } body.v6 .ks-cv.k-whistle { background: #fff; }
+body.v6 .ks-cv.k-chron .ks-mh { background: var(--uic1_8_1, #7a1f2b); color: var(--uin38, #fde9c4); border: 0; }
+body.v6 .ks-cv.k-pitch { background: var(--uin38, #eef2f6); } body.v6 .ks-cv.k-pitch .ks-mh { background: var(--uin12, #123047); color: var(--uic8_17_1, #9fd3ff); border: 0; font-family: system-ui, sans-serif; }
+body.v6 .ks-cv.k-locker { background: var(--uin9, #1d1b22); color: var(--uin38, #f1e8ff); } body.v6 .ks-cv.k-locker b { color: var(--uin38, #f1e8ff); } body.v6 .ks-cv.k-locker small { color: var(--uin30, #b7a9cc); } body.v6 .ks-cv.k-locker .ks-mh { border-color: var(--uic10_16_1, #c9a7ff); color: var(--uic10_16_1, #c9a7ff); }
+body.v6 .ks-cv.k-terrace { background: var(--uin39, #fff6d6); } body.v6 .ks-cv.k-terrace .ks-mh { border-bottom-style: dashed; }
+body.v6 .ks-tk { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+body.v6 .ks-tk button { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: center; min-width: 0; padding: 6px 9px; border: 0; border-radius: 6px; background: var(--soft); color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+body.v6 .ks-tk button:hover { background: rgba(var(--acc-rgb), .12); }
+body.v6 .ks-tk i { font-style: normal; font-weight: 800; color: var(--acc-t, var(--acc)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v6 .ks-tk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v6 .ks-ft { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+body.v6 .ks-ft button { flex: none; }
+@container (max-width: 420px) { body.v6 .ks-b { grid-template-columns: 1fr; } }
+/* kiosk-b-v1: 이달의 선수 half height next to the 가판대 (smaller face, one tight row of side facts) */
+body.v6 .ks-pair .card.motm h3 { margin-bottom: 8px; }
+body.v6 .ks-pair .motm-main { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding: 6px 10px; }
+body.v6 .ks-pair .motm-main .motm-face, body.v6 .ks-pair .motm-main .initials { width: 44px !important; height: 44px !important; }
+body.v6 .ks-pair .motm-main b { font-size: 15px; } body.v6 .ks-pair .motm-main .rt { font-size: 17px; padding: 4px 8px; }
+body.v6 .ks-pair .motm-side { margin-top: 6px; gap: 6px; } body.v6 .ks-pair .motm-side > span { padding: 5px 8px; }
+body.v6 .ks-pair .motm-side i { font-size: 11px; }
+/* ycab-two-v1 (Fable 608 R-1, jacob dislikes empty space): 시즌별 shelves two seasons a row on wide pages; cups sit in the middle of their shelf */
+body.v6 .ycab{grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr))}
+body.v6 .ycab-row{grid-template-columns:180px 1fr}
+body.v6 .ycab-items{justify-content:center;min-height:108px}
+body.v6 .ycab-items:has(.ycab-tro:nth-child(4)){justify-content:flex-start}
+/* pp-tbl-v1: compact league table in the THE MATCHDAY lede */
+.gxp-tbl{margin-top:10px;max-width:560px}.gxp-tbl h5{margin:0 0 4px;font:800 13px/1.3 "Noto Serif KR",Georgia,serif;color:var(--uin11, #2b241c);border-top:2px solid var(--uin11, #2b241c);padding-top:5px}.gxp-tbl h5 small{font:600 11.5px/1 sans-serif;color:var(--uin20, #6b6151);margin-left:8px}
+.gxp-tbl table{width:100%;border-collapse:collapse;font-size:12.5px;color:var(--uin11, #2b241c)}.gxp-tbl th{font-weight:700;font-size:11.5px;color:var(--uin20, #6b6151)!important;background:none!important;text-align:right;padding:2px 6px;border-bottom:1px solid rgba(0,0,0,.25)}
+.gxp-tbl td{padding:3px 6px;text-align:right;border-bottom:1px dotted rgba(0,0,0,.18);white-space:nowrap}.gxp-tbl th:nth-child(2),.gxp-tbl td:nth-child(2){text-align:left;width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}.gxp-tbl th:first-child,.gxp-tbl td:first-child{text-align:center;width:24px}
+.gxp-tbl tr.me td{background:rgba(var(--uic1_8_1r, 139, 26, 26), .12);font-weight:800}.gxp-tbl tr.op td{background:rgba(var(--uic9_7_1r, 30, 60, 120), .1);font-weight:700}.gxp-tbl tr.gap td{text-align:center;color:var(--uin24, #8a7f6c);padding:0;line-height:1;border-bottom:1px dotted rgba(0,0,0,.18)}
+.gxp-tbl td,.gxp-tbl th{padding:1px 6px!important;line-height:1.35!important;height:auto!important}.gxp-tbl tr.gap td{padding:0!important;line-height:.9!important;font-size:10px;border-bottom:0}
+/* under 1500px the preview drops below: the table stands right of the lede text instead of under it */
+@media (max-width:1499px){.gxp-art:has(.gxp-tbl){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);column-gap:22px;align-items:start}.gxp-art:has(.gxp-tbl)>*{grid-column:1}.gxp-art .gxp-tbl{grid-column:2;grid-row:1 / span 6;margin-top:4px;max-width:none}.gxp-art:has(.gxp-tbl) .gxp-lede{column-count:1}}
+
+/* hh-hero-v1 (디자인·UI 새로 하기, jacob 12-11): 홈 맨 위 한 장 = ① 오늘 경기 → ② 확인할 것 → ③ 다음 할 일.
+   같은 내용을 따로 보여 주던 경기 날 카드 · 감독 체크리스트 · 경기 전 점검 줄 · 비서 줄은 홈에서 빠져요 (매치센터 · 팝업에 그대로). */
+body.v6 #view-now.hh-on :is(.card.mday, .card.nb-info, .ys-band, .kpi-coach) { display: none; }
+body.v6 #view-now .card.hh { display: grid; grid-template-columns: 1.15fr 1fr .66fr; gap: 0; padding: 0; overflow: hidden; margin-bottom: 14px; }
+body.v6 #view-now .hh-c { padding: 16px 20px 18px; min-width: 0; }
+body.v6 #view-now .hh-c + .hh-c { border-left: 1px solid var(--line); }
+body.v6 #view-now .hh-c > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 800; color: var(--acc); }
+body.v6 #view-now .hh-c > h4 > i { width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: var(--bg); font-style: normal; font-size: 12px; display: grid; place-items: center; flex: none; }
+body.v6 #view-now .hh-all { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; }
+body.v6 #view-now .hh-vs { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; text-align: center; gap: 8px; }
+body.v6 #view-now .hh-tm .hh-cr { width: 52px; height: 52px; object-fit: contain; display: block; margin: 0 auto 6px; }
+body.v6 #view-now .hh-tm b { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; }
+body.v6 #view-now .hh-tm small, body.v6 #view-now .hh-big small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+body.v6 #view-now .hh-big strong { display: block; font-size: 34px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+body.v6 #view-now .hh-bxs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+body.v6 #view-now .hh-bxs.n2 { grid-template-columns: repeat(2, 1fr); } body.v6 #view-now .hh-bxs.n1 { grid-template-columns: 1fr; }
+body.v6 #view-now .hh-bx { background: rgba(0, 0, 0, .22); border-radius: 10px; padding: 8px 11px; min-width: 0; }
+body.v6 #view-now .hh-bx small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+body.v6 #view-now .hh-bx b { font-size: 15px; font-weight: 800; white-space: nowrap; }
+body.v6 #view-now .hh-fm { display: flex; gap: 3px; } body.v6 #view-now .hh-fm i { font-style: normal; font-size: 12px; font-weight: 800; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; color: #fff; background: var(--faint); }
+body.v6 #view-now .hh-fm i.W { background: var(--good, var(--uic5_14_2, #2fbf71)); } body.v6 #view-now .hh-fm i.L { background: var(--bad, var(--uic1_13_2, #e0594f)); }
+body.v6 #view-now .hh-r { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: rgba(0, 0, 0, .22); margin-bottom: 7px; font-size: 13px; cursor: pointer; }
+body.v6 #view-now .hh-r > i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn, var(--uic2_16_1, #f0a531)); }
+body.v6 #view-now .hh-r.lv-bad > i { background: var(--bad, var(--uic1_13_2, #e0594f)); } body.v6 #view-now .hh-r.lv-ok > i { background: var(--good, var(--uic5_14_2, #2fbf71)); }
+body.v6 #view-now .hh-r > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+body.v6 #view-now .hh-r > em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--acc); white-space: nowrap; }
+body.v6 #view-now .hh-a { display: block; width: 100%; text-align: left; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, .22); border: 0; margin-bottom: 7px; color: var(--ink); cursor: pointer; }
+body.v6 #view-now .hh-a b { display: block; font-size: 14px; font-weight: 800; } body.v6 #view-now .hh-a small { display: block; font-size: 12px; color: var(--muted); }
+body.v6 #view-now .hh-a.hh-pri { background: var(--acc); color: var(--uin7, #17120a); } body.v6 #view-now .hh-a.hh-pri small { color: rgba(var(--uin7r, 23, 18, 10), .72); }
+body.v6 #view-now .hh-a.hh-fm { cursor: default; opacity: .85; }
+body.v6 #view-now .hh-tip { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); } body.v6 #view-now .hh-tip b { color: var(--acc); margin-right: 4px; }
+html[data-theme="light"] body.v6 #view-now :is(.hh-bx, .hh-r, .hh-a:not(.hh-pri)) { background: rgba(0, 0, 0, .05); }
+@media (max-width: 1400px) {
+  body.v6 #view-now .card.hh { grid-template-columns: 1.1fr 1fr; }
+  body.v6 #view-now .hh-n { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  body.v6 #view-now .hh-n > h4, body.v6 #view-now .hh-n > .hh-tip { grid-column: 1 / -1; margin-bottom: 0; }
+  body.v6 #view-now .hh-n .hh-a { margin: 0; }
+}
+
+/* sb-wide-v1 (디자인·UI 새로 하기, jacob 12-11 B안 '팀색 판은 양쪽 끝까지'): 넓은 창(1800+)의 큰 점수판에서
+   팀색 비스듬한 판이 점수판 양쪽 끝까지 가고, 경기 흐름(왼쪽) · 누적 xG + 교체 체크(오른쪽)는 판 바깥쪽 위 반투명 칸에 올라가요.
+   높이는 그대로. 이름 · 엠블럼 · 점수는 가운데 그대로 (ko-name-v2 heroFit 그대로). 1799 이하는 원래대로 판 아래. 상점 중계 세트는 손대지 않음. */
+@media (min-width: 1800px) {
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx { --sbw-l: clamp(280px, 18vw, 380px); --sbw-r: clamp(260px, 16vw, 330px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; position: relative; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.h { grid-column: 1; grid-row: 1; padding-left: calc(var(--sbw-l) + 40px); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-ctr { grid-column: 2; grid-row: 1; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-tm.a { grid-column: 3; grid-row: 1; padding-right: calc(var(--sbw-r) + 36px); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl { position: absolute; top: 12px; bottom: auto; height: 176px !important; z-index: 3; overflow: hidden auto; scrollbar-width: thin; background: rgba(var(--uin5r, 6, 8, 14), .58); border-radius: 12px; padding: 8px 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l { left: 46px; width: var(--sbw-l); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { right: 40px; width: var(--sbw-r); }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx .mfl-cap { display: none; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.l > h4 { margin: 0 0 2px; }
+  /* sb-wide-v2 (sweep 12-12): no empty box — an empty side (xG / 교체 체크 before the first read) is not drawn and its name keeps no room;
+     a flow box that only says 'starts reading at N'' is one short line, not a 176px box */
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl:empty { display: none; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a { padding-right: 36px; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h { padding-left: 40px; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.fl-none { height: auto !important; }
+  body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl.r { height: auto !important; max-height: 176px; }
+}
+
+/* ── 공통 틀 v1 (UI redo, jacob 12-12 '이대로 만들기'): fm-chip-v1 · al-one-v1 · head-one-v1 ── */
+/* the one FM status chip: amber while FM waits for the manager (clickable in Yagobi.exe: FM's window to the front) */
+.live-dot.fmw { background: rgba(var(--uic3_16_1r, 240, 178, 60), .14); border-color: rgba(var(--uic3_16_1r, 240, 178, 60), .55); color: var(--uic3_18_1, #ffd36a); cursor: pointer; }
+.live-dot.fmw i { background: var(--uic3_16_1, #f0b23c); box-shadow: 0 0 0 3px rgba(var(--uic3_16_1r, 240, 178, 60), .22); }
+.live-dot.fmw small, .live-dot.off small { color: inherit; opacity: .8; }
+/* 홈's head = one line: status (left) · folded notices · insight · 알림함 counts (right) */
+#v6alerts .nf-hl { flex: none; display: inline-flex; min-width: 0; max-width: 38%; }
+#v6alerts .nf-hl .v6st { max-width: 100%; }
+#v6alerts .nf-cnt { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 3px; border: 1px solid var(--line); border-radius: 16px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+#v6alerts .nf-cnt span { padding: 2px 9px; border-radius: 12px; }
+#v6alerts .nf-cnt .nf-g1 { background: rgba(var(--uic0_13_2r, 229, 86, 107), .16); color: var(--uic0_16_1, #ff9aa8); }
+#v6alerts .nf-cnt .nf-g2 { background: rgba(var(--uic3_16_1r, 240, 178, 60), .16); color: var(--uic3_18_1, #ffd36a); }
+#v6alerts .nf-cnt em { font-style: normal; color: var(--muted); padding-right: 6px; }
+#v6alerts .nf-c + .nf-cnt, #v6alerts .nf-ins + .nf-cnt { margin-left: 0; }
+/* '예전 메뉴로' as a ⋯ item */
+#v6morep #v6tg.v6tg-in { width: 100%; text-align: left; border-radius: 6px; }
+@media (max-width: 1400px) { #v6alerts .nf-cnt em { display: none; } #v6alerts .nf-hl { max-width: 30%; } }
+#v6morep #v6tg.v6tg-in { grid-column: 1 / -1; background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 700; }
+/* es-v1: empty screens = one line drawing (v6-es.css masks, painted with the skin's colour) + a bold line + a quiet line */
+.yes { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 18px 16px 20px; color: var(--muted); }
+.yes > b { color: var(--ink); font-size: 15px; font-weight: 750; }
+.yes > span { font-size: 13px; color: var(--muted); max-width: 46ch; line-height: 1.45; }
+.yes-art { display: block; width: 128px; height: 128px; margin-bottom: 8px; background: var(--muted); opacity: .55; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.yes.yes-sm { padding: 12px 10px 14px; }
+.yes.yes-sm .yes-art { width: 88px; height: 88px; margin-bottom: 4px; }
+/* the welcome's three pictures */
+.yw-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 12px; }
+.yw-c { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--soft); min-width: 0; }
+.yw-art { display: block; height: clamp(110px, 8.5vw, 160px); background: var(--panel) center 40% / cover no-repeat; }
+.yw-c p { margin: 0; padding: 10px 14px 12px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.yw-c p b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+.yw-c p em { font-style: normal; color: var(--acc); font-weight: 800; margin-right: 6px; }
+@media (max-width: 1100px) { .yw-steps { grid-template-columns: 1fr; } .yw-art { height: 120px; } }
+
+/* toast-room-v1 + toast-modal-v1 (sweep 12-12): notices never sit on top of an open popup (they are in 🔔 알림함), and at ≤1400 the stack is narrower with the 비서 line held to 3 lines */
+body.v6.ov-open #toasts { visibility: hidden; }
+@media (max-width: 1400px) {
+  body.v6 #toasts { width: min(380px, 92vw); }
+  body.v6 #toasts > .co-toast .co-b > p{ display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
+/* ytal-face-v1 (sweep 12-12: the big KM/CO circle hung off the card edge and sat on the 2·3 rows' grade badges): the face sits whole in the top-right corner */
+body.v6 .ytal { padding-right: 16px; }
+body.v6 .ytal .yh-face { top: 14px; right: 14px; bottom: auto; opacity: 1; }
+body.v6 .ytal .yh-face .face.big, body.v6 .ytal .yh-face .initials { width: 72px; height: 72px; font-size: 24px; }
+body.v6 .ytal > .yh-kick, body.v6 .ytal > h2, body.v6 .ytal > p { margin-right: 86px; }
+/* pga-ko-v1 (sweep 12-12: the '8골 3도움' line sat on the card's bottom edge, over the rarity row): one dark pill centred on the card's bottom edge, under the stats */
+body.v6 .pitch .pp.pcard > .pga { left: 50%; right: auto; top: calc(278px * var(--pk) - 11px); bottom: auto; transform: translateX(-50%); gap: 0; padding: 1px 9px; z-index: 4; border-radius: 999px; background: rgba(var(--uin6r, 10, 13, 19), .88); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; font-size: 11px; }
+body.v6 .pitch .pp.pcard > .pga:empty { display: none; }
+/* es-v1 rival: the 'no meeting yet' box shows the two-scarves drawing above its line */
+.rv-none1.yes { flex-direction: column; align-items: center; gap: 4px; flex-wrap: nowrap; }
+/* rm-read-v1 (sweep 12-12: on 라커룸 분위기 지도 the names ran over the corner labels): corner words step back, each name gets its own dark chip */
+body.v6 .rmood .rm-q > b, body.v6 .rmood .rm-q > small, body.v6 .rmood .rm-q > i { opacity: .6; }
+body.v6 .rmood .rm-dot { z-index: 2; }
+body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(10, 13, 19, .86); color: #eef2f8; line-height: 1.45; }   /* Fable 612 FIX-3: one fixed dark chip with light text in every theme */
+/* chip-keep-v1 (Fable 12-12): ≤1600 hides the chip's small text, but 'FM이 기다려요 · 기자회견 · 2분째' / '연결 끊김 · 3분 전 화면 그대로' are the point */
+@media (max-width: 1600px) { body.v6.lt-keep .top #liveText small { display: inline; } body.v6.lt-keep .top #gameDate { display: none !important; } }
+body.v6 .rmood .rm-map { height: 440px; }
+/* welc-one-v1 (Fable 12-12: '이 세 가지' showed six boxes): under the three pictures the old tips are one row of small links */
+.yw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.yw-links .yw-l { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.yw-links .yw-l:hover { border-color: var(--accent); }
+.yw-links .yw-l i { font-style: normal; }
+/* bell-now-v1: something to handle now = a small red dot on the bell (the number is unread notices only) */
+#yqBell.yq-now { position: relative; }
+#yqBell.yq-now::after { content: ""; position: absolute; top: 4px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--uic1_13_2, #ef4444); box-shadow: 0 0 0 2px var(--panel, var(--uin8, #10151d)); }
+#yqAl .yq-it.yq-g > em { color: var(--muted); opacity: 1; font-size: 12px; font-weight: 700; }   /* Fable 12-12: the row destination was too faint */
+/* tidy-1212 선수단 (daily structure pass): 훈련 '전술 훈련 우선순위' note capped at a readable width (was 1034px wide at 1280) */
+body.v6 .trl-fam > p { max-width: 72em; }

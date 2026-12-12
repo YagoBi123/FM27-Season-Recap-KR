@@ -129,7 +129,7 @@
   function draw() {
     var q = ov.querySelector('input').value, box = ov.querySelector('.yf-list');
     hits = search(q); if (sel >= hits.length) sel = Math.max(0, hits.length - 1);
-    if (!hits.length) { box.innerHTML = '<p class="yf-empty">“' + esc(q) + '”에 맞는 화면 · 선수 · 설정이 없어요.<small>초성(ㄷㅅㅂㄷ)이나 성만 써도 돼요.</small></p>'; return; }
+    if (!hits.length) { box.innerHTML = '<div class="yes yf-empty">' + (window.YG && YG.esArt ? YG.esArt('search') : '') + '<b>“' + esc(q) + '”에 맞는 화면 · 선수 · 설정이 없어요</b><span>초성(ㄷㅅㅂㄷ)이나 성만 써도 돼요</span></div>';   /* es-v1 */ return; }
     var h = '', g0 = null;
     hits.forEach(function (it, i) {
       if (it.g !== g0) { g0 = it.g; h += '<p class="yf-g">' + esc(g0) + '</p>'; }

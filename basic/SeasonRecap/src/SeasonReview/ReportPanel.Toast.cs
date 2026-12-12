@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -17,11 +18,26 @@ namespace SeasonReview
         private DateTime _toastUntil;
         // Kept here (not in the panel's handler list, which a re-render clears) while the notice is up.
         private Il2CppSystem.Action _toastCloseHandler;
+        // toast-once-v1 (FM코리아 호소Zero 12-11: an achievement notice stayed in the corner and its × did nothing):
+        // the × also closes on the left button released over it (its click event does not always come, like 닫기),
+        // with its own hover handlers that a panel re-render does not clear.
+        private bool _toastHot, _toastLmbWasDown;
+        private readonly List<object> _toastHover = new();
 
         private void TickToast()
         {
             try
             {
+                if (_toastObject != null)
+                {
+                    var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                    if (_toastHot && _toastLmbWasDown && !lmbDown)
+                    {
+                        Plugin.L.LogInfo("Notice: closed by its × (pointer up).");
+                        _toastUntil = DateTime.MinValue;
+                    }
+                    _toastLmbWasDown = lmbDown;
+                }
                 if (_toastObject != null && DateTime.UtcNow >= _toastUntil) HideToast();
                 if (_toastObject != null || !GameHasFocus()) return;
                 if (_controller.HasAchievementToast)
@@ -47,6 +63,9 @@ namespace SeasonReview
 
         private void ShowToast(AchievementToast toast)
         {
+            // toast-once-v1: one notice at a time. A second one used to replace _toastObject and leave the first card
+            // in the game with nothing left to remove it (the mid-season notice right after an achievement notice).
+            if (_toastObject != null) HideToast();
             var (host, root, _) = CreateDocument(OwnName + "Toast", 1f, out var own);
             _toastObject = host;
             _toastSettings = own;
@@ -64,8 +83,9 @@ namespace SeasonReview
             var accent = MedalColor(best);
             var card = Keep(new VisualElement());
             card.style.width = new StyleLength(390f);
-            card.style.marginRight = new StyleLength(28f);
-            card.style.marginBottom = new StyleLength(28f);
+            var (padRight, padBottom) = TaskbarInset();   // toast-taskbar-v1
+            card.style.marginRight = new StyleLength(28f + padRight);
+            card.style.marginBottom = new StyleLength(28f + padBottom);
             // Auto margins push the card into the bottom-right corner of the full-screen root.
             card.style.marginTop = new StyleLength(StyleKeyword.Auto);
             card.style.marginLeft = new StyleLength(StyleKeyword.Auto);
@@ -155,8 +175,57 @@ namespace SeasonReview
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.pickingMode = PickingMode.Position;
             close.add_clicked(_toastCloseHandler);
+            Try(() => ToastHover(close));
             return close;
         }
+
+        private void ToastHover(VisualElement close)
+        {
+            _toastHot = false;
+            var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
+                new Action<PointerEnterEvent>(_ => _toastHot = true));
+            var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
+                new Action<PointerLeaveEvent>(_ => _toastHot = false));
+            close.RegisterCallback(entered, TrickleDown.NoTrickleDown);
+            close.RegisterCallback(left, TrickleDown.NoTrickleDown);
+            _toastHover.Add(entered);
+            _toastHover.Add(left);
+        }
+
+        // toast-taskbar-v1 (FM코리아 Zoosh03 12-11: '전체화면해도 작업표시줄 때문에 오른쪽 아래 알림창이 살짝 잘려요'): FM's picture can run under the
+        // Windows taskbar (borderless full screen, or a window reaching behind it). The notice keeps clear of the part the taskbar covers:
+        // how far FM's picture reaches past the monitor's work area, bottom and right, in panel units (1920x1080 reference, match 0.5).
+        private static (float Right, float Bottom) TaskbarInset()
+        {
+            try
+            {
+                var fm = GetForegroundWindow();
+                if (fm == IntPtr.Zero || !GetClientRect(fm, out var c)) return (0f, 0f);
+                var tl = new TbPoint { X = c.Left, Y = c.Top };
+                var br = new TbPoint { X = c.Right, Y = c.Bottom };
+                if (!ClientToScreen(fm, ref tl) || !ClientToScreen(fm, ref br)) return (0f, 0f);
+                var mon = MonitorFromWindow(fm, 2 /* MONITOR_DEFAULTTONEAREST */);
+                var mi = new TbMonitorInfo { Size = Marshal.SizeOf<TbMonitorInfo>() };
+                if (mon == IntPtr.Zero || !GetMonitorInfo(mon, ref mi)) return (0f, 0f);
+                int w = br.X - tl.X, h = br.Y - tl.Y;
+                if (w < 200 || h < 200) return (0f, 0f);
+                int bottom = Math.Max(0, Math.Min(200, br.Y - mi.Work.Bottom));
+                int right = Math.Max(0, Math.Min(200, br.X - mi.Work.Right));
+                if (bottom == 0 && right == 0) return (0f, 0f);
+                float scale = (float)Math.Sqrt(w / 1920.0 * (h / 1080.0));
+                if (scale <= 0.1f) scale = 1f;
+                return (right / scale, bottom / scale);
+            }
+            catch (Exception) { return (0f, 0f); }
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct TbRect { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] private struct TbPoint { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] private struct TbMonitorInfo { public int Size; public TbRect Monitor; public TbRect Work; public uint Flags; }
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hWnd, out TbRect rect);
+        [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hWnd, ref TbPoint point);
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref TbMonitorInfo info);
 
         private void HideToast()
         {
@@ -167,6 +236,9 @@ namespace SeasonReview
             _toastObject = null;
             _toastSettings = null;
             _toastCloseHandler = null;
+            _toastHot = _toastLmbWasDown = false;
+            _toastHover.Clear();
+            _queuedToast = false;
         }
     }
 }

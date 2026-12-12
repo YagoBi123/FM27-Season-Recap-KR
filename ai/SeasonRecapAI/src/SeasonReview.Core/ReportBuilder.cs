@@ -35,6 +35,8 @@ namespace SeasonReview
                 PreviousPage = _s.Get("book.previous"),
                 NextPage = _s.Get("book.next"),
                 SectionMenu = _s.Get("book.menu"),
+                RailTitle = _s.Get("html.rail"),
+                PastTitle = _s.Get("html.past"),
                 GoalsLabel = _s.Get("players.goals"),
                 AssistsLabel = _s.Get("players.assistsshort"),
                 KeysHint = _s.Get("html.keys"),
@@ -43,6 +45,16 @@ namespace SeasonReview
                 Subtitle = _s.Format("subtitle", ("division", _d.Division ?? "?"), ("date", _s.Date(_d.Date))),
                 Banner = _s.Get("banner.interim"),
             };
+            // yic-v2 (jacob 12-11 추가본 전각 도장): one seal by the cover title — 명장 (a trophy won), 절정 (3+ places above the
+            //   media's guess), else the season's lean by points a game (승 ≥1.8 · 패 ≤1.0 · 무); nothing before 5 league games.
+            try
+            {
+                var rec = _d.Total;
+                if (_d.ConfirmedTitles.Count > 0) doc.Seal = "master";
+                else if (_d.LeaguePosition is int sealPlace && _d.MediaPrediction is int sealGuess && sealGuess - sealPlace >= 3) doc.Seal = "peak";
+                else if (rec != null && rec.Played >= 5) { double ppg = (double)rec.Points / rec.Played; doc.Seal = ppg >= 1.8 ? "win" : ppg <= 1.0 ? "loss" : "draw"; }
+            }
+            catch (Exception) { doc.Seal = null; }
             if (_d.ReadyForFinalReview)
                 doc.Banner = _s.Get("banner.final");
             else if (_d.SeasonComplete)
@@ -66,6 +78,7 @@ namespace SeasonReview
                 doc.Tiles.Add((_s.Get("tile.points"), N(_d.PointsFromTable ?? _d.Total.Points)));
                 doc.Tiles.Add((_s.Get("tile.record"), $"{_d.Total.Won}-{_d.Total.Drawn}-{_d.Total.Lost}"));
                 doc.Tiles.Add((_s.Get("tile.goals"), $"{_d.Total.GoalsFor}-{_d.Total.GoalsAgainst}"));
+                Safe(() => TileNotes(doc));
             }
 
             doc.Sections.Add(Summary());
@@ -80,6 +93,9 @@ namespace SeasonReview
             Safe(() => AddWeather(timelinePage));
             Safe(() => AddJinx(timelinePage));
             doc.Sections.Add(timelinePage);
+            ReportSection labPage = null;
+            Safe(() => labPage = LabSection());
+            if (labPage != null) doc.Sections.Add(labPage);
             doc.Sections.Add(Lineup());
             doc.Sections.Add(Transfers());
             doc.Sections.Add(Finances());
@@ -131,13 +147,15 @@ namespace SeasonReview
             try { AddCoverTeasers(doc); }
             catch (Exception) { /* the cover is complete without its teasers */ }
             Safe(() => JoinPages(doc));
+            Safe(() => TidyPages(doc));
             var pages = doc.Pages;
             foreach (var section in doc.Sections)
             {
                 string key = "panel.tab." + section.Id;
                 section.TabLabel = _s.Has(key) ? _s.Get(key) : section.Title;
                 int index = pages.FindIndex(p => p.Id == doc.PageOf(section.Id));
-                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)));
+                section.PagePosition = _s.Format("book.position", ("page", N(index + 1)), ("total", N(pages.Count)),
+                    ("title", index >= 0 ? pages[index].TabLabel ?? pages[index].Title : section.TabLabel ?? section.Title));   // motta-ui-v1: "2 / 11 · 대회"
             }
 
             doc.CareerFolder = ReportFiles.CareerFolder(_d.Career, _d.CareerStart);
@@ -162,6 +180,7 @@ namespace SeasonReview
             if (Unavailable(section, "summary")) return section;
 
             AddTrophies(section);
+            AddGlory(section);   // recap-glory-v1: stamps, title moments, this season inside the career
             if (_d.Total != null)
             {
                 var story = new List<string>();
@@ -180,12 +199,8 @@ namespace SeasonReview
                 }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }
-            AddSeasonKeywords(section);
-            var level = LevelCard();
-            level.Compact = true;
-            section.Add(level);
-            AddHeadlines(section);
-
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the board's goals and the season's key moments come right
+            // after the opening paragraph, above the level card, teasers and headlines.
             section.Add(new Subheading { Text = _s.Get("summary.expectations") });
             if (_d.Unavailable.Contains("objectives") || _d.Objectives.Count == 0)
                 section.Add(new Note { Text = UnavailableText("objectives") });
@@ -210,8 +225,22 @@ namespace SeasonReview
             if (moments.Items.Count > 0)
             {
                 section.Add(new Subheading { Text = _s.Get("summary.moments") });
-                section.Add(moments);
+                // motta-cover-v1: "label · what" lines read as a two-column list (label left, the moment right).
+                var split = moments.Items.Select(item => item.Split(new[] { " · " }, 2, StringSplitOptions.None)).ToList();
+                if (split.All(parts => parts.Length == 2))
+                {
+                    var facts = new Facts();
+                    foreach (var parts in split) facts.Items.Add((parts[0], parts[1]));
+                    section.Add(facts);
+                }
+                else section.Add(moments);
             }
+            AddSeasonKeywords(section);
+            var level = LevelCard();
+            level.Compact = true;
+            section.Add(level);
+            AddHeadlines(section);
+
             AddManagerRating(section);
             AddAchievementTeaser(section);
             return section;
@@ -447,6 +476,7 @@ namespace SeasonReview
             facts.AddAmount(_s.Get("transfers.net"), Money(_d.NetSpend), -_d.NetSpend);
             facts.Items.Add((_s.Get("transfers.loans"), _s.Format("transfers.loans.text",
                 ("in", N(_d.Arrivals.Count(t => t.Loan))), ("out", N(_d.Departures.Count(t => t.Loan))))));
+            Safe(() => AddBestDeals(facts));   // xbook-v1
             section.Add(facts);
             Safe(() => AddTransferHeadlines(section));   // tf-post-v1
             AddTransferVerdicts(section);
@@ -668,38 +698,101 @@ namespace SeasonReview
             section.Add(facts);
         }
 
+        // xbook-v1 (12-12, an FM코리아 season post used FM's own transfer screens instead of ours): the deals as a ledger like FM's
+        // transfer history: date first, grouped by window (여름 / 겨울), and what each deal came to — a signing's season for us
+        // (apps, goals, rating), a sale's profit over what we paid (when 야고비 kept the signing) and his season at the new club.
         private void DealTable(ReportSection section, string titleKey, string clubKey, List<TransferDeal> deals)
         {
-            section.Add(new Subheading { Text = $"{_s.Get(titleKey)} ({deals.Count})" });
-            if (deals.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return; }
-            var table = new Table
-            {
-                Headers = new[] { _s.Get("transfers.player"), _s.Get(clubKey), _s.Get("transfers.fee"), _s.Get("transfers.date") },
-                Numeric = new[] { false, false, true, false },
-            };
-            foreach (var t in deals.OrderBy(t => t.Loan).ThenByDescending(t => t.Fee).ThenBy(t => t.Player, StringComparer.Ordinal))
-            {
-                table.Rows.Add(new[]
-                {
-                    t.Player, t.OtherClub ?? "-",
-                    t.Loan ? _s.Get("common.loan") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free"),
-                    _s.Date(t.Date),
-                });
-                table.IllustrateLastRow(0, Portrait(t.Player, t.PersonId));
-                table.IllustrateLastRow(1, _d.Artwork?.ClubLogo(t.OtherClubId));
-            }
-            // A total line under the deals: the fees added up and how the deals split.
+            bool arrivals = titleKey == "transfers.arrivals";
             double totalFee = deals.Where(t => !t.Loan).Sum(t => t.Fee);
-            table.Rows.Add(new[]
+            section.Add(new Subheading { Text = $"{_s.Get(titleKey)} ({deals.Count})" + (totalFee > 0 ? " · " + _s.Format("xbook.total", ("fee", Cash(totalFee))) : ""), Key = "xbook.ledger" });   // full width in the HTML
+            if (deals.Count == 0) { section.Add(new Paragraph { Text = _s.Get("common.none") }); return; }
+            var table = arrivals
+                ? NewTable(new[] { "transfers.date", "transfers.player", clubKey, "transfers.fee", "players.apps", "players.goals", "players.rating" }, false, false, false, true, true, true, true)
+                : NewTable(new[] { "transfers.date", "transfers.player", clubKey, "transfers.fee", "xbook.profit", "xbook.now" }, false, false, false, true, true, false);
+            bool slash = (_d.Season ?? "").Contains('/');
+            int Win(TransferDeal t) => t.Date is DateTime d && (d.Month <= 4 || d.Month == 12) ? 1 : 0;
+            bool anyUnknown = false;
+            foreach (int w in slash ? new[] { 0, 1 } : new[] { 1, 0 })   // one-year seasons (K리그) open with the winter/spring window
             {
-                _s.Format("transfers.total", ("count", N(deals.Count))),
-                _s.Format("transfers.total.detail", ("paid", N(deals.Count(t => !t.Loan && t.Fee > 0))),
-                    ("free", N(deals.Count(t => !t.Loan && t.Fee <= 0))), ("loan", N(deals.Count(t => t.Loan)))),
-                totalFee > 0 ? Cash(totalFee) : "-",
-                "",
-            });
-            table.HighlightRow = table.Rows.Count - 1;
+                var list = deals.Where(t => Win(t) == w).OrderBy(t => t.Date ?? DateTime.MaxValue).ThenBy(t => t.Player, StringComparer.Ordinal).ToList();
+                if (list.Count == 0) continue;
+                double wf = list.Where(t => !t.Loan).Sum(t => t.Fee);
+                var band = new string[table.Headers.Length];
+                for (int i = 0; i < band.Length; i++) band[i] = "";
+                band[0] = _s.Get(w == 0 ? "xbook.summer" : slash ? "xbook.winter" : "xbook.winter.spring");
+                band[1] = _s.Format("xbook.window.count", ("count", N(list.Count))) + (wf > 0 ? " · " + Cash(wf) : "");
+                table.Rows.Add(band);
+                table.GroupRows.Add(table.Rows.Count - 1);
+                foreach (var t in list)
+                {
+                    string fee = t.Loan ? _s.Get("common.loan") : t.Fee > 0 ? Cash(t.Fee) : _s.Get("common.free");
+                    if (!t.Loan && t.MaxFee is double mx && mx > t.Fee) fee += " (" + Cash(mx) + "*)";
+                    if (arrivals)
+                    {
+                        var p = _d.Players.FirstOrDefault(x => SamePlayer(x.PersonId, x.Name, t.PersonId, t.Player));
+                        bool here = p != null && p.Appearances > 0;
+                        table.Rows.Add(new[] { DayMonth(t.Date), t.Player + (t.Loan ? " · " + _s.Get("common.loan") : ""), t.OtherClub ?? "-", fee,
+                            here ? Apps(p) : "-", here ? N(p.Goals) : "-", here ? Rating(p) : "-" });
+                    }
+                    else
+                    {
+                        string profit = "-";
+                        if (!t.Loan && t.Fee > 0)
+                        {
+                            double? paid = PaidFor(t);
+                            if (paid == null) { profit = "?"; anyUnknown = true; }   // "?" not "†": the FM panel font may not draw U+2020
+                            else profit = (t.Fee - paid.Value >= 0 ? "+" : "-") + Cash(Math.Abs(t.Fee - paid.Value));
+                        }
+                        string now = t.NowApps is int a && a > 0
+                            ? _s.Format("xbook.now.value", ("apps", N(a)), ("goals", N(t.NowGoals ?? 0))) + (t.NowRating is double r && r > 0 ? " · " + _s.Decimal(r) : "")
+                            : "-";
+                        table.Rows.Add(new[] { DayMonth(t.Date), t.Player + (t.Loan ? " · " + _s.Get("common.loan") : ""), t.NowClub ?? t.OtherClub ?? "-", fee, profit, now });
+                        if (profit.StartsWith("+", StringComparison.Ordinal)) table.CellTones[(table.Rows.Count - 1, 4)] = "later";
+                    }
+                    table.IllustrateLastRow(1, Portrait(t.Player, t.PersonId));
+                    table.IllustrateLastRow(2, _d.Artwork?.ClubLogo(arrivals ? t.OtherClubId : t.NowClubId ?? t.OtherClubId));
+                }
+            }
             section.Add(table);
+            var notes = new List<string>();
+            if (deals.Any(t => !t.Loan && t.MaxFee is double m && m > t.Fee)) notes.Add(_s.Get("xbook.note.max"));
+            if (!arrivals) { notes.Add(_s.Get("xbook.note.profit")); if (anyUnknown) notes.Add(_s.Get("xbook.note.unknown")); }
+            if (notes.Count > 0) section.Add(new Note { Text = string.Join(" · ", notes) });
+        }
+
+        /// <summary>xbook-v1: 최고의 한 수 (the signing who gave most for his fee, 5+ games; same score as the 야고비 app) and the sale
+        /// that left the most over what we paid.</summary>
+        private void AddBestDeals(Facts facts)
+        {
+            double paidAll = Math.Max(1, _d.Arrivals.Where(t => !t.Loan).Sum(t => t.Fee));
+            var best = _d.Arrivals.Select(t => (t, p: _d.Players.FirstOrDefault(x => SamePlayer(x.PersonId, x.Name, t.PersonId, t.Player))))
+                .Where(x => x.p != null && x.p.Appearances >= 5 && x.p.AverageRating > 0)
+                .Select(x => (x.t, x.p, score: (x.p.AverageRating - 6.8) * Math.Min(1, x.p.Appearances / 20.0) * 10 - (x.t.Loan ? 0 : x.t.Fee) / paidAll * 2))
+                .OrderByDescending(x => x.score).FirstOrDefault();
+            if (best.p != null && best.score > 0.5)
+                facts.Items.Add((_s.Get("xbook.best"), _s.Format("xbook.best.value", ("player", best.t.Player), ("rating", Rating(best.p)))));
+            var sale = _d.Departures.Where(t => !t.Loan && t.Fee > 0).Select(t => (t, paid: PaidFor(t))).Where(x => x.paid != null && x.t.Fee > x.paid)
+                .OrderByDescending(x => x.t.Fee - x.paid.Value).FirstOrDefault();
+            if (sale.t != null)
+                facts.Items.Add((_s.Get("xbook.sale"), _s.Format("xbook.sale.value", ("player", sale.t.Player), ("profit", Cash(sale.t.Fee - sale.paid.Value)))));
+        }
+
+        private string DayMonth(DateTime? d) => d is DateTime x ? _s.Format("xbook.day", ("month", N(x.Month)), ("day", N(x.Day))) : "-";
+
+        /// <summary>What the club paid for a player it sold: his last arrival before the sale, from this season's arrivals or the
+        /// signings kept with past seasons. null = not known (he came before the reports kept his deal); 0 = came free.</summary>
+        private double? PaidFor(TransferDeal sale)
+        {
+            var now = _d.Arrivals.Where(t => !t.Loan && SamePlayer(t.PersonId, t.Player, sale.PersonId, sale.Player)
+                && (t.Date == null || sale.Date == null || t.Date < sale.Date)).OrderByDescending(t => t.Date).FirstOrDefault();
+            if (now != null) return now.Fee > 0 ? now.Fee : 0;
+            foreach (var past in _d.PastSeasons.OrderByDescending(s => s.Season, StringComparer.Ordinal))
+            {
+                var deal = past.Signings?.FirstOrDefault(x => SamePlayer(x.PersonId, x.Name, sale.PersonId, sale.Player));
+                if (deal != null) return deal.Fee > 0 ? deal.Fee : 0;
+            }
+            return null;
         }
 
         private string Moment(string key, MatchResult m) => _s.Format(key,

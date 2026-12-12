@@ -18,6 +18,27 @@ namespace SeasonReview
             trophies.Competitions.AddRange(_d.ConfirmedTitles.Concat(supplemental)
                 .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderByDescending(name => string.Equals(name, _d.Division, StringComparison.OrdinalIgnoreCase)));
+            // motta-cover-v1: what was played for and not (yet) won sits beside the won ones as a grey trophy.
+            try
+            {
+                bool Won(string name) => trophies.Competitions.Contains(name, StringComparer.OrdinalIgnoreCase);
+                string open = _d.SeasonComplete ? null : _s.Get("cover.trophy.open");
+                if (!string.IsNullOrWhiteSpace(_d.Division) && !Won(_d.Division))
+                {
+                    string note = _d.LeaguePosition is int at ? _s.Ordinal(at) : null;
+                    if (open != null) note = note == null ? open : note + " · " + open;
+                    trophies.Entered.Add((_d.Division, note ?? ""));
+                }
+                foreach (var cup in _d.Cups.Where(c => !c.PlayOff && !string.IsNullOrWhiteSpace(c.Competition) && !Won(c.Competition)))
+                {
+                    if (trophies.Entered.Any(e => string.Equals(e.Name, cup.Competition, StringComparison.OrdinalIgnoreCase))) continue;
+                    string note = null;
+                    try { note = CupOutcome(cup); } catch (Exception) { /* the stage is an extra */ }
+                    trophies.Entered.Add((cup.Competition, note ?? open ?? ""));
+                }
+                if (trophies.Entered.Count > 0) trophies.EnteredTitle = _s.Get(_d.SeasonComplete ? "cover.trophy.missed" : "cover.trophy.chasing");
+            }
+            catch (Exception) { trophies.Entered.Clear(); }
             section.Add(trophies);
         }
 
@@ -186,7 +207,10 @@ namespace SeasonReview
                     ("count", N(lineup.MatchesInFormation)), ("sample", N(lineup.MatchesWithLineup))));
             AddFact(facts, "details.tactic", lineup.Tactic);
             if (facts.Items.Count > 0) section.Add(facts);
-            if (lineup.HasCompletePitch)
+            // best11-only-v1 (jacob 12-12 "그냥 시즌 베스트11만나오게하는게좋을듯 그래야 더 크고"): one big pitch — the season's
+            // best XI when there is one, the most-started XI only as the fallback.
+            if (lineup.HasCompletePitch && BestEleven(lineup) is Pitch best) section.Add(best);
+            else if (lineup.HasCompletePitch)
             {
                 var pitch = new Pitch { Caption = _s.Get("details.pitch") };
                 foreach (var line in players.GroupBy(p => p.Line).OrderByDescending(g => g.Key))
@@ -199,8 +223,6 @@ namespace SeasonReview
                         Portrait(p.Name, p.PersonId), ShirtNumber(p.PersonId, p.Name), p.Goals ?? 0, p.Assists ?? 0)).ToArray());
                 }
                 section.Add(pitch);
-                // The caption names it; the panel keeps both pitches together in its left column.
-                if (BestEleven(lineup) is Pitch best) section.Add(best);
             }
             // The substitute column only when the game gave it for someone.
             bool subs = players.Any(p => p.SubstituteAppearances != null);
@@ -392,6 +414,7 @@ namespace SeasonReview
             }
             AddRecords(section, "details.seasonleaders", leaders);
             AddRecords(section, "details.clubrecords", _d.Details?.Records);
+            Safe(() => AddMilestones(section));
             return section;
 
             void AddLeader(string key, PlayerSeason player, Func<PlayerSeason, string> value)

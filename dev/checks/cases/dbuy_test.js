@@ -46,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => x.textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
-    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
+    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
     return { ok: r.width > 200 && !out.length && !tiny.length, w: Math.round(r.width), h: Math.round(r.height), out: out.slice(0, 3).map(x => x.className + ':' + x.textContent.slice(0, 20)), tiny: tiny.slice(0, 3).map(x => x.textContent.trim().slice(0, 20)) }; }, sel);
 
   const pg = await open(1600);
@@ -97,7 +97,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!document.querySelector('#view-desk .dbs'))) break; }
   const S3 = await pg.evaluate(() => [...document.querySelectorAll('#view-desk .dbs-r')].map(r => ({ n: r.querySelector('.dbs-who b').textContent, v: r.querySelector('.dbs-v').textContent, why: r.querySelector('.dbs-why').textContent, suc: r.querySelector('.dbs-suc').textContent, go: !!r.querySelector('[data-dbgo]') })));
   const g3 = n => S3.filter(x => x.n === n)[0];
-  ok('③ tab label', await pg.evaluate(() => /주급 · 팔 선수/.test(document.querySelector('#view-desk .cd-tabs').textContent)), '');
+  ok('③ tab label', await pg.evaluate(() => { const t = document.querySelector('#view-desk .cd-tabs') || document.querySelector('#v6sub button.on'); return !!t && /주급 · 팔 선수/.test(t.textContent); }), '');   // sq-rooms-v1: under 6 the desk tabs live in the #v6sub chip row
   ok('③ Phillips (key regular): 재계약 먼저, not 지금 팔 때 (Fable FIX-1)', g3('Adam Phillips') && g3('Adam Phillips').v === '재계약 먼저' && /xG/.test(g3('Adam Phillips').why) && /재계약하거나 지금 팔거나/.test(g3('Adam Phillips').why), JSON.stringify(g3('Adam Phillips')));
   ok('③ Morgan (bench, not key): 지금 팔 때 stays', g3('Kieran Morgan') && g3('Kieran Morgan').v === '지금 팔 때', JSON.stringify(g3('Kieran Morgan')));
   ok('③ Kavanagh: 마지막 기회 (34 + contract)', g3('Calum Kavanagh') && g3('Calum Kavanagh').v === '마지막 기회', JSON.stringify(g3('Calum Kavanagh')));

@@ -13,6 +13,7 @@
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.chron) return;
   var esc = Y.esc;
+  function rg(to, label) { return '<button type="button" class="rgo" data-rgo="' + esc(to) + '">' + esc(label) + '</button>'; }   // rec-link-v1
   function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
   function md(s) { var p = String(s || '').slice(5, 10).split('-'); return p.length === 2 && +p[0] ? +p[0] + '/' + +p[1] : ''; }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
@@ -170,22 +171,39 @@
     var range = c.seasons[0] + (c.seasons.length > 1 ? ' ~ ' + c.seasons[c.seasons.length - 1] : '');
     var when = c.cur ? '진행 중' : (c.to ? '떠남 ' + md(c.to) : '');
     var sub = [range, c.seasons.length > 1 ? c.seasons.length + '시즌' : '', c.came ? '부임 ' + md(c.came) + (c.gap ? ' · 클럽 없이 ' + c.gap + '일 뒤' : '') : '', when].filter(Boolean).join(' · ');
-    var h = '<div class="chr-c" style="--chc:' + col(c.club) + '"><div class="chr-hd"><i>' + (i + 1) + '장</i><b>' + esc(c.club) + '</b><small>' + esc(sub) + '</small></div>';
+    var h = '<div class="chr-c" style="--chc:' + col(c.club) + '"><div class="chr-hd"><i>' + (i + 1) + '장</i><b>' + rg(c.club === d.club ? 'club:' : 'ss:' + c.seasons[c.seasons.length - 1] + '|' + c.club, c.club) + '</b><small>' + esc(sub) + '</small></div>';
+    h += seals(c, i);
     if (c.n) {
       h += '<div class="chr-rec"><div><small>공식전</small><b>' + c.n + '경기</b></div><div><small>승 · 무 · 패</small><b>' + c.w + '-' + c.dr + '-' + c.l + '</b></div><div><small>경기당 승점</small><b>' + (c.p / c.n).toFixed(2) + '</b></div></div>';
     } else if (c.pre) h += '<div class="chr-ln"><u>📼</u><span>야고비 연결 이전 · 게임의 감독 경력 기록</span></div>';
-    if (c.rows.length > 1) h += '<div class="chr-ss">' + c.rows.slice(-4).map(function (r) { return '<span><b>' + esc(r.s) + '</b>' + [r.n ? r.n + '경기 · ' + r.p.toFixed(2) + '점' : '', r.pos ? r.pos + '위' + (r.done ? '' : ' (지금)') : ''].filter(Boolean).join(' · ') + '</span>'; }).join('') + '</div>';
+    if (c.rows.length > 1) h += '<div class="chr-ss">' + c.rows.slice(-4).map(function (r) { return '<span><b>' + rg('ss:' + r.s + '|' + c.club, r.s) + '</b>' + [r.n ? r.n + '경기 · ' + r.p.toFixed(2) + '점' : '', r.pos ? r.pos + '위' + (r.done ? '' : ' (지금)') : ''].filter(Boolean).join(' · ') + '</span>'; }).join('') + '</div>';
     var fin = [];
     if (c.best) fin.push('최고 ' + c.best.pos + '위' + (c.seasons.length > 1 ? ' (' + c.best.season + ')' : ''));
     if (c.tro.length) fin.push('🏆 ' + c.tro.length + ' · ' + c.tro.slice(-2).map(function (t) { return t.t; }).join(', '));
     if (fin.length) h += '<div class="chr-ln"><u>성적</u><span title="' + esc(fin.join(' · ')) + '">' + esc(fin.join(' · ')) + '</span></div>';
     if (c.paper) h += '<div class="chr-pp" title="' + esc((c.paper.tag || '') + ' · ' + (c.paper.date || '')) + '"><em>' + esc(c.paper.name || '야고비 스포츠') + ' · ' + esc(md(c.paper.date)) + '</em><b>' + esc(c.paper.hl || '') + '</b>' + (c.paper.sub ? '<span>' + esc(c.paper.sub) + '</span>' : '') + '</div>';
-    if (c.riv) { var o = c.riv.o; h += '<div class="chr-ln"><u>' + esc(c.riv.kind) + '</u><span>' + esc(c.riv.t) + ' · ' + o.n + '경기 ' + o.w + '승 ' + o.dr + '무 ' + o.l + '패</span></div>'; }
-    if (c.bw) { var m = c.bw.m; h += '<div class="chr-ln"><u>최고의 승리</u><span>' + (m.home ? '' : '@ ') + esc(m.opp) + ' ' + (+m.gf || 0) + '-' + (+m.ga || 0) + ' · ' + esc(md(m.date)) + '</span></div>'; }
+    if (c.riv) { var o = c.riv.o; h += '<div class="chr-ln"><u>' + esc(c.riv.kind) + '</u><span>' + rg('v:rival', c.riv.t) + ' · ' + o.n + '경기 ' + o.w + '승 ' + o.dr + '무 ' + o.l + '패</span></div>'; }
+    if (c.bw) { var m = c.bw.m; h += '<div class="chr-ln"><u>최고의 승리</u><span>' + (m.home ? '' : '@ ') + rg('v:matches', m.opp) + ' ' + (+m.gf || 0) + '-' + (+m.ga || 0) + ' · ' + esc(md(m.date)) + '</span></div>'; }
     var ft = '';
     if (c.rv) ft += '<button type="button" class="ghost" data-sropen="' + esc(c.rv.id) + '">📖 ' + esc(c.rv.season) + ' 시즌 결산</button>';
     if (ft) h += '<div class="chr-ft">' + ft + '</div>';
     return h + '</div>';
+  }
+  // yic-v2 (jacob 12-11 추가본 전각 도장): 장마다 그 시절을 도장 몇 개로 (명장 · 절정 · 승/무/패 · 결전 · 득점 · 철벽 · 영입 · 신성 · 주장 · 경고 · 퇴장), 최대 5개
+  function seals(c, i) {
+    if (!Y.yic) return '';   // a chapter from before 야고비 (no matches) still gets 명장 · 절정 · 떠남 · 부임
+    var S = [], g = c.n || 0, ppg = g ? c.p / g : 0, add = function (k, t) { if (S.length < 5) S.push(Y.yic(k, '', t)); };
+    if (c.tro.length) add('k-master', '명장 · 트로피 ' + c.tro.length + '개');
+    if (c.best && c.best.pos <= 3) add('k-peak', '절정 · 최고 ' + c.best.pos + '위 (' + c.best.season + ')');
+    if (g >= 5) add(ppg >= 1.8 ? 'k-win' : ppg <= 1.0 ? 'k-loss' : 'k-draw', '경기당 ' + ppg.toFixed(2) + '점');
+    if (c.riv && c.riv.o.n >= 4) add('k-derby', '결전 · ' + jo(c.riv.t, '과', '와') + ' ' + c.riv.o.n + '경기');
+    if (g >= 10 && c.gf / g >= 2) add('k-goal', '득점 · 경기당 ' + (c.gf / g).toFixed(1) + '골');
+    if (g >= 10 && c.ga / g <= 0.9) add('k-wall', '철벽 · 경기당 ' + (c.ga / g).toFixed(1) + '실점');
+    if (c.seasons.length >= 3) add('k-cap', '오래 맡은 팀 · ' + c.seasons.length + '시즌');
+    if (c.cur && g) { var r5 = c.ms.slice(-5), p5 = 0; r5.forEach(function (m) { p5 += pts(m); }); if (r5.length === 5 && p5 <= 4) add('k-warn', '경고 · 최근 5경기 ' + p5 + '점'); }
+    if (!c.cur && c.to) add('k-red', '떠남 · ' + md(c.to));
+    add(i ? 'k-sign' : 'k-star', i ? '새 클럽 부임' : '첫 장 · 감독 데뷔');
+    return '<div class="chr-seal">' + S.join('') + '</div>';
   }
   function say(d, ch) {
     var c = ch[ch.length - 1], p = ch.length > 1 ? ch[ch.length - 2] : null; if (!c) return '';
@@ -201,7 +219,7 @@
     }
     if (c.tro.length) s += ' 트로피 ' + c.tro.length + '개를 들었어요.';
     var av = ''; try { av = Y.coachAv ? Y.coachAv() : ''; } catch (e) { }
-    return '<div class="chr-say">' + (av || '') + '<span>' + esc(s) + '</span></div>';
+    return '<div class="chr-say">' + (av || '') + '<span>' + esc(s) + '</span>' + (Y.yic ? Y.yic('k-ygb', '', '야고비 연대기') : '') + '</div>';
   }
 
   var CACHE = { k: '', h: '' }, MORE = false;

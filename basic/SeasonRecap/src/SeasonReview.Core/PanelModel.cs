@@ -24,6 +24,7 @@ namespace SeasonReview
         /// <summary>Set for states without a report ("Loading...", no career loaded); then there are no tabs.</summary>
         public string Message;
         public readonly List<(string Label, string Value)> Tiles = new();
+        public readonly List<string> TileNotes = new();
         public readonly List<PanelTab> Tabs = new();
 
         /// <summary>recap-join-v1: the part of the page that shows a section (its rows only), or null.</summary>
@@ -177,6 +178,7 @@ namespace SeasonReview
                 Close = strings.Get("panel.close"),
             };
             model.Tiles.AddRange(doc.Tiles);
+            model.TileNotes.AddRange(doc.TileNotes);
 
             foreach (var section in doc.Pages)
             {
@@ -250,16 +252,20 @@ namespace SeasonReview
                     foreach (var name in trophies.Competitions)
                     {
                         var trophy = Single(PanelRowKind.Trophy, trophies.Caption(name));
-                        trophy.Image = artwork?.Trophy(name);
+                        trophy.Image = artwork?.TrophyOrDrawn(name);   // drawn-trophy-v1
                         rows.Add(trophy);
                     }
+                    // motta-cover-v1: what was played for and not (yet) won, as one quiet line under the trophies.
+                    if (trophies.Entered.Count > 0)
+                        rows.Add(Single(PanelRowKind.Note, Clean(trophies.EnteredTitle + " · " +
+                            string.Join("  ·  ", trophies.Entered.Select(e => string.IsNullOrEmpty(e.Note) ? e.Name : e.Name + " (" + e.Note + ")")))));
                     break;
                 case CompetitionCard card:
                     rows.Add(new PanelRow
                     {
                         Kind = PanelRowKind.Highlight,
                         Cells = new[] { "", Clean(card.Name), Clean(card.Outcome) },
-                        Image = artwork?.Trophy(card.Name),
+                        Image = card.Winner ? artwork?.TrophyOrDrawn(card.Name) : artwork?.Trophy(card.Name),
                     });
                     AddBlock(rows, card.Facts, artwork);
                     break;
@@ -297,7 +303,7 @@ namespace SeasonReview
                         foreach (var shelf in view.Shelves)
                         {
                             var cup = Single(PanelRowKind.Trophy, shelf.Competition + " ×" + shelf.Wins.Count + " · " + string.Join(", ", shelf.Wins.Select(w => w.Season)));
-                            cup.Image = shelf.Image ?? artwork?.Trophy(shelf.Competition);
+                            cup.Image = shelf.Image ?? artwork?.TrophyOrDrawn(shelf.Competition);
                             rows.Add(cup);
                         }
                         if (view.Medals.Count > 0)
@@ -338,7 +344,11 @@ namespace SeasonReview
                     rows.Add(Single(PanelRowKind.Heading, glance.Title));
                     if (glance.Room != null)
                         rows.Add(Single(PanelRowKind.Note, glance.RoomTitle + " · " + glance.Room.Total + glance.RoomCount + " — "
-                            + string.Join(", ", glance.Room.Shelves.Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count))));
+                            + string.Join(", ", glance.Room.Shelves
+                                // recap-glory-v1 ④: this season's trophies first, marked NEW.
+                                .OrderByDescending(glanceShelf => glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason))
+                                .Select(glanceShelf => glanceShelf.Competition + " ×" + glanceShelf.Wins.Count
+                                    + (glance.RoomSeason != null && glanceShelf.Wins.Any(w => w.Season == glance.RoomSeason) ? " " + glance.RoomNew : "")))));
                     {
                         var glanceFacts = new Facts();
                         foreach (var teaser in glance.Items)
@@ -472,7 +482,7 @@ namespace SeasonReview
                 case CareerRoad road:
                     foreach (var stop in road.Stops)
                         rows.Add(Single(stop.Current ? PanelRowKind.PositiveBullet : PanelRowKind.Bullet,
-                            stop.Season + "  " + stop.Club + "  " + stop.Place + (stop.Titles.Count > 0 ? "  🏆×" + stop.Titles.Count : "")));
+                            stop.Season + "  " + stop.Club + "  " + stop.Place + (stop.Titles.Count > 0 ? "  우승 " + stop.Titles.Count + "회" : "")   /* yic-v1: FM 글꼴엔 🏆가 없어 패널에 "×2"만 남던 것 */));
                     break;
                 case YouthAlbum album:
                     rows.Add(Single(PanelRowKind.Note, album.Subtitle));
@@ -483,7 +493,7 @@ namespace SeasonReview
                     rows.Add(new PanelRow { Kind = PanelRowKind.Highlight, Cells = new[] { Clean(fans.MoodTitle), Clean(fans.MoodLabel), Clean(fans.MoodText) } });
                     if (fans.Trends.Count > 0) rows.Add(new PanelRow { Kind = PanelRowKind.Keywords, Cells = fans.Trends.Select(trend => Clean(trend)).ToArray() });
                     rows.Add(Single(PanelRowKind.Heading, fans.FeedTitle));
-                    foreach (var post in fans.Posts)
+                    foreach (var post in fans.Posts.Take(FanFeed.Shown))   // recap-tidy2-v1: the rest is in the browser view
                     {
                         var postKind = post.Tone > 0 ? PanelRowKind.PositiveBullet : post.Tone < 0 ? PanelRowKind.NegativeBullet : PanelRowKind.Bullet;
                         rows.Add(Single(postKind, (post.Hot ? fans.HotLabel + "  " : "") + (string.IsNullOrEmpty(post.Persona) ? "" : "[" + post.Persona + "] ") + post.Nick + " · " + post.Text + "   ▲" + post.Likes));
@@ -496,6 +506,23 @@ namespace SeasonReview
                         rows.Add(Single(candidate.Winner ? PanelRowKind.PositiveBullet : PanelRowKind.Bullet,
                             (candidate.Winner ? vote.WinnerLabel + "  " : "") + candidate.Name + " — " + candidate.Share + "% · " + candidate.Line));
                     rows.Add(Single(PanelRowKind.Note, vote.Note));
+                    break;
+                case SeasonFlow flow:
+                    // motta-flow-v1: a row of result squares a month (gold ring = the big-match picks), the month's sum at the end.
+                    foreach (var month in flow.Months)
+                    {
+                        var cells = new List<string> { Clean(month.Month) };
+                        var tones = new System.Text.StringBuilder("_");
+                        foreach (var game in month.Games)
+                        {
+                            cells.Add(Clean(game.Cup ? game.Score + " " + flow.CupMark : game.Score));
+                            tones.Append(game.Auto ? char.ToLowerInvariant(game.Outcome) : game.Outcome);
+                        }
+                        cells.Add(Clean(month.Summary));
+                        tones.Append('_');
+                        rows.Add(new PanelRow { Kind = PanelRowKind.Squares, Cells = cells.ToArray(), Tones = tones.ToString() });
+                    }
+                    rows.Add(Single(PanelRowKind.Note, flow.Legend));
                     break;
                 case BigMatches bigMatches:
                     foreach (var match in bigMatches.Matches)
@@ -680,7 +707,7 @@ namespace SeasonReview
                     PicturedColumns = pictured,
                     WrapText = table.WrapText,
                     Zone = r > 0 && table.RowZones.TryGetValue(r - 1, out var zone) ? zone : null,
-                    Highlight = r > 0 && table.HighlightRow == r - 1,
+                    Highlight = r > 0 && (table.HighlightRow == r - 1 || table.GroupRows.Contains(r - 1)),
                     CellTones = r == 0 || table.CellTones.Count == 0 ? null : Enumerable.Range(0, columns)
                         .Select(column => table.CellTones.TryGetValue((r - 1, column), out var tone) ? tone : null).ToArray(),
                 });
@@ -841,7 +868,7 @@ namespace SeasonReview
         public const float CellPadding = 6f;
         /// <summary>Size of the text in rows and tables.</summary>
         public const float TextSize = 16f;
-        public const int MaxPitchRowHeight = 72;
+        public const int MaxPitchRowHeight = 104; // recap-pitch-tall-v1: fill the page (was 72, left space under the pitch)
         public const int MinPitchRowHeight = 46;
 
         // Reserve space in the scrolling area for the lineup title, pitch caption and card padding.
