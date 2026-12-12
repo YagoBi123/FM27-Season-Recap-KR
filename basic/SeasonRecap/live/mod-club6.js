@@ -66,7 +66,7 @@
       + '.ch6-nums .sh-tile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px;min-height:0;background:var(--soft);border:1px solid transparent;border-radius:8px}'
       + '.ch6-nums .sh-tile .face{display:none}.sh-grid.ch6-nums .sh-tile>b{position:static;opacity:1;font-size:20px;font-weight:900;line-height:1.1;color:var(--ink)}.sh-grid.ch6-nums .sh-tile>span{font-weight:600}'
       + '.ch6-nums .sh-tile>span{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-      + '.ch6-nums .sh-tile>small{font-size:10.5px;color:var(--faint)}.ch6-nums .sh-tile.ch6-st{border-color:rgba(var(--acc-rgb),.45)}.ch6-nums .sh-tile.ch6-st>b{color:var(--acc)}'
+      + '.ch6-nums .sh-tile>small{font-size:10.5px;color:var(--faint)}.ch6-nums .sh-tile.ch6-st{border-color:rgba(var(--acc-rgb),.45)}.ch6-nums .sh-tile{position:relative}.ch6-nums .sh-tile.cursed::after{content:"\\1F47B";top:4px;right:5px;font-size:11px;opacity:.8}.ch6-nums .sh-tile.ch6-st>b{color:var(--acc)}'
       + '.sh-grid.ch6-nums .sh-tile.ch6-st>b{color:var(--acc)}.ch6-nums .sh-tile.on{background:rgba(var(--acc-rgb),.14);border-color:var(--acc)}.ch6-nums .sh-tile.vacant{opacity:.55}'
       + '.ch6-shl{display:flex;gap:8px;margin-top:10px}.ch6-shl button{flex:1;display:flex;justify-content:space-between;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--ink)}.ch6-shl small{color:var(--muted)}'
       // ④ 팬 광장

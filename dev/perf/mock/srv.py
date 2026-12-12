@@ -2,6 +2,7 @@
 # usage: python3 srv.py <port> <live folder> <run dir>
 #   run dir/ctl.json  {"mode":"live"|"idle"|"done", "t0":epoch, "speed":sec per game minute, "start":minute}
 #   run dir/applog.txt  POST /api/log lines (the gate reads errors from here)
+import zlib
 import http.server, json, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
@@ -63,9 +64,10 @@ class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
     def log_message(self, *a): pass
     def ver(self, c): return IDLE_VER + sum(map(ord, c.get('career', ''))) + 7 * len(c.get('season', '')) + sum(map(ord, c.get('season', ''))) + sum(map(ord, c.get('club', ''))) + int(c.get('bump', 0)) if c.get('mode', 'live') != 'live' else int(time.time() * 2)
+    def fv(self, c): return zlib.crc32(json.dumps({k: v for k, v in c.items() if k not in ('t0', 'speed', 'start')}, sort_keys=True).encode())   # live-part-v1: moves with everything but the match clock
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
-        if p == '/api/version': return self.j({'version': self.ver(c), 'report': True})
+        if p == '/api/version': return self.j({'version': self.ver(c), 'report': True, 'fv': self.fv(c)})
         if p == '/api/live':
             d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
             if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
@@ -78,18 +80,24 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
                 G = [(T[0], T[6], [(58, 'a'), (77, 'h')]), (T[1], T[9], [(64, 'h')]), (T[2], T[11], [(20, 'a'), (70, 'a')])] if len(T) >= 12 else []
-                d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': True, 'done': False, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
+                d['liveMatch']['scores'] = [{'home': h, 'away': a, 'hs': str(sum(1 for (mn, s) in g if s == 'h' and mn <= t)), 'as': str(sum(1 for (mn, s) in g if s == 'a' and mn <= t)), 'time': "%d'" % min(int(t), 90), 'live': t < 92, 'done': t >= 92, 'mine': False} for (h, a, g) in G] + [{'home': d['club'], 'away': c.get('opp', '밀월'), 'hs': '0', 'as': '0', 'live': True, 'done': False, 'mine': True}]
             if c.get('res'):   # finished match shows up in recent results (what FM gives after full time)
                 gf, ga = c['res']
                 d['recent'] = [{'date': c.get('date', '2027-10-20'), 'comp': '프리미어 리그', 'opp': c.get('opp', '밀월'), 'home': True, 'league': True,
                                 'res': 'W' if gf > ga else 'L' if gf < ga else 'D', 'gf': gf, 'ga': ga, 'logo': 5}] + d['recent']
                 lm = match(dict(c, t0=0, speed=1e9, start=105)); lm.update(live=False, done=True, hs=str(gf), **{'as': str(ga)}, scorers=sq[9] + ' 12, ' + sq[10] + ' 71', potm=sq[9], potmRating=8.1, att=21543)
                 d['lastMatch'] = lm
+            if '?m=1' in self.path: return self.j({'version': d['version'], 'fv': self.fv(c), 'liveMatch': d['liveMatch'], 'vizFm': d.get('vizFm'), 'fmDay': d.get('fmDay')})   # live-part-v1
             return self.j(d)
         if p == '/api/tactics/files':   # tsc-v1: saved tactic names (run dir/tactics.json, else four example names)
             try: return self.j(json.load(open(os.path.join(RUN, 'tactics.json'), encoding='utf-8')))
             except Exception: return self.j({'ok': True, 'files': [{'n': 'Yagobi_Central_9', 't': '2026-12-09T00:42:00', 'kb': 2}, {'n': 'Yagobi_Central Twik', 't': '2026-12-09T00:29:00', 'kb': 2}, {'n': 'Yagobi_Central_9_v2_1', 't': '2026-12-08T23:28:00', 'kb': 2}, {'n': 'Yagobi_V2_Central_9', 't': '2026-12-08T21:18:00', 'kb': 2}]})
+        if p == '/api/tactics/mine':   # my-tac-v1: the tactic in use (run dir/tac_mine.json; none = not read yet)
+            try: return self.j(json.load(open(os.path.join(RUN, 'tac_mine.json'), encoding='utf-8')))
+            except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
+        if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
+            return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')

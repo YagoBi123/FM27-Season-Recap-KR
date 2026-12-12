@@ -27,7 +27,7 @@
   function css() {
     if (S.cssOn || document.getElementById('r3Css')) { S.cssOn = true; return; } S.cssOn = true;
     var c = document.createElement('style'); c.id = 'r3Css';
-    c.textContent = '.rt3.card{padding:14px 18px;container-type:inline-size}.rt3>h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rt3 .rt3-say{font-size:13px;color:var(--muted);margin:2px 0 10px}.rt3 .rt3-say b{color:var(--ink)}'
+    c.textContent = '.rt3 .r3-cap{font-size:11px;font-weight:700;padding:0 4px;border-radius:5px;background:rgba(var(--uic2_16_1r, 245, 165, 36), .2);color:var(--warn,var(--uic2_16_1, #f5a524))}.rt3.card{padding:14px 18px;container-type:inline-size}.rt3>h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rt3 .rt3-say{font-size:13px;color:var(--muted);margin:2px 0 10px}.rt3 .rt3-say b{color:var(--ink)}'
       + '.rt3-t{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.rt3-t th,.rt3-t td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.rt3-t th{font-size:12px;font-weight:700;color:var(--ink)}.rt3-t th small{display:block;font-weight:500;color:var(--faint);font-size:12px}.rt3-t th.rg{background:rgba(var(--acc-rgb),.12);border-radius:6px 6px 0 0}'
       + '.rt3-t td:first-child,.rt3-t th:first-child{text-align:left;width:34%}.rt3-t td:first-child{cursor:pointer}.rt3-t td:first-child i{font-style:normal;color:var(--faint);font-size:12px;margin-left:6px}'
@@ -109,11 +109,13 @@
     var c = st === 'on' || st === 'in' ? ['on', '선발'] : st === 'rest' ? ['rest', '쉼'] : st === 'out' ? ['out', '못 뜀'] : ['b', '벤치'];
     return '<td class="' + c[0] + (isR ? ' rg' : '') + '">' + c[1] + '</td>';
   }
+  // med-v1 (6.2 ③): ⏱ minutes cap of a player just back from injury — the same rule as 🩺 부상 · 복귀 관리 (mod-med, loaded only when the medical read exists)
+  function medCap(d, n) { var m = Y.mods.med; if (!m) { if (d && d.medical && Y.loadMod) Y.loadMod('med'); return null; } try { return m.cap(d, n); } catch (e) { return null; } }
   function card(d) {
     if (!d || live(d)) return '';
     var X = null; try { X = plan(d); } catch (e) { X = null; } if (!X) return '';
     css();
-    var fx = X.fx, R = X.R, B = X.B, rows = '', nm = function (p, tag) { return '<td data-pid="' + esc(p.name) + '">' + esc(ln(p.name)) + (tag ? '<i>' + esc(tag) + '</i>' : '') + '</td>'; };
+    var fx = X.fx, R = X.R, B = X.B, rows = '', nm = function (p, tag) { var cap = medCap(d, p.name); return '<td data-pid="' + esc(p.name) + '">' + esc(ln(p.name)) + (cap ? ' <b class="r3-cap" title="부상에서 막 돌아왔어요 · 🩺 부상 · 복귀 관리 (선수단 › 훈련)">⏱' + cap + '′</b>' : '') + (tag ? '<i>' + esc(tag) + '</i>' : '') + '</td>'; };
     // 바뀌는 선수만 (같은 사람이 3경기 다 선발인 줄은 접는다)
     var namesA = {}, namesB = {};
     X.XI.forEach(function (x) { var n = cn(x.p.name); fx.forEach(function (g, i) { if (X.A.G[i][n] !== 'on') namesA[n] = x.p; if (B && B.G[i][n] !== 'on') namesB[n] = x.p; }); });

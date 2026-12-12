@@ -31,7 +31,8 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
         let ready = false; for (let i = 0; i < 40 && !ready; i++) { await sleep(500); ready = await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false); }
         if (theme === 'light') await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
         // the walk's rows arrive through mod-world (memory map) and the store
-        await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'rank'; YG.navGo('scout'); });
+        await pg.evaluate(() => { document.querySelectorAll('.celebrate,.modal').forEach(x => x.remove()); YG.state.scTab = 'world'; YG.navGo('scout'); });   // sc-rooms-v1: 🌍 lives in 찾기 → loads mod-world
+        await sleep(2500); await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.navGo('scout'); });
         for (let i = 0; i < 20; i++) { await sleep(400); if (await pg.evaluate(() => !!document.querySelector('#view-scout .wd-strip'))) break; }
         await sleep(2500); await pg.evaluate(() => { YG.state.scM = null; YG.renderScout(YG.state.data); }); await sleep(600);
         const r = await pg.evaluate(() => { const ch = [...document.querySelectorAll('#view-scout .capa-pair')], v = document.getElementById('view-scout').getBoundingClientRect();
@@ -55,7 +56,7 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
             await sleep(2500); const lg = fs.existsSync(path.join(RUN, 'applog.txt')) ? fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => l.includes('[capa-qa]')) : [];
             ok('qa log', lg.length >= 2 && lg.length <= 25 && /now avgCA vs best starter/.test(lg[0]) && lg.every(l => l.length < 1500), lg.length + ' lines · ' + (lg[1] || '').slice(0, 160));
             // squad table columns (existing v5.17.5 view)
-            await pg.evaluate(() => YG.navGo('squad')); await sleep(1200);
+            await pg.evaluate(() => { YG.state.sqTab = 'list'; YG.navGo('squad'); }); await sleep(1500);   // the FM-order table lives in the squad 'list' tab
 
             const sq = await pg.evaluate(() => ({ fmt: [...document.querySelectorAll('.fmt-sq th')].map(t => t.textContent).filter(t => t === 'CA' || t === 'PA'), cells: document.querySelectorAll('.fmt-sq .capa').length }));
             ok('squad columns (6 표)', sq.fmt.length === 2 && sq.cells > 10, JSON.stringify(sq));

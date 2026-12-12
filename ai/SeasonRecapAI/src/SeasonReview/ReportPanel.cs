@@ -20,9 +20,10 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
+        private static readonly Color MarkGold = new Color(0.949f, 0.694f, 0.204f, 1f);
         private const int VkEscape = 0x1B;
         private const int VkLButton = 0x01;   // close-btn-v1
-        private bool _closeHot, _lmbWasDown;
+        private bool _closeHot, _lmbWasDown, _closeAsk;
         private const int VkLeft = 0x25, VkUp = 0x26, VkRight = 0x27, VkDown = 0x28;
         private bool _leftWasDown, _rightWasDown, _scrollBroken;
         private const string OwnName = "SeasonRecapKRPanel";
@@ -57,10 +58,18 @@ namespace SeasonReview
         // panel-busy-v1: true from Open until the first real content is drawn; when the game gets busy (a match starts) meanwhile,
         // the empty '불러오는 중' panel steps aside and comes back once the game is idle again.
         private bool _loading;
+        // recap-loadline-v1 (jacob 12-11 "켜지는거 알수있는 표시"): a live line under '불러오는 중' with the step, values read and seconds.
+        private Label _loadLine;
+        // recap-pre-v1: one quiet read a few seconds after a save is loaded and the game sits idle, so Ctrl+F6 opens at once.
+        private bool _prefetching, _prefetchDone, _careerLoaded;
+        private DateTime _idleSince = DateTime.MaxValue, _nextCareerCheck;
+        private const double PrefetchIdleSeconds = 12;
+        private DateTime _loadStartedAt, _nextLoadLine;
         private DateTime _loadingBusySince = DateTime.MinValue;
         private ScrollView[] _tabViews;
         private readonly List<(VisualElement Row, List<(VisualElement Portrait, Label Name, Label Rating)> Players)> _pitchRows = new();
         private int _pitchRowHeight;
+        private readonly Dictionary<VisualElement, string> _shirtNumbers = new(ReferenceEqualityComparer.Instance);   // recap-pitch-tall-v1
 
         private bool _stylesProbed, _rows, _wrap, _right, _clip, _absolute, _haveFont, _loggedHost, _loggedLayout;
         private StyleEnum<Overflow> _hidden;
@@ -130,6 +139,7 @@ namespace SeasonReview
                 TickToast();
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
+                if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
@@ -153,13 +163,18 @@ namespace SeasonReview
                 }
                 // mid-note-v1 (jacob 12-07 'Ctrl+S 누르면 패널이 뜸'; Fable v2): only the season-end review opens by itself. The mid-season
                 // review is a small notice (Ctrl+F6 opens it), so nothing big appears right after a save or any other busy moment.
-                if (!_open && !_openWhenIdle && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())
+                if (!_open && !_openWhenIdle && _toastObject == null && GameHasFocus() && !_controller.GameBusy() && _controller.TakeMidSeasonPopup())   // toast-once-v1: waits for a notice still up
                 {
                     var strings = Plugin.LoadStrings();
                     Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
                     ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
                         strings.Format("mid.toast.hint", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), new List<ToastBadge>()));
                     return;
+                }
+                if (_open && _loading && _loadLine != null && DateTime.UtcNow >= _nextLoadLine)
+                {
+                    _nextLoadLine = DateTime.UtcNow.AddMilliseconds(500);
+                    try { _loadLine.text = LoadingLine(); } catch (Exception) { _loadLine = null; }
                 }
                 if (_controller.TakePanelRefresh(_model) is { } refreshed && _open)
                     Guarded("refresh", () => Render(refreshed, _pageIndex));
@@ -174,20 +189,23 @@ namespace SeasonReview
                         Plugin.L.LogInfo("Panel: still loading and the game got busy (match?): closed, it opens again when the game is idle.");
                         Guarded("busy", () => Close());
                         _openWhenIdle = _openedByUser; // reopen-user-v1: only a panel the player opened comes back by itself
+                        if (_openWhenIdle) ShowQueuedToast();
                         return;
                     }
                 }
+                if (!_open) PrefetchTick();
                 if (_hotkey.PressedThisFrame())
                 {
                     if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
-                    else if (_openWhenIdle) _openWhenIdle = false;
-                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); }
+                    else if (_openWhenIdle) { _openWhenIdle = false; if (_queuedToast) HideToast(); }
+                    else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); ShowQueuedToast(summary: true); }
                     else { _openedByUser = true; Plugin.L.LogInfo("Panel: opened by the hotkey."); Guarded("open", Open); }
                     return;
                 }
                 if (_openWhenIdle && GameHasFocus() && !_controller.GameBusy())
                 {
                     _openWhenIdle = false;
+                    if (_queuedToast) HideToast();
                     Plugin.L.LogInfo("Panel: opened when the game got idle (asked with the hotkey).");
                     Guarded("open", Open);
                     return;
@@ -251,20 +269,60 @@ namespace SeasonReview
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
             var last = _lastShown;
             bool stale = last != null && last.Message == null && last.Document != null && last.Tabs.Count > 0;
-            if (stale) Render(WithNotice(last, strings.Format("panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
-            else Render(PanelModelBuilder.Message(strings, "panel.loading"));
             _loading = true; _loadingBusySince = DateTime.MinValue;
+            _loadStartedAt = DateTime.UtcNow; _nextLoadLine = DateTime.MinValue;
+            if (_toastObject != null && _queuedToast) HideToast();
+            if (stale) Render(WithNotice(last, strings.Format(_lastShownPre ? "panel.pre" : "panel.stale", ("when", _lastShownAt.ToString("HH:mm")))));
+            else Render(PanelModelBuilder.Message(strings, "panel.loading"));
 
-            _controller.RequestPanelRead(model => Guarded("show", () =>
+            Action<PanelModel> show = model => Guarded("show", () =>
             {
+                _prefetching = false;
                 if (!_open || generation != _generation) return;
                 _loading = false;
-                if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; }
+                if (model != null && model.Message == null) { _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = false; }
                 Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
-            }));
+            });
+            // recap-pre-v1: a quiet pre-read already under way is taken over, not started again.
+            if (_prefetching && _controller.PanelReadPending) { Plugin.L.LogInfo("Panel: took over the pre-read in progress."); _controller.WaitOnPanelRead(show); }
+            else { _prefetching = false; _controller.RequestPanelRead(show); }
+        }
+
+        /// <summary>recap-pre-v1: after a save is loaded and the game has been idle for a few seconds (no match, no day
+        /// processing), read the review once without showing it; Ctrl+F6 then opens it at once and refreshes it.
+        /// Leaving the save (no career) forgets the kept review, so another save never shows it.</summary>
+        private void PrefetchTick()
+        {
+            var now = DateTime.UtcNow;
+            if (now >= _nextCareerCheck)
+            {
+                _nextCareerCheck = now.AddSeconds(2);
+                bool loaded = SeasonController.CareerLoaded();
+                if (!loaded && _careerLoaded)
+                {
+                    _lastShown = null; _prefetchDone = false; _idleSince = DateTime.MaxValue;
+                    if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+                }
+                _careerLoaded = loaded;
+            }
+            if (_prefetchDone || !_careerLoaded || _openWhenIdle || Plugin.PanelPrefetch?.Value == false) return;
+            if (_controller.GameBusy() || !GameHasFocus()) { _idleSince = DateTime.MaxValue; return; }
+            if (_idleSince == DateTime.MaxValue) { _idleSince = now; return; }
+            if ((now - _idleSince).TotalSeconds < PrefetchIdleSeconds || _lastShown != null) return;
+            _prefetchDone = true;
+            _prefetching = true;
+            Plugin.L.LogInfo("Panel: quiet pre-read after the save load (Ctrl+F6 then opens at once).");
+            _controller.RequestPanelRead(model => Guarded("pre-read", () =>
+            {
+                _prefetching = false;
+                if (model == null || model.Message != null) { _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
+                _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = true;
+                Plugin.L.LogInfo("Panel: pre-read ready.");
+            }), userWaiting: false);
         }
 
         private PanelModel _lastShown;
+        private bool _lastShownPre;
         private DateTime _lastShownAt;
 
         /// <summary>panel-last-v1: the same review with one more line on top (the stored model itself is never changed).</summary>
@@ -277,14 +335,54 @@ namespace SeasonReview
                 Notice = string.IsNullOrEmpty(m.Notice) ? line : line + "\n" + m.Notice,
             };
             c.Tiles.AddRange(m.Tiles);
+            c.TileNotes.AddRange(m.TileNotes);
             c.Tabs.AddRange(m.Tabs);
             return c;
+        }
+
+        /// <summary>recap-loadline-v1: '기록 읽는 중 (1,240/3,100) · 12초' style line for the loading panel.</summary>
+        private string LoadingLine()
+        {
+            var strings = Plugin.LoadStrings();
+            int seconds = Math.Max(0, (int)(DateTime.UtcNow - _loadStartedAt).TotalSeconds);
+            string step = _controller.PanelStage(out int answered, out int requested) ?? "wait";
+            string text = step == "season" && requested > 0
+                ? strings.Format("panel.step.season", ("done", answered.ToString("N0")), ("all", requested.ToString("N0")))
+                : strings.Get("panel.step." + step);
+            return text + " · " + strings.Format("panel.step.secs", ("secs", seconds.ToString()));
+        }
+
+        // recap-loadline-v1: Ctrl+F6 during a match or while days advance used to do nothing visible until the game stopped.
+        private bool _queuedToast;
+        // match-fold-v1 (jacob 12-12 업그레이드 찾기 ⑬, Fable pick 1): Ctrl+F6 during a match or while days advance shows the last review's
+        // cover numbers (순위 · 승점 · 전적) in the same small corner notice instead of only '예약됨' — nothing covers FM, nothing is read
+        // during the match; the full panel still opens by itself when the game stops. Only when this FM run already read a review.
+        private void ShowQueuedToast(bool summary = false)
+        {
+            try
+            {
+                if (_toastObject != null) HideToast();
+                var strings = Plugin.LoadStrings();
+                string key = Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey, more = null;
+                var last = summary ? _lastShown : null;
+                if (last != null && last.Message == null && last.Tiles != null && last.Tiles.Count > 0)
+                    more = string.Join(" · ", last.Tiles.Take(3).Select(t => t.Label + " " + t.Value));
+                ShowToast(more == null
+                    ? new AchievementToast(strings.Get("panel.queued.title"), null, strings.Format("panel.queued.hint", ("key", key)), new List<ToastBadge>())
+                    : new AchievementToast(strings.Format("panel.queued.summary", ("when", _lastShownAt.ToString("HH:mm"))), more,
+                        strings.Format("panel.queued.hint.summary", ("key", key)), new List<ToastBadge>()));
+                _queuedToast = true;
+                _toastUntil = DateTime.UtcNow.AddSeconds(20);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Panel: queued notice failed: " + e.Message); }
         }
 
         private void Close()
         {
             _closeHot = false;
             _loading = false;
+            _loadLine = null;
+            _prefetching = false;
             Trail.Mark("close");
             _open = false;
             _generation++;
@@ -308,6 +406,7 @@ namespace SeasonReview
             _model = null;
             _tabViews = null;
             _pitchRows.Clear();
+            _shirtNumbers.Clear();
             _measureView = null;
             _measureIn = 0;
             _tabButtons.Clear();
@@ -766,6 +865,7 @@ namespace SeasonReview
             _tooltip = null;
             ClearArtwork();
             _pitchRows.Clear();
+            _shirtNumbers.Clear();
             _pitchRowHeight = 0;
             _tabButtons.Clear();
             _groupButtons.Clear();
@@ -809,7 +909,7 @@ namespace SeasonReview
                 toggle = MakeButton(ToggleText(), TabBg, () =>
                 {
                     Plugin.AchievementToasts.Value = !Plugin.AchievementToasts.Value;
-                    toggle.text = ToggleText();
+                    toggle.text = ReportPanel.NoEmoji(ToggleText());
                     if (!Plugin.AchievementToasts.Value) HideToast();
                 });
                 toggle.style.marginRight = new StyleLength(8f);
@@ -933,7 +1033,9 @@ namespace SeasonReview
             // close-btn-v1 (PC 6.0.5: 닫기 did not close, Ctrl+F6 did): the button's click is one route; a second one does not
             // depend on UI Toolkit's click: the pointer is over 닫기 (hover events work on this build) and the left button
             // goes up there → close. Both log, so the next check shows which one fired.
-            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _openedByUser = false; Close(); });
+            // close-btn-v2 (PC 12-11: 다음 페이지 works, 닫기 alone does nothing): Close() destroys the panel's own GameObject and
+            // PanelSettings from inside that panel's click; like the window-size button (_resizeAsk) it now runs on the next frame.
+            var close = MakeButton(model.Close, CloseBg, () => { Plugin.L.LogInfo("Panel: closed by the close button (click)."); _closeAsk = true; });
             _closeHot = false;
             OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
@@ -944,11 +1046,14 @@ namespace SeasonReview
 
             if (!string.IsNullOrEmpty(model.Notice)) _box.Add(Spaced(Text(model.Notice, 15f, NoticeColor), 4f, 0f));
 
+            _loadLine = null;
             if (model.Message != null)
             {
                 _box.Add(Spaced(Text(model.Message, 18f, TextColor), 24f, 0f));
+                if (_loading) { _loadLine = Text(LoadingLine(), 15f, AccentColor); _box.Add(Spaced(_loadLine, 10f, 0f)); }
                 return;
             }
+            if (_loading) { _loadLine = Text(LoadingLine(), 14f, AccentColor); _box.Add(Spaced(_loadLine, 2f, 0f)); }
 
             // Main tabs (one per group) on top; the pages of the open group as smaller tabs below.
             // The contents stay reachable when the game runs in a narrow window.
@@ -1082,7 +1187,7 @@ namespace SeasonReview
             _body.Clear();
             _body.Add(_tabViews[index]);
             Trail.Mark("tab shown");
-            _pagePosition.text = _model.Tabs[index].PagePosition + "  ·  " + _model.Tabs[index].Label;
+            _pagePosition.text = ReportPanel.NoEmoji(_model.Tabs[index].PagePosition ?? _model.Tabs[index].Label);   // motta-ui-fix1: book.position already ends with the page name
             Try(() => _previousPage.SetEnabled(index > 0));
             Try(() => _nextPage.SetEnabled(index + 1 < _model.Tabs.Count));
             if (!_loggedLayout)
@@ -1135,7 +1240,7 @@ namespace SeasonReview
         };
 
         private VisualElement Tiles(IEnumerable<(string Label, string Value)> values, bool compact = false,
-            Facts signs = null, float tileWidth = 0f)
+            Facts signs = null, float tileWidth = 0f, IReadOnlyList<string> notes = null)
         {
             if (!_rows)
                 return Spaced(Text(string.Join("   ·   ", values.Select(t => t.Label + ": " + t.Value)), 16f, TextColor), 8f, 0f);
@@ -1169,6 +1274,10 @@ namespace SeasonReview
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
                 tile.Add(Text(shown, compact ? 19f : 24f, TextColor, rich: true));
+                // tile-vs-v1: one small '작년 대비' line under the cover numbers (▲ green, ▼ red)
+                string note = notes != null && index - 1 < notes.Count ? notes[index - 1] : null;
+                if (!string.IsNullOrEmpty(note))
+                    tile.Add(Text(note, 11.5f, note.Contains("▲") ? new Color(0.35f, 0.83f, 0.58f) : note.Contains("▼") ? new Color(1f, 0.52f, 0.45f) : DimColor));
                 tiles.Add(tile);
             }
             return tiles;
@@ -1243,6 +1352,17 @@ namespace SeasonReview
                     for (int i = 0; i < row.Cells.Length; i++)
                     {
                         char tone = i < tones.Length ? tones[i] : '-';
+                        if (tone == '_')
+                        {
+                            // motta-flow-v1: '_' = a plain label in the row (month name, month sum), not a result square.
+                            var plain = Text(PanelText.Bold(row.Cells[i]), 11.5f, DimColor, rich: true, wrap: false);
+                            plain.style.flexShrink = new StyleFloat(0f);
+                            plain.style.marginRight = new StyleLength(6f);
+                            plain.style.minWidth = new StyleLength(i == 0 ? 40f : 0f);
+                            Pad(plain, 2f, 3f);
+                            squares.Add(plain);
+                            continue;
+                        }
                         bool marked = char.IsLower(tone);
                         char upper = char.ToUpperInvariant(tone);
                         var fill = upper == 'W' ? WinBar : upper == 'D' ? DrawBar : upper == 'L' ? LossBar : TileBg;
@@ -1257,7 +1377,7 @@ namespace SeasonReview
                         square.style.borderTopWidth = square.style.borderBottomWidth =
                             square.style.borderLeftWidth = square.style.borderRightWidth = new StyleFloat(marked || upper == '-' ? 2f : 0f);
                         square.style.borderTopColor = square.style.borderBottomColor =
-                            square.style.borderLeftColor = square.style.borderRightColor = new StyleColor(marked ? AccentColor : DrawBar);
+                            square.style.borderLeftColor = square.style.borderRightColor = new StyleColor(marked ? MarkGold : DrawBar);   // fixed gold on every look (Fable motta FIX-1)
                         Round(square, label ? 9f : 4f);
                         square.style.marginRight = new StyleLength(4f);
                         square.style.marginBottom = new StyleLength(4f);
@@ -1358,8 +1478,17 @@ namespace SeasonReview
                 cell.style.flexShrink = new StyleFloat(0f);
                 cell.style.minWidth = new StyleLength(0f);
                 cell.style.alignItems = new StyleEnum<Align>(Align.Center);
-                var image = player.Name == "-" ? null : KitShirt(34f, player.Number);
-                if (image != null) cell.Add(image);
+                // recap-pitch-tall-v1: the shirt sits in a holder so FitPitch can redraw it at the row's size.
+                VisualElement image = null;
+                if (player.Name != "-")
+                {
+                    image = new VisualElement();
+                    _shirtNumbers[image] = player.Number;
+                    image.style.flexShrink = new StyleFloat(0f);
+                    image.pickingMode = PickingMode.Ignore;
+                    image.Add(KitShirt(34f, player.Number));
+                    cell.Add(image);
+                }
                 var name = Text(player.Name, 14f, TextColor, wrap: false);
                 name.style.maxWidth = new StyleLength(Length.Percent(100f));
                 name.style.backgroundColor = new StyleColor(new Color(0.02f, 0.06f, 0.04f, 0.72f));
@@ -1426,15 +1555,23 @@ namespace SeasonReview
             int height = PanelLayout.PitchRowHeight(viewportHeight, _pitchRows.Count);
             if (height == _pitchRowHeight) return;
             _pitchRowHeight = height;
-            float portraitSize = Math.Min(34f, height - 32f);
+            // recap-pitch-tall-v1: taller rows grow the shirt and text with them.
+            float portraitSize = Math.Clamp(height - 36f, 10f, 56f);
+            float nameSize = height >= 88 ? 16f : height >= 62 ? 14f : 12f;
+            float ratingSize = height >= 88 ? 13f : height >= 62 ? 12f : 11f;
             foreach (var (row, players) in _pitchRows)
             {
                 row.style.minHeight = new StyleLength(height);
+                row.style.alignItems = new StyleEnum<Align>(Align.Center);
                 foreach (var (portrait, name, rating) in players)
                 {
-                    if (portrait != null) portrait.style.width = portrait.style.height = new StyleLength(portraitSize);
-                    name.style.fontSize = new StyleLength(height >= 62 ? 14f : 12f);
-                    rating.style.fontSize = new StyleLength(height >= 62 ? 12f : 11f);
+                    if (portrait != null)
+                    {
+                        portrait.Clear();
+                        portrait.Add(KitShirt(portraitSize, _shirtNumbers.TryGetValue(portrait, out var number) ? number : null));
+                    }
+                    name.style.fontSize = new StyleLength(nameSize);
+                    rating.style.fontSize = new StyleLength(ratingSize);
                 }
             }
         }
@@ -1497,6 +1634,8 @@ namespace SeasonReview
                 string cellTone = !header && row.CellTones != null && i < row.CellTones.Length ? row.CellTones[i] : null;
                 if (cellTone == "urgent") color = UrgentColor;
                 else if (cellTone == "soon") color = SoonColor;
+                else if (cellTone == "good") color = WinBar;   // recap-lab-v1 score map: wins / losses
+                else if (cellTone == "bad") color = LossBar;
                 var text = header ? PanelText.Bold(row.Cells[i]) : row.Cells[i];
                 if (sign != AmountSign.None) text = PanelText.SignedAmount(text, sign);
                 var label = Text(text, header ? size - 1.5f : size, header ? DimColor : color, rich: header || sign != AmountSign.None);
@@ -1563,13 +1702,64 @@ namespace SeasonReview
         /// <summary>A label with inline styles only. Plain text is shown exactly as given; rich text must be escaped by the caller.</summary>
         private Label Text(string text, float size, Color color, bool rich = false, bool wrap = true)
         {
-            var label = new Label(text ?? "");
+            var label = new Label(NoEmoji(text));
             label.enableRichText = rich;
             label.style.color = new StyleColor(color);
-            label.style.fontSize = new StyleLength(size * TextScale);
+            label.style.fontSize = new StyleLength(TypeStep(size) * TextScale);
             if (_haveFont) Try(() => label.style.unityFontDefinition = new StyleFontDefinition(_font));
             if (wrap && _wrap) label.style.whiteSpace = _wrapNormal;
             return label;
+        }
+
+        /// <summary>recap-dense-v1 (jacob 12-12 "너무 다 큼지막해서 눈에안들어와"): the panel had ~16 different text sizes, so
+        /// nothing stood out. Every label snaps to five steps (12 · 13.5 · 15 · 19 · 28) plus 36 for the cover number only.</summary>
+        internal static float TypeStep(float size)
+        {
+            if (size < 12.75f) return size < 11f ? size : 12f;
+            if (size < 14.25f) return 13.5f;
+            if (size < 17f) return 15f;
+            if (size < 25f) return 19f;
+            if (size < 32f) return 28f;
+            return 36f;
+        }
+
+        /// <summary>panel-glyph-v1/v2 (PC 12-11): FM's fonts have no colour emoji, so 🤬 📸 ⚡ … showed as □ boxes, and no Latin
+        /// Extended letters, so Bašić showed as Baši□. Every panel label drops emoji (outside the basic plane, plus the basic-plane
+        /// ones drawn as emoji such as ⚡ ✨ ⭐ ✅ ❌; ★ ● ▲ → stay, FM draws them) and writes ć Š ș … as c S s; the HTML report keeps all.</summary>
+        internal static string NoEmoji(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            bool any = false;
+            foreach (char c in text) if (GlyphOut(c) || (c >= '\u0100' && c <= '\u024F')) { any = true; break; }
+            if (!any) return text;
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (GlyphOut(c)) continue;
+                if (c >= '\u0100' && c <= '\u024F') { sb.Append(Plain(c)); continue; }
+                sb.Append(c);
+            }
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " {2,}", " ").Trim();
+        }
+
+        // basic-plane characters with emoji presentation (Unicode Emoji_Presentation=Yes) + joiners / variation marks
+        private const string EmojiBmp = "\u231A\u231B\u23E9\u23EA\u23EB\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753\u2754\u2755\u2757\u2795\u2796\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55";
+        private static bool GlyphOut(char c) =>
+            char.IsSurrogate(c) || c == '\uFE0F' || c == '\u200D' || c == '\u20E3' || (c >= '\u2648' && c <= '\u2653') || EmojiBmp.IndexOf(c) >= 0;
+
+        private static string Plain(char c)
+        {
+            switch (c)
+            {
+                case 'đ': return "d"; case 'Đ': return "D"; case 'ł': return "l"; case 'Ł': return "L"; case 'ı': return "i";
+                case 'ħ': return "h"; case 'Ħ': return "H"; case 'ŧ': return "t"; case 'Ŧ': return "T"; case 'œ': return "oe"; case 'Œ': return "OE";
+                case 'ŋ': return "n"; case 'Ŋ': return "N"; case 'ĸ': return "k"; case 'ŀ': return "l"; case 'Ŀ': return "L";
+            }
+            var d = c.ToString().Normalize(System.Text.NormalizationForm.FormD);
+            var o = new System.Text.StringBuilder(2);
+            foreach (char x in d) if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(x) != System.Globalization.UnicodeCategory.NonSpacingMark) o.Append(x);
+            var r = o.ToString().Normalize(System.Text.NormalizationForm.FormC);
+            return r.Length > 0 && r[0] < '\u0100' ? r : c.ToString();
         }
 
         /// <summary>
@@ -1603,7 +1793,7 @@ namespace SeasonReview
                     bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + file + "\""), "explorer")
                         || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true }), "shell")
                         || TryOpen(() => Application.OpenURL(new Uri(file).AbsoluteUri), "Unity");
-                    if (!opened) button.text = strings.Get("panel.openhtml.failed");
+                    if (!opened) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 });
                 SmallButton(button);
                 row.Add(button);
@@ -1663,13 +1853,13 @@ namespace SeasonReview
             catch (Exception e)
             {
                 Plugin.L.LogWarning("Could not write the review page: " + e);
-                if (button != null) button.text = strings.Get("panel.openhtml.failed");
+                if (button != null) button.text = ReportPanel.NoEmoji(strings.Get("panel.openhtml.failed"));
                 return;
             }
             bool opened = TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\""), "explorer")
                 || TryOpen(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }), "shell")
                 || TryOpen(() => Application.OpenURL(new Uri(path).AbsoluteUri), "Unity");
-            if (button != null) button.text = strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed");
+            if (button != null) button.text = ReportPanel.NoEmoji(strings.Get(opened ? "panel.openhtml.done" : "panel.openhtml.failed"));
             if (!opened) Plugin.L.LogWarning("Could not open the browser. Open this file yourself: " + path);
         }
 
@@ -1693,7 +1883,7 @@ namespace SeasonReview
             _handlers.Add(handler);
 
             var button = new Button();
-            button.text = text ?? "";
+            button.text = NoEmoji(text);
             button.style.backgroundColor = new StyleColor(background);
             button.style.color = new StyleColor(TextColor);
             button.style.fontSize = new StyleLength(15f);

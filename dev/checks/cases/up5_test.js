@@ -128,6 +128,27 @@ const U = 'http://127.0.0.1:' + PORT;
   const f3 = await ov.evaluate(() => YG.ov3.fl({ n: 9003, t: '69:10', o: 0, h: 1, r: 0, p: 1 })), v3 = await vis();
   ok('F1', v0 && !f1.away && v1 && f2.away && !v2 && gsAway[0] === 0 && gsAway[1] === 0, 'FM이 멈추면(전술 · 선수단 · 교체 화면) 두 번째 신호에서 채팅 · 위쪽 정보창 · 안내 띠 모두 숨음 (한 번 깜박인 신호로는 안 숨음) ' + JSON.stringify(gsAway));
   ok('F2', !f3.away && f3.on3d && v3, '경기 화면으로 돌아오면 기다리지 않고 바로 다시 나옴');
+  // flag-stale-v1 (PC 6.0.5 AB4: first visit to FM's tactics screen, the flags went quiet and the panels stayed 6+ s): flags quiet 1.8 s while FM still answers → hidden; new flags → back
+  await sleep(2600); const v4 = await vis(), g4 = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); return YG.ov3.gsLive(d, Date.now()) ? 1 : 0; });
+  const f5 = await ov.evaluate(() => YG.ov3.fl({ n: 9004, t: '69:30', o: 0, h: 1, r: 0, p: 1 })); await sleep(300); const v5 = await vis();
+  ok('F3', !v4 && g4 === 0 && !f5.away && v5, 'FM 신호가 1.8초 넘게 끊기면(처음 여는 전술 화면) 채팅 · 위쪽 정보창이 숨고, 신호가 다시 오면 바로 나옴 ' + JSON.stringify([v4, g4, v5]));
+  // flag-busy-v1 (jacob 12-11 '계속 한번씩 없어져'): quiet flags while the core says another read holds the reader ('rb') keep the panels up
+  await ov.evaluate(() => YG.ov3.fl({ n: 9005, t: '69:40', o: 0, h: 1, r: 0, p: 1 }, 1)); const iv = await ov.evaluate(() => { window.__rbI = setInterval(() => YG.ov3.fl({ n: 9005, t: '69:40', o: 0, h: 1, r: 0, p: 1 }, 1), 400); return 1; });
+  await ov.evaluate(() => { clearInterval(window.__rbI); window.__rbI = setInterval(() => { try { window.YG.ov3.rbOnly && 0; } catch (e) { } }, 1000); }); 
+  // flag-busy-v1 (jacob 12-11 '계속 한번씩 없어져 · 잠깐잠깐'): flags quiet while the core says another read holds the reader ('rb') keep the panels up; without it the old hide still works
+  await ov.evaluate(() => { YG.ov3.fl({ n: 9005, t: '69:40', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.rb(); window.__rbI = setInterval(() => YG.ov3.rb(), 400); }); await sleep(2600); const v6 = await vis();
+  await ov.evaluate(() => clearInterval(window.__rbI)); await sleep(1900); const v7 = await vis();
+  await ov.evaluate(() => YG.ov3.fl({ n: 9006, t: '69:50', o: 0, h: 1, r: 0, p: 1 })); await sleep(300); const v8 = await vis();
+  ok('F4', v6 && !v7 && v8, '야고비가 다른 걸 읽느라 FM 신호가 잠깐 늦을 때(20초마다 순위표 · 골 직후)는 채팅 · 위쪽 정보창이 안 깜박임 (진짜 다른 화면이면 그대로 숨음) ' + JSON.stringify([v6, v7, v8]));
+  // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen, other reads kept 'rb' on and the panels stayed 12 s+): 'rb' excuses quiet flags for 4.5 s at most
+  await ov.evaluate(() => { YG.ov3.fl({ n: 9007, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.rb(); window.__rbI = setInterval(() => YG.ov3.rb(), 400); }); await sleep(2600); const v9 = await vis(); await sleep(3200); const v10 = await vis();
+  await ov.evaluate(() => { clearInterval(window.__rbI); YG.ov3.fl({ n: 9008, t: '70:10', o: 0, h: 1, r: 0, p: 1 }); }); await sleep(300); const v11 = await vis();
+  ok('F5', v9 && !v10 && v11, 'FM 전술 화면처럼 오래 신호가 끊기면 다른 읽기 중이어도 4.5초 뒤엔 숨고, 신호 오면 바로 나옴 ' + JSON.stringify([v9, v10, v11]));
+  // tac-hide-v1 (PC 6.0.8 O1): FM's in-match 전술 screen keeps the match playing (flags h1 p1); the core's "tc" (FM's own tactics-screen events) hides the panels, and they come back when it closes
+  await ov.evaluate(() => { YG.ov3.fl({ n: 9090, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); window.__tcI = setInterval(() => { YG.ov3.fl({ n: (window.__tcN = (window.__tcN || 9100) + 1), t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.tc(1); }, 150); }); await sleep(900); const t9 = await vis();
+  const g9 = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); return YG.ov3.gsLive(d, Date.now()) ? 1 : 0; });
+  await ov.evaluate(() => { clearInterval(window.__tcI); YG.ov3.tc(0); YG.ov3.fl({ n: 9200, t: '70:10', o: 0, h: 1, r: 0, p: 1 }); }); await sleep(300); const t10 = await vis();
+  ok('F6', !t9 && g9 === 0 && t10, 'FM 경기 중 전술 화면(경기는 계속 흐름)을 열면 채팅 · 위쪽 정보창이 숨고, 닫으면 바로 다시 나옴 ' + JSON.stringify([t9, g9, t10]));
   // chat-glide-v1: 새 줄은 한 줄씩, 띠 전체가 부드럽게 밀려 올라감 (깜박임 없음)
   const GL = await st.evaluate(async () => { const mk = n => { let h = ''; for (let i = 0; i < n; i++) h += '<div class="fc-m"><b class="fc-n">팬' + i + '</b> <span class="fc-t">말 ' + i + '</span></div>'; return '<div class="ov-fan" style="--ovn:21"><div class="ovf-h"></div><div class="ovf-row ovf-alrow"><div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + h + '</div></div></div></div></div>'; };
     const fe = document.createElement('div'); fe.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;display:block'; (document.getElementById('ovRoot') || document.body).appendChild(fe); window.__dbg = [getComputedStyle(fe).display, fe.offsetHeight]; const nRows = () => fe.querySelectorAll('.ovf-rl .fc-m').length, rl = () => fe.querySelector('.ovf-rl'), w = ms => new Promise(r => setTimeout(r, ms));

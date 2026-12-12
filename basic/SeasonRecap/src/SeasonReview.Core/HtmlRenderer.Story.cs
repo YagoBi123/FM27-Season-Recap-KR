@@ -60,14 +60,21 @@ namespace SeasonReview
                     .Append("\" text-anchor=\"end\">").Append(p.ToString(CultureInfo.InvariantCulture)).AppendLine("</text>");
             }
 
+            // flow-gap-v1 (FM코리아 12-12 '시즌 흐름 짤림'): a round without a saved position is bridged with a dashed stroke instead of breaking the line.
             var path = new StringBuilder();
+            var gaps = new StringBuilder();
             bool open = false;
+            string previous = null;
             foreach (var round in chart.Rounds)
             {
                 if (round.Position is not int position) { open = false; continue; }
-                path.Append(open ? " L" : " M").Append(F(X(round.Round, count))).Append(' ').Append(F(Y(position)));
+                string point = F(X(round.Round, count)) + " " + F(Y(position));
+                if (!open && previous != null) gaps.Append(" M").Append(previous).Append(" L").Append(point);
+                path.Append(open ? " L" : " M").Append(point);
                 open = true;
+                previous = point;
             }
+            if (gaps.Length > 0) h.Append("<path class=\"position-line\" stroke-dasharray=\"3 4\" opacity=\".55\" d=\"").Append(gaps.ToString().Trim()).AppendLine("\"/>");
             if (path.Length > 0) h.Append("<path class=\"position-line\" d=\"").Append(path.ToString().Trim()).AppendLine("\"/>");
 
             foreach (var round in chart.Rounds)
@@ -348,7 +355,9 @@ namespace SeasonReview
             }
             h.AppendLine("</ul></div>");
             h.Append("<div class=\"codex-tools\"><input type=\"search\" class=\"codex-search\" placeholder=\"").Append(E(codex.SearchLabel)).Append("\" aria-label=\"")
-                .Append(E(codex.SearchLabel)).Append("\"><div class=\"codex-show\" role=\"group\"><button type=\"button\" class=\"on\" data-show=\"all\">").Append(E(codex.ShowAllLabel))
+                .Append(E(codex.SearchLabel)).Append("\"><div class=\"codex-show\" role=\"group\"><button type=\"button\"").Append(" data-show=\"all\">").Append(E(codex.ShowAllLabel))
+                // recap-tidy2-v1: the codex opens folded (the progress bars only; the season's badges are the tiles above) — a button
+                //   or a search opens the list (333 names were a wall of small print, and 'earned' repeated the tiles)
                 .Append("</button><button type=\"button\" data-show=\"earned\">").Append(E(codex.ShowEarnedLabel))
                 .Append("</button><button type=\"button\" data-show=\"locked\">").Append(E(codex.ShowLockedLabel))
                 .Append("</button></div></div><p class=\"codex-nomatch\" hidden>").Append(E(codex.NoMatchLabel)).AppendLine("</p>");

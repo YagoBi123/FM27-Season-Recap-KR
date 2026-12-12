@@ -163,6 +163,8 @@ namespace SeasonReview
         public string Player, OtherClub;
         public uint? PersonId, OtherClubId;
         public double Fee;
+        /// <summary>xbook-v1: the fee with every add-on clause met (FM's transfer history shows it in brackets); null until the reader knows FM's field.</summary>
+        public double? MaxFee;
         public bool Loan;
         public DateTime? Date;
         /// <summary>v5.16 (departures): where the player is now and his season there, as his profile shows it.</summary>
@@ -301,6 +303,8 @@ namespace SeasonReview
         /// is booked up front), and its projected profit/loss for the season.</summary>
         public double? Income, Expenditure, ProjectedProfit, PreviousIncome, PreviousExpenditure;
         public DateTime? BalanceStartDate;
+        /// <summary>coffer-v1 (6.2 구단 금고): the club's balance graph as the finances screen draws it (one point a month, oldest first).</summary>
+        public List<(DateTime Date, double Value)> BalanceHistory = new();
         public string FinancialStatus;
         public List<(string Name, double? Amount, string Display)> IncomeBreakdown = new(), ExpenditureBreakdown = new();
         public Dictionary<string, double> PreviousIncomeByCategory, PreviousExpenditureByCategory;
@@ -430,6 +434,7 @@ namespace SeasonReview
             data.Unavailable.Remove("shapes"); // optional: no line when FM doesn't answer
             Section("starts-check", () => StartsCheck(r, data, warn));
             Section("awards", () => data.Awards = AwardHistory.Read(r, data));
+            Section("clubids", () => ClubIdBook.Read(r, (data.Career ?? "") + "|" + (data.CareerStart ?? "")));
             Section("game-teams", () => ReadGameTeams(r, data));
             Section("lastmatch", () => data.LastMatchRaw = LiveMatch.Fixture(r, SeasonSpec.MatchLast));
             Section("training", () => data.TrainingRaw = r.Items(SeasonSpec.Training).FirstOrDefault());
@@ -743,6 +748,7 @@ namespace SeasonReview
                             Date = Date(f.Get("FixtureDate")), Competition = competition, League = league, PlayOff = playOff,
                             Home = nextHome == data.Club, Opponent = nextHome == data.Club ? nextAway : nextHome,
                             Stage = StageText(f.Get("StageName"), competition),
+                            SecondLeg = Bool(f.Get("IsSecondLeg")),   // cup-agg-v1: in-match aggregate line
                         });
                     if (league) data.LeagueFixturesRemaining++;
                     else if (playOff) data.PlayOffFixturesRemaining++;
@@ -1530,6 +1536,7 @@ namespace SeasonReview
                     var date = Date(point.Get("GraphPointX"));
                     var value = Number(point.Get("GraphPointY"));
                     if (date == null || value == null) continue;
+                    data.BalanceHistory.Add((date.Value, value.Value));   // coffer-v1
                     double distance = Math.Abs((date.Value - start.Value).TotalDays);
                     if (distance > bestDistance) continue;
                     bestDistance = distance;

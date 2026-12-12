@@ -10,7 +10,10 @@ namespace SeasonReview
     internal sealed class ReportDocument
     {
         public string Language, Title, Subtitle, Notice, Banner;
+        public string Seal;   // yic-v2: the cover's seal (master · peak · win · draw · loss), null for none
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
+        /// <summary>motta-ui-v1: the wide-screen page list and the past-reviews menu.</summary>
+        public string RailTitle, PastTitle;
         /// <summary>Browser hint for the arrow keys; also "all" for the achievement filter.</summary>
         public string KeysHint;
         public ReportArtwork Artwork;
@@ -21,6 +24,8 @@ namespace SeasonReview
         /// <summary>Figures for the shareable career card; null before a career has a recorded season.</summary>
         public CareerCard CareerShare;
         public readonly List<(string Label, string Value)> Tiles = new();
+        /// <summary>tile-vs-v1: one small "vs last season" line per tile (same order as Tiles; empty when none); ▲ better, ▼ worse anywhere in it.</summary>
+        public readonly List<string> TileNotes = new();
         /// <summary>Big buttons on the cover to the most fun pages (season wrapped, MVP pack).</summary>
         public readonly List<CoverSpot> Spotlight = new();
         public readonly List<ReportSection> Sections = new();
@@ -181,7 +186,9 @@ namespace SeasonReview
     /// </summary>
     internal sealed class FanFeed : Block
     {
-        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note;
+        public string Title, MoodTitle, MoodLabel, MoodText, TrendTitle, FeedTitle, HotLabel, Note, MoreLabel;
+        /// <summary>recap-tidy2-v1: posts shown before "N more posts" (the in-game panel shows only these).</summary>
+        public const int Shown = 6;
         public int Mood, MoodLevel;
         public readonly List<string> Trends = new();
         public readonly List<FanPost> Posts = new();
@@ -198,7 +205,7 @@ namespace SeasonReview
     }
 
     /// <summary>One match card: the sweetest win or the most painful defeat, with why it was picked.</summary>
-    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons);
+    internal sealed record BigMatch(bool Win, string Label, string Opponent, string Score, string Meta, List<string> Reasons, string Kind = null);   // motta-flow-v1: Kind "goals" = the goal-fest card
 
     internal sealed class BigMatches : Block
     {
@@ -271,6 +278,8 @@ namespace SeasonReview
         public string Title, More;
         public TrophyRoomView Room;
         public string RoomTitle, RoomCount, RoomTarget;
+        /// <summary>recap-glory-v1: this season (its trophies glow NEW and come first) and the NEW label; null = none won.</summary>
+        public string RoomSeason, RoomNew;
         public readonly List<CoverTeaser> Items = new();
     }
 
@@ -426,6 +435,8 @@ namespace SeasonReview
     internal sealed class Keywords : Block
     {
         public string Title;
+        /// <summary>recap-glory-v1: "stamp" draws the items as rubber stamps (HTML); the panel shows them as chips.</summary>
+        public string Style;
         public readonly List<string> Items = new();
     }
 
@@ -484,6 +495,8 @@ namespace SeasonReview
         public readonly Dictionary<(int Row, int Column), string> CellTones = new();
         /// <summary>The manager's own club, drawn highlighted.</summary>
         public int? HighlightRow;
+        /// <summary>xbook-v1: band rows that head a group (a transfer window): drawn like the highlighted row, text only.</summary>
+        public readonly HashSet<int> GroupRows = new();
         /// <summary>Let long texts wrap onto more lines in the panel (lists of names); other tables keep one line per row.</summary>
         public bool WrapText;
         public void IllustrateLastRow(int column, ArtworkImage image)
@@ -500,6 +513,24 @@ namespace SeasonReview
         public readonly Dictionary<string, string> Notes = new();
         public string Caption(string competition) =>
             competition + " · " + (competition != null && Notes.TryGetValue(competition, out var note) ? note : WinnerLabel);
+        /// <summary>motta-cover-v1: competitions played this season but not won (yet), drawn as grey trophies on the cover.</summary>
+        public readonly List<(string Name, string Note)> Entered = new();
+        public string EnteredTitle;
+    }
+
+    /// <summary>motta-flow-v1: one game of the season flow (W/D/L chip). Auto = the season's big-match pick.</summary>
+    internal sealed record FlowGame(string Id, char Outcome, string Score, string Opponent, string Meta, bool Cup, bool Auto);
+
+    internal sealed record FlowMonth(string Month, string Summary, List<FlowGame> Games);
+
+    /// <summary>
+    /// motta-flow-v1 (jacob 12-11, from MOTTA's recap): every competitive game of the season as a W/D/L chip, month by month.
+    /// The browser lets the reader pick "my match of the season" (kept in the browser); the panel marks the auto picks.
+    /// </summary>
+    internal sealed class SeasonFlow : Block
+    {
+        public string Legend, PickTitle, PickHint, PickClear, StoreKey, CupMark;
+        public readonly List<FlowMonth> Months = new();
     }
 
     internal sealed class CompetitionCard : Block

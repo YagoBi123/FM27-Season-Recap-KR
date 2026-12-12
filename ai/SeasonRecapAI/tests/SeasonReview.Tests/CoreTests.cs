@@ -487,6 +487,21 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void MonthlyBalanceShowsEachMonthAndAnOrdinaryMonth()   // coffer-v1
+        {
+            var d = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            d.BalanceStart = 38000000; d.BalanceStartDate = new DateTime(2026, 7, 1);
+            d.BalanceHistory.Clear();
+            d.BalanceHistory.Add((new DateTime(2026, 6, 30), 38000000));
+            d.BalanceHistory.Add((new DateTime(2026, 7, 31), 37000000));
+            d.BalanceHistory.Add((new DateTime(2026, 8, 31), 35000000));
+            d.BalanceHistory.Add((new DateTime(2026, 9, 30), 34000000));
+            var md = MarkdownRenderer.Render(ReportBuilder.Build(d, TestData.English(), TestData.Money, "test"));
+            Assert.Contains("Month by month (balance at month end)", md);
+            Assert.Contains("A normal month (without transfer fees):", md);
+        }
+
+        [Fact]
         public void TransfersAndNetSpend()
         {
             var d = Build();
@@ -807,10 +822,30 @@ namespace SeasonReview.Tests
             Assert.StartsWith("<!DOCTYPE html>", html);
             foreach (var forbidden in new[] { "<script", "<link", "src=", "@import" })
                 Assert.DoesNotContain(forbidden, html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("data:image/jpeg;base64,", html);
-            Assert.Contains("FYI2023", html);
+            Assert.Contains("data:image/png;base64,", html);   // drawn-trophy-v1: the Carabao Cup gets the drawn league-cup trophy
             Assert.All(System.Text.RegularExpressions.Regex.Matches(html, @"url\(([^)]+)\)"),
                 css => Assert.Matches("^'data:image/(png|jpeg);base64,", css.Groups[1].Value));
+        }
+
+        [Fact]
+        public void CareerPageHasAllTimeTopAndChase()   // rec-car-v1 (기록실 ⑧)
+        {
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            var here = data.Squad.First();
+            data.PastPlayers.Add(("2025/26", new List<PlayerSnapshot>
+            {
+                new PlayerSnapshot { PersonId = 990001, Name = "Old Striker", Appearances = 40, Goals = 30 },
+                new PlayerSnapshot { PersonId = here.PersonId, Name = here.Name, Appearances = 30, Goals = 10 },
+            }));
+            var doc = ReportBuilder.Build(data, TestData.English(), TestData.Money, "test");
+            var career = doc.Sections.First(s => s.Id == "career");
+            Assert.Contains(career.Blocks.OfType<Subheading>(), h => h.Key == "rc.top");
+            var table = career.Blocks.OfType<Table>().First(t => t.Headers.Length == 5 && t.Rows.Count >= 2);
+            Assert.Equal("1", table.Rows[0][0]);
+            Assert.Contains("Old Striker", table.Rows[0][1]);
+            Assert.Contains(career.Blocks.OfType<Note>(), n => n.Text.StartsWith("Chasing:", StringComparison.Ordinal));
+            Assert.DoesNotContain("{", HtmlRenderer.Render(doc).Split("Chasing:")[1].Substring(0, 80));
+            if (Environment.GetEnvironmentVariable("RC_OUT") is { Length: > 0 } outPath) File.WriteAllText(outPath, HtmlRenderer.Render(ReportBuilder.Build(data, TestData.Load("ko"), TestData.Money, "test")));
         }
 
         [Fact]

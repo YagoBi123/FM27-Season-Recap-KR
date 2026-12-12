@@ -67,9 +67,10 @@ namespace Yagobi
         {
             long beat = DateTime.UtcNow.Ticks; int waiting = 0;
             var ui = Thread.CurrentThread; // v5.19.2: the window's thread, so a stall can name the call it is stuck in
+            StallDiag.MarkUi();   // stall-diag-v1
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue;
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
                 while (true)
                 {
                     Thread.Sleep(500);
@@ -78,10 +79,21 @@ namespace Yagobi
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
-                            form.BeginInvoke((Action)(() => { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); Interlocked.Exchange(ref waiting, 0); }));
+                        { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
                         else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        // stall-diag-v1: at a lag over 1 s, once per hitch and at most every 30 s, what the window's thread waits for
+                        //   (a stall already over 2.5 s waits only 10 s, so the second one of a cluster is kept). The probe's own pings can wake the thread,
+                        //   so the line says how long the probe took and whether the window answered during it; now and lag are read again after it.
+                        if (lag > 1 && !probed && (now - lastProbe).TotalSeconds > (lag > 2.5 ? 10 : 30))
+                        {
+                            probed = true; lastProbe = now; long beat0 = Interlocked.Read(ref beat); string msg0 = LastMessage.Describe(); var pw = Stopwatch.StartNew();
+                            string pr = StallDiag.Probe(BrowserPid, form.Handle); pw.Stop();
+                            YLog.Write("[끊김] 응답 없이 " + (lag - 0.5).ToString("0.0", CultureInfo.InvariantCulture) + "초 이상 · " + pr + " · 확인 전 " + msg0 + " · 확인 후 " + LastMessage.Describe() + " · 확인에 " + pw.ElapsedMilliseconds + "ms" + (Interlocked.Read(ref beat) != beat0 ? " · 확인하는 사이 창이 돌아옴" : ""));
+                            now = DateTime.UtcNow; lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
+                        }
+                        else if (lag < 0.6) probed = false;
                         if (lag > 2.5)
                         {
                             if (stallFrom == DateTime.MinValue) { stallFrom = now.AddSeconds(-lag); before = YLog.Last ?? ""; int cut = before.IndexOf(" (직전 기록:", StringComparison.Ordinal); if (cut > 0) before = before.Substring(0, cut); noted = 0; stacked = false; dumped = false; }
@@ -94,7 +106,7 @@ namespace Yagobi
                         }
                         else if (stallFrom != DateTime.MinValue)
                         {
-                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : ""));
+                            YLog.Write("[멈춤] 창이 " + (now - stallFrom).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "초 멈췄다가 돌아옴 (직전 기록: " + before + ")" + (cpu0 != null ? " · CPU " + CpuDelta(cpu0, CpuNow()) : "") + " · 돌아온 직후 " + LastMessage.Describe());   // stall-diag-v1
                             try
                             {
                                 double secs = (now - stallFrom).TotalSeconds; var kn = Intruders.KnownNow();
@@ -108,7 +120,7 @@ namespace Yagobi
                         if ((now - lastAlive).TotalMinutes >= 10)
                         {
                             lastAlive = now;
-                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount);
+                            using (var me = Process.GetCurrentProcess()) YLog.Write("[상태] 정상 · 메모리 " + (me.PrivateMemorySize64 >> 20) + "MB · 핸들 " + me.HandleCount + StallDiag.TakeHitches());   // stall-diag-v1
                         }
                     }
                     catch (Exception) { /* closing */ }
@@ -575,6 +587,8 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        /// <summary>off-view-v1: the dashboard page is up, from FM or from a kept snapshot (FM off).</summary>
+        private bool OnPage { get { return _onDashboard || _offline; } }
         // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
         private double _miniOpacity = 1.0;
         private Rectangle _normalPlace;
@@ -1191,7 +1205,7 @@ namespace Yagobi
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == RunSpaceKey) { SpaceKeyHit(); return; }   // win-v2: Space in the 진행 layer
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == MoveHotKey)
             {
-                try { if (_onDashboard || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
+                try { if (OnPage || AnyMoving()) MoveAllAsk(); } catch (Exception) { }   // layout-v1: every pop-up at once; again = save
                 return;
             }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == HideHotKey)
@@ -1279,7 +1293,7 @@ namespace Yagobi
             LocationChanged += (s, e) => YLog.Write("[창] 위치 " + Left + "," + Top);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
-            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (_web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); } catch (Exception) { } };
+            Activated += (s, e) => { YLog.Write("[창] 활성"); UiOp.Note("main activate"); try { if (!StallLab.Has("nofocus") && _web != null && _web.CoreWebView2 != null && !_web.ContainsFocus) _web.Focus(); }   /* stall-ab-v1 */ catch (Exception) { } };
             Deactivate += (s, e) => YLog.Write("[창] 비활성");
             _retry.Tick += (s, e) => CheckServer();
             Load += async (s, e) => await StartAsync();
@@ -1329,6 +1343,7 @@ namespace Yagobi
                 try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
+                try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1358,7 +1373,7 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion")); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
+                var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
                 await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
@@ -1449,6 +1464,8 @@ namespace Yagobi
                 else if (message == "goalfx:off") SetGoal(false, null);
                 else if (message != null && message.StartsWith("pnote:on", StringComparison.Ordinal)) SetNote(true, message.Length > 9 ? message.Substring(9) : "tc0");   // pnote-v1
                 else if (message == "pnote:off") SetNote(false, null);
+                else if (message != null && message.StartsWith("ppov:on", StringComparison.Ordinal)) SetPp(true, message.Length > 8 ? message.Substring(8) : "bl");   // pp-ov-v1
+                else if (message == "ppov:off") SetPp(false, null);
                 else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
@@ -1491,6 +1508,9 @@ namespace Yagobi
                 else if (message == "fb:reveal") BugReport.Reveal(_reportFile);
                 else if (message == "fb:issue") BugReport.Open(_reportIssue);
                 else if (message != null && message.StartsWith("bk:file:", StringComparison.Ordinal)) BackupFile(message.Substring(8));   // bk-auto-v1
+                else if (message != null && message.StartsWith("off:live:", StringComparison.Ordinal)) OfflineSave(message.Substring(9));   // off-view-v1
+                else if (message != null && message.StartsWith("off:serve", StringComparison.Ordinal)) { if (!OfflineStart(null, false)) YLog.Write("[알림] FM 없이 보기 못 켬"); else if (message.Length > 10) _offClub = message.Substring(10); }
+                else if (message != null && message.StartsWith("off:open:", StringComparison.Ordinal)) { if (!OfflineStart(message.Substring(9), true)) Script("if(window.yOffFail)yOffFail()"); }
                 else if (message != null && message.StartsWith("tac:fmf:", StringComparison.Ordinal)) TacticFile(message.Substring(8));   // tl-lib-v1
                 else if (message == "bk:open") BackupOpen();
                 else if (message == "face:get" || message == "face:pick" || message == "face:clear") FaceMessage(message);   // face-dir-v1
@@ -1541,7 +1561,8 @@ namespace Yagobi
             core.NavigationCompleted += (s, e) =>
             {
                 // The waiting screen is up: show what is known about updates, and look once.
-                if (!_onDashboard) { PushUpdate(); PushNews(); CheckUpdate(false); return; }
+                if (_offline) { if (e.IsSuccess) PushAuto(); return; }   // off-view-v1: the page is answered here (no FM), nothing of the waiting screen; settings › 자동 업데이트 switch still gets its state
+                if (!_onDashboard) { PushUpdate(); PushNews(); PushOffline(); CheckUpdate(false); return; }
                 if (e.IsSuccess) { PushAuto(); FsHintOnce(); }   // fs-hint-v1
                 if (!e.IsSuccess)
                 {
@@ -1634,7 +1655,7 @@ namespace Yagobi
                 if (_overlay != null) _overlay.BeginMove();
                 if (_caption != null && !noCap) _caption.BeginMove();
                 if (_goal != null) _goal.BeginMove();
-                if (_note != null) _note.BeginMove();
+                if (_note != null && !_note.Muted) _note.BeginMove();   // stall-ab-v1: a kept (hidden) note window is not part of a move
                 YLog.Write("위치 조정: 팝업 전부 옮기기 시작" + (noCap ? " (자막은 채팅창 고정)" : ""));
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
@@ -1704,9 +1725,10 @@ namespace Yagobi
             _noteWanted = on;
             try
             {
+                if (!on && _note != null && !_note.IsDisposed && !_note.Moving && StallLab.Has("keepnote")) { UiOp.Note("note mute"); _note.SetMuted(true); YLog.Write("선수 노트 창 숨김 (보관)"); return; }   // stall-ab-v1
                 if (!on) { if (_note != null && !_note.Moving) { UiOp.Note("note close"); var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
                 if (_note != null && _note.IsDisposed) _note = null;
-                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } return; }
+                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
                 if (_environment == null || _noteStarting) return;
                 _noteStarting = true;
                 var form = new OverlayForm(_home + "?overlay=1&note=1");
@@ -1722,6 +1744,34 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("선수 노트 창 실패: " + e.Message); }
             finally { _noteStarting = false; }
+        }
+
+        // pp-ov-v1 (jacob 12-12 13:29 KST, card 'A + B 둘 다'): the 선수 기록 판 over FM's 3D match (view only; moved by its title strip,
+        // resized by its corner like every other window). Made only while the user turned it on and a match is on.
+        private OverlayForm _pp; private bool _ppWanted, _ppStarting, _ppLive; private string _ppPlace;
+        private async void SetPp(bool on, string place) { _ppLive = on; try { await PpAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task PpAsync(bool on, string place)
+        {
+            _ppWanted = on;
+            try
+            {
+                if (!on) { if (_pp != null && !_pp.Moving) { var old = _pp; _pp = null; old.Close(); old.Dispose(); YLog.Write("선수 기록 판 끔"); } return; }
+                if (_pp != null && _pp.IsDisposed) _pp = null;
+                if (_pp != null) { if (place != _ppPlace) { _ppPlace = place; _pp.SetPlace(place); } return; }
+                if (_environment == null || _ppStarting) return;
+                _ppStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&pp=1");
+                _ppPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ppLive) SetPp(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_ppWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _pp = form;
+                YLog.Write("선수 기록 판 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
+            finally { _ppStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
@@ -1886,7 +1936,7 @@ namespace Yagobi
                 Bounds = new Rectangle(area.Right - width - 16, area.Top + 16, width, height);
                 TopMost = true;
                 try { Opacity = _miniOpacity; } catch (Exception) { }
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home + "?mini=1");
+                if (OnPage) _web.CoreWebView2.Navigate(_home + "?mini=1");
             }
             else
             {
@@ -1895,7 +1945,7 @@ namespace Yagobi
                 MinimumSize = new Size((int)(900 * DeviceDpi / 96f), (int)(600 * DeviceDpi / 96f));   // 12-03: 배율 150% 에서도 화면 기준 900×600 아래로는 안 줄어들게 (점검한 가장 작은 창)
                 if (_normalPlace.Width > 0) Bounds = _normalPlace;
                 WindowState = _normalState == FormWindowState.Maximized ? FormWindowState.Maximized : FormWindowState.Normal;
-                if (_onDashboard) _web.CoreWebView2.Navigate(_home);
+                if (OnPage) _web.CoreWebView2.Navigate(_home);
             }
         }
 
@@ -2067,7 +2117,7 @@ namespace Yagobi
             }
             _autoBusy = false;
             if (exe == null || IsDisposed) return;
-            if (_onDashboard && !now)
+            if (OnPage && !now)   // off-view-v1 (Fable): never install + restart under someone reading records with FM off
             {
                 if (HotPossible(info)) { AutoApplyHot(exe, info); return; }
                 YLog.Write("자동 업데이트: 준비됨 · FM27이 꺼진 다음 야고비를 켜거나 끌 때 설치");
@@ -2187,7 +2237,7 @@ namespace Yagobi
             if (!_ready || IsDisposed) return;
             try
             {
-                if (!_onDashboard) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
+                if (!OnPage) { _web.CoreWebView2.ExecuteScriptAsync("if(window.yAuto)yAuto(" + (AutoUpdate.Enabled ? "true" : "false") + ");"); return; }
                 var r = AutoUpdate.Unshown();
                 string news = r == null ? "null" : "{result:'" + Js(r[0]) + "',from:'" + Js(r[1]) + "',to:'" + Js(r[2]) + "',hot:" + (r.Length > 4 && r[4] == "1" ? "true" : "false") + "}";
                 // hot-only-v1 (Fable 6.0.0 final): the FM-켠-채 keys only when this install has the loader (AI edition, core\current.txt);
@@ -2238,6 +2288,7 @@ namespace Yagobi
             _checking = false;
             if (!up || _onDashboard || IsDisposed) return;
             _retry.Stop();
+            OfflineStop();   // off-view-v1
             _onDashboard = true;
             YLog.Write("게임에 연결됨");
             _web.CoreWebView2.Navigate(_home);
@@ -2280,6 +2331,10 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 .ua #ubtn{background:#f28c28;border-color:#f28c28;color:#1a1206}
 .dls{margin-top:16px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.dl{border:0;background:none;color:#8b95a5;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .d{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}
+.of{display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left}.of>b{display:block;font-size:14px}.of>small{display:block;color:#8b95a5;font-size:12px;margin-bottom:4px}
+.ofr{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid #2b3a52;background:#121a26;color:#eef2f8;font:inherit;text-align:left;cursor:pointer}.ofr:hover{border-color:#f28c28}
+.ofr i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;background:#3a4a66;color:#fff}.ofr span{flex:1;min-width:0}.ofr span b{display:block;font-size:14px}.ofr span em{display:block;font-style:normal;color:#9aa8bc;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ofr u{flex:none;text-decoration:none;padding:6px 11px;border-radius:8px;border:1px solid #33435c;font-weight:800;font-size:12.5px}.ofr.on u{background:#f28c28;border-color:#f28c28;color:#1a1206}.ofx{display:block;margin-top:6px;color:#fca5a5;font-size:12px}
 .rn{display:none;margin-top:10px;padding:12px 14px;border-radius:12px;background:#182232;border:1px solid #233046;text-align:left;font-size:13.5px;color:#c9d1dd}.rn b{color:#eef2f8}
 .d .ua button{display:inline-block;margin-top:4px}.d #d2{border-color:#e5484d;color:#fca5a5}.d small{display:block;margin-top:8px;color:#8b95a5;font-size:12px}
 </style>
@@ -2288,6 +2343,7 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <span class=dot><i></i>연결 대기 중</span>
 <ol><li>FM27을 실행하고 커리어를 불러오세요.</li><li>잠시 뒤 이 창에 실시간 대시보드가 나와요.</li><li>창은 켜 둔 채로 게임을 해도 돼요.</li></ol>
 <div class=n id=un></div>
+<div class=of id=of><b>그동안 기록 보기</b><small>FM 없이도 마지막으로 본 기록을 그대로 열어요</small><div id=ofl></div></div>
 <div class=u id=u><b id=ut></b><div class=bar id=ub><i id=ui></i></div><div class=ua><button id=ubtn>지금 업데이트</button><button id=uchk>업데이트 확인</button><button id=ure>다시 설치</button><a id=ulnk href='https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest'>다운로드 페이지</a></div><small id=us>FM27을 켜지 않아도 여기서 바로 업데이트할 수 있어요.</small><label class=au><input type=checkbox id=uauto checked><b>자동 업데이트</b><span>FM27이 꺼져 있을 때 알아서 설치 · 문제가 생기면 예전 버전으로 되돌려요</span></label></div>
 <div class=dls><button class=dl id=rpt title='FM이 튕기거나 안 켜질 때: 기록 파일을 만들고 GitHub 신고 양식을 열어요'>🐞 오류 신고</button><button class=dl id=dlt>🗑️ 야고비 삭제</button></div>
 <div class=rn id=rn></div>
@@ -2296,6 +2352,8 @@ ol{margin:18px 0 0;padding:14px 18px 14px 34px;border-radius:12px;background:#18
 <small id=dn>기록 남기고: 기록 · Y코인 · 카드만 남기고 나머지는 모두 지워요. 다시 설치하면 이어져요.<br>싹 다: 야고비가 만든 파일을 하나도 남김없이 지워요. 되돌릴 수 없어요.<br>누르면 야고비 설치·관리의 제거 화면이 열리고 거기서 한 번 더 확인해요.</small></div></div>
 <script>
 function yPost(m){try{window.chrome.webview.postMessage(m)}catch(e){}}
+function yOff(a){var o=document.getElementById('of'),l=document.getElementById('ofl');if(!a||!a.length){o.style.display='none';return}l.innerHTML='';a.forEach(function(x,i){var m={};try{m=typeof x.m==='string'?JSON.parse(x.m):(x.m||{})}catch(e){}var b=document.createElement('button');b.type='button';b.className='ofr'+(i?'':' on');var d=document.createElement('i');d.textContent=(m.club||'?').slice(0,1);if(/^#[0-9a-f]{6}$/i.test(m.color||''))d.style.background=m.color;var t=document.createElement('span');var n=document.createElement('b');n.textContent=m.club||x.key;var s=document.createElement('em');s.textContent=[m.date,m.div,m.pos,m.seasons?m.seasons+'시즌째':''].filter(Boolean).join(' · ')||x.at;t.appendChild(n);t.appendChild(s);var g=document.createElement('u');g.textContent=i?'보기':'기록 보기';b.appendChild(d);b.appendChild(t);b.appendChild(g);b.onclick=function(){g.textContent='여는 중…';yPost('off:open:'+x.key)};l.appendChild(b)});o.style.display='block'}
+window.yOffFail=function(){var l=document.getElementById('ofl');l.insertAdjacentHTML('beforeend','<small class=ofx>기록 파일을 못 열었어요. FM을 켜면 바로 이어져요.</small>')};
 if(window.__yagobiFrameless)document.getElementById('tb').style.display='flex';
 function ySet(id,on){document.getElementById(id).style.display=on?'inline-block':'none'}
 function yUpd(s,t,p){var u=document.getElementById('u');if(!s||s=='none'){u.style.display='none';return}

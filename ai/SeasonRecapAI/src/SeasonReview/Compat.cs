@@ -48,6 +48,7 @@ namespace SeasonReview
             ("read", "게임 정보 읽기", false),
             ("match", "경기 중 실시간 읽기", false),
             ("pitch2d", "2D 경기 화면", false),
+            ("goalclip", "골 2D 다시 보기", false),   // gclip-v1
             ("highlight", "하이라이트 타이밍", false),
             ("subs", "야고비에서 교체", true),
             ("tweaks", "경기 중 전술 지시", true),
@@ -416,6 +417,7 @@ namespace SeasonReview
         private static int _dateBad;
         private static DateTime _dateBadSince;
         private static string _dateWhy;
+        private static DateTime? _dateGame;   // date-save-v1: the read date the mismatch was seen against
 
         /// <summary>The date FM shows on screen (CurrentGameDate binding), from readers that already have it. Never throws.</summary>
         public static void NoteScreenDate(DateTime screen)
@@ -428,8 +430,8 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     bool was = DateHeld();
-                    if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
-                    else if (gap <= 2) _dateBad = 0;
+                    if (gap > 14) { if (_dateBad++ == 0) _dateBadSince = DateTime.UtcNow; _dateGame = game.Value.Date; _dateWhy = $"화면 {screen:yyyy-MM-dd} · 읽은 날짜 {game.Value:yyyy-MM-dd}"; }
+                    else _dateBad = 0;   // date-save-v1: any check within 2 weeks lifts it (a 3–14 day gap used to keep an old hold forever)
                     bool now = DateHeld();
                     if (was != now)
                     {
@@ -449,7 +451,9 @@ namespace SeasonReview
             return null;
         }
 
-        private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90;
+        // date-save-v1 (jacob 12-11, test save → Bradford: the banner stayed after Bradford was read): a new full read (another save loaded,
+        // or FM moved on) releases the hold; the next screen date check holds again only if the new read disagrees too
+        private static bool DateHeld() => _dateBad >= 2 && (DateTime.UtcNow - _dateBadSince).TotalSeconds >= 90 && LiveHub.GameDate?.Date == _dateGame;
 
         // ---------- for Yagobi ----------
         /// <summary>Short field for /api/version: present only while there is something to show.</summary>

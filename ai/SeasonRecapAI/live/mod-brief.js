@@ -57,7 +57,7 @@
       var mile = [5, 10, 15, 20, 25, 30].filter(function (m) { return g0 < m && g1 >= m; }).pop();
       if (mile) out.push({ pr: 70 + mile / 2, ic: '⚽', face: p, h: esc(p.name) + ' <em class="gold">시즌 ' + g1 + '골</em>', s: '리그 + 컵 합계' + (g1 > mile ? ' · ' + mile + '골 돌파' : '') + (g1 - g0 > 1 ? ' · 이번 경기 ' + (g1 - g0) + '골' : ''), go: 'stats' });   // num-label-v1: 제목과 합계가 같은 숫자 (예전: '시즌 15골' 옆에 '합계 16골')
       else if (!g0 && p.age && p.age <= 21) out.push({ pr: 78, ic: '🌱', face: p, h: esc(p.name) + ' <em class="gold">시즌 첫 골</em>', s: p.age + '세', go: 'stats' });
-      else if (g1 - g0 >= 3) out.push({ pr: 84, ic: '🎩', face: p, h: esc(p.name) + ' <em class="gold">해트트릭</em>', s: '시즌 ' + g1 + '골', go: 'stats' });
+      else if (g1 - g0 >= 3) out.push({ pr: 84, ic: Y.yic ? Y.yic('hat', '🎩', '해트트릭') : '🎩', face: p, h: esc(p.name) + ' <em class="gold">해트트릭</em>', s: '시즌 ' + g1 + '골', go: 'stats' });
     });
     // youth debut
     if (b.ydeb > a.ydeb) out.push({ pr: 80, ic: '🌱', h: '유스 데뷔 <em class="gold">+' + (b.ydeb - a.ydeb) + '</em>', s: '이번 시즌 유스 데뷔 ' + b.ydeb + '명', go: 'youth' });
@@ -74,7 +74,7 @@
     // board · fans
     // brief-board-v1 (idle QA 10:40 '…기뻐하고 있습니다.에서 바뀜'): the board's sentence without its full stop, the old one quoted.
     var bq = function (t) { return String(t || '').trim().replace(/[.。]+$/, ''); };
-    if (a.board && b.board && a.board !== b.board) out.push({ pr: 82, ic: '🏛️', h: '보드 평가 <b>' + esc(bq(b.board)) + '</b>', s: '이전: ‘' + esc(bq(a.board)) + '’', go: 'now' });
+    if (a.board && b.board && a.board !== b.board && (!Y.boardGist || Y.boardGist(a.board) !== Y.boardGist(b.board))) out.push({ pr: 82, ic: '🏛️', h: '보드 평가 <b>' + esc(Y.boardGist ? Y.boardGist(b.board) : bq(b.board)) + '</b>', s: '이전: ‘' + esc(Y.boardGist ? Y.boardGist(a.board) : bq(a.board)) + '’', go: 'now' });   // bd-short-v1: the gist, and only when it changed
     if (a.mood && b.mood && Math.abs(b.mood - a.mood) >= 8) out.push({ pr: 50, ic: b.mood > a.mood ? '📣' : '😤', h: '팬 분위기 ' + (b.mood > a.mood ? '<b class="up">▲' : '<b class="dn">▼') + Math.abs(b.mood - a.mood) + '</b>', s: esc((d.fans || {}).label || ''), go: 'fans' });
     // contracts
     var newExp = b.exp.filter(function (n) { return a.exp.indexOf(n) < 0; });
@@ -163,7 +163,9 @@
     var B = s.cur, tp = tempoNow(), T = TEMPO[tp], un = unseen(d, s);
     var tempoSeg = '<div class="yb-tempo" title="진행 템포: 경기 뒤 팝업을 한 번에 바꿔요">' + ['fast', 'normal', 'deep'].map(function (k) { return '<button type="button" data-ybtempo="' + k + '" class="' + (tp === k ? 'on' : '') + '" title="' + esc(TEMPO[k].note) + '">' + TEMPO[k].icon + ' ' + TEMPO[k].name + '</button>'; }).join('') + (tp === 'own' ? '<span class="yb-own" title="설정에서 팝업을 직접 바꿨어요">직접</span>' : '') + '</div>';
     if (welcome()) return '<div class="yb-band yb-intro yb-welcome"><div class="yb-hd"><span>👋 <b>야고비 처음이세요?</b> 이 세 가지만 알면 돼요</span><small>FM을 켜 두면 야고비가 알아서 읽어요 · 게임에는 아무것도 바꾸지 않아요</small><button type="button" class="yb-more" data-ybwelc="ok">알겠어요</button></div>'
-      + '<div class="yb-cs">' + [['game', '⚽', '경기는 그냥 하세요', '경기를 하면 자동으로 경기 화면이 돼요 · FM 위 팬 채팅은 ✥ 버튼으로 옮겨요'], ['find', '🔎', '모르면 찾기', '위쪽 🔎 찾기에 "이적", "xG"를 치면 화면과 뜻이 나와요 · 점선 밑줄은 마우스를 올려 보세요'], ['set', '⚙️', '줄이고 싶으면 설정', '왼쪽 아래 ⚙️ 설정 · 테마에서 팝업 줄이기, 글자 크기, 경기 중 창 위치를 골라요']].map(function (x) { return '<button type="button" class="yb-c" data-ybwelc="' + x[0] + '"><i class="yb-ic">' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div></div>';
+      // es-v1 (UI redo 공통 틀): under 6 the welcome opens with three pictures — FM 켜기 → 야고비가 읽기 → 다음 할 일 (v6-welc.css, first run only)
+      + (v6on() && Y.esCss ? (Y.esCss('ywCss', 'v6-welc.css'), '<div class="yw-steps">' + [['FM을 켜요', '세이브를 불러오면 야고비가 알아서 연결돼요 · 따로 누를 건 없어요'], ['야고비가 읽어요', '순위 · 선수 · 다음 경기를 FM에서 읽어 와요 · FM 저장 파일은 건드리지 않아요'], ['다음 할 일을 보고 FM으로', '홈 맨 위 \'다음 할 일\'을 보고 FM에서 진행하면 돼요']].map(function (x, i) { return '<div class="yw-c"><i class="yw-art yw-' + (i + 1) + '" aria-hidden="true"></i><p><b><em>' + (i + 1) + '</em>' + x[0] + '</b>' + x[1] + '</p></div>'; }).join('') + '</div>') : '')
+      + '<div class="' + (v6on() ? 'yw-links' : 'yb-cs') + '">' + [['game', '⚽', '경기는 그냥 하세요', '경기를 하면 자동으로 경기 화면이 돼요 · FM 위 팬 채팅은 ✥ 버튼으로 옮겨요'], ['find', '🔎', '모르면 찾기', '위쪽 🔎 찾기에 "이적", "xG"를 치면 화면과 뜻이 나와요 · 점선 밑줄은 마우스를 올려 보세요'], ['set', '⚙️', '줄이고 싶으면 설정', '왼쪽 아래 ⚙️ 설정 · 테마에서 팝업 줄이기, 글자 크기, 경기 중 창 위치를 골라요']].map(function (x) { return v6on() ? '<button type="button" class="yw-l" data-ybwelc="' + x[0] + '" title="' + esc(x[3]) + '"><i>' + x[1] + '</i>' + x[2] + '</button>' : '<button type="button" class="yb-c" data-ybwelc="' + x[0] + '"><i class="yb-ic">' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') + '</div></div>';
     if (!B || B.closed || !B.top || !B.top.length) {
       if (!tp && !s.introDone && v6on()) return '';   // pol-home-v2: under 6 the chooser sits in the 홈 one-line strip (introSeg)
       if (!tp && !s.introDone) return '<div class="yb-band yb-intro"><div class="yb-hd"><span>⚡ <b>진행 템포</b> 고르기</span><small>경기 뒤 팝업이 많아 진행이 끊기면 ‘빠른’을 골라 보세요. 바뀐 것 3개만 띠로 보여줘요.</small>' + tempoSeg + '<button type="button" class="yb-x" data-ybintro title="닫기">✕</button></div></div>';

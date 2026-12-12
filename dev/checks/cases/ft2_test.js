@@ -30,7 +30,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   const pre = await pg.evaluate(() => ({ q: document.querySelectorAll('.celebrate .matchres, .matchres').length, pill: !!document.getElementById('pm-pill') }));
   // FM ends the match: live block gone, the result in FM's list a bit later
   ctl({ mode: 'idle', bump: 1, patch: { next: NX.slice(1) } }); await sleep(6000);
-  ctl({ mode: 'idle', bump: 2, res: [7, 1], patch: { next: NX.slice(1) } }); await sleep(9000);
+  ctl(Object.assign({ mode: 'idle', bump: 2, res: [7, 1], patch: { next: NX.slice(1) } }, process.env.FT_OPP2 ? { opp: process.env.FT_OPP2 } : {})); await sleep(9000);   // ft3: FM's list may name the opponent differently
   const r = await pg.evaluate(() => {
     const k = Object.keys(localStorage).find(k => /^yagobi\.matches\b|\.matches$/.test(k)) || Object.keys(localStorage).find(k => /matches/.test(k));
     let rec = null; try { const S = JSON.parse(localStorage.getItem(k) || '{}'); rec = (S.list || []).filter(x => String(x.date).slice(0, 10) === '2027-10-20')[0] || null; } catch (e) { }
@@ -40,6 +40,7 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('quick', quick.length === 1, 'one quick card at the whistle: ' + quick.join(' | '));
   ok('swap', fix.length === 1 && sw.length === 1, 'FM 7-1 replaces the quick card (no second card): ' + logs.join(' | '));
   if (process.env.DBG) console.log(await pg.evaluate(() => JSON.stringify({ ls: Object.keys(localStorage).filter(k => /lastmatch|mshown|ftshown/.test(k)).map(k => k + '=' + localStorage.getItem(k)), r: (YG.state.data.recent || []).slice(0, 2), pr: (YG.state.prev && YG.state.prev.recent || []).slice(0,1) })));
+  if (process.env.FT_OPP2) { const rl = logs.filter(t => /\] record /.test(t)); ok('flow', rl.length && !/flow 0\b/.test(rl[0]), 'ft-opp-v1: the 15-minute flow follows the match whatever name FM\'s report uses: ' + rl.join(' | ')); }
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   rows.forEach(x => console.log((x[1] ? '✅ ' : '❌ ') + x[0] + ' · ' + x[2]));

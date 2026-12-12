@@ -87,8 +87,10 @@ namespace SeasonReview
             html.AppendLine(FunTheme.Styles);
             html.AppendLine(Fun3Theme.Styles);
             html.AppendLine(UiTheme.Styles);
+            html.AppendLine(MottaTheme.Styles);
             html.AppendLine(ThemeStyles);
             html.AppendLine(TabIconStyles);
+            html.AppendLine(DenseStyles);
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             foreach (var (picture, number) in _pictures)
@@ -119,6 +121,7 @@ namespace SeasonReview
             if (_interactive) html.Append("<script>").Append(FunTheme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(Fun3Theme.Script).AppendLine("</script>");
             if (_interactive) html.Append("<script>").Append(UiTheme.Script).AppendLine("</script>");
+            if (_interactive) html.Append("<script>").Append(MottaTheme.Script).AppendLine("</script>");
             return ScopeSvgIds(html.AppendLine("</body></html>").ToString());
         }
 
@@ -137,6 +140,7 @@ namespace SeasonReview
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine(" .ti{background:var(--gold);opacity:1}");
                 h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
                 h.Append(route).Append(" .subtabs .tab-").Append(i).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(i).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");   // motta-ui-v1
             }
             var joined = _doc.Sections.Where(s => s.JoinedTo != null).ToList();
             for (int k = 0; k < joined.Count; k++)
@@ -149,6 +153,7 @@ namespace SeasonReview
                 h.Append(route).Append(" .tabs .grp-").Append(group).AppendLine("{color:var(--ink);border-color:var(--tab-active);font-weight:700}");
                 h.Append(route).Append(" .subtabs .sub-").Append(group).AppendLine("{display:inline-flex}");
                 h.Append(route).Append(" .subtabs .tab-").Append(page).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
+                h.Append(route).Append(" .rail .tab-").Append(page).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");
             }
             h.AppendLine("}");
             // Without a target the cover is open: its group's pages are the ones listed.
@@ -169,7 +174,10 @@ namespace SeasonReview
                 h.Append("<span class=\"season\">").Append(E(_doc.CoverTitle)).AppendLine("</span></div>");
             else
             {
-                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle)).Append(" ▾</summary><div class=\"season-menu\">");
+                // motta-ui-v1: the menu says what it holds ("지난 결산"), not only this season's name.
+                h.Append("<details class=\"season-pick\"><summary class=\"season\">").Append(E(_doc.CoverTitle));
+                if (!string.IsNullOrEmpty(_doc.PastTitle)) h.Append(" · ").Append(E(_doc.PastTitle));
+                h.Append(" ▾</summary><div class=\"season-menu\">");
                 if (!string.IsNullOrEmpty(_doc.OtherSeasonsTitle)) h.Append("<p>").Append(E(_doc.OtherSeasonsTitle)).Append("</p>");
                 h.Append("<span class=\"current\">").Append(E(_doc.CoverTitle)).Append("</span>");
                 foreach (var (label, href) in _doc.OtherSeasons)
@@ -196,6 +204,7 @@ namespace SeasonReview
                 Link(h, section, section.TabLabel ?? section.Title, "sub sub-" + section.TabGroup + " tab-" + (index + 1));
             }
             h.AppendLine("</nav></div></header>");
+            WriteRail(h);   // motta-ui-v1: wide screens list every page on the left instead of the tabs
         }
 
         private void WritePage(StringBuilder h, int index)
@@ -211,7 +220,9 @@ namespace SeasonReview
             }
             else
             {
-                h.AppendLine("<div class=\"chapter-head\">");
+                var band = ReportArtwork.Band(section.Id);
+                h.AppendLine(band != null ? "<div class=\"chapter-head has-band\">" : "<div class=\"chapter-head\">");
+                Art(h, band, "page-band");   // recap-art-v2: dark looks only (CSS hides it on the light ones)
                 h.Append("<h2 class=\"page-title\" id=\"heading-").Append(index).Append("\">").Append(E(section.Title)).AppendLine("</h2>");
                 WritePager(h, index, "pager-top");
                 h.AppendLine("</div>");
@@ -247,6 +258,7 @@ namespace SeasonReview
                 case "awards": WriteAwards(h, section); break;
                 case "outlook": GroupGrid(h, section.Blocks); break;
                 case "now": WriteNow(h, section); break;
+                case "lab": GroupGrid(h, section.Blocks); break;   // recap-lab-v1: two cards a row
                 case "players": WritePlayers(h, section); break;
                 case "board": WriteBoard(h, section); break;
                 default: Pane(h, section.Blocks); break;
@@ -269,41 +281,49 @@ namespace SeasonReview
 
         private void WriteCover(StringBuilder h, ReportSection section, int index)
         {
-            h.AppendLine("<div class=\"hero\">");
+            // motta-ui-v1: "중간 결산 · 리그 N경기 남음" as a strip above the cover box.
+            if (_doc.Notice != null) h.Append("<p class=\"notice strip\">").Append(E(_doc.Notice)).AppendLine("</p>");
+            var scene = ReportArtwork.Scene;
+            h.AppendLine(scene != null ? "<div class=\"hero has-band\">" : "<div class=\"hero\">");
+            Art(h, scene, "page-band hero-band");   // recap-art-v2: the same dimmed stadium as the in-FM cover, dark looks only
             h.AppendLine("<div class=\"hero-brand\">");
             Art(h, _art.Crest, "crest");
             h.AppendLine("<div class=\"hero-copy\">");
             if (!string.IsNullOrEmpty(_doc.Banner))
                 h.Append("<p class=\"band-tag\">").Append(E(_doc.Banner)).AppendLine("</p>");
             h.Append("<h1 id=\"heading-").Append(index).Append("\">").Append(E(_doc.Club ?? _doc.Title)).AppendLine("</h1>");
-            h.Append("<h2>").Append(E(_doc.CoverTitle)).AppendLine("</h2>");
+            h.Append("<h2>").Append(E(_doc.CoverTitle));
+            Art(h, ReportArtwork.Seal(_doc.Seal), "cover-seal");   // yic-v2: the season's seal (명장 · 절정 · 승 · 무 · 패)
+            h.AppendLine("</h2>");
             h.Append("<p class=\"subtitle\">").Append(E(_doc.Subtitle)).AppendLine("</p>");
             if (_pages.Count > index + 1) Link(h, _pages[index + 1], _doc.StartReview + " →", "cta");
             h.AppendLine("</div></div>");
-            // recap-cover-v1: with no trophy yet, the right of the cover shows the season's numbers instead of an empty shelf.
+            // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the season's numbers always sit in the cover box; the trophies
+            // (won in gold, the rest as grey shadows) get their own row under it; without numbers the shelf stays in the box.
             var shelves = section.Blocks.OfType<TrophyShelf>().ToList();
-            bool tilesInHero = _doc.Tiles.Count > 0 && shelves.All(shelf => shelf.Competitions.Count == 0);
+            bool tilesInHero = _doc.Tiles.Count > 0;
             if (tilesInHero)
             {
                 h.AppendLine("<div class=\"tiles hero-tiles\">");
+                int tileAt = 0;
                 foreach (var (label, value) in _doc.Tiles)
+                {
+                    string note = tileAt < _doc.TileNotes.Count ? _doc.TileNotes[tileAt] : null;
+                    tileAt++;
                     h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
+                        .Append("</div><div class=\"value\">").Append(E(value)).Append("</div>");
+                    if (!string.IsNullOrEmpty(note))
+                        h.Append("<div class=\"tnote").Append(note.Contains("▲") ? " up" : note.Contains("▼") ? " down" : "").Append("\">").Append(E(note)).Append("</div>");
+                    h.AppendLine("</div>");
+                }
                 h.AppendLine("</div>");
             }
             else foreach (var trophies in shelves) WriteTrophies(h, trophies);
             h.AppendLine("</div>");
-            Guard(h, part => WriteSpotlight(part));
-            if (_doc.Notice != null) h.Append("<p class=\"notice\">").Append(E(_doc.Notice)).AppendLine("</p>");
-            if (_doc.Tiles.Count > 0 && !tilesInHero)
-            {
-                h.AppendLine("<div class=\"tiles\">");
-                foreach (var (label, value) in _doc.Tiles)
-                    h.Append("<div class=\"tile\"><div class=\"label\">").Append(E(label))
-                        .Append("</div><div class=\"value\">").Append(E(value)).AppendLine("</div></div>");
-                h.AppendLine("</div>");
-            }
+            if (tilesInHero) foreach (var trophies in shelves) Guard(h, part => WriteTrophyRow(part, trophies));
             Pane(h, section.Blocks.Where(block => block is not TrophyShelf));
+            // motta-ui-v1: the season wrap / MVP pack shortcuts are one small row at the end, not two big banners on top.
+            Guard(h, part => WriteSpotlight(part, compact: true));
         }
 
         private void WriteTrophies(StringBuilder h, TrophyShelf trophies)
@@ -315,13 +335,18 @@ namespace SeasonReview
                 return;
             }
             h.AppendLine("<ul>");
+            bool drawn = false;
             foreach (var trophy in trophies.Competitions)
             {
                 h.Append("<li>");
-                TrophyArt(h, _art.Trophy(trophy), "cup trophy-art");
+                drawn |= _art.Trophy(trophy) == null;
+                TrophyArt(h, _art.TrophyOrDrawn(trophy), "cup trophy-art");   // drawn-trophy-v1
                 h.Append("<span>").Append(E(trophies.Caption(trophy))).AppendLine("</span></li>");
             }
-            h.AppendLine("</ul></div>");
+            h.AppendLine("</ul>");
+            // drawn-trophy-v1: a pack's real trophy always wins, so say how to get one.
+            if (drawn) h.AppendLine("<p class=\"note trophy-pack-hint\">FM 그래픽 폴더에 트로피 팩을 넣으면 진짜 트로피 사진으로 나와요.</p>");
+            h.AppendLine("</div>");
         }
 
         private void WriteCompetitions(StringBuilder h, ReportSection section)
@@ -337,7 +362,7 @@ namespace SeasonReview
                     if (!string.IsNullOrEmpty(card.Outcome))
                         h.Append("<p class=\"match-result\">").Append(E(card.Outcome)).AppendLine("</p>");
                     h.AppendLine("</div>");
-                    TrophyArt(h, _art.Trophy(card.Name), "trophy-art");
+                    TrophyArt(h, card.Winner ? _art.TrophyOrDrawn(card.Name) : _art.Trophy(card.Name), "trophy-art");
                     h.AppendLine("</div>");
                     Block(h, card.Facts);
                     h.AppendLine("</article>");
@@ -449,7 +474,8 @@ namespace SeasonReview
             if (section.Blocks.FirstOrDefault() is SeasonMvp mvp) WriteMvp(h, mvp);
             var groups = Groups(section.Blocks.Where(block => block is not SeasonMvp));
             if (groups.Count == 0) return;
-            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).ToArray();
+            var records = groups.Where(group => group[0] is Subheading { Key: "details.seasonleaders" or "details.clubrecords" }).Reverse()
+                .Concat(groups.Where(group => group[0] is Subheading { Key: "mile.title" })).ToArray();   // recap-mile-v1: milestones under the records
             var awards = groups.Except(records).ToArray();
             h.Append(records.Length > 0 ? "<div class=\"split awards-board\">" : "<div>");
             h.AppendLine("<div class=\"award-stack\">");
@@ -458,7 +484,7 @@ namespace SeasonReview
             if (records.Length > 0)
             {
                 h.AppendLine("<div class=\"award-stack\">");
-                foreach (var group in Enumerable.Reverse(records)) Group(h, group);
+                foreach (var group in records) Group(h, group);
                 h.AppendLine("</div>");
             }
             h.AppendLine("</div>");
@@ -509,7 +535,7 @@ namespace SeasonReview
         private void Group(StringBuilder h, IEnumerable<Block> blocks)
         {
             var list = blocks as IList<Block> ?? blocks.ToList();
-            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" });
+            bool wide = list.Any(block => block is PlayerCards || block is GrowthChart || block is GradeCard || block is MvpVote || block is AwayConquest || block is BigMatches || block is SeasonFlow || block is DerbyCard || block is StockBoard || block is MonthReport || block is CareerRoad || block is YouthAlbum || block is WrappedDeck || block is JinxReport || block is ManagerTypeCard || block is FutSquad || block is FutBinder || block is FutMovers || block is FutTrend || block is TotsHall || block is FutPack || block is ConquestDex || block is BlackMuseum || block is SeasonWeather || block is SeasonChart || block is Subheading { Key: "verdict.title" or "now.table" or "now.sides" or "xbook.ledger" });
             h.AppendLine(wide ? "<div class=\"group wide\">" : "<div class=\"group\">");
             blocks = list;
             foreach (var block in blocks) Block(h, block);
@@ -595,7 +621,7 @@ namespace SeasonReview
                     h.Append("<p>").Append(E(p.Text)).AppendLine("</p>");
                     break;
                 case Keywords k when k.Items.Count > 0:
-                    h.Append("<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
+                    h.Append(k.Style == "stamp" ? "<div class=\"keywords stamps\" aria-label=\"" : "<div class=\"keywords\" aria-label=\"").Append(E(k.Title)).Append("\">");
                     foreach (var item in k.Items) h.Append("<span>").Append(E(item)).Append("</span>");
                     h.AppendLine("</div>");
                     break;
@@ -671,6 +697,7 @@ namespace SeasonReview
                 case ChallengeBoard challenges: Guard(h, part => WriteChallenges(part, challenges)); break;
                 case YouthAlbum album: WriteAlbum(h, album); break;
                 case BigMatches bigMatches: WriteBigMatches(h, bigMatches); break;
+                case SeasonFlow flow: Guard(h, part => WriteSeasonFlow(part, flow)); break;   // motta-flow-v1
                 case AwayConquest conquest: WriteConquest(h, conquest); break;
                 case PlayerCards playerCards: WritePlayerCards(h, playerCards); break;
                 case GrowthChart growthChart: WriteGrowthChart(h, growthChart); break;
@@ -691,7 +718,7 @@ namespace SeasonReview
             {
                 var row = table.Rows[index];
                 string rowClass = (table.RowZones.TryGetValue(index, out var zone) ? "zone-" + zone : "")
-                    + (table.HighlightRow == index ? " mine" : "");
+                    + (table.HighlightRow == index ? " mine" : "") + (table.GroupRows.Contains(index) ? " group" : "");
                 h.Append(rowClass.Length == 0 ? "<tr>" : "<tr class=\"" + E(rowClass.Trim()) + "\">");
                 for (int i = 0; i < row.Length; i++)
                 {

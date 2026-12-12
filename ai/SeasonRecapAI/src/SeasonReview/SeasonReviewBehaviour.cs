@@ -62,7 +62,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -71,6 +71,10 @@ namespace SeasonReview
         private Hotkey _hotkey, _probeHotkey;
         private string _parsedFrom;
         private Job _job;
+        /// <summary>flag-busy-v1 (jacob 12-11 '계속 한번씩 없어져 · 잠깐잠깐'): when another read last held the reader (Environment.TickCount).
+        /// The fast flags only run when the reader is free, so a long read (the 20-s live table, a goal's refresh) left them quiet for
+        /// 2-4 s and the page's flag-stale-v1 took that for 'FM is on another screen': every panel over FM blinked out. /api/version says so.</summary>
+        internal static volatile int ReadOtherAt;
         private SI.Bindable.Bindings _bindings;
         private string _seasonKey;
         private (string Date, string Career, string Club, string Season)? _lastCheck;
@@ -110,6 +114,7 @@ namespace SeasonReview
         private readonly ReaderTurns _turns = new ReaderTurns();
         private PanelRead _panelRead;
         private Action<PanelModel> _panelShow;
+        private bool _panelUserWaiting;   // recap-fast-v1: the player is looking at '불러오는 중' (not a quiet pre-read)
 
         public SeasonController(Il2CppSystem.Object owner) => _owner = owner;
 
@@ -209,13 +214,14 @@ namespace SeasonReview
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
+                TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
                 _continueWriter.Tick(); // v5.19 진행: FM's continue from Yagobi (never throws)
                 if (!_continueWriter.Busy && !_subWriter.Busy) { long i0 = MatchPerf.Start(); Compat.Run("inbox", _inboxReader.Tick); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.InboxK, i0); } // v5.19 받은 편지함 (read only)
                 if (LiveMatch.LiveNow)
                 {
-                    long p0 = MatchPerf.Start(); Compat.Run("pitch2d", PitchFeed.Tick); MatchPerf.Stop(MatchPerf.PitchK, p0);
+                    long p0 = MatchPerf.Start(); Compat.Run("pitch2d", PitchFeed.Tick); Compat.Run("goalclip", GoalClip.Tick); MatchPerf.Stop(MatchPerf.PitchK, p0);   // gclip-v1: 골 2D clips (cost counted with the 2D read)
                     if (MatchPerf.LeadOn) { long l0 = MatchPerf.Start(); HighlightLead.Tick(); MatchPerf.Stop(MatchPerf.LeadK, l0); } else HighlightLead.Off();
                 } Probe.NowTick(); UiSpy.Tick(); // v5.18: live 2D pitch, only while a page watches
                 if (!Compat.Checked) CompatCheckTick();
@@ -225,9 +231,14 @@ namespace SeasonReview
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
-                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags) DeferActiveRead();
+                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
+                // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
+                if (_job == Job.VizHt && (!VizFm.IsHalfTime(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10)) {   // period freezes while the reader is busy (Fable) → hard 10 s cap _job = Job.None; _bindings = null; _reader.Cancel(); }
+                GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
+                    && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
                 _reader.Tick();
+                if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
                 if (LiveMatch.LiveNow) MatchPerf.Stop(rjob == Job.LiveFlags ? MatchPerf.FlagsK : rjob == Job.LiveTick ? MatchPerf.TickK : rjob == Job.LiveMatch ? MatchPerf.FullK : MatchPerf.ReaderK, r0);
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
@@ -309,6 +320,8 @@ namespace SeasonReview
                 if (LiveServer.Running && !LiveMatch.LiveNow && ScoutDeep.Wanted > 0 && TryScoutDeep()) return;
                 // world-v1 🌍 전체 선수 훑기: one small chunk of the league walk, only when the page started it and no match is on.
                 if (LiveServer.Running && !LiveMatch.LiveNow && TryScoutWorld()) return;
+                // viz-ht-v1: the same maps of the running match, once at half-time (FM stopped; flag-gated until the PC check passes).
+                if (LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && TryVizHt()) return;
                 // viz-fm-v1: FM's post-match analysis of our last match (평균 위치 · 패스 연결), once per played match, never in a match.
                 if (LiveServer.Running && !LiveMatch.LiveNow && LiveHub.ClientActive && VizFm.Due && TryVizFm()) return;
                 // Yagobi: while a dashboard is open, read again when the game day changes (or on request).
@@ -353,11 +366,27 @@ namespace SeasonReview
         /// and no report wants it (see <see cref="ReaderTurns"/>); the result, or a message such
         /// as "no career loaded", goes to <paramref name="show"/>. Nothing is written.
         /// </summary>
-        public void RequestPanelRead(Action<PanelModel> show)
+        public void RequestPanelRead(Action<PanelModel> show, bool userWaiting = true)
         {
             AbandonPanel();
             _panelShow = show;
+            _panelUserWaiting = userWaiting;
             _turns.RequestPanel();
+        }
+
+        /// <summary>recap-pre-v1: a quiet pre-read is still waiting or running: the panel takes it over (no new read).</summary>
+        public bool PanelReadPending => _panelShow != null && (_turns.PanelWaiting || _panelRead?.InFlight == true);
+
+        public void WaitOnPanelRead(Action<PanelModel> show)
+        {
+            _panelShow = show;
+            _panelUserWaiting = true;
+        }
+
+        /// <summary>recap-pre-v1: a career is loaded (the game's binding tree is there).</summary>
+        internal static bool CareerLoaded()
+        {
+            try { return GameReader.TryGetBindings() != null; } catch (Exception) { return false; }
         }
 
         /// <summary>The panel was closed: cancel its own work and leave report requests alone.</summary>
@@ -366,6 +395,7 @@ namespace SeasonReview
             _turns.CancelPanel();
             AbandonPanel();
             _panelShow = null;
+            _panelUserWaiting = false;
         }
 
         private void AbandonPanel()
@@ -398,6 +428,18 @@ namespace SeasonReview
                     + "; club '" + (bindings == null ? "-" : GameReader.Peek(bindings, SeasonSpec.Team + ".Name") ?? "-") + "'");
             }
             catch (Exception e) { Plugin.L.LogInfo("Yagobi has no data yet (check failed: " + e.Message + ")"); }
+        }
+
+        /// <summary>recap-loadline-v1: what the panel's read is doing now, for the line under '불러오는 중'.
+        /// wait = queued behind another read, header/season = reading the game, build = making the review, busy = game busy.</summary>
+        internal string PanelStage(out int answered, out int requested)
+        {
+            answered = requested = 0;
+            if (_panelShow == null) return null;
+            if (GameBusy()) return "busy";
+            if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
+            if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
+            return _panelRead.Step;
         }
 
         internal bool GameBusy()
@@ -506,7 +548,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 _panelRead = new PanelRead(
                     (spec, done) => bindings != null && _reader.Start(bindings, _owner, spec, done),
-                    Plugin.LoadStrings, Money, Plugin.Version, show, message => Plugin.L.LogWarning(message),
+                    Plugin.LoadStrings, Money, Plugin.Version, model => (_panelShow ?? show)(model), message => Plugin.L.LogWarning(message),
                     prepareDetails: (data, cancellation) => ReadDetails(data, Plugin.ReportFolder(), cancellation));
                 _panelRead.Start();
             }
@@ -1129,6 +1171,17 @@ namespace SeasonReview
                 DateTime? day = GameText.TryParseGameDate(GameReader.KeepDay(bindings, _owner) ?? GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
                 if (!LiveHub.WantsRefresh(day))
                 {
+                    // my-tac-v1: the tactic in use (전술 › 내 전술), read only, once per game day or when the window asks.
+                    if (MyTactic.Wants(day, LiveHub.ClientActive))
+                    {
+                        MyTactic.Started(day);   // Fable 12-12: before Start, so a read that won't start doesn't hold the stats/past reads below
+                        if (_reader.Start(bindings, _owner, MyTactic.Build(), OnLiveTactic))
+                        {
+                            _bindings = bindings;
+                            _job = Job.LiveTactic;
+                            return true;
+                        }
+                    }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1313,6 +1366,28 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi viz read failed to start: " + e.Message); return false; }
         }
 
+        private DateTime _nextVizHt = DateTime.MinValue, _vizHtStart = DateTime.MinValue;
+        private bool TryVizHt()
+        {
+            try
+            {
+                var now = DateTime.UtcNow; if (now < _nextVizHt) return false; _nextVizHt = now.AddSeconds(1);   // once a second, not every frame
+                if (!VizFm.IsHalfTime(LiveMatch.PeriodNow)) return false;
+                if (VizFm.FlagPath == null) VizFm.FlagPath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "viz-ht.flag");
+                var sn = LiveMatch.ScoreNow; var ours = LiveMatch.Ours;
+                if (sn == null || ours == null || !VizFm.HtDue(sn.Value.Key, LiveMatch.PeriodNow)) return false;
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null || GameReader.Peek(bindings, "GameProcessing") == "True") return false;
+                string key = sn.Value.Key; bool home = ours.Value.Home;
+                if (!_reader.Start(bindings, _owner, VizFm.BuildHt(), raw => { _job = Job.None; _bindings = null; VizFm.TakeHt(raw, key, home, msg => Plugin.L.LogInfo(msg)); })) return false;
+                VizFm.HtStarted();
+                _bindings = bindings;
+                _job = Job.VizHt; _vizHtStart = DateTime.UtcNow;
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi viz-ht read failed to start: " + e.Message); return false; }
+        }
+
         private bool TryScoutDeep()
         {
             try
@@ -1352,6 +1427,19 @@ namespace SeasonReview
                 ScoutDeep.Fail("error");
                 Plugin.L.LogWarning("Yagobi scout deep read failed: " + e.Message);
             }
+        }
+
+        private void OnLiveTactic(GameRecord raw)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                MyTactic.Publish(raw);
+                LiveHub.PastChanged();   // the window fetches again
+                Plugin.L.LogInfo("Yagobi tactic: " + (MyTactic.Json.Length > 160 ? MyTactic.Json.Substring(0, 160) : MyTactic.Json));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi tactic read failed: " + e.Message); }
         }
 
         private void OnLiveStats(GameRecord raw)
@@ -1582,6 +1670,10 @@ namespace SeasonReview
             data.ArchiveMode = CareerArchive.Check(folder, data, Warn);
             if (data.ArchiveMode) Plugin.L.LogInfo($"Career archive visit: {data.Season} (newest seen {data.LatestSeason}); recording only.");
             SeasonDetailsFile.ReadInto(data, folder, Warn);
+            // recap-crest-past-v1: the past seasons first, so last seasons' opponents get their club ids before the crests are looked up.
+            SeasonHistory.ReadPastSeasons(data, folder, Warn);
+            int pastIds = ClubIdBook.AddPastOpponents(data);
+            if (pastIds > 0) Plugin.L.LogInfo($"Past opponents: {pastIds} club ids added for their crests.");
             data.Artwork = ReportArtwork.Load(data, folder, Warn, Plugin.ArtworkLocations(),
                 message => Plugin.L.LogInfo(message), cancellation);
             cancellation.ThrowIfCancellationRequested();
@@ -1593,7 +1685,6 @@ namespace SeasonReview
             FinanceHistory.ReadPrevious(data, folder, Warn);
             SeasonHistory.ReadPositions(data, folder, Warn);
             SeasonHistory.ReadPreviousPlayers(data, folder, Warn);
-            SeasonHistory.ReadPastSeasons(data, folder, Warn);
             SeasonHistory.ReadPlayerHistory(data, folder, Warn);
             SeasonHistory.ReadJournal(data, folder, Warn);
             CareerLinks.Shape(data); // v5.20 (#34): what linked saves' seasons count for

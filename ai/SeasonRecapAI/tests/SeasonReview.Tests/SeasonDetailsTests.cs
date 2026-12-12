@@ -8,27 +8,32 @@ namespace SeasonReview.Tests
     public class SeasonDetailsTests
     {
         [Fact]
-        public void BundledTrophyPhotosDecodeToUnityPixels()
+        public void DrawnTrophiesDecodeToUnityPixels()
         {
+            // drawn-trophy-v1: the bundled museum photos are gone; a competition without a pack picture gets a drawn trophy of its kind.
             var season = new SeasonData { Division = "프리미어 리그" };
             season.Cups.Add(new CupRun { Competition = "FA 컵" });
             season.Cups.Add(new CupRun { Competition = "카라바오 컵" });
             var artwork = ReportArtwork.Load(season, Path.GetTempPath(), _ => { });
-            foreach (var name in new[] { "프리미어 리그", "FA 컵", "카라바오 컵" })
+            foreach (var name in new[] { "프리미어 리그", "FA 컵", "카라바오 컵", "UEFA 유로파리그" })
             {
-                var image = artwork.Trophy(name);
-                Assert.Equal("image/jpeg", image.Mime);
-                Assert.NotNull(image.Credit);
-                Assert.True(image.FeatherTrophyEdges);
+                Assert.Null(artwork.Trophy(name));
+                var image = artwork.TrophyOrDrawn(name);
+                Assert.Equal("image/png", image.Mime);
+                Assert.Null(image.Credit);
+                Assert.False(image.FeatherTrophyEdges);
                 var photo = ArtworkPixels.Decode(image);
                 Assert.True(photo.Height > photo.Width);
                 Assert.Equal(photo.Width * photo.Height * 4, photo.Rgba.Length);
                 Assert.Equal(0, photo.Rgba[3]);
-                Assert.Equal(255, photo.Rgba[((photo.Height / 2) * photo.Width + photo.Width / 2) * 4 + 3]);
+                int column = photo.Width / 2, solid = 0;
+                for (int y = 0; y < photo.Height; y++) if (photo.Rgba[(y * photo.Width + column) * 4 + 3] >= 200) solid++;
+                Assert.True(solid > photo.Height / 3);
                 var resized = ArtworkPixels.Decode(image, 96);
                 Assert.Equal(0, resized.Rgba[3]);
             }
             Assert.Null(artwork.Trophy("Cup without a matching photo"));
+            Assert.NotNull(artwork.TrophyOrDrawn("Cup without a matching photo"));
         }
 
         [Fact]
@@ -85,7 +90,7 @@ namespace SeasonReview.Tests
             try
             {
                 var season = new SeasonData { Division = "Premier League" };
-                var photo = ReportArtwork.Load(season, folder, _ => { }).Trophy("Premier League");
+                var photo = ReportArtwork.DrawnTrophy("Premier League", null);
                 File.WriteAllBytes(Path.Combine(folder, "artwork", "club.jpg"), photo.Bytes);
                 season.Details = new SeasonDetails
                 {
@@ -94,7 +99,7 @@ namespace SeasonReview.Tests
                 string warning = null;
                 var artwork = ReportArtwork.Load(season, folder, message => warning = message);
                 Assert.NotNull(warning);
-                Assert.Equal("image/jpeg", artwork.Crest.Mime);
+                Assert.Equal("image/png", artwork.Crest.Mime);
                 Assert.Null(artwork.Kit);
                 Assert.Null(artwork.Trophy("Example Cup"));
             }
@@ -160,7 +165,7 @@ namespace SeasonReview.Tests
                 next.ExpenditureBreakdown.Add(("Operations", -6_000_000, null)); // no comparable value
                 FinanceHistory.ReadPrevious(next, folder, message => throw new Exception(message));
                 var report = ReportBuilder.Build(next, TestData.English(), TestData.Money, "test");
-                var changes = report.Sections.Single(s => s.Id == "finances").Blocks.OfType<Table>().Single();
+                var changes = report.Sections.Single(s => s.Id == "finances").Blocks.OfType<Table>().Last();   // coffer-v1: the month table comes first; the drivers table is last
                 Assert.Collection(changes.Rows,
                     row => Assert.Equal(new[] { "TV", "£10M", "£15M", "+£5M" }, row),
                     row => Assert.Equal(new[] { "Wages", "£12M", "£11M", "+£1M" }, row));

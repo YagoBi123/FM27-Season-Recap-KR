@@ -36,7 +36,7 @@
       + '.paper.np2 .np2-tools{position:absolute;right:14px;top:10px;z-index:3;display:flex;align-items:center;gap:6px}'
       + '.pp-ov .paper.np2 .np2-tools{right:58px}.paper.np2>.pp-zoom{display:none}.paper.np2 .np2-tools .pp-zoom{position:static;display:inline-block;white-space:nowrap}'
       + '.paper.np2 .book .bk-tabs{margin-top:36px}'   // np2-row-v1 (jacob 12-11: AI 칩 · 모양 고르기가 탭 줄을 덮고 지난 호가 밀림): the tools get their own row above the tabs
-      + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:300px;min-height:0;background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
+      + '.np2-tools .aip-bar{margin:0;padding:3px 4px 3px 8px;border-radius:999px;gap:6px;font-size:12px;max-width:360px;min-height:0;flex-wrap:nowrap;white-space:nowrap;/* ai-bar-one-v1: one line, never drops onto the tab row */background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.12)}'
       + '.np2-tools .aip-bar .aip-st{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;color:var(--uin15, #4a4134)}'
       + '.np2-tools .aip-bar .aip-st.none{display:none}.np2-tools .aip-bar .aip-go{padding:3px 9px;font-size:12px;border-radius:999px;white-space:nowrap}'
       + '.np2-pick{display:flex;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--uin33, #cfc4ab);background:rgba(255,255,255,.55)}'
@@ -71,6 +71,11 @@
       + '.paper aside.pp-box.np2b .np2-tb>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(0,0,0,.25);font-size:13px}.paper aside.pp-box.np2b .np2-tb>div span{color:#5b5246}.paper aside.pp-box.np2b .np2-tb>div b{text-align:right}'
       + '.paper aside.pp-box.np2b .np2-bw{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.paper aside.pp-box.np2b .np2-bw>div{padding:6px 8px;font-size:12px}.paper aside.pp-box.np2b .np2-bw small{display:block;color:#5b5246;font-size:11.5px}.paper aside.pp-box.np2b .np2-bw b{display:block;font-size:13px;word-break:keep-all}'
       + '.paper aside.pp-box.np2b .np2-bw .np2-g{background:rgba(31,122,77,.12);border-left:3px solid #1f7a4d}.paper aside.pp-box.np2b .np2-bw .np2-x{background:rgba(179,38,30,.1);border-left:3px solid #b3261e}'
+      // xi-box-v1 (jacob 12-11 '오른쪽 밑 포메넣을까 평점나오게해서'): the last match's shape with ratings under 숫자로 보는
+      + '.paper aside.pp-box.np2b .np2-xi{margin-top:12px;padding-top:8px;border-top:2px solid currentColor}.np2-xi .shp6{display:flex;flex-direction:column;gap:6px}.np2-xi .mxg-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}.np2-xi .mxg-h b{font-size:13px;font-weight:900}.np2-xi .mxg-h small{font-size:11.5px;opacity:.75;white-space:nowrap}'
+      + '.np2-xi .mx-pitch{height:330px!important;min-height:0;border-radius:4px}.np2-xi .mx-p{width:60px;transform:translate(-50%,-50%);gap:2px}.np2-xi .mx-p .mx-f{width:auto;height:auto;margin:0}.np2-xi .mx-p .mx-f .face,.np2-xi .mx-p .mx-f .initials,.np2-xi .mx-p .mx-f img{display:none}'
+      + '.np2-xi .mx-p .mx-r{position:static;transform:none;display:inline-block;font-size:11.5px;padding:2px 6px;white-space:nowrap}.np2-xi .mx-p .mx-r.t-o{background:var(--uin18, #475569)}.np2-xi .mx-p .mx-t{max-width:60px;padding:1px 3px}.np2-xi .mx-p .mx-t b{display:block;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.np2-xi .mx-p .mx-t small{display:none}.np2-xi .mx-p .mx-pos{display:none}.np2-xi .mx-p .mx-t{background:rgba(var(--uin6r, 10, 14, 12), .62);border-radius:3px}.np2-xi .mx-p .mx-t b{color:#fff}.np2-xi .mxg-h{display:block!important}.np2-xi .mxg-h b,.np2-xi .mxg-h small{display:block!important;white-space:normal!important}'
+      + '.np2-xi .mx-p[data-on]::after{content:\'↺ \' attr(data-on);font-size:10.5px;font-weight:700;color:#fff;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap}'
       // ④ next stamp
       + '.np2-next{margin:14px 0 2px;border:2px solid currentColor;padding:7px 12px;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px;transform:rotate(-.6deg);cursor:pointer;max-width:100%}'
       + '.np2-next>i{font-style:normal;font-size:11px;font-weight:900;letter-spacing:.08em;background:var(--uin9, #1f1a14);color:var(--uin38, #f3eee2);padding:2px 6px}.np2-next b{font-size:15px}.np2-next small{font-size:12px;color:var(--uin18, #5b5246)}'
@@ -161,7 +166,13 @@
   }
 
   // ── ③ numbers box ─────────────────────────────────────────────────────────
-  function box(page) {
+  function xiHtml(d) {
+    var g = d && (d.recent || [])[0]; if (!g || !Y.mcShapeHtml || !Y.mcStore) return '';
+    var day = String(g.date || '').slice(0, 10), m = null; try { m = Y.mcStore(d).list.filter(function (r) { return r && String(r.date || '').slice(0, 10) === day; })[0]; } catch (e) { m = null; }
+    if (!m) return ''; var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, h = Y.mcShapeHtml(d, m, mh); if (!h) return '';
+    return '<div class="np2-xi">' + h.replace('우리 포메이션 · 지금 평점', '지난 경기 평점 · ' + esc(g.opp) + '전') + '</div>';
+  }
+  function box(page, d) {
     var a = page.querySelector('aside.pp-box'); if (!a || a.classList.contains('np2b')) return;
     var h = a.querySelector('h4'); if (!h || !/숫자로 보는/.test(h.textContent)) return;
     var R = {}, order = [];
@@ -178,6 +189,7 @@
     var rest = order.filter(function (k) { return !used[k]; });
     if (rest.length) out += '<div class="np2-tb">' + rest.map(function (k) { return '<div><span>' + esc(k) + '</span><b>' + esc(R[k]) + '</b></div>'; }).join('') + '</div>';
     if (best || worst) out += '<div class="np2-bw">' + (best ? '<div class="np2-g"><small>최고의 날</small><b>' + esc(best.replace(/(\d)-(\d)/g, '$1\u2011$2')) + '</b></div>' : '') + (worst ? '<div class="np2-x"><small>잊고 싶은 날</small><b>' + esc(worst.replace(/(\d)-(\d)/g, '$1\u2011$2')) + '</b></div>' : '') + '</div>';
+    try { out += xiHtml(d); } catch (e) { }
     a.innerHTML = out; a.classList.add('np2b');
   }
 
@@ -288,7 +300,7 @@
         if (first.querySelector(':scope > .pp-mast, :scope > .np2-ears')) ears(d, first, true);
         try { pend(d, first); } catch (e) { }
         if (first.querySelector('.mod-wait') && (card._np2w = (card._np2w || 0) + 1) <= 4) setTimeout(function () { if (card.isConnected) decorate(card.parentNode, null); }, 700);
-        if (first.querySelector('.pp-cols')) { spot(d, first); box(first); next(d, first); chips(d, first); }
+        if (first.querySelector('.pp-cols')) { spot(d, first); box(first, d); next(d, first); chips(d, first); }
         applyLook(card);
       } catch (e) { if (Y.diag) Y.diag('np2', e); }
     });

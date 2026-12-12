@@ -31,6 +31,8 @@ namespace SeasonReview
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
+        internal static ConfigEntry<bool> PanelArt;   // mg-art-v1
+        internal static ConfigEntry<bool> PanelFastRead, PanelPrefetch;   // recap-fast-v1, recap-pre-v1
         internal static ConfigEntry<string> PanelHotkeyText;
         internal static ConfigEntry<string> PanelPositionText;
         internal static ConfigEntry<bool> FullScreenPanel;
@@ -83,6 +85,12 @@ namespace SeasonReview
 
             PanelEnabled = Config.Bind("Panel", "PanelEnabled", true,
                 "Show the season review inside the game.");
+            PanelArt = Config.Bind("Panel", "BackgroundArt", true,
+                "mg-art-v1: a dimmed stadium picture behind the cover card (dark looks only). Off = plain card.");
+            PanelFastRead = Config.Bind("Panel", "FastRead", true,
+                "recap-fast-v1: while you wait on the panel's loading line (game idle, never in a match), read more per frame. Off = the old pace.");
+            PanelPrefetch = Config.Bind("Panel", "PreRead", true,
+                "recap-pre-v1: once a save is loaded and the game sits idle for a few seconds, read the review quietly so Ctrl+F6 opens at once.");
             AutoOpenPanel = Config.Bind("Panel", "AutoOpenPanel", true,
                 "Open the final review on the management screen once its June 1 date and fixture conditions are met. Requires AutoReport.");
             PanelHotkeyText = Config.Bind("Panel", "PanelHotkey", DefaultPanelHotkey,

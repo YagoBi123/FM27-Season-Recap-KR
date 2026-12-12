@@ -41,6 +41,8 @@ namespace SeasonReview
             public string commentary, banner;
             /// <summary>Scoreboard: the game's match period and score text as it says them (to spot a penalty shootout and its score).</summary>
             public string period, mscore;
+            /// <summary>mgr-h2h-v1: the home and away managers' names (null when unknown or the post is empty).</summary>
+            public string hMgr, aMgr;
             public long? homeLogo, awayLogo;
             public bool live, done, mineHome;
             public int? att;
@@ -499,6 +501,7 @@ namespace SeasonReview
                     date = day,
                     att = Whole(f.Get("Attendance")), scorers = SeasonDataBuilder.Text(f.Get("GoalscorersString")),
                     potm = SeasonDataBuilder.Text(f.Get("PlayerOfTheMatch.Name")), potmRating = Num(f.Get("PlayerOfTheMatchRating")),
+                    hMgr = SeasonDataBuilder.Text(f.Get("HomeTeamManager.Name")), aMgr = SeasonDataBuilder.Text(f.Get("AwayTeamManager.Name")),
                     hStats = StatsOf(f, "Stats"), aStats = StatsOf(f, AwayStats),
                     hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome), aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway),
                     hBench = BenchOf(f, SeasonSpec.MatchPlayersHome), aBench = BenchOf(f, SeasonSpec.MatchPlayersAway),
@@ -673,7 +676,11 @@ namespace SeasonReview
         /// <summary>Set when a tick saw the match end: the behaviour reads the whole match again right away.</summary>
         public static volatile bool ReadWanted;
 
+        /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
+        public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
+        public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
         /// <summary>
         /// The one-second tick (SeasonSpec.BuildMatchTick): clock, score, screen state and team numbers laid over the

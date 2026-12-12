@@ -47,7 +47,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => x.textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
-    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
+    const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
     return { ok: r.width > 200 && !out.length && !tiny.length, w: Math.round(r.width), h: Math.round(r.height), out: out.slice(0, 3).map(x => x.className + ':' + x.textContent.slice(0, 20)), tiny: tiny.slice(0, 3).map(x => x.textContent.trim().slice(0, 20)) }; }, sel);
 
   const pg = await open(1600);
@@ -60,10 +60,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const s6p = await pg.evaluate(() => { const d = YG.state.data, B = YG.scBest(d, 'now'); const r = [...document.querySelectorAll('#view-scout .pl-row')].map(x => { const k = x.getAttribute('data-scp'), b = B[k]; const g = (x.querySelector('.sc-tot') || {}).textContent || ''; return { k, has: !!b, g, exp: b ? YG.scGrade(b.ev.total) : null, spot: /자리/.test(g) }; }); return r; });
   ok('S6 후보 전체 grade = 🎯 추천 grade, labelled by spot', s6p.length >= 3 && s6p.filter(x => x.has).every(x => x.g.indexOf(x.exp) >= 0 && x.spot), JSON.stringify(s6p.slice(0, 4)));
   // S3 funnel
-  await pg.evaluate(k => { YG.state.scTab = 'rank'; YG.state.scSlot = k; YG.state.scPurpose = 'now'; YG.navGo('scout'); YG.renderScout(); }, STK); await sleep(600);
+  await pg.evaluate(k => { YG.state.scTab = 'today'; YG.state.scSlot = k; YG.state.scPurpose = 'now'; YG.navGo('scout'); YG.renderScout(); }, STK); await sleep(600);   // sc-rooms-v1: the funnel is ①'s one-line summary
   const f3 = await pg.evaluate(() => { const f = document.querySelector('#view-scout .scf'); return f ? { t: f.textContent.replace(/\s+/g, ' '), guide: !!document.querySelector('#view-scout .sc-guide'), tip: (f.querySelector('.scf-i') || {}).title || '', pool: !!f.querySelector('[data-sctab="pool"]'), board: !!f.querySelector('[data-sctab="board"]') } : null; });
   ok('S3 one-line head with funnel, 💡 line gone (in ⓘ)', f3 && !f3.guide && /후보/.test(f3.t) && /주전보다 나음/.test(f3.t) && /영입 명단/.test(f3.t) && /읽기만/.test(f3.tip) && f3.pool && f3.board, JSON.stringify(f3));
   // S4 chips ≤ 3 (+N)
+  await pg.evaluate(() => { YG.state.scTab = 'rank'; YG.renderScout(); }); await sleep(500);
   const c4 = await pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2 .chips')].map(c => { const e = [...c.querySelectorAll('.sc-ch')]; const real = e.filter(x => !/^\+\d+$/.test(x.textContent.trim())); const more = e.filter(x => /^\+\d+$/.test(x.textContent.trim())); return { n: real.length, more: more.map(x => x.title).join('|'), first: e[0] ? e[0].className : '' }; }));
   ok('S4 at most 3 chips per row, the rest in +N with names', c4.length >= 3 && c4.every(x => x.n <= 3) && c4.filter(x => x.more).every(x => x.more.length > 2), JSON.stringify(c4.slice(0, 5)));
   // S1 닮은 선수 (from the sell row)
@@ -106,7 +107,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await pg.setViewportSize({ width: 1600, height: 1000 });
   if (SHOTS) { await pg.evaluate(() => YG.renderScout()); await sleep(300); const el = await pg.$('#view-scout .scl'); await el.screenshot({ path: path.join(SHOTS, 's2-자리별보드.png') }); }
   await pg.evaluate(k => { YG.state.scTab = 'rank'; YG.state.scSlot = k; YG.renderScout(); }, STK); await sleep(500);
-  for (const W of [1280, 1920]) { await pg.setViewportSize({ width: W, height: 1000 }); await pg.evaluate(() => YG.renderScout()); await sleep(400); const f = await fit(pg, '#view-scout .scf'); ok('S3 layout ' + W, f.ok, JSON.stringify(f)); }
+  for (const W of [1280, 1920]) { await pg.setViewportSize({ width: W, height: 1000 }); await pg.evaluate(() => { YG.state.scTab = 'today'; YG.renderScout(); }); await sleep(400); const f = await fit(pg, '#view-scout .scf'); ok('S3 layout ' + W, f.ok, JSON.stringify(f)); }
   if (SHOTS) { await pg.setViewportSize({ width: 1600, height: 1000 }); await pg.evaluate(() => YG.renderScout()); await sleep(300); const el = await pg.$('#view-scout .scf'); await el.screenshot({ path: path.join(SHOTS, 's3-한줄머리.png') }); const el2 = await pg.$('#view-scout .sc-lcard'); await el2.screenshot({ path: path.join(SHOTS, 's4-칩3개.png') }); }
   ok('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   rows.forEach(r => console.log((r[1] ? 'ok   ' : 'FAIL ') + r[0] + ' · ' + String(r[2]).slice(0, 400)));

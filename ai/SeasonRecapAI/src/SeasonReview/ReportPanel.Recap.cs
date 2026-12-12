@@ -33,7 +33,7 @@ namespace SeasonReview
                 button = MakeButton(Caption(), TabBg, () =>
                 {
                     entry.Value = !entry.Value;
-                    button.text = Caption();
+                    button.text = ReportPanel.NoEmoji(Caption());
                     after?.Invoke();
                 });
                 button.style.marginRight = new StyleLength(8f);
@@ -77,6 +77,7 @@ namespace SeasonReview
             Toggle(Plugin.MidSeasonPopup, "recap.set.midseason");
             Toggle(Plugin.AchievementToasts, "toast.toggle", () => { if (!Plugin.AchievementToasts.Value) HideToast(); });
             Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
+            Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1
 
             // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
             // download page. Both start outside the game, so Steam does not count them as part of FM27.
