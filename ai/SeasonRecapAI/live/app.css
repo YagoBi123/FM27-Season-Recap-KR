@@ -12227,3 +12227,8 @@ img[hidden], .initials[hidden] { display: none !important; }   /* jersey-back-v1
 .sc-row.pl-row .sc-tot small { white-space: normal; word-break: keep-all; line-height: 1.25; text-align: right; }
 .fmgo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--muted); border: 1px solid var(--hair); white-space: nowrap; vertical-align: 1px; } /* fm-path-v1 */
 .cup-agg { position: relative; z-index: 2; margin: 8px 24px 0; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(var(--uin24r, 127, 127, 127), .10); border-left: 3px solid var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cup-agg.thru { border-left-color: var(--good, #2fbf71); } .cup-agg.out { border-left-color: var(--bad, #e0594f); } .cup-agg.lvl { border-left-color: var(--warn, #f0a531); } /* cup-agg-v1 */
+/* cmp-v2 ⚖️ 담기 buttons (mod-cmp.js draws the comparison itself) */
+.sc-r2 .who { position: relative; padding-right: 22px; }
+.cmp-add { position: absolute; right: 0; top: 0; border: 0; background: none; cursor: pointer; font-size: 12px; padding: 0 3px; opacity: .55; }
+.cmp-add:hover, .cmp-add:focus-visible { opacity: 1; }
+.cmp-add2 { margin-top: 4px; font-size: 12px; }
