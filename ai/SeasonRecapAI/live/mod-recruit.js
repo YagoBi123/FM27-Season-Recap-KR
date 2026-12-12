@@ -228,7 +228,7 @@
       + '<div class="ra-in"><input type="text" maxlength="120" data-rcq placeholder="예) 빠르고 젊은 윙어, 예산 안에서" value="' + esc(S.rcText || '') + '"><button type="button" class="aip-go" data-rcgo>🔎 추천받기</button></div>'
       + '<div class="ra-ex">' + EX.map(function (e) { return '<button type="button" class="ghost" data-rcex="' + esc(e) + '">' + esc(e) + '</button>'; }).join('') + '</div>'
       + (function () { try { return Y.mods.ai && Y.mods.ai.searchBox ? '<div class="ra-ai">' + Y.mods.ai.searchBox(d) + '</div>' : ''; } catch (e) { return ''; } })()
-      + '<h4 class="sc-h4">이해한 조건<small>× 로 빼고, 🔑 키워드로 찾기에서 더 고칠 수 있어요</small></h4><div class="ra-chips">' + ch.map(function (c) { return '<span class="ra-chip ' + (c[2] === 'm' ? 'm' : 'p') + '"><i>' + (c[2] === 'm' ? '필수' : '선호') + '</i>' + esc(c[1]) + (c[0] === 'pos' ? '' : '<button type="button" data-rcx="' + esc(c[0]) + '" aria-label="빼기">×</button>') + '</span>'; }).join('')
+      + '<h4 class="sc-h4">이해한 조건<small>× 로 빼고, 🔑 조건으로 찾기에서 더 고칠 수 있어요</small></h4><div class="ra-chips">' + ch.map(function (c) { return '<span class="ra-chip ' + (c[2] === 'm' ? 'm' : 'p') + '"><i>' + (c[2] === 'm' ? '필수' : '선호') + '</i>' + esc(c[1]) + (c[0] === 'pos' ? '' : '<button type="button" data-rcx="' + esc(c[0]) + '" aria-label="빼기">×</button>') + '</span>'; }).join('')
       + '<button type="button" class="ghost ra-edit" data-sctab="kw">🔑 자세히 고치기</button></div>'
       + ((S.rcNotes || []).length ? '<p class="ra-note">' + S.rcNotes.map(esc).join(' · ') + '</p>' : '') + '</div>';
   }

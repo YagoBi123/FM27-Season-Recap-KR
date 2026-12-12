@@ -63,6 +63,7 @@ body:not(:has(.route:target)) .tabs .tab-1,.tabs a:active { color:var(--ink); bo
 .tile { position:relative; overflow:hidden; padding:16px 20px 17px; background:linear-gradient(180deg,#1a1f26,var(--panel)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
 .tile::before { content:''; position:absolute; left:20px; top:0; width:28px; height:2px; border-radius:0 0 2px 2px; background:var(--gold); }
 .tile .label { color:var(--muted); font-size:13px; font-weight:600; }
+.tile .tnote { margin-top:4px; font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .tile .tnote.up { color:var(--gain); } .tile .tnote.down { color:var(--cost); } /* tile-vs-v1 */
 .tile .value { margin-top:4px; font-size:clamp(24px,2.6vw,32px); line-height:1.15; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 .notice { padding:11px 16px; border:1px solid rgba(var(--acc-rgb),.28); border-radius:10px; background:var(--gold-soft); color:var(--gold); margin:14px 0; font-weight:600; }
 .pane,.group,.match-card,.pitch { min-width:0; padding:22px; border:1px solid var(--line); background:var(--panel); border-radius:var(--radius); box-shadow:var(--shadow); }

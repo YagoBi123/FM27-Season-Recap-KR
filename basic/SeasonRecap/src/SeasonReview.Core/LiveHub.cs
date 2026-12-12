@@ -1054,6 +1054,8 @@ namespace SeasonReview
             public bool penWin, penLoss;
             /// <summary>agg-v1: second leg of a two-legged tie with the aggregate from our side (when the game gives it).</summary>
             public int? aggF, aggA;
+            /// <summary>cup-agg-v1: a fixture still to play that is the second leg of a two-legged tie (null otherwise).</summary>
+            public bool? leg2;
             public List<Meet> meetings;
             public long? logo;
         }
@@ -1330,6 +1332,7 @@ namespace SeasonReview
             res = played ? Res(m) : null, gf = played ? m.GoalsFor : null, ga = played ? m.GoalsAgainst : null,
             penWin = m.PenaltyWin, penLoss = m.PenaltyLoss,
             aggF = played && m.SecondLeg ? m.AggregateFor : null, aggA = played && m.SecondLeg ? m.AggregateAgainst : null,
+            leg2 = !played && m.SecondLeg ? true : null,
         };
 
         private static Status BuildStatus(SeasonData d)

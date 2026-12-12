@@ -58,6 +58,11 @@ tile.position = 리그 순위
 tile.points = 승점
 tile.record = 승–무–패
 tile.goals = 득점–실점
+tile.vs.last = 작년 {change}
+tile.vs.wins = 승리 작년 {change}
+tile.vs.gd = 골득실 작년 {change}
+tile.vs.sametime = 작년 이맘때 {change}
+tile.vs.same = 작년과 같음
 
 section.summary = 시즌 개요
 section.league = 대회 성적
@@ -212,6 +217,8 @@ panel.step.busy = 게임이 진행 중이라 잠깐 멈춤 (멈추면 이어서 
 panel.step.secs = {secs}초
 panel.queued.title = 시즌 결산 열기 예약됨
 panel.queued.hint = 경기나 날짜 진행이 멈추면 바로 열려요. 취소하려면 {key}를 한 번 더 누르세요.
+panel.queued.summary = 시즌 결산 요약 · {when} 기준
+panel.queued.hint.summary = 경기 중엔 화면을 가리지 않게 요약만 보여요. 경기나 날짜 진행이 멈추면 전체 결산이 열려요. 취소하려면 {key}를 한 번 더 누르세요.
 panel.stale = {when}에 본 결산으로 먼저 열었어요 · 최신 기록으로 바꾸는 중…
 panel.pre = {when}에 미리 읽어 둔 결산으로 먼저 열었어요 · 최신 기록으로 바꾸는 중…
 panel.nocareer = 세이브를 불러온 뒤 단축키를 다시 눌러 주세요.
@@ -374,6 +381,17 @@ outlook.fringe = 출전 기회가 적었던 선수
 outlook.fringe.note = 22세 이상 선수 중 출전이 {min} 미만인 선수입니다. 역할 조정·임대·이적을 검토해 보세요.
 outlook.veterans = 32세 이상 선수
 outlook.note = 게임 기록을 바탕으로 만든 참고용 체크리스트입니다.
+outlook.need = 보강이 필요한 자리
+outlook.need.verdict = 판정
+outlook.need.why = 이유
+outlook.need.red = 보강 먼저
+outlook.need.yellow = 지켜보기
+outlook.need.green = 충분
+outlook.need.none = 걸리는 것 없음
+outlook.need.thin = 선수가 {count}명뿐 (최소 {needed}명)
+outlook.need.contract = 주전급 계약 1년 안 {count}명 ({names})
+outlook.need.old = 주전급 절반이 31세 이상 ({names})
+outlook.need.note = 주전급 = 이번 시즌 {min} 이상 뛴 선수예요. 자세한 명단은 아래 계약 · 뎁스 차트에 있어요. 영입은 FM에서 직접 해요.
 
 # Season analysis (0.7.0)
 rating.title = 감독 평가
@@ -1333,6 +1351,7 @@ versus.rating = 감독 평점(점수)
 versus.badges = 업적 점수
 versus.trophies = 트로피
 versus.topscorer = 팀 최다 득점자 골
+versus.crowd = 평균 관중
 versus.otherdivision = 지난 시즌은 {division}에서 치른 기록입니다.
 versus.inprogress = 이번 시즌은 아직 진행 중이라 지금까지의 기록으로 비교합니다. ▲는 좋아짐, ▼는 나빠짐입니다.
 

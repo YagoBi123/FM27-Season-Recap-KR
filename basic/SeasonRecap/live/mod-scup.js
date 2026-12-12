@@ -100,7 +100,7 @@
       + (L.length ? '<table class="scu-t"><tr><th>닮음</th><th>후보</th><th>등급</th><th style="text-align:right">몸값</th><th>어디가 닮았나</th><th></th></tr>' + rows + '</table>'
         + (L.length > 8 ? '<button type="button" class="ghost sc-moreb" data-scmore>' + (more ? '접기 ▴' : '더보기 ▾ (' + (Math.min(20, L.length) - 8) + '명)') + '</button>' : '')
         : L0.length ? '' : '<p class="scu-note">이 자리 후보 중에 비교할 능력치나 기록이 있는 선수가 아직 없어요. FM에서 같은 포지션으로 선수 검색을 하거나 스카우트를 보내 보세요.</p>')
-      + '<p class="scu-note">닮음 = 20–80 도구 모양(보이는 능력치) 60% + 이 포지션 90분당 기록 모양 40% · 실력 높낮이보다 <b>스타일</b>이 비슷한 순 · 등급은 🎯 추천과 같은 계산 · 숨은 능력치는 안 써요</p></div>';
+      + '<p class="scu-note">닮음 = 20–80 도구 모양(보이는 능력치) 60% + 이 포지션 90분당 기록 모양 40% · 실력 높낮이보다 <b>스타일</b>이 비슷한 순 · 등급은 자리별 추천과 같은 계산 · 숨은 능력치는 안 써요</p></div>';
   }
 
   // ── S2 📋 자리별 1·2·3순위 ──
@@ -121,7 +121,7 @@
         + (i > 0 ? '<button type="button" class="up" data-sclup="' + esc(k) + '" data-sk="' + esc(sk) + '" title="순위 올리기">▲</button>' : '')
         + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · 계약 ' + pl.months + '개월' : '') : '게임 명단에서 빠졌어요') + '</small>'
         + (bs ? '<span class="gr">' + gradeHtml(bs.ev.total, pl) + '</span>' : '') + '</div>'; };
-    var empty = function (sk, what) { return '<div class="scl-e"><span>' + what + ' · <button type="button" data-sclgo="' + esc(sk) + '">🎯 추천에서 채우기 →</button></span></div>'; };
+    var empty = function (sk, what) { return '<div class="scl-e"><span>' + what + ' · <button type="button" data-sclgo="' + esc(sk) + '">자리별 추천에서 채우기 →</button></span></div>'; };
     var html = '', calm = [], bare = [];
     order.forEach(function (s) {
       var ks = sortK(lane[s.k] || []), st0 = s.st && s.st[0] ? lastName(s.st[0].name) : '';
@@ -136,9 +136,9 @@
     if (other.length) html += '<div class="scl-lane"><div class="scl-sp"><b>기타</b><small>지금 포메이션 밖 자리</small></div>' + sortK(other).slice(0, 3).map(function (k, i) { return card(k, i, 'other'); }).join('') + '</div>';
     return '<div class="card scl"><h3>📋 자리별 1·2·3순위<small>급한 자리부터 · 진행 중 ' + act.length + '명</small><button type="button" class="ghost sm scl-vw" data-sclview="stage">단계별 보기 (관찰 → 협상 → 완료)</button></h3>'
       + (bare.length ? '<div class="scl-bare"><span>아직 후보가 없는 급한 자리</span>' + bare.map(function (s) { return '<button type="button" data-sclgo="' + esc(s.k) + '" class="' + esc(s.lv || '') + '">' + esc(s.k) + ' · 🎯 추천 →</button>'; }).join('') + '</div>' : '')
-      + (html || bare.length ? html : '<p class="scu-note">영입 보드가 비어 있어요. FM 영입 명단에 넣거나 🎯 추천에서 선수를 눌러 보드에 넣으면 자리별로 줄 서요.</p>')
+      + (html || bare.length ? html : '<p class="scu-note">영입 보드가 비어 있어요. FM 영입 명단에 넣거나 자리별 추천에서 선수를 눌러 보드에 넣으면 자리별로 줄 서요.</p>')
       + (calm.length ? '<p class="scl-ok">탄탄한 자리: ' + calm.map(esc).join(' · ') + ' · 지금은 관찰만 해도 돼요</p>' : '')
-      + '<p class="scu-note">자리 = 그 선수가 🎯 추천에서 가장 높게 나오는 자리 · ▲로 순위 바꾸기 · 1순위가 무산되면(포기) 2순위가 올라와요 · 카드를 누르면 단계 · 메모 · 이 보드는 야고비에만 저장돼요</p></div>';
+      + '<p class="scu-note">자리 = 그 선수가 자리별 추천에서 가장 높게 나오는 자리 · ▲로 순위 바꾸기 · 1순위가 무산되면(포기) 2순위가 올라와요 · 카드를 누르면 단계 · 메모 · 이 보드는 야고비에만 저장돼요</p></div>';
   }
 
   function again() { try { Y.renderScout(S0.data); } catch (e) { } }

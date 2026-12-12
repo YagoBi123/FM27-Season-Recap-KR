@@ -78,6 +78,7 @@ namespace SeasonReview
                 doc.Tiles.Add((_s.Get("tile.points"), N(_d.PointsFromTable ?? _d.Total.Points)));
                 doc.Tiles.Add((_s.Get("tile.record"), $"{_d.Total.Won}-{_d.Total.Drawn}-{_d.Total.Lost}"));
                 doc.Tiles.Add((_s.Get("tile.goals"), $"{_d.Total.GoalsFor}-{_d.Total.GoalsAgainst}"));
+                Safe(() => TileNotes(doc));
             }
 
             doc.Sections.Add(Summary());

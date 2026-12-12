@@ -2926,7 +2926,7 @@ body.reportmode .content main:has(#view-review.on) { padding: 14px 18px 19px; } 
 .rvx-rc.flow svg { display: block; width: 100%; height: 200px; flex: none; } .rvx-rc.pitch .rc-pitch { height: 560px; } .rvx-rc.tiles { margin-bottom: 10px; }
 .rvx-rc .rc-lt, .rvx-rc .port .rc-lt { flex: none; grid-auto-rows: 29px; } .rvx-rc .rc-tb .rc-tr { padding-top: 6px; padding-bottom: 6px; }
 .rvx-rc .rc-tr, .rvx-rc .rc-lr, .rvx-rc .rc-li, .rvx-rc .rc-grr { padding-left: 8px; padding-right: 8px; } .rvx-rc .rc-li { padding-top: 7px; padding-bottom: 7px; }
-.rvx-rc .rc-tros.none { flex: none; } .rvx-rc .rc-tros.none .rc-troc { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 16px; text-align: left; } .rvx-rc .rc-tros.none .rc-tro { width: 34px; height: 34px; flex: none; } .rvx-rc .rc-tros.none .rc-tro svg { width: 34px; height: 34px; } /* rv-tro0-v1: no trophies = one slim line in the review */
+.rvx-rc .rc-tros.none { flex: none; } .rvx-rc .rc-tros.none .rc-troc { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 16px; text-align: left; } .rvx-rc .rc-tros.none .rc-tro { width: 34px; height: 34px; flex: none; } .rvx-rc .rc-tros.none .rc-tro { border-radius: 8px; box-shadow: none; } .rvx-rc .rc-tros.none .rc-tro:after { display: none; } /* rv-tro0-v1: no trophies = one slim line in the review */
 .rvx-rc .rc-tb .rc-tr { grid-template-columns: 50px minmax(96px, 1fr) 32px 40px 32px 32px 56px minmax(0, 64px); gap: 6px; font-size: 15px; } /* rv-tb-v1: half-width column keeps names readable at 1280 */
 .rvx-rc .rc-card { padding: 16px 18px; } .rvx-rc .rc-n { padding: 13px 16px; } .rvx-rc .rc-cp { padding: 10px 13px; } .rvx-rc .rc-mt { padding: 8px 11px; } .rvx-rc .rc-awc { padding: 10px 13px; } .rvx-rc .rc-wx { padding: 5px 2px; } .rvx-rc .rc-troc { padding: 18px 13px; }
 .rvx-rc .rc-kick { padding: 4px 11px; } .rvx-rc .rc-sg { padding: 1px 8px; margin-left: 8px; } .rvx-rc .rc-rt { padding: 1px 0; } .rvx-rc .rc-pos { padding: 1px 0; }
@@ -5602,7 +5602,7 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 .pl-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 6px; }
 .pl-ctl .sc-pos { flex: 1 1 auto; } .pl-ctl .sc-pos button em { font-style: normal; font-size: 10.5px; font-weight: 900; margin-left: 4px; opacity: .75; } .pl-ctl .sc-pos button.zero { opacity: .5; }
 .pl-sort { margin-left: auto; }
-.sc-row.pl-row { grid-template-columns: 18px 40px minmax(0, 1fr) 92px 64px; }
+.sc-row.pl-row { grid-template-columns: 18px 40px minmax(0, 1fr) 92px 84px; }   /* sc-rooms-v1: room for "스트라이커 자리" */
 .sc-row.pl-row.mem { opacity: .72; } .sc-row.pl-row.mem .face { filter: grayscale(.8); }
 .pl-stg, .pl-on { font-style: normal; font-size: 12px; flex: none; }
 .pl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; min-width: 0; }
@@ -11695,7 +11695,7 @@ details.card.dk-diag[open] > summary { margin-bottom: 8px; }
 
 /* sc-wide-v1 (jacob 12-09 '포메이션이 너무 작고 · 추천순위 가운데 갭이 너무 많은데 줄이고 · 그만큼 포메를 키우면'): the 추천 순위 list gives
    width to the 자리별 1순위 pitch; the pitch keeps a pitch shape (4:5) at its new width, names get wider cards, the list row's middle gap shrinks */
-.sc-main{grid-template-columns:minmax(380px,1fr) minmax(0,1.3fr)}
+.sc-main{grid-template-columns:minmax(0,1.3fr) minmax(380px,1fr)}   /* sc-rooms-v1: the list leads, the pitch sits right */
 .sc-main .sc-pcard .sc-pitch{flex:0 0 auto;height:auto;min-height:0;aspect-ratio:4/5;max-height:min(980px,calc(100vh - 140px));max-width:calc(min(980px,calc(100vh - 140px)) * .8);width:100%;margin:0 auto}   /* sc-wide-v1b (Fable): never taller than the window */
 .sc-main .sc-slot{width:min(170px,24%)}
 .sc-main .sc-slot.tight{width:min(150px,23%)}
@@ -12388,3 +12388,35 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .rec-back .rb-x { flex: none; margin-left: auto; border: 0; background: none; color: var(--faint, var(--muted)); font-size: 12px; cursor: pointer; padding: 4px 6px; }
 .rgo { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(var(--acc-rgb), .6); text-underline-offset: 3px; }
 .rgo:hover { color: var(--acc); text-decoration-style: solid; }
+/* sc-rooms-v1 (12-12 스카우팅 방 5개): ① 오늘 할 일 · ② 목록이 먼저, 1180~1320 창에서도 피치와 나란히 */
+.sc-today2 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 12px; align-items: start; margin-top: 12px; }
+.sc-today2 > .card { margin: 0; }
+.sc-chg0 h3, .sc-todo h3 { margin: 0 0 6px; font-size: 15px; }
+.sc-todo { display: flex; flex-direction: column; gap: 6px; }
+.sc-td { display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; }
+.sc-td:hover { border-color: var(--acc); }
+.sc-td > b { font-size: 22px; font-weight: 800; text-align: center; color: var(--acc-t, var(--acc)); font-variant-numeric: tabular-nums; }
+.sc-td.zero > b { color: var(--muted); }
+.sc-td > span { display: flex; flex-direction: column; font-size: 13.5px; font-weight: 700; min-width: 0; }
+.sc-td small { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-td > i { font-style: normal; color: var(--muted); }
+.sc-sum { margin-top: 12px; }
+.sc-sum > small { display: block; font-size: 12px; color: var(--muted); margin: 0 0 4px 2px; }
+.sc-sum .scf { margin: 0; }
+.sc-ans0.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-color: var(--uic3_16_2, #eab308); }
+.sc-ans0 .dk-tag { cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; }
+.sc-wnote { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13.5px; }
+.sc-wnote p { margin: 0; flex: 1 1 420px; }
+.sc-wnote span { display: flex; gap: 6px; }
+.sc-main .sc-lcard { order: -1; }
+@media (max-width: 1320px) and (min-width: 1180px) { .sc-main { grid-template-columns: minmax(0, 1fr) 400px; } .sc-main .sc-pcard { position: sticky; top: 8px; } .sc-main .sc-pcard .sc-pitch { width: 100%; max-width: none; } .sc-main .sc-slot b { font-size: 12px; } }
+@media (max-width: 1100px) { .sc-today2 { grid-template-columns: minmax(0, 1fr); } }
+#view-scout > .sx-tmc { max-width: 900px; }
+.sc-row.pl-row .sc-tot small { white-space: normal; word-break: keep-all; line-height: 1.25; text-align: right; }
+.fmgo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 11.5px; font-weight: 700; line-height: 1.5; color: var(--muted); border: 1px solid var(--hair); white-space: nowrap; vertical-align: 1px; } /* fm-path-v1 */
+.cup-agg { position: relative; z-index: 2; margin: 8px 24px 0; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(var(--uin24r, 127, 127, 127), .10); border-left: 3px solid var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cup-agg.thru { border-left-color: var(--good, #2fbf71); } .cup-agg.out { border-left-color: var(--bad, #e0594f); } .cup-agg.lvl { border-left-color: var(--warn, #f0a531); } /* cup-agg-v1 */
+/* cmp-v2 ⚖️ 담기 buttons (mod-cmp.js draws the comparison itself) */
+.sc-r2 .who { position: relative; padding-right: 22px; }
+.cmp-add { position: absolute; right: 0; top: 0; border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; opacity: .8; }
+.cmp-add:hover, .cmp-add:focus-visible { opacity: 1; }
+.cmp-add2 { margin-top: 4px; font-size: 12px; }
