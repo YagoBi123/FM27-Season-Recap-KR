@@ -4206,7 +4206,7 @@
         + fold('', '자막 모양 · 보이는 때', '5개', '<div class="st-grid st-opts">' + opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', '말풍선'], ['c', '오른쪽 위 카드']], oc.capStyle))
           + opt('자막 시간', '한마디가 떠 있는 시간', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
           + opt('다른 창 위에', '게임 볼 때만: 다른 창이 FM을 가리면 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
-          + opt('골 연출 진하기', 'GOAL 화면이 경기를 얼마나 가릴지 · 연하게: 경기가 더 비쳐요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOp()))   /* gw-op-v1 */
+          + opt('골 연출 진하기', 'GOAL 화면이 경기를 얼마나 가릴지 · 연하게: 경기가 더 비쳐요 · 채팅창보다 연해지지는 않아요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOp()))   /* gw-op-v1 */
           + opt('보이는 때', '경기 중 계속: 하이라이트 사이에도 보여요', seg('data-stov="when" data-v', [['3d', '3D 장면에서만'], ['match', '경기 중 계속']], oc.when))
         + opt('FM 위 창 진하기', '채팅 · 비서 · 중계 노트 같이 · 유리처럼: 바탕만 비치고 글씨는 또렷하게', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
@@ -20339,6 +20339,7 @@
   var GW_BARE = { band: 182, cards: 184, flash: 232 };   // gw-bare-v1: the parts that held the name, season line and ticker go
   function gwRow(o) { return !!(o && o.tl && o.tl.length && (o.tl.length > 1 || o.race)); }   /* the row shows from the 2nd goal, or from the 1st when it carries '이대로면 N위' */   /* gw-sctop-v1: score row on top */
   function gwOn() { var c = loadJson('yagobi.overlay', {}) || {}; return c.goal !== false; }
+  function gwOpE() { return Math.max(gwOp(), gsOp()); }   /* gw-op-min-v1 (jacob 12-12 20:15 KST '골 넣으면 나오는건 불투명도 최소로 · 최소 채팅창정도'): never more see-through than the chat / top window */
   function gwOp() { var o = +((loadJson('yagobi.overlay', {}) || {}).gop); return [70, 85, 100].indexOf(o) >= 0 ? o : 85; }   /* gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): default 85 % (was 100) */
   var GW_FONT = { G: ['.###', '#...', '#.##', '#..#', '.###'], O: ['.##.', '#..#', '#..#', '#..#', '.##.'], A: ['.##.', '#..#', '####', '#..#', '#..#'], L: ['#...', '#...', '#...', '#...', '####'] };
   function gwRep(n, f) { var h = ''; for (var i = 0; i < n; i++) h += f(i); return h; }
@@ -20839,7 +20840,7 @@
     if (!root.__fjx) { root.__fjx = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjx]'); if (!t || !state.gw || !state.gw.show) return; state.gw.show.x = 1; try { gwTick(state.data); } catch (er) { } }); }
     if (window.__ovHot) { var hx = '', xb = fc && !mv ? root.querySelector('[data-fjx]') : null; if (xb) { var xr = xb.getBoundingClientRect(); if (xr.width > 0) hx = [Math.max(0, Math.round(xr.left) - 3), Math.max(0, Math.round(xr.top) - 3), Math.round(xr.width) + 6, Math.round(xr.height) + 6].join(':'); } if ('ov:hot:' + hx !== state.gwHot) { state.gwHot = 'ov:hot:' + hx; hostMessage(state.gwHot); } }
     var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + fc.h : gwSize(gwBare(sh, mv))[0] + 'x' + gwSize(gwBare(sh, mv))[1]) : 'ov:hide';
-    if (sh && (msg !== state.gwSent || state.gwOpS !== gwOp())) { state.gwOpS = gwOp(); hostMessage('ov:gop:' + (mv ? 100 : gwOp())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
+    if (sh && (msg !== state.gwSent || state.gwOpS !== gwOpE())) { state.gwOpS = gwOpE(); hostMessage('ov:gop:' + (mv ? 100 : gwOpE())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
     if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < FJ_AT ? FJ_AT : gwMs(sh)) - el + 50)); }
     if (live && fjAll() && !state.fjLd) { state.fjLd = 1; try { fjHelp(); loadMod('fjcard', function () { }); } catch (e) { } }   /* the card module comes in at kick-off, before any goal */
