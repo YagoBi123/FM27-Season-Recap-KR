@@ -20731,7 +20731,7 @@
   var isGoalW = isOverlay && /[?&]goal=1/.test(location.search);
   var isNoteW = isOverlay && /[?&]note=1/.test(location.search);   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
-  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp === true; }
+  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v1 (jacob 12-12 22:03 KST 'FM 위 선수 판 13에'): ON by default, a user's off is kept
   var isCap = isOverlay && /[?&]cap=1/.test(location.search) && !isGoalW;
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
   // and advice to act on now (subs, a red-card risk, injuries).
