@@ -938,7 +938,7 @@ body.v6 .pitch .pp.pcard > .pga:empty { display: none; }
 /* rm-read-v1 (sweep 12-12: on 라커룸 분위기 지도 the names ran over the corner labels): corner words step back, each name gets its own dark chip */
 body.v6 .rmood .rm-q > b, body.v6 .rmood .rm-q > small, body.v6 .rmood .rm-q > i { opacity: .6; }
 body.v6 .rmood .rm-dot { z-index: 2; }
-body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(var(--uin6r, 10, 13, 19), .86); line-height: 1.45; }
+body.v6 .rmood .rm-dot > b { padding: 0 5px; border-radius: 5px; background: rgba(10, 13, 19, .86); color: #eef2f8; line-height: 1.45; }   /* Fable 612 FIX-3: one fixed dark chip with light text in every theme */
 /* chip-keep-v1 (Fable 12-12): ≤1600 hides the chip's small text, but 'FM이 기다려요 · 기자회견 · 2분째' / '연결 끊김 · 3분 전 화면 그대로' are the point */
 @media (max-width: 1600px) { body.v6.lt-keep .top #liveText small { display: inline; } body.v6.lt-keep .top #gameDate { display: none !important; } }
 body.v6 .rmood .rm-map { height: 440px; }

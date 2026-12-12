@@ -101,14 +101,14 @@
     var M = model(d);
     var nums = [['공식전', M.n], ['승', M.w], ['무', M.dr], ['패', M.lo], ['트로피', M.tro], ['승격', M.up]];
     return '<div class="lb-wrap">' + ''
-      + '<div class="lb-grid"><div class="lb-main">' + memCard(d, M)
+      + '<div class="lb-grid"><div class="lby-main">' + memCard(d, M)
       + '<div class="lb-nums">' + nums.map(function (x) { return '<div><em>' + x[0] + '</em><b>' + x[1] + '</b></div>'; }).join('') + '</div>'
-      + tiles(d, M) + '</div><div class="lb-side">' + side(d, M) + '</div></div></div>';
+      + tiles(d, M) + '</div><div class="lby-side">' + side(d, M) + '</div></div></div>';
   }
 
   var CSS = '.lb-wrap{max-width:1560px}.lb-off{margin:0 0 12px;padding:9px 14px;border-radius:10px;background:rgba(120,160,255,.09);border:1px solid rgba(120,160,255,.28);font-size:13.5px;color:var(--ink)}'
     + '.lb-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:14px;align-items:start}@media (max-width:1150px){.lb-grid{grid-template-columns:1fr}}'
-    + '.lb-main{display:grid;gap:12px;min-width:0}.lb-side{display:grid;gap:12px;align-content:start}'
+    + '.lby-main{display:grid;gap:12px;min-width:0}.lby-side{display:grid;gap:12px;align-content:start}'
     + '.lb-mem{position:relative;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(var(--acc-rgb,242,140,40),.22),var(--panel) 62%)}'
     + '.lb-mem .lb-k{font-size:12.5px;font-weight:800;color:var(--acc)}.lb-mem .lb-mt{font-size:30px;font-weight:900;line-height:1.15;margin:4px 0 2px;color:var(--ink)}.lb-mem .lb-mt b{font-size:.8em}'
     + '.lb-mem.rW .lb-mt b{color:var(--win,#3fbf7f)}.lb-mem.rL .lb-mt b{color:var(--loss,#e5604f)}.lb-mem .lb-ms{font-size:13.5px;color:var(--muted)}.lb-empty .lb-mt{font-size:20px}'
