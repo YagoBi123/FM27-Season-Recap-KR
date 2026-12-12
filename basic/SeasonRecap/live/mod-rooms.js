@@ -55,6 +55,15 @@
     rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
     play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
+  // room-faq-v1 (6.0.15 '부드럽고 깔끔하게': FM코리아 how-to questions): each room's guide line ends with 2-3 questions people ask most; a press opens ❓ 도움말 at that answer
+  var HOWQ = {
+    today: [['keep-open', '계속 켜 둬야 해요?'], ['need-ai', 'AI 꼭 필요해요?'], ['menu', '뭐가 어디 있어요?']],
+    match: [['overlay-hidden', 'FM 위 채팅이 안 보여요'], ['move', '채팅 · 패널 옮기기'], ['fps', '경기가 끊겨요']],
+    squad: [['photos', '사진 · 로고가 안 나와요'], ['lite', 'FM처럼 촘촘하게']],
+    buy: [['world', '다른 팀 선수도 찾아요?'], ['save-safe', '치트 아닌가요?']],
+    rec: [['recap-only', '결산만 모드는 어디?'], ['ctrlf6', 'Ctrl+F6이 안 열려요'], ['records', '기록 옮기기 · 백업']],
+    play: [['newspaper', '신문은 어디서 봐요?'], ['need-ai', 'AI 꼭 필요해요?']]
+  };
   var HOWSEEN = {}, HOWCUR = '', HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
   var LAST = {}; try { LAST = JSON.parse(localStorage.getItem('yagobi.v6.last') || '{}') || {}; } catch (e) { LAST = {}; }
   // REL = 1: v6.0.0 정식판. 6 이 기본으로 켜지고 위쪽 버튼은 '예전 메뉴로'. (REL = 0 이면 미리보기: '1' 일 때만 켜짐)
@@ -173,6 +182,7 @@
       '#v6how b{font-size:12px;font-weight:800}',
       '#v6how span{display:inline-flex;align-items:center;gap:6px}',
       '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
+      '#v6how .v6how-q{gap:4px;flex-wrap:wrap}#v6how .v6how-q em{font-style:normal;color:var(--muted);font-size:11.5px;margin-right:2px}#v6how .v6how-q button{margin:0;padding:1px 8px;border:1px solid var(--hair);border-radius:999px;color:var(--ink);font-weight:600;font-size:11.5px}#v6how .v6how-q button:hover{border-color:var(--acc)}',   // room-faq-v1
       '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
       '#v6more{position:relative;display:inline-flex}',
       '#v6moreb{min-width:36px;font-size:18px;font-weight:900;line-height:1}',
@@ -337,7 +347,7 @@
     var welc = false; try { welc = r.k === 'today' && localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { }   // welcome-v1: the welcome band speaks first on 홈
     if (HOWCUR !== r.k) { if (HOWCUR && HOWF[HOWCUR] === 'auto') delete HOWSEEN[HOWCUR]; HOWCUR = r.k; }   // how-once-v1 (Fable round 2): the first-visit guide folds as soon as the room is left, not at the next start
     if (HOW[r.k] && HOWF[r.k] === undefined) { HOWF[r.k] = 'auto'; HOWSEEN[r.k] = 1; try { localStorage.setItem('yagobi.v6.how', JSON.stringify(HOWF)); } catch (e) { } }   // z2-v1: the guide line shows on the first visit only, then waits behind '?'
-    var hw = $('v6how'), hh = HOW[r.k] && (!HOWF[r.k] || (HOWF[r.k] === 'auto' && HOWSEEN[r.k])) && !welc ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    var hw = $('v6how'), hh = HOW[r.k] && (!HOWF[r.k] || (HOWF[r.k] === 'auto' && HOWSEEN[r.k])) && !welc ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
     // heffem-home-v1 ① (Fable 검수: 새 머리 상자 금지 → 이 안내 줄 자리 한 줄): on 홈 the most pressing 감독 체크리스트 row
     // (Y.homeLine, same calculation, briefCard) leads this row, and stays when the guide part is folded.
     try {
