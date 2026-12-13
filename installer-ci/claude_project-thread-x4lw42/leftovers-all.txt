@@ -1,0 +1,13 @@
+지움: plugins\SeasonRecapKR
+지움: 모드 설정 · 기록 파일
+지움: BepInEx\SeasonRecap-logs
+남김: BepInEx (다른 모드가 써요: OtherMod)
+바꿈: BepInEx 로그 창 끔 (BepInEx\config\BepInEx.cfg)
+지움: 야고비 프로그램 · 바로가기 · 시작 메뉴 · 앱 목록
+지움: 기록 · Y코인 · 카드 · 설정 · 로그 · 화면 캐시
+지움: SeasonReviews-KO
+지움: 야고비 백업
+지움: 오류 신고 파일 · AI 임시 파일 · 다운로드 폴더의 Yagobi_ 파일
+확인: 남은 야고비 파일 0개
+--- leftovers ---
+# independent scan after 싹 다 지우기: 0 leftover(s)
