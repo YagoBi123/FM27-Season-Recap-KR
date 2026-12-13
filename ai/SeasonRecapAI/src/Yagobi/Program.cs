@@ -1354,6 +1354,7 @@ namespace Yagobi
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
                 try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
+                try { if (_ck != null) { _ck.Close(); _ck = null; } } catch (Exception) { }   // ov-ck-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1476,6 +1477,8 @@ namespace Yagobi
                 else if (message == "pnote:off") SetNote(false, null);
                 else if (message != null && message.StartsWith("ppov:on", StringComparison.Ordinal)) SetPp(true, message.Length > 8 ? message.Substring(8) : "bl");   // pp-ov-v1
                 else if (message == "ppov:off") SetPp(false, null);
+                else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
+                else if (message == "ovck:off") SetCk(false, null);
                 else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
@@ -1782,6 +1785,35 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
             finally { _ppStarting = false; }
+        }
+
+        // ov-ck-v1 (jacob 12-13 13:53 KST, card 'A + B 둘 다'): a small '👁 오버레이' button next to FM's score box; pressed, it opens the same
+        // on/off checklist as 매치센터 (one list, same saved switches as 설정 › 경기 중). Only while a match is on and the button is wanted.
+        private OverlayForm _ck; private bool _ckWanted, _ckStarting, _ckLive; private string _ckPlace;
+        private async void SetCk(bool on, string place) { _ckLive = on; try { await CkAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task CkAsync(bool on, string place)
+        {
+            _ckWanted = on;
+            try
+            {
+                if (!on) { if (_ck != null && !_ck.Moving) { var old = _ck; _ck = null; old.Close(); old.Dispose(); YLog.Write("오버레이 켜고 끄기 버튼 끔"); } return; }
+                if (_ck != null && _ck.IsDisposed) _ck = null;
+                if (_ck != null) { if (place != _ckPlace) { _ckPlace = place; _ck.SetPlace(place); } return; }
+                if (_environment == null || _ckStarting) return;
+                _ckStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&ck=1");
+                _ckPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ckLive) SetCk(false, null); })); } catch (Exception) { } };
+                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 👁 오버레이 목록"); MoveAllAsk(); })); } catch (Exception) { } };   // ov-ck-v2
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_ckWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _ck = form;
+                YLog.Write("오버레이 켜고 끄기 버튼 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("오버레이 켜고 끄기 버튼 실패: " + e.Message); }
+            finally { _ckStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
