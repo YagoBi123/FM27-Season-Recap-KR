@@ -62,6 +62,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         internal static ConfigEntry<string> FacePackFolder;
+        internal static ConfigEntry<bool> FmFaces;   // fm-face-v1
         internal static ConfigEntry<string> AiEngine;
         internal static ConfigEntry<bool> AiAtSeasonEnd;
         internal static ConfigEntry<int> AiTimeoutSeconds;
@@ -198,6 +199,10 @@ namespace SeasonReview
             // face-dir-v1: a face pack outside the FM27 user folder (another drive); 「설치·관리」 writes it.
             FacePackFolder = Config.Bind("Artwork", "FacePackFolder", "",
                 "Optional face pack folder (several: separate with ;). Empty searches standard FM27 graphics folders only.");
+            // fm-face-v1: faces FM drew itself for players with no face-pack picture (copied once, read only).
+            FmFaces = Config.Bind("Artwork", "FmFaces", true,
+                "Show the faces FM made itself (3D newgen faces or its pre-generated photos) for players a face pack does not cover. They are copied once into %LOCALAPPDATA%\\Yagobi\\fmfaces when FM shows them.");
+            TrophyPack.FmFaceFolder = FmFaces.Value ? FaceGrab.Folder : null;
             LiveHub.Trace = text => L.LogInfo(text);
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;

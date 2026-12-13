@@ -289,8 +289,16 @@ namespace SeasonReview
                                 if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
                         if (wanted.Count == 0) return faces;
                     }
+            // fm-face-v1: last, the faces FM drew itself (3D newgen render or its pre-generated photo), copied by the mod
+            // into %LOCALAPPDATA%\Yagobi\fmfaces\<id>.png. Any face pack picture above wins.
+            if (wanted.Count > 0 && FmFaceFolder is { } fm && Directory.Exists(fm))
+                foreach (var (id, file) in FacesByFileName(fm, wanted, cancellation))
+                    if ((skip == null || !skip.Contains(file)) && faces.TryAdd(id, file)) wanted.Remove(id);
             return faces;
         }
+
+        /// <summary>fm-face-v1: folder of faces copied from FM's own portrait cache (set by the plugin; null = none).</summary>
+        public static string FmFaceFolder;
 
         /// <summary>face-dir-v1: the picked face pack folders that exist (';' or '|' between several).</summary>
         public static List<string> FacePackRoots(string facePack)
