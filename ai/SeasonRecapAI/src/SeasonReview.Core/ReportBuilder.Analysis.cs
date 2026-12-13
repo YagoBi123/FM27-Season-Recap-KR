@@ -24,6 +24,9 @@ namespace SeasonReview
         private void AddManagerRating(ReportSection section)
         {
             if (_d.Total == null) return;
+            // mgrcard-v1: the six-subject 감독 성적표 takes this place once it can be scored (the same card as 야고비's 기록실);
+            // the five-part rating stays for the early weeks and keeps feeding the career pages' season scores.
+            if (Subjects().Total != null) { AddSubjectCard(section); return; }
             var score = Score;
             section.Add(new Subheading { Text = _s.Get("rating.title"), Key = "rating.title" });
             var facts = new Facts();

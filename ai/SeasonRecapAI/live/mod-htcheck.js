@@ -157,6 +157,7 @@
     var id = mid(m), c = C[id];
     var sc = (+m.hs || 0) + ':' + (+m['as'] || 0);   // ht-sc-v1 (브라이튼 노리치전: 45+2' 동점골이 스포일러 대기 중이라 체크가 0-1로 굳음): at half-time a new score rebuilds it
     if (half === 'ht' && (!c || c.sc !== sc || c.offN !== offN)) { try { c = C[id] = build(d, m, mineHome) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
+    if (half === 'ht') rxSnap(d, m, mineHome, c);   // htrx-v1
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
     if (half === 'ht' && SH.id === id) return '';   // ht-sheet-v1: the sheet at the top says it all at half-time
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
@@ -219,6 +220,20 @@
     }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
   }
   var SH = { id: '' };
+  // htrx-v1 (일레븐폼 study ①, jacob 12-13 card '1·2·3'): the half-time numbers and the tips we showed are kept once per match (a late
+  //   HT goal rewrites it), so the match-end report can grade the prescription against the second half (mod-htrx.js). Read-only, nothing sent to FM.
+  //   careerKey 'htrx' = { v, L: [{ m, at, gf, ga, R: [{k,a,b}], t: [{c,h,p,fm}] }] } (last 40) · 'htrxi' = the ids only (the report asks this one).
+  var RX = {};
+  function rxSnap(d, m, mh, c) {
+    if (!d || !m || !c || c.none || !c.R || !c.tips || !c.tips.length) return; var id = mid(m); if (RX[id] === c.sc) return; RX[id] = c.sc;
+    try {
+      var k = Y.careerKey(d, 'htrx'), o = Y.loadJson(k, null); if (!o || !Array.isArray(o.L)) o = { v: 1, L: [] };
+      o.L = o.L.filter(function (x) { return x && x.m !== id; });
+      o.L.push({ m: id, at: String(d.gameDate || '').slice(0, 10), gf: c.gf, ga: c.ga, R: c.R.map(function (r) { return { k: r.k, a: r.a, b: r.b }; }),
+        t: c.tips.slice(0, 3).map(function (x) { return { c: x.c || '', h: String(x.h || '').slice(0, 60), p: String(x.p || '').slice(0, 160), fm: String(x.fm || '').slice(0, 80) }; }) });
+      o.L = o.L.slice(-40); Y.saveJson(k, o); Y.saveJson(Y.careerKey(d, 'htrxi'), o.L.map(function (x) { return x.m; }));
+    } catch (e) { }
+  }
   // ht-mem-v1 (jacob 12-07 '하프타임 수정 기억하기'): FM doesn't keep instructions changed in a match, so the next game starts on the old
   // default again (블랙번: the press line lowered at 5 half-times). '✓ 적용했어요' keeps one line per match per tactic; the lab sums them.
   function fixKey(d) { return Y.careerKey(d, 'htfix'); }
@@ -242,7 +257,7 @@
     var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0);
     if (!c || c.sc !== sc || c.offN !== offN) { try { c = C[id] = build(d, m, mh) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
     if (!c || c.none || !c.tips || !c.tips.length) { SH.id = ''; return ''; }
-    SH.id = id;
+    SH.id = id; rxSnap(d, m, mh, c);   // htrx-v1
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, xu = st(m, mh, 'ExpectedGoals'), xt = st(m, !mh, 'ExpectedGoals');
     var tac = c.tips[0], subs = subPick(d, m, mh), talk = talkLine(d, m, mh), tk = String(talk || '').split(' (')[0];
     var fx = '', fxRep = ''; try { if (tac.fm && tac.fm !== '-' && tac.c !== 'ok') {
