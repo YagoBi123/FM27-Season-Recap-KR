@@ -12495,7 +12495,7 @@ html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-s,html.overlay body:not([cl
 html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp i{border-radius:1px;box-shadow:none}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .a{background:var(--cu,#7a1f2b)}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .b{background:#4a4a4a}
 html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tb .me{background:#262626}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-nv{border-left-color:#2e2e2e}
 html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-pr{height:2px}
-html.overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){background:#161616;border:1px solid #2e2e2e;border-radius:3px;box-sizing:border-box}
+html.overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){background:#161616!important;border:1px solid #2e2e2e;border-radius:3px;box-sizing:border-box}
 html.overlay body:not([class*="ysk-ovset-"]) .ov-fan{border-top-color:#2e2e2e}
 html.overlay body:not([class*="ysk-ovset-"]) .ovf-pin{background:#1f1f1f;border-color:#2a2a2a;border-left-color:#f2b134;border-radius:2px}
 html.overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){background:#161616;border:1px solid #2e2e2e;border-left:4px solid #f2b134;border-radius:3px}
