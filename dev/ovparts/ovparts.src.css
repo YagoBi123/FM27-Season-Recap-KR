@@ -249,3 +249,16 @@ html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovg
 @P(ovtop-scarf2) .gs.gt:not(.gl) .gt-tab{background:repeating-linear-gradient(90deg,var(--ovp-c1,#7a1f2b) 0 6px,var(--ovp-c2,#f2b632) 6px 9px)}
 @P(ovtop-scarf2) .gs.gt:not(.gl) .gt-tab *{color:#fff;text-shadow:0 1px 2px #000}
 @P(ovtop-scarf2) .gs.gt:not(.gl) .gt-tab>*{background:rgba(0,0,0,.55);border-radius:3px;padding:0 3px}
+/* ovset-fix-v1 (jacob 12-14): 매치데이 프로그램 — the rank chip and the 칭호 chip took the header's dark ink on their dark / pale grounds; rows the base draws for a dark window */
+@P(ovchat-prog) .ov-fan .ovf-h .ovf-race{color:#fff}
+@P(ovchat-prog) .ov-fan .ovf-h .ovf-ttl{color:#7a1f2b;border-color:#7a1f2b}
+@P(ovchat-prog) .ov-fan .fc-m.sys:not(.goal):not(.conc) .fc-t,@P(ovchat-prog) .ov-fan .fc-al,@P(ovchat-prog) .ov-fan .fc-al *{color:#2a2117}
+@P(ovchat-prog) .ov-fan .fc-n[class*="st-"]{color:#7a1f2b}
+@P(ovchat-prog) .ov-fan .ovf-h .ovf-race span,@P(ovchat-prog) .ov-fan .ovf-h .ovf-race .up,@P(ovchat-prog) .ov-fan .ovf-h .ovf-race .dn{color:#fff}
+@P(ovchat-prog) .ov-fan .fc-re{color:#6b5a3a}
+@P(ovchat-prog) #ovFan .ov-fan .fc-mo,@P(ovchat-prog) #ovFan .ov-fan .fc-mo.y1{background:#7a1f2b;color:#fff;border-color:#7a1f2b}
+@P(ovchat-prog) .ov-fan .pxn{color:#7a1f2b}
+@P(ovchat-prog) .ov-fan .fc-ch.gz{color:#b3261e}
+@P(ovchat-prog) .ov-fan .fc-m:not(.goal):not(.conc) .fc-t b{color:#7a1f2b}
+@P(ovchat-prog) #ovFan .ov-fan .fc-bd.mgr{background:#2f7a55;color:#fff;border-color:#2f7a55}
+@P(ovchat-prog) #ovFan .ov-fan .fc-bd.bj{background:#b8483b;color:#fff;border-color:#b8483b}

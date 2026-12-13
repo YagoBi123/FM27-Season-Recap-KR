@@ -134,7 +134,7 @@
         + (ks.length > 3 ? '<p class="scl-more">이 자리 후보 ' + (ks.length - 3) + '명 더 · 단계별 보기에서 전부</p>' : '');
     });
     if (other.length) html += '<div class="scl-lane"><div class="scl-sp"><b>기타</b><small>지금 포메이션 밖 자리</small></div>' + sortK(other).slice(0, 3).map(function (k, i) { return card(k, i, 'other'); }).join('') + '</div>';
-    return '<div class="card scl"><h3>📋 자리별 1·2·3순위<small>급한 자리부터 · 진행 중 ' + act.length + '명</small><button type="button" class="ghost sm scl-vw" data-sclview="stage">단계별 보기 (관찰 → 협상 → 완료)</button></h3>'
+    return '<div class="card scl"><h3>📋 자리별 1·2·3순위<small>급한 자리부터 · 진행 중 ' + act.length + '명</small>' + (Y.scBvSeg ? Y.scBvSeg('lane') : '<button type="button" class="ghost sm scl-vw" data-sclview="stage">단계별 보기</button>') + '</h3>'
       + (bare.length ? '<div class="scl-bare"><span>아직 후보가 없는 급한 자리</span>' + bare.map(function (s) { return '<button type="button" data-sclgo="' + esc(s.k) + '" class="' + esc(s.lv || '') + '">' + esc(s.k) + ' · 🎯 추천 →</button>'; }).join('') + '</div>' : '')
       + (html || bare.length ? html : '<p class="scu-note">영입 보드가 비어 있어요. FM 영입 명단에 넣거나 자리별 추천에서 선수를 눌러 보드에 넣으면 자리별로 줄 서요.</p>')
       + (calm.length ? '<p class="scl-ok">탄탄한 자리: ' + calm.map(esc).join(' · ') + ' · 지금은 관찰만 해도 돼요</p>' : '')

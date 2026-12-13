@@ -70,7 +70,7 @@
     return P.prev || {};
   }
   function sim(d) { try { var g = typeof Y.getSim === 'function' ? Y.getSim : (typeof window.YG_IN === 'function' ? (window.YG_IN() || {}).getSim : null); return g ? g(d) : null; } catch (e) { return null; } }   // the same cached season sim as 시즌 예측
-  function form(f, n) { f = String(f || '').slice(0, n || 5).split('').reverse(); return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
+  function form(f, n) { f = String(f || '').slice(-(n || 5)).split('');   /* fmt-form-v1 (jacob 12-13: last two wins showed as 패): FM's form string is oldest first (newest at the end), like everywhere else */ return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
 
   function league(d, o) {
     var rows = (d.table || []).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.zone = r.zone || ''; return o; }).sort(function (a, b) { return a.pos - b.pos; });
@@ -120,9 +120,9 @@
   function value(p) { return p.valueMin && p.valueMax ? (p.valueMin === p.valueMax ? p.valueMin : p.valueMin + ' – ' + p.valueMax) : (p.valueMin || p.valueMax || '–'); }
   function squad(d) {
     var ps = (d.squad || []).slice(); if (!ps.length) return '';
-    var cm = d.capaMode ? +d.capaMode : 0, cc = function (v) { var c = v == null ? '' : v >= 160 ? 'c5' : v >= 140 ? 'c4' : v >= 120 ? 'c3' : v >= 100 ? 'c2' : 'c1'; return '<td>' + (v == null ? '–' : '<span class="capa ' + c + '">' + v + '</span>') + '</td>'; };   // capa-scout-v1: 🧪 CA/PA 보기 (기본 꺼짐)
+    var cm = (window.YG && window.YG.capaView) ? window.YG.capaView(d) : 0, cc = function (v) { var c = v == null ? '' : v >= 160 ? 'c5' : v >= 140 ? 'c4' : v >= 120 ? 'c3' : v >= 100 ? 'c2' : 'c1'; return '<td>' + (v == null ? '–' : '<span class="capa ' + c + '">' + v + '</span>') + '</td>'; };   // capa-scout-v1: 🧪 CA/PA 보기 (기본 꺼짐)
     ps.sort(function (a, b) { return (a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
-    var h = '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th class="ap" title="FM처럼 선발 (교체로 나온 경기)">출전</th><th>골</th><th>도움</th><th>평균 평점</th>' + (cm ? '<th title="게임 속 숨은 현재 능력 (실험) · 설정에서 켠 동안만">CA</th>' + (cm >= 2 ? '<th title="게임 속 숨은 잠재 능력 (실험) · 설정에서 켠 동안만">PA</th>' : '') : '') + '<th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
+    var h = ((window.YG && window.YG.capaSeg && window.YG.capaSeg(d)) || '').replace('class="seg sq-capav"', 'class="seg sq-capav fmt-capav"') + '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th class="ap" title="FM처럼 선발 (교체로 나온 경기)">출전</th><th>골</th><th>도움</th><th>평균 평점</th>' + (cm ? '<th title="게임 속 숨은 현재 능력 (실험) · 설정에서 켠 동안만">CA</th>' + (cm >= 2 ? '<th title="게임 속 숨은 잠재 능력 (실험) · 설정에서 켠 동안만">PA</th>' : '') : '') + '<th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
     ps.forEach(function (p) {
       var note = [];
       if (p.injured) note.push('<span class="dn">부상</span>');

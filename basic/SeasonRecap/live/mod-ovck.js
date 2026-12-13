@@ -26,7 +26,7 @@
     cap: ['비서가 경기 상황을 한마디씩 말해 줘요', [['pl.cap', '자리', [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bl', '왼쪽 아래'], ['bc', '아래 가운데'], ['br', '오른쪽 아래']]], ['hold', '떠 있는 시간', [['7', '7초'], ['15', '15초'], ['30', '30초'], ['0', '항상']]], ['sz.cap', '크기', SZ]]],
     gslive: ['순위 · 흐름 · 다른 경기 카드가 번갈아 떠요 · 누르면 고정', [['pl.gs', '자리', [['tl', '왼쪽 위'], ['tc0', '위 가운데'], ['bc', '아래 가운데']]], ['gsz', '크기', SZ]]],
     pp: ['우리 선수 평점 · 체력 표 (하이라이트 동안)', [['pplook', '모양', [['a', '먹빛 표'], ['b', '중계 그래픽']]], ['ppmg', '정보 카드', [['card', '판 위 카드'], ['line', '판 머리 한 줄'], ['off', '따로 두기']]], ['pl.pp', '자리', [['bl', '왼쪽 아래'], ['br', '오른쪽 아래']]], ['sz.pp', '크기', SZ]]],
-    goal: ['우리 골이면 가운데 GOAL (득점 선수 카드는 설정 › 실험 기능) · Alt를 누르고 있으면 멈춰요', [['pl.goal', '자리', [['tl', '왼쪽 위'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]], ['fjlook', '크기', [['calm', '작게'], ['full', '크게']]], ['fjdur', '떠 있는 시간', [['s', '5초'], ['m', '6.5초'], ['l', '9초']]], ['gop', '진하기', [['70', '연하게'], ['85', '보통'], ['100', '진하게']]]]],
+    goal: ['우리 골이면 가운데 GOAL (득점 선수 카드는 설정 › 실험 기능) · Alt를 누르고 있으면 멈춰요', [['pl.goal', '자리', [['tl', '왼쪽 위'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]], ['fjlook', '크기', [['calm', '작게'], ['full', '크게']]], ['fjdur', '떠 있는 시간', [['s', '6.5초'], ['m', '8.5초'], ['l', '11초']]], ['gop', '진하기', [['70', '연하게'], ['85', '보통'], ['100', '진하게']]]]],
     gstrip: ['골 · 퇴장 때 위쪽 정보창 자리에 6초 동안 한 줄', []],
     fj: ['켜면 득점 카드 · 주인공 · MOM 카드까지 · 끄면 GOAL! 팝업만', []],
     gsq: ['켜면 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', []],
@@ -59,12 +59,16 @@
     var ao = S.det === 'all';
     h += '<div class="ovk-g">모든 창 같이</div><div class="ovk-rw' + (ao ? ' open' : '') + '"><button type="button" class="ovk-r ovk-ra" data-ovkd="all"><i class="ovk-bx ovk-none"></i><span class="ovk-ic">🎛️</span><b>진하기 · 보이는 때 · 자리</b><small>' + (ao ? '접기 ▴' : '펼치기 ▾') + '</small></button>'
       + (ao ? '<div class="ovk-d">' + segs('all') + '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1" title="창마다 점선 상자가 떠요 · 끌어서 놓고 모두 완료">✥ 끌어서 옮기기</button><button type="button" data-ovkrs="1" title="모든 창을 처음 자리 · 처음 크기로">↺ 처음 자리 · 크기</button></div></div></div>' : '') + '</div>';
-    h += where === 'ov' ? '<div class="ovk-f"><div>이 버튼은 <b>Alt</b>를 누른 채 끌면 옮겨져요</div><div>더 많은 설정 · 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b></div></div>'
+    h += where === 'ov' ? '<div class="ovk-f"><div>' + (gearOn() ? '창마다 마우스를 올리면 <b>⚙</b> · 이 목록은 <b>Alt</b>+끌기로 옮겨요 <button type="button" data-ovkpill="1">👁 버튼 늘 띄우기</button>' : '이 버튼은 <b>Alt</b>를 누른 채 끌면 옮겨져요 <button type="button" data-ovkpill="1">버튼 숨기고 창마다 ⚙</button>') + '</div><div>더 많은 설정 · 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b></div></div>'
       : '<div class="ovk-f"><span>더 많은 설정은</span><button type="button" data-ovkset="1">⚙ 설정 › 경기 중 ›</button></div>';
     return h + '</div>';
   }
+  // ov-gear-v1 (jacob 12-14 02:00 KST card 'B 띠 없애고 창마다 ⚙'): no button over FM; each window's ⚙ opens this list (yagobi.ovckask),
+  // and only when everything is off a small 👁 stays so it can come back. 'yagobi.ovckpill' = '1' keeps the old button.
+  function gearOn() { try { return localStorage.getItem('yagobi.ovckpill') !== '1'; } catch (e) { return true; } }
   function pillHtml() {
     var c = K(), n = c.count();
+    if (isOv && gearOn()) return S.open ? '' : n ? '' : '<button type="button" class="ovk-pill mini none" data-ovkopen="1" title="꺼 둔 오버레이 다시 켜기"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5c1.6-2.6 3.6-4 6-4s4.4 1.4 6 4c-1.6 2.6-3.6 4-6 4S2.6 7.6 1 5z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="5" r="1.8" fill="currentColor"/></svg>오버레이 <b>꺼짐</b></button>';
     return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="FM 위에 띄우는 것 켜고 끄기">👁 오버레이 <b>' + (n ? n + '/' + c.rows.length : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
   }
   var S = { open: false, sent: '', hot: '', last: 0, leftAt: 0, fk: '', det: '' };
@@ -118,6 +122,7 @@
     // Fable R-2: a click-through window may never get mouseleave → also close after 25 s with no mouse movement over it
     if (S.open && S.mvAt && Date.now() - S.mvAt > 25000) { S.open = false; S.leftAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
+    if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until a ⚙ asks
     if (root.__h !== html) { root.__h = html; root.innerHTML = html;
       // a short screen (1366×768 at 125 %…): the window may be only __ovMax tall, so the list scrolls inside instead of being cut
       var lst = root.querySelector('.ovk'), mx = +window.__ovMax || 0, pl = root.querySelector('.ovk-pill'); if (lst && mx >= 200) { lst.style.maxHeight = (mx - (pl ? pl.offsetHeight : 34) - 4) + 'px'; lst.style.overflowY = 'auto'; } }
@@ -132,11 +137,13 @@
   if (isOv) {
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
+      if (t.closest('[data-ovkpill]')) { try { if (gearOn()) localStorage.setItem('yagobi.ovckpill', '1'); else localStorage.removeItem('yagobi.ovckpill'); } catch (er) { } ovRedraw(); return; }
       if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
       act(t, 'ov'); ovRedraw();
     });
     document.addEventListener('mouseover', function (e) { S.leftAt = 0; S.mvAt = Date.now(); flashAt(e.target); });
     document.addEventListener('mousemove', function () { S.mvAt = Date.now(); }, { passive: true });
+    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovckask' || !e.newValue) return; var q = null; try { q = JSON.parse(e.newValue); } catch (er) { q = null; } if (!q || Date.now() - (+q.at || 0) > 5000) return; S.open = true; S.det = q.k && DET[q.k] ? q.k : ''; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); });   // ov-gear-v1: a window's ⚙
     document.documentElement.addEventListener('mouseleave', function () { S.fk = ''; if (S.open) S.leftAt = Date.now(); });
   }
 
@@ -174,6 +181,12 @@
       /* B: popover in 매치센터 */
       '.ovk-pop{position:fixed;z-index:9990;border:1px solid var(--line,#2c323c);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.5);overflow:auto;background:var(--panel,#121722)}',
       '.ovk-pop .ovk{border-radius:10px}',
+      /* ov-gear-v1: 먹빛 set (#161616 · #2e2e2e · amber) for the FM window */
+      'html.overlay #ovRoot.ckwin .ovk{--panel:#161616;--ink:#ededed;--line:#2e2e2e;--muted:#8a8a8a;border:1px solid #2e2e2e;border-radius:6px;font-size:13px}',
+      'html.overlay #ovRoot.ckwin .ovk-r.on .ovk-bx{background:#f2b134;border-color:#f2b134;color:#1a1200}html.overlay #ovRoot.ckwin .ovk-o button.on{background:#f2b134;border-color:#f2b134;color:#231800}',
+      'html.overlay #ovRoot.ckwin .ovk-rw.open{background:#1f1f1f;box-shadow:inset 2px 0 0 #f2b134}html.overlay #ovRoot.ckwin .ovk-r small.ovk-ht{color:#f2b134}html.overlay #ovRoot.ckwin .ovk-f button{color:#f2b134;margin-left:6px}',
+      'html.overlay #ovRoot.ckwin .ovk-off{background:#2a1716;color:#e5675a;border-color:#4a2622}html.overlay #ovRoot.ckwin .ovk-on{background:#1f1f1f;color:#ededed;border-color:#3a3a3a}',
+      'html.overlay #ovRoot.ckwin .ovk-pill.mini{height:24px;padding:0 9px 0 8px;gap:6px;border-radius:5px;border:1px solid #2e2e2e;background:#161616;color:#cfcfcf;font-size:11.5px;font-weight:650}html.overlay #ovRoot.ckwin .ovk-pill.mini b{color:#e5675a;font-weight:800}',
       /* A: the window over FM (always dark, like the other windows there) */
       'html.overlay #ovRoot.ckwin{display:inline-block;position:absolute;left:0;top:0;width:max-content;max-width:none;background:transparent;padding:0;--panel:#121722;--ink:#eef2f8;--line:#2b3345;--muted:#8b96aa}',
       'html.overlay #ovRoot.ckwin .ovk-pill{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:8px;border:1px solid #f5c96b;background:#121722;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}',

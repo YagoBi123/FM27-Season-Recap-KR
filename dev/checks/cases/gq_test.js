@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, screen: { width: 1920, height: 1080 } });
   await ctx.addInitScript(() => { window.chrome = window.chrome || {}; window.chrome.webview = { postMessage: () => { }, addEventListener: () => { } }; });
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.lab.fjcard', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
+  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.lab.fjcard', '1'); localStorage.setItem('yagobi.fjmode', 'all'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
   await pg.goto(U + '/?overlay=1&goal=1');
   await pg.waitForFunction(() => window.YG && YG.mods && YG.mods.fjcard && YG.fjH && YG.ov3 && YG.state && YG.state.data, null, { timeout: 40000 });
   const R = await pg.evaluate(() => {
@@ -41,10 +41,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await inj(nw); await inj(gw); await sleep(1500);
     const N = await nw.evaluate(() => { const r = document.getElementById('ovRoot'); return { card: r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '', sz: !!r.querySelector('[data-fjsz]'), x: !!r.querySelector('[data-fjx]'), strip: !!r.querySelector('.gs.gl:not(.gs-live)') }; });
     const G = await gw.evaluate(() => ({ goal: !!document.querySelector('#ovRoot .fjq.g1'), card: !!document.querySelector('#ovRoot .fjc,#ovRoot .fjq:not(.g1)'), pad: (document.querySelector('#ovRoot>div') || { style: {} }).style.paddingTop, sent: YG.state.gwSent }));
-    ok('S0-' + look, !N.card && G.goal && !G.card && !G.pad, 'card-v2: 처음엔 가운데 GOAL만 (카드는 GOAL 뒤 · 투명 띠 없음) (' + look + '): ' + JSON.stringify({ N, G }));
+    ok('S0-' + look, N.card === look && G.goal && !G.card && !G.pad, 'card-v3: 가운데 GOAL과 위쪽 득점 카드가 동시에 (투명 띠 없음) (' + look + '): ' + JSON.stringify({ N, G }));
     await sleep(2200); const G2 = await gw.evaluate(() => YG.state.gwSent); ok('T-' + look, G2 === 'ov:hide', '가운데 GOAL 2.5초 뒤 사라짐: ' + G2);
-    await sleep(1400); const N2 = await nw.evaluate(() => { const r = document.getElementById('ovRoot'); return { card: r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '', sz: !!r.querySelector('[data-fjsz]'), x: !!r.querySelector('[data-fjx]'), strip: !!r.querySelector('.gs.gl:not(.gs-live)') }; });
-    ok('S-' + look, N2.card === look && N2.sz && N2.x && !N2.strip, 'card-v2: GOAL이 빠지면 득점 카드 (' + look + '): ' + JSON.stringify(N2));
+    await sleep(1400); const N2 = await nw.evaluate(() => { const r = document.getElementById('ovRoot'); return { card: r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '', sz: !!r.querySelector('[data-fjsz]'), x: !!r.querySelector('[data-fjx]'), strip: !!r.querySelector('.gs.gl:not(.gs-live)'), fit: (() => { const m = (window.__msgs || []).filter(x => /^ov:show:/.test(x)).pop() || 'ov:show:0x0', w = +m.split(':')[2].split('x')[0], c = r.querySelector('.fjc,.fjq'), cw = c ? Math.floor(c.getBoundingClientRect().width) : 1e9; return w >= cw && w <= 900 ? 1 : [w, cw];   /* exe caps a window at 900 CSS px */ })() }; });
+    ok('S-' + look, N2.card === look && N2.sz && N2.x && !N2.strip && N2.fit === 1, 'card-v2: GOAL이 빠지면 득점 카드 (' + look + '): ' + JSON.stringify(N2));
     const tg = await nw.evaluate(async () => { const b = document.querySelector("[data-fjsz]"); if (!b) return ["nobtn", document.getElementById("ovRoot").className, YG.state.gsShown]; const a = b.getAttribute('data-fjsz'); b.click(); const r = document.getElementById('ovRoot'), cur = () => r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : ''; for (let k = 0; k < 30 && cur() !== a; k++) await new Promise(q => setTimeout(q, 100)); return [a, localStorage.getItem('yagobi.fjlook'), cur()]; });
     ok('B-' + look, tg[0] === tg[1] && tg[1] === tg[2] && tg[0] !== look, '✕ 옆 작게/크게 버튼 = 설정 저장 + 바로 바뀜: ' + JSON.stringify(tg));
     await nw.close(); await gw.close();
@@ -52,9 +52,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   // card-v2: a scorer name that comes late → the card's box shows the score first (same size), then the card; the card waits for the GOAL
   { const P = await pg.evaluate(() => { const O = YG.ov3, c = { at: Date.now(), home: 'Bradford City', away: 'Ipswich Town', hs: 2, as: 1, min: "63'", mean: '앞서가는 골' }, b = O.fjPh(c, true), q = O.fjPh(c, false);
       const r = document.createElement('div'); r.style.cssText = 'position:fixed;left:0;top:0'; document.body.appendChild(r); r.innerHTML = b.html; const bb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.innerHTML = q.html; const qb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.remove();
-      localStorage.setItem('yagobi.gwgoal', String(Date.now())); const c2 = { at: Date.now() - 2000 }, w1 = O.fjGoalWait(c2, Date.now()); localStorage.removeItem('yagobi.gwgoal'); const w2 = O.fjGoalWait(c2, Date.now()); const w3 = O.fjGoalWait({ at: Date.now() - 1000 }, Date.now()), w4 = O.fjGoalWait({ at: Date.now() - 2100 }, Date.now()), og = O.fjPh({ at: Date.now() - 4000, home: 'A', away: 'B', hs: 1, as: 0, mean: '골' }, false, Date.now()).html;
-      return { ph: b.ph && /득점자 확인 중/.test(b.html) && /2<\/b> – <b[^>]*>1/.test(b.html), bw: Math.round(bb.width), bh: Math.round(bb.height), qw: Math.round(qb.width), qh: Math.round(qb.height), w1, w2, w3, w4, late3: !/확인 중/.test(og), hold: c2.hold }; });
-    ok('P-late', P.ph && P.w1 && !P.w2 && P.w3 && !P.w4 && P.late3 && P.hold >= 1900, 'card-v2: 이름 늦으면 점수 상자 · GOAL 동안 카드 기다림 (시계는 그 뒤부터): ' + JSON.stringify(P)); }
+      localStorage.setItem('yagobi.gwgoal', String(Date.now())); localStorage.setItem('yagobi.fjseq', '1'); const c2 = { at: Date.now() - 2000 }, w1 = O.fjGoalWait(c2, Date.now()); localStorage.removeItem('yagobi.gwgoal'); const w2 = O.fjGoalWait(c2, Date.now()); const w3 = O.fjGoalWait({ at: Date.now() - 1000 }, Date.now()), w4 = O.fjGoalWait({ at: Date.now() - 2100 }, Date.now()), og0 = localStorage.removeItem('yagobi.fjseq'), w5 = O.fjGoalWait({ at: Date.now() - 100 }, Date.now()), og = O.fjPh({ at: Date.now() - 4000, home: 'A', away: 'B', hs: 1, as: 0, mean: '골' }, false, Date.now()).html;
+      return { ph: b.ph && /득점자 확인 중/.test(b.html) && /2<\/b> – <b[^>]*>1/.test(b.html), bw: Math.round(bb.width), bh: Math.round(bb.height), qw: Math.round(qb.width), qh: Math.round(qb.height), w1, w2, w3, w4, late3: !/확인 중/.test(og), w5, hold: c2.hold }; });
+    { const W = await pg.evaluate(() => { const O = YG.ov3, d = YG.state.data || {}, inc = n => ({ hInc: Array.from({ length: n }, (_, k) => ({ type: 'Goal', p: k < 2 ? 'Jeremy Monga' : 'Swan', min: 10 + k })) });
+        const G1 = { u: 4, us: { 'Swan': 1, 'Hasegawa': 0 }, cur: { ours: true, at: Date.now() } }; O.gsWho(d, Object.assign({ hMen: [{ name: 'Swan', goals: 1 }, { name: 'Hasegawa', goals: 0 }, { name: 'Jeremy Monga', goals: 2 }] }, inc(3)), true, G1);
+        const G2 = { u: 4, us: { 'Swan': 1, 'Hasegawa': 0 }, cur: { ours: true, at: Date.now() } }; O.gsWho(d, Object.assign({ hMen: [{ name: 'Swan', goals: 1 }, { name: 'Hasegawa', goals: 1 }, { name: 'Jeremy Monga', goals: 2 }] }, inc(3)), true, G2);
+        const z = [[1366, 768], [1600, 900], [1920, 1080], [2560, 1440]].map(([w, h]) => { const zz = Math.max(0.55, O.fjBigZ(w, h, 412)); return { w: Math.round(900 * zz), bot: Math.round(84 + 412 * zz), gt: Math.round(h * 0.42 - 64) }; });
+        return { back: G1.cur.who, sub: G2.cur.who, z }; });
+      ok('W-who', !W.back && /Hasegawa/.test(W.sub) && W.z.every((q, k) => q.w <= 900 && (k === 0 || q.bot <= q.gt)), 'who-v2: 목록에서 빠졌다 돌아온 선수는 새 골이 아님 · 한 명만 늘면 그 선수 · 크게 카드 ≤900 · GOAL 위에서 끝남 (768은 작게): ' + JSON.stringify(W)); }
+    ok('P-late', P.ph && P.w1 && !P.w2 && P.w3 && !P.w4 && P.late3 && !P.w5 && P.hold >= 1900, 'card-v2: 이름 늦으면 점수 상자 · GOAL 동안 카드 기다림 (시계는 그 뒤부터): ' + JSON.stringify(P)); }
   // goal-only-v1 (jacob 12-13 21:29 KST '가운데 goal 만나오게' · '선수정보는 실험실에' · '정보는 가운데 상단으로'): default = GOAL box alone in the middle, no card, no strip, no see-through band
   { await pg.evaluate(() => { localStorage.setItem('yagobi.lab.fjcard', '0'); localStorage.removeItem('yagobi.ovlay'); localStorage.setItem('yagobi.fjlook', 'full'); });
     fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
@@ -90,7 +96,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const R5 = await nw.evaluate(() => { const d = YG.state.data, S = YG.state; S.gslC = null; let t = Date.now() + 100000; const seen = [], clips = [];
       for (let c = 0; c < 4; c++) { const cs = []; for (let k = 0; k < 12; k++) { const r = YG.ov3.gsLive(d, t); if (r && r.pages[r.i]) { const ty = r.pages[r.i].t; if (cs[cs.length - 1] !== ty) cs.push(ty); if (seen.indexOf(ty) < 0) seen.push(ty); } t += 1000; } clips.push(cs); t += 5000; }
       return { n: (S.gslC.pages || []).length, seen, clips }; });
-    ok('C5', R5.clips.every(c => c.length >= Math.min(3, R5.n)), '12초 하이라이트마다 카드 3장 (4초씩): ' + JSON.stringify(R5)); await nw.close(); }
+    ok('C5', R5.clips.every(c => c.length >= Math.min(c.includes('rank') ? 2 : 3, R5.n)), '12초 하이라이트마다 카드 3장 (4초씩, 순위는 8초): ' + JSON.stringify(R5)); await nw.close(); }
   // fj-win-v1 (jacob 12-13 '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the card in its own window, the info window apart
   for (const fjp of ['tl', 'tc']) {
     await pg.evaluate(P => { localStorage.setItem('yagobi.fjlook', 'calm'); localStorage.setItem('yagobi.ovfj', JSON.stringify(P === 'tc' ? { pl: 'tc' } : {})); localStorage.setItem('yagobi.ovnote', JSON.stringify({ pl: 'tl' })); }, fjp);
@@ -126,6 +132,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     ok('V1', !V[0] && !V[1] && V[2] && !V[3] && !V[4] && V[5], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
+  // ov-gear-v1 (jacob card B): a window's ⚙ opens the FM list with that row open; no button over FM while something is on
+  { const ck = await ctx.newPage(); ck.on('pageerror', e => errs.push('CK ' + e)); await ck.goto(U + '/?overlay=1&ck=1');
+    await ck.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await ck.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); });
+    await sleep(2500); const c0 = await ck.evaluate(() => ({ pill: !!document.querySelector('#ovRoot .ovk-pill'), list: !!document.querySelector('#ovRoot .ovk'), last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('GN ' + e)); await nw.goto(U + '/?overlay=1&note=1'); await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 });
+    await nw.evaluate(() => { window.chrome.webview.postMessage = () => { }; }); await nw.waitForSelector('#ovRoot [data-ovgear]', { timeout: 15000 }).catch(() => { });
+    const hasG = await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); return g ? g.getAttribute('data-ovgear') : ''; });
+    await sleep(1800); const c1 = await ck.evaluate(() => ({ list: !!document.querySelector('#ovRoot .ovk'), open: (document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]') || {}).getAttribute ? document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]').getAttribute('data-ovkk') : '', last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    if (process.env.SHOT) { await ck.screenshot({ path: '/tmp/ck/list.png', clip: { x: 0, y: 0, width: 380, height: 640 } }); await nw.hover('#ovRoot'); await sleep(300); await nw.screenshot({ path: '/tmp/ck/info.png', clip: { x: 0, y: 0, width: 460, height: 140 } }); }
+    ok('K-gear', !c0.pill && !c0.list && /hide|^$/.test(c0.last) && hasG === 'gslive' && c1.list && c1.open === 'gslive' && /^ov:show/.test(c1.last), '창의 ⚙ → FM 목록이 그 창 줄을 펼친 채 열림 · 평소엔 FM 위 버튼 없음: ' + JSON.stringify({ c0, hasG, c1 }));
+    await nw.close(); await ck.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   for (const r of rows) console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' ' + r[2]);
   const bad = rows.filter(r => !r[1]).length; console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length);
