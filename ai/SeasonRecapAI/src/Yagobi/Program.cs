@@ -1805,6 +1805,7 @@ namespace Yagobi
                 _ckPlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ckLive) SetCk(false, null); })); } catch (Exception) { } };
+                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 👁 오버레이 목록"); MoveAllAsk(); })); } catch (Exception) { } };   // ov-ck-v2
                 form.Show();
                 await form.StartAsync(_environment);
                 if (!_ckWanted || IsDisposed) { form.Close(); form.Dispose(); return; }

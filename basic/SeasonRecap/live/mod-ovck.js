@@ -15,9 +15,25 @@
   // [key, icon, name, what it is] — 늘 떠 있는 것 / 골 · 큰 순간에만 / 보는 방식
   var G = [
     ['늘 떠 있는 것', [['on', '💬', '팬 채팅 · 숫자 패널', '채팅 + 경기 숫자'], ['cap', '🗨️', '비서 자막', '비서 한마디'], ['gslive', '📈', '위쪽 정보창', '순위 · 흐름 카드'], ['pp', '📋', '선수 기록 판', '평점 · 체력 표']]],
-    ['골 · 큰 순간에만', [['goal', '🎆', '골 연출 (GOAL!)', '우리 골 5초'], ['gstrip', '⚽', '골 순간 띠', '골 때 위쪽 한 줄']]],
+    ['골 · 큰 순간에만', [['goal', '🎆', '골 연출 (GOAL!)', '우리 골 순간'], ['gstrip', '⚽', '골 순간 띠', '골 때 위쪽 한 줄']]],
     ['보는 방식', [['fj', '📺', '방송 패널 카드', '득점 · MOM 카드'], ['gsq', '🤫', '큰 순간만 보기', '골 · 퇴장 때만']]]
   ];
+  // ov-ck-v2 (jacob 12-13 14:07 KST '거기 모든 오버레이들 관련 친절하게'): ⚙ on a row opens that window's own choices (one row open at a time).
+  // [option, label, [[value, text]…]] — app.js YG.ovck.cur/opt write the same keys as 설정 › 경기 중
+  var SZ = [['s', '작게'], ['m', '보통'], ['l', '크게']];
+  var DET = {
+    on: ['팬들이 치는 채팅과 점유율 · 슈팅 같은 경기 숫자', [['pl.chat', '자리', [['tr', '오른쪽 위'], ['tl', '왼쪽 위'], ['free:0.8250:0.3000', '오른쪽 가운데'], ['free:0.0100:0.3000', '왼쪽 가운데']]], ['ovn', '채팅 줄', [['10', '적게'], ['17', '보통'], ['24', '많이']]], ['sz.chat', '크기', SZ]]],
+    cap: ['비서가 경기 상황을 한마디씩 말해 줘요', [['pl.cap', '자리', [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bl', '왼쪽 아래'], ['bc', '아래 가운데'], ['br', '오른쪽 아래']]], ['hold', '떠 있는 시간', [['7', '7초'], ['15', '15초'], ['30', '30초'], ['0', '항상']]], ['sz.cap', '크기', SZ]]],
+    gslive: ['순위 · 흐름 · 다른 경기 카드가 번갈아 떠요 · 누르면 고정', [['pl.gs', '자리', [['tl', '왼쪽 위'], ['tc0', '위 가운데'], ['bc', '아래 가운데']]], ['gsz', '크기', SZ]]],
+    pp: ['우리 선수 평점 · 체력 표 (하이라이트 동안)', [['pl.pp', '자리', [['bl', '왼쪽 아래'], ['br', '오른쪽 아래']]], ['sz.pp', '크기', SZ]]],
+    goal: ['우리 골이면 GOAL! 뒤에 득점 카드가 떠요 · Alt를 누르고 있으면 멈춰요', [['pl.goal', '자리', [['tl', '왼쪽 위'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]], ['fjlook', '크기', [['calm', '작게'], ['full', '크게']]], ['fjdur', '떠 있는 시간', [['s', '5초'], ['m', '6.5초'], ['l', '9초']]], ['gop', '진하기', [['70', '연하게'], ['85', '보통'], ['100', '진하게']]]]],
+    gstrip: ['골 · 퇴장 때 위쪽 정보창 자리에 6초 동안 한 줄', []],
+    fj: ['켜면 득점 카드 · 주인공 · MOM 카드까지 · 끄면 GOAL! 팝업만', []],
+    gsq: ['켜면 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', []],
+    all: ['', [['op', '진하기', [['1', '유리처럼'], ['70', '연하게'], ['86', '보통'], ['100', '진하게']]], ['when', '보이는 때', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']]]]]
+  };
+  function segs(k) { var c = K(); return DET[k][1].map(function (o) { var cur = c.cur(o[0]); return '<div class="ovk-o"><span>' + esc(o[1]) + '</span><div>' + o[2].map(function (v) { return '<button type="button" data-ovko="' + o[0] + '" data-v="' + esc(v[0]) + '" class="' + (String(cur) === v[0] ? 'on' : '') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div></div>'; }).join(''); }
+  function det(k) { return '<div class="ovk-d">' + (DET[k][0] ? '<p>' + esc(DET[k][0]) + '</p>' : '') + segs(k) + '</div>'; }
   var isOv = /[?&]overlay=1/.test(location.search) && /[?&]ck=1/.test(location.search);
   function hint(k) {
     var c = K();
@@ -34,23 +50,32 @@
       h += '<div class="ovk-g">' + esc(g[0]) + '</div>';
       g[1].forEach(function (r) {
         var on = c.is(r[0]), ht = hint(r[0]);
-        h += '<button type="button" class="ovk-r' + (on ? ' on' : '') + '" data-ovkk="' + r[0] + '" aria-pressed="' + on + '"><i class="ovk-bx">' + (on ? '✓' : '') + '</i><span class="ovk-ic">' + r[1] + '</span><b>' + esc(r[2]) + '</b><small' + (ht ? ' class="ovk-ht"' : '') + '>' + esc(ht || r[3]) + '</small></button>';
+        var op = S.det === r[0];
+        h += '<div class="ovk-rw' + (op ? ' open' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') + '" data-ovkk="' + r[0] + '" aria-pressed="' + on + '"><i class="ovk-bx">' + (on ? '✓' : '') + '</i><span class="ovk-ic">' + r[1] + '</span><b>' + esc(r[2]) + '</b><small' + (ht ? ' class="ovk-ht"' : '') + '>' + esc(ht || r[3]) + '</small></button>'
+          + '<button type="button" class="ovk-dt" data-ovkd="' + r[0] + '" title="' + (DET[r[0]][1].length ? '자리 · 크기 · 시간 고르기' : '무엇인지 보기') + '" aria-expanded="' + op + '">' + (DET[r[0]][1].length ? '⚙' : 'ⓘ') + '</button>' + (op ? det(r[0]) : '') + '</div>';
       });
     });
-    h += where === 'ov' ? '<div class="ovk-f">위치 · 진하기 · 이 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b> · Alt를 누른 채 끌면 옮겨요</div>'
-      : '<div class="ovk-f"><span>위치 · 진하기 · 크기는</span><button type="button" data-ovkset="1">⚙ 설정 › 경기 중 ›</button></div>';
+    var ao = S.det === 'all';
+    h += '<div class="ovk-g">모든 창 같이</div><div class="ovk-rw' + (ao ? ' open' : '') + '"><button type="button" class="ovk-r ovk-ra" data-ovkd="all"><i class="ovk-bx ovk-none"></i><span class="ovk-ic">🎛️</span><b>진하기 · 보이는 때 · 자리</b><small>' + (ao ? '접기 ▴' : '펼치기 ▾') + '</small></button>'
+      + (ao ? '<div class="ovk-d">' + segs('all') + '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1" title="창마다 점선 상자가 떠요 · 끌어서 놓고 모두 완료">✥ 끌어서 옮기기</button><button type="button" data-ovkrs="1" title="모든 창을 처음 자리 · 처음 크기로">↺ 처음 자리 · 크기</button></div></div></div>' : '') + '</div>';
+    h += where === 'ov' ? '<div class="ovk-f">더 많은 설정 · 이 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b> · 이 버튼은 Alt를 누른 채 끌면 옮겨져요</div>'
+      : '<div class="ovk-f"><span>더 많은 설정은</span><button type="button" data-ovkset="1">⚙ 설정 › 경기 중 ›</button></div>';
     return h + '</div>';
   }
   function pillHtml() {
     var c = K(), n = c.count();
     return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="FM 위에 띄우는 것 켜고 끄기">👁 오버레이 <b>' + (n ? n + '/' + c.rows.length : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
   }
-  var S = { open: false, sent: '', hot: '', last: 0, leftAt: 0, fk: '' };
+  var S = { open: false, sent: '', hot: '', last: 0, leftAt: 0, fk: '', det: '' };
   function act(t, where) {
     var c = K(); if (!t) return false;
     var r = t.closest('[data-ovkk]'), a = t.closest('[data-ovkall]');
     if (r) { var k = r.getAttribute('data-ovkk'); c.set(k, !c.is(k)); return true; }
     if (a && !a.disabled) { if (a.getAttribute('data-ovkall') === 'off') c.allOff(); else c.back(); return true; }
+    var d = t.closest('[data-ovkd]'); if (d) { var dk = d.getAttribute('data-ovkd'); S.det = S.det === dk ? '' : dk; return true; }
+    var o = t.closest('[data-ovko]'); if (o) { c.opt(o.getAttribute('data-ovko'), o.getAttribute('data-v')); return true; }
+    if (t.closest('[data-ovkmv]')) { c.moveAll(); if (!isOv) close(); else S.open = false; return true; }
+    if (t.closest('[data-ovkrs]')) { c.reset(); return true; }
     if (t.closest('[data-ovkset]')) { close(); c.settings(); return false; }
     if (t.closest('[data-ovkx]')) { close(); return false; }
     return false;
@@ -117,7 +142,7 @@
     var s = document.createElement('style'); s.id = 'ovkCss';
     s.textContent = [
       /* the list (both places) */
-      '.ovk{width:340px;box-sizing:border-box;background:var(--panel,#121722);color:var(--ink,#e8ecf2);font-size:13.5px;line-height:1.3}',
+      '.ovk{width:360px;box-sizing:border-box;background:var(--panel,#121722);color:var(--ink,#e8ecf2);font-size:13.5px;line-height:1.3}',
       '.ovk-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:10px 12px 8px;border-bottom:1px solid var(--line,#232a3a)}',
       '.ovk-h b{display:block;font-size:14.5px}.ovk-h small{display:block;margin-top:2px;font-size:12px;color:var(--muted,#8b95a4)}.ovk-h small em{font-style:normal;font-weight:700;color:var(--ink,#e8ecf2)}',
       '.ovk-x{flex:none;width:26px;height:26px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted,#8b95a4);font-size:14px;cursor:pointer}.ovk-x:hover{border-color:var(--line,#2c323c);color:var(--ink,#e8ecf2)}',
@@ -132,6 +157,13 @@
       '.ovk-r.on .ovk-bx{background:#4ade80;border-color:#4ade80}',
       '.ovk-ic{font-size:14px;text-align:center}.ovk-r b{font-weight:700;white-space:nowrap}.ovk-r:not(.on) b{color:var(--muted,#9aa4b2);font-weight:600}',
       '.ovk-r small{font-size:11.5px;color:var(--muted,#8b95a4);white-space:nowrap}.ovk-r small.ovk-ht{color:#e9b93c}',
+      '.ovk-rw{position:relative}.ovk-rw .ovk-r{padding-right:40px}.ovk-rw.open{background:rgba(127,127,127,.07)}',
+      '.ovk-dt{position:absolute;right:8px;top:4px;width:26px;height:26px;border-radius:6px;border:1px solid var(--line,#2c323c);background:transparent;color:var(--muted,#9aa4b2);font-size:13px;cursor:pointer;padding:0}.ovk-dt:hover,.ovk-rw.open .ovk-dt{color:var(--ink,#e8ecf2);border-color:#f5c96b}',
+      '.ovk-r.ovk-ra small{color:#7cc4ff}.ovk-bx.ovk-none{border-color:transparent}',
+      '.ovk-d{padding:2px 12px 9px 38px}.ovk-d p{margin:0 0 6px;font-size:12px;line-height:1.45;color:var(--muted,#9aa4b2)}',
+      '.ovk-o{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:6px;margin:4px 0}.ovk-o>span{font-size:11.5px;font-weight:700;color:var(--muted,#8b95a4)}',
+      '.ovk-o>div{display:flex;flex-wrap:wrap;gap:4px}.ovk-o button{height:24px;padding:0 8px;border-radius:5px;border:1px solid var(--line,#2c323c);background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}',
+      '.ovk-o button.on{background:#f5c96b;border-color:#f5c96b;color:#2a1c00;font-weight:800}',
       '.ovk-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:8px 12px 10px;border-top:1px solid var(--line,#232a3a);font-size:12px;color:var(--muted,#8b95a4)}',
       '.ovk-f button{border:0;background:transparent;color:#7cc4ff;font:inherit;font-weight:700;cursor:pointer;padding:0}.ovk-f b{color:var(--ink,#e8ecf2)}',
       '[data-theme="light"] .ovk-off{background:#fde8e5;color:#a3271c;border-color:#f1b5ab}[data-theme="light"] .ovk-on{background:#e3f5e8;color:#1d7a45;border-color:#a9dcb8}[data-theme="light"] .ovk-f button{color:#1f6fb8}[data-theme="light"] .ovk-r small.ovk-ht{color:#9a6a00}',
@@ -144,7 +176,7 @@
       'html.overlay #ovRoot.ckwin .ovk-pill b{color:#8b96aa;font-weight:700}html.overlay #ovRoot.ckwin .ovk-pill.none{border-color:#6b2c25}html.overlay #ovRoot.ckwin .ovk-pill.none b{color:#ffb4a8}',
       'html.overlay #ovRoot.ckwin .ovk-pill i{font-style:normal;color:#8b96aa;font-size:11px}',
       /* open: the button becomes the list's title strip (the window is one opaque box, so no gap beside or under the button) */
-      'html.overlay #ovRoot.ckwin .ovk-pill.open{width:340px;box-sizing:border-box;border-radius:10px 10px 0 0;border-color:#2b3345;border-bottom:0;justify-content:flex-start}html.overlay #ovRoot.ckwin .ovk-pill.open i{margin-left:auto;font-size:12px}',
+      'html.overlay #ovRoot.ckwin .ovk-pill.open{width:360px;box-sizing:border-box;border-radius:10px 10px 0 0;border-color:#2b3345;border-bottom:0;justify-content:flex-start}html.overlay #ovRoot.ckwin .ovk-pill.open i{margin-left:auto;font-size:12px}',
       'html.overlay #ovRoot.ckwin .ovk{border:1px solid #2b3345;border-top-color:#232a3a;border-radius:0 0 10px 10px;overflow:hidden}',
       'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}'
     ].join('\n');
