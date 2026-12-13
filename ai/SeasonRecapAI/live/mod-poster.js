@@ -260,10 +260,11 @@
       var nw = x.measureText(m[1]).width + 5; x.font = '500 11.5px ' + FONT; x.fillStyle = '#e2e8f0'; x.fillText(fitText(x, m[2], w - 20 - nw), X0 + 10 + nw, yy);
     });
   }
-  function makeCanvas() { var c = document.createElement('canvas'); c.width = Math.round(W * SC); c.height = Math.round(H * SC); var x = c.getContext('2d'); x.scale(SC, SC); return { c: c, x: x }; }
+  // pp-grid-v1: sc = draw scale (grid tiles draw at screen size; 3.5× only for the big view and when saving)
+  function makeCanvas(sc) { sc = sc || SC; var c = document.createElement('canvas'); c.width = Math.round(W * sc); c.height = Math.round(H * sc); var x = c.getContext('2d'); x.scale(sc, sc); return { c: c, x: x }; }
 
-  function one(d, r, all) {
-    var c = cfg(), pal = palette(d), cv = makeCanvas(), x = cv.x, R = reactions(d, r, all, c), title = titleOf(r, R.sit);
+  function one(d, r, all, sc) {
+    var c = cfg(), pal = palette(d), cv = makeCanvas(sc), x = cv.x, R = reactions(d, r, all, c), title = titleOf(r, R.sit);
     var nm = (r.n || '').toUpperCase(), num = shirtNo(d, r), wantFace = c.img === 'face' && r.id != null;
     return Promise.all([load('/img/crest'), wantFace ? load('/img/face/' + r.id) : Promise.resolve(null)]).then(function (got) {
       var crest = d.hasCrest === false ? null : got[0], face = got[1];
@@ -288,8 +289,8 @@
   }
 
   // Several signings: one poster, the most expensive big, the rest small (2–4 side by side, 5+ as a grid).
-  function group(d, list) {
-    var c = cfg(), pal = palette(d), cv = makeCanvas(), x = cv.x;
+  function group(d, list, sc) {
+    var c = cfg(), pal = palette(d), cv = makeCanvas(sc), x = cv.x;
     list = list.slice().sort(function (a, b) { return (b.amt || 0) - (a.amt || 0); }).slice(0, 9);
     var mo = list[0] && list[0].date ? +String(list[0].date).slice(5, 7) : 7, title = mo >= 1 && mo <= 3 ? 'WINTER SIGNINGS' : 'SUMMER SIGNINGS';
     var jobs = [load('/img/crest')].concat(list.map(function (r) { return c.img === 'face' && r.id != null ? load('/img/face/' + r.id) : Promise.resolve(null); }));
@@ -325,67 +326,156 @@
     });
   }
 
-  // ── the window: preview + save/copy + the small settings ──
-  var CSS = '.ypo-wrap{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;background:rgba(var(--uin5r, 5, 8, 16), .62);backdrop-filter:blur(3px)}'
-    + '.ypo{display:flex;gap:18px;align-items:flex-start;max-width:min(96vw,860px);max-height:94vh;padding:18px;border-radius:16px;background:var(--card,var(--uin9, #141a24));border:1px solid var(--line,var(--uin13, #2a3342));box-shadow:0 30px 80px rgba(0,0,0,.6)}'
-    + '.ypo-pv{flex:none;height:min(78vh,620px);aspect-ratio:310/466;border-radius:12px;overflow:hidden;background:var(--uin7, #0b1020);display:grid;place-items:center;color:var(--muted,var(--uin28, #94a3b8));font-size:13px}.ypo-pv canvas{width:100%;height:100%;display:block}'
-    + '.ypo-side{width:250px;display:flex;flex-direction:column;gap:12px;font-size:13px}.ypo-side h3{margin:0;font-size:16px}.ypo-side small{color:var(--muted,var(--uin28, #94a3b8));font-size:11.5px}'
-    + '.ypo-row b{display:block;font-size:12px;color:var(--muted,var(--uin28, #94a3b8));margin-bottom:5px}.ypo-seg{display:flex;flex-wrap:wrap;gap:5px}.ypo-seg button{font:inherit;font-size:12px;font-weight:750;padding:5px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));cursor:pointer}.ypo-seg button.on{border-color:var(--acc,var(--uic9_13_2, #4f8dff));box-shadow:0 0 0 1px var(--acc,var(--uic9_13_2, #4f8dff)) inset}'
-    + '.ypo-side select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));width:100%}'
-    + '.ypo-act{display:flex;gap:8px;margin-top:auto}.ypo-act button{flex:1;font:inherit;font-weight:800;font-size:13px;padding:9px 10px;border-radius:10px;border:0;cursor:pointer;background:var(--acc,var(--uic9_13_2, #4f8dff));color:#fff}.ypo-act button.ghost{background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));border:1px solid var(--line,var(--uin13, #2a3342))}'
-    + '.ypo-q{display:flex;align-items:center;gap:8px}.ypo-q button{font:inherit;font-size:16px;font-weight:800;width:32px;height:30px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));cursor:pointer}.ypo-q button:disabled{opacity:.35;cursor:default}.ypo-q b{font-variant-numeric:tabular-nums}.ypo-q small{margin-left:auto}'
-    + '.ypo-ql{display:flex;flex-wrap:wrap;gap:5px}.ypo-ql button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:750;padding:4px 8px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3342));background:var(--soft,var(--uin10, #1b2230));color:var(--ink,var(--uin37, #e2e8f0));cursor:pointer}.ypo-ql button.on{border-color:var(--acc,var(--uic9_13_2, #4f8dff));box-shadow:0 0 0 1px var(--acc,var(--uic9_13_2, #4f8dff)) inset}.ypo-ql i{font-style:normal;font-size:11px;color:var(--muted,var(--uin28, #94a3b8))}.ypo-ql small{font-size:10.5px;color:var(--muted,var(--uin28, #94a3b8))}'
-    + '.ypo-x{position:absolute;top:14px;right:16px;font-size:18px;background:none;border:0;color:#fff;cursor:pointer}'
-    + '@media (max-width:640px){.ypo{flex-direction:column;align-items:center}.ypo-pv{height:56vh}.ypo-side{width:100%}}';
+  // ── the window (pp-grid-v1, jacob 12-14 "사진만 + 구석 설정 + 8장까지 한 창") ──
+  // one poster → the poster alone + a slim rail (⚙ 💾 📋 ✕); ⚙ slides the settings out on the right.
+  // 2+ posters → one window, up to 8 at a time in an auto grid (biggest poster that fits, fewest empty cells);
+  // hover → ⤢ 💾 📋, click → big view with ‹ ›; 전부 저장 / 골라서 저장. Grid tiles draw at screen size, 3.5× only for the big view / saving.
+  var PER = 8, GEAR = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.2l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.8 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  var L = 'var(--line,var(--uin13, #2a3342))', SOFT = 'var(--soft,var(--uin10, #1b2230))', INK = 'var(--ink,var(--uin37, #e2e8f0))', MUT = 'var(--muted,var(--uin28, #94a3b8))', ACC = 'var(--acc,var(--uic9_13_2, #4f8dff))';
+  var CSS = '.ypo-wrap{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:44px 0 12px;box-sizing:border-box;background:rgba(var(--uin5r, 5, 8, 16), .62);backdrop-filter:blur(3px)}'
+    + '.ypo{position:relative;display:flex;max-width:96vw;max-height:calc(100vh - 56px);border-radius:14px;background:var(--card,var(--uin9, #141a24));border:1px solid ' + L + ';box-shadow:0 30px 80px rgba(0,0,0,.6)}'
+    + '.ypo-one{padding:12px;gap:8px;align-items:flex-start}'
+    + '.ypo-pv{position:relative;flex:none;aspect-ratio:310/466;border-radius:10px;overflow:hidden;background:var(--uin7, #0b1020);display:grid;place-items:center;color:' + MUT + ';font-size:12px}.ypo-pv canvas{width:100%;height:100%;display:block}'
+    + '.ypo-rail{display:flex;flex-direction:column;gap:6px}'
+    + '.ypo-b{width:32px;height:32px;flex:none;display:grid;place-items:center;font:inherit;font-size:14px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer;padding:0}.ypo-b:hover{border-color:' + ACC + '}.ypo-b.on{border-color:' + ACC + ';color:' + ACC + '}'
+    + '.ypo-side{display:none;width:250px;flex:none;flex-direction:column;gap:11px;font-size:13px;padding:2px 4px 2px 6px;overflow:auto;max-height:calc(100vh - 82px)}.ypo.on .ypo-side{display:flex}'
+    + '.ypo-side h3{margin:0;font-size:15px}.ypo-side small{color:' + MUT + ';font-size:11.5px;line-height:1.4}'
+    + '.ypo-row b{display:block;font-size:12px;color:' + MUT + ';margin-bottom:5px}.ypo-seg{display:flex;flex-wrap:wrap;gap:5px}.ypo-seg button{font:inherit;font-size:12px;font-weight:750;padding:5px 9px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer}.ypo-seg button.on{border-color:' + ACC + ';box-shadow:0 0 0 1px ' + ACC + ' inset}'
+    + '.ypo-side select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';width:100%;margin-top:6px}'
+    + '.ypo-g{flex-direction:column}.ypo-hd{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-bottom:1px solid ' + L + ';font-size:13px;white-space:nowrap}.ypo-hd h3{margin:0;font-size:14.5px}.ypo-hd .mut{color:' + MUT + ';font-size:12px;overflow:hidden;text-overflow:ellipsis}.ypo-hd .sp{flex:1}'
+    + '.ypo-p{font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer;white-space:nowrap}.ypo-p.pri{background:' + ACC + ';border-color:' + ACC + ';color:var(--on-acc,#fff)}.ypo-p:disabled{opacity:.45;cursor:default}'
+    + '.ypo-bd{display:flex;min-height:0;padding:12px;gap:12px}.ypo-grid{display:grid;gap:10px;align-content:center;justify-content:center}'
+    + '.ypo-t{cursor:zoom-in}.ypo-t:hover{outline:2px solid ' + ACC + ';outline-offset:2px}.ypo-tt{position:absolute;top:6px;right:6px;display:none;gap:4px}.ypo-t:hover .ypo-tt{display:flex}.ypo-tt .ypo-b{width:28px;height:28px;font-size:13px;background:rgba(10,10,10,.7);border-color:rgba(255,255,255,.2);color:#fff}'
+    + '.ypo-ck{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:13px;font-weight:900;color:#111}.ypo-ck.on{background:' + ACC + ';border-color:' + ACC + '}.ypo-picking .ypo-t{cursor:pointer}.ypo-t.off canvas{opacity:.4}'
+    + '.ypo-fz{display:flex;align-items:center;gap:10px}.ypo-nav{width:34px;height:60px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';font:inherit;font-size:22px;font-weight:800;cursor:pointer}.ypo-nav:disabled{opacity:.3;cursor:default}';
   function css() { if (document.getElementById('ypo-css')) return; var s = document.createElement('style'); s.id = 'ypo-css'; s.textContent = CSS; document.head.appendChild(s); }
   var CUR = null;
   function seg(k, opts) { var v = cfg()[k]; return '<div class="ypo-seg">' + opts.map(function (o) { return '<button type="button" data-ypo="' + k + ':' + o[0] + '" class="' + (String(v) === String(o[0]) ? 'on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; }
   function side() {
-    var c = cfg();
-    var q = CUR.q && CUR.q.length > 1 ? '<div class="ypo-q"><button type="button" data-ypo-q="-1"' + (CUR.qi ? '' : ' disabled') + '>‹</button><b>' + (CUR.qi + 1) + ' / ' + CUR.q.length + '</b><button type="button" data-ypo-q="1"' + (CUR.qi < CUR.q.length - 1 ? '' : ' disabled') + '>›</button><small>오늘 확정된 이적</small></div><div class="ypo-ql">' + CUR.q.map(function (r, i) { return '<button type="button" data-ypo-qi="' + i + '" class="' + (i === CUR.qi ? 'on' : '') + '"><i>' + (r.t === 'in' ? '⬅' : '➡') + '</i>' + esc(String(r.n || '').split(' ').pop()) + '<small>' + (r.t === 'in' ? (r.loan ? '임대 영입' : '영입') : r.t === 'loan' ? '임대 보냄' : r.amt > 0 ? '판매' : '작별') + '</small></button>'; }).join('') + '</div>' : '';
-    return q + '<h3>📸 ' + esc(CUR.label) + '</h3><small>' + (CUR.q ? 'FM이 오늘 이적을 마무리했어요. 이적 장부 📸에서 언제든 다시 만들 수 있어요 · 설정 › 팝업 › 📸 이적 포스터로 끌 수 있어요.' : '이미지는 이 버튼을 눌렀을 때만 만들어요. 잘한 이적이든 아니든 포스터는 같고, 팬 반응만 달라요.') + '</small>'
+    var c = cfg(), many = CUR.items.length > 1;
+    return '<h3>포스터 설정</h3><small>' + (many ? '모든 포스터에 같이 적용돼요. ' : '') + '잘한 이적이든 아니든 포스터는 같고, 팬 반응만 달라요.</small>'
       + '<div class="ypo-row"><b>선수 그림</b>' + seg('img', [['face', '얼굴 사진'], ['shirt', '등판 유니폼']]) + '<small>얼굴 사진이 없는 선수(생성 선수 등)는 자동으로 등판 유니폼</small></div>'
-      + '<div class="ypo-row"><b>유니폼</b>' + seg('kit', [['home', '홈'], ['away', '원정']]) + '<select data-ypopat="1" style="margin-top:6px">' + PATS.map(function (p) { return '<option value="' + p[0] + '"' + (c.pat === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>'
-      + '<div class="ypo-row"><b>팬 반응</b>' + seg('fans', [['3', '3줄'], ['0', '끄기']]) + '<div class="ypo-seg" style="margin-top:5px"><button type="button" data-ypo="mild:' + (c.mild ? '0' : '1') + '" class="' + (c.mild ? 'on' : '') + '">순하게</button></div></div>'
-      + '<div class="ypo-act"><button type="button" data-ypo-save="1">💾 저장</button><button type="button" class="ghost" data-ypo-copy="1">📋 복사</button></div>';
-  }
-  function paint() {
-    if (!CUR) return; var box = document.querySelector('.ypo-pv'), sd = document.querySelector('.ypo-side'); if (!box) return;
-    if (sd) sd.innerHTML = side();
-    var tok = CUR.tok = (CUR.tok || 0) + 1;
-    (CUR.list ? group(CUR.d, CUR.list) : one(CUR.d, CUR.r, CUR.all)).then(function (cv) { if (!CUR || CUR.tok !== tok) return; CUR.cv = cv; box.innerHTML = ''; box.appendChild(cv); })
-      .catch(function (e) { box.textContent = '이미지를 만들지 못했어요'; try { Y.modDiag && Y.modDiag('poster', e); } catch (x) { } });
+      + '<div class="ypo-row"><b>유니폼</b>' + seg('kit', [['home', '홈'], ['away', '원정']]) + '<select data-ypopat="1">' + PATS.map(function (p) { return '<option value="' + p[0] + '"' + (c.pat === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>'
+      + '<div class="ypo-row"><b>팬 반응</b>' + seg('fans', [['3', '3줄'], ['0', '끄기']]).replace(/<\/div>$/, '') + '<button type="button" data-ypo="mild:' + (c.mild ? '0' : '1') + '" class="' + (c.mild ? 'on' : '') + '">순하게</button></div></div>'
+      + '<small>' + (CUR.today ? 'FM이 오늘 이적을 마무리했어요. ' : '') + '이적 장부 📸에서 언제든 다시 만들 수 있어요 · 설정 › 팝업 › 📸 이적 포스터로 끌 수 있어요.</small>';
   }
   function lab(r) { return r.t === 'in' ? '영입 포스터' : r.t === 'loan' ? '임대 포스터' : '작별 포스터'; }
-  // tf-post-v1: q = the day's completed moves, paged ‹ › inside one window (deadline day stays one pop-up)
-  function open(d, r, all, q) {
+  function itemAt(i) { return i === -1 ? null : CUR.items[i]; }   // -1 = the 'all in one' group poster
+  function render(i, sc) { return i === -1 ? group(CUR.d, CUR.items, sc) : one(CUR.d, CUR.items[i], CUR.all, sc); }
+  function fileOf(i) { var r = itemAt(i); return 'Yagobi_' + String(r ? r.n : (CUR.d.season || '') + ' 영입').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
+  function bigH(head) { return Math.max(300, Math.min(innerHeight - 56 - 26 - (head ? 52 : 0), 760)); }   // 44 px top room: the app's 🐞 오류 신고 button sits there
+  // grid: biggest poster height for n tiles in aw × ah; prefer fewer empty cells when sizes are close
+  function fit(n, aw, ah, gap) {
+    var best = null; for (var c = 1; c <= n; c++) { var r = Math.ceil(n / c), h = Math.min((ah - gap * (r - 1)) / r, (aw - gap * (c - 1)) / c * H / W), e = r * c - n; if (!best || h > best.h * 1.03 || (h > best.h * 0.97 && e < best.e)) best = { c: c, r: r, h: Math.floor(h), e: e }; }
+    return best;
+  }
+  function pageItems() { var s = CUR.pg * PER; return CUR.items.slice(s, s + PER).map(function (r, j) { return s + j; }); }
+  function head() {
+    var n = CUR.items.length, pages = Math.ceil(n / PER), x = '<button type="button" class="ypo-b' + (CUR.side ? ' on' : '') + '" data-ypo-gear="1" title="포스터 설정">' + GEAR + '</button><button type="button" class="ypo-b" data-ypo-close="1" title="닫기 (Esc)">✕</button>';
+    if (CUR.fi != null) {
+      var cnt = CUR.fi === -1 ? '한 장으로' : (CUR.fi + 1) + ' / ' + n;
+      return '<button type="button" class="ypo-p" data-ypo-back="1" data-close="1" title="모아 보기로 (Esc)">‹ ' + (n > PER ? '모아 보기' : n + '장 모아 보기') + '</button><h3>' + cnt + '</h3><span class="mut">' + esc(CUR.fi === -1 ? '이번 시즌 영입 한 장' : lab(CUR.items[CUR.fi]) + ' · ' + (CUR.items[CUR.fi].n || '')) + '</span><span class="sp"></span>'
+        + '<button type="button" class="ypo-p pri" data-ypo-save="' + CUR.fi + '">💾 이 장 저장</button><button type="button" class="ypo-p" data-ypo-copy="' + CUR.fi + '">📋 복사</button>' + x;
+    }
+    var pk = CUR.pick ? CUR.sel : null, ns = pk ? Object.keys(pk).length : n;
+    return '<h3>📸 ' + esc(CUR.title) + '</h3><span class="mut">' + esc(CUR.sub) + (CUR.pick ? '' : ' · 누르면 크게') + '</span><span class="sp"></span>'
+      + (pages > 1 ? '<button type="button" class="ypo-p" data-ypo-pg="-1"' + (CUR.pg ? '' : ' disabled') + '>‹</button><b style="font-variant-numeric:tabular-nums">' + (CUR.pg + 1) + '/' + pages + '</b><button type="button" class="ypo-p" data-ypo-pg="1"' + (CUR.pg < pages - 1 ? '' : ' disabled') + '>›</button>' : '')
+      + (CUR.grp ? '<button type="button" class="ypo-p" data-ypo-open="-1" title="영입 전부를 한 장에">🖼 한 장으로</button>' : '')
+      + (CUR.pick ? '<button type="button" class="ypo-p" data-ypo-all="1">' + (ns === n ? '전부 해제' : '전부 선택') + '</button><button type="button" class="ypo-p" data-ypo-pick="0">고르기 끝</button>' : '<button type="button" class="ypo-p" data-ypo-pick="1">☑ 골라서 저장</button>')
+      + '<button type="button" class="ypo-p pri" data-ypo-saveall="1"' + (ns ? '' : ' disabled') + '>💾 ' + (CUR.pick ? '고른 ' + ns + '장 저장' : '전부 저장 (' + n + '장)') + '</button>' + x;
+  }
+  function tileSc(w) { return Math.min(2, Math.max(1, Math.ceil(w * (window.devicePixelRatio || 1) / W * 2) / 2)); }
+  function canvasInto(box, i, sc) {
+    var key = i + '|' + sc + '|' + CUR.ver, have = CUR.th[key];
+    var put = function (cv) { if (!CUR || !box.isConnected) return; var old = box.querySelector('canvas'); if (old === cv) return; if (old) old.remove(); box.insertBefore(cv, box.firstChild); var t = box.querySelector('.ypo-ld'); if (t) t.remove(); };
+    if (have) { have.then(put); return have; }
+    if (sc === SC) Object.keys(CUR.th).forEach(function (k) { if (k.split('|')[1] === String(SC)) delete CUR.th[k]; });   // one 3.5× copy at a time (~7 MB each)
+    var p = CUR.th[key] = render(i, sc); p.then(put, function (e) { box.textContent = '이미지를 만들지 못했어요'; try { Y.modDiag && Y.modDiag('poster', e); } catch (x) { } });
+    return p;
+  }
+  function draw() {
+    var w = document.getElementById('ypo'); if (!w || !CUR) return;
+    var many = CUR.items.length > 1, el = w.firstChild;
+    if (!many) {
+      el.className = 'ypo ypo-one' + (CUR.side ? ' on' : '');
+      el.innerHTML = '<div class="ypo-pv" style="height:' + bigH(false) + 'px"><span class="ypo-ld">만드는 중…</span></div><div class="ypo-rail"><button type="button" class="ypo-b' + (CUR.side ? ' on' : '') + '" data-ypo-gear="1" title="포스터 설정">' + GEAR + '</button><button type="button" class="ypo-b" data-ypo-save="0" title="PNG로 저장">💾</button><button type="button" class="ypo-b" data-ypo-copy="0" title="복사">📋</button><button type="button" class="ypo-b" data-ypo-close="1" title="닫기 (Esc)">✕</button></div><div class="ypo-side">' + side() + '</div>';
+      canvasInto(el.querySelector('.ypo-pv'), 0, SC); return;
+    }
+    el.className = 'ypo ypo-g' + (CUR.side ? ' on' : '') + (CUR.pick ? ' ypo-picking' : '');
+    var body;
+    if (CUR.fi != null) {
+      var i = CUR.fi, last = CUR.items.length - 1;
+      body = '<div class="ypo-fz"><button type="button" class="ypo-nav" data-ypo-step="-1"' + (i > 0 ? '' : ' disabled') + '>‹</button><div class="ypo-pv" style="height:' + bigH(true) + 'px"><span class="ypo-ld">만드는 중…</span></div><button type="button" class="ypo-nav" data-ypo-step="1"' + (i >= 0 && i < last ? '' : ' disabled') + '>›</button></div>';
+    } else body = '<div class="ypo-grid"></div>';
+    el.innerHTML = '<div class="ypo-hd">' + head() + '</div><div class="ypo-bd">' + body + '<div class="ypo-side">' + side() + '</div></div>';
+    if (CUR.fi != null) { canvasInto(el.querySelector('.ypo-pv'), CUR.fi, SC); return; }
+    var g = el.querySelector('.ypo-grid'), ids = pageItems(), f = fit(ids.length, Math.min(innerWidth * 0.96, 1880) - 26 - (CUR.side ? 262 : 0), innerHeight - 56 - 52 - 26, 10), tw = Math.floor(f.h * W / H), sc = tileSc(tw);
+    g.style.gridTemplateColumns = 'repeat(' + f.c + ',' + tw + 'px)';
+    g.innerHTML = ids.map(function (i) {
+      var on = !CUR.pick || CUR.sel[i];
+      return '<div class="ypo-pv ypo-t' + (on ? '' : ' off') + '" data-ypo-tile="' + i + '" style="height:' + f.h + 'px"><span class="ypo-ld">만드는 중…</span>'
+        + (CUR.pick ? '<span class="ypo-ck' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>' : '<span class="ypo-tt"><button type="button" class="ypo-b" data-ypo-open="' + i + '" title="크게">⤢</button><button type="button" class="ypo-b" data-ypo-save="' + i + '" title="이 장 저장">💾</button><button type="button" class="ypo-b" data-ypo-copy="' + i + '" title="복사">📋</button></span>') + '</div>';
+    }).join('');
+    // tiles one after another (not 8 at once) so the window opens without a stall
+    var q = ids.slice(), next = function () { if (!CUR || !q.length) return; var i = q.shift(), box = g.querySelector('[data-ypo-tile="' + i + '"]'); if (!box) return; canvasInto(box, i, sc).then(next, next); };
+    next();
+  }
+  var rzT = 0; function onResize() { clearTimeout(rzT); rzT = setTimeout(draw, 160); }
+  function start(o) {
     css(); close();
-    CUR = { d: d, r: r, all: all || [], label: lab(r), file: r.n, q: q && q.length ? q : null, qi: q && q.length ? Math.max(0, q.indexOf(r)) : 0 };
-    show();
-  }
-  function openGroup(d, list) { if (!list || !list.length) return; if (list.length === 1) return open(d, list[0], list); css(); close(); CUR = { d: d, list: list, label: '이적시장 모아보기', file: (d.season || '') + ' 영입' }; show(); }
-  function show() {
+    CUR = { d: o.d, all: o.all || [], items: o.items, title: o.title || '', sub: o.sub || '', today: !!o.today, grp: !!o.grp, fi: o.items.length > 1 ? null : 0, pg: 0, side: false, pick: false, sel: {}, th: {}, ver: 0 };
     var w = document.createElement('div'); w.className = 'ypo-wrap'; w.id = 'ypo';
-    w.innerHTML = '<div class="ypo" role="dialog" aria-label="포스터"><button type="button" class="ypo-x" data-ypo-close="1" aria-label="닫기">✕</button><div class="ypo-pv">만드는 중…</div><div class="ypo-side"></div></div>';
-    document.body.appendChild(w); paint();
+    w.innerHTML = '<div class="ypo" role="dialog" aria-label="포스터"></div>';
+    document.body.appendChild(w); window.addEventListener('resize', onResize); draw();
   }
-  function close() { var w = document.getElementById('ypo'); if (w) w.remove(); CUR = null; }
-  function fileName() { return 'Yagobi_' + String(CUR && CUR.file || 'poster').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
+  // tf-post-v1: q = the day's completed moves → one window (deadline day stays one pop-up); now a grid when 2+
+  function open(d, r, all, q) {
+    var items = q && q.length > 1 ? q.slice() : [r], dt = ymd(r && r.date);
+    start({ d: d, all: all, items: items, today: !!(q && q.length), title: q && q.length > 1 ? '오늘 확정된 이적 ' + items.length + '건' : lab(r), sub: dt });
+    if (CUR && items.length > 1) { var k = items.indexOf(r); if (k > 0) { CUR.pg = Math.floor(k / PER); draw(); } }
+  }
+  function openGroup(d, list) {
+    if (!list || !list.length) return; if (list.length === 1) return open(d, list[0], list);
+    var items = list.slice().sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+    start({ d: d, all: list, items: items, grp: true, title: '이번 시즌 영입 ' + items.length + '명', sub: String(d.season || '') });
+  }
+  function close() { var w = document.getElementById('ypo'); if (w) w.remove(); window.removeEventListener('resize', onResize); CUR = null; }
+  function download(cv, name) { return new Promise(function (ok) { cv.toBlob(function (blob) { if (!blob) return ok(); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); ok(); }, 400); }, 'image/png'); }); }
+  function full(i) { var k = i + '|' + SC + '|' + CUR.ver; return CUR.th[k] || render(i, SC); }   // saving never keeps the 3.5× copies of grid tiles
+  function saveOne(i, btn) { var c = CUR; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(function () { if (btn && c === CUR) { btn.textContent = '✓'; } }); }
+  function copyOne(i, btn) {
+    full(i).then(function (cv) { cv.toBlob(function (blob) { try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { btn.textContent = btn.classList.contains('ypo-b') ? '✓' : '✓ 복사됨'; }, function () { btn.textContent = '복사 안 됨'; }); } catch (er) { btn.textContent = '복사 안 됨'; } }, 'image/png'); });
+  }
+  function saveAll(btn) {
+    var c = CUR, ids = CUR.items.map(function (r, i) { return i; }).filter(function (i) { return !c.pick || c.sel[i]; }), k = 0;
+    btn.disabled = true;
+    var step = function () { if (CUR !== c) return; if (k >= ids.length) { btn.textContent = '✓ ' + ids.length + '장 저장됨'; setTimeout(function () { if (CUR === c) draw(); }, 1600); return; }
+      btn.textContent = '저장 중 ' + (k + 1) + '/' + ids.length + '…'; var i = ids[k++]; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(step, step); };
+    step();
+  }
   document.addEventListener('click', function (e) {
-    if (!CUR || !e.target.closest) return; var b;
-    if (e.target.id === 'ypo' || e.target.closest('[data-ypo-close]')) { close(); return; }
-    if ((b = e.target.closest('[data-ypo-q], [data-ypo-qi]')) && CUR.q) { var i = b.hasAttribute('data-ypo-qi') ? +b.getAttribute('data-ypo-qi') : CUR.qi + (+b.getAttribute('data-ypo-q')); if (i === CUR.qi) return; if (i < 0 || i >= CUR.q.length) return; CUR.qi = i; CUR.r = CUR.q[i]; CUR.label = lab(CUR.r); CUR.file = CUR.r.n; CUR.cv = null; var pv = document.querySelector('.ypo-pv'); if (pv) pv.textContent = '만드는 중…'; paint(); return; }
-    if ((b = e.target.closest('[data-ypo]'))) { var kv = b.getAttribute('data-ypo').split(':'); setCfg(kv[0], kv[0] === 'mild' ? kv[1] === '1' : kv[1]); paint(); return; }
-    if (e.target.closest('[data-ypo-save]') && CUR.cv) {
-      CUR.cv.toBlob(function (blob) { if (!blob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png');
-      return;
-    }
-    if (e.target.closest('[data-ypo-copy]') && CUR.cv) {
-      var btn = e.target.closest('[data-ypo-copy]');
-      CUR.cv.toBlob(function (blob) { try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { btn.textContent = '✓ 복사됨'; }, function () { btn.textContent = '복사 안 됨'; }); } catch (er) { btn.textContent = '복사 안 됨'; } }, 'image/png');
-    }
+    if (!CUR || !e.target.closest) return; var b, t = e.target;
+    if (t.id === 'ypo' || t.closest('[data-ypo-close]')) { close(); return; }
+    if (t.closest('[data-ypo-gear]')) { CUR.side = !CUR.side; draw(); return; }
+    if ((b = t.closest('[data-ypo-save]'))) { saveOne(+b.getAttribute('data-ypo-save'), b.classList.contains('ypo-b') ? b : null); return; }
+    if ((b = t.closest('[data-ypo-copy]'))) { copyOne(+b.getAttribute('data-ypo-copy'), b); return; }
+    if ((b = t.closest('[data-ypo-saveall]'))) { saveAll(b); return; }
+    if ((b = t.closest('[data-ypo-open]'))) { CUR.fi = +b.getAttribute('data-ypo-open'); draw(); return; }
+    if (t.closest('[data-ypo-back]')) { if (CUR.fi >= 0) CUR.pg = Math.floor(CUR.fi / PER); CUR.fi = null; draw(); return; }
+    if ((b = t.closest('[data-ypo-step]'))) { var j = CUR.fi + (+b.getAttribute('data-ypo-step')); if (j >= 0 && j < CUR.items.length) { CUR.fi = j; draw(); } return; }
+    if ((b = t.closest('[data-ypo-pg]'))) { var p2 = CUR.pg + (+b.getAttribute('data-ypo-pg')); if (p2 >= 0 && p2 * PER < CUR.items.length) { CUR.pg = p2; draw(); } return; }
+    if ((b = t.closest('[data-ypo-pick]'))) { CUR.pick = b.getAttribute('data-ypo-pick') === '1'; CUR.sel = {}; if (CUR.pick) CUR.items.forEach(function (r, i) { CUR.sel[i] = 1; }); draw(); return; }
+    if (t.closest('[data-ypo-all]')) { var allOn = Object.keys(CUR.sel).length === CUR.items.length; CUR.sel = {}; if (!allOn) CUR.items.forEach(function (r, i) { CUR.sel[i] = 1; }); draw(); return; }
+    if ((b = t.closest('[data-ypo-tile]'))) { var ti = +b.getAttribute('data-ypo-tile'); if (CUR.pick) { if (CUR.sel[ti]) delete CUR.sel[ti]; else CUR.sel[ti] = 1; draw(); } else { CUR.fi = ti; draw(); } return; }
+    if ((b = t.closest('[data-ypo]'))) { var kv = b.getAttribute('data-ypo').split(':'); setCfg(kv[0], kv[0] === 'mild' ? kv[1] === '1' : kv[1]); CUR.ver++; CUR.th = {}; draw(); return; }
   });
-  document.addEventListener('change', function (e) { var s = e.target.closest && e.target.closest('[data-ypopat]'); if (!s || !CUR) return; setCfg('pat', s.value); paint(); });
-  document.addEventListener('keydown', function (e) { if (CUR && e.key === 'Escape') close(); });
+  document.addEventListener('change', function (e) { var s = e.target.closest && e.target.closest('[data-ypopat]'); if (!s || !CUR) return; setCfg('pat', s.value); CUR.ver++; CUR.th = {}; draw(); });
+  // Esc in the big view → back to the grid (capture: the app's 'Esc closes the top window' helpers run later and see defaultPrevented)
+  window.addEventListener('keydown', function (e) {
+    if (!CUR || CUR.fi == null || CUR.items.length < 2) return;
+    if (e.key === 'Escape' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); if (CUR.fi >= 0) CUR.pg = Math.floor(CUR.fi / PER); CUR.fi = null; draw(); return; }
+    if (CUR.fi >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { var j = CUR.fi + (e.key === 'ArrowLeft' ? -1 : 1); if (j >= 0 && j < CUR.items.length) { e.preventDefault(); CUR.fi = j; draw(); } }
+  }, true);
+  document.addEventListener('keydown', function (e) { if (CUR && e.key === 'Escape' && !e.defaultPrevented) close(); });
   Y.mods.poster = { open: open, openGroup: openGroup, render: one, renderGroup: group, reactions: reactions, shirtSvg: shirtSvg };
 })();
