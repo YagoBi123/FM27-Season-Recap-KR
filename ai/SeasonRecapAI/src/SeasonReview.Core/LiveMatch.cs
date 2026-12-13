@@ -323,7 +323,7 @@ namespace SeasonReview
                     interceptions = Whole(p.Get("Interceptions")), lost = Whole(p.Get("PossessionLost")), fouls = Whole(p.Get("FoulsMade")),
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
                     yellow = SeasonDataBuilder.Bool(p.Get("YellowCardedInMatch")), red = SeasonDataBuilder.Bool(p.Get("RedCardedInMatch")),
-                    x = ExtrasOf(p), cond = CondOf(p, "MatchPlayer.ConditionString", "MatchPlayer.Condition") ?? CondOf(p, "ConditionString", "Condition") ?? CondOf(p, "Player.MatchCondition", "Player.MatchCondition") ?? CondOf(p),   // cond-live-v2: the match's live value first
+                    x = ExtrasOf(p), cond = CondOf(p, "MatchPlayer.ConditionString", "MatchPlayer.Condition") ?? CondOf(p, "Player.MatchCondition", "Player.MatchCondition") ?? CondOf(p, "ConditionString", "Condition") ?? CondOf(p),   // cond-live-v2: the match's live value first
                     body = SeasonDataBuilder.Text(p.Get("MatchPlayer.BodyLanguage.InteractionBodyLanguageString")), perf = SeasonDataBuilder.Text(p.Get("MatchPlayer.Performance")), mor = SeasonDataBuilder.Text(p.Get("MatchPlayer.Morale")),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                     gone = p.Get(GoneKey) == "True" ? true : null,
