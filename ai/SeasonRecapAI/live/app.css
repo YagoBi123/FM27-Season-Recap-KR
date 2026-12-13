@@ -914,7 +914,7 @@ body.mini .mr-num { font-size: 32px; } body.mini .mr-team img { width: 38px; hei
 .ai-dots i:nth-child(2) { animation-delay: .15s; } .ai-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes aiDot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 .ainews .ai-piece { padding: 12px 14px; border-radius: 10px; background: var(--soft); margin-bottom: 8px; border-left: 3px solid var(--uic10_12_2, #7b5cff); }
-.ai-piece span { color: var(--cb9a8ff, var(--uic10_16_1, #b9a8ff)); font-size: 11.5px; font-weight: 800; } .ai-piece b { display: block; margin: 3px 0; font-size: 15.5px; } .ai-piece p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--cdbe2ec, var(--uin36, #dbe2ec)); }
+.ai-piece span { color: var(--cb9a8ff, var(--uic10_16_1, #b9a8ff)); font-size: 11.5px; font-weight: 800; } .ai-piece b { display: block; margin: 3px 0; font-size: 15.5px; } .ai-piece p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--cdbe2ec, var(--uin36, #dbe2ec)); max-width: 44em; } .ai-piece p + p { margin-top: .7em; }   /* ai-para-v1 */
 .ai-piece em { display: inline-block; margin-top: 6px; font-style: normal; font-size: 12px; color: var(--acc-t, var(--acc)); font-weight: 700; }
 .ai-chant { padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(var(--acc-rgb), .16), var(--soft)); text-align: center; }
 .ai-chant span { font-size: 12px; font-weight: 800; color: var(--muted); } .ai-chant p { margin: 6px 0 0; font-size: 15px; font-weight: 800; font-style: italic; line-height: 1.6; }
