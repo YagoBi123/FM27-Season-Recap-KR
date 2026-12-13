@@ -201,7 +201,7 @@
       /* open: the button becomes the list's title strip (the window is one opaque box, so no gap beside or under the button) */
       'html.overlay #ovRoot.ckwin .ovk-pill.open{width:360px;box-sizing:border-box;border-radius:10px 10px 0 0;border-color:#2b3345;border-bottom:0;justify-content:flex-start}html.overlay #ovRoot.ckwin .ovk-pill.open i{margin-left:auto;font-size:12px}',
       'html.overlay #ovRoot.ckwin .ovk{border:1px solid #2b3345;border-top-color:#232a3a;border-radius:0 0 10px 10px;overflow:hidden}',
-      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}html.overlay:has(#ovRoot.ckwin),html.overlay:has(#ovRoot.ckwin) body{overflow:hidden}html.overlay #ovRoot.ckwin .ovk.ovk-g8{border-radius:10px}html.overlay #ovRoot.ckwin .ovk.ovk-g8 .ovk-h{display:flex;position:sticky;top:0;z-index:2;background:var(--panel,#161616)}html.overlay #ovRoot.ckwin{--panel:#121722;--ink:#e8ecf2;--muted:#8b95a4;--line:#232a3a}'
+      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}html.overlay:has(#ovRoot.ckwin),html.overlay:has(#ovRoot.ckwin) body{overflow:hidden}html.overlay #ovRoot.ckwin .ovk.ovk-g8{border-radius:10px}html.overlay #ovRoot.ckwin .ovk.ovk-g8 .ovk-h{display:flex;position:sticky;top:0;z-index:2;background:var(--panel,#161616);border-bottom:1px solid #2e2e2e}html.overlay #ovRoot.ckwin{--panel:#121722;--ink:#e8ecf2;--muted:#8b95a4;--line:#232a3a}'
     ].join('\n');
     document.head.appendChild(s);
   }
