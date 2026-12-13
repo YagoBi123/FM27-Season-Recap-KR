@@ -2245,7 +2245,7 @@
   // sq-capa-v1 (jacob 12-13 'CA PA는 기본이 안보이게 · 다 끄기 (기본) / CA만 / CA PA 둘다'): the table shows CA/PA only when picked here,
   //   and never more than the lab allows (capaMode: 1 = CA, 2 = CA + PA). Remembered in yagobi.sq.capav.
   function sqCapa(d) { var m = capaMode(d); if (!m) return 0; var v = 0; try { v = +(localStorage.getItem('yagobi.sq.capav') || 0) || 0; } catch (e) { } return Math.min(m, Math.max(0, v)); }
-  function capaSeg(d) { var m = capaMode(d); if (!m) return ''; var v = sqCapa(d); return '<div class="seg sq-capav" title="숨은 능력치 (실험 기능) · 기본은 다 끄기 · 모든 표가 같이 바뀌어요">' + [[0, 'CA·PA 끄기'], [1, 'CA만'], [2, 'CA·PA']].filter(function (o) { return o[0] <= m; }).map(function (o) { return '<button type="button" data-sqcapa="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  function capaSeg(d) { var m = capaMode(d); if (!m) return ''; var v = sqCapa(d); return '<div class="seg sq-capav" title="숨은 능력치 (실험 기능) · 기본은 다 끄기 · 모든 표가 같이 바뀌어요">' + [[0, '끄기'], [1, 'CA'], [2, 'CA·PA']].filter(function (o) { return o[0] <= m; }).map(function (o) { return '<button type="button" data-sqcapa="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sqcapa]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { localStorage.setItem('yagobi.sq.capav', b.getAttribute('data-sqcapa')); } catch (er) { } try { render(false, false); } catch (er) { } }, true);   // sq-capa-v1: one setting for every table
   setTimeout(function () { window.YG = window.YG || {}; window.YG.capaView = function (d) { return sqCapa(d || state.data); }; window.YG.capaSeg = function (d) { return capaSeg(d || state.data); }; }, 0);
   function squadCols(d) { var m = sqCapa(d); if (!m) return columns; var c = columns.slice(), i = c.map(function (x) { return x.k; }).indexOf('card') + 1; c.splice(i, 0, { k: 'ca', t: 'CA', r: 1 }); if (m >= 2) c.splice(i + 1, 0, { k: 'pa', t: 'PA', r: 1 }); return c; }
@@ -18242,7 +18242,7 @@
     if (e.target.closest('.cmp-find')) return;
     if ((b = e.target.closest('[data-scpr]'))) { var S = scStore(d), k = b.getAttribute('data-scpr'); if (S.board[k]) { S.board[k].pr = ((S.board[k].pr || 0) + 1) % 4; scSave(d, S); } again(); return; }
     if ((b = e.target.closest('[data-scmv]'))) { scMove(b.getAttribute('data-scmv'), b.getAttribute('data-to')); again(); return; }
-    if ((b = e.target.closest('[data-scrm]'))) { var S3 = scStore(d); delete S3.board[b.getAttribute('data-scrm')]; scSave(d, S3); again(); return; }
+    if ((b = e.target.closest('[data-scrm]'))) { var S3 = scStore(d), rk = b.getAttribute('data-scrm'); if (S3.board[rk] && S3.board[rk].memo && !b.hasAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = '메모도 지울까요? ✕'; setTimeout(function () { try { b.removeAttribute('data-sure'); b.textContent = '✕'; } catch (er) { } }, 3000); return; } delete S3.board[rk]; scSave(d, S3); again(); return; }   // bd-list R-5: a row with a memo asks once (no dialog)
     if (e.target.closest('select')) return;
     if ((b = e.target.closest('[data-scp]'))) { scOpen(b.getAttribute('data-scp')); return; }
   });
