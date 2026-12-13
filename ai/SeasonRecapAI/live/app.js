@@ -4363,11 +4363,12 @@
       var grp = function (t, keys) { var h = document.createElement('div'); h.className = 'st-ovgh'; h.textContent = t; ovr2.appendChild(h); keys.forEach(function (k) { var n = ovr2.querySelector('[data-stovt="' + k + '"]'); n = n && n.closest('.st-tog'); if (n) { var sm = n.querySelector('small'); if (sm && SH[k]) sm.textContent = SH[k]; ovr2.appendChild(n); } }); };   /* Fable R-1: one short line each; the full sentence stays in the hover title and search */
       var SH = { ck: 'FM 점수 옆 👁 버튼으로 켜고 끄기', on: '팬 채팅 · 경기 숫자 패널', cap: '비서 한마디 자막', gslive: '4초마다 넘어가는 정보 카드', pp: '우리 선수 평점 · 체력 표', goal: '가운데 GOAL · 왼쪽 위 득점 카드', gstrip: '상대 골 · 퇴장 때 한 줄', gsq: '골 · 퇴장 · 교체 뒤에만 띄우기' };
       grp('경기 내내 (하이라이트 동안)', ['on', 'cap', 'gslive', 'pp']); grp('골 · 큰 순간', ['goal', 'gstrip', 'gsq']); grp('버튼', ['ck']);
+      var plk = ovr2.querySelector('[data-pplk]'); plk = plk && plk.closest('.st-gsx'); if (plk) { plk.classList.add('st-gsx-pplk'); ovr2.parentNode.insertBefore(plk, ovr2); }   // the panel's look picker goes to the window card, not above the on/off list
       var oz = ovr2.querySelector('.st-ovz'), omf = ovr2.querySelector('.st-omf'); if (oz) ovr2.appendChild(oz); if (omf) ovr2.appendChild(omf); }
     lay('match', [card('🧩 화면 배치', ['.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
       card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
       card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
-      card('📈 정보창 · 💬 채팅 · 비서', ['.st-gsx-info', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
+      card('📈 정보창 · 📋 선수 판 · 💬 비서', ['.st-gsx-info', '.st-gsx-pplk', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
       card('🎛️ 모양 · 진하기 · 보이는 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]', '[data-stpm="fmjh"]'], 'st-cwide')]);   /* Fable R-2: the fifth card spans the row, so no column runs long */
     var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
     lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]']),
