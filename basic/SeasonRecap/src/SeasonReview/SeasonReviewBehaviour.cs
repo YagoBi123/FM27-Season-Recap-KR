@@ -196,9 +196,11 @@ namespace SeasonReview
                 NoteWhyNoData();
                 // flags-side-v1 (PC 6.0.16: the full match read holds the one reader 5.0–5.6 s every ~15 s, the 5/s match flags stop and every
                 // window over FM blinked out): while the full read runs, a second small reader with its own owner and nodes keeps the flags coming
-                if (_flagReader.Busy) { long f0 = MatchPerf.Start(); _flagReader.Tick(); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.FlagsK, f0); }
+                // basic-mp-v1 (GitHub #272: 기본판 update to 6.0.16 failed to build, CS0103 'MatchPerf'): the 기본판 has no MatchPerf
+                // (AI edition only), so the side flag reader here runs without the cost meter and at the 기본판's own 500 ms flag pace.
+                if (_flagReader.Busy) _flagReader.Tick();
                 else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
-                { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(MatchPerf.FlagsMs); TrySideFlags(); }
+                { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(500); TrySideFlags(); }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
