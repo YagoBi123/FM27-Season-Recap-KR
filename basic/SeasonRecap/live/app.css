@@ -12589,3 +12589,7 @@ html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{--ga:#f2b134;bac
 .st-olm i.cd{opacity:.55;outline:1px dashed #f2b134;outline-offset:-1px}   /* Fable R-6: the goal card spot, only at a goal */
 #st-match .st-card.st-cwide:not(.st-colay)>.st-cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:22px;align-items:start}#st-match .st-card.st-cwide:not(.st-colay)>.st-cg>*{min-width:0}   /* Fable R-2: the wide fifth card lays its rows side by side */
 @media (max-width:1100px){#st-match .st-card.st-cwide:not(.st-colay)>.st-cg{grid-template-columns:1fr}}
+/* ic2-v1 Fable r3 R-1/R-2: information text 11 px or more; the other-games tag column gives way to the names */
+.gt2 .g2-hd s,.gs.gs-live.gt.gt2 .g2-hd>s{font-size:11px!important;letter-spacing:.1em!important}.gt2 .g2-fw{font-size:11px}.gt2 .g2-fb s i{font-size:11px}.gt2 .g2-big>span{font-size:11.5px}
+.gt2 .g2-ot>span{grid-template-columns:30px minmax(0,1fr) 42px minmax(0,1fr) auto;gap:5px;padding:0 7px}.gt2 .g2-ot em,.gt2 .g2-ot>span>i,.gt2 .g2-ot u small{font-size:11px}.gt2 .g2-ot u small{margin:0 3px}
+.gt2 .g2-rl,.gt2 .g2-cdn small{font-size:11px}
