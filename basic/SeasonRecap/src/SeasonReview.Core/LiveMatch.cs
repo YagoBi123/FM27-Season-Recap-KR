@@ -998,6 +998,64 @@ namespace SeasonReview
             }
             return 0;
         }
+        /// <summary>infm-bar-v1 (lab): red-card count per side from expulsion incidents in Detail.hInc/aInc (with stats/player fallback). Read only.</summary>
+        public static (int Home, int Away) RedCardsNow()
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return (0, 0);
+            return (CountSideReds(m.hInc, m.hMen, m.hStats), CountSideReds(m.aInc, m.aMen, m.aStats));
+        }
+
+        private static int CountSideReds(List<Inc> incs, List<Man> men, Dictionary<string, double> stats)
+        {
+            int incReds = 0;
+            if (incs != null)
+            {
+                for (int i = 0; i < incs.Count; i++)
+                {
+                    var inc = incs[i];
+                    if (inc == null) continue;
+                    string t = inc.type ?? "";
+                    if (IsRedCardIncident(t)) incReds++;
+                    else if (IsUnknownNumericIncident(t) && !string.IsNullOrEmpty(inc.p) && IsManRedCarded(men, inc.p)) incReds++;
+                }
+            }
+            int menReds = 0;
+            if (men != null)
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i]?.red == true) menReds++;
+            int statReds = stats != null && stats.TryGetValue("RedCards", out var sr) && sr > 0 ? (int)Math.Round(sr) : 0;
+            int n = Math.Max(incReds, Math.Max(menReds, statReds));
+            return n < 0 ? 0 : n > 3 ? 3 : n;
+        }
+
+        private static bool IsRedCardIncident(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            return raw.IndexOf("red", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("second", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("sent off", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("sending", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("퇴장", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("레드", StringComparison.Ordinal) >= 0;
+        }
+
+        private static bool IsUnknownNumericIncident(string raw)
+        {
+            string t = raw.Trim();
+            if (t.Length == 0 || t == "1" || t == "6" || t == "7" || t == "8" || t == "38") return false;
+            for (int i = 0; i < t.Length; i++) if (!char.IsDigit(t[i])) return false;
+            return true;
+        }
+
+        private static bool IsManRedCarded(List<Man> men, string name)
+        {
+            if (men == null) return false;
+            for (int i = 0; i < men.Count; i++)
+                if (men[i]?.red == true && men[i].name == name) return true;
+            return false;
+        }
+
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 

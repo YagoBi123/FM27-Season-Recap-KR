@@ -119,8 +119,9 @@ namespace SeasonReview
         private bool _igHot, _igLmbWasDown, _igDismissAsk;
 
         private InFmLook _igLook = InFmLook.Muk;
-        private bool _igOn, _igBroken;
-        private string _igPlace = "tc", _igBuiltPlace;
+        private bool _igOn, _igBroken, _igBelowBar;
+        private bool _barOn;
+        private string _igPlace = "tc", _igBuiltPlace, _barPlace = "tc";
         private DateTime _igNextLook = DateTime.MinValue, _igShownAt = DateTime.MinValue, _igLogAt = DateTime.MinValue;
 
         private IgMode _igMode;
@@ -203,10 +204,17 @@ namespace SeasonReview
                     return;
                 }
 
+                bool belowBar = _barOn && _barPlace == _igPlace && _igPlace != "bl";
                 if (_igObject == null || _igBuiltPlace != _igPlace)
                 {
                     if (_igObject != null) HideInFmGoal("place changed");
                     BuildInFmGoal();
+                }
+                if (belowBar != _igBelowBar && _igHolder != null && _igPlace != "bl")
+                {
+                    _igBelowBar = belowBar;
+                    _igLastSlide = -1f;
+                    SetGoalSlideOffset(0f);
                 }
 
                 // Data check at most 4 times per second (every 250 ms).
@@ -239,16 +247,27 @@ namespace SeasonReview
 
         // 골 알림 늦추기 (switch word dN, until the page passes its own setting): a higher score is hidden from the GOAL box
         // for N seconds after it was first seen; a lower one (VAR) passes at once.
-        private int _igSeenH = -1, _igSeenA = -1;
+        private string _igSpoilHome, _igSpoilAway;
+        private int _igSpoilH = -1, _igSpoilA = -1, _igSeenH = -1, _igSeenA = -1;
         private DateTime _igSeenAt = DateTime.MinValue;
         private (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) HoldForSpoiler(
             DateTime now, (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
             int hs = Whole(c.Hs), @as = Whole(c.As);
+            if (c.Home != _igSpoilHome || c.Away != _igSpoilAway)
+            {
+                _igSpoilHome = c.Home; _igSpoilAway = c.Away;
+                _igSpoilH = _igSeenH = hs; _igSpoilA = _igSeenA = @as;
+                _igSeenAt = now;
+                return c;
+            }
             if (hs != _igSeenH || @as != _igSeenA) { _igSeenH = hs; _igSeenA = @as; _igSeenAt = now; }
-            if (_ifDelay <= 0 || _igHs < 0 || _igAs < 0 || hs < 0 || @as < 0) return c;
-            if ((hs > _igHs || @as > _igAs) && hs >= _igHs && @as >= _igAs && (now - _igSeenAt).TotalSeconds < _ifDelay)
-                return (c.Home, c.Away, _igHs.ToString(), _igAs.ToString(), c.Min, c.Period, c.MineHome, c.Scorers);
+            if (hs < 0 || @as < 0) return c;
+            if (_igSpoilH < 0 || _igSpoilA < 0) { _igSpoilH = hs; _igSpoilA = @as; return c; }
+            if (hs < _igSpoilH || @as < _igSpoilA) { _igSpoilH = hs; _igSpoilA = @as; return c; }
+            if (_ifDelay > 0 && (hs > _igSpoilH || @as > _igSpoilA) && (now - _igSeenAt).TotalSeconds < _ifDelay)
+                return (c.Home, c.Away, ScoreText(_igSpoilH), ScoreText(_igSpoilA), c.Min, c.Period, c.MineHome, c.Scorers);
+            _igSpoilH = hs; _igSpoilA = @as;
             return c;
         }
 
@@ -258,8 +277,10 @@ namespace SeasonReview
         /// </summary>
         private void SyncInFmSwitches()
         {
+            if (!LiveMatch.LiveNow) { _igSpoilHome = _igSpoilAway = null; _igSpoilH = _igSpoilA = -1; }
             bool stripOn = Plugin.InFmCard?.Value == true;
             bool goalOn = Plugin.InFmGoal?.Value == true;
+            bool barOn = Plugin.InFmBar?.Value == true;
             string place = "tc";
             int delay = 0;
             try
@@ -271,7 +292,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        bool hasNames = false, namedGoal = false, namedStrip = false;
+                        bool hasNames = false, namedGoal = false, namedStrip = false, namedBar = false;
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
@@ -284,17 +305,18 @@ namespace SeasonReview
                                 hasNames = true;
                                 if (w.Equals("goal", StringComparison.OrdinalIgnoreCase)) namedGoal = true;
                                 else if (w.Equals("strip", StringComparison.OrdinalIgnoreCase) || w.Equals("card", StringComparison.OrdinalIgnoreCase)) namedStrip = true;
+                                else if (w.Equals("bar", StringComparison.OrdinalIgnoreCase)) namedBar = true;
                             }
                         }
                         if (!master)
                         {
-                            stripOn = false;
-                            goalOn = false;
+                            stripOn = goalOn = barOn = false;
                         }
                         else
                         {
                             goalOn = hasNames ? namedGoal : (Plugin.InFmGoal?.Value == true);
-                            // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless only other overlays are named.
+                            barOn = hasNames ? namedBar : (Plugin.InFmBar?.Value == true);
+                            // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless bar or other overlays replace it.
                             stripOn = !hasNames || namedStrip || namedGoal;
                         }
                     }
@@ -304,10 +326,13 @@ namespace SeasonReview
 
             if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + place + ")" : "off") + ".");
             if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + place + ")" : "off") + ".");
+            if (barOn != _barOn) Plugin.L.LogInfo("In-FM bar (lab): " + (barOn ? "on (" + place + ")" : "off") + ".");
             _ifOn = stripOn;
             _ifPlace = place;
             _igOn = goalOn;
             _igPlace = place;
+            _barOn = barOn;
+            _barPlace = place;
             _ifDelay = delay;
         }
 
@@ -604,7 +629,7 @@ namespace SeasonReview
             if (_igHolder == null || Math.Abs(downPx - _igLastSlide) < 0.05f) return;
             _igLastSlide = downPx;
             if (_igBuiltPlace == "bl") _igHolder.style.bottom = new StyleLength(IgBottomY - downPx);
-            else _igHolder.style.top = new StyleLength(IgTopY + downPx);
+            else _igHolder.style.top = new StyleLength((_igBelowBar ? 150f : IgTopY) + downPx);
         }
 
         private void DismissInFmGoal()
@@ -879,6 +904,7 @@ namespace SeasonReview
             _igHover.Clear();
             _igHot = _igLmbWasDown = _igDismissAsk = false;
             _igBuiltPlace = null;
+            _igBelowBar = false;
             _igMode = IgMode.None;
             _igLastSlide = -1f;
         }
