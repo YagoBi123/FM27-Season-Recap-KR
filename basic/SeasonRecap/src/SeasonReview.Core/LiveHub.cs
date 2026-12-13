@@ -290,7 +290,8 @@ namespace SeasonReview
             // not lose matches and then show them again as new.
             int played = data.Matches?.Count ?? 0;
             string who = (data.Career ?? "") + "|" + (data.Club ?? "") + "|" + (data.Season ?? "");
-            MyTactic.Owner(data.Career, data.Club);   // my-tac-v1: another save → the old club's tactic goes
+            MyTactic.Owner(data.Career, data.Club);
+            SeasonPreview.Owner(data.Career, data.Club);   // prv-fm-v1   // my-tac-v1: another save → the old club's tactic goes
             lock (Gate)
             {
                 if (who == _lastWho && played < _lastPlayed && (data.Date == null || _gameDate == null || data.Date.Value >= _gameDate.Value))

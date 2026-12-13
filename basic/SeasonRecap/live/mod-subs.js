@@ -30,6 +30,7 @@
     var n = Y.posName(first.replace(/\s*\(.*\)/, '')) || first;
     if (/^(AM|M|D|WB)\s*\(/.test(first)) { var side = /\((.*)\)/.exec(first)[1]; n = ({ D: side === 'C' ? 'CB' : side === 'L' ? 'LB' : 'RB', WB: side === 'L' ? 'LWB' : 'RWB', M: side === 'C' ? 'CM' : side === 'L' ? 'LM' : 'RM', AM: side === 'C' ? 'CAM' : side === 'L' ? 'LW' : 'RW' })[first.split(/\s*\(/)[0]] || n; }
     if (/^ST/.test(first)) n = 'ST'; if (/^GK/.test(first)) n = 'GK'; if (/^DM/.test(first)) n = 'CDM';
+    if (GROUP[n] == null) n = posAll({ pos: raw })[0] || '';   // sub-slash-v1: "D/WB (R)" → RB
     return GROUP[n] != null ? n : '';
   }
   function fit(outPos, inPos) {
@@ -46,13 +47,17 @@
   // sub-side-v1: every spot in the squad text ("D (RLC), DM") so a man who plays both CB and LB counts as a CB for a CB slot.
   function posAll(q) {
     var out = [], raw = String((q && (q.bestPos || q.pos)) || '');
+    // sub-slash-v1 (PC 225, Laird '–'): "D/WB (R)" = D (R) + WB (R); the side in brackets is for every role before it.
+    var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
     raw.split(/,\s*/).forEach(function (part) {
-      var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*(?:\(([RLC]+)\))?/.exec(part.replace(/\//g, ',').split(',')[0]); if (!m) return;
-      var role = m[1], sides = (m[2] || 'C').split('');
-      var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
-      if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+      var sm = /\(([RLC]+)\)/.exec(part), sides = (sm ? sm[1] : 'C').split('');
+      part.replace(/\(.*?\)/g, '').split('/').forEach(function (r) {
+        var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*$/.exec(r); if (!m) return;
+        var role = m[1];
+        if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+      });
     });
-    return out;
+    return out.filter(function (x, i) { return out.indexOf(x) === i; });
   }
 
   // ── the match as the table sees it ──
@@ -268,7 +273,7 @@
           try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^\s*\d+:\d+/.test(tm0) ? Math.min(130, mn + 1) : mn, /* FM counts 36:24 as 37' */ mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
             var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: st === 'pending' ? null : tt, t0: tt }); }); /* qs-done-v3: a sub FM holds for the next dead ball gets its minute when he is first on the list (PC 링컨전: sent 73', on 77') */ } catch (e) { }
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
-        } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
+        } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 |^단계 |^화면 닫힘/.test(l); }).join(' · ') || st || '응답 없음') };
         var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
         if (lm) { var a = /남은 교체 (\d+)/.exec(lm), b = /기회 (\d+)/.exec(lm); if (a && st !== 'pending') S.left = +a[1]; if (b) S.stops = +b[1]; }
         redraw();
