@@ -149,6 +149,34 @@ namespace SeasonReview
         }
 
         /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
+        /// <summary>cond-live-v4: lays the match player lists' live condition (and FM's one-word performance) over the men, by name. Returns how many matched.</summary>
+        private static int LiveCond(GameRecord lp, List<Man> men, string side)
+        {
+            try
+            {
+                if (lp == null || men == null) return 0;
+                // Fable R-1/R-2: every name a row answers counts; this side's own list first, the both-teams list only as the fallback
+                var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+                foreach (var k in new[] { side, SeasonSpec.MatchLiveAll })
+                    foreach (var q in lp.Items(k))
+                        foreach (var nk in new[] { "Player.Name", "Person.Name", "DisplayString" })
+                        {
+                            var n = SeasonDataBuilder.Text(q.Get(nk));
+                            if (n != null && !by.ContainsKey(n)) by[n] = q;
+                        }
+                int hit = 0;
+                foreach (var m in men)
+                {
+                    if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
+                    var c = CondOf(q, "ConditionString", "Condition"); if (c != null) { m.cond = c; hit++; }
+                    m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf; m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor;
+                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
+                }
+                return hit;
+            }
+            catch (Exception) { return 0; }
+        }
+
         private static List<Bench> BenchFrom(GameRecord b, string key, List<Man> played)
         {
             try
@@ -294,8 +322,8 @@ namespace SeasonReview
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     m.on = m.on ?? Minute(q, "CameOnMinute", "CameOnMinute"); m.off = m.off ?? Minute(q, "CameOffMinute", "CameOffMinute");
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
-                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
-                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel")) ?? m.bodyLv;
+                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType")) ?? m.bodyCh;
                     var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
                     m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
@@ -351,7 +379,7 @@ namespace SeasonReview
                     Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
                         ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
                         ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
                 if (key == SeasonSpec.MatchLast) return LastPair(f, b);
@@ -437,14 +465,17 @@ namespace SeasonReview
         }
 
         /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
-        // cond-live-v2: which condition names the stats row answers, with the first player's values (for the PC check)
-        private static string CondSample(GameRecord f)
+        // cond-live-v2/v3: which condition names answer, row 6 of each side (for the PC check)
+        private static string CondSample(GameRecord f, GameRecord b)
         {
+            // cond-live-v3: both sides (the first home row was always the other team's keeper on the PC) and the match's own player list
             try
             {
-                var x = f?.Items(SeasonSpec.MatchPlayersHome).FirstOrDefault(); if (x == null) return "";
-                string[] k = { "Player.Condition", "Player.ConditionString", "MatchPlayer.Condition", "MatchPlayer.ConditionString", "Condition", "ConditionString", "Player.MatchCondition", "MatchPlayer.Performance", "MatchPlayer.Morale", "MatchPlayer.BodyLanguage.InteractionBodyLanguageString" };
-                return "; cond [" + string.Join(", ", k.Where(n => x.Get(n) != null).Select(n => n + "=" + x.Get(n))) + "]";
+                string[] k = { "Player.Condition", "MatchPlayer.Condition", "Condition", "Player.MatchCondition", "MatchPlayer.Performance", "MatchPlayer.Morale", "MatchPlayer.BodyLanguage.InteractionBodyLanguageString" };
+                string One(GameRecord x, string tag) => x == null ? "" : " " + tag + "{" + (SeasonDataBuilder.Text(x.Get("Player.Name")) ?? "?") + ": " + string.Join(", ", k.Where(n => x.Get(n) != null).Select(n => n + "=" + x.Get(n))) + "}";
+                string Sq(GameRecord x, string tag) => x == null ? "" : " " + tag + "{" + (SeasonDataBuilder.Text(x.Get("Player.Name")) ?? "?") + ": Condition=" + x.Get("Condition") + ", ConditionString=" + x.Get("ConditionString") + ", Performance=" + x.Get("Performance") + "}";
+                return "; cond [" + One(f?.Items(SeasonSpec.MatchPlayersHome).ElementAtOrDefault(5), "h") + One(b?.Items(SeasonSpec.MatchPlayersAway).ElementAtOrDefault(5), "a")
+                    + Sq(f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).ElementAtOrDefault(5), "hs") + Sq(b?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).ElementAtOrDefault(5), "as") + " ]";
             }
             catch (Exception) { return ""; }
         }
@@ -637,6 +668,15 @@ namespace SeasonReview
                     Note += $" || bench {bench.Items(SeasonSpec.MatchBenchHome).Count}/{bench.Items(SeasonSpec.MatchBenchAway).Count} -> {m.hBench?.Count ?? 0}/{m.aBench?.Count ?? 0}";
                     var first = bench.Items(SeasonSpec.MatchBenchHome).FirstOrDefault();
                     if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
+                }
+                // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
+                var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
+                if (lp != null)
+                {
+                    int hit = LiveCond(lp, m.hMen, SeasonSpec.MatchLiveHome) + LiveCond(lp, m.aMen, SeasonSpec.MatchLiveAway);
+                    var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5) ?? lp.Items(SeasonSpec.MatchLiveHome).ElementAtOrDefault(5);
+                    Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count}/{lp.Items(SeasonSpec.MatchLiveHome).Count}/{lp.Items(SeasonSpec.MatchLiveAway).Count} hit {hit}"
+                        + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
                 }
                 // v5.18.4: our bench and what is left, from the quiet look at our match tactic (its bench slots), when the
                 // line-up list gave none (seen in the real game: 9 rows read, none with a usable name).
