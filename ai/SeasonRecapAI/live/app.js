@@ -2221,7 +2221,13 @@
     { k: 'minutes', t: '출전 시간', r: 1 }, { k: 'card', t: '카드', r: 1 }, { k: 'contract', t: '계약 만료' }];
   // v5.17.5: CA / PA columns only when the person turned them on (설정 → 선수 정보 → CA/PA 보기); off by default.
   function capaMode(d) { return d && d.capaMode ? +d.capaMode : 0; }
-  function squadCols(d) { var m = capaMode(d); if (!m) return columns; var c = columns.slice(), i = c.map(function (x) { return x.k; }).indexOf('card') + 1; c.splice(i, 0, { k: 'ca', t: 'CA', r: 1 }); if (m >= 2) c.splice(i + 1, 0, { k: 'pa', t: 'PA', r: 1 }); return c; }
+  // sq-capa-v1 (jacob 12-13 'CA PA는 기본이 안보이게 · 다 끄기 (기본) / CA만 / CA PA 둘다'): the table shows CA/PA only when picked here,
+  //   and never more than the lab allows (capaMode: 1 = CA, 2 = CA + PA). Remembered in yagobi.sq.capav.
+  function sqCapa(d) { var m = capaMode(d); if (!m) return 0; var v = 0; try { v = +(localStorage.getItem('yagobi.sq.capav') || 0) || 0; } catch (e) { } return Math.min(m, Math.max(0, v)); }
+  function capaSeg(d) { var m = capaMode(d); if (!m) return ''; var v = sqCapa(d); return '<div class="seg sq-capav" title="숨은 능력치 (실험 기능) · 기본은 다 끄기 · 모든 표가 같이 바뀌어요">' + [[0, 'CA·PA 끄기'], [1, 'CA만'], [2, 'CA·PA']].filter(function (o) { return o[0] <= m; }).map(function (o) { return '<button type="button" data-sqcapa="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sqcapa]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { localStorage.setItem('yagobi.sq.capav', b.getAttribute('data-sqcapa')); } catch (er) { } try { render(false, false); } catch (er) { } }, true);   // sq-capa-v1: one setting for every table
+  setTimeout(function () { window.YG = window.YG || {}; window.YG.capaView = function (d) { return sqCapa(d || state.data); }; window.YG.capaSeg = function (d) { return capaSeg(d || state.data); }; }, 0);
+  function squadCols(d) { var m = sqCapa(d); if (!m) return columns; var c = columns.slice(), i = c.map(function (x) { return x.k; }).indexOf('card') + 1; c.splice(i, 0, { k: 'ca', t: 'CA', r: 1 }); if (m >= 2) c.splice(i + 1, 0, { k: 'pa', t: 'PA', r: 1 }); return c; }
   function capaCell(v) { if (v == null) return '<td class="r">–</td>'; var cls = v >= 160 ? 'c5' : v >= 140 ? 'c4' : v >= 120 ? 'c3' : v >= 100 ? 'c2' : 'c1'; return '<td class="r"><span class="capa ' + cls + '">' + v + '</span></td>'; }
 
   function contractClass(c, gameDate) {
@@ -2272,17 +2278,18 @@
       + (sqOut.length ? '<p class="note sq-out">FM 성인 선수단에는 있지만 이 목록에 없는 ' + sqOut.length + '명: <b>' + esc(sqOut.slice(0, 10).join(' · ')) + (sqOut.length > 10 ? ' 외' : '') + '</b> · FM이 이 선수들의 선수단 정보를 주지 않아요 (주로 등록 명단 밖 선수 · 시즌 기록과 득점 순위에는 들어가요)</p>' : '');
     var tools = '<div class="toolbar"><div class="seg" id="squadFilter">' + [['all', '전체'], ['regular', '선발 출전'], ['injured', '부상']].concat(nIss || q.filter === 'issue' ? [['issue', '불만 ' + nIss]] : []).concat([['contract', '계약 1년 이내'], ['u21', 'U21']]).map(function (f) {
       return '<button type="button" data-f="' + f[0] + '" class="' + (q.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
+      + capaSeg(d)
       + '<span class="hint">출전·선발은 전체 대회 기준</span><button type="button" class="ghost" data-export="squad">⬇ CSV</button><input class="search" id="squadSearch" type="search" placeholder="선수 이름 검색" value="' + esc(q.q) + '"></div>';
     var thead = '<tr>' + squadCols(d).map(function (c) { return '<th data-k="' + c.k + '" class="' + (c.r ? 'r ' : '') + (q.sort === c.k ? 'sorted' + (q.asc ? ' asc' : '') : '') + '"' + (c.tip ? ' title="' + c.tip + '"' : '') + '>' + c.t + '</th>'; }).join('') + '</tr>';
     var rows = list.map(function (p) {
       var initials = (p.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
       var face = p.id != null ? '<img class="face" loading="lazy" src="/img/face/' + p.id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="initials" hidden>' + esc(initials) + '</span>' : '<span class="initials">' + esc(initials) + '</span>';
       var rt = rtChip(p.rating);
-      return '<tr class="click" data-pid="' + esc(p.name) + '"><td><span class="player">' + face + '<span>' + esc(p.name) + '<button type="button" class="sx-repb" data-sxrep="' + esc(p.name) + '" title="대체 후보 보기" style="margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer">🔁</button>' + (p.injured ? '<span class="tag inj">부상</span>' : '') + (issOf[cleanName(p.name)] ? '<span class="tag inj" style="background:rgba(var(--uic3_16_1r, 240, 178, 60), .16);color:var(--uic3_16_1, #f0b23c)" title="' + esc(issOf[cleanName(p.name)]) + ' · FM에서 대화해 주세요">' + (/^💬/.test(issOf[cleanName(p.name)]) ? '💬 요청' : '불만') + '</span>' : '') + (CWs[p.name] && CWs[p.name].no ? '<span class="tag inj" title="FM 편지: ' + esc(CWs[p.name].t || '재계약 거부') + '">⛔ 재계약 거부</span>' : '') + (!p.loanedIn && p.joinedMid ? '<span class="tag new">시즌 중 합류</span>' : '') + tenBadge(d, p) + growTag(d, p) + '</span></span></td>'
+      return '<tr class="click" data-pid="' + esc(p.name) + '"><td><span class="player">' + face + '<span class="sq-nmw">' + esc(p.name) + '<button type="button" class="sx-repb" data-sxrep="' + esc(p.name) + '" title="대체 후보 보기" style="margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer">🔁</button>' + (p.injured ? '<span class="tag inj">부상</span>' : '') + (issOf[cleanName(p.name)] ? '<span class="tag inj" style="background:rgba(var(--uic3_16_1r, 240, 178, 60), .16);color:var(--uic3_16_1, #f0b23c)" title="' + esc(issOf[cleanName(p.name)]) + ' · FM에서 대화해 주세요">' + (/^💬/.test(issOf[cleanName(p.name)]) ? '💬 요청' : '불만') + '</span>' : '') + (CWs[p.name] && CWs[p.name].no ? '<span class="tag inj" title="FM 편지: ' + esc(CWs[p.name].t || '재계약 거부') + '">⛔ 재계약 거부</span>' : '') + (!p.loanedIn && p.joinedMid ? '<span class="tag new">시즌 중 합류</span>' : '') + '<span class="sq-tg"><span>' + tenBadge(d, p) + '</span><span>' + growTag(d, p) + '</span></span></span></span></td>'
         + '<td>' + esc(p.pos || '–') + '</td><td class="r num">' + (p.age || '–') + '</td><td class="r num">' + (p.apps || 0) + '</td><td class="r num">' + (p.starts || 0) + '</td>'
         + '<td class="r num">' + (p.goals || 0) + '</td><td class="r num">' + (p.assists || 0) + '</td><td class="r num">' + (p.apps ? num(p.gpa, 2) : '–') + '</td><td class="r">' + rt + '</td>'
         + '<td class="r num">' + num(p.minutes) + '</td><td class="r">' + (p.card ? '<span class="ovr">' + p.card + '</span>' : '–') + '</td>'
-        + (capaMode(d) ? capaCell(p.ca) + (capaMode(d) >= 2 ? capaCell(p.pa) : '') : '')
+        + (sqCapa(d) ? capaCell(p.ca) + (sqCapa(d) >= 2 ? capaCell(p.pa) : '') : '')
         + '<td class="' + contractClass(p.contract, d.gameDate) + '">' + (p.contract ? ymd(p.contract) : '–') + '</td></tr>';
     }).join('');
     var sqV6 = v6On();   // sq-top-v1: under 6 the injury list and 라커룸 sit beside the pitch under the TOP 3 table (no hole)
@@ -17512,8 +17519,8 @@
     return [pl.age ? pl.age + '세' : null, pl.pos || null, pl.club || null, wo ? pl.lg : null].filter(Boolean).map(esc).join(' · ') + scCapa(pl); }
   // capa-scout-v1 (jacob 12-09 '실험버전으로 야고비에 볼수있게'): FM's hidden CA/PA next to a player, only while the person's own
   // 🔍 CA/PA 보기 (설정 · 기본 꺼짐) is on. Display only: no score, rank or recommendation ever reads it.
-  function scCapaOf(pl) {
-    var m = capaMode(state.data), r = pl && pl.raw; if (!m || !r) return null;
+  function scCapaOf(pl, raw) {
+    var m = raw ? capaMode(state.data) : sqCapa(state.data), r = pl && pl.raw; if (!m || !r) return null;   /* sq-capa-v1: shown only as picked (기본 다 끄기) */
     var w = r.id != null && state.capaW && state.capaW[r.id], ca = r.ca != null ? r.ca : w ? w[0] : null, pa = m >= 2 ? (r.pa != null ? r.pa : w ? w[1] : null) : null;
     return ca == null && pa == null ? null : [ca, pa];
   }
@@ -17529,7 +17536,7 @@
   function capaQa(d) {
     if (!capaMode(d)) return null;
     var slots = scSlots(d), mine = {}, M = scModel(d); M.mine.forEach(function (x) { mine[x.name] = x; });
-    var one = function (x, r) { var cp = scCapaOf(x) || [null, null], src = Object.keys(x.src || {}).join('+'); return [x.name, cp[0], cp[1], x.age || null, r && r.ev && r.ev.fit != null ? Math.round(r.ev.fit) : null, r && r.up != null ? r.up : null, src]; };
+    var one = function (x, r) { var cp = scCapaOf(x, 1) || [null, null], src = Object.keys(x.src || {}).join('+'); return [x.name, cp[0], cp[1], x.age || null, r && r.ev && r.ev.fit != null ? Math.round(r.ev.fit) : null, r && r.up != null ? r.up : null, src]; };
     var avg = function (L, i) { var v = L.map(function (r) { return r[i]; }).filter(function (n) { return n != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; };
     var out = { date: d.gameDate, mode: capaMode(d), spots: [] };
     slots.forEach(function (s) {
