@@ -227,7 +227,10 @@ namespace SeasonReview
             if (_order.How == null)
                 try { var hf = System.IO.Path.Combine(Diagnostics.Folder, "sub-how.txt"); if (System.IO.File.Exists(hf)) { var hv = System.IO.File.ReadAllText(hf).Trim(); if (hv == "full" || hv == "noclose") _order.How = hv; } } catch (Exception) { }
             // sub-how-v2 (PC 621): no "making changes" by default; with it FM 27.2 opens its tactics screen and leaves it open.
+            // Fable R-1: on-pitch swaps (전술판) were never checked without "making changes" → keep the 6.0.20 order for them.
+            if (_order.How == null && _order.Pairs.Any(p => p.Swap)) _order.How = "full";
             if (_order.How == "full") { _lines.Add("방식 full"); Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null); }
+            else _lines.Add("방식 " + (_order.How ?? "nomake"));
             _stage = Stage.Swap; _frames = 0; _stepAt = Environment.TickCount;
         }
 
@@ -368,8 +371,8 @@ namespace SeasonReview
             _lines.Add(why);
             if (_events != null && _target != null)
             {
-                // Failed between "making changes" and the close: end FM's change set the way its own screen does,
-                // so its tactics screen is not left open. Fable R-3: swaps already sent then go in too → say so.
+                // Failed between the first event and the close: end FM's change set the same way as a good send does,
+                // so no change set is left open. Fable R-3: swaps already sent then go in too → say so.
                 if (_sent > 0) _lines.Add("이미 보낸 " + _sent + "명은 FM이 받았을 수 있어요 · 경기 화면 확인");
                 try { Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true)); } catch (Exception) { }
                 try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); } catch (Exception) { }
