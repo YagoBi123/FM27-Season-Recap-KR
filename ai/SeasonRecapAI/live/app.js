@@ -16804,7 +16804,8 @@
       var parts = k.split('|'), name = parts.slice(1).join('|');
       diaryAdd(d, { id: 'trophy:' + k, kind: 'trophy', icon: '🏆', title: name + ' 우승 — 트로피룸에 진열', text: parts[0] });
       try { if (window.YG.shop && window.YG.shop.trophy) window.YG.shop.trophy(name, parts[0]); else loadMod('fanchat', function () { try { window.YG.shop.trophy(name, parts[0]); } catch (e) { } }); } catch (e) { }
-      if (popOn('trophy') && funParade(d, { kind: 'cup', comp: name, season: parts[0] })) return;
+      var isLg = (function () { var nm = String(name || '').replace(/\s+/g, '').toLowerCase(), dv = String(d.division || '').replace(/\s+/g, '').toLowerCase(); return !!dv && !!nm && (nm === dv || nm.indexOf(dv) >= 0 || dv.indexOf(nm) >= 0); })();   /* par-lg-v1 (jacob 12-13 6.0.18: a league title won on the last day showed '결승에서 이겼어요'): the league's own trophy is a title, not a cup */
+      if (popOn('trophy') && funParade(d, { kind: isLg ? 'title' : 'cup', comp: name, season: parts[0] })) return;
       if (popOn('trophy')) celebrate({ kicker: '트로피 획득', cicon: '🏆', name: name + ' 우승!', tier: 'legend', detail: '트로피룸 진열장에 새 트로피가 올라갔어요', category: '트로피룸 · ' + parts[0] });
     });
   }

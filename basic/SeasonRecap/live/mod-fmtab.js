@@ -70,7 +70,7 @@
     return P.prev || {};
   }
   function sim(d) { try { var g = typeof Y.getSim === 'function' ? Y.getSim : (typeof window.YG_IN === 'function' ? (window.YG_IN() || {}).getSim : null); return g ? g(d) : null; } catch (e) { return null; } }   // the same cached season sim as 시즌 예측
-  function form(f, n) { f = String(f || '').slice(0, n || 5).split('').reverse(); return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
+  function form(f, n) { f = String(f || '').slice(-(n || 5)).split('');   /* fmt-form-v1 (jacob 12-13: last two wins showed as 패): FM's form string is oldest first (newest at the end), like everywhere else */ return '<span class="fm" title="왼쪽이 오래된 경기">' + f.map(function (c) { return '<b class="' + c + '">' + (c === 'W' ? '승' : c === 'D' ? '무' : '패') + '</b>'; }).join('') + '</span>'; }
 
   function league(d, o) {
     var rows = (d.table || []).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.zone = r.zone || ''; return o; }).sort(function (a, b) { return a.pos - b.pos; });
