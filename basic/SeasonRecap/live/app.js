@@ -2869,7 +2869,7 @@
      'all' (기본) = 야고비가 다: GOAL 팝업 → 득점 카드, 25′/70′ 주인공, 구단 기록 · 복귀 · 영입 · 지난 시즌 · 상대 경계 cards, MOM 칸.
      'off' = 끄기 (원래처럼): none of those. The older preview setting (yagobi.fmjh) is separate and untouched.
      Names (jacob 12-12 16:52 KST: no other program's name in settings, own name + two modes, card 16:53 KST): 📺 야고비 방송 패널 · 다 보여주기 / 원래처럼. */
-  function fjMode() { var v = 'all'; try { v = localStorage.getItem('yagobi.fjmode') || 'all'; } catch (e) { } return v === 'off' ? 'off' : 'all'; }   // jacob 12-12 16:30 KST: 기본 = 야고비가 다, 끄기 = 원래처럼
+  function fjMode() { var v = 'off'; try { v = localStorage.getItem('yagobi.fjmode') || 'off'; } catch (e) { } return v === 'all' ? 'all' : 'off'; }   // fj-def-v1 (jacob 12-14 03:17 KST '완벽해지기 전까지는 그걸 디폴트로'): release default = 원래처럼 (야고비 정보창 + the other broadcast plugins); 다 보여주기 only when picked. Becomes the default again once ours is judged ready.
   function fjAll() { return fjMode() === 'all'; }
   /* goal-only-v1 (jacob 12-13 21:29 KST '가운데 goal 만나오게' · '선수정보는 실험실에'): at our goal only the GOAL in the middle (score + minute, no
      scorer card, no goal strip in the info window); the 득점 카드 is a 🧪 실험 switch, off by default */

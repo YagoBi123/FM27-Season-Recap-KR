@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, screen: { width: 1920, height: 1080 } });
   await ctx.addInitScript(() => { window.chrome = window.chrome || {}; window.chrome.webview = { postMessage: () => { }, addEventListener: () => { } }; });
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e)));
-  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.lab.fjcard', '1'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
+  await pg.goto(U + '/api/version'); await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.lab.fjcard', '1'); localStorage.setItem('yagobi.fjmode', 'all'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.overlay', JSON.stringify({ when: 'match', on: true })); });
   await pg.goto(U + '/?overlay=1&goal=1');
   await pg.waitForFunction(() => window.YG && YG.mods && YG.mods.fjcard && YG.fjH && YG.ov3 && YG.state && YG.state.data, null, { timeout: 40000 });
   const R = await pg.evaluate(() => {

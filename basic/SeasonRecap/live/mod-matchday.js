@@ -210,7 +210,7 @@
     var sq = (d.squad || []).filter(function (p) { return !p.injured && (p.apps || 0) > 0; }), top = function (k) { return sq.slice().sort(function (a, b) { return (b[k] || 0) - (a[k] || 0); })[0]; };
     var tg = top('goals'), ta = top('assists'), tr = sq.filter(function (p) { return (p.apps || 0) >= 3; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
     var who = [[tg, '⚽ 득점', tg && tg.goals + '골'], [ta, '🅰️ 도움', ta && ta.assists + '도움'], [tr, '⭐ 평점', tr && num(tr.rating, 2)]].filter(function (x) { return x[0] && x[2] && !/^0/.test(String(x[2])); });
-    var ybs = ''; try { var yf = Y.mods.fanchat; ybs = yf && yf.ybMine ? yf.ybMine(d) : ''; } catch (e) { ybs = ''; }
+    var ybs = ''; try { var yf = Y.mods.fanchat; ybs = yf && yf.ybMine ? yf.ybMine(d) : ''; if (!yf && Y.loadMod && !M.fcLd) { M.fcLd = 1; Y.loadMod('fanchat', function () { try { var o = document.getElementById('md-prog'); if (o && Y.mods.fanchat) { progClose(); M.program(d); } } catch (er) { } }); } } catch (e) { ybs = ''; }   // md-fc-v1: the YagoBet column no longer depends on another screen having loaded the coin module first (방송 패널 원래처럼 default)
     return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp' + (ybs ? ' mp-wy' : '') + '">' + (ybs ? '<div class="mp-l">' : '')
       + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCH DAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
       + kickExtra(d, g)
