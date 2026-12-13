@@ -189,6 +189,13 @@ namespace SeasonReview
                     string key = actual < predicted ? "summary.media.better" : actual > predicted ? "summary.media.worse" : "summary.media.same";
                     story.Add(_s.Format(_d.SeasonComplete ? key : key + ".now", ("prediction", _s.Ordinal(predicted))));
                 }
+                // prv-book-v1: the 야고비 season preview's own call (sent by the window before the first league game) and its storylines
+                if (_d.LeaguePosition != null && PreviewBook.Find(_d.Club, _d.Season) is { Pos: int pvPos } pv)
+                {
+                    story.Add(_s.Format("summary.preview", ("prediction", _s.Ordinal(pvPos))));
+                    if (pv.Total is int pvT && pvT > 0 && pv.Hit is int pvH && (pv.Done ?? 0) > 0)
+                        story.Add(_s.Format(_d.SeasonComplete ? "summary.preview.hits" : "summary.preview.hits.now", ("hit", N(pvH)), ("done", N(pv.Done ?? 0)), ("total", N(pvT))));
+                }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }
             // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the board's goals and the season's key moments come right
