@@ -24,7 +24,8 @@ namespace SeasonReview
         private GameObject _ifObject;
         private PanelSettings _ifSettings;
         private VisualElement _ifStrip, _ifGoal;
-        private Label _ifClock, _ifScore, _ifGoalTitle, _ifGoalScore, _ifGoalWho;
+        private Label _ifTag, _ifClock, _ifScore, _ifGoalTitle, _ifGoalScore, _ifGoalWho;
+        private string _ifAppliedSet;
         private bool _ifOn, _ifBroken;
         private string _ifPlace = "tc", _ifBuiltPlace;
         private DateTime _ifNextSwitch = DateTime.MinValue, _ifNextLook = DateTime.MinValue, _ifGoalAt = DateTime.MinValue, _ifLogAt = DateTime.MinValue;
@@ -77,6 +78,7 @@ namespace SeasonReview
                     _ifTicks += spent;
                     if (spent > _ifTicksMax) _ifTicksMax = spent;
                     LogInFmMinute();
+                    if (_setsOn) LogInFmSetsMinute(start);
                 }
                 catch (Exception) { }   // Fable R-7
             }
@@ -132,10 +134,11 @@ namespace SeasonReview
                 bool ours = homeScored == c.MineHome;
                 _ifGoals++;
                 _ifGoalAt = now;
-                var accent = ours ? AccentColor : DimColor;
+                ApplyStripGoalLook();
+                var accent = ours ? _igLook.Accent : _igLook.Dim;
                 _ifGoalTitle.text = ours ? "GOAL" : "실점";
                 _ifGoalTitle.style.color = new StyleColor(accent);
-                _ifGoal.style.borderLeftColor = new StyleColor(accent);
+                _ifGoal.style.borderLeftColor = new StyleColor(ours ? _igLook.ResolveClubEdge(TryGetOurClubColor()) : _igLook.OpponentEdge);
                 _ifGoalScore.text = score + (clock.Length > 0 ? "   " + clock : "");
                 _ifGoalHome = homeScored;
                 _ifGoalBase = LiveMatch.LastGoal(homeScored)?.Count ?? 0;   // Fable N-1: names only from a record newer than this
@@ -215,17 +218,18 @@ namespace SeasonReview
             _ifStrip.pickingMode = PickingMode.Ignore;
             _ifStrip.style.flexDirection = FlexDirection.Row;
             _ifStrip.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _ifStrip.style.backgroundColor = new StyleColor(new Color(BoxBg.r, BoxBg.g, BoxBg.b, 0.92f));
+            var look = _igLook; _ifAppliedSet = _setsActiveId;
+            _ifStrip.style.backgroundColor = new StyleColor(look.Bg);
             _ifStrip.style.borderTopWidth = _ifStrip.style.borderBottomWidth = _ifStrip.style.borderLeftWidth = _ifStrip.style.borderRightWidth = new StyleFloat(1f);
-            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(CardBorder);
+            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(look.Border);
             Round(_ifStrip, 6f);
             Pad(_ifStrip, 10f, 5f);
-            var tag = Text("야고비 · FM 안", 12f, AccentColor, wrap: false);
+            var tag = _ifTag = Text("야고비 · FM 안", 12f, look.Accent, wrap: false);
             tag.style.marginRight = new StyleLength(10f);
-            _ifClock = Text("", 15f, DimColor, wrap: false);
+            _ifClock = Text("", 15f, look.Dim, wrap: false);
             _ifClock.style.marginRight = new StyleLength(10f);
             _ifClock.style.minWidth = new StyleLength(40f);
-            _ifScore = Text("", 15f, TextColor, wrap: false);
+            _ifScore = Text("", 15f, look.Text, wrap: false);
             _ifStrip.Add(tag); _ifStrip.Add(_ifClock); _ifStrip.Add(_ifScore);
             column.Add(_ifStrip);
 
@@ -236,14 +240,16 @@ namespace SeasonReview
             _ifGoal.style.marginTop = new StyleLength(8f);
             _ifGoal.style.marginBottom = new StyleLength(8f);
             _ifGoal.style.minWidth = new StyleLength(360f);
-            _ifGoal.style.backgroundColor = new StyleColor(new Color(BoxBg.r, BoxBg.g, BoxBg.b, 0.95f));
+            _ifGoal.style.backgroundColor = new StyleColor(look.Bg);
+            _ifGoal.style.borderTopWidth = _ifGoal.style.borderRightWidth = _ifGoal.style.borderBottomWidth = new StyleFloat(1f);
+            _ifGoal.style.borderTopColor = _ifGoal.style.borderRightColor = _ifGoal.style.borderBottomColor = new StyleColor(look.Border);
             _ifGoal.style.borderLeftWidth = new StyleFloat(5f);
-            _ifGoal.style.borderLeftColor = new StyleColor(AccentColor);
+            _ifGoal.style.borderLeftColor = new StyleColor(look.ClubEdge);
             Round(_ifGoal, 8f);
             Pad(_ifGoal, 18f, 10f);
-            _ifGoalTitle = Text("GOAL", 28f, AccentColor, wrap: false);
-            _ifGoalScore = Text("", 15f, TextColor, wrap: false);
-            _ifGoalWho = Text("", 13.5f, DimColor, wrap: false);
+            _ifGoalTitle = Text("GOAL", 28f, look.Accent, wrap: false);
+            _ifGoalScore = Text("", 15f, look.Text, wrap: false);
+            _ifGoalWho = Text("", 13.5f, look.Dim, wrap: false);
             _ifGoalWho.style.marginTop = new StyleLength(2f);
             _ifGoal.Add(_ifGoalTitle); _ifGoal.Add(_ifGoalScore); _ifGoal.Add(_ifGoalWho);
             column.Add(_ifGoal);
@@ -262,7 +268,7 @@ namespace SeasonReview
             try { if (_ifSettings != null) UnityEngine.Object.Destroy(_ifSettings); } catch (Exception) { }
             if (_ifObject != null) Plugin.L.LogInfo("In-FM card (lab): removed (" + why + ").");
             _ifObject = null; _ifSettings = null; _ifStrip = _ifGoal = null;
-            _ifClock = _ifScore = _ifGoalTitle = _ifGoalScore = _ifGoalWho = null;
+            _ifTag = _ifClock = _ifScore = _ifGoalTitle = _ifGoalScore = _ifGoalWho = null;
             _ifBuiltPlace = null;
         }
 

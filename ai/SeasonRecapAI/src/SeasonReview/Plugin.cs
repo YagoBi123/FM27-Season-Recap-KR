@@ -47,6 +47,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> AchievementToasts;
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
+        internal static ConfigEntry<bool> InFmSets;   // infm-sets-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -144,6 +145,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl, dN hold seconds) switches it without a restart.");
             InFmGoal = Config.Bind("Lab", "InFmGoal", false,
                 "LAB test (off by default): draw Yagobi's GOAL box inside FM itself during our match (replaces InFmCard's prototype GOAL card when 'goal' is listed in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc goal').");
+            InFmSets = Config.Bind("Lab", "InFmSets", false,
+                "LAB test (off by default): apply Yagobi's 7 coin-shop broadcast colour sets (night, hall, terrace, chalk, led, paper, day) to in-FM cards via 'sets' / 'set=<id>' in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.
