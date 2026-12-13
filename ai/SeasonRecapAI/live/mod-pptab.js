@@ -96,7 +96,7 @@
   function posOf(p) { var b = ''; try { b = Y.mcBitPos(p) || p._ps || ''; } catch (e) { b = p._ps || ''; } return POS[b] || b || ''; }
   // the table for one side; opts: { live, menu (rows answer a press), ov (overlay: men taken off left out) }
   function table(d, list, opts) {
-    opts = opts || {}; var c = cfg(), cols = opts.ov ? c.cols.slice(0, OV_MAX) : c.cols, O = null;   // the panel over FM keeps to OV_MAX stat columns (wider would run off the window)
+    opts = opts || {}; var c = cfg(), cols = opts.ov ? c.cols.slice(0, OV_MAX) : c.cols, O = null, SB = opts.ov && opts.mine ? opts.sb : null;   // pp-sub-v1: our rows over FM take a press (교체) when 실험 기능 is on   // the panel over FM keeps to OV_MAX stat columns (wider would run off the window)
     try { O = Y.mcOrder(list || [], 16, d); } catch (e) { O = { men: (list || []).slice() }; }
     var men = (O.men || []).filter(function (p) { return p && p.name && !(opts.ov && p._gone); });
     if (!men.length) return '<p class="pp-none">FM이 선수 기록을 보여 주면 여기에 나와요.</p>';
@@ -106,7 +106,7 @@
     var lastG = null;
     var rows = men.map(function (p, i) {
       var g = lineOf(posOf(p)), sep = i > 0 && g != null && lastG != null && g !== lastG; if (g != null) lastG = g;
-      return '<tr class="' + (p._gone ? 'gone' : '') + (p._came ? ' came' : '') + (i === bi && men.length > 2 ? ' best' : '') + (sep ? ' gsep' : '') + '"' + (opts.menu ? ' data-ppman="' + esc(cleanName(p.name)) + '"' : '') + '><td class="c-pos">' + esc(posOf(p)) + '</td>' + nameCell(p, cols.indexOf('body') < 0) + cols.map(function (k) { return cell(k, p, d, opts.live); }).join('') + '</tr>';
+      return '<tr class="' + (p._gone ? 'gone' : '') + (p._came ? ' came' : '') + (i === bi && men.length > 2 ? ' best' : '') + (sep ? ' gsep' : '') + '"' + (opts.menu ? ' data-ppman="' + esc(cleanName(p.name)) + '"' : '') + (SB ? SB.rowAttr(p) : '') + '><td class="c-pos">' + esc(posOf(p)) + '</td>' + (SB ? nameCell(p, cols.indexOf('body') < 0).replace(/<\/td>$/, SB.rowTag(p) + '</td>') : nameCell(p, cols.indexOf('body') < 0)) + cols.map(function (k) { return cell(k, p, d, opts.live); }).join('') + '</tr>' + (SB ? SB.after(p, cols.length + 2, d) : '');
     }).join('');
     return '<table class="pp-t"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
   }
@@ -130,7 +130,7 @@
     var oppOpen = !!c.fold.opp;
     return '<div class="ppt' + (opts.ov ? ' ppt-ov' : '') + '">'
       + (S.pick ? picker(opts.ov) : '')
-      + (opts.ov && (S.pick || oppOpen) ? '' : '<div class="pp-wrap">' + table(d, mine, { live: opts.live, menu: !opts.ov && opts.live, ov: opts.ov }) + '</div>' + (opts.ov ? foot(mine, m) : ''))   // over FM: one table at a time (the window stays under FM's height), the list hides it while picking
+      + (opts.ov && (S.pick || oppOpen) ? '' : '<div class="pp-wrap">' + table(d, mine, { live: opts.live, menu: !opts.ov && opts.live, ov: opts.ov, mine: 1, sb: opts.sb }) + '</div>' + (opts.ov ? foot(mine, m) : ''))   // over FM: one table at a time (the window stays under FM's height), the list hides it while picking
       + (theirs.length ? '<div class="pp-opp"><button type="button" class="pp-oh" data-ppopp="1"><span>' + esc(opp || '상대 팀') + '</span><small>선수 기록</small><em>' + (oppOpen ? (opts.ov ? '◂ 우리 팀' : '▾ 접기') : opts.ov ? '▸ 보기' : '▸ 펼치기') + '</em></button>'
         + (oppOpen && !(opts.ov && S.pick) ? '<div class="pp-wrap">' + table(d, theirs, { live: opts.live, ov: opts.ov }) + '</div>' + (opts.ov ? foot(theirs, null) : '') : '') + '</div>' : '')
       + '</div>';
@@ -209,25 +209,32 @@
   // ── B: FM 위 선수 기록 판 ──
   // show: the host page decided (3D clip / whole match per 보이는 때); send: hostMessage
   var OV = { sent: '', hot: '' };
+  // pp-sub-v1: mod-ppsub.js (교체 from this panel) loads only in the panel's window, with 🧪 경기 중 FM 조작 on, during our live match
+  function sbOn(d) {
+    if (!/[?&]pp=1/.test(location.search)) return null; var lab = false; try { lab = localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { } if (!lab) return null;
+    var X = Y.mods && Y.mods.ppsub; if (!X) { if (Y.loadMod) Y.loadMod('ppsub', redraw); return null; }
+    try { return X.on(d) ? X : null; } catch (e) { return null; }
+  }
   function ovTick(d, show, send, inf, mg) {   // pp-merge-v1: inf = the info board's html (A card on top · B line in the head), from the host page
     css();
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     root.className = 'ppwin' + (cfg().look === 'b' ? ' pp-b' : '') + (inf ? ' pp-mg pp-mg-' + (mg === 'line' ? 'l' : 'c') : '');   // pp-look-v1 · pp-merge-v1
     var m = d && d.liveMatch && d.liveMatch.match;
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
+    var SB = sbOn(d);   // pp-sub-v1
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
     var pc = c.fold.opp ? null : clubTone(d.color || '#7a1f2b');   // Fable 616 FIX-P1: ink or white text by brightness; very dark colours lifted so the edge/plate still shows
     root.style.setProperty('--ppc', pc ? pc.c : '#3a3a3a'); root.style.setProperty('--ppt', pc ? pc.t : '#ededed'); root.style.setProperty('--ppr', pc ? pc.r : '#3a3a3a');
     root.classList.toggle('pp-nar', (window.innerWidth || 999) < 360);   root.classList.toggle('pp-sl', c.cols.length <= 3 && !c.fold.opp);   // pp-slim-v1: few columns → the title line keeps to the table's width (no '선수 기록' label, long club names cut)   // FIX-P2: a narrowed window drops the '선수 기록' label   // pp-mk-v1 (jacob 12-13 17:21 KST picked A 먹빛 정돈): the club strip on the left, like every window of the overlay set
     var mn = m.time ? String(m.time).split(':')[0] : '';
-    var html = (inf ? '<div class="pp-info">' + inf + '</div>' : '') + '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b><span>' + esc(us || '') + '</span></b>' + (mn ? '<span class="pp-min">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
-      + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
+    var html = (inf ? '<div class="pp-info">' + inf + '</div>' : '') + '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b><span>' + esc(us || '') + '</span></b>' + (mn ? '<span class="pp-min">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns">' + (SB ? SB.tabBtn() : '') + '<button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
+      + (c.fold.all ? '' : SB && SB.tabOn() ? SB.body(d) + SB.status() : sideHtml(d, m, mh, { live: true, ov: true, sb: SB }) + (SB ? SB.status() : ''));   // pp-sub-v1: 「교체」 tab = two columns instead of the table
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(240, w) + 'x' + Math.max(32, h);
     if (msg !== OV.sent) { OV.sent = msg; send(msg); }
     // the parts that take the mouse (everything else lets clicks through to FM): title strip, buttons, header rows, the 항목 list, the opponent bar
     var R = [], add = function (el) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) R.push([Math.round(r.left), Math.round(r.top), Math.ceil(r.width), Math.ceil(r.height)].join(':')); };
-    add(root.querySelector('.pp-info')); add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
+    add(root.querySelector('.pp-info')); add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ if (SB) SB.hot(root, add); [].forEach.call(root.querySelectorAll(SB ? '.pp-opp .pp-t thead' : '.pp-t thead'), add);   /* pp-sub-v1: our whole table takes the mouse (its header with it) */ add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
     var hm = 'ov:hot:' + R.slice(0, 8).join(';'); if (hm !== OV.hot) { OV.hot = hm; send(hm); }
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
