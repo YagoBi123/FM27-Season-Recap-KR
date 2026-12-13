@@ -18242,7 +18242,7 @@
     if (e.target.closest('.cmp-find')) return;
     if ((b = e.target.closest('[data-scpr]'))) { var S = scStore(d), k = b.getAttribute('data-scpr'); if (S.board[k]) { S.board[k].pr = ((S.board[k].pr || 0) + 1) % 4; scSave(d, S); } again(); return; }
     if ((b = e.target.closest('[data-scmv]'))) { scMove(b.getAttribute('data-scmv'), b.getAttribute('data-to')); again(); return; }
-    if ((b = e.target.closest('[data-scrm]'))) { var S3 = scStore(d), rk = b.getAttribute('data-scrm'); if (S3.board[rk] && S3.board[rk].memo && !b.hasAttribute('data-sure')) { b.setAttribute('data-sure', '1'); b.textContent = '메모도 지울까요? ✕'; setTimeout(function () { try { b.removeAttribute('data-sure'); b.textContent = '✕'; } catch (er) { } }, 3000); return; } delete S3.board[rk]; scSave(d, S3); again(); return; }   // bd-list R-5: a row with a memo asks once (no dialog)
+    if ((b = e.target.closest('[data-scrm]'))) { var S3 = scStore(d), rk = b.getAttribute('data-scrm'); if (S3.board[rk] && S3.board[rk].memo && !b.hasAttribute('data-sure')) { var lb0 = b.textContent; b.setAttribute('data-sure', '1'); b.textContent = '메모도 지울까요? ' + lb0; setTimeout(function () { try { b.removeAttribute('data-sure'); b.textContent = lb0; } catch (er) { } }, 3000); return; } delete S3.board[rk]; scSave(d, S3); again(); return; }   // bd-list R-5: a row with a memo asks once (no dialog)
     if (e.target.closest('select')) return;
     if ((b = e.target.closest('[data-scp]'))) { scOpen(b.getAttribute('data-scp')); return; }
   });
