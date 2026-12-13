@@ -42,10 +42,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const G = await gw.evaluate(() => ({ goal: !!document.querySelector('#ovRoot .fjq.g1'), card: !!document.querySelector('#ovRoot .fjc,#ovRoot .fjq:not(.g1)'), pad: (document.querySelector('#ovRoot>div') || { style: {} }).style.paddingTop, sent: YG.state.gwSent }));
     ok('S-' + look, N.card === look && N.sz && N.x && !N.strip && G.goal && !G.card && (look === 'calm' || parseInt(G.pad) > 0), '가운데 GOAL + 위쪽 정보창 카드 (' + look + '): ' + JSON.stringify({ N, G }));
     await sleep(2200); const G2 = await gw.evaluate(() => YG.state.gwSent); ok('T-' + look, G2 === 'ov:hide', '가운데 GOAL 2.5초 뒤 사라짐: ' + G2);
-    const tg = await nw.evaluate(async () => { const b = document.querySelector('[data-fjsz]'); const a = b.getAttribute('data-fjsz'); b.click(); await new Promise(r => setTimeout(r, 300)); const r = document.getElementById('ovRoot'); return [a, localStorage.getItem('yagobi.fjlook'), r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '']; });
+    const tg = await nw.evaluate(async () => { const b = document.querySelector("[data-fjsz]"); if (!b) return ["nobtn", document.getElementById("ovRoot").className, YG.state.gsShown]; const a = b.getAttribute('data-fjsz'); b.click(); await new Promise(r => setTimeout(r, 300)); const r = document.getElementById('ovRoot'); return [a, localStorage.getItem('yagobi.fjlook'), r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '']; });
     ok('B-' + look, tg[0] === tg[1] && tg[1] === tg[2] && tg[0] !== look, '✕ 옆 작게/크게 버튼 = 설정 저장 + 바로 바뀜: ' + JSON.stringify(tg));
     await nw.close(); await gw.close();
   }
+  // fj-away-v1 (6 thread): a goal while FM's quick-tactic panel is open keeps its 득점 카드 for when the panel closes
+  { await pg.evaluate(() => localStorage.setItem('yagobi.fjlook', 'calm')); fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // the clock stands at 20′ (no other goal or card comes in)
+    const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('A ' + e)); await nw.goto(U + '/?overlay=1&note=1');
+    await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch && YG.ov3, null, { timeout: 40000 }); await nw.evaluate(() => { window.chrome.webview.postMessage = () => { }; }); await sleep(2500);
+    await nw.evaluate(() => { window.__tcOn = 1; Object.defineProperty(YG.state, 'fmTcAt', { configurable: true, get: () => window.__tcOn ? Date.now() : 0, set: () => { } }); const S = YG.state, d = S.data, m = d.liveMatch.match, mh = m.mineHome != null ? m.mineHome : m.home === d.club, men = (mh ? m.hMen : m.aMen) || [], who = (men[men.length - 1] || {}).name || 'X';
+      if (S.gs) S.gs.cur = { at: Date.now(), id: S.gs.id, ours: true, mean: '앞서가는 골', min: "63'", home: m.home, away: m.away, hs: +m.hs || 0, as: +m['as'] || 0, who, today: 1 }; });
+    const card = () => nw.evaluate(() => !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'));
+    await sleep(3000); const a1 = await card(); await sleep(5500); const a2 = await card();
+    await nw.evaluate(() => { window.__tcOn = 0; }); let a3 = false, oth = ''; for (let k = 0; k < 20 && !a3; k++) { await sleep(200); a3 = await card(); if (!a3) oth = await nw.evaluate(() => YG.state.gsShown || ''); }
+    const aw = await nw.evaluate(() => { const c = YG.state.gs && YG.state.gs.cur; return c ? Math.round((c.aw || 0) / 1000) : -1; });
+    ok('A1', !a1 && !a2 && a3 && aw >= 7, '전술 창 열린 동안 골 → 카드 숨김, 닫으면 나옴: ' + JSON.stringify([a1, a2, a3, aw, oth])); await nw.close(); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
