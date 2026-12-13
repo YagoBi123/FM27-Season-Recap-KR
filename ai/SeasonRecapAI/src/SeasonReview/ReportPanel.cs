@@ -137,6 +137,7 @@ namespace SeasonReview
                 FitPitch();
                 TickArtwork();
                 TickToast();
+                TickInFm();   // infm-v1 (lab, default off)
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
