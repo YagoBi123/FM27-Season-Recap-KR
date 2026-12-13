@@ -23440,7 +23440,7 @@
     var v = $('view-game'); if (!v) return;
     var auto = '<button type="button" class="ghost gm-auto" data-gmauto="1" title="경기가 시작되면 이 화면으로 저절로 넘어오고, 끝나도 결과를 볼 수 있게 이 화면에 남아요">' + (gameAutoOn() ? '🔁 자동 전환 켜짐' : '⏸ 자동 전환 꺼짐') + '</button>';
     var html;
-    if (gameLive(d)) { var pb0 = gmPauseBtn(d); html = (pb0 ? '<div class="gm-top">' + pb0 + '</div>' : '') + gsLine(d) + pcPre(d) + matchCentreCard(d, true); }   // gstrip-v1   // v522 (jacob "이 부분도 필요없는거아냐?"): no header strip in a live match; auto switch stays on (toggle lives in the idle view)
+    if (gameLive(d)) { var pb0 = gmPauseBtn(d), ng0 = ''; try { var yx0 = window.YG.mods && window.YG.mods.ybx; ng0 = (yx0 && yx0.ng && yx0.ng()) || ''; } catch (e) { } html = (pb0 || ng0 ? '<div class="gm-top">' + (ng0 ? '<div class="gm-ng">' + ng0 + '</div>' : '') + pb0 + '</div>' : '') + gsLine(d) + pcPre(d) + matchCentreCard(d, true); }   // ng-mc-v1 (jacob 12-14 '여기도없는데'): the open ⚡ 다음 골 box sits at the top of 매치센터, not only above the fan chat (채팅 tab)   // gstrip-v1   // v522 (jacob "이 부분도 필요없는거아냐?"): no header strip in a live match; auto switch stays on (toggle lives in the idle view)
     else {
       // gx-plot-v1 (jacob 12-08 photo: STORY on top pushed the FT board and 다음 경기 down): under 6 the story sits inside the 다음 경기 view
       var plH = modPiece('plot', 'dir', [d]); state.gxPlot = v6On() ? plH : ''; state.gxPlotUsed = false;
