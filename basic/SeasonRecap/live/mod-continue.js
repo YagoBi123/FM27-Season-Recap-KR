@@ -838,14 +838,14 @@
     // ['pc', '🎤', '기자회견은 수석코치에게 맡기기', '자동 진행 중 기자회견이 오면 멈추지 않고 FM의 "수석코치 보내기"처럼 맡기고 계속 가요 · 기본은 꺼짐'],
     ['watch', '👀', 'FM 자동 진행 지켜보기', 'FM에서 직접 진행할 때 날짜와 새 메시지를 야고비에 보여줘요 · 보기만 하고 FM에는 아무것도 보내지 않아요'],
     ['auto', '📅', '멈추면 진행 패널 자동으로 열기', '띠나 알약으로 둬도 우려 · 기한 같은 일로 멈추면 패널이 저절로 열려요 · 확인하고 Space를 누르면 원래 모양으로 돌아가요'],
-    ['wait', '⏸', 'FM이 기다릴 때 알려주기', '야고비를 보는 동안 FM이 1분 넘게 "계속"을 기다리면 아래쪽에 작은 줄로 알려줘요 · FM에는 아무것도 보내지 않아요'],   // fmwait-v1
+    ['wait', '⏸', 'FM이 기다릴 때 알려주기', '야고비를 보는 동안 FM이 "계속"을 1분 넘게 기다리면 아래에 작게 알려줘요'],   // fmwait-v1
     ['pt', '⏱', '경기 전 출전 시간 확인', '경기 전날·당일에 도착하면, 이번에 빠지면 출전 시간 불만으로 번질 선수를 알려줘요']
   ];
   function optRows(kind) {
     var c = cfg();
     return OPTS.filter(function (o) { return (!wonly() || o[0] === 'watch' || o[0] === 'wait') && !(WATCH_HIDE && o[0] === 'watch'); }).map(function (o) {
       return kind === 'ns' || kind === 'st'
-        ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+        ? '<label class="ns-row' + (kind === 'st' ? ' st-tog" title="' + esc(o[3]) + '" data-sttxt="' + esc((o[2] + ' ' + o[3]).toLowerCase()) : '') + '"><span class="ns-ic">' + o[1] + '</span><span><b>' + o[2] + '</b><small>' + o[3] + '</small>' + (kind === 'st' && o[0] === 'wait' ? '<i class="st-ex">예) \'FM이 기다려요 · 기자회견 · 2분째\'</i>' : '') + '</span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="ns-sw"></i></label>'
         : '<label class="yct-opt"><span class="yct-oi">' + o[1] + '</span><span class="yct-ot"><b>' + o[2] + '</b><small>' + o[3] + '</small></span><input type="checkbox" data-ycopt="' + o[0] + '"' + (c[o[0]] ? ' checked' : '') + '><i class="yct-sw"></i></label>';
     }).join('');
   }

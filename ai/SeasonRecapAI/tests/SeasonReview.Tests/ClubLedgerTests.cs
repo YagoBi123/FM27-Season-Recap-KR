@@ -38,6 +38,8 @@ namespace SeasonReview.Tests
             var table = Assert.IsType<Table>(fin.Blocks[at + 1]);
             Assert.Equal(5, table.Rows.Count);                 // start, in, out, other, end
             Assert.Equal(new double[] { 1000, 900, -400, -200, 1300 }, table.Effects.ToArray());
+            Assert.Equal(3, table.Headers.Length);                // 항목 · 내용 · 금액 (amount last for the HTML bar)
+            Assert.Contains("▲", table.Rows[4][1]);               // change since the start beside the end balance
         }
 
         [Fact]
@@ -51,9 +53,12 @@ namespace SeasonReview.Tests
             var board = doc.Sections.First(s => s.Id == "board");
             int at = board.Blocks.FindIndex(b => b is Subheading h && h.Key == "ground.title");
             Assert.True(at >= 0);
-            var facts = Assert.IsType<Facts>(board.Blocks[at + 1]);
-            Assert.Contains(facts.Items, i => i.Value.Contains("1886") && i.Value.Contains("밸리 퍼레이드"));
-            Assert.Contains(facts.Items, i => i.Value.Contains("80%"));
+            var t = Assert.IsType<Table>(board.Blocks[at + 1]);      // panel-width-v1: 항목 · 기록 · 참고
+            Assert.Equal(3, t.Headers.Length);
+            Assert.Contains(t.Rows, r => r[1] == "밸리 퍼레이드" && r[2].Contains("1886"));
+            Assert.Contains(t.Rows, r => r[2].Contains("80%"));
+            Assert.Contains(t.Rows, r => r[1].Contains("25,000") && r[2].Contains("18,000"));   // 시즌권 beside the seats, no own row
+            Assert.Equal(3, t.Rows.Count);
             int ledger = board.Blocks.FindIndex(b => b is Subheading h && h.Key == "ledger.title");
             Assert.True(ledger > at);                                       // 홈 구장 then 연표
         }
