@@ -896,7 +896,8 @@
     if (!C.over && Y.state && Y.state.fails >= 1) { if (Y.state.fails >= 3) C.lost = 1; return; }   // pr122-d: hold from the first failed poll   // edge-v1: FM stopped answering (crash, quit, sleep): the room holds still, no lines or gifts
     var mx = syncF() < 1 ? 6 : 4;
     // qa522r-v1: ⚽/😣 cards never wait behind a backlog; a stale backlog is trimmed to the newest lines
-    for (var qi = 0; qi < C.q.length; qi++) { var qj = C.q[qi]; if (qj.at <= now && (qj.sys === 'goal' || qj.sys === 'conc')) { C.q.splice(qi, 1); qi--; emit(qj); if (qj.sys === 'goal' && /ysk-flow-/.test(document.body.className)) { try { var sbG = document.getElementById('sbSlim'); if (sbG) { sbG.classList.add('ysk-goalnow'); setTimeout(function () { sbG.classList.remove('ysk-goalnow'); }, 6000); } } catch (e) { } } }   /* flow-v6: a goal lets the flow line move for 6 s */ }
+    for (var qi = 0; qi < C.q.length; qi++) { var qj = C.q[qi]; if (qj.at <= now && (qj.sys === 'goal' || qj.sys === 'conc')) { C.q.splice(qi, 1); qi--; emit(qj); if (qj.sys === 'goal' && /ysk-(flow|sbst|ntag|ln)-/.test(document.body.className)) { try { var sbG = document.getElementById('sbSlim'); if (sbG) { sbG.classList.add('ysk-goalnow'); setTimeout(function () { sbG.classList.remove('ysk-goalnow'); }, 6000);   /* shop9-v1: 점수판 · N호 태그 moments too */
+      if (/ysk-ntag-/.test(document.body.className)) setTimeout(function () { try { [].slice.call(sbG.querySelectorAll('.sbh-sl em'), -1).forEach(function (em) { var n = +((/(\d+)\s*호/.exec(em.textContent) || [])[1] || 0); if (n && (n % 10 === 0 || n === 25 || n === 15)) em.classList.add('ys-ms'); }); } catch (e) { } }, 1500); } } catch (e) { } } }   /* flow-v6: a goal lets the flow line move for 6 s */ }
     var due = 0; for (var qk = 0; qk < C.q.length && C.q[qk].at <= now; qk++) due++; if (due > 14) { var cut = due - 14; C.q = C.q.filter(function (j, i) { if (i < due && cut > 0 && !j.sys && !j.don && !j.subMsg && !j.staff && !j.ev && !j.keep) { cut--; return false; } return true; }); }
     while (C.q.length && C.q[0].at <= now && out < mx) { var jq = C.q.shift(); if (jq.gm != null && C.snap && !C.over && (C.snap.min || 0) - jq.gm >= 3 && !/^(ft|half)/.test(jq.sit || '')) continue; emit(jq); out++; }   // chat-sync-v1: a reaction the match has left behind is dropped
     // quiet spells: someone always has something to say
@@ -1880,7 +1881,9 @@
       if (seaId(v)) { keep.push('ysk-' + c + '-sea'); if (ov) ovp.push(c + '-sea'); }   // sea-ed-v1
       var lv = !SH_PRE && LV_CATS.indexOf(c) >= 0 && shOwn(c, v) ? +LVX[c + '.' + v] || 0 : 0; if (lv >= 2) { keep.push('ysk-lv' + lv + '-' + c); if (ov) ovp.push('lv' + lv + '-' + c); } } });   // ovlv-v1 부품 다듬기
     if (/^(press|l3)$/.test(shEq('cap') || '')) ovp.push('cap-' + shEq('cap'));   // ov-parts-v1
-    if (keep.some(function (k) { return SH4[k.slice(4)]; })) sh4Css();   // shop-new-20: lazy v6-shop4.css, only while a round-4 look is worn
+    if (keep.some(function (k) { return SH4[k.slice(4)]; })) sh4Css();
+    if (keep.some(function (k) { return SH9[k.slice(4)]; })) sh9Css();   // shop9-v1
+    ['nmatch', 'poster', 'emblem'].forEach(function (l) { if (['sbst', 'flow', 'mxp', 'ntag'].every(function (c) { return shEq(c) === l; })) keep.push('ysk-ln-' + l); });   // shop9-v1: a whole line worn = one extra goal moment   // shop-new-20: lazy v6-shop4.css, only while a round-4 look is worn
     if (ovp.length || OVP_X.some(function (c) { var v = shEq(c); return v && v !== 'base'; })) { ovpCss(); try { if (YG.ovClubVars) YG.ovClubVars(1); } catch (e) { } }
     if (keep.some(function (k) { return /^ysk-q15-(?!base$)/.test(k); }) && !document.getElementById('q15Css')) { try { var lq = document.createElement('link'); lq.id = 'q15Css'; lq.rel = 'stylesheet'; lq.href = '/v6-q15.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(lq); } catch (e) { } }   // q15-v2: lazy, only while a 15분 패널 look is worn
     if (!IS_OV) { try { var ovs = ovp.join(' '); if ((localStorage.getItem('yagobi.ovparts') || '') !== ovs) localStorage.setItem('yagobi.ovparts', ovs); } catch (e) { } x3Mirror(); }
@@ -2964,6 +2967,7 @@
     if (c === 'engr') return shExt('sample', id) || '<span class="sh-big">🏆</span>';   // v522x
     if (c === 'sbst') return shSbst(id);
     if (c === 'dth' || c === 'ltb') { var im = shImg(c, id); return '<span class="sh-dthp"' + (im ? ' style="background-image:url(' + im + ')"' : '') + '></span>'; }   // shop-img-v1
+    if (SH9[c + '-' + id] || SH9_CATS[c]) { sh9Css(); var h9 = sh9Sample(c, id); if (h9) return h9; }   // shop9-v1
     if (c === 'title' || c === 'mascot' || WIDGET_CATS.indexOf(c) >= 0) return '<span class="sh-big">' + (it[3] || '·') + '</span>';
     if (c === 'emote') return '<span class="sh-emos">' + [].concat(it[3]).slice(0, 2).map(shEmoHtml).join('') + '</span>';   // prevfix-v1: two chips fit the tile (three were cut top and bottom)
     if (c === 'gear') return '<span class="sh-big">' + { mic: '🎙', cam: '📹', light: '💡', studio: '🏢', drone: '🚁' }[id] + '</span>';
@@ -3179,6 +3183,38 @@
     var g = shCat(c); if (!g && SH4_CATS[c]) { g = { cat: c, name: SH4_CATS[c][0], note: SH4_CATS[c][1], items: [['base', '기본', 0, '⏱']] }; var iq = SHOP.indexOf(shCat('q15')); if (iq >= 0) SHOP.splice(iq + 1, 0, g); else SHOP.push(g); WIDGET_CATS.push(c); }
     if (!g || g.items.some(function (x) { return x[0] === id; })) return;
     var it = [id, a[1], (+a[2] || 0) * 1000, a[3]]; if (c === 'emote') it[3] = a[4].split(' · '); if (c === 'title') it.push('ach'); g.items.push(it); SH4[c + '-' + id] = 1; SH4_TXT[c + '.' + id] = a[4] + (a[5] && a[5] !== '0' ? ' · 움직임: ' + a[5] + '만 한 번' : ' · 움직임 없음 (fps 0)'); });
+  // ══ 코인샵 9차 · shop9-v1 (jacob 12-13 "코인샵 다 다시 검수하고 오버레이 꾸미기랑 이 화면(매치센터) 꾸미기 좋다 더 발전시켜바" → 1차 시안 '추천 전부'):
+  //   three 매치센터 skin lines (🌙 나이트 매치 · 📰 1면 포스터 · 🛡 엠블럼 메탈) over 점수판 · 흐름 그래프 · 포메이션 판 · 시즌 N호 태그 (all four worn = one extra
+  //   goal moment), singles (홈 유니폼 줄무늬 점수판, 누적 xG 계단, 공 카운터) and FM-over parts (GOAL 상자 · 득점 카드 케이스 · 순위 바뀌는 순간 · 경기 끝 카드).
+  //   Looks: lazy v6-shop9.css (main) / v6-ovparts.css (FM-over windows). Calm at rest, one moment on the event only. Row: cat id|name|Y|icon|look|motion
+  var SH9 = {}, SH9_CATS = { ntag: ['🏷 시즌 N호 태그', '점수판 득점자 줄의 \'시즌 N호\' 태그 · 이정표 골(10·20·25호…)에만 한 번 빛나요', 'sbst', 'match'], mxp: ['🟩 포메이션 판', '매치센터 우리 포메이션 · 지금 평점 판 · ● 0', 'flow', 'match'],
+    xgs: ['📈 누적 xG 계단', '매치센터 누적 xG 계단 그래프 · ● 0', 'flow', 'match'], ovfjc: ['🃏 득점 카드 케이스', '골 때 FM 위에 뜨는 득점 카드 모양 · ● 0', 'ovgoal', 'ov'],
+    ovft: ['⏱ 경기 끝 카드', 'FM 위 경기 끝 카드 모양 · ● 0', 'ovgoal', 'ov'], ovrank: ['📊 순위 바뀌는 순간', '위쪽 정보창의 실시간 순위가 바뀐 뒤 처음 보일 때 한 번 · 가볍게 모드면 꺼짐', 'ovtop', 'ov'] };
+  var SH9_OV = ['ovfjc', 'ovft', 'ovrank'];
+  ('sbst nmatch|나이트 매치|3400|🌙|조명 켜진 밤 경기: 양쪽 팀 색 위로 조명이 번지고 점수 칸 위에 조명등이 켜져요|골 때 조명 한 번 깜빡;sbst poster|1면 포스터|2200|📰|스포츠 신문 1면 인쇄: 팀 색에 인쇄 점, 점수는 종이 위에|골 때 GOAL 도장 한 번;'
+   + 'sbst emblem|엠블럼 메탈|6000|🛡|금속판에 새긴 점수, 팀 색이 비치는 금속 판|골 때 금빛 한 줄;sbst kit|홈 유니폼 줄무늬|2400|🎽|양쪽 팀이 자기 유니폼 색 줄무늬로. 어느 팀이든 자동|0;'
+   + 'flow nmatch|나이트 매치|1800|🌙|어두운 판 위 밤 네온 선|0;flow poster|1면 데이터|900|📰|신문 그래프처럼 종이 위 검은 선과 빨간 점선|0;flow emblem|오실로스코프|2600|🛡|녹색 측정기 화면과 격자|0;'
+   + 'mxp nmatch|나이트 잔디|2200|🌙|줄무늬 잔디에 양쪽 위 조명, 검은 평점 칩|0;mxp poster|자석 전술판|1400|📰|화이트보드 격자 위에 팀 색 자석|0;mxp emblem|홀로 테이블|3400|🛡|파란 홀로그램 전술 테이블|0;'
+   + 'ntag nmatch|이정표 빛|900|🌙|보라에서 금빛으로 번지는 태그|이정표 골에 한 번 빛;ntag poster|스티커|600|📰|살짝 기운 노란 스티커|이정표 골에 한 번 빛;ntag emblem|금박 넘버|1600|🛡|금박 태그|이정표 골에 한 번 빛;ntag ball|공 카운터|300|⚽|흰 공 모양 태그|이정표 골에 한 번 빛;'
+   + 'xgs chalk|분필 칠판|600|🧑‍🏫|칠판 위 분필 계단, 상대는 노란 점선|0;xgs neon|네온|1400|💜|밤 네온 계단|0;xgs osc|오실로스코프|2600|📟|측정기 화면 위 계단|0;'
+   + 'ovgoal shutter|LED 셔터|2400|📟|가운데 GOAL 상자에 LED 셔터가 내려오며 글자가 켜져요|골 1.5초;ovgoal chant|응원 띠|1600|📣|GOAL 상자 위로 우리 팀 색 응원 띠가 한 번 지나가요|골 1.5초;'
+   + 'ovfjc chrome|크롬 /10|1800|💿|득점 카드가 크롬 트레이딩 카드로, 판 번호 /10|0;ovfjc plate|금속 명판 1/1|7000|🏅|검은 판에 금 테두리, 1/1 각인|0;ovfjc extra|호외|600|🗞|종이 카드에 빨간 호외 도장|0;'
+   + 'ovrank odo|주행거리계|1200|🔢|바뀐 순위 숫자가 굴러가며 바뀌어요|순위 바뀐 뒤 1번;ovrank flip|플립|2400|🗂|순위 숫자가 넘김판처럼 넘어가요|순위 바뀐 뒤 1번;ovrank chalk|칠판|500|🧑‍🏫|칠판에 지우고 다시 쓰듯 바뀌어요|순위 바뀐 뒤 1번;'
+   + 'ovft chalk|분필 칠판|300|🧑‍🏫|경기 끝 카드가 칠판으로|0;ovft wboard|화이트보드|900|📋|화이트보드에 마커 글씨|0;ovft tablet|분석 태블릿|2100|📱|분석 태블릿 화면|0').split(';').forEach(function (row) {
+    var a = row.split('|'), ci = a[0].split(' '), c = ci[0], id = ci[1], g = shCat(c), N = SH9_CATS[c];
+    if (!g && N) { g = { cat: c, name: N[0], note: N[1], items: [['base', '기본', 0, N[0].split(' ')[0]]] }; var iq = SHOP.indexOf(shCat(N[2])); if (iq >= 0) SHOP.splice(iq + 1, 0, g); else SHOP.push(g); WIDGET_CATS.push(c);
+      SH_GRP.forEach(function (x) { if (x[0] === N[3] && x[2] && x[2].indexOf(c) < 0) { var j = x[2].indexOf(N[2]); x[2].splice(j >= 0 ? j + 1 : x[2].length, 0, c); } }); if (SH9_OV.indexOf(c) >= 0 && OVP_CATS.indexOf(c) < 0) OVP_CATS.push(c); }
+    if (!g || g.items.some(function (x) { return x[0] === id; })) return;
+    g.items.push([id, a[1], (+a[2] || 0) * 1000, a[3]]); SH9[c + '-' + id] = 1; SH4_TXT[c + '.' + id] = a[4] + (a[5] && a[5] !== '0' ? ' · 움직임: ' + a[5] + '만' : ' · 움직임 없음 (fps 0)'); });
+  [['nmatch', '🌙 나이트 매치 세트'], ['poster', '📰 1면 포스터 세트'], ['emblem', '🛡 엠블럼 메탈 세트']].forEach(function (l) { if (!SETS.some(function (x) { return x[0] === 'ln' + l[0]; })) SETS.push(['ln' + l[0], l[1], { sbst: l[0], flow: l[0], mxp: l[0], ntag: l[0] }]); });
+  function sh9Css() { if (document.getElementById('sh9Css')) return; var l = document.createElement('link'); l.id = 'sh9Css'; l.rel = 'stylesheet'; l.href = '/v6-shop9.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }
+  function sh9Sample(c, id) {
+    if (c === 'xgs') return '<span class="sh9 ysk-xgs-' + id + '"><span class="mxg"><span class="mfl-plot xg"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><path class="ln them" d="M0 33H34V27H70V23H100"/><path class="ln us" d="M0 33H18V26H44V15H76V7H100"/></svg></span></span></span>';
+    if (c === 'mxp') { var P = [[50, 18, 7.3], [22, 50, 6.6], [50, 46, 7.1, 1], [78, 50, 6.8], [35, 80, 7.0], [65, 80, 5.8]]; return '<span class="sh9 ysk-mxp-' + id + '"><span class="mx-pitch xi6 sh9-pt"><svg class="mx-lines" viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="2" y="3" width="96" height="94"/><line x1="2" y1="50" x2="98" y2="50"/><rect x="30" y="3" width="40" height="16"/><rect x="30" y="81" width="40" height="16"/></svg>'
+      + P.map(function (p) { return '<span class="mx-p' + (p[3] ? ' star' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%"><span class="mx-f"></span><i class="mx-r t-' + (p[3] ? 'star' : p[2] >= 7 ? 'g' : p[2] >= 6 ? 'o' : 'r') + '">' + p[2].toFixed(1) + '</i></span>'; }).join('') + '</span></span>'; }
+    if (c === 'ntag') return '<span class="sh9 sh9-tg ysk-ntag-' + id + '"><span class="sbh sbbc"><span class="sbh-sl"><b>Laird</b> 71\' <em>시즌 25호</em></span></span></span>';
+    return '';
+  }
   function sh4Css() { if (document.getElementById('sh4Css')) return; var l = document.createElement('link'); l.id = 'sh4Css'; l.rel = 'stylesheet'; l.href = '/v6-shop4.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }   // LiveServer serves only /app.css + /v6-*.css
   var LTB_IMG = {}, DTH_IMG = {};   // shop-img-v1: pictures live in mod-shopimg.js (loaded with the first dth/ltb preview)
   function shImg(c, id) { var I = window.YG && YG.shopImg; if (!I) { if (!shImg.asked && Y.loadMod) { shImg.asked = 1; Y.loadMod('shopimg', function () { try { if (SH_OPEN) shDraw(); } catch (e) { } }); } return ''; } var T = I[c] || {}; return T[id] || T.base || ''; }
