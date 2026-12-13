@@ -18319,6 +18319,7 @@
     var lm = d && d.liveMatch, m = lm && lm.match; if (!m) return;
     var key = [m.home, m.away, m.date].join('|'), G = state.spoil;
     if (!G || G.key !== key) G = state.spoil = { key: key, seen: {}, logged: {} };
+    if (!spoilFt() && !(spoilMs() > 0)) return;   /* goal-now-v3 (jacob 12-13 21:03 KST '골 들어가자마자뜨게' · 'jh 그 모드처럼'; PC: the 52′ GOAL waited 15 s for FM's playback slice): with 골 알림 늦추기 = 끔 (the default) nothing is held, the score FM gives is the score shown — as the setting says. A picked 2–20 s / 경기 끝나고 keeps the gate */
     if (!m.live || m.done || mcIsFT(m)) return;   // ft-score-v1 (블랙번 8/14 51: 경기 종료 카드 '3-2 패' after a 90+1' equaliser, 정산 3-3): FM's whistle lets every goal out
     var cur = [m.cs, m.lcs].filter(function (v) { return typeof v === 'number' && v >= 0; }), at = cur.length ? Math.min.apply(null, cur) : null;
     var min = mcMinute(m), now = Date.now(), held = [0, 0], any = false, inc = [0, 0], htNow = spoilHt(m);
@@ -21765,7 +21766,7 @@
     if (window.__ovHot) { var hx = '', xb = fc && !mv ? (root.querySelector('[data-fjhot]') || root.querySelector('[data-fjx]')) : null; if (xb) { var xr = xb.getBoundingClientRect(); if (xr.width > 0) hx = [Math.max(0, Math.round(xr.left) - 3), Math.max(0, Math.round(xr.top) - 3), Math.round(xr.width) + 6, Math.round(xr.height) + 6].join(':'); } if ('ov:hot:' + hx !== state.gwHot) { state.gwHot = 'ov:hot:' + hx; hostMessage(state.gwHot); } }
     var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + (fc.h + fjPad()) : q1 ? '500x' + (mv ? 172 : 128 + gwSplitPad(128)) : gwSize(gwBare(sh, mv))[0] + 'x' + (gwSize(gwBare(sh, mv))[1] + (mv ? 0 : gwSplitPad(gwSize(gwBare(sh, mv))[1])))) : 'ov:hide';
     if (sh && (msg !== state.gwSent || state.gwOpS !== gwOpE())) { state.gwOpS = gwOpE(); hostMessage('ov:gop:' + (mv ? 100 : gwOpE())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
-    if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { if (sh && !mv && state.gdShow !== sh.at) { state.gdShow = sh.at; gwDiag('shown ' + (sh.who || '?') + ' ' + (sh.min || '') + ' ' + msg); } state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
+    if (msg !== state.gwSent || now - (state.gwSentAt || 0) > 3000) { if (sh && !mv && state.gdShow !== sh.at) { state.gdShow = sh.at; gwDiag('shown ' + (sh.who || '?') + ' ' + (sh.min || '') + ' ' + msg); } if (!sh && state.gwSent && state.gwSent !== 'ov:hide' && state.gdShow) gwDiag('hidden after ' + Math.round((now - (G.show ? G.show.at : now)) / 1000) + 's'); state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }   /* goal-park-v1 (PC 12-13 black frame): 'hide' is said again every 3 s too, so a hide the exe missed is made good */
     if (G.show && !G.show.x && !mv && !gwOn() && state.gdOff !== G.show.at) { state.gdOff = G.show.at; gwDiag('skip: 골 연출 off'); }
     if (sh && !mv && gwPlace() === 'tl' && now - (state.gwUpAt || 0) > 400) { state.gwUpAt = now; try { localStorage.setItem('yagobi.gwup', String(now)); } catch (e) { } }   /* fj-tl-v1 */
     if (sh && !mv && fjAll() && now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   /* fj-calm-v1: 'a goal is on screen' wherever it sits → the top window skips its goal strip and the 비서 caption waits */
