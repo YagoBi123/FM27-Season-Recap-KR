@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]); LIVE = os.path.abspath(sys.argv[2]); RUN = os.path.abspath(sys.argv[3])
 BASE = json.load(open(os.environ.get('MOCK_LIVE') or os.path.join(HERE, '..', '..', 'livetest', 'live_v52.json'), encoding='utf-8'))   # MOCK_LIVE: another live.json (migration test)
 BASE.setdefault('liveMatch', {})
+def solid_png(rgb, n=16):   # a plain one-colour crest, /img/club/c-RRGGBB (opp-col-v1 tests)
+    import struct
+    raw = b''.join(b'\x00' + bytes(rgb) * n for _ in range(n)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
 IMG = {k: open(os.path.join(HERE, 'mock_%s.png' % k), 'rb').read() for k in ('logo', 'face', 'cup')}
 CTL = os.path.join(RUN, 'ctl.json'); T0 = time.time(); IDLE_VER = int(T0)
 def ctl():
@@ -60,6 +64,7 @@ def match(c):
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    if c.get('logos'): r['homeLogo'], r['awayLogo'] = c['logos']   # ctl 'logos': [home id, away id], e.g. 'c-da291c' = a plain red crest
     if c.get('menfile'):   # ctl 'menfile': our men exactly as FM sent them (a saved /api/live), e.g. x.Position bitmasks and no pos text
         r['hMen'] = json.load(open(c['menfile'], encoding='utf-8'))
     if c.get('away'):   # ctl 'away': we are the away side (mineHome False), so the away-side paths get exercised
@@ -115,6 +120,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
             return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
+        if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
         if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
