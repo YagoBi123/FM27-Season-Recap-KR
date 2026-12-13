@@ -38,6 +38,7 @@
   function hint(k) {
     var c = K();
     if (k === 'gslive' && !c.is('gstrip')) return '골 순간 띠와 같이 켜져요';
+    if (k === 'gstrip' && c.is('gstrip') && c.is('gslive')) return '끄면 위쪽 정보창도 같이 꺼져요';   // Fable R-1: the top window rides on this one
     if (k === 'fj' && !c.is('fj')) return '끄면 GOAL! 팝업만';
     return null;
   }
@@ -58,7 +59,7 @@
     var ao = S.det === 'all';
     h += '<div class="ovk-g">모든 창 같이</div><div class="ovk-rw' + (ao ? ' open' : '') + '"><button type="button" class="ovk-r ovk-ra" data-ovkd="all"><i class="ovk-bx ovk-none"></i><span class="ovk-ic">🎛️</span><b>진하기 · 보이는 때 · 자리</b><small>' + (ao ? '접기 ▴' : '펼치기 ▾') + '</small></button>'
       + (ao ? '<div class="ovk-d">' + segs('all') + '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1" title="창마다 점선 상자가 떠요 · 끌어서 놓고 모두 완료">✥ 끌어서 옮기기</button><button type="button" data-ovkrs="1" title="모든 창을 처음 자리 · 처음 크기로">↺ 처음 자리 · 크기</button></div></div></div>' : '') + '</div>';
-    h += where === 'ov' ? '<div class="ovk-f">더 많은 설정 · 이 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b> · 이 버튼은 Alt를 누른 채 끌면 옮겨져요</div>'
+    h += where === 'ov' ? '<div class="ovk-f"><div>이 버튼은 <b>Alt</b>를 누른 채 끌면 옮겨져요</div><div>더 많은 설정 · 버튼 숨기기는 야고비 <b>⚙ 설정 › 경기 중</b></div></div>'
       : '<div class="ovk-f"><span>더 많은 설정은</span><button type="button" data-ovkset="1">⚙ 설정 › 경기 중 ›</button></div>';
     return h + '</div>';
   }
@@ -114,6 +115,8 @@
     if (!show) { S.open = false; if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; send('ov:hide'); } return; }
     // an open list closes 8 s after the mouse left it (the window has no keyboard, so no Esc)
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
+    // Fable R-2: a click-through window may never get mouseleave → also close after 25 s with no mouse movement over it
+    if (S.open && S.mvAt && Date.now() - S.mvAt > 25000) { S.open = false; S.leftAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
     if (root.__h !== html) { root.__h = html; root.innerHTML = html;
       // a short screen (1366×768 at 125 %…): the window may be only __ovMax tall, so the list scrolls inside instead of being cut
@@ -129,10 +132,11 @@
   if (isOv) {
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
-      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.leftAt = 0; S.fk = ''; ovRedraw(); return; }
+      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
       act(t, 'ov'); ovRedraw();
     });
-    document.addEventListener('mouseover', function (e) { S.leftAt = 0; flashAt(e.target); });
+    document.addEventListener('mouseover', function (e) { S.leftAt = 0; S.mvAt = Date.now(); flashAt(e.target); });
+    document.addEventListener('mousemove', function () { S.mvAt = Date.now(); }, { passive: true });
     document.documentElement.addEventListener('mouseleave', function () { S.fk = ''; if (S.open) S.leftAt = Date.now(); });
   }
 
@@ -166,7 +170,7 @@
       '.ovk-o button.on{background:#f5c96b;border-color:#f5c96b;color:#2a1c00;font-weight:800}',
       '.ovk-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:8px 12px 10px;border-top:1px solid var(--line,#232a3a);font-size:12px;color:var(--muted,#8b95a4)}',
       '.ovk-f button{border:0;background:transparent;color:#7cc4ff;font:inherit;font-weight:700;cursor:pointer;padding:0}.ovk-f b{color:var(--ink,#e8ecf2)}',
-      '[data-theme="light"] .ovk-off{background:#fde8e5;color:#a3271c;border-color:#f1b5ab}[data-theme="light"] .ovk-on{background:#e3f5e8;color:#1d7a45;border-color:#a9dcb8}[data-theme="light"] .ovk-f button{color:#1f6fb8}[data-theme="light"] .ovk-r small.ovk-ht{color:#9a6a00}',
+      '[data-theme="light"] .ovk-mc .ovk-off{background:#fde8e5;color:#a3271c;border-color:#f1b5ab}[data-theme="light"] .ovk-mc .ovk-on{background:#e3f5e8;color:#1d7a45;border-color:#a9dcb8}[data-theme="light"] .ovk-mc .ovk-f button{color:#1f6fb8}[data-theme="light"] .ovk-mc .ovk-r small.ovk-ht{color:#9a6a00}',
       /* B: popover in 매치센터 */
       '.ovk-pop{position:fixed;z-index:9990;border:1px solid var(--line,#2c323c);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.5);overflow:auto;background:var(--panel,#121722)}',
       '.ovk-pop .ovk{border-radius:10px}',
@@ -178,7 +182,7 @@
       /* open: the button becomes the list's title strip (the window is one opaque box, so no gap beside or under the button) */
       'html.overlay #ovRoot.ckwin .ovk-pill.open{width:360px;box-sizing:border-box;border-radius:10px 10px 0 0;border-color:#2b3345;border-bottom:0;justify-content:flex-start}html.overlay #ovRoot.ckwin .ovk-pill.open i{margin-left:auto;font-size:12px}',
       'html.overlay #ovRoot.ckwin .ovk{border:1px solid #2b3345;border-top-color:#232a3a;border-radius:0 0 10px 10px;overflow:hidden}',
-      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}'
+      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}html.overlay #ovRoot.ckwin{--panel:#121722;--ink:#e8ecf2;--muted:#8b95a4;--line:#232a3a}'
     ].join('\n');
     document.head.appendChild(s);
   }
