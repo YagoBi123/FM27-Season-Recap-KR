@@ -21807,6 +21807,7 @@
     if (G.show && !G.show.x && !mv && !gwOn() && state.gdOff !== G.show.at) { state.gdOff = G.show.at; gwDiag('skip: 골 연출 off'); }
     if (sh && !mv && gwPlace() === 'tl' && now - (state.gwUpAt || 0) > 400) { state.gwUpAt = now; try { localStorage.setItem('yagobi.gwup', String(now)); } catch (e) { } }   /* fj-tl-v1 */
     if (sh && !mv && now - (state.gwGlAt || 0) > 300) { state.gwGlAt = now; try { localStorage.setItem('yagobi.gwgoal', String(now)); } catch (e) { } }   // card-v2
+    else if (!sh && state.gwGlAt) { state.gwGlAt = 0; try { localStorage.setItem('yagobi.gwgoal', String(now - 1000)); } catch (e) { } }   // Fable S-1: GOAL gone → the card follows at once (stamp stays newer than the goal)
     if (sh && !mv && fjAll() && now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   /* fj-calm-v1: 'a goal is on screen' wherever it sits → the top window skips its goal strip and the 비서 caption waits */
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < fjAt() ? fjAt() : gwMs(sh)) - el + 50)); }
     if (live && fjAll() && !state.fjLd) { state.fjLd = 1; try { fjHelp(); loadMod('fjcard', function () { }); } catch (e) { } }   /* the card module comes in at kick-off, before any goal */
