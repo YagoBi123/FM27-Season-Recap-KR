@@ -28,6 +28,7 @@ namespace SeasonReview
             try
             {
                 try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
+                try { PreviewBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".preview-book.json"); } catch (Exception) { }   // prv-book-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
@@ -253,6 +254,18 @@ namespace SeasonReview
                     {
                         // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon
                         Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? MyTactic.Request() : MyTactic.Json);
+                        return;
+                    }
+                    if (method == "POST" && path == "/api/preview/book")
+                    {
+                        // prv-book-v1: what the season preview said, for the in-FM recap's '시즌 전 예상' sentence
+                        Send(stream, 200, "application/json; charset=utf-8", PreviewBook.Save(ReadBody(stream, rest, length)));
+                        return;
+                    }
+                    if (path == "/api/preview")
+                    {
+                        // prv-fm-v1: last season's final table of our league + FM's media prediction for every team (read only); POST ?y=YYYY = read it
+                        Send(stream, 200, "application/json; charset=utf-8", method == "POST" ? SeasonPreview.Request(target.Contains("?") ? target.Substring(target.IndexOf('?') + 1) : "") : SeasonPreview.Json);
                         return;
                     }
                     if (path == "/api/tactics/files")

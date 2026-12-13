@@ -197,6 +197,21 @@ namespace SeasonReview
                     string key = actual < predicted ? "summary.media.better" : actual > predicted ? "summary.media.worse" : "summary.media.same";
                     story.Add(_s.Format(_d.SeasonComplete ? key : key + ".now", ("prediction", _s.Ordinal(predicted))));
                 }
+                // prv-book-v1/v2: the 야고비 season preview's own call (its likeliest range of places, sent by the window before the first league
+                // game; FM's media prediction already has its own sentence above) and its storylines. A season with no book (결산만 모드 only,
+                // 야고비 never opened) simply has no such sentence.
+                string pvCareer = string.IsNullOrWhiteSpace(_d.SaveName ?? _d.Career) ? null : (_d.SaveName ?? _d.Career) + "|" + (_d.CareerStart ?? "");
+                if (_d.LeaguePosition != null && PreviewBook.Find(pvCareer, _d.Club, _d.Season) is { } pv)
+                {
+                    if (pv.Lo is int lo && pv.Hi is int hi)
+                    {
+                        int at = _d.LeaguePosition.Value;
+                        string k = at < lo ? "summary.preview.better" : at > hi ? "summary.preview.worse" : "summary.preview.in";
+                        story.Add(_s.Format(_d.SeasonComplete ? k : k + ".now", ("lo", N(lo)), ("hi", N(hi))));
+                    }
+                    if (pv.Total is int pvT && pvT > 0 && pv.Hit is int pvH && (pv.Done ?? 0) > 0)
+                        story.Add(_s.Format(_d.SeasonComplete ? "summary.preview.hits" : "summary.preview.hits.now", ("hit", N(pvH)), ("done", N(pv.Done ?? 0)), ("total", N(pvT))));
+                }
                 section.Add(new Paragraph { Text = string.Join(" ", story) });
             }
             // motta-cover-v1 (jacob 12-11, from MOTTA's recap): the board's goals and the season's key moments come right

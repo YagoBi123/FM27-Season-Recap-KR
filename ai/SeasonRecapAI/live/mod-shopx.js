@@ -16,12 +16,14 @@
   // 🏆 각인: prices in Y코인 as shown (×PER raw). 신화 starts above 11,250.
   var ENGR = [['base', '각인 없음', 0, '·'], ['lg', '리그 우승 · 방패 명판', 25000, '🛡️', 'engr:lg'], ['cup', '컵 우승 · 리본 명판', 15000, '🎗️', 'engr:cup'], ['unb', '무패 시즌 · 백금 명판', 40000, '💠', 'engr:unb']];
   if (!X.cat('engr')) { X.SHOP.push({ cat: 'engr', name: '🏆 우승 각인', note: '우승해야 살 수 있어요 · 스코어보드 아래 명판에 우승한 시즌이 한 줄씩 새겨져요 · 평소엔 조용, 우리 골 때만 금빛 한 번', items: ENGR.map(function (x) { return [x[0], x[1], x[2] * PER, x[3], x[4]]; }) }); X.SECRET.engr = ['unb', '무패 시즌 · 백금 명판', '💠']; }
+  // myth35-engr-v1 (Fable R-S2): the 신화-priced plates get the same −35% as every other 신화 item (they are added after that loop ran); the secret 무패 plate keeps its price like every secret item
+  try { (X.cat('engr').items || []).forEach(function (it) { if (it[6] || !(it[2] > 11250000) || X.secret('engr', it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); } catch (e) { }
   // 📖 도감 칭호 (given, never sold): one per kind + the four collection steps
   var DEX_SKIP = { title: 1, engr: 1, gear: 1, boost: 1 };
   var DEX_NAME = { sbst: '방송국 사장', sb: '스코어보드 장인', goal: '세리머니 장인', chat: '채팅방 방장', nick: '닉네임 디자이너', alert: '후원 알림 장인', emote: '이모티콘 부자', mascot: '마스코트 부자', entry: '입장 연출가', flag: '깃발 수집가', horn: '응원단장', pitch: '그라운드 키퍼', bg: '배경 수집가', rt: '평점표 장인', crown: '왕관 수집가', flow: '흐름 그래프 장인', mom: 'MOM 연출가', q15: '15분 장인', bmi: '더비 연출가', cap: '자막 장인', frame: '액자 수집가', voice: '말투 수집가', speech: '연설가', gpack: '골 대사 장인', dth: '인테리어 감독', ltb: '순위표 장인', cframe: '카드 액자 장인', dbg: '덱 장인' };
   var DEX_STEP = [[25, 'dx25', '수집가 · 동', '🥉'], [50, 'dx50', '수집가 · 은', '🥈'], [75, 'dx75', '수집가 · 금', '🥇'], [100, 'dx100', '야고비 큐레이터', '👑']];
   function dexCats() { return X.SHOP.filter(function (g) { return !DEX_SKIP[g.cat] && !(X.hide && X.hide[g.cat]) && g.items.some(function (it) { return it[2] > 0; }); }); }
-  function dexTier(g) { var mx = 0; g.items.forEach(function (it) { mx = Math.max(mx, it[2] || 0); }); var t = X.tier(mx)[1]; return t === 'm' ? 'lg' : t === 'l' ? 'gd' : t === 'e' || t === 'r' ? 'sv' : 'br'; }
+  function dexTier(g) { var mx = 0; g.items.forEach(function (it) { mx = Math.max(mx, it[6] || it[2] || 0); });   /* myth35-v1: it[6] = the tier price before the 신화 cut */ var t = X.tier(mx)[1]; return t === 'm' ? 'lg' : t === 'l' ? 'gd' : t === 'e' || t === 'r' ? 'sv' : 'br'; }
   (function () { var tg = X.cat('title'); if (!tg) return; var add = function (id, nm, ic, req) { if (!X.item('title', id)) tg.items.push([id, nm, 0, ic, req]); };
     dexCats().forEach(function (g) { add('dx_' + g.cat, DEX_NAME[g.cat] || g.name.replace(/^\S+\s/, '') + ' 컬렉터', { br: '🟫', sv: '⬜', gd: '🟨', lg: '🎀' }[dexTier(g)], 'dex:' + g.cat); });
     DEX_STEP.forEach(function (x) { add(x[1], x[2], x[3], 'dex:' + x[1]); }); })();
@@ -149,7 +151,7 @@
     var P = (s.paid || {})[k], keys = [k], v;
     if (P && !P[2] && !(+P[0] > 0)) return null;   // shop-tidy-v2b: a look given free (a folded look-alike) can't be sold back
     if (P && P[2]) { keys = Object.keys(s.paid).filter(function (x) { var q = s.paid[x]; return q && q[2] === P[2] && Math.abs(q[1] - P[1]) < 5000 && X.own(x.split('.')[0], x.split('.')[1]); }); v = keys.reduce(function (a, x) { return a + (s.paid[x][0] || 0); }, 0); }
-    else v = P ? P[0] : it[2];
+    else v = P ? P[0] : (it[6] || it[2]);   // FIX-S1: no paid record → the price it was sold at before the 신화 cut
     return { v: Math.round(v / 2 / PER) * PER, keys: keys, set: P && P[2] ? P[2] : '' };
   }
   function refundHtml(c, id) {

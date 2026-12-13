@@ -64,6 +64,16 @@ jobs:
           New-Item -ItemType Directory -Force release-out | Out-Null
           foreach ($folder in 'ai', 'basic') {
             Get-ChildItem $folder -Recurse -Directory -Force | Where-Object { $_.Name -in 'bin', 'obj' } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            # zip-slim-v1 (12-14 올라운드 꾸러미): what nothing runs or builds from is left out of the zips (~3.8 MB:
+            # screenshots 2.7 MB, preview.html 0.9 MB, tests). install.ps1 compiles only src/; examples/*.json and
+            # examples/artwork (named in README) stay. The RecapOnly zip already skips these (tools/recap_zip.py).
+            $ed = Get-ChildItem $folder -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'install.ps1') } | Select-Object -First 1
+            if (-not $ed) { throw "no edition folder with install.ps1 under $folder" }
+            foreach ($cut in 'examples/screenshots', 'tests', 'preview.html') {
+              $p = Join-Path $ed.FullName $cut
+              if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+            }
+            if (-not (Test-Path (Join-Path $ed.FullName 'src'))) { throw "src/ missing in $($ed.Name)" }
           }
           $ai = Join-Path (Resolve-Path release-out) 'FM27-SeasonRecap-KR-AI-v${{ steps.info.outputs.version }}.zip'
           $basic = Join-Path (Resolve-Path release-out) 'FM27-SeasonRecap-KR-Basic-v${{ steps.info.outputs.basic }}.zip'
