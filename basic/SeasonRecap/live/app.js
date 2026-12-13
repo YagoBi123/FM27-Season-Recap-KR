@@ -19157,11 +19157,14 @@
     var P0 = T.map(function (r) { return +r.pos || 0; }).sort(function (a, b) { return a - b; });   // the places these rows hold (a part-table keeps its numbers)
     T.sort(function (a, b) { return ((+b.points || 0) - (+a.points || 0)) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
     T.forEach(function (r, i) { r.pos = P0[i] || i + 1; });
-    return { T: T, me: me, op: op, bm: bm, base: bm.pos };
+    // md1-arrow-v1 (jacob 12-13 Bradford 2028/29 개막전 1-1: '3위 ▲5' — the base was FM's 0-point pre-season order, 8위 by name): before
+    //   anyone has played a league game there is no place to move from, so no ▲▼ (the 이기면 · 비기면 · 지면 places stay)
+    var pre = BT.length && BT.every(function (r) { return !(+r.played) && !(+r.gf) && !(+r.ga); });   // not points: a deduction can start below 0
+    return { T: T, me: me, op: op, bm: bm, base: pre ? null : bm.pos };
   }
   function flPlace(d, m, mh, us, ts) {   // our league place for a final score us-ts, the other games as they stand
     var P = liveProj(d, m, us, ts); if (!P) return null;
-    var T = P.T, me = P.me, i = T.indexOf(me), base = P.base; return { pos: me.pos, mv: base ? base - me.pos : 0, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0, rows: (function () { var a = Math.max(0, Math.min(i - 1, T.length - 3)); return T.slice(a, a + 3).map(function (r, k) { var w = cleanName(String(r.team || '')), w1 = w.split(' ')[0]; return { pos: r.pos || a + k + 1, team: w.length > 6 && w1.length >= 2 ? w1 : w, logo: logoSrc(r.logo, r.team) || '', pts: +r.points || 0, me: r === me }; }); })() };
+    var T = P.T, me = P.me, i = T.indexOf(me), base = P.base; return { pos: me.pos, mv: base ? base - me.pos : null, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0, rows: (function () { var a = Math.max(0, Math.min(i - 1, T.length - 3)); return T.slice(a, a + 3).map(function (r, k) { var w = cleanName(String(r.team || '')), w1 = w.split(' ')[0]; return { pos: r.pos || a + k + 1, team: w.length > 6 && w1.length >= 2 ? w1 : w, logo: logoSrc(r.logo, r.team) || '', pts: +r.points || 0, me: r === me }; }); })() };
   }
   // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
   // competition is not our division) shows no league stakes.
@@ -19204,7 +19207,7 @@
     var cur = us > ts ? 'w' : us < ts ? 'l' : 'd', pct = function (v) { var p = Math.round(v * 100); return p >= 99 && v < 1 ? '99%' : p < 1 && v > 0 ? '1%' : p + '%'; };
     var P = { w: flPlace(d, m, mh, Math.max(us, ts + 1), ts), d: flPlace(d, m, mh, Math.max(us, ts), Math.max(us, ts)), l: flPlace(d, m, mh, us, Math.max(ts, us + 1)) };
     var box = function (k, lab) { var p = P[k], v = O[k]; return '<div class="fl-o ' + k + (cur === k ? ' now' : '') + '"><em>' + lab + (cur === k ? ' · 지금' : '') + '</em><b>' + pct(v) + '</b>'
-      + (p ? '<small>' + p.pos + '위' + (p.mv > 0 ? ' <span class="up">▲' + p.mv + '</span>' : p.mv < 0 ? ' <span class="dn">▼' + (-p.mv) + '</span>' : ' 그대로') + '</small>' : '<small>&nbsp;</small>') + '<div class="bar"><i style="width:' + Math.round(v * 100) + '%"></i></div></div>'; };
+      + (p ? '<small>' + p.pos + '위' + (p.mv > 0 ? ' <span class="up">▲' + p.mv + '</span>' : p.mv < 0 ? ' <span class="dn">▼' + (-p.mv) + '</span>' : p.mv == null ? '' : ' 그대로') + '</small>' : '<small>&nbsp;</small>') + '<div class="bar"><i style="width:' + Math.round(v * 100) + '%"></i></div></div>'; };
     // the curve: our chance to win through the match (from the stored live points)
     var cv = ''; try { var L = (pts || []).filter(function (p) { return p && p.t != null; }), W = 300, Hh = 40, pt = [];
       L.forEach(function (p, i) { if (i % 2 && i !== L.length - 1) return; var t = +p.t || 0, u = +(mh ? p.hs : p['as']) || 0, th = +(mh ? p['as'] : p.hs) || 0, o = odds(u, th, t, +(mh ? p.hx : p.ax) || 0, +(mh ? p.ax : p.hx) || 0); pt.push([Math.min(95, t) / 95 * W, o.w, o.l]); });
@@ -19296,7 +19299,7 @@
     var nx = (d.next || [])[0], dd = null; try { if (nx && nx.date && d.gameDate) dd = daysBetween(d.gameDate, nx.date); } catch (e) { dd = null; }
     var pts3 = res === 'w' ? 3 : res === 'd' ? 1 : 0;
     return '<div class="ftc-w"><div class="mxg-h"><b>🏁 경기 종료</b><small>' + esc(m.comp || '') + '</small></div><div class="ftc ' + res + '">'
-      + '<div class="r1"><b>' + us + '-' + ts + ' ' + (pk ? esc(pk.txt) : res === 'w' ? '승' : res === 'l' ? '패' : '무') + '</b>' + (pl ? '<span>승점 +' + pts3 + ' · <b class="' + (pl.mv > 0 ? 'up' : pl.mv < 0 ? 'dn' : '') + '">' + pl.pos + '위' + (pl.mv > 0 ? ' ▲' + pl.mv : pl.mv < 0 ? ' ▼' + (-pl.mv) : ' 그대로') + '</b></span>' : '') + '</div>'
+      + '<div class="r1"><b>' + us + '-' + ts + ' ' + (pk ? esc(pk.txt) : res === 'w' ? '승' : res === 'l' ? '패' : '무') + '</b>' + (pl ? '<span>승점 +' + pts3 + ' · <b class="' + (pl.mv > 0 ? 'up' : pl.mv < 0 ? 'dn' : '') + '">' + pl.pos + '위' + (pl.mv > 0 ? ' ▲' + pl.mv : pl.mv < 0 ? ' ▼' + (-pl.mv) : pl.mv == null ? '' : ' 그대로') + '</b></span>' : '') + '</div>'
       + '<div class="k"><span><small>MOM</small><em>' + (mom ? esc(lastName(mom.name)) + ' ' + num(+mom.rating, 1) : '–') + '</em></span><span><small>xG</small><em>' + num(xu, 2) + ' : ' + num(xt, 2) + '</em></span><span class="' + fair[0] + '"><small>내용</small><em>' + fair[1] + '</em></span></div>'
       + (lines.length ? '<div class="ftc-gs"><small>결정적 장면</small>' + lines.slice(-3).join('') + '</div>' : '')
       + '<div class="bt"><button type="button" class="p" data-mcsel="' + esc(mcId(m)) + '" title="이 경기의 기록 · 평점 · 흐름">📰 경기 리포트</button>' + (nx ? '<button type="button" data-go="now">🗓 다음 경기' + (dd != null && dd > 0 ? ' D-' + dd : '') + '</button>' : '') + '</div></div></div>';
@@ -23238,6 +23241,8 @@
     if (rm === 'all') rows = T.slice();
     else if (rm === 'near') { var nb = T.length >= 12 ? 3 : 0; rows = T.filter(function (r, j) { return j === 0 || Math.abs(j - i) <= 3 || j >= T.length - nb; }); }
     var B = {}; (d.table || []).forEach(function (r) { if (r && r.team) B[r.team] = r; });
+    // md1-arrow-v1: a pre-season table (nobody has played) has no places to move from, so no ▲▼ here either
+    if ((d.table || []).length && (d.table || []).every(function (r) { return !r || (!(+r.played) && !(+r.gf) && !(+r.ga)); })) B = {};
     var base = B[me.team], moved = base && base.pos != null ? base.pos - me.pos : 0;
     var gap = me.pos === 1 && T[1] ? ['2위와', me.points - T[1].points, T[1]] : T[i - 1] ? [(T[i - 1].pos) + '위와', T[i - 1].points - me.points, T[i - 1]] : null;
     // each team's game right now (ours and the others), for the small live-score chip

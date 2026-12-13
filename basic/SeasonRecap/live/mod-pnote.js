@@ -162,11 +162,12 @@
   function oppRow(c) { var k = H.cleanName(c.oppName); return (c.d.table || []).filter(function (r) { return r && H.cleanName(r.team) === k; })[0] || null; }
   // where we would finish this round if it ended now (other matches as they stood before kick-off)
   function proj(c) {
-    var T = (c.d.table || []).map(function (r) { return { team: r.team, pts: +r.points || 0, gd: +r.gd || 0, gf: +r.gf || 0, mine: r.mine, pos: r.pos }; }); if (T.length < 4) return null;
+    var T = (c.d.table || []).map(function (r) { return { team: r.team, pts: +r.points || 0, gd: +r.gd || 0, gf: +r.gf || 0, mine: r.mine, pos: r.pos, pl: +r.played || 0 }; }); if (T.length < 4) return null;
+    var pre = T.every(function (r) { return !r.pl && !r.gf; });   // md1-arrow-v1: matchday 1 — FM's 0-point order is no place to move from
     var me = T.filter(function (r) { return r.mine; })[0]; if (!me) return null; var op = T.filter(function (r) { return H.cleanName(r.team) === H.cleanName(c.oppName); })[0];
     var us = c.sc.us, th = c.sc.th; me.pts += us > th ? 3 : us === th ? 1 : 0; me.gd += us - th; me.gf += us; if (op) { op.pts += th > us ? 3 : us === th ? 1 : 0; op.gd += th - us; op.gf += th; }
     T.sort(function (a, b) { return b.pts - a.pts || b.gd - a.gd || b.gf - a.gf; }); var at = T.indexOf(me);
-    return { from: me.pos, to: at + 1, T: T, at: at };
+    return { from: pre ? null : me.pos, to: at + 1, T: T, at: at };
   }
   function stat(c, k, us) { var o = c.old; if (!o) return null; var v = (us ? o.us : o.th)[k]; return v == null || isNaN(v) ? null : +v; }
   function pair(c, k) { var a = stat(c, k, 1), b = stat(c, k, 0); return a == null || b == null ? null : [a, b]; }
@@ -209,7 +210,7 @@
       return { tag: '기록', t: E(ln(who)) + ' 시즌 ' + n + '호', g: face(c, who) + (per.length >= 3 ? '<div class="nx-bw">' + bars(per.slice(-4).concat([td]), '#5d74a8', Math.min(4, per.length)) + '<span>경기별 골 · 끝이 오늘</span></div>' : ''), l1: '<em>' + n + '골</em>' + (n === 10 ? ' · 두 자릿수 득점!' : n % 5 === 0 ? ' · ' + n + '골 고지' : ''), l2: per.length >= 3 ? '오늘 포함 최근 ' + (Math.min(4, per.length) + 1) + '경기 ' + l5 + '골' : '이번 시즌 ' + (p.apps || 0) + '경기' };
     } },
     { id: 'proj', cat: 'sit', sit: ['goal_us', 'goal_them'], make: function (c) {
-      var P = proj(c); if (!P || P.from === P.to && c.ev) return null; var up = P.from - P.to, T = P.T, nb = T[P.at - 1];
+      var P = proj(c); if (!P || P.from == null || P.from === P.to && c.ev) return null; var up = P.from - P.to, T = P.T, nb = T[P.at - 1];
       var R = (c.d.chart && c.d.chart.rounds || []).slice(-8).map(function (r) { return +r.pos; }).filter(function (v) { return v > 0; }).concat([P.to]);
       return { tag: '순위', t: '지금 이대로 끝나면', g: '<b class="nx-big" style="color:var(--uin27, #8b97ab)">' + P.from + '</b><span class="nx-up ' + (up >= 0 ? '' : 'dn') + '">' + (up > 0 ? '▲' + up : up < 0 ? '▼' + (-up) : '–') + '</span><b class="nx-big" style="color:var(--uic3_17_1, #ffcf4a)">' + P.to + '위</b>' + spark(R, 1), l1: '', l2: nb ? E(H.cleanName(nb.team)) + (nb.pts - T[P.at].pts ? H.jos(H.cleanName(nb.team), '과', '와').slice(-1) + ' 승점 ' + (nb.pts - T[P.at].pts) + ' 차' : H.jos(H.cleanName(nb.team), '과', '와').slice(-1) + ' 승점 같아요') : '1위예요!' };
     } },
@@ -255,7 +256,7 @@
     } },
     { id: 'goalobj', cat: 'season', at: [52, 70], make: function (c) {
       var ms = (c.d.missions || []).filter(function (x) { return x && x.category === '순위' && x.state !== 1; })[0], me = myRow(c); if (!ms || !me) return null; var P = proj(c);
-      return { tag: '시즌 목표', t: E(ms.name), g: icon('🎯'), l1: '지금 <em>' + (P ? P.to : me.pos) + '위</em>' + (P && P.to !== me.pos ? ' (경기 전 ' + me.pos + '위)' : ''), l2: E(ms.status || '') + (ms.how ? ' · ' + E(ms.how) : '') };
+      return { tag: '시즌 목표', t: E(ms.name), g: icon('🎯'), l1: '지금 <em>' + (P ? P.to : me.pos) + '위</em>' + (P && P.from != null && P.to !== me.pos ? ' (경기 전 ' + me.pos + '위)' : ''), l2: E(ms.status || '') + (ms.how ? ' · ' + E(ms.how) : '') };
     } },
     { id: 'tired', cat: 'sit', at: [58, 85], make: function (c) {
       var o = c.old; if (!o) return null; var low = null; Object.keys(o.c).forEach(function (n) { var v = o.c[n]; if (v != null && v < 70 && !c.gone[n] && (!low || v < low.v)) low = { n: n, v: v }; }); if (!low) return null;
