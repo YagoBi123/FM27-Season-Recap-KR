@@ -201,13 +201,18 @@
         [].forEach.call(kids, function (c) { var r = c.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); var id = c.getAttribute('data-dkmv'); if (id) { H[id] = r.height ? r.height + 14 : 0; sub += H[id]; } });
         base[k] = end - top - sub; });
       var mv = [].filter.call(dsk.querySelectorAll('[data-dkmv]'), function (c) { return !!key(c.parentNode); }); if (!mv.length) return;
-      var prev = state.dkMv || {};
-      var plan = function (pick) { var h = {}, A = {}; cols.forEach(function (k) { h[k] = base[k]; });
-        mv.forEach(function (c) { var id = c.getAttribute('data-dkmv'), home = key(c.parentNode), w = H[id]; if (w == null) { A[id] = home; return; } var to = pick(id, h, home); A[id] = to; h[to] += w; });
-        return { A: A, max: Math.max(h['dk-d'], h['dk-b'], h['dk-c']) }; };
-      var g = plan(function (id, h, home) { var best = home; cols.forEach(function (k) { if (h[k] < h[best] - 1) best = k; }); return best; });
-      var p = plan(function (id, h, home) { return cols.indexOf(prev[id]) >= 0 ? prev[id] : home; });
-      var A = p.max <= g.max + 80 ? p.A : g.A; state.dkMv = A;
+      var prev = state.dkMv || {}, dst = cols.filter(function (k) { return !nc[k].querySelector('.card.fc'); });   /* Fable FIX-1: the sticky fan chat covers anything put under it */
+      var kn = mv.filter(function (c) { return H[c.getAttribute('data-dkmv')] != null; }), home = {}; mv.forEach(function (c) { home[c.getAttribute('data-dkmv')] = key(c.parentNode); });
+      var cur = function (id) { return dst.indexOf(prev[id]) >= 0 ? prev[id] : dst.indexOf(home[id]) >= 0 ? home[id] : dst[0]; };
+      // Fable FIX-2/3: every placement is tried (at most 3^4), scored on the tallest column plus a quarter of the gap to the shortest,
+      //   ties go to the one moving fewest cards; the shown placement stays unless the best one scores 40 px better
+      var score = function (P) { var h = {}; cols.forEach(function (k) { h[k] = base[k]; }); kn.forEach(function (c, q) { h[P[q]] += H[c.getAttribute('data-dkmv')]; }); var a = cols.map(function (k) { return h[k]; }), mx = Math.max.apply(null, a); return mx + (mx - Math.min.apply(null, a)) / 4; };
+      var moves = function (P) { return kn.filter(function (c, q) { return P[q] !== cur(c.getAttribute('data-dkmv')); }).length; };
+      var P0 = kn.map(function (c) { return cur(c.getAttribute('data-dkmv')); }), best = P0, bs = score(P0), bm = 0, N = Math.pow(dst.length, kn.length);
+      if (kn.length <= 5 && dst.length) for (var z = 0; z < N; z++) { var P = [], r = z; kn.forEach(function () { P.push(dst[r % dst.length]); r = Math.floor(r / dst.length); }); var sc = score(P), mc = moves(P); if (sc < bs - 1 || (Math.abs(sc - bs) <= 1 && mc < bm)) { best = P; bs = sc; bm = mc; } }
+      var A = {}; mv.forEach(function (c) { var id = c.getAttribute('data-dkmv'); A[id] = cur(id); });
+      if (bs < score(P0) - 40) kn.forEach(function (c, q) { A[c.getAttribute('data-dkmv')] = best[q]; });
+      state.dkMv = A;
       mv.forEach(function (c) { var to = nc[A[c.getAttribute('data-dkmv')]]; if (to && to !== c.parentNode) to.appendChild(c); });
     } catch (e) { }
   }
@@ -1927,7 +1932,7 @@
   function sideFill(d, sds) {
     // side-fill-v2 (jacob 12-14 '여기 그 홈 어웨이 나오는거없어져따'): the core sends no sides at all until a few games in, so after the
     //   first game the box vanished (preseason had its placeholder). Now both tiles are drawn from our games as soon as one is played.
-    if (!sds.length) { var any = false; try { any = !noGamesYet(d); } catch (e) { any = false; } if (!any) return sds; }
+    if (!sds.length && (state.noClub || noGamesYet(d))) return sds;   /* Fable FIX-2: no tiles for a club we no longer manage */
     var has = function (k) { return sds.some(function (x) { return x.kind === k; }); };
     ['home', 'away'].forEach(function (k) {
       if (has(k)) return;
@@ -15090,7 +15095,7 @@
       var det = String(x.detail || '').split(' · '), isHome = x.kind === 'home', sg = [];
       try { sg = seasonGames(d).filter(function (m) { return (m.res === 'W' || m.res === 'D' || m.res === 'L') && !!m.home === isHome && !/친선|friendly/i.test(m.comp || ''); }); } catch (e) { sg = []; }
       var rc = (d.records || {})[x.kind], pp = rc && rc.played ? (rc.won * 3 + rc.drawn) / rc.played : null;
-      return '<span class="ts-c tsl ' + (isHome ? 'home' : 'away') + '" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><span class="tsl-top"><b>' + esc(x.title ? x.title.replace(/ 지수$/, '').replace('홈구장 ', '홈 ') : '') + '</b>' + tsStreak(sg, isHome) + '<em title="' + (pp != null ? rc.won + '승 ' + rc.drawn + '무 ' + rc.lost + '패' : '') + '">' + (pp != null ? '경기당 ' + num(pp, 2) : esc(det.slice(0, 2).join(' · ').replace(/^리그 /, ''))) + '</em></span>'
+      return '<span class="ts-c tsl ' + (isHome ? 'home' : 'away') + '" title="' + esc((x.detail || '') + (x.next ? ' — ' + x.next : '')) + '"><span class="tsl-top"><b>' + esc(x.title ? x.title.replace(/ 지수$/, '').replace('홈구장 ', '홈 ') : '') + '</b>' + tsStreak(sg, isHome) + '<em title="' + (pp != null ? rc.won + '승 ' + rc.drawn + '무 ' + rc.lost + '패' : '') + '">' + (pp != null ? '경기당 ' + num(pp, 2) : esc((x.stub && x.locked ? det.slice(1, 2) : det.slice(0, 2)).join(' · ').replace(/^리그 /, ''))) + '</em></span>'
         + tsLadder(x, isHome) + '<span class="tsl-bot"><em>' + esc(x.locked ? '등급 준비 중 · ' + (det[0] || '') : x.next ? (/^최고 등급/.test(x.next) ? '최고 등급 달성' : '다음 ' + String(x.next).replace(/까지 (?:원정 )?경기당 승점 ([\d.]+) 더/, ' · +$1')) : '') + '</em>' + (sg.length ? tsForm(sg, isHome) : '') + '</span></span>';
     }).join('') + '</div></div>'; } catch (e) { sdHtml = ''; }
     var soonHtml = '';

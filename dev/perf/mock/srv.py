@@ -60,6 +60,8 @@ def match(c):
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    if c.get('menfile'):   # ctl 'menfile': our men exactly as FM sent them (a saved /api/live), e.g. x.Position bitmasks and no pos text
+        r['hMen'] = json.load(open(c['menfile'], encoding='utf-8'))
     if c.get('away'):   # ctl 'away': we are the away side (mineHome False), so the away-side paths get exercised
         r.update(home=r['away'], away=r['home'], hs=r['as'], **{'as': r['hs']}, mineHome=False, hStats=r['aStats'], aStats=r['hStats'], hMen=r['aMen'], aMen=r['hMen'], hInc=r['aInc'], aInc=r['hInc'])
         for k in ('hBench',):
