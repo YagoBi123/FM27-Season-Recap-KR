@@ -45,6 +45,24 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void LastSeasonLeadersComeOutTopFive()
+        {
+            var root = new GameRecord();
+            GameRecord P(string n, string team, string v) { var x = new GameRecord(); x.Values["Player.Name"] = n; x.Values["Team.Name"] = team; x.Values["StatValue"] = v; return x; }
+            var goals = new GameRecord(); goals.Values["PlayerStats.StatValueHeader"] = "골";
+            goals.Lists[SeasonPreview.LeadRows] = new List<GameRecord> { P("홀란", "맨체스터 시티", "31"), P("", "x", "1"), P("살라", "리버풀", "24") };
+            var none = new GameRecord(); none.Values["PlayerStats.StatValueHeader"] = "도움";   // no rows: left out
+            root.Lists[SeasonPreview.Lead + SeasonSpec.LeagueStatTypes[1]] = new List<GameRecord> { goals };
+            root.Lists[SeasonPreview.Lead + SeasonSpec.LeagueStatTypes[2]] = new List<GameRecord> { none };
+            string j = SeasonPreview.BuildJson(root, 2028);
+            Assert.Contains("\"lead\":[{\"type\":" + SeasonSpec.LeagueStatTypes[1], j);
+            Assert.Contains("홀란", j);
+            Assert.Contains("\"value\":31", j);
+            Assert.DoesNotContain("도움", j);
+            Assert.Contains("\"ok\":false", j);   // leaders alone do not make a preview
+        }
+
+        [Fact]
         public void RollOfHonourComesOutNewestFirst()
         {
             var root = new GameRecord(); var div = new GameRecord();
@@ -77,21 +95,26 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
-        public void PreviewBookKeepsTheCallPerClubAndSeason()
+        public void PreviewBookKeepsTheCallPerCareerClubAndSeason()
         {
             string file = Path.Combine(Path.GetTempPath(), "prv-book-" + Guid.NewGuid().ToString("N") + ".json");
             PreviewBook.File = file; PreviewBook.Reset();
             try
             {
-                Assert.Contains("true", PreviewBook.Save("{\"Club\":\"브래드포드 시티\",\"Season\":\"2028/29\",\"Pos\":15,\"Lo\":13,\"Hi\":18,\"Fav\":\"맨체스터 시티\",\"Hit\":3,\"Done\":5,\"Total\":8}"));
-                Assert.Contains("false", PreviewBook.Save("{\"Club\":\"브래드포드 시티\",\"Season\":\"2028/29\",\"Pos\":0}"));
+                const string A = "Bradford|2026-07-01", B = "Bradford New|2028-07-01";
+                Assert.Contains("true", PreviewBook.Save("{\"Career\":\"" + A + "\",\"Club\":\"브래드포드 시티\",\"Season\":\"2028/29\",\"Pos\":15,\"Lo\":13,\"Hi\":18,\"Fav\":\"맨체스터 시티\",\"Hit\":3,\"Done\":5,\"Total\":8}"));
+                Assert.Contains("false", PreviewBook.Save("{\"Career\":\"" + A + "\",\"Club\":\"브래드포드 시티\",\"Season\":\"2028/29\",\"Lo\":0}"));
+                Assert.Contains("false", PreviewBook.Save("{\"Club\":\"브래드포드 시티\",\"Season\":\"2028/29\",\"Lo\":13,\"Hi\":18}"));   // no career: refused
                 Assert.Contains("false", PreviewBook.Save("not json"));
                 PreviewBook.Reset();
-                var e = PreviewBook.Find("브래드포드 시티", "2028/29");
+                var e = PreviewBook.Find(A, "브래드포드 시티", "2028/29");
                 Assert.NotNull(e);
-                Assert.Equal(15, e.Pos);
+                Assert.Equal(13, e.Lo);
+                Assert.Equal(18, e.Hi);
                 Assert.Equal(3, e.Hit);
-                Assert.Null(PreviewBook.Find("브래드포드 시티", "2027/28"));
+                Assert.Null(PreviewBook.Find(A, "브래드포드 시티", "2027/28"));
+                Assert.Null(PreviewBook.Find(B, "브래드포드 시티", "2028/29"));   // a new career of the same club / another save
+                Assert.Null(PreviewBook.Find(null, "브래드포드 시티", "2028/29"));
             }
             finally { PreviewBook.File = null; PreviewBook.Reset(); if (File.Exists(file)) File.Delete(file); }
         }

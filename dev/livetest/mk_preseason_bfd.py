@@ -30,6 +30,11 @@ d['squad'] = [dict(name=n, id=2000 + i, pos=p, age=24, apps=0, starts=0, goals=0
 d['market'] = dict(d.get('market') or {}, arrivals=[dict(player='Morton', club='번리', fee='£12M', amount=12e6, id=2017, date='2028-06-20', loan=False, free=False),
                                                     dict(player='Okafor', club='셀틱', fee='£8.5M', amount=8.5e6, id=2018, date='2028-07-02', loan=False, free=False),
                                                     dict(player='Fujii', club='브라이턴', fee='임대', amount=0, id=2011, date='2028-07-04', loan=True, free=False)])
+# this window's transfers per club (EXAMPLE names/fees; FM's league transfer screen)
+SG = {'맨체스터 시티': ('Rafael Costa', 62e6), '아스날': ('Jonas Weber', 55e6), '리버풀': ('Tomás Ferreira', 48e6), '첼시': ('Lucas Moreau', 41e6), '뉴캐슬': ('Ivan Petrov', 30e6),
+      '토트넘': ('Kai Lindqvist', 27e6), '맨체스터 유나이티드': ('Dario Rossi', 35e6), ME: ('Morton', 12e6), '선덜랜드': ('Sam Okoro', 9e6), '리즈 유나이티드': ('Ben Hale', 14e6)}
+fm = lambda v: '£%.1fM' % (v / 1e6) if v % 1e6 else '£%dM' % (v / 1e6)
+d['stats'] = dict(d.get('stats') or {}, club=ME, league=[], transfers=[dict(team=t, mine=t == ME, spentRaw=v * 1.6, spent=fm(v * 1.6), inCount=3, outCount=2, topSigning=n, topSigningRaw=v, topSigningFee=fm(v)) for t, (n, v) in SG.items()])
 d['rivals'] = ['리즈 유나이티드', '허더즈필드']; d['rivalsFierce'] = ['리즈 유나이티드']
 json.dump(d, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
 # last PL season (2027/28, EXAMPLE) + FM's media prediction for 2028/29 (EXAMPLE) + roll of honour (real to 2024/25, example after)
@@ -43,7 +48,10 @@ H = [(2027, '아스날', '맨체스터 시티'), (2026, '맨체스터 시티', '
      (2021, '맨체스터 시티', '리버풀'), (2020, '맨체스터 시티', '맨체스터 유나이티드'), (2019, '리버풀', '맨체스터 시티'), (2018, '맨체스터 시티', '리버풀'), (2017, '맨체스터 시티', '맨체스터 유나이티드'),
      (2016, '첼시', '토트넘'), (2015, '레스터', '아스날'), (2014, '첼시', '맨체스터 시티'), (2013, '맨체스터 시티', '리버풀'), (2012, '맨체스터 유나이티드', '맨체스터 시티'), (2003, '아스날', '첼시'), (1994, '블랙번', '맨체스터 유나이티드')]
 pv = dict(ok=True, y=2028, at='2028-07-09', div='프리미어 리그', last=[{k: v for k, v in x.items() if v is not None} for x in last], media=[{k: v for k, v in x.items() if v is not None} for x in media],
-          hist=[dict(y=y, win=w, second=s) for y, w, s in H])
+          hist=[dict(y=y, win=w, second=s) for y, w, s in H],
+          lead=[dict(type=1, title='골', rows=[dict(name='Erling Haaland', team='맨체스터 시티', text='27', value=27, logo=100), dict(name='Bukayo Saka', team='아스날', text='26', value=26), dict(name='Jamie Vardy', team='레스터', text='19', value=19)]),
+                dict(type=6, title='도움', rows=[dict(name='Kevin De Bruyne', team='맨체스터 시티', text='15', value=15), dict(name='Martin Ødegaard', team='아스날', text='12', value=12)]),
+                dict(type=27, title='평균 평점', rows=[dict(name='Mohamed Salah', team='리버풀', text='7.61', value=7.61)])])
 json.dump(pv, open(sys.argv[2].replace('.json', '_preview.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 # 야고비's match records: the two friendlies played (with men + xG) and last season's Championship league games (for 사라진 더비)
 def men(rs): return [dict(name=n, goals=g, assists=a, rating=r) for n, g, a, r in rs]
