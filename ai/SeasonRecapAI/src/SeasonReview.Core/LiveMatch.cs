@@ -859,6 +859,145 @@ namespace SeasonReview
             catch (Exception) { }
             return null;
         }
+        /// <summary>infm-goal-v1 (lab): latest goal incident for <paramref name="home"/> (including an opponent own goal),
+        /// total goal incidents recorded for that side, and whether FM marked the fixture finished; null with no live match. Read only.</summary>
+        public static (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? LastGoalNow(bool home)
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return null;
+            string scorer = null, assist = null, min = null;
+            int count = 0, bestOrder = -1;
+            bool bestOg = false;
+            var ownList = home ? m.hInc : m.aInc;
+            var oppList = home ? m.aInc : m.hInc;
+            var ownMen = home ? m.hMen : m.aMen;
+            var ownBench = home ? m.hBench : m.aBench;
+            var oppMen = home ? m.aMen : m.hMen;
+            var oppBench = home ? m.aBench : m.hBench;
+            if (ownList != null)
+            {
+                for (int i = 0; i < ownList.Count; i++)
+                {
+                    var inc = ownList[i];
+                    if (inc == null) continue;
+                    int kind = GoalIncidentKind(inc.type);
+                    if (kind == 1)
+                    {
+                        count++;
+                        int ord = GoalIncidentOrder(inc.time, i);
+                        if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = inc.p2; min = inc.time; bestOg = false; }
+                    }
+                    else if (kind == 2 && HasSquadPlayer(oppMen, oppBench, inc.p))
+                    {
+                        count++;
+                        int ord = GoalIncidentOrder(inc.time, i);
+                        if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = null; min = inc.time; bestOg = true; }
+                    }
+                }
+            }
+            if (oppList != null)
+            {
+                for (int i = 0; i < oppList.Count; i++)
+                {
+                    var inc = oppList[i];
+                    if (inc == null || GoalIncidentKind(inc.type) != 2 || HasSquadPlayer(ownMen, ownBench, inc.p)) continue;
+                    count++;
+                    int ord = GoalIncidentOrder(inc.time, i);
+                    if (ord >= bestOrder) { bestOrder = ord; scorer = inc.p; assist = null; min = inc.time; bestOg = true; }
+                }
+            }
+            return (scorer, assist, min, count, bestOg, m.done);
+        }
+
+        private static bool HasSquadPlayer(List<Man> men, List<Bench> bench, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (men != null)
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i]?.name == name) return true;
+            if (bench != null)
+                for (int i = 0; i < bench.Count; i++)
+                    if (bench[i]?.name == name) return true;
+            return false;
+        }
+
+        private static int GoalIncidentOrder(string time, int index)
+        {
+            if (string.IsNullOrEmpty(time)) return index;
+            int baseMin = 0, added = 0;
+            bool inBase = false, afterPlus = false;
+            for (int i = 0; i < time.Length; i++)
+            {
+                char c = time[i];
+                if (char.IsDigit(c))
+                {
+                    if (!afterPlus) { baseMin = baseMin * 10 + (c - '0'); inBase = true; }
+                    else added = added * 10 + (c - '0');
+                }
+                else if (c == '+' && inBase) afterPlus = true;
+                else if (inBase && !char.IsWhiteSpace(c)) break;
+            }
+            return inBase ? (baseMin * 100 + added) * 100 + index : index;
+        }
+
+        /// <summary>1 = goal / scored penalty, 2 = own goal, 0 = anything else (including missed penalties, disallowed goals, shootout).</summary>
+        private static int GoalIncidentKind(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return 0;
+            int s = 0, e = raw.Length;
+            while (s < e && char.IsWhiteSpace(raw[s])) s++;
+            while (e > s && char.IsWhiteSpace(raw[e - 1])) e--;
+            int len = e - s;
+            if (len <= 0) return 0;
+            bool digits = true;
+            for (int i = s; i < e; i++) if (!char.IsDigit(raw[i])) { digits = false; break; }
+            if (digits) return len == 1 && raw[s] == '1' ? 1 : 0;
+
+            if (raw.IndexOf("miss", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("saved", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("fail", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("disallow", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("ruled out", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("cancel", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("no goal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("nogoal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("offside", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("var", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("실축", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("노골", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("실패", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("막힘", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("선방", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("취소", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("무효", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("오프사이드", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("승부차기", StringComparison.Ordinal) >= 0)
+            {
+                return 0;
+            }
+            if (raw.IndexOf("own", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("자책", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("o.g", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("kendi kalesine", StringComparison.OrdinalIgnoreCase) >= 0
+                || (len == 2 && (raw[s] == 'o' || raw[s] == 'O') && (raw[s + 1] == 'g' || raw[s + 1] == 'G')))
+            {
+                return 2;
+            }
+            if (raw.IndexOf("goal", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("골", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("득점", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("penalty", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("페널티", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("pen.", StringComparison.OrdinalIgnoreCase) >= 0
+                || (len == 3 && string.Compare(raw, s, "pen", 0, 3, StringComparison.OrdinalIgnoreCase) == 0)
+                || (len == 2 && string.Compare(raw, s, "pk", 0, 2, StringComparison.OrdinalIgnoreCase) == 0)
+                || (len == 3 && string.Compare(raw, s, "gol", 0, 3, StringComparison.OrdinalIgnoreCase) == 0))
+            {
+                return 1;
+            }
+            return 0;
+        }
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 

@@ -112,6 +112,7 @@ namespace SeasonReview
                 // A switched-off panel still takes its achievement notice away.
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
                 return;
             }
             // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
@@ -120,6 +121,7 @@ namespace SeasonReview
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
+                if (_igObject != null) HideInFmGoal("panel off");
                 return;
             }
             try
@@ -129,6 +131,7 @@ namespace SeasonReview
                 TickArtwork();
                 TickToast();
                 TickInFm();   // infm-v1 (lab, default off)
+                TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }

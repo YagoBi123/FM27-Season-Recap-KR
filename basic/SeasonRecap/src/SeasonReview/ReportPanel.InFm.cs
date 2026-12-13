@@ -44,8 +44,8 @@ namespace SeasonReview
             {
                 var now = DateTime.UtcNow;
                 // Fable R-1: the switch file is only looked at while a match is live (or our card is up).
-                if (now >= _ifNextSwitch && (_ifObject != null || LiveMatch.LiveNow)) { _ifNextSwitch = now.AddSeconds(3); ReadInFmSwitch(); }
-                if (!_ifOn) { if (_ifObject != null) HideInFm("off"); return; }
+                if (now >= _ifNextSwitch && (_ifObject != null || _igObject != null || LiveMatch.LiveNow)) { _ifNextSwitch = now.AddSeconds(3); SyncInFmSwitches(); }
+                if (!_ifOn) { if (_ifObject != null) HideInFm("off"); return; }   // infm-goal-v1 ticks on its own (TickInFmGoal)
                 _ifFrames++;
 
                 // Fable R-2: data, text and show/hide only 4 times a second; per frame only the GOAL card's fade.
@@ -106,6 +106,7 @@ namespace SeasonReview
             if (hs != _ifSeenH || @as != _ifSeenA) { _ifSeenH = hs; _ifSeenA = @as; _ifSeenAt = now; }
             bool up = _ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs);
             if (up && (now - _ifSeenAt).TotalSeconds < _ifDelay) { hs = _ifHs; @as = _ifAs; up = false; }
+            bool ownGoalCard = !_igOn;   // infm-goal-v1: the Gemini GOAL box replaces this prototype card when 'goal' is listed
 
             // Fable R-5: plain ASCII marks (FM's font may lack the prime and en dash).
             string clock = string.IsNullOrEmpty(c.Min) ? "" : c.Min.TrimEnd('\'', '\u2032') + "'";
@@ -113,7 +114,7 @@ namespace SeasonReview
             if (clock != _ifClockText) { _ifClockText = clock; _ifClock.text = clock; _ifUpdates++; }
             if (score != _ifScoreText) { _ifScoreText = score; _ifScore.text = score; _ifUpdates++; }
 
-            if (up)
+            if (up && ownGoalCard)
             {
                 bool homeScored = hs > _ifHs;
                 bool ours = homeScored == c.MineHome;
@@ -178,32 +179,6 @@ namespace SeasonReview
                 return string.IsNullOrWhiteSpace(assist) ? name : name + "  (도움 " + assist.Trim() + ")";
             }
             return club ?? "";
-        }
-
-        private void ReadInFmSwitch()
-        {
-            bool on = Plugin.InFmCard?.Value == true;
-            string place = "tc";
-            int delay = 0;
-            try
-            {
-                var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
-                if (File.Exists(path))
-                {
-                    var words = File.ReadAllText(path).Trim().Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (words.Length > 0) on = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                    for (int i = 1; i < words.Length; i++)
-                    {
-                        if (words[i] == "tr" || words[i] == "bl" || words[i] == "tc") place = words[i];
-                        else if (words[i].Length > 1 && words[i][0] == 'd' && int.TryParse(words[i].Substring(1), out var d)) delay = Math.Max(0, Math.Min(30, d));
-                    }
-                }
-            }
-            catch (Exception) { }
-            if (on != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (on ? "on (" + place + ")" : "off") + ".");
-            _ifOn = on;
-            _ifPlace = place;
-            _ifDelay = delay;
         }
 
         private void BuildInFm()
