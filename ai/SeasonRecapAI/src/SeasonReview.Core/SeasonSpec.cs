@@ -360,8 +360,8 @@ namespace SeasonReview
 
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
-        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
-            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType",
+        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name",
+            "BodyLanguage.InteractionBodyLanguageString",   // cond-live-v3: minutes on/off and the level/change never answered (365e52d1) → not asked
             // cond-live-v1 (jacob 12-12 PC: 체력 barely moved, 컨디션 always empty): the match's own player row (MatchPlayerReference) has the condition the
             // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
             "Condition", "ConditionString", "Morale", "Performance" };
@@ -422,9 +422,13 @@ namespace SeasonReview
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
                 .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
                 // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
-                // always empty and the second has no minutes on/off or body language, so neither is asked for: each costs read time.)
+                // always empty and the second has no minutes on/off or body language; the player list is asked again below for its live condition.)
                 .Context("ShowAllEventTypes", true)
-                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
+                .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2")
+                // cond-live-v3 (PC 222 B3 probe: 체력 from the stats rows froze at the kick-off value for the whole first match after a
+                // load and only moved at a substitution): the match's own player list again, asking only the live condition FM's match
+                // tactics screen shows (MatchPlayerReference: Condition, ConditionString) plus morale and the one-word performance.
+                .List(home ? "MatchHomeTeamPlayers" : "MatchAwayTeamPlayers", new Spec().Value(MatchSquadMan), 24, playersKey + MatchSquad);
         }
 
         /// <param name="seasonYear">Calendar year the season started in (the game's "Year" context).</param>
