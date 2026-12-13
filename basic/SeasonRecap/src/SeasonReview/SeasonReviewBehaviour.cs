@@ -934,7 +934,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(), OnLiveMatch)) return false;
+                bool lpAsk = LiveMatch.WantLiveP();   // Fable U1: stamped only when the read starts
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(true, lpAsk), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
                 _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
@@ -1046,7 +1047,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(), OnMatchTick)) return false;
+                bool tpAsk = LiveMatch.WantTickPlayers();
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
                 _tickStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveTick;
