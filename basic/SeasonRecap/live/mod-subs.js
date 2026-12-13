@@ -227,12 +227,12 @@
   // ── sending ──
   // sub-stop-v2 (Fable pp-sub FIX-1, jacob's rule 'never to a stopped FM'): a paused FM sends no new match data, so 'playing' can still
   // say True for a few seconds after Space. The fast flags (five a second, also while paused) win: p 0 = stopped (even with o 1);
-  // flags older than 7 s or FM's in-match tactics screen = not sure → nothing is sent. Half-time / overview = stopped.
+  // flags older than 7 s or FM's in-match tactics screen = not sure → nothing is sent. Period HalfTime = stopped.
   // '' = OK to send · 'stop' · 'tac' · 'check'
   function stopWhy(d) {
     try {
       var m = d && d.liveMatch && d.liveMatch.match, st = Y.state || {}, now = Date.now(); if (!m) return 'check';
-      if (String(m.playing) === 'False' || m.overview === 'True' || /half/i.test(String(m.period || ''))) return 'stop';
+      if (String(m.playing) === 'False' || /^\s*half\s*-?\s*time\s*$/i.test(String(m.period || ''))) return 'stop';   /* Fable FIX-2: only HalfTime (FirstHalf · SecondHalf · ExtraTimeHalf are play); overview left out like gmPaused (it can be True between highlights) */
       if (st.fmTcAt && now - st.fmTcAt < 7000) return 'tac';
       var f = st.fmFl; if (f) { if (now - (st.fmFlAt || 0) > 7000) return 'check'; if (f.p === 0) return 'stop'; }
       return '';

@@ -1,6 +1,6 @@
 // pp-sub-v1 case test: 교체 from the FM 위 선수 기록 판 sends only to a running FM.
 // node dev/checks/ppsub_test.js [port] [live dir]   (needs playwright; uses dev/perf/mock/srv.py)
-// Cases: lab off → nothing loads · flowing → A sends 1 POST · fast flags p 0 while 'playing' True (just after Space) → 0 POST
+// Cases: period SecondHalf → sends, HalfTime → 0 · lab off → nothing loads · flowing → A sends 1 POST · fast flags p 0 while 'playing' True (just after Space) → 0 POST
 //        (button grey AND a forced YG.mods.subs.send) · flags stale > 7 s → 0 POST · playing False (half-time) → 0 POST · B two pairs → 1 POST.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
 const PORT = +(process.argv[2] || 27460), LIVE = path.resolve(process.argv[3] || path.join(__dirname, '../../ai/SeasonRecapAI/live')), R = path.join(__dirname, '..');
@@ -41,6 +41,11 @@ let fails = 0; const ok = (c, t) => { console.log((c ? '✅ ' : '❌ ') + t); if
   ok(await goBtn(p) === false || await hidden(p), '플래그가 7초 넘게 안 바뀜: 버튼 회색 (FM 상태 확인 중) 또는 판 숨김');
   n0 = posts(); await force(p); ok(posts() === n0, '플래그 낡음: POST 0');
 
+  ctl({ period: 'SecondHalf' }); await sleep(2500); await p.evaluate(() => { const x = document.querySelector('[data-ppsx]'); x && x.click(); }); await sleep(300); await clickA(p);
+  ok(await goBtn(p) === true, "period 'SecondHalf' + playing True: 버튼 켜짐 (Fable FIX-2)");
+  n0 = posts(); await p.evaluate(() => document.querySelector('[data-ppsgo]').click()); await sleep(2500); ok(posts() === n0 + 1, "period 'SecondHalf': POST 1번");
+  ctl({ period: 'HalfTime' }); await sleep(2500);
+  n0 = posts(); await force(p); ok(posts() === n0, "period 'HalfTime' (playing True): POST 0");
   ctl({ stop: 1 }); await sleep(2500);
   n0 = posts(); await force(p); ok(posts() === n0, '하프타임 / playing False: POST 0');
 
