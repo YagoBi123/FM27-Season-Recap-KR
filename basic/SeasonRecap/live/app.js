@@ -18061,7 +18061,8 @@
     var keys = Object.keys(B).filter(function (k) { return state.scBdOld || (B[k].st !== 'done' && B[k].st !== 'drop'); });
     var grpOf = function (k) { var pl = by[k]; return pl && pl.groups && pl.groups[0] || ''; }, cnt = {}; keys.forEach(function (k) { var g = grpOf(k); cnt[g] = (cnt[g] || 0) + 1; });
     var pos = state.scBdPos && cnt[state.scBdPos] ? state.scBdPos : '', rows = keys.filter(function (k) { return !pos || grpOf(k) === pos; });
-    rows.sort(function (a, b) { return SC_BDG.indexOf(grpOf(a)) - SC_BDG.indexOf(grpOf(b)) || (B[b].pr || 0) - (B[a].pr || 0) || ((BS[b] && BS[b].ev.total) || 0) - ((BS[a] && BS[a].ev.total) || 0); });
+    var gi = function (k) { var i = SC_BDG.indexOf(grpOf(k)); return i < 0 ? 99 : i; };   // R-6: 포지션 모름 last
+    rows.sort(function (a, b) { return gi(a) - gi(b) || (B[b].pr || 0) - (B[a].pr || 0) || ((BS[b] && BS[b].ev.total) || 0) - ((BS[a] && BS[a].ev.total) || 0); });
     var shut = Object.keys(B).length - keys.length;
     var chips = '<div class="sc-bdpos"><button type="button" data-scbdpos="" class="' + (pos ? '' : 'on') + '">전체 <small>' + keys.length + '</small></button>' + SC_BDG.filter(function (g) { return cnt[g]; }).map(function (g) { return '<button type="button" data-scbdpos="' + g + '" class="' + (pos === g ? 'on' : '') + '">' + esc(SC_GKO[g]) + ' <small>' + cnt[g] + '</small></button>'; }).join('') + '</div>';
     var last = null, body = rows.map(function (k) {
@@ -18078,7 +18079,7 @@
       + (rows.length ? '<div class="sc-bdtw"><table class="sc-bdt"><thead><tr><th></th><th>선수</th><th>등급</th><th>몸값</th><th>계약</th><th>단계</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>'
         : '<p class="empty">명단이 비어 있어요. 자리별 추천에서 선수 옆 📋를 누르거나 FM 영입 명단에 넣으면 여기 모여요.</p>')
       + (shut ? '<button type="button" class="ghost sm" data-scbdold>' + (state.scBdOld ? '진행 중만 보기' : '영입 완료 · 포기 ' + shut + '명도 보기') + '</button>' : '')
-      + '<p class="rt-key">☆ 우선순위 · ◀ ▶ 단계 옮기기 · 선수를 누르면 자세히 보고 메모를 남겨요. FM에서 영입 명단에 넣은 선수는 FM에서 빼면 같이 빠져요.</p></div>';
+      + '<p class="rt-key">☆ 우선순위 · ◀ ▶ 단계 옮기기 · 선수를 누르면 자세히 보고 메모를 남겨요. FM 영입 명단에서 온 선수는 ▶로 “포기”까지 옮기면 목록에서 숨어요.</p></div>';
   }
   function scBoardTab(d, M, S) {
     var by = {}; (M.pool || M.list).forEach(function (x) { by[x.key] = x; });
@@ -18168,6 +18169,7 @@
     if ((b = e.target.closest('[data-sctab]'))) { state.scTab = b.getAttribute('data-sctab'); state.scMore = false; again(); window.scrollTo(0, 0); return; }
     if ((b = e.target.closest('[data-scsrc]'))) { var so = scSrcOn(), sk = b.getAttribute('data-scsrc'); if (so[sk]) delete so[sk]; else so[sk] = 1; if (!Object.keys(so).length) so.list = 1; saveJson('yagobi.scsrc', so); state.scM = null; state.scMore = false; again(); return; }
     if ((b = e.target.closest('[data-scpur]'))) { state.scPurpose = b.getAttribute('data-scpur'); again(); return; }
+    if ((b = e.target.closest('[data-sclview]')) && !window.YG.mods.scup) { state.scBoardView = b.getAttribute('data-sclview'); again(); return; }   // bd-list-v2 (Fable FIX-1): works before mod-scup is loaded
     if ((b = e.target.closest('[data-scbdpos]'))) { state.scBdPos = b.getAttribute('data-scbdpos'); again(); return; }
     if (e.target.closest('[data-scbdold]')) { state.scBdOld = !state.scBdOld; again(); return; }
     if ((b = e.target.closest('[data-scadd]'))) { var ak = b.getAttribute('data-scadd'), S5 = scStore(d); if (S5.board[ak]) { if (S5.board[ak].own && S5.board[ak].st === 'watch') { delete S5.board[ak]; scSave(d, S5); state.scS = S5; } } else scBoardAdd(d, ak); again(); return; }
