@@ -21479,7 +21479,7 @@
     // clips in a row never show the same one. Only a clip longer than 12 s moves on once. ‹ › and the dots still pick by hand (12 s hold).
     var PNm = null; try { PNm = gsNoteMod(d); } catch (e) { PNm = null; }
     var Q = !one && gsQuiet(); if (C.pSc != null && C.t != null && C.pSc !== u + '-' + t) fresh = true;   /* top-skin-v1: after a goal the board turns at once (the card for it, else the table), not only on the next clip */
-    var turn = function () { var n = C.pages.length; if (!n && !(PNm && (C.t == null || fresh))) { C.i = 0; return; }
+    var sitNow = false, turn = function () { var n = C.pages.length; if (!n && !(PNm && (C.t == null || fresh))) { C.i = 0; return; }
       var ord = ['win', 'stat', 'flow', 'rank'], idx = function (ty) { for (var k = 0; k < n; k++) if (C.pages[k].t === ty) return k; return -1; }, next = function () { var s0 = idx(C.t); return C.pages[(s0 + 1 + n) % n].t; };   /* more-pages-v1: simply the next page that exists, so every page gets its turn */
       if (Q) { if (!C.qAt || fresh) { var qk = null; try { if (PNm) qk = PNm.board(d, 'sit'); } catch (e) { qk = null; } C.qk = qk; C.qAt = 1; C.pSc = u + '-' + t; C.pAt = now; } return; }   /* top-skin-v1 조용히 모드: only the card for a goal · sub · card of this clip */
       if (n && C.pin) { var kp = idx(C.t); if (kp >= 0) { C.i = kp; return; } C.pin = 0; }
@@ -21488,7 +21488,7 @@
         /* rand-pick-v1 (jacob 12-08 22:26 KST "그때그때 랜덤으로 바뀌게 · 경기 초반이랑 막바지만 고정") + note-board-v1 (card A '상황 먼저 + 나머지 무작위'):
            1) a goal · sub · card of ours → the 중계 노트 card for it; 2) after a goal the table page; 3) from 75' every other clip the table page;
            4) else a 중계 노트 card (always in the first 15' and from 75', otherwise 6 in 10) or a random page of the board, never the one just shown */
-        var nk = null; try { if (PNm) nk = PNm.board(d, 'sit'); } catch (e) { nk = null; }
+        var nk = null; try { if (PNm) nk = PNm.board(d, 'sit'); } catch (e) { nk = null; } sitNow = !!nk;
         if (!nk) { if (C.pSc != null && C.pSc !== sc && (idx('rank') >= 0 || idx('stat') >= 0)) want = idx('rank') >= 0 ? 'rank' : 'stat'; else if (min >= 75 && idx('rank') >= 0 && C.t !== 'rank') want = 'rank';
           else { if (PNm && (min < 15 || min >= 75 || n < 2 || Math.random() < 0.6 || (fjAll() && ((min >= 25 && min <= 29) || (min >= 70 && min <= 74)))))   /* fj-note-v1: the 주인공 windows always ask */ { try { nk = PNm.board(d, 'any'); } catch (e) { nk = null; } }
             if (!nk) { if (min < 15 && idx('stake') >= 0 && C.t !== 'stake') want = 'stake'; else { var pool = C.pages.filter(function (x) { return x.t !== C.t && x.t !== 'note'; }); if (pool.length) want = pool[Math.floor(Math.random() * pool.length)].t; } } } }
@@ -21498,7 +21498,8 @@
         var rest = C.pages.map(function (x) { return x.t; }).filter(function (ty) { return ty !== C.t; }); for (var ri = rest.length - 1; ri > 0; ri--) { var rj = Math.floor(Math.random() * (ri + 1)), rt = rest[ri]; rest[ri] = rest[rj]; rest[rj] = rt; } C.set = [C.t].concat(rest.slice(0, 4)); }   /* five-v1 (jacob 12-13 14:43 '정보는 5개로 · 한 하이라이트당'): each clip deals five pages, the moment's own first */
       else if (!n) { C.i = 0; return; }
       else if (now - (C.pAt || 0) >= GSL_ROT) { var rp = C.pages.filter(function (x) { return x.t !== C.t && (!C.set || C.set.indexOf(x.t) >= 0); }); C.t = rp.length ? rp[Math.floor(Math.random() * rp.length)].t : next(); C.pAt = now; }   /* rot8-v1 (jacob 12-13 14:41 KST 'n초마다 랜덤으로 바뀌게, 특정 구간들은 정해놓은거'): inside a clip a new random page every 6 s (jacob 14:45 "6초"), never the same twice; the moments above (goal, 75′+, first 15′, notes) still pick theirs */
-      var k0 = idx(C.t); if (k0 < 0) { C.t = next(); k0 = idx(C.t); } C.i = k0 < 0 ? 0 : k0; };
+      if (C.t !== C.tPv) { if (C.tPv != null && now - (C.tAt || 0) < 3000 && now >= (C.hold || 0) && !C.pin && !sitNow && idx(C.tPv) >= 0) C.t = C.tPv; else { C.tPv = C.t; C.tAt = now; } }   /* dwell-v1 (jacob 12-13 23:20 '정보뜨자마자 순간 바뀌는'): a page that just came stays at least 3 s (a new clip, a redraw or a lost page no longer flips it at once); our goal · sub · card and ‹ › still change it */
+      var k0 = idx(C.t); if (k0 < 0) { C.t = next(); k0 = idx(C.t); } C.i = k0 < 0 ? 0 : k0; if (C.tPv !== C.t) { C.tPv = C.t; C.tAt = now; } };
     if (C.key === key) { turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min }; }
     C.key = key; if (!C.hist.length || C.hist[C.hist.length - 1].min !== min) { C.hist.push({ min: min, xu: xu, xt: xt, su: g('TotalShots', 1), st: g('TotalShots', 0) }); if (C.hist.length > 140) C.hist.shift(); }
     var P = [], o = null; try { o = flOddsFor(d, m, mh)(u, t, min, xu, xt); } catch (e) { o = null; }
@@ -21759,9 +21760,9 @@
     try { sh.race = ovlRace(d, m); sh.tl = gwFlow(m, mh, spoilSc(m)); sh.cx = gwCtx(d, m, mh, c.who, ast, c.today || 1); sh.fjIn = fjIn(d, m, mh, c.who, ast); } catch (e) { }
     if (!sh.fjIn) return fjPh(c, big, now, c.who);
     var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
-    window.__fjSmall = big && Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412) < 0.8;   /* fj-small-v2 (Fable S2): the info-window card scales itself; below 0.8 it drops the chart strip (G3) */
+    window.__fjSmall = big && Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / 412) < 0.8;   /* fj-small-v2 (Fable S2): the info-window card scales itself; below 0.8 it drops the chart strip (G3) */
     try { r = big ? M.goal(d, sh) : M.calm(d, sh); } catch (e) { r = null; diagNote('gsFj ' + e); } window.__fjSmall = false; if (!r) return null;
-    var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / r.h)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;   // 크게 = 40 % of the screen width as before · 작게 = 500 px at 1920
+    var z = big ? Math.max(0.55, Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / r.h)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;   // 크게 = 40 % of the screen width as before · 작게 = 500 px at 1920
     c.fjk = { html: '<div class="fjnw" style="zoom:' + z + '">' + r.html + '</div>', gx: !!r.gx, big: big }; return c.fjk;
   }
   function fjRe(d) { return isFjW ? fjwTick(d) : gsWinTick(d); }
@@ -21831,7 +21832,7 @@
     if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     if (state.ovMove) {   // the move sample: the card's real footprint
       var big = fjLook() === 'full', W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
-      var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)), w = Math.round((big ? 900 : 500) * z), h = Math.round((big ? 412 : 128) * z);
+      var z = big ? Math.max(0.55, Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)), w = Math.round((big ? 900 : 500) * z), h = Math.round((big ? 412 : 128) * z);
       if (state.gsShown !== 'fjmv' + w) { state.gsShown = 'fjmv' + w; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.innerHTML = '<div class="fjw-mv" style="width:' + w + 'px;height:' + h + 'px"><b>⚽ 득점 카드</b><span>우리 팀 골이 나면 여기에 떠요 · ' + (big ? '크게' : '작게') + '</span><div class="gs-mv">' + ovMvBtns() + '</div></div>'; var r0 = root.getBoundingClientRect(); hostMessage('ov:show:' + Math.ceil(r0.width) + 'x' + Math.ceil(r0.height)); }
       return; }
     if (String(state.gsShown || '').indexOf('fjmv') === 0) gsHide(root);   // the move sample goes when the move ends
@@ -21924,7 +21925,7 @@
   /* the GOAL sits a little under the middle so it never meets the card under FM's score box (작게 or 크게) on any screen: the goal window
      (centred at 42 % of the screen by the exe) grows by a see-through band on top. Box top = 0.42·H + (P − h)·z / 2 ≥ card bottom + 16 */
   function gwSplitPad(h) { if (!fjSplit() || gwPlace() !== 'mid' || fjCardOn()) return 0;   /* card-v2: the card comes after the GOAL, so no band (it showed black on the PC) */ try { var pp = fjWinUp() ? fjPlace() : pnPlace(); if (pp !== 'tl' && pp !== 'tc0') return 0; } catch (e) { }   /* fj-win-v1: the card's own window when it runs */   /* Fable R-2: only when the info window sits at the top */ try { var W = screen.width || 1920, H = screen.height || 1080, z = +window.__ovZ || 1;
-      var cb = 84 + (fjLook() === 'full' ? 412 * Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : 128 * Math.max(0.8, Math.min(1.4, W / 1920)));
+      var cb = 84 + (fjLook() === 'full' ? 412 * Math.max(0.55, Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / 412)) : 128 * Math.max(0.8, Math.min(1.4, W / 1920)));
       return Math.max(0, Math.min(420, Math.ceil(2 * (cb + 16 - 0.42 * H) / z + h))); } catch (e) { return 0; } }
   function fjSplit() { return fjCardOn() && gsOn(); }
   function fjAt() { try { return GW_BARE[gwStyle()] ? 1200 : 2000; } catch (e) { return 1200; } }
@@ -21948,10 +21949,11 @@
      black on the PC). gwgoal = the GOAL itself is on screen (gwon also covers the card) */
   function gwGoalAt() { try { return +localStorage.getItem('yagobi.gwgoal') || 0; } catch (e) { return 0; } }
   function gwGoalNow() { return Date.now() - gwGoalAt() < 900; }
-  function fjGoalWait(c, now) { if (!c || c.gwD || !gwOn()) return false; var ga = gwGoalAt(); if (ga >= c.at - 500) c.gwS = 1; /* Fable FIX-2: the two windows read on their own → wait for this goal's GOAL (≤2 s), then while it stays */ if (now - c.at < 700 || (!c.gwS && now - c.at < 2000) || gwGoalNow()) { fjWake(); return true; } c.hold = (c.hold || 0) + Math.max(0, now - c.at); c.gwD = 1; return false; }
+  function fjSeq() { try { return localStorage.getItem('yagobi.fjseq') === '1'; } catch (e) { return false; } }   /* card-v3 (jacob 12-13 23:14 'goal이랑 선수정보랑 동시에'): GOAL + card together; '1' = the old 차례로 */
+  function fjGoalWait(c, now) { if (!c || c.gwD || !fjSeq() || !gwOn()) return false; var ga = gwGoalAt(); if (ga >= c.at - 500) c.gwS = 1; /* Fable FIX-2: the two windows read on their own → wait for this goal's GOAL (≤2 s), then while it stays */ if (now - c.at < 700 || (!c.gwS && now - c.at < 2000) || gwGoalNow()) { fjWake(); return true; } c.hold = (c.hold || 0) + Math.max(0, now - c.at); c.gwD = 1; return false; }
   /* card-v2: FM can give the scorer a few seconds after the score → the card's own box shows the score first ('득점자 확인 중'), the same size
      and place, and turns into the full card the moment the name comes */
-  function fjPh(c, big, now, who) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;
+  function fjPh(c, big, now, who) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var z = big ? Math.max(0.55, Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;
     var col = esc(c.col || '#7a1f2b'), sc = '<b style="color:#f2b134">' + esc(String(c.hs)) + '</b> – <b style="color:#f2b134">' + esc(String(c.as)) + '</b>', mn = String(c.min || '').replace(/['\u2032\s]+$/, '');
     var f1 = function (x) { return x.split(' ')[0]; }, sn = function (x, y) { return x.length <= 6 || f1(x).length < 2 || f1(x) === f1(y) ? x : f1(x); }, nh = cleanName(c.home || ''), na = cleanName(c.away || ''); if (!big) { var h2 = sn(nh, na); na = sn(na, nh); nh = h2; }   /* Fable R-4: short names in the 500 px box, as in the GOAL box */
     var el = now ? now - c.at - (c.hold || 0) : 0, tail = who ? esc(cleanName(who)) : c.og || /자책/.test(c.mean || '') || el > 3000 ? '' : '득점자 확인 중…', ln2 = esc(c.mean || '골') + (tail ? ' · ' + tail : '');   /* Fable R-3: the 'checking' line goes after 3 s, never on an own goal, the name when known */
@@ -21974,7 +21976,7 @@
   function fjShowUp() { try { return Date.now() - (+localStorage.getItem('yagobi.fjshow') || 0) < 1500; } catch (e) { return false; } }
   function fjBox(pl, w, h) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var m = /^free:([\d.]+):([\d.]+)$/.exec(pl || '');
     var x = m ? +m[1] * W : pl === 'tc0' ? (W - w) / 2 : pl === 'bc' ? 0.36 * W : 16, y = m ? +m[2] * H : pl === 'tc0' ? 12 : pl === 'bc' ? 0.62 * H : 84; return { x: x, y: y, w: w, h: h }; }
-  function fjCardSz() { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var big = fjLook() === 'full', z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); return { w: (big ? 900 : 500) * z, h: (big ? 412 : 128) * z }; }
+  function fjCardSz() { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var big = fjLook() === 'full', z = big ? Math.max(0.55, Math.min(1, W * 0.40 / 900, Math.min(H * 0.77 - 84, H * 0.5 - 168) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); return { w: (big ? 900 : 500) * z, h: (big ? 412 : 128) * z }; }
   function fjClash(a, b) { if (!a || !b) return false; try { var cs = fjCardSz(), r = $('ovRoot'), rb = r && r.firstElementChild ? r.getBoundingClientRect() : null; if (rb && rb.width > 40) state.gsBox = { w: rb.width, h: rb.height }; var ib = state.gsBox || { w: 460, h: 120 }, A = fjBox(a, cs.w, cs.h), B = fjBox(b, ib.w, ib.h);
     return A.x < B.x + B.w + 8 && B.x < A.x + A.w + 8 && A.y < B.y + B.h + 8 && B.y < A.y + A.h + 8; } catch (e) { return a === b; } }   // the card's box and the info window's box on screen would touch
   function gwUpTl() { try { return Date.now() - (+localStorage.getItem('yagobi.gwup') || 0) < 1500; } catch (e) { return false; } }
