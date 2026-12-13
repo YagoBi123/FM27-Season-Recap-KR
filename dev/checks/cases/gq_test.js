@@ -29,7 +29,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('Q4', R.g.w === 500 && R.g.h === 128 && !R.g.cut.length && /GOAL 브래드포드 2 – 1 셰필드 웬즈데이|GOAL 브래드포드 2–1 셰필드 웬즈데이/.test(R.g.t.replace(/\s+/g, ' ')) || (R.g.w === 500 && /GOAL/.test(R.g.t) && /브래드포드/.test(R.g.t) && !/시티/.test(R.g.t)), 'GOAL 순간 같은 상자 · 긴 이름 줄임 ' + JSON.stringify(R.g));
   // fj-split-v1 (jacob 14:02 '가운데는 골 왼쪽위는 정보' · '동시에'): GOAL alone in the goal window (2.5 s, a see-through band above it) + the card in the top info window
   for (const look of ['full', 'calm']) {
-    await pg.evaluate(L => { localStorage.setItem('yagobi.fjlook', L); localStorage.setItem('yagobi.ovlay', 'b'); }, look);   // the info window top left (배치 B), as when this check was made fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // clock stands at 20′: the mock's own 31′ goal can't take the window mid-check
+    await pg.evaluate(L => { localStorage.setItem('yagobi.fjlook', L); localStorage.setItem('yagobi.ovlay', 'b'); }, look);   // the info window top left (배치 B), as when this check was made
+    fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // clock stands at 20′: the mock's own 31′ goal can't take the window mid-check
     const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('N ' + e)); await nw.goto(U + '/?overlay=1&note=1');
     const gw = await ctx.newPage(); gw.on('pageerror', e => errs.push('G ' + e)); await gw.goto(U + '/?overlay=1&goal=1');
     for (const p of [nw, gw]) { await p.addInitScript(() => { }); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await p.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); }); }
@@ -94,8 +95,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
       const r0 = A(G, mk([[62, 'Stansfield']]), true, now); G.chAt = now - 120000; G.lastMn = 62;
       const r1 = A(G, mk([[62, 'Stansfield']]), true, now); const r2 = A(G, mk([[75, 'Stansfield']]), true, now);
       const H = { chAt: now - 5000, lastMn: 30 }; A(H, mk([]), true, now); const r3 = A(H, mk([[30, 'Swan']]), true, now);   // a normal goal: the record comes a few seconds after the score
-      return [r0, r1, r2, r3]; });
-    ok('V1', !V[0] && !V[1] && V[2] && !V[3], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
+      const r3b = A(H, mk([[30, 'Swan']]), true, now + 20000);   // and stays quiet once the guard has passed
+      const F = { chAt: now - 3000, lastMn: 62 }; A(F, mk([]), true, now); const r4 = A(F, mk([[75, 'Swan']]), true, now), r5 = A(F, mk([[75, 'Swan']]), true, now + 16000);   // Fable R-4: a fast match, 75′ inside the guard fires once it passes
+      return [r0, r1, r2, r3 || r3b, r4, r5]; });
+    ok('V1', !V[0] && !V[1] && V[2] && !V[3] && !V[4] && V[5], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));

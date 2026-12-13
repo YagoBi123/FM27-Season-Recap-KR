@@ -1753,7 +1753,7 @@ namespace Yagobi
                 if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
                 if (_environment == null || _noteStarting) return;
                 _noteStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&note=1");
+                var form = new OverlayForm(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
                 _notePlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
