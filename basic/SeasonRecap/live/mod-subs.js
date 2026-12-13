@@ -30,6 +30,7 @@
     var n = Y.posName(first.replace(/\s*\(.*\)/, '')) || first;
     if (/^(AM|M|D|WB)\s*\(/.test(first)) { var side = /\((.*)\)/.exec(first)[1]; n = ({ D: side === 'C' ? 'CB' : side === 'L' ? 'LB' : 'RB', WB: side === 'L' ? 'LWB' : 'RWB', M: side === 'C' ? 'CM' : side === 'L' ? 'LM' : 'RM', AM: side === 'C' ? 'CAM' : side === 'L' ? 'LW' : 'RW' })[first.split(/\s*\(/)[0]] || n; }
     if (/^ST/.test(first)) n = 'ST'; if (/^GK/.test(first)) n = 'GK'; if (/^DM/.test(first)) n = 'CDM';
+    if (GROUP[n] == null) n = posAll({ pos: raw })[0] || '';   // sub-slash-v1: "D/WB (R)" → RB
     return GROUP[n] != null ? n : '';
   }
   function fit(outPos, inPos) {
@@ -46,13 +47,17 @@
   // sub-side-v1: every spot in the squad text ("D (RLC), DM") so a man who plays both CB and LB counts as a CB for a CB slot.
   function posAll(q) {
     var out = [], raw = String((q && (q.bestPos || q.pos)) || '');
+    // sub-slash-v1 (PC 225, Laird '–'): "D/WB (R)" = D (R) + WB (R); the side in brackets is for every role before it.
+    var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
     raw.split(/,\s*/).forEach(function (part) {
-      var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*(?:\(([RLC]+)\))?/.exec(part.replace(/\//g, ',').split(',')[0]); if (!m) return;
-      var role = m[1], sides = (m[2] || 'C').split('');
-      var map = { D: { C: 'CB', L: 'LB', R: 'RB' }, WB: { L: 'LWB', R: 'RWB', C: 'CDM' }, M: { C: 'CM', L: 'LM', R: 'RM' }, AM: { C: 'CAM', L: 'LW', R: 'RW' } };
-      if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+      var sm = /\(([RLC]+)\)/.exec(part), sides = (sm ? sm[1] : 'C').split('');
+      part.replace(/\(.*?\)/g, '').split('/').forEach(function (r) {
+        var m = /^\s*(GK|SW|DM|D|WB|M|AM|ST)\s*$/.exec(r); if (!m) return;
+        var role = m[1];
+        if (role === 'GK' || role === 'SW' || role === 'ST') out.push(role); else if (role === 'DM') out.push('CDM'); else sides.forEach(function (sd) { var n = map[role][sd]; if (n) out.push(n); });
+      });
     });
-    return out;
+    return out.filter(function (x, i) { return out.indexOf(x) === i; });
   }
 
   // ── the match as the table sees it ──

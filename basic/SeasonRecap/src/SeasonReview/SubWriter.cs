@@ -21,7 +21,13 @@ namespace SeasonReview
         // Field ids of the game's swap record (from the event the game's own screen sends).
         private const uint First = 929121399, Second = 944851554, FlagA = 1769491558, FlagB = 877999731, SlotField = 857762170;
 
-        private enum Stage { Idle, Team, Tactic, Slots, Send, Verify }
+        private enum Stage { Idle, Team, Tactic, Slots, Send, Swap, Confirm, Close, Verify }
+        // sub-steps-v1 (PC 225, FM 27.2): all three events in one frame left FM's own tactics screen open with the swap
+        // waiting for its 「변경사항 적용」. FM's own screen spreads them out and ends with a second confirm plus
+        // "tactics screen closed" (events.log 02:50/03:08), so we do the same, a few frames apart.
+        private const int SwapGap = 30, ConfirmGap = 12, CloseGap = 20;
+        private SI.Interop.InteropReference _target;
+        private EventSubsystem _events;
 
         private Stage _stage;
         private SubWrite.Order _order;
@@ -72,6 +78,9 @@ namespace SeasonReview
                     case Stage.Tactic: TacticStep(); break;
                     case Stage.Slots: SlotsStep(); break;
                     case Stage.Send: SendStep(); break;
+                    case Stage.Swap: if (_frames >= SwapGap) SwapStep(); break;
+                    case Stage.Confirm: if (_frames >= ConfirmGap) ConfirmStep(); break;
+                    case Stage.Close: if (_frames >= CloseGap) CloseStep(); break;
                     case Stage.Verify: VerifyStep(); break;
                 }
             }
@@ -197,7 +206,13 @@ namespace SeasonReview
             if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
             var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
             if (target == null) { Fail("전술 대상이 아니에요"); return; }
-            Send(events, target, Compat.Event("EventFmxMakingTacticalChanges"), null);
+            _events = events; _target = target;
+            Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null);
+            _stage = Stage.Swap; _frames = 0;
+        }
+
+        private void SwapStep()
+        {
             foreach (var pair in _order.Pairs)
             {
                 if (!_before.TryGetValue(pair.Out, out var off)) { _lines.Add(pair.Out + ": 명단에 없음"); continue; }
@@ -213,13 +228,29 @@ namespace SeasonReview
                 var data = new Record();
                 data.InsertOrAssign(First, Wrap(Entry(First, off.Person, off.Slot)));
                 data.InsertOrAssign(Second, Wrap(Entry(Second, on.Person, on.Slot)));
-                Send(events, target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
+                Send(_events, _target, Compat.Event("EventFmxSwapPlayers"), Wrap(data));
                 _sent++;
                 _lines.Add(pair.Out + " ↔ " + pair.In + (pair.Swap ? " 자리 바꿈 보냄" : " 보냄") + " (" + off.Slot + "↔" + on.Slot + ")");
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
                 _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
             }
-            Send(events, target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            _lines.Add("단계 making→swap " + SwapGap + "f");
+            _stage = Stage.Confirm; _frames = 0;
+        }
+
+        private void ConfirmStep()
+        {
+            Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            _stage = Stage.Close; _frames = 0;
+        }
+
+        private void CloseStep()
+        {
+            // As FM's own 「변경사항 적용」: confirm once more, then "tactics screen closed".
+            Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
+            try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); _lines.Add("화면 닫힘 보냄"); }
+            catch (Exception e) { _lines.Add("화면 닫힘 못 보냄 " + e.Message); }
+            _events = null; _target = null;
             BindSlots(); // fresh bindings to read back what the game kept
             _stage = Stage.Verify; _frames = 0;
         }
@@ -314,6 +345,14 @@ namespace SeasonReview
         private void Fail(string why)
         {
             _lines.Add(why);
+            if (_events != null && _target != null)
+            {
+                // Failed between "making changes" and the close: end FM's change set the way its own screen does,
+                // so its tactics screen is not left open.
+                try { Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true)); } catch (Exception) { }
+                try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); } catch (Exception) { }
+                _events = null; _target = null;
+            }
             if (_order != null && _order.Watch) _nextWatch = System.DateTime.UtcNow.AddSeconds(20);
             Finish("failed", 0);
         }
