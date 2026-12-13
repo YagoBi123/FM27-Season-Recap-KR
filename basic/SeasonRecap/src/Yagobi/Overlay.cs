@@ -131,6 +131,7 @@ namespace Yagobi
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
+            if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
@@ -338,6 +339,13 @@ namespace Yagobi
             int v = Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")"); } catch (Exception) { }
         }
+        /* goal-park-v1 (PC 12-13 20:57, cup test: after the 23′ GOAL a black frame with a see-through hole stayed in the middle of FM for minutes,
+           through 3D and 2D, until 골 연출 was turned off; the main window had taken the focus right at the goal). The GOAL window is a colour-keyed
+           window: whatever it last drew can stay on screen if the page stops drawing. So (1) a hidden GOAL window parks off screen (Place() puts it
+           back on the next show), and (2) a GOAL window whose page has not said 'show' for 8 s (it repeats every 3 s while a goal shows) hides itself. */
+        private DateTime _showSaidAt = DateTime.MinValue;
+        private void GoalPark() { if (!_goalWin || _shown || _moving || _drag) return; try { if (Left > -30000) Location = new Point(-32000, -32000); } catch (Exception) { } }
+        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); _shown = false; ApplyOpacity(); GoalPark(); }
         private void ApplyOpacity()
         {
             // ov-op99-v1 (PC 12-06 stage 4: fan chat invisible at 진하기 100): WinForms drops the layered attributes at Opacity 1.0 while
@@ -477,7 +485,7 @@ namespace Yagobi
             if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) ApplyZoom(zm / 100.0); return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
-            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
+            if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); GoalPark(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             if (_muted) return;
             if (_rsz && _rszMode >= 2) return;   // ov-edge-v1: the user's drag sets the size until the button comes up   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
@@ -501,7 +509,7 @@ namespace Yagobi
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)((_capWin ? 700 : HCap()) / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
-            _shown = true; _hideHeld = false;
+            _shown = true; _hideHeld = false; _showSaidAt = DateTime.UtcNow;   // goal-park-v1
             // ov-ck-v1: the checklist opens down over the other windows on FM, so it comes to the top of the always-on-top band (no activation)
             if (_ckWin && (first || _size.Height > Height)) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
