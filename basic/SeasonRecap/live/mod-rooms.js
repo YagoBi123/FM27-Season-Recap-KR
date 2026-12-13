@@ -55,6 +55,15 @@
     rec: ['기록 로비: 오늘의 기억 · 커리어 숫자 · 기록 바로가기', '시즌 전망: 몇 위로 끝날지 (1만 번 시뮬레이션)', '선수 · 팀 기록 · 라이벌과 데이터 랩 카드', '명예의 전당 · 시즌 결산: 트로피 · 레전드 · 통산 순위 · 시즌 비교'],
     play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
+  // room-faq-v1 (6.0.15 '부드럽고 깔끔하게': FM코리아 how-to questions): each room's guide line ends with 2-3 questions people ask most; a press opens ❓ 도움말 at that answer
+  var HOWQ = {
+    today: [['keep-open', '계속 켜 둬야 해요?'], ['need-ai', 'AI 꼭 필요해요?'], ['menu', '뭐가 어디 있어요?']],
+    match: [['overlay-hidden', 'FM 위 채팅이 안 보여요'], ['move', '채팅 · 패널 옮기기'], ['fps', '경기가 끊겨요']],
+    squad: [['photos', '사진 · 로고가 안 나와요'], ['lite', 'FM처럼 촘촘하게']],
+    buy: [['world', '다른 팀 선수도 찾아요?'], ['save-safe', '치트 아닌가요?']],
+    rec: [['recap-only', '결산만 모드는 어디?'], ['ctrlf6', 'Ctrl+F6이 안 열려요'], ['records', '기록 옮기기 · 백업']],
+    play: [['newspaper', '신문은 어디서 봐요?'], ['need-ai', 'AI 꼭 필요해요?']]
+  };
   var HOWSEEN = {}, HOWCUR = '', HOWF = {}; try { HOWF = JSON.parse(localStorage.getItem('yagobi.v6.how') || '{}') || {}; } catch (e) { HOWF = {}; }
   var LAST = {}; try { LAST = JSON.parse(localStorage.getItem('yagobi.v6.last') || '{}') || {}; } catch (e) { LAST = {}; }
   // REL = 1: v6.0.0 정식판. 6 이 기본으로 켜지고 위쪽 버튼은 '예전 메뉴로'. (REL = 0 이면 미리보기: '1' 일 때만 켜짐)
@@ -154,6 +163,8 @@
       '@media (max-width:1499px){.v6fmt-pair{grid-template-columns:minmax(0,1fr)}}#v6fmtpair #v6fmt tbody tr{cursor:pointer}#v6fmtpair #v6fmt tbody tr.bp-on td{background:color-mix(in srgb,var(--acc) 14%,transparent)}',
       '#v6bar .v6lay{margin-left:auto;align-self:center;font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}#v6bar .v6lay + .v6q{margin-left:6px}',
       '@media (max-width:1499px){#v6bar .v6lay:not(.pl){display:none}#v6bar .v6lay:not(.pl) + .v6q{margin-left:auto}}',
+      /* ov-ck-v1: 👁 FM 위 오버레이 n/6 (the checklist button) sits first at the right; the 배치 picker and ? follow it */
+      '#v6bar .v6ovck{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:8px;border:1px solid var(--acc,#f5c96b);background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap}#v6bar .v6ovck .v6ovn{color:var(--muted);font-weight:700}#v6bar .v6ovck i{font-style:normal;font-size:10px;color:var(--muted)}#v6bar .v6ovck.on{background:var(--panel)}#v6bar .v6ovck ~ .v6lay,#v6bar .v6ovck ~ .v6q{margin-left:6px!important}',
       '#v6bar .v6q.on{opacity:1;color:var(--acc)}',
       '#v6sub{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}',
       'body:not(.v6) #v6sub{display:none!important}',
@@ -173,6 +184,7 @@
       '#v6how b{font-size:12px;font-weight:800}',
       '#v6how span{display:inline-flex;align-items:center;gap:6px}',
       '#v6how span i{font-style:normal;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--on-acc,#fff);font-size:10.5px;font-weight:800;line-height:16px;text-align:center}',
+      '#v6how .v6how-q{gap:4px;flex-wrap:wrap}#v6how .v6how-q em{font-style:normal;color:var(--text,inherit);opacity:.78;font-size:11.5px;margin-right:2px}#v6how .v6how-q button{margin:0;padding:1px 8px;border:1px solid var(--hair);border-radius:999px;color:var(--ink);font-weight:600;font-size:11.5px}#v6how .v6how-q button:hover{border-color:var(--acc)}',   // room-faq-v1
       '#v6how button{margin-left:auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
       '#v6more{position:relative;display:inline-flex}',
       '#v6moreb{min-width:36px;font-size:18px;font-weight:900;line-height:1}',
@@ -318,6 +330,8 @@
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
     // mc-grid-v1 (6.0.1): 매치센터 배치 picker at the top right while a match is live (기본 · 큰 피치 · 3+3), app.js reads it (YG.mcLay)
+    // ov-ck-v1 (jacob 12-13 card 'A + B 둘 다'): 👁 FM 위 오버레이 n/6 — the on/off checklist (mod-ovck.js); same switches as 설정 › 경기 중
+    if (key === 'game' && live && Y.ovck) html += '<button type="button" class="v6ovck" data-ovck="1" title="FM 위에 띄우는 것 켜고 끄기 · 한 번에 다 끄기">👁 FM 위 오버레이 <span class="v6ovn">' + Y.ovck.count() + '/' + Y.ovck.rows.length + '</span><i>▾</i></button>';
     if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1900px 이상) · 좁으면 기본으로 보여요">' + [['', '배치: 기본'], ['grid', '배치: 3+3']]   /* lay-two-v1 (jacob 12-11 '바꿔도 딱히 달라지는게없음'): 큰 피치 only grew the pitch a little, so it went; a saved 'pitch' reads as 기본 */.map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] && ml === o[0] && window.innerWidth < 1900 ? ' (좁아서 기본)' : '') + '</option>'; }).join('') + '</select>'; }   // mc-lay-w-v2: say why 기본 shows
     else if (key === 'game' && !live && Y.preLay) { var pl = Y.preLay(); html += '<select class="v6lay pl" data-prelay title="다음 경기 화면 배치 바꾸기">' + [['', '배치: 신문 1면'], ['classic', '배치: 기본 (예전)'], ['hub', '배치: 프리뷰 허브'], ['prog', '배치: 매치데이 프로그램'], ['board', '배치: 작전 보드']].map(function (o) { return '<option value="' + o[0] + '"' + (pl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     if (key === 'matches' && Y.schLay) { var sl = Y.schLay(); html += '<select class="v6lay pl" data-schlay title="일정 · 리포트 배치 바꾸기">' + [['', '배치: 기본'], ['race', '배치: 시즌 레이스']].map(function (o) { return '<option value="' + o[0] + '"' + (sl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
@@ -337,7 +351,7 @@
     var welc = false; try { welc = r.k === 'today' && localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) { }   // welcome-v1: the welcome band speaks first on 홈
     if (HOWCUR !== r.k) { if (HOWCUR && HOWF[HOWCUR] === 'auto') delete HOWSEEN[HOWCUR]; HOWCUR = r.k; }   // how-once-v1 (Fable round 2): the first-visit guide folds as soon as the room is left, not at the next start
     if (HOW[r.k] && HOWF[r.k] === undefined) { HOWF[r.k] = 'auto'; HOWSEEN[r.k] = 1; try { localStorage.setItem('yagobi.v6.how', JSON.stringify(HOWF)); } catch (e) { } }   // z2-v1: the guide line shows on the first visit only, then waits behind '?'
-    var hw = $('v6how'), hh = HOW[r.k] && (!HOWF[r.k] || (HOWF[r.k] === 'auto' && HOWSEEN[r.k])) && !welc ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    var hw = $('v6how'), hh = HOW[r.k] && (!HOWF[r.k] || (HOWF[r.k] === 'auto' && HOWSEEN[r.k])) && !welc ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
     // heffem-home-v1 ① (Fable 검수: 새 머리 상자 금지 → 이 안내 줄 자리 한 줄): on 홈 the most pressing 감독 체크리스트 row
     // (Y.homeLine, same calculation, briefCard) leads this row, and stays when the guide part is folded.
     try {

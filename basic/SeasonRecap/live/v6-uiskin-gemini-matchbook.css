@@ -1250,15 +1250,15 @@ html[data-uiskin="gemini-matchbook"] .td-flow.tf2{gap:6.2px}
 html[data-uiskin="gemini-matchbook"] .tf2 .tf-bars > i{border-radius:0.7px 0.7px 0 0}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a .cap-row{gap:10.3px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a .cap-ph{padding:4.1px !important}
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b,
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.2px 10.3px 4.1px !important}
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b,
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:5.2px 10.3px 4.1px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:2.8px 0 0 0 !important;padding-right:5.2px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 2.8px 0 0 !important;padding-left:2.1px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:2.8px 2.8px 0 0 !important}
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{padding:9.3px 16.5px 10.3px !important;border-radius:0 4.2px 4.2px 4.2px !important}
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b{padding:5.2px 3.1px 4.1px 10.3px !important}
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i{padding:5.2px 10.3px 4.1px 0 !important}
-html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child{padding-right:10.3px !important}
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) p{padding:9.3px 16.5px 10.3px !important;border-radius:0 4.2px 4.2px 4.2px !important}
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b{padding:5.2px 3.1px 4.1px 10.3px !important}
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i{padding:5.2px 10.3px 4.1px 0 !important}
+html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child{padding-right:10.3px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-line .cap-row{gap:12.4px !important;padding:9.3px 16.5px 9.3px 12.4px;border-radius:3.5px}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-line .cap-ph{padding:2.1px !important}
 html[data-uiskin="gemini-matchbook"].overlay #ovRoot.cap.st-line .cap-bd{gap:8.2px}
@@ -1736,6 +1736,40 @@ html[data-uiskin="gemini-matchbook"] .rvx-wf span{border-radius:1.4px 1.4px 0 0}
 html[data-uiskin="gemini-matchbook"] .rvx-wfc span{border-radius:2.1px}
 html[data-uiskin="gemini-matchbook"].overlay.ov-rsz-r body::after,
 html[data-uiskin="gemini-matchbook"].overlay.ov-rsz-b body::after{border-radius:0.7px}
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt,
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc{border-radius:1px}
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gt .gt-tab,
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab{padding-left:14.4px}
+html[data-uiskin="gemini-matchbook"].overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){border-radius:1px}
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .ovf-pin{border-radius:0.7px}
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){border-radius:1px}
+html[data-uiskin="gemini-matchbook"].overlay .fjw-mv{border-radius:1px}
+html[data-uiskin="gemini-matchbook"] .st-olay{gap:10.3px}
+html[data-uiskin="gemini-matchbook"] .st-olh{gap:10.3px}
+html[data-uiskin="gemini-matchbook"] .st-olp{gap:10.3px}
+html[data-uiskin="gemini-matchbook"] .st-olb{column-gap:10.3px;row-gap:2.1px;padding:8.2px;border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] .st-olm{border-radius:1.4px}
+html[data-uiskin="gemini-matchbook"] .st-olm i{border-radius:0.7px}
+html[data-uiskin="gemini-matchbook"] .st-olf{gap:10.3px}
+html[data-uiskin="gemini-matchbook"] .st-ovgh{padding:10.3px 2.1px 2.1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-nv i{border-radius:1.4px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-tb>span{border-radius:1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-st i.L,
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-st i.R{border-radius:1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-ot>span{border-radius:1.4px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-ot b{border-radius:1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-fc{border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-fc img{border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-fc i{border-radius:0.7px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-cx em,
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-cdn em{border-radius:1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-cdn>span>span i{border-radius:0.7px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-ph{border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-ph .nx-ph{border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-trk{border-radius:1.4px}
+html[data-uiskin="gemini-matchbook"] .gt2 .g2-trk i{border-radius:1.4px}
+html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:2.1px}
+html[data-uiskin="gemini-matchbook"] #st-match .st-card.st-cwide:not(.st-colay)>.st-cg{column-gap:22.7px}
 html[data-uiskin="gemini-matchbook"] body.v6 .yb-band.yb-welcome{padding:14.4px 16.5px 16.5px}
 html[data-uiskin="gemini-matchbook"] body.v6 .kpi{border-radius:1.4px}
 html[data-uiskin="gemini-matchbook"] body.v6 .badge{border-radius:1.4px}
@@ -1911,9 +1945,9 @@ html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-fm i{border-radius:1.
 html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-r{gap:10.3px;padding:9.3px 12.4px;border-radius:3.5px}
 html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-a{padding:10.3px 14.4px;border-radius:3.5px}
 @media (max-width: 1400px){html[data-uiskin="gemini-matchbook"] body.v6 #view-now .hh-n{gap:8.2px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:4.2px;padding:8.2px 12.4px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:37.1px}}
-@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:41.2px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:4.2px;padding:8.2px 12.4px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-r0 > .sbh-tm.a{padding-right:37.1px}}
+@media (min-width: 1800px){html[data-uiskin="gemini-matchbook"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx.sbh-l0 > .sbh-tm.h{padding-left:41.2px}}
 html[data-uiskin="gemini-matchbook"] #v6alerts .nf-cnt{gap:6.2px;padding:3.1px 4.1px 3.1px 3.1px;border-radius:5.6px}
 html[data-uiskin="gemini-matchbook"] #v6alerts .nf-cnt span{padding:2.1px 9.3px;border-radius:4.2px}
 html[data-uiskin="gemini-matchbook"] #v6alerts .nf-cnt em{padding-right:6.2px}
@@ -1961,6 +1995,7 @@ html[data-uiskin="gemini-matchbook"] .st-ov.st-tabs .st-card .st-capc{padding:8.
 html[data-uiskin="gemini-matchbook"] .st-card .st-gsx{gap:6.2px 8.2px}
 @media (max-width:1180px){html[data-uiskin="gemini-matchbook"] .st-ov.st-tabs .st-nav button{padding:8.2px 10.3px}}
 @media (max-width:900px){html[data-uiskin="gemini-matchbook"] .st-ov.st-tabs .st-nav button{padding:8.2px 8.2px}}
+html[data-uiskin="gemini-matchbook"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:8.2px;padding-right:8.2px}
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card{padding:0 12.4px 10.3px}
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-matchbook"] body.v6.yl .card > h4:first-child{padding:7.2px 12.4px}

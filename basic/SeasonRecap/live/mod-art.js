@@ -151,7 +151,7 @@
     A.tobs = new MutationObserver(go); A.tobs.observe(box, { childList: true }); go();
   }
   function off() {
-    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); });
+    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
     if (A.obs) { A.obs.disconnect(); A.obs = null; } if (A.tobs) { A.tobs.disconnect(); A.tobs = null; }   // v6-art.css 링크는 그대로 둬요 (빼면 다시 켤 때 기본값 none 이 이겨요)
     [].forEach.call(document.querySelectorAll('.tw-box.mgpop'), function (x) { x.classList.remove('mgpop'); });
   }
@@ -168,13 +168,16 @@
     if (sig === A.sig) return;   // 4초마다 다시 그려도 바뀐 게 없으면 아무것도 안 해요
     A.sig = sig; b.classList.toggle('mgnoband', gem);
     b.classList.toggle('mgband', !!t);   // 그림 없는 방(홈)은 띠를 키우지 않아요
-    if (t) { need(t[0]); b.style.setProperty('--mgroom', v(t[0])); b.style.setProperty('--mgy', t[1]); } else b.style.removeProperty('--mgroom');
+    // art-var-v1 (12-13 부드럽게): a custom property set on <body> makes the engine restyle EVERY element under it (it inherits),
+    // which was a second full style pass on each room change. Only #v6bar reads these two, so they live on #v6bar.
+    var bar = document.getElementById('v6bar') || b; if (bar !== b && b.style.getPropertyValue('--mgroom')) { b.style.removeProperty('--mgroom'); b.style.removeProperty('--mgy'); }
+    if (t) { need(t[0]); bar.style.setProperty('--mgroom', v(t[0])); bar.style.setProperty('--mgy', t[1]); } else bar.style.removeProperty('--mgroom');
     if (first) idle(scan); else { setTimeout(scan, 350); setTimeout(scan, 1600); }   // 켠 직후 첫 화면은 한가할 때 (시작 무게)
     if (bm) b.style.setProperty('--mgbm', v('cup')); else b.style.removeProperty('--mgbm');
     A.room = rk;
   }
   // FM 위 창: 팬 채팅 창 = 관중석 (팀 색) · 중계 노트 창(위쪽 카드) = 밤 경기장. 자막 · 골 팝업은 글자 · 구단 색 띠가 먼저라 그림 없음.
-  //   중계 세트(코인 상점)를 입었으면 세트 모양이 우선 (CSS 가 body[class*=ysk-ovset-] 를 빼요). 그림은 한 장뿐이고 움직이지 않아요 (fps).
+  //   중계 세트(코인 상점)를 입었으면 세트 모양이 우선 (CSS 가 body.ysw-ovset 를 빼요). 그림은 한 장뿐이고 움직이지 않아요 (fps).
   function ov(kind) {
     var want = on(), b = document.body; A.kind = kind; if (!want) { if (A.on !== false) off(); A.on = false; return; }
     if (A.on !== true) { A.on = true; link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); need(kind === 'note' ? 'pitch2' : 'terr');
