@@ -34,9 +34,9 @@ namespace SeasonReview
                 using var doc = JsonDocument.Parse(body ?? "{}");
                 var root = doc.RootElement;
                 order.DryRun = root.TryGetProperty("dry", out var d) && d.ValueKind == JsonValueKind.True;
-                // sub-how-v1 (PC 226: FM's tactics screen opens after a send and stays open): PC probe of the event order.
-                // "nomake" = no "making changes" first · "noclose" = no second confirm + "screen closed"; anything else = full.
-                if (root.TryGetProperty("how", out var h) && h.ValueKind == JsonValueKind.String) { var hv = h.GetString(); order.How = hv == "nomake" || hv == "noclose" ? hv : null; }
+                // sub-how-v2 (PC 621): the default is now "nomake" (no "making changes" first: FM's tactics screen never opens,
+                // the sub still goes in at the next stoppage). Probe values: "full" = 6.0.20 order · "noclose"; anything else = default.
+                if (root.TryGetProperty("how", out var h) && h.ValueKind == JsonValueKind.String) { var hv = h.GetString(); order.How = hv == "full" || hv == "noclose" ? hv : null; }
                 if (root.TryGetProperty("subs", out var subs) && subs.ValueKind == JsonValueKind.Array)
                     foreach (var e in subs.EnumerateArray())
                     {
