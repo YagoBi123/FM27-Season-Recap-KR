@@ -111,6 +111,12 @@ namespace SeasonReview
             }
             var c = card.Value;
             // PC 12-14: the strip stayed up on the half-time screen and in the dressing room → hide there.
+            // PC 12-14 kit-4ffab9bd: the strip stayed on the pre-shootout dressing room and through the shootout with '00:00'.
+            if (IsShootoutOrBreak(c.Period, c.Min))
+            {
+                if (_ifObject != null) HideInFm("shootout / break");
+                return;
+            }
             if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
             {
                 if (_ifObject != null) HideInFm("half-time / full-time");
@@ -196,6 +202,15 @@ namespace SeasonReview
 
         /// <summary>The scorer (and assist) once the scoring side's incident list has a goal record newer than the score change
         /// (Fable N-1: until then the last record is the previous goal's); the club name before that.</summary>
+        /// <summary>Penalty shootout (FM's period text, as app.js reads it: /pen|shoot/) or a stopped clock '00:00' outside the first half.</summary>
+        private static bool IsShootoutOrBreak(string period, string min)
+        {
+            string p = period ?? "";
+            if (p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            string m = (min ?? "").Trim();
+            return m.StartsWith("00:00", StringComparison.Ordinal) && p.Length > 0 && p.IndexOf("First", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+
         private static string WhoScored(bool home, string club, int before, out bool known)
         {
             known = false;
