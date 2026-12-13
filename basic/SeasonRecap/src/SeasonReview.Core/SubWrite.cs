@@ -11,7 +11,7 @@ namespace SeasonReview
     internal static class SubWrite
     {
         public sealed class Pair { public string Out, In; public bool Swap; }
-        public sealed class Order { public List<Pair> Pairs = new(); public bool DryRun, Watch; public DateTime At = DateTime.UtcNow; }
+        public sealed class Order { public List<Pair> Pairs = new(); public bool DryRun, Watch; public string How; public DateTime At = DateTime.UtcNow; }
 
         /// <summary>v5.18.4: what the quiet look at our match tactic saw last: subs and substitution windows left, and the
         /// names in the bench slots (team-selection 11+), in the game's order.</summary>
@@ -34,6 +34,9 @@ namespace SeasonReview
                 using var doc = JsonDocument.Parse(body ?? "{}");
                 var root = doc.RootElement;
                 order.DryRun = root.TryGetProperty("dry", out var d) && d.ValueKind == JsonValueKind.True;
+                // sub-how-v1 (PC 226: FM's tactics screen opens after a send and stays open): PC probe of the event order.
+                // "nomake" = no "making changes" first · "noclose" = no second confirm + "screen closed"; anything else = full.
+                if (root.TryGetProperty("how", out var h) && h.ValueKind == JsonValueKind.String) { var hv = h.GetString(); order.How = hv == "nomake" || hv == "noclose" ? hv : null; }
                 if (root.TryGetProperty("subs", out var subs) && subs.ValueKind == JsonValueKind.Array)
                     foreach (var e in subs.EnumerateArray())
                     {
