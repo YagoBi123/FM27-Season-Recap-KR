@@ -511,7 +511,7 @@ namespace SeasonReview
                 _igPrevScorers = c.Scorers;
             }
             // 2. Fallback to GoalscorersString when it has changed since before this goal.
-            else if (!_igHasIncident && !string.IsNullOrWhiteSpace(c.Scorers) && c.Scorers != _igPrevScorers)
+            else if (false && !_igHasIncident && !string.IsNullOrWhiteSpace(c.Scorers) && c.Scorers != _igPrevScorers)   // Fable R-G1: off (no order or side guarantee)
             {
                 string parsed = ParseLastScorer(c.Scorers);
                 if (!string.IsNullOrEmpty(parsed))

@@ -851,7 +851,7 @@ namespace SeasonReview
                 for (int i = 0; i < list.Count; i++)
                 {
                     var t = list[i]?.type ?? "";
-                    if (t.IndexOf("goal", StringComparison.OrdinalIgnoreCase) >= 0 || t.Contains("골") || t.Contains("득점")) { n++; at = i; }
+                    if (GoalIncidentKind(t) == 1) { n++; at = i; }   // PC 12-14: FM's types are numbers (1 = goal); the card showed the club name
                 }
                 if (at >= 0) return (list[at].p, list[at].p2, list[at].time, n);
                 return (null, null, null, 0);

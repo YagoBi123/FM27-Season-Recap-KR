@@ -38,13 +38,19 @@ namespace SeasonReview
 
         private void TickInFm()
         {
+            // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
+            // Fable R-1: only while a match is live (or one of our pieces is up).
+            var start = DateTime.UtcNow;
+            if (start >= _ifNextSwitch && (_ifObject != null || _igObject != null || LiveMatch.LiveNow))
+            {
+                _ifNextSwitch = start.AddSeconds(3);
+                try { SyncInFmSwitches(); } catch (Exception) { }
+            }
             if (_ifBroken) return;
             long t0 = Stopwatch.GetTimestamp();
             try
             {
-                var now = DateTime.UtcNow;
-                // Fable R-1: the switch file is only looked at while a match is live (or our card is up).
-                if (now >= _ifNextSwitch && (_ifObject != null || _igObject != null || LiveMatch.LiveNow)) { _ifNextSwitch = now.AddSeconds(3); SyncInFmSwitches(); }
+                var now = start;
                 if (!_ifOn) { if (_ifObject != null) HideInFm("off"); return; }   // infm-goal-v1 ticks on its own (TickInFmGoal)
                 _ifFrames++;
 
@@ -93,6 +99,12 @@ namespace SeasonReview
                 return;
             }
             var c = card.Value;
+            // PC 12-14: the strip stayed up on the half-time screen and in the dressing room → hide there.
+            if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
+            {
+                if (_ifObject != null) HideInFm("half-time / full-time");
+                return;
+            }
             string key = c.Home + "|" + c.Away;
             if (_ifObject == null || _ifBuiltPlace != _ifPlace)
             {
