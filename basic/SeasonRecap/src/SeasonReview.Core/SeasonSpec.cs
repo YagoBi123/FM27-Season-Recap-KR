@@ -225,7 +225,7 @@ namespace SeasonReview
             // and the player lists asked beside the fixture's stats answered 0 rows): the match's own player lists straight off the match
             // (FM.UI.MatchReference: MatchPlayers / MatchHome|AwayTeamPlayers → MatchPlayerReference, whose Condition is the live one the
             // match tactics screen shows). Whichever answers is used; the read log shows the counts and one row.
-            var mp = new Spec().Value(MatchSquadMan);
+            var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
             spec.Global("Match", new Spec()
                 .List("MatchPlayers", mp, 40, MatchLiveAll)
                 .List("MatchHomeTeamPlayers", mp, 24, MatchLiveHome)
@@ -375,6 +375,8 @@ namespace SeasonReview
             // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
             "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
+        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.DisplayString", "Player.Player.Name", "Player.Condition", "Player.ConditionString",
+            "Player.Performance", "Player.Morale", "Player.BodyLanguage.InteractionBodyLanguageString" };
         public const string MatchLiveP = ".LiveP", MatchLiveAll = "All", MatchLiveHome = "Home", MatchLiveAway = "Away";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
