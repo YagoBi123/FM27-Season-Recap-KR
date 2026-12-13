@@ -90,7 +90,9 @@
     // an open list closes 8 s after the mouse left it (the window has no keyboard, so no Esc)
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
-    if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
+    if (root.__h !== html) { root.__h = html; root.innerHTML = html;
+      // a short screen (1366×768 at 125 %…): the window may be only __ovMax tall, so the list scrolls inside instead of being cut
+      var lst = root.querySelector('.ovk'), mx = +window.__ovMax || 0, pl = root.querySelector('.ovk-pill'); if (lst && mx >= 200) { lst.style.maxHeight = (mx - (pl ? pl.offsetHeight : 34) - 4) + 'px'; lst.style.overflowY = 'auto'; } }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(120, w) + 'x' + Math.max(24, h);
     if (msg !== S.sent) { S.sent = msg; send(msg); }
     // the parts that take the mouse: the button, and the whole list while it is open (everything else lets clicks through to FM)
