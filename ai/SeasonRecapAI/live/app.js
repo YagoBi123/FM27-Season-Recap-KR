@@ -8,6 +8,22 @@
   var state = { data: null, version: -1, mode: null, view: null, userChose: false, fails: 0, lastOk: 0, reportVersion: -1,
     squad: { filter: 'all', q: '', sort: 'apps', asc: false }, updateShown: false };
 
+  // cls-attr-v1 (6.0.15 '부드럽게'): CSS used to ask "does <body> wear ANY item of this kind?" with body[class*="ysk-sbst-"] …. One such
+  // selector in front of other parts makes the browser re-check the whole page (30,000+ boxes, ~20 ms) every time ANY class on
+  // <body> changes, and a room switch changes several. Now this keeps one plain marker per worn kind (ysk-sbst-neon → ysw-sbst) and the
+  // CSS reads body.ysw-sbst: same looks, a body class change costs ~0.3 ms. The marker follows in the same tick (before the next paint),
+  // also when other code rewrites the whole class list. Caption skins get the same kind of marker ('skn') where 'sk-…' is set.
+  (function () {
+    var b = document.body; if (!b || !window.MutationObserver) return;
+    var sync = function () {
+      var c = b.className, want = {}, m, re = /(?:^|\s)ysk-([a-z0-9]+)-/g, cl = b.classList, i, k;
+      while ((m = re.exec(c))) want['ysw-' + m[1]] = 1;
+      for (i = cl.length - 1; i >= 0; i--) { k = cl[i]; if (k.indexOf('ysw-') === 0 && !want[k]) cl.remove(k); }
+      for (k in want) if (!cl.contains(k)) cl.add(k);
+    };
+    sync(); new MutationObserver(sync).observe(b, { attributes: true, attributeFilter: ['class'] });
+  })();
+
   // cons-esc-v1 (6.0.1, 전수조사): ~45 kinds of window each listen for Esc on their own, so with one window open on top of another a
   // single Esc closed both. Now, only when 2+ windows are stacked, Esc closes the TOP one (its ✕, else a click on its backdrop) and
   // stops there. One window / typing in a box / Shift+Esc (= close all) / the player drawer on top: unchanged.
@@ -103,7 +119,7 @@
       if (e.shiftKey && (i === 0 || i < 0)) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     }, true);
-    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[class*="-ov"] [role="dialog"]:focus{outline:none}[aria-modal="true"] :is(button,a,summary,select,[tabindex]:not(input)):focus-visible{outline:2px solid var(--acc);outline-offset:2px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
+    try { var st = document.createElement('style'); st.id = 'dlg-care-css'; st.textContent = '[role="dialog"][role]:focus{outline:none}[aria-modal="true"] :is(button,a,summary,select,[tabindex]:not(input)):focus-visible{outline:2px solid var(--acc);outline-offset:2px}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }
   })();
 
   // ── helpers ────────────────────────────────────────────────
@@ -2197,8 +2213,10 @@
   }
 
   // ── Squad ──────────────────────────────────────────────────
+  // sq-allc-v1 (GitHub #144/#207, PC 12-13: users compared 출전 with FM's league-only tab, 6 vs 4): 출전·선발 are every
+  //   competition (FM's squad '경기' column), so the header tip, the list hint and the detail say 전체 대회.
   var columns = [
-    { k: 'name', t: '선수' }, { k: 'pos', t: '포지션' }, { k: 'age', t: '나이', r: 1 }, { k: 'apps', t: '출전', r: 1 }, { k: 'starts', t: '선발', r: 1 },
+    { k: 'name', t: '선수' }, { k: 'pos', t: '포지션' }, { k: 'age', t: '나이', r: 1 }, { k: 'apps', t: '출전', r: 1, tip: '전체 대회 합계 (리그·컵·대륙 대회, 친선 제외)' }, { k: 'starts', t: '선발', r: 1, tip: '전체 대회 합계 (리그·컵·대륙 대회, 친선 제외)' },
     { k: 'goals', t: '골', r: 1 }, { k: 'assists', t: '도움', r: 1 }, { k: 'gpa', t: '공격P/경기', r: 1 }, { k: 'rating', t: '평점', r: 1 },
     { k: 'minutes', t: '출전 시간', r: 1 }, { k: 'card', t: '카드', r: 1 }, { k: 'contract', t: '계약 만료' }];
   // v5.17.5: CA / PA columns only when the person turned them on (설정 → 선수 정보 → CA/PA 보기); off by default.
@@ -2245,6 +2263,7 @@
     //   (Casas · Fila · Venturi …); FM's season stats list still has them. They are named under the numbers instead of silently missing.
     var sqOut = (function () { try { var have = {}, gone = {}; players.forEach(function (p) { if (p.id != null) have['i' + p.id] = 1; have['n' + cleanName(p.name)] = 1; });
       ((d.market && d.market.departures) || []).forEach(function (t) { if (t && t.player) gone['n' + cleanName(t.player)] = 1; if (t && t.id != null) gone['i' + t.id] = 1; });
+      ((d.market && d.market.loanedOut) || []).forEach(function (n) { if (n) gone['n' + cleanName(n)] = 1; });   // loan-flag-v2: away on loan, not unregistered
       return ((d.stats && d.stats.players) || []).filter(function (x) { if (!x || !x.name) return false; var n = 'n' + cleanName(x.name), i = x.id != null ? 'i' + x.id : ''; return !have[n] && !(i && have[i]) && !gone[n] && !(i && gone[i]); }).map(function (x) { return cleanName(x.name); }); } catch (e) { return []; } })();
     var head = '<div class="kpis">' + kpi('스쿼드', players.length + '명', 'U21 ' + u21 + '명' + (sqOut.length ? ' · FM ' + (players.length + sqOut.length) + '명' : '')) + kpi('평균 나이', avgAge ? num(avgAge, 1) + '세' : '–', '')
       + kpi('부상', hurt + '명', hurt ? (v6On() ? '옆 부상자 명단 ↘' : '스쿼드 화면에서 확인') : '모두 출전 가능') + kpi('계약 1년 이내', expiring + '명', expiring ? '재계약 검토' : '')
@@ -2253,8 +2272,8 @@
       + (sqOut.length ? '<p class="note sq-out">FM 성인 선수단에는 있지만 이 목록에 없는 ' + sqOut.length + '명: <b>' + esc(sqOut.slice(0, 10).join(' · ')) + (sqOut.length > 10 ? ' 외' : '') + '</b> · FM이 이 선수들의 선수단 정보를 주지 않아요 (주로 등록 명단 밖 선수 · 시즌 기록과 득점 순위에는 들어가요)</p>' : '');
     var tools = '<div class="toolbar"><div class="seg" id="squadFilter">' + [['all', '전체'], ['regular', '선발 출전'], ['injured', '부상']].concat(nIss || q.filter === 'issue' ? [['issue', '불만 ' + nIss]] : []).concat([['contract', '계약 1년 이내'], ['u21', 'U21']]).map(function (f) {
       return '<button type="button" data-f="' + f[0] + '" class="' + (q.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div>'
-      + '<span class="hint">선수를 누르면 상세 정보</span><button type="button" class="ghost" data-export="squad">⬇ CSV</button><input class="search" id="squadSearch" type="search" placeholder="선수 이름 검색" value="' + esc(q.q) + '"></div>';
-    var thead = '<tr>' + squadCols(d).map(function (c) { return '<th data-k="' + c.k + '" class="' + (c.r ? 'r ' : '') + (q.sort === c.k ? 'sorted' + (q.asc ? ' asc' : '') : '') + '">' + c.t + '</th>'; }).join('') + '</tr>';
+      + '<span class="hint">출전·선발은 전체 대회 기준</span><button type="button" class="ghost" data-export="squad">⬇ CSV</button><input class="search" id="squadSearch" type="search" placeholder="선수 이름 검색" value="' + esc(q.q) + '"></div>';
+    var thead = '<tr>' + squadCols(d).map(function (c) { return '<th data-k="' + c.k + '" class="' + (c.r ? 'r ' : '') + (q.sort === c.k ? 'sorted' + (q.asc ? ' asc' : '') : '') + '"' + (c.tip ? ' title="' + c.tip + '"' : '') + '>' + c.t + '</th>'; }).join('') + '</tr>';
     var rows = list.map(function (p) {
       var initials = (p.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
       var face = p.id != null ? '<img class="face" loading="lazy" src="/img/face/' + p.id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="initials" hidden>' + esc(initials) + '</span>' : '<span class="initials">' + esc(initials) + '</span>';
@@ -2825,6 +2844,12 @@
      Names (jacob 12-12 16:52 KST: no other program's name in settings, own name + two modes, card 16:53 KST): 📺 야고비 방송 패널 · 다 보여주기 / 원래처럼. */
   function fjMode() { var v = 'all'; try { v = localStorage.getItem('yagobi.fjmode') || 'all'; } catch (e) { } return v === 'off' ? 'off' : 'all'; }   // jacob 12-12 16:30 KST: 기본 = 야고비가 다, 끄기 = 원래처럼
   function fjAll() { return fjMode() === 'all'; }
+  /* fj-calm-v1 (jacob 12-13 13:48 KST '정신없고 안이뻐', 시안 A): with the 방송 패널 on, a goal is ONE small box under FM's score (GOAL → the scorer, 500×128);
+     the 900-px card with charts stays as '자세히' (own key yagobi.fjlook calm|full; default full since jacob 14:06) */
+  function fjLook() { var v = ''; try { v = localStorage.getItem('yagobi.fjlook') || ''; } catch (e) { } if (!v) { var sw = 0; try { sw = +(screen && screen.width) || 0; } catch (e) { } v = sw && sw < 1500 ? 'calm' : 'full'; } return v === 'calm' ? 'calm' : 'full'; }   /* ov-one-v1: with no pick, a screen under 1500 px wide starts on 작게 (Fable S2) (the 900-px card's text gets too small there) */   // jacob 14:06 '기본을 큰걸로하자'
+  /* fj-sz-v1 (jacob 14:06 'X옆에 작게만들수있는 버튼'): the card's 작게 / 크게 button = the same setting; the card on screen is rebuilt in place */
+  function fjSzSet(v) { try { localStorage.setItem('yagobi.fjlook', v === 'calm' ? 'calm' : 'full'); } catch (e) { } }
+  function gwCalm() { return fjAll() && fjLook() === 'calm'; }
   /* fj-pick-v1 (방송 플러그인 대신 '야고비가 다', 시안 v2 ① 경기 전, jacob OK 12-12 16:30 KST): before kick-off the preview offers three of our players to
      '찍기' (stored per save: date|opponent → name). The goal card and the MOM block show the ★ tag; the season count = picks that became MOM.
      Read-only, no coins (YagoBet decides any betting). Also 오늘 걸린 이정표 (1–2 goals from a step) and 상대 경계 (their top scorer in FM's league table). */
@@ -3372,7 +3397,7 @@
     else sec.profile += '<div class="pd-sec"><h3>능력치 개요</h3><p class="empty">이 선수의 능력치를 읽지 못했어요. (스카우팅이 덜 된 선수일 수 있어요)</p></div>';
     sec.profile += '<div class="pd-sec"><h3>계약</h3><div class="pd-grid">' + cell('계약 만료', p.contract ? '<em class="' + contractClass(p.contract, d.gameDate) + '">' + ymd(p.contract) + '</em>' : '–')
       + cell('주급', p.wageText ? esc(p.wageText) : p.wage ? '£' + num(p.wage) : '–') + cell('시즌 중 합류', p.joinedMid ? '예' : '아니요') + (function () { var t = null; try { t = tenureOf(d, p); } catch (e) { } return t ? cell('우리 팀에서', t.icon + ' ' + t.n + '년차' + (t.plus ? '+' : '') + ' · ' + esc(t.word) + '<small class="ten-tip">' + esc(t.tip) + '</small>').replace('<div>', '<div class="pd-wide">') : '';   /* pd-wide-v1 (test build 12-10: the tip wrapped to 6 lines in one third of the row) */ })() + growCell(d, p) + '</div></div>';
-    sec.stats += '<div class="pd-sec"><h3>이번 시즌</h3><div class="pd-grid">' + cell('출전', p.apps + '경기') + cell('선발', p.starts + '경기') + cell('출전 시간', num(m) + '분')
+    sec.stats += '<div class="pd-sec"><h3>이번 시즌 <small>전체 대회</small></h3><div class="pd-grid">' + cell('출전', p.apps + '경기') + cell('선발', p.starts + '경기') + cell('출전 시간', num(m) + '분')
       + cell('골', p.goals) + cell('도움', p.assists) + cell('공격포인트', p.goals + p.assists)
       + cell('90분당 골', m >= 90 ? num(p.goals * 90 / m, 2) : '–') + cell('90분당 공격P', m >= 90 ? num((p.goals + p.assists) * 90 / m, 2) : '–') + cell('득점당 시간', p.goals ? num(m / p.goals) + '분' : '–') + '</div></div>';
     try { sec.stats += p.keeper ? pctBars(d, p) : modPiece('mlb', 'pct', [d, p]); } catch (e) { }   // mlb-v1: 퍼센타일 카드 (mod-mlb.js)
@@ -4333,9 +4358,18 @@
     var mv = ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]'].map(row).filter(Boolean), perf = Q('#st-perf');
     var hold = document.createElement('div'); mv.forEach(function (n) { hold.appendChild(n); }); if (perf) { perf.open = true; perf.classList.add('st-flat'); hold.appendChild(perf); }
     var ovr = Q('.st-ovr'); if (ovr) { var omw = Q('.st-omw'); if (omw) { var fd = document.createElement('details'); fd.className = 'st-fold st-omf'; fd.innerHTML = '<summary><span class="st-fi">▸</span><b>FM 화면 자리 지도</b><small>어디에 뜨는지 · 옮기기 · 끄기</small></summary><div class="st-fbody"></div>'; fd.lastChild.appendChild(omw); ovr.appendChild(fd); } }
-    lay('match', [card('👀 FM 위에 띄울 것', ['.st-ovr']),
-      card('📺 방송 패널 · 진하기', ['[data-stpm="fjmode"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '[data-stov="op"]', '[data-stpm="fmjh"]']),
-      card('🎛️ 모양 · 비서', ['[data-stov="look"]', '[data-stov="when"]', '[data-stov="top"]', '.st-capc', '[data-stov="hold"]', '[data-nscoach]'])]);
+    var gx = Q('.st-gsx-info'); if (gx) { var gxh = Q('.st-ovr'); if (gxh) gxh.parentNode.insertBefore(gx, gxh); }   // ov-lay-v1: 정보창 크기 goes with the window cards, not the on/off list
+    var ovr2 = Q('.st-ovr'); if (ovr2) {   // ov-lay-v1: the on/off list in three small groups (늘 떠 있는 것 · 골 · 큰 순간 · 버튼), like the 👁 list
+      var grp = function (t, keys) { var h = document.createElement('div'); h.className = 'st-ovgh'; h.textContent = t; ovr2.appendChild(h); keys.forEach(function (k) { var n = ovr2.querySelector('[data-stovt="' + k + '"]'); n = n && n.closest('.st-tog'); if (n) { var sm = n.querySelector('small'); if (sm && SH[k]) sm.textContent = SH[k]; ovr2.appendChild(n); } }); };   /* Fable R-1: one short line each; the full sentence stays in the hover title and search */
+      var SH = { ck: 'FM 점수 옆 👁 버튼으로 켜고 끄기', on: '팬 채팅 · 경기 숫자 패널', cap: '비서 한마디 자막', gslive: '4초마다 넘어가는 정보 카드', pp: '우리 선수 평점 · 체력 표', goal: '가운데 GOAL · 왼쪽 위 득점 카드', gstrip: '상대 골 · 퇴장 때 한 줄', gsq: '골 · 퇴장 · 교체 뒤에만 띄우기' };
+      grp('경기 내내 (하이라이트 동안)', ['on', 'cap', 'gslive', 'pp']); grp('골 · 큰 순간', ['goal', 'gstrip', 'gsq']); grp('버튼', ['ck']);
+      var plk = ovr2.querySelector('[data-pplk]'); plk = plk && plk.closest('.st-gsx'); if (plk) { plk.classList.add('st-gsx-pplk'); ovr2.parentNode.insertBefore(plk, ovr2); }   // the panel's look picker goes to the window card, not above the on/off list
+      var oz = ovr2.querySelector('.st-ovz'), omf = ovr2.querySelector('.st-omf'); if (oz) ovr2.appendChild(oz); if (omf) ovr2.appendChild(omf); }
+    lay('match', [card('🧩 화면 배치', ['.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
+      card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
+      card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
+      card('📈 정보창 · 📋 선수 판 · 💬 비서', ['.st-gsx-info', '.st-gsx-pplk', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
+      card('🎛️ 모양 · 진하기 · 보이는 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]', '[data-stpm="fmjh"]'], 'st-cwide')]);   /* Fable R-2: the fifth card spans the row, so no column runs long */
     var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
     lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]']),
       card('🔗 FM과 같이', ['[data-nsfm="fmstart"]', '[data-nsfm="fmquit"]', '[data-stpin]', '.ns-ingame', '#st-cont']),
@@ -4350,9 +4384,9 @@
   function openNotiSettings(goSec, findQ) {
     var old = document.querySelector('.ns-ov'); if (old) old.remove();
     var oc = ovCfg(), hk = hkNow();
-    var EX = {"팬 채팅 · 숫자 패널": "'와 골!!' 팬 채팅 + '점유율 58% · 슈팅 9'", "골 연출": "화면 가운데에 '⚽ 23′ 9번 · 시즌 7호골'이 크게 떠요", "골 순간 띠": "위쪽에 '23′ ⚽ 1-0 · 시즌 7호골' 한 줄", "위쪽 정보창": "'순위 3위 ▲1' → '다른 경기 2-1' 차례로 바뀌어요", "선수 기록 판": "'평점 7.4 · 체력 82%' 선수 표", "📺 야고비 방송 패널": "골 넣으면 '9번 · 시즌 7호골' 카드, 경기 끝나면 'MOM · 평점 8.6' 카드", "📺 다른 방송 플러그인과 같이 쓰기": "최근 5경기 · 맞대결은 접고 승부 예측은 남겨요", "FM 위 창 보이는 때": "하이라이트 때만 = 장면이 끝나면 숨었다가 다음 장면에 다시 떠요", "다른 창을 띄웠을 때": "크롬 · 디스코드로 넘어가면 숨고, FM으로 돌아오면 다시 떠요", "🔔 팝업 양": "알맞게 = 경기 결과 · 업적은 팝업, 신문 · 매치데이 프로그램은 한 줄로", "경기 뒤 소식": "'3-1 승 · 순위 5→3 · 업적 1개'가 카드 한 장에", "경기 뒤 팝업 속도": "빠른 = '순위 5→3 · 7호골 · 업적 1개' 한 줄로 끝", "야고비가 경기 중 읽는 양": "가벼움 = 평점 · 순위가 몇 초 늦게 바뀌어요", "비서 자막": "'체력이 떨어졌어요, 교체 어때요?' 같은 한마디", "경기 화면 맨 위에 점수 고정": "긴 기록을 내려 보다가도 '67′ 2-1'이 늘 보여요", "시즌 성장 ▲▼ 보이기": "패스 14 ▲2 · 속도 15 ▼1", "🔍 CA/PA 보기": "선수단 표에 'CA 142 / PA 165' 칸이 생겨요", "자리 적합도 계산": "60 : 40 = 공 잡았을 때 역할을 60%, 수비할 때 역할을 40% 봐요", "야고비 깔기 전 기록 불러오기": "3시즌째에 깔아도 1 · 2시즌 기록이 채워져요"};   // set-ex-v1 (jacob 21:19 KST "예시도 더 명확하게"): one concrete "예)" line
+    var EX = {"오버레이 버튼 (FM 위)": "FM 점수 옆 '👁 오버레이 4/6' → 눌러서 체크 · 전부 끄기", "팬 채팅 · 숫자 패널": "'와 골!!' 팬 채팅 + '점유율 58% · 슈팅 9'", "골 연출": "화면 가운데에 '⚽ 23′ 9번 · 시즌 7호골'이 크게 떠요", "골 순간 띠": "위쪽에 '23′ ⚽ 1-0 · 시즌 7호골' 한 줄", "위쪽 정보창": "'순위 3위 ▲1' → '다른 경기 2-1' 차례로 바뀌어요", "선수 기록 판": "'평점 7.4 · 체력 82%' 선수 표", "📺 야고비 방송 패널": "골 넣으면 '9번 · 시즌 7호골' 카드, 경기 끝나면 'MOM · 평점 8.6' 카드", "📺 다른 방송 플러그인과 같이 쓰기": "최근 5경기 · 맞대결은 접고 승부 예측은 남겨요", "FM 위 창 보이는 때": "하이라이트 때만 = 장면이 끝나면 숨었다가 다음 장면에 다시 떠요", "다른 창을 띄웠을 때": "크롬 · 디스코드로 넘어가면 숨고, FM으로 돌아오면 다시 떠요", "🔔 팝업 양": "알맞게 = 경기 결과 · 업적은 팝업, 신문 · 매치데이 프로그램은 한 줄로", "경기 뒤 소식": "'3-1 승 · 순위 5→3 · 업적 1개'가 카드 한 장에", "경기 뒤 팝업 속도": "빠른 = '순위 5→3 · 7호골 · 업적 1개' 한 줄로 끝", "야고비가 경기 중 읽는 양": "가벼움 = 평점 · 순위가 몇 초 늦게 바뀌어요", "비서 자막": "'체력이 떨어졌어요, 교체 어때요?' 같은 한마디", "경기 화면 맨 위에 점수 고정": "긴 기록을 내려 보다가도 '67′ 2-1'이 늘 보여요", "시즌 성장 ▲▼ 보이기": "패스 14 ▲2 · 속도 15 ▼1", "🔍 CA/PA 보기": "선수단 표에 'CA 142 / PA 165' 칸이 생겨요", "자리 적합도 계산": "60 : 40 = 공 잡았을 때 역할을 60%, 수비할 때 역할을 40% 봐요", "야고비 깔기 전 기록 불러오기": "3시즌째에 깔아도 1 · 2시즌 기록이 채워져요"};   // set-ex-v1 (jacob 21:19 KST "예시도 더 명확하게"): one concrete "예)" line
     var exOf = function (t) { return EX[t] ? '<i class="st-ex">예) ' + esc(EX[t]) + '</i>' : ''; };
-    var KW = { '🔆 득점 카드 진하기': '골 연출 진하기 투명도', '팬 채팅 · 숫자 패널': '오버레이', '위쪽 정보창': '오버레이 3d', '경기 뒤 팝업 속도': '템포 흐름', '경기 화면 맨 위에 점수 고정': '전광판 스코어보드', 'FM 위 창 보이는 때': '3d 장면 오버레이', '야고비에서 경기 멈추기': '일시정지 pause', '경기 중 실시간 읽기': 'live 프레임 fps', '야고비가 경기 중 읽는 양': '성능 fps 프레임', '시즌 성장 ▲▼ 보이기': '스쿼드', '🔍 CA/PA 보기': '스쿼드 숨은 능력치', '같은 커리어의 다른 세이브 알려 주기': '대시보드', '처음 안내 다시 보기': '대시보드 홈', '팩 개봉 연출': '전광판 애니메이션', '비서 자막': '비서 한마디 말' };   // set-words-v1: search words the plainer text dropped
+    var KW = { '오버레이 버튼 (FM 위)': 'FM 위 켜고 끄기 버튼 오버레이 체크리스트 전부 끄기 한 번에 다 끄기 다시 켜기 숨기기', '🔆 득점 카드 진하기': '골 연출 진하기 투명도 불투명 반투명', '팬 채팅 · 숫자 패널': '오버레이 채팅창 팬채팅 채팅 끄기', '위쪽 정보창': '오버레이 3d', '경기 뒤 팝업 속도': '템포 흐름', '경기 화면 맨 위에 점수 고정': '전광판 스코어보드', 'FM 위 창 보이는 때': '3d 장면 오버레이', '야고비에서 경기 멈추기': '일시정지 pause', '경기 중 실시간 읽기': 'live 프레임 fps 렉 끊김 버벅 프레임 드랍', '야고비가 경기 중 읽는 양': '성능 fps 프레임 렉 끊김 버벅 느려 프레임 드랍 최적화 사양', '시즌 성장 ▲▼ 보이기': '스쿼드', '🔍 CA/PA 보기': '스쿼드 숨은 능력치 현재능력 잠재능력 ca pa', '같은 커리어의 다른 세이브 알려 주기': '대시보드', '처음 안내 다시 보기': '대시보드 홈 초기화 리셋 처음대로', '팩 개봉 연출': '전광판 애니메이션', '비서 자막': '비서 한마디 말', '화면 테마': '다크모드 라이트 밝게 어둡게 색 테마 다크 모드 라이트 모드', '글자 크기': '글씨 폰트 크기 확대 축소 줌 zoom 글씨 크기 폰트 크기', '글꼴': '폰트 font 글씨체', '🔊 소리': '음소거 볼륨 소리 끄기 효과음 mute', '알림음': '효과음 띵동', '배경 그림': '배경화면 이미지', '🎨 화면 스킨': '테마 꾸미기 skin', '구단 색 포인트': '팀 컬러 색상', '색약용 색': '색맹 접근성', '선수 기록 판': '선수 판 평점 체력 컨디션 오버레이 모양 먹빛 중계 그래픽 디자인', '큰 순간만 보기': '조용히 모드 quiet 카드 줄이기 조용히 모드', '📺 야고비 방송 패널': '득점 카드 mom goal 방송', 'FM 위 창 진하기': '투명도 불투명 유리 배경 반투명', '골 연출 진하기': '투명도 불투명 반투명', '다른 창을 띄웠을 때': '항상 위 맨 위 숨기기', '🔔 팝업 양': '팝업 끄기 알림 줄이기', '작은 알림 사라지는 시간': '토스트 알림 시간', 'FM 켜면 야고비도 켜기': '자동 실행 시작 같이 켜기 자동 시작 시작프로그램', 'FM 끄면 야고비도 끄기': '자동 종료 같이 끄기', '야고비 창을 맨 위에 고정': '항상 위 핀 pin topmost', 'FM 안 시즌 결산 창': 'ctrl+f6 결산 게임 안', '경기 시작하면 경기 화면 열기': '자동 전환 킥오프 라이브', '실시간 평점 · 선수 기록': '렉 끊김 가볍게', 'Y코인 · 산 물건 모든 세이브에서 쓰기': '코인 상점 공유', '전술 연구실': '전술 tactic', 'AI 고르기': 'gpt chatgpt claude gemini 인공지능 ai 연결', '오류 신고': '버그 신고 에러 bug', '야고비 삭제': '제거 언인스톨 uninstall 지우기', '기록 백업 · 다른 PC로': '백업 복원 이사 옮기기', '단축키 바꾸기': '키 hotkey 핫키', '패치 노트': '업데이트 변경 내역 버전', '도움말 · 자주 묻는 질문': 'faq 도움 사용법', '얼굴 팩 폴더': '페이스팩 face 얼굴', '문제 진단': '안됨 오류 점검', '골 2D 다시 보기': '리플레이 다시보기 replay', '아카데미 · 유스 후보': '아카데미 후보 유스 성장 경로 아카데미 후보 · 유스 성장 경로', '비서 설정': '비서 사진 말투', '📺 다른 방송 플러그인과 같이 쓰기': 'obs 스트리머 방송인' };   // set-words-v1: search words the plainer text dropped
     var tog = function (attr, on, ic, t, s, extra) { return '<label class="ns-row st-tog' + (extra || '') + '" title="' + esc(s + (EX[t] ? ' · 예) ' + EX[t] : '')) + '" data-sttxt="' + esc((t + ' ' + s + ' ' + (KW[t] || '')).toLowerCase()) + '"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small>' + exOf(t) + '</span><input type="checkbox" ' + attr + (on ? ' checked' : '') + '><i class="ns-sw"></i></label>'; };
     var row = function (x) { return tog('data-nskey="' + x[0] + '"', popOn(x[0]), x[1], x[2], x[3]); };
     var opt = function (t, s, seg, cls) { return '<div class="st-opt' + (cls ? ' ' + cls : '') + '" data-sttxt="' + esc((t + ' ' + (s || '') + ' ' + (KW[t] || '') + ' ' + String(seg || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ')).toLowerCase()) + '"><span class="st-ol"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + exOf(t) + '</span>' + seg + '</div>'; };
@@ -4399,23 +4433,25 @@
         + tog('data-nskey="gclip"', popOn('gclip'), '🎞', '골 2D 다시 보기', '켜면 골 직전 12초를 모아 두고 매치센터 › 리포트에서 ▶로 다시 봐요')
         + '<div class="st-ovgrp"><div class="st-ovh"><b>🎮 FM 화면 위에 띄우기</b>' + (v6On() ? '' : '<span><button type="button" class="ghost sm" data-stmove="1" title="팬 채팅 · 자막 · 골 연출을 끌어서 옮겨요 · 채팅 창 ✥ 버튼도 같아요">✥ 위치 옮기기</button><button type="button" class="ghost sm" data-streset="1" title="팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리로">↺ 처음 자리</button></span>') + '</div>'
         + '<div class="st-grid st-opts st-ovlook">' + opt('🧩 FM 위 모양', '또렷하게 = 글씨 크게 · 작게 = 채팅 두 줄, 정보창 한 줄로 줄여요', seg('data-stov="look" data-v', [['a', '또렷하게 (기본)'], ['c', '작게 + 순간 카드']], ovLook()), 'st-wide') + '</div>'   /* ov-look-v1 */
-        + '<div class="st-ovr">' + tog('data-stovt="on"', oc.on, '📊', '팬 채팅 · 숫자 패널', '켜면 경기 중 FM 화면 위에 팬 채팅과 경기 숫자가 떠요 · 눌러도 FM 조작은 그대로 돼요', ' st-mini')
-        + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 5초 동안 크게 · 누가 몇 호골인지 보여 줘요', ' st-mini')
-        + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '골이 나면 FM 위쪽에 6초 동안 한 줄 · 시간 · 점수 · 몇 호골', ' st-mini')
-        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '위쪽 정보창', (labOn('pnote') ? '지금은 실험 기능 "중계 노트"가 켜져 있어 그 카드가 대신 나와요 · ' : '') + '하이라이트 동안 FM 위쪽에 순위 · 흐름 · 다른 경기 카드가 번갈아 떠요 · 누르면 고정 · Alt를 누른 채 끌면 옮겨요', ' st-mini')   // gs-live-v2
+        + ovLayHtml() + '<div class="st-ovr">' + tog('data-stovt="ck"', ovckIs('ck'), '👁', '오버레이 버튼 (FM 위)', '경기 중 FM 점수 옆 「👁 오버레이」 버튼 · 눌러서 띄울 것을 체크해 켜고 꺼요 · 한 번에 다 끄기도', ' st-mini')   /* ov-ck-v1: first, it switches the rest */
+        + tog('data-stovt="on"', oc.on, '📊', '팬 채팅 · 숫자 패널', '켜면 경기 중 FM 화면 위에 팬 채팅과 경기 숫자가 떠요 · 눌러도 FM 조작은 그대로 돼요', ' st-mini')
+        + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 GOAL이 크게 · 득점 카드는 왼쪽 위에', ' st-mini')
+        + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '상대 골 · 퇴장 때 정보창 자리에 6초 동안 한 줄 · 우리 골은 득점 카드로', ' st-mini')
+        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '정보창', (labOn('pnote') ? '지금은 실험 기능 "중계 노트"가 켜져 있어 그 카드가 대신 나와요 · ' : '') + '하이라이트 동안 순위 · 흐름 · 다른 경기 카드가 4초마다 바뀌어요 · 누르면 고정', ' st-mini')   // gs-live-v2
         + (function () { var oc2 = loadJson('yagobi.overlay', {}) || {}, nk2 = loadJson('yagobi.ovnote', {}) || {}, sz = oc2.gsz === 's' || oc2.gsz === 'l' ? oc2.gsz : 'm', pl = nk2.pl === 'tc' || nk2.pl === 'tl' || nk2.pl === 'bc' ? nk2.pl : nk2.fx >= 0 ? 'free' : pnDef() === 'tc0' ? 'tc' : 'tl',   /* gs-tl-v1: 위 왼쪽 is the default (pnDef) */ seg = function (at, cur, L) { return '<div class="seg">' + L.map(function (o) { return '<button type="button" ' + at + '="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
-          return '<div class="st-gsx"><span>정보창 크기</span>' + seg('data-gsz', sz, [['s', '작게'], ['m', '보통'], ['l', '크게']]) + '<span>자리</span>' + seg('data-gspl', pl, [['tl', '위 왼쪽 (점수판 밑)'], ['tc', '위 가운데'], ['bc', '아래 가운데']]) + (pl === 'free' ? '<small>지금은 직접 옮긴 자리예요</small>' : '') + '</div>'; })()   /* top-skin-v1 */
-        + tog('data-stovt="pp"', ppOn(), '📋', '선수 기록 판', '켜면 하이라이트 동안 우리 선수 평점 · 체력 표가 FM 위에 떠요 · 끌어서 옮기고 모서리로 크기 조절', ' st-mini')   /* pp-ov-v1 */
+          return '<div class="st-gsx st-gsx-info"><span>정보창 크기</span>' + seg('data-gsz', sz, [['s', '작게'], ['m', '보통'], ['l', '크게']]) + (pl === 'free' ? '<small>정보창은 지금 직접 옮긴 자리예요 · 화면 배치를 다시 누르면 처음대로</small>' : '') + '</div>'; })()   /* top-skin-v1 · ov-lay-v1: the place comes from 화면 배치 */
+        + tog('data-stovt="pp"', ppOn(), '📋', '선수 기록 판', '켜면 우리 선수 평점 · 체력 표가 FM 위에 떠요 · 보이는 때는 채팅과 같아요', ' st-mini')   /* pp-ov-v1 */
+        + (function () { var lk = (loadJson('yagobi.pp', {}) || {}).look === 'b' ? 'b' : 'a'; return '<div class="st-gsx"><span>선수 기록 판 모양</span><div class="seg">' + [['a', '먹빛 표 (기본)'], ['b', '중계 그래픽']].map(function (o) { return '<button type="button" data-pplk="' + o[0] + '" class="' + (lk === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; })()   /* pp-look-v1 (jacob 12-13 'b로도 바꿀수있게'): 먹빛 표 = default; the 항목 list over FM has the same switch */
         + '<p class="st-ovz">FM 위 창 크기: 오른쪽 아래 모서리를 끌면 통째로 크게 · 작게, 오른쪽 끝은 가로, 아래 끝은 세로' + (Object.keys(loadJson('yagobi.ovzoom', {}) || {}).length || Object.keys(loadJson('yagobi.ovbox', {}) || {}).length ? ' · <button type="button" class="st-ovzb" data-ovzreset="1">크기 모두 처음대로</button>' : '') + '</p>'   /* ov-rsz-v1 */
-        + tog('data-stovt="gsq"', gsQuiet(), '🤫', '조용히 모드', '켜면 FM 위에 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', ' st-mini')
+        + tog('data-stovt="gsq"', gsQuiet(), '🤫', '큰 순간만 보기', '켜면 FM 위에 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', ' st-mini')
         + tog('data-stovt="cap"', oc.cap, '💬', '비서 자막', '켜면 FM 화면 위에 비서 한마디가 자막으로 떠요 · 모양은 비서 설정에서', ' st-mini') + '</div>' + (v6On() ? '<div class="st-omw" data-sttxt="fm 화면 자리 지도 오버레이 자리 위치 옮기기 끄기 켜기 골 연출 팬 채팅 비서 자막 위쪽 정보창">' /* om-find-v1: the map is found by its name in the settings search */ + modPiece('ovmap', 'html', []) + '</div>' : '') + '</div>'   // ov-map-v1
-        + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 야고비 방송 패널', '다 보여주기 = 득점 카드 · MOM 카드까지 더 많이 떠요 · 원래처럼 = GOAL! 팝업과 기본 카드만', seg('data-stpm="fjmode" data-v', [['all', '다 보여주기'], ['off', '원래처럼']], fjAll() ? 'all' : 'off')) + (fjAll() ? opt('⏱️ 득점 카드 떠 있는 시간', '골 뒤에 나오는 득점 카드 · Alt를 누르고 있으면 멈춰요', seg('data-stpm="fjdur" data-v', [['s', '짧게 5초'], ['m', '보통 6.5초'], ['l', '길게 9초']], (function () { try { return localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { return 'm'; } })())) + opt('🔆 득점 카드 진하기', '연하게 = 득점 카드 · GOAL 화면 뒤로 경기가 비쳐요 · 카드의 ◐ 버튼과 같아요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE())) : '') + opt('📺 다른 방송 플러그인과 같이 쓰기', '켜면 경기 전 화면에서 방송과 겹치는 숫자를 접어요 · 자동 = 그 플러그인이 있을 때만', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')   // fmjh-v1 (ideas8 #11) (ideas8 #10): under 6 the 자리 지도 holds ✥ 옮기기 · ↺ 처음 자리
+        + (v6On() ? '<div class="st-grid st-opts">' + opt('📺 야고비 방송 패널', '다 보여주기 = 득점 카드 · MOM 카드까지 더 많이 떠요 · 원래처럼 = GOAL! 팝업과 기본 카드만', seg('data-stpm="fjmode" data-v', [['all', '다 보여주기'], ['off', '원래처럼']], fjAll() ? 'all' : 'off')) + opt('🎬 골 화면 크기', '작게 = 점수판 밑 작은 상자 하나 (GOAL → 넣은 선수 · 리그 몇 호골 · 도움) · 크게 = 사진 · 숫자 칸 · 득점 TOP 5 · 그래프까지 다 나오는 큰 카드', seg('data-stpm="fjlook" data-v', [['calm', '작게'], ['full', '크게']], fjLook()), 'st-fjx') + (opt('⏱️ 득점 카드 떠 있는 시간', '골 뒤에 나오는 득점 카드 · 카드 위에 마우스를 올리면 멈춰요', seg('data-stpm="fjdur" data-v', [['s', '짧게 5초'], ['m', '보통 6.5초'], ['l', '길게 9초']], (function () { try { return localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { return 'm'; } })()), 'st-fjx') + opt('🔆 득점 카드 진하기', '연하게 = 득점 카드 · GOAL 화면 뒤로 경기가 비쳐요 · 카드의 ◐ 버튼과 같아요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()), 'st-fjx')) + opt('📺 다른 방송 플러그인과 같이 쓰기', '켜면 경기 전 화면에서 방송과 겹치는 숫자를 접어요 · 자동 = 그 플러그인이 있을 때만', seg('data-stpm="fmjh" data-v', [['auto', '자동'], ['on', '켜기'], ['off', '끄기']], fmjhPref()), 'st-wide') + '</div>' : '')   // fmjh-v1 (ideas8 #11) (ideas8 #10): under 6 the 자리 지도 holds ✥ 옮기기 · ↺ 처음 자리
         + link('data-nscoach="1"', '🧢', '비서 설정', '비서 사진 · 이름 · 말투 · 얼마나 자주 말할지 · 글씨 크기') + '</div>'
         + fold('', '자막 모양 · 보이는 때', '5개', '<div class="st-grid st-opts">' + (V6S ? '' : opt('자막 스타일', '채팅창 고정: 팬 채팅 맨 위에 📌로 마지막 한마디가 남아요', seg('data-stov="capStyle" data-v', [['pin', '📌 채팅창 고정'], ['line', '채팅 한 줄'], ['a', '말풍선'], ['c', '오른쪽 위 카드']], oc.capStyle)))   /* set-tabs-v1: under 6 the four pictures above pick the same thing */
           + opt('비서 한마디 떠 있는 시간', '몇 초 뒤 사라질지 · 항상 = 안 사라져요', seg('data-stov="hold" data-v', [[7, '7초'], [15, '15초'], [30, '30초'], [0, '항상']], oc.hold))
           + opt('다른 창을 띄웠을 때', '게임 볼 때만 = 다른 창으로 가면 FM 위 창이 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
-          + (v6On() && fjAll() ? '' : opt('골 연출 진하기', '연하게 = 골 연출 뒤로 경기가 더 잘 보여요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE())))   /* gw-op-v1 */
-          + opt('FM 위 창 보이는 때', '하이라이트 때만 = 경기 장면이 나올 때만 · 경기 중 계속 = 그 사이에도', seg('data-stov="when" data-v', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']], oc.when))
+          + opt('골 연출 진하기', '연하게 = 골 연출 뒤로 경기가 더 잘 보여요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()), v6On() ? 'st-fjo' : '')   /* gw-op-v1 */
+          + opt('FM 위 창 보이는 때', '하이라이트 때만 = 경기 장면이 나올 때만 · 경기 중 계속 = 그 사이에도 (선수 기록 판도 같이 · 2D 화면에서 가리면 끌어서 옮기세요)', seg('data-stov="when" data-v', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']], oc.when))
         + opt('FM 위 창 진하기', '팬 채팅 · 비서 · 위 정보 창 · 선수 기록 판 같이 (골 연출은 따로 고를 수 있어요) · 유리처럼 = 바탕만 비치고 글씨는 또렷해요', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
         + fold('perf', '경기 중 끊김 줄이기 (성능)', '읽는 양 · 스위치 ' + (window.__v6no2d ? 3 : 4) + '개', '<div class="st-grid st-opts">' + opt('야고비가 경기 중 읽는 양', '가벼움 = FM이 덜 끊겨요 · 풍부 = ' + (window.__v6no2d ? '' : '2D 피치까지 ') + '숫자가 빨리 바뀌어요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
@@ -4436,7 +4472,7 @@
           + (window.YG && YG.brief && YG.brief.setTempo ? opt('경기 뒤 팝업 속도', '빠른 = 바뀐 것 3개만 한 줄로 · 몰입 = 하나하나 크게', seg('data-sttempo', [['fast', '⏩ 빠른'], ['normal', '▶️ 보통'], ['deep', '🎬 몰입']], YG.brief.tempo())) : '') + '</div>'
         + fold('pops', '큰 팝업 하나씩 고르기', POP_KINDS.length + (V6S ? '개 · 위 "팝업 양"으로 한 번에 바꿀 수도 있어요' : '개 · 위 ⭐ 기본의 "팝업 양"으로 한 번에 바꿀 수도 있어요'),
           '<div class="st-grid st-opts">' + opt('큰 소식 보여 주는 방법', '한 줄만 = 팝업 대신 아래에 한 줄 · 눌러야 열려요', seg('data-stpm="pmquiet" data-v', [['smart', '✨ 팝업으로'], ['quiet', '🤫 한 줄만']], pmQuiet() ? 'quiet' : 'smart')) + '</div>'
-          + '<div class="st-grid st-g3 st-chips">' + POP_KINDS.map(row).join('') + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['lt', '💡 조명'], ['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
+          + '<div class="st-grid st-g3 st-chips">' + POP_KINDS.map(function (x) { var sh = x[2].replace(/ 팝업$/, ''); if (KW[sh]) sh = x[2]; return V6S && sh !== x[2] ? row([x[0], x[1], sh, x[3]]).replace('data-sttxt="', 'data-stfull="' + esc(x[2]) + '" data-sttxt="' + esc(x[2].toLowerCase()) + ' ') : row(x); }).join('')   /* set-short-v1: the card is called 큰 팝업, so the chips drop the word (idle QA: names cut at 1000 px) */ + '</div>' + '<div class="st-packfx"><span>🎴 카드팩 여는 장면 <small>팩 개봉 연출이 켜져 있을 때</small></span>' + seg('data-nspackfx', [['lt', '💡 조명'], ['sb', '🏟️ 전광판'], ['tn', '🚇 터널'], ['lk', '🚪 라커룸']], packFx()) + '</div>'
           + '<div class="st-acts"><button type="button" class="ghost sm" data-nsall="on">모두 켜기</button><button type="button" class="ghost sm" data-nsall="off">모두 끄기</button></div>')
         + fold('toasts', '작은 알림 하나씩 고르기', TOAST_KINDS.length + '개 · 오른쪽 아래에 잠깐 뜨는 알림', '<div class="st-grid st-g3 st-chips">' + TOAST_KINDS.map(row).join('') + '</div>')
         + fold('', '소리 종류별', '알림음과 골 소리를 따로 켜고 끄기', '<div class="st-grid st-opts">'
@@ -4472,7 +4508,7 @@
             + tt('checks', '🔎', '비서 체크', '뒷공간 · 압박 체력 · 빌드업 같은 경고 카드')
             + tt('meta', '🔥', 'FM 메타 보이기', '많이 쓰는 지침 · 역할에 🔥 표시와 FM 메타 탭 · 커뮤니티 자료 요약')
             + tt('pool', '🔭', '스카우팅 풀 후보', '"더 잘 맞는 후보"에 스카우팅 풀 선수를 넣어요')
-            + tt('youth', '🌱', '아카데미 후보 · 유스 성장 경로', '"더 잘 맞는 후보"와 유스 탭에 아카데미 선수를 넣어요')
+            + tt('youth', '🌱', '아카데미 · 유스 후보', '"더 잘 맞는 후보"와 유스 탭에 아카데미 선수를 넣어요')
             + tt('recruit', '🧑‍💼', '비서 추천(영입)으로 이어 찾기', '약한 자리 유형을 스카우팅 화면 비서 추천 탭에 바로 물어봐요') + '</div>'
             + '<div class="st-grid st-opts">' + opt('자리 적합도 계산', '선수가 자리에 얼마나 맞는지 · 공 있을 때 : 없을 때 역할 비중', seg('data-nstacv="fit" data-v', [[50, '50 : 50'], [60, '60 : 40 (기본)'], [70, '70 : 30']], tc.fit)) + '</div>'
             + '<p class="st-note">ℹ 전술 연구실은 FM 전술 화면을 바꾸지 않아요. "📋 FM에 옮기는 법"대로 직접 맞추면 돼요. 숨은 능력치(CA · PA 등)는 읽지 않아요.</p>';
@@ -4524,15 +4560,18 @@
       [].forEach.call(ov.querySelectorAll('.st-card'), function (c) { var g = c.querySelector('.st-cg'); c.hidden = !!g && ![].some.call(g.children, function (x) { return !x.hidden; }); });   // set-tabs-v1: a card whose rows all wait for the game stays hidden
       var tm = ov.querySelector('[data-nskey="toast"]'); [].forEach.call(ov.querySelectorAll('[data-nskey^="t-"]'), function (c) { var l = c.closest('.st-tog'); l.classList.toggle('st-dim', !!tm && !tm.checked); l.title = (tm && !tm.checked ? '작은 알림 전체가 꺼져 있어서 지금은 안 떠요 · ' : '') + l.querySelector('small').textContent; });
     };
+    // set-fj-rows (idle QA 12-12: after 원래처럼 → 다 보여주기 the 카드 시간 · 진하기 rows only came back on reopen): both sets are built, the mode shows one
+    var fjRows = function () { var a = fjAll(); [].forEach.call(ov.querySelectorAll('.st-fjx'), function (e) { e.classList.toggle('st-fjhide', !a); }); [].forEach.call(ov.querySelectorAll('.st-fjo'), function (e) { e.classList.toggle('st-fjhide', a); }); };
     // Search and the 켜짐/꺼짐 filter hide tiles and rows; a section with nothing left is hidden too.
     var filter = function () {
       var v = (q.value || '').trim().toLowerCase(), any = false;
       [].forEach.call(ov.querySelectorAll('.st-sec:not([hidden])'), function (s) {
-        var shown = 0;
+        var shown = 0, vt = v.split(/\s+/).filter(Boolean), vn = v.replace(/\s+/g, '');
+        var hit = function (x) { x = String(x || '').toLowerCase(); return x.indexOf(v) >= 0 || (vt.length > 1 && vt.every(function (w) { return x.indexOf(w) >= 0; })) || (!!vn && x.replace(/\s+/g, '').indexOf(vn) >= 0); };   // set-short-v1 (Fable): '글씨 크기', '다크 모드', '항상위' find their rows
         [].forEach.call(s.querySelectorAll('[data-sttxt]'), function (it) {
           var tg = it.classList.contains('st-tog'), c = tg && it.querySelector('input');
-          var fs0 = it.closest('details.st-fold'), ok = (!v || it.getAttribute('data-sttxt').indexOf(v) >= 0 || (s.querySelector('h3').textContent.toLowerCase().indexOf(v) >= 0) || (!!fs0 && fs0.querySelector('summary').textContent.toLowerCase().indexOf(v) >= 0)) && (flt === 'all' || (tg && (flt === 'on') === !!c.checked));
-          it.classList.toggle('st-hide', !ok); if (ok && !it.closest('[hidden]')) shown++;
+          var fs0 = it.closest('details.st-fold'), ok = (!v || hit(it.getAttribute('data-sttxt')) || hit(s.querySelector('h3').textContent) || (!!fs0 && hit(fs0.querySelector('summary').textContent))) && (flt === 'all' || (tg && (flt === 'on') === !!c.checked));
+          it.classList.toggle('st-hide', !ok); if (ok && !it.closest('[hidden]') && !it.classList.contains('st-fjhide')) shown++;
         });
         var legal = s.querySelector('.ns-legal'); if (legal) legal.classList.toggle('st-hide', !!v || flt !== 'all');
         [].forEach.call(s.querySelectorAll('.st-sub'), function (h) { var g = h.nextElementSibling; h.classList.toggle('st-hide', !!g && !g.querySelector('[data-sttxt]:not(.st-hide)')); });
@@ -4630,11 +4669,13 @@
       var s1 = e.target.closest('[data-stsnd]');
       if (s1) { var sk = s1.getAttribute('data-stsnd'), son = s1.getAttribute('data-v') === 'on'; if (sk === 'alert') sndSet(son ? 'on' : 'alert'); else { try { if (son) localStorage.removeItem('yagobi.mute.goal'); else localStorage.setItem('yagobi.mute.goal', '1'); } catch (er) { } } sndPaint(); return; }
       var pmo = e.target.closest('[data-stpm]');   // pm-sum-v1
-      if (pmo) { try { localStorage.setItem('yagobi.' + pmo.getAttribute('data-stpm'), pmo.getAttribute('data-v')); } catch (er) { } [].forEach.call(ov.querySelectorAll('[data-stpm="' + pmo.getAttribute('data-stpm') + '"]'), function (b) { b.classList.toggle('on', b === pmo); }); pmBoxSync(); popPaint(); return; }
+      if (pmo) { try { localStorage.setItem('yagobi.' + pmo.getAttribute('data-stpm'), pmo.getAttribute('data-v')); } catch (er) { } if (pmo.getAttribute('data-stpm') === 'fjmode') fjRows(); [].forEach.call(ov.querySelectorAll('[data-stpm="' + pmo.getAttribute('data-stpm') + '"]'), function (b) { b.classList.toggle('on', b === pmo); }); pmBoxSync(); popPaint(); return; }
       var so = e.target.closest('[data-stov]');
       if (so) { var key = so.getAttribute('data-stov'), raw = so.getAttribute('data-v'); ovSet(key, key === 'hold' || key === 'op' || key === 'gop' ? +raw : raw); if (key === 'gop') ovSet('gopU', 1); [].forEach.call(ov.querySelectorAll('[data-stov="' + key + '"]'), function (b) { b.classList.toggle('on', b === so); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-stwelcome]')) { try { localStorage.setItem('yagobi.welcome', 'show'); } catch (er) { } close(); try { state.userChose = true; showView('now'); window.scrollTo(0, 0); if (window.YG && YG.mods.brief && YG.mods.brief.paint) YG.mods.brief.paint(); } catch (er) { } return; }   // welcome-v1
       if (e.target.closest('[data-streset]')) { ovResetPlaces(); toast('↺', '처음 위치로 되돌렸어요', '팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리예요 · 경기 중이면 바로 옮겨져요', false); return; }   // grip-v1
+      var olu = e.target.closest('[data-ovlayundo]'); if (olu) { ovLayUndo(); var oly = olu.closest('.st-olay'); if (oly) oly.outerHTML = ovLayHtml(); try { overlayHostTick(state.data); } catch (er) { } return; }   // Fable R-7
+      var olb = e.target.closest('[data-ovlay]'); if (olb) { ovLaySet(olb.getAttribute('data-ovlay')); var oly2 = olb.closest('.st-olay'); if (oly2) { oly2.outerHTML = ovLayHtml(); [].forEach.call(document.querySelectorAll('.st-gsx-info small'), function (o) { o.remove(); }); try { overlayHostTick(state.data); } catch (er) { } return; } [].forEach.call(document.querySelectorAll('[data-ovlay]'), function (o) { o.classList.toggle('on', o === olb); }); [].forEach.call(document.querySelectorAll('.st-gsx-info small'), function (o) { o.remove(); }); try { overlayHostTick(state.data); } catch (er) { } return; }   // ov-lay-v1
       if (e.target.closest('[data-stmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 점선 상자를 하나씩 끌어서 옮기고 모두 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
       var tv = e.target.closest('[data-nstacv]');
       if (tv) { tacSet(tv.getAttribute('data-nstacv'), +tv.getAttribute('data-v')); [].forEach.call(ov.querySelectorAll('[data-nstacv="' + tv.getAttribute('data-nstacv') + '"]'), function (b) { b.classList.toggle('on', b === tv); }); return; }
@@ -4710,6 +4751,7 @@
       if (g0 && TABS) { var gs = g0.closest('.st-sec'); if (gs) tabGo(gs.getAttribute('data-stsec')); }   // set-tabs-v1
       if (g0) setTimeout(function () { main.scrollTop += g0.getBoundingClientRect().top - main.getBoundingClientRect().top - 4; spy(); }, 0);
     }
+    fjRows();
     if (typeof findQ === 'string' && findQ) { q.value = findQ; filter(); main.scrollTop = 0; if (!ov.querySelector('.st-none').hidden) { q.value = ''; filter(); } }   // a row hidden here (e.g. off for this PC) → just its room   // set-find-v1: the finder (Ctrl+K) opens settings already searched for that row
     setTimeout(function () { try { if (ov.isConnected) setIdxSave(ov); } catch (e) { } }, 1500);   // after the late rows (화면 모양, 색약, FM 기다림) are in
     setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { } }, 50);
@@ -4720,8 +4762,8 @@
     var out = [], hid = [];
     [].forEach.call(ov.querySelectorAll('.st-sec [data-sttxt]'), function (it) {
       var b = it.querySelector('b'), sec = it.closest('.st-sec'); if (!b || !sec) return;
-      var t = b.textContent.replace(/🧪\s*실험$/, '').trim(); if (!t) return;
-      if (it.closest('[hidden]')) { hid.push(t + '|' + sec.getAttribute('data-stsec')); return; }   // not shown on this PC → the finder leaves it out
+      var t = (it.getAttribute('data-stfull') || b.textContent).replace(/🧪\s*실험$/, '').trim(); if (!t) return;
+      if (it.closest('[hidden]') || it.classList.contains('st-fjhide')) { hid.push(t + '|' + sec.getAttribute('data-stsec')); return; }   // not shown on this PC → the finder leaves it out
       out.push([t, sec.getAttribute('data-stsec'), it.getAttribute('data-sttxt').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 260)]);
     });
     if (out.length < 20) return;
@@ -5212,7 +5254,7 @@
   var OVK = null, OVW = null;
   var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search)) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:above:(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
     // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
     // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
@@ -20784,12 +20826,12 @@
     var n = coachLine('halfD', {}) || '전반 수고했어요. 후반에 하나만 넣죠.', o1 = coachLine('ontop', { a: '1.24', b: '0.41' }, 0) || 'xG 1.24 대 0.41.', o2 = coachLine('tired', { p: '9번', v: 68 }, 0) || '9번 체력 68%.';
     var olds = c.capStack ? '<div class="cap-olds"><p class="cap-o"><i>31\'</i>' + coNums(o2) + '</p><p class="cap-o"><i>38\'</i>' + coNums(o1) + '</p></div>' : '';
     if (c.capStyle === 'pin') { box.innerHTML = '<div class="cappv st-pin"><div class="pv-h">● 팬 채팅</div><div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + '<em>하프타임</em></div><p>' + coNums(n) + '</p></div></div><div class="pv-r"><b>wolf98_</b>후반 가자</div><div class="pv-r"><b>찰턴바라기12</b>한 골만 더</div></div>'; return; }
-    box.innerHTML = '<div class="cappv cap st-' + ovCfg().capStyle + (skin ? ' sk-' + skin : '') + '">' + olds + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>하프타임</i></div><p>' + coNums(n) + '</p></div></div></div>';
+    box.innerHTML = '<div class="cappv cap st-' + ovCfg().capStyle + (skin ? ' sk-' + skin + ' skn' : '') + '">' + olds + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b><i>하프타임</i></div><p>' + coNums(n) + '</p></div></div></div>';
     capSize(box.firstChild);
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br' /* ov-lay-v1: every 배치 puts the chat + 📌비서 bottom right */, fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -20797,9 +20839,34 @@
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
   /* gs-tl-fix (Fable M1/M2): the top-left default yields to a chat or own-window 비서 already set top left, and to the 방송 플러그인 whose goal card
      sits there; those keep 위 가운데 */
-  function pnDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl') || fmjhOn() ? 'tc0' : 'tl'; } catch (e) { return 'tl'; } }
+  /* ov-lay-v1 (jacob 12-13 17:32 KST 'c를 디폴트로하고 a나 b로 바꿀수있게'): one 화면 배치 for the windows over FM. Every one: chat + 📌비서 bottom right,
+     득점 카드 top left (its own window), GOAL in the middle, 선수 기록 판 bottom left. C 아래 두 칸 = the info window sits right on top of the 선수 기록 판
+     (one box; alone bottom left when the panel is off) · A = info top centre · B = info top left (the card takes that spot while it shows).
+     A place moved by hand (✥) still wins; picking a 배치 clears the hand-moved places. */
+  function ovLayHtml() {   // ov-lay-v1: 설정 › 경기 중 › 화면 배치 (three little screens)
+    var L = ovLay(), b = function (v, t, s2, boxes) { return '<button type="button" class="st-olb' + (L === v ? ' on' : '') + '" data-ovlay="' + v + '"><span class="st-olm">' + boxes + '</span><b>' + t + '</b><small>' + s2 + '</small></button>'; },
+      bx = function (c, x, y, w, h) { return '<i class="' + c + '" style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%"></i>'; },
+      fm = bx('fm', 1, 2, 18, 7) + bx('fm', 3, 86, 94, 12), cht = bx('ch', 74, 44, 24, 36), pp = bx('pp', 2, 56, 20, 24), crd = bx('cd', 2, 12, 34, 22);
+    return '<div class="st-olay" data-sttxt="화면 배치 자리 위치 정보창 득점 카드 채팅 비서 선수 기록 판 옮기기"><div class="st-olh"><b>🧩 화면 배치</b><small>골 때 득점 카드는 왼쪽 위 · GOAL은 가운데 · 채팅 + 📌비서는 오른쪽 아래, 모두 같아요</small></div><div class="st-olp">'
+      + b('c', 'C 아래 두 칸', '정보를 선수 기록 판 위에 · 평소엔 아래 두 칸만 (기본)', fm + cht + pp + bx('in', 2, 40, 20, 15) + crd)
+      + b('a', 'A 정보 위 가운데', '정보창은 위 가운데 · 큰 득점 카드가 닿으면 잠깐 비켜요', fm + cht + pp + bx('in', 38, 2, 24, 12) + crd)
+      + b('b', 'B 왼쪽 위 한 자리', '정보창과 득점 카드가 같은 자리 · 골 때 카드로 바뀌어요', fm + cht + pp + bx('in', 2, 12, 24, 12))
+      + '</div><div class="st-olf"><button type="button" class="ghost sm" data-stmove="1">✥ 직접 옮기기</button>' + (localStorage.getItem('yagobi.ovlayundo') ? '<button type="button" class="ghost sm" data-ovlayundo="1">↩ 옮겼던 자리로 되돌리기</button>' : '') + '<small>' + (ovLayOwn() ? '지금은 직접 옮긴 자리를 쓰고 있어요 · 배치를 누르면 그 배치 자리로' : '경기를 멈추고 누르면 모든 창 견본이 떠요 · 끌어 놓고 모두 완료 · 배치를 다시 누르면 처음 자리로') + '</small></div></div>'; }   /* Fable R-3: an old hand-moved spot wins over the picked layout, so say so */
+  function ovLay() { try { var v = localStorage.getItem('yagobi.ovlay'); return v === 'a' || v === 'b' ? v : 'c'; } catch (e) { return 'c'; } }
+  function ovLayOwn() { try { var n = loadJson('yagobi.ovnote', {}) || {}, f = loadJson('yagobi.ovfj', {}) || {}, g = loadJson('yagobi.ovgoal', {}) || {}, pp = loadJson('yagobi.ovpp', {}) || {}, c = loadJson('yagobi.overlay', {}) || {}; return Object.keys(n).length || Object.keys(f).length || Object.keys(g).length || Object.keys(pp).length || c.place || c.fx != null ? { ovnote: n, ovfj: f, ovgoal: g, ovpp: pp, place: c.place, fx: c.fx, fy: c.fy } : null; } catch (e) { return null; } }
+  function ovLayUndo() { try { var u = JSON.parse(localStorage.getItem('yagobi.ovlayundo') || 'null'); if (!u) return; ['ovnote', 'ovfj', 'ovgoal', 'ovpp'].forEach(function (k) { saveJson('yagobi.' + k, u[k] || {}); }); var c = loadJson('yagobi.overlay', {}) || {}; ['place', 'fx', 'fy'].forEach(function (k) { if (u[k] != null) c[k] = u[k]; else delete c[k]; }); saveJson('yagobi.overlay', c); if (u.lay) localStorage.setItem('yagobi.ovlay', u.lay); else localStorage.removeItem('yagobi.ovlay'); localStorage.removeItem('yagobi.ovlayundo');   /* Fable r3 R-6 */ } catch (e) { } state.pnHost = ''; state.fjHost = ''; state.ppHost = ''; state.gwHost = ''; try { ovPlaceSent = ''; } catch (e) { } }   /* Fable R-7: picking a layout keeps the hand-moved places one step back */
+  function ovLaySet(v) { try { var own = ovLayOwn(); if (own) { own.lay = localStorage.getItem('yagobi.ovlay') || ''; localStorage.setItem('yagobi.ovlayundo', JSON.stringify(own)); } localStorage.setItem('yagobi.ovlay', v); saveJson('yagobi.ovnote', {}); saveJson('yagobi.ovfj', {}); saveJson('yagobi.ovgoal', {}); saveJson('yagobi.ovpp', {}); var c = loadJson('yagobi.overlay', {}) || {}; delete c.place; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); } catch (e) { } state.pnHost = ''; state.fjHost = ''; state.ppHost = ''; state.gwHost = ''; try { ovPlaceSent = ''; } catch (e) { } }
+  /* ov-lay-v2 (Fable L1): 배치 C stacks the info window on the 선수 기록 판 only with an exe that knows 'blu' — the exe says so itself
+     (the info window's address carries blu=1, stamped as yagobi.ovblu). Without it, or before the panel has told its height once, the info
+     goes top left rather than onto the panel; a chat the user put bottom left also sends it top left */
+  function ovBlu() { try { return localStorage.getItem('yagobi.ovblu') === '1'; } catch (e) { return false; } }
+  function pnStack() { var chBl = false; try { var oc = ovCfg(); chBl = !!(oc.on && oc.place === 'bl'); } catch (e) { } if (chBl) return 'tl';
+    if (!(ppOn() && ppPlaceNow() === 'bl')) return 'bl'; if (!ovBlu()) return pnDefB();   /* Fable r3 R-4: B's rule (dodges a chat at tl) */
+    try { var k = JSON.parse(localStorage.getItem('yagobi.pph') || 'null'); if (k && k.h > 40) return 'blu:' + Math.round(k.h + 8 * (k.dpr || 1)); } catch (e) { } return pnDefB(); }
+  function pnDef() { var L = ovLay(); if (L === 'a') return 'tc0'; if (L === 'c') return pnStack(); return pnDefB(); }
+  function pnDefB() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl') || fmjhOn() ? 'tc0' : 'tl'; } catch (e) { return 'tl'; } }
   function pnPlace() { var k = loadJson('yagobi.ovnote', {}) || {}; if (k.pl === 'tc') return 'tc0'; if (k.pl === 'bc' || k.pl === 'tl') return k.pl; /* skin-fix-v1: named places, so the host centres the window and keeps it out of FM's bottom strips */ return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : pnDef(); }   // pnote-v1 · gs-tl-v1 (jacob 12-12 photo '이거는 상단 왼쪽위 스코어보드 밑이 좋을거같아'): the default is top left under FM's score box (host 'tl' = 16 px in, 84 px down)
-  window.__ovPlaces = function () { try { return [ovPlaceMsg(ovCfg()), capPlaceMsg(), gwPlace(), (labOn('pnote') || gsOn()) ? pnPlace() : '', capPinHost() ? 'pin' : ''].join('|'); } catch (e) { return ''; } };
+  window.__ovPlaces = function () { try { return [ovPlaceMsg(ovCfg()), capPlaceMsg(), gwPlace(), (labOn('pnote') || gsOn()) ? pnPlace() : '', capPinHost() ? 'pin' : '', fjSplit() ? fjPlace() : '', ppOn() ? ppPlaceNow() : ''].join('|');   /* fj-win-v1: + 득점 카드 · 선수 기록 판 */ } catch (e) { return ''; } };
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
     var pin = ''; try { if (capPinHost()) pin = '<div class="ovf-pin' + capPinSk() + '">' + coachAv() + '<div><div class="op-h">📌 ' + esc(coachName()) + '<em>62\'</em></div><p>비서 한마디는 이렇게 채팅 창 안에 나와요 (견본)</p></div></div>'; } catch (e) { pin = ''; }   // mv-pin-v1: the sample looks like the real panel
     return '<div class="ov-fan ov-fan-sample" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b><span>👁 견본</span><em>위치 조정</em></div>' + pin + '<div class="ovf-row"><div class="ovf-list">' + L.map(function (r) { return '<div class="fc-m"><b class="fc-n">' + r[0] + '</b> <span class="fc-t">' + r[1] + '</span></div>'; }).join('') + '</div></div></div>'; }
@@ -20811,10 +20878,11 @@
     if (c.place === 'free' && !(c.fy === 0.3 && (c.fx === 0.01 || c.fx === 0.825))) ovMine('chat', c.fx, c.fy); if (g.fx != null && !(g.fx === 0.34 && g.fy === 0.09)) ovMine('goal', g.fx, g.fy); if (n.fx != null && !n.pl && !(n.fx === 0.335 && n.fy === 0.07)) ovMine('gs', n.fx, n.fy); if (cp.fx != null && !cp.at) ovMine('cap', cp.fx, cp.fy); } catch (e) { } }
   function ovResetPlaces() { ovMineSeed(); var c = loadJson('yagobi.overlay', {}) || {}; c.place = 'tr'; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); try { localStorage.removeItem('yagobi.ovgoal'); localStorage.removeItem('yagobi.ovcap'); localStorage.removeItem('yagobi.ovnote'); } catch (e) { } try { overlayHostTick(state.data); } catch (e) { } }   // grip-v1
   /* top-skin-v1: size and place of the top info window (settings) */
-  if (!isOverlay) document.addEventListener('click', function (e) { try { var b = e.target && e.target.closest ? e.target.closest('[data-gsz],[data-gspl]') : null; if (!b) return; var sz = b.getAttribute('data-gsz'), pl = b.getAttribute('data-gspl');
-    if (pl) ovMineSeed(); if (sz) ovSet('gsz', sz); else saveJson('yagobi.ovnote', pl === 'tl' ? { pl: 'tl' } : pl === 'tc' ? { pl: 'tc' } : { fx: 0.36, fy: 0.62, pl: 'bc' });   /* gs-tl-v1: a picked place is kept by name; {} = the default (pnDef) */
-    [].forEach.call(b.parentNode.children, function (o) { o.classList.toggle('on', o === b); }); if (pl) { var sm = b.parentNode.parentNode.querySelector('small'); if (sm) sm.remove(); } state.pnHost = ''; try { overlayHostTick(state.data); } catch (er) { } } catch (x) { } });
+  if (!isOverlay) document.addEventListener('click', function (e) { try { var b = e.target && e.target.closest ? e.target.closest('[data-gsz],[data-gspl],[data-fjpl]') : null; if (!b) return; var sz = b.getAttribute('data-gsz'), pl = b.getAttribute('data-gspl'), fpl = b.getAttribute('data-fjpl');
+    if (fpl) saveJson('yagobi.ovfj', fpl === 'tc' ? { pl: 'tc' } : {}); else if (pl) ovMineSeed(); if (fpl) { } else if (sz) ovSet('gsz', sz); else saveJson('yagobi.ovnote', pl === 'tl' ? { pl: 'tl' } : pl === 'tc' ? { pl: 'tc' } : { fx: 0.36, fy: 0.62, pl: 'bc' });   /* gs-tl-v1: a picked place is kept by name; {} = the default (pnDef) */
+    [].forEach.call(b.parentNode.children, function (o) { o.classList.toggle('on', o === b); }); if (pl || fpl) { var sm = b.parentNode.parentNode.querySelector('small'); if (sm && /직접 옮긴/.test(sm.textContent)) sm.remove(); }   /* Fable W2 */ state.pnHost = ''; state.fjHost = ''; try { overlayHostTick(state.data); } catch (er) { } } catch (x) { } });
   function ovSet(k, v) { var c = loadJson('yagobi.overlay', {}) || {}; c[k] = v; saveJson('yagobi.overlay', c); }
+  if (!isOverlay) document.addEventListener('click', function (e) { try { var b = e.target && e.target.closest ? e.target.closest('[data-pplk]') : null; if (!b) return; var c = loadJson('yagobi.pp', {}) || {}; c.look = b.getAttribute('data-pplk') === 'b' ? 'b' : 'a'; saveJson('yagobi.pp', c); [].forEach.call(b.parentNode.children, function (o) { o.classList.toggle('on', o === b); }); } catch (x) { } });   // pp-look-v1: the open 선수 기록 판 window reads it on its next tick
   var ovSent = '';
   // The ordinary page tells the window when the panel is wanted: our match is on and the user turned it on.
   function overlayHostTick(d) {
@@ -20829,8 +20897,12 @@
     if (gwant !== state.gwHost || (gwant !== 'goalfx:off' && Date.now() - (state.gwHostAt || 0) > 15000)) { state.gwHost = gwant; state.gwHostAt = Date.now(); hostMessage(gwant); }
     var pnw = (labOn('pnote') || gsOn()) && m && m.live && !m.done ? 'pnote:on:' + pnPlace() : 'pnote:off'; if (pnw !== state.pnHost || (pnw !== 'pnote:off' && Date.now() - (state.pnHostAt || 0) > 15000)) { state.pnHost = pnw; state.pnHostAt = Date.now(); hostMessage(pnw); if (pnw !== 'pnote:off' && labOn('pnote')) loadMod('pnote'); }   // pnote-v1
     // pp-ov-v1 (jacob 12-12 picked B): the 선수 기록 판 window over FM, only while turned on (설정 › 경기 중) and a match is on
-    var ppk = loadJson('yagobi.ovpp', {}) || {}, ppw = ppOn() && m && m.live && !m.done ? 'ppov:on:' + (ppk.fx >= 0 && ppk.fx <= 1 && ppk.fy >= 0 && ppk.fy <= 1 ? 'free:' + (+ppk.fx).toFixed(4) + ':' + (+ppk.fy).toFixed(4) : ppDef()) : 'ppov:off';
+    var ppw = ppOn() && m && m.live && !m.done ? 'ppov:on:' + ppPlaceNow() : 'ppov:off';
     if (ppw !== state.ppHost || (ppw !== 'ppov:off' && Date.now() - (state.ppHostAt || 0) > 15000)) { state.ppHost = ppw; state.ppHostAt = Date.now(); hostMessage(ppw); }
+    var fjw = fjSplit() && m && m.live && !m.done ? 'fjwin:on:' + fjPlace() : 'fjwin:off'; if (fjw !== state.fjHost || (fjw !== 'fjwin:off' && Date.now() - (state.fjHostAt || 0) > 15000)) { state.fjHost = fjw; state.fjHostAt = Date.now(); hostMessage(fjw); }   // fj-win-v1
+    // ov-ck-v1: the 👁 button over FM (its own small window), while a match is on and the button is wanted (설정 › 경기 중 › 오버레이 버튼 (FM 위))
+    var ckw = ovckIs('ck') && m && m.live && !m.done ? 'ovck:on:' + ovckPlace() : 'ovck:off';
+    if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // #166 (5.24.4): with "채팅창 고정" the line is drawn inside the fan chat, so the caption window is not opened at all
     // (it used to stay up as an empty box on some PCs).
     var cw = c.cap && m && m.live && !m.done && (state.ovMove || !capPinHost()) ? 'caption:on:' + capPlaceMsg() : 'caption:off';
@@ -20850,10 +20922,77 @@
   // v5.20 goal pop-up over the 3D match: a window of its
   // own ("?overlay=1&cap=1&goal=1"), colour-keyed like the caption, so it is drawn only in solid colours (no glow, no see-through).
   var isGoalW = isOverlay && /[?&]goal=1/.test(location.search);
-  var isNoteW = isOverlay && /[?&]note=1/.test(location.search);   // pnote-v1
+  var isFjW = isOverlay && /[?&]fj=1/.test(location.search);   // fj-win-v1: the 득점 카드's own window (its address also has note=1 for the exe's hover rules)
+  try { if (/[?&]overlay=1/.test(location.search) && /[?&]note=1/.test(location.search) && !/[?&]fj=1/.test(location.search)) localStorage.setItem('yagobi.ovblu', /[?&]blu=1/.test(location.search) ? '1' : '0'); } catch (e) { }   // ov-lay-v2
+  var isNoteW = isOverlay && /[?&]note=1/.test(location.search) && !isFjW;   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
   function ppDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'bl') || (c.cap && !capPinHost() && capSpot() === 'bl') ? 'br' : 'bl'; } catch (e) { return 'bl'; } }   // pp-on-v1 FIX-P1: bottom left yields to a chat/caption set there (same rule as pnDef)
-  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp === true; }   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
+  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v2 (PC R7 12-13: 체력 = FM's bar, sub-on value OK): ON by default again; a saved OFF stays OFF   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
+  /* ov-ck-v1 (jacob 12-13 13:49 KST '경기화면에 체크리스트처럼 오버레이 키고끄고할수있는거' · card 'A + B 둘 다' 13:53 KST; GitHub #145 '한 번에 다 끄기'):
+     one checklist of what 야고비 puts over FM, in 매치센터 (👁 button at the right of the room tabs, mod-rooms) and over FM itself (a small 👁 window
+     next to FM's score box, Yagobi.exe '?overlay=1&ck=1'). It writes the SAME saved switches as 설정 › 경기 중 (yagobi.overlay on · cap · gslive ·
+     pp · goal · gstrip · gsq, yagobi.fjmode) — no second setting. 전부 끄기 keeps what was on in yagobi.ovckprev; 다시 켜기 brings exactly that back.
+     The list itself lives in mod-ovck.js (loaded on the first open / when the FM button shows). */
+  var OVCK_W = ['on', 'cap', 'gslive', 'pp', 'goal', 'gstrip'];
+  var isCK = isOverlay && /[?&]ck=1/.test(location.search);
+  function ovckIs(k) { var o = loadJson('yagobi.overlay', {}) || {}, c = ovCfg();
+    return k === 'on' ? !!c.on : k === 'cap' ? !!c.cap : k === 'gslive' ? o.gslive !== false && gsOn() : k === 'pp' ? ppOn() : k === 'goal' ? gwOn() : k === 'gstrip' ? gsOn() : k === 'gsq' ? gsQuiet() : k === 'fj' ? fjAll() : k === 'ck' ? o.ck !== false : false; }
+  function ovckCount() { return OVCK_W.filter(ovckIs).length; }
+  function ovckDone() { try { overlayHostTick(state.data); } catch (e) { } try { var n = ovckCount() + '/' + OVCK_W.length; [].forEach.call(document.querySelectorAll('[data-ovck] .v6ovn'), function (e) { e.textContent = n; }); } catch (e) { } }
+  if (!isOverlay) try { window.addEventListener('storage', function (e) { if (e.key === 'yagobi.overlay' || e.key === 'yagobi.fjmode' || e.key === null) { try { var n = ovckCount() + '/' + OVCK_W.length; [].forEach.call(document.querySelectorAll('[data-ovck] .v6ovn'), function (x) { x.textContent = n; }); } catch (er) { } } }); } catch (e) { }   // Fable K2: a press in the FM 위 window updates 매치센터's n/6
+  function ovckSet(k, on) { on = !!on;
+    if (k === 'fj') { try { localStorage.setItem('yagobi.fjmode', on ? 'all' : 'off'); } catch (e) { } }
+    else { var pc = k === 'on' ? ovCfg().cap === true : false, oc = loadJson('yagobi.overlay', {}) || {}; ovSet(k, on); if (k === 'gslive' && on && !gsOn()) ovSet('gstrip', true);
+      if (k === 'on' && oc.cap == null && pc) ovSet('cap', true);   /* a 비서 that was on stays on when the chat goes off (same as the 자리 지도) */
+      if (k === 'on' && on) { var fc = loadJson('yagobi.fanchat', {}) || {}; if (fc.on === false || fc.ov === false) { fc.on = true; fc.ov = true; saveJson('yagobi.fanchat', fc); } } }   /* the top window rides on the 골 순간 띠 window (pnote:on needs gsOn) */
+    if (OVCK_W.indexOf(k) >= 0 && on) { try { localStorage.removeItem('yagobi.ovckprev'); } catch (e) { } }
+    ovckDone(); }
+  function ovckAllOff() { var p = {}; OVCK_W.forEach(function (k) { p[k] = ovckIs(k); }); if (ovckCount()) saveJson('yagobi.ovckprev', p); OVCK_W.forEach(function (k) { ovSet(k, false); }); ovckDone(); }
+  function ovckBack() { var p = loadJson('yagobi.ovckprev', null); if (!p || !OVCK_W.some(function (k) { return p[k]; })) p = { on: true, cap: false, gslive: true, pp: true, goal: true, gstrip: true };   // = a new profile's defaults (자막 off until turned on) — Fable K1
+    OVCK_W.forEach(function (k) { ovSet(k, !!p[k]); }); try { localStorage.removeItem('yagobi.ovckprev'); } catch (e) { } ovckDone(); }
+  /* ov-ck-v2 (jacob 12-13 14:07 KST '오버레이설정 … 거기 모든 오버레이들 관련 친절하게'): each window's own choices right in the list —
+     자리 · 크기 · 떠 있는 시간 · 진하기 — written to the SAME keys as 설정 › 경기 중 / 자리 지도 / 비서 설정 (no new settings):
+     pl.chat → yagobi.overlay place/fx/fy · pl.cap → yagobi.ovcap {at} · pl.gs → yagobi.ovnote · pl.goal → yagobi.ovgoal · pl.pp → yagobi.ovpp {pl}
+     sz.<chat|cap|pp|goal> → yagobi.ovzoom (작게 .85 · 보통 = none · 크게 1.2) · gsz → yagobi.overlay.gsz · hold · op · gop · when → yagobi.overlay
+     fjdur → yagobi.fjdur · fjlook → yagobi.fjlook (득점 카드 크기, goal thread) · ovn → yagobi.fanchat.ovn */
+  var OVCK_Z = { s: 0.85, l: 1.2 };
+  function ovckCur(n) { try { var c = ovCfg(), o = loadJson('yagobi.overlay', {}) || {}, zk = loadJson('yagobi.ovzoom', {}) || {};
+    if (n === 'pl.chat') return ovPlaceMsg(c);
+    if (n === 'pl.cap') return capSpot();
+    if (n === 'pl.gs') { var nk = loadJson('yagobi.ovnote', {}) || {}; return nk.pl === 'tc' ? 'tc0' : nk.pl === 'tl' || nk.pl === 'bc' ? nk.pl : nk.fx >= 0 ? 'free' : pnDef(); }
+    if (n === 'pl.goal') return gwPlace();
+    if (n === 'pl.pp') { var pk = loadJson('yagobi.ovpp', {}) || {}; return pk.pl === 'bl' || pk.pl === 'br' ? pk.pl : pk.fx >= 0 ? 'free' : ppDef(); }
+    if (/^sz\./.test(n)) { var z = +zk[n.slice(3)]; return !z ? 'm' : z < 0.95 ? 's' : z > 1.05 ? 'l' : 'm'; }
+    if (n === 'gsz') return c.gsz === 's' || c.gsz === 'l' ? c.gsz : 'm';
+    if (n === 'hold') return String(c.hold == null ? 15 : c.hold);
+    if (n === 'op') return String(c.glass ? 1 : c.op);
+    if (n === 'gop') return String(gwOpE());
+    if (n === 'when') return c.when;
+    if (n === 'fjlook') return localStorage.getItem('yagobi.fjlook') === 'calm' ? 'calm' : 'full';   // goal thread 12-13: 작게 calm · 크게 full (기본)
+    if (n === 'fjdur') { var v = localStorage.getItem('yagobi.fjdur') || 'm'; return v === 's' || v === 'l' ? v : 'm'; }
+    if (n === 'ovn') { var fc = loadJson('yagobi.fanchat', null) || {}, ln = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17; return ln <= 12 ? '10' : ln >= 22 ? '24' : '17'; }
+  } catch (e) { } return ''; }
+  function ovckOpt(n, v) { try {
+    if (/^pl\./.test(n)) { ovMineSeed(); var w = n.slice(3), f = String(v).match(/^free:([\d.]+):([\d.]+)$/);
+      if (w === 'chat') { var c = loadJson('yagobi.overlay', {}) || {}; if (f) { c.place = 'free'; c.fx = +f[1]; c.fy = +f[2]; } else { c.place = v; delete c.fx; delete c.fy; } saveJson('yagobi.overlay', c); }
+      else if (w === 'cap') saveJson('yagobi.ovcap', { at: v });
+      else if (w === 'gs') { if (v === 'tc0' || v === 'tl') saveJson('yagobi.ovnote', { pl: v === 'tl' ? 'tl' : 'tc' }); else if (v === 'bc') saveJson('yagobi.ovnote', { fx: 0.36, fy: 0.62, pl: 'bc' }); state.pnHost = ''; }
+      else if (w === 'goal') { if (f) saveJson('yagobi.ovgoal', { fx: +f[1], fy: +f[2] }); else saveJson('yagobi.ovgoal', { pl: v }); }
+      else if (w === 'pp') saveJson('yagobi.ovpp', { pl: v === 'br' ? 'br' : 'bl' });
+    } else if (/^sz\./.test(n)) { var zk = loadJson('yagobi.ovzoom', {}) || {}, kd = n.slice(3); if (OVCK_Z[v]) zk[kd] = OVCK_Z[v]; else delete zk[kd]; saveJson('yagobi.ovzoom', zk); }
+    else if (n === 'gsz' || n === 'when') ovSet(n, v);
+    else if (n === 'hold' || n === 'op') ovSet(n, +v);
+    else if (n === 'gop') { ovSet('gop', +v); ovSet('gopU', 1); }
+    else if (n === 'fjdur') localStorage.setItem('yagobi.fjdur', v);
+    else if (n === 'fjlook') { if (v === 'calm') localStorage.setItem('yagobi.fjlook', 'calm'); else localStorage.removeItem('yagobi.fjlook'); }
+    else if (n === 'ovn') { var fc = loadJson('yagobi.fanchat', null) || {}; fc.ovn = +v; saveJson('yagobi.fanchat', fc); }
+  } catch (e) { } ovckDone(); }
+  function ovckReset() { ovResetPlaces(); try { localStorage.removeItem('yagobi.ovzoom'); localStorage.removeItem('yagobi.ovbox'); localStorage.removeItem('yagobi.ovpp'); } catch (e) { } state.pnHost = ''; state.ppHost = ''; ovckDone(); }
+  function ovckFlash(k) { try { localStorage.setItem('yagobi.ovflash', JSON.stringify({ k: k || '', at: Date.now() })); } catch (e) { } }
+  function ovckPlace() { var k = loadJson('yagobi.ovckp', {}) || {}; return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : 'free:0.2100:0.0120'; }   // right of FM's score box (fmsc zone = left 20 %)
+  setTimeout(function () { window.YG = window.YG || {}; window.YG.ovck = { rows: OVCK_W, is: ovckIs, set: ovckSet, count: ovckCount, allOff: ovckAllOff, back: ovckBack, flash: ovckFlash, cur: ovckCur, opt: ovckOpt, reset: ovckReset,
+    moveAll: function () { if (isOverlay) hostMessage('ov:moveall'); else ovMoveAll(); }, prev: function () { return loadJson('yagobi.ovckprev', null); },
+    settings: function () { try { YG.openSettings('match'); } catch (e) { } } }; }, 0);   // after app.js sets window.YG = { … }
   var isCap = isOverlay && /[?&]cap=1/.test(location.search) && !isGoalW;
   // Only the moments that matter get a caption, so it never competes with the chat: goals, the half-time word,
   // and advice to act on now (subs, a red-card risk, injuries).
@@ -20973,6 +21112,14 @@
     try { var pick = function (L, n, o) { return (L || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).map(function (i) { return { mn: mcIncMin(i) || 0, o: o }; }).sort(function (a, b) { return a.mn - b.mn; }).slice(0, n); };
       var a = pick(m.hInc, +sp.hs || 0, mh), b = pick(m.aInc, +sp.as || 0, !mh), L = a.concat(b).sort(function (x, y) { return x.mn - y.mn; });
       var end = Math.max(90, L.length ? L[L.length - 1].mn : 0); return L.map(function (g) { return { p: Math.round(Math.min(g.mn, end) / end * 1000) / 10, o: g.o ? 1 : 0 }; }); } catch (e) { return []; } }
+  /* var-again-v1 (PC 12-13 Round 6: our 62′ goal went to VAR, the 75′ goal made the same 1-1 again and got no GOAL / card — FM's score field
+     never dropped in between, so the score looked unchanged): FM's own goal record is the second witness. A goal entry with a new minute
+     (2+ minutes after the last goal we showed, a minute or more after the last score change) is a new goal even when the score did not move. */
+  function gwIncKeys(m, mh) { try { return ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).map(function (i) { return (mcIncMin(i) || 0) + '|' + cleanName(i.p || ''); }); } catch (e) { return []; } }
+  /* Fable R-4: inside the guard after a score change the new records are not stored yet, so a fast match (62′ cancelled → 75′ within the
+     guard) still fires once the guard passes; the guard is 15 s (FM's goal record comes with the score or a tick later). R-5: one log line */
+  function gwAgain(G, m, mh, now) { var ik = gwIncKeys(m, mh), was = G.ik; if (!was) { G.ik = ik; return false; } if (now - (G.chAt || 0) < 15000) return false; G.ik = ik; var lm = G.lastMn == null ? -9 : G.lastMn;
+    var nk = ik.filter(function (k) { return was.indexOf(k) < 0 && (+k.split('|')[0] || 0) >= lm + 2; }); if (nk.length) { try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[var-again] same score, new goal record ' + nk.join(', ') + ' (last ' + lm + "')" }).catch(function () { }); } catch (e) { } } return nk.length > 0; }
   function gwIncGoal(m, mh, n) { try { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).sort(function (a, b) { return (mcIncMin(a) || 0) - (mcIncMin(b) || 0); });
       if (inc.length !== n) return null; var i = inc[n - 1], mn = mcIncMin(i); return { who: i.p ? cleanName(i.p) : '', ast: i.p2 ? cleanName(i.p2) : '', min: mn != null ? (mcIncTx(i) || mn) + "'" : '', mn: mn }; } catch (e) { return null; } }   /* goal-ctx-v1: FM's second name on a goal = the assist */
   /* gw-ctx-v1 (jacob 12-11 '골 넣으면 나오는 goal 오버레이 어시도 같이 · 시즌 몇 골인지도' · '시즌 n호골 이런식으로'): the GOAL pop-up says the
@@ -21014,6 +21161,7 @@
     var mh = mnMineHome(d, m), id = mcId(m), sp = spoilSc(m), u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, G = state.gs;
     var menOf = function (L) { var o = {}; (L || []).forEach(function (p) { if (p && p.name) o[p.name] = p.goals | 0; }); return o; };
     if (!G || G.id !== id) { G = state.gs = { id: id, u: u, t: t, us: menOf(mh ? m.hMen : m.aMen), them: menOf(mh ? m.aMen : m.hMen), behind: u < t, ahead: u > t, cur: null }; return null; }   // joined late / reloaded: old goals never replay
+    if (u !== G.u || t !== G.t) G.chAt = Date.now(); else { var Gu = { ik: G.iku, chAt: G.chAt, lastMn: G.lastMnU }, Gt = { ik: G.ikt, chAt: G.chAt, lastMn: G.lastMnT }, au = gwAgain(Gu, m, mh, Date.now()), at = gwAgain(Gt, m, !mh, Date.now()); G.iku = Gu.ik; G.ikt = Gt.ik; if (au) G.u = u - 1; else if (at) G.t = t - 1; }   // var-again-v1: FM's goal record saw a new goal the score did not show
     if (u === G.u && t === G.t) { if (G.cur && !G.cur.who) gsWho(d, m, mh, G); if (G.cur && sp.wait && (+sp.nh || 0) + (+sp.na || 0) > u + t) G.cur.old = 1; return G.cur; }   // gs-old-v1
     /* gs-var-v1 (PC 221 아스톤 빌라전: '0-1 선제골' stayed after FM's VAR said 인정되지 않은 득점): one goal taken off = the strip says so instead */
     if (u + t === G.u + G.t - 1 && u <= G.u && t <= G.t) { var cut = u < G.u, sc0 = mh ? [u, t] : [t, u], mn0 = mcMinute(m); G.u = u; G.t = t; G.cur = { at: Date.now(), id: id, ours: !cut, mean: 'VAR · 골 취소', min: mn0 != null ? mn0 + "'" : '', home: cleanName(m.home), away: cleanName(m.away), hs: sc0[0], as: sc0[1], p0: null, p1: null, who: cut ? '우리 골이 취소됐어요' : '상대 골이 취소됐어요', n: 0, today: 0, var: 1, fr: isFriendlyComp(m.comp) }; if (!gsOn()) G.cur.old = 1; return G.cur; }
@@ -21028,7 +21176,7 @@
     G.cur = { at: Date.now(), id: id, ours: ours, mean: gsMean(u0, t0, u, t, G, min), min: (function () { if (gi0 && gi0.min) return gi0.min; return sp.lb ? sp.lb + "'" : min != null ? min + "'" : ''; })(),
       home: cleanName(m.home), away: cleanName(m.away), hs: sc[0], as: sc[1], p0: p0, p1: p1, who: '', n: 0, today: 0, fr: isFriendlyComp(m.comp) };
     try { if ((gi0 && gi0.mn != null && min != null && min - gi0.mn > 6) || !gsOn()) G.cur.old = 1; } catch (e) { }   /* a goal while the strip is off stays unshown */   // gs-off-v1: a goal read long after it happened is not news
-    G.u = u; G.t = t; if (u > t) G.ahead = true; if (u < t) G.behind = true;
+    G.u = u; G.t = t; if (u > t) G.ahead = true; if (u < t) G.behind = true; if (ours) G.lastMnU = gm; else G.lastMnT = gm;   // var-again-v1
     gsWho(d, m, mh, G); return G.cur;
   }
   // the scorer: FM's goal record first, else whose goal count went up; season count for our men = squad goals + today's
@@ -21113,7 +21261,7 @@
   // 몇 위 (league). No score, clock or ratings (FM and 방송 플러그인 show those), no advice (that is the 비서's). A goal or a sending-off
   // takes the window for 9 s, then the board goes on. Weight: the numbers are worked out once per match minute or score change
   // and the window is redrawn only when its text changes (once per 8 s at most); its width is fixed so it never resizes.
-  var GSL_MS = 5000, GSL_SHORT = 4000, GSL_LONG = 11000;   /* page-11s-v1 (jacob 12-09 00:47 KST "1초 정도 줄여도 될 거 같아"): 12 s → 11 s */   // gs-pace-v1 (jacob 12-07 22:21 KST '4-5초 · 한 장면에 2-3개'): PC clips today 12-31 s, middle 18 s → short pages 4 s, two-liners 5 s
+  var GSL_MS = 5000, GSL_SHORT = 4000, GSL_LONG = 11000, GSL_ROT = 4000;   /* rot4-v1 (jacob 12-13 17:12 KST card: 6 s showed ~2 a clip → 4 s) */   /* page-11s-v1 (jacob 12-09 00:47 KST "1초 정도 줄여도 될 거 같아"): 12 s → 11 s */   // gs-pace-v1 (jacob 12-07 22:21 KST '4-5초 · 한 장면에 2-3개'): PC clips today 12-31 s, middle 18 s → short pages 4 s, two-liners 5 s
   // hide-fast-v1 (jacob 12-08, FM's tactics screen at 69': "가려지기는 하는데 너무 늦게 없어져"): the overlays waited for the big match
   // read (and 4-8 s of grace) before stepping aside. FM's own screen flags come with every version answer, so two reads in a row of
   // 'no 3D clip and the match stopped' hide them at once, and 'clip on' / 'playing' brings them back without waiting. No new timer or request.
@@ -21139,7 +21287,7 @@
   // flag-busy-v1 (jacob 12-11 live Bradford '계속 한번씩 없어져 · 잠깐잠깐'): the core reads the fast flags only when its reader is free, so the 20-s
   //   live table read or a goal's refresh left them quiet 2-4 s and every panel over FM blinked out. Quiet flags while the core says another read
   //   holds the reader ('rb') no longer count as 'FM is on another screen'.
-  function fmFlStale(now) { var f = state.fmFl, a = now - (state.fmFlAt || 0); if (!f || !state.fmFlAt || a < 1800 || a > 45000 || now - (state.lastOk || 0) > 1500) return false; if (now - (state.fmRbAt || 0) < 1500 && a < 4500) return false;   // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen stayed covered 12 s+ while other reads kept 'rb' on): the reader excuse covers a short gap (the 2-4 s table read), never a whole other screen
+  function fmFlStale(now) { var f = state.fmFl, a = now - (state.fmFlAt || 0); if (!f || !state.fmFlAt || a < 1800 || a > 45000 || now - (state.lastOk || 0) > 1500) return false; if (now - (state.fmRbAt || 0) < 1500 && a < 7000) return false;   /* rb-cap-v2 (PC 6.0.16: the full read holds the flags 5.0–5.6 s every ~15 s; 4.5 s made every window blink out for ~1 s) */   // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen stayed covered 12 s+ while other reads kept 'rb' on): the reader excuse covers a short gap (the 2-4 s table read), never a whole other screen
     var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return !!(m && m.live && !m.done && !/FullTime|pen|shoot/i.test(String(m.period || ''))); }
   // tac-hide-v1 (PC 6.0.8 O1): FM's in-match 전술 screen keeps the match running, so the flags still said 'playing' and the fan chat and the
   //   top board stayed over FM's tactics list. The core now listens to FM's own 'tactics screen open / closed' events and says "tc":1.
@@ -21230,11 +21378,12 @@
             if (!nk) { if (min < 15 && idx('stake') >= 0 && C.t !== 'stake') want = 'stake'; else { var pool = C.pages.filter(function (x) { return x.t !== C.t && x.t !== 'note'; }); if (pool.length) want = pool[Math.floor(Math.random() * pool.length)].t; } } } }
         if (nk) { C.note = nk; C.pages = C.pages.filter(function (x) { return x.t !== 'note'; }).concat([{ t: 'note', nk: nk, cls: ' even', l1: nk.l1, l2: nk.l2 }]); n = C.pages.length; want = 'note'; }
         if (!n) { C.pSc = sc; C.i = 0; return; }
-        C.t = want || next(); C.pSc = sc; C.pXg = xs; C.pAt = now; }
+        C.t = want || next(); C.pSc = sc; C.pXg = xs; C.pAt = now;
+        var rest = C.pages.map(function (x) { return x.t; }).filter(function (ty) { return ty !== C.t; }); for (var ri = rest.length - 1; ri > 0; ri--) { var rj = Math.floor(Math.random() * (ri + 1)), rt = rest[ri]; rest[ri] = rest[rj]; rest[rj] = rt; } C.set = [C.t].concat(rest.slice(0, 4)); }   /* five-v1 (jacob 12-13 14:43 '정보는 5개로 · 한 하이라이트당'): each clip deals five pages, the moment's own first */
       else if (!n) { C.i = 0; return; }
-      else if (now - (C.pAt || 0) >= GSL_LONG) { C.t = next(); C.pAt = now; }
+      else if (now - (C.pAt || 0) >= GSL_ROT) { var rp = C.pages.filter(function (x) { return x.t !== C.t && (!C.set || C.set.indexOf(x.t) >= 0); }); C.t = rp.length ? rp[Math.floor(Math.random() * rp.length)].t : next(); C.pAt = now; }   /* rot8-v1 (jacob 12-13 14:41 KST 'n초마다 랜덤으로 바뀌게, 특정 구간들은 정해놓은거'): inside a clip a new random page every 6 s (jacob 14:45 "6초"), never the same twice; the moments above (goal, 75′+, first 15′, notes) still pick theirs */
       var k0 = idx(C.t); if (k0 < 0) { C.t = next(); k0 = idx(C.t); } C.i = k0 < 0 ? 0 : k0; };
-    if (C.key === key) { turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin }; }
+    if (C.key === key) { turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min }; }
     C.key = key; if (!C.hist.length || C.hist[C.hist.length - 1].min !== min) { C.hist.push({ min: min, xu: xu, xt: xt, su: g('TotalShots', 1), st: g('TotalShots', 0) }); if (C.hist.length > 140) C.hist.shift(); }
     var P = [], o = null; try { o = flOddsFor(d, m, mh)(u, t, min, xu, xt); } catch (e) { o = null; }
     // gs-graph-v1 (jacob 12-08 "빈자리 너무 많은 것들은 그래프나 이미지 이용하는 건 어때"): sparse pages draw their numbers: a three-part bar
@@ -21249,7 +21398,7 @@
     P.push({ t: 'stat', mid: { a: xu, b: xt, k: '기대 득점', d: 2, cells: [duo(su, st, '슈팅'), duo(so, sot, '유효'), po == null ? null : (min < 1 || po >= 99.5 || po <= 0.5) ? duo('–', '–', '점유') : duo(Math.round(po), pot != null ? Math.round(pot) : 100 - Math.round(po), '점유', '%')].filter(Boolean) }, cls: xu > xt + 0.15 ? '' : xt > xu + 0.15 ? ' bad' : ' even', l1: '기대 득점 <b>' + num(xu, 2) + '</b> : ' + num(xt, 2), l2: [su != null && st != null ? '슈팅 <b>' + su + '</b> : ' + st : '', so != null && sot != null ? '유효 <b>' + so + '</b> : ' + sot : '', po != null ? '점유 <b>' + Math.round(po) + '%</b>' : ''].filter(Boolean).join(' · ') });
     C.flowS = false; var old = null; C.hist.forEach(function (h) { if (h.min <= min - 10) old = h; }); var span = 10; if (!old && C.hist.length && min - C.hist[0].min >= 3) { old = C.hist[0]; span = min - old.min; }   /* flow-early-v1: before ten minutes of history the page covers what there is (3 min or more) */
     if (old) { var du = Math.max(0, xu - old.xu), dt = Math.max(0, xt - old.xt), hs = su != null && st != null && old.su != null && old.st != null, sa = hs ? Math.max(0, su - old.su) : 0, sb = hs ? Math.max(0, st - old.st) : 0, hs = hs && sa + sb > 0, df = du - dt + (sa - sb) * 0.08, who = df > 0.12 ? '우리가 밀고 있어요' : df < -0.12 ? '상대가 밀고 있어요' : '팽팽해요'; C.flowS = Math.abs(df) > 0.25;
-      P.push({ t: 'flow', bar: { k: '최근 ' + span + '분' + (hs ? '' : ' 기대 득점') + ' · <b>' + who + '</b>', a: hs ? '<small>슈팅</small> ' + sa : num(du, 2), b: hs ? '<small>슈팅</small> ' + sb : num(dt, 2), seg: hs && sa + sb > 0 ? [sa + du * 2, 0, sb + dt * 2] : [du, 0, dt], mid: '' }, cls: df > 0.12 ? '' : df < -0.12 ? ' bad' : ' even', l1: '최근 ' + span + '분 <b>' + who + '</b>', l2: (hs ? '슈팅 <b>' + sa + '</b> : ' + sb + ' · ' : '') + '기대 득점 <b>' + num(du, 2) + '</b> : ' + num(dt, 2) + ' (' + old.min + "'부터)" }); }
+      P.push({ t: 'flow', mo: gsMomo(C.hist, min), gm: gsGoalMins(m, mh), sp: span, bar: { k: '최근 ' + span + '분' + (hs ? '' : ' 기대 득점') + ' · <b>' + who + '</b>', a: hs ? '<small>슈팅</small> ' + sa : num(du, 2), b: hs ? '<small>슈팅</small> ' + sb : num(dt, 2), seg: hs && sa + sb > 0 ? [sa + du * 2, 0, sb + dt * 2] : [du, 0, dt], mid: '' }, cls: df > 0.12 ? '' : df < -0.12 ? ' bad' : ' even', l1: '최근 ' + span + '분 <b>' + who + '</b>', l2: (hs ? '슈팅 <b>' + sa + '</b> : ' + sb + ' · ' : '') + '기대 득점 <b>' + num(du, 2) + '</b> : ' + num(dt, 2) + ' (' + old.min + "'부터)" }); }
     /* xg-race-v1 (ov-up6): the broadcast 'xG race' — both sides' expected goals since kick-off as two step lines with the goals on them, and one
        sentence on what the gap between goals and chances means (FM, 방송 플러그인 and the other plug-ins show the number, not the story) */
     try { var hr = C.hist.filter(function (h) { return h && h.xu != null && h.xt != null; });
@@ -21269,9 +21418,9 @@
     try { var lmX = d.liveMatch || {}, sh1 = function (s) { s = cleanName(String(s || '')); var w = s.split(' ')[0]; return (w.length >= 2 ? w : s).slice(0, 5); }, TB = {}; (d.table || []).forEach(function (r, i) { if (r && r.team) TB[r.team] = r.pos != null && r.pos !== '' ? +r.pos : i + 1; });
       var myPos = (function () { var r = (d.table || []).filter(function (x) { return x && x.mine; })[0]; return r ? TB[r.team] : null; })();
       var oth = (lmX.scores || []).filter(function (x) { return x && !x.mine && x.home && x.away && x.hs != null && x.hs !== '' && (x.live || x.done); }).map(function (x) { var ph = TB[x.home], pa = TB[x.away], near = myPos == null ? 99 : Math.min(ph != null ? Math.abs(ph - myPos) : 99, pa != null ? Math.abs(pa - myPos) : 99); return { x: x, near: near }; }).sort(function (a, b) { return a.near - b.near; }).slice(0, 3);
-      if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
+      if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', rows: oth.slice(0, 2).map(function (o) { var x = o.x; return { h: cleanName(String(x.home)), a: cleanName(String(x.away)), hs: +x.hs || 0, as: +x['as'] || 0, ph: TB[x.home], pa: TB[x.away], tm: x.done && !x.live ? 'FT' : String(x.time || ''), near: o.near }; }), me: myPos, ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
     try { var yl = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.yellow && !p.red && p.off == null && p.gone !== true; }).slice(0, 3);
-      if (yl.length) P.push({ t: 'card', ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
+      if (yl.length) P.push({ t: 'card', rows: yl.map(function (p) { var sq = (d.squad || []).filter(function (q) { return q && cleanName(q.name) === cleanName(p.name); })[0], ic = ((mh ? m.hInc : m.aInc) || []).filter(function (q) { return q && mcIncKind(q.type) === 'yellow' && cleanName(q.p || '') === cleanName(p.name); })[0]; return { n: lastName(p.name), id: sq && sq.id != null ? sq.id : null, pos: sq ? String(sq.pos || sq.position || '').split(/[ ,/]/)[0] : '', mn: ic ? mcIncMin(ic) : null }; }), ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
     /* stake3-v1 (jacob 12-12 13:14 KST picked 'A 세 갈래 + E 끝 순간'): the page is three fixed cells 이기면 · 비기면 · 지면, the cell of the live
        score lit; streaks are counted from the whole run at this club (stkRuns), not FM's last 8 games, so 무패 10경기 no longer reads as 9 */
     try { var R = C.stk != null ? C.stk : (C.stk = stkRuns(d) || 0), T3 = R && stkTri(R);
@@ -21282,8 +21431,12 @@
         if (a2 + b2 > 0) P.push({ t: 'half', bar: { k: '후반만 보면 · <b>' + w2 + '</b>', a: '<small>슈팅</small> ' + a2, b: '<small>슈팅</small> ' + b2, seg: [a2 + Math.max(0, xu - h45.xu) * 2, 0, b2 + Math.max(0, xt - h45.xt) * 2], mid: '' }, cls: x2 > 0.15 ? '' : x2 < -0.15 ? ' bad' : ' even', l1: '후반만 보면 <b>' + w2 + '</b>', l2: '' }); } } catch (e) { }
     if (C.note) P.push({ t: 'note', nk: C.note, cls: ' even', l1: C.note.l1, l2: C.note.l2 });
     if (one && ovCfg().strip) P = P.filter(function (x) { return x.t !== 'stat'; });   /* one-nodup-v2 (PC 12-08 R2): never the same numbers as the row right above, even when it is the only page */
-    C.pages = P; turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin };
+    C.pages = P; turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min };
   }
+  /* ic2-v1 (jacob 12-13 picked '6종 다 이대로', 시안 overlay-set-1213/info-card): 5-minute momentum from the board's own minute history
+     (xG + shots, the same mix as the flow page), and the goal minutes of both sides from FM's incidents */
+  function gsMomo(H, min) { var B = []; H = H || []; for (var s0 = 0; s0 < min; s0 += 5) { var e0 = Math.min(min, s0 + 5), a = s0 === 0 ? { xu: 0, xt: 0, su: 0, st: 0 } : null, b = null; H.forEach(function (h) { if (h.min <= s0) a = h; if (h.min <= e0) b = h; }); if (!a || !b || a === b || b.min <= s0) { B.push(null); continue; } var sa = b.su != null && a.su != null ? Math.max(0, b.su - a.su) : 0, sb = b.st != null && a.st != null ? Math.max(0, b.st - a.st) : 0; B.push(Math.max(0, (b.xu || 0) - (a.xu || 0)) - Math.max(0, (b.xt || 0) - (a.xt || 0)) + (sa - sb) * 0.08); } return B.slice(-18); }
+  function gsGoalMins(m, mh) { var f = function (L) { return (L || []).filter(function (q) { return q && mcIncKind(q.type) === 'goal'; }).map(function (q) { return mcIncMin(q); }).filter(function (v) { return v != null; }); }; try { return { u: f(mh ? m.hInc : m.aInc), t: f(mh ? m.aInc : m.hInc) }; } catch (e) { return { u: [], t: [] }; } }
   function gsLiveHtml(c) {
     var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {};
     var pg = P.length > 1 ? '<span class="pg">' + P.map(function (x, k) { return '<i data-gp="' + k + '"' + (k === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';   // gs-dot-v1: a dot is a button
@@ -21379,12 +21532,44 @@
     if (!side) vc = vl > 30 ? ' xs' : vl > 22 ? ' sm' : '';
     if (ph && side) vc = vl > 19 ? ' xs' : vl > 11 ? ' sm' : '';   /* photo-fit-v1 (Fable review 12-09): the photo takes 59px of the text column, so the big line steps down one size earlier */
     if (tri) side = '';
+    if (!gsSlim() && !/(^|\s)ysk-ovset-/.test((document.body && document.body.className) || '')) return gsT2(c, P, i, p, T, cv, cr, { k: k, v: v, sub: sub, side: side, ph: ph, tri: tri, lb: lb, pin: pin });   // ic2-v1 (Fable I1: a coin-shop 중계 세트 keeps the board it was drawn for)
     return '<div class="gs gs-live gt gbc' + (tri ? ' gt-t3' : '') + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:max-content;max-width:' + Math.min(W + 24, Math.floor(900 / gsZoom())) + 'px;min-width:' + Math.min(W, 380) + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><s>' + (GT_EN[lb] || 'INFO') + '</s><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
       + (tri ? tri : '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k || (sub && gsSlim()) ? '<span class="gt-k">' + k + (sub && gsSlim() ? '<span class="gt-ks">' + (k ? ' · ' : '') + sub + '</span>' : '') + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>')
       + (side ? '<span class="gt-side">' + side + '</span>' : '')
       + (P.length > 1 ? '<span class="gt-nv"><i data-gnav="-1">‹</i><em>' + (i + 1) + '/' + P.length + '</em><i data-gnav="1">›</i></span>' : '')
       + (P.length > 1 ? '<span class="gt-pg">' + P.map(function (q, j) { return '<i class="' + (j < i ? 'on' : j === i ? 'now' : '') + '">' + (j === i && !pin && c.pa ? '<i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i>' : '') + '</i>'; }).join('') + '</span>' : '') + '</div>';   /* bcast-v1: the pages as segments, the running one carries the clock */
+  }
+  /* ic2-v1: the info card as one broadcast caption: a title line on top (small English caps, Korean title, minute, page dots), one
+     picture-led body under it, a 2-px clock at the bottom. Six kinds have their own body (순위 · 경기 숫자 · 흐름 · 다른 경기 · 경고 · 기록);
+     every other card keeps its line + small picture inside the same frame. No emoji, no images but crests and faces, no new animation. */
+  function gsT2(c, P, i, p, T, cv, cr, o) {
+    var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ''); }, N = p.nk, en = GT_EN[o.lb] || 'INFO', ti = '', bd = '', kd = '';
+    var fx = function (x, v) { return (x.d ? num(v, x.d) : String(v)) + (x.u || ''); }, trimT = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length <= n ? t : t.slice(0, n - 1).replace(/[\s·]+$/, '') + '…'; };
+    if (p.t === 'rank' && p.rows && p.rows.length && p.chips && p.chips.length > 1) { var on = p.chips.filter(function (x) { return x.on; })[0] || p.chips[0], ov = String(on.v), ps = /^(\d+)위/.exec(plain(ov)), mv = /class="(up|dn)">[▲▼](\d+)/.exec(ov);
+      kd = 'rank'; ti = '이대로 끝나면 · 리그 순위'; en = 'LIVE TABLE';
+      bd = '<span class="g2-big"><b>' + esc(ps ? ps[1] : plain(ov)) + '<small>위</small></b><span class="' + (mv ? mv[1] : 'dm') + '">' + (mv ? (mv[1] === 'up' ? '▲' : '▼') + mv[2] + ' · ' : '') + esc(plain(on.k).replace(/\s*·\s*지금/, '')) + '</span></span>'
+        + '<span class="g2-tb">' + p.rows.slice(0, 3).map(function (r) { return '<span class="' + (r.me ? 'me' : '') + '"><em>' + r.pos + '</em>' + (cr(r.logo) || '<i class="g2-cd"></i>') + '<u>' + esc(r.team) + '</u><b>' + r.pts + '</b></span>'; }).join('') + '</span>'; }
+    else if (p.mid) { var M = p.mid, rows = [M].concat(M.cells || []).slice(0, 3); kd = 'stat'; ti = '경기 숫자'; en = 'MATCH STATS';
+      bd = '<span class="g2-st">' + rows.map(function (x) { var a = Math.max(0, +x.a || 0), b = Math.max(0, +x.b || 0), t = a + b, wa = t > 0 ? a / t * 100 : 50; return '<span><b class="a">' + fx(x, x.a) + '</b><i class="L"><i style="width:' + wa.toFixed(0) + '%"></i></i><em>' + plain(x.k) + '</em><i class="R"><i style="width:' + (100 - wa).toFixed(0) + '%"></i></i><b>' + fx(x, x.b) + '</b></span>'; }).join('') + '</span>'; }
+    else if (p.t === 'flow' && p.mo && p.mo.filter(function (v) { return v != null; }).length >= 3) { var mo = p.mo, mx = 0.05, n = mo.length, end = n * 5, wd = p.cls === ' bad' ? '상대' : p.cls === ' even' ? '팽팽' : '우리'; mo.forEach(function (v) { if (v != null) mx = Math.max(mx, Math.abs(v)); }); kd = 'flow'; ti = '경기 흐름 · 5분 단위'; en = 'MOMENTUM';
+      var off = Math.max(0, Math.ceil((c.mn || end) / 5) * 5 - end), gl = function (L, cl) { return (L || []).filter(function (t) { return t > off; }).map(function (t) { return '<s class="' + cl + '" style="left:' + Math.min(99, (t - off) / Math.max(5, end) * 100).toFixed(1) + '%"><i>' + t + '′</i></s>'; }).join(''); };
+      bd = '<span class="g2-fl"><span class="g2-fb">' + mo.map(function (v) { var h = v == null ? 0 : Math.max(2, Math.round(Math.abs(v) / mx * 28)); return '<i>' + (v == null ? '' : '<b class="' + (v >= 0 ? 'u' : 't') + '" style="height:' + h + 'px"></b>') + '</i>'; }).join('') + gl(p.gm && p.gm.u, 'u') + gl(p.gm && p.gm.t, 't') + '</span><span class="g2-fw">최근 ' + (p.sp || 10) + '분<b class="' + (wd === '상대' ? 'bad' : wd === '팽팽' ? 'dm' : '') + '">' + wd + '</b></span></span>'; }
+    else if (p.t === 'other' && p.rows && p.rows.length) { kd = 'other'; ti = '다른 경기' + (p.me != null && p.rows[0].near <= 3 ? ' · 순위 경쟁 팀' : ''); en = 'AROUND';
+      bd = '<span class="g2-ot">' + p.rows.map(function (r) { var tag = p.me == null ? '' : r.near <= 1 ? '바로 옆' : r.near <= 3 ? '경쟁' : ''; return '<span><em>' + esc(r.tm) + '</em><u class="h">' + (r.ph != null ? '<small>' + r.ph + '</small>' : '') + esc(r.h) + '</u><b>' + r.hs + '–' + r.as + '</b><u>' + esc(r.a) + (r.pa != null ? '<small>' + r.pa + '</small>' : '') + '</u><i>' + tag + '</i></span>'; }).join('') + '</span>'; }
+    else if (p.t === 'card' && p.rows && p.rows.length) { var Y = p.rows; kd = 'card'; en = 'DISCIPLINE'; ti = '경고 관리';
+      if (Y.length === 1) { var y = Y[0]; bd = '<span class="g2-fc">' + (y.id != null ? '<img src="/img/face/' + y.id + '" alt="" onerror="this.remove()">' : '') + '<i></i></span><span class="g2-cx"><b>' + (y.pos ? '<small>' + esc(y.pos) + '</small>' : '') + esc(y.n) + '</b><span>' + (y.mn != null ? y.mn + '′ 경고' : '경고 1장') + (c.mn && c.mn < 90 ? ' · 남은 시간 약 ' + (90 - c.mn) + '분' : '') + '</span><em>한 장 더 받으면 퇴장</em></span>'; }
+      else bd = '<span class="g2-cdn"><em>한 장 더 받으면 퇴장</em><span>' + Y.map(function (y) { return '<span><i></i><b>' + esc(y.n) + '</b>' + (y.mn != null ? '<small>' + y.mn + '′</small>' : '') + '</span>'; }).join('') + '</span></span>'; }
+    else if (N && N.pr && N.pr.to > 0) { var pr = N.pr, b0 = +pr.from || 0, w = Math.max(4, Math.min(100, ((+pr.v || 0) - b0) / Math.max(1, pr.to - b0) * 100)); kd = 'rec'; en = 'RECORD WATCH'; ti = plain(N.tag) + (N.t ? ' · ' + plain(N.t) : '');
+      bd = (o.ph ? '<span class="g2-ph">' + o.ph + '</span>' : '') + '<span class="g2-rc"><span class="g2-rt"><b>' + (+pr.v || 0) + '</b><span>' + o.v + '</span></span><span class="g2-trk"><i style="width:' + w.toFixed(0) + '%"></i></span><span class="g2-rl"><span>' + b0 + '</span><span>' + esc(pr.lab || String(pr.to)) + '</span></span></span>'; }
+    if (!kd) { var t0 = N ? plain(N.tag) : plain(o.lb), k0 = plain(o.k); ti = !k0 ? t0 : k0.indexOf(t0) === 0 ? k0 : t0 + ' · ' + k0;   /* '팬 · 팬 분위기' → '팬 분위기' */
+      var vl = plain(o.v).length, sd = !!o.side, vz = sd ? (vl > 14 ? 'xs' : vl > 10 ? 'sm' : '') : (vl > 22 ? 'xs' : vl > 15 ? 'sm' : ''); bd = o.tri ? o.tri : (o.ph ? '<span class="g2-ph">' + o.ph + '</span>' : '') + '<span class="g2-tx"><b class="' + vz + '">' + o.v + '</b>' + (o.sub ? '<span>' + o.sub + '</span>' : '') + '</span>' + (o.side ? '<span class="g2-sd">' + o.side + '</span>' : ''); }
+    var dots = P.length > 1 ? '<span class="g2-dt">' + P.map(function (q, j) { return '<i data-gp="' + j + '"' + (j === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
+    return '<div class="gs gs-live gt gbc gt2 g2-' + (kd || 'gen') + (p.cls || '') + (o.pin ? ' pin' : '') + (o.tri && !kd ? ' gt-t3' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '" style="' + cv + '">'
+      + '<span class="gt-tab g2-hd" data-gpin="1" title="누르면 이 카드에 고정"><s>' + en + '</s><b>' + esc(trimT(ti, 26)) + '</b><span class="g2-r">' + (o.pin ? '<u>고정</u>' : '') + (c.mn ? '<em>' + c.mn + '′</em>' : '') + dots + '</span></span>'
+      + '<span class="g2-bd" data-gpin="1">' + bd + '</span>'
+      + (P.length > 1 ? '<span class="gt-nv g2-nv"><i data-gnav="-1">‹</i><i data-gnav="1">›</i></span>' : '')
+      + (P.length > 1 && !o.pin && c.pa ? '<span class="g2-pr"><i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i></span>' : '') + '</div>';
   }
   // ov3-v1 "한 번에 하나만 크게": while the strip (goal or sending-off) is up, the 비서's next line waits for it
   function gsBusy(d) { try { if (!gsOn()) return false; d = d || state.data; var now = Date.now(), c = gsTrack(d), x = gxTrack(d); return !!(c && !c.old && now - c.at < GS_MS) || !!(x && now - x.at < GS_MS); } catch (e) { return false; } }
@@ -21420,6 +21605,43 @@
   function gsMax() { return Math.min(680, Math.round(gsScrW() * 0.36 / gsZoom())); }
   // gs-dot-v1 / one-hot-v1: one click listener for the board's dots and ‹ ›, in the top window and in the combined chat window
   function gsClickOn() { if (state.gsClk) return; state.gsClk = 1; document.addEventListener('click', function (e) { try { var t = e.target && e.target.closest ? e.target.closest('[data-gp],[data-gnav],[data-gpin]') : null, C = state.gslC; if (!t || !C || state.ovMove) return; if (t.hasAttribute('data-gpin')) { if (gsQuiet()) return; C.pin = C.pin ? 0 : 1; C.pAt = Date.now(); C.hold = 0; if (isNoteW) gsWinTick(state.data); else overlayTick(state.data); return; } var n = (C.pages || []).length, k = t.hasAttribute('data-gnav') ? n ? ((C.i || 0) + (+t.getAttribute('data-gnav')) + n) % n : -1 : +t.getAttribute('data-gp'); if (!(k >= 0 && k < (C.pages || []).length)) return; C.i = k; C.t = C.pages[k].t; C.pAt = Date.now(); C.hold = Date.now() + GSL_LONG; if (isNoteW) gsWinTick(state.data); else overlayTick(state.data); } catch (x) { } }); }
+  /* fj-split-v1: the 득점 카드 (작게 · 크게) in the top info window, at once with the GOAL in the middle. Built once per goal from the same
+     ingredients the goal window used (FM's goal record for the assist, the squad, FM's league leaders); 'wait' = name / module not there yet */
+  function gsFj(d, c, now) {
+    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !c || c.fjx) return null;
+    if (!state.nhOn) { state.nhOn = 1; try { document.addEventListener('mousemove', function () { state.noteHov = Date.now(); }, { passive: true }); document.documentElement.addEventListener('mouseleave', function () { state.noteHov = 0; }); } catch (e) { } }
+    if (!window.__noteHover) window.__noteHover = function (on) { state.noteHovH = !!on; };   /* host hover flag (mod-pnote may own it; the mouse move below covers that case) */
+    var hov = state.noteHovH || (state.noteHov && now - state.noteHov < 4000); if (c.fjk && hov && c.hvT) c.hold = Math.min(20000, (c.hold || 0) + Math.max(0, Math.min(2000, now - c.hvT)));   /* Fable R-6: at most 20 s of hold */ c.hvT = now;   /* Fable T2: a separate hold, c.at (the goal time and the draw key) never moves */ try { document.documentElement.classList.toggle('fj-hold', !!(c.fjk && hov)); } catch (e) { }   /* fj-hover-v1 (Fable S3): the card now lives in the info window, where Alt never reached; a mouse resting on it holds it */
+    var big = fjLook() === 'full', dur = fjDur() + (c.fjk && c.fjk.gx ? 1500 : 0), el = now - c.at - (c.hold || 0) - Math.min(60000, (c.aw || 0) + (c.awT ? now - c.awT : 0)); if (el >= dur) { try { document.documentElement.classList.remove('fj-hold'); } catch (e) { } return null; }
+    if (c.fjk) return c.fjk;
+    if (!c.who) return el < 6000 ? 'wait' : null;   // fj-late-v1: FM can give the scorer a few seconds after the score
+    var M = window.YG && YG.mods && YG.mods.fjcard; fjHelp();
+    if (!M) { if (!state.fjLdN) { state.fjLdN = 1; loadMod('fjcard', function () { try { gsWinTick(state.data); } catch (e) { } }); } return el < 6000 ? 'wait' : null; }
+    var mh = mnMineHome(d, m), us = mh ? +c.hs : +c.as, gi = null; try { gi = gwIncGoal(m, mh, us); } catch (e) { gi = null; }
+    var ast = (gi && gi.ast) || '', src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away), r = null;
+    var sh = { at: c.at, side: mh ? 'h' : 'a', who: c.who, team: mh ? m.home : m.away, logo: mh ? m.homeLogo : m.awayLogo, col: src ? sbxCol(src) : '', min: c.min, home: m.home, away: m.away, hs: c.hs, as: c.as, mean: c.mean };
+    try { sh.race = ovlRace(d, m); sh.tl = gwFlow(m, mh, spoilSc(m)); sh.cx = gwCtx(d, m, mh, c.who, ast, c.today || 1); sh.fjIn = fjIn(d, m, mh, c.who, ast); } catch (e) { }
+    if (!sh.fjIn) return null;
+    var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
+    window.__fjSmall = big && Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412) < 0.8;   /* fj-small-v2 (Fable S2): the info-window card scales itself; below 0.8 it drops the chart strip (G3) */
+    try { r = big ? M.goal(d, sh) : M.calm(d, sh); } catch (e) { r = null; diagNote('gsFj ' + e); } window.__fjSmall = false; if (!r) return null;
+    var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / r.h)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;   // 크게 = 40 % of the screen width as before · 작게 = 500 px at 1920
+    c.fjk = { html: '<div class="fjnw" style="zoom:' + z + '">' + r.html + '</div>', gx: !!r.gx, big: big }; return c.fjk;
+  }
+  function fjRe(d) { return isFjW ? fjwTick(d) : gsWinTick(d); }
+  function fjDraw(root, c, fjq, now) {   /* fj-win-v1: draws the 득점 카드 (info window, or its own window) */
+    if (fjq === 'wait') { if (state.gsShown) gsHide(root); return true; }
+    if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
+    var fk = 'fj' + c.at + (fjq.big ? 'b' : 'q');
+    if (state.gsShown !== fk) { state.gsFade = 0; state.gsShown = fk; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.style.setProperty('--gsz', 1); root.innerHTML = fjq.html;
+      if (!root.__fjx2) { root.__fjx2 = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest; if (!t) return; var ob = e.target.closest('[data-fjop]'); if (ob) { var st0 = [70, 85, 100], nx = st0[(st0.indexOf(gwOpE()) + 1) % 3]; ovSet('gop', nx); ovSet('gopU', 1); hostMessage('ov:op:' + nx); var sp = ob.querySelector('span'); if (sp) sp.textContent = nx === 70 ? '연하게' : nx === 85 ? '보통' : '진하게'; return; }
+        var sz = e.target.closest('[data-fjsz]'); if (sz && state.gs && state.gs.cur) { e.stopPropagation(); fjSzSet(sz.getAttribute('data-fjsz')); state.gs.cur.fjk = null; state.gsShown = ''; try { fjRe(state.data); } catch (er) { } return; }
+        if (e.target.closest('[data-fjx]') && state.gs && state.gs.cur) { e.stopPropagation(); state.gs.cur.fjx = 1; try { fjRe(state.data); } catch (er) { } } }); }
+      var fr = root.getBoundingClientRect(); hostMessage('ov:op:' + gwOpE()); hostMessage('ov:show:' + Math.ceil(fr.width) + 'x' + Math.ceil(fr.height));
+      if (state.gsT) { clearTimeout(state.gsT); state.gsT = 0; } state.gsT = setTimeout(function () { state.gsT = 0; try { fjRe(state.data); } catch (e) { } }, fjDur() + (fjq.gx ? 1500 : 0) - (now - c.at - (c.hold || 0) - (c.aw || 0)) + 60); }
+    if (now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   // the 비서 caption waits for the card
+    return true;
+  }
   function gsWinTick(d) {
     var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
     if (!document.getElementById('gs-css')) { var st = document.createElement('style'); st.id = 'gs-css'; st.textContent = GS_CSS; document.head.appendChild(st);
@@ -21427,15 +21649,26 @@
       gsClickOn(); gsSlimScan(); }
     try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) c = null;   // gs-off-v1 (블랙번 웨스트햄전: strip off in the 1st half, on at HT → the 23' pen shown as '46′ 추가 실점')
     try { if (gsOn() && gsSkinOn()) { gsGoalCol(d, true); gsGoalCol(d, false); } } catch (e) { }   /* goal-club-v1: crest colours ready before the first goal */
-    var sh = c && !c.old && now - c.at < GS_MS ? c : null;   // gs-old-v1 (PC stage 18: the 1-1 strip came while FM already showed 2-1): an overtaken strip goes
+    var sh = c && !c.old && now - c.at < GS_MS ? c : null, fjq = null;
+    var fjOwn = isNoteW && fjWinUp(); if (fjOwn && c && !c.old && c.ours && sh === c && fjAll() && gwOn()) sh = null;   /* fj-win-v1: our goal's card is in its own window; no strip here either */
+    if (!mv && !fjOwn && c && !c.old && c.ours && !/VAR/.test(c.mean || '') && fjAll() && gwOn()) { fjq = gsFj(d, c, now); if (fjq && sh === c) sh = null; } if (c && sh === c && c.fjk) sh = null;   /* fj-split-v1 · fj-calm-v1 (jacob 12-13 '정신없고'): our goal = GOAL in the middle + the 득점 카드 here, not the strip too · conceded goals keep their strip */   // gs-old-v1 (PC stage 18: the 1-1 strip came while FM already showed 2-1): an overtaken strip goes
     try { var gx = gsOn() ? gxTrack(d) : null; if (gx && now - gx.at < GS_MS && (!sh || gx.at > sh.at)) sh = gx; } catch (e) { }
     try { var gf = gsOn() && gsLiveOn() ? gfTrack(d) : null; if (gf && !sh && now - gf.at < GF_MS) sh = gf; } catch (e) { }   // stake3-v1 E
     if (mv && gsOn() && !labOn('pnote')) sh = { ours: true, min: "31'", home: '우리 팀', away: '상대 팀', hs: 1, as: 0, mean: '선제골', who: '골 넣은 선수 (견본)', n: 5, p0: 0.44, p1: 0.68, smp: 1 };
     try { if (!sh && !mv) { sh = gsLive(d, now); if (sh && ovLook() === 'c') sh = ovcSh(d, sh, now); if (sh && !sh.pages.length) sh = null; } } catch (e) { sh = null; }   // gs-live-v2 · ov-look-v1 (C: one pill or the 비서 card)
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): ✕ once = this window rests 90 s; ✕ again in the same match = off until that match ends */
     try { var gX = state.gsX, mX = d && d.liveMatch && d.liveMatch.match; if (sh && !sh.smp && gX && mX && gX.id === mcId(mX) && (gX.n >= 2 || now < gX.until)) sh = null; } catch (e) { }
+    var gsLm = d && d.liveMatch && d.liveMatch.match, gsAw = !!(gsLm && gsLm.live && !gsLm.done && fmAway(now));
+    if (c) { if (!mv && fjq && (fmTac(now) || gsAw)) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 (6 thread: a goal while FM's quick-tactic panel is open lost its 득점 카드): the card's clock stands still while the window steps aside (1 min at most), then it plays its full time */
+    if (!mv && (fmTac(now) || gsAw)) {   /* gs-tac-v1/v2 (PC 222 O8 ⑤ + R3: the top info window stayed over FM's quick-tactic panel header; that panel sends no tactics event, so the chat's own rule fmAway counts too — gsLive already obeyed it, the goal strip / pinned page did not): it steps aside like the chat and the 선수 판 */
+      if (state.gsShown) gsHide(root); try { var PT = window.YG && YG.mods && YG.mods.pnote; if (PT && PT.hide) PT.hide(); } catch (e) { } return true; }
+    if (!mv && fjOwn && fjShowUp() && fjClash(fjPlace(), pnPlace())) { if (state.gsShown) gsHide(root); try { var PF = window.YG && YG.mods && YG.mods.pnote; if (PF && PF.hide) PF.hide(); } catch (e) { } return true; }   /* fj-win-v1: the card's window sits on this spot → the info steps aside while it shows */
     if (!mv && gwUpTl() && pnPlace() === 'tl') {   /* fj-tl-v1: GOAL! / the 득점 카드 sits in this spot now; the strip and the cards come back when it goes */
       if (state.gsShown) gsHide(root); try { var PN = window.YG && YG.mods && YG.mods.pnote; if (PN && PN.hide) PN.hide(); } catch (e) { } return true; }
+    if (fjq && !(sh && sh.kind === 'red' && sh.at > c.at)) {   /* fj-split-v1: the card holds this window for its time ('wait' = blank while the name / module comes) */
+      try { gsLive(d, now); } catch (e) { }   /* Fable S4: the board keeps its minute history (xG 흐름 page) while the card holds the window */
+      return fjDraw(root, c, fjq, now);
+    }
     if (!sh) { if (state.gsShown && !state.gsFade) { if (/^S?(mv|L)/.test(state.gsShown) || !gsOn()) gsHide(root); else gsFadeOut(root); } return !!state.gsFade; }
     if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     var gcol = '', skinOn = gsSkinOn(), liveHtml = sh.kind === 'live' ? (sh.ovc ? sh.html : skinOn ? gsSkinHtml(sh) : gsLiveHtml(sh)) : '', slimOn = skinOn && gsSlim(), key = (slimOn ? 'S' : '') + (sh.kind === 'live' ? 'L' + gsZoom() + liveHtml : (sh.smp ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') ); gcol = skinOn && sh.kind !== 'live' && sh.kind !== 'red' && sh.kind !== 'ft' ? gsGoalCol(d, !!sh.ours) : '';
@@ -21454,6 +21687,27 @@
     try { var gse = gcol ? root.querySelector('.gs:not(.gs-live)') : null; if (gse && gse.style.getPropertyValue('--gc') !== gcol) { gse.classList.add('tc'); gse.style.setProperty('--gc', gcol); } } catch (e) { }   /* goal-club-v1: colour set in place, no redraw when it arrives late */
     return true;
   }
+  function fjwTick(d) {   // fj-win-v1: the 득점 카드's own window
+    var root = $('ovRoot'), now = Date.now(), m = d && d.liveMatch && d.liveMatch.match, c = null, fjq = null;
+    if (now - (state.fjwAt || 0) > 1000) { state.fjwAt = now; try { localStorage.setItem('yagobi.fjwup', String(now)); } catch (e) { } }
+    if (!document.getElementById('gs-css')) { var st = document.createElement('style'); st.id = 'gs-css'; st.textContent = GS_CSS; document.head.appendChild(st); }
+    if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
+    if (state.ovMove) {   // the move sample: the card's real footprint
+      var big = fjLook() === 'full', W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
+      var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)), w = Math.round((big ? 900 : 500) * z), h = Math.round((big ? 412 : 128) * z);
+      if (state.gsShown !== 'fjmv' + w) { state.gsShown = 'fjmv' + w; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.innerHTML = '<div class="fjw-mv" style="width:' + w + 'px;height:' + h + 'px"><b>⚽ 득점 카드</b><span>우리 팀 골이 나면 여기에 떠요 · ' + (big ? '크게' : '작게') + '</span><div class="gs-mv">' + ovMvBtns() + '</div></div>'; var r0 = root.getBoundingClientRect(); hostMessage('ov:show:' + Math.ceil(r0.width) + 'x' + Math.ceil(r0.height)); }
+      return; }
+    if (String(state.gsShown || '').indexOf('fjmv') === 0) gsHide(root);   // the move sample goes when the move ends
+    try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) { if (c && c.ours && state.gdGs !== c.at) { state.gdGs = c.at; gwDiag('no card: 골 순간 띠 off'); } c = null; }
+    if (c && !c.old && c.ours && !/VAR/.test(c.mean || '') && fjAll() && gwOn()) fjq = gsFj(d, c, now);
+    var aw = !!(m && m.live && !m.done && (fmTac(now) || fmAway(now)));
+    if (c && c.ours && !c.old && state.gdC !== c.at) { state.gdC = c.at; gwDiag('goal ' + (c.who || '?') + ' ' + (c.min || '') + (fjq ? '' : ' no card: ' + (!fjAll() ? '방송 패널 off' : !gwOn() ? '골 연출 off' : /VAR/.test(c.mean || '') ? 'VAR' : 'wait/none')) + (aw ? ' · FM away (' + (fmTac(now) ? 'tactic panel' : 'not 3D') + '), card waits ≤60s' : '')); }
+    if (c && c.ours && fjq && state.gdCs !== c.at && !aw) { state.gdCs = c.at; gwDiag('card shown ' + (c.who || '?') + ' ' + (c.min || '') + (c.aw ? ' after waiting ' + Math.round(c.aw / 1000) + 's' : '')); }
+    if (c) { if (fjq && aw) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 */
+    if (!fjq || aw) { if (state.gsShown) gsHide(root); return; }
+    if (now - (state.fjShAt || 0) > 400) { state.fjShAt = now; try { localStorage.setItem('yagobi.fjshow', String(now)); } catch (e) { } }   // Fable R-3
+    fjDraw(root, c, fjq, now);
+  }
   function pnTick(d) {   // pnote-v1
     try { if (gsWinTick(d)) return; } catch (e) { modDiag('gstrip', e); }   // gstrip-v1: the goal strip owns the window while it shows
     if (!labOn('pnote')) return;
@@ -21462,17 +21716,24 @@
   }
   /* goal-hold-v1: with Alt held over the goal pop-up it stays (4.6 s was too short to grab and drag); letting go plays the rest */
   function gwAlt(on) { var G = state.gw, now = Date.now(); if (!G || !G.show || !!state.gwAlt === on) return; if (on) { state.gwAlt = true; state.gwAltEl = now - G.show.at - (G.show.hold || 0); } else { state.gwAlt = false; G.show.hold = now - G.show.at - (state.gwAltEl || 0); } try { gwTick(state.data); } catch (e) { } }
+  /* goal-diag-v1 (6.0.16 PC: R1 88′ and R3 31′ showed no GOAL and no card ~9 minutes after a goal that showed): one line per goal and per
+     window in the event log (BepInEx › SeasonRecap-logs, /api/log): seen, shown, or skipped + why. Same text never twice in a row. */
+  function gwDiag(t) { try { if (state.gdLast === t) return; state.gdLast = t; var w = isFjW ? 'card' : isGoalW ? 'goal' : isNoteW ? 'info' : 'main'; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goal-diag ' + w + '] ' + t + ' · ' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
   function gwTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'gwin'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gw || (state.gw = { id: '', us: 0, men: {}, show: null });
     var live = !!(m && m.live && !m.done), club = d && d.club || '', mh = m ? (m.mineHome != null ? !!m.mineHome : (m.home === club || cleanName(m.home) === cleanName(club))) : true;
+    if (m && live && state.gwLT && now - state.gwLT > 8000) gwDiag('tick gap ' + Math.round((now - state.gwLT) / 1000) + 's hidden=' + (document.hidden ? 1 : 0) + ' at ' + (m.time || ''));
+    if (m && live) state.gwLT = now;
     if (m && live) {
-      var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
+      var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};
+      if (usR > (G.usR == null ? usR : G.usR)) gwDiag('score ' + m.hs + '-' + m['as'] + ' read at ' + (m.time || '') + (spg.wait ? ' (held ' + Math.round(spoilMs() / 1000) + 's)' : '') + ' gwOn=' + (gwOn() ? 1 : 0) + ' period=' + (m.period || '')); G.usR = usR;   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
       var them = +(mh ? spg.as : spg.hs) || 0;
-      if (G.id !== id) { G.id = id; G.us = us; G.men = men; G.show = null; G.bh = us < them; }   // a match we join late (or a reload) never replays old goals
+      var agn = false; if (G.id === id) { if (us !== G.us) G.chAt = now; agn = us === G.us && gwAgain(G, m, mh, now); } else { G.ik = gwIncKeys(m, mh); G.chAt = now; G.lastMn = null; }   // var-again-v1
+      if (G.id !== id) { if (G.id && us > 0) gwDiag('skip: match id changed (' + G.id + ' → ' + id + ') at ' + us + '-' + them); G.id = id; G.us = us; G.men = men; G.show = null; G.bh = us < them; }   // a match we join late (or a reload) never replays old goals
       else if (us < G.us) { if (G.show) G.show = null; }   // gs-var-v1: FM's VAR took our goal back → the GOAL pop-up / 득점 카드 goes at once
-      else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
-      else if (us > G.us) {
+      else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; gwDiag('skip: goal first seen after full time ' + us + '-' + them); }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
+      else if (us > G.us || agn) {
         var who = ''; Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) who = cleanName(n); });
         var src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away);
         var gi = gwIncGoal(m, mh, us);   // gw-inc-v1 (브라이튼 첼시전: 띠 63' vs FM 75', 이름 없는 띠): FM's own goal record wins for minute and scorer
@@ -21480,8 +21741,10 @@
         try { G.show.mean = gsMean(us - 1, them, us, them, { behind: !!G.bh }, gi && gi.mn != null ? gi.mn : mcMinute(m)); G.show.race = ovlRace(d, m); G.show.tl = gwFlow(m, mh, spg); } catch (e) { }   /* gw-up-v1 */
         try { var gwho = who || (gi && gi.who) || ''; if (gwho) { var tdy = 0; Object.keys(men).forEach(function (n) { if (cleanName(n) === cleanName(gwho)) tdy = men[n]; }); G.show.cx = gwCtx(d, m, mh, gwho, gi && gi.ast, tdy || 1); } } catch (e) { }   /* gw-ctx-v1 */
         try { if (fjAll()) G.show.fjIn = fjIn(d, m, mh, who || (gi && gi.who) || '', gi && gi.ast); } catch (e) { }   /* fj-card-v1 */
+        try { G.lastMn = gi && gi.mn != null ? gi.mn : mcMinute(m); } catch (e) { }   // var-again-v1
         if (state.gwAlt) state.gwAltEl = 0;   /* goal-hold-v1: a new goal while Alt is held starts its own clock */
         try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goalfx] ' + (who || '?') + ' ' + m.hs + '-' + m['as'] }).catch(function () { }); } catch (e) { }
+        gwDiag('seen ' + (who || '?') + ' ' + (G.show.min || '') + ' ' + m.hs + '-' + m['as'] + (agn ? ' (after VAR)' : '') + ' gwOn=' + (gwOn() ? 1 : 0) + ' place=' + gwPlace());
       } else if (G.show && now - G.show.at < 6000) {   /* fj-late-v1 (PC 12-12 Gibbs-White ×2: FM gave the scorer a few seconds after the score, so the card never came): look for the name up to 6 s, and give the late name its 득점 카드 too */ try { var tl2 = gwFlow(m, mh, spg); if (tl2.length !== (G.show.tl || []).length) G.show.tl = tl2; } catch (e) { }   /* gw-up-fix M5: FM's goal record can land after the pop-up */ if (!G.show.who) Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) G.show.who = cleanName(n); }); var gi2 = gwIncGoal(m, mh, us); if (gi2) { if (!G.show.who) G.show.who = gi2.who; if (gi2.min) G.show.min = gi2.min; } try { if (G.show.who && (!G.show.cx || !G.show.cx.n || (gi2 && gi2.ast && !G.show.cx.ast))) { var td2 = 0; Object.keys(men).forEach(function (n) { if (cleanName(n) === cleanName(G.show.who)) td2 = men[n]; }); G.show.cx = gwCtx(d, m, mh, G.show.who, gi2 && gi2.ast, td2 || 1); } if (G.show.who && !G.show.fjIn && fjAll() && G.show.fjc === undefined) G.show.fjIn = fjIn(d, m, mh, G.show.who, gi2 && gi2.ast); } catch (e) { } }
       if (us < them) G.bh = true;
       G.us = us; if (us === usR) G.men = men;   // spoil-v1: the scorer is found when the held goal shows
@@ -21489,30 +21752,45 @@
     if (state.gwAlt && G.show) { if (now - G.show.at - (state.gwAltEl || 0) > 60000) state.gwAlt = false; else G.show.hold = now - G.show.at - (state.gwAltEl || 0); } else if (state.gwAlt) state.gwAlt = false;   /* goal-hold-v1: the clock stands still while Alt is held (1 min at most); .hold = the time stood still */
     var mv = !!state.ovMove, sh = G.show && !G.show.x && now - G.show.at - (G.show.hold || 0) < gwMs(G.show) && gwOn() ? G.show : null;
     if (mv) sh = { cx: { n: 9, cn: 7, ct: '리그', cm: gwCompNm(m && m.comp) || '리그', ast: 'Cook', tag: '' }, mean: '역전골', tl: [{ p: 22, o: 0 }, { p: 51, o: 1 }, { p: 70, o: 1 }], side: 'h', who: 'Kemp', team: (m && (mh ? m.home : m.away)) || '우리 팀', logo: m ? (mh ? m.homeLogo : m.awayLogo) : null, min: "63'", home: (m && m.home) || '우리 팀', away: (m && m.away) || '상대 팀', hs: '2', as: '1' };
-    var fc = sh && !mv ? fjBeat(d, sh, now) : null;   /* fj-card-v1: beat 2 = the same window turns into the 득점 카드 */
-    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (fc ? 'fj' : '') + '|' + (sh.who || '') + '|' + (sh.min || '') + '|' + (sh.cx ? gwCtxHtml(sh.cx) : '') + '|' + (sh.tl ? sh.tl.length : 0) + '|' + gwSkin() + '|' + gwItem() : '';
-    if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? (fc ? (fjPad() ? '<div style="padding-top:' + fjPad() + 'px">' + fc.html + '</div>' : fc.html) : gwHtml(gwBare(sh, mv), mv)) : ''; }
+    var fc = sh && !mv && !fjSplit() ? fjBeat(d, sh, now) : null;   /* fj-card-v1: beat 2 = the same window turns into the 득점 카드 */
+    var key = sh ? (mv ? 'mv' : 'g' + sh.at) + '|' + (fc ? 'fj' : '') + '|' + (sh.who || '') + '|' + (sh.min || '') + '|' + (sh.cx ? gwCtxHtml(sh.cx) : '') + '|' + (sh.tl ? sh.tl.length : 0) + '|' + gwSkin() + '|' + gwItem() + '|' + (gwCalm() ? 'q' : '') : '';
+    var q1 = sh && !fc && (gwCalm() || fjSplit()) && gwItem() === 'base' && (mv || sh.fjIn || fjSplit());   /* fj-calm-v1: beat 1 in the same 500×128 box (a bought GOAL 연출 keeps its own show) */
+    if (q1) { var FQ = window.YG && YG.mods && YG.mods.fjcard; if (FQ && FQ.ccss) FQ.ccss(); else if (!state.fjLd2) { state.fjLd2 = 1; loadMod('fjcard', function () { root.__k = ''; try { gwTick(state.data); } catch (e) { } }); } }
+    if (root.__k !== key) { root.__k = key; root.innerHTML = sh ? (fc ? (fjPad() ? '<div style="padding-top:' + fjPad() + 'px">' + fc.html + '</div>' : fc.html) : (function (h0) { var P = mv ? 0 : gwSplitPad(q1 ? 128 : gwSize(gwBare(sh, mv))[1]); return P ? '<div style="padding-top:' + P + 'px">' + h0 + '</div>' : h0; })(q1 ? gwCalmHtml(sh, mv) : gwHtml(gwBare(sh, mv), mv))) : ''; }
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): the goal window lets every click through; only the card's ✕ takes one (ov:hot, the
        spot the top window's ‹ › already use), so FM's own clicks are never caught. A press closes this goal's pop-up at once. */
     if (!root.__fjx) { root.__fjx = 1; root.addEventListener('click', function (e) { var ob = e.target && e.target.closest && e.target.closest('[data-fjop]'); if (ob) { var st0 = [70, 85, 100], nx = st0[(st0.indexOf(gwOpE()) + 1) % 3]; ovSet('gop', nx); ovSet('gopU', 1); state.gwOpS = nx; hostMessage('ov:gop:' + nx); var sp = ob.querySelector('span'); if (sp) sp.textContent = nx === 70 ? '연하게' : nx === 85 ? '보통' : '진하게'; return; }   /* gw-opbtn-v1 (jacob 12-12 20:21 KST 'X자 옆에 투명도 바꿀수있는버튼' + '설정에도') */
+      var sz = e.target && e.target.closest && e.target.closest('[data-fjsz]'); if (sz && state.gw && state.gw.show) { fjSzSet(sz.getAttribute('data-fjsz')); state.gw.show.fjc = undefined; root.__k = ''; try { gwTick(state.data); } catch (er) { } return; }   // fj-sz-v1
       var t = e.target && e.target.closest && e.target.closest('[data-fjx]'); if (!t || !state.gw || !state.gw.show) return; state.gw.show.x = 1; try { gwTick(state.data); } catch (er) { } }); }
     if (window.__ovHot) { var hx = '', xb = fc && !mv ? (root.querySelector('[data-fjhot]') || root.querySelector('[data-fjx]')) : null; if (xb) { var xr = xb.getBoundingClientRect(); if (xr.width > 0) hx = [Math.max(0, Math.round(xr.left) - 3), Math.max(0, Math.round(xr.top) - 3), Math.round(xr.width) + 6, Math.round(xr.height) + 6].join(':'); } if ('ov:hot:' + hx !== state.gwHot) { state.gwHot = 'ov:hot:' + hx; hostMessage(state.gwHot); } }
-    var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + (fc.h + fjPad()) : gwSize(gwBare(sh, mv))[0] + 'x' + gwSize(gwBare(sh, mv))[1]) : 'ov:hide';
+    var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + (fc.h + fjPad()) : q1 ? '500x' + (mv ? 172 : 128 + gwSplitPad(128)) : gwSize(gwBare(sh, mv))[0] + 'x' + (gwSize(gwBare(sh, mv))[1] + (mv ? 0 : gwSplitPad(gwSize(gwBare(sh, mv))[1])))) : 'ov:hide';
     if (sh && (msg !== state.gwSent || state.gwOpS !== gwOpE())) { state.gwOpS = gwOpE(); hostMessage('ov:gop:' + (mv ? 100 : gwOpE())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
-    if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
+    if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { if (sh && !mv && state.gdShow !== sh.at) { state.gdShow = sh.at; gwDiag('shown ' + (sh.who || '?') + ' ' + (sh.min || '') + ' ' + msg); } state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
+    if (G.show && !G.show.x && !mv && !gwOn() && state.gdOff !== G.show.at) { state.gdOff = G.show.at; gwDiag('skip: 골 연출 off'); }
     if (sh && !mv && gwPlace() === 'tl' && now - (state.gwUpAt || 0) > 400) { state.gwUpAt = now; try { localStorage.setItem('yagobi.gwup', String(now)); } catch (e) { } }   /* fj-tl-v1 */
+    if (sh && !mv && fjAll() && now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   /* fj-calm-v1: 'a goal is on screen' wherever it sits → the top window skips its goal strip and the 비서 caption waits */
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < fjAt() ? fjAt() : gwMs(sh)) - el + 50)); }
     if (live && fjAll() && !state.fjLd) { state.fjLd = 1; try { fjHelp(); loadMod('fjcard', function () { }); } catch (e) { } }   /* the card module comes in at kick-off, before any goal */
   }
   /* fj-card-v1 (jacob 12-12 15:42–15:57 KST, 방송 플러그인 득점 패널 → 야고비 '야고비가 다'): 2.5 s after GOAL! the same pop-up window becomes the 득점 카드
      (photo · 리그 / 시즌 / 구단 통산 · 득점 레이스 줄 · 도움 · 이정표 · 오늘 xG), 9 s in all. Ingredients are taken once at the goal; the card is
      built once (mod-fjcard, loaded at kick-off) and kept. Nothing new is read from FM. */
-  function gwBare(sh, mv) { return sh && sh.fjIn && !mv && GW_BARE[gwStyle()] ? Object.assign({}, sh, { bare: 1 }) : sh; }   /* Fable B2: only the styles whose GOAL-only window was fitted (band · pixel · bolt); the big shop shows keep their own full 3 s */   // gw-bare-v1: GOAL! alone before the 득점 카드 ('원래처럼' keeps the full pop-up)
+  function gwBare(sh, mv) { return sh && (sh.fjIn || fjSplit()) && !mv && GW_BARE[gwStyle()] ? Object.assign({}, sh, { bare: 1 }) : sh; }   /* Fable B2: only the styles whose GOAL-only window was fitted (band · pixel · bolt); the big shop shows keep their own full 3 s */   // gw-bare-v1: GOAL! alone before the 득점 카드 ('원래처럼' keeps the full pop-up)
   // fj-fast-v1 (jacob 12-12 22:40 KST '이거 좀 늦게뜬다'): GOAL! alone 1.2 s, then the same window becomes the scorer card; the big shop shows
   // (no GOAL-only fit, gwBare) keep 2 s of their effect
+  /* fj-split-v1 (jacob 12-13 14:02 KST '가운데는 골 왼쪽위는 정보' · '안겹치면 둘다 동시에떠도'): with the 방송 패널 and the top info window on, the goal
+     window plays GOAL alone in the middle (2.5 s; a bought big show 3 s) and the 득점 카드 (작게 · 크게) comes at once in the top info window
+     (under FM's score box by default) for the card time (5 / 6.5 / 9 s). Without the info window everything stays in the goal window as before. */
+  var GW_SPLIT = 2500;
+  /* the GOAL sits a little under the middle so it never meets the card under FM's score box (작게 or 크게) on any screen: the goal window
+     (centred at 42 % of the screen by the exe) grows by a see-through band on top. Box top = 0.42·H + (P − h)·z / 2 ≥ card bottom + 16 */
+  function gwSplitPad(h) { if (!fjSplit() || gwPlace() !== 'mid') return 0; try { var pp = fjWinUp() ? fjPlace() : pnPlace(); if (pp !== 'tl' && pp !== 'tc0') return 0; } catch (e) { }   /* fj-win-v1: the card's own window when it runs */   /* Fable R-2: only when the info window sits at the top */ try { var W = screen.width || 1920, H = screen.height || 1080, z = +window.__ovZ || 1;
+      var cb = 84 + (fjLook() === 'full' ? 412 * Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : 128 * Math.max(0.8, Math.min(1.4, W / 1920)));
+      return Math.max(0, Math.min(420, Math.ceil(2 * (cb + 16 - 0.42 * H) / z + h))); } catch (e) { return 0; } }
+  function fjSplit() { return fjAll() && gsOn(); }
   function fjAt() { try { return GW_BARE[gwStyle()] ? 1200 : 2000; } catch (e) { return 1200; } }
   function fjDur() { var v = 'm'; try { v = localStorage.getItem('yagobi.fjdur') || 'm'; } catch (e) { } return v === 's' ? 5000 : v === 'l' ? 9000 : 6500; }   // jacob 12-12 16:31 KST '떠있는시간도 늘려야하나': card 짧게 5 / 보통 6.5 / 길게 9 s
-  function gwMs(sh) { return sh && sh.fjIn ? fjAt() + fjDur() + (sh.fjc && sh.fjc.gx ? 1500 : 0) : GW_MS; }   // Fable R-1: +1.5 s when the graph strip shows
+  function gwMs(sh) { if (fjSplit()) return gwItem() === 'base' || GW_BARE[gwStyle()] ? GW_SPLIT : GW_SPLIT + 500; return sh && sh.fjIn ? fjAt() + fjDur() + (sh.fjc && sh.fjc.gx ? 1500 : 0) : GW_MS; }   // Fable R-1: +1.5 s when the graph strip shows
   function fjIn(d, m, mh, who, ast) {
     if (!who) return null; var men = (mh ? m.hMen : m.aMen) || [], k = cleanName(who), ka = ast ? cleanName(ast) : '', o = { who: who, ast: ast || '', tdy: 0, tdyA: 0, xg: null, sh: null, lg: false, mn: mcMinute(m) };
     men.forEach(function (p) { if (!p || !p.name) return; var n = cleanName(p.name); if (n === k) { o.tdy = p.goals | 0; o.xg = p.xg != null ? +p.xg : null; o.sh = p.shots != null ? +p.shots : null; o.r = p.rating > 0 ? +p.rating : null; } if (ka && n === ka) o.tdyA = p.assists | 0; });
@@ -21522,15 +21800,34 @@
   function fjPad() { if (gwPlace() !== 'mid') return 0; var h = 0; try { h = window.screen && screen.height || 0; } catch (e) { } return h && h <= 820 ? 150 : 0; }
   /* fj-tl-v1 (jacob 12-12 22:40 KST '왼쪽 스코어보드 밑에 뜨게'): with the 방송 패널 on, GOAL! and the 득점 카드 come up top left, right under
      FM's score box ('tl' = 16 px in, 84 px down); a dragged place or a picked 가운데 / 왼쪽 위 (yagobi.ovgoal.pl) wins; 원래처럼 stays centred */
-  function gwPlace() { var gk = loadJson('yagobi.ovgoal', {}) || {}; if (gk.fx >= 0 && gk.fx <= 1 && gk.fy >= 0 && gk.fy <= 1) return 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4); if (gk.pl === 'mid' || gk.pl === 'tl') return gk.pl; if (!fjAll()) return 'mid';
+  function gwPlace() { var gk = loadJson('yagobi.ovgoal', {}) || {}; if (gk.fx >= 0 && gk.fx <= 1 && gk.fy >= 0 && gk.fy <= 1) return 'free:' + (+gk.fx).toFixed(4) + ':' + (+gk.fy).toFixed(4); if (gk.pl === 'mid' || gk.pl === 'tl') return gk.pl; if (!fjAll() || fjSplit()) return 'mid';   /* fj-split-v1: GOAL in the middle, the card goes to the info window */
     try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; if ((c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl')) return 'mid'; } catch (e) { }   /* Fable 614 G1: a chat / own 비서 window set top left keeps its spot, the card goes centred */
     return 'tl'; }
   /* the info window under the score box steps aside while the goal window sits there (the goal window stamps yagobi.gwup while shown) */
+  function gwOnNow() { try { return Date.now() - (+localStorage.getItem('yagobi.gwon') || 0) < 1500; } catch (e) { return false; } }
+  function gwCalmHtml(o, sample) {   /* fj-calm-v1 beat 1: GOAL · the score (our side lit) · minute · what the goal means */
+    var sa = o.side === 'a', mn = String(o.min || '').replace(/['\u2032\s]+$/, '');
+    var nh = cleanName(o.home || ''), na = cleanName(o.away || ''), f1 = function (x) { return x.split(' ')[0]; }, sn = function (x, y) { return x.length <= 6 || f1(x).length < 2 || f1(x) === f1(y) ? x : f1(x); };   /* '브래드포드 시티' → '브래드포드' (FM's own score box sits right above) */
+    return '<div class="fjq g1 gs gl' + (sample ? ' gw-sample' : '') + '" style="--gc:' + esc(o.col || '#7a1f2b') + ';--tc:' + esc(o.col || '#7a1f2b') + (sample ? ';height:172px;align-items:flex-start;padding-top:30px' : '') + '"><span class="fjq-e"></span><span class="g">GOAL</span><div class="s"><div class="r"><span>' + esc(sn(nh, na)) + '</span><b' + (sa ? '' : ' class="on"') + '>' + esc(o.hs) + '</b><i style="color:#8a8a8a;font-style:normal">\u2013</i><b' + (sa ? ' class="on"' : '') + '>' + esc(o.as) + '</b><span>' + esc(sn(na, nh)) + '</span></div><div class="m">' + (mn ? '<em>' + esc(mn) + '\u2032</em>' : '') + esc(o.mean || '') + '</div></div>'
+      + (sample ? '<div class="gw-mv"><span>\u2725 ' + (window.__ovAll ? '골 연출' : '끌어서 옮기세요 · 골 연출 위치') + '</span>' + ovMvBtns() + '</div>' : '') + '</div>';
+  }
+  /* fj-win-v1 (jacob 12-13 17:16 KST '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the 득점 카드 has its own window and place (yagobi.ovfj:
+     {} = top left under FM's score box, {pl:'tc'} = top centre, {fx,fy} = moved by hand). The card window stamps yagobi.fjwup each second it runs
+     (an older Yagobi.exe makes no such window → the info window keeps drawing the card as before) and yagobi.fjshow while the card is up. */
+  function ppPlaceNow() { var ppk = loadJson('yagobi.ovpp', {}) || {}; return ppk.pl === 'bl' || ppk.pl === 'br' ? ppk.pl /* ov-ck-v2: picked by name */ : ppk.fx >= 0 && ppk.fx <= 1 && ppk.fy >= 0 && ppk.fy <= 1 ? 'free:' + (+ppk.fx).toFixed(4) + ':' + (+ppk.fy).toFixed(4) : ppDef(); }
+  function fjPlace() { var k = loadJson('yagobi.ovfj', {}) || {}; if (k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1) return 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4); return k.pl === 'tc' ? 'tc0' : 'tl'; }
+  function fjWinUp() { try { return Date.now() - (+localStorage.getItem('yagobi.fjwup') || 0) < 8000; } catch (e) { return false; } }
+  function fjShowUp() { try { return Date.now() - (+localStorage.getItem('yagobi.fjshow') || 0) < 1500; } catch (e) { return false; } }
+  function fjBox(pl, w, h) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var m = /^free:([\d.]+):([\d.]+)$/.exec(pl || '');
+    var x = m ? +m[1] * W : pl === 'tc0' ? (W - w) / 2 : pl === 'bc' ? 0.36 * W : 16, y = m ? +m[2] * H : pl === 'tc0' ? 12 : pl === 'bc' ? 0.62 * H : 84; return { x: x, y: y, w: w, h: h }; }
+  function fjCardSz() { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var big = fjLook() === 'full', z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); return { w: (big ? 900 : 500) * z, h: (big ? 412 : 128) * z }; }
+  function fjClash(a, b) { if (!a || !b) return false; try { var cs = fjCardSz(), r = $('ovRoot'), rb = r && r.firstElementChild ? r.getBoundingClientRect() : null; if (rb && rb.width > 40) state.gsBox = { w: rb.width, h: rb.height }; var ib = state.gsBox || { w: 460, h: 120 }, A = fjBox(a, cs.w, cs.h), B = fjBox(b, ib.w, ib.h);
+    return A.x < B.x + B.w + 8 && B.x < A.x + A.w + 8 && A.y < B.y + B.h + 8 && B.y < A.y + A.h + 8; } catch (e) { return a === b; } }   // the card's box and the info window's box on screen would touch
   function gwUpTl() { try { return Date.now() - (+localStorage.getItem('yagobi.gwup') || 0) < 1500; } catch (e) { return false; } }
   function fjBeat(d, sh, now) {
     if (!sh.fjIn || now - sh.at - (sh.hold || 0) < fjAt()) return null; if (sh.fjc !== undefined) return sh.fjc;
-    var M = window.YG && YG.mods && YG.mods.fjcard; if (!M || !M.goal) return null; var c = null; try { fjHelp(); c = M.goal(d, sh) || null; } catch (e) { c = null; } sh.fjc = c; return c; }
-  function fjHelp() { var Y = window.YG; if (Y && !Y.fjH) Y.fjH = { small: function () { return (+window.__ovZ || 1) < 0.8; }, esc: esc, cleanName: cleanName, lastName: lastName, loadJson: loadJson, faceHtml: faceHtml, mcLogo: mcLogo, gwCompNm: gwCompNm, mode: fjMode, num: num, perfAll: perfAll, mcStore: mcStore, mrTable: mrTable, posName: posName, pick: fjPick, gop: function () { return gwOpE(); }, sig: function (k, o) { try { fjSig(k, o); } catch (e) { } } }; return Y && Y.fjH; }
+    var M = window.YG && YG.mods && YG.mods.fjcard; if (!M || !M.goal) return null; var c = null; try { fjHelp(); c = (gwCalm() && M.calm ? M.calm(d, sh) : M.goal(d, sh)) || null; } catch (e) { c = null; } sh.fjc = c; return c; }
+  function fjHelp() { var Y = window.YG; if (Y && !Y.fjH) Y.fjH = { dur: function () { return fjDur(); }, small: function () { return (+window.__ovZ || 1) < 0.8 || !!window.__fjSmall; }, esc: esc, cleanName: cleanName, lastName: lastName, loadJson: loadJson, faceHtml: faceHtml, mcLogo: mcLogo, gwCompNm: gwCompNm, mode: fjMode, num: num, perfAll: perfAll, mcStore: mcStore, mrTable: mrTable, posName: posName, pick: fjPick, gop: function () { return gwOpE(); }, sig: function (k, o) { try { fjSig(k, o); } catch (e) { } } }; return Y && Y.fjH; }
   /* fj-sig-v1 (coin shop link, 시안 v2 ⑧): moments other parts (shop achievements · cards) may listen to. 야고비 only reports them, quietly:
      the last 40 in 'yagobi.fj.sig' {k, o, at, mid} (once per kind+key) + a 'yg:fjsig' event in that window. No coins, no pop-ups here. */
   function fjSig(k, o) { o = o || {}; var L = loadJson('yagobi.fj.sig', []) || [], id = k + '|' + (o.key || o.name || '') + '|' + (o.mid || ''); if (L.some(function (x) { return x && x.id === id; })) return; L.push({ id: id, k: k, o: o, at: Date.now() }); while (L.length > 40) L.shift(); saveJson('yagobi.fj.sig', L); try { window.dispatchEvent(new CustomEvent('yg:fjsig', { detail: { k: k, o: o } })); } catch (e) { } }
@@ -21569,7 +21866,7 @@
     // cap-solo-v1 (FM코리아 5.25.10 hotfix, also in 6): with the chat window off, no window but the held-back app made the
     // 비서's lines, so the caption stayed empty; the caption window then runs the 비서 itself (shared feed keeps it in step).
     if (live && !ovCfg().on) { try { coachMatchTick(d); } catch (e) { } }
-    try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000 && !gsBusy(d)) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
+    try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && m && fd.id === mcId(m) && fd.seq !== state.capSeq && now - (fd.at || 0) < 20000 && !gsBusy(d) && !(fjAll() && gwOnNow())) { state.capSeq = fd.seq; ev = fd.ev; } } catch (e) { }
     // cap-once-v1 (버밍엄 더비전 2/2: the 32' card came back at half time from another window's feed): a line shown once this match is not shown again
     if (ev && state.capSaid && state.capSaid[ev.text]) ev = null; if (ev && ev.text) (state.capSaid = state.capSaid || {})[ev.text] = 1;
     if (ev && capWorthy(ev) && (!state.capEv || state.capEv.text !== ev.text)) { if (state.capEv) { (state.capOld = state.capOld || []).push(state.capEv); while (state.capOld.length > 2) state.capOld.shift(); } state.capEv = { text: ev.text, k: ev.k, when: ev.when, at: now, cat: coCatOf(ev), h2h: Array.isArray(ev.h2h) ? ev.h2h.slice(0, 3) : null }; }
@@ -21618,7 +21915,7 @@
     ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
     // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
     var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
-    if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.__sk = skin; }
+    if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.classList.toggle('skn', !!skin); root.__sk = skin; }
     // v5.18.8 (jacob: "흰색 주변 테두리에 얇은 띠를, 팀색으로"): the bubbles and the name chips get a thin solid line in our
     // club's colour (from our badge, like the scoreboard), so they stand off the grass. Solid only: the window is colour-keyed.
     try { if (m) { var mhC = mnMineHome(state.data || {}, m), tcC = sbxCol(logoSrc(mhC ? m.homeLogo : m.awayLogo, mhC ? m.home : m.away)); if (tcC && root.__tc !== tcC) { root.__tc = tcC; root.style.setProperty('--capc', tcC); } } } catch (e) { }
@@ -21652,9 +21949,9 @@
   // capchat-v1: the fan chat panel hosts the 비서 when the style is 'pin' (the caption window then stays hidden)
   // v522 shop audit (jacob "스킨 사도 별 차이가 없어"): the default 📌 고정 caption sits in the fan chat, and it ignored the
   // caption skin bought in the shop. Its look now comes from the same skin rules (box, name, photo ring, the coloured edge).
-  function capPinSk() { var sk = ''; try { sk = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(sk) || sk === 'base') return ''; capPinCss(); return ' sk-' + sk; }
+  function capPinSk() { var sk = ''; try { sk = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(sk) || sk === 'base') return ''; capPinCss(); return ' sk-' + sk + ' skn'; }
   function capPinCss() {
-    if (document.getElementById('capPinCss')) return; var css = ['.ovf-pin[class*=" sk-"] p{color:inherit}', '.ovf-pin[class*=" sk-"] .op-h{color:inherit;opacity:.85}', '.ovf-pin[class*=" sk-"] .op-h em{color:inherit;opacity:.7}'];
+    if (document.getElementById('capPinCss')) return; var css = ['.ovf-pin.skn p{color:inherit}', '.ovf-pin.skn .op-h{color:inherit;opacity:.85}', '.ovf-pin.skn .op-h em{color:inherit;opacity:.7}'];
     var MAP = { 'p': '', 'p .con': ' p .con', '.cap-ph .co-av': ' .co-av' };   // the name line takes the box's own text colour (a light skin keeps it readable)
     try { capRules(function (r) { r.selectorText.split(/,(?![^(]*\))/).forEach(function (x) { var m = x.trim().match(/#ovRoot\.cap\.sk-([a-z0-9]+)\s+(.+)$/); if (!m) return; var rest = m[2].trim(), sel = '.ovf-pin.sk-' + m[1];
       if (rest === '.cap-bd:before' || rest === '.cap-bd::before') { var bc = r.style.getPropertyValue('border-top-color'); if (bc) css.push(sel + '{border-left-color:' + bc + '!important}'); return; }
@@ -21823,18 +22120,33 @@
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), now = Date.now();
     var away = !!(live && fmAway(now)), on3d = live && !away && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now));
     if (on3d) state.pp3dAt = now; if (away) state.pp3dAt = 0;
-    var show = ppOn() && live && !/^FullTime$/i.test(m.period || '') && (on3d || (m.overview !== 'True' && now - (state.pp3dAt || 0) < 4000));   // pp-3d-v1 (PC stage 221: the panel sat over FM's formation widget on the 2D/tactics screen): 3D clips only, never '경기 중 계속' (that switch is the chat's)
+    if (m && m.time !== state.ppClk) { state.ppClk = m.time; state.ppClkAt = now; }
+    var ppRun = live && !away && (now - (state.ppClkAt || 0) < 8000 || (fmFlFresh(now) || {}).p === 1);   // pp-when-v1 (jacob 12-13 18:11 KST '선수기록도 정보다 채팅창처럼 하이라이트 중간에 안 내려가게'): 경기 중 계속 = the chat's rule (clock running, FM in front, no tactics/team talk/pause)
+    var show = ppOn() && live && !/^FullTime$/i.test(m.period || '') && (on3d || (ovCfg().when === 'match' && ppRun) || (m.overview !== 'True' && now - (state.pp3dAt || 0) < 4000));   // pp-3d-v1 (PC stage 221: the panel sat over FM's formation widget on the 2D screen) → pp-when-v1: 3D clips, or the whole running match when 보이는 때 = 경기 중 계속
     var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     P.ovTick(d, show, hostMessage);
+    if (show && now - (state.ppHAt || 0) > 900) { state.ppHAt = now; try { var dpr = window.devicePixelRatio || 1, h = Math.round(window.innerHeight * dpr); localStorage.setItem('yagobi.pph', JSON.stringify({ h: h, dpr: dpr, at: now })); } catch (e) { } }   // ov-lay-v1: the info window (배치 C) sits on top of this panel
   }
+  // ov-ck-v1: the 👁 button shows with FM's 3D scenes like the other windows; an open checklist stays until it is closed (or the match ends)
+  function ckTick(d) {
+    var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
+    var P = YG.mods && YG.mods.ovck;
+    var show = ovckIs('ck') && live && !/^FullTime$/i.test(m.period || '');   // jacob 12-13 14:07 KST '오버레이설정은 계속 켜있어야': the whole match, highlights or not (hiding it = 설정 only)
+    if (!P) { if (show) loadMod('ovck', function () { try { ckTick(state.data); } catch (e) { } }); else if (!state.ckHid) { state.ckHid = 1; hostMessage('ov:hide'); } return; }
+    if (show && Date.now() - (state.ckOpAt || 0) > 15000) { state.ckOpAt = Date.now(); hostMessage('ov:op:97'); }   // solid, whatever the chat's 진하기
+    P.ovTick(show, hostMessage);
+  }
+  if (isCK) setTimeout(function () { window.YG.ovRedraw = function () { try { overlayTick(state.data); } catch (e) { } }; }, 0);   // ov-ck-v1: a press redraws at once
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     try { ovLookSync(); } catch (e) { }   // ov-look-v1
     if (isPP) return ppTick(d);
+    if (isCK) return ckTick(d);   // ov-ck-v1
     if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
     try { ovPartSync(); } catch (e) { }   // ov-parts-v1
     if (!isGoalW && window.YG.mods && YG.mods.ovuni) YG.mods.ovuni.sync(hostMessage, ovCfg().op);   // ov-uni-v1
+    if (isFjW) return fjwTick(d);   // fj-win-v1
     if (isNoteW) return pnTick(d);
     if (isGoalW) return gwTick(d);
     if (isCap) return capTick(d);
@@ -21953,15 +22265,16 @@
   if (isOverlay) {
     setInterval(function () { if (state.data) { try { overlayTick(state.data); } catch (e) { } } }, 1000); // also when the game's answer did not change
     window.__ovMove = function (on) { state.ovMove = !!on; state.ovMoveAt = Date.now(); if (on) hostMessage('ov:moving'); try { overlayTick(state.data); } catch (e) { } };
-    window.__ovMoved = function (fx, fy, moved) { if (isPP) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovpp', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* pp-ov-v1 */ if (moved !== 0) /* drag-keep-v2: 0 = the sample was not touched */ ovMine(isNoteW ? 'gs' : isGoalW ? 'goal' : isCap ? 'cap' : 'chat', fx, fy); if (isNoteW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovnote', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isGoalW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovgoal', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isCap) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovcap', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
+    window.__ovMoved = function (fx, fy, moved) { if (isFjW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovfj', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* fj-win-v1 */ if (isCK) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   /* ov-ck-v1 */ if (isPP) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovpp', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* pp-ov-v1 */ if (moved !== 0) /* drag-keep-v2: 0 = the sample was not touched */ ovMine(isNoteW ? 'gs' : isGoalW ? 'goal' : isCap ? 'cap' : 'chat', fx, fy); if (isNoteW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovnote', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isGoalW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovgoal', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isCap) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovcap', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
     var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
-    var ovzKind = isNoteW ? 'gs' : isGoalW ? 'goal' : isPP ? 'pp' : isCap ? 'cap' : 'chat';
+    var ovzKind = isFjW ? 'fj' : isNoteW ? 'gs' : isGoalW ? 'goal' : isPP ? 'pp' : isCK ? 'ck' : isCap ? 'cap' : 'chat';
     /* gw-big-v1 (jacob 12-12 22:56 KST 'goal 뜨는거 더 키우자 · 한 20퍼정도'): the goal window starts 20 % bigger; on a short screen only as big as
        keeps the 900×412 card above FM's commentary bar (top 84 + card ≤ 77 % of the screen) and within 40 % of its width. Measured once at
        load (window zoom 1), so it never feeds on its own zoom. A size the user set with the corner stays. */
-    var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(0.6, Math.min(2, (sh0 * 0.77 - 84) / 412, sw0 * 0.40 / 900)); try { var oc0 = ovCfg(), fc0 = loadJson('yagobi.fanchat', null) || {}; if (oc0.on && fc0.on !== false && fc0.ov !== false && (/r$/.test(oc0.place || '') || (oc0.place === 'free' && oc0.fx > 0.5))) ovzDef = Math.max(0.6, Math.min(ovzDef, (sw0 - 32 - Math.max(350, sw0 * 0.165 + 30)) / 900)); } catch (e) { }   /* Fable 614 G2: never reach a right-side chat */   /* gw-ratio-v1 (jacob 22:58 '화면기준 넘 큰데' · '비율을 그 크기에 따라서'): the card is 40 % of the screen width on every screen (jacob 23:00 '5퍼만 더 줄여'; 2560: 1.14 · 1920: 0.85 · 1366: 0.61), never past 77 % of its height */ ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } }
+    var ovzCalc = function () { var ovzDef = 1; if (ovzKind === 'goal') { try { var sw0 = screen.width || 1920, sh0 = screen.height || 1080; ovzDef = Math.max(0.6, Math.min(2, (sh0 * 0.77 - 84) / 412, sw0 * 0.40 / 900)); try { var oc0 = ovCfg(), fc0 = loadJson('yagobi.fanchat', null) || {}; if (oc0.on && fc0.on !== false && fc0.ov !== false && (/r$/.test(oc0.place || '') || (oc0.place === 'free' && oc0.fx > 0.5))) ovzDef = Math.max(0.6, Math.min(ovzDef, (sw0 - 32 - Math.max(350, sw0 * 0.165 + 30)) / 900)); } catch (e) { }   /* Fable 614 G2: never reach a right-side chat */   /* gw-ratio-v1 (jacob 22:58 '화면기준 넘 큰데' · '비율을 그 크기에 따라서'): the card is 40 % of the screen width on every screen (jacob 23:00 '5퍼만 더 줄여'; 2560: 1.14 · 1920: 0.85 · 1366: 0.61), never past 77 % of its height */ ovzDef = Math.floor(ovzDef * 100) / 100; } catch (e) { ovzDef = 1.2; } } if (ovzKind === 'goal' && (gwCalm() || fjSplit()) && gwItem() === 'base') { try { var swq = screen.width || 1920; ovzDef = Math.floor(Math.max(0.8, Math.min(1.6, swq * 0.30 / 500)) * 100) / 100; } catch (e) { ovzDef = 1; } }   /* fj-calm-v1: the 500-px box is ~26 % of the screen width (1920: 1.0 · 2560: 1.33 · 1366: 0.8) */
+      return ovzDef; }, ovzDef = ovzCalc();
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : 'ov-rsz'); };
@@ -21974,7 +22287,8 @@
     setInterval(function () { if (ovzKind === 'chat' && document.documentElement.classList.contains('ov-bh')) { var r = document.getElementById('ovRoot'); if (r && r.scrollHeight > r.clientHeight) r.scrollTop = r.scrollHeight; } }, 1000);   // a shorter chat keeps its newest lines
     window.__ovZoomed = function (z) { z = +z; if (!(z >= 0.6 && z <= 2)) return; window.__ovZ = z; var k = loadJson('yagobi.ovzoom', {}) || {}; if (Math.abs(z - ovzDef) < 0.01) delete k[ovzKind]; else k[ovzKind] = Math.round(z * 100) / 100; saveJson('yagobi.ovzoom', k); document.documentElement.classList.remove('ov-rsz'); };
     setTimeout(function () { if ((loadJson('yagobi.ovzoom', {}) || {})[ovzKind] || ovzDef !== 1) ovzSend(); }, 400);
-    window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovzoom') ovzSend(); if (e.key === 'yagobi.ovbox' || e.key === null) { ovBoxApply(); try { overlayTick(state.data); } catch (er) { } } });   // 설정 › 크기 되돌리기 reaches every open window
+    window.__ovzRe = function () { ovzDef = ovzCalc(); ovzSend(); };   // fj-calm-v1: the look changed in 설정 → the goal window's default size follows
+    window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovzoom') ovzSend(); if (ovzKind === 'goal' && (e.key === 'yagobi.fjlook' || e.key === 'yagobi.fjmode' || e.key === 'yagobi.overlay' || e.key === 'yagobi.sb.goalfx')) window.__ovzRe(); if (e.key === 'yagobi.ovbox' || e.key === null) { ovBoxApply(); try { overlayTick(state.data); } catch (er) { } } });   // 설정 › 크기 되돌리기 reaches every open window
     window.__ovMoveCancel = function () { state.ovMove = false; state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (e) { } };
     try { var lySt = document.createElement('style'); lySt.textContent = '#ovRoot .ov-undo{background:var(--uin13, #2a3344)!important;color:#fff!important;border:1px solid var(--uin20, #56627a)!important;margin-right:6px}html.overlay #ovRoot .ov-fan-sample{outline:2px dashed var(--uic3_17_1, #f2c94c);outline-offset:-2px}'; document.head.appendChild(lySt); } catch (e) { }
     document.addEventListener('pointerdown', function (e) { if (!state.ovMove) return; var lb = e.target.closest('[data-ovlines]'); if (lb) { ovDrag = null; var fc = loadJson('yagobi.fanchat', null) || {}, n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17; fc.ovn = Math.max(3, Math.min(28, n + 2 * (+lb.getAttribute('data-ovlines')))); saveJson('yagobi.fanchat', fc); state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (er) { } e.preventDefault(); return; } if (e.target.closest('[data-ovundo]')) { ovDrag = null; hostMessage('ov:undo'); return; } if (e.target.closest('[data-ovdone]')) { ovEnd(); return; } ovDrag = { x: e.screenX, y: e.screenY }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
@@ -21983,7 +22297,13 @@
     document.addEventListener('keydown', function (e) { if (state.ovMove && e.key === 'Escape') ovEnd(); });
     setInterval(function () { if (state.ovMove && Date.now() - (state.ovMoveAt || 0) > 120000) ovEnd(); }, 5000);
   }
+  /* ov-ck-v1: a row of the 👁 checklist under the mouse lights up its window on FM for a moment (yagobi.ovflash { k, at }; opacity only) */
+  if (isOverlay && !isCK) { try { var flK = isFjW ? ['goal'] : isNoteW ? ['gslive', 'gstrip'] : isGoalW ? ['goal'] : isPP ? ['pp'] : isCap ? ['cap'] : ['on', 'cap'], flT = 0, flSt = document.createElement('style');
+    flSt.textContent = 'html.overlay body::after{content:"";position:fixed;inset:0;border:3px solid #f5c96b;border-radius:10px;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .18s}html.overlay.ov-flash body::after{opacity:1}'; document.head.appendChild(flSt);
+    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovflash') return; var f = null; try { f = JSON.parse(e.newValue || 'null'); } catch (er) { } var on = !!(f && flK.indexOf(f.k) >= 0 && Date.now() - (+f.at || 0) < 3000 && (f.k !== 'cap' || isCap || capPinHost()));
+      clearTimeout(flT); document.documentElement.classList.toggle('ov-flash', on); if (on) flT = setTimeout(function () { document.documentElement.classList.remove('ov-flash'); }, 1600); }); } catch (e) { } }
   if (isOverlay) { try { var gmSt = document.createElement('style'); gmSt.id = 'gm-move'; gmSt.textContent = 'html.goalwin #ovRoot.gwin .gw.gw-sample{pointer-events:auto!important;cursor:move;background-color:#0d1320!important}html.goalwin #ovRoot.gwin .gw.gw-sample *{pointer-events:auto}html.overlay #ovRoot.cap{cursor:default}'; document.head.appendChild(gmSt); } catch (e) { } }   // goal-move-v1: the whole sample takes the mouse
+  if (isOverlay && !isNoteW && !isFjW && !isGoalW && !isCap && !isPP && !/[?&]ck=1/.test(location.search)) document.documentElement.classList.add('chatwin');   // ov-one-v1: the fan-chat window, for its frame
   if (isOverlay) { document.documentElement.classList.add('overlay', 'ovuni'); setTimeout(function () { loadMod('ovuni'); }, 0); if (isCap || isGoalW) { document.documentElement.classList.add('capwin'); if (isGoalW) document.documentElement.classList.add('goalwin'); else capSolidAll(); } setInterval(function () { if (!state.ovMove && ovSent !== 'ov:hide' && Date.now() - (state.ovSeen || 0) > 8000) { ovSent = 'ov:hide'; hostMessage('ov:hide'); } }, 3000); }
   // pre-inj-v2: the injured-in-squad warning as its own piece, so the 비서's kick-off line carries it too (it used to replace it)
   function mcInjWarn(m, mineHome) {
@@ -22757,6 +23077,8 @@
   //   Same pieces as 기본, only placed differently; nothing new runs per tick.
   function mcLay() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' && window.innerWidth >= 1900 ? v : ''; } catch (e) { return ''; } }   /* mc-lay-w-v1 (Fable final FIX-6: at 1600 the 지금 평점 chips sat on the 컨디션 %): 큰 피치 · 3+3 only from 1750 px, else 기본; mc-lay-w-v2 (Fable re-check: 1760 still overlapped) → 1900 */
   function mcLayPick() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' ? v : ''; } catch (e) { return ''; } }
+  // ov-ck-v1: 매치센터 › 👁 FM 위 오버레이 (button drawn by mod-rooms) opens the checklist (mod-ovck.js, loaded on the first press)
+  if (!isOverlay) document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ovck]'); if (!b) return; loadMod('ovck', function () { try { YG.mods.ovck.toggleMc(b); } catch (er) { } }); });
   document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-mclay]'); if (!b) return; try { localStorage.setItem('yagobi.v6.mclay', b.value || ''); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   function mcTopPerf(m, mineHome) {   // 오늘 잘한 선수 다섯: FM live ratings already on the desk, best first
     var L = mcMarkCopy(mineHome ? m.hMen : m.aMen).filter(function (p) { return p && p.rating != null && +p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 5); if (L.length < 3) return '';
@@ -24017,11 +24339,12 @@
     var who = function (n) { return sq.filter(function (x) { return cleanName(x.name) === cleanName(n); })[0] || {}; };
     var face = function (n) { var p = who(n); return faceHtml(p.id, n, 'face xs', 'me'); };
     // The month's results from Yagobi's match archive.
-    var jf0 = monJoinFrom(d, m), G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { var t = String(r.date || ''); return t.slice(0, 7) === m && (!jf0 || t.slice(0, 10) >= jf0); }); } catch (e) { }
+    // mon-fr-v1 (PC 12-13 Nottingham: the month counted 프리시즌 friendlies as 경기 and 승무패): friendlies stay out of the month.
+    var jf0 = monJoinFrom(d, m), G = []; try { G = ((state.mcS || mcTick(d)).list || []).filter(function (r) { var t = String(r.date || ''); return t.slice(0, 7) === m && (!jf0 || t.slice(0, 10) >= jf0) && !isFriendlyComp(r.comp); }); } catch (e) { }
     var w = 0, dr = 0, l = 0, gf = 0, ga = 0; G.forEach(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0; gf += us; ga += ts; if (us > ts) w++; else if (us < ts) l++; else dr++; });
     // The assistant's summary: one short line per topic (icon + text), not one paragraph.
     var lines = [];
-    if (G.length) lines.push(['⚽', G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달' : l > w ? ', 쉽지 않은 한 달' : '')]);
+    if (G.length) lines.push(['⚽', '공식전 ' + G.length + '경기 ' + w + '승 ' + dr + '무 ' + l + '패' + (w > l + dr ? ', 좋은 한 달' : l > w ? ', 쉽지 않은 한 달' : '')]);
     if (M.avg != null) lines.push(['🏋️', '훈련 평균 ' + num(M.avg, 2) + (M.avg >= 7.2 ? ', 분위기 좋음' : M.avg < 6.8 ? ', 강도·일정 점검 필요' : '')]);
     if (M.king) lines.push(['👑', esc(lastName(cleanName(M.king))) + ' 이달의 훈련왕' + (M.kingN > 1 ? ' (주간 1위 ' + M.kingN + '번)' : '')]);
     if (M.low.length) lines.push(['⚠️', esc(lastName(cleanName(M.low[0].n))) + ' 훈련 평점 하락, 면담 고려']);
@@ -24033,7 +24356,7 @@
     var tile = function (k, v, sub, extra, cls) { return '<div class="mon-k' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b><small>' + (sub || '') + '</small>' + (extra || '') + '</div>'; };
     var nAuto = M.log.filter(function (x) { return x.auto; }).length;
     var res = G.length ? (w > l ? 'up' : l > w ? 'down' : '') : '';
-    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점' : '기록된 경기 없음', '', res)
+    var kpis = tile('경기', G.length ? w + '승 ' + dr + '무 ' + l + '패' : '–', G.length ? gf + '득점 · ' + ga + '실점 · 친선 제외' : '공식 경기 없음 (친선 제외)', '', res)
       + tile('팀 훈련 평균', M.avg != null ? num(M.avg, 2) : '–', M.avg != null ? '하루 평점의 한 달 평균' : '훈련 평점이 쌓이면 나와요')
       + tile('이달의 훈련왕', M.king ? esc(lastName(cleanName(M.king))) : '–', M.king ? '주간 1위 ' + M.kingN + '번' : '한 주가 끝나면 나와요', M.king ? '<i class="mon-kf">' + face(M.king) + '</i>' : '')
       + (M.log.length || !star ? tile('개인 훈련 변경', M.log.length + '번', M.log.length ? (nAuto ? '나이 규칙 자동 ' + nAuto + '번' : '모두 ⚡ 버튼') : '이번 달은 그대로', '')
@@ -26575,7 +26898,7 @@
     liveShape: function (d) { try { return liveShape(d || state.data); } catch (e) { return null; } }, recShape: function (d, r) { try { return (r && r.shape) || (r && menShape(d || state.data, r)) || null; } catch (e) { return null; } }, openWho: function (ic) { return openWhoPopup(ic); }, restRank: restRank, mcStore: mcStore, mcSeason: mcThisSeason, mcFlow: mcFlow, mcMinute: mcMinute, spoilSc: spoilSc, flPlace: flPlace, mcLeagueMatch: mcLeagueMatch, coachNextGame: coachNextGame, mcHalf: mcHalf, mcLabel: mcLabel, toastStack: function () { return toastStack(); }, pmWaiting: function () { return pmQ(); }, pmStyle: function () { return pmStyle(); }, pmN: function () { return PM.n; }, pmPush: function (x) { celebrate(x); }, pmClear: function () { celebrateQueue.length = 0; }, pmHome: function () { return pmHome(); }, seasonGames: seasonGames, perfAll: perfAll, state: state, scModel: scModel, scMk: scMk, scWorldRows: scWorldRows, scWorldMeta: scWorldMeta, labOn: labOn, lfDays: lfDays, scStore: scStore, scSlots: scSlots, scRank: scRank, scShownOrder: scShownOrder, scTop5: scTop5, scPerf: scPerf, scWorldF: scWorldF, scWorldFSet: scWorldFSet, scAttrT: scAttrT, scEstM: scEstM, scBlocked: scBlocked, scNoSale: scNoSale, scWorldAll: function (d) { return scWorldRows(d); }, scFormOf: function (d) { return scFormOf(d || state.data); }, scSlotName: scSlotName, scBest: scBest, scOver: function (d, pl) { try { return scOver(d, pl); } catch (e) { return 0; } }, scPick: scPick, needLine: needLine, urgList: urgList, urgCount: urgCount, wrWindow: function (d) { return wrWindow(d); }, pendOutSet: pendOutSet, leaveSet: leaveSet, unregSet: unregSet, compSet: compSet, regInfo: regInfo, scFormNeed: scFormNeed, scAutoNeed: scAutoNeed, dkPos: dkPos, SC_FORM_LIST: SC_FORM_LIST, scFace: scFace, scVerdict: scVerdict, scGrade: scGrade, scGradeHtml: scGradeHtml, scGradeVs: scGradeVs, SC_STAGES: SC_STAGES, SC_GKO: SC_GKO, windowLive: windowLive, parseMoney: parseMoney, moneyShown: function (v) { return moneyShown(state.data, v); }, moneyRawD: function (v) { return moneyRaw(state.data, v); }, tfNet: function (d, raw) { return tfNet(d || state.data, raw); }, moneyRate: function () { return moneyRate(state.data); }, scOpen: scOpen, tenureOf: tenureOf, tenBadge: tenBadge, moraleLevel: moraleLevel, lastName: lastName, chronSeasons: chronSeasons, chHeadline: chHeadline, albumKey: albumKey, museumKey: museumKey, lfSeasonOf: lfSeasonOf, compPic: compPic, scEval: scEval, scTrait: scTrait, scTraitsOf: scTraitsOf, SC_TRAITS: SC_TRAITS, SC_POSN: SC_POSN, SC_CONDS: SC_CONDS, scSub: scSub, scMoneyText: scMoneyText, num: num, scBestRole: scBestRole, scRoleFit: scRoleFit, SC_W: SC_W, SC_ROLES: SC_ROLES, scSave: scSave, scMove: scMove, SC_SRC: SC_SRC, scSrcOn: scSrcOn, scSrcBadges: scSrcBadges, scTip: scTip, scId: scId, scAttrAvg: scAttrAvg, renderScout: function (d) { try { renderScout(d || state.data); } catch (e) { modDiag('search', e); } }, rerender: function () { try { render(false); } catch (e) { } }, loadMod: loadMod, modPiece: modPiece, vizPlan: vizPlan, diag: modDiag, previewCard: previewCard, v52Tick: v52Tick, go: function (v) { try { showView(v, true); } catch (e) { } } };
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; } catch (e) { }
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
-  try { window.YG.ov3 = { gwHtml: gwHtml, gwCtx: gwCtx, gsLive: gsLive, stkRuns: stkRuns, stkTri: stkTri, gfTrack: gfTrack, gfHtml: gfHtml, gsLiveHtml: gsLiveHtml, gsSkinHtml: gsSkinHtml, gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom, fanSet: ovFanSet, rb: function () { state.fmRbAt = Date.now(); }, tc: function (on) { state.fmTcAt = on ? Date.now() : 0; fmFlTick(1); }, fl: function (f) { state.fmFl = f; state.fmFlN = f.n; state.fmFlAt = Date.now(); fmFlTick(); return { away: fmAway(Date.now()), on3d: fmOn3d(Date.now()) }; }, rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, gsHtml: gsHtml, wrap: coachWrap, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId: mcId }; } catch (e) { }   // for dev/checks/cases/ov3_test.js
+  try { window.YG.ov3 = { gwAgain: gwAgain, gwHtml: gwHtml, gwCalm: gwCalmHtml, gwCtx: gwCtx, gsLive: gsLive, stkRuns: stkRuns, stkTri: stkTri, gfTrack: gfTrack, gfHtml: gfHtml, gsLiveHtml: gsLiveHtml, gsSkinHtml: gsSkinHtml, gxTrack: gxTrack, gxHtml: gxHtml, gsBusy: gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf, cfg: function () { return ovCfg(); }, zoom: gsZoom, fanSet: ovFanSet, rb: function () { state.fmRbAt = Date.now(); }, tc: function (on) { state.fmTcAt = on ? Date.now() : 0; fmFlTick(1); }, fl: function (f) { state.fmFl = f; state.fmFlN = f.n; state.fmFlAt = Date.now(); fmFlTick(); return { away: fmAway(Date.now()), on3d: fmOn3d(Date.now()) }; }, rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, gsHtml: gsHtml, wrap: coachWrap, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId: mcId }; } catch (e) { }   // for dev/checks/cases/ov3_test.js
   window.YG.clubLook = function () { return clubLook.profile; };
   // viz-ht-v1: the half-time sheet (mod-htcheck) asks for 🗺️ 전반 자리 + 패스맵 boxes; FM's first-half maps come as d.vizHt (read once at
   // half-time). The map module loads on first ask; until it (and the read) is there the answer is '' and the sheet draws nothing.

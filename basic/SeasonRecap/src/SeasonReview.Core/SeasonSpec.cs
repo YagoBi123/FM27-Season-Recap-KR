@@ -221,6 +221,15 @@ namespace SeasonReview
             spec.Global("Match", new Spec().Context("ShowingSubs", true)
                 .List("MatchHomePrematchLineup", bench, 14, MatchBenchHome)
                 .List("MatchAwayPrematchLineup", bench, 14, MatchBenchAway), MatchView + MatchBench);
+            // cond-live-v4 (PC 222 R3: the stats rows' Player.Condition stays at the kick-off value for the whole first match after a load,
+            // and the player lists asked beside the fixture's stats answered 0 rows): the match's own player lists straight off the match
+            // (FM.UI.MatchReference: MatchPlayers / MatchHome|AwayTeamPlayers → MatchPlayerReference, whose Condition is the live one the
+            // match tactics screen shows). Whichever answers is used; the read log shows the counts and one row.
+            var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
+            // cond-live-v7 (PC 6.0.16 kit: with the team lists only, livep 0/24/24 hit 0 — the R5 hits came from MatchPlayers; the team
+            // lists' rows answer no name): only the both-teams list, 4 values a row.
+            spec.Global("Match", new Spec()
+                .List("MatchPlayers", mp, 48, MatchLiveAll), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
@@ -351,17 +360,21 @@ namespace SeasonReview
             "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
+            // (cond-live-v2 asked 8 more condition names here; on FM 27.2 none answered (PC 222 cond log), so v6 dropped them: the live value
+            // comes from the match's own team lists, see BuildLiveMatch.)
             // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
         };
 
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
-        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
-            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType",
+        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "IsSub",
+            "BodyLanguage.InteractionBodyLanguageString",   // cond-live-v3: minutes on/off and the level/change never answered (365e52d1) → not asked
             // cond-live-v1 (jacob 12-12 PC: 체력 barely moved, 컨디션 always empty): the match's own player row (MatchPlayerReference) has the condition the
             // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
             "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
+        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString" };
+        public const string MatchLiveP = ".LiveP", MatchLiveAll = "All";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
 
@@ -418,7 +431,7 @@ namespace SeasonReview
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
                 .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
                 // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
-                // always empty and the second has no minutes on/off or body language, so neither is asked for: each costs read time.)
+                // always empty and the second has no minutes on/off or body language; the player list is asked again below for its live condition.)
                 .Context("ShowAllEventTypes", true)
                 .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
         }

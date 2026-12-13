@@ -73,14 +73,24 @@ namespace Yagobi
                 DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
                 while (true)
                 {
-                    Thread.Sleep(500);
+                    long slept0 = DateTime.UtcNow.Ticks; Thread.Sleep(500);
                     try
                     {
+                        // stall-wake-v1: this thread overslept too → the whole program (or PC) stood still, not the window alone
+                        double over = (DateTime.UtcNow.Ticks - slept0) / 1e7; if (over > 2.5) YLog.Write("[멈춤 아님] 야고비 전체(또는 PC)가 " + over.ToString("0.0", CultureInfo.InvariantCulture) + "초 서 있었음 (창만 멈춘 게 아님)");
+                        // stall-wake-v1b (Fable): after such a pause the old beat time is stale; without this the same pass logged a false stall (and past 60 s could run the escape)
+                        if (over > 2.5) { Interlocked.Exchange(ref beat, DateTime.UtcNow.Ticks); continue; }
                         if (form.IsDisposed) return;
                         if (!form.IsHandleCreated) continue;
                         if (Interlocked.CompareExchange(ref waiting, 1, 0) == 0)
                         { long posted = DateTime.UtcNow.Ticks; form.BeginInvoke((Action)(() => { long done = DateTime.UtcNow.Ticks; StallDiag.Beat((done - posted) / 1e7); Interlocked.Exchange(ref beat, done); Interlocked.Exchange(ref waiting, 0); })); }   // stall-diag-v1: how long each beat waited
-                        else { try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
+                        else
+                        {
+                            try { PostMessage(form.Handle, 0, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { } // v5.19.3: a fresh WM_NULL wakes a WaitMessage that missed the pending work
+                            // stall-wake-v1 (12-13): a POSTED message does not end the wait the window sits in during a stall, a SENT one does
+                            // (both stalls the 6.0.12 probe caught ended during its ping). So a beat unanswered for half a second gets one sent WM_NULL.
+                            if (!StallLab.Has("nowake")) StallDiag.Wake(form.Handle);
+                        }
                         var now = DateTime.UtcNow;
                         double lag = (now - new DateTime(Interlocked.Read(ref beat), DateTimeKind.Utc)).TotalSeconds;
                         // stall-diag-v1: at a lag over 1 s, once per hitch and at most every 30 s, what the window's thread waits for
@@ -1344,6 +1354,8 @@ namespace Yagobi
                 try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
                 try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
                 try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
+                try { if (_fj != null) { _fj.Close(); _fj = null; } } catch (Exception) { }   // fj-win-v1
+                try { if (_ck != null) { _ck.Close(); _ck = null; } } catch (Exception) { }   // ov-ck-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1466,6 +1478,10 @@ namespace Yagobi
                 else if (message == "pnote:off") SetNote(false, null);
                 else if (message != null && message.StartsWith("ppov:on", StringComparison.Ordinal)) SetPp(true, message.Length > 8 ? message.Substring(8) : "bl");   // pp-ov-v1
                 else if (message == "ppov:off") SetPp(false, null);
+                else if (message != null && message.StartsWith("fjwin:on", StringComparison.Ordinal)) SetFj(true, message.Length > 9 ? message.Substring(9) : "tl");   // fj-win-v1
+                else if (message == "fjwin:off") SetFj(false, null);
+                else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
+                else if (message == "ovck:off") SetCk(false, null);
                 else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
@@ -1617,7 +1633,7 @@ namespace Yagobi
         // layout-v1 (jacob: "경기화면에서 멈춰놓고 특정 단축기 누르면 모든 팝업이 떠서 이동가능하게"): the panel, the caption and the
         // goal pop-up go into their move samples together; 모두 완료 / the hotkey again saves all, 되돌리기 puts all back.
         private bool _allMoving, _allHooked; private string[] _allPrev;
-        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving) || (_note != null && _note.Moving); }
+        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving) || (_note != null && _note.Moving) || (_pp != null && _pp.Moving) || (_fj != null && _fj.Moving); }   // fj-win-v1: + 선수 기록 판, 득점 카드
         private async void MoveAllAsk()
         {
             try
@@ -1630,7 +1646,7 @@ namespace Yagobi
                 }
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
                 _allMoving = true;
-                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null;
+                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null, fjp = null, ppp = null;
                 bool noCap = false;   // mv-pin-v1: with 채팅창 고정 the 비서 is drawn in the fan chat, so no caption sample (one box, one 모두 완료)
                 try
                 {
@@ -1641,6 +1657,8 @@ namespace Yagobi
                         if (p.Length >= 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
                         if (p.Length >= 4 && p[3].Length > 0) note = p[3];
                         if (p.Length >= 5 && p[4] == "pin") noCap = true;   // pnote-v1: only while its lab switch is on
+                        if (p.Length >= 6 && p[5].Length > 0) fjp = p[5];   // fj-win-v1 (jacob 12-13 '스페이스바로 멈추고 모든 오버레이 옮기기'): the 득점 카드 and the 선수 기록 판 join the move
+                        if (p.Length >= 7 && p[6].Length > 0) ppp = p[6];
                     }
                 }
                 catch (Exception) { }
@@ -1649,13 +1667,17 @@ namespace Yagobi
                 if (!noCap) await CaptionAsync(true, cap ?? "tl");
                 await GoalAsync(true, goal ?? "mid");
                 if (note != null) await NoteAsync(true, note);
+                if (fjp != null) await FjAsync(true, fjp);
+                if (ppp != null) await PpAsync(true, ppp);
                 if (!_allMoving) return;
-                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null, _note != null ? _note.PlaceNow : null };
+                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null, _note != null ? _note.PlaceNow : null, _fj != null ? _fj.PlaceNow : null, _pp != null ? _pp.PlaceNow : null };
                 MoveAside();
                 if (_overlay != null) _overlay.BeginMove();
                 if (_caption != null && !noCap) _caption.BeginMove();
                 if (_goal != null) _goal.BeginMove();
                 if (_note != null && !_note.Muted) _note.BeginMove();   // stall-ab-v1: a kept (hidden) note window is not part of a move
+                if (_fj != null && fjp != null) _fj.BeginMove();
+                if (_pp != null && ppp != null) _pp.BeginMove();
                 YLog.Write("위치 조정: 팝업 전부 옮기기 시작" + (noCap ? " (자막은 채팅창 고정)" : ""));
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
@@ -1663,13 +1685,13 @@ namespace Yagobi
         private void FinishAll()
         {
             _allMoving = false;
-            foreach (var f in new[] { _overlay, _caption, _goal, _note }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
+            foreach (var f in new[] { _overlay, _caption, _goal, _note, _fj, _pp }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
             MoveBack();
         }
         private void UndoAll()
         {
             var p = _allPrev; _allMoving = false;
-            var fs = new[] { _overlay, _caption, _goal, _note };
+            var fs = new[] { _overlay, _caption, _goal, _note, _fj, _pp };
             for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
             MoveBack(); YLog.Write("위치 조정: 되돌림");
         }
@@ -1731,7 +1753,7 @@ namespace Yagobi
                 if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
                 if (_environment == null || _noteStarting) return;
                 _noteStarting = true;
-                var form = new OverlayForm(_home + "?overlay=1&note=1");
+                var form = new OverlayForm(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
                 _notePlace = place;
                 form.SetPlace(place);
                 form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
@@ -1772,6 +1794,65 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
             finally { _ppStarting = false; }
+        }
+
+        // fj-win-v1 (jacob 12-13 17:16 KST '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the 득점 카드 has its own window and its own
+        // saved place (default top left under FM's score box), apart from the info window. Made like the note window (same hover / 진하기 rules:
+        // 'note=1' in its address), only while a match is on and the card can come; the page draws nothing in it until a goal of ours.
+        private OverlayForm _fj; private bool _fjWanted, _fjStarting, _fjLive; private string _fjPlace;
+        private async void SetFj(bool on, string place) { _fjLive = on; try { await FjAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task FjAsync(bool on, string place)
+        {
+            _fjWanted = on;
+            try
+            {
+                if (!on) { if (_fj != null && !_fj.Moving) { var old = _fj; _fj = null; old.Close(); old.Dispose(); YLog.Write("득점 카드 창 끔"); } return; }
+                if (_fj != null && _fj.IsDisposed) _fj = null;
+                if (_fj != null) { if (place != _fjPlace) { _fjPlace = place; _fj.SetPlace(place); } return; }
+                if (_environment == null || _fjStarting) return;
+                _fjStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&note=1&fj=1");
+                _fjPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_fjLive) SetFj(false, null); })); } catch (Exception) { } };
+                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 득점 카드 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_fjWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _fj = form;
+                YLog.Write("득점 카드 창 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("득점 카드 창 실패: " + e.Message); }
+            finally { _fjStarting = false; }
+        }
+
+        // ov-ck-v1 (jacob 12-13 13:53 KST, card 'A + B 둘 다'): a small '👁 오버레이' button next to FM's score box; pressed, it opens the same
+        // on/off checklist as 매치센터 (one list, same saved switches as 설정 › 경기 중). Only while a match is on and the button is wanted.
+        private OverlayForm _ck; private bool _ckWanted, _ckStarting, _ckLive; private string _ckPlace;
+        private async void SetCk(bool on, string place) { _ckLive = on; try { await CkAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task CkAsync(bool on, string place)
+        {
+            _ckWanted = on;
+            try
+            {
+                if (!on) { if (_ck != null && !_ck.Moving) { var old = _ck; _ck = null; old.Close(); old.Dispose(); YLog.Write("오버레이 켜고 끄기 버튼 끔"); } return; }
+                if (_ck != null && _ck.IsDisposed) _ck = null;
+                if (_ck != null) { if (place != _ckPlace) { _ckPlace = place; _ck.SetPlace(place); } return; }
+                if (_environment == null || _ckStarting) return;
+                _ckStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&ck=1");
+                _ckPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ckLive) SetCk(false, null); })); } catch (Exception) { } };
+                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 👁 오버레이 목록"); MoveAllAsk(); })); } catch (Exception) { } };   // ov-ck-v2
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_ckWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _ck = form;
+                YLog.Write("오버레이 켜고 끄기 버튼 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("오버레이 켜고 끄기 버튼 실패: " + e.Message); }
+            finally { _ckStarting = false; }
         }
 
         private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)

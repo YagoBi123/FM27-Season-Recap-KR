@@ -842,7 +842,7 @@ html[data-uiskin="claude-claret"] .tf2 .tf-bars > i{border-radius:2.5px 2.5px 0 
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:10px 0 0 0 !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 10px 0 0 !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:10px 10px 0 0 !important}
-html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{border-radius:0 15px 15px 15px !important}
+html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-a:not(.skn) p{border-radius:0 15px 15px 15px !important}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-line .cap-row{border-radius:12.5px}
 html[data-uiskin="claude-claret"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:5px !important}
 html[data-uiskin="claude-claret"] .ovf-pin{border-radius:10px}
@@ -1116,6 +1116,32 @@ html[data-uiskin="claude-claret"] .rvx-wf span{border-radius:5px 5px 0 0}
 html[data-uiskin="claude-claret"] .rvx-wfc span{border-radius:7.5px}
 html[data-uiskin="claude-claret"].overlay.ov-rsz-r body::after,
 html[data-uiskin="claude-claret"].overlay.ov-rsz-b body::after{border-radius:2.5px}
+html[data-uiskin="claude-claret"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt,
+html[data-uiskin="claude-claret"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc{border-radius:3.8px}
+html[data-uiskin="claude-claret"].overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){border-radius:3.8px}
+html[data-uiskin="claude-claret"].overlay body:not([class*="ysk-ovset-"]) .ovf-pin{border-radius:2.5px}
+html[data-uiskin="claude-claret"].overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){border-radius:3.8px}
+html[data-uiskin="claude-claret"].overlay .fjw-mv{border-radius:3.8px}
+html[data-uiskin="claude-claret"] .st-olb{border-radius:7.5px}
+html[data-uiskin="claude-claret"] .st-olm{border-radius:5px}
+html[data-uiskin="claude-claret"] .st-olm i{border-radius:2.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-nv i{border-radius:5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-tb>span{border-radius:3.8px}
+html[data-uiskin="claude-claret"] .gt2 .g2-st i.L,
+html[data-uiskin="claude-claret"] .gt2 .g2-st i.R{border-radius:3.8px}
+html[data-uiskin="claude-claret"] .gt2 .g2-ot>span{border-radius:5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-ot b{border-radius:3.8px}
+html[data-uiskin="claude-claret"] .gt2 .g2-fc{border-radius:7.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-fc img{border-radius:7.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-fc i{border-radius:2.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-cx em,
+html[data-uiskin="claude-claret"] .gt2 .g2-cdn em{border-radius:3.8px}
+html[data-uiskin="claude-claret"] .gt2 .g2-cdn>span>span i{border-radius:2.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-ph{border-radius:7.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-ph .nx-ph{border-radius:7.5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-trk{border-radius:5px}
+html[data-uiskin="claude-claret"] .gt2 .g2-trk i{border-radius:5px}
+html[data-uiskin="claude-claret"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:7.5px}
 html[data-uiskin="claude-claret"] body.v6 .kpi{border-radius:5px}
 html[data-uiskin="claude-claret"] body.v6 .badge{border-radius:5px}
 html[data-uiskin="claude-claret"] body.v6 .ch-pick{border-radius:7.5px}
@@ -1173,7 +1199,7 @@ html[data-uiskin="claude-claret"] body.v6 #view-now .hh-bx{border-radius:12.5px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-fm i{border-radius:6.2px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-r{border-radius:12.5px}
 html[data-uiskin="claude-claret"] body.v6 #view-now .hh-a{border-radius:12.5px}
-@media (min-width: 1800px){html[data-uiskin="claude-claret"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:15px}}
+@media (min-width: 1800px){html[data-uiskin="claude-claret"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:15px}}
 html[data-uiskin="claude-claret"] #v6alerts .nf-cnt{border-radius:20px}
 html[data-uiskin="claude-claret"] #v6alerts .nf-cnt span{border-radius:15px}
 html[data-uiskin="claude-claret"] #v6morep #v6tg.v6tg-in{border-radius:7.5px}

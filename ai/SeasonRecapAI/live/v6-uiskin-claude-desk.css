@@ -842,7 +842,7 @@ html[data-uiskin="claude-desk"] .tf2 .tf-bars > i{border-radius:3px 3px 0 0}
 html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-a .cap-nm b{border-radius:12px 0 0 0 !important}
 html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-a .cap-nm i{border-radius:0 12px 0 0 !important}
 html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-a .cap-nm b:only-child{border-radius:12px 12px 0 0 !important}
-html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-a:not([class*="sk-"]) p{border-radius:0 18px 18px 18px !important}
+html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-a:not(.skn) p{border-radius:0 18px 18px 18px !important}
 html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-line .cap-row{border-radius:15px}
 html[data-uiskin="claude-desk"].overlay #ovRoot.cap.st-line .cap-nm b{border-radius:6px !important}
 html[data-uiskin="claude-desk"] .ovf-pin{border-radius:12px}
@@ -1116,6 +1116,32 @@ html[data-uiskin="claude-desk"] .rvx-wf span{border-radius:6px 6px 0 0}
 html[data-uiskin="claude-desk"] .rvx-wfc span{border-radius:9px}
 html[data-uiskin="claude-desk"].overlay.ov-rsz-r body::after,
 html[data-uiskin="claude-desk"].overlay.ov-rsz-b body::after{border-radius:3px}
+html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt,
+html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc{border-radius:4.5px}
+html[data-uiskin="claude-desk"].overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){border-radius:4.5px}
+html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) .ovf-pin{border-radius:3px}
+html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){border-radius:4.5px}
+html[data-uiskin="claude-desk"].overlay .fjw-mv{border-radius:4.5px}
+html[data-uiskin="claude-desk"] .st-olb{border-radius:9px}
+html[data-uiskin="claude-desk"] .st-olm{border-radius:6px}
+html[data-uiskin="claude-desk"] .st-olm i{border-radius:3px}
+html[data-uiskin="claude-desk"] .gt2 .g2-nv i{border-radius:6px}
+html[data-uiskin="claude-desk"] .gt2 .g2-tb>span{border-radius:4.5px}
+html[data-uiskin="claude-desk"] .gt2 .g2-st i.L,
+html[data-uiskin="claude-desk"] .gt2 .g2-st i.R{border-radius:4.5px}
+html[data-uiskin="claude-desk"] .gt2 .g2-ot>span{border-radius:6px}
+html[data-uiskin="claude-desk"] .gt2 .g2-ot b{border-radius:4.5px}
+html[data-uiskin="claude-desk"] .gt2 .g2-fc{border-radius:9px}
+html[data-uiskin="claude-desk"] .gt2 .g2-fc img{border-radius:9px}
+html[data-uiskin="claude-desk"] .gt2 .g2-fc i{border-radius:3px}
+html[data-uiskin="claude-desk"] .gt2 .g2-cx em,
+html[data-uiskin="claude-desk"] .gt2 .g2-cdn em{border-radius:4.5px}
+html[data-uiskin="claude-desk"] .gt2 .g2-cdn>span>span i{border-radius:3px}
+html[data-uiskin="claude-desk"] .gt2 .g2-ph{border-radius:9px}
+html[data-uiskin="claude-desk"] .gt2 .g2-ph .nx-ph{border-radius:9px}
+html[data-uiskin="claude-desk"] .gt2 .g2-trk{border-radius:6px}
+html[data-uiskin="claude-desk"] .gt2 .g2-trk i{border-radius:6px}
+html[data-uiskin="claude-desk"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:9px}
 html[data-uiskin="claude-desk"] body.v6 .kpi{border-radius:6px}
 html[data-uiskin="claude-desk"] body.v6 .badge{border-radius:6px}
 html[data-uiskin="claude-desk"] body.v6 .ch-pick{border-radius:9px}
@@ -1173,7 +1199,7 @@ html[data-uiskin="claude-desk"] body.v6 #view-now .hh-bx{border-radius:15px}
 html[data-uiskin="claude-desk"] body.v6 #view-now .hh-fm i{border-radius:7.5px}
 html[data-uiskin="claude-desk"] body.v6 #view-now .hh-r{border-radius:15px}
 html[data-uiskin="claude-desk"] body.v6 #view-now .hh-a{border-radius:15px}
-@media (min-width: 1800px){html[data-uiskin="claude-desk"] body.v6:not([class*="ysk-sbst-"]) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:18px}}
+@media (min-width: 1800px){html[data-uiskin="claude-desk"] body.v6:not(.ysw-sbst) #sbSlim .sbh.bc2 .sbh-main.sbhx > .sbh-fl{border-radius:18px}}
 html[data-uiskin="claude-desk"] #v6alerts .nf-cnt{border-radius:24px}
 html[data-uiskin="claude-desk"] #v6alerts .nf-cnt span{border-radius:18px}
 html[data-uiskin="claude-desk"] #v6morep #v6tg.v6tg-in{border-radius:9px}

@@ -24,42 +24,42 @@
     Object.keys(add || {}).forEach(function (k) { var r = R.filter(function (x) { return x.n === k; })[0]; if (r) r.v += add[k]; });
     R.sort(function (a, b) { return b.v - a.v; }); R.forEach(function (r) { r.rk = 1 + R.filter(function (x) { return x.v > r.v; }).length; r.tie = R.filter(function (x) { return x.v === r.v; }).length > 1; }); return R;
   }
-  var CSS = '.fjc{position:relative;font-family:inherit;color:#eef2f6;background:#111821;border:2px solid #263241;border-radius:10px;overflow:hidden;box-sizing:border-box;letter-spacing:-.01em;font-feature-settings:"tnum"}'
+  var CSS = '.fjc{position:relative;font-family:inherit;color:#ededed;background:#161616;border:1px solid #2e2e2e;border-radius:3px;overflow:hidden;box-sizing:border-box;letter-spacing:-.01em;font-feature-settings:"tnum"}'
     + '.fjc *{box-sizing:border-box}'
-    + '.fjc-sb{display:grid;grid-template-columns:230px minmax(0,1fr) auto minmax(0,1fr) 230px;align-items:center;height:44px;background:#0b1017;font-size:17px;font-weight:800;white-space:nowrap}'
-    + '.fjc-sb em{font-style:normal;height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1a2431;border-left:6px solid var(--tc,#b8202a);font-size:13px;color:#cfd8e2;overflow:hidden;text-overflow:ellipsis}'
-    + '.fjc-sb span{overflow:hidden;text-overflow:ellipsis;color:#8796a8;padding:0 12px}.fjc-sb span.h{text-align:right}.fjc-sb span.on{color:#fff}'
-    + '.fjc-sb u{text-decoration:none;display:flex;align-items:center;gap:8px;background:#1c2735;height:36px;padding:0 14px;border-radius:6px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.fjc-sb u b.on{color:#ff6b6b}.fjc-sb u i{width:9px;height:3px;background:#8796a8}'
-    + '.fjc-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:6px;background:#26313f;color:#cfd8e2;font:900 15px/28px inherit;text-align:center;cursor:pointer;padding:0;z-index:3}.fjc-x:hover{background:#b8202a;color:#fff}'
-    + '.fjc-bt{position:absolute;top:8px;right:8px;display:flex;gap:18px;z-index:3}.fjc-bt .fjc-x{position:static}.fjc-op svg{vertical-align:-2px}.fjc-op{height:28px;border:0;border-radius:6px;padding:0 9px;background:#26313f;color:#cfd8e2;font:800 12.5px/28px inherit;cursor:pointer;white-space:nowrap}.fjc-op:hover{background:#3a4859;color:#fff}'
-    + '.fjc-sb .mn{justify-self:end;margin-right:140px;background:#f2c14e;color:#1a1300;border-radius:5px;padding:2px 9px;font-size:14px}'
-    + '.fjc-bd,.fjc-as{background:#111821 var(--fja-navy) center/cover no-repeat}'
-    + '.fjc-bd{display:grid;grid-template-columns:112px minmax(0,1fr) 300px;border-top:2px solid #0b1017}'
-    + '.fjc-ph{padding:12px 0 12px 12px}.fjc-ph .fjc-fc{width:100px;height:120px;border-radius:9px;background:#1f2b3b;border:2px solid var(--tc,#b8202a);position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}'
-    + '.fjc-fc img,.fjc-fc .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:30px}.fjc-fc .fjc-cr{position:absolute;right:3px;bottom:3px;width:28px;height:28px;border-radius:50%;background:#0b1017;display:flex;align-items:center;justify-content:center;overflow:hidden}.fjc-fc .fjc-cr img{width:22px;height:22px;object-fit:contain}'
-    + '.fjc-md{padding:12px 14px 10px;display:flex;flex-direction:column;gap:9px;border-right:2px solid #1c2735;min-width:0}'
-    + '.fjc-nm{display:flex;align-items:baseline;gap:9px;min-width:0;white-space:nowrap}.fjc-nm small{font-size:15px;color:#9fb0c2;font-weight:600}.fjc-nm b{font-size:32px;font-weight:900;line-height:1;overflow:hidden;text-overflow:ellipsis}'
-    + '.fjc-tg{display:inline-flex;align-items:center;height:23px;padding:0 8px;border-radius:5px;font-size:13px;font-weight:800;background:#f2c14e;color:#1a1300;flex:none}.fjc-tg.b{background:#16263c;color:#9cc8ff}'
-    + '.fjc-ti{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:7px}.fjc-t{background:#0b1118;border:1px solid #1f2b39;border-radius:8px;padding:6px 9px 7px;min-width:0}'
-    + '.fjc-t span{display:block;font-size:12.5px;color:#8fa0b3;font-weight:700}.fjc-t b{display:block;font-size:29px;font-weight:900;line-height:1.05}.fjc-t b small{font-size:14.5px;font-weight:700;color:#cfd8e2;margin-left:2px}.fjc-t i{display:block;font-style:normal;font-size:12px;color:#8fa0b3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.fjc-t.hl{border-color:#6b4d12;background:#1a1408}.fjc-t.hl b{color:#ffd166}'
-    + '.fjc-rc{padding:9px 14px 6px;min-width:0}.fjc-rc h4{margin:0 0 4px;font-size:12.5px;color:#8fa0b3;font-weight:700;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.fjc-rc h4 b{color:#ffd166}'
-    + '.fjc-ld{position:relative;height:116px}.fjc-ld .ax{position:absolute;left:0;right:0;top:56px;height:3px;background:#263241}'
-    + '.fjc-ld .gp{position:absolute;top:50px;height:0;border-top:2px dashed #ffd166}.fjc-ld .gl{position:absolute;top:66px;font-size:12.5px;color:#ffd166;font-weight:800;white-space:nowrap;transform:translateX(-50%)}'
-    + '.fjc-pn{position:absolute;top:44px;transform:translateX(-50%);text-align:center}.fjc-pn u{text-decoration:none;width:26px;height:26px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#0b0f14;background:#8796a8;border:2px solid #111821}'
-    + '.fjc-pn.me u{background:#ffd166;width:32px;height:32px;margin-top:-3px;font-size:14px}.fjc-pn.mine u{background:var(--tc,#d9505a);color:#fff}'
-    + '.fjc-pn span{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:#b8c4d2;font-weight:600;line-height:1.2}.fjc-pn.t span{bottom:34px}.fjc-pn.b span{top:34px}.fjc-pn.me span{color:#fff;font-weight:800;font-size:13px}'
-    + '.fjc-sq{display:flex;flex-direction:column;gap:6px;margin-top:4px}.fjc-sq div{display:grid;grid-template-columns:minmax(0,1fr) 110px 26px;gap:8px;align-items:center;font-size:13px}.fjc-sq div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-sq div.me span{color:#ffd166;font-weight:800}.fjc-sq i{height:7px;border-radius:4px;background:#2b3a4d;display:block}.fjc-sq div.me i{background:#ffd166}.fjc-sq b{text-align:right}'
-    + '.fjc-as{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#141c26;border-top:2px solid #1c2735;font-size:14.5px;white-space:nowrap}.fjc-as .fjc-k{font-size:12.5px;color:#8fa0b3;font-weight:700}.fjc-as b.n{font-size:18px;font-weight:800}.fjc-as .g{background:#173b2a;color:#7ee2a8;border:1px solid #2a6b4a;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:800}.fjc-as .r{margin-left:auto}.fjc-as .r b{font-size:19px}'
-    + '.fjc-ft{display:grid;grid-template-columns:1fr 1fr;background:#0d131b;border-top:2px solid #1c2735}.fjc-ft>div{padding:8px 14px;display:flex;align-items:center;gap:9px;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden}.fjc-ft>div+div{border-left:2px solid #1c2735}.fjc-ft .fjc-k{font-size:12.5px;color:#8fa0b3;font-weight:700}'
-    + '.fjc-ms{flex:1;height:8px;background:#1c2633;border-radius:4px;position:relative;overflow:hidden;min-width:80px}.fjc-ms i{position:absolute;left:0;top:0;bottom:0;background:#ffd166;border-radius:4px}'
+    + '.fjc-sb{display:grid;grid-template-columns:230px minmax(0,1fr) auto minmax(0,1fr) 230px;align-items:center;height:44px;background:#121212;font-size:17px;font-weight:800;white-space:nowrap}'
+    + '.fjc-sb em{font-style:normal;height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1d1d1d;border-left:6px solid var(--tc,#b8202a);font-size:13px;color:#d6d6d6;overflow:hidden;text-overflow:ellipsis}'
+    + '.fjc-sb span{overflow:hidden;text-overflow:ellipsis;color:#8a8a8a;padding:0 12px}.fjc-sb span.h{text-align:right}.fjc-sb span.on{color:#fff}'
+    + '.fjc-sb u{text-decoration:none;display:flex;align-items:center;gap:8px;background:#1f1f1f;height:36px;padding:0 14px;border-radius:6px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}.fjc-sb u b.on{color:#ff6b6b}.fjc-sb u i{width:9px;height:3px;background:#8a8a8a}'
+    + '.fjc-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:3px;background:#242424;color:#d6d6d6;font:900 15px/28px inherit;text-align:center;cursor:pointer;padding:0;z-index:3}.fjc-x:hover{background:#b8202a;color:#fff}'
+    + '.fjc-bt{position:absolute;top:8px;right:8px;display:flex;gap:18px;z-index:3}.fjc-bt .fjc-x{position:static}.fjc-op svg{vertical-align:-2px}.fjc-op{height:28px;border:0;border-radius:6px;padding:0 9px;background:#242424;color:#d6d6d6;font:800 12.5px/28px inherit;cursor:pointer;white-space:nowrap}.fjc-op:hover{background:#3a3a3a;color:#fff}'
+    + '.fjc-sb .mn{margin-left:auto;background:#f2b134;color:#1a1300;border-radius:3px;padding:1px 7px;font-size:13px;flex:none}'
+    + '.fjc-bd,.fjc-as{background:#161616}'
+    + '.fjc-bd{display:grid;grid-template-columns:112px minmax(0,1fr) 300px;border-top:2px solid #121212}'
+    + '.fjc-ph{padding:12px 0 12px 12px}.fjc-ph .fjc-fc{width:100px;height:120px;border-radius:9px;background:#222222;border:2px solid var(--tc,#b8202a);position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}'
+    + '.fjc-fc img,.fjc-fc .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:30px}.fjc-fc .fjc-cr{position:absolute;right:3px;bottom:3px;width:28px;height:28px;border-radius:50%;background:#121212;display:flex;align-items:center;justify-content:center;overflow:hidden}.fjc-fc .fjc-cr img{width:22px;height:22px;object-fit:contain}'
+    + '.fjc-md{padding:12px 14px 10px;display:flex;flex-direction:column;gap:9px;border-right:2px solid #1f1f1f;min-width:0}'
+    + '.fjc-nm{display:flex;align-items:baseline;gap:9px;min-width:0;white-space:nowrap}.fjc-nm small{font-size:15px;color:#b4b4b4;font-weight:600}.fjc-nm b{font-size:32px;font-weight:900;line-height:1;overflow:hidden;text-overflow:ellipsis}'
+    + '.fjc-tg{display:inline-flex;align-items:center;height:23px;padding:0 8px;border-radius:5px;font-size:13px;font-weight:800;background:#f2b134;color:#1a1300;flex:none}.fjc-tg.b{background:#1c1c1c;color:#9cc8ff}'
+    + '.fjc-ti{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:7px}.fjc-t{background:#121212;border:1px solid #222222;border-radius:8px;padding:6px 9px 7px;min-width:0}'
+    + '.fjc-t span{display:block;font-size:12.5px;color:#8a8a8a;font-weight:700}.fjc-t b{display:block;font-size:29px;font-weight:900;line-height:1.05}.fjc-t b small{font-size:14.5px;font-weight:700;color:#d6d6d6;margin-left:2px}.fjc-t i{display:block;font-style:normal;font-size:12px;color:#8a8a8a;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.fjc-t.hl{border-color:#6b4d12;background:#1a1408}.fjc-t.hl b{color:#f2b134}'
+    + '.fjc-rc{padding:9px 14px 6px;min-width:0}.fjc-rc h4{margin:0 0 4px;font-size:12.5px;color:#8a8a8a;font-weight:700;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.fjc-rc h4 b{color:#f2b134}'
+    + '.fjc-ld{position:relative;height:116px}.fjc-ld .ax{position:absolute;left:0;right:0;top:56px;height:3px;background:#2e2e2e}'
+    + '.fjc-ld .gp{position:absolute;top:50px;height:0;border-top:2px dashed #f2b134}.fjc-ld .gl{position:absolute;top:66px;font-size:12.5px;color:#f2b134;font-weight:800;white-space:nowrap;transform:translateX(-50%)}'
+    + '.fjc-pn{position:absolute;top:44px;transform:translateX(-50%);text-align:center}.fjc-pn u{text-decoration:none;width:26px;height:26px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#121212;background:#8a8a8a;border:2px solid #161616}'
+    + '.fjc-pn.me u{background:#f2b134;width:32px;height:32px;margin-top:-3px;font-size:14px}.fjc-pn.mine u{background:var(--tc,#d9505a);color:#fff}'
+    + '.fjc-pn span{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:#c4c4c4;font-weight:600;line-height:1.2}.fjc-pn.t span{bottom:34px}.fjc-pn.b span{top:34px}.fjc-pn.me span{color:#fff;font-weight:800;font-size:13px}'
+    + '.fjc-sq{display:flex;flex-direction:column;gap:6px;margin-top:4px}.fjc-sq div{display:grid;grid-template-columns:minmax(0,1fr) 110px 26px;gap:8px;align-items:center;font-size:13px}.fjc-sq div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-sq div.me span{color:#f2b134;font-weight:800}.fjc-sq i{height:7px;border-radius:4px;background:#333333;display:block}.fjc-sq div.me i{background:#f2b134}.fjc-sq b{text-align:right}'
+    + '.fjc-as{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#181818;border-top:2px solid #1f1f1f;font-size:14.5px;white-space:nowrap}.fjc-as .fjc-k{font-size:12.5px;color:#8a8a8a;font-weight:700}.fjc-as b.n{font-size:18px;font-weight:800}.fjc-as .g{background:#2e2e2e;color:#7ee2a8;border:1px solid #2a6b4a;border-radius:5px;padding:1px 8px;font-size:13px;font-weight:800}.fjc-as .r{margin-left:auto}.fjc-as .r b{font-size:19px}'
+    + '.fjc-ft{display:grid;grid-template-columns:1fr 1fr;background:#121212;border-top:2px solid #1f1f1f}.fjc-ft>div{padding:8px 14px;display:flex;align-items:center;gap:9px;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden}.fjc-ft>div+div{border-left:2px solid #1f1f1f}.fjc-ft .fjc-k{font-size:12.5px;color:#8a8a8a;font-weight:700}'
+    + '.fjc-ms{flex:1;height:8px;background:#1f1f1f;border-radius:4px;position:relative;overflow:hidden;min-width:80px}.fjc-ms i{position:absolute;left:0;top:0;bottom:0;background:#f2b134;border-radius:4px}'
     + '.fjc-bd{height:160px}.fjc-t5{display:flex;flex-direction:column;gap:2px}.fjc-t5 div{display:grid;grid-template-columns:24px 118px minmax(0,1fr) 26px;gap:6px;align-items:center;font-size:13px;height:20px}'
-    + '.fjc-t5 em{font-style:normal;color:#8fa0b3;font-weight:800;font-size:12px}.fjc-t5 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.fjc-t5 span small{font-size:11px;color:#7f8c9b;margin-left:5px;font-weight:600}'
-    + '.fjc-t5 i{display:block;height:8px;border-radius:4px;background:#3a4859}.fjc-t5 b{text-align:right;font-weight:900}.fjc-t5 .mine i{background:var(--tc,#d9505a)}.fjc-t5 .me span,.fjc-t5 .me b,.fjc-t5 .me em{color:#ffd166}.fjc-t5 .me i{background:#ffd166}'
+    + '.fjc-t5 em{font-style:normal;color:#8a8a8a;font-weight:800;font-size:12px}.fjc-t5 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.fjc-t5 span small{font-size:11px;color:#7a7a7a;margin-left:5px;font-weight:600}'
+    + '.fjc-t5 i{display:block;height:8px;border-radius:4px;background:#3a3a3a}.fjc-t5 b{text-align:right;font-weight:900}.fjc-t5 .mine i{background:var(--tc,#d9505a)}.fjc-t5 .me span,.fjc-t5 .me b,.fjc-t5 .me em{color:#f2b134}.fjc-t5 .me i{background:#f2b134}'
     + '.fjc-ft>div.fjc-hit{background:#2a1d00;font-size:15px}'
-    + '.fjc-tg.pk{background:#2a1d00;color:#ffd166;border:1px solid #f2c14e}'
-    + '.fjc-gx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0d131b;border-top:2px solid #1c2735;height:110px}.fjc-gx>div{padding:6px 14px 8px;min-width:0;overflow:hidden}.fjc-gx>div+div{border-left:2px solid #1c2735}'
-    + '.fjc-gx h5{margin:0;font-size:12.5px;color:#9fb0c2;font-weight:800;white-space:nowrap}.fjc-gx svg{display:block;width:100%;height:60px;margin-top:1px}.fjc-gx h5{display:flex;align-items:center;gap:6px}.fjc-gx h5 small{font-weight:600;color:#7f8c9b}.fjc-gx .lg{margin-left:auto;font-size:11px;font-weight:700;color:#8fa0b3;display:flex;align-items:center;gap:4px}.fjc-gx .lg i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-left:4px}.fjc-gx p{margin:1px 0 0;font-size:12px;color:#9fb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-gx p b{color:#eef2f6}.fjc-gx p .y{color:#ffd166}'
+    + '.fjc-tg.pk{background:#2a1d00;color:#f2b134;border:1px solid #f2b134}'
+    + '.fjc-gx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#121212;border-top:2px solid #1f1f1f;height:110px}.fjc-gx>div{padding:6px 14px 8px;min-width:0;overflow:hidden}.fjc-gx>div+div{border-left:2px solid #1f1f1f}'
+    + '.fjc-gx h5{margin:0;font-size:12.5px;color:#b4b4b4;font-weight:800;white-space:nowrap}.fjc-gx svg{display:block;width:100%;height:60px;margin-top:1px}.fjc-gx h5{display:flex;align-items:center;gap:6px}.fjc-gx h5 small{font-weight:600;color:#7a7a7a}.fjc-gx .lg{margin-left:auto;font-size:11px;font-weight:700;color:#8a8a8a;display:flex;align-items:center;gap:4px}.fjc-gx .lg i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-left:4px}.fjc-gx p{margin:1px 0 0;font-size:12px;color:#b4b4b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjc-gx p b{color:#ededed}.fjc-gx p .y{color:#f2b134}'
     /* fj-big-v1 (jacob 12-12 18:18 KST picked ② 큰 사진): the photo column is wider and filled with the club colour + the season's goal count
        behind; the face itself grows only to 104 px (Fable: 64 px photos) (FM's photos are small, bigger would blur), the shirt-back fallback the same */
     + '.fjc-bd{grid-template-columns:150px minmax(0,1fr) 300px}.fjc-ph{padding:0!important;position:relative;overflow:hidden;background:linear-gradient(165deg,var(--tc,#9b1c31) 0%,#2c0e15 64%,#130a0d 100%)}'
@@ -67,7 +67,7 @@
     + '.fjc-ph .fjc-fc{position:absolute!important;left:0;right:0;bottom:0;width:auto!important;height:160px!important;border:0!important;border-radius:0!important;background:transparent!important;display:flex;align-items:flex-end;justify-content:center}'
     + '.fjc-ph .fjc-fc img.fjc-img,.fjc-ph .fjc-fc .initials{width:104px!important;height:104px!important;max-width:104px;object-fit:contain;object-position:50% 100%;background:transparent}'
     + '.fjc-ph .fjc-fc img.fjc-img{margin-bottom:14px;border-radius:9px;border:2px solid rgba(255,255,255,.18);object-fit:cover}.fjc-ph .fjc-fc .fc{background-color:transparent}.fjc-ph .fjc-fc .fjc-cr{right:8px!important;bottom:8px!important}'
-    + '.fjc .up{color:#5fe08f;font-weight:800}.fjc .y{color:#ffd166;font-weight:800}.fjc .rk{color:#ffd166}.fjc .dn{color:#ff8d8d;font-weight:800}';
+    + '.fjc .up{color:#5fe08f;font-weight:800}.fjc .y{color:#f2b134;font-weight:800}.fjc .rk{color:#f2b134}.fjc .dn{color:#ff8d8d;font-weight:800}';
   function art() { if (document.getElementById('fja-css')) return; var l = document.createElement('link'); l.id = 'fja-css'; l.rel = 'stylesheet'; l.href = '/v6-art-fj.css'; document.head.appendChild(l); }
   function css() { art(); if (document.getElementById('fjc-css')) return; var st = document.createElement('style'); st.id = 'fjc-css'; st.textContent = CSS; document.head.appendChild(st); }
 
@@ -112,7 +112,7 @@
     var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre) || gxFew(sq, p, I, k); } catch (e) { gx = ''; }
     try { if (gx && h.small && h.small()) gx = ''; } catch (e) { }   // Fable 614 G3: small screens (zoom < 0.8) keep the card readable without the 3 charts
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 112 : 0) + 4;
-    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<div class="fjc-bt" data-fjhot="1"><button type="button" class="fjc-op" data-fjop="1" title="진하기 바꾸기 (설정 › 득점 카드 진하기와 같아요)"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg> <span>' + opLb() + '</span></button>' + '<button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div></div>', w: 900, h: hgt, gx: !!gx, hot: [775, 6, 120, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
+    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<div class="fjc-bt" data-fjhot="1"><button type="button" class="fjc-op" data-fjop="1" title="진하기 바꾸기 (설정 › 득점 카드 진하기와 같아요)"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg> <span>' + opLb() + '</span></button>' + '<button type="button" class="fjc-op fjc-sz" data-fjsz="calm" title="작은 카드로 (설정 › 골 화면 크기와 같아요)">\u2921 작게</button><button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div></div>', w: 900, h: hgt, gx: !!gx, hot: [775, 6, 120, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
   /* fj-gx-v1 (jacob 12-12 17:44 KST '골넣으면 나오는 화면에 그래프나 이미지 좀더'): a strip of 3 small charts under the card, from 야고비's own
      match-by-match records (perf: one line per match per player): 최근 10경기 골 · 시즌 누적 골 (+ 구단 한 시즌 최다 · 이 선수 지난 시즌) · 평점 흐름.
@@ -195,7 +195,7 @@
   function shortClub(c) { c = cn(c); var w = c.split(' '); return w[0].length >= 2 ? w[0] : c; }
   function scoreBug(o, h) {   // own broadcast score bug (same facts as the GOAL pop-up's top line; own markup so the goal window's styles don't move it)
     var cm = (o.cx && o.cx.cm) || '', sa = o.side === 'a', mn = o.min != null && String(o.min).replace(/['\u2032\s]+$/, '') ? String(o.min).replace(/['\u2032\s]+$/, '') + '\u2032' : '';   /* Fable: 'GOAL 12\'\'' */
-    return '<div class="fjc-sb"><em><i class="fji fji-a08" style="--fjs:22px"></i>' + esc(cm || '\uacbd\uae30') + '</em><span class="h' + (sa ? '' : ' on') + '">' + esc(o.home) + '</span><u><b' + (sa ? '' : ' class="on"') + '>' + esc(o.hs) + '</b><i></i><b' + (sa ? ' class="on"' : '') + '>' + esc(o.as) + '</b></u><span' + (sa ? ' class="on"' : '') + '>' + esc(o.away) + '</span>' + (mn ? '<b class="mn">GOAL ' + mn + '</b>' : '<b></b>') + '</div>';
+    return '<div class="fjc-sb"><em><i class="fji fji-a08" style="--fjs:22px"></i>' + esc(cm || '\uacbd\uae30') + (mn ? '<b class="mn">' + mn + '</b>' : '') + '</em><span class="h' + (sa ? '' : ' on') + '">' + esc(o.home) + '</span><u><b' + (sa ? '' : ' class="on"') + '>' + esc(o.hs) + '</b><i></i><b' + (sa ? ' class="on"' : '') + '>' + esc(o.as) + '</b></u><span' + (sa ? ' class="on"' : '') + '>' + esc(o.away) + '</span>' + '<b></b></div>';   /* Fable R-4: the minute sits in the left tab, out from under the buttons */
   }
   function milestone(sea, car) {
     var a = null, b = null, ns = nextStep(sea, STEPS); if (ns && ns - sea <= 5) a = { t: '시즌 ' + ns + '골까지', left: ns - sea, p: Math.round(sea / ns * 100) };
@@ -217,6 +217,58 @@
     if (!all.length) return ''; var tg = all.reduce(function (a, r) { return a + r.v; }, 0), mx = Math.max(1, all[0].v), S = all.slice(0, 5), mi = all.filter(function (r) { return r.n === k; })[0];
     if (mi && S.indexOf(mi) < 0) S[4] = mi;
     return '<h4><span>팀 안 득점 순위 (모든 대회)</span>' + (mi ? '<b>팀 ' + tg + '골 중 ' + mi.v + '골</b>' : '') + '</h4><div class="fjc-t5">' + S.map(function (r) { var rk = 1 + all.filter(function (x) { return x.v > r.v; }).length, tie = all.filter(function (x) { return x.v === r.v; }).length > 1; return '<div class="' + (r.n === k ? 'me' : 'mine') + '"><em>' + (tie ? '=' : '') + rk + '</em><span>' + esc(ln(r.n)) + '</span><i style="width:' + Math.round(12 + r.v / mx * 78) + '%"></i><b>' + r.v + '</b></div>'; }).join('') + '</div>';
+  }
+
+  /* fj-calm-v1 (jacob 12-13 13:48 KST 'Goal나오는거 디자인좀 고치자 정신없고 안이뻐', 시안 A 한 장 이어가기): beat 2 as ONE small box (500×128) in
+     the 먹빛 look: photo · name · minute, then the one number that matters (리그 N호골 + where that puts him) and one assist line. The 900-px card
+     (charts, TOP 5, tiles) stays as '자세히' (yagobi.fjlook = full). Solid colours only (the goal window is colour-keyed); the time line is a
+     transform animation set once with the html. */
+  var CCSS = '.fjq{position:relative;width:500px;height:128px;box-sizing:border-box;display:grid;grid-template-columns:102px minmax(0,1fr);background:#161616;border:1px solid #2e2e2e;border-radius:3px;overflow:hidden;color:#ededed;font-family:inherit;letter-spacing:-.01em;font-feature-settings:"tnum"}'
+    + '.fjq *{box-sizing:border-box}.fjq-e{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc,#7a1f2b)}'
+    + '.fjq-ph{margin-left:6px;width:96px;height:126px;background:#242424;overflow:hidden;position:relative}.fjq-ph img,.fjq-ph .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:26px}'
+    + '.fjq-tx{padding:12px 16px 0 16px;display:flex;flex-direction:column;gap:7px;min-width:0}'
+    + '.fjq-nm{display:flex;align-items:baseline;gap:8px;white-space:nowrap;min-width:0;padding-right:86px}.fjq-nm small{font-size:15px;color:#b4b4b4;font-weight:600}.fjq-nm b{font-size:28px;font-weight:900;line-height:1;overflow:hidden;text-overflow:ellipsis}.fjq-nm .pk{color:#f2b134;font-size:15px;font-weight:900}'
+    + '.fjq-mn{flex:none;align-self:center;background:#f2b134;color:#14100a;font-weight:800;font-size:14px;border-radius:2px;padding:1px 7px;line-height:20px}'
+    + '.fjq-bt{position:absolute;top:10px;right:9px;display:flex;gap:14px;z-index:3}.fjq-sz{height:24px;border:0;border-radius:3px;padding:0 6px;background:#242424;color:#b4b4b4;font:700 12px/24px inherit;cursor:pointer;white-space:nowrap}.fjq-sz:hover{background:#3a3a3a;color:#fff}.fjq-x{width:24px;height:24px;border:0;border-radius:3px;background:#242424;color:#b4b4b4;font:800 12px/24px inherit;text-align:center;cursor:pointer;padding:0}.fjq-x:hover{background:#7a1f2b;color:#fff}'
+    + '.fjq-l1{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjq-l1 b{font-size:22px;font-weight:900;color:#f2b134}.fjq-l1 .a{color:#f2b134}.fjq-l1 .f{color:#8a8a8a;font-weight:600}'
+    + '.fjq-l2{font-size:14px;color:#b4b4b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjq-l2 b{color:#ededed;font-weight:700}'
+    + '.fjq-tm{position:absolute;left:6px;right:0;bottom:0;height:3px;background:#242424}.fjq-tm i{display:block;height:100%;background:#f2b134;transform-origin:left;animation:fjqT var(--d,6.5s) linear forwards}'
+    + '@keyframes fjqT{from{transform:scaleX(1)}to{transform:scaleX(0)}}'
+    /* beat 1 (app.js gwCalmHtml): GOAL · score · minute · what the goal means, in the same box */
+    + '.fjq.g1{display:flex;align-items:center;gap:22px;padding-left:28px}.fjq.g1 .g{font-size:52px;font-weight:900;letter-spacing:.02em;line-height:1}'
+    + '.fjq.g1 .s{display:flex;flex-direction:column;gap:7px;min-width:0}.fjq.g1 .r{font-size:19px;font-weight:700;display:flex;align-items:center;gap:9px;white-space:nowrap}.fjq.g1 .r b{font-size:25px;font-weight:900}.fjq.g1 .r b.on{color:#f2b134}.fjq.g1 .r span{overflow:hidden;text-overflow:ellipsis;max-width:110px}'
+    + '.fjq.g1 .m{font-size:14px;font-weight:700;color:#b4b4b4;display:flex;gap:8px;align-items:center}.fjq.g1 .m em{font-style:normal;background:#f2b134;color:#14100a;border-radius:2px;padding:0 7px;line-height:20px}'
+    /* a worn 중계 세트 paints #ovRoot (chat look); in the colour-keyed goal window the see-through band above the GOAL must stay see-through */
+    + 'html body[class*="ysk-ovset-"] #ovRoot#ovRoot#ovRoot.gwin{background:transparent!important}'
+    /* the coin shop's 📺 중계 세트 (v6-ovsets.css vars on body) dresses the box: solid set colour (the window is colour-keyed), set text/accent/number font */
+    + 'html body[class*="ysk-ovset-"] .fjq{background:var(--os-solid,#161616);border-color:var(--os-ln,#2e2e2e);color:var(--os-tx,#ededed)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-nm b,.fjq-l1,.fjq-l2 b,.g,.r){color:var(--os-tx,#ededed)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-nm small,.fjq-l2,.m,.fjq-l1 .f){color:var(--os-mu,#b4b4b4)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-l1 b,.fjq-l1 .a,.r b.on,.fjq-nm .pk){color:var(--os-ac,#f2b134)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-l1 b,.r b,.fjq-mn){font-family:var(--os-num,inherit)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-mn,.m em,.fjq-tm i){background:var(--os-ac,#f2b134);color:var(--os-solid,#14100a)}html body[class*="ysk-ovset-"] .fjq :is(.fjq-x,.fjq-tm,.fjq-ph){background:color-mix(in srgb,var(--os-solid,#161616) 82%,var(--os-tx,#fff))}'
+    + '#ovRoot.gwin.alt .fjq-tm i{animation-play-state:paused}#ovRoot.gwin.alt .fjq{outline:3px dashed #f2b134;outline-offset:-3px}@media (prefers-reduced-motion:reduce){.fjq-tm i{animation:none}}';
+  function ccss() { if (document.getElementById('fjq-css')) return; var st = document.createElement('style'); st.id = 'fjq-css'; st.textContent = CCSS; document.head.appendChild(st); }
+  function calm(d, sh) {
+    var h = H(), I = sh && sh.fjIn; if (!I || !I.who || !d) return null; ccss();
+    var k = cn(I.who), sq = d.squad || [], p = sq.filter(function (q) { return q && cn(q.name) === k; })[0] || {}, cx = sh.cx || {};
+    var addG = {}; addG[k] = I.lg ? I.tdy : 0; var LG = leaders(d, /^(골|득점|goals?)$/i, addG), me = LG ? LG.filter(function (r) { return r.n === k; })[0] : null;
+    var lgN = me ? me.v : I.lg && cx.cn ? cx.cn : I.lg && cx.n && !cx.cn ? cx.n : null, seaN = cx.n || ((p.goals | 0) + I.tdy);
+    var where = '';
+    if (me) { var oth = LG.filter(function (r) { return r.n !== k; }); where = me.rk === 1 && !me.tie ? '득점 <span class="a">1위</span>' + (oth[0] ? ' <span class="f">· 2위와 ' + (me.v - oth[0].v) + '골 차</span>' : '') : me.rk === 1 ? '득점 <span class="a">공동 1위</span>' : '득점 ' + (me.tie ? '공동 ' : '') + me.rk + '위 <span class="f">· 1위와 ' + (LG[0].v - me.v) + '골 차</span>'; }
+    var hit = null; if (STEPS.indexOf(seaN) >= 0 && seaN >= 10) hit = '시즌 ' + seaN + '골 달성';
+    if (I.tdy >= 3) where = '<span class="a">해트트릭</span>' + (me && me.rk === 1 ? ' <span class="f">· 득점 1위</span>' : ''); else if (I.tdy === 2) where = '<span class="a">오늘 2골</span>' + (where ? ' <span class="f">·</span> ' + where.replace(/ <span class="f">· [^<]*<\/span>/, '') : '');
+    else if (hit) where = '<span class="a">' + hit + '</span>' + (me && me.rk === 1 ? ' <span class="f">· 득점 1위</span>' : '');
+    var nth = function (t, n) { return n === 1 ? t + ' <b>첫</b> 골' : t + ' <b>' + n + '</b>호골'; }, l1 = (lgN != null ? nth('리그', lgN) : nth('시즌', seaN)) + (where ? ' · ' + where : '');
+    var l2 = '';
+    if (I.ast) { var ka = cn(I.ast), addA = {}; addA[ka] = I.lg ? I.tdyA : 0; var LA = leaders(d, /^(도움|어시스트|assists?)$/i, addA), ma = LA ? LA.filter(function (r) { return r.n === ka; })[0] : null, pa = sq.filter(function (q) { return q && cn(q.name) === ka; })[0];
+      l2 = '도움 <b>' + esc(ka) + '</b>' + (ma ? ' · 리그 ' + ma.v + '도움' + (ma.rk === 1 ? (ma.tie ? ', 공동 1위' : ', 1위') : ma.rk <= 5 ? ', ' + (ma.tie ? '공동 ' : '') + ma.rk + '위' : '') : pa ? ' · 시즌 ' + ((pa.assists | 0) + (I.tdyA || 1)) + '도움' : ''); }
+    else l2 = esc(sh.mean || '') + (lgN != null && seaN > lgN ? (sh.mean ? ' · ' : '') + '모든 대회 ' + seaN + '골' : '');
+    var pk = (h.pick && h.pick()) || null, isPk = pk && cn(pk.name) === k;
+    var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjq-img') : '';
+    var mn = sh.min != null && String(sh.min).replace(/['′\s]+$/, '') ? String(sh.min).replace(/['′\s]+$/, '') + '′' : '';
+    var dur = (h.dur && h.dur()) || 6500;
+    var html = '<div class="fjq" style="--tc:' + esc(sh.col || '#7a1f2b') + '"><span class="fjq-e"></span><div class="fjq-ph">' + face + '</div><div class="fjq-tx">'
+      + '<div class="fjq-nm">' + (isPk ? '<span class="pk" title="내가 찍은 선수">★</span>' : '') + (fn(I.who) ? '<small>' + esc(fn(I.who)) + '</small>' : '') + '<b>' + esc(ln(I.who).toUpperCase()) + '</b>' + (mn ? '<span class="fjq-mn">' + mn + '</span>' : '') + '</div>'
+      + '<div class="fjq-l1">' + l1 + '</div>' + (l2 ? '<div class="fjq-l2">' + l2 + '</div>' : '') + '</div>'
+      + '<div class="fjq-bt" data-fjhot="1"><button type="button" class="fjq-sz" data-fjsz="full" title="큰 카드로 (설정 › 골 화면 크기와 같아요)">크게</button><button type="button" class="fjq-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">✕</button></div>'
+      + '<span class="fjq-tm"><i style="--d:' + dur + 'ms"></i></span></div>';
+    return { html: html, w: 500, h: 128, gx: false, calm: 1 };
   }
 
   // ── MOM block on top of the match report ──
@@ -304,5 +356,5 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       + side + tr + '</div></div>';
   }
   function foldOn() { if (Y.__fjmx) return; Y.__fjmx = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjmx]'); if (!t) return; var c = t.closest('.fjm'); if (!c) return; e.preventDefault(); e.stopPropagation(); var f = !c.classList.contains('fold'); try { localStorage.setItem('yagobi.fj.momfold', f ? '1' : '0'); } catch (er) { } [].forEach.call(document.querySelectorAll('.fjm'), function (x) { x.classList.toggle('fold', f); var b = x.querySelector('.fjm-x'); if (b) b.textContent = f ? '\u25BE' : '\u2715'; }); }, true); }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, mom: mom, _leaders: leaders, _milestone: milestone };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, calm: calm, ccss: function () { ccss(); }, mom: mom, _leaders: leaders, _milestone: milestone };
 })();
