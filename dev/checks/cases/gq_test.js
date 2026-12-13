@@ -96,7 +96,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const R5 = await nw.evaluate(() => { const d = YG.state.data, S = YG.state; S.gslC = null; let t = Date.now() + 100000; const seen = [], clips = [];
       for (let c = 0; c < 4; c++) { const cs = []; for (let k = 0; k < 12; k++) { const r = YG.ov3.gsLive(d, t); if (r && r.pages[r.i]) { const ty = r.pages[r.i].t; if (cs[cs.length - 1] !== ty) cs.push(ty); if (seen.indexOf(ty) < 0) seen.push(ty); } t += 1000; } clips.push(cs); t += 5000; }
       return { n: (S.gslC.pages || []).length, seen, clips }; });
-    ok('C5', R5.clips.every(c => c.length >= Math.min(3, R5.n)), '12초 하이라이트마다 카드 3장 (4초씩): ' + JSON.stringify(R5)); await nw.close(); }
+    ok('C5', R5.clips.every(c => c.length >= Math.min(c.includes('rank') ? 2 : 3, R5.n)), '12초 하이라이트마다 카드 3장 (4초씩, 순위는 8초): ' + JSON.stringify(R5)); await nw.close(); }
   // fj-win-v1 (jacob 12-13 '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the card in its own window, the info window apart
   for (const fjp of ['tl', 'tc']) {
     await pg.evaluate(P => { localStorage.setItem('yagobi.fjlook', 'calm'); localStorage.setItem('yagobi.ovfj', JSON.stringify(P === 'tc' ? { pl: 'tc' } : {})); localStorage.setItem('yagobi.ovnote', JSON.stringify({ pl: 'tl' })); }, fjp);
