@@ -18492,7 +18492,12 @@
   }
   function rbTick(d) {
     // late-rec-v1: FM started again (the data's version counts from 0 again): what this window followed live belongs to the old run
-    var dv = +d.version || 0; if (state.rbVer && dv && dv < state.rbVer) { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; state.rbArm = Date.now(); } if (dv) state.rbVer = dv;
+    var dv = +d.version || 0; if (state.rbVer && dv && dv < state.rbVer) {
+      // rb-live-v1 (jacob 12-13 6.0.18: Swansea 0-4 at FT, 매치센터 stayed on the pre-match page): 25 s after the whistle the DLL bound FM's
+      //   day again ('FM day key lost') and its version restarted, so the match just followed live was dropped as an unsaved replay.
+      //   FM cannot be restarted and a save loaded within 2 minutes of a live read, so a version drop that soon is a re-bind, not a restart.
+      if (state.mcSeenLive && Date.now() - (state.mcSeenLive.at || 0) < 120000) { try { ftLog('version ' + state.rbVer + '→' + dv + ' right after a live match: kept (re-bind, not a restart)'); } catch (e) { } }
+      else { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; state.rbArm = Date.now(); } } if (dv) state.rbVer = dv;
     // rb-arm-v1 (idle QA 4/4: 기록실 lost the match before every new one, 44 games stayed 44): the clean-up below guessed an
     // unsaved play-through from FM naming an older match as its last one, which is also just FM being late. It now runs only
     // for 10 minutes after a reload is known: FM started again, FM's date went back, or this window was just opened.
