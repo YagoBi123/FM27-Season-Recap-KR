@@ -1056,6 +1056,98 @@ namespace SeasonReview
             return false;
         }
 
+        internal struct StatSnap
+        {
+            public string Label;
+            public double Home, Away;
+            public byte Decimals;
+            public bool Percent;
+        }
+
+        internal struct TableRowSnap
+        {
+            public int Pos, Played, Gd, Points;
+            public string Team;
+            public sbyte Arrow;
+            public bool Mine;
+        }
+
+        private static readonly (string Key, string AltKey, string Label, byte Decimals, bool Percent)[] InfoStatCatalog =
+        {
+            ("TotalPossession", "Possession", "점유율", 0, true),
+            ("ExpectedGoals", null, "xG", 1, false),
+            ("TotalShots", "Shots", "슈팅", 0, false),
+            ("ShotsOnTarget", null, "유효 슈팅", 0, false),
+            ("ChancesCreated", null, "기회 창출", 0, false),
+            ("Corners", null, "코너킥", 0, false),
+            ("PassCompletionPercentage", null, "패스 성공률", 0, true),
+            ("FoulsMade", "Fouls", "파울", 0, false),
+        };
+
+        /// <summary>infm-info-v1 (lab): copies up to <c>dst.Length</c> available match stats into a pre-allocated buffer. Read only.</summary>
+        public static int CopyMatchStats(StatSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow || (m.hStats == null && m.aStats == null)) return 0;
+            int n = 0;
+            for (int i = 0; i < InfoStatCatalog.Length && n < dst.Length; i++)
+            {
+                var def = InfoStatCatalog[i];
+                bool hasH = TryGetStatValue(m.hStats, def.Key, def.AltKey, out double hv);
+                bool hasA = TryGetStatValue(m.aStats, def.Key, def.AltKey, out double av);
+                if (!hasH && !hasA) continue;
+                dst[n++] = new StatSnap { Label = def.Label, Home = hasH ? hv : 0, Away = hasA ? av : 0, Decimals = def.Decimals, Percent = def.Percent };
+            }
+            return n;
+        }
+
+        private static bool TryGetStatValue(Dictionary<string, double> map, string k1, string k2, out double val)
+        {
+            val = 0;
+            if (map == null) return false;
+            if (map.TryGetValue(k1, out val) && double.IsFinite(val)) return true;
+            if (k2 != null && map.TryGetValue(k2, out val) && double.IsFinite(val)) return true;
+            return false;
+        }
+
+        /// <summary>infm-info-v1 (lab): copies a 5-row live table window centred on our club (2 above, ours, 2 below). Read only.</summary>
+        public static int CopyLiveTableWindow(TableRowSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var last = _last;
+            var table = last?.table;
+            if (last?.match == null || !last.match.live || !LiveNow || table == null || table.Count == 0) return 0;
+            int mineIdx = -1;
+            for (int i = 0; i < table.Count; i++)
+            {
+                var r = table[i];
+                if (r != null && (r.mine || (!string.IsNullOrEmpty(last.club) && r.team == last.club))) { mineIdx = i; break; }
+            }
+            if (mineIdx < 0) return 0;
+            int cap = Math.Min(5, Math.Min(dst.Length, table.Count));
+            int start = Math.Max(0, Math.Min(mineIdx - 2, table.Count - cap));
+            int n = 0;
+            for (int i = 0; i < cap; i++)
+            {
+                var r = table[start + i];
+                if (r == null) continue;
+                int pos = r.pos ?? (start + i + 1);
+                sbyte arr = r.arrow == "up" ? (sbyte)1 : r.arrow == "down" ? (sbyte)-1 : (sbyte)0;
+                dst[n++] = new TableRowSnap
+                {
+                    Pos = pos,
+                    Team = r.team ?? "?",
+                    Played = r.played ?? 0,
+                    Gd = (r.gf ?? 0) - (r.ga ?? 0),
+                    Points = r.points ?? 0,
+                    Arrow = arr,
+                    Mine = (start + i) == mineIdx || r.mine,
+                };
+            }
+            return n;
+        }
+
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
