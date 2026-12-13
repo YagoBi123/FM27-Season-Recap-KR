@@ -73,9 +73,13 @@
   function htWatch() { var on = !!document.getElementById('htOv') && /ysk-htb-/.test(document.body.className); if (on && !htWas && eq('htb') === 'tab') snd('tok'); htWas = on; }
 
   // ══ overlays (opener · ceremony): shown once, close on click or by themselves. POPUP RULE: wait until no other full-screen popup is up ══
-  function busy() { var vw = innerWidth, vh = innerHeight, k = document.body.children; for (var i = 0; i < k.length; i++) { var e = k[i]; if (e.classList.contains('sn-ov') || e.offsetWidth < vw * 0.6 || e.offsetHeight < vh * 0.6) continue; var cs = getComputedStyle(e); if (cs.position === 'fixed' && cs.visibility !== 'hidden' && +cs.opacity > 0.1 && cs.pointerEvents !== 'none') return true; } return !!document.querySelector('.sn-ov'); }
+  // pop-seq-v1 (Fable R-S5, POPUP RULE): 야고비's own pop-up queue (.celebrate: 시즌 프리뷰 · 경기 뒤 소식 …) goes first; an opener or ceremony
+  // already up steps aside the moment one of those opens (it is a moment, not data), and comes back once after it; waits its turn otherwise
+  function popUp() { return !!document.querySelector('.celebrate'); }
+  function yield_() { if (!popUp()) return; [].forEach.call(document.querySelectorAll('.sn-ov:not(.out)'), function (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 400); if (o._a) { o._a.re = 1; OVQ.unshift(o._a); } }); }   // shown again (once) after the pop-up closes
+  function busy() { if (popUp()) return true; var vw = innerWidth, vh = innerHeight, k = document.body.children; for (var i = 0; i < k.length; i++) { var e = k[i]; if (e.classList.contains('sn-ov') || e.offsetWidth < vw * 0.6 || e.offsetHeight < vh * 0.6) continue; var cs = getComputedStyle(e); if (cs.position === 'fixed' && cs.visibility !== 'hidden' && +cs.opacity > 0.1 && cs.pointerEvents !== 'none') return true; } return !!document.querySelector('.sn-ov'); }
   var OVQ = [];
-  function ovPump() { if (!OVQ.length || busy()) return; var a = OVQ.shift(); a[3](ov0(a[0], a[1], a[2])); }
+  function ovPump() { if (!OVQ.length || busy()) return; var a = OVQ.shift(), o = ov0(a[0], a[1], a[2]); if (!a.re) o._a = a; a[3](o); }
   function ov(cls, html, ms, then) { OVQ.push([cls, html, ms, then || function () { }]); ovPump(); }
   function ov0(cls, html, ms) {
     snd({ 'k-light': 'kung', 'k-press': 'stamp', 'k-stamp': 'stamp' }[cls] || '');
@@ -162,7 +166,7 @@
   (function () { if (document.getElementById('sn10-css')) return; var st = document.createElement('style'); st.id = 'sn10-css'; st.textContent = CSS; document.head.appendChild(st); })();
 
   M.tick = function () { try { openerTick(); } catch (e) { } };
-  setInterval(function () { try { flapWatch(); htWatch(); } catch (e) { } }, 700);   // ~0.05 ms a tick (v8 measure); returns at once when nothing is worn
+  setInterval(function () { try { flapWatch(); htWatch(); yield_(); } catch (e) { } }, 700);   // ~0.05 ms a tick (v8 measure); returns at once when nothing is worn
   setInterval(function () { try { ovPump(); } catch (e) { } }, 3000);
   setInterval(M.tick, 10000); setTimeout(M.tick, 1500);
   try { X.apply(); if (X.isOpen()) X.draw(); } catch (e) { }

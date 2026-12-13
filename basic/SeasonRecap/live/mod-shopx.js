@@ -16,6 +16,8 @@
   // 🏆 각인: prices in Y코인 as shown (×PER raw). 신화 starts above 11,250.
   var ENGR = [['base', '각인 없음', 0, '·'], ['lg', '리그 우승 · 방패 명판', 25000, '🛡️', 'engr:lg'], ['cup', '컵 우승 · 리본 명판', 15000, '🎗️', 'engr:cup'], ['unb', '무패 시즌 · 백금 명판', 40000, '💠', 'engr:unb']];
   if (!X.cat('engr')) { X.SHOP.push({ cat: 'engr', name: '🏆 우승 각인', note: '우승해야 살 수 있어요 · 스코어보드 아래 명판에 우승한 시즌이 한 줄씩 새겨져요 · 평소엔 조용, 우리 골 때만 금빛 한 번', items: ENGR.map(function (x) { return [x[0], x[1], x[2] * PER, x[3], x[4]]; }) }); X.SECRET.engr = ['unb', '무패 시즌 · 백금 명판', '💠']; }
+  // myth35-engr-v1 (Fable R-S2): the 신화-priced plates get the same −35% as every other 신화 item (they are added after that loop ran); the secret 무패 plate keeps its price like every secret item
+  try { (X.cat('engr').items || []).forEach(function (it) { if (it[6] || !(it[2] > 11250000) || X.secret('engr', it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); } catch (e) { }
   // 📖 도감 칭호 (given, never sold): one per kind + the four collection steps
   var DEX_SKIP = { title: 1, engr: 1, gear: 1, boost: 1 };
   var DEX_NAME = { sbst: '방송국 사장', sb: '스코어보드 장인', goal: '세리머니 장인', chat: '채팅방 방장', nick: '닉네임 디자이너', alert: '후원 알림 장인', emote: '이모티콘 부자', mascot: '마스코트 부자', entry: '입장 연출가', flag: '깃발 수집가', horn: '응원단장', pitch: '그라운드 키퍼', bg: '배경 수집가', rt: '평점표 장인', crown: '왕관 수집가', flow: '흐름 그래프 장인', mom: 'MOM 연출가', q15: '15분 장인', bmi: '더비 연출가', cap: '자막 장인', frame: '액자 수집가', voice: '말투 수집가', speech: '연설가', gpack: '골 대사 장인', dth: '인테리어 감독', ltb: '순위표 장인', cframe: '카드 액자 장인', dbg: '덱 장인' };
