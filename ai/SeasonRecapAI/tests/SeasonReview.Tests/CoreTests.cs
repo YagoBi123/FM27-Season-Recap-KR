@@ -337,6 +337,13 @@ namespace SeasonReview.Tests
             var d = SeasonDataBuilder.Build(raw, _ => { });
             Assert.False(d.Players.Single(x => x.Name == "Striker One").LoanedOut);
 
+            // our own man away: OnLoanFrom may name us (his parent club), which must not read as 'borrowed'
+            raw = TestData.Season();
+            one = raw.Items(SeasonSpec.Players).Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One"));
+            one.Values["LoanClub.Name"] = TestData.Link("Faraway FC");
+            one.Values["OnLoanFrom.Name"] = TestData.Link(SeasonDataBuilder.Build(TestData.Season(), _ => { }).Club);
+            Assert.True(SeasonDataBuilder.Build(raw, _ => { }).Players.Single(x => x.Name == "Striker One").LoanedOut);
+
             raw = TestData.Season();
             rows = raw.Items(SeasonSpec.Players);
             rows.Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One")).Values["LoanClub.Name"] = TestData.Link("Faraway FC");

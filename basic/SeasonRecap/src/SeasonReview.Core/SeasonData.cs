@@ -1413,7 +1413,9 @@ namespace SeasonReview
             // without spaces. More flags than FM's out-on-loan count means the flag cannot be trusted: then deals alone decide.
             string Bare(string s) => new string((s ?? "").Where(ch => !char.IsWhiteSpace(ch)).ToArray());
             var loanArrivals = new HashSet<string>(data.Arrivals.Where(t => t.Loan && t.Player != null).Select(t => t.Player), StringComparer.Ordinal);
-            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom)
+            bool Ours(string s) => string.Equals(Bare(s), Bare(data.Club), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Bare(s), Bare(data.ClubLongName), StringComparison.OrdinalIgnoreCase);
+            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && (string.IsNullOrWhiteSpace(p.LoanFrom) || Ours(p.LoanFrom))
                 && !loanArrivals.Contains(p.Name) && !string.IsNullOrWhiteSpace(p.LoanClubName)
                 && !string.Equals(Bare(p.LoanClubName), Bare(data.Club), StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(Bare(p.LoanClubName), Bare(data.ClubLongName), StringComparison.OrdinalIgnoreCase)
