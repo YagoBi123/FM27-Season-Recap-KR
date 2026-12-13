@@ -157,9 +157,9 @@ namespace SeasonReview
                 if (lp == null || men == null) return 0;
                 // Fable R-1/R-2: every name a row answers counts; this side's own list first, the both-teams list only as the fallback
                 var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                foreach (var k in new[] { side, SeasonSpec.MatchLiveAll })
+                foreach (var k in new[] { side })
                     foreach (var q in lp.Items(k))
-                        foreach (var nk in new[] { "Player.Person.Name", "Player.Player.Name", "Player.DisplayString" })
+                        foreach (var nk in new[] { "Player.Person.Name" })
                         {
                             var n = SeasonDataBuilder.Text(q.Get(nk));
                             if (n != null && !by.ContainsKey(n)) by[n] = q;
@@ -168,8 +168,8 @@ namespace SeasonReview
                 foreach (var m in men)
                 {
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
-                    var c = CondOf(q, "Player.ConditionString", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
-                    m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf; m.mor = SeasonDataBuilder.Text(q.Get("Player.Morale")) ?? m.mor;
+                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
+                    m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
                     m.body = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
                 }
                 return hit;
