@@ -19477,7 +19477,7 @@
       var c = sbxCol(src), q = /rgb\((\d+),(\d+),(\d+)\)/.exec(String(c || '').replace(/\s/g, '')); if (!q) return '';
       var hs = mcHsl([+q[1], +q[2], +q[3]]), H = hs[0], S = hs[1], L = hs[2]; if (S < 0.25 || L < 0.1 || L > 0.9) return '';   // black · white · grey crests → grey
       var light = document.documentElement.getAttribute('data-theme') === 'light'; L = light ? Math.max(0.25, Math.min(L, 0.42)) : Math.max(0.47, Math.min(L, 0.68)); S = Math.max(S, 0.6);
-      var us = mcUsRgb(); if (us) { var uh = mcHsl(us), dh = Math.abs(uh[0] - H); dh = Math.min(dh, 360 - dh); if (uh[1] >= 0.25 && dh < 25) return ''; }   // same family as ours (red vs claret, sky vs royal blue)
+      var us = mcUsRgb(); if (us) { var uh = mcHsl(us), dh = Math.abs(uh[0] - H); dh = Math.min(dh, 360 - dh); var gb = function (h) { return h >= 60 && h <= 170; }; if (uh[1] >= 0.25 && (dh < 25 || gb(uh[0]) && gb(H))) return ''; }   /* Fable re-check: lime vs green read as one at any lightness → grey */   // same family as ours (red vs claret, sky vs royal blue)
       return 'rgb(' + mcRgbOf(H, S, L).join(',') + ')';
     } catch (e) { return ''; }
   }
