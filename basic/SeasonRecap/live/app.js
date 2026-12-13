@@ -20888,7 +20888,7 @@
   var isNoteW = isOverlay && /[?&]note=1/.test(location.search);   // pnote-v1
   var isPP = isOverlay && /[?&]pp=1/.test(location.search);   // pp-ov-v1: the 선수 기록 판 window
   function ppDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'bl') || (c.cap && !capPinHost() && capSpot() === 'bl') ? 'br' : 'bl'; } catch (e) { return 'bl'; } }   // pp-on-v1 FIX-P1: bottom left yields to a chat/caption set there (same rule as pnDef)
-  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp === true; }   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
+  function ppOn() { return (loadJson('yagobi.overlay', {}) || {}).pp !== false; }   // pp-on-v2 (PC R7 12-13: 체력 = FM's bar, sub-on value OK): ON by default again; a saved OFF stays OFF   // pp-on-v1 back to OFF by default for 6.0.13 (jacob 12-12 22:27 KST live: 컨디션 '–', 체력 not dropping) until the data is fixed
   /* ov-ck-v1 (jacob 12-13 13:49 KST '경기화면에 체크리스트처럼 오버레이 키고끄고할수있는거' · card 'A + B 둘 다' 13:53 KST; GitHub #145 '한 번에 다 끄기'):
      one checklist of what 야고비 puts over FM, in 매치센터 (👁 button at the right of the room tabs, mod-rooms) and over FM itself (a small 👁 window
      next to FM's score box, Yagobi.exe '?overlay=1&ck=1'). It writes the SAME saved switches as 설정 › 경기 중 (yagobi.overlay on · cap · gslive ·
@@ -20909,7 +20909,7 @@
     if (OVCK_W.indexOf(k) >= 0 && on) { try { localStorage.removeItem('yagobi.ovckprev'); } catch (e) { } }
     ovckDone(); }
   function ovckAllOff() { var p = {}; OVCK_W.forEach(function (k) { p[k] = ovckIs(k); }); if (ovckCount()) saveJson('yagobi.ovckprev', p); OVCK_W.forEach(function (k) { ovSet(k, false); }); ovckDone(); }
-  function ovckBack() { var p = loadJson('yagobi.ovckprev', null); if (!p || !OVCK_W.some(function (k) { return p[k]; })) p = { on: true, cap: false, gslive: true, pp: false, goal: true, gstrip: true };   // = a new profile's defaults (자막 off until turned on) — Fable K1
+  function ovckBack() { var p = loadJson('yagobi.ovckprev', null); if (!p || !OVCK_W.some(function (k) { return p[k]; })) p = { on: true, cap: false, gslive: true, pp: true, goal: true, gstrip: true };   // = a new profile's defaults (자막 off until turned on) — Fable K1
     OVCK_W.forEach(function (k) { ovSet(k, !!p[k]); }); try { localStorage.removeItem('yagobi.ovckprev'); } catch (e) { } ovckDone(); }
   /* ov-ck-v2 (jacob 12-13 14:07 KST '오버레이설정 … 거기 모든 오버레이들 관련 친절하게'): each window's own choices right in the list —
      자리 · 크기 · 떠 있는 시간 · 진하기 — written to the SAME keys as 설정 › 경기 중 / 자리 지도 / 비서 설정 (no new settings):
