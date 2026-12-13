@@ -194,6 +194,11 @@ namespace SeasonReview
                     Plugin.L.LogInfo("Yagobi scout deep read: over " + ScoutDeep.TimeoutSeconds + " s, dropped.");
                 }
                 NoteWhyNoData();
+                // flags-side-v1 (PC 6.0.16: the full match read holds the one reader 5.0–5.6 s every ~15 s, the 5/s match flags stop and every
+                // window over FM blinked out): while the full read runs, a second small reader with its own owner and nodes keeps the flags coming
+                if (_flagReader.Busy) { long f0 = MatchPerf.Start(); _flagReader.Tick(); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.FlagsK, f0); }
+                else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
+                { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(MatchPerf.FlagsMs); TrySideFlags(); }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -990,10 +995,32 @@ namespace SeasonReview
             catch (Exception) { return false; }
         }
 
+        private readonly GameReader _flagReader = new GameReader("Fm27SeasonRecapKRFlags");
+        private readonly Il2CppSystem.Object _flagOwner = new Il2CppSystem.Object();
+        private DateTime _nextSideFlags;
+        private int _sideFlagReads;
+        /// <summary>flags-side-v1: the match flags on the second reader, only while the full match read holds the first one.</summary>
+        private bool TrySideFlags()
+        {
+            try
+            {
+                var bindings = GameReader.TryGetBindings();
+                if (bindings == null) return false;
+                bool ok = _flagReader.Start(bindings, _flagOwner, SeasonSpec.BuildMatchFlags(), raw => { if (++_sideFlagReads == 1 || _sideFlagReads % 500 == 0) Plugin.L.LogInfo("Yagobi match flags beside the full read #" + _sideFlagReads); PublishFlagsFrom(raw); });
+                return ok;
+            }
+            catch (Exception) { return false; }
+        }
+
         private void OnMatchFlags(GameRecord raw)
         {
             _job = Job.None;
             _bindings = null;
+            PublishFlagsFrom(raw);
+        }
+
+        private void PublishFlagsFrom(GameRecord raw)
+        {
             try
             {
                 var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
