@@ -50,13 +50,41 @@ ctl(); fs.copyFileSync(PREVIEW, path.join(RUN, 'preview.json'));
       ok('josa', !/이\(가\)|은\(는\)|을\(를\)/.test(p.txt), 'particles chosen');
       ok('story', /24년 만의 우승/.test(p.txt) && /2연패/.test(p.txt) && /2000\/01 시즌 이후 27년 만/.test(p.txt) && /로즈 더비/.test(p.txt) && /이스트 미들랜즈 더비/.test(p.txt), 'champion gap, 연패, our return, derby born/gone');
       ok('tidy', !p.empty && !p.fmtOpen, 'empty forecast boxes hidden, 0-point table folded');
+      // 지켜볼 선수 + pictures (jacob 12-14 '득점왕 · 도움왕 · 유소년 · 기대되는 이적생' + '이미지 · 그래프')
+      const w = await pg.evaluate(() => { const v = document.getElementById('view-predict'), c = v.querySelector('.c-wt'); return { wt: !!c, txt: c ? c.textContent : '', ld: v.querySelectorAll('.prs-ld > div').length, dots: v.querySelectorAll('.prs-lad svg circle').length, spd: v.querySelectorAll('.prs-spd span').length, crests: v.querySelectorAll('.prs-lg').length, over: c ? [...c.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible' && !/ellipsis/.test(getComputedStyle(e).textOverflow)).length : -1 }; });
+      ok('watch', w.wt && w.ld === 3 && /Erling Haaland/.test(w.txt) && /Kevin De Bruyne/.test(w.txt) && /Rafael Costa/.test(w.txt) && /Morton/.test(w.txt) && /Charlie Wood/.test(w.txt), '지켜볼 선수: leaders ' + w.ld + ', signings, ours, youth');
+      ok('pics', w.dots === 20 && w.spd >= 6 && w.crests >= 8 && w.over === 0, 'ladder dots ' + w.dots + ' · spend rows ' + w.spd + ' · crests ' + w.crests + ' · overflow ' + w.over);
       // '평소 홈 보기'
       await pg.evaluate(() => YG.navGo('now')); await wait(pg, '#view-now .prs-off');
       await pg.evaluate(() => document.querySelector('#view-now .prs-off').click()); await sleep(900);
       ok('off', await pg.evaluate(() => !document.querySelector('#view-now .prs-band') && !document.querySelector('#view-now .prs-pv')), '평소 홈 보기 → usual home');
+      const hero = await pg.evaluate(() => { const h = document.querySelector('#view-now .hh-m'); return h ? h.textContent : ''; });
+      ok('hero0', !/0점|위까지 가능/.test(hero), 'usual home in pre-season: no rank · 0점 · 이기면 (Fable R-3)');
+      ok('back', await pg.evaluate(() => !!document.querySelector('#view-now .prs-back [data-prs-on]')), '프리시즌 홈으로 line (Fable FIX-4)');
+      await pg.evaluate(() => document.querySelector('#view-now [data-prs-on]').click());
+      ok('back2', await wait(pg, '#view-now .prs-band'), '→ pre-season home again');
     }
     await pg.close();
   }
+  // ── the preview pop-up: once a season, opens the page ──
+  { const pg = await C.newPage(); await pg.setViewportSize({ width: 1600, height: 1000 }); pg.on('pageerror', e => errs.push('pop ' + String(e)));
+    await pg.goto('http://127.0.0.1:' + PORT + '/api/version');
+    await pg.evaluate(M => { localStorage.clear(); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.matches.Test|2026-07-01', M); }, MATCHES);
+    await pg.goto('http://127.0.0.1:' + PORT + '/');
+    const shown = await wait(pg, '.prs-pop', 40);
+    const pt = shown ? await pg.evaluate(() => document.querySelector('.prs-pop').textContent) : '';
+    ok('pop', shown && /작년 득점왕 Erling Haaland/.test(pt) && /경우의 수 8개/.test(pt), 'pop-up on the preview day: ' + pt.slice(0, 60));
+    const go = await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].filter(x => /프리뷰 보기/.test(x.textContent))[0]; if (b) b.click(); return !!b; });
+    ok('popgo', go && await wait(pg, '#view-predict.active .prs-page, #view-predict .prs-page .prs-sc', 20), '프리뷰 보기 → the page');
+    await pg.reload(); await sleep(5000);
+    ok('poponce', !(await pg.evaluate(() => !!document.querySelector('.prs-pop'))), 'not again the same season');
+    await pg.close(); }
+  // ── a cup game before the league opener keeps the pre-season (Fable FIX-3) ──
+  ctl({ gdate: '2028-08-02', patch: { recent: [{ date: '2028-08-01', comp: '커뮤니티 실드', opp: '아스날', home: false, league: false, res: 'L', gf: 0, ga: 2, logo: 5 }] } });
+  { const pg = await open(1600); ok('cup', await wait(pg, '#view-now .prs-band'), 'pre-season home after a cup game');
+    await pg.evaluate(() => YG.navGo('predict')); ok('cup2', await wait(pg, '#view-predict .prs-page .prs-sc', 30), 'preview page after a cup game');
+    await pg.close(); }
+  ctl();
   // ── the FM read missing ──
   fs.unlinkSync(path.join(RUN, 'preview.json'));
   { const pg = await open(1600); await wait(pg, '#view-now .prs-pv');
@@ -77,7 +105,7 @@ ctl(); fs.copyFileSync(PREVIEW, path.join(RUN, 'preview.json'));
     ok('season', !(await pg2.evaluate(() => !!document.querySelector('#view-now .prs-band'))), 'home back to usual after the opener');
     ok('opener', /open:hit/.test(s2 || ''), s2);
     let book = null; for (let i = 0; i < 10 && !book; i++) { await sleep(300); try { book = JSON.parse(fs.readFileSync(path.join(RUN, 'preview-book.json'), 'utf8')); } catch (e) { } }
-    ok('book', book && book.Club && book.Season === '2028/29' && book.Pos === 19 && book.Total === 8 && book.Done >= 1 && book.Hit >= 1, JSON.stringify(book));
+    ok('book', book && book.Career === 'Test|2026-07-01' && book.Club && book.Season === '2028/29' && book.Lo > 0 && book.Hi >= book.Lo && book.Total === 8 && book.Done >= 1 && book.Hit >= 1, JSON.stringify(book));
     await pg2.evaluate(() => YG.navGo('predict')); ok('was', await wait(pg2, '#view-predict .prs-was'), '시즌 전 예상 vs 지금 card');
     await pg2.close();
     // season end: 아스날 1st (왕좌 맞음), 선덜랜드 down (승격팀 빗나감), us 15th (목표 맞음)

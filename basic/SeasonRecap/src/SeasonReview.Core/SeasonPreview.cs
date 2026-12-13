@@ -14,7 +14,7 @@ namespace SeasonReview
     /// never during a match. Nothing is sent to the game.</summary>
     internal static class SeasonPreview
     {
-        public const string Div = "PvDiv", Stages = "PvStages", Table = "PvTable", Child = "PvChild", Media = "PvMedia", HistDiv = "PvHistDiv", Hist = "PvHist";
+        public const string Div = "PvDiv", Stages = "PvStages", Table = "PvTable", Child = "PvChild", Media = "PvMedia", HistDiv = "PvHistDiv", Hist = "PvHist", Lead = "PvLead:", LeadRows = "PvLeadRows";
 
         private static readonly string[] Row =
         {
@@ -39,6 +39,13 @@ namespace SeasonReview
             // edition's winner and runner-up, also the years before the save) → "N년 만의 우승", "2연패", first-ever title
             spec.Object(SeasonSpec.Division, new Spec().Context("Competition", Spec.Self)
                 .List("History", new Spec().Value("Year", "FirstPlaced.Name", "FirstPlaced.Team.Name", "SecondPlaced.Name", "SecondPlaced.Team.Name"), 120, Hist), HistDiv);
+            // prv-lead-v1 (jacob "득점왕, 도움왕 … 이런것도"): last season's league player boards (FM's league stats screen with the
+            // "Year" context one year back), top 5 of each category; the 야고비 window picks goals / assists / rating by the game's titles
+            var lead = new Spec { PlayerPath = "Player" }.Value("Player.Name", "Team.Name", "Team.Club.UniqueId", "StatValue", "StatValueFloat", "Position");
+            foreach (int type in SeasonSpec.LeagueStatTypes)
+                spec.Object(SeasonSpec.Division, new Spec().Context("Year", year - 1).Context("Type", type).Context("Stage", 0)
+                    .Value("PlayerStats.StatValueHeader", "PlayerStats.StatValueHeaderLong")
+                    .List("PlayerStats.Players", lead, 5, LeadRows), Lead + type);
             return spec;
         }
 
@@ -47,14 +54,16 @@ namespace SeasonReview
         private static int _year;
         private static DateTime _started = DateTime.MinValue;
         private static volatile int _want;      // the year the window asked for (0 = none)
+        private static int _tries;
+        private static bool _ok;
         private static string _who;
 
         public static bool Wants(bool clientActive)
         {
-            lock (Gate) return clientActive && _want > 1900 && DateTime.UtcNow - _started >= TimeSpan.FromSeconds(60);
+            lock (Gate) return clientActive && _want > 1900 && _tries < 3 && DateTime.UtcNow - _started >= TimeSpan.FromSeconds(60);
         }
         public static int WantYear => _want;
-        public static void Started() { lock (Gate) _started = DateTime.UtcNow; }
+        public static void Started() { lock (Gate) { _started = DateTime.UtcNow; _tries++; } }   // R-6: at most 3 tries a season (a read that never answers stops)
         /// <summary>POST: read for this season once (again only for another year or another save).</summary>
         public static string Request(string query)
         {
@@ -62,25 +71,27 @@ namespace SeasonReview
             foreach (var part in (query ?? "").Split('&'))
                 if (part.StartsWith("y=", StringComparison.Ordinal)) int.TryParse(part.Substring(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out y);
             if (y < 1900 || y > 2200) return "{\"ok\":false,\"why\":\"year\"}";
-            lock (Gate) { if (_json == null || _year != y) _want = y; }
+            lock (Gate) { if (_json == null || _year != y || !_ok) { if (_year != y && _want != y) _tries = 0; _want = y; } }
             return "{\"ok\":true}";
         }
         public static void Owner(string career, string club)
         {
             string who = (career ?? "") + "|" + (club ?? "");
-            lock (Gate) { if (_who != null && _who != who) { _json = null; _year = 0; _started = DateTime.MinValue; } _who = who; }
+            lock (Gate) { if (_who != null && _who != who) { _json = null; _year = 0; _started = DateTime.MinValue; _tries = 0; } _who = who; }
         }
         public static string Json { get { lock (Gate) return _json ?? "{\"ok\":false,\"why\":\"notyet\"}"; } }
 
         public static void Publish(GameRecord raw, int year)
         {
             string json = BuildJson(raw, year);
-            lock (Gate) { _json = json; _year = year; if (_want == year) _want = 0; }
+            lock (Gate) { _json = json; _year = year; _ok = json.StartsWith("{\"ok\":true", StringComparison.Ordinal); if (_want == year) _want = 0; }
         }
 
         internal sealed class Team { public string team, fate, zone; public int pos, p, w, d, l, gf, ga, pts; }
         internal sealed class Pred { public string team, odds; public int pos; }
         internal sealed class Win { public int y; public string win, second; }
+        internal sealed class LeadRow { public string name, team, pos, text; public double? value; public uint? id, logo; }
+        internal sealed class LeadBoard { public int type; public string title, titleLong; public List<LeadRow> rows = new(); }
         internal sealed class Result
         {
             public bool ok;
@@ -89,6 +100,7 @@ namespace SeasonReview
             public List<Team> last = new();
             public List<Pred> media = new();
             public List<Win> hist = new();
+            public List<LeadBoard> lead = new();
         }
         private static readonly JsonSerializerOptions Options = new() { IncludeFields = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -144,11 +156,35 @@ namespace SeasonReview
                         r.hist.Add(new Win { y = y, win = win.Trim(), second = string.IsNullOrWhiteSpace(second) ? null : second.Trim() });
                     }
                 r.hist = r.hist.OrderByDescending(h => h.y).Take(100).ToList();
+                try { ReadLead(raw, r); } catch (Exception) { r.lead.Clear(); /* optional */ }
                 r.ok = r.last.Count > 0 || r.media.Count > 0 || r.hist.Count > 0;
                 if (!r.ok) r.why = "empty";
             }
             catch (Exception e) { r.ok = false; r.why = "error:" + e.GetType().Name; }
             return JsonSerializer.Serialize(r, Options);
+        }
+
+        private static void ReadLead(GameRecord raw, Result r)
+        {
+            foreach (int type in SeasonSpec.LeagueStatTypes)
+            {
+                var holder = raw.Items(Lead + type).FirstOrDefault();
+                if (holder == null) continue;
+                var b = new LeadBoard { type = type, title = SeasonDataBuilder.Text(holder.Get("PlayerStats.StatValueHeader")), titleLong = SeasonDataBuilder.Text(holder.Get("PlayerStats.StatValueHeaderLong")) };
+                foreach (var x in holder.Items(LeadRows))
+                {
+                    string name = SeasonDataBuilder.Text(x.Get("Player.Name"));
+                    if (string.IsNullOrWhiteSpace(name)) continue;
+                    string text = SeasonDataBuilder.Text(x.Get("StatValue"));
+                    b.rows.Add(new LeadRow
+                    {
+                        name = name.Trim(), team = SeasonDataBuilder.Text(x.Get("Team.Name"))?.Trim(), pos = SeasonDataBuilder.Text(x.Get("Position")), text = text,
+                        value = SeasonDataBuilder.Number(x.Get("StatValueFloat")) ?? SeasonDataBuilder.Number(text),
+                        id = MatchLineups.ReadPersonId(x.Get(MatchLineups.PersonId)), logo = TrophyPack.DatabaseId(x.Get("Team.Club.UniqueId")),
+                    });
+                }
+                if (b.rows.Count > 0 && !string.IsNullOrWhiteSpace(b.title)) r.lead.Add(b);
+            }
         }
 
         /// <summary>"2027/28", "2027-28", "2028" → the year the season started in (0 when there is none).</summary>

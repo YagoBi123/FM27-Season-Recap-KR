@@ -12643,3 +12643,6 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 .sc-bdt tr.sc-bdg td { padding: 10px 8px 4px; font-size: 12px; font-weight: 800; color: var(--muted); border-bottom: 1px solid rgba(var(--ov, 255, 255, 255), .12); }
 
 .sc-bdt td.bd-pr, .sc-bdt td.bd-gr, .sc-bdt td.bd-mo, .sc-bdt td.bd-ct, .sc-bdt td.bd-st, .sc-bdt td.bd-mv { width: 1%; } .sc-bdt td.bd-pr { padding-left: 2px; padding-right: 2px; }
+
+/* prs-back-v1 (Fable FIX-4): back to the pre-season home after '평소 홈 보기' */
+.prs-back { display: flex; align-items: center; gap: 12px; padding: 7px 14px; margin: 0 0 10px; border: 1px solid var(--hair); border-radius: 10px; font-size: 13px; color: var(--muted); } .prs-back button { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--warn, #f2b632); background: none; border: 1px solid var(--hair); border-radius: 7px; padding: 3px 10px; cursor: pointer; } .prs-back button:hover { color: var(--ink); }
