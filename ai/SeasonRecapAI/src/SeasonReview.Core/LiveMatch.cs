@@ -1148,6 +1148,48 @@ namespace SeasonReview
             return n;
         }
 
+        internal struct PlayerSnap
+        {
+            public string Name;
+            public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
+            public float Rating, Xg;
+            public bool Yellow, Red, SubbedOff;
+        }
+
+        /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
+        public static int CopyOurMen(PlayerSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return 0;
+            var men = m.mineHome ? m.hMen : m.aMen;
+            if (men == null || men.Count == 0) return 0;
+            int n = 0;
+            for (int i = 0; i < men.Count && n < dst.Length; i++)
+            {
+                var p = men[i];
+                if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
+                dst[n++] = new PlayerSnap
+                {
+                    Name = p.name,
+                    No = p.no ?? 0,
+                    Goals = p.goals ?? 0,
+                    Assists = p.assists ?? 0,
+                    Shots = p.shots ?? -1,
+                    OnTarget = p.onTarget ?? -1,
+                    Cond = p.cond ?? 0,
+                    On = p.on ?? 0,
+                    Off = p.off ?? 0,
+                    Rating = p.rating is double r && double.IsFinite(r) ? (float)r : 0f,
+                    Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
+                    Yellow = p.yellow,
+                    Red = p.red,
+                    SubbedOff = p.off != null || p.gone == true,
+                };
+            }
+            return n;
+        }
+
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 

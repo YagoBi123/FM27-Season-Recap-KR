@@ -73,7 +73,8 @@ namespace SeasonReview
                 }
 
                 // Yield temporarily while GOAL or Scorer popup occupies the same corner/centre slot.
-                bool popupSharing = IsInFmGoalShowing && _igPlace == _infoPlace;
+                bool popupSharing = (IsInFmGoalShowing && _igPlace == _infoPlace)
+                    || (IsInFmScorerShowing && _scorerPlace == _infoPlace);
                 if (popupSharing) { SetInfoVisible(false); return; }
 
                 bool belowBar = _barOn && _barPlace == _infoPlace && _infoPlace != "bl";
