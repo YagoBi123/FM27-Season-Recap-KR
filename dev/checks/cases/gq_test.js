@@ -29,7 +29,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('Q4', R.g.w === 500 && R.g.h === 128 && !R.g.cut.length && /GOAL 브래드포드 2 – 1 셰필드 웬즈데이|GOAL 브래드포드 2–1 셰필드 웬즈데이/.test(R.g.t.replace(/\s+/g, ' ')) || (R.g.w === 500 && /GOAL/.test(R.g.t) && /브래드포드/.test(R.g.t) && !/시티/.test(R.g.t)), 'GOAL 순간 같은 상자 · 긴 이름 줄임 ' + JSON.stringify(R.g));
   // fj-split-v1 (jacob 14:02 '가운데는 골 왼쪽위는 정보' · '동시에'): GOAL alone in the goal window (2.5 s, a see-through band above it) + the card in the top info window
   for (const look of ['full', 'calm']) {
-    await pg.evaluate(L => localStorage.setItem('yagobi.fjlook', L), look);
+    await pg.evaluate(L => localStorage.setItem('yagobi.fjlook', L), look); fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // clock stands at 20′: the mock's own 31′ goal can't take the window mid-check
     const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('N ' + e)); await nw.goto(U + '/?overlay=1&note=1');
     const gw = await ctx.newPage(); gw.on('pageerror', e => errs.push('G ' + e)); await gw.goto(U + '/?overlay=1&goal=1');
     for (const p of [nw, gw]) { await p.addInitScript(() => { }); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await p.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); }); }
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const G = await gw.evaluate(() => ({ goal: !!document.querySelector('#ovRoot .fjq.g1'), card: !!document.querySelector('#ovRoot .fjc,#ovRoot .fjq:not(.g1)'), pad: (document.querySelector('#ovRoot>div') || { style: {} }).style.paddingTop, sent: YG.state.gwSent }));
     ok('S-' + look, N.card === look && N.sz && N.x && !N.strip && G.goal && !G.card && (look === 'calm' || parseInt(G.pad) > 0), '가운데 GOAL + 위쪽 정보창 카드 (' + look + '): ' + JSON.stringify({ N, G }));
     await sleep(2200); const G2 = await gw.evaluate(() => YG.state.gwSent); ok('T-' + look, G2 === 'ov:hide', '가운데 GOAL 2.5초 뒤 사라짐: ' + G2);
-    const tg = await nw.evaluate(async () => { const b = document.querySelector("[data-fjsz]"); if (!b) return ["nobtn", document.getElementById("ovRoot").className, YG.state.gsShown]; const a = b.getAttribute('data-fjsz'); b.click(); await new Promise(r => setTimeout(r, 300)); const r = document.getElementById('ovRoot'); return [a, localStorage.getItem('yagobi.fjlook'), r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '']; });
+    const tg = await nw.evaluate(async () => { const b = document.querySelector("[data-fjsz]"); if (!b) return ["nobtn", document.getElementById("ovRoot").className, YG.state.gsShown]; const a = b.getAttribute('data-fjsz'); b.click(); const r = document.getElementById('ovRoot'), cur = () => r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : ''; for (let k = 0; k < 30 && cur() !== a; k++) await new Promise(q => setTimeout(q, 100)); return [a, localStorage.getItem('yagobi.fjlook'), cur()]; });
     ok('B-' + look, tg[0] === tg[1] && tg[1] === tg[2] && tg[0] !== look, '✕ 옆 작게/크게 버튼 = 설정 저장 + 바로 바뀜: ' + JSON.stringify(tg));
     await nw.close(); await gw.close();
   }
