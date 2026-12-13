@@ -12593,3 +12593,27 @@ html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{--ga:#f2b134;bac
 .gt2 .g2-hd s,.gs.gs-live.gt.gt2 .g2-hd>s{font-size:11px!important;letter-spacing:.1em!important}.gt2 .g2-fw{font-size:11px}.gt2 .g2-fb s i{font-size:11px}.gt2 .g2-big>span{font-size:11.5px}
 .gt2 .g2-ot>span{grid-template-columns:30px minmax(0,1fr) 42px minmax(0,1fr) auto;gap:5px;padding:0 7px}.gt2 .g2-ot em,.gt2 .g2-ot>span>i,.gt2 .g2-ot u small{font-size:11px}.gt2 .g2-ot u small{margin:0 3px}
 .gt2 .g2-rl,.gt2 .g2-cdn small{font-size:11px}
+/* gone-path-v1 (FM Legacy ③): 떠난 길 + 떠날 때 → 지금 가치 on each 떠난 선수 card */
+.gn-way{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:6px 0 0;font-size:12px;line-height:1.35}
+.gn-way small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
+.gn-path{font-weight:750;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.gn-path.p-loan,.gn-path.p-l2b{border-color:var(--uic3_17_1,#e9c46a)}.gn-path.p-rel{border-color:var(--uin27,#8b95a5)}.gn-path.p-moved{border-color:var(--acc)}
+.gn-val{margin-left:auto;font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gn-val.up{color:var(--uic5_14_1,#3fbf7f)}.gn-val.dn{color:var(--uic1_13_2,#e5604f)}
+/* mtag-v1 (일레븐폼 ②): 모드 켠 경기 꼬리표 in 경기 기록 */
+.mtag-bar{margin:2px 0 4px}.mtag-bar button i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+.mtag-say{margin:-2px 0 8px;font-size:12px;color:var(--muted);line-height:1.4;cursor:help}
+.mtag-bar button{padding:3px 9px}
+u.mtag{text-decoration:none;display:inline-block;margin-right:5px;padding:0 6px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:700;line-height:16px;color:var(--ink);white-space:nowrap;vertical-align:1px}
+u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e9c46a)}
+/* pp-merge-v1 B: the info page as one line in the 선수 기록 판's head */
+.gs.gs-live.gt.g2l{--ga:#f2b134;display:flex!important;align-items:center;gap:10px;width:100%!important;height:34px!important;box-sizing:border-box;padding:0 10px 0 12px!important;margin:0!important;background:#161616!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:relative;max-width:none!important;min-width:0;color:#ededed;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.g2l .g2l-in{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden;cursor:pointer}
+.g2l .g2l-in s{text-decoration:none;flex:none;font-size:10px;font-weight:800;letter-spacing:.13em;color:#8a8a8a}
+.g2l .g2l-in>b{flex:none;font-size:12px;font-weight:700;color:#d6d6d6}
+.g2l .g2l-v{flex:none;font-style:normal;font-size:14px;font-weight:800;color:#ededed}.g2l .g2l-v em{font-style:normal;color:var(--ga)}.g2l .g2l-v em.bad{color:#e5675a}
+.g2l .g2l-s{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;color:#a8a8a8}
+.g2l .g2-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}.g2l .g2-r em{font-style:normal;font-size:11px;font-weight:700;color:#8a8a8a}.g2l .g2-r u{text-decoration:none;font-size:11px;font-weight:800;color:var(--ga)}
+.g2l .g2-dt{display:flex;gap:3px}.g2l .g2-dt i{display:block;width:5px;height:5px;border-radius:50%;background:#3a3a3a;cursor:pointer}.g2l .g2-dt i.on{background:var(--ga)}
+.g2l .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.g2l .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
+.st-gsx-ppmg>span small{display:block;font-size:11px;font-weight:600;opacity:.75}

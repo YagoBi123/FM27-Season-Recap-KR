@@ -1770,6 +1770,7 @@ html[data-uiskin="gemini-matchbook"] .gt2 .g2-trk{border-radius:1.4px}
 html[data-uiskin="gemini-matchbook"] .gt2 .g2-trk i{border-radius:1.4px}
 html[data-uiskin="gemini-matchbook"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:2.1px}
 html[data-uiskin="gemini-matchbook"] #st-match .st-card.st-cwide:not(.st-colay)>.st-cg{column-gap:22.7px}
+html[data-uiskin="gemini-matchbook"] .mtag-bar button{padding:3.1px 9.3px}
 html[data-uiskin="gemini-matchbook"] body.v6 .yb-band.yb-welcome{padding:14.4px 16.5px 16.5px}
 html[data-uiskin="gemini-matchbook"] body.v6 .kpi{border-radius:1.4px}
 html[data-uiskin="gemini-matchbook"] body.v6 .badge{border-radius:1.4px}

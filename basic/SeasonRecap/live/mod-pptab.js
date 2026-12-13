@@ -204,10 +204,10 @@
   // ── B: FM 위 선수 기록 판 ──
   // show: the host page decided (3D clip / whole match per 보이는 때); send: hostMessage
   var OV = { sent: '', hot: '' };
-  function ovTick(d, show, send) {
+  function ovTick(d, show, send, inf, mg) {   // pp-merge-v1: inf = the info board's html (A card on top · B line in the head), from the host page
     css();
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
-    root.className = 'ppwin' + (cfg().look === 'b' ? ' pp-b' : '');   // pp-look-v1
+    root.className = 'ppwin' + (cfg().look === 'b' ? ' pp-b' : '') + (inf ? ' pp-mg pp-mg-' + (mg === 'line' ? 'l' : 'c') : '');   // pp-look-v1 · pp-merge-v1
     var m = d && d.liveMatch && d.liveMatch.match;
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
@@ -215,14 +215,14 @@
     root.style.setProperty('--ppc', pc ? pc.c : '#3a3a3a'); root.style.setProperty('--ppt', pc ? pc.t : '#ededed'); root.style.setProperty('--ppr', pc ? pc.r : '#3a3a3a');
     root.classList.toggle('pp-nar', (window.innerWidth || 999) < 360);   // FIX-P2: a narrowed window drops the '선수 기록' label   // pp-mk-v1 (jacob 12-13 17:21 KST picked A 먹빛 정돈): the club strip on the left, like every window of the overlay set
     var mn = m.time ? String(m.time).split(':')[0] : '';
-    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b><span>' + esc(us || '') + '</span></b>' + (mn ? '<span class="pp-min">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
+    var html = (inf ? '<div class="pp-info">' + inf + '</div>' : '') + '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b><span>' + esc(us || '') + '</span></b>' + (mn ? '<span class="pp-min">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
       + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(240, w) + 'x' + Math.max(32, h);
     if (msg !== OV.sent) { OV.sent = msg; send(msg); }
     // the parts that take the mouse (everything else lets clicks through to FM): title strip, buttons, header rows, the 항목 list, the opponent bar
     var R = [], add = function (el) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) R.push([Math.round(r.left), Math.round(r.top), Math.ceil(r.width), Math.ceil(r.height)].join(':')); };
-    add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
+    add(root.querySelector('.pp-info')); add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
     var hm = 'ov:hot:' + R.slice(0, 8).join(';'); if (hm !== OV.hot) { OV.hot = hm; send(hm); }
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
@@ -316,6 +316,10 @@
       /* fm-col-v1 (jacob 12-13 18:13 KST '평점색도 원래 fm이랑 같은색 · 체력도'): over FM the numbers wear FM's own colours (match-screen bottom bar, PC captures 12-07/12-12): 평점 pill grey 6.x · olive 7.x · green 8+ · red under 6; 체력 green 82+ · lime 75+ · yellow 65+ · orange 55+ · red */
       'html.overlay #ovRoot.ppwin .pp-rt[class*=" fr"]{display:inline-block;min-width:34px;padding:1px 0;border-radius:9px;font-weight:800;color:#fff;background:#5d605c}html.overlay #ovRoot.ppwin .pp-rt.fr7{background:#5f7d05}html.overlay #ovRoot.ppwin .pp-rt.fr8{background:#27873a}html.overlay #ovRoot.ppwin .pp-rt.fr0{background:#b3261e}',
       'html.overlay #ovRoot.pp-b .pp-rt[class*=" fr"]{border-radius:2px}',
+      /* pp-merge-v1: the info card sits on top inside the same frame (A) or as one line in the head (B); the panel's club edge stands for the card's own */
+      'html.overlay #ovRoot.pp-mg{min-width:400px}html.overlay #ovRoot.pp-mg .pp-info{border-bottom:1px solid #2a2a2a}html.overlay #ovRoot.pp-mg .pp-info .gt-pr{animation-duration:4s}',
+      'html.overlay #ovRoot.pp-mg .pp-info .gs.gs-live.gt.gt2{width:100%!important;min-width:398px;border:0!important;border-radius:0!important;box-shadow:none!important;background:#161616!important;padding-left:12px!important}html.overlay #ovRoot.pp-mg .pp-info .gt2 .g2-r{padding-right:0}',
+      'html.overlay #ovRoot.pp-mg-l .pp-info{border-bottom:0}html.overlay #ovRoot.pp-mg-l .pp-hd{border-top:1px solid #2a2a2a}',
       'html.overlay #ovRoot.ppwin .pp-ft.fqg b{color:#4cc35a}html.overlay #ovRoot.ppwin .pp-ft.fql b{color:#a7c53a}html.overlay #ovRoot.ppwin .pp-ft.fqy b{color:#e6bf3c}html.overlay #ovRoot.ppwin .pp-ft.fqo b{color:#f08a3a}html.overlay #ovRoot.ppwin .pp-ft.fqr b{color:#ef4f4f}'
     ].join('\n');
     document.head.appendChild(s);
