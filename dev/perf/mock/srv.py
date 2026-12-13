@@ -102,6 +102,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == '/api/match/sub':   # pp-sub-v1: the last POST answered as FM holding it for the next stoppage
             try: return self.j(dict(json.load(open(os.path.join(RUN, 'sub.json'), encoding='utf-8')), state='pending', lines=['남은 교체 4 · 기회 3']))
             except Exception: return self.j({'state': 'idle'})
+        if p == '/api/preview':   # prv-fm-v1: last season's table + media prediction + roll of honour (run dir/preview.json; none = not read yet)
+            try: return self.j(json.load(open(os.path.join(RUN, 'preview.json'), encoding='utf-8')))
+            except Exception: return self.j({'ok': False, 'why': 'notyet'})
         if p == '/api/scout/world': return self.j(self.world('players=1' in self.path))   # world-v1 🌍 (run dir/world.json)
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
             return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
@@ -122,6 +125,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.j(self.world(False))
         if self.path.startswith('/api/tactics/book'):   # tsc-v1: what the recap line would get
             with open(os.path.join(RUN, 'tactic-book.json'), 'w', encoding='utf-8') as f: f.write(b)
+        if self.path.startswith('/api/preview/book'):   # prv-book-v1: what the recap line would get
+            with open(os.path.join(RUN, 'preview-book.json'), 'w', encoding='utf-8') as f: f.write(b)
         if self.path.startswith('/api/match/sub'):   # pp-sub-v1
             with open(os.path.join(RUN, 'sub.json'), 'w', encoding='utf-8') as f: f.write(b)
             with open(os.path.join(RUN, 'sub.log'), 'a', encoding='utf-8') as f: f.write(b + '\n')   # one line per POST (tests count them)
