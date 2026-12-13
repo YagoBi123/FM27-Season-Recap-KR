@@ -1676,7 +1676,7 @@ namespace SeasonReview
                     // In a narrow card every column may give a little: numbers only their spare
                     // padding (the digits always fit), texts down to about ten Korean characters.
                     cell.style.minWidth = new StyleLength(number ? Math.Max(34f, full - 12f) : Math.Min(full, 140f));
-                    cell.style.flexGrow = new StyleFloat(0f);
+                    cell.style.flexGrow = new StyleFloat(i == row.GrowColumn ? 1f : 0f);   // panel-width-v1
                     cell.style.flexShrink = new StyleFloat(number ? 0.5f : 1f);
                 }
                 else

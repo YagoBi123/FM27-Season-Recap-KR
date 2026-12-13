@@ -201,7 +201,7 @@ namespace SeasonReview
             new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
 
         /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
-        public static Spec BuildLiveMatch(bool table = true)
+        public static Spec BuildLiveMatch(bool table = true, bool livep = true)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
@@ -221,6 +221,17 @@ namespace SeasonReview
             spec.Global("Match", new Spec().Context("ShowingSubs", true)
                 .List("MatchHomePrematchLineup", bench, 14, MatchBenchHome)
                 .List("MatchAwayPrematchLineup", bench, 14, MatchBenchAway), MatchView + MatchBench);
+            // cond-live-v4 (PC 222 R3: the stats rows' Player.Condition stays at the kick-off value for the whole first match after a load,
+            // and the player lists asked beside the fixture's stats answered 0 rows): the match's own player lists straight off the match
+            // (FM.UI.MatchReference: MatchPlayers / MatchHome|AwayTeamPlayers → MatchPlayerReference, whose Condition is the live one the
+            // match tactics screen shows). Whichever answers is used; the read log shows the counts and one row.
+            var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
+            // cond-live-v7 (PC 6.0.16 kit: with the team lists only, livep 0/24/24 hit 0 — the R5 hits came from MatchPlayers; the team
+            // lists' rows answer no name): only the both-teams list, 4 values a row.
+            // read-diet-v1 (6.0.16 PC: 'full' 4.6–5.0 → 5.3–7.6 ms/s, this list is the added part): asked only on every other full read
+            // (LiveMatch.WantLiveP, ≥25 s apart); the reads in between lay the last values over the men (LiveMatch.CondCache).
+            if (livep) spec.Global("Match", new Spec()
+                .List("MatchPlayers", mp, 48, MatchLiveAll), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
@@ -246,16 +257,32 @@ namespace SeasonReview
         /// v5.13.1: the one-second look at the running match: clock, score, what is on screen and the team numbers.
         /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
         /// </summary>
-        public static Spec BuildMatchTick() => new Spec { RequestFrames = 40 }
+        public static Spec BuildMatchTick(bool players = false, bool cond = true)
+        {
+            var spec = new Spec { RequestFrames = 40 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+            // pp-fast-v1 (jacob 12-13 23:22 KST: the 선수 기록 판 ran up to 15 s behind FM's own bar · '부담이 안가는 한에서 최대한 자주'): every few
+            // ticks (LiveMatch.WantTickPlayers) the men on the pitch with their rating only (2 values a row) and FM's both-teams match list with
+            // the live condition only. The full read no longer asks that list for the condition (it keeps it for the body word, ≥30 s apart).
+            if (players)
+                spec.Global("Match", new Spec().Context("isHomeTeam", true).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", true).Value(TickManValues), 14, TickMen), MatchView + TickHome)
+                    .Global("Match", new Spec().Context("isHomeTeam", false).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(TickManValues), 14, TickMen), MatchView + TickAway);
+            if (players && cond)   // Fable r2: the 48-row condition list every other players tick (10 s)
+                spec.Global("Match", new Spec().List("MatchPlayers", new Spec().Value(TickCondValues), 48, MatchLiveAll), MatchView + TickCond);
+            return spec;
+        }
+        public static readonly string[] TickManValues = { "Player.Name", "TotalRating" };
+        public static readonly string[] TickCondValues = { "Player.Person.Name", "Player.Condition" };
+        public const string TickHome = ".TkH", TickAway = ".TkA", TickCond = ".TkC", TickMen = "Men";
 
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
         public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
-                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice"), MatchFlags);
+                "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice",
+                "MatchHomeScore", "MatchAwayScore"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read
         public const string MatchFlags = "MatchFlags";
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
@@ -350,14 +377,23 @@ namespace SeasonReview
             "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
+            // (cond-live-v2 asked 8 more condition names here; on FM 27.2 none answered (PC 222 cond log), so v6 dropped them: the live value
+            // comes from the match's own team lists, see BuildLiveMatch.)
             // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
         };
 
         /// <summary>v5.14.2: the game's own list of what happened in a match (goals with scorer and assist, cards, substitutions).</summary>
         public static readonly string[] MatchIncident = { "IncidentType", "TimeString", "MatchTimeSlice", "Player.Name", "Player2.Name" };
-        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "CameOnMinute", "CameOffMinute", "MatchWasSubbedOn", "IsSub",
-            "BodyLanguage.InteractionBodyLanguageString", "BodyLanguage.InteractionBodyLanguageLevel", "BodyLanguage.InteractionBodyLanguageChangeType" };
+        public static readonly string[] MatchSquadMan = { "Player.Name", "Person.Name", "DisplayString", "IsSub",
+            "BodyLanguage.InteractionBodyLanguageString",   // cond-live-v3: minutes on/off and the level/change never answered (365e52d1) → not asked
+            // cond-live-v1 (jacob 12-12 PC: 체력 barely moved, 컨디션 always empty): the match's own player row (MatchPlayerReference) has the condition the
+            // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
+            "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
+        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString",
+            // body-probe-v1 (jacob 12-13 23:28 KST '컨디션은 다 보통인게맞나?': the column showed FM's one-word Performance, the body word never answered): two more places FM may keep it (the read log's livep row shows which answers)
+            "BodyLanguage.InteractionBodyLanguageString", "Player.Person.BodyLanguage.InteractionBodyLanguageString" };
+        public const string MatchLiveP = ".LiveP", MatchLiveAll = "All";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
 
@@ -414,7 +450,7 @@ namespace SeasonReview
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
                 .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
                 // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
-                // always empty and the second has no minutes on/off or body language, so neither is asked for: each costs read time.)
+                // always empty and the second has no minutes on/off or body language; the player list is asked again below for its live condition.)
                 .Context("ShowAllEventTypes", true)
                 .List(home ? "IncidentsHomeTeam" : "IncidentsAwayTeam", new Spec().Context("ShowAllEventTypes", true).Value(MatchIncident), 40, playersKey + MatchIncidents + "2");
         }
@@ -427,7 +463,9 @@ namespace SeasonReview
             // next major ★ 팔로우: whether he is injured and for how long, as his profile shows it (3 values per row).
             .Value("IsInjured", "CurrentInjury.InjuryDescription", "CurrentInjury.InjuryReturnDays")
             .Value(YouthValues)
-            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray());
+            .Value(PlayerAttributes.All.Select(name => "Attribute" + name + ".PropertyValue").ToArray())
+            // capa-scout-v1 (jacob 12-09): CA/PA only when the person turned 🔍 CA/PA 보기 on (the reader skips these paths otherwise).
+            .Value(HiddenValues.AbilityPaths);
 
         /// <summary>v5.19: a pool row: the scout row plus the scout's report line (the game's own text) and whether a scout is on him.</summary>
         private static Spec PooledRow() => ScoutRow().Value("ShortScoutRecommendation", "IsBeingScouted", "TransferValueRange.TransferValueRangeString");
@@ -485,7 +523,9 @@ namespace SeasonReview
             // sl-all-v1: on any of our 영입 명단 (FM's own tick; needs the manager as "human")
             "IsShortlisted")
             // stats-probe-v1 (GPT 6차 GK · CB · WB): the season numbers FM's player stats screen shows anybody, for role scores
-            .Value(WorldStats.Select(s => s.Property + ".PropertyValue").ToArray());
+            .Value(WorldStats.Select(s => s.Property + ".PropertyValue").ToArray())
+            // capa-scout-v1: shown only when 🔍 CA/PA 보기 is on (skipped by the reader otherwise); never part of the walk's score.
+            .Value(HiddenValues.AbilityPaths);
         /// <summary>stats-probe-v1: the few season numbers the 🌍 rows carry (a subset of <see cref="PlayerStats"/>).</summary>
         public static readonly (string Property, string Key)[] WorldStats =
         {
@@ -559,7 +599,9 @@ namespace SeasonReview
                 Club + ".YouthCandidatesPreview.YouthIntakeDescription", Club + ".YouthCandidatesPreview.YouthIntakeStatus",
                 Club + ".HighestLevelYouthTeam.Name", Club + ".SecondHighestLevelYouthTeam.Name",
                 Team + ".AverageAttendance", Club + ".AverageOrExpectedAttendance", Team + ".HappinessIssuesPlayerCount",
-                Team + ".Captain.Name", Team + ".ViceCaptain.Name");
+                Team + ".Captain.Name", Team + ".ViceCaptain.Name",
+                // home-ground-v1 (PC probe 12-12: 구단 정보 binds Club.MainTeam.Stadium.*): the home ground for the 홈 구장 카드. Optional.
+                Team + ".Stadium.Name", Team + ".Stadium.TotalCapacity", Team + ".Stadium.YearBuilt", Club + ".SeasonTicketHolders");
 
             spec.Object("GameCurrentManager", new Spec { AwardHistory = true }.Value("Name"), AwardManager);
             // rc-shape-v1 (jacob 12-10 '결산만 모드도 같이'): the season's main shapes in and out of possession as FM counted them
@@ -633,7 +675,8 @@ namespace SeasonReview
                 "FixtureDate", "Competition.Name", "Competition.IsFriendly",
                 "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "Result",
                 "HomeTeamWon", "AwayTeamWon", "IsPlayOffs",
-                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch");
+                "StageName", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore", "Attendance", "IsLiveMatch",
+                "PlayerOfTheMatch.Name");   // fj-mom-recap-v1: MOM 컬렉션 in the recap (same field the match report already reads)
             spec.Object(Team, FixtureContexts(new Spec()).Context("team", Spec.Self)
                 .List("FixtureList", fixture, 120, Fixtures), Fixtures);
             // v5.13: the numbers of the match we played last, for the match report.

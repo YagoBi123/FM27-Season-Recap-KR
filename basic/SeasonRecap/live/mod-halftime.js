@@ -506,7 +506,7 @@
     facts.push(s === 'lead' ? '📈 우리가 <b>유리한 경기</b> · 방심 주의' : s === 'behind' ? '📉 <b>어려운 상대</b> · 부담 줄이기' : '⚖️ <b>팽팽한 경기</b>');
     if (tp.us != null && tp.them != null) facts.push('🏆 순위 차 <b>' + Math.abs(tp.us - tp.them) + '계단</b>');
     try { var bm = Y.bigMatchOf && Y.bigMatchOf(C.d); if (bm && bm.label) facts.push('🔥 <b>' + esc(bm.label) + '</b>'); } catch (e) { }
-    var tired = C.on.filter(function (p) { return p.cond != null && p.cond < 85; }); if (tired.length) facts.push('🔋 컨디션 85% 아래 <b>' + tired.map(function (p) { return esc(last(p.name)); }).join(', ') + '</b>');
+    var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72; }); if (tired.length) facts.push('🔋 체력 72% 이하 <b>' + tired.map(function (p) { return esc(last(p.name)); }).join(', ') + '</b>');
     return '<div class="ht-strip"><div class="ht-box"><div class="t"><span>🏆 순위 비교</span></div>' + tbl + '</div>'
       + '<div class="ht-box"><div class="t"><span>😊 선수단 분위기 <small>선발 11명</small></span></div><div class="ht-bar"><u style="width:' + (mood.good / Math.max(1, C.on.length) * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / Math.max(1, C.on.length) * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.bad / Math.max(1, C.on.length) * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div><div class="ht-leg"><span>😊 좋음 ' + mood.good + '</span><span>🙂 보통 ' + mood.mid + '</span><span>😟 나쁨 ' + mood.bad + '</span></div></div>'
       + '<div class="ht-box ht-km"><div class="t"><span>📋 오늘 경기</span></div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div></div>';

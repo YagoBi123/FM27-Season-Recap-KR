@@ -30,7 +30,7 @@
   css();
   function money(d, v) { try { return Y.money(v, d); } catch (e) { return '£' + num(Math.round(v)); } }
   function free(pl) { var r = pl.raw || {}; return !pl.mine && (!r.club || /팀\s*없음|무소속|free\s*agent|자유\s*계약/i.test(String(r.club))); }
-  function quality(r) { var e = r.ev || {}; return e.fit != null ? e.fit : e.total; }
+  function quality(r) { var e = r.ev || {}; return e.fit != null ? e.fit - (e.adj || 0) : e.total; }   // sc-capa-v1: same age / back-line adjustment as the row
   // what he costs us: the fee (FM's value midpoint; nothing for a free agent) + half of three years' wage (scEval's 가성비 part)
   function cost(pl) { if (pl.value == null && pl.wage == null) return null; return (free(pl) ? 0 : pl.value || 0) + (pl.wage || 0) * 52 * 3 * 0.5; }
   function pctRank(arr, v) { if (!arr.length || v == null) return null; var lo = 0, eq = 0; arr.forEach(function (x) { if (x < v) lo++; else if (x === v) eq++; }); return Math.round((lo + eq / 2) / arr.length * 100); }

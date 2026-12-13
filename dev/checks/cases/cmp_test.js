@@ -46,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const scout = async (pg, slot, pur) => { await pg.evaluate(([s, p]) => { YG.state.scTab = 'rank'; YG.state.scSlot = s; YG.state.scPurpose = p; YG.state.scUnder = false; YG.navGo('scout'); YG.renderScout(); }, [slot, pur]);
     for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!(YG.mods.dbuy && YG.mods.scchg && document.querySelector('#view-scout .sc-r2')))) break; }
     await pg.evaluate(() => YG.renderScout()); await sleep(400); };
-  const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => x.textContent.trim()));
+  const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => (x.querySelector('.sc-nm') || x).textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);

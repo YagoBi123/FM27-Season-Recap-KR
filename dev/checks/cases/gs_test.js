@@ -18,7 +18,7 @@ const U = 'http://127.0.0.1:' + PORT;
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('main: ' + String(e)));
   await pg.goto(U + '/api/version');
-  await pg.evaluate(() => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); });
+  await pg.evaluate(F => { localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.fjmode', F); }, process.env.GS_FJ ? 'all' : 'off');   // fj-split-v1: with the 방송 패널 on our goal is a card here, not the strip (gq_test); the strip itself is checked in 원래처럼
   await pg.goto(U + '/'); await sleep(5000);
   await pg.evaluate(() => { try { YG.navGo('recap'); } catch (e) { } }); await sleep(1500);
   const v0 = await pg.evaluate(() => YG.state.view);

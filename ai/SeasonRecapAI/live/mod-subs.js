@@ -225,9 +225,23 @@
   }
 
   // ── sending ──
+  // sub-stop-v2 (Fable pp-sub FIX-1, jacob's rule 'never to a stopped FM'): a paused FM sends no new match data, so 'playing' can still
+  // say True for a few seconds after Space. The fast flags (five a second, also while paused) win: p 0 = stopped (even with o 1);
+  // flags older than 7 s or FM's in-match tactics screen = not sure → nothing is sent. Period HalfTime = stopped.
+  // '' = OK to send · 'stop' · 'tac' · 'check'
+  function stopWhy(d) {
+    try {
+      var m = d && d.liveMatch && d.liveMatch.match, st = Y.state || {}, now = Date.now(); if (!m) return 'check';
+      if (String(m.playing) === 'False' || /^\s*half\s*-?\s*time\s*$/i.test(String(m.period || ''))) return 'stop';   /* Fable FIX-2: only HalfTime (FirstHalf · SecondHalf · ExtraTimeHalf are play); overview left out like gmPaused (it can be True between highlights) */
+      if (st.fmTcAt && now - st.fmTcAt < 7000) return 'tac';
+      var f = st.fmFl; if (f) { if (now - (st.fmFlAt || 0) > 7000) return 'check'; if (f.p === 0) return 'stop'; }
+      return '';
+    } catch (e) { return 'check'; }
+  }
+  var STOP_KO = { stop: 'FM이 멈춰 있어요 · 경기가 흐르면 보낼 수 있어요 (하프타임은 FM 교체 화면)', tac: 'FM 전술 화면이 열려 있어요 · 닫고 경기가 흐를 때 보내요', check: 'FM 상태 확인 중 · 잠시 뒤 다시 눌러 주세요' };
   function send(pairs) {
     if (S.sending || !pairs.length) return;
-    try { if (String(Y.state.data.liveMatch.match.playing) === 'False') { S.last = { ok: false, stop: 1, text: 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' }; redraw(); return; } } catch (e) { }   // qa523e-v1
+    var sw = stopWhy(Y.state && Y.state.data); if (sw) { S.last = { ok: false, stop: 1, text: sw === 'stop' ? 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' : STOP_KO[sw] }; redraw(); return; }   // qa523e-v1 → sub-stop-v2
     if (S.lost) S.lost = S.lost.filter(function (y) { return !pairs.some(function (p) { return p.out === y.out; }); });
     S.sending = true; S.last = null; redraw();
     fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
@@ -246,7 +260,7 @@
           S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
           S.left = null;
           if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
-          var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 다음 볼 데드 때 들어가요';   // sub-pin-v1: says who goes off too
+          var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 경기가 다음에 멈출 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
           try { var dd = Y.state.data, kk = Y.careerKey(dd, 'subsent'), LG = Y.loadJson(kk, []) || [], dt = String((dd.liveMatch && dd.liveMatch.match && dd.liveMatch.match.date) || (dd.next && dd.next[0] && dd.next[0].date) || dd.gameDate || '').slice(0, 10); pairs.forEach(function (p) { LG.push({ date: dt, out: p.out, in: p.in, rec: S.fromRec ? 1 : 0 }); }); if (LG.length > 300) LG = LG.slice(-300); Y.saveJson(kk, LG); } catch (e) { } S.fromRec = 0;   // plot-v1 용병술 장부 (기록만)
           // qs-done-v1 (PC 12-04 스완지: a half-time sub went into FM but the match list kept the man taken off as if on): what we sent is known,
@@ -393,5 +407,5 @@
     try { subMarks(); } catch (e) { }
   })();
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench };   // pp-tab-v1: the 선수 표 menu opens the same bench picker
+  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench, bench: function (c, out) { return benchFor(out, c, cfg().mode); }, stopWhy: stopWhy, stopKo: STOP_KO };   // pp-sub-v1: the FM 위 선수 기록 판 lists the same bench order   // pp-tab-v1: the 선수 표 menu opens the same bench picker
 })();

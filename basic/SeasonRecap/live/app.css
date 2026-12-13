@@ -914,7 +914,7 @@ body.mini .mr-num { font-size: 32px; } body.mini .mr-team img { width: 38px; hei
 .ai-dots i:nth-child(2) { animation-delay: .15s; } .ai-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes aiDot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 .ainews .ai-piece { padding: 12px 14px; border-radius: 10px; background: var(--soft); margin-bottom: 8px; border-left: 3px solid var(--uic10_12_2, #7b5cff); }
-.ai-piece span { color: var(--cb9a8ff, var(--uic10_16_1, #b9a8ff)); font-size: 11.5px; font-weight: 800; } .ai-piece b { display: block; margin: 3px 0; font-size: 15.5px; } .ai-piece p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--cdbe2ec, var(--uin36, #dbe2ec)); }
+.ai-piece span { color: var(--cb9a8ff, var(--uic10_16_1, #b9a8ff)); font-size: 11.5px; font-weight: 800; } .ai-piece b { display: block; margin: 3px 0; font-size: 15.5px; } .ai-piece p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--cdbe2ec, var(--uin36, #dbe2ec)); max-width: 44em; } .ai-piece p + p { margin-top: .7em; }   /* ai-para-v1 */
 .ai-piece em { display: inline-block; margin-top: 6px; font-style: normal; font-size: 12px; color: var(--acc-t, var(--acc)); font-weight: 700; }
 .ai-chant { padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(var(--acc-rgb), .16), var(--soft)); text-align: center; }
 .ai-chant span { font-size: 12px; font-weight: 800; color: var(--muted); } .ai-chant p { margin: 6px 0 0; font-size: 15px; font-weight: 800; font-style: italic; line-height: 1.6; }
@@ -5521,6 +5521,9 @@ h2 .aip-tag { font-size: 11px; transform: translateY(-3px); }
 /* v5.17.5 CA/PA chips (opt-in) */
 .capa { display: inline-block; min-width: 34px; padding: 2px 6px; border-radius: 7px; font-weight: 900; font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: center; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
 .capa.c5 { background: rgba(var(--uic3_15_1r, 212, 175, 55), .22); border-color: rgba(var(--uic3_15_1r, 212, 175, 55), .7); color: var(--uic3_18_1, #f3d46a); } .capa.c4 { background: rgba(var(--uic5_13_1r, 46, 160, 90), .2); border-color: rgba(var(--uic5_13_1r, 46, 160, 90), .6); color: var(--uic5_17_1, #7fe0a3); } .capa.c3 { background: rgba(var(--uic9_12_1r, 60, 130, 220), .18); border-color: rgba(var(--uic9_12_1r, 60, 130, 220), .55); color: var(--uic9_16_1, #8fbaf2); } .capa.c2 { color: var(--txt); } .capa.c1 { color: var(--mut); }
+/* capa-scout-v1: CA/PA chips beside a player's line in 이적시장 lists (only while 🔍 CA/PA 보기 is on) */
+.capa-pair { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; } .capa-pair .capa { min-width: 0; padding: 0 5px; font-size: 11px; line-height: 16px; border-radius: 6px; font-weight: 800; }
+html[data-theme="light"] .capa.c5 { color: #8a6400; } html[data-theme="light"] .capa.c4 { color: #1d7a45; } html[data-theme="light"] .capa.c3 { color: #1f5fae; }
 .ns-capa .ns-capah { cursor: default; } .ns-capa .seg { margin: 4px 0 8px 44px; }
 /* v5.17.5 리그 공식 베스트 */
 .lg-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; } @media (max-width: 1100px) { .lg-grid { grid-template-columns: 1fr; } }
@@ -5952,7 +5955,7 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 .mnl-sb.sbx { position: relative; overflow: hidden; background: var(--sb-bg); color: var(--sb-ink); border: 0; box-shadow: inset 0 0 0 1px var(--sb-line); }
 .mnl-sb.sbx::before, .mnl-sb.sbx::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--hc); left: 0; } .mnl-sb.sbx::after { left: auto; right: 0; background: var(--ac); }
 .mnl-sb.sbx .t b { color: var(--sb-ink); } .mnl-sb.sbx .s strong { color: var(--sb-dig); } .mnl-sb.sbx .s small { color: var(--sb-mut); }
-.gm-ban[class*="sbx-"] { --hc: var(--uin27, #8a94a6); --ac: var(--uin27, #8a94a6); background: var(--sb-bg) !important; color: var(--sb-ink) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--sb-line); } .gm-ban[class*="sbx-"] em { color: var(--sb-mut); } .gm-ban[class*="sbx-"] strong { color: var(--sb-dig); }
+.gm-ban[class*="sbx-"] { --hc: var(--uin27, #8a94a6); --ac: var(--uin27, #8a94a6); background: var(--sb-bg) !important; color: var(--sb-ink) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--sb-line); } .gm-ban.sbx em { color: var(--sb-mut); } .gm-ban.sbx strong { color: var(--sb-dig); }
 
 /* ── 프리미어 리그 · 프리즘: graphite glass, a rainbow edge and a light sweep ── */
 .sbx-pl { --sb-bg: radial-gradient(600px 160px at 15% -20%, rgba(120,90,255,.28), transparent 70%), radial-gradient(600px 180px at 90% 130%, rgba(0,220,200,.22), transparent 70%), linear-gradient(115deg, #12131b, #1a1c28 50%, #10131a); --sb-ink: #f7f8ff; --sb-mut: rgba(230,232,255,.65); --sb-acc: #8be9ff; --sb-dig: #ffffff; --sb-box: rgba(255,255,255,.08); --sb-line: rgba(255,255,255,.1); }
@@ -7440,7 +7443,7 @@ body.ysk-mom-thunder .mgm-b { background: linear-gradient(180deg, rgba(250,204,2
 body.ysk-mom-thunder .mgm-g .fil { stroke: #facc15; stroke-dasharray: 10 4; filter: drop-shadow(0 0 6px #fde047); }
 body.ysk-mom-thunder .mgm.swing .mgm-b { animation: mgmBolt .9s steps(2) 3; }
 @keyframes mgmBolt { 50% { background-color: rgba(var(--uic3_18_2r, 253, 224, 71), .35); } }
-body[class*="ysk-mom-"] .mgm-g .ndl circle.hub { fill: #fff; }
+body.ysw-mom .mgm-g .ndl circle.hub { fill: #fff; }
 /* shop skins: q15 (15-minute panels) */
 body.ysk-q15-card .msr-b { background: linear-gradient(180deg, rgba(var(--ov,255,255,255),.09), rgba(var(--ov,255,255,255),.03)); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); }
 body.ysk-q15-glass .msr-b { background: rgba(255,255,255,.07); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.12); }
@@ -7540,10 +7543,10 @@ body.ysk-sbst-cosmic .bx-em { position: relative; }
 body.ysk-sbst-cosmic .bx-em::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px dashed rgba(221,214,254,.6); border-top-color: #fde68a; animation: yskOrbit 6s linear infinite; pointer-events: none; }
 body.ysk-sbst-cosmic .bx-clk { background: linear-gradient(180deg, #2e1065, #0b0620) !important; color: #ede9fe; box-shadow: inset 0 0 0 1px rgba(196,181,253,.5), 0 0 18px rgba(124,58,237,.4); }
 body.ysk-sbst-cosmic .bx::after { display: none !important; }
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-sbst-"] .bx *, body[class*="ysk-sbst-"] .bx::after, body.ysk-sbst-cosmic .mtc-sb.sbx { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-sbst .bx *, body.ysw-sbst .bx::after, body.ysk-sbst-cosmic .mtc-sb.sbx { animation-duration: .01s !important; } }
 /* ══ Y코인 shop: big match intro skins (body.ysk-bmi-<id>) ══ */
-body[class*="ysk-bmi-"] .bgm-in > * { z-index: 2; }
-body[class*="ysk-bmi-"] .bgm-in::before, body[class*="ysk-bmi-"] .bgm-in::after { z-index: 1; pointer-events: none; }
+body.ysw-bmi .bgm-in > * { z-index: 2; }
+body.ysw-bmi .bgm-in::before, body.ysw-bmi .bgm-in::after { z-index: 1; pointer-events: none; }
 /* smoke · 홍염: flares burning in both corners, red smoke rolling up */
 @keyframes yskSmoke { from { transform: translateY(18%) scale(1); opacity: .9; } to { transform: translateY(-22%) scale(1.25); opacity: .55; } }
 @keyframes yskFlare { 0%, 100% { opacity: 1; } 40% { opacity: .75; } 60% { opacity: .95; } }
@@ -7577,7 +7580,7 @@ body.ysk-bmi-stadium .bgm-in::before { inset: auto auto -10px 50% !important; wi
 body.ysk-bmi-stadium .bgm-in::after { inset: auto auto -10px 50% !important; width: 1400px; height: 1400px !important; margin-left: -700px; transform-origin: 50% 100%; background: repeating-conic-gradient(from -38deg at 50% 100%, transparent 0 5.2deg, color-mix(in srgb, var(--ac) 80%, #fff) 5.2deg 5.6deg, transparent 5.6deg 9deg) !important; -webkit-mask: radial-gradient(circle at 50% 100%, #000 0, transparent 46%); mask: radial-gradient(circle at 50% 100%, #000 0, transparent 46%); filter: drop-shadow(0 0 4px var(--ac)); opacity: .8; animation: yskLaserR 3.4s ease-in-out infinite; }
 body.ysk-bmi-stadium .bgm-w b { background: linear-gradient(180deg, #fff 35%, #c7f9ff); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 12px rgba(160,240,255,.9)) drop-shadow(0 0 30px rgba(120,120,255,.6)); }
 body.ysk-bmi-stadium .bgm-in .mtc-crest { filter: drop-shadow(0 0 14px rgba(255,255,255,.55)); }
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-bmi-"] .bgm-in::before, body[class*="ysk-bmi-"] .bgm-in::after { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-bmi .bgm-in::before, body.ysw-bmi .bgm-in::after { animation-duration: .01s !important; } }
 /* v5.18.7 (jacob: "이상해 카리나 쪽"): the name sits right on the bubble and the 최근 맞대결 chips live inside it, one unit. */
 html.overlay #ovRoot.cap .cap-nm { margin: 0 0 3px 0; }
 html.overlay #ovRoot.cap .cap-bd { margin-top: 4px; }
@@ -8003,12 +8006,12 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
    Every effect sits in .ysk-fx (absolute, behind the board) or rides on existing parts, so the board never changes height.
    All artwork is original CSS/SVG. A goal (.sbx-goal, 6 s) gets each skin's own moment through .ysk-fx i:nth-child(5). ══ */
 .ysk-fx { display: none; }
-body[class*="ysk-sbst-"] .ysk-fx { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-body[class*="ysk-sbst-"] .ysk-fx i { position: absolute; pointer-events: none; }
-body[class*="ysk-sbst-"] .ysk-fx i:nth-child(5) { display: none; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx { z-index: 6; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx i:not(:nth-child(5)) { opacity: 0; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx i:nth-child(5) { display: block; }
+body.ysw-sbst .ysk-fx { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+body.ysw-sbst .ysk-fx i { position: absolute; pointer-events: none; }
+body.ysw-sbst .ysk-fx i:nth-child(5) { display: none; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx { z-index: 6; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx i:not(:nth-child(5)) { opacity: 0; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx i:nth-child(5) { display: block; }
 body:is(.ysk-sbst-arcade, .ysk-sbst-neon, .ysk-sbst-synth, .ysk-sbst-flame, .ysk-sbst-storm, .ysk-sbst-night, .ysk-sbst-aurora, .ysk-sbst-champ, .ysk-sbst-dragon) .sbx-deco { display: none; }
 body:is(.ysk-sbst-arcade, .ysk-sbst-neon, .ysk-sbst-synth, .ysk-sbst-flame, .ysk-sbst-storm, .ysk-sbst-night, .ysk-sbst-aurora, .ysk-sbst-champ, .ysk-sbst-dragon) .bx::after { display: none !important; }
 @keyframes yskFall { from { transform: translateY(0); } to { transform: translateY(140px); } }
@@ -8173,7 +8176,7 @@ body.ysk-sbst-dragon .sbx-gl { background: linear-gradient(180deg, #14080a, #3a0
 body.ysk-sbst-dragon .sbx-gl b { color: #fff3d6; text-shadow: 0 0 18px #ff7a00, 0 0 50px #ff3d00; }
 body.ysk-sbst-dragon .ysk-fx i:nth-child(5) { left: 0; right: -10%; top: 60%; height: 42%; border-radius: 50%; transform-origin: 0 50%; background: radial-gradient(70% 60% at 30% 50%, #fff3d6 0, #ffb21e 25%, #ff4d1a 55%, transparent 75%); filter: blur(6px); mix-blend-mode: screen; animation: yskBreath 1.6s ease-out 2 both, yskGoalIn 6s both; }
 
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-sbst-"] .ysk-fx i { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-sbst .ysk-fx i { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 
 /* ══ v5.20 goal pop-up over FM's 3D match (window "?overlay=1&cap=1&goal=1", 760×230). The window is colour-keyed, so
    everything here is solid: no blur, no glow, no see-through colours, no fading (it slides in and out instead).
@@ -8723,17 +8726,17 @@ html.overlay #ovRoot.cap .cap-ph .co-av.co-def:before { content: attr(data-i); c
 html.overlay #ovRoot.cap.st-a .cap-ph .co-av { width: 78px !important; height: 78px !important; box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px var(--capc, var(--uic1_12_2, #e0453a)) !important; }
 html.overlay #ovRoot.cap.st-a .cap-bd { margin: 0 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm { margin: 0 !important; display: flex; line-height: 1; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b, html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { background: var(--capc, var(--uic1_12_2, #e0453a)) !important; color: #ffffff !important; box-shadow: none !important; margin: 0 !important; padding: 5px 10px 4px !important; font-size: 13px !important; font-weight: 800 !important; line-height: 1.2 !important; vertical-align: 0 !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b, html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i { background: var(--capc, var(--uic1_12_2, #e0453a)) !important; color: #ffffff !important; box-shadow: none !important; margin: 0 !important; padding: 5px 10px 4px !important; font-size: 13px !important; font-weight: 800 !important; line-height: 1.2 !important; vertical-align: 0 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm b { border-radius: 8px 0 0 0 !important; padding-right: 5px !important; min-width: 0 !important; width: auto !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm i { border-radius: 0 8px 0 0 !important; padding-left: 2px !important; font-weight: 700 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm i:before { content: "· "; }
 html.overlay #ovRoot.cap.st-a .cap-nm b:only-child { border-radius: 8px 8px 0 0 !important; }
 html.overlay #ovRoot.cap.st-a p { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; max-width: 560px !important; border-top-left-radius: 0 !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) p { padding: 9px 16px 10px !important; border: 2px solid var(--capc, var(--uic1_12_2, #e0453a)) !important; border-radius: 0 12px 12px 12px !important; font-size: 19px !important; line-height: 1.45 !important; font-weight: 600 !important; background: #ffffff !important; color: var(--uin9, #141a26) !important; box-shadow: none !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) p { padding: 9px 16px 10px !important; border: 2px solid var(--capc, var(--uic1_12_2, #e0453a)) !important; border-radius: 0 12px 12px 12px !important; font-size: 19px !important; line-height: 1.45 !important; font-weight: 600 !important; background: #ffffff !important; color: var(--uin9, #141a26) !important; box-shadow: none !important; }
 html.overlay #ovRoot.cap.st-c .cap-ph .co-av.co-def:before { font-size: 44px; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b { padding: 5px 3px 4px 10px !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { padding: 5px 10px 4px 0 !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child { padding-right: 10px !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b { padding: 5px 3px 4px 10px !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i { padding: 5px 10px 4px 0 !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child { padding-right: 10px !important; }
 
 /* capchat-v1 (jacob 2026-12-03 "2번이나 3번 좋은데 고를수있게"): the 비서 in the fan chat's own look.
    line = one dark chat-style row in the caption window; pin = pinned at the top of the fan chat panel. Solid colours (capwin is colour-keyed). */
@@ -8928,7 +8931,7 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .mday { container-type: inline-size; } .mday > h3.md-h { white-space: nowrap; } .mday > h3.md-h > small b.md-dd { display: inline; font-size: inherit; color: var(--ink); font-weight: 800; }
 @container (max-width: 760px) { .mday > h3.md-h .md-cp { display: none; } }
 @container (max-width: 600px) { .mday > h3.md-h .md-tabs button { padding: 4px 6px; font-size: 11.5px; } }
-@container (max-width: 520px) { .mday > h3.md-h .md-tabs button:not(.on) { font-size: 0; } .mday > h3.md-h .md-tabs button:not(.on)::first-letter { font-size: 13px; } }
+@container (max-width: 520px) { .mday > h3.md-h .md-tabs button:not(.on) { font-size: 0; --mdfl: 13px; } /* on-inv-v1: the letter size comes through a variable, so no rule joins .on with ::first-letter (that pair made every .on change re-check a whole room) */ .mday > h3.md-h .md-tabs.md-tabs button::first-letter { font-size: var(--mdfl, inherit); } }
 /* v5.19 📍 맨 위 고정 (top bar) */
 .top .pinbtn { white-space: nowrap; } .top .pinbtn i { font-style: normal; margin-right: 5px; }
 .top .pinbtn.on { background: rgba(var(--acc-rgb), .2); border-color: rgba(var(--acc-rgb), .85); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .35); }
@@ -11134,7 +11137,7 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .gs.gs-live .gn.l{left:8px}.gs.gs-live .gn.r{right:8px}.gs.gs-live .gn:hover{background:rgba(var(--uic10_14_2r, 199, 125, 255), .28);border-color:var(--uic10_14_2, #c77dff)}
 html.overlay #ovRoot:not(.cap):not(.gsroot){background:var(--uin8, #16121f)}
 #ovFan > .ov-fan:not(.ovf-chip){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not(.skn){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
 html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):not(.goalwin):not(.gswin) body{background:var(--uin8, #16121f)!important}
 #ovFan .ovf-pin .op-h em{font-style:normal;font-weight:800;color:var(--uic10_14_2, #c77dff)}
 #ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:var(--uic10_14_2, #c77dff)}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:var(--uic10_10_2, #7b2cbf);color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:var(--uic10_17_1, #e0b3ff)}
@@ -11151,7 +11154,7 @@ html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):no
 html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass body,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass #ovRoot:not(.cap){background:transparent!important}
 html.ov-glass .gs{background:transparent}html.ov-glass .gs .min{background:var(--uin6, #0d0a14)}
 html.ov-glass .gs,html.ov-glass #ovFan .fc-m .fc-t,html.ov-glass .gs-mid .gm-tm,html.ov-glass .gs-mid em{text-shadow:0 1px 2px #000}
-html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:var(--uin6, #0d0a14)!important}
+html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not(.skn){background:var(--uin6, #0d0a14)!important}
 html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFan .ovf-grip,html.ov-glass #ovFan .ov-fan .fc-m.ovf-capln,html.ov-glass #ovFan .ovf-alrow > .ovf-al .fc-al{background:var(--uin6, #0d0a14)!important}
 
 /* race-wdl-v1 (jacob 12-08 '실시간 순위 승무패도'): 승·무·패 column, live; same card width (team name gives way) */
@@ -11555,8 +11558,8 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 .gt .gt-yc{display:flex;gap:6px;justify-content:flex-end}.gt .gt-yc i{width:17px;height:23px;border-radius:3px;background:var(--uic3_17_2, #f5d020);transform:rotate(8deg);box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .gt .gt-ot{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--uin35, #d5cfe2)}.gt .gt-ot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gt .gt-ot b{color:#fff}
 .gt .gt-nv{flex:none;width:30px;display:flex;flex-direction:column;align-items:stretch;border-left:1px solid rgba(255,255,255,.14)}.gt .gt-nv i{flex:1;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px;color:var(--uin37, #e5e7eb);cursor:pointer}.gt .gt-nv i:hover{background:rgba(255,255,255,.14)}.gt .gt-nv em{font-style:normal;font-size:13px;color:var(--uin31, #b9b3c7);text-align:center;line-height:1.1}
-.gt .gt-pr{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ga);transform-origin:left center;animation:gtpr 11s steps(44) both;pointer-events:none}@keyframes gtpr{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:gtin .2s ease-out both}@keyframes gtin{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
+.gt .gt-pr{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ga);transform-origin:left center;animation:gtpr 5s steps(20) both;pointer-events:none}@keyframes gtpr{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@keyframes gtin{from{transform:translateX(8px);opacity:0}40%{opacity:.85}to{transform:none;opacity:1}}   /* soft-turn-v1 (jacob 12-13 23:20 '바뀌는것도 좀만더 부드럽게'): longer, gentler, smaller move; transform/opacity only */
 @media (prefers-reduced-motion:reduce){.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:none}.gt .gt-pr{display:none}}html.ov-rest .gt .gt-pr{animation-play-state:paused}
 /* 중계 노트 graphics inside the side slot (photo, mini ranks, bars, dots) in this skin's colours, never under 12px */
 .gt .gt-g{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-height:70px;overflow:hidden;padding:3px}
@@ -12369,12 +12372,12 @@ html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-p
 .gs-mid .gm-chip.on { background: rgba(199, 125, 255, .14) !important; border-color: rgba(199, 125, 255, .6); box-shadow: none !important; }
 .gs-mid .gm-chip.on em { color: var(--uin37, #e5e7eb); }
 /* badge-mute-v1 (jacob 12-12 UI 키트 ★5): chat title badges step back so the words read first. Colour only (no size, no layout, no effect); 중계 세트 keep their own badges */
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.bj{background:rgba(var(--uic1_13_2r, 229, 72, 77), .22)!important;color:var(--uic1_16_1, #ff9ca0)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.mgr{background:rgba(var(--uic5_12_1r, 34, 150, 100), .24)!important;color:var(--uic5_17_1, #6fe0ae)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.me{background:rgba(var(--uic3_16_1r, 242, 173, 61), .22)!important;color:var(--uic3_18_1, #ffd479)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-mo{background:rgba(var(--uic10_12_2r, 157, 78, 221), .16)!important;color:color-mix(in srgb, var(--uic10_17_1, #e0b3ff) 75%, #9aa4b2)!important;border-color:transparent!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-mo.y1{background:rgba(var(--uic10_10_2r, 123, 44, 191), .3)!important;color:var(--uic10_17_1, #e0b3ff)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-tier{opacity:.75}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.bj{background:rgba(var(--uic1_13_2r, 229, 72, 77), .22)!important;color:var(--uic1_16_1, #ff9ca0)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.mgr{background:rgba(var(--uic5_12_1r, 34, 150, 100), .24)!important;color:var(--uic5_17_1, #6fe0ae)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.me{background:rgba(var(--uic3_16_1r, 242, 173, 61), .22)!important;color:var(--uic3_18_1, #ffd479)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-mo{background:rgba(var(--uic10_12_2r, 157, 78, 221), .16)!important;color:color-mix(in srgb, var(--uic10_17_1, #e0b3ff) 75%, #9aa4b2)!important;border-color:transparent!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-mo.y1{background:rgba(var(--uic10_10_2r, 123, 44, 191), .3)!important;color:var(--uic10_17_1, #e0b3ff)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-tier{opacity:.75}
 /* no-weak-v1 (jacob 12-12 UI 키트 ★6): 상대 분석 with nothing on one side shows one small badge */
 .oc-none { display: inline-block; margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 6px; padding: 2px 8px; }
 .oc-sw p.oc-none { font-size: 12px; }
@@ -12431,3 +12434,212 @@ html.overlay.ov-rsz body::after { content: ''; position: fixed; right: 2px; bott
 .cmp-add { position: absolute; right: 0; top: 0; border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0 3px; opacity: .8; }
 .cmp-add:hover, .cmp-add:focus-visible { opacity: 1; }
 .cmp-add2 { margin-top: 4px; font-size: 12px; }
+/* fj-pick-v1: ★ 오늘 주목할 선수 찍기 + 걸린 이정표 · 상대 경계 (preview, '야고비가 다' only) */
+.fjp{margin:10px 0 4px;padding:9px 10px 8px;border:1px solid rgba(var(--acc-rgb),.35);border-radius:10px;background:rgba(var(--acc-rgb),.08)}
+.fjp-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:7px}.fjp-h b{font-size:14px;font-weight:900}.fjp-h small{font-size:12px;color:var(--muted)}
+.fjp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fjp-b{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;border:1px solid rgba(127,127,127,.28);border-radius:9px;background:rgba(127,127,127,.07);color:inherit;font:inherit;cursor:pointer;text-align:left}
+.fjp-b:hover{border-color:var(--acc)}.fjp-b.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:rgba(var(--acc-rgb),.14)}
+.fjp-f{width:32px;height:32px;border-radius:50%;overflow:hidden;flex:none;background:var(--line)}.fjp-f img{width:100%;height:100%;object-fit:cover}
+.fjp-t{min-width:0;flex:1;display:flex;flex-direction:column}.fjp-t b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fjp-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fjp-b em{font-style:normal;font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}.fjp-b.on em{color:var(--acc)}
+.fjp-x{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:7px;font-size:12.5px}.fjp-x>span{display:inline;white-space:nowrap}.fjp-x .fjp-dz{color:var(--bad,#d4544c)}
+.preview.compact .fjp-b{padding:4px 7px;gap:6px}.preview.compact .fjp-f{width:26px;height:26px}
+/* gw-bare-v1 (jacob 12-12 16:56 KST '이제 goal화면은 그냥 goal만'): 방송 패널 on → beat 1 is the GOAL! show alone (names · tickers go to the 득점 카드) */
+.gw.gw-bare .gf-tick,.gw.gw-bare .gd-nm,.gw.gw-bare .gd-nr,.gw.gw-bare .gd-nt,.gw.gw-bare .gg-name,.gw.gw-bare .gs-bar,.gw.gw-bare .gw-ctx,.gw.gw-bare .gw-who,.gw.gw-bare .gw-cr{display:none!important}
+/* club-ledger-v1: 구단 살림 연표 · 돈의 흐름 (결산 › 팬 · 구단) */
+.rvx-ldg { width: 100%; max-width: 860px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvx-ldg th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.rvx-ldg th:nth-child(-n+2), .rvx-ldg td:nth-child(-n+2) { text-align: left; }
+.rvx-ldg tr.now td { color: var(--acc); font-weight: 700; }
+.rvx-ldg em { font-style: normal; font-size: 11px; } .rvx-ldg em.up { color: var(--win); } .rvx-ldg em.dn { color: var(--loss); }
+.rvx-wf { display: flex; align-items: flex-end; gap: 8px; height: 150px; margin: 4px 0 6px; }
+.rvx-wf > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+.rvx-wf span { width: 72%; border-radius: 4px 4px 0 0; background: #5a6270; margin-bottom: 4px; }
+.rvx-wf .in span { background: var(--win); } .rvx-wf .out span { background: var(--loss); } .rvx-wf .end span { background: var(--acc); }
+.rvx-wf b { font-size: 12.5px; white-space: nowrap; } .rvx-wf small { font-size: 11.5px; color: var(--muted); }
+.rvx-wfc { display: flex; flex-wrap: wrap; gap: 6px; } .rvx-wfc span { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.rvx-card.rvx-ldgc { max-width: 900px; } .rvx-ldg td i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.rvx-ldg em { font-size: 12px; } .rvx-ldg em.nt { color: var(--muted); } .rvx-wf span.neg { background: transparent; border: 2px dashed var(--loss); }
+/* ov-edge-v1: a width / height the user dragged (right / bottom edge) wins over the page's own size; longer content scrolls inside */
+html.overlay.ov-bw #ovRoot { width: var(--ovbw) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box; }
+html.overlay.ov-bw #ovRoot.cap p { max-width: none; }
+html.overlay.ov-bh #ovRoot { max-height: var(--ovbh) !important; overflow-y: auto !important; overflow-x: hidden; scrollbar-width: thin; }
+html.overlay.ov-rsz-r, html.overlay.ov-rsz-r * { cursor: ew-resize !important; }
+html.overlay.ov-rsz-b, html.overlay.ov-rsz-b * { cursor: ns-resize !important; }
+html.overlay.ov-rsz-r body::after, html.overlay.ov-rsz-b body::after { content: ''; position: fixed; z-index: 99999; pointer-events: none; background: rgba(255,255,255,.75); box-shadow: 0 0 4px rgba(0,0,0,.8); border-radius: 2px; }
+html.overlay.ov-rsz-r body::after { right: 1px; top: 25%; bottom: 25%; width: 3px; }
+html.overlay.ov-rsz-b body::after { bottom: 1px; left: 25%; right: 25%; height: 3px; }
+html.overlay.ov-bw #ovRoot.ppwin, html.overlay.ov-bh #ovRoot.ppwin { overflow: auto !important; }
+html.overlay.ov-bh #ovRoot.ppwin .pp-t thead th { position: sticky; top: 30px; z-index: 2; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t td.c-nm, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm { position: sticky; z-index: 1; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-pos { left: 0; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t .c-nm { left: 40px; }
+html.overlay.ov-bw #ovRoot.ppwin .pp-hd { position: sticky; left: 0; top: 0; z-index: 3; background: rgb(13,16,20); }
+html.overlay #ovRoot.ppwin .pp-grab b, html.overlay #ovRoot.ppwin .pp-grab small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html.overlay.ov-bh #ovRoot.ppwin .pp-hd { position: sticky; top: 0; z-index: 3; background: rgb(13,16,20); }
+html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-nm, html.overlay.ov-bh #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bh #ovRoot.ppwin .pp-t th.c-nm { z-index: 4; }
+
+/* ov-one-v1 (jacob 12-13 14:23 KST '오버레이들 다 봐봐 · 통일감 · 다 어울어질수있게', 시안 overlay-set-1213): every window over FM wears one
+   frame: 먹빛 #161616, a 1 px #2e2e2e line, 3 px corners, the club colour as a 4 px left edge, amber only for the number that matters.
+   Base rules only: a coin-shop 중계 세트 (body.ysk-ovset-*, higher specificity) still dresses them its own way. Static, no new animation. */
+html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt,html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc{--ga:#f2b134;background:#161616!important;border:1px solid #2e2e2e!important;border-radius:3px;clip-path:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc.pin{border-color:#f2b134!important}
+html.overlay body:not([class*="ysk-ovset-"]) .gsroot.gt-slim .gs.gs-live.gt.gbc{clip-path:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tab,html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab{background:#1c1c1c;box-shadow:inset 4px 0 0 var(--cu,#7a1f2b);border-right:1px solid #2e2e2e;clip-path:none;padding-left:14px}
+html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab s{color:#8a8a8a;font-size:12px;letter-spacing:.08em;font-weight:800}
+html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab b,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tab b{color:#ededed;text-shadow:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-k{color:#b4b4b4}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-k b,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-v{color:#ededed}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-s,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-lab em,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-fk{color:#8a8a8a}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp i{border-radius:1px;box-shadow:none}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .a{background:var(--cu,#7a1f2b)}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .b{background:#4a4a4a}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tb .me{background:#262626}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-nv{border-left-color:#2e2e2e}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-pr{height:2px}
+html.overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){background:#161616!important;border:1px solid #2e2e2e;border-radius:3px;box-sizing:border-box}
+html.overlay body:not([class*="ysk-ovset-"]) .ov-fan{border-top-color:#2e2e2e}
+html.overlay body:not([class*="ysk-ovset-"]) .ovf-pin{background:#1f1f1f;border-color:#2a2a2a;border-left-color:#f2b134;border-radius:2px}
+html.overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){background:#161616;border:1px solid #2e2e2e;border-left:4px solid #f2b134;border-radius:3px}
+html.goalwin #ovRoot#ovRoot.gwin{background:transparent!important;border:0!important}   /* Fable T1: the band above GOAL stays see-through */
+html.goalwin #ovRoot::before{display:none!important}   /* Fable S1: the 3-px line would float above GOAL over the see-through band */
+html.fj-hold .fjnw *{animation-play-state:paused!important}
+/* fj-win-v1: the 득점 카드 window's move sample (its real footprint) */
+html.overlay .fjw-mv{position:relative;box-sizing:border-box;background:#161616;border:2px dashed #f2b134;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ededed;font-family:inherit}
+html.overlay .fjw-mv b{font-size:22px;font-weight:900}html.overlay .fjw-mv span{font-size:14px;color:#b4b4b4;font-weight:600}
+html.overlay .fjw-mv .gs-mv{position:absolute;right:8px;bottom:8px}
+/* ov-lay-v1: 설정 › 경기 중 › 화면 배치 (three little screens) + a calmer on/off list */
+.st-olay{display:flex;flex-direction:column;gap:10px;width:100%}
+.st-olh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.st-olh b{font-size:14px}.st-olh small{color:var(--muted);font-size:12px}
+.st-card.st-colay>h4{display:none}
+.st-olp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st-olb{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:8px;border:1px solid var(--line,#2e2e2e);border-radius:6px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.st-olb:hover{border-color:#5a5a5a}.st-olb.on{border-color:#f2b134;box-shadow:inset 0 0 0 1px #f2b134}
+.st-olb b{font-size:13.5px;margin-top:2px}.st-olb small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.st-olm{grid-row:1/3;position:relative;display:block;width:132px;height:74px;border-radius:4px;background:linear-gradient(#2f6a38,#244f2b);overflow:hidden}
+.st-olm i{position:absolute;border-radius:2px;display:block}
+.st-olm i.fm{background:#cfd6e4;opacity:.85}.st-olm i.ch{background:#161616;border:1px solid #444}.st-olm i.pp{background:#161616;border:1px solid #444}.st-olm i.in{background:#f2b134}.st-olm i.cd{background:#7a1f2b}
+.st-olf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.st-olf small{color:var(--muted);font-size:11.5px}
+#st-match .st-ex{display:none}   /* ov-lay-v1: 경기 중 rows are one line each; the example sits in the hover title */
+.st-card.st-cck .st-tog small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media (max-width:1100px){.st-olp{grid-template-columns:1fr}}
+.st-ovgh{grid-column:1/-1;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);padding:10px 2px 2px;border-top:1px solid var(--line,#2e2e2e)}.st-ovgh:first-of-type{border-top:0;padding-top:0}
+/* ic2-v1 (jacob 12-13 picked '6종 다 이대로', 시안 overlay-set-1213/info-card): the info card as a broadcast caption — title line on top,
+   one picture-led body, a 2-px clock. Layout rules for every look; colours only for the base 먹빛 frame (a coin-shop 중계 세트 keeps its own) */
+.gs.gs-live.gt.gt2{display:grid!important;grid-template-rows:18px 1fr;grid-template-columns:minmax(0,1fr);width:400px;height:112px!important;box-sizing:border-box;padding:8px 12px 0 16px!important;position:relative;font-variant-numeric:tabular-nums;row-gap:6px;max-width:none!important}
+.gt2 .g2-hd{display:flex!important;align-items:center;gap:7px;width:100%!important;height:18px!important;position:static!important;flex-direction:row;justify-content:flex-start;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-width:0;white-space:nowrap}
+.gt2 .g2-hd s{text-decoration:none;font-size:10px;font-weight:800;letter-spacing:.13em;color:#8a8a8a;flex:none}
+.gt2 .g2-hd>b{display:block!important;flex:0 1 auto;font-size:12px;font-weight:700;color:#d6d6d6;overflow:hidden;text-overflow:ellipsis;min-width:0;text-shadow:none;letter-spacing:0}
+.gt2 .g2-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;padding-right:22px}
+.gt2 .g2-r em{font-style:normal;font-size:11px;font-weight:700;color:#8a8a8a}.gt2 .g2-r u{display:inline;position:static;text-decoration:none;font-size:11px;font-weight:800;color:var(--ga)}
+.gt2 .g2-dt{display:flex;gap:3px}.gt2 .g2-dt i{display:block!important;flex:none;width:5px;height:5px;border-radius:50%;background:#3a3a3a;cursor:pointer}.gt2 .g2-dt i.on{background:var(--ga)}
+.gt2 .g2-bd{display:flex;align-items:center;gap:12px;min-width:0;height:74px;cursor:pointer;color:#ededed}
+.gt2 .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.gt2 .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
+.gt2 .g2-nv{position:absolute;right:30px;bottom:6px;display:none;gap:4px;border:0!important}.gt2:hover .g2-nv{display:flex}.gt2 .g2-nv i{font-style:normal;width:20px;height:20px;border-radius:4px;background:#262626;color:#cfcfcf;text-align:center;font:800 14px/19px sans-serif;cursor:pointer}
+.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@media (prefers-reduced-motion:reduce){.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:none}}
+.gt2 .up,.gt2 .g2-big .up{color:#5fc27e}.gt2 .dn,.gt2 .g2-big .dn{color:#e5604f}.gt2 .dm{color:#8a8a8a}.gt2 .bad{color:#e5604f}
+/* 순위 */
+.gt2 .g2-big{flex:none;width:80px;text-align:center;border-right:1px solid #2e2e2e;padding-right:10px;display:flex;flex-direction:column;align-items:center}
+.gt2 .g2-big b{font-size:40px;font-weight:800;line-height:42px;color:var(--ga)}.gt2 .g2-big b small{font-size:16px;color:#d6d6d6;margin-left:1px}
+.gt2 .g2-big>span{font-size:11px;font-weight:700;white-space:nowrap;margin-top:2px}
+.gt2 .g2-tb{flex:1;min-width:0;display:grid;gap:2px}
+.gt2 .g2-tb>span{display:grid;grid-template-columns:16px 18px minmax(0,1fr) 30px;align-items:center;gap:6px;height:22px;font-size:13px;padding:0 6px;border-radius:3px;color:#cfcfcf}
+.gt2 .g2-tb em{font-style:normal;color:#8a8a8a;font-weight:700;text-align:right}.gt2 .g2-tb u{text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt2 .g2-tb b{text-align:right;font-weight:800;color:#ededed}
+.gt2 .g2-tb .me{background:#242424;box-shadow:inset 2px 0 var(--ga);color:#fff;font-weight:800}
+.gt2 .g2-tb .gt-cr,.gt2 .g2-tb .g2-cd{width:16px;height:16px;object-fit:contain;display:block}.gt2 .g2-cd{border-radius:50%;background:#3a3a3a}
+/* 경기 숫자 */
+.gt2 .g2-st{flex:1;display:grid;gap:8px}
+.gt2 .g2-st>span{display:grid;grid-template-columns:42px minmax(0,1fr) 92px minmax(0,1fr) 42px;align-items:center;gap:7px;font-size:13.5px;font-weight:800}
+.gt2 .g2-st b.a{text-align:right;color:var(--ga)}.gt2 .g2-st em{font-style:normal;text-align:center;font-size:11px;color:#9a9a9a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt2 .g2-st i.L,.gt2 .g2-st i.R{display:flex;height:6px;background:#262626;border-radius:3px;overflow:hidden}.gt2 .g2-st i.L{justify-content:flex-end}
+.gt2 .g2-st i i{display:block;height:100%}.gt2 .g2-st i.L i{background:var(--ga)}.gt2 .g2-st i.R i{background:#6f7d96}
+/* 흐름 */
+.gt2 .g2-fl{flex:1;display:flex;align-items:stretch;gap:10px;height:70px}
+.gt2 .g2-fb{flex:1;position:relative;display:flex;gap:2px;align-items:stretch;background:linear-gradient(#3a3a3a,#3a3a3a) 0 50%/100% 1px no-repeat}
+.gt2 .g2-fb>i{flex:1;position:relative}.gt2 .g2-fb>i b{position:absolute;left:0;right:0;border-radius:1px}
+.gt2 .g2-fb>i b.u{bottom:50%;background:var(--ga)}.gt2 .g2-fb>i b.t{top:calc(50% + 1px);background:#6f7d96}
+.gt2 .g2-fb s{position:absolute;top:-2px;bottom:0;width:1px;background:rgba(242,177,52,.45);text-decoration:none}.gt2 .g2-fb s.t{background:rgba(159,176,204,.5)}
+.gt2 .g2-fb s i{position:absolute;top:-1px;left:2px;font-style:normal;font-size:9.5px;font-weight:800;color:var(--ga);white-space:nowrap}.gt2 .g2-fb s.t i{color:#9fb0cc;top:auto;bottom:-1px}
+.gt2 .g2-fw{flex:none;width:54px;text-align:right;font-size:10px;color:#8a8a8a;font-weight:700;line-height:1.3;align-self:center}.gt2 .g2-fw b{display:block;font-size:18px;color:var(--ga)}.gt2 .g2-fw b.bad{color:#9fb0cc}.gt2 .g2-fw b.dm{color:#d6d6d6}
+/* 다른 경기 */
+.gt2 .g2-ot{flex:1;display:grid;gap:6px;min-width:0}
+.gt2 .g2-ot>span{display:grid;grid-template-columns:28px minmax(0,1fr) 44px minmax(0,1fr) 62px;align-items:center;gap:6px;font-size:13px;height:29px;background:#1e1e1e;border-radius:4px;padding:0 8px}
+.gt2 .g2-ot em{font-style:normal;font-size:10.5px;color:#8a8a8a;font-weight:700}.gt2 .g2-ot u{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gt2 .g2-ot u.h{text-align:right}
+.gt2 .g2-ot u small{font-size:10px;color:#8a8a8a;font-weight:700;margin:0 4px}
+.gt2 .g2-ot b{text-align:center;font-weight:800;font-size:14px;background:#2a2a2a;border-radius:3px;padding:1px 0}.gt2 .g2-ot>span>i{font-style:normal;font-size:10.5px;font-weight:800;text-align:right;color:var(--ga);white-space:nowrap}
+/* 경고 */
+.gt2 .g2-fc{flex:none;width:60px;height:60px;border-radius:6px;position:relative;background:radial-gradient(circle at 50% 36%,#4a4a4a 0 14px,transparent 15px),radial-gradient(ellipse at 50% 100%,var(--cu,#7a1f2b) 0 26px,transparent 27px),#242424}
+.gt2 .g2-fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.gt2 .g2-fc i{position:absolute;right:-5px;bottom:-4px;width:14px;height:19px;border-radius:2px;background:#f2c83a;box-shadow:0 0 0 2px #161616}
+.gt2 .g2-cx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gt2 .g2-cx b{font-size:21px;font-weight:800;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gt2 .g2-cx b small{font-size:11.5px;color:#9a9a9a;margin-right:5px}
+.gt2 .g2-cx>span{font-size:12.5px;color:#bdbdbd}.gt2 .g2-cx em,.gt2 .g2-cdn em{align-self:flex-start;font-style:normal;font-size:11px;font-weight:800;color:#161616;background:var(--ga);border-radius:3px;padding:1px 7px}
+.gt2 .g2-cdn{flex:1;display:flex;flex-direction:column;gap:7px}.gt2 .g2-cdn>span{display:flex;gap:14px;flex-wrap:wrap}.gt2 .g2-cdn>span>span{display:flex;align-items:center;gap:6px;font-size:16px}
+.gt2 .g2-cdn>span>span i{width:11px;height:15px;border-radius:2px;background:#f2c83a}.gt2 .g2-cdn small{font-size:11px;color:#9a9a9a;font-weight:700}
+/* 기록 · 일반 카드 */
+.gt2 .g2-ph{flex:none;width:60px;height:60px;border-radius:6px;overflow:hidden;background:#242424}.gt2 .g2-ph .nx-ph{width:60px!important;height:60px!important;margin:0!important;border-radius:6px}.gt2 .g2-ph img{width:100%;height:100%;object-fit:cover}
+.gt2 .g2-rc{flex:1;min-width:0}.gt2 .g2-rt{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}.gt2 .g2-rt>b{font-size:32px;font-weight:800;line-height:32px;color:var(--ga)}.gt2 .g2-rt>span{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.gt2 .g2-trk{display:block;position:relative;height:8px;background:#262626;border-radius:4px;margin-top:9px;overflow:hidden}.gt2 .g2-trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--cu,#7a1f2b),var(--ga))}
+.gt2 .g2-rl{display:flex;justify-content:space-between;font-size:10.5px;color:#9a9a9a;font-weight:700;margin-top:4px}
+.gt2 .g2-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gt2 .g2-tx>b{font-size:20px;font-weight:800;line-height:1.2;color:#ededed;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt2 .g2-tx>b.sm{font-size:17px}.gt2 .g2-tx>b.xs{font-size:15px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gt2 .g2-tx>b em{font-style:normal;color:var(--ga)}.gt2 .g2-tx>b em.bad{color:#e5604f}.gt2 .g2-tx>span{font-size:12.5px;color:#a8a8a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt2 .g2-sd{flex:none;max-width:160px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding-left:10px;border-left:1px solid #2e2e2e;overflow:hidden}
+.gt2 .gt-tri{flex:1}
+html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{--ga:#f2b134;background:#161616!important;border:1px solid #2e2e2e!important;border-radius:6px;box-shadow:inset 4px 0 0 var(--cu,#8c1d2f)}
+.gs.gs-live.gt.gt2 .g2-hd{clip-path:none!important;padding:0!important;gap:7px!important;line-height:18px}.gt2 .g2-hd>*{order:0!important}
+.gt2 .g2-hd>s{font-size:10px!important;letter-spacing:.13em!important;color:#8a8a8a!important;line-height:18px}.gt2 .g2-hd>b{font-size:12px!important;font-weight:700!important;color:#d6d6d6!important;line-height:18px!important}
+.gt2 .g2-rt em,.gt2 .g2-cx em i{font-style:normal}.gt2 .g2-rt>span em{color:#ededed}
+.st-olm i.cd{opacity:.55;outline:1px dashed #f2b134;outline-offset:-1px}   /* Fable R-6: the goal card spot, only at a goal */
+#st-match .st-card.st-cwide:not(.st-colay)>.st-cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:22px;align-items:start}#st-match .st-card.st-cwide:not(.st-colay)>.st-cg>*{min-width:0}   /* Fable R-2: the wide fifth card lays its rows side by side */
+@media (max-width:1100px){#st-match .st-card.st-cwide:not(.st-colay)>.st-cg{grid-template-columns:1fr}}
+/* ic2-v1 Fable r3 R-1/R-2: information text 11 px or more; the other-games tag column gives way to the names */
+.gt2 .g2-hd s,.gs.gs-live.gt.gt2 .g2-hd>s{font-size:11px!important;letter-spacing:.1em!important}.gt2 .g2-fw{font-size:11px}.gt2 .g2-fb s i{font-size:11px}.gt2 .g2-big>span{font-size:11.5px}
+.gt2 .g2-ot>span{grid-template-columns:30px minmax(0,1fr) 42px minmax(0,1fr) auto;gap:5px;padding:0 7px}.gt2 .g2-ot em,.gt2 .g2-ot>span>i,.gt2 .g2-ot u small{font-size:11px}.gt2 .g2-ot u small{margin:0 3px}
+.gt2 .g2-rl,.gt2 .g2-cdn small{font-size:11px}
+/* gone-path-v1 (FM Legacy ③): 떠난 길 + 떠날 때 → 지금 가치 on each 떠난 선수 card */
+.gn-way{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin:6px 0 0;font-size:12px;line-height:1.35}
+.gn-way small{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
+.gn-path{font-weight:750;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.gn-path.p-loan,.gn-path.p-l2b{border-color:var(--uic3_17_1,#e9c46a)}.gn-path.p-rel{border-color:var(--uin27,#8b95a5)}.gn-path.p-moved{border-color:var(--acc)}
+.gn-val{margin-left:auto;font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gn-val.up{color:var(--uic5_14_1,#3fbf7f)}.gn-val.dn{color:var(--uic1_13_2,#e5604f)}
+/* mtag-v1 (일레븐폼 ②): 모드 켠 경기 꼬리표 in 경기 기록 */
+.mtag-bar{margin:2px 0 4px}.mtag-bar button i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+.mtag-say{margin:-2px 0 8px;font-size:12px;color:var(--muted);line-height:1.4;cursor:help}
+.mtag-bar button{padding:3px 9px}
+u.mtag{text-decoration:none;display:inline-block;margin-right:5px;padding:0 6px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:700;line-height:16px;color:var(--ink);white-space:nowrap;vertical-align:1px}
+u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e9c46a)}
+/* pp-merge-v1 B: the info page as one line in the 선수 기록 판's head */
+.gs.gs-live.gt.g2l{--ga:#f2b134;display:flex!important;align-items:center;gap:10px;width:100%!important;height:34px!important;box-sizing:border-box;padding:0 10px 0 12px!important;margin:0!important;background:#161616!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:relative;max-width:none!important;min-width:0;color:#ededed;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.g2l .g2l-in{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden;cursor:pointer}
+.g2l .g2l-in s{text-decoration:none;flex:none;font-size:10px;font-weight:800;letter-spacing:.13em;color:#8a8a8a}
+.g2l .g2l-in>b{flex:none;font-size:12px;font-weight:700;color:#d6d6d6}
+.g2l .g2l-v{flex:none;font-style:normal;font-size:14px;font-weight:800;color:#ededed}.g2l .g2l-v em{font-style:normal;color:var(--ga)}.g2l .g2l-v em.bad{color:#e5675a}
+.g2l .g2l-s{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;color:#a8a8a8}
+.g2l .g2-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}.g2l .g2-r em{font-style:normal;font-size:11px;font-weight:700;color:#8a8a8a}.g2l .g2-r u{text-decoration:none;font-size:11px;font-weight:800;color:var(--ga)}
+.g2l .g2-dt{display:flex;gap:3px}.g2l .g2-dt i{display:block;width:5px;height:5px;border-radius:50%;background:#3a3a3a;cursor:pointer}.g2l .g2-dt i.on{background:var(--ga)}
+.g2l .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.g2l .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
+.st-gsx-ppmg>span small{display:block;font-size:11px;font-weight:600;opacity:.75}
+
+/* sq-tg-v1 (jacob 12-13 'n년차랑 저 거도 한줄로'): 연차 · 임대 and ▲▼ sit in two fixed slots at the right of the name cell, one straight line down the table */
+.player > .sq-nmw { display: flex; align-items: center; flex: 1; min-width: 0; }
+.sq-tg { margin-left: auto; padding-left: 10px; display: inline-grid; grid-template-columns: 84px 44px; align-items: center; flex: none; }
+.sq-tg > span { display: flex; align-items: center; min-width: 0; }
+.sq-tg .ten { margin-left: 0; }
+.sq-capav { margin-right: 8px; }
+.fmt-capav { display: inline-flex; margin: 0 0 6px; }
+/* sc-ai-v1 + sc-fmord-v1 (12-13): ⓘ next to a name in 추천 순위 + the floating attribute box (FM order, our look) */
+.sc-r2 .who b.sc-nmb { display: flex; align-items: center; gap: 4px; } .sc-r2 .who .sc-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-ai { flex: none; border: 0; background: none; padding: 0 2px; font-size: 14px; line-height: 1; color: var(--muted); cursor: pointer; } .sc-ai:hover, .sc-ai:focus-visible { color: var(--ink); }
+.sc-aipop { display: none; position: fixed; z-index: 9000; width: min(540px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--card, #1b1d22); color: var(--ink); border: 1px solid rgba(var(--ov, 255, 255, 255), .14); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.sc-aipop.pin { border-color: rgba(var(--ov, 255, 255, 255), .3); } .sc-aipop .sc-ai-h { margin: 0 0 8px; font-size: 14px; font-weight: 800; display: flex; gap: 8px; align-items: baseline; } .sc-aipop .sc-ai-h small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.sc-attrs > div > h5 + p { margin-top: 0; } .sc-attrs > div > p + h5 { margin-top: 8px; } .sc-aipop .sc-attrs.mini { gap: 10px; } .sc-aipop .sc-attrs.mini p { font-size: 12px; padding: 1.5px 0; } .sc-aipop .rt-key { margin: 6px 0 0; font-size: 11.5px; }
+.sc-aipop:not(.pin) { pointer-events: none; } .sc-ai { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; margin: -5px 0; }   /* sc-ai-v2: hover box never takes the mouse; 24 px target */
+/* bd-list-v1 (12-13): 📋 담기 in 자리별 추천 + 영입 명단 as one list with position chips */
+.sc-add { position: absolute; right: -2px; top: 20px; border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0; min-width: 24px; min-height: 24px; opacity: .85; } .sc-add:hover, .sc-add:focus-visible { opacity: 1; } .sc-add.on { color: var(--uic5_14_2, #22c55e); font-weight: 900; opacity: 1; }
+.sc-bvs { margin-left: auto; } .sc-bdl h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-bdpos { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; } .sc-bdpos button { border: 1px solid rgba(var(--ov, 255, 255, 255), .14); background: none; color: var(--ink); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; } .sc-bdpos button small { color: var(--muted); margin-left: 2px; } .sc-bdpos button.on { background: var(--accent, #3b82f6); border-color: transparent; color: #fff; } .sc-bdpos button.on small { color: inherit; opacity: .85; }
+.sc-bdtw { overflow-x: auto; } .sc-bdt { width: 100%; max-width: 960px; border-collapse: collapse; font-size: 13px; } .sc-bdt th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid rgba(var(--ov, 255, 255, 255), .1); }
+.sc-bdt td { padding: 6px 8px; border-bottom: 1px solid rgba(var(--ov, 255, 255, 255), .06); vertical-align: middle; white-space: nowrap; } .sc-bdt tr[data-scp] { cursor: pointer; } .sc-bdt tr[data-scp]:hover td { background: rgba(var(--ov, 255, 255, 255), .04); } .sc-bdt tr.gone td { opacity: .6; }
+.sc-bdt td.bdwho { min-width: 220px; white-space: normal; } .sc-bdt td.bdwho > div { display: flex; align-items: center; gap: 8px; } .sc-bdt td.bdwho .face { width: 30px; height: 30px; flex: none; } .sc-bdt td.bdwho b { display: block; font-weight: 800; } .sc-bdt td.bdwho small { display: block; font-size: 11.5px; color: var(--muted); }
+.sc-bdt td.bd-pr button, .sc-bdt td.bd-mv button { border: 0; background: none; color: inherit; cursor: pointer; min-width: 24px; min-height: 24px; font-size: 13px; } .sc-bdt td.bd-pr button { color: #f5b301; } .sc-bdt td.bd-mo, .sc-bdt td.bd-ct { font-variant-numeric: tabular-nums; } .sc-bdt td.bd-st span { font-size: 12px; } .sc-bdt td.bd-mv { text-align: right; }
+.sc-bdt tr.sc-bdg td { padding: 10px 8px 4px; font-size: 12px; font-weight: 800; color: var(--muted); border-bottom: 1px solid rgba(var(--ov, 255, 255, 255), .12); }
+
+.sc-bdt td.bd-pr, .sc-bdt td.bd-gr, .sc-bdt td.bd-mo, .sc-bdt td.bd-ct, .sc-bdt td.bd-st, .sc-bdt td.bd-mv { width: 1%; } .sc-bdt td.bd-pr { padding-left: 2px; padding-right: 2px; }

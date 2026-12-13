@@ -22,15 +22,24 @@ namespace Yagobi
     /// </summary>
     internal static class YStat
     {
-        public const string Version = "1.5.0";
-        // FM27 27.1.x original simatch.fmf (Steam build 26797085).
-        private const string Stock = "6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745";
-        private static readonly string[][] Presets =
+        public const string Version = "1.6.0";
+        // ys16-v1 (jacob 12-12): one line per FM27 build. Each line has FM's original simatch.fmf, its Steam build and our
+        // three presets made from THAT original (YStat-<fm>-<preset>.ysp). A Steam update (27.1 -> 27.2) swaps the file for the
+        // new original, so the user's pick is simply rebuilt on the new line. preset row: name, sha, 🧮 table, resource.
+        private sealed class Line { public string Fm, Stock, Build, StockTab; public string[][] Presets; }
+        private static readonly Line[] Lines =
         {
-            // 1.5 (12-07): defenders lose more for conceding and for lost duels / tackles, GK mistake penalty eased
-            new[] { "salty", "6DBD69015FF4A1495BE66CA4F1579ECED09EE8CF0CDAF706354F92B80BEFB2E0", "salty15" },
-            new[] { "base", "3DD723F66FEF646878B693F8D04361F1A6BB025D3377436D95A236B0EDF53BBA", "base15" },
-            new[] { "generous", "4EC93DB442920D69273DEA1366379A95166FD9EFE6669C6597934EF88F4D227A", "generous15" },
+            // FM 27.1.x (Steam build 26797085): 1.5.2 (12-08, Fable PASS) — defenders back to FM's level, GK trimmed
+            new Line { Fm = "271", Stock = "6FC7B8A856B08D485D90A4287340A02324E39921415D38D3A1C38D80AE05C745", Build = "26797085", StockTab = "stock", Presets = new[] {
+                new[] { "salty", "E45407B360BA8E816AE45468C97E38BD30D74D25AAAAA7E773D76D81174A44F3", "salty15", "YStat-271-salty.ysp" },
+                new[] { "base", "B41C0E2F2EDFCBD14A3162E2C0075184406743C6C97FDD3F3AF8337C413EC7C1", "base15", "YStat-271-base.ysp" },
+                new[] { "generous", "20EE6A8626F44BB30CDE2F13FD81D75D7B3942D8AC045517DEAD7023EDFFD1DF", "generous15", "YStat-271-generous.ysp" } } },
+            // FM 27.2 (Steam build 27154886): the same 1.5.2 weights; 27.2's new rating block also takes FM's new 90-minute
+            // starting points (GK -0.10 ...), the 27.1 block keeps the 27.1 ones, so it is right whichever block FM reads
+            new Line { Fm = "272", Stock = "0AB88D25730B5E460FDF0F93FFB26D040E018B17FFDCDFC54267A38FE9E0FA21", Build = "27154886", StockTab = "stock272", Presets = new[] {
+                new[] { "salty", "B3DF8DA8B9F4F369348E069825D8EA88C8D78C6108F1A96D32E1E7D21F24F699", "salty16", "YStat-272-salty.ysp" },
+                new[] { "base", "5C4736A884B3F8CED372147B1149AD2CD0CF50D2591F212189CFF721BF47DF27", "base16", "YStat-272-base.ysp" },
+                new[] { "generous", "343F0E6C44893866509278FA6B129908A9DB5AA6C71F29F68A6A864773CA8514", "generous16", "YStat-272-generous.ysp" } } },
         };
         // Earlier private test builds (1.0-1.3): ours, so we may switch away from them (with a stock backup).
         private static readonly string[] Old =
@@ -42,6 +51,9 @@ namespace Yagobi
             // 1.4 (salty, base, generous)
             "4958B9AC4366C1CE2462447E1E2255045EDA9957518B4E1DDE65AB95EC540829", "578281E06CCF416F86FF1B07C115ABFFFE1013A2785239328E1527F55F3B9271",
             "A54EEC3C3CFD94B05964AEA70118EF4CC1831B71A4139FFD634380AA255D6369",
+            // 1.5 (12-07, the public presets up to 1.5.0)
+            "6DBD69015FF4A1495BE66CA4F1579ECED09EE8CF0CDAF706354F92B80BEFB2E0", "3DD723F66FEF646878B693F8D04361F1A6BB025D3377436D95A236B0EDF53BBA",
+            "4EC93DB442920D69273DEA1366379A95166FD9EFE6669C6597934EF88F4D227A",
         };
         // Files we know but never touch. Personal "야고비 AI 선발" builds (AI team-picking weights + a Yagobi Stat
         // table, made for one PC): shown by name, rated with the table inside. Other rating mods: shown as such.
@@ -49,10 +61,11 @@ namespace Yagobi
         {
             new[] { "7A8B2E4A3CD77C3FAA643B8CF18EE05D2C70C97C9C973CDB932A51F2B3975EB1", "aisel", "generous14" },
             new[] { "B52AB742E462BC993774ECBA922C5E368D08955528CA7EBBBE1FDA71C5E01879", "aisel", "generous15" },
+            new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous15" }, new[] { "29B3AA8F62344F0C6795FC3F827F90E6C35D7FFF7E781461A5A2BBAE182DF68D", "aisel", "generous15" },   // 1.5.1 / 1.5.2 + AI (27.1)
+            new[] { "3747B8575E0676D5360868B0A0EBCE12DE5E210C1838F6D070B196E1555A7DAD", "aisel", "generous15" },   // 1.5.2 + AI v1 (27.2; ported with 27.1 starting points)
+            new[] { "73FFC99FB513EABBD3E572AD5E8FF07C9DC9D0360580967CEE4163A761E5AEFD", "aisel", "generous15" },   // 1.5.2 + AI v2 (27.2; ported with 27.1 starting points)
             new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
         };
-        // Steam build of the FM27 the stock SHA belongs to: a different build means FM was updated (not a mod).
-        private const string StockBuild = "26797085";
 
         private static readonly object Gate = new object();
         private static string _err = "", _done = "";
@@ -84,9 +97,21 @@ namespace Yagobi
             }
         }
 
-        private static string PresetSha(string name)
+        private static bool IsName(string name) { foreach (var p in Lines[0].Presets) if (p[0] == name) return true; return false; }
+        private static string PresetSha(string name) => IsName(name) ? name : null;   // a known preset name (kept for old callers)
+        private static string[] Row(Line l, string name) { foreach (var p in l.Presets) if (p[0] == name) return p; return null; }
+        private static bool Ready(Line l) { foreach (var p in l.Presets) if (p[1].StartsWith("@", StringComparison.Ordinal)) return false; return true; }
+
+        /// <summary>The FM build line a file belongs to (its original or one of our presets made from it); 1.0-1.5 = 27.1.</summary>
+        private static Line LineOf(string sha)
         {
-            foreach (var p in Presets) if (p[0] == name) return p[1];
+            if (sha == null) return null;
+            foreach (var l in Lines)
+            {
+                if (sha == l.Stock) return l;
+                foreach (var p in l.Presets) if (p[1] == sha) return l;
+            }
+            foreach (var o in Old) if (o == sha) return Lines[0];
             return null;
         }
 
@@ -94,8 +119,11 @@ namespace Yagobi
         private static string Kind(string sha)
         {
             if (sha == null) return "none";
-            if (sha == Stock) return "stock";
-            foreach (var p in Presets) if (p[1] == sha) return p[0];
+            foreach (var l in Lines)
+            {
+                if (sha == l.Stock) return "stock";
+                foreach (var p in l.Presets) if (p[1] == sha) return p[0];
+            }
             foreach (var o in Old) if (o == sha) return "old";
             return "other";
         }
@@ -170,8 +198,11 @@ namespace Yagobi
                     if (want == null || game == null) return;
                     string path = Simatch(game), curSha = FileSha(path), cur = Kind(curSha);
                     if (cur == want) { if (_err != "") _err = ""; return; }
-                    if (cur == "other") { _err = "other"; return; }   // FM updated, or another rating mod: never touched
+                    if (cur == "other") { _err = "other"; return; }   // an FM build we don't know yet, or another rating mod: never touched
                     if (cur == "none") { _err = "nofile"; return; }
+                    Line line = LineOf(curSha);
+                    if (line == null || (want != "stock" && !Ready(line))) { _err = "other"; return; }
+                    string Stock = line.Stock;
                     if (DateTime.UtcNow < _nextTry) return;
                     if (FmRunning()) { _err = "fm"; return; }
                     _nextTry = DateTime.UtcNow.AddSeconds(60);
@@ -195,11 +226,15 @@ namespace Yagobi
                         }
                         catch (Exception e) { YLog.Write("[Yagobi Stat] 백업 못 씀 (" + bk + "): " + e.Message); }
                     }
-                    if (!(File.Exists(Backup1(game)) || File.Exists(Backup2))) { _err = "backup"; return; }
+                    bool backed = false;   // ys16-v1: a stale backup from another FM build doesn't count
+                    foreach (var bk in new[] { Backup1(game), Backup2 }) try { if (File.Exists(bk) && Sha(File.ReadAllBytes(bk)) == Stock) backed = true; } catch (Exception) { }
+                    if (!backed) { _err = "backup"; return; }
 
                     // 3. Build the file and check it before it goes in.
-                    byte[] next = want == "stock" ? stock : Patch(stock, want);
-                    string wantSha = want == "stock" ? Stock : PresetSha(want);
+                    var row = want == "stock" ? null : Row(line, want);
+                    if (want != "stock" && row == null) { _err = "patch"; return; }
+                    byte[] next = want == "stock" ? stock : Patch(stock, row[3]);
+                    string wantSha = want == "stock" ? Stock : row[1];
                     if (next == null || Sha(next) != wantSha) { _err = "patch"; YLog.Write("[Yagobi Stat] 만든 파일 지문이 달라 멈춤: " + want); return; }
 
                     // 4. Write next to it, then swap (a half-written simatch.fmf never exists).
@@ -211,7 +246,7 @@ namespace Yagobi
                     TryDelete(tmp);
                     _shaPath = null;
                     if (FileSha(path) != wantSha) { _err = "write"; return; }
-                    WriteCfg(game, want);
+                    WriteCfg(game, line, want);
                     _err = ""; _done = want; _nextTry = DateTime.MinValue;
                     YLog.Write("[Yagobi Stat] 바꿈: " + cur + " → " + want);
                 }
@@ -226,10 +261,10 @@ namespace Yagobi
 
         /// <summary>Rebuilds a preset from the original. .ysp: "YSP1", srcSha[32], dstSha[32], u32 len, u32 n, then n ops:
         /// 0 off len (copy from the original) or 1 len bytes (new bytes).</summary>
-        private static byte[] Patch(byte[] stock, string name)
+        private static byte[] Patch(byte[] stock, string resource)
         {
             byte[] p;
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("YStat-" + name + ".ysp"))
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource))
             {
                 if (s == null) return null;
                 p = new byte[s.Length];
@@ -261,10 +296,10 @@ namespace Yagobi
 
         /// <summary>Tells the dashboard which formula is in the game (mod-ystatcfg.js, same file the old installer wrote),
         /// so the report's 🧮 평점 해설 uses the right table.</summary>
-        private static void WriteCfg(string game, string state)
+        private static void WriteCfg(string game, Line line, string state)
         {
-            string tab = state;
-            foreach (var p in Presets) if (p[0] == state) tab = p[2];
+            var r = state == "stock" ? null : Row(line, state);
+            string tab = r != null ? r[2] : line.StockTab;
             string js = "/* 야고비가 쓴 파일: 지금 게임에 들어간 평점 공식 (설정 → 실험 기능 → Yagobi Stat) */\r\nwindow.YG_YSTAT = { preset: '" + tab + "', version: '" + Version + "', at: '" + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "', by: 'yagobi' };\r\n";
             foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR", "SeasonRecap" })
             {
@@ -332,9 +367,16 @@ namespace Yagobi
             {
                 string sha = FileSha(Simatch(game));
                 foreach (var k in Known) if (k[0] == sha) { oth = k[1]; rate = k[2]; }
-                if (oth == "") { string b = SteamBuild(game); oth = b != null && b != StockBuild ? "fmupdate" : "mod"; }
+                if (oth == "") { string b = SteamBuild(game); bool known = false; foreach (var l in Lines) if (l.Build == b) known = true; oth = b != null && !known ? "fmupdate" : "mod"; }
             }
-            return "{\"cur\":\"" + cur + "\",\"oth\":\"" + oth + "\",\"rate\":\"" + rate + "\",\"want\":\"" + (want ?? "") + "\",\"pending\":" + (pending ? "true" : "false")
+            // ys16-v1: the 🧮 table of the file in the game now (line-aware: 27.1 → *15, 27.2 → *16 / stock272)
+            string tab = rate, line = "";
+            if (game != null && cur != "other" && cur != "none" && cur != "nogame")
+            {
+                Line l = LineOf(FileSha(Simatch(game)));
+                if (l != null) { line = l.Fm; var r = Row(l, cur); tab = r != null ? r[2] : cur == "stock" ? l.StockTab : ""; }
+            }
+            return "{\"cur\":\"" + cur + "\",\"oth\":\"" + oth + "\",\"rate\":\"" + rate + "\",\"tab\":\"" + tab + "\",\"line\":\"" + line + "\",\"want\":\"" + (want ?? "") + "\",\"pending\":" + (pending ? "true" : "false")
                 + ",\"fm\":" + (FmRunning() ? "true" : "false") + ",\"err\":\"" + _err + "\",\"done\":\"" + _done + "\",\"ver\":\"" + Version + "\"}";
         }
     }

@@ -19,7 +19,11 @@ namespace SeasonReview
     /// </summary>
     internal sealed class GameReader
     {
-        private const string PrivateRoot = "Fm27SeasonRecapKRBindings";
+        private const string MainRoot = "Fm27SeasonRecapKRBindings";
+        // flags-side-v1: each reader keeps its private nodes under its own root, so a second small reader (the match flags during
+        // the full match read) never removes the first one's nodes at its cleanup
+        private readonly string PrivateRoot;
+        public GameReader(string root = MainRoot) { PrivateRoot = root; }
         private const int CleanupPerFrame = 72;
         // recap-fast-v1 (jacob 12-11 "시즌결산 나오는 속도 좀 못올리나"; PC log: 7,071 of 15,412 values answered, the rest are empty
         // values that hold one of the 384 open slots until their 240-frame deadline): while the player waits on the panel's
@@ -810,7 +814,7 @@ namespace SeasonReview
             catch (Exception) { /* node may already be gone */ }
         }
 
-        private static string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
+        private string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
 
         private void RemoveNode(string path)
         {

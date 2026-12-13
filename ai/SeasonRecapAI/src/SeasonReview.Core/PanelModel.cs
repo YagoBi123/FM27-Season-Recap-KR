@@ -134,6 +134,8 @@ namespace SeasonReview
         public bool[] PicturedColumns;
         /// <summary>Long texts may wrap; otherwise a table row stays on one line.</summary>
         public bool WrapText;
+        /// <summary>panel-width-v1: the table column that takes the spare width of the row (Table.GrowColumn), or -1.</summary>
+        public int GrowColumn = -1;
         /// <summary>League table zone of the row (champion, europe, up, playoff, down), or null.</summary>
         public string Zone;
         /// <summary>Per-cell colour of a table row ("urgent", "soon", "later" or null).</summary>
@@ -718,6 +720,8 @@ namespace SeasonReview
                 if (numeric[c]) pixels[c] = Math.Max(pixels[c], 38f);
                 preferred += pixels[c];
             }
+            // panel-width-v1 (PC 221): a table that asks for it may be drawn up to GrowTableWidth; its grow column takes the rest.
+            if (table.GrowColumn is int grow && grow >= 0 && grow < columns) preferred = Math.Max(preferred, PanelLayout.GrowTableWidth);
 
             for (int r = 0; r < cells.Count; r++)
                 rows.Add(new PanelRow
@@ -734,6 +738,7 @@ namespace SeasonReview
                     ColumnPixels = pixels,
                     PicturedColumns = pictured,
                     WrapText = table.WrapText,
+                    GrowColumn = table.GrowColumn is int g && g >= 0 && g < columns ? g : -1,
                     Zone = r > 0 && table.RowZones.TryGetValue(r - 1, out var zone) ? zone : null,
                     Highlight = r > 0 && (table.HighlightRow == r - 1 || table.GroupRows.Contains(r - 1)),
                     CellTones = r == 0 || table.CellTones.Count == 0 ? null : Enumerable.Range(0, columns)
@@ -867,6 +872,8 @@ namespace SeasonReview
         public const float LargeWidth = 1280f, LargeHeight = 900f;
         /// <summary>Widest a label/value row gets, in reference units.</summary>
         public const float KeyValueMaxWidth = 520f;
+        /// <summary>panel-width-v1: how wide a short table with a grow column may be drawn (its card, at most this).</summary>
+        public const float GrowTableWidth = 720f;
         public const float LargeMaxWidthPercent = 94f, LargeMaxHeightPercent = 92f;
 
         /// <summary>The PanelSize setting; an old "FullScreen = false" still means the small window.</summary>

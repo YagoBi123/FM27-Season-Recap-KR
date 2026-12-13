@@ -157,6 +157,7 @@
     var id = mid(m), c = C[id];
     var sc = (+m.hs || 0) + ':' + (+m['as'] || 0);   // ht-sc-v1 (브라이튼 노리치전: 45+2' 동점골이 스포일러 대기 중이라 체크가 0-1로 굳음): at half-time a new score rebuilds it
     if (half === 'ht' && (!c || c.sc !== sc || c.offN !== offN)) { try { c = C[id] = build(d, m, mineHome) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
+    if (half === 'ht') rxSnap(d, m, mineHome, c);   // htrx-v1
     if (!c || c.none || !(half === 'ht' || (half === '2h' && mn <= 55))) return '';
     if (half === 'ht' && SH.id === id) return '';   // ht-sheet-v1: the sheet at the top says it all at half-time
     var sk = c.skip ? c.skip.split('|') : null, by = c.S ? '<button type="button" class="htc-off" data-htcoff="' + esc(c.sig) + '" title="FM에서 연구실 밖에서 만든 전술을 쓰고 있으면 눌러요. 연구실 전술을 바꾸면 다시 기준이 돼요">연구실 기준 빼기</button>' : '';
@@ -219,6 +220,20 @@
     }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
   }
   var SH = { id: '' };
+  // htrx-v1 (일레븐폼 study ①, jacob 12-13 card '1·2·3'): the half-time numbers and the tips we showed are kept once per match (a late
+  //   HT goal rewrites it), so the match-end report can grade the prescription against the second half (mod-htrx.js). Read-only, nothing sent to FM.
+  //   careerKey 'htrx' = { v, L: [{ m, at, gf, ga, R: [{k,a,b}], t: [{c,h,p,fm}] }] } (last 40) · 'htrxi' = the ids only (the report asks this one).
+  var RX = {};
+  function rxSnap(d, m, mh, c) {
+    if (!d || !m || !c || c.none || !c.R || !c.tips || !c.tips.length) return; var id = mid(m); if (RX[id] === c.sc) return; RX[id] = c.sc;
+    try {
+      var k = Y.careerKey(d, 'htrx'), o = Y.loadJson(k, null); if (!o || !Array.isArray(o.L)) o = { v: 1, L: [] };
+      o.L = o.L.filter(function (x) { return x && x.m !== id; });
+      o.L.push({ m: id, at: String(d.gameDate || '').slice(0, 10), gf: c.gf, ga: c.ga, R: c.R.map(function (r) { return { k: r.k, a: r.a, b: r.b }; }),
+        t: c.tips.slice(0, 3).map(function (x) { return { c: x.c || '', h: String(x.h || '').slice(0, 60), p: String(x.p || '').slice(0, 160), fm: String(x.fm || '').slice(0, 80) }; }) });
+      o.L = o.L.slice(-40); Y.saveJson(k, o); Y.saveJson(Y.careerKey(d, 'htrxi'), o.L.map(function (x) { return x.m; }));
+    } catch (e) { }
+  }
   // ht-mem-v1 (jacob 12-07 '하프타임 수정 기억하기'): FM doesn't keep instructions changed in a match, so the next game starts on the old
   // default again (블랙번: the press line lowered at 5 half-times). '✓ 적용했어요' keeps one line per match per tactic; the lab sums them.
   function fixKey(d) { return Y.careerKey(d, 'htfix'); }
@@ -242,7 +257,7 @@
     var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0);
     if (!c || c.sc !== sc || c.offN !== offN) { try { c = C[id] = build(d, m, mh) || { none: 1 }; } catch (e) { c = C[id] = { none: 1 }; } c.sc = sc; c.offN = offN; }
     if (!c || c.none || !c.tips || !c.tips.length) { SH.id = ''; return ''; }
-    SH.id = id;
+    SH.id = id; rxSnap(d, m, mh, c);   // htrx-v1
     var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, xu = st(m, mh, 'ExpectedGoals'), xt = st(m, !mh, 'ExpectedGoals');
     var tac = c.tips[0], subs = subPick(d, m, mh), talk = talkLine(d, m, mh), tk = String(talk || '').split(' (')[0];
     var fx = '', fxRep = ''; try { if (tac.fm && tac.fm !== '-' && tac.c !== 'ok') {
@@ -284,12 +299,12 @@
       var T = (d && d.table) || [], cn = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, me = T.filter(function (r) { return r && r.mine; })[0], orow = T.filter(function (r) { return r && cn(r.team) === cn(opp); })[0];
       if (me && orow && T.length >= 6) {
         var pts = function (a, b) { return a > b ? 3 : a === b ? 1 : 0; }, rank = function (a, b) { var mp = (+me.points || 0) + pts(a, b), op = (+orow.points || 0) + pts(b, a), n = 1; T.forEach(function (r) { if (!r || r === me) return; var rp = r === orow ? op : (+r.points || 0); if (rp > mp || (rp === mp && (+r.pos || 99) < (+me.pos || 0))) n++; }); return n; };
-        var mv = function (dv) { return dv > 0 ? '<em class="up">▲' + dv + '</em>' : dv < 0 ? '<em class="dn">▼' + (-dv) + '</em>' : '<em class="eq">그대로</em>'; }, pp = function (a, b) { var n = pts(a, b); return n ? '승점 +' + n : '승점 0'; }, word = function (a, b) { return a > b ? '승' : a === b ? '무' : '패'; }, p0 = +me.pos || rank(us, ts);
+        var mv = function (dv) { return dv > 0 ? '<em class="up">▲' + dv + '</em>' : dv < 0 ? '<em class="dn">▼' + (-dv) + '</em>' : '<em class="eq">그대로</em>'; }, pp = function (a, b) { var n = pts(a, b); return n ? '승점 +' + n : '승점 0'; }, word = function (a, b) { return a > b ? '승' : a === b ? '무' : '패'; }, p0 = +me.pos || rank(us, ts), pre0 = T.every(function (r) { return !r || (!(+r.played) && !(+r.gf) && !(+r.ga)); });   // md1-arrow-v1: matchday 1
         var lab = function (a, b) { var df = a - b; return df > 0 ? (us > ts ? '한 골 더 넣으면' : '앞서가면') : df === 0 ? '동점이 되면' : '한 골 따라가면'; };
         var labC = us === ts ? (us === 0 ? '선제골 내주면' : '한 골 내주면') : us > ts ? '한 골 내주면' : '한 골 더 내주면';
         // ht-dense-v1: 걸린 것 = a 3-row table (그대로 · 넣으면 · 내주면); no change says '그대로', never a bare '–'
-        var trow = function (t, a, b, cls) { var rk = rank(a, b); return '<tr class="' + cls + '"><td>' + t + '</td><td><u class="' + (a > b ? 'w' : a < b ? 'l' : 'd') + '">' + word(a, b) + '</u>' + pp(a, b) + ' · ' + rk + '위 ' + mv(p0 - rk) + '</td></tr>'; };
-        stake = '<table class="hts-tb">' + trow('지금 그대로 (' + us + '-' + ts + ')', us, ts, 'now') + trow('우리가 ' + lab(us + 1, ts), us + 1, ts, 'g') + trow(labC, us, ts + 1, 'l') + '</table><p class="hts-tbn">지금 ' + p0 + '위 · 다른 경기는 지금 결과 그대로 둔 계산</p>';
+        var trow = function (t, a, b, cls) { var rk = rank(a, b); return '<tr class="' + cls + '"><td>' + t + '</td><td><u class="' + (a > b ? 'w' : a < b ? 'l' : 'd') + '">' + word(a, b) + '</u>' + pp(a, b) + ' · ' + rk + '위' + (pre0 ? '' : ' ' + mv(p0 - rk)) + '</td></tr>'; };
+        stake = '<table class="hts-tb">' + trow('지금 그대로 (' + us + '-' + ts + ')', us, ts, 'now') + trow('우리가 ' + lab(us + 1, ts), us + 1, ts, 'g') + trow(labC, us, ts + 1, 'l') + '</table><p class="hts-tbn">' + (pre0 ? '개막전' : '지금 ' + p0 + '위') + ' · 다른 경기는 지금 결과 그대로 둔 계산</p>';
       }
     } catch (e) { stake = ''; }
     var named = {}; subs.forEach(function (x) { named[x.o] = 1; }); var W = watch(mh ? m.hMen : m.aMen).filter(function (x) { return !named[x.n]; }), D = danger((function () { var our = {}; ((mh ? m.hMen : m.aMen) || []).concat((window.YG && YG.state && YG.state.data && YG.state.data.squad) || []).forEach(function (p) { if (p && p.name) our[String(p.name).replace(/\s+/g, ' ').trim().toLowerCase()] = 1; }); return ((mh ? m.aMen : m.hMen) || []).filter(function (p) { return !(p && p.name && our[String(p.name).replace(/\s+/g, ' ').trim().toLowerCase()]); }); })());   // hts-side-v1 (PC 12-09 볼턴: our Conway under '🔥 볼턴'): a man of ours (this match's list or the squad) is never shown as theirs
@@ -305,6 +320,7 @@
     return '<section class="hts hts2" data-hts="' + esc(id) + '">'
       + '<div class="hts-lead"><h3>' + esc(say ? say[1] : tac.h) + '</h3><small>⏸ 후반 계획' + (say ? ' · 💬 ' + esc(say[0]) + ' 한마디' : '') + ' · 조언만 해요, 바꾸는 건 FM에서' + (sub ? '<br>' + sub : '') + by + '</small></div>'
       + plan
+      + (function () { try { return window.YG && YG.fjHtRow ? YG.fjHtRow(d, m, mh) || '' : ''; } catch (e) { return ''; } })()   // fj-ht-v1: 전반 주인공 · ★ 내 예측 · 후반 조심 ('야고비가 다' only)
       + '<div class="hts-row2"><div class="hts-c hts-cmp"><h4><span>📊 전반 한눈에</span><small><i class="hts-sw a"></i>' + esc(ours) + ' <i class="hts-sw b"></i>' + esc(opp) + '</small></h4>' + bars + vd + '</div>'
       + (men ? '<div class="hts-c hts-mc"><h4><span>👥 후반에 볼 선수</span></h4>' + men + '</div>' : '')
       + (stake || late ? '<div class="hts-c hts-stk"><h4><span>' + (late ? '⏱ 후반 운영' + (stake ? ' · 🎯 걸린 것' : '') : '🎯 후반에 걸린 것') + '</span>' + (late && late.indexOf('hts-late-x') < 0 ? '<small>스코어 그대로면</small>' : '') + '</h4>' + late + stake + '</div>' : '') + '</div>' + maps + '</section>';   // late-gear row (tactic ④) lives in the third box: the sheet stays one screen at 1456×819

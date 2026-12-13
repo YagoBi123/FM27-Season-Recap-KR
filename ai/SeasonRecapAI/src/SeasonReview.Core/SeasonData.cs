@@ -34,6 +34,8 @@ namespace SeasonReview
         public int? AggregateFor, AggregateAgainst;
         /// <summary>The crowd, when the game gives it (v5.0).</summary>
         public int? Attendance;
+        /// <summary>fj-mom-recap-v1: the game's player of the match (any side), or null.</summary>
+        public string Potm;
     }
 
     internal sealed class CupRun
@@ -199,6 +201,9 @@ namespace SeasonReview
     {
         public DateTime? Date;
         public string Career, CareerStart, Club, ClubLongName, Division, Season;
+        /// <summary>lg-fallback-v1: the division name FM gave when none of the club's fixtures carried it and one round-robin
+        /// competition clearly did (a promoted season read before FM moved the club's division); null otherwise.</summary>
+        public string DivisionRead;
         /// <summary>v5.20: an older save of this career (its season is before the newest one seen): 야고비 only archives it
         /// (no achievements, badges or Y코인). See <see cref="CareerArchive"/>.</summary>
         public bool ArchiveMode;
@@ -351,6 +356,9 @@ namespace SeasonReview
         public string YouthPreviewTitle, YouthPreviewText, YouthPreviewStatus, YouthTeamName, YouthTeamName2;
         public bool YouthPreviewValid;
         public double? AverageAttendance, ExpectedAttendance;
+        /// <summary>home-ground-v1: the home ground (name, seats, year built) and season-ticket holders; null when the game gives none.</summary>
+        public string StadiumName, StadiumYear;
+        public int? StadiumCapacity, SeasonTicketHolders;
         public int? HappinessIssueCount;
         public List<PromiseInfo> Promises = new();
         /// <summary>v5.14.2: the club's rivals by name, as the club screen lists them.</summary>
@@ -422,6 +430,11 @@ namespace SeasonReview
             });
             data.Unavailable.Remove("media"); // optional: never shown as "data unavailable"
             Section("matches", () => BuildMatches(r, data));
+            if (data.DivisionRead != null && _lgFallWarned != data.DivisionRead + ">" + data.Division)
+            {
+                _lgFallWarned = data.DivisionRead + ">" + data.Division;
+                warn?.Invoke("League: no fixture of '" + data.DivisionRead + "'; using '" + data.Division + "' (round-robin, " + data.Matches.Count(m => m.League) + " played) as the league");
+            }
             Section("league", () => BuildLeague(r, data, warn));
             bool finalReview = data.ReadyForFinalReview || (preparingFinalReview && data.SeasonComplete &&
                 SeasonEnd.IsReviewPreparationDay(data.Season, data.Date));
@@ -709,10 +722,33 @@ namespace SeasonReview
                 + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
         }
 
+        private static string _lgFallWarned;
+
+        // lg-fallback-v1 (일레븐폼 2.2.2x fixed "promoted season: league games shown as a cup"; checked here 12-13): every league test
+        // below is `competition == data.Division`. If FM still names the old division while the fixture list already holds the new
+        // season (or the two names differ), no fixture matches and every league game would count as a cup game. Only then, the one
+        // competition that looks like a league (10+ of our non-friendly fixtures, no stage names, each opponent at most 4 times,
+        // 6+ opponents) is used as the league. A normal season never reaches this: the division has fixtures.
+        internal static string LeagueFromFixtures(IEnumerable<(string comp, bool friendly, string stage, string home, string away)> list, string club, string division)
+        {
+            var ours = list.Where(x => x.comp != null && !x.friendly && (x.home == club || x.away == club)).ToList();
+            if (ours.Count == 0 || (division != null && ours.Any(x => x.comp == division))) return null;
+            var cands = ours.GroupBy(x => x.comp).Select(g => new
+            {
+                Name = g.Key, N = g.Count(), Staged = g.Count(x => x.stage != null),
+                Opp = g.GroupBy(x => x.home == club ? x.away : x.home).Select(o => o.Count()).ToList(),
+            }).Where(c => c.N >= 10 && c.Staged == 0 && c.Opp.Count >= 6 && c.Opp.Max() <= 4).OrderByDescending(c => c.N).ToList();
+            if (cands.Count == 0 || (cands.Count > 1 && cands[1].N * 2 > cands[0].N)) return null;   // two look-alikes: don't guess
+            return cands[0].Name;
+        }
+
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
             var fixtures = Nested(r, SeasonSpec.Fixtures, SeasonSpec.Fixtures);
             if (fixtures.Count == 0) throw new InvalidOperationException("fixture list empty");
+            data.DivisionRead = null;
+            var lg = LeagueFromFixtures(fixtures.Select(f => { string c = Text(f.Get("Competition.Name")); return (c, Bool(f.Get("Competition.IsFriendly")), StageText(f.Get("StageName"), c), Text(f.Get("HomeTeam.Name")), Text(f.Get("AwayTeam.Name"))); }), data.Club, data.Division);
+            if (lg != null) { data.DivisionRead = data.Division ?? ""; data.Division = lg; }
 
             foreach (var f in fixtures)
             {
@@ -787,6 +823,7 @@ namespace SeasonReview
                     AggregateFor = Int(f.Get(isHome ? "AggregateHomeScore" : "AggregateAwayScore")),
                     AggregateAgainst = Int(f.Get(isHome ? "AggregateAwayScore" : "AggregateHomeScore")),
                     Attendance = Positive(Int(f.Get("Attendance"))),
+                    Potm = Text(f.Get("PlayerOfTheMatch.Name")),   // fj-mom-recap-v1
                 });
             }
 
@@ -1045,6 +1082,11 @@ namespace SeasonReview
                     }
                     catch (Exception) { /* optional */ }
                     ReadYouthFields(p, player);
+                    if (HiddenValues.AbilityMode >= 1) // capa-scout-v1: the person's own opt-in only
+                    {
+                        player.Ca = HiddenValues.ReadAbility(p.Get, false);
+                        if (HiddenValues.AbilityMode >= 2) player.Pa = HiddenValues.ReadAbility(p.Get, true);
+                    }
                     if (byId) player.ValueSort = Number(p.Get("TransferValueRange.TransferValueRangeMaxValue")) is double mv && mv > 0 ? mv : null;
                     if (byId)
                         try
@@ -1134,6 +1176,10 @@ namespace SeasonReview
             data.YouthTeamName2 = Text(r.Get(SeasonSpec.Club + ".SecondHighestLevelYouthTeam.Name"));
             data.AverageAttendance = Positive(Number(r.Get(SeasonSpec.Team + ".AverageAttendance")));
             data.ExpectedAttendance = Positive(Number(r.Get(SeasonSpec.Club + ".AverageOrExpectedAttendance")));
+            data.StadiumName = Text(r.Get(SeasonSpec.Team + ".Stadium.Name"));
+            data.StadiumYear = Text(r.Get(SeasonSpec.Team + ".Stadium.YearBuilt"));
+            data.StadiumCapacity = Positive(Int(r.Get(SeasonSpec.Team + ".Stadium.TotalCapacity")));
+            data.SeasonTicketHolders = Positive(Int(r.Get(SeasonSpec.Club + ".SeasonTicketHolders")));
             data.HappinessIssueCount = Int(r.Get(SeasonSpec.Team + ".HappinessIssuesPlayerCount"));
 
             var firstTeam = new HashSet<string>(data.Players.Select(p => p.Name), StringComparer.Ordinal);
@@ -1287,8 +1333,8 @@ namespace SeasonReview
                     ClubJoined = Date(p.Get("ClubJoinDate")),
                     LoanIn = string.IsNullOrWhiteSpace(p.Get("IsLoanIn")) ? (bool?)null : Bool(p.Get("IsLoanIn")) || p.Get("IsLoanIn").Trim() == "1",
                     LoanFrom = Text(p.Get("OnLoanFrom.Name")),
-                    Ca = HiddenValues.AbilityMode >= 1 ? Positive(Int(p.Get("CurrentAbility")) ?? Int(p.Get("CurrentAbility.PropertyValue"))) : null,
-                    Pa = HiddenValues.AbilityMode >= 2 ? Positive(Int(p.Get("PotentialAbility")) ?? Int(p.Get("PotentialAbility.PropertyValue"))) : null,
+                    Ca = HiddenValues.AbilityMode >= 1 ? HiddenValues.ReadAbility(p.Get, false) : null,
+                    Pa = HiddenValues.AbilityMode >= 2 ? HiddenValues.ReadAbility(p.Get, true) : null,
                     WeeklyWage = Wage(p, out var shownWage),
                     WageShown = shownWage,
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
@@ -1390,15 +1436,32 @@ namespace SeasonReview
             // loan-cap-v1 (PC 12-10 Venezia 4/14: 야고비 36명, FM 성인 선수단 44): a loan that ended (back in January, now unregistered)
             // has no arrival in FM's transfer list, so its summer departure kept the man 'out on loan'. FM's own count of players out
             // on loan caps it: the newest loan deals are the ones still running.
-            if (cap is int c && c >= 0 && away.Count > c)
-                away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(c).ToList();
-            var awaySet = new HashSet<PlayerSeason>(away);
+            // loan-flag-v1 (GitHub #144/#207, PC 12-13 Nottingham: Cuiabano out at VDG showed 19 출전 / 16 선발 as ours, '팀 도움 3위'):
+            // a loan agreed before this season has no departure in this season's transfer list, so FM's own 'LoanClub' on the
+            // player decides too. Those count first; the deal-based ones fill up to FM's out-on-loan count.
+            // loan-flag-v2 (Fable 12-13): not a borrowed man (IsLoanIn may be empty, so also OnLoanFrom and this season's loan
+            // arrivals; FM puts our own club in his LoanClub), not one who came back after a loan departure, and names compared
+            // without spaces. More flags than FM's out-on-loan count means the flag cannot be trusted: then deals alone decide.
+            string Bare(string s) => new string((s ?? "").Where(ch => !char.IsWhiteSpace(ch)).ToArray());
+            var loanArrivals = new HashSet<string>(data.Arrivals.Where(t => t.Loan && t.Player != null).Select(t => t.Player), StringComparer.Ordinal);
+            bool Ours(string s) => string.Equals(Bare(s), Bare(data.Club), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Bare(s), Bare(data.ClubLongName), StringComparison.OrdinalIgnoreCase);
+            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && (string.IsNullOrWhiteSpace(p.LoanFrom) || Ours(p.LoanFrom))
+                && !loanArrivals.Contains(p.Name) && !string.IsNullOrWhiteSpace(p.LoanClubName)
+                && !string.Equals(Bare(p.LoanClubName), Bare(data.Club), StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Bare(p.LoanClubName), Bare(data.ClubLongName), StringComparison.OrdinalIgnoreCase)
+                && !(loanedOut.TryGetValue(p.Name, out var dep) && data.Arrivals.Any(a => a.Player == p.Name && a.Date != null && dep.Date != null && a.Date > dep.Date))).ToList();
+            if (cap is int fc && fc >= 0 && flagged.Count > fc) flagged.Clear();
+            away = away.Where(p => !flagged.Contains(p)).ToList();
+            if (cap is int c && c >= 0 && away.Count > Math.Max(0, c - flagged.Count))
+                away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(Math.Max(0, c - flagged.Count)).ToList();
+            var awaySet = new HashSet<PlayerSeason>(away.Concat(flagged));
             foreach (var p in data.Players)
             {
                 if (awaySet.Contains(p))
                 {
                     p.LoanedOut = true;
-                    p.LoanClub = loanedOut[p.Name].OtherClub;
+                    p.LoanClub = loanedOut.TryGetValue(p.Name, out var deal) && deal.OtherClub != null ? deal.OtherClub : p.LoanClubName;
                 }
                 p.JoinedMidSeason = !p.LoanedOut && lateArrivals.Contains(p.Name);
             }

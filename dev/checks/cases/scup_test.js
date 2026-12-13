@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   const scout = async (pg, slot, pur) => { await pg.evaluate(([s, p]) => { YG.state.scTab = 'rank'; YG.state.scSlot = s; YG.state.scPurpose = p; YG.state.scUnder = false; YG.navGo('scout'); YG.renderScout(); }, [slot, pur]);
     for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!(YG.mods.dbuy && document.querySelector('#view-scout .sc-r2')))) break; }
     await pg.evaluate(() => YG.renderScout()); await sleep(400); };
-  const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => x.textContent.trim()));
+  const listNames = pg => pg.evaluate(() => [...document.querySelectorAll('#view-scout .sc-lcard .sc-r2:not(.dim) .who b')].map(x => (x.querySelector('.sc-nm') || x).textContent.trim()));
   const fit = (pg, sel) => pg.evaluate(s => { const c = document.querySelector(s); if (!c) return { ok: false, why: 'none' }; const r = c.getBoundingClientRect();
     const out = [...c.querySelectorAll('*')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); });
     const tiny = [...c.querySelectorAll('*')].filter(x => x.childElementCount === 0 && !x.closest('svg') && x.textContent.trim() && getComputedStyle(x).display !== 'none' && parseFloat(getComputedStyle(x).fontSize) < 11);
@@ -90,6 +90,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   if (SHOTS) { const el = await pg.$('#view-scout .scu'); await el.screenshot({ path: path.join(SHOTS, 's1-닮은선수.png') }); }
   // S2 lanes: three strikers on the board
   await pg.evaluate(() => { const d = YG.state.data, S = YG.scStore(d), M = YG.scModel(d); ['Mid One', 'Unlucky Nine', 'Pricey Star', 'Cheap Gem'].forEach(n => { const x = M.list.filter(p => p.name === n)[0]; if (x && !S.board[x.key]) S.board[x.key] = { st: 'watch', name: x.name, t: d.gameDate }; }); YG.scSave(d, S); YG.state.scS = S; YG.state.scTab = 'board'; YG.state.scBoardView = null; YG.renderScout(); });
+  // bd-list-v1: the first view is the plain 목록 with position chips; a chip narrows it; 📋 in 자리별 추천 adds, ✓ again removes (own, 관찰)
+  await sleep(500);
+  const BL = await pg.evaluate(() => { const rows = [...document.querySelectorAll('#view-scout .sc-bdt tr[data-scp]')], chips = [...document.querySelectorAll('#view-scout .sc-bdpos button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()); return { n: rows.length, chips, seg: [...document.querySelectorAll('#view-scout .sc-bvs button')].map(b => b.textContent) }; });
+  ok('B1 영입 명단 목록 first: rows + 전체 chip + 목록/자리별/단계별', BL.n >= 4 && /^전체/.test(BL.chips[0]) && BL.chips.length >= 2 && BL.seg.join() === '목록,자리별,단계별', JSON.stringify(BL));
+  const BL2 = await pg.evaluate(() => { const c = [...document.querySelectorAll('#view-scout .sc-bdpos button')].filter(b => /스트라이커/.test(b.textContent))[0]; if (!c) return null; c.click(); return new Promise(r => setTimeout(() => { const d = YG.state.data, M = YG.scModel(d), by = {}; M.all.forEach(x => by[x.key] = x); const ks = [...document.querySelectorAll('#view-scout .sc-bdt tr[data-scp]')].map(t => t.getAttribute('data-scp')); r({ n: ks.length, allST: ks.every(k => by[k] && by[k].groups[0] === 'ST') }); }, 300)); });
+  ok('B2 스트라이커 chip shows only strikers', BL2 && BL2.n >= 1 && BL2.allST, JSON.stringify(BL2));
+  if (SHOTS) { await pg.evaluate(() => { YG.state.scBdPos = ''; YG.renderScout(); }); await sleep(300); const el = await pg.$('#view-scout .sc-bdl'); if (el) { await el.scrollIntoViewIfNeeded(); await pg.evaluate(() => window.scrollBy(0, -120)); await el.screenshot({ path: path.join(SHOTS, 'b1-영입명단.png') }); } }
+  const BL4 = await pg.evaluate(() => { const keep = YG.mods.scup; delete YG.mods.scup; YG.state.scBdPos = ''; YG.state.scBoardView = null; YG.renderScout(); const b = [...document.querySelectorAll('#view-scout .sc-bvs button')].filter(x => x.textContent === '단계별')[0]; b && b.click(); const st = YG.state.scBoardView, kb = !!document.querySelector('#view-scout .sc-board'); YG.mods.scup = keep; YG.state.scBoardView = null; YG.renderScout(); return { st, kb }; });
+  ok('B4 view seg works before mod-scup loads (Fable FIX-1)', BL4.st === 'stage' && BL4.kb, JSON.stringify(BL4));
+  const BL3 = await pg.evaluate(() => { YG.state.scBdPos = ''; YG.state.scTab = 'rank'; YG.renderScout(); const d = YG.state.data, S = YG.scStore(d);
+    const ad = [...document.querySelectorAll('#view-scout .sc-add')], allOn = ad.length > 0 && ad.every(b => b.classList.contains('on') === !!S.board[b.getAttribute('data-scadd')]);
+    const k = ad[0] && ad[0].getAttribute('data-scadd'); if (!k) return null; delete S.board[k]; YG.scSave(d, S); YG.state.scS = S; ad[0].click(); const S1 = YG.scStore(d);
+    return { n: ad.length, allOn, on: !!S1.board[k], st: S1.board[k] && S1.board[k].st }; });
+  ok('B3 📋 shows ✓ for men on the list; 📋 담기 puts a man on (관찰 중)', BL3 && BL3.allOn && BL3.on && BL3.st === 'watch', JSON.stringify(BL3));
+  await pg.evaluate(() => { YG.state.scTab = 'board'; YG.state.scBoardView = 'lane'; YG.renderScout(); });
   for (let i = 0; i < 30; i++) { await sleep(250); if (await pg.evaluate(() => !!document.querySelector('#view-scout .scl-lane'))) break; }
   const L2 = await pg.evaluate(() => [...document.querySelectorAll('#view-scout .scl-lane')].map(l => ({ sp: l.querySelector('.scl-sp b').textContent, c: [...l.querySelectorAll('.scl-c')].map(c => c.querySelector('.rk').textContent + ':' + c.querySelector('b.n').textContent), e: l.querySelectorAll('.scl-e').length })));
   const stL = L2.filter(l => l.sp === 'ST')[0];

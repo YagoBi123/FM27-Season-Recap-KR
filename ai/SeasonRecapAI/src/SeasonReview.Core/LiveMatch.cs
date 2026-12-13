@@ -149,6 +149,128 @@ namespace SeasonReview
         }
 
         /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
+        /// <summary>cond-live-v4: lays the match player lists' live condition (and FM's one-word performance) over the men, by name. Returns how many matched.</summary>
+        private static int LiveCond(GameRecord lp, List<Man> men)
+        {
+            try
+            {
+                if (lp == null || men == null) return 0;
+                // cond-live-v7: FM's both-teams match list (MatchPlayers; each row's .Player is the MatchPlayerReference), by name
+                var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+                foreach (var k in new[] { SeasonSpec.MatchLiveAll })
+                    foreach (var q in lp.Items(k))
+                        foreach (var nk in new[] { "Player.Person.Name" })
+                        {
+                            var n = SeasonDataBuilder.Text(q.Get(nk));
+                            if (n != null && !by.ContainsKey(n)) by[n] = q;
+                        }
+                int hit = 0;
+                foreach (var m in men)
+                {
+                    if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
+                    var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
+                    m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
+                    var b1 = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")); var b2 = b1 == null ? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) : null;
+                    var b3 = b1 == null && b2 == null ? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) : null;
+                    if (b1 != null) BodyHit[0]++; else if (b2 != null) BodyHit[1]++; else if (b3 != null) BodyHit[2]++;
+                    m.body = b1 ?? b2 ?? b3 ?? m.body;   // body-probe-v1 (+ Fable r2: count which path answers, 'body hit a/b/c' on the read log)
+                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
+                }
+                return hit;
+            }
+            catch (Exception) { return 0; }
+        }
+
+        // read-diet-v1: the live condition / performance / body language read on the last full read that asked the match's player list,
+        // by name; the full reads in between (and only within 90 s of the value) use these instead of the stats rows' frozen kick-off value.
+        public static readonly int[] BodyHit = new int[3];   // body-probe-v1: Player.BodyLanguage / BodyLanguage / Player.Person.BodyLanguage
+        private static readonly Dictionary<string, (int? cond, string perf, string body, DateTime at)> CondCache = new(StringComparer.Ordinal);
+        private static DateTime _livePAsked = DateTime.MinValue;
+        /// <summary>read-diet-v1: whether this full read asks FM's both-teams match player list (48 rows): the first one, then at most every 25 s.</summary>
+        public static bool WantLiveP()
+        {
+            var now = DateTime.UtcNow;
+            if (!LiveNow) { lock (CondCache) CondCache.Clear(); _livePAsked = now; return true; }
+            if ((now - _livePAsked).TotalSeconds < 30) return false;   // pp-fast-v1: the condition comes with the tick now; this list is only for FM's words
+            _livePAsked = now; return true;
+        }
+        private static DateTime _tickPAsked = DateTime.MinValue, _subAsk = DateTime.MinValue, _tickCAsked = DateTime.MinValue;
+        private static readonly Dictionary<string, int> _subAsks = new(StringComparer.Ordinal);   // Fable r2 P1: at most 3 full reads per unknown name
+        /// <summary>pp-fast-v1 (Fable r2): whether the tick that asks the players also asks the live condition list (48 rows): every 10 s; the
+        /// ratings come every 5 s. The condition moves about 1 a minute, so the flags/score tick carries the big list half as often.</summary>
+        public static bool TickCondNow;
+        /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
+        public static bool WantTickPlayers()
+        {
+            var now = DateTime.UtcNow;
+            if (!LiveNow || _last?.match == null) { lock (_subAsks) _subAsks.Clear(); return false; }
+            if ((now - _tickPAsked).TotalSeconds < 5) return false;
+            _tickPAsked = now; TickCondNow = (now - _tickCAsked).TotalSeconds >= 9.5; if (TickCondNow) _tickCAsked = now; return true;
+        }
+        /// <summary>pp-fast-v1: lays the tick's ratings and live condition over the men by name; a man on the pitch the last full read did not
+        /// have (a substitution) asks for the full read now (at most every 8 s). Returns how many values changed.</summary>
+        private static int TickPlayers(GameRecord r, Detail d)
+        {
+            int n = 0;
+            try
+            {
+                foreach (var (key, men) in new[] { (SeasonSpec.TickHome, d.hMen), (SeasonSpec.TickAway, d.aMen) })
+                {
+                    var side = r.Items(SeasonSpec.MatchView + key).FirstOrDefault(); if (side == null || men == null) continue;
+                    var rows = side.Items(SeasonSpec.TickMen); if (rows.Count == 0) continue;
+                    var known = new HashSet<string>(men.Where(x => x.name != null).Select(x => x.name), StringComparer.Ordinal);
+                    foreach (var p in rows)
+                    {
+                        var name = SeasonDataBuilder.Text(p.Get("Player.Name")); if (name == null) continue;
+                        if (!known.Contains(name))
+                        {
+                            if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8))
+                                lock (_subAsks) { _subAsks.TryGetValue(name, out var k); if (k < 3) { _subAsks[name] = k + 1; _subAsk = DateTime.UtcNow; ReadWanted = true; SubAskNote = "tick sub ask " + name + " " + (k + 1); } }
+                            continue;
+                        }
+                        var rt = Num(p.Get("TotalRating"));
+                        if (rt is double v && v > 0 && v <= 10) { var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
+                    }
+                }
+                var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
+                if (lc != null)
+                {
+                    var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.ContainsKey(nm)) by[nm] = q; }
+                    foreach (var men in new[] { d.hMen, d.aMen })
+                        if (men != null)
+                            foreach (var m in men)
+                            {
+                                if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
+                                var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c == null) continue;
+                                if (m.cond != c) { m.cond = c; n++; }
+                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, DateTime.UtcNow); }
+                            }
+                }
+            }
+            catch (Exception) { }
+            return n;
+        }
+
+        /// <summary>Fable U1: the read that was to carry the list did not start, so the next one asks it again.</summary>
+        public static void LivePNotSent() => _livePAsked = DateTime.MinValue;
+        public static void TickPNotSent() { _tickPAsked = DateTime.MinValue; if (TickCondNow) _tickCAsked = DateTime.MinValue; }
+        public static string SubAskNote;   // Fable r2 P1: shown once on the next full read's note line
+
+        private static int CondKept(List<Man> men)
+        {
+            if (men == null) return 0;
+            int n = 0; var now = DateTime.UtcNow;
+            lock (CondCache)
+                foreach (var m in men)
+                {
+                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
+                    if (v.cond != null) { m.cond = v.cond; n++; }
+                    m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
+                }
+            return n;
+        }
+
         private static List<Bench> BenchFrom(GameRecord b, string key, List<Man> played)
         {
             try
@@ -189,6 +311,8 @@ namespace SeasonReview
             public bool? gone;
             /// <summary>Body language as the game words it in the match tactics screen, with its level and direction of change (null when not given).</summary>
             public string body, bodyLv, bodyCh;
+            /// <summary>cond-live-v1: morale (the game's number) and its one-word performance from the match player row (null when not given).</summary>
+            public string mor, perf;
             /// <summary>More match numbers by the game's own names (Clearances, PossessionWon, ...), only those above zero.</summary>
             public Dictionary<string, double> x;
         }
@@ -291,9 +415,11 @@ namespace SeasonReview
                 {
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     m.on = m.on ?? Minute(q, "CameOnMinute", "CameOnMinute"); m.off = m.off ?? Minute(q, "CameOffMinute", "CameOffMinute");
-                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"));
-                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
-                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
+                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel")) ?? m.bodyLv;
+                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType")) ?? m.bodyCh;
+                    var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
+                    m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
             }
             catch (Exception) { }
@@ -319,7 +445,8 @@ namespace SeasonReview
                     interceptions = Whole(p.Get("Interceptions")), lost = Whole(p.Get("PossessionLost")), fouls = Whole(p.Get("FoulsMade")),
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
                     yellow = SeasonDataBuilder.Bool(p.Get("YellowCardedInMatch")), red = SeasonDataBuilder.Bool(p.Get("RedCardedInMatch")),
-                    x = ExtrasOf(p), cond = CondOf(p),
+                    x = ExtrasOf(p), cond = CondOf(p, "MatchPlayer.ConditionString", "MatchPlayer.Condition") ?? CondOf(p, "Player.MatchCondition", "Player.MatchCondition") ?? CondOf(p, "ConditionString", "Condition") ?? CondOf(p),   // cond-live-v2: the match's live value first
+                    body = SeasonDataBuilder.Text(p.Get("MatchPlayer.BodyLanguage.InteractionBodyLanguageString")), perf = SeasonDataBuilder.Text(p.Get("MatchPlayer.Performance")), mor = SeasonDataBuilder.Text(p.Get("MatchPlayer.Morale")),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                     gone = p.Get(GoneKey) == "True" ? true : null,
                 });
@@ -346,7 +473,7 @@ namespace SeasonReview
                     Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
                         ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
                         ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f, b) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
                 if (key == SeasonSpec.MatchLast) return LastPair(f, b);
@@ -432,12 +559,27 @@ namespace SeasonReview
         }
 
         /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
+        // cond-live-v2/v3: which condition names answer, row 6 of each side (for the PC check)
+        private static string CondSample(GameRecord f, GameRecord b)
+        {
+            // cond-live-v3: both sides (the first home row was always the other team's keeper on the PC) and the match's own player list
+            try
+            {
+                string[] k = { "Player.Condition", "MatchPlayer.Condition", "Condition", "Player.MatchCondition", "MatchPlayer.Performance", "MatchPlayer.Morale", "MatchPlayer.BodyLanguage.InteractionBodyLanguageString" };
+                string One(GameRecord x, string tag) => x == null ? "" : " " + tag + "{" + (SeasonDataBuilder.Text(x.Get("Player.Name")) ?? "?") + ": " + string.Join(", ", k.Where(n => x.Get(n) != null).Select(n => n + "=" + x.Get(n))) + "}";
+                string Sq(GameRecord x, string tag) => x == null ? "" : " " + tag + "{" + (SeasonDataBuilder.Text(x.Get("Player.Name")) ?? "?") + ": Condition=" + x.Get("Condition") + ", ConditionString=" + x.Get("ConditionString") + ", Performance=" + x.Get("Performance") + "}";
+                return "; cond [" + One(f?.Items(SeasonSpec.MatchPlayersHome).ElementAtOrDefault(5), "h") + One(b?.Items(SeasonSpec.MatchPlayersAway).ElementAtOrDefault(5), "a")
+                    + Sq(f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).ElementAtOrDefault(5), "hs") + Sq(b?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).ElementAtOrDefault(5), "as") + " ]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         private static string SquadSample(GameRecord f)
         {
             try
             {
                 var x = f?.Items(SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad).FirstOrDefault() ?? f?.Items(SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad).FirstOrDefault();
-                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(10)) + "]";
+                return x == null ? "" : " [" + string.Join(", ", x.Values.Where(v => v.Value != null).Select(v => v.Key + "=" + v.Value).Take(16)) + "]";
             }
             catch (Exception) { return ""; }
         }
@@ -621,6 +763,18 @@ namespace SeasonReview
                     var first = bench.Items(SeasonSpec.MatchBenchHome).FirstOrDefault();
                     if (first != null) Note += " first: " + string.Join(", ", first.Values.Select(kv => kv.Key + "=" + kv.Value));
                 }
+                // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
+                var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
+                if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
+                if (SubAskNote != null) { Note += " || " + SubAskNote; SubAskNote = null; }
+                if (lp != null) Note += $" || body hit {BodyHit[0]}/{BodyHit[1]}/{BodyHit[2]}";
+                if (lp != null)
+                {
+                    int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);
+                    var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
+                    Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count} hit {hit}"
+                        + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
+                }
                 // v5.18.4: our bench and what is left, from the quiet look at our match tactic (its bench slots), when the
                 // line-up list gave none (seen in the real game: 9 rows read, none with a usable name).
                 var seen = SubWrite.Last;
@@ -639,13 +793,17 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
-            _last = result.match != null ? result : null; _miss = 0;
-            _lastAt = DateTime.UtcNow;
+            // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
+            // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
+            // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
+            bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
+            if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             return JsonSerializer.Serialize(result, Options);
         }
 
         private static Result _last;
+        private static DateTime _liveEndAt = DateTime.MinValue;
         private static string _heldMatch;
         private static int _heldHome, _heldAway;
 
@@ -706,7 +864,7 @@ namespace SeasonReview
                     // one: the game can drop the node for a moment) end the live state at once instead of after the
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
-                    last.match.live = false;
+                    last.match.live = false; _liveEndAt = DateTime.UtcNow;
                     if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
@@ -714,6 +872,10 @@ namespace SeasonReview
                 }
                 _miss = 0;
                 var d = last.match;
+                // ko-gap-v1 (jacob's PC 12-12 22:36: every window over FM went off ~30 s right after kick-off): two quiet looks while FM was
+                // still settling into the match ended the live state, and only the next full read (15-30 s later) brought it back although
+                // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
+                if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
                 if (m.time != null) d.time = m.time;
                 // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
@@ -732,6 +894,7 @@ namespace SeasonReview
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
                 if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
+                TickPlayers(r, d);   // pp-fast-v1
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                 return JsonSerializer.Serialize(last, Options);
             }

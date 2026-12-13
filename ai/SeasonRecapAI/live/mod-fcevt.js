@@ -65,7 +65,7 @@
     kick: function (A, s, d) {
       var e = E(A); if (!e || e.k) return; e.k = 1; var F = fx(); e.fx = F;
       var p = scorer(A, s, d), w = p && A.don0() && (F === 'plg' || A.chance(0.6)) ? A.pick('jjin') : null;
-      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
+      if (w) { e.plg = { n: w.nick, p: p }; A.say(w, line('plgSet', { p: p }), 6500); if (A.plgOpen) { var cid0 = A.C() && A.C().id, pg0 = e.plg; setTimeout(function () { try { if (e.plg === pg0 && !pg0.done && A.C() && A.C().id === cid0) pg0.bd = A.plgOpen(w, p) ? 1 : 0; } catch (x) { } }, 6600); }   /* dqbd-v1: the pledge opens the 골 공약 gauge other fans join */ var r = A.chance(0.65) ? A.pick('crowd', w.nick) : null; if (r) A.say(r, line('plgRe', { p: p }), 9500, w.nick); if (F === 'plg') fxUse(A, F); }
       if (F === 'relay' && A.don0()) { var rw = A.pick('jjin'); if (rw) { e.rlF = 1; A.don(rw, line('relSet'), 11000, true); fxUse(A, F); } }
       if (F === 'bt' && A.pred()) { e.btF = 1; var ba = A.pick('crowd'); if (ba) A.say(ba, line('btAsk'), 12500); }
       if (F && F !== 'side' && !(F === 'plg' ? e.plg : F === 'relay' ? e.rlF : F === 'bt' ? e.btF : 1)) A.sys('🎙 고른 팬 이벤트 (' + EVN[F] + ')는 오늘 못 열었어요 · 다음 경기로 넘겨요', 5000);   // Fable: say it, don't wait silently
@@ -80,7 +80,7 @@
     goalUs: function (A, s) {
       var e = E(A); if (!e) return;
       if (e.plg && !e.plg.done && s.g && s.g === e.plg.p) { e.plg.done = 1; var w = A.byNick(e.plg.n), c = A.pick('crowd', e.plg.n);
-        if (c) A.say(c, line('plgCall', { p: e.plg.p }), 5000, e.plg.n); if (w) A.don(w, line('plgPay', { p: e.plg.p }), 9000); var r = A.pick('jjin', e.plg.n); if (r && w) A.say(r, line('plgPraise'), 13500, e.plg.n); }
+        if (c) A.say(c, line('plgCall', { p: e.plg.p }), 5000, e.plg.n); if (w) { if (e.plg.bd && A.plgEnd && A.plgEnd(1)) A.say(w, line('plgPay', { p: e.plg.p }), 9000); else A.don(w, line('plgPay', { p: e.plg.p }), 9000); }   /* dqbd-v1: with the gauge, everyone pays at once (one line), no second gift */ var r = A.pick('jjin', e.plg.n); if (r && w) A.say(r, line('plgPraise'), 13500, e.plg.n); }
       if (e.sd && e.sd.n < 2 && s.us > s.ts && A.chance(0.75)) { var a = A.byNick(e.sd.a); if (a) { e.sd.n++; A.say(a, line('sideUp'), 7500, e.sd.b); } }
     },
     goalThem: function (A, s) {
@@ -90,7 +90,7 @@
     end: function (A, s, k) {
       var e = E(A); if (!e || e.end) return; e.end = 1;
       if (e.btF && !e.bt) A.sys('🎙 감독 예측 내기는 오늘 못 열었어요 · 다음 경기로 넘겨요', 3000);
-      if (e.plg && !e.plg.done) { var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
+      if (e.plg && !e.plg.done) { try { if (e.plg.bd && A.plgEnd) A.plgEnd(0); } catch (x) { } var c = A.pick('troll') || A.pick('crowd', e.plg.n), w = A.byNick(e.plg.n); if (c) { A.say(c, line('plgMiss', { p: e.plg.p }), 7000, e.plg.n); if (w) A.say(w, line('plgMissRe', { p: e.plg.p }), 10500, c.nick); } }
       if (e.sd) { var aw = k === 'ftW', W = A.byNick(aw ? e.sd.a : e.sd.b), L = A.byNick(aw ? e.sd.b : e.sd.a);
         if (k === 'ftL') { if (W) A.say(W, line('sideLossB'), 12500); if (L) A.say(L, line('sideLossA'), 15500); }   /* a loss: nobody gloats */
         else if (W && L) { A.say(W, line('sideWin'), 12500, L.nick); A.say(L, line('sideLose'), 15500); } }

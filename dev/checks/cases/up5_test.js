@@ -140,10 +140,10 @@ const U = 'http://127.0.0.1:' + PORT;
   await ov.evaluate(() => clearInterval(window.__rbI)); await sleep(1900); const v7 = await vis();
   await ov.evaluate(() => YG.ov3.fl({ n: 9006, t: '69:50', o: 0, h: 1, r: 0, p: 1 })); await sleep(300); const v8 = await vis();
   ok('F4', v6 && !v7 && v8, '야고비가 다른 걸 읽느라 FM 신호가 잠깐 늦을 때(20초마다 순위표 · 골 직후)는 채팅 · 위쪽 정보창이 안 깜박임 (진짜 다른 화면이면 그대로 숨음) ' + JSON.stringify([v6, v7, v8]));
-  // rb-cap-v1 (PC 6.0.8 O1: FM's in-match 전술 screen, other reads kept 'rb' on and the panels stayed 12 s+): 'rb' excuses quiet flags for 4.5 s at most
-  await ov.evaluate(() => { YG.ov3.fl({ n: 9007, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.rb(); window.__rbI = setInterval(() => YG.ov3.rb(), 400); }); await sleep(2600); const v9 = await vis(); await sleep(3200); const v10 = await vis();
+  // rb-cap-v1/v2 (PC 6.0.8 O1: FM's in-match 전술 screen, other reads kept 'rb' on and the panels stayed 12 s+): 'rb' excuses quiet flags for 7 s at most
+  await ov.evaluate(() => { YG.ov3.fl({ n: 9007, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.rb(); window.__rbI = setInterval(() => YG.ov3.rb(), 400); }); await sleep(2600); const v9 = await vis(); await sleep(5200); const v10 = await vis();   // rb-cap-v2: 7 s
   await ov.evaluate(() => { clearInterval(window.__rbI); YG.ov3.fl({ n: 9008, t: '70:10', o: 0, h: 1, r: 0, p: 1 }); }); await sleep(300); const v11 = await vis();
-  ok('F5', v9 && !v10 && v11, 'FM 전술 화면처럼 오래 신호가 끊기면 다른 읽기 중이어도 4.5초 뒤엔 숨고, 신호 오면 바로 나옴 ' + JSON.stringify([v9, v10, v11]));
+  ok('F5', v9 && !v10 && v11, 'FM 전술 화면처럼 오래 신호가 끊기면 다른 읽기 중이어도 7초 뒤엔 숨고, 신호 오면 바로 나옴 ' + JSON.stringify([v9, v10, v11]));
   // tac-hide-v1 (PC 6.0.8 O1): FM's in-match 전술 screen keeps the match playing (flags h1 p1); the core's "tc" (FM's own tactics-screen events) hides the panels, and they come back when it closes
   await ov.evaluate(() => { YG.ov3.fl({ n: 9090, t: '70:00', o: 0, h: 1, r: 0, p: 1 }); window.__tcI = setInterval(() => { YG.ov3.fl({ n: (window.__tcN = (window.__tcN || 9100) + 1), t: '70:00', o: 0, h: 1, r: 0, p: 1 }); YG.ov3.tc(1); }, 150); }); await sleep(900); const t9 = await vis();
   const g9 = await ov.evaluate(async () => { const d = await (await fetch('/api/live')).json(); return YG.ov3.gsLive(d, Date.now()) ? 1 : 0; });

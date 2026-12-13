@@ -796,7 +796,8 @@ namespace SeasonReview
             public GameTeam gameTotw;
             /// <summary>v5.17.5: the CA/PA opt-in (0 off, 1 CA, 2 CA+PA) and the ability field names met (names only), for checking.</summary>
             public int capaMode;
-            public List<string> capaNames;
+            public List<string> capaNames, capaProbe;
+            public string capaProbeState, capaUse;
             public List<GameTeam> gameTeams;
             public LevelInfo level;
             public List<Mission> missions;
@@ -975,6 +976,8 @@ namespace SeasonReview
             public bool? world;
             /// <summary>world-v1: FM's value sort number, for the walk's own score only (cleared before the page gets the row).</summary>
             public double? vsort;
+            /// <summary>capa-scout-v1: CA / PA only while the person's 🔍 CA/PA 보기 is on (display only, never in any score).</summary>
+            public int? ca, pa;
         }
         internal sealed class StarterRow { public string group, name; public long? id; public int ovr; public Dictionary<string, int> attrs; }
         /// <summary>What the youth book followed for a player (v5.0.1): first things, team moves, monthly attributes, the loan.</summary>
@@ -1015,8 +1018,8 @@ namespace SeasonReview
         internal sealed class CohortRow { public string season, best; public int count, inFirstTeam, debuts, bestOvr, growth; public bool guess; public List<Track> members = new(); }
         internal sealed class PromiseRow { public string title, text, status, target, end; public int? daysLeft, pct; public bool ongoing; }
         internal sealed class IssueRow { public string text, player, severity; public int? level, agree, disagree; }
-        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames; public string bestOpp, bestDate; }
-        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played; public bool current; }
+        internal sealed class Crowd { public double? average, expected; public int? best, last, homeGames, capacity, full, tickets; public string bestOpp, bestDate, stadium, since; }
+        internal sealed class SeasonLine { public string season, club, division; public int? pos, teams, points, won, drawn, lost, gf, ga, played, crowd; public double? bal, wages; public bool current; }
         internal sealed class Rival { public string title, team, subtitle, verdict; public int played, won, drawn, lost, gf, ga; public List<string> games = new(); }
         internal sealed class Stock { public string name, buy, now, grade; public double change; }
         internal sealed class Persona { public string kicker, code, name, text; public List<Axis> axes = new(); }
@@ -1040,6 +1043,7 @@ namespace SeasonReview
             public string transferBudget, transferBudgetStart, transferBudgetNext, wageLeft, wageBudgetNext, spend, policy;
             public double? transferBudgetRaw, transferBudgetStartRaw, wageLeftRaw;
             public int? loansOut;
+            public List<string> loanedOut;   // loan-flag-v2: names of our players away on loan (the squad leaves them out)
             public double? netRaw, wagesRaw, budgetRaw;
             public List<Deal> arrivals = new(), departures = new();
         }
@@ -1233,7 +1237,14 @@ namespace SeasonReview
 
             Try(() => snap.status = BuildStatus(d));
             snap.capaMode = HiddenValues.AbilityMode;
-            if (HiddenValues.AbilityMode >= 1) snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            if (HiddenValues.AbilityMode >= 1)
+            {
+                snap.capaNames = HiddenValues.AbilityNamesSeen.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+                // capa-probe-v1: what the name probe found (Type::Name, names only), its state, and the names in use now
+                snap.capaProbe = HiddenValues.AbilityProbeFound.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList();
+                snap.capaProbeState = HiddenValues.ProbeState;
+                snap.capaUse = string.Join(",", HiddenValues.CaNames) + " / " + string.Join(",", HiddenValues.PaNames);
+            }
             Try(() =>
             {
                 static GameTeam Team(string name, string period, List<SeasonData.BestPick> picks) => new GameTeam
@@ -1651,6 +1662,7 @@ namespace SeasonReview
             market.spend = M(d.TransferSpend);
             market.policy = d.TransferPolicy;
             market.loansOut = d.LoanedOutCount;
+            market.loanedOut = d.Players.Where(p => p.LoanedOut && p.Name != null).Select(p => p.Name).ToList();
             return market;
         }
 
@@ -1925,6 +1937,7 @@ namespace SeasonReview
                 attrs = AttrsOf(p.Attributes), arng = p.AttrRange != null && p.AttrRange.Count > 0 ? p.AttrRange : null, group = GroupSafe(p), ovr = OverallSafe(p),
                 rec = p.ScoutLine, onIt = p.BeingScouted, focus = p.Focus ? true : (bool?)null, stars = p.ScoutStars,
                 inj = p.Injured, injText = p.InjuryText, injDays = p.InjuryDays, vsort = p.ValueSort, sl = p.Shortlisted == true ? true : (bool?)null, st = p.WorldStats,
+                ca = HiddenValues.AbilityMode >= 1 ? p.Ca : null, pa = HiddenValues.AbilityMode >= 2 ? p.Pa : null,
             };
         }
 
@@ -1987,7 +2000,7 @@ namespace SeasonReview
             Try(() =>
             {
                 var home = d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance != null).ToList();
-                if (home.Count == 0 && d.AverageAttendance == null) return;
+                if (home.Count == 0 && d.AverageAttendance == null && d.StadiumName == null) return;
                 var best = home.OrderByDescending(m => m.Attendance).FirstOrDefault();
                 snap.crowd = new Crowd
                 {
@@ -1995,6 +2008,10 @@ namespace SeasonReview
                     expected = d.ExpectedAttendance, homeGames = home.Count,
                     best = best?.Attendance, bestOpp = best?.Opponent, bestDate = Day(best?.Date),
                     last = home.OrderByDescending(m => m.Date ?? DateTime.MinValue).FirstOrDefault()?.Attendance,
+                    // home-ground-v1
+                    stadium = d.StadiumName, capacity = d.StadiumCapacity, tickets = d.SeasonTicketHolders,
+                    since = d.StadiumYear != null && System.Text.RegularExpressions.Regex.IsMatch(d.StadiumYear.Trim(), "^(1[89]|20)\\d\\d$") ? d.StadiumYear.Trim() : null,
+                    full = d.StadiumCapacity is int cap && home.Count >= 3 ? home.Count(m => m.Attendance.Value >= cap * 0.95) : (int?)null,
                 };
             });
             Try(() =>
@@ -2003,6 +2020,7 @@ namespace SeasonReview
                 {
                     season = j.Season, club = j.Club, division = j.Division, pos = j.Position, teams = j.Teams, points = j.Points,
                     won = j.Won, drawn = j.Drawn, lost = j.Lost, gf = j.GoalsFor, ga = j.GoalsAgainst, played = j.Played,
+                    crowd = j.Crowd, bal = j.BalanceEnd, wages = j.WeeklyWages,   // club-ledger-v1
                 }).ToList();
                 if (d.Total != null && d.Season != null && lines.All(l => l.season != d.Season || l.club != d.Club))
                     lines.Add(new SeasonLine
@@ -2010,6 +2028,7 @@ namespace SeasonReview
                         season = d.Season, club = d.Club, division = d.Division, pos = d.LeaguePosition, teams = d.LeagueSize,
                         points = d.PointsFromTable ?? d.Total.Points, won = d.Total.Won, drawn = d.Total.Drawn, lost = d.Total.Lost,
                         gf = d.Total.GoalsFor, ga = d.Total.GoalsAgainst, played = d.Total.Played, current = true,
+                        crowd = ReportBuilder.SeasonCrowd(d), bal = d.BalanceEnd, wages = d.WeeklyWages,
                     });
                 if (lines.Count >= 2) snap.seasonLines = lines.TakeLast(15).ToList();
             });
