@@ -15,7 +15,7 @@
     + '.mgc-top{display:flex;align-items:center;gap:16px;margin:4px 0 12px}.mgc-n{font-size:52px;font-weight:900;line-height:1;color:var(--uic3_17_1,#e9c46a);font-variant-numeric:tabular-nums;min-width:74px}'
     + '.mgc-t b{display:block;font-size:15px;font-weight:850}.mgc-t p{margin:3px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)}.mgc-t em{font-style:normal;font-size:12.5px;font-weight:800}.mgc-t em.up{color:var(--uic5_14_1,#3fbf7f)}.mgc-t em.dn{color:var(--uic1_13_2,#e5604f)}.mgc-t em.eq{color:var(--muted)}'
     + '.mgc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgc-s{border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0;background:var(--soft)}'
-    + '.mgc-s span{display:block;font-size:12.5px;font-weight:750;color:var(--muted)}.mgc-s b{display:block;font-size:24px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--uic3_17_1,#e9c46a)}.mgc-s.na b{color:var(--muted);font-size:18px}'
+    + '.mgc-s span{display:block;font-size:12.5px;font-weight:750;color:var(--muted)}.mgc-s b{display:block;font-size:24px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--uic3_17_1,#e9c46a)}.mgc-s.na b{color:var(--muted);font-size:18px}.mgc-s.lo b{color:var(--uic1_13_2,#e5604f)}.mgc-s.lo i s{background:var(--uic1_13_2,#e5604f)}.mgc-s.md b{color:var(--ink)}.mgc-s.md i s{background:var(--uin27,#8b95a5)}@container (min-width:1250px){.mgc-g{grid-template-columns:repeat(6,minmax(0,1fr))}}'
     + '.mgc-s i{display:block;height:5px;border-radius:3px;background:var(--line);margin:5px 0 5px;overflow:hidden}.mgc-s i s{display:block;height:100%;border-radius:3px;background:var(--uic3_17_1,#e9c46a)}.mgc-s small{display:block;font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}'
     + '.mgc-p{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}.mgc-p>div{border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}.mgc-p small{display:block;font-size:12px;color:var(--muted);font-weight:700}.mgc-p b{display:block;font-size:14px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.mgc-past{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;font-size:12.5px;color:var(--muted)}.mgc-past u{text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink);font-weight:700}'
@@ -76,7 +76,7 @@
     else put('result', null, '리그 경기를 더 치르면 매겨요');
     // 🔄 기회 나누기: how much of the minutes the eleven most-used players took
     var mins = sq.map(function (p) { return +p.minutes || 0; }).filter(function (m) { return m > 0; }).sort(function (a, b) { return b - a; });
-    if (lp >= 5 && mins.length >= 11) { var t11 = mins.slice(0, 11).reduce(function (t, m) { return t + m; }, 0), all = mins.reduce(function (t, m) { return t + m; }, 0), s11 = t11 / all; put('rot', cl((0.95 - s11) / 0.25, 0, 1) * 100, '많이 뛴 11명이 출전 시간의 ' + Math.round(s11 * 100) + '% · 10경기 넘게 뛴 선수 ' + sq.filter(function (p) { return (+p.apps || 0) >= 10; }).length + '명'); }
+    if (lp >= 5 && mins.length >= 11) { var t11 = mins.slice(0, 11).reduce(function (t, m) { return t + m; }, 0), all = mins.reduce(function (t, m) { return t + m; }, 0), s11 = t11 / all; put('rot', cl((0.95 - s11) / 0.25, 0, 1) * 100, '많이 뛴 11명이 출전 시간의 ' + Math.round(s11 * 100) + '% (낮을수록 고르게 나눔) · 10경기 넘게 뛴 선수 ' + sq.filter(function (p) { return (+p.apps || 0) >= 10; }).length + '명'); }
     else put('rot', null, '5경기를 치르면 매겨요');
     var vs = SUB.map(function (x) { return S[x[0]].v; }).filter(function (v) { return v != null; });
     var total = vs.length >= 3 ? Math.round(vs.reduce(function (t, v) { return t + v; }, 0) / vs.length) : null;
@@ -110,14 +110,14 @@
     if (R.t == null) return '<div class="card mgc"><h3>🎓 감독 성적표<small>' + esc(d.season || '') + '</small></h3><p class="empty">리그 경기를 몇 번 더 치르면 여섯 과목 점수를 매기기 시작해요.</p></div>';
     var past = keep(d, R), prev = past[0], dl = prev ? R.t - prev.t : null;
     var tiles = SUB.map(function (x) { var s = R.S[x[0]]; return s.v == null ? '<div class="mgc-s na"><span>' + x[1] + ' ' + x[2] + '</span><b>–</b><i></i><small>' + esc(s.why) + '</small></div>'
-      : '<div class="mgc-s"><span>' + x[1] + ' ' + x[2] + '</span><b>' + s.v + '</b><i><s style="width:' + s.v + '%"></s></i><small>' + esc(s.why) + '</small></div>'; }).join('');
+      : '<div class="mgc-s' + (s.v < 50 ? ' lo' : s.v < 70 ? ' md' : '') + '"><span>' + x[1] + ' ' + x[2] + '</span><b>' + s.v + '</b><i><s style="width:' + s.v + '%"></s></i><small>' + esc(s.why) + '</small></div>'; }).join('');
     var P = players(d, R).map(function (x) { return '<div><small>' + x[0] + ' ' + x[1] + '</small><b title="' + esc(x[2]) + '">' + esc(x[2]) + '</b></div>'; }).join('');
     return '<div class="card mgc"><h3>🎓 감독 성적표<small>' + esc(d.season || '') + (d.seasonComplete ? ' · 최종' : ' · 시즌 중 (경기마다 바뀌어요)') + '</small></h3>'
       + '<div class="mgc-top"><div class="mgc-n">' + R.t + '</div><div class="mgc-t"><b>' + esc(R.g) + ' · ' + esc(d.club || '') + '</b><p>' + esc(say(R)) + '</p>'
       + (prev ? '<em class="' + (dl > 0 ? 'up' : dl < 0 ? 'dn' : 'eq') + '">지난 시즌(' + esc(prev.s) + ' ' + prev.t + ')보다 ' + (dl > 0 ? '▲ ' + dl : dl < 0 ? '▼ ' + -dl : '그대로') + '</em>' : '') + '</div></div>'
       + '<div class="mgc-g">' + tiles + '</div><div class="mgc-p">' + P + '</div>'
       + (past.length ? '<div class="mgc-past">지난 시즌 ' + past.slice(0, 6).map(function (x) { return '<u title="' + esc(x.c) + '">' + esc(x.s) + ' · ' + esc(x.g) + ' ' + x.t + '</u>'; }).join('') + '</div>' : '')
-      + '<p class="mgc-note">과목마다 0~100점이고, 기록이 모자란 과목은 빼고 평균을 내요. FM 안 시즌 결산(Ctrl+F6)과 같은 계산이에요. 숨은 능력치는 안 써요.</p></div>';
+      + '<p class="mgc-note">과목마다 0~100점이고, 기록이 모자란 과목은 빼고 평균을 내요. 점수는 FM 안 시즌 결산(Ctrl+F6)과 같은 계산이에요. 숨은 능력치는 안 써요.</p></div>';
   }
   function mini(d) {
     css(); var R = subjects(d); if (R.t == null) return '<p class="mgc-note">리그 경기를 몇 번 더 치르면 여섯 과목 점수를 매겨요.</p>';
@@ -156,7 +156,7 @@
     var k = UI.sort, sgn = UI.asc ? 1 : -1; L.sort(function (a, b) { var x = a[k], y = b[k]; if (typeof x === 'string' || typeof y === 'string') return sgn * String(x || '').localeCompare(String(y || '')); return sgn * ((x == null ? -999 : x) - (y == null ? -999 : y)) || b.dv - a.dv; });
     var chip = function (f, lab) { var n = cnt(f); return n || f === 'all' ? '<button type="button" data-sgrf="' + f + '" class="' + (UI.f === f ? 'on' : '') + '">' + lab + '<i>' + n + '</i></button>' : ''; };
     var th = function (key, lab, cls) { return '<th class="' + (cls || '') + (UI.sort === key ? ' on' : '') + '" data-sgrs="' + key + '">' + lab + (UI.sort === key ? (UI.asc ? ' ▲' : ' ▼') : '') + '</th>'; };
-    var dt = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})/); return m ? m[1].slice(2) + '.' + m[2] : ''; };
+    var dt = function (s) { var m = String(s || '').match(/^(\d{4})-(\d{2})/); return m ? "'" + m[1].slice(2) + '년 ' + (+m[2]) + '월' : ''; };   // Fable r1 #9: '27.07' read like a day
     var shown = UI.more ? L : L.slice(0, 25), up = all.filter(function (r) { return r.dv > 0; }).length;
     // side: the five who grew most, and the average change of each kind (same span as the table)
     var ris = all.filter(function (r) { return r.dv > 0; }).sort(function (a, b) { return b.dv - a.dv; }).slice(0, 5), mx = ris.length ? ris[0].dv : 1;

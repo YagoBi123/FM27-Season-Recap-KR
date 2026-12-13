@@ -543,7 +543,7 @@ subj.why.result.media = Predicted {media}th →
 subj.why.result.now = now {pos}th
 subj.why.result.final = finished {pos}th
 subj.na.result = Scored after a few more league games
-subj.why.rot = The 11 most used players took {pct}% of the minutes · {n} players with 10+ games
+subj.why.rot = The 11 most used players took {pct}% of the minutes (lower = shared more) · {n} players with 10+ games
 subj.na.rot = Scored after 5 games
 subj.say = Best: {best} · weakest: {worst}
 subj.say.all = Strong in all six

@@ -8,9 +8,12 @@
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.htrx) return;
   var esc = Y.esc;
-  function rec(d, id) { try { var o = Y.loadJson(Y.careerKey(d, 'htrx'), null); return o && Array.isArray(o.L) ? o.L.filter(function (x) { return x && x.m === id; })[0] || null : null; } catch (e) { return null; } }
-  function all(d) { try { var o = Y.loadJson(Y.careerKey(d, 'htrx'), null); return o && Array.isArray(o.L) ? o.L : []; } catch (e) { return []; } }
-  function fix(d, id) { try { var o = Y.loadJson(Y.careerKey(d, 'htfix'), null); return o && Array.isArray(o.L) ? o.L.filter(function (x) { return x && x.m === id; })[0] || null : null; } catch (e) { return null; } }
+  // Fable r1 #6: each store is parsed once per render (tally walks up to 40 matches)
+  var CH = { at: 0, k: '' };
+  function store(d, name) { var k = Y.careerKey(d, name), now = Date.now(); if (CH.k !== Y.careerKey(d, '') || now - CH.at > 1500) { CH = { at: now, k: Y.careerKey(d, '') }; } if (!(k in CH)) { var o = null; try { o = Y.loadJson(k, null); } catch (e) { } CH[k] = o && Array.isArray(o.L) ? o.L : []; } return CH[k]; }
+  function rec(d, id) { return store(d, 'htrx').filter(function (x) { return x && x.m === id; })[0] || null; }
+  function all(d) { return store(d, 'htrx'); }
+  function fix(d, id) { return store(d, 'htfix').filter(function (x) { return x && x.m === id; })[0] || null; }
   function full(r, mh, k) { var s = mh ? r.hStats : r.aStats; return s && s[k] != null && !isNaN(s[k]) ? +s[k] : null; }
   // the two halves for one stat: { a1, b1, a2, b2 } (a = us, b = them); null when either side is missing
   function halves(r, mh, S, k) {
@@ -19,16 +22,20 @@
     if (k === 'TotalPossession') { var a2 = Math.max(0, Math.min(100, 2 * A - f.a)); return { a1: f.a, b1: f.b, a2: a2, b2: 100 - a2, est: 1 }; }
     return { a1: f.a, b1: f.b, a2: Math.max(0, A - f.a), b2: Math.max(0, B - f.b) };
   }
+  // Fable r1 #1: the tip's headline decides what it asked for (mod-htcheck build(): each add() has a fixed headline shape). Unknown → the
+  //   whole balance (net xG). 역습형인데 점유 asks for space behind (our chances), not more of the ball.
   function kind(t) {
     var h = String(t.h || '');
+    if (/^🧭/.test(h)) return 'net';
     if (/앞서는 중/.test(h)) return 'lead';
     if (/지는 중|버티기/.test(h)) return 'behind';
-    if (/점유/.test(h)) return 'poss';
-    if (/낮은 블록|밀려요/.test(h)) return 'def';
-    if (/슈팅당 xG|유효 슈팅/.test(h)) return 'shotq';
-    if (/무득점/.test(h)) return 'finish';
-    if (/태클/.test(h)) return 'tackle';
-    if (/계획대로/.test(h)) return 'keep';
+    if (/^역습형인데 점유/.test(h)) return 'att';
+    if (/인데 점유 \d+%$/.test(h)) return 'poss';
+    if (/^낮은 블록인데|^(xG|슈팅) [\d.]+ : [\d.]+.*밀려요$/.test(h)) return 'def';
+    if (/^슈팅 \d+개, 슈팅당 xG|^유효 슈팅 \d/.test(h)) return 'shotq';
+    if (/인데 무득점$/.test(h)) return 'finish';
+    if (/^태클 성공/.test(h)) return 'tackle';
+    if (/^전반 계획대로/.test(h)) return 'keep';
     return 'net';
   }
   var V = { up: ['✅', '나아졌어요', 'up'], same: ['➖', '비슷했어요', 'same'], dn: ['❌', '나빠졌어요', 'dn'] };
@@ -40,6 +47,7 @@
     var k = kind(t), out = function (v, why) { return { v: v, why: why, k: k }; }, by = function (d, lo) { return d >= lo ? 'up' : d <= -lo ? 'dn' : 'same'; };
     if (k === 'lead') return g2a === 0 ? out('up', '후반 실점 0 · ' + us + '-' + th + '로 끝') : us > th ? out('same', '후반 ' + g2a + '실점했지만 ' + us + '-' + th + ' 승리') : out('dn', '앞서다가 ' + us + '-' + th + (us === th ? ' 무승부' : ' 패배'));
     if (k === 'behind') return g2f > 0 ? out(us >= th ? 'up' : 'same', '후반 ' + g2f + '골 · ' + us + '-' + th + '로 끝') : out(g2a > 0 ? 'dn' : 'same', '후반 득점 없음' + (g2a > 0 ? ' · ' + g2a + '골 더 먹음' : ''));
+    if (k === 'att' && (xg || sh)) return xg ? out(by(xg.a2 - xg.a1, 0.25), '우리 xG ' + f2(xg.a1) + ' → ' + f2(xg.a2) + (sh ? ' · 슈팅 ' + sh.a1 + ' → ' + sh.a2 : '')) : out(by(sh.a2 - sh.a1, 3), '우리 슈팅 ' + sh.a1 + ' → ' + sh.a2);
     if (k === 'poss' && ps) return out(by(ps.a2 - ps.a1, 5), '점유 ' + Math.round(ps.a1) + '% → 약 ' + Math.round(ps.a2) + '%');
     if (k === 'def' && (xg || sh)) { if (xg) return out(by(xg.b1 - xg.b2, 0.25), '상대 xG ' + f2(xg.b1) + ' → ' + f2(xg.b2) + (sh ? ' · 상대 슈팅 ' + sh.b1 + ' → ' + sh.b2 : '')); return out(by(sh.b1 - sh.b2, 3), '상대 슈팅 ' + sh.b1 + ' → ' + sh.b2); }
     if (k === 'shotq' && sh && xg) { var q1 = sh.a1 ? xg.a1 / sh.a1 : 0, q2 = sh.a2 ? xg.a2 / sh.a2 : 0; return sh.a2 ? out(by(q2 - q1, 0.03), '슈팅당 xG ' + q1.toFixed(2) + ' → ' + q2.toFixed(2) + (on ? ' · 유효 ' + on.a1 + '/' + sh.a1 + ' → ' + on.a2 + '/' + sh.a2 : '')) : out('dn', '후반 슈팅 0'); }
