@@ -2301,7 +2301,7 @@
     var thead = '<tr>' + squadCols(d).map(function (c) { return '<th data-k="' + c.k + '" class="' + (c.r ? 'r ' : '') + (q.sort === c.k ? 'sorted' + (q.asc ? ' asc' : '') : '') + '"' + (c.tip ? ' title="' + c.tip + '"' : '') + '>' + c.t + '</th>'; }).join('') + '</tr>';
     var rows = list.map(function (p) {
       var initials = (p.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2);
-      var face = p.id != null ? '<img class="face" loading="lazy" src="/img/face/' + p.id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="initials" hidden>' + esc(initials) + '</span>' : '<span class="initials">' + esc(initials) + '</span>';
+      var face = p.id != null ? '<img class="face" loading="lazy" src="/img/face/' + p.id + '" alt="" onerror="this.hidden=true;var n=this.nextElementSibling;if(n&&(n.classList.contains(\'initials\')||n.classList.contains(\'flogo\')))n.hidden=false"><span class="initials" hidden>' + esc(initials) + '</span>' : '<span class="initials">' + esc(initials) + '</span>';
       var rt = rtChip(p.rating);
       return '<tr class="click" data-pid="' + esc(p.name) + '"><td><span class="player">' + face + '<span class="sq-nmw">' + esc(p.name) + '<button type="button" class="sx-repb" data-sxrep="' + esc(p.name) + '" title="대체 후보 보기" style="margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer">🔁</button>' + (p.injured ? '<span class="tag inj">부상</span>' : '') + (issOf[cleanName(p.name)] ? '<span class="tag inj" style="background:rgba(var(--uic3_16_1r, 240, 178, 60), .16);color:var(--uic3_16_1, #f0b23c)" title="' + esc(issOf[cleanName(p.name)]) + ' · FM에서 대화해 주세요">' + (/^💬/.test(issOf[cleanName(p.name)]) ? '💬 요청' : '불만') + '</span>' : '') + (CWs[p.name] && CWs[p.name].no ? '<span class="tag inj" title="FM 편지: ' + esc(CWs[p.name].t || '재계약 거부') + '">⛔ 재계약 거부</span>' : '') + (!p.loanedIn && p.joinedMid ? '<span class="tag new">시즌 중 합류</span>' : '') + '<span class="sq-tg"><span>' + tenBadge(d, p) + '</span><span>' + growTag(d, p) + '</span></span></span></span></td>'
         + '<td>' + esc(p.pos || '–') + '</td><td class="r num">' + (p.age || '–') + '</td><td class="r num">' + (p.apps || 0) + '</td><td class="r num">' + (p.starts || 0) + '</td>'
@@ -2461,7 +2461,7 @@
     var fb = function (hid) { if (logo === 'me') logo = null;
       return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials jback ' + (cls || '') + '" title="' + esc(cleanName(name || '')) + '"' + (hid ? ' hidden' : '') + '>' + jerseyBack(id, name) + '</span>'; };
     // a picture that loads but is broken (a few px, nothing in it) goes the same way as a missing one
-    return id != null ? '<img class="' + c + '" loading="lazy" src="/img/face/' + id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' + fb(true) : fb(false);
+    return id != null ? '<img class="' + c + '" loading="lazy" src="/img/face/' + id + '" alt="" onerror="this.hidden=true;var n=this.nextElementSibling;if(n&&(n.classList.contains(\'initials\')||n.classList.contains(\'flogo\')))n.hidden=false">' + fb(true) : fb(false);
   }
   // v5.17.1: our own club always shows the one crest the top bar uses. A logo pack can hold two pictures for
   // the club, and the crest and the club logo used to come by different routes (the browser could also keep
@@ -6323,7 +6323,7 @@
   function youthFace(p, cls) {
     var initials = (p.name || '?').split(' ').filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(), c = cls || 'face', pc = yPosCls(p);
     var ini = function (hid) { return '<span class="initials yav ' + pc + (cls ? ' ' + cls : '') + '"' + (hid ? ' hidden' : '') + '>' + esc(initials) + '</span>'; };
-    return p.id != null && !yFaceBad(p.id) ? '<img class="' + c + ' yface" loading="lazy" src="/img/face/' + p.id + '" data-fid="' + p.id + '" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' + ini(true) : ini(false);
+    return p.id != null && !yFaceBad(p.id) ? '<img class="' + c + ' yface" loading="lazy" src="/img/face/' + p.id + '" data-fid="' + p.id + '" alt="" onerror="this.hidden=true;var n=this.nextElementSibling;if(n&&(n.classList.contains(\'initials\')||n.classList.contains(\'flogo\')))n.hidden=false">' + ini(true) : ini(false);
   }
   var YFB = null; // face ids that turned out to be the badge placeholder, and the placeholder pictures' fingerprints
   function yFaceStore() { if (!YFB) { YFB = loadJson('yagobi.facebad', null) || {}; YFB.ids = YFB.ids || {}; YFB.sig = YFB.sig || []; YFB.seen = {}; } return YFB; }
