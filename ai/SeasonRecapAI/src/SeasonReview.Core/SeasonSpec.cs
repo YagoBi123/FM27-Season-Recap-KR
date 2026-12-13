@@ -225,9 +225,10 @@ namespace SeasonReview
             // and the player lists asked beside the fixture's stats answered 0 rows): the match's own player lists straight off the match
             // (FM.UI.MatchReference: MatchPlayers / MatchHome|AwayTeamPlayers → MatchPlayerReference, whose Condition is the live one the
             // match tactics screen shows). Whichever answers is used; the read log shows the counts and one row.
-            var mp = new Spec().Value(MatchSquadMan);
+            var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
+            // cond-live-v6 (PC R5: hit 22 from the two team lists; the 5/s flags read stalled 10 s+ in clips since this read came in, so
+            // every window over FM hid): the both-teams list (40 rows, a duplicate) and the values never used are no longer asked.
             spec.Global("Match", new Spec()
-                .List("MatchPlayers", mp, 40, MatchLiveAll)
                 .List("MatchHomeTeamPlayers", mp, 24, MatchLiveHome)
                 .List("MatchAwayTeamPlayers", mp, 24, MatchLiveAway), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
@@ -360,10 +361,8 @@ namespace SeasonReview
             "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
-            // cond-live-v2 (PC 222 B3: 체력 100 for everyone at 63', and the match's own player list is never read): the live match condition
-            // FM's match screen shows, asked under the names it may have on the stats row (unanswered ones are dropped); the read log shows which.
-            "MatchPlayer.Condition", "MatchPlayer.ConditionString", "Condition", "ConditionString", "Player.MatchCondition",
-            "MatchPlayer.BodyLanguage.InteractionBodyLanguageString", "MatchPlayer.Performance", "MatchPlayer.Morale",
+            // (cond-live-v2 asked 8 more condition names here; on FM 27.2 none answered (PC 222 cond log), so v6 dropped them: the live value
+            // comes from the match's own team lists, see BuildLiveMatch.)
             // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
         };
 
@@ -375,6 +374,7 @@ namespace SeasonReview
             // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
             "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
+        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString" };
         public const string MatchLiveP = ".LiveP", MatchLiveAll = "All", MatchLiveHome = "Home", MatchLiveAway = "Away";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
