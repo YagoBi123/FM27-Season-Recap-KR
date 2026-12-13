@@ -170,7 +170,8 @@ namespace SeasonReview
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
                     m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
-                    m.body = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
+                    m.body = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")) ?? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"))
+                        ?? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) ?? m.body;   // body-probe-v1
                     lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
                 }
                 return hit;
@@ -187,9 +188,61 @@ namespace SeasonReview
         {
             var now = DateTime.UtcNow;
             if (!LiveNow) { lock (CondCache) CondCache.Clear(); _livePAsked = now; return true; }
-            if ((now - _livePAsked).TotalSeconds < 25) return false;
+            if ((now - _livePAsked).TotalSeconds < 30) return false;   // pp-fast-v1: the condition comes with the tick now; this list is only for FM's words
             _livePAsked = now; return true;
         }
+        private static DateTime _tickPAsked = DateTime.MinValue, _subAsk = DateTime.MinValue;
+        /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
+        public static bool WantTickPlayers()
+        {
+            var now = DateTime.UtcNow;
+            if (!LiveNow || _last?.match == null || (now - _tickPAsked).TotalSeconds < 5) return false;
+            _tickPAsked = now; return true;
+        }
+        /// <summary>pp-fast-v1: lays the tick's ratings and live condition over the men by name; a man on the pitch the last full read did not
+        /// have (a substitution) asks for the full read now (at most every 8 s). Returns how many values changed.</summary>
+        private static int TickPlayers(GameRecord r, Detail d)
+        {
+            int n = 0;
+            try
+            {
+                foreach (var (key, men) in new[] { (SeasonSpec.TickHome, d.hMen), (SeasonSpec.TickAway, d.aMen) })
+                {
+                    var side = r.Items(SeasonSpec.MatchView + key).FirstOrDefault(); if (side == null || men == null) continue;
+                    var rows = side.Items(SeasonSpec.TickMen); if (rows.Count == 0) continue;
+                    var known = new HashSet<string>(men.Where(x => x.name != null).Select(x => x.name), StringComparer.Ordinal);
+                    foreach (var p in rows)
+                    {
+                        var name = SeasonDataBuilder.Text(p.Get("Player.Name")); if (name == null) continue;
+                        if (!known.Contains(name)) { if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8)) { _subAsk = DateTime.UtcNow; ReadWanted = true; } continue; }
+                        var rt = Num(p.Get("TotalRating"));
+                        if (rt is double v && v > 0 && v <= 10) { var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
+                    }
+                }
+                var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
+                if (lc != null)
+                {
+                    var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+                    foreach (var q in lc.Items(SeasonSpec.MatchLiveAll)) { var nm = SeasonDataBuilder.Text(q.Get("Player.Person.Name")); if (nm != null && !by.ContainsKey(nm)) by[nm] = q; }
+                    foreach (var men in new[] { d.hMen, d.aMen })
+                        if (men != null)
+                            foreach (var m in men)
+                            {
+                                if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
+                                var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c == null) continue;
+                                if (m.cond != c) { m.cond = c; n++; }
+                                lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, DateTime.UtcNow); }
+                            }
+                }
+            }
+            catch (Exception) { }
+            return n;
+        }
+
+        /// <summary>Fable U1: the read that was to carry the list did not start, so the next one asks it again.</summary>
+        public static void LivePNotSent() => _livePAsked = DateTime.MinValue;
+        public static void TickPNotSent() => _tickPAsked = DateTime.MinValue;
+
         private static int CondKept(List<Man> men)
         {
             if (men == null) return 0;
@@ -825,6 +878,7 @@ namespace SeasonReview
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
                 if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
+                TickPlayers(r, d);   // pp-fast-v1
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                 return JsonSerializer.Serialize(last, Options);
             }

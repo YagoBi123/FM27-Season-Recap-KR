@@ -257,11 +257,25 @@ namespace SeasonReview
         /// v5.13.1: the one-second look at the running match: clock, score, what is on screen and the team numbers.
         /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
         /// </summary>
-        public static Spec BuildMatchTick() => new Spec { RequestFrames = 40 }
+        public static Spec BuildMatchTick(bool players = false)
+        {
+            var spec = new Spec { RequestFrames = 40 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+            // pp-fast-v1 (jacob 12-13 23:22 KST: the 선수 기록 판 ran up to 15 s behind FM's own bar · '부담이 안가는 한에서 최대한 자주'): every few
+            // ticks (LiveMatch.WantTickPlayers) the men on the pitch with their rating only (2 values a row) and FM's both-teams match list with
+            // the live condition only. The full read no longer asks that list for the condition (it keeps it for the body word, ≥30 s apart).
+            if (players)
+                spec.Global("Match", new Spec().Context("isHomeTeam", true).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", true).Value(TickManValues), 14, TickMen), MatchView + TickHome)
+                    .Global("Match", new Spec().Context("isHomeTeam", false).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(TickManValues), 14, TickMen), MatchView + TickAway)
+                    .Global("Match", new Spec().List("MatchPlayers", new Spec().Value(TickCondValues), 48, MatchLiveAll), MatchView + TickCond);
+            return spec;
+        }
+        public static readonly string[] TickManValues = { "Player.Name", "TotalRating" };
+        public static readonly string[] TickCondValues = { "Player.Person.Name", "Player.Condition" };
+        public const string TickHome = ".TkH", TickAway = ".TkA", TickCond = ".TkC", TickMen = "Men";
 
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
         public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
@@ -375,7 +389,9 @@ namespace SeasonReview
             // match tactics screen shows, live, plus morale and the game's one-word performance; the Player object's Condition is the slower squad value
             "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
-        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString" };
+        public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString",
+            // body-probe-v1 (jacob 12-13 23:28 KST '컨디션은 다 보통인게맞나?': the column showed FM's one-word Performance, the body word never answered): two more places FM may keep it (the read log's livep row shows which answers)
+            "BodyLanguage.InteractionBodyLanguageString", "Player.Person.BodyLanguage.InteractionBodyLanguageString" };
         public const string MatchLiveP = ".LiveP", MatchLiveAll = "All";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
