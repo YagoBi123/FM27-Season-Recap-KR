@@ -149,7 +149,7 @@
     var P = (s.paid || {})[k], keys = [k], v;
     if (P && !P[2] && !(+P[0] > 0)) return null;   // shop-tidy-v2b: a look given free (a folded look-alike) can't be sold back
     if (P && P[2]) { keys = Object.keys(s.paid).filter(function (x) { var q = s.paid[x]; return q && q[2] === P[2] && Math.abs(q[1] - P[1]) < 5000 && X.own(x.split('.')[0], x.split('.')[1]); }); v = keys.reduce(function (a, x) { return a + (s.paid[x][0] || 0); }, 0); }
-    else v = P ? P[0] : it[2];
+    else v = P ? P[0] : (it[6] || it[2]);   // FIX-S1: no paid record → the price it was sold at before the 신화 cut
     return { v: Math.round(v / 2 / PER) * PER, keys: keys, set: P && P[2] ? P[2] : '' };
   }
   function refundHtml(c, id) {
