@@ -294,8 +294,8 @@ namespace SeasonReview
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     m.on = m.on ?? Minute(q, "CameOnMinute", "CameOnMinute"); m.off = m.off ?? Minute(q, "CameOffMinute", "CameOffMinute");
                     m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
-                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
-                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
+                    m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel")) ?? m.bodyLv;
+                    m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType")) ?? m.bodyCh;
                     var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
                     m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
