@@ -18954,7 +18954,7 @@
       + '<path d="' + path + '" class="ln us" clip-path="url(#' + id + 'u)" vector-effect="non-scaling-stroke"/><path d="' + path + '" class="ln them" clip-path="url(#' + id + 't)" vector-effect="non-scaling-stroke"/></svg>' : '<p class="mfl-wait">' + (m.live ? (pts[0] && pts[0].t > 10 ? "야고비가 " + pts[0].t + "'부터 이 경기를 읽기 시작했어요. 조금 뒤부터 흐름이 그려져요." : '경기가 진행되면 여기에 흐름이 그려져요.') : '이 경기는 흐름이 기록되지 않았어요. 즉결(바로 결과)로 끝냈거나 경기 중에 야고비가 꺼져 있었으면 흐름이 없어요.') + '</p>';
     var grid = [15, 30, 45, 60, 75, 90].filter(function (t) { return t <= maxT; }).map(function (t) { return '<i class="gl' + (t === 45 ? ' ht' : '') + '" style="left:' + (t / maxT * 100).toFixed(1) + '%"></i><u style="left:' + (t / maxT * 100).toFixed(1) + '%">' + (t === 45 ? 'HT' : t + "'") + '</u>'; }).join('');
     var label = function (e) { var team = e.home ? m.home : m.away; return (e.t != null ? mcEvT(e) + "' " : '') + (e.k === 'goal' ? '골 · ' + team + (e.sc ? ' (' + e.sc + ')' : '') : (e.who || team) + (e.k === 'red' ? ' 퇴장' : ' 경고')); };
-    var marks = ev.filter(function (e) { return e.t != null; }).map(function (e) { var ours = e.home === mineHome; return '<b class="mk ' + e.k + (ours ? ' us' : ' them') + '" style="left:' + pct(e.t) + '%" data-mctip="' + esc(mcTipHtml(m, e, ev, mineHome)) + '">' + evIc(e) + '</b>'; }).join('');
+    var marks = ev.filter(function (e) { return e.t != null; }).map(function (e) { var ours = e.home === mineHome; return '<b class="mk ' + e.k + (ours ? ' us' : ' them') + '" style="left:' + pct(e.t) + '%" data-t="' + esc(String(e.t)) + '" data-mctip="' + esc(mcTipHtml(m, e, ev, mineHome)) + '">' + evIc(e) + '</b>'; }).join('');
     try { marks += mcSubMarks(m, mineHome, pct); } catch (e) { }   // fl-sub-v1
     var now = m.live && lastT > 0 ? '<i class="now" style="left:' + (lastT / maxT * 100).toFixed(1) + '%"><em>' + lastT + "'</em></i>" : '';
     // The match in order, left to right like the chart: goals as large chips (scorer, assist, score), cards small.
@@ -21815,13 +21815,16 @@
     if (tri) side = '';
     if (oneLn) return gsL2(c, P, i, p, T, cv, { k: k, v: v, sub: sub, lb: lb, pin: pin, tri: tri });   // pp-merge-v1 B
     if (!gsSlim() && !/(^|\s)ysk-ovset-/.test((document.body && document.body.className) || '')) return gsT2(c, P, i, p, T, cv, cr, { k: k, v: v, sub: sub, side: side, ph: ph, tri: tri, lb: lb, pin: pin });   // ic2-v1 (Fable I1: a coin-shop 중계 세트 keeps the board it was drawn for)
-    return '<div class="gs gs-live gt gbc' + (tri ? ' gt-t3' : '') + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:max-content;max-width:' + Math.min(W + 24, Math.floor(900 / gsZoom())) + 'px;min-width:' + Math.min(W, 380) + 'px">'
+    return '<div class="gs gs-live gt gbc' + (tri ? ' gt-t3' : '') + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '"' + gsLbAt(lb, c) + ' style="' + cv + 'width:max-content;max-width:' + Math.min(W + 24, Math.floor(900 / gsZoom())) + 'px;min-width:' + Math.min(W, 380) + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><s>' + (GT_EN[lb] || 'INFO') + '</s><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
       + (tri ? tri : '<span class="gt-mid' + (ph ? ' hp' : '') + '" data-gpin="1">' + ph + '<span class="gt-bx">' + (k || (sub && gsSlim()) ? '<span class="gt-k">' + k + (sub && gsSlim() ? '<span class="gt-ks">' + (k ? ' · ' : '') + sub + '</span>' : '') + '</span>' : '') + '<span class="gt-v' + vc + '">' + v + '</span>' + (sub ? '<span class="gt-s">' + sub + '</span>' : '') + '</span></span>')
       + (side ? '<span class="gt-side">' + side + '</span>' : '')
       + (P.length > 1 ? '<span class="gt-nv"><i data-gnav="-1">‹</i><em>' + (i + 1) + '/' + P.length + '</em><i data-gnav="1">›</i></span>' : '')
       + (P.length > 1 ? '<span class="gt-pg">' + P.map(function (q, j) { return '<i class="' + (j < i ? 'on' : j === i ? 'now' : '') + '">' + (j === i && !pin && c.pa ? '<i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i>' : '') + '</i>'; }).join('') + '</span>' : '') + '</div>';   /* bcast-v1: the pages as segments, the running one carries the clock */
   }
+  /* shop9-ov2-v1 (coin shop round 2): the info card says what kind of page it is (data-glb = its Korean label: 교체 · 경고 …) and whether it is the
+     kick-off minute (data-gko), so a worn overlay part can give that one moment its look. Nothing reads them without a part. */
+  function gsLbAt(lb, c) { var m = c && c.mn != null ? +c.mn : NaN; return ' data-glb="' + esc(String(lb || '')) + '"' + (m >= 0 && m <= 2 ? ' data-gko="1"' : ''); }
   /* pp-merge-v1 B: the same page as one 34-px line (English caps · title · amber number · short line · minute · dots), for the 선수 기록 판's head */
   function gsL2(c, P, i, p, T, cv, o) {
     var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ''); }, trimT = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length <= n ? t : t.slice(0, n - 1).replace(/[\s·]+$/, '') + '…'; };
@@ -21835,7 +21838,7 @@
     if (plain(v).length > 26) { v = esc(trimT(plain(v), 26)); }
     if (sub && plain(v).length + sub.length > 40) sub = trimT(sub, Math.max(8, 40 - plain(v).length));
     var dots = P.length > 1 ? '<span class="g2-dt">' + P.map(function (q, j) { return '<i data-gp="' + j + '"' + (j === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
-    return '<div class="gs gs-live gt g2l' + (p.cls || '') + (o.pin ? ' pin' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '" style="' + cv + '">'
+    return '<div class="gs gs-live gt g2l' + (p.cls || '') + (o.pin ? ' pin' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '"' + gsLbAt(o.lb, c) + ' style="' + cv + '">'
       + '<span class="g2l-in" data-gpin="1" title="누르면 이 카드에 고정"><s>' + en + '</s><b>' + esc(trimT(ti, 14)) + '</b><em class="g2l-v">' + v + '</em>' + (sub ? '<span class="g2l-s">' + esc(sub) + '</span>' : '') + '</span>'
       + '<span class="g2-r">' + (o.pin ? '<u>고정</u>' : '') + (c.mn ? '<em>' + c.mn + '′</em>' : '') + dots + '</span>'
       + (P.length > 1 && !o.pin && c.pa ? '<span class="g2-pr"><i class="gt-pr" data-pa="' + (+c.pa || 0) + '"></i></span>' : '') + '</div>';
@@ -21865,7 +21868,7 @@
     if (!kd) { var t0 = N ? plain(N.tag) : plain(o.lb), k0 = plain(o.k); ti = !k0 ? t0 : k0.indexOf(t0) === 0 ? k0 : t0 + ' · ' + k0;   /* '팬 · 팬 분위기' → '팬 분위기' */
       var vl = plain(o.v).length, sd = !!o.side, vz = sd ? (vl > 14 ? 'xs' : vl > 10 ? 'sm' : '') : (vl > 22 ? 'xs' : vl > 15 ? 'sm' : ''); bd = o.tri ? o.tri : (o.ph ? '<span class="g2-ph">' + o.ph + '</span>' : '') + '<span class="g2-tx"><b class="' + vz + '">' + o.v + '</b>' + (o.sub ? '<span>' + o.sub + '</span>' : '') + '</span>' + (o.side ? '<span class="g2-sd">' + o.side + '</span>' : ''); }
     var dots = P.length > 1 ? '<span class="g2-dt">' + P.map(function (q, j) { return '<i data-gp="' + j + '"' + (j === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
-    return '<div class="gs gs-live gt gbc gt2 g2-' + (kd || 'gen') + (p.cls || '') + (o.pin ? ' pin' : '') + (o.tri && !kd ? ' gt-t3' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '" style="' + cv + '">'
+    return '<div class="gs gs-live gt gbc gt2 g2-' + (kd || 'gen') + (p.cls || '') + (o.pin ? ' pin' : '') + (o.tri && !kd ? ' gt-t3' : '') + '" data-gk="' + esc(p.t + (N && N.id ? ':' + N.id : '')) + '"' + gsLbAt(o.lb, c) + ' style="' + cv + '">'
       + '<span class="gt-tab g2-hd" data-gpin="1" title="누르면 이 카드에 고정"><s>' + en + '</s><b>' + esc(trimT(ti, 26)) + '</b><span class="g2-r">' + (o.pin ? '<u>고정</u>' : '') + (c.mn ? '<em>' + c.mn + '′</em>' : '') + dots + '</span></span>'
       + '<span class="g2-bd" data-gpin="1">' + bd + '</span>'
       + (P.length > 1 ? '<span class="gt-nv g2-nv"><i data-gnav="-1">‹</i><i data-gnav="1">›</i></span>' : '')
