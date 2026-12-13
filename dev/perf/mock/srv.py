@@ -60,6 +60,10 @@ def match(c):
     if c.get('more'):   # ctl 'more': the rest of FM's team stats (경기 기록 rows) for screen captures
         r['hStats'].update({'PassCompletionPercentage': 84, 'ChancesCreated': mn // 9, 'Corners': mn // 14, 'FoulsMade': mn // 11, 'Offsides': 1, 'TackleCompleted': mn // 5})
         r['aStats'].update({'PassCompletionPercentage': 78, 'ChancesCreated': mn // 13, 'Corners': mn // 20, 'FoulsMade': mn // 8, 'Offsides': 2, 'TackleCompleted': mn // 4})
+    if c.get('away'):   # ctl 'away': we are the away side (mineHome False), so the away-side paths get exercised
+        r.update(home=r['away'], away=r['home'], hs=r['as'], **{'as': r['hs']}, mineHome=False, hStats=r['aStats'], aStats=r['hStats'], hMen=r['aMen'], aMen=r['hMen'], hInc=r['aInc'], aInc=r['hInc'])
+        for k in ('hBench',):
+            if k in r: r['aBench'] = r.pop(k)
     return r
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=LIVE, **k)
@@ -73,7 +77,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
             return self.j(v)
         if p == '/api/live':
-            d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
+            d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = c.get('formation', '4-2-3-1')
             if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
             if c.get('season'): d['season'] = c['season']
             if c.get('club'): d['club'] = c['club']   # migration test: a new career of another club

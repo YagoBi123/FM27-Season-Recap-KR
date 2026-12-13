@@ -184,6 +184,33 @@
   }
   // bal-live-v1 (경기 중 CPU): prep (v6Unemoji for 매치센터) runs on the new tree before it is compared, so headings match the page
   //   already on show (before, every second each heading got its emoji back and lost it again, and balanceCols measured the page for it)
+  // dk-bal-v1 (jacob 12-13 '글구 밑에 넘 가운데 몰려있어'): on the 3-column 매치센터 desk the middle column (경기 기록 · 교체 체크 · 15분 구간표 ·
+  //   큰 기회 · 전술 체크) ran far below the other two, leaving the left one empty under 다른 경기. The cards marked data-dkmv go to the
+  //   column that ends highest, using the heights of the page already on show. Worked out on the new tree before it is compared
+  //   (morphView prep), so the patch never moves a card back; the last placement is kept unless a new one is 80 px better.
+  function dkBal(t, live) {
+    try {
+      var dsk = t.querySelector('.mtc-desk'), old = live && live.querySelector('.mtc-desk'); if (!dsk || !old) return;
+      var key = function (c) { return ((c.className || '').match(/\bdk-[bcd]\b/) || [''])[0]; }, cols = ['dk-d', 'dk-b', 'dk-c'];
+      var oc = {}, nc = {}; [].forEach.call(old.children, function (c) { var k = key(c); if (k) oc[k] = c; }); [].forEach.call(dsk.children, function (c) { var k = key(c); if (k) nc[k] = c; });
+      if (cols.some(function (k) { return !oc[k] || !nc[k]; })) return;
+      var R = cols.map(function (k) { return oc[k].getBoundingClientRect(); });
+      if (!R[0].width || R.some(function (r) { return Math.abs(r.top - R[0].top) > 8; })) return;   // only when the three columns stand side by side
+      var base = {}, H = {};
+      cols.forEach(function (k, i) { var kids = oc[k].children, top = R[i].top, end = top, sub = 0;
+        [].forEach.call(kids, function (c) { var r = c.getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); var id = c.getAttribute('data-dkmv'); if (id) { H[id] = r.height ? r.height + 14 : 0; sub += H[id]; } });
+        base[k] = end - top - sub; });
+      var mv = [].filter.call(dsk.querySelectorAll('[data-dkmv]'), function (c) { return !!key(c.parentNode); }); if (!mv.length) return;
+      var prev = state.dkMv || {};
+      var plan = function (pick) { var h = {}, A = {}; cols.forEach(function (k) { h[k] = base[k]; });
+        mv.forEach(function (c) { var id = c.getAttribute('data-dkmv'), home = key(c.parentNode), w = H[id]; if (w == null) { A[id] = home; return; } var to = pick(id, h, home); A[id] = to; h[to] += w; });
+        return { A: A, max: Math.max(h['dk-d'], h['dk-b'], h['dk-c']) }; };
+      var g = plan(function (id, h, home) { var best = home; cols.forEach(function (k) { if (h[k] < h[best] - 1) best = k; }); return best; });
+      var p = plan(function (id, h, home) { return cols.indexOf(prev[id]) >= 0 ? prev[id] : home; });
+      var A = p.max <= g.max + 80 ? p.A : g.A; state.dkMv = A;
+      mv.forEach(function (c) { var to = nc[A[c.getAttribute('data-dkmv')]]; if (to && to !== c.parentNode) to.appendChild(c); });
+    } catch (e) { }
+  }
   function morphView(v, html, prep) {
     v._yagobiPrep = !!prep;
     if (!v.firstChild || v._yagobiFirst !== v.firstChild) { v.innerHTML = html; if (prep) try { prep(v); } catch (e) { } v._yagobiHtml = html; v._yagobiFirst = v.firstChild; return; }
@@ -23654,7 +23681,7 @@
       var plH = modPiece('plot', 'dir', [d]); state.gxPlot = v6On() ? plH : ''; state.gxPlotUsed = false;
       var idl = gmIdleDash(d, auto); html = (state.gxPlotUsed ? '' : plH) + idl; state.gxPlot = '';   // plot-v1 오늘의 줄거리
     }
-    if (gameLive(d)) { morphView(v, html, v6Unemoji); try { balanceCols(v); } catch (e) { } } else { setView(v, html); try { preApply(v, d); } catch (e) { } }
+    if (gameLive(d)) { morphView(v, html, function (t) { v6Unemoji(t); dkBal(t, v); }); try { balanceCols(v); } catch (e) { } } else { setView(v, html); try { preApply(v, d); } catch (e) { } }
     gmFirstPut(gameLive(d) ? gmFirst(d) : '');   // gm-first-v1: above the big board (#sbSlim), so it is the first thing read
     if (v.gmBound) return; v.gmBound = true;
     v.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-gmauto]'); if (!b) return; try { localStorage.setItem('yagobi.pop.autogame', gameAutoOn() ? 'off' : 'on'); } catch (er) { } try { renderGame(state.data || {}); } catch (er) { } });
@@ -23703,7 +23730,7 @@
     //   경기 내용 (흐름 · 경기 기록 + TOP 3 · 타임라인) | 순위 (이대로 · 이대로 끝나면 · 다른 경기) | 선수 (교체 체크 · 지금 평점) | 매치데이 채팅
     //   Same pieces as below, only grouped; the layout CSS lives in mod-sbslim (loaded with the board), so this waits for it.
     if (full && !isMini && mcDeskOn(m)) {
-      var dk = function (h) { return h ? '<div class="dk-card mtc-col' + (/^<div class="zt-w/.test(h) ? ' zt-card' : '') + '">' + h + '</div>' : ''; }, dX = '', dZ = '', dC = '', dG = '', dR = '', dM = '', dW = '', dS = '';
+      var dk = function (h) { return h ? '<div class="dk-card mtc-col' + (/^<div class="zt-w/.test(h) ? ' zt-card' : '') + '">' + h + '</div>' : ''; }, dkM = function (h, id) { return dk(h).replace('<div class="dk-card', '<div data-dkmv="' + id + '" class="dk-card'); },   /* dk-bal-v1: a card the desk may move to the shortest column */ dX = '', dZ = '', dC = '', dG = '', dR = '', dM = '', dW = '', dS = '';
       try { dX = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } try { flCss(); dZ = mcZone(m, L.pts, mineHome); } catch (e) { } try { dC = mcBigCh(m, L.pts, mineHome); } catch (e) { }
       try { dG = mcIsFT(m) ? mcFtCard(d, m, mineHome, L.ev) : ''; } catch (e) { } if (!dG) try { dG = mcMomentum(m, L.pts, mineHome); } catch (e) { }
       try { if (mcIsFT(m) || lcolMode() !== 'table') dR = gmRaceHtml(d); } catch (e) { }   /* fable 12-08: in 순위표 mode only the full table is drawn, so its rank flash (state.raceLast) is not eaten by a second call */ try { dW = mcWatch(m, mineHome, 'col'); } catch (e) { } try { dS = gmScoresHtml(d); } catch (e) { }
@@ -23713,7 +23740,7 @@
       var dSum = ''; try { var on11 = mcMarkCopy(mine || []).filter(function (p) { return p && !(p.off != null && !isNaN(p.off)) && !p._mtOff && !p.red; }), rt = on11.filter(function (p) { return p.rating != null; }), avg = rt.length ? rt.reduce(function (a, p) { return a + (+p.rating || 0); }, 0) / rt.length : null, tired = on11.filter(function (p) { return p.cond != null && p.cond <= 72; }), best = rt.slice().sort(function (a, b) { return b.rating - a.rating; })[0], usedS = mcOurSubs(m, mineHome).length;   // sub-n-v1: FM gives no 'on' minute; count the men who came on the way the board does
         dSum = '<div class="dk-msum">' + (avg != null ? '<span>평균 평점 <b>' + avg.toFixed(1) + '</b></span>' : '') + (best ? '<span>오늘 최고 <b>' + esc(lastName(best.name)) + ' ' + (+best.rating).toFixed(1) + '</b></span>' : '') + '<span' + (tired.length ? ' class="warn"' : '') + '>지친 선수(72% 이하) <b>' + tired.length + '명</b></span><span>교체 <b>' + usedS + '명</b> 했어요</span></div>'; } catch (e) { dSum = ''; }
       dM = '<h4><span>지금 평점' + (m.live && !mcIsFT(m) ? '<i class="mtc-lv" title="경기 진행 중"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>' : '') + '</span><small>' + mcViewBtn() + (mcViewTab() ? '' : mcXgToggle()) + '</small></h4>' + dSum + (menOld ? '<p class="mtc-old">⏸ ' + (m._menOld ? esc(m._menOld) + ' 기준 · ' : '') + '게임이 선수 기록을 잠깐 안 보여 줘서 마지막 기록을 보여 줘요</p>' : '') + (m.live && !m.done && !(state.coPrev && state.coPrev.over) && labOn() ? subsBar(d, m, mineHome) : '') + mcMenBlock(d, m, mineHome, mine);
-      var dFlow = ('<h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true)), dMore = dk(dZ) + dk(dC) + dk(slot) + dk(slotTop);
+      var dFlow = ('<h4' + (mlbFlm() === 'wp' ? '' : ' title="위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아붙인 시간 · 5분 단위(xG · 슈팅 · 골)"') + '>' + mlbFlowHead() + '</h4>' + mlbFlowBody(d, m, L.pts, mineHome, L.ev, true)), dMore = dkM(dZ, 'zone') + dkM(dC, 'bigch') + dkM(slot, 'slot') + dkM(slotTop, 'slott');
       // jacob 12-08 00:35/00:48 KST: 왼쪽 = 순위표(맨 위) · 이대로 · 다른 경기 · TOP 3 | 가운데 = 경기 기록 + 채팅 | 오른쪽 = 선수 · 타임라인 | 점수판 왼쪽 = 경기 흐름, 오른쪽 = 교체 체크
       var dA = dk(dR) + dk(dG) + dk(dS) + dk(pMom ? '<div class="ypt-alt">' + pMom + '</div>' : ''), dTl = dk('<h4 class="mtc-subh"><span>경기 타임라인</span><small>최근 장면이 위</small></h4><div class="mtc-tl">' + mcTimeline(m, L.ev, mineHome) + '</div>');
       var dBr = ''; try { dBr = mcBarsRest(m, true); } catch (e) { dBr = ''; }
