@@ -19464,20 +19464,25 @@
       + (tot > 0 ? '<span class="spb"><i class="h" style="width:' + pu + '%"></i><i class="a" style="width:' + (100 - pu) + '%"></i></span>'   /* bar-one-v1 (jacob 12-11 '색상 통일이 안되는듯'): each team keeps one colour in every row; the better number alone is bold */ : '<span class="spb z"></span>') + '</div>';   // tc-bar-v1: 0:0 = one dim empty track
   }
   // mc-desk-v3: the 경기 기록 rows the big board does not already show (점유율 · 슈팅 · 유효 슈팅 · xG are on it)
-  // opp-col-v1 (jacob 12-14 '이거 색상도 더 확인해줘 맨유면 빨간색이 더 어울릴텐데'): the other side's 경기 기록 bars take its crest colour
-  //   (sbxCol, read once per crest in the background; grey until it is read). Grey stays when the crest has no clear colour, or when it
-  //   is close to ours (two red clubs would read as one); a very dark crest colour is lifted so it shows on the dark card.
-  function mcOppCol(m) {
+  // opp-col-v1 (jacob 12-13 '이거 색상도 더 확인해줘 맨유면 빨간색이 더 어울릴텐데'): the other side's 경기 기록 bars and name marker take its
+  //   crest colour (sbxCol, read once per crest in the background; grey until read, then painted in place). Worked in HSL: lightness set for
+  //   the card (dark: 47–68%, light: 25–42%) keeping the hue; grey when the crest has no clear colour or its hue is within 25° of ours.
+  function mcHsl(v) { var r = v[0] / 255, g = v[1] / 255, b = v[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn, S = d ? d / (1 - Math.abs(2 * L - 1)) : 0, H = 0;
+    if (d) { H = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H = (H * 60 + 360) % 360; } return [H, S, L]; }
+  function mcRgbOf(H, S, L) { var C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m0 = L - C / 2, q = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+    return q.map(function (c) { return Math.round((c + m0) * 255); }); }
+  function mcUsRgb() { try { var v = getComputedStyle(document.body).getPropertyValue('--acc').trim(), q = /^#([0-9a-f]{6})$/i.exec(v), x = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v), n; if (q) { n = parseInt(q[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; } if (x) return [+x[1], +x[2], +x[3]]; q = /^#?([0-9a-f]{6})$/i.exec(String((state.data || {}).color || '')); if (q) { n = parseInt(q[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; } } catch (e) { } return null; }
+  function mcOppColSrc(src) {
     try {
-      if (!m || m.mineHome == null) return ''; var h = !m.mineHome, c = sbxCol(logoSrc(h ? m.homeLogo : m.awayLogo, h ? m.home : m.away)), q = /rgb\((\d+),(\d+),(\d+)\)/.exec(String(c || '').replace(/\s/g, '')); if (!q) return '';
-      var r = +q[1], g = +q[2], b = +q[3], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return '';   // no clear colour (black · white · grey crests) → grey
-      var us = mcUsRgb(); if (us && Math.sqrt(Math.pow(r - us[0], 2) + Math.pow(g - us[1], 2) + Math.pow(b - us[2], 2)) < 110) return '';   // against the colour our bars actually show (--acc), not the crest's
-      var L = 0.299 * r + 0.587 * g + 0.114 * b; if (L < 90) { var k = (90 - L) / (255 - L); r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
-      return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+      var c = sbxCol(src), q = /rgb\((\d+),(\d+),(\d+)\)/.exec(String(c || '').replace(/\s/g, '')); if (!q) return '';
+      var hs = mcHsl([+q[1], +q[2], +q[3]]), H = hs[0], S = hs[1], L = hs[2]; if (S < 0.25 || L < 0.1 || L > 0.9) return '';   // black · white · grey crests → grey
+      var light = document.documentElement.getAttribute('data-theme') === 'light'; L = light ? Math.max(0.25, Math.min(L, 0.42)) : Math.max(0.47, Math.min(L, 0.68)); S = Math.max(S, 0.6);
+      var us = mcUsRgb(); if (us) { var uh = mcHsl(us), dh = Math.abs(uh[0] - H); dh = Math.min(dh, 360 - dh); if (uh[1] >= 0.25 && dh < 25) return ''; }   // same family as ours (red vs claret, sky vs royal blue)
+      return 'rgb(' + mcRgbOf(H, S, L).join(',') + ')';
     } catch (e) { return ''; }
   }
-  function mcUsRgb() { try { var v = getComputedStyle(document.body).getPropertyValue('--acc').trim(), q = /^#([0-9a-f]{6})$/i.exec(v), x = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(v); if (q) { var n = parseInt(q[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; } if (x) return [+x[1], +x[2], +x[3]]; q = /^#?([0-9a-f]{6})$/i.exec(String((state.data || {}).color || '')); if (q) { n = parseInt(q[1], 16); return [n >> 16, n >> 8 & 255, n & 255]; } } catch (e) { } return null; }
-  function mcOppSt(m) { var c = mcOppCol(m); return c ? ' style="--oppc:' + c + '"' : ''; }
+  function mcOppSrc(m, mh) { if (!m) return ''; if (mh == null) mh = m.mineHome; if (mh == null) return ''; var h = !mh; return logoSrc(h ? m.homeLogo : m.awayLogo, h ? m.home : m.away) || ''; }
+  function mcOppSt(m, mh) { var src = mcOppSrc(m, mh); if (!src) return ''; var c = mcOppColSrc(src); return ' data-oppsrc="' + esc(src) + '"' + (c ? ' style="--oppc:' + c + '"' : ''); }
   function mcBarsRest(m, all) {
     var rows = MC_BARS.slice(all ? 0 : 4).map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
@@ -19485,7 +19490,7 @@
       return mcSplitOn() ? mcSplitRow(b, u, t, f, m.mineHome == null ? null : !!m.mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
-    return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd"><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars"' + mcOppSt(m) + '>' + rows + '</div>' : '';
+    return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd' + (m.mineHome == null ? '' : m.mineHome ? ' mh' : ' ma') + '"' + mcOppSt(m) + '><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars"' + mcOppSt(m) + '>' + rows + '</div>' : '';
   }
   function mcBars(m, mineHome) {
     // Same order as the big scoreboard: home on the left, away on the right. Our side carries the club colour.
@@ -19499,7 +19504,7 @@
     if (!rows) { var wt = false; try { var r0 = ((state.data || {}).recent || [])[0], md0 = String(m && m.date || '').slice(0, 10); wt = !!md0 && (!r0 || String(r0.date || '').slice(0, 10) < md0); } catch (e) { }
       return wt ? '<p class="mtc-hint">⏳ FM이 경기 뒤 처리(다음 날로 넘어가기)를 하는 중이에요. 끝나면 팀 기록이 저절로 채워져요 · 보통 1~2분</p>' : '<p class="mtc-hint">이 경기의 팀 기록을 게임에서 받지 못했어요.</p>'; }
     var sv = function (v) { return esc(v != null && v !== '' ? v : '0'); };
-    return '<div class="mtc-bars' + (mineHome ? '' : ' aw') + '"' + mcOppSt(m) + '><div class="mtc-bh"><span class="u">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home || '홈') + '</b></span><strong>' + sv(m.hs) + ' - ' + sv(m['as']) + '</strong><span class="t"><b>' + esc(m.away || '원정') + '</b>' + mcLogo(m.awayLogo, m.away) + '</span></div>' + rows + '</div>';
+    return '<div class="mtc-bars' + (mineHome ? '' : ' aw') + '"' + mcOppSt(m, mineHome) + '><div class="mtc-bh"><span class="u">' + mcLogo(m.homeLogo, m.home) + '<b>' + esc(m.home || '홈') + '</b></span><strong>' + sv(m.hs) + ' - ' + sv(m['as']) + '</strong><span class="t"><b>' + esc(m.away || '원정') + '</b>' + mcLogo(m.awayLogo, m.away) + '</span></div>' + rows + '</div>';
   }
   // Our players in the order of the team sheet: keeper on top, strikers at the bottom (positions from the squad list).
   // A line under a player when his chances and his goals tell different stories (this match only). Can be switched off.
@@ -22780,6 +22785,7 @@
           C[src] = o2 ? 'rgb(' + Math.round(o2[0] / o2[3]) + ',' + Math.round(o2[1] / o2[3]) + ',' + Math.round(o2[2] / o2[3]) + ')' : '';
           var q = document.querySelectorAll('.sbx[data-sbh="' + src + '"],.sbx[data-sba="' + src + '"]');
           for (var j = 0; j < q.length; j++) q[j].style.setProperty(q[j].getAttribute('data-sbh') === src ? '--hc' : '--ac', C[src] || '#8a94a6');
+          var oq = document.querySelectorAll('[data-oppsrc]'), oc = null; for (j = 0; j < oq.length; j++) if (oq[j].getAttribute('data-oppsrc') === src) { if (oc == null) oc = mcOppColSrc(src); if (oc) oq[j].style.setProperty('--oppc', oc); }   // opp-col-v1: bars drawn before the crest was read
         } catch (e) { C[src] = ''; }
       };
       im.src = src;
