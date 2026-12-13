@@ -1,9 +1,7 @@
 {
- "checked_at": "2026-12-13T11:49:07Z",
+ "checked_at": "2026-12-13T12:32:49Z",
  "appid": "4530370",
- "errors": [
-  "steamcmd: HTTP Error 502: Bad Gateway"
- ],
+ "errors": [],
  "name": "Football Manager 27",
  "buildid": "27154886",
  "build_time": "1796817675",
