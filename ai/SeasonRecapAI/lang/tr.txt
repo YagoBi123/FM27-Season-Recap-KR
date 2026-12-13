@@ -3111,7 +3111,7 @@ recap.set.autoupdate.off = Install new versions (after FM closes): off
 recap.set.art.on = Background picture: on
 recap.set.art.off = Background picture: off
 recap.set.full = ★ Turn on the whole of Yagobi
-recap.set.hint = This is the in-game season recap only. Nothing is read during matches, so it stays light. Records stay; switch to the whole of Yagobi any time.
+recap.set.hint = This is the in-game season recap only. The Yagobi program is not needed, and nothing is read during matches, so it stays light. Open the recap any time with the key above (mid-season = so far, season end = the whole season). Records stay; switch to the whole of Yagobi any time.
 recap.set.ver = Yagobi recap v{ver}
 recap.set.latest = up to date
 recap.set.newer = New version v{ver} (installs when FM is closed)

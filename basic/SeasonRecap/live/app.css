@@ -5955,7 +5955,7 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 .mnl-sb.sbx { position: relative; overflow: hidden; background: var(--sb-bg); color: var(--sb-ink); border: 0; box-shadow: inset 0 0 0 1px var(--sb-line); }
 .mnl-sb.sbx::before, .mnl-sb.sbx::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--hc); left: 0; } .mnl-sb.sbx::after { left: auto; right: 0; background: var(--ac); }
 .mnl-sb.sbx .t b { color: var(--sb-ink); } .mnl-sb.sbx .s strong { color: var(--sb-dig); } .mnl-sb.sbx .s small { color: var(--sb-mut); }
-.gm-ban[class*="sbx-"] { --hc: var(--uin27, #8a94a6); --ac: var(--uin27, #8a94a6); background: var(--sb-bg) !important; color: var(--sb-ink) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--sb-line); } .gm-ban[class*="sbx-"] em { color: var(--sb-mut); } .gm-ban[class*="sbx-"] strong { color: var(--sb-dig); }
+.gm-ban[class*="sbx-"] { --hc: var(--uin27, #8a94a6); --ac: var(--uin27, #8a94a6); background: var(--sb-bg) !important; color: var(--sb-ink) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--sb-line); } .gm-ban.sbx em { color: var(--sb-mut); } .gm-ban.sbx strong { color: var(--sb-dig); }
 
 /* ── 프리미어 리그 · 프리즘: graphite glass, a rainbow edge and a light sweep ── */
 .sbx-pl { --sb-bg: radial-gradient(600px 160px at 15% -20%, rgba(120,90,255,.28), transparent 70%), radial-gradient(600px 180px at 90% 130%, rgba(0,220,200,.22), transparent 70%), linear-gradient(115deg, #12131b, #1a1c28 50%, #10131a); --sb-ink: #f7f8ff; --sb-mut: rgba(230,232,255,.65); --sb-acc: #8be9ff; --sb-dig: #ffffff; --sb-box: rgba(255,255,255,.08); --sb-line: rgba(255,255,255,.1); }
@@ -7443,7 +7443,7 @@ body.ysk-mom-thunder .mgm-b { background: linear-gradient(180deg, rgba(250,204,2
 body.ysk-mom-thunder .mgm-g .fil { stroke: #facc15; stroke-dasharray: 10 4; filter: drop-shadow(0 0 6px #fde047); }
 body.ysk-mom-thunder .mgm.swing .mgm-b { animation: mgmBolt .9s steps(2) 3; }
 @keyframes mgmBolt { 50% { background-color: rgba(var(--uic3_18_2r, 253, 224, 71), .35); } }
-body[class*="ysk-mom-"] .mgm-g .ndl circle.hub { fill: #fff; }
+body.ysw-mom .mgm-g .ndl circle.hub { fill: #fff; }
 /* shop skins: q15 (15-minute panels) */
 body.ysk-q15-card .msr-b { background: linear-gradient(180deg, rgba(var(--ov,255,255,255),.09), rgba(var(--ov,255,255,255),.03)); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); }
 body.ysk-q15-glass .msr-b { background: rgba(255,255,255,.07); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.12); }
@@ -7543,10 +7543,10 @@ body.ysk-sbst-cosmic .bx-em { position: relative; }
 body.ysk-sbst-cosmic .bx-em::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px dashed rgba(221,214,254,.6); border-top-color: #fde68a; animation: yskOrbit 6s linear infinite; pointer-events: none; }
 body.ysk-sbst-cosmic .bx-clk { background: linear-gradient(180deg, #2e1065, #0b0620) !important; color: #ede9fe; box-shadow: inset 0 0 0 1px rgba(196,181,253,.5), 0 0 18px rgba(124,58,237,.4); }
 body.ysk-sbst-cosmic .bx::after { display: none !important; }
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-sbst-"] .bx *, body[class*="ysk-sbst-"] .bx::after, body.ysk-sbst-cosmic .mtc-sb.sbx { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-sbst .bx *, body.ysw-sbst .bx::after, body.ysk-sbst-cosmic .mtc-sb.sbx { animation-duration: .01s !important; } }
 /* ══ Y코인 shop: big match intro skins (body.ysk-bmi-<id>) ══ */
-body[class*="ysk-bmi-"] .bgm-in > * { z-index: 2; }
-body[class*="ysk-bmi-"] .bgm-in::before, body[class*="ysk-bmi-"] .bgm-in::after { z-index: 1; pointer-events: none; }
+body.ysw-bmi .bgm-in > * { z-index: 2; }
+body.ysw-bmi .bgm-in::before, body.ysw-bmi .bgm-in::after { z-index: 1; pointer-events: none; }
 /* smoke · 홍염: flares burning in both corners, red smoke rolling up */
 @keyframes yskSmoke { from { transform: translateY(18%) scale(1); opacity: .9; } to { transform: translateY(-22%) scale(1.25); opacity: .55; } }
 @keyframes yskFlare { 0%, 100% { opacity: 1; } 40% { opacity: .75; } 60% { opacity: .95; } }
@@ -7580,7 +7580,7 @@ body.ysk-bmi-stadium .bgm-in::before { inset: auto auto -10px 50% !important; wi
 body.ysk-bmi-stadium .bgm-in::after { inset: auto auto -10px 50% !important; width: 1400px; height: 1400px !important; margin-left: -700px; transform-origin: 50% 100%; background: repeating-conic-gradient(from -38deg at 50% 100%, transparent 0 5.2deg, color-mix(in srgb, var(--ac) 80%, #fff) 5.2deg 5.6deg, transparent 5.6deg 9deg) !important; -webkit-mask: radial-gradient(circle at 50% 100%, #000 0, transparent 46%); mask: radial-gradient(circle at 50% 100%, #000 0, transparent 46%); filter: drop-shadow(0 0 4px var(--ac)); opacity: .8; animation: yskLaserR 3.4s ease-in-out infinite; }
 body.ysk-bmi-stadium .bgm-w b { background: linear-gradient(180deg, #fff 35%, #c7f9ff); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 12px rgba(160,240,255,.9)) drop-shadow(0 0 30px rgba(120,120,255,.6)); }
 body.ysk-bmi-stadium .bgm-in .mtc-crest { filter: drop-shadow(0 0 14px rgba(255,255,255,.55)); }
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-bmi-"] .bgm-in::before, body[class*="ysk-bmi-"] .bgm-in::after { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-bmi .bgm-in::before, body.ysw-bmi .bgm-in::after { animation-duration: .01s !important; } }
 /* v5.18.7 (jacob: "이상해 카리나 쪽"): the name sits right on the bubble and the 최근 맞대결 chips live inside it, one unit. */
 html.overlay #ovRoot.cap .cap-nm { margin: 0 0 3px 0; }
 html.overlay #ovRoot.cap .cap-bd { margin-top: 4px; }
@@ -8006,12 +8006,12 @@ html[data-theme="light"] .mx-pitch { background: repeating-linear-gradient(180de
    Every effect sits in .ysk-fx (absolute, behind the board) or rides on existing parts, so the board never changes height.
    All artwork is original CSS/SVG. A goal (.sbx-goal, 6 s) gets each skin's own moment through .ysk-fx i:nth-child(5). ══ */
 .ysk-fx { display: none; }
-body[class*="ysk-sbst-"] .ysk-fx { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-body[class*="ysk-sbst-"] .ysk-fx i { position: absolute; pointer-events: none; }
-body[class*="ysk-sbst-"] .ysk-fx i:nth-child(5) { display: none; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx { z-index: 6; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx i:not(:nth-child(5)) { opacity: 0; }
-body[class*="ysk-sbst-"] .mtc-sb.sbx-goal .ysk-fx i:nth-child(5) { display: block; }
+body.ysw-sbst .ysk-fx { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+body.ysw-sbst .ysk-fx i { position: absolute; pointer-events: none; }
+body.ysw-sbst .ysk-fx i:nth-child(5) { display: none; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx { z-index: 6; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx i:not(:nth-child(5)) { opacity: 0; }
+body.ysw-sbst .mtc-sb.sbx-goal .ysk-fx i:nth-child(5) { display: block; }
 body:is(.ysk-sbst-arcade, .ysk-sbst-neon, .ysk-sbst-synth, .ysk-sbst-flame, .ysk-sbst-storm, .ysk-sbst-night, .ysk-sbst-aurora, .ysk-sbst-champ, .ysk-sbst-dragon) .sbx-deco { display: none; }
 body:is(.ysk-sbst-arcade, .ysk-sbst-neon, .ysk-sbst-synth, .ysk-sbst-flame, .ysk-sbst-storm, .ysk-sbst-night, .ysk-sbst-aurora, .ysk-sbst-champ, .ysk-sbst-dragon) .bx::after { display: none !important; }
 @keyframes yskFall { from { transform: translateY(0); } to { transform: translateY(140px); } }
@@ -8176,7 +8176,7 @@ body.ysk-sbst-dragon .sbx-gl { background: linear-gradient(180deg, #14080a, #3a0
 body.ysk-sbst-dragon .sbx-gl b { color: #fff3d6; text-shadow: 0 0 18px #ff7a00, 0 0 50px #ff3d00; }
 body.ysk-sbst-dragon .ysk-fx i:nth-child(5) { left: 0; right: -10%; top: 60%; height: 42%; border-radius: 50%; transform-origin: 0 50%; background: radial-gradient(70% 60% at 30% 50%, #fff3d6 0, #ffb21e 25%, #ff4d1a 55%, transparent 75%); filter: blur(6px); mix-blend-mode: screen; animation: yskBreath 1.6s ease-out 2 both, yskGoalIn 6s both; }
 
-@media (prefers-reduced-motion: reduce) { body[class*="ysk-sbst-"] .ysk-fx i { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+@media (prefers-reduced-motion: reduce) { body.ysw-sbst .ysk-fx i { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 
 /* ══ v5.20 goal pop-up over FM's 3D match (window "?overlay=1&cap=1&goal=1", 760×230). The window is colour-keyed, so
    everything here is solid: no blur, no glow, no see-through colours, no fading (it slides in and out instead).
@@ -8726,17 +8726,17 @@ html.overlay #ovRoot.cap .cap-ph .co-av.co-def:before { content: attr(data-i); c
 html.overlay #ovRoot.cap.st-a .cap-ph .co-av { width: 78px !important; height: 78px !important; box-shadow: 0 0 0 4px #ffffff, 0 0 0 6px var(--capc, var(--uic1_12_2, #e0453a)) !important; }
 html.overlay #ovRoot.cap.st-a .cap-bd { margin: 0 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm { margin: 0 !important; display: flex; line-height: 1; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b, html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { background: var(--capc, var(--uic1_12_2, #e0453a)) !important; color: #ffffff !important; box-shadow: none !important; margin: 0 !important; padding: 5px 10px 4px !important; font-size: 13px !important; font-weight: 800 !important; line-height: 1.2 !important; vertical-align: 0 !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b, html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i { background: var(--capc, var(--uic1_12_2, #e0453a)) !important; color: #ffffff !important; box-shadow: none !important; margin: 0 !important; padding: 5px 10px 4px !important; font-size: 13px !important; font-weight: 800 !important; line-height: 1.2 !important; vertical-align: 0 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm b { border-radius: 8px 0 0 0 !important; padding-right: 5px !important; min-width: 0 !important; width: auto !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm i { border-radius: 0 8px 0 0 !important; padding-left: 2px !important; font-weight: 700 !important; }
 html.overlay #ovRoot.cap.st-a .cap-nm i:before { content: "· "; }
 html.overlay #ovRoot.cap.st-a .cap-nm b:only-child { border-radius: 8px 8px 0 0 !important; }
 html.overlay #ovRoot.cap.st-a p { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; max-width: 560px !important; border-top-left-radius: 0 !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) p { padding: 9px 16px 10px !important; border: 2px solid var(--capc, var(--uic1_12_2, #e0453a)) !important; border-radius: 0 12px 12px 12px !important; font-size: 19px !important; line-height: 1.45 !important; font-weight: 600 !important; background: #ffffff !important; color: var(--uin9, #141a26) !important; box-shadow: none !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) p { padding: 9px 16px 10px !important; border: 2px solid var(--capc, var(--uic1_12_2, #e0453a)) !important; border-radius: 0 12px 12px 12px !important; font-size: 19px !important; line-height: 1.45 !important; font-weight: 600 !important; background: #ffffff !important; color: var(--uin9, #141a26) !important; box-shadow: none !important; }
 html.overlay #ovRoot.cap.st-c .cap-ph .co-av.co-def:before { font-size: 44px; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b { padding: 5px 3px 4px 10px !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm i { padding: 5px 10px 4px 0 !important; }
-html.overlay #ovRoot.cap.st-a:not([class*="sk-"]) .cap-nm b:only-child { padding-right: 10px !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b { padding: 5px 3px 4px 10px !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm i { padding: 5px 10px 4px 0 !important; }
+html.overlay #ovRoot.cap.st-a:not(.skn) .cap-nm b:only-child { padding-right: 10px !important; }
 
 /* capchat-v1 (jacob 2026-12-03 "2번이나 3번 좋은데 고를수있게"): the 비서 in the fan chat's own look.
    line = one dark chat-style row in the caption window; pin = pinned at the top of the fan chat panel. Solid colours (capwin is colour-keyed). */
@@ -8931,7 +8931,7 @@ html.overlay #ovRoot.cap.st-line .cap-bd:before, html.overlay #ovRoot.cap.st-lin
 .mday { container-type: inline-size; } .mday > h3.md-h { white-space: nowrap; } .mday > h3.md-h > small b.md-dd { display: inline; font-size: inherit; color: var(--ink); font-weight: 800; }
 @container (max-width: 760px) { .mday > h3.md-h .md-cp { display: none; } }
 @container (max-width: 600px) { .mday > h3.md-h .md-tabs button { padding: 4px 6px; font-size: 11.5px; } }
-@container (max-width: 520px) { .mday > h3.md-h .md-tabs button:not(.on) { font-size: 0; } .mday > h3.md-h .md-tabs button:not(.on)::first-letter { font-size: 13px; } }
+@container (max-width: 520px) { .mday > h3.md-h .md-tabs button:not(.on) { font-size: 0; --mdfl: 13px; } /* on-inv-v1: the letter size comes through a variable, so no rule joins .on with ::first-letter (that pair made every .on change re-check a whole room) */ .mday > h3.md-h .md-tabs.md-tabs button::first-letter { font-size: var(--mdfl, inherit); } }
 /* v5.19 📍 맨 위 고정 (top bar) */
 .top .pinbtn { white-space: nowrap; } .top .pinbtn i { font-style: normal; margin-right: 5px; }
 .top .pinbtn.on { background: rgba(var(--acc-rgb), .2); border-color: rgba(var(--acc-rgb), .85); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--acc-rgb), .35); }
@@ -11137,7 +11137,7 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .gs.gs-live .gn.l{left:8px}.gs.gs-live .gn.r{right:8px}.gs.gs-live .gn:hover{background:rgba(var(--uic10_14_2r, 199, 125, 255), .28);border-color:var(--uic10_14_2, #c77dff)}
 html.overlay #ovRoot:not(.cap):not(.gsroot){background:var(--uin8, #16121f)}
 #ovFan > .ov-fan:not(.ovf-chip){box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
+#ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not(.skn){background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.24);box-shadow:none}
 html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):not(.goalwin):not(.gswin) body{background:var(--uin8, #16121f)!important}
 #ovFan .ovf-pin .op-h em{font-style:normal;font-weight:800;color:var(--uic10_14_2, #c77dff)}
 #ovFan .ov-fan .fc-m.ovf-capln{background:rgba(0,0,0,.34);border-left-color:var(--uic10_14_2, #c77dff)}#ovFan .ov-fan .fc-m.ovf-capln .fc-bd.cap{background:var(--uic10_10_2, #7b2cbf);color:#fff}#ovFan .ov-fan .fc-m.ovf-capln .con{color:var(--uic10_17_1, #e0b3ff)}
@@ -11154,7 +11154,7 @@ html.overlay:not(.capwin):not(.goalwin):not(.gswin),html.overlay:not(.capwin):no
 html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass body,html.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass.ov-glass #ovRoot:not(.cap){background:transparent!important}
 html.ov-glass .gs{background:transparent}html.ov-glass .gs .min{background:var(--uin6, #0d0a14)}
 html.ov-glass .gs,html.ov-glass #ovFan .fc-m .fc-t,html.ov-glass .gs-mid .gm-tm,html.ov-glass .gs-mid em{text-shadow:0 1px 2px #000}
-html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not([class*="sk-"]){background:var(--uin6, #0d0a14)!important}
+html.ov-glass #ovFan > .ov-fan:not(.ovf-chip) > .ovf-pin:not(.skn){background:var(--uin6, #0d0a14)!important}
 html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFan .ovf-grip,html.ov-glass #ovFan .ov-fan .fc-m.ovf-capln,html.ov-glass #ovFan .ovf-alrow > .ovf-al .fc-al{background:var(--uin6, #0d0a14)!important}
 
 /* race-wdl-v1 (jacob 12-08 '실시간 순위 승무패도'): 승·무·패 column, live; same card width (team name gives way) */
@@ -12372,12 +12372,12 @@ html.overlay .gsroot.ovc-on .ovc-pill > span, html.overlay .gsroot.ovc-on .ovc-p
 .gs-mid .gm-chip.on { background: rgba(199, 125, 255, .14) !important; border-color: rgba(199, 125, 255, .6); box-shadow: none !important; }
 .gs-mid .gm-chip.on em { color: var(--uin37, #e5e7eb); }
 /* badge-mute-v1 (jacob 12-12 UI 키트 ★5): chat title badges step back so the words read first. Colour only (no size, no layout, no effect); 중계 세트 keep their own badges */
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.bj{background:rgba(var(--uic1_13_2r, 229, 72, 77), .22)!important;color:var(--uic1_16_1, #ff9ca0)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.mgr{background:rgba(var(--uic5_12_1r, 34, 150, 100), .24)!important;color:var(--uic5_17_1, #6fe0ae)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-bd.me{background:rgba(var(--uic3_16_1r, 242, 173, 61), .22)!important;color:var(--uic3_18_1, #ffd479)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-mo{background:rgba(var(--uic10_12_2r, 157, 78, 221), .16)!important;color:color-mix(in srgb, var(--uic10_17_1, #e0b3ff) 75%, #9aa4b2)!important;border-color:transparent!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-mo.y1{background:rgba(var(--uic10_10_2r, 123, 44, 191), .3)!important;color:var(--uic10_17_1, #e0b3ff)!important}
-body:not([class*="ysk-ovset-"]) #ovFan .ov-fan .fc-tier{opacity:.75}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.bj{background:rgba(var(--uic1_13_2r, 229, 72, 77), .22)!important;color:var(--uic1_16_1, #ff9ca0)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.mgr{background:rgba(var(--uic5_12_1r, 34, 150, 100), .24)!important;color:var(--uic5_17_1, #6fe0ae)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-bd.me{background:rgba(var(--uic3_16_1r, 242, 173, 61), .22)!important;color:var(--uic3_18_1, #ffd479)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-mo{background:rgba(var(--uic10_12_2r, 157, 78, 221), .16)!important;color:color-mix(in srgb, var(--uic10_17_1, #e0b3ff) 75%, #9aa4b2)!important;border-color:transparent!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-mo.y1{background:rgba(var(--uic10_10_2r, 123, 44, 191), .3)!important;color:var(--uic10_17_1, #e0b3ff)!important}
+body:not(.ysw-ovset) #ovFan .ov-fan .fc-tier{opacity:.75}
 /* no-weak-v1 (jacob 12-12 UI 키트 ★6): 상대 분석 with nothing on one side shows one small badge */
 .oc-none { display: inline-block; margin: 2px 0 0; font-size: 12px; font-weight: 700; color: var(--muted); background: transparent; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 6px; padding: 2px 8px; }
 .oc-sw p.oc-none { font-size: 12px; }
