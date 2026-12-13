@@ -121,6 +121,9 @@
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
     // Fable R-2: a click-through window may never get mouseleave → also close after 25 s with no mouse movement over it
     if (S.open && S.mvAt && Date.now() - S.mvAt > 25000) { S.open = false; S.leftAt = 0; }
+    // ov-gear-close-v1 (PC 225 G1: the list stayed open until half-time): mouse moves can keep coming over a click-through window,
+    // so a click is the only sure sign of use → closes 25 s after it opened (time to read) or 15 s after the last click in it, whichever is later
+    if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until a ⚙ asks
     if (root.__h !== html) { root.__h = html; root.innerHTML = html;
@@ -138,12 +141,13 @@
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
       if (t.closest('[data-ovkpill]')) { try { if (gearOn()) localStorage.setItem('yagobi.ovckpill', '1'); else localStorage.removeItem('yagobi.ovckpill'); } catch (er) { } ovRedraw(); return; }
-      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
+      S.useAt = Date.now();
+      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.openAt = Date.now(); S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
       act(t, 'ov'); ovRedraw();
     });
     document.addEventListener('mouseover', function (e) { S.leftAt = 0; S.mvAt = Date.now(); flashAt(e.target); });
     document.addEventListener('mousemove', function () { S.mvAt = Date.now(); }, { passive: true });
-    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovckask' || !e.newValue) return; var q = null; try { q = JSON.parse(e.newValue); } catch (er) { q = null; } if (!q || Date.now() - (+q.at || 0) > 5000) return; S.open = true; S.det = q.k && DET[q.k] ? q.k : ''; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); });   // ov-gear-v1: a window's ⚙
+    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovckask' || !e.newValue) return; var q = null; try { q = JSON.parse(e.newValue); } catch (er) { q = null; } if (!q || Date.now() - (+q.at || 0) > 5000) return; var qk = q.k && DET[q.k] ? q.k : ''; if (S.open && qk === S.det) { S.open = false; S.leftAt = 0; S.useAt = 0; S.fk = ''; ovRedraw(); return; } S.open = true; S.openAt = S.useAt = Date.now(); S.det = q.k && DET[q.k] ? q.k : ''; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); });   // ov-gear-v1: a window's ⚙
     document.documentElement.addEventListener('mouseleave', function () { S.fk = ''; if (S.open) S.leftAt = Date.now(); });
   }
 

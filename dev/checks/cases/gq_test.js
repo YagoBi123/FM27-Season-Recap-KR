@@ -142,6 +142,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await sleep(1800); const c1 = await ck.evaluate(() => ({ list: !!document.querySelector('#ovRoot .ovk'), open: (document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]') || {}).getAttribute ? document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]').getAttribute('data-ovkk') : '', last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
     if (process.env.SHOT) { await ck.screenshot({ path: '/tmp/ck/list.png', clip: { x: 0, y: 0, width: 380, height: 640 } }); await nw.hover('#ovRoot'); await sleep(300); await nw.screenshot({ path: '/tmp/ck/info.png', clip: { x: 0, y: 0, width: 460, height: 140 } }); }
     ok('K-gear', !c0.pill && !c0.list && /hide|^$/.test(c0.last) && hasG === 'gslive' && c1.list && c1.open === 'gslive' && /^ov:show/.test(c1.last), '창의 ⚙ → FM 목록이 그 창 줄을 펼친 채 열림 · 평소엔 FM 위 버튼 없음: ' + JSON.stringify({ c0, hasG, c1 }));
+    // ov-gear-close-v1 (PC 225 G1): ⚙ again closes the list
+    await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); }); await sleep(1800);
+    const c2 = await ck.evaluate(() => ({ list: !!document.querySelector('#ovRoot .ovk'), last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    ok('K-gear2', !c2.list && /hide/.test(c2.last), '⚙ 한 번 더 → 목록 닫힘: ' + JSON.stringify(c2));
     await nw.close(); await ck.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   for (const r of rows) console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' ' + r[2]);
