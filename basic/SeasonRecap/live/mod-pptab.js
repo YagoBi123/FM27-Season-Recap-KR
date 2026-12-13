@@ -73,9 +73,9 @@
 
   function cell(k, p, d, live) {
     var c = BY[k], v = c[4](p), z = '<span class="z">–</span>';
-    if (k === 'rt') return '<td class="c-rt"><span class="pp-rt ' + rtCls(v) + (v != null && v >= 8 ? ' r8' : '') + '">' + (v != null ? f1(v) : '–') + '</span></td>';
+    if (k === 'rt') return '<td class="c-rt"><span class="pp-rt ' + rtCls(v) + (v != null && v >= 8 ? ' r8' : '') + (v != null ? ' fr' + (v < 6 ? 0 : v < 7 ? 6 : v < 8 ? 7 : 8) : '') + '">' + (v != null ? f1(v) : '–') + '</span></td>';
     if (k === 'body') { var t = String(p.body || p.perf || ''), tn = bodyTone(t); return '<td class="c-body">' + (t ? '<span class="pp-bl ' + tn + '" title="' + esc(p.body ? 'FM 표정: ' + p.body : 'FM이 보는 오늘 경기력: ' + t) + (p.bodyCh ? ' · ' + esc(p.bodyCh) : '') + '"><i></i>' + esc(t.length > 6 ? t.slice(0, 6) + '…' : t) + '</span>' : z) + '</td>'; }
-    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b></span></td>'; }   /* ft-nodd-v1 (jacob 12-13 16:30 KST '체력빠진표시는 안나와도될듯'): no ▼ mark; the drop stays in the hover title */   // ft-nobar-v1 (jacob 12-13 16:26 KST '막대그래프는 없게'): number (coloured by level) + ▼ drop only
+    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + ' fq' + (v >= 85 ? 'g' : v >= 75 ? 'l' : v >= 65 ? 'y' : v >= 55 ? 'o' : 'r') + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b></span></td>'; }   /* ft-nodd-v1 (jacob 12-13 16:30 KST '체력빠진표시는 안나와도될듯'): no ▼ mark; the drop stays in the hover title */   // ft-nobar-v1 (jacob 12-13 16:26 KST '막대그래프는 없게'): number (coloured by level) + ▼ drop only
     var tx = c[5] ? c[5](p) : v != null ? String(Math.round(v * 100) / 100) : null;
     if (tx == null || tx === '0' || tx === '0.00' || tx === '0.0') return '<td>' + z + '</td>';   // pp-zero-v1 (jacob 12-13 18:12 KST '0이면 -이렇게'): an empty count reads as – (ratios like 0/3 stay)
     return '<td' + (v === 0 ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
@@ -312,7 +312,11 @@
       'html.overlay #ovRoot.pp-b .pp-t td{border-top:0;border-bottom:0}html.overlay #ovRoot.pp-b .pp-t tr.gsep td{border-top:1px solid #555}',
       'html.overlay #ovRoot.pp-b .pp-rt{background:#262626;min-width:34px;padding:2px 0;border-radius:2px;color:#ededed}html.overlay #ovRoot.pp-b .pp-rt.r8{background:#f2b134;color:#14100a}html.overlay #ovRoot.pp-b .pp-rt.lo{color:#ff8a7e}',
       'html.overlay #ovRoot.pp-b .pp-t tr.best td{background:rgba(242,177,52,.12)}html.overlay #ovRoot.pp-b .pp-t tr.best td.c-pos{box-shadow:inset 3px 0 0 #f2b134;color:#f2b134}',
-      'html.overlay #ovRoot.pp-b .pp-foot{background:#1d1d1d;border-top:2px solid var(--ppr,#7a1f2b);color:#9a9a9a}html.overlay #ovRoot.pp-b .pp-foot b{color:#f2b134}'
+      'html.overlay #ovRoot.pp-b .pp-foot{background:#1d1d1d;border-top:2px solid var(--ppr,#7a1f2b);color:#9a9a9a}html.overlay #ovRoot.pp-b .pp-foot b{color:#f2b134}',
+      /* fm-col-v1 (jacob 12-13 18:13 KST '평점색도 원래 fm이랑 같은색 · 체력도'): over FM the numbers wear FM's own colours (match-screen bottom bar, PC captures 12-07/12-12): 평점 pill grey 6.x · olive 7.x · green 8+ · red under 6; 체력 green 85+ · lime 75+ · yellow 65+ · orange 55+ · red */
+      'html.overlay #ovRoot.ppwin .pp-rt[class*=" fr"]{display:inline-block;min-width:34px;padding:1px 0;border-radius:9px;font-weight:800;color:#fff;background:#5d605c}html.overlay #ovRoot.ppwin .pp-rt.fr7{background:#6b8c06}html.overlay #ovRoot.ppwin .pp-rt.fr8{background:#2e9a3e}html.overlay #ovRoot.ppwin .pp-rt.fr0{background:#b3261e}',
+      'html.overlay #ovRoot.pp-b .pp-rt[class*=" fr"]{border-radius:2px}',
+      'html.overlay #ovRoot.ppwin .pp-ft.fqg b{color:#4cc35a}html.overlay #ovRoot.ppwin .pp-ft.fql b{color:#a7c53a}html.overlay #ovRoot.ppwin .pp-ft.fqy b{color:#e6bf3c}html.overlay #ovRoot.ppwin .pp-ft.fqo b{color:#f08a3a}html.overlay #ovRoot.ppwin .pp-ft.fqr b{color:#ef4f4f}'
     ].join('\n');
     document.head.appendChild(s);
   }
