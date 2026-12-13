@@ -344,9 +344,9 @@
     + '.ypo-side select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';width:100%;margin-top:6px}'
     + '.ypo-g{flex-direction:column}.ypo-hd{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-bottom:1px solid ' + L + ';font-size:13px;white-space:nowrap}.ypo-hd h3{margin:0;font-size:14.5px}.ypo-hd .mut{color:' + MUT + ';font-size:12px;overflow:hidden;text-overflow:ellipsis}.ypo-hd .sp{flex:1}'
     + '.ypo-p{font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer;white-space:nowrap}.ypo-p.pri{background:' + ACC + ';border-color:' + ACC + ';color:var(--on-acc,#fff)}.ypo-p:disabled{opacity:.45;cursor:default}'
-    + '.ypo-bd{display:flex;min-height:0;padding:12px;gap:12px}.ypo-grid{display:grid;gap:10px;align-content:center;justify-content:center}'
+    + '.ypo-bd{display:flex;justify-content:center;min-height:0;padding:12px;gap:12px}.ypo-grid{display:grid;gap:10px;align-content:center;justify-content:center}'
     + '.ypo-t{cursor:zoom-in}.ypo-t:hover{outline:2px solid ' + ACC + ';outline-offset:2px}.ypo-tt{position:absolute;top:6px;right:6px;display:none;gap:4px}.ypo-t:hover .ypo-tt{display:flex}.ypo-tt .ypo-b{width:28px;height:28px;font-size:13px;background:rgba(10,10,10,.7);border-color:rgba(255,255,255,.2);color:#fff}'
-    + '.ypo-ck{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:13px;font-weight:900;color:#111}.ypo-ck.on{background:' + ACC + ';border-color:' + ACC + '}.ypo-picking .ypo-t{cursor:pointer}.ypo-t.off canvas{opacity:.4}'
+    + '.ypo-ck{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:13px;font-weight:900;color:#111}.ypo-ck.on{background:' + ACC + ';border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.65)}.ypo-picking .ypo-t{cursor:pointer}.ypo-t.off canvas{opacity:.4}'
     + '.ypo-fz{display:flex;align-items:center;gap:10px}.ypo-nav{width:34px;height:60px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';font:inherit;font-size:22px;font-weight:800;cursor:pointer}.ypo-nav:disabled{opacity:.3;cursor:default}';
   function css() { if (document.getElementById('ypo-css')) return; var s = document.createElement('style'); s.id = 'ypo-css'; s.textContent = CSS; document.head.appendChild(s); }
   var CUR = null;
@@ -362,7 +362,7 @@
   function lab(r) { return r.t === 'in' ? '영입 포스터' : r.t === 'loan' ? '임대 포스터' : '작별 포스터'; }
   function itemAt(i) { return i === -1 ? null : CUR.items[i]; }   // -1 = the 'all in one' group poster
   function render(i, sc) { return i === -1 ? group(CUR.d, CUR.items, sc) : one(CUR.d, CUR.items[i], CUR.all, sc); }
-  function fileOf(i) { var r = itemAt(i); return 'Yagobi_' + String(r ? r.n : (CUR.d.season || '') + ' 영입').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
+  function fileOf(i) { var r = itemAt(i); return 'Yagobi_' + String(r ? r.n + '_' + (r.t === 'in' ? 'in' : r.t === 'loan' ? 'loan' : 'out') : (CUR.d.season || '') + ' 영입').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
   function bigH(head) { return Math.max(300, Math.min(innerHeight - 56 - 26 - (head ? 52 : 0), 760)); }   // 44 px top room: the app's 🐞 오류 신고 button sits there
   // grid: biggest poster height for n tiles in aw × ah; prefer fewer empty cells when sizes are close
   function fit(n, aw, ah, gap) {
@@ -382,9 +382,9 @@
       + (pages > 1 ? '<button type="button" class="ypo-p" data-ypo-pg="-1"' + (CUR.pg ? '' : ' disabled') + '>‹</button><b style="font-variant-numeric:tabular-nums">' + (CUR.pg + 1) + '/' + pages + '</b><button type="button" class="ypo-p" data-ypo-pg="1"' + (CUR.pg < pages - 1 ? '' : ' disabled') + '>›</button>' : '')
       + (CUR.grp ? '<button type="button" class="ypo-p" data-ypo-open="-1" title="영입 전부를 한 장에">🖼 한 장으로</button>' : '')
       + (CUR.pick ? '<button type="button" class="ypo-p" data-ypo-all="1">' + (ns === n ? '전부 해제' : '전부 선택') + '</button><button type="button" class="ypo-p" data-ypo-pick="0">고르기 끝</button>' : '<button type="button" class="ypo-p" data-ypo-pick="1">☑ 골라서 저장</button>')
-      + '<button type="button" class="ypo-p pri" data-ypo-saveall="1"' + (ns ? '' : ' disabled') + '>💾 ' + (CUR.pick ? '고른 ' + ns + '장 저장' : '전부 저장 (' + n + '장)') + '</button>' + x;
+      + '<button type="button" class="ypo-p pri" data-ypo-saveall="1"' + (ns && !CUR.saving ? '' : ' disabled') + '>💾 ' + (CUR.saving ? '저장 중…' : CUR.pick ? '고른 ' + ns + '장 저장' : '전부 저장 (' + n + '장)') + '</button>' + x;
   }
-  function tileSc(w) { return Math.min(2, Math.max(1, Math.ceil(w * (window.devicePixelRatio || 1) / W * 2) / 2)); }
+  function tileSc(w) { return Math.min(2, Math.max(1, Math.ceil((w * (window.devicePixelRatio || 1) / W - 0.06) * 2) / 2)); }
   function canvasInto(box, i, sc) {
     var key = i + '|' + sc + '|' + CUR.ver, have = CUR.th[key];
     var put = function (cv) { if (!CUR || !box.isConnected) return; var old = box.querySelector('canvas'); if (old === cv) return; if (old) old.remove(); box.insertBefore(cv, box.firstChild); var t = box.querySelector('.ypo-ld'); if (t) t.remove(); };
@@ -442,14 +442,14 @@
   function close() { var w = document.getElementById('ypo'); if (w) w.remove(); window.removeEventListener('resize', onResize); CUR = null; }
   function download(cv, name) { return new Promise(function (ok) { cv.toBlob(function (blob) { if (!blob) return ok(); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); ok(); }, 400); }, 'image/png'); }); }
   function full(i) { var k = i + '|' + SC + '|' + CUR.ver; return CUR.th[k] || render(i, SC); }   // saving never keeps the 3.5× copies of grid tiles
-  function saveOne(i, btn) { var c = CUR; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(function () { if (btn && c === CUR) { btn.textContent = '✓'; } }); }
+  function saveOne(i, btn) { var c = CUR, ic = btn.classList.contains('ypo-b'); btn.textContent = '…'; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(function () { if (c === CUR && btn.isConnected) btn.textContent = ic ? '✓' : '✓ 저장됨'; }); }
   function copyOne(i, btn) {
     full(i).then(function (cv) { cv.toBlob(function (blob) { try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { btn.textContent = btn.classList.contains('ypo-b') ? '✓' : '✓ 복사됨'; }, function () { btn.textContent = '복사 안 됨'; }); } catch (er) { btn.textContent = '복사 안 됨'; } }, 'image/png'); });
   }
   function saveAll(btn) {
-    var c = CUR, ids = CUR.items.map(function (r, i) { return i; }).filter(function (i) { return !c.pick || c.sel[i]; }), k = 0;
-    btn.disabled = true;
-    var step = function () { if (CUR !== c) return; if (k >= ids.length) { btn.textContent = '✓ ' + ids.length + '장 저장됨'; setTimeout(function () { if (CUR === c) draw(); }, 1600); return; }
+    if (CUR.saving) return; var c = CUR, ids = CUR.items.map(function (r, i) { return i; }).filter(function (i) { return !c.pick || c.sel[i]; }), k = 0;
+    c.saving = true; btn.disabled = true;
+    var step = function () { if (CUR !== c) return; btn = document.querySelector('[data-ypo-saveall]') || btn; if (k >= ids.length) { c.saving = false; btn.textContent = '✓ ' + ids.length + '장 저장됨'; setTimeout(function () { if (CUR === c) draw(); }, 1600); return; }
       btn.textContent = '저장 중 ' + (k + 1) + '/' + ids.length + '…'; var i = ids[k++]; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(step, step); };
     step();
   }
@@ -457,7 +457,7 @@
     if (!CUR || !e.target.closest) return; var b, t = e.target;
     if (t.id === 'ypo' || t.closest('[data-ypo-close]')) { close(); return; }
     if (t.closest('[data-ypo-gear]')) { CUR.side = !CUR.side; draw(); return; }
-    if ((b = t.closest('[data-ypo-save]'))) { saveOne(+b.getAttribute('data-ypo-save'), b.classList.contains('ypo-b') ? b : null); return; }
+    if ((b = t.closest('[data-ypo-save]'))) { saveOne(+b.getAttribute('data-ypo-save'), b); return; }
     if ((b = t.closest('[data-ypo-copy]'))) { copyOne(+b.getAttribute('data-ypo-copy'), b); return; }
     if ((b = t.closest('[data-ypo-saveall]'))) { saveAll(b); return; }
     if ((b = t.closest('[data-ypo-open]'))) { CUR.fi = +b.getAttribute('data-ypo-open'); draw(); return; }
@@ -472,9 +472,10 @@
   document.addEventListener('change', function (e) { var s = e.target.closest && e.target.closest('[data-ypopat]'); if (!s || !CUR) return; setCfg('pat', s.value); CUR.ver++; CUR.th = {}; draw(); });
   // Esc in the big view → back to the grid (capture: the app's 'Esc closes the top window' helpers run later and see defaultPrevented)
   window.addEventListener('keydown', function (e) {
+    if (CUR && CUR.pick && CUR.fi == null && e.key === 'Escape' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); CUR.pick = false; CUR.sel = {}; draw(); return; }   // Esc ends 고르기 first
     if (!CUR || CUR.fi == null || CUR.items.length < 2) return;
     if (e.key === 'Escape' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); if (CUR.fi >= 0) CUR.pg = Math.floor(CUR.fi / PER); CUR.fi = null; draw(); return; }
-    if (CUR.fi >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { var j = CUR.fi + (e.key === 'ArrowLeft' ? -1 : 1); if (j >= 0 && j < CUR.items.length) { e.preventDefault(); CUR.fi = j; draw(); } }
+    if (CUR.fi >= 0 && !/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName || '') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { var j = CUR.fi + (e.key === 'ArrowLeft' ? -1 : 1); if (j >= 0 && j < CUR.items.length) { e.preventDefault(); CUR.fi = j; draw(); } }
   }, true);
   document.addEventListener('keydown', function (e) { if (CUR && e.key === 'Escape' && !e.defaultPrevented) close(); });
   Y.mods.poster = { open: open, openGroup: openGroup, render: one, renderGroup: group, reactions: reactions, shirtSvg: shirtSvg };
