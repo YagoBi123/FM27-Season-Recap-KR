@@ -208,7 +208,8 @@ body.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo .mtc-subl .msl 
 
 /* round-2 shop samples: a compact copy of each spot inside the 150×62 tile (layout only; the look rules above do the rest) */
 .sh9-r2{background:#111827;color:#e5e7eb;font-size:10px;line-height:1.3;text-align:left;padding:5px 7px;box-sizing:border-box}
-.sh9-r2 .mtc-bars{display:grid;gap:4px}.sh9-r2 .mtc-bar{display:grid;grid-template-columns:26px 1fr 26px;align-items:center;gap:2px 4px}.sh9-r2 .mtc-bar>em{text-align:center;font-style:normal;color:#94a3b8}.sh9-r2 .mtc-bar>b.a{text-align:right}
+.sh9-r2 .mtc-bars{display:grid;gap:4px;width:100%}.sh9-r2 .mtc-bar{display:grid;grid-template-columns:auto minmax(2.6em,1fr) auto;align-items:center;gap:2px 4px}.sh9-r2 .mtc-bar>em{text-align:center;white-space:nowrap;overflow:hidden;font-style:normal;color:#94a3b8}.sh9-r2 .mtc-bar>b.a{text-align:right}
+#ysk-shop .sh9-r2 .mtc-bar.sp{grid-template-columns:auto minmax(2.6em,1fr) auto!important;column-gap:4px!important}.sh9-r2 .mtc-bar>b{font-size:12px!important}.sh9-r2 .mtc-bar>em{font-size:11px!important;min-width:0!important}
 .sh9-r2 .mtc-bar .spb{grid-column:1/-1;display:flex;height:4px;background:#334155}.sh9-r2 .mtc-bar .spb>i.h{background:#f2b134}.sh9-r2 .mtc-bar .spb>i.a{background:#64748b}
 .sh9-r2 .mtc-tl{display:grid;gap:3px}.sh9-r2 .mtc-ev{display:flex;gap:5px;align-items:center;padding:2px 4px}.sh9-r2 .mtc-ev i{font-style:normal}.sh9-r2 .mtc-ev em{font-style:normal;margin-left:3px}
 .sh9-r2 .ltable table{width:100%;border-collapse:collapse}.sh9-r2 .ltable td{padding:1px 4px}.sh9-r2 .ltable td:last-child{text-align:right}
