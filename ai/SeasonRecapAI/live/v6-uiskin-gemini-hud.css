@@ -1769,6 +1769,7 @@ html[data-uiskin="gemini-hud"] .gt2 .g2-trk{border-radius:3px}
 html[data-uiskin="gemini-hud"] .gt2 .g2-trk i{border-radius:3px}
 html[data-uiskin="gemini-hud"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:4.5px}
 html[data-uiskin="gemini-hud"] #st-match .st-card.st-cwide:not(.st-colay)>.st-cg{column-gap:20.5px}
+html[data-uiskin="gemini-hud"] .mtag-bar button{padding:2.8px 8.4px}
 html[data-uiskin="gemini-hud"] body.v6 .yb-band.yb-welcome{padding:13px 14.9px 14.9px}
 html[data-uiskin="gemini-hud"] body.v6 .kpi{border-radius:3px}
 html[data-uiskin="gemini-hud"] body.v6 .badge{border-radius:3px}

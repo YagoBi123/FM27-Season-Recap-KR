@@ -41,12 +41,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await inj(nw); await inj(gw); await sleep(1500);
     const N = await nw.evaluate(() => { const r = document.getElementById('ovRoot'); return { card: r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '', sz: !!r.querySelector('[data-fjsz]'), x: !!r.querySelector('[data-fjx]'), strip: !!r.querySelector('.gs.gl:not(.gs-live)') }; });
     const G = await gw.evaluate(() => ({ goal: !!document.querySelector('#ovRoot .fjq.g1'), card: !!document.querySelector('#ovRoot .fjc,#ovRoot .fjq:not(.g1)'), pad: (document.querySelector('#ovRoot>div') || { style: {} }).style.paddingTop, sent: YG.state.gwSent }));
-    ok('S-' + look, N.card === look && N.sz && N.x && !N.strip && G.goal && !G.card && (look === 'calm' || parseInt(G.pad) > 0), '가운데 GOAL + 위쪽 정보창 카드 (' + look + '): ' + JSON.stringify({ N, G }));
+    ok('S0-' + look, !N.card && G.goal && !G.card && !G.pad, 'card-v2: 처음엔 가운데 GOAL만 (카드는 GOAL 뒤 · 투명 띠 없음) (' + look + '): ' + JSON.stringify({ N, G }));
     await sleep(2200); const G2 = await gw.evaluate(() => YG.state.gwSent); ok('T-' + look, G2 === 'ov:hide', '가운데 GOAL 2.5초 뒤 사라짐: ' + G2);
+    await sleep(1400); const N2 = await nw.evaluate(() => { const r = document.getElementById('ovRoot'); return { card: r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : '', sz: !!r.querySelector('[data-fjsz]'), x: !!r.querySelector('[data-fjx]'), strip: !!r.querySelector('.gs.gl:not(.gs-live)') }; });
+    ok('S-' + look, N2.card === look && N2.sz && N2.x && !N2.strip, 'card-v2: GOAL이 빠지면 득점 카드 (' + look + '): ' + JSON.stringify(N2));
     const tg = await nw.evaluate(async () => { const b = document.querySelector("[data-fjsz]"); if (!b) return ["nobtn", document.getElementById("ovRoot").className, YG.state.gsShown]; const a = b.getAttribute('data-fjsz'); b.click(); const r = document.getElementById('ovRoot'), cur = () => r.querySelector('.fjq') ? 'calm' : r.querySelector('.fjc') ? 'full' : ''; for (let k = 0; k < 30 && cur() !== a; k++) await new Promise(q => setTimeout(q, 100)); return [a, localStorage.getItem('yagobi.fjlook'), cur()]; });
     ok('B-' + look, tg[0] === tg[1] && tg[1] === tg[2] && tg[0] !== look, '✕ 옆 작게/크게 버튼 = 설정 저장 + 바로 바뀜: ' + JSON.stringify(tg));
     await nw.close(); await gw.close();
   }
+  // card-v2: a scorer name that comes late → the card's box shows the score first (same size), then the card; the card waits for the GOAL
+  { const P = await pg.evaluate(() => { const O = YG.ov3, c = { at: Date.now(), home: 'Bradford City', away: 'Ipswich Town', hs: 2, as: 1, min: "63'", mean: '앞서가는 골' }, b = O.fjPh(c, true), q = O.fjPh(c, false);
+      const r = document.createElement('div'); r.style.cssText = 'position:fixed;left:0;top:0'; document.body.appendChild(r); r.innerHTML = b.html; const bb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.innerHTML = q.html; const qb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.remove();
+      localStorage.setItem('yagobi.gwgoal', String(Date.now())); const c2 = { at: Date.now() - 2000 }, w1 = O.fjGoalWait(c2, Date.now()); localStorage.removeItem('yagobi.gwgoal'); const w2 = O.fjGoalWait(c2, Date.now()); const w3 = O.fjGoalWait({ at: Date.now() - 1000 }, Date.now()), w4 = O.fjGoalWait({ at: Date.now() - 2100 }, Date.now()), og = O.fjPh({ at: Date.now() - 4000, home: 'A', away: 'B', hs: 1, as: 0, mean: '골' }, false, Date.now()).html;
+      return { ph: b.ph && /득점자 확인 중/.test(b.html) && /2<\/b> – <b[^>]*>1/.test(b.html), bw: Math.round(bb.width), bh: Math.round(bb.height), qw: Math.round(qb.width), qh: Math.round(qb.height), w1, w2, w3, w4, late3: !/확인 중/.test(og), hold: c2.hold }; });
+    ok('P-late', P.ph && P.w1 && !P.w2 && P.w3 && !P.w4 && P.late3 && P.hold >= 1900, 'card-v2: 이름 늦으면 점수 상자 · GOAL 동안 카드 기다림 (시계는 그 뒤부터): ' + JSON.stringify(P)); }
   // goal-only-v1 (jacob 12-13 21:29 KST '가운데 goal 만나오게' · '선수정보는 실험실에' · '정보는 가운데 상단으로'): default = GOAL box alone in the middle, no card, no strip, no see-through band
   { await pg.evaluate(() => { localStorage.setItem('yagobi.lab.fjcard', '0'); localStorage.removeItem('yagobi.ovlay'); localStorage.setItem('yagobi.fjlook', 'full'); });
     fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
@@ -94,7 +102,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const nInfo0 = await nw.evaluate(() => !!document.querySelector('#ovRoot .gs-live'));
     const inj = p => p.evaluate(() => { const S = YG.state, d = S.data, m = d.liveMatch.match, mh = m.mineHome != null ? m.mineHome : m.home === d.club, men = (mh ? m.hMen : m.aMen) || [], who = (men[men.length - 1] || {}).name || 'X';
       if (S.gs) S.gs.cur = { at: Date.now(), id: S.gs.id, ours: true, mean: '앞서가는 골', min: "63'", home: m.home, away: m.away, hs: +m.hs || 0, as: +m['as'] || 0, who, today: 1 }; });
-    await inj(fw); await inj(nw); await sleep(2000);
+    await inj(fw); await inj(nw); await sleep(3200);   // card-v2 (Fable FIX-2): with no GOAL window here the card waits up to 2 s for one
     const F = await fw.evaluate(() => ({ card: !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'), show: (window.__msgs || []).some(m => /^ov:show:/.test(m)) }));
     const N = await nw.evaluate(() => ({ card: !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'), info: !!document.querySelector('#ovRoot .gs-live'), strip: !!document.querySelector('#ovRoot .gs:not(.gs-live)') }));
     ok('F-' + fjp, F.card && F.show && !N.card && !N.strip && (fjp === 'tl' ? !N.info : N.info === nInfo0), '득점 카드는 자기 창 (' + fjp + '), 정보창엔 카드·골 띠 없음, 같은 자리면 정보창이 비킴: ' + JSON.stringify({ F, N, nInfo0 }));

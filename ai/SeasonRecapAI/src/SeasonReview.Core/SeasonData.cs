@@ -201,6 +201,9 @@ namespace SeasonReview
     {
         public DateTime? Date;
         public string Career, CareerStart, Club, ClubLongName, Division, Season;
+        /// <summary>lg-fallback-v1: the division name FM gave when none of the club's fixtures carried it and one round-robin
+        /// competition clearly did (a promoted season read before FM moved the club's division); null otherwise.</summary>
+        public string DivisionRead;
         /// <summary>v5.20: an older save of this career (its season is before the newest one seen): 야고비 only archives it
         /// (no achievements, badges or Y코인). See <see cref="CareerArchive"/>.</summary>
         public bool ArchiveMode;
@@ -427,6 +430,11 @@ namespace SeasonReview
             });
             data.Unavailable.Remove("media"); // optional: never shown as "data unavailable"
             Section("matches", () => BuildMatches(r, data));
+            if (data.DivisionRead != null && _lgFallWarned != data.DivisionRead + ">" + data.Division)
+            {
+                _lgFallWarned = data.DivisionRead + ">" + data.Division;
+                warn?.Invoke("League: no fixture of '" + data.DivisionRead + "'; using '" + data.Division + "' (round-robin, " + data.Matches.Count(m => m.League) + " played) as the league");
+            }
             Section("league", () => BuildLeague(r, data, warn));
             bool finalReview = data.ReadyForFinalReview || (preparingFinalReview && data.SeasonComplete &&
                 SeasonEnd.IsReviewPreparationDay(data.Season, data.Date));
@@ -714,10 +722,33 @@ namespace SeasonReview
                 + "); using match lineups (" + (data.MatchLineup?.MatchesWithLineup ?? 0) + " matches read, " + short_ + " players below their appearances)");
         }
 
+        private static string _lgFallWarned;
+
+        // lg-fallback-v1 (일레븐폼 2.2.2x fixed "promoted season: league games shown as a cup"; checked here 12-13): every league test
+        // below is `competition == data.Division`. If FM still names the old division while the fixture list already holds the new
+        // season (or the two names differ), no fixture matches and every league game would count as a cup game. Only then, the one
+        // competition that looks like a league (10+ of our non-friendly fixtures, no stage names, each opponent at most 4 times,
+        // 6+ opponents) is used as the league. A normal season never reaches this: the division has fixtures.
+        internal static string LeagueFromFixtures(IEnumerable<(string comp, bool friendly, string stage, string home, string away)> list, string club, string division)
+        {
+            var ours = list.Where(x => x.comp != null && !x.friendly && (x.home == club || x.away == club)).ToList();
+            if (ours.Count == 0 || (division != null && ours.Any(x => x.comp == division))) return null;
+            var cands = ours.GroupBy(x => x.comp).Select(g => new
+            {
+                Name = g.Key, N = g.Count(), Staged = g.Count(x => x.stage != null),
+                Opp = g.GroupBy(x => x.home == club ? x.away : x.home).Select(o => o.Count()).ToList(),
+            }).Where(c => c.N >= 10 && c.Staged == 0 && c.Opp.Count >= 6 && c.Opp.Max() <= 4).OrderByDescending(c => c.N).ToList();
+            if (cands.Count == 0 || (cands.Count > 1 && cands[1].N * 2 > cands[0].N)) return null;   // two look-alikes: don't guess
+            return cands[0].Name;
+        }
+
         private static void BuildMatches(GameRecord r, SeasonData data)
         {
             var fixtures = Nested(r, SeasonSpec.Fixtures, SeasonSpec.Fixtures);
             if (fixtures.Count == 0) throw new InvalidOperationException("fixture list empty");
+            data.DivisionRead = null;
+            var lg = LeagueFromFixtures(fixtures.Select(f => { string c = Text(f.Get("Competition.Name")); return (c, Bool(f.Get("Competition.IsFriendly")), StageText(f.Get("StageName"), c), Text(f.Get("HomeTeam.Name")), Text(f.Get("AwayTeam.Name"))); }), data.Club, data.Division);
+            if (lg != null) { data.DivisionRead = data.Division ?? ""; data.Division = lg; }
 
             foreach (var f in fixtures)
             {

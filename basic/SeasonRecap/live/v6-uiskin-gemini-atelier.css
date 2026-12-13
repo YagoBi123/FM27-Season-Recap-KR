@@ -1768,6 +1768,7 @@ html[data-uiskin="gemini-atelier"] .gt2 .g2-trk{border-radius:6px}
 html[data-uiskin="gemini-atelier"] .gt2 .g2-trk i{border-radius:6px}
 html[data-uiskin="gemini-atelier"].overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gt2{border-radius:9px}
 html[data-uiskin="gemini-atelier"] #st-match .st-card.st-cwide:not(.st-colay)>.st-cg{column-gap:23.3px}
+html[data-uiskin="gemini-atelier"] .mtag-bar button{padding:3.2px 9.5px}
 html[data-uiskin="gemini-atelier"] body.v6 .yb-band.yb-welcome{padding:14.8px 17px 17px}
 html[data-uiskin="gemini-atelier"] body.v6 .kpi{border-radius:6px}
 html[data-uiskin="gemini-atelier"] body.v6 .badge{border-radius:6px}
