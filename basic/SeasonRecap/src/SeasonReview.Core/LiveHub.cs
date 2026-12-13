@@ -1036,6 +1036,7 @@ namespace SeasonReview
             public string transferBudget, transferBudgetStart, transferBudgetNext, wageLeft, wageBudgetNext, spend, policy;
             public double? transferBudgetRaw, transferBudgetStartRaw, wageLeftRaw;
             public int? loansOut;
+            public List<string> loanedOut;   // loan-flag-v2: names of our players away on loan (the squad leaves them out)
             public double? netRaw, wagesRaw, budgetRaw;
             public List<Deal> arrivals = new(), departures = new();
         }
@@ -1654,6 +1655,7 @@ namespace SeasonReview
             market.spend = M(d.TransferSpend);
             market.policy = d.TransferPolicy;
             market.loansOut = d.LoanedOutCount;
+            market.loanedOut = d.Players.Where(p => p.LoanedOut && p.Name != null).Select(p => p.Name).ToList();
             return market;
         }
 

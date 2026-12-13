@@ -309,6 +309,53 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void PlayerWithFmLoanClubButNoDealIsLoanedOut()
+        {
+            // loan-flag-v1 (GitHub #144/#207): a loan agreed before this season has no departure here; FM's LoanClub decides
+            var raw = TestData.Season();
+            var row = raw.Items(SeasonSpec.Players).Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One"));
+            row.Values["LoanClub.Name"] = TestData.Link("Faraway FC");
+            var d = SeasonDataBuilder.Build(raw, _ => { });
+            var p = d.Players.Single(x => x.Name == "Striker One");
+            Assert.True(p.LoanedOut);
+            Assert.Equal("Faraway FC", p.LoanClub);
+            Assert.DoesNotContain(d.Squad, x => x.Name == "Striker One");
+            Assert.True(d.Players.Single(x => x.Name == "Loaned Away").LoanedOut);   // the deal-based one still counts
+            Assert.False(d.Players.Single(x => x.Name == "Keeper Two").LoanedOut);
+        }
+
+        [Fact]
+        public void FmLoanClubIsNotTrustedForBorrowedPlayersOrPastFmCount()
+        {
+            // loan-flag-v2 (Fable 12-13): a borrowed man (OnLoanFrom, IsLoanIn empty) whose LoanClub is our club spelled otherwise
+            // stays ours; more flags than FM's out-on-loan count means the flag is stale, so only deals decide
+            var raw = TestData.Season();
+            var rows = raw.Items(SeasonSpec.Players);
+            var one = rows.Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One"));
+            one.Values["LoanClub.Name"] = TestData.Link("Somewhere  Else");
+            one.Values["OnLoanFrom.Name"] = TestData.Link("Somewhere Else");
+            var d = SeasonDataBuilder.Build(raw, _ => { });
+            Assert.False(d.Players.Single(x => x.Name == "Striker One").LoanedOut);
+
+            // our own man away: OnLoanFrom may name us (his parent club), which must not read as 'borrowed'
+            raw = TestData.Season();
+            one = raw.Items(SeasonSpec.Players).Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One"));
+            one.Values["LoanClub.Name"] = TestData.Link("Faraway FC");
+            one.Values["OnLoanFrom.Name"] = TestData.Link(SeasonDataBuilder.Build(TestData.Season(), _ => { }).Club);
+            Assert.True(SeasonDataBuilder.Build(raw, _ => { }).Players.Single(x => x.Name == "Striker One").LoanedOut);
+
+            raw = TestData.Season();
+            rows = raw.Items(SeasonSpec.Players);
+            rows.Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One")).Values["LoanClub.Name"] = TestData.Link("Faraway FC");
+            rows.Single(x => x.Get("Name") != null && x.Get("Name").Contains("Keeper Two")).Values["LoanClub.Name"] = TestData.Link("Other FC");
+            raw.Values[SeasonSpec.Club + ".PlayersOutOnLoanCount"] = "1";
+            d = SeasonDataBuilder.Build(raw, _ => { });
+            Assert.False(d.Players.Single(x => x.Name == "Striker One").LoanedOut);
+            Assert.False(d.Players.Single(x => x.Name == "Keeper Two").LoanedOut);
+            Assert.True(d.Players.Single(x => x.Name == "Loaned Away").LoanedOut);
+        }
+
+        [Fact]
         public void PlayersJoiningMidSeasonAreFlagged()
         {
             var d = Build();
