@@ -21698,9 +21698,11 @@
       if (state.gsShown !== 'fjmv' + w) { state.gsShown = 'fjmv' + w; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.innerHTML = '<div class="fjw-mv" style="width:' + w + 'px;height:' + h + 'px"><b>⚽ 득점 카드</b><span>우리 팀 골이 나면 여기에 떠요 · ' + (big ? '크게' : '작게') + '</span><div class="gs-mv">' + ovMvBtns() + '</div></div>'; var r0 = root.getBoundingClientRect(); hostMessage('ov:show:' + Math.ceil(r0.width) + 'x' + Math.ceil(r0.height)); }
       return; }
     if (String(state.gsShown || '').indexOf('fjmv') === 0) gsHide(root);   // the move sample goes when the move ends
-    try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) c = null;
+    try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) { if (c && c.ours && state.gdGs !== c.at) { state.gdGs = c.at; gwDiag('no card: 골 순간 띠 off'); } c = null; }
     if (c && !c.old && c.ours && !/VAR/.test(c.mean || '') && fjAll() && gwOn()) fjq = gsFj(d, c, now);
     var aw = !!(m && m.live && !m.done && (fmTac(now) || fmAway(now)));
+    if (c && c.ours && !c.old && state.gdC !== c.at) { state.gdC = c.at; gwDiag('goal ' + (c.who || '?') + ' ' + (c.min || '') + (fjq ? '' : ' no card: ' + (!fjAll() ? '방송 패널 off' : !gwOn() ? '골 연출 off' : /VAR/.test(c.mean || '') ? 'VAR' : 'wait/none')) + (aw ? ' · FM away (' + (fmTac(now) ? 'tactic panel' : 'not 3D') + '), card waits ≤60s' : '')); }
+    if (c && c.ours && fjq && state.gdCs !== c.at && !aw) { state.gdCs = c.at; gwDiag('card shown ' + (c.who || '?') + ' ' + (c.min || '') + (c.aw ? ' after waiting ' + Math.round(c.aw / 1000) + 's' : '')); }
     if (c) { if (fjq && aw) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 */
     if (!fjq || aw) { if (state.gsShown) gsHide(root); return; }
     if (now - (state.fjShAt || 0) > 400) { state.fjShAt = now; try { localStorage.setItem('yagobi.fjshow', String(now)); } catch (e) { } }   // Fable R-3
@@ -21714,17 +21716,23 @@
   }
   /* goal-hold-v1: with Alt held over the goal pop-up it stays (4.6 s was too short to grab and drag); letting go plays the rest */
   function gwAlt(on) { var G = state.gw, now = Date.now(); if (!G || !G.show || !!state.gwAlt === on) return; if (on) { state.gwAlt = true; state.gwAltEl = now - G.show.at - (G.show.hold || 0); } else { state.gwAlt = false; G.show.hold = now - G.show.at - (state.gwAltEl || 0); } try { gwTick(state.data); } catch (e) { } }
+  /* goal-diag-v1 (6.0.16 PC: R1 88′ and R3 31′ showed no GOAL and no card ~9 minutes after a goal that showed): one line per goal and per
+     window in the event log (BepInEx › SeasonRecap-logs, /api/log): seen, shown, or skipped + why. Same text never twice in a row. */
+  function gwDiag(t) { try { if (state.gdLast === t) return; state.gdLast = t; var w = isFjW ? 'card' : isGoalW ? 'goal' : isNoteW ? 'info' : 'main'; fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goal-diag ' + w + '] ' + t + ' · ' + new Date().toTimeString().slice(0, 8) }).catch(function () { }); } catch (e) { } }
   function gwTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'gwin'; document.body.appendChild(root); }
     var m = d && d.liveMatch && d.liveMatch.match, now = Date.now(), G = state.gw || (state.gw = { id: '', us: 0, men: {}, show: null });
     var live = !!(m && m.live && !m.done), club = d && d.club || '', mh = m ? (m.mineHome != null ? !!m.mineHome : (m.home === club || cleanName(m.home) === cleanName(club))) : true;
+    if (m && live && state.gwLT && now - state.gwLT > 8000) gwDiag('tick gap ' + Math.round((now - state.gwLT) / 1000) + 's hidden=' + (document.hidden ? 1 : 0) + ' at ' + (m.time || ''));
+    if (m && live) state.gwLT = now;
     if (m && live) {
-      var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
+      var id = mcId(m), spg = spoilSc(m), usR = +(mh ? m.hs : m['as']) || 0, us = mh ? spg.hs : spg.as, men = {};
+      if (usR > (G.usR == null ? usR : G.usR)) gwDiag('score ' + m.hs + '-' + m['as'] + ' read at ' + (m.time || '') + (spg.wait ? ' (held ' + Math.round(spoilMs() / 1000) + 's)' : '') + ' gwOn=' + (gwOn() ? 1 : 0) + ' period=' + (m.period || '')); G.usR = usR;   /* spoil-v1 */ ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) men[p.name] = p.goals | 0; });
       var them = +(mh ? spg.as : spg.hs) || 0;
       var agn = false; if (G.id === id) { if (us !== G.us) G.chAt = now; agn = us === G.us && gwAgain(G, m, mh, now); } else { G.ik = gwIncKeys(m, mh); G.chAt = now; G.lastMn = null; }   // var-again-v1
-      if (G.id !== id) { G.id = id; G.us = us; G.men = men; G.show = null; G.bh = us < them; }   // a match we join late (or a reload) never replays old goals
+      if (G.id !== id) { if (G.id && us > 0) gwDiag('skip: match id changed (' + G.id + ' → ' + id + ') at ' + us + '-' + them); G.id = id; G.us = us; G.men = men; G.show = null; G.bh = us < them; }   // a match we join late (or a reload) never replays old goals
       else if (us < G.us) { if (G.show) G.show = null; }   // gs-var-v1: FM's VAR took our goal back → the GOAL pop-up / 득점 카드 goes at once
-      else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
+      else if (us > G.us && /^FullTime$/i.test(String(m.period || ''))) { G.show = null; gwDiag('skip: goal first seen after full time ' + us + '-' + them); }   // gw-ft-v1 (블랙번 볼턴전 90' 골: the banner came over FM's full-time screen): a goal first seen after the whistle gets no banner
       else if (us > G.us || agn) {
         var who = ''; Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) who = cleanName(n); });
         var src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away);
@@ -21736,6 +21744,7 @@
         try { G.lastMn = gi && gi.mn != null ? gi.mn : mcMinute(m); } catch (e) { }   // var-again-v1
         if (state.gwAlt) state.gwAltEl = 0;   /* goal-hold-v1: a new goal while Alt is held starts its own clock */
         try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goalfx] ' + (who || '?') + ' ' + m.hs + '-' + m['as'] }).catch(function () { }); } catch (e) { }
+        gwDiag('seen ' + (who || '?') + ' ' + (G.show.min || '') + ' ' + m.hs + '-' + m['as'] + (agn ? ' (after VAR)' : '') + ' gwOn=' + (gwOn() ? 1 : 0) + ' place=' + gwPlace());
       } else if (G.show && now - G.show.at < 6000) {   /* fj-late-v1 (PC 12-12 Gibbs-White ×2: FM gave the scorer a few seconds after the score, so the card never came): look for the name up to 6 s, and give the late name its 득점 카드 too */ try { var tl2 = gwFlow(m, mh, spg); if (tl2.length !== (G.show.tl || []).length) G.show.tl = tl2; } catch (e) { }   /* gw-up-fix M5: FM's goal record can land after the pop-up */ if (!G.show.who) Object.keys(men).forEach(function (n) { if (men[n] > (G.men[n] || 0)) G.show.who = cleanName(n); }); var gi2 = gwIncGoal(m, mh, us); if (gi2) { if (!G.show.who) G.show.who = gi2.who; if (gi2.min) G.show.min = gi2.min; } try { if (G.show.who && (!G.show.cx || !G.show.cx.n || (gi2 && gi2.ast && !G.show.cx.ast))) { var td2 = 0; Object.keys(men).forEach(function (n) { if (cleanName(n) === cleanName(G.show.who)) td2 = men[n]; }); G.show.cx = gwCtx(d, m, mh, G.show.who, gi2 && gi2.ast, td2 || 1); } if (G.show.who && !G.show.fjIn && fjAll() && G.show.fjc === undefined) G.show.fjIn = fjIn(d, m, mh, G.show.who, gi2 && gi2.ast); } catch (e) { } }
       if (us < them) G.bh = true;
       G.us = us; if (us === usR) G.men = men;   // spoil-v1: the scorer is found when the held goal shows
@@ -21756,7 +21765,8 @@
     if (window.__ovHot) { var hx = '', xb = fc && !mv ? (root.querySelector('[data-fjhot]') || root.querySelector('[data-fjx]')) : null; if (xb) { var xr = xb.getBoundingClientRect(); if (xr.width > 0) hx = [Math.max(0, Math.round(xr.left) - 3), Math.max(0, Math.round(xr.top) - 3), Math.round(xr.width) + 6, Math.round(xr.height) + 6].join(':'); } if ('ov:hot:' + hx !== state.gwHot) { state.gwHot = 'ov:hot:' + hx; hostMessage(state.gwHot); } }
     var msg = sh ? 'ov:show:' + (fc ? fc.w + 'x' + (fc.h + fjPad()) : q1 ? '500x' + (mv ? 172 : 128 + gwSplitPad(128)) : gwSize(gwBare(sh, mv))[0] + 'x' + (gwSize(gwBare(sh, mv))[1] + (mv ? 0 : gwSplitPad(gwSize(gwBare(sh, mv))[1])))) : 'ov:hide';
     if (sh && (msg !== state.gwSent || state.gwOpS !== gwOpE())) { state.gwOpS = gwOpE(); hostMessage('ov:gop:' + (mv ? 100 : gwOpE())); }   /* gw-op-v1: before the show, so the pop-up comes up at its 진하기 */
-    if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
+    if (msg !== state.gwSent || (sh && now - (state.gwSentAt || 0) > 3000)) { if (sh && !mv && state.gdShow !== sh.at) { state.gdShow = sh.at; gwDiag('shown ' + (sh.who || '?') + ' ' + (sh.min || '') + ' ' + msg); } state.gwSent = msg; state.gwSentAt = now; hostMessage(msg); }
+    if (G.show && !G.show.x && !mv && !gwOn() && state.gdOff !== G.show.at) { state.gdOff = G.show.at; gwDiag('skip: 골 연출 off'); }
     if (sh && !mv && gwPlace() === 'tl' && now - (state.gwUpAt || 0) > 400) { state.gwUpAt = now; try { localStorage.setItem('yagobi.gwup', String(now)); } catch (e) { } }   /* fj-tl-v1 */
     if (sh && !mv && fjAll() && now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   /* fj-calm-v1: 'a goal is on screen' wherever it sits → the top window skips its goal strip and the 비서 caption waits */
     if (sh && !mv && !state.gwT) { var el = now - sh.at - (sh.hold || 0); state.gwT = setTimeout(function () { state.gwT = 0; try { gwTick(state.data); } catch (e) { } }, Math.max(50, (sh.fjIn && el < fjAt() ? fjAt() : gwMs(sh)) - el + 50)); }
