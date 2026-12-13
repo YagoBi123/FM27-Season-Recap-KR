@@ -49,8 +49,10 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('L1', L.tri && L.on === 1 && L.tri.length === 3 && L.tri[0].v === '6연승' && L.last, '라이브 쪽 세 칸 · 불 하나 · 끝 순간 준비: ' + JSON.stringify(L));
   // ③ fit: normal + slim, 1920 and 1280 widths; widest cell vs narrowest equal, nothing cut, no empty half
   const draw = async (slim, tri) => pg.evaluate(([slim, tri]) => { const r = document.getElementById('ovRoot') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ovRoot' })); document.documentElement.classList.add('gswin'); r.className = 'gsroot gt-on' + (slim ? ' gt-slim' : '');
+    const ko = localStorage.getItem('yagobi.overlay'), oo = JSON.parse(ko || '{}'); oo.gslim = !!slim; localStorage.setItem('yagobi.overlay', JSON.stringify(oo));   // ic2-v1: the slim board is drawn only when the page itself is slim
     r.innerHTML = YG.ov3.gsSkinHtml({ pages: [{ t: 'stake', tri, chips: tri, cls: ' even' }, { t: 'x', l1: 'x' }], i: 0, tm: { cu: 'rgb(122,31,43)' }, pa: 0 }); const g = r.querySelector('.gt'), gr = g.getBoundingClientRect();
     const cells = [].slice.call(r.querySelectorAll('.gt-tri>span')).map(c => { const cr = c.getBoundingClientRect(); return { w: Math.round(cr.width), cut: [].slice.call(c.children).some(k => k.scrollWidth > k.clientWidth + 1 || k.getBoundingClientRect().right > cr.right + 1 || k.getBoundingClientRect().bottom > gr.bottom + 1) }; });
+    if (ko == null) localStorage.removeItem('yagobi.overlay'); else localStorage.setItem('yagobi.overlay', ko);
     return { w: Math.round(gr.width), h: Math.round(gr.height), cells, lit: !!r.querySelector('.gt-tri .on'), tx: g.textContent }; }, [slim, tri]);
   const TRI = R.t1.map((x, j) => Object.assign({}, x, { on: j === 1 })), LONG = R.t2.map((x, j) => Object.assign({}, x, { on: j === 0 }));
   const A = await draw(false, TRI), S = await draw(true, TRI), N = await draw(false, LONG);
