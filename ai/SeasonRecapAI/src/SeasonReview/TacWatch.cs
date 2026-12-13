@@ -52,13 +52,20 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("Yagobi tactics screen watch off: " + e.Message); }
         }
 
+        // tac-log-v1 (PC 222 R4: every window over FM hid in every 3D clip on FM 27.2): which FM event opened / closed the watch, the first 30 times
+        private static int _said;
+        private static void Say(string what, int id)
+        {
+            try { if (_said++ < 30) Plugin.L.LogInfo("Yagobi tactics screen " + what + ": " + Enum.GetName(typeof(InteropEventIDs), id) + " (" + id + ")"); } catch (Exception) { }
+        }
+
         private static void OnEvent(EventToPlugin evt)
         {
             try
             {
                 int id = (int)evt.ID;
-                if (_open.Contains(id)) { if (unchecked(Environment.TickCount - OwnUntil) < 0 || !LiveMatch.LiveNow) return; OpenAt = Environment.TickCount | 1; }
-                else if (_close.Contains(id)) OpenAt = 0;
+                if (_open.Contains(id)) { if (unchecked(Environment.TickCount - OwnUntil) < 0 || !LiveMatch.LiveNow) return; OpenAt = Environment.TickCount | 1; Say("open", id); }
+                else if (_close.Contains(id)) { OpenAt = 0; Say("close", id); }
             }
             catch (Exception) { }
         }
