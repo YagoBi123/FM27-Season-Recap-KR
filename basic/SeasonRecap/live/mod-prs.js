@@ -369,7 +369,7 @@
     });
     var tr = (d.stats && d.stats.transfers) || [];
     W.sign = tr.filter(function (t) { return t && t.topSigning && t.topSigningRaw > 0; }).sort(function (a, b) { return b.topSigningRaw - a.topSigningRaw; }).slice(0, 5)
-      .map(function (t) { return { team: t.team, name: t.topSigning, fee: t.topSigningFee, raw: t.topSigningRaw, mine: t.mine || same(t.team, d.club), n: t.inCount }; });
+      .map(function (t) { return { team: t.team, name: t.topSigning, fee: money(t.topSigningFee, t.topSigningRaw), raw: t.topSigningRaw, mine: t.mine || same(t.team, d.club), n: t.inCount }; });
     var sp = tr.filter(function (t) { return t && t.spentRaw > 0; }).sort(function (a, b) { return b.spentRaw - a.spentRaw; });
     var me = sp.filter(function (t) { return t.mine || same(t.team, d.club); })[0];
     W.spend = sp.slice(0, 6); if (me && W.spend.indexOf(me) < 0) W.spend.push(me);
@@ -381,6 +381,15 @@
     W.youth = yp.slice().sort(function (a, b) { return ((gr[a.grade] != null ? gr[a.grade] : 9) - (gr[b.grade] != null ? gr[b.grade] : 9)) || ((a.age || 30) - (b.age || 30)); }).slice(0, 3);
     W.any = W.lead.length || W.sign.length || W.ours.length || W.youth.length;
     return W;
+  }
+  // prs-money-v1 (PC 226: 'Enzo Fernández 125000000', '408844626'): the game's own money text when it has a currency in it, otherwise the raw
+  // amount through the app's one money formatter (원 on a Korean game, the save's currency otherwise) — never a bare number
+  function money(text, raw) {
+    var t = String(text == null ? '' : text).trim();
+    if (t && /[^\d.,\s+-]/.test(t)) return t;
+    var v = raw != null && raw !== '' && !isNaN(+raw) ? +raw : t ? +t.replace(/[^\d.-]/g, '') : NaN;
+    if (isNaN(v)) return t;
+    try { return Y.moneyRawD ? Y.moneyRawD(v) : t; } catch (e) { return t; }
   }
   function face(p, logo) { try { return Y.faceHtml ? Y.faceHtml(p.id, p.name, 'prs-fc', logo) : ''; } catch (e) { return ''; } }
   function crest(d, team) { try { return Y.teamLogo ? Y.teamLogo(d, team, 'prs-lg') : ''; } catch (e) { return ''; } }
@@ -394,10 +403,10 @@
     var cols = '';
     if (W.sign.length) cols += '<div><small>리그 기대되는 이적생 (팀별 최고 영입)</small>' + W.sign.map(function (s) { return '<span' + (s.mine ? ' class="me"' : '') + '>' + crest(d, s.team) + '<b>' + esc(cn(s.name)) + '</b><i>' + esc(cn(s.team)) + '</i><em>' + esc(s.fee || '') + '</em></span>'; }).join('') + '</div>';
     var mid = '';
-    if (W.ours.length) mid += '<div><small>우리 새 얼굴</small>' + W.ours.map(function (a) { return '<span class="me">' + face({ id: a.id, name: a.player }, 'me') + '<b>' + esc(cn(a.player)) + '</b><i>← ' + esc(cn(a.club || '')) + '</i><em>' + esc(a.loan ? '임대' : a.free ? '자유' : a.fee || '') + '</em></span>'; }).join('') + '</div>';
+    if (W.ours.length) mid += '<div><small>우리 새 얼굴</small>' + W.ours.map(function (a) { return '<span class="me">' + face({ id: a.id, name: a.player }, 'me') + '<b>' + esc(cn(a.player)) + '</b><i>← ' + esc(cn(a.club || '')) + '</i><em>' + esc(a.loan ? '임대' : a.free ? '자유' : money(a.fee, a.amount)) + '</em></span>'; }).join('') + '</div>';
     if (W.youth.length) mid += '<div' + (W.ours.length ? ' class="prs-wl2"' : '') + '><small>우리 유망주</small>' + W.youth.map(function (p) { return '<span>' + face({ id: p.id, name: p.name }, 'me') + '<b>' + esc(cn(p.name)) + '</b><i>' + (p.age ? p.age + '세 · ' : '') + esc(p.pos || '') + '</i>' + (p.grade ? '<em class="prs-gr gr' + esc(p.grade) + '">' + esc(p.grade) + '급</em>' : '') + '</span>'; }).join('') + '</div>';
     if (mid) cols += '<div class="prs-wlm">' + mid + '</div>';
-    if (W.spend.length >= 3) { var mx = W.spend[0].spentRaw || 1; cols += '<div class="prs-spd"><small>이번 이적시장 지출' + (W.spendRank ? ' · 우리 ' + W.spendRank + '/' + W.spendN + '위' : '') + '</small>' + W.spend.map(function (t) { var mine = t.mine || same(t.team, d.club); return '<span' + (mine ? ' class="me"' : '') + '><i>' + crest(d, t.team) + '</i><b>' + esc(cn(t.team)) + '</b>' + bar(t.spentRaw / mx, mine ? 'gold' : '') + '<em>' + esc(t.spent || '') + '</em></span>'; }).join('') + '</div>'; }
+    if (W.spend.length >= 3) { var mx = W.spend[0].spentRaw || 1; cols += '<div class="prs-spd"><small>이번 이적시장 지출' + (W.spendRank ? ' · 우리 ' + W.spendRank + '/' + W.spendN + '위' : '') + '</small>' + W.spend.map(function (t) { var mine = t.mine || same(t.team, d.club); return '<span' + (mine ? ' class="me"' : '') + '><i>' + crest(d, t.team) + '</i><b>' + esc(cn(t.team)) + '</b>' + bar(t.spentRaw / mx, mine ? 'gold' : '') + '<em>' + esc(money(t.spent, t.spentRaw)) + '</em></span>'; }).join('') + '</div>'; }
     if (cols) h += '<div class="prs-wl">' + cols + '</div>';
     return h;
   }
@@ -516,7 +525,7 @@
     }
     if (!J) return '<div class="card prs-page"><h3>📖 ' + esc(d.season || '') + ' 시즌 프리뷰</h3><p class="prs-note">' + (PV.gave ? 'FM에서 작년 순위 · 언론 예상을 아직 못 읽었어요. FM에서 리그 화면을 한 번 열고 기다리면 다시 읽어요.' : 'FM에서 작년 순위 · 언론 예상 · 역대 우승 기록을 읽는 중이에요… (경기 중이 아닐 때, 한 번만)') + '</p></div>';
     var SM = sim(d, J), C = chapters(d, J, SM), me = SM && SM.mine, mp = mediaPos(d, J, d.club), y = yearOf(d);
-    var ch = function (n, title, body, cls) { return '<section class="prs-cp ' + (cls || '') + '"><h4><i>' + n + '</i>' + title + '</h4>' + body + '</section>'; };
+    var no = 0, ch = function (n, title, body, cls) { no++; return '<section class="prs-cp ' + (cls || '') + '"><h4><i>' + no + '</i>' + title + '</h4>' + body + '</section>'; };   // PC 226: numbered by the chapters actually shown (no 1 → 4 jump)
     var html = '<div class="card prs-page"><div class="prs-hd"><div><small>' + esc(d.season || '') + ' ' + esc(d.division || '') + ' · 시즌 프리뷰</small><h2>' + esc(C.head) + '</h2></div>'
       + '<div class="prs-mine"><b>' + esc(cn(d.club)) + '</b><span>' + (mp ? '언론 ' + mp + '위' : '') + (me ? ' · 야고비 ' + me.rng[0] + '~' + me.rng[1] + '위' + (SM.nDown ? ' · 잔류 ' + pc(1 - me.down) : '') : '') + '</span><em>' + (d.leagueObjective ? '목표 ' + esc(d.leagueObjective) : '') + '</em></div>'
       + '<button class="prs-png" data-prs-png="1" title="1280×720 그림으로 저장 (커뮤니티 글용)">🖼 한 장 저장</button></div>';
@@ -533,7 +542,7 @@
     if (WT.any) html += ch(5, '지켜볼 선수', (watchLine(WT) ? '<p>' + esc(watchLine(WT)) + '.</p>' : '') + watchHtml(d, WT), 'c-wt');
     var S1 = store(d) || { sc: makeScen(d, J, SM) };
     html += ch(6, '올 시즌 경우의 수', scenHtml(S1.sc, false) + '<p class="prs-foot">시즌 내내 맞음 · 빗나감을 표시하고, 결산(Ctrl+F6 · 결산만 모드)에 맞힌 개수가 나와요</p>', 'c-sc');
-    html += '<details class="prs-cp c-us"><summary><h4><i>7</i>우리 팀 프리뷰</h4><span>' + esc(C.us.t.split('. ')[0] || '') + '</span></summary><p>' + esc(C.us.t) + '</p>' + depth(d) + '</details>';
+    html += '<details class="prs-cp c-us"><summary><h4><i>' + (++no) + '</i>우리 팀 프리뷰</h4><span>' + esc(C.us.t.split('. ')[0] || '') + '</span></summary><p>' + esc(C.us.t) + '</p>' + depth(d) + '</details>';
     html += '<p class="prs-foot">데이터: 작년 순위 · 언론 예상 · 역대 우승은 FM이 보여 주는 리그 화면에서 한 번 읽어요 (' + esc(J.at || '') + '). 이야기 문장은 시즌마다 한 번 만들어 고정돼요.</p></div>';
     return html;
   }
@@ -640,5 +649,5 @@
   }
 
   Y.mods.prs = { on: on, popup: popup, homeOn: homeOn, band: band, depth: depth, last: lastCard, card: card, page: page, tick: function (d) { pv(d); return tick(d); },
-    _: { watch: watch, ladder: ladder, sim: sim, chapters: chapters, derbies: derbies, makeScen: makeScen, score: score, frSum: frSum, ready: ready, ourStory: ourStory, champStory: champStory, PV: PV, png: png } };
+    _: { money: money, watch: watch, ladder: ladder, sim: sim, chapters: chapters, derbies: derbies, makeScen: makeScen, score: score, frSum: frSum, ready: ready, ourStory: ourStory, champStory: champStory, PV: PV, png: png } };
 })();

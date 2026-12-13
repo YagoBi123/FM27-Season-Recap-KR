@@ -54,6 +54,9 @@ ctl(); fs.copyFileSync(PREVIEW, path.join(RUN, 'preview.json'));
       const w = await pg.evaluate(() => { const v = document.getElementById('view-predict'), c = v.querySelector('.c-wt'); return { wt: !!c, txt: c ? c.textContent : '', ld: v.querySelectorAll('.prs-ld > div').length, dots: v.querySelectorAll('.prs-lad svg circle').length, spd: v.querySelectorAll('.prs-spd span').length, crests: v.querySelectorAll('.prs-lg').length, over: c ? [...c.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible' && !/ellipsis/.test(getComputedStyle(e).textOverflow)).length : -1 }; });
       ok('watch', w.wt && w.ld === 3 && /Erling Haaland/.test(w.txt) && /Kevin De Bruyne/.test(w.txt) && /Rafael Costa/.test(w.txt) && /Morton/.test(w.txt) && /Charlie Wood/.test(w.txt), '지켜볼 선수: leaders ' + w.ld + ', signings, ours, youth');
       ok('pics', w.dots === 20 && w.spd >= 6 && w.crests >= 8 && w.over === 0, 'ladder dots ' + w.dots + ' · spend rows ' + w.spd + ' · crests ' + w.crests + ' · overflow ' + w.over);
+      const mn = await pg.evaluate(() => { const v = document.getElementById('view-predict'); return { nums: [...v.querySelectorAll('.prs-cp h4 > i')].map(i => +i.textContent), m1: YG.mods.prs._.money('125000000', 125000000), m2: YG.mods.prs._.money(null, 408844626), m3: YG.mods.prs._.money('£12M', 12e6), bare: /\b\d{7,}\b/.test(v.textContent) }; });
+      ok('nums', mn.nums.every((n, i) => n === i + 1), 'chapter numbers ' + mn.nums.join(','));
+      ok('money', !/^\d+$/.test(mn.m1) && !/^\d+$/.test(mn.m2) && mn.m3 === '£12M' && !mn.bare, 'money ' + mn.m1 + ' / ' + mn.m2 + ' / ' + mn.m3 + ' (PC 226)');
       // '평소 홈 보기'
       await pg.evaluate(() => YG.navGo('now')); await wait(pg, '#view-now .prs-off');
       await pg.evaluate(() => document.querySelector('#view-now .prs-off').click()); await sleep(900);
