@@ -1019,7 +1019,7 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow), OnLiveMatch)) return false;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow, LiveMatch.WantLiveP()), OnLiveMatch)) return false;
                 _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
