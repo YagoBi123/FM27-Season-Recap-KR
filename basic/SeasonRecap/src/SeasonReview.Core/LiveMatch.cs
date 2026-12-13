@@ -171,10 +171,37 @@ namespace SeasonReview
                     var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
                     m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
                     m.body = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
+                    lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
                 }
                 return hit;
             }
             catch (Exception) { return 0; }
+        }
+
+        // read-diet-v1: the live condition / performance / body language read on the last full read that asked the match's player list,
+        // by name; the full reads in between (and only within 90 s of the value) use these instead of the stats rows' frozen kick-off value.
+        private static readonly Dictionary<string, (int? cond, string perf, string body, DateTime at)> CondCache = new(StringComparer.Ordinal);
+        private static DateTime _livePAsked = DateTime.MinValue;
+        /// <summary>read-diet-v1: whether this full read asks FM's both-teams match player list (48 rows): the first one, then at most every 25 s.</summary>
+        public static bool WantLiveP()
+        {
+            var now = DateTime.UtcNow;
+            if (!LiveNow) { lock (CondCache) CondCache.Clear(); _livePAsked = now; return true; }
+            if ((now - _livePAsked).TotalSeconds < 25) return false;
+            _livePAsked = now; return true;
+        }
+        private static int CondKept(List<Man> men)
+        {
+            if (men == null) return 0;
+            int n = 0; var now = DateTime.UtcNow;
+            lock (CondCache)
+                foreach (var m in men)
+                {
+                    if (m.name == null || !CondCache.TryGetValue(m.name, out var v) || (now - v.at).TotalSeconds > 90) continue;
+                    if (v.cond != null) { m.cond = v.cond; n++; }
+                    m.perf = v.perf ?? m.perf; m.body = v.body ?? m.body;
+                }
+            return n;
         }
 
         private static List<Bench> BenchFrom(GameRecord b, string key, List<Man> played)
@@ -671,6 +698,7 @@ namespace SeasonReview
                 }
                 // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
+                if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
                 if (lp != null)
                 {
                     int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);

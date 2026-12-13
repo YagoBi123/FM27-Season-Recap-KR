@@ -70,7 +70,7 @@ namespace Yagobi
             StallDiag.MarkUi();   // stall-diag-v1
             var dog = new Thread(() =>
             {
-                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow; string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
+                DateTime stallFrom = DateTime.MinValue, lastAlive = DateTime.UtcNow, lastWv = DateTime.UtcNow.AddMinutes(-1.9); string before = ""; int noted = 0; bool stacked = false; int dumps = 0; bool dumped = false; System.Collections.Generic.Dictionary<string, double> cpu0 = null; bool intrLogged = false; bool escaped = false; DateTime escapeAt = DateTime.MinValue; bool probed = false; DateTime lastProbe = DateTime.MinValue;   // stall-diag-v1
                 while (true)
                 {
                     long slept0 = DateTime.UtcNow.Ticks; Thread.Sleep(500);
@@ -126,6 +126,12 @@ namespace Yagobi
                             catch (Exception) { }
                             cpu0 = null;
                             stallFrom = DateTime.MinValue;
+                        }
+                        if ((now - lastWv).TotalMinutes >= 2)   // wv-stat-v1: the screen engine's processes, memory and CPU
+                        {
+                            lastWv = now;
+                            var wl = WvStat.Line(); if (wl != null) YLog.Write(wl);
+                            try { form.BeginInvoke((Action)WvStat.Refresh); } catch (Exception) { }
                         }
                         if ((now - lastAlive).TotalMinutes >= 10)
                         {
@@ -1387,6 +1393,7 @@ namespace Yagobi
                 Directory.CreateDirectory(Settings.Folder);
                 var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Folder, "WebView2"), new CoreWebView2EnvironmentOptions(((StallLab.Has("bg") ? "" : "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding ") + (StallLab.Has("occl") ? "" : "--disable-features=CalculateNativeWinOcclusion")).Trim() /* stall-ab-v1 */)); // v5.18.2: live polling and the fan chat keep going while the window is hidden. legends 12-03: the engine's own tracking of which windows cover which (it reacts to every window change on the PC, FM's too) is off; it is not needed with backgrounding off, and it is the suspect for the 진행 stalls
                 _environment = environment;
+                WvStat.Env = environment;   // wv-stat-v1
                 await _web.EnsureCoreWebView2Async(environment);
                 try { Program.BrowserPid = (int)_web.CoreWebView2.BrowserProcessId; } catch (Exception) { }   // hang-escape-v1
                 YLog.Write("화면 엔진(WebView2) 준비됨 · " + environment.BrowserVersionString);

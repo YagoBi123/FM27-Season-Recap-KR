@@ -557,10 +557,26 @@
   // match part changed. When /api/version's "fv" (everything but the match) is the one of the full answer we keep, only the
   // match part is asked (a few KB) and put into a fresh copy of that answer, so every step below sees the same data as before
   // while FM no longer builds and sends ~0.7 MB a second to each window. An older core sends no fv: always the full answer.
+  // ov-once-v1: the match-part steps of load() for a window over FM whose rest of the answer was kept (same order as load()).
+  var OV_ONCE = 1;
+  function ovLiteRun(d) {
+    try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
+    try { doneGate(d); } catch (e) { }
+    try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }
+    try { nextHold(d); } catch (e) { }
+    try { nextDone(d); } catch (e) { }
+    try { tableCache(d); } catch (e) { }
+    try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
+    state.data = d; state.version = d.version; state.ovSeen = Date.now(); try { overlayTick(d); } catch (e) { } try { if (!/[?&](cap|note)=1/.test(location.search) && !compatHeld()) fanTick(d); } catch (e) { }
+  }
   function liveFetch() {
     var fv = state.wantFv, L = state.liveFull;
     if (fv != null && L && L.fv === fv) return api('/api/live?m=1').then(function (m) {
       if (!m || !(m.version > 0) || m.fv !== fv || !('liveMatch' in m)) { state.liveFull = null; return liveFetch(); }
+      // ov-once-v1 (오버레이 업그레이드 12-13: every window over FM parsed the ~0.7 MB answer again and ran the whole tidy chain each second):
+      //   a window over FM keeps what that chain made of the rest of the answer (same fv) and lays only the fresh match part over a copy.
+      var B = isOverlay && state.ovBase; if (B && B.fv === fv && B.ver === OV_ONCE) { var o = Object.assign({}, B.d); o.next = B.next ? B.next.slice() : B.d.next; o.gameDate = B.gameDate;
+        ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
       var d = JSON.parse(L.text);
       ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });
       d.version = m.version; return d;
@@ -570,11 +586,12 @@
       .then(function (t) { clearTimeout(timer); var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, function (e) { clearTimeout(timer); throw e; });
   }
   function load() {
-    return liveFetch().then(function (d) { try { nmDeep(d, 0); } catch (e) { }   // name-mark-v2
+    return liveFetch().then(function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
+      if (d._ovLite) { delete d._ovLite; return ovLiteRun(d); }   // ov-once-v1: the save, career and tidy steps already ran on the kept part
       try { careerSplit(d); } catch (e) { diagNote('csplit ' + e); }   // cid-club-v1: before anything builds a key from d.career
       try { careerAlias(d); } catch (e) { diagNote('cid ' + e); }   // cons-cid-v1: after careerSplit (cid-club-v1), before anything builds a key from d.career; pkGate below asks with the final id
       try { careerRestart(d); } catch (e) { diagNote('crs ' + e); }
@@ -597,6 +614,7 @@
       try { compMark(d); } catch (e) { }   // comp-out-v1
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
+      try { if (isOverlay && state.liveFull && state.liveFull.fv != null) state.ovBase = { fv: state.liveFull.fv, ver: OV_ONCE, d: Object.assign({}, d), next: d.next ? d.next.slice() : null, gameDate: d.gameDateRead || d.gameDate }; } catch (e) { state.ovBase = null; }   // ov-once-v1
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
       try { doneGate(d); } catch (e) { }
       try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }   // live-day-v1 (PC 12-09 카디프 10/17: top bar 10.16): during our match FM's day is the match's day even when FM's full read is a day behind   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
@@ -4210,7 +4228,7 @@
   // v5.19 release: the in-match control set (window switch, 야고비 subs/tactics board/half-time popup that write to FM)
   // is a beta for a later update. Off unless switched on in 설정 → 실험 기능; off means those mods never load.
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
-  function labOn(k) { try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
+  function labOn(k) { if (k === 'pnote') return false;   /* pn-one-v1 (jacob 12-13 22:41 KST 'ㅇㅋ'): the 중계 노트 lab is gone; its cards already feed the 정보창 board, so one window shows them */ try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
   var TAC_DEF = { zone: 1, pair: 1, subs: 1, cmp: 1, ab: 0, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
@@ -4443,7 +4461,7 @@
         + tog('data-stovt="on"', oc.on, '📊', '팬 채팅 · 숫자 패널', '켜면 경기 중 FM 화면 위에 팬 채팅과 경기 숫자가 떠요 · 눌러도 FM 조작은 그대로 돼요', ' st-mini')
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 GOAL이 크게 · 득점 카드는 왼쪽 위에', ' st-mini')
         + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '상대 골 · 퇴장 때 정보창 자리에 6초 동안 한 줄 · 우리 골은 득점 카드로', ' st-mini')
-        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '정보창', (labOn('pnote') ? '지금은 실험 기능 "중계 노트"가 켜져 있어 그 카드가 대신 나와요 · ' : '') + '하이라이트 동안 순위 · 흐름 · 다른 경기 카드가 4초마다 바뀌어요 · 누르면 고정', ' st-mini')   // gs-live-v2
+        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '정보창', '하이라이트 동안 순위 · 흐름 · 다른 경기 카드가 4초마다 바뀌어요 · 누르면 고정', ' st-mini')   // gs-live-v2
         + (function () { var oc2 = loadJson('yagobi.overlay', {}) || {}, nk2 = loadJson('yagobi.ovnote', {}) || {}, sz = oc2.gsz === 's' || oc2.gsz === 'l' ? oc2.gsz : 'm', pl = nk2.pl === 'tc' || nk2.pl === 'tl' || nk2.pl === 'bc' ? nk2.pl : nk2.fx >= 0 ? 'free' : pnDef() === 'tc0' ? 'tc' : 'tl',   /* gs-tl-v1: 위 왼쪽 is the default (pnDef) */ seg = function (at, cur, L) { return '<div class="seg">' + L.map(function (o) { return '<button type="button" ' + at + '="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
           return '<div class="st-gsx st-gsx-info"><span>정보창 크기</span>' + seg('data-gsz', sz, [['s', '작게'], ['m', '보통'], ['l', '크게']]) + (pl === 'free' ? '<small>정보창은 지금 직접 옮긴 자리예요 · 화면 배치를 다시 누르면 처음대로</small>' : '') + '</div>'; })()   /* top-skin-v1 · ov-lay-v1: the place comes from 화면 배치 */
         + tog('data-stovt="pp"', ppOn(), '📋', '선수 기록 판', '켜면 우리 선수 평점 · 체력 표가 FM 위에 떠요 · 보이는 때는 채팅과 같아요', ' st-mini')   /* pp-ov-v1 */
@@ -4535,7 +4553,7 @@
         + tog('data-nslab="scf"', labOn('scf'), '🧑‍💼', '비서 추천 조건을 FM 선수 검색에 넣기' + '<i class="yg-lab">🧪 실험</i>', 'AI 영입 추천의 검색 조건을 FM 검색 화면에 자동으로 넣어요 · 기본 꺼짐 · 응답이 없으면 8초 뒤 멈추고 안내로 돌아가요', ' st-labw')
         + tog('data-nslab="cont"', labOn('cont'), '▶', '야고비에서 FM 날짜 진행' + '<i class="yg-lab">🧪 실험</i>', '▶ 진행 버튼 · Space · 경기 날까지 자동 진행과 📬 받은 편지함 · 기본 꺼짐 · 야고비를 다시 켜면 적용돼요', ' st-labw')
         + tog('data-nslab="fjcard"', labOn('fjcard'), '⚽', '골 넣은 선수 카드' + '<i class="yg-lab">🧪 실험</i>', '우리 골 때 GOAL 뒤에 득점 선수 카드 (사진 · 시즌 골 · 도움) · 기본 꺼짐 = 가운데 GOAL만', ' st-labw')   /* goal-only-v1 */
-        + tog('data-nslab="pnote"', labOn('pnote'), '📺', '중계 노트' + '<i class="yg-lab">🧪 실험</i>', '순위 · 기록 · 경기 숫자를 FM 위에 잠깐 · 기본 꺼짐', '') + '</div><div class="st-pnopt"></div>'
+        + '</div><div class="st-pnopt"></div>'   /* pn-one-v1: the 📺 중계 노트 lab row is gone (its cards live in the 정보창) */
         + '<p class="st-note">⚠ 베타라 가끔 멈추거나 창이 늦게 바뀔 수 있어요. 끄면 교체 · 팀토크 · 전술은 평소처럼 FM에서 하면 돼요.</p>'
         + ysLabHtml(opt, seg)));   // 🧪 Yagobi Stat (#152/#157/#210) sits in the folded lab with the other experiments
     var ov = el('<div class="tw-ov ns-ov st-ov"><div class="tw-box ns-box st-box" role="dialog" aria-label="설정"><div class="st-hd"><span class="cb-kicker">⚙️ 설정</span><h2>설정</h2>'

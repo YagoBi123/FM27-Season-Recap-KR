@@ -201,7 +201,7 @@ namespace SeasonReview
             new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
 
         /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
-        public static Spec BuildLiveMatch(bool table = true)
+        public static Spec BuildLiveMatch(bool table = true, bool livep = true)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
@@ -228,7 +228,9 @@ namespace SeasonReview
             var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
             // cond-live-v7 (PC 6.0.16 kit: with the team lists only, livep 0/24/24 hit 0 — the R5 hits came from MatchPlayers; the team
             // lists' rows answer no name): only the both-teams list, 4 values a row.
-            spec.Global("Match", new Spec()
+            // read-diet-v1 (6.0.16 PC: 'full' 4.6–5.0 → 5.3–7.6 ms/s, this list is the added part): asked only on every other full read
+            // (LiveMatch.WantLiveP, ≥25 s apart); the reads in between lay the last values over the men (LiveMatch.CondCache).
+            if (livep) spec.Global("Match", new Spec()
                 .List("MatchPlayers", mp, 48, MatchLiveAll), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
