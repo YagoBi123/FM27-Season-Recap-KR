@@ -57,6 +57,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await nw.evaluate(() => { window.__tcOn = 0; }); let a3 = false, oth = ''; for (let k = 0; k < 20 && !a3; k++) { await sleep(200); a3 = await card(); if (!a3) oth = await nw.evaluate(() => YG.state.gsShown || ''); }
     const aw = await nw.evaluate(() => { const c = YG.state.gs && YG.state.gs.cur; return c ? Math.round((c.aw || 0) / 1000) : -1; });
     ok('A1', !a1 && !a2 && a3 && aw >= 7, '전술 창 열린 동안 골 → 카드 숨김, 닫으면 나옴: ' + JSON.stringify([a1, a2, a3, aw, oth])); await nw.close(); }
+  // five-carry-v1 (jacob 12-13 '왜 두개만'): short clips (12 s, 6 s turns) still go through the five over a few clips
+  { const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('C ' + e)); await nw.goto(U + '/?overlay=1&note=1');
+    await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch && YG.ov3 && YG.ov3.gsLive, null, { timeout: 40000 }); await sleep(2500);
+    const R5 = await nw.evaluate(() => { const d = YG.state.data, S = YG.state; S.gslC = null; let t = Date.now() + 100000; const seen = [], clips = [];
+      for (let c = 0; c < 4; c++) { const cs = []; for (let k = 0; k < 12; k++) { const r = YG.ov3.gsLive(d, t); if (r && r.pages[r.i]) { const ty = r.pages[r.i].t; if (cs[cs.length - 1] !== ty) cs.push(ty); if (seen.indexOf(ty) < 0) seen.push(ty); } t += 1000; } clips.push(cs); t += 5000; }
+      return { n: (S.gslC.pages || []).length, seen, clips }; });
+    ok('C5', R5.seen.length >= Math.min(5, R5.n), '짧은 하이라이트 4번에 카드 5장 다 보임: ' + JSON.stringify(R5)); await nw.close(); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
