@@ -124,7 +124,7 @@ namespace SeasonReview
             if (LiveMatch.LiveNow) return "경기 중";
             if (_preparingReport != null || _savingReport != null || _panelRead?.InFlight == true) return "리포트를 만드는 중";
             if (_subWriter.Busy || _continueWriter.Busy || _inboxReader.Busy) return "FM에 일을 보내는 중";
-            if (_reader.Busy) return "읽는 중";
+            if (_reader.Busy || _flagReader.Busy) return "읽는 중";
             if (UiSpy.Active) return "UI 기록(테스트) 켜짐";
             return null;
         }
@@ -133,6 +133,7 @@ namespace SeasonReview
         public void Shutdown()
         {
             try { _reader.Cancel(); } catch (Exception) { }
+            try { _flagReader.Cancel(); } catch (Exception) { }   // flags-side-v1 (Fable FIX-1)
             try { _continueWriter.DropWatch(); } catch (Exception) { }
             _bindings = null; _job = Job.None;
         }
@@ -1092,7 +1093,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
-                bool ok = _flagReader.Start(bindings, _flagOwner, SeasonSpec.BuildMatchFlags(), raw => { if (++_sideFlagReads == 1 || _sideFlagReads % 500 == 0) Plugin.L.LogInfo("Yagobi match flags beside the full read #" + _sideFlagReads); PublishFlagsFrom(raw); });
+                int t0 = Environment.TickCount;
+                bool ok = _flagReader.Start(bindings, _flagOwner, SeasonSpec.BuildMatchFlags(), raw => { if (++_sideFlagReads <= 5 || _sideFlagReads % 500 == 0) Plugin.L.LogInfo("Yagobi match flags beside the full read #" + _sideFlagReads + ": " + unchecked(Environment.TickCount - t0) + " ms"); PublishFlagsFrom(raw); });   // Fable R-1: how long one answer takes beside the full read
                 return ok;
             }
             catch (Exception) { return false; }
