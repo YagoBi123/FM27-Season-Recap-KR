@@ -150,12 +150,12 @@ namespace SeasonReview
 
         /// <summary>v5.18: the substitutes the game lists for the match (pre-match line-up, ShowingSubs), less anyone who has played. Never throws.</summary>
         /// <summary>cond-live-v4: lays the match player lists' live condition (and FM's one-word performance) over the men, by name. Returns how many matched.</summary>
-        private static int LiveCond(GameRecord lp, List<Man> men, string side)
+        private static int LiveCond(GameRecord lp, List<Man> men)
         {
             try
             {
                 if (lp == null || men == null) return 0;
-                // Fable R-1/R-2: every name a row answers counts; this side's own list first, the both-teams list only as the fallback
+                // cond-live-v7: FM's both-teams match list (MatchPlayers; each row's .Player is the MatchPlayerReference), by name
                 var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
                 foreach (var k in new[] { SeasonSpec.MatchLiveAll })
                     foreach (var q in lp.Items(k))
@@ -673,9 +673,9 @@ namespace SeasonReview
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp != null)
                 {
-                    int hit = LiveCond(lp, m.hMen, SeasonSpec.MatchLiveHome) + LiveCond(lp, m.aMen, SeasonSpec.MatchLiveAway);
-                    var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5) ?? lp.Items(SeasonSpec.MatchLiveHome).ElementAtOrDefault(5);
-                    Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count}/{lp.Items(SeasonSpec.MatchLiveHome).Count}/{lp.Items(SeasonSpec.MatchLiveAway).Count} hit {hit}"
+                    int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);
+                    var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
+                    Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count} hit {hit}"
                         + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
                 }
                 // v5.18.4: our bench and what is left, from the quiet look at our match tactic (its bench slots), when the

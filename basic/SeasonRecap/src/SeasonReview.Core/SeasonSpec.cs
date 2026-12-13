@@ -229,7 +229,7 @@ namespace SeasonReview
             // cond-live-v7 (PC 6.0.16 kit: with the team lists only, livep 0/24/24 hit 0 — the R5 hits came from MatchPlayers; the team
             // lists' rows answer no name): only the both-teams list, 4 values a row.
             spec.Global("Match", new Spec()
-                .List("MatchPlayers", mp, 40, MatchLiveAll), MatchView + MatchLiveP);
+                .List("MatchPlayers", mp, 48, MatchLiveAll), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
@@ -374,7 +374,7 @@ namespace SeasonReview
             "Condition", "ConditionString", "Morale", "Performance" };
         public const string MatchSquad = ".Sq";
         public static readonly string[] MatchLivePMan = { "Player.Person.Name", "Player.Condition", "Player.Performance", "Player.BodyLanguage.InteractionBodyLanguageString" };
-        public const string MatchLiveP = ".LiveP", MatchLiveAll = "All", MatchLiveHome = "Home", MatchLiveAway = "Away";
+        public const string MatchLiveP = ".LiveP", MatchLiveAll = "All";
         public const string MatchIncidents = ".Inc", RivalsFierce = "RivalsFierce", RivalsOther = "RivalsOther";
         public static readonly string[] RivalNames = { "Name", "Team.Name", "TeamContainer.Name", "Club.Name", "DisplayString" };
 
