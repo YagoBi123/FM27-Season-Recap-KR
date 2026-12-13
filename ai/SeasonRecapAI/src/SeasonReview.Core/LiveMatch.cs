@@ -293,11 +293,11 @@ namespace SeasonReview
                 {
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     m.on = m.on ?? Minute(q, "CameOnMinute", "CameOnMinute"); m.off = m.off ?? Minute(q, "CameOffMinute", "CameOffMinute");
-                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"));
+                    m.body = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) ?? m.body;
                     m.bodyLv = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageLevel"));
                     m.bodyCh = SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageChangeType"));
                     var lc = CondOf(q, "ConditionString", "Condition"); if (lc != null) m.cond = lc;   // cond-live-v1: the live match condition wins over the squad value
-                    m.mor = SeasonDataBuilder.Text(q.Get("Morale")); m.perf = SeasonDataBuilder.Text(q.Get("Performance"));
+                    m.mor = SeasonDataBuilder.Text(q.Get("Morale")) ?? m.mor; m.perf = SeasonDataBuilder.Text(q.Get("Performance")) ?? m.perf;
                 }
             }
             catch (Exception) { }
@@ -323,7 +323,8 @@ namespace SeasonReview
                     interceptions = Whole(p.Get("Interceptions")), lost = Whole(p.Get("PossessionLost")), fouls = Whole(p.Get("FoulsMade")),
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
                     yellow = SeasonDataBuilder.Bool(p.Get("YellowCardedInMatch")), red = SeasonDataBuilder.Bool(p.Get("RedCardedInMatch")),
-                    x = ExtrasOf(p), cond = CondOf(p),
+                    x = ExtrasOf(p), cond = CondOf(p, "MatchPlayer.ConditionString", "MatchPlayer.Condition") ?? CondOf(p, "ConditionString", "Condition") ?? CondOf(p, "Player.MatchCondition", "Player.MatchCondition") ?? CondOf(p),   // cond-live-v2: the match's live value first
+                    body = SeasonDataBuilder.Text(p.Get("MatchPlayer.BodyLanguage.InteractionBodyLanguageString")), perf = SeasonDataBuilder.Text(p.Get("MatchPlayer.Performance")), mor = SeasonDataBuilder.Text(p.Get("MatchPlayer.Morale")),
                     on = Minute(p, "Player.CameOnMinute", "CameOnMinute"), off = Minute(p, "Player.CameOffMinute", "CameOffMinute"),
                     gone = p.Get(GoneKey) == "True" ? true : null,
                 });
@@ -350,7 +351,7 @@ namespace SeasonReview
                     Note = key + ": home stats " + Team(f) + ", pitch " + Count(f, SeasonSpec.MatchPlayersHome) +
                         ", all " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchPlayersFull) + "; away stats " + Team(b) +
                         ", pitch " + Count(b, SeasonSpec.MatchPlayersAway) + ", all " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchPlayersFull) +
-                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
+                        "; incidents " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents) + " / " + Count(b, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents) + "; squad " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchSquad) + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchSquad) + SquadSample(f) + CondSample(f) + "; other name " + Count(f, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents + "2") + " / " + Count(f, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents + "2") + IncSample(f, b);
                 }
                 catch (Exception) { }
                 if (key == SeasonSpec.MatchLast) return LastPair(f, b);
@@ -436,6 +437,18 @@ namespace SeasonReview
         }
 
         /// <summary>The players of one side: everyone who played when the game lists them (a finished match), else those on the pitch.</summary>
+        // cond-live-v2: which condition names the stats row answers, with the first player's values (for the PC check)
+        private static string CondSample(GameRecord f)
+        {
+            try
+            {
+                var x = f?.Items(SeasonSpec.MatchPlayersHome).FirstOrDefault(); if (x == null) return "";
+                string[] k = { "Player.Condition", "Player.ConditionString", "MatchPlayer.Condition", "MatchPlayer.ConditionString", "Condition", "ConditionString", "Player.MatchCondition", "MatchPlayer.Performance", "MatchPlayer.Morale", "MatchPlayer.BodyLanguage.InteractionBodyLanguageString" };
+                return "; cond [" + string.Join(", ", k.Where(n => x.Get(n) != null).Select(n => n + "=" + x.Get(n))) + "]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         private static string SquadSample(GameRecord f)
         {
             try
