@@ -65,7 +65,7 @@ namespace SeasonReview
             {
                 int id = (int)evt.ID;
                 if (_open.Contains(id)) { if (unchecked(Environment.TickCount - OwnUntil) < 0 || !LiveMatch.LiveNow) return; OpenAt = Environment.TickCount | 1; Say("open", id); }
-                else if (_close.Contains(id)) { OpenAt = 0; Say("close", id); }
+                else if (_close.Contains(id)) { if (OpenAt != 0) Say("close", id); OpenAt = 0; }
             }
             catch (Exception) { }
         }
