@@ -1925,7 +1925,9 @@
   // side-fill-v1 (jacob 12-11 '원정 어디간거지': only the 홈 요새 tile showed): when the core sends one side only, the other is drawn
   //   from this season's games: before 5 league games there a locked tile that says how many are left, else the grade from the same steps
   function sideFill(d, sds) {
-    if (!sds.length) return sds;
+    // side-fill-v2 (jacob 12-14 '여기 그 홈 어웨이 나오는거없어져따'): the core sends no sides at all until a few games in, so after the
+    //   first game the box vanished (preseason had its placeholder). Now both tiles are drawn from our games as soon as one is played.
+    if (!sds.length) { var any = false; try { any = !noGamesYet(d); } catch (e) { any = false; } if (!any) return sds; }
     var has = function (k) { return sds.some(function (x) { return x.kind === k; }); };
     ['home', 'away'].forEach(function (k) {
       if (has(k)) return;
