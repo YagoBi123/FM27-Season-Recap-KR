@@ -120,7 +120,7 @@ namespace SeasonReview
 
         private InFmLook _igLook = InFmLook.Muk;
         private bool _igOn, _igBroken, _igBelowBar;
-        private bool _barOn, _infoOn, _scorerOn;
+        private bool _barOn, _infoOn, _scorerOn, _ppOn;
         private string _igPlace = "tc", _igBuiltPlace, _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tc";
         private bool IsInFmGoalShowing => _igOn && _igMode != IgMode.None;
         private DateTime _igNextLook = DateTime.MinValue, _igShownAt = DateTime.MinValue, _igLogAt = DateTime.MinValue;
@@ -284,6 +284,7 @@ namespace SeasonReview
             bool barOn = Plugin.InFmBar?.Value == true;
             bool infoOn = Plugin.InFmInfo?.Value == true;
             bool scorerOn = Plugin.InFmScorer?.Value == true;
+            bool ppOn = Plugin.InFmPp?.Value == true;
             string place = "tc", explicitPlace = null;
             int delay = 0;
             try
@@ -295,7 +296,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        bool hasNames = false, namedGoal = false, namedStrip = false, namedBar = false, namedInfo = false, namedScorer = false;
+                        bool hasNames = false, namedGoal = false, namedStrip = false, namedBar = false, namedInfo = false, namedScorer = false, namedPp = false;
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
@@ -311,11 +312,12 @@ namespace SeasonReview
                                 else if (w.Equals("bar", StringComparison.OrdinalIgnoreCase)) namedBar = true;
                                 else if (w.Equals("info", StringComparison.OrdinalIgnoreCase)) namedInfo = true;
                                 else if (w.Equals("scorer", StringComparison.OrdinalIgnoreCase)) namedScorer = true;
+                                else if (w.Equals("pp", StringComparison.OrdinalIgnoreCase)) namedPp = true;
                             }
                         }
                         if (!master)
                         {
-                            stripOn = goalOn = barOn = infoOn = scorerOn = false;
+                            stripOn = goalOn = barOn = infoOn = scorerOn = ppOn = false;
                         }
                         else
                         {
@@ -323,6 +325,7 @@ namespace SeasonReview
                             barOn = hasNames ? namedBar : (Plugin.InFmBar?.Value == true);
                             infoOn = hasNames ? namedInfo : (Plugin.InFmInfo?.Value == true);
                             scorerOn = hasNames ? namedScorer : (Plugin.InFmScorer?.Value == true);
+                            ppOn = hasNames ? namedPp : (Plugin.InFmPp?.Value == true);
                             // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless bar or other overlays replace it.
                             stripOn = !hasNames || namedStrip || namedGoal;
                         }
@@ -331,22 +334,27 @@ namespace SeasonReview
             }
             catch (Exception) { }
 
+            // When pp is on, it claims the right-edge 'tr' slot so other overlays shift to 'tc' instead of overlapping.
+            string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
-            if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + place + ")" : "off") + ".");
-            if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + place + ")" : "off") + ".");
-            if (barOn != _barOn) Plugin.L.LogInfo("In-FM bar (lab): " + (barOn ? "on (" + place + ")" : "off") + ".");
+            if (ppOn && infoPlace == "tr") infoPlace = "tc";
+            if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + nonPpPlace + ")" : "off") + ".");
+            if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + nonPpPlace + ")" : "off") + ".");
+            if (barOn != _barOn) Plugin.L.LogInfo("In-FM bar (lab): " + (barOn ? "on (" + nonPpPlace + ")" : "off") + ".");
             if (infoOn != _infoOn) Plugin.L.LogInfo("In-FM info (lab): " + (infoOn ? "on (" + infoPlace + ")" : "off") + ".");
-            if (scorerOn != _scorerOn) Plugin.L.LogInfo("In-FM scorer (lab): " + (scorerOn ? "on (" + place + ")" : "off") + ".");
+            if (scorerOn != _scorerOn) Plugin.L.LogInfo("In-FM scorer (lab): " + (scorerOn ? "on (" + nonPpPlace + ")" : "off") + ".");
+            if (ppOn != _ppOn) Plugin.L.LogInfo("In-FM pp (lab): " + (ppOn ? "on (tr)" : "off") + ".");
             _ifOn = stripOn;
-            _ifPlace = place;
+            _ifPlace = nonPpPlace;
             _igOn = goalOn;
-            _igPlace = place;
+            _igPlace = nonPpPlace;
             _barOn = barOn;
-            _barPlace = place;
+            _barPlace = nonPpPlace;
             _infoOn = infoOn;
             _infoPlace = infoPlace;
             _scorerOn = scorerOn;
-            _scorerPlace = place;
+            _scorerPlace = nonPpPlace;
+            _ppOn = ppOn;
             _ifDelay = delay;
         }
 
