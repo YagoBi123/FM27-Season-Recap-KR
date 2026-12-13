@@ -61,8 +61,9 @@ const U = 'http://127.0.0.1:' + PORT;
   const ppOff = async off => pg.evaluate(off => { const c = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}'); if (off) { window.__ppWas = c.pp; c.pp = false; } else { if (window.__ppWas === undefined) delete c.pp; else c.pp = window.__ppWas; } localStorage.setItem('yagobi.overlay', JSON.stringify(c)); }, off);
   await ppOff(true);
   { const PB = await pg.evaluate(() => { const r = []; const f = () => (window.__ovPlaces() || '').split('|')[3]; const o = localStorage.getItem('yagobi.ovnote'); localStorage.removeItem('yagobi.ovnote'); localStorage.setItem('yagobi.ovlay', 'b'); r.push(f()); localStorage.setItem('yagobi.ovlay', 'a'); r.push(f()); localStorage.removeItem('yagobi.ovlay'); r.push(f()); if (o != null) localStorage.setItem('yagobi.ovnote', o); return r; });
-    ok('P0', PB[0] === 'tl' && PB[1] === 'tc0' && PB[2] === 'bl', '화면 배치 B 왼쪽 위 · A 위 가운데 · C 아래 왼쪽 ' + JSON.stringify(PB)); }
+    ok('P0', PB[0] === 'tl' && PB[1] === 'tc0' && PB[2] === 'tc0', '화면 배치 B 왼쪽 위 · A 위 가운데 · 기본 = A 위 가운데 (goal-only-v1) ' + JSON.stringify(PB)); }
   // gs-tl-v1 (jacob 12-12 photo: 위쪽 정보창은 왼쪽 위 FM 점수판 밑): default place 'tl', 위 가운데 kept as a choice, a dragged place stays
+  await pg.evaluate(() => localStorage.setItem('yagobi.ovlay', 'c'));   // P1/P2 look at 배치 C (default until goal-only-v1)
   const PL = await pg.evaluate(() => { const r = []; const f = () => (window.__ovPlaces() || '').split('|')[3]; const k = 'yagobi.ovnote', o = localStorage.getItem(k);
     localStorage.removeItem(k); r.push(f()); localStorage.setItem(k, JSON.stringify({ pl: 'tc' })); r.push(f()); localStorage.setItem(k, JSON.stringify({ fx: 0.2, fy: 0.3 })); r.push(f()); localStorage.setItem(k, JSON.stringify({ fx: 0.36, fy: 0.62, pl: 'bc' })); r.push(f());
     localStorage.removeItem(k); const oc = localStorage.getItem('yagobi.overlay'), c = JSON.parse(oc || '{}'); localStorage.setItem('yagobi.overlay', JSON.stringify(Object.assign({}, c, { on: true, place: 'tl' }))); r.push(f()); localStorage.setItem(k, JSON.stringify({ pl: 'tl' })); r.push(f());
@@ -71,10 +72,11 @@ const U = 'http://127.0.0.1:' + PORT;
   ok('P1', PL[0] === 'bl' && PL[1] === 'tc0' && /^free:0\.2000:0\.3000$/.test(PL[2]) && PL[3] === 'bc' && PL[4] === 'bl' && PL[5] === 'tl', '정보창 자리 (ov-lay-v1 배치 C 기본 = 아래 왼쪽): 기본 아래 왼쪽 · 위 가운데 · 옮긴 자리 · 아래 가운데 · 채팅이 왼쪽 위면 위 가운데 · 고른 왼쪽 위는 그대로 ' + JSON.stringify(PL));
   await ppOff(false);
   { const P2 = await pg.evaluate(() => { const r = [], f = () => (window.__ovPlaces() || '').split('|')[3], keep = ['yagobi.ovnote', 'yagobi.ovlay', 'yagobi.ovblu', 'yagobi.pph', 'yagobi.ovpp'].map(k => [k, localStorage.getItem(k)]);
-      ['yagobi.ovnote', 'yagobi.ovlay', 'yagobi.ovpp'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('yagobi.pph', JSON.stringify({ h: 200, dpr: 1, at: Date.now() }));
+      ['yagobi.ovnote', 'yagobi.ovpp'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('yagobi.ovlay', 'c'); localStorage.setItem('yagobi.pph', JSON.stringify({ h: 200, dpr: 1, at: Date.now() }));
       localStorage.setItem('yagobi.ovblu', '0'); r.push(f()); localStorage.setItem('yagobi.ovblu', '1'); r.push(f());
       keep.forEach(([k, v]) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v)); return r; });
     ok('P2', P2[0] === 'tl' && P2[1] === 'blu:208', '배치 C + 선수 기록 판 켜짐: 옛 exe면 왼쪽 위 · 새 exe(blu=1)면 판 바로 위 ' + JSON.stringify(P2)); }
+  await pg.evaluate(() => localStorage.removeItem('yagobi.ovlay'));
   const XR = await pg.evaluate(() => { const C = YG.state.gslC; const p = (C && C.pages || []).filter(x => x.t === 'race')[0]; if (!p) return { none: (C && C.pages || []).map(x => x.t).join(',') }; const h = YG.ov3.gsSkinHtml({ pages: [p, { t: 'x', l1: 'x' }], i: 0, tm: C.tm, pa: 0 }); return { h, n: (h.match(/<polyline/g) || []).length }; });
   ok('R1', XR.h && XR.n === 2 && /XG RACE/.test(XR.h) && /gt-xr/.test(XR.h), 'xG 흐름 쪽: 두 줄 그림 + 한 문장 ' + (XR.h ? tx(XR.h).slice(0, 80) : JSON.stringify(XR)));
   // ④ 우리 vs 상대 카드 (jacob 사진 '오프사이드 0 : 3'): 숫자 줄 + 막대, 제목 한 번
