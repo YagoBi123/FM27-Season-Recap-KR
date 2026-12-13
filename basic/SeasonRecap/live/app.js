@@ -665,6 +665,7 @@
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
       if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
+      try { lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
       if (!H) try { labTick(wprev, d); } catch (e) { }
@@ -3955,9 +3956,10 @@
     var b = n.querySelector('b'), s = n.querySelector('span, p, small'), ic = n.querySelector('i, .ti'); if (!b) return;
     noteOut(ic ? String(ic.textContent || '').trim().slice(0, 4) : '🔔', b.textContent || '', s && s !== b ? s.textContent || '' : '', '');
   }); }); }).observe(toastStack(), { childList: true }); } catch (e) { }
-  function toast(icon, title, text, view) {
-    noteOut(icon, title, text, view === false ? '' : (view || toastView(title, text)));   // qol-v1: 🔔 알림함 keeps every notice (al-one-v1: queued until it is ready)
+  function toast(icon, title, text, view, quiet) {
+    if (!quiet) noteOut(icon, title, text, view === false ? '' : (view || toastView(title, text)));   // qol-v1: 🔔 알림함 keeps every notice (al-one-v1: queued until it is ready)
     if (!toastOn(view)) return;
+    if (lhHold(view, title, text)) { var LQ = state.lhQ || (state.lhQ = []); LQ.push([icon, title, text, view]); if (LQ.length > 20) LQ.shift(); return; }
     var box = $('toasts');
     if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
     var go = view === false ? null : view || toastView(title, text);
@@ -3982,6 +3984,21 @@
       setTimeout(function () { due = true; if (!over) gone(); }, sec * 1000);
     }
     while (box.children.length > 6) box.removeChild(box.firstChild);
+  }
+  // live-hold-v1 (Yagobi-Lite audit, jacob 12-14 card: '비서 · 영입 중간 정산' popped up in the corner at 66'): during our live match,
+  //   notices that have nothing to do with the match (이적 · 영입 장부 · 기록 · 클럽하우스 …) wait; the 🔔 알림함 already has them.
+  //   A notice the user just caused (view false) and match ones still show. At full time: one notice → shown as it was; more → one card.
+  var LH_OFF = /^(market|desk|ledger|xfer|scout|diary|youth|trophy|story|ach|yach|cards|deck|fans|club|shop|bingo|stand|records|stats|lab|lobby|chron|book|tr-[a-z0-9]+|mcard)$/;
+  function lhHold(view, title, text) {
+    if (view === false || isOverlay || !matchOnNow()) return false;
+    var go = String(view || toastView(title, text) || '').split('@')[0];
+    return LH_OFF.test(go);
+  }
+  function lhFlush() {
+    var Q = state.lhQ; if (!Q || !Q.length || matchOnNow()) return; state.lhQ = [];
+    if (Q.length === 1) { toast(Q[0][0], Q[0][1], Q[0][2], Q[0][3], 1); return; }
+    var tl = Q.map(function (q) { return String(q[1] || '').replace(/^.*? · /, ''); }).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+    toast('🔔', '경기 중에 온 소식 ' + Q.length + '개', tl.slice(0, 3).join(' · ') + (tl.length > 3 ? ' 외 ' + (tl.length - 3) + '개' : '') + ' · 위쪽 🔔 알림에서 하나씩 볼 수 있어요', false, 1);
   }
   // ft-fast-v1 (jacob 12-04 "이거 나오는속도가 느린게"): the result pop-up opens a few seconds after the final whistle from the live
   // match itself; FM's own result reaches Yagobi only once FM has finished the day (20-40 s later, longer on a busy day). When that
