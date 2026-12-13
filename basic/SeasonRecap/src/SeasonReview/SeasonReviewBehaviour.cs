@@ -48,7 +48,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -1132,6 +1132,18 @@ namespace SeasonReview
                             return true;
                         }
                     }
+                    // prv-fm-v1: the season preview's read (last season's table + media prediction), only when the window asks
+                    if (SeasonPreview.Wants(LiveHub.ClientActive))
+                    {
+                        int pvYear = SeasonPreview.WantYear;
+                        SeasonPreview.Started();
+                        if (pvYear > 1900 && _reader.Start(bindings, _owner, SeasonPreview.Build(pvYear), raw => OnLivePreview(raw, pvYear)))
+                        {
+                            _bindings = bindings;
+                            _job = Job.LivePreview;
+                            return true;
+                        }
+                    }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1378,6 +1390,20 @@ namespace SeasonReview
                 ScoutDeep.Fail("error");
                 Plugin.L.LogWarning("Yagobi scout deep read failed: " + e.Message);
             }
+        }
+
+        private void OnLivePreview(GameRecord raw, int year)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                SeasonPreview.Publish(raw, year);
+                LiveHub.PastChanged();   // the window fetches again
+                string j = SeasonPreview.Json;
+                Plugin.L.LogInfo("Yagobi preview: " + (j.Length > 200 ? j.Substring(0, 200) : j));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
         }
 
         private void OnLiveTactic(GameRecord raw)
