@@ -1408,9 +1408,17 @@ namespace SeasonReview
             // loan-flag-v1 (GitHub #144/#207, PC 12-13 Nottingham: Cuiabano out at VDG showed 19 출전 / 16 선발 as ours, '팀 도움 3위'):
             // a loan agreed before this season has no departure in this season's transfer list, so FM's own 'LoanClub' on the
             // player decides too. Those count first; the deal-based ones fill up to FM's out-on-loan count.
-            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && !string.IsNullOrWhiteSpace(p.LoanClubName)
-                && !string.Equals(p.LoanClubName, data.Club, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(p.LoanClubName, data.ClubLongName, StringComparison.OrdinalIgnoreCase)).ToList();
+            // loan-flag-v2 (Fable 12-13): not a borrowed man (IsLoanIn may be empty, so also OnLoanFrom and this season's loan
+            // arrivals; FM puts our own club in his LoanClub), not one who came back after a loan departure, and names compared
+            // without spaces. More flags than FM's out-on-loan count means the flag cannot be trusted: then deals alone decide.
+            string Bare(string s) => new string((s ?? "").Where(ch => !char.IsWhiteSpace(ch)).ToArray());
+            var loanArrivals = new HashSet<string>(data.Arrivals.Where(t => t.Loan && t.Player != null).Select(t => t.Player), StringComparer.Ordinal);
+            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom)
+                && !loanArrivals.Contains(p.Name) && !string.IsNullOrWhiteSpace(p.LoanClubName)
+                && !string.Equals(Bare(p.LoanClubName), Bare(data.Club), StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Bare(p.LoanClubName), Bare(data.ClubLongName), StringComparison.OrdinalIgnoreCase)
+                && !(loanedOut.TryGetValue(p.Name, out var dep) && data.Arrivals.Any(a => a.Player == p.Name && a.Date != null && dep.Date != null && a.Date > dep.Date))).ToList();
+            if (cap is int fc && fc >= 0 && flagged.Count > fc) flagged.Clear();
             away = away.Where(p => !flagged.Contains(p)).ToList();
             if (cap is int c && c >= 0 && away.Count > Math.Max(0, c - flagged.Count))
                 away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(Math.Max(0, c - flagged.Count)).ToList();
