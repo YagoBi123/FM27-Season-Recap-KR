@@ -12484,20 +12484,21 @@ html.overlay.ov-bw #ovRoot.ppwin .pp-t th.c-pos, html.overlay.ov-bw #ovRoot.ppwi
 /* ov-one-v1 (jacob 12-13 14:23 KST '오버레이들 다 봐봐 · 통일감 · 다 어울어질수있게', 시안 overlay-set-1213): every window over FM wears one
    frame: 먹빛 #161616, a 1 px #2e2e2e line, 3 px corners, the club colour as a 4 px left edge, amber only for the number that matters.
    Base rules only: a coin-shop 중계 세트 (body.ysk-ovset-*, higher specificity) still dresses them its own way. Static, no new animation. */
-html.overlay .gs.gs-live.gt,html.overlay .gs.gs-live.gt.gbc{--ga:#f2b134;background:#161616!important;border:1px solid #2e2e2e!important;border-radius:3px;clip-path:none}
-html.overlay .gs.gs-live.gt.gbc.pin{border-color:#f2b134!important}
-html.overlay .gsroot.gt-slim .gs.gs-live.gt.gbc{clip-path:none}
-html.overlay .gt .gt-tab,html.overlay .gt.gbc .gt-tab{background:#1c1c1c;box-shadow:inset 4px 0 0 var(--cu,#7a1f2b);border-right:1px solid #2e2e2e;clip-path:none;padding-left:14px}
-html.overlay .gt.gbc .gt-tab s{color:#8a8a8a;font-size:12px;letter-spacing:.08em;font-weight:800}
-html.overlay .gt.gbc .gt-tab b,html.overlay .gt .gt-tab b{color:#ededed;text-shadow:none}
-html.overlay .gt .gt-k{color:#b4b4b4}html.overlay .gt .gt-k b,html.overlay .gt .gt-v{color:#ededed}
-html.overlay .gt .gt-s,html.overlay .gt .gt-lab em,html.overlay .gt .gt-fk{color:#8a8a8a}
-html.overlay .gt .gt-sp i{border-radius:1px;box-shadow:none}html.overlay .gt .gt-sp .a{background:var(--cu,#7a1f2b)}html.overlay .gt .gt-sp .b{background:#4a4a4a}
-html.overlay .gt .gt-tb .me{background:#262626}html.overlay .gt .gt-nv{border-left-color:#2e2e2e}
-html.overlay .gt .gt-pr{height:2px}
-html.overlay #ovRoot:not(.cap):not(.gsroot){background:#161616;border:1px solid #2e2e2e;border-radius:3px;box-sizing:border-box}
-html.overlay .ov-fan{border-top-color:#2e2e2e}
-html.overlay .ovf-pin{background:#1f1f1f;border-color:#2a2a2a;border-left-color:#f2b134;border-radius:2px}
-html.overlay #ovRoot.cap{background:#161616;border:1px solid #2e2e2e;border-left:4px solid #f2b134;border-radius:3px}
+html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt,html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc{--ga:#f2b134;background:#161616!important;border:1px solid #2e2e2e!important;border-radius:3px;clip-path:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gs.gs-live.gt.gbc.pin{border-color:#f2b134!important}
+html.overlay body:not([class*="ysk-ovset-"]) .gsroot.gt-slim .gs.gs-live.gt.gbc{clip-path:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tab,html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab{background:#1c1c1c;box-shadow:inset 4px 0 0 var(--cu,#7a1f2b);border-right:1px solid #2e2e2e;clip-path:none;padding-left:14px}
+html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab s{color:#8a8a8a;font-size:12px;letter-spacing:.08em;font-weight:800}
+html.overlay body:not([class*="ysk-ovset-"]) .gt.gbc .gt-tab b,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tab b{color:#ededed;text-shadow:none}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-k{color:#b4b4b4}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-k b,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-v{color:#ededed}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-s,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-lab em,html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-fk{color:#8a8a8a}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp i{border-radius:1px;box-shadow:none}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .a{background:var(--cu,#7a1f2b)}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-sp .b{background:#4a4a4a}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-tb .me{background:#262626}html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-nv{border-left-color:#2e2e2e}
+html.overlay body:not([class*="ysk-ovset-"]) .gt .gt-pr{height:2px}
+html.overlay.chatwin body:not([class*="ysk-ovset-"]) #ovRoot:not(.cap):not(.gsroot){background:#161616;border:1px solid #2e2e2e;border-radius:3px;box-sizing:border-box}
+html.overlay body:not([class*="ysk-ovset-"]) .ov-fan{border-top-color:#2e2e2e}
+html.overlay body:not([class*="ysk-ovset-"]) .ovf-pin{background:#1f1f1f;border-color:#2a2a2a;border-left-color:#f2b134;border-radius:2px}
+html.overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){background:#161616;border:1px solid #2e2e2e;border-left:4px solid #f2b134;border-radius:3px}
+html.goalwin #ovRoot#ovRoot.gwin{background:transparent!important;border:0!important}   /* Fable T1: the band above GOAL stays see-through */
 html.goalwin #ovRoot::before{display:none!important}   /* Fable S1: the 3-px line would float above GOAL over the see-through band */
 html.fj-hold .fjnw *{animation-play-state:paused!important}
