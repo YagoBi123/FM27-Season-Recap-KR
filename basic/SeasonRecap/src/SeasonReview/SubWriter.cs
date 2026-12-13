@@ -218,7 +218,11 @@ namespace SeasonReview
                 Finish("unchanged", 0, ",\"sent\":0"); return;
             }
             _events = events; _target = target;
-            Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null);
+            // sub-how-v1: a PC probe kit can also put "nomake" or "noclose" in BepInEx/SeasonRecap-logs/sub-how.txt.
+            if (_order.How == null)
+                try { var hf = System.IO.Path.Combine(Diagnostics.Folder, "sub-how.txt"); if (System.IO.File.Exists(hf)) { var hv = System.IO.File.ReadAllText(hf).Trim(); if (hv == "nomake" || hv == "noclose") _order.How = hv; } } catch (Exception) { }
+            if (_order.How == "nomake") _lines.Add("방식 nomake");
+            else Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null);
             _stage = Stage.Swap; _frames = 0; _stepAt = Environment.TickCount;
         }
 
@@ -258,6 +262,7 @@ namespace SeasonReview
         private void CloseStep()
         {
             // As FM's own 「변경사항 적용」: confirm once more, then "tactics screen closed".
+            if (_order.How == "noclose") { _lines.Add("방식 noclose"); _events = null; _target = null; BindSlots(); _stage = Stage.Verify; _frames = 0; return; }
             Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
             try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); _lines.Add("화면 닫힘 보냄"); }
             catch (Exception e) { _lines.Add("화면 닫힘 못 보냄 " + e.Message); }
