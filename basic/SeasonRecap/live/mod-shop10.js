@@ -1,5 +1,5 @@
 /* Yagobi 코인샵 · v8 남은 새 상품 (shop10-v1, 12-13 밤: jacob 12-05 "코인상점은 넣어줘~" 때 만든 mod-shopnew 를 지금 상점·화면에 맞춰 다시 붙임)
-   🖥 스플릿 플랩 (sbst.flap) : 매치센터 방송 띠 점수가 역 발차표 넘김판. 우리든 상대든 점수가 바뀐 그 숫자만 한 번 넘어가요 (촤라락).
+   🔢 플립 숫자판 (sbst.flip, 이미 있는 상품) 업그레이드 : 매치센터 방송 띠 점수가 바뀌면 그 숫자만 한 번 넘어가요 (촤라락). v8 의 '스플릿 플랩' 을 따로 팔지 않고 여기에 합쳤어요.
    ⏸ 하프타임 보드 (htb)      : 분필 칠판 · 라커룸 화이트보드 · 전술 태블릿 — 하프타임 창 머리. 열릴 때 한 줄이 그려지고 그다음엔 가만히.
    🎬 시즌 개막 (opn)         : 조명 점등 · 필름 카운트다운 · 윤전기 신문 — 새 시즌 첫 리그 경기 날 홈에서 딱 한 번.
    🏆 우승 세리머니 (cer)      : 금빛 스탬프 · 리본 커튼 · 퍼레이드 버스 — 우승이 처음 기록되는 그 순간에만.
@@ -35,12 +35,10 @@
     if (!X.cat(g.cat)) X.SHOP.push({ cat: g.cat, name: g.name, note: g.note, items: g.items.map(function (it) { return [it[0], it[1], Math.round(it[2] * PER), it[3]]; }) });
     try { var G = Y.shop.__x3 && Y.shop.__x3.grp; (G || []).forEach(function (x) { if (x[0] === g.grp && x[2] && x[2].indexOf(g.cat) < 0) { var j = x[2].indexOf(g.after); x[2].splice(j >= 0 ? j + 1 : x[2].length, 0, g.cat); } }); } catch (e) { }
   });
-  if (Y.shop.addReq) Y.shop.addReq('sbst', [['flap', '스플릿 플랩', 1500, '🚉']]);
 
   // ══ shop previews (mod-fanchat shSample → shExt('sample10', c, id)) ══
   var EXT = Y.shop.__ext = Y.shop.__ext || {};
   EXT.sample10 = function (c, id) {
-    if (c === 'sbst' && id === 'flap') return '<span class="sn-fp"><u>2</u><b>–</b><u>1</u></span>';
     if (c === 'htb') return '<span class="sn-ht k-' + id + '"><b>전반 1-0</b><small>→ 측면 뒷공간</small></span>';
     if (c === 'opn') return '<span class="sn-op k-' + id + '">' + (id === 'light' ? '<i></i><i></i><i></i><i></i><b>NEW SEASON</b>' : id === 'film' ? '<b>3</b>' : id === 'press' ? '<b>새 시즌 개막</b>' : '<b>—</b>') + '</span>';
     if (c === 'cer') return '<span class="sn-ce k-' + id + '"><b>' + (id === 'base' ? '—' : 'CHAMPIONS') + '</b></span>';
@@ -63,10 +61,10 @@
   // ══ 🖥 flap: the band's score digits (.sbh-sc>u.h/.a); a digit that changes flips once. First look = no flip ══
   var lastSc = null;
   function flapWatch() {
-    if (document.body.className.indexOf('ysk-sbst-flap') < 0) { lastSc = null; return; }
+    if (document.body.className.indexOf('ysk-sbst-flip') < 0) { lastSc = null; return; }
     var sc = document.querySelector('#sbSlim .sbh-sc, .sbd-wrap .sbh-sc'); if (!sc) return;
     var h = sc.querySelector('u.h'), a = sc.querySelector('u.a'); if (!h || !a) return; var now = [h.textContent, a.textContent];
-    if (lastSc && (lastSc[0] !== now[0] || lastSc[1] !== now[1]) && !lite()) { [[h, 0], [a, 1]].forEach(function (p) { if (lastSc[p[1]] !== now[p[1]]) { p[0].classList.remove('yf-flip'); void p[0].offsetWidth; p[0].classList.add('yf-flip'); } }); snd('flap'); }
+    if (lastSc && (lastSc[0] !== now[0] || lastSc[1] !== now[1]) && !lite()) { [[h, 0], [a, 1]].forEach(function (p) { if (lastSc[p[1]] !== now[p[1]]) { p[0].classList.remove('yf-flip'); void p[0].offsetWidth; p[0].classList.add('yf-flip'); var el = p[0]; setTimeout(function () { el.classList.remove('yf-flip'); }, 1200); } }); snd('flap'); }
     lastSc = now;
   }
 
@@ -130,14 +128,9 @@
 
   // ══ CSS (only under body.ysk-*: nothing shows unless worn) ══
   var CSS = ''
-    // 🖥 split flap on the 매치센터 broadcast band (sb-bar-v1 hooks): the centre turns into a station board, each score digit a flip tile
-    + 'body.ysk-sbst-flap :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ctr{background:#0b0d10!important;border-top-color:#f5f1e6!important}'
-    + 'body.ysk-sbst-flap :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u{display:inline-block!important;min-width:1.05em;text-align:center;text-decoration:none!important;font-family:"Roboto Mono",Consolas,monospace!important;color:#f5f1e6!important;border-radius:6px;background:linear-gradient(180deg,#1f2329 0 49%,#0f1114 51%)!important;box-shadow:inset 0 -1px 0 #000,0 2px 0 #000!important;padding:0 .08em!important;position:relative;text-shadow:none!important;-webkit-text-fill-color:#f5f1e6!important}'
-    + 'body.ysk-sbst-flap :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#000}'
-    + 'body.ysk-sbst-flap :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u.yf-flip{animation:ysnFlip .55s steps(4) 1;color:#fde68a!important;-webkit-text-fill-color:#fde68a!important}@keyframes ysnFlip{0%{transform:perspective(160px) rotateX(0)}50%{transform:perspective(160px) rotateX(-80deg);filter:brightness(.6)}100%{transform:perspective(160px) rotateX(0)}}'
-    + 'body.ysk-sbst-flap :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-clk{font-family:"Roboto Mono",Consolas,monospace!important;color:#f5f1e6!important}'
-    + 'html.yl-lite body.ysk-sbst-flap .sbh-sc>u.yf-flip{animation:none!important}@media (prefers-reduced-motion:reduce){body.ysk-sbst-flap .sbh-sc>u.yf-flip{animation:none!important}}'
-    + '.sn-fp{display:flex;gap:4px;align-items:center;justify-content:center;height:64px;border-radius:8px;background:#0b0d10}.sn-fp u{text-decoration:none;font:900 24px/34px "Roboto Mono",Consolas,monospace;color:#f5f1e6;min-width:26px;text-align:center;border-radius:4px;background:linear-gradient(180deg,#1f2329 0 49%,#0f1114 51%);box-shadow:0 2px 0 #000;position:relative}.sn-fp u::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000}.sn-fp b{color:#f5f1e6}'
+    // 🔢 플립 숫자판: the digit that changed flips once (its tile look stays in v6-shop4.css)
+    + 'body.ysk-sbst-flip :is(#sbSlim,.sbd-wrap) .sbh .sbh-sc>u.yf-flip{animation:ysnFlip .55s steps(4) 1!important;color:#fde68a!important;-webkit-text-fill-color:#fde68a!important}@keyframes ysnFlip{0%{transform:perspective(160px) rotateX(0)}50%{transform:perspective(160px) rotateX(-80deg);filter:brightness(.6)}100%{transform:perspective(160px) rotateX(0)}}'
+    + 'html.yl-lite body.ysk-sbst-flip .sbh-sc>u.yf-flip{animation:none!important}@media (prefers-reduced-motion:reduce){body.ysk-sbst-flip .sbh-sc>u.yf-flip{animation:none!important}}'
     // ⏸ half-time board
     + 'body.ysk-htb-chalk .ht-pop .ht-hd{background:#1f3d2b!important;font-family:"Segoe Print","Comic Sans MS",cursive;color:#f1f5f0!important}body.ysk-htb-chalk .ht-pop .ht-hd *{color:#f1f5f0!important}body.ysk-htb-wb .ht-pop .ht-hd{background:#f8fafc!important;color:#0f172a!important}body.ysk-htb-wb .ht-pop .ht-hd *{color:#0f172a!important}body.ysk-htb-tab .ht-pop .ht-hd{background:radial-gradient(60% 120% at 80% 50%,rgba(239,68,68,.35),transparent 60%),radial-gradient(50% 100% at 30% 40%,rgba(234,179,8,.25),transparent 60%),#0b1220!important}'
     + 'body.ysk-htb-chalk #htOv::after,body.ysk-htb-wb #htOv::after,body.ysk-htb-tab #htOv::after{content:"";position:fixed;left:50%;top:calc(2vh + 64px);height:3px;width:0;transform:translateX(-50%);border-radius:2px;pointer-events:none;z-index:90;animation:ysnLine 1.2s ease-out .2s forwards}body.ysk-htb-chalk #htOv::after{background:rgba(241,245,240,.8)}body.ysk-htb-wb #htOv::after{background:#2563eb}body.ysk-htb-tab #htOv::after{background:#ef4444;box-shadow:0 0 10px #ef4444}@keyframes ysnLine{to{width:min(560px,60vw)}}'
