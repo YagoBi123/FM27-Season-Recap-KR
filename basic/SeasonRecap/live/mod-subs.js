@@ -79,10 +79,10 @@
     // without a word, Yagobi kept '1명 대기'): note the score and minute when the sub was sent. A goal after it = FM will ask → say '예'.
     // Still not on 6 match minutes later (or 4 after that goal) = FM let it go → say so, offer to send again.
     var mn0 = minute(m), sc0 = (+m.hs || 0) + (+m['as'] || 0);
-    S.pend.forEach(function (x) { if (x.m0 == null) { x.m0 = mn0; x.sc0 = sc0; } if (!x.gAt && sc0 > x.sc0 && mn0 != null) { x.gAt = mn0; if (!S.askTold) { S.askTold = 1; try { Y.toast('🔁', '골 뒤 FM 확인 창', 'FM이 「전술 변경을 수행할까요?」 물으면 「예」 · 야고비가 보낸 교체예요'); } catch (e) { } } } });
+    S.pend.forEach(function (x) { if (x.m0 == null) { x.m0 = mn0; x.sc0 = sc0; } if (!x.gAt && sc0 > x.sc0 && mn0 != null) { x.gAt = mn0; x.gT = Date.now(); if (!S.askTold) { S.askTold = 1; try { Y.toast('🔁', '골 뒤 FM 확인 창', 'FM이 「전술 변경을 수행할까요?」 물으면 「예」 · 야고비가 보낸 교체예요'); } catch (e) { } } } });
     S.pend = S.pend.filter(function (x) {
       if (played[cleanName(x.in)]) return false;
-      var lost = mn0 != null && x.m0 != null && (x.gAt != null ? mn0 - x.gAt >= 2 : mn0 - x.m0 >= 6);   // sub-drop-v1 (PC 226): with 「예」 FM brings him on at that goal's stoppage, so 2 minutes on he is either on or dropped (「아니요」)
+      var lost = mn0 != null && x.m0 != null && (x.gAt != null ? mn0 - x.gAt >= 2 && Date.now() - (x.gT || 0) >= 15000 : mn0 - x.m0 >= 6);   // sub-drop-v1 (PC 226): with 「예」 FM brings him on at that goal's stoppage, so 2 minutes on he is either on or dropped (「아니요」)
       if (lost) { S.lost = (S.lost || []).filter(function (y) { return y.out !== x.out; }).concat([{ out: x.out, in: x.in, goal: x.gAt != null }]); return false; }
       return Date.now() - x.at < 10 * 60 * 1000;
     });
@@ -95,6 +95,7 @@
     // sub-count-v1 (PC 226: FT board '0 남음' vs FM 1): FM's count stops coming when its quiet look stops (full time, 45 s old).
     // Keep the last count FM gave for this match and take off only the subs seen since, never our own guess.
     var mk = [m.home, m.away, m.date].join('|');
+    if (S.gMemo && (S.gMemo.k !== mk || used < S.gMemo.u)) S.gMemo = null;   // Fable R-1: a replay of the same match starts again
     if (gSubs != null) S.gMemo = { k: mk, g: gSubs, u: used };
     else if (S.gMemo && S.gMemo.k === mk) gSubs = Math.max(0, S.gMemo.g - Math.max(0, used - S.gMemo.u));
     var us = +(mineHome ? m.hs : m['as']) || 0, them = +(mineHome ? m['as'] : m.hs) || 0;
