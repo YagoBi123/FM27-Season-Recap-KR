@@ -17,7 +17,7 @@ namespace SeasonReview
     /// compare it with the WebView2 window: 'In-FM card (lab): ...'.
     ///
     /// Switch: BepInEx config [Lab] InFmCard, or the file BepInEx\config\yagobi-infm.txt (checked every 3 s, no restart):
-    /// "1" on, "0" off; an optional second word picks the place: tc (top centre, default), tr (top right), bl (bottom left).
+    /// "1" on, "0" off; more words: the place tc (top centre, default) / tr (top right) / bl (bottom left), and dN = hold a new score N seconds (골 알림 늦추기, until the page can pass its own setting).
     /// </summary>
     internal sealed partial class ReportPanel
     {
@@ -28,7 +28,7 @@ namespace SeasonReview
         private bool _ifOn, _ifBroken;
         private string _ifPlace = "tc", _ifBuiltPlace;
         private DateTime _ifNextSwitch = DateTime.MinValue, _ifNextLook = DateTime.MinValue, _ifGoalAt = DateTime.MinValue, _ifLogAt = DateTime.MinValue;
-        private string _ifMatch, _ifClockText, _ifScoreText, _ifScorers;
+        private string _ifMatch, _ifClockText, _ifScoreText;
         private int _ifHs = -1, _ifAs = -1;
         // cost counters for the minute log
         private readonly Stopwatch _ifWatch = new Stopwatch();
@@ -43,90 +43,144 @@ namespace SeasonReview
             try
             {
                 var now = DateTime.UtcNow;
-                if (now >= _ifNextSwitch) { _ifNextSwitch = now.AddSeconds(3); ReadInFmSwitch(); }
+                // Fable R-1: the switch file is only looked at while a match is live (or our card is up).
+                if (now >= _ifNextSwitch && (_ifObject != null || LiveMatch.LiveNow)) { _ifNextSwitch = now.AddSeconds(3); ReadInFmSwitch(); }
                 if (!_ifOn) { if (_ifObject != null) HideInFm("off"); return; }
                 _ifFrames++;
 
-                var card = LiveMatch.CardNow;
-                if (card == null || _open)
-                {
-                    if (_ifObject != null) HideInFm(card == null ? "no live match" : "recap panel open");
-                    return;
-                }
-                var c = card.Value;
-                string key = c.Home + "|" + c.Away;
-                if (_ifObject == null || _ifBuiltPlace != _ifPlace)
-                {
-                    if (_ifObject != null) HideInFm("place changed");
-                    BuildInFm();
-                }
-                if (key != _ifMatch) { _ifMatch = key; _ifHs = _ifAs = -1; _ifGoalAt = DateTime.MinValue; }
-
-                // Text changes at most 4 times a second; the labels are only touched when the text differs.
+                // Fable R-2: data, text and show/hide only 4 times a second; per frame only the GOAL card's fade.
                 if (now >= _ifNextLook)
                 {
                     _ifNextLook = now.AddMilliseconds(250);
-                    int hs = Whole(c.Hs), @as = Whole(c.As);
-                    string clock = string.IsNullOrEmpty(c.Min) ? "" : c.Min + (c.Min.EndsWith("'") || c.Min.EndsWith("′") ? "" : "′");
-                    string score = Short(c.Home) + "  " + (hs < 0 ? "-" : hs.ToString()) + " – " + (@as < 0 ? "-" : @as.ToString()) + "  " + Short(c.Away);
-                    if (clock != _ifClockText) { _ifClockText = clock; _ifClock.text = clock; _ifUpdates++; }
-                    if (score != _ifScoreText) { _ifScoreText = score; _ifScore.text = score; _ifUpdates++; }
-
-                    if (_ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs))
-                    {
-                        bool homeScored = hs > _ifHs;
-                        bool ours = homeScored == c.MineHome;
-                        _ifGoals++;
-                        _ifGoalAt = now;
-                        _ifScorers = c.Scorers;
-                        var accent = ours ? AccentColor : DimColor;
-                        _ifGoalTitle.text = ours ? "GOAL" : "실점";
-                        _ifGoalTitle.style.color = new StyleColor(accent);
-                        _ifGoal.style.borderLeftColor = new StyleColor(accent);
-                        _ifGoalScore.text = score + (clock.Length > 0 ? "   " + clock : "");
-                        _ifGoalWho.text = LastScorer(c.Scorers, homeScored ? c.Home : c.Away);
-                        Plugin.L.LogInfo($"In-FM card (lab): goal {(ours ? "ours" : "theirs")} {hs}-{@as} at {clock}.");
-                    }
-                    else if (_ifGoalAt != DateTime.MinValue && c.Scorers != _ifScorers && (now - _ifGoalAt).TotalSeconds < IfGoalSeconds)
-                    {
-                        // The scorer text often comes with the next full read, a few seconds after the score.
-                        _ifScorers = c.Scorers;
-                        _ifGoalWho.text = LastScorer(c.Scorers, null);
-                    }
-                    if (hs >= 0) _ifHs = hs;
-                    if (@as >= 0) _ifAs = @as;
+                    LookInFm(now);
                 }
-
-                // GOAL card: fade in, hold, fade out (opacity only, so no layout work while it shows).
-                double age = (now - _ifGoalAt).TotalSeconds;
-                if (_ifGoalAt != DateTime.MinValue && age < IfGoalSeconds)
-                {
-                    float a = age < IfFadeIn ? (float)(age / IfFadeIn) : age > IfGoalSeconds - IfFadeOut ? (float)((IfGoalSeconds - age) / IfFadeOut) : 1f;
-                    if (_ifGoal.style.display != DisplayStyle.Flex) _ifGoal.style.display = DisplayStyle.Flex;
-                    _ifGoal.style.opacity = new StyleFloat(Mathf.Clamp01(a));
-                }
-                else if (_ifGoal.style.display != DisplayStyle.None) _ifGoal.style.display = DisplayStyle.None;
-                _ifShownFrames++;
+                if (_ifGoalShown) FadeInFm(now);
+                if (_ifObject != null) _ifShownFrames++;
             }
             catch (Exception e)
             {
                 _ifBroken = true;
-                Plugin.L.LogWarning("In-FM card (lab) switched off for this session after an error: " + e.Message);
+                try { Plugin.L.LogWarning("In-FM card (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
                 HideInFm("error");
             }
             finally
             {
-                long spent = Stopwatch.GetTimestamp() - t0;
-                _ifTicks += spent;
-                if (spent > _ifTicksMax) _ifTicksMax = spent;
-                LogInFmMinute();
+                try
+                {
+                    long spent = Stopwatch.GetTimestamp() - t0;
+                    _ifTicks += spent;
+                    if (spent > _ifTicksMax) _ifTicksMax = spent;
+                    LogInFmMinute();
+                }
+                catch (Exception) { }   // Fable R-7
             }
+        }
+
+        private bool _ifGoalShown, _ifGoalHome;
+        private float _ifOpacity = -1f;
+        private int _ifSeenH = -1, _ifSeenA = -1;
+        private DateTime _ifSeenAt = DateTime.MinValue;
+        private int _ifDelay;   // R-3: 골 알림 늦추기 (seconds), from the switch file 'dN' until the page can pass its own setting
+
+        private void LookInFm(DateTime now)
+        {
+            var card = LiveMatch.CardNow;
+            if (card == null || _open)
+            {
+                if (_ifObject != null) HideInFm(card == null ? "no live match" : "recap panel open");
+                if (card == null) _ifMatch = null;   // Fable R-6
+                return;
+            }
+            var c = card.Value;
+            string key = c.Home + "|" + c.Away;
+            if (_ifObject == null || _ifBuiltPlace != _ifPlace)
+            {
+                if (_ifObject != null) HideInFm("place changed");
+                BuildInFm();
+            }
+            if (key != _ifMatch) { _ifMatch = key; _ifHs = _ifAs = _ifSeenH = _ifSeenA = -1; _ifGoalAt = DateTime.MinValue; _ifGoalShown = false; SetGoalVisible(false); }
+
+            int hs = Whole(c.Hs), @as = Whole(c.As);
+            // R-3 spoiler hold: a higher score waits _ifDelay seconds before the strip or card shows it; a lower one (VAR) shows at once.
+            if (hs != _ifSeenH || @as != _ifSeenA) { _ifSeenH = hs; _ifSeenA = @as; _ifSeenAt = now; }
+            bool up = _ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs);
+            if (up && (now - _ifSeenAt).TotalSeconds < _ifDelay) { hs = _ifHs; @as = _ifAs; up = false; }
+
+            // Fable R-5: plain ASCII marks (FM's font may lack the prime and en dash).
+            string clock = string.IsNullOrEmpty(c.Min) ? "" : c.Min.TrimEnd('\'', '\u2032') + "'";
+            string score = Short(c.Home) + "  " + (hs < 0 ? "-" : hs.ToString()) + " - " + (@as < 0 ? "-" : @as.ToString()) + "  " + Short(c.Away);
+            if (clock != _ifClockText) { _ifClockText = clock; _ifClock.text = clock; _ifUpdates++; }
+            if (score != _ifScoreText) { _ifScoreText = score; _ifScore.text = score; _ifUpdates++; }
+
+            if (up)
+            {
+                bool homeScored = hs > _ifHs;
+                bool ours = homeScored == c.MineHome;
+                _ifGoals++;
+                _ifGoalAt = now;
+                var accent = ours ? AccentColor : DimColor;
+                _ifGoalTitle.text = ours ? "GOAL" : "실점";
+                _ifGoalTitle.style.color = new StyleColor(accent);
+                _ifGoal.style.borderLeftColor = new StyleColor(accent);
+                _ifGoalScore.text = score + (clock.Length > 0 ? "   " + clock : "");
+                _ifGoalHome = homeScored;
+                _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away);
+                _ifGoalShown = true; _ifOpacity = -1f;
+                SetGoalVisible(true);
+                Plugin.L.LogInfo($"In-FM card (lab): goal {(ours ? "ours" : "theirs")} {hs}-{@as} at {clock}{(_ifDelay > 0 ? " (held " + _ifDelay + " s)" : "")}.");
+            }
+            else if (_ifGoalShown)
+            {
+                if (_ifHs >= 0 && (hs < _ifHs || @as < _ifAs)) { _ifGoalShown = false; SetGoalVisible(false); }   // VAR: the goal is gone
+                else
+                {
+                    // R-8: the scorer comes with a later full read, from the scoring side's own incident list.
+                    var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away);
+                    if (who != _ifGoalWho.text) _ifGoalWho.text = who;
+                }
+            }
+            if (hs >= 0) _ifHs = hs;
+            if (@as >= 0) _ifAs = @as;
+        }
+
+        private void SetGoalVisible(bool on)
+        {
+            if (_ifGoal == null) return;
+            _ifGoal.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!on) _ifOpacity = -1f;
+        }
+
+        /// <summary>The GOAL card's fade in / hold / fade out; opacity is written only when it changes.</summary>
+        private void FadeInFm(DateTime now)
+        {
+            if (_ifGoal == null) { _ifGoalShown = false; return; }
+            double age = (now - _ifGoalAt).TotalSeconds;
+            if (age >= IfGoalSeconds) { _ifGoalShown = false; SetGoalVisible(false); return; }
+            float a = age < IfFadeIn ? (float)(age / IfFadeIn) : age > IfGoalSeconds - IfFadeOut ? (float)((IfGoalSeconds - age) / IfFadeOut) : 1f;
+            a = Mathf.Clamp01(a);
+            if (a == _ifOpacity || (a > 0f && a < 1f && Math.Abs(a - _ifOpacity) < 0.04f)) return;
+            _ifOpacity = a;
+            _ifGoal.style.opacity = new StyleFloat(a);
+        }
+
+        private static string WhoScored(bool home, string club)
+        {
+            var g = LiveMatch.LastGoal(home);
+            if (g != null && !string.IsNullOrWhiteSpace(g.Value.Scorer))
+            {
+                var name = g.Value.Scorer.Trim();
+                if (name.Length > 30) name = name.Substring(0, 29) + "...";
+                var assist = g.Value.Assist;
+                return string.IsNullOrWhiteSpace(assist) ? name : name + "  (도움 " + assist.Trim() + ")";
+            }
+            return club ?? "";
         }
 
         private void ReadInFmSwitch()
         {
             bool on = Plugin.InFmCard?.Value == true;
             string place = "tc";
+            int delay = 0;
             try
             {
                 var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
@@ -134,13 +188,18 @@ namespace SeasonReview
                 {
                     var words = File.ReadAllText(path).Trim().Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
                     if (words.Length > 0) on = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                    if (words.Length > 1 && (words[1] == "tr" || words[1] == "bl" || words[1] == "tc")) place = words[1];
+                    for (int i = 1; i < words.Length; i++)
+                    {
+                        if (words[i] == "tr" || words[i] == "bl" || words[i] == "tc") place = words[i];
+                        else if (words[i].Length > 1 && words[i][0] == 'd' && int.TryParse(words[i].Substring(1), out var d)) delay = Math.Max(0, Math.Min(30, d));
+                    }
                 }
             }
             catch (Exception) { }
             if (on != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (on ? "on (" + place + ")" : "off") + ".");
             _ifOn = on;
             _ifPlace = place;
+            _ifDelay = delay;
         }
 
         private void BuildInFm()
@@ -158,7 +217,7 @@ namespace SeasonReview
             column.style.alignItems = new StyleEnum<Align>(_ifPlace == "tc" ? Align.Center : _ifPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
             if (_ifPlace == "bl") { column.style.left = 24f; column.style.bottom = 96f; column.style.flexDirection = FlexDirection.ColumnReverse; }
             else if (_ifPlace == "tr") { column.style.right = 24f; column.style.top = 64f; }
-            else { column.style.left = 0f; column.style.right = 0f; column.style.top = 64f; }
+            else { column.style.left = 0f; column.style.right = 0f; column.style.top = 112f; }
 
             // Score strip: 먹빛 box, amber tag, clock, score.
             _ifStrip = new VisualElement();
@@ -207,6 +266,7 @@ namespace SeasonReview
 
         private void HideInFm(string why)
         {
+            _ifGoalShown = false;
             try { if (_ifObject != null) UnityEngine.Object.Destroy(_ifObject); } catch (Exception) { }
             try { if (_ifSettings != null) UnityEngine.Object.Destroy(_ifSettings); } catch (Exception) { }
             if (_ifObject != null) Plugin.L.LogInfo("In-FM card (lab): removed (" + why + ").");
@@ -236,19 +296,7 @@ namespace SeasonReview
         {
             if (string.IsNullOrEmpty(club)) return "?";
             club = club.Trim();
-            return club.Length <= 14 ? club : club.Substring(0, 13) + "…";
-        }
-
-        /// <summary>The last name in the game's scorer text (best effort; the format differs by screen), or the club name.</summary>
-        private static string LastScorer(string scorers, string club)
-        {
-            if (!string.IsNullOrWhiteSpace(scorers))
-            {
-                var parts = scorers.Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                var last = parts[parts.Length - 1].Trim();
-                if (last.Length > 0) return last.Length <= 40 ? last : last.Substring(0, 39) + "…";
-            }
-            return club ?? "";
+            return club.Length <= 14 ? club : club.Substring(0, 13) + "...";
         }
     }
 }

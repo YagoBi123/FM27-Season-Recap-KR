@@ -140,7 +140,7 @@ namespace SeasonReview
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
             InFmCard = Config.Bind("Lab", "InFmCard", false,
-                "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl) switches it without a restart.");
+                "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl, dN hold seconds) switches it without a restart.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

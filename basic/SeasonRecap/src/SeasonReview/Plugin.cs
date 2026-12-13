@@ -39,6 +39,7 @@ namespace SeasonReview
         internal static ConfigEntry<string> PanelSizeText;
         internal static ConfigEntry<bool> MidSeasonPopup;
         internal static ConfigEntry<bool> AchievementToasts;
+        internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -121,6 +122,8 @@ namespace SeasonReview
                 "While the panel is open, Left/Right arrow keys turn the pages and Up/Down scroll. The game may also see these keys; set false if that gets in the way.");
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
+            InFmCard = Config.Bind("Lab", "InFmCard", false,
+                "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl, dN hold seconds) switches it without a restart.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.
