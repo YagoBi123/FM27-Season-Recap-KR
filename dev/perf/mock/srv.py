@@ -67,7 +67,10 @@ class H(http.server.SimpleHTTPRequestHandler):
     def fv(self, c): return zlib.crc32(json.dumps({k: v for k, v in c.items() if k not in ('t0', 'speed', 'start')}, sort_keys=True).encode())   # live-part-v1: moves with everything but the match clock
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
-        if p == '/api/version': return self.j({'version': self.ver(c), 'report': True, 'fv': self.fv(c)})
+        if p == '/api/version':
+            v = {'version': self.ver(c), 'report': True, 'fv': self.fv(c)}
+            if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
+            return self.j(v)
         if p == '/api/live':
             d = json.loads(json.dumps(BASE)); d['version'] = self.ver(c); d['phase'] = 'season'; d['gameDate'] = c.get('date', '2027-10-20'); d['formation'] = '4-2-3-1'
             if c.get('career'): d['career'] = c['career']   # park-v1 tests: FM loads another save
@@ -120,6 +123,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             with open(os.path.join(RUN, 'tactic-book.json'), 'w', encoding='utf-8') as f: f.write(b)
         if self.path.startswith('/api/match/sub'):   # pp-sub-v1
             with open(os.path.join(RUN, 'sub.json'), 'w', encoding='utf-8') as f: f.write(b)
+            with open(os.path.join(RUN, 'sub.log'), 'a', encoding='utf-8') as f: f.write(b + '\n')   # one line per POST (tests count them)
             return self.j({'ok': True, 'state': 'queued'})
         if self.path.startswith('/api/log'):
             with open(os.path.join(RUN, 'applog.txt'), 'a', encoding='utf-8') as f: f.write(b + '\n')

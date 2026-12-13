@@ -37,10 +37,10 @@
     var m = matchOf(d), S = su(); if (!m || !S) return null;
     var c = null; try { c = S.ctx(d, m, mineHome(d, m)); S._state.ctx = c; } catch (e) { return null; }
     var st = S._state, free = c.gSubs != null ? c.gSubs - c.pend : st.left != null ? st.left : 5 - c.used - c.pend;   // FM's count first; else what mod-subs last heard; else 5 minus used and waiting
-    c.left = Math.max(0, free); c.stop = String(m.playing) === 'False'; c.busy = !!st.sending;
+    c.left = Math.max(0, free); c.stopK = S.stopWhy ? S.stopWhy(d) : (String(m.playing) === 'False' ? 'stop' : ''); c.stop = !!c.stopK; c.busy = !!st.sending;   // sub-stop-v2: the same check mod-subs.send() makes
     return c;
   }
-  function why(c) { return c.stop ? 'FM이 멈춰 있어요 · 경기가 흐르면 보낼 수 있어요 (하프타임은 FM 교체 화면)' : c.busy ? '보내는 중…' : c.left <= 0 ? '이 경기 교체를 다 썼어요' : ''; }
+  function why(c) { var S = su(); return c.stop ? ((S && S.stopKo && S.stopKo[c.stopK]) || 'FM이 멈춰 있어요 · 경기가 흐르면 보낼 수 있어요 (하프타임은 FM 교체 화면)') : c.busy ? '보내는 중…' : c.left <= 0 ? '이 경기 교체를 다 썼어요' : ''; }
   function fitTag(f) { return f >= 3 ? ['g', '같은 자리'] : f >= 2 ? ['', '같은 줄'] : f >= 1.2 ? ['', '비슷한 자리'] : f < 0 ? ['x', '다른 자리'] : ['', '']; }
   function pendFor(name) { var S = su(); if (!S) return null; var x = (S._state.pend || []).filter(function (y) { return cleanName(y.out) === name; })[0]; return x ? x.in : null; }
 
@@ -50,7 +50,7 @@
     return ' data-ppsr="' + esc(n) + '"' + (P.out === n ? ' data-ppson="1"' : '');
   }
   function rowTag(p) {
-    var n = cleanName(p.name), w = pendFor(n); if (w) return '<i class="pps-tg" title="FM이 다음 멈춤 때 바꿔요">↑ ' + esc(ln(w)) + ' 대기</i>';
+    var n = cleanName(p.name), w = pendFor(n); if (w) return '<i class="pps-tg" title="' + esc(ln(w)) + ' 투입 대기 · FM이 경기가 다음에 멈출 때 바꿔요 · 취소는 FM 교체 화면에서">↑ ' + esc(ln(w)) + '</i>';
     var k = P.q.filter(function (x) { return x.out === n; })[0]; return k ? '<i class="pps-tg q" title="「교체」 탭의 보낼 목록">↑ ' + esc(ln(k.in)) + '</i>' : '';
   }
   function after(p, ncols, d) {
@@ -60,7 +60,7 @@
     if (!me) { P.out = null; return ''; }
     var L = S.bench(c, n); if (!P.sel || !L.some(function (x) { return x.b.name === P.sel; })) P.sel = L[0] && L[0].b.name;
     var shown = P.all ? L : L.slice(0, 3), w = why(c);
-    var rows = shown.map(function (x, i) { var b = x.b, t = fitTag(x.k.f); return '<button type="button" class="pps-po' + (b.name === P.sel ? ' on' : '') + '" data-ppsin="' + esc(b.name) + '"><span class="p">' + esc(fpos(b.pos)) + '</span><span class="n">' + esc(ln(b.name)) + (i === 0 && !P.all ? '<em>추천</em>' : '') + '</span><span class="t ' + t[0] + '">' + esc(t[1]) + '</span><b class="fq' + ftc(b.cond) + '">' + (b.cond != null ? b.cond : '–') + '</b></button>'; }).join('');
+    var rows = shown.map(function (x, i) { var b = x.b, t = fitTag(x.k.f); return '<button type="button" class="pps-po' + (b.name === P.sel ? ' on' : '') + '" data-ppsin="' + esc(b.name) + '"><span class="p">' + esc(fpos(b.pos)) + '</span><span class="n">' + esc(ln(b.name)) + (i === 0 ? '<em>추천</em>' : '') + '</span><span class="t ' + t[0] + '">' + esc(t[1]) + '</span><b class="fq' + ftc(b.cond) + '">' + (b.cond != null ? b.cond : '–') + '</b></button>'; }).join('');
     var go = P.sel && !w;
     return '<tr class="pps-pk"><td colspan="' + ncols + '"><div class="pps-pkb">'
       + '<div class="pps-pkh"><span>↓ ' + esc(ln(n)) + ' 대신 · <b>비서 추천</b></span><span>교체 ' + c.left + ' 남음</span></div>'
@@ -79,14 +79,17 @@
     P.q.forEach(function (x) { qo[x.out] = x.in; qi[x.in] = x.out; });
     var room = c.left - P.q.length, w = why(c);
     var LINE = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5 }, rk = function (x) { return LINE[x.pos] != null ? LINE[x.pos] : 6; };
-    var L = c.on.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return rk(a.p) - rk(b.p) || a.i - b.i; }).map(function (x) { return x.p; }).map(function (p) {   /* the panel's own order (GK · 수비 · 미드 · 공격) */ var dim = qo[p.name] || pendFor(p.name); return '<button type="button" class="pps-r' + (P.so === p.name ? ' out' : '') + (dim ? ' dim' : '') + '" data-ppso="' + esc(p.name) + '"' + (dim ? ' disabled' : '') + '><span class="p">' + esc(fpos(p.pos)) + '</span><span class="n">' + esc(ln(p.name)) + (p.inj ? '<i class="pps-inj">부상</i>' : p.yellow ? '<i class="pps-yc"></i>' : '') + '</span><b class="fq' + ftc(p.cond) + '">' + (p.cond != null ? p.cond : '–') + '</b></button>'; }).join('');
-    var R = c.bench.map(function (b) { var dim = qi[b.name]; return '<button type="button" class="pps-r' + (P.si === b.name ? ' in' : '') + (dim ? ' dim' : '') + '" data-ppsi="' + esc(b.name) + '"' + (dim ? ' disabled' : '') + '><span class="p">' + esc(fpos(b.pos)) + '</span><span class="n">' + esc(ln(b.name)) + '</span><b class="fq' + ftc(b.cond) + '">' + (b.cond != null ? b.cond : '–') + '</b></button>'; }).join('');
-    var hint = w || (room <= 0 ? '보낼 목록이 남은 교체 수만큼 찼어요' : P.so ? '오른쪽에서 들어갈 선수를 누르세요' : P.si ? '왼쪽에서 나갈 선수를 누르세요' : '나갈 선수 · 들어갈 선수를 하나씩 누르면 짝이 돼요');
+    var ord = {}; try { var m0 = matchOf(d), O = Y.mcOrder((mineHome(d, m0) ? m0.hMen : m0.aMen) || [], 16, d); (O.men || []).forEach(function (p, i) { ord[cleanName(p.name)] = i; }); } catch (e) { }   /* R-2: the table's own row order */
+    var oi = function (x, i) { return ord[x.name] != null ? ord[x.name] : 100 + rk(x) * 20 + i; };
+    var L = c.on.map(function (p, i) { return { p: p, k: oi(p, i) }; }).sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.p; }).map(function (p) { var dim = qo[p.name] || pendFor(p.name); return '<button type="button" class="pps-r' + (P.so === p.name ? ' out' : '') + (dim ? ' dim' : '') + '" data-ppso="' + esc(p.name) + '"' + (dim ? ' disabled' : '') + '><span class="p">' + esc(fpos(p.pos)) + '</span><span class="n">' + esc(ln(p.name)) + (p.inj ? '<i class="pps-inj">부상</i>' : p.yellow ? '<i class="pps-yc"></i>' : '') + '</span><b class="fq' + ftc(p.cond) + '">' + (p.cond != null ? p.cond : '–') + '</b></button>'; }).join('');
+    var R = c.bench.map(function (b, i) { return { b: b, k: rk(b) * 100 + i }; }).sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.b; }).map(function (b) {   /* 후보: GK · 수비 · 미드 · 공격 */ var dim = qi[b.name]; return '<button type="button" class="pps-r' + (P.si === b.name ? ' in' : '') + (dim ? ' dim' : '') + '" data-ppsi="' + esc(b.name) + '"' + (dim ? ' disabled' : '') + '><span class="p">' + esc(fpos(b.pos)) + '</span><span class="n">' + esc(ln(b.name)) + '</span><b class="fq' + ftc(b.cond) + '">' + (b.cond != null ? b.cond : '–') + '</b></button>'; }).join('');
+    var hint = w ? '' : (room <= 0 ? '보낼 목록이 남은 교체 수만큼 찼어요' : P.so ? '오른쪽에서 들어갈 선수를 누르세요' : P.si ? '왼쪽에서 나갈 선수를 누르세요' : '나갈 선수 · 들어갈 선수를 하나씩 누르면 짝이 돼요');
     return '<div class="pps-b"><div class="pps-cols"><div><div class="pps-ch"><span>경기 중</span><span>체력</span></div>' + L + '</div>'
       + '<div><div class="pps-ch"><span>후보</span><span>체력</span></div>' + (R || '<p class="pps-no">남은 후보가 없어요</p>') + '</div></div>'
-      + '<div class="pps-qb">' + (P.q.length ? P.q.map(function (x, k) { return '<button type="button" class="pps-qi" data-ppsq="' + k + '" title="빼기"><span class="o">↓' + esc(ln(x.out)) + '</span> → <span class="i">↑' + esc(ln(x.in)) + '</span> ✕</button>'; }).join('') : '<span class="pps-hint">' + esc(hint) + '</span>')
+      + '<div class="pps-qb">' + (P.q.length ? P.q.map(function (x, k) { return '<button type="button" class="pps-qi" data-ppsq="' + k + '" title="빼기"><span class="o">↓' + esc(ln(x.out)) + '</span> → <span class="i">↑' + esc(ln(x.in)) + '</span> ✕</button>'; }).join('') : (w ? '<span class="pps-hint w">' + esc(w) + '</span>' : '<span class="pps-hint">' + esc(hint) + '</span>'))
       + '<button type="button" class="pps-send" data-ppsgoall="1"' + (P.q.length && !w ? '' : ' disabled') + '>' + (P.q.length ? P.q.length + '명 보내기' : '보내기') + '</button></div>'
-      + '<div class="pps-ft"><span>교체 <b>' + c.left + '</b> 남음' + (P.q.length ? ' · ' + esc(w || hint) : '') + '</span></div></div>';
+      + (w && P.q.length ? '<p class="pps-why pps-bw">' + esc(w) + '</p>' : '')   /* R-1: why the button is grey, beside it in amber */
+      + '<div class="pps-ft"><span>교체 <b>' + c.left + '</b> 남음' + (P.q.length && !w ? ' · ' + esc(hint) : '') + '</span></div></div>';
   }
   // one quiet line under the table: what mod-subs said about the last send (10 s), or the waiting count
   function status() {
@@ -133,7 +136,7 @@
     s.textContent = [
       R + '.pp-t tr[data-ppsr]{cursor:pointer}' + R + '.pp-t tr[data-ppsr]:hover td{background:rgba(242,177,52,.07)}',
       R + '.pp-t tr[data-ppson] td{background:rgba(242,177,52,.10)!important;border-top:1px solid #f2b134}' + R + '.pp-t tr[data-ppson] td.c-pos{box-shadow:inset 3px 0 0 #f2b134;color:#f2b134}',
-      R + '.pps-tg{font-style:normal;font-size:10.5px;font-weight:800;color:#f2b134;border:1px solid rgba(242,177,52,.55);border-radius:2px;padding:0 4px;line-height:15px;margin-left:5px;vertical-align:1px}' + R + '.pps-tg.q{color:#cfcfcf;border-color:#555}',
+      R + '.pps-tg{display:inline-block;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:-3px;font-style:normal;font-size:10.5px;font-weight:800;color:#f2b134;border:1px solid rgba(242,177,52,.55);border-radius:2px;padding:0 4px;line-height:15px;margin-left:5px;vertical-align:1px}' + R + '.pps-tg.q{color:#cfcfcf;border-color:#555}',
       R + '.pps-pk td{padding:0!important;height:auto!important;background:#101010!important;border-top:0!important;text-align:left}',
       R + '.pps-pkb{border-left:3px solid #f2b134;border-bottom:1px solid #f2b134;padding:6px 8px 7px 9px;min-width:0}',
       R + '.pps-pkh{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#9a9a9a;font-weight:700;margin-bottom:4px;white-space:nowrap}' + R + '.pps-pkh b{color:#f2b134}',
@@ -159,7 +162,7 @@
       R + '.pps-inj{font-style:normal;font-size:10px;font-weight:800;background:#c75a2a;color:#fff;border-radius:2px;padding:0 4px;margin-left:5px;line-height:15px}' + R + '.pps-yc{display:inline-block;width:7px;height:10px;border-radius:1px;background:#f2c94c;margin-left:5px;vertical-align:-1px}',
       R + '.pps-qb{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 8px;border-top:1px solid #2a2a2a;background:#121212;font-size:12px;min-height:38px}',
       R + '.pps-qi{border:0;border-radius:2px;background:#242424;color:#ededed;font:inherit;font-size:12px;font-weight:700;padding:3px 7px;cursor:pointer}' + R + '.pps-qi .o{color:#e5675a}' + R + '.pps-qi .i{color:#5cc46a}',
-      R + '.pps-hint{color:#9a9a9a;font-size:12px;flex:1}',
+      R + '.pps-hint{color:#9a9a9a;font-size:12px;flex:1;width:0;min-width:60%}' + R + '.pps-hint.w{color:#e8c547}' + R + '.pps-bw{margin:0;padding:0 8px 6px;background:#121212}',
       R + '.pps-send{margin-left:auto;border:0;border-radius:2px;background:#f2b134;color:#15100a;font:inherit;font-size:12px;font-weight:800;height:26px;padding:0 12px;cursor:pointer}',
       R + '.pps-ft{min-height:24px;display:flex;align-items:center;padding:3px 10px;line-height:1.35;font-size:12px;color:#8a8a8a;font-weight:700;border-top:1px solid #2a2a2a}' + R + '.pps-ft b{color:#ededed;margin:0 3px}',
       R + '.pps-st{margin:0;padding:5px 10px;font-size:12px;font-weight:700;border-top:1px solid #2a2a2a;line-height:1.35;max-width:420px}' + R + '.pps-st.ok{color:#7fd49a}' + R + '.pps-st.bad{color:#e9967a}' + R + '.pps-st.run{color:#9fd0ff}' + R + '.pps-st.ask{color:#f2b134}'
