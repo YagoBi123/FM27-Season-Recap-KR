@@ -18080,10 +18080,12 @@
     if (!pl) return; if (!box) { box = document.createElement('div'); box.id = 'sc-aipop'; box.className = 'sc-aipop'; document.body.appendChild(box); }
     box.innerHTML = '<h5 class="sc-ai-h">' + esc(pl.name) + '<small>' + esc(SC_GKO[pl.groups[0]] || '') + (pin ? ' · 닫기 Esc' : '') + '</small></h5>' + (pl.attrs ? scAttrGrid(pl, pl.groups[0], btn.getAttribute('data-scrole') || null, 'mini') + (pl.attrR ? '<p class="rt-key">범위로 보이는 능력치는 FM에서 아직 다 못 본 거예요</p>' : '') : '<p class="empty">아직 능력치를 보지 못했어요. 게임에서 스카우트를 보내면 채워져요.</p>');
     box.setAttribute('data-k', k); box.classList.toggle('pin', !!pin); box.style.display = 'block';
-    var r = btn.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - 20)), y = r.bottom + 6;
-    if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    var r = btn.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, W = window.innerWidth, H = window.innerHeight, x = Math.max(8, Math.min(W - w - 8, r.left - 20)), y = r.bottom + 6;
+    if (y + h > H - 8) { y = r.top - h - 6;   // sc-ai-v2 (Fable FIX-1): no room below or above → beside the ⓘ, never on top of it
+      if (y < 8) { y = Math.max(8, Math.min(H - h - 8, r.top - h / 2)); x = r.right + 10 + w <= W - 8 ? r.right + 10 : Math.max(8, r.left - w - 10); } }
     box.style.left = x + 'px'; box.style.top = y + 'px';
   }
+  window.addEventListener('scroll', function (e) { var bx = $('sc-aipop'); if (bx && bx.style.display === 'block' && !(e.target && e.target.nodeType === 1 && bx.contains(e.target))) scAiHide(1); }, { passive: true, capture: true });   // R-2: a scroll leaves no box behind
   function scAiHide(all) { var box = $('sc-aipop'); if (box && (all || !box.classList.contains('pin'))) { box.style.display = 'none'; box.classList.remove('pin'); } }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-scai]'), box = $('sc-aipop');
