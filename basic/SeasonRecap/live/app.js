@@ -25980,7 +25980,7 @@
     if (e.loan) return 'loan';
     if (rel && n.c) return 'rel';
     // Fable r1 #4: the club ids decide when both are known (short and long names of one club are not a move)
-    var same = e.toId != null && n.ci != null ? String(e.toId) === String(n.ci) : (function () { var a = cleanName(n.c), b = cleanName(to); return a === b || (a.length > 3 && b.length > 3 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)); })();
+    var same = e.toId != null && n.ci != null ? String(e.toId) === String(n.ci) : (function () { var a = cleanName(n.c) || '', b = cleanName(to) || '';   /* PC P3: free agent / retired → no club */ return a === b || (a.length > 3 && b.length > 3 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)); })();
     if (n.c && to && !rel && !same) return 'moved';
     if (e.wl) return 'l2b';
     return 'sold';
