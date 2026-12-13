@@ -132,6 +132,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     ok('V1', !V[0] && !V[1] && V[2] && !V[3] && !V[4] && V[5], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
+  // ov-gear-v1 (jacob card B): a window's ⚙ opens the FM list with that row open; no button over FM while something is on
+  { const ck = await ctx.newPage(); ck.on('pageerror', e => errs.push('CK ' + e)); await ck.goto(U + '/?overlay=1&ck=1');
+    await ck.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await ck.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); });
+    await sleep(2500); const c0 = await ck.evaluate(() => ({ pill: !!document.querySelector('#ovRoot .ovk-pill'), list: !!document.querySelector('#ovRoot .ovk'), last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('GN ' + e)); await nw.goto(U + '/?overlay=1&note=1'); await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 });
+    await nw.evaluate(() => { window.chrome.webview.postMessage = () => { }; }); await nw.waitForSelector('#ovRoot [data-ovgear]', { timeout: 15000 }).catch(() => { });
+    const hasG = await nw.evaluate(() => { const g = document.querySelector('#ovRoot [data-ovgear]'); if (g) g.click(); return g ? g.getAttribute('data-ovgear') : ''; });
+    await sleep(1800); const c1 = await ck.evaluate(() => ({ list: !!document.querySelector('#ovRoot .ovk'), open: (document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]') || {}).getAttribute ? document.querySelector('#ovRoot .ovk-rw.open [data-ovkk]').getAttribute('data-ovkk') : '', last: (window.__msgs || []).filter(m => /^ov:(show|hide)/.test(m)).pop() || '' }));
+    if (process.env.SHOT) { await ck.screenshot({ path: '/tmp/ck/list.png', clip: { x: 0, y: 0, width: 380, height: 640 } }); await nw.hover('#ovRoot'); await sleep(300); await nw.screenshot({ path: '/tmp/ck/info.png', clip: { x: 0, y: 0, width: 460, height: 140 } }); }
+    ok('K-gear', !c0.pill && !c0.list && /hide|^$/.test(c0.last) && hasG === 'gslive' && c1.list && c1.open === 'gslive' && /^ov:show/.test(c1.last), '창의 ⚙ → FM 목록이 그 창 줄을 펼친 채 열림 · 평소엔 FM 위 버튼 없음: ' + JSON.stringify({ c0, hasG, c1 }));
+    await nw.close(); await ck.close(); }
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
   for (const r of rows) console.log((r[1] ? '✅ ' : '❌ ') + r[0] + ' ' + r[2]);
   const bad = rows.filter(r => !r[1]).length; console.log(bad ? 'FAIL ' + bad : 'OK ' + rows.length);
