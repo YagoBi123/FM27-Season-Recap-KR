@@ -123,6 +123,9 @@ let srv;
 
   // ── round 2: jackpot off-match + 🛟 one miss of four ──
   const R2P = [[T[0], T[1]], [T[2], T[3]], [T[4], T[5]], [T[6], T[7]], [T[9], T[10]]], R2 = fx('2027-10-27', R2P.concat([[ME, T[8]]]));
+  // rb-live-v1 (6.0.19): the mock's live→idle switch drops the data version (a DLL re-bind look-alike), so the finished 10/20 match is now
+  // kept as 'just played' until FM files its report — which this mock never does. Days later in real FM the report is long in; let it go here.
+  await p.evaluate(() => { YG.state.mcSeenLive = null; YG.state.mcFinal = null; });
   ctl({ mode: 'idle', date: '2027-10-25', patch: { next: nx('2027-10-27', T[8]), roundFx: R2 } }); await sleep(5000); await go();
   const res2 = {}; R2P.forEach(([h, a], i) => { res2[h + '|' + a] = [i % 3, (i + 1) % 2]; }); res2[ME + '|' + T[8]] = [3, 0];
   await p.evaluate(([P]) => YG.mods.ybx._set6('2027-10-27', P), [res2]); await go(); await clk('[data-ybs6go]');
