@@ -309,6 +309,22 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void PlayerWithFmLoanClubButNoDealIsLoanedOut()
+        {
+            // loan-flag-v1 (GitHub #144/#207): a loan agreed before this season has no departure here; FM's LoanClub decides
+            var raw = TestData.Season();
+            var row = raw.Items(SeasonSpec.Players).Single(x => x.Get("Name") != null && x.Get("Name").Contains("Striker One"));
+            row.Values["LoanClub.Name"] = TestData.Link("Faraway FC");
+            var d = SeasonDataBuilder.Build(raw, _ => { });
+            var p = d.Players.Single(x => x.Name == "Striker One");
+            Assert.True(p.LoanedOut);
+            Assert.Equal("Faraway FC", p.LoanClub);
+            Assert.DoesNotContain(d.Squad, x => x.Name == "Striker One");
+            Assert.True(d.Players.Single(x => x.Name == "Loaned Away").LoanedOut);   // the deal-based one still counts
+            Assert.False(d.Players.Single(x => x.Name == "Keeper Two").LoanedOut);
+        }
+
+        [Fact]
         public void PlayersJoiningMidSeasonAreFlagged()
         {
             var d = Build();

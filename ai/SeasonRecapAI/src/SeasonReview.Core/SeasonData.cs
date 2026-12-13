@@ -1405,15 +1405,22 @@ namespace SeasonReview
             // loan-cap-v1 (PC 12-10 Venezia 4/14: 야고비 36명, FM 성인 선수단 44): a loan that ended (back in January, now unregistered)
             // has no arrival in FM's transfer list, so its summer departure kept the man 'out on loan'. FM's own count of players out
             // on loan caps it: the newest loan deals are the ones still running.
-            if (cap is int c && c >= 0 && away.Count > c)
-                away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(c).ToList();
-            var awaySet = new HashSet<PlayerSeason>(away);
+            // loan-flag-v1 (GitHub #144/#207, PC 12-13 Nottingham: Cuiabano out at VDG showed 19 출전 / 16 선발 as ours, '팀 도움 3위'):
+            // a loan agreed before this season has no departure in this season's transfer list, so FM's own 'LoanClub' on the
+            // player decides too. Those count first; the deal-based ones fill up to FM's out-on-loan count.
+            var flagged = data.Players.Where(p => p.Name != null && p.LoanIn != true && !string.IsNullOrWhiteSpace(p.LoanClubName)
+                && !string.Equals(p.LoanClubName, data.Club, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(p.LoanClubName, data.ClubLongName, StringComparison.OrdinalIgnoreCase)).ToList();
+            away = away.Where(p => !flagged.Contains(p)).ToList();
+            if (cap is int c && c >= 0 && away.Count > Math.Max(0, c - flagged.Count))
+                away = away.OrderByDescending(p => loanedOut[p.Name].Date ?? DateTime.MinValue).Take(Math.Max(0, c - flagged.Count)).ToList();
+            var awaySet = new HashSet<PlayerSeason>(away.Concat(flagged));
             foreach (var p in data.Players)
             {
                 if (awaySet.Contains(p))
                 {
                     p.LoanedOut = true;
-                    p.LoanClub = loanedOut[p.Name].OtherClub;
+                    p.LoanClub = loanedOut.TryGetValue(p.Name, out var deal) && deal.OtherClub != null ? deal.OtherClub : p.LoanClubName;
                 }
                 p.JoinedMidSeason = !p.LoanedOut && lateArrivals.Contains(p.Name);
             }
