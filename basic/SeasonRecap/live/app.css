@@ -12502,3 +12502,7 @@ html.overlay body:not([class*="ysk-ovset-"]) #ovRoot.cap:not(:empty){background:
 html.goalwin #ovRoot#ovRoot.gwin{background:transparent!important;border:0!important}   /* Fable T1: the band above GOAL stays see-through */
 html.goalwin #ovRoot::before{display:none!important}   /* Fable S1: the 3-px line would float above GOAL over the see-through band */
 html.fj-hold .fjnw *{animation-play-state:paused!important}
+/* fj-win-v1: the 득점 카드 window's move sample (its real footprint) */
+html.overlay .fjw-mv{position:relative;box-sizing:border-box;background:#161616;border:2px dashed #f2b134;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ededed;font-family:inherit}
+html.overlay .fjw-mv b{font-size:22px;font-weight:900}html.overlay .fjw-mv span{font-size:14px;color:#b4b4b4;font-weight:600}
+html.overlay .fjw-mv .gs-mv{position:absolute;right:8px;bottom:8px}

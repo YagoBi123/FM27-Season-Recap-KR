@@ -64,6 +64,30 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
       for (let c = 0; c < 4; c++) { const cs = []; for (let k = 0; k < 12; k++) { const r = YG.ov3.gsLive(d, t); if (r && r.pages[r.i]) { const ty = r.pages[r.i].t; if (cs[cs.length - 1] !== ty) cs.push(ty); if (seen.indexOf(ty) < 0) seen.push(ty); } t += 1000; } clips.push(cs); t += 5000; }
       return { n: (S.gslC.pages || []).length, seen, clips }; });
     ok('C5', R5.clips.every(c => c.length >= Math.min(3, R5.n)), '12초 하이라이트마다 카드 3장 (4초씩): ' + JSON.stringify(R5)); await nw.close(); }
+  // fj-win-v1 (jacob 12-13 '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the card in its own window, the info window apart
+  for (const fjp of ['tl', 'tc']) {
+    await pg.evaluate(P => { localStorage.setItem('yagobi.fjlook', 'calm'); localStorage.setItem('yagobi.ovfj', JSON.stringify(P === 'tc' ? { pl: 'tc' } : {})); localStorage.setItem('yagobi.ovnote', JSON.stringify({ pl: 'tl' })); }, fjp);
+    fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));
+    const fw = await ctx.newPage(); fw.on('pageerror', e => errs.push('F ' + e)); await fw.goto(U + '/?overlay=1&note=1&fj=1');
+    const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('FN ' + e)); await nw.goto(U + '/?overlay=1&note=1');
+    for (const p of [fw, nw]) { await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await p.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); }); }
+    await sleep(3000);
+    const nInfo0 = await nw.evaluate(() => !!document.querySelector('#ovRoot .gs-live'));
+    const inj = p => p.evaluate(() => { const S = YG.state, d = S.data, m = d.liveMatch.match, mh = m.mineHome != null ? m.mineHome : m.home === d.club, men = (mh ? m.hMen : m.aMen) || [], who = (men[men.length - 1] || {}).name || 'X';
+      if (S.gs) S.gs.cur = { at: Date.now(), id: S.gs.id, ours: true, mean: '앞서가는 골', min: "63'", home: m.home, away: m.away, hs: +m.hs || 0, as: +m['as'] || 0, who, today: 1 }; });
+    await inj(fw); await inj(nw); await sleep(2000);
+    const F = await fw.evaluate(() => ({ card: !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'), show: (window.__msgs || []).some(m => /^ov:show:/.test(m)) }));
+    const N = await nw.evaluate(() => ({ card: !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'), info: !!document.querySelector('#ovRoot .gs-live'), strip: !!document.querySelector('#ovRoot .gs:not(.gs-live)') }));
+    ok('F-' + fjp, F.card && F.show && !N.card && !N.strip && (fjp === 'tl' ? !N.info : N.info === nInfo0), '득점 카드는 자기 창 (' + fjp + '), 정보창엔 카드·골 띠 없음, 같은 자리면 정보창이 비킴: ' + JSON.stringify({ F, N, nInfo0 }));
+    await fw.close(); await nw.close();
+  }
+  await pg.evaluate(() => { localStorage.removeItem('yagobi.ovfj'); localStorage.removeItem('yagobi.ovnote'); localStorage.removeItem('yagobi.fjwup'); localStorage.removeItem('yagobi.fjshow'); });
+  { const fw = await ctx.newPage(); fw.on('pageerror', e => errs.push('FM ' + e)); await fw.goto(U + '/?overlay=1&note=1&fj=1'); await fw.waitForFunction(() => window.YG && YG.state && YG.state.data, null, { timeout: 40000 });
+    const M = await fw.evaluate(async () => { YG.state.ovMove = true; YG.ovApply && 0; await new Promise(r => setTimeout(r, 1500)); const smp = !!document.querySelector('#ovRoot .fjw-mv'); window.__ovMoved && window.__ovMoved(0.5, 0.3, 1); await new Promise(r => setTimeout(r, 1200)); return { smp, saved: localStorage.getItem('yagobi.ovfj'), gone: !document.querySelector('#ovRoot .fjw-mv'), sh: YG.state.gsShown, mv: YG.state.ovMove }; });
+    ok('F-mv', M.smp && /0\.5/.test(M.saved || '') && M.gone, '옮기기 모드: 득점 카드 자리 견본 → 옮긴 자리 따로 저장: ' + JSON.stringify(M)); await fw.close();
+    await pg.evaluate(() => localStorage.removeItem('yagobi.ovfj')); }
+  // the main window asks the exe for the card window during a match, and the move-all list names it
+  { const P = await pg.evaluate(async () => { await new Promise(r => setTimeout(r, 300)); return window.__ovPlaces ? window.__ovPlaces() : ''; }); ok('F-pl', P.split('|').length >= 7, '모두 옮기기 목록에 득점 카드 · 선수 기록 판 자리: ' + P); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
