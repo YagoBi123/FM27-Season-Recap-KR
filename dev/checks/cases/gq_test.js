@@ -89,6 +89,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await pg.evaluate(() => localStorage.removeItem('yagobi.ovfj')); }
   // the main window asks the exe for the card window during a match, and the move-all list names it
   { const P = await pg.evaluate(async () => { await new Promise(r => setTimeout(r, 300)); return window.__ovPlaces ? window.__ovPlaces() : ''; }); ok('F-pl', P.split('|').length >= 7, '모두 옮기기 목록에 득점 카드 · 선수 기록 판 자리: ' + P); }
+  // var-again-v1 (PC Round 6: VAR took our 62′ goal, the 75′ goal made the same score again → no GOAL): FM's goal record is the second witness
+  { const V = await pg.evaluate(() => { const A = YG.ov3.gwAgain, now = Date.now(), G = {}, mk = L => ({ hInc: L.map(x => ({ type: '1', time: x[0] + "'", p: x[1] })) });
+      const r0 = A(G, mk([[62, 'Stansfield']]), true, now); G.chAt = now - 120000; G.lastMn = 62;
+      const r1 = A(G, mk([[62, 'Stansfield']]), true, now); const r2 = A(G, mk([[75, 'Stansfield']]), true, now);
+      const H = { chAt: now - 5000, lastMn: 30 }; A(H, mk([]), true, now); const r3 = A(H, mk([[30, 'Swan']]), true, now);   // a normal goal: the record comes a few seconds after the score
+      return [r0, r1, r2, r3]; });
+    ok('V1', !V[0] && !V[1] && V[2] && !V[3], 'VAR 뒤 같은 점수 골: FM 골 기록에 새 골이 생기면 GOAL (보통 골은 두 번 안 뜸) ' + JSON.stringify(V)); }
   // settings row
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e))); await p2.goto(U + '/'); await sleep(3000);
   ok('E0', !errs.length, '페이지 오류 없음 ' + errs.slice(0, 3).join(' | '));
