@@ -26,13 +26,13 @@
     cap: ['비서가 경기 상황을 한마디씩 말해 줘요', [['pl.cap', '자리', [['tl', '왼쪽 위'], ['tr', '오른쪽 위'], ['bl', '왼쪽 아래'], ['bc', '아래 가운데'], ['br', '오른쪽 아래']]], ['hold', '떠 있는 시간', [['7', '7초'], ['15', '15초'], ['30', '30초'], ['0', '항상']]], ['sz.cap', '크기', SZ]]],
     gslive: ['순위 · 흐름 · 다른 경기 카드가 번갈아 떠요 · 누르면 고정', [['pl.gs', '자리', [['tl', '왼쪽 위'], ['tc0', '위 가운데'], ['bc', '아래 가운데']]], ['gsz', '크기', SZ]]],
     pp: ['우리 선수 평점 · 체력 표 (하이라이트 동안)', [['pl.pp', '자리', [['bl', '왼쪽 아래'], ['br', '오른쪽 아래']]], ['sz.pp', '크기', SZ]]],
-    goal: ['우리 골이면 GOAL! 뒤에 득점 카드가 떠요 · Alt를 누르고 있으면 멈춰요', [['pl.goal', '자리', [['tl', '왼쪽 위'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]], ['fjlook', '크기', [['calm', '작게'], ['full', '크게']]], ['fjdur', '떠 있는 시간', [['s', '5초'], ['m', '6.5초'], ['l', '9초']]], ['gop', '진하기', [['70', '연하게'], ['85', '보통'], ['100', '진하게']]]]],
+    goal: ['우리 골이면 가운데 GOAL (득점 선수 카드는 설정 › 실험 기능) · Alt를 누르고 있으면 멈춰요', [['pl.goal', '자리', [['tl', '왼쪽 위'], ['mid', '가운데'], ['free:0.3400:0.0900', '위 가운데']]], ['fjlook', '크기', [['calm', '작게'], ['full', '크게']]], ['fjdur', '떠 있는 시간', [['s', '5초'], ['m', '6.5초'], ['l', '9초']]], ['gop', '진하기', [['70', '연하게'], ['85', '보통'], ['100', '진하게']]]]],
     gstrip: ['골 · 퇴장 때 위쪽 정보창 자리에 6초 동안 한 줄', []],
     fj: ['켜면 득점 카드 · 주인공 · MOM 카드까지 · 끄면 GOAL! 팝업만', []],
     gsq: ['켜면 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', []],
     all: ['', [['op', '진하기', [['1', '유리처럼'], ['70', '연하게'], ['86', '보통'], ['100', '진하게']]], ['when', '보이는 때', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']]]]]
   };
-  function segs(k) { var c = K(); return DET[k][1].map(function (o) { var cur = c.cur(o[0]); return '<div class="ovk-o"><span>' + esc(o[1]) + '</span><div>' + o[2].map(function (v) { return '<button type="button" data-ovko="' + o[0] + '" data-v="' + esc(v[0]) + '" class="' + (String(cur) === v[0] ? 'on' : '') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div></div>'; }).join(''); }
+  function segs(k) { var c = K(), fc = false; try { fc = localStorage.getItem('yagobi.lab.fjcard') === '1'; } catch (e) { } return DET[k][1].filter(function (o) { return fc || (o[0] !== 'fjlook' && o[0] !== 'fjdur'); }).map(function (o) { var cur = c.cur(o[0]); return '<div class="ovk-o"><span>' + esc(o[1]) + '</span><div>' + o[2].map(function (v) { return '<button type="button" data-ovko="' + o[0] + '" data-v="' + esc(v[0]) + '" class="' + (String(cur) === v[0] ? 'on' : '') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div></div>'; }).join(''); }
   function det(k) { return '<div class="ovk-d">' + (DET[k][0] ? '<p>' + esc(DET[k][0]) + '</p>' : '') + segs(k) + '</div>'; }
   var isOv = /[?&]overlay=1/.test(location.search) && /[?&]ck=1/.test(location.search);
   function hint(k) {
