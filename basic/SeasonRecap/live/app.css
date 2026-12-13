@@ -11559,7 +11559,7 @@ body.v6 #sbSlim .sbh-wp { display: none; }
 .gt .gt-ot{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--uin35, #d5cfe2)}.gt .gt-ot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gt .gt-ot b{color:#fff}
 .gt .gt-nv{flex:none;width:30px;display:flex;flex-direction:column;align-items:stretch;border-left:1px solid rgba(255,255,255,.14)}.gt .gt-nv i{flex:1;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:17px;color:var(--uin37, #e5e7eb);cursor:pointer}.gt .gt-nv i:hover{background:rgba(255,255,255,.14)}.gt .gt-nv em{font-style:normal;font-size:13px;color:var(--uin31, #b9b3c7);text-align:center;line-height:1.1}
 .gt .gt-pr{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ga);transform-origin:left center;animation:gtpr 4s steps(16) both;pointer-events:none}@keyframes gtpr{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:gtin .2s ease-out both}@keyframes gtin{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
+.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@keyframes gtin{from{transform:translateX(8px);opacity:0}40%{opacity:.85}to{transform:none;opacity:1}}   /* soft-turn-v1 (jacob 12-13 23:20 '바뀌는것도 좀만더 부드럽게'): longer, gentler, smaller move; transform/opacity only */
 @media (prefers-reduced-motion:reduce){.gt.gt-in .gt-mid,.gt.gt-in .gt-side{animation:none}.gt .gt-pr{display:none}}html.ov-rest .gt .gt-pr{animation-play-state:paused}
 /* 중계 노트 graphics inside the side slot (photo, mini ranks, bars, dots) in this skin's colours, never under 12px */
 .gt .gt-g{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-height:70px;overflow:hidden;padding:3px}
@@ -12534,7 +12534,7 @@ html.overlay .fjw-mv .gs-mv{position:absolute;right:8px;bottom:8px}
 .gt2 .g2-bd{display:flex;align-items:center;gap:12px;min-width:0;height:74px;cursor:pointer;color:#ededed}
 .gt2 .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.gt2 .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
 .gt2 .g2-nv{position:absolute;right:30px;bottom:6px;display:none;gap:4px;border:0!important}.gt2:hover .g2-nv{display:flex}.gt2 .g2-nv i{font-style:normal;width:20px;height:20px;border-radius:4px;background:#262626;color:#cfcfcf;text-align:center;font:800 14px/19px sans-serif;cursor:pointer}
-.gt2.gt-in .g2-bd{animation:gtin .2s ease-out both}@media (prefers-reduced-motion:reduce){.gt2.gt-in .g2-bd{animation:none}}
+.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@media (prefers-reduced-motion:reduce){.gt2.gt-in .g2-bd{animation:none}}
 .gt2 .up,.gt2 .g2-big .up{color:#5fc27e}.gt2 .dn,.gt2 .g2-big .dn{color:#e5604f}.gt2 .dm{color:#8a8a8a}.gt2 .bad{color:#e5604f}
 /* 순위 */
 .gt2 .g2-big{flex:none;width:80px;text-align:center;border-right:1px solid #2e2e2e;padding-right:10px;display:flex;flex-direction:column;align-items:center}
