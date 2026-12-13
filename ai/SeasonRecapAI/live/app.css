@@ -12534,7 +12534,7 @@ html.overlay .fjw-mv .gs-mv{position:absolute;right:8px;bottom:8px}
 .gt2 .g2-bd{display:flex;align-items:center;gap:12px;min-width:0;height:74px;cursor:pointer;color:#ededed}
 .gt2 .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.gt2 .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
 .gt2 .g2-nv{position:absolute;right:30px;bottom:6px;display:none;gap:4px;border:0!important}.gt2:hover .g2-nv{display:flex}.gt2 .g2-nv i{font-style:normal;width:20px;height:20px;border-radius:4px;background:#262626;color:#cfcfcf;text-align:center;font:800 14px/19px sans-serif;cursor:pointer}
-.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@media (prefers-reduced-motion:reduce){.gt2.gt-in .g2-bd{animation:none}}
+.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:gtin .42s cubic-bezier(.22,.61,.36,1) both}@media (prefers-reduced-motion:reduce){.gt2.gt-in .g2-bd,.gt2.gt-in .g2-hd b{animation:none}}
 .gt2 .up,.gt2 .g2-big .up{color:#5fc27e}.gt2 .dn,.gt2 .g2-big .dn{color:#e5604f}.gt2 .dm{color:#8a8a8a}.gt2 .bad{color:#e5604f}
 /* 순위 */
 .gt2 .g2-big{flex:none;width:80px;text-align:center;border-right:1px solid #2e2e2e;padding-right:10px;display:flex;flex-direction:column;align-items:center}
