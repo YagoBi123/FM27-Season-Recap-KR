@@ -170,8 +170,10 @@ namespace SeasonReview
                     if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                     var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c != null) { m.cond = c; hit++; }
                     m.perf = SeasonDataBuilder.Text(q.Get("Player.Performance")) ?? m.perf;
-                    m.body = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")) ?? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString"))
-                        ?? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) ?? m.body;   // body-probe-v1
+                    var b1 = SeasonDataBuilder.Text(q.Get("Player.BodyLanguage.InteractionBodyLanguageString")); var b2 = b1 == null ? SeasonDataBuilder.Text(q.Get("BodyLanguage.InteractionBodyLanguageString")) : null;
+                    var b3 = b1 == null && b2 == null ? SeasonDataBuilder.Text(q.Get("Player.Person.BodyLanguage.InteractionBodyLanguageString")) : null;
+                    if (b1 != null) BodyHit[0]++; else if (b2 != null) BodyHit[1]++; else if (b3 != null) BodyHit[2]++;
+                    m.body = b1 ?? b2 ?? b3 ?? m.body;   // body-probe-v1 (+ Fable r2: count which path answers, 'body hit a/b/c' on the read log)
                     lock (CondCache) CondCache[m.name] = (c, m.perf, m.body, DateTime.UtcNow);   // read-diet-v1
                 }
                 return hit;
@@ -181,6 +183,7 @@ namespace SeasonReview
 
         // read-diet-v1: the live condition / performance / body language read on the last full read that asked the match's player list,
         // by name; the full reads in between (and only within 90 s of the value) use these instead of the stats rows' frozen kick-off value.
+        public static readonly int[] BodyHit = new int[3];   // body-probe-v1: Player.BodyLanguage / BodyLanguage / Player.Person.BodyLanguage
         private static readonly Dictionary<string, (int? cond, string perf, string body, DateTime at)> CondCache = new(StringComparer.Ordinal);
         private static DateTime _livePAsked = DateTime.MinValue;
         /// <summary>read-diet-v1: whether this full read asks FM's both-teams match player list (48 rows): the first one, then at most every 25 s.</summary>
@@ -191,13 +194,18 @@ namespace SeasonReview
             if ((now - _livePAsked).TotalSeconds < 30) return false;   // pp-fast-v1: the condition comes with the tick now; this list is only for FM's words
             _livePAsked = now; return true;
         }
-        private static DateTime _tickPAsked = DateTime.MinValue, _subAsk = DateTime.MinValue;
+        private static DateTime _tickPAsked = DateTime.MinValue, _subAsk = DateTime.MinValue, _tickCAsked = DateTime.MinValue;
+        private static readonly Dictionary<string, int> _subAsks = new(StringComparer.Ordinal);   // Fable r2 P1: at most 3 full reads per unknown name
+        /// <summary>pp-fast-v1 (Fable r2): whether the tick that asks the players also asks the live condition list (48 rows): every 10 s; the
+        /// ratings come every 5 s. The condition moves about 1 a minute, so the flags/score tick carries the big list half as often.</summary>
+        public static bool TickCondNow;
         /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
         public static bool WantTickPlayers()
         {
             var now = DateTime.UtcNow;
-            if (!LiveNow || _last?.match == null || (now - _tickPAsked).TotalSeconds < 5) return false;
-            _tickPAsked = now; return true;
+            if (!LiveNow || _last?.match == null) { lock (_subAsks) _subAsks.Clear(); return false; }
+            if ((now - _tickPAsked).TotalSeconds < 5) return false;
+            _tickPAsked = now; TickCondNow = (now - _tickCAsked).TotalSeconds >= 9.5; if (TickCondNow) _tickCAsked = now; return true;
         }
         /// <summary>pp-fast-v1: lays the tick's ratings and live condition over the men by name; a man on the pitch the last full read did not
         /// have (a substitution) asks for the full read now (at most every 8 s). Returns how many values changed.</summary>
@@ -214,7 +222,12 @@ namespace SeasonReview
                     foreach (var p in rows)
                     {
                         var name = SeasonDataBuilder.Text(p.Get("Player.Name")); if (name == null) continue;
-                        if (!known.Contains(name)) { if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8)) { _subAsk = DateTime.UtcNow; ReadWanted = true; } continue; }
+                        if (!known.Contains(name))
+                        {
+                            if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8))
+                                lock (_subAsks) { _subAsks.TryGetValue(name, out var k); if (k < 3) { _subAsks[name] = k + 1; _subAsk = DateTime.UtcNow; ReadWanted = true; SubAskNote = "tick sub ask " + name + " " + (k + 1); } }
+                            continue;
+                        }
                         var rt = Num(p.Get("TotalRating"));
                         if (rt is double v && v > 0 && v <= 10) { var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
                     }
@@ -241,7 +254,8 @@ namespace SeasonReview
 
         /// <summary>Fable U1: the read that was to carry the list did not start, so the next one asks it again.</summary>
         public static void LivePNotSent() => _livePAsked = DateTime.MinValue;
-        public static void TickPNotSent() => _tickPAsked = DateTime.MinValue;
+        public static void TickPNotSent() { _tickPAsked = DateTime.MinValue; if (TickCondNow) _tickCAsked = DateTime.MinValue; }
+        public static string SubAskNote;   // Fable r2 P1: shown once on the next full read's note line
 
         private static int CondKept(List<Man> men)
         {
@@ -752,6 +766,8 @@ namespace SeasonReview
                 // cond-live-v4: the live condition from the match's own player lists (by name) wins over the stats rows' frozen value
                 var lp = m == null ? null : r.Items(SeasonSpec.MatchView + SeasonSpec.MatchLiveP).FirstOrDefault();
                 if (lp == null && m != null) { int kept = CondKept(m.hMen) + CondKept(m.aMen); Note += $" || livep kept {kept}"; }   // read-diet-v1
+                if (SubAskNote != null) { Note += " || " + SubAskNote; SubAskNote = null; }
+                if (lp != null) Note += $" || body hit {BodyHit[0]}/{BodyHit[1]}/{BodyHit[2]}";
                 if (lp != null)
                 {
                     int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);

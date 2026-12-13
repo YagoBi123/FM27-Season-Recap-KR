@@ -1135,7 +1135,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
                 bool tpAsk = LiveMatch.WantTickPlayers();
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
                 _tickStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveTick;

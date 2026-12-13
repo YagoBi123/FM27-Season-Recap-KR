@@ -257,7 +257,7 @@ namespace SeasonReview
         /// v5.13.1: the one-second look at the running match: clock, score, what is on screen and the team numbers.
         /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
         /// </summary>
-        public static Spec BuildMatchTick(bool players = false)
+        public static Spec BuildMatchTick(bool players = false, bool cond = true)
         {
             var spec = new Spec { RequestFrames = 40 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
@@ -269,8 +269,9 @@ namespace SeasonReview
             // the live condition only. The full read no longer asks that list for the condition (it keeps it for the body word, ≥30 s apart).
             if (players)
                 spec.Global("Match", new Spec().Context("isHomeTeam", true).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", true).Value(TickManValues), 14, TickMen), MatchView + TickHome)
-                    .Global("Match", new Spec().Context("isHomeTeam", false).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(TickManValues), 14, TickMen), MatchView + TickAway)
-                    .Global("Match", new Spec().List("MatchPlayers", new Spec().Value(TickCondValues), 48, MatchLiveAll), MatchView + TickCond);
+                    .Global("Match", new Spec().Context("isHomeTeam", false).List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", false).Value(TickManValues), 14, TickMen), MatchView + TickAway);
+            if (players && cond)   // Fable r2: the 48-row condition list every other players tick (10 s)
+                spec.Global("Match", new Spec().List("MatchPlayers", new Spec().Value(TickCondValues), 48, MatchLiveAll), MatchView + TickCond);
             return spec;
         }
         public static readonly string[] TickManValues = { "Player.Name", "TotalRating" };
