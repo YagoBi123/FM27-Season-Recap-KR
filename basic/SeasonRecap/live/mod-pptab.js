@@ -93,6 +93,7 @@
     try { O = Y.mcOrder(list || [], 16, d); } catch (e) { O = { men: (list || []).slice() }; }
     var men = (O.men || []).filter(function (p) { return p && p.name && !(opts.ov && p._gone); });
     if (!men.length) return '<p class="pp-none">FM이 선수 기록을 보여 주면 여기에 나와요.</p>';
+    if (cols.indexOf('body') >= 0 && !men.some(function (p) { return p.body || p.perf; })) cols = cols.filter(function (k) { return k !== 'body'; });   // body-skip-v1 (PC 222 B3): no FM word for anyone yet (first match after a load) → no column of dashes
     var head = '<tr><th class="c-pos">포지션</th><th class="c-nm">이름</th>' + cols.map(function (k) { return '<th data-ppcol="' + k + '" title="' + esc(BY[k][2]) + ' · 끌어서 순서 바꾸기">' + esc(BY[k][1]) + '</th>'; }).join('') + '</tr>';
     var rows = men.map(function (p) {
       return '<tr class="' + (p._gone ? 'gone' : '') + (p._came ? ' came' : '') + '"' + (opts.menu ? ' data-ppman="' + esc(cleanName(p.name)) + '"' : '') + '><td class="c-pos">' + esc(posOf(p)) + '</td>' + nameCell(p) + cols.map(function (k) { return cell(k, p, d, opts.live); }).join('') + '</tr>';
