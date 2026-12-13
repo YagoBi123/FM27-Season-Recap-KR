@@ -218,11 +218,11 @@ namespace SeasonReview
                 Finish("unchanged", 0, ",\"sent\":0"); return;
             }
             _events = events; _target = target;
-            // sub-how-v1: a PC probe kit can also put "nomake" or "noclose" in BepInEx/SeasonRecap-logs/sub-how.txt.
+            // sub-how-v2: a PC probe kit can put "full" or "noclose" in BepInEx/SeasonRecap-logs/sub-how.txt; anything else (e.g. "off") = default.
             if (_order.How == null)
-                try { var hf = System.IO.Path.Combine(Diagnostics.Folder, "sub-how.txt"); if (System.IO.File.Exists(hf)) { var hv = System.IO.File.ReadAllText(hf).Trim(); if (hv == "nomake" || hv == "noclose") _order.How = hv; } } catch (Exception) { }
-            if (_order.How == "nomake") _lines.Add("방식 nomake");
-            else Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null);
+                try { var hf = System.IO.Path.Combine(Diagnostics.Folder, "sub-how.txt"); if (System.IO.File.Exists(hf)) { var hv = System.IO.File.ReadAllText(hf).Trim(); if (hv == "full" || hv == "noclose") _order.How = hv; } } catch (Exception) { }
+            // sub-how-v2 (PC 621): no "making changes" by default; with it FM 27.2 opens its tactics screen and leaves it open.
+            if (_order.How == "full") { _lines.Add("방식 full"); Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null); }
             _stage = Stage.Swap; _frames = 0; _stepAt = Environment.TickCount;
         }
 
