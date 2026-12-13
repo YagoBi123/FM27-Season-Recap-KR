@@ -351,6 +351,10 @@ namespace SeasonReview
             "DistanceRan", "FoulsMade", "YellowCardedInMatch", "RedCardedInMatch", "TotalSaves",
             // The condition the game shows the manager (the percentage on the tactics screen), for the substitution hints.
             "Player.Condition", "Player.ConditionString",
+            // cond-live-v2 (PC 222 B3: 체력 100 for everyone at 63', and the match's own player list is never read): the live match condition
+            // FM's match screen shows, asked under the names it may have on the stats row (unanswered ones are dropped); the read log shows which.
+            "MatchPlayer.Condition", "MatchPlayer.ConditionString", "Condition", "ConditionString", "Player.MatchCondition",
+            "MatchPlayer.BodyLanguage.InteractionBodyLanguageString", "MatchPlayer.Performance", "MatchPlayer.Morale",
             // v5.14.2: when a player came on or went off (asked under the names the game may use; an unanswered one is dropped).
         };
 
