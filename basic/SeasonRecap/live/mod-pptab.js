@@ -116,7 +116,7 @@
     var xg = 0, xa = 0, any = false; (list || []).forEach(function (p) { if (!p) return; var g = numOf(p, 'xg'), a = numOf(p, 'xa'); if (g != null) { xg += g; any = true; } if (a != null) { xa += a; any = true; } });
     var subs = m && m.qsSubs != null && !isNaN(+m.qsSubs) ? +m.qsSubs : null;
     if (!any && subs == null) return '';
-    return '<div class="pp-foot">' + (any ? '팀 xG <b>' + xg.toFixed(2) + '</b><i>·</i>xA <b>' + xa.toFixed(2) + '</b>' : '') + '<span></span>' + (subs != null ? '교체 <b>' + subs + '명</b> 남음' : '') + '</div>';
+    return '<div class="pp-foot">' + (any ? '팀 xG <b>' + xg.toFixed(2) + '</b><i>·</i>xA <b>' + xa.toFixed(2) + '</b>' : '') + (any && subs != null ? '<span></span>' : '') + (subs != null ? '교체 <b>' + subs + '명</b> 남음' : '') + '</div>';
   }
   function numOf(p, k) { var v = k === 'xg' ? (p.xg != null ? p.xg : p.x && p.x.ExpectedGoals) : (p.xa != null ? p.xa : p.x && p.x.ExpectedAssists); v = v == null || v === '' ? null : +v; return v == null || isNaN(v) ? null : v; }
   function sideHtml(d, m, mineHome, opts) {
@@ -211,9 +211,11 @@
     var m = d && d.liveMatch && d.liveMatch.match;
     if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
-    root.style.setProperty('--ppc', c.fold.opp ? '#3a3a3a' : (d.color || '#7a1f2b'));   // pp-mk-v1 (jacob 12-13 17:21 KST picked A 먹빛 정돈): the club strip on the left, like every window of the overlay set
+    var pc = c.fold.opp ? null : clubTone(d.color || '#7a1f2b');   // Fable 616 FIX-P1: ink or white text by brightness; very dark colours lifted so the edge/plate still shows
+    root.style.setProperty('--ppc', pc ? pc.c : '#3a3a3a'); root.style.setProperty('--ppt', pc ? pc.t : '#ededed'); root.style.setProperty('--ppr', pc ? pc.r : '#3a3a3a');
+    root.classList.toggle('pp-nar', (window.innerWidth || 999) < 360);   // FIX-P2: a narrowed window drops the '선수 기록' label   // pp-mk-v1 (jacob 12-13 17:21 KST picked A 먹빛 정돈): the club strip on the left, like every window of the overlay set
     var mn = m.time ? String(m.time).split(':')[0] : '';
-    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b>' + esc(us || '') + '</b>' + (mn ? '<span class="pp-mn">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
+    var html = '<div class="pp-hd"><span class="pp-grab" title="끌어서 옮기기 · 끝이나 모서리를 끌면 크기"><small class="pp-lb">선수 기록</small><b><span>' + esc(us || '') + '</span></b>' + (mn ? '<span class="pp-min">' + esc(mn) + '′</span>' : '') + '</span><span class="pp-btns"><button type="button" data-pppick="' + (S.pick ? 0 : 1) + '">항목</button><button type="button" data-ppall="1" title="' + (c.fold.all ? '펼치기' : '접기') + '">' + (c.fold.all ? '+' : '–') + '</button><button type="button" data-ppoff="1" title="끄기 · 다시 켜기: 설정 › 경기 볼 때 › 선수 기록 판">✕</button></span></div>'
       + (c.fold.all ? '' : sideHtml(d, m, mh, { live: true, ov: true }));
     if (root.__h !== html) { root.__h = html; root.innerHTML = html; }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(240, w) + 'x' + Math.max(32, h);
@@ -225,6 +227,14 @@
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
 
+  function clubTone(h) {
+    var m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h || '').trim()); if (!m) return { c: '#7a1f2b', t: '#fff', r: '#7a1f2b' };
+    var x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], R = parseInt(x.slice(0, 2), 16), G = parseInt(x.slice(2, 4), 16), B = parseInt(x.slice(4, 6), 16);
+    var L = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, lum = .2126 * L(R) + .7152 * L(G) + .0722 * L(B);
+    if (lum < .02) { var k = function (v) { return Math.round(v + (110 - v) * .6); }; R = k(R); G = k(G); B = k(B); lum = .2126 * L(R) + .7152 * L(G) + .0722 * L(B); }   // near-black clubs: lift toward grey so it parts from the #141414 ground
+    var c = '#' + [R, G, B].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''), mx = Math.max(R, G, B), mn = Math.min(R, G, B), amb = mx > 150 && R >= G && G > B && (R - B) > 90 && mx - mn > 80;
+    return { c: c, t: lum > .35 ? '#14100a' : '#fff', r: amb ? '#5a5a5a' : c };   // R-4: amber-like clubs keep grey rules so the amber highlights stay apart
+  }
   var cssDone = false;
   function css() {
     if (cssDone) return; cssDone = true;
@@ -278,12 +288,13 @@
       'html.overlay #ovRoot.ppwin .pp-t th{color:#7d8796;border-color:rgba(255,255,255,.07)}html.overlay #ovRoot.ppwin .pp-t td{color:#cdd3dc;height:25px}html.overlay #ovRoot.ppwin .pp-t td.c-nm b{color:#f1f3f6}',
       'html.overlay #ovRoot.ppwin .pp-t tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)}',
       /* pp-mk-v1 (jacob 12-13 17:21 KST picked A 먹빛 정돈): the overlay set's clothes — 먹빛 ground, club strip, amber only for the numbers that matter */
+      'html.overlay #ovRoot.ppwin::before{display:none!important}html.overlay #ovRoot.ppwin .pp-lb{flex:none;white-space:nowrap}html.overlay #ovRoot.ppwin .pp-grab>b{min-width:0;overflow:hidden}html.overlay #ovRoot.ppwin .pp-grab>b>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.overlay #ovRoot.pp-nar .pp-lb{display:none}',   /* Fable 616 FIX-P2 + R-2 */
       'html.overlay #ovRoot.ppwin{background:#161616;border:1px solid #2e2e2e;border-left:4px solid var(--ppc,#7a1f2b);border-radius:3px;color:#ededed;font-feature-settings:"tnum"}',
       'html.overlay #ovRoot.ppwin .pp-hd{height:34px;padding:0 8px 0 12px;border-bottom:1px solid #2a2a2a}html.overlay #ovRoot.ppwin .pp-grab{gap:8px}',
       'html.overlay #ovRoot.ppwin .pp-lb{font-size:11px;font-weight:800;letter-spacing:.08em;color:#8a8a8a}html.overlay #ovRoot.ppwin .pp-grab b{font-size:14px;font-weight:800;color:#ededed}',
-      'html.overlay #ovRoot.ppwin .pp-mn{background:#f2b134;color:#14100a;font-weight:800;font-size:12px;border-radius:2px;padding:0 6px;line-height:19px}',
+      'html.overlay #ovRoot.ppwin .pp-min{flex:none;white-space:nowrap;background:#f2b134;color:#14100a;font-weight:800;font-size:12px;border-radius:2px;padding:0 6px;line-height:19px}',
       'html.overlay #ovRoot.ppwin .pp-btns button{background:#242424;border:0;color:#b4b4b4;font-weight:700;height:22px;padding:0 8px}html.overlay #ovRoot.ppwin .pp-btns button:hover{color:#ededed}',
-      'html.overlay #ovRoot.ppwin .ppt{padding:0}html.overlay #ovRoot.ppwin .pp-t th{background:#121212;color:#8a8a8a;font-size:10.5px;font-weight:800;letter-spacing:.04em;height:22px}',
+      'html.overlay #ovRoot.ppwin .ppt{padding:0}html.overlay #ovRoot.ppwin .pp-t th{background:#121212;color:#8a8a8a;font-size:11px;font-weight:800;letter-spacing:.04em;height:22px}',
       'html.overlay #ovRoot.ppwin .pp-t td{height:26px;color:#cfcfcf;font-weight:600;border-top:1px solid #1f1f1f}html.overlay #ovRoot.ppwin .pp-t td.c-nm b{color:#ededed;font-weight:700}html.overlay #ovRoot.ppwin .pp-t td.c-pos{color:#8a8a8a;font-weight:800;font-size:11.5px;padding-left:12px}',
       'html.overlay #ovRoot.ppwin .pp-t tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}html.overlay #ovRoot.ppwin .pp-t td.zv{color:#4a4a4a;opacity:1}',
       'html.overlay #ovRoot.ppwin .pp-rt{border:0;background:none;color:#ededed;min-width:0;font-weight:700}html.overlay #ovRoot.ppwin .pp-rt.r8{color:#f2b134;font-weight:900}html.overlay #ovRoot.ppwin .pp-rt.lo{color:#e5675a}',
@@ -295,13 +306,13 @@
       'html.overlay #ovRoot.ppwin .pp-opp{margin-top:0;border-top:0}html.overlay #ovRoot.ppwin .pp-opp .pp-oh{background:#121212;border-top:1px solid #2a2a2a;color:#b4b4b4}',
       '.pp-lk{display:inline-flex;margin-left:auto}.pp-lk button{border-radius:0!important}.pp-lk button:first-child{border-radius:3px 0 0 3px!important}.pp-lk button:last-child{border-radius:0 3px 3px 0!important;margin-left:-1px}.pp-lk button.on{background:#f2b134!important;color:#14100a!important;border-color:#f2b134!important;font-weight:800}',
       /* pp-look-v1 B 중계 그래픽 (jacob 12-13 'b로도 바꿀수있게'): club plate, boxed ratings, the best row lit, thin rules between the lines */
-      'html.overlay #ovRoot.ppwin.pp-b{border-left-width:1px;border-left-color:#2e2e2e;background:#141414}html.overlay #ovRoot.pp-b .pp-hd{padding:0 8px 0 0;height:36px;border-bottom:2px solid var(--ppc,#7a1f2b)}',
-      'html.overlay #ovRoot.pp-b .pp-grab b{order:-1;display:flex;align-items:center;height:100%;padding:0 22px 0 14px;background:var(--ppc,#7a1f2b);color:#fff;font-size:14.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}',
-      'html.overlay #ovRoot.pp-b .pp-lb{color:#9a9a9a}html.overlay #ovRoot.pp-b .pp-t th{background:#0e0e0e;color:#9a9a9a;height:24px;border-bottom:1px solid #2a2a2a}',
+      'html.overlay #ovRoot.ppwin.pp-b{border-left-width:1px;border-left-color:#2e2e2e;background:#141414}html.overlay #ovRoot.pp-b .pp-hd{padding:0 8px 0 0;height:36px;border-bottom:2px solid var(--ppr,#7a1f2b)}',
+      'html.overlay #ovRoot.pp-b .pp-grab b{order:-1;display:flex;align-items:center;height:100%;padding:0 22px 0 14px;max-width:230px;box-sizing:border-box;background:var(--ppc,#7a1f2b);color:var(--ppt,#fff);font-size:14.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}',
+      'html.overlay #ovRoot.pp-b .pp-lb{color:#9a9a9a;flex:0 50 auto;min-width:0;overflow:hidden;text-overflow:clip}html.overlay #ovRoot.pp-b .pp-t th{background:#0e0e0e;color:#9a9a9a;height:24px;border-bottom:1px solid #2a2a2a}',
       'html.overlay #ovRoot.pp-b .pp-t td{border-top:0;border-bottom:0}html.overlay #ovRoot.pp-b .pp-t tr.gsep td{border-top:1px solid #555}',
       'html.overlay #ovRoot.pp-b .pp-rt{background:#262626;min-width:34px;padding:2px 0;border-radius:2px;color:#ededed}html.overlay #ovRoot.pp-b .pp-rt.r8{background:#f2b134;color:#14100a}html.overlay #ovRoot.pp-b .pp-rt.lo{color:#ff8a7e}',
       'html.overlay #ovRoot.pp-b .pp-t tr.best td{background:rgba(242,177,52,.12)}html.overlay #ovRoot.pp-b .pp-t tr.best td.c-pos{box-shadow:inset 3px 0 0 #f2b134;color:#f2b134}',
-      'html.overlay #ovRoot.pp-b .pp-foot{background:#1d1d1d;border-top:2px solid var(--ppc,#7a1f2b);color:#9a9a9a}html.overlay #ovRoot.pp-b .pp-foot b{color:#f2b134}'
+      'html.overlay #ovRoot.pp-b .pp-foot{background:#1d1d1d;border-top:2px solid var(--ppr,#7a1f2b);color:#9a9a9a}html.overlay #ovRoot.pp-b .pp-foot b{color:#f2b134}'
     ].join('\n');
     document.head.appendChild(s);
   }
