@@ -21454,7 +21454,8 @@
     try { if (!sh && !mv) { sh = gsLive(d, now); if (sh && ovLook() === 'c') sh = ovcSh(d, sh, now); if (sh && !sh.pages.length) sh = null; } } catch (e) { sh = null; }   // gs-live-v2 · ov-look-v1 (C: one pill or the 비서 card)
     /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): ✕ once = this window rests 90 s; ✕ again in the same match = off until that match ends */
     try { var gX = state.gsX, mX = d && d.liveMatch && d.liveMatch.match; if (sh && !sh.smp && gX && mX && gX.id === mcId(mX) && (gX.n >= 2 || now < gX.until)) sh = null; } catch (e) { }
-    if (!mv && fmTac(now)) {   /* gs-tac-v1 (PC 222 O8 ⑤: the top info window stayed over FM's quick-tactic panel header): it steps aside like the chat and the 선수 판 */
+    var gsLm = d && d.liveMatch && d.liveMatch.match, gsAw = !!(gsLm && gsLm.live && !gsLm.done && fmAway(now));
+    if (!mv && (fmTac(now) || gsAw)) {   /* gs-tac-v1/v2 (PC 222 O8 ⑤ + R3: the top info window stayed over FM's quick-tactic panel header; that panel sends no tactics event, so the chat's own rule fmAway counts too — gsLive already obeyed it, the goal strip / pinned page did not): it steps aside like the chat and the 선수 판 */
       if (state.gsShown) gsHide(root); try { var PT = window.YG && YG.mods && YG.mods.pnote; if (PT && PT.hide) PT.hide(); } catch (e) { } return true; }
     if (!mv && gwUpTl() && pnPlace() === 'tl') {   /* fj-tl-v1: GOAL! / the 득점 카드 sits in this spot now; the strip and the cards come back when it goes */
       if (state.gsShown) gsHide(root); try { var PN = window.YG && YG.mods && YG.mods.pnote; if (PN && PN.hide) PN.hide(); } catch (e) { } return true; }
