@@ -432,6 +432,7 @@ body.v6 .mtc-bhd{display:flex;justify-content:space-between;gap:12px;margin:-2px
 body.v6 .mtc-bhd b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all}
 body.v6 .mtc-bhd b.h{border-left:3px solid var(--sbhb,var(--uic9_13_2, #4c8dff));padding-left:7px}
 body.v6 .mtc-bhd b.a{border-right:3px solid var(--sbab,var(--uin35, #cfd6e0));padding-right:7px;text-align:right}
+body.v6 .mtc-bhd.mh b.h,body.v6 .mtc-bhd.ma b.a{border-color:var(--acc)}body.v6 .mtc-bhd.mh b.a,body.v6 .mtc-bhd.ma b.h{border-color:var(--oppc,var(--uin28,#94a3b8))}   /* opp-col-v1: the name markers match the bars under them */
 body.v6 .mtc-bhd small{font-size:12px;font-weight:600;color:var(--uic7_16_1, #4fd6dc)}
 body.v6 .sbh-fl.r .dk-xgr h4{margin:0 0 4px}
 body.v6 .sbh-fl.r .dk-xgr svg{max-height:120px;width:100%}
@@ -519,7 +520,8 @@ body.v6 .mtc-bar.sp .spb i{display:block;height:100%;min-width:2px}
 body.v6 .mtc-bar.sp .spb i.h{background:var(--sbhc,var(--sbhb,var(--uic9_13_2, #4c8dff)))!important}
 body.v6 .mtc-bar.sp .spb i.a{background:var(--sbac,var(--sbab,var(--uin35, #cfd6e0)))!important}
 body.v6 .mtc-bar.sp.mh .spb i.h,body.v6 .mtc-bar.sp.ma .spb i.a{background:var(--acc)!important}
-body.v6 .mtc-bar.sp.mh .spb i.a,body.v6 .mtc-bar.sp.ma .spb i.h{background:var(--uin28,#94a3b8)!important}   /* us-grey-v1: same us/them colours as 흐름 · xG · 15분 charts */
+body.v6 .mtc-bar.sp.mh .spb i.a,body.v6 .mtc-bar.sp.ma .spb i.h{background:var(--uin28,#94a3b8)!important}   /* us-grey-v1: grey = the other side when its crest colour is unknown or close to ours (opp-col-v1) */
+body.v6 .mtc-bars[style*="--oppc"] .mtc-bar.sp.mh .spb i.a,body.v6 .mtc-bars[style*="--oppc"] .mtc-bar.sp.ma .spb i.h{background:var(--oppc)!important}   /* opp-col-v1: their crest colour (grey when unclear or close to ours) */
 body.v6 .mtc-bar.sp .spb.z{opacity:.45}
 body.v6 .mtc-bar.sp .spb i.dim{opacity:.6}   /* bar-deep-v1: the side behind stays readable */
 body.v6 .ypt-inl-stats .mtc-bar.sp{padding:2px 0 4px;row-gap:3px}

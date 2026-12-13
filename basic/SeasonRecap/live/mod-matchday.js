@@ -210,7 +210,7 @@
     var sq = (d.squad || []).filter(function (p) { return !p.injured && (p.apps || 0) > 0; }), top = function (k) { return sq.slice().sort(function (a, b) { return (b[k] || 0) - (a[k] || 0); })[0]; };
     var tg = top('goals'), ta = top('assists'), tr = sq.filter(function (p) { return (p.apps || 0) >= 3; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
     var who = [[tg, '⚽ 득점', tg && tg.goals + '골'], [ta, '🅰️ 도움', ta && ta.assists + '도움'], [tr, '⭐ 평점', tr && num(tr.rating, 2)]].filter(function (x) { return x[0] && x[2] && !/^0/.test(String(x[2])); });
-    var ybs = ''; try { var yf = Y.mods.fanchat; ybs = yf && yf.ybMine ? yf.ybMine(d) : ''; } catch (e) { ybs = ''; }
+    var ybs = ''; try { var yf = Y.mods.fanchat; ybs = yf && yf.ybMine ? yf.ybMine(d) : ''; if (!yf && Y.loadMod && !M.fcLd) { M.fcLd = 1; Y.loadMod('fanchat', function () { });   /* md-fc-v2 (PC 225 D4: the first programme closed itself ~3 s after opening): load only, no redraw; the column shows from the next open */ } } catch (e) { ybs = ''; }   // md-fc-v1: the YagoBet column no longer depends on another screen having loaded the coin module first (방송 패널 원래처럼 default)
     return '<div class="mp-ov" id="md-prog" role="dialog" aria-label="매치데이 프로그램"><div class="mp' + (ybs ? ' mp-wy' : '') + '">' + (ybs ? '<div class="mp-l">' : '')
       + '<div class="mp-hd">' + side(true) + '<div class="mp-mid"><small>MATCH DAY' + (md && isLeague(d, g.comp, g) ? ' ' + md : '') + ' · ' + esc(g.comp || '') + '</small><b>' + esc(String(g.date || '').slice(5).replace('-', '.')) + '</b><em>' + (H ? '홈' : '원정') + ' 경기' + (d.crowd && H && d.crowd.average ? ' · 평균 관중 ' + num(d.crowd.average) : '') + '</em></div>' + side(false) + '</div>'
       + kickExtra(d, g)
@@ -230,7 +230,7 @@
     if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); progClose(); } }
   M.program = function (d) {
     d = d || dat(); var g = d && (d.next || [])[0]; if (!g) return false; progClose();
-    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10);
+    var w = document.createElement('div'); w.innerHTML = progHtml(d, g); var el = w.firstChild; document.body.appendChild(el); el.dataset.day = String(g.date || '').slice(0, 10); el.dataset.gd = String(d.gameDate || '').slice(0, 10);   /* md-day-v1: the FM day it was opened on */
     el.addEventListener('click', function (e) { if (e.target.closest('[data-mpopen]')) { Y.loadMod('desk8', function () { try { Y.mods.desk8.openingMount(dat() || d, g, el.querySelector('.mp')); } catch (er) { } }); return; } if (e.target.closest('.d8o')) return; if (e.target.closest('[data-mpbig]')) { progClose(); try { Y.openBigMatch(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mppaper]')) { progClose(); try { Y.mods.paper.open(dat() || d); } catch (er) { } return; } if (e.target.closest('[data-mpok]')) { progClose(); try { Y.go('game'); } catch (er) { } } else if (e.target === el) progClose(); });   // mp-go-v1: '경기로' goes to 경기 중
     document.addEventListener('keydown', progKey, true); return true;
   };
@@ -240,7 +240,7 @@
   function progStale(d) {
     var el = document.getElementById('md-prog'); if (!el || !d) return;
     var lm = d.liveMatch && d.liveMatch.match, day = String(d.gameDate || '').slice(0, 10);
-    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && el.dataset.day && day !== el.dataset.day) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) progClose();
+    if ((lm && (lm.live || lm.done) && el.dataset.day === day) || (day && (el.dataset.gd || el.dataset.day) && day !== (el.dataset.gd || el.dataset.day)) || document.querySelector('.tw-ov, .celebrate, .diag-ov, #ysk-settle, .wn-ov, .bmp, #pl-ov, .packpop, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) progClose();
   }
   M.tick = function (d) {
     try { progStale(d); } catch (e) { }
