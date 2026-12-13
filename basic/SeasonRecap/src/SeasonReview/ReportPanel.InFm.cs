@@ -77,6 +77,7 @@ namespace SeasonReview
         }
 
         private bool _ifGoalShown, _ifGoalHome;
+        private int _ifGoalBase;
         private float _ifOpacity = -1f;
         private int _ifSeenH = -1, _ifSeenA = -1;
         private DateTime _ifSeenAt = DateTime.MinValue;
@@ -124,7 +125,8 @@ namespace SeasonReview
                 _ifGoal.style.borderLeftColor = new StyleColor(accent);
                 _ifGoalScore.text = score + (clock.Length > 0 ? "   " + clock : "");
                 _ifGoalHome = homeScored;
-                _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away);
+                _ifGoalBase = LiveMatch.LastGoal(homeScored)?.Count ?? 0;   // Fable N-1: names only from a record newer than this
+                _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away, _ifGoalBase);
                 _ifGoalShown = true; _ifOpacity = -1f;
                 SetGoalVisible(true);
                 Plugin.L.LogInfo($"In-FM card (lab): goal {(ours ? "ours" : "theirs")} {hs}-{@as} at {clock}{(_ifDelay > 0 ? " (held " + _ifDelay + " s)" : "")}.");
@@ -135,7 +137,7 @@ namespace SeasonReview
                 else
                 {
                     // R-8: the scorer comes with a later full read, from the scoring side's own incident list.
-                    var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away);
+                    var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away, _ifGoalBase);
                     if (who != _ifGoalWho.text) _ifGoalWho.text = who;
                 }
             }
@@ -163,10 +165,12 @@ namespace SeasonReview
             _ifGoal.style.opacity = new StyleFloat(a);
         }
 
-        private static string WhoScored(bool home, string club)
+        /// <summary>The scorer (and assist) once the scoring side's incident list has a goal record newer than the score change
+        /// (Fable N-1: until then the last record is the previous goal's); the club name before that.</summary>
+        private static string WhoScored(bool home, string club, int before)
         {
             var g = LiveMatch.LastGoal(home);
-            if (g != null && !string.IsNullOrWhiteSpace(g.Value.Scorer))
+            if (g != null && g.Value.Count > before && !string.IsNullOrWhiteSpace(g.Value.Scorer))
             {
                 var name = g.Value.Scorer.Trim();
                 if (name.Length > 30) name = name.Substring(0, 29) + "...";

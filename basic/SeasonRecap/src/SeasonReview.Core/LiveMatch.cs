@@ -840,19 +840,21 @@ namespace SeasonReview
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
         /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>
         public static (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers)? CardNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home, m.away, m.hs, m.@as, m.time, m.period, m.mineHome, m.scorers); } }
-        /// <summary>infm-v1 (Fable R-8): the last goal incident on one side's list (scorer, assist, minute), or null. Read only.</summary>
-        public static (string Scorer, string Assist, string Time)? LastGoal(bool home)
+        /// <summary>infm-v1 (Fable R-8): the last goal incident on one side's list (scorer, assist, minute) and how many goal incidents that list has, or null. Read only.</summary>
+        public static (string Scorer, string Assist, string Time, int Count)? LastGoal(bool home)
         {
             try
             {
                 var m = _last?.match; var list = m == null ? null : home ? m.hInc : m.aInc;
                 if (list == null) return null;
-                for (int i = list.Count - 1; i >= 0; i--)
+                int n = 0, at = -1;
+                for (int i = 0; i < list.Count; i++)
                 {
                     var t = list[i]?.type ?? "";
-                    if (t.IndexOf("goal", StringComparison.OrdinalIgnoreCase) >= 0 || t.Contains("골") || t.Contains("득점"))
-                        return (list[i].p, list[i].p2, list[i].time);
+                    if (t.IndexOf("goal", StringComparison.OrdinalIgnoreCase) >= 0 || t.Contains("골") || t.Contains("득점")) { n++; at = i; }
                 }
+                if (at >= 0) return (list[at].p, list[at].p2, list[at].time, n);
+                return (null, null, null, 0);
             }
             catch (Exception) { }
             return null;
