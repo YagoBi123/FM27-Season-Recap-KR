@@ -103,6 +103,18 @@ namespace SeasonReview
 
         // Timing: 0.25 s slide-up + fade-in, 7.0 s hold, 0.5 s fade-out. VAR line holds 3.0 s total.
         private const double IgFadeIn = 0.25, IgHold = 7.0, IgFadeOut = 0.5, IgTotal = IgFadeIn + IgHold + IgFadeOut;
+        // who-wait-v1 (PC 12-14 kit 938d010e: FM put the goal record in its list 5 s and 19 s after the score, so both cards
+        // closed still showing the club): the GOAL card stays up while the scorer is unknown (25 s at most), and a name that
+        // comes after the usual 7 s gets 4 s more on screen.
+        private const double IgWaitMax = 25.0, IgAfterName = 4.0;
+        private DateTime _igNameAt = DateTime.MinValue;
+        private double GoalTotalNow(DateTime now)
+        {
+            if (_igMode != IgMode.Goal) return IgVarTotal;
+            double age = (now - _igShownAt).TotalSeconds;
+            if (!_igHasIncident) return Math.Max(IgTotal, Math.Min(age + IgFadeOut + 0.3, IgWaitMax));
+            return Math.Max(IgTotal, (_igNameAt - _igShownAt).TotalSeconds + IgAfterName + IgFadeOut);
+        }
         private const double IgVarFadeIn = 0.20, IgVarTotal = 3.0;
         private const float IgSlidePx = 12f;
         // Placement clearances: clears FM's top-left scoreboard (y 0..70), top-right buttons (y 0..70),
@@ -415,7 +427,7 @@ namespace SeasonReview
             }
 
             // While the GOAL card is open, pick up a late scorer / assist / minute update in place.
-            if (_igMode == IgMode.Goal && (now - _igShownAt).TotalSeconds < IgTotal)
+            if (_igMode == IgMode.Goal && (now - _igShownAt).TotalSeconds < GoalTotalNow(now))
             {
                 var info = LiveMatch.LastGoalNow(_igHomeScored);
                 if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min))
@@ -506,6 +518,7 @@ namespace SeasonReview
                     assist = "·  도움 " + ShortPerson(g.Assist);
                 }
                 if (!string.IsNullOrWhiteSpace(g.Min)) minute = FormatMinute(g.Min);
+                if (!_igHasIncident) _igNameAt = DateTime.UtcNow;
                 _igHasIncident = true;
                 _igActiveIncCount = g.Count;
                 _igPrevScorers = c.Scorers;
@@ -556,7 +569,7 @@ namespace SeasonReview
         private void AnimateInFmGoal(DateTime now)
         {
             if (_igMode == IgMode.None) return;
-            double total = _igMode == IgMode.Goal ? IgTotal : IgVarTotal;
+            double total = GoalTotalNow(now);
             double fadeIn = _igMode == IgMode.Goal ? IgFadeIn : IgVarFadeIn;
             double age = (now - _igShownAt).TotalSeconds;
             if (age >= total)
@@ -596,6 +609,7 @@ namespace SeasonReview
                 }
                 float alpha = Mathf.Clamp01((float)((total - age) / IgFadeOut));
                 active.style.opacity = new StyleFloat(alpha);
+                _igFullOpacity = false;   // who-wait-v1: a late name can bring the card back to full
             }
         }
 

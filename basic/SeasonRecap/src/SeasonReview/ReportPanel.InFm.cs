@@ -35,6 +35,17 @@ namespace SeasonReview
         private long _ifTicks, _ifTicksMax, _ifFrames, _ifUpdates, _ifGoals, _ifShownFrames;
         private double _ifCreateMs = -1;
         private const double IfGoalSeconds = 7, IfFadeIn = 0.25, IfFadeOut = 0.5;
+        // who-wait-v1 (PC 12-14 kit 938d010e: FM's goal record came 5 s and 19 s after the score): the card waits for the name
+        // up to 25 s, and a name that comes after 7 s gets 4 s more.
+        private const double IfWaitMax = 25, IfAfterName = 4;
+        private bool _ifWhoKnown;
+        private DateTime _ifWhoAt = DateTime.MinValue;
+        private double GoalSecondsNow(DateTime now)
+        {
+            double age = (now - _ifGoalAt).TotalSeconds;
+            if (!_ifWhoKnown) return Math.Max(IfGoalSeconds, Math.Min(age + IfFadeOut + 0.3, IfWaitMax));
+            return Math.Max(IfGoalSeconds, (_ifWhoAt - _ifGoalAt).TotalSeconds + IfAfterName + IfFadeOut);
+        }
 
         private void TickInFm()
         {
@@ -138,8 +149,11 @@ namespace SeasonReview
                 _ifGoal.style.borderLeftColor = new StyleColor(accent);
                 _ifGoalScore.text = score + (clock.Length > 0 ? "   " + clock : "");
                 _ifGoalHome = homeScored;
-                _ifGoalBase = LiveMatch.LastGoal(homeScored)?.Count ?? 0;   // Fable N-1: names only from a record newer than this
-                _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away, _ifGoalBase);
+                // Fable N-1 + who-wait-v1: a record counts as this goal's once the side's goal records outnumber its goals before
+                // this one (FM can list the record before or well after the score changes).
+                _ifGoalBase = homeScored ? Math.Max(0, _ifHs) : Math.Max(0, _ifAs);
+                _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away, _ifGoalBase, out _ifWhoKnown);
+                _ifWhoAt = now;
                 _ifGoalShown = true; _ifOpacity = -1f;
                 SetGoalVisible(true);
                 Plugin.L.LogInfo($"In-FM card (lab): goal {(ours ? "ours" : "theirs")} {hs}-{@as} at {clock}{(_ifDelay > 0 ? " (held " + _ifDelay + " s)" : "")}.");
@@ -150,7 +164,8 @@ namespace SeasonReview
                 else
                 {
                     // R-8: the scorer comes with a later full read, from the scoring side's own incident list.
-                    var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away, _ifGoalBase);
+                    var who = WhoScored(_ifGoalHome, _ifGoalHome ? c.Home : c.Away, _ifGoalBase, out bool known);
+                    if (known && !_ifWhoKnown) { _ifWhoKnown = true; _ifWhoAt = now; _ifOpacity = -1f; }
                     if (who != _ifGoalWho.text) _ifGoalWho.text = who;
                 }
             }
@@ -170,8 +185,9 @@ namespace SeasonReview
         {
             if (_ifGoal == null) { _ifGoalShown = false; return; }
             double age = (now - _ifGoalAt).TotalSeconds;
-            if (age >= IfGoalSeconds) { _ifGoalShown = false; SetGoalVisible(false); return; }
-            float a = age < IfFadeIn ? (float)(age / IfFadeIn) : age > IfGoalSeconds - IfFadeOut ? (float)((IfGoalSeconds - age) / IfFadeOut) : 1f;
+            double total = GoalSecondsNow(now);
+            if (age >= total) { _ifGoalShown = false; SetGoalVisible(false); return; }
+            float a = age < IfFadeIn ? (float)(age / IfFadeIn) : age > total - IfFadeOut ? (float)((total - age) / IfFadeOut) : 1f;
             a = Mathf.Clamp01(a);
             if (a == _ifOpacity || (a > 0f && a < 1f && Math.Abs(a - _ifOpacity) < 0.04f)) return;
             _ifOpacity = a;
@@ -180,11 +196,13 @@ namespace SeasonReview
 
         /// <summary>The scorer (and assist) once the scoring side's incident list has a goal record newer than the score change
         /// (Fable N-1: until then the last record is the previous goal's); the club name before that.</summary>
-        private static string WhoScored(bool home, string club, int before)
+        private static string WhoScored(bool home, string club, int before, out bool known)
         {
+            known = false;
             var g = LiveMatch.LastGoal(home);
             if (g != null && g.Value.Count > before && !string.IsNullOrWhiteSpace(g.Value.Scorer))
             {
+                known = true;
                 var name = g.Value.Scorer.Trim();
                 if (name.Length > 30) name = name.Substring(0, 29) + "...";
                 var assist = g.Value.Assist;
