@@ -25,7 +25,10 @@ namespace SeasonReview
         // sub-steps-v1 (PC 225, FM 27.2): all three events in one frame left FM's own tactics screen open with the swap
         // waiting for its 「변경사항 적용」. FM's own screen spreads them out and ends with a second confirm plus
         // "tactics screen closed" (events.log 02:50/03:08), so we do the same, a few frames apart.
-        private const int SwapGap = 30, ConfirmGap = 12, CloseGap = 20;
+        // Fable R-1: frames AND milliseconds, so a 144 fps PC does not rush it and a 30 fps PC does not drag it.
+        private const int SwapGap = 30, ConfirmGap = 12, CloseGap = 20, SwapMs = 500, ConfirmMs = 200, CloseMs = 350;
+        private int _stepAt;
+        private bool Gap(int frames, int ms) => _frames >= frames && unchecked(Environment.TickCount - _stepAt) >= ms;
         private SI.Interop.InteropReference _target;
         private EventSubsystem _events;
 
@@ -80,9 +83,9 @@ namespace SeasonReview
                     case Stage.Tactic: TacticStep(); break;
                     case Stage.Slots: SlotsStep(); break;
                     case Stage.Send: SendStep(); break;
-                    case Stage.Swap: if (_frames >= SwapGap) SwapStep(); break;
-                    case Stage.Confirm: if (_frames >= ConfirmGap) ConfirmStep(); break;
-                    case Stage.Close: if (_frames >= CloseGap) CloseStep(); break;
+                    case Stage.Swap: if (Gap(SwapGap, SwapMs)) SwapStep(); break;
+                    case Stage.Confirm: if (Gap(ConfirmGap, ConfirmMs)) ConfirmStep(); break;
+                    case Stage.Close: if (Gap(CloseGap, CloseMs)) CloseStep(); break;
                     case Stage.Verify: VerifyStep(); break;
                 }
             }
@@ -211,9 +214,17 @@ namespace SeasonReview
             if (!GameSubsystems.TryGet<EventSubsystem>(out var events) || events == null) { Fail("게임 이벤트를 못 찾았어요"); return; }
             var target = _tacticRef.TryCast<SI.Interop.InteropReference>();
             if (target == null) { Fail("전술 대상이 아니에요"); return; }
+            // Fable R-4: the user has FM's own tactics screen open → our confirm would also apply their unfinished changes.
+            if (TacWatch.On) { _lines.Add("FM 전술 화면이 열려 있어요 · 닫고 다시 보내 주세요"); Finish("blocked", 0); return; }
+            // Fable R-2: nothing valid to send → do not open FM's change set at all.
+            if (!_order.Pairs.Any(p => _before.TryGetValue(p.Out, out var o) && _before.TryGetValue(p.In, out var i) && o.Slot <= 10 && (p.Swap ? i.Slot <= 10 : i.Slot > 10)))
+            {
+                foreach (var p in _order.Pairs) _lines.Add(p.Out + " ↔ " + p.In + ": 보낼 수 없음 (명단·자리 확인)");
+                Finish("unchanged", 0, ",\"sent\":0"); return;
+            }
             _events = events; _target = target;
             Send(_events, _target, Compat.Event("EventFmxMakingTacticalChanges"), null);
-            _stage = Stage.Swap; _frames = 0;
+            _stage = Stage.Swap; _frames = 0; _stepAt = Environment.TickCount;
         }
 
         private void SwapStep()
@@ -239,14 +250,14 @@ namespace SeasonReview
                 // Afterwards the two have each other's slot (later pairs in the same order use the new slots).
                 _before[pair.Out] = (on.Slot, off.Person); _before[pair.In] = (off.Slot, on.Person);
             }
-            _lines.Add("단계 making→swap " + SwapGap + "f");
-            _stage = Stage.Confirm; _frames = 0;
+            _lines.Add("단계 making→swap " + _frames + "f " + unchecked(Environment.TickCount - _stepAt) + "ms");
+            _stage = Stage.Confirm; _frames = 0; _stepAt = Environment.TickCount;
         }
 
         private void ConfirmStep()
         {
             Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true));
-            _stage = Stage.Close; _frames = 0;
+            _stage = Stage.Close; _frames = 0; _stepAt = Environment.TickCount;
         }
 
         private void CloseStep()
@@ -353,7 +364,8 @@ namespace SeasonReview
             if (_events != null && _target != null)
             {
                 // Failed between "making changes" and the close: end FM's change set the way its own screen does,
-                // so its tactics screen is not left open.
+                // so its tactics screen is not left open. Fable R-3: swaps already sent then go in too → say so.
+                if (_sent > 0) _lines.Add("이미 보낸 " + _sent + "명은 FM이 받았을 수 있어요 · 경기 화면 확인");
                 try { Send(_events, _target, Compat.Event("EventFmxConfirmTacticalChanges"), TypedValue.Create(true)); } catch (Exception) { }
                 try { Send(_events, _target, Compat.Event("EventFmxTacticsScreenClosed"), null); } catch (Exception) { }
                 _events = null; _target = null;

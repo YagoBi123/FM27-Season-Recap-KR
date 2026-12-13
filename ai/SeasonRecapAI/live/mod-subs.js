@@ -273,7 +273,7 @@
           try { var cm = S.ctx && S.ctx.m, Ys = Y.state || {}, ff = Ys.fmFl && Date.now() - (Ys.fmFlAt || 0) < 4000 && Ys.fmFl.t ? String(Ys.fmFl.t) : '', tm0 = ff || String(cm && cm.time || ''), mn = parseInt(tm0, 10); if (isNaN(mn)) mn = S.ctx && S.ctx.min; /* qs-done-v2: the clock from the fast flags (the 20 s read said 34' for a sub at 36:24) */ var tt = mn == null ? null : /^\s*\d+:\d+/.test(tm0) ? Math.min(130, mn + 1) : mn, /* FM counts 36:24 as 37' */ mk = Y.mcQsKey ? Y.mcQsKey(cm) : '';
             var QD = Y.state._qsDone && Y.state._qsDone.k === mk ? Y.state._qsDone : (Y.state._qsDone = { k: mk, l: [] }); pairs.forEach(function (p) { QD.l.push({ out: p.out, in: p.in, t: st === 'pending' ? null : tt, t0: tt }); }); /* qs-done-v3: a sub FM holds for the next dead ball gets its minute when he is first on the list (PC 링컨전: sent 73', on 77') */ } catch (e) { }
           try { Y.toast('🔁', '교체 준비 완료', t); } catch (e) { }
-        } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 /.test(l); }).join(' · ') || st || '응답 없음') };
+        } else S.last = { ok: false, text: (st === 'blocked' ? '' : '게임이 교체를 받지 않았어요 · ') + (lines.filter(function (l) { return !/^전술 |^명단 |^남은 |^단계 |^화면 닫힘/.test(l); }).join(' · ') || st || '응답 없음') };
         var lm = lines.filter(function (l) { return /^남은 교체/.test(l); })[0];
         if (lm) { var a = /남은 교체 (\d+)/.exec(lm), b = /기회 (\d+)/.exec(lm); if (a && st !== 'pending') S.left = +a[1]; if (b) S.stops = +b[1]; }
         redraw();
