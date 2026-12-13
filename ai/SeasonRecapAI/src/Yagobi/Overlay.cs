@@ -105,7 +105,7 @@ namespace Yagobi
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
             _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; UiOp.Note("overlay window new " + (url != null && url.Length > 12 ? url.Substring(url.Length - 12) : url)); // v5.19.2: the goal pop-up over the 3D match
-            _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; _ppWin = url != null && url.IndexOf("pp=1", StringComparison.Ordinal) >= 0; _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0;   /* ov-ck-v1: the 👁 오버레이 켜고 끄기 button + checklist */   // pp-ov-v1: the player stats panel // pnote-v1: the player note (see-through, mouse on hover)
+            _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; _ppWin = url != null && url.IndexOf("pp=1", StringComparison.Ordinal) >= 0; _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0; _fjWin = url != null && url.IndexOf("fj=1", StringComparison.Ordinal) >= 0;   /* fj-win-v1 R-4: own name in the logs */   /* ov-ck-v1: the 👁 오버레이 켜고 끄기 button + checklist */   // pp-ov-v1: the player stats panel // pnote-v1: the player note (see-through, mouse on hover)
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -325,8 +325,8 @@ namespace Yagobi
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
-        private string Kind { get { return _goalWin ? "goal" : _noteWin ? "note" : _ppWin ? "pp" : _ckWin ? "ck" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
-        private bool _ppWin, _ckWin; private bool _noteWin, _noteHover; private double _noteOp = 0.86; private double _goalOp = 1.0;   // gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): the GOAL pop-up's own 진하기, set by the page ('ov:gop:85')   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
+        private string Kind { get { return _goalWin ? "goal" : _fjWin ? "fj" : _noteWin ? "note" : _ppWin ? "pp" : _ckWin ? "ck" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
+        private bool _ppWin, _ckWin, _fjWin; private int _raise; private bool _noteWin, _noteHover; private double _noteOp = 0.86; private double _goalOp = 1.0;   // gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): the GOAL pop-up's own 진하기, set by the page ('ov:gop:85')   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
@@ -708,6 +708,12 @@ namespace Yagobi
                 { _fx = fx; _fy = fy; _place = "free"; }
                 else _place = "tr";
             }
+            else if (place.StartsWith("blu:", StringComparison.Ordinal))
+            {
+                // ov-lay-v1 (jacob 12-13 17:32 KST 'C를 디폴트로'): bottom left like 'bl', its bottom edge raised by N screen pixels, so the info
+                // window sits right on top of the 선수 기록 판 (the page sends the panel's height); the two read as one box
+                int n; _raise = int.TryParse(place.Substring(4), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? Math.Max(0, Math.Min(4000, n)) : 0; _place = "blu";
+            }
             else _place = place;
             if (_shown) Place();
         }
@@ -718,7 +724,7 @@ namespace Yagobi
             var area = GameArea();
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
-            int x = _place.EndsWith("l", StringComparison.Ordinal) ? area.Left + marginX
+            int x = _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
                 : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
@@ -740,6 +746,7 @@ namespace Yagobi
             // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
             // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
             else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - _size.Height);   // ov-lay-v1: on top of the panel's top edge
             var next = new Rectangle(x, y, _size.Width, _size.Height);
             if (Bounds != next) { Bounds = next; Round(); }
         }

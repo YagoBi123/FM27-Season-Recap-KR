@@ -4355,9 +4355,16 @@
     var mv = ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]'].map(row).filter(Boolean), perf = Q('#st-perf');
     var hold = document.createElement('div'); mv.forEach(function (n) { hold.appendChild(n); }); if (perf) { perf.open = true; perf.classList.add('st-flat'); hold.appendChild(perf); }
     var ovr = Q('.st-ovr'); if (ovr) { var omw = Q('.st-omw'); if (omw) { var fd = document.createElement('details'); fd.className = 'st-fold st-omf'; fd.innerHTML = '<summary><span class="st-fi">▸</span><b>FM 화면 자리 지도</b><small>어디에 뜨는지 · 옮기기 · 끄기</small></summary><div class="st-fbody"></div>'; fd.lastChild.appendChild(omw); ovr.appendChild(fd); } }
-    lay('match', [card('👀 FM 위에 띄울 것', ['.st-ovr']),
-      card('📺 방송 패널 · 진하기', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo', '[data-stov="op"]', '[data-stpm="fmjh"]']),
-      card('🎛️ 모양 · 비서', ['[data-stov="look"]', '[data-stov="when"]', '[data-stov="top"]', '.st-capc', '[data-stov="hold"]', '[data-nscoach]'])]);
+    var gx = Q('.st-gsx-info'); if (gx) { var gxh = Q('.st-ovr'); if (gxh) gxh.parentNode.insertBefore(gx, gxh); }   // ov-lay-v1: 정보창 크기 goes with the window cards, not the on/off list
+    var ovr2 = Q('.st-ovr'); if (ovr2) {   // ov-lay-v1: the on/off list in three small groups (늘 떠 있는 것 · 골 · 큰 순간 · 버튼), like the 👁 list
+      var grp = function (t, keys) { var h = document.createElement('div'); h.className = 'st-ovgh'; h.textContent = t; ovr2.appendChild(h); keys.forEach(function (k) { var n = ovr2.querySelector('[data-stovt="' + k + '"]'); n = n && n.closest('.st-tog'); if (n) ovr2.appendChild(n); }); };
+      grp('경기 내내 (하이라이트 동안)', ['on', 'cap', 'gslive', 'pp']); grp('골 · 큰 순간', ['goal', 'gstrip', 'gsq']); grp('버튼', ['ck']);
+      var oz = ovr2.querySelector('.st-ovz'), omf = ovr2.querySelector('.st-omf'); if (oz) ovr2.appendChild(oz); if (omf) ovr2.appendChild(omf); }
+    lay('match', [card('🧩 화면 배치', ['.st-olay'], 'st-cwide st-colay'),   /* ov-lay-v1 (jacob 12-13 17:35 KST '오버레이 설정창도 좀더 깔끔하게'): 배치 → 켜고 끄기 → 창마다 */
+      card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
+      card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
+      card('📈 정보창 · 💬 채팅 · 비서', ['.st-gsx-info', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
+      card('🎛️ 모양 · 진하기 · 보이는 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]', '[data-stpm="fmjh"]'])]);
     var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
     lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]']),
       card('🔗 FM과 같이', ['[data-nsfm="fmstart"]', '[data-nsfm="fmquit"]', '[data-stpin]', '.ns-ingame', '#st-cont']),
@@ -4421,13 +4428,13 @@
         + tog('data-nskey="gclip"', popOn('gclip'), '🎞', '골 2D 다시 보기', '켜면 골 직전 12초를 모아 두고 매치센터 › 리포트에서 ▶로 다시 봐요')
         + '<div class="st-ovgrp"><div class="st-ovh"><b>🎮 FM 화면 위에 띄우기</b>' + (v6On() ? '' : '<span><button type="button" class="ghost sm" data-stmove="1" title="팬 채팅 · 자막 · 골 연출을 끌어서 옮겨요 · 채팅 창 ✥ 버튼도 같아요">✥ 위치 옮기기</button><button type="button" class="ghost sm" data-streset="1" title="팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리로">↺ 처음 자리</button></span>') + '</div>'
         + '<div class="st-grid st-opts st-ovlook">' + opt('🧩 FM 위 모양', '또렷하게 = 글씨 크게 · 작게 = 채팅 두 줄, 정보창 한 줄로 줄여요', seg('data-stov="look" data-v', [['a', '또렷하게 (기본)'], ['c', '작게 + 순간 카드']], ovLook()), 'st-wide') + '</div>'   /* ov-look-v1 */
-        + '<div class="st-ovr">' + tog('data-stovt="ck"', ovckIs('ck'), '👁', '오버레이 버튼 (FM 위)', '경기 중 FM 점수 옆 「👁 오버레이」 버튼 · 눌러서 띄울 것을 체크해 켜고 꺼요 · 한 번에 다 끄기도', ' st-mini')   /* ov-ck-v1: first, it switches the rest */
+        + ovLayHtml() + '<div class="st-ovr">' + tog('data-stovt="ck"', ovckIs('ck'), '👁', '오버레이 버튼 (FM 위)', '경기 중 FM 점수 옆 「👁 오버레이」 버튼 · 눌러서 띄울 것을 체크해 켜고 꺼요 · 한 번에 다 끄기도', ' st-mini')   /* ov-ck-v1: first, it switches the rest */
         + tog('data-stovt="on"', oc.on, '📊', '팬 채팅 · 숫자 패널', '켜면 경기 중 FM 화면 위에 팬 채팅과 경기 숫자가 떠요 · 눌러도 FM 조작은 그대로 돼요', ' st-mini')
-        + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 5초 동안 크게 · 누가 몇 호골인지 보여 줘요', ' st-mini')
-        + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '골이 나면 FM 위쪽에 6초 동안 한 줄 · 시간 · 점수 · 몇 호골', ' st-mini')
-        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '위쪽 정보창', (labOn('pnote') ? '지금은 실험 기능 "중계 노트"가 켜져 있어 그 카드가 대신 나와요 · ' : '') + '하이라이트 동안 FM 위쪽에 순위 · 흐름 · 다른 경기 카드가 번갈아 떠요 · 누르면 고정 · Alt를 누른 채 끌면 옮겨요', ' st-mini')   // gs-live-v2
+        + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 GOAL이 크게 · 득점 카드는 왼쪽 위에', ' st-mini')
+        + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '상대 골 · 퇴장 때 정보창 자리에 6초 동안 한 줄 · 우리 골은 득점 카드로', ' st-mini')
+        + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '정보창', (labOn('pnote') ? '지금은 실험 기능 "중계 노트"가 켜져 있어 그 카드가 대신 나와요 · ' : '') + '하이라이트 동안 순위 · 흐름 · 다른 경기 카드가 4초마다 바뀌어요 · 누르면 고정', ' st-mini')   // gs-live-v2
         + (function () { var oc2 = loadJson('yagobi.overlay', {}) || {}, nk2 = loadJson('yagobi.ovnote', {}) || {}, sz = oc2.gsz === 's' || oc2.gsz === 'l' ? oc2.gsz : 'm', pl = nk2.pl === 'tc' || nk2.pl === 'tl' || nk2.pl === 'bc' ? nk2.pl : nk2.fx >= 0 ? 'free' : pnDef() === 'tc0' ? 'tc' : 'tl',   /* gs-tl-v1: 위 왼쪽 is the default (pnDef) */ seg = function (at, cur, L) { return '<div class="seg">' + L.map(function (o) { return '<button type="button" ' + at + '="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
-          return '<div class="st-gsx"><span>정보창 크기</span>' + seg('data-gsz', sz, [['s', '작게'], ['m', '보통'], ['l', '크게']]) + '<span>자리</span>' + seg('data-gspl', pl, [['tl', '위 왼쪽 (점수판 밑)'], ['tc', '위 가운데'], ['bc', '아래 가운데']]) + (pl === 'free' ? '<small>지금은 직접 옮긴 자리예요</small>' : '') + '</div>' + (function () { var fk = loadJson('yagobi.ovfj', {}) || {}, fp = fk.fx >= 0 ? 'free' : fk.pl === 'tc' ? 'tc' : 'tl'; return '<div class="st-gsx"><span>득점 카드 자리</span>' + seg('data-fjpl', fp, [['tl', '위 왼쪽 (점수판 밑)'], ['tc', '위 가운데']]) + (fp === 'free' ? '<small>지금은 직접 옮긴 자리예요</small>' : '') + '<small>정보창과 따로 움직여요 · 겹치는 자리면 카드가 뜬 동안 정보창이 비켜요</small></div>'; })(); })()   /* top-skin-v1 · fj-win-v1 */
+          return '<div class="st-gsx st-gsx-info"><span>정보창 크기</span>' + seg('data-gsz', sz, [['s', '작게'], ['m', '보통'], ['l', '크게']]) + (pl === 'free' ? '<small>정보창은 지금 직접 옮긴 자리예요 · 화면 배치를 다시 누르면 처음대로</small>' : '') + '</div>'; })()   /* top-skin-v1 · ov-lay-v1: the place comes from 화면 배치 */
         + tog('data-stovt="pp"', ppOn(), '📋', '선수 기록 판', '켜면 하이라이트 동안 우리 선수 평점 · 체력 표가 FM 위에 떠요 · 끌어서 옮기고 모서리로 크기 조절', ' st-mini')   /* pp-ov-v1 */
         + '<p class="st-ovz">FM 위 창 크기: 오른쪽 아래 모서리를 끌면 통째로 크게 · 작게, 오른쪽 끝은 가로, 아래 끝은 세로' + (Object.keys(loadJson('yagobi.ovzoom', {}) || {}).length || Object.keys(loadJson('yagobi.ovbox', {}) || {}).length ? ' · <button type="button" class="st-ovzb" data-ovzreset="1">크기 모두 처음대로</button>' : '') + '</p>'   /* ov-rsz-v1 */
         + tog('data-stovt="gsq"', gsQuiet(), '🤫', '큰 순간만 보기', '켜면 FM 위에 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요', ' st-mini')
@@ -4661,6 +4668,7 @@
       if (so) { var key = so.getAttribute('data-stov'), raw = so.getAttribute('data-v'); ovSet(key, key === 'hold' || key === 'op' || key === 'gop' ? +raw : raw); if (key === 'gop') ovSet('gopU', 1); [].forEach.call(ov.querySelectorAll('[data-stov="' + key + '"]'), function (b) { b.classList.toggle('on', b === so); }); try { overlayHostTick(state.data); } catch (er) { } return; }
       if (e.target.closest('[data-stwelcome]')) { try { localStorage.setItem('yagobi.welcome', 'show'); } catch (er) { } close(); try { state.userChose = true; showView('now'); window.scrollTo(0, 0); if (window.YG && YG.mods.brief && YG.mods.brief.paint) YG.mods.brief.paint(); } catch (er) { } return; }   // welcome-v1
       if (e.target.closest('[data-streset]')) { ovResetPlaces(); toast('↺', '처음 위치로 되돌렸어요', '팬 채팅은 오른쪽 위, 비서 자막과 골 연출은 원래 자리예요 · 경기 중이면 바로 옮겨져요', false); return; }   // grip-v1
+      var olb = e.target.closest('[data-ovlay]'); if (olb) { ovLaySet(olb.getAttribute('data-ovlay')); [].forEach.call(document.querySelectorAll('[data-ovlay]'), function (o) { o.classList.toggle('on', o === olb); }); [].forEach.call(document.querySelectorAll('.st-gsx-info small'), function (o) { o.remove(); }); try { overlayHostTick(state.data); } catch (er) { } return; }   // ov-lay-v1
       if (e.target.closest('[data-stmove]')) { if (ovMoveAll()) { close(); toast('✥', '위치 조정', 'FM 화면 위 점선 상자를 하나씩 끌어서 옮기고 모두 완료를 누르세요 · 단축키를 다시 눌러도 저장돼요', false); return; } if (!hostMessage('overlay:move:' + ovPlaceMsg(ovCfg()))) { toast('✥', '야고비 프로그램에서만 돼요', '브라우저로 연 화면에서는 경기 화면 위 패널을 옮길 수 없어요.', false); return; } close(); toast('✥', '위치 조정 견본을 띄웠어요', 'FM 화면 위 점선 상자를 끌어서 옮기고 완료를 누르세요.', false); return; }
       var tv = e.target.closest('[data-nstacv]');
       if (tv) { tacSet(tv.getAttribute('data-nstacv'), +tv.getAttribute('data-v')); [].forEach.call(ov.querySelectorAll('[data-nstacv="' + tv.getAttribute('data-nstacv') + '"]'), function (b) { b.classList.toggle('on', b === tv); }); return; }
@@ -20816,7 +20824,7 @@
   }
   // ov3-v1: on a 2560-wide screen the 비서's default photo and words are one step bigger (PC 12-07: too small to read); a size the user picked stays
   function ovBig() { try { return window.screen && screen.width >= 2400; } catch (e) { return false; } }
-  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'tr', fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
+  function ovCfg() { var c = loadJson('yagobi.overlay', {}) || {}; try { if (!localStorage.getItem('yagobi.capchat1')) { localStorage.setItem('yagobi.capchat1', '1'); if (!c.capStyle || c.capStyle === 'a') { c.capStyle = 'pin'; saveJson('yagobi.overlay', c); } } } catch (e) { } return { on: c.on != null ? c.on === true : (loadJson('yagobi.fanchat', {}) || {}).ov !== false, cap: c.cap != null ? c.cap === true : c.on === true, capStack: c.capStack !== false, capStyle: /^(a|c|line)$/.test(c.capStyle || '') ? c.capStyle : 'pin', capPh: /^(s|m|l|xl)$/.test(c.capPh || '') ? c.capPh : ovBig() ? 'l' : 'm', capFs: /^(s|m|l|xl)$/.test(c.capFs || '') ? c.capFs : ovBig() ? 'l' : 'm', capLen: c.capLen === 'full' ? 'full' : 'short', strip: c.strip === true,   /* ov3-v1 (jacob 12-07): the numbers row over the chat is off unless picked (FM and 방송 플러그인 show the same numbers) */ place: c.place === 'free' && c.fx >= 0 && c.fx <= 1 && c.fy >= 0 && c.fy <= 1 ? 'free' : /^[tb][lcr]$/.test(c.place || '') ? c.place : 'br' /* ov-lay-v1: every 배치 puts the chat + 📌비서 bottom right */, fx: +c.fx || 0, fy: +c.fy || 0, hold: [0, 7, 15, 30].indexOf(+c.hold) >= 0 && c.hold != null ? +c.hold : 15, dir: c.dir === 'up' ? 'up' : 'down', when: c.when === 'match' ? 'match' : '3d', style: c.style === 'pop' ? 'pop' : 'panel', top: c.top === 'any' ? 'any' : 'game', glass: c.op == 1, op: c.op == 70 || c.op == 86 ? +c.op : 100 /* chat-read-v1: 진하게 by default (jacob 12-08: hard to read over a bright pitch) */ }; }
   // How long a line stays (seconds; 0 = until the next one). The half-time briefing stays twice as long.
   function ovHoldMs(ev) { var c = ovCfg(), h = c.hold || (c.style === 'pop' ? 10 : 0); return h ? h * 1000 * (ev && ev.k === 'half' ? 2 : 1) : 0; }
   // layout-v1: one 위치 조정 for every pop-up over FM (needs the exe that sets window.__ovAll)
@@ -20824,7 +20832,24 @@
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
   /* gs-tl-fix (Fable M1/M2): the top-left default yields to a chat or own-window 비서 already set top left, and to the 방송 플러그인 whose goal card
      sits there; those keep 위 가운데 */
-  function pnDef() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl') || fmjhOn() ? 'tc0' : 'tl'; } catch (e) { return 'tl'; } }
+  /* ov-lay-v1 (jacob 12-13 17:32 KST 'c를 디폴트로하고 a나 b로 바꿀수있게'): one 화면 배치 for the windows over FM. Every one: chat + 📌비서 bottom right,
+     득점 카드 top left (its own window), GOAL in the middle, 선수 기록 판 bottom left. C 아래 두 칸 = the info window sits right on top of the 선수 기록 판
+     (one box; alone bottom left when the panel is off) · A = info top centre · B = info top left (the card takes that spot while it shows).
+     A place moved by hand (✥) still wins; picking a 배치 clears the hand-moved places. */
+  function ovLayHtml() {   // ov-lay-v1: 설정 › 경기 중 › 화면 배치 (three little screens)
+    var L = ovLay(), b = function (v, t, s2, boxes) { return '<button type="button" class="st-olb' + (L === v ? ' on' : '') + '" data-ovlay="' + v + '"><span class="st-olm">' + boxes + '</span><b>' + t + '</b><small>' + s2 + '</small></button>'; },
+      bx = function (c, x, y, w, h) { return '<i class="' + c + '" style="left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%"></i>'; },
+      fm = bx('fm', 1, 2, 18, 7) + bx('fm', 3, 86, 94, 12), cht = bx('ch', 74, 44, 24, 36), pp = bx('pp', 2, 56, 20, 24), crd = bx('cd', 2, 12, 34, 22);
+    return '<div class="st-olay" data-sttxt="화면 배치 자리 위치 정보창 득점 카드 채팅 비서 선수 기록 판 옮기기"><div class="st-olh"><b>🧩 화면 배치</b><small>골 때 득점 카드는 왼쪽 위 · GOAL은 가운데 · 채팅 + 📌비서는 오른쪽 아래, 모두 같아요</small></div><div class="st-olp">'
+      + b('c', 'C 아래 두 칸', '정보를 선수 기록 판 위에 · 평소엔 아래 두 칸만 (기본)', fm + cht + pp + bx('in', 2, 40, 20, 15))
+      + b('a', 'A 정보 위 가운데', '정보창은 위 가운데 · 큰 득점 카드가 닿으면 잠깐 비켜요', fm + cht + pp + bx('in', 38, 2, 24, 12))
+      + b('b', 'B 왼쪽 위 한 자리', '정보창과 득점 카드가 같은 자리 · 골 때 카드로 바뀌어요', fm + cht + pp + bx('in', 2, 12, 24, 12))
+      + '</div><div class="st-olf"><button type="button" class="ghost sm" data-stmove="1">✥ 직접 옮기기</button><small>경기를 멈추고 누르면 모든 창 견본이 떠요 · 끌어 놓고 모두 완료 · 배치를 다시 누르면 처음 자리로</small></div></div>'; }
+  function ovLay() { try { var v = localStorage.getItem('yagobi.ovlay'); return v === 'a' || v === 'b' ? v : 'c'; } catch (e) { return 'c'; } }
+  function ovLaySet(v) { try { localStorage.setItem('yagobi.ovlay', v); saveJson('yagobi.ovnote', {}); saveJson('yagobi.ovfj', {}); saveJson('yagobi.ovgoal', {}); saveJson('yagobi.ovpp', {}); var c = loadJson('yagobi.overlay', {}) || {}; delete c.place; delete c.fx; delete c.fy; saveJson('yagobi.overlay', c); } catch (e) { } state.pnHost = ''; state.fjHost = ''; state.ppHost = ''; state.gwHost = ''; try { ovPlaceSent = ''; } catch (e) { } }
+  function pnStack() { if (ppOn() && ppPlaceNow() === 'bl' && fjWinUp()) { try { var k = JSON.parse(localStorage.getItem('yagobi.pph') || 'null'); if (k && Date.now() - k.at < 3000 && k.h > 40) return 'blu:' + Math.round(k.h + 8 * (k.dpr || 1)); } catch (e) { } } return 'bl'; }   // the exe that knows 'blu' is the one with the card window
+  function pnDef() { var L = ovLay(); if (L === 'a') return 'tc0'; if (L === 'c') return pnStack(); return pnDefB(); }
+  function pnDefB() { try { var c = ovCfg(), fc = loadJson('yagobi.fanchat', null) || {}; return (c.on && fc.on !== false && fc.ov !== false && c.place === 'tl') || (c.cap && !capPinHost() && capSpot() === 'tl') || fmjhOn() ? 'tc0' : 'tl'; } catch (e) { return 'tl'; } }
   function pnPlace() { var k = loadJson('yagobi.ovnote', {}) || {}; if (k.pl === 'tc') return 'tc0'; if (k.pl === 'bc' || k.pl === 'tl') return k.pl; /* skin-fix-v1: named places, so the host centres the window and keeps it out of FM's bottom strips */ return k.fx >= 0 && k.fx <= 1 && k.fy >= 0 && k.fy <= 1 ? 'free:' + (+k.fx).toFixed(4) + ':' + (+k.fy).toFixed(4) : pnDef(); }   // pnote-v1 · gs-tl-v1 (jacob 12-12 photo '이거는 상단 왼쪽위 스코어보드 밑이 좋을거같아'): the default is top left under FM's score box (host 'tl' = 16 px in, 84 px down)
   window.__ovPlaces = function () { try { return [ovPlaceMsg(ovCfg()), capPlaceMsg(), gwPlace(), (labOn('pnote') || gsOn()) ? pnPlace() : '', capPinHost() ? 'pin' : '', fjSplit() ? fjPlace() : '', ppOn() ? ppPlaceNow() : ''].join('|');   /* fj-win-v1: + 득점 카드 · 선수 기록 판 */ } catch (e) { return ''; } };
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 17, L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
@@ -20840,7 +20865,7 @@
   /* top-skin-v1: size and place of the top info window (settings) */
   if (!isOverlay) document.addEventListener('click', function (e) { try { var b = e.target && e.target.closest ? e.target.closest('[data-gsz],[data-gspl],[data-fjpl]') : null; if (!b) return; var sz = b.getAttribute('data-gsz'), pl = b.getAttribute('data-gspl'), fpl = b.getAttribute('data-fjpl');
     if (fpl) saveJson('yagobi.ovfj', fpl === 'tc' ? { pl: 'tc' } : {}); else if (pl) ovMineSeed(); if (fpl) { } else if (sz) ovSet('gsz', sz); else saveJson('yagobi.ovnote', pl === 'tl' ? { pl: 'tl' } : pl === 'tc' ? { pl: 'tc' } : { fx: 0.36, fy: 0.62, pl: 'bc' });   /* gs-tl-v1: a picked place is kept by name; {} = the default (pnDef) */
-    [].forEach.call(b.parentNode.children, function (o) { o.classList.toggle('on', o === b); }); if (pl) { var sm = b.parentNode.parentNode.querySelector('small'); if (sm) sm.remove(); } state.pnHost = ''; state.fjHost = ''; try { overlayHostTick(state.data); } catch (er) { } } catch (x) { } });
+    [].forEach.call(b.parentNode.children, function (o) { o.classList.toggle('on', o === b); }); if (pl || fpl) { var sm = b.parentNode.parentNode.querySelector('small'); if (sm && /직접 옮긴/.test(sm.textContent)) sm.remove(); }   /* Fable W2 */ state.pnHost = ''; state.fjHost = ''; try { overlayHostTick(state.data); } catch (er) { } } catch (x) { } });
   function ovSet(k, v) { var c = loadJson('yagobi.overlay', {}) || {}; c[k] = v; saveJson('yagobi.overlay', c); }
   var ovSent = '';
   // The ordinary page tells the window when the panel is wanted: our match is on and the user turned it on.
@@ -21608,7 +21633,7 @@
     if (state.ovMove) {   // the move sample: the card's real footprint
       var big = fjLook() === 'full', W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
       var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)), w = Math.round((big ? 900 : 500) * z), h = Math.round((big ? 412 : 128) * z);
-      if (state.gsShown !== 'fjmv' + w) { state.gsShown = 'fjmv' + w; root.className = 'gsroot fjnroot'; root.innerHTML = '<div class="fjw-mv" style="width:' + w + 'px;height:' + h + 'px"><b>⚽ 득점 카드</b><span>우리 팀 골이 나면 여기에 떠요 · ' + (big ? '크게' : '작게') + '</span><div class="gs-mv">' + ovMvBtns() + '</div></div>'; var r0 = root.getBoundingClientRect(); hostMessage('ov:show:' + Math.ceil(r0.width) + 'x' + Math.ceil(r0.height)); }
+      if (state.gsShown !== 'fjmv' + w) { state.gsShown = 'fjmv' + w; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.innerHTML = '<div class="fjw-mv" style="width:' + w + 'px;height:' + h + 'px"><b>⚽ 득점 카드</b><span>우리 팀 골이 나면 여기에 떠요 · ' + (big ? '크게' : '작게') + '</span><div class="gs-mv">' + ovMvBtns() + '</div></div>'; var r0 = root.getBoundingClientRect(); hostMessage('ov:show:' + Math.ceil(r0.width) + 'x' + Math.ceil(r0.height)); }
       return; }
     if (String(state.gsShown || '').indexOf('fjmv') === 0) gsHide(root);   // the move sample goes when the move ends
     try { c = gsTrack(d); } catch (e) { c = null; } if (!gsOn()) c = null;
@@ -21616,7 +21641,7 @@
     var aw = !!(m && m.live && !m.done && (fmTac(now) || fmAway(now)));
     if (c) { if (fjq && aw) { if (!c.awT) c.awT = now; } else if (c.awT) { c.aw = Math.min(60000, (c.aw || 0) + now - c.awT); c.awT = 0; } }   /* fj-away-v1 */
     if (!fjq || aw) { if (state.gsShown) gsHide(root); return; }
-    try { localStorage.setItem('yagobi.fjshow', String(now)); } catch (e) { }
+    if (now - (state.fjShAt || 0) > 400) { state.fjShAt = now; try { localStorage.setItem('yagobi.fjshow', String(now)); } catch (e) { } }   // Fable R-3
     fjDraw(root, c, fjq, now);
   }
   function pnTick(d) {   // pnote-v1
@@ -22025,6 +22050,7 @@
     var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     P.ovTick(d, show, hostMessage);
+    if (show && now - (state.ppHAt || 0) > 900) { state.ppHAt = now; try { var dpr = window.devicePixelRatio || 1, h = Math.round(window.innerHeight * dpr); localStorage.setItem('yagobi.pph', JSON.stringify({ h: h, dpr: dpr, at: now })); } catch (e) { } }   // ov-lay-v1: the info window (배치 C) sits on top of this panel
   }
   // ov-ck-v1: the 👁 button shows with FM's 3D scenes like the other windows; an open checklist stays until it is closed (or the match ends)
   function ckTick(d) {

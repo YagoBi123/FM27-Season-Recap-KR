@@ -29,7 +29,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('Q4', R.g.w === 500 && R.g.h === 128 && !R.g.cut.length && /GOAL 브래드포드 2 – 1 셰필드 웬즈데이|GOAL 브래드포드 2–1 셰필드 웬즈데이/.test(R.g.t.replace(/\s+/g, ' ')) || (R.g.w === 500 && /GOAL/.test(R.g.t) && /브래드포드/.test(R.g.t) && !/시티/.test(R.g.t)), 'GOAL 순간 같은 상자 · 긴 이름 줄임 ' + JSON.stringify(R.g));
   // fj-split-v1 (jacob 14:02 '가운데는 골 왼쪽위는 정보' · '동시에'): GOAL alone in the goal window (2.5 s, a see-through band above it) + the card in the top info window
   for (const look of ['full', 'calm']) {
-    await pg.evaluate(L => localStorage.setItem('yagobi.fjlook', L), look); fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // clock stands at 20′: the mock's own 31′ goal can't take the window mid-check
+    await pg.evaluate(L => { localStorage.setItem('yagobi.fjlook', L); localStorage.setItem('yagobi.ovlay', 'b'); }, look);   // the info window top left (배치 B), as when this check was made fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // clock stands at 20′: the mock's own 31′ goal can't take the window mid-check
     const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('N ' + e)); await nw.goto(U + '/?overlay=1&note=1');
     const gw = await ctx.newPage(); gw.on('pageerror', e => errs.push('G ' + e)); await gw.goto(U + '/?overlay=1&goal=1');
     for (const p of [nw, gw]) { await p.addInitScript(() => { }); await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch, null, { timeout: 40000 }); await p.evaluate(() => { window.__msgs = []; window.chrome.webview.postMessage = m => window.__msgs.push(String(m)); }); }
@@ -46,6 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     ok('B-' + look, tg[0] === tg[1] && tg[1] === tg[2] && tg[0] !== look, '✕ 옆 작게/크게 버튼 = 설정 저장 + 바로 바뀜: ' + JSON.stringify(tg));
     await nw.close(); await gw.close();
   }
+  await pg.evaluate(() => localStorage.removeItem('yagobi.ovlay'));
   // fj-away-v1 (6 thread): a goal while FM's quick-tactic panel is open keeps its 득점 카드 for when the panel closes
   { await pg.evaluate(() => localStorage.setItem('yagobi.fjlook', 'calm')); fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: Date.now() / 1000, speed: 1e6, start: 20, date: '2027-10-20', others: 1, more: 1, bench: 1 }));   // the clock stands at 20′ (no other goal or card comes in)
     const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('A ' + e)); await nw.goto(U + '/?overlay=1&note=1');
@@ -83,7 +84,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   }
   await pg.evaluate(() => { localStorage.removeItem('yagobi.ovfj'); localStorage.removeItem('yagobi.ovnote'); localStorage.removeItem('yagobi.fjwup'); localStorage.removeItem('yagobi.fjshow'); });
   { const fw = await ctx.newPage(); fw.on('pageerror', e => errs.push('FM ' + e)); await fw.goto(U + '/?overlay=1&note=1&fj=1'); await fw.waitForFunction(() => window.YG && YG.state && YG.state.data, null, { timeout: 40000 });
-    const M = await fw.evaluate(async () => { YG.state.ovMove = true; YG.ovApply && 0; await new Promise(r => setTimeout(r, 1500)); const smp = !!document.querySelector('#ovRoot .fjw-mv'); window.__ovMoved && window.__ovMoved(0.5, 0.3, 1); await new Promise(r => setTimeout(r, 1200)); return { smp, saved: localStorage.getItem('yagobi.ovfj'), gone: !document.querySelector('#ovRoot .fjw-mv'), sh: YG.state.gsShown, mv: YG.state.ovMove }; });
+    const M = await fw.evaluate(async () => { YG.state.ovMove = true; YG.ovApply && 0; await new Promise(r => setTimeout(r, 1500)); const smp = !!document.querySelector('#ovRoot .fjw-mv') && Math.abs(document.getElementById('ovRoot').getBoundingClientRect().width - document.querySelector('#ovRoot .fjw-mv').getBoundingClientRect().width) < 4;   /* Fable W1: the window is as wide as the sample */ window.__ovMoved && window.__ovMoved(0.5, 0.3, 1); await new Promise(r => setTimeout(r, 1200)); return { smp, saved: localStorage.getItem('yagobi.ovfj'), gone: !document.querySelector('#ovRoot .fjw-mv'), sh: YG.state.gsShown, mv: YG.state.ovMove }; });
     ok('F-mv', M.smp && /0\.5/.test(M.saved || '') && M.gone, '옮기기 모드: 득점 카드 자리 견본 → 옮긴 자리 따로 저장: ' + JSON.stringify(M)); await fw.close();
     await pg.evaluate(() => localStorage.removeItem('yagobi.ovfj')); }
   // the main window asks the exe for the card window during a match, and the move-all list names it

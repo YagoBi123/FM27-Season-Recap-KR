@@ -12506,3 +12506,19 @@ html.fj-hold .fjnw *{animation-play-state:paused!important}
 html.overlay .fjw-mv{position:relative;box-sizing:border-box;background:#161616;border:2px dashed #f2b134;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#ededed;font-family:inherit}
 html.overlay .fjw-mv b{font-size:22px;font-weight:900}html.overlay .fjw-mv span{font-size:14px;color:#b4b4b4;font-weight:600}
 html.overlay .fjw-mv .gs-mv{position:absolute;right:8px;bottom:8px}
+/* ov-lay-v1: 설정 › 경기 중 › 화면 배치 (three little screens) + a calmer on/off list */
+.st-olay{display:flex;flex-direction:column;gap:10px;width:100%}
+.st-olh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.st-olh b{font-size:14px}.st-olh small{color:var(--muted);font-size:12px}
+.st-card.st-colay>h4{display:none}
+.st-olp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st-olb{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:8px;border:1px solid var(--line,#2e2e2e);border-radius:6px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.st-olb:hover{border-color:#5a5a5a}.st-olb.on{border-color:#f2b134;box-shadow:inset 0 0 0 1px #f2b134}
+.st-olb b{font-size:13.5px;margin-top:2px}.st-olb small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.st-olm{grid-row:1/3;position:relative;display:block;width:132px;height:74px;border-radius:4px;background:linear-gradient(#2f6a38,#244f2b);overflow:hidden}
+.st-olm i{position:absolute;border-radius:2px;display:block}
+.st-olm i.fm{background:#cfd6e4;opacity:.85}.st-olm i.ch{background:#161616;border:1px solid #444}.st-olm i.pp{background:#161616;border:1px solid #444}.st-olm i.in{background:#f2b134}.st-olm i.cd{background:#7a1f2b}
+.st-olf{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.st-olf small{color:var(--muted);font-size:11.5px}
+#st-match .st-ex{display:none}   /* ov-lay-v1: 경기 중 rows are one line each; the example sits in the hover title */
+.st-card.st-cck .st-tog small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media (max-width:1100px){.st-olp{grid-template-columns:1fr}}
+.st-ovgh{grid-column:1/-1;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);padding:10px 2px 2px;border-top:1px solid var(--line,#2e2e2e)}.st-ovgh:first-of-type{border-top:0;padding-top:0}
