@@ -3972,10 +3972,11 @@
   //   notices that have nothing to do with the match (이적 · 영입 장부 · 기록 · 클럽하우스 …) wait; the 🔔 알림함 already has them.
   //   A notice the user just caused (view false) and match ones still show. At full time: one notice → shown as it was; more → one card.
   var LH_OFF = /^(market|desk|ledger|xfer|scout|diary|youth|trophy|story|ach|yach|cards|deck|fans|club|shop|bingo|stand|records|stats|lab|lobby|chron|book|tr-[a-z0-9]+|mcard)$/;
+  // FIX-H1 (Fable 6.0.20): only notices that name their room are held (never toastView's word guess), and never right after a click or key
+  var lhIn = 0; ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { lhIn = Date.now(); }, true); });
   function lhHold(view, title, text) {
-    if (view === false || isOverlay || !matchOnNow()) return false;
-    var go = String(view || toastView(title, text) || '').split('@')[0];
-    return LH_OFF.test(go);
+    if (!view || isOverlay || !matchOnNow() || Date.now() - lhIn < 1500) return false;
+    return LH_OFF.test(String(view).split('@')[0]);
   }
   function lhFlush() {
     var Q = state.lhQ; if (!Q || !Q.length || matchOnNow()) return; state.lhQ = [];
