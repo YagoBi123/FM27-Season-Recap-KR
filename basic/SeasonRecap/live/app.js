@@ -16829,7 +16829,7 @@
       var parts = k.split('|'), name = parts.slice(1).join('|');
       diaryAdd(d, { id: 'trophy:' + k, kind: 'trophy', icon: '🏆', title: name + ' 우승 — 트로피룸에 진열', text: parts[0] });
       try { if (window.YG.shop && window.YG.shop.trophy) window.YG.shop.trophy(name, parts[0]); else loadMod('fanchat', function () { try { window.YG.shop.trophy(name, parts[0]); } catch (e) { } }); } catch (e) { }
-      var isLg = (function () { var nm = String(name || '').replace(/\s+/g, '').toLowerCase(), dv = String(d.division || '').replace(/\s+/g, '').toLowerCase(); return !!dv && !!nm && (nm === dv || nm.indexOf(dv) >= 0 || dv.indexOf(nm) >= 0); })();   /* par-lg-v1 (jacob 12-13 6.0.18: a league title won on the last day showed '결승에서 이겼어요'): the league's own trophy is a title, not a cup */
+      var isLg = (function () { var nm = String(name || '').replace(/\s+/g, '').toLowerCase(), dv = String(d.division || '').replace(/\s+/g, '').toLowerCase(); return !!dv && !!nm && (nm === dv || ((nm.indexOf(dv) >= 0 || dv.indexOf(nm) >= 0) && !/play-?off|플레이오프|cup|컵|trophy|트로피|shield|실드|final|결승/.test(nm))); })();   /* Fable S2: '<league> Play-Off Final' / '<league> Cup' stay cups */   /* par-lg-v1 (jacob 12-13 6.0.18: a league title won on the last day showed '결승에서 이겼어요'): the league's own trophy is a title, not a cup */
       if (popOn('trophy') && funParade(d, { kind: isLg ? 'title' : 'cup', comp: name, season: parts[0] })) return;
       if (popOn('trophy')) celebrate({ kicker: '트로피 획득', cicon: '🏆', name: name + ' 우승!', tier: 'legend', detail: '트로피룸 진열장에 새 트로피가 올라갔어요', category: '트로피룸 · ' + parts[0] });
     });
@@ -18521,7 +18521,7 @@
       // rb-live-v1 (jacob 12-13 6.0.18: Swansea 0-4 at FT, 매치센터 stayed on the pre-match page): 25 s after the whistle the DLL bound FM's
       //   day again ('FM day key lost') and its version restarted, so the match just followed live was dropped as an unsaved replay.
       //   FM cannot be restarted and a save loaded within 2 minutes of a live read, so a version drop that soon is a re-bind, not a restart.
-      if (state.mcSeenLive && Date.now() - (state.mcSeenLive.at || 0) < 120000) { try { ftLog('version ' + state.rbVer + '→' + dv + ' right after a live match: kept (re-bind, not a restart)'); } catch (e) { } }
+      if (state.mcSeenLive && Date.now() - (state.mcSeenLive.at || 0) < 120000 && (mcIsFT(state.mcSeenLive.m) || (state.mcFinal && state.mcFinal.id === state.mcSeenLive.id))) {   /* Fable S1: only a FINISHED match; FM killed mid-match and restarted fast still counts as a restart */ try { ftLog('version ' + state.rbVer + '→' + dv + ' right after a live match: kept (re-bind, not a restart)'); } catch (e) { } }
       else { state.mcProt = state.mcSeenLive = state.mcFinal = state.mcLiveMem = null; state.rbArm = Date.now(); } } if (dv) state.rbVer = dv;
     // rb-arm-v1 (idle QA 4/4: 기록실 lost the match before every new one, 44 games stayed 44): the clean-up below guessed an
     // unsaved play-through from FM naming an older match as its last one, which is also just FM being late. It now runs only
