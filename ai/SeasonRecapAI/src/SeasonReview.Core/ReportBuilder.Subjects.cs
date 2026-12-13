@@ -74,7 +74,7 @@ namespace SeasonReview
             {
                 double scale = d.Income is double inc && inc > 0 ? inc : Math.Max(Math.Abs(start), 1_000_000), dv = end - start;
                 string how = Math.Abs(dv) < scale * 0.02 ? s.Get("subj.why.money.same") : dv > 0 ? s.Get("subj.why.money.up") : s.Get("subj.why.money.down");
-                string pct = d.Income is double inc2 && inc2 > 0 ? " " + s.Format("subj.why.money.pct", ("pct", (dv > 0 ? "+" : "") + R0(dv / inc2 * 100).ToString(CultureInfo.InvariantCulture))) : "";
+                string pct = d.Income is double inc2 && inc2 > 0 ? " " + s.Format("subj.why.money.pct", ("pct", (dv > 0 ? "+" : "") + ((int)Math.Floor(dv / inc2 * 100 + 0.5)).ToString(CultureInfo.InvariantCulture))) : "";
                 list.Add(new Subject("money", R0(Cl(10 + dv / scale * 25, 0, 15) / 15 * 100), how + pct));
             }
             else list.Add(new Subject("money", null, s.Get("subj.na.money")));
