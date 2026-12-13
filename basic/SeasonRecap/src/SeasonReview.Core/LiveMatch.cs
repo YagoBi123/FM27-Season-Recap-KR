@@ -157,7 +157,7 @@ namespace SeasonReview
                 if (lp == null || men == null) return 0;
                 // Fable R-1/R-2: every name a row answers counts; this side's own list first, the both-teams list only as the fallback
                 var by = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
-                foreach (var k in new[] { side })
+                foreach (var k in new[] { SeasonSpec.MatchLiveAll })
                     foreach (var q in lp.Items(k))
                         foreach (var nk in new[] { "Player.Person.Name" })
                         {

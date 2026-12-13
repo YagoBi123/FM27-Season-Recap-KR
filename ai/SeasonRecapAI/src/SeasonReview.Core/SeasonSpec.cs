@@ -226,11 +226,10 @@ namespace SeasonReview
             // (FM.UI.MatchReference: MatchPlayers / MatchHome|AwayTeamPlayers → MatchPlayerReference, whose Condition is the live one the
             // match tactics screen shows). Whichever answers is used; the read log shows the counts and one row.
             var mp = new Spec().Value(MatchLivePMan);   // cond-live-v5 (PC cond5: each row is a wrapper whose .Player is the MatchPlayerReference)
-            // cond-live-v6 (PC R5: hit 22 from the two team lists; the 5/s flags read stalled 10 s+ in clips since this read came in, so
-            // every window over FM hid): the both-teams list (40 rows, a duplicate) and the values never used are no longer asked.
+            // cond-live-v7 (PC 6.0.16 kit: with the team lists only, livep 0/24/24 hit 0 — the R5 hits came from MatchPlayers; the team
+            // lists' rows answer no name): only the both-teams list, 4 values a row.
             spec.Global("Match", new Spec()
-                .List("MatchHomeTeamPlayers", mp, 24, MatchLiveHome)
-                .List("MatchAwayTeamPlayers", mp, 24, MatchLiveAway), MatchView + MatchLiveP);
+                .List("MatchPlayers", mp, 40, MatchLiveAll), MatchView + MatchLiveP);
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
