@@ -262,3 +262,6 @@ html.yl-lite body[class*="ysk-ovgoal-"] .gs.gl,html.yl-lite body[class*="ysk-ovg
 @P(ovchat-prog) .ov-fan .fc-m:not(.goal):not(.conc) .fc-t b{color:#7a1f2b}
 @P(ovchat-prog) #ovFan .ov-fan .fc-bd.mgr{background:#2f7a55;color:#fff;border-color:#2f7a55}
 @P(ovchat-prog) #ovFan .ov-fan .fc-bd.bj{background:#b8483b;color:#fff;border-color:#b8483b}
+@P(ovchat-prog) .ov-fan .ovf-grip,@P(ovchat-prog) .ov-fan .ovf-gear{color:#2a2117}
+/* Fable S-2: 개월 badge on 유리 · LED worn alone */
+@P(ovchat-glass) #ovFan .ov-fan .fc-mo,@P(ovchat-led) #ovFan .ov-fan .fc-mo{background:#5b2a8c;color:#fff;border-color:#5b2a8c}
