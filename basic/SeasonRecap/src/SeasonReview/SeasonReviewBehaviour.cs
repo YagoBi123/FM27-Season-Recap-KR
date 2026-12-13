@@ -1006,7 +1006,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
-                bool ok = _flagReader.Start(bindings, _flagOwner, SeasonSpec.BuildMatchFlags(), raw => { if (++_sideFlagReads == 1 || _sideFlagReads % 500 == 0) Plugin.L.LogInfo("Yagobi match flags beside the full read #" + _sideFlagReads); PublishFlagsFrom(raw); });
+                int t0 = Environment.TickCount;
+                bool ok = _flagReader.Start(bindings, _flagOwner, SeasonSpec.BuildMatchFlags(), raw => { if (++_sideFlagReads <= 5 || _sideFlagReads % 500 == 0) Plugin.L.LogInfo("Yagobi match flags beside the full read #" + _sideFlagReads + ": " + unchecked(Environment.TickCount - t0) + " ms"); PublishFlagsFrom(raw); });   // Fable R-1: how long one answer takes beside the full read
                 return ok;
             }
             catch (Exception) { return false; }
