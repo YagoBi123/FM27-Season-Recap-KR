@@ -215,6 +215,7 @@ namespace SeasonReview
                 LiveAi.Tick(); // AI edition: the dashboard's "write now" (never throws)
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
                 Compat.Run("subs", _subWriter.Tick); // v5.18 Quick Sub: substitutions asked for on the dashboard
+                KickWatch.Tick(); // kick-now-v1: FM's kick-off event → ask for the match state at once (listen only, never throws)
                 TacWatch.Tick(); // tac-hide-v1: FM's in-match tactics screen open/closed (listen only, never throws)
                 if (!_subWriter.Busy) TweakWriter.Tick(); // 전술 조정 asked for on the dashboard (never throws)
                 PauseTick(); // Space on the dashboard: FM's own play/pause toggle (never throws)
@@ -289,6 +290,7 @@ namespace SeasonReview
                 // (LivePast), and the panel, served last, waited until that and every live refresh had finished.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(false)) { StartPanelRead(); return; }
                 // v5.13.1: is a match on? Asked (not peeked) every 6 seconds while a dashboard is open and no match is known.
+                if (!MatchByRead && KickWatch.Take()) _nextMatchProbe = DateTime.MinValue;   // kick-now-v1 (late20: probe saw the match 14 s after kick-off)
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchProbe && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && !MatchByRead)
                 {
                     _nextMatchProbe = DateTime.UtcNow.AddSeconds(6);
@@ -1019,7 +1021,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow), OnLiveMatch)) return false;
+                bool lpAsk = LiveMatch.WantLiveP();   // Fable U1: stamped only when the read starts
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow, lpAsk), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
                 _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
@@ -1133,7 +1136,8 @@ namespace SeasonReview
             {
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null) return false;
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(), OnMatchTick)) return false;
+                bool tpAsk = LiveMatch.WantTickPlayers();
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
                 _tickStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveTick;

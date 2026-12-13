@@ -1110,15 +1110,17 @@
     var a = alertNow(), gp = C.gpin && Date.now() - C.gpin.at < 75000 ? C.gpin.id : '', ak = (a ? String(a.at) : '') + '|' + gp; if (alw.getAttribute('data-alk') !== ak) { alw.setAttribute('data-alk', ak); alw.innerHTML = alertHtml(a) + gpinHtml(); try { var gs = document.getElementById('fc-gpdup'); if (!gs) { gs = document.createElement('style'); gs.id = 'fc-gpdup'; document.head.appendChild(gs); } gs.textContent = gp ? '.fc-rows>[data-mid="' + (+gp || 0) + '"]{display:none}' : ''; } catch (e) { } }   /* gpin-dup-v1 (PC 12-06: the pinned 실점 line and the same line right under it): while pinned, its row in the list hides */
     pxPinPaint();   // pin-v1
     try { dqRelPaint(rows); } catch (e) { }
+    // ov-rows-v1 (오버레이 업그레이드 12-13): the window over FM keeps only the rows it can show plus a few to scroll back (at least 30) instead of 60
+    var CAP = IS_OV ? Math.max(30, Math.min(60, Math.ceil((list.clientHeight || 0) / 16) + 10)) : 60;
     var lastEl = rows.lastElementChild, last = lastEl ? +lastEl.getAttribute('data-mid') || 0 : 0;
     var rk = String(C.id || '') + '|' + (C.startAt || ''), top = C.msgs.length ? (C.msgs[C.msgs.length - 1].id || 0) : 0;   // qa522i-v1: a new room (ids start again) repaints
-    if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-60).map(rowHtml).join(''); return true; }
+    if (rows.getAttribute('data-room') !== rk || last > top) { rows.setAttribute('data-room', rk); rows.innerHTML = C.msgs.slice(-CAP).map(rowHtml).join(''); return true; }
     var add = C.msgs.filter(function (x) { return (x.id || 0) > last; }); if (!add.length) return true;
-    if (add.length > 40 || (last && !C.msgs.some(function (x) { return x.id === last; }) && C.msgs.length && C.msgs[0].id > last + 60)) { rows.innerHTML = C.msgs.slice(-60).map(rowHtml).join(''); return true; }
-    if (body.closest && body.closest('.view:not(.on)')) { rows.insertAdjacentHTML('beforeend', add.map(rowHtml).join('')); while (rows.children.length > 60) rows.removeChild(rows.firstElementChild); return true; }   // sw-cv: no layout reads in a hidden room
+    if (add.length > 40 || (last && !C.msgs.some(function (x) { return x.id === last; }) && C.msgs.length && C.msgs[0].id > last + 60)) { rows.innerHTML = C.msgs.slice(-CAP).map(rowHtml).join(''); return true; }
+    if (body.closest && body.closest('.view:not(.on)')) { rows.insertAdjacentHTML('beforeend', add.map(rowHtml).join('')); while (rows.children.length > CAP) rows.removeChild(rows.firstElementChild); return true; }   // sw-cv: no layout reads in a hidden room
     var h0 = rows.offsetHeight, up = list.scrollTop < -4;
     rows.insertAdjacentHTML('beforeend', add.map(function (x) { return rowHtml(x).replace('class="fc-m fcs', 'class="fc-m fcnew'); }).join(''));
-    while (rows.children.length > 60) rows.removeChild(rows.firstElementChild);
+    while (rows.children.length > CAP) rows.removeChild(rows.firstElementChild);
     var dh = rows.offsetHeight - h0;
     if (!up && dh > 0 && dh < 400) { rows.style.transition = 'none'; rows.style.transform = 'translateY(' + dh + 'px)'; void rows.offsetHeight; rows.style.transition = 'transform .24s cubic-bezier(.2,.7,.3,1)'; rows.style.transform = ''; clearTimeout(paintChat.t); paintChat.t = setTimeout(function () { rows.style.transition = ''; [].forEach.call(rows.querySelectorAll('.fcnew'), function (r) { r.className = r.className.replace('fcnew', 'fcs'); }); }, 400); }
     return true;

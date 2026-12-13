@@ -91,10 +91,11 @@ let srv;
   const lk = await p.evaluate(() => { const six = document.querySelector('.ybq .ybx-6'); return six ? !six.querySelector('[data-ybs6]') : true; });
   ok('S2', lk, '경기가 시작되면 스코어 6은 못 고쳐요');
   // ⚡ next goal: wait for the window (a goal or half time), pick one side
-  let ngOk = null, sN = null; for (let k = 0; k < 300; k++) { await sleep(400); const w = await p.evaluate(() => !!YG.mods.ybx._ng()); if (w) { const pre = await S(); if (SD) try { await sleep(500); await (await p.$('.card.fc')).screenshot({ path: path.join(SD, 'ybx-ng-pin.png') }); } catch (e) { } for (let j = 0; j < 15 && ngOk !== 'ok'; j++) { await sleep(300); ngOk = await p.evaluate(() => { const x = document.querySelector('.fc-pxpin [data-ybng="u"]'); if (!x) return 'nobtn'; window.__ngRows = !!document.querySelector('.fc-rows [data-ybng]'); x.click(); return 'ok'; }); } await sleep(400); sN = { pre, post: await S(), pin: await p.evaluate(() => { const e = document.querySelector('.fc-pxpin .ybng-pin'); return { t: e ? e.textContent : '', rows: window.__ngRows }; }) }; break; } }
+  let ngOk = null, sN = null, ngVis = null; for (let k = 0; k < 300; k++) { await sleep(400); const w = await p.evaluate(() => !!YG.mods.ybx._ng()); if (w) { await sleep(1200); ngVis = await p.evaluate(() => { const h = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().height) : 0; }; return { mc: h('.gm-ng .ybng-pin'), chat: h('[data-fc] .fc-pxpin .ybng-pin'), hero: document.body.classList.contains('sbhero') }; }); const pre = await S(); if (SD) try { await sleep(500); await (await p.$('.card.fc')).screenshot({ path: path.join(SD, 'ybx-ng-pin.png') }); } catch (e) { } for (let j = 0; j < 15 && ngOk !== 'ok'; j++) { await sleep(300); ngOk = await p.evaluate(() => { const x = document.querySelector('.fc-pxpin [data-ybng="u"]'); if (!x) return 'nobtn'; window.__ngRows = !!document.querySelector('.fc-rows [data-ybng]'); x.click(); return 'ok'; }); } await sleep(400); sN = { pre, post: await S(), pin: await p.evaluate(() => { const e = document.querySelector('.fc-pxpin .ybng-pin'); return { t: e ? e.textContent : '', rows: window.__ngRows }; }) }; break; } }
   if (ngOk !== 'ok') console.log('dbg', await p.evaluate(() => { const C = YG.mods.fanchat._debug(); return JSON.stringify({ t: C.ngTot, ht: C.ngHT, w: C.ngW, sn: C.snap && [C.snap.min, C.snap.us, C.snap.ts], over: C.over, now: Date.now() }); }));
   ok('N1', ngOk === 'ok' && sN && sN.post.N && sN.post.spent - sN.pre.spent === sN.post.N.amt, '⚡ 다음 골은? 30초 창 · 한 번 걸기 ' + JSON.stringify(sN && sN.post.N && { side: sN.post.N.side, o: sN.post.N.o, amt: sN.post.N.amt }));
   if (SD) try { await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(500); await (await p.$('.card.fc')).screenshot({ path: path.join(SD, 'ybx-live-don.png') }); await p.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="chat"]') || document.querySelector('.card.fc [data-fctab]'); if (t) t.click(); }); } catch (e) { }
+  ok('N0', ngVis && (ngVis.mc > 20 || ngVis.chat > 20), '⚡ 칸이 매치센터 어딘가에 보임 (Fable: 큰 점수판에서 사라졌었음) ' + JSON.stringify(ngVis));
   ok('N1b', sN && sN.pin && /감독님/.test(sN.pin.t) && sN.pin.rows === false, '⚡ 칸은 채팅 위 고정 자리 (흐르는 채팅 줄엔 버튼 없음) · ' + JSON.stringify(sN && sN.pin));
   const dbl = await p.evaluate(() => { const x = document.querySelector('[data-ybng="t"]'); if (x) x.click(); const s = YG.shop.__x.shop(), N = s.ybN && s.ybN[YG.mods.ybx._ck()]; return N && N.side; });
   ok('N2', dbl === 'u', '한 판에 한 번만 (두 번째 클릭은 안 들어가요)');
@@ -123,6 +124,9 @@ let srv;
 
   // ── round 2: jackpot off-match + 🛟 one miss of four ──
   const R2P = [[T[0], T[1]], [T[2], T[3]], [T[4], T[5]], [T[6], T[7]], [T[9], T[10]]], R2 = fx('2027-10-27', R2P.concat([[ME, T[8]]]));
+  // rb-live-v1 (6.0.19): the mock's live→idle switch drops the data version (a DLL re-bind look-alike), so the finished 10/20 match is now
+  // kept as 'just played' until FM files its report — which this mock never does. Days later in real FM the report is long in; let it go here.
+  await p.evaluate(() => { YG.state.mcSeenLive = null; YG.state.mcFinal = null; });
   ctl({ mode: 'idle', date: '2027-10-25', patch: { next: nx('2027-10-27', T[8]), roundFx: R2 } }); await sleep(5000); await go();
   const res2 = {}; R2P.forEach(([h, a], i) => { res2[h + '|' + a] = [i % 3, (i + 1) % 2]; }); res2[ME + '|' + T[8]] = [3, 0];
   await p.evaluate(([P]) => YG.mods.ybx._set6('2027-10-27', P), [res2]); await go(); await clk('[data-ybs6go]');

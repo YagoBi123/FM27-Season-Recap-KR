@@ -26,7 +26,7 @@ function liveJson(mode) { const d = JSON.parse(JSON.stringify(base)); d.capaMode
       for (const theme of mode && WD === 1600 ? ['dark', 'light'] : ['dark']) {
         const pg = await b.newPage({ viewport: { width: WD, height: 1000 } }); pg.on('pageerror', e => errs.push(mode + '/' + WD + ': ' + String(e)));
         await pg.goto('http://127.0.0.1:' + (PORT + mode) + '/api/version');
-        await pg.evaluate(t => { localStorage.clear(); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.theme', t); localStorage.setItem('yagobi.v6.fmt.squad', '1'); }, theme);
+        await pg.evaluate(t => { localStorage.clear(); localStorage.setItem('yagobi.whatsnew', '9.9.9'); localStorage.setItem('yagobi.v6.tour', '1'); localStorage.setItem('yagobi.v6', '1'); localStorage.setItem('yagobi.sq.capav', '2'); localStorage.setItem('yagobi.theme', t); localStorage.setItem('yagobi.v6.fmt.squad', '1'); }, theme);
         await pg.goto('http://127.0.0.1:' + (PORT + mode) + '/');
         let ready = false; for (let i = 0; i < 40 && !ready; i++) { await sleep(500); ready = await pg.evaluate(() => !!(window.YG && YG.state && YG.state.data && YG.state.data.club)).catch(() => false); }
         if (theme === 'light') await pg.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
