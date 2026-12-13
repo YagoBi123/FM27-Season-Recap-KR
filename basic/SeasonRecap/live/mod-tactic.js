@@ -2150,6 +2150,7 @@
     var c = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 }, n = 0;
     ps.forEach(function (p) { if (!p || p.row === 'GK') return; n++; var r = p.row; if (r === 'DM' && (p.lane === 'L' || p.lane === 'R') && (c.M || ps.some(function (q) { return q && q.row === 'M'; }))) r = 'M'; c[r]++; });
     var L = ['D', 'DM', 'M', 'AM', 'ST'].filter(function (r) { return c[r]; }).map(function (r) { return c[r]; });
+    while (L.length > 4) L.splice(L.length - 2, 2, L[L.length - 2] + L[L.length - 1]);   // Fable 12-14: '2-1-3-3-1' is hard to read → '2-1-3-4'
     return n >= 7 && L.length >= 2 ? L.join('-') : '';
   }
   // FM's shape name, or for a custom one ('임의') the shape its spots make: '임의 · 4-1-4-1 꼴'
@@ -2219,7 +2220,7 @@
   // ── 내 전술: FM's tactic (or, until it is read, the lab's plan with a plain word saying so) ──
   // tl-slotv-v1 (jacob 12-13 "여기 클릭하면 전술 바꿀수있어야"): FM tells only the tactic in use, so each read is kept under its slot
   //   (careerKey 'tlslots'); a slot chip shows that slot's last read here, read only. Changing the tactic stays in FM.
-  function slotAct(j) { if (!j || !j.slots) return -1; var i = j.slots.indexOf(j.name); return i >= 0 && j.name ? i : j.slot != null && j.slot >= 0 && j.slot < 3 ? j.slot : -1; }
+  function slotAct(j) { if (!j || !j.slots) return -1; if (j.slot != null && j.slot >= 0 && j.slot < 3 && j.name && j.slots[j.slot] === j.name) return j.slot; var i = j.slots.indexOf(j.name); return i >= 0 && j.name ? i : j.slot != null && j.slot >= 0 && j.slot < 3 ? j.slot : -1; }
   function slotsGet(d) { var o = null; try { o = Y.loadJson(Y.careerKey(d, 'tlslots'), null); } catch (e) { } return o && typeof o === 'object' ? o : {}; }
   function slotsKeep(d, j) {
     var a = slotAct(j); if (a < 0 || !j.men || j.men.length < 7) return;
@@ -2231,7 +2232,7 @@
     return '<div class="tm-slotw"><div class="tm-slots">' + j.slots.map(function (n, i) {
       var on = i === act, sv = i === view && !on, got = on || (o[i] && o[i].n === n), sub = on ? ' · 쓰는 중' : sv ? ' · 보는 중' : n && !got ? ' · 아직 못 읽음' : '';
       var tip = !n ? '' : on ? 'FM에서 지금 쓰는 전술이에요' : got ? '이 칸 전술을 야고비에서 봐요 (읽기만) · 실제로 바꾸는 건 FM 전술 화면에서' : 'FM에서 이 칸으로 한 번 바꿔 쓰면 야고비가 읽어 둬요';
-      return n ? '<button type="button" class="tm-slot' + (on ? ' on' : '') + (sv ? ' sv' : '') + (got ? '' : ' nogo') + '" data-tlslotv="' + i + '" title="' + esc(tip) + '"><small>' + (i + 1) + '번 칸' + sub + '</small>' + esc(n) + '</button>'
+      return n ? '<button type="button" class="tm-slot' + (on ? ' on' : '') + (sv ? ' sv' : '') + (got ? '' : ' nogo') + '" data-tlslotv="' + i + '" title="' + esc(n + ' · ' + tip) + '"><small>' + (i + 1) + '번 칸' + sub + '</small>' + esc(n) + '</button>'
         : '<div class="tm-slot empty"><small>' + (i + 1) + '번 칸</small>비어 있음</div>';
     }).join('') + '</div><small class="tm-sloth">칸을 누르면 그 전술을 여기서 봐요 · 실제로 바꾸는 건 FM 전술 화면에서</small></div>';
   }
@@ -2489,7 +2490,7 @@
       '.tm-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(200px,240px);gap:12px 20px;align-items:center}.tm-src{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ok,#3fc47f)}.tm-src i{width:7px;height:7px;border-radius:50%;background:currentColor}.tm-src.wait{color:var(--warn)}',
       '.tm-ttl h2{margin:2px 0 6px;font-size:21px;line-height:1.2}.tm-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0}.tm-facts span{background:var(--soft);border-radius:6px;padding:3px 8px;font-size:12.5px;color:var(--muted)}.tm-facts b{color:var(--ink)}',
       '.tm-slots{display:flex;gap:6px}.tm-slot{border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--soft);font-size:12.5px;font-weight:700;line-height:1.25;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm-slot small{display:block;color:var(--faint);font-size:11px;font-weight:700}.tm-slot.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.tm-slot.empty{color:var(--faint);border-style:dashed;font-weight:600}',
-      '.tm-slotw{display:grid;gap:4px;min-width:0}.tm-slotw .tm-slot{flex:0 1 auto;min-width:92px}button.tm-slot{text-align:left;color:var(--ink);cursor:pointer;font-family:inherit}button.tm-slot:hover{border-color:var(--acc)}.tm-slot.sv{border-color:var(--warn);border-style:dashed;box-shadow:inset 0 0 0 1px var(--warn)}.tm-slot.nogo{color:var(--muted)}.tm-slot.nogo small{color:var(--warn)}.tm-sloth{font-size:11px;color:var(--faint)}.tm-src.past{color:var(--warn)}.tm-src .te-link{font-size:12px;margin-left:4px}',
+      '.tm-slotw{display:grid;gap:4px;min-width:0}.tm-slotw .tm-slot{flex:0 1 auto;min-width:92px}button.tm-slot{text-align:left;color:var(--ink);cursor:pointer;font-family:inherit}button.tm-slot:hover{border-color:var(--acc)}.tm-slot.sv{border-color:var(--warn);border-style:dashed;background:rgba(227,166,64,.14);box-shadow:inset 0 0 0 1px var(--warn)}.tm-slot.nogo{color:var(--muted)}.tm-slot.nogo small{color:var(--warn)}.tm-sloth{font-size:11px;color:var(--faint)}.tm-src.past{color:var(--warn)}.tm-src .te-link{font-size:12px;margin-left:4px}',
       '.tm-fam>div{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}.tm-fam em{font-style:normal;color:var(--faint);font-size:11px}.tm-fam b{font-size:18px}.tm-fam small{display:block;font-size:11.5px;color:var(--faint)}.tm-bar{display:block;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:4px 0}.tm-bar u{display:block;height:100%;background:var(--ok,#3fc47f)}.tm-bar u.warn{background:var(--warn)}',
       '.tm-ti h3,.tm-say h3{margin:0 0 6px}.tm-ti h4{margin:9px 0 2px;font-size:12px;color:var(--acc)}.tm-ti h4:first-of-type{margin-top:0}.tm-tig .unk b{color:var(--faint);font-weight:600}.tm-tig{display:grid;grid-template-columns:repeat(2,minmax(0,300px));column-gap:28px}.tm-tig>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:12.5px}.tm-tig span{color:var(--muted)}.tm-tig b{text-align:right;font-weight:700}.tm-tig .sug b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:middle}',
       '.tm-say{display:grid;gap:6px}.tm-sr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--soft);border-radius:8px;padding:7px 10px;font-size:12.5px}.tm-tag{font-size:11px;font-weight:800;border-radius:5px;padding:2px 7px;white-space:nowrap}.tm-tag.g{background:rgba(63,196,127,.16);color:var(--ok,#3fc47f)}.tm-tag.w{background:rgba(227,166,64,.16);color:var(--warn)}.tm-tag.i{background:rgba(var(--acc-rgb),.16);color:var(--acc)}',
