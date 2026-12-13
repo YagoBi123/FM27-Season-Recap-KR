@@ -21507,7 +21507,7 @@
   function gsSkinOn() { return (loadJson('yagobi.overlay', {}) || {}).tskin !== false; }
   function gsQuiet() { return (loadJson('yagobi.overlay', {}) || {}).gsq === true; }
   var GT_EN = { '리그': 'LEAGUE', '순위': 'LIVE TABLE', '기록': 'RECORD', '교체': 'SUBS', '경고': 'CARDS', '퇴장': 'RED CARD', '숫자': 'STATS', '시즌': 'SEASON', '영입': 'SIGNING', '감독': 'MANAGER', '흐름': 'TREND', '후반': '2ND HALF', '폼': 'FORM', '팬': 'FANS', '컵': 'CUP', '체력': 'FITNESS', '징크스': 'JINX', '노트': 'NOTE', '전반': '1ST HALF', '이달': 'AWARD', '약속': 'PROMISE', '신문': 'PRESS', '목표': 'TARGET', '스타일': 'STYLE', '선수단': 'SQUAD', '효과': 'IMPACT', '선수': 'PLAYER', '상대': 'OPPONENT', '전적': 'H2H', '분위기': 'MOOD', '보드': 'BOARD', '미션': 'MISSION', '라이벌': 'RIVAL', '다음': 'NEXT', '일정': 'FIXTURE', '관중': 'CROWD', '레이스': 'MVP RACE', '다른 곳': 'AROUND', '오늘': 'TODAY', '정보': 'INFO', 'xG 흐름': 'XG RACE', '기억': 'MEMORY', '작년': 'LAST YEAR', '페이스': 'PACE' };   /* label-v1: the small English caps over each Korean label */
-  function gsSkinHtml(c, ln) {
+  function gsSkinHtml(c, oneLn) {
     var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {};
     var okc = function (v) { return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/i.test(String(v || '')); }, cub = gsTone(T.cu), cv = (okc(T.cu) ? '--cu:' + T.cu + ';' : '') + (okc(T.ct) ? '--ct:' + T.ct + ';' : '') + (cub ? '--cub:' + cub + ';' : '');
     var cr = function (u) { return /^\/img\/(club\/\d+|crest\?v=[\w%.\-]*)$/.test(String(u || '')) ? '<img class="gt-cr" src="' + u + '" alt="" onerror="this.style.display=\'none\'">' : ''; };
@@ -21549,7 +21549,7 @@
     if (!side) vc = vl > 30 ? ' xs' : vl > 22 ? ' sm' : '';
     if (ph && side) vc = vl > 19 ? ' xs' : vl > 11 ? ' sm' : '';   /* photo-fit-v1 (Fable review 12-09): the photo takes 59px of the text column, so the big line steps down one size earlier */
     if (tri) side = '';
-    if (ln) return gsL2(c, P, i, p, T, cv, { k: k, v: v, sub: sub, lb: lb, pin: pin, tri: tri });   // pp-merge-v1 B
+    if (oneLn) return gsL2(c, P, i, p, T, cv, { k: k, v: v, sub: sub, lb: lb, pin: pin, tri: tri });   // pp-merge-v1 B
     if (!gsSlim() && !/(^|\s)ysk-ovset-/.test((document.body && document.body.className) || '')) return gsT2(c, P, i, p, T, cv, cr, { k: k, v: v, sub: sub, side: side, ph: ph, tri: tri, lb: lb, pin: pin });   // ic2-v1 (Fable I1: a coin-shop 중계 세트 keeps the board it was drawn for)
     return '<div class="gs gs-live gt gbc' + (tri ? ' gt-t3' : '') + (p.cls || '') + (pin ? ' pin' : '') + (side ? '' : ' wide') + (W < 520 ? ' nar' : '') + '" data-gk="' + esc(p.t + (p.nk && p.nk.id ? ':' + p.nk.id : '')) + '" style="' + cv + 'width:max-content;max-width:' + Math.min(W + 24, Math.floor(900 / gsZoom())) + 'px;min-width:' + Math.min(W, 380) + 'px">'
       + '<span class="gt-tab" data-gpin="1" title="누르면 이 쪽에 고정"><s>' + (GT_EN[lb] || 'INFO') + '</s><i>' + ic + '</i><b>' + esc(lb) + '</b>' + (pin ? '<u>📌 고정</u>' : '') + '</span>'
@@ -21651,14 +21651,14 @@
     var hov = state.noteHovH || (state.noteHov && now - state.noteHov < 4000); if (c.fjk && hov && c.hvT) c.hold = Math.min(20000, (c.hold || 0) + Math.max(0, Math.min(2000, now - c.hvT)));   /* Fable R-6: at most 20 s of hold */ c.hvT = now;   /* Fable T2: a separate hold, c.at (the goal time and the draw key) never moves */ try { document.documentElement.classList.toggle('fj-hold', !!(c.fjk && hov)); } catch (e) { }   /* fj-hover-v1 (Fable S3): the card now lives in the info window, where Alt never reached; a mouse resting on it holds it */
     var big = fjLook() === 'full', dur = fjDur() + (c.fjk && c.fjk.gx ? 1500 : 0), el = now - c.at - (c.hold || 0) - Math.min(60000, (c.aw || 0) + (c.awT ? now - c.awT : 0)); if (el >= dur) { try { document.documentElement.classList.remove('fj-hold'); } catch (e) { } return null; }
     if (c.fjk) return c.fjk;
-    if (!c.who) return fjPh(c, big);   // card-v2: score first, the name fills in (was: blank for 6 s, then nothing)   // fj-late-v1: FM can give the scorer a few seconds after the score
+    if (!c.who) return fjPh(c, big, now);   // card-v2: score first, the name fills in (was: blank for 6 s, then nothing)   // fj-late-v1: FM can give the scorer a few seconds after the score
     var M = window.YG && YG.mods && YG.mods.fjcard; fjHelp();
-    if (!M) { if (!state.fjLdN) { state.fjLdN = 1; loadMod('fjcard', function () { try { fjRe(state.data); } catch (e) { } }); } return fjPh(c, big); }
+    if (!M) { if (!state.fjLdN) { state.fjLdN = 1; loadMod('fjcard', function () { try { fjRe(state.data); } catch (e) { } }); } if (now - c.at - (c.hold || 0) < 2500) return 'wait'; return fjPh(c, big, now); }   /* Fable R-2 */
     var mh = mnMineHome(d, m), us = mh ? +c.hs : +c.as, gi = null; try { gi = gwIncGoal(m, mh, us); } catch (e) { gi = null; }
     var ast = (gi && gi.ast) || '', src = logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away), r = null;
     var sh = { at: c.at, side: mh ? 'h' : 'a', who: c.who, team: mh ? m.home : m.away, logo: mh ? m.homeLogo : m.awayLogo, col: src ? sbxCol(src) : '', min: c.min, home: m.home, away: m.away, hs: c.hs, as: c.as, mean: c.mean };
     try { sh.race = ovlRace(d, m); sh.tl = gwFlow(m, mh, spoilSc(m)); sh.cx = gwCtx(d, m, mh, c.who, ast, c.today || 1); sh.fjIn = fjIn(d, m, mh, c.who, ast); } catch (e) { }
-    if (!sh.fjIn) return fjPh(c, big);
+    if (!sh.fjIn) return fjPh(c, big, now, c.who);
     var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { }
     window.__fjSmall = big && Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412) < 0.8;   /* fj-small-v2 (Fable S2): the info-window card scales itself; below 0.8 it drops the chart strip (G3) */
     try { r = big ? M.goal(d, sh) : M.calm(d, sh); } catch (e) { r = null; diagNote('gsFj ' + e); } window.__fjSmall = false; if (!r) return null;
@@ -21666,10 +21666,11 @@
     c.fjk = { html: '<div class="fjnw" style="zoom:' + z + '">' + r.html + '</div>', gx: !!r.gx, big: big }; return c.fjk;
   }
   function fjRe(d) { return isFjW ? fjwTick(d) : gsWinTick(d); }
+  function fjWake() { if (state.fjWk) return; state.fjWk = setTimeout(function () { state.fjWk = 0; try { if (state.data) fjRe(state.data); } catch (e) { } }, 250); }   /* Fable R-1: no 1 s gap after the GOAL leaves */
   function fjDraw(root, c, fjq, now) {   /* fj-win-v1: draws the 득점 카드 (info window, or its own window) */
     if (fjq === 'wait') { if (state.gsShown) gsHide(root); return true; }
     if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
-    var fk = 'fj' + c.at + (fjq.big ? 'b' : 'q') + (fjq.ph ? 'p' : '');   // card-v2: the score box turns into the card
+    var fk = 'fj' + c.at + (fjq.big ? 'b' : 'q') + (fjq.ph ? 'p' + fjq.html.length : '');   // card-v2 (+ Fable R-3: the box's line changes): the score box turns into the card
     if (state.gsShown !== fk) { state.gsFade = 0; state.gsShown = fk; document.documentElement.classList.add('gswin'); root.className = 'gsroot fjnroot'; root.style.setProperty('--gsz', 1); root.innerHTML = fjq.html;
       if (!root.__fjx2) { root.__fjx2 = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest; if (!t) return; var ob = e.target.closest('[data-fjop]'); if (ob) { var st0 = [70, 85, 100], nx = st0[(st0.indexOf(gwOpE()) + 1) % 3]; ovSet('gop', nx); ovSet('gopU', 1); hostMessage('ov:op:' + nx); var sp = ob.querySelector('span'); if (sp) sp.textContent = nx === 70 ? '연하게' : nx === 85 ? '보통' : '진하게'; return; }
         var sz = e.target.closest('[data-fjsz]'); if (sz && state.gs && state.gs.cur) { e.stopPropagation(); fjSzSet(sz.getAttribute('data-fjsz')); state.gs.cur.fjk = null; state.gsShown = ''; try { fjRe(state.data); } catch (er) { } return; }
@@ -21845,14 +21846,17 @@
   /* card-v2 (jacob 12-13 22:11 KST '골넣으면 goal뜨고 야고비가 골넣은 선수정보' · 시안 ① → ②): the GOAL plays first, alone in the middle; the 득점 카드
      comes the moment it goes (its clock starts then), so the two never meet and the goal window needs no see-through band (that band showed
      black on the PC). gwgoal = the GOAL itself is on screen (gwon also covers the card) */
-  function gwGoalNow() { try { return Date.now() - (+localStorage.getItem('yagobi.gwgoal') || 0) < 900; } catch (e) { return false; } }
-  function fjGoalWait(c, now) { if (!c || c.gwD || !gwOn()) return false; if (now - c.at < 700 || gwGoalNow()) return true; c.hold = (c.hold || 0) + Math.max(0, now - c.at); c.gwD = 1; return false; }
+  function gwGoalAt() { try { return +localStorage.getItem('yagobi.gwgoal') || 0; } catch (e) { return 0; } }
+  function gwGoalNow() { return Date.now() - gwGoalAt() < 900; }
+  function fjGoalWait(c, now) { if (!c || c.gwD || !gwOn()) return false; var ga = gwGoalAt(); if (ga >= c.at - 500) c.gwS = 1; /* Fable FIX-2: the two windows read on their own → wait for this goal's GOAL (≤2 s), then while it stays */ if (now - c.at < 700 || (!c.gwS && now - c.at < 2000) || gwGoalNow()) { fjWake(); return true; } c.hold = (c.hold || 0) + Math.max(0, now - c.at); c.gwD = 1; return false; }
   /* card-v2: FM can give the scorer a few seconds after the score → the card's own box shows the score first ('득점자 확인 중'), the same size
      and place, and turns into the full card the moment the name comes */
-  function fjPh(c, big) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;
+  function fjPh(c, big, now, who) { var W = 1920, H = 1080; try { W = screen.width || 1920; H = screen.height || 1080; } catch (e) { } var z = big ? Math.max(0.55, Math.min(2, W * 0.40 / 900, (H * 0.77 - 84) / 412)) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;
     var col = esc(c.col || '#7a1f2b'), sc = '<b style="color:#f2b134">' + esc(String(c.hs)) + '</b> – <b style="color:#f2b134">' + esc(String(c.as)) + '</b>', mn = String(c.min || '').replace(/['\u2032\s]+$/, '');
-    var inner = big ? '<div style="width:900px;height:412px;box-sizing:border-box;padding:40px 44px;display:flex;flex-direction:column;justify-content:center;gap:16px;background:#161616;border:1px solid #2e2e2e;border-left:8px solid ' + col + ';border-radius:6px;color:#ededed;font-family:inherit"><span style="font-size:16px;font-weight:800;letter-spacing:.14em;color:#8a8a8a">GOAL' + (mn ? ' · ' + esc(mn) + '\u2032' : '') + '</span><div style="font-size:50px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cleanName(c.home || '')) + ' ' + sc + ' ' + esc(cleanName(c.away || '')) + '</div><div style="font-size:24px;font-weight:700;color:#b4b4b4">' + esc(c.mean || '골') + ' · 득점자 확인 중…</div></div>'
-      : '<div style="width:500px;height:128px;box-sizing:border-box;padding:16px 20px 0 22px;background:#161616;border:1px solid #2e2e2e;border-left:6px solid ' + col + ';border-radius:4px;color:#ededed"><span style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#8a8a8a">GOAL' + (mn ? ' · ' + esc(mn) + '\u2032' : '') + '</span><div style="font-size:26px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(cleanName(c.home || '')) + ' ' + sc + ' ' + esc(cleanName(c.away || '')) + '</div><div style="font-size:15px;font-weight:700;color:#b4b4b4;margin-top:6px">' + esc(c.mean || '골') + ' · 득점자 확인 중…</div></div>';
+    var f1 = function (x) { return x.split(' ')[0]; }, sn = function (x, y) { return x.length <= 6 || f1(x).length < 2 || f1(x) === f1(y) ? x : f1(x); }, nh = cleanName(c.home || ''), na = cleanName(c.away || ''); if (!big) { var h2 = sn(nh, na); na = sn(na, nh); nh = h2; }   /* Fable R-4: short names in the 500 px box, as in the GOAL box */
+    var el = now ? now - c.at - (c.hold || 0) : 0, tail = who ? esc(cleanName(who)) : c.og || /자책/.test(c.mean || '') || el > 3000 ? '' : '득점자 확인 중…', ln2 = esc(c.mean || '골') + (tail ? ' · ' + tail : '');   /* Fable R-3: the 'checking' line goes after 3 s, never on an own goal, the name when known */
+    var inner = big ? '<div style="width:900px;height:412px;box-sizing:border-box;padding:40px 44px;display:flex;flex-direction:column;justify-content:center;gap:16px;background:#161616;border:1px solid #2e2e2e;border-left:8px solid ' + col + ';border-radius:6px;color:#ededed;font-family:inherit"><span style="font-size:16px;font-weight:800;letter-spacing:.14em;color:#8a8a8a">GOAL' + (mn ? ' · ' + esc(mn) + '\u2032' : '') + '</span><div style="font-size:50px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nh) + ' ' + sc + ' ' + esc(na) + '</div><div style="font-size:24px;font-weight:700;color:#b4b4b4">' + ln2 + '</div></div>'
+      : '<div style="width:500px;height:128px;box-sizing:border-box;padding:16px 20px 0 22px;background:#161616;border:1px solid #2e2e2e;border-left:6px solid ' + col + ';border-radius:4px;color:#ededed"><span style="font-size:14px;font-weight:800;letter-spacing:.12em;color:#8a8a8a">GOAL' + (mn ? ' · ' + esc(mn) + '\u2032' : '') + '</span><div style="font-size:26px;font-weight:900;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(nh) + ' ' + sc + ' ' + esc(na) + '</div><div style="font-size:15px;font-weight:700;color:#b4b4b4;margin-top:6px">' + ln2 + '</div></div>';
     return { html: '<div class="fjnw" style="zoom:' + z + '">' + inner + '</div>', gx: false, big: big, ph: 1 }; }
   function gwOnNow() { try { return Date.now() - (+localStorage.getItem('yagobi.gwon') || 0) < 1500; } catch (e) { return false; } }
   function gwCalmHtml(o, sample) {   /* fj-calm-v1 beat 1: GOAL · the score (our side lit) · minute · what the goal means */
