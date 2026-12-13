@@ -50,6 +50,8 @@ namespace Yagobi
         // grows or shrinks by dragging its bottom-right corner. The whole panel scales (WebView2 zoom), so no page has to re-flow and
         // the sizes the pages ask for (CSS px) stay as they are; the zoom is kept per window by the page (yagobi.ovzoom) and sent back as 'ov:zoom:NNN'.
         private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0;
+        // ov-edge-v1 (jacob 12-12 22:41 KST "끝쪽 누르면서 드레그하면 크기 변경 · 가로세로 둘다" + "오버레이 다"): 1 = corner (zoom), 2 = right edge (width), 3 = bottom edge (height)
+        private int _rszMode, _rszHotMode; private int _boxSentW, _boxSentH;
         private float Sc { get { return DeviceDpi / 96f * (float)_zoom; } }
         private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
 
@@ -130,7 +132,7 @@ namespace Yagobi
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
-            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
+            if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
             // note-alt-v1 (jacob 12-08 "상단 정보도 alt 누르면 옮길 수 있게"): with Alt held over it (or while it is being dragged) the top info
             // window moves like the fan chat (the code below); without Alt it keeps its own hover handling (✕ and hover-pause)
@@ -189,6 +191,27 @@ namespace Yagobi
 
         // ov-rsz-v1: the corner spot (18 px, not zoomed) the user grabs; while the pointer is on it the window takes the mouse.
         private Rectangle CornerRect() { int c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - c, Bottom - c, c, c); }
+        // ov-edge-v1: thin strips on the right and bottom edges (7 px; never the whole window, so FM keeps its clicks)
+        private Rectangle EdgeRight() { int e = (int)(7 * DeviceDpi / 96f), c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Right - e, Top + c, e, Math.Max(0, Height - 2 * c)); }
+        private Rectangle EdgeBottom() { int e = (int)(7 * DeviceDpi / 96f), c = (int)(18 * DeviceDpi / 96f); return new Rectangle(Left + c, Bottom - e, Math.Max(0, Width - 2 * c), e); }
+        private void EdgeDrag(Point cur)
+        {
+            try
+            {
+                var a = ClampArea(); float sc = Sc;
+                int w = Width, h = Height;
+                if (_rszMode == 2) w = Math.Max((int)((_ppWin ? 300 : 160) * sc), Math.Min(a.Right - Left, _rszS0.Width + cur.X - _rszFrom.X));
+                if (_rszMode == 3) h = Math.Max((int)(60 * sc), Math.Min(a.Bottom - Top, _rszS0.Height + cur.Y - _rszFrom.Y));
+                if (w != Width || h != Height) { _size = new Size(w, h); Bounds = new Rectangle(Left, Top, w, h); Round(); }
+                int cw = _rszMode == 2 ? (int)Math.Round(w / sc) : 0, ch = _rszMode == 3 ? (int)Math.Round(h / sc) : 0;
+                if (Math.Abs(cw - _boxSentW) >= 2 || Math.Abs(ch - _boxSentH) >= 2) { _boxSentW = cw; _boxSentH = ch; BoxToPage(cw, ch, false); }
+            }
+            catch (Exception) { }
+        }
+        private async void BoxToPage(int w, int h, bool fin)
+        {
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovBox&&window.__ovBox(" + w + "," + h + "," + (fin ? "true" : "false") + ")"); } catch (Exception) { }
+        }
         private bool RszTick()
         {
             bool left = GetAsyncKeyState(0x01) < 0; var cur = Cursor.Position;
@@ -196,17 +219,22 @@ namespace Yagobi
             {
                 if (left)
                 {
-                    double f = Math.Max((_rszS0.Width + cur.X - _rszFrom.X) / (double)Math.Max(1, _rszS0.Width), (_rszS0.Height + cur.Y - _rszFrom.Y) / (double)Math.Max(1, _rszS0.Height));
-                    double z = Math.Round(Math.Max(0.6, Math.Min(2.0, _rszZ0 * f)) * 20) / 20;   // 5 % steps
-                    if (Math.Abs(z - _zoom) > 0.001) ApplyZoom(z);
+                    if (_rszMode == 1)
+                    {
+                        double f = Math.Max((_rszS0.Width + cur.X - _rszFrom.X) / (double)Math.Max(1, _rszS0.Width), (_rszS0.Height + cur.Y - _rszFrom.Y) / (double)Math.Max(1, _rszS0.Height));
+                        double z = Math.Round(Math.Max(0.6, Math.Min(2.0, _rszZ0 * f)) * 20) / 20;   // 5 % steps
+                        if (Math.Abs(z - _zoom) > 0.001) ApplyZoom(z);
+                    }
+                    else EdgeDrag(cur);
                 }
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            bool hot = Opacity > 0.05 && !_drag && GetAsyncKeyState(0x12) >= 0 && CornerRect().Contains(cur);
-            if (hot != _rszHot) { _rszHot = hot; CornerHint(hot); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
+            int hm = Opacity > 0.05 && !_drag && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
+            bool hot = hm != 0;
+            if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
-            if (left && !_leftBefore) { _rsz = true; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; UiOp.Note(Kind + " resize start"); }
+            if (left && !_leftBefore) { _rsz = true; _rszMode = hm; _rszFrom = cur; _rszZ0 = _zoom; _rszS0 = Size; _boxSentW = _boxSentH = -1; UiOp.Note(Kind + " resize start " + hm); }
             _leftBefore = left; _rightBefore = GetAsyncKeyState(0x02) < 0;
             return true;
         }
@@ -220,15 +248,17 @@ namespace Yagobi
         }
         private async void EndResize()
         {
-            _rsz = false; UiOp.Note(Kind + " resize " + _zoom.ToString("0.00", CultureInfo.InvariantCulture));
+            _rsz = false; int md = _rszMode; _rszMode = 0; UiOp.Note(Kind + " resize " + md + " " + _zoom.ToString("0.00", CultureInfo.InvariantCulture));
+            if (md == 2 || md == 3) { YLog.Write("오버레이 크기 바꿈(" + (md == 2 ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); BoxToPage(md == 2 ? (int)Math.Round(Width / Sc) : 0, md == 3 ? (int)Math.Round(Height / Sc) : 0, true); return; }
             YLog.Write("오버레이 크기 바꿈(모서리): " + Kind + " " + Math.Round(_zoom * 100) + "%");
             SavePlace();   // the top-left stays where the user left it
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovZoomed&&window.__ovZoomed(" + _zoom.ToString("0.00", CultureInfo.InvariantCulture) + ")"); } catch (Exception) { }
         }
-        private async void CornerHint(bool on)
+        private void CornerHint(bool on) { CornerHint(on ? 1 : 0); }
+        private async void CornerHint(int mode)
         {
-            KeyOff(on);   // a keyed window (caption, glass) passes every click through: solid while the corner is held
-            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (on ? "true" : "false") + ")"); } catch (Exception) { }
+            KeyOff(mode != 0);   // a keyed window (caption, glass) passes every click through: solid while the corner/edge is held
+            try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovCorner&&window.__ovCorner(" + (mode == 1 ? "'c'" : mode == 2 ? "'r'" : mode == 3 ? "'b'" : "false") + ")"); } catch (Exception) { }
         }
 
         private Rectangle GripRect()
@@ -449,7 +479,8 @@ namespace Yagobi
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
             if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); return; }
             if (!message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
-            if (_muted) return;   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
+            if (_muted) return;
+            if (_rsz && _rszMode >= 2) return;   // ov-edge-v1: the user's drag sets the size until the button comes up   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
             // stall-ab-v1 sizegate: a size change within 250 ms of the last one waits, and only the newest is applied
             if (_shown && StallLab.Has("sizegate"))
             {

@@ -188,7 +188,7 @@
       else A.slots.forEach(function (sl) {
         if (!sl.man) return; var now = val(sl, sl.man, false), best = null;
         A.bench.forEach(function (b) { if (b.inj) return; var v = val(sl, b, false); if (v > now + 9 && (!best || v > best.v)) best = { b: b, v: v }; });
-        if (best) picks.push({ out: sl.man.name, in: best.b.name, why: [['', sl.pos + ' 적합도 +' + Math.round(best.v - now)]].concat(sl.man.cond != null && sl.man.cond < 85 ? [['w', '체력 ' + sl.man.cond + '%']] : []) });
+        if (best) picks.push({ out: sl.man.name, in: best.b.name, why: [['', sl.pos + ' 적합도 +' + Math.round(best.v - now)]].concat(sl.man.cond != null && sl.man.cond <= 72 ? [['w', '체력 ' + sl.man.cond + '%']] : []) });
       });
       picks.forEach(function (p) { if (!have['u:' + p.out] && at(A.slots, p.out) && idx(A.bench, p.in) >= 0) out.push({ g: 3, op: { t: 'sub', out: p.out, in: p.in }, h: '🔁 ' + esc(last(p.out)) + ' → ' + esc(last(p.in)), why: p.why || [] }); });
     }

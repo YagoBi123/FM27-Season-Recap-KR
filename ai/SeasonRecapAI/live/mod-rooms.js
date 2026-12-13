@@ -456,7 +456,7 @@
     var old = $('v6fmt'), c = on() && S.mode === 'live' && !(S.view === 'squad' && S.sqTab !== 'list') && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
     if (!c || !v || !d) { if (old) old.remove(); return; }
     if (!(Y.mods && Y.mods.fmtab)) { if (!FML && Y.loadMod) { FML = 1; try { Y.loadMod('fmtab', function () { fmt(); }); } catch (e) { } } return; }
-    var op = fmtOpen(S.view), sig = S.view + '|' + (d.version || '') + '|' + (d.gameDate || '') + '|' + op + '|' + document.body.classList.contains('yl');
+    var op = fmtOpen(S.view), sig = S.view + '|' + (d.version || '') + '|' + (d.gameDate || '') + '|' + op + '|' + document.body.classList.contains('yl') + '|' + (d.capaMode || 0);   // capa-scout-v1: CA/PA 칸 켜고 끄면 바로
     if (!old) { old = document.createElement('details'); old.id = 'v6fmt'; old.className = 'card v6fmt'; old.style.order = '-1'; } // 스쿼드처럼 order 로 줄 세우는 화면에서도 맨 위
     if (old._sig !== sig) {
       var h = ''; if (op) { try { h = Y.mods.fmtab.table(c[0], d, c[1]); } catch (e) { h = ''; } }
@@ -487,7 +487,7 @@
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
-    if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>야고비 Lite: FM처럼 촘촘한 표 화면</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
+    if (!r) { r = document.createElement('div'); r.id = 'v6layrow'; r.className = 'st-opt'; r.setAttribute('data-sttxt', '화면 모양 레이아웃 야고비 lite fm 느낌'); r.innerHTML = '<span class="st-ol"><b>화면 모양</b><small>Lite = FM처럼 표를 촘촘하게 보여 줘요</small></span><div class="seg"><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div>'; g.insertBefore(r, (g.classList.contains('st-quick') ? g.children[2] : g.firstChild) || null); }
     [].forEach.call(r.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
   }
   if (window.MutationObserver) new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.classList && n.classList.contains('st-ov')) { try { setRow(); } catch (e) { } return; } } }).observe(document.body, { childList: true });

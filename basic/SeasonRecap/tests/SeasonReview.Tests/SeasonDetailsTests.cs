@@ -37,6 +37,23 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void MomCollectionSurnameFallbackTakesOnlyShortForms()
+        {
+            // Fable 614 M1: the game's player of the match can be an opponent, so only a one-word name or an initial that matches our
+            // player's first name falls back to the surname
+            var data = new SeasonData();
+            data.Players.Add(new PlayerSeason { Name = "Giovanni Simeone", Appearances = 10 });
+            data.Players.Add(new PlayerSeason { Name = "Callum Wilson", Appearances = 10 });
+            foreach (var p in new[] { "G. Simeone", "Simeone", "Harry Wilson", "H. Wilson", "Callum Wílson" })
+                data.Matches.Add(new MatchResult { Opponent = "X", Potm = p });
+            var md = MarkdownRenderer.Render(ReportBuilder.Build(data, TestData.English(), TestData.Money, "test"));
+            Assert.Contains("Player of the Match collection", md);
+            var lines = md.Split('\n');
+            Assert.Contains(lines, l => l.Contains("Simeone") && l.Contains("2× Player of the Match"));
+            Assert.Contains(lines, l => l.Contains("Wilson") && l.Contains("1× Player of the Match"));
+        }
+
+        [Fact]
         public void FinanceSignsReachThePanelAndHtmlFromNumericChanges()
         {
             var data = new SeasonData

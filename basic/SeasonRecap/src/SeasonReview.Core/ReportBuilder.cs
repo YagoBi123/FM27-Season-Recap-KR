@@ -465,7 +465,7 @@ namespace SeasonReview
             facts.Items.Add((_s.Get("transfers.paid"), Money(_d.FeesPaid)));
             facts.Items.Add((_s.Get("transfers.received"), Money(_d.FeesReceived)));
             // Spending more than was received shows red, a profit green.
-            facts.AddAmount(_s.Get("transfers.net"), Money(_d.NetSpend), -_d.NetSpend);
+            if (_d.NetSpend < 0) facts.AddAmount(_s.Get("transfers.netgain"), Money(-_d.NetSpend), -_d.NetSpend); else facts.AddAmount(_s.Get("transfers.net"), Money(_d.NetSpend), -_d.NetSpend);   // net-gain-v1 (PC 220): sold more than bought = 순수익, not 순지출 -X
             facts.Items.Add((_s.Get("transfers.loans"), _s.Format("transfers.loans.text",
                 ("in", N(_d.Arrivals.Count(t => t.Loan))), ("out", N(_d.Departures.Count(t => t.Loan))))));
             Safe(() => AddBestDeals(facts));   // xbook-v1

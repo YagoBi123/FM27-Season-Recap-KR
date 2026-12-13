@@ -24,7 +24,7 @@
     ['xg', 'xG', '기대 득점 (xG)', '공격', function (p) { return n0(p.xg); }, function (p) { return f2(n0(p.xg)); }],
     ['xa', 'xA', '기대 도움 (xA)', '패스', function (p) { return n0(p.xa); }, function (p) { return f2(n0(p.xa)); }],
     ['rt', '평점', 'FM 평점', '기본', function (p) { return n0(p.rating); }],
-    ['body', '컨디션', '컨디션 (선수 표정)', '기본', function (p) { return p.body ? 1 : null; }],
+    ['body', '컨디션', '컨디션 (FM 표정 · 오늘 경기력)', '기본', function (p) { return p.body ? 1 : null; }],
     ['cond', '체력', '체력 (남은 %)', '기본', function (p) { return n0(p.cond); }],
     ['sh', '슈팅', '슈팅', '공격', function (p) { return n0(p.shots); }],
     ['sot', '유효', '유효 슈팅', '공격', function (p) { return n0(p.onTarget); }],
@@ -66,15 +66,15 @@
   // FM-style position codes (the mockup jacob picked)
   var POS = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DM', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'ST' };
   // 컨디션 = FM's own body-language word; colour from the word (Korean or English game text)
-  function bodyTone(t) { t = String(t || ''); if (/의욕|자신|좋아|집중|침착|당당|기뻐|만족|motivat|confident|focus|happy|calm|delight/i.test(t)) return 'ok'; if (/불안|화|분노|짜증|실망|위축|긴장|겁|nervous|angry|frustrat|annoy|anxious|subdued/i.test(t)) return 'bad'; if (/지쳐|피곤|답답|힘들|무기력|tired|fatigu|jaded|listless/i.test(t)) return 'warn'; return ''; }
+  function bodyTone(t) { t = String(t || ''); if (/부진|나쁨|좋지 않|형편|poor|bad|awful/i.test(t)) return 'bad'; if (/좋음|훌륭|뛰어|good|excellent|great/i.test(t)) return 'ok';   /* cond-live-v1: FM's one-word performance (the negative first: '매우 좋지 않음' holds 좋) */ if (/의욕|자신|좋아|집중|침착|당당|기뻐|만족|motivat|confident|focus|happy|calm|delight/i.test(t)) return 'ok'; if (/불안|화|분노|짜증|실망|위축|긴장|겁|nervous|angry|frustrat|annoy|anxious|subdued/i.test(t)) return 'bad'; if (/지쳐|피곤|답답|힘들|무기력|tired|fatigu|jaded|listless/i.test(t)) return 'warn'; return ''; }
   function rtCls(r) { return r == null ? '' : r >= 7.5 ? 'hi' : r >= 7 ? 'ok' : r < 6.5 ? 'lo' : ''; }   // cons-rt-v1 bands (7.5 · 7.0 · 6.5), same as every other screen
   function ftCls(v) { return v == null ? '' : v <= 65 ? 'r' : v <= 72 ? 'o' : v <= 80 ? 'y' : ''; }   // the 지금 평점 list's 체력 bands
 
   function cell(k, p, d, live) {
     var c = BY[k], v = c[4](p), z = '<span class="z">–</span>';
     if (k === 'rt') return '<td class="c-rt"><span class="pp-rt ' + rtCls(v) + '">' + (v != null ? f1(v) : '–') + '</span></td>';
-    if (k === 'body') { var t = String(p.body || ''), tn = bodyTone(t); return '<td class="c-body">' + (t ? '<span class="pp-bl ' + tn + '" title="' + esc(t) + (p.bodyCh ? ' · ' + esc(p.bodyCh) : '') + '"><i></i>' + esc(t.length > 6 ? t.slice(0, 6) + '…' : t) + '</span>' : z) + '</td>'; }
-    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b><s><em style="width:' + Math.max(4, Math.min(100, v)) + '%"></em></s></span></td>'; }
+    if (k === 'body') { var t = String(p.body || p.perf || ''), tn = bodyTone(t); return '<td class="c-body">' + (t ? '<span class="pp-bl ' + tn + '" title="' + esc(p.body ? 'FM 표정: ' + p.body : 'FM이 보는 오늘 경기력: ' + t) + (p.bodyCh ? ' · ' + esc(p.bodyCh) : '') + '"><i></i>' + esc(t.length > 6 ? t.slice(0, 6) + '…' : t) + '</span>' : z) + '</td>'; }
+    if (k === 'cond') { if (v == null) return '<td class="c-cond">' + z + '</td>'; var dd = null; try { dd = live && !p._gone && Y.mcCondDrop ? Y.mcCondDrop(d, p, v) : null; } catch (e) { } return '<td class="c-cond"><span class="pp-ft ' + ftCls(v) + '" title="체력 ' + v + '%' + (dd > 0 ? ' · 이 경기에서 ' + dd + '% 떨어짐' : '') + '"><b>' + v + '</b><small class="pp-dd">' + (dd >= 3 ? '▼' + dd : '') + '</small><s><em style="width:' + Math.max(4, Math.min(100, v)) + '%"></em></s></span></td>'; }
     var tx = c[5] ? c[5](p) : v != null ? String(Math.round(v * 100) / 100) : null;
     if (tx == null) return '<td>' + z + '</td>';
     return '<td' + (v === 0 || tx === '0' || tx === '0.00' ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
@@ -204,7 +204,7 @@
     if (msg !== OV.sent) { OV.sent = msg; send(msg); }
     // the parts that take the mouse (everything else lets clicks through to FM): title strip, buttons, header rows, the 항목 list, the opponent bar
     var R = [], add = function (el) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) R.push([Math.round(r.left), Math.round(r.top), Math.ceil(r.width), Math.ceil(r.height)].join(':')); };
-    add(root.querySelector('.pp-hd')); [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
+    add(root.querySelector('.pp-hd')); if (root.scrollHeight > root.clientHeight + 2) add(root);   /* ov-edge-v1: a shortened panel scrolls with the wheel */ [].forEach.call(root.querySelectorAll('.pp-t thead'), add); add(root.querySelector('.pp-pick')); add(root.querySelector('.pp-oh'));
     var hm = 'ov:hot:' + R.slice(0, 8).join(';'); if (hm !== OV.hot) { OV.hot = hm; send(hm); }
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
@@ -238,7 +238,7 @@
       '.pp-rt.hi{background:#1f9d55;border-color:#2fbf6c;color:#fff}.pp-rt.ok{border-color:#2f8f57;color:#6fd99a}.pp-rt.lo{border-color:#b33a3a;color:#ff8a8a}',
       '.pp-bl{display:inline-flex;align-items:center;gap:5px;font-size:12px}.pp-bl i{width:8px;height:8px;border-radius:50%;background:#8b95a4;flex:none}.pp-bl.ok i{background:#4ade80}.pp-bl.warn i{background:#f39c4a}.pp-bl.bad i{background:#ff6b6b}',
       '.pp-ft{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;min-width:58px}.pp-ft b{font-weight:700;min-width:22px;text-align:right}',
-      '.pp-ft s{position:relative;width:28px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;text-decoration:none}.pp-ft s em{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#8b95a4}',
+      '.pp-ft s{position:relative;width:28px;height:4px;background:rgba(127,127,127,.25);border-radius:2px;text-decoration:none}.pp-ft s em{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#3ecf7a}.pp-dd{font-size:11px;color:var(--muted,#8b95a4);font-weight:600;min-width:20px;text-align:left}',
       '[data-theme="light"] .pp-rt.ok{color:#1d7a45;border-color:#1d7a45}[data-theme="light"] .pp-ft.y b{color:#9a6a00}[data-theme="light"] .pp-ft.o b{color:#b4540d}[data-theme="light"] .pp-ft.r b{color:#c62828}[data-theme="light"] .pp-rt.lo{color:#c62828;border-color:#c62828}',
       '.pp-ft.y b{color:#e9b93c}.pp-ft.y em{background:#e9b93c}.pp-ft.o b{color:#f39c4a}.pp-ft.o em{background:#f39c4a}.pp-ft.r b{color:#ff6b6b}.pp-ft.r em{background:#ff6b6b}',
       '.pp-opp{margin-top:6px;border-top:1px solid var(--line,rgba(255,255,255,.08))}',

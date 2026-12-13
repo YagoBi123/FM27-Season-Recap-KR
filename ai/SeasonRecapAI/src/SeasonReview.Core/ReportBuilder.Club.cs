@@ -24,27 +24,33 @@ namespace SeasonReview
         {
             if (_d.StadiumName == null && _d.StadiumCapacity == null) return;
             var home = _d.Matches.Where(m => m.Home && !m.Friendly && m.Attendance is int n && n > 0).ToList();
-            var facts = new Facts();
+            // panel-width-v1 (PC 221: the label/value list filled only ~55 % of its column): a three-column table, the figure
+            // and a short note side by side (opened year, how full, which game), so the box is used without long empty rows.
+            var table = new Table { Headers = new[] { _s.Get("ground.item"), _s.Get("ground.value"), _s.Get("ground.note") }, GrowColumn = 2 };
+            void Row(string key, string value, string note) => table.Rows.Add(new[] { _s.Get(key), value, note ?? "" });
             string year = _d.StadiumYear != null && System.Text.RegularExpressions.Regex.IsMatch(_d.StadiumYear.Trim(), "^(1[89]|20)\\d\\d$") ? _d.StadiumYear.Trim() : null;
-            if (_d.StadiumName != null)
-                facts.Items.Add((_s.Get("ground.name"), year != null ? _s.Format("ground.since", ("name", _d.StadiumName), ("year", year)) : _d.StadiumName));
-            if (_d.StadiumCapacity is int cap) facts.Items.Add((_s.Get("ground.capacity"), _s.Format("ground.seats", ("count", Big(cap)))));
+            bool ticketsShown = false;
+            if (_d.StadiumName != null) Row("ground.name", _d.StadiumName, year != null ? _s.Format("ground.since", ("year", year)) : null);
+            if (_d.StadiumCapacity is int cap)
+            {
+                ticketsShown = _d.SeasonTicketHolders is int;
+                Row("ground.capacity", _s.Format("ground.seats", ("count", Big(cap))), _d.SeasonTicketHolders is int st0 ? _s.Format("ground.ticketsof", ("count", Big(st0))) : null);
+            }
             if (SeasonCrowd(_d) is int avg)
-                facts.Items.Add((_s.Get("ledger.crowd"), _d.StadiumCapacity is int c2
-                    ? (avg >= c2 ? _s.Format("ground.packed", ("count", Big(avg)))
-                        : _s.Format("ground.fill", ("count", Big(avg)), ("pct", N((int)Math.Round(Math.Min(99.0, avg * 100.0 / c2))))))
-                    : _s.Format("lab.people", ("count", Big(avg)))));
+                Row("ledger.crowd", _s.Format("lab.people", ("count", Big(avg))), _d.StadiumCapacity is int c2
+                    ? (avg >= c2 ? _s.Get("ground.packed") : _s.Format("ground.fill", ("pct", N((int)Math.Round(Math.Min(99.0, avg * 100.0 / c2))))))
+                    : null);
             if (home.Count > 0)
             {
                 var top = home.OrderByDescending(m => m.Attendance).First();
-                facts.Items.Add((_s.Get("ground.record"), _s.Format("ground.game", ("count", Big(top.Attendance.Value)), ("date", _s.Date(top.Date)), ("opponent", top.Opponent ?? "?"))));
+                Row("ground.record", _s.Format("lab.people", ("count", Big(top.Attendance.Value))), _s.Format("ground.game", ("date", _s.Date(top.Date)), ("opponent", top.Opponent ?? "?")));
                 if (_d.StadiumCapacity is int c3 && home.Count >= 3)
-                    facts.Items.Add((_s.Get("ground.full"), _s.Format("ground.fullcount", ("count", N(home.Count(m => m.Attendance.Value >= c3 * 0.95))), ("games", N(home.Count)))));
+                    Row("ground.full", _s.Format("ground.count", ("count", N(home.Count(m => m.Attendance.Value >= c3 * 0.95)))), _s.Format("ground.fullcount", ("games", N(home.Count))));
             }
-            if (_d.SeasonTicketHolders is int st) facts.Items.Add((_s.Get("ground.tickets"), _s.Format("lab.people", ("count", Big(st)))));
-            if (facts.Items.Count < 2) return;
+            if (!ticketsShown && _d.SeasonTicketHolders is int st) Row("ground.tickets", _s.Format("lab.people", ("count", Big(st))), null);
+            if (table.Rows.Count < 2) return;
             section.Add(new Subheading { Text = _s.Get("ground.title"), Key = "ground.title" });
-            section.Add(facts);
+            section.Add(table);
         }
 
         /// <summary>① one row per season at this club (journal lines with the new numbers + this season), oldest first.</summary>
@@ -87,21 +93,24 @@ namespace SeasonReview
             if (_d.BalanceStart is not double start || _d.BalanceEnd is not double end || _d.Income is not double inc || _d.Expenditure is not double exp) return;
             if (inc <= 0 && exp <= 0) return;
             double other = end - start - (inc - exp);
-            var table = new Table { Headers = new[] { _s.Get("mflow.item"), _s.Get("mflow.amount") }, Numeric = new[] { false, true } };
-            void Row(string key, double value, double effect) { table.Rows.Add(new[] { _s.Get(key), Signed(value) }); table.Effects.Add(effect); }
-            Row("mflow.start", start, Math.Abs(start) < 1 ? 0 : start);
-            Row("mflow.income", inc, inc);
-            Row("mflow.spend", -exp, -exp);
-            if (Math.Abs(other) > Math.Max(1, (inc + exp) * 0.02)) Row("mflow.other", other, other);
-            Row(_d.SeasonComplete ? "mflow.end" : "mflow.now", end, Math.Abs(end) < 1 ? 0 : end);   // Fable C1: no "끝" mid-season
+            // panel-width-v1 (PC 221: two narrow columns used half the box): a 내용 column carries what the chips under the
+            // table used to say (biggest income / cost) and the change since the start; the amount stays last (HTML bar).
+            string topIn = null, topOut = null;
+            var ti = _d.IncomeBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
+            if (ti.Name != null && inc > 0) topIn = _s.Format("mflow.topin", ("name", ti.Name), ("pct", N((int)Math.Round(Math.Abs(ti.Amount.Value) * 100 / inc))));
+            var te = _d.ExpenditureBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
+            if (te.Name != null && exp > 0) topOut = _s.Format("mflow.topout", ("name", te.Name), ("pct", N((int)Math.Round(Math.Abs(te.Amount.Value) * 100 / exp))));
+            var table = new Table { Headers = new[] { _s.Get("mflow.item"), _s.Get("mflow.note"), _s.Get("mflow.amount") }, Numeric = new[] { false, false, true }, GrowColumn = 1 };
+            void Row(string key, string note, double value, double effect) { table.Rows.Add(new[] { _s.Get(key), note ?? "", Signed(value) }); table.Effects.Add(effect); }
+            Row("mflow.start", _s.Get("mflow.startwhy"), start, Math.Abs(start) < 1 ? 0 : start);
+            Row("mflow.income", topIn, inc, inc);
+            Row("mflow.spend", topOut, -exp, -exp);
+            if (Math.Abs(other) > Math.Max(1, (inc + exp) * 0.02)) Row("mflow.other", _s.Get("mflow.otherwhy"), other, other);
+            double change = end - start;
+            string changeNote = Math.Abs(change) < 1 ? null : _s.Format("mflow.change", ("sign", change > 0 ? "▲" : "▼"), ("amount", Cash(Math.Abs(change))));
+            Row(_d.SeasonComplete ? "mflow.end" : "mflow.now", changeNote, end, Math.Abs(end) < 1 ? 0 : end);   // Fable C1: no "끝" mid-season
             section.Add(new Subheading { Text = _s.Get("mflow.title"), Key = "mflow.title" });
             section.Add(table);
-            var tops = new List<string>();
-            var ti = _d.IncomeBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
-            if (ti.Name != null && inc > 0) tops.Add(_s.Format("mflow.topin", ("name", ti.Name), ("pct", N((int)Math.Round(Math.Abs(ti.Amount.Value) * 100 / inc)))));
-            var te = _d.ExpenditureBreakdown.Where(r => r.Amount is double a && a != 0).OrderByDescending(r => Math.Abs(r.Amount.Value)).FirstOrDefault();
-            if (te.Name != null && exp > 0) tops.Add(_s.Format("mflow.topout", ("name", te.Name), ("pct", N((int)Math.Round(Math.Abs(te.Amount.Value) * 100 / exp)))));
-            if (tops.Count > 0) { var chips = new Keywords { Title = _s.Get("mflow.title") }; chips.Items.AddRange(tops); section.Add(chips); }   // Fable C3: prominent chips
         }
     }
 }
