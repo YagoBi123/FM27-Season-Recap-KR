@@ -21208,7 +21208,7 @@
   // 몇 위 (league). No score, clock or ratings (FM and 방송 플러그인 show those), no advice (that is the 비서's). A goal or a sending-off
   // takes the window for 9 s, then the board goes on. Weight: the numbers are worked out once per match minute or score change
   // and the window is redrawn only when its text changes (once per 8 s at most); its width is fixed so it never resizes.
-  var GSL_MS = 5000, GSL_SHORT = 4000, GSL_LONG = 11000, GSL_ROT = 6000;   /* page-11s-v1 (jacob 12-09 00:47 KST "1초 정도 줄여도 될 거 같아"): 12 s → 11 s */   // gs-pace-v1 (jacob 12-07 22:21 KST '4-5초 · 한 장면에 2-3개'): PC clips today 12-31 s, middle 18 s → short pages 4 s, two-liners 5 s
+  var GSL_MS = 5000, GSL_SHORT = 4000, GSL_LONG = 11000, GSL_ROT = 4000;   /* rot4-v1 (jacob 12-13 17:12 KST card: 6 s showed ~2 a clip → 4 s) */   /* page-11s-v1 (jacob 12-09 00:47 KST "1초 정도 줄여도 될 거 같아"): 12 s → 11 s */   // gs-pace-v1 (jacob 12-07 22:21 KST '4-5초 · 한 장면에 2-3개'): PC clips today 12-31 s, middle 18 s → short pages 4 s, two-liners 5 s
   // hide-fast-v1 (jacob 12-08, FM's tactics screen at 69': "가려지기는 하는데 너무 늦게 없어져"): the overlays waited for the big match
   // read (and 4-8 s of grace) before stepping aside. FM's own screen flags come with every version answer, so two reads in a row of
   // 'no 3D clip and the match stopped' hide them at once, and 'clip on' / 'playing' brings them back without waiting. No new timer or request.
