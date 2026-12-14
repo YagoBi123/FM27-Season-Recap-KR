@@ -39,7 +39,7 @@ namespace SeasonReview
         // pp-cols-pick-v1 (jacob 12-14 15:29 '원래처럼 항목 고를수있게'): which columns show, from settings 'pp.cols' (or the txt words -ppbody / -ppinj)
         private bool _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody = true, _ppColRt = true, _ppColCard = true, _ppColInj = true;
         private readonly Label[] _ppBody = new Label[PpMaxRows], _ppInj = new Label[PpMaxRows];
-        private readonly string[] _ppBodyCache = new string[PpMaxRows];
+        private readonly string[] _ppBodyCache = new string[PpMaxRows], _ppBodyRaw = new string[PpMaxRows];   // Fable S-1: tone only when the word changes
         private readonly byte[] _ppBodyTier = new byte[PpMaxRows];
         private readonly bool[] _ppInjState = new bool[PpMaxRows];
         private void ReadPpCols()
@@ -60,14 +60,14 @@ namespace SeasonReview
         {
             if (string.IsNullOrEmpty(t)) return 0;
             static bool Any(string s, params string[] ks) { foreach (var k in ks) if (s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true; return false; }
-            if (Any(t, "부진", "나쁨", "좋지 않", "형편", "poor", "bad", "awful")) return 3;
+            // Fable S-2: every negative list first ('불만족' holds 만족, 'unhappy' holds happy); no bare '화'
+            if (Any(t, "부진", "나쁨", "좋지 않", "형편", "poor", "bad", "awful", "불만", "불안", "화남", "화가", "분노", "짜증", "실망", "위축", "긴장", "겁", "unhappy", "nervous", "angry", "frustrat", "annoy", "anxious", "subdued")) return 3;
             if (Any(t, "좋음", "훌륭", "뛰어", "good", "excellent", "great", "의욕", "자신", "좋아", "집중", "침착", "당당", "기뻐", "만족", "motivat", "confident", "focus", "happy", "calm", "delight")) return 1;
-            if (Any(t, "불안", "화", "분노", "짜증", "실망", "위축", "긴장", "겁", "nervous", "angry", "frustrat", "annoy", "anxious", "subdued")) return 3;
             if (Any(t, "지쳐", "피곤", "답답", "힘들", "무기력", "tired", "fatigu", "jaded", "listless")) return 2;
             return 0;
         }
         private static string PpBodyShort(string t, byte tone) =>
-            string.IsNullOrEmpty(t) ? "-" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : "보통";
+            string.IsNullOrEmpty(t) ? "-" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : t.Substring(0, 3);   // Fable S-3: an unknown word is not '보통'
         private readonly Label[] _ppGoalNum = new Label[PpMaxRows], _ppAstNum = new Label[PpMaxRows];
         private readonly string[] _ppGoalNumCache = new string[PpMaxRows], _ppAstNumCache = new string[PpMaxRows];
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows], _ppGoalCnt = new Label[PpMaxRows], _ppAstCnt = new Label[PpMaxRows];
@@ -232,9 +232,13 @@ namespace SeasonReview
 
                 if (_ppColBody && _ppBody[r] != null)
                 {
+                    if (!string.Equals(_ppBodyRaw[r], p.Body, StringComparison.Ordinal) || _ppBodyTier[r] == 255)
+                    {
+                    _ppBodyRaw[r] = p.Body;
                     byte bt = PpBodyTone(p.Body);
                     SetPpText(_ppBody[r], ref _ppBodyCache[r], PpBodyShort(p.Body, bt));
                     if (bt != _ppBodyTier[r]) { _ppBodyTier[r] = bt; _ppBody[r].style.color = new StyleColor(bt == 1 ? PpGreen : bt == 2 ? PpYellow : bt == 3 ? PpOrangeRed : look.Dim); }
+                    }
                 }
                 bool inj = _ppColInj && p.Injured && !p.SubbedOff;
                 if (_ppInj[r] != null && inj != _ppInjState[r]) { _ppInjState[r] = inj; _ppInj[r].style.display = new StyleEnum<DisplayStyle>(inj ? DisplayStyle.Flex : DisplayStyle.None); }
@@ -328,7 +332,7 @@ namespace SeasonReview
             Try(() => hGoal.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             var hAst = GoalLabel("도움", 13.5f, look.Dim, bold: true); hAst.style.width = new StyleLength(PpGaW); hAst.style.marginLeft = new StyleLength(3f); hAst.style.flexShrink = new StyleFloat(0f);
             Try(() => hAst.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            var hBody = GoalLabel("컨디션", 13.5f, look.Dim, bold: true); hBody.style.width = new StyleLength(PpBodyW); hBody.style.marginLeft = new StyleLength(3f); hBody.style.flexShrink = new StyleFloat(0f);
+            var hBody = GoalLabel("컨디션", 12.5f, look.Dim, bold: true); hBody.style.width = new StyleLength(PpBodyW); hBody.style.marginLeft = new StyleLength(3f); hBody.style.flexShrink = new StyleFloat(0f);
             Try(() => hBody.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             static void Show(VisualElement e, bool on) { if (e != null && !on) e.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
             Show(hPos, _ppColPos); Show(hGoal, _ppColGoal); Show(hAst, _ppColAst); Show(hCond, _ppColCond); Show(hBody, _ppColBody); Show(hRating, _ppColRt);
@@ -403,7 +407,7 @@ namespace SeasonReview
                 _ppBody[r] = GoalLabel("-", 13.5f, look.Dim, bold: true); _ppBody[r].style.width = new StyleLength(PpBodyW); _ppBody[r].style.marginLeft = new StyleLength(3f); _ppBody[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppBody[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 Show(_ppNo[r], _ppColPos); Show(_ppGoalNum[r], _ppColGoal); Show(_ppAstNum[r], _ppColAst); Show(_ppCond[r], _ppColCond); Show(_ppBody[r], _ppColBody); Show(rPill, _ppColRt);
-                _ppBodyCache[r] = null; _ppBodyTier[r] = 255; _ppInjState[r] = false;
+                _ppBodyCache[r] = _ppBodyRaw[r] = null; _ppBodyTier[r] = 255; _ppInjState[r] = false;
                 row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
                 row.Add(_ppSub[r]); row.Add(_ppCond[r]); row.Add(_ppBody[r]); row.Add(rPill);   // pp-swap-v1 + pp-body-v1
                 _ppBoard.Add(_ppRows[r] = row);
