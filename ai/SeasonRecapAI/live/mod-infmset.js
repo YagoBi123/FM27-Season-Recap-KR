@@ -25,7 +25,7 @@
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
     { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'coin', ic: '🪙', t: '코인·후원 (실험)', s: '지갑 · 팬 후원 · 경기 예측과 업적', defOn: false, defPl: 'tr', pl: [] },
+    { id: 'coin', ic: '🪙', t: '코인·후원 (실험 · 준비 중)', s: '자료만 보내요 · FM 안 그림은 다음 키트에서', defOn: false, defPl: 'tr', pl: [] },
     { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },

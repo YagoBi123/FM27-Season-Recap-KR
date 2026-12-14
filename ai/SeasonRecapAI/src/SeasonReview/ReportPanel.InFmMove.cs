@@ -42,7 +42,7 @@ namespace SeasonReview {
             private float _nudgeX, _nudgeY;
 
             private static float Snap(float value) =>
-                Mathf.Round(Mathf.Clamp(value, 0.6f, 2f) * 20f) / 20f;
+                Mathf.Round(Mathf.Clamp(value, 0.8f, 2f) * 20f) / 20f;   // Fable R-2: 60 % gave ~6 px text (under the 10 px floor) → 80 %
 
             private void EndResize(bool save)
             {

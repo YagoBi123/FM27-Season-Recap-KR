@@ -13,6 +13,8 @@ namespace SeasonReview {
         private const double FtHoldSeconds = 600.0;
         private const int FtTblRows = 6, FtOthRows = 6, FtFormBoxes = 5;
         internal static volatile bool InFmFtWanted;
+        /// <summary>Fable FIX-1 (c82417e3): the live read asks the board context values (cup/PO/aggregate/colours) only while our in-FM bar is on.</summary>
+        internal static volatile bool InFmBoardWanted;
         private GameObject _ftObject;
         private PanelSettings _ftSettings;
         private VisualElement _ftHolder, _ftCard, _ftBody, _ftTabRow, _ftDeskPane, _ftPassPane;
