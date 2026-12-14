@@ -797,6 +797,7 @@ namespace SeasonReview
             catch (Exception) { }
             HoldScore(result.match);
             if (result.match != null) NoteFullTimeCandidate(result.match);
+            NoteFtTable(result);
             // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
             // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
             // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
@@ -855,7 +856,7 @@ namespace SeasonReview
             if (m.live && !fin) { _ftLiveKey = k; return; }
             if (!fin || k != _ftLiveKey) return;
             if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
-            else { _ftDetail.done |= m.done; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; }
+            else { _ftDetail.done |= m.done; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; }
             _ftAt = DateTime.UtcNow;
         }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
@@ -1110,9 +1111,16 @@ namespace SeasonReview
         /// <summary>infm-info-v1 (lab): copies up to <c>dst.Length</c> available match stats into a pre-allocated buffer. Read only.</summary>
         public static int CopyMatchStats(StatSnap[] dst)
         {
-            if (dst == null || dst.Length == 0) return 0;
             var m = _last?.match;
-            if (m == null || !m.live || !LiveNow || (m.hStats == null && m.aStats == null)) return 0;
+            if (m == null || !m.live || !LiveNow) return 0;
+            return CopyStatsOf(m, dst);
+        }
+
+        /// <summary>ft-plus-v1 (lab): the same numbers from any read match (the full-time card's own copy). Read only.</summary>
+        public static int CopyStatsOf(Detail m, StatSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            if (m == null || (m.hStats == null && m.aStats == null)) return 0;
             int n = 0;
             for (int i = 0; i < InfoStatCatalog.Length && n < dst.Length; i++)
             {
@@ -1167,6 +1175,55 @@ namespace SeasonReview
                     Arrow = arr,
                     Mine = (start + i) == mineIdx || r.mine,
                 };
+            }
+            return n;
+        }
+
+        // ft-plus-v1 (lab, jacob 12-14 '경기후 팝업 내용 더 발전'): our league table place at kick-off and the table as it stood at
+        // full time, kept per match (the live result is dropped a few seconds after FM leaves the match). Read only, no FM reads of its own.
+        private static string _ftTblKey, _ftTblDivision;
+        private static int? _ftKickPos;
+        private static List<Row> _ftTblRows;
+        private static void NoteFtTable(Result r)
+        {
+            try
+            {
+                var m = r?.match;
+                if (m == null || m.replay == "True" || m.home == null || m.away == null || r.table == null || r.table.Count == 0) return;
+                string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
+                if (k != _ftTblKey)
+                {
+                    if (!m.live || m.done) return;   // only a match first seen live gets a kick-off place
+                    _ftTblKey = k; _ftKickPos = null;
+                    foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
+                }
+                _ftTblRows = r.table; _ftTblDivision = r.division;
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>ft-plus-v1: for a finished match, our place at kick-off, now, and up to <c>dst.Length</c> rows around us, when the
+        /// match was in our league (the competition name matches the division); else 0. Read only.</summary>
+        public static int CopyFtTable(Detail d, TableRowSnap[] dst, out int kickPos, out int nowPos)
+        {
+            kickPos = nowPos = 0;
+            if (d == null || dst == null || dst.Length == 0) return 0;
+            string k = (d.date ?? "") + "|" + d.home + "|" + d.away;
+            var table = _ftTblRows; string div = _ftTblDivision;
+            if (k != _ftTblKey || table == null || table.Count == 0) return 0;
+            string comp = d.comp?.Trim();
+            if (!string.IsNullOrEmpty(comp) && !string.IsNullOrEmpty(div)
+                && comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
+            string ours = d.mineHome ? d.home : d.away;
+            int mineIdx = -1;
+            for (int i = 0; i < table.Count; i++) { var r = table[i]; if (r != null && (r.mine || r.team == ours)) { mineIdx = i; break; } }
+            if (mineIdx < 0) return 0;
+            nowPos = table[mineIdx].pos ?? (mineIdx + 1); kickPos = _ftKickPos ?? 0;
+            int cap = Math.Min(dst.Length, table.Count), start = Math.Max(0, Math.Min(mineIdx - cap / 2, table.Count - cap)), n = 0;
+            for (int i = 0; i < cap; i++)
+            {
+                var r = table[start + i]; if (r == null) continue;
+                dst[n++] = new TableRowSnap { Pos = r.pos ?? (start + i + 1), Team = r.team ?? "?", Played = r.played ?? 0, Gd = (r.gf ?? 0) - (r.ga ?? 0), Points = r.points ?? 0, Arrow = 0, Mine = (start + i) == mineIdx };
             }
             return n;
         }

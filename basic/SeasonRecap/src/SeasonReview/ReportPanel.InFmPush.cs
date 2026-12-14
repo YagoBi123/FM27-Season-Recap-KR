@@ -184,7 +184,8 @@ namespace SeasonReview
                 {
                     if (item.ValueKind != JsonValueKind.Object) continue;
                     string id = JsonStr(item, "id"); if (string.IsNullOrEmpty(id) || (id == "note" && !_noteOn)) continue;
-                    int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(JsonStr(item, "kind"), "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));   // merge 12-14: caption only in the cap-layout slot _ipSeenInPush[idx] = true;
+                    int idx = PlaceIndex(id == "note" ? (_infoPlace ?? "tr") : string.Equals(JsonStr(item, "kind"), "caption", StringComparison.OrdinalIgnoreCase) ? "bc" : JsonStr(item, "place"));   // merge 12-14: caption only in the cap-layout slot
+                    _ipSeenInPush[idx] = true;   // seen-fix-v1 (PC 6021d731: this line sat inside the comment → every card cleared right after binding, shown 0)
                     BindPushSlot(now, _ipSlots[idx], id, item);
                 }
                 for (int i = 0; i < IpSlotCount; i++)
