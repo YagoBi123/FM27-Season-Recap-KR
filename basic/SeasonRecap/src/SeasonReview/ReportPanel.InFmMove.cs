@@ -207,6 +207,7 @@ namespace SeasonReview {
             try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
             try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
+            try { ResetOther(); } catch (Exception) { }
             return true;
         }
 
@@ -217,10 +218,12 @@ namespace SeasonReview {
         private readonly InFmMover _mvSub = new("subcard", true) { OnlyThis = true };
         private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
         private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
+        private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
 
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 
         private void FailInFmMove(string id, Exception e) {
+            if (id == "othergoal") { FailOther(e); return; }
             if (_moveBroken) return;
             _moveBroken = true; _moveOn = false;
             try { Plugin.L.LogWarning("In-FM move (lab) switched off for this session after an error on '" + id + "': " + e.Message); } catch (Exception) { }

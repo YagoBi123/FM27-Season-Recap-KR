@@ -844,6 +844,30 @@ namespace SeasonReview
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
+
+        // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.
+        internal readonly record struct OtherScore(string Home, string Away, long? HId, long? AId, int H, int A, string Time);
+        internal readonly record struct OtherRow(string Team, long? Id, int? Pos, int? Pts, int? Gd, bool Mine, string Division);
+        public static int CopyLiveScores(OtherScore[] dst)
+        {
+            var list = _last?.scores; int n = 0;
+            if (dst == null || list == null || MatchNow == null) return 0;
+            foreach (var s in list) {
+                if (n >= dst.Length) break;
+                if (s == null || !s.live || s.done || s.mine || s.home == null || s.away == null) continue;
+                if (int.TryParse(s.hs, out int h) && h >= 0 && int.TryParse(s.@as, out int a) && a >= 0)
+                    dst[n++] = new(s.home, s.away, s.homeLogo, s.awayLogo, h, a, s.time);
+            }
+            return n;
+        }
+        public static int CopyLiveTable(OtherRow[] dst)
+        {
+            var r = _last; int n = 0;
+            if (dst == null || r?.table == null || MatchNow == null || r.table.Count > dst.Length) return 0;
+            foreach (var t in r.table) if (t?.team != null)
+                dst[n++] = new(t.team, t.logo, t.pos, t.points, t.gf - t.ga, t.mine || t.team == r.club, r.division);
+            return n;
+        }
         private static string _ftLiveKey;
         private static Detail _ftDetail;
         private static DateTime _ftAt = DateTime.MinValue;

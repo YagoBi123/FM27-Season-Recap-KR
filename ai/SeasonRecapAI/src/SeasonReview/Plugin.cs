@@ -65,6 +65,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmFmmodal; // infm-fmmodal-v1 (lab)
         internal static ConfigEntry<bool> InFmParts;  // infm-parts-v1 (lab)
         internal static ConfigEntry<bool> InFmMonth;  // infm-month-v1 (lab)
+        internal static ConfigEntry<bool> InFmOthergoal;
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -197,6 +198,7 @@ namespace SeasonReview
                 "LAB test (off by default): apply Yagobi's 14 coin-shop overlay part skins (5 ovgoal, 9 ovtop) to in-FM GOAL, info, and score bar cards when 'parts' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmMonth = Config.Bind("Lab", "InFmMonth", false,
                 "LAB test (off by default): show a C#-only monthly summary card (on month change) and season summary card (after final league match) inside FM, including RecapOnly mode, when 'month' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmOthergoal = Config.Bind("Lab", "InFmOthergoal", false, "Show live league rival goals for five seconds (othergoal, optional otherall).");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

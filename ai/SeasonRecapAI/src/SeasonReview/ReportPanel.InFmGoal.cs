@@ -323,6 +323,7 @@ namespace SeasonReview
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true;
+            bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false;
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null;
             int delay = 0; bool hasDelay = false;
             try
@@ -355,6 +356,8 @@ namespace SeasonReview
                         pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         monthOn = On("month", monthOn);
+                        othergoalOn = On("othergoal", othergoalOn);
+                        otherAll = named.Contains("otherall") && InFmExtraOn("otherall");
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -382,6 +385,7 @@ namespace SeasonReview
             if (mvChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             _partsOn = partsOn;
+            _othergoalOn = othergoalOn; _otherAll = otherAll;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
@@ -1049,6 +1053,7 @@ namespace SeasonReview
                 if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }
                 if (_moveOn) { if (_ifObject != null) HideInFm("set change"); if (_igObject != null) HideInFmGoal("set change"); if (_ipObject != null) HideInFmPush("set change"); }
                 if (_moObject != null) DestroyMonthDocument("set change");
+                if (_ogBox != null) DestroyOtherView();
             }
             catch (Exception) { }
         }
