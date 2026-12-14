@@ -258,8 +258,7 @@ namespace SeasonReview
         /// </summary>
         private void SyncInFmSwitches()
         {
-            bool stripOn = Plugin.InFmCard?.Value == true;
-            bool goalOn = Plugin.InFmGoal?.Value == true;
+            bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true, htOn = Plugin.InFmHt?.Value == true;
             string place = "tc";
             int delay = 0;
             try
@@ -271,7 +270,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        bool hasNames = false, namedGoal = false, namedStrip = false;
+                        bool hasNames = false, namedGoal = false, namedStrip = false, namedHt = false;
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
@@ -284,18 +283,15 @@ namespace SeasonReview
                                 hasNames = true;
                                 if (w.Equals("goal", StringComparison.OrdinalIgnoreCase)) namedGoal = true;
                                 else if (w.Equals("strip", StringComparison.OrdinalIgnoreCase) || w.Equals("card", StringComparison.OrdinalIgnoreCase)) namedStrip = true;
+                                else if (w.Equals("ht", StringComparison.OrdinalIgnoreCase)) namedHt = true;
                             }
                         }
-                        if (!master)
-                        {
-                            stripOn = false;
-                            goalOn = false;
-                        }
+                        if (!master) { stripOn = false; goalOn = false; htOn = false; }
                         else
                         {
                             goalOn = hasNames ? namedGoal : (Plugin.InFmGoal?.Value == true);
-                            // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless only other overlays are named.
                             stripOn = !hasNames || namedStrip || namedGoal;
+                            htOn = hasNames ? namedHt : (Plugin.InFmHt?.Value == true);
                         }
                     }
                 }
@@ -304,10 +300,11 @@ namespace SeasonReview
 
             if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + place + ")" : "off") + ".");
             if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + place + ")" : "off") + ".");
+            if (htOn != _htOn) Plugin.L.LogInfo("In-FM ht (lab): " + (htOn ? "on" : "off") + ".");
             _ifOn = stripOn;
             _ifPlace = place;
             _igOn = goalOn;
-            _igPlace = place;
+            _igPlace = place; _htOn = htOn;
             _ifDelay = delay;
         }
 

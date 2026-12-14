@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// infm-ht-v1 (LAB, default OFF): C#-only half-time card inside FM27 (right 24, top 150, width &lt;= 380)
+    /// shown only while <see cref="IsHalfTimePeriod"/> is true. Enabled by <c>[Lab] InFmHt</c> or switch word <c>ht</c>.
+    /// </summary>
+    internal sealed partial class ReportPanel
+    {
+        private const float HtRightX = 24f, HtTopY = 150f, HtWidth = 368f;
+        private static readonly (string Key1, string Key2, string Label, int Kind)[] HtStatDefs =
+        {
+            ("TotalShots", "Shots", "슈팅", 0),
+            ("ShotsOnTarget", "ShotsOnTarget", "유효 슈팅", 0),
+            ("ExpectedGoals", "ExpectedGoals", "xG", 1),
+            ("TotalPossession", "Possession", "점유율", 2),
+        };
+
+        private GameObject _htObject;
+        private PanelSettings _htSettings;
+        private VisualElement _htCard, _htStatsSep, _htMenSep, _htBestRow, _htWarnRow, _htSubsRow;
+        private Label _htHeadTag, _htHeadScore, _htBestTag, _htBestName, _htBestVal, _htWarnTag, _htWarnName, _htWarnVal, _htSubsText;
+        private readonly VisualElement[] _htStatRows = new VisualElement[4], _htBarHome = new VisualElement[4], _htBarAway = new VisualElement[4];
+        private readonly Label[] _htStatHome = new Label[4], _htStatName = new Label[4], _htStatAway = new Label[4];
+
+        private bool _htOn, _htBroken;
+        private DateTime _htNextLook = DateTime.MinValue, _htLogAt = DateTime.MinValue;
+        private string _htHeadScoreCache, _htBestNameCache, _htBestValCache, _htWarnNameCache, _htWarnValCache, _htSubsCache;
+        private readonly string[] _htHomeCache = new string[4], _htNameCache = new string[4], _htAwayCache = new string[4];
+        private readonly int[] _htPctCache = { -1, -1, -1, -1 };
+
+        private long _htTicks, _htTicksMax, _htFrames, _htUpdates, _htShownFrames;
+        private double _htCreateMs = -1;
+
+        private void TickInFmHt()
+        {
+            if (_htBroken) return;
+            if (!_htOn) { if (_htObject != null) HideInFmHt("off"); return; }
+
+            var now = DateTime.UtcNow;
+            long t0 = Stopwatch.GetTimestamp();
+            try
+            {
+                _htFrames++;
+                var card = LiveMatch.CardNow;
+                if (_open || card == null || !IsHalfTimePeriod(card.Value.Period))
+                {
+                    if (_htObject != null) HideInFmHt(_open ? "recap panel open" : card == null ? "no live match" : "second half");
+                    return;
+                }
+
+                if (_htObject != null) _htShownFrames++;
+                if (now < _htNextLook && _htObject != null) return;
+                _htNextLook = now.AddSeconds(1);
+
+                if (_htObject == null) BuildInFmHt();
+                RefreshInFmHt(HoldForSpoiler(now, card.Value), LiveMatch.MatchNow);
+            }
+            catch (Exception e)
+            {
+                _htBroken = true;
+                try { Plugin.L.LogWarning("In-FM ht (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                HideInFmHt("error");
+            }
+            finally
+            {
+                try
+                {
+                    long spent = Stopwatch.GetTimestamp() - t0;
+                    _htTicks += spent;
+                    if (spent > _htTicksMax) _htTicksMax = spent;
+                    LogInFmHtMinute(now);
+                }
+                catch (Exception) { }
+            }
+        }
+
+        private void RefreshInFmHt(
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
+            LiveMatch.Detail d)
+        {
+            var look = _igLook;
+            Color clubEdge = look.ResolveClubEdge(TryGetOurClubColor());
+            _htCard.style.borderLeftColor = new StyleColor(clubEdge);
+
+            int hs = Whole(c.Hs), @as = Whole(c.As);
+            SetHtText(_htHeadScore, ref _htHeadScoreCache, ShortClub(c.Home) + " " + ScoreText(hs) + " - " + ScoreText(@as) + " " + ShortClub(c.Away));
+
+            Color homeBar = c.MineHome ? clubEdge : look.OpponentEdge, awayBar = c.MineHome ? look.OpponentEdge : clubEdge;
+            int shownStats = 0;
+            for (int i = 0; i < HtStatDefs.Length; i++)
+            {
+                var def = HtStatDefs[i];
+                if (!TryGetHtStat(d?.hStats, d?.aStats, def.Key1, def.Key2, out double hv, out double av))
+                {
+                    SetHtDisplay(_htStatRows[i], false);
+                    continue;
+                }
+                shownStats++;
+                SetHtDisplay(_htStatRows[i], true);
+                SetHtText(_htStatName[i], ref _htNameCache[i], def.Label);
+                SetHtText(_htStatHome[i], ref _htHomeCache[i], FormatHtStat(hv, def.Kind));
+                SetHtText(_htStatAway[i], ref _htAwayCache[i], FormatHtStat(av, def.Kind));
+                _htStatHome[i].style.color = new StyleColor(c.MineHome && hv > av ? look.Accent : look.Text);
+                _htStatAway[i].style.color = new StyleColor(!c.MineHome && av > hv ? look.Accent : look.Text);
+                _htBarHome[i].style.backgroundColor = new StyleColor(homeBar);
+                _htBarAway[i].style.backgroundColor = new StyleColor(awayBar);
+
+                double sum = hv + av;
+                int hPct = sum <= 0.0001 ? 50 : Mathf.Clamp(Mathf.RoundToInt((float)(hv * 100.0 / sum)), 6, 94);
+                if (_htPctCache[i] != hPct)
+                {
+                    _htPctCache[i] = hPct;
+                    _htBarHome[i].style.width = new StyleLength(new Length(hPct, LengthUnit.Percent));
+                    _htBarAway[i].style.width = new StyleLength(new Length(100 - hPct, LengthUnit.Percent));
+                }
+            }
+            SetHtDisplay(_htStatsSep, shownStats > 0);
+
+            PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
+            SetHtDisplay(_htMenSep, best != null || warn != null || d?.qsSubs != null);
+            SetHtDisplay(_htBestRow, best != null);
+            if (best != null) { SetHtText(_htBestName, ref _htBestNameCache, ShortPerson(best.name)); SetHtText(_htBestVal, ref _htBestValCache, FormatHtMan(best, false)); }
+            SetHtDisplay(_htWarnRow, warn != null);
+            if (warn != null) { SetHtText(_htWarnName, ref _htWarnNameCache, ShortPerson(warn.name)); SetHtText(_htWarnVal, ref _htWarnValCache, FormatHtMan(warn, true)); }
+            SetHtDisplay(_htSubsRow, d?.qsSubs != null);
+            if (d?.qsSubs != null)
+            {
+                string subsLine = d.qsStops != null
+                    ? "남은 교체  " + ScoreText(d.qsSubs.Value) + "명 · 기회 " + ScoreText(d.qsStops.Value) + "회"
+                    : "남은 교체  " + ScoreText(d.qsSubs.Value) + "명";
+                SetHtText(_htSubsText, ref _htSubsCache, subsLine);
+            }
+        }
+
+        private static bool TryGetHtStat(Dictionary<string, double> h, Dictionary<string, double> a, string k1, string k2, out double hv, out double av)
+        {
+            hv = av = 0;
+            if (h == null && a == null) return false;
+            bool hasH = (h != null && h.TryGetValue(k1, out hv)) || (k2 != k1 && h != null && h.TryGetValue(k2, out hv));
+            bool hasA = (a != null && a.TryGetValue(k1, out av)) || (k2 != k1 && a != null && a.TryGetValue(k2, out av));
+            return hasH || hasA;
+        }
+
+        private static string FormatHtStat(double v, int kind) =>
+            kind == 1 ? v.ToString("0.0", CultureInfo.InvariantCulture)
+            : kind == 2 ? Mathf.RoundToInt((float)v).ToString(CultureInfo.InvariantCulture) + "%"
+            : ScoreText(Mathf.RoundToInt((float)v));
+
+        private static void PickHtPlayers(List<LiveMatch.Man> men, out LiveMatch.Man best, out LiveMatch.Man warn)
+        {
+            best = warn = null;
+            if (men == null) return;
+            double bestR = -1;
+            for (int i = 0; i < men.Count; i++)
+            {
+                var m = men[i];
+                if (m != null && !string.IsNullOrWhiteSpace(m.name) && m.rating is double r && r > bestR && r > 0) { bestR = r; best = m; }
+            }
+            int worst = int.MaxValue;
+            for (int i = 0; i < men.Count; i++)
+            {
+                var m = men[i];
+                if (m == null || string.IsNullOrWhiteSpace(m.name) || m.red || m.gone == true || m.off.HasValue) continue;
+                if (ReferenceEquals(m, best) && men.Count > 1) continue;
+                if (!m.yellow && !m.cond.HasValue) continue;
+                int score = (m.cond ?? 100) - (m.yellow ? 25 : 0);
+                if (score < worst) { worst = score; warn = m; }
+            }
+        }
+
+        private static string FormatHtMan(LiveMatch.Man m, bool showCard)
+        {
+            string r = m.rating is double rv && rv > 0 ? rv.ToString("0.0", CultureInfo.InvariantCulture) : "-";
+            string c = m.cond.HasValue ? m.cond.Value.ToString(CultureInfo.InvariantCulture) + "%" : "-";
+            return showCard && m.yellow ? "경고 · " + r + " · " + c : r + " · " + c;
+        }
+
+        private void BuildInFmHt()
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            var (host, root, how) = CreateDocument(OwnName + "InFmHt", 2.3f, out var own);
+            _htObject = host; _htSettings = own;
+            root.pickingMode = PickingMode.Ignore;
+            var look = _igLook;
+
+            _htCard = new VisualElement { pickingMode = PickingMode.Ignore };
+            _htCard.style.position = new StyleEnum<Position>(Position.Absolute);
+            _htCard.style.right = new StyleLength(HtRightX);
+            _htCard.style.top = new StyleLength(HtTopY);
+            _htCard.style.width = new StyleLength(HtWidth);
+            _htCard.style.maxWidth = new StyleLength(380f);
+            _htCard.style.backgroundColor = new StyleColor(look.Bg);
+            _htCard.style.borderTopWidth = _htCard.style.borderRightWidth = _htCard.style.borderBottomWidth = new StyleFloat(1f);
+            _htCard.style.borderTopColor = _htCard.style.borderRightColor = _htCard.style.borderBottomColor = new StyleColor(look.Border);
+            _htCard.style.borderLeftWidth = new StyleFloat(5f);
+            _htCard.style.borderLeftColor = new StyleColor(look.ResolveClubEdge(TryGetOurClubColor()));
+            Round(_htCard, 7f); Pad(_htCard, 15f, 11f);
+
+            var head = MakeHtRow();
+            Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
+            _htHeadTag = GoalLabel("전반 종료", 18f, look.Accent, bold: true);
+            _htHeadScore = GoalLabel("", 19f, look.Text, bold: true);
+            head.Add(_htHeadTag); head.Add(_htHeadScore);
+            _htCard.Add(head);
+            _htCard.Add(_htStatsSep = MakeHtSep(look));
+
+            for (int i = 0; i < 4; i++)
+            {
+                var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
+                wrap.style.marginTop = new StyleLength(i == 0 ? 0f : 6f);
+                var nums = MakeHtRow();
+                Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
+                nums.Add(_htStatHome[i] = GoalLabel("", 19f, look.Text, bold: true));
+                nums.Add(_htStatName[i] = GoalLabel("", 18f, look.Dim, bold: false));
+                nums.Add(_htStatAway[i] = GoalLabel("", 19f, look.Text, bold: true));
+
+                var track = MakeHtRow();
+                track.style.height = new StyleLength(4f);
+                track.style.marginTop = new StyleLength(3f);
+                _htBarHome[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                _htBarHome[i].style.height = new StyleLength(4f);
+                _htBarHome[i].style.marginRight = new StyleLength(2f);
+                _htBarAway[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                _htBarAway[i].style.height = new StyleLength(4f);
+                track.Add(_htBarHome[i]); track.Add(_htBarAway[i]);
+
+                wrap.Add(nums); wrap.Add(track);
+                _htCard.Add(_htStatRows[i] = wrap);
+                _htHomeCache[i] = _htNameCache[i] = _htAwayCache[i] = null;
+                _htPctCache[i] = -1;
+            }
+
+            _htCard.Add(_htMenSep = MakeHtSep(look));
+            _htCard.Add(_htBestRow = BuildHtPersonRow(look, "최고", look.Accent, out _htBestTag, out _htBestName, out _htBestVal, 0f));
+            _htCard.Add(_htWarnRow = BuildHtPersonRow(look, "주의", look.CancelEdge, out _htWarnTag, out _htWarnName, out _htWarnVal, 5f));
+
+            _htSubsRow = MakeHtRow();
+            _htSubsRow.style.marginTop = new StyleLength(6f);
+            _htSubsRow.Add(_htSubsText = GoalLabel("", 18f, look.Dim, bold: false));
+            _htCard.Add(_htSubsRow);
+
+            root.Add(_htCard);
+            _htHeadScoreCache = _htBestNameCache = _htBestValCache = _htWarnNameCache = _htWarnValCache = _htSubsCache = null;
+            _htCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            Plugin.L.LogInfo($"In-FM ht (lab): built inside FM in {_htCreateMs:0.0} ms, {how}.");
+        }
+
+        private VisualElement BuildHtPersonRow(InFmLook look, string tag, Color tagColor, out Label tagLbl, out Label nameLbl, out Label valLbl, float top)
+        {
+            var row = MakeHtRow();
+            row.style.marginTop = new StyleLength(top);
+            tagLbl = GoalLabel(tag, 18f, tagColor, bold: true);
+            tagLbl.style.marginRight = new StyleLength(8f);
+            tagLbl.style.flexShrink = new StyleFloat(0f);
+            nameLbl = GoalLabel("", 18f, look.Text, bold: true);
+            nameLbl.style.flexGrow = nameLbl.style.flexShrink = new StyleFloat(1f);
+            valLbl = GoalLabel("", 18f, look.Accent, bold: true);
+            valLbl.style.marginLeft = new StyleLength(8f);
+            valLbl.style.flexShrink = new StyleFloat(0f);
+            row.Add(tagLbl); row.Add(nameLbl); row.Add(valLbl);
+            return row;
+        }
+
+        private static VisualElement MakeHtRow()
+        {
+            var r = new VisualElement { pickingMode = PickingMode.Ignore };
+            r.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            r.style.alignItems = new StyleEnum<Align>(Align.Center);
+            return r;
+        }
+
+        private static VisualElement MakeHtSep(InFmLook look)
+        {
+            var s = new VisualElement { pickingMode = PickingMode.Ignore };
+            s.style.height = new StyleLength(1f); s.style.marginTop = s.style.marginBottom = new StyleLength(8f);
+            s.style.backgroundColor = new StyleColor(look.Divider);
+            return s;
+        }
+
+        private static void SetHtDisplay(VisualElement el, bool show)
+        {
+            if (el == null) return;
+            var want = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want);
+        }
+
+        private void SetHtText(Label label, ref string cache, string value)
+        {
+            value ??= ""; if (value == cache) return;
+            cache = value; label.text = NoEmoji(value); _htUpdates++;
+        }
+
+        private void HideInFmHt(string why)
+        {
+            bool had = _htObject != null;
+            try { if (_htObject != null) UnityEngine.Object.Destroy(_htObject); } catch (Exception) { }
+            try { if (_htSettings != null) UnityEngine.Object.Destroy(_htSettings); } catch (Exception) { }
+            if (had) Plugin.L.LogInfo("In-FM ht (lab): removed (" + why + ").");
+            _htObject = null; _htSettings = null;
+            _htCard = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = null;
+            _htHeadTag = _htHeadScore = _htBestTag = _htBestName = _htBestVal = _htWarnTag = _htWarnName = _htWarnVal = _htSubsText = null;
+            for (int i = 0; i < 4; i++) { _htStatRows[i] = _htBarHome[i] = _htBarAway[i] = null; _htStatHome[i] = _htStatName[i] = _htStatAway[i] = null; }
+            _htNextLook = DateTime.MinValue;
+        }
+
+        private void LogInFmHtMinute(DateTime now)
+        {
+            if (_htLogAt == DateTime.MinValue) { _htLogAt = now; return; }
+            if ((now - _htLogAt).TotalSeconds < 60) return;
+            if (_htOn && _htFrames > 0)
+            {
+                double f = Stopwatch.Frequency;
+                Plugin.L.LogInfo($"In-FM ht (lab) last minute: frames {_htFrames}, shown {_htShownFrames}, text updates {_htUpdates}, " +
+                    $"our work avg {_htTicks * 1e6 / f / _htFrames:0.0} µs/frame, worst {_htTicksMax * 1000.0 / f:0.00} ms, build {(_htCreateMs < 0 ? "-" : _htCreateMs.ToString("0.0"))} ms.");
+            }
+            _htLogAt = now; _htTicks = _htTicksMax = _htFrames = _htUpdates = _htShownFrames = 0;
+        }
+    }
+}
