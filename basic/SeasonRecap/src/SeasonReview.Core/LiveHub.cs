@@ -360,6 +360,7 @@ namespace SeasonReview
                         _facesByName = faces;
                         _seasonByName = season;
                         _posByName = posMap;
+                        NoteNames(posMap.Keys);   // name-full-v2
                     }
                     var h2h = new List<(string, int, string, int, int)>();
                     if (data.Matches != null)
@@ -425,12 +426,31 @@ namespace SeasonReview
             if (!(t.EndsWith("...", StringComparison.Ordinal) || t.EndsWith("…", StringComparison.Ordinal))) return name;
             string pre = t.TrimEnd('.', '…').TrimEnd();
             if (pre.Length < 3) return name;
-            Dictionary<string, string> map;
-            lock (Gate) map = _posByName;
-            if (map == null) return name;
+            // name-full-v2 (PC kf53: still 'Dael F...' in-FM): _posByName is cleared when a match starts, so a name list that
+            // lives through the match is kept (filled from season data and FM's own tactic roster).
+            HashSet<string> set;
+            lock (Gate) set = _knownNames;
+            if (set == null) return name;
             string hit = null;
-            foreach (var k in map.Keys) if (k.StartsWith(pre, StringComparison.Ordinal)) { if (hit != null) return name; hit = k; }
+            foreach (var k in set) if (k.StartsWith(pre, StringComparison.Ordinal) && k.Length > pre.Length) { if (hit != null && hit != k) return name; hit = k; }
             return hit ?? name;
+        }
+
+        private static HashSet<string> _knownNames;
+        /// <summary>name-full-v2: full squad names (never ending in dots) for <see cref="FullName"/>; kept across match start.</summary>
+        public static void NoteNames(IEnumerable<string> names)
+        {
+            if (names == null) return;
+            var next = new HashSet<string>(StringComparer.Ordinal);
+            lock (Gate) if (_knownNames != null) next.UnionWith(_knownNames);
+            foreach (var n in names)
+            {
+                string t = n?.Trim();
+                if (string.IsNullOrEmpty(t) || t.EndsWith("...", StringComparison.Ordinal) || t.EndsWith("…", StringComparison.Ordinal)) continue;
+                next.Add(t);
+            }
+            if (next.Count > 400) return;
+            lock (Gate) _knownNames = next;
         }
 
         public static string PosByName(string name)

@@ -1682,7 +1682,11 @@ namespace SeasonReview
                     continue;
                 }
                 int off = st.Off > 0 ? st.Off : st.Mt, pick = -1;
-                for (int j = 11; j < n; j++)
+                string sentIn = SubWrite.SentIn(LiveHub.FullName(st.Name)) ?? SubWrite.SentIn(st.Name);   // sub-pair-v1: our own send wins
+                if (sentIn != null)
+                    for (int j = 11; j < n; j++)
+                        if (!_ppUsed[j] && !_ppBuf[j].SubbedOff && (_ppBuf[j].Name == sentIn || LiveHub.FullName(_ppBuf[j].Name) == sentIn)) { pick = j; break; }
+                if (pick < 0) for (int j = 11; j < n; j++)
                 {
                     if (_ppUsed[j] || _ppBuf[j].SubbedOff) continue;
                     int on = _ppBuf[j].On > 0 ? _ppBuf[j].On : _ppBuf[j].Mt;
