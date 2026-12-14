@@ -358,7 +358,7 @@
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
         + ((CFG.board || 'fm') !== 'fm' ? '<div class="ifs-row"><span>FM 점수판</span>' + segHtml('pstr', 'bar.fmBoard', FMB_OPTS, pcfg.fmBoard || 'cover') + '</div>'
-          + '<div class="ifs-row"><span>판 밑 득점 줄</span>' + segHtml('pstr', 'bar.goals', [['on', '보이기'], ['off', '끄기']], pcfg.goals || 'on') + '</div>'
+          + '<div class="ifs-row"><span>판 밑 득점 줄</span>' + segHtml('pstr', 'bar.goals', [['on', '보이기'], ['off', '끄기']], pcfg.goals || 'off')   // bargoals-off-v1: default off (jacob 16:15) + '</div>'
           + '<div class="ifs-row"><span></span><small style="color:var(--muted,#9aa4b5)">한 번에 하나만 보이게 · FM 것을 숨겨도 경기 끝나거나 우리 판을 끄면 바로 돌아와요</small></div>' : '');
     }
     if (id === 'info') {

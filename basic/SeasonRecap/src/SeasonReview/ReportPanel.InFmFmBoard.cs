@@ -28,30 +28,35 @@ namespace SeasonReview
         private int _fmSbTries, _fmSbLogs;
         private DateTime _fmSbNext = DateTime.MinValue, _fmSbCheck = DateTime.MinValue;
         private long _fmSbTicks; private int _fmSbFinds;
+        private DateTime _fmSbLostAt = DateTime.MinValue, _fmSbTryAt = DateTime.MinValue;   // board-hold-v1
+        private bool _fmSbSawBug;
 
         private void TickFmBoard(DateTime now, string barMk)
         {
             var cn = LiveMatch.CardNow;
             bool want = _barOn && !ShouldSkipBarForFmDefault && _fmBoard != "both" && barMk != null && !_open && cn != null && !IsPreKick(cn.Value.Min)   // prematch-v1: only after kick-off
                 && _barObject != null && !(!_moveBroken && _mvBar.IsClosed(barMk));
-            if (!want) { RestoreFmBoard(barMk == null ? "no match" : "off"); if (barMk == null) { _fmSbTries = 0; _fmSbNext = DateTime.MinValue; } return; }
+            if (!want) { RestoreFmBoard(barMk == null ? "no match" : "off"); if (barMk == null) { _fmSbTries = 0; _fmSbNext = DateTime.MinValue; _fmSbSawBug = false; _fmSbLostAt = DateTime.MinValue; } return; }
             long t0 = Stopwatch.GetTimestamp();
             try
             {
                 if (_fmSbEl != null)
                 {
                     bool alive = false; try { alive = _fmSbEl.parent != null && !float.IsNaN(_fmSbEl.worldBound.width) && _fmSbEl.worldBound.width > 1f;   /* Fable re-check: no .panel (empty through the game wrapper) */ /* Fable R-1: a detached branch is not alive */ } catch (Exception) { }
-                    if (!alive) { RestoreFmBoard("pick lost"); _fmSbEl = null; _fmSbHidden = false; }   // Fable re-check: give FM's value back before dropping the pick
+                    if (!alive) { if (_fmSbLostAt == DateTime.MinValue) _fmSbLostAt = now; if ((now - _fmSbLostAt).TotalSeconds < 4) return; RestoreFmBoard("pick lost"); _fmSbEl = null; _fmSbHidden = false; _fmSbLostAt = DateTime.MinValue; }   // board-hold-v1 (PC 38a916db): a goal replay hides it for a moment; give up only after 4 s   // Fable re-check: give FM's value back before dropping the pick
                 }
                 if (_fmSbEl == null)
                 {
-                    if (now < _fmSbNext || _fmSbTries >= 12) return;   // Fable R-4: a miss stops after 12 walks per match
+                    if (_fmSbTries >= 12 && (now - _fmSbTryAt).TotalSeconds >= 60) _fmSbTries = 6;   // board-hold-v1: a lost board is looked for again once a minute
+                    if (now < _fmSbNext || _fmSbTries >= 12) return;
+                    _fmSbTryAt = now;   // Fable R-4: a miss stops after 12 walks per match
                     _fmSbNext = now.AddSeconds(_fmSbTries < 6 ? 2 : 15); _fmSbTries++;
                     long f0 = Stopwatch.GetTimestamp();
                     _fmSbEl = FindFmBoard(out _fmSbRect, out _fmSbClock, out string why); _fmSbFinds++;
                     string ms = ((Stopwatch.GetTimestamp() - f0) * 1000.0 / Stopwatch.Frequency).ToString("0.0");
                     if (_fmSbEl == null) { if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard not found (" + why + ", try " + _fmSbTries + ", " + ms + " ms)."); return; }
                     if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard found (" + ms + " ms): " + why);
+                    _fmSbTries = 0; _fmSbLostAt = DateTime.MinValue;
                 }
                 if (_fmBoard == "hide" || _fmBoard == "cover")   // one-board-v2: 'cover' = FM's hidden AND ours on its spot (PC 005b63fc: ours drew under FM's)
                 {
@@ -61,7 +66,8 @@ namespace SeasonReview
                         try { var wb = _fmSbEl.worldBound; if (wb.width > 1f) _fmSbRect = new Rect(wb.xMin * _fmSbToPx, wb.yMin * _fmSbToPx, wb.width * _fmSbToPx, wb.height * _fmSbToPx); } catch (Exception) { }   // Fable R-3
                         // Fable R-1: the pick holds only while its label still reads like a match clock
                         string ct = null; try { ct = _fmSbClock?.TryCast<TextElement>()?.text?.Trim(); } catch (Exception) { }
-                        if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; _fmSbHidden = false; return; }
+                        if (ct == null || !FmClockRx.IsMatch(ct)) { if (_fmSbLostAt == DateTime.MinValue) _fmSbLostAt = now; if ((now - _fmSbLostAt).TotalSeconds < 4) { if (_fmBoard == "cover" && _fmSbHidden) CoverFmBoard(); return; } RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; _fmSbHidden = false; _fmSbLostAt = DateTime.MinValue; return; }   // board-hold-v1: replay/banner blips keep the pick
+                        _fmSbLostAt = DateTime.MinValue;
                         bool shown = true; try { shown = _fmSbEl.resolvedStyle.opacity > 0.01f; } catch (Exception) { }
                         if (shown || !_fmSbHidden)
                         {
@@ -73,7 +79,7 @@ namespace SeasonReview
                         }
                     }
                 }
-                if (_fmBoard == "cover") CoverFmBoard();
+                if (_fmBoard == "cover" && _fmSbHidden) CoverFmBoard();   // board-hold-v1: never park ours under a visible FM board
             }
             catch (Exception e)
             {
@@ -201,6 +207,10 @@ namespace SeasonReview
                     // one-board-v2 (PC 005b63fc): FM names it 'ScoreBug'; take that box when the clock sits in one, never the 계속/clock ContinuePanel
                     { VisualElement sbx = el; int up = 0; while (sbx != null && up++ < 12) { string nmx = null; try { nmx = sbx.name; } catch (Exception) { } if (nmx != null && nmx.IndexOf("ScoreBug", StringComparison.OrdinalIgnoreCase) >= 0) { cand = sbx; break; } if (nmx != null && nmx.IndexOf("ContinuePanel", StringComparison.OrdinalIgnoreCase) >= 0) { cand = null; break; } try { sbx = sbx.parent; } catch (Exception) { sbx = null; } } }
                     if (cand == null) { why = "clock '" + t + "' sits in FM's continue panel"; continue; }
+                    { bool bug = false, cont = false; VisualElement q = cand; int up2 = 0; while (q != null && up2++ < 24) { string nq = null; try { nq = q.name; } catch (Exception) { } if (nq != null) { if (nq.IndexOf("ScoreBug", StringComparison.OrdinalIgnoreCase) >= 0) bug = true; if (nq.IndexOf("ContinuePanel", StringComparison.OrdinalIgnoreCase) >= 0) cont = true; } try { q = q.parent; } catch (Exception) { q = null; } }
+                      if (cont) { why = "clock '" + t + "' sits under FM's continue panel"; continue; }   // board-hold-v1 (PC 38a916db 45:00): the whole path is checked
+                      if (!bug && _fmSbSawBug) { why = "clock '" + t + "' is not in FM's ScoreBug"; continue; }
+                      if (bug) _fmSbSawBug = true; }
                     var cr = cand.worldBound;
                     if (cr.yMax > rb.yMin + rb.height * 0.2f) { why = "box around '" + t + "' reaches below the top band"; continue; }   // prematch-v1: the whole board sits at the top
                     if (cand == el || cr.width < lr.width * 2.5f) { why = "clock '" + t + "' had no small box around it"; continue; }

@@ -534,11 +534,11 @@ namespace SeasonReview
                     };
                     if (thin)
                     {
-                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, look, "비서 자막", false, 680f, 840f, 560f, onCapFold);
+                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, look, "비서 자막", false, 694f, 840f, 532f, onCapFold);
                         if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs)); }
                         card.Add(bar);
                     }
-                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 680f, 840f, 560f, onCapFold);
+                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 694f, 840f, 532f, onCapFold);
                     card.Add(head);
 
                     slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore }; slot.LinesWrap.style.marginTop = new StyleLength(5f);
@@ -547,6 +547,7 @@ namespace SeasonReview
                         var lbl = slot.Lines[i] = GoalLabel("", thin ? Mathf.Max(19.5f, minFs + 1f) : 18f, look.Text, bold: false);
                         if (i > 0) lbl.style.marginTop = new StyleLength(2f);
                         lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); slot.LinesWrap.Add(lbl);
+                        if (_wrap) Try(() => lbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));   // cap-wrap-v1
                     }
                     card.Add(slot.LinesWrap);
                 }
@@ -640,13 +641,13 @@ namespace SeasonReview
                 {
                     slot.IsCapStyle = true;
                     slot.Card.style.width = new StyleLength(StyleKeyword.Auto); slot.Card.style.height = new StyleLength(StyleKeyword.Auto);   // the 비서 caption (bottom centre) keeps its own subtitle size
-                    slot.Card.style.minWidth = new StyleLength(320f); slot.Card.style.maxWidth = new StyleLength(760f);
-                    Round(slot.Card, _weblookOn ? 3f : 9f); Pad(slot.Card, _weblookOn ? 14f : 18f, _weblookOn ? 8f : 11f);
-                    float cSz = _ipBuiltThin ? 44f : 40f, minFs = 12f / PpPanelScale();
+                    slot.Card.style.minWidth = new StyleLength(240f); slot.Card.style.maxWidth = new StyleLength(532f);   // cap-size-v1 (jacob 12-14 16:05): 30% narrower (760 → 532)
+                    Round(slot.Card, _weblookOn ? 3f : 9f); Pad(slot.Card, _weblookOn ? 13f : 16f, _weblookOn ? 6f : 9f);   // cap-size-v1: ~10% shorter (padding + face)
+                    float cSz = _ipBuiltThin ? 40f : 36f, minFs = 12f / PpPanelScale();
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(cSz); Round(slot.ImgEl, cSz * 0.5f);
                     slot.Title.style.fontSize = new StyleLength(_ipBuiltThin ? Mathf.Max(12f, minFs) : 14.5f);
                     slot.Sub.style.fontSize = new StyleLength(_ipBuiltThin ? Mathf.Max(_weblookOn ? 18.5f : 21.5f, minFs + 1f) : (_weblookOn ? 16.5f : 20f)); slot.Sub.style.marginTop = new StyleLength(0f);
-                    slot.Sub.style.maxHeight = new StyleLength(_ipBuiltThin ? 64f : 54f);
+                    slot.Sub.style.maxHeight = new StyleLength(StyleKeyword.None); slot.Sub.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);   // cap-wrap-v1 (jacob 12-14 16:13 '비서 말짤린다'): the whole line always shows, the box grows (2–3 lines)
                     if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
                     Try(() => slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
                 }

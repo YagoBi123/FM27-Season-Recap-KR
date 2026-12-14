@@ -74,26 +74,26 @@ namespace SeasonReview {
                 if (thin) { _grip.style.height = new StyleLength(3f); _grip.style.marginRight = new StyleLength(0f); }
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
                 _bar = bar; _thin = thin;
-                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(20f, 16f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
+                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(24f, 20f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
                 return bar;
             }
 
             private static void FloatBtn(Button b, float right) {
                 if (b == null) return;
                 b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f); b.style.right = new StyleLength(right);
-                b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(Mathf.Max(20f, 16f / PpPanelScale()));   // Fable small: ≥16 real px at 720p
+                b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(Mathf.Max(24f, 20f / PpPanelScale()));   // btn-see-v1: ≥20 real px; Fable small: ≥16 real px at 720p
             }
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
                 var b = new Button { text = text, pickingMode = PickingMode.Position };
-                b.style.fontSize = new StyleLength(Id == "flow" ? Mathf.Max(15f, 12f / PpPanelScale()) : 15f); b.style.color = new StyleColor(look.Dim); b.style.backgroundColor = new StyleColor(look.CloseBg);
+                b.style.fontSize = new StyleLength(Id == "flow" ? Mathf.Max(15f, 12f / PpPanelScale()) : Mathf.Max(17f, 14f / PpPanelScale())); b.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white); b.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // btn-see-v1 (jacob 12-14 16:16 '안보여 · 있긴한거같은데'): white sign on a solid chip, amber edge
                 b.style.width = b.style.height = new StyleLength(22f); b.style.marginLeft = new StyleLength(ml);
                 b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
                 b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
                 b.style.flexShrink = new StyleFloat(0f);
                 b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(1f);
-                b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(look.Border);
-                Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Round(b, 4f);
+                b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(new Color(look.Accent.r, look.Accent.g, look.Accent.b, 0.85f));
+                Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Round(b, 4f); Try(() => b.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
                 if (p._haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(p._font));
                 // pp-btn-v2 (PC 12-14): act on pointer down (TrickleDown), which arrives even when FM takes pointer up
                 var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onClick()));
@@ -285,7 +285,7 @@ namespace SeasonReview {
                 try {
                     if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
                     bool show = !_uiHover;
-                    if (!show && have) { var r = h.Box.worldBound; show = r.width > 1f && cx >= r.xMin - 8f && cx <= r.xMax + 8f && cy >= r.yMin - 8f && cy <= r.yMax + 8f; }
+                    if (!show && have) { var r = h.Box.worldBound; show = r.width > 1f && cx >= r.xMin - 24f && cx <= r.xMax + 24f && cy >= r.yMin - 24f && cy <= r.yMax + 24f; }
                     SetHov(h, show);
                 } catch (Exception) { _hovSets.RemoveAt(i); }
             }

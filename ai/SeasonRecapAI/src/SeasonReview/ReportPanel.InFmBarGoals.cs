@@ -65,7 +65,7 @@ namespace SeasonReview
         {
             if (_bgList == null || now < _bgNext) return;
             _bgNext = now.AddMilliseconds(500);
-            bool want = _barVisible && _fmBoard != "both" && (shownH > 0 || shownA > 0) && !(InFmCfg.HasJson && InFmCfg.GetStr("bar", "goals", "on") == "off");
+            bool want = _barVisible && _fmBoard != "both" && (shownH > 0 || shownA > 0) && (InFmCfg.HasJson ? InFmCfg.GetStr("bar", "goals", "off") == "on" : _infmNamed.Contains("bargoals"))   /* bargoals-off-v1 (jacob 12-14 16:15 '득점자 나오는건 안해도될듯'): default off, code kept */;
             var d = want ? LiveMatch.MatchNow : null;
             if (d == null) { if (_bgList.style.display != DisplayStyle.None) _bgList.style.display = DisplayStyle.None; _bgSig = null; return; }
 
