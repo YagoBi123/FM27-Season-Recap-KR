@@ -214,7 +214,7 @@
       var payload = JSON.parse(JSON.stringify(CFG));
       var same = JSON.stringify(payload) === LAST_SAVED;   // save-diff-v1 (PC fef7fced: only expanding a card wrote the json)
       if (same && !resetId) { setStatus('준비됨'); return; }
-      LAST_SAVED = JSON.stringify(payload);
+      var cand = JSON.stringify(payload);   // Fable S-1: remembered only once the save worked
       if (resetId) payload.resetPlace = resetId;
       var body = JSON.stringify(payload);
       if (body.length > 8000) return;
@@ -223,6 +223,7 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           if (!j || j.ok === false) { setStatus('⚠ 저장 실패 · 연결을 확인해 주세요'); return; }
+          LAST_SAVED = cand;
           if (Array.isArray(j.moved)) { MOVED = {}; j.moved.forEach(function (m) { MOVED[m] = 1; }); }
           else if (resetId) delete MOVED[resetId];
           setStatus(TXT_OFF ? '✓ 저장됨 · TXT에서 꺼짐' : '✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');

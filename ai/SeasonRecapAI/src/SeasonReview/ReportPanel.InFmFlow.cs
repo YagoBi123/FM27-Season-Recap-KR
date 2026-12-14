@@ -250,7 +250,7 @@ namespace SeasonReview
             var foot = Row(_flowBody, 36f, 12f, true);
             TextAt(foot, "비서", 14f, l.Accent).style.marginRight = 10f;
             TextAt(foot, FlowSummary(shots, xg, home), 15f, l.Text);
-            _flowEnd = now.AddSeconds(8); _flowClose ??= CloseFlow;
+            _flowEnd = now.AddSeconds(11); _flowClose ??= CloseFlow;
             _mvFlow ??= new InFmMover("flow", true) { OnlyThis = true };
             _mvFlow.AttachHeader(this, head, box, box, l, true, right, top, InfoWidth, FoldFlow);
         }

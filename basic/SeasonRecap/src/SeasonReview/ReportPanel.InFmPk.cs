@@ -91,7 +91,8 @@ namespace SeasonReview {
 
             // pk-fast-v1 (PC fef7fced: ours one kick behind FM): the kicks come in with the full match read (~20 s); during a live
             // shoot-out ask for one every 4 s (lab pktrack only, a minute or two per cup tie)
-            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(4); LiveMatch.ReadWanted = true; }
+            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(8);   // Fable R-1: a full read takes ~5 s on the PC, so every 8 s (no back-to-back reads)
+                LiveMatch.ReadWanted = true; }
             if (hN != _pkSeenHN || aN != _pkSeenAN) { _pkSeenHN = hN; _pkSeenAN = aN; _pkSeenKickAt = now; }
             bool hold = _ifDelay > 0 && _ifDelay <= 30 && (hN > _pkSpoilHN || aN > _pkSpoilAN || rawPh > _pkSpoilPh || rawPa > _pkSpoilPa) && (now - _pkSeenKickAt).TotalSeconds < _ifDelay;
             if (!hold) {

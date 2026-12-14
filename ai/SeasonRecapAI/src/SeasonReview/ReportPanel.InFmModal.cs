@@ -112,6 +112,7 @@ namespace SeasonReview {
                     "ExtraTime" when afterTalk => "flow:talk>ExtraTime",
                     "Penalties" when afterTalk => "flow:talk>Penalties",
                     "LeaveMatch" when afterTalk => "flow:talk>LeaveMatch",
+                    "StepOntoThePitch" when afterTalk => "flow:talk>StepOntoThePitch",   // Fable S-2: pre-match talk
                     "PressConference" => "flow:PressConference",
                     "TunnelInterview" => "flow:TunnelInterview",
                     _ => null
