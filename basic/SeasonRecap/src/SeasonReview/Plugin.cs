@@ -48,6 +48,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmPush;   // infm-push-v1 (lab)
         internal static ConfigEntry<bool> InFmMcard;  // infm-mcard-v1 (lab)
         internal static ConfigEntry<bool> InFmNotice; // infm-notice-v1 (lab)
+        internal static ConfigEntry<bool> InFmSets;   // infm-sets-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -148,6 +149,8 @@ namespace SeasonReview
                 "LAB test (off by default): push pre-match, half-time, and full-time cards from Yagobi into FM when 'mcard' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmNotice = Config.Bind("Lab", "InFmNotice", false,
                 "LAB test (off by default): show short 6 s non-overlapping notices (injuries, completed transfers, milestones, imminent contracts) inside FM when 'notice' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmSets = Config.Bind("Lab", "InFmSets", false,
+                "LAB test (off by default): apply Yagobi's 7 coin-shop broadcast colour sets (night, hall, terrace, chalk, led, paper, day) to in-FM cards via 'sets' / 'set=<id>' in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

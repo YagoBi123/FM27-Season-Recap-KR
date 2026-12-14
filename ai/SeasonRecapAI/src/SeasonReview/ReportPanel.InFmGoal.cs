@@ -44,19 +44,32 @@ namespace SeasonReview
             Light = light;
         }
 
-        // Default Muk (dark ink): deep navy-ink at 0.94 alpha, 1 px slate border, white text, dim secondary, warm amber numbers/highlights.
-        public static readonly InFmLook Muk = new InFmLook(
-            bg: new Color(0.055f, 0.067f, 0.090f, 0.94f),
-            border: new Color(0.188f, 0.212f, 0.255f, 1f),
-            divider: new Color(0.224f, 0.251f, 0.302f, 0.80f),
-            text: new Color(0.945f, 0.953f, 0.969f, 1f),
-            dim: new Color(0.655f, 0.686f, 0.737f, 1f),
-            accent: new Color(0.949f, 0.694f, 0.204f, 1f),
-            clubEdge: new Color(0.949f, 0.694f, 0.204f, 1f),
-            opponentEdge: new Color(0.478f, 0.510f, 0.565f, 1f),
-            cancelEdge: new Color(0.890f, 0.325f, 0.325f, 1f),
-            closeBg: new Color(0.118f, 0.137f, 0.176f, 0.90f),
-            light: false);
+        private static Color C(byte r, byte g, byte b, float a = 1f) => new Color(r / 255f, g / 255f, b / 255f, a);
+
+        // Default Muk (dark ink) + 7 coin-shop sets from live/v6-ovsets.css (all text/dim/accent >= 4.5:1 WCAG contrast).
+        public static readonly InFmLook Muk = new(C(14, 17, 23, 0.94f), C(48, 54, 65), C(57, 64, 77, 0.80f), C(241, 243, 247), C(167, 175, 188), C(242, 177, 52), C(242, 177, 52), C(122, 130, 144), C(227, 83, 83), C(30, 35, 45, 0.90f), false);
+        public static readonly InFmLook Night = new(C(8, 14, 26, 0.94f), C(111, 208, 255, 0.35f), C(111, 208, 255, 0.28f), C(228, 241, 251), C(157, 180, 200), C(111, 208, 255), C(111, 208, 255), C(108, 132, 156), C(239, 68, 68), C(15, 29, 51, 0.92f), false);
+        public static readonly InFmLook Hall = new(C(20, 17, 15, 0.95f), C(140, 115, 64), C(214, 178, 94, 0.35f), C(243, 234, 214), C(203, 189, 156), C(214, 178, 94), C(214, 178, 94), C(138, 126, 104), C(239, 68, 68), C(36, 31, 24, 0.92f), false);
+        public static readonly InFmLook Terrace = new(C(23, 16, 26, 0.94f), C(76, 63, 82), C(255, 255, 255, 0.20f), C(251, 239, 232), C(217, 198, 201), C(242, 182, 50), C(214, 40, 81), C(136, 120, 134), C(239, 68, 68), C(36, 26, 38, 0.92f), false);
+        public static readonly InFmLook Chalk = new(C(20, 34, 27, 0.95f), C(92, 117, 102), C(234, 240, 230, 0.28f), C(243, 246, 239), C(195, 207, 191), C(255, 216, 107), C(255, 216, 107), C(125, 145, 132), C(239, 68, 68), C(32, 53, 40, 0.92f), false);
+        public static readonly InFmLook Led = new(C(6, 6, 6, 0.95f), C(58, 42, 16), C(92, 64, 18, 0.85f), C(255, 232, 176), C(255, 207, 115), C(255, 176, 0), C(255, 176, 0), C(140, 112, 62), C(239, 68, 68), C(26, 18, 6, 0.92f), false);
+        public static readonly InFmLook Paper = new(C(239, 233, 220, 0.96f), C(22, 19, 15), C(22, 19, 15, 0.25f), C(22, 19, 15), C(78, 70, 60), C(184, 13, 41), C(200, 16, 46), C(120, 112, 100), C(179, 38, 30), C(216, 207, 189, 0.92f), true);
+        public static readonly InFmLook Day = new(C(248, 250, 252, 0.96f), C(205, 214, 226), C(15, 27, 45, 0.18f), C(15, 27, 45), C(74, 90, 114), C(176, 18, 47), C(176, 18, 47), C(122, 136, 156), C(179, 38, 30), C(232, 238, 246, 0.95f), true);
+
+        public static InFmLook FromName(string id, out string canonical)
+        {
+            switch ((id ?? "").Trim().ToLowerInvariant())
+            {
+                case "night": canonical = "night"; return Night;
+                case "hall": canonical = "hall"; return Hall;
+                case "terrace": canonical = "terrace"; return Terrace;
+                case "chalk": canonical = "chalk"; return Chalk;
+                case "led": canonical = "led"; return Led;
+                case "paper": canonical = "paper"; return Paper;
+                case "day": canonical = "day"; return Day;
+                default: canonical = "muk"; return Muk;
+            }
+        }
 
         /// <summary>Returns the 5 px left stripe colour for our club (lifting near-black crests on dark sets, or falling back to Accent).</summary>
         public Color ResolveClubEdge(Color? club)
@@ -123,7 +136,7 @@ namespace SeasonReview
 
         private GameObject _igObject;
         private PanelSettings _igSettings;
-        private VisualElement _igHolder, _igCard, _igVarBox;
+        private VisualElement _igHolder, _igCard, _igDivider, _igVarBox;
         private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
@@ -316,6 +329,8 @@ namespace SeasonReview
                             else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
                             else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) delay = Math.Max(0, Math.Min(30, dsec));   // 골 알림 늦추기
+                            else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
+                            else if (w.Equals("sets", StringComparison.OrdinalIgnoreCase)) namedSets = true;
                             else
                             {
                                 hasNames = true;
@@ -507,6 +522,7 @@ namespace SeasonReview
             _igFullOpacity = false;
             _igHot = _igLmbWasDown = _igDismissAsk = false;
 
+            ApplyGoalCardLook();
             var look = _igLook;
             if (_igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;
 
@@ -607,6 +623,7 @@ namespace SeasonReview
             _igFullOpacity = false;
             _igHot = _igLmbWasDown = _igDismissAsk = false;
 
+            ApplyGoalCardLook();
             if (_igCard.style.display != DisplayStyle.None) _igCard.style.display = DisplayStyle.None;
             _igVarBox.style.opacity = new StyleFloat(0f);
             SetGoalSlideOffset(IgSlidePx);
@@ -695,7 +712,7 @@ namespace SeasonReview
             _igLastSlide = -1f;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = _igLook;
+            var look = _igLook; _igAppliedSet = _setsActiveId;
 
             _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _igHolder.style.position = new StyleEnum<Position>(Position.Absolute);
@@ -737,7 +754,7 @@ namespace SeasonReview
             _igTitle = GoalLabel("GOAL", 44f, look.Accent, bold: true);
             _igTitle.style.flexShrink = new StyleFloat(0f);
 
-            var divider = new VisualElement { pickingMode = PickingMode.Ignore };
+            var divider = _igDivider = new VisualElement { pickingMode = PickingMode.Ignore };
             divider.style.width = new StyleLength(1f);
             divider.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
             divider.style.marginLeft = new StyleLength(16f);
@@ -944,7 +961,7 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM goal (lab): removed (" + why + ").");
             _igObject = null;
             _igSettings = null;
-            _igHolder = _igCard = _igVarBox = null;
+            _igHolder = _igCard = _igDivider = _igVarBox = null;
             _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = null;
             _igClose = null;
             _igCloseHandler = null;
@@ -954,6 +971,58 @@ namespace SeasonReview
             _igBelowBar = false;
             _igMode = IgMode.None;
             _igLastSlide = -1f;
+        }
+
+        // Channel v1 hook: push body "set":"paper" updates _setsPushId for the next card.
+        internal void ApplyInFmPushSet(string setId) { _setsPushId = string.IsNullOrWhiteSpace(setId) ? null : setId; UpdateInFmSet(_setsOn); }
+
+        private void UpdateInFmSet(bool on)
+        {
+            string prev = _setsActiveId; bool prevOn = _setsOn; _setsOn = on;
+            _igLook = on ? InFmLook.FromName(_setsPushId ?? _setsSwitchId, out _setsActiveId) : InFmLook.FromName(null, out _setsActiveId);
+            if (on != prevOn || _setsActiveId != prev) Plugin.L.LogInfo("In-FM sets (lab): " + (on ? "on (" + _setsActiveId + ")" : "off (muk)") + ".");
+        }
+
+        private void ApplyStripGoalLook()
+        {
+            if (_ifAppliedSet == _setsActiveId || _ifStrip == null || _ifGoal == null) return;
+            _ifAppliedSet = _setsActiveId; var look = _igLook;
+            _ifStrip.style.backgroundColor = _ifGoal.style.backgroundColor = new StyleColor(look.Bg);
+            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(look.Border);
+            _ifGoal.style.borderTopColor = _ifGoal.style.borderRightColor = _ifGoal.style.borderBottomColor = new StyleColor(look.Border);
+            if (_ifTag != null) _ifTag.style.color = new StyleColor(look.Accent);
+            if (_ifClock != null) _ifClock.style.color = new StyleColor(look.Dim);
+            if (_ifScore != null) _ifScore.style.color = new StyleColor(look.Text);
+            if (_ifGoalScore != null) _ifGoalScore.style.color = new StyleColor(look.Text);
+            if (_ifGoalWho != null) _ifGoalWho.style.color = new StyleColor(look.Dim);
+        }
+
+        private void ApplyGoalCardLook()
+        {
+            if (_igAppliedSet == _setsActiveId || _igCard == null) return;
+            _igAppliedSet = _setsActiveId; var look = _igLook;
+            _igCard.style.backgroundColor = new StyleColor(look.Bg);
+            _igCard.style.borderTopColor = _igCard.style.borderRightColor = _igCard.style.borderBottomColor = new StyleColor(look.Border);
+            if (_igDivider != null) _igDivider.style.backgroundColor = new StyleColor(look.Divider);
+            if (_igHomeClub != null) _igHomeClub.style.color = new StyleColor(look.Text);
+            if (_igAwayClub != null) _igAwayClub.style.color = new StyleColor(look.Text);
+            if (_igDash != null) _igDash.style.color = new StyleColor(look.Dim);
+            if (_igAssist != null) _igAssist.style.color = new StyleColor(look.Dim);
+            if (_igClose != null) { _igClose.style.color = new StyleColor(look.Dim); _igClose.style.backgroundColor = new StyleColor(look.CloseBg); _igClose.style.borderTopColor = _igClose.style.borderBottomColor = _igClose.style.borderLeftColor = _igClose.style.borderRightColor = new StyleColor(look.Border); }
+            if (_igVarBox != null) { _igVarBox.style.backgroundColor = new StyleColor(look.Bg); _igVarBox.style.borderTopColor = _igVarBox.style.borderRightColor = _igVarBox.style.borderBottomColor = new StyleColor(look.Border); _igVarBox.style.borderLeftColor = new StyleColor(look.CancelEdge); }
+            if (_igVarLabel != null) _igVarLabel.style.color = new StyleColor(look.Text);
+        }
+
+        private void LogInFmSetsMinute(DateTime now)
+        {
+            if (_setsLogAt == DateTime.MinValue) { _setsLogAt = now; return; }
+            if ((now - _setsLogAt).TotalSeconds < 60) return;
+            if (_setsOn)
+            {
+                double avgUs = _setsChecks > 0 ? _setsTicks * 1e6 / Stopwatch.Frequency / Math.Max(1, _ifFrames + _igFrames + _setsChecks) : 0.0;
+                Plugin.L.LogInfo($"In-FM sets (lab) last minute: set '{_setsActiveId}', checks {_setsChecks}, our work avg {avgUs:0.0} µs/frame.");
+            }
+            _setsLogAt = now; _setsTicks = _setsChecks = 0;
         }
 
         private void LogInFmGoalMinute(DateTime now)
