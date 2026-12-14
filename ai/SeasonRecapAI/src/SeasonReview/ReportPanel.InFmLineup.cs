@@ -15,7 +15,7 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const float LuWidth = 520f, LuPitchH = 260f, LuTopY = 106f, LuRightX = 24f;
+        private const float LuWidth = 520f, LuPitchH = 264f, LuTopY = 106f, LuRightX = 24f;
         private const double LuAutoFoldSeconds = 20.0;
 
         private GameObject _luObject;
@@ -127,12 +127,12 @@ namespace SeasonReview
             if (_luShownAt == DateTime.MinValue) _luShownAt = now;
 
             var look = _igLook;
-            Color edge = look.ResolveClubEdge(TryGetOurClubColor()), oppEdge = look.OpponentEdge;
+            Color edge = look.ResolveClubEdge(TryGetOurClubColor()), oppEdge = OppClubRing(look);
             _luCard.style.borderLeftColor = new StyleColor(edge);
-            _luTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
+            if (_luTopBand != null) _luTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
 
             string opp = m.mineHome ? m.away : m.home, ours = m.mineHome ? m.home : m.away;
-            SetLuText(_luTitle, ShortClub(ours) + " 선발 명단");
+            SetLuText(_luTitle, _weblookOn ? ShortClub(ours) : ShortClub(ours) + " 선발 명단");
             string comp = (m.comp ?? "").Trim(), stage = (m.stage ?? "").Trim(), ha = m.mineHome ? "홈" : "원정";
             string meta = (comp.Length > 0 ? comp + " · " : "") + (stage.Length > 0 ? stage + " · " : "") + ha + " vs " + ShortClub(opp);
             SetLuText(_luMeta, meta);
@@ -149,23 +149,24 @@ namespace SeasonReview
 
             var activeBands = new List<int>(5);
             for (int b = 0; b < 5; b++) if (bands[b].Count > 0) activeBands.Add(b);
-            float pitchW = LuWidth - 36f;
+            float minFs = 12f / PpPanelScale(), pitchW = LuWidth - (_weblookOn ? 33f : 38f), pitchH = minFs > 15f ? 286f : LuPitchH;
+            float yBot = pitchH - (minFs > 15f ? 52f : 46f), yTop = 10f;
             for (int i = 0; i < 11; i++) _luNodes[i].style.display = DisplayStyle.None;
 
             int placed = 0;
             for (int bi = 0; bi < activeBands.Count; bi++)
             {
-                var rowList = bands[activeBands[bi]];
-                // GK near bottom (y = 206), forwards near top (y = 18)
-                float t = activeBands.Count <= 1 ? 0.5f : bi / (float)(activeBands.Count - 1);
-                float y = Mathf.Round(206f - t * 186f);
-                for (int j = 0; j < rowList.Count && placed < 11; j++, placed++)
+                var rowList = bands[activeBands[bi]]; int cnt = rowList.Count;
+                float t = activeBands.Count <= 1 ? 0.5f : bi / (float)(activeBands.Count - 1), y = Mathf.Round(yBot - t * (yBot - yTop));
+                float pad = cnt <= 1 ? 0f : cnt == 2 ? 64f : cnt == 3 ? 22f : cnt == 4 ? 4f : 1f;
+                float slotW = cnt <= 1 ? 140f : (pitchW - pad * 2f) / cnt, nodeW = Mathf.Clamp(slotW - 2f, 76f, 124f);
+                for (int j = 0; j < cnt && placed < 11; j++, placed++)
                 {
                     var st = starters[rowList[j]];
-                    float xCenter = pitchW * (j + 1f) / (rowList.Count + 1f);
+                    float xCenter = cnt <= 1 ? pitchW * 0.5f : pad + slotW * (j + 0.5f);
                     var node = _luNodes[placed];
-                    node.style.display = DisplayStyle.Flex;
-                    node.style.left = new StyleLength(Mathf.Clamp(xCenter - 46f, 2f, pitchW - 94f));
+                    node.style.display = DisplayStyle.Flex; node.style.width = new StyleLength(nodeW);
+                    node.style.left = new StyleLength(Mathf.Clamp(xCenter - nodeW * 0.5f, 1f, pitchW - nodeW - 1f));
                     node.style.top = new StyleLength(y);
                     _luDots[placed].style.backgroundColor = new StyleColor(st.Band == 0 ? look.Accent : edge);
                     SetLuText(_luNodePos[placed], st.Pos);
@@ -176,12 +177,12 @@ namespace SeasonReview
             // Players to watch: our season top scorer & opponent top scorer / key forward
             var (ourStar, ourLine) = PickOurWatchPlayer(starters);
             BindFtFace(_luOurFaceBox, _luOurFace, _luOurInit, ourStar, edge);
-            SetLuText(_luOurWatchName, PpName(ourStar));
+            SetLuText(_luOurWatchName, FtName(ourStar));
             SetLuText(_luOurWatchStat, ourLine);
 
             var (oppStar, oppLine) = LiveHub.OpponentWatchPlayer(opp, m.mineHome ? m.aMen : m.hMen);
             BindFtFace(_luOppFaceBox, _luOppFace, _luOppInit, oppStar, oppEdge);
-            SetLuText(_luOppWatchName, PpName(oppStar));
+            SetLuText(_luOppWatchName, FtName(oppStar));
             SetLuText(_luOppWatchStat, oppLine);
 
             // Head-to-head one-liner (only if already in memory)
@@ -238,10 +239,11 @@ namespace SeasonReview
         private static string ShortPitchName(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return "";
-            string s = raw.Trim();
-            int sp = s.LastIndexOf(' ');
+            string s = raw.Trim(); int sp = s.LastIndexOf(' ');
             if (sp > 0 && sp < s.Length - 1) s = s.Substring(sp + 1).Trim();
-            return s.Length <= 10 ? s : s.Substring(0, 9) + "…";
+            if (s.Length <= 13) return s;
+            int hy = s.IndexOf('-');
+            return hy > 0 && hy < s.Length - 1 ? s.Substring(0, 1) + ".-" + ShortPerson(s.Substring(hy + 1)) : FtName(raw);
         }
 
         private void BuildInFmLineup()
@@ -250,48 +252,50 @@ namespace SeasonReview
             var (host, root, how) = CreateDocument(OwnName + "InFmLineup", 2.38f, out var own);
             _luObject = host; _luSettings = own; root.pickingMode = PickingMode.Ignore;
             _luPaintCbs.Clear();
-            var look = _igLook; var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            var look = _igLook; Color edge = look.ResolveClubEdge(TryGetOurClubColor()), oppEdge = OppClubRing(look);
+            float minFs = 12f / PpPanelScale(), pitchH = minFs > 15f ? 286f : LuPitchH;
 
-            _luHolder = new VisualElement { pickingMode = PickingMode.Ignore };
+            _luHolder = MakeFtCol();
             _luHolder.style.position = Position.Absolute;
             _luAppliedRight = RightBesidePp(LuRightX, LuWidth);
             _luHolder.style.right = new StyleLength(_luAppliedRight); _luHolder.style.top = new StyleLength(LuTopY);
             _luHolder.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
 
-            _luCard = new VisualElement { pickingMode = PickingMode.Ignore };
+            _luCard = MakeFtCol();
             _luCard.style.display = DisplayStyle.None; _luCard.style.width = new StyleLength(LuWidth);
-            _luCard.style.backgroundColor = new StyleColor(look.Bg);
-            _luCard.style.borderTopWidth = _luCard.style.borderRightWidth = _luCard.style.borderBottomWidth = new StyleFloat(1f);
-            _luCard.style.borderTopColor = _luCard.style.borderRightColor = _luCard.style.borderBottomColor = new StyleColor(look.Border);
-            _luCard.style.borderLeftWidth = new StyleFloat(5f); _luCard.style.borderLeftColor = new StyleColor(edge);
+            StyleWebCard(_luCard, look, edge, _weblookOn ? 4f : 5f, _weblookOn ? 3f : 8f);
             if (_clip) _luCard.style.overflow = _hidden;
-            Round(_luCard, 8f); Pad(_luCard, 16f, 12f);
+            Pad(_luCard, _weblookOn ? 14f : 16f, _weblookOn ? 10f : 12f);
 
             _luTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _luTopBand.style.position = Position.Absolute;
             _luTopBand.style.left = _luTopBand.style.right = _luTopBand.style.top = new StyleLength(0f); _luTopBand.style.height = new StyleLength(2f);
-            _luTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _luCard.Add(_luTopBand);
+            _luTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
+            if (_weblookOn) _luTopBand.style.display = DisplayStyle.None;
+            _luCard.Add(_luTopBand);
 
             var head = MakeFtRow();
-            var headLeft = new VisualElement { pickingMode = PickingMode.Ignore }; headLeft.style.flexGrow = headLeft.style.flexShrink = new StyleFloat(1f);
+            if (_weblookOn) { head.style.paddingBottom = new StyleLength(5f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(look.Divider); }
+            var headLeft = MakeFtCol(); headLeft.style.flexGrow = headLeft.style.flexShrink = new StyleFloat(1f); headLeft.style.minWidth = new StyleLength(0f);
             var titleRow = MakeFtRow();
-            _luTitle = GoalLabel("선발 명단", 19f, look.Text, bold: true);
-            _luShapeTag = GoalLabel("", 15f, look.Accent, bold: true); _luShapeTag.style.marginLeft = new StyleLength(10f);
+            if (_weblookOn) { var kLbl = GoalLabel("선발", Mathf.Max(14f, minFs), look.Dim, bold: true); kLbl.style.marginRight = new StyleLength(7f); titleRow.Add(kLbl); }
+            _luTitle = GoalLabel("선발 명단", Mathf.Max(_weblookOn ? 17f : 19f, minFs + 1f), look.Text, bold: true);
+            _luShapeTag = GoalLabel("", Mathf.Max(_weblookOn ? 14f : 15f, minFs), look.Accent, bold: true); _luShapeTag.style.marginLeft = new StyleLength(8f);
+            if (_weblookOn) StyleWebMinPill(_luShapeTag, look, true);
             titleRow.Add(_luTitle); titleRow.Add(_luShapeTag);
-            _luMeta = GoalLabel("", 14f, look.Dim, bold: false); _luMeta.style.marginTop = new StyleLength(2f);
+            _luMeta = GoalLabel("", Mathf.Max(13.5f, minFs), look.Dim, bold: false); _luMeta.style.marginTop = new StyleLength(2f); AllowWrap(_luMeta);
             headLeft.Add(titleRow); headLeft.Add(_luMeta); head.Add(headLeft);
 
-            _luBody = new VisualElement { pickingMode = PickingMode.Ignore }; _luBody.style.marginTop = new StyleLength(10f);
+            _luBody = MakeFtCol(); _luBody.style.marginTop = new StyleLength(_weblookOn ? 8f : 10f);
             _mvLineup.AttachHeader(this, head, _luHolder, _luCard, look, true, _luAppliedRight, LuTopY, LuWidth,
                 f => _luBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
             _luCard.Add(head);
 
-            // Pitch board (260 px)
             _luPitch = new VisualElement { pickingMode = PickingMode.Ignore };
-            _luPitch.style.height = new StyleLength(LuPitchH);
-            _luPitch.style.backgroundColor = new StyleColor(look.Light ? new Color(0.14f, 0.36f, 0.22f, 0.94f) : new Color(0.07f, 0.19f, 0.13f, 0.94f));
+            _luPitch.style.height = new StyleLength(pitchH);
+            _luPitch.style.backgroundColor = new StyleColor(look.Light ? new Color(0.13f, 0.34f, 0.21f, 0.95f) : new Color(0.06f, 0.17f, 0.12f, 0.96f));
             _luPitch.style.borderTopWidth = _luPitch.style.borderBottomWidth = _luPitch.style.borderLeftWidth = _luPitch.style.borderRightWidth = new StyleFloat(1f);
-            _luPitch.style.borderTopColor = _luPitch.style.borderBottomColor = _luPitch.style.borderLeftColor = _luPitch.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.18f));
-            Round(_luPitch, 6f);
+            _luPitch.style.borderTopColor = _luPitch.style.borderBottomColor = _luPitch.style.borderLeftColor = _luPitch.style.borderRightColor = new StyleColor(new Color(1f, 1f, 1f, 0.16f));
+            Round(_luPitch, _weblookOn ? 4f : 6f);
             Try(() =>
             {
                 var cb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(new Action<MeshGenerationContext>(PaintLineupPitch));
@@ -300,31 +304,33 @@ namespace SeasonReview
 
             for (int i = 0; i < 11; i++)
             {
-                var n = _luNodes[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                n.style.position = Position.Absolute; n.style.width = new StyleLength(92f); n.style.alignItems = new StyleEnum<Align>(Align.Center);
-                var pill = MakeFtRow(); pill.style.backgroundColor = new StyleColor(new Color(0.05f, 0.08f, 0.12f, 0.86f)); Round(pill, 9f); Pad(pill, 6f, 1f);
-                var dot = _luDots[i] = new VisualElement { pickingMode = PickingMode.Ignore }; dot.style.width = dot.style.height = new StyleLength(8f); dot.style.marginRight = new StyleLength(4f); Round(dot, 4f);
-                _luNodePos[i] = GoalLabel("", 13.5f, new Color(0.96f, 0.78f, 0.30f, 1f), bold: true);
+                var n = _luNodes[i] = MakeFtCol();
+                n.style.position = Position.Absolute; n.style.width = new StyleLength(104f); n.style.alignItems = new StyleEnum<Align>(Align.Center);
+                var pill = MakeFtRow(); pill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0.08f, 0.09f, 0.11f, 0.92f) : new Color(0.05f, 0.08f, 0.12f, 0.86f)); Round(pill, _weblookOn ? 3f : 9f); Pad(pill, 5f, 1f);
+                var dot = _luDots[i] = new VisualElement { pickingMode = PickingMode.Ignore }; dot.style.width = dot.style.height = new StyleLength(7f); dot.style.marginRight = new StyleLength(4f); Round(dot, 3.5f);
+                _luNodePos[i] = GoalLabel("", Mathf.Max(13.5f, minFs), new Color(0.96f, 0.78f, 0.30f, 1f), bold: true);
                 pill.Add(dot); pill.Add(_luNodePos[i]);
-                _luNodeName[i] = GoalLabel("", 14f, Color.white, bold: true); _luNodeName[i].style.marginTop = new StyleLength(1f);
-                n.Add(pill); n.Add(_luNodeName[i]); _luPitch.Add(n);
+                var nm = _luNodeName[i] = GoalLabel("", Mathf.Max(14f, minFs), Color.white, bold: true); nm.style.marginTop = new StyleLength(1f); AllowWrap(nm);
+                Try(() => nm.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                n.Add(pill); n.Add(nm); _luPitch.Add(n);
             }
             _luBody.Add(_luPitch);
 
-            // Players to watch (our top scorer vs opponent key man)
-            var watchHdr = GoalLabel("오늘 볼 선수", 14f, look.Accent, bold: true); watchHdr.style.marginTop = new StyleLength(10f); _luBody.Add(watchHdr);
-            var watchRow = MakeFtRow(); watchRow.style.marginTop = new StyleLength(4f);
-            watchRow.Add(BuildWatchTile(look, out _luOurFaceBox, out _luOurFace, out _luOurInit, out _luOurWatchName, out _luOurWatchStat, 0f));
-            watchRow.Add(BuildWatchTile(look, out _luOppFaceBox, out _luOppFace, out _luOppInit, out _luOppWatchName, out _luOppWatchStat, 10f));
+            var watchHdr = GoalLabel("오늘 볼 선수", Mathf.Max(14f, minFs), _weblookOn ? look.Dim : look.Accent, bold: true); watchHdr.style.marginTop = new StyleLength(9f); _luBody.Add(watchHdr);
+            var watchRow = MakeFtRow(); watchRow.style.marginTop = new StyleLength(4f); watchRow.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            watchRow.Add(BuildWatchTile(look, edge, minFs, out _luOurFaceBox, out _luOurFace, out _luOurInit, out _luOurWatchName, out _luOurWatchStat, 0f));
+            watchRow.Add(BuildWatchTile(look, oppEdge, minFs, out _luOppFaceBox, out _luOppFace, out _luOppInit, out _luOppWatchName, out _luOppWatchStat, 8f));
             _luBody.Add(watchRow);
 
-            // H2H & Bench rows
-            _luH2hRow = new VisualElement { pickingMode = PickingMode.Ignore }; _luH2hRow.style.marginTop = new StyleLength(8f);
-            _luH2hRow.style.backgroundColor = new StyleColor(look.CloseBg); Round(_luH2hRow, 5f); Pad(_luH2hRow, 10f, 5f);
-            _luH2hRow.Add(_luH2hLbl = GoalLabel("", 14.5f, look.Text, bold: true)); _luBody.Add(_luH2hRow);
+            _luH2hRow = MakeFtCol(); _luH2hRow.style.marginTop = new StyleLength(7f);
+            _luH2hRow.style.backgroundColor = new StyleColor(look.CloseBg); Round(_luH2hRow, _weblookOn ? 3f : 5f); Pad(_luH2hRow, 9f, 5f);
+            if (_weblookOn) { _luH2hRow.style.borderLeftWidth = new StyleFloat(3f); _luH2hRow.style.borderLeftColor = new StyleColor(look.Accent); }
+            _luH2hLbl = GoalLabel("", Mathf.Max(14f, minFs), look.Text, bold: true); AllowWrap(_luH2hLbl);
+            _luH2hRow.Add(_luH2hLbl); _luBody.Add(_luH2hRow);
 
-            _luBenchRow = new VisualElement { pickingMode = PickingMode.Ignore }; _luBenchRow.style.marginTop = new StyleLength(7f);
-            _luBenchRow.Add(_luBenchLbl = GoalLabel("", 14f, look.Dim, bold: false)); _luBody.Add(_luBenchRow);
+            _luBenchRow = MakeFtCol(); _luBenchRow.style.marginTop = new StyleLength(6f);
+            _luBenchLbl = GoalLabel("", Mathf.Max(13.5f, minFs), look.Dim, bold: false); AllowWrap(_luBenchLbl);
+            _luBenchRow.Add(_luBenchLbl); _luBody.Add(_luBenchRow);
 
             _luCard.Add(_luBody); _luHolder.Add(_luCard); root.Add(_luHolder);
             _luVisible = false;
@@ -332,15 +338,16 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM lineup (lab): built inside FM in {_luCreateMs:0.0} ms, {how}.");
         }
 
-        private VisualElement BuildWatchTile(InFmLook look, out VisualElement fBox, out VisualElement face, out Label init, out Label nm, out Label st, float ml)
+        private VisualElement BuildWatchTile(InFmLook look, Color tileEdge, float minFs, out VisualElement fBox, out VisualElement face, out Label init, out Label nm, out Label st, float ml)
         {
-            var box = MakeFtRow(); box.style.flexGrow = box.style.flexShrink = new StyleFloat(1f); box.style.minWidth = new StyleLength(0f);
+            var box = MakeFtRow(); box.style.flexGrow = box.style.flexShrink = new StyleFloat(1f); box.style.flexBasis = new StyleLength(0f); box.style.minWidth = new StyleLength(0f);
             if (ml > 0f) box.style.marginLeft = new StyleLength(ml);
-            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, 6f); Pad(box, 9f, 6f);
-            BuildFtFace(look, 38f, out fBox, out face, out init);
-            var col = new VisualElement { pickingMode = PickingMode.Ignore }; col.style.marginLeft = new StyleLength(9f); col.style.flexGrow = col.style.flexShrink = new StyleFloat(1f); col.style.minWidth = new StyleLength(0f);
-            nm = GoalLabel("", 15.5f, look.Text, bold: true);
-            st = GoalLabel("", 13.5f, look.Dim, bold: false); st.style.marginTop = new StyleLength(1f);
+            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, _weblookOn ? 4f : 6f); Pad(box, 8f, 6f);
+            if (_weblookOn) { box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f); box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border); box.style.borderLeftWidth = new StyleFloat(3f); box.style.borderLeftColor = new StyleColor(tileEdge); }
+            BuildFtFace(look, 40f, out fBox, out face, out init);
+            var col = MakeFtCol(); col.style.marginLeft = new StyleLength(8f); col.style.flexGrow = col.style.flexShrink = new StyleFloat(1f); col.style.minWidth = new StyleLength(0f);
+            nm = GoalLabel("", Mathf.Max(15f, minFs), look.Text, bold: true); AllowWrap(nm);
+            st = GoalLabel("", Mathf.Max(13.5f, minFs), look.Dim, bold: false); st.style.marginTop = new StyleLength(1f); AllowWrap(st);
             col.Add(nm); col.Add(st); box.Add(fBox); box.Add(col); return box;
         }
 

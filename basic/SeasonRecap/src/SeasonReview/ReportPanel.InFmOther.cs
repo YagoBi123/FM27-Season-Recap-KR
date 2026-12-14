@@ -22,8 +22,10 @@ namespace SeasonReview
         private readonly List<Flash> _ogQueue = new(16);
         private GameObject _ogObject;
         private PanelSettings _ogSettings;
-        private VisualElement _ogBox, _ogBody, _ogSecond;
+        private const float OgCardW = 508f;
+        private VisualElement _ogBox, _ogHead, _ogBody, _ogSecond;
         private readonly Label[,] _ogLabels = new Label[2, 5];
+        private readonly VisualElement[,] _ogDots = new VisualElement[2, 2];
         private Il2CppSystem.Action<MeshGenerationContext> _ogBall;
         private Action _ogClose;
         private float _ogOpacity, _ogFont;
@@ -157,61 +159,92 @@ namespace SeasonReview
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmOther", 2.7f, out var own);
             _ogObject = host; _ogSettings = own; root.pickingMode = PickingMode.Ignore; var l = _igLook;
-            var box = _ogBox = new VisualElement { pickingMode = PickingMode.Ignore }; var b = box.style;
-            b.position = Position.Absolute; b.top = 168f; b.backgroundColor = new StyleColor(l.Bg);
-            b.borderTopWidth = b.borderBottomWidth = b.borderRightWidth = new StyleFloat(1f);
-            b.borderTopColor = b.borderBottomColor = b.borderRightColor = new StyleColor(l.Border);
-            b.borderLeftWidth = new StyleFloat(3f); b.borderLeftColor = new StyleColor(l.Accent);
-            Round(box, 6f); Pad(box, 6f, 0f); root.Add(box);
-            _ogFont = Mathf.Max(15f, 12f / PpPanelScale());
+            float minFs = 12f / PpPanelScale(), clubFs = Mathf.Max(15.5f, minFs), scoreFs = Mathf.Max(17.5f, minFs + 1f);
+            _ogFont = Mathf.Max(14f, minFs);
+
+            var box = _ogBox = MakeFtCol();
+            box.style.position = Position.Absolute; box.style.top = 168f; box.style.width = new StyleLength(OgCardW);
+            StyleWebCard(box, l, l.Accent, _weblookOn ? 4f : 3.5f, _weblookOn ? 3f : 6f);
+            if (_clip) box.style.overflow = _hidden;
+            Pad(box, _weblookOn ? 12f : 10f, _weblookOn ? 8f : 6f); root.Add(box);
+
             _ogBall = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(new Action<MeshGenerationContext>(PaintPpBall));
-            var head = MakeHtRow();
+            var head = _ogHead = MakeHtRow();
+            head.style.paddingBottom = new StyleLength(5f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(l.Divider);
+            var ball = new VisualElement { pickingMode = PickingMode.Ignore, generateVisualContent = _ogBall };
+            ball.style.width = ball.style.height = 14f; ball.style.marginRight = 6f; ball.style.flexShrink = 0f; head.Add(ball);
+            head.Add(GoalLabel("다른 경기 골", _ogFont, _weblookOn ? l.Dim : l.Accent, true));
+            var min0 = _ogLabels[0, 0] = GoalLabel("", _ogFont, l.Accent, true); min0.style.marginLeft = 7f; min0.style.flexShrink = 0f;
+            if (_weblookOn) StyleWebMinPill(min0, l, true);
+            var rk0 = _ogLabels[0, 4] = GoalLabel("", _ogFont, l.Accent, true); rk0.style.marginLeft = 7f; rk0.style.flexShrink = 0f; Round(rk0, 2.5f); Pad(rk0, 6f, 1f);
+            var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = 1f;
+            head.Add(min0); head.Add(rk0); head.Add(hsp); box.Add(head);
+
+            _ogBody = MakeFtCol();
             for (int i = 0; i < 2; i++) {
-                var row = i == 0 ? head : (_ogSecond = MakeHtRow()); row.style.height = 27f; row.style.width = new StyleLength(Length.Percent(100f)); box.Add(row);
-                if (i == 1) { row.style.borderTopWidth = new StyleFloat(1f); row.style.borderTopColor = new StyleColor(l.Divider); }
-                var ball = new VisualElement { pickingMode = PickingMode.Ignore, generateVisualContent = _ogBall };
-                ball.style.width = ball.style.height = 14f; ball.style.marginRight = 4f; ball.style.flexShrink = 0f; row.Add(ball);
-                var title = _ogLabels[i, 0] = GoalLabel("", _ogFont, l.Accent, true); title.style.flexShrink = 0f; row.Add(title);
-                var body = MakeHtRow(); if (i == 0) _ogBody = body;
-                body.style.flexGrow = body.style.flexShrink = 1f; body.style.minWidth = 0f; row.Add(body);
-                for (int k = 1; k <= 4; k++) {
-                    var t = _ogLabels[i, k] = GoalLabel("", k == 2 ? _ogFont + 2 : _ogFont, k == 2 ? l.Accent : l.Text, k % 2 == 0);
-                    t.style.marginLeft = 5f; t.style.flexShrink = 0f; body.Add(t);
-                    if (k == 2) { t.style.backgroundColor = new StyleColor(l.CloseBg); Round(t, 4f); Pad(t, 5, 0); }
-                    if (k % 2 == 1) { t.style.flexGrow = t.style.flexShrink = 1f; t.style.minWidth = 0f; }
-                    if (k == 1) t.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                var row = MakeHtRow(); if (i == 1) _ogSecond = row;
+                Pad(row, 2f, 5f);
+                if (i == 1) {
+                    row.style.borderTopWidth = new StyleFloat(1f); row.style.borderTopColor = new StyleColor(l.Divider);
+                    var min1 = _ogLabels[1, 0] = GoalLabel("", _ogFont, l.Accent, true); min1.style.marginRight = 6f; min1.style.flexShrink = 0f;
+                    if (_weblookOn) StyleWebMinPill(min1, l, true);
+                    row.Add(min1);
                 }
+                var hm = _ogLabels[i, 1] = GoalLabel("", clubFs, l.Text, false); hm.style.flexGrow = hm.style.flexShrink = 1f; hm.style.minWidth = 0f; AllowWrap(hm);
+                Try(() => hm.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                var dH = _ogDots[i, 0] = MakeOgGoalDot(l.Accent, 5f, 0f);
+                var sc = _ogLabels[i, 2] = GoalLabel("", scoreFs, l.Accent, true); sc.style.marginLeft = sc.style.marginRight = 8f; sc.style.flexShrink = 0f;
+                sc.style.backgroundColor = new StyleColor(l.CloseBg); Round(sc, _weblookOn ? 3f : 4f); Pad(sc, 9f, 1.5f);
+                if (_weblookOn) { sc.style.borderTopWidth = sc.style.borderBottomWidth = sc.style.borderLeftWidth = sc.style.borderRightWidth = new StyleFloat(1f); sc.style.borderTopColor = sc.style.borderBottomColor = sc.style.borderLeftColor = sc.style.borderRightColor = new StyleColor(l.Border); }
+                var dA = _ogDots[i, 1] = MakeOgGoalDot(l.Accent, 0f, 5f);
+                var aw = _ogLabels[i, 3] = GoalLabel("", clubFs, l.Text, false); aw.style.flexGrow = aw.style.flexShrink = 1f; aw.style.minWidth = 0f; AllowWrap(aw);
+                row.Add(hm); row.Add(dH); row.Add(sc); row.Add(dA); row.Add(aw);
+                if (i == 1) { var rk1 = _ogLabels[1, 4] = GoalLabel("", _ogFont, l.Accent, true); rk1.style.marginLeft = 6f; rk1.style.flexShrink = 0f; Round(rk1, 2.5f); Pad(rk1, 5f, 1f); row.Add(rk1); }
+                _ogBody.Add(row);
             }
-            _ogClose = CloseOther;
-            _mvOther.AttachHeader(this, head, box, box, l, false, 730f, 168f, 460f, FoldOther);
+            box.Add(_ogBody); _ogClose = CloseOther;
+            _mvOther.AttachHeader(this, head, box, box, l, false, 706f, 168f, OgCardW, FoldOther);
+        }
+        private static VisualElement MakeOgGoalDot(Color col, float ml, float mr) {
+            var d = new VisualElement { pickingMode = PickingMode.Ignore };
+            d.style.width = d.style.height = 6f; d.style.marginLeft = ml; d.style.marginRight = mr; d.style.flexShrink = 0f;
+            d.style.backgroundColor = new StyleColor(col); Round(d, 3f); return d;
         }
         private void FoldOther(bool fold)
         {
-            _ogBox.style.width = fold ? 216f : 460f; _ogLabels[0, 0].style.flexGrow = fold ? 1f : 0f;
+            _ogBox.style.width = new StyleLength(OgCardW);
+            if (_ogHead != null) _ogHead.style.borderBottomWidth = new StyleFloat(fold ? 0f : 1f);
             SetHtDisplay(_ogBody, !fold); SetHtDisplay(_ogSecond, !fold && _ogShown > 1);
         }
         private void RenderOther()
         {
             if (_ogBox == null) BuildOther();
             if (_ogBroken) return;
+            var l = _igLook;
             if (!_mvOther.HasCustomPos) {
                 float w = Screen.width / PpPanelScale();
                 bool busy = (IsInFmGoalShowing && _igPlace == "tc") || (IsInFmScorerShowing && _scorerPlace == "tc")
                     || (_infoVisible && _infoPlace == "tc") || _ipSlots[0]?.Visible == true || (_barOn && _moveOn && _barPlace == "tc");
-                _ogBox.style.left = w - RightBesidePp(busy ? w - 484f : (w - 460f) / 2f, 460f) - 460f;
+                _ogBox.style.left = w - RightBesidePp(busy ? w - (OgCardW + 24f) : (w - OgCardW) / 2f, OgCardW) - OgCardW;
             }
             for (int i = 0; i < _ogShown; i++) {
                 var q = _ogQueue[i]; var s = q.Score;
-                void Write(int k, string text) { var t = _ogLabels[i, k]; if (text != t.text) t.text = text; }
+                void Write(int k, string text) { var t = _ogLabels[i, k]; if (t != null && text != t.text) t.text = text; }
                 void Club(int k, string name, bool scored) {
                     var t = _ogLabels[i, k]; Write(k, NoEmoji(ShortClub(name)));
-                    t.style.color = new StyleColor(scored ? _igLook.Text : _igLook.Dim);
-                    t.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(scored ? FontStyle.Bold : FontStyle.Normal);
+                    t.style.color = new StyleColor(scored ? l.Text : l.Dim);
+                    Try(() => t.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(scored ? FontStyle.Bold : FontStyle.Normal));
                 }
-                Write(0, "다른 경기" + (FirstMinuteNumber(s.Time) >= 0 ? " · " + FormatMinute(s.Time) : ""));
+                string minTxt = FirstMinuteNumber(s.Time) >= 0 ? FormatMinute(s.Time) : "";
+                bool showMin = minTxt.Length > 0 && (i == 0 || minTxt != _ogLabels[0, 0]?.text); Write(0, minTxt); SetHtDisplay(_ogLabels[i, 0], showMin);
                 Club(1, s.Home, q.Home); Write(2, ScoreText(s.H) + " - " + ScoreText(s.A)); Club(3, s.Away, q.Away);
-                Write(4, q.Rank == "" ? q.Zone : _ogFont > 16f ? q.Rank.Replace("우리 ", "").Replace(" ", "") : q.Rank);
-                _ogLabels[i, 4].style.color = new StyleColor(q.Rank == "" ? _igLook.Accent : _igLook.Text);
+                SetHtDisplay(_ogDots[i, 0], q.Home); SetHtDisplay(_ogDots[i, 1], q.Away);
+                string badge = q.Rank != "" ? q.Rank : q.Zone;
+                Write(4, badge); SetHtDisplay(_ogLabels[i, 4], badge.Length > 0);
+                if (badge.Length > 0 && _ogLabels[i, 4] is { } rk) {
+                    Color tc = q.Rank != "" ? (l.Light ? EnsureContrast(PpGreen, l.Bg, 4.5f, true) : PpGreen) : l.Accent;
+                    rk.style.color = new StyleColor(tc); rk.style.backgroundColor = new StyleColor(new Color(tc.r, tc.g, tc.b, 0.16f));
+                }
             }
             FoldOther(_mvOther.Folded); SetHtDisplay(_ogBox, true); _ogDirty = false;
         }
@@ -224,8 +257,8 @@ namespace SeasonReview
             _mvOther.Detach();
             try { if (_ogObject != null) UnityEngine.Object.Destroy(_ogObject); } catch (Exception) { }
             try { if (_ogSettings != null) UnityEngine.Object.Destroy(_ogSettings); } catch (Exception) { }
-            _ogObject = null; _ogSettings = null; _ogBox = _ogBody = _ogSecond = null; _ogBall = null;
-            Array.Clear(_ogLabels, 0, _ogLabels.Length); _ogOpacity = -1;
+            _ogObject = null; _ogSettings = null; _ogBox = _ogHead = _ogBody = _ogSecond = null; _ogBall = null;
+            Array.Clear(_ogLabels, 0, _ogLabels.Length); Array.Clear(_ogDots, 0, _ogDots.Length); _ogOpacity = -1;
         }
         private void ResetOther()
         {
