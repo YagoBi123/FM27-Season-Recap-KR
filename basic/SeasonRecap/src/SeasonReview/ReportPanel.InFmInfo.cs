@@ -99,6 +99,8 @@ namespace SeasonReview
                 }
 
                 if (!_infoHasStats && !_infoHasTable) { SetInfoVisible(false); return; }
+                if (ShouldShowInFmNote(now, inPlay: true)) { SetInfoVisible(false); return; }
+                if (!_infoVisible) _infoPageAt = _infoFadeAt = now;
 
                 StepInFmInfoRotation(now);
                 SetInfoVisible(true);

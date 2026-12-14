@@ -458,6 +458,92 @@
     }
   }
 
+  // ── Story cards hook (Task 13: note — forwards the story card chosen by 정보창; zero new calculation, zero win probability) ──
+  var PN = { calcAt: 0, key: '', until: 0, item: null, mid: '' };
+
+  function pnPlain(h) {
+    return String(h || '').replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function pnWinProb(s) { return /승리\s*확률|승률|win\s*prob/i.test(String(s || '')); }
+
+  function pnFaceSpec(d, gHtml, pid, fallbackName) {
+    var idM = /\/img\/face\/(\d+)/.exec(String(gHtml || '')), id = pid != null ? String(pid) : (idM ? idM[1] : null);
+    var tM = /title="([^"]+)"/.exec(String(gHtml || '')), nm = pnPlain(tM ? tM[1] : (fallbackName || ''));
+    var sq = (d && d.squad) || [];
+    for (var i = 0; i < sq.length; i++) {
+      var q = sq[i]; if (!q || !q.name) continue;
+      if ((id != null && String(q.id) === id) || (nm && (cn(q.name) === cn(nm) || ln(q.name) === cn(nm)))) return 'face:' + String(q.name).trim();
+    }
+    return nm ? ('face:' + nm) : 'none';
+  }
+
+  function pnBuildItem(d, m, raw) {
+    if (!raw) return null;
+    var tag = '', t = '', l1 = '', l2 = '', img = 'none', ours = true, accent1 = false;
+    if (raw.nk) {
+      var N = raw.nk;
+      if (ntSpoilHolding(d) && (N.kind === 'sit' || /^(race|tally|first|fjsuper|fjdbl)$/.test(N.id || ''))) return null;
+      tag = pnPlain(N.tag); t = pnPlain(N.t); l1 = pnPlain(N.l1); l2 = pnPlain(N.l2);
+      accent1 = /<(em|b)\b/i.test(String(N.l1 || ''));
+      ours = N.id !== 'fjdanger';
+      img = ours ? pnFaceSpec(d, N.g, null, '') : 'none';
+    } else if (raw.rows && raw.rows.length) {
+      var R = raw.rows;
+      tag = '경고'; t = '한 장 더면 퇴장'; accent1 = true;
+      l1 = R.map(function (r) { return r.n + (r.mn != null ? ' (' + r.mn + "')" : ''); }).join(' · ');
+      l2 = R.length === 1 ? '거친 태클 조심 · 한 장 더 받으면 퇴장' : ('경고 ' + R.length + '명 관리 필요');
+      img = R.length === 1 ? pnFaceSpec(d, '', R[0].id, R[0].n) : 'none';
+    }
+    if (!l1 || pnWinProb(tag) || pnWinProb(t) || pnWinProb(l1)) return null;
+    if (pnWinProb(l2)) l2 = '';
+    var head = t ? (tag && t.indexOf(tag) !== 0 ? tag + ' · ' + t : t) : (tag || '중계 노트');
+    var lines = [{ t: l1, s: accent1 ? 'accent' : 'text', b: true }];
+    if (l2 && l2 !== l1) lines.push({ t: l2, s: 'dim', b: false });
+    return {
+      id: 'note', kind: 'note', place: 'tr', ttl: 12, ours: ours,
+      title: head, sub: minuteLabel(m), img: img, lines: lines
+    };
+  }
+
+  function collectNotes(d, now, out) {
+    if (!hasWord('note') || !d) { PN.item = null; PN.key = ''; return; }
+    var m = liveMatchOf(d);
+    if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
+    var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
+    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; }
+
+    if (now - PN.calcAt >= 950) {
+      PN.calcAt = now;
+      var picked = null, pKey = '', hb = 0;
+      try { hb = +localStorage.getItem('yagobi.ovnote.hb') || 0; } catch (e) { hb = 0; }
+      if (now - hb < 4500) {
+        try {
+          var cur = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
+          if (cur && (!cur.mid || cur.mid === mid) && now - (cur.at || 0) < 15000) { picked = cur; pKey = cur.key || ''; }
+        } catch (e) { picked = null; }
+      } else if (Y.ov3 && Y.ov3.gsLive) {
+        try {
+          var sh = Y.ov3.gsLive(d, now, 'infm'), P = (sh && sh.pages) || [], p = P[sh && sh.i >= 0 ? sh.i : 0];
+          if (p && (p.nk || p.t === 'card')) {
+            pKey = p.nk ? ('nk:' + (p.nk.id || p.nk.t || '')) : ('card:' + (p.rows || []).map(function (r) { return r.n; }).join(','));
+            picked = { nk: p.nk || null, rows: p.t === 'card' ? p.rows : null };
+          }
+        } catch (e) { picked = null; }
+      }
+      if (picked && pKey) {
+        var built = pnBuildItem(d, m, picked);
+        if (built) {
+          if (pKey !== PN.key) { PN.key = pKey; PN.until = now + 21500; }
+          PN.item = built;
+        }
+      }
+    }
+    if (PN.item && now < PN.until) out.push(PN.item);
+  }
+
   function buildPayload(d, now) {
     var items = [];
     var m = liveMatchOf(d);
@@ -482,6 +568,7 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     collectCaption(d, now, items);
+    collectNotes(d, now, items);
     return { v: 1, spoil: readSpoil(), items: items };
   }
 

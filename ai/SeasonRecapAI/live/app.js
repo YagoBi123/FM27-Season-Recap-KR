@@ -21528,8 +21528,17 @@
   function pnH() { var Y = window.YG; if (Y && !Y.pnoteH) Y.pnoteH = { mcThisSeason: mcThisSeason, /* top-more-v1 */ loadJson: loadJson, saveJson: saveJson, esc: esc, cleanName: cleanName, perfAll: perfAll, posName: posName, faceHtml: faceHtml, jos: jos, labOn: labOn, mineHome: mnMineHome, mcId: mcId, mcMinute: mcMinute, spoilSc: spoilSc, host: hostMessage, moving: function () { return !!state.ovMove; }, mvBtns: ovMvBtns, fj: fjAll, pick: fjPick, fg: function () { return ovCfg().top === 'any' ? 'any' : 'game'; } }; }
   /* note-board-v1: the 중계 노트 cards (mod-pnote, 62 kinds) feed the info board; the module is loaded once, only in an overlay window with a live match */
   function gsNoteMod(d) { var Y = window.YG; if (!Y) return null; var M = Y.mods && Y.mods.pnote; if (!M || !M.board) { if (!state.pnLd) { state.pnLd = 1; try { pnH(); loadMod('pnote', function () { }); } catch (e) { } } return null; } pnH(); try { M.board(d, 'feed'); } catch (e) { } return M; }
+  function ovNoteBeat(p) {
+    if (!isOverlay || !p) return; var now = Date.now();
+    try { if (now - (state.ovNhb || 0) > 1500) { state.ovNhb = now; localStorage.setItem('yagobi.ovnote.hb', String(now)); } } catch (e) { }
+    if (!p.nk && p.t !== 'card') return;
+    var k = p.nk ? ('nk:' + (p.nk.id || p.nk.t || '')) : ('card:' + (p.rows || []).map(function (r) { return r.n; }).join(','));
+    if (state.ovNk === k && now - (state.ovNAt || 0) < 4000) return;
+    state.ovNk = k; state.ovNAt = now;
+    try { localStorage.setItem('yagobi.ovnote.cur', JSON.stringify({ at: now, mid: (state.gslC && state.gslC.id) || '', key: k, nk: p.nk || null, rows: p.t === 'card' ? p.rows : null })); } catch (e) { }
+  }
   function gsLive(d, now, one) {
-    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || !gsLiveOn()) return null;
+    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done || (!gsLiveOn() && one !== 'infm')) return null;
     if (!one && isNoteW && ovOneOn() && ovOneUp()) return null;
     if (!one && isNoteW && ppMergeOn()) return null;   // pp-merge-v1
     if (/^FullTime$/i.test(String(m.period || '')) || /pen|shoot/i.test(String(m.period || '')) || (m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) return null;
@@ -21629,7 +21638,7 @@
   function gsMomo(H, min) { var B = []; H = H || []; for (var s0 = 0; s0 < min; s0 += 5) { var e0 = Math.min(min, s0 + 5), a = s0 === 0 ? { xu: 0, xt: 0, su: 0, st: 0 } : null, b = null; H.forEach(function (h) { if (h.min <= s0) a = h; if (h.min <= e0) b = h; }); if (!a || !b || a === b || b.min <= s0) { B.push(null); continue; } var sa = b.su != null && a.su != null ? Math.max(0, b.su - a.su) : 0, sb = b.st != null && a.st != null ? Math.max(0, b.st - a.st) : 0; B.push(Math.max(0, (b.xu || 0) - (a.xu || 0)) - Math.max(0, (b.xt || 0) - (a.xt || 0)) + (sa - sb) * 0.08); } return B.slice(-18); }
   function gsGoalMins(m, mh) { var f = function (L) { return (L || []).filter(function (q) { return q && mcIncKind(q.type) === 'goal'; }).map(function (q) { return mcIncMin(q); }).filter(function (v) { return v != null; }); }; try { return { u: f(mh ? m.hInc : m.aInc), t: f(mh ? m.aInc : m.hInc) }; } catch (e) { return { u: [], t: [] }; } }
   function gsLiveHtml(c) {
-    var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {};
+    var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {}; ovNoteBeat(p);
     var pg = P.length > 1 ? '<span class="pg">' + P.map(function (x, k) { return '<i data-gp="' + k + '"' + (k === i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';   // gs-dot-v1: a dot is a button
     // gs-mid-v1: every page is centred; numbers of the two sides sit left and right of their label
     var duo = function (x, big) { var f = function (v) { return x.d ? num(v, x.d) : String(v); }, lo = function (me, ot) { return me < ot ? ' class="lo"' : ''; }; return '<span class="' + (big ? 'gm-big' : 'gm-c') + '"><b' + lo(x.a, x.b) + '>' + f(x.a) + (x.u || '') + '</b><em>' + x.k + '</em><b' + lo(x.b, x.a) + '>' + f(x.b) + (x.u || '') + '</b></span>'; };
@@ -21682,7 +21691,7 @@
   function gsQuiet() { return (loadJson('yagobi.overlay', {}) || {}).gsq === true; }
   var GT_EN = { '리그': 'LEAGUE', '순위': 'LIVE TABLE', '기록': 'RECORD', '교체': 'SUBS', '경고': 'CARDS', '퇴장': 'RED CARD', '숫자': 'STATS', '시즌': 'SEASON', '영입': 'SIGNING', '감독': 'MANAGER', '흐름': 'TREND', '후반': '2ND HALF', '폼': 'FORM', '팬': 'FANS', '컵': 'CUP', '체력': 'FITNESS', '징크스': 'JINX', '노트': 'NOTE', '전반': '1ST HALF', '이달': 'AWARD', '약속': 'PROMISE', '신문': 'PRESS', '목표': 'TARGET', '스타일': 'STYLE', '선수단': 'SQUAD', '효과': 'IMPACT', '선수': 'PLAYER', '상대': 'OPPONENT', '전적': 'H2H', '분위기': 'MOOD', '보드': 'BOARD', '미션': 'MISSION', '라이벌': 'RIVAL', '다음': 'NEXT', '일정': 'FIXTURE', '관중': 'CROWD', '레이스': 'MVP RACE', '다른 곳': 'AROUND', '오늘': 'TODAY', '정보': 'INFO', 'xG 흐름': 'XG RACE', '기억': 'MEMORY', '작년': 'LAST YEAR', '페이스': 'PACE' };   /* label-v1: the small English caps over each Korean label */
   function gsSkinHtml(c, oneLn) {
-    var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {};
+    var P = c.pages || []; if (!P.length) return ''; var i = c.i >= 0 && c.i < P.length ? c.i : 0, p = P[i], T = c.tm || {}; ovNoteBeat(p);
     var okc = function (v) { return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/i.test(String(v || '')); }, cub = gsTone(T.cu), cv = (okc(T.cu) ? '--cu:' + T.cu + ';' : '') + (okc(T.ct) ? '--ct:' + T.ct + ';' : '') + (cub ? '--cub:' + cub + ';' : '');
     var cr = function (u) { return /^\/img\/(club\/\d+|crest\?v=[\w%.\-]*)$/.test(String(u || '')) ? '<img class="gt-cr" src="' + u + '" alt="" onerror="this.style.display=\'none\'">' : ''; };
     var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ''); }, f2 = function (x, v) { return x.d ? num(v, x.d) : String(v); };

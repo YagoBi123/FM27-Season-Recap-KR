@@ -11,11 +11,15 @@ using BepInEx.Unity.IL2CPP;
 
 namespace SeasonReview
 {
-    [BepInPlugin(Guid, Name, Version)]
-    public class Plugin : BasePlugin
+    /// <summary>
+    /// hot-v1: the mod's body ("core"). Since 6.0.x it is not a BepInEx plugin of its own: the small loader plugin
+    /// (YagobiLoader, installed as SeasonRecapAI.dll) loads it from bytes and can swap it for a newer one while FM27
+    /// runs (see <see cref="YagobiCore"/>). Everything that used BasePlugin's Log / Config gets them from the loader.
+    /// </summary>
+    public class Plugin
     {
-        public const string Guid = "fm27.seasonrecap.ko";
-        public const string Name = "Season Recap KR";
+        public const string Guid = "fm27.seasonrecap.ko.ai";
+        public const string Name = "Season Recap KR AI";
         /// <summary>From the project's &lt;Version&gt; (generated at build time; never edit by hand).</summary>
         public const string Version = BuildInfo.Version;
 
@@ -28,6 +32,8 @@ namespace SeasonReview
         internal static ConfigEntry<bool> ProbeHotkey;
         internal static ConfigEntry<bool> LiveMatchTable;
         internal static ConfigEntry<string> CaPaMode;
+        internal static ConfigEntry<string> MatchPerfPreset;
+        internal static ConfigEntry<bool> MatchPerfPitch, MatchPerfStats, MatchPerfTable;
         internal static ConfigEntry<bool> RawDump;
         internal static ConfigEntry<bool> PanelEnabled;
         internal static ConfigEntry<bool> AutoOpenPanel;
@@ -52,6 +58,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmHt;     // infm-ht-v1 (lab)
         internal static ConfigEntry<bool> InFmFt;     // infm-ft-v1 (lab)
         internal static ConfigEntry<bool> InFmCap;    // infm-cap-v1 (lab)
+        internal static ConfigEntry<bool> InFmNote;   // infm-note-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -69,13 +76,24 @@ namespace SeasonReview
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         internal static ConfigEntry<string> FacePackFolder;
+        internal static ConfigEntry<string> AiEngine;
+        internal static ConfigEntry<bool> AiAtSeasonEnd;
+        internal static ConfigEntry<int> AiTimeoutSeconds;
+        internal static ConfigEntry<string> AiExtraRequest;
         private static bool _artworkDecoderLoaded;
 
         /// <summary>Default panel key. Not F8 (Heffem Nations Draw), F9 (FM View Exporter, FM27
         /// Player Export) or F10 (ManagerLife, which always listens to F10).</summary>
         internal const string DefaultPanelHotkey = "Ctrl+F6";
 
-        public override void Load()
+        /// <summary>From the loader: its BepInEx log and config (the same .cfg file as before) and the plugin folder.</summary>
+        internal static ManualLogSource Log;
+        internal static ConfigFile Config;
+        /// <summary>BepInEx/plugins/SeasonRecapAI: live/, lang/ and StbImageSharp.dll (the core itself is loaded from bytes and has no Location).</summary>
+        internal static string Folder;
+        private static EventHandler _themeChanged;
+
+        internal static void Load()
         {
             L = Log;
             Trail.Start();
@@ -160,6 +178,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw a C#-only full-time result card inside FM itself for 25 s when our match ends (also works in RecapOnly mode) when 'ft' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmCap = Config.Bind("Lab", "InFmCap", false,
                 "LAB test (off by default): draw Yagobi's assistant caption inside FM itself at bottom-centre above the control bar when 'cap' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmNote = Config.Bind("Lab", "InFmNote", false,
+                "LAB test (off by default): draw Yagobi's story cards from the top info board inside FM itself, alternating with 'info' when both are active (switch word 'note' in BepInEx\\config\\yagobi-infm.txt).");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.
@@ -173,6 +193,12 @@ namespace SeasonReview
                 "Yagobi: a dashboard of the running season on this PC only (http://127.0.0.1:port/). Open it from the review window's Yagobi button.");
             LiveMatchTable = Config.Bind("Live", "MatchTable", true,
                 "During a match, read the live league table and the other scores for Yagobi every 20 seconds (only while Yagobi is open). false = never read during matches.");
+            MatchPerfPreset = Config.Bind("Live", "MatchPerf", "normal",
+                "How much Yagobi reads during a match (its settings → 경기 중 성능): light (least, for slower PCs), normal, rich (most often).");
+            MatchPerfPitch = Config.Bind("Live", "MatchPitch2D", false, "During a match, read the game's 2D match picture for Yagobi's live pitch (the heaviest read; off by default, on with the rich preset).");
+            MatchPerfStats = Config.Bind("Live", "MatchStats", true, "During a match, read ratings, player stats and benches for Yagobi (the clock, score and team numbers are always read).");
+            MatchPerfTable = Config.Bind("Live", "MatchLiveTable", true, "During a match, read the live league table and the other scores for Yagobi.");
+            MatchPerf.Load();
             CaPaMode = Config.Bind("Live", "CaPaMode", "off",
                 "CA/PA in Yagobi (the person's own choice in its settings): off = never read (default), ca = current ability only, both = current and potential ability.");
             HiddenValues.AbilityMode = CaPaMode.Value == "both" ? 2 : CaPaMode.Value == "ca" ? 1 : 0;
@@ -180,7 +206,7 @@ namespace SeasonReview
             LivePort = Config.Bind("Live", "Port", 27027,
                 "Port of the Yagobi dashboard on this PC (1024-65535). Change it only if another program already uses 27027.");
             HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
-            PanelTheme.SettingChanged += (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value);
+            _themeChanged = (_, _) => HtmlRenderer.DefaultTheme = PanelPalette.Normalize(PanelTheme.Value); PanelTheme.SettingChanged += _themeChanged;
             UpdateCheckEnabled = Config.Bind("Update", "Check", true,
                 "Every hour while the game is open (and 45 s after it starts), look on GitHub whether a newer version of this mod is out, and if so show a notice and a 'new version' button in the review window (it only opens the download page; nothing is installed automatically).");
             UpdateRepository = Config.Bind("Update", "Repository", "YagoBi123/FM27-Season-Recap-KR",
@@ -218,6 +244,20 @@ namespace SeasonReview
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
 
+            AiEngine = Config.Bind("AI", "Engine", "auto",
+                "Which AI tool writes the fan posts, front page and interview, signed in with your own account: auto (the first one installed), claude (Claude Code), codex (Codex CLI / ChatGPT), gemini (Gemini CLI), api (an AI picked in Yagobi's ⚙️ AI 고르기 with your own API key, or one on your own PC: Claude, ChatGPT, Gemini, Grok, DeepSeek, OpenRouter, Ollama, LM Studio, any OpenAI-compatible address), manual (copy and paste the request yourself) or off.");
+            AiApi.GetEngine = () => AiEngine.Value;
+            AiApi.SetEngine = v => { try { AiEngine.Value = v; Config.Save(); } catch (Exception) { } };
+            AiAtSeasonEnd = Config.Bind("AI", "WriteAtSeasonEnd", true,
+                "When the final season review is written, ask the AI tool once (in the background) and keep its answer. Uses your AI plan's allowance once per season.");
+            AiTimeoutSeconds = Config.Bind("AI", "TimeoutSeconds", 300,
+                "How long to wait for the AI tool before giving up (the report keeps its ordinary texts).");
+            AiExtraRequest = Config.Bind("AI", "ExtraRequest", "",
+                "Your own wishes for the AI's writing, e.g. 'more jokes', 'polite tone', 'write like an English tabloid'. Empty = the default style.");
+            AiEdition.ExtraRequest = AiExtraRequest.Value;
+            try { AiEdition.Root = ReportFolder(); } catch (Exception) { }
+            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
+
             if (!Enabled.Value)
             {
                 L.LogInfo("Season Review is disabled in the config.");
@@ -226,7 +266,7 @@ namespace SeasonReview
 
             CheckLoader();
             Compat.Start();   // FM build now vs last start (patch safety)
-            try { AddComponent<SeasonReviewBehaviour>(); }
+            try { YagobiCore.CreateHost(); }
             catch (Exception e)
             {
                 // v5.17.4 (GitHub #4): an older copy of this mod (same class names) loaded first and took the names, so
@@ -240,8 +280,8 @@ namespace SeasonReview
                 LiveServer.Start(); // only so Yagobi can show the reason
                 return;
             }
-            try { CareerLinks.Root = ReportFolder(); } catch (Exception) { }   // cid-gen-v1
             UpdateNotice.Start();
+            try { LiveAi.Install(); } catch (Exception e) { L.LogWarning("Yagobi AI: " + e.Message); }
             LiveServer.Start();
             L.LogInfo($"Season Review {Version}{BuildCommit()} loaded (reports: {ReportFolder()})");
             L.LogInfo($"Automatic season review: report {AutoReport.Value}, popup {PanelEnabled.Value && AutoOpenPanel.Value}.");
@@ -267,12 +307,19 @@ namespace SeasonReview
 
         internal const int MinLoaderBuild = 785;
 
+        /// <summary>hot-v1: undoes what <see cref="Load"/> hooked into shared objects (the config file is the loader's).</summary>
+        internal static void Unhook()
+        {
+            try { if (_themeChanged != null && PanelTheme != null) PanelTheme.SettingChanged -= _themeChanged; } catch (Exception) { }
+            _themeChanged = null;
+        }
+
         /// <summary>Other Season Recap DLLs in the plugins folder (paths relative to it), "" when none.</summary>
         private static string OtherCopies()
         {
             try
             {
-                string own = typeof(Plugin).Assembly.Location ?? "";
+                string own = Path.Combine(Folder ?? "", "SeasonRecapAI.dll");   // hot-v1: the loader
                 string root = Paths.PluginPath;
                 var found = new List<string>();
                 foreach (string f in Directory.GetFiles(root, "*.dll", SearchOption.AllDirectories))
@@ -372,7 +419,7 @@ namespace SeasonReview
             var context = AssemblyLoadContext.GetLoadContext(assembly) ?? AssemblyLoadContext.Default;
             if (!context.Assemblies.Any(a => a.GetName().Name == "StbImageSharp"))
             {
-                var decoder = Path.Combine(Path.GetDirectoryName(assembly.Location), "StbImageSharp.dll");
+                var decoder = Path.Combine(Folder, "StbImageSharp.dll");
                 context.LoadFromAssemblyPath(decoder);
             }
             _artworkDecoderLoaded = true;
@@ -397,7 +444,7 @@ namespace SeasonReview
         {
             try
             {
-                var folder = Path.GetDirectoryName(typeof(Plugin).Assembly.Location);
+                var folder = Folder;
                 if (!string.IsNullOrEmpty(folder))
                 {
                     var file = Path.Combine(folder, "lang", code + ".txt");
