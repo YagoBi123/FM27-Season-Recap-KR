@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,6 +10,29 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private bool _recapSettings;
+
+        // potm-v1: bind the published Y.potm.recap line to this report only.
+        // The report host calls this on the main thread before Render, passing null for no award.
+        private static readonly ConditionalWeakTable<object, string> PotmLines = new ConditionalWeakTable<object, string>();
+
+        internal static void SetPotmLine(object model, string line)
+        {
+            if (model == null) return;
+            PotmLines.Remove(model);
+            if (string.IsNullOrWhiteSpace(line) || line.Length > 1024) return;
+            string plain = line.Replace('\r', ' ').Replace('\n', ' ').Replace('<', '＜').Replace('>', '＞').Trim();
+            PotmLines.Add(model, plain);
+        }
+
+        private void AddPotmLine(VisualElement row)
+        {
+            if (_model == null || !PotmLines.TryGetValue(_model, out string line)) return;
+            var summary = Text(line, 13f, TextColor);
+            summary.style.marginBottom = new StyleLength(6f);
+            Try(() => summary.style.width = new StyleLength(Length.Percent(100f)));
+            Try(() => summary.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
+            row.Add(summary);
+        }
 
         private VisualElement RecapSettingsRow()
         {
@@ -51,6 +75,7 @@ namespace SeasonReview
             ver.style.marginBottom = new StyleLength(6f);
             Try(() => ver.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(ver);
+            AddPotmLine(row);
             void Link(string key, Func<string> url, Action after = null)
             {
                 var b = MakeButton(strings.Get(key), TabBg, () =>

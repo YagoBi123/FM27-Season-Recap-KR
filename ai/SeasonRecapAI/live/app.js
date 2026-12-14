@@ -1114,6 +1114,9 @@
       var st = doc.createElement('style'); st.id = 'yagobi-embed';
       st.textContent = '.wrap{width:calc(100% - 40px)!important;max-width:1760px!important}.page{padding-top:16px!important}';
       doc.head.appendChild(st);
+      if (state.data && doc.querySelector('.wrap')) loadMod('potm', function () {
+        if (doc === $('reportFrame').contentDocument) window.YG.potm.embed(doc, state.data);
+      });
     } catch (e) { /* another origin or not ready: the report keeps its own width */ }
   }
 
@@ -1368,6 +1371,12 @@
         diagError('화면 ' + t[0], e);
       }
     });
+    if (window.YG.potm) try { window.YG.potm.screen(d); } catch (e) { modDiag('potm', e); }
+    else if (first && !matchOnNow() && state.mode === 'live' && d.club) try {
+      var pendingMonths = loadJson(careerKey(d, 'potm'), {});
+      if (Object.keys(pendingMonths).some(function (k) { var a = pendingMonths[k]; return a && a.club === d.club && a.shown && a.shown.cand && !a.shown.win; }))
+        loadMod('potm', function () { if (state.data) window.YG.potm.screen(state.data); });
+    } catch (e) { modDiag('potm.resume', e); }
     // pd-calm-v1 (test build 12-10: during a match the player popup was rebuilt twice a second, which wiped the 감독 메모 being typed and
     // sent the next keys to 찾기): it is not rebuilt while anything inside it has focus, and during a live match at most every 5 s.
     if (!$('drawer').hidden && state.player) {
@@ -1586,6 +1595,7 @@
       standings: standingsToday
     });
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
+    if (d.club && !state.noClub && !matchOnNow()) html = modPiece('potm', 'home', [d]) + html;
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
     // clk-only-v1: the page on show is the same (only clocks moved): the fold / fill / fit passes keep what they did (each of them
     // undid and redid its classes and heights, a full layout of the league table every second); a new window size runs them again
@@ -3474,6 +3484,7 @@
     var html = '<button class="ghost close" id="drawerClose" type="button" aria-label="닫기">✕</button>'
       + '<div class="pd-head">' + faceHtml(p.id, p.name, 'pd-face', 'me') + '<div><h2>' + esc(p.name) + '</h2><p>' + [p.number != null ? '#' + p.number : '', p.pos || '', p.age ? p.age + '세' : ''].filter(Boolean).map(esc).join(' · ')
       + (p.injured ? ' <span class="tag inj">부상</span>' : '') + '</p><button type="button" class="ghost sm cmp-add2" data-cmpadd="' + esc(p.name) + '" title="다른 팀 선수나 우리 선수와 나란히 비교해요">⚖️ 비교에 담기</button></div><div class="pd-rt">' + rtChip(p.rating, true) + '<span>' + pdRankLabel(players, p, rank) + '</span></div></div>';
+    html += modPiece('potm', 'chip', [d, p]);
     var sec = { profile: '', match: '', stats: '', career: '' };
     if (p.stats) sec.profile += '<div class="pd-sec"><h3>능력치 개요' + (p.card ? '<small>카드 OVR ' + p.card + '</small>' : '') + '</h3>' + radarSvg(p.stats, avg, p.keeper ? statNames.keeper : statNames.field)
       + '<div class="pd-legend"><span><i class="me"></i>' + esc(p.name) + '</span>' + (avg ? '<span><i class="avg"></i>팀 ' + (p.keeper ? '골키퍼' : '필드 선수') + ' 평균</span>' : '') + '</div></div>';
@@ -3588,7 +3599,7 @@
 
   // ── Records & awards ───────────────────────────────────────
   function renderRecords(d) {
-    var v = $('view-records'), r = d.records, html = '';
+    var v = $('view-records'), r = d.records, html = d.club ? modPiece('potm', 'records', [d]) : '';
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (d.clubJoined && d.clubJoinSea) html += modPiece('tale', 'joinCmp', [d]);   // join-cmp-v1 (A1): the season he came in mid-way
     if (v6On() && d.club) html += modPiece('sfa', 'style', [d]);   // sfa-v1: 🎨 우리 팀 색깔 (mod-sfa.js, lazy)
@@ -4361,7 +4372,7 @@
   }
   // pop-gate-v1 (jacob 12-05 17:29 KST '팝업 겹치지 않게'): ONE 'is a big pop-up on screen / waiting?' check for every auto pop-up
   // (빅매치 · 패치 노트 · 월간 보고 · 유스 입단식 · 데이터 카드 · mod-matchday 프로그램 · mod-pledge 공약). Before, each had its own list.
-  var POP_BUSY = '.celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden])';
+  var POP_BUSY = '.pm-dialog[open], .celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden])';
   function popBusy(skip) { try { if (celebrating || celebrateQueue.length || matchOnNow()) return true; var L = document.querySelectorAll(POP_BUSY); for (var i = 0; i < L.length; i++) if (!(skip && L[i].matches(skip))) return true; } catch (e) { } return false; }
   function popOn(k) { if (k === 'ach') return achPopOn(); try { return localStorage.getItem('yagobi.pop.' + k) !== 'off'; } catch (e) { return true; } }
   function toastOn(view) {
@@ -5077,6 +5088,7 @@
     [].forEach.call(document.querySelectorAll('.celebrate.matchres:not(.out)'), function (b) { if (b.closest('.pms-slot')) return; var g = b.getAttribute('data-gd') || ''; if (!g) return; if (!((q && q > g) || (gdN && daysBetween(g, gdN) > 7))) return;
       diagNote('pm-old-open: closed the ' + g + ' result card'); if (b.getAttribute('data-lab')) pmMiss.push(b.getAttribute('data-lab')); if (PM.box === b) { PM.n = 0; PM.box = null; PM.on = false; } var x = b.querySelector('.cb-x'); if (x) x.click(); else { b.remove(); celebOpen = Math.max(0, celebOpen - 1); nextCelebration(); } }); } catch (e) { } }
   function nextCelebration() {
+    if (document.querySelector('.pm-dialog[open]')) return;
     // pm-stale-v1 (블랙번 4/3: the 3/20 '경기 뒤 소식' and its card pack popped two weeks later, the first time 야고비 was looked at): each
     // waiting pop-up remembers the FM day it came; one more than 7 days old no longer pops (its record, cards and coins are already kept)
     try { var gdN = String((state.data || {}).gameDate || '').slice(0, 10); if (gdN) { var stale = 0; celebrateQueue.forEach(function (y) { if (y && typeof y === 'object' && !y._gd) y._gd = gdN; });
@@ -7540,6 +7552,7 @@
 
   // ── Yagobi's own achievements (from what the dashboard sees; some are hidden until earned) ──
   var yAch = [
+    { id: 'potm3', name: '세 번의 주인공', tier: 'gold', cat: '이주의 팀 · 월간', how: '한 선수가 이달의 선수 3회 수상', quiet: true, test: function (d) { return window.YG.potm && window.YG.potm.triple(d); } },
     { id: 'giant', name: '자이언트 킬링', tier: 'gold', cat: '이변', how: '리그 순위가 8계단 이상 높은 팀을 이기기', test: function (d) {
       var table = d.table || [], me = (table.filter(function (r) { return r.mine; })[0] || {}).pos;
       return me && (d.recent || []).some(function (g) { var o = table.filter(function (r) { return r.team === g.opp; })[0]; return g.res === 'W' && o && o.pos && me - o.pos >= 8; }); } },
@@ -7717,7 +7730,7 @@
       var ok = false; try { ok = !!a.test(d); } catch (e) { ok = false; }
       if (!ok) return;
       got[a.id] = d.gameDate || true; changed = true;
-      if (!quiet) {
+      if (!quiet && !a.quiet) {
         var x = { name: a.name, tier: a.tier, detail: a.how, category: 'Yagobi 업적 · ' + a.cat, first: false, view: a.cat.indexOf('유소년') === 0 ? 'youth' : 'ach' };
         var yk = yAchKey(d) + '|' + a.id; if (YCEL[yk]) return; YCEL[yk] = 1;   // pr122-b: once per session, even if the save fails
         rememberAch(d, x); if (achPopOn()) { var lm = d.liveMatch && d.liveMatch.match, mid = lm && !lm.done && !/full/i.test(String(lm.period || '')); if ((/^(bronze|silver)$/.test(a.tier || '') || mid) && window.YG && window.YG.onNote) { try { window.YG.onNote('🏅', '새 업적 · ' + a.name, a.how || '', 'ach'); } catch (e) { celebrate(x); } } else celebrate(x); }   // yach-quiet-v1 (PC 12-12: '반짝반짝' popped mid-screen in a match and ate the next YagoBet click): small ones and anything during a match go to 🔔, like kit-v1
@@ -8908,6 +8921,7 @@
       html += '<div class="card rvx-card"><h3>' + esc(cur.season + ' · ' + (cur.club || '')) + '<small>' + esc(cur.title || '') + '</small></h3><p class="rvx-note">이 시즌은 새 결산 화면이 생기기 전에 끝나서, 그때 보관된 결산을 그대로 보여 드려요. 앞으로 끝나는 시즌은 모든 화면으로 볼 수 있어요.</p></div><div class="sr-page rvx-frozen">' + cur.html + '</div>';
       v.innerHTML = html; return;
     }
+    if (page === 'home') html += modPiece('potm', 'line', [S, d]);
     var B = rvBlocks(S), pk = {}; try { pk = seasonPicks(S); } catch (e) { pk = {}; }
     // The season line as LIVE draws it (the recap's own drawing stretched its labels here).
     var flow = ''; try { flow = S.chart && (S.chart.rounds || []).length ? '<div class="rvx-flow">' + chartSvg(S.chart, true) + '</div>' : ''; } catch (e) { flow = ''; } if (!flow) flow = rc(B.chart, 'flow');
@@ -11504,6 +11518,7 @@
     revival: { ko: '부활', g: '경기', rar: 3, icon: '🌅', boost: 3, how: '흑역사 카드를 받은 다음 경기에서 평점 7.5 이상', hidden: true },
     lastday: { ko: '최종전의 주인공', g: '경기', rar: 3, icon: '🎬', boost: 2, how: '시즌 최종전에서 팀 최고 평점' },
     totw: { ko: '이주의 팀', g: '이주의 팀·등번호', rar: 2, icon: '📰', boost: 1, how: '한 주가 끝나면 그 주의 우리 팀 베스트 11에 들고, 그 주 평균 평점 7.2 이상' },
+    potm: { ko: '이달의 선수', g: '이주의 팀·등번호', rar: 4, icon: '🏆', boost: 4, how: '공식 경기 3경기·200분 이상 뛴 월간 수상자' },
     potw: { ko: '이주의 선수', g: '이주의 팀·등번호', rar: 3, icon: '🌟', boost: 3, how: '그 주 평균 평점 1위 (2경기 이상이면 더 귀해요)' },
     totw5: { ko: '이주의 팀 단골', g: '이주의 팀·등번호', rar: 4, icon: '📚', boost: 4, how: '한 시즌 이주의 팀 5번 선정' },
     heir: { ko: '번호 승계', g: '이주의 팀·등번호', rar: 3, icon: '👕', boost: 2, how: '1·7·9·10번처럼 상징적인 등번호를 새로 단 선수' },
@@ -11658,7 +11673,7 @@
     base: 'net', join: 'plane', future: 'sprout', motm: 'stars', gna: 'target', firstgoal: 'confetti', inform: 'bolt', maestro: 'target', wall: 'shield', saves: 'glove', supersub: 'hourglass', teen: 'sprout', veteran: 'laurel',
     rout: 'flame', hat: 'stars', poker: 'gem', giant: 'bolt', derby: 'swords', shame: 'rain', potm: 'calendar', fan: 'heart', fanhero: 'heart', record: 'rocket', iron: 'shield', breakout: 'rocket', mvp: 'crown', boot: 'boot',
     tots: 'rays', flash: 'hourglass', champ: 'trophy', bye: 'plane', caps50: 'laurel', hero: 'rays', icon: 'gem', goals50: 'ball', debut: 'confetti', debutgoal: 'confetti', winner: 'target', keeper0: 'glove', cup: 'trophy',
-    europe: 'globe', assist3: 'target', perfect: 'rays', streak3: 'flame', revival: 'rays', lastday: 'paper', totw: 'paper', potw: 'stars', totw5: 'paper', heir: 'shirt', numlegend: 'shirt'
+    europe: 'globe', assist3: 'target', perfect: 'rays', streak3: 'flame', revival: 'rays', lastday: 'paper', totw: 'paper', potw: 'stars', potm: 'stars', totw5: 'paper', heir: 'shirt', numlegend: 'shirt'
   };
   ART_OF.newnum = 'shirt'; ART_OF.oneclub = 'heart'; ART_OF.homecoming = 'plane'; ART_OF.brace = 'stars'; ART_OF.joker = 'hourglass'; ART_OF.iron90 = 'shield'; ART_OF.away = 'plane'; ART_OF.solace = 'rain';
   ART_OF.thriller = 'flame'; ART_OF.giantwall = 'shield'; ART_OF.oldgoal = 'laurel'; ART_OF.steady5 = 'net'; ART_OF.machine5 = 'bolt'; ART_OF.astreak = 'target'; ART_OF.closer = 'crown'; ART_OF.derby2 = 'skull'; ART_OF.boxing = 'snow';
@@ -27726,6 +27741,20 @@
   window.YG.htMaps = function (d, m, mh) { try { if (!d) return ''; if (!d.vizHt) { if (!state.vizHt || !m || !m.home || !m.away || String(state.vizHt.key || '').indexOf(m.home + '|' + m.away + (m.date ? '|' + String(m.date).slice(0, 10) : '')) !== 0) return '';   /* fallback only for this match (Fable) */ var d2 = Object.create(d); d2.vizHt = state.vizHt; d = d2; } var V = window.YG.mods.viz; if (!V) { loadMod('viz', function () { }); return ''; } return V.htMaps ? V.htMaps(d, m, mh) || '' : ''; } catch (e) { return ''; } };
   window.YG.fjSig = fjSig; window.YG.fjHtRow = fjHtRow; window.YG.fjPick = fjPick;   // fj-sig-v1 · fj-ht-v1 (the early assignment is replaced by this object)
   window.YG.refreshClubLook = function () { if (state.data) syncClubSkin(state.data, true); };
+  window.YG.votesAll = votesAll; window.YG.isFriendlyComp = isFriendlyComp; window.YG.seasonOfDate = seasonOfDate;
+  window.YG.potmResume = function () { if (celebrateQueue.length) nextCelebration(); };
+  // potm-v1: use the album and career achievement stores silently, without creating packs.
+  window.YG.potmCollect = function (d, awards, triple) {
+    if (d.archive) return;
+    if (triple) { var got = yEarned(d); if (!got.potm3) { got.potm3 = d.gameDate || true; saveJson(yAchKey(d), got); } }
+    if (!awards.length) return;
+    var S = cardsLoad(d, null) || { list: [], seen: {}, packs: [], rt: {} }, changed = false;
+    awards.forEach(function (a) {
+      var w = a.win, p = (d.squad || []).find(function (x) { return w.id != null && x.id != null ? String(w.id) === String(x.id) : cleanName(x.name) === w.n; });
+      if (p && cardGive(d, S, p, 'potm', 'potm|' + d.club + '|' + a.ym, (+a.ym.slice(5)) + '월 이달의 선수 · ' + w.stat, { sea: a.season, date: a.published || a.last, boost: 4 })) changed = true;
+    });
+    if (changed) { saveJson(cardsKey(d), S); if (state.dirty) state.dirty.cards = true; }
+  };
   window.YG.dkWindow = dkWindow;
   window.YG.prsSeason = prsSeason; window.YG.noLeagueYet = noLeagueYet; window.YG.summaryCard = summaryCard;   // prs-pop-v1: the preview card joins the shared pop-up queue   // prs-v1: mod-rooms folds the 0-point table on 시즌 전망 in pre-season   // plus-v1: 다음 시즌 준비 › 할 일 uses the same window dates
   window.YG.caUsual = caUsual;   // fable-delta ③: mod-plus 평소 대비 = the report's ▲▼ basis
