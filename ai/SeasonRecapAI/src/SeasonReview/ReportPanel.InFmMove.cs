@@ -74,7 +74,7 @@ namespace SeasonReview {
                 if (thin) { _grip.style.height = new StyleLength(3f); _grip.style.marginRight = new StyleLength(0f); }
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
                 _bar = bar; _thin = thin;
-                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(20f, 16f / PpPanelScale()) + 5f);   // Fable tiny: a 5 px gap at every scale p.HoverReveal(_box, _grip); ApplyFold(); }
+                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_xBtn, 3f); FloatBtn(_minBtn, 3f + Mathf.Max(20f, 16f / PpPanelScale()) + 5f); /* Fable tiny: 5 px gap at every scale */ p.HoverReveal(_box, _grip); ApplyFold(); }
                 return bar;
             }
 
