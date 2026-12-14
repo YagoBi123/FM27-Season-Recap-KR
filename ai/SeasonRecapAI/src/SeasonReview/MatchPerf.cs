@@ -58,7 +58,7 @@ namespace SeasonReview
                 {
                     _fps = (frame - _frames) * 1000d / dt;
                     if (_base == 0) _base = _fps;
-                    _low = _fps <= _base * .8;
+                    _low = false;   // Fable c16 FIX-1: the first-10-s baseline can be a tactics/loading high → light mode stuck all match; only the spike rule turns it on
                 }
                 _sample = now;
                 _frames = frame;
