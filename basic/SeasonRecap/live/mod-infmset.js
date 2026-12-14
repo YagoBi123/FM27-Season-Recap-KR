@@ -36,8 +36,16 @@
     { id: 'lineup', ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: true, pl: [] },
     { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
     { id: 'weblook', ic: '🎨', t: '웹 모양', s: 'FM 안 카드에 웹 오버레이의 색과 테두리를 적용해요', defOn: true, pl: [] },
-    { id: 'month', ic: '📅', t: '이달의 카드', s: '월간 리그 전적 · 순위 변화 · 이달의 선수를 보여요', defOn: false, pl: [] }
+    { id: 'month', ic: '📅', t: '이달의 카드', s: '월간 리그 전적 · 순위 변화 · 이달의 선수를 보여요', defOn: false, pl: [] },
+    { id: 'flow', ic: '⏱️', t: '흐름 카드', s: '15분마다 그 구간의 흐름을 짧게 보여줘요 (스포일러 없이)', defOn: true, pl: [] }
   ];
+  // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
+  var UI_OPTS = [
+    ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
+    ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
+    ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요']
+  ];
+  var FMB_OPTS = [['hide', 'FM 점수판 숨기기'], ['cover', '우리 판을 FM 자리에'], ['both', '둘 다 보기']];
 
   var PL_LBL = { tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
   var STATS = [
@@ -113,8 +121,8 @@
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
   var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
-    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1 };
-  var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month'];
+    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1 };
+  var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow'];
   var TXT_OFF = false;
   function defaultCfg() {
     var pcs = {};
@@ -130,8 +138,9 @@
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
+    pcs.bar.fmBoard = 'hide';
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
-    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -144,6 +153,8 @@
     // All 18 piece words use the loop above. The add-ons have different defaults.
     base.pieces.subcard.theirs = !has['-subtheirs'];
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
+    base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal;
+    base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.coverfm ? 'cover' : 'hide';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
     var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
     // bare '1' (no piece words): the DLL then uses its [Lab] config keys (default off), so the screen shows them off too
@@ -159,6 +170,7 @@
     if (raw.webMode === 'infm' || raw.webMode === 'both') base.webMode = raw.webMode;
     if (typeof raw.set === 'string' && raw.set) base.set = raw.set;
     if (typeof raw.board === 'string' && raw.board) base.board = raw.board;
+    if (raw.ui && typeof raw.ui === 'object') UI_OPTS.forEach(function (o) { if (typeof raw.ui[o[0]] === 'boolean') base.ui[o[0]] = raw.ui[o[0]]; });
     // A 12-piece JSON may predate these controls. Keep the effective txt choices
     // until the user saves actual booleans. Opening the fold never writes a file.
     if (/^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '')) {
@@ -188,6 +200,7 @@
       else if (p.id === 'cap' && (s.mode === 'pin' || s.mode === '15')) d.mode = s.mode;
       else if (p.id === 'notice' && Array.isArray(s.kinds)) d.kinds = s.kinds.filter(function (x) { return typeof x === 'string'; });
       else if (p.id === 'ft' && (s.auto === 0 || s.auto === 120 || s.auto === 600)) d.auto = s.auto;
+      if (p.id === 'bar' && (s.fmBoard === 'hide' || s.fmBoard === 'cover' || s.fmBoard === 'both')) d.fmBoard = s.fmBoard;
     });
     return base;
   }
@@ -277,6 +290,10 @@
         top = row('월간', '9월', 'inherit', ac);
         bottom = row('3승 1무', '↑2', dm, ac);
         break;
+      case 'flow':
+        top = row('흐름', "30'–45'", 'inherit', ac);
+        bottom = row('우리 쪽으로', '▲', dm, ac);
+        break;
       default: return '';
     }
     return '<div class="ifs-pv" ' + st + '>' + top + bottom + '</div>';
@@ -316,6 +333,8 @@
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
     else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
     else if (meta.id === 'month') parts.push('전적 · 이달의 선수');
+    else if (meta.id === 'flow') parts.push('15분마다 · 11초');
+    if (meta.id === 'bar' && (CFG.board || 'fm') !== 'fm') parts.push(pcfg.fmBoard === 'cover' ? 'FM 자리에 겹치기' : pcfg.fmBoard === 'both' ? 'FM 판도 같이' : 'FM 판 숨김');
     if (MOVERS[meta.id] && !CAN.place[meta.id] && MOVED[meta.id]) parts.push('옮긴 자리');
     return parts.join(' · ');
   }
@@ -330,7 +349,9 @@
         + segHtml('pbool', 'othergoal.all', [['0', '순위 경쟁 팀만'], ['1', '모든 경기']], pcfg.all ? '1' : '0') + '</div>';
     }
     if (id === 'bar') {
-      return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>';
+      return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
+        + ((CFG.board || 'fm') !== 'fm' ? '<div class="ifs-row"><span>FM 점수판</span>' + segHtml('pstr', 'bar.fmBoard', FMB_OPTS, pcfg.fmBoard || 'hide') + '</div>'
+          + '<div class="ifs-row"><span></span><small style="color:var(--muted,#9aa4b5)">한 번에 하나만 보이게 · FM 것을 숨겨도 경기 끝나거나 우리 판을 끄면 바로 돌아와요</small></div>' : '');
     }
     if (id === 'info') {
       return '<div class="ifs-row"><span>보여줄 숫자</span><div class="ifs-cks">'
@@ -372,6 +393,9 @@
         return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
           + '<i class="ifs-sw" style="background:' + s[2] + ';border-color:' + s[6] + '"></i>' + esc(s[1]) + (has ? '' : ' 🔒') + '</button>';
       }).join('') + '</div></div>'
+      + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🧩 모든 조각 공통</b><small>각각 따로 켜고 끌 수 있어요</small></span><div class="ifs-cks">'
+      + UI_OPTS.map(function (o) { var on = CFG.ui[o[0]] !== false; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] + '" title="' + esc(o[2]) + '">' + (on ? '✓ ' : '') + esc(o[1]) + '</button>'; }).join('')
+      + '</div></div>'
       + '<div class="ifs-st"><span>자주 쓰는 3개(점수 띠 · 경기 기록 · 선수 기록 판)를 맨 앞에 두었어요 · 카드를 누르면 세부 설정이 펼쳐져요</span><span class="ifs-msg">준비됨</span></div>'
       + '<div class="ifs-list">'
       + PIECES.map(function (m, idx) {
@@ -411,6 +435,7 @@
     var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'web') { CFG.webMode = v === 'infm' ? 'infm' : 'both'; render(); scheduleSave(); return; }
+    if (act === 'ui') { CFG.ui[v] = CFG.ui[v] === false; render(); scheduleSave(); return; }
     if (act === 'set') { CFG.set = v || 'muk'; render(); scheduleSave(); return; }
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
     if (act === 'place') {

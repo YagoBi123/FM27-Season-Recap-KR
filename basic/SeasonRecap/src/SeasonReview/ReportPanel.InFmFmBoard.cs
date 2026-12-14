@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
+using System.Text.RegularExpressions;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// one-board-v1 (LAB, jacob 12-14 15:16 '둘중 하나만 쓸수있게'): while one of our scoreboard skins is on, only one board shows.
+    /// 'hide' (default) = FM's own match scoreboard gets visibility:hidden (an inline style on that one FM element, put back the moment
+    /// the skin goes off, the match ends or our board is closed); 'cover' = FM's board stays and ours sits on its exact spot;
+    /// 'both' = old behaviour. FM's board is found by its match clock label (mm:ss near the top of the screen) and the small box around it.
+    /// Nothing else in FM is touched; no game data is written. Logs '[fmboard]' lines so the PC check can see what was found.
+    /// </summary>
+    internal partial class ReportPanel
+    {
+        private static readonly Regex FmClockRx = new(@"^\d{1,3}:\d{2}$", RegexOptions.Compiled);
+        private string _fmBoard = "hide";
+        private VisualElement _fmSbEl;
+        private Rect _fmSbRect;          // screen pixels
+        private bool _fmSbHidden;
+        private int _fmSbTries, _fmSbLogs;
+        private DateTime _fmSbNext = DateTime.MinValue, _fmSbCheck = DateTime.MinValue;
+        private long _fmSbTicks; private int _fmSbFinds;
+
+        private void TickFmBoard(DateTime now, string barMk)
+        {
+            bool want = _barOn && !ShouldSkipBarForFmDefault && _fmBoard != "both" && barMk != null && !_open
+                && _barObject != null && !(!_moveBroken && _mvBar.IsClosed(barMk));
+            if (!want) { RestoreFmBoard(barMk == null ? "no match" : "off"); if (barMk == null) { _fmSbTries = 0; _fmSbNext = DateTime.MinValue; } return; }
+            long t0 = Stopwatch.GetTimestamp();
+            try
+            {
+                if (_fmSbEl != null)
+                {
+                    bool alive = false; try { alive = _fmSbEl.panel != null; } catch (Exception) { }
+                    if (!alive) { _fmSbEl = null; _fmSbHidden = false; }
+                }
+                if (_fmSbEl == null)
+                {
+                    if (now < _fmSbNext || _fmSbTries >= 40) return;
+                    _fmSbNext = now.AddSeconds(_fmSbTries < 6 ? 2 : 15); _fmSbTries++;
+                    _fmSbEl = FindFmBoard(out _fmSbRect, out string why); _fmSbFinds++;
+                    if (_fmSbEl == null) { if (_fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard not found (" + why + ", try " + _fmSbTries + ")."); return; }
+                    if (_fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard found: " + why);
+                }
+                if (_fmBoard == "hide")
+                {
+                    if (!_fmSbHidden || now >= _fmSbCheck)
+                    {
+                        _fmSbCheck = now.AddSeconds(1);
+                        bool shown = true; try { shown = _fmSbEl.resolvedStyle.visibility == Visibility.Visible; } catch (Exception) { }
+                        if (shown || !_fmSbHidden)
+                        {
+                            _fmSbEl.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
+                            if (!_fmSbHidden && _fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard hidden while our '" + ActiveBarSkin + "' board is on.");
+                            _fmSbHidden = true;
+                        }
+                    }
+                }
+                else if (_fmBoard == "cover") { if (_fmSbHidden) RestoreFmBoard("cover"); CoverFmBoard(); }
+            }
+            catch (Exception e)
+            {
+                try { Plugin.L.LogWarning("[fmboard] switched to 'both' for this session after an error: " + e.Message); } catch (Exception) { }
+                RestoreFmBoard("error"); _fmBoard = "both";
+            }
+            finally { _fmSbTicks += Stopwatch.GetTimestamp() - t0; }
+        }
+
+        private void RestoreFmBoard(string why)
+        {
+            if (!_fmSbHidden) return;
+            _fmSbHidden = false;
+            try { if (_fmSbEl != null && _fmSbEl.panel != null) _fmSbEl.style.visibility = new StyleEnum<Visibility>(StyleKeyword.Null); } catch (Exception) { }
+            if (_fmSbLogs++ < 12) try { Plugin.L.LogInfo("[fmboard] FM scoreboard back (" + why + ")."); } catch (Exception) { }
+        }
+
+        /// <summary>'cover': our board's top-left lands on FM's board (only while the user has not dragged ours somewhere).</summary>
+        private void CoverFmBoard()
+        {
+            if (_barHolder == null || _fmSbRect.width < 4f || (!_moveBroken && _mvBar.HasCustomPos)) return;
+            float k = PpPanelScale(), x = _fmSbRect.xMin / k, y = _fmSbRect.yMin / k;
+            var st = _barHolder.style;
+            st.position = new StyleEnum<Position>(Position.Absolute); st.right = new StyleLength(StyleKeyword.Auto); st.bottom = new StyleLength(StyleKeyword.Auto);
+            st.left = new StyleLength(x); st.top = new StyleLength(y); st.alignItems = new StyleEnum<Align>(Align.FlexStart);
+        }
+
+        private static bool FmLabelShown(VisualElement el)
+        {
+            try { return el.visible && el.resolvedStyle.display != DisplayStyle.None && el.resolvedStyle.visibility == Visibility.Visible && el.resolvedStyle.opacity > 0.02f; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Walks FM's own UI documents (bounded) for the match clock label near the top and returns the small box around it.</summary>
+        private VisualElement FindFmBoard(out Rect screenRect, out string why)
+        {
+            screenRect = default; why = "no FM document";
+            var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            if (all == null) return null;
+            var queue = new Queue<VisualElement>();
+            int visited = 0;
+            for (int d = 0; d < all.Length; d++)
+            {
+                var doc = all[d]?.TryCast<UIDocument>();
+                if (doc == null || !doc.isActiveAndEnabled) continue;
+                string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
+                if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
+                if (root == null) continue;
+                var rb = root.worldBound;
+                if (rb.width < 100f || rb.height < 100f) continue;
+                float toPx = Screen.width / rb.width;
+                queue.Clear(); queue.Enqueue(root);
+                while (queue.Count > 0 && visited < 6000)
+                {
+                    var el = queue.Dequeue(); visited++;
+                    int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
+                    if (n > 0 && FmLabelShown(el)) for (int i = 0; i < n && i < 80; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) queue.Enqueue(c); }
+                    var te = el.TryCast<TextElement>();
+                    if (te == null) continue;
+                    string t = null; try { t = te.text?.Trim(); } catch (Exception) { }
+                    if (string.IsNullOrEmpty(t) || t.Length > 7 || !FmClockRx.IsMatch(t) || !FmLabelShown(el)) continue;
+                    var lr = el.worldBound;
+                    if (lr.yMin > rb.yMin + rb.height * 0.2f) continue;   // the match clock sits near the top
+                    // climb to the biggest ancestor that is still a small box
+                    VisualElement cand = el, a = null; try { a = el.parent; } catch (Exception) { }
+                    while (a != null && a != root)
+                    {
+                        Rect r; try { r = a.worldBound; } catch (Exception) { break; }
+                        if (r.width > rb.width * 0.45f || r.height > rb.height * 0.14f) break;
+                        cand = a; try { a = a.parent; } catch (Exception) { a = null; }
+                    }
+                    var cr = cand.worldBound;
+                    if (cand == el || cr.width < lr.width * 2.5f) { why = "clock '" + t + "' had no small box around it"; continue; }
+                    screenRect = new Rect(cr.xMin * toPx, cr.yMin * toPx, cr.width * toPx, cr.height * toPx);
+                    var sb = new StringBuilder();
+                    sb.Append(gname).Append(" clock '").Append(t).Append("' box '").Append(cand.name ?? "").Append("' ")
+                      .Append(screenRect.xMin.ToString("0")).Append(',').Append(screenRect.yMin.ToString("0")).Append(' ')
+                      .Append(screenRect.width.ToString("0")).Append('x').Append(screenRect.height.ToString("0")).Append(" px, path ");
+                    var path = new List<string>(); VisualElement p = cand; int depth = 0;
+                    while (p != null && depth++ < 8) { path.Add(string.IsNullOrEmpty(p.name) ? "·" : p.name); try { p = p.parent; } catch (Exception) { p = null; } }
+                    path.Reverse(); sb.Append(string.Join("/", path)).Append(", ").Append(visited).Append(" nodes");
+                    why = sb.ToString();
+                    return cand;
+                }
+            }
+            why = "no top clock label in " + visited + " nodes";
+            return null;
+        }
+    }
+}

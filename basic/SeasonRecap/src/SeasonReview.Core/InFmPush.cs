@@ -175,6 +175,13 @@ namespace SeasonReview
                         }
                     }
                 }
+                // hover-btn-v1 / thin-head-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서'): shared options live under "ui"
+                if (root.TryGetProperty("ui", out var ue) && ue.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    foreach (var kv in ue.EnumerateObject())
+                    {
+                        if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.True || kv.Value.ValueKind == System.Text.Json.JsonValueKind.False) map["ui." + kv.Name] = kv.Value.ValueKind == System.Text.Json.JsonValueKind.True ? "1" : "0";
+                        else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.String) map["ui." + kv.Name] = kv.Value.GetString() ?? "";
+                    }
                 if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
                 if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
                 string flags = "{\"capMode\":\"" + (capMode == "pin" ? "pin" : "15") + "\",\"notice\":\"" + noticeCsv.Replace("\"", "") + "\"}";

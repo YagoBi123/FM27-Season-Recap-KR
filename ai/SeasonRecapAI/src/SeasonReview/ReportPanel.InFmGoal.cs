@@ -346,6 +346,7 @@ namespace SeasonReview
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true;
+            bool uiHover = true, uiThin = true; string fmBoard = "hide";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
             bool labMaster = false;
             try
             {
@@ -389,6 +390,8 @@ namespace SeasonReview
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
+                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead");
+                        fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("coverfm") ? "cover" : "hide";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -415,6 +418,10 @@ namespace SeasonReview
                     if (HasSwitch("pktrack")) pktrackOn = InFmCfg.PieceOn("pktrack");
                     if (HasSwitch("weblook")) weblookOn = InFmCfg.PieceOn("weblook");
                     if (HasSwitch("month")) monthOn = InFmCfg.PieceOn("month");
+                    if (HasSwitch("flow")) flowOn = InFmCfg.PieceOn("flow");
+                    if (InFmCfg.GetStr("ui", "fmmodal", null) != null) fmmodalOn = InFmCfg.GetBool("ui", "fmmodal", true);
+                    uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true);
+                    string fb = InFmCfg.GetStr("bar", "fmBoard", "hide"); fmBoard = fb == "cover" || fb == "both" ? fb : "hide";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
@@ -445,6 +452,9 @@ namespace SeasonReview
             _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = P(_mvGoal);
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
+            if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
+            if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
+            if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
             if (mvChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             if (_flowOn && !flowOn) CloseFlow();

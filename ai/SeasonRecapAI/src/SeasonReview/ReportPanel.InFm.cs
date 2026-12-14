@@ -60,6 +60,7 @@ namespace SeasonReview
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
             TickInFmMove(start);
+            try { TickHoverReveal(); } catch (Exception) { }
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_partsOn) _partsFrames++;
             if (_weblookOn) _weblookFrames++;

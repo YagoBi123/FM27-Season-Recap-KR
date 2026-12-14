@@ -21,7 +21,8 @@ namespace SeasonReview {
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
-            private Button _minBtn;
+            private Button _minBtn, _xBtn;
+            private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
             private Action<bool> _onFold;
             private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
@@ -48,7 +49,9 @@ namespace SeasonReview {
                     _holder = holder; _box = box ?? holder; _defX = defX; _defY = defY; _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
-                    header.Add(_minBtn); header.Add(MakeBtn(p, "×", look, () => _closeAsk = true, 4f));
+                    _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
+                    header.Add(_minBtn); header.Add(_xBtn);
+                    p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
                 } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
@@ -65,8 +68,20 @@ namespace SeasonReview {
                 _foldLbl = p.GoalLabel(foldedTitle, 15f, look.Dim, bold: true); _foldLbl.style.marginRight = new StyleLength(6f);
                 _foldLbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 bar.Add(_foldLbl); bar.Add(_grip);
+                // thin-head-v1 (jacob 12-14 15:16–15:18 '헤더 대신 얇게' + '그만큼 더 크게'): the header row takes no height; a 10 px drag edge lies over
+                // the top of the piece and –/× float in its top-right corner (shown on hover), so the content gets the whole frame.
+                bool thin = p._uiThin;
+                if (thin) { _grip.style.height = new StyleLength(3f); _grip.style.marginRight = new StyleLength(0f); }
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
+                _bar = bar; _thin = thin;
+                if (thin && _box != null) { _box.Add(_minBtn); _box.Add(_xBtn); FloatBtn(_minBtn, 26f); FloatBtn(_xBtn, 3f); p.HoverReveal(_box, _grip); ApplyFold(); }
                 return bar;
+            }
+
+            private static void FloatBtn(Button b, float right) {
+                if (b == null) return;
+                b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f); b.style.right = new StyleLength(right);
+                b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(20f);
             }
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
@@ -151,11 +166,16 @@ namespace SeasonReview {
             public void ApplyFold() {
                 if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
                 if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
+                if (_thin && _bar != null) {
+                    var b = _bar.style;
+                    if (Folded) { b.position = new StyleEnum<Position>(Position.Relative); b.height = new StyleLength(StyleKeyword.Auto); b.minHeight = new StyleLength(24f); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
+                    else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(10f); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
+                }
                 _onFold?.Invoke(Folded);
             }
 
             public void Detach() {
-                _holder = _box = _grip = null; _minBtn = null; _foldLbl = null; _onFold = null;
+                _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
                 ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
             }
 
@@ -227,6 +247,44 @@ namespace SeasonReview {
         private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
         private readonly InFmMover _mvLineup = new("lineup", true);
         private readonly InFmMover _mvPk = new("pktrack");
+
+        // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
+        // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
+        private sealed class HoverSet { public VisualElement Box; public VisualElement[] Btns; public bool Shown = true; }
+        private readonly List<HoverSet> _hovSets = new();
+        private int _hovAt; private bool _uiHover = true, _uiThin = true;
+        private void HoverReveal(VisualElement box, params VisualElement[] btns) {
+            if (box == null || btns == null) return;
+            if (_hovSets.Count > 48) _hovSets.RemoveAt(0);
+            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover);
+        }
+        private static void SetHov(HoverSet h, bool show) {
+            if (h.Shown == show) return; h.Shown = show;
+            var v = new StyleEnum<Visibility>(show ? Visibility.Visible : Visibility.Hidden);
+            foreach (var b in h.Btns) if (b != null) b.style.visibility = v;
+        }
+        private void TickHoverReveal() {
+            if (_hovSets.Count == 0) return;
+            int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
+            long t0 = Stopwatch.GetTimestamp();
+            bool have = false; float cx = 0f, cy = 0f;
+            try {
+                if (_uiHover && GameHasFocus() && GetCursorPos(out var pt)) {
+                    var o = new TbPoint();
+                    if (ClientToScreen(GetForegroundWindow(), ref o)) { float k = PpPanelScale(); cx = (pt.X - o.X) / k; cy = (pt.Y - o.Y) / k; have = true; }
+                }
+            } catch (Exception) { have = false; }
+            for (int i = _hovSets.Count - 1; i >= 0; i--) {
+                var h = _hovSets[i];
+                try {
+                    if (h.Box == null || h.Box.panel == null) { _hovSets.RemoveAt(i); continue; }
+                    bool show = !_uiHover;
+                    if (!show && have) { var r = h.Box.worldBound; show = r.width > 1f && cx >= r.xMin - 8f && cx <= r.xMax + 8f && cy >= r.yMin - 8f && cy <= r.yMax + 8f; }
+                    SetHov(h, show);
+                } catch (Exception) { _hovSets.RemoveAt(i); }
+            }
+            RecordMoveTicks(t0);
+        }
 
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 

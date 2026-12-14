@@ -245,7 +245,7 @@ namespace SeasonReview {
             _moTitleLbl = GoalLabel("", _weblookOn ? 16.5f : 19f, look.Text, bold: true);
             _moClubLbl = GoalLabel("", _weblookOn ? 14f : 15f, look.Dim, bold: _weblookOn); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
             _moMinBtn = MoBtn(_moMin ? "+" : "–", look, () => _moMinAsk = true, 6f);
-            hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl); hdr.Add(_moMinBtn); hdr.Add(MoBtn("×", look, () => _moCloseAsk = true, 4f)); _moCard.Add(hdr);
+            hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl); var moX = MoBtn("×", look, () => _moCloseAsk = true, 4f); hdr.Add(_moMinBtn); hdr.Add(moX); _moCard.Add(hdr); HoverReveal(_moCard, _moMinBtn, moX);   // hover-btn-v1
             _moBody = new VisualElement { pickingMode = PickingMode.Ignore }; _moBody.Add(MakeFtSep(look));
             var kpis = MakeFtRow(); kpis.Add(MakeMoKpi(look, out _moK1K, out _moK1V, 6f)); kpis.Add(MakeMoKpi(look, out _moK2K, out _moK2V, 6f)); kpis.Add(MakeMoKpi(look, out _moK3K, out _moK3V, 0f));
             _moBody.Add(kpis); _moBody.Add(MakeFtSep(look));

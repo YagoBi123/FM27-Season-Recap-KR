@@ -25,8 +25,9 @@ namespace SeasonReview
             if (!_infoMinLoaded) { _infoMinLoaded = true; try { _infoMin = File.Exists(InfoPlacePath) && File.ReadAllText(InfoPlacePath).Trim() == "min"; } catch (Exception) { } }
             _infoBtnKeep.Clear();
             _infoMinBtn = InfoButton(_infoMin ? "+" : "–", look, () => _infoMinAsk = true, 8f);
-            header.Add(_infoMinBtn);
-            header.Add(InfoButton("×", look, () => _infoCloseAsk = true, 4f));
+            var x = InfoButton("×", look, () => _infoCloseAsk = true, 4f);
+            header.Add(_infoMinBtn); header.Add(x);
+            HoverReveal(_infoCard, _infoMinBtn, x);   // hover-btn-v1
         }
 
         private Button InfoButton(string text, InFmLook look, Action onDown, float left)

@@ -53,6 +53,7 @@ namespace SeasonReview
         {
             var now = DateTime.UtcNow;
             TickInFmBarSkin(now);
+            if ((_barOn && _fmBoard != "both") || _fmSbHidden) { var c0 = LiveMatch.CardNow; TickFmBoard(now, c0 == null ? null : c0.Value.Home + "|" + c0.Value.Away); }   // one-board-v1
             if (!_barOn || ShouldSkipBarForFmDefault) { if (_barObject != null) HideInFmBar("off"); else if (_sbLogoMatchKey != null) ClearBarLogos(); return; }
             if (!CanRunInFmPiece("bar", now, ref _barBroken, ref _barErrMatch, ref _barErrCount, ref _barRetryAt)) return;
             long t0 = Stopwatch.GetTimestamp();
@@ -225,6 +226,13 @@ namespace SeasonReview
             _barBox.style.borderTopColor = _barBox.style.borderBottomColor = new StyleColor(look.Border);
             if (_clip) _barBox.style.overflow = _hidden;
             BuildSkinnedBarContent(_barBox, look, _barAppliedEdge);
+            // thin-head-v1 (jacob 12-14 15:18 '그만큼 스코어보드 더 크게'): the header row's height goes to the board (×1.12), plus the settings size
+            float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f);
+            if (Mathf.Abs(bScale - 1f) > 0.001f) Try(() => {
+                float ox = !_moveBroken && _mvBar.HasSavedCustomPos() ? (_mvBar.UseRight ? 100f : 0f) : _barPlace == "tr" ? 100f : _barPlace == "tc" ? 50f : 0f;
+                _barBox.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(ox, LengthUnit.Percent), new Length(0f, LengthUnit.Pixel), 0f));
+                _barBox.style.scale = new StyleScale(new Scale(new Vector3(bScale, bScale, 1f)));
+            });
 
             DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
             _barHolder.Add(_barBox); root.Add(_barHolder);
