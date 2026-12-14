@@ -139,6 +139,9 @@ namespace SeasonReview
         // goalband-v1 (GEMINI-64, jacob picked A 방송 띠): 2.5 s total = 180 ms left wipe-in + 2.12 s hold + 200 ms fade-out (200 ms pullback on VAR revert).
         private const double IgBandWipeIn = 0.18, IgBandFadeOut = 0.20, IgBandTotal = 2.50, IgBandPullback = 0.20;
         private const float IgBandTopPct = 36f;
+        // band-centre-v1 (jacob 12-15 00:37 KST '화면 정가운데 · 가로 = 위 정보창 긴버전 · 세로 그거 두배'): 480×64 card → 500×128 box, screen centre
+        private const float IgBandBoxW = 500f, IgBandBoxH = 128f;
+        private VisualElement _igBandWrap;
         private const float IgSlidePx = 12f;
         // Placement clearances: clears FM's top-left scoreboard (y 0..70), top-right buttons (y 0..70),
         // the prototype score strip (y 64..98 / bottom 96..130), and FM's bottom control bar.
@@ -673,10 +676,7 @@ namespace SeasonReview
                     Color c = t <= 0.42f ? Color.Lerp(pal.Left, pal.Mid, t / 0.42f)
                         : t <= 0.76f ? Color.Lerp(pal.Mid, pal.Right, (t - 0.42f) / 0.34f)
                         : pal.Right;
-                    float a = t <= 0.36f ? Mathf.Lerp(0.95f, 0.90f, t / 0.36f)
-                        : t <= 0.72f ? Mathf.Lerp(0.90f, 0.68f, (t - 0.36f) / 0.36f)
-                        : t <= 0.88f ? Mathf.Lerp(0.68f, 0.24f, (t - 0.72f) / 0.16f)
-                        : Mathf.Lerp(0.24f, 0f, (t - 0.88f) / 0.12f);
+                    float a = Mathf.Lerp(0.96f, 0.88f, t);   // band-centre-v1: solid box, no fade to the right
                     int o = x * 4;
                     rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
                     rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
@@ -699,7 +699,7 @@ namespace SeasonReview
                 for (int x = 0; x < W; x++)
                 {
                     float t = x / (float)(W - 1);
-                    float a = t <= 0.72f ? 1f : (1f - (t - 0.72f) / 0.28f);
+                    float a = 1f;
                     int o = x * 4;
                     rgba[o] = ar; rgba[o + 1] = ag; rgba[o + 2] = ab;
                     rgba[o + 3] = (byte)Mathf.RoundToInt(Mathf.Clamp01(a * a) * 255f);
@@ -713,7 +713,7 @@ namespace SeasonReview
         private void SyncGoalBandInnerWidth()
         {
             if (_igBandInner == null) return;
-            float panelW = Mathf.Max(640f, Screen.width / PpPanelScale());
+            float panelW = PpPx(IgBandBoxW);   // band-centre-v1: fixed box width (jacob: ~ top 정보창 long card)
             if (Mathf.Abs(panelW - _igBandLastInnerW) > 0.5f)
             {
                 _igBandLastInnerW = panelW;
@@ -1180,13 +1180,13 @@ namespace SeasonReview
             EnsureGoalBandTextures(initPal, initAcc);
             yield return ("goal", "BakeBand");
 
-            float bandH = is720 ? Mathf.Max(PpPx(86f), minFs * 4.8f) : PpPx(86f);
+            float bandH = is720 ? Mathf.Max(PpPx(IgBandBoxH), minFs * 6.4f) : PpPx(IgBandBoxH);
             float lineH = Mathf.Max(2f, PpPx(2f));
             _igBandClip = new VisualElement { pickingMode = PickingMode.Ignore };
             _igBandClip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _igBandClip.style.position = new StyleEnum<Position>(Position.Absolute);
             _igBandClip.style.left = new StyleLength(0f);
-            _igBandClip.style.top = new StyleLength(new Length(IgBandTopPct, LengthUnit.Percent));
+            _igBandClip.style.top = new StyleLength(0f);
             _igBandClip.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
             _igBandClip.style.height = new StyleLength(bandH);
             if (_clip) _igBandClip.style.overflow = _hidden;
@@ -1196,8 +1196,8 @@ namespace SeasonReview
             _igBandInner.style.height = new StyleLength(bandH);
             _igBandInner.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _igBandInner.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _igBandInner.style.paddingLeft = new StyleLength(PpPx(is720 ? 76f : 112f));
-            _igBandInner.style.paddingRight = new StyleLength(PpPx(is720 ? 132f : 220f));
+            _igBandInner.style.paddingLeft = new StyleLength(PpPx(22f));
+            _igBandInner.style.paddingRight = new StyleLength(PpPx(24f));
             SyncGoalBandInnerWidth();
             if (_igBandGradTex != null) SetPicture(_igBandInner, _igBandGradTex);
             else _igBandInner.style.backgroundColor = new StyleColor(initPal.Left);
@@ -1216,10 +1216,10 @@ namespace SeasonReview
             if (_igBandLineTex != null) SetPicture(_igBandBotLine, _igBandLineTex);
             else _igBandBotLine.style.backgroundColor = new StyleColor(initAcc);
 
-            _igBandHero = GoalLabel("GOAL!", PpFs(64f, is720, minFs), initAcc, bold: true);
+            _igBandHero = GoalLabel("GOAL!", PpFs(46f, is720, minFs), initAcc, bold: true);
             Try(() => _igBandHero.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.BoldAndItalic));
             _igBandHero.style.paddingRight = new StyleLength(PpPx(10f));
-            _igBandHero.style.marginRight = new StyleLength(PpPx(22f));
+            _igBandHero.style.marginRight = new StyleLength(PpPx(12f));
             _igBandHero.style.flexShrink = new StyleFloat(0f);
 
             var bandMid = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1228,15 +1228,15 @@ namespace SeasonReview
             bandMid.style.flexGrow = bandMid.style.flexShrink = new StyleFloat(1f);
             bandMid.style.minWidth = new StyleLength(0f);
 
-            _igBandWho = GoalLabel("", PpFs(25f, is720, minFs), Color.white, bold: true);
-            _igBandMeta = GoalLabel("", PpFs(15f, is720, minFs), initPal.Kicker, bold: true);
+            _igBandWho = GoalLabel("", PpFs(20f, is720, minFs), Color.white, bold: true);
+            _igBandMeta = GoalLabel("", PpFs(13f, is720, minFs), initPal.Kicker, bold: true);
             _igBandMeta.style.marginTop = new StyleLength(PpPx(3f));
             _igBandMeta.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             bandMid.Add(_igBandWho);
             bandMid.Add(_igBandMeta);
 
-            _igBandScore = GoalLabel("", PpFs(44f, is720, minFs), Color.white, bold: true);
-            _igBandScore.style.marginLeft = new StyleLength(PpPx(24f));
+            _igBandScore = GoalLabel("", PpFs(36f, is720, minFs), Color.white, bold: true);
+            _igBandScore.style.marginLeft = new StyleLength(PpPx(12f));
             _igBandScore.style.flexShrink = new StyleFloat(0f);
             Try(() => _igBandScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
@@ -1246,7 +1246,19 @@ namespace SeasonReview
             _igBandInner.Add(bandMid);
             _igBandInner.Add(_igBandScore);
             _igBandClip.Add(_igBandInner);
-            root.Add(_igBandClip);
+            // band-centre-v1: full-screen centring wrapper → fixed box → clip (wipe % of the box)
+            _igBandWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            _igBandWrap.style.position = new StyleEnum<Position>(Position.Absolute);
+            _igBandWrap.style.left = _igBandWrap.style.right = _igBandWrap.style.top = _igBandWrap.style.bottom = new StyleLength(0f);
+            _igBandWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => _igBandWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            var bandBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            bandBox.style.position = new StyleEnum<Position>(Position.Relative);
+            bandBox.style.width = new StyleLength(PpPx(IgBandBoxW));
+            bandBox.style.height = new StyleLength(bandH);
+            bandBox.Add(_igBandClip);
+            _igBandWrap.Add(bandBox);
+            root.Add(_igBandWrap);
             yield return ("goal", "BuildBand");
 
             var look = GoalPartLook; _igAppliedSet = _setsActiveId;
