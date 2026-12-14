@@ -53,7 +53,7 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
-            if (start >= _ifNextSwitch && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ipObject != null || LiveMatch.LiveNow))
+            if (start >= _ifNextSwitch && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || LiveMatch.LiveNow))
             {
                 _ifNextSwitch = start.AddSeconds(3); InFmPushStore.PollAsked = false;
                 try { SyncInFmSwitches(); } catch (Exception) { }

@@ -290,8 +290,9 @@ namespace SeasonReview
                 // (LivePast), and the panel, served last, waited until that and every live refresh had finished.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(false)) { StartPanelRead(); return; }
                 // v5.13.1: is a match on? Asked (not peeked) every 6 seconds while a dashboard is open and no match is known.
+                bool ftFeed = (LiveServer.Running && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false) || ReportPanel.InFmFtWanted;
                 if (!MatchByRead && KickWatch.Take()) _nextMatchProbe = DateTime.MinValue;   // kick-now-v1 (late20: probe saw the match 14 s after kick-off)
-                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchProbe && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && !MatchByRead)
+                if (ftFeed && DateTime.UtcNow >= _nextMatchProbe && !MatchByRead)
                 {
                     _nextMatchProbe = DateTime.UtcNow.AddSeconds(6);
                     if (TryMatchProbe()) return;
@@ -299,7 +300,7 @@ namespace SeasonReview
                 if (LiveMatch.ReadWanted) { LiveMatch.ReadWanted = false; _nextMatchRead = DateTime.MinValue; }
                 // v5.23.1: the last match came back as one half (home or away numbers only): ask for that fixture alone a few
                 // seconds later, so the match record, the result card and the card pack get the whole match (at most 6 tries).
-                if (LiveServer.Running && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && LiveHub.ClientActive && !LiveMatch.LiveNow)
+                if (ftFeed && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && !LiveMatch.LiveNow)
                 {
                     _nextLastRead = DateTime.UtcNow.AddSeconds(5);
                     if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; _lastCancels = 0; }
@@ -307,10 +308,10 @@ namespace SeasonReview
                     else if (TryLastFixture()) { _lastTries++; return; }
                 }
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
-                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchRead && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
+                if (ftFeed && DateTime.UtcNow >= _nextMatchRead)
                 {
                     _nextMatchRead = DateTime.UtcNow.AddSeconds(MatchPerf.FullSeconds);
-                    if ((MatchPerf.Stats || !LiveMatch.LiveNow) && TryLiveMatch()) return;
+                    if ((MatchPerf.Stats || !LiveMatch.LiveNow || ReportPanel.InFmFtWanted) && TryLiveMatch()) return;
                 }
                 // v5.18.6: five times a second, the match screen's flags alone (the FM/Yagobi window switch).
                 if (LiveServer.Running && DateTime.UtcNow >= _nextMatchFlags && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
@@ -319,7 +320,7 @@ namespace SeasonReview
                     if (TryMatchFlags()) return;
                 }
                 // v5.13.1: between the full reads, a one-second look at the running match (clock, score, screen state).
-                if (LiveServer.Running && DateTime.UtcNow >= _nextMatchTick && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false)
+                if (ftFeed && DateTime.UtcNow >= _nextMatchTick && LiveMatch.LiveNow)
                 {
                     _nextMatchTick = DateTime.UtcNow.AddSeconds(MatchPerf.TickSeconds);
                     if (TryMatchTick()) return;
@@ -1022,7 +1023,7 @@ namespace SeasonReview
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
                 bool lpAsk = LiveMatch.WantLiveP();   // Fable U1: stamped only when the read starts
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(MatchPerf.Table || !LiveMatch.LiveNow, lpAsk), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch((MatchPerf.Table || !LiveMatch.LiveNow) && LiveHub.ClientActive, lpAsk), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
                 _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
@@ -1060,6 +1061,7 @@ namespace SeasonReview
             {
                 string note = LiveMatch.Note, waiting = LiveMatch.LastWaiting;
                 var f = LiveMatch.Fixture(raw, SeasonSpec.MatchLast);
+                if (f != null) LiveMatch.NoteFullTimeCandidate(LiveMatch.DetailOf(f, SeasonDataBuilder.Text(raw.Get(SeasonSpec.Team + ".Name"))));
                 Plugin.L.LogInfo("Yagobi last match retry #" + _lastTries + ": " + (f != null ? "both halves, reading the dashboard again" : "still one half") + " (" + LiveMatch.Note + ")");
                 LiveMatch.Note = note;
                 if (f != null && waiting != null) LiveHub.RequestRefresh();
