@@ -853,7 +853,7 @@ namespace SeasonReview
             float fitW = is720 ? Mathf.Max(PpPx(24f), minFs * 1.95f) : PpPx(24f);
             float rtW = is720 ? Mathf.Max(PpPx(32f), minFs * 2.35f) : PpPx(32f);
             _ppRtBarMaxW = rtW;
-            float ringSz = PpPx(12f);
+            float ringSz = Mathf.Max(PpPx(20f), rowH - PpPx(2f));   // pp-ring-num-v1 (jacob B '원 안에 숫자')
 
             // pp-colhead-v1 (jacob 20:23 '선수기록에 위에 체력 평점 같이 적어주고'): small column titles over the number columns,
             // same right edges as the rows (ring+number block, rating block).
@@ -868,7 +868,7 @@ namespace SeasonReview
                 if (_ppColCond)
                 {
                     var hc = GoalLabel("체력", PpFs(8.5f, is720, minFs), PpGrpCol, bold: true);
-                    hc.style.width = new StyleLength(ringSz + PpPx(3f) + fitW); hc.style.marginLeft = new StyleLength(PpPx(8f)); hc.style.flexShrink = new StyleFloat(0f);
+                    hc.style.width = new StyleLength(ringSz + PpPx(6f)); hc.style.marginLeft = new StyleLength(PpPx(8f)); hc.style.flexShrink = new StyleFloat(0f);
                     Try(() => hc.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                     hdr.Add(hc);
                 }
@@ -987,11 +987,14 @@ namespace SeasonReview
                 // 12 px fitness ring + always-visible 11 px fitness number
                 var cRing = _ppCondRing[r] = MakePpRingElement(ringSz);
                 cRing.style.marginLeft = new StyleLength(PpPx(8f));
-                _ppCond[r] = GoalLabel("-", PpFs(11f, is720, minFs), PpFitNumCol, bold: true);
-                _ppCond[r].style.width = new StyleLength(fitW);
-                _ppCond[r].style.marginLeft = new StyleLength(PpPx(3f));
-                _ppCond[r].style.flexShrink = new StyleFloat(0f);
-                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                // pp-ring-num-v1: the number sits INSIDE the ring (one cell, value + amount at once)
+                _ppCond[r] = GoalLabel("-", PpFs(8.5f, is720, minFs), PpFitNumCol, bold: true);
+                _ppCond[r].style.position = new StyleEnum<Position>(Position.Absolute);
+                _ppCond[r].style.left = _ppCond[r].style.right = _ppCond[r].style.top = _ppCond[r].style.bottom = new StyleLength(0f);
+                _ppCond[r].style.marginLeft = new StyleLength(0f);
+                _ppCond[r].style.paddingLeft = _ppCond[r].style.paddingRight = _ppCond[r].style.paddingTop = _ppCond[r].style.paddingBottom = new StyleLength(0f);
+                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                cRing.Add(_ppCond[r]);
                 if (!_ppColCond)
                 {
                     cRing.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -1033,7 +1036,6 @@ namespace SeasonReview
                 row.Add(gWrap);
                 row.Add(_ppAstLbl[r]);
                 row.Add(cRing);
-                row.Add(_ppCond[r]);
                 row.Add(rtWrap);
                 _ppBodyWrap.Add(row);
 
@@ -1436,7 +1438,7 @@ namespace SeasonReview
         {
             const int S = 48;
             var rgba = new byte[S * S * 4];
-            float cx = S * 0.5f, cy = S * 0.5f, rOut = 23.0f, rIn = 13.0f;
+            float cx = S * 0.5f, cy = S * 0.5f, rOut = 23.0f, rIn = 19.5f;   // pp-ring-num-v1: thin stroke, room for the number
             float sweepDeg = Mathf.Clamp(step12, 0, 12) * 30f;
 
             for (int y = 0; y < S; y++)
@@ -1490,7 +1492,7 @@ namespace SeasonReview
             if (_ppRingEmptyTex == null)
             {
                 // Fallback border ring if texture upload API is absent
-                el.style.borderTopWidth = el.style.borderBottomWidth = el.style.borderLeftWidth = el.style.borderRightWidth = new StyleFloat(Mathf.Max(2f, sz * 0.2f));
+                el.style.borderTopWidth = el.style.borderBottomWidth = el.style.borderLeftWidth = el.style.borderRightWidth = new StyleFloat(Mathf.Max(1.5f, sz * 0.08f));
                 el.style.borderTopColor = el.style.borderBottomColor = el.style.borderLeftColor = el.style.borderRightColor = new StyleColor(PpRingTrack);
             }
             return el;
