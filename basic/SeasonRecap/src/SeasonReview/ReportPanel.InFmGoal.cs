@@ -982,7 +982,7 @@ namespace SeasonReview
             {
                 if (_barObject != null) HideInFmBar("set change");
                 if (_infoObject != null) HideInFmInfo("set change");
-                if (_scorerObject != null) HideInFmScorer("set change");
+                if (_scorerObject != null) DestroyScorerDocument("set change");   // Fable S-3: keep the loaded faces
                 if (_ppObject != null) HideInFmPp("set change");
                 if (_htObject != null) HideInFmHt("set change");
                 if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }

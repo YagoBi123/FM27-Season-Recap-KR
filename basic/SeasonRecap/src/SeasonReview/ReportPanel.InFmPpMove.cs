@@ -201,7 +201,7 @@ namespace SeasonReview
             try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
             try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
-            try { if (_scorerObject != null) HideInFmScorer(why); } catch (Exception) { }
+            try { if (_scorerObject != null) DestroyScorerDocument(why); } catch (Exception) { }   // Fable S-3: keep the loaded faces
             try { if (_ppObject != null) HideInFmPp(why); } catch (Exception) { }
             try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
             try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
