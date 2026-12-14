@@ -128,6 +128,7 @@ namespace SeasonReview
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
                 return;
             }
@@ -152,6 +153,7 @@ namespace SeasonReview
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
                 return;
             }

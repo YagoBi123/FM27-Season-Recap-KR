@@ -335,6 +335,7 @@ namespace SeasonReview
         private bool _ifMasterOffSaid;
         private void SyncInFmSwitches()
         {
+            bool coin = false, coinJson = false;
             long st0 = Stopwatch.GetTimestamp();
             if (!LiveMatch.LiveNow) { _igSpoilHome = _igSpoilAway = null; _igSpoilH = _igSpoilA = -1; }
             bool subcardOn = Plugin.InFmSubcard?.Value == true;
@@ -386,6 +387,7 @@ namespace SeasonReview
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         monthOn = On("month", monthOn);
                         othergoalOn = On("othergoal", othergoalOn);
+                        coin = master && named.Contains("coin");
                         subTheirs = InFmExtraOn("subtheirs");
                         otherAll = named.Contains("otherall") && InFmExtraOn("otherall");
                         weblookOn = On("weblook", weblookOn);
@@ -419,6 +421,7 @@ namespace SeasonReview
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
                     if (HasSwitch("othergoal")) othergoalOn = InFmCfg.PieceOn("othergoal");
+                    coinJson = true; if (HasSwitch("coin")) coin = InFmCfg.PieceOn("coin");
                     if (HasSwitch("lineup")) lineupOn = InFmCfg.PieceOn("lineup");
                     if (HasSwitch("pktrack")) pktrackOn = InFmCfg.PieceOn("pktrack");
                     if (HasSwitch("weblook")) weblookOn = InFmCfg.PieceOn("weblook");
@@ -473,7 +476,11 @@ namespace SeasonReview
             _othergoalOn = othergoalOn; _otherAll = otherAll;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
-            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn, BuildInFmWordsJson());
+            bool CoinOption(string key) => coinJson ? InFmCfg.GetBool("coin", key, InFmExtraOn("coin" + key)) : InFmExtraOn("coin" + key);
+            var cm = coin ? LiveMatch.MatchNow : null;
+            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, CoinOption("chip"), CoinOption("cards"), CoinOption("flash"),
+                cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
+            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());   // Fable W-2: goal alone also tells the page (web-aside)
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, partGoalWord, partTopWord);
@@ -486,8 +493,9 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
-            AddW(SubQListening, "subq"); AddW(_scorerOn, "scorer");
+            AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal");   /* Fable W-1: only what is really drawn */ AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
+            if (InFmCoinStore.Enabled) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
+            AddW(SubQListening, "subq"); AddW(_scorerOn && !_scorerBroken, "scorer");
             return sb.Append(']').ToString();
         }
 

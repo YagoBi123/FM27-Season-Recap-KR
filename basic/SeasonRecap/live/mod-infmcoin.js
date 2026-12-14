@@ -1,0 +1,121 @@
+/* FM coin cards. All amounts here are already display coins. The producers settle the game. */
+(function () {
+  'use strict';
+  var Y = window.YG;
+  if (!Y || Y.mods.infmcoin) return;
+  var leaseKey = 'yagobi.infm.coin.scope', eventKey = 'yagobi.infm.coin.event';
+  var scope = '', mid = '', lastLive = 0, leaseAt = 0, queue = [], batch, recent = new Map();
+  var serial = 0, baseline = null, pendingWallet = [], wasLive = false, clearId = '';
+  var now = Date.now;
+  try { serial = Number(localStorage.getItem('yagobi.infm.coin.serial')) || 0; } catch (_) {}
+  function clean(s, n) {
+    s = String(s || '').replace(/<[^>]*>/g, '').replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+    return /[₩$%]|(?:[\d,]+\s*원)|확률|승률|&#|https?:/i.test(s) ? '' : s.slice(0, n);
+  }
+  function stop() {
+    if (scope) { clearId = mid; try { localStorage.removeItem(leaseKey); } catch (_) {} }
+    scope = mid = ''; leaseAt = lastLive = 0; wasLive = false;
+    queue.length = pendingWallet.length = 0; recent.clear(); batch = null; baseline = null;
+  }
+  function spoil() {
+    var v = localStorage.getItem('yagobi.spoil');
+    return v === 'ft' ? Infinity : Math.max(0, Math.min(30, Number(v) || 0)) * 1000;
+  }
+  function add(e, at, ready) {
+    queue.push({ ev: e, at: at, ready: ready, id: 0, sent: 0 });
+    if (queue.length > 8) queue.shift();
+  }
+  function flush(t) {
+    if (!batch || t < batch.end) return;
+    if (batch.count > 1) { batch.e.who = '후원 ' + batch.count + '건'; batch.e.q = ''; }
+    add(batch.e, batch.end, Math.max(batch.end, batch.ready)); batch = null;
+  }
+  function receive(p) {
+    var t = now();
+    if (!scope || !p || p.scope !== scope || p.mid !== mid || t - p.at > 30000 || p.at > t + 2000 ||
+        !p.key || recent.has(p.key) || !p.ev) return;
+    var x = p.ev, n = Math.round(x.n);
+    if (!/^(don|hit|miss|ybet|ach|bigach)$/.test(x.k) || !Number.isSafeInteger(n) || n < 0 || n > 2147483647) return;
+    recent.set(p.key, t);
+    if (recent.size > 512) recent.delete(recent.keys().next().value);
+    var e = { k: x.k === 'don' && n >= 500 ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
+      q: clean(x.q,96), n: n, mn: Math.max(-1, Math.min(180, Math.trunc(x.mn) || 0)), next: clean(x.next,96),
+      hits: Math.max(0, x.hits | 0), of: Math.max(0, x.of | 0) };
+    flush(t);
+    var ready = p.at + spoil();
+    if (e.k === 'don' && n < 20) {
+      if (!batch) batch = { e: e, count: 1, end: t + 10000, ready: ready };
+      else { batch.count++; batch.e.n += n; batch.ready = Math.max(batch.ready, ready); }
+    } else add(e, t, ready);
+  }
+  window.addEventListener('yagobi:infmcoin', function (e) { receive(e.detail); });
+  window.addEventListener('storage', function (e) {
+    if (e.key === eventKey && e.newValue) try { receive(JSON.parse(e.newValue)); } catch (_) {}
+  });
+  function data(d, t, words) {
+    words = words || [];
+    var m = d && d.liveMatch && d.liveMatch.match;
+    if (!m && d && d.lastMatch && d.lastMatch.done) m = d.lastMatch;
+    var cn = Y.cleanName || function (s) { return String(s || '').trim(); };
+    var id = m && [m.date,m.home,m.away].join('|');
+    var owner = d && (Y.careerKey ? Y.careerKey(d, 'infmcoin') : String(d.career || d.careerId || d.saveId || d.club));
+    var nextScope = owner + '@' + id;
+    var ft = m && (m.done || /^(ft|fulltime|afterextratime|afterpenalties)$/i.test(m.period || ''));
+    var live = m && m.live && !ft;
+    if (!m || !m.date || !m.home || !m.away || !d.club || d.archive || /^true$/i.test(String(m.replay)) ||
+        (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ||
+        (!live && !(ft && wasLive && nextScope === scope && t - lastLive <= 45000))) {
+      stop(); return clearId ? { clear: true, mid: clearId } : undefined;
+    }
+    if (nextScope !== scope) { stop(); clearId = ''; scope = nextScope; mid = id; }
+    if (live) { lastLive = t; wasLive = true; }
+    if (!leaseAt || t - leaseAt >= 2000) {
+      localStorage.setItem(leaseKey, JSON.stringify({scope:scope, mid:mid, until:t+5500})); leaseAt = t;
+    }
+    var delay = spoil(), waiting = !ft && (delay === Infinity || (Y.spoilSc && Y.spoilSc(m,true).wait));
+    var out = { mid:mid, scope:scope, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
+    if (Y.shop && Y.shop.eq) {
+      var skin = Y.shop.eq('alert'), stored = Y.ybx_ && Y.ybx_.shop && Y.ybx_.shop();
+      if (stored && stored.eq && stored.eq.alert !== skin) skin = '';
+      out.skin = skin && skin !== 'base' && (!Y.shop.owns || Y.shop.owns('alert:' + skin)) ? clean(skin,40) : '';
+    }
+    if (Y.shop && Y.shop.wallet) {
+      var w = Y.shop.wallet(), last = pendingWallet.length ? pendingWallet[pendingWallet.length-1].w : baseline;
+      if (Number.isSafeInteger(w) && w >= 0 && w !== last) {
+        pendingWallet.push({w:w, ready:t+delay});
+        if (pendingWallet.length > 64) pendingWallet.splice(1,1);
+      }
+      for (var snap of pendingWallet) {
+        if (waiting || !(snap.ready <= t || (ft && snap.ready === Infinity))) break;
+        out.w = snap.w; out.dw = baseline == null ? 0 : snap.w-baseline;
+      }
+    }
+    flush(t);
+    recent.forEach(function (at,key) { if (t-at >= 30000) recent.delete(key); });
+    queue = queue.filter(function (q) {
+      if (q.sent) return t-q.sent < 30000;
+      if (ft && q.ready === Infinity) q.ready = t;
+      if (t < q.ready || waiting) return true;
+      if (t-q.ready >= 30000) return false;
+      if (!q.id) {
+        serial = q.id = Math.max(serial+1,t*1024);
+        try { localStorage.setItem('yagobi.infm.coin.serial',String(serial)); } catch (_) {}
+      }
+      out.ev.push(Object.assign({id:q.id},q.ev)); return true;
+    });
+    out.ev.sort(function (a,b) { return a.id-b.id; });
+    return out;
+  }
+  function ack(p, t) {
+    if (p.clear) { if (clearId === p.mid) clearId=''; return; }
+    if (p.scope !== scope) return;
+    if ('w' in p) {
+      var i = -1;
+      for (var j=0;j<pendingWallet.length;j++) if (pendingWallet[j].w === p.w && (pendingWallet[j].ready <= t || pendingWallet[j].ready === Infinity)) i=j;
+      if (i >= 0) pendingWallet.splice(0,i+1);
+      baseline = p.w;
+    }
+    queue.forEach(function (q) { if (q.id && p.ev.some(function (e) { return e.id===q.id; })) q.sent=t; });
+  }
+  Y.mods.infmcoin = { data:data, ack:ack, stop:stop };
+})();

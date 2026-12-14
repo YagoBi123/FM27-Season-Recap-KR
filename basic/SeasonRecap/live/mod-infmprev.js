@@ -5,7 +5,7 @@
   const panels = new WeakMap();
   const labels = {
     bar: '점수 띠', info: '경기 기록', pp: '선수 기록', note: '이야기', cap: '비서 자막',
-    goal: 'GOAL', scorer: '득점자', mcard: '경기 카드', notice: '짧은 알림', subcard: '교체',
+    coin: '코인·후원', goal: 'GOAL', scorer: '득점자', mcard: '경기 카드', notice: '짧은 알림', subcard: '교체',
     othergoal: '다른 경기 골', lineup: '선발', pktrack: '승부차기', flow: '흐름',
     recap: '최근 경기 결산', weblook: '웹 모양', month: '이달의 카드'
   };
@@ -159,7 +159,7 @@
       bar: [536, 48, 'tc'], pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
       info: [330, 210, 'tr'], note: [330, 160, 'tr'], cap: [330, 160, 'bc'],
       mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
-      scorer: [470, 175, 'tc'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
+      coin: [330,160,'tr'], scorer: [470, 175, 'tc'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
       lineup: [520, 332, 'tr'], pktrack: [516, 155, 'tc'], flow: [330, 160, 'tr']
     })[id];
   }
@@ -186,6 +186,7 @@
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
       goal: ['골 때만', '선수 I · 36′', '도움  선수 F'],
+      coin: ['후원',p.chip === false ? '' : '🪙 1,573 코인',p.cards === false ? '' : '팬 후원  +30 코인'],
       scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '시즌 7골  3도움'],
       note: ['', '선수 A · 100경기', '버밍엄 소속 출전'],
       cap: ['', '왼쪽이 열렸어요', '측면을 노려봐요'],
@@ -328,7 +329,7 @@
     }
 
     add('bar'); add('pp');
-    const events = ['goal','scorer','pktrack','othergoal','subcard','flow','lineup','notice','mcard'];
+    const events = ['goal','scorer','pktrack','othergoal','subcard','flow','lineup','notice','mcard','coin'];
     if (playing) {
       add('goal',true); add('scorer',true); add('cap');
     } else {

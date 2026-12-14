@@ -639,6 +639,7 @@
     if (hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
+    if (hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
     if (hasWord('parts')) res.parts = readOvParts();
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
     if (m && hasWord('subq')) {
@@ -658,8 +659,9 @@
     var sig = JSON.stringify(bodyObj);
     var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
     if (sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
-    if (sig.length > 64000 && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
-    if (sig.length > 64000) return;
+    function tooLarge() { return sig.length > 64000 || (sig.length > 16000 && new TextEncoder().encode(sig).length > 64000); }
+    if (tooLarge() && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
+    if (tooLarge()) return;
     if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
 
     S.pushBusy = true;
@@ -669,7 +671,10 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: sig
-    }).catch(function () { }).then(function () { S.pushBusy = false; });
+    }).then(function (r) {
+      if (!bodyObj.coin) return;
+      if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
+    }).catch(function () { if (bodyObj.coin) S.lastSig=''; }).then(function () { S.pushBusy = false; });
   }
 
   // Independent of the web card / strip switch. Only a changed score or an unnamed
@@ -797,6 +802,8 @@
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
            for the web windows to step aside (read by app.js ifPc) */
         try { var pcs = S.on ? ',' + S.words.join(',') + ',' : ''; if (pcs !== S.pcs) { S.pcs = pcs; if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs); else localStorage.removeItem('yagobi.infm.pcs'); } } catch (e) { }
+        if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
+        else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !hasWord('scorer')) FJ = null;
         else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
         if (!S.on) S.lastSig = '';

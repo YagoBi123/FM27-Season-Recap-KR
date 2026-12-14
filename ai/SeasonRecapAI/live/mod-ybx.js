@@ -174,6 +174,8 @@
     var nlog = function (res, w) { mSet(s, 'ybNL', (mGet(s, 'ybNL') || []).filter(function (x) { return x && x.id === N.id; }).concat([{ id: N.id, side: N.side, o: N.o, amt: N.amt, res: res, win: w }]).slice(-3)); };   // yb-res-v1: this match's ⚡ picks for the result card
     if (kind === 'v') { s.spent = Math.max(0, s.spent - N.amt); statAdd(s, 'n', 'v', N.amt, 0); nlog('v', 0); save(s); return; }
     var win = hit ? Math.round(N.amt * (N.o - 1) / 1000) * 1000 : 0; if (hit) { s.spent = Math.max(0, s.spent - N.amt); H.pay(s, win); }
+    if (H.coinEvent) H.coinEvent(N.id,function () { var pick = {u:'우리 팀',t:'상대 팀',n:'추가 골 없음'}[N.side] || '';
+      return {k:hit?'hit':'miss',who:pick,line:'다음 골 · '+pick+' · '+Math.round(N.amt/1000)+' 코인 걸고',n:Math.round((hit?win:N.amt)/1000)}; });
     statAdd(s, 'n', hit ? 'w' : 'l', N.amt, win); nlog(hit ? 'w' : 'l', win); save(s);
     if (!quiet) H.sys('⚡ 다음 골 ' + (hit ? '적중 +' + won(win) : '빗나감'), 900); }
   function ngCheck() { var s = S(), N = mGet(s, 'ybN'), C = H.C(); if (!N || !C || C.id !== N.id || C.rep) return; var sn = C.snap; if (!sn) return;

@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+
+namespace SeasonReview
+{
+    internal enum CoinEvKind { Don, BigDon, Hit, Miss, YBet, Ach, BigAch }
+
+    internal sealed class CoinEv
+    {
+        public long Id;
+        public CoinEvKind Kind;
+        public string Who, Line, Quote, Next;
+        public int Amount, Minute, Hits, Of;
+    }
+
+    internal static class InFmCoinStore
+    {
+        private static readonly object Gate = new();
+        private static readonly List<(long At, CoinEv Event)> Recent = new(8);
+        private static string _fixture, _scope;
+        private static long _highest, _lastLive;
+        private static int _logs, _wallet = -1, _delta;
+        private static long _walletVersion;
+        private static string _skin = "";
+        private static volatile bool _enabled, _chip = true, _cards = true, _flash = true;
+        internal static bool Enabled => _enabled;
+        internal static bool ChipOn => _chip;
+        internal static bool CardsOn => _cards;
+        internal static bool FlashOn => _flash;
+        internal static int Wallet { get { lock (Gate) return _wallet; } }
+        internal static int WalletDelta { get { lock (Gate) return _delta; } }
+        internal static long WalletVersion { get { lock (Gate) return _walletVersion; } }
+        internal static string FlashSkin { get { lock (Gate) return _skin; } }
+
+        private static void Reset()
+        {
+            Recent.Clear();
+            if (_wallet != -1) _walletVersion++;
+            _wallet = -1; _delta = 0; _skin = ""; _scope = null;
+        }
+
+        internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture)
+        {
+            lock (Gate)
+            {
+                long now = Environment.TickCount64;
+                if (on && !string.IsNullOrEmpty(fixture)) _lastLive = now;
+                else if (on && fixture == null && _fixture != null && now - _lastLive < 45000) fixture = _fixture;
+                if (fixture == "") fixture = null; // explicit replay, no FT grace
+                if (!on || fixture != _fixture) Reset();
+                if (fixture != _fixture) _logs = 0;
+                _fixture = fixture;
+                _enabled = on; _chip = chip; _cards = cards; _flash = flash;
+            }
+        }
+
+        private static int Num(JsonElement obj, string key, int fallback) =>
+            obj.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : fallback;
+
+        private static string Str(JsonElement obj, string key, int max)
+        {
+            if (!obj.TryGetProperty(key, out var v) || v.ValueKind != JsonValueKind.String) return null;
+            string s = v.GetString();
+            if (string.IsNullOrWhiteSpace(s) || s.Length > max) return null;
+            foreach (char c in s) if (char.IsControl(c)) return null;
+            return s;
+        }
+
+        private static void Expire(long now)
+        {
+            while (Recent.Count > 0 && now - Recent[0].At >= 30000) Recent.RemoveAt(0);
+        }
+
+        internal static void Consume(string body)
+        {
+            if (!_enabled || body == null || body.Length > InFmPushStore.MaxBodyBytes ||
+                body.IndexOf("\"coin\"", StringComparison.Ordinal) < 0) return;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("coin", out var c) ||
+                    c.ValueKind != JsonValueKind.Object) return;
+                string mid = Str(c, "mid", 512), scope = Str(c, "scope", 768);
+                lock (Gate)
+                {
+                    if (!_enabled || _fixture == null || (mid != null && mid != _fixture)) return;
+                    if (c.TryGetProperty("clear", out var clear) && clear.ValueKind == JsonValueKind.True) { Reset(); return; }
+                    if (scope != null && scope != _scope) { Reset(); _scope = scope; }
+                    if (c.TryGetProperty("opt", out var o) && o.ValueKind == JsonValueKind.Object)
+                    {
+                        _chip = Num(o, "chip", _chip ? 1 : 0) != 0; _cards = Num(o, "cards", _cards ? 1 : 0) != 0;
+                        _flash = Num(o, "flash", _flash ? 1 : 0) != 0;
+                    }
+                    int w = Num(c, "w", -1);
+                    if (w >= 0 && w != _wallet) { _delta = _wallet < 0 ? 0 : w - _wallet; _wallet = w; _walletVersion++; }
+                    if (c.TryGetProperty("skin", out _)) _skin = Str(c, "skin", 40) ?? "";
+                    if (!c.TryGetProperty("ev", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() > 8) return;
+                    long now = Environment.TickCount64;
+                    Expire(now);
+                    foreach (var e in arr.EnumerateArray())
+                    {
+                        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("id", out var idElem) ||
+                            idElem.ValueKind != JsonValueKind.Number || !idElem.TryGetInt64(out long id) || id <= _highest) continue;
+                        string k = Str(e, "k", 8);
+                        CoinEvKind? kind = k switch { "don" => CoinEvKind.Don, "bigdon" => CoinEvKind.BigDon, "hit" => CoinEvKind.Hit,
+                            "miss" => CoinEvKind.Miss, "ybet" => CoinEvKind.YBet, "ach" => CoinEvKind.Ach, "bigach" => CoinEvKind.BigAch, _ => null };
+                        int n = Num(e, "n", -1), mn = Num(e, "mn", -2);
+                        if (!kind.HasValue || n < 0 || mn < -1 || mn > 180) continue;
+                        var ev = new CoinEv { Id = id, Kind = kind.Value, Who = Str(e, "who", 24), Line = Str(e, "line", 96),
+                            Quote = Str(e, "q", 96), Amount = n, Minute = mn, Next = Str(e, "next", 96),
+                            Of = Math.Clamp(Num(e, "of", 0), 0, 32) };
+                        ev.Hits = Math.Clamp(Num(e, "hits", 0), 0, ev.Of);
+                        _highest = id;
+                        if (Recent.Count == 8) Recent.RemoveAt(0);
+                        Recent.Add((now, ev));
+                        if (_logs < 30) { _logs++; try { LiveHub.Trace?.Invoke($"[coin] ev k={k} n={n}"); } catch (Exception) { } }
+                    }
+                }
+            }
+            catch (JsonException) { }
+        }
+
+        internal static bool TryTake(ref long seenId, List<CoinEv> into)
+        {
+            if (!_enabled || into == null) return false;
+            lock (Gate)
+            {
+                Expire(Environment.TickCount64);
+                int before = into.Count;
+                foreach (var entry in Recent)
+                    if (entry.Event.Id > seenId) { into.Add(entry.Event); seenId = entry.Event.Id; }
+                return into.Count != before;
+            }
+        }
+    }
+}

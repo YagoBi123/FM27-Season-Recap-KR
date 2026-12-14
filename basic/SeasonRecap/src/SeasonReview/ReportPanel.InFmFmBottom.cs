@@ -15,7 +15,7 @@ namespace SeasonReview {
     /// </summary>
     internal sealed partial class ReportPanel {
         internal bool _fmBottomOn;
-        private bool _fbBroken;   // Fable FIX-2: an error keeps it off for the session (the 3 s switch read can't turn it back on)
+        private bool _fbBroken, _fbRecheckLogged;   // Fable FIX-2: an error keeps it off for the session (the 3 s switch read can't turn it back on)
         private VisualElement _fbSquad, _fbCom;
         private float _fbToPx = 1f;
         private bool _fbHidden;
@@ -41,7 +41,7 @@ namespace SeasonReview {
             var now = DateTime.UtcNow;
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
+                if (_fbMatch != mk) { _fbMatch = mk; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
@@ -67,9 +67,11 @@ namespace SeasonReview {
                 if ((now - _fbLastIn).TotalSeconds < 1.2) return;
                 if (_fbHidden && now >= _fbRecheck)   // fm-bottom-v3: FM may build a new bar without removing the old one → look again every 10 s
                 {
-                    _fbRecheck = now.AddSeconds(10);
+                    _fbRecheck = now.AddSeconds(30);   // Fable R-1: every 30 s (a walk can visit up to 8,000 nodes)
                     var oldSq = _fbSquad; var oldCom = _fbCom;
-                    if (FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx) && nSq != oldSq)
+                    var rsw = System.Diagnostics.Stopwatch.StartNew(); bool got = FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx); rsw.Stop();
+                    if (!_fbRecheckLogged) { _fbRecheckLogged = true; Plugin.L.LogInfo("[fmbottom] recheck walk " + rsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms."); }
+                    if (got && nSq != oldSq)
                     {
                         ShowFmBottom("FM made a new card bar");
                         _fbSquad = nSq; _fbCom = nCom; _fbToPx = nPx;

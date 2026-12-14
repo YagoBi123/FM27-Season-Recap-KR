@@ -25,6 +25,7 @@
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
     { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'coin', ic: '🪙', t: '코인·후원 (실험)', s: '지갑 · 팬 후원 · 경기 예측과 업적', defOn: false, defPl: 'tr', pl: [] },
     { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
@@ -126,7 +127,7 @@
   var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
     subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1 };
-  var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow'];
+  var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow', 'coin'];
   var TXT_OFF = false;
   function defaultCfg() {
     var pcs = {};
@@ -139,6 +140,7 @@
     pcs.info.table = true; pcs.info.rot = 8;
     pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.cols = PP_COLS.map(function (c) { return c[0]; });
     pcs.goal.hold = 7;
+    pcs.coin.chip = pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
@@ -155,6 +157,7 @@
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
     // All 18 piece words use the loop above. The add-ons have different defaults.
+    ['chip','cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
     base.pieces.subcard.theirs = !has['-subtheirs'];
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
@@ -191,6 +194,7 @@
       if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
+      else if (p.id === 'coin') ['chip','cards','flash'].forEach(function (k) { if (typeof s[k] === 'boolean') d[k]=s[k]; });
       else if (p.id === 'othergoal' && typeof s.all === 'boolean') d.all = s.all;
       else if (p.id === 'info') {
         if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
@@ -273,6 +277,7 @@
     }
     var top, bottom;
     switch (pid) {
+      case 'coin': top = row('코인',pcfg.chip ? '1,573' : '숨김',dm,ac); bottom = row('후원',pcfg.cards ? '+30' : '숨김',dm,ac); break;
       case 'subcard':
         top = row('교체', '62′', 'inherit', ac);
         bottom = row('↓ 10', '↑ 17', dm, ac);
@@ -348,6 +353,9 @@
   }
 
   function pieceExtraHtml(id, pcfg) {
+    if (id === 'coin') return [['chip','코인 칩'],['cards','후원·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
+      return '<div class="ifs-row"><span>'+a[1]+'</span>'+segHtml('pbool','coin.'+a[0],[['1','켜기'],['0','끄기']],pcfg[a[0]]?'1':'0')+'</div>';
+    }).join('');
     if (id === 'subcard') {
       return '<div class="ifs-row"><span>상대 교체도 보기</span>'
         + segHtml('pbool', 'subcard.theirs', [['1', '켜기'], ['0', '끄기']], pcfg.theirs ? '1' : '0') + '</div>';
