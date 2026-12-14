@@ -339,6 +339,7 @@ namespace SeasonReview
         {
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
+            if (!on) _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false;   // Fable S-2
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
 

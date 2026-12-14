@@ -83,10 +83,10 @@ namespace SeasonReview
         private void TickPpMouse(string matchKey)
         {
             if (_ppBoard == null) { _ppHdrHot = _ppBtnHot = _ppDragging = false; return; }
-            if (_ppMinAsk) { _ppMinAsk = false; _ppMin = !_ppMin; ApplyPpMin(); }
+            if (_ppMinAsk) { _ppMinAsk = false; _ppMin = !_ppMin; ApplyPpMin(); SavePpPlace(); }   // Fable R-1: fold kept without a drag
             if (_ppCloseAsk)
             {
-                _ppCloseAsk = false; _ppClosedMatch = matchKey; SetPpVisible(false);
+                _ppCloseAsk = false; _ppClosedMatch = matchKey; SetPpVisible(false); _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false;   // Fable S-2: hidden board gets no PointerLeave
                 Plugin.L.LogInfo("In-FM pp (lab): closed for this match (×).");
                 return;
             }
@@ -132,6 +132,10 @@ namespace SeasonReview
         private void ApplyPpPlace()
         {
             if (_ppBoard == null) return;
+            // Fable S-1: a place saved on a bigger screen is pulled back inside this one (same limits as the drag)
+            float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k;
+            if (_ppRight >= 0) _ppRight = Mathf.Clamp(_ppRight, 0f, Mathf.Max(0f, refW - PpWidth));
+            if (_ppTop >= 0) _ppTop = Mathf.Clamp(_ppTop, 0f, Mathf.Max(0f, refH - 60f));
             _ppBoard.style.right = new StyleLength(_ppRight >= 0 ? _ppRight : PpRightX);
             _ppBoard.style.top = new StyleLength(_ppTop >= 0 ? _ppTop : PpTopY);
         }
@@ -160,7 +164,7 @@ namespace SeasonReview
 
         private void SavePpPlace()
         {
-            try { File.WriteAllText(PpPlacePath, _ppRight.ToString("0", CultureInfo.InvariantCulture) + " " + _ppTop.ToString("0", CultureInfo.InvariantCulture) + (_ppMin ? " min" : "")); }
+            try { File.WriteAllText(PpPlacePath, (_ppRight >= 0 ? _ppRight : PpRightX).ToString("0", CultureInfo.InvariantCulture) + " " + (_ppTop >= 0 ? _ppTop : PpTopY).ToString("0", CultureInfo.InvariantCulture) + (_ppMin ? " min" : "")); }
             catch (Exception) { }
         }
     }
