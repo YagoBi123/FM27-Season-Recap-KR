@@ -521,7 +521,7 @@
   var HEAT = 'mid', FC_HARSH = /경질|감독 ?나가|은퇴 추천|은퇴해|나락|벤치 보내|팔아라|L 확정|방출|팀 해체|노답|접어라|빼주세요|왜 저럼|이적 각|기대 안 함|지겠지/;
   function mildPool(p) { if (!p || HEAT !== 'mild') return p; if (!p._m) { var f = p.filter(function (t) { return !FC_HARSH.test(String(t)); }); p._m = f; } return p._m.length ? p._m : null; }
   function poolFor(per, sit) {
-    if (PHASE_SIT.test(sit) || BF_SIT.test(sit)) return Y.fcLines ? Y.fcLines.pool(per, sit, C) : null;
+    if (PHASE_SIT.test(sit) || BF_SIT.test(sit) || M2_SIT.test(sit)) return Y.fcLines ? Y.fcLines.pool(per, sit, C) : null;
     var P = L[per] || {}, p = P[sit]; if (!p && /^idle/.test(sit)) p = P[sit] || P.idle || P.idleD;
     var a = aiPool(per, sit); if (a && (!p || chance(0.5))) return mildPool(a);
     return p && p.length ? mildPool(p) : null;
@@ -578,6 +578,7 @@
   function plKey(tpl, x) { tpl = String(tpl || ''); var s = C.snap || {}, m = tpl.match(PL_TOK); if (m) { var v = m[1] === 'g' ? (x && x.g) || s.g : m[1] === 'a' ? (x && x.a) || s.a : (x && x.p) || s.p; return v ? String(v) : ''; }
     var men = s.men || []; for (var i = 0; i < men.length; i++) { var n = men[i] && men[i].name ? last(men[i].name) : ''; if (n && n.length >= 3 && tpl.indexOf(n) >= 0) return n; } return ''; }
   // phasechat-v1. Phase jobs cannot be replaced by live stats, AI, concepts, or typed()'s random tails.
+  var M2_SIT = /^(?:varNo|varYes|pkFor|pkAgainst|pkScoreU|pkScoreT|pkMissU|pkSaveU|injStar|injThem|og|quickResp|collapse|subBoo|subHit|turnaround|golazo|xiSurprise|boss|fanMvp|shutOut|milestone)$/;
   var BF_SIT = /^(?:bigLate|bigElseUp|bigElseDown|bigHold|bigWin|bigLose|bigWait|cupHope|cupHold|cupLevel|cupChase|cupWin|cupLose|exBoo|exCheer|youth|sackFear|sackRelief|runKeep|runBreak|boot|ten|stoppage|derby|derbyWin|derbyLose|downComfort|downDefy|newSign|back|apps|hatWatch|hat|comeback|giant|cleanSheet|opener|runEnd|newBoss|farewell)$/;
   var PHASE_SIT = /^(?:pk(?:U|T|Score[UT]|Miss[UT]|SaveU|SD)?|et|ft(?:Pk|Et)[WL]|post)$/;
   var CUP = /컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i;
@@ -1002,6 +1003,280 @@
       });
     }
   }
+  // moments2-v1. C.prev travels with the room between the main and overlay windows.
+  function m2Say(A, sit, x, delay) {
+    if (A.fired[sit] || C.so || C.waitPk || phase() === 'pk') return;
+    var endLine = sit === 'boss' || sit === 'fanMvp', B = C.prev.bf;
+    if (!!C.over !== endLine) return;
+    A.fired[sit] = 1;
+    if ((B && (B.hot || B.closed)) || C.q.some(function (j) { return j.x && j.x.priority; })) return;
+    burst(sit,Object.assign({m2:1,bf:1,delay:delay || 0},x),1,0);
+  }
+  function m2Kind(raw) {
+    var t = String(raw || '').replace(/[\s_.-]/g,'').toLowerCase();
+    if (/^\d+$/.test(t)) {
+      if (t === '6') return 'inj';
+      if (t === '1') return 'goal';
+      if (/^(7|8|38)$/.test(t)) return '';
+      var kind = Y.mcIncKind ? Y.mcIncKind(t) : '';
+      return (Y.state.incTypes || {})[t] === 'pen' ? 'pkGoal' : kind;
+    }
+    if (/shootout|승부차기/.test(t)) return '';
+    if (/(?:goal|득점|골)/.test(t) && /disallow|cancel|ruledout|offside|nogoal|오프사이드|무효|취소|노골/.test(t)) return 'var';
+    if (/cancel|disallow|취소|무효|review|check|var/.test(t)) return '';
+    if (/injur|^inj$|부상/.test(t)) return 'inj';
+    if (/ownGoal|^og$|자책골/i.test(t)) return 'og';
+    if (/goal/.test(t) && /outside(?:the)?penaltyarea/.test(t)) return 'long';
+    if (/penalty|^pen$|^pk|페널티|패널티/.test(t)) {
+      if (/saved|막힘|선방/.test(t)) return 'pkSave';
+      if (/miss|fail|실축|실패/.test(t)) return 'pkMiss';
+      if (/scored|converted|goal|성공|득점|골/.test(t)) return 'pkGoal';
+      if (/awarded|won$|given|획득|얻어|선언|부여/.test(t)) return 'pkAward';
+      return '';
+    }
+    if (/miss|fail|취소|실패/.test(t) || !/goal|득점|골/.test(t)) return '';
+    if (/outside(?:the)?(?:box|area|penaltyarea)|longrange|longshot|중거리|박스밖/.test(t)) return 'long';
+    if (/freekick|프리킥/.test(t)) return 'free';
+    if (/header|headed|헤더|헤딩/.test(t)) return 'head';
+    return /^(goal|득점|골|normalgoal)$/.test(t) ? 'goal' : '';
+  }
+  function m2Minute(t) {
+    var x = /^(\d+)(?:\s*\+\s*(\d+))?/.exec(String(t == null ? '' : t).trim());
+    return x ? +x[1] + (+x[2] || 0) : null;
+  }
+  function m2Top(rows, all) {
+    var best = 0, who = '', n = 0;
+    rows.forEach(function (p) {
+      if (!p || !p.name || !(p.rating > 0) || (!all && (p.red || p.gone || p.off != null || p._mtOff))) return;
+      n++; if (+p.rating === best) who = '';
+      if (+p.rating > best) { best = +p.rating; who = bfName(p.name); }
+    });
+    return n >= 2 ? who : '';
+  }
+  function m2Facts(A, d, m, s) {
+    var opp = s.mh ? m.away : m.home;
+    A.captain = bfName((d.youth || {}).captain);
+    A.pre = {}; A.key = {}; A.out = {}; A.tallies = {}; A.hurt = {};
+    if (!s.us) (d.squad || []).forEach(function (p) {
+      if (!p || !p.name || !bfNum(p.goals)) return;
+      var k = '#' + bfName(p.name); A.pre[k] = A.pre[k] == null ? +p.goals : -1;
+    });
+    ((d.stats || {}).league || []).forEach(function (b) {
+      if (!b || !/^(?:리그\s*)?(?:최다\s*)?(?:득점|골|도움|어시스트|goals?|assists?)(?:\s*순위)?$/i.test(String(b.title || '').trim())) return;
+      var best = 0, pick = '';
+      (b.rows || []).forEach(function (p) {
+        if (!p || !p.name || !p.team || bfName(p.team) !== bfName(opp) || !bfNum(p.value)) return;
+        if (+p.value === best) pick = '';
+        if (+p.value > best) { best = +p.value; pick = bfName(p.name); }
+      });
+      if (pick) A.key['#'+pick] = 1;
+    });
+    var lastGame = d.lastMatch;
+    if (lastGame && lastGame.done && lastGame.date && lastGame.date < m.date && lastGame.mineHome != null &&
+        (!(lastGame.home && lastGame.away) || bfName(lastGame.mineHome ? lastGame.home : lastGame.away) === bfName(d.club))) {
+      var lastXI = (lastGame.mineHome ? lastGame.hMen : lastGame.aMen) || [];
+      if (lastXI.length >= 11) A.xi = lastXI.slice(0,11).map(function (p) { return bfName(p && p.name); });
+    }
+    A.kids = {};
+    ((d.youth || {}).players || []).forEach(function (p) {
+      var t = p && p.track;
+      if (t && !p.onLoan && !t.left && t.cohort && bfNum(t.apps) && t.apps <= 3 && t.name) A.kids['#'+bfName(t.name)] = 1;
+    });
+  }
+  function m2XI(A, m, s) {
+    if (A.fired.xiSurprise || s.min > 1 || s.us || s.ts || !/^(0+(:00)?|0+′?)$/.test(String(m.time == null ? '' : m.time).trim()) &&
+        !/pre.?match|before.?kick|경기 전/i.test(s.per)) return;
+    var xi = s.men.slice(0,11), B = C.prev.bf || {}, names = xi.map(function (p) { return bfName(p && p.name); });
+    if (xi.length !== 11 || names.indexOf('') !== -1 || new Set(names).size !== 11 || xi.some(function (p) { return p.on > 0 || p.gone || p.red; })) return;
+    if (A.xi && A.xi.indexOf('') < 0 && new Set(A.xi).size === 11 && names.filter(function (n) { return A.xi.indexOf(n) < 0; }).length >= 4) A.surprise = 'rotation';
+    else names.some(function (n) {
+      var o = (B.people || {})['#'+n] || {};
+      if (!o.back && !o.debut && !A.kids['#'+n]) return false;
+      A.surprise = o.back ? 'return' : 'kid'; A.pick = last(n); return true;
+    });
+    if (A.surprise) m2Say(A,'xiSurprise',{p:A.pick});
+  }
+  function m2Cancel(A, mine) {
+    var sit = mine ? 'varNo' : 'varYes', old = mine ? 'goal' : 'conc';
+    delete A.pending[mine ? 0 : 1];
+    if (C.bigSit === old) { C.bigTo = 0; C.bigSit = ''; }
+    C.q = C.q.filter(function (j) {
+      if (j.sys === old || j.sit === old || j.dsit === old || (j.x && j.x.gk === (mine ? 'us' : 'them'))) return false;
+      return !(j.x && j.x.m2 && /^(quickResp|collapse|turnaround|og|golazo|milestone|subHit|pkScore[UT])$/.test(j.sit));
+    });
+    m2Say(A,sit,{},500);
+  }
+  // Match scorer tags to the player AND minute. An unrelated "(P)" cannot label a different goal.
+  function m2Tag(m, i) {
+    if (!m.scorers || !i.p || i.t == null) return '';
+    var row = String(m.scorers).split(/[;,\n|]/).filter(function (v) {
+      return v.indexOf(i.p) >= 0 && m2Minute((v.match(/\d+(?:\s*\+\s*\d+)?/) || [])[0]) === i.t;
+    })[0] || '';
+    return /\b(?:pen|pk|penalty)\b|\(\s*p\s*\)|페널티/i.test(row) ? 'pkGoal' : /\(\s*o\.?g\.?\s*\)|자책골/i.test(row) ? 'og' : '';
+  }
+  function m2Inc(A, m, s, first) {
+    var edge = Infinity, goals = [[],[]], events = [], newGoals = [[],[]], num = [s.us,s.ts];
+    [m.cs,m.lcs].forEach(function (v) { if (bfNum(v) && +v >= 0) edge = Math.min(edge,+v); });
+    [s.mh ? m.hInc : m.aInc,s.mh ? m.aInc : m.hInc].forEach(function (list,side) {
+      (list || []).forEach(function (i) {
+        if (!i || +i.slice > edge) return;
+        var t = m2Minute(i.time); if (t != null && t > s.min) return;
+        var k = m2Kind(i.type), name = bfName(i.p), n = side;
+        var ev = {k:k,t:t,p:name,a:bfName(i.p2)};
+        if (k === 'goal' || !k && /^\d+$/.test(i.type) && !/^(6|7|8|38)$/.test(i.type)) k = ev.k = m2Tag(m,ev) || k;
+        if (!k) return;
+        if (k === 'og' && name) {
+          var u = s.men.some(function (p) { return p && bfName(p.name) === name; });
+          var v = s.them.some(function (p) { return p && bfName(p.name) === name; });
+          if (u !== v) n = u ? 1 : 0;
+        }
+        var id = [n,k,t,name].join('|'), fresh = !A.seen[id]; A.seen[id] = 1;
+        if (k === 'inj' && name && fresh) A.hurt[n+'#'+name] = t != null ? t : s.min;
+        if (/^(goal|og|pkGoal|long|head|free)$/.test(k)) {
+          goals[n].push(ev);
+          if (fresh && !first && (t == null || t >= s.min - 2)) newGoals[n].push(ev);
+        } else if (fresh && !first && (t == null || t >= s.min - 2)) { ev.side = n; events.push(ev); }
+      });
+    });
+    events.forEach(function (e) {
+      var us = e.side === 0;
+      if (e.k === 'var') m2Cancel(A,us);
+      if (e.k === 'pkAward' && num[e.side] === A.score[e.side] && !events.some(function (x) { return x.side === e.side && /^pk(Miss|Save)$/.test(x.k); })) m2Say(A,us ? 'pkFor' : 'pkAgainst');
+      if (e.k === 'pkMiss' || e.k === 'pkSave') {
+        C.q = C.q.filter(function (j) { return j.sit !== (us ? 'pkFor' : 'pkAgainst'); });
+        var gk = pkKeeper(s);
+        if (us) m2Say(A,'pkMissU');
+        else if (e.k === 'pkSave' || gk && e.a && e.a === bfName(gk.name)) m2Say(A,'pkSaveU',{keeper:gk && last(gk.name)});
+      }
+    });
+    return {goals:goals, fresh:newGoals};
+  }
+  function m2Goals(A, m, s, I, first) {
+    var num = [s.us,s.ts], fresh = [null,null], times = [], moved = [num[0]-A.score[0],num[1]-A.score[1]];
+    num.forEach(function (goals,n) {
+      var list = I.goals[n].sort(function (a,b) { return a.t - b.t; }), extra = I.fresh[n];
+      var delta = moved[n], pending = A.pending[n], mine = !n;
+      if (delta < 0) {
+        A.last[n] = null; A.credit[n] = null;
+        if (moved[1-n] <= 0 && m.replay !== 'True' && s.min >= A.min - 1) m2Cancel(A,mine);
+      }
+      // A raw goal often arrives before the scoreboard. Only an excess goal past two
+      // clock minutes and two later samples can be treated as a no-score incident.
+      if (pending && (delta || s.min < pending.at)) delete A.pending[n];
+      if (A.pending[n] && !delta && ++pending.samples >= 2 && s.min >= pending.at+2 && s.min <= pending.at+4 &&
+          (list.length > goals || (!list.some(function (x) { return x.t === pending.t; }) && list.length === goals))) m2Cancel(A,mine);
+      if (A.pending[n] && s.min > A.pending[n].at+4) delete A.pending[n];
+      if (!first && !delta && extra.length === 1 && extra[0].k === 'goal' && extra[0].t != null && list.length === goals+1 &&
+          !A.fired[mine?'varNo':'varYes']) A.pending[n] = {at:s.min,t:extra[0].t,samples:0};
+      if (delta > 0) {
+        A.credit[n] = s.min;
+        C.q = C.q.filter(function (j) { return j.sit !== (mine ? 'pkFor' : 'pkAgainst'); });
+      }
+      var near = A.credit[n] != null && s.min - A.credit[n] <= 2;
+      var additions = delta > 0 && list.length === goals ? list.slice(-delta) : extra;
+      if (near && additions.length && list.length <= goals) {
+        var e = additions[additions.length-1];
+        if (e.t == null || e.t >= A.min - 1 || delta > 0 && list.length === goals) {
+          if (list.length === goals) e.nth = list.filter(function (g) { return g.k !== 'og' && g.p === e.p; }).length;
+          fresh[n] = e;
+          if (e.k === 'og') m2Say(A,'og');
+          if (e.k === 'pkGoal') m2Say(A,mine ? 'pkScoreU':'pkScoreT');
+          if (mine && /^(long|free|head)$/.test(e.k)) { A.style = e.k; m2Say(A,'golazo'); }
+        }
+      }
+      if (delta > 0) {
+        if (additions.length === delta && additions.every(function (e) { return e.t != null; })) {
+          additions.forEach(function (e) { times.push({side:n,t:e.t}); });
+        } else if (delta === 1 && !moved[1-n] && s.min - A.min <= 2) times.push({side:n,t:s.min});
+        else A.last[n] = null;
+      }
+    });
+    // Only use an ordered, complete sequence. A late join or a jump across unknown goals has no chronology.
+    if (times.length && times.length === moved[0]+moved[1] && moved[0]>=0 && moved[1]>=0) {
+      var run = A.score.slice();
+      times.sort(function (a,b) { return a.t - b.t; }).forEach(function (v) {
+        var gap = A.last[1] == null ? Infinity : v.t - A.last[1];
+        run[v.side]++;
+        if (gap >= 0 && gap <= 5 && v.side) m2Say(A,'collapse');
+        if (gap >= 0 && gap <= 3 && !v.side && run[0] === run[1] && s.us === s.ts &&
+            A.previous === 1 && (gap > 0 || !moved[1])) m2Say(A,'quickResp');
+        A.previous = v.side; A.last[v.side] = v.t;
+      });
+    } else if (moved[0] || moved[1]) { A.previous = null; A.last = [null,null]; }
+    var half = Y.mcHalf && Y.mcHalf(m);
+    if (half === 'ht' || /^half[ -]?time$|^HT$|하프타임/i.test(s.per)) A.half = s.us - s.ts;
+    if (!first && A.half < 0 && A.score[0] <= A.score[1] && s.us > s.ts && (half === '2h' || /second|^2h|후반/i.test(s.per))) m2Say(A,'turnaround');
+    A.score = num; A.min = s.min;
+    return fresh[0];
+  }
+  function m2Men(A, s, ourGoal, first) {
+    var near = A.credit[0] != null && s.min - A.credit[0] <= 2;
+    [s.men,s.them].forEach(function (men,n) {
+      var top = m2Top(men,false), oldTop = A.top[n], sub = false;
+      // Only re-run FM's substitution pairing when the XI or substitution flags change.
+      var sig = men.map(function (p) { return p && [p.name,p.on,p.off,p.gone,p.red,p.yellow,p.x && p.x.MatchTime].join('/'); }).join('|');
+      if (sig !== A.sig[n]) {
+        A.sig[n] = sig; var marks = A.marks[n] = {};
+        if (men.length > 11 && Y.mcMarkCopy) Y.mcMarkCopy(men).forEach(function (p) {
+          if (p && p.name) marks['#'+bfName(p.name)] = {off:p._mtOff,on:p._cameOn};
+        });
+      }
+      men.forEach(function (p) {
+        if (!p || !p.name) return;
+        var name = bfName(p.name), k = '#'+name, key = n+k, mark = A.marks[n][k] || {}, who = last(name);
+        var entered = p.on > 0 && p.on <= s.min || p._cameOn || mark.on;
+        var off = !!(p.gone || p._mtOff || mark.off || bfNum(p.off) && +p.off <= s.min);
+        var hurt = A.hurt[key] != null && s.min >= A.hurt[key] && s.min-A.hurt[key] <= 12;
+        var star = name === oldTop || name === top || (n ? A.key[k] : A.captain === name);
+        if (hurt && star) A.stars[key] = true;
+        if (!first && off && !p.red && A.out[key] === false) {
+          if (hurt && (star || A.stars[key])) m2Say(A,n?'injThem':'injStar',{p:who});
+          else if (!n && oldTop === name && !hurt && s.us <= s.ts && (bfNum(p.off) || p._mtOff || mark.off || men.some(function(q) { return q && q.on > 0 && Math.abs(q.on-s.min)<=1; }))) m2Say(A,'subBoo',{p:who});
+        }
+        A.out[key] = off;
+        if (n) {
+          if (!off && !p.red && s.min >= 75 && A.key[k] && p.rating > 0 && p.rating <= 6 && !p.goals && !p.assists) m2Say(A,'shutOut',{p:who});
+          return;
+        }
+        var old = A.tallies[k], g = +p.goals || 0, a = +p.assists || 0, own = ourGoal && ourGoal.k === 'og';
+        var goal = !own && ((ourGoal && ourGoal.p === name) || (near && g > (old ? old[0] : 0)));
+        var assist = !own && ((ourGoal && ourGoal.a === name) || (near && a > (old ? old[1] : 0)));
+        if (!first && entered && (goal || assist)) m2Say(A,'subHit',{p:who});
+        if (entered && (g || goal)) sub = true;
+        if (!first && goal && A.pre[k] >= 0) {
+          var before = A.pre[k] + (old ? old[0] : 0), after = A.pre[k] + Math.max(g,ourGoal && ourGoal.p === name ? ourGoal.nth || 1 : 0);
+          var hit = [10,15,20].filter(function (v) { return before < v && v <= after; })[0];
+          if (hit) m2Say(A,'milestone',{num:hit,p:who});
+        }
+        if (!g && !a || near || first || old && g <= old[0] && a <= old[1]) A.tallies[k] = [g,a];
+      });
+      if (men.length) A.top[n] = top;
+      if (!n && men.length) A.subGoal = sub || !!(A.subGoal && s.us >= A.subAt);
+      if (!n && sub) A.subAt = s.us;
+    });
+  }
+  function m2Tick(d,m,s) {
+    if (C.so || s.so || C.over || s.done || FULL.test(s.per) || C.spW || m.replay === 'True' ||
+        m._rawHs != null || m._rawAs != null || !bfNum(m.hs) || !bfNum(m['as'])) return;
+    var A = C.prev.m2, first = !A;
+    if (first && Y.spoilSc) { var hold = Y.spoilSc(m,1); if (hold && hold.wait) return; }
+    if (!A) {
+      A = C.prev.m2 = {seen:{},fired:{},score:[s.us,s.ts],min:s.min,last:[null,null],pending:{},credit:[null,null],top:[],sig:[],marks:[{},{}],stars:{}};
+      m2Facts(A,d,m,s);
+    }
+    m2XI(A,m,s);
+    var I = m2Inc(A,m,s,first);
+    m2Men(A,s,m2Goals(A,m,s,I,first),first);
+  }
+  function m2End(s,base) {
+    var A = C.prev.m2, B = C.prev.bf;
+    if (!A || C.so || C.prev.et || (B && (B.closed || B.cup || B.stake)) || !s.men.length) return;
+    var top = m2Top(s.men,true);
+    var hit = s.men.some(function (p,i) { return p && p.goals > 0 && (p.on > 0 || p._cameOn || i >= 11); });
+    A.boss = hit || A.subGoal && s.us >= A.score[0] ? 'bossSub' : base === 'ftL' ? 'bossLoss' : base === 'ftD' ? 'bossDraw' : 'boss';
+    m2Say(A,'boss',{},18500);
+    if (top) m2Say(A,'fanMvp',{p:last(top)},22100);
+  }
   function phase() {
     var s = C.snap || {};
     if (C.over) return 'ft';
@@ -1046,7 +1321,14 @@
     });
     var who = rnd(fresh.length ? fresh : free.length ? free : fans); if (!who) return null;
     var x = j.x, R = C.recent, pool = poolFor(who.per, j.sit);
-    if (x.bf) pool = bfChoice(pool,j);
+    if (x.m2) {
+      var A = C.prev.m2 || {};
+      if (j.sit === 'golazo' && A.style && chance(0.65)) pool = [{long:'와 중거리 그대로 꽂았다!',free:'프리킥이 그대로 들어갔다!',head:'헤더로 꽂았다!!'}[A.style]];
+      if (j.sit === 'xiSurprise') {
+        var tag = {rotation:'선발 네 자리 이상 바뀌었네',kid:'{p} 유스가 선발이네!',return:'{p} 복귀하자마자 선발!'};
+        if (tag[A.surprise] && fill(tag[A.surprise],x).length <= 22 && chance(0.65)) pool = [tag[A.surprise]];
+      }
+    } else if (x.bf) pool = bfChoice(pool,j);
     var choices = pool.filter(function (t) {
       if (x.bf && t.indexOf('{') >= 0) {
         if (/\{(p|num|r|z|pos)\}/.test(t) && t.match(/\{(p|num|r|z|pos)\}/g).some(function (a) { return !x[a.slice(1,-1)]; })) return false;
@@ -1057,12 +1339,16 @@
       return t.replace(/\{(k|gk|o|ps)\}/g, function (_, k) { return k === 'o' ? C.ctx.os : k === 'gk' ? x.keeper || '우리 키퍼' : x[k]; }).length <= 22;
     });
     if (!choices.length) return null;
+    if (x.m2 && /^(fanMvp|milestone|subHit|injStar|shutOut|subBoo)$/.test(j.sit)) {
+      var personal = choices.filter(function (t) { return t.indexOf('{p}') >= 0; });
+      if (personal.length) choices = personal;
+    }
     if (j.firstBF && /^(bigWin|bigLose|cupWin|cupLose|bigElseUp|bigElseDown|apps|youth|hatWatch|farewell|exBoo|exCheer|back|newSign|boot)$/.test(j.sit)) {
       var named = choices.filter(function (t) { return /\{(z|r|p|num)\}/.test(t); });
       if (named.length) choices = named;
     }
     var tpl = pickFresh(choices, R); R.push(tpl); if (R.length > 14) R.shift();
-    if (/^pk/.test(j.sit)) C.nextIdle = Math.max(C.nextIdle, now + 3000);
+    if (!x.m2 && /^pk/.test(j.sit)) C.nextIdle = Math.max(C.nextIdle, now + 3000);
     who.busy = now;
     return { who: who, html: fill(tpl, x) };
   }
@@ -1139,6 +1425,10 @@
     C.nextIdle = now + rint(3400, 5500);
   }
   function burst(sit, x, n, spread, rep) {
+    if (x && x.m2) {
+      if (C.so || phase() === 'pk' || (C.over && !/^(boss|fanMvp)$/.test(sit))) return;
+      return phaseJobs(sit,x,n,spread);
+    }
     if (BF_SIT.test(sit)) {
       if (phase() === 'pk' || (C.over && C.waitPk)) return;
       return phaseJobs(sit, x, n, spread);
@@ -1185,8 +1475,6 @@
 
   // fan-var-v1: VAR (a goal taken back), offside and woodwork reactions
   var VARL = {
-    varU: ['아 VAR 뭐냐고', '취소?? 장난하나', '세리머니 다 했는데 ㅠㅠ', '심판 눈 어디 둠', '발끝 하나로 취소라고?', 'VAR 판독 왜 이렇게 길어', '이게 노골이면 축구 접는다', '느린 화면 보니까… 살짝 나간 듯 ㅠ', 'ㅂㄷㅂㄷ', '야유 소리 여기까지 들림', '괜찮아 다시 넣으면 돼', '하 진짜 심장 떨어졌다 올라갔다'],
-    varT: ['VAR 살렸다!!!', '노골 ㅋㅋㅋㅋㅋ', '오프사이드 감사합니다', '심판님 사랑해요', '휴 살았다', '역시 VAR은 우리 편', '깃발 올라갔다!!', '세리머니 한 거 민망하겠다 ㅋㅋ', '심장 멎는 줄', '그래 그거 오프사이드 맞지', '살았다 진짜'],
     offU: ['아 또 오프사이드', '반 박자만 늦게 뛰자', '라인 좀 보고 뛰어', '깃발 또 올라감 ㅋㅋ', '오프사이드 트랩에 걸렸네', '아깝다 들어갔으면 골인데', '부심 오늘 바쁘네'],
     offT: ['오프사이드 트랩 성공!', '라인 컨트롤 좋다', '수비 라인 칼같이 올라가네', '깃발 땡큐', '상대 공격수 또 갇혔다 ㅋㅋ', '우리 수비 라인 오늘 똑똑함'],
     wood: ['골대!!!!', '아 골대 맞았어', '골대 저주냐고', '한 뼘만 안쪽이었으면…', '땡~ 소리 여기까지 들림', '골대 오늘 상대 편임?'],
@@ -1214,7 +1502,8 @@
   function snapOf(d, m, mh) {
     var pk = null, per = String(m.period || '');
     try { if (Y.psoOf) pk = Y.psoOf(d, m); } catch (e) { }
-    var pens = psoOf(m, mh), so = !!(pk || pens || /pen|shoot|승부|^PK$/i.test(per) ||
+    var inPlayPen = /^penalty[ _-]?(awarded|taken|saved|missed|scored|kick|goal)$/i.test(per);
+    var pens = psoOf(m, mh), so = !!(!inPlayPen && (pk || /pen|shoot|승부|^PK$/i.test(per)) || pens ||
       (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && /^[78]$/.test(i.type); }));
     var st = function (home, k) { var s = home ? m.hStats : m.aStats; return s && s[k] != null && !isNaN(s[k]) ? +s[k] : null; };
     var men = (mh ? m.hMen : m.aMen) || [], them = (mh ? m.aMen : m.hMen) || [];
@@ -1274,7 +1563,7 @@
       var pr = predict(d, s); C.pred = pr; C.predP = s.men.length ? last(rnd(s.men.slice(0, 11)).name) : C.ctx.cs;
       if (s.min > 5) s.men.forEach(function (p) { if (p.rating >= 8) C.seen['hi' + p.name] = 1; if (p.rating <= 6.0) C.seen['lo' + p.name] = 1; });
       if (s.min >= 80) C.seen.late = 1; if (s.min >= 52) { C.seen.half = C.seen.half2 = 1; }
-      if (!s.so && !C.so && !C.over) bfTick(d,m,s);
+      if (!s.so && !C.so && !C.over) { bfTick(d,m,s); m2Tick(d,m,s); }
       // A late join must not queue a kick-off greeting or idleD before the first phase check.
       ensureTimer();
       if (phase() === 'live' && !s.done && !FULL.test(s.per)) {
@@ -1316,6 +1605,7 @@
       P.us = s.us; P.ts = s.ts; P.min = s.min; return;
     }
     C.spW = 0; try { var hz = Y.spoilSc && Y.spoilSc(m, 1); if (hz && hz.wait) { C.spW = 1; s = Object.assign({}, s, { us: mh ? hz.hs : hz.as, ts: mh ? hz.as : hz.hs }); } } catch (e) { }   // spoil-v1: the reactions wait for FM's highlight (settling above used the real score)
+    m2Tick(d,m,s);
     try { if (!C.over || !C.pulse) C.pulse = fanPulse(d, s); } catch (e) { }   /* fan-pulse-v1: after the hold, so the number never moves before the chat shows the goal */
     if (s.us > P.us) {
       for (var g = 0; g < s.us - P.us; g++) {
@@ -1335,8 +1625,8 @@
       highlight('😣', '실점 ' + hsc(s.us, s.ts));
     }
     // fan-var-v1: the score went down = FM gave a goal and VAR took it back
-    if (s.us < P.us && s.ts <= P.ts) { C.q = C.q.filter(function (j) { return j.sit !== 'goal'; }); C.mood = Math.max(0, C.mood - 15); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 우리 골 취소 (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); vBurst('varU', rint(7, 11), 7000, 900); highlight('📺', 'VAR · 골 취소'); }
-    if (s.ts < P.ts && s.us <= P.us) { C.q = C.q.filter(function (j) { return j.sit !== 'conc'; }); C.mood = Math.min(100, C.mood + 18); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 상대 골 취소! (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); vBurst('varT', rint(8, 12), 7000, 900); highlight('📺', 'VAR · 상대 골 취소'); }
+    if (s.us < P.us && s.ts <= P.ts) { C.q = C.q.filter(function (j) { return j.sit !== 'goal'; }); C.mood = Math.max(0, C.mood - 15); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 우리 골 취소 (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); highlight('📺', 'VAR · 골 취소'); }
+    if (s.ts < P.ts && s.us <= P.us) { C.q = C.q.filter(function (j) { return j.sit !== 'conc'; }); C.mood = Math.min(100, C.mood + 18); C.hype = Math.min(1, C.hype + 0.4); sys('mod', '📺 VAR 판독 · 상대 골 취소! (' + s.us + '-' + s.ts + ')', { raw: 1 }, 400); highlight('📺', 'VAR · 상대 골 취소'); }
     if (P.off != null && s.off != null && s.off > P.off && s.min - (C.offAt == null ? -99 : C.offAt) >= 6) { C.offAt = s.min; vBurst('offU', rint(1, 3), 3000, 300); }
     if (P.ooff != null && s.ooff != null && s.ooff > P.ooff && s.min - (C.offAt == null ? -99 : C.offAt) >= 6) { C.offAt = s.min; vBurst('offT', rint(1, 3), 3000, 300); }
     if (P.wd != null && s.wd != null && s.wd > P.wd) vBurst('wood', rint(3, 5), 3500, 200);
@@ -1455,6 +1745,7 @@
     try { (s.men || []).forEach(function (p) { if ((p.goals || 0) >= 3 && p.name) cardAdd('hat', '🎩', last(p.name), '해트트릭 · ' + p.goals + '골'); }); if (base === 'ftW' && C.econ && C.econ.parts.some(function (p) { return p && p[2] === '결승'; })) cardAdd('fin', '🏆', C.ctx.cs + ' 우승', '결승 ' + s.us + '-' + s.ts + ' 승리'); } catch (e) { }
     C.post = { at: C.overAt + (k === base && !dedicated ? 39000 : 17000), left: rint(2, 3) };
     bfEnd(s,base,k !== base);
+    if (k === base && !dedicated) m2End(s,base);
     if (dedicated && !B.closed && k === base) burst(base,x,6,10000);
     ensureTimer();
   }
@@ -1489,6 +1780,13 @@
   // Last gate before pump's priority goal path. Timers from an earlier phase may still enqueue work.
   function phaseQueue(now) {
     var ph = phase(), post = C.post, age = now - C.overAt, B = C.prev && C.prev.bf;
+    if (C.prev && C.prev.m2 && C.q.length) {
+      var hold = ph === 'pk' || B && (B.hot || B.closed) || C.q.some(function (j) { return j.x && j.x.priority; });
+      C.q = C.q.filter(function (j) {
+        if (!(j.x && j.x.m2)) return true;
+        return !hold && (ph === 'ft' ? /^(boss|fanMvp)$/.test(j.sit) && age < 39000 : now - j.at < 4500);
+      });
+    }
     bfQueue(B,now);
     if (B && B.wait) return;
     if (ph === 'pk' && C.q.length) C.q = C.q.filter(function (j) { return j.book && /^pk/.test(j.sit) && (j.x.kick || !C.pkQuiet); });
