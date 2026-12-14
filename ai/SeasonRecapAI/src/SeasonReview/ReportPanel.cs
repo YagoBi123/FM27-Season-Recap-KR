@@ -115,6 +115,7 @@ namespace SeasonReview
             try { HideToast(); } catch (Exception) { }
             try { HideInFm("shutdown"); } catch (Exception) { }
             try { HideInFmGoal("shutdown"); } catch (Exception) { }
+            try { HideInFmFt("shutdown"); } catch (Exception) { }
             try { Teardown(); } catch (Exception) { }
         }
 
@@ -126,6 +127,8 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
                 if (_igObject != null) HideInFmGoal("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                InFmFtWanted = false;
                 return;
             }
             // v5.16.4: switched off from Yagobi while the game runs: no key, no pop-ups, and an open panel closes.
@@ -135,6 +138,8 @@ namespace SeasonReview
                 if (_toastObject != null) HideToast();
                 if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
                 if (_igObject != null) HideInFmGoal("panel off");
+                if (_ftObject != null) HideInFmFt("panel off");
+                InFmFtWanted = false;
                 return;
             }
             try
@@ -145,6 +150,7 @@ namespace SeasonReview
                 TickToast();
                 TickInFm();   // infm-v1 (lab, default off)
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
+                TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2

@@ -739,6 +739,7 @@ namespace SeasonReview
             {
                 var m = DetailOf(Fixture(r, key), result.club, during, today, rootClock);
                 notes = notes == null ? Note : notes + " || " + Note;
+                if (m != null && (m.home == result.club || m.away == result.club)) NoteFullTimeCandidate(m);
                 if (m == null || !m.live || m.home != result.club && m.away != result.club) continue;
                 // The fullest answer wins (the match on screen usually; the next fixture as the fallback).
                 if (result.match == null) { result.match = m; continue; }
@@ -793,6 +794,7 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
+            if (result.match != null) NoteFullTimeCandidate(result.match);
             // ko-gap-v2 (Fable 615 R-1): the full read that the tick asks for when it ends the live state can also find no match node while FM
             // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
             // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
@@ -837,6 +839,21 @@ namespace SeasonReview
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        private static string _ftLiveKey;
+        private static Detail _ftDetail;
+        private static DateTime _ftAt = DateTime.MinValue;
+        internal static Detail FullTimeNow => _ftDetail != null && (DateTime.UtcNow - _ftAt).TotalSeconds < 75 ? _ftDetail : null;
+        internal static void NoteFullTimeCandidate(Detail m)
+        {
+            if (m == null || m.replay == "True" || m.home == null || m.away == null) return;
+            string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
+            bool fin = m.done || (!string.IsNullOrEmpty(m.period) && (m.period.Equals("FullTime", StringComparison.OrdinalIgnoreCase) || m.period.Equals("FT", StringComparison.OrdinalIgnoreCase) || m.period.IndexOf("After", StringComparison.OrdinalIgnoreCase) == 0 || m.period.IndexOf("종료", StringComparison.Ordinal) >= 0));
+            if (m.live && !fin) { _ftLiveKey = k; return; }
+            if (!fin || k != _ftLiveKey) return;
+            if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
+            else { _ftDetail.done |= m.done; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; }
+            _ftAt = DateTime.UtcNow;
+        }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
         /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>
         public static (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers)? CardNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home, m.away, m.hs, m.@as, m.time, m.period, m.mineHome, m.scorers); } }
@@ -941,7 +958,7 @@ namespace SeasonReview
         }
 
         /// <summary>1 = goal / scored penalty, 2 = own goal, 0 = anything else (including missed penalties, disallowed goals, shootout).</summary>
-        private static int GoalIncidentKind(string raw)
+        internal static int GoalIncidentKind(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return 0;
             int s = 0, e = raw.Length;
@@ -1026,7 +1043,7 @@ namespace SeasonReview
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
-                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }
+                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
                     return JsonSerializer.Serialize(last, Options);
@@ -1051,6 +1068,7 @@ namespace SeasonReview
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
                 d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
+                NoteFullTimeCandidate(d);
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
