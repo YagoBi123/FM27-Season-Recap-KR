@@ -30,13 +30,13 @@ namespace SeasonReview
         private PanelSettings _ipSettings;
         private readonly IpSlot[] _ipSlots = new IpSlot[IpSlotCount];
         private readonly bool[] _ipSeenInPush = new bool[IpSlotCount];
-        private bool _pushOn, _ipBroken;
+        private bool _pushOn, _noticeOn, _ipBroken;
         private int _switchDelay, _pushDelay = -1;
         private long _ipSeenSeq, _ipTicks, _ipTicksMax, _ipFrames, _ipUpdates, _ipShownFrames;
         private DateTime _ipNextLook = DateTime.MinValue, _ipLogAt = DateTime.MinValue;
         private double _ipCreateMs = -1;
 
-        private bool IsInFmPushChannelOn() => _pushOn;
+        private bool IsInFmPushChannelOn() => _pushOn || _noticeOn;
 
         private void TickInFmPush()
         {
@@ -342,11 +342,12 @@ namespace SeasonReview
         {
             if (_ipLogAt == DateTime.MinValue) { _ipLogAt = now; return; }
             if ((now - _ipLogAt).TotalSeconds < 60) return;
-            if (_pushOn && _ipFrames > 0)
+            if (_ipFrames > 0)
             {
                 double f = Stopwatch.Frequency;
-                Plugin.L.LogInfo($"In-FM push (lab) last minute: frames {_ipFrames}, shown {_ipShownFrames}, text updates {_ipUpdates}, " +
-                    $"our work avg {_ipTicks * 1e6 / f / _ipFrames:0.0} µs/frame, worst {_ipTicksMax * 1000.0 / f:0.00} ms, build {(_ipCreateMs < 0 ? "-" : _ipCreateMs.ToString("0.0"))} ms.");
+                string tail = $"frames {_ipFrames}, shown {_ipShownFrames}, text updates {_ipUpdates}, our work avg {_ipTicks * 1e6 / f / _ipFrames:0.0} µs/frame, worst {_ipTicksMax * 1000.0 / f:0.00} ms, build {(_ipCreateMs < 0 ? "-" : _ipCreateMs.ToString("0.0"))} ms.";
+                if (_pushOn) Plugin.L.LogInfo("In-FM push (lab) last minute: " + tail);
+                if (_noticeOn) Plugin.L.LogInfo("In-FM notice (lab) last minute: " + tail);
             }
             _ipLogAt = now; _ipTicks = _ipTicksMax = _ipFrames = _ipUpdates = _ipShownFrames = 0;
         }

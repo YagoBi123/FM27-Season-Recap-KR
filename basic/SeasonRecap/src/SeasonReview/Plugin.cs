@@ -42,6 +42,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
         internal static ConfigEntry<bool> InFmPush;   // infm-push-v1 (lab)
+        internal static ConfigEntry<bool> InFmNotice; // infm-notice-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -130,6 +131,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw Yagobi's GOAL box inside FM itself during our match (replaces InFmCard's prototype GOAL card when 'goal' is listed in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc goal').");
             InFmPush = Config.Bind("Lab", "InFmPush", false,
                 "LAB test (off by default): accept app->DLL draw payloads over POST /api/infm/push when 'push' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmNotice = Config.Bind("Lab", "InFmNotice", false,
+                "LAB test (off by default): show short 6 s non-overlapping notices (injuries, completed transfers, milestones, imminent contracts) inside FM when 'notice' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

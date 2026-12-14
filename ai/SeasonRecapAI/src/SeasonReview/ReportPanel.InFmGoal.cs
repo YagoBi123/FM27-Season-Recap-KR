@@ -258,7 +258,7 @@ namespace SeasonReview
         /// </summary>
         private void SyncInFmSwitches()
         {
-            bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true, pushOn = Plugin.InFmPush?.Value == true;
+            bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true, pushOn = Plugin.InFmPush?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             string place = "tc";
             int delay = 0;
             try
@@ -270,7 +270,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        bool hasNames = false, namedGoal = false, namedStrip = false, namedPush = false;
+                        bool hasNames = false, namedGoal = false, namedStrip = false, namedPush = false, namedNotice = false;
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
@@ -284,14 +284,16 @@ namespace SeasonReview
                                 if (w.Equals("goal", StringComparison.OrdinalIgnoreCase)) namedGoal = true;
                                 else if (w.Equals("strip", StringComparison.OrdinalIgnoreCase) || w.Equals("card", StringComparison.OrdinalIgnoreCase)) namedStrip = true;
                                 else if (w.Equals("push", StringComparison.OrdinalIgnoreCase)) namedPush = true;
+                                else if (w.Equals("notice", StringComparison.OrdinalIgnoreCase)) namedNotice = true;
                             }
                         }
-                        if (!master) { stripOn = false; goalOn = false; pushOn = false; }
+                        if (!master) { stripOn = false; goalOn = false; pushOn = false; noticeOn = false; }
                         else
                         {
                             goalOn = hasNames ? namedGoal : (Plugin.InFmGoal?.Value == true);
                             stripOn = !hasNames || namedStrip || namedGoal;
                             pushOn = hasNames ? namedPush : (Plugin.InFmPush?.Value == true);
+                            noticeOn = hasNames ? namedNotice : (Plugin.InFmNotice?.Value == true);
                         }
                     }
                 }
@@ -301,7 +303,8 @@ namespace SeasonReview
             if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + place + ")" : "off") + ".");
             if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + place + ")" : "off") + ".");
             if (pushOn != _pushOn) Plugin.L.LogInfo("In-FM push (lab): " + (pushOn ? "on" : "off") + ".");
-            _ifOn = stripOn; _ifPlace = place; _igOn = goalOn; _igPlace = place; _pushOn = pushOn;
+            if (noticeOn != _noticeOn) Plugin.L.LogInfo("In-FM notice (lab): " + (noticeOn ? "on" : "off") + ".");
+            _ifOn = stripOn; _ifPlace = place; _igOn = goalOn; _igPlace = place; _pushOn = pushOn; _noticeOn = noticeOn;
             _switchDelay = delay; _ifDelay = _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
         }
@@ -310,7 +313,7 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push");
+            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_noticeOn, "notice");
             return sb.Append(']').ToString();
         }
 
