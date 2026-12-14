@@ -2007,6 +2007,7 @@ html[data-uiskin="gemini-atelier"] .st-card .st-gsx{gap:6.4px 8.5px}
 @media (max-width:1180px){html[data-uiskin="gemini-atelier"] .st-ov.st-tabs .st-nav button{padding:8.5px 10.6px}}
 @media (max-width:900px){html[data-uiskin="gemini-atelier"] .st-ov.st-tabs .st-nav button{padding:8.5px 8.5px}}
 html[data-uiskin="gemini-atelier"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:8.5px;padding-right:8.5px}
+html[data-uiskin="gemini-atelier"] body.v6 .ovpv .gs .min{padding:0 3.2px !important}
 html[data-uiskin="gemini-atelier"] body.v6.yl .card{padding:0 12.7px 10.6px}
 html[data-uiskin="gemini-atelier"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-atelier"] body.v6.yl .card > h4:first-child{padding:7.4px 12.7px}

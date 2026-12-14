@@ -2009,6 +2009,7 @@ html[data-uiskin="claude-pitch"] .st-card .st-gsx{gap:5.5px 7.4px}
 @media (max-width:1180px){html[data-uiskin="claude-pitch"] .st-ov.st-tabs .st-nav button{padding:7.4px 9.2px}}
 @media (max-width:900px){html[data-uiskin="claude-pitch"] .st-ov.st-tabs .st-nav button{padding:7.4px 7.4px}}
 html[data-uiskin="claude-pitch"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:7.4px;padding-right:7.4px}
+html[data-uiskin="claude-pitch"] body.v6 .ovpv .gs .min{padding:0 2.8px !important}
 html[data-uiskin="claude-pitch"] body.v6.yl .card{padding:0 11px 9.2px}
 html[data-uiskin="claude-pitch"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="claude-pitch"] body.v6.yl .card > h4:first-child{padding:6.4px 11px}

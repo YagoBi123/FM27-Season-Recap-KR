@@ -60,6 +60,23 @@
     return out.filter(function (x, i) { return out.indexOf(x) === i; });
   }
 
+  // sub-drop-v2 (PC 621: a sub FM dropped after 「아니요」 stayed '↑ 대기' for ~45 match minutes): the clean-up ran only inside
+  // context(), which the FM-top panel calls only with its picker or 교체 tab open, so the send minute and score were taken late
+  // (after that goal). Now: stamped when sent, and the panel runs this every tick while something waits.
+  function prune(m, mineHome, played) {
+    if (!m) return;
+    if (!played) { played = {}; ((mineHome ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) played[cleanName(p.name)] = 1; }); }
+    var mn0 = minute(m), sc0 = (+m.hs || 0) + (+m['as'] || 0);
+    S.pend.forEach(function (x) { if (x.m0 == null) { x.m0 = mn0; x.sc0 = sc0; } if (!x.gAt && sc0 > x.sc0 && mn0 != null) { x.gAt = mn0; x.gT = Date.now(); if (!S.askTold) { S.askTold = 1; try { Y.toast('🔁', '골 뒤 FM 확인 창', 'FM이 「전술 변경을 수행할까요?」 물으면 「예」 · 야고비가 보낸 교체예요'); } catch (e) { } } } });
+    S.pend = S.pend.filter(function (x) {
+      if (played[cleanName(x.in)]) return false;
+      var lost = mn0 != null && x.m0 != null && (x.gAt != null ? mn0 - x.gAt >= 2 && Date.now() - (x.gT || 0) >= 15000 : mn0 - x.m0 >= 6);   // sub-drop-v1 (PC 226): with 「예」 FM brings him on at that goal's stoppage, so 2 minutes on he is either on or dropped (「아니요」)
+      if (lost) { S.lost = (S.lost || []).filter(function (y) { return y.out !== x.out; }).concat([{ out: x.out, in: x.in, goal: x.gAt != null }]); return false; }
+      return Date.now() - x.at < 10 * 60 * 1000;
+    });
+    if (S.lost) S.lost = S.lost.filter(function (y) { return !played[cleanName(y.in)]; });
+    if (S.last && S.last.ok && S.lastAt && Date.now() - S.lastAt > 8000 && ((S.lastIns || []).every(function (n) { return played[cleanName(n)]; }) || Date.now() - S.lastAt > 180000)) { S.last = null; S.lastIns = null; } // qs-done-v1: '투입 준비 ✓' goes once he is on
+  }
   // ── the match as the table sees it ──
   function minute(m) { var t = String(m && m.time || ''); var n = parseInt(t, 10); return isNaN(n) ? null : n; }
   function context(d, m, mineHome) {
@@ -78,20 +95,17 @@
     // sub-ask-v1 (PC 12-05 찰턴전: a goal came while a sent sub waited; FM asked "이 골 이후에 전술 변경을 수행?" and 아니요 dropped it
     // without a word, Yagobi kept '1명 대기'): note the score and minute when the sub was sent. A goal after it = FM will ask → say '예'.
     // Still not on 6 match minutes later (or 4 after that goal) = FM let it go → say so, offer to send again.
-    var mn0 = minute(m), sc0 = (+m.hs || 0) + (+m['as'] || 0);
-    S.pend.forEach(function (x) { if (x.m0 == null) { x.m0 = mn0; x.sc0 = sc0; } if (!x.gAt && sc0 > x.sc0 && mn0 != null) { x.gAt = mn0; if (!S.askTold) { S.askTold = 1; try { Y.toast('🔁', '골 뒤 FM 확인 창', 'FM이 「전술 변경을 수행할까요?」 물으면 「예」 · 야고비가 보낸 교체예요'); } catch (e) { } } } });
-    S.pend = S.pend.filter(function (x) {
-      if (played[cleanName(x.in)]) return false;
-      var lost = mn0 != null && x.m0 != null && (x.gAt != null ? mn0 - x.gAt >= 4 : mn0 - x.m0 >= 6);
-      if (lost) { S.lost = (S.lost || []).filter(function (y) { return y.out !== x.out; }).concat([{ out: x.out, in: x.in, goal: x.gAt != null }]); return false; }
-      return Date.now() - x.at < 10 * 60 * 1000;
-    });
-    if (S.lost) S.lost = S.lost.filter(function (y) { return !played[cleanName(y.in)]; });
-    if (S.last && S.last.ok && S.lastAt && Date.now() - S.lastAt > 8000 && ((S.lastIns || []).every(function (n) { return played[cleanName(n)]; }) || Date.now() - S.lastAt > 180000)) { S.last = null; S.lastIns = null; } // qs-done-v1: '투입 준비 ✓' goes once he is on
+    prune(m, mineHome, played);
     var pendIn = {}, pendOut = {}; S.pend.forEach(function (x) { pendIn[cleanName(x.in)] = 1; pendOut[cleanName(x.out)] = 1; });
     bench = bench.filter(function (b) { return !pendIn[b.name]; });
     var used = Math.max(0, men.filter(function (p) { return p && p.name; }).length - 11);
     var gSubs = m.qsSubs != null ? +m.qsSubs : null, gStops = m.qsStops != null ? +m.qsStops : null;
+    // sub-count-v1 (PC 226: FT board '0 남음' vs FM 1): FM's count stops coming when its quiet look stops (full time, 45 s old).
+    // Keep the last count FM gave for this match and take off only the subs seen since, never our own guess.
+    var mk = [m.home, m.away, m.date].join('|');
+    if (S.gMemo && (S.gMemo.k !== mk || used < S.gMemo.u)) S.gMemo = null;   // Fable R-1: a replay of the same match starts again
+    if (gSubs != null) S.gMemo = { k: mk, g: gSubs, u: used };
+    else if (S.gMemo && S.gMemo.k === mk) gSubs = Math.max(0, S.gMemo.g - Math.max(0, used - S.gMemo.u));
     var us = +(mineHome ? m.hs : m['as']) || 0, them = +(mineHome ? m['as'] : m.hs) || 0;
     return { sq: sq, on: on.filter(function (p) { return !pendOut[p.name]; }), bench: bench, used: used, us: us, them: them, min: minute(m), m: m, gSubs: gSubs, gStops: gStops, pend: S.pend.length };
   }
@@ -249,7 +263,7 @@
     var sw = stopWhy(Y.state && Y.state.data); if (sw) { S.last = { ok: false, stop: 1, text: sw === 'stop' ? 'FM이 멈춰 있어요 · 경기를 재개한 뒤 눌러 주세요 (멈춘 FM에 교체를 보내면 FM이 「변경사항 적용」에서 기다려요)' : STOP_KO[sw] }; redraw(); return; }   // qa523e-v1 → sub-stop-v2
     if (S.lost) S.lost = S.lost.filter(function (y) { return !pairs.some(function (p) { return p.out === y.out; }); });
     S.sending = true; S.last = null; redraw();
-    fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }) }) })
+    fetch('/api/match/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: pairs.map(function (x) { return { out: x.out, in: x.in }; }), how: (function () { try { return localStorage.getItem('yagobi.sub.how') || undefined; } catch (e) { } })() })   /* sub-how-v2: PC probe only ('full' · 'noclose'); unset = default (no 'making changes', PC 621) */ })
       .then(function (r) { if (r.status === 404) throw new Error('old'); return r.json(); })
       .then(function (j) { if (!j || !j.ok) throw new Error(j && j.error || 'bad'); poll(pairs, 0); })
       .catch(function (e) { S.sending = false; S.last = { ok: false, text: String(e && e.message) === 'old' ? '이 기능은 야고비 모드를 업데이트해야 써요 (FM 재시작 필요)' : '보내지 못했어요: ' + (e && e.message || e) }; redraw(); });
@@ -264,7 +278,7 @@
         if (st === 'sent' || st === 'pending') {
           S.queue = S.queue.filter(function (x) { return !pairs.some(function (p) { return p.out === x.out && p.in === x.in; }); });
           S.left = null;
-          if (st === 'pending') pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now() }); });
+          if (st === 'pending') { var pm = Y.state && Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match, pmn = minute(pm), psc = pm ? (+pm.hs || 0) + (+pm['as'] || 0) : null; pairs.forEach(function (p) { S.pend.push({ out: p.out, in: p.in, at: Date.now(), m0: pmn, sc0: pmn != null ? psc : undefined }); }); }   // sub-drop-v2: minute and score as sent
           var t = pairs.map(function (p) { return Y.lastName(p.out) + ' → ' + Y.lastName(p.in); }).join(', ') + ' 교체 준비 ✓ 경기가 다음에 멈출 때 들어가요';   // sub-pin-v1: says who goes off too
           S.last = { ok: true, text: t }; S.lastAt = Date.now(); S.lastIns = pairs.map(function (p) { return p.in; });
           try { var dd = Y.state.data, kk = Y.careerKey(dd, 'subsent'), LG = Y.loadJson(kk, []) || [], dt = String((dd.liveMatch && dd.liveMatch.match && dd.liveMatch.match.date) || (dd.next && dd.next[0] && dd.next[0].date) || dd.gameDate || '').slice(0, 10); pairs.forEach(function (p) { LG.push({ date: dt, out: p.out, in: p.in, rec: S.fromRec ? 1 : 0 }); }); if (LG.length > 300) LG = LG.slice(-300); Y.saveJson(kk, LG); } catch (e) { } S.fromRec = 0;   // plot-v1 용병술 장부 (기록만)
@@ -412,5 +426,5 @@
     try { subMarks(); } catch (e) { }
   })();
 
-  Y.mods.subs = { bar: bar, _state: S, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench, bench: function (c, out) { return benchFor(out, c, cfg().mode); }, stopWhy: stopWhy, stopKo: STOP_KO };   // pp-sub-v1: the FM 위 선수 기록 판 lists the same bench order   // pp-tab-v1: the 선수 표 menu opens the same bench picker
+  Y.mods.subs = { bar: bar, _state: S, prune: function (m, h) { try { if (S.pend.length || S.lost) prune(m, h); } catch (e) { } }, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench, bench: function (c, out) { return benchFor(out, c, cfg().mode); }, stopWhy: stopWhy, stopKo: STOP_KO };   // pp-sub-v1: the FM 위 선수 기록 판 lists the same bench order   // pp-tab-v1: the 선수 표 menu opens the same bench picker
 })();

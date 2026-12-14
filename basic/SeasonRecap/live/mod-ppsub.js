@@ -30,6 +30,7 @@
     var m = matchOf(d); if (!m || !m.live || m.done || /^FullTime$/i.test(m.period || '')) { reset(); return false; }
     try { if (Y.mcOver && Y.mcOver(m)) { reset(); return false; } } catch (e) { }
     if (!su()) { if (Y.loadMod) Y.loadMod('subs', redraw); return false; }
+    try { if (su().prune) su().prune(m, mineHome(d, m)); } catch (e) { }   // sub-drop-v2: waiting subs are checked every tick, not only with the picker open
     return true;
   }
   function reset() { P.out = P.sel = P.so = P.si = null; P.q = []; P.tab = false; P.all = false; }
