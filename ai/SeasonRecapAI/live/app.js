@@ -11126,7 +11126,6 @@
   function deadlineCard(d) {
     var dl = deadlineOf(d); if (!dl) return '';
     var bid = 'dl:' + (dl.w.name || '') + ':' + (dl.w.to || ''); if (bnxOff(d, bid)) return '';
-    if ((dl.left === 0 || dl.left === 1) && !isMini && !isOverlay) return '';   // dl-one-v1 (Fable S-2): D-1 · D-day the top dlstrip carries it, one item only
     var deals = dealsIn(d, dl.w), all = deals.buys.map(function (t) { return { t: t, inb: true }; }).concat(deals.sells.map(function (t) { return { t: t, inb: false }; }))
       .sort(function (a, b) { return (b.t.date || '').localeCompare(a.t.date || ''); });
     var label = dl.left === 0 ? 'D-DAY · 오늘 밤 문이 닫혀요' : 'D-' + dl.left + ' · ' + md(dl.w.to) + ' 마감';

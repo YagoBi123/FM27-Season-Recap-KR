@@ -282,3 +282,4 @@ dialog.pm-dialog {
 .pm-lead-f > summary::after { content:'▾'; float:right; opacity:.6 }
 .pm-lead-f[open] > summary::after { content:'▴' }
 .pm-lead-f[open] > summary { margin-bottom:6px }
+.pm-lead-f > .pm-lead > h2 { display:none }   /* summary already names it */
