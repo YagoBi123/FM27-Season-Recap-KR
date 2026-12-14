@@ -30,7 +30,9 @@ namespace SeasonReview
         private static ReportArtwork _art;
         private static Dictionary<string, ArtworkImage> _facesByName;
         private static Dictionary<string, (int Goals, int Assists)> _seasonByName;
-        private static Dictionary<string, string> _posByName;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
+        private static Dictionary<string, string> _posByName;
+        private static List<(string Date, int Month, string Opp, int Us, int Them)> _h2hResults;
+        private static Dictionary<string, (string Name, int Goals)> _oppTopScorers;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -208,6 +210,7 @@ namespace SeasonReview
             {
                 _statsJson = json;
                 _statsDate = gameDate;
+                _oppTopScorers = ParseLeagueTopScorers(json);
                 _version++; _fullVersion++;
             }
         }
@@ -364,6 +367,12 @@ namespace SeasonReview
                         _seasonByName = season;
                         _posByName = posMap;
                     }
+                    var h2h = new List<(string, int, string, int, int)>();
+                    if (data.Matches != null)
+                        for (int i = 0; i < data.Matches.Count; i++)
+                            if (data.Matches[i] is { Friendly: false } mr && !string.IsNullOrWhiteSpace(mr.Opponent))
+                                h2h.Add((mr.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "", mr.Date?.Month ?? 0, mr.Opponent.Trim(), mr.GoalsFor, mr.GoalsAgainst));
+                    _h2hResults = h2h;
                 }
                 Task.Run(() =>
                 {
@@ -431,6 +440,64 @@ namespace SeasonReview
                 if (art?.Crest == null || !art.Crest.Contents.IsValueCreated) return null;
                 try { return art.ClubColor; } catch (Exception) { return null; }
             }
+        }
+
+        private static Dictionary<string, (string Name, int Goals)> ParseLeagueTopScorers(string json)
+        {
+            var map = new Dictionary<string, (string Name, int Goals)>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("league", out var lg) || lg.ValueKind != JsonValueKind.Array) return map;
+                foreach (var b in lg.EnumerateArray())
+                {
+                    string k = b.TryGetProperty("key", out var ke) && ke.ValueKind == JsonValueKind.String ? ke.GetString() : "";
+                    if (k == null || (k.IndexOf("Goal", StringComparison.OrdinalIgnoreCase) < 0 && !k.Contains("득점")) || k.IndexOf("Expected", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!b.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var r in rows.EnumerateArray())
+                    {
+                        string cl = r.TryGetProperty("club", out var ce) && ce.ValueKind == JsonValueKind.String ? ce.GetString()?.Trim() : null;
+                        string nm = r.TryGetProperty("name", out var ne) && ne.ValueKind == JsonValueKind.String ? ne.GetString()?.Trim() : null;
+                        int g = r.TryGetProperty("value", out var ve) && ve.ValueKind == JsonValueKind.Number ? (int)Math.Round(ve.GetDouble()) : 0;
+                        if (!string.IsNullOrEmpty(cl) && !string.IsNullOrEmpty(nm) && g > 0 && (!map.TryGetValue(cl, out var cur) || g > cur.Goals)) map[cl] = (nm, g);
+                    }
+                }
+            }
+            catch (Exception) { }
+            return map;
+        }
+
+        internal static string LastH2hLine(string opp, string todayDate)
+        {
+            if (string.IsNullOrWhiteSpace(opp)) return "";
+            List<(string Date, int Month, string Opp, int Us, int Them)> list;
+            lock (Gate) list = _h2hResults;
+            if (list == null || list.Count == 0) return "";
+            string d0 = (todayDate ?? "").Length >= 10 ? todayDate.Substring(0, 10) : "9999-99-99";
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var r = list[i];
+                if (!string.Equals(r.Opp, opp.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                if (r.Date.Length == 10 && d0.Length == 10 && string.CompareOrdinal(r.Date, d0) >= 0) continue;
+                string res = r.Us > r.Them ? "승" : r.Us < r.Them ? "패" : "무";
+                return "지난 맞대결 " + r.Us + "-" + r.Them + " " + res + (r.Month > 0 ? " (" + r.Month + "월)" : "");
+            }
+            return "";
+        }
+
+        internal static (string Name, string Line) OpponentWatchPlayer(string opp, List<LiveMatch.Man> oppMen)
+        {
+            Dictionary<string, (string Name, int Goals)> map;
+            lock (Gate) map = _oppTopScorers;
+            if (map != null && !string.IsNullOrWhiteSpace(opp) && map.TryGetValue(opp.Trim(), out var top))
+                return (top.Name, "상대 득점 1위 · 리그 " + top.Goals + "골");
+            if (oppMen != null && oppMen.Count > 0)
+            {
+                for (int i = oppMen.Count - 1; i >= 0; i--)
+                    if (oppMen[i] != null && !string.IsNullOrWhiteSpace(oppMen[i].name) && !(oppMen[i].on > 0))
+                        return (oppMen[i].name, "상대 공격 경계 1순위");
+            }
+            return (string.IsNullOrWhiteSpace(opp) ? "상대 키맨" : opp.Trim(), "상대 주요 선수");
         }
 
         /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>

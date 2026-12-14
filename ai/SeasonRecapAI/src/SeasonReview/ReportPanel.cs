@@ -146,6 +146,7 @@ namespace SeasonReview
                 if (_ftObject != null) HideInFmFt("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_ogKey != null) ResetOther();
+                if (_luObject != null) HideInFmLineup("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -166,6 +167,7 @@ namespace SeasonReview
                 if (_ftObject != null) HideInFmFt("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_ogKey != null) ResetOther();
+                if (_luObject != null) HideInFmLineup("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -186,6 +188,7 @@ namespace SeasonReview
                 TickInFmSub();
                 TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmOther();
+                TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
                 TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
