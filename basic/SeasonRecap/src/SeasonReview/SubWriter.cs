@@ -190,6 +190,7 @@ namespace SeasonReview
             string left = Text(_subsLeft), stops = Text(_stopsLeft);
             _lines.Add("남은 교체 " + (left ?? "?") + " · 남은 교체 기회 " + (stops ?? "?"));
             _lines.Add("명단 " + string.Join(", ", map.OrderBy(p => p.Value.Slot).Select(p => p.Value.Slot + ":" + p.Key)));
+            try { LiveHub.NoteNames(map.Keys); } catch (Exception) { }   // name-full-v2
             if (_order.Watch)
             {
                 var seen = new SubWrite.Seen { Subs = int.TryParse(left, out int l) ? l : null, Stops = int.TryParse(stops, out int st) ? st : null };

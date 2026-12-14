@@ -28,6 +28,11 @@ namespace SeasonReview
         // (the Yagobi window outlives FM and keeps the old full answer under its fv)
         private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
+        private static Dictionary<string, ArtworkImage> _facesByName;
+        private static Dictionary<string, (int Goals, int Assists)> _seasonByName;
+        private static Dictionary<string, string> _posByName;
+        private static List<(string Date, int Month, string Opp, int Us, int Them)> _h2hResults;
+        private static Dictionary<string, (string Name, int Goals)> _oppTopScorers;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -100,6 +105,7 @@ namespace SeasonReview
             string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
             Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
+            LiveMatch.ObserveFlags(time, play, rep);
             Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
                 + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
         }
@@ -205,6 +211,7 @@ namespace SeasonReview
             {
                 _statsJson = json;
                 _statsDate = gameDate;
+                _oppTopScorers = ParseLeagueTopScorers(json);
                 _version++; _fullVersion++;
             }
         }
@@ -213,7 +220,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { _json = null; _html = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
+            lock (Gate) { _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
             try { Pictures.Clear(); } catch (Exception) { }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
@@ -246,6 +253,7 @@ namespace SeasonReview
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
+            if (on) lock (Gate) { _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
             _noClubJson = j;
         }
@@ -285,6 +293,7 @@ namespace SeasonReview
             _eventRequested = false;
         }
 
+        internal static volatile SeasonData LastSeasonData;
         private static string _lastWho;
         private static int _lastPlayed, _shortReads;
 
@@ -312,6 +321,7 @@ namespace SeasonReview
                 }
                 _shortReads = 0;
                 _lastWho = who;
+                LastSeasonData = data;
                 try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }
@@ -328,7 +338,8 @@ namespace SeasonReview
                     _gameDate = data.Date;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.
-                    if (_statsJson != null && _statsClub != data.Club) { _statsJson = null; _statsDate = null; _statsRequested = true; }
+                    if (_statsClub != null && !string.Equals(_statsClub, data.Club, StringComparison.Ordinal))
+                    { _statsJson = null; _statsDate = null; _statsRequested = true; _facesByName = null; _seasonByName = null; _posByName = null; }
                     _statsClub = data.Club;
                     _published = DateTime.UtcNow;
                     if (!ReferenceEquals(_art, data.Artwork))
@@ -336,6 +347,35 @@ namespace SeasonReview
                         _art = data.Artwork;
                         Pictures.Clear();
                     }
+                    if (data.Artwork != null)
+                    {
+                        var faces = new Dictionary<string, ArtworkImage>(StringComparer.OrdinalIgnoreCase);
+                        var season = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
+                        var posMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var list in new[] { data.Players, data.YouthPlayers })
+                        {
+                            if (list == null) continue;
+                            for (int i = 0; i < list.Count; i++)
+                            {
+                                var pl = list[i];
+                                if (!string.IsNullOrWhiteSpace(pl?.Name) && !pl.LoanedOut) season[pl.Name.Trim()] = (pl.Goals, pl.Assists);
+                                if (!string.IsNullOrWhiteSpace(pl?.Name) && (pl.Position ?? pl.BestPosition) is string ps && ps.Length > 0) posMap[pl.Name.Trim()] = ps.Trim();
+                                if (string.IsNullOrWhiteSpace(pl?.Name) || pl.PersonId is not uint pid) continue;
+                                var img = data.Artwork.Face(pid);
+                                if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
+                            }
+                        }
+                        _facesByName = faces;
+                        _seasonByName = season;
+                        _posByName = posMap;
+                        NoteNames(posMap.Keys);   // name-full-v2
+                    }
+                    var h2h = new List<(string, int, string, int, int)>();
+                    if (data.Matches != null)
+                        for (int i = 0; i < data.Matches.Count; i++)
+                            if (data.Matches[i] is { Friendly: false } mr && !string.IsNullOrWhiteSpace(mr.Opponent))
+                                h2h.Add((mr.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "", mr.Date?.Month ?? 0, mr.Opponent.Trim(), mr.GoalsFor, mr.GoalsAgainst));
+                    _h2hResults = h2h;
                 }
                 Task.Run(() =>
                 {
@@ -365,6 +405,141 @@ namespace SeasonReview
             }
         }
         private static string _buildError;
+
+        /// <summary>infm-scorer-v1 (lab): read-only lookup of a squad player's face pack image by name (null when missing; never returns the kit).</summary>
+        public static ArtworkImage FaceByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, ArtworkImage> map;
+            lock (Gate) map = _facesByName;
+            return map != null && map.TryGetValue(name.Trim(), out var img) ? img : null;
+        }
+
+        /// <summary>Fable FIX-2: a squad player's season goals / assists as the last full report read them (before this match); null when unknown.</summary>
+        public static (int Goals, int Assists)? SeasonByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, (int Goals, int Assists)> map;
+            lock (Gate) map = _seasonByName;
+            return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
+        }
+
+        /// <summary>jacob 12-14: a squad player's position as 야고비 shows it (most used starting position, else FM's best position); null when unknown.</summary>
+        /// <summary>name-full-v1 (PC 1e52a461: 'Dael F...' on the web board, the FT card and the subq list): FM's match lists can hand a
+        /// display-cut name. When it ends in dots and exactly one squad name starts with the rest, that full name is used.</summary>
+        public static string FullName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            string t = name.TrimEnd();
+            if (!(t.EndsWith("...", StringComparison.Ordinal) || t.EndsWith("…", StringComparison.Ordinal))) return name;
+            string pre = t.TrimEnd('.', '…').TrimEnd();
+            if (pre.Length < 3) return name;
+            // name-full-v2 (PC kf53: still 'Dael F...' in-FM): _posByName is cleared when a match starts, so a name list that
+            // lives through the match is kept (filled from season data and FM's own tactic roster).
+            HashSet<string> set;
+            lock (Gate) set = _knownNames;
+            if (set == null) { if (_nameMissLogs < 6) { _nameMissLogs++; try { Trace?.Invoke($"[name] no name list yet for '{name}'"); } catch (Exception) { } } return name; }
+            string hit = null;
+            foreach (var k in set) if (k.StartsWith(pre, StringComparison.Ordinal) && k.Length > pre.Length) { if (hit != null && hit != k) return name; hit = k; }
+            if (hit == null && _nameMissLogs < 6) { _nameMissLogs++; try { Trace?.Invoke($"[name] no full name for '{name}' (known {set.Count})"); } catch (Exception) { } }
+            return hit ?? name;
+        }
+        private static int _nameMissLogs;
+
+        private static HashSet<string> _knownNames;
+        /// <summary>name-full-v2: full squad names (never ending in dots) for <see cref="FullName"/>; kept across match start.</summary>
+        public static void NoteNames(IEnumerable<string> names)
+        {
+            if (names == null) return;
+            var next = new HashSet<string>(StringComparer.Ordinal);
+            lock (Gate) if (_knownNames != null) next.UnionWith(_knownNames);
+            foreach (var n in names)
+            {
+                string t = n?.Trim();
+                if (string.IsNullOrEmpty(t) || t.EndsWith("...", StringComparison.Ordinal) || t.EndsWith("…", StringComparison.Ordinal)) continue;
+                next.Add(t);
+            }
+            if (next.Count > 400) return;
+            lock (Gate) _knownNames = next;
+        }
+
+        public static string PosByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, string> map;
+            lock (Gate) map = _posByName;
+            return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
+        }
+
+        /// <summary>infm-v1 (lab): our club's crest colour once the crest bytes are already in memory (never triggers a main-thread disk read).</summary>
+        public static (byte R, byte G, byte B)? ClubColorNow
+        {
+            get
+            {
+                ReportArtwork art;
+                lock (Gate) art = _art;
+                if (art?.Crest == null || !art.Crest.Contents.IsValueCreated) return null;
+                try { return art.ClubColor; } catch (Exception) { return null; }
+            }
+        }
+
+        private static Dictionary<string, (string Name, int Goals)> ParseLeagueTopScorers(string json)
+        {
+            var map = new Dictionary<string, (string Name, int Goals)>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("league", out var lg) || lg.ValueKind != JsonValueKind.Array) return map;
+                foreach (var b in lg.EnumerateArray())
+                {
+                    string k = b.TryGetProperty("key", out var ke) && ke.ValueKind == JsonValueKind.String ? ke.GetString() : "";
+                    if (k == null || (k.IndexOf("Goal", StringComparison.OrdinalIgnoreCase) < 0 && !k.Contains("득점")) || k.IndexOf("Expected", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    if (!b.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var r in rows.EnumerateArray())
+                    {
+                        string cl = r.TryGetProperty("club", out var ce) && ce.ValueKind == JsonValueKind.String ? ce.GetString()?.Trim() : null;
+                        string nm = r.TryGetProperty("name", out var ne) && ne.ValueKind == JsonValueKind.String ? ne.GetString()?.Trim() : null;
+                        int g = r.TryGetProperty("value", out var ve) && ve.ValueKind == JsonValueKind.Number ? (int)Math.Round(ve.GetDouble()) : 0;
+                        if (!string.IsNullOrEmpty(cl) && !string.IsNullOrEmpty(nm) && g > 0 && (!map.TryGetValue(cl, out var cur) || g > cur.Goals)) map[cl] = (nm, g);
+                    }
+                }
+            }
+            catch (Exception) { }
+            return map;
+        }
+
+        internal static string LastH2hLine(string opp, string todayDate)
+        {
+            if (string.IsNullOrWhiteSpace(opp)) return "";
+            List<(string Date, int Month, string Opp, int Us, int Them)> list;
+            lock (Gate) list = _h2hResults;
+            if (list == null || list.Count == 0) return "";
+            string d0 = (todayDate ?? "").Length >= 10 ? todayDate.Substring(0, 10) : "9999-99-99";
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var r = list[i];
+                if (!string.Equals(r.Opp, opp.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+                if (r.Date.Length == 10 && d0.Length == 10 && string.CompareOrdinal(r.Date, d0) >= 0) continue;
+                string res = r.Us > r.Them ? "승" : r.Us < r.Them ? "패" : "무";
+                return "지난 맞대결 " + r.Us + "-" + r.Them + " " + res + (r.Month > 0 ? " (" + r.Month + "월)" : "");
+            }
+            return "";
+        }
+
+        internal static (string Name, string Line) OpponentWatchPlayer(string opp, List<LiveMatch.Man> oppMen)
+        {
+            Dictionary<string, (string Name, int Goals)> map;
+            lock (Gate) map = _oppTopScorers;
+            if (map != null && !string.IsNullOrWhiteSpace(opp) && map.TryGetValue(opp.Trim(), out var top))
+                return (top.Name, "상대 득점 1위 · 리그 " + top.Goals + "골");
+            if (oppMen != null && oppMen.Count > 0)
+            {
+                for (int i = oppMen.Count - 1; i >= 0; i--)
+                    if (oppMen[i] != null && !string.IsNullOrWhiteSpace(oppMen[i].name) && !(oppMen[i].on > 0))
+                        return (oppMen[i].name, "상대 공격 경계 1순위");
+            }
+            return (string.IsNullOrWhiteSpace(opp) ? "상대 키맨" : opp.Trim(), "상대 주요 선수");
+        }
 
         /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
         public static byte[] Picture(string kind, uint? id, string name = null)

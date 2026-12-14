@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+namespace SeasonReview {
+    /// <summary>
+    /// fm-bottom-v1 (LAB, default OFF; jacob 12-14 16:32 '그거 실험해보자' = bottom-bar option A + 16:33 '자막은 그냥 중간에 떠있어?'):
+    /// FM's player-card bar (BindingExpect_SquadOverview) is hidden (visibility hidden = no clicks, opacity 0) and FM's commentary line
+    /// (CommentaryBar) slides down into its place (translate only, no relayout). Mouse at the bottom edge (~40 real px) or over the bar
+    /// brings FM's own bar back exactly as it was; it hides again 1.2 s after the mouse leaves. FM tactics screen / dialogs / off / no match
+    /// → everything restored. Read-only: only inline style values on FM's elements change and the saved values are put back.
+    /// Switch: txt word 'hidebottom', json ui.bottom = true.
+    /// </summary>
+    internal sealed partial class ReportPanel {
+        internal bool _fmBottomOn;
+        private bool _fbBroken, _fbRecheckLogged;   // Fable FIX-2: an error keeps it off for the session (the 3 s switch read can't turn it back on)
+        private VisualElement _fbSquad, _fbCom;
+        private float _fbToPx = 1f;
+        private bool _fbHidden;
+        private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
+        private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
+        private int _fbTries, _fbAt, _fbLogs; private string _fbMatch;
+
+        private void TickFmBottom(bool aside)
+        {
+            using var bottomTime = InFmPerf.Enabled && _fmBottomOn ? new InFmPerf.Timer(PerfPart.FmBottom) : default;
+            var cn = LiveMatch.CardNow;
+            string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
+            bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)
+                && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period);   // R-1: FM's own bar at HT/FT
+            if (!want)
+            {
+                ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
+                // fm-bottom-v3 (PC a3a7b253 17f: after HT FM's new bar stayed up while we kept hiding the old one): every break, FM screen
+                // or match end drops the pick, so the bar is found fresh when play goes on
+                if (_fbSquad != null || mk == null) { _fbSquad = _fbCom = null; _fbTries = 0; _fbNextFind = DateTime.MinValue; _fbHidden = false; }
+                return;
+            }
+            int t = Environment.TickCount; if (unchecked(t - _fbAt) < 80) return; _fbAt = t;
+            var now = DateTime.UtcNow;
+            try
+            {
+                if (_fbMatch != mk) { _fbMatch = mk; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
+                if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
+                if (_fbSquad == null)
+                {
+                    if (now < _fbNextFind) return;
+                    _fbTries++; _fbNextFind = now.AddSeconds(_fbTries < 6 ? 3 : 60);
+                    var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
+                    if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
+                    if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found" + (_fbCom != null ? " + commentary line" : "") + " (" + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms).");
+                }
+                // mouse at the bottom edge, or over FM's bar while it is shown → FM's own bar
+                bool inZone = false;
+                if (GameHasFocus() && GetCursorPos(out var pt))
+                {
+                    var o = new TbPoint();
+                    if (ClientToScreen(GetForegroundWindow(), ref o))
+                    {
+                        float cx = pt.X - o.X, cy = pt.Y - o.Y;
+                        if (cy >= Screen.height - 40f && cy <= Screen.height + 2f && cx >= 0f && cx <= Screen.width) inZone = true;
+                        else if (!_fbHidden) { var r = _fbSquad.worldBound; float k = _fbToPx; if (cx >= r.xMin * k - 10f && cx <= r.xMax * k + 10f && cy >= r.yMin * k - 10f && cy <= r.yMax * k + 10f) inZone = true; }
+                    }
+                }
+                if (inZone) { _fbLastIn = now; ShowFmBottom(null); return; }
+                if ((now - _fbLastIn).TotalSeconds < 1.2) return;
+                if (_fbHidden && now >= _fbRecheck)   // fm-bottom-v3: FM may build a new bar without removing the old one → look again every 10 s
+                {
+                    _fbRecheck = now.AddSeconds(30);   // Fable R-1: every 30 s (a walk can visit up to 8,000 nodes)
+                    var oldSq = _fbSquad; var oldCom = _fbCom;
+                    var rsw = System.Diagnostics.Stopwatch.StartNew(); bool got = FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx); rsw.Stop();
+                    if (!_fbRecheckLogged) { _fbRecheckLogged = true; Plugin.L.LogInfo("[fmbottom] recheck walk " + rsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms."); }
+                    if (got && nSq != oldSq)
+                    {
+                        ShowFmBottom("FM made a new card bar");
+                        _fbSquad = nSq; _fbCom = nCom; _fbToPx = nPx;
+                    }
+                }
+                if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom(); }   // FM's binding may set values back → re-apply once a second
+            }
+            catch (Exception e)
+            {
+                ShowFmBottom("error"); _fbBroken = true;
+                try { Plugin.L.LogWarning("[fmbottom] switched off for this session after an error: " + e.Message); } catch (Exception) { }
+            }
+        }
+
+        private void HideFmBottom()
+        {
+            if (_fbSquad == null) return;
+            if (!_fbHidden)
+            {
+                _fbOldVis = _fbSquad.style.visibility; _fbOldOp = _fbSquad.style.opacity;
+                if (_fbOldOp.keyword == StyleKeyword.Undefined && _fbOldOp.value <= 0.01f) _fbOldOp = new StyleFloat(StyleKeyword.Null);
+                if (_fbCom != null) _fbOldTr = _fbCom.style.translate;
+            }
+            _fbSquad.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);   // hidden = not picked: no clicks reach the cards
+            _fbSquad.style.opacity = new StyleFloat(0f);
+            if (_fbCom != null)
+            {
+                // the commentary line sits right above the card bar; slide it down by the bar's height (visual only)
+                float dy = 0f; try { var rs = _fbSquad.worldBound; var rc = _fbCom.worldBound; dy = Mathf.Max(0f, rs.yMax - rc.yMax - 4f); } catch (Exception) { }
+                if (dy > 1f) _fbCom.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(dy), 0f));
+            }
+            if (!_fbHidden && _fbLogs++ < 12) Plugin.L.LogInfo("[fmbottom] card bar hidden, commentary at the bottom.");
+            _fbHidden = true;
+        }
+
+        private void ShowFmBottom(string why)
+        {
+            if (!_fbHidden) return;
+            _fbHidden = false;
+            try { if (_fbSquad != null) { _fbSquad.style.visibility = _fbOldVis; _fbSquad.style.opacity = _fbOldOp; } } catch (Exception) { }
+            try { if (_fbCom != null) _fbCom.style.translate = _fbOldTr; } catch (Exception) { }
+            if (why != null && _fbLogs++ < 16) try { Plugin.L.LogInfo("[fmbottom] card bar back (" + why + ")."); } catch (Exception) { }
+        }
+
+        /// <summary>Bounded walk of FM's documents for the card bar and the commentary line (names from the PC 38a916db probe).</summary>
+        private void FindFmBottom()
+        {
+            _fbSquad = _fbCom = null;
+            if (FindFmBottomFresh(null, out var sq, out var com, out float px)) { _fbSquad = sq; _fbCom = com; _fbToPx = px; }
+        }
+
+        /// <summary>fm-bottom-v3: all card bars in FM's documents; a shown one wins over a hidden one (FM keeps an old one after HT),
+        /// the one we hid ourselves ('mine') counts as shown only when nothing else is.</summary>
+        private bool FindFmBottomFresh(VisualElement mine, out VisualElement squadOut, out VisualElement comOut, out float toPx)
+        {
+            squadOut = comOut = null; toPx = 1f; int bestRank = -1;
+            var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            if (all == null) return false;
+            var queue = new Queue<VisualElement>(); int visited = 0;
+            for (int d = 0; d < all.Length; d++)
+            {
+                var doc = all[d]?.TryCast<UIDocument>();
+                if (doc == null || !doc.isActiveAndEnabled) continue;
+                string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
+                if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
+                if (root == null) continue;
+                var rb = root.worldBound; if (rb.width < 100f) continue;
+                queue.Clear(); queue.Enqueue(root);
+                VisualElement com = null; var squads = new List<VisualElement>(2);
+                while (queue.Count > 0 && visited < 8000)
+                {
+                    var el = queue.Dequeue(); visited++;
+                    string nm = null; try { nm = el.name; } catch (Exception) { }
+                    if (nm != null)
+                    {
+                        if (nm == "BindingExpect_SquadOverview") { squads.Add(el); continue; }
+                        if (com == null && nm == "CommentaryBar") com = el;
+                    }
+                    int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
+                    for (int i = 0; i < n && i < 120; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) queue.Enqueue(c); }
+                }
+                foreach (var squad in squads)
+                {
+                    var sr = squad.worldBound;
+                    if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone."); continue; }
+                    bool shown = false; try { var rs = squad.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; } catch (Exception) { }
+                    int rank = squad == mine ? 1 : shown ? 2 : 0;
+                    if (rank > bestRank) { bestRank = rank; squadOut = squad; comOut = com; toPx = Screen.width / rb.width; }
+                }
+            }
+            return squadOut != null;
+        }
+    }
+}
