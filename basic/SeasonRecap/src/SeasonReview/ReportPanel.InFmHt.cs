@@ -14,6 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const float HtRightX = 24f, HtTopY = 150f, HtWidth = 368f;
+        private float _htRightNow = 24f;
         private static readonly (string Key1, string Key2, string Label, int Kind)[] HtStatDefs =
         {
             ("TotalShots", "Shots", "슈팅", 0),
@@ -60,6 +61,7 @@ namespace SeasonReview
                 _htNextLook = now.AddSeconds(1);
 
                 if (_htObject == null) BuildInFmHt();
+                if (_htCard != null) { float r = RightBesidePp(HtRightX, HtWidth); if (Math.Abs(r - _htRightNow) > 0.5f) { _htRightNow = r; _htCard.style.right = new StyleLength(r); } }   // pp-side-v1
                 RefreshInFmHt(HoldForSpoiler(now, card.Value), LiveMatch.MatchNow);
             }
             catch (Exception e)
@@ -192,7 +194,7 @@ namespace SeasonReview
 
             _htCard = new VisualElement { pickingMode = PickingMode.Ignore };
             _htCard.style.position = new StyleEnum<Position>(Position.Absolute);
-            _htCard.style.right = new StyleLength(HtRightX);
+            _htCard.style.right = new StyleLength(HtRightX); _htRightNow = HtRightX;
             _htCard.style.top = new StyleLength(HtTopY);
             _htCard.style.width = new StyleLength(HtWidth);
             _htCard.style.maxWidth = new StyleLength(380f);

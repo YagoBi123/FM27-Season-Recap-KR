@@ -116,6 +116,19 @@ namespace SeasonReview
             return Mathf.Max(0.1f, Mathf.Pow(w, 0.5f) * Mathf.Pow(h, 0.5f));
         }
 
+        /// <summary>pp-side-v1 (PC 12-14): right offset for a card of width <paramref name="w"/> that wants <paramref name="wantRight"/>;
+        /// when the shown player board covers that column the card moves to the board's left (or right when there is no room).</summary>
+        private float RightBesidePp(float wantRight, float w)
+        {
+            if (!_ppVisible || _ppBoard == null) return wantRight;
+            float pr = _ppRight >= 0 ? _ppRight : PpRightX;
+            if (wantRight >= pr + PpWidth || wantRight + w <= pr) return wantRight;
+            float refW = Screen.width / PpPanelScale();
+            float left = pr + PpWidth + 12f;
+            if (left + w <= refW) return left;
+            return Mathf.Max(0f, pr - w - 12f);
+        }
+
         private void ApplyPpPlace()
         {
             if (_ppBoard == null) return;

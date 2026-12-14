@@ -414,15 +414,19 @@
     var items = [];
     var m = liveMatchOf(d);
     if (m && hasWord('push')) {
+      // push-once-v1 (PC 12-14 kit-e5d6ee90): the link check shows once per match for 8 s, not for the whole match;
+      // no clock (the app's minute lags FM's), so nothing on it can go stale
       var per = String(m.period || '');
-      if (!/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) {
+      var pk = matchKey(m);
+      if (S.testKey !== pk) { S.testKey = pk; S.testUntil = now + 8000; }
+      if (now < S.testUntil && !/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) {
         items.push({
           id: 'push-test',
           kind: 'note',
           place: 'tc',
-          ttl: 10,
+          ttl: 8,
           title: '야고비 · FM 안 연결됨',
-          sub: minuteLabel(m),
+          sub: '이 경기 FM 안 그리기 켜짐',
           ours: true
         });
       }

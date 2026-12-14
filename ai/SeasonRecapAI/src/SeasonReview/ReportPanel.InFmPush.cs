@@ -92,7 +92,15 @@ namespace SeasonReview
                 bool needPlay = slot.Kind == "caption" || slot.Kind == "note";
                 SetPushSlotDisplay(slot, !needPlay || inPlay);
             }
+            // pp-side-v1 (PC 12-14): the 'tr' card (match card) moves beside the player board instead of over its header
+            var tr = _ipSlots[1];
+            if (tr?.Holder != null && tr.Id != null)
+            {
+                float r = RightBesidePp(24f, 440f);
+                if (Math.Abs(r - _ipTrRight) > 0.5f) { _ipTrRight = r; tr.Holder.style.right = new StyleLength(r); }
+            }
         }
+        private float _ipTrRight = 24f;
 
         private void ParseInFmPushBody(DateTime now, string raw)
         {
@@ -246,6 +254,7 @@ namespace SeasonReview
             long t0 = Stopwatch.GetTimestamp();
             var (host, root, how) = CreateDocument(OwnName + "InFmPush", 2.6f, out var own);
             _ipObject = host; _ipSettings = own; root.pickingMode = PickingMode.Ignore;
+            _ipTrRight = 24f;
             var look = _igLook;
 
             for (int s = 0; s < IpSlotCount; s++)

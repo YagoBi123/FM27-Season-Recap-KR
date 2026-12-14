@@ -970,6 +970,23 @@ namespace SeasonReview
             string prev = _setsActiveId; bool prevOn = _setsOn; _setsOn = on;
             _igLook = on ? InFmLook.FromName(_setsPushId ?? _setsSwitchId, out _setsActiveId) : InFmLook.FromName(null, out _setsActiveId);
             if (on != prevOn || _setsActiveId != prev) Plugin.L.LogInfo("In-FM sets (lab): " + (on ? "on (" + _setsActiveId + ")" : "off (muk)") + ".");
+            if (_setsActiveId != prev) RebuildInFmForSet();
+        }
+
+        // set-swap-v1 (PC 12-14 kit-e5d6ee90): bar/info/scorer/pp/ht/ft take their background at build time,
+        // so a set change mid-match left them on the old background with the new text colours. Rebuild them once.
+        private void RebuildInFmForSet()
+        {
+            try
+            {
+                if (_barObject != null) HideInFmBar("set change");
+                if (_infoObject != null) HideInFmInfo("set change");
+                if (_scorerObject != null) HideInFmScorer("set change");
+                if (_ppObject != null) HideInFmPp("set change");
+                if (_htObject != null) HideInFmHt("set change");
+                if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }
+            }
+            catch (Exception) { }
         }
 
         private void ApplyStripGoalLook()

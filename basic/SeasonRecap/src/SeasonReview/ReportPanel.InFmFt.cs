@@ -12,7 +12,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const float FtTopY = 150f, FtMaxW = 460f, FtMinW = 380f;
-        private const double FtHoldSeconds = 25.0;
+        private const double FtHoldSeconds = 600.0;   // ft-stay-v1 (PC 12-14): stays until ×, the recap panel or 10 min
         internal static volatile bool InFmFtWanted;
 
         private GameObject _ftObject;
@@ -49,10 +49,10 @@ namespace SeasonReview
                     else _ftLmbWasDown = lmb;
                 }
 
-                if (_open) { if (_ftActive) DismissInFmFt(); return; }
+                if (_open) { if (_ftActive) { Plugin.L.LogInfo("In-FM ft (lab): closed (recap panel open)."); DismissInFmFt(); } return; }
                 if (_ftActive)
                 {
-                    if ((now - _ftShownAt).TotalSeconds >= FtHoldSeconds) { DismissInFmFt(); return; }
+                    if ((now - _ftShownAt).TotalSeconds >= FtHoldSeconds) { Plugin.L.LogInfo("In-FM ft (lab): closed (10 min)."); DismissInFmFt(); return; }
                     _ftShownFrames++;
                 }
                 if (now < _ftNextLook) return;
