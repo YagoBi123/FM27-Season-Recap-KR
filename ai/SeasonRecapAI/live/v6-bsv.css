@@ -198,7 +198,7 @@ html.overlay body:not([class*="ysk-ovset-"]) #ovRoot#ovRoot.cap.bsv.bsv:not(:emp
   animation: none !important;
   opacity: 1 !important;
   padding: 12px 10px 8px 6px !important;
-  max-width: min(760px, calc(100vw - 16px)) !important;
+  max-width: 760px !important;   /* cap-vw-v1 (#285): never vw here — the window is sized to this box, so a vw limit shrank it 16 px a tick */
 }
 
 html.overlay #ovRoot.cap.bsv.bsv *,
@@ -262,7 +262,7 @@ html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-ph .co-av.co-def:before {
 html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
   flex: 1 1 auto;
   min-width: 340px;
-  max-width: min(560px, calc((100vw - 84px) / var(--cap-zf, .853)));
+  max-width: 560px;   /* cap-vw-v1 (#285) */
   box-sizing: border-box;
   position: relative;
   z-index: 1;
@@ -450,9 +450,9 @@ html.overlay #ovRoot.cap.bsv.bsv .co-nx {
 
 /* st-c / st-line 및 상점 스킨(.skn) 호환 */
 html.overlay #ovRoot.cap.bsv.bsv.st-c {
-  width: auto !important;
+  width: max-content !important;   /* cap-vw-v1 (#285): auto followed the window */
   min-width: 0 !important;
-  max-width: min(560px, calc(100vw - 16px)) !important;
+  max-width: 560px !important;   /* cap-vw-v1 (#285) */
 }
 
 html.overlay #ovRoot.cap.bsv.bsv.st-c .cap-row {
@@ -728,4 +728,22 @@ html.bsv-on .co-set .co-row.co-amt > button[data-comute] {
 }
 html.bsv-on .co-set .co-row.co-amt > small {
   grid-column: 2;
+}
+
+/* cap-vw-v1 (#285): a width the user set by dragging the right edge (ov-bw) wins over the caps above */
+html.overlay.ov-bw body #ovRoot#ovRoot.cap.bsv.bsv:not(.cap-vw-x),
+html.overlay.ov-bw body:not([class*="ysk-ovset-"]) #ovRoot#ovRoot.cap.bsv.bsv:not(:empty):not(.cap-vw-x) {
+  max-width: none !important;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv.st-a:not(.skn) .cap-bd {
+  max-width: none;
+}
+html.overlay.ov-bw body #ovRoot#ovRoot.cap.bsv.bsv.st-c {
+  width: var(--ovbw) !important;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv.st-c .cap-row {
+  max-width: none;
+}
+html.overlay.ov-bw #ovRoot.cap.bsv.bsv .cap-bd {
+  min-width: 0;
 }
