@@ -38,7 +38,8 @@ namespace SeasonReview
             _ => null
         };
 
-        private readonly record struct Mark(int Order, int Slice, bool Home, bool Goal, string Time, string Name, string Text);
+        internal readonly record struct Mark(int Order, int Slice, bool Home, bool Goal, string Time,
+            string Name, string Label, string Body, LiveMatch.Inc Source = null);
 
         private static string ShortName(string name)
         {
@@ -68,7 +69,8 @@ namespace SeasonReview
 
         // Count goals only up to each side's released score, after restoring chronological
         // order. Never guess an incident type for an unrecognised numeric FM code.
-        internal static (string Home, string Away, string Ticker) Events(LiveMatch.Detail m, string safeHome, string safeAway)
+        internal static (string Home, string Away, string Ticker) Events(LiveMatch.Detail m, string safeHome, string safeAway,
+            Action<Mark> released = null)
         {
             if (m == null) return ("", "", "");
             int clock = Order(m.time);
@@ -105,7 +107,7 @@ namespace SeasonReview
                     else continue;
                     string second = ShortName(i.p2);
                     string tail = second.Length == 0 ? "" : goal == 1 ? " · 도움 " + second : label == "교체" ? " · " + second : "";
-                    items.Add(new(at, sl, side, goal > 0, Stamp(at), name, label + "  " + name + tail));
+                    items.Add(new(at, sl, side, goal > 0, Stamp(at), name, label, name + tail, i));
                 }
                 if (men == null) return;
                 // Some FM lists carry substitution times only on the men, not as incidents.
@@ -121,7 +123,7 @@ namespace SeasonReview
                     string name = ShortName(p.name);
                     if (name.Length == 0) continue;
                     items.Add(new(when.Value * 100, off ? -2 : -1, home, false, $"{when}′", name,
-                        (off ? "교체 아웃  " : "교체 투입  ") + name));
+                        off ? "교체 아웃" : "교체 투입", name));
                 }
             }
             Read(true, m.hInc, m.hMen);
@@ -146,7 +148,9 @@ namespace SeasonReview
                     }
                     lines[k].Append(' ').Append(mark.Time);
                 }
-                ticker = mark.Time + "  " + mark.Text;
+                // Player badges must obey exactly the same clock, slice and score gates as the ticker.
+                released?.Invoke(mark);
+                ticker = mark.Time + "  " + mark.Label + "  " + mark.Body;
             }
             return (lines[0].ToString(), lines[1].ToString(), ticker);
         }

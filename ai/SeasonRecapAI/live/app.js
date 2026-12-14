@@ -22374,6 +22374,7 @@
     var mh = mnMineHome(d, m), sp = spoilSc(m), u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); };
     var xu = +g('ExpectedGoals', 1) || 0, xt = +g('ExpectedGoals', 0) || 0, id = mcId(m), key = id + '|' + min + '|' + u + '-' + t, C = state.gslC;
     if (!C || C.id !== id) C = state.gslC = { id: id, key: '', hist: [], pages: [] };
+    if (one === 'pp') key += '|pp';
     // In the top window, blank live xG is not zero. Defer the affected pages, retaining all other turns.
     var check4 = !one && gsSkinOn() && gs4Enabled(), hasXg = !check4 || [m.hStats,m.aStats].every(function (s) {
       return s && s.ExpectedGoals != null && String(s.ExpectedGoals).trim() && Number.isFinite(+s.ExpectedGoals) && +s.ExpectedGoals >= 0;
@@ -22405,6 +22406,11 @@
     C.clip4 = on3r;
     var Q = !one && gsQuiet(); if (C.pSc != null && C.t != null && C.pSc !== u + '-' + t) fresh = true;   /* top-skin-v1: after a goal the board turns at once (the card for it, else the table), not only on the next clip */
     // Drop this bundle when its first appearance ends, including a score change or replay.
+    var shown6 = C.note && C.note.pic && C.note.pic.observed;
+    if (shown6 && (shown6.a !== u || shown6.b !== t || sp.wait || m.replay === true || m.replay === 'True' ||
+        (C.note.pic.r6 && C.note.pic.r6.min > min))) {
+      C.note = null; C.key = '';
+    }
     if (C.note && C.note.id === 'nearmile' && (fresh || min > 30 || sp.wait || m.replay === true || m.replay === 'True' || (C.t !== 'note' && C.pend !== 'note'))) {
       C.note = null; C.key = '';
     }
@@ -22488,14 +22494,14 @@
       var soR = pc && pc.pos && pw && pl && pw.pos && pl.pos ? sameOut(d, [pw.pos + '위', pc.pos + '위', pl.pos + '위']) : null;   // same-out-v1
       var rkx = '';   /* shop9-rk-v1 (coin shop 📊 순위 변동 순간): the projected place changed → the rank page wears 'rkc rk-up|rk-dn' for 15 s (the look shows only while an ovrank part is worn) */
       try { if (pc && pc.pos) { var rkId = String(mcId(m)), RK = state.ovRk; if (!RK || RK.id !== rkId) state.ovRk = RK = { id: rkId, pos: +pc.pos, at: 0, dir: '' }; else if (RK.pos !== +pc.pos) { RK.dir = +pc.pos < RK.pos ? 'up' : 'dn'; RK.pos = +pc.pos; RK.at = Date.now(); } if (RK.at && Date.now() - RK.at < 15000) rkx = ' rkc rk-' + RK.dir; } } catch (e) { }
-      if (soR) P.push({ t: 'rank', chips: [{ k: '결과와 상관없이', v: soR.v + (soR.sure ? ' · ' + soR.sure : ''), on: 1 }], rows: pc.rows, cls: ' even' });
+      if (soR) P.push({ t: 'rank', chips: [{ k: '결과와 상관없이', v: soR.v + (soR.sure ? ' · ' + soR.sure : ''), on: 1 }], rows: pc.rows, delta:pc.mv, cls: ' even' });
       // rank3-v1 (Fable round 2, jacob 12-12 "FM24·먹빛"): always the same three cells 이기면 · 비기면 · 지면, the one the score points at lit ('· 지금')
       else if (pc && pc.pos) P.push({ t: 'rank', chips: (function () { var hi = Math.max(u, t), pd = u === t ? pc : flPlace(d, m, mh, hi, hi), W = u > t ? pc : pw, Lz = u < t ? pc : pl, c3 = function (k, p, on) { return p && p.pos ? { k: k + (on ? ' · 지금' : ''), v: p.pos + '위' + (on ? mvt(p) : ''), on: on ? 1 : 0 } : null; };
-        return [c3('이기면', W, u > t), c3('비기면', pd, u === t), c3('지면', Lz, u < t)].filter(Boolean); })(), rows: pc.rows, cls: (pc.mv > 0 ? '' : pc.mv < 0 ? ' bad' : ' even') + rkx, ms: GSL_SHORT, l1: '이대로 끝나면 <b>' + pc.pos + '위</b>' + mvt(pc), l2: [pw && pw.pos ? '이기면 ' + pw.pos + '위' : '', pl && pl.pos ? '지면 ' + pl.pos + '위' : ''].filter(Boolean).join(' · ') }); } } catch (e) { }
+        return [c3('이기면', W, u > t), c3('비기면', pd, u === t), c3('지면', Lz, u < t)].filter(Boolean); })(), rows: pc.rows, delta:pc.mv, cls: (pc.mv > 0 ? '' : pc.mv < 0 ? ' bad' : ' even') + rkx, ms: GSL_SHORT, l1: '이대로 끝나면 <b>' + pc.pos + '위</b>' + mvt(pc), l2: [pw && pw.pos ? '이기면 ' + pw.pos + '위' : '', pl && pl.pos ? '지면 ' + pl.pos + '위' : ''].filter(Boolean).join(' · ') }); } } catch (e) { }
     /* more-pages-v1 (jacob 12-08 22:25 KST "우리가 준비 많이 했잖아 근데 나오는 것만 나오는 느낌"): pages that the numbers row, FM and the other plug-ins do not show */
     try { var lmX = d.liveMatch || {}, sh1 = function (s) { s = cleanName(String(s || '')); var w = s.split(' ')[0]; return (w.length >= 2 ? w : s).slice(0, 5); }, TB = {}; (d.table || []).forEach(function (r, i) { if (r && r.team) TB[r.team] = r.pos != null && r.pos !== '' ? +r.pos : i + 1; });
       var myPos = (function () { var r = (d.table || []).filter(function (x) { return x && x.mine; })[0]; return r ? TB[r.team] : null; })();
-      var oth = (lmX.scores || []).filter(function (x) { return x && !x.mine && x.home && x.away && x.hs != null && x.hs !== '' && (x.live || x.done); }).map(function (x) { var ph = TB[x.home], pa = TB[x.away], near = myPos == null ? 99 : Math.min(ph != null ? Math.abs(ph - myPos) : 99, pa != null ? Math.abs(pa - myPos) : 99); return { x: x, near: near }; }).sort(function (a, b) { return a.near - b.near; }).slice(0, 3);
+      var oth = (lmX.scores || []).filter(function (x) { return x && !x.mine && x.home && x.away && x.hs != null && x.hs !== '' && (!check4 || (x.as != null && x.as !== '' && Number.isFinite(+x.as) && Number.isFinite(+x.hs))) && (x.live || x.done); }).map(function (x) { var ph = TB[x.home], pa = TB[x.away], near = myPos == null ? 99 : Math.min(ph != null ? Math.abs(ph - myPos) : 99, pa != null ? Math.abs(pa - myPos) : 99); return { x: x, near: near }; }).sort(function (a, b) { return a.near - b.near; }).slice(0, 3);
       if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', rows: oth.slice(0, 3).map(function (o) { var x = o.x; return { h: cleanName(String(x.home)), a: cleanName(String(x.away)), hcol:x.hcol, acol:x.acol, hl:x.homeLogo, al:x.awayLogo, hs: +x.hs || 0, as: +x['as'] || 0, ph: TB[x.home], pa: TB[x.away], tm: x.done && !x.live ? 'FT' : String(x.time || ''), near: o.near }; }), me: myPos, ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
     try { var yl = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.yellow && !p.red && p.off == null && p.gone !== true; }).slice(0, 3);
       if (yl.length) P.push({ t: 'card', rows: yl.map(function (p) { var sq = (d.squad || []).filter(function (q) { return q && cleanName(q.name) === cleanName(p.name); })[0], ic = ((mh ? m.hInc : m.aInc) || []).filter(function (q) { return q && mcIncKind(q.type) === 'yellow' && cleanName(q.p || '') === cleanName(p.name); })[0]; return { n: lastName(p.name), id: sq && sq.id != null ? sq.id : null, pos: sq ? String(sq.pos || sq.position || '').split(/[ ,/]/)[0] : '', mn: ic ? mcIncMin(ic) : null }; }), ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
@@ -22509,6 +22515,7 @@
         if (a2 + b2 > 0) P.push({ t: 'half', bar: { k: '후반만 보면 · <b>' + w2 + '</b>', a: '<small>슈팅</small> ' + a2, b: '<small>슈팅</small> ' + b2, seg: [a2 + Math.max(0, xu - h45.xu) * 2, 0, b2 + Math.max(0, xt - h45.xt) * 2], mid: '' }, cls: x2 > 0.15 ? '' : x2 < -0.15 ? ' bad' : ' even', l1: '후반만 보면 <b>' + w2 + '</b>', l2: '' }); } } catch (e) { }
     if (C.note) P.push({ t: 'note', nk: C.note, cls: ' even', l1: C.note.l1, l2: C.note.l2 });
     if (!hasXg) P = P.filter(function (x) { return x.t !== 'flow' && x.t !== 'race' && x.t !== 'half'; });
+    if (one === 'pp') P = P.filter(x => x.t !== 'flow' && x.t !== 'race' && x.t !== 'half');
     if (one && ovCfg().strip) P = P.filter(function (x) { return x.t !== 'stat'; });   /* one-nodup-v2 (PC 12-08 R2): never the same numbers as the row right above, even when it is the only page */
     C.pages = P; turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min };
   }
@@ -23422,10 +23429,12 @@
     var key = (live ? 'L4|' + p.t + ':' + (p.nk && p.nk.id || '') : sh.smp && !sh.at ? 'mv4' : 'g4|' + (sh.kind || 'goal'))
       + '|' + (live ? C.id || '' : start);
     // Ask only for the selected graphic. A late script patches the existing card on its next frame.
-    if (M.picture && !sh.smp && (p ? nk ? nk.pic : /^(stat|flow|win)$/.test(p.t) : !sh.var && (!sh.kind || sh.kind === 'goal'))) M.picture(nk);
-    var stamp = [key,start,ms,!!sh.pin,!!Y.pn4Html,live && sh.pages.length,sh.i,col,mn,sh.who,sh.ast,sh.n,sh.today,sh.sub,sh.p1,sh.mean,sh.og].join('|'), cache = state.gs4Memo;
+    if (M.picture && !sh.smp && (p ? nk ? nk.pic : /^(stat|flow|win|rank|race|other)$/.test(p.t) : !sh.var && (!sh.kind || sh.kind === 'goal'))) M.picture(nk);
+    var mineHome = m && mnMineHome(d,m), club = (m && (mineHome ? m.hcol : m.acol)) || tm.cu || d && d.color;
+    var opp = (m && (mineHome ? m.acol : m.hcol)) || tm.ct;
+    var stamp = [key,start,ms,!!sh.pin,!!Y.pn6Art,club,opp,live && sh.pages.length,sh.i,col,mn,sh.who,sh.ast,sh.n,sh.today,sh.sub,sh.p1,sh.mean,sh.og].join('|'), cache = state.gs4Memo;
     if (cache && cache.p === p && cache.stamp === stamp) return cache;
-    var opts = {key:key,col:col,min:mn,n:live ? sh.pages.length : 0,i:sh.i,pin:sh.pin,canPin:live && !gsQuiet(),start:start,ms:ms};
+    var opts = {key:key,col:col,club:club,opp:opp,match:m,mineHome:mineHome,them:m && (mineHome?m.away:m.home),min:mn,n:live ? sh.pages.length : 0,i:sh.i,pin:sh.pin,canPin:live && !gsQuiet(),start:start,ms:ms};
     if (p && p.t === 'rank' && p.rows) opts.cut = gsCutOf(p.rows);
     if (!live) {
       if (sh.p1 != null && Number.isFinite(sh.p1)) opts.win = gsPct(sh.p1);
@@ -24127,7 +24136,7 @@
     var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     var inf = '', merge = ovAllows('info') ? ppMerge() : 'off';   // pp-merge-v1: the info board on top (A) or as the head line (B)
-    if (show && merge !== 'off') { try { gsClickOn(); var ish = gsLive(d, now, true); if (ish && ish.pages && ish.pages.length) { var gX = state.gsX; if (!(gX && gX.id === mcId(m) && (gX.n >= 2 || now < gX.until))) inf = gsSkinHtml(ish, merge === 'line'); } } catch (e) { inf = ''; } }
+    if (show && merge !== 'off') { try { gsClickOn(); var ish = gsLive(d, now, gs4Enabled() ? 'pp' : true); if (ish && ish.pages && ish.pages.length) { var gX = state.gsX; if (!(gX && gX.id === mcId(m) && (gX.n >= 2 || now < gX.until))) inf = gsSkinHtml(ish, merge === 'line'); } } catch (e) { inf = ''; } }
     P.ovTick(d, show, hostMessage, inf, merge);
     try { var gpr = inf && document.querySelector('#ovRoot .pp-info .gt-pr'); if (gpr && !gpr.__d) { gpr.__d = 1; gpr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+gpr.getAttribute('data-pa') || now))) + 'ms'; } } catch (e) { }   /* the 4-s line keeps its time through redraws */
     if (show && now - (state.ppHAt || 0) > 900) { state.ppHAt = now; try { var dpr = window.devicePixelRatio || 1, h = Math.round(window.innerHeight * dpr); localStorage.setItem('yagobi.pph', JSON.stringify({ h: h, dpr: dpr, at: now })); } catch (e) { } }   // ov-lay-v1: the info window (배치 C) sits on top of this panel

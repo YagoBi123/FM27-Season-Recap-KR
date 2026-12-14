@@ -1128,38 +1128,44 @@
       return !Y.pnoteH || !Y.pnoteH.loadJson || (Y.pnoteH.loadJson('yagobi.overlay', {}) || {}).tskin !== false;
     } catch (_) { return true; }
   };
-  CSS += '.pn4,.pn4 *{box-sizing:border-box;font-family:' + SANS + '!important;font-variant-numeric:tabular-nums}'
-    + '.pn4{--pn-ac:#2ee6c5;--pn-opp:#6d7cff;--pn-tx:#eef1f5;--pn-mu:#9aafd5;--pn-mu2:#c7d2e8;--pn-trk:#1d2a4d;--pn-cut:#ff8c90;'
-    + 'width:480px;height:64px;position:relative;display:flex;overflow:hidden;border-radius:3px;color:var(--pn-tx);font-size:12px;line-height:1.12;'
-    + 'background:linear-gradient(100deg,rgba(9,18,44,.96),rgba(12,26,60,.93) 60%,rgba(9,18,44,.96));box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 #ffffff14}'
-    + '.pn4:before,.pn4-time{position:absolute;left:0;width:100%;height:2px;pointer-events:none;z-index:2}'
-    + '.pn4:before{content:"";top:0;background:linear-gradient(90deg,var(--club) 4%,#f2b134 32%,#2ee6c5 82%)}'
-    + '.pn4-time{bottom:0;background:#2ee6c5;opacity:.75;transform-origin:left;animation:pn4Fill linear both}.pn4-time[hidden]{display:none}'
-    + '@keyframes pn4Fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}'
-    + '.pn4-tag{z-index:1;width:88px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:8px 4px 7px 10px;background:var(--club);color:var(--ink)}'
-    + '.pn4-tag small,.pn4-tag b,.pn4-tag i,.pn4-ctx,.pn4-main>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.pn4-tag small{font-weight:850;letter-spacing:.085em;font-size:11px;text-transform:uppercase}.pn4-tag small.long{letter-spacing:-.045em;margin:0 -2px}'
-    + '.pn4-tag b{font-size:14px;font-weight:800;letter-spacing:-.01em}.pn4-tag b.long{font-size:12px}.pn4-tag i{font-style:normal;font-size:11px;font-weight:700}'
-    + '.pn4 [data-gpin]{cursor:pointer}.pn4-mid,.pn4-pic{min-width:0;border-left:1px solid rgba(255,255,255,.08);display:flex;justify-content:center;overflow:hidden}'
-    + '.pn4-mid{flex:1;padding:6px 11px;flex-direction:column;gap:3px}.pn4-ctx{font-size:11px;font-weight:700;letter-spacing:.02em;color:#afc4e5}'
-    + '.pn4-main{display:flex;align-items:baseline;letter-spacing:-.02em;line-height:1.1;gap:6px;white-space:nowrap}.pn4-main b{font-weight:850;color:#eef1f5}'
-    + '.pn4-main em{font-size:12.5px;font-style:normal;font-weight:800;letter-spacing:0;color:var(--pn-ac)}.pn4-main u{font-size:16px;font-weight:700;color:#afc4e5;text-decoration:none}'
-    + '.pn4-main em:empty,.pn4-main u:empty,.pn4-face:empty{display:none}.pn4-face{width:42px;align-self:flex-end;flex:none;margin:0 5px 0 0;overflow:hidden;border-radius:6px 6px 0 0;background:linear-gradient(var(--club),#2c1225)}'
-    + '.pn4-face .pn4-initial{height:56px;display:flex;align-items:end;justify-content:center;padding-bottom:6px;font-size:14px;font-weight:900;color:#f2b134}.pn4-face img,.pn4-face svg{display:block;width:42px;height:54px;object-fit:cover}.pn4-face [hidden]{display:none!important}'
-    + '.pn4-pic{width:160px;flex:none;padding:6px 9px;align-items:center;color:#c7d2e8;line-height:1.12;font-size:11px;font-weight:600;background:#030e282e}'
-    + '.pn4-pic .nx-lad div{height:16px;font-size:11px}.pn4-pic .nx-lad u{flex:1;max-width:none}.pn4-pic .nx-lad i{margin-left:auto}'
-    + '.pn4-pic .nx-kv b{font-size:16px}'
-    + '.pn4-list{display:grid;gap:3px;width:100%;font-size:11px}.pn4-list>span{display:flex;justify-content:space-between;gap:4px}.pn4-list b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn4-list .on{color:var(--pn-ac)}'
+  // R6. The opaque base and one flat colour layer keep the tint independent of the pitch.
+  CSS += '.pn4,.pn4 *{box-sizing:border-box;font-family:Arial,' + SANS + '!important;font-variant-numeric:tabular-nums}'
+    + '.pn4{--pn-ac:#65f3c2;--pn-opp:#508af5;--pn-tx:#fff;--pn-mu:#a8b5cb;--pn-mu2:#c7d2e8;--pn-trk:#303744;--pn-cut:#ff8c90;'
+    + 'width:480px;height:64px;flex:none;display:block;position:relative;background:#131418;color:white;border:1px solid var(--edge);'
+    + 'border-radius:6px;padding:0;margin:0;white-space:nowrap;line-height:1;overflow:hidden;text-align:left;font-size:12px}'
+    + '.pn4-fill{display:flex;width:100%;height:100%;background:var(--tint);border-left:11px solid var(--primary)}'
+    + '.pn4-tag{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;flex:none;width:93px;'
+    + 'background:var(--plate);border-left:3px solid var(--trim);padding-left:10px;color:var(--ink)}'
+    + '.pn4-tag small{display:flex;align-items:center;gap:6px;height:18px;color:var(--label);font-weight:800;font-size:13px}'
+    + '.pn4-tag i{font:inherit}.pn4-tag svg{display:block;flex:none}.pn4-tag b{font-size:15px;line-height:19px;letter-spacing:-.055em;font-weight:800;max-width:78px}'
+    + '.pn4-tag b.long{font-size:12px}.pn4-tag b,.pn4-ctx,.pn4-main>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}'
+    + '.pn4 [data-gpin]{cursor:pointer}.pn4-mid{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 11px;gap:2px}'
+    + '.pn4-ctx{font-size:11.5px;line-height:16px;font-weight:700;letter-spacing:-.035em;color:#d4cdd3}'
+    + '.pn4-main{display:flex;align-items:baseline;gap:2px;font-weight:800;letter-spacing:-.025em;font-size:16px;height:32px;line-height:32px}'
+    + '.pn4-main b{font-weight:800;line-height:32px;letter-spacing:-.045em;color:#fff}.pn4-main b:first-of-type{flex:none;max-width:100%}'
+    + '.pn4-main .unit{font-size:17px;line-height:20px;letter-spacing:-.04em;flex:none}.pn4-main u{font-size:22px;line-height:26px;letter-spacing:-.04em;text-decoration:none;color:#9fc4ff}'
+    + '.pn4-main .vs{align-self:center;line-height:25px;color:#a29ba5;margin:0 6px}.pn4-main .side{align-self:center;line-height:20px;font-size:15px;letter-spacing:-.06em}'
+    + '.pn4-main .side:not(:empty)+b{margin:0 6px;color:#ffca67}.pn4-main.form b:first-of-type{color:#65edbc}.pn4-main.form .unit{color:#dfdbe2;margin-right:9px;font-size:15px}'
+    + '.pn4-main .player{letter-spacing:-.035em}.pn4-main :empty{display:none}.pn4-main em{align-self:center;font:700 11.5px/19px Arial,sans-serif;'
+    + 'background:#12382f;color:#65f3c2;padding:0 6px;border-radius:4px;margin:2px 0 0 6px;height:20px;letter-spacing:-.01em}'
+    + '.pn4-main em.gold{background:#4d3517;color:#ffce68}.pn4-main em.cool{background:#233b64;color:#b0d2ff}'
+    + '.pn4-pic{width:186px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22);'
+    + 'border-left:1px solid rgba(255,255,255,.10);overflow:hidden;font-size:11px;color:#d4cdd3;line-height:1.12;font-weight:600}'
+    + '.pn4-pic svg{display:block;flex:none}.pn4-pic>div{max-width:172px}.pn4-pic .nx-lad div{height:16px;font-size:11px}'
+    + '.pn4-pic .nx-lad u{flex:1;max-width:none}.pn4-pic .nx-lad i{margin-left:auto}.pn4-pic .nx-kv b{font-size:16px}'
+    + '.pn4-list{display:grid;gap:3px;width:100%;font-size:11px}.pn4-list>span{display:flex;justify-content:space-between;gap:4px;min-width:0}'
+    + '.pn4-list b{max-width:100%;overflow:hidden;text-overflow:ellipsis}.pn4-list .on{color:var(--pn-ac)}'
+    + '.pn4-time{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:.55;background:var(--primary);transform-origin:left;pointer-events:none}'
+    + '.pn4-time[hidden]{display:none}@keyframes pn4Fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}'
     + '.pn4:hover .nx-ctl{opacity:1;pointer-events:auto}'
     + '.pn4-nav{position:absolute;bottom:4px;left:4px;display:none;gap:2px;z-index:4}.pn4:hover .pn4-nav:not(:empty){display:flex}.pn4:hover:has(.pn4-nav:not(:empty)) .pn4-tag i{visibility:hidden}'
     + '.pn4-nav button{cursor:pointer;background:#0a0e16df;color:#fff;border:none;border-radius:4px;padding:0;font:700 14px/18px sans-serif;width:18px;height:18px}.pn4-nav button:hover{color:var(--pn-ac)}'
     + '.pn4-nav .pn4-dots{position:absolute;left:88px;bottom:0;background:#0a0e16df;display:flex;border-radius:4px}.pn4-nav [data-gp]{width:14px;background:none}.pn4-nav [data-gp]:after{content:"";display:inline-block;border-radius:3px;width:5px;height:5px;background:#9aafd5;vertical-align:middle}.pn4-nav [aria-current=true]:after,.pn4-nav [data-gp]:hover:after{background:#2ee6c5;width:9px}'
-    + '.pn4.gold{--pn-ac:#ffc05a}.pn4.gold .pn4-ctx{color:var(--pn-ac)}'
-    + '@media(prefers-reduced-motion:reduce){.pn4-time{display:none;animation:none}}'
-    + '@media(prefers-reduced-motion:no-preference){.pn4.gold{animation:pn4Open .4s ease-out}.pn4.gold:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 32%,#ffdc823d 50%,transparent 65%);animation:pn4Sweep .4s linear both}'
-    + '@keyframes pn4Open{0%,14%{clip-path:inset(0 392px 0 0)}50%{clip-path:inset(0 30% 0 0)}100%{clip-path:inset(0)}}@keyframes pn4Sweep{0%{transform:translateX(-60%);opacity:0}50%{transform:translateX(12%);opacity:1}100%{transform:translateX(65%);opacity:0}}'
+    + '@media(prefers-reduced-motion:reduce){.pn4-time{display:none}}'
+    + '@media(prefers-reduced-motion:no-preference){.pn4-time{animation:pn4Fill linear both}.pn4.gold{animation:pn4Open .4s ease-out}'
+    + '@keyframes pn4Open{from{clip-path:inset(0 374px 0 0)}to{clip-path:inset(0)}}'
     + '.pn4-pic{animation:pn4Draw .46s ease-out}@keyframes pn4Draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}'
-    + '.pn4:not(.gold) :is(.pn4-mid,.pn4-face){animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
+    + '.pn4:not(.gold) .pn4-mid{animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
     + '.pn4-pic .nx-person b{font-size:11px!important}';
 
   function pn4Rows(rows) {
@@ -1175,25 +1181,77 @@
     if (!rest && aux && aux !== ctx && aux.indexOf(body) < 0) rest = aux;
     return {lab:t[0],ko:t[1],ctx:ctx,big:body,em:rest};
   }
+  // Category art from the supplied R6 reference. Match values never enter SVG attributes as markup.
+  var R6_TAG = {
+    goal:["득점", "<circle cx=\"10\" cy=\"10\" r=\"8.4\"/><path d=\"M10 6.5l3.5 2.6-1.3 4.1H7.8L6.5 9.1z\" fill=\"currentColor\"/><path d=\"M10 2v5m7.8.5L13 9m2 7.5-3-3.8m-7 3.8 3-3.8M2.2 7.5 7 9\"/>"],
+    win:["승리 확률", "<path d=\"M2 15 8 9l3 3 7-8m-6 0h6v6\"/>"],
+    stat:["경기 기록", "<path d=\"M3 16V9h3v7zM9 16V3h3v13zM15 16V6h3v10z\"/>"],
+    shot:["슈팅 지도", "<circle cx=\"10\" cy=\"10\" r=\"7\"/><circle cx=\"10\" cy=\"10\" r=\"2.8\"/><path d=\"M10 1v5m9 4h-5m-4 9v-5M1 10h5\"/>"],
+    flow:["경기 흐름", "<path d=\"M1 10h4l3-7 4 14 3-7h4\"/>"],
+    player:["오늘의 선수", "<path d=\"M10 1.5 12.5 7l6 .6-4.5 4 1.2 6L10 14.7l-5.2 2.9L6 11.6l-4.5-4 6-.6Z\"/>"],
+    mile:["이정표", "<path d=\"M5 2h10v5q0 6-5 6T5 7zM5 4H2q0 6 4 6m9-6h3q0 6-4 6m-4 3v4m-4 1h8\"/>"],
+    against:["실점", "<path d=\"M10 2 3 4v5q0 6 7 9 7-3 7-9V4zM10 6v4m0 3v.2\"/>"],
+    other:["다른 구장", "<rect x=\"2\" y=\"3\" width=\"16\" height=\"12\" rx=\"1.5\"/><path d=\"M6 18h8M5 10h2l2-4 2 6 2-4h2\"/>"],
+    rank:["실시간 순위", "<path d=\"M2 17V9h5v8m0-8V3h6v14m0-6h5v6M1 17h18\"/>"],
+    form:["경기 예고", "<path d=\"M4 18V2m0 1q3-2 6 0t7 0v8q-4 2-7 0t-6 0\"/>"],
+    race:["누적 xG", "<path d=\"M2 2v15h16M5 13h4V9h4V5h5\"/>"]
+  };
+  function pn6Hex(raw, fallback) {
+    var rgb = parseHex(raw);
+    if (!rgb && /^rgb\(\s*\d+,\s*\d+,\s*\d+\s*\)$/i.test(raw)) rgb = raw.match(/\d+/g).map(Number);
+    return rgb ? toHex(...rgb) : fallback;
+  }
+  function pn6Skin(q) {
+    var gold = q.type === 'goal' || q.type === 'mile', away = q.type === 'against';
+    var main = away ? q.opp : gold ? q.trim : q.primary, trim = away ? '#aacaff' : gold ? q.primary : q.trim;
+    var tint = parseHex(main), a = gold || away ? .10 : .11;
+    var plate = parseHex(away ? q.opp : q.primary), b = gold ? .82 : away ? .60 : .61;
+    if (away) plate = plate.map((v,i) => Math.round(v * [.76,.70,.635][i]));
+    function blend(bg, fg, t) { return fg.map((v,i) => Math.round(v*t+bg[i]*(1-t))); }
+    var tag = blend(blend([19,20,24],tint,a),plate,b), lum = relLum(...tag);
+    var ink = lum > .17913 ? '#000' : '#fff', label = gold ? '#ffda83' : away ? '#d6e7ff' : '#ffe0a1';
+    if (ink === '#000' || (relLum(...parseHex(label))+.05)/(lum+.05) < 4.5) label = ink;
+    var edge = gold ? '#aa752f' : away ? '#3e5881' : toHex(...blend([51,76,103],tint,.65));
+    if (!gold && !away && main === '#8a1f30') edge = '#6b3642';
+    return '--primary:'+main+';--trim:'+trim+';--tint:rgba('+tint+','+a+');--plate:rgba('+plate+','+b+');--edge:'+edge+';--ink:'+ink+';--label:'+label;
+  }
+  function pn6Icon(type) {
+    return '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(R6_TAG[type] || R6_TAG.stat)[1]+'</svg>';
+  }
   function pn4Model(k, min, o) {
-    var a = k.op4 || pn4Note(k), big = String(a.big == null ? '' : a.big), em = String(a.em || ''), sub = String(a.sub || '');
-    var lab = String(a.lab || 'NOTE').toUpperCase(), ko = a.ko || '경기 정보', raw = o.col || k._col || '', rgb = parseHex(raw);
-    if (!rgb && /^rgb\(\s*\d+,\s*\d+,\s*\d+\s*\)$/i.test(raw)) rgb = raw.match(/\d+/g).map(v => Math.min(255,+v));
-    rgb = rgb || [138,31,48];
-    var c = toHex(...rgb), ink = relLum(...rgb) > .17913 ? '#000' : '#fff';
-    var face = a.face && /^\d+$/.test(a.face.id) ? faceInner(a.face.id, a.face.name) : '';
-    if (!face && a.face && a.face.name) {
-      var parts = String(a.face.name).trim().split(/\s+/), initials = parts.length > 1 ? parts[0][0] + parts[parts.length-1][0] : parts[0].slice(0,2);
-      face = '<span class="pn4-initial">' + esc(initials.toUpperCase()) + '</span>';
+    var q = k.r6, a = q || k.op4 || pn4Note(k);
+    var type = q && Object.prototype.hasOwnProperty.call(R6_TAG,q.type) ? q.type : 'note';
+    var big = String(a.big == null ? '' : a.big), em = String(a.chip || a.em || ''), sub = String(a.sub || '');
+    var ko = type === 'note' ? a.ko || '경기 정보' : R6_TAG[type][0], lab = a.lab || type.toUpperCase();
+    var c = pn6Hex(a.primary || o.club || o.col || k._col, '#8a1f30');
+    var palette = {type:type,primary:c,trim:pn6Hex(a.trim || o.trim,'#f2b134'),opp:pn6Hex(a.opp || o.opp || k._opp,'#3b76f6')};
+    if (type === 'note') palette.primary = pn6Hex(o.col || k._col,c);
+    var unit = a.unit || '', wdl = type === 'form' && a.wdl, left = a.left || '', right = a.right || '';
+    if (wdl) { big = String(wdl[0]); unit = '승'; }
+    if (!q && !unit) {
+      var n = /^([+-]?\d+(?:\.\d+)?)(%|명|회|점|골|경기|위)$/.exec(big);
+      if (n) { big = n[1]; unit = n[2]; }
     }
-    var width = (face ? 157 : 204) - Math.min(95, strPx(em,12.5) + strPx(sub,16) + (em || sub ? 6 : 0));
-    var size = Math.max(13, Math.min(26, Math.floor(width / Math.max(1, strPx(big, 1)))));
-    var pic = k.pic, html = o.html || (pic && picHtml(pic, {bar:'#2ee6c5',opp:'#6d7cff'}, big)) || '';
-    if (!html) html = pn4Rows([{k:plain(k.l2 || k.t || a.ctx),v:''}]);
-    var minute = min == null || min === '' ? '' : /^\d+(?:\+\d+)?$/.test(min) ? min + '′' : String(min).replace(/'/g,'′');
-    return {key:o.key, id:k._id || k.id || '', lab:lab, ko:ko, ctx:a.ctx || '', big:big, em:em, sub:sub, face:face,
-      html:html, size:size, c:c, ink:ink, gold:!!a.gold, compact:!!(window.screen && window.screen.height <= 800),
-      n:o.n || 0, i:o.i || 0, pin:o.pin, canPin:o.canPin, minute:o.pin ? '고정' : minute, ms:o.ms, start:o.start};
+    var name = type === 'goal' || type === 'against';
+    var size = name ? 23 : type === 'other' ? 26 : q || /^[+-]?\d+(\.\d+)?$/.test(big) ? 30 : 22;
+    if ((name && (big.length>8 || strPx(big,23)>120)) || !q) {
+      var free = 166 - (em ? Math.min(82,strPx(em,11.5)+20) : 0) - strPx(unit,16) - strPx(sub,18);
+      size = Math.max(13,Math.min(size,Math.floor(Math.max(60,free) / Math.max(1,strPx(big,1)))));
+    }
+    var minute = q && q.min != null ? q.min : min;
+    minute = minute == null ? '' : /^\d+(?:\+\d+)?$/.test(minute) ? minute + '′' : String(minute).replace(/'/g,'′');
+    var pic = k.pic, html = '';
+    if (q && Y.pn6Art) html = Y.pn6Art(Object.assign({min:parseInt(min,10)},q,palette));
+    if (!html && q && q.stats && q.stats.length) html = pn4Rows(q.stats.map(x=>({k:x[0],v:x[1]+' – '+x[2]+x[3]})));
+    if (!html && q && q.rows && q.rows.length) html = pn4Rows(q.rows.map(x=>x.name?{k:x.name,v:x.pts+'점'}:{k:x.h+' · '+x.a,v:x.hs+'–'+x.as}));
+    if (!html && q && q.type==='race' && q.home && q.home.length && q.away && q.away.length) html = pn4Rows([{k:'xG',v:q.home[q.home.length-1][1]+' – '+q.away[q.away.length-1][1]}]);
+    if (!html && q && q.type==='flow') html = pn4Rows([{k:q.us,v:big+'%'},{k:q.them,v:(100-big)+'%'}]);
+    if (!html) html = o.html || (pic && picHtml(pic,{bar:'#2ee6c5',opp:'#6d7cff'},big)) || '';
+    if (!html) html = pn4Rows([{k:plain(k.l2 || k.t || a.ctx || ko),v:''}]);
+    return {key:o.key,compact:!!(window.screen && screen.height<=800),id:k._id || k.id || type,type:type,lab:lab,ko:ko,ctx:String(a.ctx || ''),big:big,em:em,sub:sub,unit:unit,
+      left:left,right:right,wdl:wdl,tone:['gold','cool'].includes(a.tone) ? a.tone : '',name:name,
+      html:html,size:size,c:c,skin:pn6Skin(palette),gold:type==='goal' || type==='mile',
+      n:o.n || 0,i:o.i || 0,pin:o.pin,canPin:o.canPin,minute:o.pin ? '고정' : minute,ms:o.ms,start:o.start};
   }
   function pn4Nav(v) {
     var dots = '';
@@ -1204,26 +1262,44 @@
     }
     return dots;
   }
+  function pn6Main(v) {
+    return '<span class="side">'+esc(v.left)+'</span><b class="'+(v.name?'player':'')+'" style="font-size:'+v.size+'px">'+esc(v.big)+'</b>'
+      + '<span class="side">'+esc(v.right)+'</span><span class="unit">'+esc(v.unit)+'</span>'
+      + (v.wdl ? '<b style="font-size:30px">'+esc(v.wdl[1])+'</b><span class="unit">무</span><b style="font-size:30px">'+esc(v.wdl[2])+'</b><span class="unit">패</span>' : '')
+      + '<span class="vs">'+(v.sub?'–':'')+'</span><u>'+esc(v.sub)+'</u><em class="'+v.tone+'">'+esc(v.em)+'</em>';
+  }
   function pn4Markup(v, now) {
     var pin = v.canPin ? ' data-gpin="1" title="이 카드 고정 / 해제"' : '', dots = pn4Nav(v);
-    return '<div class="pn4' + (v.gold ? ' gold' : '') + (v.compact ? ' compact' : '') + '" data-gk="' + esc(v.id) + '" data-glb="' + esc(v.ko) + '" style="--club:' + v.c + ';--ink:' + v.ink + '">'
-      + '<div class="pn4-tag"' + pin + '><small class="' + (v.lab.length >= 8 ? 'long' : '') + '">' + esc(v.lab) + '</small><b class="' + (v.ko.length > 5 ? 'long' : '') + '">' + esc(v.ko) + '</b><i>' + esc(v.minute) + '</i></div>'
-      + '<div class="pn4-mid"' + pin + '><div class="pn4-ctx">' + esc(v.ctx) + '</div><div class="pn4-main"><b style="font-size:' + v.size + 'px">' + esc(v.big) + '</b><u>' + esc(v.sub) + '</u><em>' + esc(v.em) + '</em></div></div>'
-      + '<div class="pn4-face">' + v.face + '</div><div class="pn4-pic">' + v.html + '</div><div class="pn4-nav">' + dots + '</div>'
-      + '<span class="pn4-time"' + (v.ms && !v.pin ? ' style="animation-duration:' + v.ms + 'ms;animation-delay:-' + Math.max(0, now - v.start) + 'ms"' : ' hidden') + '></span></div>';
+    return '<div class="pn4'+(v.gold?' gold':'')+'" data-kind="'+v.type+'" data-gk="'+esc(v.id)+'" data-glb="'+esc(v.ko)+'" style="'+v.skin+'">'
+      + '<div class="pn4-fill"><div class="pn4-tag"'+pin+'><small>'+pn6Icon(v.type)+'<i>'+esc(v.minute)+'</i></small>'
+      + '<b class="'+(v.ko.length>6?'long':'')+'">'+esc(v.ko)+'</b></div>'
+      + '<div class="pn4-mid"'+pin+'><div class="pn4-ctx">'+esc(v.ctx)+'</div><div class="pn4-main'+(v.wdl?' form':'')+'">'+pn6Main(v)+'</div></div>'
+      + '<div class="pn4-pic">'+v.html+'</div></div><div class="pn4-nav">'+dots+'</div>'
+      + '<span class="pn4-time"'+(v.ms && !v.pin?' style="animation-duration:'+v.ms+'ms;animation-delay:-'+Math.max(0,now-v.start)+'ms"':' hidden')+'></span></div>';
   }
-  // A value update must not remount the page, its buttons, face or CSS clock.
   function pn4Patch(el, a, b) {
     if (!el || !a || a === b) return;
-    function text(sel, key, limit) {
-      if (a[key] === b[key]) return;
-      var node = el.querySelector(sel);
-      node.textContent = b[key];
-      if (limit) node.classList.toggle('long', b[key].length >= limit);
+    function text(sel, key) { if (a[key] !== b[key]) el.querySelector(sel).textContent = b[key]; }
+    if (a.type !== b.type) {
+      el.dataset.kind = b.type;
+      el.classList.toggle('gold',b.gold);
+      el.querySelector('.pn4-tag small svg').outerHTML = pn6Icon(b.type);
     }
-    text('.pn4-tag small','lab',8); text('.pn4-tag b','ko',6); text('.pn4-tag i','minute');
-    if (a.ko !== b.ko) el.dataset.glb = b.ko;
-    text('.pn4-ctx','ctx'); text('.pn4-main b','big'); text('.pn4-main u','sub'); text('.pn4-main em','em');
+    if (a.ko !== b.ko) {
+      el.dataset.glb = b.ko;
+      text('.pn4-tag b','ko');
+      el.querySelector('.pn4-tag b').classList.toggle('long',b.ko.length > 6);
+    }
+    text('.pn4-tag i','minute'); text('.pn4-ctx','ctx');
+    if (a.type !== b.type || String(a.wdl) !== String(b.wdl) || a.left !== b.left || a.right !== b.right) {
+      var main = el.querySelector('.pn4-main');
+      main.classList.toggle('form',!!b.wdl); main.innerHTML = pn6Main(b);
+    } else {
+      text('.pn4-main b','big'); text('.pn4-main u','sub'); text('.pn4-main em','em'); text('.pn4-main .unit','unit');
+      if (!!a.sub !== !!b.sub) el.querySelector('.pn4-main .vs').textContent = b.sub ? '–' : '';
+      if (a.tone !== b.tone) el.querySelector('.pn4-main em').className = b.tone;
+    }
+    if (a.skin !== b.skin) el.style.cssText = b.skin;
     if (a.pin !== b.pin || a.ms !== b.ms || a.start !== b.start) {
       var timer = el.querySelector('.pn4-time');
       timer.hidden = !b.ms || !!b.pin;
@@ -1236,8 +1312,6 @@
     }
     if (a.n !== b.n || a.i !== b.i) el.querySelector('.pn4-nav').innerHTML = pn4Nav(b);
     if (a.size !== b.size) el.querySelector('.pn4-main b').style.fontSize = b.size + 'px';
-    if (a.c !== b.c) { el.style.setProperty('--club',b.c); el.style.setProperty('--ink',b.ink); }
-    if (a.face !== b.face) el.querySelector('.pn4-face').innerHTML = b.face;
     if (a.html !== b.html) {
       // The plot is a small, self-contained SVG or a list. Retain nodes if its shape is unchanged.
       var tpl = document.createElement('template'); tpl.innerHTML = b.html;
@@ -1257,51 +1331,107 @@
       children(el.querySelector('.pn4-pic'),tpl.content);
     }
   }
-  function pn4Race(r) {
-    var top = Math.max(1, ...r.pts.map(p => Math.max(p[1],p[2]))), x = m => 4 + m * 132 / Math.max(90,r.min), y = v => 41 - 36 * v / top;
-    function path(j, goals, color) {
-      var line = '', dots = '';
-      r.pts.forEach(function (q) { line += line ? 'H' + x(q[0]) + 'V' + y(q[j]) : 'M' + x(q[0]) + ' ' + y(q[j]); });
-      (goals || []).forEach(function (m) {
-        var p = r.pts.find(q => q[0] >= m);
-        if (p && m >= r.pts[0][0]) dots += '<circle cx="' + x(m) + '" cy="' + y(p[j]) + '" r="2.5" fill="#f2b134"/>';
-      });
-      return '<path d="' + line + '" stroke="' + color + '" fill="none" stroke-width="1.8"/>' + dots;
+  function pn6Page(p, c, d, o) {
+    var m = d && d.liveMatch && d.liveMatch.match || {}, tm = c.tm || {};
+    var us = tm.us || d && d.club || '우리 팀', them = tm.th || '상대', r = p.race;
+    if (p.t === 'stat' && p.mid) {
+      var mid = p.mid, rows = [];
+      if (![mid.a,mid.b].every(n => Number.isFinite(n) && n>=0)) return null;
+      for (var [key,label] of [['점유','점유율'],['슈팅','슈팅'],['유효','유효 슛']]) {
+        var cell = (mid.cells || []).find(x => x && x.k === key);
+        if (cell && [cell.a,cell.b].every(n => Number.isFinite(n) && n>=0))
+          rows.push([label,cell.a,cell.b,cell.u || '']);
+      }
+      return {type:'stat',ctx:'기대득점 · '+us+' / '+them,big:mid.a.toFixed(2),sub:mid.b.toFixed(2),stats:rows};
     }
-    return '<svg viewBox="0 0 140 46" width="140" height="46"><path d="M' + x(45) + ' 3V43" stroke="#50628a" stroke-dasharray="2 2"/>' + path(2,r.gt,'#6d7cff') + path(1,r.gu,'#2ee6c5') + '</svg>';
+    if (p.t === 'flow' && p.bar && p.sp > 0 && Array.isArray(p.mo)) {
+      var seg = p.bar.seg || [], a = seg[0], b = seg[2];
+      if (![a,b].every(n => Number.isFinite(n) && n>=0) || !(a+b>0) || !p.mo.some(Number.isFinite)) return null;
+      return {type:'flow',ctx:'최근 '+p.sp+'분 · 공격 주도권',big:Math.round(100*a/(a+b)),unit:'%',
+        chip:p.cls===' bad'?'상대 우세':p.cls===' even'?'팽팽':'우리 팀 우세',
+        values:p.mo,buckets:Math.max(1,Math.ceil(p.sp/5)),us:us,them:them,from:Math.max(0,o.min-p.sp)};
+    }
+    if (p.t === 'other' && p.rows && p.rows.length) {
+      var games = p.rows.filter(g => g && g.h && g.a && [g.hs,g.as].every(x => Number.isInteger(x) && x>=0));
+      var g = games[0];
+      if (!g) return null;
+      function time(t) { var v=String(t || ''), mm=/^(\d+(\+\d+)?)/.exec(v); return mm ? mm[1]+'′' : v; }
+      return {type:'other',ctx:[m.comp || '다른 경기장',time(g.tm)].filter(Boolean).join(' · '),big:g.hs+'–'+g.as,left:g.h,right:g.a,
+        rows:games.slice(1,3).map(x => ({min:time(x.tm).replace('′',''),h:x.h,a:x.a,hs:x.hs,as:x.as}))};
+    }
+    if (p.t === 'rank' && p.rows) {
+      var me = p.rows.find(x => x.me);
+      if (!me || !me.pos) return null;
+      var cut = o.cut, delta = p.delta;
+      var ctx = cut && Number.isFinite(cut.pts) ? '종료 시 '+cut.label+'과 승점 '+Math.abs(me.pts-cut.pts)+'점 차' : '이대로 종료 시 · '+me.pts+'점';
+      return {type:'rank',ctx:ctx,big:me.pos,unit:'위',delta:delta,
+        chip:delta==null?'':delta===0?'유지':(delta>0?'▲ ':'▼ ')+Math.abs(delta)+'계단',
+        rows:p.rows.map(x => ({pos:x.pos,name:x.team,pts:x.pts,me:x.me,delta:x.me?delta:x.delta}))};
+    }
+    if (r && r.pts && r.pts.length) {
+      // A step means a change in the observed total. Never split a jump into made-up shots.
+      var points = r.pts.filter(x => x && x.every(Number.isFinite) && x[0]<=r.min);
+      if (!points.length) return null;
+      function line(i) { return points.filter((x,j) => j===0 || x[i]!==points[j-1][i]).map(x => [x[0],x[i]]); }
+      function marks(minutes,ours) { return (minutes||[]).filter(v => v>=0 && v<=r.min).map(min=>({min,ours})); }
+      var last = points[points.length-1], diff = Math.round(last[1]*100) - Math.round(last[2]*100);
+      return {type:'race',ctx:us+' · 기대득점 차이',big:(diff>0?'+':'')+(diff/100).toFixed(2),chip:diff>0?'우세':diff<0?'열세':'동률',
+        from:points[0][0],min:r.min,us:us,them:them,home:line(1),away:line(2),goals:marks(r.gu,true).concat(marks(r.gt,false)).sort((a,b)=>a.min-b.min)};
+    }
+    return null;
   }
   function pn4Live(p, c, d, o) {
+    var k = p.nk || (p.t==='win' && Y.pn4Page && Y.pn4Page(p,c,d)) || {};
+    var q = k.r6 || (!p.nk && pn6Page(p,c,d,o)) || (Y.pn6Data && Y.pn6Data(k,p,c,d,o));
+    if (q) return pn4Model({id:k.id || p.t,op4:k.op4,r6:q,pic:k.pic},o.min,o);
+    if (p.nk && p.nk.pic && p.nk.pic.observed)
+      return pn4Model({id:p.nk.id,op4:{ko:'경기 정보',ctx:'기록 갱신 중',big:'–'}},o.min,o);
     if (p.nk) return pn4Model(p.nk,o.min,o);
-    var k = Y.pn4Page && Y.pn4Page(p,c,d), rows = p.rows || [], x = (p.chips || []).find(t => t.on) || (p.chips || [])[0];
-    if (k) { k.id = p.t; return pn4Model(k,o.min,o); }
+    if (k.op4) return pn4Model(Object.assign({id:p.t},k),o.min,o);
+    var rows = p.rows || [], x = (p.chips || []).find(t => t.on) || (p.chips || [])[0];
     var a = {}, pic;
     if (p.t === 'rank' && x) {
-      var v = plain(x.v).trim(), pos = /^\d+위/.exec(v);
-      a = {lab:'LIVE TABLE',ko:'순위',ctx:/상관없이/.test(x.k) ? plain(x.k) : '지금 끝나면',big:pos ? pos[0] : v,em:pos && v.slice(pos[0].length).trim()};
-      if (rows.length) pic = {type:'ladder',rows:rows.map(r => ({pos:r.pos,name:r.team,pts:r.pts,me:r.me})),cut:o.cut};
-      else o.html = pn4Rows(p.chips.map(r => ({k:plain(r.k),v:plain(r.v),on:r.on})));
+      a = {ko:'실시간 순위',ctx:plain(x.k),big:plain(x.v)};
+      o.html = pn4Rows(p.chips.map(r => ({k:plain(r.k),v:plain(r.v),on:r.on})));
     } else if (p.t === 'stake' && x) {
-      a = {lab:'MATCH',ko:'오늘의 기록',ctx:'지금 끝나면 · ' + plain(x.k).split(' · ')[0],big:plain(x.v)};
+      a = {ko:'오늘의 기록',ctx:'지금 끝나면 · '+plain(x.k).split(' · ')[0],big:plain(x.v)};
       o.html = pn4Rows((p.tri || p.chips).map(r => ({k:plain(r.k),v:plain(r.v),on:r.on})));
-    } else if (p.t === 'other' && rows.length) {
-      var g = rows[0];
-      a = {lab:'SCORES',ko:'다른 구장',ctx:g.h + ' · ' + g.a,big:g.hs + ' – ' + g.as,em:g.tm};
-      o.html = pn4Rows(rows.length === 1 ? [{k:plain(p.ck),v:''}] : rows.slice(1).map(r => ({k:r.h + ' · ' + r.a,v:r.hs + '–' + r.as})));
     } else if (p.t === 'card' && rows.length) {
-      a = {lab:'CARDS',ko:'경고',ctx:'한 장 더 받으면 퇴장',big:rows.length + '명',em:'경고 누적 주의'};
-      o.html = pn4Rows(rows.map(r => ({k:r.n,v:r.mn == null ? r.pos : r.mn + '′'})));
-    } else if (p.race) {
-      a = {lab:'XG RACE',ko:'xG 흐름',ctx:plain(p.s),big:plain(p.v)};
-      o.html = pn4Race(p.race);
+      a = {ko:'경고',ctx:'한 장 더 받으면 퇴장',big:rows.length+'명',em:'경고 누적 주의'};
+      o.html = pn4Rows(rows.map(r => ({k:r.n,v:r.mn==null?r.pos:r.mn+'′'})));
     } else if (p.bar) {
-      var b = p.bar, who = plain(b.k).split(' · '), half = p.t === 'half';
-      a = {lab:half ? '2ND HALF' : 'MOMENTUM',ko:half ? '후반' : '흐름',ctx:who[0],big:who[1]};
-      pic = {type:'bar',a:b.seg[0],b:b.seg[2],cap:plain(b.a) + ' : ' + plain(b.b).replace(/^슈팅\s*/,'')};
-    } else if (p.mid) {
-      a = {lab:'STATS',ko:'경기 기록',ctx:p.mid.k,big:p.mid.a.toFixed(2),sub:': ' + p.mid.b.toFixed(2) + ' xG'};
-      pic = {type:'bar',a:p.mid.a,b:p.mid.b,cap:'기대 득점'};
+      var b = p.bar, who = plain(b.k).split(' · ');
+      a = {ko:p.t==='half'?'후반':'경기 흐름',ctx:who[0],big:who[1]};
+      pic = {type:'bar',a:b.seg[0],b:b.seg[2],cap:plain(b.a)+' : '+plain(b.b).replace(/^슈팅\s*/,'')};
     } else return pn4Model({id:p.t,tag:'경기 정보',l1:p.l1,l2:p.l2},o.min,o);
     return pn4Model({id:p.t,op4:a,pic:pic},o.min,o);
+  }
+  function pn6Goal(sh,o) {
+    var m = o.match || {}, home = !!o.mineHome === !!sh.ours, allowed = +(home?sh.hs:sh.as);
+    var side = (home?m.hInc:m.aInc) || [], incident, goals = [];
+    var who = sh.who && sh.who !== '?' ? sh.who : '', score = sh.hs+'–'+sh.as;
+    var minute = parseInt(sh.min,10), clean = v => H && H.cleanName ? H.cleanName(v) : v;
+    if (who && !sh.og && Y.mcIncKind && Y.mcIncMin && allowed>0 && Number.isFinite(minute)) {
+      // Only released goals for this scorer. The incident stream can be ahead of playback.
+      var all = side.filter(i => i && Y.mcIncKind(i.type)==='goal' && Y.mcIncMin(i)!=null && Y.mcIncMin(i)<=minute)
+        .sort((x,y)=>Y.mcIncMin(x)-Y.mcIncMin(y));
+      if (all.length === allowed) for (var i of all) {
+        if (clean(i.p||'')!==clean(who)) continue;
+        var mark = {min:Y.mcIncMin(i)};
+        if ([i.goalX,i.goalY].every(n=>Number.isFinite(n) && n>=0 && n<=100)) { mark.x=i.goalX;mark.y=i.goalY; }
+        goals.push(mark);
+        if (mark.min===minute) incident=i;
+      }
+    }
+    if (Number.isFinite(minute) && !incident) goals.push({min:minute});
+    var tag = sh.og ? '자책골' : sh.today >= 4 ? '오늘 '+sh.today+'골째' : sh.today === 3 ? '해트트릭' : sh.today === 2 ? '멀티골' : sh.sub ? '교체 '+sh.sub+'분 만에' : '';
+    var ast = sh.ast && sh.ast!=='?' ? sh.ast+' 도움' : '';
+    var xg = incident && incident.xg;
+    var ctx = sh.ours ? [tag || sh.mean,ast] : [tag,score,sh.mean];
+    return {type:sh.ours?'goal':'against',ctx:ctx.filter(Boolean).join(' · ') || score,big:who ? sh.ours ? o.name||who : who : sh.mean || score,
+      chip:Number.isFinite(xg) && xg>=0 && xg<=1?'xG '+xg.toFixed(2):'',tone:sh.ours?'gold':'cool',
+      goals:goals,score:score,season:sh.ours && sh.n>0?sh.n:null,win:o.win,
+      path:incident && incident.path,attack:incident && incident.attack,them:o.them};
   }
   function pn4Moment(sh, o) {
     var a, id = sh.kind || (sh.var ? 'var' : 'goal'), pic, min = sh.min, who = sh.who && sh.who !== '?' ? sh.who : '';
@@ -1316,15 +1446,9 @@
       a = {lab:'VAR',ko:'골 취소',ctx:sh.home + ' · ' + sh.away,big:who || sh.mean};
       pic = {type:'kv',k:'판정 후',v:sh.hs + ' – ' + sh.as};
     } else {
-      var tag = sh.og ? '자책골' : sh.today >= 4 ? '오늘 ' + sh.today + '골째' : sh.today === 3 ? '해트트릭' : sh.today === 2 ? '멀티골' : sh.sub ? '교체 ' + sh.sub + '분 만에' : '';
-      var rows = [], season = sh.ours && sh.n > 0, score = sh.hs + ' – ' + sh.as;
-      if (sh.ast && sh.ast !== '?') rows.push(['도움',sh.ast]);
-      rows.push([score,o.win != null ? '승 ' + o.win + '%' : sh.mean || '']);
-      if (season) rows.push(['시즌',sh.n + '호']);
-      a = {lab:'GOAL',ko:sh.ours ? '골' : '실점',gold:true,ctx:tag || (who && sh.mean) || (sh.ours ? '득점' : '상대 득점'),
-        big:who ? o.name || who : sh.mean,em:tag && tag !== sh.mean ? sh.mean : ''};
-      pic = {type:'goal',rows:rows};
-      if (!Y.pn4Html) o.html = pn4Rows(rows.map(r => ({k:r[0],v:r[1],on:r[0] === score})));
+      var q = pn6Goal(sh,o);
+      o.html = Y.pn6Art ? '' : pn4Rows([{k:q.score,v:o.win==null?'':'승 '+o.win+'%'},{k:q.season?'시즌':'',v:q.season?q.season+'호':''}]);
+      return pn4Model({id:id,r6:q},min,o);
     }
     return pn4Model({id:id,op4:a,pic:pic},min,o);
   }
@@ -1361,7 +1485,10 @@
     var koCls = strPx(tp[1], 13.5) > 58 ? ' class="sm"' : '';
     if (!simple && Y.pn4On()) {
       var now = Date.now(), ms = H ? holdMs() : 0;
-      var v4 = pn4Model(Object.assign({},k,{pic:pic}), min, {start:now,ms:Number.isFinite(ms) ? ms : 0,col:k._col || k.col || S.col});
+      var opts = {min:min,start:now,ms:Number.isFinite(ms)?ms:0,col:k._col || k.col || S.col};
+      var q = k.r6 || (Y.pn6Data && Y.pn6Data(k,null,{},null,opts));
+      var v4 = pn4Model(Object.assign({},k,{pic:pic,r6:q}),min,opts);
+      if (S.cur && S.cur.k === k) S.cur.model = v4;
       var card = pn4Markup(v4,now);
       return btn === false ? card : card.slice(0,-6) + '<div class="nx-ctl">' + BTN + '</div></div>';
     }
@@ -1389,7 +1516,14 @@
       var cur = S.cur && S.cur.k, el = root && root.querySelector('.pn4-pic');
       if (cur && el && cur.draw && S.cur.el === el) {
         picture(cur);
-        el.innerHTML = picHtml(cur.pic,{bar:'#2ee6c5',opp:'#6d7cff'},'');
+        var prev = S.cur.model;
+        if (prev) {
+          var opts = {min:S.cur.min,col:cur._col,ms:prev.ms,start:prev.start};
+          var q = Y.pn6Data && Y.pn6Data(cur,null,{},null,opts);
+          var next = pn4Model(Object.assign({},cur,{r6:q}),opts.min,opts);
+          pn4Patch(root.firstElementChild,prev,next);
+          S.cur.model = next;
+        }
       }
     });
     asked = now;

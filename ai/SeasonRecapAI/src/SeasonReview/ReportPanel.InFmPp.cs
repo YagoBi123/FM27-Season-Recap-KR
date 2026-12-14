@@ -80,7 +80,7 @@ namespace SeasonReview
         private static readonly Color PpSubOffFg = new Color(1.000f, 0.541f, 0.478f, 1f);        // #ff8a7a
 
         private float PpWidthNow => _ppBuiltFour
-            ? (PpPanelScale() < .74f || Screen.height <= 720 ? 320f / PpPanelScale() : PpPx(356f))
+            ? 352f * Pp4Unit()
             : (PpPanelScale() < .74f ? PpWidth720 / PpPanelScale() : PpPx(PpWidth1080));
 
         private static float PpPx(float px1080) => px1080 / InFmTextK();
@@ -451,6 +451,7 @@ namespace SeasonReview
                 _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
                 if (_mvPp.IsClosed(ppKey)) return;
                 TickInFmPpBench();
+                if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);
 
                 var c = HoldForSpoiler(now, raw);
                 bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
@@ -536,7 +537,6 @@ namespace SeasonReview
 
             if (_pp4 != null)
             {
-                PumpPpRowFaces(crestMk);
                 RefreshPp4(det, total, viewHome, viewOurs, c.Home, c.Away, c.Hs, c.As, c.Min, spoilerHeld);
                 if (!spoilerHeld) SetPpVisible(true);
                 return;
@@ -816,12 +816,12 @@ namespace SeasonReview
             float rowH = PpMixUnit(rhPx, is720);
             yield return ("pp", "CreateDocument");
 
-            foreach (var step in BakePpUiTextureSteps()) yield return step;
             if (_ppBuiltFour)
             {
-                foreach (var step in BuildPp4Steps(root, is720)) yield return step;
+                foreach (var step in BuildPp4Steps(root)) yield return step;
                 yield break;
             }
+            foreach (var step in BakePpUiTextureSteps()) yield return step;
             for (int r = 0; r < PpMaxRows; r++) { _ppFaceImg[r] = null; _ppFaceIni[r] = null; _ppFaceHas[r] = false; _ppFaceName[r] = null; }
 
             var look = _igLook;
@@ -2265,7 +2265,7 @@ namespace SeasonReview
 
         private void ClearPpMatchTextures()
         {
-            if (_pp4 != null) { _pp4.ShowOff = false; _pp4.Expanded = null; _pp4.EventsFor = null; _pp4.EventHs = _pp4.EventAs = null; }
+            if (_pp4 != null) _pp4.ResetMatch();
             _ppCrestMatchKey = null;
             _ppCrestTriedMask = 0;
             _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;

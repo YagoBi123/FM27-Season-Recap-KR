@@ -57,9 +57,12 @@ namespace SeasonReview {
             private float LimitPp4Zoom(float scale)
             {
                 if (!IsPp4) return scale;
-                float min = _owner._pp4?.Small == true ? 1f : .8f;
+                // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
+                float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
-                float max = Mathf.Max(min, Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width));
+                float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
+                // The expanded player and the full 42px detail need to fit together.
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (222f * Pp4Unit())));
                 return Mathf.Clamp(scale, min, max);
             }
             private int _startCursorX;
