@@ -6,6 +6,18 @@ namespace SeasonReview
     // No FM/Unity state. Pos has already been resolved against today's Position mask.
     internal static class SubQSlots
     {
+        // Map the client rectangle onto this document's full-screen root. The mover transforms
+        // the card only. Its translation and scale are already reflected in each worldBound.
+        internal static bool TryPanelPoint(int x, int y, int width, int height, float rootW, float rootH,
+            out float panelX, out float panelY)
+        {
+            panelX = panelY = 0f;
+            if (width <= 0 || height <= 0 || !(rootW > 0f && rootH > 0f)) return false;
+            panelX = (float)x * rootW / width;
+            panelY = (float)y * rootH / height;
+            return float.IsFinite(panelX) && float.IsFinite(panelY);
+        }
+
         private static readonly float[] Depth = { .93f, .74f, .60f, .48f, .30f, .10f };
         // A single L/R is wide. CL/CR belong to the central group (including DCL and DCR).
         private static (int Line, int Side, string Dot) Parse(string pos, int index)

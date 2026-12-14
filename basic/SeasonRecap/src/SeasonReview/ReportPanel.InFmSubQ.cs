@@ -63,8 +63,10 @@ namespace SeasonReview
             private DateTime _moved, _permit;
             private long _seq;
             private int _stops;
-            internal SubQPlan(LiveMatch.Detail m)
+            private readonly ReportPanel _owner;
+            internal SubQPlan(ReportPanel owner, LiveMatch.Detail m)
             {
+                _owner = owner;
                 Close = () => Closed = true;
                 _date = m.date; _home = m.home; _away = m.away;
                 Key = _date + "|" + _home + "|" + _away;
@@ -73,10 +75,12 @@ namespace SeasonReview
 
             internal void Observe(LiveMatch.Detail m, DateTime now)
             {
-                if (m.time == _clock) return;
-                if (!IsPreKick(_clock) && !IsPreKick(m.time)) _moved = now;
-                else _moved = default;
-                _clock = m.time;
+                // Prefer this fixture's fast clock. A first sample, rewind or replay is not progress.
+                string clock = LiveMatch.BoardClock(m.time, now, false);
+                if (clock == _clock) return;
+                int prev = LiveMatch.ClockSeconds(_clock), next = LiveMatch.ClockSeconds(clock);
+                _moved = prev >= 0 && next > prev ? now : default;
+                _clock = clock;
             }
 
             /// <summary>subq-lab-v1 (PC be322ae9: the window sat on top of the 선수 기록 판 saying '앱에서 경기 중 FM 조작을 켜 주세요'):
@@ -113,6 +117,20 @@ namespace SeasonReview
                 ++_logCount;
                 try { Plugin.L.LogInfo("[subq] " + action + " " + first + (second == null ? "" : " ↔ " + second)); }
                 catch (Exception) { }
+            }
+
+            private int _hits, _queues;
+            internal bool TracePointer(bool down, Vector2 at, Rect b, SubQHit hit)
+            {
+                if (down && _hits >= 20) return false;
+                if (down) ++_hits;
+                try
+                {
+                    string tag = down ? "hit" : "drop";
+                    Plugin.L.LogInfo(FormattableString.Invariant($"[subq-{tag}] at {at.x:0.#},{at.y:0.#} body {b.xMin:0.#}..{b.xMax:0.#},{b.yMin:0.#}..{b.yMax:0.#} kind {hit.Kind} name {hit.Name ?? "-"}"));
+                }
+                catch (Exception) { }
+                return down;
             }
 
             private static bool Set<T>(ref T field, T value)
@@ -245,7 +263,11 @@ namespace SeasonReview
             {
                 if (!Selectable(outgoing, false) || !Selectable(incoming, true) || !Room()) return;
                 Pairs.Add((outgoing, incoming)); ClearPick(); Message = null;
-                Log("pair", outgoing, incoming);
+                if (_queues < 20)
+                {
+                    ++_queues;
+                    try { Plugin.L.LogInfo("[subq-queue] " + outgoing + " → " + incoming); } catch (Exception) { }
+                }
             }
             internal void Remove(int i)
             {
@@ -330,7 +352,8 @@ namespace SeasonReview
                 if (Dragging || dx * dx + dy * dy > 36f)
                 {
                     var from = HitRow(start);
-                    if (from == null || start.Kind == SubQHitKind.ListRow && from.Starter || !Room() || block != null)
+                    // Planning is local. The clock and permission gate only the explicit Send click.
+                    if (from == null || start.Kind == SubQHitKind.ListRow && from.Starter || !Room())
                     {
                         Cancel(); return true;
                     }
@@ -371,9 +394,14 @@ namespace SeasonReview
                 if (!Same(m) || !m.live || m.done || IsFullTimePeriod(m.period)) return "경기가 끝났어요";
                 if (IsHalfTimePeriod(m.period)) return "하프타임에는 보낼 수 없어요";
                 if (TacWatch.On) return "FM 전술 화면을 닫아 주세요";
-                if (IsPreKick(m.time)) return "킥오프 전이에요";
-                if (m.replay == "True" || m.playing == "False" || LiveHub.Flags?.Contains("\"p\":0", StringComparison.Ordinal) == true ||
-                    _moved == default || now < _moved || (now - _moved).TotalSeconds > 2)
+                if (_owner._open || _owner.FmDialogOpen) return "FM 대화창을 닫아 주세요";
+                if (IsPreKick(_clock)) return "킥오프 전이에요";
+                // PublishFlags emits compact JSON with 0/1/null. A stop from either feed wins.
+                string flags = LiveHub.Flags;
+                if (!LiveMatch.LiveNow || m.replay == "True" || flags?.Contains("\"r\":1", StringComparison.Ordinal) == true ||
+                    m.playing == "False" || flags?.Contains("\"p\":0", StringComparison.Ordinal) == true ||
+                    (m.playing != "True" && flags?.Contains("\"p\":1", StringComparison.Ordinal) != true) ||
+                    _moved == default || now < _moved || (now - _moved).TotalSeconds > 30)
                     return "경기 시계가 움직이면 보낼 수 있어요";
                 if (!Allowed(now)) return "앱에서 ‘경기 중 FM 조작’을 켜 주세요";
                 if (Limit <= 0) return "남은 교체가 없어요";
@@ -392,6 +420,7 @@ namespace SeasonReview
                 var m = LiveMatch.MatchNow;
                 if (!Same(m)) { Message = "진행 중인 경기를 확인해 주세요"; return; }
                 // Revalidate at the point of the click, including changes since the last list refresh.
+                if (_owner._fmmodalOn) _owner._fmModalNextScan = default; // refresh the cached dialog state on release
                 Observe(m, now); Read(now);
                 Message = Block(m, now);
                 if (Message != null) return;
@@ -459,10 +488,10 @@ namespace SeasonReview
         {
             internal GameObject Host;
             internal PanelSettings Settings;
-            internal VisualElement Card, Body;
+            internal VisualElement Root, Card, Body;
             internal Label Tag, Minute;
             internal int Drawn = -1;
-            internal bool Thin, Held = true, Ghost;
+            internal bool Thin, Held = true, Ghost, TraceDrop;
             internal long NextMouse;
             internal string LastTag, LastMinute;
         }
@@ -481,36 +510,42 @@ namespace SeasonReview
             try { if (v.Settings != null) UnityEngine.Object.Destroy(v.Settings); } catch (Exception) { }
         }
 
-        private bool SubQMouse(SubQPlan q, SubQView v, DateTime now, string block)
+        private bool SubQMouse(SubQPlan q, SubQView v, DateTime now, string block, bool held)
         {
-            if (q.Dragging && block != null) { q.Cancel(); v.Held = true; return true; }
             long ms = Environment.TickCount64;
-            if (!q.Pressed && ms < v.NextMouse) return false;
             bool sample = ms >= v.NextMouse;
             if (sample) v.NextMouse = ms + 80;
             if (!GameHasFocus() || IsDown(0x1B))
             {
-                v.Held = true;
+                v.Held = held; v.TraceDrop = false;
                 bool changed = q.Pressed || q.Pick != null;
                 q.Cancel(); q.ClearPick();
                 return changed;
             }
-            bool held = IsDown(VkLButton);
             bool press = held && !v.Held;
             v.Held = held;
-            if (!press && !q.Pressed) return false;
+            if (!press && !q.Pressed && (held || !v.TraceDrop)) return false;
             // A held click needs a prompt release, but cursor reads stay at 80 ms until dragging.
             if (held && !sample && !q.Dragging && !press) return false;
             var origin = new TbPoint();
-            if (!GetCursorPos(out var pos) || !ClientToScreen(GetForegroundWindow(), ref origin))
+            var window = GetForegroundWindow();
+            var root = v.Root.worldBound;
+            if (!GetCursorPos(out var pos) || !ClientToScreen(window, ref origin) || !GetClientRect(window, out var client) ||
+                !SubQSlots.TryPanelPoint(pos.X - origin.X, pos.Y - origin.Y, client.Right - client.Left, client.Bottom - client.Top,
+                    root.width, root.height, out float px, out float py))
             {
-                q.Cancel(); return true;
+                v.TraceDrop = false; q.Cancel(); return true;
             }
-            float k = PpPanelScale();
-            var at = new Vector2((pos.X - origin.X) / k, (pos.Y - origin.Y) / k);
+            var at = new Vector2(root.xMin + px, root.yMin + py);
             var b = v.Body.worldBound;
             var hit = at.x >= b.xMin && at.x < b.xMax && at.y >= b.yMin && at.y < b.yMax ? SubQLookHit(at) : default;
-            if (press) { q.Press(hit, pos.X, pos.Y); return false; }
+            if (press)
+            {
+                v.TraceDrop = q.TracePointer(true, at, b, hit);
+                if (hit.Kind != SubQHitKind.Send || block == null) q.Press(hit, pos.X, pos.Y);
+                return false;
+            }
+            if (!held && v.TraceDrop) v.TraceDrop = q.TracePointer(false, at, b, hit);
             return q.Track(hit, pos.X, pos.Y, at, held, block, now);
         }
 
@@ -520,7 +555,7 @@ namespace SeasonReview
             {
                 if (!_sqOn || _disabled || !Plugin.PanelEnabled.Value) { DisposeSubQ(); return; }
                 var m = LiveMatch.MatchNow;
-                if (m == null || !m.live || m.done || m.replay == "True" || _open || FmDialogOpen && !TacWatch.On ||
+                if (m == null || !m.live || m.done || m.replay == "True" || _open || FmDialogOpen ||
                     IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period))
                 {
                     if (_sq != null) DisposeSubQ(true);
@@ -530,7 +565,7 @@ namespace SeasonReview
                 {
                     DisposeSubQ();
                     if (LiveMatch.Ours is not { } ours || ours.Club != (m.mineHome ? m.home : m.away)) return;
-                    _sqPlan = new SubQPlan(m);
+                    _sqPlan = new SubQPlan(this, m);
                 }
                 var q = _sqPlan;
                 var now = DateTime.UtcNow;
@@ -543,9 +578,10 @@ namespace SeasonReview
                 if (q.Move.Folded) return;
                 var v = _sq;
                 bool refresh = now >= q.Next;
-                // Lab, fixture, period and the mover still run every tick. Avoid the
-                // second period lookup and SubWrite lock between idle cursor samples.
-                if (!refresh && !q.Pressed && Environment.TickCount64 < v.NextMouse) return;
+                // Sample button edges every frame: an entire tap can fit between two 80 ms polls.
+                // Retain the idle throttle for focus, cursor, layout and send eligibility checks.
+                bool held = IsDown(VkLButton);
+                if (!refresh && !q.Pressed && held == v.Held && Environment.TickCount64 < v.NextMouse) return;
                 if (refresh)
                 {
                     q.Next = now.AddSeconds(1);
@@ -556,7 +592,7 @@ namespace SeasonReview
                 string block = q.Block(m, now);
                 if (refresh) q.Sync(m, block, true);
                 bool wasDragging = q.Dragging;
-                if (SubQMouse(q, v, now, block))
+                if (SubQMouse(q, v, now, block, held))
                 {
                     // Moving a ghost alone never rebinds the rows.
                     if (!wasDragging || !q.Dragging) q.Sync(m, q.Block(m, now), true);
@@ -587,7 +623,7 @@ namespace SeasonReview
             var v = _sq = new SubQView { Thin = _uiThin };
             float textK = InFmTextK();
             var (host, root, _) = CreateDocument(OwnName + "InFmSubQ", 2.44f, out var own);
-            v.Host = host; v.Settings = own; root.pickingMode = PickingMode.Ignore;
+            v.Host = host; v.Settings = own; v.Root = root; root.pickingMode = PickingMode.Ignore;
             var t = InFmLook.MukWeb;
             var holder = new VisualElement { pickingMode = PickingMode.Ignore };
             holder.style.position = Position.Absolute;
