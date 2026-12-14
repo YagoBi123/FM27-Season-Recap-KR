@@ -22826,7 +22826,19 @@
     var z = big ? fjZBig(W, H, r.h, r.w || 900) : Math.max(0.8, Math.min(1.4, W / 1920)); z = Math.floor(z * 100) / 100;   /* fj-85-v1 (jacob 12-15 01:37 KST '골넣고나서 나오는 선수 사이즈 15% 줄여'): the big card + its ranking box 15 % smaller */   // 크게 = 40 % of the screen width as before · 작게 = 500 px at 1920
     c.fjk = { html: '<div class="fjnw" style="zoom:' + z + '">' + r.html + '</div>', gx: !!r.gx, big: big }; return c.fjk;
   }
-  function fjRe(d) { return isFjW ? fjwTick(d) : gsWinTick(d); }
+  /* fj-pre-v1 (jacob 12-15 02:23 KST '로딩오래걸려서 늦게나올떄있는데'): the 득점 카드 module and our players' FM photos load while the match
+     runs (once per match, again when a sub comes on), so a goal draws the card at once instead of fetching them first */
+  function fjPre(d) {
+    try {
+      var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return;
+      if (!MODS.fjcard && !state.fjLdN) { state.fjLdN = 1; loadMod('fjcard', function () { }); }
+      var mh = mnMineHome(d, m), men = (mh ? m.hMen : m.aMen) || [], key = mcId(m) + '|' + men.map(function (p) { return p && p.name; }).join(',');
+      if (state.fjPreK === key) return; state.fjPreK = key; state.fjPreI = state.fjPreI || {};
+      var by = {}; (d.squad || []).forEach(function (q) { if (q && q.id != null) by[cleanName(q.name)] = q.id; });
+      men.slice(0, 26).forEach(function (p) { var id = p && by[cleanName(p.name || '')]; if (id == null || state.fjPreI[id] || FACE_BAD[id]) return; var im = new Image(); im.decoding = 'async'; im.src = '/img/face/' + id; state.fjPreI[id] = im; });
+    } catch (e) { }
+  }
+  function fjRe(d) { fjPre(d); return isFjW ? fjwTick(d) : gsWinTick(d); }
   function fjWake() { if (state.fjWk) return; state.fjWk = setTimeout(function () { state.fjWk = 0; try { if (state.data) fjRe(state.data); } catch (e) { } }, 250); }   /* Fable R-1: no 1 s gap after the GOAL leaves */
   function fjDraw(root, c, fjq, now) {   /* fj-win-v1: draws the 득점 카드 (info window, or its own window) */
     if (fjq === 'wait') { if (state.gsShown) gsHide(root); return true; }
