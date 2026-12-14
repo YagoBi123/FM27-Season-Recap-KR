@@ -105,7 +105,7 @@ namespace Yagobi
             bool capWin = url != null && url.IndexOf("cap=1", StringComparison.Ordinal) >= 0;
             if (capWin) { BackColor = Color.FromArgb(1, 2, 3); TransparencyKey = BackColor; _capWin = true; }
             _goalWin = url != null && url.IndexOf("goal=1", StringComparison.Ordinal) >= 0; UiOp.Note("overlay window new " + (url != null && url.Length > 12 ? url.Substring(url.Length - 12) : url)); // v5.19.2: the goal pop-up over the 3D match
-            _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; _ppWin = url != null && url.IndexOf("pp=1", StringComparison.Ordinal) >= 0; _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0; _fjWin = url != null && url.IndexOf("fj=1", StringComparison.Ordinal) >= 0;   /* fj-win-v1 R-4: own name in the logs */ _repWin = url != null && url.IndexOf("rep=1", StringComparison.Ordinal) >= 0;   /* rep-ov-v1: the 하프타임 · 경기 끝 리포트 */   /* ov-ck-v1: the 👁 오버레이 켜고 끄기 button + checklist */   // pp-ov-v1: the player stats panel // pnote-v1: the player note (see-through, mouse on hover)
+            _noteWin = url != null && url.IndexOf("note=1", StringComparison.Ordinal) >= 0; _ppWin = url != null && url.IndexOf("pp=1", StringComparison.Ordinal) >= 0; _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0; _fjWin = url != null && url.IndexOf("fj=1", StringComparison.Ordinal) >= 0;   /* fj-win-v1 R-4: own name in the logs */   /* ov-ck-v1: the 👁 오버레이 켜고 끄기 button + checklist */   // pp-ov-v1: the player stats panel // pnote-v1: the player note (see-through, mouse on hover)
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = capWin ? Color.Transparent : BackColor };
@@ -131,7 +131,6 @@ namespace Yagobi
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
-            if (_fgEvery == 0 && _repWin && _shown && _fgOk && MainUp) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }   // rep-front-v1 (Fable): a Yagobi layer raised after the report must not cover it
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
@@ -181,7 +180,6 @@ namespace Yagobi
 
         // fit-75-v1 (Fable review 12-08: the taller chat window ran over FM's bottom rows at 1080p with 150 % scaling and on 1366x768): the
         // height limit is 760 CSS px or three quarters of FM's screen, whichever is smaller; the page reads it as __ovMax and fits its lines.
-        private int RepCap() { try { float sc = DeviceDpi / 96f; return Math.Max(400, Math.Min(1200, (int)(GameArea().Height * 0.98f / sc))); } catch (Exception) { return 900; } }   // rep-ov-v1
         private int HCap() { try { float sc = DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
 
         private bool HotAt(Point cursor)
@@ -233,7 +231,7 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin || _repWin /* rep-ov-v1: zoom only */ ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
+            int hm = Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : EdgeRight().Contains(cur) ? 2 : EdgeBottom().Contains(cur) ? 3 : 0) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
@@ -300,7 +298,7 @@ namespace Yagobi
             if (_moving) return true;
             // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
             // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
-            if (!_altOn && !_drag && ((MainUp && !_repWin) || SelfFront() || MainPinned()) && OverMain()) return false;   // rep-front-v1 (PC 228b: the HT report stayed hidden until a focus change): a Yagobi layer left up at half-time (MainUp) does not hide the report; the page hides its own copy while this one shows   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
+            if (!_altOn && !_drag && (MainUp || SelfFront() || MainPinned()) && OverMain()) return false;   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
             if (!_gameOnly) return true;
             try
             {
@@ -328,8 +326,8 @@ namespace Yagobi
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
-        private string Kind { get { return _goalWin ? "goal" : _fjWin ? "fj" : _noteWin ? "note" : _ppWin ? "pp" : _ckWin ? "ck" : _repWin ? "rep" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
-        private bool _ppWin, _ckWin, _fjWin, _repWin; private int _raise; private bool _noteWin, _noteHover; private double _noteOp = 0.86; private double _goalOp = 1.0;   // gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): the GOAL pop-up's own 진하기, set by the page ('ov:gop:85')   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
+        private string Kind { get { return _goalWin ? "goal" : _fjWin ? "fj" : _noteWin ? "note" : _ppWin ? "pp" : _ckWin ? "ck" : _capWin ? "cap" : "chat"; } }   // stall-op-v1
+        private bool _ppWin, _ckWin, _fjWin; private int _raise; private bool _noteWin, _noteHover; private double _noteOp = 0.86; private double _goalOp = 1.0;   // gw-op-v1 (jacob 12-11 '검정 배경 투명도 좀더 올려'): the GOAL pop-up's own 진하기, set by the page ('ov:gop:85')   // ov-uni-v1: _noteOp is now every window's 진하기 (chat, caption, note)
         /// <summary>pnote-v1: the ✥ on the player note was clicked (jacob: 위치 옮길 수 있지?): move every pop-up.</summary>
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
@@ -432,9 +430,9 @@ namespace Yagobi
                 var list = new System.Collections.Generic.List<Rectangle>();
                 foreach (var part in message.Substring(7).Split(';'))
                 {
-                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ppWin || _ckWin || _repWin ? 8 : 4)) continue; var hn = new int[4]; bool okq = true;
+                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ppWin || _ckWin ? 8 : 4)) continue; var hn = new int[4]; bool okq = true;
                     for (int i = 0; i < 4; i++) okq &= int.TryParse(hq[i], NumberStyles.None, CultureInfo.InvariantCulture, out hn[i]);
-                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_repWin ? 1700 : _ppWin || _ckWin ? 1400 : 160, hn[2]), Math.Min(_repWin ? 1200 : _ppWin || _ckWin ? 900 : 60, hn[3])));   // rep-ov-v1: the whole report takes the mouse   // pp-ov-v1: the player panel's header row and its 항목 list are wide
+                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ppWin || _ckWin ? 1400 : 160, hn[2]), Math.Min(_ppWin || _ckWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
                 }
                 _hots = list.ToArray();
                 return;
@@ -484,7 +482,7 @@ namespace Yagobi
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             // pp-ov-v1: a press on the panel's title strip (a hot spot) starts the same drag as Alt + drag; the release saves the place.
             if (message == "ov:grab") { if (!_moving && !_rsz && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
-            if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) { if (_repWin && _shown && _zoom > 0) { var a = GameArea(); double zc = Math.Min(a.Width * 0.98 / Math.Max(1.0, _size.Width / _zoom), a.Height * 0.98 / Math.Max(1.0, _size.Height / _zoom)); zm = Math.Max(60, Math.Min(zm, (int)(zc * 100))); } ApplyZoom(zm / 100.0); } return; }   // ov-rsz-v1 · rep S-2: never bigger than FM's own picture (windowed FM)
+            if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) ApplyZoom(zm / 100.0); return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
             if (message == "ov:hide") { if (_moving) return; _sizeHeld = null;   /* stall-ab-v1 */ if (_drag) { _hideHeld = true; return; }   /* drag-keep-v1 */ if (_shown) UiOp.Note(Kind + " hide"); _shown = false; ApplyOpacity(); GoalPark(); return; }
@@ -508,12 +506,12 @@ namespace Yagobi
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
-            _size = new Size((int)(Math.Max(120, Math.Min(_repWin ? 1700 : 900, w)) * scale), (int)(Math.Max(24, Math.Min((int)((_capWin ? 700 : _repWin ? RepCap() : HCap()) / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)((_capWin ? 700 : HCap()) / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true; _hideHeld = false; _showSaidAt = DateTime.UtcNow;   // goal-park-v1
             // ov-ck-v1: the checklist opens down over the other windows on FM, so it comes to the top of the always-on-top band (no activation)
-            if ((_ckWin || _repWin) && (first || _size.Height > Height)) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }
+            if (_ckWin && (first || _size.Height > Height)) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
             else { Place(); if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
             ApplyOpacity();
@@ -734,8 +732,7 @@ namespace Yagobi
             var area = GameArea();
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
-            int x = _place == "ctr" ? area.Left + (area.Width - _size.Width) / 2   // rep-ov-v1 (Fable r1 #1: "ctr" ends with r)
-                : _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
+            int x = _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
                 : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
@@ -744,8 +741,7 @@ namespace Yagobi
             if (_place == "free") { x = mp.Left + (int)(_fx * mp.Width); y = mp.Top + (int)(_fy * mp.Height); }
             if (pin) { x = mp.Left + (int)(_fx * mp.Width) - _size.Width; y = _place == "pinb" ? mp.Top + (int)(_fy * mp.Height) - _size.Height : mp.Top + (int)(_fy * mp.Height); }
             if (_place == "free" || pin) area = ClampArea();
-            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2;
-            if (_place == "ctr") y = area.Top + (area.Height - _size.Height) / 2;   // rep-ov-v1: the report in the middle of FM's picture // goal pop-up: centred, its middle at 42% of the game screen
+            if (_place == "mid") y = area.Top + (int)(area.Height * 0.42) - _size.Height / 2; // goal pop-up: centred, its middle at 42% of the game screen
             if (_place == "tc0") y = area.Top;   // pnote-v1: centred, flush to the top edge of FM's picture (jacob: 맨위 가운데 끝선)
             if (!pin && _place != "mid" && !_place.StartsWith("b", StringComparison.Ordinal)) y -= (int)(_above * Sc);   // the bar stays put; the pop-up grows upward
             x = Math.Max(area.Left, Math.Min(area.Right - _size.Width, x));
@@ -754,7 +750,7 @@ namespace Yagobi
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
             // v5.19.2 (jacob: "자리도 계속 특정 위치로 돌아갔다"): a place the user dragged to (free) is kept as it is; the safe
             // zone pulled a panel dragged low back up on every resize, so it kept jumping.
-            if (!_goalWin && !_repWin /* rep-ov-v1: FM waits behind it (half-time · result screen) */ && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
+            if (!_goalWin && _place != "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
             // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
             // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
             else if (_capWin && _place == "free" && y + _size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - _size.Height);
