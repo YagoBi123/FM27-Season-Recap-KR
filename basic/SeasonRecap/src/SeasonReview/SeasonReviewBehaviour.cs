@@ -240,7 +240,7 @@ namespace SeasonReview
                 if (LiveMatch.ReadWanted) { LiveMatch.ReadWanted = false; _nextMatchRead = DateTime.MinValue; }
                 // v5.23.1: the last match came back as one half (home or away numbers only): ask for that fixture alone a few
                 // seconds later, so the match record, the result card and the card pack get the whole match (at most 6 tries).
-                if (ftFeed && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && !LiveMatch.LiveNow)
+                if (ftFeed && Plugin.LiveMatchTable?.Value != false && LiveMatch.LastWanted && DateTime.UtcNow >= _nextLastRead && !LiveMatch.LiveNow)
                 {
                     _nextLastRead = DateTime.UtcNow.AddSeconds(5);
                     if (LiveMatch.LastWaiting != _lastTried) { _lastTried = LiveMatch.LastWaiting; _lastTries = 0; _lastCancels = 0; }

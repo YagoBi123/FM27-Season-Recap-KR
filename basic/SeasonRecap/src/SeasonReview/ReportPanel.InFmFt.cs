@@ -112,18 +112,17 @@ namespace SeasonReview
             var look = _igLook;
             Color edge = look.ResolveClubEdge(TryGetOurClubColor()), opp = look.OpponentEdge;
             _ftCard.style.borderLeftColor = new StyleColor(edge);
-            int hs = Whole(d.hs), @as = Whole(d.@as), us = d.mineHome ? hs : @as, them = d.mineHome ? @as : hs;
+            int hs = Whole(d.hs), @as = Whole(d.@as);
             Color win = look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f);
-            // ft-pk-v1 (PC 084c5341: cup tie on penalties showed '무 1-1'): FM's score text carries the shoot-out as a second score
-            int pkH = -1, pkA = -1; string pkNote = "";
-            if (hs == @as && hs >= 0) FtShootout(d, out pkH, out pkA);
-            if (pkH >= 0 && pkA >= 0 && pkH != pkA) { int pu = d.mineHome ? pkH : pkA, pt = d.mineHome ? pkA : pkH; us += pu > pt ? 1 : 0; them += pt > pu ? 1 : 0; pkNote = "  (승부차기 " + pkH + "-" + pkA + ")"; }
-            Color resCol = us > them ? win : us < them ? look.CancelEdge : look.Dim;
+            // ft-pk-v1 + fix611 R-5: a level score decided on penalties shows '승 (승부차기)' / '패 (승부차기)' and 'PK 4-3'
+            ResolveFtOutcome(d, hs, @as, out int tone, out string resTxt, out string pkTxt);
+            if (!_ftPkLogged && hs == @as) { _ftPkLogged = true; Plugin.L.LogInfo($"In-FM ft (lab): level score, period '{d.period}', score text '{d.mscore}', won h {d.homeWon} a {d.awayWon} → '{resTxt}{pkTxt}'."); }
+            Color resCol = tone > 0 ? win : tone < 0 ? look.CancelEdge : look.Dim;
             _ftResBadge.style.backgroundColor = new StyleColor(new Color(resCol.r, resCol.g, resCol.b, 0.22f));
             _ftResBadge.style.color = new StyleColor(resCol);
-            SetFtText(_ftResBadge, us > them ? "승" : us < them ? "패" : "무");
+            SetFtText(_ftResBadge, resTxt);
             SetFtText(_ftScoreLbl, ShortClub(d.home) + "  " + ScoreText(hs) + " - " + ScoreText(@as) + "  " + ShortClub(d.away));
-            SetFtText(_ftPkLbl, pkNote.Trim()); SetFtDisplay(_ftPkLbl, pkNote.Length > 0);
+            SetFtText(_ftPkLbl, pkTxt.Trim()); SetFtDisplay(_ftPkLbl, pkTxt.Length > 0);
 
             string comp = string.IsNullOrWhiteSpace(d.comp) ? "" : d.comp.Trim();
             string att = d.att is int a && a > 0 ? "관중 " + a.ToString("N0", CultureInfo.InvariantCulture) + "명" : "";
@@ -216,19 +215,6 @@ namespace SeasonReview
             }
         }
 
-        /// <summary>ft-pk-v1: the shoot-out score (home, away) from FM's score text, the last 'a-b' pair after the match score; -1 when none.</summary>
-        private void FtShootout(LiveMatch.Detail d, out int h, out int a)
-        {
-            h = a = -1;
-            string t = d.mscore ?? "";
-            var ms = System.Text.RegularExpressions.Regex.Matches(t, "(\\d+)\\s*[-:]\\s*(\\d+)");
-            bool pens = (d.period ?? "").IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || System.Text.RegularExpressions.Regex.IsMatch(t, "\\dP|P\\)|\\(P") || t.Contains("승부") || t.Contains("PSO") || t.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!_ftPkLogged) { _ftPkLogged = true; Plugin.L.LogInfo($"In-FM ft (lab): level score, period '{d.period}', score text '{t}'."); }
-            if (!pens || ms.Count < 2) return;
-            var m = ms[ms.Count - 1];
-            h = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); a = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
-        }
-
         /// <summary>ft-cup-v1 (PC 12-14 'Demarai Gr...'): a long name as 'D. Gray' so the MOM / 3인 rows never cut it.</summary>
         private static string FtName(string name)
         {
@@ -297,6 +283,32 @@ namespace SeasonReview
                 SetFtText(init, last.Length > 0 ? last.Substring(0, 1).ToUpperInvariant() : "?");
             }
         }
+
+        internal static void ResolveFtOutcome(LiveMatch.Detail d, int hs, int @as, out int tone, out string badge, out string pkSuffix) {
+            int us = d.mineHome ? hs : @as, them = d.mineHome ? @as : hs; pkSuffix = "";
+            if (us != them) { tone = us > them ? 1 : -1; badge = tone > 0 ? "승" : "패"; return; }
+            int ph = -1, pa = -1;
+            if (!TryParseBracketPk(d.mscore, out ph, out pa)) TryParseBracketPk(d.period, out ph, out pa);
+            if (ph < 0 || ph == pa) {
+                int h7 = CountIncType(d.hInc, "7"), a7 = CountIncType(d.aInc, "7"), h8 = CountIncType(d.hInc, "8"), a8 = CountIncType(d.aInc, "8");
+                if (h7 + a7 + h8 + a8 > 0) {
+                    bool pick8 = d.homeWon ? (h8 > a8 && h7 <= a7) : d.awayWon ? (a8 > h8 && a7 <= h7) : (h7 == a7 || (h8 != a8 && h8 + a8 > h7 + a7));
+                    ph = pick8 ? h8 : h7; pa = pick8 ? a8 : a7;
+                }
+            }
+            bool hasPkScore = ph >= 0 && pa >= 0 && ph != pa;
+            int pkWin = hasPkScore ? ((d.mineHome ? ph > pa : pa > ph) ? 1 : -1) : (d.homeWon != d.awayWon ? ((d.mineHome ? d.homeWon : d.awayWon) ? 1 : -1) : 0);
+            if (pkWin != 0) { tone = pkWin; badge = pkWin > 0 ? "승 (승부차기)" : "패 (승부차기)"; if (hasPkScore) pkSuffix = " (PK " + ScoreText(ph) + "-" + ScoreText(pa) + ")"; return; }
+            tone = 0; badge = "무";
+        }
+        private static int CountIncType(List<LiveMatch.Inc> list, string t) { int n = 0; if (list != null) for (int i = 0; i < list.Count; i++) if (list[i]?.type?.Trim() == t) n++; return n; }
+        private static bool TryParseBracketPk(string s, out int h, out int a) {
+            h = a = -1; if (string.IsNullOrEmpty(s)) return false;
+            int lp = s.IndexOf('('), rp = lp >= 0 ? s.IndexOf(')', lp + 1) : -1; if (rp < 0) return false;
+            string sub = s.Substring(lp + 1, rp - lp - 1); int sep = sub.IndexOfAny(new[] { '-', ':' }); if (sep <= 0) return false;
+            return int.TryParse(sub.Substring(0, sep).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out h) && int.TryParse(sub.Substring(sep + 1).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out a);
+        }
+
 
         private int FillFtScorers(List<LiveMatch.Inc> list, Label[] labels)
         {

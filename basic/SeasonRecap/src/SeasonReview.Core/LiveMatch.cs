@@ -46,7 +46,7 @@ namespace SeasonReview
             /// <summary>mgr-h2h-v1: the home and away managers' names (null when unknown or the post is empty).</summary>
             public string hMgr, aMgr;
             public long? homeLogo, awayLogo;
-            public bool live, done, mineHome;
+            public bool live, done, mineHome, homeWon, awayWon;
             public int? att;
             public double? potmRating;
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
@@ -639,7 +639,7 @@ namespace SeasonReview
                     hs = SeasonDataBuilder.Text(f.Get("MatchHomeScore")) ?? SeasonDataBuilder.Text(f.Get("HomeScore")),
                     @as = SeasonDataBuilder.Text(f.Get("MatchAwayScore")) ?? SeasonDataBuilder.Text(f.Get("AwayScore")),
                     overview = f.Get("IsInOverview"), highlight = f.Get("MatchHighlightVisibility"), replay = f.Get("MatchIsInReplay"), playing = f.Get("IsPlaying"), commentary = f.Get("MatchIsCommentaryOnly"), banner = f.Get("MatchEventBannerVisibility"), period = SeasonDataBuilder.Text(f.Get("MatchStatePeriod")), mscore = SeasonDataBuilder.Text(f.Get("MatchScore")),
-                    live = live, done = done,
+                    live = live, done = done, homeWon = SeasonDataBuilder.Bool(f.Get("HomeTeamWon")), awayWon = SeasonDataBuilder.Bool(f.Get("AwayTeamWon")),
                     time = (live ? clock : null) ?? SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     comp = SeasonDataBuilder.Text(f.Get("Competition.Name")), stage = SeasonDataBuilder.Text(f.Get("StageName")),
                     date = day,
@@ -856,7 +856,7 @@ namespace SeasonReview
             if (m.live && !fin) { _ftLiveKey = k; return; }
             if (!fin || k != _ftLiveKey) return;
             if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
-            else { _ftDetail.done |= m.done; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; }
+            else { _ftDetail.done |= m.done; _ftDetail.homeWon |= m.homeWon; _ftDetail.awayWon |= m.awayWon; _ftDetail.mscore = m.mscore ?? _ftDetail.mscore; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; }
             _ftAt = DateTime.UtcNow;
         }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,

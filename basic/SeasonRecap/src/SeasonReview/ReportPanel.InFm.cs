@@ -28,7 +28,7 @@ namespace SeasonReview
         private string _ifAppliedSet;
         private bool _ifOn, _ifBroken;
         private string _ifPlace = "tc", _ifBuiltPlace;
-        private DateTime _ifNextSwitch = DateTime.MinValue, _ifNextLook = DateTime.MinValue, _ifGoalAt = DateTime.MinValue, _ifLogAt = DateTime.MinValue;
+        private DateTime _ifNextSwitch = DateTime.MinValue, _ifNextLook = DateTime.MinValue, _ifGoalAt = DateTime.MinValue, _ifLogAt = DateTime.MinValue, _ifAllLogAt = DateTime.MinValue;
         private string _ifMatch, _ifClockText, _ifScoreText;
         private int _ifHs = -1, _ifAs = -1;
         // cost counters for the minute log
@@ -53,10 +53,11 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
-            if (start >= _ifNextSwitch && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
+            if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
             {
-                _ifNextSwitch = start.AddSeconds(3); InFmPushStore.PollAsked = false;
+                InFmPushStore.PollAsked = false;
                 try { SyncInFmSwitches(); } catch (Exception) { }
+                _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
             TickInFmMove(start);
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
@@ -92,6 +93,7 @@ namespace SeasonReview
                     if (spent > _ifTicksMax) _ifTicksMax = spent;
                     LogInFmMinute();
                     if (_setsOn) LogInFmSetsMinute(start);
+                    LogInFmAllMinute(start);
                 }
                 catch (Exception) { }   // Fable R-7
             }
@@ -324,6 +326,18 @@ namespace SeasonReview
             }
             _ifLogAt = now;
             _ifTicks = _ifTicksMax = _ifFrames = _ifUpdates = _ifGoals = _ifShownFrames = 0;
+        }
+        private bool AnyInFmActive() => _ifOn || _igOn || _barOn || _infoOn || _scorerOn || _ppOn || _htOn || _ftOn || _recapOn || _setsOn || IsInFmPushChannelOn() || CountInFmDocs() > 0;
+        private int CountInFmDocs() => (_ifObject != null ? 1 : 0) + (_igObject != null ? 1 : 0) + (_barObject != null ? 1 : 0) + (_infoObject != null ? 1 : 0) + (_scorerObject != null ? 1 : 0) + (_ppObject != null ? 1 : 0) + (_ipObject != null ? 1 : 0) + (_htObject != null ? 1 : 0) + (_ftObject != null ? 1 : 0);
+        private void LogInFmAllMinute(DateTime now) {
+            if (_ifAllLogAt == DateTime.MinValue) { _ifAllLogAt = now; return; }
+            if ((now - _ifAllLogAt).TotalSeconds < 60) return;
+            _ifAllLogAt = now;
+            if (!AnyInFmActive()) return;
+            double sum = 0; void Add(double v) { if (v >= 0) sum += v; }
+            Add(_ifCreateMs); Add(_igCreateMs); Add(_barCreateMs); Add(_infoCreateMs); Add(_scorerCreateMs); Add(_ppCreateMs); Add(_ipCreateMs); Add(_htCreateMs); Add(_ftCreateMs);
+            static string Ms(double v) => v < 0 ? "-" : v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            Plugin.L.LogInfo($"In-FM all (lab) last minute: documents {CountInFmDocs()}, build ms {sum:0.0} (card {Ms(_ifCreateMs)}, goal {Ms(_igCreateMs)}, bar {Ms(_barCreateMs)}, info {Ms(_infoCreateMs)}, scorer {Ms(_scorerCreateMs)}, pp {Ms(_ppCreateMs)}, push {Ms(_ipCreateMs)}, ht {Ms(_htCreateMs)}, ft {Ms(_ftCreateMs)}).");
         }
 
         private static int Whole(string v) => int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1;

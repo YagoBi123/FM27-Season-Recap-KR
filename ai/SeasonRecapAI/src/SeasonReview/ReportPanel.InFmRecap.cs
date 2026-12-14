@@ -99,9 +99,9 @@ namespace SeasonReview {
                 _recapCaptured++;
             }
             if (e.Ht == null && _recapPendingHt != null && _recapPendingHt.MatchPair == pair) e.Ht = _recapPendingHt;
-            int hs = Whole(d.hs), @as = Whole(d.@as), us = d.mineHome ? hs : @as, them = d.mineHome ? @as : hs;
-            e.MineHome = d.mineHome; e.ResTone = us > them ? 1 : us < them ? -1 : 0; e.ResText = us > them ? "승" : us < them ? "패" : "무";
-            e.ScoreLine = ShortClub(d.home) + " " + ScoreText(hs) + " - " + ScoreText(@as) + " " + ShortClub(d.away);
+            int hs = Whole(d.hs), @as = Whole(d.@as); ResolveFtOutcome(d, hs, @as, out int tone, out string resTxt, out string pkTxt);
+            e.MineHome = d.mineHome; e.ResTone = tone; e.ResText = resTxt;
+            e.ScoreLine = ShortClub(d.home) + " " + ScoreText(hs) + " - " + ScoreText(@as) + " " + ShortClub(d.away) + pkTxt;
             e.OppLine = (d.mineHome ? "홈 · vs " : "원정 · vs ") + ShortClub(d.mineHome ? d.away : d.home);
             string rawDate = (d.date ?? "").Trim(); e.DateText = rawDate.Length >= 10 ? rawDate.Substring(0, 10) : rawDate;
             e.Comp = (d.comp ?? "").Trim();

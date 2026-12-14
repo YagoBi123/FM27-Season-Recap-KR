@@ -43,6 +43,7 @@ namespace SeasonReview
         private DateTime _noteCycleAt = DateTime.MinValue, _ipNoteShownAt = DateTime.MinValue, _ipNoteFadeAt = DateTime.MinValue;
         private float _ipNoteAlpha = 1f;
         private bool _pushOn, _mcardOn, _noticeOn, _noteOn, _capOn, _ipBroken;
+        private bool _hasSwitchDelay;
         private int _switchDelay, _pushDelay = -1;
         private long _ipSeenSeq, _ipTicks, _ipTicksMax, _ipFrames, _ipUpdates, _ipShownFrames;
         private DateTime _ipNextLook = DateTime.MinValue, _ipLogAt = DateTime.MinValue;
@@ -183,7 +184,7 @@ namespace SeasonReview
                 {
                     _pushDelay = sp.ValueKind == JsonValueKind.String && string.Equals(sp.GetString(), "ft", StringComparison.OrdinalIgnoreCase) ? 7200
                         : sp.ValueKind == JsonValueKind.Number && sp.TryGetInt32(out int sec) ? Math.Max(0, Math.Min(30, sec)) : 0;
-                    _ifDelay = _pushDelay;
+                    _ifDelay = _hasSwitchDelay ? _switchDelay : _pushDelay;
                 }
 
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;

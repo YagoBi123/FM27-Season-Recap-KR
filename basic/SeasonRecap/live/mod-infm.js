@@ -233,22 +233,26 @@
 
   // ── Short notices hook (Task 8: notice — injuries, transfers/loans, milestones, contract expiry; kind 'notice', place 'bl', ttl 6) ──
   var NT = {
-    seededClub: '', injKnown: {}, incKnown: {}, incMid: '', tfKnown: {}, sigKnown: {}, achKnown: {},
-    queue: [], active: null, scanAt: 0
+    seededKey: '', injKnown: {}, incKnown: {}, incMid: '', tfKnown: {}, sigKnown: {}, achKnown: {},
+    queue: [], active: null, scanAt: 0, nextShowAt: 0
   };
 
   function ntCn(s) { return Y.cleanName ? Y.cleanName(s || '') : String(s || '').trim(); }
   function ntLn(s) { return Y.lastName ? Y.lastName(ntCn(s)) : ntCn(s); }
   function ntJos(w, a, b) { return Y.jos ? Y.jos(w, a, b) : (w + a); }
   function ntDayOf(d) { return String((d && d.gameDate) || '').slice(0, 10) || new Date().toISOString().slice(0, 10); }
-
+  function ntBaseKey(d) { return (Y.careerKey ? Y.careerKey(d, 'infm.ntbase') : String((d && d.career) || '')) + '|' + ntCn(d && d.club); }
+  function ntDayStore(d, save) {
+    var day = ntDayOf(d), sk = Y.careerKey ? Y.careerKey(d, 'infm.ntday') : ('yagobi.infm.ntday.' + ntCn(d && d.club));
+    var st = (Y.loadJson && Y.loadJson(sk, null)) || { day: day, n: 0, map: {} };
+    if (st.day !== day) st = { day: day, n: 0, map: {} };
+    if (save && Y.saveJson) Y.saveJson(sk, st);
+    return { sk: sk, st: st };
+  }
   function ntSeenToday(d, key) {
-    var day = ntDayOf(d), sk = Y.careerKey ? Y.careerKey(d, 'infm.ntday') : 'yagobi.infm.ntday';
-    var st = (Y.loadJson && Y.loadJson(sk, null)) || { day: day, map: {} };
-    if (st.day !== day) st = { day: day, map: {} };
-    if (st.map[key]) return true;
-    st.map[key] = 1;
-    if (Y.saveJson) Y.saveJson(sk, st);
+    var ds = ntDayStore(d, false);
+    if ((ds.st.n || 0) >= 5 || ds.st.map[key]) return true;
+    ds.st.map[key] = 1; if (Y.saveJson) Y.saveJson(ds.sk, ds.st);
     return false;
   }
 
@@ -304,16 +308,17 @@
   });
 
   function ntSeedBaseline(d) {
-    NT.seededClub = ntCn(d.club);
+    NT.seededKey = ntBaseKey(d); NT.queue = []; NT.active = null;
     NT.injKnown = {}; (d.injuries || []).forEach(function (x) { if (x && x.player) NT.injKnown[ntCn(x.player) + '|' + (x.what || '')] = 1; });
     NT.tfKnown = {}; (Y.recentTransfers ? Y.recentTransfers(d, true) : []).forEach(function (e) { if (e && e.x) NT.tfKnown[(e.inbound ? 'in|' : 'out|') + ntCn(e.x.player) + '|' + (e.x.date || '')] = 1; });
     NT.sigKnown = {}; ((Y.loadJson && Y.loadJson('yagobi.fj.sig', [])) || []).forEach(function (s) { if (s && s.id) NT.sigKnown[s.id] = 1; });
     NT.achKnown = {}; (Y.yAchGot ? Y.yAchGot(d) : []).forEach(function (a) { if (a && a.id) NT.achKnown[a.id] = 1; });
   }
+  function ntSummaryNames(arr) { return arr.slice(0, 3).join(', ') + (arr.length > 3 ? ' …' : ''); }
 
   function ntScanSources(d) {
     if (!d || !d.club) return;
-    if (NT.seededClub !== ntCn(d.club)) { ntSeedBaseline(d); return; }
+    if (NT.seededKey !== ntBaseKey(d)) { ntSeedBaseline(d); return; }
     var sq = d.squad || [], findPid = function (nm) { var p = sq.filter(function (q) { return q && ntCn(q.name) === ntCn(nm); })[0]; return p && p.id != null ? p.id : null; };
 
     // 1a. Live match our-player injuries
@@ -333,16 +338,19 @@
       });
     }
 
-    // 1b. Training / squad injuries (same phrasing as secretary ccEvents)
+    // 1b. Training / squad injuries (bundled when >=2 arrive together)
+    var newInj = [];
     (d.injuries || []).forEach(function (x) {
       if (!x || !x.player) return;
-      var ik = ntCn(x.player) + '|' + (x.what || '');
-      if (NT.injKnown[ik]) return;
-      NT.injKnown[ik] = 1;
-      var dur = String(x.duration || '').replace(/(\d)\s+(?=[일주개월])/g, '$1');
-      var line = ntJos(ntLn(x.player), '이', '가') + ' ' + (x.what ? x.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.';
-      ntEnqueue(d, 'inj|' + ik, '부상 알림', line, 'bad', false, findPid(x.player));
+      var ik = ntCn(x.player) + '|' + (x.what || ''); if (NT.injKnown[ik]) return;
+      NT.injKnown[ik] = 1; newInj.push({ x: x, ik: ik });
     });
+    if (newInj.length === 1) {
+      var ix = newInj[0].x, dur = String(ix.duration || '').replace(/(\d)\s+(?=[일주개월])/g, '$1');
+      ntEnqueue(d, 'inj|' + newInj[0].ik, '부상 알림', ntJos(ntLn(ix.player), '이', '가') + ' ' + (ix.what ? ix.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.', 'bad', false, findPid(ix.player));
+    } else if (newInj.length > 1) {
+      ntEnqueue(d, 'inj|grp|' + ntDayOf(d) + '|' + newInj.length, '부상 알림', '부상 선수 ' + newInj.length + '명: ' + ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })), 'bad', false, null);
+    }
 
     // 2. Completed transfers & loans (same phrasing as transferNewsHtml)
     (Y.recentTransfers ? Y.recentTransfers(d, true) : []).forEach(function (e) {
@@ -370,22 +378,22 @@
       ntEnqueue(d, 'ach|' + a.id, '업적 달성', a.name + (a.cat ? ' (' + a.cat + ')' : ''), 'accent', !!liveMatchOf(d), null);
     });
 
-    // 4. First imminent contract-expiry notice (<= 6 months, once per player per season; ccEvents phrasing)
+    // 4. Imminent contract-expiry notices (<= 6 months, bundled into one card per burst)
     if (d.gameDate) {
-      var ck = Y.careerKey ? Y.careerKey(d, 'infm.ct.' + (d.season || '')) : 'yagobi.infm.ct';
-      var seenCt = (Y.loadJson && Y.loadJson(ck, null)) || {}, gd = Date.parse(d.gameDate);
+      var ck = Y.careerKey ? Y.careerKey(d, 'infm.ct.' + (d.season || '') + '.' + ntCn(d.club)) : ('yagobi.infm.ct.' + ntCn(d.club));
+      var seenCt = (Y.loadJson && Y.loadJson(ck, null)) || {}, gd = Date.parse(d.gameDate), ctList = [];
       if (!isNaN(gd)) {
         for (var i = 0; i < sq.length; i++) {
-          var p = sq[i];
-          if (!p || !p.name || p.loanedIn || !p.contract || (+p.apps || 0) < 5) continue;
-          var pk = ntCn(p.name);
-          if (seenCt[pk]) continue;
+          var p = sq[i]; if (!p || !p.name || p.loanedIn || !p.contract || (+p.apps || 0) < 5) continue;
+          var pk = ntCn(p.name); if (seenCt[pk]) continue;
           var mos = (Date.parse(p.contract) - gd) / (86400000 * 30.4375);
           if (isNaN(mos) || mos <= 0 || mos > 6) continue;
-          seenCt[pk] = 1;
+          seenCt[pk] = 1; ctList.push({ pk: pk, mos: Math.max(1, Math.round(mos)), id: p.id });
+        }
+        if (ctList.length) {
           if (Y.saveJson) Y.saveJson(ck, seenCt);
-          ntEnqueue(d, 'ct|' + (d.season || '') + '|' + pk, '계약 만료 임박', ntLn(pk) + ' 계약이 ' + Math.max(1, Math.round(mos)) + '개월밖에 안 남았어요.', 'accent', false, p.id);
-          break;
+          if (ctList.length === 1) ntEnqueue(d, 'ct|' + (d.season || '') + '|' + ctList[0].pk, '계약 만료 임박', ntLn(ctList[0].pk) + ' 계약이 ' + ctList[0].mos + '개월밖에 안 남았어요.', 'accent', false, ctList[0].id);
+          else ntEnqueue(d, 'ct|grp|' + (d.season || '') + '|' + ctList[0].pk + '|' + ctList.length, '계약 만료 임박', '계약 끝나는 선수 ' + ctList.length + '명: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })), 'accent', false, null);
         }
       }
     }
@@ -397,14 +405,17 @@
 
     if (NT.active && now >= NT.active.until) NT.active = null;
     var busy3d = !!liveMatchOf(d) && ntGoalScreenBusy(d, now);
-    if (!NT.active && !busy3d && NT.queue.length > 0) {
-      var holdGoal = ntSpoilHolding(d), pickIdx = -1;
-      for (var i = 0; i < NT.queue.length; i++) {
-        if (!NT.queue[i].goalRel || !holdGoal) { pickIdx = i; break; }
-      }
-      if (pickIdx >= 0) {
-        var next = NT.queue.splice(pickIdx, 1)[0];
-        NT.active = { key: next.key, item: next.item, until: now + 6200 };
+    if (!NT.active && !busy3d && now >= NT.nextShowAt && NT.queue.length > 0) {
+      var ds = ntDayStore(d, false);
+      if ((ds.st.n || 0) >= 5) { NT.queue = []; }
+      else {
+        var holdGoal = ntSpoilHolding(d), pickIdx = -1;
+        for (var i = 0; i < NT.queue.length; i++) if (!NT.queue[i].goalRel || !holdGoal) { pickIdx = i; break; }
+        if (pickIdx >= 0) {
+          var next = NT.queue.splice(pickIdx, 1)[0];
+          ds.st.n = (ds.st.n || 0) + 1; if (Y.saveJson) Y.saveJson(ds.sk, ds.st);
+          NT.active = { key: next.key, item: next.item, until: now + 6200 }; NT.nextShowAt = now + 20000;
+        }
       }
     }
     if (NT.active && !busy3d) out.push(NT.active.item);

@@ -319,7 +319,7 @@ namespace SeasonReview
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken;
             string place = "tc", explicitPlace = null, setWord = null;
-            int delay = 0;
+            int delay = 0; bool hasDelay = false;
             try
             {
                 var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
@@ -336,7 +336,7 @@ namespace SeasonReview
                             if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
                             else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
-                            else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) delay = Math.Max(0, Math.Min(30, dsec));   // 골 알림 늦추기
+                            else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }   // 골 알림 늦추기
                             else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
                             else named.Add(w.Equals("card", StringComparison.OrdinalIgnoreCase) ? "strip" : w);
                         }
@@ -368,7 +368,7 @@ namespace SeasonReview
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; InFmFtWanted = ftOn || recapOn;
             if (mvChanged) ResetInFmMoveViews();
-            _switchDelay = delay; _ifDelay = _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
+            _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);

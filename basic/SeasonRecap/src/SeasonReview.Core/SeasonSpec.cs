@@ -243,7 +243,7 @@ namespace SeasonReview
         public static readonly string[] MatchLiveValues =
         {
             "FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
-            "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString",
+            "HomeScore", "AwayScore", "HomeTeamWon", "AwayTeamWon", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString",
             "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
             "MatchTime", "MatchTimeInMinutes", "MatchTimeWithoutAddedTime", "MatchPlaybackTime", "MatchInjuryTime", "AddedTime", "MatchStatePeriod",
             "MatchHomeScore", "MatchAwayScore", "MatchScore", "MatchIsLive", "MatchHomeTeamName", "MatchAwayTeamName",
@@ -414,7 +414,7 @@ namespace SeasonReview
             // v5.13.1: "isHomeTeam" is a context of the FIXTURE's own properties (Stats, PlayerMatchStats...), so it has to sit
             // beside the fixture, not beside the answer. One fixture read per side (see MatchAwaySide).
             var spec = new Spec().Value("FixtureDate", "Competition.Name", "StageName", "HomeTeam.Name", "AwayTeam.Name",
-                    "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HasResult", "IsLiveMatch",
+                    "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId", "HomeScore", "AwayScore", "HomeTeamWon", "AwayTeamWon", "HasResult", "IsLiveMatch",
                     "LatestScoreTime", "KickoffTime", "Attendance", "GoalscorersString", "PlayerOfTheMatch.Name", "PlayerOfTheMatchRating",
                     // While the match is being played the fixture is the game's match object: its clock and running score.
                     "MatchTime", "MatchHomeScore", "MatchAwayScore", "MatchIsLive", "MatchTimeInMinutes", "MatchScore", "MatchStatePeriod",
