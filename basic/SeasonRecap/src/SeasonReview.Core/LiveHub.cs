@@ -29,7 +29,8 @@ namespace SeasonReview
         private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
         private static Dictionary<string, ArtworkImage> _facesByName;
-        private static Dictionary<string, (int Goals, int Assists)> _seasonByName;   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
+        private static Dictionary<string, (int Goals, int Assists)> _seasonByName;
+        private static Dictionary<string, string> _posByName;   // jacob 12-14 '등번호보다 포지션': the in-FM player board's first column   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -334,6 +335,7 @@ namespace SeasonReview
                     {
                         var faces = new Dictionary<string, ArtworkImage>(StringComparer.OrdinalIgnoreCase);
                         var season = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
+                        var posMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                         foreach (var list in new[] { data.Players, data.YouthPlayers })
                         {
                             if (list == null) continue;
@@ -341,6 +343,7 @@ namespace SeasonReview
                             {
                                 var pl = list[i];
                                 if (!string.IsNullOrWhiteSpace(pl?.Name) && !pl.LoanedOut) season[pl.Name.Trim()] = (pl.Goals, pl.Assists);
+                                if (!string.IsNullOrWhiteSpace(pl?.Name) && (pl.Position ?? pl.BestPosition) is string ps && ps.Length > 0) posMap[pl.Name.Trim()] = ps.Trim();
                                 if (string.IsNullOrWhiteSpace(pl?.Name) || pl.PersonId is not uint pid) continue;
                                 var img = data.Artwork.Face(pid);
                                 if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
@@ -348,6 +351,7 @@ namespace SeasonReview
                         }
                         _facesByName = faces;
                         _seasonByName = season;
+                        _posByName = posMap;
                     }
                 }
                 Task.Run(() =>
@@ -394,6 +398,15 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(name)) return null;
             Dictionary<string, (int Goals, int Assists)> map;
             lock (Gate) map = _seasonByName;
+            return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
+        }
+
+        /// <summary>jacob 12-14: a squad player's position as 야고비 shows it (most used starting position, else FM's best position); null when unknown.</summary>
+        public static string PosByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, string> map;
+            lock (Gate) map = _posByName;
             return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
         }
 

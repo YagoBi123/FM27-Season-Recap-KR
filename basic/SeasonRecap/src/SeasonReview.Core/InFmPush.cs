@@ -14,6 +14,8 @@ namespace SeasonReview
         private static volatile string _stateJson = "{\"on\":false,\"words\":[]}";
         private static long _seq, _lastPushTicks;
         internal static volatile bool PollAsked;
+        /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
+        internal static volatile bool On;
 
         internal static string MarkPolled() { PollAsked = true; return _stateJson; }
 
@@ -24,8 +26,11 @@ namespace SeasonReview
             Interlocked.Increment(ref _seq);
         }
 
-        internal static void SetState(bool on, string wordsJson) =>
+        internal static void SetState(bool on, string wordsJson)
+        {
+            On = on;
             _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + "}";
+        }
 
         internal static DateTime LastPushUtc
         {

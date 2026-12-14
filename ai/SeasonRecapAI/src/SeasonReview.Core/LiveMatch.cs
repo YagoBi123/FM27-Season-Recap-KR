@@ -29,6 +29,8 @@ namespace SeasonReview
             public List<Score> scores = new();
             /// <summary>v5.13: our own match with its numbers, while it is live.</summary>
             public Detail match;
+            /// <summary>Fable 611 FIX-1: true only while the in-FM lab channel is on (null = omitted).</summary>
+            public bool? infm;
         }
 
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
@@ -801,6 +803,7 @@ namespace SeasonReview
             bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
+            result.infm = InFmPushStore.On ? true : null;
             return JsonSerializer.Serialize(result, Options);
         }
 
@@ -1240,7 +1243,7 @@ namespace SeasonReview
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
                     if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
-                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null;
                     return JsonSerializer.Serialize(last, Options);
                 }
                 _miss = 0;
@@ -1269,7 +1272,7 @@ namespace SeasonReview
                 if (m.hStats != null && m.hStats.Count >= 6) d.hStats = MergeStats(d.hStats, m.hStats);
                 if (m.aStats != null && m.aStats.Count >= 6) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
-                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null;
                 return JsonSerializer.Serialize(last, Options);
             }
             catch (Exception) { return null; }

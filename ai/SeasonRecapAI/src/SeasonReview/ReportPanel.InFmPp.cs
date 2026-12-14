@@ -14,7 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;
-        private const float PpWidth = 320f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
+        private const float PpWidth = 380f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -135,8 +135,8 @@ namespace SeasonReview
                 bool samePlayer = _ppRowRawName[r] == p.Name;
                 _ppRowRawName[r] = p.Name;
 
-                SetPpText(_ppNo[r], ref _ppNoCache[r], p.No > 0 ? ScoreText(p.No) : "-");
-                if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], ShortPerson(p.Name));
+                SetPpText(_ppNo[r], ref _ppNoCache[r], LiveHub.PosByName(p.Name) ?? (p.No > 0 ? "#" + ScoreText(p.No) : "-"));   // jacob 12-14: position, not shirt number
+                if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], PpName(p.Name));
 
                 // Hold new goal/assist badge increments while dN spoiler hold is active; clear safely if row shifted.
                 if (!spoilerHeld)
@@ -233,14 +233,14 @@ namespace SeasonReview
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
                 row.style.height = new StyleLength(PpRowHeight);
 
-                _ppNo[r] = GoalLabel("", 18f, look.Dim, bold: true);
-                _ppNo[r].style.width = new StyleLength(24f);
+                _ppNo[r] = GoalLabel("", 15f, look.Dim, bold: true);
+                _ppNo[r].style.width = new StyleLength(46f);
                 _ppNo[r].style.marginRight = new StyleLength(4f);
                 _ppNo[r].style.flexShrink = new StyleFloat(0f);
-                Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
 
                 _ppName[r] = GoalLabel("", 18f, look.Text, bold: false);
-                _ppName[r].style.maxWidth = new StyleLength(140f);
+                _ppName[r].style.maxWidth = new StyleLength(190f);
                 _ppName[r].style.minWidth = new StyleLength(52f);
                 _ppName[r].style.flexShrink = new StyleFloat(1f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -293,6 +293,23 @@ namespace SeasonReview
         }
 
         private const float PpNumW = 40f;
+        // jacob 12-14 '이름 짤리는거': long names become 'J. Stansfield' (first initial + the rest), never cut mid-word under 18 chars
+        private static string PpName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "";
+            name = name.Trim();
+            if (name.Length <= 15) return name;
+            int sp = name.IndexOf(' ');
+            if (sp > 0 && sp < name.Length - 1)
+            {
+                string shortName = name.Substring(0, 1) + ". " + name.Substring(sp + 1).Trim();
+                if (shortName.Length <= 18) return shortName;
+                int last = name.LastIndexOf(' ');
+                string surname = name.Substring(last + 1);
+                if (surname.Length <= 18) return surname;
+            }
+            return name.Length <= 18 ? name : name.Substring(0, 17) + "…";
+        }
         // jacob 12-14 '골 어시 표현': plain Korean words instead of G/A letters
         private static string FormatGaBadge(int goals, int assists) =>
             goals > 0 && assists > 0 ? ScoreText(goals) + "골 " + ScoreText(assists) + "도움"

@@ -455,12 +455,14 @@
   function poll(d) {
     var now = Date.now();
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
-    var gap = (S.on || liveMatchOf(d)) ? 1000 : 15000;
+    // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
+    if (S.dead) return;
+    var gap = S.on ? 1000 : 30000;
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.pollBusy = true;
     S.pollAt = now;
     fetch('/api/infm', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
         S.on = !!(j && j.on);
