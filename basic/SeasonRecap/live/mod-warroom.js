@@ -9,7 +9,7 @@
   // v5.19: money in the game's own display currency. The *Raw numbers come in the game's base unit (pounds); the
   // value ranges and deal fees are already in what the game shows (원 on a Korean game), so only Raw ones are scaled.
   var WON = false;
-  function M(n) { n = +n || 0; var a = Math.abs(n); if (WON) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.?0+$/, '') + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
+  function M(n) { n = +n || 0; var a = Math.abs(n); if (WON) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.(\d*?)0+$/, function (x, k) { return k ? '.' + k : ''; }) + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
   function midValue(pl) { var r = pl && pl.raw || pl || {}, a = Y.parseMoney(r.valueMin), b = Y.parseMoney(r.valueMax); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
 
   // bud2wage-v1: transfer money left while the wage room is tight → where FM moves it (read-only, the player does it in FM).
@@ -31,9 +31,9 @@
     var cost = 0, costN = 0, nEmp = 0, nW = 0;
     var cols = stages.map(function (st) {
       var ks = Object.keys(board).filter(function (k) { return board[k].st === st[0]; }).sort(function (a, b) { return (board[b].pr || 0) - (board[a].pr || 0); });
+      if (st[0] === 'talk' || st[0] === 'scout') ks.forEach(function (k) { var v0 = midValue(by[k]); if (v0) { cost += v0; costN++; } });   // sum-all-v1 (GPT swp T2): every target in the stage, not only the 6 shown
       var cards = ks.slice(0, st[0] === 'watch' ? 8 : 6).map(function (k) {
         var b = board[k], pl = by[k], v = midValue(pl);
-        if (st[0] === 'talk' || st[0] === 'scout') { if (v) { cost += v; costN++; } }
         var fits = v && budget ? (v <= budget ? 'ok' : v <= budget * 1.3 ? 'tight' : 'over') : '';
         return '<div class="wr-t ' + fits + '"' + (pl ? ' data-wrp="' + esc(k) + '" title="' + esc(b.name + ' · ' + (Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세' + (fits === 'over' ? ' · 남은 예산보다 비싸요' : fits === 'tight' ? ' · 예산 빠듯' : '')) + '"' : '') + '>' + (pl ? Y.scFace(pl, 'face xs') : '<i class="wr-in">' + esc((b.name || '?').charAt(0)) + '</i>') + '<span><b>' + esc(b.name || '') + '</b><small>' + (pl ? esc((Y.SC_GKO[pl.groups[0]] || '') + ' · ' + (pl.raw.age || '?') + '세') : '명단에서 빠짐') + '</small></span>' + (v ? '<em>' + M(v) + '</em>' : '') + (b.pr ? '<i class="wr-pr">' + '★★★'.slice(0, b.pr) + '</i>' : '') + '</div>';
       }).join('');

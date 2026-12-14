@@ -10109,7 +10109,7 @@
   // v5.19: an amount in the game's base unit (the DLL's *Raw numbers and deal amounts, pounds) shown the way the game
   // shows money. On a Korean game that is 원: the rate comes from the transfer budget, which the DLL sends both ways.
   function moneyRate(d) { var mk = (d && d.market) || {}, t = String(mk.transferBudget || ''), raw = +mk.transferBudgetRaw || 0, shown = /원/.test(t) ? parseMoney(t) : null; return shown && raw ? shown / raw : 0; }
-  function moneyFmt(a, won) { var sg = a < 0 ? '-' : ''; a = Math.abs(+a || 0); if (!won) return sg + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); return sg + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.?0+$/, '') + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); }
+  function moneyFmt(a, won) { var sg = a < 0 ? '-' : ''; a = Math.abs(+a || 0); if (!won) return sg + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); return sg + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.(\d*?)0+$/, function (x, k) { return k ? '.' + k : ''; }) + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); }
   function moneyRaw(d, v) { var r = moneyRate(d); return moneyFmt((+v || 0) * (r || 1), !!r); }
   // tf-net-v1 (PC 12-07 stage 8: 결산 '이적 수지 −82.41억 · 번 돈이 더 많음' vs 이적 장부 '순지출 +89.64억'): ONE wording for the transfer
   // balance everywhere = 이적 수지 from the club's side: + means sold more than bought (번 돈이 더 많음), − means spent more. raw = spent − got (m.netRaw).
