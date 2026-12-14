@@ -289,6 +289,7 @@ namespace SeasonReview
             _eventRequested = false;
         }
 
+        internal static volatile SeasonData LastSeasonData;
         private static string _lastWho;
         private static int _lastPlayed, _shortReads;
 
@@ -315,6 +316,7 @@ namespace SeasonReview
                 }
                 _shortReads = 0;
                 _lastWho = who;
+                LastSeasonData = data;
                 try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }

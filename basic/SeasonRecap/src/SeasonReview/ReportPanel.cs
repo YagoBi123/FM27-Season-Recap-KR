@@ -120,6 +120,7 @@ namespace SeasonReview
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
                 if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -137,6 +138,7 @@ namespace SeasonReview
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
                 if (_ftObject != null) HideInFmFt("panel off");
+                if (_moObject != null) HideInFmMonth("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -157,6 +159,7 @@ namespace SeasonReview
                 TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
                 TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
+                TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 }
                 TickInFmRecap();  // infm-recap-v1 (lab, Gemini, default off)
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();

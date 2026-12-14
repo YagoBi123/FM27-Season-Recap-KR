@@ -204,6 +204,7 @@ namespace SeasonReview {
             try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
             try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
             try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
+            try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             return true;
         }
 
