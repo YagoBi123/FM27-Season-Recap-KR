@@ -1,5 +1,5 @@
 ---
-type: change
+type: better
 icon: 🛑
 title: 야고비는 경기 중 FM에 명령하지 않아요
 ---
