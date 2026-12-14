@@ -124,6 +124,7 @@ namespace SeasonReview
         // comes after the usual 7 s gets 4 s more on screen.
         private const double IgWaitMax = 25.0, IgAfterName = 4.0;
         private DateTime _igNameAt = DateTime.MinValue;
+        private string _igFjUsed; private int _igWhoDiag;
         private double GoalTotalNow(DateTime now)
         {
             if (_igMode != IgMode.Goal) return IgVarTotal;
@@ -705,6 +706,29 @@ namespace SeasonReview
                 _igActiveIncCount = g.Count;
                 _igPrevScorers = c.Scorers;
             }
+            // 1b. goal-fj-v1 (PC ce9451ef: FM's per-side list never answered in the DLL, yet the app's 득점 카드 feed
+            // '[fjfeed] got <name> 24′' came seconds later): our goal only, the newest fj item within 3 minutes of the card,
+            // never one already used for an earlier goal of this match.
+            if (scorer == null && !_igHasIncident && _igMode == IgMode.Goal && _igHomeScored == c.MineHome)
+            {
+                var lm = LiveMatch.MatchNow;
+                var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away);
+                int cardMin = FirstMinuteNumber(CardMinute(c.Min, c.Period));
+                if (fj != null && !string.IsNullOrWhiteSpace(fj.Who) && cardMin >= 0 && Math.Abs(fj.T - cardMin) <= 3 && fj.Mid + "|" + fj.T != _igFjUsed)
+                {
+                    scorer = ShortPerson(fj.Who);
+                    if (!string.IsNullOrWhiteSpace(fj.Ast) && !string.Equals(fj.Ast.Trim(), fj.Who.Trim(), StringComparison.OrdinalIgnoreCase))
+                        assist = "·  도움 " + ShortPerson(fj.Ast);
+                    mile = GoalMilestone(fj.Who, _igHomeScored);
+                    _igFjUsed = fj.Mid + "|" + fj.T; _igNameAt = DateTime.UtcNow; _igHasIncident = true;
+                    Plugin.L.LogInfo($"In-FM goal (lab): name from fj feed {scorer} {fj.T}′ (FM list {(info.HasValue ? "count " + info.Value.Count + " floor " + floor : "none")}).");
+                }
+            }
+            if (initial && !_igHasIncident && _igWhoDiag < 12)
+            {
+                _igWhoDiag++;
+                Plugin.L.LogInfo($"[goal-who] side {(_igHomeScored ? "H" : "A")} list {(info.HasValue ? "count " + info.Value.Count + " floor " + floor + " name " + (string.IsNullOrWhiteSpace(info.Value.Scorer) ? "-" : "yes") : "none")} live {LiveMatch.LiveNow} need {sideScore}");
+            }
             // 2. Fallback to GoalscorersString when it has changed since before this goal.
             else if (false && !_igHasIncident && !string.IsNullOrWhiteSpace(c.Scorers) && c.Scorers != _igPrevScorers)   // Fable R-G1: off (no order or side guarantee)
             {
@@ -718,7 +742,7 @@ namespace SeasonReview
 
             if (initial)
             {
-                minute ??= CardMinute(c.Min);
+                minute ??= CardMinute(c.Min, c.Period);
                 scorer ??= clubFallback;
                 SetMinuteLabel(minute);
                 SetGoalText(_igScorer, ref _igScorerText, scorer);
@@ -1284,10 +1308,17 @@ namespace SeasonReview
 
         /// <summary>min-clock-v1 (PC be322ae9 GOAL card '12:49′'): FM's mm:ss clock → the minute in play, as FM's goal lists write it
         /// (12:49 → 13′). Only for card minutes; the board keeps FM's clock through FormatMinute.</summary>
-        private static string CardMinute(string raw)
+        private static string CardMinute(string raw, string period = null)
         {
             string t = raw?.Trim() ?? "";
-            if (FmClockRx.IsMatch(t) && int.TryParse(t.Substring(0, t.IndexOf(':')), out int mm)) return (mm + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "′";
+            if (FmClockRx.IsMatch(t) && int.TryParse(t.Substring(0, t.IndexOf(':')), out int mm))
+            {
+                // card-stop-v1 (PC ce9451ef: 45+5′ goal showed '50′'): past the period's regular end → '45+5′' like FM's lists.
+                string kp = FormatFixedKoreanPeriod(period, t);
+                int reg = kp == "전반" ? 45 : kp == "후반" ? 90 : kp == "연장 전반" ? 105 : kp == "연장 후반" ? 120 : 0, n = mm + 1;
+                var ci = System.Globalization.CultureInfo.InvariantCulture;
+                return reg > 0 && n > reg ? reg.ToString(ci) + "+" + (n - reg).ToString(ci) + "′" : n.ToString(ci) + "′";
+            }
             return FormatMinute(raw);
         }
 

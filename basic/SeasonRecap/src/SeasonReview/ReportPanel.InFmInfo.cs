@@ -28,6 +28,7 @@ namespace SeasonReview
 
         private GameObject _infoObject;
         private PanelSettings _infoSettings;
+        private Label _infoVs; private string _infoVsCache; private float _infoVsFs, _infoVsScFs;
         private VisualElement _infoHolder, _infoCard, _infoTopBand, _infoPagePill, _infoPagePillTbl, _infoHomeMark, _infoAwayMark, _infoStatsPage, _infoTablePage;
         private Label _infoHeaderTitle, _infoHeaderPage, _infoHeaderPageTbl, _infoFoldLbl, _infoHomeClub, _infoAwayClub;
         private bool _infoBuiltThin;
@@ -172,6 +173,17 @@ namespace SeasonReview
             Color awayBarCol = c.MineHome ? look.OpponentEdge : edge;
             SetInfoText(_infoHomeClub, ref _infoHomeClubCache, ShortClub(c.Home));
             SetInfoText(_infoAwayClub, ref _infoAwayClubCache, ShortClub(c.Away));
+            {
+                // info-score-v1: score between the names (FM's own numbers; kept hidden while the spoiler hold is on).
+                bool sc = !spoilerHeld && !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
+                string mid = sc ? c.Hs.Trim() + " - " + c.As.Trim() : (_infoMini ? "·" : "VS");
+                if (_infoVs != null && mid != _infoVsCache)
+                {
+                    _infoVsCache = mid; _infoVs.text = mid;
+                    _infoVs.style.color = new StyleColor(sc ? look.Text : look.Dim);
+                    _infoVs.style.fontSize = new StyleLength(sc ? _infoVsScFs : _infoVsFs);
+                }
+            }
             if (!_infoTeamsMineSet || _infoTeamsMineHome != c.MineHome)
             {
                 _infoTeamsMineSet = true; _infoTeamsMineHome = c.MineHome;
@@ -381,6 +393,7 @@ namespace SeasonReview
             var vsLbl = GoalLabel(_infoMini ? "·" : "VS", _infoMini ? tagFs : _weblookOn ? 14.5f : 18f, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(_infoMini ? 4f : 8f);
             _infoAwayClub = GoalLabel("", tkFs, look.Dim, bold: _weblookOn); _infoAwayClub.style.flexGrow = _infoAwayClub.style.flexShrink = new StyleFloat(1f); Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             _infoAwayMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoAwayMark.style.width = new StyleLength(4f); _infoAwayMark.style.height = new StyleLength(14f); _infoAwayMark.style.marginLeft = new StyleLength(5f); Round(_infoAwayMark, 2f);
+            _infoVs = vsLbl; _infoVsCache = null; _infoVsFs = _infoMini ? tagFs : _weblookOn ? 14.5f : 18f; _infoVsScFs = tkFs + 1f;   // info-score-v1 (jacob 12-14 17:17 KST "위에 점수도 나오게 팀 이름 옆에")
             teamsRow.Add(_infoHomeMark); teamsRow.Add(_infoHomeClub); teamsRow.Add(vsLbl); teamsRow.Add(_infoAwayClub); teamsRow.Add(_infoAwayMark);
             _infoStatsPage.Add(teamsRow);
             for (int i = 0; i < InfoMaxStats; i++)

@@ -55,11 +55,13 @@ namespace SeasonReview
             return false;
         }
 
-        internal static bool Current => Enabled && !LiveMatch.LiveNow && _key != null && _key == LiveMatch.PassMapKey;
+        internal static bool Current => Enabled && _key != null && _key == LiveMatch.PassMapKey;   // ft-passmap-v3: PassMapKey is set only once the fixture is finished
 
         internal static bool Due(DateTime now)
         {
-            if (!Enabled || _inFlight || LiveMatch.LiveNow || LiveMatch.PassMapKey is not { } key) return false;
+            // ft-passmap-v3 (PC ce9451ef: 'live True … tries 0' 70 s after 계속): FM keeps sending the finished match, so LiveNow stays
+            // true on its FT screens. PassMapKey is null while any unfinished match is live, so it alone is the gate.
+            if (!Enabled || _inFlight || LiveMatch.PassMapKey is not { } key) return false;
             // ft-passmap-v2 (PC be322ae9: no '[passmap]' line at all): FM keeps the match 'live' on its FT screen, often past the
             // 75 s FT window, so the read never started. Now: 20 min from the first moment the match is no longer live.
             if (_key != key) {

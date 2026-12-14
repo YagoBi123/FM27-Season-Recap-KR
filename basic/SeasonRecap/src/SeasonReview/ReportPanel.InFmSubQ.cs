@@ -311,7 +311,8 @@ namespace SeasonReview
             card.style.borderLeftWidth = new StyleFloat(4f); card.style.borderLeftColor = new StyleColor(t.ResolveClubEdge(TryGetOurClubColor()));
             Pad(card, 8f, 6f); Round(card, 7f);
             var body = new VisualElement { pickingMode = PickingMode.Ignore };
-            card.Add(q.Move.BuildHandleBar(this, holder, card, t, "선수 교체", false, 24f, 158f, width,
+            card.Add(q.Move.BuildHandleBar(this, holder, card, t, "선수 교체", false, CentreX(width), 300f, width,   // subq-place-v1 (PC ce9451ef: sat on the pp board) → centre, below the bar
+               
                 folded => { body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex; q.Next = default; }));
             card.Add(body); holder.Add(card); root.Add(holder);
 
