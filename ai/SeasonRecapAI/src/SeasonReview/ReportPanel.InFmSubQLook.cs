@@ -16,6 +16,13 @@ namespace SeasonReview
         private const float SubQLookW = 600f, SubQLookH = 490f; // 1080p real px (after InFmTextK 0.8)
         private const int SqMaxPitch = 16, SqMaxRows = 40, SqMaxQueue = 5;
 
+        private static string SqPitchName(string n)
+        {
+            if (string.IsNullOrWhiteSpace(n)) return n;
+            n = n.Trim(); int sp = n.LastIndexOf(' ');
+            return sp > 0 && sp < n.Length - 1 ? n.Substring(sp + 1) : n;
+        }
+
         private static readonly Color SqTurfA = new Color(0.180f, 0.416f, 0.224f, 1f);
         private static readonly Color SqTurfB = new Color(0.153f, 0.361f, 0.192f, 1f);
         private static readonly Color SqPitchLine = new Color(1f, 1f, 1f, 0.30f);
@@ -773,7 +780,7 @@ namespace SeasonReview
                     }
 
                     SetSqText(s.PitchDotLbls[pi], ref s.PitchDotCache[pi], dot);
-                    SetSqText(s.PitchNameLbls[pi], ref s.PitchNameCache[pi], shortName);
+                    SetSqText(s.PitchNameLbls[pi], ref s.PitchNameCache[pi], SqPitchName(shortName));   // subq-pitch-name-v1 (PC 1e5: 'Tomoki IwataMax Bird' overlap): surname only on the pitch
                     SetSqDisplay(s.PitchInj[pi], row.Injured);
                     SetSqDisplay(s.PitchCards[pi], showCard);
                     if (showCard)

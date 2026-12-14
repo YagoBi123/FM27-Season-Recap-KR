@@ -488,7 +488,7 @@ namespace SeasonReview {
         {
             bool compare = _infmNamed.Contains("compare");
             InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
-            InFmPerf.SetEnabled(lab && InFmExtraOn("perf") && AnyInFmActive());   // Fable P-1: lab testers only, never for ordinary users
+            InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
             if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");
@@ -506,6 +506,7 @@ namespace SeasonReview {
             _mvInfo.SyncResize(this, _infoHolder, _infoCard, _infoPlace == "tr");
             _mvScorer.SyncResize(this, _scorerHolder, _scorerCard, _scorerPlace == "tr");
             _mvHt.SyncResize(this, _htCard, _htCard, true);
+            _mvPp.SyncResize(this, _ppBoard, _ppBoard, true);   // pp-resize-v1 (PC 8e1/1e5: the 선수 기록 판 never had a resize handle, so nothing saved)
             _monthSize.SyncResize(this, _moCard, _moCard, true);
             if (_moCard != null && !_moDragging && (_monthWasDragging || _monthWasFolded != _moMin))
                 _monthSize.SaveMonthScale();

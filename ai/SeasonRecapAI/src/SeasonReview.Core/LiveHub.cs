@@ -423,6 +423,23 @@ namespace SeasonReview
         }
 
         /// <summary>jacob 12-14: a squad player's position as 야고비 shows it (most used starting position, else FM's best position); null when unknown.</summary>
+        /// <summary>name-full-v1 (PC 1e52a461: 'Dael F...' on the web board, the FT card and the subq list): FM's match lists can hand a
+        /// display-cut name. When it ends in dots and exactly one squad name starts with the rest, that full name is used.</summary>
+        public static string FullName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            string t = name.TrimEnd();
+            if (!(t.EndsWith("...", StringComparison.Ordinal) || t.EndsWith("…", StringComparison.Ordinal))) return name;
+            string pre = t.TrimEnd('.', '…').TrimEnd();
+            if (pre.Length < 3) return name;
+            Dictionary<string, string> map;
+            lock (Gate) map = _posByName;
+            if (map == null) return name;
+            string hit = null;
+            foreach (var k in map.Keys) if (k.StartsWith(pre, StringComparison.Ordinal)) { if (hit != null) return name; hit = k; }
+            return hit ?? name;
+        }
+
         public static string PosByName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;

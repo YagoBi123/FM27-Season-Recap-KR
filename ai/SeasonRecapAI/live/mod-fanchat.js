@@ -954,6 +954,8 @@
     } catch (_) { /* Observation cannot interrupt shop settlement. */ }
   }
   function coinDonation(who, amount, text) {
+    if (!(amount > 0)) coinWhy('zero');   // coin-diag-v2 (PC 1e5: rcv 0, chat '-'): a donation reached us with no coins
+    else if (!C) coinWhy('nochat');
     if (amount > 0 && C) coinEvent(C.id,function () {
       return {k:'don',who:who,line:'팬 후원',q:text,n:Math.round(amount/CUR.per)};
     });

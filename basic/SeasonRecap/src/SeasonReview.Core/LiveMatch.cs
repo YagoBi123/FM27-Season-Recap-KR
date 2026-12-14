@@ -138,12 +138,12 @@ namespace SeasonReview
             {
                 if (f == null) return null;
                 var pitch = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var p in f.Items(key)) { var n = SeasonDataBuilder.Text(p.Get("Player.Name")); if (n != null) pitch.Add(n); }
+                foreach (var p in f.Items(key)) { var n = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name"))); if (n != null) pitch.Add(n); }
                 if (pitch.Count == 0) return null;
                 var list = new List<Bench>();
                 foreach (var p in f.Items(key + SeasonSpec.MatchPlayersFull))
                 {
-                    string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
+                    string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
                     if (name == null || pitch.Contains(name) || list.Any(b => b.name == name)) continue;
                     var rating = Num(p.Get("TotalRating"));
                     if (rating is double r && r > 0) continue; // played and went off
@@ -316,7 +316,7 @@ namespace SeasonReview
                     var known = new HashSet<string>(men.Where(x => x.name != null).Select(x => x.name), StringComparer.Ordinal);
                     foreach (var p in rows)
                     {
-                        var name = SeasonDataBuilder.Text(p.Get("Player.Name")); if (name == null) continue;
+                        var name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name"))); if (name == null) continue;
                         if (!known.Contains(name))
                         {
                             if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8))
@@ -377,7 +377,7 @@ namespace SeasonReview
                 var list = new List<Bench>();
                 foreach (var p in b.Items(key))
                 {
-                    string name = SeasonDataBuilder.Text(p.Get("Person.Name"));
+                    string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Person.Name")));
                     if (name == null || gone.Contains(name) || list.Any(x => x.name == name)) continue;
                     if (SeasonDataBuilder.Bool(p.Get("Player.MatchWasSubbedOn"))) continue;
                     var sharp = Num(p.Get("Player.Sharpness"));
@@ -527,7 +527,7 @@ namespace SeasonReview
             var list = new List<Man>();
             foreach (var p in rows)
             {
-                string name = SeasonDataBuilder.Text(p.Get("Player.Name"));
+                string name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name")));
                 if (name == null) continue;
                 var rating = Num(p.Get("TotalRating"));
                 list.Add(new Man
