@@ -571,10 +571,13 @@
     var condH = '<div class="ht-box hti-cnd"><h4>🔋 체력 <small>낮은 순</small></h4>' + (cnd.length ? cnd.map(function (p) { return '<div class="hti-cr"><em>' + esc(p.pos || '') + '</em><span>' + esc(last(p.name)) + '</span><i><u style="width:' + p.cond + '%;background:' + condCol(p.cond) + '"></u></i><b>' + p.cond + '%</b></div>'; }).join('') : '<p class="ht-mu">체력 정보를 아직 받지 못했어요.</p>') + '</div>';
     var top3 = function (L) { return L.filter(function (p) { return p.rating != null && okName(p.name) && !p.red; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3).map(function (p) { return '<div class="hti-tr"><b class="ht-r ' + rcls(+p.rating) + '">' + (+p.rating).toFixed(1) + '</b><span>' + esc(last(cleanName(p.name))) + '</span>' + (p.goals ? '<small>⚽' + (p.goals > 1 ? p.goals : '') + '</small>' : '') + '</div>'; }).join('') || '<p class="ht-mu">평점 없음</p>'; };
     var themR = C.them.map(function (p) { var g = 0; try { g = +p.goals || 0; } catch (e) { } return { name: p.name, rating: p.rating, goals: g, red: p.red }; });
+    // ht-info-v5 (jacob 21:46 KST "오른쪽 밑 2개 20퍼씩 줄이고 하나 더"): 🎯 슈팅 많은 선수, both sides in one list
+    var shL = C.on.map(function (p) { return { n: p.name, s: +p.shots || 0, u: 1 }; }).concat(C.them.filter(function (p) { return okName(p.name); }).map(function (p) { return { n: cleanName(p.name), s: +p.shots || 0, u: 0 }; })).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s || b.u - a.u; }).slice(0, 4);
+    var shH = '<div class="ht-box hti-sh"><h4>🎯 슈팅 많이</h4>' + (shL.length ? shL.map(function (x) { return '<div class="hti-shr"><i class="' + (x.u ? 'u' : 'o') + '"></i><span>' + esc(last(x.n)) + '</span><b>' + x.s + '</b></div>'; }).join('') : '<p class="ht-mu">슈팅 기록이 없어요.</p>') + '</div>';
     var topH = '<div class="ht-box hti-top"><h4>⭐ 평점 TOP 3</h4><div class="hti-t2"><div><h5>' + esc(C.ourName || '우리') + '</h5>' + top3(C.on) + '</div><div><h5>' + esc(C.oppName || '상대') + '</h5>' + top3(themR) + '</div></div></div>';
     var xiH = '<div class="ht-box hti-xi"><h4>👥 우리 선수 <small>평점 · 체력</small></h4>' + pitch(C, { subs: [], cond: true, vert: true }) + '</div>';
     var xgH = '<div class="ht-box hti-xgb"><h4>📈 누적 xG <small>찬스가 언제 쌓였나</small></h4>' + xgRace(C) + '</div>';
-    return '<div class="ht-pop hti">' + hd + '<div class="hti-main">' + xiH + statsH + '<div class="hti-col hti-q">' + flowH + condH + xgH + topH + '</div><div class="hti-g2b">' + oppH + wlH + '</div></div></div>';   // ht-info-v3 (jacob 21:31 KST): 경기 기록 세로 한 줄, 그 오른쪽에 흐름 + xG   // ht-info-v2 (jacob 12-14 21:29 KST): 세로 포메이션 왼쪽, 오른쪽 위→아래 기록·흐름·그래프·나머지
+    return '<div class="ht-pop hti">' + hd + '<div class="hti-main">' + xiH + statsH + '<div class="hti-col hti-q">' + flowH + condH + xgH + topH + '</div><div class="hti-g2b">' + oppH + wlH + shH + '</div></div></div>';   // ht-info-v3 (jacob 21:31 KST): 경기 기록 세로 한 줄, 그 오른쪽에 흐름 + xG   // ht-info-v2 (jacob 12-14 21:29 KST): 세로 포메이션 왼쪽, 오른쪽 위→아래 기록·흐름·그래프·나머지
   }
 
   // ── open / close / redraw ──
@@ -623,10 +626,10 @@
     return PK.n >= 2;
   }
   function tick() {
-    if (Y.labOn && !Y.labOn()) { if (H.open) close(); return; } // 실험 기능 off: no half-time / pre-match pop-up
+    // ht-info-v4 (jacob 12-14 21:46 KST "디폴트를 키는걸로"): the half-time report is for everyone (설정 › 경기 중 to turn it off); the 위기 대응 card stays a lab feature
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
-    var id = mid(m), pre = isPre(m);
-    try { crTick(d, m); } catch (e) { }
+    var id = mid(m), pre = isPre(m), lab = !(Y.labOn && !Y.labOn());
+    if (lab) { try { crTick(d, m); } catch (e) { } } else if (CR.open) crClose();
     // ht-info-v1: the pre-match team-talk window is gone (it only existed to send a talk to FM)
     if (H.pre && !preClock(m)) { if (H.open) close(); H.pre = false; H.plan = null; }
     if (H.pre) { packsToShop(); return; }
@@ -638,7 +641,7 @@
     packsToShop();
     followUp(d, m);
   }
-  function autoOn() { try { return localStorage.getItem('yagobi.ht.auto') !== 'off'; } catch (e) { return true; } }
+  function autoOn() { try { return localStorage.getItem('yagobi.ht.auto') !== 'off' && localStorage.getItem('yagobi.pop.htpop') !== 'off'; } catch (e) { return true; } }
   // After the restart: the real reactions (body language that changed) and the final score go into the log.
   function followUp(d, m) {
     var l = logGet(d), e = l.filter(function (x) { return x.id === mid(m); })[0]; if (!e) return;
@@ -880,7 +883,7 @@
       '.hti .ht-opp{margin:0}.hti .ht-opp p{font-size:12.5px;line-height:1.5;margin:0 0 4px}.hti-w{display:flex;gap:8px;font-size:12.5px;line-height:1.5;margin-bottom:4px;color:var(--uin36, #cfe4ff)}.hti-w b{color:var(--tx)}.hti-note{margin:6px 0 0;font-size:11px;color:var(--mu)}',
       '.hti-q{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.hti-q .ht-tl .lb{font-size:10px}.hti-cr{display:grid;grid-template-columns:30px minmax(0,1fr) 54px 34px;gap:6px;align-items:center;height:17px;font-size:12px}.hti-cr em{font-style:normal;color:var(--mu);font-size:10.5px}.hti-cr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hti-cr i{height:5px;border-radius:3px;background:#0006;overflow:hidden}.hti-cr i u{display:block;height:100%}.hti-cr b{font-size:11.5px;text-align:right}',
       '.hti-t2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hti-t2 h5{margin:0 0 5px;font-size:11.5px;color:var(--mu);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hti-tr{display:flex;align-items:center;gap:7px;height:24px;font-size:12.5px}.hti-tr .ht-r{font-size:11px;border-radius:4px;padding:1px 5px;font-weight:800}.hti-tr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hti-tr small{font-size:10.5px}',
-      '.hti-main{display:grid;grid-template-columns:minmax(290px,350px) minmax(250px,300px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px;padding:12px 14px 0}.hti-main>.hti-xi{grid-row:1/3}.hti-main>.hti-g2b{grid-column:2/4;align-self:start}.hti-main>.hti-st,.hti-main>.hti-col{align-self:stretch}.hti-g2b{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+      '.hti-main{display:grid;grid-template-columns:minmax(290px,350px) minmax(250px,300px) minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px;padding:12px 14px 0}.hti-main>.hti-xi{grid-row:1/3}.hti-main>.hti-g2b{grid-column:2/4;align-self:start}.hti-main>.hti-st,.hti-main>.hti-col{align-self:stretch}.hti-g2b{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(150px,2fr);gap:10px}.hti-shr{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:7px;align-items:center;height:22px;font-size:12.5px}.hti-shr i{width:8px;height:8px;border-radius:50%}.hti-shr i.u{background:var(--uic1_11_2, #d4202c)}.hti-shr i.o{background:var(--uic8_14_2, #4ea1ff)}.hti-shr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hti-shr b{font-size:13px}',
       '.hti .ht-pitch.v{height:auto;aspect-ratio:68/100;max-height:560px;background:repeating-linear-gradient(0deg,var(--uic5_6_0, #14381f) 0 44px,var(--uic5_6_0, #163d22) 44px 88px)}.hti .ht-pitch.v:after{top:50%;bottom:auto;left:10px;right:10px;border-left:0;border-top:1.5px solid #ffffff30}.hti .ht-pitch.v .ht-half{display:none}',
       '.hti .ht-pitch.v .ht-box1,.hti .ht-pitch.v .ht-box2{left:26%;width:48%;height:10%;top:auto;right:auto}.hti .ht-pitch.v .ht-box1{bottom:-1px;border:1px solid #ffffff26;border-bottom:0}.hti .ht-pitch.v .ht-box2{top:-1px;border:1px solid #ffffff26;border-top:0}',
       '.hti .hti-st .ht-sbs{grid-template-columns:1fr;gap:4px}.hti .hti-st .ht-sb{grid-template-columns:38px 1fr 62px 1fr 38px;gap:4px}.hti .ht-pitch.v .ht-pk.cr .nm{max-width:56px;font-size:10px}.hti-xgw{padding-left:22px}.hti-xgm{position:absolute;left:0;top:-2px;font-style:normal;font-size:10px;color:var(--mu)}.hti-fl .ht-mbars{height:64px;flex:none;min-height:0}',

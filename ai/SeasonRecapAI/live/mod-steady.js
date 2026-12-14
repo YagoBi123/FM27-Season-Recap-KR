@@ -63,8 +63,7 @@
     try {
       var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return;
       if (!/Half.?Time/i.test(String(m.period || ''))) return;
-      if (Y.labOn && !Y.labOn()) return;
-      if (localStorage.getItem('yagobi.ht.auto') === 'off') return;
+      if (localStorage.getItem('yagobi.ht.auto') === 'off' || localStorage.getItem('yagobi.pop.htpop') === 'off') return;   // ht-info-v4: no lab gate
       var HT = Y.mods.halftime;
       if (!HT) { if (!HL && Y.loadMod) { HL = 1; Y.loadMod('halftime'); } return; }
       if (HT.tick) HT.tick();
