@@ -81,7 +81,7 @@ namespace SeasonReview {
             private static void FloatBtn(Button b, float right) {
                 if (b == null) return;
                 b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f); b.style.right = new StyleLength(right);
-                b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(20f);
+                b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(Mathf.Max(20f, 16f / PpPanelScale()));   // Fable small: ≥16 real px at 720p
             }
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
@@ -169,7 +169,7 @@ namespace SeasonReview {
                 if (_thin && _bar != null) {
                     var b = _bar.style;
                     if (Folded) { b.position = new StyleEnum<Position>(Position.Relative); b.height = new StyleLength(StyleKeyword.Auto); b.minHeight = new StyleLength(24f); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
-                    else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(10f); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
+                    else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(Mathf.Max(10f, 9f / PpPanelScale())); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
                 }
                 _onFold?.Invoke(Folded);
             }

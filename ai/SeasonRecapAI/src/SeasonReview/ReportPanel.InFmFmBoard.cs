@@ -20,7 +20,8 @@ namespace SeasonReview
     {
         private static readonly Regex FmClockRx = new(@"^\d{1,3}:\d{2}$", RegexOptions.Compiled);
         private string _fmBoard = "hide";
-        private VisualElement _fmSbEl;
+        private VisualElement _fmSbEl, _fmSbClock;
+        private StyleEnum<Visibility> _fmSbOldVis;   // Fable R-3: FM's own inline value, put back as it was
         private Rect _fmSbRect;          // screen pixels
         private bool _fmSbHidden;
         private int _fmSbTries, _fmSbLogs;
@@ -42,20 +43,26 @@ namespace SeasonReview
                 }
                 if (_fmSbEl == null)
                 {
-                    if (now < _fmSbNext || _fmSbTries >= 40) return;
+                    if (now < _fmSbNext || _fmSbTries >= 12) return;   // Fable R-4: a miss stops after 12 walks per match
                     _fmSbNext = now.AddSeconds(_fmSbTries < 6 ? 2 : 15); _fmSbTries++;
-                    _fmSbEl = FindFmBoard(out _fmSbRect, out string why); _fmSbFinds++;
-                    if (_fmSbEl == null) { if (_fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard not found (" + why + ", try " + _fmSbTries + ")."); return; }
-                    if (_fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard found: " + why);
+                    long f0 = Stopwatch.GetTimestamp();
+                    _fmSbEl = FindFmBoard(out _fmSbRect, out _fmSbClock, out string why); _fmSbFinds++;
+                    string ms = ((Stopwatch.GetTimestamp() - f0) * 1000.0 / Stopwatch.Frequency).ToString("0.0");
+                    if (_fmSbEl == null) { if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard not found (" + why + ", try " + _fmSbTries + ", " + ms + " ms)."); return; }
+                    if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard found (" + ms + " ms): " + why);
                 }
                 if (_fmBoard == "hide")
                 {
                     if (!_fmSbHidden || now >= _fmSbCheck)
                     {
                         _fmSbCheck = now.AddSeconds(1);
+                        // Fable R-1: the pick holds only while its label still reads like a match clock
+                        string ct = null; try { ct = _fmSbClock?.TryCast<TextElement>()?.text?.Trim(); } catch (Exception) { }
+                        if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; return; }
                         bool shown = true; try { shown = _fmSbEl.resolvedStyle.visibility == Visibility.Visible; } catch (Exception) { }
                         if (shown || !_fmSbHidden)
                         {
+                            if (!_fmSbHidden) _fmSbOldVis = _fmSbEl.style.visibility;
                             _fmSbEl.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
                             if (!_fmSbHidden && _fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard hidden while our '" + ActiveBarSkin + "' board is on.");
                             _fmSbHidden = true;
@@ -76,8 +83,8 @@ namespace SeasonReview
         {
             if (!_fmSbHidden) return;
             _fmSbHidden = false;
-            try { if (_fmSbEl != null && _fmSbEl.panel != null) _fmSbEl.style.visibility = new StyleEnum<Visibility>(StyleKeyword.Null); } catch (Exception) { }
-            if (_fmSbLogs++ < 12) try { Plugin.L.LogInfo("[fmboard] FM scoreboard back (" + why + ")."); } catch (Exception) { }
+            try { if (_fmSbEl != null && _fmSbEl.panel != null) _fmSbEl.style.visibility = _fmSbOldVis; } catch (Exception) { }
+            if (_fmSbLogs++ < 16) try { Plugin.L.LogInfo("[fmboard] FM scoreboard back (" + why + ")."); } catch (Exception) { }
         }
 
         /// <summary>'cover': our board's top-left lands on FM's board (only while the user has not dragged ours somewhere).</summary>
@@ -97,9 +104,9 @@ namespace SeasonReview
         }
 
         /// <summary>Walks FM's own UI documents (bounded) for the match clock label near the top and returns the small box around it.</summary>
-        private VisualElement FindFmBoard(out Rect screenRect, out string why)
+        private VisualElement FindFmBoard(out Rect screenRect, out VisualElement clock, out string why)
         {
-            screenRect = default; why = "no FM document";
+            screenRect = default; clock = null; why = "no FM document";
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) return null;
             var queue = new Queue<VisualElement>();
@@ -145,7 +152,7 @@ namespace SeasonReview
                     var path = new List<string>(); VisualElement p = cand; int depth = 0;
                     while (p != null && depth++ < 8) { path.Add(string.IsNullOrEmpty(p.name) ? "·" : p.name); try { p = p.parent; } catch (Exception) { p = null; } }
                     path.Reverse(); sb.Append(string.Join("/", path)).Append(", ").Append(visited).Append(" nodes");
-                    why = sb.ToString();
+                    why = sb.ToString(); clock = el;
                     return cand;
                 }
             }

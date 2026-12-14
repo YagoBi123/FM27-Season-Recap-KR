@@ -229,7 +229,7 @@ namespace SeasonReview
             // thin-head-v1 (jacob 12-14 15:18 '그만큼 스코어보드 더 크게'): the header row's height goes to the board (×1.12), plus the settings size
             float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f);
             if (Mathf.Abs(bScale - 1f) > 0.001f) Try(() => {
-                float ox = !_moveBroken && _mvBar.HasSavedCustomPos() ? (_mvBar.UseRight ? 100f : 0f) : _barPlace == "tr" ? 100f : _barPlace == "tc" ? 50f : 0f;
+                float ox = !_moveBroken && _mvBar.HasSavedCustomPos() ? (_mvBar.UseRight ? 100f : 0f) : _fmBoard == "cover" ? 0f : _barPlace == "tr" ? 100f : _barPlace == "tc" ? 50f : 0f;
                 _barBox.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(ox, LengthUnit.Percent), new Length(0f, LengthUnit.Pixel), 0f));
                 _barBox.style.scale = new StyleScale(new Scale(new Vector3(bScale, bScale, 1f)));
             });
@@ -291,6 +291,9 @@ namespace SeasonReview
             try { if (_barObject != null) UnityEngine.Object.Destroy(_barObject); } catch (Exception) { }
             try { if (_barSettings != null) UnityEngine.Object.Destroy(_barSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM bar (lab): removed (" + why + ").");
+            // one-board-fix1 (Fable FIX-1): every path that takes our board away gives FM's back, except an immediate rebuild
+            if (why != "place changed" && why != "sbskin changed" && why != "set change" && why != "part change" && why != "move switch" && !why.StartsWith("fm board", StringComparison.Ordinal))
+                try { RestoreFmBoard(why); } catch (Exception) { }
             _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
