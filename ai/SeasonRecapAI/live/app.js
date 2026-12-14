@@ -4562,7 +4562,7 @@
           + opt('다른 창을 띄웠을 때', '게임 볼 때만 = 다른 창으로 가면 FM 위 창이 숨어요', seg('data-stov="top" data-v', [['game', '🎮 게임 볼 때만'], ['any', '📌 항상 맨 위']], oc.top))
           + opt('골 연출 진하기', '연하게 = 골 연출 뒤로 경기가 더 잘 보여요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()), v6On() ? 'st-fjo' : '')   /* gw-op-v1 */
           + opt('FM 위 창 보이는 때', '하이라이트 때만 = 경기 장면이 나올 때만 · 경기 중 계속 = 그 사이에도 (선수 기록 판도 같이 · 2D 화면에서 가리면 끌어서 옮기세요)', seg('data-stov="when" data-v', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']], oc.when))
-        + opt('FM 위 창 진하기', '팬 채팅 · 비서 · 위 정보 창 · 선수 기록 판 같이 (골 연출은 따로 고를 수 있어요) · 유리처럼 = 바탕만 비치고 글씨는 또렷해요', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
+        + opt('FM 위 창 진하기', '팬 채팅 · 비서 · 선수 기록 판 같이 (위 정보 창은 늘 진하게 · 골 연출은 따로 고를 수 있어요) · 유리처럼 = 바탕만 비치고 글씨는 또렷해요', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
         + (labInfmSet() ? fold('infmset', 'FM 안에 그리기 (실험)<i class="yg-lab">🧪 실험</i>', '조각 19개 · 공통 옵션 · 자리 · 크기 · 색 세트 · 기본 꺼짐', '<div class="st-infmset" data-sttxt="fm 안에 그리기 실험 점수 띠 경기 기록 선수 기록 판 이야기 카드 goal 득점자 비서 자막 킥오프 알림 하프타임 경기 끝 최근 경기 세트"></div>') : '')   /* infmset-fix-v1 (Fable FIX-2): only for lab testers (the DLL said infm:true once) */
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
         + fold('perf', '경기 중 끊김 줄이기 (성능)', '읽는 양 · 스위치 ' + (window.__v6no2d ? 3 : 4) + '개', '<div class="st-grid st-opts">' + opt('야고비가 경기 중 읽는 양', '가벼움 = FM이 덜 끊겨요 · 풍부 = ' + (window.__v6no2d ? '' : '2D 피치까지 ') + '숫자가 빨리 바뀌어요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
@@ -22189,7 +22189,7 @@
     + '& .gt-pic.gt-pic-xr{padding:8px 0!important}'
     + '& :is(.nx-blb,.nx-cap,.nx-lad div,.nx-fbdg,.nx-chip,.nx-chips.c6 .nx-chip,.nx-rtx span,.nx-kv span,.nx-kv i){font-size:10.5px!important}'
     + '& :is(.nx-blb,.nx-cap,.nx-rtx span,.nx-kv span){color:var(--pn-mu)!important}& :is(.nx-blb b,.nx-mk){color:var(--pn-tx)!important}& :is(.nx-lad div,.nx-kv i){color:var(--pn-mu2)!important}'
-    + '& .nx-lad div{height:16px;line-height:16px;gap:4px}& :is(.nx-lad span,.nx-lad u,.nx-lad i){color:inherit!important}& .nx-lad span{min-width:13px}& .nx-lad u{flex:1;max-width:none}& .nx-lad i{margin-left:auto;font-weight:800}'
+    + '& .nx-lad div{height:16px;line-height:16px;gap:4px}& :is(.nx-lad span,.nx-lad u,.nx-lad i){color:inherit!important}& .nx-lad span{min-width:13px}& .nx-lad u{flex:1;max-width:none}& .nx-lad i{margin-left:auto;font-weight:800}& .nx-lad .me,& .nx-lad .me *{color:var(--pn-ac,#f2b134)!important;font-weight:900}& .nx-lad .cut,& .nx-lad .cut *{color:var(--pn-cut,#e05263)!important}'
     + '& :is(.nx-fr,.nx-face,.nx-fr svg.nx-rarc){width:40px;height:40px}& .nx-face.ring,& .nx-rsvg{width:36px;height:36px}& .nx-fside{margin-left:6px}& .nx-mk{margin-left:5px;font-size:15px}& .nx-mk.plus,& .nx-fbdg.plus{color:var(--pn-bad)!important}& .nx-mk.star,& .nx-fbdg{color:var(--pn-ac)!important;text-shadow:none}& .nx-mk.star{font-size:14px}& .nx-mk.inl{margin-left:0;font-size:12px}& .nx-rtx b{font-size:13.5px}& .nx-kv b{font-size:14px}'
     + '& .nx-chip{color:#fff!important}& .nx-chips.c6{gap:1.5px}& .nx-chips.c6 .nx-chip{width:16px;height:17px}& .nx-chip.w{background:#157a40!important}& .nx-chip.d{background:#525760!important}& .nx-chip.l{background:#b82e40!important}'
     + '& .gt-xr{display:flex;align-items:center;justify-content:center;width:118px!important;min-width:118px!important;max-width:118px!important;height:48px!important;overflow:hidden}& .gt-xr svg{display:block;width:118px!important;height:48px!important;flex:none}'
@@ -22829,11 +22829,12 @@
   /* fj-pre-v1 (jacob 12-15 02:23 KST '로딩오래걸려서 늦게나올떄있는데'): the 득점 카드 module and our players' FM photos load while the match
      runs (once per match, again when a sub comes on), so a goal draws the card at once instead of fetching them first */
   function fjPre(d) {
+    if (!fjCardOn()) return;   // Fable FIX-1: lab off → no module / face preload
     try {
       var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return;
       if (!MODS.fjcard && !state.fjLdN) { state.fjLdN = 1; loadMod('fjcard', function () { }); }
       var mh = mnMineHome(d, m), men = (mh ? m.hMen : m.aMen) || [], key = mcId(m) + '|' + men.map(function (p) { return p && p.name; }).join(',');
-      if (state.fjPreK === key) return; state.fjPreK = key; state.fjPreI = state.fjPreI || {};
+      if (state.fjWarmK === key) return; state.fjWarmK = key; state.fjPreI = state.fjPreI || {};
       var by = {}; (d.squad || []).forEach(function (q) { if (q && q.id != null) by[cleanName(q.name)] = q.id; });
       men.slice(0, 26).forEach(function (p) { var id = p && by[cleanName(p.name || '')]; if (id == null || state.fjPreI[id] || FACE_BAD[id]) return; var im = new Image(); im.decoding = 'async'; im.src = '/img/face/' + id; state.fjPreI[id] = im; });
     } catch (e) { }

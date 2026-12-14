@@ -122,12 +122,13 @@ namespace SeasonReview {
         {
             if (_fbLiftOff) return;
             var now = DateTime.UtcNow;
-            if (_fbLifted.Count > 0 && now < _fbLiftScanAt)
+            if (now < _fbLiftScanAt)
             {
+                if (_fbLifted.Count == 0) return;   // Fable R-1: nothing lifted → no scan until the next slot
                 foreach (var kv in _fbLifted) { try { var t = kv.Key.resolvedStyle.translate; if (Math.Abs(t.y - _fbDy) > 0.5f) kv.Key.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(_fbDy), 0f)); } catch (Exception) { } }
                 return;
             }
-            _fbLiftScanAt = now.AddSeconds(5);
+            _fbLiftScanAt = now.AddSeconds(_fbLifted.Count > 0 ? 5 : 2);
             var sw = System.Diagnostics.Stopwatch.StartNew();
             LiftFmPops();
             double ms = sw.Elapsed.TotalMilliseconds;

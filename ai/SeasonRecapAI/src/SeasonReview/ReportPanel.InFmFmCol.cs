@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 namespace SeasonReview {
     /// <summary>
     /// cond-fm-v1 + rt-fm-v1 (jacob 12-15 01:55 KST '체력 80인데 벌써 빨간색 · 게임에서는 연한 초록 · 게임세팅 따라가게'): the pp board's 체력 ring
-    /// and 평점 chip take FM's own colours. FM's player-card bar (BindingExpect_SquadOverview, found by fm-bottom) is read every 20 s on the
-    /// main thread (≤ 3000 nodes): every 'NN%' text gives a condition sample (its text colour), every 'N.N' text a rating sample (its chip
+    /// and 평점 chip take FM's own colours. FM's player-card bar (BindingExpect_SquadOverview, found by fm-bottom) is read every 60 s (300 s once no 체력 texts show) on the
+    /// main thread (≤ 1200 nodes): every 'NN%' text gives a condition sample (its text colour), every 'N.N' text a rating sample (its chip
     /// colour). A value takes FM's colour when FM showed that value, or when the FM samples just below and above it share one colour.
     /// Else FM's default scale. Read only; log '[fmcol]'.
     /// </summary>
