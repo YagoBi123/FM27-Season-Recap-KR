@@ -136,7 +136,7 @@
       + '</div>';
   }
   // ── A: 매치센터 › 지금 평점, 표 보기 ──
-  function deskHtml(d, m, mineHome) { css(); return '<div class="pp-tools"><button type="button" class="pp-bt" data-pppick="' + (S.pick ? 0 : 1) + '">항목 ' + (S.pick ? '▴' : '▾') + '</button><small>선수를 누르면 교체 · 선수 카드</small></div>' + sideHtml(d, m, mineHome, { live: m.live && !m.done }); }
+  function deskHtml(d, m, mineHome) { css(); return '<div class="pp-tools"><button type="button" class="pp-bt" data-pppick="' + (S.pick ? 0 : 1) + '">항목 ' + (S.pick ? '▴' : '▾') + '</button><small>선수를 누르면 선수 카드</small></div>' + sideHtml(d, m, mineHome, { live: m.live && !m.done }); }
 
   // row menu (A): what 야고비 can do itself, and what only FM can do (with where to find it in FM)
   var FMONLY = [
@@ -156,7 +156,7 @@
     var box = document.createElement('div'); box.id = 'ppMenu'; box.className = 'pp-menu';
     box.innerHTML = '<div class="pp-mw"><b>' + esc(p.name) + '</b><small>' + esc([posOf(p), p.rating != null ? '평점 ' + f1(+p.rating) : '', p.cond != null ? '체력 ' + p.cond : '', p.body || ''].filter(Boolean).join(' · ')) + '</small></div>'
       + '<button type="button" class="pp-mr" data-ppcard="' + esc(p.name) + '"><span>선수 카드 · 오늘 기록</span><i class="ok">야고비</i></button>'
-      + '<button type="button" class="pp-mr' + (can && !stop ? '' : ' na') + '" data-ppsub="' + esc(name) + '"' + (can && !stop ? '' : ' disabled') + '><span>선수 교체</span><i class="ok">야고비</i></button>' + (subNote ? '<p class="pp-mn">' + esc(subNote) + '</p>' : '')
+      + (subs && subs.off ? '' : '<button type="button" class="pp-mr' + (can && !stop ? '' : ' na') + '" data-ppsub="' + esc(name) + '"' + (can && !stop ? '' : ' disabled') + '><span>선수 교체</span><i class="ok">야고비</i></button>' + (subNote ? '<p class="pp-mn">' + esc(subNote) + '</p>' : ''))   // fm-ctl-off-v1: subs live on the FM-top 선수 기록 판 only
       + FMONLY.map(function (x) { return '<button type="button" class="pp-mr fm" data-ppfm="' + esc(x[1]) + '"><span>' + esc(x[0]) + '</span><i>FM에서</i></button>'; }).join('')
       + '<p class="pp-mn pp-mfm" hidden></p>';
     document.body.appendChild(box);
