@@ -66,7 +66,9 @@ namespace SeasonReview {
                 if (!alive) { ctl = _ftLeaveCtl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>(); alive = ctl != null && ctl.isActiveAndEnabled; }
                 if (alive) { _ftLeaveSeen = true; _ftLeaveMiss = 0; return false; }
                 _ftLeaveCtl = null;
-                return _ftLeaveSeen && ++_ftLeaveMiss >= 2;
+                ++_ftLeaveMiss;
+                if (!_ftLeaveSeen && _ftLeaveMiss >= 5) _ftLeaveNext = DateTime.MaxValue;   // Fable: never seen → stop looking for this card
+                return _ftLeaveSeen && _ftLeaveMiss >= 2;
             } catch (Exception e) {
                 _ftLeaveBroken = true;
                 try { Plugin.L.LogInfo("In-FM ft (lab): leave check off (" + e.GetType().Name + ")."); } catch (Exception) { }
