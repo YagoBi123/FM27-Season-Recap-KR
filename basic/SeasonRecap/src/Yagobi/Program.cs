@@ -745,7 +745,7 @@ namespace Yagobi
                 if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
                 try
                 {
-                    if (i >= 1) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
+                    if (i >= 1 && !IsFm(target) && !IsFm(fg)) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up · alt-tap-fm-v1: never when FM is the target or in front (a synthetic Alt reaching FM can open its quit dialog mid-match)
                     if (i >= 2 && fg != IntPtr.Zero)
                     {
                         uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
