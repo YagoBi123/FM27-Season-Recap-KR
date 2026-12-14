@@ -31,13 +31,178 @@ namespace SeasonReview {
             private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
             private PpPoint _dragFrom;
 
+            private ReportPanel _owner;
+            private VisualElement _scaleHost, _scaleBox, _corner;
+            private readonly List<object> _sizeCallbacks = new();
+            private bool _rszHot, _rightCorner, _resizeFailed, _hasClick, _savedScale;
+            private long _lastClick;
+            private float _scale = 1f, _startScale, _startWidth;
+            private int _startCursorX;
+            private bool _fitResize, _pivotPending;
+            private float _nudgeX, _nudgeY;
+
+            private static float Snap(float value) =>
+                Mathf.Round(Mathf.Clamp(value, 0.6f, 2f) * 20f) / 20f;
+
+            private void EndResize(bool save)
+            {
+                if (_owner == null || !ReferenceEquals(_owner._activeResize, this)) return;
+                _owner._activeResize = null;
+                if (save) Save();
+            }
+
+            private void DropCorner()
+            {
+                EndResize(true);
+                if (_corner != null)
+                {
+                    _owner._hovSets.RemoveAll(set => set.Btns.Length == 1 && ReferenceEquals(set.Btns[0], _corner));
+                    _corner.RemoveFromHierarchy();
+                }
+                _corner = null;
+                _rszHot = _hasClick = false;
+                _sizeCallbacks.Clear();
+            }
+
+            internal void SyncResize(ReportPanel owner, VisualElement host, VisualElement box, bool right)
+            {
+                right = Id == "bar" && owner._fmBoard == "cover" && !HasCustomPos ? false : right;
+                if (_fitResize && ReferenceEquals(box, _scaleBox) && box != null) FinishResizeLayout();
+                if (ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox) &&
+                    (box == null || _resizeFailed || ((_corner != null) == _resizeOn && right == _rightCorner))) return;
+                try {
+                    DropCorner();
+                    if (!ReferenceEquals(host, _scaleHost)) { _nudgeX = _nudgeY = 0; _fitResize = false; }
+                    _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
+                    if (host == null || box == null || _resizeFailed) return;
+                    if (!_loaded) Load();
+                    if (_scale != 1f) ApplyResize();
+                    if (!_resizeOn) return;
+                    var handle = _corner = new VisualElement { pickingMode = PickingMode.Position };
+                    handle.style.position = Position.Absolute;
+                    handle.style.width = handle.style.height = 16f;
+                    handle.style.bottom = 0f;
+                    if (right) handle.style.left = 0f; else handle.style.right = 0f;
+                    // Two diagonal strokes drawn in pixels, independent of the game font.
+                    for (int line = 0; line < 2; line++)
+                        for (int step = 0; step < 4 - 2 * line; step++) {
+                            var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                            dot.style.position = Position.Absolute;
+                            dot.style.width = dot.style.height = 2f;
+                            float x = 2f + 2f * step + line * 5f;
+                            if (right) dot.style.left = x; else dot.style.right = x;
+                            dot.style.bottom = 8f - step * 2f;
+                            dot.style.backgroundColor = new StyleColor(new Color(0.95f, 0.74f, 0.33f, 1f));
+                            handle.Add(dot);
+                        }
+                    var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
+                    var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
+                    var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e => {
+                        if (e.button != 0 || !_resizeOn || (Id == "month" ? owner._moMin : Folded) || !GameHasFocus()) return;
+                        e.StopPropagation();
+                        try { BeginResize(); } catch (Exception ex) { FailResize(ex); }
+                    }));
+                    handle.RegisterCallback(enter, TrickleDown.NoTrickleDown);
+                    handle.RegisterCallback(leave, TrickleDown.NoTrickleDown);
+                    handle.RegisterCallback(down, TrickleDown.TrickleDown);
+                    _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
+                    box.Add(handle);
+                    owner.HoverReveal(box, handle);
+                } catch (Exception ex) { FailResize(ex); }
+            }
+
+            private void BeginResize()
+            {
+                if (!GetCursorPos(out var cursor)) return;
+                long now = Stopwatch.GetTimestamp();
+                if (_hasClick && now - _lastClick <= Stopwatch.Frequency * 0.4) {
+                    _hasClick = false; EndResize(false); _scale = 1f; ApplyResize(); FitOnScreen(); Save(); return;
+                }
+                _lastClick = now; _hasClick = true;
+                _owner._activeResize?.EndResize(true);
+                _startWidth = _scaleBox.worldBound.width * PpPanelScale();
+                if (!float.IsFinite(_startWidth) || _startWidth < 1f) return;
+                _owner._activeResize = this; _startScale = _scale; _startCursorX = cursor.X; _dragging = false;
+            }
+
+            internal void DragResize()
+            {
+                try {
+                    if (!_resizeOn || _scaleHost == null || !GameHasFocus() || !IsDown(VkLButton)) { EndResize(true); return; }
+                    if (!GetCursorPos(out var cursor)) return;
+                    float delta = (_rightCorner ? -1 : 1) * (cursor.X - _startCursorX);
+                    float next = Snap(_startScale * (_startWidth + delta) / _startWidth);
+                    if (next == _scale) return;
+                    _hasClick = false; _scale = next; ApplyResize(); FitOnScreen();
+                } catch (Exception ex) { FailResize(ex); }
+            }
+
+            private void ApplyResize()
+            {
+                if (_scaleHost == null) return;
+                _fitResize = true; _pivotPending = false;
+                // A centred default holder can span the screen. Pivot at the card's top corner inside it.
+                var x = new Length(_rightCorner ? 100f : 0f, LengthUnit.Percent);
+                var y = new Length(0f);
+                if (!ReferenceEquals(_scaleBox, _scaleHost) && ReferenceEquals(_scaleBox.parent, _scaleHost)) {
+                    var r = _scaleBox.layout;
+                    if (float.IsFinite(r.width) && r.width > 0f) {
+                        x = new Length(_rightCorner ? r.xMax : r.xMin);
+                        y = new Length(r.yMin);
+                    } else _pivotPending = true;
+                } else if (!ReferenceEquals(_scaleBox, _scaleHost)) _pivotPending = true;
+                _scaleHost.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(x, y, 0f));
+                _scaleHost.style.scale = new StyleScale(new Scale(new Vector3(_scale, _scale, 1f)));
+            }
+
+            private void FinishResizeLayout()
+            {
+                try {
+                    _fitResize = false;
+                    if (_pivotPending && _scaleBox.worldBound.width > 1f) ApplyResize();
+                    if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos) { Nudge(0, 0); return; }
+                    var r = _scaleBox.worldBound;
+                    if (r.width <= 1f || r.height <= 1f) { _fitResize = true; return; }
+                    float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
+                    float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
+                    float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(left, 0f, Mathf.Max(0f, sw - r.width));
+                    Nudge(x - left, Mathf.Clamp(top, 0f, Mathf.Max(0f, sh - r.height)) - top);
+                } catch (Exception ex) { FailResize(ex); }
+            }
+
+            private void Nudge(float x, float y)
+            {
+                if (Mathf.Abs(x - _nudgeX) < .1f && Mathf.Abs(y - _nudgeY) < .1f) return;
+                _scaleHost.style.translate = new StyleTranslate(new Translate(new Length(x), new Length(y), 0f));
+                _nudgeX = x; _nudgeY = y;
+            }
+
+            private void FailResize(Exception ex)
+            {
+                if (_resizeFailed) return;
+                _resizeFailed = true;
+                try { EndResize(false); DropCorner(); } catch (Exception) { }
+                try { Plugin.L.LogWarning("[resize] " + Id + " disabled: " + ex.Message); } catch (Exception) { }
+            }
+
             public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
             public float PosX => _x >= 0f ? _x : _defX;
             public float PosY => _y >= 0f ? _y : _defY;
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + Id + ".txt");
             public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
+            internal void CheckPlaceReset()
+            {
+                // Older settings pages reset most pieces by deleting their place file.
+                // Only a previously persisted scale needs this check on the switch cadence.
+                if (!InFmCfg.TakePlaceReset(Id) &&
+                    (!_savedScale || _scale == 1f || ReferenceEquals(_owner?._activeResize, this) || File.Exists(PlacePath))) return;
+                ForgetPlace();
+                ApplyPlace();
+            }
             public void ForgetPlace() {
+                _scale = 1f; _savedScale = false;
+                try { ApplyResize(); } catch (Exception ex) { FailResize(ex); }
                 ClearHot(); _x = _y = -1f; _loaded = HasCustomPos = Folded = false;
             }
             public void ClearHot() => _hdrHot = _btnHot = _dragging = _lmbWas = false;   // Fable S-2
@@ -52,6 +217,7 @@ namespace SeasonReview {
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_minBtn); header.Add(_xBtn);
                     p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
                 } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
@@ -109,6 +275,10 @@ namespace SeasonReview {
             }
 
             public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
+                if (_fitResize && _scaleBox != null) FinishResizeLayout();
+                if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
+                if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
+                    SyncResize(p, _holder, _box, UseRight);
                 if (_holder == null || !visible) { ClearHot(); _minAsk = _closeAsk = false; return; }
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
                 if (!_minAsk && !_closeAsk && !_hdrHot && !_dragging && !_lmbWas) return;
@@ -117,7 +287,8 @@ namespace SeasonReview {
                     if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
                     if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
-                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && GetCursorPos(out var pt)) {
+                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this) && GetCursorPos(out var pt)) {
+                        if (_nudgeX != 0f || _nudgeY != 0f) Nudge(0f, 0f);
                         _dragging = true; _dragFrom = pt; p._moveActions++;
                         float k = PpPanelScale(), refW = Screen.width / k;
                         if (!HasCustomPos && !AlwaysPlace && _box != null && _box.worldBound.width > 1f) {
@@ -130,7 +301,7 @@ namespace SeasonReview {
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
-                        _y = Mathf.Clamp(_dragY + dy, 0f, Mathf.Max(0f, refH - 60f));
+                        _y = Mathf.Clamp(_dragY + dy, 0f, Mathf.Max(0f, refH - CurrentHeight()));
                         HasCustomPos = true; ApplyPlace();
                     } else if (!lmb && _dragging) { _dragging = false; Save(); }
                     _lmbWas = lmb;
@@ -138,13 +309,15 @@ namespace SeasonReview {
                 finally { try { p.RecordMoveTicks(t0); } catch (Exception) { } }
             }
 
-            private float CurrentWidth() => !AlwaysPlace && _box != null && _box.worldBound.width > 1f ? _box.worldBound.width : _approxW;
+            // worldBound already includes holder and card transforms, in panel coordinates.
+            private float CurrentWidth() => _box != null && _box.worldBound.width > 1f ? _box.worldBound.width : _approxW * _scale;
+            private float CurrentHeight() => _box != null && _box.worldBound.height > 1f ? _box.worldBound.height : 60f * _scale;
 
             public void ApplyPlace() {
                 if (_holder == null || (!AlwaysPlace && !HasCustomPos)) return;
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                 if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
-                if (_y >= 0f) _y = Mathf.Clamp(_y, 0f, Mathf.Max(0f, refH - 60f));
+                if (_y >= 0f) _y = Mathf.Clamp(_y, 0f, Mathf.Max(0f, refH - CurrentHeight()));
                 if (!AlwaysPlace) {
                     _holder.style.position = new StyleEnum<Position>(Position.Absolute); _holder.style.bottom = new StyleLength(StyleKeyword.Auto);
                     _holder.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
@@ -157,8 +330,9 @@ namespace SeasonReview {
 
             private void FitOnScreen() {
                 if (_box == null || Folded) return;
-                float h = _box.layout.height; if (float.IsNaN(h) || h <= 0f) return;
+                float h = CurrentHeight(); if (float.IsNaN(h) || h <= 0f) return;
                 float refH = Screen.height / PpPanelScale(), top = PosY;
+                if (_x >= 0f && _x + CurrentWidth() > Screen.width / PpPanelScale()) ApplyPlace();
                 if (top + h <= refH) return;
                 _y = Mathf.Max(0f, refH - h); ApplyPlace();
             }
@@ -175,6 +349,7 @@ namespace SeasonReview {
             }
 
             public void Detach() {
+                DropCorner(); _scaleHost = _scaleBox = null;
                 _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
                 ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
             }
@@ -183,18 +358,31 @@ namespace SeasonReview {
                 _loaded = true;
                 try {
                     if (!File.Exists(PlacePath)) return;
+                    _savedScale = true;
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && x >= 0f && y >= 0f) {
                         float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
                     }
-                    if (w.Length >= 3) Folded = w[2] == "min";
+                    for (int i = 2; i < w.Length; i++) {
+                        if (w[i] == "min") Folded = true;
+                        else if (w[i].StartsWith("s=", StringComparison.Ordinal) &&
+                            float.TryParse(w[i].Substring(2), NumberStyles.Float, CultureInfo.InvariantCulture, out float saved) &&
+                            float.IsFinite(saved)) _scale = Snap(saved);
+                    }
                 } catch (Exception) { }
             }
 
+            internal void SaveMonthScale() { if (_scale != 1f) Save(); }
             private void Save() {
                 float tk2 = InFmTextK(), sx = HasCustomPos ? PosX * tk2 : (AlwaysPlace ? _defX * tk2 : -1f), sy = HasCustomPos ? PosY * tk2 : (AlwaysPlace ? _defY * tk2 : -1f);
-                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "")); }
+                if (Id == "month" && _owner != null) {
+                    float width = _owner._moBuiltSeason ? MoSeasonW : MoMonthW;
+                    sx = _owner._moRight >= 0 ? _owner._moRight : _owner.DefaultMonthRight(width);
+                    sy = _owner._moTop >= 0 ? _owner._moTop : (_owner._moBuiltSeason ? MoSeasonTopY : MoMonthTopY);
+                    Folded = _owner._moMin;
+                }
+                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "") + " s=" + _scale.ToString("0.00", CultureInfo.InvariantCulture)); _savedScale = true; }
                 catch (Exception) { }
             }
         }
@@ -272,9 +460,43 @@ namespace SeasonReview {
             var v = new StyleEnum<Visibility>(show ? Visibility.Visible : Visibility.Hidden);
             foreach (var b in h.Btns) if (b != null) { b.style.visibility = v; if (show) { try { b.BringToFront(); } catch (Exception) { } } }   // btn-front-v1 (jacob 12-14 16:19 '좀 가려지게'): content added later drew over them
         }
+        private static bool _resizeOn = true;
+        private InFmMover _activeResize;
+        private readonly InFmMover _monthSize = new("month", true);
+        private bool _monthWasDragging, _monthWasFolded;
+
+        // These builders can draw without attaching a movement header. Discover their cards
+        // on the existing shared hover cadence. All other boxes register in AttachHeader.
+        private void SyncResizeSwitch()
+        {
+            _resizeOn = InFmExtraOn("resize");
+            _mvStrip.CheckPlaceReset(); _mvBar.CheckPlaceReset(); _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
+            _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset(); _mvHt.CheckPlaceReset(); _mvFt.CheckPlaceReset();
+            foreach (var mover in _mvPush) mover.CheckPlaceReset();
+            _mvFlow?.CheckPlaceReset(); _monthSize.CheckPlaceReset(); _sqPlan?.Move.CheckPlaceReset();
+        }
+
+        private void SyncResizeCards() {
+            _mvStrip.SyncResize(this, _ifColumn, _ifStrip, _ifPlace == "tr");
+            _mvGoal.SyncResize(this, _igHolder, _igCard, _igPlace == "tr");
+            _mvBar.SyncResize(this, _barHolder, _barBox, _barPlace == "tr");
+            _mvInfo.SyncResize(this, _infoHolder, _infoCard, _infoPlace == "tr");
+            _mvScorer.SyncResize(this, _scorerHolder, _scorerCard, _scorerPlace == "tr");
+            _mvHt.SyncResize(this, _htCard, _htCard, true);
+            _monthSize.SyncResize(this, _moCard, _moCard, true);
+            if (_moCard != null && !_moDragging && (_monthWasDragging || _monthWasFolded != _moMin))
+                _monthSize.SaveMonthScale();
+            _monthWasDragging = _moDragging; _monthWasFolded = _moMin;
+            for (int i = 0; i < _ipSlots.Length; i++) {
+                var slot = _ipSlots[i];
+                _mvPush[i].SyncResize(this, slot?.Holder, slot?.Card, IpPlaceIds[i] == "tr" || IpPlaceIds[i] == "br");
+            }
+        }
         private void TickHoverReveal() {
-            if (_hovSets.Count == 0) return;
+            _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
+            SyncResizeCards();
+            if (_hovSets.Count == 0) return;
             long t0 = Stopwatch.GetTimestamp();
             bool have = false; float cx = 0f, cy = 0f;
             try {
