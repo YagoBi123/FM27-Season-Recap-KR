@@ -24,7 +24,11 @@
     Object.keys(add || {}).forEach(function (k) { var r = R.filter(function (x) { return x.n === k; })[0]; if (r) r.v += add[k]; });
     R.sort(function (a, b) { return b.v - a.v; }); R.forEach(function (r) { r.rk = 1 + R.filter(function (x) { return x.v > r.v; }).length; r.tie = R.filter(function (x) { return x.v === r.v; }).length > 1; }); return R;
   }
-  var CSS = '.fjc{position:relative;font-family:inherit;color:#ededed;background:#161616;border:1px solid #2e2e2e;border-radius:3px;overflow:hidden;box-sizing:border-box;letter-spacing:-.01em;font-feature-settings:"tnum"}'
+  var CSS = '.fjr-wrap{display:flex;gap:8px;align-items:flex-start}.fjr{width:250px;flex:none;display:flex;flex-direction:column;justify-content:space-around;background:#161616;border:1px solid #2e2e2e;border-top:3px solid #f2b134;border-radius:3px;padding:6px 12px;box-sizing:border-box;color:#ededed;font-feature-settings:"tnum"}'
+    + '.fjr-s+.fjr-s{border-top:1px solid #2e2e2e;padding-top:6px}.fjr-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font-size:14px}.fjr-h small{color:#8a8a8a;font-size:12px}'
+    + '.fjr-r{display:flex;align-items:center;gap:8px;height:24px;font-size:14px;font-weight:800;white-space:nowrap}.fjr-r i{font-style:normal;width:20px;color:#8a8a8a}.fjr-r u{text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis}.fjr-r em{font-style:normal;font-size:12px;color:#8a8a8a;font-weight:700;max-width:70px;overflow:hidden;text-overflow:ellipsis}.fjr-r em.up{color:#3fd17a;font-weight:900}.fjr-r b{width:24px;text-align:right}'
+    + '.fjr-r.me{background:rgba(242,177,52,.12);margin:0 -12px;padding:0 12px}.fjr-r.me u,.fjr-r.me b{color:#f2b134}.fjr-r.as{background:rgba(140,196,255,.12);margin:0 -12px;padding:0 12px}.fjr-r.as u,.fjr-r.as b{color:#8cc4ff}'
+    + '.fjc{position:relative;font-family:inherit;color:#ededed;background:#161616;border:1px solid #2e2e2e;border-radius:3px;overflow:hidden;box-sizing:border-box;letter-spacing:-.01em;font-feature-settings:"tnum"}'
     + '.fjc *{box-sizing:border-box}'
     + '.fjc-sb{display:grid;grid-template-columns:230px minmax(0,1fr) auto minmax(0,1fr) 230px;align-items:center;height:44px;background:#121212;font-size:17px;font-weight:800;white-space:nowrap}'
     + '.fjc-sb em{font-style:normal;height:100%;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1d1d1d;border-left:6px solid var(--tc,#b8202a);font-size:13px;color:#d6d6d6;overflow:hidden;text-overflow:ellipsis}'
@@ -296,6 +300,27 @@
   }
 
   // ── beat 2 of the GOAL pop-up ──
+  // fj-rank-v1 (jacob 12-15 01:35 KST '득점순위밑에 어시순위까지 · 다 맞추게'): a box beside the big card, same height:
+  // 리그 득점 TOP 5 over 리그 도움 TOP 5 (FM's league leaders + today), the scorer row yellow, the assister row blue,
+  // ▲n when this goal moved that player up. A player outside the top 5 takes the 5th row with his own rank. Off: localStorage yagobi.fjrank = '0'.
+  function rankRows(L, key, add, cls, n) {
+    if (!L || !L.length) return '';
+    var top = L.slice(0, n || 5), mine = key ? L.filter(function (r) { return r.n === key; })[0] : null;
+    if (mine && top.indexOf(mine) < 0) top[top.length - 1] = mine;
+    return top.map(function (r) {
+      var on = mine && r === mine, up = '';
+      if (on && add > 0) { var bv = r.v - add, before = 1 + L.filter(function (x) { return x !== r && x.v > bv; }).length; if (before > r.rk) up = '<em class="up">▲' + (before - r.rk) + '</em>'; }
+      return '<div class="fjr-r' + (on ? ' ' + cls : '') + '"><i>' + (r.tie ? '=' : '') + r.rk + '</i><u>' + esc(r.n) + '</u>' + (up || '<em>' + esc(shortClub(r.team || '')) + '</em>') + '<b>' + r.v + '</b></div>';
+    }).join('');
+  }
+  function fjRankOn() { try { return localStorage.getItem('yagobi.fjrank') !== '0'; } catch (e) { return true; } }
+  function rankBox(d, I, LG, k, hgt) {
+    var LA = null, ka = I.ast ? cn(I.ast) : '';
+    try { var aa = assistNumbers(d, I, d.squad || []); LA = aa.LA; } catch (e) { LA = null; }
+    var n = hgt >= 300 ? 5 : 3, g = rankRows(LG, k, I.lg ? I.tdy : 0, 'me', n), a = rankRows(LA, ka, I.lg ? I.tdyA : 0, 'as', n);   // a short card (no charts) keeps TOP 3 each so both fit
+    if (!g && !a) return '';
+    return '<div class="fjr" style="height:' + hgt + 'px">' + (g ? '<div class="fjr-s"><div class="fjr-h"><b>⚽ 리그 득점</b><small>TOP ' + n + '</small></div>' + g + '</div>' : '') + (a ? '<div class="fjr-s"><div class="fjr-h"><b>🅰 리그 도움</b><small>TOP ' + n + '</small></div>' + a + '</div>' : '') + '</div>';
+  }
   function goal(d, sh) {
     var h = H(), I = sh && sh.fjIn; if (!I || !I.who || !d) return null; css();
     var a = goalNumbers(d, I, sh.cx, h), k = a.k, sq = a.sq, p = a.p, cx = a.cx, pre = a.pre;
@@ -307,7 +332,7 @@
     if (carG != null && carG > seaN) T.push('<div class="fjc-t"><span>' + esc(shortClub(d.club)) + ' 통산</span><b>' + carG + '<small>골</small></b><i>' + (carRk ? '구단 역대 ' + carRk + '위' : '야고비 기록 기준') + '</i></div>');
     else if (I.xg != null) T.push('<div class="fjc-t"><span>오늘</span><b>' + (I.tdy > 1 ? I.tdy + '<small>골</small>' : (Math.round(I.xg * 100) / 100).toFixed(2) + '<small>xG</small>') + '</b><i>' + (I.sh != null ? '슈팅 ' + I.sh : '') + (I.r ? ' · 평점 ' + I.r.toFixed(1) : '') + '</i></div>');
     // race column
-    var rc = raceHtml(LG, k, d, sq, I);
+    var rbOn = fjRankOn() && LG && LG.length >= 3, rc = raceHtml(rbOn ? null : LG, k, d, sq, I);   // fj-rank-v1: the league TOP 5 moves to the side box, the card keeps 팀 안 득점 순위 (nothing twice)
     var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjc-img') : '';
     var crest = h.mcLogo ? '<span class="fjc-cr">' + h.mcLogo(sh.logo, sh.team) + '</span>' : '';
     var tags = goalTags(sh.mean, I, p, seaN, false).map(function (tag, i) {
@@ -330,7 +355,8 @@
     var sc = scoreBug(sh, h), gx = ''; try { gx = gxFrom(h.perfAll ? (h.perfAll(d) || {}).games : [], k, p, I, seaN, pre) || gxFew(sq, p, I, k); } catch (e) { gx = ''; }
     try { if (gx && h.small && h.small()) gx = ''; } catch (e) { }   // Fable 614 G3: small screens (zoom < 0.8) keep the card readable without the 3 charts
     var hgt = 44 + 162 + (asr ? 44 : 0) + (ft ? 40 : 0) + (gx ? 112 : 0) + 4;
-    return { html: '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<div class="fjc-bt" data-fjhot="1"><button type="button" class="fjc-op" data-fjop="1" title="진하기 바꾸기 (설정 › 득점 카드 진하기와 같아요)"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg> <span>' + opLb() + '</span></button>' + '<button type="button" class="fjc-op fjc-sz" data-fjsz="calm" title="작은 카드로 (설정 › 골 화면 크기와 같아요)">\u2921 작게</button><button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div></div>', w: 900, h: hgt, gx: !!gx, hot: [775, 6, 120, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
+    var rb = rbOn ? rankBox(d, I, LG, k, hgt) : '';
+    return { html: (rb ? '<div class="fjr-wrap">' : '') + '<div class="fjc" style="--tc:' + (sh.col || '#b8202a') + ';width:900px;height:' + hgt + 'px">' + sc + body + asr + ft + gx + '<div class="fjc-bt" data-fjhot="1"><button type="button" class="fjc-op" data-fjop="1" title="진하기 바꾸기 (설정 › 득점 카드 진하기와 같아요)"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg> <span>' + opLb() + '</span></button>' + '<button type="button" class="fjc-op fjc-sz" data-fjsz="calm" title="작은 카드로 (설정 › 골 화면 크기와 같아요)">\u2921 작게</button><button type="button" class="fjc-x" data-fjx="1" aria-label="닫기" title="이 골 카드 닫기">\u2715</button></div></div>' + (rb ? rb + '</div>' : '') + '', w: rb ? 1158 : 900, h: hgt, gx: !!gx, hot: [775, 6, 120, 32] };   /* fj-x-v1 (jacob 12-12 16:36 KST '끌수있게 오른쪽 위 x'): only this spot takes the click (ov:hot), the rest stays click-through */
   }
   /* fj-gx-v1 (jacob 12-12 17:44 KST '골넣으면 나오는 화면에 그래프나 이미지 좀더'): a strip of 3 small charts under the card, from 야고비's own
      match-by-match records (perf: one line per match per player): 최근 10경기 골 · 시즌 누적 골 (+ 구단 한 시즌 최다 · 이 선수 지난 시즌) · 평점 흐름.
