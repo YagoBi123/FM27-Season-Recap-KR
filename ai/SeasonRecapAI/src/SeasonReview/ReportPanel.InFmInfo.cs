@@ -75,6 +75,7 @@ namespace SeasonReview
                     SetInfoVisible(false);
                     return;
                 }
+                if (InfoButtonsTick(raw.Home + "|" + raw.Away)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
 
                 // Yield temporarily while GOAL or Scorer popup occupies the same corner/centre slot.
                 bool popupSharing = (IsInFmGoalShowing && _igPlace == _infoPlace)
@@ -248,7 +249,7 @@ namespace SeasonReview
                 _infoShownPage = target;
                 _infoStatsPage.style.display = new StyleEnum<DisplayStyle>(target == 0 ? DisplayStyle.Flex : DisplayStyle.None);
                 _infoTablePage.style.display = new StyleEnum<DisplayStyle>(target == 1 ? DisplayStyle.Flex : DisplayStyle.None);
-                SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, target == 0 ? "경기 숫자" : "실시간 순위");
+                SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, target == 0 ? "경기 기록" : "실시간 순위");
                 _infoLastOpacity = -1f;
             }
             string pgTxt = _infoHasStats && _infoHasTable ? (target == 0 ? "1 / 2" : "2 / 2") : "";
@@ -312,12 +313,14 @@ namespace SeasonReview
             header.style.marginBottom = new StyleLength(4f);
             header.style.borderBottomWidth = new StyleFloat(1f);
             header.style.borderBottomColor = new StyleColor(look.Divider);
-            _infoHeaderTitle = GoalLabel("경기 숫자", 18f, look.Text, bold: true);
+            _infoHeaderTitle = GoalLabel("경기 기록", 18f, look.Text, bold: true);
             _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
             _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; _infoPagePill.style.backgroundColor = new StyleColor(look.CloseBg); Round(_infoPagePill, 4f); Pad(_infoPagePill, 7f, 1f);
             _infoHeaderPage = GoalLabel("", 18f, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
             header.Add(_infoHeaderTitle); header.Add(_infoPagePill);
+            AddInfoHeaderButtons(header, look);   // info-btn-v1 (jacob 12-14): '–' fold + '×' close
             _infoCard.Add(header);
+            _infoBody = new VisualElement { pickingMode = PickingMode.Ignore }; _infoCard.Add(_infoBody);
 
             _infoStatsPage = new VisualElement { pickingMode = PickingMode.Ignore };
             _infoStatsPage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
@@ -391,7 +394,7 @@ namespace SeasonReview
                 _infoTblMineState[i] = 0; _infoTblArrTone[i] = 127;
             }
 
-            _infoCard.Add(_infoStatsPage); _infoCard.Add(_infoTablePage);
+            _infoBody.Add(_infoStatsPage); _infoBody.Add(_infoTablePage); ApplyInfoMin();
             _infoHolder.Add(_infoCard);
             root.Add(_infoHolder);
 
