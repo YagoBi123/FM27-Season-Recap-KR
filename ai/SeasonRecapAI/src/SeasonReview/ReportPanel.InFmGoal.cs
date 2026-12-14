@@ -410,7 +410,7 @@ namespace SeasonReview
                 {
                     bool jm = true;
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = false;   /* ht/ft shelved (jacob 12-14 14:59): the settings file never turns them on */ capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = InFmCfg.PieceOn("ft");   /* ht shelved (jacob 12-14 14:59); ft = redesigned A card (jacob 15:09) */ capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     // infm-infmset2-v1: explicit false overrides txt. Legacy 12-piece files have no such keys.
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");

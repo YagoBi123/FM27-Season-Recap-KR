@@ -18,7 +18,7 @@ namespace SeasonReview {
         private readonly Label[] _pkHomeGlyph = new Label[PkMaxSlots], _pkAwayGlyph = new Label[PkMaxSlots];
         private readonly byte[] _pkHomeState = new byte[PkMaxSlots], _pkAwayState = new byte[PkMaxSlots], _pkSpoilH = new byte[PkMaxSlots], _pkSpoilA = new byte[PkMaxSlots];
         private readonly byte[] _pkCurH = new byte[PkMaxSlots], _pkCurA = new byte[PkMaxSlots];
-        private bool _pktrackOn, _pkBroken, _pkVisible, _pkEnded;
+        private bool _pktrackOn, _pkBroken, _pkVisible, _pkEnded, _pkBuiltThin;
         private int _pkErrCount, _pkSpoilHN, _pkSpoilAN, _pkSeenHN, _pkSeenAN, _pkSpoilPh, _pkSpoilPa;
         private string _pkMatchKey, _pkErrMatch, _pkDiagSig, _pkHomeCache, _pkAwayCache, _pkScoreCache, _pkSubCache, _pkTagCache;
         private DateTime _pkNextLook = DateTime.MinValue, _pkEndAt = DateTime.MinValue, _pkSeenKickAt = DateTime.MinValue, _pkLogAt = DateTime.MinValue, _pkRetryAt = DateTime.MinValue;
@@ -104,7 +104,7 @@ namespace SeasonReview {
             if (!hold && !_pkEnded && (IsFullTimePeriod(p) || m.done || IsDecisiveShootout(_pkSpoilHN, _pkSpoilAN, _pkSpoilPh, _pkSpoilPa))) { _pkEnded = true; _pkEndAt = now; }
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
 
-            if (_pkObject == null) BuildInFmPk();
+            if (_pkObject == null || _pkBuiltThin != (_uiThin && !_moveBroken)) { if (_pkObject != null) HideInFmPk("thin switch"); BuildInFmPk(); }
             var look = _igLook; Color edge = look.ResolveClubEdge(TryGetOurClubColor()), opp = look.OpponentEdge;
             _pkCard.style.borderLeftColor = new StyleColor(edge);
             _pkTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.42f));
@@ -207,37 +207,54 @@ namespace SeasonReview {
             _pkHolder.style.position = Position.Absolute; _pkHolder.style.left = _pkHolder.style.right = new StyleLength(0f);
             _pkHolder.style.top = new StyleLength(PkTopY); _pkHolder.style.alignItems = new StyleEnum<Align>(Align.Center);
 
+            bool thin = _pkBuiltThin = _uiThin && !_moveBroken;
+            float minFs = 12f / PpPanelScale();
             _pkCard = new VisualElement { pickingMode = PickingMode.Ignore };
             _pkCard.style.display = DisplayStyle.None; _pkCard.style.maxWidth = new StyleLength(PkMaxW); _pkCard.style.minWidth = new StyleLength(430f);
-            _pkCard.style.maxHeight = new StyleLength(118f); _pkCard.style.backgroundColor = new StyleColor(look.Bg);
+            _pkCard.style.maxHeight = new StyleLength(thin ? Mathf.Max(118f, minFs * 7.4f) : 118f); _pkCard.style.backgroundColor = new StyleColor(look.Bg);
             _pkCard.style.borderTopWidth = _pkCard.style.borderRightWidth = _pkCard.style.borderBottomWidth = new StyleFloat(1f);
             _pkCard.style.borderTopColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = new StyleColor(look.Border);
-            _pkCard.style.borderLeftWidth = new StyleFloat(5f); _pkCard.style.borderLeftColor = new StyleColor(edge);
+            _pkCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f); _pkCard.style.borderLeftColor = new StyleColor(edge);
             if (_clip) _pkCard.style.overflow = _hidden;
-            Round(_pkCard, 8f); Pad(_pkCard, 14f, 7f);
+            Round(_pkCard, _weblookOn ? 3f : 8f); Pad(_pkCard, 14f, thin ? 9f : 7f);
 
             _pkTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _pkTopBand.style.position = Position.Absolute;
             _pkTopBand.style.left = _pkTopBand.style.right = _pkTopBand.style.top = new StyleLength(0f); _pkTopBand.style.height = new StyleLength(2f);
-            _pkTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.42f)); _pkCard.Add(_pkTopBand);
+            _pkTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.42f));
+            if (_weblookOn || thin) _pkTopBand.style.display = DisplayStyle.None;
+            _pkCard.Add(_pkTopBand);
 
-            var head = MakeFtRow();
-            _pkTagLbl = GoalLabel("승부차기", 14.5f, look.Accent, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
-            head.Add(_pkTagLbl);
-            _pkBody = MakeFtRow(); _pkBody.style.marginTop = new StyleLength(4f);
-            if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, (1920f - 480f) * 0.5f, PkTopY, 480f,
-                f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
-            _pkCard.Add(head);
+            _pkBody = MakeFtRow();
+            var rowsCol = new VisualElement { pickingMode = PickingMode.Ignore }; rowsCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column); rowsCol.style.flexGrow = new StyleFloat(1f);
+            if (thin)
+            {
+                var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, (1920f - 480f) * 0.5f, PkTopY, 480f,
+                    f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
+                if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs));
+                _pkCard.Add(bar);
+                _pkTagLbl = GoalLabel("승부차기", Mathf.Max(12f, minFs), look.Dim, bold: true); _pkTagLbl.style.marginBottom = new StyleLength(3f);
+                rowsCol.Add(_pkTagLbl);
+            }
+            else
+            {
+                var head = MakeFtRow();
+                _pkTagLbl = GoalLabel("승부차기", 14.5f, look.Accent, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
+                head.Add(_pkTagLbl);
+                _pkBody.style.marginTop = new StyleLength(4f);
+                if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, (1920f - 480f) * 0.5f, PkTopY, 480f,
+                    f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
+                _pkCard.Add(head);
+            }
 
-            var rowsCol = new VisualElement { pickingMode = PickingMode.Ignore }; rowsCol.style.flexGrow = new StyleFloat(1f);
-            rowsCol.Add(BuildPkTeamRow(look, out _pkHomeClub, _pkHomeSlots, _pkHomeGlyph, 0f));
-            rowsCol.Add(BuildPkTeamRow(look, out _pkAwayClub, _pkAwaySlots, _pkAwayGlyph, 5f));
+            rowsCol.Add(BuildPkTeamRow(look, out _pkHomeClub, _pkHomeSlots, _pkHomeGlyph, 0f, thin, minFs));
+            rowsCol.Add(BuildPkTeamRow(look, out _pkAwayClub, _pkAwaySlots, _pkAwayGlyph, thin ? 6f : 5f, thin, minFs));
 
-            var rightCol = new VisualElement { pickingMode = PickingMode.Ignore };
+            var rightCol = new VisualElement { pickingMode = PickingMode.Ignore }; rightCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             rightCol.style.marginLeft = new StyleLength(12f); rightCol.style.paddingLeft = new StyleLength(12f);
             rightCol.style.borderLeftWidth = new StyleFloat(1f); rightCol.style.borderLeftColor = new StyleColor(look.Divider);
             rightCol.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _pkScoreLbl = GoalLabel("0 - 0", 24f, look.Accent, bold: true);
-            _pkSubLbl = GoalLabel("", 14f, look.Dim, bold: true); _pkSubLbl.style.marginTop = new StyleLength(2f);
+            _pkScoreLbl = GoalLabel("0 - 0", thin ? Mathf.Max(27f, minFs + 5f) : 24f, look.Accent, bold: true);
+            _pkSubLbl = GoalLabel("", thin ? Mathf.Max(15.5f, minFs) : 14f, look.Dim, bold: true); _pkSubLbl.style.marginTop = new StyleLength(2f);
             rightCol.Add(_pkScoreLbl); rightCol.Add(_pkSubLbl);
 
             _pkBody.Add(rowsCol); _pkBody.Add(rightCol);
@@ -248,15 +265,16 @@ namespace SeasonReview {
             Plugin.L.LogInfo($"In-FM pktrack (lab): built inside FM in {_pkCreateMs:0.0} ms, {how}.");
         }
 
-        private VisualElement BuildPkTeamRow(InFmLook look, out Label clubLbl, VisualElement[] slots, Label[] glyphs, float mt) {
+        private VisualElement BuildPkTeamRow(InFmLook look, out Label clubLbl, VisualElement[] slots, Label[] glyphs, float mt, bool thin = false, float minFs = 12f) {
             var r = MakeFtRow(); if (mt > 0f) r.style.marginTop = new StyleLength(mt);
-            clubLbl = GoalLabel("", 15.5f, look.Text, bold: true); clubLbl.style.width = new StyleLength(104f); r.Add(clubLbl);
+            clubLbl = GoalLabel("", thin ? Mathf.Max(17.5f, minFs) : 15.5f, look.Text, bold: true); clubLbl.style.width = new StyleLength(thin ? 110f : 104f); r.Add(clubLbl);
+            float dotSz = thin ? 23f : 20f, glFs = thin ? Mathf.Max(15.5f, minFs) : 13.5f;
             for (int i = 0; i < PkMaxSlots; i++) {
                 var c = slots[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                c.style.width = c.style.height = new StyleLength(20f); c.style.marginRight = new StyleLength(4f);
+                c.style.width = c.style.height = new StyleLength(dotSz); c.style.marginRight = new StyleLength(4f);
                 c.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 c.style.borderTopWidth = c.style.borderBottomWidth = c.style.borderLeftWidth = c.style.borderRightWidth = new StyleFloat(1.5f);
-                Round(c, 10f); var g = glyphs[i] = GoalLabel("○", 13.5f, look.Dim, bold: true); c.Add(g); r.Add(c);
+                Round(c, dotSz * 0.5f); var g = glyphs[i] = GoalLabel("○", glFs, look.Dim, bold: true); c.Add(g); r.Add(c);
             }
             return r;
         }

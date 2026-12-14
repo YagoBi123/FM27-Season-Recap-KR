@@ -29,7 +29,8 @@
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
     { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    // ht/ft cards shelved (jacob 12-14 14:59 '하프타임/경기후 팝업 우선 넣지말자'): not offered here; code kept
+    // ht card shelved (jacob 12-14 14:59); ft came back as the redesigned A 리그 데스크 card (jacob 15:09 'A + 패스맵 탭')
+    { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭', defOn: false, defPl: 'tc', pl: ['tc'] },
     { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
     { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: true, pl: [] },
     { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: true, pl: [] },

@@ -47,7 +47,7 @@ namespace SeasonReview
         private readonly Label[] _ppFaceIni = new Label[PpMaxRows];
         private readonly string[] _ppFaceName = new string[PpMaxRows];
         private const float PpFaceW = 23f;
-        private Label _ppSubsTag; private string _ppSubsTagCache;
+        private Label _ppSubsTag, _ppFoldLbl; private string _ppSubsTagCache; private bool _ppBuiltThin;
         private void ReadPpCols()
         {
             string csv = InFmCfg.HasJson ? InFmCfg.GetStr("pp", "cols", null) : null;
@@ -129,7 +129,7 @@ namespace SeasonReview
                 string ppKey = raw.Home + "|" + raw.Away;
                 { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }   // bottom-probe-v1 (read only, once per match)
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }   // infm-move-v1: × = gone for this match
-                if (_ppObject == null) BuildInFmPp();
+                if (_ppObject == null || _ppBuiltThin != (_uiThin && !_moveBroken)) { if (_ppObject != null) HideInFmPp("thin switch"); BuildInFmPp(); }
                 _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
 
                 var c = HoldForSpoiler(now, raw);
@@ -182,7 +182,9 @@ namespace SeasonReview
             if (InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat")
                 for (int i = 1; i < count; i++) { int cur = _ppOrder[i], j = i - 1; while (j >= 0 && (_ppBuf[_ppOrder[j]].SubbedOff == _ppBuf[cur].SubbedOff) && _ppBuf[_ppOrder[j]].Rating < _ppBuf[cur].Rating) { _ppOrder[j + 1] = _ppOrder[j]; j--; } _ppOrder[j + 1] = cur; }
 
-            SetPpText(_ppHeaderMeta, ref _ppHeaderMetaCache, ShortClub(c.MineHome ? c.Home : c.Away));
+            string ppClub = ShortClub(c.MineHome ? c.Home : c.Away);
+            if (_ppHeaderMeta != null) SetPpText(_ppHeaderMeta, ref _ppHeaderMetaCache, ppClub);
+            if (_ppFoldLbl != null) { string ft = "선수 기록 · " + ppClub; if (_ppFoldLbl.text != ft) _ppFoldLbl.text = ft; }
             if (_ppMinPill != null)
             {
                 string mn = FormatMinute(c.Min) ?? "";
@@ -281,7 +283,7 @@ namespace SeasonReview
                     // Fable S-3: without FM's own count the limits are unknown (friendlies, extra time) → only what was used
                     SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(used) + "명");
                 }
-                else SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · 기회 " + ScoreText(stops) + "/3" : ""));
+                else SetPpText(_ppSubsTag, ref _ppSubsTagCache, _ppBuiltThin ? ("교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · " + ScoreText(stops) + "/3" : "")) : ("교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · 기회 " + ScoreText(stops) + "/3" : "")));
             }
             bool showMore = !_mvPp.Folded && total > count;
             var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
@@ -315,70 +317,83 @@ namespace SeasonReview
             _ppBoard.style.borderLeftColor = new StyleColor(_ppAppliedEdge);
             if (_clip) _ppBoard.style.overflow = _hidden;
             Round(_ppBoard, 8f); Pad(_ppBoard, 8f, 6f);
+            bool thin = _ppBuiltThin = _uiThin && !_moveBroken;
+            float minFs = 12f / PpPanelScale();
+            float ppRowH = thin ? Mathf.Max(25f, minFs + 7.5f) : PpRowHeight;
+            float ppColFs = thin ? Mathf.Max(14.5f, minFs) : 13.5f;
+            float ppPosFs = thin ? Mathf.Max(15f, minFs) : 13.5f;
+            float ppNameFs = thin ? Mathf.Max(16.5f, minFs) : 15f;
+            float ppNumFs = thin ? Mathf.Max(16.5f, minFs) : 15f;
+            float ppPosW = thin ? Mathf.Max(46f, Mathf.Ceil(minFs * 2.95f)) : 44f;
+            float ppAstW = thin ? Mathf.Max(34f, Mathf.Ceil(minFs * 2.0f)) : PpGaW;
+            float ppCondW = thin ? Mathf.Max(48f, Mathf.Ceil(minFs * 2.8f)) : PpNumW;
+            float ppBodyW = thin ? Mathf.Max(46f, Mathf.Ceil(minFs * 3.0f)) : PpBodyW;
+            float faceBoxSz = thin ? Mathf.Max(21f, minFs + 3f) : 19f;
+            if (thin) { Round(_ppBoard, _weblookOn ? 4f : 8f); Pad(_ppBoard, 8f, 5f); }
+
             _ppTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _ppTopBand.style.height = new StyleLength(2f); _ppTopBand.style.marginBottom = new StyleLength(4f);
-            _ppTopBand.style.backgroundColor = new StyleColor(new Color(_ppAppliedEdge.r, _ppAppliedEdge.g, _ppAppliedEdge.b, 0.35f)); _ppBoard.Add(_ppTopBand);
+            _ppTopBand.style.backgroundColor = new StyleColor(new Color(_ppAppliedEdge.r, _ppAppliedEdge.g, _ppAppliedEdge.b, 0.35f)); if (thin || _weblookOn) _ppTopBand.style.display = DisplayStyle.None; _ppBoard.Add(_ppTopBand);
 
-            var header = new VisualElement { pickingMode = PickingMode.Ignore };
-            header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            header.style.alignItems = new StyleEnum<Align>(Align.Center);
-            header.style.height = new StyleLength(PpRowHeight + 2f);   // jacob 12-14 '위로 한 칸 올리고': less gap under the title
-            header.style.marginBottom = new StyleLength(3f);
-            header.style.borderBottomWidth = new StyleFloat(1f);
-            header.style.borderBottomColor = new StyleColor(look.Divider);
-            var title = GoalLabel("선수 기록", 14f, look.Dim, bold: true);   // pp-web-v1 (jacob 12-14 '원래 있는게 더 깔끔'): web board header
-            _ppHeaderMeta = GoalLabel("", 16f, look.Text, bold: true);
-            _ppHeaderMeta.style.marginLeft = new StyleLength(6f);
-            _ppHeaderMeta.style.flexGrow = new StyleFloat(1f);
-            // jacob 12-14 '위에 평점이랑 체력이라고 나와야': column names over the two number columns
-            var hRating = GoalLabel("평점", 15f, look.Dim, bold: true);
-            hRating.style.width = new StyleLength(PpNumW); hRating.style.marginLeft = new StyleLength(3f); hRating.style.flexShrink = new StyleFloat(0f);
-            Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            var hCond = GoalLabel("체력%", 15f, look.Dim, bold: true);   // jacob 12-14 '체력에 % 써넣을까': header only
-            hCond.style.width = new StyleLength(PpNumW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
-            Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            _ppHeaderMeta.style.flexGrow = new StyleFloat(0f); _ppHeaderMeta.style.flexShrink = new StyleFloat(1f);
-            _ppMinPill = GoalLabel("", 13.5f, look.Light ? Color.white : new Color(0.08f, 0.08f, 0.1f, 1f), bold: true);
-            _ppMinPill.style.backgroundColor = new StyleColor(look.Accent); Round(_ppMinPill, 4f); Pad(_ppMinPill, 5f, 1f);
-            _ppMinPill.style.marginLeft = new StyleLength(7f); _ppMinPill.style.flexShrink = new StyleFloat(0f);
-            _ppMinPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = new StyleFloat(1f);
-            _ppSubsTag = GoalLabel("", FloorPx(12.5f), look.Dim, bold: true); _ppSubsTag.style.flexShrink = new StyleFloat(0f); _ppSubsTag.style.marginLeft = new StyleLength(6f); _ppSubsTagCache = null;   // pp-subs-tag-v1
-            header.Add(title); header.Add(_ppHeaderMeta); header.Add(_ppMinPill); header.Add(hsp); header.Add(_ppSubsTag);
-            _mvPp.AttachHeader(this, header, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, f => {
+            Action<bool> onPpFold = f => {
                 if (f) { for (int r = 0; r < PpMaxRows; r++) if (_ppRows[r] != null) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_ppMoreRow != null) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
-                if (_ppColRow != null) _ppColRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);   // pp-cols-v1
                 else _ppNextData = DateTime.MinValue;
-            });
-            _ppBoard.Add(header);
+                if (_ppColRow != null) _ppColRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
+            };
+            _ppFoldLbl = null; _ppHeaderMeta = null; _ppMinPill = null;
+            _ppSubsTag = GoalLabel("", thin ? Mathf.Max(12f, minFs) : 12.5f, look.Dim, bold: true); _ppSubsTag.style.flexShrink = new StyleFloat(0f); _ppSubsTag.style.marginLeft = new StyleLength(6f); _ppSubsTagCache = null;
+            if (thin)
+            {
+                var bar = _mvPp.BuildHandleBar(this, _ppBoard, _ppBoard, look, "선수 기록", true, PpRightX, PpTopY, PpWidthNow, onPpFold);
+                if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { _ppFoldLbl = fl; fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs)); }
+                _ppBoard.Add(bar);
+            }
+            else
+            {
+                var header = new VisualElement { pickingMode = PickingMode.Ignore };
+                header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); header.style.alignItems = new StyleEnum<Align>(Align.Center);
+                header.style.height = new StyleLength(PpRowHeight + 2f); header.style.marginBottom = new StyleLength(3f);
+                header.style.borderBottomWidth = new StyleFloat(1f); header.style.borderBottomColor = new StyleColor(look.Divider);
+                var title = GoalLabel("선수 기록", 14f, look.Dim, bold: true);
+                _ppHeaderMeta = GoalLabel("", 16f, look.Text, bold: true); _ppHeaderMeta.style.marginLeft = new StyleLength(6f); _ppHeaderMeta.style.flexShrink = new StyleFloat(1f);
+                _ppMinPill = GoalLabel("", 13.5f, look.Light ? Color.white : new Color(0.08f, 0.08f, 0.1f, 1f), bold: true);
+                _ppMinPill.style.backgroundColor = new StyleColor(look.Accent); Round(_ppMinPill, 4f); Pad(_ppMinPill, 5f, 1f);
+                _ppMinPill.style.marginLeft = new StyleLength(7f); _ppMinPill.style.flexShrink = new StyleFloat(0f); _ppMinPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = new StyleFloat(1f);
+                header.Add(title); header.Add(_ppHeaderMeta); header.Add(_ppMinPill); header.Add(hsp); header.Add(_ppSubsTag);
+                _mvPp.AttachHeader(this, header, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, onPpFold);
+                _ppBoard.Add(header);
+            }
 
-            // pp-cols-v1 (jacob 12-14 '포지션 선수 쓰게' + '평점 체력 밀렸고'): column names on their own row, same padding and widths as the rows
+            var hRating = GoalLabel("평점", ppColFs, look.Dim, bold: true);
+            hRating.style.width = new StyleLength(PpNumW); hRating.style.marginLeft = new StyleLength(3f); hRating.style.flexShrink = new StyleFloat(0f);
+            Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            var hCond = GoalLabel("체력%", ppColFs, look.Dim, bold: true);
+            hCond.style.width = new StyleLength(ppCondW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
+            Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+
             var cols = _ppColRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            cols.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            cols.style.alignItems = new StyleEnum<Align>(Align.Center);
-            cols.style.height = new StyleLength(18f);
+            cols.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); cols.style.alignItems = new StyleEnum<Align>(Align.Center);
             Pad(cols, 3f, 0f);
-            cols.style.height = new StyleLength(21f); Round(cols, 3f);
+            cols.style.height = new StyleLength(thin ? Mathf.Max(23f, minFs + 5f) : 21f); Round(cols, 3f);
             cols.style.backgroundColor = new StyleColor(new Color(look.Text.r, look.Text.g, look.Text.b, 0.06f));
             cols.style.marginBottom = new StyleLength(1f);
-            var hPos = GoalLabel("포지션", 13.5f, look.Dim, bold: true);
-            hPos.style.width = new StyleLength(44f); hPos.style.marginRight = new StyleLength(4f); hPos.style.flexShrink = new StyleFloat(0f);
-            var hName = GoalLabel("선수", 13.5f, look.Dim, bold: true);
-            hName.style.flexGrow = new StyleFloat(1f);
-            hRating.style.fontSize = hCond.style.fontSize = new StyleLength(13.5f);
-            Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            var hGoal = GoalLabel("골", 13.5f, look.Dim, bold: true); hGoal.style.width = new StyleLength(PpGaW); hGoal.style.marginLeft = new StyleLength(3f); hGoal.style.flexShrink = new StyleFloat(0f);
+            var hPos = GoalLabel("포지션", ppColFs, look.Dim, bold: true);
+            hPos.style.width = new StyleLength(ppPosW); hPos.style.marginRight = new StyleLength(4f); hPos.style.flexShrink = new StyleFloat(0f);
+            var hNameWrap = new VisualElement { pickingMode = PickingMode.Ignore }; hNameWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); hNameWrap.style.alignItems = new StyleEnum<Align>(Align.Center); hNameWrap.style.flexGrow = new StyleFloat(1f);
+            var hName = GoalLabel("선수", ppColFs, look.Dim, bold: true);
+            hNameWrap.Add(hName); if (thin) hNameWrap.Add(_ppSubsTag);
+            var hGoal = GoalLabel("골", ppColFs, look.Dim, bold: true); hGoal.style.width = new StyleLength(PpGaW); hGoal.style.marginLeft = new StyleLength(3f); hGoal.style.flexShrink = new StyleFloat(0f);
             Try(() => hGoal.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            var hAst = GoalLabel("도움", 13.5f, look.Dim, bold: true); hAst.style.width = new StyleLength(PpGaW); hAst.style.marginLeft = new StyleLength(3f); hAst.style.flexShrink = new StyleFloat(0f);
+            var hAst = GoalLabel("도움", ppColFs, look.Dim, bold: true); hAst.style.width = new StyleLength(ppAstW); hAst.style.marginLeft = new StyleLength(3f); hAst.style.flexShrink = new StyleFloat(0f);
             Try(() => hAst.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            var hBody = GoalLabel("컨디션", 12.5f, look.Dim, bold: true); hBody.style.width = new StyleLength(PpBodyW); hBody.style.marginLeft = new StyleLength(3f); hBody.style.flexShrink = new StyleFloat(0f);
+            var hBody = GoalLabel("컨디션", thin ? Mathf.Max(13.5f, minFs) : 12.5f, look.Dim, bold: true); hBody.style.width = new StyleLength(ppBodyW); hBody.style.marginLeft = new StyleLength(3f); hBody.style.flexShrink = new StyleFloat(0f);
             Try(() => hBody.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             static void Show(VisualElement e, bool on) { if (e != null && !on) e.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
             Show(hPos, _ppColPos); Show(hGoal, _ppColGoal); Show(hAst, _ppColAst); Show(hCond, _ppColCond); Show(hBody, _ppColBody); Show(hRating, _ppColRt);
-            var hFace = new VisualElement { pickingMode = PickingMode.Ignore }; hFace.style.width = new StyleLength(PpFaceW); hFace.style.flexShrink = new StyleFloat(0f); Show(hFace, _ppColFace);
-            cols.Add(hPos); cols.Add(hFace); cols.Add(hName); cols.Add(hGoal); cols.Add(hAst); cols.Add(hCond); cols.Add(hBody); cols.Add(hRating);   // pp-body-v1: 체력 then 컨디션 (web order) then 평점   // pp-swap-v1 (jacob 12-14 '평점이랑 체력 자리 바꿔'): 체력 then 평점
+            var hFace = new VisualElement { pickingMode = PickingMode.Ignore }; hFace.style.width = new StyleLength(thin ? faceBoxSz + 4f : PpFaceW); hFace.style.flexShrink = new StyleFloat(0f); Show(hFace, _ppColFace);
+            cols.Add(hPos); cols.Add(hFace); cols.Add(hNameWrap); cols.Add(hGoal); cols.Add(hAst); cols.Add(hCond); cols.Add(hBody); cols.Add(hRating);
+            if (_mvPp.Folded) cols.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _ppBoard.Add(cols);
-
 
             for (int r = 0; r < PpMaxRows; r++)
             {
@@ -386,40 +401,30 @@ namespace SeasonReview
                 row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                row.style.height = new StyleLength(PpRowHeight);
+                row.style.height = new StyleLength(ppRowH);
                 row.style.borderBottomWidth = new StyleFloat(1f);
                 row.style.borderBottomColor = new StyleColor(new Color(look.Divider.r, look.Divider.g, look.Divider.b, 0.45f));
                 Round(row, 3f); Pad(row, 3f, 0f);
 
-                _ppNo[r] = GoalLabel("", 13.5f, look.Dim, bold: true);   // jacob 12-14: rows smaller than the title
-                _ppNo[r].style.width = new StyleLength(44f);
-                _ppNo[r].style.marginRight = new StyleLength(4f);
-                _ppNo[r].style.flexShrink = new StyleFloat(0f);
+                _ppNo[r] = GoalLabel("", ppPosFs, look.Dim, bold: true);
+                _ppNo[r].style.width = new StyleLength(ppPosW); _ppNo[r].style.marginRight = new StyleLength(4f); _ppNo[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
 
-                _ppName[r] = GoalLabel("", 15f, look.Text, bold: true);
-                _ppName[r].style.maxWidth = new StyleLength(170f);
-                _ppName[r].style.minWidth = new StyleLength(78f);
-                _ppName[r].style.flexShrink = new StyleFloat(1f);
-                var sp = new VisualElement { pickingMode = PickingMode.Ignore };
-                sp.style.flexGrow = new StyleFloat(1f);
+                _ppName[r] = GoalLabel("", ppNameFs, look.Text, bold: true);
+                _ppName[r].style.maxWidth = new StyleLength(176f); _ppName[r].style.minWidth = new StyleLength(thin ? 64f : 78f); _ppName[r].style.flexShrink = new StyleFloat(1f);
+                var sp = new VisualElement { pickingMode = PickingMode.Ignore }; sp.style.flexGrow = new StyleFloat(1f);
 
                 _ppGoalChip[r] = BuildPpIconChip(look, isGoal: true, _ppAppliedEdge, out _ppGoalCnt[r]);
                 _ppAstChip[r] = BuildPpIconChip(look, isGoal: false, _ppAppliedEdge, out _ppAstCnt[r]);
 
-                _ppGa[r] = GoalLabel("", 14f, look.Accent, bold: true);
-                _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _ppGa[r].style.marginLeft = new StyleLength(3f);
-                _ppGa[r].style.flexShrink = new StyleFloat(0f);
+                _ppGa[r] = GoalLabel("", thin ? Mathf.Max(15.5f, minFs) : 14f, look.Accent, bold: true);
+                _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _ppGa[r].style.marginLeft = new StyleLength(3f); _ppGa[r].style.flexShrink = new StyleFloat(0f);
 
                 var cardMark = new VisualElement { pickingMode = PickingMode.Ignore };
                 cardMark.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                cardMark.style.width = new StyleLength(7f);
-                cardMark.style.height = new StyleLength(10f);
-                cardMark.style.marginLeft = new StyleLength(5f);
-                cardMark.style.flexShrink = new StyleFloat(0f);
-                Round(cardMark, 1.5f);
-                _ppCardMark[r] = cardMark;
+                cardMark.style.width = new StyleLength(thin ? 8f : 7f); cardMark.style.height = new StyleLength(thin ? 11f : 10f);
+                cardMark.style.marginLeft = new StyleLength(5f); cardMark.style.flexShrink = new StyleFloat(0f);
+                Round(cardMark, 1.5f); _ppCardMark[r] = cardMark;
 
                 _ppSub[r] = GoalLabel("", 12f, Color.white, bold: true);   // pp-sub-mark-v1 (jacob 12-14 '언제 들어왔는지랑 교체마크'): a green ↑ / red ↓ pill with the minute, right after the name
                 _ppSub[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -428,34 +433,32 @@ namespace SeasonReview
                 _ppSub[r].style.flexShrink = new StyleFloat(0f);
 
                 var rPill = _ppRatingPill[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                rPill.style.width = new StyleLength(PpNumW); rPill.style.height = new StyleLength(19f); rPill.style.marginLeft = new StyleLength(3f); rPill.style.flexShrink = new StyleFloat(0f);
+                rPill.style.width = new StyleLength(PpNumW); rPill.style.height = new StyleLength(thin ? Mathf.Max(21f, minFs + 4f) : 19f); rPill.style.marginLeft = new StyleLength(3f); rPill.style.flexShrink = new StyleFloat(0f);
                 rPill.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => rPill.style.justifyContent = new StyleEnum<Justify>(Justify.Center)); Round(rPill, 4f);
-                _ppRating[r] = GoalLabel("-", 15f, look.Dim, bold: true); Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); rPill.Add(_ppRating[r]);
+                _ppRating[r] = GoalLabel("-", ppNumFs, look.Dim, bold: true); Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); rPill.Add(_ppRating[r]);
 
-                _ppCond[r] = GoalLabel("-", 15f, look.Dim, bold: true);
-                _ppCond[r].style.width = new StyleLength(PpNumW);
-                _ppCond[r].style.marginLeft = new StyleLength(3f);
-                _ppCond[r].style.flexShrink = new StyleFloat(0f);
+                _ppCond[r] = GoalLabel("-", ppNumFs, look.Dim, bold: true);
+                _ppCond[r].style.width = new StyleLength(ppCondW); _ppCond[r].style.marginLeft = new StyleLength(3f); _ppCond[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
 
-                _ppGoalNum[r] = GoalLabel("-", 15f, look.Dim, bold: true); _ppGoalNum[r].style.width = new StyleLength(PpGaW); _ppGoalNum[r].style.marginLeft = new StyleLength(3f); _ppGoalNum[r].style.flexShrink = new StyleFloat(0f);
+                _ppGoalNum[r] = GoalLabel("-", ppNumFs, look.Dim, bold: true); _ppGoalNum[r].style.width = new StyleLength(PpGaW); _ppGoalNum[r].style.marginLeft = new StyleLength(3f); _ppGoalNum[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppGoalNum[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-                _ppAstNum[r] = GoalLabel("-", 15f, look.Dim, bold: true); _ppAstNum[r].style.width = new StyleLength(PpGaW); _ppAstNum[r].style.marginLeft = new StyleLength(3f); _ppAstNum[r].style.flexShrink = new StyleFloat(0f);
+                _ppAstNum[r] = GoalLabel("-", ppNumFs, look.Dim, bold: true); _ppAstNum[r].style.width = new StyleLength(ppAstW); _ppAstNum[r].style.marginLeft = new StyleLength(3f); _ppAstNum[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppAstNum[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _ppGoalNumCache[r] = _ppAstNumCache[r] = null;
                 var injL = _ppInj[r] = GoalLabel("+", 12f, Color.white, bold: true);   // pp-inj-v1 + PC 38a916db (FM font has no ✚ → □): white + on an orange square
                 injL.style.backgroundColor = new StyleColor(PpOrangeRed); injL.style.width = injL.style.height = new StyleLength(13f); Round(injL, 2f); Try(() => injL.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 injL.style.marginLeft = new StyleLength(4f); injL.style.flexShrink = new StyleFloat(0f); injL.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _ppBody[r] = GoalLabel("-", 13.5f, look.Dim, bold: true); _ppBody[r].style.width = new StyleLength(PpBodyW); _ppBody[r].style.marginLeft = new StyleLength(3f); _ppBody[r].style.flexShrink = new StyleFloat(0f);
+                _ppBody[r] = GoalLabel("-", ppPosFs, look.Dim, bold: true); _ppBody[r].style.width = new StyleLength(ppBodyW); _ppBody[r].style.marginLeft = new StyleLength(3f); _ppBody[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppBody[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 Show(_ppNo[r], _ppColPos); Show(_ppGoalNum[r], _ppColGoal); Show(_ppAstNum[r], _ppColAst); Show(_ppCond[r], _ppColCond); Show(_ppBody[r], _ppColBody); Show(rPill, _ppColRt);
                 _ppBodyCache[r] = _ppBodyRaw[r] = null; _ppBodyTier[r] = 255; _ppInjState[r] = false;
                 var fb = _ppFaceBox[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                fb.style.width = fb.style.height = new StyleLength(19f); fb.style.marginRight = new StyleLength(4f); fb.style.flexShrink = new StyleFloat(0f);
-                fb.style.backgroundColor = new StyleColor(look.CloseBg); Round(fb, 9.5f); fb.style.overflow = _hidden;
+                fb.style.width = fb.style.height = new StyleLength(faceBoxSz); fb.style.marginRight = new StyleLength(4f); fb.style.flexShrink = new StyleFloat(0f);
+                fb.style.backgroundColor = new StyleColor(look.CloseBg); Round(fb, faceBoxSz * 0.5f); fb.style.overflow = _hidden;
                 fb.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => fb.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 var fi = _ppFaceImg[r] = new VisualElement { pickingMode = PickingMode.Ignore }; fi.style.position = new StyleEnum<Position>(Position.Absolute); fi.style.left = fi.style.top = fi.style.right = fi.style.bottom = new StyleLength(0f); fi.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                var fn = _ppFaceIni[r] = GoalLabel("", 9.5f, look.Dim, bold: true); Try(() => fn.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                var fn = _ppFaceIni[r] = GoalLabel("", thin ? Mathf.Max(12f, minFs) : 9.5f, look.Dim, bold: true); Try(() => fn.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 fb.Add(fi); fb.Add(fn); Show(fb, _ppColFace); _ppFaceHas[r] = false; _ppFaceName[r] = null;
                 row.Add(_ppNo[r]); row.Add(fb); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(_ppSub[r]); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
                 row.Add(_ppCond[r]); row.Add(_ppBody[r]); row.Add(rPill);   // pp-swap-v1 + pp-body-v1
@@ -470,7 +473,7 @@ namespace SeasonReview
             _ppMoreRow = new VisualElement { pickingMode = PickingMode.Ignore }; _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _ppMoreRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); _ppMoreRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             _ppMoreRow.style.height = new StyleLength(20f); Pad(_ppMoreRow, 4f, 0f);
-            _ppMoreLbl = GoalLabel("…", 18f, look.Dim, bold: true); _ppMoreRow.Add(_ppMoreLbl); _ppBoard.Add(_ppMoreRow);
+            _ppMoreLbl = GoalLabel("…", Mathf.Max(18f, 12f / PpPanelScale()), look.Dim, bold: true); _ppMoreRow.Add(_ppMoreLbl); _ppBoard.Add(_ppMoreRow);
             root.Add(_ppBoard);
             _ppVisible = false; _ppHeaderMetaCache = _ppMoreCache = _ppMinCache = null; _ppNextData = DateTime.MinValue;
             _ppCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
@@ -593,8 +596,9 @@ namespace SeasonReview
             if (_ppGoalNum[r] != null)
             {
                 string gs = g > 0 ? ScoreText(g) : "-", @as = a > 0 ? ScoreText(a) : "-";
-                if (gs != _ppGoalNumCache[r]) { _ppGoalNum[r].style.color = new StyleColor(g > 0 ? look.Accent : look.Dim); _ppGoalNum[r].style.fontSize = new StyleLength(g > 0 ? 16f : 15f); }
-                if (@as != _ppAstNumCache[r]) { _ppAstNum[r].style.color = new StyleColor(a > 0 ? look.Text : look.Dim); _ppAstNum[r].style.fontSize = new StyleLength(a > 0 ? 16f : 15f); }
+                float gBase = _ppBuiltThin ? Mathf.Max(16.5f, 12f / PpPanelScale()) : 15f, gHit = _ppBuiltThin ? Mathf.Max(17.5f, 12f / PpPanelScale()) : 16f;
+                if (gs != _ppGoalNumCache[r]) { _ppGoalNum[r].style.color = new StyleColor(g > 0 ? look.Accent : look.Dim); _ppGoalNum[r].style.fontSize = new StyleLength(g > 0 ? gHit : gBase); }
+                if (@as != _ppAstNumCache[r]) { _ppAstNum[r].style.color = new StyleColor(a > 0 ? look.Text : look.Dim); _ppAstNum[r].style.fontSize = new StyleLength(a > 0 ? gHit : gBase); }
                 SetPpText(_ppGoalNum[r], ref _ppGoalNumCache[r], gs);
                 SetPpText(_ppAstNum[r], ref _ppAstNumCache[r], @as);
                 return;
@@ -737,7 +741,7 @@ namespace SeasonReview
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
-            _mvPp.Detach(); _ppSubsTag = null; _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = _ppMinPill = null; _ppMinCache = null;
+            _mvPp.Detach(); _ppSubsTag = _ppFoldLbl = null; _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = _ppColRow = null; _ppHeaderMeta = _ppMoreLbl = _ppMinPill = null; _ppMinCache = null;
             for (int i = 0; i < PpMaxRows; i++)
             {
                 _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = _ppGoalChip[i] = _ppAstChip[i] = null;

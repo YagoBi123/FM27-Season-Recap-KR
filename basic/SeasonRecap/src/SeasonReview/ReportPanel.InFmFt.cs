@@ -13,7 +13,6 @@ namespace SeasonReview {
         private const double FtHoldSeconds = 600.0;
         private const int FtTblRows = 6, FtOthRows = 6, FtFormBoxes = 5;
         internal static volatile bool InFmFtWanted;
-        private static bool HasPassMapTab() => false;
         private GameObject _ftObject;
         private PanelSettings _ftSettings;
         private VisualElement _ftHolder, _ftCard, _ftBody, _ftTabRow, _ftDeskPane, _ftPassPane;
@@ -119,6 +118,7 @@ namespace SeasonReview {
             _ftAsLbl.style.color = new StyleColor(!d.mineHome ? look.Accent : look.Text); string pkClean = pkTxt.Trim().Replace("(PK ", "(");
             SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); bool hasPm = HasPassMapTab(); SetFtDisplay(_ftTabPassLbl, hasPm); SetFtDisplay(_ftTabRow, hasPm);
             if (!hasPm) _ftTabIdx = 0; SetFtDisplay(_ftDeskPane, _ftTabIdx == 0); SetFtDisplay(_ftPassPane, hasPm && _ftTabIdx == 1);
+            if (hasPm) TickFtPassPane(look, edge);   // ft-passmap-v1
             // Left column: league table (6 rows) for league matches, else same-day cup results
             int tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out int kickPos, out int nowPos); bool isLeague = tn > 0;
             int on2 = isLeague ? 0 : LiveMatch.CopyFtOthers(d, _ftOthBuf); int ourPlayed = 0, ourPts = 0;
@@ -830,7 +830,7 @@ namespace SeasonReview {
             try { if (_ftObject != null) UnityEngine.Object.Destroy(_ftObject); } catch (Exception) { }
             try { if (_ftSettings != null) UnityEngine.Object.Destroy(_ftSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ft (lab): removed (" + why + ")."); _mvFt.Detach(); _ftObject = null; _ftSettings = null;
-            _ftHolder = _ftCard = _ftBody = _ftTabRow = _ftDeskPane = _ftPassPane = null;
+            _ftHolder = _ftCard = _ftBody = _ftTabRow = _ftDeskPane = _ftPassPane = null; _ftTabsWired = false; _ftPassKey = null; _ftTabKeep.Clear();
             _ftTblSec = _ftOthSec = _ftMomFaceBox = _ftMomFace = _ftChipsBox = _ftChipRow1 = _ftFormRow = null;
             _ftResBadge = _ftHomeLbl = _ftHsLbl = _ftDashLbl = _ftAsLbl = _ftAwayLbl = _ftPkLbl = _ftCompLbl = null;
             _ftTabDeskLbl = _ftTabPassLbl = _ftLeftTitle = _ftLeftMeta = _ftTblFoot = _ftOthEmptyLbl = null; _ftMomName = _ftMomVal = _ftMomLine = _ftMomInit = _ftMomWaitLbl = null;
