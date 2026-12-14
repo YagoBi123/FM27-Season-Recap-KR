@@ -21874,6 +21874,7 @@
     + GS_SZ_B + ':hover .gt-dots{opacity:0}'
     + GS_SZ_B + ' .gt-nv{position:absolute!important;right:0!important;top:0!important;bottom:2px!important;width:24px!important;display:flex!important;flex-direction:column!important;border:0!important;background:rgba(12,13,16,.72)!important;opacity:0;pointer-events:none;transition:opacity .12s;z-index:4}'
     + GS_SZ_B + ':hover .gt-nv{opacity:1;pointer-events:auto}'
+    + 'html.gswin #ovRoot:has(.gsx) .gt-nv{top:26px!important}'   /* storysize-nav-v1 (Fable FIX-1): arrows start below the ✕ / ⚙ buttons (keeps gear-nav-v1) */
     + GS_SZ_B + ' .gt-nv i{flex:1;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;color:#e5e7eb!important;cursor:pointer;width:auto!important;height:auto!important;background:none!important;border-radius:0!important}'
     + GS_SZ_B + ' .gt-nv em{display:none!important}'
     + GS_SZ_B + ' .gt-pg{position:absolute!important;left:88px!important;right:0!important;bottom:0!important;height:2px!important;display:flex!important;gap:2px!important;pointer-events:none!important;z-index:2}'
