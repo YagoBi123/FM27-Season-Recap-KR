@@ -18,7 +18,7 @@
     ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
   ];
 
-  // Top 3 most-used pieces first (bar, info, pp), followed by the remaining 9 pieces (12 total).
+  // Top 3 most-used pieces first (bar, info, pp), then 9 original and 6 newer pieces.
   var PIECES = [
     { id: 'bar', ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
@@ -31,7 +31,13 @@
     { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'ht', ic: '⏱️', t: '하프타임 카드', s: '전반 요약 · 전반 주인공 · 조심할 선수', defOn: true, defPl: 'tr', pl: ['tr', 'tc'] },
     { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '종료 직후 득점 · MOM · 순위 요약 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr'] },
-    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] }
+    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
+    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: true, pl: [] },
+    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: true, pl: [] },
+    { id: 'lineup', ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: true, pl: [] },
+    { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
+    { id: 'weblook', ic: '🎨', t: '웹 모양', s: 'FM 안 카드에 웹 오버레이의 색과 테두리를 적용해요', defOn: true, pl: [] },
+    { id: 'month', ic: '📅', t: '이달의 카드', s: '월간 리그 전적 · 순위 변화 · 이달의 선수를 보여요', defOn: false, pl: [] }
   ];
 
   var PL_LBL = { tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
@@ -107,12 +113,17 @@
 
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
   var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
-  var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1 };
+  var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
+    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1 };
+  var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month'];
+  var TXT_OFF = false;
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
       pcs[p.id] = { on: p.defOn, place: p.defPl || 'tc', scale: 100, alpha: 2 };
     });
+    pcs.subcard.theirs = true;
+    pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
     pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true;
@@ -127,11 +138,14 @@
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
   function fromTxt(base, txt) {
-    var w = String(txt || '').trim().split(/\s+/), on = w[0] === '1', has = {};
+    var w = String(txt || '').trim().split(/[\s,]+/), on = /^(1|on)$/i.test(w[0]), has = {};
     w.forEach(function (x) { has[x.toLowerCase()] = 1; });
     base.on = on;
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
+    // All 18 piece words use the loop above. The add-ons have different defaults.
+    base.pieces.subcard.theirs = !has['-subtheirs'];
+    base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
     var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
     // bare '1' (no piece words): the DLL then uses its [Lab] config keys (default off), so the screen shows them off too
@@ -141,11 +155,18 @@
   }
   function normCfg(raw, txt) {
     var base = defaultCfg();
+    TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
     if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') return typeof txt === 'string' ? fromTxt(base, txt) : base;
     if (typeof raw.on === 'boolean') base.on = raw.on;
     if (raw.webMode === 'infm' || raw.webMode === 'both') base.webMode = raw.webMode;
     if (typeof raw.set === 'string' && raw.set) base.set = raw.set;
     if (typeof raw.board === 'string' && raw.board) base.board = raw.board;
+    // A 12-piece JSON may predate these controls. Keep the effective txt choices
+    // until the user saves actual booleans. Opening the fold never writes a file.
+    if (/^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '')) {
+      var old = fromTxt(defaultCfg(), txt);
+      NEW_PIECES.forEach(function (id) { base.pieces[id] = old.pieces[id]; });
+    }
     var rp = raw.pieces || {};
     PIECES.forEach(function (p) {
       var s = rp[p.id], d = base.pieces[p.id];
@@ -154,7 +175,9 @@
       if (typeof s.place === 'string' && s.place) d.place = s.place;
       if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
-      if (p.id === 'info') {
+      if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
+      else if (p.id === 'othergoal' && typeof s.all === 'boolean') d.all = s.all;
+      else if (p.id === 'info') {
         if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
         if (typeof s.table === 'boolean') d.table = s.table;
         if (s.rot === 8 || s.rot === 12 || s.rot === 20) d.rot = s.rot;
@@ -178,7 +201,7 @@
 
   function applyWebCoexist() {
     try {
-      var infmOnly = CFG && CFG.on && CFG.webMode === 'infm';
+      var infmOnly = !TXT_OFF && CFG && CFG.on && CFG.webMode === 'infm';
       localStorage.setItem('yagobi.infm.only', infmOnly ? '1' : '0');
       if (Y.overlayHostTick && Y.state) Y.overlayHostTick(Y.state.data);
     } catch (e) { }
@@ -197,9 +220,10 @@
       fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
-          if (j && Array.isArray(j.moved)) { MOVED = {}; j.moved.forEach(function (m) { MOVED[m] = 1; }); }
+          if (!j || j.ok === false) { setStatus('⚠ 저장 실패 · 연결을 확인해 주세요'); return; }
+          if (Array.isArray(j.moved)) { MOVED = {}; j.moved.forEach(function (m) { MOVED[m] = 1; }); }
           else if (resetId) delete MOVED[resetId];
-          setStatus('✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
+          setStatus(TXT_OFF ? '✓ 저장됨 · TXT에서 꺼짐' : '✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
           if (cb) cb();
         })
         .catch(function () { setStatus('⚠ FM 연결 대기 중 (설정 값은 준비됨)'); });
@@ -217,10 +241,49 @@
     }).join('') + '</div>';
   }
 
+  // Keep both rows within the 92 × 40 preview, also in the narrow settings panel.
+  function smallPreview(pid, st, ac, dm, pcfg) {
+    function row(left, right, color, emphasis) {
+      return '<div class="ifs-pv-r" style="white-space:nowrap;color:' + color + '">'
+        + '<span>' + esc(left) + '</span><span style="color:' + emphasis + '">' + esc(right) + '</span></div>';
+    }
+    var top, bottom;
+    switch (pid) {
+      case 'subcard':
+        top = row('교체', '62′', 'inherit', ac);
+        bottom = row('↓ 10', '↑ 17', dm, ac);
+        break;
+      case 'othergoal':
+        top = row('타 구장', '77′', 'inherit', ac);
+        bottom = row(pcfg.all ? '전체' : '경쟁 팀', '2–1', dm, ac);
+        break;
+      case 'lineup':
+        top = row('선발', '11명', 'inherit', ac);
+        bottom = row('전형', '4-3-3', dm, 'inherit');
+        break;
+      case 'pktrack':
+        top = row('승부차기', '3–2', 'inherit', ac);
+        bottom = row('●●●', '●×●', ac, dm);
+        break;
+      case 'weblook':
+        top = row('기록', '58%', dm, ac);
+        bottom = '<div class="ifs-pv-b" style="background:' + dm + '">'
+          + '<div class="ifs-pv-b" style="background:' + ac + ';width:58%"></div></div>';
+        break;
+      case 'month':
+        top = row('월간', '9월', 'inherit', ac);
+        bottom = row('3승 1무', '↑2', dm, ac);
+        break;
+      default: return '';
+    }
+    return '<div class="ifs-pv" ' + st + '>' + top + bottom + '</div>';
+  }
+
   function miniPreview(pid, pal, pcfg) {
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
+    if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'bar') {
       var sk = CFG.board || 'fm';
       return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>성남</span><span style="color:' + ac + '">2:1</span><span>수원</span></div><div class="ifs-pv-r" style="color:' + dm + ';font-size:11.5px"><span>' + esc(sk.toUpperCase()) + '</span><span>67\'</span></div></div>';
@@ -244,10 +307,25 @@
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
     else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
+    else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
+    else if (meta.id === 'othergoal') parts.push(pcfg.all ? '모든 경기' : '순위 경쟁 팀만');
+    else if (meta.id === 'lineup') parts.push('경기 시작 때');
+    else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
+    else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
+    else if (meta.id === 'month') parts.push('전적 · 이달의 선수');
+    if (MOVERS[meta.id] && !CAN.place[meta.id] && MOVED[meta.id]) parts.push('옮긴 자리');
     return parts.join(' · ');
   }
 
   function pieceExtraHtml(id, pcfg) {
+    if (id === 'subcard') {
+      return '<div class="ifs-row"><span>상대 교체도 보기</span>'
+        + segHtml('pbool', 'subcard.theirs', [['1', '켜기'], ['0', '끄기']], pcfg.theirs ? '1' : '0') + '</div>';
+    }
+    if (id === 'othergoal') {
+      return '<div class="ifs-row"><span>득점 알림 범위</span>'
+        + segHtml('pbool', 'othergoal.all', [['0', '순위 경쟁 팀만'], ['1', '모든 경기']], pcfg.all ? '1' : '0') + '</div>';
+    }
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>';
     }
@@ -281,6 +359,7 @@
     var html = '<div class="ifs-wrap">'
       + '<div class="ifs-top">'
       + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + (TXT_OFF ? '<small>yagobi-infm.txt에서 꺼져 있어요. 설정을 저장해도 FM 안에는 표시되지 않아요.</small>' : '')
       + segHtml('web', 'webMode', [['both', '웹 오버레이와 같이 보기'], ['infm', 'FM 안만 보기']], CFG.webMode)
       + (CFG.webMode === 'infm' ? '<small style="display:block;color:var(--muted,#9aa4b5);margin-top:4px">FM 안만 보기 = 별도 오버레이 창이 안 떠요 · 팬 채팅도 안 보여요 (FM 안에 그리는 중일 때만)</small>' : '')   // infmset-fix-v1 (Fable FIX-4)
       + '</div>'
@@ -299,7 +378,7 @@
         var curPl = hasMoved ? 'custom' : pc.place;
         return '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
-          + '<input type="checkbox" data-ifs-pon="' + m.id + '"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
+          + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
           + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (idx < 3 ? '<span class="ifs-tag">자주 씀</span>' : '') + '</b>'
           + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
           + miniPreview(m.id, pal, pc)

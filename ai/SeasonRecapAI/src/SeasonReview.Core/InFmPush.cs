@@ -60,6 +60,10 @@ namespace SeasonReview
         internal static string ConfigFolder;
         private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
+        // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
+        private static readonly HashSet<string> PlaceResets = new();
+        internal static bool TakePlaceReset(string id) { lock (Gate) return PlaceResets.Remove(id); }
+
         private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
 
         internal static bool HasJson { get { lock (Gate) return _hasJson && _masterOn; } }   // infmset-fix-v2 (Fable leftover): a json with its master off changes nothing
@@ -115,6 +119,8 @@ namespace SeasonReview
                     {
                         string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + rid + ".txt");
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                        if (rid is "subcard" or "othergoal" or "lineup" or "pktrack")
+                            lock (Gate) PlaceResets.Add(rid);
                     }
                 }
                 var p = JsonPath;

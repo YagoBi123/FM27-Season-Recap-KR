@@ -134,7 +134,7 @@ namespace SeasonReview
             if (_subH != d.home || _subA != d.away || (_subDate != null && d.date != null && d.date != _subDate))
             { ResetSub(); _subH = d.home; _subA = d.away; }
             _subDate ??= d.date;
-            bool ht = IsHalfTimePeriod(d.period), both = InFmExtraOn("subtheirs");
+            bool ht = IsHalfTimePeriod(d.period), both = _subTheirs;
             if (ht && !_subHt) { CloseSub(); _subQueue.Clear(); }
             _subHome.Read(d.hMen, true, d.mineHome || both, ht || _subHt, _subQueue);
             _subAway.Read(d.aMen, false, !d.mineHome || both, ht || _subHt, _subQueue);

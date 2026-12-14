@@ -329,6 +329,7 @@ namespace SeasonReview
         // set=<id>, and piece names strip|card goal bar info scorer pp push mcard notice sets ht ft. No names = the [Lab] config values.
         // infm-extras-v1 (jacob 12-14 "ㅇㅇ 넣어봐"): small add-ons ride on their piece and are on with it; '-<word>' in the switch
         // file turns one off (ppwarn, milestone, htadvice). Brief 24's settings screen will show the same words.
+        private bool _subTheirs = true;
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
         private void SyncInFmSwitches()
@@ -340,7 +341,7 @@ namespace SeasonReview
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true, sbskinOn = Plugin.InFmSbskin?.Value == true, lineupOn = Plugin.InFmLineup?.Value == true, pktrackOn = Plugin.InFmPktrack?.Value == true;
-            bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false;
+            bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false, subTheirs = true;
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
@@ -380,6 +381,7 @@ namespace SeasonReview
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         monthOn = On("month", monthOn);
                         othergoalOn = On("othergoal", othergoalOn);
+                        subTheirs = InFmExtraOn("subtheirs");
                         otherAll = named.Contains("otherall") && InFmExtraOn("otherall");
                         weblookOn = On("weblook", weblookOn);
                         sbskinOn = On("sbskin", sbskinOn);
@@ -393,12 +395,26 @@ namespace SeasonReview
                 }
             }
                 // infmset-fix-v1 (Fable FIX-1/FIX-2): the settings file only counts while the lab switch file is on ('1 …'), it only
-                // covers its own 12 pieces (other words such as move, month, weblook, subcard stay from the txt), and move stays on.
+                // covers 18 pieces and keeps move on. Consume reset requests on the Unity thread only.
+                if (InFmCfg.TakePlaceReset("subcard")) { _mvSub.ForgetPlace(); DropSubView(); }
+                if (InFmCfg.TakePlaceReset("othergoal")) { _mvOther.ForgetPlace(); DestroyOtherView(); }
+                if (InFmCfg.TakePlaceReset("lineup")) { _mvLineup.ForgetPlace(); HideInFmLineup("reset"); }
+                if (InFmCfg.TakePlaceReset("pktrack")) { _mvPk.ForgetPlace(); HideInFmPk("reset"); }
                 if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
                 {
                     bool jm = true;
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
                     mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    // infm-infmset2-v1: explicit false overrides txt. Legacy 12-piece files have no such keys.
+                    bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
+                    if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
+                    if (HasSwitch("othergoal")) othergoalOn = InFmCfg.PieceOn("othergoal");
+                    if (HasSwitch("lineup")) lineupOn = InFmCfg.PieceOn("lineup");
+                    if (HasSwitch("pktrack")) pktrackOn = InFmCfg.PieceOn("pktrack");
+                    if (HasSwitch("weblook")) weblookOn = InFmCfg.PieceOn("weblook");
+                    if (HasSwitch("month")) monthOn = InFmCfg.PieceOn("month");
+                    subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
+                    otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
                     setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
                     explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
@@ -408,7 +424,7 @@ namespace SeasonReview
             }
             catch (Exception) { }
 
-            string jsonBoard = ReadJsonBoardSkin();
+            string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
             string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "band" : "fm");
             if (jsonBoard != null) sbskinOn = true;
             if (sbskinOn) barOn = !string.Equals(chosenSkin, "fm", StringComparison.OrdinalIgnoreCase);
@@ -418,7 +434,7 @@ namespace SeasonReview
             if (ppOn && infoPlace == "tr" && !(moveOn && _mvInfo.HasSavedCustomPos())) infoPlace = "tc";
             string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
-            _subcardOn = subcardOn;
+            _subcardOn = subcardOn; _subTheirs = subTheirs;
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);

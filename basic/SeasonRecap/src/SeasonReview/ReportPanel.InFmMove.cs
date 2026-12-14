@@ -36,6 +36,9 @@ namespace SeasonReview {
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + Id + ".txt");
             public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
+            public void ForgetPlace() {
+                ClearHot(); _x = _y = -1f; _loaded = HasCustomPos = Folded = false;
+            }
             public void ClearHot() => _hdrHot = _btnHot = _dragging = _lmbWas = false;   // Fable S-2
 
             public void AttachHeader(ReportPanel p, VisualElement header, VisualElement holder, VisualElement box,
