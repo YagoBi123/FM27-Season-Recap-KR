@@ -31,13 +31,78 @@ namespace SeasonReview
         internal static void NoteWebChat() { Interlocked.Exchange(ref _chatTicks, DateTime.UtcNow.Ticks); }
         internal static bool WebChatOn => DateTime.UtcNow.Ticks - Interlocked.Read(ref _chatTicks) < TimeSpan.TicksPerSecond * 6;
 
+        // biseourgent-v1. Pair the deadline with the body consumed by the main thread:
+        // a push waiting for the next frame must not unhide the previous, ordinary caption.
+        private static readonly object CaptionGate = new();
+        private static readonly Queue<(string Key, long At)> RecentCaps = new(8);
+        private static long _pendingUntil, _lastCapUrgentUntil, _admittedAt, _admittedUntil;
+        private static string _admittedKey;
+        private static bool _capEnabled;
+        internal static long LastCapUrgentUntil => Interlocked.Read(ref _lastCapUrgentUntil); // UTC ticks
+        internal static bool CapUrgentNow => DateTime.UtcNow.Ticks < LastCapUrgentUntil;
+
+        // Under CaptionGate. Only inspect structured metadata; never consult the UI or match.
+        private static long CaptionDeadline(string body, long now)
+        {
+            const long sec = TimeSpan.TicksPerSecond;
+            if (!_capEnabled || body == null || body.Length > MaxBodyBytes ||
+                !body.Contains("\"urgentAt\"", StringComparison.Ordinal)) return 0;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("items", out var items) ||
+                    items.ValueKind != JsonValueKind.Array) return 0;
+                JsonElement cap = default;
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("kind", out var kind) ||
+                        kind.ValueKind != JsonValueKind.String || !kind.ValueEquals("caption")) continue;
+                    if (cap.ValueKind != JsonValueKind.Undefined) return 0;
+                    cap = item;
+                }
+                if (cap.ValueKind != JsonValueKind.Object ||
+                    !cap.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String || !id.ValueEquals("cap") ||
+                    !cap.TryGetProperty("urgent", out var u) || u.ValueKind != JsonValueKind.True ||
+                    !cap.TryGetProperty("sub", out var text) || text.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(text.GetString()) ||
+                    (cap.TryGetProperty("keep", out var pin) && pin.ValueKind == JsonValueKind.True) ||
+                    !cap.TryGetProperty("urgentAt", out var stamp) || stamp.ValueKind != JsonValueKind.Number || !stamp.TryGetInt64(out long ms) ||
+                    !cap.TryGetProperty("urgentKey", out var keyProp) || keyProp.ValueKind != JsonValueKind.String ||
+                    !cap.TryGetProperty("ttl", out var life) || life.ValueKind != JsonValueKind.Number ||
+                    !life.TryGetDouble(out double ttl) || !(ttl > 0 && ttl <= 6)) return 0;
+
+                string key = keyProp.GetString();
+                long nowMs = (now - DateTime.UnixEpoch.Ticks) / TimeSpan.TicksPerMillisecond;
+                if (string.IsNullOrWhiteSpace(key) || key.Length > 64 || ms > nowMs || ms <= nowMs - 6000) return 0;
+                long at = DateTime.UnixEpoch.Ticks + ms * TimeSpan.TicksPerMillisecond;
+                long until = Math.Min(at + 6 * sec, now + (long)(ttl * sec));
+                if (at == _admittedAt && key == _admittedKey)
+                    return _admittedUntil = Math.Min(_admittedUntil, until);
+
+                // One web app normally enforces these gaps. Also cover a reload or a second sender.
+                if (at - _admittedAt < 45 * sec) return 0;
+                while (RecentCaps.Count > 0 && at - RecentCaps.Peek().At >= 300 * sec) RecentCaps.Dequeue();
+                foreach (var e in RecentCaps) if (e.Key == key) return 0;
+                RecentCaps.Enqueue((key, at));
+                _admittedAt = at; _admittedKey = key;
+                return _admittedUntil = until;
+            }
+            catch (JsonException) { return 0; }
+            catch (InvalidOperationException) { return 0; } // invalid escaped UTF-16
+        }
+
         internal static void Receive(string body)
         {
             InFmCoinStore.Consume(body);
             if (InFmFjStore.Consume(body)) return;
-            _rawBody = body ?? "";
-            Interlocked.Exchange(ref _lastPushTicks, DateTime.UtcNow.Ticks);
-            Interlocked.Increment(ref _seq);
+            lock (CaptionGate)
+            {
+                long now = DateTime.UtcNow.Ticks;
+                _pendingUntil = CaptionDeadline(body, now);
+                _rawBody = body ?? "";
+                Interlocked.Exchange(ref _lastPushTicks, now);
+                Interlocked.Increment(ref _seq);
+            }
         }
 
         internal static void SetState(bool on, string wordsJson)
@@ -45,6 +110,11 @@ namespace SeasonReview
             bool scorer = on && wordsJson?.Contains("\"scorer\"", StringComparison.Ordinal) == true;
             var match = scorer ? LiveMatch.MatchNow : null;
             InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
+            lock (CaptionGate)
+            {
+                _capEnabled = on && wordsJson?.Contains("\"cap\"", StringComparison.Ordinal) == true;
+                if (!_capEnabled) { _pendingUntil = 0; Interlocked.Exchange(ref _lastCapUrgentUntil, 0); }
+            }
             On = on;
             _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
                 ",\"compare\":" + (InFmCfg.Compare ? "true" : "false") + "}";
@@ -59,8 +129,12 @@ namespace SeasonReview
         {
             long cur = Interlocked.Read(ref _seq);
             if (cur == seenSeq) { body = null; return false; }
-            seenSeq = cur; body = _rawBody;
-            return body != null;
+            lock (CaptionGate)
+            {
+                seenSeq = _seq; body = _rawBody;
+                Interlocked.Exchange(ref _lastCapUrgentUntil, _pendingUntil);
+                return body != null;
+            }
         }
     }
 

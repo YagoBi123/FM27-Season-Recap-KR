@@ -20021,6 +20021,11 @@
     else { S.cand = sh; S.at = now; S.candT = now; S.n = 1; }
     return S.tip && min - S.tipMin <= 6 ? S.tip : null;
   }
+  // biseourgent-v1: use Quick Sub’s structured reason, never infer urgency from the translated sentence.
+  function coSubRisk(p) {
+    var kind = p.inj ? 'inj' : p.yellow ? 'card' : Number.isFinite(p.cond) && p.cond >= 0 && p.cond <= 65 ? 'tired' : '';
+    return kind && p.name ? kind + ':' + cleanName(p.name) : '';
+  }
   function coachTips(d, m) {
     var mh = mnMineHome(d, m), min = mcMinute(m) || 0, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, diff = us - ts, T = [];
     var g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); }, sqPos = {};
@@ -20046,6 +20051,7 @@
       if (min >= 58 && min <= 72 && usedN <= 0 && !mcOver(m) && YG.mods && YG.mods.subs && YG.mods.subs._suggest) {
         var r0 = (YG.mods.subs._suggest(d, m, mh) || [])[0];
         if (r0) add('subtime', 70, 'warn', '교체 타이밍', min + '분이에요. FM은 교체를 알아서 하지 않아요. 비서 추천: ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)) + ' (' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')) + '). 야고비 교체 칸에서 바로 보낼 수 있어요.', '교체 타이밍 · ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)));
+        if (r0 && r0.out) T[T.length - 1].subRisk = coSubRisk(r0.out);
       }
     } catch (e) { }
     // ── our players ──
@@ -20666,6 +20672,13 @@
       if (!ev && c.freq !== 'goal' && !spz.wait) {   /* tip-spoil-v1 (review 12-09): coachTips reads FM's raw score, so no advice while a goal is still held back ('한 골 차로 앞서 있어요' came ~10 s before the goal showed) */
         var tgap = c.freq === 'chatty' ? 2 : c.freq === 'often' ? 3 : 6, tp = cur.tips.filter(function (t) { var sd = cur.tipSaid[t.id]; return (sd == null || (t.pr >= 60 && min - sd >= 25)) && (t.pr >= 80 || min - cur.said >= tgap); })[0];
         if (tp) { cur.tipSaid[tp.id] = min; cur.lastTip = tp.id; if (/^around:/.test(tp.id) && state.coAr) state.coAr.n++;   /* co-around-v1: counted when said */ try { advLog(d, m, mh, tp, min, us, ts); } catch (e) { } ev = { k: tp.k, cls: tp.cls, text: coachWrap(tp, min + us + ts), chips: tp.chips, title: tp.title, tw: tipTw(tp.id), cat: coCat(tp.id) }; }
+        // The shared lastTip can belong to a different line in the same minute. Tag only this event.
+        if (tp && ev) {
+          ev.tipId = tp.id;
+          if (tp.subRisk) ev.subRisk = tp.subRisk;
+          if (tp.tone && !ev.tone) ev.tone = tp.tone;
+          if (tp.nx && !ev.nx) ev.nx = tp.nx;
+        }
       }
       if (!ev && c.freq !== 'goal' && window.YG.chatLive) { try { var clv = YG.chatLive.coTick(d, m, mh, cur, min, us, ts); if (clv) { clv.text = coachEmo(coachVoice(clv.text), min); ev = clv; } } catch (e) { } }   // chatlive-v1: FM 신호 통역 · 아까 한 말
       // Small talk: only in a quiet spell, never over a goal or advice, each topic once a match. Can be switched off.
@@ -22314,6 +22327,29 @@
       ovFanKids(cur, nw);
     } catch (e) { fe.innerHTML = html; }
   }
+  // chat-one-v1 also covers the overlay WebView, which never mounts [data-fc] .fc-body.
+  function ovFanBeat(fe, now) {
+    if (state.ovVis !== true || state.ovMove || document.hidden || now - (state.ovFanBeatAt || 0) < 2000) return;
+    try {
+      var box = fe && fe.firstElementChild;
+      if (!box || !box.classList.contains('ov-fan') || box.classList.contains('ov-fan-sample') || box.classList.contains('ovf-chip')) return;
+      var rows = box.querySelectorAll('.ovf-rows .ovf-rl > *, .ovf-pin, .ovf-capln');
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (!row.getClientRects().length) continue;
+        if (row.checkVisibility) {
+          if (!row.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        } else {
+          var css = getComputedStyle(row);
+          if (css.visibility !== 'visible' || css.opacity === '0') continue;
+        }
+        state.ovFanBeatAt = now;
+        localStorage.setItem('yagobi.fc.seen', String(now));
+        break;
+      }
+    } catch (e) { }
+  }
+
   function fanOvHtml(show, m, lean) {
     if (!show || !m) return '';
     var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return '';
@@ -22540,6 +22576,7 @@
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
     if (!mv && Date.now() - (state.ovSeen || 0) > 8000) any = false; // the game stopped answering: stay hidden
+    if (any && live && c.on && !mv && !away && !talkNow && fanHtml) ovFanBeat(fe, now);
     // capchat-v2: the window is at most 400 px tall (Yagobi.exe); drop the oldest chat lines rather than cut the newest
     // mv-fit-v1 (PC check 5.25.13: the live chat landed ~30 px below its sample): with many chat lines the sample was taller than
     // the window may be, so its top (the 모두 완료 bar) was cut and the page scrolled; the sample now shrinks its chat rows to fit
@@ -23296,12 +23333,22 @@
   var COLOG = { id: '', L: [] };
   function coLoad(id) { if (COLOG.id === id) return; COLOG.id = id; COLOG.L = []; try { var o = JSON.parse(sessionStorage.getItem('yagobi.colog') || 'null'); if (o && o.id === id && Array.isArray(o.L)) COLOG.L = o.L; } catch (e) { } }
   function coRec(id, ev, min) { try { if (!ev || !ev.text) return; coLoad(id);
-    var t = String(ev.text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || COLOG.L.some(function (x) { return x.t === t; })) return;
-    COLOG.L.unshift({ m: Math.max(0, Math.round(+min || 0)), k: String(ev.k || ''), c: String(ev.cls || ''), t: t.slice(0, 160) }); if (COLOG.L.length > 40) COLOG.L.length = 40;
+    var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); };
+    var t = plain(ev.text), nx = typeof ev.nx === 'string' ? plain(ev.nx) : '';
+    if (!t) return;
+    if (nx && t.indexOf(nx) >= 0) nx = '';
+    var same = COLOG.L.find(function (x) { return x.t === t; });
+    if (same) {
+      if (!nx || same.nx === nx) return;
+      same.nx = nx;
+    } else {
+      COLOG.L.unshift({ m: Math.max(0, Math.round(+min || 0)), k: String(ev.k || ''), c: String(ev.cls || ''), t: t, nx: nx });
+      if (COLOG.L.length > 40) COLOG.L.length = 40;
+    }
     try { sessionStorage.setItem('yagobi.colog', JSON.stringify({ id: id, L: COLOG.L })); } catch (e) { } } catch (e) { } }
   var CO_KT = { goal: ['골', 'g'], lead2: ['골', 'g'], conceded: ['실점', 'b'], varus: ['VAR', ''], varthem: ['VAR', ''], tired: ['교체', 'w'], sub: ['교체', 'w'], subs: ['교체', 'w'], press: ['흐름', ''], ontop: ['흐름', ''], half: ['하프', ''], ht: ['하프', ''], red: ['퇴장', 'b'], redthem: ['퇴장', 'g'], yellow: ['경고', 'w'] };
   function coLogHtml(m) { coLoad(mcId(m));
-    var L = COLOG.L; return '<h4><span>🎙 오늘 비서가 한 말</span><small>경기 화면 자막은 15초 뒤 사라져요</small></h4>' + (L.length ? '<div class="dk-col-l">' + L.map(function (x) { var kt = CO_KT[x.k] || (/goal/.test(x.c) ? ['골', 'g'] : null); return '<div class="dk-co"><i>' + x.m + '′</i><span>' + (kt ? '<em class="' + kt[1] + '">' + kt[0] + '</em>' : '') + esc(x.t) + '</span></div>'; }).join('') + '</div>' : '<p class="dk-co0">아직 비서가 한 말이 없어요. 경기 중 한마디가 나오면 여기 차례로 남아요.</p>'); }
+    var L = COLOG.L; return '<h4><span>🎙 오늘 비서가 한 말</span><small>경기 화면 자막은 15초 뒤 사라져요</small></h4>' + (L.length ? '<div class="dk-col-l">' + L.map(function (x) { var kt = CO_KT[x.k] || (/goal/.test(x.c) ? ['골', 'g'] : null); return '<div class="dk-co"><i>' + x.m + '′</i><span>' + (kt ? '<em class="' + kt[1] + '">' + kt[0] + '</em>' : '') + esc(x.t + (x.nx ? ' · ' + x.nx : '')) + '</span></div>'; }).join('') + '</div>' : '<p class="dk-co0">아직 비서가 한 말이 없어요. 경기 중 한마디가 나오면 여기 차례로 남아요.</p>'); }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lcol]'); if (!b) return; e.preventDefault(); try { localStorage.setItem('yagobi.v6.lcol', b.getAttribute('data-lcol')); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
   function raceWhy(full, w) { if (!full || state.raceWhyK === w) return; state.raceWhyK = w; try { diagNote('race-empty ' + w); } catch (e) { } try { localStorage.setItem('yagobi.racewhy', new Date().toISOString().slice(0, 19) + ' ' + w); } catch (e) { } }   /* chat-swap-v1: kept where the PC check can read it (PC 12-11: the table was missing in a Championship game, reason only in memory) */   // race-pc-v1: one log line per reason, for the PC check
   // wdl-bar-v1 (jacob 12-08 '승무패 업그레이드 보기좋게'): the cramped '9-1-1' → three coloured numbers in their own little columns
@@ -27126,6 +27173,7 @@
     var sc = document.createElement('script'); sc.src = '/mod-' + name + '.js?b=' + encodeURIComponent(BUILD_TAG) + (MOD_RE[name] ? '&r=' + MOD_RE[name] : '');
     sc.onload = function () { MODS[name] = true; var w = MOD_WAIT[name] || []; MOD_WAIT[name] = []; w.forEach(function (f) { try { f(); } catch (e) { modDiag('mod ' + name, e); } }); };
     sc.onerror = function () { MODS[name] = 'failed'; modDiag('mod ' + name, 'load failed'); };
+    if (name === 'pnote') { var pic = document.createElement('script'); pic.async = sc.async = false; pic.src = sc.src.replace('/mod-pnote.js?', '/mod-pnotepic.js?'); MOD_WAIT[name].unshift(function () { var Y = window.YG; if (Y && Y.pnAttach) Y.pnAttach(); }); document.head.appendChild(pic); }
     document.head.appendChild(sc);
     return false;
   }

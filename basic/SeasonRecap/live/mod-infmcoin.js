@@ -7,6 +7,17 @@
   var scope = '', mid = '', lastLive = 0, leaseAt = 0, queue = [], batch, recent = new Map();
   var serial = 0, baseline = null, pendingWallet = [], wasLive = false, clearId = '', rcv = 0, gate = '';
   var now = Date.now;
+  var joins = null, smallAfter = 0;
+  function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 2147483647; }
+  function memberEvent(x, at) {
+    if (x.k === 'join') {
+      var who = typeof x.who === 'string' && clean(x.who, 24);
+      if (!who || !positive(x.months)) return null;
+      return { k:'join', who:who, months:x.months, at:at, big:[1,12,24,36].includes(x.months) };
+    }
+    if (!positive(x.delta) || !positive(x.total) || x.total < x.delta) return null;
+    return { k:'subs', delta:x.delta, total:x.total, big:x.delta >= 1000 };
+  }
   try { serial = Number(localStorage.getItem('yagobi.infm.coin.serial')) || 0; } catch (_) {}
   function clean(s, n) {
     s = String(s || '').replace(/<[^>]*>/g, '').replace(/[\x00-\x1f\x7f]/g, ' ').trim();
@@ -15,6 +26,7 @@
   function stop() {
     if (scope) { clearId = mid; try { localStorage.removeItem(leaseKey); } catch (_) {} }
     scope = mid = ''; leaseAt = lastLive = 0; wasLive = false;
+    joins = null; smallAfter = 0;
     queue.length = pendingWallet.length = 0; recent.clear(); batch = null; baseline = null;
   }
   function spoil() {
@@ -23,9 +35,18 @@
   }
   function add(e, at, ready) {
     queue.push({ ev: e, at: at, ready: ready, id: 0, sent: 0 });
-    if (queue.length > 8) queue.shift();
+    if (queue.length > 8) {
+      // A badge burst must not evict a pending donation, even during anti-spoiler delay.
+      var i = queue.findIndex(function (q) { return q.sent; });
+      if (i < 0) i = queue.findIndex(function (q) { return q.ev.k === 'join' || q.ev.k === 'subs'; });
+      queue.splice(i < 0 ? 0 : i, 1);
+    }
   }
   function flush(t) {
+    if (joins && t >= joins.end) {
+      if (joins.count > 1) joins.e.count = joins.count;
+      add(joins.e, joins.end, Math.max(joins.end, joins.ready)); joins = null;
+    }
     if (!batch || t < batch.end) return;
     if (batch.count > 1) { batch.e.who = '후원 ' + batch.count + '건'; batch.e.q = ''; }
     add(batch.e, batch.end, Math.max(batch.end, batch.ready)); batch = null;
@@ -34,16 +55,22 @@
     var t = now();
     if (!scope || !p || p.scope !== scope || p.mid !== mid || t - p.at > 30000 || p.at > t + 2000 ||
         !p.key || recent.has(p.key) || !p.ev) return;
-    var x = p.ev, n = Math.round(x.n);
-    if (!/^(don|hit|miss|ybet|ach|bigach)$/.test(x.k) || !Number.isSafeInteger(n) || n < 0 || n > 2147483647) return;
+    if (!Number.isSafeInteger(p.at) || p.at < 0) return;
+    var x = p.ev, n = Math.round(x.n), membership = x.k === 'join' || x.k === 'subs';
+    var item = membership ? memberEvent(x, p.at) : null;
+    if (membership ? !item : (!/^(don|hit|miss|ybet|ach|bigach)$/.test(x.k) || !Number.isSafeInteger(n) || n < 0 || n > 2147483647)) return;
     recent.set(p.key, t); rcv++;
     if (recent.size > 512) recent.delete(recent.keys().next().value);
-    var e = { k: x.k === 'don' && n >= 500 ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
+    var e = item || { k: x.k === 'don' && n >= 500 ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
       q: clean(x.q,96), n: n, mn: Math.max(-1, Math.min(180, Math.trunc(x.mn) || 0)), next: clean(x.next,96),
       hits: Math.max(0, x.hits | 0), of: Math.max(0, x.of | 0) };
     flush(t);
     var ready = p.at + spoil();
-    if (e.k === 'don' && n < 20) {
+    // Keep members separate from money. Group renewals alone, preserving the first badge and its true months.
+    if (e.k === 'join' && !e.big) {
+      if (!joins) joins = { e:e, count:1, end:t + 10000, ready:ready };
+      else { joins.count++; joins.ready = Math.max(joins.ready, ready); }
+    } else if (e.k === 'don' && n < 20) {
       if (!batch) batch = { e: e, count: 1, end: t + 10000, ready: ready };
       else { batch.count++; batch.e.n += n; batch.ready = Math.max(batch.ready, ready); }
     } else add(e, t, ready);
@@ -92,6 +119,7 @@
         out.w = snap.w; out.dw = baseline == null ? 0 : snap.w-baseline;
       }
     }
+    if (ft && joins) joins.end = t;
     flush(t);
     recent.forEach(function (at,key) { if (t-at >= 30000) recent.delete(key); });
     queue = queue.filter(function (q) {
@@ -100,6 +128,11 @@
       if (t < q.ready || waiting) return true;
       if (t-q.ready >= 30000) return false;
       if (!q.id) {
+        // Throttle first delivery only. A retry must retain the same id even inside the cooldown.
+        if ((q.ev.k === 'join' || q.ev.k === 'subs') && !q.ev.big) {
+          if (t < smallAfter) return true;
+          smallAfter = t + 20000;
+        }
         serial = q.id = Math.max(serial+1,t*1024);
         try { localStorage.setItem('yagobi.infm.coin.serial',String(serial)); } catch (_) {}
       }

@@ -193,7 +193,7 @@ namespace SeasonReview
                 }
                 bool isCap = slot.Kind == "caption";
                 bool needPlay = isCap || slot.Kind == "note";
-                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && !InFmPushStore.WebChatOn));   // chat-one-v1
+                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && (!InFmPushStore.WebChatOn || InFmPushStore.CapUrgentNow)));   // chat-one-v1 + GPT 65: urgent 비서 lines also show in FM (≤ 6 s) with the chat up
                 if (show && !slot.Visible && isCap) { slot.ShownAt = now; slot.LastAlpha = -1f; }
                 SetPushSlotDisplay(slot, show);
             }

@@ -463,6 +463,8 @@
   function lvOf(f) { return f ? Math.min(99, 1 + Math.floor(Math.sqrt((f.xp || 0) / 3))) : 1; }
   function topDonor() { if (!FC) return null; var b = null, bv = 0; Object.keys(FC.fans).forEach(function (k) { var v = FC.fans[k].don || 0; if (v > bv) { bv = v; b = k; } }); return bv >= 30000 ? b : null; }
   function tierOf(w) { var f = FC && FC.fans[w.nick]; if (!f) return null; if (C && C.top === w.nick) return ['👑', '회장', 'king']; if (f.don >= 100000) return ['💜', '열혈팬', 'hot']; if (f.don >= 10000) return ['💚', '팬클럽', 'club']; return null; }
+  // joinfeed-v1: remember badge changes on live roster objects only. Never replay a saved roster.
+  var newBadges = new WeakSet();
   function newChat(d, m, mh, again) {
     var us = mh ? m.home : m.away, opp = mh ? m.away : m.home;
     var ctx = { cs: shortName(Y.myTeamName ? Y.myTeamName(d) : d.club) || shortName(us) || '우리', os: shortName(opp) || '상대', y0: 0, fk: fcKeyOf(d), club: d.club || '' };   // wallet-v3: the save this match belongs to
@@ -479,11 +481,21 @@
       var regs = k === 'rival' || k === 'mom' ? [] : Object.keys(F.fans).filter(function (n) { return F.fans[n].per === k; }).sort(function (a, b) { return (F.fans[b].xp + F.fans[b].don / 500) - (F.fans[a].xp + F.fans[a].don / 500); });
       for (var i = 0; i < PER[k][3]; i++) {
         var reg = regs.length && chance(0.7) ? regs.splice(i < 2 ? 0 : rint(0, regs.length - 1), 1)[0] : null;
-        if (reg && !used[reg]) { used[reg] = 1; var f = F.fans[reg]; if (f.sub && chance(0.3)) f.sub++; roster.push({ per: k, nick: reg, sub: f.sub || 0, w: f.xp > 60 || f.don > 20000 ? 3 : 1 }); }
+        if (reg && !used[reg]) { used[reg] = 1; var f = F.fans[reg], oldMonths = f.sub || 0;
+          if (f.sub && chance(0.3)) f.sub++;
+          var regular = { per: k, nick: reg, sub: f.sub || 0, w: f.xp > 60 || f.don > 20000 ? 3 : 1 };
+          if (!again && regular.sub > oldMonths && !cfg().concept) newBadges.add(regular);
+          roster.push(regular); }
         else roster.push({ per: k, nick: nickFor(k, ctx, used), sub: (k === 'jjin' || k === 'old') && chance(0.4) || chance(0.1) ? rint(1, 12) : 0, w: chance(0.25) ? 3 : 1 });
       }
     });
-    if (!again && !cfg().concept) roster.forEach(function (w) { var f = fanOf(w); if (f) { f.n++; f.xp += 5; f.sub = Math.max(f.sub || 0, w.sub || 0); } });
+    if (!again && !cfg().concept) roster.forEach(function (w) {
+      var prevMonths = (F.fans[w.nick] || {}).sub || 0, f = fanOf(w);
+      if (f) {
+        if (w.sub > prevMonths) newBadges.add(w);
+        f.n++; f.xp += 5; f.sub = Math.max(f.sub || 0, w.sub || 0);
+      }
+    });
     if (!F.bjPR) { F.bjPR = 1; F.bj = rnd([ctx.cs + ' 홍보팀', ctx.cs + '공식TV', '홍보팀막내_' + ctx.cs, ctx.cs + ' 미디어팀']); } // the club's PR man (jacob)
     F.mgr = F.mgr || rnd(['매니저_' + rnd(ROM), '채팅지킴이', '방송매니저' + rint(1, 9), rnd(ROM) + '_mgr']);
     roster.push({ per: 'bj', nick: F.bj, sub: 0, w: 0, staff: 'bj' });
@@ -953,6 +965,14 @@
       localStorage.removeItem('yagobi.infm.coin.event');
     } catch (_) { /* Observation cannot interrupt shop settlement. */ }
   }
+  // The owner of the chat emits once, when the changed badge first appears, not when building the roster.
+  function coinJoin(w, months) {
+    if (!C || !w || w.staff || w.cc || C.ccNick || w.per === 'rival' || w.per === 'mom' ||
+        !w.nick || !Number.isSafeInteger(months) || months < 1) return;
+    coinEvent(C.id, function () {
+      return { k:'join', who:w.nick, months:months, at:Date.now() };
+    });
+  }
   function coinDonation(who, amount, text) {
     if (!(amount > 0)) coinWhy('zero');   // coin-diag-v2 (PC 1e5: rcv 0, chat '-'): a donation reached us with no coins
     else if (!C) coinWhy('nochat');
@@ -982,7 +1002,15 @@
     else if (j.don || j.subMsg) {   // jacob: donations and subscriptions are not chat lines: a stream-style alert pops up instead
       var al = j.don ? { who: j.who, don: j.don, html: fill(j.tpl, j.x) } : { who: j.who, sub: j.subMsg, gift: j.gift || 0 };
       if (j.don && !j.demo) { var rm = donRoom(); if (rm < 1000) { j.don = 0; if (!j.subMsg) { j.tpl = j.tpl || 'ㅋㅋ'; return emit(j); } } else { j.don = Math.min(j.don, Math.floor(rm / 1000) * 1000); al.don = j.don; } }
-      if (j.don) { var shp = shop(); if (shp) shp.earned += j.don; C.donSum = (C.donSum || 0) + j.don; try { FC.part = { id: C.id, don: C.donSum, at: Date.now() }; } catch (e) { } }   /* edge-v1 */ var fd = fanOf(j.who); if (fd && j.don) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; C.top = topDonor(); fcSave(true); } if (fd && j.subMsg) { fd.sub = Math.max(fd.sub || 0, j.subMsg); fcSave(true); }
+      if (j.don) { var shp = shop(); if (shp) shp.earned += j.don; C.donSum = (C.donSum || 0) + j.don; try { FC.part = { id: C.id, don: C.donSum, at: Date.now() }; } catch (e) { } }   /* edge-v1 */ var fd = fanOf(j.who); if (fd && j.don) { fd.don += j.don; fd.xp += Math.round(j.don / 1000) * 3; C.top = topDonor(); fcSave(true); } if (fd && j.subMsg) {
+        var previous = fd.sub || 0;
+        fd.sub = Math.max(previous, j.subMsg); fcSave(true);
+        // A gift of subscriptions is not a membership for its sender.
+        if (!j.demo && !j.gift && !j.don && (j.subMsg > previous || (j.subMsg === previous && newBadges.has(j.who)))) {
+          newBadges.delete(j.who);
+          coinJoin(j.who, j.subMsg);
+        }
+      }
       if (j.don) { C.dons.unshift({ who: j.who.nick, amt: j.don, html: al.html, m: C.snap ? C.snap.min : 0 }); if (C.dons.length > 40) C.dons.pop(); }
       if (j.don && !j.demo) coinDonation(j.who.nick,j.don,al.html);
       al.at = Date.now(); C.alq = C.alq || []; C.alq.push(al); feed();
@@ -1008,7 +1036,9 @@
       // the family stands up for their boy
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
-    var fo = msg.who && fanOf(msg.who); if (fo) { fo.xp += 1; fcSave(); }
+    var fo = msg.who && fanOf(msg.who);
+    if (fo && !j.demo && newBadges.delete(msg.who)) coinJoin(msg.who, msg.who.sub);
+    if (fo) { fo.xp += 1; fcSave(); }
     msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1; C.msgs.push(msg); if (msg.who && !j.staff && Y.chatLive) try { Y.chatLive.heard(msg, C); } catch (e) { }   /* chatlive-v1 */ if (msg.sys === 'goal' || msg.sys === 'conc') C.gpin = msg;   /* qa522r-v1 */ feed(); C.total++; if (!j.staff) achAdd('chat', 1); if (C.msgs.length > 120) C.msgs.splice(0, C.msgs.length - 120);
     if (C.hl[0] && !C.hl[0].best && msg.who && msg.who.per === 'jjin' && msg.html) C.hl[0].best = msg.html;
   }
@@ -1712,7 +1742,10 @@
     c.g = Math.max(0.3, c.g * (1 + pct / 100) + (flat || 0) / Math.max(1, c.base * 12));
     var tb = chBaseV(); c.base += (tb - c.base) * 0.15;   // a promotion, a bigger crowd: the channel grows with the club over ~10 matches
     chSync(c); var d = c.subs - s0; c.hist = c.hist || []; c.hist.unshift({ day: String(((Y.state && Y.state.data) || {}).gameDate || '').slice(0, 10), d: d, why: why || '' }); if (c.hist.length > 40) c.hist.length = 40;
-    chMiles(c); fcSave(true); return d;
+    chMiles(c); fcSave(true);
+    // chSync also runs on initialisation/migration. Only a committed, positive bump is news.
+    if (C && d > 0) coinEvent(C.id, function () { return { k:'subs', delta:d, total:c.subs }; });
+    return d;
   }
   window.yagobiChannel = { subs: function () { var c = chSt(); return c ? c.subs : 0; }, bump: function (pct, why) { return chBump(Math.max(-3, Math.min(20, +pct || 0)), why); } };
   function chSettle(s, fr, xr, b6) {

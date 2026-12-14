@@ -465,22 +465,82 @@
     return !!ovc.pin;
   }
 
+  // biseourgent-v1. Only the FM copy is short-lived. Read the coach feed even if the
+  // web chat has no separate caption window (and consequently no ovcapup heartbeat).
+  var ALERT = { seen: '', last: -Infinity, byKey: new Map(), skip: new Map(), item: null, until: 0 };
+  function capRiskKey(ev, tip) {
+    if (ev.tone && ev.tone !== 'r') return '';
+    var k = ev.k || ev.kind || '';
+    var id = ev.tipId || ((k === 'tip' || k === 'tired') && tip) || k;
+    if (id === 'subtime' && ev.subRisk) id = ev.subRisk;
+    var parts = String(id).split(':'), kind = parts.shift().toLowerCase().replace(/[-_]/g, '');
+    var player = String(parts.join(':') || ev.playerId || ev.player || ev.who || '').trim().toLowerCase();
+    if (/^(inj|injury|injuryrisk|knock|knockrisk)$/.test(kind)) kind = 'inj';
+    else if (/^(card|secondyellow|secondyellowrisk|redrisk)$/.test(kind)) kind = 'card';
+    else if (/^(oppshape|opptactic|oppshapechange|opptacticchange)$/.test(kind)) kind = 'oppshape';
+    else if (kind === 'subneeded' || kind === 'subtime') {
+      var fit = ev.cond != null ? ev.cond : ev.fitness;
+      if (ev.injured || ev.inj) kind = 'inj';
+      else if (ev.redRisk) kind = 'card';
+      else if (Number.isFinite(fit) && fit >= 0 && fit <= 65) kind = 'tired';
+      else if (ev.tone !== 'r') return '';
+    } else if (kind !== 'tired' && kind !== 'tiredmany' && ev.tone !== 'r') return '';
+    return capHash((kind || 'red') + ':' + player);
+  }
+
+  function collectUrgent(m, now, out) {
+    ALERT.skip.forEach(function (end, k) { if (now >= end) ALERT.skip.delete(k); });
+    var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null);
+    var ev = fd && fd.ev, at = fd && +fd.at;
+    if (ev && fd.id === [m.date || '', m.home || '', m.away || ''].join('|') &&
+        Number.isSafeInteger(at) && at > 0 && at <= now && now - at < 60000) {
+      var key = capRiskKey(ev, fd.tip), text = typeof ev.text === 'string' ? ev.text.trim() : '';
+      var token = at + ':' + key;
+      if (key && text && token !== ALERT.seen) {
+        ALERT.seen = token; // a suppressed event must not queue up for the end of a cooldown
+        ALERT.skip.set(text, at + 60000); // do not re-pin via a subsequent plain web heartbeat
+        if (CAP.item && CAP.item.sub === text) CAP.item = null;
+        ALERT.byKey.forEach(function (end, k) { if (now >= end) ALERT.byKey.delete(k); });
+        var nx = typeof ev.nx === 'string' ? ev.nx.trim() : '';
+        if (now - at < 6000 && now - ALERT.last >= 45000 && !ALERT.byKey.has(key) &&
+            !/승리\s*확률/.test(text + nx)) {
+          ALERT.last = now;
+          ALERT.byKey.set(key, now + 300000);
+          ALERT.until = at + 6000;
+          CAP.item = null;
+          ALERT.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName && Y.coachName()) || '비서',
+            sub: text, ours: true, urgent: true, urgentAt: at, urgentKey: key };
+          if (nx) {
+            ALERT.item.nx = nx;
+            if (text.indexOf(nx) < 0) ALERT.item.sub += ' · ' + nx;
+          }
+        }
+      }
+    }
+    if (!ALERT.item || now >= ALERT.until) { ALERT.item = null; return false; }
+    ALERT.item.ttl = 6; // stable change signature; calculate actual time left only for a POST
+    ALERT.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
+    out.push(ALERT.item);
+    return true;
+  }
+
   function collectCaption(d, now, out) {
-    if (!hasWord('cap') || !d) { CAP.item = null; return; }
+    if (!hasWord('cap') || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
-    if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = null; CAP.until = 0; return; }
+    if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
-    if (/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) { CAP.item = null; return; }
+    if (/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) { CAP.item = ALERT.item = null; return; }
 
     var mid = matchKey(m);
-    if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = null; CAP.until = 0; }
+    if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; }
+    if (collectUrgent(m, now, out)) return;
 
     var hb = Y.loadJson ? Y.loadJson('yagobi.ovcapup', null) : null;
     var beatAt = hb && +hb.at ? +hb.at : 0;
     var txt = hb && typeof hb.t === 'string' ? hb.t.trim() : '';
     var pinned = capIsPinned();
 
-    if (txt && !/승리\s*확률/.test(txt) && now - beatAt < 16000) {
+    if (txt && !ALERT.skip.has(txt) && !/승리\s*확률/.test(txt) && now - beatAt < 16000) {
       var isNew = txt !== CAP.lastText || (!pinned && now >= CAP.until && beatAt > CAP.lastBeatAt + 16000);
       CAP.lastBeatAt = beatAt;
       if (isNew) {
@@ -503,6 +563,7 @@
       if (!pinned && now >= CAP.until) { CAP.item = null; return; }
       var wantImg = readyPhoto ? 'face:assistant' : 'none';
       if (CAP.item.img !== wantImg) CAP.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName ? Y.coachName() : '') || CAP.item.title || '비서', sub: CAP.item.sub, img: wantImg, ours: true, keep: CAP.item.keep, ttl: CAP.item.ttl };
+      CAP.item.urgent = false;
       out.push(CAP.item);
     }
   }
@@ -774,6 +835,9 @@
     var sig = JSON.stringify(bodyObj);
     var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
     if (sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
+    // A falling ttl must not trigger extra POSTs. On other updates never restart the six-second clock.
+    var alertSig = ALERT.item && bodyObj.items.indexOf(ALERT.item) >= 0 ? sig : '';
+    if (alertSig) { ALERT.item.ttl = (ALERT.until - now) / 1000; sig = JSON.stringify(bodyObj); }
     function tooLarge() { return sig.length > 64000 || (sig.length > 16000 && new TextEncoder().encode(sig).length > 64000); }
     if (tooLarge() && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
     if (tooLarge()) return;
@@ -781,15 +845,16 @@
 
     S.pushBusy = true;
     S.pushAt = now;
-    S.lastSig = sig;
+    S.lastSig = alertSig || sig;
     fetch('/api/infm/push', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: sig
     }).then(function (r) {
+      if (alertSig && !r.ok) S.lastSig = '';
       if (!bodyObj.coin) return;
       if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
-    }).catch(function () { if (bodyObj.coin) S.lastSig=''; }).then(function () { S.pushBusy = false; });
+    }).catch(function () { if (bodyObj.coin || alertSig) S.lastSig=''; }).then(function () { S.pushBusy = false; });
   }
 
   // Independent of the web card / strip switch. Only a changed score or an unnamed

@@ -44,6 +44,7 @@ namespace SeasonReview
         private static readonly Color CoinTextCol = new(237f / 255f, 237f / 255f, 237f / 255f, 1f);     // #ededed
         private static readonly Color CoinDimCol = new(180f / 255f, 180f / 255f, 180f / 255f, 1f);      // #b4b4b4
         private static readonly Color CoinMetaCol = new(122f / 255f, 122f / 255f, 122f / 255f, 1f);
+        private static readonly Color CoinJoinCol = new(229f / 255f, 72f / 255f, 77f / 255f, 1f);       // #e5484d (구독 · 가입)
         private static readonly Color CoinDarkInk = new(20f / 255f, 18f / 255f, 14f / 255f, 1f);
 
         // Shop skin palettes (Section 6 of ref-13: Fire / Ribbon / Board)
@@ -187,6 +188,7 @@ namespace SeasonReview
 
                 // Always drain new events so nothing is missed, even during a momentary pause.
                 DrainIncomingCoinEvents(now);
+                DrainJoinEvents();   // join-wire-v1
 
                 bool isHt = card.HasValue && (IsHalfTimePeriod(period) || IsDressingRoomBreak(period, minStr));
                 bool pausedAll = _open || _ifAside || isHt;
@@ -274,6 +276,17 @@ namespace SeasonReview
                 if (cardsOn) EnqueueCoinCard(ev);
             }
             _coinTakeBuf.Clear();
+        }
+
+        // join-wire-v1 (GPT 62 joinfeed, jacob fan chat pick C: only 후원/가입 pop in FM): one join/subscriber card when no coin card is up.
+        private void DrainJoinEvents()
+        {
+            if (!CoinCardsEnabled || _coinActive.Count != 0 || _coinQueue.Count != 0) return;
+            if (!InFmCoinStore.TakeJoin(out var j) || j == null) return;
+            var ev = new CoinEv { Id = -Math.Abs(j.Id) - 1, Kind = CoinEvKind.Join };
+            if (j.Kind == JoinEvKind.Subs) { ev.Line = "+" + FormatCoins(j.Delta); ev.Next = "총 " + FormatCoins(j.Total) + "명"; }
+            else { ev.Who = j.Who; ev.Line = (j.Months >= 12 && j.Months % 12 == 0 ? (j.Months / 12) + "년" : j.Months + "개월") + (j.Months == 1 ? " 가입" : " 구독") + (j.Count > 1 ? " 외 " + (j.Count - 1) + "명" : ""); }
+            EnqueueCoinCard(ev);
         }
 
         private void EnqueueCoinCard(CoinEv ev)
@@ -897,6 +910,13 @@ namespace SeasonReview
                         pillFg = new Color(10f / 255f, 28f / 255f, 16f / 255f, 1f);
                         timerCol = CoinGreenCol;
                         break;
+                    case CoinEvKind.Join:
+                        kindText = "구독";
+                        pillBg = CoinJoinCol;
+                        pillFg = Color.white;
+                        timerCol = CoinJoinCol;
+                        cardBorder = new Color(CoinJoinCol.r, CoinJoinCol.g, CoinJoinCol.b, 0.60f);
+                        break;
                     case CoinEvKind.Miss:
                         kindText = "빗나감";
                         pillBg = CoinGreyCol;
@@ -1009,6 +1029,12 @@ namespace SeasonReview
                         hi1 = "+" + amtStr + " 코인";
                     }
                     if (quote.Length > 0) line2 = quote;
+                    break;
+
+                case CoinEvKind.Join:   // join-wire-v1 (GPT 62): '닉 님 · 12개월 구독' / '구독자 +1,200 · 총 8,400명'
+                    hi1Col = CoinTextCol;
+                    if (who.Length > 0) { pre1 = who + " 님 "; hi1 = line; }
+                    else { pre1 = "구독자 "; hi1 = line; if (next.Length > 0) post1 = " · " + next; }
                     break;
 
                 case CoinEvKind.Miss:

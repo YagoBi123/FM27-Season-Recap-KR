@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SeasonReview
 {
-    internal enum CoinEvKind { Don, BigDon, Hit, Miss, YBet, Ach, BigAch }
+    internal enum CoinEvKind { Don, BigDon, Hit, Miss, YBet, Ach, BigAch, Join }   // Join: GPT 62 joinfeed (가입·구독자), wired in ReportPanel.InFmCoin
 
     internal sealed class CoinEv
     {
@@ -14,10 +14,20 @@ namespace SeasonReview
         public int Amount, Minute, Hits, Of;
     }
 
+    internal enum JoinEvKind { Join, Subs }
+
+    // At is the original Unix time in ms. Queue expiry uses monotonic reception time, not wall time.
+    internal sealed record JoinEv(long Id, JoinEvKind Kind, string Who, int Months, long At,
+        int Delta, int Total, bool Big, int Count);
+
     internal static class InFmCoinStore
     {
         private static readonly object Gate = new();
         private static readonly List<(long At, CoinEv Event)> Recent = new(8);
+        // joinfeed-v1. Sharing the transport must not evict coins, change balances, or award points.
+        private static readonly Queue<(long Received, JoinEv Event)> Joins = new(8);
+        private static long _nextSmall;
+        private static readonly Queue<string> Diagnostics = new(32);
         private static string _fixture, _scope;
         private static long _highest, _lastLive;
         private static int _logs, _wallet = -1, _delta;
@@ -36,12 +46,14 @@ namespace SeasonReview
         private static void Reset()
         {
             Recent.Clear();
+            Joins.Clear(); _nextSmall = 0;
             if (_wallet != -1) _walletVersion++;
             _wallet = -1; _delta = 0; _skin = ""; _scope = null;
         }
 
         internal static void Configure(bool on, bool chip, bool cards, bool flash, string fixture)
         {
+            string[] pending = null;
             lock (Gate)
             {
                 long now = Environment.TickCount64;
@@ -52,7 +64,12 @@ namespace SeasonReview
                 if (fixture != _fixture) _logs = 0;
                 _fixture = fixture;
                 _enabled = on; _chip = chip; _cards = cards; _flash = flash;
+                if (Diagnostics.Count != 0) { pending = Diagnostics.ToArray(); Diagnostics.Clear(); }
             }
+            // Configure is called by ReportPanel on the main thread. The HTTP worker only stores strings.
+            if (pending != null)
+                foreach (string line in pending)
+                    try { LiveHub.Trace?.Invoke(line); } catch (Exception) { }
         }
 
         private static int Num(JsonElement obj, string key, int fallback) =>
@@ -69,7 +86,53 @@ namespace SeasonReview
 
         private static void Expire(long now)
         {
+            while (Joins.Count > 0 && now - Joins.Peek().Received >= 30000) Joins.Dequeue();
             while (Recent.Count > 0 && now - Recent[0].At >= 30000) Recent.RemoveAt(0);
+        }
+
+        private static JoinEv ParseJoin(JsonElement e, string kind, long id)
+        {
+            long at = 0;
+            if (e.TryGetProperty("at", out var stamp) && (stamp.ValueKind != JsonValueKind.Number ||
+                !stamp.TryGetInt64(out at) || at < 0 || at > 253402300799999L)) return null;
+            if (kind == "subs")
+            {
+                int delta = Num(e, "delta", 0), total = Num(e, "total", 0);
+                if (delta <= 0 || total < delta) return null;
+                return new JoinEv(id, JoinEvKind.Subs, null, 0, at, delta, total, delta >= 1000, 1);
+            }
+            int months = Num(e, "months", 0), count = Num(e, "count", 1);
+            string who = Str(e, "who", 24);
+            if (months <= 0 || count < 1 || who == null || who.Contains('<') || who.Contains('>')) return null;
+            bool big = months is 1 or 12 or 24 or 36;
+            return new JoinEv(id, JoinEvKind.Join, who, months, at, 0, 0, big, big ? 1 : count);
+        }
+
+        // Consume once on the main thread. Do not let a suppressed repeat hide a milestone behind it.
+        internal static bool TakeJoin(out JoinEv item)
+        {
+            item = null;
+            lock (Gate)
+            {
+                if (!_enabled || _fixture == null) return false;
+                long now = Environment.TickCount64;
+                Expire(now);
+                while (Joins.Count != 0)
+                {
+                    var e = Joins.Dequeue().Event;
+                    if (!e.Big && now < _nextSmall) continue;
+                    if (!e.Big) _nextSmall = now + 20000;
+                    item = e;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        private static void LogLater(string line)
+        {
+            if (Diagnostics.Count == 32) Diagnostics.Dequeue();
+            Diagnostics.Enqueue(line);
         }
 
         // coin-diag-v1 (PC 8e1: fan chat had donations, no '[coin] ev'): once a minute, what the page sent (gate, events heard,
@@ -81,7 +144,7 @@ namespace SeasonReview
             long now = Environment.TickCount64;
             if (now - _feedLogAt < 60000) return;
             _feedLogAt = now;
-            try { LiveHub.Trace?.Invoke($"[coin] feed posts {_feedPosts} ev {_feedEv} midMiss {_feedMiss} fixture {(_fixture == null ? "-" : "set")} page '{_feedDbg ?? "-"}'"); } catch (Exception) { }
+            LogLater($"[coin] feed posts {_feedPosts} ev {_feedEv} midMiss {_feedMiss} fixture {(_fixture == null ? "-" : "set")} page '{_feedDbg ?? "-"}'");
             _feedPosts = _feedMiss = _feedEv = 0;
         }
 
@@ -117,6 +180,16 @@ namespace SeasonReview
                         if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("id", out var idElem) ||
                             idElem.ValueKind != JsonValueKind.Number || !idElem.TryGetInt64(out long id) || id <= _highest) continue;
                         string k = Str(e, "k", 8);
+                        if (k is "join" or "subs")
+                        {
+                            if (mid != _fixture || scope == null) continue;
+                            var join = ParseJoin(e, k, id);
+                            if (join == null) continue;
+                            _highest = id;
+                            if (Joins.Count == 8) Joins.Dequeue();
+                            Joins.Enqueue((now, join));
+                            continue;
+                        }
                         CoinEvKind? kind = k switch { "don" => CoinEvKind.Don, "bigdon" => CoinEvKind.BigDon, "hit" => CoinEvKind.Hit,
                             "miss" => CoinEvKind.Miss, "ybet" => CoinEvKind.YBet, "ach" => CoinEvKind.Ach, "bigach" => CoinEvKind.BigAch, _ => null };
                         int n = Num(e, "n", -1), mn = Num(e, "mn", -2);
@@ -128,11 +201,12 @@ namespace SeasonReview
                         _highest = id;
                         if (Recent.Count == 8) Recent.RemoveAt(0);
                         Recent.Add((now, ev));
-                        if (_logs < 30) { _logs++; try { LiveHub.Trace?.Invoke($"[coin] ev k={k} n={n}"); } catch (Exception) { } }
+                        if (_logs < 30) { _logs++; LogLater($"[coin] ev k={k} n={n}"); }
                     }
                 }
             }
             catch (JsonException) { }
+            catch (InvalidOperationException) { } // invalid escaped UTF-16 in received text
         }
 
         internal static bool TryTake(ref long seenId, List<CoinEv> into)
