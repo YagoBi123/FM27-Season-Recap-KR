@@ -1,4 +1,4 @@
-run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/49352962709
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/49369062074
 branch: claude/project-thread-twlss2
-commit: db7e7a5450aa0a2070f4eeb9d94a589861a7f4a7
-time: 2026-12-14T17:54:45.7291979+00:00
+commit: dcdb48e56a9f8ee0ee95b1b88b95a92bee899ced
+time: 2026-12-14T19:12:57.3673429+00:00
