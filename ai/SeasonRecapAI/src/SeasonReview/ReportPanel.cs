@@ -166,6 +166,8 @@ namespace SeasonReview
                 FitPitch();
                 TickArtwork();
                 TickToast();
+                if (!InFmStepAside())   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
+                {
                 TickInFm();   // infm-v1 (lab, default off)
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmBar();    // infm-bar-v1 (lab, default off)
@@ -175,6 +177,7 @@ namespace SeasonReview
                 TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
                 TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
+                }
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2

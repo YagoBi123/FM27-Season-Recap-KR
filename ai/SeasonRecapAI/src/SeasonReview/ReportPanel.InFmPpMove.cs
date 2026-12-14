@@ -62,7 +62,10 @@ namespace SeasonReview
             Round(b, 4f);
             if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
             b.pickingMode = PickingMode.Position;
-            b.add_clicked(onClick);
+            // pp-btn-v2 (PC 12-14: the first '–' clicks did nothing): act on pointer down, which arrives even when FM takes the up
+            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onClick.Invoke()));
+            b.RegisterCallback(down, TrickleDown.TrickleDown);
+            _ppHover.Add(down);
             Hover(b, v => _ppBtnHot = v);
             return b;
         }
@@ -90,6 +93,7 @@ namespace SeasonReview
                 Plugin.L.LogInfo("In-FM pp (lab): closed for this match (×).");
                 return;
             }
+            if (!_ppDragging && _ppVisible && Environment.TickCount - _ppFitAt > 500) { _ppFitAt = Environment.TickCount; FitPpOnScreen(); }
             if (!_ppHdrHot && !_ppDragging && !_ppLmbWas) return;
             bool lmb = IsDown(VkLButton) && GameHasFocus();
             if (lmb && !_ppLmbWas && _ppHdrHot && !_ppBtnHot && GetCursorPos(out var p))
@@ -140,6 +144,19 @@ namespace SeasonReview
             _ppBoard.style.top = new StyleLength(_ppTop >= 0 ? _ppTop : PpTopY);
         }
 
+        // pp-fit-v1 (PC 12-14: '+' near the bottom ran the open board off the screen): keep the whole board inside, twice a second
+        private int _ppFitAt;
+        private void FitPpOnScreen()
+        {
+            if (_ppBoard == null) return;
+            float h = _ppBoard.layout.height;
+            if (float.IsNaN(h) || h <= 0f) return;
+            float refH = Screen.height / PpPanelScale(), top = _ppTop >= 0 ? _ppTop : PpTopY;
+            if (top + h <= refH) return;
+            _ppTop = Mathf.Max(0f, refH - h);
+            ApplyPpPlace();
+        }
+
         private void ApplyPpMin()
         {
             if (_ppMinBtn != null) _ppMinBtn.text = _ppMin ? "+" : "–";
@@ -166,6 +183,30 @@ namespace SeasonReview
         {
             try { File.WriteAllText(PpPlacePath, (_ppRight >= 0 ? _ppRight : PpRightX).ToString("0", CultureInfo.InvariantCulture) + " " + (_ppTop >= 0 ? _ppTop : PpTopY).ToString("0", CultureInfo.InvariantCulture) + (_ppMin ? " min" : "")); }
             catch (Exception) { }
+        }
+
+        // infm-aside-v1 (PC 12-14 kit-023eae98: the board and the info window stayed over FM's in-match tactics screen and hid the
+        // '부상당한 선수' dialog's 확인). While FM's tactics screen is open in a match (TacWatch, listen only) every in-FM piece is removed;
+        // they are built again when it closes. Cheap: one bool per frame.
+        private bool _ifAside;
+        private bool InFmStepAside()
+        {
+            bool aside = TacWatch.On;
+            if (aside == _ifAside) return aside;
+            _ifAside = aside;
+            if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics screen closed, pieces back."); return false; }
+            Plugin.L.LogInfo("In-FM (lab): FM tactics screen open, pieces step aside.");
+            const string why = "FM tactics screen";
+            try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
+            try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
+            try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
+            try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
+            try { if (_scorerObject != null) HideInFmScorer(why); } catch (Exception) { }
+            try { if (_ppObject != null) HideInFmPp(why); } catch (Exception) { }
+            try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
+            try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
+            try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
+            return true;
         }
     }
 }
