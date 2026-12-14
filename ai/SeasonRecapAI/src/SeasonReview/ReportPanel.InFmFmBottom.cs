@@ -102,7 +102,8 @@ namespace SeasonReview {
             while (stack.Count > 0 && seen < 40)
             {
                 var el = stack.Pop(); seen++;
-                if (el is TextElement te && !string.IsNullOrWhiteSpace(te.text)) { if (sb.Length > 0) sb.Append(" | "); sb.Append(te.text.Trim()); }
+                TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }   // Fable c15 FIX-1: IL2CPP wrappers need TryCast
+                if (te != null && !string.IsNullOrWhiteSpace(te.text)) { if (sb.Length > 0) sb.Append(" | "); sb.Append(te.text.Trim()); }
                 for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
             }
             string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);

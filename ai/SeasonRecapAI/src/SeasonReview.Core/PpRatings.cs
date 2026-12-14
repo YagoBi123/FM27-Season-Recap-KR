@@ -1,3 +1,4 @@
+// main-thread-note (Fable c15): no lock on purpose — written only from LiveMatch.Build / Tick / Forget (reader callbacks on the main thread), readers get fresh arrays. Keep it that way.
 using System;
 using System.Collections.Generic;
 

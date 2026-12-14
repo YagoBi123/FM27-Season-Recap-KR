@@ -190,11 +190,13 @@ namespace SeasonReview
                 _scorerTopCoverFaces[id] = cropped;
                 return cropped;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                if (!_scorerCropLogged) { _scorerCropLogged = true; try { Plugin.L.LogInfo("[scorer] top-cover crop skipped (" + e.GetType().Name + "), photo shown uncropped"); } catch (Exception) { } }   // Fable c15 S-1
                 return src;
             }
         }
+        private bool _scorerCropLogged;
 
         // Main-thread only: ensures club fill behind large white initials has >= 4.5:1 contrast with #FFFFFF
         private static Color ResolveScorerPortraitClubFill(Color raw)
