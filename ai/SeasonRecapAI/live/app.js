@@ -4743,7 +4743,9 @@
     document.addEventListener('keydown', onKey);
     var pnOpt = function () { var el = ov.querySelector('.st-pnopt'); if (el && labOn('pnote')) loadMod('pnote', function () { try { window.YG.mods.pnote.opts(el); } catch (e) { } }); else if (el) el.innerHTML = ''; }; pnOpt();   // pnote-v1
     var ifsFold = ov.querySelector('#st-infmset'); if (ifsFold) ifsFold.addEventListener('toggle', function () { if (ifsFold.open) loadMod('infmset', function () { try { window.YG.mods.infmset.mount(ifsFold.querySelector('.st-infmset'), ov); } catch (er) { } }); });
-    loadMod('ovmode', function () { if (ov.isConnected) window.YG.mods.ovmode.mount(ov, ovModeApply); });
+    loadMod('ovmode', function () { if (ov.isConnected) window.YG.mods.ovmode.mount(ov, ovModeApply);
+      try { var om = ov.querySelector('.yg-ovmode'), an = om || ov.querySelector('#st-match .st-olay'); if (an && !ov.querySelector('[data-aarr]')) { var r = document.createElement('label'); r.className = 'st-aarr'; r.setAttribute('data-sttxt', '오버레이 창 자동 정리 겹침 비켜'); r.style.cssText = 'display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;cursor:pointer'; r.innerHTML = '<input type="checkbox" data-aarr' + (aaOn() ? ' checked' : '') + '> 오버레이 창 자동 정리 <span style="opacity:.65;font-size:12px">· 창끼리 겹치면 알아서 비켜요</span>'; an.parentNode.insertBefore(r, an.nextSibling); r.querySelector('input').addEventListener('change', function (e) { try { localStorage.setItem('yagobi.autoarr', e.target.checked ? '1' : '0'); } catch (er) { } toast('🪟', e.target.checked ? '오버레이 창 자동 정리를 켰어요' : '오버레이 창 자동 정리를 껐어요', e.target.checked ? '겹치면 알아서 비켜요' : '옮겨 둔 자리 그대로 있어요'); }); } } catch (er) { }   // aa-gate-v2 setting row
+    });
     ov.addEventListener('change', function (e) {
       var t = e.target; if (!t.getAttribute) return;
       if (t.getAttribute('data-nslab') === 'scf') { labSet(t.checked, 'scf'); toast('🧑‍💼', t.checked ? 'FM 검색 조건 넣기(베타)를 켰어요' : 'FM 검색 조건 넣기(베타)를 껐어요', t.checked ? '비서 추천 화면에 버튼이 생겨요' : '조건은 안내로만 보여 드려요'); }
@@ -5406,10 +5408,10 @@
   function ovrNote(text) { try { text = String(text || ''); var v = !text.indexOf('ov:show:') ? 1 : text === 'ov:hide' ? 0 : -1; if (v < 0 || v === OVR.vis) return; OVR.vis = v; OVR.at = Date.now(); document.documentElement.classList.toggle('ov-rest', !v); } catch (e) { } }
   function ovrRest() { return /[?&]overlay=1/.test(location.search) && !OVR.vis && !state.ovMove && Date.now() - OVR.at > 2000; }
   // autoarrange: observe only the six match WebViews. No script or listeners before the first active window.
-  /* aa-gate-v1 (Fable c14 G-1): auto-arrange only for lab users until jacob OKs it for all; localStorage yagobi.autoarr '1' on / '0' off */
-  function aaOn() { try { var v = localStorage.getItem('yagobi.autoarr'); return v === '1' || (v !== '0' && localStorage.getItem('yagobi.infm') === '1'); } catch (e) { return false; } }
+  /* aa-gate-v2 (Fable c14 G-1): auto-arrange default on, localStorage yagobi.autoarr '0' = off (setting row under 오버레이 모드) */
+  function aaOn() { try { return localStorage.getItem('yagobi.autoarr') !== '0'; } catch (e) { return true; } }   /* jacob 03:52 (G-1 rec): on for everyone, off in 설정 › 경기 오버레이 */
   function ovArrangeMsg(text) {
-    if (!state.ovAA && !aaOn()) return;
+    if (!aaOn()) return;
     if (state.ovAA) { if (!isOverlay && text === 'overlay:off') ovPlaceSent = ''; return state.ovAA(text); }
     if (!state.ovAALoad && !isCK && !isRepW && (isOverlay ? /^ov:show:/.test(text) : /^(overlay|goalfx|pnote|fjwin|ppov|caption):on:/.test(text))) {
       state.ovAALoad = true;
