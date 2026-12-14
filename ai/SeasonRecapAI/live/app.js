@@ -24700,6 +24700,7 @@
     var bdg = { rule: 0 }; try { bdg.rule = trCand(d).todo.length; } catch (e) { }
     try { var trl = window.YG && YG.mods && YG.mods.trlens; if (trl && trl.tip) { var tp = trl.tip(d); bdg.focus = tp ? tp.n : 0; } } catch (e) { }
     html += '<div class="trn-tabs"><div class="seg" role="tablist">' + [['week', '📅 이번 주'], ['focus', '🔍 선수별 집중 훈련'], ['rate', '🏋️ 평점 · 훈련왕'], ['rule', '⚙ 나이 규칙']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (TT === t[0]) + '" data-trntab="' + t[0] + '"' + (TT === t[0] ? ' class="on"' : '') + '>' + t[1] + '<i class="trn-bdg"' + (bdg[t[0]] ? '' : ' hidden') + '>' + (bdg[t[0]] || '') + '</i></button>'; }).join('') + '</div></div>';
+    try { html += trYouthStrip(d); } catch (e) { }   // trn-easy-v1
     if (d.medical) html += modPiece('med', 'card', [d, R]);   // med-v1 (6.2 ③): 🩺 부상 · 복귀 관리 — returned players' minutes cap + injury calendar (mod-med.js, lazy)
     // 훈련 2.0 (trlens-v2, jacob 12-06 "ㄱㄱ 잘 다듬어서"): right under the coach's word, the to-do tiles, the per-player
     // focus recommendations with the coach's explanation, 추천이 맞았나? and 강도·부하 (mod-trlens.js, lazy · read/guide only).
@@ -24781,12 +24782,14 @@
     var V = 'html body #view-training.view.view[data-trt]', K = ':not(.trn-hero):not(.trn-tabs)';
     var c = V + '>*{grid-column:1/-1!important;grid-row:auto!important}' + V + '[data-trt="week"]>.trn-wk,' + V + '[data-trt="week"]>.trn-chk{grid-column:auto!important}'
       + V + '[data-trt="week"]>:is(.trl-top,.yg-box,.trn-rate,.trn-young,.trn-plan){display:none!important}'
-      + V + '[data-trt="focus"]>' + K + ':not(.trl-top):not(.yg-box){display:none!important}'
+      + V + '[data-trt="focus"]>' + K + ':not(.trl-top):not(.yg-box):not(.trn-yth){display:none!important}'
       + V + '[data-trt="rate"]>' + K + ':not(.trn-rate):not(.trn-young){display:none!important}'
       + V + '[data-trt="rule"]>' + K + ':not(.trn-plan){display:none!important}'
       + '.trn-tabs{margin:4px 0 12px}.trn-tabs .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}html body .trn-tabs .seg button{cursor:pointer;padding:9px 18px!important;font-size:14px!important;font-weight:750;display:inline-flex;align-items:center;gap:7px}'
       + '.trn-bdg{font-style:normal;font-size:11.5px;font-weight:800;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--ink);text-align:center}.trn-bdg[hidden]{display:none}.trn-tabs .seg button.on .trn-bdg{background:rgba(0,0,0,.18);color:inherit}'
       + V + '[data-trt="rule"]>.trn-fold>summary{pointer-events:none}' + V + '[data-trt="rule"]>.trn-fold>summary h3:before{content:none}'
+      + '.trn-yth{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px!important;margin:0 0 12px}.trn-yth>b{font-size:14px}.trn-yth .yth-n{font-size:13.5px;color:var(--ink)}.trn-yth .yth-n i{font-style:normal;font-weight:800}.trn-yth .yth-n i.ok{color:var(--uic5_14_1, #3fbf7f)}.trn-yth .yth-n i.todo{color:var(--uic3_17_1, #f2c94c)}.trn-yth small{flex:1 1 100%;font-size:12px;color:var(--muted)}.trn-yth .primary{padding:6px 12px}'
+      + 'html[data-theme="light"] .trn-yth .yth-n i.ok{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .trn-yth .yth-n i.todo{color:var(--uic2_10_1, #8a4b00)}'
       + '.linkish{font:inherit;background:none;border:0;padding:0;color:var(--acc);font-weight:750;cursor:pointer;text-decoration:underline}';
     var s = document.createElement('style'); s.id = 'trn-tabs-css'; s.textContent = c; document.head.appendChild(s);
   }
@@ -24800,6 +24803,7 @@
   });
   document.addEventListener('click', function (e) {
     var ap = e.target.closest('[data-trapply]');
+    if (e.target.closest('[data-tryth]')) { var gkN = state.trTodoGk || {}, yl = (state.trTodo || []).filter(function (o) { return !gkN[o.player]; }); yl.__yth = 1; trApply(yl); return; }   // trn-easy-v1: keepers left out
     if (ap) { trApply(); return; }
     var ask = e.target.closest('[data-trask]');
     if (ask) { trApply([{ player: ask.getAttribute('data-trask'), focus: ask.getAttribute('data-trfoc2'), ask: true }]); toast('🧑‍🏫', 'FM에 물어봤어요', 'FM 화면에 뜬 창에서 직접 관리할지 골라 주세요.', false); return; }
@@ -25202,6 +25206,30 @@
         var k = Math.max(0.62, Math.min(1, (room - below) / h0)); pt.classList.toggle('fit-tight', k < 0.94); pt.style.height = Math.round(h0 * k) + 'px'; [].forEach.call(ps, function (c) { c.style.top = Math.round(+c.getAttribute('data-t0') * k) + 'px'; }); } catch (e) { } };
       monFit(); var monRs = function () { if (!ov.isConnected) { window.removeEventListener('resize', monRs); return; } monFit(); }; window.addEventListener('resize', monRs); }
   }
+  // trn-easy-v1 (jacob 12-15 03:50 KST "그 시스템도 더 편하게쓸수있게 업글해보고"): one line on 이번 주 · 선수별 · 나이 규칙 that says what
+  //   the age rule did and what is left: who has it, who is still waiting (one ⚡ for all of them), that newcomers/birthdays are
+  //   automatic, and the last automatic change. The only FM write is the existing training apply.
+  function trIsGk(x) { return /\bGK\b|골키퍼/i.test(String((x.p && x.p.pos) || '') + ' ' + String((x.t && x.t.position) || '')); }
+  function trYouthStrip(d) {
+    if (!d.training) return '';
+    var C = trCand(d), P = C.P, cand = C.cand || [], todoAll = C.todo || [];
+    if (!cand.length) return '';
+    // a keeper's focus is a goalkeeping one (🔍 선수별 추천), so the one-press button leaves keepers out
+    var todo = todoAll.filter(function (x) { return !trIsGk(x); }), gk = todoAll.length - todo.length;
+    var done = cand.filter(trCandDone).length, staff = cand.filter(function (x) { return !trCandDone(x) && trCandStaff(x); }).length;
+    var B = P.bands || [], rule = B.length ? B[0].max + '세 이하 → ' + B[0].focus + (B.length > 1 ? ' 외 ' + (B.length - 1) + '구간' : '') : '';
+    var A = state.trApply || {}, live = !!(d.liveMatch && d.liveMatch.match && d.liveMatch.match.live);
+    var btn = !todo.length ? '' : A.busy ? '<span class="yth-n">보내는 중…</span>' : live ? '<span class="yth-n">⏸ 경기가 끝나면 넣을 수 있어요</span>' : '<button type="button" class="primary" data-tryth="1">⚡ ' + todo.length + '명 지금 넣기</button>';
+    var day = Date.parse(d.gameDate || '') || 0, lastA = (P.log || []).filter(function (l) { return l && l.auto && (!day || !l.d || day - (Date.parse(l.d) || 0) <= 30 * 864e5); }).slice(-1)[0];
+    var who = todo.slice(0, 3).map(function (x) { return esc(lastName(cleanName(x.t.name || x.p.name))); }).join(' · ') + (todo.length > 3 ? ' 외 ' + (todo.length - 3) + '명' : '');
+    var sub = [todo.length ? '아직: ' + who : '',
+      P.auto ? '<span title="자동은 나이 구간에 새로 들어온 선수만 바꿔요. 지금 있는 선수가 FM에서 고른 훈련은 ⚡를 눌러야 바뀌어요.">🤖 새 선수 · 생일은 자동' + (todo.length ? ', 지금 있는 선수는 ⚡ 한 번' : '') + '</span>' : '🤖 자동 꺼짐 · 바뀔 때마다 ⚡',
+      gk ? '골키퍼 ' + gk + '명은 GK 훈련 (선수별 추천)' : '',
+      staff ? '코치 담당 ' + staff + '명 제외' : '',
+      lastA ? '최근 자동: ' + esc(lastName(cleanName(lastA.n))) + ' → ' + esc(lastA.to) + (lastA.d ? ' (' + esc(String(lastA.d).slice(5).replace('-', '/')) + ')' : '') : ''].filter(Boolean).join(' · ');
+    return '<div class="card trn-yth"><b>🌱 유소년 훈련</b><span class="yth-n">' + esc(rule) + ' · <i class="ok">✓ ' + done + '명</i>' + (todo.length ? ' · <i class="todo">아직 ' + todo.length + '명</i>' : ' · 모두 규칙대로') + '</span>' + btn
+      + (A.msg && !A.busy && A.yth ? '<span class="yth-n">' + esc(A.msg) + '</span>' : '') + ' <button type="button" class="linkish" data-trntab="rule">규칙 바꾸기</button><small>' + sub + '</small></div>';
+  }
   function trCandDone(x) { return trFocusIs(x.t.focus, x.foc); }
   function trCandStaff(x) { return x.t && x.t.staff === true; }
   // Everyone the age rule covers (first team plus the youth teams read with their training values), youngest first.
@@ -25210,7 +25238,7 @@
     var pool = R.concat(((d.training || {}).players || []).filter(function (t) { return t.team && t.name && !inSq[t.name]; }).map(function (t) { return { p: { name: t.name, id: t.id, age: t.age, pos: t.position || '' }, t: t, youth: t.team }; }));
     var cand = pool.map(function (x) { var f = trBandFocus(P, x.p.age); return f ? { p: x.p, t: x.t, youth: x.youth, foc: f } : null; }).filter(Boolean).sort(function (a, b) { return a.p.age - b.p.age; });
     var todo = cand.filter(function (x) { return !trCandDone(x) && !trCandStaff(x); });
-    state.trTodo = todo.map(function (x) { return { player: cleanName(x.t.name || x.p.name), focus: x.foc, from: x.t.focus || '없음', age: x.p.age }; });
+    state.trTodo = todo.map(function (x) { return { player: cleanName(x.t.name || x.p.name), focus: x.foc, from: x.t.focus || '없음', age: x.p.age }; }); state.trTodoGk = {}; todo.forEach(function (x) { if (trIsGk(x)) state.trTodoGk[cleanName(x.t.name || x.p.name)] = 1; });
     return { S: S, P: P, cand: cand, todo: todo };
   }
   // Every data update: auto mode sends the age rule (once per game day).
@@ -25246,8 +25274,8 @@
   function trApply(list, auto) {
     var orders = list || state.trTodo || []; if (!orders.length || (state.trApply && state.trApply.busy)) return;
     state.trApply = { busy: true }; try { if ($('view-training') && state.view === 'training') renderTraining(state.data || {}); } catch (e) { }
-    var done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg, lines: (st && st.lines) || null, n: orders.length };
-      if (state.view !== 'training' || !/^(focus|rule)$/.test(state.trnTab || 'week')) { try { toast('⚡', '개인 훈련', state.trApply.msg); } catch (e) { } }   /* trn-tabs-v1: the result line lives in a tab the user may not be on */
+    var yth = !!(list && list.__yth), done = function (msg, st) { state.trApply = { msg: (auto ? '🤖 자동: ' : '') + msg, lines: (st && st.lines) || null, n: orders.length, yth: yth };
+      if (state.view !== 'training' || !(yth ? /^(week|focus|rule)$/ : /^(focus|rule)$/).test(state.trnTab || 'week')) { try { toast('⚡', '개인 훈련', state.trApply.msg); } catch (e) { } }   /* trn-tabs-v1: the result line lives in a tab the user may not be on */
       try { trLog(orders, st, auto); } catch (e) { } try { renderTraining(state.data || {}); } catch (e) { } };
     fetch('/api/training/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orders) }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) { done('보내지 못했어요' + (j && j.error ? ' (' + j.error + ')' : '')); return; }
