@@ -12660,3 +12660,4 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 .wr-bd .wr-cols.n2, .wr-bd .wr-cols.n2.lone { grid-template-columns: minmax(0, 1fr); } .wr-bd .wr-cols.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wr-bd .wr-cols.n4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .scg-first h3 { margin: 0; } .scg-first { padding-bottom: 10px; }
 .tl-ver { margin: 0 0 8px; padding: 5px 10px; border-radius: 6px; background: rgba(245, 158, 11, .1); color: var(--ink2, inherit); font-size: 12px; }   /* tac-label-v1 */
+.tl-meta > .tl-ver { grid-column: 1 / -1; }

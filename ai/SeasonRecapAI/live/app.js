@@ -18280,7 +18280,7 @@
     // sc-find-v1 (Fable 12-12: the old '급한 자리부터 찾아보기' one-click came back): the urgent-spot line opens 찾기 › 조건으로 찾기 on that position
     if ((b = e.target.closest('[data-scfind]'))) { var fq = state.scQ || (state.scQ = { pos: 'ST', t: {}, c: {}, vmax: 0, wmax: 0, nat: '', scope: 'list', rank: false }); fq.pos = b.getAttribute('data-scfind') || fq.pos; state.scTab = 'kw'; window.scrollTo(0, 0); again(); return; }
     if ((b = e.target.closest('[data-scslot]'))) { state.scSlot = b.getAttribute('data-scslot'); state.scMore = false; if (b.closest('.sc-anss')) { scAnsGo(state.scSlot, ''); state.scTab = 'rank'; window.scrollTo(0, 0); } else state.scAnsPrev = null; again(); return; }
-    if (e.target.closest('[data-scansback]')) { var AP = state.scAnsPrev; state.scAnsPrev = null; if (AP) { state.scPurpose = AP.pur; state.scUnder = AP.under; if (state.scQ) state.scQ.rank = AP.rank; } again(); return; }
+    if (e.target.closest('[data-scansback]')) { var AP = state.scAnsPrev; state.scAnsPrev = null; if (AP) { state.scPurpose = AP.pur; if (AP.under) state.scUnder = true; if (AP.rank && state.scQ) state.scQ.rank = true; } again(); return; }
     if (e.target.closest('[data-scmore]')) { state.scMore = !state.scMore; again(); return; }
     if (e.target.closest('[data-scold]')) { state.scOld = !state.scOld; again(); return; }
     if (e.target.closest('[data-scxtra]')) { state.scXtra = !state.scXtra; again(); return; }
@@ -25981,7 +25981,7 @@
     var P = state.scAnsPrev; if (!P || !sel || P.k !== sel.k) return '';
     var back = P.pur !== 'now' || P.under || P.rank;
     if (!back && !P.why) return '';
-    return '<div class="sc-ansbar">' + (P.why ? '<span>🚨 <b>' + esc(scSlotName(d, sel.k)) + '</b> · ' + esc(P.why) + '</span>' : '<span>지금 주전감 기준으로 보고 있어요</span>') + (back ? '<button type="button" class="ghost sm" data-scansback>내 조건으로 돌아가기</button>' : '') + '</div>';
+    return '<div class="sc-ansbar">' + (P.why ? '<span>🚨 <b>' + esc(scSlotName(d, sel.k)) + '</b> · ' + esc((sel.why || []).join(' · ') || P.why) + '</span>' : '<span>지금 주전감 기준으로 보고 있어요</span>') + (back ? '<button type="button" class="ghost sm" data-scansback>↩ 원래 조건: ' + esc([P.pur !== 'now' ? ((SC_PURPOSE.filter(function (x) { return x[0] === P.pur; })[0] || [])[1] || '') : '', P.under ? '저평가만' : '', P.rank ? '필수 조건' : ''].filter(Boolean).join(' · ')) + '</button>' : '') + '</div>';
   }
   function urgCount(w) { var b = w.filter(function (s) { return s.lv === 'bad'; }).length; return (b ? '급함 ' + b : '') + (b && w.length > b ? ' · ' : '') + (w.length > b ? '주의 ' + (w.length - b) : ''); }
   function needLine(d, slots) {
