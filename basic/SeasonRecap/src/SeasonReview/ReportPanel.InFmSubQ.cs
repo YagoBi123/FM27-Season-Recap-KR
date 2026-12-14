@@ -43,13 +43,15 @@ namespace SeasonReview
         private bool _sqOn;
         private SubQView _sq;
         private SubQPlan _sqPlan;
+        /// <summary>subq-ask-v1: set by the pp board's 선수 교체 button (main thread); the next subq tick opens / hides the window.</summary>
+        private bool _sqAsk;
+        private bool SubQButtonOn => _sqOn;
         private bool SubQListening => _sqOn && (_sqPlan == null || !_sqPlan.Closed && !_sqPlan.Move.Folded);
 
         private sealed class SubQPlan
         {
             internal readonly string Key;
             internal readonly InFmMover Move = new("subq", false, true);
-            internal bool FoldInit;
             internal readonly List<LiveMatch.PlayerSnap> Pitch = new(11);
             internal readonly List<string> Bench = new();
             internal readonly List<(string Out, string In)> Pairs = new(5);
@@ -70,6 +72,7 @@ namespace SeasonReview
             {
                 _owner = owner;
                 Close = () => Closed = true;
+                Closed = true;   // subq-ask-v1 (jacob 12-14 21:04 KST '선수 기록에서 선수교체 누르면 뜨게'): hidden until the pp board's 선수 교체 button
                 _date = m.date; _home = m.home; _away = m.away;
                 Key = _date + "|" + _home + "|" + _away;
             }
@@ -616,15 +619,13 @@ namespace SeasonReview
                     _sqPlan = new SubQPlan(this, m);
                 }
                 var q = _sqPlan;
+                if (_sqAsk) { _sqAsk = false; q.Closed = !q.Closed; if (!q.Closed) { q.Move.Folded = false; if (_sq != null) q.Move.ApplyFold(); } Plugin.L.LogInfo("[subq] " + (q.Closed ? "hidden (pp button)" : "opened (pp button)")); }   // subq-ask-v1
                 var now = DateTime.UtcNow;
                 bool highlight = flags?.Contains("\"h\":1", StringComparison.Ordinal) == true ||
                     (m.highlight == "True" && flags?.Contains("\"h\":0", StringComparison.Ordinal) != true);
                 if (q.Closed || !q.LabOn(now, highlight)) { if (_sq != null) DisposeSubQ(true); return; }
                 if (_sq != null && _sq.Thin != _uiThin) DisposeSubQ(true);
                 if (_sq == null) { EnqueueBuild("subq", () => { BuildSubQ(q); q.Next = default; }, true); return; }   // buildspike-v1
-                // subq-fold-v1 (jacob 20:00 photo: the window opened huge over the pitch at kick-off): each match starts folded
-                // (header only); the header '+' opens it when a sub is wanted.
-                if (!q.FoldInit && _sq != null) { q.FoldInit = true; if (!q.Move.Folded) { q.Move.Folded = true; q.Move.ApplyFold(); } }
                 q.Move.Tick(this, q.Key, true, q.Close);
                 if (q.Closed) { DisposeSubQ(true); return; }
                 q.Observe(m, now);   // Fable S-1: keep watching FM's clock while folded, so unfolding never stamps a fresh 'moved now'

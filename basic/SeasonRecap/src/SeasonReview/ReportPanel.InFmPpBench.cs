@@ -133,6 +133,24 @@ namespace SeasonReview
             _ppBenchHdr.Add(_ppBenchTitleLbl);
             _ppBenchHdr.Add(hdrSp);
             _ppBenchHdr.Add(_ppBenchSubsLbl);
+            if (SubQButtonOn)
+            {
+                // subq-ask-v1 (jacob 12-14 21:04 KST): the 교체 창 opens only from here
+                var subBtn = new VisualElement { pickingMode = PickingMode.Position };
+                subBtn.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                subBtn.style.alignItems = new StyleEnum<Align>(Align.Center);
+                subBtn.style.backgroundColor = new StyleColor(PpAmber);
+                subBtn.style.marginLeft = new StyleLength(PpPx(6f));
+                subBtn.style.flexShrink = new StyleFloat(0f);
+                Pad(subBtn, PpPx(7f), PpPx(2f));
+                Round(subBtn, PpPx(3f));
+                subBtn.Add(GoalLabel("선수 교체", PpFs(10f, is720, minFs), new Color(0.08f, 0.06f, 0.04f, 1f), bold: true));
+                var subDown = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
+                    new Action<PointerDownEvent>(e => { if (e.button == 0) { e.StopPropagation(); _sqAsk = true; } }));
+                subBtn.RegisterCallback(subDown, TrickleDown.TrickleDown);
+                _ppBenchCbs.Add(subDown);
+                _ppBenchHdr.Add(subBtn);
+            }
             _ppBenchHdr.Add(_ppBenchToggleBtn);
             _ppBenchBox.Add(_ppBenchHdr);
 
