@@ -41,6 +41,7 @@ namespace SeasonReview
         private static volatile PassMapData _data;
         private static string _key;
         private static int _tries;
+        private static DateTime _waitLogAt;
         private static bool _ready, _done, _inFlight;
         private static DateTime _next, _keyAt;
         private static bool _stale;
@@ -105,7 +106,13 @@ namespace SeasonReview
                 {
                     // ft-passmap-v4 (Fable FIX-2): FM still on its match screens is a wait, not a try (the 20 min window ends it).
                     bool onMatch = SeasonDataBuilder.Bool(raw.Get("IsDuringMatch")) || SeasonDataBuilder.Bool(raw.Get("IsViewingMatch"));
-                    if (onMatch && !_ready && _tries > 0) { _tries--; return; }
+                    if (onMatch && !_ready && _tries > 0) {
+                        _tries--;
+                        // Fable R-1: the wait on FM's match screens was silent
+                        var nowW = DateTime.UtcNow;
+                        if (nowW >= _waitLogAt) { _waitLogAt = nowW.AddSeconds(30); try { log?.Invoke("[passmap] wait: FM on match screens (during " + SeasonDataBuilder.Bool(raw.Get("IsDuringMatch")) + " viewing " + SeasonDataBuilder.Bool(raw.Get("IsViewingMatch")) + ")"); } catch (Exception) { } }
+                        return;
+                    }
                     if (_ready || _tries >= 6) Fail("LastFixture not ready or changed", log);
                     return;
                 }

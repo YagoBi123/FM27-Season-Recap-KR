@@ -926,7 +926,8 @@
   var coinSeq = 0, coinSender = '';
   // coin-diag-v1 (PC 8e1: fan chat had donations, no '[coin] ev'): the last reason a coin event was not forwarded, for the main window's diag.
   var coinWhyLast = '';
-  function coinWhy(r) { if (r !== coinWhyLast) { coinWhyLast = r; try { localStorage.setItem('yagobi.infm.coin.why', r + '@' + Date.now()); } catch (_) {} } return null; }
+  function coinWhy(r) { try { if (localStorage.getItem('yagobi.infm') !== '1') return null; } catch (_) { return null; }   /* Fable C-1: lab testers only */
+    if (r !== coinWhyLast) { coinWhyLast = r; try { localStorage.setItem('yagobi.infm.coin.why', r + '@' + Date.now()); } catch (_) {} } return null; }
   function coinLease(fixture) {
     try {
       if (!C || !fixture || C.id !== fixture || C.rep || noPay()) return coinWhy('chat');
