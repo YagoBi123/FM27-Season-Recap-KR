@@ -197,7 +197,7 @@ namespace SeasonReview
         public static void PlayOn(string period)
         {
             if (period == null || !System.Text.RegularExpressions.Regex.IsMatch(period, "extra|pen|shoot", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
-            lock (Gate) { if (_htFor != null && _htFor.EndsWith("|ft", StringComparison.Ordinal)) { _htFor = null; _htNext = null; } }
+            lock (Gate) { if (_htFor != null && _htFor.EndsWith("|ft", StringComparison.Ordinal)) _htFor = null; if (_htNext != null && _htNext.EndsWith("|ft", StringComparison.Ordinal)) _htNext = null; }   // Fable S-1: a 90′ read cut short by extra time (tries used, nothing kept) is re-armed too
         }
         public static void HtStarted() { lock (Gate) { _htTries++; _htAt = DateTime.UtcNow.AddSeconds(30); } }
 
