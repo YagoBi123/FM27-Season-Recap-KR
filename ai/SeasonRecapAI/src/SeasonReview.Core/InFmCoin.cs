@@ -72,9 +72,22 @@ namespace SeasonReview
             while (Recent.Count > 0 && now - Recent[0].At >= 30000) Recent.RemoveAt(0);
         }
 
+        // coin-diag-v1 (PC 8e1: fan chat had donations, no '[coin] ev'): once a minute, what the page sent (gate, events heard,
+        // the fan chat's last reason) and whether the fixture matched. Log only; nothing here changes what is shown.
+        private static long _feedLogAt; private static int _feedPosts, _feedMiss, _feedEv; private static string _feedDbg;
+        private static void FeedDiag(string mid, string dbg, int ev)
+        {
+            _feedPosts++; _feedEv += ev; if (mid != null && mid != _fixture) _feedMiss++; if (dbg != null) _feedDbg = dbg;
+            long now = Environment.TickCount64;
+            if (now - _feedLogAt < 60000) return;
+            _feedLogAt = now;
+            try { LiveHub.Trace?.Invoke($"[coin] feed posts {_feedPosts} ev {_feedEv} midMiss {_feedMiss} fixture {(_fixture == null ? "-" : "set")} page '{_feedDbg ?? "-"}'"); } catch (Exception) { }
+            _feedPosts = _feedMiss = _feedEv = 0;
+        }
+
         internal static void Consume(string body)
         {
-            if (!_enabled || body == null || body.Length > InFmPushStore.MaxBodyBytes ||
+            if (body == null || body.Length > InFmPushStore.MaxBodyBytes ||   // coin-diag-v1: _enabled is checked under the lock, after the diag count
                 body.IndexOf("\"coin\"", StringComparison.Ordinal) < 0) return;
             try
             {
@@ -84,6 +97,7 @@ namespace SeasonReview
                 string mid = Str(c, "mid", 512), scope = Str(c, "scope", 768);
                 lock (Gate)
                 {
+                    FeedDiag(mid, (_enabled ? "" : "store off · ") + Str(c, "dbg", 160), c.TryGetProperty("ev", out var evd) && evd.ValueKind == JsonValueKind.Array ? evd.GetArrayLength() : 0);
                     if (!_enabled || _fixture == null || (mid != null && mid != _fixture)) return;
                     if (c.TryGetProperty("clear", out var clear) && clear.ValueKind == JsonValueKind.True) { Reset(); return; }
                     if (scope != null && scope != _scope) { Reset(); _scope = scope; }

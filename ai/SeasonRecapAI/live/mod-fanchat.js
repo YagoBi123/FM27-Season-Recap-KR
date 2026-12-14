@@ -924,15 +924,18 @@
   // The main window advertises only the live fixture it is drawing. A separate
   // fan-chat window can own settlements. Forward only accepted events from that fixture.
   var coinSeq = 0, coinSender = '';
+  // coin-diag-v1 (PC 8e1: fan chat had donations, no '[coin] ev'): the last reason a coin event was not forwarded, for the main window's diag.
+  var coinWhyLast = '';
+  function coinWhy(r) { if (r !== coinWhyLast) { coinWhyLast = r; try { localStorage.setItem('yagobi.infm.coin.why', r + '@' + Date.now()); } catch (_) {} } return null; }
   function coinLease(fixture) {
     try {
-      if (!C || !fixture || C.id !== fixture || C.rep || noPay()) return null;
+      if (!C || !fixture || C.id !== fixture || C.rep || noPay()) return coinWhy('chat');
       var raw = localStorage.getItem('yagobi.infm.coin.scope');
-      if (!raw) return null;
+      if (!raw) return coinWhy('nolease');
       var sub = JSON.parse(raw), d = Y.state && Y.state.data;
-      if (!d || d.archive || sub.mid !== fixture || sub.until < Date.now()) return null;
+      if (!d || d.archive || sub.mid !== fixture || sub.until < Date.now()) return coinWhy(!d ? 'nodata' : sub.mid !== fixture ? 'mid' : 'old');
       var owner = Y.careerKey ? Y.careerKey(d,'infmcoin') : String(d.career || d.careerId || d.saveId || d.club);
-      return sub.scope === owner + '@' + fixture ? sub : null;
+      return sub.scope === owner + '@' + fixture ? (coinWhy('ok'), sub) : coinWhy('scope');
     } catch (_) { return null; }
   }
   function coinEvent(fixture, make) {

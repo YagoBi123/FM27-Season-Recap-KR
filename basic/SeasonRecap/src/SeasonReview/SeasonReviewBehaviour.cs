@@ -252,7 +252,7 @@ namespace SeasonReview
                     if (_lastTries >= 6) LiveMatch.LastWanted = false;
                     else if (TryLastFixture()) { _lastTries++; return; }
                 }
-                if (PassMap.Enabled && LiveMatch.PassMapKey != null && !LiveMatch.LiveNow && !MatchByRead && TryPassMap()) return;
+                if (PassMap.Enabled && LiveMatch.PassMapKey != null && TryPassMap()) return;   // passmap-call-v1 (PC 8e1: tries 0): FT screens keep LiveNow + MatchByRead true; PassMap.Due (key = finished) is the gate
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (ftFeed && DateTime.UtcNow >= _nextMatchRead)
                 {
@@ -960,6 +960,7 @@ namespace SeasonReview
 
         private static void LogPassMap(string s) => Plugin.L.LogInfo(s);
 
+        private DateTime _passMapWaitLog;
         private bool TryPassMap()
         {
             try
@@ -967,9 +968,12 @@ namespace SeasonReview
                 var now = DateTime.UtcNow;
                 if (!PassMap.Due(now)) return false;
                 var b = GameReader.TryGetBindings();
-                if (b == null || BusyInGame(b) || GameBusy() ||
+                // passmap-call-v1: FT screens count as 'in match' for BusyInGame, and those are the moments we want; only FM's own
+                // processing (day change) waits. The read is the same background reader the live table uses during matches.
+                string why = b == null ? "no bindings" : GameReader.Peek(b, "GameProcessing") == "True" ? "FM processing" : GameBusy() ? "reader busy" :
                     (!GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _) &&
-                     SeasonDataBuilder.Text(GameReader.Peek(b, SeasonSpec.Team + ".Name")) == null)) return false;
+                     SeasonDataBuilder.Text(GameReader.Peek(b, SeasonSpec.Team + ".Name")) == null) ? "no game date" : null;
+                if (why != null) { if (now >= _passMapWaitLog) { _passMapWaitLog = now.AddSeconds(30); LogPassMap("[passmap] wait: " + why + " (" + PassMap.Diag + ")"); } return false; }
                 _job = Job.PassMapRead; _bindings = b;
                 if (_reader.Start(b, _owner, PassMap.Begin(now), OnPassMap)) return true;
                 AbortPassMap("reader unavailable");

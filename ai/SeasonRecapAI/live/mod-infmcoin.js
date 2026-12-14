@@ -5,7 +5,7 @@
   if (!Y || Y.mods.infmcoin) return;
   var leaseKey = 'yagobi.infm.coin.scope', eventKey = 'yagobi.infm.coin.event';
   var scope = '', mid = '', lastLive = 0, leaseAt = 0, queue = [], batch, recent = new Map();
-  var serial = 0, baseline = null, pendingWallet = [], wasLive = false, clearId = '';
+  var serial = 0, baseline = null, pendingWallet = [], wasLive = false, clearId = '', rcv = 0, gate = '';
   var now = Date.now;
   try { serial = Number(localStorage.getItem('yagobi.infm.coin.serial')) || 0; } catch (_) {}
   function clean(s, n) {
@@ -36,7 +36,7 @@
         !p.key || recent.has(p.key) || !p.ev) return;
     var x = p.ev, n = Math.round(x.n);
     if (!/^(don|hit|miss|ybet|ach|bigach)$/.test(x.k) || !Number.isSafeInteger(n) || n < 0 || n > 2147483647) return;
-    recent.set(p.key, t);
+    recent.set(p.key, t); rcv++;
     if (recent.size > 512) recent.delete(recent.keys().next().value);
     var e = { k: x.k === 'don' && n >= 500 ? 'bigdon' : x.k, who: clean(x.who,24), line: clean(x.line,96),
       q: clean(x.q,96), n: n, mn: Math.max(-1, Math.min(180, Math.trunc(x.mn) || 0)), next: clean(x.next,96),
@@ -65,7 +65,8 @@
     if (!m || !m.date || !m.home || !m.away || !d.club || d.archive || /^true$/i.test(String(m.replay)) ||
         (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ||
         (!live && !(ft && wasLive && nextScope === scope && t - lastLive <= 45000))) {
-      stop(); return clearId ? { clear: true, mid: clearId } : undefined;
+      gate = !m ? 'nomatch' : !d.club || (cn(d.club) !== cn(m.home) && cn(d.club) !== cn(m.away)) ? 'club' : d.archive ? 'archive' : /^true$/i.test(String(m.replay)) ? 'replay' : 'notlive';
+      stop(); return clearId ? { clear: true, mid: clearId, dbg: dbg() } : { dbg: dbg() };
     }
     if (nextScope !== scope) { stop(); clearId = ''; scope = nextScope; mid = id; }
     if (live) { lastLive = t; wasLive = true; }
@@ -73,7 +74,8 @@
       localStorage.setItem(leaseKey, JSON.stringify({scope:scope, mid:mid, until:t+5500})); leaseAt = t;
     }
     var delay = spoil(), waiting = !ft && (delay === Infinity || (Y.spoilSc && Y.spoilSc(m,true).wait));
-    var out = { mid:mid, scope:scope, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
+    gate = 'ok';
+    var out = { dbg:dbg(), mid:mid, scope:scope, opt:{chip:+!words.includes('-coinchip'),cards:+!words.includes('-coincards'),flash:+!words.includes('-coinflash')}, ev:[] };
     if (Y.shop && Y.shop.eq) {
       var skin = Y.shop.eq('alert'), stored = Y.ybx_ && Y.ybx_.shop && Y.ybx_.shop();
       if (stored && stored.eq && stored.eq.alert !== skin) skin = '';
@@ -106,7 +108,10 @@
     out.ev.sort(function (a,b) { return a.id-b.id; });
     return out;
   }
+  // coin-diag-v1: one short line for the DLL's '[coin] feed' log (gate here, events heard, the fan chat's last reason).
+  function dbg() { var w = ''; try { w = String(localStorage.getItem('yagobi.infm.coin.why') || '').split('@')[0]; } catch (_) {} return 'gate ' + gate + ' rcv ' + rcv + ' q ' + queue.length + ' chat ' + (w || '-'); }
   function ack(p, t) {
+    if (!p) return;
     if (p.clear) { if (clearId === p.mid) clearId=''; return; }
     if (p.scope !== scope) return;
     if ('w' in p) {

@@ -49,6 +49,7 @@ namespace SeasonReview {
                 if (_owner == null || !ReferenceEquals(_owner._activeResize, this)) return;
                 _owner._activeResize = null;
                 if (save) Save();
+                try { Plugin.L.LogInfo("[resize] " + Id + " " + _scale.ToString("0.00", CultureInfo.InvariantCulture) + (save ? " saved" : " dropped")); } catch (Exception) { }   // resize-see-v1: PC 8e1 saw no s= in the place file
             }
 
             private void DropCorner()
@@ -80,18 +81,22 @@ namespace SeasonReview {
                     if (!_resizeOn) return;
                     var handle = _corner = new VisualElement { pickingMode = PickingMode.Position };
                     handle.style.position = Position.Absolute;
-                    handle.style.width = handle.style.height = 16f;
+                    // resize-see-v1 (PC 8e1: 'no corner handle visible', the tester tried the other corner): a 20 px dark chip with
+                    // brighter strokes. Right-anchored pieces grow to the left, so their handle is bottom-LEFT.
+                    handle.style.width = handle.style.height = 20f;
                     handle.style.bottom = 0f;
+                    handle.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.55f));
+                    handle.style.borderTopLeftRadius = handle.style.borderTopRightRadius = handle.style.borderBottomLeftRadius = handle.style.borderBottomRightRadius = 3f;
                     if (right) handle.style.left = 0f; else handle.style.right = 0f;
                     // Two diagonal strokes drawn in pixels, independent of the game font.
                     for (int line = 0; line < 2; line++)
                         for (int step = 0; step < 4 - 2 * line; step++) {
                             var dot = new VisualElement { pickingMode = PickingMode.Ignore };
                             dot.style.position = Position.Absolute;
-                            dot.style.width = dot.style.height = 2f;
-                            float x = 2f + 2f * step + line * 5f;
+                            dot.style.width = dot.style.height = 3f;
+                            float x = 3f + 3f * step + line * 6f;
                             if (right) dot.style.left = x; else dot.style.right = x;
-                            dot.style.bottom = 8f - step * 2f;
+                            dot.style.bottom = 12f - step * 3f;
                             dot.style.backgroundColor = new StyleColor(new Color(0.95f, 0.74f, 0.33f, 1f));
                             handle.Add(dot);
                         }
