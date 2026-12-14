@@ -724,7 +724,22 @@
     return pnFit(item);
   }
 
+  // Single 73 card via the existing note slot. Its title and line are built by
+  // the same observer as the web card. Keep the payload stable across polls.
+  function collectOtherGoal(d, m, now, out) {
+    if (!hasWord('othergoal') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
+    var ev = Y.raceLive(S, d, now);
+    if (!ev || ntSpoilHolding(d)) return false;
+    if (!ev.fm) {
+      var item = pnBuildItem(d, m, { nk: ev.nk }); if (!item) return false;
+      item.sub = ev.race + ' 경쟁'; item.ttl = 5.5;
+      ev.fm = item;
+    }
+    out.push(ev.fm); return true;
+  }
+
   function collectNotes(d, now, out) {
+    try { if (collectOtherGoal(d, liveMatchOf(d), now, out)) return; } catch (e87) { S.race87 = null; }
     if (!hasWord('note') || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
@@ -841,7 +856,7 @@
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
     var now = Date.now();
-    if (now - S.pushAt < 1000 && !S.labChanged) return;
+    if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.labChanged) return;
     S.labChanged = false;
     var bodyObj = buildPayload(d, now);
     var sig = JSON.stringify(bodyObj);
@@ -1073,7 +1088,7 @@
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !fjWanted()) FJ = null;
         else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
-        if (!S.on) S.lastSig = '';
+        if (!S.on) { S.lastSig = ''; S.race87 = null; }
         else sendIfNeeded(S.lastData || d);
       })
       .catch(function () { S.pollBusy = false; });
@@ -1088,6 +1103,7 @@
   function tick(d) {
     S.lastData = d;
     if (S.on && fjWanted()) fjTick(d);
+    if (!d || !d.liveMatch || !d.liveMatch.match || d.liveMatch.match.done || !d.liveMatch.match.live) S.race87 = null;
     if (!shouldRun(d)) {
       if (S.timer) { clearInterval(S.timer); S.timer = 0; }
       return;
