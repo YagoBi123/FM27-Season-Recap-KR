@@ -51,6 +51,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmSets;   // infm-sets-v1 (lab)
         internal static ConfigEntry<bool> InFmHt;     // infm-ht-v1 (lab)
         internal static ConfigEntry<bool> InFmFt;     // infm-ft-v1 (lab)
+        internal static ConfigEntry<bool> InFmCap;    // infm-cap-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -157,6 +158,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw a C#-only half-time stats card inside FM itself at top-right during half-time when 'ht' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmFt = Config.Bind("Lab", "InFmFt", false,
                 "LAB test (off by default): draw a C#-only full-time result card inside FM itself for 25 s when our match ends (also works in RecapOnly mode) when 'ft' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmCap = Config.Bind("Lab", "InFmCap", false,
+                "LAB test (off by default): draw Yagobi's assistant caption inside FM itself at bottom-centre above the control bar when 'cap' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

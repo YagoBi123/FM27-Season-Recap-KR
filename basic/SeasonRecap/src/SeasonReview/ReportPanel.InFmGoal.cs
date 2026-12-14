@@ -314,7 +314,7 @@ namespace SeasonReview
             bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
-            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true;
+            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true;
             string place = "tc", explicitPlace = null, setWord = null;
             int delay = 0;
             try
@@ -340,7 +340,7 @@ namespace SeasonReview
                         bool has = named.Count > 0;
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
-                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn);
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -358,10 +358,10 @@ namespace SeasonReview
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
-            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null);
+            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc");
             _ifOn = stripOn; _ifPlace = nonPpPlace; _igOn = goalOn; _igPlace = nonPpPlace;
             _barOn = barOn; _barPlace = nonPpPlace; _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = nonPpPlace; _ppOn = ppOn;
-            _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; InFmFtWanted = ftOn;
+            _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; InFmFtWanted = ftOn;
             _switchDelay = delay; _ifDelay = _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
@@ -373,7 +373,7 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_setsOn, "sets");
+            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_setsOn, "sets");
             return sb.Append(']').ToString();
         }
 

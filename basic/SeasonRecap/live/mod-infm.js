@@ -410,6 +410,54 @@
     if (NT.active && !busy3d) out.push(NT.active.item);
   }
 
+  // ── Assistant caption hook (Task 12: cap — reads ovCapBeat 'yagobi.ovcapup', zero new phrasing) ──
+  var CAP = { mid: '', lastText: '', lastBeatAt: 0, item: null, until: 0 };
+
+  function capIsPinned() {
+    var ovc = (Y.loadJson && Y.loadJson('yagobi.ovcap', null)) || {};
+    return !!ovc.pin;
+  }
+
+  function collectCaption(d, now, out) {
+    if (!hasWord('cap') || !d) { CAP.item = null; return; }
+    var m = liveMatchOf(d);
+    if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = null; CAP.until = 0; return; }
+    var per = String(m.period || '');
+    if (/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) { CAP.item = null; return; }
+
+    var mid = matchKey(m);
+    if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = null; CAP.until = 0; }
+
+    var hb = Y.loadJson ? Y.loadJson('yagobi.ovcapup', null) : null;
+    var beatAt = hb && +hb.at ? +hb.at : 0;
+    var txt = hb && typeof hb.t === 'string' ? hb.t.trim() : '';
+    var pinned = capIsPinned();
+
+    if (txt && !/승리\s*확률/.test(txt) && now - beatAt < 16000) {
+      var isNew = txt !== CAP.lastText || (!pinned && now >= CAP.until && beatAt > CAP.lastBeatAt + 16000);
+      CAP.lastBeatAt = beatAt;
+      if (isNew) {
+        CAP.lastText = txt;
+        var hasPhoto = false;
+        try { hasPhoto = /^data:image\/(jpeg|png);base64,/.test(localStorage.getItem('yagobi.coach.photo') || ''); } catch (e) { }
+        var who = (Y.coachName ? Y.coachName() : '') || '비서';
+        var it = { id: 'cap', kind: 'caption', place: 'bc', title: who, sub: txt, img: hasPhoto ? 'face:assistant' : 'none', ours: true };
+        if (pinned) it.keep = true; else it.ttl = 15;
+        CAP.item = it;
+        CAP.until = pinned ? (now + 3600000) : (now + 15000);
+      } else if (CAP.item && CAP.lastText === txt && pinned !== !!CAP.item.keep) {
+        var upd = { id: 'cap', kind: 'caption', place: 'bc', title: CAP.item.title, sub: txt, img: CAP.item.img, ours: true };
+        if (pinned) upd.keep = true; else upd.ttl = 15;
+        CAP.item = upd;
+        CAP.until = pinned ? (now + 3600000) : Math.max(CAP.until, now + 3000);
+      }
+    }
+    if (CAP.item) {
+      if (!pinned && now >= CAP.until) { CAP.item = null; return; }
+      out.push(CAP.item);
+    }
+  }
+
   function buildPayload(d, now) {
     var items = [];
     var m = liveMatchOf(d);
@@ -433,6 +481,7 @@
     }
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
+    collectCaption(d, now, items);
     return { v: 1, spoil: readSpoil(), items: items };
   }
 
