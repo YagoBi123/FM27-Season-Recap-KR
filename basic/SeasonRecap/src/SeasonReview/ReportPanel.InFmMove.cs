@@ -209,6 +209,7 @@ namespace SeasonReview {
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             try { ResetOther(); } catch (Exception) { }
             try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
+            try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
             return true;
         }
 
@@ -221,6 +222,7 @@ namespace SeasonReview {
         private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
         private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
         private readonly InFmMover _mvLineup = new("lineup", true);
+        private readonly InFmMover _mvPk = new("pktrack");
 
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 
@@ -242,6 +244,7 @@ namespace SeasonReview {
             if (_htObject != null) HideInFmHt("move switch");
             if (_ftObject != null) { bool was = _ftActive; HideInFmFt("move switch"); if (was) _ftShownKey = null; }
             if (_luObject != null) HideInFmLineup("move switch");
+            if (_pkObject != null) HideInFmPk("move switch");
         }
 
         private void TickInFmMove(DateTime now) {

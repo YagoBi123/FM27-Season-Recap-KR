@@ -69,6 +69,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmWeblook; // infm-weblook-v1 (lab)
         internal static ConfigEntry<bool> InFmSbskin; // infm-sbskin-v1 (lab)
         internal static ConfigEntry<bool> InFmLineup; // infm-lineup-v1 (lab)
+        internal static ConfigEntry<bool> InFmPktrack; // infm-pktrack-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -208,6 +209,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw the in-FM score bar in a chosen broadcast skin via 'sbskin=<fm|band|slim|led|paper|stack|ribbon|split|wings>' in BepInEx\\config\\yagobi-infm.txt (default 'fm' keeps FM's own scoreboard and draws nothing).");
             InFmLineup = Config.Bind("Lab", "InFmLineup", false,
                 "LAB test (off by default): show a 520 px pre-match line-up and formation card inside FM for 20 s around kick-off when 'lineup' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmPktrack = Config.Bind("Lab", "InFmPktrack", false,
+                "LAB test (off by default): draw a live penalty shoot-out tracker (5+ sudden-death kick circles, PK score, next kicker, 3 s win/loss handoff) inside FM when 'pktrack' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

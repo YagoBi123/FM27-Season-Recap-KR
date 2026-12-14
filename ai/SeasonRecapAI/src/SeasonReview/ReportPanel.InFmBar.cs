@@ -95,7 +95,7 @@ namespace SeasonReview
         private void InspectInFmBar(DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
-            if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
+            if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period) || (_pktrackOn && IsShootoutOrBreak(c.Period, c.Min)))
             {
                 SetBarVisible(false);
                 int h0 = Whole(c.Hs), a0 = Whole(c.As);

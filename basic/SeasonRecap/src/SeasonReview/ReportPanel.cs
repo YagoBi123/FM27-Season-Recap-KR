@@ -124,6 +124,7 @@ namespace SeasonReview
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_ogKey != null) ResetOther();
                 if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -145,6 +146,7 @@ namespace SeasonReview
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_ogKey != null) ResetOther();
                 if (_luObject != null) HideInFmLineup("panel off");
+                if (_pkObject != null) HideInFmPk("panel off");
                 InFmFtWanted = false;
                 return;
             }
@@ -159,6 +161,7 @@ namespace SeasonReview
                 TickInFm();   // infm-v1 (lab, default off)
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmBar();    // infm-bar-v1 (lab, default off)
+                TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
