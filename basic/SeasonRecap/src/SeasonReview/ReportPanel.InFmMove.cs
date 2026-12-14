@@ -196,8 +196,19 @@ namespace SeasonReview {
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + Id + ".txt");
             public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
+            internal void CheckSizeReset()
+            {
+                if (!InFmCfg.TakeSizeReset(Id)) return;
+                EndResize(false);
+                _hasClick = false;
+                _scale = 1f;
+                try { ApplyResize(); } catch (Exception ex) { FailResize(ex); }
+                InFmCfg.ResetSavedSize(Id);
+            }
+
             internal void CheckPlaceReset()
             {
+                CheckSizeReset();
                 // Older settings pages reset most pieces by deleting their place file.
                 // Only a previously persisted scale needs this check on the switch cadence.
                 if (!InFmCfg.TakePlaceReset(Id) &&
@@ -475,7 +486,12 @@ namespace SeasonReview {
         // on the existing shared hover cadence. All other boxes register in AttachHeader.
         private void SyncResizeSwitch()
         {
+            bool compare = _infmNamed.Contains("compare");
+            InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
             _resizeOn = InFmExtraOn("resize");
+            _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
+            if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");
+            if (_sqPlan == null && InFmCfg.TakeSizeReset("subq")) InFmCfg.ResetSavedSize("subq");
             _mvStrip.CheckPlaceReset(); _mvBar.CheckPlaceReset(); _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
             _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset(); _mvHt.CheckPlaceReset(); _mvFt.CheckPlaceReset();
             foreach (var mover in _mvPush) mover.CheckPlaceReset();

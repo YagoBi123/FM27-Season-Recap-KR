@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System;
 using System.Threading;
+using System.Globalization;
+using System.Text.Json;
 
 namespace SeasonReview
 {
@@ -35,7 +37,8 @@ namespace SeasonReview
             var match = scorer ? LiveMatch.MatchNow : null;
             InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
             On = on;
-            _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson + "}";
+            _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson +
+                ",\"compare\":" + (InFmCfg.Compare ? "true" : "false") + "}";
         }
 
         internal static DateTime LastPushUtc
@@ -63,11 +66,35 @@ namespace SeasonReview
         private static string _setId, _boardSkin, _clientFlagsJson = "{}";
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
-        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack", "month", "flow", "subq", "strip" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
         internal static bool TakePlaceReset(string id) { lock (Gate) return PlaceResets.Remove(id); }
+
+        internal static bool Compare;
+        private static readonly HashSet<string> SizeResets = new();
+        internal static bool TakeSizeReset(string id) { lock (Gate) return SizeResets.Remove(id); }
+
+        // The UI request is transient. Even inactive cards may already have a file.
+        internal static void ResetSavedSize(string id)
+        {
+            if (string.IsNullOrEmpty(ConfigFolder) || Array.IndexOf(KnownPlaceIds, id) < 0) return;
+            string path = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+            if (!System.IO.File.Exists(path)) return;
+            try
+            {
+                string[] tokens = System.IO.File.ReadAllText(path).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                bool changed = false;
+                for (int i = 2; i < tokens.Length; i++)
+                    if (tokens[i].StartsWith("s=", StringComparison.Ordinal)) { tokens[i] = "s=1.00"; changed = true; }
+                if (changed) System.IO.File.WriteAllText(path, string.Join(" ", tokens));
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                lock (Gate) SizeResets.Add(id);
+            }
+        }
 
         private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
 
@@ -94,37 +121,72 @@ namespace SeasonReview
             try { var p = JsonPath; if (p != null && System.IO.File.Exists(p)) raw = System.IO.File.ReadAllText(p); } catch (Exception) { raw = "{}"; }
             var sb = new System.Text.StringBuilder("{\"cfg\":");
             sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim()).Append(",\"moved\":[");
+            var scales = new Dictionary<string, float>();
             bool first = true;
-            try
-            {
-                if (!string.IsNullOrEmpty(ConfigFolder))
-                    for (int i = 0; i < KnownPlaceIds.Length; i++)
+            if (!string.IsNullOrEmpty(ConfigFolder))
+                foreach (string id in KnownPlaceIds)
+                {
+                    string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + id + ".txt");
+                    if (!System.IO.File.Exists(fp)) continue;
+                    try
                     {
-                        string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + KnownPlaceIds[i] + ".txt");
-                        if (!System.IO.File.Exists(fp)) continue;
-                        if (!first) sb.Append(','); first = false; sb.Append('"').Append(KnownPlaceIds[i]).Append('"');
+                        var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (tokens.Length < 2) continue;
+                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && x >= 0 &&
+                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && y >= 0)
+                        {
+                            if (!first) sb.Append(',');
+                            first = false;
+                            sb.Append('"').Append(id).Append('"');
+                        }
+                        for (int i = 2; i < tokens.Length; i++)
+                            if (tokens[i].StartsWith("s=", StringComparison.Ordinal) &&
+                                float.TryParse(tokens[i].AsSpan(2), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) &&
+                                float.IsFinite(value)) scales[id] = Math.Clamp(value, 0.6f, 2f);
                     }
-            }
-            catch (Exception) { }
+                    catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                }
+            lock (Gate) foreach (string id in SizeResets) scales[id] = 1;
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales));
             // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
             string txt = "";
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
-            sb.Append("],\"txt\":\"");
+            sb.Append(",\"txt\":\"");
             foreach (char c in txt) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c >= ' ') sb.Append(c); else sb.Append(' '); }
             return sb.Append("\"}").ToString();
         }
 
+        private static readonly object SaveGate = new();
         internal static string SaveHttpJson(string body)
+        {
+            lock (SaveGate) return SaveConfig(body);
+        }
+
+        private static string SaveConfig(string body)
         {
             if (string.IsNullOrWhiteSpace(body) || body.Length > MaxConfigBytes) return "{\"ok\":false}";
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(body);
                 if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return "{\"ok\":false}";
+                var path = JsonPath;
+                if (path == null) return "{\"ok\":false}";
+                var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
+                fields.Remove("resetSize");
+                fields.Remove("resetPlace");
+                if (fields.Count > 0)
+                {
+                    System.IO.File.WriteAllText(path, JsonSerializer.Serialize(fields));
+                    ReloadFromDisk(force: true);
+                }
+                if (doc.RootElement.TryGetProperty("resetSize", out var sizes) && sizes.ValueKind == JsonValueKind.Array)
+                    lock (Gate) foreach (var item in sizes.EnumerateArray())
+                        if (item.ValueKind == JsonValueKind.String && Array.IndexOf(KnownPlaceIds, item.GetString()) >= 0)
+                            SizeResets.Add(item.GetString());
                 if (doc.RootElement.TryGetProperty("resetPlace", out var rp) && rp.ValueKind == System.Text.Json.JsonValueKind.String)
                 {
                     string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
-                    if (rid.Length > 0 && rid.Length <= 16 && rid.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(ConfigFolder))
+                    if (Array.IndexOf(KnownPlaceIds, rid) >= 0)
                     {
                         string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + rid + ".txt");
                         if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
@@ -132,8 +194,6 @@ namespace SeasonReview
                             lock (Gate) PlaceResets.Add(rid);
                     }
                 }
-                var p = JsonPath;
-                if (p != null) { System.IO.File.WriteAllText(p, body); ReloadFromDisk(force: true); }
                 InFmPushStore.PollAsked = true;
                 return ReadHttpJson();
             }

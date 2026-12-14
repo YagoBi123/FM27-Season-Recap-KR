@@ -43,6 +43,7 @@
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
+    ['compare', '웹 오버레이와 같이 보기 (비교)', '웹과 FM 안의 GOAL 창과 득점 카드를 동시에 보여요'],
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
@@ -128,7 +129,31 @@
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
     subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1 };
   var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow', 'coin'];
-  var TXT_OFF = false;
+  var TXT_OFF = false, TXT_ON = false, SIZES = {}, masterEdited = false;
+  function moverId(id) {
+    if (MOVERS[id] || id === 'month') return id;
+    if (id === 'note') {
+      var place = CFG.pieces.info.place || 'tr';
+      if (place === 'tr' && CFG.pieces.pp.on && !MOVED.info) place = 'tc';
+      return 'push-' + place;
+    }
+    return {cap:'push-bc',mcard:'push-tr',notice:'push-bl'}[id];
+  }
+  function previewSizes() {
+    var sizes = {};
+    PIECES.forEach(function (p) { sizes[p.id] = SIZES[moverId(p.id)] || 1; });
+    return sizes;
+  }
+  function sizeButton(id) {
+    var key = moverId(id);
+    if (!key) return '';
+    return '<button type="button" class="ghost sm" data-ifs="size" data-k="' + id + '" title="위치와 접힘 상태 유지">크기 100%</button>';
+  }
+  function offNotice() {
+    if (CFG.on || (!TXT_ON && !masterEdited) || TXT_OFF) return '';
+    return '<div class="ifs-row ifs-off-note" role="status"><span>지금 FM 안 그리기가 꺼져 있어요 (설정이 스위치 파일보다 우선)</span>' +
+      '<button type="button" class="ghost sm" data-ifs="enable">켜기</button></div>';
+  }
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
@@ -146,7 +171,7 @@
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     pcs.bar.fmBoard = 'cover';
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
-    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true, bottom: false, compare: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -161,6 +186,7 @@
     base.pieces.subcard.theirs = !has['-subtheirs'];
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
+    base.ui.compare = !!has.compare;
     base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal; base.ui.bottom = !!has.hidebottom;
     base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.hidefmonly ? 'hide' : 'cover';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
@@ -172,6 +198,8 @@
   }
   function normCfg(raw, txt) {
     var base = defaultCfg();
+    TXT_ON = /^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '');
+    base.ui.compare = TXT_ON && /(?:^|[\s,])compare(?:[\s,]|$)/i.test(txt || '');
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
     if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') return typeof txt === 'string' ? fromTxt(base, txt) : base;
     if (typeof raw.on === 'boolean') base.on = raw.on;
@@ -185,6 +213,7 @@
       var old = fromTxt(defaultCfg(), txt);
       NEW_PIECES.forEach(function (id) { base.pieces[id] = old.pieces[id]; });
     }
+    if (base.ui.compare) base.webMode = 'both';
     var rp = raw.pieces || {};
     PIECES.forEach(function (p) {
       var s = rp[p.id], d = base.pieces[p.id];
@@ -226,36 +255,57 @@
     try {
       var infmOnly = !TXT_OFF && CFG && CFG.on && CFG.webMode === 'infm';
       localStorage.setItem('yagobi.infm.only', infmOnly ? '1' : '0');
+      if (Y.state) Y.state.ifoAt = 0;
       if (Y.overlayHostTick && Y.state) Y.overlayHostTick(Y.state.data);
     } catch (e) { }
   }
 
-  var LAST_SAVED = '';
-  function scheduleSave(resetId, cb) {
+  var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
+  function scheduleSave(resetId) {
     applyWebCoexist();
+    if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
-    SAVE_T = setTimeout(function () {
-      SAVE_T = 0;
-      var payload = JSON.parse(JSON.stringify(CFG));
-      var same = JSON.stringify(payload) === LAST_SAVED;   // save-diff-v1 (PC fef7fced: only expanding a card wrote the json)
-      if (same && !resetId) { setStatus('준비됨'); return; }
-      var cand = JSON.stringify(payload);   // Fable S-1: remembered only once the save worked
-      if (resetId) payload.resetPlace = resetId;
-      var body = JSON.stringify(payload);
-      if (body.length > 8000) return;
-      setStatus('⏳ 저장 중…');
-      fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (j) {
-          if (!j || j.ok === false) { setStatus('⚠ 저장 실패 · 연결을 확인해 주세요'); return; }
-          LAST_SAVED = cand;
-          if (Array.isArray(j.moved)) { MOVED = {}; j.moved.forEach(function (m) { MOVED[m] = 1; }); }
-          else if (resetId) delete MOVED[resetId];
-          setStatus(TXT_OFF ? '✓ 저장됨 · TXT에서 꺼짐' : '✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
-          if (cb) cb();
-        })
-        .catch(function () { setStatus('⚠ FM 연결 대기 중 (설정 값은 준비됨)'); });
-    }, resetId ? 10 : 160);
+    SAVE_T = setTimeout(saveChanges, pendingPlaces.size || pendingSizes.size ? 10 : 160);
+  }
+
+  function saveChanges() {
+    SAVE_T = 0;
+    if (saving) return;
+    var cand = JSON.stringify(CFG), payload = JSON.parse(cand);
+    var place = pendingPlaces.values().next().value;
+    var sizes = Array.from(pendingSizes);
+    if (cand === LAST_SAVED && !place && !sizes.length) { setStatus('준비됨'); return; }
+    if (place) payload.resetPlace = place;
+    if (sizes.length) payload.resetSize = sizes;
+    var body = JSON.stringify(payload);
+    if (new TextEncoder().encode(body).length > 8192) { setStatus('설정 용량이 8KB를 넘었어요'); return; }
+    pendingPlaces.delete(place);
+    pendingSizes.clear();
+    saving = true;
+    setStatus('⏳ 저장 중…');
+    fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || j.ok === false) throw new Error('config');
+        LAST_SAVED = cand;
+        if (Array.isArray(j.moved)) {
+          MOVED = {};
+          j.moved.forEach(function (id) { if (!pendingPlaces.has(id)) MOVED[id] = 1; });
+        }
+        if (j.sizes) SIZES = j.sizes;
+        sizes.forEach(function (id) { SIZES[id] = 1; });
+        pendingSizes.forEach(function (id) { SIZES[id] = 1; });
+        preview();
+        setStatus(TXT_OFF ? '✓ 저장됨 · TXT에서 꺼짐' : '✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
+        saving = false;
+        if (pendingPlaces.size || pendingSizes.size || cand !== JSON.stringify(CFG)) scheduleSave();
+      })
+      .catch(function () {
+        saving = false;
+        if (place) pendingPlaces.add(place);
+        sizes.forEach(function (id) { pendingSizes.add(id); });
+        setStatus('⚠ 저장 실패 · 연결을 확인해 주세요');
+      });
   }
 
   function setStatus(msg) {
@@ -400,7 +450,7 @@
   function preview() {
     if (!HOST_EL || !CFG || HOST_EL.closest('details:not([open])')) return;
     try {
-      if (window.YgInfmPrev) return window.YgInfmPrev.draw(HOST_EL, CFG, MOVED, setPalette(CFG.set), selected);
+      if (window.YgInfmPrev) return window.YgInfmPrev.draw(HOST_EL, CFG, MOVED, setPalette(CFG.set), selected, previewSizes(), TXT_OFF);
       if (waiting) return;
       var src = 'mod-infmprev.js', script = document.querySelector('script[src*="' + src + '"]');
       waiting = true;
@@ -414,7 +464,7 @@
   function render() {
     if (!HOST_EL || !CFG) return;
     var pal = setPalette(CFG.set), own = ownedOvSets();
-    var html = '<div class="ifs-wrap">'
+    var html = '<div class="ifs-wrap">' + offNotice()
       + '<div class="ifs-top">'
       + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + (TXT_OFF ? '<small>yagobi-infm.txt에서 꺼져 있어요. 설정을 저장해도 FM 안에는 표시되지 않아요.</small>' : '')
@@ -434,6 +484,7 @@
       + '<div class="ifs-list">'
       + PIECES.map(function (m, idx) {
         var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
+        var resetSize = sizeButton(m.id);
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
@@ -448,9 +499,9 @@
             + '<div class="ifs-row"><span>설명</span><small style="color:var(--muted,#9aa4b5)">' + esc(m.s) + '</small></div>'
             + (m.pl.length && CAN.place[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
               + (m.pl.length > 1 || hasMoved ? segHtml('place', m.id, plOpts, curPl) : '<small style="color:var(--muted)">오른쪽 고정 (끌어서 이동)</small>')
-              + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>'
-              : MOVERS[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center"><small style="color:var(--muted,#9aa4b5)">FM 안에서 머리줄을 끌어 옮겨요</small>'
-                + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>' : '')
+              + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button>' + resetSize + '</div></div>'
+              : MOVERS[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><small style="color:var(--muted,#9aa4b5)">FM 안에서 머리줄을 끌어 옮겨요</small>'
+                + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button>' + resetSize + '</div></div>' : resetSize ? '<div class="ifs-row"><span>크기</span>' + resetSize + '</div>' : '')
             + (CAN.scale[m.id] ? '<div class="ifs-row"><span>크기</span>' + segHtml('pint', m.id + '.scale', [[90, '작게 90%'], [100, '보통'], [115, '크게 115%']], pc.scale) + '</div>' : '')
             + (CAN.alpha[m.id] ? '<div class="ifs-row"><span>바탕 진하기</span>' + segHtml('pint', m.id + '.alpha', [[1, '연하게'], [2, '보통'], [3, '진하게']], pc.alpha) + '</div>' : '')
             + pieceExtraHtml(m.id, pc)
@@ -474,15 +525,29 @@
     else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
-    if (act === 'web') { CFG.webMode = v === 'infm' ? 'infm' : 'both'; render(); scheduleSave(); return; }
-    if (act === 'ui') { CFG.ui[v] = CFG.ui[v] === false; render(); scheduleSave(); return; }
+    if (act === 'enable') { CFG.on = true; render(); scheduleSave(); return; }
+    if (act === 'size') {
+      var id = moverId(k);
+      if (id) { pendingSizes.add(id); SIZES[id] = 1; render(); scheduleSave(); }
+      return;
+    }
+    if (act === 'web') {
+      CFG.webMode = v === 'infm' ? 'infm' : 'both';
+      if (CFG.webMode === 'infm') CFG.ui.compare = false;
+      render(); scheduleSave(); return;
+    }
+    if (act === 'ui') {
+      CFG.ui[v] = CFG.ui[v] === false;
+      if (v === 'compare' && CFG.ui.compare) CFG.webMode = 'both';
+      render(); scheduleSave(); return;
+    }
     if (act === 'set') { CFG.set = v || 'muk'; render(); scheduleSave(); return; }
     if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
     if (act === 'place') {
       if (v === 'custom') return;
-      CFG.pieces[k].place = v; delete MOVED[k]; render(); scheduleSave(k); return;
+      CFG.pieces[k].place = v; delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return;
     }
-    if (act === 'reset') { delete MOVED[k]; render(); scheduleSave(k); return; }
+    if (act === 'reset') { delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return; }
     if (act === 'stat') {
       var arr = CFG.pieces.info.stats, ix = arr.indexOf(v);
       if (ix >= 0) { if (arr.length > 1) arr.splice(ix, 1); } else arr.push(v);
@@ -509,7 +574,7 @@
 
   function onChange(e) {
     var t = e.target; if (!t || !t.getAttribute) return;
-    if (t.getAttribute('data-ifs-master')) { CFG.on = !!t.checked; render(); scheduleSave(); return; }
+    if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     var pid = t.getAttribute('data-ifs-pon');
     if (pid && CFG.pieces[pid]) { selected = pid; CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
   }
@@ -524,11 +589,15 @@
       el.addEventListener('click', onClick);
       el.addEventListener('change', onChange);
     }
+    if (CFG && (SAVE_T || saving || pendingSizes.size || pendingPlaces.size)) { render(); return; }
     // save-diff-v1: always read the file again on open (a page kept from an earlier session held old values)
     el.innerHTML = '<p class="st-note">⏳ FM 안 오버레이 설정을 불러오는 중…</p>';
     fetch('/api/infm/config', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
+        if (HOST_EL !== el) return;
+        masterEdited = false;
+        SIZES = j && j.sizes || {};
         MOVED = {};
         if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });
         CFG = normCfg(j && j.cfg ? j.cfg : j, j && j.txt);

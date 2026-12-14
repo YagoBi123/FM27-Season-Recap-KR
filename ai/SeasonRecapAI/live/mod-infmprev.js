@@ -258,7 +258,7 @@
   function paint(state) {
     const { cfg, panel, selected, moved, palette } = state;
     const pcs = cfg.pieces || {}, ui = cfg.ui || {}, bar = pcs.bar || {};
-    const playing = state.until > Date.now(), active = cfg.on !== false;
+    const playing = state.until > Date.now(), active = cfg.on !== false && !state.txtOff;
     const on = id => active && pcs[id] && pcs[id].on;
     const own = !!on('bar') && skins.indexOf(cfg.board) > 0;
     const frame = panel.querySelector('.ifp-frame');
@@ -294,7 +294,7 @@
       if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal','scorer'].includes(id)) place = 'tc';
       if (isBar && cfg.board === 'slim') dw = 456;
       if (isBar && cfg.board === 'stack') dh = 86;
-      const factor = (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1) * (isBar && thin ? 1.12 : 1);
+      const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1) * (isBar && thin ? 1.12 : 1);
       const min = isBar ? 111 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
       const w = ghost && tiny ? (W < 360 ? 39 : 62) : Math.min(W - 10, Math.max(ghost ? Math.min(dw*s, W*.19) : dw*s, min) * factor);
       const minH = isBar ? (cfg.board === 'stack' ? 27 : 15) : id === 'pp' ? 52 : id === 'info' ? (W < 360 ? 32 : 43) : ghost ? 15 : 28;
@@ -341,6 +341,10 @@
     const play = panel.querySelector('.ifp-play');
     play.textContent = playing ? '■ 장면 끝내기' : '▶ 골 장면 보기';
     play.setAttribute('aria-pressed', String(playing));
+    if (!active) {
+      panel.querySelector('.ifp-foot').innerHTML = '<span style="color:#a4abb4;margin:0">지금 FM 안 그리기가 꺼져 있어요</span>';
+      return;
+    }
     const [title, desc] = playing ? ['골 장면', on('goal') || on('scorer') ? '3초 미리보기' : '켜진 득점 카드가 없어요'] :
       caption(state,active,!own);
     panel.querySelector('.ifp-foot').innerHTML = b(title) + text(desc) +
@@ -395,11 +399,11 @@
     return state;
   }
 
-  function draw(host, cfg, moved, palette = defaultSet, selected = '') {
+  function draw(host, cfg, moved, palette = defaultSet, selected = '', sizes = {}, txtOff = false) {
     if (!host || !cfg || !cfg.pieces || host.closest('details:not([open])')) return;
     style();
     const state = panels.get(host) || create(host);
-    Object.assign(state, {cfg, moved:moved || {}, palette, selected});
+    Object.assign(state, {cfg, moved:moved || {}, palette, selected, sizes, txtOff});
     host.classList.add('ifp-host');
     if (state.panel.parentNode !== host) host.appendChild(state.panel);
     layout(state);

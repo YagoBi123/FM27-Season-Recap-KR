@@ -801,7 +801,19 @@
         S.cfg = (j && j.cfg) || null;
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
            for the web windows to step aside (read by app.js ifPc) */
-        try { var pcs = S.on ? ',' + S.words.join(',') + ',' : ''; if (pcs !== S.pcs) { S.pcs = pcs; if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs); else localStorage.removeItem('yagobi.infm.pcs'); } } catch (e) { }
+        try {
+          var comparing = S.on && j.compare === true;
+          var pcs = S.on && !comparing ? ',' + S.words.join(',') + ',' : '';
+          if (pcs !== S.pcs) {
+            if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs);
+            else localStorage.removeItem('yagobi.infm.pcs');
+            S.pcs = pcs;
+          }
+          if (comparing && localStorage.getItem('yagobi.infm.only') === '1') {
+            localStorage.setItem('yagobi.infm.only', '0');
+            if (Y.state) Y.state.ifoAt = 0;
+          }
+        } catch (e) { }
         if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !hasWord('scorer')) FJ = null;
