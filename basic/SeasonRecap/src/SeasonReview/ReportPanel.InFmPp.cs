@@ -213,6 +213,8 @@ namespace SeasonReview
                 if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff)
                 {
                     SetPpVisible(false);
+                    // pp-prebuild-v1 (PC kit-00100b28: first build 71 ms right at kick-off): build the board, hidden, before kick-off
+                    if (!_ppKickedOff && !_open && _ppObject == null && !_mvPp.IsClosed(_ppKeyCached)) EnqueueBuild("pp", BuildInFmPp, true);
                     return;
                 }
 
