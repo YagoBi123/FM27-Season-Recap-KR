@@ -95,19 +95,13 @@ namespace SeasonReview
     }
 
     /// <summary>
-    /// infm-goal-v1 (LAB, default OFF): Yagobi's broadcast GOAL box drawn directly inside FM27 with Unity UI Toolkit,
-    /// replacing the prototype GOAL card in <c>ReportPanel.InFm.cs</c> when enabled via <c>[Lab] InFmGoal</c> or the word
-    /// <c>goal</c> in <c>BepInEx\config\yagobi-infm.txt</c> (e.g. <c>1 tc goal</c>).
-    ///
-    /// Rules:
-    ///   · Read-only on FM and disk; every entry point guarded by try/catch. First error disables only GOAL for the session.
-    ///   · One UIDocument built once per match and reused; zero per-frame allocations.
-    ///   · Pointer passes through everywhere except the small × close button (Toast hover + LMB-up pattern).
-    ///   · Reference 1920x1080; smallest label is 18 ref units (= 12.0 px at 1280x720).
+    /// goalweb-v1. The goal switch owns one reusable, centred, two-row UI Toolkit band.
+    /// Position defaults to the panel centre. Only a saved drag overrides it. The game's
+    /// own scoreboard stays in place, and only changes to our score can start the band.
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private enum IgMode : byte { None = 0, Goal = 1, Var = 2, Band = 3, BandPullback = 4 }
+        private enum IgMode : byte { None = 0, Var = 2, Band = 3, BandPullback = 4 }
 
         private static readonly char[] SwitchSeparators = { ' ', '\t', '\r', '\n', ',' };
         private static readonly char[] ScorerSeparators = { ',', ';', '\n' };
@@ -117,60 +111,41 @@ namespace SeasonReview
             "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"
         };
 
-        // Timing: 0.25 s slide-up + fade-in, 7.0 s hold, 0.5 s fade-out. VAR line holds 3.0 s total.
-        private const double IgFadeIn = 0.25, IgHold = 7.0, IgFadeOut = 0.5, IgTotal = IgFadeIn + IgHold + IgFadeOut;
-        // who-wait-v1 (PC 12-14 kit 938d010e: FM put the goal record in its list 5 s and 19 s after the score, so both cards
-        // closed still showing the club): the GOAL card stays up while the scorer is unknown (25 s at most), and a name that
-        // comes after the usual 7 s gets 4 s more on screen.
-        private const double IgWaitMax = 25.0, IgAfterName = 4.0;
-        private DateTime _igNameAt = DateTime.MinValue;
-        private string _igFjUsed; private int _igWhoDiag;
-        private double GoalTotalNow(DateTime now)
-        {
-            if (_igMode == IgMode.Band) {
-                // band-who-v1 (PC kc86: 'GOAL band (버밍엄 50′ / )' — the 2.5 s band closed before FM's goal record, name never shown):
-                // the band waits for the scorer up to 9 s, then stays 3 s with the name
-                double bAge = (now - _igShownAt).TotalSeconds;
-                if (!_igHasIncident) return Math.Max(IgBandTotal, Math.Min(bAge + IgBandFadeOut + 0.3, 9.0));   // Fable S-1: club name stays, closes by 9 s
-                return Math.Max(IgBandTotal, (_igNameAt - _igShownAt).TotalSeconds + 3.0 + IgBandFadeOut);
-            }
-            if (_igMode == IgMode.BandPullback) return IgBandPullback;
-            if (_igMode != IgMode.Goal) return IgVarTotal;
-            double hold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", 7), 3, 20) : IgHold, tot = IgFadeIn + hold + IgFadeOut;
-            double age = (now - _igShownAt).TotalSeconds;
-            if (!_igHasIncident) return Math.Max(tot, Math.Min(age + IgFadeOut + 0.3, IgWaitMax));
-            return Math.Max(tot, (_igNameAt - _igShownAt).TotalSeconds + IgAfterName + IgFadeOut);
-        }
-        private const double IgVarFadeIn = 0.20, IgVarTotal = 3.0;
-        // goalband-v1 (GEMINI-64, jacob picked A 방송 띠): 2.5 s total = 180 ms left wipe-in + 2.12 s hold + 200 ms fade-out (200 ms pullback on VAR revert).
-        private const double IgBandWipeIn = 0.18, IgBandFadeOut = 0.20, IgBandTotal = 2.50, IgBandPullback = 0.20;
-        private const float IgBandTopPct = 36f;
-        // band-centre-v1 (jacob 12-15 00:37 KST '화면 정가운데 · 가로 = 위 정보창 긴버전 · 세로 그거 두배'): 480×64 card → 500×128 box, screen centre
+        // Keep polling beyond 15 s (one 250 ms poll of slack plus a fade). A late
+        // scorer always gets three full seconds of reading time after the name arrives.
+        private const double IgBandWait = 16.0, IgBandAfterName = 3.0, IgBandWipeIn = 0.18,
+            IgBandFadeOut = 0.4, IgBandPullback = 0.20, IgVarTotal = 3.0;
         private const float IgBandBoxW = 500f, IgBandBoxH = 128f;
-        private VisualElement _igBandWrap;
-        private const float IgSlidePx = 12f;
-        // Placement clearances: clears FM's top-left scoreboard (y 0..70), top-right buttons (y 0..70),
-        // the prototype score strip (y 64..98 / bottom 96..130), and FM's bottom control bar.
-        private const float IgTopY = 106f, IgBottomY = 144f, IgSideX = 24f;
+        private const string IgWaiting = "득점자 확인 중";
+        private double _igBandHold;
+        private DateTime _igNameAt = DateTime.MinValue;
+        private string _igFjUsed, _igFjMatch, _igRawName, _igRawAssist, _igRawMin, _igGoalPeriod;
+        private int _igClockAtGoal;
+
+        private double GoalTotalNow()
+        {
+            if (_igMode == IgMode.BandPullback) return IgBandPullback;
+            if (_igMode == IgMode.Var) return IgVarTotal;
+            return (_igHasIncident
+                ? Math.Max(_igBandHold, (_igNameAt - _igShownAt).TotalSeconds + IgBandAfterName)
+                : IgBandWait) + IgBandFadeOut;
+        }
 
         private GameObject _igObject;
         private PanelSettings _igSettings;
-        private VisualElement _igHolder, _igCard, _igMainRow, _igDivider, _igVarBox;
-        private VisualElement _igBandClip, _igBandInner, _igBandTopLine, _igBandBotLine;
-        private Label _igBandHero, _igBandWho, _igBandMeta, _igBandScore;
-        private Texture2D _igBandGradTex, _igBandLineTex;
-        private PpClubBandPalette _igBandAppliedPal;
-        private int _igBandAccentPacked = -1;
-        private float _igBandPullFromPct = 100f, _igBandLastWipe = -1f, _igBandLastInnerW = -1f;
+        private VisualElement _igHolder, _igCard, _igBandClip, _igBandInner, _igMainRow;
+        private Label _igBandHero, _igBandWho, _igBandMeta, _igBandScore, _igMinute;
+        private Texture2D _igBandGradTex;
+        private float _igBandPullFromPct = 100f, _igBandLastWipe = -1f, _igBuiltK;
         private bool _igBuilt720, _igBandOwnGoal;
-        private string _igBandHeroCache, _igBandWhoCache, _igBandMetaCache, _igBandScoreCache;
+        private string _igBandHeroCache, _igBandWhoCache, _igBandMetaCache, _igBandScoreCache, _igMinText;
+        private Action _igDismissAction;
         private IEnumerator<(string Piece, string Op)> _igSteps;
         private Action _igBuildAction;
         private bool _setsOn, _weblookOn;
-        private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
+        private string _setsSwitchId, _setsPushId, _setsActiveId = "muk";
         private DateTime _setsLogAt = DateTime.MinValue, _weblookLogAt = DateTime.MinValue;
         private long _setsTicks, _setsChecks, _setsFrame0, _weblookTicks, _weblookChecks, _weblookFrames;
-        private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel, _igMile;
         private DateTime _infmCfgLogAt = DateTime.MinValue;
         private int _infmCfgSig;
         private long _infmCfgTicks, _infmCfgChecks;
@@ -190,24 +165,20 @@ namespace SeasonReview
         private bool _igHot, _igLmbWasDown, _igDismissAsk;
 
         private InFmLook _igLook = InFmLook.Muk;
-        private bool _igOn, _igBroken, _igBelowBar;
+        private bool _igOn, _igBroken;
         private bool _barOn, _infoOn, _scorerOn, _ppOn;
-        private string _igPlace = "tc", _igBuiltPlace, _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tl";
+        private string _igPlace = "c", _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tc";
         private bool IsInFmGoalShowing => _igOn && _igMode != IgMode.None;
         private DateTime _igNextLook = DateTime.MinValue, _igShownAt = DateTime.MinValue, _igLogAt = DateTime.MinValue;
 
         private IgMode _igMode;
         private bool _igHomeScored, _igHasIncident, _igSettled, _igFullOpacity;
-        private float _igLastSlide = -1f;
-        private string _igHomeRaw, _igAwayRaw, _igPrevScorers;
+        private string _igHomeRaw, _igAwayRaw;
         private int _igHs = -1, _igAs = -1;
-        private int _igHomeIncFloor, _igAwayIncFloor, _igActiveIncCount;
+        private int _igActiveIncCount;
 
         private Color? _igClubColor;
         private bool _igClubColorDone;
-
-        // Cached label texts so UI Toolkit labels are only touched when their string actually changes.
-        private string _igTitleText, _igHomeClubText, _igHomeNumText, _igAwayNumText, _igAwayClubText, _igMinText, _igScorerText, _igAssistText, _igMileText;
 
         // Per-minute cost counters
         private long _igTicks, _igTicksMax, _igFrames, _igUpdates, _igGoals, _igShownFrames;
@@ -229,8 +200,9 @@ namespace SeasonReview
             {
                 _igFrames++;
 
-                string igMk = LiveMatch.CardNow is { } cm ? cm.Home + "|" + cm.Away : "";
-                if (_moveOn && _igObject != null) _mvGoal.Tick(this, igMk, _igMode == IgMode.Goal, DismissInFmGoal);
+                // _mvGoal.OnlyThis means no match key is needed. No per-frame strings or delegates.
+                if ((_moveOn || _uiThin) && !_moveBroken && _igObject != null)
+                    _mvGoal.Tick(this, "", _igMode == IgMode.Band || _igMode == IgMode.Var, _igDismissAction ??= DismissInFmGoal);
                 // Close button (×): only polls Win32 mouse state while the pointer is actually over ×.
                 if (_igDismissAsk)
                 {
@@ -253,13 +225,19 @@ namespace SeasonReview
                     }
                 }
 
+                if (_igObject != null && _igSteps == null && !_open && now < _igNextLook)
+                {
+                    AnimateInFmGoal(now);
+                    return;
+                }
+
                 var card = LiveMatch.CardNow;
                 if (card == null)
                 {
                     if (_igObject != null) HideInFmGoal("no live match");
-                    _igHomeRaw = _igAwayRaw = _igPrevScorers = null;
+                    _igHomeRaw = _igAwayRaw = _igFjUsed = null;
                     _igHs = _igAs = -1;
-                    _igHomeIncFloor = _igAwayIncFloor = _igActiveIncCount = 0;
+                    _igActiveIncCount = 0;
                     _igMode = IgMode.None;
                     return;
                 }
@@ -278,24 +256,14 @@ namespace SeasonReview
                     return;
                 }
 
-                bool belowBar = BarShown && _barPlace == _igPlace && _igPlace != "bl";
-                bool want720 = PpPanelScale() < 0.74f;
-                if (_igObject != null && (_igBuiltPlace != _igPlace || _igBuilt720 != want720))
-                    HideInFmGoal("place/scale changed");
+                if (_igObject != null && (Mathf.Abs(_igBuiltK - InFmTextK()) > 0.001f || _igBuilt720 != (PpPanelScale() < 0.74f)))
+                    HideInFmGoal("scale changed");
                 if (_igObject == null || _igSteps != null)
                 {
                     EnqueueBuild("goal", _igBuildAction ??= BuildInFmGoalQueued, true);
                     if (now >= _igNextLook) { _igNextLook = now.AddMilliseconds(250); SyncGoalBaseline(c); }
                     return;
                 }
-                if (_moveOn && _mvGoal.IsClosed(igMk)) { if (_igMode != IgMode.None) DismissInFmGoal(); if (now >= _igNextLook) { _igNextLook = now.AddMilliseconds(250); SyncGoalBaseline(c); } return; }
-                if (belowBar != _igBelowBar && _igHolder != null && _igPlace != "bl" && !(_moveOn && _mvGoal.HasCustomPos))
-                {
-                    _igBelowBar = belowBar;
-                    _igLastSlide = -1f;
-                    SetGoalSlideOffset(0f);
-                }
-
                 // Data check at most 4 times per second (every 250 ms).
                 if (now >= _igNextLook)
                 {
@@ -445,6 +413,8 @@ namespace SeasonReview
                 if (InFmCfg.TakePlaceReset("othergoal")) { _mvOther.ForgetPlace(); DestroyOtherView(); }
                 if (InFmCfg.TakePlaceReset("lineup")) { _mvLineup.ForgetPlace(); HideInFmLineup("reset"); }
                 if (InFmCfg.TakePlaceReset("pktrack")) { _mvPk.ForgetPlace(); HideInFmPk("reset"); }
+                if (InFmCfg.TakePlaceReset("goal")) { _mvGoal.ForgetPlace(); HideInFmGoal("reset"); }
+                _mvCoin.CheckSizeReset();
                 if (InFmCfg.TakePlaceReset("coin")) { _mvCoin.ForgetPlace(); DestroyCoinDocument("reset"); }
                 if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
                 {
@@ -487,13 +457,13 @@ namespace SeasonReview
             string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             _subcardOn = subcardOn; _subTheirs = subTheirs;
-            Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
-            string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place", "tl") ?? "tl") : "tl";
+            Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", "c"); Say(barOn, _barOn, "bar", nonPpPlace);
+            string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place", "tc") ?? "tc") : "tc";
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
-            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = P(_mvGoal);
+            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";   // this band no longer reserves top-bar space
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; InFmBoardWanted = barOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
@@ -514,9 +484,14 @@ namespace SeasonReview
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
             bool CoinOption(string key) => coinJson ? InFmCfg.GetBool("coin", key, InFmExtraOn("coin" + key)) : InFmExtraOn("coin" + key);
             var cm = coin ? LiveMatch.MatchNow : null;
-            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, CoinOption("chip"), CoinOption("cards"), CoinOption("flash"),
+            bool wallet = coinJson ? InFmCfg.GetBool("coin", "chip", false)
+                : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
+            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, wallet, CoinOption("cards"), CoinOption("flash"),
                 cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
             Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;   // coinlook merge: look follows GPT-47 store gate
+            var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
+            InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
+                ? null : goalOnly.date + "|" + goalOnly.home + "|" + goalOnly.away);
             InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());   // Fable W-2: goal alone also tells the page (web-aside)
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
@@ -531,7 +506,7 @@ namespace SeasonReview
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
             AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal");   /* Fable W-1: only what is really drawn */ AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
-            if (InFmCoinStore.Enabled) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
+            if (InFmCoinStore.Enabled && !_coinBroken) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
             AddW(SubQListening, "subq"); AddW(_scorerOn && !_scorerBroken, "scorer");
             return sb.Append(']').ToString();
         }
@@ -543,14 +518,11 @@ namespace SeasonReview
                 _igHomeRaw = c.Home;
                 _igAwayRaw = c.Away;
                 _igClubColorDone = false;
-                _igHomeIncFloor = _igAwayIncFloor = _igActiveIncCount = 0;
+                _igActiveIncCount = 0;
             }
             int hs = Whole(c.Hs), @as = Whole(c.As);
             if (hs >= 0) _igHs = hs;
             if (@as >= 0) _igAs = @as;
-            _igPrevScorers = c.Scorers;
-            _igHomeIncFloor = LiveMatch.LastGoalNow(true)?.Count ?? _igHomeIncFloor;
-            _igAwayIncFloor = LiveMatch.LastGoalNow(false)?.Count ?? _igAwayIncFloor;
         }
 
         private void InspectInFmGoalData(DateTime now, (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
@@ -560,8 +532,7 @@ namespace SeasonReview
                 _igHomeRaw = c.Home;
                 _igAwayRaw = c.Away;
                 _igHs = _igAs = -1;
-                _igPrevScorers = c.Scorers;
-                _igHomeIncFloor = _igAwayIncFloor = _igActiveIncCount = 0;
+                _igActiveIncCount = 0;
                 _igClubColorDone = false;
                 DismissInFmGoal();
             }
@@ -574,7 +545,6 @@ namespace SeasonReview
                 if (_igMode != IgMode.None) DismissInFmGoal();
                 if (hs >= 0) _igHs = hs;
                 if (@as >= 0) _igAs = @as;
-                _igPrevScorers = c.Scorers;
                 return;
             }
 
@@ -585,565 +555,216 @@ namespace SeasonReview
                 {
                     _igHs = hs;
                     _igAs = @as;
-                    _igPrevScorers = c.Scorers;
-                    _igHomeIncFloor = LiveMatch.LastGoalNow(true)?.Count ?? 0;
-                    _igAwayIncFloor = LiveMatch.LastGoalNow(false)?.Count ?? 0;
                 }
                 return;
             }
 
             if (hs < 0 || @as < 0) return;
 
-            // Score dropped outside a replay (LiveMatch.HoldScore already holds replay rollbacks): VAR disallowed goal.
-            if (hs < _igHs || @as < _igAs)
+            // Count only our side. Preserve the other side's baseline (including VAR),
+            // but never let an opponent update create a notification or suppress the chat.
+            bool home = c.MineHome;
+            int ours = home ? hs : @as, prior = home ? _igHs : _igAs;
+            bool theirsChanged = home ? @as != _igAs : hs != _igHs;
+            _igHs = hs;
+            _igAs = @as;
+            if (ours < prior)
             {
-                if (_igMode == IgMode.Band) StartInFmBandPullback(now, hs, @as, c.Min);
-                else ShowInFmVar(now, hs, @as, c.Min);
-                _igHs = hs;
-                _igAs = @as;
-                _igPrevScorers = c.Scorers;
-                _igHomeIncFloor = Math.Min(_igHomeIncFloor, LiveMatch.LastGoalNow(true)?.Count ?? hs);
-                _igAwayIncFloor = Math.Min(_igAwayIncFloor, LiveMatch.LastGoalNow(false)?.Count ?? @as);
+                bool pull = _igMode == IgMode.Band;
                 _igActiveIncCount = 0;
+                ShowInFmVar(now, hs, @as, c.Min, c.Period, pull);
                 return;
             }
-
-            // Score increased: new GOAL (replaces any active card in place).
-            if (hs > _igHs || @as > _igAs)
+            if (ours == prior && theirsChanged)
             {
-                bool homeScored = (hs - _igHs) >= (@as - _igAs) && hs > _igHs;
-                if ((_igMode == IgMode.Goal || _igMode == IgMode.Band) && _igActiveIncCount > 0)
-                {
-                    if (_igHomeScored) _igHomeIncFloor = Math.Max(_igHomeIncFloor, _igActiveIncCount);
-                    else _igAwayIncFloor = Math.Max(_igAwayIncFloor, _igActiveIncCount);
-                }
-                else
-                {
-                    int prevSideScore = homeScored ? _igHs : _igAs;
-                    if (homeScored) _igHomeIncFloor = Math.Max(_igHomeIncFloor, prevSideScore);
-                    else _igAwayIncFloor = Math.Max(_igAwayIncFloor, prevSideScore);
-                }
-                _igActiveIncCount = 0;
-
-                var info = LiveMatch.LastGoalNow(homeScored);
-                if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min))
-                {
-                    if (_igMode != IgMode.None) DismissInFmGoal();
-                    _igHs = hs;
-                    _igAs = @as;
-                    _igPrevScorers = c.Scorers;
-                    return;
-                }
-                ShowInFmGoal(now, c, hs, @as, homeScored, info);
-                _igHs = hs;
-                _igAs = @as;
+                if (_igMode != IgMode.None) DismissInFmGoal();
                 return;
             }
+            bool initial = ours > prior;
+            if (!initial && (_igMode != IgMode.Band || (now - _igShownAt).TotalSeconds >= GoalTotalNow())) return;
 
-            // While the GOAL band or conceded card is open, pick up a late scorer / assist / minute update in place.
-            if ((_igMode == IgMode.Goal || _igMode == IgMode.Band) && (now - _igShownAt).TotalSeconds < GoalTotalNow(now))
+            var info = LiveMatch.LastGoalNow(home);
+            if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min))
             {
-                var info = LiveMatch.LastGoalNow(_igHomeScored);
-                if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min))
-                {
-                    DismissInFmGoal();
+                if (_igMode != IgMode.None) DismissInFmGoal();
+                return;
+            }
+            if (initial)
+            {
+                _igActiveIncCount = 0;
+                ShowInFmGoal(now, hs, @as, home, c.Min, c.Period);
+            }
+            RefreshInFmGoalDetails(now, ours, info);
+        }
+
+        private void ShowInFmGoal(DateTime now, int hs, int @as, bool home, string rawMin, string period)
+        {
+            _igGoals++;
+            _igShownAt = now;
+            _igHomeScored = home;
+            _igHasIncident = _igBandOwnGoal = _igSettled = _igFullOpacity = false;
+            _igHot = _igLmbWasDown = _igDismissAsk = false;
+            _igRawName = _igRawAssist = _igRawMin = null;
+            _igBandHold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", 7), 3, 20) : IgBandAfterName;
+            _igMode = IgMode.Band;
+            var lm = LiveMatch.MatchNow;
+            _igFjMatch = lm == null ? null : lm.date + "|" + lm.home + "|" + lm.away;
+            string minute = CardMinute(rawMin, period);
+            _igClockAtGoal = FirstMinuteNumber(minute);
+            _igGoalPeriod = period;
+            SetGoalText(_igBandHero, ref _igBandHeroCache, "GOAL!");
+            SetGoalText(_igMinute, ref _igMinText, minute);
+            SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
+            SetGoalText(_igBandWho, ref _igBandWhoCache, IgWaiting);
+            SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
+            SetBandWidth(0f);
+            _igCard.style.opacity = new StyleFloat(1f);
+            _igCard.style.display = DisplayStyle.Flex;
+        }
+
+        private void RefreshInFmGoalDetails(DateTime now, int sideScore,
+            (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? info)
+        {
+            string who, ast, minute;
+            bool ownGoal;
+            // An unchanged list still points to the previous scorer. An incident count
+            // ahead of the visible score would leak a second goal through spoiler delay.
+            if (info is { } g && g.Count == sideScore && !string.IsNullOrWhiteSpace(g.Scorer))
+            {
+                _igActiveIncCount = g.Count;
+                who = g.Scorer.Trim();
+                ast = g.Assist?.Trim();
+                if (!g.OwnGoal && string.IsNullOrEmpty(ast) && string.Equals(_igRawName, who, StringComparison.OrdinalIgnoreCase))
+                    ast = _igRawAssist;
+                minute = g.Min;
+                ownGoal = g.OwnGoal;
+                if (_igHasIncident && _igRawName == who && _igRawAssist == ast && _igRawMin == minute && ownGoal == _igBandOwnGoal)
                     return;
-                }
-                RefreshInFmGoalDetails(c, _igHomeScored ? hs : @as, info, initial: false);
             }
             else
             {
-                _igPrevScorers = c.Scorers;
-            }
-        }
-
-        private Color ResolveGoalBandAccent()
-        {
-            if (_setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase) && !_igLook.Light)
-                return _igLook.Accent;
-            return new Color(242f / 255f, 177f / 255f, 52f / 255f, 1f); // #f2b134 broadcast amber
-        }
-
-        private void EnsureGoalBandTextures(PpClubBandPalette pal, Color accent)
-        {
-            int accPacked = (Mathf.RoundToInt(Mathf.Clamp01(accent.r) * 255f) << 16)
-                | (Mathf.RoundToInt(Mathf.Clamp01(accent.g) * 255f) << 8)
-                | Mathf.RoundToInt(Mathf.Clamp01(accent.b) * 255f);
-
-            if (_igBandGradTex == null || _igBandAppliedPal != pal)
-            {
-                _igBandAppliedPal = pal;
-                if (_igBandGradTex != null) { try { UnityEngine.Object.Destroy(_igBandGradTex); } catch (Exception) { } _igBandGradTex = null; }
-                const int W = 256;
-                var rgba = new byte[W * 4];
-                for (int x = 0; x < W; x++)
+                // The web may receive the scorer first. A v1 card identifies a goal by
+                // fixture, scoring side and BOTH scores. Older envelopes use the frozen
+                // goal clock, never the advancing clock at the time the name arrives.
+                if (_igActiveIncCount > 0) return;
+                if (_igFjMatch == null)
                 {
-                    float t = x / (float)(W - 1);
-                    Color c = t <= 0.42f ? Color.Lerp(pal.Left, pal.Mid, t / 0.42f)
-                        : t <= 0.76f ? Color.Lerp(pal.Mid, pal.Right, (t - 0.42f) / 0.34f)
-                        : pal.Right;
-                    float a = Mathf.Lerp(0.96f, 0.88f, t);   // band-centre-v1: solid box, no fade to the right
-                    int o = x * 4;
-                    rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
-                    rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
-                    rgba[o + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f);
-                    rgba[o + 3] = (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f);
+                    var lm = LiveMatch.MatchNow;
+                    if (lm == null) return;
+                    _igFjMatch = lm.date + "|" + lm.home + "|" + lm.away;
                 }
-                _igBandGradTex = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("goal-band-grad"));
-                if (_igBandInner != null && _igBandGradTex != null) SetPicture(_igBandInner, _igBandGradTex);
-            }
-
-            if (_igBandLineTex == null || _igBandAccentPacked != accPacked)
-            {
-                _igBandAccentPacked = accPacked;
-                if (_igBandLineTex != null) { try { UnityEngine.Object.Destroy(_igBandLineTex); } catch (Exception) { } _igBandLineTex = null; }
-                const int W = 256;
-                var rgba = new byte[W * 4];
-                byte ar = (byte)Mathf.RoundToInt(Mathf.Clamp01(accent.r) * 255f);
-                byte ag = (byte)Mathf.RoundToInt(Mathf.Clamp01(accent.g) * 255f);
-                byte ab = (byte)Mathf.RoundToInt(Mathf.Clamp01(accent.b) * 255f);
-                for (int x = 0; x < W; x++)
+                var fj = InFmFjStore.LatestFor(_igFjMatch, _igShownAt.AddSeconds(-2));
+                if (fj == null || string.IsNullOrWhiteSpace(fj.Who)) return;
+                if (fj.Card?.Score is { } score)
                 {
-                    float t = x / (float)(W - 1);
-                    float a = 1f;
-                    int o = x * 4;
-                    rgba[o] = ar; rgba[o + 1] = ag; rgba[o + 2] = ab;
-                    rgba[o + 3] = (byte)Mathf.RoundToInt(Mathf.Clamp01(a * a) * 255f);
+                    if (score.Hs != _igHs || score.As != _igAs || score.Side != (_igHomeScored ? "h" : "a")) return;
                 }
-                _igBandLineTex = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("goal-band-line"));
-                if (_igBandTopLine != null && _igBandLineTex != null) SetPicture(_igBandTopLine, _igBandLineTex);
-                if (_igBandBotLine != null && _igBandLineTex != null) SetPicture(_igBandBotLine, _igBandLineTex);
+                else
+                {
+                    if (_igClockAtGoal < 0 || Math.Abs(fj.T - _igClockAtGoal) > 3) return;
+                    string key = fj.Mid + "|" + fj.T + "|" + fj.Who;
+                    if (_igFjUsed == key) return;
+                    _igFjUsed = key;
+                }
+                who = fj.Who.Trim();
+                ast = fj.Ast?.Trim();
+                minute = fj.Card?.Score?.Min ?? ScoreText(fj.T);
+                ownGoal = false;
+                if (_igHasIncident && _igRawName == who && _igRawAssist == ast && _igRawMin == minute) return;
             }
-        }
-
-        private void SyncGoalBandInnerWidth()
-        {
-            if (_igBandInner == null) return;
-            float panelW = PpPx(IgBandBoxW);   // band-centre-v1: fixed box width (jacob: ~ top 정보창 long card)
-            if (Mathf.Abs(panelW - _igBandLastInnerW) > 0.5f)
+            if (!_igHasIncident)
             {
-                _igBandLastInnerW = panelW;
-                _igBandInner.style.width = _igBandInner.style.minWidth = new StyleLength(panelW);
+                _igHasIncident = true;
+                _igNameAt = now;
             }
-        }
-
-        private void StartInFmBandPullback(DateTime now, int hs, int @as, string rawMin)
-        {
-            double age = (now - _igShownAt).TotalSeconds;
-            float curPct = age < IgBandWipeIn
-                ? (1f - Mathf.Pow(1f - Mathf.Clamp01((float)(age / IgBandWipeIn)), 3f)) * 100f
-                : 100f;
-            _igBandPullFromPct = Mathf.Clamp(curPct, 8f, 100f);
-            _igMode = IgMode.BandPullback;
-            _igShownAt = now;
-            _igSettled = false;
-            _igFullOpacity = false;
-            SetGoalText(_igBandHero, ref _igBandHeroCache, "VAR 취소");
-            SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
-            SetBandMetaLabel("VAR 판독 · 득점 취소");
-            if (_igBandClip != null && _igBandClip.style.display != DisplayStyle.Flex)
-                _igBandClip.style.display = DisplayStyle.Flex;
-            Plugin.L.LogInfo($"In-FM goal (lab): VAR revert within hold -> band pullback, score now {hs}-{@as} ({FormatMinute(rawMin)}).");
-        }
-
-        private void SetBandMetaLabel(string meta)
-        {
-            if (_igBandMeta == null) return;
-            meta ??= "";
-            var want = meta.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_igBandMeta.style.display != want) _igBandMeta.style.display = new StyleEnum<DisplayStyle>(want);
+            _igRawName = who;
+            _igRawAssist = ast;
+            _igRawMin = minute;
+            _igBandOwnGoal = ownGoal;
+            SetGoalText(_igBandWho, ref _igBandWhoCache, ShortPerson(who));
+            if (!string.IsNullOrWhiteSpace(minute))
+                SetGoalText(_igMinute, ref _igMinText, CardMinute(minute, _igGoalPeriod));
+            string meta = ownGoal ? "· 상대 자책골"
+                : string.IsNullOrWhiteSpace(ast) || string.Equals(ast, who, StringComparison.OrdinalIgnoreCase) ? ""
+                : "· 도움 " + ShortPerson(ast);
             SetGoalText(_igBandMeta, ref _igBandMetaCache, meta);
         }
 
-        private void ShowInFmGoal(DateTime now,
-            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
-            int hs, int @as, bool homeScored,
-            (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? info)
+        private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin, string period, bool pull)
         {
-            bool ours = homeScored == c.MineHome;
-            _igGoals++;
+            _igBandPullFromPct = Mathf.Clamp(_igBandLastWipe, 8f, 100f);
+            _igMode = pull ? IgMode.BandPullback : IgMode.Var;
             _igShownAt = now;
-            _igHomeScored = homeScored;
-            _igHasIncident = false;
-            _igSettled = false;
-            _igFullOpacity = false;
-            _igBandOwnGoal = false;
-            _igMinText = null;   // band-who-v1: the 2nd goal kept the 1st goal's minute (51′ shown as 50′)
-            _igHot = _igLmbWasDown = _igDismissAsk = false;
-
-            if (_igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;
-
-            if (ours && _igBandClip != null)
-            {
-                // Option A broadcast band (full-width @ ~36% screen height, ClubBand claret->transparent, 2px amber lines, 2.5s)
-                _igMode = IgMode.Band;
-                if (_igCard.style.display != DisplayStyle.None) _igCard.style.display = DisplayStyle.None;
-
-                SyncGoalBandInnerWidth();
-                var det = LiveMatch.MatchNow;
-                var pal = ResolvePpClubBandPalette(det, homeScored, true);
-                Color accent = ResolveGoalBandAccent();
-                EnsureGoalBandTextures(pal, accent);
-                if (_igBandHero != null) _igBandHero.style.color = new StyleColor(accent);
-                if (_igBandMeta != null) _igBandMeta.style.color = new StyleColor(pal.Kicker);
-
-                SetGoalText(_igBandHero, ref _igBandHeroCache, "GOAL!");
-                SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
-
-                RefreshInFmGoalDetails(c, homeScored ? hs : @as, info, initial: true);
-
-                _igBandLastWipe = -1f;
-                _igBandClip.style.opacity = new StyleFloat(1f);
-                _igBandClip.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));
-                if (_igBandClip.style.display != DisplayStyle.Flex) _igBandClip.style.display = DisplayStyle.Flex;
-
-                Plugin.L.LogInfo($"In-FM goal (lab): GOAL band {hs}-{@as} ({_igBandWhoCache} / {_igBandMetaCache}).");
-                return;
-            }
-
-            // Conceded goal ("Their goal: no band, keep today's behaviour"):
-            _igMode = IgMode.Goal;
-            if (_igBandClip != null && _igBandClip.style.display != DisplayStyle.None) _igBandClip.style.display = DisplayStyle.None;
-
-            ApplyGoalCardLook();
-            var look = GoalPartLook;
-            if (_igPartLayer != null) _igPartLayer.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-            Color edge = look.OpponentEdge;
-            _igCard.style.borderLeftColor = new StyleColor(edge);
-            Pad(_igCard, 15f, 9f);
-            _igCard.style.minWidth = new StyleLength(320f);
-
-            SetGoalText(_igTitle, ref _igTitleText, "실점");
-            _igTitle.style.fontSize = new StyleLength(_weblookOn ? 32f : 30f);
-            _igTitle.style.color = new StyleColor(look.Dim);
-
-            float numSize = _weblookOn ? 25f : 22f;
-            _igHomeNum.style.fontSize = new StyleLength(numSize);
-            _igAwayNum.style.fontSize = new StyleLength(numSize);
-            _igHomeNum.style.color = new StyleColor(homeScored ? look.Accent : look.Text);
-            _igAwayNum.style.color = new StyleColor(!homeScored ? look.Accent : look.Text);
-
-            if (_weblookOn) StyleWebMinPill(_igMinute, look, false);
-            else _igMinute.style.color = new StyleColor(look.Dim);
-            _igScorer.style.fontSize = new StyleLength(_weblookOn ? 17f : 18f);
-            _igScorer.style.color = new StyleColor(look.Dim);
-
-            SetGoalText(_igHomeClub, ref _igHomeClubText, ShortClub(c.Home));
-            SetGoalText(_igAwayClub, ref _igAwayClubText, ShortClub(c.Away));
-            SetGoalText(_igHomeNum, ref _igHomeNumText, ScoreText(hs));
-            SetGoalText(_igAwayNum, ref _igAwayNumText, ScoreText(@as));
-
-            RefreshInFmGoalDetails(c, homeScored ? hs : @as, info, initial: true);
-
-            _igCard.style.opacity = new StyleFloat(0f);
-            SetGoalSlideOffset(IgSlidePx);
-            if (_igCard.style.display != DisplayStyle.Flex) _igCard.style.display = DisplayStyle.Flex;
-
-            Plugin.L.LogInfo($"In-FM goal (lab): conceded {hs}-{@as} ({_igMinText} {_igScorerText}).");
+            _igSettled = _igFullOpacity = false;
+            SetGoalText(_igBandHero, ref _igBandHeroCache, "VAR");
+            SetGoalText(_igMinute, ref _igMinText, CardMinute(rawMin, period));
+            SetGoalText(_igBandScore, ref _igBandScoreCache, ScoreText(hs) + " – " + ScoreText(@as));
+            SetGoalText(_igBandWho, ref _igBandWhoCache, "판독 결과 득점 취소");
+            SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
+            if (pull) return;
+            SetBandWidth(0f);
+            _igCard.style.opacity = new StyleFloat(1f);
+            _igCard.style.display = DisplayStyle.Flex;
         }
 
-        private static int ResolveSeasonGoalNumber(string rawScorer, bool homeScored, FjData fj)
+        private void SetBandWidth(float pct)
         {
-            if (fj?.Sea?.G is int fg && fg > 0) return fg;
-            if (fj?.Lg?.N is int flg && flg > 0 && fj?.Sea == null) return flg;
-            if (string.IsNullOrWhiteSpace(rawScorer)) return 0;
-            int today = Math.Max(1, LiveMatch.GoalsInMatchBy(homeScored, rawScorer));
-            if (LiveHub.SeasonByName(rawScorer) is { } sb && sb.Goals >= 0) return sb.Goals + today;
-            string sp = ShortPerson(rawScorer);
-            if (sp.Length > 0 && LiveHub.SeasonByName(sp) is { } sb2 && sb2.Goals >= 0) return sb2.Goals + today;
-            return 0;
-        }
-
-        private void RefreshInFmGoalDetails(
-            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
-            int sideScore,
-            (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? info,
-            bool initial)
-        {
-            string clubFallback = ShortClub(_igHomeScored ? c.Home : c.Away);
-            string minute = null, scorer = null, rawScorer = null, rawAssist = null, assist = "", mile = null;
-            bool ownGoal = _igBandOwnGoal;
-            FjData matchedFj = null;
-            int floor = _igHomeScored ? _igHomeIncFloor : _igAwayIncFloor;
-
-            // 1. Prefer FM's per-side incident list once a new goal incident beyond earlier goals has landed.
-            if (info.HasValue && !string.IsNullOrWhiteSpace(info.Value.Scorer)
-                && (info.Value.Count >= sideScore || info.Value.Count > floor))
-            {
-                var g = info.Value;
-                ownGoal = g.OwnGoal;
-                rawScorer = g.Scorer.Trim();
-                scorer = g.OwnGoal ? (_igMode == IgMode.Band ? ShortPerson(g.Scorer) : FormatOwnGoal(g.Scorer)) : ShortPerson(g.Scorer);
-                if (!g.OwnGoal && !string.IsNullOrWhiteSpace(g.Assist)
-                    && !string.Equals(g.Assist.Trim(), rawScorer, StringComparison.OrdinalIgnoreCase))
-                {
-                    rawAssist = ShortPerson(g.Assist);
-                    assist = "·  도움 " + rawAssist;
-                }
-                if (!string.IsNullOrWhiteSpace(g.Min)) minute = FormatMinute(g.Min);
-                int mNum = FirstMinuteNumber(minute ?? c.Min);
-                if (!g.OwnGoal && mNum >= 0) InFmFjStore.TryGet(rawScorer, mNum, out matchedFj);
-                mile = g.OwnGoal ? "" : GoalMilestone(rawScorer, _igHomeScored);
-                if (!_igHasIncident) _igNameAt = DateTime.UtcNow;
-                _igHasIncident = true;
-                _igActiveIncCount = g.Count;
-                _igPrevScorers = c.Scorers;
-            }
-            // 1b. goal-fj-v1: our goal only, fallback to newest fj feed item within 3 minutes when FM's incident list lags.
-            if (scorer == null && !_igHasIncident && (_igMode == IgMode.Goal || _igMode == IgMode.Band) && _igHomeScored == c.MineHome)
-            {
-                var lm = LiveMatch.MatchNow;
-                var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away, _igShownAt.AddSeconds(-2));
-                int cardMin = FirstMinuteNumber(CardMinute(c.Min));
-                if (fj != null && !string.IsNullOrWhiteSpace(fj.Who) && cardMin >= 0 && Math.Abs(fj.T - cardMin) <= 3 && fj.Mid + "|" + fj.T != _igFjUsed)
-                {
-                    matchedFj = fj;
-                    rawScorer = fj.Who.Trim();
-                    scorer = ShortPerson(rawScorer);
-                    minute = FormatMinute(ScoreText(fj.T));
-                    if (!string.IsNullOrWhiteSpace(fj.Ast) && !string.Equals(fj.Ast.Trim(), rawScorer, StringComparison.OrdinalIgnoreCase))
-                    {
-                        rawAssist = ShortPerson(fj.Ast);
-                        assist = "·  도움 " + rawAssist;
-                    }
-                    mile = GoalMilestone(rawScorer, _igHomeScored);
-                    _igFjUsed = fj.Mid + "|" + fj.T; _igNameAt = DateTime.UtcNow; _igHasIncident = true;
-                    Plugin.L.LogInfo($"In-FM goal (lab): name from fj feed {scorer} {fj.T}′ (FM list {(info.HasValue ? "count " + info.Value.Count + " floor " + floor : "none")}).");
-                }
-            }
-            if (initial && !_igHasIncident && _igWhoDiag < 12)
-            {
-                _igWhoDiag++;
-                Plugin.L.LogInfo($"[goal-who] side {(_igHomeScored ? "H" : "A")} list {(info.HasValue ? "count " + info.Value.Count + " floor " + floor + " name " + (string.IsNullOrWhiteSpace(info.Value.Scorer) ? "-" : "yes") : "none")} live {LiveMatch.LiveNow} need {sideScore}");
-            }
-
-            if (_igMode == IgMode.Band)
-            {
-                _igBandOwnGoal = ownGoal;
-                SetGoalText(_igBandHero, ref _igBandHeroCache, ownGoal ? "자책골" : "GOAL!");
-                string minNow = minute ?? (_igMinText ?? CardMinute(c.Min, c.Period));
-                if (!string.IsNullOrEmpty(minute)) _igMinText = minute;
-                else if (initial) _igMinText = minNow;
-
-                string whoBase = scorer ?? (initial ? clubFallback : null);
-                if (!string.IsNullOrEmpty(whoBase))
-                {
-                    string whoLine = string.IsNullOrEmpty(_igMinText) ? whoBase : whoBase + " " + _igMinText;
-                    SetGoalText(_igBandWho, ref _igBandWhoCache, whoLine);
-                }
-
-                if (ownGoal)
-                {
-                    SetBandMetaLabel("상대 자책골");
-                }
-                else if (_igHasIncident || initial)
-                {
-                    int seaN = rawScorer != null ? ResolveSeasonGoalNumber(rawScorer, _igHomeScored, matchedFj) : 0;
-                    string astPart = !string.IsNullOrEmpty(rawAssist) ? "도움 " + rawAssist : "";
-                    string seaPart = seaN > 0 ? "시즌 " + ScoreText(seaN) + "호" : "";
-                    string metaLine = astPart.Length > 0 && seaPart.Length > 0 ? astPart + " · " + seaPart
-                        : astPart.Length > 0 ? astPart
-                        : seaPart;
-                    SetBandMetaLabel(metaLine);
-                }
-                return;
-            }
-
-            if (initial)
-            {
-                minute ??= CardMinute(c.Min, c.Period);
-                scorer ??= clubFallback;
-                SetMinuteLabel(minute);
-                SetGoalText(_igScorer, ref _igScorerText, scorer);
-                SetAssistLabel(assist);
-                SetMileLabel(mile ?? "");
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(minute)) SetMinuteLabel(minute);
-            if (!string.IsNullOrEmpty(scorer)) SetGoalText(_igScorer, ref _igScorerText, scorer);
-            if (assist.Length > 0 || _igHasIncident) SetAssistLabel(assist);
-            if (mile != null) SetMileLabel(mile);
-        }
-
-        // milestone-v1: season count = last full report's goals (before this match) + this match's goals so far.
-        // Only round numbers (5, 10, 15, 20, 25, 30, 40, 50) get a season line; 2 / 3+ goals today = 멀티골 / 해트트릭.
-        private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };
-        private string GoalMilestone(string scorer, bool home)
-        {
-            try
-            {
-                if (!InFmExtraOn("milestone") || string.IsNullOrWhiteSpace(scorer)) return "";
-                int today = LiveMatch.GoalsInMatchBy(home, scorer);
-                if (today <= 0) return "";
-                string multi = today == 2 ? "멀티골" : today == 3 ? "해트트릭" : today > 3 ? "오늘 " + today + "골째" : "";
-                string season = "";
-                if (LiveHub.SeasonByName(scorer) is { } sb)
-                {
-                    int n = sb.Goals + today;
-                    if (Array.IndexOf(MileSteps, n) >= 0) season = "시즌 " + n + "호 골";
-                }
-                if (season.Length > 0 && multi.Length > 0) return multi + "  ·  " + season;
-                string line = season.Length > 0 ? season : multi;
-                if (line.Length > 0 && _igMileText != line) Plugin.L.LogInfo("In-FM goal (lab): milestone '" + line + "' for " + ShortPerson(scorer) + ".");
-                return line;
-            }
-            catch (Exception) { return ""; }
-        }
-
-        private void SetMileLabel(string mile)
-        {
-            if (_igMile == null) return;
-            mile ??= "";
-            var want = mile.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_igMile.style.display != want) _igMile.style.display = new StyleEnum<DisplayStyle>(want);
-            SetGoalText(_igMile, ref _igMileText, mile);
-        }
-
-        private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin)
-        {
-            _igMode = IgMode.Var;
-            _igShownAt = now;
-            _igHasIncident = false;
-            _igSettled = false;
-            _igFullOpacity = false;
-            _igHot = _igLmbWasDown = _igDismissAsk = false;
-
-            ApplyGoalCardLook();
-            if (_igBandClip != null && _igBandClip.style.display != DisplayStyle.None) _igBandClip.style.display = DisplayStyle.None;
-            if (_igCard.style.display != DisplayStyle.None) _igCard.style.display = DisplayStyle.None;
-            _igVarBox.style.opacity = new StyleFloat(0f);
-            SetGoalSlideOffset(IgSlidePx);
-            if (_igVarBox.style.display != DisplayStyle.Flex) _igVarBox.style.display = DisplayStyle.Flex;
-
-            Plugin.L.LogInfo($"In-FM goal (lab): VAR disallowed, score now {hs}-{@as} ({FormatMinute(rawMin)}).");
+            if (_igBandLastWipe == pct) return;
+            _igBandLastWipe = pct;
+            // The inner gradient and labels are fixed-width. Only the clipping box wipes.
+            _igBandClip.style.width = new StyleLength(IgBandBoxW * 0.01f * pct / _igBuiltK);
         }
 
         private void AnimateInFmGoal(DateTime now)
         {
             if (_igMode == IgMode.None) return;
-            double total = GoalTotalNow(now);
-            double age = (now - _igShownAt).TotalSeconds;
+            double total = GoalTotalNow(), age = (now - _igShownAt).TotalSeconds;
             if (age >= total)
             {
                 DismissInFmGoal();
                 return;
             }
-
             _igShownFrames++;
-            if (_igMode == IgMode.Band)
-            {
-                if (_igBandClip == null) return;
-                SyncGoalBandInnerWidth();
-                if (age < IgBandWipeIn)
-                {
-                    float t = Mathf.Clamp01((float)(age / IgBandWipeIn));
-                    float pct = (1f - (1f - t) * (1f - t) * (1f - t)) * 100f;
-                    if (Mathf.Abs(pct - _igBandLastWipe) > 0.25f)
-                    {
-                        _igBandLastWipe = pct;
-                        _igBandClip.style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
-                    }
-                }
-                else if (age <= total - IgBandFadeOut)
-                {
-                    if (!_igSettled)
-                    {
-                        _igSettled = true;
-                        _igBandLastWipe = 100f;
-                        _igBandClip.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
-                    }
-                    if (!_igFullOpacity)
-                    {
-                        _igFullOpacity = true;
-                        _igBandClip.style.opacity = new StyleFloat(1f);
-                    }
-                }
-                else
-                {
-                    if (!_igSettled)
-                    {
-                        _igSettled = true;
-                        _igBandLastWipe = 100f;
-                        _igBandClip.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
-                    }
-                    float alpha = Mathf.Clamp01((float)((total - age) / IgBandFadeOut));
-                    _igBandClip.style.opacity = new StyleFloat(alpha);
-                }
-                return;
-            }
-
             if (_igMode == IgMode.BandPullback)
             {
-                if (_igBandClip == null) return;
                 float t = Mathf.Clamp01((float)(age / IgBandPullback));
                 float ease = 1f - t * t;
-                float pct = _igBandPullFromPct * ease;
-                _igBandClip.style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
-                _igBandClip.style.opacity = new StyleFloat(Mathf.Clamp01(ease * 1.15f));
+                SetBandWidth(_igBandPullFromPct * ease);
+                _igCard.style.opacity = new StyleFloat(ease);
                 return;
             }
-
-            double fadeIn = _igMode == IgMode.Goal ? IgFadeIn : IgVarFadeIn;
-            var active = _igMode == IgMode.Goal ? _igCard : _igVarBox;
-            if (age < fadeIn)
+            if (age < IgBandWipeIn)
             {
-                float t = Mathf.Clamp01((float)(age / fadeIn));
-                float ease = 1f - (1f - t) * (1f - t);
-                active.style.opacity = new StyleFloat(ease);
-                SetGoalSlideOffset((1f - ease) * IgSlidePx);
+                float t = Mathf.Clamp01((float)(age / IgBandWipeIn));
+                SetBandWidth((1f - (1f - t) * (1f - t) * (1f - t)) * 100f);
+                return;
             }
-            else if (age <= total - IgFadeOut)
+            if (!_igSettled)
             {
-                if (!_igSettled)
-                {
-                    _igSettled = true;
-                    SetGoalSlideOffset(0f);
-                }
-                if (!_igFullOpacity)
-                {
-                    _igFullOpacity = true;
-                    active.style.opacity = new StyleFloat(1f);
-                }
+                _igSettled = true;
+                SetBandWidth(100f);
             }
-            else
+            if (age > total - IgBandFadeOut)
             {
-                if (!_igSettled)
-                {
-                    _igSettled = true;
-                    SetGoalSlideOffset(0f);
-                }
-                float alpha = Mathf.Clamp01((float)((total - age) / IgFadeOut));
-                active.style.opacity = new StyleFloat(alpha);
                 _igFullOpacity = false;
+                _igCard.style.opacity = new StyleFloat(Mathf.Clamp01((float)((total - age) / IgBandFadeOut)));
             }
-        }
-
-        private void SetGoalSlideOffset(float downPx)
-        {
-            if (_igHolder == null || Math.Abs(downPx - _igLastSlide) < 0.05f) return;
-            _igLastSlide = downPx;
-            if (_moveOn && _mvGoal.HasCustomPos) _igHolder.style.top = new StyleLength(_mvGoal.PosY + downPx);
-            else if (_igBuiltPlace == "bl") _igHolder.style.bottom = new StyleLength(IgBottomY - downPx);
-            else _igHolder.style.top = new StyleLength((_igBelowBar ? 150f : IgTopY) + downPx);
+            else if (!_igFullOpacity)
+            {
+                // A late name can extend a band that already started to fade.
+                _igFullOpacity = true;
+                _igCard.style.opacity = new StyleFloat(1f);
+            }
         }
 
         private void DismissInFmGoal()
         {
-            if ((_igMode == IgMode.Goal || _igMode == IgMode.Band) && _igActiveIncCount > 0)
-            {
-                if (_igHomeScored) _igHomeIncFloor = Math.Max(_igHomeIncFloor, _igActiveIncCount);
-                else _igAwayIncFloor = Math.Max(_igAwayIncFloor, _igActiveIncCount);
-            }
             _igActiveIncCount = 0;
             _igMode = IgMode.None;
             _igShownAt = DateTime.MinValue;
-            _igBandOwnGoal = false;
-            _igHot = _igLmbWasDown = _igDismissAsk = false; _mvGoal.ClearHot();
-            if (_igBandClip != null && _igBandClip.style.display != DisplayStyle.None) _igBandClip.style.display = DisplayStyle.None;
-            if (_igCard != null && _igCard.style.display != DisplayStyle.None) _igCard.style.display = DisplayStyle.None;
-            if (_igVarBox != null && _igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;
+            _igHot = _igLmbWasDown = _igDismissAsk = false;
+            _mvGoal.ClearHot();
+            if (_igCard != null) _igCard.style.display = DisplayStyle.None;
         }
 
         private void BuildInFmGoalQueued()
@@ -1172,252 +793,137 @@ namespace SeasonReview
             var (host, root, _) = CreateDocument(OwnName + "InFmGoal", 2.5f, out var own);
             _igObject = host;
             _igSettings = own;
-            _igBuiltPlace = _igPlace;
+            _igBuiltK = InFmTextK();
             bool is720 = _igBuilt720 = PpPanelScale() < 0.74f;
             float minFs = 11.5f / PpPanelScale();
-            _igLastSlide = -1f;
-            _igBandLastInnerW = -1f;
+            float w = PpPx(IgBandBoxW), h = PpPx(IgBandBoxH);
+            _igBandLastWipe = -1f;
             root.pickingMode = PickingMode.Ignore;
             yield return ("goal", "CreateDocument");
 
-            // 1. Full-width Option A Broadcast GOAL Band (~36% screen height, pointer pass-through)
-            var initDet = LiveMatch.MatchNow;
-            var initPal = ResolvePpClubBandPalette(initDet, initDet?.mineHome ?? true, true);
-            Color initAcc = ResolveGoalBandAccent();
-            EnsureGoalBandTextures(initPal, initAcc);
+            // Reuse the board's contrast-adjusted club palette. The only texture is
+            // baked on a queue turn, never during a score update or a name refresh.
+            var det = LiveMatch.MatchNow;
+            bool home = det?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
+            var pal = ResolvePpClubBandPalette(det, home, true);
+            Color primary = BoardColor(home ? det?.HomePrimary : det?.AwayPrimary, TryGetOurClubColor() ?? pal.Left);
+            Color edge = _igLook.ResolveClubEdge(primary);
+            Color minute = EnsureContrast(PpAmber, pal.Left, 4.5f, false);
+            // Keep the edge in the club colour. Lower the background so the edge remains
+            // distinct even for a dark primary whose palette starts at the exact same RGB.
+            var shade = new Color(0.035f, 0.045f, 0.07f, 1f);
+            Color left = Color.Lerp(pal.Left, shade, 0.32f);
+            _igBandGradTex = BakePpClubBandGradTex(left, Color.Lerp(pal.Mid, shade, 0.32f),
+                Color.Lerp(pal.Right, shade, 0.32f), "goal-web-band");
             yield return ("goal", "BakeBand");
 
-            float bandH = is720 ? Mathf.Max(PpPx(IgBandBoxH), minFs * 6.4f) : PpPx(IgBandBoxH);
-            float lineH = Mathf.Max(2f, PpPx(2f));
+            // Full-panel centring works at every aspect ratio. InFmMover can convert
+            // this holder to absolute left/top anchoring without moving a sibling.
+            var holder = _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
+            holder.style.position = Position.Absolute;
+            holder.style.left = holder.style.right = holder.style.top = holder.style.bottom = new StyleLength(0f);
+            holder.style.alignItems = Align.Center;
+            holder.style.justifyContent = Justify.Center;
+            var card = _igCard = new VisualElement { pickingMode = PickingMode.Ignore };
+            card.style.display = DisplayStyle.None;
+            card.style.width = new StyleLength(w);
+            card.style.height = new StyleLength(h);
+            card.style.flexShrink = new StyleFloat(0f);
+            holder.Add(card);
+            root.Add(holder);
             _igBandClip = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igBandClip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _igBandClip.style.position = new StyleEnum<Position>(Position.Absolute);
-            _igBandClip.style.left = new StyleLength(0f);
-            _igBandClip.style.top = new StyleLength(0f);
-            _igBandClip.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
-            _igBandClip.style.height = new StyleLength(bandH);
+            _igBandClip.style.position = Position.Absolute;
+            _igBandClip.style.left = _igBandClip.style.top = _igBandClip.style.bottom = new StyleLength(0f);
             if (_clip) _igBandClip.style.overflow = _hidden;
+            card.Add(_igBandClip);
+            var inner = _igBandInner = new VisualElement { pickingMode = PickingMode.Ignore };
+            inner.style.width = inner.style.minWidth = new StyleLength(w);
+            inner.style.flexGrow = new StyleFloat(1f);
+            inner.style.flexDirection = FlexDirection.Column;
+            inner.style.justifyContent = Justify.Center;
+            inner.style.paddingLeft = new StyleLength(PpPx(20f));
+            inner.style.paddingRight = new StyleLength(PpPx(24f));
+            inner.style.borderLeftWidth = new StyleFloat(PpPx(6f));
+            inner.style.borderLeftColor = new StyleColor(edge);
+            Round(inner, PpPx(6f));
+            if (_igBandGradTex != null) SetPicture(inner, _igBandGradTex);
+            else inner.style.backgroundColor = new StyleColor(left);
+            inner.style.opacity = new StyleFloat(0.96f);
+            _igBandClip.Add(inner);
+            yield return ("goal", "BuildBandFrame");
 
-            _igBandInner = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igBandInner.style.position = new StyleEnum<Position>(Position.Relative);
-            _igBandInner.style.height = new StyleLength(bandH);
-            _igBandInner.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            _igBandInner.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _igBandInner.style.paddingLeft = new StyleLength(PpPx(22f));
-            _igBandInner.style.paddingRight = new StyleLength(PpPx(24f));
-            SyncGoalBandInnerWidth();
-            if (_igBandGradTex != null) SetPicture(_igBandInner, _igBandGradTex);
-            else _igBandInner.style.backgroundColor = new StyleColor(initPal.Left);
-
-            _igBandTopLine = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igBandTopLine.style.position = new StyleEnum<Position>(Position.Absolute);
-            _igBandTopLine.style.left = _igBandTopLine.style.right = _igBandTopLine.style.top = new StyleLength(0f);
-            _igBandTopLine.style.height = new StyleLength(lineH);
-            if (_igBandLineTex != null) SetPicture(_igBandTopLine, _igBandLineTex);
-            else _igBandTopLine.style.backgroundColor = new StyleColor(initAcc);
-
-            _igBandBotLine = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igBandBotLine.style.position = new StyleEnum<Position>(Position.Absolute);
-            _igBandBotLine.style.left = _igBandBotLine.style.right = _igBandBotLine.style.bottom = new StyleLength(0f);
-            _igBandBotLine.style.height = new StyleLength(lineH);
-            if (_igBandLineTex != null) SetPicture(_igBandBotLine, _igBandLineTex);
-            else _igBandBotLine.style.backgroundColor = new StyleColor(initAcc);
-
-            _igBandHero = GoalLabel("GOAL!", PpFs(42f, is720, minFs), initAcc, bold: true);
-            Try(() => _igBandHero.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.BoldAndItalic));
-            _igBandHero.style.paddingRight = new StyleLength(PpPx(10f));
-            _igBandHero.style.marginRight = new StyleLength(PpPx(12f));
+            var top = new VisualElement { pickingMode = PickingMode.Ignore };
+            top.style.flexDirection = FlexDirection.Row;
+            top.style.alignItems = Align.Center;
+            top.style.height = new StyleLength(PpPx(54f));
+            top.style.flexShrink = new StyleFloat(1f);
+            _igBandHero = GoalLabel("GOAL!", PpFs(42f, is720, minFs), Color.white, true);
             _igBandHero.style.flexShrink = new StyleFloat(0f);
-
-            var bandMid = new VisualElement { pickingMode = PickingMode.Ignore };
-            bandMid.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            Try(() => bandMid.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            bandMid.style.flexGrow = bandMid.style.flexShrink = new StyleFloat(1f);
-            bandMid.style.minWidth = new StyleLength(0f);
-
-            _igBandWho = GoalLabel("", PpFs(22f, is720, minFs), Color.white, bold: true);
-            _igBandMeta = GoalLabel("", PpFs(14f, is720, minFs), initPal.Kicker, bold: true);
-            _igBandMeta.style.marginTop = new StyleLength(PpPx(3f));
-            _igBandMeta.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            bandMid.Add(_igBandWho);
-            bandMid.Add(_igBandMeta);
-
-            _igBandScore = GoalLabel("", PpFs(36f, is720, minFs), Color.white, bold: true);
-            _igBandScore.style.marginLeft = new StyleLength(PpPx(12f));
+            _igMinute = GoalLabel("", PpFs(20f, is720, minFs), minute, true);
+            _igMinute.style.marginLeft = new StyleLength(PpPx(14f));
+            _igMinute.style.flexGrow = new StyleFloat(1f);
+            _igMinute.style.minWidth = new StyleLength(0f);
+            _igBandScore = GoalLabel("", PpFs(34f, is720, minFs), Color.white, true);
             _igBandScore.style.flexShrink = new StyleFloat(0f);
-            Try(() => _igBandScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+            top.Add(_igBandHero);
+            top.Add(_igMinute);
+            top.Add(_igBandScore);
+            inner.Add(top);
+            yield return ("goal", "BuildBandScore");
 
-            // band-2row-v1 (jacob '가운데 이름 짤려나오고'): row 1 = GOAL! … score, row 2 = scorer + minute / 도움 line, full box width
-            _igBandInner.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _igBandInner.style.alignItems = new StyleEnum<Align>(Align.Stretch);
-            Try(() => _igBandInner.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            var bandTop = new VisualElement { pickingMode = PickingMode.Ignore };
-            bandTop.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            bandTop.style.alignItems = new StyleEnum<Align>(Align.Center);
-            Try(() => bandTop.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
-            _igBandHero.style.marginRight = new StyleLength(0f);
-            bandTop.Add(_igBandHero);
-            bandTop.Add(_igBandScore);
-            bandMid.style.flexGrow = new StyleFloat(0f);
-            bandMid.style.marginTop = new StyleLength(PpPx(2f));
-            _igBandInner.Add(_igBandTopLine);
-            _igBandInner.Add(_igBandBotLine);
-            _igBandInner.Add(bandTop);
-            _igBandInner.Add(bandMid);
-            _igBandClip.Add(_igBandInner);
-            // band-centre-v1: full-screen centring wrapper → fixed box → clip (wipe % of the box)
-            _igBandWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igBandWrap.style.position = new StyleEnum<Position>(Position.Absolute);
-            _igBandWrap.style.left = _igBandWrap.style.right = _igBandWrap.style.top = _igBandWrap.style.bottom = new StyleLength(0f);
-            _igBandWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
-            Try(() => _igBandWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            var bandBox = new VisualElement { pickingMode = PickingMode.Ignore };
-            bandBox.style.position = new StyleEnum<Position>(Position.Relative);
-            bandBox.style.width = new StyleLength(PpPx(IgBandBoxW));
-            bandBox.style.height = new StyleLength(bandH);
-            bandBox.Add(_igBandClip);
-            _igBandWrap.Add(bandBox);
-            root.Add(_igBandWrap);
-            yield return ("goal", "BuildBand");
+            var names = _igMainRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            names.style.flexDirection = FlexDirection.Row;
+            names.style.alignItems = Align.Center;
+            names.style.height = new StyleLength(PpPx(32f));
+            names.style.marginTop = new StyleLength(PpPx(6f));
+            _igBandWho = GoalLabel("", PpFs(22f, is720, minFs), Color.white, true);
+            _igBandMeta = GoalLabel("", PpFs(16f, is720, minFs), pal.Kicker, true);
+            _igBandWho.style.minWidth = _igBandMeta.style.minWidth = new StyleLength(0f);
+            _igBandWho.style.flexShrink = _igBandMeta.style.flexShrink = new StyleFloat(1f);
+            _igBandMeta.style.marginLeft = new StyleLength(PpPx(10f));
+            names.Add(_igBandWho);
+            names.Add(_igBandMeta);
+            inner.Add(names);
+            _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
+            yield return ("goal", "BuildBandNames");
 
-            var look = GoalPartLook; _igAppliedSet = _setsActiveId;
-
-            _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igHolder.style.position = new StyleEnum<Position>(Position.Absolute);
-            _igHolder.style.alignItems = new StyleEnum<Align>(
-                _igPlace == "tc" ? Align.Center : _igPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
-            if (_igPlace == "bl")
+            if ((_moveOn || _uiThin) && !_moveBroken)
             {
-                _igHolder.style.left = new StyleLength(IgSideX);
-                _igHolder.style.bottom = new StyleLength(IgBottomY);
-            }
-            else if (_igPlace == "tr")
-            {
-                _igHolder.style.right = new StyleLength(IgSideX);
-                _igHolder.style.top = new StyleLength(IgTopY);
+                var drag = new VisualElement();
+                drag.style.position = Position.Absolute;
+                drag.style.left = new StyleLength(PpPx(6f));
+                drag.style.right = new StyleLength(PpPx(4f));
+                drag.style.top = new StyleLength(PpPx(2f));
+                drag.style.height = new StyleLength(PpPx(24f));
+                drag.style.flexDirection = FlexDirection.Row;
+                drag.style.justifyContent = Justify.FlexEnd;
+                drag.style.alignItems = Align.Center;
+                card.Add(drag);
+                // AttachHeader installs the two HoverReveal buttons without reserving
+                // another row. Only this header (and the resize corner) takes input.
+                _mvGoal.AttachHeader(this, drag, holder, card, InFmLook.MukWeb, false,
+                    (1920f - IgBandBoxW) * 0.5f, (1080f - IgBandBoxH) * 0.5f, w, FoldGoalBand);
             }
             else
             {
-                _igHolder.style.left = new StyleLength(0f);
-                _igHolder.style.right = new StyleLength(0f);
-                _igHolder.style.top = new StyleLength(IgTopY);
+                _igClose = BuildGoalCloseButton(InFmLook.MukWeb);
+                _igClose.style.position = Position.Absolute;
+                _igClose.style.right = new StyleLength(PpPx(4f));
+                _igClose.style.top = new StyleLength(PpPx(2f));
+                card.Add(_igClose);
+                HoverReveal(card, _igClose);
             }
+            yield return ("goal", "AttachBandHeader");
+        }
 
-            // Main goal / conceded card (hidden until a goal).
-            _igCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _igCard.style.flexDirection = new StyleEnum<FlexDirection>(_moveOn ? FlexDirection.Column : FlexDirection.Row);
-            if (!_moveOn) _igCard.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _igCard.style.minWidth = new StyleLength(380f);
-            _igCard.style.maxWidth = new StyleLength(580f);
-            _igCard.style.backgroundColor = new StyleColor(look.Bg);
-            _igCard.style.borderTopWidth = _igCard.style.borderRightWidth = _igCard.style.borderBottomWidth = new StyleFloat(1f);
-            _igCard.style.borderTopColor = _igCard.style.borderRightColor = _igCard.style.borderBottomColor = new StyleColor(look.Border);
-            _igCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 6f : 5f);
-            _igCard.style.borderLeftColor = new StyleColor(look.ClubEdge);
-            if (_clip) _igCard.style.overflow = _hidden;
-            Round(_igCard, _weblookOn ? 3f : 7f);
-            Pad(_igCard, _weblookOn ? 22f : 18f, _weblookOn ? 12f : 11f);
-
-            _igTitle = GoalLabel("GOAL", 44f, look.Accent, bold: true);
-            _igTitle.style.flexShrink = new StyleFloat(0f);
-
-            var divider = _igDivider = new VisualElement { pickingMode = PickingMode.Ignore };
-            divider.style.width = new StyleLength(1f);
-            divider.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
-            divider.style.marginLeft = new StyleLength(16f);
-            divider.style.marginRight = new StyleLength(16f);
-            divider.style.marginTop = new StyleLength(3f);
-            divider.style.marginBottom = new StyleLength(3f);
-            divider.style.backgroundColor = new StyleColor(look.Divider);
-            divider.style.flexShrink = new StyleFloat(0f);
-
-            var body = new VisualElement { pickingMode = PickingMode.Ignore };
-            body.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            Try(() => body.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            body.style.flexGrow = new StyleFloat(1f);
-            body.style.flexShrink = new StyleFloat(1f);
-            body.style.minWidth = new StyleLength(0f);
-
-            // Row 1: Home  2 – 1  Away (only the scoring side's number is amber).
-            var scoreRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            scoreRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            scoreRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-
-            _igHomeClub = GoalLabel("", 18f, look.Text, bold: true);
-            _igHomeNum = GoalLabel("", 26f, look.Accent, bold: true);
-            _igHomeNum.style.marginLeft = new StyleLength(10f);
-            _igHomeNum.style.marginRight = new StyleLength(7f);
-            _igHomeNum.style.flexShrink = new StyleFloat(0f);
-            _igDash = GoalLabel("–", 18f, look.Dim, bold: false);
-            _igDash.style.flexShrink = new StyleFloat(0f);
-            _igAwayNum = GoalLabel("", 26f, look.Text, bold: true);
-            _igAwayNum.style.marginLeft = new StyleLength(7f);
-            _igAwayNum.style.marginRight = new StyleLength(10f);
-            _igAwayNum.style.flexShrink = new StyleFloat(0f);
-            _igAwayClub = GoalLabel("", 18f, look.Text, bold: true);
-
-            scoreRow.Add(_igHomeClub);
-            scoreRow.Add(_igHomeNum);
-            scoreRow.Add(_igDash);
-            scoreRow.Add(_igAwayNum);
-            scoreRow.Add(_igAwayClub);
-
-            // Row 2: minute, scorer, and optional assist.
-            var metaRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            metaRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            metaRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-            metaRow.style.marginTop = new StyleLength(3f);
-
-            _igMinute = GoalLabel("", _weblookOn ? 14f : 18f, look.Accent, bold: true);
-            _igMinute.style.marginRight = new StyleLength(9f);
-            _igMinute.style.flexShrink = new StyleFloat(0f);
-            if (_weblookOn) StyleWebMinPill(_igMinute, look, true);
-            _igScorer = GoalLabel("", _weblookOn ? 17f : 19f, look.Text, bold: true);
-            _igScorer.style.flexShrink = new StyleFloat(1f);
-            _igAssist = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: false);
-            _igAssist.style.marginLeft = new StyleLength(8f);
-            _igAssist.style.flexShrink = new StyleFloat(1f);
-            _igAssist.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-            metaRow.Add(_igMinute);
-            metaRow.Add(_igScorer);
-            metaRow.Add(_igAssist);
-
-            body.Add(scoreRow);
-            body.Add(metaRow);
-            // milestone-v1 (jacob 12-14 '넣어바'): one small line under the scorer, e.g. '시즌 10호 골' / '해트트릭'. Off word '-milestone'.
-            _igMile = GoalLabel("", 15f, look.Accent, bold: true);
-            _igMile.style.marginTop = new StyleLength(2f);
-            _igMile.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            body.Add(_igMile);
-
-            if (_moveOn) { _igMainRow = new VisualElement { pickingMode = PickingMode.Ignore }; _igMainRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); _igMainRow.style.alignItems = new StyleEnum<Align>(Align.Center); _igMainRow.Add(_igTitle); _igMainRow.Add(divider); _igMainRow.Add(body); _igCard.Add(_mvGoal.BuildHandleBar(this, _igHolder, _igCard, look, "GOAL", _igPlace == "tr", _igPlace == "tc" ? 730f : IgSideX, IgTopY, 460f, f => _igMainRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex))); _igCard.Add(_igMainRow); }
-            else { _igCard.Add(_igTitle); _igCard.Add(divider); _igCard.Add(body); Try(() => { _igClose = BuildGoalCloseButton(look); _igCard.Add(_igClose); }); }
-
-            // Single-line VAR disallowed-goal strip (3 s).
-            _igVarBox = new VisualElement { pickingMode = PickingMode.Ignore };
-            _igVarBox.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _igVarBox.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            _igVarBox.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _igVarBox.style.backgroundColor = new StyleColor(look.Bg);
-            _igVarBox.style.borderTopWidth = _igVarBox.style.borderRightWidth = _igVarBox.style.borderBottomWidth = new StyleFloat(1f);
-            _igVarBox.style.borderTopColor = _igVarBox.style.borderRightColor = _igVarBox.style.borderBottomColor = new StyleColor(look.Border);
-            _igVarBox.style.borderLeftWidth = new StyleFloat(_weblookOn ? 6f : 5f);
-            _igVarBox.style.borderLeftColor = new StyleColor(look.CancelEdge);
-            Round(_igVarBox, _weblookOn ? 3f : 7f);
-            Pad(_igVarBox, 16f, 9f);
-            _igVarLabel = GoalLabel("VAR · 골 취소", 19f, look.Text, bold: true);
-            _igVarBox.Add(_igVarLabel);
-
-            DecorateGoalPart(_igCard, look);
-            _igHolder.Add(_igCard);
-            _igHolder.Add(_igVarBox);
-            root.Add(_igHolder);
-
-            _igTitleText = _igHomeClubText = _igHomeNumText = _igAwayNumText = _igAwayClubText = _igMinText = _igScorerText = _igAssistText = _igMileText = null;
-            _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = null;
-            yield return ("goal", "BuildConcededCard");
+        private void FoldGoalBand(bool folded)
+        {
+            if (_igCard == null || _igBandInner == null) return;
+            _igMainRow.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
+            _igCard.style.height = new StyleLength(PpPx(folded ? 44f : IgBandBoxH));
+            _igBandInner.style.paddingRight = new StyleLength(PpPx(folded ? 80f : 24f));
+            _igBandHero.style.fontSize = new StyleLength(PpPx(folded ? 22f : 42f));
+            _igBandScore.style.fontSize = new StyleLength(PpPx(folded ? 20f : 34f));
         }
 
         private Label GoalLabel(string text, float size, Color color, bool bold)
@@ -1434,7 +940,7 @@ namespace SeasonReview
             return label;
         }
 
-        /// <summary>The small × in the GOAL box's top-right corner: the sole element that receives pointer events (Toast pattern).</summary>
+        /// <summary>Fallback for a disabled movement header.</summary>
         private Button BuildGoalCloseButton(InFmLook look)
         {
             _igCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
@@ -1480,24 +986,6 @@ namespace SeasonReview
             _igUpdates++;
         }
 
-        private void SetMinuteLabel(string minute)
-        {
-            minute ??= "";
-            bool show = minute.Length > 0;
-            var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_igMinute.style.display != want) _igMinute.style.display = new StyleEnum<DisplayStyle>(want);
-            SetGoalText(_igMinute, ref _igMinText, minute);
-        }
-
-        private void SetAssistLabel(string assist)
-        {
-            assist ??= "";
-            bool show = assist.Length > 0;
-            var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_igAssist.style.display != want) _igAssist.style.display = new StyleEnum<DisplayStyle>(want);
-            SetGoalText(_igAssist, ref _igAssistText, assist);
-        }
-
         private Color? TryGetOurClubColor()
         {
             if (_igClubColorDone) return _igClubColor;
@@ -1528,31 +1016,25 @@ namespace SeasonReview
             _igSteps = null;
             bool had = _igObject != null;
             try { if (_igBandGradTex != null) UnityEngine.Object.Destroy(_igBandGradTex); } catch (Exception) { }
-            try { if (_igBandLineTex != null) UnityEngine.Object.Destroy(_igBandLineTex); } catch (Exception) { }
-            _igBandGradTex = _igBandLineTex = null;
-            _igBandAppliedPal = default;
-            _igBandAccentPacked = -1;
+            _igBandGradTex = null;
             try { if (_igObject != null) UnityEngine.Object.Destroy(_igObject); } catch (Exception) { }
             try { if (_igSettings != null) UnityEngine.Object.Destroy(_igSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM goal (lab): removed (" + why + ").");
             _igObject = null;
             _igSettings = null;
-            _mvGoal.Detach(); _igHolder = _igCard = _igMainRow = _igDivider = _igVarBox = _igPartLayer = null;
-            _igBandClip = _igBandInner = _igBandTopLine = _igBandBotLine = null;
-            _igBandHero = _igBandWho = _igBandMeta = _igBandScore = null;
-            _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = null;
-            _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = _igMile = null;
+            _mvGoal.Detach();
+            _igHolder = _igCard = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
+            _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = null;
+            _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
+            _igRawName = _igRawAssist = _igRawMin = _igFjMatch = _igGoalPeriod = null;
+            _igNextLook = DateTime.MinValue;
             _igClose = null;
             _igCloseHandler = null;
             _igHover.Clear();
             _igHot = _igLmbWasDown = _igDismissAsk = false;
-            _igBuiltPlace = null;
-            _igBelowBar = false;
             _igMode = IgMode.None;
-            _igLastSlide = -1f;
         }
 
-        // Channel v1 hook: push body "set":"paper" updates _setsPushId for the next card.
         internal void ApplyInFmPushSet(string setId) { _setsPushId = string.IsNullOrWhiteSpace(setId) ? null : setId; UpdateInFmSet(_setsOn); }
 
         private void UpdateInFmSet(bool on)
@@ -1600,7 +1082,7 @@ namespace SeasonReview
         {
             try
             {
-                if (_partsOn && _igObject != null) HideInFmGoal("set change");
+                if (_igObject != null) HideInFmGoal("set change");
                 if (_barObject != null) HideInFmBar("set change");
                 if (_infoObject != null) HideInFmInfo("set change");
                 if (_scorerObject != null) DestroyScorerDocument("set change");   // Fable S-3: keep the loaded faces
@@ -1608,7 +1090,7 @@ namespace SeasonReview
                 if (_ppObject != null) HideInFmPp("set change");
                 if (_htObject != null) HideInFmHt("set change");
                 if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }
-                if (_moveOn) { if (_ifObject != null) HideInFm("set change"); if (_igObject != null) HideInFmGoal("set change"); if (_ipObject != null) HideInFmPush("set change"); }
+                if (_moveOn) { if (_ifObject != null) HideInFm("set change"); if (_ipObject != null) HideInFmPush("set change"); }
                 if (_moObject != null) DestroyMonthDocument("set change");
                 if (_ogBox != null) DestroyOtherView();
                 if (_luObject != null) HideInFmLineup("set change");
@@ -1630,23 +1112,6 @@ namespace SeasonReview
             if (_ifScore != null) _ifScore.style.color = new StyleColor(look.Text);
             if (_ifGoalScore != null) _ifGoalScore.style.color = new StyleColor(look.Text);
             if (_ifGoalWho != null) _ifGoalWho.style.color = new StyleColor(look.Dim);
-        }
-
-        private void ApplyGoalCardLook()
-        {
-            if (_igAppliedSet == _setsActiveId || _igCard == null) return;
-            _igAppliedSet = _setsActiveId; var look = GoalPartLook;
-            _igCard.style.backgroundColor = new StyleColor(look.Bg);
-            _igCard.style.borderTopColor = _igCard.style.borderRightColor = _igCard.style.borderBottomColor = new StyleColor(look.Border);
-            if (_igDivider != null) _igDivider.style.backgroundColor = new StyleColor(look.Divider);
-            if (_igHomeClub != null) _igHomeClub.style.color = new StyleColor(look.Text);
-            if (_igAwayClub != null) _igAwayClub.style.color = new StyleColor(look.Text);
-            if (_igDash != null) _igDash.style.color = new StyleColor(look.Dim);
-            if (_igAssist != null) _igAssist.style.color = new StyleColor(look.Dim);
-            if (_igMile != null) _igMile.style.color = new StyleColor(look.Accent);
-            if (_igClose != null) { _igClose.style.color = new StyleColor(look.Dim); _igClose.style.backgroundColor = new StyleColor(look.CloseBg); _igClose.style.borderTopColor = _igClose.style.borderBottomColor = _igClose.style.borderLeftColor = _igClose.style.borderRightColor = new StyleColor(look.Border); }
-            if (_igVarBox != null) { _igVarBox.style.backgroundColor = new StyleColor(look.Bg); _igVarBox.style.borderTopColor = _igVarBox.style.borderRightColor = _igVarBox.style.borderBottomColor = new StyleColor(look.Border); _igVarBox.style.borderLeftColor = new StyleColor(look.CancelEdge); }
-            if (_igVarLabel != null) _igVarLabel.style.color = new StyleColor(look.Text);
         }
 
         private void LogInFmSetsMinute(DateTime now)

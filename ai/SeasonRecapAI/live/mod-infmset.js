@@ -18,25 +18,22 @@
     ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
   ];
 
-  // Top 3 most-used pieces first (bar, info, pp), then 9 original and 6 newer pieces.
-  // lab-shelf-v1 (jacob 12-15 01:30 KST '하려했다가 뺀거는 우선 다 실험실로'): the decided set first (pp · GOAL · 승부차기 · 비서 자막; 코인 후원 moved to 실험실 12-15 01:33 jacob '후원도 원래처럼'),
-  // then every piece we built and dropped as 🧪 실험실, all default OFF. Web keeps 득점 카드 · 채팅 · 정보창.
   var PIECES = [
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
+    { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
+    { id: 'coin', ic: '🪙', t: '코인 후원', s: '후원과 구독을 FM 안에 표시해요. 채팅 내역은 웹에 남아요', defOn: false, defPl: 'tr', pl: [] },
+    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
+    { id: 'lineup', ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여요', defOn: false, pl: [] },
+    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
     { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
-    { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '골 · 실점 순간 가운데 띠 (기본: 웹 GOAL + 득점 카드)', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },   // goal-web-v1 (jacob 12-15 01:59 KST '저 인게임자체를 끄고 · 우리는 goal이랑 골 넣은선수정보')
-    { id: 'scorer', lab: true, ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
     { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'subcard', lab: true, ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
-    { id: 'othergoal', lab: true, ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: false, pl: [] },
-    { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: false, pl: [] },
-    { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: 'FM 안 후원 칩 + 카드 (기본: 웹 채팅의 금색 후원 줄)', defOn: false, defPl: 'tr', pl: [] },
     { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
@@ -205,7 +202,7 @@
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
   var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
-    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1 };
+    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1, coin: 1 };
   var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow', 'coin'];
   var TXT_OFF = false, TXT_ON = false, SIZES = {}, masterEdited = false;
   function moverId(id) {
@@ -244,7 +241,7 @@
     // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
     pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
-    pcs.coin.chip = pcs.coin.cards = pcs.coin.flash = true;
+    pcs.coin.chip = false; pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
@@ -261,9 +258,9 @@
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
     // All 18 piece words use the loop above. The add-ons have different defaults.
-    ['chip','cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
+    base.pieces.coin.chip = !!has.coinchip && !has['-coinchip'];
+    ['cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
     base.pieces.subcard.theirs = !has['-subtheirs'];
-    base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     // ppmix-v1: body is off by default unless txt explicitly asks for ppbody; -ppcard/-ppinj turns card off
     if (has.ppbody && !has['-ppbody'] && base.pieces.pp.cols.indexOf('body') < 0) base.pieces.pp.cols.push('body');
     if (has['-ppcard'] && has['-ppinj']) base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return c !== 'card'; });
@@ -310,7 +307,6 @@
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
       else if (p.id === 'coin') ['chip','cards','flash'].forEach(function (k) { if (typeof s[k] === 'boolean') d[k]=s[k]; });
-      else if (p.id === 'othergoal' && typeof s.all === 'boolean') d.all = s.all;
       else if (p.id === 'info') {
         if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
         if (typeof s.table === 'boolean') d.table = s.table;
@@ -347,7 +343,7 @@
       var infmOnly = !TXT_OFF && CFG && CFG.on && CFG.webMode === 'infm';
       localStorage.setItem('yagobi.infm.only', infmOnly ? '1' : '0');
       if (Y.state) Y.state.ifoAt = 0;
-      if (Y.overlayHostTick && Y.state) Y.overlayHostTick(Y.state.data);
+      if (Y.ovApply) Y.ovApply();
     } catch (e) { }
   }
 
@@ -379,6 +375,7 @@
       .then(function (j) {
         if (!j || j.ok === false) throw new Error('config');
         LAST_SAVED = cand;
+        if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         if (Array.isArray(j.moved)) {
           MOVED = {};
           j.moved.forEach(function (id) { if (!pendingPlaces.has(id)) MOVED[id] = 1; });
@@ -425,7 +422,7 @@
         break;
       case 'othergoal':
         top = row('타 구장', '77′', 'inherit', ac);
-        bottom = row(pcfg.all ? '전체' : '경쟁 팀', '2–1', dm, ac);
+        bottom = row('경쟁 팀', '2–1', dm, ac);
         break;
       case 'lineup':
         top = row('선발', '11명', 'inherit', ac);
@@ -482,8 +479,8 @@
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
     else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
-    else if (meta.id === 'othergoal') parts.push(pcfg.all ? '모든 경기' : '순위 경쟁 팀만');
-    else if (meta.id === 'lineup') parts.push('경기 시작 때');
+    else if (meta.id === 'othergoal') parts.push('순위 경쟁 팀만');
+    else if (meta.id === 'lineup') parts.push('킥오프 전만');
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
     else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
     else if (meta.id === 'month') parts.push('전적 · 이달의 선수');
@@ -494,16 +491,12 @@
   }
 
   function pieceExtraHtml(id, pcfg) {
-    if (id === 'coin') return [['chip','코인 칩'],['cards','후원·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
+    if (id === 'coin') return [['chip','후원 카드 안에 잔액 표시'],['cards','후원·구독·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
       return '<div class="ifs-row"><span>'+a[1]+'</span>'+segHtml('pbool','coin.'+a[0],[['1','켜기'],['0','끄기']],pcfg[a[0]]?'1':'0')+'</div>';
     }).join('');
     if (id === 'subcard') {
       return '<div class="ifs-row"><span>상대 교체도 보기</span>'
         + segHtml('pbool', 'subcard.theirs', [['1', '켜기'], ['0', '끄기']], pcfg.theirs ? '1' : '0') + '</div>';
-    }
-    if (id === 'othergoal') {
-      return '<div class="ifs-row"><span>득점 알림 범위</span>'
-        + segHtml('pbool', 'othergoal.all', [['0', '순위 경쟁 팀만'], ['1', '모든 경기']], pcfg.all ? '1' : '0') + '</div>';
     }
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
@@ -649,7 +642,7 @@
       + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🧩 모든 조각 공통</b><small>각각 따로 켜고 끌 수 있어요</small></span><div class="ifs-cks">'
       + UI_OPTS.map(function (o) { var on = CFG.ui[o[0]] !== false; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] + '" title="' + esc(o[2]) + '">' + (on ? '✓ ' : '') + esc(o[1]) + '</button>'; }).join('')
       + '</div></div>'
-      + '<div class="ifs-st"><span>자주 쓰는 3개(점수 띠 · 경기 기록 · 선수 기록 판)를 맨 앞에 두었어요 · 카드를 누르면 세부 설정이 펼쳐져요</span><span class="ifs-msg">준비됨</span></div>'
+      + '<div class="ifs-st"><span>카드를 눌러 세부 설정을 확인하세요. 실험실 항목은 기본으로 꺼져 있어요.</span><span class="ifs-msg">준비됨</span></div>'
       + '<div class="ifs-list">'
       + PIECES.map(function (m, idx) {
         var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
@@ -657,11 +650,11 @@
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        var labHd = m.lab && !(PIECES[idx - 1] || {}).lab ? '<div class="ifs-labhd"><b>🧪 실험실</b><small>만들어 봤다가 뺀 것 · 기본 꺼짐 · 켜면 웹 쪽 같은 조각은 숨어요</small></div>' : '';
+        var labHd = m.lab && m.id !== 'goal' && !(PIECES[idx - 1] || {}).lab ? '<div class="ifs-labhd"><b>🧪 실험실</b><small>기본 꺼짐 · 켜면 웹 쪽 같은 조각은 숨어요</small></div>' : '';
         return labHd + '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
-          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (idx < 3 ? '<span class="ifs-tag">자주 씀</span>' : '') + '</b>'
+          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (m.id === 'goal' ? '<span class="ifs-tag">🧪 실험실</span>' : '') + '</b>'
           + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
           + miniPreview(m.id, pal, pc)
           + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'

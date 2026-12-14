@@ -205,6 +205,15 @@ namespace SeasonReview {
                 _scaleHost.style.scale = new StyleScale(new Scale(new Vector3(_scale, _scale, 1f)));
             }
 
+            // Only these event cards reserve the top strip. No scene/scoreboard lookup.
+            private bool EventCard => Id is "goal" or "scorer" or "coin" or "subcard" or "lineup" or "othergoal";
+            private float EventTop => EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private float LimitTop(float y, float room)
+            {
+                float min = EventTop;
+                return Mathf.Clamp(y, min, Mathf.Max(min, room));
+            }
+
             private void FinishResizeLayout()
             {
                 try {
@@ -216,7 +225,7 @@ namespace SeasonReview {
                     float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
                     float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
                     float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(left, 0f, Mathf.Max(0f, sw - r.width));
-                    Nudge(x - left, Mathf.Clamp(top, 0f, Mathf.Max(0f, sh - r.height)) - top);
+                    Nudge(x - left, LimitTop(top, sh - r.height) - top);
                 } catch (Exception ex) { FailResize(ex); }
             }
 
@@ -364,7 +373,7 @@ namespace SeasonReview {
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
-                        _y = Mathf.Clamp(_dragY + dy, 0f, Mathf.Max(0f, refH - CurrentHeight()));
+                        _y = LimitTop(_dragY + dy, refH - CurrentHeight());
                         HasCustomPos = true; ApplyPlace();
                     } else if (!lmb && _dragging) { _dragging = false; Save(); }
                     _lmbWas = lmb;
@@ -380,7 +389,8 @@ namespace SeasonReview {
                 if (_holder == null || (!AlwaysPlace && !HasCustomPos)) return;
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                 if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
-                if (_y >= 0f) _y = Mathf.Clamp(_y, 0f, Mathf.Max(0f, refH - CurrentHeight()));
+                if (_y >= 0f) _y = LimitTop(_y, refH - CurrentHeight());
+                if (EventCard && _nudgeY != 0f) Nudge(_nudgeX, 0f);
                 if (!AlwaysPlace) {
                     _holder.style.position = new StyleEnum<Position>(Position.Absolute); _holder.style.bottom = new StyleLength(StyleKeyword.Auto);
                     _holder.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
@@ -388,7 +398,7 @@ namespace SeasonReview {
                 }
                 if (UseRight) { if (!AlwaysPlace) _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(PosX); }
                 else { _holder.style.right = new StyleLength(StyleKeyword.Auto); _holder.style.left = new StyleLength(PosX); }
-                _holder.style.top = new StyleLength(PosY);
+                _holder.style.top = new StyleLength(EventCard ? Mathf.Max(EventTop, PosY) : PosY);
             }
 
             private void FitOnScreen() {
@@ -396,6 +406,7 @@ namespace SeasonReview {
                 float h = CurrentHeight(); if (float.IsNaN(h) || h <= 0f) return;
                 float refH = Screen.height / PpPanelScale(), top = PosY;
                 if (_x >= 0f && _x + CurrentWidth() > Screen.width / PpPanelScale()) ApplyPlace();
+                if (EventCard && top < EventTop) { ApplyPlace(); return; }
                 if (top + h <= refH) return;
                 _y = Mathf.Max(0f, refH - h); ApplyPlace();
             }
@@ -425,7 +436,7 @@ namespace SeasonReview {
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && x >= 0f && y >= 0f) {
-                        float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
+                        float tk1 = InFmTextK(); _x = x / tk1; _y = EventCard ? Mathf.Max(EventTop, y / tk1) : y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
                     }
                     for (int i = 2; i < w.Length; i++) {
                         if (w[i] == "min") Folded = true;
