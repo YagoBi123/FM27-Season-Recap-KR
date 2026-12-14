@@ -20050,7 +20050,7 @@
       var usedN = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }).length - 11;
       if (min >= 58 && min <= 72 && usedN <= 0 && !mcOver(m) && YG.mods && YG.mods.subs && YG.mods.subs._suggest) {
         var r0 = (YG.mods.subs._suggest(d, m, mh) || [])[0];
-        if (r0) add('subtime', 70, 'warn', '교체 타이밍', min + '분이에요. FM은 교체를 알아서 하지 않아요. 비서 추천: ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)) + ' (' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')) + '). 야고비 교체 칸에서 바로 보낼 수 있어요.', '교체 타이밍 · ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)));
+        if (r0) add('subtime', 70, 'warn', '교체 타이밍', min + '분이에요. FM은 교체를 알아서 하지 않아요. 비서 추천: ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)) + ' (' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')) + '). FM 경기 화면 아래 「교체」에서 바꿔요.', '교체 타이밍 · ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)));
         if (r0 && r0.out) T[T.length - 1].subRisk = coSubRisk(r0.out);
       }
     } catch (e) { }

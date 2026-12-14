@@ -496,7 +496,13 @@
         Number.isSafeInteger(at) && at > 0 && at <= now && now - at < 60000) {
       var key = capRiskKey(ev, fd.tip), text = typeof ev.text === 'string' ? ev.text.trim() : '';
       var token = at + ':' + key;
-      if (key && text && token !== ALERT.seen) {
+      // urgent-hold-v1 (PC kit-089c503e ❌: a 35′ injury opened FM's tactics popup; the 6 s FM caption ran out while FM was stopped
+      //   and the in-FM pieces stood aside): while FM is stopped the alert waits (up to 60 s from the 비서 line), then its 6 s start when play resumes
+      var stopped = m.playing === 'False' || m.overview === 'True';
+      if (key && text && token !== ALERT.seen && stopped) { if (ALERT.hold !== token) { ALERT.hold = token; ALERT.skip.set(text, at + 60000); } }
+      else if (key && text && token !== ALERT.seen) {
+        if (ALERT.hold === token) at = now;   // held through a stop → stamp the moment play came back
+        ALERT.hold = '';
         ALERT.seen = token; // a suppressed event must not queue up for the end of a cooldown
         ALERT.skip.set(text, at + 60000); // do not re-pin via a subsequent plain web heartbeat
         if (CAP.item && CAP.item.sub === text) CAP.item = null;
