@@ -623,7 +623,8 @@
   function koOne(C) {   // '' | 'ko' | 'final' | 'thru' | 'out' (Fable: positive knockout evidence only; legs from FM's IsSecondLeg via d.next[].leg2 + cupAggOf)
     try { var m = C.m, d = C.d || {}, st = String((Y.mStage ? Y.mStage(d, m) : m.stage) || ''), s = st + ' ' + (m.comp || '');   /* the live StageName is often empty → the fixture list's stage */
       if (/group|조별|그룹|[A-L]\s*조|leg|차전|phase|페이즈|친선|friendl/i.test(s)) return '';
-      if (!/round|라운드|\d\s*강|결승|final|qualif|예선|play-?off|플레이오프/i.test(st)) return '';
+      var kocup = /FA\s*컵|FA\s*Cup|EFL\s*컵|EFL\s*Cup|리그\s*컵|League\s*Cup|카라바오|Carabao|코파\s*델\s*레이|Copa\s*del\s*Rey|DFB|포칼|Pokal|코파\s*이탈리아|Coppa\s*Italia|쿠프\s*드\s*프랑스|Coupe\s*de\s*France|KNVB|타사\s*드\s*포르투갈|Ta[çc]a\s*de\s*Portugal|스코티시\s*컵|Scottish\s*Cup/i.test(String(m.comp || ''));
+      if (!/round|라운드|\d\s*강|결승|final|qualif|예선|play-?off|플레이오프/i.test(st) && !(kocup && !st)) return '';   // ko-cup-v1 (PC 228 R4: EFL 컵 loss said '순위는 그대로'): the stage is often empty at FT → a knockout-only domestic cup counts as a knockout by name (no trophies: they have groups)
       var day = String(m.date || d.gameDate || '').slice(0, 10), mine = m.mineHome != null ? !!m.mineHome : cleanName(m.home || '') === cleanName(d.club || ''), opp = cleanName(mine ? m.away : m.home);
       var legs = (d.next || []).filter(function (g) { return g && g.leg2 && cleanName(g.opp || '') === opp; });
       if (legs.some(function (g) { return String(g.date || '').slice(0, 10) === day; })) { var t = Y.cupAggOf ? Y.cupAggOf(d, m) : null; return t && t.cls === 'thru' ? 'thru' : t && t.cls === 'out' ? 'out' : ''; }
