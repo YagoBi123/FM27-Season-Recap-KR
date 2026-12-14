@@ -712,8 +712,8 @@ namespace SeasonReview
             if (scorer == null && !_igHasIncident && _igMode == IgMode.Goal && _igHomeScored == c.MineHome)
             {
                 var lm = LiveMatch.MatchNow;
-                var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away);
-                int cardMin = FirstMinuteNumber(CardMinute(c.Min, c.Period));
+                var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away, _igShownAt.AddSeconds(-2));
+                int cardMin = FirstMinuteNumber(CardMinute(c.Min))   /* plain minute: the feed writes 45+5′ as 50 */;
                 if (fj != null && !string.IsNullOrWhiteSpace(fj.Who) && cardMin >= 0 && Math.Abs(fj.T - cardMin) <= 3 && fj.Mid + "|" + fj.T != _igFjUsed)
                 {
                     scorer = ShortPerson(fj.Who);

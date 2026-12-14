@@ -112,6 +112,18 @@ namespace SeasonReview
             return true;
         }
 
+        // goal-fj-v2 (Fable FIX-1): only an item that arrived after the goal was first seen, so a later goal never borrows the
+        // previous scorer's item.
+        internal static FjData LatestFor(string mid, DateTime sinceUtc)
+        {
+            lock (Gate) {
+                Expire(DateTime.UtcNow);
+                if (Recent.Count == 0) return null;
+                var last = Recent[Recent.Count - 1];
+                return last.Data.Mid == mid && last.At >= sinceUtc ? last.Data : null;
+            }
+        }
+
         internal static FjData LatestFor(string mid)
         {
             lock (Gate) {

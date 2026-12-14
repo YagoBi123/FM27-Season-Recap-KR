@@ -168,8 +168,8 @@ namespace SeasonReview
                     // goal-fj-v1 (PC ce9451ef: goals 2 and 3 never got a scorer card, FM's list stayed at 1 in the DLL while the
                     // app's feed named the scorer): take the newest fj item within 3 minutes of the clock, once per match minute.
                     var lm = LiveMatch.MatchNow;
-                    var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away);
-                    int clk = FirstMinuteNumber(CardMinute(c.Min, c.Period));
+                    var fj = lm == null ? null : InFmFjStore.LatestFor(lm.date + "|" + lm.home + "|" + lm.away, _scorerGoalAt.AddSeconds(-2));
+                    int clk = FirstMinuteNumber(CardMinute(c.Min))   /* plain minute: the feed writes 45+5′ as 50 */;
                     if (fj != null && !string.IsNullOrWhiteSpace(fj.Who) && clk >= 0 && Math.Abs(fj.T - clk) <= 3 && fj.Mid + "|" + fj.T != _scorerFjUsed)
                     {
                         _scorerFjUsed = fj.Mid + "|" + fj.T; _scorerPendingGoal = false;

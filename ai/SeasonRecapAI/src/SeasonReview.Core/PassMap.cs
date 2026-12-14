@@ -50,7 +50,7 @@ namespace SeasonReview
         internal static bool TryGet(out PassMapData data)
         {
             data = Enabled ? _data : null;
-            if (data != null && data.Key == LiveMatch.PassMapKey && !LiveMatch.LiveNow) return true;
+            if (data != null && data.Key == LiveMatch.PassMapKey) return true;   // ft-passmap-v4 (Fable FIX-2): FT-screen ticks keep LiveNow true; the key alone says 'finished'
             data = null;
             return false;
         }
@@ -103,6 +103,9 @@ namespace SeasonReview
                     SeasonDataBuilder.Bool(team.Get("LastFixture.IsLiveMatch")) ||
                     SeasonDataBuilder.Bool(raw.Get("IsDuringMatch")) || SeasonDataBuilder.Bool(raw.Get("IsViewingMatch")))
                 {
+                    // ft-passmap-v4 (Fable FIX-2): FM still on its match screens is a wait, not a try (the 20 min window ends it).
+                    bool onMatch = SeasonDataBuilder.Bool(raw.Get("IsDuringMatch")) || SeasonDataBuilder.Bool(raw.Get("IsViewingMatch"));
+                    if (onMatch && !_ready && _tries > 0) { _tries--; return; }
                     if (_ready || _tries >= 6) Fail("LastFixture not ready or changed", log);
                     return;
                 }
