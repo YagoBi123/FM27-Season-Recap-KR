@@ -19,28 +19,25 @@
   ];
 
   // Top 3 most-used pieces first (bar, info, pp), then 9 original and 6 newer pieces.
+  // lab-shelf-v1 (jacob 12-15 01:30 KST '하려했다가 뺀거는 우선 다 실험실로'): the decided set first (pp · GOAL · 승부차기 · 비서 자막; 코인 후원 moved to 실험실 12-15 01:33 jacob '후원도 원래처럼'),
+  // then every piece we built and dropped as 🧪 실험실, all default OFF. Web keeps 득점 카드 · 채팅 · 정보창.
   var PIECES = [
-    { id: 'bar', ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
-    { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'coin', ic: '🪙', t: '코인·후원 (실험 · 준비 중)', s: '자료만 보내요 · FM 안 그림은 다음 키트에서', defOn: false, defPl: 'tr', pl: [] },
-    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
-    { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
-    { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    // ht card shelved (jacob 12-14 14:59); ft came back as the redesigned A 리그 데스크 card (jacob 15:09 'A + 패스맵 탭')
-    // ft-web-only-v1 (jacob 12-14 22:56 KST picked "웹 경기 리포트만"): in-FM FT card hidden; the web FT report window shows it
-    // { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭', defOn: false, defPl: 'tc', pl: ['tc'] },
-    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
-    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: true, pl: [] },
-    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: true, pl: [] },
-    { id: 'lineup', ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: true, pl: [] },
     { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
-    { id: 'weblook', ic: '🎨', t: '웹 모양', s: 'FM 안 카드에 웹 오버레이의 색과 테두리를 적용해요', defOn: true, pl: [] },
-    { id: 'month', ic: '📅', t: '이달의 카드', s: '월간 리그 전적 · 순위 변화 · 이달의 선수를 보여요', defOn: false, pl: [] },
-    { id: 'flow', ic: '⏱️', t: '흐름 카드', s: '15분마다 그 구간의 흐름을 짧게 보여줘요 (스포일러 없이)', defOn: true, pl: [] }
+    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
+    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
+    { id: 'scorer', lab: true, ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
+    { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'subcard', lab: true, ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
+    { id: 'othergoal', lab: true, ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: false, pl: [] },
+    { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: false, pl: [] },
+    { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: 'FM 안 후원 칩 + 카드 (기본: 웹 채팅의 금색 후원 줄)', defOn: false, defPl: 'tr', pl: [] },
+    { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
@@ -110,6 +107,7 @@
       + '.ifs-ck.on{border-color:var(--acc,#f2b134);background:rgba(242,177,52,.15);font-weight:800}'
       + '.ifs-wrap .seg{display:flex;flex-wrap:wrap;gap:4px}.ifs-wrap .seg>button{white-space:nowrap;word-break:keep-all;min-width:max-content}'   /* infmset-narrow-v1 (PC 2bac4658): skin names were one letter per line */
       + '.ifs-top{grid-template-columns:1fr}.ifs-row{flex-wrap:wrap}.ifs-msg{white-space:nowrap}'
+      + '.ifs-labhd{margin:10px 2px 4px;display:flex;gap:8px;align-items:baseline}.ifs-labhd small{color:var(--muted,#9aa4b5);font-size:12px}'
       + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
     document.head.appendChild(st);
   }
@@ -564,7 +562,8 @@
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        return '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
+        var labHd = m.lab && !(PIECES[idx - 1] || {}).lab ? '<div class="ifs-labhd"><b>🧪 실험실</b><small>만들어 봤다가 뺀 것 · 기본 꺼짐 · 켜면 웹 쪽 같은 조각은 숨어요</small></div>' : '';
+        return labHd + '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
           + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (idx < 3 ? '<span class="ifs-tag">자주 씀</span>' : '') + '</b>'

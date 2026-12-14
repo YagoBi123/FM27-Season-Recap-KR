@@ -415,7 +415,7 @@ namespace SeasonReview
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
-                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = false && On("ft", ftOn);   /* ft-web-only-v1: web FT report replaces the in-FM card (jacob 12-14 22:56) */ capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", false);   /* lab-shelf-v1 (jacob 12-15 실험실로): only when the user turns 경기 끝 카드 on in 실험실 (default off) */   /* ft-web-only-v1: web FT report replaces the in-FM card (jacob 12-14 22:56) */ capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         monthOn = On("month", monthOn);
                         othergoalOn = On("othergoal", othergoalOn);
@@ -450,7 +450,7 @@ namespace SeasonReview
                 {
                     bool jm = true;
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = false && InFmCfg.PieceOn("ft");   /* ht shelved (jacob 12-14 14:59); ft = redesigned A card (jacob 15:09) */ capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = false; ftOn = InFmCfg.PieceOn("ft");   /* lab-shelf-v1: 실험실 toggle, default off */   /* ht shelved (jacob 12-14 14:59); ft = redesigned A card (jacob 15:09) */ capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     // infm-infmset2-v1: explicit false overrides txt. Legacy 12-piece files have no such keys.
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
