@@ -1101,3 +1101,5 @@ html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
 body.v6 .scg-note { max-width: 72em; }
 /* tidy-1214 매치센터 (screens.py, 4 days running): the 득점/도움 leaderboard in a narrow 경기 card (msr2 ~415px at 1600×900) kept a fixed 58px column for the live badge and 62px for the number, leaving 12px for the player name ("Perkins" → "P…"). In a narrow card both columns size to their content, so the name gets ~70px. */
 @container (max-width: 520px) { body.v6 .msr2-r.lb { grid-template-columns: 12px 22px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 7px 0 5px; } body.v6 .msr2-r.lb .msr2-f { width: 22px; height: 22px; } body.v6 .msr2-r.lb > em { font-size: 10px; padding: 0 4px; } body.v6 .msr2-r.lb > b { font-size: 18px; } }
+/* tidy-1214 클럽하우스 상점 (screens.py, 4 days running): the goal-strip skin preview tile drew the real strip's 84px GOAL block inside a 40–44px column, so "34' GOAL" ran under "⚽ 스완 1–0". In the preview tile the block fits its column. */
+body.v6 .ovpv .gs .min { min-width: 0 !important; padding: 0 3px !important; overflow: hidden; }
