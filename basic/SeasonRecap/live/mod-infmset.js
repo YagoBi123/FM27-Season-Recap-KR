@@ -206,6 +206,7 @@
       else if (p.id === 'notice' && Array.isArray(s.kinds)) d.kinds = s.kinds.filter(function (x) { return typeof x === 'string'; });
       else if (p.id === 'ft' && (s.auto === 0 || s.auto === 120 || s.auto === 600)) d.auto = s.auto;
       if (p.id === 'bar' && (s.fmBoard === 'hide' || s.fmBoard === 'cover' || s.fmBoard === 'both')) d.fmBoard = s.fmBoard;
+      if (p.id === 'bar' && (s.goals === 'on' || s.goals === 'off')) d.goals = s.goals;   // bar-goals-v1 (Fable S-1): its own switch
     });
     return base;
   }
@@ -356,6 +357,7 @@
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
         + ((CFG.board || 'fm') !== 'fm' ? '<div class="ifs-row"><span>FM 점수판</span>' + segHtml('pstr', 'bar.fmBoard', FMB_OPTS, pcfg.fmBoard || 'cover') + '</div>'
+          + '<div class="ifs-row"><span>판 밑 득점 줄</span>' + segHtml('pstr', 'bar.goals', [['on', '보이기'], ['off', '끄기']], pcfg.goals || 'on') + '</div>'
           + '<div class="ifs-row"><span></span><small style="color:var(--muted,#9aa4b5)">한 번에 하나만 보이게 · FM 것을 숨겨도 경기 끝나거나 우리 판을 끄면 바로 돌아와요</small></div>' : '');
     }
     if (id === 'info') {

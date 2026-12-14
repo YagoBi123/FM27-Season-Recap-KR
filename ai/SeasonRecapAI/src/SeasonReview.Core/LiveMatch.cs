@@ -1330,6 +1330,8 @@ namespace SeasonReview
         {
             public string Name;
             public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
+            /// <summary>pp-web-pos-v1: FM's match position bit mask (x.Position, same as the web board) and the MatchTime minute (0 = none).</summary>
+            public int PosMask, Mt;
             public float Rating, Xg;
             public bool Yellow, Red, SubbedOff;
             /// <summary>pp-body-v1 (jacob 12-14 15:29 '컨디션도'): FM's body-language word, else its one-word performance (null = none).</summary>
@@ -1389,6 +1391,8 @@ namespace SeasonReview
                     SubbedOff = off,
                     Body = string.IsNullOrWhiteSpace(p.body) ? (string.IsNullOrWhiteSpace(p.perf) ? null : p.perf) : p.body,
                     Injured = hurt,
+                    PosMask = p.x != null && p.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0,
+                    Mt = mtm,
                 };
             }
             return n;

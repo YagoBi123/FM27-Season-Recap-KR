@@ -73,7 +73,7 @@ namespace SeasonReview
             return 0;
         }
         private static string PpBodyShort(string t, byte tone) =>
-            string.IsNullOrEmpty(t) ? "-" : tone == 0 && (t == "보통" || t.Equals("Average", StringComparison.OrdinalIgnoreCase)) ? "·" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : t.Substring(0, 3);   // Fable S-3: an unknown word is not '보통'
+            string.IsNullOrEmpty(t) ? "-" : tone == 0 && t.Equals("Average", StringComparison.OrdinalIgnoreCase) ? "보통" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : t.Substring(0, 3);   // Fable S-3: an unknown word is not '보통'
         private readonly Label[] _ppGoalNum = new Label[PpMaxRows], _ppAstNum = new Label[PpMaxRows];
         private readonly string[] _ppGoalNumCache = new string[PpMaxRows], _ppAstNumCache = new string[PpMaxRows];
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows], _ppGoalCnt = new Label[PpMaxRows], _ppAstCnt = new Label[PpMaxRows];
@@ -168,6 +168,8 @@ namespace SeasonReview
 
             int total = LiveMatch.CopyOurMen(_ppBuf);
             if (total <= 0) { SetPpVisible(false); return; }
+            // pp-cond-diag-v1 (jacob 12-14 shot: 체력 3–4 above the web board): once a minute, what the board drew against the flags clock
+            if (DateTime.UtcNow >= _ppDiagAt) { _ppDiagAt = DateTime.UtcNow.AddSeconds(60); try { Plugin.L.LogInfo("[pp-diag] board min " + c.Min + " · flags " + (LiveHub.Flags ?? "-") + " · " + _ppBuf[0].Name + " cond " + _ppBuf[0].Cond + " rt " + _ppBuf[0].Rating.ToString("0.0", CultureInfo.InvariantCulture) + " · " + (total > 3 ? _ppBuf[3].Name + " cond " + _ppBuf[3].Cond : "")); } catch (Exception) { } }
 
             var look = _igLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
@@ -176,8 +178,7 @@ namespace SeasonReview
             // Two-pass order without allocations: active on-pitch players first, subbed-off players dimmed at the bottom.
             int maxRows = InFmCfg.HasJson && InFmCfg.GetInt("pp", "rows", 16) == 11 ? 11 : PpMaxRows;
             int count = 0;
-            for (int i = 0; i < total && count < maxRows; i++) if (!_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
-            for (int i = 0; i < total && count < maxRows; i++) if (_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+            PpWebOrder(total, maxRows, ref count);   // pp-web-order-v1 (jacob 12-14 shot vs web board): men taken off leave the board, a sub sits in the slot of the man he replaced
             if (InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat")
                 for (int i = 1; i < count; i++) { int cur = _ppOrder[i], j = i - 1; while (j >= 0 && (_ppBuf[_ppOrder[j]].SubbedOff == _ppBuf[cur].SubbedOff) && _ppBuf[_ppOrder[j]].Rating < _ppBuf[cur].Rating) { _ppOrder[j + 1] = _ppOrder[j]; j--; } _ppOrder[j + 1] = cur; }
 
@@ -203,7 +204,7 @@ namespace SeasonReview
                 bool samePlayer = _ppRowRawName[r] == p.Name;
                 _ppRowRawName[r] = p.Name;
 
-                SetPpText(_ppNo[r], ref _ppNoCache[r], LiveHub.PosByName(p.Name) ?? (p.No > 0 ? "#" + ScoreText(p.No) : "-"));   // jacob 12-14: position, not shirt number
+                SetPpText(_ppNo[r], ref _ppNoCache[r], PpMatchPos(_ppOrder[r] < _ppPosMask.Length ? _ppPosMask[_ppOrder[r]] : 0) ?? LiveHub.PosByName(p.Name) ?? (p.No > 0 ? "#" + ScoreText(p.No) : "-"));   // pp-web-pos-v1 (jacob 12-14 shot: 'AM (…'): today's match position like the web board, a sub takes the slot of the man he replaced   // jacob 12-14: position, not shirt number
                 if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], PpName(p.Name));
                 if (_ppColFace && _ppFaceBox[r] != null && (!samePlayer || !_ppFaceHas[r] || _ppFaceName[r] != p.Name))
                 {
@@ -233,7 +234,7 @@ namespace SeasonReview
                 }
                 if (warnOn && cardState == 1 && !p.SubbedOff) _ppCardMark[r].style.opacity = new StyleFloat(_ppBlink ? 1f : 0.35f);
 
-                string sub = FormatSubMark(p.On, p.Off, p.SubbedOff);
+                string sub = FormatSubMark(p.On > 0 ? p.On : _ppOrder[r] >= 11 ? p.Mt : 0, p.Off, p.SubbedOff);   // pp-web-order-v1: FM gives no 'on' minute → MatchTime (web: ↑10′)
                 SetPpText(_ppSub[r], ref _ppSubCache[r], sub);
                 var subWant = sub.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 if (_ppSub[r].style.display != subWant) _ppSub[r].style.display = new StyleEnum<DisplayStyle>(subWant);
@@ -480,6 +481,42 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(name)) return "";
             var w = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return w.Length == 1 ? w[0].Substring(0, 1).ToUpperInvariant() : (w[0].Substring(0, 1) + w[w.Length - 1].Substring(0, 1)).ToUpperInvariant();
+        }
+
+        private DateTime _ppDiagAt = DateTime.MinValue;
+        private readonly int[] _ppPosMask = new int[32];   // by _ppBuf index
+        private readonly bool[] _ppUsed = new bool[32];
+        private static readonly (int Bit, string Name)[] PpPosBits = { (1, "GK"), (2, "SW"), (4, "DR"), (8, "DL"), (16, "DC"), (32, "WBR"), (64, "WBL"), (128, "DM"), (256, "MR"), (512, "ML"), (1024, "MC"), (2048, "AMR"), (4096, "AML"), (8192, "AMC"), (16384, "ST") };
+        /// <summary>pp-web-pos-v1: the web board's position word from FM's match position mask (mcBitPos + POS in mod-pptab.js); null when none.</summary>
+        private static string PpMatchPos(int mask)
+        {
+            if (mask <= 0) return null; int n = mask % 32768;
+            for (int i = 0; i < PpPosBits.Length; i++) if ((n & PpPosBits[i].Bit) != 0) return PpPosBits[i].Name;
+            return null;
+        }
+        /// <summary>pp-web-order-v1: the eleven on the pitch in FM's order; a man taken off gives his row to the sub who came on that minute
+        /// (the web board does the same), unmatched subs go after; men taken off are not listed. Fills _ppOrder / _ppPosMask.</summary>
+        private void PpWebOrder(int total, int maxRows, ref int count)
+        {
+            int n = Math.Min(total, _ppUsed.Length);
+            for (int i = 0; i < n; i++) _ppUsed[i] = false;
+            for (int i = 0; i < n && count < maxRows; i++)
+            {
+                if (i >= 11) break;
+                var st = _ppBuf[i];
+                if (!st.SubbedOff) { _ppOrder[count] = i; _ppPosMask[i] = st.PosMask; count++; _ppUsed[i] = true; continue; }
+                int off = st.Off > 0 ? st.Off : st.Mt, pick = -1;
+                for (int j = 11; j < n; j++)
+                {
+                    if (_ppUsed[j] || _ppBuf[j].SubbedOff) continue;
+                    int on = _ppBuf[j].On > 0 ? _ppBuf[j].On : _ppBuf[j].Mt;
+                    if (off > 0 && on == off) { pick = j; break; }
+                }
+                if (pick < 0) continue;   // sent off / not matched yet: the row goes (the sub is listed below)
+                _ppUsed[pick] = true; _ppOrder[count] = pick; _ppPosMask[pick] = _ppBuf[pick].PosMask > 0 ? _ppBuf[pick].PosMask : st.PosMask; count++;
+            }
+            for (int j = 11; j < n && count < maxRows; j++)
+                if (!_ppUsed[j] && !_ppBuf[j].SubbedOff) { _ppUsed[j] = true; _ppOrder[count] = j; _ppPosMask[j] = _ppBuf[j].PosMask; count++; }
         }
 
         private static string PpName(string name)

@@ -44,8 +44,8 @@ namespace SeasonReview
                 row.style.flexDirection = FlexDirection.Row; row.style.alignItems = Align.Center; row.style.height = new StyleLength(fs + 7f);
                 row.style.display = DisplayStyle.None;
                 _bgMin[r] = GoalLabel("", fs, look.Accent, bold: true); _bgMin[r].style.minWidth = new StyleLength(fs * 2.6f);
-                _bgWho[r] = GoalLabel("", fs, look.Text, bold: true);
-                _bgAst[r] = GoalLabel("", fsS, look.Dim, bold: false); _bgAst[r].style.marginLeft = new StyleLength(5f);
+                _bgWho[r] = GoalLabel("", fs, look.Text, bold: true); _bgWho[r].style.flexShrink = 1f; _bgWho[r].style.overflow = Overflow.Hidden; Try(() => _bgWho[r].style.textOverflow = TextOverflow.Ellipsis); _bgWho[r].style.whiteSpace = WhiteSpace.NoWrap;   // Fable S-4
+                _bgAst[r] = GoalLabel("", fsS, look.Dim, bold: false); _bgAst[r].style.flexShrink = 1f; _bgAst[r].style.overflow = Overflow.Hidden; Try(() => _bgAst[r].style.textOverflow = TextOverflow.Ellipsis); _bgAst[r].style.whiteSpace = WhiteSpace.NoWrap; _bgAst[r].style.marginLeft = new StyleLength(5f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore }; sp.style.flexGrow = 1f; sp.style.minWidth = new StyleLength(10f);
                 _bgSea[r] = GoalLabel("", fsS, look.Dim, bold: false);
                 row.Add(_bgMin[r]); row.Add(_bgWho[r]); row.Add(_bgAst[r]); row.Add(sp); row.Add(_bgSea[r]);
@@ -65,7 +65,7 @@ namespace SeasonReview
         {
             if (_bgList == null || now < _bgNext) return;
             _bgNext = now.AddMilliseconds(500);
-            bool want = _barVisible && _fmBoard != "both" && (shownH > 0 || shownA > 0);
+            bool want = _barVisible && _fmBoard != "both" && (shownH > 0 || shownA > 0) && !(InFmCfg.HasJson && InFmCfg.GetStr("bar", "goals", "on") == "off");
             var d = want ? LiveMatch.MatchNow : null;
             if (d == null) { if (_bgList.style.display != DisplayStyle.None) _bgList.style.display = DisplayStyle.None; _bgSig = null; return; }
 
@@ -108,7 +108,6 @@ namespace SeasonReview
                         if (pre is { } p && p.Goals >= 0) sea = "시즌 " + (p.Goals + k) + "호";
                     }
                     _bgSea[r].text = sea;
-                    _ppUpdates++;
                 }
                 if (_bgList.style.display != DisplayStyle.Flex) _bgList.style.display = DisplayStyle.Flex;
             }
