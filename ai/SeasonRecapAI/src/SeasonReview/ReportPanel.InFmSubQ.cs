@@ -3,12 +3,38 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SeasonReview
 {
+    internal sealed class SubQRow
+    {
+        public string Name, Short, Pos, Dot;
+        public int Cond;
+        public float Rating;
+        public bool Injured, Booked, Sent, Starter;
+        public float X, Y;
+        public bool Picked;
+        public string PairWith;
+        public bool Dim;
+    }
+
+    internal sealed class SubQModel
+    {
+        public readonly List<SubQRow> Rows = new(40);
+        public readonly List<(string OutShort, string InShort)> Queue = new(5);
+        public string Tag, Minute, Block, Hint;
+        public bool Sending;
+        public string DragName;
+        public Vector2 DragAt;
+        public string DropOn;
+        public int Version;
+    }
+
+    internal enum SubQHitKind { None, PitchMan, ListRow, QueueRemove, Send }
+    internal struct SubQHit { public SubQHitKind Kind; public string Name; public int Index; }
+
     internal sealed partial class ReportPanel
     {
         // A drawing switch is not permission to send a change. The app publishes its separate
@@ -39,6 +65,7 @@ namespace SeasonReview
             private int _stops;
             internal SubQPlan(LiveMatch.Detail m)
             {
+                Close = () => Closed = true;
                 _date = m.date; _home = m.home; _away = m.away;
                 Key = _date + "|" + _home + "|" + _away;
             }
@@ -72,70 +99,271 @@ namespace SeasonReview
                 return now >= _permit && (now - _permit).TotalSeconds < 5;
             }
 
+            internal readonly SubQModel Model = new();
+            internal readonly Action Close;
+            private bool _incoming, _dirty;
+            private int _logCount, _lastLeft = int.MinValue, _lastStops, _lastUsed;
+            private string _minuteClock, _period, _pickHint;
+            private readonly HashSet<string> _locked = new(StringComparer.Ordinal);
+            private readonly List<SubQRow> _pool = new(40);
+
+            private void Log(string action, string first, string second = null)
+            {
+                if (_logCount >= 30) return;
+                ++_logCount;
+                try { Plugin.L.LogInfo("[subq] " + action + " " + first + (second == null ? "" : " ↔ " + second)); }
+                catch (Exception) { }
+            }
+
+            private static bool Set<T>(ref T field, T value)
+            {
+                if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+                field = value; return true;
+            }
+
+            internal SubQRow Row(string name)
+            {
+                foreach (var row in Model.Rows) if (row.Name == name) return row;
+                return null;
+            }
+
+            private void Player(int i, string name, LiveMatch.PlayerSnap p, bool starter, int reserveCond, ref bool layout)
+            {
+                if (i == _pool.Count) _pool.Add(new SubQRow());
+                var r = _pool[i];
+                if (i == Model.Rows.Count) { Model.Rows.Add(r); layout = true; }
+                if (Set(ref r.Name, name)) { r.Short = PpName(name); layout = true; }
+                layout |= Set(ref r.Starter, starter);
+                layout |= Set(ref r.Pos, PpMatchPos(p.PosMask) ?? LiveHub.PosByName(name) ?? "–");
+                int cond = p.Cond > 0 ? p.Cond : reserveCond;
+                _dirty |= Set(ref r.Cond, cond > 0 ? Math.Min(100, cond) : -1);
+                _dirty |= Set(ref r.Rating, p.Rating > 0 ? p.Rating : -1f);
+                _dirty |= Set(ref r.Injured, p.Injured && !p.SubbedOff);
+                _dirty |= Set(ref r.Booked, p.Yellow);
+                _dirty |= Set(ref r.Sent, p.Red);
+            }
+
             internal void Read(DateTime now)
             {
-                Pitch.Clear(); Bench.Clear(); _seen.Clear(); _ambiguous.Clear();
-                int n = LiveMatch.CopyOurMen(_buf), used = 0;
+                Pitch.Clear(); Bench.Clear(); _seen.Clear(); _ambiguous.Clear(); _locked.Clear();
+                int n = LiveMatch.CopyOurMen(_buf), used = 0, count = 0;
+                bool layout = false;
                 for (int i = 0; i < n; i++)
                 {
-                    var p = _buf[i]; p.Name = p.Name.Trim();
+                    ref var p = ref _buf[i];
+                    p.Name = p.Name.Trim();
                     if (!_seen.Add(p.Name)) _ambiguous.Add(p.Name);
                     if (p.On > 0) used++;
-                    if (p.Red || p.SubbedOff || p.Off > 0) continue;
-                    if (i < 11 || p.On > 0 || p.Rating > 0) Pitch.Add(p);
-                    else _seen.Remove(p.Name); // unused reserve in a combined list
+                    bool off = p.Red || p.SubbedOff || p.Off > 0;
+                    bool active = !off && (i < 11 || p.On > 0 || p.Rating > 0);
+                    // Confirmation uses the real XI. Keep original starters in FM order
+                    // and show unavailable men (including substitutes already used) dimmed.
+                    if (active) Pitch.Add(p);
+                    if (off || p.On > 0 || i >= 11 && active) _locked.Add(p.Name);
+                    if (i < 11) Player(count++, p.Name, p, true, -1, ref layout);
                 }
                 void Reserve(string name)
                 {
                     name = name?.Trim();
-                    if (string.IsNullOrEmpty(name) || _seen.Contains(name)) return;
+                    if (string.IsNullOrEmpty(name)) return;
+                    for (int i = 0; i < Math.Min(11, n); i++) if (_buf[i].Name == name) return;
                     if (Bench.Contains(name)) _ambiguous.Add(name);
                     else Bench.Add(name);
                 }
+                var m = LiveMatch.MatchNow;
+                var reserve = m == null ? null : m.mineHome ? m.hBench : m.aBench;
                 var last = SubWrite.Last;
                 if (last?.Bench != null && (now - last.At).TotalSeconds < 45)
                     foreach (var name in last.Bench) Reserve(name);
-                if (Bench.Count == 0)
+                if (Bench.Count == 0 && reserve != null) foreach (var b in reserve) Reserve(b?.name);
+                bool fallback = Bench.Count == 0;
+                for (int i = 11; i < n; i++)
                 {
-                    var m = LiveMatch.MatchNow;
-                    var reserve = m == null ? null : m.mineHome ? m.hBench : m.aBench;
-                    if (reserve != null) foreach (var b in reserve) Reserve(b?.name);
-                    if (Bench.Count == 0) for (int i = 11; i < n; i++) Reserve(_buf[i].Name);
+                    string name = _buf[i].Name;
+                    if ((fallback || _locked.Contains(name)) && !Bench.Contains(name)) Reserve(name);
                 }
-                if (Pick != null && !Available(Pick, false)) Pick = null;
+                foreach (var name in Bench)
+                {
+                    LiveMatch.PlayerSnap p = default;
+                    for (int j = 11; j < n; j++) if (_buf[j].Name == name) { p = _buf[j]; break; }
+                    int cond = -1;
+                    if (reserve != null) foreach (var b in reserve) if (b?.name?.Trim() == name) { cond = b.cond ?? -1; break; }
+                    Player(count++, name, p, false, cond, ref layout);
+                }
+                if (count < Model.Rows.Count) { Model.Rows.RemoveRange(count, Model.Rows.Count - count); layout = true; }
+                if (layout) { SubQSlots.Apply(Model.Rows); _dirty = true; }
+                if (Pick != null && !Selectable(Pick, _incoming)) ClearPick();
                 LiveMatch.OurSubsSeen(out int left, out _stops);
-                Limit = left < 0 ? 5 : Math.Min(left, 10); // existing Queue hard cap
-                Tag = left < 0 ? "교체 " + used + "명" : "교체 " + left + "/5" + (_stops < 0 ? "" : " · 기회 " + _stops + "/3");
+                Limit = left < 0 ? 5 : Math.Min(left, 10);
+                if (_lastLeft != left || _lastStops != _stops || _lastUsed != used)
+                {
+                    _lastLeft = left; _lastStops = _stops; _lastUsed = used;
+                    Tag = left < 0 ? "교체 " + used + "명" : "교체 " + left + "/5" + (_stops < 0 ? "" : " · 기회 " + _stops + "/3");
+                }
             }
 
             internal bool Available(string name, bool incoming)
             {
-                if (name == null || _used.Contains(name) || _ambiguous.Contains(name)) return false;
-                return incoming ? !_entered.Contains(name) && Bench.Contains(name) : OnPitch(name);
+                if (name == null || _ambiguous.Contains(name) || _locked.Contains(name) || _used.Contains(name) || _entered.Contains(name)) return false;
+                return incoming ? Bench.Contains(name) && !OnPitch(name) : OnPitch(name);
             }
             private bool OnPitch(string name)
             {
                 foreach (var p in Pitch) if (p.Name == name) return true;
                 return false;
             }
-            internal bool Paired(string name)
+            private bool Selectable(string name, bool incoming)
             {
-                foreach (var p in Pairs) if (p.Out == name || p.In == name) return true;
+                if (Sending || !Available(name, incoming)) return false;
+                foreach (var pair in Pairs) if (pair.Out == name || pair.In == name) return false;
+                return true;
+            }
+            private bool Room()
+            {
+                if (_stops == 0) Message = "남은 교체 기회가 없어요";
+                else if (Pairs.Count >= Limit) Message = Limit == 0 ? "남은 교체가 없어요" : "남은 교체 수를 모두 골랐어요";
+                else return true;
                 return false;
             }
+
+            internal void ClearPick() { Pick = _pickHint = null; }
             internal void Choose(string name, bool incoming)
             {
-                if (Sending || !Available(name, incoming) || Paired(name)) return;
+                if (!Selectable(name, incoming)) return;
                 Message = null;
-                if (Pairs.Count >= Limit) { Message = "남은 교체 수를 모두 골랐어요"; return; }
-                if (!incoming) { Pick = Pick == name ? null : name; return; }
-                if (Pick == null) { Message = "나갈 선수를 먼저 골라 주세요"; return; }
-                if (Available(Pick, false)) Pairs.Add((Pick, name));
-                Pick = null;
+                if (Pick == name) { ClearPick(); return; }
+                if (!Room()) return;
+                if (Pick != null && incoming != _incoming)
+                {
+                    Pair(incoming ? Pick : name, incoming ? name : Pick);
+                    return;
+                }
+                Pick = name; _incoming = incoming;
+                _pickHint = Row(name)?.Short + (incoming ? " ↔ 나갈 선수를 골라 주세요" : " ↔ 들어갈 선수를 골라 주세요");
+            }
+            private void Pair(string outgoing, string incoming)
+            {
+                if (!Selectable(outgoing, false) || !Selectable(incoming, true) || !Room()) return;
+                Pairs.Add((outgoing, incoming)); ClearPick(); Message = null;
+                Log("pair", outgoing, incoming);
             }
             internal void Remove(int i)
             {
                 if (!Sending && i >= 0 && i < Pairs.Count) { Pairs.RemoveAt(i); Message = null; }
+            }
+
+            private string ShortName(string name) => Row(name)?.Short ?? PpName(name);
+            internal void Sync(LiveMatch.Detail m, string block, bool roster)
+            {
+                var model = Model;
+                bool changed = _dirty; _dirty = false;
+                if (_minuteClock != m.time || _period != m.period)
+                {
+                    _minuteClock = m.time; _period = m.period;
+                    changed |= Set(ref model.Minute, CardMinute(m.time, m.period));
+                }
+                changed |= Set(ref model.Tag, Tag);
+                changed |= Set(ref model.Sending, Sending);
+                changed |= Set(ref model.Block, Sending ? null : block);
+                changed |= Set(ref model.Hint, Message ?? (Pick != null ? _pickHint :
+                    Pairs.Count > 0 ? "한 번에 보낼 교체 명단을 확인해 주세요" : "후보를 끌어 경기장 선수에 놓으세요"));
+                if (roster)
+                {
+                    var queue = model.Queue;
+                    if (queue.Count > Pairs.Count) { queue.RemoveRange(Pairs.Count, queue.Count - Pairs.Count); changed = true; }
+                    for (int i = 0; i < Pairs.Count; i++)
+                    {
+                        var pair = (ShortName(Pairs[i].Out), ShortName(Pairs[i].In));
+                        if (i == queue.Count) { queue.Add(pair); changed = true; }
+                        else if (queue[i] != pair) { queue[i] = pair; changed = true; }
+                    }
+                    foreach (var r in model.Rows)
+                    {
+                        string partner = null;
+                        for (int i = 0; i < Pairs.Count; i++)
+                        {
+                            if (Pairs[i].Out == r.Name) partner = queue[i].InShort;
+                            if (Pairs[i].In == r.Name) partner = queue[i].OutShort;
+                        }
+                        changed |= Set(ref r.PairWith, partner);
+                        changed |= Set(ref r.Picked, r.Name == Pick);
+                        changed |= Set(ref r.Dim, Sending || partner != null || !Available(r.Name, !r.Starter));
+                    }
+                }
+                if (changed) ++model.Version;
+            }
+
+            private SubQHit _down;
+            private int _x, _y;
+            internal bool Pressed => _down.Kind != SubQHitKind.None;
+            internal bool Dragging => Model.DragName != null;
+
+            internal void Cancel()
+            {
+                _down = default;
+                if (!Dragging) return;
+                Model.DragName = Model.DropOn = null;
+                ++Model.Version;
+            }
+
+            private SubQRow HitRow(SubQHit hit)
+            {
+                if (hit.Kind != SubQHitKind.PitchMan && hit.Kind != SubQHitKind.ListRow) return null;
+                var r = Row(hit.Name);
+                return r == null || r.Dim || !Selectable(hit.Name, !r.Starter) ||
+                    hit.Kind == SubQHitKind.PitchMan && !r.Starter ? null : r;
+            }
+
+            internal void Press(SubQHit hit, int x, int y)
+            {
+                if (Sending || Pressed) return;
+                if (hit.Kind != SubQHitKind.Send && hit.Kind != SubQHitKind.QueueRemove && HitRow(hit) == null) return;
+                _down = hit; _x = x; _y = y;
+            }
+
+            // x/y are physical pixels; hit testing and the ghost use UI Toolkit panel coordinates.
+            internal bool Track(SubQHit hit, int x, int y, Vector2 panel, bool held, string block, DateTime now)
+            {
+                if (!Pressed) return false;
+                var start = _down;
+                float dx = x - _x, dy = y - _y;
+                if (Dragging || dx * dx + dy * dy > 36f)
+                {
+                    var from = HitRow(start);
+                    if (from == null || start.Kind == SubQHitKind.ListRow && from.Starter || !Room() || block != null)
+                    {
+                        Cancel(); return true;
+                    }
+                    if (!Dragging)
+                    {
+                        ClearPick(); Message = null;
+                        Model.DragName = from.Name; ++Model.Version;
+                        Log("drag", from.Name);
+                    }
+                    Model.DragAt = panel;
+                    var to = HitRow(hit);
+                    bool valid = to != null && from.Starter != to.Starter &&
+                        hit.Kind == (from.Starter ? SubQHitKind.ListRow : SubQHitKind.PitchMan);
+                    // DropOn always refers to the pitch player, also on reverse drags.
+                    string pitch = valid ? (from.Starter ? from.Name : to.Name) : null;
+                    if (Set(ref Model.DropOn, pitch)) ++Model.Version;
+                    if (!held)
+                    {
+                        if (valid) Pair(pitch, from.Starter ? to.Name : from.Name);
+                        Cancel();
+                    }
+                    return true;
+                }
+                if (held) return false;
+                Cancel();
+                if (start.Kind != hit.Kind || start.Name != hit.Name || start.Index != hit.Index) return false;
+                if (hit.Kind == SubQHitKind.QueueRemove) Remove(hit.Index);
+                else if (hit.Kind == SubQHitKind.Send)
+                {
+                    if (block == null) Send(now);
+                }
+                else if (HitRow(hit) is { } row) Choose(row.Name, !row.Starter);
+                return true;
             }
 
             internal string Block(LiveMatch.Detail m, DateTime now)
@@ -172,7 +400,8 @@ namespace SeasonReview
                 var body = JsonSerializer.Serialize(new { subs = Pairs.Select(p => new { @out = p.Out, @in = p.In }).ToArray() });
                 using var reply = JsonDocument.Parse(SubWrite.Queue(body));
                 Sending = reply.RootElement.TryGetProperty("queued", out var count) && count.GetInt32() == Pairs.Count;
-                _status = null; Pick = null;
+                Log("send", Pairs.Count.ToString(CultureInfo.InvariantCulture));
+                _status = null; ClearPick();
                 Message = Sending ? "보냄 · FM 반영 확인 중" : "전송 실패 · 명단을 다시 확인해 주세요";
             }
 
@@ -230,24 +459,59 @@ namespace SeasonReview
         {
             internal GameObject Host;
             internal PanelSettings Settings;
-            internal readonly List<object> Callbacks = new();
-            internal VisualElement Card;
-            internal Label Tag, Hint, Send, Page;
-            internal int Offset;
-            internal bool Thin, Ready;
-            internal readonly Label[] Out = new Label[11], In = new Label[11], Wait = new Label[10], Remove = new Label[10];
+            internal VisualElement Card, Body;
+            internal Label Tag, Minute;
+            internal int Drawn = -1;
+            internal bool Thin, Held = true, Ghost;
+            internal long NextMouse;
+            internal string LastTag, LastMinute;
         }
 
         private void DisposeSubQ(bool keepPlan = false)
         {
             var v = _sq; _sq = null;
+            _sqPlan?.Cancel();
+            _sqPlan?.ClearPick();
             _sqPlan?.Move.Detach();
             if (!keepPlan) _sqPlan = null;
             if (v == null) return;
+            try { SubQLookDispose(); } catch (Exception) { }
             _hovSets.RemoveAll(h => h.Box == v.Card);
             try { if (v.Host != null) UnityEngine.Object.Destroy(v.Host); } catch (Exception) { }
             try { if (v.Settings != null) UnityEngine.Object.Destroy(v.Settings); } catch (Exception) { }
-            v.Callbacks.Clear();
+        }
+
+        private bool SubQMouse(SubQPlan q, SubQView v, DateTime now, string block)
+        {
+            if (q.Dragging && block != null) { q.Cancel(); v.Held = true; return true; }
+            long ms = Environment.TickCount64;
+            if (!q.Pressed && ms < v.NextMouse) return false;
+            bool sample = ms >= v.NextMouse;
+            if (sample) v.NextMouse = ms + 80;
+            if (!GameHasFocus() || IsDown(0x1B))
+            {
+                v.Held = true;
+                bool changed = q.Pressed || q.Pick != null;
+                q.Cancel(); q.ClearPick();
+                return changed;
+            }
+            bool held = IsDown(VkLButton);
+            bool press = held && !v.Held;
+            v.Held = held;
+            if (!press && !q.Pressed) return false;
+            // A held click needs a prompt release, but cursor reads stay at 80 ms until dragging.
+            if (held && !sample && !q.Dragging && !press) return false;
+            var origin = new TbPoint();
+            if (!GetCursorPos(out var pos) || !ClientToScreen(GetForegroundWindow(), ref origin))
+            {
+                q.Cancel(); return true;
+            }
+            float k = PpPanelScale();
+            var at = new Vector2((pos.X - origin.X) / k, (pos.Y - origin.Y) / k);
+            var b = v.Body.worldBound;
+            var hit = at.x >= b.xMin && at.x < b.xMax && at.y >= b.yMin && at.y < b.yMax ? SubQLookHit(at) : default;
+            if (press) { q.Press(hit, pos.X, pos.Y); return false; }
+            return q.Track(hit, pos.X, pos.Y, at, held, block, now);
         }
 
         private void TickSubQ()
@@ -255,9 +519,9 @@ namespace SeasonReview
             try
             {
                 if (!_sqOn || _disabled || !Plugin.PanelEnabled.Value) { DisposeSubQ(); return; }
-                var live = LiveMatch.MatchNow;
-                var m = live ?? LiveMatch.FullTimeNow;
-                if (m == null || m.replay == "True" || _open || FmDialogOpen && !TacWatch.On)
+                var m = LiveMatch.MatchNow;
+                if (m == null || !m.live || m.done || m.replay == "True" || _open || FmDialogOpen && !TacWatch.On ||
+                    IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period))
                 {
                     if (_sq != null) DisposeSubQ(true);
                     return;
@@ -265,27 +529,48 @@ namespace SeasonReview
                 if (_sqPlan == null || !_sqPlan.Same(m))
                 {
                     DisposeSubQ();
-                    if (live == null || LiveMatch.Ours is not { } ours || ours.Club != (m.mineHome ? m.home : m.away)) return;
+                    if (LiveMatch.Ours is not { } ours || ours.Club != (m.mineHome ? m.home : m.away)) return;
                     _sqPlan = new SubQPlan(m);
                 }
                 var q = _sqPlan;
-                if (q.Closed) return;
-                // subq-lab-v1: only with 경기 중 FM 조작 on, and not on the HT / FT screens (PC be322ae9: it showed on the HT overview)
-                if (live == null || !q.LabOn(DateTime.UtcNow) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period)) { if (_sq != null) DisposeSubQ(true); return; }
+                var now = DateTime.UtcNow;
+                if (q.Closed || !q.LabOn(now)) { if (_sq != null) DisposeSubQ(true); return; }
                 if (_sq != null && _sq.Thin != _uiThin) DisposeSubQ(true);
                 if (_sq == null) { BuildSubQ(q); q.Next = default; }
-                q.Move.Tick(this, q.Key, true, () => q.Closed = true);
+                q.Move.Tick(this, q.Key, true, q.Close);
                 if (q.Closed) { DisposeSubQ(true); return; }
                 if (q.Move.Folded) return;
-                var now = DateTime.UtcNow;
+                var v = _sq;
                 q.Observe(m, now);
-                if (now >= q.Next)
+                bool refresh = now >= q.Next;
+                // Lab, fixture, period and the mover still run every tick. Avoid the
+                // second period lookup and SubWrite lock between idle cursor samples.
+                if (!refresh && !q.Pressed && Environment.TickCount64 < v.NextMouse) return;
+                if (refresh)
                 {
                     q.Next = now.AddSeconds(1);
-                    if (live != null) q.Read(now);
+                    q.Read(now);
                     q.Poll();
-                    DrawSubQ(q, m, now);
                 }
+                var model = q.Model;
+                string block = q.Block(m, now);
+                if (refresh) q.Sync(m, block, true);
+                bool wasDragging = q.Dragging;
+                if (SubQMouse(q, v, now, block))
+                {
+                    // Moving a ghost alone never rebinds the rows.
+                    if (!wasDragging || !q.Dragging) q.Sync(m, q.Block(m, now), true);
+                }
+                else if (!refresh && (model.Block != (q.Sending ? null : block) || model.Sending != q.Sending))
+                    q.Sync(m, block, false);
+                if (v.Drawn != model.Version)
+                {
+                    if (v.LastTag != model.Tag) v.Tag.text = v.LastTag = model.Tag;
+                    if (v.LastMinute != model.Minute) v.Minute.text = v.LastMinute = model.Minute;
+                    SubQLookDraw(model);
+                    v.Drawn = model.Version;
+                }
+                if (q.Dragging || v.Ghost) { SubQLookDrag(model); v.Ghost = q.Dragging; }
             }
             catch (Exception e) { SubQError(e); }
         }
@@ -299,132 +584,56 @@ namespace SeasonReview
 
         private void BuildSubQ(SubQPlan q)
         {
-            const float width = 418f;
             var v = _sq = new SubQView { Thin = _uiThin };
+            float textK = InFmTextK();
             var (host, root, _) = CreateDocument(OwnName + "InFmSubQ", 2.44f, out var own);
             v.Host = host; v.Settings = own; root.pickingMode = PickingMode.Ignore;
             var t = InFmLook.MukWeb;
             var holder = new VisualElement { pickingMode = PickingMode.Ignore };
             holder.style.position = Position.Absolute;
-            var card = v.Card = new VisualElement { pickingMode = PickingMode.Position };
+            var card = v.Card = new VisualElement { pickingMode = PickingMode.Ignore };
+            float width = SubQLookW / textK, height = SubQLookH / textK;
             card.style.width = new StyleLength(width); card.style.backgroundColor = new StyleColor(t.Bg);
             card.style.borderLeftWidth = new StyleFloat(4f); card.style.borderLeftColor = new StyleColor(t.ResolveClubEdge(TryGetOurClubColor()));
-            Pad(card, 8f, 6f); Round(card, 7f);
-            var body = new VisualElement { pickingMode = PickingMode.Ignore };
-            card.Add(q.Move.BuildHandleBar(this, holder, card, t, "선수 교체", false, CentreX(width), 300f, width,   // subq-place-v1 (PC ce9451ef: sat on the pp board) → centre, below the bar
-               
-                folded => { body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex; q.Next = default; }));
-            card.Add(body); holder.Add(card); root.Add(holder);
-
-            Label Cell(VisualElement row, string initial, float w, Color color, Action click = null)
+            Round(card, 7f);
+            var header = MakeFtRow();
+            header.style.height = new StyleLength(32f / textK);
+            header.style.alignItems = new StyleEnum<Align>(Align.Center);
+            header.style.flexShrink = new StyleFloat(0f);
+            Pad(header, 8f, 0f);
+            Label Title(string text, Color color)
             {
-                var l = GoalLabel(initial, FloorPx(13f), color, true);
-                l.style.width = new StyleLength(w); l.style.height = new StyleLength(22f);
-                l.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
-                l.style.paddingLeft = new StyleLength(4f);
-                l.style.borderBottomWidth = new StyleFloat(1f); l.style.borderBottomColor = new StyleColor(t.Divider);
-                if (click != null)
-                {
-                    l.pickingMode = PickingMode.Position;
-                    var cb = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(ev =>
-                    {
-                        try
-                        {
-                            if (ev.button != 0 || _sq != v || q.Closed || q.Move.Folded || _open || _disabled ||
-                                !_sqOn || !Plugin.PanelEnabled.Value || !GameHasFocus()) return;
-                            var m = LiveMatch.MatchNow ?? LiveMatch.FullTimeNow;
-                            if (!q.Same(m)) return;
-                            click(); DrawSubQ(q, m, DateTime.UtcNow);
-                        }
-                        catch (Exception ex) { SubQError(ex); }
-                    }));
-                    l.RegisterCallback(cb, TrickleDown.TrickleDown);
-                    v.Callbacks.Add(cb);
-                }
-                row.Add(l);
-                return l;
+                var label = GoalLabel(text, 13f / textK, color, true);
+                label.pickingMode = PickingMode.Ignore;
+                label.style.marginRight = new StyleLength(8f);
+                header.Add(label); return label;
             }
-            VisualElement Row() { var r = MakeFtRow(); body.Add(r); return r; }
-            var title = Row();
-            Cell(title, "선수 교체", 100f, t.Text);
-            v.Tag = Cell(title, "", 220f, t.Accent);
-            var columns = Row();
-            Cell(columns, "나갈 선수     체력 · 평점", 232f, t.Dim);
-            Cell(columns, "들어갈 선수", 100f, t.Dim);
-            v.Page = Cell(columns, "", 66f, t.Accent, () => v.Offset = v.Offset + 11 < q.Bench.Count ? v.Offset + 11 : 0);
-            for (int i = 0; i < 11; i++)
+            Title("선수 교체", t.Text);
+            v.Tag = Title("", t.Accent); v.Minute = Title("", t.Dim);
+            var space = new VisualElement { pickingMode = PickingMode.Ignore };
+            space.style.flexGrow = new StyleFloat(1f); header.Add(space);
+            var body = v.Body = new VisualElement { pickingMode = PickingMode.Ignore };
+            body.style.flexGrow = new StyleFloat(1f);
+            card.Add(header); card.Add(body); holder.Add(card); root.Add(holder);
+            // CentreX expects panel units. Divide by TextK to get 600 × 490 actual pixels at 1080p.
+            q.Move.AttachHeader(this, header, holder, card, t, false, CentreX(width), 300f, width, folded =>
             {
-                int at = i;
-                var r = Row();
-                v.Out[i] = Cell(r, "", 232f, t.Text, () => { if (at < q.Pitch.Count) q.Choose(q.Pitch[at].Name, false); });
-                v.In[i] = Cell(r, "", 166f, t.Text, () => { if (at + v.Offset < q.Bench.Count) q.Choose(q.Bench[at + v.Offset], true); });
-            }
-            Cell(Row(), "교체 대기", 398f, t.Accent);
-            for (int i = 0; i < v.Wait.Length; i++)
-            {
-                int at = i;
-                var r = Row();
-                v.Wait[i] = Cell(r, "", 364f, t.Text);
-                v.Remove[i] = Cell(r, "×", 34f, t.Dim, () => q.Remove(at));
-                r.style.display = DisplayStyle.None;
-            }
-            v.Hint = Cell(Row(), "", 398f, t.Dim);
-            v.Send = Cell(Row(), "", 398f, t.Text, () => { if (v.Ready) q.Send(DateTime.UtcNow); });
-            v.Send.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-            v.Send.style.height = new StyleLength(30f); Round(v.Send, 4f);
-            v.Send.style.backgroundColor = new StyleColor(t.Border);
+                body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
+                card.style.height = new StyleLength(folded ? 32f / textK : height);
+                if (folded) { q.Cancel(); q.ClearPick(); v.Held = true; }
+                q.Next = default;
+            });
+            SubQLookBuild(body, t, v.Thin);
         }
 
-        private void DrawSubQ(SubQPlan q, LiveMatch.Detail m, DateTime now)
-        {
-            var v = _sq;
-            var t = InFmLook.MukWeb;
-            static void Put(Label l, string text) { if (l.text != text) l.text = text; }
-            static string Pos(string name) => LiveHub.PosByName(name) ?? "–";
-            void Player(Label l, string name, string value, bool incoming)
-            {
-                bool selected = name != null && name == q.Pick, dim = name != null && (q.Paired(name) || !q.Available(name, incoming));
-                Put(l, (selected ? "› " : dim ? "· " : "") + value);
-                var color = selected ? t.Accent : dim ? t.Dim : t.Text;
-                if (l.style.color.value != color) l.style.color = new StyleColor(color);
-            }
-            Put(v.Tag, q.Tag ?? "");
-            if (v.Offset >= q.Bench.Count) v.Offset = 0;
-            Put(v.Page, q.Bench.Count > 11 ? (1 + v.Offset / 11) + "/" + ((q.Bench.Count + 10) / 11) + " ›" : "");
-            for (int i = 0; i < 11; i++)
-            {
-                var p = i < q.Pitch.Count ? q.Pitch[i] : default;
-                string name = p.Name;
-                string cond = p.Cond > 0 ? p.Cond + "%" : "–";
-                string rating = p.Rating > 0 ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
-                Player(v.Out[i], name, name == null ? "" : Pos(name) + "  " + PpName(name) + "  " + cond + "  " + rating, false);
-                string b = v.Offset + i < q.Bench.Count ? q.Bench[v.Offset + i] : null;
-                Player(v.In[i], b, b == null ? "" : Pos(b) + "  " + PpName(b), true);
-            }
-            for (int i = 0; i < v.Wait.Length; i++)
-            {
-                bool show = i < q.Pairs.Count;
-                var r = v.Wait[i].parent;
-                var display = show ? DisplayStyle.Flex : DisplayStyle.None;
-                if (r.style.display != display) r.style.display = new StyleEnum<DisplayStyle>(display);
-                if (!show) continue;
-                var pair = q.Pairs[i];
-                Put(v.Wait[i], PpName(pair.Out) + "  ↔  " + PpName(pair.In));
-                Put(v.Remove[i], q.Sending ? "" : "×");
-            }
-            string block = q.Sending ? null : q.Block(m, now);
-            bool ready = !q.Sending && block == null && q.Pairs.Count > 0;
-            if (ready != v.Ready)
-            {
-                v.Ready = ready;
-                v.Send.style.backgroundColor = new StyleColor(ready ? t.Accent : t.Border);
-                v.Send.style.color = new StyleColor(ready ? t.Bg : t.Text);
-            }
-            Put(v.Send, "보내기 (" + q.Pairs.Count + "명)");
-            if (block != null && q.Message != null && (q.Message.StartsWith("들어감", StringComparison.Ordinal) || q.Message.StartsWith("교체 실패", StringComparison.Ordinal)))
-                block = q.Message + " · " + block;
-            Put(v.Hint, block ?? q.Message ?? (q.Pick != null ? PpName(q.Pick) + " ↔ 들어갈 선수를 골라 주세요" :
-                q.Pairs.Count > 0 ? "한 번에 보낼 교체 명단을 확인해 주세요" : "나갈 선수를 먼저 골라 주세요"));
-        }
+#if !INFM_SUBQLOOK
+        // GEMINI-51 supplies these members when both symbols are defined.
+        private const float SubQLookW = 600f, SubQLookH = 490f;
+        private void SubQLookBuild(VisualElement body, InFmLook look, bool thin) { }
+        private void SubQLookDraw(SubQModel m) { }
+        private void SubQLookDrag(SubQModel m) { }
+        private SubQHit SubQLookHit(Vector2 panelPos) => new SubQHit { Kind = SubQHitKind.None, Name = null, Index = 0 };
+        private void SubQLookDispose() { }
+#endif
     }
 }
