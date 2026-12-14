@@ -384,6 +384,21 @@
     return '';
   }
 
+  var selected = '', waiting = false;
+  function preview() {
+    if (!HOST_EL || !CFG || HOST_EL.closest('details:not([open])')) return;
+    try {
+      if (window.YgInfmPrev) return window.YgInfmPrev.draw(HOST_EL, CFG, MOVED, setPalette(CFG.set), selected);
+      if (waiting) return;
+      var src = 'mod-infmprev.js', script = document.querySelector('script[src*="' + src + '"]');
+      waiting = true;
+      if (!script) { script = document.createElement('script'); script.src = src; }
+      script.addEventListener('load', function () { waiting = false; if (window.YgInfmPrev) preview(); }, { once: true });
+      script.addEventListener('error', function () { waiting = false; script.remove(); }, { once: true });
+      if (!script.parentNode) document.head.appendChild(script);
+    } catch (e) { /* Preview failures must not interrupt editing or saving. */ }
+  }
+
   function render() {
     if (!HOST_EL || !CFG) return;
     var pal = setPalette(CFG.set), own = ownedOvSets();
@@ -432,6 +447,7 @@
       }).join('')
       + '</div></div>';
     HOST_EL.innerHTML = html;
+    preview();
     if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
   }
 
@@ -440,6 +456,11 @@
     var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
+    if (act === 'open') selected = OPEN_MAP[k] ? '' : k;
+    else if (act === 'board') selected = 'bar';
+    else if (act === 'stat' || act === 'nkind') selected = act === 'stat' ? 'info' : 'notice';
+    else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
+    else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'web') { CFG.webMode = v === 'infm' ? 'infm' : 'both'; render(); scheduleSave(); return; }
     if (act === 'ui') { CFG.ui[v] = CFG.ui[v] === false; render(); scheduleSave(); return; }
@@ -478,12 +499,13 @@
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { CFG.on = !!t.checked; render(); scheduleSave(); return; }
     var pid = t.getAttribute('data-ifs-pon');
-    if (pid && CFG.pieces[pid]) { CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
+    if (pid && CFG.pieces[pid]) { selected = pid; CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
   }
 
   function mount(el, ov) {
     if (!el) return;
     injectCss();
+    if (HOST_EL !== el) selected = '';
     HOST_EL = el; OV_EL = ov;
     if (!el.__ifsBound) {
       el.__ifsBound = 1;
