@@ -539,9 +539,9 @@ namespace SeasonReview
                 if (_sq == null) { BuildSubQ(q); q.Next = default; }
                 q.Move.Tick(this, q.Key, true, q.Close);
                 if (q.Closed) { DisposeSubQ(true); return; }
+                q.Observe(m, now);   // Fable S-1: keep watching FM's clock while folded, so unfolding never stamps a fresh 'moved now'
                 if (q.Move.Folded) return;
                 var v = _sq;
-                q.Observe(m, now);
                 bool refresh = now >= q.Next;
                 // Lab, fixture, period and the mover still run every tick. Avoid the
                 // second period lookup and SubWrite lock between idle cursor samples.

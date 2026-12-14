@@ -30,7 +30,7 @@ namespace SeasonReview
         private const string Off = "{\"enabled\":false,\"frames\":0,\"rows\":[]}";
         private static volatile string _json = Waiting;
         internal static string Json => _json;
-        internal static bool Enabled { get; private set; } = true;
+        internal static bool Enabled { get; private set; }   // Fable P-1: off until the lab switch says on
         private static int _frames;
         private static long _until;
 

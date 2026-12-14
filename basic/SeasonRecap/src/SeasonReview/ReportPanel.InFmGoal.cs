@@ -472,7 +472,7 @@ namespace SeasonReview
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             if (_flowOn && !flowOn) CloseFlow();
             _flowOn = flowOn;
-            SyncResizeSwitch();
+            SyncResizeSwitch(labMaster);
             Say(subQ, _sqOn, "subq", null);
             if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
             _sqOn = subQ;

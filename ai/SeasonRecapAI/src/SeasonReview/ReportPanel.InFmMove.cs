@@ -484,11 +484,11 @@ namespace SeasonReview {
 
         // These builders can draw without attaching a movement header. Discover their cards
         // on the existing shared hover cadence. All other boxes register in AttachHeader.
-        private void SyncResizeSwitch()
+        private void SyncResizeSwitch(bool lab)
         {
             bool compare = _infmNamed.Contains("compare");
             InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
-            InFmPerf.SetEnabled(InFmExtraOn("perf"));
+            InFmPerf.SetEnabled(lab && InFmExtraOn("perf") && AnyInFmActive());   // Fable P-1: lab testers only, never for ordinary users
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
             if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");
