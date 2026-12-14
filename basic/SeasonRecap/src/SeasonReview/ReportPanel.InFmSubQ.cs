@@ -389,10 +389,19 @@ namespace SeasonReview
                 return true;
             }
 
+            /// <summary>subq-clock-v2: ET breaks / pre-shoot-out / shoot-out words that IsHalfTimePeriod does not name.</summary>
+            private static bool SubQBreakWord(string period)
+            {
+                if (string.IsNullOrWhiteSpace(period)) return false;
+                string p = period.ToLowerInvariant();
+                return p.Contains("break") || p.Contains("penalt") || p.Contains("shoot") || p.Contains("interval");
+            }
+
             internal string Block(LiveMatch.Detail m, DateTime now)
             {
                 if (!Same(m) || !m.live || m.done || IsFullTimePeriod(m.period)) return "경기가 끝났어요";
                 if (IsHalfTimePeriod(m.period)) return "하프타임에는 보낼 수 없어요";
+                if (SubQBreakWord(m.period)) return "휴식 시간에는 보낼 수 없어요";
                 if (TacWatch.On) return "FM 전술 화면을 닫아 주세요";
                 if (_owner._open || _owner.FmDialogOpen) return "FM 대화창을 닫아 주세요";
                 if (IsPreKick(_clock)) return "킥오프 전이에요";
@@ -401,7 +410,7 @@ namespace SeasonReview
                 if (!LiveMatch.LiveNow || m.replay == "True" || flags?.Contains("\"r\":1", StringComparison.Ordinal) == true ||
                     m.playing == "False" || flags?.Contains("\"p\":0", StringComparison.Ordinal) == true ||
                     (m.playing != "True" && flags?.Contains("\"p\":1", StringComparison.Ordinal) != true) ||
-                    _moved == default || now < _moved || (now - _moved).TotalSeconds > 30)
+                    _moved == default || now < _moved || (now - _moved).TotalSeconds > 3)  // subq-clock-v2 (Fable Q-1): send only while the clock moved ≤ 3 s ago
                     return "경기 시계가 움직이면 보낼 수 있어요";
                 if (!Allowed(now)) return "앱에서 ‘경기 중 FM 조작’을 켜 주세요";
                 if (Limit <= 0) return "남은 교체가 없어요";
