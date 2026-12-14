@@ -151,7 +151,19 @@ namespace SeasonReview
         /// of FM's full-time result header container (bottom within 14%..32% of screen height).
         /// Falls back cleanly to 22% of screen height + 6 px gap (~244 real px at 1080p) when absent or out of range.
         /// </summary>
+        private int _ftHdrVisited;
+        // ft-hdr-ms-v1 (Fable ask): time + node count of the header search, shown in the 'shown' log line.
         private float ResolveFtBodyTopPanel(out bool measured, out string diag)
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            _ftHdrVisited = 0;
+            float r = ResolveFtBodyTopPanelCore(out measured, out diag);
+            double ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            diag = diag + " · " + ms.ToString("0.00", CultureInfo.InvariantCulture) + " ms/" + _ftHdrVisited + " nodes";
+            return r;
+        }
+
+        private float ResolveFtBodyTopPanelCore(out bool measured, out string diag)
         {
             float panelH = Mathf.Max(360f, Screen.height / PpPanelScale());
             float gap = FtPx(FtHeaderGapPx);
@@ -189,7 +201,7 @@ namespace SeasonReview
                     while (_ftHdrQueue.Count > 0 && visited < FtHeaderScanMaxNodes)
                     {
                         var el = _ftHdrQueue.Dequeue();
-                        visited++;
+                        visited++; _ftHdrVisited = visited;
                         if (!ReferenceEquals(el, root))
                         {
                             bool vis = false;
