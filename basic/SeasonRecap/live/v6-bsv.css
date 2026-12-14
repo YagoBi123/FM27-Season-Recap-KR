@@ -436,6 +436,11 @@ html.overlay #ovRoot.cap.bsv.bsv.st-a:not(.skn) p .con {
 }
 
 html.overlay #ovRoot.cap.bsv.bsv .co-nx {
+  /* biseo-merge (Fable #6): the caption window is colour-keyed, so the ▶ line gets its own solid plate */
+  display: inline-block !important;
+  background: #161616 !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
   margin: 5px 0 0 !important;
   font-size: 14.5px !important;
   line-height: 1.38 !important;
@@ -554,6 +559,7 @@ html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-acts
   color: #16130f !important;
 }
 html.overlay body.ysk-ovset-paper #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .co-nx {
+  background: #efe9dc !important;
   color: #704300 !important;
 }
 
@@ -590,6 +596,7 @@ html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .cap-acts b
   color: #0f1b2d !important;
 }
 html.overlay body.ysk-ovset-day #ovRoot#ovRoot.cap.bsv.bsv:not(.skn) .co-nx {
+  background: #f6f8fb !important;
   color: #704300 !important;
 }
 
@@ -711,4 +718,14 @@ html.bsv-on .co-set .co-row.co-amt > .co-hint {
   html.bsv-on .co-set .co-row.co-amt > .co-hint {
     grid-column: 1;
   }
+}
+
+/* biseo-merge: 잠시 쉬기 row — button sized to its words, hint under the button (not under the label) */
+html.bsv-on .co-set .co-row.co-amt > button[data-comute] {
+  justify-self: start;
+  width: auto;
+  padding: 4px 14px;
+}
+html.bsv-on .co-set .co-row.co-amt > small {
+  grid-column: 2;
 }
