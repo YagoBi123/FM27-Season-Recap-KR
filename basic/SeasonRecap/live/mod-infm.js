@@ -257,6 +257,7 @@
   }
 
   function ntEnqueue(d, key, title, line, tone, goalRel, faceId) {
+    if (S.cfg && typeof S.cfg.notice === 'string' && S.cfg.notice.indexOf(/^(m?inj)\|/.test(key) ? 'inj' : /^(tf|trf)\|/.test(key) ? 'trf' : /^ct\|/.test(key) ? 'con' : 'rec') < 0) return;
     if (!key || !line || ntSeenToday(d, key)) return;
     for (var i = 0; i < NT.queue.length; i++) if (NT.queue[i].key === key) return;
     if (NT.active && NT.active.key === key) return;
@@ -459,6 +460,7 @@
   }
 
   function capIsPinned() {
+    if (S.cfg && S.cfg.capMode) return S.cfg.capMode === 'pin';
     var ovc = (Y.loadJson && Y.loadJson('yagobi.ovcap', null)) || {};
     return !!ovc.pin;
   }
@@ -678,6 +680,7 @@
         S.pollBusy = false;
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
+        S.cfg = (j && j.cfg) || null;
         if (!S.on) S.lastSig = '';
         else sendIfNeeded(S.lastData || d);
       })

@@ -4400,7 +4400,7 @@
       card('👀 켜고 끄기', ['.st-ovr'], 'st-cck'),
       card('⚽ 골 · 득점 카드', ['[data-stpm="fjmode"]', '[data-stpm="fjlook"]', '[data-stpm="fjdur"]', '[data-stov="gop"]', '.st-fjo']),
       card('📈 정보창 · 📋 선수 판 · 💬 비서', ['.st-gsx-info', '.st-gsx-ppmg', '.st-gsx-pplk', '.st-capc', '[data-stov="hold"]', '[data-nscoach]']),
-      card('🎛️ 모양 · 진하기 · 보이는 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]', '[data-stpm="fmjh"]'], 'st-cwide')]);   /* Fable R-2: the fifth card spans the row, so no column runs long */
+      card('🎛️ 모양 · 진하기 · 보이는 때', ['[data-stov="look"]', '[data-stov="op"]', '[data-stov="when"]', '[data-stov="top"]', '[data-stpm="fmjh"]', '#st-infmset'], 'st-cwide')]);   /* Fable R-2: the fifth card spans the row, so no column runs long */
     var fm = Q('#st-fm'); if (fm) fm.appendChild(hold);
     lay('fm', [card('⚽ 야고비 경기 화면', ['[data-nskey="autogame"]', '[data-nskey="gmfirst"]', '[data-nskey="gmpause"]', '[data-nskey="gclip"]']),
       card('🔗 FM과 같이', ['[data-nsfm="fmstart"]', '[data-nsfm="fmquit"]', '[data-stpin]', '.ns-ingame', '#st-cont']),
@@ -4485,6 +4485,7 @@
           + opt('골 연출 진하기', '연하게 = 골 연출 뒤로 경기가 더 잘 보여요', seg('data-stov="gop" data-v', [[70, '연하게'], [85, '보통'], [100, '진하게']], gwOpE()), v6On() ? 'st-fjo' : '')   /* gw-op-v1 */
           + opt('FM 위 창 보이는 때', '하이라이트 때만 = 경기 장면이 나올 때만 · 경기 중 계속 = 그 사이에도 (선수 기록 판도 같이 · 2D 화면에서 가리면 끌어서 옮기세요)', seg('data-stov="when" data-v', [['3d', '하이라이트 때만'], ['match', '경기 중 계속']], oc.when))
         + opt('FM 위 창 진하기', '팬 채팅 · 비서 · 위 정보 창 · 선수 기록 판 같이 (골 연출은 따로 고를 수 있어요) · 유리처럼 = 바탕만 비치고 글씨는 또렷해요', seg('data-stov="op" data-v', [[1, '유리처럼'], [70, '연하게'], [86, '보통'], [100, '진하게']], oc.glass ? 1 : oc.op)) + '</div>')
+        + fold('infmset', 'FM 안에 그리기 (실험)<i class="yg-lab">🧪 실험</i>', '조각 12개 · 자리 · 크기 · 색 세트 · 기본 꺼짐', '<div class="st-infmset" data-sttxt="fm 안에 그리기 실험 점수 띠 경기 기록 선수 기록 판 이야기 카드 goal 득점자 비서 자막 킥오프 알림 하프타임 경기 끝 최근 경기 세트"></div>')
         // v5.19.7 (FM코리아 "경기 중 프레임 드랍"): shown only when the game side answers /api/perf.
         + fold('perf', '경기 중 끊김 줄이기 (성능)', '읽는 양 · 스위치 ' + (window.__v6no2d ? 3 : 4) + '개', '<div class="st-grid st-opts">' + opt('야고비가 경기 중 읽는 양', '가벼움 = FM이 덜 끊겨요 · 풍부 = ' + (window.__v6no2d ? '' : '2D 피치까지 ') + '숫자가 빨리 바뀌어요', seg('data-nsperf', [['light', '🪶 가벼움'], ['normal', '⚖️ 보통'], ['rich', '✨ 풍부']], ''), 'st-wide') + '</div>'
         + '<div class="st-grid">' + tog('data-nsperft="live"', true, '📡', '경기 중 실시간 읽기', '끄면 경기 중 숫자가 멈춰요 · 끊김 원인 찾을 때만 · 기록은 경기 뒤에 채워져요')
@@ -4663,6 +4664,7 @@
     var onKey = function (e) { if (e.key === 'Escape') { if (q.value) { q.value = ''; filter(); return; } close(); } else if ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) { e.preventDefault(); q.focus(); q.select(); } };
     document.addEventListener('keydown', onKey);
     var pnOpt = function () { var el = ov.querySelector('.st-pnopt'); if (el && labOn('pnote')) loadMod('pnote', function () { try { window.YG.mods.pnote.opts(el); } catch (e) { } }); else if (el) el.innerHTML = ''; }; pnOpt();   // pnote-v1
+    var ifsFold = ov.querySelector('#st-infmset'); if (ifsFold) ifsFold.addEventListener('toggle', function () { if (ifsFold.open) loadMod('infmset', function () { try { window.YG.mods.infmset.mount(ifsFold.querySelector('.st-infmset'), ov); } catch (er) { } }); });
     ov.addEventListener('change', function (e) {
       var t = e.target; if (!t.getAttribute) return;
       if (t.getAttribute('data-nslab') === 'scf') { labSet(t.checked, 'scf'); toast('🧑‍💼', t.checked ? 'FM 검색 조건 넣기(베타)를 켰어요' : 'FM 검색 조건 넣기(베타)를 껐어요', t.checked ? '비서 추천 화면에 버튼이 생겨요' : '조건은 안내로만 보여 드려요'); }
@@ -21062,7 +21064,8 @@
   // The ordinary page tells the window when the panel is wanted: our match is on and the user turned it on.
   function overlayHostTick(d) {
     if (isOverlay || !(window.chrome && window.chrome.webview)) return;
-    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, want = c.on && m && m.live && !m.done ? 'overlay:on:' + ovPlaceMsg(c) : 'overlay:off';
+    var ifOnly = false; try { ifOnly = localStorage.getItem('yagobi.infm.only') === '1'; } catch (e) { }
+    var c = ovCfg(), m = !ifOnly && d && d.liveMatch && d.liveMatch.match, want = c.on && m && m.live && !m.done ? 'overlay:on:' + ovPlaceMsg(c) : 'overlay:off';
     // v5.17.7: while the panel is wanted, ask again every 15 s (a window that failed to start is then made again).
     if (want !== ovSent || (want !== 'overlay:off' && Date.now() - (state.ovOnAt || 0) > 15000)) { ovSent = want; state.ovOnAt = Date.now(); hostMessage(want); }
     var pl = 'overlay:place:' + ovPlaceMsg(c); if (pl !== ovPlaceSent) { ovPlaceSent = pl; hostMessage(pl); } // for Ctrl+Shift+Y

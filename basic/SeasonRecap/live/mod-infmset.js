@@ -1,0 +1,369 @@
+/* Yagobi — infm-infmset-v1: piece-by-piece in-FM overlay settings (lazy-loaded only when fold is opened).
+   Saves <= 8 KB JSON via POST /api/infm/config -> BepInEx\config\yagobi-infm.json (applied within <= 3 s).
+   Zero startup weight when folded/off; zero win probability anywhere. */
+(function () {
+  'use strict';
+  var Y = window.YG; if (!Y) return;
+  Y.mods = Y.mods || {};
+  if (Y.mods.infmset) return;
+
+  var SETS = [
+    ['muk', '먹빛 (기본)', '#0e1117', '#303641', '#f1f3f7', '#a7afbc', '#f2b134', true],
+    ['terrace', '🧣 테라스', '#17101a', '#4c3f52', '#fbefe8', '#d9c6c9', '#f2b632', false],
+    ['paper', '📰 1면 헤드라인', '#efe9dc', '#16130f', '#16130f', '#4e463c', '#b80d29', false],
+    ['day', '⛅ 토요일 3시', '#f8fafc', '#cdd6e2', '#0f1b2d', '#4a5a72', '#b0122f', false],
+    ['night', '🌙 심야 중계석', '#080e1a', '#35688e', '#e4f1fb', '#9db4c8', '#6fd0ff', false],
+    ['chalk', '📋 작전판', '#14221b', '#5c7566', '#f3f6ef', '#c3cfbf', '#ffd86b', false],
+    ['hall', '🏛 명예의 전당', '#14110f', '#8c7340', '#f3ead6', '#cbbd9c', '#d6b25e', false],
+    ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
+  ];
+
+  // Top 3 most-used pieces first (bar, info, pp), followed by the remaining 9 pieces (12 total).
+  var PIECES = [
+    { id: 'bar', ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
+    { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
+    { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
+    { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'ht', ic: '⏱️', t: '하프타임 카드', s: '전반 요약 · 전반 주인공 · 조심할 선수', defOn: true, defPl: 'tr', pl: ['tr', 'tc'] },
+    { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '종료 직후 득점 · MOM · 순위 요약 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr'] },
+    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] }
+  ];
+
+  var PL_LBL = { tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
+  var STATS = [
+    ['poss', '점유율'], ['xg', 'xG'], ['shots', '슈팅'], ['sot', '유효 슈팅'],
+    ['chances', '기회 창출'], ['corners', '코너킥'], ['pass', '패스 성공률'], ['fouls', '파울']
+  ];
+  var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '기록'], ['con', '계약']];
+  var SB_SKINS = [
+    ['fm', 'FM 기본'], ['band', '방송 띠'], ['slim', '슬림 캡슐'], ['led', '전광판'],
+    ['paper', '신문 1면'], ['stack', '클래식 2단'], ['ribbon', '슬랜트 리본'], ['split', '모던 블록'], ['wings', '클럽 컬러 윙']
+  ];
+
+  var CFG = null, MOVED = {}, SAVE_T = 0, HOST_EL = null, OV_EL = null, OPEN_MAP = {};
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+
+  function injectCss() {
+    if (document.getElementById('yg-infmset-css')) return;
+    var st = document.createElement('style'); st.id = 'yg-infmset-css';
+    st.textContent = ''
+      + '.ifs-wrap{display:flex;flex-direction:column;gap:8px;font-size:13px}'
+      + '.ifs-top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;background:var(--soft,rgba(255,255,255,.04));border:1px solid var(--line,rgba(255,255,255,.1))}'
+      + '.ifs-sets{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0}'
+      + '.ifs-set{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;border:1px solid var(--line,#2c3547);background:var(--panel,#141a24);color:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'
+      + '.ifs-set.on{border-color:var(--acc,#f2b134);box-shadow:0 0 0 1px var(--acc,#f2b134)}'
+      + '.ifs-set.lk{opacity:.48;cursor:not-allowed}'
+      + '.ifs-sw{width:13px;height:13px;border-radius:3px;border:1px solid rgba(255,255,255,.28);display:inline-block}'
+      + '.ifs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}'
+      + '.ifs-card{border:1px solid var(--line,#2a3346);border-radius:9px;background:var(--panel,#131923);overflow:hidden}'
+      + '.ifs-card.is-top3{border-color:rgba(242,177,52,.38)}'
+      + '.ifs-card.is-off{opacity:.72}'
+      + '.ifs-hd{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;user-select:none}'
+      + '.ifs-hd:hover{background:rgba(255,255,255,.03)}'
+      + '.ifs-meta{flex:1;min-width:0}'
+      + '.ifs-meta b{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.ifs-meta small{display:block;font-size:12px;color:var(--muted,#9aa4b5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.ifs-tag{font-size:11px;font-weight:800;padding:1px 5px;border-radius:4px;background:rgba(242,177,52,.18);color:var(--acc,#f2b134)}'
+      + '.ifs-pv{flex:none;width:78px;height:36px;border-radius:5px;border:1px solid #303641;border-left-width:3px;padding:3px 5px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;line-height:1.1;overflow:hidden}'
+      + '.ifs-pv-r{display:flex;justify-content:space-between;align-items:center;gap:3px;font-weight:800}'
+      + '.ifs-pv-b{height:4px;border-radius:2px;opacity:.85}'
+      + '.ifs-arr{font-size:12px;color:var(--muted,#9aa4b5);margin-left:2px}'
+      + '.ifs-bd{padding:8px 10px 10px;border-top:1px solid var(--hair,rgba(255,255,255,.08));display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.14)}'
+      + '.ifs-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}'
+      + '.ifs-row>span{font-size:12.5px;font-weight:700;color:var(--ink,#eef2f7)}'
+      + '.ifs-cks{display:flex;flex-wrap:wrap;gap:5px}'
+      + '.ifs-ck{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;border:1px solid var(--line,#2c3547);font-size:12px;cursor:pointer;background:var(--panel,#151c27)}'
+      + '.ifs-ck.on{border-color:var(--acc,#f2b134);background:rgba(242,177,52,.15);font-weight:800}'
+      + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
+    document.head.appendChild(st);
+  }
+
+  function ownedOvSets() {
+    var own = { muk: 1 };
+    try {
+      var X = Y.shop && Y.shop.__x;
+      if (X && X.own) SETS.forEach(function (s) { if (s[0] !== 'muk' && X.own('ovset', s[0])) own[s[0]] = 1; });
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k === 'yagobi.shop.all' || k.indexOf('yagobi.fc.') === 0) {
+          var o = JSON.parse(localStorage.getItem(k) || 'null');
+          var so = o && (o.own || (o.shop && o.shop.own));
+          if (so) Object.keys(so).forEach(function ( ik ) { if (ik.indexOf('ovset.') === 0 && so[ik]) own[ik.slice(6)] = 1; });
+        }
+      }
+      var cur = localStorage.getItem('yagobi.ovset') || '';
+      if (cur) own[cur] = 1;
+    } catch (e) { }
+    return own;
+  }
+
+  function defaultCfg() {
+    var pcs = {};
+    PIECES.forEach(function (p) {
+      pcs[p.id] = { on: p.defOn, place: p.defPl || 'tc', scale: 100, alpha: 2 };
+    });
+    pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
+    pcs.info.table = true; pcs.info.rot = 8;
+    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true;
+    pcs.goal.hold = 7;
+    pcs.scorer.season = true;
+    pcs.cap.mode = '15';
+    pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
+    pcs.ft.auto = 600;
+    var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'band', pieces: pcs };
+  }
+
+  function normCfg(raw) {
+    var base = defaultCfg();
+    if (!raw || typeof raw !== 'object') return base;
+    if (typeof raw.on === 'boolean') base.on = raw.on;
+    if (raw.webMode === 'infm' || raw.webMode === 'both') base.webMode = raw.webMode;
+    if (typeof raw.set === 'string' && raw.set) base.set = raw.set;
+    if (typeof raw.board === 'string' && raw.board) base.board = raw.board;
+    var rp = raw.pieces || {};
+    PIECES.forEach(function (p) {
+      var s = rp[p.id], d = base.pieces[p.id];
+      if (!s || typeof s !== 'object') return;
+      if (typeof s.on === 'boolean') d.on = s.on;
+      if (typeof s.place === 'string' && s.place) d.place = s.place;
+      if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
+      if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
+      if (p.id === 'info') {
+        if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
+        if (typeof s.table === 'boolean') d.table = s.table;
+        if (s.rot === 8 || s.rot === 12 || s.rot === 20) d.rot = s.rot;
+      } else if (p.id === 'pp') {
+        if (s.rows === 11 || s.rows === 16) d.rows = s.rows;
+        if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
+        if (typeof s.cond === 'boolean') d.cond = s.cond;
+      } else if (p.id === 'goal' && (s.hold === 5 || s.hold === 7 || s.hold === 10)) d.hold = s.hold;
+      else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
+      else if (p.id === 'cap' && (s.mode === 'pin' || s.mode === '15')) d.mode = s.mode;
+      else if (p.id === 'notice' && Array.isArray(s.kinds)) d.kinds = s.kinds.filter(function (x) { return typeof x === 'string'; });
+      else if (p.id === 'ft' && (s.auto === 0 || s.auto === 120 || s.auto === 600)) d.auto = s.auto;
+    });
+    return base;
+  }
+
+  function setPalette(id) {
+    for (var i = 0; i < SETS.length; i++) if (SETS[i][0] === id) return SETS[i];
+    return SETS[0];
+  }
+
+  function applyWebCoexist() {
+    try {
+      var infmOnly = CFG && CFG.on && CFG.webMode === 'infm';
+      localStorage.setItem('yagobi.infm.only', infmOnly ? '1' : '0');
+      if (Y.overlayHostTick && Y.state) Y.overlayHostTick(Y.state.data);
+    } catch (e) { }
+  }
+
+  function scheduleSave(resetId, cb) {
+    applyWebCoexist();
+    if (SAVE_T) clearTimeout(SAVE_T);
+    SAVE_T = setTimeout(function () {
+      SAVE_T = 0;
+      var payload = JSON.parse(JSON.stringify(CFG));
+      if (resetId) payload.resetPlace = resetId;
+      var body = JSON.stringify(payload);
+      if (body.length > 8000) return;
+      setStatus('⏳ 저장 중…');
+      fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && Array.isArray(j.moved)) { MOVED = {}; j.moved.forEach(function (m) { MOVED[m] = 1; }); }
+          else if (resetId) delete MOVED[resetId];
+          setStatus('✓ 저장됨 · 3초 안에 FM 화면에 반영돼요');
+          if (cb) cb();
+        })
+        .catch(function () { setStatus('⚠ FM 연결 대기 중 (설정 값은 준비됨)'); });
+    }, resetId ? 10 : 160);
+  }
+
+  function setStatus(msg) {
+    var el = HOST_EL && HOST_EL.querySelector('.ifs-msg');
+    if (el) el.textContent = msg;
+  }
+
+  function segHtml(act, key, opts, cur) {
+    return '<div class="seg">' + opts.map(function (o) {
+      return '<button type="button" data-ifs="' + act + '" data-k="' + esc(key) + '" data-v="' + esc(o[0]) + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function miniPreview(pid, pal, pcfg) {
+    var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
+    var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
+    var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
+    if (pid === 'bar') {
+      var sk = CFG.board || 'band';
+      return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>성남</span><span style="color:' + ac + '">2:1</span><span>수원</span></div><div class="ifs-pv-r" style="color:' + dm + ';font-size:9px"><span>' + esc(sk.toUpperCase()) + '</span><span>67\'</span></div></div>';
+    }
+    if (pid === 'info') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>점유 58%</span><span style="color:' + ac + '">xG 1.8</span></div><div class="ifs-pv-b" style="background:' + ac + ';width:66%"></div></div>';
+    if (pid === 'pp') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>ST 김민준</span><span style="color:' + ac + '">8.1</span></div><div class="ifs-pv-r" style="color:' + dm + '"><span>MC 박지훈</span><span>7.4</span></div></div>';
+    if (pid === 'goal') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">GOAL</span><span>2-1</span></div><div style="color:' + dm + ';font-size:9px">68\' 김민준</div></div>';
+    if (pid === 'scorer') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>#9 김민준</span><span style="color:' + ac + '">8.4</span></div><div style="color:' + dm + ';font-size:9px">시즌 14골 5도움</div></div>';
+    if (pid === 'cap') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">비서</span><span>' + (pcfg.mode === 'pin' ? '고정' : '15초') + '</span></div><div style="color:' + tx + ';font-size:9px">체력 확인하세요</div></div>';
+    return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>' + esc(pid.toUpperCase()) + '</span><span style="color:' + ac + '">' + pcfg.scale + '%</span></div><div class="ifs-pv-b" style="background:' + dm + ';width:52%"></div></div>';
+  }
+
+  function pieceSummary(meta, pcfg) {
+    if (!pcfg.on) return '꺼짐';
+    var parts = [];
+    if (meta.pl.length) parts.push(MOVED[meta.id] ? '내가 옮긴 자리' : (PL_LBL[pcfg.place] || pcfg.place));
+    parts.push(pcfg.scale + '%');
+    parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
+    if (meta.id === 'info') parts.push(pcfg.rot + '초 · ' + pcfg.stats.length + '항목');
+    else if (meta.id === 'pp') parts.push(pcfg.rows + '줄 · ' + (pcfg.sort === 'rat' ? '평점순' : '포지션순'));
+    else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
+    else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
+    else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
+    return parts.join(' · ');
+  }
+
+  function pieceExtraHtml(id, pcfg) {
+    if (id === 'bar') {
+      return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'band') + '</div>';
+    }
+    if (id === 'info') {
+      return '<div class="ifs-row"><span>보여줄 숫자</span><div class="ifs-cks">'
+        + STATS.map(function (st) { var on = pcfg.stats.indexOf(st[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="stat" data-v="' + st[0] + '">' + (on ? '✓ ' : '') + esc(st[1]) + '</button>'; }).join('')
+        + '</div></div>'
+        + '<div class="ifs-row"><span>실시간 순위표 페이지</span>' + segHtml('pbool', 'info.table', [['1', '켜기'], ['0', '끄기']], pcfg.table ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>페이지 넘김 시간</span>' + segHtml('pint', 'info.rot', [[8, '8초'], [12, '12초'], [20, '20초']], pcfg.rot) + '</div>';
+    }
+    if (id === 'pp') {
+      return '<div class="ifs-row"><span>보일 줄 수</span>' + segHtml('pint', 'pp.rows', [[11, '11줄 (선발)'], [16, '16줄 (교체 포함)']], pcfg.rows) + '</div>'
+        + '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
+        + '<div class="ifs-row"><span>체력(%) 숫자 칸</span>' + segHtml('pbool', 'pp.cond', [['1', '켜기'], ['0', '끄기']], pcfg.cond ? '1' : '0') + '</div>';
+    }
+    if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
+    if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
+    if (id === 'cap') return '<div class="ifs-row"><span>자막 유지</span>' + segHtml('pstr', 'cap.mode', [['15', '15초 뒤 닫힘'], ['pin', '다음 말까지 고정']], pcfg.mode) + '</div>';
+    if (id === 'notice') {
+      return '<div class="ifs-row"><span>알림 종류</span><div class="ifs-cks">'
+        + NOTICE_K.map(function (nk) { var on = pcfg.kinds.indexOf(nk[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="nkind" data-v="' + nk[0] + '">' + (on ? '✓ ' : '') + esc(nk[1]) + '</button>'; }).join('')
+        + '</div></div>';
+    }
+    if (id === 'ft') return '<div class="ifs-row"><span>자동 닫기</span>' + segHtml('pint', 'ft.auto', [[0, '끄기 (×로만)'], [120, '2분'], [600, '10분']], pcfg.auto) + '</div>';
+    return '';
+  }
+
+  function render() {
+    if (!HOST_EL || !CFG) return;
+    var pal = setPalette(CFG.set), own = ownedOvSets();
+    var html = '<div class="ifs-wrap">'
+      + '<div class="ifs-top">'
+      + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + segHtml('web', 'webMode', [['both', '웹 오버레이와 같이 보기'], ['infm', 'FM 안만 보기']], CFG.webMode)
+      + '</div>'
+      + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🎨 중계 색 세트</b><small>코인샵에서 보유한 중계 세트를 FM 안 조각에도 입혀요</small></span>'
+      + '<div class="ifs-sets">' + SETS.map(function (s) {
+        var has = !!own[s[0]];
+        return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
+          + '<i class="ifs-sw" style="background:' + s[2] + ';border-color:' + s[6] + '"></i>' + esc(s[1]) + (has ? '' : ' 🔒') + '</button>';
+      }).join('') + '</div></div>'
+      + '<div class="ifs-st"><span>자주 쓰는 3개(점수 띠 · 경기 기록 · 선수 기록 판)를 맨 앞에 두었어요 · 카드를 누르면 세부 설정이 펼쳐져요</span><span class="ifs-msg">준비됨</span></div>'
+      + '<div class="ifs-list">'
+      + PIECES.map(function (m, idx) {
+        var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
+        var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
+        if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
+        var curPl = hasMoved ? 'custom' : pc.place;
+        return '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
+          + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
+          + '<input type="checkbox" data-ifs-pon="' + m.id + '"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
+          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (idx < 3 ? '<span class="ifs-tag">자주 씀</span>' : '') + '</b>'
+          + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
+          + miniPreview(m.id, pal, pc)
+          + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'
+          + (isOpen ? '<div class="ifs-bd">'
+            + '<div class="ifs-row"><span>설명</span><small style="color:var(--muted,#9aa4b5)">' + esc(m.s) + '</small></div>'
+            + (m.pl.length ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
+              + (m.pl.length > 1 || hasMoved ? segHtml('place', m.id, plOpts, curPl) : '<small style="color:var(--muted)">오른쪽 고정 (끌어서 이동)</small>')
+              + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>' : '')
+            + '<div class="ifs-row"><span>크기</span>' + segHtml('pint', m.id + '.scale', [[90, '작게 90%'], [100, '보통'], [115, '크게 115%']], pc.scale) + '</div>'
+            + '<div class="ifs-row"><span>바탕 진하기</span>' + segHtml('pint', m.id + '.alpha', [[1, '연하게'], [2, '보통'], [3, '진하게']], pc.alpha) + '</div>'
+            + pieceExtraHtml(m.id, pc)
+            + '</div>' : '')
+          + '</div>';
+      }).join('')
+      + '</div></div>';
+    HOST_EL.innerHTML = html;
+    if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
+  }
+
+  function onClick(e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-ifs-pon')) { e.stopPropagation(); return; }
+    var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
+    if (!b || b.disabled) return;
+    var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
+    if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
+    if (act === 'web') { CFG.webMode = v === 'infm' ? 'infm' : 'both'; render(); scheduleSave(); return; }
+    if (act === 'set') { CFG.set = v || 'muk'; render(); scheduleSave(); return; }
+    if (act === 'board') { CFG.board = v || 'band'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
+    if (act === 'place') {
+      if (v === 'custom') return;
+      CFG.pieces[k].place = v; delete MOVED[k]; render(); scheduleSave(k); return;
+    }
+    if (act === 'reset') { delete MOVED[k]; render(); scheduleSave(k); return; }
+    if (act === 'stat') {
+      var arr = CFG.pieces.info.stats, ix = arr.indexOf(v);
+      if (ix >= 0) { if (arr.length > 1) arr.splice(ix, 1); } else arr.push(v);
+      render(); scheduleSave(); return;
+    }
+    if (act === 'nkind') {
+      var ka = CFG.pieces.notice.kinds, kx = ka.indexOf(v);
+      if (kx >= 0) { if (ka.length > 1) ka.splice(kx, 1); } else ka.push(v);
+      render(); scheduleSave(); return;
+    }
+    var sp = k.split('.'), pc = CFG.pieces[sp[0]];
+    if (!pc || !sp[1]) return;
+    if (act === 'pint') pc[sp[1]] = +v;
+    else if (act === 'pbool') pc[sp[1]] = v === '1';
+    else if (act === 'pstr') pc[sp[1]] = v;
+    render(); scheduleSave();
+  }
+
+  function onChange(e) {
+    var t = e.target; if (!t || !t.getAttribute) return;
+    if (t.getAttribute('data-ifs-master')) { CFG.on = !!t.checked; render(); scheduleSave(); return; }
+    var pid = t.getAttribute('data-ifs-pon');
+    if (pid && CFG.pieces[pid]) { CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
+  }
+
+  function mount(el, ov) {
+    if (!el) return;
+    injectCss();
+    HOST_EL = el; OV_EL = ov;
+    if (!el.__ifsBound) {
+      el.__ifsBound = 1;
+      el.addEventListener('click', onClick);
+      el.addEventListener('change', onChange);
+    }
+    if (CFG) { render(); return; }
+    el.innerHTML = '<p class="st-note">⏳ FM 안 오버레이 설정을 불러오는 중…</p>';
+    fetch('/api/infm/config', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        MOVED = {};
+        if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });
+        CFG = normCfg(j && j.cfg ? j.cfg : j);
+        render();
+      })
+      .catch(function () {
+        CFG = defaultCfg();
+        render();
+        setStatus('ℹ 오프라인 미리보기 상태예요 (FM 실행 후 바꾸면 저장돼요)');
+      });
+  }
+
+  Y.mods.infmset = { mount: mount };
+})();

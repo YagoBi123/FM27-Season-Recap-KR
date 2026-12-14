@@ -127,9 +127,10 @@ namespace SeasonReview
         private double GoalTotalNow(DateTime now)
         {
             if (_igMode != IgMode.Goal) return IgVarTotal;
+            double hold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", 7), 3, 20) : IgHold, tot = IgFadeIn + hold + IgFadeOut;
             double age = (now - _igShownAt).TotalSeconds;
-            if (!_igHasIncident) return Math.Max(IgTotal, Math.Min(age + IgFadeOut + 0.3, IgWaitMax));
-            return Math.Max(IgTotal, (_igNameAt - _igShownAt).TotalSeconds + IgAfterName + IgFadeOut);
+            if (!_igHasIncident) return Math.Max(tot, Math.Min(age + IgFadeOut + 0.3, IgWaitMax));
+            return Math.Max(tot, (_igNameAt - _igShownAt).TotalSeconds + IgAfterName + IgFadeOut);
         }
         private const double IgVarFadeIn = 0.20, IgVarTotal = 3.0;
         private const float IgSlidePx = 12f;
@@ -145,6 +146,19 @@ namespace SeasonReview
         private DateTime _setsLogAt = DateTime.MinValue, _weblookLogAt = DateTime.MinValue;
         private long _setsTicks, _setsChecks, _weblookTicks, _weblookChecks, _weblookFrames;
         private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel, _igMile;
+        private DateTime _infmCfgLogAt = DateTime.MinValue;
+        private int _infmCfgSig;
+        private long _infmCfgTicks, _infmCfgChecks;
+        private void LogInFmSetCfgMinute(DateTime now, long ticks)
+        {
+            _infmCfgChecks++; _infmCfgTicks += ticks;
+            if (_infmCfgLogAt == DateTime.MinValue) { _infmCfgLogAt = now; return; }
+            if ((now - _infmCfgLogAt).TotalSeconds < 60) return;
+            double us = _infmCfgTicks * 1e6 / Stopwatch.Frequency / Math.Max(1, _ifFrames + _igFrames + _infmCfgChecks);
+            Plugin.L.LogInfo($"In-FM infmset (lab) last minute: checks {_infmCfgChecks}, our work avg {us:0.0} µs/frame.");
+            _infmCfgLogAt = now; _infmCfgTicks = _infmCfgChecks = 0;
+        }
+        private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp01(bg.a * InFmCfg.AlphaFactor(piece))) : bg;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
         private readonly List<object> _igHover = new();
@@ -329,10 +343,23 @@ namespace SeasonReview
             bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false;
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
             int delay = 0; bool hasDelay = false;
+            int cfgSig = 0;
             try
             {
-                var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
-                if (File.Exists(path))
+                InFmCfg.ConfigFolder ??= BepInEx.Paths.ConfigPath;
+                if (InFmCfg.ReloadFromDisk())
+                {
+                    bool jm = InFmCfg.MasterOn;
+                    goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
+                    setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
+                    explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
+                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true));
+                }
+                else if (File.Exists(Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt")))
+                {
+                    var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
                 {
                     var words = File.ReadAllText(path).Trim().Split(SwitchSeparators, StringSplitOptions.RemoveEmptyEntries);
                     if (words.Length > 0)
@@ -373,6 +400,7 @@ namespace SeasonReview
                     }
                 }
             }
+                }   // infmset merge: closes the 'else if (switch file)' branch
             catch (Exception) { }
 
             string jsonBoard = ReadJsonBoardSkin();
@@ -398,6 +426,8 @@ namespace SeasonReview
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
+            if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
+            if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);

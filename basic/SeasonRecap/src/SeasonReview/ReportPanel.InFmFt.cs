@@ -71,7 +71,7 @@ namespace SeasonReview
                 if (_open) { if (_ftActive) { Plugin.L.LogInfo("In-FM ft (lab): closed (recap panel open)."); DismissInFmFt(); } return; }
                 if (_ftActive)
                 {
-                    if ((now - _ftShownAt).TotalSeconds >= FtHoldSeconds) { Plugin.L.LogInfo("In-FM ft (lab): closed (10 min)."); DismissInFmFt(); return; }
+                    if ((now - _ftShownAt).TotalSeconds >= (InFmCfg.HasJson ? (InFmCfg.GetInt("ft", "auto", 600) <= 0 ? 86400.0 : InFmCfg.GetInt("ft", "auto", 600)) : FtHoldSeconds)) { Plugin.L.LogInfo("In-FM ft (lab): closed (10 min)."); DismissInFmFt(); return; }
                     // ft-end-v1 (Fable R-2): a new game day or another live match ends the card
                     var gd = LiveHub.GameDate; var mn = LiveMatch.MatchNow;
                     string why = gd.HasValue && _ftShownDay.HasValue && gd.Value.Date != _ftShownDay.Value.Date ? "date change"

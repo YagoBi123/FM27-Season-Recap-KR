@@ -188,6 +188,16 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (path == "/api/infm/config")
+                    {
+                        if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
+                        if (method == "GET") { Send(stream, 200, "application/json; charset=utf-8", InFmCfg.ReadHttpJson()); return; }
+                        if (method == "POST")
+                        {
+                            if (length > InFmCfg.MaxConfigBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                            Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
+                        }
+                    }
                     if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
                     if (method == "POST" && path == "/api/infm/push")
                     {

@@ -1147,6 +1147,7 @@ namespace SeasonReview
             public bool Mine;
         }
 
+        private static readonly string[] InfoStatShortIds = { "poss", "xg", "shots", "sot", "chances", "corners", "pass", "fouls" };
         private static readonly (string Key, string AltKey, string Label, byte Decimals, bool Percent)[] InfoStatCatalog =
         {
             ("TotalPossession", "Possession", "점유율", 0, true),
@@ -1172,9 +1173,11 @@ namespace SeasonReview
         {
             if (dst == null || dst.Length == 0) return 0;
             if (m == null || (m.hStats == null && m.aStats == null)) return 0;
+            string allow = InFmCfg.HasJson ? InFmCfg.GetStr("info", "stats", null) : null;
             int n = 0;
             for (int i = 0; i < InfoStatCatalog.Length && n < dst.Length; i++)
             {
+                if (allow != null && allow.IndexOf(InfoStatShortIds[i], StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var def = InfoStatCatalog[i];
                 bool hasH = TryGetStatValue(m.hStats, def.Key, def.AltKey, out double hv);
                 bool hasA = TryGetStatValue(m.aStats, def.Key, def.AltKey, out double av);

@@ -133,9 +133,12 @@ namespace SeasonReview
             if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); _ppTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f)); StylePpAssistChips(look, edge); }
 
             // Two-pass order without allocations: active on-pitch players first, subbed-off players dimmed at the bottom.
+            int maxRows = InFmCfg.HasJson && InFmCfg.GetInt("pp", "rows", 16) == 11 ? 11 : PpMaxRows;
             int count = 0;
-            for (int i = 0; i < total && count < PpMaxRows; i++) if (!_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
-            for (int i = 0; i < total && count < PpMaxRows; i++) if (_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+            for (int i = 0; i < total && count < maxRows; i++) if (!_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+            for (int i = 0; i < total && count < maxRows; i++) if (_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+            if (InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat")
+                for (int i = 1; i < count; i++) { int cur = _ppOrder[i], j = i - 1; while (j >= 0 && (_ppBuf[_ppOrder[j]].SubbedOff == _ppBuf[cur].SubbedOff) && _ppBuf[_ppOrder[j]].Rating < _ppBuf[cur].Rating) { _ppOrder[j + 1] = _ppOrder[j]; j--; } _ppOrder[j + 1] = cur; }
 
             SetPpText(_ppHeaderMeta, ref _ppHeaderMetaCache, ShortClub(c.MineHome ? c.Home : c.Away));
             if (_ppMinPill != null)
@@ -188,7 +191,9 @@ namespace SeasonReview
                 byte rtTier = RatingColorTier(p.Rating);
                 if (rtTier != _ppRatingTier[r]) { _ppRatingTier[r] = rtTier; _ppRating[r].style.color = new StyleColor(rtTier == 0 ? look.Dim : Color.white); _ppRatingPill[r].style.backgroundColor = new StyleColor(RatingPillBg(rtTier)); }
 
-                SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(p.Cond) : "-");
+                bool showCond = !InFmCfg.HasJson || InFmCfg.GetBool("pp", "cond", true);
+                _ppCond[r].style.display = showCond ? DisplayStyle.Flex : DisplayStyle.None;
+                if (showCond) SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(p.Cond) : "-");
                 byte cdTier = CondColorTier(p.Cond);
                 if (warnOn && cdTier == 1 && !p.SubbedOff) { _ppCondTier[r] = 254; _ppCond[r].style.color = new StyleColor(_ppBlink ? look.CancelEdge : PpOrangeRed); }
                 else if (cdTier != _ppCondTier[r]) { _ppCondTier[r] = cdTier; _ppCond[r].style.color = new StyleColor(ColorForCondTier(cdTier, look)); }
@@ -217,9 +222,9 @@ namespace SeasonReview
             _ppBoard.style.position = new StyleEnum<Position>(Position.Absolute);
             _ppBoard.style.right = new StyleLength(PpRightX);
             _ppBoard.style.top = new StyleLength(PpTopY);
-            _ppBoard.style.width = new StyleLength(PpWidth);
+            _ppBoard.style.width = new StyleLength(PpWidth * InFmCfg.ScaleFactor("pp"));
             _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _ppBoard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));   // solid (PC b31ea963: FM showed through)
+            _ppBoard.style.backgroundColor = new StyleColor(CfgBg(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f), "pp"));   // solid unless the settings lower it
             _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
             _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = new StyleColor(look.Border);
             _ppBoard.style.borderLeftWidth = new StyleFloat(4f);

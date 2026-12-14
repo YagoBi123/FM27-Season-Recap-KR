@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Threading;
 
@@ -29,7 +30,7 @@ namespace SeasonReview
         internal static void SetState(bool on, string wordsJson)
         {
             On = on;
-            _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + "}";
+            _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson + "}";
         }
 
         internal static DateTime LastPushUtc
@@ -43,6 +44,133 @@ namespace SeasonReview
             if (cur == seenSeq) { body = null; return false; }
             seenSeq = cur; body = _rawBody;
             return body != null;
+        }
+    }
+
+    /// <summary>infm-infmset-v1: thread-safe JSON config store for BepInEx\config\yagobi-infm.json (&lt;= 8 KB).</summary>
+    internal static class InFmCfg
+    {
+        internal const int MaxConfigBytes = 8 * 1024;
+        private static readonly object Gate = new();
+        private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
+        private static HashSet<string> _onPieces;
+        private static bool _hasJson, _masterOn;
+        private static string _setId, _boardSkin, _clientFlagsJson = "{}";
+        private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
+        internal static string ConfigFolder;
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "note", "goal", "scorer", "cap", "mcard", "notice", "ht", "ft" };
+
+        private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
+
+        internal static bool HasJson { get { lock (Gate) return _hasJson; } }
+        internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
+        internal static string SetId { get { lock (Gate) return _setId; } }
+        internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
+        internal static string ClientFlagsJson => _clientFlagsJson;
+
+        internal static bool PieceOn(string id) { lock (Gate) return _masterOn && _onPieces != null && _onPieces.Contains(id); }
+        internal static string GetStr(string piece, string key, string defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && !string.IsNullOrEmpty(v) ? v : defVal; }
+        internal static int GetInt(string piece, string key, int defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : defVal; }
+        internal static bool GetBool(string piece, string key, bool defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) ? (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase)) : defVal; }
+        internal static float AlphaFactor(string piece) => GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
+        internal static float ScaleFactor(string piece) => GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
+
+        internal static string ReadHttpJson()
+        {
+            string raw = "{}";
+            try { var p = JsonPath; if (p != null && System.IO.File.Exists(p)) raw = System.IO.File.ReadAllText(p); } catch (Exception) { raw = "{}"; }
+            var sb = new System.Text.StringBuilder("{\"cfg\":");
+            sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim()).Append(",\"moved\":[");
+            bool first = true;
+            try
+            {
+                if (!string.IsNullOrEmpty(ConfigFolder))
+                    for (int i = 0; i < KnownPlaceIds.Length; i++)
+                    {
+                        string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + KnownPlaceIds[i] + ".txt");
+                        if (!System.IO.File.Exists(fp)) continue;
+                        if (!first) sb.Append(','); first = false; sb.Append('"').Append(KnownPlaceIds[i]).Append('"');
+                    }
+            }
+            catch (Exception) { }
+            return sb.Append("]}").ToString();
+        }
+
+        internal static string SaveHttpJson(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body) || body.Length > MaxConfigBytes) return "{\"ok\":false}";
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(body);
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return "{\"ok\":false}";
+                if (doc.RootElement.TryGetProperty("resetPlace", out var rp) && rp.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    string rid = (rp.GetString() ?? "").Trim().ToLowerInvariant();
+                    if (rid.Length > 0 && rid.Length <= 16 && rid.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(ConfigFolder))
+                    {
+                        string fp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm-" + rid + ".txt");
+                        if (System.IO.File.Exists(fp)) System.IO.File.Delete(fp);
+                    }
+                }
+                var p = JsonPath;
+                if (p != null) { System.IO.File.WriteAllText(p, body); ReloadFromDisk(force: true); }
+                InFmPushStore.PollAsked = true;
+                return ReadHttpJson();
+            }
+            catch (Exception) { return "{\"ok\":false}"; }
+        }
+
+        internal static bool ReloadFromDisk(bool force = false)
+        {
+            var p = JsonPath;
+            if (p == null) return false;
+            var now = DateTime.UtcNow;
+            if (!force && (now - _lastCheckUtc).TotalSeconds < 2.5) return HasJson;
+            _lastCheckUtc = now;
+            try
+            {
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
+                var mt = System.IO.File.GetLastWriteTimeUtc(p);
+                if (!force && _hasJson && mt == _lastMtimeUtc) return true;
+                _lastMtimeUtc = mt;
+                using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(p));
+                var root = doc.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
+                bool master = root.TryGetProperty("on", out var onEl) && onEl.ValueKind == System.Text.Json.JsonValueKind.True;
+                string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
+                string bSkin = root.TryGetProperty("board", out var bEl) && bEl.ValueKind == System.Text.Json.JsonValueKind.String ? bEl.GetString() : null;
+                var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string capMode = "15", noticeCsv = "inj,trf,rec,con";
+                if (root.TryGetProperty("pieces", out var pe) && pe.ValueKind == System.Text.Json.JsonValueKind.Object)
+                {
+                    foreach (var prop in pe.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+                        string pid = prop.Name;
+                        if (prop.Value.TryGetProperty("on", out var po) && po.ValueKind == System.Text.Json.JsonValueKind.True) pcs.Add(pid);
+                        foreach (var kv in prop.Value.EnumerateObject())
+                        {
+                            string k = pid + "." + kv.Name;
+                            if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.String) map[k] = kv.Value.GetString() ?? "";
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.Number) map[k] = kv.Value.GetRawText();
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.True || kv.Value.ValueKind == System.Text.Json.JsonValueKind.False) map[k] = kv.Value.ValueKind == System.Text.Json.JsonValueKind.True ? "1" : "0";
+                            else if (kv.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                            {
+                                var items = new List<string>();
+                                foreach (var ae in kv.Value.EnumerateArray()) if (ae.ValueKind == System.Text.Json.JsonValueKind.String) items.Add(ae.GetString() ?? "");
+                                map[k] = string.Join(",", items);
+                            }
+                        }
+                    }
+                }
+                if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
+                if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
+                string flags = "{\"capMode\":\"" + (capMode == "pin" ? "pin" : "15") + "\",\"notice\":\"" + noticeCsv.Replace("\"", "") + "\"}";
+                lock (Gate) { _hasJson = true; _masterOn = master; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; }
+                return true;
+            }
+            catch (Exception) { return false; }
         }
     }
 }

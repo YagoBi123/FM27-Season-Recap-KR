@@ -195,7 +195,7 @@ namespace SeasonReview
             }
 
             if (spoilerHeld) return;
-            int tblCount = LiveMatch.CopyLiveTableWindow(_infoTblBuf);
+            int tblCount = (!InFmCfg.HasJson || InFmCfg.GetBool("info", "table", true)) ? LiveMatch.CopyLiveTableWindow(_infoTblBuf) : 0;
             _infoHasTable = tblCount > 0;
             Color mineBg = new Color(edge.r, edge.g, edge.b, 0.20f);
             Color clearBg = new Color(0f, 0f, 0f, 0f);
@@ -236,7 +236,7 @@ namespace SeasonReview
             int target = _infoPage;
             if (_infoHasStats && _infoHasTable)
             {
-                if ((now - _infoPageAt).TotalSeconds >= InfoRotateSeconds)
+                if ((now - _infoPageAt).TotalSeconds >= (InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("info", "rot", 8), 5, 30) : InfoRotateSeconds))
                 {
                     target = _infoPage == 0 ? 1 : 0;
                     _infoPage = target;
@@ -298,9 +298,9 @@ namespace SeasonReview
             _infoAppliedEdge = look.ResolveClubEdge(TryGetOurClubColor());
             _infoCard = new VisualElement { pickingMode = PickingMode.Ignore };
             _infoCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _infoCard.style.width = new StyleLength(InfoWidth);
+            _infoCard.style.width = new StyleLength(InfoWidth * InFmCfg.ScaleFactor("info"));
             _infoCard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _infoCard.style.backgroundColor = new StyleColor(look.Bg);
+            _infoCard.style.backgroundColor = new StyleColor(CfgBg(look.Bg, "info"));
             _infoCard.style.borderTopWidth = _infoCard.style.borderRightWidth = _infoCard.style.borderBottomWidth = new StyleFloat(1f);
             _infoCard.style.borderTopColor = _infoCard.style.borderRightColor = _infoCard.style.borderBottomColor = new StyleColor(look.Border);
             _infoCard.style.borderLeftWidth = new StyleFloat(4f);

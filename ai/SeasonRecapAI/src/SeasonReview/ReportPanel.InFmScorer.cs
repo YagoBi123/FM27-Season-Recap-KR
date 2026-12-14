@@ -260,6 +260,7 @@ namespace SeasonReview
             // Fable FIX-2: season goals / assists from the last full report (read before kick-off) plus this match's.
             var ss = LiveHub.SeasonByName(scorerRaw);
             int mg = idx >= 0 ? Math.Max(1, _scorerMenBuf[idx].Goals) : 1, ma = idx >= 0 ? Math.Max(0, _scorerMenBuf[idx].Assists) : 0;
+            if (_scorerSeasonVal?.parent != null) _scorerSeasonVal.parent.style.display = (!InFmCfg.HasJson || InFmCfg.GetBool("scorer", "season", true)) ? DisplayStyle.Flex : DisplayStyle.None;
             SetScorerText(_scorerSeasonVal, ref _scorerSeasonCache, ss.HasValue ? ScoreText(ss.Value.Goals + mg) + " / " + ScoreText(ss.Value.Assists + ma) : "- / -");
             if (idx < 0)
             {
@@ -317,7 +318,7 @@ namespace SeasonReview
             else { _scorerHolder.style.left = 0f; _scorerHolder.style.right = 0f; _scorerHolder.style.top = offsetY; }
 
             _scorerCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _scorerCard.style.display = DisplayStyle.None; _scorerCard.style.width = _weblookOn ? 500f : ScorerWidth;
+            _scorerCard.style.display = DisplayStyle.None; _scorerCard.style.width = (_weblookOn ? 500f : ScorerWidth) * InFmCfg.ScaleFactor("scorer");
             _scorerCard.style.flexDirection = FlexDirection.Row; _scorerCard.style.alignItems = new StyleEnum<Align>(Align.Center);
             StyleWebCard(_scorerCard, look, edge, _weblookOn ? 6f : 5f, _weblookOn ? 3f : 8f);
             if (_clip) _scorerCard.style.overflow = _hidden;
