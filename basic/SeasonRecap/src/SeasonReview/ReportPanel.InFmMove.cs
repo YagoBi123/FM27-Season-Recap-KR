@@ -46,7 +46,7 @@ namespace SeasonReview {
                 InFmLook look, bool useRight, float defX, float defY, float approxW, Action<bool> onFold) {
                 try {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos) UseRight = useRight;
-                    _holder = holder; _box = box ?? holder; _defX = defX; _defY = defY; _approxW = approxW; _onFold = onFold;
+                    _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
@@ -186,14 +186,14 @@ namespace SeasonReview {
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && x >= 0f && y >= 0f) {
-                        _x = x; _y = y; HasCustomPos = true;
+                        float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
                     }
                     if (w.Length >= 3) Folded = w[2] == "min";
                 } catch (Exception) { }
             }
 
             private void Save() {
-                float sx = HasCustomPos ? PosX : (AlwaysPlace ? _defX : -1f), sy = HasCustomPos ? PosY : (AlwaysPlace ? _defY : -1f);
+                float tk2 = InFmTextK(), sx = HasCustomPos ? PosX * tk2 : (AlwaysPlace ? _defX * tk2 : -1f), sy = HasCustomPos ? PosY * tk2 : (AlwaysPlace ? _defY * tk2 : -1f);
                 try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "")); }
                 catch (Exception) { }
             }
@@ -206,6 +206,8 @@ namespace SeasonReview {
         private static float BasePanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
         internal static float InFmTextK() { if (!InFmFmText) return 1f; float b = BasePanelScale(); return b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f); }
         private static float PpPanelScale() => BasePanelScale() * InFmTextK();
+        /// <summary>fm-text-v2: a 1920-base left edge that centres a piece of panel width w (the mover divides by the text factor).</summary>
+        private static float CentreX(float w) => (1920f - w * InFmTextK()) / 2f;
 
         /// <summary>pp-side-v1 (PC 12-14): shifts HT and top-right match cards beside the player board when visible.</summary>
         private float RightBesidePp(float wantRight, float w) {

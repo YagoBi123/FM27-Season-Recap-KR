@@ -98,9 +98,9 @@ namespace SeasonReview {
                 circle.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => circle.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 var no = GoalLabel(ScoreText(p.No), nFs, look.Text, bold: true); Try(() => no.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); circle.Add(no);
                 string nm = ShortPerson(p.Name ?? ""); int sp = nm.LastIndexOf(' '); if (sp > 0) nm = nm.Substring(sp + 1);
-                var name = GoalLabel(nm + (p.Percent is int pc ? " " + ScoreText(pc) + "%" : ""), nFs, look.Dim, bold: false);
+                var name = GoalLabel(nm, nFs, look.Dim, bold: false);
                 name.style.position = new StyleEnum<Position>(Position.Absolute);
-                name.style.left = new StyleLength(Mathf.Clamp(c.x - 40f, 0f, FtPassW - 80f)); name.style.width = new StyleLength(80f);
+                name.style.left = new StyleLength(Mathf.Clamp(c.x - 48f, 0f, FtPassW - 96f)); name.style.width = new StyleLength(96f);   // Fable S-1: no % (clipped at 720p)
                 name.style.top = new StyleLength(Mathf.Min(c.y + dot / 2f, FtPassH - nFs - 4f));
                 Try(() => name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperCenter)); name.pickingMode = PickingMode.Ignore; pitch.Add(name);
             }

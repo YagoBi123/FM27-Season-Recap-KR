@@ -664,7 +664,7 @@ namespace SeasonReview {
             headLeft.Add(_ftCompLbl); head.Add(headLeft); _ftBody = MakeFtCol(); _ftBody.style.flexGrow = new StyleFloat(1f);
             if (!_moveBroken) { _mvFt.HasSavedCustomPos(); _mvFt.Folded = false; }
             if (!_moveBroken) _mvFt.AttachHeader(
-                this, head, _ftHolder, _ftCard, look, false, (1920f - FtCardW) / 2f, FtTopY, FtCardW, ApplyFtFoldState);
+                this, head, _ftHolder, _ftCard, look, false, CentreX(FtCardW), FtTopY, FtCardW, ApplyFtFoldState);
             else Try(() => head.Add(_ftClose = BuildFtCloseButton(look))); _ftCard.Add(head);
             // 7. Tab bar slot: 리그 데스크 | 패스맵 (hidden while HasPassMapTab() == false)
             _ftTabRow = MakeFtRow(); Pad(_ftTabRow, 12f, 5f); _ftTabRow.style.borderTopWidth = new StyleFloat(1f); _ftTabRow.style.borderTopColor = new StyleColor(look.Divider);

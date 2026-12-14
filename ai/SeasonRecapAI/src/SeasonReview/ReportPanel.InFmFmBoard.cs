@@ -47,7 +47,7 @@ namespace SeasonReview
                 }
                 if (_fmSbEl == null)
                 {
-                    if (_fmSbTries >= 12 && (now - _fmSbTryAt).TotalSeconds >= 60) _fmSbTries = 6;   // board-hold-v1: a lost board is looked for again once a minute
+                    if (_fmSbTries >= 12 && (now - _fmSbTryAt).TotalSeconds >= 60) _fmSbTries = 11;   // board-hold-v1 + Fable FIX-2: one more walk per minute, not six
                     if (now < _fmSbNext || _fmSbTries >= 12) return;
                     _fmSbTryAt = now;   // Fable R-4: a miss stops after 12 walks per match
                     _fmSbNext = now.AddSeconds(_fmSbTries < 6 ? 2 : 15); _fmSbTries++;

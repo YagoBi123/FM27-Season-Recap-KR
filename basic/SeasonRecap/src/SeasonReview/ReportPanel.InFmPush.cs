@@ -534,11 +534,11 @@ namespace SeasonReview
                     };
                     if (thin)
                     {
-                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, look, "비서 자막", false, 694f, 840f, 532f, onCapFold);
+                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, look, "비서 자막", false, CentreX(532f), 840f, 532f, onCapFold);
                         if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs)); }
                         card.Add(bar);
                     }
-                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 694f, 840f, 532f, onCapFold);
+                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, CentreX(532f), 840f, 532f, onCapFold);
                     card.Add(head);
 
                     slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore }; slot.LinesWrap.style.marginTop = new StyleLength(5f);

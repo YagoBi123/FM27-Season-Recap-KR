@@ -228,7 +228,7 @@ namespace SeasonReview {
             var rowsCol = new VisualElement { pickingMode = PickingMode.Ignore }; rowsCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column); rowsCol.style.flexGrow = new StyleFloat(1f);
             if (thin)
             {
-                var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, (1920f - 480f) * 0.5f, PkTopY, 480f,
+                var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, CentreX(480f), PkTopY, 480f,
                     f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
                 if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs));
                 _pkCard.Add(bar);
@@ -241,7 +241,7 @@ namespace SeasonReview {
                 _pkTagLbl = GoalLabel("승부차기", 14.5f, look.Accent, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
                 head.Add(_pkTagLbl);
                 _pkBody.style.marginTop = new StyleLength(4f);
-                if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, (1920f - 480f) * 0.5f, PkTopY, 480f,
+                if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, CentreX(480f), PkTopY, 480f,
                     f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
                 _pkCard.Add(head);
             }
