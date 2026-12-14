@@ -1217,15 +1217,17 @@ namespace SeasonReview
             try
             {
                 var m = r?.match;
-                if (m == null || m.replay == "True" || m.home == null || m.away == null || r.table == null || r.table.Count == 0) return;
+                if (m == null || m.replay == "True" || m.home == null || m.away == null) return;
+                bool hasTable = r.table != null && r.table.Count > 0;   // ft-cup-v2 (PC 12cfd933): a cup day has no table, but the other results still count
                 string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
                 if (k != _ftTblKey)
                 {
                     if (!m.live || m.done) return;   // only a match first seen live gets a kick-off place
-                    _ftTblKey = k; _ftKickPos = null;
-                    foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
+                    _ftTblKey = k; _ftKickPos = null; _ftScores = null;
+                    if (hasTable) foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
                 }
-                _ftTblRows = r.table; _ftTblDivision = r.division; if (r.scores != null && r.scores.Count > 0) _ftScores = r.scores;
+                if (hasTable) { _ftTblRows = r.table; _ftTblDivision = r.division; }   // else keep the last league table we saw
+                if (r.scores != null && r.scores.Count > 0) _ftScores = r.scores;
             }
             catch (Exception) { }
         }

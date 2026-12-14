@@ -131,9 +131,9 @@ namespace SeasonReview
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
             SetHtDisplay(_htMenSep, best != null || warn != null || d?.qsSubs != null);
             SetHtDisplay(_htBestRow, best != null);
-            if (best != null) { SetHtText(_htBestName, ref _htBestNameCache, ShortPerson(best.name)); SetHtText(_htBestVal, ref _htBestValCache, FormatHtMan(best, false)); }
+            if (best != null) { SetHtText(_htBestName, ref _htBestNameCache, InitName(best.name)); SetHtText(_htBestVal, ref _htBestValCache, FormatHtMan(best, false)); }
             SetHtDisplay(_htWarnRow, warn != null);
-            if (warn != null) { SetHtText(_htWarnName, ref _htWarnNameCache, ShortPerson(warn.name)); SetHtText(_htWarnVal, ref _htWarnValCache, FormatHtMan(warn, true)); }
+            if (warn != null) { SetHtText(_htWarnName, ref _htWarnNameCache, InitName(warn.name)); SetHtText(_htWarnVal, ref _htWarnValCache, FormatHtMan(warn, true)); }
             SetHtDisplay(_htSubsRow, d?.qsSubs != null);
             if (d?.qsSubs != null)
             {

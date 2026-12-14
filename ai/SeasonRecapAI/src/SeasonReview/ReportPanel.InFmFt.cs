@@ -219,6 +219,14 @@ namespace SeasonReview
         }
 
         /// <summary>ft-cup-v1 (PC 12-14 'Demarai Gr...'): a long name as 'D. Gray' so the MOM / 3인 rows never cut it.</summary>
+        // ft-name-v2 (PC 12cfd933: '28′ Christoph…' cut): first-name initial always, 'C. Klarer' (one-word names as they are).
+        private static string InitName(string name)
+        {
+            string n = (name ?? "").Trim();
+            int sp = n.IndexOf(' ');
+            return sp > 0 && n.Length > 9 ? n.Substring(0, 1) + ". " + ShortPerson(n.Substring(sp + 1)) : ShortPerson(n);
+        }
+
         private static string FtName(string name)
         {
             string n = (name ?? "").Trim();
@@ -337,9 +345,9 @@ namespace SeasonReview
                             if (kind == 2 && LiveMatch.SideHasPlayer(d.hMen, d.hBench, inc.p)) forHome = false;
                             else if (kind == 2 && LiveMatch.SideHasPlayer(d.aMen, d.aBench, inc.p)) forHome = true;
                             bool pen = kind == 1 && (LiveMatch.IsPenaltyGoalText(inc.type) || ScorerMarkedPen(d.scorers, inc.p, inc.time));
-                            string min = FormatMinute(inc.time), who = ShortPerson(inc.p) + (kind == 2 ? " (자책)" : pen ? " (P)" : "");
+                            string min = FormatMinute(inc.time), who = InitName(inc.p) + (kind == 2 ? " (자책)" : pen ? " (P)" : "");
                             string main = min.Length > 0 ? min + " " + who : who;
-                            string ast = kind == 1 && !pen && !string.IsNullOrWhiteSpace(inc.p2) && !string.Equals(inc.p2.Trim(), inc.p.Trim(), StringComparison.OrdinalIgnoreCase) ? "도움 " + ShortPerson(inc.p2) : "";
+                            string ast = kind == 1 && !pen && !string.IsNullOrWhiteSpace(inc.p2) && !string.Equals(inc.p2.Trim(), inc.p.Trim(), StringComparison.OrdinalIgnoreCase) ? "도움 " + InitName(inc.p2) : "";
                             (forHome ? hGoals : aGoals).Add(new FtGoalRow(main, ast));
                         }
                         else if (LiveMatch.IsRedIncidentForSide(inc, ownMen))
@@ -462,7 +470,7 @@ namespace SeasonReview
 
             _ftCard = new VisualElement { pickingMode = PickingMode.Ignore };
             _ftCard.style.width = new StyleLength(FtCardW);
-            _ftCard.style.backgroundColor = new StyleColor(look.Bg);
+            _ftCard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));   // ft-solid-v1 (PC 12cfd933: FM text showed through)
             _ftCard.style.borderTopWidth = _ftCard.style.borderRightWidth = _ftCard.style.borderBottomWidth = new StyleFloat(1f);
             _ftCard.style.borderTopColor = _ftCard.style.borderRightColor = _ftCard.style.borderBottomColor = new StyleColor(look.Border);
             _ftCard.style.borderLeftWidth = new StyleFloat(5f);
