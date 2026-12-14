@@ -367,7 +367,7 @@
       if (!Y.mods.halftime && !htLoad && !document.querySelector('script[src*="mod-halftime"]')) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
       var H = Y.mods.halftime; if (!H) return '';
       H.tick();
-      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">🏟️ 하프타임 열기</button>' : '';
+      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">📊 하프타임 리포트</button>' : '';
     } catch (e) { return ''; }
   }
   var barCore = bar;
