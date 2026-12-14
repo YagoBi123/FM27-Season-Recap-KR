@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 namespace SeasonReview {
     /// <summary>
-    /// infm-fmmodal-v1 (LAB, default OFF): read-only 0.5 s FM UI Toolkit modal/dialog/scrim detector.
+    /// infm-fmmodal2-v1 (LAB, default OFF): read-only 0.5 s FM flow and UI Toolkit dialog detector.
     /// When FM opens an in-match dialog (e.g. injured player prompt, substitution confirm, pause popup),
     /// <see cref="InFmStepAside"/> removes our overlay pieces (preserving scorer faces) and restores them once closed.
     /// </summary>
@@ -22,30 +22,31 @@ namespace SeasonReview {
         private readonly List<UIDocument> _fmModalDocs = new(12);
         private readonly StringBuilder _fmModalSb = new(256);
         private bool _fmmodalOn, _fmModalOpen, _fmModalCached;
-        private string _fmModalCacheMatch, _fmModalBrokenMatch, _fmModalOpenWhy;
+        private string _fmModalOpenWhy;
+        private (string Date, string Home, string Away) _fmModalMatch;
+        private bool _fmModalUiBroken, _fmFlowBroken;
+        private FM.UI.ContinueManagerModule _fmFlowModule;
+        private DateTime _fmFlowNextFind = DateTime.MinValue;
+        private string _fmFlowState;
+        private int _fmFlowLogCount;
+        private long _fmFlowTicks, _fmFlowReads;
         private int _fmModalDiagCount;
         private DateTime _fmModalNextScan = DateTime.MinValue, _fmModalNextDiag = DateTime.MinValue, _fmModalLogAt = DateTime.MinValue;
         private long _fmModalTicks, _fmModalTicksMax, _fmModalFrames, _fmModalScans, _fmModalOpenFrames;
         private bool FmDialogOpen {
             get {
-                if (!LiveMatch.LiveNow) {
-                    if (_fmModalCached || _fmModalOpen) ResetInFmModalCache();
-                    return false;
-                }
+                if (!_fmmodalOn && !_fmModalOpen && _fmModalDocs.Count == 0) return false;
                 var now = DateTime.UtcNow;
                 // Keep reading switch updates every 3 s even while stepped aside so '0' or removing 'fmmodal' always takes effect.
-                if (_fmModalOpen && now >= _ifNextSwitch) {
+                if (_fmmodalOn && _fmModalOpen && now >= _ifNextSwitch) {
                     _ifNextSwitch = now.AddSeconds(3);
                     try { SyncInFmSwitches(); } catch (Exception) { }
                 }
                 if (!_fmmodalOn) {
-                    if (_fmModalOpen) { _fmModalOpen = false; _fmModalOpenWhy = null; }
+                    ClearFmModalDocs();
+                    // Keep the lookup cooldown and revalidate the cached module only on re-enable.
+                    _fmModalOpen = false; _fmModalOpenWhy = null;
                     return false;
-                }
-                string mk = CurrentInFmMatchKey() ?? "";
-                if (_fmModalBrokenMatch != null) {
-                    if (mk.Length == 0 || mk == _fmModalBrokenMatch) return false;
-                    _fmModalBrokenMatch = null;
                 }
                 long t0 = Stopwatch.GetTimestamp();
                 try {
@@ -53,12 +54,14 @@ namespace SeasonReview {
                     if (_fmModalOpen) _fmModalOpenFrames++;
                     if (now >= _fmModalNextScan) {
                         _fmModalNextScan = now.AddMilliseconds(500);
-                        ScanInFmModals(now, mk);
+                        ScanInFmModals(now);
                     }
                 } catch (Exception e) {
-                    _fmModalBrokenMatch = mk.Length > 0 ? mk : "match";
                     _fmModalOpen = false; _fmModalOpenWhy = null;
-                    try { Plugin.L.LogWarning("In-FM fmmodal (lab) disabled for this match after an error: " + e.Message); } catch (Exception) { }
+                    if (!_fmModalUiBroken) {
+                        _fmModalUiBroken = true;
+                        try { Plugin.L.LogWarning("[fmmodal] UI disabled for this match: " + e.Message); } catch (Exception) { }
+                    }
                 } finally {
                     try {
                         long spent = Stopwatch.GetTimestamp() - t0;
@@ -69,13 +72,79 @@ namespace SeasonReview {
                 return _fmModalOpen;
             }
         }
-        private void ResetInFmModalCache() {
-            _fmModalDocs.Clear(); _fmModalCached = false; _fmModalCacheMatch = null;
-            _fmModalOpen = false; _fmModalOpenWhy = null;
+        // Called only by the 500 ms scan. A missing module is normal during scene changes.
+        private string ReadFmFlow(DateTime now) {
+            if (_fmFlowBroken) return null;
+            try {
+                // Check the managed reference and pointer before invoking Unity's destroyed-object check.
+                static bool Missing(FM.UI.ContinueManagerModule m) => m is null || m.Pointer == IntPtr.Zero || m == null;
+                if (Missing(_fmFlowModule)) {
+                    _fmFlowModule = null;
+                    if (now < _fmFlowNextFind) return null;
+                    _fmFlowNextFind = now.AddSeconds(5);
+                    _fmFlowModule = UnityEngine.Object.FindObjectOfType<FM.UI.ContinueManagerModule>();
+                    if (Missing(_fmFlowModule)) return null;
+                }
+                long start = Stopwatch.GetTimestamp();
+                string state = _fmFlowModule.m_continueState.Value.ToString();
+                _fmFlowTicks += Stopwatch.GetTimestamp() - start;
+                _fmFlowReads++;
+                if (state != _fmFlowState) {
+                    string from = _fmFlowState;
+                    _fmFlowState = state;
+                    if (_fmFlowLogCount < 30) {
+                        _fmFlowLogCount++;
+                        Plugin.L.LogInfo($"[fmmodal] flow {from ?? "?"} → {state}");
+                    }
+                }
+                return _fmFlowState switch {
+                    "TeamTalk" => "flow:TeamTalk",
+                    "FullTimeTeamTalk" => "flow:FullTimeTeamTalk",
+                    "PressConference" => "flow:PressConference",
+                    "TunnelInterview" => "flow:TunnelInterview",
+                    _ => null
+                };
+            } catch (Exception e) {
+                _fmFlowBroken = true; _fmFlowModule = null;
+                try { Plugin.L.LogWarning("[fmmodal] flow disabled for this match: " + e.Message); } catch (Exception) { }
+                return null;
+            }
         }
-        private void EnsureFmModalDocsCached(string matchKey) {
-            if (_fmModalCached && _fmModalCacheMatch == matchKey && _fmModalDocs.Count > 0) return;
-            _fmModalDocs.Clear(); _fmModalCached = true; _fmModalCacheMatch = matchKey;
+        private void ScanInFmModals(DateTime now) {
+            _fmModalScans++;
+            // Keep the same budget and error guards across short gaps and the full-time handover.
+            var m = LiveMatch.MatchNow ?? LiveMatch.FullTimeNow;
+            if (m != null) {
+                if (_fmModalMatch.Home != m.home || _fmModalMatch.Away != m.away ||
+                    (m.date != null && _fmModalMatch.Date != null && m.date != _fmModalMatch.Date)) {
+                    _fmModalMatch = (m.date, m.home, m.away);
+                    _fmFlowBroken = _fmModalUiBroken = false;
+                    _fmFlowState = null; _fmFlowLogCount = 0;
+                    ClearFmModalDocs();
+                } else _fmModalMatch.Date ??= m.date;
+            }
+            // Team talks and interviews can outlast LiveNow. Keep the UI tree walk in-match only.
+            string hitWhy = ReadFmFlow(now);
+            if (hitWhy != null || !LiveMatch.LiveNow) {
+                // A new popup may have replaced the original documents while we were away.
+                if (_fmModalCached || _fmModalDocs.Count != 0) ClearFmModalDocs();
+            } else if (!_fmModalUiBroken) {
+                hitWhy = ScanInFmModalUi(now);
+            }
+            _fmModalOpenWhy = hitWhy; // Also update the reason when one dialog replaces another.
+            bool open = hitWhy != null;
+            if (open == _fmModalOpen) return;
+            _fmModalOpen = open;
+            Plugin.L.LogInfo(open
+                ? "In-FM fmmodal (lab): FM dialog open (" + _fmModalOpenWhy + "), stepping aside."
+                : "In-FM fmmodal (lab): FM dialog closed, pieces back.");
+        }
+        private void ClearFmModalDocs() {
+            _fmModalDocs.Clear(); _fmModalCached = false;
+        }
+        private void EnsureFmModalDocsCached() {
+            if (_fmModalCached && _fmModalDocs.Count > 0) return;
+            _fmModalDocs.Clear(); _fmModalCached = true;
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) return;
             for (int i = 0; i < all.Length; i++) {
@@ -86,9 +155,8 @@ namespace SeasonReview {
                 _fmModalDocs.Add(doc);
             }
         }
-        private void ScanInFmModals(DateTime now, string matchKey) {
-            _fmModalScans++;
-            EnsureFmModalDocsCached(matchKey);
+        private string ScanInFmModalUi(DateTime now) {
+            EnsureFmModalDocsCached();
             bool wantDiag = _fmModalDiagCount < 30 && now >= _fmModalNextDiag;
             if (wantDiag) { _fmModalNextDiag = now.AddSeconds(5); _fmModalDiagCount++; }
             string hitWhy = null;
@@ -118,14 +186,7 @@ namespace SeasonReview {
                 }
                 if (wantDiag && logged > 0) Plugin.L.LogInfo(_fmModalSb.ToString());
             }
-            bool open = hitWhy != null;
-            if (open != _fmModalOpen) {
-                _fmModalOpen = open;
-                _fmModalOpenWhy = hitWhy;
-                Plugin.L.LogInfo(open
-                    ? "In-FM fmmodal (lab): FM dialog open (" + hitWhy + "), stepping aside."
-                    : "In-FM fmmodal (lab): FM dialog closed, pieces back.");
-            }
+            return hitWhy;
         }
         private static bool IsFmElementShown(VisualElement el) {
             if (el == null) return false;
@@ -210,8 +271,10 @@ namespace SeasonReview {
             if ((now - _fmModalLogAt).TotalSeconds < 60) return;
             if (_fmmodalOn && _fmModalFrames > 0) {
                 double f = Stopwatch.Frequency;
-                Plugin.L.LogInfo($"In-FM fmmodal (lab) last minute: frames {_fmModalFrames}, scans {_fmModalScans}, open {_fmModalOpenFrames}, our work avg {_fmModalTicks * 1e6 / f / _fmModalFrames:0.0} µs/frame, worst {_fmModalTicksMax * 1000.0 / f:0.00} ms.");
+                double flowUs = _fmFlowReads == 0 ? 0 : _fmFlowTicks * 1e6 / f / _fmFlowReads;
+                Plugin.L.LogInfo($"In-FM fmmodal (lab) last minute: frames {_fmModalFrames}, scans {_fmModalScans}, open {_fmModalOpenFrames}, flow {_fmFlowReads} reads, avg {flowUs:0.0} µs/read, our work avg {_fmModalTicks * 1e6 / f / _fmModalFrames:0.0} µs/frame, worst {_fmModalTicksMax * 1000.0 / f:0.00} ms.");
             }
+            _fmFlowTicks = _fmFlowReads = 0;
             _fmModalLogAt = now; _fmModalTicks = _fmModalTicksMax = _fmModalFrames = _fmModalScans = _fmModalOpenFrames = 0;
         }
     }
