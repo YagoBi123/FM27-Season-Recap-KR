@@ -44,7 +44,8 @@ namespace SeasonReview
             switch ((raw ?? "").Trim().ToLowerInvariant())
             {
                 case "fm": case "off": case "none": return "fm";
-                case "band": case "default": case "1": return "band";
+                case "combo": case "default": case "1": return "combo";
+                case "band": return "band";
                 case "slim": case "capsule": return "slim";
                 case "led": case "dot": return "led";
                 case "paper": case "news": return "paper";
@@ -71,7 +72,7 @@ namespace SeasonReview
                 } catch (Exception) { _sbskinTxtMaster = false; }
             }
             if (!_sbskinTxtMaster) return _sbskinJsonBoard = null;
-            return _sbskinJsonBoard = (InFmCfg.HasJson && InFmCfg.MasterOn) ? (InFmCfg.PieceOn("bar") ? (NormalizeSbSkin(InFmCfg.BoardSkin) ?? "fm") : "fm") : "fm";
+            return _sbskinJsonBoard = (InFmCfg.HasJson && InFmCfg.MasterOn) ? (InFmCfg.PieceOn("bar") ? (NormalizeSbSkin(InFmCfg.BoardSkin) ?? "combo") : "fm") : "fm";
         }
 
         private string ActiveBarSkin => _sbskinOn && !string.IsNullOrEmpty(_sbskinId) ? _sbskinId : "fm";

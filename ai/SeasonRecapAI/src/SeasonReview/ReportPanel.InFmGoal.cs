@@ -444,7 +444,7 @@ namespace SeasonReview
             catch (Exception) { }
 
             string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
-            string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "band" : "fm");
+            string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");
             if (jsonBoard != null) sbskinOn = true;
             if (sbskinOn) barOn = !string.Equals(chosenSkin, "fm", StringComparison.OrdinalIgnoreCase);
             // pp claims the right edge ('tr'); the others move to 'tc' instead of overlapping it.

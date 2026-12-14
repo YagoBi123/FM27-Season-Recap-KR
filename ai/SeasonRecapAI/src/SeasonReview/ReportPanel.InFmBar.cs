@@ -138,6 +138,7 @@ namespace SeasonReview
             }
             if (hs >= 0) _barPrevHs = hs;
             if (@as >= 0) _barPrevAs = @as;
+            if (ActiveBarSkin == "combo") { InspectComboBoard(now, c, hs, @as); return; }
 
             var topLook = ResolveBarSkinLook(ActiveBarSkin);
             var edge = topLook.ResolveClubEdge(TryGetOurClubColor());
@@ -193,7 +194,7 @@ namespace SeasonReview
 
         private void UpdateBarScoreFlash(DateTime now)
         {
-            string sk = ActiveBarSkin; if (sk == "split") return;
+            string sk = ActiveBarSkin; if (sk == "split" || sk == "combo") { if (sk == "combo") TickComboBoardFrame(now); return; }
             var baseCol = (sk == "ribbon" || sk == "wings") ? Color.white : ResolveBarSkinLook(sk).Accent; var litCol = new Color(1f, 0.93f, 0.68f, 1f);
             ApplyScoreDigitFlash(_barHs, ref _barHomeFlashAlpha, _barHomeFlashUntil > now ? (float)((_barHomeFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
             ApplyScoreDigitFlash(_barAs, ref _barAwayFlashAlpha, _barAwayFlashUntil > now ? (float)((_barAwayFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
@@ -228,7 +229,7 @@ namespace SeasonReview
             _barBox.style.borderTopWidth = _barBox.style.borderBottomWidth = new StyleFloat(1f);
             _barBox.style.borderTopColor = _barBox.style.borderBottomColor = new StyleColor(look.Border);
             if (_clip) _barBox.style.overflow = _hidden;
-            BuildSkinnedBarContent(_barBox, look, _barAppliedEdge);
+            if (ActiveBarSkin == "combo") BuildComboBoardContent(_barBox, look, _barAppliedEdge); else BuildSkinnedBarContent(_barBox, look, _barAppliedEdge);
             // thin-head-v1 (jacob 12-14 15:18 '그만큼 스코어보드 더 크게'): the header row's height goes to the board (×1.12), plus the settings size
             float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f) * 1.15f;   // bar-big-v1 (jacob 17:14 '스코어보드 15퍼정도 키워바')
             if (Mathf.Abs(bScale - 1f) > 0.001f) Try(() => {
@@ -237,7 +238,7 @@ namespace SeasonReview
                 _barBox.style.scale = new StyleScale(new Scale(new Vector3(bScale, bScale, 1f)));
             });
 
-            DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
+            if (ActiveBarSkin != "combo") DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
             _barHolder.Add(_barBox); BuildBarGoals(_barHolder, look); _barBoxScale = bScale; root.Add(_barHolder);   // bar-goals-v1
             _barVisible = _barMineStyleSet = false;
             _barHomeRaw = _barAwayRaw = _barMinRaw = _barPeriodRaw = null;
@@ -317,7 +318,7 @@ namespace SeasonReview
             ClearBarGoalRefs(); _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
-            ResetSkinnedBarRefs(why == "off" || why == "shutdown" || why == "panel off" || why == "panel disabled" || why == "error" || why == "no live match");
+            ResetComboBoardRefs(); ResetSkinnedBarRefs(why == "off" || why == "shutdown" || why == "panel off" || why == "panel disabled" || why == "error" || why == "no live match");
             _barBuiltPlace = _sbskinBuilt = null; _barVisible = false; SetCoinChipVisible(false);
         }
 
