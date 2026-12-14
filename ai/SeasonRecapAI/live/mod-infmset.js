@@ -96,7 +96,7 @@
       tokens.forEach(function (t) { has[t] = 1; });
       if (has.pos) out.push('pos');
       if (has.card || has.inj) out.push('card');
-      if (has.body) out.push('body');
+      // Fable S-2: the old 8-col default saved 'body' for everyone → 컨디션 글자 starts off after the move (user can turn it back on)
       if (has.goal || has.ast || has.ga) out.push('ga');
       if (has.cond && condFlag !== false) out.push('cond');
       if (has.rt) out.push('rt');

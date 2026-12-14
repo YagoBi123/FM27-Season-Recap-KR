@@ -827,8 +827,7 @@
     if (hasWord('sets')) { var ws = ''; try { ws = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } res.set = /^(night|hall|terrace|paper|chalk|led|day)$/.test(ws) ? ws : 'muk'; }   // worn-feed-v1 (jacob 12-15 코인샵): FM pieces wear the 📺 중계 세트 the user wears (refund/unwear → muk)
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
     if (m && hasWord('subq')) {
-      res.subq = false;
-      try { if (localStorage.getItem('yagobi.lab.inmatch') === '1') res.subq = [m.date, m.home, m.away].join('|'); } catch (e) { }
+      res.subq = false;   // Fable S-1 / NO SUBS (jacob 12-14 21:36 KST): never a sub permit from 야고비, even with an old yagobi.lab.inmatch='1'
     }
     return res;
   }
