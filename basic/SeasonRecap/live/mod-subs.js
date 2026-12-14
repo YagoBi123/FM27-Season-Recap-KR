@@ -299,7 +299,9 @@
   var dragName = null;
   document.addEventListener('pointerover', function (e) { var inBar = !!(e.target.closest && e.target.closest('.qs-bar')); if (inBar && !S.hov) S.hov = Date.now(); else if (!inBar && S.hov) { S.hov = 0; } }, true);
   var PD = null; document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.qs-go1,.qs-add'); PD = b ? { el: b, out: b.getAttribute('data-qs-out'), in: b.getAttribute('data-qs-in') } : null; }, true);
+  var OFF = true;   // fm-ctl-off-v1 (jacob 12-14 "야고비에서 에펨 조종하는 기능들은 없애"): no subs from the match screen (row/bench picks, 교체 buttons); code kept. pp board subs stay.
   document.addEventListener('click', function (e) {
+    if (OFF) return;
     var t = e.target;
     var po = t.closest && t.closest('.qs-po');
     if (po) { var hold = document.getElementById('qsHold'); var out = po.getAttribute('data-qs-out'), inn = po.getAttribute('data-qs-in'); closePick(); if (hold && hold.checked) { addPair(out, inn); redraw(); } else send([{ out: out, in: inn }]); return; }
@@ -317,7 +319,7 @@
     if ((b = t.closest && t.closest('.mtc-bn[data-bench]')) && S.ctx) { e.preventDefault(); e.stopPropagation(); pickStarter(b); return; }
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePick(); });
-  document.addEventListener('dragstart', function (e) { var b = e.target.closest && e.target.closest('.mtc-bn[data-bench]'); if (!b) return; dragName = b.getAttribute('data-bench'); try { e.dataTransfer.setData('text/plain', dragName); e.dataTransfer.effectAllowed = 'move'; } catch (x) { } b.classList.add('qs-drag'); });
+  document.addEventListener('dragstart', function (e) { if (OFF) return; var b = e.target.closest && e.target.closest('.mtc-bn[data-bench]'); if (!b) return; dragName = b.getAttribute('data-bench'); try { e.dataTransfer.setData('text/plain', dragName); e.dataTransfer.effectAllowed = 'move'; } catch (x) { } b.classList.add('qs-drag'); });
   document.addEventListener('dragend', function (e) { dragName = null; document.querySelectorAll('.qs-drag,.qs-over').forEach(function (el) { el.classList.remove('qs-drag'); el.classList.remove('qs-over'); }); });
   document.addEventListener('dragover', function (e) { if (!dragName) return; var r = e.target.closest && e.target.closest('.mtc-man[data-man]'); if (!r) return; e.preventDefault(); document.querySelectorAll('.qs-over').forEach(function (el) { if (el !== r) el.classList.remove('qs-over'); }); r.classList.add('qs-over'); });
   document.addEventListener('drop', function (e) { if (!dragName) return; var r = e.target.closest && e.target.closest('.mtc-man[data-man]'); if (!r) return; e.preventDefault(); addPair(r.getAttribute('data-man'), dragName); dragName = null; redraw(); });
@@ -345,8 +347,7 @@
       '.mtc-subl .msl .alt .msl-go{float:right;margin:-2px 0 0 8px;font:inherit;font-size:11.5px;font-weight:800;border:0;border-radius:7px;padding:3px 10px;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f);cursor:pointer;min-width:0}',   // sub-one-v1: the 교체 체크 row's 교체 button
       '.qs-st{margin:7px 0 0;font-size:12px}.qs-st.ok{color:var(--uic5_17_1, #7fe0a6)}.qs-st.bad{color:var(--uic1_16_1, #ff9a9a)}.qs-st.run{color:var(--uic8_17_1, #9fd0ff)}',
       '.qs-calm,.qs-hint{margin:7px 0 0;font-size:11.5px;color:var(--muted,var(--uin27, #8a98ad))}.qs-hint{font-size:10.5px;opacity:.8}',
-      '.qs-on .mtc-man[data-man]{cursor:pointer;position:relative}.qs-on .mtc-man[data-man]:hover{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 10%,transparent)}',
-      '.qs-on .mtc-man[data-man]:hover{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 60%,transparent)}',
+      '.qs-on .mtc-man[data-man]{cursor:default;position:relative}.qs-on .mtc-man[data-man]:hover{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 10%,transparent)}',
       '.mtc-man.qs-pend{background:color-mix(in srgb,var(--uic8_14_2, #4ea1ff) 14%,transparent)!important;box-shadow:inset 3px 0 0 var(--uic8_14_2, #4ea1ff)}.mtc-man.qs-pend::before{content:attr(data-qs-in);position:absolute;right:6px;top:-7px;font-size:10px;font-weight:700;background:var(--uic8_14_2, #4ea1ff);color:var(--uin7, #06121f);border-radius:6px;padding:0 6px}',
       '.mtc-man.qs-over{outline:2px dashed var(--uic8_14_2, #4ea1ff);outline-offset:-2px;border-radius:8px}',
       '.mtc-bn[data-bench]{cursor:grab}.mtc-bn.qs-drag{opacity:.55}.mtc-bn.qs-used{opacity:.45}',
@@ -367,7 +368,7 @@
       if (!Y.mods.halftime && !htLoad && !document.querySelector('script[src*="mod-halftime"]')) { htLoad = 1; var sc = document.createElement('script'); sc.src = '/mod-halftime.js?b=' + Date.now(); document.head.appendChild(sc); }
       var H = Y.mods.halftime; if (!H) return '';
       H.tick();
-      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">🏟️ 하프타임 열기</button>' : '';
+      return H.isHT(m) ? '<button class="qs-htb" data-ht-open="1">📊 하프타임 리포트</button>' : '';
     } catch (e) { return ''; }
   }
   var barCore = bar;
@@ -426,5 +427,5 @@
     try { subMarks(); } catch (e) { }
   })();
 
-  Y.mods.subs = { bar: bar, _state: S, prune: function (m, h) { try { if (S.pend.length || S.lost) prune(m, h); } catch (e) { } }, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench, bench: function (c, out) { return benchFor(out, c, cfg().mode); }, stopWhy: stopWhy, stopKo: STOP_KO };   // pp-sub-v1: the FM 위 선수 기록 판 lists the same bench order   // pp-tab-v1: the 선수 표 menu opens the same bench picker
+  Y.mods.subs = { off: OFF, bar: bar, _state: S, prune: function (m, h) { try { if (S.pend.length || S.lost) prune(m, h); } catch (e) { } }, _suggest: function (d, m, h, o) { var c = context(d, m, h); if (o && o.ht && c) c.min = Math.max(c.min || 0, 50); /* qa523b-v1: at half-time, as at 50' */ return suggestions(c, (o && o.mode) || cfg().mode); }, ctx: function (d, m, h) { return context(d, m, h); }, send: send, pick: pickBench, bench: function (c, out) { return benchFor(out, c, cfg().mode); }, stopWhy: stopWhy, stopKo: STOP_KO };   // pp-sub-v1: the FM 위 선수 기록 판 lists the same bench order   // pp-tab-v1: the 선수 표 menu opens the same bench picker
 })();
