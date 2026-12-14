@@ -387,7 +387,7 @@ namespace SeasonReview
             if (id == _ipAsstId || id == _ipAsstPendingId || _ipAsstTask != null) return;
             int comma = dataUrl.IndexOf(',');
             if (comma <= 0 || comma >= dataUrl.Length - 4 || dataUrl.IndexOf("base64", 0, comma, StringComparison.OrdinalIgnoreCase) < 0) return;
-            _ipAsstPendingId = id;
+            _ipAsstPendingId = id; _ipAsstLastId = id; _ipAsstLastUrl = dataUrl;   // face-keep-v1: kept to decode again after a texture loss
             string b64 = dataUrl.Substring(comma + 1);
             _ipAsstTask = Task.Run(() =>
             {
@@ -406,8 +406,17 @@ namespace SeasonReview
             });
         }
 
+        // face-keep-v1 (PC b31ea963: 'hasFace True, uploads 1' once, then False for the rest of the match while the web caption had the
+        // photo): the page sends the photo once per id, so after the texture went away (push rebuilt/off) decode the kept copy again.
+        private string _ipAsstLastId, _ipAsstLastUrl;
+        private DateTime _ipAsstRetryAt = DateTime.MinValue;
         private void PumpAssistantFaceUpload()
         {
+            if (_ipAsstTex == null && _ipAsstTask == null && _capOn && _ipAsstLastUrl != null && DateTime.UtcNow >= _ipAsstRetryAt)
+            {
+                _ipAsstRetryAt = DateTime.UtcNow.AddSeconds(10); _ipAsstId = null;
+                QueueAssistantFaceDecode(_ipAsstLastId, _ipAsstLastUrl);
+            }
             if (_ipAsstTask == null || !_ipAsstTask.IsCompleted) return;
             long t0 = Stopwatch.GetTimestamp();
             var t = _ipAsstTask; _ipAsstTask = null; _ipAsstPendingId = null;

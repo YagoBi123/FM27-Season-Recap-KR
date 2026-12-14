@@ -238,7 +238,7 @@ namespace SeasonReview
             _htCard.style.top = new StyleLength(HtTopY);
             _htCard.style.width = new StyleLength(HtWidth);
             _htCard.style.maxWidth = new StyleLength(380f);
-            _htCard.style.backgroundColor = new StyleColor(look.Bg);
+            _htCard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));
             _htCard.style.borderTopWidth = _htCard.style.borderRightWidth = _htCard.style.borderBottomWidth = new StyleFloat(1f);
             _htCard.style.borderTopColor = _htCard.style.borderRightColor = _htCard.style.borderBottomColor = new StyleColor(look.Border);
             _htCard.style.borderLeftWidth = new StyleFloat(5f);

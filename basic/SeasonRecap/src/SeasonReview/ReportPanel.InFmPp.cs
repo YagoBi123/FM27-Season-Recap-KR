@@ -15,7 +15,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;   // jacob 12-14 '공격수 한 명 안 보이고': all 11 + up to 5 used subs
-        private const float PpWidth = 350f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
+        private const float PpWidth = 372f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -219,7 +219,7 @@ namespace SeasonReview
             _ppBoard.style.top = new StyleLength(PpTopY);
             _ppBoard.style.width = new StyleLength(PpWidth);
             _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _ppBoard.style.backgroundColor = new StyleColor(look.Bg);
+            _ppBoard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));   // solid (PC b31ea963: FM showed through)
             _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
             _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = new StyleColor(look.Border);
             _ppBoard.style.borderLeftWidth = new StyleFloat(4f);
@@ -271,7 +271,7 @@ namespace SeasonReview
             cols.style.backgroundColor = new StyleColor(new Color(look.Text.r, look.Text.g, look.Text.b, 0.06f));
             cols.style.marginBottom = new StyleLength(1f);
             var hPos = GoalLabel("포지션", 13.5f, look.Dim, bold: true);
-            hPos.style.width = new StyleLength(42f); hPos.style.marginRight = new StyleLength(4f); hPos.style.flexShrink = new StyleFloat(0f);
+            hPos.style.width = new StyleLength(48f); hPos.style.marginRight = new StyleLength(4f); hPos.style.flexShrink = new StyleFloat(0f);
             var hName = GoalLabel("선수", 13.5f, look.Dim, bold: true);
             hName.style.flexGrow = new StyleFloat(1f);
             hRating.style.fontSize = hCond.style.fontSize = new StyleLength(13.5f);
@@ -297,7 +297,7 @@ namespace SeasonReview
                 Round(row, 3f); Pad(row, 3f, 0f);
 
                 _ppNo[r] = GoalLabel("", 13.5f, look.Dim, bold: true);   // jacob 12-14: rows smaller than the title
-                _ppNo[r].style.width = new StyleLength(42f);
+                _ppNo[r].style.width = new StyleLength(48f);
                 _ppNo[r].style.marginRight = new StyleLength(4f);
                 _ppNo[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
@@ -367,7 +367,7 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM pp (lab): built inside FM in {_ppCreateMs:0.0} ms, {how}.");
         }
 
-        private const float PpNumW = 40f;
+        private const float PpNumW = 46f;
         // jacob 12-14 '이름 짤리는거': long names become 'J. Stansfield' (first initial + the rest), never cut mid-word under 18 chars
         private static string PpName(string name)
         {

@@ -18,7 +18,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private sealed record FacePreloadBatch(string Home, string Away, List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> Results);
-        private const float ScorerWidth = 420f, ScorerPhotoSize = 96f, ScorerSideX = 24f, ScorerBarMaxW = 280f;
+        private const float ScorerWidth = 470f, ScorerPhotoSize = 96f, ScorerSideX = 24f, ScorerBarMaxW = 280f;
         private const double ScorerFadeIn = 0.25, ScorerFadeOut = 0.50, ScorerTotal = 6.50, ScorerAfterGoalDelay = 1.20, ScorerIncidentWaitMax = 8.0;
 
         private GameObject _scorerObject;
@@ -353,7 +353,7 @@ namespace SeasonReview
             tiles.style.flexDirection = FlexDirection.Row; tiles.style.marginTop = 4f;
             tiles.Add(BuildScorerStatCell("이 경기", out _scorerMatchVal, look, accent: true));
             tiles.Add(BuildScorerStatCell("평점", out _scorerRatingVal, look, accent: false));
-            tiles.Add(BuildScorerStatCell("시즌 골/도움", out _scorerSeasonVal, look, accent: false));
+            tiles.Add(BuildScorerStatCell("시즌 골·도움", out _scorerSeasonVal, look, accent: false));
 
             _scorerXgLine = GoalLabel("", 18f, look.Dim, bold: false); _scorerXgLine.style.marginTop = 3f;
             _scorerBarTrack = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -377,12 +377,13 @@ namespace SeasonReview
         private VisualElement BuildScorerStatCell(string caption, out Label val, InFmLook look, bool accent)
         {
             var box = new VisualElement { pickingMode = PickingMode.Ignore };
-            box.style.flexDirection = FlexDirection.Column; box.style.flexGrow = new StyleFloat(1f); box.style.marginRight = new StyleLength(6f); box.style.backgroundColor = new StyleColor(look.CloseBg);
+            box.style.flexDirection = FlexDirection.Column; box.style.flexGrow = new StyleFloat(1f); box.style.flexBasis = new StyleLength(0f); box.style.minWidth = new StyleLength(0f);   // scorer-fit-v1 (PC b31ea963: cells cut)
+            box.style.marginRight = new StyleLength(6f); box.style.backgroundColor = new StyleColor(look.CloseBg);
             box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border);
             Round(box, 5f); Pad(box, 7f, 3f);
-            box.Add(GoalLabel(caption, 18f, look.Dim, bold: false));
-            box.Add(val = GoalLabel("-", 19f, accent ? look.Accent : look.Text, bold: true));
+            box.Add(GoalLabel(caption, 14f, look.Dim, bold: true));
+            box.Add(val = GoalLabel("-", 18f, accent ? look.Accent : look.Text, bold: true));
             return box;
         }
 

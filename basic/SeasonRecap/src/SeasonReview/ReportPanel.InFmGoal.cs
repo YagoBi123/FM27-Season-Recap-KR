@@ -361,7 +361,7 @@ namespace SeasonReview
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
-                        stripOn = master && (!has || named.Contains("strip") || (named.Contains("goal") && !named.Contains("bar")));
+                        stripOn = master && named.Contains("strip");   // strip-word-v1 (PC b31ea963: with 'bar' gone the old test card came back as a 2nd GOAL card)
                     }
                 }
             }

@@ -185,7 +185,8 @@ namespace SeasonReview
                 if (on2 == 0) { tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out kickPos, out nowPos, anyComp: true); cupTable = tn > 0; }
             }
             SetFtDisplay(_ftTblSec, tn > 0); SetFtDisplay(_ftOthSec, on2 > 0);
-            if (!_ftTblLogged) { _ftTblLogged = true; Plugin.L.LogInfo($"In-FM ft (lab): table rows {tn}{(cupTable ? " (league, cup match)" : "")}, kick-off {kickPos}, now {nowPos}, other results {on2}, comp '{comp}'."); }
+            if (!_ftTblLogged) { _ftTblLogged = true; Plugin.L.LogInfo($"In-FM ft (lab): table rows {tn}{(cupTable ? " (league, cup match)" : "")}, kick-off {kickPos}, now {nowPos}, other results {on2}, comp '{comp}', {LiveMatch.FtScoresDiag}.");
+                try { Plugin.L.LogInfo("In-FM ft (lab): [inc-diag] h: " + IncDiag(d.hInc) + " | a: " + IncDiag(d.aInc) + " | scorers '" + (d.scorers ?? "") + "'."); } catch (Exception) { } }
             if (tn > 0)
             {
                 int diff = cupTable || kickPos <= 0 ? 0 : kickPos - nowPos;
@@ -220,6 +221,16 @@ namespace SeasonReview
 
         /// <summary>ft-cup-v1 (PC 12-14 'Demarai Gr...'): a long name as 'D. Gray' so the MOM / 3인 rows never cut it.</summary>
         // ft-name-v2 (PC 12cfd933: '28′ Christoph…' cut): first-name initial always, 'C. Klarer' (one-word names as they are).
+        // og-diag-v1 (PC b31ea963: an own goal was in neither FT column): every incident type@time/player once per FT, so the PC log
+        // shows the number FM uses for an own goal.
+        private static string IncDiag(System.Collections.Generic.List<LiveMatch.Inc> list)
+        {
+            if (list == null) return "-";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < list.Count && i < 40; i++) { var x = list[i]; if (x == null) continue; sb.Append(x.type).Append('@').Append(x.time).Append('/').Append(x.p).Append(' '); }
+            return sb.ToString();
+        }
+
         private static string InitName(string name)
         {
             string n = (name ?? "").Trim();
@@ -400,7 +411,7 @@ namespace SeasonReview
                 int show = goals.Count > 6 ? 5 : goals.Count;
                 for (int i = 0; i < show; i++)
                 {
-                    var g = GoalLabel(goals[i].Main, 16.5f, mainCol, bold: ours);
+                    var g = GoalLabel(goals[i].Main, 15f, mainCol, bold: ours);   // ft-name-v3: 15 px so 'J. Stansfield' fits the half column
                     if (i > 0) g.style.marginTop = new StyleLength(3f);
                     col.Add(g);
                     if (!string.IsNullOrEmpty(goals[i].Assist))
@@ -488,6 +499,7 @@ namespace SeasonReview
             headLeft.Add(_ftPkLbl);
             head.Add(headLeft);
             _ftBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (!_moveBroken) { _mvFt.HasSavedCustomPos(); _mvFt.Folded = false; }   // ft-open-v1 (PC b31ea963): every FT card opens full; the place is still kept
             if (!_moveBroken) _mvFt.AttachHeader(   // ft-move-v1 (jacob 12-14 "경기후 팝업도 옮기거나 작게하거나 끌수있게"): always, like the board
                 this, head, _ftHolder, _ftCard, look, false, (1920f - FtCardW) / 2f, FtTopY, FtCardW, f => SetFtDisplay(_ftBody, !f));
             else Try(() => head.Add(_ftClose = BuildFtCloseButton(look)));

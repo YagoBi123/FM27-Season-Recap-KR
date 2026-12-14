@@ -1247,11 +1247,12 @@ namespace SeasonReview
                 if (k != _ftTblKey)
                 {
                     if (!m.live || m.done) return;   // only a match first seen live gets a kick-off place
-                    _ftTblKey = k; _ftKickPos = null; _ftScores = null;
+                    _ftTblKey = k; _ftKickPos = null; _ftScores = null; _ftScoresMax = 0;
                     if (hasTable) foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
                 }
                 if (hasTable) { _ftTblRows = r.table; _ftTblDivision = r.division; }   // else keep the last league table we saw
                 if (r.scores != null && r.scores.Count > 0) _ftScores = r.scores;
+                _ftScoresMax = Math.Max(_ftScoresMax, r.scores?.Count ?? 0); _ftScoresLast = r.scores?.Count ?? -1;
             }
             catch (Exception) { }
         }
@@ -1284,6 +1285,9 @@ namespace SeasonReview
 
         /// <summary>ft-cup-v1 (jacob 12-14 '순위표나 그런게'): other matches FM listed with ours (same day), finished ones first, ours
         /// left out; for the FT card after a cup match. Read only.</summary>
+        private static int _ftScoresMax, _ftScoresLast = -1;
+        /// <summary>ft-cup-v2 diag: how many other scores the match reads carried (most seen, last), for the FT log line.</summary>
+        public static string FtScoresDiag => "scores seen max " + _ftScoresMax + ", last " + _ftScoresLast + ", kept " + (_ftScores?.Count ?? -1) + ", key " + (_ftTblKey == null ? "none" : "set");
         public static int CopyFtOthers(Detail d, (string Home, string Hs, string As, string Away, bool Done)[] dst)
         {
             if (d == null || dst == null || dst.Length == 0) return 0;
