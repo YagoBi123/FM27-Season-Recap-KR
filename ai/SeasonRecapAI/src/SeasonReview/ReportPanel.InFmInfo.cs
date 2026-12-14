@@ -147,7 +147,7 @@ namespace SeasonReview
                 _infoHasTable = false;
             }
 
-            var look = _igLook;
+            var look = TopPartLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
             if (edge != _infoAppliedEdge)
             {
@@ -286,7 +286,7 @@ namespace SeasonReview
             _infoBelowBar = belowBar;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = _igLook;
+            var look = TopPartLook;
             _infoHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _infoHolder.style.position = new StyleEnum<Position>(Position.Absolute);
             _infoHolder.style.alignItems = new StyleEnum<Align>(_infoPlace == "tc" ? Align.Center : _infoPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
@@ -310,6 +310,7 @@ namespace SeasonReview
 
             _infoTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _infoTopBand.style.height = new StyleLength(2f); _infoTopBand.style.marginBottom = new StyleLength(5f);
             _infoTopBand.style.backgroundColor = new StyleColor(new Color(_infoAppliedEdge.r, _infoAppliedEdge.g, _infoAppliedEdge.b, 0.35f)); _infoCard.Add(_infoTopBand);
+            DecorateTopPart(_infoCard, _infoTopBand, look, isBar: false);
             var header = new VisualElement { pickingMode = PickingMode.Ignore };
             header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             header.style.alignItems = new StyleEnum<Align>(Align.Center);

@@ -28,6 +28,8 @@ namespace SeasonReview
         private Label _ppHeaderMeta, _ppMoreLbl;
 
         private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows], _ppRatingPill = new VisualElement[PpMaxRows];
+
+        private readonly System.Collections.Generic.List<object> _ppChipCbs = new();   // infm-gachip-v1 paint callbacks
         private readonly VisualElement[] _ppGoalChip = new VisualElement[PpMaxRows], _ppAstChip = new VisualElement[PpMaxRows];
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows], _ppGoalCnt = new Label[PpMaxRows], _ppAstCnt = new Label[PpMaxRows];
         private readonly Label[] _ppSub = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows], _ppCond = new Label[PpMaxRows];
@@ -367,7 +369,7 @@ namespace SeasonReview
                 var cb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
                     new Action<MeshGenerationContext>(ctx => { if (isGoal) PaintPpBall(ctx); else PaintPpBoot(ctx, bootCol); }));
                 ico.generateVisualContent = cb;
-                _ppHover.Add(cb);
+                _ppChipCbs.Add(cb);   // keep the converted delegate alive (was _ppHover, gone with infm-move-v1)
             }))
             {
                 NotePpChipFallback("hook unavailable");
@@ -522,7 +524,7 @@ namespace SeasonReview
 
         private void HideInFmPp(string why)
         {
-            bool had = _ppObject != null;
+            bool had = _ppObject != null; _ppChipCbs.Clear();
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");

@@ -122,7 +122,8 @@ namespace SeasonReview
             if (hs >= 0) _barPrevHs = hs;
             if (@as >= 0) _barPrevAs = @as;
 
-            var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
+            var topLook = TopPartLook;
+            var edge = topLook.ResolveClubEdge(TryGetOurClubColor());
             if (edge != _barAppliedEdge)
             {
                 _barAppliedEdge = edge; _barMineStyleSet = false; _barBox.style.borderLeftColor = new StyleColor(edge);
@@ -132,8 +133,8 @@ namespace SeasonReview
             if (!_barMineStyleSet || _barMineHome != c.MineHome)
             {
                 _barMineHome = c.MineHome; _barMineStyleSet = true;
-                _barHomeMark.style.backgroundColor = new StyleColor(c.MineHome ? edge : _igLook.OpponentEdge);
-                _barAwayMark.style.backgroundColor = new StyleColor(c.MineHome ? _igLook.OpponentEdge : edge);
+                _barHomeMark.style.backgroundColor = new StyleColor(c.MineHome ? edge : topLook.OpponentEdge);
+                _barAwayMark.style.backgroundColor = new StyleColor(c.MineHome ? topLook.OpponentEdge : edge);
                 Try(() => _barHome.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
                 Try(() => _barAway.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
             }
@@ -168,7 +169,7 @@ namespace SeasonReview
 
         private void UpdateBarScoreFlash(DateTime now)
         {
-            var baseCol = _igLook.Accent; var litCol = new Color(1f, 0.93f, 0.68f, 1f);
+            var baseCol = TopPartLook.Accent; var litCol = new Color(1f, 0.93f, 0.68f, 1f);
             ApplyScoreDigitFlash(_barHs, ref _barHomeFlashAlpha, _barHomeFlashUntil > now ? (float)((_barHomeFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
             ApplyScoreDigitFlash(_barAs, ref _barAwayFlashAlpha, _barAwayFlashUntil > now ? (float)((_barAwayFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
         }
@@ -187,7 +188,7 @@ namespace SeasonReview
             _barObject = host; _barSettings = own; _barBuiltPlace = _barPlace;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = _igLook;
+            var look = TopPartLook;
             _barHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _barHolder.style.position = Position.Absolute;
             _barHolder.style.alignItems = new StyleEnum<Align>(_barPlace == "tc" ? Align.Center : _barPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
@@ -230,6 +231,7 @@ namespace SeasonReview
             _barMin = GoalLabel("", 18f, look.Accent, bold: true); _barMin.style.marginRight = new StyleLength(6f); _barPeriod = GoalLabel("", 18f, look.Text, bold: false);
             _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod); row.Add(_barClockPill);
 
+            DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
             _barHolder.Add(_barBox); root.Add(_barHolder);
             _barVisible = _barMineStyleSet = false;
             _barHomeRaw = _barAwayRaw = _barMinRaw = _barPeriodRaw = null;

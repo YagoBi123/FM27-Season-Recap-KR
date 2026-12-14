@@ -591,6 +591,23 @@
     if (PN.item && now < PN.until) out.push(PN.item);
   }
 
+  function readOvParts() {
+    var g = '', t = '', raw = '';
+    try { raw = String(localStorage.getItem('yagobi.ovparts') || ''); } catch (e) { raw = ''; }
+    var tok = raw.split(/\s+/);
+    for (var i = 0; i < tok.length; i++) {
+      var w = tok[i];
+      if (w.indexOf('ovgoal-') === 0) {
+        var gid = /^s\d\d$/.test(w.slice(7)) ? 'sea' : w.slice(7);
+        if (/^(flood|mosaic|net|sea|smoke)$/.test(gid)) g = gid;
+      } else if (w.indexOf('ovtop-') === 0) {
+        var tid = /^s\d\d$/.test(w.slice(6)) ? 'sea' : w.slice(6);
+        if (/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(tid)) t = tid;
+      }
+    }
+    return { goal: g, top: t };
+  }
+
   function buildPayload(d, now) {
     var items = [];
     var m = liveMatchOf(d);
@@ -620,6 +637,7 @@
     if (hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
+    if (hasWord('parts')) res.parts = readOvParts();
     return res;
   }
 

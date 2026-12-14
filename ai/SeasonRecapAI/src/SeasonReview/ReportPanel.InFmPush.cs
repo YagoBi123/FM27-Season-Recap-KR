@@ -53,7 +53,7 @@ namespace SeasonReview
         private DateTime _ipNextLook = DateTime.MinValue, _ipLogAt = DateTime.MinValue;
         private double _ipCreateMs = -1;
 
-        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _noteOn;
+        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _noteOn || _partsOn;
 
         private void TickInFmPush()
         {
@@ -194,6 +194,8 @@ namespace SeasonReview
 
                 if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
                     QueueAssistantFaceDecode(JsonStr(asst, "id"), JsonStr(asst, "img"));
+                if (root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object)
+                    ApplyInFmPushParts(JsonStr(pt, "goal"), JsonStr(pt, "top"));
 
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (_ipObject == null) BuildInFmPush();

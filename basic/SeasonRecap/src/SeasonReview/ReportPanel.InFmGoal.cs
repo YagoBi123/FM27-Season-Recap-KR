@@ -317,8 +317,8 @@ namespace SeasonReview
             bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
-            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true;
-            string place = "tc", explicitPlace = null, setWord = null;
+            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true;
+            string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null;
             int delay = 0; bool hasDelay = false;
             try
             {
@@ -338,12 +338,15 @@ namespace SeasonReview
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
                             else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }   // 골 알림 늦추기
                             else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
+                            else if (w.StartsWith("part.goal=", StringComparison.OrdinalIgnoreCase) && w.Length > 10) partGoalWord = w.Substring(10);
+                            else if (w.StartsWith("part.top=", StringComparison.OrdinalIgnoreCase) && w.Length > 9) partTopWord = w.Substring(9);
                             else named.Add(w.Equals("card", StringComparison.OrdinalIgnoreCase) ? "strip" : w);
                         }
                         bool has = named.Count > 0;
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
                         pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
+                        partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -369,9 +372,11 @@ namespace SeasonReview
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; InFmFtWanted = ftOn || recapOn;
             if (mvChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
+            _partsOn = partsOn;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
+            UpdateInFmParts(partsOn, partGoalWord, partTopWord);
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
         }
 
@@ -379,7 +384,7 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets");
+            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts");
             return sb.Append(']').ToString();
         }
 
@@ -519,7 +524,8 @@ namespace SeasonReview
             _igHot = _igLmbWasDown = _igDismissAsk = false;
 
             ApplyGoalCardLook();
-            var look = _igLook;
+            var look = GoalPartLook;
+            if (_igPartLayer != null) _igPartLayer.style.display = new StyleEnum<DisplayStyle>(ours ? DisplayStyle.Flex : DisplayStyle.None);
             if (_igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;
 
             // Style card for our goal (amber + 5 px club stripe) vs conceded goal (grey, one step smaller).
@@ -709,7 +715,7 @@ namespace SeasonReview
             _igLastSlide = -1f;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = _igLook; _igAppliedSet = _setsActiveId;
+            var look = GoalPartLook; _igAppliedSet = _setsActiveId;
 
             _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _igHolder.style.position = new StyleEnum<Position>(Position.Absolute);
@@ -833,6 +839,7 @@ namespace SeasonReview
             _igVarLabel = GoalLabel("VAR · 골 취소", 19f, look.Text, bold: true);
             _igVarBox.Add(_igVarLabel);
 
+            DecorateGoalPart(_igCard, look);
             _igHolder.Add(_igCard);
             _igHolder.Add(_igVarBox);
             root.Add(_igHolder);
@@ -952,7 +959,7 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM goal (lab): removed (" + why + ").");
             _igObject = null;
             _igSettings = null;
-            _mvGoal.Detach(); _igHolder = _igCard = _igMainRow = _igDivider = _igVarBox = null;
+            _mvGoal.Detach(); _igHolder = _igCard = _igMainRow = _igDivider = _igVarBox = _igPartLayer = null;
             _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = null;
             _igClose = null;
             _igCloseHandler = null;
@@ -981,6 +988,7 @@ namespace SeasonReview
         {
             try
             {
+                if (_partsOn && _igObject != null) HideInFmGoal("set change");
                 if (_barObject != null) HideInFmBar("set change");
                 if (_infoObject != null) HideInFmInfo("set change");
                 if (_scorerObject != null) DestroyScorerDocument("set change");   // Fable S-3: keep the loaded faces
@@ -1009,7 +1017,7 @@ namespace SeasonReview
         private void ApplyGoalCardLook()
         {
             if (_igAppliedSet == _setsActiveId || _igCard == null) return;
-            _igAppliedSet = _setsActiveId; var look = _igLook;
+            _igAppliedSet = _setsActiveId; var look = GoalPartLook;
             _igCard.style.backgroundColor = new StyleColor(look.Bg);
             _igCard.style.borderTopColor = _igCard.style.borderRightColor = _igCard.style.borderBottomColor = new StyleColor(look.Border);
             if (_igDivider != null) _igDivider.style.backgroundColor = new StyleColor(look.Divider);

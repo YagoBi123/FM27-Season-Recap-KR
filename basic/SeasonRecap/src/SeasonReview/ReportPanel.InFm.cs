@@ -61,6 +61,7 @@ namespace SeasonReview
             }
             TickInFmMove(start);
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
+            if (_partsOn) _partsFrames++;
             if (_ifBroken) return;
             long t0 = Stopwatch.GetTimestamp();
             try
@@ -94,6 +95,7 @@ namespace SeasonReview
                     LogInFmMinute();
                     if (_setsOn) LogInFmSetsMinute(start);
                     LogInFmAllMinute(start);
+                    if (_partsOn) LogInFmPartsMinute(start);
                 }
                 catch (Exception) { }   // Fable R-7
             }
