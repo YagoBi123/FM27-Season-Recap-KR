@@ -14,7 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;
-        private const float PpWidth = 300f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
+        private const float PpWidth = 320f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -212,9 +212,17 @@ namespace SeasonReview
             header.style.borderBottomWidth = new StyleFloat(1f);
             header.style.borderBottomColor = new StyleColor(look.Divider);
             var title = GoalLabel("선수 기록", 18f, look.Text, bold: true);
-            title.style.flexGrow = new StyleFloat(1f);
             _ppHeaderMeta = GoalLabel("", 18f, look.Dim, bold: false);
-            header.Add(title); header.Add(_ppHeaderMeta);
+            _ppHeaderMeta.style.marginLeft = new StyleLength(6f);
+            _ppHeaderMeta.style.flexGrow = new StyleFloat(1f);
+            // jacob 12-14 '위에 평점이랑 체력이라고 나와야': column names over the two number columns
+            var hRating = GoalLabel("평점", 15f, look.Dim, bold: true);
+            hRating.style.width = new StyleLength(PpNumW); hRating.style.marginLeft = new StyleLength(3f); hRating.style.flexShrink = new StyleFloat(0f);
+            Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+            var hCond = GoalLabel("체력", 15f, look.Dim, bold: true);
+            hCond.style.width = new StyleLength(PpNumW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
+            Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+            header.Add(title); header.Add(_ppHeaderMeta); header.Add(hRating); header.Add(hCond);
             _ppBoard.Add(header);
 
             for (int r = 0; r < PpMaxRows; r++)
@@ -258,13 +266,13 @@ namespace SeasonReview
                 _ppSub[r].style.flexShrink = new StyleFloat(0f);
 
                 _ppRating[r] = GoalLabel("-", 18f, look.Dim, bold: true);
-                _ppRating[r].style.width = new StyleLength(36f);
+                _ppRating[r].style.width = new StyleLength(PpNumW);
                 _ppRating[r].style.marginLeft = new StyleLength(3f);
                 _ppRating[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
                 _ppCond[r] = GoalLabel("-", 18f, look.Dim, bold: true);
-                _ppCond[r].style.width = new StyleLength(30f);
+                _ppCond[r].style.width = new StyleLength(PpNumW);
                 _ppCond[r].style.marginLeft = new StyleLength(3f);
                 _ppCond[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
@@ -284,10 +292,12 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM pp (lab): built inside FM in {_ppCreateMs:0.0} ms, {how}.");
         }
 
+        private const float PpNumW = 40f;
+        // jacob 12-14 '골 어시 표현': plain Korean words instead of G/A letters
         private static string FormatGaBadge(int goals, int assists) =>
-            goals > 0 && assists > 0 ? "G" + ScoreText(goals) + " A" + ScoreText(assists)
-            : goals > 0 ? "G" + ScoreText(goals)
-            : assists > 0 ? "A" + ScoreText(assists) : "";
+            goals > 0 && assists > 0 ? ScoreText(goals) + "골 " + ScoreText(assists) + "도움"
+            : goals > 0 ? ScoreText(goals) + "골"
+            : assists > 0 ? ScoreText(assists) + "도움" : "";
 
         private static string FormatSubMark(int on, int off, bool subbedOff) =>
             off > 0 ? "↓" + ScoreText(off) : subbedOff ? "↓" : on > 0 ? "↑" + ScoreText(on) : "";
