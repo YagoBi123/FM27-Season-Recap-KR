@@ -11,6 +11,8 @@ namespace SeasonReview
     {
         public string Mid { get; init; }
         public int T { get; init; } = -1;
+        public int? GoalNo { get; init; } // our score, including the goal (also on the early envelope)
+        public long? Review { get; init; } // changes on a VAR rollback, even if player, minute and score repeat
         public string Who { get; init; }
         public string Ast { get; init; }
         public IReadOnlyList<string> Tags { get; init; }
@@ -223,7 +225,11 @@ namespace SeasonReview
                 for (int i = 0; i < Recent.Count; i++)
                 {
                     var e = Recent[i];
-                    if (e.Data.T != d.T || !Equal(e.Data.Who, d.Who)) continue;
+                    if (e.Data.T != d.T || e.Data.Review != d.Review || !Equal(e.Data.Who, d.Who)) continue;
+                    // Same player and minute can still be two different goals.
+                    if (e.Data.GoalNo is int prev && d.GoalNo is int next && prev != next) continue;
+                    if (e.Data.Card?.Score is { } a && d.Card?.Score is { } b &&
+                        (a.Hs != b.Hs || a.As != b.As || a.Side != b.Side)) continue;
                     // Slow web module: enrich the same slot atomically. Preserve its original
                     // timestamp/order so it cannot be borrowed by a newer goal or replayed.
                     if (e.Data.Card == null && d.Card != null) Recent[i] = (e.At, d);

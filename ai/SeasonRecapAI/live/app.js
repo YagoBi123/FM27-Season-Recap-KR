@@ -5406,7 +5406,10 @@
   function ovrNote(text) { try { text = String(text || ''); var v = !text.indexOf('ov:show:') ? 1 : text === 'ov:hide' ? 0 : -1; if (v < 0 || v === OVR.vis) return; OVR.vis = v; OVR.at = Date.now(); document.documentElement.classList.toggle('ov-rest', !v); } catch (e) { } }
   function ovrRest() { return /[?&]overlay=1/.test(location.search) && !OVR.vis && !state.ovMove && Date.now() - OVR.at > 2000; }
   // autoarrange: observe only the six match WebViews. No script or listeners before the first active window.
+  /* aa-gate-v1 (Fable c14 G-1): auto-arrange only for lab users until jacob OKs it for all; localStorage yagobi.autoarr '1' on / '0' off */
+  function aaOn() { try { var v = localStorage.getItem('yagobi.autoarr'); return v === '1' || (v !== '0' && localStorage.getItem('yagobi.infm') === '1'); } catch (e) { return false; } }
   function ovArrangeMsg(text) {
+    if (!state.ovAA && !aaOn()) return;
     if (state.ovAA) { if (!isOverlay && text === 'overlay:off') ovPlaceSent = ''; return state.ovAA(text); }
     if (!state.ovAALoad && !isCK && !isRepW && (isOverlay ? /^ov:show:/.test(text) : /^(overlay|goalfx|pnote|fjwin|ppov|caption):on:/.test(text))) {
       state.ovAALoad = true;

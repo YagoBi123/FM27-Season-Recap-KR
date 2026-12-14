@@ -50,7 +50,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     await nw.close(); await gw.close();
   }
   // card-v2: a scorer name that comes late → the card's box shows the score first (same size), then the card; the card waits for the GOAL
-  { const P = await pg.evaluate(() => { const O = YG.ov3, c = { at: Date.now(), home: 'Bradford City', away: 'Ipswich Town', hs: 2, as: 1, min: "63'", mean: '앞서가는 골' }, b = O.fjPh(c, true), q = O.fjPh(c, false);
+  /* fjfast (GPT-78): no placeholder card any more (fjPh → null); the late-name case is covered by fjfast.test.cjs */
+  if (await pg.evaluate(() => !!YG.ov3.fjPh({ at: Date.now(), home: 'a', away: 'b', hs: 1, as: 0 }, true))) { const P = await pg.evaluate(() => { const O = YG.ov3, c = { at: Date.now(), home: 'Bradford City', away: 'Ipswich Town', hs: 2, as: 1, min: "63'", mean: '앞서가는 골' }, b = O.fjPh(c, true), q = O.fjPh(c, false);
       const r = document.createElement('div'); r.style.cssText = 'position:fixed;left:0;top:0'; document.body.appendChild(r); r.innerHTML = b.html; const bb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.innerHTML = q.html; const qb = r.firstElementChild.firstElementChild.getBoundingClientRect(); r.remove();
       localStorage.setItem('yagobi.gwgoal', String(Date.now())); localStorage.setItem('yagobi.fjseq', '1'); const c2 = { at: Date.now() - 2000 }, w1 = O.fjGoalWait(c2, Date.now()); localStorage.removeItem('yagobi.gwgoal'); const w2 = O.fjGoalWait(c2, Date.now()); const w3 = O.fjGoalWait({ at: Date.now() - 1000 }, Date.now()), w4 = O.fjGoalWait({ at: Date.now() - 2100 }, Date.now()), og0 = localStorage.removeItem('yagobi.fjseq'), w5 = O.fjGoalWait({ at: Date.now() - 100 }, Date.now()), og = O.fjPh({ at: Date.now() - 4000, home: 'A', away: 'B', hs: 1, as: 0, mean: '골' }, false, Date.now()).html;
       return { ph: b.ph && /득점자 확인 중/.test(b.html) && /2<\/b> – <b[^>]*>1/.test(b.html), bw: Math.round(bb.width), bh: Math.round(bb.height), qw: Math.round(qb.width), qh: Math.round(qb.height), w1, w2, w3, w4, late3: !/확인 중/.test(og), w5, hold: c2.hold }; });
@@ -88,8 +89,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
     const card = () => nw.evaluate(() => !!document.querySelector('#ovRoot .fjq,#ovRoot .fjc'));
     await sleep(3000); const a1 = await card(); await sleep(5500); const a2 = await card();
     await nw.evaluate(() => { window.__tcOn = 0; }); let a3 = false, oth = ''; for (let k = 0; k < 20 && !a3; k++) { await sleep(200); a3 = await card(); if (!a3) oth = await nw.evaluate(() => YG.state.gsShown || ''); }
-    const aw = await nw.evaluate(() => { const c = YG.state.gs && YG.state.gs.cur; return c ? Math.round((c.aw || 0) / 1000) : -1; });
-    ok('A1', !a1 && !a2 && a3 && aw >= 7, '전술 창 열린 동안 골 → 카드 숨김, 닫으면 나옴: ' + JSON.stringify([a1, a2, a3, aw, oth])); await nw.close(); }
+    const aw = await nw.evaluate(() => { const c = YG.state.gs && YG.state.gs.cur; return c && c.fjShown ? Math.round((Date.now() - c.fjShown) / 1000) : -1; });   /* fjfast: hold counts from the real mount (aw reset there), so the wait is not added */
+    ok('A1', !a1 && !a2 && a3 && aw >= 0 && aw <= 5, '전술 창 열린 동안 골 → 카드 숨김, 닫으면 나옴: ' + JSON.stringify([a1, a2, a3, aw, oth])); await nw.close(); }
   // rot4-v1 (jacob 12-13 '왜 두개만' → 4초): a 12-s clip shows 3 cards
   { const nw = await ctx.newPage(); nw.on('pageerror', e => errs.push('C ' + e)); await nw.goto(U + '/?overlay=1&note=1');
     await nw.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.liveMatch && YG.ov3 && YG.ov3.gsLive, null, { timeout: 40000 }); await sleep(2500);
