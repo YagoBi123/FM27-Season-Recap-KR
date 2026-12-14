@@ -1348,6 +1348,7 @@
       if ($('toPost')) $('toPost').onclick = function () { loadMod('recappost', function () { var m = window.YG.mods.recappost; if (m && state.data) m.open(state.data); }); };   // recappost-v1
     } else { banner.hidden = true; banner.innerHTML = ''; }
     try { linkCard(d, banner); } catch (e) { diagError('세이브 연결', e); }
+    try { dlStripTick(d); } catch (e) { diagError('이적 마감 띠', e); }
 
     // One tab failing on unusual data never blanks the others.
     // v5.16.5: only the screen on show is drawn on new data; the others are drawn when opened (all of them every
@@ -10199,6 +10200,9 @@
         if (r) { nx = g.slice(0, 4) + '-' + ('0' + r[1]).slice(-2) + '-' + ('0' + r[2]).slice(-2); if (nx < g) nx = (+g.slice(0, 4) + 1) + nx.slice(4); }
         if (to && M['to' + to.slice(0, 7)] !== to) { M['to' + to.slice(0, 7)] = to; ch = true; }
         if (nx && M['from' + nx.slice(0, 4)] !== nx) { M['from' + nx.slice(0, 4)] = nx; ch = true; }
+        if (to && (to === g || to === add(g, 1)) && !isMini && !isOverlay && !gameLive(d)) {
+          window.YG.loadMod('dlstrip', function () { var m = window.YG.mods.dlstrip; if (m && m.learn(d, to, t, b) && state.data) dlStripTick(state.data); });
+        }
       });
       if (ch) { saveJson(xferDlKey(d), M); try { render(false); } catch (e) { } }
     } catch (e) { }
@@ -11080,6 +11084,17 @@
   var SQN = { sq: null, dup: {} };
   function sqName(n) { var d = state.data || {}; if (SQN.sq !== d.squad) { SQN.sq = d.squad; SQN.dup = {}; var c = {}; (d.squad || []).forEach(function (p) { var l = lastName(p.name); c[l] = (c[l] || 0) + 1; }); Object.keys(c).forEach(function (l) { if (c[l] > 1) SQN.dup[l] = 1; }); var ci = {}; (d.squad || []).forEach(function (p) { var l = lastName(p.name); if (SQN.dup[l]) { var k = cleanName(p.name).charAt(0) + '. ' + l; ci[k] = (ci[k] || 0) + 1; } }); SQN.full = {}; Object.keys(ci).forEach(function (k) { if (ci[k] > 1) SQN.full[k] = 1; }); } var l = lastName(n), f = cleanName(n || '').split(' '); if (!SQN.dup[l] || f.length < 2) return l; var k = f[0].charAt(0) + '. ' + l; return SQN.full && SQN.full[k] ? cleanName(n) : k; }
 
+  // dlstrip-v1: only the main window, riding the existing header repaint. Recheck after the async load.
+  function dlStripTick(d) {
+    if (isMini || isOverlay) return;
+    var Y = window.YG, m = Y.mods.dlstrip, day = String(topDate(d) || '').slice(0, 10), dl = null;
+    if (day && d.club && !state.noClub && !d.archive && !gameLive(d)) {
+      var src = d; if (day !== d.gameDate) { src = Object.create(d); src.gameDate = day; }
+      dl = Y.deadlineOf(src);
+    }
+    if (m) m.draw(d, day, dl, scBoardCount);
+    else if (dl && dl.left <= 1) Y.loadMod('dlstrip', function () { if (Y.mods.dlstrip && state.data) dlStripTick(state.data); });
+  }
   // ── 1. Deadline day: the last three days of a window ──
   function deadlineOf(d) {
     var g = d.gameDate || ''; if (!g) return null;
@@ -17289,7 +17304,11 @@
   function scAttrKo(n) { return ATTR_KO[n] || SC_ATTR_MORE[n] || n; }
   function scKey(d) { return careerKey(d, 'scout'); }
   function scStore(d) { var s = loadJson(scKey(d), {}) || {}; s.board = s.board || {}; s.snaps = s.snaps || {}; s.roles = s.roles || {}; return s; }
-  function scSave(d, s) { saveJson(scKey(d), s); }
+  function scBoardCount(S) { return Object.keys(S.board).filter(function (k) { var b = S.board[k]; return b && b.st !== 'done' && b.st !== 'drop'; }).length; }
+  function scSave(d, s) {
+    saveJson(scKey(d), s);
+    try { var m = window.YG.mods.dlstrip; if (m) m.board(d, s, scBoardCount); } catch (e) { }
+  }
   function scId(p) { return p.id != null ? 'i' + p.id : 'n' + cleanName(p.name || ''); }
   // Position groups a player can play, from the game's position text ("D/WB (R), DM") and the group the mod worked out.
   // v5.18.5: the Korean game shows positions in Korean ("공격형 미드필더 (좌우중)", "공미 (중)"): turned into the
@@ -17997,7 +18016,7 @@
     if (!SC_TABS.some(function (t) { return t[2].indexOf(tab) >= 0; })) tab = 'today';
     var bySc = slots.slice().sort(function (a, b) { return a.score - b.score; }), cache = {};
     var sel = slots.filter(function (s) { return s.k === state.scSlot; })[0] || bySc.filter(function (s) { return (cache[s.k] = cache[s.k] || scRank(d, s, purpose)).length; })[0] || bySc[0] || slots[0];
-    var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = Object.keys(S.board).filter(function (k) { var b = S.board[k]; return b.st !== 'done' && b.st !== 'drop'; }).length, mk = d.market || {};
+    var grp = SC_TABS.filter(function (t) { return t[2].indexOf(tab) >= 0; })[0], LC = scLabCur(d), FO = scFormOf(d, S), inBoard = scBoardCount(S), mk = d.market || {};
     var html = '<div class="sc-head"><div class="seg sc-tabs">' + SC_TABS.map(function (t) { var n = t[0] === 'pool' ? M.list.length : t[0] === 'board' ? inBoard : null; return '<button type="button" data-sctab="' + t[2][0] + '" class="' + (grp === t ? 'on' : '') + '">' + t[1] + (n != null ? ' <small>' + n + '</small>' : '') + (t[0] === 'pool' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>'
       + '<div class="sc-ctx"><span title="점수 기준 전술 · 자리별 추천의 경기장 위에서 바꿀 수 있어요">🧠 ' + (FO === 'lab' && LC ? esc(LC.name || LC.form) : FO === 'auto' ? '실제로 쓰는 포메이션' + (d.formation ? ' ' + esc(formLabel(d.formation, d.lineup)) : '') : esc(FO)) + '</span>' + (mk.transferBudget ? '<span>💰 예산 ' + esc(mk.transferBudget) + '</span>' : '') + '<span>📅 ' + ymd(d.gameDate) + '</span></div></div>';
     if (grp[2].length > 1) html += '<div class="sc-subt">' + grp[2].filter(function (k) { return k !== 'blind' || v6On(); }).map(function (k) { return '<button type="button" data-sctab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + SC_SUB[k] + (k === 'follow' && state.fwNew ? ' <em class="fw-n">' + (state.fwNew > 9 ? '9+' : state.fwNew) + '</em>' : '') + '</button>'; }).join('') + '</div>';
@@ -26092,13 +26111,13 @@
       + '</div></div>';
     return html;
   }
-  // The window's last week: one note from the chief scout at D-7 and D-1 (once each).
+  // dlstrip-v1: keep the existing D-7 scout reminder on that day only. D-1 and today use one quiet strip.
   function wrTick(d) {
     var W = wrWindow(d); if (!W || !W.open || W.left == null) return;
-    var mark = W.left <= 1 ? 1 : W.left <= 7 ? 7 : 0; if (!mark) return;
-    var K = lfLog(d, 'wroom'), S = loadJson(K, {}) || {}, id = (W.to || W.n) + '|' + mark; if (S[id]) return; S[id] = 1; saveJson(K, S);
+    if (W.left !== 7) return;
+    var K = lfLog(d, 'wroom'), S = loadJson(K, {}) || {}, id = (W.to || W.n) + '|7'; if (S[id]) return; S[id] = 1; saveJson(K, S);
     var need = []; try { need = dkUrgent(d).rows.filter(function (r) { return r.lv === 'bad'; }).map(function (r) { return DK_KO[r.k] || r.k; }); } catch (e) { }
-    try { toast('🚨', '이적시장 ' + (mark === 1 ? '마감 직전' : '마감 일주일 전'), (mark === 1 ? '내일 문이 닫혀요. ' : '7일 남았어요. ') + (need.length ? need.slice(0, 2).join(', ') + ' 보강이 아직이에요.' : '급한 자리는 없어요.'), 'desk'); } catch (e) { }
+    try { toast('🚨', '이적시장 마감 일주일 전', '7일 남았어요. ' + (need.length ? need.slice(0, 2).join(', ') + ' 보강이 아직이에요.' : '급한 자리는 없어요.'), 'desk'); } catch (e) { }
   }
 
   // ── 4) 감독 연대기 (a tab of the trophy room) ──
