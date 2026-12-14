@@ -21812,7 +21812,7 @@
     + '& .gt-pic.gt-pic-xr{padding:8px 0!important}'
     + '& :is(.nx-blb,.nx-cap,.nx-lad div,.nx-fbdg,.nx-chip,.nx-chips.c6 .nx-chip,.nx-rtx span,.nx-kv span,.nx-kv i){font-size:10.5px!important}'
     + '& :is(.nx-blb,.nx-cap,.nx-rtx span,.nx-kv span){color:var(--pn-mu)!important}& :is(.nx-blb b,.nx-mk){color:var(--pn-tx)!important}& :is(.nx-lad div,.nx-kv i){color:var(--pn-mu2)!important}'
-    + '& .nx-lad div{height:13px;line-height:13px;gap:3px}& :is(.nx-lad span,.nx-lad u,.nx-lad i){color:inherit!important}& .nx-lad span{min-width:13px}& .nx-lad u{flex:1;max-width:none}& .nx-lad i{margin-left:auto;font-weight:800}'
+    + '& .nx-lad div{height:16px;line-height:16px;gap:4px}& :is(.nx-lad span,.nx-lad u,.nx-lad i){color:inherit!important}& .nx-lad span{min-width:13px}& .nx-lad u{flex:1;max-width:none}& .nx-lad i{margin-left:auto;font-weight:800}'
     + '& :is(.nx-fr,.nx-face,.nx-fr svg.nx-rarc){width:40px;height:40px}& .nx-face.ring,& .nx-rsvg{width:36px;height:36px}& .nx-fside{margin-left:6px}& .nx-mk{margin-left:5px;font-size:15px}& .nx-mk.plus,& .nx-fbdg.plus{color:var(--pn-bad)!important}& .nx-mk.star,& .nx-fbdg{color:var(--pn-ac)!important;text-shadow:none}& .nx-mk.star{font-size:14px}& .nx-mk.inl{margin-left:0;font-size:12px}& .nx-rtx b{font-size:13.5px}& .nx-kv b{font-size:14px}'
     + '& .nx-chip{color:#fff!important}& .nx-chips.c6{gap:1.5px}& .nx-chips.c6 .nx-chip{width:16px;height:17px}& .nx-chip.w{background:#157a40!important}& .nx-chip.d{background:#525760!important}& .nx-chip.l{background:#b82e40!important}'
     + '& .gt-xr{display:flex;align-items:center;justify-content:center;width:118px!important;min-width:118px!important;max-width:118px!important;height:48px!important;overflow:hidden}& .gt-xr svg{display:block;width:118px!important;height:48px!important;flex:none}'
@@ -21916,7 +21916,11 @@
     }
     if (t === 'ladder') {
       var hasCut = !!(pic.cut && (pic.cut.label || pic.cut.pos != null));
-      var rows = (pic.rows || []).slice(0, hasCut ? 3 : 4).map(function (r) {
+      // lad-3row-v1 (Fable S-1): 3 rows max in 64 px (2 + cut line, or 3); keep our row in view
+      var lr = (pic.rows || []).slice(), lmax = hasCut ? 2 : 3, lme = -1;
+      for (var li = 0; li < lr.length; li++) if (lr[li] && lr[li].me) { lme = li; break; }
+      var lst = lme < 0 ? 0 : Math.max(0, Math.min(lme - 1, lr.length - lmax));
+      var rows = lr.slice(lst, lst + lmax).map(function (r) {
         return '<div class="' + (r && r.me ? 'me' : '') + '"><span>' + esc(r && r.pos != null ? String(r.pos) : '') + '</span><u>' + esc(r && r.name || '') + '</u>' + (r && r.pts != null ? '<i>' + esc(String(r.pts)) + '</i>' : '') + '</div>';
       });
       if (hasCut) rows.push('<div class="cut"><span>' + esc(pic.cut.pos != null ? String(pic.cut.pos) : '') + '</span><u>' + esc(pic.cut.label || '강등선') + '</u>' + (pic.cut.pts != null ? '<i>' + esc(String(pic.cut.pts)) + '</i>' : '') + '</div>');
