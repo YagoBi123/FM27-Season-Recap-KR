@@ -340,6 +340,7 @@ namespace SeasonReview
                             ppOn = hasNames ? namedPp : (Plugin.InFmPp?.Value == true);
                             // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless bar or other overlays replace it.
                             stripOn = !hasNames || namedStrip || namedGoal;
+                            pushOn = hasNames ? namedPush : (Plugin.InFmPush?.Value == true);
                         }
                     }
                 }
