@@ -19855,11 +19855,19 @@
   function coNum(v, lo, hi, def) { v = parseFloat(v); return isNaN(v) ? def : Math.max(lo, Math.min(hi, v)); }
   // v5.17.1: the photo keeps its own shape; it fills the circle, is zoomed (1–4×) and dragged into place (x/y in %).
   function coachPhStyle(c) { var z = c.pz * 100; return 'background-size:' + (c.pa >= 1 ? 'auto ' + z + '%' : z + '% auto') + ';background-position:' + c.px.toFixed(1) + '% ' + c.py.toFixed(1) + '%'; }
+  // mytone-v1: only a saved selection needs the local validator outside 비서 settings.
+  function coachCustom(c) {
+    var Y = window.YG;
+    if (!Y || !Y.mods || !Y.loadMod) return false;
+    if (Y.mods.mytone) return Y.mods.mytone.active(c);
+    if (!MODS.mytone) Y.loadMod('mytone');
+    return false;
+  }
   function coachCfg() {
     var c = loadJson('yagobi.coach', {}) || {}, w = c.where || {}, l = c.lv || {};
     function level(k, def) { return /^(full|brief|off)$/.test(l[k]) ? l[k] : def; }
     var lv = { sub: level('sub','full'), opp: level('opp','brief'), flow: level('flow','full'), chat: level('chat', c.chat === false ? 'off' : 'full') };
-    return { name: typeof c.name === 'string' ? c.name.slice(0, 16) : '', tone: COACH_TONES.some(function (t) { return t[0] === c.tone; }) && coachToneOwned(c.tone) ? c.tone : 'calm',
+    return { name: typeof c.name === 'string' ? c.name.slice(0, 16) : '', tone: c.tone === 'custom' && coachCustom(c) ? 'custom' : COACH_TONES.some(function (t) { return t[0] === c.tone; }) && coachToneOwned(c.tone) ? c.tone : 'calm',
       freq: ['off', 'goal', 'normal', 'often', 'chatty'].indexOf(c.freq) >= 0 ? c.freq : 'normal', size: ['s', 'm', 'l', 'xl', 'xxl', 'max'].indexOf(c.size) >= 0 ? c.size : 'm', pz: coNum(c.pz, 1, 4, 1), px: coNum(c.px, 0, 100, 50), py: c.py === 't' ? 8 : c.py === 'b' ? 92 : coNum(c.py, 0, 100, 50), pa: coNum(c.pa, 0.2, 5, 1), tc: ['auto', 'white', 'mint', 'sky', 'gold', 'pink'].indexOf(c.tc) >= 0 ? c.tc : 'auto', mode: c.mode === 'urgent' ? 'urgent' : 'all', muteTo: Number.isFinite(c.muteTo) ? c.muteTo : 0, lv: lv, chat: lv.chat !== 'off', where: { live: w.live !== false, half: w.half !== false, post: w.post !== false, app: w.app !== false } };
   }
   // The size of the coach's picture everywhere it shows (a class on the page; the panel over the match follows it too).
@@ -20174,7 +20182,14 @@
     return txt.replace(/ {2,}/g, ' ').replace(/^\s+/, '');
   }
   function coachEmo(txt, seed) { txt = coachFlavor(txt); var e = COACH_EMO[coachCfg().tone] || ['']; if (/[\u2600-\u27bf]|\ud83c|\ud83d|\ud83e/.test(String(txt))) return emoTrim(txt); return emoTrim(txt + e[Math.abs(seed || 0) % e.length]); }
-  function coachWrap(t, seed) { var tone = coachCfg().tone; if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = w[Math.abs(seed || 0) % w.length]; var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
+  function coachWrap(t, seed, frame) {
+    var tone = frame && frame.draft ? 'custom' : coachCfg().tone;
+    if (tone === 'custom') {
+      // Home/training tips carry pid. Match fragments wait for the winning event, below.
+      if (!frame && t.pid == null) return t.text;
+      return emoTrim(window.YG.mods.mytone.wrap(t, seed, frame || {}));
+    }
+    if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = w[Math.abs(seed || 0) % w.length]; var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
   function coachSide(ps) { return /^(LB|LWB|LM|LW)$/.test(ps) ? 'L' : /^(RB|RWB|RM|RW)$/.test(ps) ? 'R' : ''; }
   function coachNextGame(d, m) {
     var from = Date.parse(m.date || d.gameDate || ''); if (isNaN(from)) return null;
@@ -20590,14 +20605,14 @@
   ].forEach(function (x) { var k = x[0], e = null; if (typeof k === 'string') { for (var i = 0; i < CO_ALT.length; i++) if (CO_ALT[i][0].test(k)) { e = CO_ALT[i]; break; } } if (!e) { if (typeof k === 'string') return; e = [k, []]; CO_ALT.push(e); } e[1] = e[1].concat(x[1]); if (x[2]) e[2] = 1; });
   // fv-co-v3 (jacob 12-11 05:21 KST: counted sentence by sentence too): an entry marked 1 is a follow-up sentence ('이 흐름 이어 가요.'); when
   //   every wording of it was said in this career's last 10 matches it is left out (only from a line that keeps another sentence)
-  function coVarySn(d, mid, sn, drop) { if (coachCfg().tone !== 'calm') return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
+  function coVarySn(d, mid, sn, drop) { if (!/^(calm|custom)$/.test(coachCfg().tone)) return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
       var O = [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }));
       if (drop && CO_ALT[i][2] && O.every(function (t) { return coAge(d, mid, t) < CO_KEEP; })) return '';
       return coFresh(d, mid, O); }
     return sn; }
   function coVarySns(d, mid, text) { var P = String(text).split(/(?<=[.!?])\s+/), o = P.map(function (sn) { return coVarySn(d, mid, sn, P.length > 1); }).filter(Boolean); return o.length ? o.join(' ') : coVarySn(d, mid, P[0]); }
   function coVary(d, mid, text) {
-    if (!text || /[<>]/.test(text) || coachCfg().tone !== 'calm') return text;
+    if (!text || /[<>]/.test(text) || !/^(calm|custom)$/.test(coachCfg().tone)) return text;
     var parts = String(text).split(/(?<=[.!?])\s+/), hit = parts.some(function (sn) { return CO_ALT.some(function (e) { return e[0].test(sn); }); });
     var out = coVarySns(d, mid, text); if (!hit) coMark(d, mid, out); return out;
   }
@@ -20866,7 +20881,7 @@
       }
       state.coPrev = null; return null;
     }
-    if (!window.YG.chatLive && !state.clAsk) { state.clAsk = 1; try { loadMod('chatlive'); } catch (e) { } }
+    if (!window.YG.chatLive && !state.clAsk) { state.clAsk = 1; try { loadMod('chatlive', function () { if (YG.chatLive && YG.chatLive.coAlt) CO_ALT = CO_ALT.concat(YG.chatLive.coAlt); }); } catch (e) { } }
     if (!window.YG.coHist && !state.chAsk) { state.chAsk = 1; try { loadMod('cohist'); } catch (e) { } }   // cohist-v1: career memory lines (live match only)   // chatlive-v1 (경기 방, loaded only in a live match)
     var mh = mnMineHome(d, m), id = mcId(m), min = mcMinute(m) || 0, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, ux = mcSt(m, mh, 'ExpectedGoals') || 0, tx = mcSt(m, !mh, 'ExpectedGoals') || 0;
     var low = {}; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p.cond != null && p.cond <= 65 && !p.red) low[p.name] = p; });
@@ -20968,6 +20983,11 @@
     try { if (window.YG.chatLive && ev.text && !ev.nx && !/^(ack|res):/.test(ev.id) && coLevel(c, ev.id || ev.k, ev.pr) === 'full') { var rc = YG.chatLive.coRecall(ev, cur, min); if (rc) ev.text += ' ' + coachVoice(rc); } } catch (e) { }   // chatlive-v1
     if (!ev.id && coLevel(c, ev.k) === 'brief') ev.text = ev.short || coFirst(ev.text);
     try { if (!/^(ack|res):/.test(ev.id) && coLevel(c, ev.id || ev.k, ev.pr) !== 'brief') ev.text = coVary(d, id, ev.text); } catch (e) { }   // fv-co-v1
+    // mytone-v1: no new decisions. Keep the existing brief, hidden scores, next action and tone chips.
+    if (c.tone === 'custom' && ev.text && coLevel(c, ev.id || ev.k, ev.pr) === 'full') {
+      ev.text = coachWrap(ev, ccSeed(id + '|' + ev.text), { min: x.min, score: spz.wait ? '' : us + '-' + ts,
+        who: selected && selected.who, label: coLabel(ev.id || ev.k) });
+    }
     if (!ev.when) ev.when = min + "'";
     if (cur.log.some(function (l) { return l.text === ev.text && (l.nx || '') === ev.nx && (!ev.id || l.id === ev.id); })) return null;
     // Commit only the event that actually wins the shared feed.
@@ -21097,11 +21117,16 @@
     var pk = us === ts ? caPk(d, r) : null;
     var tie = tieOf(d, String(r.date || d.gameDate || '')); if (tie && (tie.out || tie.thru)) return coachVoice(tieSay(tie, venueKo(d, r, mh) + us + '-' + ts));
     var cx = pk ? '' : postCtx(r, mh, us, ts), base = coachLine(us > ts || pk === 'W' ? 'postW' : us < ts || pk === 'L' ? 'postL' : 'postD', { sc: venueKo(d, r, mh) + us + '-' + ts + (pk ? (pk === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') : '') });
-    return cx ? postMix(base, cx) : base;
+    var line = cx ? postMix(base, cx) : base;
+    return coachCfg().tone === 'custom' ? coachWrap({ text: line }, ccSeed(r.date), {}) : line;
   }
   // the persona's opening (the score) + the situation sentence, in place of a generic '다음엔 이기자'
   function postMix(base, cx) { var b = String(base || ''), i = b.search(/[.!…~](\s|$)/); return (i > 0 ? b.slice(0, i + 1) : b) + ' ' + coachVoice(cx); }
   function coachDayLine(d) {
+    var line = coachDayBase(d);
+    return coachCfg().tone === 'custom' ? coachWrap({ text: line }, ccSeed(d.gameDate), {}) : line;
+  }
+  function coachDayBase(d) {
     var f = String((d.status || {}).form || ''), w = (f.match(/W+$/) || [''])[0].length, nw = (f.match(/[DL]+$/) || [''])[0].length, next = (d.next || [])[0];
     if (w >= 3) return coachLine('dayW', { n: w });
     if (nw >= 3) return coachLine('dayL', { n: nw });
@@ -21112,11 +21137,15 @@
   // Three ready-made ways the 비서 talks; the buttons below still fine-tune each part.
   var CO_PRESETS = { quiet: { freq: 'goal', chat: false, hold: 7 }, normal: { freq: 'normal', chat: false, hold: 7 }, chatty: { freq: 'chatty', chat: true, hold: 15 } };
   function coPresetOf() { var c = coachCfg(), h = ovCfg().hold; for (var k in CO_PRESETS) { var P = CO_PRESETS[k]; if (c.freq === P.freq && !!c.chat === P.chat && h === P.hold) return k; } return ''; }
+  function coachSample() {
+    var text = coachCfg().tone === 'custom' ? coachWrap({ k: 'goal', text: '골이에요! 2-0으로 앞서요.' }, 62, { min: 62 }) : coachLine('goal', { min: 62, us: 2, ts: 0 });
+    return coachBox(text, '미리 보기');
+  }
   function openCoachSettings() {
     var old = document.querySelector('.co-ov'); if (old) old.remove();
     var c = coachCfg(), seg = function (key, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" data-cokey="' + key + '" data-coval="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var ov = el('<div class="tw-ov co-ov"><div class="tw-box co-set"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="cb-kicker">🧢 비서</span><h2>비서 설정</h2>'
-      + '<div class="co-quick"><div class="co-try">' + coachBox(coachLine('goal', { min: 62, us: 2, ts: 0 }), '미리 보기') + '</div><div class="co-presets"><span>한 번에 고르기</span>' + [['quiet', '🤫 조용히', '골 · 하프타임만'], ['normal', '🙂 기본', '중요한 조언까지'], ['chatty', '🗣️ 수다쟁이', '잡담까지 자주']].map(function (o) { return '<button type="button" data-copreset="' + o[0] + '" class="' + (coPresetOf() === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div></div>'
+      + '<div class="co-quick"><div class="co-try">' + coachSample() + '</div><div class="co-presets"><span>한 번에 고르기</span>' + [['quiet', '🤫 조용히', '골 · 하프타임만'], ['normal', '🙂 기본', '중요한 조언까지'], ['chatty', '🗣️ 수다쟁이', '잡담까지 자주']].map(function (o) { return '<button type="button" data-copreset="' + o[0] + '" class="' + (coPresetOf() === o[0] ? 'on' : '') + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div></div>'
       + '<div class="co-sec"><h3>👤 모습<small>사진 · 이름 · 말투</small></h3>'
       + '<div class="co-row"><label>사진</label><span class="co-pv">' + coachAv('big') + '</span><input type="file" accept="image/png,image/jpeg" id="coFile" hidden><button type="button" class="ghost" data-copick="1">내 PC에서 사진 고르기</button><button type="button" class="ghost" data-coreset="1">기본으로</button></div>'
       + '<div class="co-row"><label>사진 맞춤</label><div class="co-fit"><span class="co-zl">🔍</span><input type="range" id="coZoom" min="1" max="4" step="0.05" value="' + c.pz + '"><b id="coZv">' + c.pz.toFixed(1) + '배</b><button type="button" class="ghost" data-cofit="1">처음대로</button></div><small class="co-hint">왼쪽 사진을 <b>끌어서</b> 옮기고 <b>휠</b>로 확대해요.</small></div>'
@@ -21160,7 +21189,10 @@
       + '<p class="co-note">직접 넣은 사진과 이름은 이 PC에만 저장되고, 공유 이미지에는 들어가지 않아요. 직접 넣은 사진·이름의 권리와 책임은 사용자에게 있으니 개인 용도로만 써 주세요.</p></div></div>').firstChild;
     document.body.appendChild(ov);
     bsvCoachSettings(ov);
-    var redraw = function () { coachSizeApply(); var t = ov.querySelector('.co-try'); if (t) t.innerHTML = coachBox(coachLine('goal', { min: 62, us: 2, ts: 0 }), '미리 보기'); var pv = ov.querySelector('.co-pv'); if (pv) pv.innerHTML = coachAv('big'); capPvDraw(ov.querySelector('.co-cappv')); try { render(false, false); } catch (e) { } };
+    var redraw = function () { coachSizeApply(); var t = ov.querySelector('.co-try'); if (t) t.innerHTML = coachSample(); var pv = ov.querySelector('.co-pv'); if (pv) pv.innerHTML = coachAv('big'); capPvDraw(ov.querySelector('.co-cappv')); try { render(false, false); } catch (e) { } };
+    window.YG.loadMod('mytone', function () {
+      if (ov.isConnected && window.YG.mods.mytone) window.YG.mods.mytone.mount(ov, coachWrap, redraw);
+    });
     capPvDraw(ov.querySelector('.co-cappv'));
     var capPvSkin = function (e) { if (!ov.isConnected) { window.removeEventListener('storage', capPvSkin); clearInterval(capPvT); return; } if (!e || /^yagobi\.(capskin|coframe|tonetrial|tones)$/.test(e.key)) { try { coachSizeApply(); } catch (er) { } capPvDraw(ov.querySelector('.co-cappv')); } };
     window.addEventListener('storage', capPvSkin); var capPvSk0 = '', capPvT = setInterval(function () { var k = null; try { k = localStorage.getItem('yagobi.capskin') + '|' + localStorage.getItem('yagobi.coframe') + '|' + localStorage.getItem('yagobi.tonetrial') + '|' + localStorage.getItem('yagobi.tones'); } catch (e) { } if (k !== capPvSk0) { capPvSk0 = k; capPvSkin(); } if (!ov.isConnected) capPvSkin(); }, 1000);

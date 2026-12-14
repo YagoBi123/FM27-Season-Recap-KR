@@ -128,6 +128,19 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
     } finally {old.forEach(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v));}
   });
   Object.keys(B).forEach(k=>ok(k,B[k],k));
+  // mytone-v1: rely on the real, lazy validator and the same match tick as above.
+  const MT = await pg.evaluate(async () => {
+    await new Promise(r => YG.loadMod('mytone', r));
+    const api = YG.mods.mytone, rows = api.prompt('').split('\n').slice(-20);
+    const check = lines => api.check(lines.join('\n'));
+    const bad = (i, s) => !check(rows.map((r, k) => i === k ? s : r)).ok;
+    return {
+      MT1: check(rows).ok && !check(rows.slice(1)).ok && !check([...rows, rows[0]]).ok,
+      MT2: bad(1, '02. {내용}') && bad(1, '02. {점수}{분}{내용}') && bad(1, '02. {점수}{점수}{내용}'),
+      MT3: bad(4, '05. ' + '가'.repeat(16) + '{내용}') && bad(4, '05. 바보 {내용}') && bad(4, '05. <b>{내용}</b>')
+    };
+  });
+  Object.keys(MT).forEach(k=>ok(k,MT[k],k));
   // tip-spoil-v1: while a goal is held back, no advice
   await pg.close(); const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(String(e)));
   ctl({ mode: 'live', speed: 14, start: 85, t0: Date.now() / 1000, date: '2028-10-25' });
