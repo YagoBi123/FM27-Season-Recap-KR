@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -27,13 +28,16 @@ namespace SeasonReview
         private Label _ppHeaderMeta, _ppMoreLbl;
 
         private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows], _ppRatingPill = new VisualElement[PpMaxRows];
-        private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows];
+        private readonly VisualElement[] _ppGoalChip = new VisualElement[PpMaxRows], _ppAstChip = new VisualElement[PpMaxRows];
+        private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows], _ppGoalCnt = new Label[PpMaxRows], _ppAstCnt = new Label[PpMaxRows];
         private readonly Label[] _ppSub = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows], _ppCond = new Label[PpMaxRows];
 
         private readonly string[] _ppRowRawName = new string[PpMaxRows];
         private readonly string[] _ppNoCache = new string[PpMaxRows], _ppNameCache = new string[PpMaxRows], _ppGaCache = new string[PpMaxRows];
         private readonly string[] _ppSubCache = new string[PpMaxRows], _ppRatingCache = new string[PpMaxRows], _ppCondCache = new string[PpMaxRows];
         private readonly byte[] _ppCardState = new byte[PpMaxRows], _ppRatingTier = new byte[PpMaxRows], _ppCondTier = new byte[PpMaxRows];
+        private readonly int[] _ppGoalsCache = new int[PpMaxRows], _ppAssistsCache = new int[PpMaxRows];
+        private bool _ppChipsOk = true, _ppChipWarned;
         private readonly bool[] _ppDimState = new bool[PpMaxRows];
 
         private readonly LiveMatch.PlayerSnap[] _ppBuf = new LiveMatch.PlayerSnap[24];
@@ -118,7 +122,7 @@ namespace SeasonReview
 
             var look = _igLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
-            if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); _ppTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f)); }
+            if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); _ppTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f)); StylePpAssistChips(look, edge); }
 
             // Two-pass order without allocations: active on-pitch players first, subbed-off players dimmed at the bottom.
             int count = 0;
@@ -142,18 +146,8 @@ namespace SeasonReview
                 if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], PpName(p.Name));
 
                 // Hold new goal/assist badge increments while dN spoiler hold is active; clear safely if row shifted.
-                if (!spoilerHeld)
-                {
-                    string ga = FormatGaBadge(p.Goals, p.Assists);
-                    SetPpText(_ppGa[r], ref _ppGaCache[r], ga);
-                    var gaWant = ga.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                    if (_ppGa[r].style.display != gaWant) _ppGa[r].style.display = new StyleEnum<DisplayStyle>(gaWant);
-                }
-                else if (!samePlayer)
-                {
-                    SetPpText(_ppGa[r], ref _ppGaCache[r], "");
-                    if (_ppGa[r].style.display != DisplayStyle.None) _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                }
+                if (!spoilerHeld) BindPpGaChips(r, p.Goals, p.Assists, look);
+                else if (!samePlayer) BindPpGaChips(r, 0, 0, look);
 
                 byte cardState = p.Red ? (byte)2 : p.Yellow ? (byte)1 : (byte)0;
                 if (cardState != _ppCardState[r])
@@ -272,10 +266,13 @@ namespace SeasonReview
 
                 _ppName[r] = GoalLabel("", 15f, look.Text, bold: false);
                 _ppName[r].style.maxWidth = new StyleLength(170f);
-                _ppName[r].style.minWidth = new StyleLength(52f);
+                _ppName[r].style.minWidth = new StyleLength(42f);
                 _ppName[r].style.flexShrink = new StyleFloat(1f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore };
                 sp.style.flexGrow = new StyleFloat(1f);
+
+                _ppGoalChip[r] = BuildPpIconChip(look, isGoal: true, _ppAppliedEdge, out _ppGoalCnt[r]);
+                _ppAstChip[r] = BuildPpIconChip(look, isGoal: false, _ppAppliedEdge, out _ppAstCnt[r]);
 
                 _ppGa[r] = GoalLabel("", 14f, look.Accent, bold: true);
                 _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -307,12 +304,13 @@ namespace SeasonReview
                 _ppCond[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
-                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(sp); row.Add(_ppGa[r]); row.Add(cardMark);
+                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(sp); row.Add(_ppGoalChip[r]); row.Add(_ppAstChip[r]); row.Add(_ppGa[r]); row.Add(cardMark);
                 row.Add(_ppSub[r]); row.Add(rPill); row.Add(_ppCond[r]);
                 _ppBoard.Add(_ppRows[r] = row);
 
                 _ppRowRawName[r] = _ppNoCache[r] = _ppNameCache[r] = _ppGaCache[r] = _ppSubCache[r] = _ppRatingCache[r] = _ppCondCache[r] = null;
                 _ppCardState[r] = _ppRatingTier[r] = _ppCondTier[r] = 255;
+                _ppGoalsCache[r] = _ppAssistsCache[r] = -1;
                 _ppDimState[r] = false;
             }
 
@@ -344,6 +342,146 @@ namespace SeasonReview
             }
             return name.Length <= 18 ? name : name.Substring(0, 17) + "…";
         }
+        private VisualElement BuildPpIconChip(InFmLook look, bool isGoal, Color edge, out Label cnt)
+        {
+            var chip = new VisualElement { pickingMode = PickingMode.Ignore };
+            chip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            chip.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            chip.style.alignItems = new StyleEnum<Align>(Align.Center);
+            chip.style.height = new StyleLength(18f);
+            chip.style.marginLeft = new StyleLength(3f);
+            chip.style.flexShrink = new StyleFloat(0f);
+            Color tint = isGoal ? look.Accent : edge;
+            chip.style.backgroundColor = new StyleColor(new Color(tint.r, tint.g, tint.b, look.Light ? 0.18f : 0.22f));
+            chip.style.borderTopWidth = chip.style.borderBottomWidth = chip.style.borderLeftWidth = chip.style.borderRightWidth = new StyleFloat(1f);
+            chip.style.borderTopColor = chip.style.borderBottomColor = chip.style.borderLeftColor = chip.style.borderRightColor =
+                new StyleColor(new Color(tint.r, tint.g, tint.b, 0.52f));
+            Round(chip, 4f); Pad(chip, 4f, 0f);
+
+            var ico = new VisualElement { pickingMode = PickingMode.Ignore };
+            ico.style.width = new StyleLength(14f); ico.style.height = new StyleLength(isGoal ? 14f : 12f);
+            ico.style.flexShrink = new StyleFloat(0f);
+            Color bootCol = look.Light ? look.Text : new Color(0.95f, 0.97f, 1f, 1f);
+            if (_ppChipsOk && !Try(() =>
+            {
+                var cb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
+                    new Action<MeshGenerationContext>(ctx => { if (isGoal) PaintPpBall(ctx); else PaintPpBoot(ctx, bootCol); }));
+                ico.generateVisualContent = cb;
+                _ppHover.Add(cb);
+            }))
+            {
+                NotePpChipFallback("hook unavailable");
+            }
+            cnt = GoalLabel("", 13.5f, isGoal ? look.Accent : look.Text, bold: true);
+            cnt.style.marginLeft = new StyleLength(2f);
+            cnt.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            chip.Add(ico); chip.Add(cnt);
+            return chip;
+        }
+
+        private void StylePpAssistChips(InFmLook look, Color edge)
+        {
+            var bg = new StyleColor(new Color(edge.r, edge.g, edge.b, look.Light ? 0.18f : 0.22f));
+            var bd = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.52f));
+            for (int r = 0; r < PpMaxRows; r++)
+            {
+                if (_ppAstChip[r] == null) continue;
+                _ppAstChip[r].style.backgroundColor = bg;
+                _ppAstChip[r].style.borderTopColor = _ppAstChip[r].style.borderBottomColor = _ppAstChip[r].style.borderLeftColor = _ppAstChip[r].style.borderRightColor = bd;
+            }
+        }
+
+        private void BindPpGaChips(int r, int g, int a, InFmLook look)
+        {
+            if (!_ppChipsOk)
+            {
+                if (_ppGoalChip[r].style.display != DisplayStyle.None) _ppGoalChip[r].style.display = DisplayStyle.None;
+                if (_ppAstChip[r].style.display != DisplayStyle.None) _ppAstChip[r].style.display = DisplayStyle.None;
+                string ga = FormatGaBadge(g, a);
+                SetPpText(_ppGa[r], ref _ppGaCache[r], ga);
+                var want = ga.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_ppGa[r].style.display != want) _ppGa[r].style.display = new StyleEnum<DisplayStyle>(want);
+                return;
+            }
+            if (_ppGa[r].style.display != DisplayStyle.None) _ppGa[r].style.display = DisplayStyle.None;
+            if (g != _ppGoalsCache[r])
+            {
+                _ppGoalsCache[r] = g;
+                _ppGoalChip[r].style.display = new StyleEnum<DisplayStyle>(g > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                if (g > 0)
+                {
+                    bool hat = g >= 3;
+                    float bw = hat ? 1.8f : 1f;
+                    Color bc = hat ? new Color(0.99f, 0.80f, 0.22f, 1f) : new Color(look.Accent.r, look.Accent.g, look.Accent.b, 0.52f);
+                    _ppGoalChip[r].style.borderTopWidth = _ppGoalChip[r].style.borderBottomWidth = _ppGoalChip[r].style.borderLeftWidth = _ppGoalChip[r].style.borderRightWidth = new StyleFloat(bw);
+                    _ppGoalChip[r].style.borderTopColor = _ppGoalChip[r].style.borderBottomColor = _ppGoalChip[r].style.borderLeftColor = _ppGoalChip[r].style.borderRightColor = new StyleColor(bc);
+                    _ppGoalCnt[r].style.display = new StyleEnum<DisplayStyle>(g >= 2 ? DisplayStyle.Flex : DisplayStyle.None);
+                    if (g >= 2) { _ppGoalCnt[r].text = ScoreText(g); _ppUpdates++; }
+                }
+            }
+            if (a != _ppAssistsCache[r])
+            {
+                _ppAssistsCache[r] = a;
+                _ppAstChip[r].style.display = new StyleEnum<DisplayStyle>(a > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                if (a > 0)
+                {
+                    _ppAstCnt[r].style.display = new StyleEnum<DisplayStyle>(a >= 2 ? DisplayStyle.Flex : DisplayStyle.None);
+                    if (a >= 2) { _ppAstCnt[r].text = ScoreText(a); _ppUpdates++; }
+                }
+            }
+        }
+
+        private void PaintPpBall(MeshGenerationContext ctx)
+        {
+            try
+            {
+                var p = ctx.painter2D; if (p == null) { NotePpChipFallback("null painter2D"); return; }
+                Vector2 c = new Vector2(7f, 7f);
+                p.fillColor = new Color(0.97f, 0.98f, 1f, 1f);
+                p.BeginPath(); p.Arc(c, 6.0f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                p.strokeColor = new Color(0.10f, 0.12f, 0.16f, 0.90f); p.lineWidth = 1.0f;
+                p.BeginPath(); p.Arc(c, 6.0f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+                p.fillColor = new Color(0.10f, 0.12f, 0.16f, 1f);
+                p.BeginPath();
+                for (int i = 0; i < 5; i++)
+                {
+                    float rad = (-90f + i * 72f) * Mathf.Deg2Rad;
+                    Vector2 pt = new Vector2(c.x + Mathf.Cos(rad) * 2.7f, c.y + Mathf.Sin(rad) * 2.7f);
+                    if (i == 0) p.MoveTo(pt); else p.LineTo(pt);
+                }
+                p.ClosePath(); p.Fill();
+            }
+            catch (Exception e) { NotePpChipFallback(e.Message); }
+        }
+
+        private void PaintPpBoot(MeshGenerationContext ctx, Color col)
+        {
+            try
+            {
+                var p = ctx.painter2D; if (p == null) { NotePpChipFallback("null painter2D"); return; }
+                p.fillColor = col;
+                p.BeginPath();
+                p.MoveTo(new Vector2(1.5f, 2.0f)); p.LineTo(new Vector2(5.2f, 2.0f)); p.LineTo(new Vector2(6.6f, 5.4f));
+                p.LineTo(new Vector2(12.6f, 6.8f)); p.LineTo(new Vector2(12.8f, 9.2f)); p.LineTo(new Vector2(1.5f, 9.2f));
+                p.ClosePath(); p.Fill();
+                p.strokeColor = col; p.lineWidth = 1.3f;
+                p.BeginPath();
+                p.MoveTo(new Vector2(3.0f, 9.2f)); p.LineTo(new Vector2(3.0f, 11.0f));
+                p.MoveTo(new Vector2(6.8f, 9.2f)); p.LineTo(new Vector2(6.8f, 11.0f));
+                p.MoveTo(new Vector2(10.8f, 9.2f)); p.LineTo(new Vector2(10.8f, 11.0f));
+                p.Stroke();
+            }
+            catch (Exception e) { NotePpChipFallback(e.Message); }
+        }
+
+        private void NotePpChipFallback(string why)
+        {
+            _ppChipsOk = false; _ppNextData = DateTime.MinValue;
+            if (_ppChipWarned) return;
+            _ppChipWarned = true;
+            try { Plugin.L.LogWarning("In-FM gachip (lab): Painter2D unavailable, falling back to text badges (" + why + ")."); } catch (Exception) { }
+        }
+
         // jacob 12-14 '골 어시 표현': plain Korean words instead of G/A letters
         private static string FormatGaBadge(int goals, int assists) =>
             goals > 0 && assists > 0 ? ScoreText(goals) + "골 " + ScoreText(assists) + "도움"
@@ -391,8 +529,8 @@ namespace SeasonReview
             _mvPp.Detach(); _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = null;
             for (int i = 0; i < PpMaxRows; i++)
             {
-                _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = null;
-                _ppNo[i] = _ppName[i] = _ppGa[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = null;
+                _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = _ppGoalChip[i] = _ppAstChip[i] = null;
+                _ppNo[i] = _ppName[i] = _ppGa[i] = _ppGoalCnt[i] = _ppAstCnt[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = null;
             }
             _ppVisible = false;
         }
@@ -404,6 +542,7 @@ namespace SeasonReview
             if (_ppOn && _ppFrames > 0)
             {
                 double f = Stopwatch.Frequency;
+                Plugin.L.LogInfo($"In-FM gachip (lab) last minute: mode {(_ppChipsOk ? "chips" : "text-fallback")}, frames {_ppFrames}, our work avg {_ppTicks * 1e6 / f / _ppFrames:0.0} µs/frame.");
                 Plugin.L.LogInfo($"In-FM pp (lab) last minute: frames {_ppFrames}, shown {_ppShownFrames}, text updates {_ppUpdates}, " +
                     $"our work avg {_ppTicks * 1e6 / f / _ppFrames:0.0} µs/frame, worst {_ppTicksMax * 1000.0 / f:0.00} ms, build {(_ppCreateMs < 0 ? "-" : _ppCreateMs.ToString("0.0"))} ms.");
             }
