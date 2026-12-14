@@ -38,6 +38,7 @@ namespace SeasonReview
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
         internal sealed class Detail
         {
+            internal DateTime TickSeen, ConditionSeen, RatingSeen;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
@@ -204,10 +205,97 @@ namespace SeasonReview
         /// ratings come every 5 s. The condition moves about 1 a minute, so the flags/score tick carries the big list half as often.</summary>
         public static bool TickCondNow;
         /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
+        // These observations are taken on the same main thread as the existing web feed.
+        private static string _flagHome, _flagAway, _flagDate, _flagTime, _flagPlay, _flagReplay;
+        private static DateTime _flagAt, _clockMovedAt, _lastPlayerAsk;
+        private static bool _freshPlayersWanted;
+        private static string _lagHome, _lagAway, _lagDate;
+        private static int _lagLines, _lastLag;
+        private static DateTime _nextLagLog;
+
+        internal static void ObserveFlags(string time, string playing, string replay)
+        {
+            var m = _last?.match;
+            var now = DateTime.UtcNow;
+            bool same = m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date;
+            if (!same || ClockSeconds(time) < 0) _clockMovedAt = default;
+            else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
+            _flagAt = now; _flagTime = time; _flagPlay = playing; _flagReplay = replay;
+            _flagHome = m?.home; _flagAway = m?.away; _flagDate = m?.date;
+        }
+
+        internal static int ClockSeconds(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return -1;
+            var s = text.AsSpan().Trim().TrimEnd('′').TrimEnd('\'').Trim();
+            int colon = s.IndexOf(':');
+            var min = colon < 0 ? s : s.Slice(0, colon);
+            int plus = min.IndexOf('+');
+            static bool Number(ReadOnlySpan<char> v, out int n) => int.TryParse(v.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out n) && n <= 180;
+            if (!Number(plus < 0 ? min : min.Slice(0, plus), out int minutes)) return -1;
+            if (plus >= 0) { if (!Number(min.Slice(plus + 1), out int extra)) return -1; minutes += extra; }
+            int sec = 0;
+            if (colon >= 0 && (!Number(s.Slice(colon + 1), out sec) || sec > 59)) return -1;
+            return minutes <= 180 ? minutes * 60 + sec : -1;
+        }
+
+        private static bool HaveFlags(Detail m, DateTime now) =>
+            m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date &&
+            now >= _flagAt && (now - _flagAt).TotalSeconds <= 3 && ClockSeconds(_flagTime) >= 0;
+
+        internal static string BoardClock(string tick, DateTime now, bool diagnose)
+        {
+            var m = _last?.match;
+            if (!HaveFlags(m, now)) return tick;
+            if (diagnose) {
+                if (_lagHome != m.home || _lagAway != m.away || _lagDate != m.date) {
+                    _lagHome = m.home; _lagAway = m.away; _lagDate = m.date;
+                    _lastLag = _lagLines = 0; _nextLagLog = default;
+                }
+                int seconds = ClockSeconds(tick);
+                int lag = seconds < 0 ? 0 : ClockSeconds(_flagTime) - seconds;
+                if (lag > 5 && lag != _lastLag && _lagLines < 10 && now >= _nextLagLog) {
+                    _lagLines++; _nextLagLog = now.AddSeconds(5);
+                    LiveHub.Trace?.Invoke($"[fresh] lag {lag} s (flags {_flagTime}, tick {tick}, measured before display)");
+                }
+                _lastLag = lag;
+            }
+            return _flagTime;
+        }
+
+        private static bool RunningForPlayers(Detail m, DateTime now)
+        {
+            if (m == null || !m.live || m.done || m.replay == "True" || m.playing == "False") return false;
+            string period = m.period ?? "";
+            if (period.IndexOf("break", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("halftime", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("half time", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("half-time", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period.IndexOf("fulltime", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                period == "HT" || period == "FT" || period.Contains("하프타임") || period.Contains("종료")) return false;
+            if (HaveFlags(m, now)) return _flagPlay != "False" && _flagReplay != "True" && ClockSeconds(_flagTime) > 0 &&
+                (_flagPlay == "True" || (now - _clockMovedAt).TotalSeconds <= 2);
+            return m.playing == "True" && ClockSeconds(m.time) > 0 && (now - m.TickSeen).TotalSeconds <= 3;
+        }
+
+        internal static string RequestFreshPlayers(DateTime now)
+        {
+            var m = _last?.match;
+            if (!RunningForPlayers(m, now)) { _freshPlayersWanted = false; return "stopped/no clock"; }
+            if ((now - m.ConditionSeen).TotalSeconds <= 3 && (now - m.RatingSeen).TotalSeconds <= 3) return "current";
+            if ((now - _lastPlayerAsk).TotalSeconds >= 1) { _freshPlayersWanted = true; _lastPlayerAsk = now; }
+            return "waiting for player tick";
+        }
+
         public static bool WantTickPlayers()
         {
             var now = DateTime.UtcNow;
             if (!LiveNow || _last?.match == null) { lock (_subAsks) _subAsks.Clear(); return false; }
+            bool urgent = _freshPlayersWanted && (now - _lastPlayerAsk).TotalSeconds <= 2 && RunningForPlayers(_last.match, now);
+            _freshPlayersWanted = false;
+            if (urgent && (now - _tickPAsked).TotalSeconds >= 1) {
+                _tickPAsked = _tickCAsked = now; TickCondNow = true; return true;
+            }
             if ((now - _tickPAsked).TotalSeconds < 5) return false;
             _tickPAsked = now; TickCondNow = (now - _tickCAsked).TotalSeconds >= 9.5; if (TickCondNow) _tickCAsked = now; return true;
         }
@@ -233,7 +321,7 @@ namespace SeasonReview
                             continue;
                         }
                         var rt = Num(p.Get("TotalRating"));
-                        if (rt is double v && v > 0 && v <= 10) { var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
+                        if (rt is double v && v > 0 && v <= 10) { if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = DateTime.UtcNow; var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
                     }
                 }
                 var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
@@ -247,6 +335,7 @@ namespace SeasonReview
                             {
                                 if (m.name == null || !by.TryGetValue(m.name, out var q)) continue;
                                 var c = CondOf(q, "Player.Condition", "Player.Condition"); if (c == null) continue;
+                                if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.ConditionSeen = DateTime.UtcNow;
                                 if (m.cond != c) { m.cond = c; n++; }
                                 lock (CondCache) { CondCache.TryGetValue(m.name, out var old); CondCache[m.name] = (c, old.perf ?? m.perf, old.body ?? m.body, DateTime.UtcNow); }
                             }
@@ -781,7 +870,9 @@ namespace SeasonReview
                 if (lp != null) Note += $" || body hit {BodyHit[0]}/{BodyHit[1]}/{BodyHit[2]}";
                 if (lp != null)
                 {
-                    int hit = LiveCond(lp, m.hMen) + LiveCond(lp, m.aMen);
+                    int homeHit = LiveCond(lp, m.hMen), awayHit = LiveCond(lp, m.aMen);
+                    int hit = homeHit + awayHit;
+                    if ((m.mineHome ? homeHit : awayHit) > 0) m.ConditionSeen = DateTime.UtcNow;
                     var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
                     Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count} hit {hit}"
                         + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
@@ -810,6 +901,15 @@ namespace SeasonReview
             // is still settling; dropping _last then stopped the tick (LiveNow false) until the next full read 15-30 s later. For 15 s after
             // the tick ended a live match the old one is kept (not live), so the tick goes on looking and brings it back the moment FM shows it.
             bool keepLast = result.match == null && _last?.match != null && !_last.match.live && !_last.match.done && (DateTime.UtcNow - _liveEndAt).TotalSeconds < 15;
+            if (!keepLast && result.match is { } incoming) {
+                var previous = _last?.match;
+                if (previous != null && incoming.date == previous.date && incoming.home == previous.home && incoming.away == previous.away) {
+                    if (incoming.ConditionSeen == default) incoming.ConditionSeen = previous.ConditionSeen;
+                    incoming.RatingSeen = previous.RatingSeen; incoming.TickSeen = previous.TickSeen;
+                }
+                var men = incoming.mineHome ? incoming.hMen : incoming.aMen;
+                if (men != null) foreach (var man in men) if (man?.rating > 0) { incoming.RatingSeen = DateTime.UtcNow; break; }
+            }
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             result.infm = InFmPushStore.On ? true : null;
@@ -1438,6 +1538,7 @@ namespace SeasonReview
                 // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
                 if (!d.live && !m.done) { d.live = true; ReadWanted = true; Note = "live again (tick)"; }
                 if (d.done && !m.done) d.done = false;   // done-gate-v1 (12-08 노츠 카운티): a result flag from the kick-off read goes once FM's live fixture says no result
+                _lastAt = d.TickSeen = DateTime.UtcNow; // a validated live tick is also proof this fixture is still open
                 if (m.time != null) d.time = m.time;
                 // goal-now-v1 (jacob 12-11 'FMJH 득점 패널은 골 순간 바로 뜨는데'): the 1-2 s tick sees the score first; the goal's incident
                 // (scorer, time slice) only came with the next full read, 15-30 s later, and the page held the goal until then. A score

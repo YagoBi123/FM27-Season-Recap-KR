@@ -106,6 +106,7 @@ namespace SeasonReview
         private void InspectInFmBar(DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
+            c.Min = LiveMatch.BoardClock(c.Min, now, true);
             var det = LiveMatch.MatchNow;
             bool isPk = TryEvalLiveShootout(det, _sbPkBufH, _sbPkBufA, out int rawPh, out int rawPa, out int pkHN, out int pkAN, out bool pkCertain);
             if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period)

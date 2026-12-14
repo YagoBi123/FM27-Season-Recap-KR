@@ -120,7 +120,7 @@ namespace SeasonReview
                 var raw = card.Value;
                 // Hide on Half-Time (where 'ht' takes top-right), Full-Time, or when the recap panel is open.
                 // prematch-v1 (jacob 12-14 15:40 '이때부터나온당'): nothing before kick-off (dressing room, talk; every row read 6.7 · 보통)
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsPreKick(raw.Min))
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsPreKick(LiveMatch.BoardClock(raw.Min, now, false)))
                 {
                     SetPpVisible(false);
                     return;
@@ -138,6 +138,8 @@ namespace SeasonReview
                 if (now >= _ppNextData)
                 {
                     _ppNextData = now.AddMilliseconds(1000);
+                    c.Min = LiveMatch.BoardClock(raw.Min, now, true);
+                    _ppFreshState = LiveMatch.RequestFreshPlayers(now);
                     RefreshInFmPpData(c, spoilerHeld);
                 }
                 if (_ppVisible) _ppShownFrames++;
@@ -169,7 +171,7 @@ namespace SeasonReview
             int total = LiveMatch.CopyOurMen(_ppBuf);
             if (total <= 0) { SetPpVisible(false); return; }
             // pp-cond-diag-v1 (jacob 12-14 shot: 체력 3–4 above the web board): once a minute, what the board drew against the flags clock
-            if (DateTime.UtcNow >= _ppDiagAt) { _ppDiagAt = DateTime.UtcNow.AddSeconds(60); try { Plugin.L.LogInfo("[pp-diag] board min " + c.Min + " · flags " + (LiveHub.Flags ?? "-") + " · " + _ppBuf[0].Name + " cond " + _ppBuf[0].Cond + " rt " + _ppBuf[0].Rating.ToString("0.0", CultureInfo.InvariantCulture) + " · " + (total > 3 ? _ppBuf[3].Name + " cond " + _ppBuf[3].Cond : "")); } catch (Exception) { } }
+            if (DateTime.UtcNow >= _ppDiagAt) { _ppDiagAt = DateTime.UtcNow.AddSeconds(60); try { Plugin.L.LogInfo("[pp-diag] board min " + c.Min + " · flags " + (LiveHub.Flags ?? "-") + " · " + _ppBuf[0].Name + " cond " + _ppBuf[0].Cond + " rt " + _ppBuf[0].Rating.ToString("0.0", CultureInfo.InvariantCulture) + " · " + (total > 3 ? _ppBuf[3].Name + " cond " + _ppBuf[3].Cond : "") + " · fresh " + _ppFreshState); } catch (Exception) { } }
 
             var look = _igLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
@@ -489,6 +491,7 @@ namespace SeasonReview
             return w.Length == 1 ? w[0].Substring(0, 1).ToUpperInvariant() : (w[0].Substring(0, 1) + w[w.Length - 1].Substring(0, 1)).ToUpperInvariant();
         }
 
+        private string _ppFreshState;
         private DateTime _ppDiagAt = DateTime.MinValue;
         private readonly int[] _ppPosMask = new int[32];   // by _ppBuf index
         private readonly bool[] _ppUsed = new bool[32];
