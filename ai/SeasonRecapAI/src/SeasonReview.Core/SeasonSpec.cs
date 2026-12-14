@@ -442,6 +442,37 @@ namespace SeasonReview
             .Object(Team + ".LastFixture", MatchDetail(), MatchLast)
             .Object(Team + ".LastFixture", MatchLastAwaySide(), MatchLast + MatchAwayKey);
 
+        // infm-passmap-v1: poll only the identity until LastFixture catches up. The full read
+        // repeats it so a fixture change between requests cannot attach another match's map.
+        internal static Spec BuildPassMapKey() => new Spec().Value("IsDuringMatch", "IsViewingMatch")
+            .Object(Team, PassMapIdentity(), "Us");
+
+        private static Spec PassMapIdentity() => new Spec().Value("Name", "LastFixture.FixtureDate",
+            "LastFixture.HomeTeam.Name", "LastFixture.AwayTeam.Name", "LastFixture.IsLiveMatch");
+
+        internal static Spec BuildPassMap()
+        {
+            var us = PassMapIdentity().Context("team", Spec.Self).Context("human", Spec.Human).Context("TeamRequestingReport", Spec.Self);
+            var pos = new Spec().Value("SquadNumber", "Player.Name", "AveragePosition.XaxisData", "AveragePosition.YaxisData");
+            var pass = new Spec().Value("PassCompletionPercentage", "TotalPassCombinations", "PlayerMatchData.SquadNumber",
+                "PlayerMatchData.Player.Name", "PlayerMatchData.AveragePosition.XaxisData", "PlayerMatchData.AveragePosition.YaxisData")
+                .List("PassCombinations", new Spec().Value("Player.Name", "PassMapSize"), 11);
+            foreach (string side in new[] { "Home", "Away" })
+            {
+                string pm = "LastFixture." + side + "PassMap", am = "LastFixture." + side + "AveragePositionMap";
+                // ":Subject" is the probe list key. VizFm uses the actual binding SubjectTeamPlayerData.
+                us.List(pm + ".SubjectTeamPlayerData", pass, 11, pm + ":Subject");
+                foreach (string view in new[] { "CombinedPlayerData", "InPossessionPlayerData", "OutOfPossessionPlayerData" })
+                    us.List(am + "." + view, pos, 11, am + ":" + view);
+                us.Value(pm + ".TeamMatchVisualisationData.PitchLength", pm + ".TeamMatchVisualisationData.PitchWidth",
+                    pm + ".PassCompletionData.DefensiveThirdPassesCompleted", pm + ".PassCompletionData.MiddleThirdPassesCompleted",
+                    pm + ".PassCompletionData.FinalThirdPassesCompleted");
+            }
+            return new Spec().Value("IsDuringMatch", "IsViewingMatch")
+                .Object("GameCurrentManager", new Spec { CaptureHuman = true }.Value("Name"), "Human")
+                .Object(Team, us, "Us");
+        }
+
         /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
         public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
 

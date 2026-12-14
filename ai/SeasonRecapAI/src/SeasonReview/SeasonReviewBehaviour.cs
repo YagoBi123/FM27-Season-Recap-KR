@@ -47,8 +47,12 @@ namespace SeasonReview
                 _panel = ReportPanel.Create(_controller);
             }
             _panel?.Tick();
+            PassMap.Enabled = ReportPanel.InFmFtWanted && _panel?.WantsPassMap == true;
         }
     }
+
+    // InFmFtWanted is shared with recap. A recap-only configuration must never request this map.
+    internal sealed partial class ReportPanel { internal bool WantsPassMap => _ftOn && !_ftBroken; }
 
     /// <summary>
     /// Runs on Unity's main thread. Watches for the end of the club's season, handles the
@@ -62,7 +66,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PassMapRead }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -232,6 +236,7 @@ namespace SeasonReview
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
+                if (_job == Job.PassMapRead && (!PassMap.Current || GameBusy())) AbortPassMap("interrupted");
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
@@ -307,6 +312,7 @@ namespace SeasonReview
                     if (_lastTries >= 6) LiveMatch.LastWanted = false;
                     else if (TryLastFixture()) { _lastTries++; return; }
                 }
+                if (PassMap.Enabled && LiveMatch.PassMapKey != null && !LiveMatch.LiveNow && !MatchByRead && TryPassMap()) return;
                 // Yagobi during a match: the live table and the other scores, every 20 seconds.
                 if (ftFeed && DateTime.UtcNow >= _nextMatchRead)
                 {
@@ -346,6 +352,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
+                if (_job == Job.PassMapRead) { AbortPassMap(e.GetType().Name); return; }
                 // Never let an exception escape into the game's update loop.
                 Plugin.L.LogWarning($"Season Review update failed: {e.Message}");
                 _job = Job.None;
@@ -1034,6 +1041,41 @@ namespace SeasonReview
                 Plugin.L.LogWarning("Yagobi live table failed: " + e.Message);
                 return false;
             }
+        }
+
+        private static void LogPassMap(string s) => Plugin.L.LogInfo(s);
+
+        private bool TryPassMap()
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+                if (!PassMap.Due(now)) return false;
+                var b = GameReader.TryGetBindings();
+                if (b == null || BusyInGame(b) || GameBusy() ||
+                    (!GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _) &&
+                     SeasonDataBuilder.Text(GameReader.Peek(b, SeasonSpec.Team + ".Name")) == null)) return false;
+                _job = Job.PassMapRead; _bindings = b;
+                if (_reader.Start(b, _owner, PassMap.Begin(now), OnPassMap)) return true;
+                AbortPassMap("reader unavailable");
+            }
+            catch (Exception e) { AbortPassMap(e.GetType().Name); }
+            return false;
+        }
+
+        private void AbortPassMap(string reason)
+        {
+            if (_job == Job.PassMapRead) {
+                _job = Job.None; _bindings = null;
+                try { _reader.Cancel(); } catch (Exception) { }
+            }
+            PassMap.Fail(reason, LogPassMap);
+        }
+
+        private void OnPassMap(GameRecord raw)
+        {
+            _job = Job.None; _bindings = null;
+            PassMap.Take(raw, LogPassMap);
         }
 
         private DateTime _nextLastRead;
