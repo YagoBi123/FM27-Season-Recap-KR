@@ -150,8 +150,8 @@ namespace SeasonReview
 
         // ── viz-ht-v1 (jacob 12-12 "히트맵이랑 패스맵은 하프타임 리포트에도"): the same maps for the RUNNING match, read once at
         // half-time (FM stopped, on FM's main thread like every read), from the root "Match" object (probe-properties: Match has
-        // Home/AwayAveragePositionMap · PassMap · HeatMap). Served as "vizHt". Off until the PC check passes: needs
-        // BepInEx/SeasonReview/viz-ht.flag. The heat-map values are unknown yet: their raw text goes to the log for the PC check.
+        // Home/AwayAveragePositionMap · PassMap · HeatMap). Served as "vizHt". rep-viz-v1: on for everyone, at half-time and on the
+        // full-time result screen (key '|ft'); BepInEx/SeasonReview/viz-ht-off.flag turns it off. The heat-map values are unknown yet: their raw text goes to the log for the PC check.
         private static string _htJson, _htFor, _htNext;
         private static int _htTries;
         private static DateTime _htAt = DateTime.MinValue, _flagAt = DateTime.MinValue;
@@ -173,7 +173,7 @@ namespace SeasonReview
             return _flag;
         }
 
-        /// <summary>Half-time of our live match (period text says half), not read yet for this match, at most 2 tries 30 s apart.</summary>
+        /// <summary>A break of our live match (half-time, or the full-time result screen), not read yet for this break, at most 2 tries 30 s apart.</summary>
         public static bool HtDue(string matchKey, string period)
         {
             if (matchKey == null || !IsBreak(period)) return false;
@@ -193,6 +193,12 @@ namespace SeasonReview
         public static bool IsBreak(string period) => IsHalfTime(period) || IsFullTime(period);
         /// <summary>The key a break's read is kept under: the match key, plus "|ft" at full time (so the half-time read does not block it).</summary>
         public static string BreakKey(string matchKey, string period) => matchKey == null ? null : IsFullTime(period) ? matchKey + "|ft" : matchKey;
+        /// <summary>rep-viz-v1 (Fable): a cup tie that says FullTime at 90′ and then plays extra time / penalties reads again at its real end.</summary>
+        public static void PlayOn(string period)
+        {
+            if (period == null || !System.Text.RegularExpressions.Regex.IsMatch(period, "extra|pen|shoot", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
+            lock (Gate) { if (_htFor != null && _htFor.EndsWith("|ft", StringComparison.Ordinal)) { _htFor = null; _htNext = null; } }
+        }
         public static void HtStarted() { lock (Gate) { _htTries++; _htAt = DateTime.UtcNow.AddSeconds(30); } }
 
         public static Spec BuildHt()

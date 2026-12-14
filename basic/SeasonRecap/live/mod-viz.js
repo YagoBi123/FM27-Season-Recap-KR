@@ -1323,7 +1323,7 @@
   function repRec(d, m, ft) {
     var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
     if (!ft) return hft ? null : htRec(d, m);
-    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return hft ? htRec(d, m) : null;   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
+    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return (repRec._ft = hft ? htRec(d, m) : null);   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
     var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
     var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
     RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
@@ -1333,7 +1333,7 @@
       var r = repRec(d, m, ft); if (!r || !r.links || !r.links.length) return null;
       var rr = isR(r), P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
       var L = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14).map(function (o) { return { a: ln(at[o.a].nm), b: ln(at[o.b].nm), band: band(o.n, rr), n: o.n }; });
-      return L.length ? { links: L, min: !ft && d.vizHt && d.vizHt.min ? String(d.vizHt.min).split(':')[0] : '' } : null;
+      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && (!ft || r === repRec._ft) ? String(d.vizHt.min).split(':')[0] : '' } : null;
     } catch (e) { return null; }
   }
   function repAvg(d, m, ft) {

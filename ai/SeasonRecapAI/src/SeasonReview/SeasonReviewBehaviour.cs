@@ -235,7 +235,7 @@ namespace SeasonReview
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
-                if (_job == Job.VizHt && (!VizFm.IsBreak(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10)) {   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
+                if (_job == Job.VizHt && (!VizFm.IsBreak(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10 || GameReader.Peek(_bindings ?? GameReader.TryGetBindings(), "GameProcessing") == "True")) {   /* rep-viz-v1 (Fable): the result screen's period stays FullTime after 계속 → stop when FM starts processing */   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
@@ -1421,7 +1421,7 @@ namespace SeasonReview
             try
             {
                 var now = DateTime.UtcNow; if (now < _nextVizHt) return false; _nextVizHt = now.AddSeconds(1);   // once a second, not every frame
-                if (!VizFm.IsBreak(LiveMatch.PeriodNow)) return false;   // rep-viz-v1: half-time and the full-time result screen
+                var per = LiveMatch.PeriodNow; if (!VizFm.IsBreak(per)) { VizFm.PlayOn(per); return false; }   // rep-viz-v1: half-time and the full-time result screen; extra time after a 90′ 'FullTime' re-arms the FT read
                 if (VizFm.FlagPath == null) VizFm.FlagPath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "viz-ht-off.flag");
                 var sn = LiveMatch.ScoreNow; var ours = LiveMatch.Ours;
                 if (sn == null || ours == null || !VizFm.HtDue(sn.Value.Key, LiveMatch.PeriodNow)) return false;
