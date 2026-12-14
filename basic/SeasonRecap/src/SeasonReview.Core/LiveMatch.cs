@@ -837,6 +837,7 @@ namespace SeasonReview
         /// <summary>viz-ht-v1: the game's match period text right now (e.g. half-time), or null.</summary>
         public static string PeriodNow { get { var m = _last?.match; return m == null || !LiveNow ? null : m.period; } }
         public static bool LiveNow => _last != null && (DateTime.UtcNow - _lastAt).TotalSeconds < 45;
+        internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
         /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>
         public static (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers)? CardNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home, m.away, m.hs, m.@as, m.time, m.period, m.mineHome, m.scorers); } }
