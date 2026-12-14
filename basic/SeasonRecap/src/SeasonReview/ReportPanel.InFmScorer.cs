@@ -104,11 +104,16 @@ namespace SeasonReview
         private readonly Dictionary<string, Texture2D> _scorerFaces = new(StringComparer.OrdinalIgnoreCase);
         // face-key-uniq-v1 (Fable N-1): short/last-name keys that two squad players share are never cached (wrong face risk)
         private readonly HashSet<string> _scorerFaceAmbig = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _scorerAliasKeys = new(StringComparer.OrdinalIgnoreCase);   // Fable S-2: only aliases may be dropped
         private void AddScorerAliasFace(string key, Texture2D tex)
         {
             if (key.Length == 0 || _scorerFaceAmbig.Contains(key)) return;
-            if (_scorerFaces.TryGetValue(key, out var had) && had != null && had != tex) { _scorerFaces.Remove(key); _scorerFaceAmbig.Add(key); return; }
-            _scorerFaces[key] = tex;
+            if (_scorerFaces.TryGetValue(key, out var had) && had != null)
+            {
+                if (had == tex || !_scorerAliasKeys.Contains(key)) return;   // a real full-name key is never replaced or removed
+                _scorerFaces.Remove(key); _scorerAliasKeys.Remove(key); _scorerFaceAmbig.Add(key); return;
+            }
+            _scorerFaces[key] = tex; _scorerAliasKeys.Add(key);
         }
         private readonly List<Texture2D> _scorerOwnedTextures = new();
         private Task<FacePreloadBatch> _scorerPreloadTask;
@@ -631,7 +636,7 @@ namespace SeasonReview
             var tex = UploadPicture(item.Image, item.Pixels, item.Error);
             if (tex == null) return;
             _scorerOwnedTextures.Add(tex);
-            _scorerFaces[item.Name] = tex;
+            _scorerFaces[item.Name] = tex; _scorerAliasKeys.Remove(item.Name);
             AddScorerAliasFace(ShortPerson(item.Name), tex);
             AddScorerAliasFace(LastPersonToken(item.Name), tex);
 
@@ -1473,6 +1478,7 @@ namespace SeasonReview
         {
             _scorerFaces.Clear();
             _scorerFaceAmbig.Clear();
+            _scorerAliasKeys.Clear();
             for (int r = 0; r < PpMaxRows; r++) { _ppFaceHas[r] = false; _ppFaceName[r] = null; try { if (_ppFaceImg[r] != null) _ppFaceImg[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_ppFaceIni[r] != null) _ppFaceIni[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); } catch (Exception) { } }
             for (int i = 0; i < _scorerOwnedTextures.Count; i++) try { if (_scorerOwnedTextures[i] != null) UnityEngine.Object.Destroy(_scorerOwnedTextures[i]); } catch (Exception) { }
             _scorerOwnedTextures.Clear();

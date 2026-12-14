@@ -129,9 +129,9 @@ namespace SeasonReview
         {
             if (_igMode == IgMode.Band) {
                 // band-who-v1 (PC kc86: 'GOAL band (버밍엄 50′ / )' — the 2.5 s band closed before FM's goal record, name never shown):
-                // the band waits for the scorer up to 12 s, then stays 3 s with the name
+                // the band waits for the scorer up to 9 s, then stays 3 s with the name
                 double bAge = (now - _igShownAt).TotalSeconds;
-                if (!_igHasIncident) return Math.Max(IgBandTotal, Math.Min(bAge + IgBandFadeOut + 0.3, 12.0));
+                if (!_igHasIncident) return Math.Max(IgBandTotal, Math.Min(bAge + IgBandFadeOut + 0.3, 9.0));   // Fable S-1: club name stays, closes by 9 s
                 return Math.Max(IgBandTotal, (_igNameAt - _igShownAt).TotalSeconds + 3.0 + IgBandFadeOut);
             }
             if (_igMode == IgMode.BandPullback) return IgBandPullback;

@@ -32,7 +32,8 @@ namespace SeasonReview {
         private (int H, int A, int N, int M) _pkObserved;
         private (int H, int A, int N, int M) _pkLogged;
         private TextElement _pkScoreH, _pkScoreA;
-        private int _pkDiagLogs;   // pk-board-v2: label dump when FM's shootout score is not found (≤3 per match)
+        private int _pkDiagLogs;
+        private LiveMatch.Detail _pkLastDet; private DateTime _pkLastDetAt;   // pk-board-v2: label dump when FM's shootout score is not found (≤3 per match)
         private DateTime _pkFindAt, _pkAskedAt;
         private readonly Queue<(DateTime At, int H, int A, int N, int M, byte[] Home, byte[] Away)> _pkDelay = new();
         private IEnumerator<(string Piece, string Op)> _pkSteps;
@@ -289,8 +290,12 @@ namespace SeasonReview {
             }
             string p = m.period ?? "";
             // pk-fast-v2: without FM's board label the dots wait for a match read → ask every 2.5 s during the shootout (was 6–8 s = one kick late)
+            // Fable P-1: a full read takes ~5 s → off-board, ask again only 1.5 s after the last read landed (new Detail), never back to back
             bool onBoard = _pkScoreH != null;
-            if (!_pkEnded && !m.done && !IsFullTimePeriod(p) && (now - _pkAskedAt).TotalSeconds >= (onBoard ? (codesCertain ? 8 : 6) : 2.5)) {
+            if (!ReferenceEquals(m, _pkLastDet)) { _pkLastDet = m; _pkLastDetAt = now; }
+            bool askOk = onBoard ? (now - _pkAskedAt).TotalSeconds >= (codesCertain ? 8 : 6)
+                : (_pkLastDetAt >= _pkAskedAt && (now - _pkLastDetAt).TotalSeconds >= 1.5) || (now - _pkAskedAt).TotalSeconds >= 10;
+            if (!_pkEnded && !m.done && !IsFullTimePeriod(p) && askOk) {
                 _pkAskedAt = now; LiveMatch.ReadWanted = true;
             }
             bool changed = _pkObserved != (rawPh, rawPa, hN, aN);
