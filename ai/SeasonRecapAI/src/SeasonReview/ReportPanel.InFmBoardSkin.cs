@@ -36,7 +36,8 @@ namespace SeasonReview
         private float ComboEffectiveScale()
         {
             float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f);
-            return Mathf.Max(0.25f, PpPanelScale() * bScale);
+            // combo-big-v1 (jacob 19:39 '스코어보드 너무 작아졌고'): sizes are drawn as X / eff, so dividing by 1.3 draws the combo board 30 % bigger (old bar size + jacob's +15 %).
+            return Mathf.Max(0.25f, PpPanelScale() * bScale) / 1.3f;
         }
 
         private static ComboPalette ResolveComboPalette(string kind)
