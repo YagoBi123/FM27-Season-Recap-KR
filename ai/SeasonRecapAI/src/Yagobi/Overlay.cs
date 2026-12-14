@@ -299,7 +299,7 @@ namespace Yagobi
             if (_moving) return true;
             // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
             // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
-            if (!_altOn && !_drag && (MainUp || SelfFront() || MainPinned()) && OverMain()) return false;   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
+            if (!_altOn && !_drag && ((MainUp && !_repWin) || SelfFront() || MainPinned()) && OverMain()) return false;   // rep-front-v1 (PC 228b: the HT report stayed hidden until a focus change): a Yagobi layer left up at half-time (MainUp) does not hide the report; the page hides its own copy while this one shows   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
             if (!_gameOnly) return true;
             try
             {

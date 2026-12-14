@@ -608,9 +608,9 @@
       // ov-once-v1 (오버레이 업그레이드 12-13: every window over FM parsed the ~0.7 MB answer again and ran the whole tidy chain each second):
       //   a window over FM keeps what that chain made of the rest of the answer (same fv) and lays only the fresh match part over a copy.
       var B = isOverlay && state.ovBase; if (B && B.fv === fv && B.ver === OV_ONCE) { var o = Object.assign({}, B.d); o.next = B.next ? B.next.slice() : B.d.next; o.gameDate = B.gameDate;
-        ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
+        ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
       var d = JSON.parse(L.text);
-      ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });
+      ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });   // rep-viz-v2: the break maps come with the match part
       d.version = m.version; return d;
     });
     var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms) : 0;
