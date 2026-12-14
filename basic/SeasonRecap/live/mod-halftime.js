@@ -493,9 +493,13 @@
       html += '<div class="ht-pk' + (r.crowd && P.vert ? ' cr' : '') + (r.sub ? ' sw' : '') + (p.inj && !r.sub ? ' inj' : '') + '" style="left:' + r.x.toFixed(1) + '%;top:' + r.y.toFixed(1) + '%" data-ht-man="' + esc(p.name) + '"><span class="d">' + esc(k) + mark + '</span><span class="nm">' + esc(last(nm)) + '</span>' + rt
         + (r.sub ? '<s>↓ ' + esc(last(p.name)) + '</s>' : '') + (P.cond && !r.sub && p.cond != null ? '<i class="hti-cd" title="체력 ' + p.cond + '%"><u style="width:' + p.cond + '%;background:' + condCol(p.cond) + '"></u></i>' : '') + '</div>';
     });
+    // rep-ov-v1: our busiest pass links (FM's own pass map, mod-viz) as lines between the dots; thicker and brighter = more passes
+    var lk = ''; try { if (P.links && P.links.length) { var at = {}; lay.forEach(function (r) { if (!r.p.ghost) at[String(last(r.sub ? r.sub.in : r.p.name)).toLowerCase()] = r; });
+      lk = P.links.slice().reverse().map(function (o) { var a = at[String(o.a).toLowerCase()], b = at[String(o.b).toLowerCase()]; if (!a || !b) return ''; return '<line class="b' + o.band + '" x1="' + a.x.toFixed(1) + '%" y1="' + a.y.toFixed(1) + '%" x2="' + b.x.toFixed(1) + '%" y2="' + b.y.toFixed(1) + '%"/>'; }).join('');
+      if (lk) lk = '<svg class="hti-pl" aria-hidden="true">' + lk + '</svg>'; } } catch (e) { lk = ''; }
     var dep = {}; rows.forEach(function (r) { var x0 = r.dx != null ? r.dx : r.x; if (x0 > 10) dep[x0] = (dep[x0] || 0) + 1; });
     var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return dep[k]; });
-    return '<div class="ht-pitch' + (P.vert ? ' v' : '') + '"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shape.reduce(function (a, b) { return a + b; }, 0) === 10 ? '<span class="ht-shape">' + shape.join('-') + '</span>' : '') + html + '</div>';
+    return '<div class="ht-pitch' + (P.vert ? ' v' : '') + '"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shape.reduce(function (a, b) { return a + b; }, 0) === 10 ? '<span class="ht-shape">' + shape.join('-') + '</span>' : '') + lk + html + '</div>';
   }
   // Our own small icons (no outside assets): a ball and a boot, stacked with overlap when there are two or more.
   var ICO_BALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.4" fill="#fff"/><path d="M8.00 4.80 L11.04 7.01 L9.88 10.59 L6.12 10.59 L4.96 7.01zM10.28 3.11L11.95 4.32L14.13 3.86A7.4 7.4 0 0 1 10.04 0.89zM13.36 8.66L12.72 10.62L13.83 12.56A7.4 7.4 0 0 1 15.40 7.74zM9.03 13.30L6.97 13.30L5.47 14.95A7.4 7.4 0 0 1 10.53 14.95zM3.28 10.62L2.64 8.66L0.60 7.74A7.4 7.4 0 0 1 2.17 12.56zM4.05 4.32L5.72 3.11L5.96 0.89A7.4 7.4 0 0 1 1.87 3.86z" style="fill:var(--uin7, #111)"/><path d="M11.04 7.01L11.95 4.32M11.04 7.01L13.36 8.66M9.88 10.59L12.72 10.62M9.88 10.59L9.03 13.30M6.12 10.59L6.97 13.30M6.12 10.59L3.28 10.62M4.96 7.01L2.64 8.66M4.96 7.01L4.05 4.32M8.00 4.80L5.72 3.11M8.00 4.80L10.28 3.11" stroke-width="0.7" fill="none" stroke-linecap="round" style="stroke:var(--uin7, #111)"/><circle cx="8" cy="8" r="7.4" fill="none" stroke-width="0.6" style="stroke:var(--uin7, #111)"/></svg>';
@@ -587,8 +591,11 @@
     var shL = C.on.map(function (p) { return { n: p.name, s: +p.shots || 0, u: 1 }; }).concat(C.them.filter(function (p) { return okName(p.name); }).map(function (p) { return { n: cleanName(p.name), s: +p.shots || 0, u: 0 }; })).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s || b.u - a.u; }).slice(0, 4);
     var shH = '<div class="ht-box hti-sh"><h4>🎯 슈팅 많이</h4>' + (shL.length ? shL.map(function (x) { return '<div class="hti-shr"><i class="' + (x.u ? 'u' : 'o') + '"></i><span>' + esc(last(x.n)) + '</span><b>' + x.s + '</b></div>'; }).join('') : '<p class="ht-mu">슈팅 기록이 없어요.</p>') + '</div>';
     var topH = '<div class="ht-box hti-top"><h4>⭐ 평점 TOP 3</h4><div class="hti-t2"><div><h5>' + esc(C.ourName || '우리') + '</h5>' + top3(ourAll) + '</div><div><h5>' + esc(C.oppName || '상대') + '</h5>' + top3(themR) + '</div></div></div>';
-    var xiH = '<div class="ht-box hti-xi"><h4>👥 우리 선수 <small>평점 · 체력</small></h4>' + pitch(C, { subs: [], cond: true, vert: true }) + '</div>';
+    var PL = null, VD = vizD(C); try { PL = VD && Y.mods.viz && Y.mods.viz.repLinks ? Y.mods.viz.repLinks(VD, C.m, C.ft) : null; } catch (e) { PL = null; }
+    var xiH = '<div class="ht-box hti-xi"><h4>👥 우리 선수 <small>평점 · 체력' + (PL ? ' · 패스 연결' : '') + '</small></h4>' + pitch(C, { subs: [], cond: true, vert: true, links: PL && PL.links })
+      + (PL ? '<p class="hti-pln"><i class="b2"></i><i class="b1"></i><i class="b0"></i> 선이 굵고 밝을수록 두 선수 사이 패스가 많아요 · FM 패스맵' + (C.ft ? ' · 90분' : PL.min ? ' · ' + PL.min + '분까지' : ' · 전반') + '</p>' : '') + '</div>';
     var xgH = '<div class="ht-box hti-xgb"><h4>📈 누적 xG <small>찬스가 언제 쌓였나</small></h4>' + xgRace(C) + '</div>';
+    if (C.ft) { var AV = null; try { AV = VD && Y.mods.viz && Y.mods.viz.repAvg ? Y.mods.viz.repAvg(VD, C.m, true) : null; } catch (e) { AV = null; } if (AV) condH = avgBox(AV); }
     if (C.ft) return ftHtml(C, mvp, ourAll.indexOf(mvp) >= 0, U, T, aw, xiH, statsH, flowH, condH, xgH, topH, shH);
     return '<div class="ht-pop hti">' + hd + '<div class="hti-main">' + xiH + statsH + '<div class="hti-col hti-q">' + flowH + condH + xgH + topH + '</div><div class="hti-g2b">' + oppH + wlH + shH + '</div></div></div>';   // ht-info-v3 (jacob 21:31 KST): 경기 기록 세로 한 줄, 그 오른쪽에 흐름 + xG   // ht-info-v2 (jacob 12-14 21:29 KST): 세로 포메이션 왼쪽, 오른쪽 위→아래 기록·흐름·그래프·나머지
   }
@@ -603,6 +610,20 @@
     G.sort(function (a, b) { return a.t - b.t; });
     var side = function (h) { return G.filter(function (g) { return g.home === h; }).map(function (g) { return '<span>' + esc(g.who || '골') + ' <i>' + g.t + '′</i></span>'; }).join(''); };
     return G.length ? '<div class="fth-g"><div class="l">' + side(true) + '</div><b>⚽</b><div class="r">' + side(false) + '</div></div>' : '';
+  }
+  // rep-ov-v1: FM gives no heat-map numbers (PC 12-12: heat x/y empty), so the full-time box shows where our men stood on average,
+  // with and without the ball (FM's own post-match analysis); attack → right. Without that read the 🔋 체력 box stays.
+  // the FM map read for this report (HT: d.vizHt, kept by app.js as Y.state.vizHt when a later read drops it; FT: d.vizFm); mod-viz loads on first need
+  function vizD(C) {
+    var d = C.d, has = C.ft ? !!(d && d.vizFm) : !!(d && (d.vizHt || (Y.state && Y.state.vizHt)));
+    if (!has) return null;
+    if (!C.ft && !d.vizHt) { var d2 = Object.create(d); d2.vizHt = Y.state.vizHt; d = d2; }
+    if (!Y.mods.viz && Y.loadMod && !H.vizAsk) { H.vizAsk = 1; Y.loadMod('viz', function () { try { var ov = document.getElementById('htOv'); if (ov) ov.__h = ''; if (H.open) draw(); } catch (e) { } }); }
+    return d;
+  }
+  function avgBox(AV) {
+    var mp = function (L, cls) { return '<div class="hti-av ' + cls + '"><i class="h"></i><i class="c"></i>' + L.map(function (q) { return '<b style="left:' + (4 + q.x * 92).toFixed(1) + '%;top:' + (6 + q.y * 88).toFixed(1) + '%" title="' + esc(q.n) + '">' + esc(q.no) + '</b>'; }).join('') + '</div>'; };
+    return '<div class="ht-box hti-cnd hti-avb"><h4>🗺️ 평균 자리 <small>FM 경기 분석 · 공격 →</small></h4><div class="hti-av2"><figure>' + mp(AV.att, 'a') + '<figcaption>공 가졌을 때</figcaption></figure><figure>' + mp(AV.def, 'd') + '<figcaption>공 없을 때</figcaption></figure></div></div>';
   }
   function ftDate(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + (+m[2]) + '. ' + (+m[3]) + '.' : String(v || ''); }
   function ftHtml(C, mvp, mvpOurs, U, T, aw, xiH, statsH, flowH, condH, xgH, topH, shH) {
@@ -642,14 +663,16 @@
   // ── open / close / redraw ──
   var benchPick = null;
   function draw() {
-    try { Y.toastStack().classList.toggle('ht-hide', !!H.open); } catch (e) { }   // qa523b-v1: no notice over 보내기
+    try { Y.toastStack().classList.toggle('ht-hide', !!H.open && !ovAck()); } catch (e) { }   // qa523b-v1: no notice over 보내기
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !H.open) return;
     css();
     var C = ctx(d, m); if (!H.ft) C.ft = false, C.N = 45;   /* ft-rep-v1: a half-time open never reads as full time */ var key = mid(m) + (H.pre ? '|pre' : ''); if (!H.plan || H.id !== key) { H.id = key; H.plan = { team: '', line: 0, per: {}, perLine: {}, rec: {}, why: {}, tw: {}, subs: [] };   /* ht-info-v1: nothing to plan, no talk/sub picks */ H.sent = null; }
     var ov = document.getElementById('htOv');
     if (!ov) { ov = document.createElement('div'); ov.id = 'htOv'; ov.className = 'ht-ov'; document.body.appendChild(ov); }
     var sc = ov.querySelector('.ht-pop'), top = sc ? sc.scrollTop : 0;
-    var hh = html(C), hk = hh + '|' + benchPick; if (ov.__h === hk) return; ov.__h = hk;   // qa522l-v1: same content = keep the DOM, so a click is never lost to a rebuild
+    var hh = html(C), hk = hh + '|' + benchPick;
+    ovPub(key, hh); ov.classList.toggle('ht-away', ovAck());   // rep-ov-v1: shown over FM by its own window; this copy stays hidden while that window answers
+    if (ov.__h === hk) return; ov.__h = hk;   // qa522l-v1: same content = keep the DOM, so a click is never lost to a rebuild
     ov.innerHTML = hh; kmFit(ov);   // qa523g-v1
     if (top) { var s2 = ov.querySelector('.ht-pop'); if (s2) s2.scrollTop = top; }
     if (benchPick) { var b = ov.querySelector('[data-ht-bench="' + cssEsc(benchPick) + '"]'); if (b) b.classList.add('pick'); ov.classList.add('picking'); }
@@ -669,8 +692,26 @@
   function open(mode) { var pre = false; if (pre !== H.pre) { H.pre = pre; H.plan = null; } H.ft = false; H.open = true; draw(); }
   // ft-rep-v1: once per match at full time (mod-steady calls it), only for a match seen live in this session; 설정 › 경기 중 can turn it off
   function ftOn() { try { return localStorage.getItem('yagobi.pop.ftpop') !== 'off'; } catch (e) { return true; } }
-  function ftOpen(force) { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !isFT(m)) return false; var id = mid(m); if (!force && (H.ftAuto[id] || !ftOn())) return false; H.ftAuto[id] = 1; H.ft = true; H.ftId = id; H.pre = false; H.open = true; try { draw(); } catch (e) { close(); return false; } return true; }
-  function close() { H.open = false; H.ft = false; benchPick = null; try { Y.toastStack().classList.remove('ht-hide'); } catch (e) { } /* qa523b-v1 */ var ov = document.getElementById('htOv'); if (ov) ov.remove(); }
+  function ftOpen(force) { var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m || !isFT(m)) return false; var id = mid(m); if (!force && (H.ftAuto[id] || !ftOn())) return false; H.ftAuto[id] = 1; H.ft = true; H.ftId = id; H.ftAt = Date.now(); H.ftLive = !!m.live;   /* FM's post-match map read comes a few seconds after the whistle: redraw for 90 s */ H.pre = false; H.open = true; try { draw(); } catch (e) { close(); return false; } return true; }
+  // ── rep-ov-v1 (jacob 12-14 22:22 KST "ㅇㅇ 그렇게해줘" · 22:35 "둘다조아"): the report shows OVER FM in a window of its own (Yagobi.exe
+  // 'htrep:on', page '?overlay=1&rep=1'), not in two places: this page writes the drawn report to localStorage, the window draws it and
+  // says it is there ('yagobi.htrep.ack'); while it answers, this copy is hidden. An older Yagobi.exe never answers → the popup here, as before.
+  var OVP = { h: '', at: 0, host: 0, css: 0 };
+  function ovOn() { try { return !!(window.chrome && window.chrome.webview) && localStorage.getItem('yagobi.pop.htov') !== 'off'; } catch (e) { return false; } }
+  function ovAck() { try { return ovOn() && Date.now() - (+localStorage.getItem('yagobi.htrep.ack') || 0) < 5000; } catch (e) { return false; } }
+  function ovPlace() { try { var p = JSON.parse(localStorage.getItem('yagobi.ovrep') || 'null'); if (p && p.fx >= 0 && p.fx <= 1 && p.fy >= 0 && p.fy <= 1) return 'free:' + (+p.fx).toFixed(4) + ':' + (+p.fy).toFixed(4); } catch (e) { } return 'ctr'; }
+  function ovPub(key, hh) {
+    if (!ovOn()) return; var now = Date.now();
+    try {
+      if (!OVP.css) { var cs = document.getElementById('htCss'); if (cs) { localStorage.setItem('yagobi.htrep.css', cs.textContent); OVP.css = 1; } }
+      if (hh != null && hh !== OVP.h) { OVP.h = hh; localStorage.setItem('yagobi.htrep', JSON.stringify({ id: key, mode: H.ft ? 'ft' : 'ht', html: hh })); }
+      if (now - OVP.at > 2000) { OVP.at = now; localStorage.setItem('yagobi.htrep.at', String(now)); }
+      if (now - OVP.host > 15000) { OVP.host = now; hostMsg('htrep:on:' + ovPlace()); }
+    } catch (e) { }
+  }
+  function ovOff() { OVP.h = ''; OVP.host = 0; try { localStorage.removeItem('yagobi.htrep'); localStorage.removeItem('yagobi.htrep.at'); } catch (e) { } if (ovOn()) hostMsg('htrep:off'); }
+  window.addEventListener('storage', function (e) { try { if (e.key === 'yagobi.htrep.close' && H.open && e.newValue && e.newValue === H.id) close(); if (e.key === 'yagobi.htrep.ack') { var ov = document.getElementById('htOv'); if (ov) ov.classList.toggle('ht-away', ovAck()); } } catch (er) { } });
+  function close() { var was = H.open; H.open = false; H.ft = false; if (was) ovOff(); benchPick = null; try { Y.toastStack().classList.remove('ht-hide'); } catch (e) { } /* qa523b-v1 */ var ov = document.getElementById('htOv'); if (ov) ov.remove(); }
 
   // Called on every data tick (from the 교체 bar and our own timer).
   // Before kickoff: the match is loaded (lineups there) but the clock has not started, across two fresh reads.
@@ -691,7 +732,8 @@
     // ht-info-v4 (jacob 12-14 21:46 KST "디폴트를 키는걸로"): the half-time report is for everyone (설정 › 경기 중 to turn it off); the 위기 대응 card stays a lab feature
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match;
     if (H.ft && H.open && (!m || H.ftId !== mid(m))) close();
-    else if (H.ft && H.open && !isFT(m)) { delete H.ftAuto[mid(m)]; close(); }   // Fable ft #1: a stale 'done' (or FT before extra time) gives the real end its report   // ft-rep-v1: the full-time report goes with its match
+    else if (H.ft && H.open && !isFT(m)) { delete H.ftAuto[mid(m)]; close(); }
+    else if (H.ft && H.open && H.ftLive && !m.live) close();   // rep-ov-v1: FM moved on from the result screen (the live block is gone)   // Fable ft #1: a stale 'done' (or FT before extra time) gives the real end its report   // ft-rep-v1: the full-time report goes with its match
     if (!m) return;
     var id = mid(m), pre = isPre(m), lab = !(Y.labOn && !Y.labOn());
     if (lab) { try { crTick(d, m); } catch (e) { } } else if (CR.open) crClose();
@@ -901,7 +943,7 @@
     var n = s.getAttribute('data-ht-per'), v = s.value.split(':'); if (v[0]) { H.plan.per[n] = v[0]; H.plan.perLine[n] = +(v[1] || 0); } else { delete H.plan.per[n]; delete H.plan.perLine[n]; } draw();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && H.open) { if (benchPick) { benchPick = null; draw(); } else close(); } });
-  setInterval(function () { try { tick(); if (H.open && !H.ft && !H.sending && !document.querySelector('.ht-sel:focus')) draw(); } catch (e) { } }, 3000);
+  setInterval(function () { try { tick(); if (H.open) ovPub(H.id, null); if (H.open && (!H.ft || Date.now() - (H.ftAt || 0) < 90000) && !H.sending && !document.querySelector('.ht-sel:focus')) draw(); } catch (e) { } }, 3000);
 
   // ── look ──
   var cssDone = false;
@@ -959,6 +1001,10 @@
       '.fth-g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;padding:6px 20px 7px;border-bottom:1px solid var(--ln);font-size:12.5px;background:var(--cd)}.fth-g .l{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:flex-end}.fth-g .r{display:flex;flex-wrap:wrap;gap:2px 12px}.fth-g i{font-style:normal;color:var(--mu)}.fth-g>b{font-size:11px;opacity:.7}',
       '.fti-pv{margin:2px 0 6px;font-size:13px}.fti-pv b{font-size:18px}.fti-pv em{font-style:normal;font-weight:800;margin-left:4px}.fti-pv em.up{color:#3ccf7a}.fti-pv em.dn{color:#ff6b6b}.fti-pv span{color:var(--mu);margin-left:8px}.fti-tr{display:grid;grid-template-columns:24px 18px minmax(0,1fr) 30px;gap:6px;align-items:center;height:22px;font-size:12.5px;padding:0 4px;border-radius:5px}.fti-tr.me{background:#ffffff14;font-weight:800}.fti-tr em{font-style:normal;color:var(--mu);text-align:right}.fti-tr img{width:16px;height:16px;object-fit:contain}.fti-tr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fti-tr b{text-align:right}',
       '.fti-go{margin-top:6px;padding:4px 10px;border-radius:7px;border:1px solid var(--ln);background:#ffffff0f;color:var(--tx);font-size:12px;cursor:pointer}.fti-go:hover{background:#ffffff1f}',
+      '.ht-ov.ht-away{display:none!important}',
+      '.hti-pl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0;transform:translateY(-6px)}.hti-pl line{stroke:#fff;stroke-linecap:round}.hti-pl .b0{stroke-width:1.5;opacity:.28}.hti-pl .b1{stroke-width:3;opacity:.45}.hti-pl .b2{stroke-width:5;opacity:.7;stroke:#ffe27a}.hti .ht-pitch .ht-pk{z-index:1}',
+      '.hti-pln{margin:5px 0 0;font-size:11px;color:var(--mu);display:flex;align-items:center;gap:3px}.hti-pln i{display:inline-block;width:14px;border-radius:2px;background:#fff}.hti-pln i.b2{height:5px;background:#ffe27a;opacity:.8}.hti-pln i.b1{height:3px;opacity:.5}.hti-pln i.b0{height:1.5px;opacity:.3;margin-right:4px}',
+      '.hti-av2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.hti-av2 figure{margin:0}.hti-av2 figcaption{font-size:11px;color:var(--mu);text-align:center;margin-top:3px}.hti-av{position:relative;aspect-ratio:105/68;border-radius:6px;background:repeating-linear-gradient(90deg,#14381f 0 12.5%,#163d22 12.5% 25%);border:1px solid #ffffff26;overflow:hidden}.hti-av .h{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #ffffff30}.hti-av .c{position:absolute;left:50%;top:50%;width:18%;aspect-ratio:1;border:1px solid #ffffff30;border-radius:50%;transform:translate(-50%,-50%)}.hti-av b{position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;background:var(--uic1_11_2, #d4202c);color:#fff;font-size:9px;line-height:17px;text-align:center;font-weight:800;border:1px solid #fff9}.hti-av.d b{background:#5b6b85}',
       '.hti-w small.up{color:#3ccf7a;font-weight:800}.hti-w small.dn{color:#ff6b6b;font-weight:800}.hti-fl .t span{white-space:nowrap}.fti .hti-g2b{grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(150px,2fr)}@media (min-width:1600px) and (min-height:900px){.ht-pop.hti{zoom:1.2}}@media (min-width:2200px) and (min-height:1200px){.ht-pop.hti{zoom:1.5}}',   /* Fable ft #9/#10 */
       '@media (max-width:1000px){.hti-g2,.hti-g3,.hti-main,.hti-g2b{grid-template-columns:1fr}}@media (max-height:820px){.hti .ht-pitch.v{max-height:440px}.hti-main{grid-template-columns:minmax(260px,300px) minmax(250px,280px) minmax(0,1fr)}.hti-xg{height:56px}.hti-fl .ht-mbars{height:48px}.hti .ht-pitch{height:280px}.hti .ht-sb{height:17px;font-size:12.5px}.hti-fl .ht-mbars{min-height:60px}.hti .ht-hd{padding:6px 16px}.hti-g2{padding-top:8px}.hti-g3{padding-top:8px}.hti .ht-box{padding:8px 12px}}',
       '#toasts.ht-hide{display:none!important}',   /* qa523b-v1 */
