@@ -117,6 +117,7 @@ namespace SeasonReview
             DisposeSubQ();
             try { HideInFmGoal("shutdown"); } catch (Exception) { }
             try { HideInFmBar("shutdown"); } catch (Exception) { }
+            try { ShowFmBottom("shutdown"); } catch (Exception) { }   // fm-bottom-v1
             try { HideInFmInfo("shutdown"); } catch (Exception) { }
             try { HideInFmScorer("shutdown"); } catch (Exception) { }
             ResetSub();

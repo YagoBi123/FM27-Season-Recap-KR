@@ -346,7 +346,7 @@ namespace SeasonReview
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
-            bool uiHover = true, uiThin = true; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
+            bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
             bool labMaster = false;
             try
             {
@@ -391,7 +391,7 @@ namespace SeasonReview
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
                         subQ = On("subq", false);
-                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext");
+                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = named.Contains("hidebottom");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
@@ -422,7 +422,7 @@ namespace SeasonReview
                     if (HasSwitch("month")) monthOn = InFmCfg.PieceOn("month");
                     if (HasSwitch("flow")) flowOn = InFmCfg.PieceOn("flow");
                     if (InFmCfg.GetStr("ui", "fmmodal", null) != null) fmmodalOn = InFmCfg.GetBool("ui", "fmmodal", true);
-                    uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true);
+                    uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true); fmBottom = InFmCfg.GetBool("ui", "bottom", false);
                     string fb = InFmCfg.GetStr("bar", "fmBoard", "cover"); fmBoard = fb == "hide" || fb == "both" ? fb : "cover";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
@@ -455,6 +455,7 @@ namespace SeasonReview
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
+            if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM (lab): FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }   // fm-bottom-v1
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
             if (mvChanged) ResetInFmMoveViews();

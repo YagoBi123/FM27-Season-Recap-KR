@@ -61,6 +61,7 @@ namespace SeasonReview
             }
             TickInFmMove(start);
             try { TickHoverReveal(); } catch (Exception) { }
+            try { TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_partsOn) _partsFrames++;
             if (_weblookOn) _weblookFrames++;

@@ -227,6 +227,7 @@ namespace SeasonReview {
             if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
+            try { ShowFmBottom(why); } catch (Exception) { }   // fm-bottom-v1: FM's own bar back while its screens are up
             try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
             try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }

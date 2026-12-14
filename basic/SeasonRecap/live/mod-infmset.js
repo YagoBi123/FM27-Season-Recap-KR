@@ -44,7 +44,8 @@
   var UI_OPTS = [
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
-    ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요']
+    ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
+    ['bottom', 'FM 아래 선수 카드 줄 숨기기 (실험)', '자막만 아래로 · 화면 맨 아래에 마우스를 대면 FM 줄이 다시 나와요']   // fm-bottom-v1 (jacob 12-14 16:32)
   ];
   var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
@@ -143,7 +144,7 @@
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     pcs.bar.fmBoard = 'cover';
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
-    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -157,7 +158,7 @@
     base.pieces.subcard.theirs = !has['-subtheirs'];
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
-    base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal;
+    base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal; base.ui.bottom = !!has.hidebottom;
     base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.hidefmonly ? 'hide' : 'cover';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
     var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
