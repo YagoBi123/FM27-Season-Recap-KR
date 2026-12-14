@@ -50,7 +50,9 @@ namespace SeasonReview
             catch (Exception e) { FailOther(e); }
             finally {
                 try {
-                    _ogTicks += Stopwatch.GetTimestamp() - start;
+                    long elapsed = Stopwatch.GetTimestamp() - start;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.OtherGoal, elapsed);
+                    _ogTicks += elapsed;
                     if (_ogLog == default) _ogLog = now;
                     if ((now - _ogLog).TotalSeconds >= 60) {
                         Plugin.L.LogInfo($"In-FM othergoal (lab) last minute: {_ogFrames} frames, {_ogTicks * 1e6 / Stopwatch.Frequency / _ogFrames:0.00} µs/frame.");
@@ -156,6 +158,7 @@ namespace SeasonReview
 
         private void BuildOther()
         {
+            using var buildTime = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.OtherGoal, true) : default;
             var (host, root, _) = CreateDocument(OwnName + "InFmOther", 2.7f, out var own);
             _ogObject = host; _ogSettings = own; root.pickingMode = PickingMode.Ignore; var l = _igLook;
             float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), clubFs = Mathf.Max(17f, minFs), scoreFs = Mathf.Max(20.5f, minFs + 2f);

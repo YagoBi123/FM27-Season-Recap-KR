@@ -188,6 +188,7 @@ namespace SeasonReview
                         Send(stream, 200, "application/json", "{\"ok\":true}");
                         return;
                     }
+                    if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
                     if (path == "/api/infm/config")
                     {
                         if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;

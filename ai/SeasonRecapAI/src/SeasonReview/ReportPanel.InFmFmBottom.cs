@@ -25,6 +25,7 @@ namespace SeasonReview {
 
         private void TickFmBottom(bool aside)
         {
+            using var bottomTime = InFmPerf.Enabled && _fmBottomOn ? new InFmPerf.Timer(PerfPart.FmBottom) : default;
             var cn = LiveMatch.CardNow;
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)

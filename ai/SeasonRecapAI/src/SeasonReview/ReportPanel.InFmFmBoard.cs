@@ -92,7 +92,12 @@ namespace SeasonReview
                 try { Plugin.L.LogWarning("[fmboard] switched to 'both' for this session after an error: " + e.Message); } catch (Exception) { }
                 RestoreFmBoard("error"); _fmBoard = "both";
             }
-            finally { _fmSbTicks += Stopwatch.GetTimestamp() - t0; }
+            finally
+            {
+                long elapsed = Stopwatch.GetTimestamp() - t0;
+                if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.FmBoard, elapsed);
+                _fmSbTicks += elapsed;
+            }
         }
 
         private void RestoreFmBoard(string why)

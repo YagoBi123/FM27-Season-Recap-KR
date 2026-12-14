@@ -53,14 +53,18 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
+            if (InFmPerf.Enabled) _perfFrameUtc = start;
             if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _coinObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || _moObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
             {
                 InFmPushStore.PollAsked = false;
                 try { SyncInFmSwitches(); } catch (Exception) { }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
-            TickInFmMove(start);
-            try { TickHoverReveal(); } catch (Exception) { }
+            using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
+            {
+                TickInFmMove(start);
+                try { TickHoverReveal(); } catch (Exception) { }
+            }
             try { TickFmBottom(_ifAside); } catch (Exception) { }   // fm-bottom-v1
             if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_partsOn) _partsFrames++;

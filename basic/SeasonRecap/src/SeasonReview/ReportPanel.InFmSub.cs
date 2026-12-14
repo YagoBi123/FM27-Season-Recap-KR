@@ -113,7 +113,9 @@ namespace SeasonReview
             {
                 try
                 {
-                    _subTicks += Stopwatch.GetTimestamp() - start; ++_subFrames;
+                    long elapsed = Stopwatch.GetTimestamp() - start;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Subcard, elapsed);
+                    _subTicks += elapsed; ++_subFrames;
                     if (_subLog == default) _subLog = now;
                     if ((now - _subLog).TotalSeconds >= 60)
                     {
@@ -203,6 +205,7 @@ namespace SeasonReview
 
         private void BuildSub(LiveMatch.Detail d, SubBatch q)
         {
+            using var buildTime = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.Subcard, true) : default;
             var (host, root, _) = CreateDocument(OwnName + "InFmSub", 2.02f, out _subSettings);
             _subObject = host; root.pickingMode = PickingMode.Ignore; _subAlpha = _subRight = _subTop = -1f;
             var look = _igLook; bool mine = q.Home == d.mineHome;

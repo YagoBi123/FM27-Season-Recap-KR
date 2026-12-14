@@ -154,6 +154,7 @@ namespace SeasonReview
                 try
                 {
                     long spent = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Pp, spent);
                     _ppTicks += spent;
                     if (spent > _ppTicksMax) _ppTicksMax = spent;
                     LogInFmPpMinute(now);

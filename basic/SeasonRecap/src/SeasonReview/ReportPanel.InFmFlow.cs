@@ -50,7 +50,9 @@ namespace SeasonReview
             }
             catch (Exception e) { FailFlow(e); }
             finally {
-                _flowTicks += Stopwatch.GetTimestamp() - start; ++_flowFrames;
+                long elapsed = Stopwatch.GetTimestamp() - start;
+                if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Flow, elapsed);
+                _flowTicks += elapsed; ++_flowFrames;
                 if (_flowLog == default) _flowLog = now;
                 if ((now - _flowLog).TotalSeconds >= 60) {
                     try {
@@ -198,6 +200,7 @@ namespace SeasonReview
 
         private void DrawFlow(DateTime now, bool home)
         {
+            using var buildTime = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.Flow, true) : default;
             var x = _flowTo; var b = _flowFrom;
             var shots = x.Shots.Since(b.Shots); var target = x.Target.Since(b.Target);
             var xg = x.Xg.Since(b.Xg); var corners = x.Corners.Since(b.Corners);

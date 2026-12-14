@@ -488,6 +488,7 @@ namespace SeasonReview {
         {
             bool compare = _infmNamed.Contains("compare");
             InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
+            InFmPerf.SetEnabled(InFmExtraOn("perf"));
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
             if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");

@@ -101,7 +101,14 @@ namespace SeasonReview
             }
             finally
             {
-                try { long sp = Stopwatch.GetTimestamp() - t0; _luTicks += sp; if (sp > _luTicksMax) _luTicksMax = sp; LogInFmLineupMinute(now); }
+                try
+                {
+                    long sp = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Lineup, sp);
+                    _luTicks += sp;
+                    if (sp > _luTicksMax) _luTicksMax = sp;
+                    LogInFmLineupMinute(now);
+                }
                 catch (Exception) { }
             }
         }

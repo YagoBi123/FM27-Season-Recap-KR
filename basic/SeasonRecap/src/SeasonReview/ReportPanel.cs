@@ -107,7 +107,12 @@ namespace SeasonReview
         /// <summary>Call once per frame.</summary>
         public void Tick()
         {
-            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null) TickSubQ(); // also while tactics are open: selection only
+            if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
+            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
+            {
+                if (InFmPerf.Enabled) MeasureSubQ();
+                else TickSubQ();
+            }
             if (_disabled)
             {
                 // A switched-off panel still takes its achievement notice away.
@@ -169,14 +174,18 @@ namespace SeasonReview
                 {
                 TickInFm();   // infm-v1 (lab, default off)
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
-                TickInFmBar();    // infm-bar-v1 (lab, default off)
-                TickInFmCoin();   // infm-coinlook-v1 (lab, Gemini, default off)
+                if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
+                else TickInFmBar();    // infm-bar-v1 (lab, default off)
+                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
+                else TickInFmCoin();
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
-                TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
+                if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
+                    MeasurePush();
+                else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmOther();
                 TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)

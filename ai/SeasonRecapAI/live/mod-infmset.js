@@ -82,6 +82,14 @@
       + '.ifs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}'
       + '.ifs-card{border:1px solid var(--line,#2a3346);border-radius:9px;background:var(--panel,#131923);overflow:hidden}'
       + '.ifs-card.is-top3{border-color:rgba(242,177,52,.38)}'
+      + '.ifs-perf{margin-top:12px;padding:12px 10px 4px;border-top:1px solid var(--line,#38404a);font-size:13px}'
+      + '.ifs-perf-data{margin-top:6px;color:var(--muted,#aab4c2);font-size:12px}'
+      + '.ifs-perf table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}'
+      + '.ifs-perf :is(th,td){text-align:right;white-space:nowrap;padding:5px 4px}'
+      + '.ifs-perf th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}'
+      + '.ifs-perf tbody th{font-weight:500}.ifs-perf tbody tr:nth-child(odd){background:#8088940d}'
+      + '.ifs-perf tfoot{border-top:1px solid var(--line,#38404a);font-weight:750;color:var(--text,#ebeff5)}'
+      + '.ifs-perf .is-heavy :is(th,td){color:#ff994a;font-weight:750;background:#ff8c1a12}'
       + '.ifs-card.is-off{opacity:.72}'
       + '.ifs-hd{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;user-select:none}'
       + '.ifs-hd:hover{background:rgba(255,255,255,.03)}'
@@ -461,6 +469,71 @@
     } catch (e) { /* Preview failures must not interrupt editing or saving. */ }
   }
 
+  var perfTimer = 0, perfHost = null, perfFold = null, perfHtml = '', perfController = null;
+  var perfNames = {goal:'GOAL',bar:'점수 띠',info:'경기 기록',scorer:'득점자 카드',pp:'선수 기록 판',
+    push:'알림·자막',ft:'경기 끝 카드',subq:'교체 대기창',move:'이동·크기',fmboard:'FM 점수판',
+    fmbottom:'FM 아래 카드 줄',subcard:'교체 카드',othergoal:'다른 경기 골',lineup:'선발 카드',
+    pktrack:'승부차기',flow:'흐름 카드',coin:'코인·후원',board:'점수판 스킨'};
+  function perfNumber(n) {
+    return Number.isFinite(n) ? n.toFixed(2) : '–';
+  }
+  function perfTable(data) {
+    if (!data || !Array.isArray(data.rows)) return '무게표를 불러올 수 없어요';
+    if (!data.enabled) return '측정 꺼짐';
+    if (!data.frames) return '첫 1분을 측정하고 있어요';
+    function row(label, avg, max, heavy) {
+      return '<tr' + (heavy ? ' class="is-heavy"' : '') + '><th scope="row">' + esc(label) +
+        '</th><td>' + perfNumber(avg) + '</td><td>' + perfNumber(max) + '</td></tr>';
+    }
+    var body = data.rows.filter(function (r) { return r && (r.on || r.frames > 0); })
+      .sort(function (a,b) { return b.avgUs - a.avgUs; })
+      .map(function (r) {
+        var name = perfNames[r.id] || r.id;
+        return row(name + (r.on ? '' : ' (꺼짐)'), r.avgUs, r.worstMs, r.heavy || r.worstMs > 8);
+      }).join('');
+    return '<table><thead><tr><th scope="col">조각</th><th scope="col">µs/frame</th><th scope="col">최악 ms</th></tr></thead>' +
+      '<tbody>' + body + '</tbody><tfoot>' + row('합계',data.totalUs,data.worstMs,data.heavy || data.totalUs > 20) + '</tfoot></table>';
+  }
+  function perfOpen() {
+    return perfHost && perfHost.isConnected && perfFold && perfFold.open && !perfHost.closest('details:not([open])');
+  }
+  function stopPerf() {
+    if (perfTimer) clearInterval(perfTimer);
+    if (perfFold) perfFold.removeEventListener('toggle', checkPerfFold);
+    if (perfController) perfController.abort();
+    perfHost = perfFold = perfController = null;
+    perfTimer = 0;
+  }
+  function checkPerfFold() {
+    if (!perfOpen()) stopPerf();
+  }
+  function refreshPerf() {
+    if (!perfOpen()) { stopPerf(); return; }
+    if (perfController) return;
+    var request = perfController = new AbortController();
+    function show(html) {
+      if (perfController !== request || !perfOpen()) return;
+      var area = perfHost.querySelector('.ifs-perf-data');
+      if (area && html !== perfHtml) area.innerHTML = html;
+      perfHtml = html;
+    }
+    fetch('/api/infm/perf', {cache:'no-store',signal:request.signal})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { show(perfTable(data)); })
+      .catch(function () { show('무게표 연결 대기 중'); })
+      .finally(function () { if (perfController === request) perfController = null; });
+  }
+  function startPerf(el) {
+    stopPerf();
+    perfHtml = '';
+    perfHost = el;
+    perfFold = el.closest('details');
+    if (!perfOpen()) { stopPerf(); return; }
+    perfFold.addEventListener('toggle', checkPerfFold);
+    perfTimer = setInterval(refreshPerf, 5000);
+    refreshPerf();
+  }
+
   function render() {
     if (!HOST_EL || !CFG) return;
     var pal = setPalette(CFG.set), own = ownedOvSets();
@@ -508,7 +581,8 @@
             + '</div>' : '')
           + '</div>';
       }).join('')
-      + '</div></div>';
+      + '</div><section class="ifs-perf"><b>무게 (지난 1분)</b><div class="ifs-perf-data">' +
+        (perfHtml || '무게표 연결 대기 중') + '</div></section></div>';
     HOST_EL.innerHTML = html;
     preview();
     if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
@@ -584,6 +658,7 @@
     injectCss();
     if (HOST_EL !== el) selected = '';
     HOST_EL = el; OV_EL = ov;
+    startPerf(el);
     if (!el.__ifsBound) {
       el.__ifsBound = 1;
       el.addEventListener('click', onClick);

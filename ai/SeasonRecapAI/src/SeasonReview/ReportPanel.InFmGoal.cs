@@ -288,6 +288,7 @@ namespace SeasonReview
                 try
                 {
                     long spent = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Goal, spent);
                     _igTicks += spent;
                     if (spent > _igTicksMax) _igTicksMax = spent;
                     LogInFmGoalMinute(now);

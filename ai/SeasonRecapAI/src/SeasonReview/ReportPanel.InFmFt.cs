@@ -92,7 +92,14 @@ namespace SeasonReview {
                 HideInFmFt("error");
             }
             finally {
-                try { long spent = Stopwatch.GetTimestamp() - t0; _ftTicks += spent; if (spent > _ftTicksMax) _ftTicksMax = spent; LogInFmFtMinute(now); }
+                try
+                {
+                    long spent = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Ft, spent);
+                    _ftTicks += spent;
+                    if (spent > _ftTicksMax) _ftTicksMax = spent;
+                    LogInFmFtMinute(now);
+                }
                 catch (Exception) { } } }
         private void PollFtFaceLoads() {
             for (int i = _ftFaceLoads.Count - 1; i >= 0; i--) {

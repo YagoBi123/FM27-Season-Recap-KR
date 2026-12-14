@@ -53,7 +53,14 @@ namespace SeasonReview {
                 OnInFmPieceError("pktrack", e, now, ref _pkBroken, ref _pkErrMatch, ref _pkErrCount, ref _pkRetryAt);
                 HideInFmPk("error");
             } finally {
-                try { long sp = Stopwatch.GetTimestamp() - t0; _pkTicks += sp; if (sp > _pkTicksMax) _pkTicksMax = sp; LogInFmPkMinute(now); }
+                try
+                {
+                    long sp = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.PkTrack, sp);
+                    _pkTicks += sp;
+                    if (sp > _pkTicksMax) _pkTicksMax = sp;
+                    LogInFmPkMinute(now);
+                }
                 catch (Exception) { }
             }
         }

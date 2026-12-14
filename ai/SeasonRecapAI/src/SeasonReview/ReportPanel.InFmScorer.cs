@@ -188,7 +188,14 @@ namespace SeasonReview
             }
             finally
             {
-                try { long spent = Stopwatch.GetTimestamp() - t0; _scorerTicks += spent; if (spent > _scorerTicksMax) _scorerTicksMax = spent; LogInFmScorerMinute(now); }
+                try
+                {
+                    long spent = Stopwatch.GetTimestamp() - t0;
+                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Scorer, spent);
+                    _scorerTicks += spent;
+                    if (spent > _scorerTicksMax) _scorerTicksMax = spent;
+                    LogInFmScorerMinute(now);
+                }
                 catch (Exception) { }
             }
         }
