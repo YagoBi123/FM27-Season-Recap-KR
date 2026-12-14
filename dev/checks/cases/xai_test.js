@@ -163,7 +163,7 @@ async function run() {
     });
     await pg.waitForSelector('#view-desk .dc-row .xw-band',{state:'attached'});
     await pg.evaluate(()=>{
-      check(!!document.querySelector('#view-desk .dc-hint .xw-band'),'contract centre row');
+      check((document.querySelector('#view-desk .dc-row .xw-band')||{}).offsetWidth>0,'contract centre row shows the band (visible)');
       const y=YG;
       y.state.scSlot=y.scSlots(y.state.data).find(s=>s.group==='ST').k;
       y.navGo('scout@rank');

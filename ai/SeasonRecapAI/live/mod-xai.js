@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // xav: Gemini's look, loaded once on first draw (no startup weight)
-  function xaiCss() { if (document.getElementById('xaiCss')) return; var l = document.createElement('link'); l.id = 'xaiCss'; l.rel = 'stylesheet'; l.href = '/v6-xai.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(l); }
+  function xaiCss() { if (document.getElementById('xaiCss')) return; var l = document.createElement('link'); l.id = 'xaiCss'; l.rel = 'stylesheet'; l.href = '/v6-xai.css?b=' + encodeURIComponent(window.BUILD_TAG || (Y.state && Y.state.data && Y.state.data.version) || '1'); document.head.appendChild(l); }
   var Y = window.YG;
   if (!Y || !Y.mods || Y.mods.xai) return;
   var api = {}, esc = Y.esc;
@@ -132,7 +132,7 @@
     });
     var cap = m.transferBudgetRaw != null ? +m.transferBudgetRaw : null;
     var f = kit.fin(d, addWage, cart.sell), hasW = m.budgetRaw != null && m.wagesRaw != null;
-    var room = hasW ? f.room : m.wageLeftRaw != null ? +m.wageLeftRaw + f.now - f.after : null;
+    var room = m.wageLeftRaw != null ? +m.wageLeftRaw + f.now - f.after : hasW ? f.room : null;   // Fable: same 주급 여유 as 작전실 (FM's wageLeft)
     var wageLv = hasW ? xcLevel(f.after, f.wb, wageMissing) : xcLevel(f.after - f.now, m.wageLeftRaw, wageMissing);
     var depLv = changed.some(function (g) { return depth[g] <= 0; }) ? 'over' : posMissing ? 'tight' : 'ok';
     return { cart: cart, by: by, board: board, stages: stages, items: items, rate: rate,
@@ -173,7 +173,7 @@
     return '<div class="xc' + (R.items.buy.length || R.items.sell.length ? '' : ' empty') + '" data-xcsave="' + esc(Y.careerKey(d, 'xcart')) + '">'
       + (R.notice ? '<p role="status">' + esc(R.notice) + '</p>' : '') + column('buy') + column('sell')
       + '<div class="xc-res" aria-live="polite">' + row('fee', '남은 이적 예산', left(R.fee)) + row('wage', '주급 여유(주)', left(R.wage))
-      + row('depth', '자리 두께', R.depth.groups.map(function (g) { return pos(g) + ' ' + R.depth.counts[g] + '명'; }).join(' · ') || '변동 없음')
+      + row('depth', '자리 두께', R.depth.groups.slice().sort(function (a, b) { return R.depth.counts[a] - R.depth.counts[b]; }).map(function (g) { return pos(g) + ' ' + R.depth.counts[g] + '명'; }).join(' · ') || '변동 없음')
       + '</div></div>';
   }
   api.cart = function (d) {
@@ -231,7 +231,7 @@
     var tip = '우리 팀 같은 자리 ' + (list === near ? '평점 ±0.3 이내 ' : '전체 ') + list.length + '명 · 주급 25~75% · 현재 ' + pay(+p.wage);
     xaiCss();
     var a0 = Math.min(lo, +p.wage) * 0.8, a1 = Math.max(hi, +p.wage) * 1.1, at = function (v) { return a1 > a0 ? Math.round((v - a0) / (a1 - a0) * 100) : 50; };
-    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
+    return '<span class="xw-band" data-lv="' + lv + '" title="' + esc(tip) + '"><i class="xw-bar" style="--lo:' + at(lo) + '%;--hi:' + at(hi) + '%;--now:' + at(+p.wage) + '%"><i class="xw-rng"></i><i class="xw-dot"></i></i><em>적정 주급 ' + esc(pay(lo)) + ' ~ ' + esc(pay(hi))
       + (lv === 'low' ? ' · 올려 줘야 할 수도' : lv === 'high' ? ' · 줄일 여지' : '') + (p.age >= 31 ? ' · 짧은 계약 권장' : '') + '</em></span>';
   }
   api.band = function (d, p, cache, hint, warning) {
@@ -248,7 +248,8 @@
       else if (!warning.no) hint = '⚠️ FM: 계약 끝나면 떠날 생각 · 재계약 먼저';
       else hint += ' · 팔 때 체크 기준은 재계약 먼저';
     } else if (chip && !warning && p.age >= 31) hint = '';
-    return hint ? '<span class="dc-hint">' + esc(hint) + (chip ? ' · ' + chip : '') + '</span>' : chip ? '<span class="dc-hint">' + chip + '</span>' : '';
+    // Fable: .dc-row .dc-hint is hidden under 야고비 6 (mod-deep) → the band sits next to it in its own row
+    return chip ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
   };
 
   // X3. One record per career, shared by 홈, 시장 현황 and the existing daily desk tick.
@@ -290,7 +291,7 @@
     }
     if (!draw || a.s.closed) return '';
     xaiCss();
-    return '<div class="xd-strip" data-d="' + (/DAY/.test(a.label) ? 0 : 1) + '"><b class="xd-d">' + a.label + '</b><span class="xd-mid"><span class="xd-facts">' + summary.split(' · ').map(function (f) { return '<span class="xd-f">' + esc(f) + '</span>'; }).join('') + '</span></span>'
+    return '<div class="xd-strip" data-d="' + (/DAY/.test(a.label) ? 0 : 1) + '"><b class="xd-d">마감 ' + a.label + '</b><span class="xd-mid"><span class="xd-facts">' + summary.split(' · ').map(function (f) { return '<span class="xd-f">' + esc(f) + '</span>'; }).join('<span class="xd-sep"> · </span>') + '</span></span>'
       + '<button type="button" class="xd-go" data-xdgo>이적 작전실 →</button>'
       + '<button type="button" class="xd-x" data-xdclose="' + esc(a.s.win) + '" aria-label="이번 이적시장 동안 마감 띠 닫기">✕</button></div>';
   }
