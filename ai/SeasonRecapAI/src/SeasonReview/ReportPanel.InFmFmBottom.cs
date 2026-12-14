@@ -79,6 +79,7 @@ namespace SeasonReview {
                     }
                 }
                 if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }
+                if (_fbCom != null && now >= _fbComAt) { _fbComAt = now.AddMilliseconds(500); try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
                 if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(1000); try { LiftFmPopsCheap(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
@@ -86,6 +87,27 @@ namespace SeasonReview {
                 ShowFmBottom("error"); _fbBroken = true;
                 try { Plugin.L.LogWarning("[fmbottom] switched off for this session after an error: " + e.Message); } catch (Exception) { }
             }
+        }
+
+        /* com-probe-v1 (12-15 night, jacob 'GOAL·득점 카드 궁극적으로 인게임'): FM's commentary line may name the scorer at the goal moment, before
+           FM's goal record (5–19 s late). Log every change of its text (≤40 labels, every 0.5 s, ≤120 lines a match) with the score, to compare
+           against '[goal-diag]' times on the PC. Read only. */
+        private DateTime _fbComAt = DateTime.MinValue; private string _fbComLast, _fbComMatch; private int _fbComN;
+        private void ProbeCommentary((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) cn, string mk)
+        {
+            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; }
+            if (_fbComN >= 120) return;
+            var sb = new System.Text.StringBuilder(); int seen = 0;
+            var stack = new Stack<VisualElement>(); stack.Push(_fbCom);
+            while (stack.Count > 0 && seen < 40)
+            {
+                var el = stack.Pop(); seen++;
+                if (el is TextElement te && !string.IsNullOrWhiteSpace(te.text)) { if (sb.Length > 0) sb.Append(" | "); sb.Append(te.text.Trim()); }
+                for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
+            }
+            string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);
+            if (t == _fbComLast) return; _fbComLast = t; _fbComN++;
+            Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 
         private void HideFmBottom()
