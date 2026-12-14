@@ -67,7 +67,7 @@ namespace SeasonReview
                     else _ftLmbWasDown = lmb;
                 }
 
-                if (_moveOn && _ftActive) _mvFt.Tick(this, _ftShownKey, _ftActive, DismissInFmFt);
+                if (!_moveBroken && _ftActive) _mvFt.Tick(this, _ftShownKey, _ftActive, DismissInFmFt);
                 if (_open) { if (_ftActive) { Plugin.L.LogInfo("In-FM ft (lab): closed (recap panel open)."); DismissInFmFt(); } return; }
                 if (_ftActive)
                 {
@@ -87,7 +87,7 @@ namespace SeasonReview
                 if (_ifDelay > 0 && _ifDelay <= 30 && _igSeenAt != DateTime.MinValue && (now - _igSeenAt).TotalSeconds < _ifDelay) return;
 
                 string key = (ft.date ?? "") + "|" + (ft.home ?? "") + "|" + (ft.away ?? "");
-                if (_moveOn && _mvFt.IsClosed(key)) return;
+                if (!_moveBroken && _mvFt.IsClosed(key)) return;
                 if (!_ftActive)
                 {
                     if (key == _ftShownKey) return;
@@ -480,7 +480,8 @@ namespace SeasonReview
             headLeft.Add(_ftPkLbl);
             head.Add(headLeft);
             _ftBody = new VisualElement { pickingMode = PickingMode.Ignore };
-            if (_moveOn) _mvFt.AttachHeader(this, head, _ftHolder, _ftCard, look, false, (1920f - FtCardW) / 2f, FtTopY, FtCardW, f => SetFtDisplay(_ftBody, !f));
+            if (!_moveBroken) _mvFt.AttachHeader(   // ft-move-v1 (jacob 12-14 "경기후 팝업도 옮기거나 작게하거나 끌수있게"): always, like the board
+                this, head, _ftHolder, _ftCard, look, false, (1920f - FtCardW) / 2f, FtTopY, FtCardW, f => SetFtDisplay(_ftBody, !f));
             else Try(() => head.Add(_ftClose = BuildFtCloseButton(look)));
             _ftCard.Add(head);
             _ftCompLbl = GoalLabel("", 15f, look.Dim, bold: false); _ftCompLbl.style.marginTop = new StyleLength(4f);
