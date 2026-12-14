@@ -22103,6 +22103,18 @@
     var mh = mnMineHome(d, m), sp = spoilSc(m), u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0, g = function (k, mine) { return mcSt(m, mine ? mh : !mh, k); };
     var xu = +g('ExpectedGoals', 1) || 0, xt = +g('ExpectedGoals', 0) || 0, id = mcId(m), key = id + '|' + min + '|' + u + '-' + t, C = state.gslC;
     if (!C || C.id !== id) C = state.gslC = { id: id, key: '', hist: [], pages: [] };
+    // In the top window, blank live xG is not zero. Defer the affected pages, retaining all other turns.
+    var check4 = !one && gsSkinOn() && gs4Enabled(), hasXg = !check4 || [m.hStats,m.aStats].every(function (s) {
+      return s && s.ExpectedGoals != null && String(s.ExpectedGoals).trim() && Number.isFinite(+s.ExpectedGoals) && +s.ExpectedGoals >= 0;
+    });
+    if (check4) {
+      key += hasXg ? '|xg' : '|wait';
+      // Do not coerce absent companion stats to zero on the match comparison.
+      g = function (k, mine) {
+        var s = (mine ? mh : !mh) ? m.hStats : m.aStats, v = s && s[k];
+        return v != null && String(v).trim() && Number.isFinite(+v) && +v >= 0 ? +v : null;
+      };
+    }
     // 3D 장면 동안은 항상; 그 밖(FM 정보 화면)은 다른 두 오버레이와 같은 '보이는 때' 설정을 따름 (기본 = 3D 장면만). 2.5 s of grace: FM's flag blinks between clips
     // pause-keep-v1 (jacob 12-08 15:48 KST, FM's quick tactic change over the 3D view: "전술 변화 중에 없어지네"): FM gives the same flags for that
     // panel and for its full tactics screen, so the chat still steps aside at once, but this board (top centre, over nothing of FM's) stays
@@ -22116,6 +22128,7 @@
     // a real chance since the last clip (xG +0.08) → 기대 득점; a strong last ten minutes → 흐름; otherwise simply the next page, so two
     // clips in a row never show the same one. Only a clip longer than 12 s moves on once. ‹ › and the dots still pick by hand (12 s hold).
     var PNm = null; try { PNm = gsNoteMod(d); } catch (e) { PNm = null; }
+    C.clip4 = on3r;
     var Q = !one && gsQuiet(); if (C.pSc != null && C.t != null && C.pSc !== u + '-' + t) fresh = true;   /* top-skin-v1: after a goal the board turns at once (the card for it, else the table), not only on the next clip */
     // Drop this bundle when its first appearance ends, including a score change or replay.
     if (C.note && C.note.id === 'nearmile' && (fresh || min > 30 || sp.wait || m.replay === true || m.replay === 'True' || (C.t !== 'note' && C.pend !== 'note'))) {
@@ -22148,7 +22161,7 @@
       C.note = null; C.key = '';
     }
     if (C.key === key) { turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min }; }
-    C.key = key; if (!C.hist.length || C.hist[C.hist.length - 1].min !== min) { C.hist.push({ min: min, xu: xu, xt: xt, su: g('TotalShots', 1), st: g('TotalShots', 0) }); if (C.hist.length > 140) C.hist.shift(); }
+    C.key = key; if (hasXg && (!C.hist.length || C.hist[C.hist.length - 1].min !== min)) { C.hist.push({ min: min, xu: xu, xt: xt, su: g('TotalShots', 1), st: g('TotalShots', 0) }); if (C.hist.length > 140) C.hist.shift(); }
     var P = [], o = null; try { o = flOddsFor(d, m, mh)(u, t, min, xu, xt); } catch (e) { o = null; }
     // gs-graph-v1 (jacob 12-08 "빈자리 너무 많은 것들은 그래프나 이미지 이용하는 건 어때"): sparse pages draw their numbers: a three-part bar
     // (win · draw · loss in the club colours) with the trend since kick-off, a share bar for the last ten minutes, three chips for the table
@@ -22159,7 +22172,7 @@
     // the side in front in white; our club left, theirs right, with the club colours at the two ends
     var pot = g('TotalPossession', 0), duo = function (a, b, k, u) { return a == null || b == null ? null : { a: a, b: b, k: k, u: u || '' }; };
     try { C.tm = { us: cleanName(mh ? m.home : m.away), th: cleanName(mh ? m.away : m.home), cu: (mh ? m.hcol : m.acol) || sbxCol(logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away)) || '', ct: (mh ? m.acol : m.hcol) || sbxCol(logoSrc(mh ? m.awayLogo : m.homeLogo, mh ? m.away : m.home)) || '', lu: logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away) || '', lt: logoSrc(mh ? m.awayLogo : m.homeLogo, mh ? m.away : m.home) || '' }; } catch (e) { C.tm = null; }
-    P.push({ t: 'stat', mid: { a: xu, b: xt, k: '기대 득점', d: 2, cells: [duo(su, st, '슈팅'), duo(so, sot, '유효'), po == null ? null : (min < 1 || po >= 99.5 || po <= 0.5) ? duo('–', '–', '점유') : duo(Math.round(po), pot != null ? Math.round(pot) : 100 - Math.round(po), '점유', '%')].filter(Boolean) }, cls: xu > xt + 0.15 ? '' : xt > xu + 0.15 ? ' bad' : ' even', l1: '기대 득점 <b>' + num(xu, 2) + '</b> : ' + num(xt, 2), l2: [su != null && st != null ? '슈팅 <b>' + su + '</b> : ' + st : '', so != null && sot != null ? '유효 <b>' + so + '</b> : ' + sot : '', po != null ? '점유 <b>' + Math.round(po) + '%</b>' : ''].filter(Boolean).join(' · ') });
+    if (hasXg) P.push({ t: 'stat', mid: { a: xu, b: xt, k: '기대 득점', d: 2, cells: [duo(su, st, '슈팅'), duo(so, sot, '유효'), po == null || (check4 && pot == null) ? null : (min < 1 || po >= 99.5 || po <= 0.5) ? duo('–', '–', '점유') : duo(Math.round(po), pot != null ? Math.round(pot) : 100 - Math.round(po), '점유', '%')].filter(Boolean) }, cls: xu > xt + 0.15 ? '' : xt > xu + 0.15 ? ' bad' : ' even', l1: '기대 득점 <b>' + num(xu, 2) + '</b> : ' + num(xt, 2), l2: [su != null && st != null ? '슈팅 <b>' + su + '</b> : ' + st : '', so != null && sot != null ? '유효 <b>' + so + '</b> : ' + sot : '', po != null ? '점유 <b>' + Math.round(po) + '%</b>' : ''].filter(Boolean).join(' · ') });
     C.flowS = false; var old = null; C.hist.forEach(function (h) { if (h.min <= min - 10) old = h; }); var span = 10; if (!old && C.hist.length && min - C.hist[0].min >= 3) { old = C.hist[0]; span = min - old.min; }   /* flow-early-v1: before ten minutes of history the page covers what there is (3 min or more) */
     if (old) { var du = Math.max(0, xu - old.xu), dt = Math.max(0, xt - old.xt), hs = su != null && st != null && old.su != null && old.st != null, sa = hs ? Math.max(0, su - old.su) : 0, sb = hs ? Math.max(0, st - old.st) : 0, hs = hs && sa + sb > 0, df = du - dt + (sa - sb) * 0.08, who = df > 0.12 ? '우리가 밀고 있어요' : df < -0.12 ? '상대가 밀고 있어요' : '팽팽해요'; C.flowS = Math.abs(df) > 0.25;
       P.push({ t: 'flow', mo: gsMomo(C.hist, min), gm: gsGoalMins(m, mh), sp: span, bar: { k: '최근 ' + span + '분' + (hs ? '' : ' 기대 득점') + ' · <b>' + who + '</b>', a: hs ? '<small>슈팅</small> ' + sa : num(du, 2), b: hs ? '<small>슈팅</small> ' + sb : num(dt, 2), seg: hs && sa + sb > 0 ? [sa + du * 2, 0, sb + dt * 2] : [du, 0, dt], mid: '' }, cls: df > 0.12 ? '' : df < -0.12 ? ' bad' : ' even', l1: '최근 ' + span + '분 <b>' + who + '</b>', l2: (hs ? '슈팅 <b>' + sa + '</b> : ' + sb + ' · ' : '') + '기대 득점 <b>' + num(du, 2) + '</b> : ' + num(dt, 2) + ' (' + old.min + "'부터)" }); }
@@ -22196,6 +22209,7 @@
       if (h45 && h45.min >= 40 && min >= 55 && su != null && st != null && h45.su != null && h45.st != null) { var a2 = Math.max(0, su - h45.su), b2 = Math.max(0, st - h45.st), x2 = Math.max(0, xu - h45.xu) - Math.max(0, xt - h45.xt) + (a2 - b2) * 0.08, w2 = x2 > 0.15 ? '우리가 앞서요' : x2 < -0.15 ? '상대가 앞서요' : '팽팽해요';
         if (a2 + b2 > 0) P.push({ t: 'half', bar: { k: '후반만 보면 · <b>' + w2 + '</b>', a: '<small>슈팅</small> ' + a2, b: '<small>슈팅</small> ' + b2, seg: [a2 + Math.max(0, xu - h45.xu) * 2, 0, b2 + Math.max(0, xt - h45.xt) * 2], mid: '' }, cls: x2 > 0.15 ? '' : x2 < -0.15 ? ' bad' : ' even', l1: '후반만 보면 <b>' + w2 + '</b>', l2: '' }); } } catch (e) { }
     if (C.note) P.push({ t: 'note', nk: C.note, cls: ' even', l1: C.note.l1, l2: C.note.l2 });
+    if (!hasXg) P = P.filter(function (x) { return x.t !== 'flow' && x.t !== 'race' && x.t !== 'half'; });
     if (one && ovCfg().strip) P = P.filter(function (x) { return x.t !== 'stat'; });   /* one-nodup-v2 (PC 12-08 R2): never the same numbers as the row right above, even when it is the only page */
     C.pages = P; turn(); return Q ? { kind: 'live', pages: C.qk ? [{ t: 'note', nk: C.qk, cls: ' even', l1: C.qk.l1, l2: C.qk.l2 }] : [], i: 0, tm: C.tm, pa: 0, pin: false } : { kind: 'live', pages: C.pages, i: C.i, tm: C.tm, pa: C.pAt, pin: !!C.pin, mn: min };
   }
@@ -23040,6 +23054,49 @@
     if (now - (state.gwOnAt || 0) > 400) { state.gwOnAt = now; try { localStorage.setItem('yagobi.gwon', String(now)); } catch (e) { } }   // the 비서 caption waits for the card
     return true;
   }
+  // The normal note window reuses the existing lazy pnote module. Compact, one-line
+  // and alternative overlay modes retain their own geometry and window controls.
+  function gs4Enabled() {
+    try { return localStorage.getItem('yagobi.opta4') !== '0'; } catch (_) { return true; }
+  }
+  function gs4View(sh,d,now) {
+    if (!gs4Enabled() || sh.ovc) return null;
+    var Y = window.YG, M = Y && Y.mods && Y.mods.pnote, R = M && M.opta4;
+    if (!R) {
+      if (!state.pnLd && Y) { state.pnLd = 1; pnH(); loadMod('pnote', gsPnCss); }
+      return null;
+    }
+    gsPnCss();
+    var C = state.gslC || {}, live = sh.kind === 'live', p = live && sh.pages[sh.i], tm = sh.tm || {};
+    if (live && !p) return null;
+    if (p) ovNoteBeat(p);
+    var mn = sh.mn != null ? sh.mn : live ? mcMinute(d.liveMatch.match) : sh.min;
+    var start = live ? sh.pa || C.pAt || 0 : sh.at || 0, ms = sh.kind === 'ft' ? GF_MS : GS_MS;
+    var col = tm.cu || (d && d.color) || '';
+    if (live) {
+      ms = p.t === 'rank' ? (mn >= 75 && C.clip4 ? 6e5 : GSL_ROT + 4000) : GSL_ROT;
+      if (C.pend) { start = C.tAt; ms = 3000; }
+      if (C.hold > now) ms = Math.max(ms, C.hold - start);
+      if (!sh.pa || sh.pin) ms = 0;
+    } else {
+      var m = d && d.liveMatch && d.liveMatch.match;
+      if (m) col = (mnMineHome(d,m) ? m.hcol : m.acol) || col || (C.tm || {}).cu || '';
+      if (sh.smp && !sh.at) ms = 0;
+    }
+    var key = (live ? 'L4|' + p.t + ':' + (p.nk && p.nk.id || '') : sh.smp && !sh.at ? 'mv4' : 'g4|' + (sh.kind || 'goal'))
+      + '|' + [start,ms,!!sh.pin].join('|');
+    var stamp = [key,live && sh.pages.length,sh.i,col,mn,sh.who,sh.ast,sh.n,sh.today,sh.sub,sh.p1,sh.mean,sh.og].join('|'), cache = state.gs4Memo;
+    if (cache && cache.p === p && cache.stamp === stamp) return cache;
+    var opts = {key:key,col:col,min:mn,n:live ? sh.pages.length : 0,i:sh.i,pin:sh.pin,canPin:live && !gsQuiet(),start:start,ms:ms};
+    if (p && p.t === 'rank' && p.rows) opts.cut = gsCutOf(p.rows);
+    if (!live) {
+      if (sh.p1 != null && Number.isFinite(sh.p1)) opts.win = gsPct(sh.p1);
+      if (sh.who && !sh.smp) opts.name = lastName(sh.who);
+    }
+    var model = p ? R.live(p,sh,d,opts) : R.moment(sh,opts);
+    return state.gs4Memo = {p:p,stamp:stamp,key:key,model:model,renderer:R};
+  }
+
   function gsWinTick(d) {
     if (!ovAllows('info')) return true;   // old timers may fire after a mode change
     var root = $('ovRoot'), now = Date.now(), mv = !!state.ovMove, c = null; ovGlassSync();
@@ -23074,12 +23131,19 @@
       return fjDraw(root, c, fjq, now);
     }
     if (!sh && /^fj\|/.test(state.gsShown)) gsHide(root);
-    if (!sh) { if (state.gsShown && !state.gsFade) { if (/^S?(mv|L)/.test(state.gsShown) || !gsOn()) gsHide(root); else gsFadeOut(root); } return !!state.gsFade; }
+    if (!sh) { if (state.gsShown && !state.gsFade) { if (/^S?(mv|L|g4\|)/.test(state.gsShown) || !gsOn()) gsHide(root); else gsFadeOut(root); } return !!state.gsFade; }
     if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
-    var gcol = '', skinOn = gsSkinOn(), liveHtml = sh.kind === 'live' ? (sh.ovc ? sh.html : skinOn ? gsSkinHtml(sh) : gsLiveHtml(sh)) : '', slimOn = skinOn && gsSlim(), key = (slimOn ? 'S' : '') + (sh.kind === 'live' ? 'L' + gsZoom() + liveHtml : (sh.smp ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') ); gcol = skinOn && sh.kind !== 'live' && sh.kind !== 'red' && sh.kind !== 'ft' ? gsGoalCol(d, !!sh.ours) : '';
+    var gcol = '', skinOn = gsSkinOn(), view4 = null;
+    try { if (skinOn) view4 = gs4View(sh,d,now); } catch (e) { view4 = null; }
+    var liveHtml = !view4 && sh.kind === 'live' ? (sh.ovc ? sh.html : skinOn ? gsSkinHtml(sh) : gsLiveHtml(sh)) : '', slimOn = skinOn && gsSlim(), key = view4 ? view4.key + '|' + gsZoom() : (slimOn ? 'S' : '') + (sh.kind === 'live' ? 'L' + gsZoom() + liveHtml : (sh.smp ? 'mv' : 'g' + sh.at) + '|' + (sh.who || '') ); gcol = skinOn && sh.kind !== 'live' && sh.kind !== 'red' && sh.kind !== 'ft' ? gsGoalCol(d, !!sh.ours) : '';
+    if (view4 && state.gsShown === key && root.__pn4 !== view4.model) {
+      view4.renderer.patch(root.firstElementChild,root.__pn4,view4.model);
+      root.__pn4 = view4.model;
+    }
     if (state.gsShown !== key) {
-      state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : '') + (slimOn ? ' gt-slim' : '') + (sh.ovc ? ' ovc-on' : ''); root.style.setProperty('--gsz', gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
-      root.innerHTML = (sh.kind === 'live' ? liveHtml : sh.kind === 'red' ? gxHtml(sh) : sh.kind === 'ft' ? gfHtml(sh, skinOn) : gsHtml(sh, !!sh.smp)) + (sh.smp ? '<div class="gs-mv">' + ovMvBtns() + '</div>' : '') + (sh.smp ? '' : ovGearHtml('gslive', 'gsx gsg') + '<button type="button" class="gsx" data-gsx="1" aria-label="닫기" title="한 번: 잠깐 쉬기 · 두 번: 이 경기 동안 끄기">\u2715</button>');
+      state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : '') + (slimOn ? ' gt-slim' : '') + (sh.ovc ? ' ovc-on' : ''); root.style.setProperty('--gsz', view4 && view4.model.compact ? Math.max(1,gsZoom()) : gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
+      root.__pn4 = view4 && view4.model;
+      root.innerHTML = (view4 ? view4.renderer.markup(view4.model,now) : sh.kind === 'live' ? liveHtml : sh.kind === 'red' ? gxHtml(sh) : sh.kind === 'ft' ? gfHtml(sh, skinOn) : gsHtml(sh, !!sh.smp)) + (sh.smp ? '<div class="gs-mv">' + ovMvBtns() + '</div>' : '') + (sh.smp ? '' : ovGearHtml('gslive', 'gsx gsg') + '<button type="button" class="gsx" data-gsx="1" aria-label="닫기" title="한 번: 잠깐 쉬기 · 두 번: 이 경기 동안 끄기">\u2715</button>');
       if (!root.__gsx) { root.__gsx = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-gsx]'); if (!t) return; e.stopPropagation(); try { var m0 = state.data && state.data.liveMatch && state.data.liveMatch.match, id0 = m0 ? mcId(m0) : '', o = state.gsX && state.gsX.id === id0 ? state.gsX : { id: id0, n: 0 }; o.n++; o.until = Date.now() + 90000; state.gsX = o; } catch (er) { } try { gsWinTick(state.data); } catch (er) { } }); }
       try { var ge = root.querySelector('.gt'); if (ge) { var gk = ge.getAttribute('data-gk'); if (state.gsGk !== gk) { state.gsGk = gk; ge.classList.add('gt-in'); } var pr = ge.querySelector('.gt-pr'); if (pr) { try { var pt = sh.pages && sh.pages[sh.i] && sh.pages[sh.i].t; if (pt === 'rank') pr.style.animationDuration = (sh.mn >= 75 ? 60 : (GSL_ROT + 4000) / 1000) + 's'; } catch (e) { } } if (pr) pr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+pr.getAttribute('data-pa') || now))) + 'ms'; } else state.gsGk = ''; } catch (e) { }   /* top-skin-v1: a new page slides in once; the thin line keeps its time through redraws */
       try { var ob = sh.ovc && root.querySelector('.ovc-bar'); if (ob) ob.style.animationDelay = '-' + (sh.el || 0) + 'ms'; } catch (e) { }   /* the time line keeps its time; the delay is never part of the html (that redrew the card every tick) */

@@ -354,7 +354,182 @@
     }
     return k;
   };
+
+  // Opta 4: data objects are created only for the page actually selected.
+  // Draw within the 140 × 46 content box. Never interpolate data into SVG markup unescaped.
+  function on4() { return Y.pn4On && Y.pn4On(); }
+  function safe(s) {
+    return plain(s).replace(/[&<>"']/g, function(x) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x];
+    });
+  }
+  function validShot(q) {
+    return q && [q.x,q.y].every(v=>num(v)!=null && v>=0 && v<=100) &&
+      num(q.xg)!=null && q.xg>=0 && q.xg<=1 && typeof q.goal==='boolean';
+  }
+  function groupPic(p) {
+    var rows=arr(p.rows).filter(Boolean), t=p.type;
+    var row='display:flex;align-items:center;justify-content:space-between;gap:4px;height:15px;', fit='white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    var track='display:block;height:5px;overflow:hidden;border-radius:2px;background:', html='';
+    if (t==='split') {
+      rows.filter(r=>num(r.a)!=null && r.a>=0 && num(r.b)!=null && r.b>=0).slice(0,2).forEach(function(r) {
+        var sum=+r.a + +r.b, w=sum?100*r.a/sum:0;
+        html+='<div style="'+row+'"><span>'+safe(r.la || r.a+(r.u||''))+'</span><span style="'+fit+'color:#9cb0d5">'+safe(r.k)+'</span><span>'+safe(r.lb || r.b+(r.u||''))+'</span></div>'+
+          '<div style="'+track+(sum?'#6d7cff':'#25385e')+'"><span style="'+track+'#2ee6c5;width:'+w.toFixed(2)+'%"></span></div>';
+      });
+    } else if (t==='pct') {
+      rows.filter(r=>num(r.pct)!=null && num(r.v)!=null && r.k).slice(0,3).forEach(function(r) {
+        html+='<div style="'+row+'" title="경기 내 백분위 '+Math.round(between(r.pct,0,100))+'"><span style="'+fit+'width:43px;color:#9cb0d5">'+safe(r.k)+'</span>'+
+          '<span style="'+track+'#1d2a4d;flex:1"><span style="'+track+'linear-gradient(90deg,#2ee6c5,#9ff5e6);width:'+between(r.pct,0,100)+'%"></span></span>'+
+          '<span style="min-width:20px;text-align:right;font-weight:800">'+safe(r.v)+'</span></div>';
+      });
+    } else if (t==='goal') {
+      rows.slice(0,3).forEach(function(r) {
+        if (r[0]!=null && r[1]!=null && !/[?？]/.test(r[0]+''+r[1]))
+          html+='<div style="'+row+(/^\d+\s*[–:-]\s*\d+$/.test(r[0])?'color:#f2b134;font-weight:800':'')+'"><span style="'+fit+'">'+safe(r[0])+'</span><span style="'+fit+'">'+safe(r[1])+'</span></div>';
+      });
+    }
+    return html ? '<div style="width:100%;display:flex;flex-direction:column;justify-content:center;gap:'+(t==='split'?'2':'0')+'px;color:#c7d2e8;font-size:max(11px,var(--pn4-min,11px));line-height:14px">'+html+'</div>' : '';
+  }
+  Y.pn4Html = function(p) {
+    if (!p || !on4()) return '';
+    var t=p.type, s='', label='', mint='#2ee6c5', amber='#f2b134', axis='<path d="M0 23H140" stroke="#364d78"';
+    if (t==='line') {
+      var pts=arr(p.pts).filter(q=>q && num(q[0])!=null && num(q[1])!=null && q[1]>=0 && q[1]<=1);
+      if (pts.length<2) return '';
+      var start=+pts[0][0], span=pts[pts.length-1][0]-start;
+      if (!(span>0)) return '';
+      var dots='', line=pts.map(function(q) {
+        var x=(3+134*(q[0]-start)/span).toFixed(1), y=(43-40*q[1]).toFixed(1);
+        if(q[2]) dots+='<circle cx="'+x+'" cy="'+y+'" r="2.8" fill="'+amber+'" stroke="#0c1a3c"/>';
+        return x+','+y;
+      }).join(' ');
+      label='승리 확률 추이 · 금색은 골';
+      s=axis+' stroke-dasharray="2 3"/><polygon points="3,46 '+line+' 137,46" fill="'+mint+'" opacity=".18"/>'+
+        '<polyline points="'+line+'" fill="none" stroke="'+mint+'" stroke-width="1.6" stroke-linejoin="round"/>'+dots;
+    } else if(t==='bars') {
+      var values=arr(p.values).slice(-26).map(num);
+      if(!values.some(v=>v!=null)) return '';
+      var max=Math.max(.05,...values.map(Math.abs)), dx=136/values.length;
+      label='경기 흐름 · 위는 우리 팀, 아래는 상대';
+      s=axis+'/>';
+      values.forEach(function(v,i) {
+        if (!v) return;
+        var h=21*Math.abs(v)/max, w=Math.min(10,dx*.78);
+        s+='<rect x="'+(2+(i+.5)*dx-w/2).toFixed(1)+'" y="'+(v>0?23-h:23).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1" fill="'+(v>0?mint:'#6d7cff')+'"/>';
+      });
+    } else if(t==='pitch') {
+      var shots=arr(p.shots);
+      if (!shots.length || !shots.every(validShot)) return '';
+      label='슛 위치 · 크기는 xG, 금색은 득점';
+      s='<g stroke="#53888f" stroke-width=".8" fill="none"><rect x="4" y="2" width="132" height="42" rx="1" fill="#0b343e"/><path d="M70 2V44M4 10H23V36H4M136 10H117V36H136M4 17H11V29H4M136 17H129V29H136M136 19H139V27H136"/><circle cx="70" cy="23" r="6"/></g>';
+      shots.slice().sort((a,b)=>a.goal-b.goal || b.xg-a.xg).forEach(function(q) {
+        s+='<circle cx="'+(5+1.30*q.x).toFixed(1)+'" cy="'+(4+.38*q.y).toFixed(1)+'" r="'+(1.6+3*Math.sqrt(q.xg)).toFixed(1)+'" stroke="#09122c" stroke-width=".8" fill="'+(q.goal?amber:mint)+'" opacity="'+(q.goal?1:.8)+'"/>';
+      });
+    } else if(t==='ringnum' && num(p.v)!=null) {
+      var val=Math.round(100*between(p.v,0,1)), text=String(p.big||'');
+      if(!text || text.length>4) text=val+'%';
+      return '<div style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px">'+
+        '<svg viewBox="0 0 46 46" width="46" height="46" style="flex:none"><circle cx="23" cy="23" r="20" stroke="#25385e" fill="none" stroke-width="4"/>'+
+        '<circle cx="23" cy="23" r="20" fill="none" stroke="'+mint+'" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="'+val+' 100" transform="rotate(-90 23 23)"/>'+
+        '<text x="23" y="27.5" text-anchor="middle" fill="#eef1f5" font-weight="850" font-size="13">'+safe(text)+'</text></svg>'+
+        '<span style="font-size:max(11px,var(--pn4-min,11px));line-height:15px;color:#c7d2e8">'+safe(p.cap)+'</span></div>';
+    } else return groupPic(p);
+    return '<svg viewBox="0 0 140 46" width="100%" height="46" role="img" aria-label="'+label+'">'+s+'</svg>';
+  };
+
+  function split(r,k) {
+    return {type:'split',rows:[{a:r.a,b:r.b,la:r.la,lb:r.lb,k:k||r.cap}]};
+  }
+  function upgrade(id,c,k,p) {
+    if (!on4()) return p;
+    if (id==='flow' && c.flowBins) {
+      var bins=c.flowBins();
+      if (bins) return {type:'bars',values:bins[0].map((v,i)=>v-bins[1][i])};
+    }
+    if (p.type==='bar') return split(p);
+    if (p.type==='ring' && id!=='now') return {type:'ringnum',v:p.v,big:p.big,cap:p.cap};
+    if (p.type==='face' && p.ring!=null && /^(mile|tally|fjclub|fjapps|fjhatw|race)$/.test(id)) {
+      var value=String(p.cap).match(/^\d+/);
+      return {type:'ringnum',v:p.ring,big:value && value[0],cap:k.pr && k.pr.lab || p.cap};
+    }
+    if (p.type==='gauge' && /^(level|mission|promise)$/.test(id))
+      return {type:'ringnum',v:p.v/100,big:p.v+'%',cap:p.cap};
+    return p;
+  }
+
+  var boardWin;
+
+  // Reuse native gsLive pages. They already own the rotation slots, xG and five-minute bins.
+  Y.pn4Page = function(p,c,d) {
+    if (!p || !on4()) return null;
+    var m=d && d.liveMatch && d.liveMatch.match, tm=c && c.tm || {}, mid=p.mid;
+    if (p.t==='stat' && mid) {
+      if (num(mid.a)==null || mid.a<0 || num(mid.b)==null || mid.b<0) return null;
+      if (m && (!pair({us:m.hStats,th:m.aStats},'ExpectedGoals'))) return null;
+      var cells=arr(mid.cells).filter(q=>q && num(q.a)!=null && q.a>=0 && num(q.b)!=null && q.b>=0);
+      var rows=['점유','슈팅','유효'].map(k=>cells.find(q=>q.k===k)).filter(Boolean).slice(0,2)
+        .map(q=>({a:q.a,b:q.b,k:q.k==='슈팅'?'슛':q.k,u:q.u}));
+      var a=(+mid.a).toFixed(2), b=(+mid.b).toFixed(2);
+      if (!rows.length) rows.push({a:mid.a,b:mid.b,k:'xG',la:a,lb:b});
+      return {op4:{lab:window.screen && window.screen.height<=800?'H2H':'HEAD TO HEAD',ko:'경기 기록',ctx:tm.us && tm.th ? clean(tm.us)+' · '+clean(tm.th) : '우리 팀 · 상대',big:a,sub:' : '+b+' xG'},
+        pic:{type:'split',rows:rows}};
+    }
+    if (p.t==='flow' && arr(p.mo).some(v=>num(v)!=null)) {
+      var seg=arr(p.bar && p.bar.seg), u=num(seg[0]), v=num(seg[2]);
+      if (u==null || v==null || u<0 || v<0 || !(num(p.sp)>0)) return null;
+      var who=p.cls===' bad'?'상대 쪽':p.cls===' even'?'팽팽':'우리 쪽';
+      return {op4:{lab:'MOMENTUM',ko:'흐름',ctx:'최근 '+p.sp+'분',big:who,
+        em:u+v>0?'우리 '+Math.round(100*u/(u+v))+'%':''},pic:{type:'bars',values:p.mo}};
+    }
+    if (p.t==='win' && m) return boardWin(d,m);
+    return null;
+  };
+
+  // These fields are optional. Never infer shot coordinates from player totals or formation.
+  function shotCard(c,s,o) {
+    var shots=arr(o.shots);
+    if (!shots.length || !shots.every(validShot) || shots.filter(q=>q.goal).length>o.a) return null;
+    var x=shots.reduce((sum,q)=>sum+ +q.xg,0).toFixed(2), big=shots.length+'회';
+    return {tag:'경기 기록',t:'우리 팀 슛',l1:'슛 <em>'+big+'</em>',l2:'xG '+x,
+      op4:{lab:'SHOT MAP',ko:'슛 위치',ctx:'우리 팀 · '+o.min+'′',big:big,em:'xG '+x},
+      pic:{type:'pitch',shots:shots}};
+  }
+  // The delay queue holds value copies. FM's next sample must not change queued player stats.
+  function capture(list,mine) {
+    return arr(list).filter(p=>p && p.rating>0).map(p=>({
+      mine:mine,name:p.name,id:p.id,rating:p.rating,goals:p.goals,shots:p.shots,aerialOk:p.aerialOk,
+      assists:p.assists,keyPasses:p.keyPasses,saves:p.saves,tackles:p.tackles,interceptions:p.interceptions,
+      dribbles:p.dribbles,onTarget:p.onTarget,passesOk:p.passesOk,passes:p.passes
+    }));
+  }
+  function matchPlayer(c,s,o) {
+    var men=arr(o.men).filter(p=>p && num(p.rating)>0 && p.rating<=10 && clean(p.name));
+    var p=leader(men,x=>x.rating);
+    if (!p || men.length<2 || /[?？]/.test(clean(p.name))) return null;
+    // Midrank among rated players in this fixture, with missing observations excluded per field.
+    var rows=[], fields={goals:'득점',shots:'슛',aerialOk:'공중볼',assists:'도움',keyPasses:'키패스',
+      saves:'선방',tackles:'태클',interceptions:'가로채기',dribbles:'드리블',onTarget:'유효 슛',passesOk:'성공 패스',passes:'패스'};
+    for (var key of Object.keys(fields)) {
+      if (key==='passes' && num(p.passesOk)!=null) continue;
+      var x=num(p[key]);
+      if (!(x>0)) continue;
+      var values=men.map(q=>num(q[key])).filter(v=>v!=null && v>=0);
+      if (values.length<2 || values.every(v=>v===x)) continue;
+      var rank=values.filter(v=>v<x).length+(values.filter(v=>v===x).length-1)/2;
+      rows.push({k:fields[key],v:x,pct:Math.round(100*rank/(values.length-1))});
+      if(rows.length===3) break;
+    }
+    if (rows.length!==3) return null;
+    var name=clean(p.name), big=(+p.rating).toFixed(1), sq=p.mine && findPlayer(c.d.squad,name);
+    var tie=men.filter(q=>+q.rating===+p.rating).length>1, em=+p.goals===3?'해트트릭':tie?'공동 1위':'평점 1위';
+    var id=num(p.id)>0?+p.id:sq && num(sq.id)>0?+sq.id:null;
+    return {tag:'오늘의 선수',t:safe(name),l1:'평점 <em>'+big+'</em>',l2:em,
+      op4:{lab:'PLAYER',ko:'오늘의 선수',ctx:name,big:big,em:em,face:{id:id,name:name}},pic:{type:'pct',rows:rows}};
+  }
+
   function choose(id,c,k) {
+    if (on4() && k.pic && /^(winprob|shotmap|player-of-match)$/.test(id)) return k.pic;
     if (id==='now' && k.pic) return k.pic;
     if (/^(winprob|firstgoal|debut)$/.test(id) && k.pic &&
         k.pic.type===({winprob:'ring',firstgoal:'chips',debut:'face'})[id]) return k.pic;
@@ -378,7 +553,7 @@
       pic.color=valid.test(c.d.color)?c.d.color:'#7a1f3d';
       pic.oppColor=valid.test(opp) && opp.toLowerCase()!=='#8b97ab'?opp:'#4a5568';
     }
-    return pic;
+    return upgrade(id,c,k,pic);
   };
 // storypic: the existing board feed supplies snapshots. No timer and no edits to pnote's store.
   (function () {
@@ -436,7 +611,13 @@
       if (s.at != null && (now < s.at || min < s.min - 4)) { s.queue = []; s.hist = []; s.old = null; s.at = null; }
       while (s.queue.length && now - s.queue[0].at >= lag) {
         var old = s.queue.shift();
-        s.hist[old.min] = old;
+        // Keep only scalar observations in the match history, never whole squads or shot lists.
+        var prev=s.hist[old.min];
+        if (!on4()) s.hist[old.min]=old;
+        else if (!prev || prev.a!==old.a || prev.b!==old.b || prev.ru!==old.ru || prev.rt!==old.rt) {
+          var point=s.hist[old.min]={min:old.min,a:old.a,b:old.b,ru:old.ru,rt:old.rt,x:old.x,y:old.y};
+          if (s.rates && Y.winAt && point.min<=94 && !s.seen.winprob) point.w=probability(s.rates,point);
+        }
         if (now - old.at <= 40000) s.old = old;
       }
       if (s.at != null && now - s.at >= 0 && now - s.at < 900) return s.ok ? s : null;
@@ -453,6 +634,13 @@
       var ru = reds(m.hMen, m.hInc), rt = reds(m.aMen, m.aInc);
       var snap = { at: now, min: min, a: a, b: b, ru: mh ? ru : rt, rt: mh ? rt : ru,
         x: n(us.ExpectedGoals), y: n(th.ExpectedGoals), player: youth(d, mh ? m.hMen : m.aMen, m.date, min) };
+      if (on4()) {
+        if (min>=55 && !s.seen['player-of-match']) {
+          snap.men=capture(mh?m.hMen:m.aMen,true).concat(capture(mh?m.aMen:m.hMen,false));
+        }
+        var shots=mh?m.hShots:m.aShots;
+        if (!s.seen.shotmap && Array.isArray(shots)) snap.shots=shots.map(q=>q && {x:q.x,y:q.y,xg:q.xg,goal:q.goal});
+      }
       s.now = snap; s.ok = true;
       s.queue.push(snap);
       return s;
@@ -464,10 +652,50 @@
       var w = Y.winAt(r, p.min, p.a, p.b, p.ru, p.rt, x ? p.x : null, x ? p.y : null);
       return w && n(w[0]) != null && w[0] <= 1 ? +w[0] : null;
     }
+
+    function winGraph(m,s,o) {
+      if (!s.rates || !Y.winAt || !o || o.min>94 || o.a!==s.now.a || o.b!==s.now.b || Date.now()-o.at>40000) return null;
+      var pts=[], last, delta;
+      s.hist.forEach(function(p) {
+        if (p.min>o.min) return;
+        if (p.w===undefined) p.w=probability(s.rates,p);
+        if (p.w==null) return;
+        // A step in the visible score can mark a goal even if FM did not supply an incident.
+        pts.push([p.min,p.w,!!last && p.a+p.b>last.a+last.b]);
+        last=p;
+      });
+      if (pts.length<2 || !last || last.min!==o.min) return null;
+      var old=s.hist[o.min-15], percent=Math.round(last.w*100);
+      if(old && old.w!=null) delta=percent-Math.round(old.w*100);
+      if (Y.mcIncKind && Y.mcIncMin) {
+        var goals=arr(m.hInc).concat(arr(m.aInc)).filter(e=>e && /^(goal|og)$/.test(Y.mcIncKind(e.type)))
+          .map(e=>num(Y.mcIncMin(e))).filter(t=>t>0 && t<=o.min);
+        if (goals.length && goals.length===o.a+o.b) {
+          pts.forEach(q=>q[2]=false);
+          goals.forEach(function(t) {
+            if (t<pts[0][0]) return;
+            var pt=pts.find(q=>q[0]>=t);
+            if (pt) pt[2]=true;
+          });
+        }
+      }
+      var ctx=delta!=null?'15분 전 대비':o.min+'분 기준', big=percent+'%';
+      return {tag:'경기 전망',t:'승리 확률',l1:'승리 확률 <em>'+big+'</em>',l2:ctx,
+        op4:{lab:'WIN PROB',ko:'승 확률',ctx:ctx,big:big,em:delta?(delta>0?'▲':'▼')+Math.abs(delta)+'%p':delta===0?'유지':''},
+        pic:{type:'line',pts:pts}};
+    }
+    boardWin=function(d,m) {
+      var s=sample(d,null);
+      return s && winGraph(m,s,s.old);
+    };
+
     function win(c, s, o) {
       if (!s.rates || !Y.winAt || o.min < 20 || o.min > 94) return null;
-      var prev = s.hist[o.min - 15], a = probability(s.rates, o), b = prev ? probability(s.rates, prev) : null;
+      var prev = s.hist[o.min - 15], point = s.hist[o.min];
+      var a = point && point.w!==undefined ? point.w : probability(s.rates,o);
+      var b = prev ? (prev.w!==undefined ? prev.w : probability(s.rates,prev)) : null;
       if (a == null || (!(o.min >= 60 && Math.abs(o.a - o.b) <= 1) && (b == null || Math.abs(a - b) + 1e-10 < 0.1))) return null;
+      if (on4()) return winGraph(c.m,s,o);
       var big = Math.round(a * 100) + '%', cap = b == null ? o.min + '분 기준' : '15분 전 ' + Math.round(b * 100) + '%';
       var diff = b == null ? 0 : Math.round(a * 100) - Math.round(b * 100);
       var l2 = diff ? '15분 전보다 ' + Math.abs(diff) + '%p ' + (diff > 0 ? '올랐어요.' : '내렸어요.') : '한 골로 흐름이 달라질 수 있어요.';
@@ -513,9 +741,9 @@
         pic: { type: 'face', id: p.id, name: p.name, ring: null, cap: cap, mark: p.debut ? '★' : '' } };
     }
 
-    function kind(id, from, make) {
-      return { id: id, cat: 'sit', at: [from, 130], make: function (c) {
-        if (!c || !c.d || !c.m) return null;
+    function kind(id, from, make, extra) {
+      return { id: id, opta4: !!extra, cat: 'sit', at: [from, 130], make: function (c) {
+        if (!c || !c.d || !c.m || (extra && !on4()) || (on4() && c.scoreHeld)) return null;
         var s = sample(c.d, c), o = s && s.old;
         if (!o || s.seen[id] || Date.now() - o.at > 40000 || o.a !== s.now.a || o.b !== s.now.b) return null;
         if (c.sc && (n(c.sc.us) !== o.a || n(c.sc.th) !== o.b)) return null; // score corrected while throttled
@@ -524,7 +752,8 @@
         return k;
       } };
     }
-    Y.pnExtra = [kind('firstgoal', 1, opening), kind('debut', 1, debut), kind('winprob', 20, win)];
+    Y.pnExtra = [kind('firstgoal', 1, opening), kind('debut', 1, debut), kind('winprob', 20, win),
+      kind('shotmap', 10, shotCard, true), kind('player-of-match', 55, matchPlayer, true)];
   }());
   // Called by the module queue once pnote has registered its two public data entry points.
   // Forward arguments, return values and errors unchanged. Do not patch the renderer or its state.

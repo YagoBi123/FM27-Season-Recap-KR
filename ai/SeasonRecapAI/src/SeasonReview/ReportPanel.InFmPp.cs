@@ -79,8 +79,9 @@ namespace SeasonReview
         private static readonly Color PpSubOffBg = new Color(0.227f, 0.110f, 0.110f, 1f);        // #3a1c1c
         private static readonly Color PpSubOffFg = new Color(1.000f, 0.541f, 0.478f, 1f);        // #ff8a7a
 
-        // ppmix-v1: 262 px @ 1080p (via PpPx), 244 physical px @ 720p (via PpPanelScale)
-        private float PpWidthNow => PpPanelScale() < 0.74f ? (PpWidth720 / PpPanelScale()) : PpPx(PpWidth1080);
+        private float PpWidthNow => _ppBuiltFour
+            ? (PpPanelScale() < .74f || Screen.height <= 720 ? 320f / PpPanelScale() : PpPx(356f))
+            : (PpPanelScale() < .74f ? PpWidth720 / PpPanelScale() : PpPx(PpWidth1080));
 
         private static float PpPx(float px1080) => px1080 / InFmTextK();
         private static float PpFs(float px1080, bool is720, float minFs) => is720 ? Mathf.Max(px1080 / InFmTextK(), minFs) : (px1080 / InFmTextK());
@@ -119,6 +120,7 @@ namespace SeasonReview
         private string _ppHeaderClubCache, _ppScoreCache, _ppVsCache, _ppMinCache, _ppMvpNameCache, _ppMvpRtCache, _ppMoreCache;
         private string _ppCrestIniCache;
         private byte _ppMvpRtToneCache;
+        private float _ppBuiltScale;
         private bool _ppBuiltThin, _ppBuilt720, _ppBlink;
 
         // Cross-file compatibility arrays referenced by ReportPanel.InFmScorer.cs ClearScorerFaces() (slot 0 = hero face)
@@ -435,8 +437,11 @@ namespace SeasonReview
 
                 bool wantThin = _uiThin && !_moveBroken;
                 bool want720 = PpPanelScale() < 0.74f;
+                bool wantFour = !_infmNamed.Contains("-fotmob4");
                 // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
-                if (_ppObject != null && (_ppBuiltThin != wantThin || _ppBuilt720 != want720 || _ppBuiltColsSig != CurrentPpColsSig()))
+                if (_ppObject != null && (_ppBuiltFour != wantFour || _ppBuiltThin != wantThin || _ppBuilt720 != want720
+                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - PpPanelScale()) > .001f)
+                    || (now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
                     HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
                 {
@@ -444,6 +449,7 @@ namespace SeasonReview
                 }
 
                 _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
+                if (_mvPp.IsClosed(ppKey)) return;
                 TickInFmPpBench();
 
                 var c = HoldForSpoiler(now, raw);
@@ -501,7 +507,7 @@ namespace SeasonReview
             bool viewHome = _ppShowOpp ? !c.MineHome : c.MineHome;
             bool viewOurs = !_ppShowOpp;
 
-            int total = viewOurs ? LiveMatch.CopyOurMen(_ppBuf) : CopyPpSideMen(det, viewHome, _ppBuf);
+            int total = viewOurs ? LiveMatch.CopyOurMen(_ppBuf) : LiveMatch.CopySideMen(det, viewHome, _ppBuf);
             if (total <= 0 && !viewOurs)
             {
                 _ppShowOpp = false; viewHome = c.MineHome; viewOurs = true;
@@ -527,6 +533,14 @@ namespace SeasonReview
             if (_ppCrestMatchKey != null && _ppCrestMatchKey != crestMk) ClearPpMatchTextures();
             _ppCrestMatchKey = crestMk;
             PumpPpCrestDecode(crestMk, det, c.Home, c.Away, c.MineHome);
+
+            if (_pp4 != null)
+            {
+                PumpPpRowFaces(crestMk);
+                RefreshPp4(now, det, total, viewHome, viewOurs, c.Home, c.Away, c.Hs, c.As, c.Min, spoilerHeld);
+                if (!spoilerHeld) SetPpVisible(true);
+                return;
+            }
 
             string viewedClubRaw = viewHome ? c.Home : c.Away;
             int crestSlot = viewHome ? 0 : 1;
@@ -784,6 +798,8 @@ namespace SeasonReview
             _ppObject = host; _ppSettings = own;
             root.pickingMode = PickingMode.Ignore;
 
+            _ppBuiltFour = !_infmNamed.Contains("-fotmob4");
+            _ppBuiltScale = PpPanelScale();
             ReadPpCols();
             bool is720 = _ppBuilt720 = PpPanelScale() < 0.74f;
             _ppBuiltThin = _uiThin && !_moveBroken;
@@ -801,6 +817,11 @@ namespace SeasonReview
             yield return ("pp", "CreateDocument");
 
             foreach (var step in BakePpUiTextureSteps()) yield return step;
+            if (_ppBuiltFour)
+            {
+                foreach (var step in BuildPp4Steps(root, is720)) yield return step;
+                yield break;
+            }
             for (int r = 0; r < PpMaxRows; r++) { _ppFaceImg[r] = null; _ppFaceIni[r] = null; _ppFaceHas[r] = false; _ppFaceName[r] = null; }
 
             var look = _igLook;
@@ -1389,7 +1410,9 @@ namespace SeasonReview
         {
             ref var band = ref _ppBands[ours ? 0 : 1];
             if (!pal.Valid || (band.Palette == pal && band.Gradient != null)) return;
-            var gradient = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
+            var gradient = _ppBuiltFour
+                ? BakePpClubBandGradTex(Color.Lerp(P4Paper, pal.Left, .85f), P4Paper, P4Paper, "pp4-band")
+                : BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
             DropPpBandTexture(band.Gradient);
             DropPpBandTexture(band.Plate);
             if (gradient != null) _ppUiTextures.Add(gradient);
@@ -1407,7 +1430,7 @@ namespace SeasonReview
         private void ApplyPpHeaderBandPalette(PpClubBandPalette pal, bool ours)
         {
             if (_ppHeaderBand == null || !pal.Valid) return;
-            if (_ppBoard != null) _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
+            if (_ppBoard != null && !_ppBuiltFour) _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
             if (_ppCrestBox != null) _ppCrestBox.style.backgroundColor = new StyleColor(PpAmber);
             if (_ppCrestIni != null) _ppCrestIni.style.color = new StyleColor(pal.CrestFg);
 
@@ -1464,6 +1487,8 @@ namespace SeasonReview
             }
             if (todo == null) return;
             var jobs = todo.ToArray();
+            bool transparent = _ppBuiltFour;
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
             _ppCrestTask = Task.Run(() =>
             {
                 var res = new (int, int, ArtworkPixels)[jobs.Length];
@@ -1475,9 +1500,8 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (img.Bytes == null) throw new InvalidDataException("no logo");
-                            Plugin.LoadArtworkDecoder();
                             var rawPix = ArtworkPixels.Decode(img, 64);
-                            res[i] = (slot, 0xF2B134, ComposePpRectCrest(rawPix, 64, 242, 177, 52));
+                            res[i] = (slot, 0xF2B134, transparent ? rawPix : ComposePpRectCrest(rawPix, 64, 242, 177, 52));
                         }
                     }
                     catch (Exception) { res[i] = (slot, 0xF2B134, null); }
@@ -1530,6 +1554,7 @@ namespace SeasonReview
             ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName);
             if (faceImg == null) return;
 
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
             _ppMvpFaceTask = Task.Run(() =>
             {
                 try
@@ -1537,7 +1562,6 @@ namespace SeasonReview
                     using (DiskWrites.Forbid(PanelRead.Reason))
                     {
                         if (faceImg.Bytes == null) return (mk, pKey, (ArtworkPixels)null);
-                        Plugin.LoadArtworkDecoder();
                         var rawPix = ArtworkPixels.Decode(faceImg, 64);
                         return (mk, pKey, ComposePpCircleMvpFace(rawPix, 64));
                     }
@@ -1628,6 +1652,7 @@ namespace SeasonReview
                 ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
                 if (faceImg == null) continue;
                 string mk0 = mk, k0 = key;
+                try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
                 _ppRowFaceTask = Task.Run(() =>
                 {
                     try
@@ -1635,7 +1660,6 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (faceImg.Bytes == null) return (mk0, k0, (ArtworkPixels)null);
-                            Plugin.LoadArtworkDecoder();
                             var rawPix = ArtworkPixels.Decode(faceImg, 64);
                             return (mk0, k0, ComposePpCircleMvpFace(rawPix, 64));
                         }
@@ -1779,7 +1803,7 @@ namespace SeasonReview
         private IEnumerable<(string Piece, string Op)> BakePpUiTextureSteps()
         {
             // ppmix-v1: '오늘의 선수' horizontal gold->transparent gradient (rgba(242,177,52,.18) -> 0)
-            if (_ppMvpGradTex == null)
+            if (!_ppBuiltFour && _ppMvpGradTex == null)
             {
                 const int W = 128;
                 var rgba = new byte[W * 4];
@@ -1796,7 +1820,7 @@ namespace SeasonReview
             }
 
             // ppmix-v1: '오늘의 선수' default circular portrait matching mock.css .mf (radial-gradient #c9c9c9 at 50% 38% over #7a7a7a + 2 px #f2b134 ring)
-            if (_ppMvpAvatarTex == null)
+            if (!_ppBuiltFour && _ppMvpAvatarTex == null)
             {
                 const int S = 64;
                 var rgba = new byte[S * S * 4];
@@ -1834,7 +1858,7 @@ namespace SeasonReview
             }
 
             // ppmix-v1: crisp spherical soccer ball with continuous silver-white rim so it never blends into dark rows
-            if (_ppBallTex == null)
+            if (!_ppBuiltFour && _ppBallTex == null)
             {
                 const int S = 40;
                 var rgba = new byte[S * S * 4];
@@ -1881,6 +1905,7 @@ namespace SeasonReview
             }
 
             // ppmix-v1: pp-ring-num-v1 shared mask matching SVG stroke-width 2.2 on viewBox 20x20 (~11% stroke width)
+            if (_ppBuiltFour && !_ppColCond) yield break;
             if (_ppRingMask == null)
             {
                 var mask = new List<(int Offset, float Angle, byte Alpha)>(720);
@@ -2109,54 +2134,6 @@ namespace SeasonReview
         private static Color PpChipRatingBg(byte tier) =>
             tier == 4 ? PpChipTop : tier == 3 ? PpChipGood : tier == 2 ? PpChipMid : tier == 1 ? PpChipLow : Color.clear;
 
-        /// <summary>Copies either side's players from MatchNow without modifying SeasonReview.Core/LiveMatch.cs.</summary>
-        private static int CopyPpSideMen(LiveMatch.Detail m, bool homeSide, LiveMatch.PlayerSnap[] dst)
-        {
-            if (dst == null || dst.Length == 0 || m == null || !m.live || !LiveMatch.LiveNow) return 0;
-            var men = homeSide ? m.hMen : m.aMen;
-            if (men == null || men.Count == 0) return 0;
-            int n = 0;
-            int cameMask0 = 0, cameMask1 = 0, cameMask2 = 0, cameMask3 = 0;
-            for (int i = 11; i < men.Count; i++)
-            {
-                var q = men[i]; if (q == null) continue;
-                int v = q.on ?? (q.x != null && q.x.TryGetValue("MatchTime", out var qm) ? (int)qm : 0);
-                if (v <= 0 || v > 127) continue;
-                if (v < 32) cameMask0 |= 1 << v; else if (v < 64) cameMask1 |= 1 << (v - 32); else if (v < 96) cameMask2 |= 1 << (v - 64); else cameMask3 |= 1 << (v - 96);
-            }
-            bool Came(int v) => v > 0 && v <= 127 && ((v < 32 ? cameMask0 >> v : v < 64 ? cameMask1 >> (v - 32) : v < 96 ? cameMask2 >> (v - 64) : cameMask3 >> (v - 96)) & 1) != 0;
-            for (int i = 0; i < men.Count && n < dst.Length; i++)
-            {
-                var p = men[i];
-                if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
-                bool off = p.off != null || p.gone == true;
-                int mtm = p.x != null && p.x.TryGetValue("MatchTime", out var pm) ? (int)pm : 0;
-                bool hurt = i < 11 && !off && !p.yellow && !p.red && mtm > 0 && !Came(mtm);
-                dst[n++] = new LiveMatch.PlayerSnap
-                {
-                    Name = p.name,
-                    No = p.no ?? 0,
-                    Goals = p.goals ?? 0,
-                    Assists = p.assists ?? 0,
-                    Shots = p.shots ?? -1,
-                    OnTarget = p.onTarget ?? -1,
-                    Cond = p.cond ?? 0,
-                    On = p.on ?? 0,
-                    Off = p.off ?? 0,
-                    Rating = p.rating is double r && double.IsFinite(r) ? (float)r : 0f,
-                    Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
-                    Yellow = p.yellow,
-                    Red = p.red,
-                    SubbedOff = off,
-                    Body = string.IsNullOrWhiteSpace(p.body) ? (string.IsNullOrWhiteSpace(p.perf) ? null : p.perf) : p.body,
-                    Injured = hurt,
-                    PosMask = p.x != null && p.x.TryGetValue("Position", out var px) && px > 0 ? (int)px : 0,
-                    Mt = mtm,
-                };
-            }
-            return n;
-        }
-
         private void PpWebOrder(int total, int maxRows, ref int count)
         {
             int n = Math.Min(total, _ppUsed.Length);
@@ -2282,6 +2259,8 @@ namespace SeasonReview
 
         private void ClearPpMatchTextures()
         {
+            ClearPp4Graphs();
+            if (_pp4 != null) { _pp4.Expanded = null; _pp4.EventsFor = null; _pp4.EventHs = _pp4.EventAs = null; }
             _ppCrestMatchKey = null;
             _ppCrestTriedMask = 0;
             _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;
@@ -2316,6 +2295,7 @@ namespace SeasonReview
             ResetInFmPpBenchRefs();
             ClearPpMatchTextures();
             ClearPpUiTextures();
+            _pp4 = null; _ppBuiltFour = false;
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (ppmix-v1): removed (" + why + ").");
