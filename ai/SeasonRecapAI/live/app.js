@@ -4304,7 +4304,7 @@
   // v5.19 release: the in-match control set (window switch, 야고비 subs/tactics board/half-time popup that write to FM)
   // is a beta for a later update. Off unless switched on in 설정 → 실험 기능; off means those mods never load.
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
-  function labOn(k) { if (k === 'pnote') return false;   /* pn-one-v1 (jacob 12-13 22:41 KST 'ㅇㅋ'): the 중계 노트 lab is gone; its cards already feed the 정보창 board, so one window shows them */ try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
+  function labOn(k) { if (k === 'pnote') return false; if (!k || k === 'inmatch') return false;   /* no-fm-cmd-v1 (jacob 12-14 21:36 KST '야고비에서 에펨에 명령해서 하는건 다 안하는걸로'): the in-match FM control lab (교체 · 전술판 · 전술 조정 · 위기 대응 · 팀 토크) is gone for good; the code stays, nothing turns it back on */   /* pn-one-v1 (jacob 12-13 22:41 KST 'ㅇㅋ'): the 중계 노트 lab is gone; its cards already feed the 정보창 board, so one window shows them */ try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
   var TAC_DEF = { zone: 1, pair: 1, subs: 1, cmp: 1, ab: 0, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
@@ -4314,6 +4314,12 @@
     if (!st) { st = document.createElement('style'); st.id = 'tac-off-css'; st.textContent = 'html.no-tactic .nav [data-view="tactic"],html.no-tactic [data-view="tactic"].nav-item,html.no-tactic button[data-view="tactic"],html.no-tactic [data-ccgo="tactic"]{display:none!important}'; document.head.appendChild(st); }
     document.documentElement.classList.toggle('no-tactic', !tacCfg().on);
   }
+  // no-fm-cmd-v1: one gate for every window, so no old button or module can still send subs / tactic tweaks to FM
+  (function () { try { var F = window.fetch; if (!F || F.__noFm) return; var NO = /\/api\/match\/(sub|tweak)(\?|$)/;
+    var W = function (u, o) { try { var url = typeof u === 'string' ? u : (u && u.url) || '', m = (o && o.method) || (u && u.method) || 'GET';
+      if (NO.test(url) && String(m).toUpperCase() === 'POST') return Promise.resolve(new Response('{"ok":false,"error":"야고비는 FM에 명령하지 않아요 · FM에서 해 주세요"}', { status: 200, headers: { 'Content-Type': 'application/json' } })); } catch (e) { }
+      return F.apply(this, arguments); };
+    W.__noFm = 1; window.fetch = W; } catch (e) { } })();
   function labSet(on, k) { try { localStorage.setItem('yagobi.lab.' + (k || 'inmatch'), on ? '1' : '0'); } catch (e) { }  }
   // v5.19.7 (jacob "전환관련은 다 꺼줘", frame drops): the FM ↔ Yagobi window switch starts off once for everyone; it can be switched on again in 실험 기능.
   try { if (localStorage.getItem('yagobi.mig.swoff') !== '1') { var c0 = JSON.parse(localStorage.getItem('yagobi.pitch') || '{}') || {}; if (c0.pop2) { c0.pop2 = false; localStorage.setItem('yagobi.pitch', JSON.stringify(c0)); } localStorage.setItem('yagobi.mig.swoff', '1'); } } catch (e) { }
@@ -4622,7 +4628,7 @@
         + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + link('data-stface="1"', '🖼️', '얼굴 팩 폴더', '다른 드라이브에 깐 선수 얼굴 팩 연결') + link('data-stkeys="1"', '⌨️', '단축키 바꾸기', '위치 조정 ' + esc(hk.move) + ' · 잠깐 숨기기 ' + esc(hk.hide) + ' · 메뉴 키 · 게임 안 키')
         + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · FM 위 창 · 연결이 잘 되는지 점검') + link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)') + '</div>' + YG_DISCLAIMER)
       + sec('lab', '🧪', '실험 기능', '아직 다듬는 중이라 접어 뒀어요',
-        fold('labf', '🧪 실험 기능 보기', '기본 꺼짐 · 베타', '<div class="st-grid">' + tog('data-nslab="1"', labOn(), '🧪', '경기 중 야고비에서 FM 조작' + '<i class="yg-lab">🧪 실험</i>', '켜면 야고비에서 교체 · 전술판 · 하프타임 지시를 해요 · 다음 경기부터', ' st-labw')
+        fold('labf', '🧪 실험 기능 보기', '기본 꺼짐 · 베타', '<div class="st-grid">'   /* no-fm-cmd-v1: the '경기 중 야고비에서 FM 조작' row is gone */
         + (WINSW_HIDE ? '' : tog('data-nssw="1"', winSwOn(), '🔁', '경기 중 FM ↔ 야고비 창 자동 전환' + '<i class="yg-lab">🧪 실험</i>', '3D 장면은 FM, 장면 사이 · 하프타임 · 경기 끝은 야고비가 앞으로 · 키보드는 늘 FM에 있어요 · "FM 화면 보기"를 누르면 다음 장면까지 FM 그대로 · 기본 꺼짐', ' st-labw')
           // ways-v1 (jacob 12-07 "넷 다 실제 게임 상황이라도 하고 만들어봐"): four ways to live with FM's 3D clips, compared in real matches
           + opt('3D 장면 때 야고비는' + '<i class="yg-lab">🧪 비교 중</i>', '창 바꾸기 = 장면 땐 FM만 · 장면 창 = FM 화면이 야고비 안에 · 옆 띠 = 장면 때 오른쪽 띠로 접힘 · 나란히 = 경기 내내 오른쪽 칸 · 위 "창 자동 전환"을 켰을 때만', seg('data-nsway', [['swap', '창 바꾸기'], ['pip', '장면 창'], ['strip', '옆 띠'], ['side', '나란히']], winWayNow()), ' st-labw st-way'))
