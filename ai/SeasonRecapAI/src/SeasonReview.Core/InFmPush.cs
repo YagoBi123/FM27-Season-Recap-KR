@@ -93,7 +93,12 @@ namespace SeasonReview
                     }
             }
             catch (Exception) { }
-            return sb.Append("]}").ToString();
+            // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
+            string txt = "";
+            try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
+            sb.Append("],\"txt\":\"");
+            foreach (char c in txt) { if (c == '"' || c == '\\') sb.Append('\\').Append(c); else if (c >= ' ') sb.Append(c); else sb.Append(' '); }
+            return sb.Append("\"}").ToString();
         }
 
         internal static string SaveHttpJson(string body)

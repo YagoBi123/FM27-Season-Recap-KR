@@ -80,6 +80,8 @@
       + '.ifs-cks{display:flex;flex-wrap:wrap;gap:5px}'
       + '.ifs-ck{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;border:1px solid var(--line,#2c3547);font-size:12px;cursor:pointer;background:var(--panel,#151c27)}'
       + '.ifs-ck.on{border-color:var(--acc,#f2b134);background:rgba(242,177,52,.15);font-weight:800}'
+      + '.ifs-wrap .seg{display:flex;flex-wrap:wrap;gap:4px}.ifs-wrap .seg>button{white-space:nowrap;word-break:keep-all;min-width:max-content}'   /* infmset-narrow-v1 (PC 2bac4658): skin names were one letter per line */
+      + '.ifs-top{grid-template-columns:1fr}.ifs-row{flex-wrap:wrap}.ifs-msg{white-space:nowrap}'
       + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
     document.head.appendChild(st);
   }
@@ -123,9 +125,20 @@
     return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
-  function normCfg(raw) {
+  // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
+  function fromTxt(base, txt) {
+    var w = String(txt || '').trim().split(/\s+/), on = w[0] === '1', has = {};
+    w.forEach(function (x) { has[x.toLowerCase()] = 1; });
+    base.on = on;
+    if (!on) return base;
+    PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
+    var sk = w.filter(function (x) { return /^sbskin=/i.test(x); })[0];
+    if (sk) { base.board = sk.slice(7) || 'fm'; base.pieces.bar.on = true; } else if (!has.bar) base.board = 'fm';
+    return base;
+  }
+  function normCfg(raw, txt) {
     var base = defaultCfg();
-    if (!raw || typeof raw !== 'object') return base;
+    if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') return typeof txt === 'string' ? fromTxt(base, txt) : base;
     if (typeof raw.on === 'boolean') base.on = raw.on;
     if (raw.webMode === 'infm' || raw.webMode === 'both') base.webMode = raw.webMode;
     if (typeof raw.set === 'string' && raw.set) base.set = raw.set;
@@ -361,7 +374,7 @@
       .then(function (j) {
         MOVED = {};
         if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });
-        CFG = normCfg(j && j.cfg ? j.cfg : j);
+        CFG = normCfg(j && j.cfg ? j.cfg : j, j && j.txt);
         render();
       })
       .catch(function () {

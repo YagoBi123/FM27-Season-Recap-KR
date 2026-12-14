@@ -259,7 +259,7 @@ namespace SeasonReview
             Add(m.assists, "도움", true);
             Add(m.saves, "선방", false);
             Add(m.keyPasses, "키패스", false);
-            if (parts.Count < max && m.shots is int sh && sh >= 3) parts.Add("슈팅 " + sh + (m.onTarget is int ot && ot > 0 ? "(유효 " + ot + ")" : ""));
+            if (parts.Count < max && m.shots is int sh && sh >= 3) parts.Add("슈팅 " + sh);   // ft-mom-fit-v1 (PC 2bac4658: '슈팅 6(유효…' was cut)
             int def = (m.tackles ?? 0) + (m.interceptions ?? 0);
             if (parts.Count < max && def >= 3) parts.Add("태클·차단 " + def);
             Add(m.dribbles, "드리블", false);
@@ -571,7 +571,7 @@ namespace SeasonReview
             momText.style.marginLeft = new StyleLength(12f);
             _ftMomTag = GoalLabel("MOM", 15f, look.Accent, bold: true);
             _ftMomName = GoalLabel("", 19f, look.Text, bold: true);
-            _ftMomLine = GoalLabel("", 15f, look.Dim, bold: false); _ftMomLine.style.marginTop = new StyleLength(1f);
+            _ftMomLine = GoalLabel("", 15f, look.Dim, bold: false); _ftMomLine.style.marginTop = new StyleLength(1f); _ftMomLine.style.whiteSpace = WhiteSpace.Normal;
             momText.Add(_ftMomTag); momText.Add(_ftMomName); momText.Add(_ftMomLine);
             momLine.Add(momText);
             _ftMomVal = GoalLabel("", 24f, look.Accent, bold: true); _ftMomVal.style.marginLeft = new StyleLength(8f);

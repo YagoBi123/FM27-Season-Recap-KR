@@ -49,7 +49,7 @@ namespace SeasonReview
         public const string CompetitionHistory = "CompetitionHistory";
         public const string SummaryObject = "SeasonSummaryObject";
         public const string LeagueTransfers = "LeagueTransfers";
-        public const string LiveStages = "LiveStages", LiveScores = "LiveScores";
+        public const string LiveStages = "LiveStages", LiveScores = "LiveScores", LiveScoresCup = "LiveScoresCup";
         // v5.0: youth teams, promises and the dressing room (all optional; an empty list just hides its part).
         public const string YouthPlayers = "YouthPlayers", YouthPlayers2 = "YouthPlayers2", Promises = "Promises", HappinessIssues = "HappinessIssues";
         // v5.2: the manager's shortlist (the game's path is tried two ways; an empty list hides the comparison).
@@ -201,7 +201,9 @@ namespace SeasonReview
             new Spec().Value("IsDuringMatch", "IsViewingMatch", Team + ".NextFixture.IsLiveMatch", Team + ".LastFixture.IsLiveMatch");
 
         /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
-        public static Spec BuildLiveMatch(bool table = true, bool livep = true)
+        /// <param name="cup">ft-cup-v3 (PC 2bac4658: cup day 'scores seen max 0'): the league's LatestScoresFixtures is empty on a cup day,
+        /// so the live match's own competition list is asked too, only while the league list came back empty.</param>
+        public static Spec BuildLiveMatch(bool table = true, bool livep = true, bool cup = false)
         {
             var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
@@ -210,6 +212,8 @@ namespace SeasonReview
                 .List("LeagueTable", row, 40, LeagueTable), 4, LiveStages);
             if (table) spec.List(Division + ".LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
                 "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScores);
+            if (table && cup) spec.List(Team + ".NextFixture.Competition.LatestScoresFixtures", new Spec().Value("HomeTeam.Name", "AwayTeam.Name", "HomeTeam.Club.UniqueId", "AwayTeam.Club.UniqueId",
+                "HomeScore", "AwayScore", "HasResult", "IsLiveMatch", "LatestScoreTime", "KickoffTime"), 16, LiveScoresCup);
             // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
             // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on
             // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").

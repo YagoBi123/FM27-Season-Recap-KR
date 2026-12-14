@@ -27,6 +27,7 @@ namespace SeasonReview
         private readonly Label[] _luNodePos = new Label[11], _luNodeName = new Label[11];
         private readonly List<object> _luPaintCbs = new();
 
+        private bool _luDone;   // lu-gone-v1 (PC 2bac4658: the folded strip stayed top-right until 27′)
         private bool _lineupOn, _luBroken, _luVisible, _luAutoFolded, _luBuiltForMatch;
         private int _luErrCount;
         private string _luMatchKey, _luDataSig, _luErrMatch;
@@ -56,10 +57,10 @@ namespace SeasonReview
                 string mk = (m.home ?? "") + "|" + (m.away ?? "");
                 if (mk != _luMatchKey)
                 {
-                    _luMatchKey = mk; _luDataSig = null; _luShownAt = DateTime.MinValue; _luAutoFolded = _luBuiltForMatch = false;
+                    _luMatchKey = mk; _luDataSig = null; _luShownAt = DateTime.MinValue; _luAutoFolded = _luBuiltForMatch = false; _luDone = false;
                     _mvLineup.Folded = false;
                 }
-                if (_mvLineup.IsClosed(mk)) { SetLineupVisible(false); return; }
+                if (_mvLineup.IsClosed(mk) || _luDone) { SetLineupVisible(false); return; }
 
                 int minNum = FirstMinuteNumber(m.time);
                 if (!_luBuiltForMatch && minNum > 3) { SetLineupVisible(false); return; } // joined mid-match: skip pre-match card
@@ -87,6 +88,7 @@ namespace SeasonReview
                         _luAutoFolded = true;
                         if (!_mvLineup.Folded) { _mvLineup.Folded = true; _mvLineup.ApplyFold(); }
                     }
+                    if (_luAutoFolded && _mvLineup.Folded && minNum >= 5) { _luDone = true; SetLineupVisible(false); }   // lu-gone-v1: auto-folded and left alone → gone by 5′ (unfolded by hand = stays)
                     _luShownFrames++;
                 }
             }
