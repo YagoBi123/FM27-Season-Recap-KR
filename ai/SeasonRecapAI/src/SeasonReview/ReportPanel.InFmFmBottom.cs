@@ -15,6 +15,7 @@ namespace SeasonReview {
     /// </summary>
     internal sealed partial class ReportPanel {
         internal bool _fmBottomOn;
+        private bool _fbBroken;   // Fable FIX-2: an error keeps it off for the session (the 3 s switch read can't turn it back on)
         private VisualElement _fbSquad, _fbCom;
         private float _fbToPx = 1f;
         private bool _fbHidden;
@@ -26,8 +27,9 @@ namespace SeasonReview {
         {
             var cn = LiveMatch.CardNow;
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
-            bool want = _fmBottomOn && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min);
-            if (!want) { ShowFmBottom(!_fmBottomOn ? "off" : aside ? "FM screen/dialog" : "no match"); if (mk == null) { _fbSquad = _fbCom = null; _fbTries = 0; } return; }
+            bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)
+                && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period);   // R-1: FM's own bar at HT/FT
+            if (!want) { ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match"); if (mk == null) { _fbSquad = _fbCom = null; _fbTries = 0; } return; }
             int t = Environment.TickCount; if (unchecked(t - _fbAt) < 80) return; _fbAt = t;
             var now = DateTime.UtcNow;
             try
@@ -38,9 +40,9 @@ namespace SeasonReview {
                 {
                     if (now < _fbNextFind) return;
                     _fbTries++; _fbNextFind = now.AddSeconds(_fbTries < 6 ? 3 : 60);
-                    FindFmBottom();
-                    if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ")."); return; }
-                    if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found" + (_fbCom != null ? " + commentary line" : "") + ".");
+                    var fsw = System.Diagnostics.Stopwatch.StartNew(); FindFmBottom(); fsw.Stop();   // R-2
+                    if (_fbSquad == null) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar not found (try " + _fbTries + ", " + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms)."); return; }
+                    if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar found" + (_fbCom != null ? " + commentary line" : "") + " (" + fsw.Elapsed.TotalMilliseconds.ToString("0.0") + " ms).");
                 }
                 // mouse at the bottom edge, or over FM's bar while it is shown → FM's own bar
                 bool inZone = false;
@@ -60,7 +62,7 @@ namespace SeasonReview {
             }
             catch (Exception e)
             {
-                ShowFmBottom("error"); _fmBottomOn = false;
+                ShowFmBottom("error"); _fbBroken = true;
                 try { Plugin.L.LogWarning("[fmbottom] switched off for this session after an error: " + e.Message); } catch (Exception) { }
             }
         }

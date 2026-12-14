@@ -153,6 +153,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 InFmFtWanted = false;
                 return;
             }
@@ -176,6 +177,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 InFmFtWanted = false;
                 return;
             }
