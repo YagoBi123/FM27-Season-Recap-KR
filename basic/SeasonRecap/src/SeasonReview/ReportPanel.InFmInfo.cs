@@ -13,7 +13,8 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const float InfoWidth = 388f, InfoRowHeight = 24f, InfoTopY = 106f, InfoBelowBarY = 150f, InfoBottomY = 144f, InfoSideX = 24f;
+        private const float InfoWidth = 330f,   // jacob 12-14 "경기숫자도 가로폭 줄여도"
+                              InfoRowHeight = 24f, InfoTopY = 106f, InfoBelowBarY = 150f, InfoBottomY = 144f, InfoSideX = 24f, InfoBarMax = 139f;
         private const double InfoRotateSeconds = 8.0, InfoFadeSeconds = 0.25;
         private const int InfoMaxStats = 6, InfoTableRows = 5;
 
@@ -181,8 +182,8 @@ namespace SeasonReview
                 if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
 
                 double sum = Math.Max(0.001, s.Home + s.Away);
-                float hw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * 168f);
-                float aw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * 168f);
+                float hw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * InfoBarMax);
+                float aw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * InfoBarMax);
                 if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(hw); }
                 if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(aw); }
                 if (_infoBarHCol[i] != homeBarCol) { _infoBarHCol[i] = homeBarCol; _infoBarH[i].style.backgroundColor = new StyleColor(homeBarCol); }
@@ -340,12 +341,12 @@ namespace SeasonReview
                 line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 line.style.height = new StyleLength(InfoRowHeight);
                 _infoStatH[i] = GoalLabel("", 19f, look.Text, bold: true);
-                _infoStatH[i].style.width = new StyleLength(64f);
+                _infoStatH[i].style.width = new StyleLength(54f);
                 _infoStatK[i] = GoalLabel("", 18f, look.Dim, bold: false);
                 _infoStatK[i].style.flexGrow = new StyleFloat(1f);
                 Try(() => _infoStatK[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _infoStatA[i] = GoalLabel("", 19f, look.Text, bold: true);
-                _infoStatA[i].style.width = new StyleLength(64f);
+                _infoStatA[i].style.width = new StyleLength(54f);
                 Try(() => _infoStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
                 line.Add(_infoStatH[i]); line.Add(_infoStatK[i]); line.Add(_infoStatA[i]);
 
