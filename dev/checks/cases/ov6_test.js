@@ -99,7 +99,7 @@ const U = 'http://127.0.0.1:' + PORT;
     const sc = (base.liveMatch.scores || []).filter(x => !x.mine); O.tips(base, m0);   // first read = recorded silently
     for (let i = 0; i < sc.length && !out.tip; i++) for (const side of ['hs', 'as']) { const d = JSON.parse(JSON.stringify(base)), s = d.liveMatch.scores.filter(x => !x.mine)[i]; s[side] = String((+s[side] || 0) + 3); const T = O.tips(d, d.liveMatch.match) || []; out.tried++; const t = T.filter(x => /^around:/.test(x.id))[0]; if (t) { out.tip = t.text; out.cat = O.cat(t.id); break; } O.tips(base, m0); }
     return out; });
-  ok('A1', A.tip && /^이대로면 우리가 \d+위로 (올라가요|내려가요)\. 다른 경기장 소식: .+ \d+-\d+ .+\./.test(A.tip) && A.cat === 'around', '비서: 다른 경기장 골로 예상 순위가 바뀌면 그 경기와 순위 ' + JSON.stringify(A));
+  ok('A1', A.tip && /^이대로면 우리가 \d+위로 (올라가요|내려가요)\. 다른 경기장 소식: .+ \d+-\d+ .+\./.test(A.tip) && (A.cat === 'around' || A.cat === 'flow')   /* biseo-ef-v1: five colour groups, 다른 경기장 = flow colour */, '비서: 다른 경기장 골로 예상 순위가 바뀌면 그 경기와 순위 ' + JSON.stringify(A));
   // ⑦ 채팅: 다른 경기장 반응 줄은 22자 안 (긴 클럽 이름 6자 기준)
   const F = await chat.evaluate(() => { const L = YG.mods && YG.mods.fanchat && YG.mods.fanchat._L; if (!L) return { none: 1 }; const long = []; let n = 0; Object.keys(L).forEach(per => ['osGood', 'osBad'].forEach(k => (L[per][k] || []).forEach(t => { n++; const s = t.replace(/\{n\}/g, '울버햄프턴').replace(/\{\w+\}/g, 'x'); if (s.length > 22) long.push(s); }))); return { n, long }; });
   ok('F1', F.n >= 20 && !F.long.length, '채팅 다른 경기장 반응 ' + F.n + '줄, 22자 넘는 줄 없음 ' + JSON.stringify(F.long));
