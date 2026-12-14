@@ -138,7 +138,7 @@ namespace SeasonReview
             }
             if (hs >= 0) _barPrevHs = hs;
             if (@as >= 0) _barPrevAs = @as;
-            if (ActiveBarSkin == "combo") { InspectComboBoard(now, c, hs, @as); return; }
+            if (ActiveBarSkin == "combo") { SyncComboCrests(det, c.Home, c.Away, c.MineHome); InspectComboBoard(now, c, hs, @as); return; }
 
             var topLook = ResolveBarSkinLook(ActiveBarSkin);
             var edge = topLook.ResolveClubEdge(TryGetOurClubColor());

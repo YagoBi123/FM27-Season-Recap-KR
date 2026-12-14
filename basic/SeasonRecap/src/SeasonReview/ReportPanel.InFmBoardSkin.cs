@@ -19,6 +19,7 @@ namespace SeasonReview
             public Color Border, TagBg, TagFg, ScoreBg, ScoreFg, ClockBg, ClockFg, PillBg, PillFg, BotBg, BotSep, BotFg;
         }
 
+        private VisualElement _cbHomeCrest, _cbAwayCrest;   // combo-crest-v1
         private VisualElement _cbOuter, _cbTopRow, _cbTagCell, _cbHomeCell, _cbHomeKit, _cbScoreCell, _cbAwayCell, _cbAwayKit, _cbClockCell, _cbBotRow;
         private readonly VisualElement[] _cbHomeReds = new VisualElement[3], _cbAwayReds = new VisualElement[3];
         private Label _cbTagLbl, _cbHomeName, _cbHsLbl, _cbDashLbl, _cbAsLbl, _cbAwayName, _cbClockLbl, _cbPillLbl, _cbInfoLbl;
@@ -161,6 +162,13 @@ namespace SeasonReview
             _cbHomeCell.style.borderLeftColor = new StyleColor(new Color(0f, 0f, 0f, 0.28f));
             _cbHomeKit = MakeComboKitChip(kitW, kitH, 0f, 7f / eff);
             _cbHomeName = GoalLabel("", teamFs, Color.white, bold: true);
+            // combo-crest-v1 (jacob 17:32 '로고 더 키우자 · 정사각형이 네모 꽉차게'): the club crest fills the row square (row − 4);
+            // the kit chip stays as the stand-in while no crest picture exists.
+            float crestPx = topH - 4f;
+            _cbHomeCrest = BuildCrestSlot(look, 0f, 7f / eff, minFs, out _sbHomeLogo, out _sbHomeIniBox, out _sbHomeIni, crestPx);
+            _cbAwayCrest = BuildCrestSlot(look, 7f / eff, 0f, minFs, out _sbAwayLogo, out _sbAwayIniBox, out _sbAwayIni, crestPx);
+            _cbHomeCrest.style.display = _cbAwayCrest.style.display = DisplayStyle.None;
+            _cbHomeCell.Add(_cbHomeCrest);
             _cbHomeCell.Add(_cbHomeKit);
             _cbHomeCell.Add(_cbHomeName);
             for (int i = 0; i < 3; i++)
@@ -189,6 +197,7 @@ namespace SeasonReview
             }
             _cbAwayKit = MakeComboKitChip(kitW, kitH, 7f / eff, 0f);
             _cbAwayCell.Add(_cbAwayKit);
+            _cbAwayCell.Add(_cbAwayCrest);
 
             _cbClockCell = MakeComboCell(10f / eff);
             _cbClockCell.style.borderLeftWidth = new StyleFloat(1f);
@@ -267,6 +276,20 @@ namespace SeasonReview
             bar.style.borderTopColor = bar.style.borderRightColor = bar.style.borderBottomColor = bar.style.borderLeftColor = new StyleColor(new Color(1f, 0.92f, 0.92f, 0.65f));
             Round(bar, 1f);
             return bar;
+        }
+
+        /// <summary>combo-crest-v1: crest pictures come from the same decode as the band skin; with none, the kit chip shows.</summary>
+        private void SyncComboCrests(LiveMatch.Detail det, string home, string away, bool mineHome)
+        {
+            if (_cbHomeCrest == null || _cbAwayCrest == null) return;
+            string mk = (home ?? "") + "|" + (away ?? "") + "|" + (det?.date ?? "");
+            if (_sbLogoMatchKey != null && _sbLogoMatchKey != mk) ClearBarLogos();
+            _sbLogoMatchKey = mk; PumpBarLogoDecode(mk, det, home, away, mineHome);
+            ApplyBarLogoTextures();
+            bool h = _sbTex[0] != null, a = _sbTex[1] != null;
+            var hd = h ? DisplayStyle.Flex : DisplayStyle.None; var ad = a ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_cbHomeCrest.style.display.value != hd) { _cbHomeCrest.style.display = hd; if (_cbHomeKit != null) _cbHomeKit.style.display = h ? DisplayStyle.None : DisplayStyle.Flex; }
+            if (_cbAwayCrest.style.display.value != ad) { _cbAwayCrest.style.display = ad; if (_cbAwayKit != null) _cbAwayKit.style.display = a ? DisplayStyle.None : DisplayStyle.Flex; }
         }
 
         private void InspectComboBoard(DateTime now,
@@ -513,6 +536,7 @@ namespace SeasonReview
 
         private void ResetComboBoardRefs()
         {
+            _cbHomeCrest = _cbAwayCrest = null;
             _cbOuter = _cbTopRow = _cbTagCell = _cbHomeCell = _cbHomeKit = _cbScoreCell = _cbAwayCell = _cbAwayKit = _cbClockCell = _cbBotRow = null;
             for (int i = 0; i < 3; i++) _cbHomeReds[i] = _cbAwayReds[i] = null;
             _cbTagLbl = _cbHomeName = _cbHsLbl = _cbDashLbl = _cbAsLbl = _cbAwayName = _cbClockLbl = _cbPillLbl = _cbInfoLbl = null;
