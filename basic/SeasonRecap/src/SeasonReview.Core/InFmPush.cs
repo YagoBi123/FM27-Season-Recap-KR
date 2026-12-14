@@ -62,7 +62,7 @@ namespace SeasonReview
 
         private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
 
-        internal static bool HasJson { get { lock (Gate) return _hasJson; } }
+        internal static bool HasJson { get { lock (Gate) return _hasJson && _masterOn; } }   // infmset-fix-v2 (Fable leftover): a json with its master off changes nothing
         internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
         internal static string SetId { get { lock (Gate) return _setId; } }
         internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
@@ -72,8 +72,8 @@ namespace SeasonReview
         internal static string GetStr(string piece, string key, string defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && !string.IsNullOrEmpty(v) ? v : defVal; }
         internal static int GetInt(string piece, string key, int defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : defVal; }
         internal static bool GetBool(string piece, string key, bool defVal) { lock (Gate) return _vals.TryGetValue(piece + "." + key, out var v) ? (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase)) : defVal; }
-        internal static float AlphaFactor(string piece) => GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
-        internal static float ScaleFactor(string piece) => GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
+        internal static float AlphaFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "alpha", 2) switch { 1 => 0.80f, 3 => 1.05f, _ => 1.0f };
+        internal static float ScaleFactor(string piece) => !HasJson ? 1.0f : GetInt(piece, "scale", 100) switch { 90 => 0.90f, 115 => 1.15f, _ => 1.0f };
 
         internal static string ReadHttpJson()
         {

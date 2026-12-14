@@ -27,6 +27,8 @@ namespace SeasonReview {
         private bool _fmModalUiBroken, _fmFlowBroken;
         private FM.UI.ContinueManagerModule _fmFlowModule;
         private DateTime _fmFlowNextFind = DateTime.MinValue;
+        private int _fmFlowMiss, _fmFlowFinds;   // fmmodal2-r1 (Fable R-1): find back-off + timing
+        private long _fmFlowFindTicks, _fmFlowFindTicksMax;
         private string _fmFlowState;
         private int _fmFlowLogCount;
         private long _fmFlowTicks, _fmFlowReads;
@@ -81,9 +83,13 @@ namespace SeasonReview {
                 if (Missing(_fmFlowModule)) {
                     _fmFlowModule = null;
                     if (now < _fmFlowNextFind) return null;
-                    _fmFlowNextFind = now.AddSeconds(5);
+                    // fmmodal2-r1 (Fable R-1): 5 s in a match; outside it 5 → 10 → 30 s while FM has no module
+                    _fmFlowNextFind = now.AddSeconds(LiveMatch.LiveNow || _fmFlowMiss == 0 ? 5 : _fmFlowMiss == 1 ? 10 : 30);
+                    long f0 = Stopwatch.GetTimestamp();
                     _fmFlowModule = UnityEngine.Object.FindObjectOfType<FM.UI.ContinueManagerModule>();
-                    if (Missing(_fmFlowModule)) return null;
+                    long fd = Stopwatch.GetTimestamp() - f0; _fmFlowFinds++; _fmFlowFindTicks += fd; if (fd > _fmFlowFindTicksMax) _fmFlowFindTicksMax = fd;
+                    if (Missing(_fmFlowModule)) { if (_fmFlowMiss < 2) _fmFlowMiss++; return null; }
+                    _fmFlowMiss = 0;
                 }
                 long start = Stopwatch.GetTimestamp();
                 string state = _fmFlowModule.m_continueState.Value.ToString();
@@ -119,12 +125,14 @@ namespace SeasonReview {
                     (m.date != null && _fmModalMatch.Date != null && m.date != _fmModalMatch.Date)) {
                     _fmModalMatch = (m.date, m.home, m.away);
                     _fmFlowBroken = _fmModalUiBroken = false;
-                    _fmFlowState = null; _fmFlowLogCount = 0;
+                    _fmFlowState = null; _fmFlowLogCount = 0; _fmFlowMiss = 0; _fmFlowNextFind = DateTime.MinValue;
                     ClearFmModalDocs();
                 } else _fmModalMatch.Date ??= m.date;
             }
             // Team talks and interviews can outlast LiveNow. Keep the UI tree walk in-match only.
-            string hitWhy = ReadFmFlow(now);
+            // fmmodal2-r2 (Fable R-2): outside a match, read FM's flow only while one of our pieces could be showing
+            bool flowWanted = LiveMatch.LiveNow || CountInFmDocs() > 0 || (now - _ftShownAt).TotalMinutes <= 10;
+            string hitWhy = flowWanted ? ReadFmFlow(now) : null;
             if (hitWhy != null || !LiveMatch.LiveNow) {
                 // A new popup may have replaced the original documents while we were away.
                 if (_fmModalCached || _fmModalDocs.Count != 0) ClearFmModalDocs();
@@ -272,9 +280,9 @@ namespace SeasonReview {
             if (_fmmodalOn && _fmModalFrames > 0) {
                 double f = Stopwatch.Frequency;
                 double flowUs = _fmFlowReads == 0 ? 0 : _fmFlowTicks * 1e6 / f / _fmFlowReads;
-                Plugin.L.LogInfo($"In-FM fmmodal (lab) last minute: frames {_fmModalFrames}, scans {_fmModalScans}, open {_fmModalOpenFrames}, flow {_fmFlowReads} reads, avg {flowUs:0.0} µs/read, our work avg {_fmModalTicks * 1e6 / f / _fmModalFrames:0.0} µs/frame, worst {_fmModalTicksMax * 1000.0 / f:0.00} ms.");
+                Plugin.L.LogInfo($"In-FM fmmodal (lab) last minute: frames {_fmModalFrames}, scans {_fmModalScans}, open {_fmModalOpenFrames}, flow {_fmFlowReads} reads, avg {flowUs:0.0} µs/read, finds {_fmFlowFinds} worst {_fmFlowFindTicksMax * 1000.0 / f:0.00} ms, our work avg {_fmModalTicks * 1e6 / f / _fmModalFrames:0.0} µs/frame, worst {_fmModalTicksMax * 1000.0 / f:0.00} ms.");
             }
-            _fmFlowTicks = _fmFlowReads = 0;
+            _fmFlowTicks = _fmFlowReads = 0; _fmFlowFinds = 0; _fmFlowFindTicks = _fmFlowFindTicksMax = 0;
             _fmModalLogAt = now; _fmModalTicks = _fmModalTicksMax = _fmModalFrames = _fmModalScans = _fmModalOpenFrames = 0;
         }
     }
