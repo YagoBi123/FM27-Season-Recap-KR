@@ -20,6 +20,7 @@ namespace SeasonReview
         }
 
         private VisualElement _cbHomeCrest, _cbAwayCrest;   // combo-crest-v1
+        private VisualElement _cbCompLogo; private bool _cbFlashing;   // combo-complogo-v1
         private VisualElement _cbOuter, _cbTopRow, _cbTagCell, _cbHomeCell, _cbHomeKit, _cbScoreCell, _cbAwayCell, _cbAwayKit, _cbClockCell, _cbBotRow;
         private readonly VisualElement[] _cbHomeReds = new VisualElement[3], _cbAwayReds = new VisualElement[3];
         private Label _cbTagLbl, _cbHomeName, _cbHsLbl, _cbDashLbl, _cbAsLbl, _cbAwayName, _cbClockLbl, _cbPillLbl, _cbInfoLbl;
@@ -156,6 +157,13 @@ namespace SeasonReview
 
             _cbTagCell = MakeComboCell(10f / eff);
             _cbTagLbl = GoalLabel("리그", tagFs, Pc(20, 17, 12), bold: true);
+            // combo-complogo-v1 (jacob 20:16 '컵 자리에 대회 로고'): the competition logo from his FM logo pack (same art as the web
+            // board's /img/complogo) fills the tag cell; the text tag stays as fallback and for the GOAL flash.
+            _cbCompLogo = new Image { pickingMode = PickingMode.Ignore };   // Image keeps the logo aspect (ScaleToFit)
+            _cbCompLogo.style.width = _cbCompLogo.style.height = new StyleLength(topH - 4f);
+            _cbCompLogo.style.flexShrink = new StyleFloat(0f);
+            _cbCompLogo.style.display = DisplayStyle.None;
+            _cbTagCell.Add(_cbCompLogo);
             _cbTagCell.Add(_cbTagLbl);
 
             _cbHomeCell = MakeComboCell(9f / eff);
@@ -291,6 +299,19 @@ namespace SeasonReview
             var hd = h ? DisplayStyle.Flex : DisplayStyle.None; var ad = a ? DisplayStyle.Flex : DisplayStyle.None;
             if (_cbHomeCrest.style.display.value != hd) { _cbHomeCrest.style.display = hd; if (_cbHomeKit != null) _cbHomeKit.style.display = h ? DisplayStyle.None : DisplayStyle.Flex; }
             if (_cbAwayCrest.style.display.value != ad) { _cbAwayCrest.style.display = ad; if (_cbAwayKit != null) _cbAwayKit.style.display = a ? DisplayStyle.None : DisplayStyle.Flex; }
+            SyncComboCompLogo();
+        }
+
+        private Texture2D _cbCompLogoTex;
+        private void SyncComboCompLogo()
+        {
+            if (_cbCompLogo == null || _cbTagLbl == null) return;
+            var tex = _sbTex[2];
+            if (tex != null && !ReferenceEquals(tex, _cbCompLogoTex)) { SetPicture(_cbCompLogo, tex); _cbCompLogoTex = tex; }
+            bool logo = tex != null && !_cbFlashing;
+            var ld = logo ? DisplayStyle.Flex : DisplayStyle.None; var td = logo ? DisplayStyle.None : DisplayStyle.Flex;
+            if (_cbCompLogo.style.display.value != ld) _cbCompLogo.style.display = ld;
+            if (_cbTagLbl.style.display.value != td) _cbTagLbl.style.display = td;
         }
 
         private void InspectComboBoard(DateTime now,
@@ -428,6 +449,7 @@ namespace SeasonReview
                 _cbTagLbl.style.color = new StyleColor(tagFg);
                 string rawTag = !string.IsNullOrWhiteSpace(ctx?.Tag) ? ctx.Tag : DefaultComboTag(kind);
                 SetBarText(_cbTagLbl, ref _cbTagCache, flashing ? "GOAL" : rawTag);
+                if (_cbFlashing != flashing) { _cbFlashing = flashing; SyncComboCompLogo(); }
 
                 Color defOur = ResolveBarSkinLook("band").ResolveClubEdge(TryGetOurClubColor());
                 Color ourCol = ctx != null && ctx.OurColor.a > 0.01f ? SolidColor(ctx.OurColor) : SolidColor(defOur);
@@ -538,7 +560,7 @@ namespace SeasonReview
         private void ResetComboBoardRefs()
         {
             _cbHomeCrest = _cbAwayCrest = null;
-            _cbOuter = _cbTopRow = _cbTagCell = _cbHomeCell = _cbHomeKit = _cbScoreCell = _cbAwayCell = _cbAwayKit = _cbClockCell = _cbBotRow = null;
+            _cbCompLogo = null; _cbCompLogoTex = null; _cbFlashing = false; _cbOuter = _cbTopRow = _cbTagCell = _cbHomeCell = _cbHomeKit = _cbScoreCell = _cbAwayCell = _cbAwayKit = _cbClockCell = _cbBotRow = null;
             for (int i = 0; i < 3; i++) _cbHomeReds[i] = _cbAwayReds[i] = null;
             _cbTagLbl = _cbHomeName = _cbHsLbl = _cbDashLbl = _cbAsLbl = _cbAwayName = _cbClockLbl = _cbPillLbl = _cbInfoLbl = null;
             ResetComboBoardState();
