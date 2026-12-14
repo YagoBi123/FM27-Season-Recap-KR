@@ -879,11 +879,21 @@
     g.sent[key] = true;
     var I = { who: c.who, ast: c.ast || '', tdy: Math.max(1, c.today || 0), tdyA: c.ast ? 1 : 0,
       lg: !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)), mn: minute };
+    I.opp = mh ? m.away : m.home;
+    // Use the raw type only for this exact goal. The previous goal may belong to the same player.
+    if (c.giOk || inc.length === c.score) {
+      var matching = (c.allGoals || inc).filter(function (i) {
+        return i.p && cn(i.p) === I.who && Y.mcIncMin(i) === minute;
+      });
+      if (matching.length === 1) I.goalType = matching[0].type;
+    }
     // Same inputs as fjIn: the incident count can lead the player line.
     ((mh ? m.hMen : m.aMen) || []).forEach(function (p) {
       if (!p || !p.name) return;
       var name = cn(p.name);
       if (name === I.who) {
+        if (I.faceName) I.ambiguous = true;
+        I.faceName = p.name;
         I.tdy = Math.max(I.tdy, p.goals | 0);
         I.xg = p.xg; I.sh = p.shots; I.r = p.rating;
       }
@@ -941,7 +951,7 @@
       for (var j = c.first; j < u; j++) {
         var item = inc[j - 1], name = cn(item.p), at = Y.mcIncMin(item);
         fjSend(d, prior, mh, g, { score: j, who: name, ast: item.p2 && cn(item.p2) !== name ? cn(item.p2) : '',
-          mean: fjMean(j, t, g.behind, at) }, inc.slice(0, j), at);
+          mean: fjMean(j, t, g.behind, at), allGoals: inc }, inc.slice(0, j), at);
       }
       c.first = u;
     }

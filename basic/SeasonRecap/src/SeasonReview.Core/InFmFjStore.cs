@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SeasonReview
 {
@@ -19,6 +20,64 @@ namespace SeasonReview
         public Assist AstLine { get; init; }
         public string Ms { get; init; }
         public Today Tdy { get; init; }
+
+        // scorer2: decode the six optional fields independently. A bad extra must not
+        // discard an otherwise valid goal, and a real zero is not a missing value.
+        [JsonIgnore] public int[] Form { get; private set; }
+        [JsonIgnore] public string Kind { get; private set; }
+        [JsonIgnore] public int? VsOpp { get; private set; }
+        [JsonIgnore] public int? Streak { get; private set; }
+        [JsonIgnore] public string NextMs { get; private set; }
+        [JsonIgnore] public string FaceKey { get; private set; }
+
+        internal static FjData Parse(JsonElement root, JsonSerializerOptions json)
+        {
+            if (root.ValueKind != JsonValueKind.Object) return null;
+            var d = root.Deserialize<FjData>(json);
+            if (d == null) return null;
+
+            // The existing HTTP envelope reserves kind="fj". A stand-alone scorer
+            // object can use kind directly. Never show the routing tag as a goal type.
+            string kind = Text(root.TryGetProperty("goalKind", out _) ? "goalKind" : "kind", 8);
+            d.Kind = kind is "헤더" or "PK" or "프리킥" or "중거리" or "왼발" or "오른발" or "리바운드" ? kind : null;
+            d.Form = Goals();
+            d.VsOpp = Count("vsOpp", 0);
+            d.Streak = Count("streak", 2);
+            d.NextMs = Text("nextMs", 16);
+            d.FaceKey = Text("faceKey", 128);
+            return d;
+
+            int? Count(string name, int min) =>
+                root.TryGetProperty(name, out var n) && n.ValueKind == JsonValueKind.Number &&
+                n.TryGetInt32(out int v) && v >= min ? v : null;
+
+            string Text(string name, int max)
+            {
+                if (!root.TryGetProperty(name, out var item) || item.ValueKind != JsonValueKind.String) return null;
+                string s;
+                try { s = item.GetString(); }
+                catch (InvalidOperationException) { return null; } // unpaired escaped surrogate
+                if (string.IsNullOrWhiteSpace(s)) return null;
+                foreach (char c in s) if (char.IsControl(c) || c == '<' || c == '>') return null;
+                s = s.Trim();
+                return s.Length <= max ? s : null;
+            }
+
+            int[] Goals()
+            {
+                if (!root.TryGetProperty("form", out var a) || a.ValueKind != JsonValueKind.Array ||
+                    a.GetArrayLength() is < 1 or > 5) return null;
+                var v = new int[a.GetArrayLength()];
+                int i = 0;
+                foreach (var g in a.EnumerateArray())
+                {
+                    // Dropping a single invalid entry would shift every later match.
+                    if (g.ValueKind != JsonValueKind.Number || !g.TryGetInt32(out int n) || n < 0) return null;
+                    v[i++] = n;
+                }
+                return v;
+            }
+        }
 
         internal sealed class League
         {
@@ -89,7 +148,7 @@ namespace SeasonReview
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("kind", out var kind) ||
                     kind.ValueKind != JsonValueKind.String || kind.GetString() != "fj") return false;
-                d = root.Deserialize<FjData>(Json);
+                d = FjData.Parse(root, Json);
             }
             catch (JsonException) { return true; }
             if (d == null || string.IsNullOrWhiteSpace(d.Mid) || d.Mid.Length > 512 ||
