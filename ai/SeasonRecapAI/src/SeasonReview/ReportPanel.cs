@@ -178,6 +178,7 @@ namespace SeasonReview
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
                 TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 }
+                TickInFmRecap();  // infm-recap-v1 (lab, Gemini, default off)
                 TickAi();
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
