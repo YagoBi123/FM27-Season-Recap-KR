@@ -6,8 +6,7 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     /// <summary>
-    /// infm-bar-v1 (LAB, default OFF): broadcast score bar drawn inside FM27 with Unity UI Toolkit.
-    /// Enabled via <c>[Lab] InFmBar</c> or <c>bar</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
+    /// infm-bar-v1 / infm-board2-v1 (LAB, default OFF / 'fm'): broadcast score bar drawn inside FM27 when a non-'fm' skin is chosen.
     /// </summary>
     internal sealed partial class ReportPanel
     {
@@ -54,7 +53,7 @@ namespace SeasonReview
         {
             var now = DateTime.UtcNow;
             TickInFmBarSkin(now);
-            if (!_barOn || ShouldSkipBarForFmDefault) { if (_barObject != null) HideInFmBar("off"); return; }
+            if (!_barOn || ShouldSkipBarForFmDefault) { if (_barObject != null) HideInFmBar("off"); else if (_sbLogoMatchKey != null) ClearBarLogos(); return; }
             if (!CanRunInFmPiece("bar", now, ref _barBroken, ref _barErrMatch, ref _barErrCount, ref _barRetryAt)) return;
             long t0 = Stopwatch.GetTimestamp();
             try
@@ -64,14 +63,16 @@ namespace SeasonReview
                 if (card == null)
                 {
                     if (_barObject != null) HideInFmBar("no live match");
+                    else if (_sbLogoMatchKey != null) ClearBarLogos();
                     _barHomeRaw = _barAwayRaw = null; _barPrevHs = _barPrevAs = -1;
                     return;
                 }
                 if (_open) { SetBarVisible(false); return; }
                 string barMk = card.Value.Home + "|" + card.Value.Away;
-                if (_moveOn && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
+                if (!_moveBroken && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
                 if (_barObject == null || _barBuiltPlace != _barPlace) { if (_barObject != null) HideInFmBar("place changed"); BuildInFmBar(); }
-                if (_moveOn) _mvBar.Tick(this, barMk, _barVisible, () => SetBarVisible(false));
+                if (!_moveBroken) _mvBar.Tick(this, barMk, _barVisible, () => SetBarVisible(false));
+                if (!_moveBroken && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
                 if (now >= _barNextLook) { _barNextLook = now.AddMilliseconds(250); InspectInFmBar(now, HoldForSpoiler(now, card.Value)); }
                 if (_barVisible) { UpdateBarScoreFlash(now); _barShownFrames++; }
             }
@@ -92,10 +93,21 @@ namespace SeasonReview
             }
         }
 
+        private static bool IsDressingRoomBreak(string period, string min)
+        {
+            string m = (min ?? "").Trim(), p = (period ?? "").Trim();
+            return m.StartsWith("00:00", StringComparison.Ordinal) && p.Length > 0
+                && p.IndexOf("First", StringComparison.OrdinalIgnoreCase) < 0 && p.IndexOf("전반", StringComparison.Ordinal) < 0;
+        }
+
         private void InspectInFmBar(DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
-            if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period) || (_pktrackOn && IsShootoutOrBreak(c.Period, c.Min)))
+            var det = LiveMatch.MatchNow;
+            bool isPk = TryEvalLiveShootout(det, _sbPkBufH, _sbPkBufA, out int rawPh, out int rawPa, out int pkHN, out int pkAN, out bool pkCertain);
+            if (IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period)
+                || (_pktrackOn && (isPk || IsShootoutOrBreak(c.Period, c.Min)))
+                || (!isPk && IsDressingRoomBreak(c.Period, c.Min)))
             {
                 SetBarVisible(false);
                 int h0 = Whole(c.Hs), a0 = Whole(c.As);
@@ -109,6 +121,7 @@ namespace SeasonReview
                 _barPrevHs = _barPrevAs = _barPrevHomeReds = _barPrevAwayReds = -1;
                 _barMineStyleSet = false; _barHomeFlashUntil = _barAwayFlashUntil = DateTime.MinValue;
                 _barHomeText = _barAwayText = null;
+                ResetBarExtrasForMatch();
             }
 
             int hs = Whole(c.Hs), @as = Whole(c.As);
@@ -127,33 +140,37 @@ namespace SeasonReview
             ApplyBarSkinColorsAndNames(now, c.Home, c.Away, c.MineHome, edge, topLook);
             if (edge != _barAppliedEdge)
             {
-                _barAppliedEdge = edge; _barMineStyleSet = false; _barBox.style.borderLeftColor = new StyleColor(edge);
-                _barTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
-                _barClockPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.16f));
+                _barAppliedEdge = edge; _barMineStyleSet = false;
+                if (ActiveBarSkin != "slim" && ActiveBarSkin != "split" && ActiveBarSkin != "wings") _barBox.style.borderLeftColor = new StyleColor(edge);
+                _barTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, (ActiveBarSkin == "band" || ActiveBarSkin == "led") ? 0.40f : 0f));
+                if (ActiveBarSkin == "stack") _barClockPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.16f));
             }
             if (!_barMineStyleSet || _barMineHome != c.MineHome)
             {
                 _barMineHome = c.MineHome; _barMineStyleSet = true;
                 _barHomeMark.style.backgroundColor = new StyleColor(c.MineHome ? edge : topLook.OpponentEdge);
                 _barAwayMark.style.backgroundColor = new StyleColor(c.MineHome ? topLook.OpponentEdge : edge);
-                Try(() => _barHome.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
-                Try(() => _barAway.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
+                Try(() => _barHome.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome || ActiveBarSkin == "band" ? FontStyle.Bold : FontStyle.Normal));
+                Try(() => _barAway.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(!c.MineHome || ActiveBarSkin == "band" ? FontStyle.Bold : FontStyle.Normal));
             }
             SetBarText(_barHs, ref _barHsText, ScoreText(hs));
             SetBarText(_barAs, ref _barAsText, ScoreText(@as));
+            UpdateBarExtras(now, det, c.Home, c.Away, c.MineHome, hs, @as, isPk, rawPh, rawPa, pkHN, pkAN, pkCertain, edge, topLook);
 
-            if (c.Min != _barMinRaw || c.Period != _barPeriodRaw)
+            if (c.Min != _barMinRaw || c.Period != _barPeriodRaw || isPk != _sbWasPk)
             {
-                _barMinRaw = c.Min; _barPeriodRaw = c.Period;
-                string rawClock = FormatAsciiMinute(c.Min), clock = rawClock, stop = "", period = FormatKoreanPeriod(c.Period, c.Min);
+                _barMinRaw = c.Min; _barPeriodRaw = c.Period; _sbWasPk = isPk;
+                string period = isPk ? "승부차기" : FormatKoreanPeriod(c.Period, c.Min);
+                string rawClock = isPk ? "" : FormatBoardClock(c.Min, period), clock = rawClock, stop = "";
                 int plus = rawClock.IndexOf('+');
                 if (plus > 0 && _sbStopChip != null && (ActiveBarSkin == "ribbon" || ActiveBarSkin == "split" || ActiveBarSkin == "wings"))
-                { clock = rawClock.Substring(0, plus) + "'"; stop = "+" + rawClock.Substring(plus + 1); }
+                { clock = rawClock.Substring(0, plus) + "'"; stop = "+" + rawClock.Substring(plus + 1).TrimEnd('\''); }
                 SetBarText(_barMin, ref _barMinText, clock);
                 _barMin.style.display = clock.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                _barMin.style.marginRight = new StyleLength(clock.Length > 0 && (stop.Length > 0 || period.Length > 0) ? 5f : 0f);
                 if (_sbStopChip != null) { SetBarText(_sbStopChip, ref _sbStopCache, stop); _sbStopChip.style.display = stop.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; }
                 SetBarText(_barPeriod, ref _barPeriodText, period);
-                _barPeriod.style.display = (ActiveBarSkin != "slim" && period.Length > 0) ? DisplayStyle.Flex : DisplayStyle.None;
+                _barPeriod.style.display = period.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             var (hReds, aReds) = LiveMatch.RedCardsNow();
@@ -223,7 +240,7 @@ namespace SeasonReview
         {
             var card = new VisualElement { pickingMode = PickingMode.Ignore };
             card.style.display = DisplayStyle.None;
-            card.style.width = new StyleLength(8f); card.style.height = new StyleLength(11f);
+            card.style.width = new StyleLength(8f); card.style.height = new StyleLength(11.5f);
             card.style.marginLeft = new StyleLength(ml); card.style.marginRight = new StyleLength(mr);
             card.style.backgroundColor = new StyleColor(red); card.style.flexShrink = new StyleFloat(0f);
             Round(card, 1.5f); return card;
@@ -233,7 +250,7 @@ namespace SeasonReview
         {
             var sep = new VisualElement { pickingMode = PickingMode.Ignore };
             sep.style.width = new StyleLength(1f); sep.style.height = new StyleLength(18f);
-            sep.style.marginLeft = sep.style.marginRight = new StyleLength(10f);
+            sep.style.marginLeft = sep.style.marginRight = new StyleLength(9f);
             sep.style.backgroundColor = new StyleColor(color); sep.style.flexShrink = new StyleFloat(0f);
             return sep;
         }
@@ -247,7 +264,7 @@ namespace SeasonReview
         private void SetBarText(Label label, ref string cache, string value)
         {
             value ??= "";
-            if (value == cache) return;
+            if (value == cache || label == null) return;
             cache = value; label.text = NoEmoji(value); _barUpdates++;
         }
 
@@ -258,7 +275,7 @@ namespace SeasonReview
             return m.Length > 0 && m[m.Length - 1] == '\u2032' ? m.Substring(0, m.Length - 1) + "'" : m;
         }
 
-        private static string FormatKoreanPeriod(string period, string min) => FormatFixedKoreanPeriod(period);
+        private static string FormatKoreanPeriod(string period, string min) => FormatFixedKoreanPeriod(period, min);
 
         private void HideInFmBar(string why)
         {
@@ -269,7 +286,7 @@ namespace SeasonReview
             _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
-            _sbPaintCbs.Clear(); _sbHomeWing = _sbAwayWing = _sbScorePill = _sbLowerRow = null; _sbStopChip = null; _sbStopCache = null;
+            ResetSkinnedBarRefs(why == "off" || why == "shutdown" || why == "panel off" || why == "panel disabled" || why == "error" || why == "no live match");
             _barBuiltPlace = _sbskinBuilt = null; _barVisible = false;
         }
 
@@ -277,7 +294,7 @@ namespace SeasonReview
         {
             if (_barLogAt == DateTime.MinValue) { _barLogAt = now; return; }
             if ((now - _barLogAt).TotalSeconds < 60) return;
-            if (_barOn && _barFrames > 0)
+            if (_barOn && !ShouldSkipBarForFmDefault && _barFrames > 0)
             {
                 double f = Stopwatch.Frequency;
                 Plugin.L.LogInfo($"In-FM bar (lab) last minute: frames {_barFrames}, shown {_barShownFrames}, text updates {_barUpdates}, " +

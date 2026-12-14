@@ -17,6 +17,7 @@ namespace SeasonReview {
         private readonly VisualElement[] _pkHomeSlots = new VisualElement[PkMaxSlots], _pkAwaySlots = new VisualElement[PkMaxSlots];
         private readonly Label[] _pkHomeGlyph = new Label[PkMaxSlots], _pkAwayGlyph = new Label[PkMaxSlots];
         private readonly byte[] _pkHomeState = new byte[PkMaxSlots], _pkAwayState = new byte[PkMaxSlots], _pkSpoilH = new byte[PkMaxSlots], _pkSpoilA = new byte[PkMaxSlots];
+        private readonly byte[] _pkCurH = new byte[PkMaxSlots], _pkCurA = new byte[PkMaxSlots];
         private bool _pktrackOn, _pkBroken, _pkVisible, _pkEnded;
         private int _pkErrCount, _pkSpoilHN, _pkSpoilAN, _pkSeenHN, _pkSeenAN, _pkSpoilPh, _pkSpoilPa;
         private string _pkMatchKey, _pkErrMatch, _pkDiagSig, _pkHomeCache, _pkAwayCache, _pkScoreCache, _pkSubCache, _pkTagCache;
@@ -57,33 +58,42 @@ namespace SeasonReview {
             }
         }
 
-        private void InspectInFmPk(DateTime now, LiveMatch.Detail m) {
-            if (LiveMatch.CardNow is { } card) HoldForSpoiler(now, card);
+        /// <summary>Single shared live penalty shoot-out judgement &amp; score/kick extractor (called by pktrack and the skinned score bar).</summary>
+        private static bool TryEvalLiveShootout(LiveMatch.Detail m, byte[] dstH, byte[] dstA,
+            out int ph, out int pa, out int hN, out int aN, out bool codesCertain) {
+            ph = pa = hN = aN = 0; codesCertain = false;
+            if (m == null) return false;
             int h7 = CountIncType(m.hInc, "7"), a7 = CountIncType(m.aInc, "7"), h8 = CountIncType(m.hInc, "8"), a8 = CountIncType(m.aInc, "8");
             bool hasBrk = TryParseBracketPk(m.mscore, out int bh, out int ba) || TryParseBracketPk(m.period, out bh, out ba);
             string p = m.period ?? "";
             bool perPk = p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("승부", StringComparison.Ordinal) >= 0;
-            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) {   // pk-gate-v1 (Fable FIX-5): incident 7/8 alone (unconfirmed numbers) never starts the tracker
-            if (!_pkEnded) SetPkVisible(false); return; }
-
-            string hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
-            if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
-
+            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) return false;   // pk-gate-v1 (Fable FIX-5): incident 7/8 alone (unconfirmed numbers) never starts the tracker
             bool pick8 = hasBrk && bh != ba ? (h8 == bh && a8 == ba && (h7 != bh || a7 != ba))
                 : m.homeWon ? (h8 > a8 && h7 <= a7) : m.awayWon && (a8 > h8 && a7 <= h7);
             string hitCode = pick8 ? "8" : "7", missCode = pick8 ? "7" : "8";
-            bool codesCertain = (h7 + a7 + h8 + a8) > 0 && (!hasBrk || bh < 0 || (pick8 ? (h8 == bh && a8 == ba) : (h7 == bh && a7 == ba)));
+            codesCertain = (h7 + a7 + h8 + a8) > 0 && (!hasBrk || bh < 0 || (pick8 ? (h8 == bh && a8 == ba) : (h7 == bh && a7 == ba)));
+            if (dstH != null) Array.Clear(dstH, 0, dstH.Length);
+            if (dstA != null) Array.Clear(dstA, 0, dstA.Length);
+            hN = codesCertain && dstH != null ? ExtractPkKicks(m.hInc, hitCode, missCode, dstH) : 0;
+            aN = codesCertain && dstA != null ? ExtractPkKicks(m.aInc, hitCode, missCode, dstA) : 0;
+            ph = Math.Max(0, hasBrk && bh >= 0 ? bh : (pick8 ? h8 : h7));
+            pa = Math.Max(0, hasBrk && ba >= 0 ? ba : (pick8 ? a8 : a7));
+            return true;
+        }
 
-            byte[] curH = new byte[PkMaxSlots], curA = new byte[PkMaxSlots];
-            int hN = codesCertain ? ExtractPkKicks(m.hInc, hitCode, missCode, curH) : 0;
-            int aN = codesCertain ? ExtractPkKicks(m.aInc, hitCode, missCode, curA) : 0;
-            int rawPh = hasBrk && bh >= 0 ? bh : (pick8 ? h8 : h7), rawPa = hasBrk && ba >= 0 ? ba : (pick8 ? a8 : a7);
+        private void InspectInFmPk(DateTime now, LiveMatch.Detail m) {
+            if (LiveMatch.CardNow is { } card) HoldForSpoiler(now, card);
+            if (!TryEvalLiveShootout(m, _pkCurH, _pkCurA, out int rawPh, out int rawPa, out int hN, out int aN, out bool codesCertain)) {
+                if (!_pkEnded) SetPkVisible(false); return;
+            }
+            string p = m.period ?? "", hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
+            if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
 
             if (hN != _pkSeenHN || aN != _pkSeenAN) { _pkSeenHN = hN; _pkSeenAN = aN; _pkSeenKickAt = now; }
             bool hold = _ifDelay > 0 && _ifDelay <= 30 && (hN > _pkSpoilHN || aN > _pkSpoilAN || rawPh > _pkSpoilPh || rawPa > _pkSpoilPa) && (now - _pkSeenKickAt).TotalSeconds < _ifDelay;
             if (!hold) {
                 _pkSpoilHN = hN; _pkSpoilAN = aN; _pkSpoilPh = rawPh; _pkSpoilPa = rawPa;
-                Array.Copy(curH, _pkSpoilH, PkMaxSlots); Array.Copy(curA, _pkSpoilA, PkMaxSlots);
+                Array.Copy(_pkCurH, _pkSpoilH, PkMaxSlots); Array.Copy(_pkCurA, _pkSpoilA, PkMaxSlots);
             }
 
             ResolveFtOutcome(m, Whole(m.hs), Whole(m.@as), out int ftTone, out _, out _);
