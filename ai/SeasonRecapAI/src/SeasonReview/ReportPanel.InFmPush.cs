@@ -16,12 +16,17 @@ namespace SeasonReview
         private const int IpSlotCount = 6, IpMaxLines = 6, IpMaxRows = 6;
         private const int IpNoteMaxTiles = 3, IpNoteFormBars = 7, IpNoteMaxBars = 3, IpNoteMaxLinePts = 12;
         private const double IpCapFadeSec = 0.30;
+        // infm-capband-v1 (52b): broadcast subtitle width 440 actual px at 1080p (InFmTextK 0.8 -> 550 panel units).
+        private static float CapBandW => Mathf.Max(440f / InFmTextK(), (12f / PpPanelScale()) * 30.5f);
         private static readonly string[] IpPlaceIds = { "tc", "tr", "bl", "br", "c", "bc" };
 
         private sealed class IpSlot
         {
             public VisualElement Holder, Card, TopBand, AccentBand, HeadRow, CapBadge, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
-            public Label Title, Sub, CapBadgeLbl, TagLbl, FoldLbl;
+            public VisualElement CapStage, CapBox, CapAvatarWrap, CapNamePill, CapTtlFill;
+            public Label Title, Sub, CapBadgeLbl, TagLbl, FoldLbl, CapInitLbl, CapMoreLbl;
+            public double CapTtlSec = 15.0;
+            public int CapLastTtlPct = -1;
             public readonly Label[] Lines = new Label[IpMaxLines];
             public readonly VisualElement[] TableRows = new VisualElement[IpMaxRows];
             public readonly Label[,] Cells = new Label[IpMaxRows, 3];
@@ -269,24 +274,48 @@ namespace SeasonReview
             string rawTitle = JsonStr(item, "title") ?? "", sub = JsonStr(item, "sub") ?? "", tag = "", title = rawTitle;
             if (isCap)
             {
-                slot.Card.style.backgroundColor = new StyleColor(look.Bg);
-                slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
-                slot.Card.style.borderLeftColor = new StyleColor(_weblookOn ? look.Accent : edge);
-
+                var cLook = ResolvePushWebLook();
                 BindPushImage(slot, JsonStr(item, "img"));
                 bool hasImg = slot.ImgEl.style.display == DisplayStyle.Flex;
-                ApplyPushKindStyle(slot, look, edge, isCap, hasImg, title);
+                string dispName = ResolveCapNameTag(title);
+                ApplyPushKindStyle(slot, cLook, edge, isCap, hasImg, dispName);
 
-                if (prevId != id || prevSub != sub) { slot.ShownAt = now; slot.LastAlpha = -1f; }
-                if (title.Length > 0) { slot.Title.style.color = new StyleColor(look.Accent); SetIpText(slot.Title, ref slot.TitleCache, title); }
-                else slot.TitleCache = "";
-                SetIpDisplay(slot.Title, hasImg && title.Length > 0);
+                if (prevId != id || prevSub != sub)
+                {
+                    slot.ShownAt = now;
+                    slot.CapTtlSec = Math.Max(1.0, Math.Min(600.0, ttl));
+                    slot.CapLastTtlPct = -1;
+                    slot.LastAlpha = -1f;
+                }
+                else if (ttl > slot.CapTtlSec)
+                {
+                    slot.CapTtlSec = Math.Min(600.0, ttl);
+                }
+
                 bool capFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[5].Folded;
-                if (slot.FoldLbl != null) { string ft = title.Length > 0 ? title : "비서 자막"; if (slot.FoldLbl.text != ft) slot.FoldLbl.text = ft; }
+                ApplyCapFoldChrome(slot, cLook, capFold);
+                if (slot.FoldLbl != null && slot.FoldLbl.text != dispName) slot.FoldLbl.text = dispName;
+
+                SetIpDisplay(slot.CapInitLbl, !hasImg);
+                if (slot.CapNamePill != null)
+                {
+                    slot.CapNamePill.style.backgroundColor = new StyleColor(cLook.Accent);
+                    slot.Title.style.color = new StyleColor(new Color(0.07f, 0.08f, 0.11f, 1f));
+                    SetIpText(slot.Title, ref slot.TitleCache, dispName);
+                    SetIpDisplay(slot.Title, true);
+                    SetIpDisplay(slot.CapNamePill, !capFold);
+                }
+
                 SetIpDisplay(slot.Sub, !capFold && sub.Length > 0);
-                slot.Sub.style.color = new StyleColor(look.Text);
+                slot.Sub.style.color = new StyleColor(cLook.Text);
                 SetIpText(slot.Sub, ref slot.SubCache, sub);
-                SetIpDisplay(slot.HeadRow, _ipBuiltThin ? (!capFold && (sub.Length > 0 || title.Length > 0 || hasImg)) : (_moveOn || sub.Length > 0 || title.Length > 0 || hasImg));
+                if (slot.CapMoreLbl != null)
+                {
+                    slot.CapMoreLbl.style.color = new StyleColor(cLook.Dim);
+                    SetIpDisplay(slot.CapMoreLbl, !capFold && ExceedsCapThreeLines(sub));
+                }
+                SetIpDisplay(slot.CapStage, !capFold);
+                UpdateCapTtlBar(now, slot, cLook);
             }
             else
             {
@@ -466,6 +495,7 @@ namespace SeasonReview
                 cap.ImgCache = "face:assistant:" + id;
                 SetPicture(cap.ImgEl, tex);
                 SetIpDisplay(cap.ImgEl, true);
+                SetIpDisplay(cap.CapInitLbl, false);
                 SetIpDisplay(cap.CapBadge, false);
                 SetIpDisplay(cap.Title, !string.IsNullOrEmpty(cap.TitleCache));
             }
@@ -546,58 +576,157 @@ namespace SeasonReview
 
                 if (place == "bc")
                 {
+                    var cLook = ResolvePushWebLook();
+                    float tk = InFmTextK();
+                    float capW = CapBandW;
+                    float avSz = Mathf.Max(46f / tk, minFs * 2.75f);
+                    float avHalf = avSz * 0.5f;
+                    float avBorder = Mathf.Max(3f, 3f / tk);
+                    float capBodyFs = Mathf.Max(13f / tk, minFs);
+                    float capLineH = capBodyFs * 1.4f;
+
+                    slot.IsCapStyle = true;
+                    card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(capW);
+                    card.style.height = new StyleLength(StyleKeyword.Auto);
+                    card.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
+                    card.style.backgroundColor = new StyleColor(Color.clear);
+                    card.style.borderTopWidth = card.style.borderRightWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = new StyleFloat(0f);
+                    Pad(card, 0f, 0f);
+
                     slot.TopBand = new VisualElement { pickingMode = PickingMode.Ignore };
-                    slot.TopBand.style.height = new StyleLength(2f); slot.TopBand.style.marginBottom = new StyleLength(5f);
-                    slot.TopBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); Round(slot.TopBand, 1f); card.Add(slot.TopBand);
+                    slot.TopBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    slot.CapBadge = new VisualElement { pickingMode = PickingMode.Ignore };
+                    slot.CapBadge.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    slot.CapBadgeLbl = GoalLabel("비서", tagFs, cLook.Accent, bold: true);
+                    slot.CapBadge.Add(slot.CapBadgeLbl);
+
+                    var stage = slot.CapStage = new VisualElement { pickingMode = PickingMode.Ignore };
+                    stage.style.position = new StyleEnum<Position>(Position.Relative);
+                    stage.style.paddingLeft = new StyleLength(avHalf);
+                    stage.style.marginTop = new StyleLength(10f);
+                    stage.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
+
+                    var box = slot.CapBox = new VisualElement { pickingMode = PickingMode.Ignore };
+                    box.style.position = new StyleEnum<Position>(Position.Relative);
+                    box.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+                    Try(() => box.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                    box.style.minHeight = new StyleLength(avSz);
+                    Color boxBg = CfgBg(new Color(cLook.Bg.r, cLook.Bg.g, cLook.Bg.b, 0.94f), "cap");
+                    box.style.backgroundColor = new StyleColor(boxBg);
+                    box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
+                    box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(cLook.Border);
+                    box.style.borderLeftWidth = new StyleFloat(avBorder);
+                    box.style.borderLeftColor = new StyleColor(cLook.Accent);
+                    if (_clip) box.style.overflow = _hidden;
+                    Round(box, 4.5f);
+                    box.style.paddingLeft = new StyleLength(avHalf + 13f);
+                    box.style.paddingRight = new StyleLength(thin && !_uiHover ? thinRight : 15f);
+                    box.style.paddingTop = new StyleLength(13.5f);
+                    box.style.paddingBottom = new StyleLength(11.5f);
 
                     var head = slot.HeadRow = new VisualElement { pickingMode = PickingMode.Ignore };
-                    head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); head.style.alignItems = new StyleEnum<Align>(Align.Center);
-                    if (thin) { head.style.paddingRight = new StyleLength(thinRight); head.style.minHeight = new StyleLength(ThinBtnClearHeight() - 4f); }
-                    float capImgSz = 36f;
-                    slot.ImgEl = new Image { pickingMode = PickingMode.Ignore };
-                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(capImgSz);
-                    slot.ImgEl.style.marginRight = new StyleLength(10f); slot.ImgEl.style.flexShrink = new StyleFloat(0f);
-                    slot.ImgEl.style.backgroundColor = new StyleColor(look.CloseBg);
-                    slot.ImgEl.style.borderTopWidth = slot.ImgEl.style.borderBottomWidth = slot.ImgEl.style.borderLeftWidth = slot.ImgEl.style.borderRightWidth = new StyleFloat(_weblookOn ? 1.5f : 1f);
-                    slot.ImgEl.style.borderTopColor = slot.ImgEl.style.borderBottomColor = slot.ImgEl.style.borderLeftColor = slot.ImgEl.style.borderRightColor = new StyleColor(_weblookOn ? look.Accent : look.Border);
-                    if (_clip) slot.ImgEl.style.overflow = _hidden;
-                    Round(slot.ImgEl, capImgSz * 0.5f); slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapBadge = new VisualElement { pickingMode = PickingMode.Ignore }; slot.CapBadge.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    slot.CapBadge.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => slot.CapBadge.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-                    slot.CapBadge.style.marginRight = new StyleLength(10f); slot.CapBadge.style.flexShrink = new StyleFloat(0f);
-                    slot.CapBadge.style.borderTopWidth = slot.CapBadge.style.borderBottomWidth = slot.CapBadge.style.borderLeftWidth = slot.CapBadge.style.borderRightWidth = new StyleFloat(1f);
-                    Pad(slot.CapBadge, 8f, 2.5f); Round(slot.CapBadge, 11f);
-                    slot.CapBadge.Add(slot.CapBadgeLbl = GoalLabel("비서", tagFs, look.Accent, bold: true));
-                    var hText = new VisualElement { pickingMode = PickingMode.Ignore };
-                    hText.style.flexGrow = hText.style.flexShrink = new StyleFloat(1f); hText.style.minWidth = new StyleLength(0f);
-                    hText.Add(slot.Title = GoalLabel("", tagFs, look.Text, bold: true));
-                    slot.Sub = GoalLabel("", valFs, look.Dim, bold: false); slot.Sub.style.marginTop = new StyleLength(1f);
-                    hText.Add(slot.Sub); head.Add(slot.ImgEl); head.Add(slot.CapBadge); head.Add(hText); ApplyPushSlotFrame(card, slot.Sub);
-                    Action<bool> onCapFold = f => {
-                        slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(cardH);
-                        if (thin) SetIpDisplay(slot.HeadRow, !f && (!string.IsNullOrEmpty(slot.SubCache) || !string.IsNullOrEmpty(slot.TitleCache) || slot.ImgEl.style.display == DisplayStyle.Flex));
-                        SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache)); SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0])); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0]));
-                    };
-                    if (thin)
-                    {
-                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, look, "비서 자막", false, CentreX(532f), 840f, 532f, onCapFold);
-                        if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
-                        card.Add(bar);
-                    }
-                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, CentreX(532f), 840f, 532f, onCapFold);
-                    card.Add(head);
+                    head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                    head.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
+                    head.style.display = new StyleEnum<DisplayStyle>(!thin && _moveOn ? DisplayStyle.Flex : DisplayStyle.None);
+                    box.Add(head);
 
-                    slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore }; slot.LinesWrap.style.marginTop = new StyleLength(4f);
+                    slot.Sub = GoalLabel("", capBodyFs, cLook.Text, bold: false);
+                    slot.Sub.style.maxHeight = new StyleLength(Mathf.Ceil(capLineH * 3.08f));
+                    slot.Sub.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                    Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
+                    if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
+                    box.Add(slot.Sub);
+
+                    slot.CapMoreLbl = GoalLabel("…", capBodyFs, cLook.Dim, bold: true);
+                    slot.CapMoreLbl.style.marginTop = new StyleLength(-1f);
+                    slot.CapMoreLbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    box.Add(slot.CapMoreLbl);
+
+                    slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+                    slot.LinesWrap.style.marginTop = new StyleLength(3f);
+                    slot.LinesWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                     for (int i = 0; i < IpMaxLines; i++)
                     {
-                        var lbl = slot.Lines[i] = GoalLabel("", valFs, look.Text, bold: false);
+                        var lbl = slot.Lines[i] = GoalLabel("", capBodyFs, cLook.Text, bold: false);
                         if (i > 0) lbl.style.marginTop = new StyleLength(2f);
                         lbl.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
                         Try(() => lbl.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
-                        lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); slot.LinesWrap.Add(lbl);
-                        if (_wrap) Try(() => lbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));   // cap-wrap-v1: never cut with ellipsis
+                        lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                        slot.LinesWrap.Add(lbl);
+                        if (_wrap) Try(() => lbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
                     }
-                    card.Add(slot.LinesWrap);
+                    box.Add(slot.LinesWrap);
+
+                    var ttlFill = slot.CapTtlFill = new VisualElement { pickingMode = PickingMode.Ignore };
+                    ttlFill.style.position = new StyleEnum<Position>(Position.Absolute);
+                    ttlFill.style.left = new StyleLength(0f);
+                    ttlFill.style.bottom = new StyleLength(0f);
+                    ttlFill.style.height = new StyleLength(Mathf.Max(2f / tk, 2.5f));
+                    ttlFill.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
+                    ttlFill.style.backgroundColor = new StyleColor(cLook.Accent);
+                    box.Add(ttlFill);
+                    stage.Add(box);
+
+                    // Top-straddling yellow name pill ('비서 카리나' or configured name)
+                    var pill = slot.CapNamePill = new VisualElement { pickingMode = PickingMode.Ignore };
+                    pill.style.position = new StyleEnum<Position>(Position.Absolute);
+                    pill.style.left = new StyleLength(avSz + 13f);
+                    pill.style.top = new StyleLength(-9.5f);
+                    pill.style.backgroundColor = new StyleColor(cLook.Accent);
+                    Round(pill, 3f);
+                    Pad(pill, 8f, 1.8f);
+                    slot.Title = GoalLabel("비서", tagFs, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true);
+                    pill.Add(slot.Title);
+                    stage.Add(pill);
+
+                    // Half-overlapping 46 px avatar circle with 3 px yellow border (vertically centered on CapBox)
+                    var avRail = new VisualElement { pickingMode = PickingMode.Ignore };
+                    avRail.style.position = new StyleEnum<Position>(Position.Absolute);
+                    avRail.style.left = avRail.style.top = avRail.style.bottom = new StyleLength(0f);
+                    avRail.style.width = new StyleLength(avSz);
+                    avRail.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    Try(() => avRail.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+
+                    var avWrap = slot.CapAvatarWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+                    avWrap.style.width = avWrap.style.height = new StyleLength(avSz);
+                    avWrap.style.backgroundColor = new StyleColor(new Color(0.11f, 0.12f, 0.15f, 1f));
+                    avWrap.style.borderTopWidth = avWrap.style.borderRightWidth = avWrap.style.borderBottomWidth = avWrap.style.borderLeftWidth = new StyleFloat(avBorder);
+                    avWrap.style.borderTopColor = avWrap.style.borderRightColor = avWrap.style.borderBottomColor = avWrap.style.borderLeftColor = new StyleColor(cLook.Accent);
+                    avWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    Try(() => avWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                    if (_clip) avWrap.style.overflow = _hidden;
+                    Round(avWrap, avSz * 0.5f);
+
+                    float innerAvSz = Mathf.Max(20f, avSz - avBorder * 2f);
+                    slot.ImgEl = new Image { pickingMode = PickingMode.Ignore };
+                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(innerAvSz);
+                    Round(slot.ImgEl, innerAvSz * 0.5f);
+                    slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    slot.CapInitLbl = GoalLabel("비", Mathf.Max(19.5f, minFs + 1.5f), cLook.Accent, bold: true);
+                    Try(() => slot.CapInitLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    avWrap.Add(slot.ImgEl);
+                    avWrap.Add(slot.CapInitLbl);
+                    avRail.Add(avWrap);
+                    stage.Add(avRail);
+
+                    Action<bool> onCapFold = f => {
+                        slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
+                        ApplyCapFoldChrome(slot, ResolvePushWebLook(), f);
+                        SetIpDisplay(slot.CapStage, !f);
+                        SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache));
+                        SetIpDisplay(slot.CapMoreLbl, !f && ExceedsCapThreeLines(slot.SubCache));
+                        SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0]));
+                        SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0]));
+                    };
+                    card.Add(stage);
+                    if (thin)
+                    {
+                        var bar = _mvPush[s].BuildHandleBar(this, holder, card, cLook, "비서 자막", false, CentreX(capW), 840f, capW, onCapFold);
+                        if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
+                        card.Add(bar);
+                    }
+                    else if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, cLook, false, CentreX(capW), 840f, capW, onCapFold);
                 }
                 else
                 {
@@ -717,37 +846,29 @@ namespace SeasonReview
 
         private void ApplyPushKindStyle(IpSlot slot, InFmLook look, Color edge, bool isCap, bool hasImg, string title)
         {
-            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), capBodyFs = Mathf.Max(17.5f, minFs + 0.5f);
+            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs);
             if (isCap)
             {
-                if (!slot.IsCapStyle)
+                slot.IsCapStyle = true;
+                float capW = CapBandW;
+                slot.Card.style.width = slot.Card.style.minWidth = slot.Card.style.maxWidth = new StyleLength(capW);
+                slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
+                if (slot.CapBox != null)
                 {
-                    slot.IsCapStyle = true;
-                    slot.Card.style.width = new StyleLength(StyleKeyword.Auto); slot.Card.style.height = new StyleLength(StyleKeyword.Auto);
-                    slot.Card.style.minWidth = new StyleLength(240f); slot.Card.style.maxWidth = new StyleLength(532f);   // cap-size-v1 (jacob 12-14 16:05): 532 max-width preserved
-                    slot.Card.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
-                    Round(slot.Card, _weblookOn ? 3f : 7f); Pad(slot.Card, _weblookOn ? 12f : 14f, _weblookOn ? 6f : 7f);
-                    float cSz = 36f;
-                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(cSz); Round(slot.ImgEl, cSz * 0.5f);
-                    slot.Title.style.fontSize = new StyleLength(tagFs);
-                    slot.Sub.style.fontSize = new StyleLength(capBodyFs); slot.Sub.style.marginTop = new StyleLength(0f);
-                    slot.Sub.style.maxHeight = new StyleLength(StyleKeyword.None); slot.Sub.style.overflow = new StyleEnum<Overflow>(Overflow.Visible);
-                    Try(() => slot.Sub.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));   // cap-wrap-v1: never cut with ellipsis
-                    if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
-                    Try(() => slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
+                    Color boxBg = CfgBg(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 0.94f), "cap");
+                    slot.CapBox.style.backgroundColor = new StyleColor(boxBg);
+                    slot.CapBox.style.borderTopColor = slot.CapBox.style.borderRightColor = slot.CapBox.style.borderBottomColor = new StyleColor(look.Border);
+                    slot.CapBox.style.borderLeftColor = new StyleColor(look.Accent);
+                    slot.CapBox.style.paddingRight = new StyleLength(_ipBuiltThin && !_uiHover ? ThinBtnClearRight() : 15f);
                 }
-                SetIpDisplay(slot.TopBand, !_weblookOn);
-                slot.TopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.42f));
-                SetIpDisplay(slot.CapBadge, !hasImg);
-                if (!hasImg)
+                if (slot.CapAvatarWrap != null)
                 {
-                    slot.CapBadge.style.backgroundColor = new StyleColor(new Color(look.Accent.r, look.Accent.g, look.Accent.b, look.Light ? 0.14f : 0.18f));
-                    slot.CapBadge.style.borderTopColor = slot.CapBadge.style.borderBottomColor = slot.CapBadge.style.borderLeftColor = slot.CapBadge.style.borderRightColor = new StyleColor(new Color(look.Accent.r, look.Accent.g, look.Accent.b, 0.55f));
-                    slot.CapBadgeLbl.style.color = new StyleColor(look.Accent);
-                    SetIpText(slot.CapBadgeLbl, ref slot.BadgeCache, title.Length > 0 ? title : "비서");
+                    slot.CapAvatarWrap.style.borderTopColor = slot.CapAvatarWrap.style.borderRightColor =
+                        slot.CapAvatarWrap.style.borderBottomColor = slot.CapAvatarWrap.style.borderLeftColor = new StyleColor(look.Accent);
                 }
+                if (slot.CapInitLbl != null) slot.CapInitLbl.style.color = new StyleColor(look.Accent);
             }
-            else if (slot.IsCapStyle)
+            else if (slot.IsCapStyle && slot.CapStage == null)
             {
                 slot.IsCapStyle = false;
                 Round(slot.Card, _weblookOn ? 3f : 6f); Pad(slot.Card, _weblookOn ? 10f : 12f, _ipBuiltThin ? 6f : 8f);
@@ -763,15 +884,84 @@ namespace SeasonReview
             }
         }
 
+        private static string ResolveCapNameTag(string rawTitle)
+        {
+            string cfg = InFmCfg.HasJson ? InFmCfg.GetStr("cap", "name", null) : null;
+            string nm = !string.IsNullOrWhiteSpace(cfg) ? cfg.Trim() : (rawTitle ?? "").Trim();
+            if (nm.Length == 0 || string.Equals(nm, "비서", StringComparison.Ordinal)) return "비서";
+            return nm.StartsWith("비서", StringComparison.Ordinal) ? nm : "비서 " + nm;
+        }
+
+        private static bool ExceedsCapThreeLines(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            // ~34 full-width Korean glyph units fit per line inside the 366 px (1080p) text box -> 3 lines ~ 102 units.
+            int units = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == (char)10) units += 34;
+                else units += c > 127 ? 2 : 1;
+            }
+            return units > 204;
+        }
+
+        private void ApplyCapFoldChrome(IpSlot slot, InFmLook look, bool folded)
+        {
+            if (slot?.Card == null) return;
+            if (folded)
+            {
+                slot.Card.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 0.94f));
+                slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
+                slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
+                slot.Card.style.borderLeftWidth = new StyleFloat(Mathf.Max(3f, 3f / InFmTextK()));
+                slot.Card.style.borderLeftColor = new StyleColor(look.Accent);
+                Round(slot.Card, 4.5f);
+                Pad(slot.Card, 12f, 4f);
+            }
+            else
+            {
+                slot.Card.style.backgroundColor = new StyleColor(Color.clear);
+                slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = slot.Card.style.borderLeftWidth = new StyleFloat(0f);
+                Round(slot.Card, 0f);
+                Pad(slot.Card, 0f, 0f);
+            }
+        }
+
+        private static void UpdateCapTtlBar(DateTime now, IpSlot slot, InFmLook look)
+        {
+            if (slot?.CapTtlFill == null) return;
+            slot.CapTtlFill.style.backgroundColor = new StyleColor(look.Accent);
+            int pct;
+            if (slot.Keep) pct = 100;
+            else
+            {
+                double dur = slot.CapTtlSec > 0.5 ? slot.CapTtlSec : 15.0;
+                double remShown = dur - (now - slot.ShownAt).TotalSeconds;
+                double remExp = (slot.ExpiresAt - now).TotalSeconds;
+                double rem = remExp < dur - 0.5 ? Math.Min(remShown, remExp) : remShown;
+                pct = Mathf.Clamp(Mathf.RoundToInt((float)(rem / dur) * 100f), 0, 100);
+            }
+            if (pct != slot.CapLastTtlPct)
+            {
+                slot.CapLastTtlPct = pct;
+                slot.CapTtlFill.style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
+            }
+        }
+
         private void AnimatePushCaption(DateTime now)
         {
             var slot = _ipSlots[5];
             if (slot == null || !slot.Visible || slot.Kind != "caption") return;
+            double dur = slot.CapTtlSec > 0.5 ? slot.CapTtlSec : 15.0;
             double inAge = (now - slot.ShownAt).TotalSeconds;
-            double rem = slot.Keep ? 99.0 : (slot.ExpiresAt - now).TotalSeconds;
+            double remShown = dur - inAge;
+            double remExp = (slot.ExpiresAt - now).TotalSeconds;
+            double rem = slot.Keep ? 99.0 : (remExp < dur - 0.5 ? Math.Min(remShown, remExp) : remShown);
             float a = inAge < IpCapFadeSec ? (float)(inAge / IpCapFadeSec) : rem < IpCapFadeSec ? (float)(rem / IpCapFadeSec) : 1f;
             float q = a >= 1f ? 1f : Mathf.Round(Mathf.Clamp01(a) * 20f) / 20f;
             if (q != slot.LastAlpha) { slot.LastAlpha = q; slot.Card.style.opacity = new StyleFloat(q); }
+            UpdateCapTtlBar(now, slot, ResolvePushWebLook());
         }
 
         private bool AnyPushSlotVisible() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Visible) return true; return false; }
