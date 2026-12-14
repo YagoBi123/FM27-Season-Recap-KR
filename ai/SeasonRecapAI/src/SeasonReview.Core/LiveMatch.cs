@@ -27,6 +27,8 @@ namespace SeasonReview
             public string updated, club, division;
             public List<Row> table = new();
             public List<Score> scores = new();
+            /// <summary>ft-cup-v3b (Fable FIX-1): the live match's own competition list, only for the in-FM FT card (internal = never sent to the page).</summary>
+            internal List<Score> cupScores;
             /// <summary>v5.13: our own match with its numbers, while it is live.</summary>
             public Detail match;
             /// <summary>Fable 611 FIX-1: true only while the in-FM lab channel is on (null = omitted).</summary>
@@ -705,14 +707,17 @@ namespace SeasonReview
                 });
             }
             result.table = result.table.OrderBy(x => x.pos ?? int.MaxValue).ToList();
-            var scoreItems = r.Items(SeasonSpec.LiveScores);
-            if (scoreItems.Count == 0) { var cupItems = r.Items(SeasonSpec.LiveScoresCup); if (cupItems.Count > 0) { scoreItems = cupItems; _cupSeen = Math.Max(_cupSeen, cupItems.Count); } }   // ft-cup-v3
-            _leagueScoresEmpty = r.Items(SeasonSpec.LiveScores).Count == 0;
-            foreach (var f in scoreItems)
+            // ft-cup-v3b (Fable FIX-1): the league list goes to the page as before; the cup list (asked only for the in-FM FT card) stays apart
+            var leagueItems = r.Items(SeasonSpec.LiveScores);
+            _leagueScoresEmpty = leagueItems.Count == 0;
+            foreach (var f in leagueItems) { var sc = MakeScore(f); if (sc != null) result.scores.Add(sc); }
+            var cupItems = r.Items(SeasonSpec.LiveScoresCup);
+            if (cupItems.Count > 0) { _cupSeen = Math.Max(_cupSeen, cupItems.Count); result.cupScores = new List<Score>(cupItems.Count); foreach (var f in cupItems) { var sc = MakeScore(f); if (sc != null) result.cupScores.Add(sc); } }
+            Score MakeScore(GameRecord f)
             {
                 string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
-                if (home == null || away == null) continue;
-                result.scores.Add(new Score
+                if (home == null || away == null) return null;
+                return new Score
                 {
                     home = home, away = away,
                     homeLogo = TrophyPack.DatabaseId(f.Get("HomeTeam.Club.UniqueId")),
@@ -721,7 +726,7 @@ namespace SeasonReview
                     live = f.Get("IsLiveMatch") == "True", done = f.Get("HasResult") == "True",
                     time = SeasonDataBuilder.Text(f.Get("LatestScoreTime")) ?? SeasonDataBuilder.Text(f.Get("KickoffTime")),
                     mine = home == result.club || away == result.club,
-                });
+                };
             }
             // v5.13: our own match, live: the next fixture while it is being played, else the last one if it still says live.
             bool during = r.Get("IsDuringMatch") == "True" || r.Get("IsViewingMatch") == "True";
@@ -1257,8 +1262,9 @@ namespace SeasonReview
                     if (hasTable) foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
                 }
                 if (hasTable) { _ftTblRows = r.table; _ftTblDivision = r.division; }   // else keep the last league table we saw
-                if (r.scores != null && r.scores.Count > 0) _ftScores = r.scores;
-                _ftScoresMax = Math.Max(_ftScoresMax, r.scores?.Count ?? 0); _ftScoresLast = r.scores?.Count ?? -1;
+                var sl = r.scores != null && r.scores.Count > 0 ? r.scores : r.cupScores;   // ft-cup-v3b
+                if (sl != null && sl.Count > 0) _ftScores = sl;
+                _ftScoresMax = Math.Max(_ftScoresMax, sl?.Count ?? 0); _ftScoresLast = sl?.Count ?? -1;
             }
             catch (Exception) { }
         }
@@ -1295,7 +1301,7 @@ namespace SeasonReview
         /// <summary>ft-cup-v2 diag: how many other scores the match reads carried (most seen, last), for the FT log line.</summary>
         // ft-cup-v3: ask the live match's competition list only while the league list is empty during a live match
         private static bool _leagueScoresEmpty; private static int _cupSeen;
-        public static bool WantCupScores => LiveNow && _leagueScoresEmpty;
+        public static bool WantCupScores => LiveNow && _leagueScoresEmpty;   // callers add the in-FM FT gate (ReportPanel.InFmFtWanted)
         public static string FtScoresDiag => "cup list max " + _cupSeen + ", scores seen max " + _ftScoresMax + ", last " + _ftScoresLast + ", kept " + (_ftScores?.Count ?? -1) + ", key " + (_ftTblKey == null ? "none" : "set");
         public static int CopyFtOthers(Detail d, (string Home, string Hs, string As, string Away, bool Done)[] dst)
         {

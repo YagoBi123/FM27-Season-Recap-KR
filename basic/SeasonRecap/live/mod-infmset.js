@@ -132,6 +132,9 @@
     base.on = on;
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
+    var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
+    var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
+    // bare '1' (no piece words): the DLL then uses its [Lab] config keys (default off), so the screen shows them off too
     var sk = w.filter(function (x) { return /^sbskin=/i.test(x); })[0];
     if (sk) { base.board = sk.slice(7) || 'fm'; base.pieces.bar.on = true; } else if (!has.bar) base.board = 'fm';
     return base;
