@@ -855,6 +855,33 @@ namespace SeasonReview
             _ppRtBarMaxW = rtW;
             float ringSz = PpPx(12f);
 
+            // pp-colhead-v1 (jacob 20:23 '선수기록에 위에 체력 평점 같이 적어주고'): small column titles over the number columns,
+            // same right edges as the rows (ring+number block, rating block).
+            if (_ppColCond || _ppColRt)
+            {
+                var hdr = new VisualElement { pickingMode = PickingMode.Ignore };
+                hdr.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                hdr.style.alignItems = new StyleEnum<Align>(Align.Center);
+                hdr.style.paddingLeft = hdr.style.paddingRight = new StyleLength(PpPx(12f));
+                hdr.style.paddingTop = new StyleLength(PpPx(4f));
+                var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = new StyleFloat(1f); hdr.Add(hsp);
+                if (_ppColCond)
+                {
+                    var hc = GoalLabel("체력", PpFs(8.5f, is720, minFs), PpGrpCol, bold: true);
+                    hc.style.width = new StyleLength(ringSz + PpPx(3f) + fitW); hc.style.marginLeft = new StyleLength(PpPx(8f)); hc.style.flexShrink = new StyleFloat(0f);
+                    Try(() => hc.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                    hdr.Add(hc);
+                }
+                if (_ppColRt)
+                {
+                    var hr = GoalLabel("평점", PpFs(8.5f, is720, minFs), PpGrpCol, bold: true);
+                    hr.style.width = new StyleLength(rtW); hr.style.marginLeft = new StyleLength(PpPx(8f)); hr.style.flexShrink = new StyleFloat(0f);
+                    Try(() => hr.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                    hdr.Add(hr);
+                }
+                _ppBodyWrap.Add(hdr);
+            }
+
             for (int r = 0; r < PpMaxRows; r++)
             {
                 // Pre-built tactical line group heading row
