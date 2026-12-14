@@ -537,7 +537,7 @@ namespace SeasonReview
             if (_pp4 != null)
             {
                 PumpPpRowFaces(crestMk);
-                RefreshPp4(now, det, total, viewHome, viewOurs, c.Home, c.Away, c.Hs, c.As, c.Min, spoilerHeld);
+                RefreshPp4(det, total, viewHome, viewOurs, c.Home, c.Away, c.Hs, c.As, c.Min, spoilerHeld);
                 if (!spoilerHeld) SetPpVisible(true);
                 return;
             }
@@ -1325,6 +1325,13 @@ namespace SeasonReview
             raw.a = 1f;
 
             float lum = RelLum(raw);
+            if (_ppBuiltFour)
+            {
+                // Keep the actual primary, including white, yellow and near-black. At
+                // L=.179 even the lower of the black/white contrast ratios exceeds 4.5.
+                Color ink = lum >= .179f ? new Color(0, 0, 0, 1) : Color.white;
+                return new PpClubBandPalette(raw, raw, raw, ink, PpAmber, PpCrestInk);
+            }
             float maxC = Mathf.Max(raw.r, Mathf.Max(raw.g, raw.b));
             float minC = Mathf.Min(raw.r, Mathf.Min(raw.g, raw.b));
             float sat = maxC > 0.001f ? (maxC - minC) / maxC : 0f;
@@ -1410,9 +1417,7 @@ namespace SeasonReview
         {
             ref var band = ref _ppBands[ours ? 0 : 1];
             if (!pal.Valid || (band.Palette == pal && band.Gradient != null)) return;
-            var gradient = _ppBuiltFour
-                ? BakePpClubBandGradTex(Color.Lerp(P4Paper, pal.Left, .85f), P4Paper, P4Paper, "pp4-band")
-                : BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
+            var gradient = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
             DropPpBandTexture(band.Gradient);
             DropPpBandTexture(band.Plate);
             if (gradient != null) _ppUiTextures.Add(gradient);
@@ -1430,7 +1435,8 @@ namespace SeasonReview
         private void ApplyPpHeaderBandPalette(PpClubBandPalette pal, bool ours)
         {
             if (_ppHeaderBand == null || !pal.Valid) return;
-            if (_ppBoard != null && !_ppBuiltFour) _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
+            if (_ppBuiltFour) { ApplyPp4Band(pal); return; }
+            if (_ppBoard != null) _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
             if (_ppCrestBox != null) _ppCrestBox.style.backgroundColor = new StyleColor(PpAmber);
             if (_ppCrestIni != null) _ppCrestIni.style.color = new StyleColor(pal.CrestFg);
 
@@ -2259,8 +2265,7 @@ namespace SeasonReview
 
         private void ClearPpMatchTextures()
         {
-            ClearPp4Graphs();
-            if (_pp4 != null) { _pp4.Expanded = null; _pp4.EventsFor = null; _pp4.EventHs = _pp4.EventAs = null; }
+            if (_pp4 != null) { _pp4.ShowOff = false; _pp4.Expanded = null; _pp4.EventsFor = null; _pp4.EventHs = _pp4.EventAs = null; }
             _ppCrestMatchKey = null;
             _ppCrestTriedMask = 0;
             _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;

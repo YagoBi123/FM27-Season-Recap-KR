@@ -559,7 +559,18 @@
     { id: 'fjsaves', cat: 'sit', fj: 1, at: [60, 88], make: function (c) { var k = ((c.mh ? c.m.hMen : c.m.aMen) || []).filter(function (p) { return p && p.saves >= 5 && !p.red; })[0]; if (!k) return null; return { tag: '이벤트', t: '선방 쇼', g: face(c, k.name) + fji('g07'), l1: '<em>' + E(ln(k.name)) + '</em> 오늘 선방 ' + k.saves + '회', l2: c.sc.th === 0 ? '아직 무실점' : '실점 ' + c.sc.th + ' · 막아낸 게 더 많아요' }; } },
     { id: 'fjplay', cat: 'sit', fj: 1, at: [50, 88], make: function (c) { var old = sample(), held = 0; ((c.mh ? c.m.hMen : c.m.aMen) || []).forEach(function (p) { if (p && old && (p.goals | 0) > ((old.g || {})[p.name] | 0)) held = 1; }); if (held) return null; var k = ((c.mh ? c.m.hMen : c.m.aMen) || []).filter(function (p) { return p && p.assists >= 2; })[0]; if (!k) return null; return { tag: '이벤트', t: '플레이메이커', g: face(c, k.name) + icon('🎯'), l1: '<em>' + E(ln(k.name)) + '</em> 오늘 ' + k.assists + '도움', l2: k.keyPasses > 0 ? '키패스 ' + k.keyPasses + '회' : '' }; } },
     // ── 경기 숫자 (랜덤) ──
-    { id: 'pass', cat: 'num', make: function (c) { var p = pair(c, 'PassCompletionPercentage'), n = pair(c, 'PassCompleted'); if (!p) return null; return { tag: '경기 숫자', t: '패스 성공률', g: vs(c, p[0], p[1], n ? '패스 ' + n[0] + ' : ' + n[1] : '', Math.round(p[0]) + '%', Math.round(p[1]) + '%'), l1: '패스 <em>' + Math.round(p[0]) + '%</em> : ' + Math.round(p[1]) + '%', l2: n ? '패스 ' + n[0] + ' : ' + n[1] : '' }; } },
+    { id: 'pass', cat: 'num', make: function (c) {
+      if (Y.pn4On()) return comparison(c, 'PASS', '패스 성공률');
+      var p = pair(c, 'PassCompletionPercentage'), n = pair(c, 'PassCompleted'); if (!p) return null; return { tag: '경기 숫자', t: '패스 성공률', g: vs(c, p[0], p[1], n ? '패스 ' + n[0] + ' : ' + n[1] : '', Math.round(p[0]) + '%', Math.round(p[1]) + '%'), l1: '패스 <em>' + Math.round(p[0]) + '%</em> : ' + Math.round(p[1]) + '%', l2: n ? '패스 ' + n[0] + ' : ' + n[1] : '' }; } },
+    { id: 'duels', cat: 'num', opta4: true, make: c => comparison(c, 'DUELS', '공중 경합 승률') },
+    { id: 'keeper', cat: 'num', opta4: true, make: function (c) {
+      var s = delayedStats(c), p = s && s.keeper;
+      if (!p) return null;
+      var big = p.saves + '회', x = f2(p.xgp);
+      return { tag:'경기 숫자', t:E(p.name), l1:'선방 <em>' + big + '</em>', l2:'막은 xG ' + x,
+        op4:{lab:'KEEPER', ko:'골키퍼', ctx:p.name, big:big, em:'선방'},
+        pic:{type:'kv', k:'막은 xG', v:x} };
+    } },
     { id: 'prog', cat: 'num', make: function (c) { var p = pair(c, 'ProgressivePasses'); if (!p || p[0] + p[1] < 4) return null; return { tag: '경기 숫자', t: '전진 패스', g: vs(c, p[0], p[1], '앞으로 나간 패스'), l1: '전진 패스 <em>' + p[0] + '</em> : ' + p[1], l2: '앞으로 나간 패스' }; } },
     { id: 'final3', cat: 'num', make: function (c) { var p = pair(c, 'FinalThirdPasses'); if (!p || p[0] + p[1] < 4) return null; return { tag: '경기 숫자', t: '상대 진영 패스', g: vs(c, p[0], p[1], '공격 3분의 1 지역'), l1: '상대 진영 패스 <em>' + p[0] + '</em> : ' + p[1], l2: '공격 3분의 1 지역' }; } },
     { id: 'dist', cat: 'num', make: function (c) { var p = pair(c, 'DistanceRan'); if (!p || p[0] <= 0) return null; var k = function (v) { return v > 500 ? v / 1000 : v; }; return { tag: '경기 숫자', t: '뛴 거리 · 팀 합계', g: vs(c, k(p[0]), k(p[1]), k(p[0]) >= k(p[1]) ? '오늘 더 많이 뛰었어요' : '상대가 더 많이 뛰었어요', f1(k(p[0])), f1(k(p[1]))), l1: '뛴 거리 <em>' + f1(k(p[0])) + 'km</em> : ' + f1(k(p[1])) + 'km', l2: '팀 합계' }; } },
@@ -904,11 +915,11 @@
     var t = pic.type;
     if (t === 'bar') {
       var a = Math.max(0, +pic.a || 0), b = Math.max(0, +pic.b || 0), sum = a + b;
-      var wa = sum > 0 ? (a === 0 ? 6 : b === 0 ? 94 : Math.min(88, Math.max(12, Math.round(a / sum * 100)))) : 50;
+      var wa = sum > 0 ? pic.exact ? a / sum * 100 : (a === 0 ? 6 : b === 0 ? 94 : Math.min(88, Math.max(12, Math.round(a / sum * 100)))) : pic.exact ? 0 : 50;
       var la = pic.la != null ? String(pic.la) : '', lb = pic.lb != null ? String(pic.lb) : '', cap = pic.cap != null ? String(pic.cap) : '';
       var showTop = (la || lb) && (!cap || (la && String(l1Plain || '').indexOf(la) < 0));
       return '<div class="nx-pbar">' + (showTop ? '<div class="nx-blb"><b>' + esc(la) + '</b><span>' + esc(lb) + '</span></div>' : '')
-        + '<div class="nx-btrk"><i style="width:' + wa + '%;background:' + th.bar + '"></i><i style="width:' + (100 - wa) + '%;background:' + th.opp + '"></i></div>'
+        + '<div class="nx-btrk"><i style="width:' + wa + '%;background:' + th.bar + '"></i><i style="width:' + (pic.exact && !sum ? 0 : 100 - wa) + '%;background:' + th.opp + '"></i></div>'
         + (cap ? '<div class="nx-cap">' + esc(cap) + '</div>' : (!showTop && (la || lb) ? '<div class="nx-cap">' + esc(la + ' : ' + lb) + '</div>' : '')) + '</div>';
     }
     if (t === 'ladder') {
@@ -1118,37 +1129,38 @@
     } catch (_) { return true; }
   };
   CSS += '.pn4,.pn4 *{box-sizing:border-box;font-family:' + SANS + '!important;font-variant-numeric:tabular-nums}'
-    + '.pn4{--pn4-min:9.5px;--pn-ac:#2ee6c5;--pn-opp:#6d7cff;--pn-tx:#eef1f5;--pn-mu:#9aafd5;--pn-mu2:#c7d2e8;--pn-trk:#1d2a4d;--pn-cut:#ff8c90;'
+    + '.pn4{--pn-ac:#2ee6c5;--pn-opp:#6d7cff;--pn-tx:#eef1f5;--pn-mu:#9aafd5;--pn-mu2:#c7d2e8;--pn-trk:#1d2a4d;--pn-cut:#ff8c90;'
     + 'width:480px;height:64px;position:relative;display:flex;overflow:hidden;border-radius:3px;color:var(--pn-tx);font-size:12px;line-height:1.12;'
     + 'background:linear-gradient(100deg,rgba(9,18,44,.96),rgba(12,26,60,.93) 60%,rgba(9,18,44,.96));box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 #ffffff14}'
     + '.pn4:before,.pn4-time{position:absolute;left:0;width:100%;height:2px;pointer-events:none;z-index:2}'
-    + '.pn4:before{content:"";top:0;background:linear-gradient(90deg,var(--club),#f2b134 18%,#2ee6c5 40%)}'
+    + '.pn4:before{content:"";top:0;background:linear-gradient(90deg,var(--club) 4%,#f2b134 32%,#2ee6c5 82%)}'
     + '.pn4-time{bottom:0;background:#2ee6c5;opacity:.75;transform-origin:left;animation:pn4Fill linear both}.pn4-time[hidden]{display:none}'
     + '@keyframes pn4Fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}'
-    + '.pn4-tag{width:88px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:9px 5px 8px 12px;background:linear-gradient(90deg,var(--tint),transparent)}'
+    + '.pn4-tag{z-index:1;width:88px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:8px 4px 7px 10px;background:var(--club);color:var(--ink)}'
     + '.pn4-tag small,.pn4-tag b,.pn4-tag i,.pn4-ctx,.pn4-main>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.pn4-tag small{color:var(--pn-ac);font-weight:800;letter-spacing:.11em;font-size:var(--pn4-min);text-transform:uppercase}.pn4-tag small.long{letter-spacing:0}'
-    + '.pn4-tag b{font-size:14px;font-weight:800;letter-spacing:-.01em}.pn4-tag b.long{font-size:12px}.pn4-tag i{font-style:normal;font-size:var(--pn4-min);color:#9caed4}'
+    + '.pn4-tag small{font-weight:850;letter-spacing:.085em;font-size:11px;text-transform:uppercase}.pn4-tag small.long{letter-spacing:-.045em;margin:0 -2px}'
+    + '.pn4-tag b{font-size:14px;font-weight:800;letter-spacing:-.01em}.pn4-tag b.long{font-size:12px}.pn4-tag i{font-style:normal;font-size:11px;font-weight:700}'
     + '.pn4 [data-gpin]{cursor:pointer}.pn4-mid,.pn4-pic{min-width:0;border-left:1px solid rgba(255,255,255,.08);display:flex;justify-content:center;overflow:hidden}'
-    + '.pn4-mid{flex:1;padding:6px 11px;flex-direction:column;gap:3px}.pn4-ctx{font-size:max(11px,var(--pn4-min));font-weight:700;letter-spacing:.035em;color:#99add3}'
+    + '.pn4-mid{flex:1;padding:6px 11px;flex-direction:column;gap:3px}.pn4-ctx{font-size:11px;font-weight:700;letter-spacing:.02em;color:#afc4e5}'
     + '.pn4-main{display:flex;align-items:baseline;letter-spacing:-.02em;line-height:1.1;gap:6px;white-space:nowrap}.pn4-main b{font-weight:850;color:#eef1f5}'
-    + '.pn4-main em{font-size:12.5px;font-style:normal;font-weight:800;letter-spacing:0;color:var(--pn-ac)}.pn4-main u{font-size:16px;font-weight:700;color:#91a3c9;text-decoration:none}'
+    + '.pn4-main em{font-size:12.5px;font-style:normal;font-weight:800;letter-spacing:0;color:var(--pn-ac)}.pn4-main u{font-size:16px;font-weight:700;color:#afc4e5;text-decoration:none}'
     + '.pn4-main em:empty,.pn4-main u:empty,.pn4-face:empty{display:none}.pn4-face{width:42px;align-self:flex-end;flex:none;margin:0 5px 0 0;overflow:hidden;border-radius:6px 6px 0 0;background:linear-gradient(var(--club),#2c1225)}'
     + '.pn4-face .pn4-initial{height:56px;display:flex;align-items:end;justify-content:center;padding-bottom:6px;font-size:14px;font-weight:900;color:#f2b134}.pn4-face img,.pn4-face svg{display:block;width:42px;height:54px;object-fit:cover}.pn4-face [hidden]{display:none!important}'
-    + '.pn4-pic{width:160px;flex:none;padding:6px 9px;align-items:center;color:#c7d2e8;line-height:1.12;font-size:max(11px,var(--pn4-min))}'
-    + '.pn4-pic .nx-lad div{height:16px;font-size:max(11px,var(--pn4-min))}.pn4-pic .nx-lad u{flex:1;max-width:none}.pn4-pic .nx-lad i{margin-left:auto}'
-    + '.pn4-pic .nx-kv b{font-size:16px}.pn4-pic .nx-kv span,.pn4-pic .nx-kv i,.pn4-pic .nx-cap{font-size:max(11px,var(--pn4-min))}'
-    + '.pn4-list{display:grid;gap:3px;width:100%;font-size:max(11px,var(--pn4-min))}.pn4-list>span{display:flex;justify-content:space-between;gap:4px}.pn4-list b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn4-list .on{color:var(--pn-ac)}'
+    + '.pn4-pic{width:160px;flex:none;padding:6px 9px;align-items:center;color:#c7d2e8;line-height:1.12;font-size:11px;font-weight:600;background:#030e282e}'
+    + '.pn4-pic .nx-lad div{height:16px;font-size:11px}.pn4-pic .nx-lad u{flex:1;max-width:none}.pn4-pic .nx-lad i{margin-left:auto}'
+    + '.pn4-pic .nx-kv b{font-size:16px}'
+    + '.pn4-list{display:grid;gap:3px;width:100%;font-size:11px}.pn4-list>span{display:flex;justify-content:space-between;gap:4px}.pn4-list b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn4-list .on{color:var(--pn-ac)}'
     + '.pn4:hover .nx-ctl{opacity:1;pointer-events:auto}'
-    + '.pn4-nav{position:absolute;bottom:4px;left:4px;display:none;gap:2px;z-index:4}.pn4:hover .pn4-nav:not(:empty){display:flex}.pn4:hover .pn4-tag i{visibility:hidden}'
+    + '.pn4-nav{position:absolute;bottom:4px;left:4px;display:none;gap:2px;z-index:4}.pn4:hover .pn4-nav:not(:empty){display:flex}.pn4:hover:has(.pn4-nav:not(:empty)) .pn4-tag i{visibility:hidden}'
     + '.pn4-nav button{cursor:pointer;background:#0a0e16df;color:#fff;border:none;border-radius:4px;padding:0;font:700 14px/18px sans-serif;width:18px;height:18px}.pn4-nav button:hover{color:var(--pn-ac)}'
     + '.pn4-nav .pn4-dots{position:absolute;left:88px;bottom:0;background:#0a0e16df;display:flex;border-radius:4px}.pn4-nav [data-gp]{width:14px;background:none}.pn4-nav [data-gp]:after{content:"";display:inline-block;border-radius:3px;width:5px;height:5px;background:#9aafd5;vertical-align:middle}.pn4-nav [aria-current=true]:after,.pn4-nav [data-gp]:hover:after{background:#2ee6c5;width:9px}'
-    + '.pn4.gold{--pn-ac:#f2b134;background:linear-gradient(100deg,rgba(60,36,6,.97),rgba(12,26,60,.95) 70%)}.pn4.gold:before{background:linear-gradient(90deg,#f2b134,#ffe08a,#f2b134)}'
-    + '.pn4.gold .pn4-tag{background:linear-gradient(90deg,#a357165e,transparent)}'
+    + '.pn4.gold{--pn-ac:#ffc05a}.pn4.gold .pn4-ctx{color:var(--pn-ac)}'
+    + '@media(prefers-reduced-motion:reduce){.pn4-time{display:none;animation:none}}'
     + '@media(prefers-reduced-motion:no-preference){.pn4.gold{animation:pn4Open .4s ease-out}.pn4.gold:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 32%,#ffdc823d 50%,transparent 65%);animation:pn4Sweep .4s linear both}'
     + '@keyframes pn4Open{0%,14%{clip-path:inset(0 392px 0 0)}50%{clip-path:inset(0 30% 0 0)}100%{clip-path:inset(0)}}@keyframes pn4Sweep{0%{transform:translateX(-60%);opacity:0}50%{transform:translateX(12%);opacity:1}100%{transform:translateX(65%);opacity:0}}'
-    + '.pn4:not(.gold) :is(.pn4-mid,.pn4-pic,.pn4-face){animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
-    + '.pn4.compact{--pn4-min:11px}.pn4.compact .pn4-tag small{letter-spacing:0}.pn4.compact .pn4-pic :is(.nx-cap,.nx-blb,.nx-rtx span,.nx-person b,.nx-fbdg,.nx-chip){font-size:11px!important}';
+    + '.pn4-pic{animation:pn4Draw .46s ease-out}@keyframes pn4Draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}'
+    + '.pn4:not(.gold) :is(.pn4-mid,.pn4-face){animation:pn4Next .3s ease-out}@keyframes pn4Next{from{transform:translateX(8px);opacity:0}}}'
+    + '.pn4-pic .nx-person b{font-size:11px!important}';
 
   function pn4Rows(rows) {
     return '<div class="pn4-list">' + rows.slice(0, 3).map(function (r) {
@@ -1166,8 +1178,9 @@
   function pn4Model(k, min, o) {
     var a = k.op4 || pn4Note(k), big = String(a.big == null ? '' : a.big), em = String(a.em || ''), sub = String(a.sub || '');
     var lab = String(a.lab || 'NOTE').toUpperCase(), ko = a.ko || '경기 정보', raw = o.col || k._col || '', rgb = parseHex(raw);
-    var c = rgb ? toHex.apply(null, rgb) : /^rgb\(\s*\d+,\s*\d+,\s*\d+\s*\)$/.test(raw) ? raw : '#8a1f30';
-    var tint = /^rgb/.test(c) ? c.replace('rgb(', 'rgba(').replace(')', ',.46)') : clubTheme(c).c1 + '8c';
+    if (!rgb && /^rgb\(\s*\d+,\s*\d+,\s*\d+\s*\)$/i.test(raw)) rgb = raw.match(/\d+/g).map(v => Math.min(255,+v));
+    rgb = rgb || [138,31,48];
+    var c = toHex(...rgb), ink = relLum(...rgb) > .17913 ? '#000' : '#fff';
     var face = a.face && /^\d+$/.test(a.face.id) ? faceInner(a.face.id, a.face.name) : '';
     if (!face && a.face && a.face.name) {
       var parts = String(a.face.name).trim().split(/\s+/), initials = parts.length > 1 ? parts[0][0] + parts[parts.length-1][0] : parts[0].slice(0,2);
@@ -1179,7 +1192,7 @@
     if (!html) html = pn4Rows([{k:plain(k.l2 || k.t || a.ctx),v:''}]);
     var minute = min == null || min === '' ? '' : /^\d+(?:\+\d+)?$/.test(min) ? min + '′' : String(min).replace(/'/g,'′');
     return {key:o.key, id:k._id || k.id || '', lab:lab, ko:ko, ctx:a.ctx || '', big:big, em:em, sub:sub, face:face,
-      html:html, size:size, c:c, tint:tint, gold:!!a.gold, compact:!!(window.screen && window.screen.height <= 800),
+      html:html, size:size, c:c, ink:ink, gold:!!a.gold, compact:!!(window.screen && window.screen.height <= 800),
       n:o.n || 0, i:o.i || 0, pin:o.pin, canPin:o.canPin, minute:o.pin ? '고정' : minute, ms:o.ms, start:o.start};
   }
   function pn4Nav(v) {
@@ -1193,8 +1206,8 @@
   }
   function pn4Markup(v, now) {
     var pin = v.canPin ? ' data-gpin="1" title="이 카드 고정 / 해제"' : '', dots = pn4Nav(v);
-    return '<div class="pn4' + (v.gold ? ' gold' : '') + (v.compact ? ' compact' : '') + '" data-gk="' + esc(v.id) + '" data-glb="' + esc(v.ko) + '" style="--club:' + v.c + ';--tint:' + v.tint + '">'
-      + '<div class="pn4-tag"' + pin + '><small class="' + (v.lab.length > 8 ? 'long' : '') + '">' + esc(v.lab) + '</small><b class="' + (v.ko.length > 5 ? 'long' : '') + '">' + esc(v.ko) + '</b><i>' + esc(v.minute) + '</i></div>'
+    return '<div class="pn4' + (v.gold ? ' gold' : '') + (v.compact ? ' compact' : '') + '" data-gk="' + esc(v.id) + '" data-glb="' + esc(v.ko) + '" style="--club:' + v.c + ';--ink:' + v.ink + '">'
+      + '<div class="pn4-tag"' + pin + '><small class="' + (v.lab.length >= 8 ? 'long' : '') + '">' + esc(v.lab) + '</small><b class="' + (v.ko.length > 5 ? 'long' : '') + '">' + esc(v.ko) + '</b><i>' + esc(v.minute) + '</i></div>'
       + '<div class="pn4-mid"' + pin + '><div class="pn4-ctx">' + esc(v.ctx) + '</div><div class="pn4-main"><b style="font-size:' + v.size + 'px">' + esc(v.big) + '</b><u>' + esc(v.sub) + '</u><em>' + esc(v.em) + '</em></div></div>'
       + '<div class="pn4-face">' + v.face + '</div><div class="pn4-pic">' + v.html + '</div><div class="pn4-nav">' + dots + '</div>'
       + '<span class="pn4-time"' + (v.ms && !v.pin ? ' style="animation-duration:' + v.ms + 'ms;animation-delay:-' + Math.max(0, now - v.start) + 'ms"' : ' hidden') + '></span></div>';
@@ -1202,12 +1215,28 @@
   // A value update must not remount the page, its buttons, face or CSS clock.
   function pn4Patch(el, a, b) {
     if (!el || !a || a === b) return;
-    function text(sel, key) { if (a[key] !== b[key]) el.querySelector(sel).textContent = b[key]; }
-    text('.pn4-tag small','lab'); text('.pn4-tag b','ko'); text('.pn4-tag i','minute');
+    function text(sel, key, limit) {
+      if (a[key] === b[key]) return;
+      var node = el.querySelector(sel);
+      node.textContent = b[key];
+      if (limit) node.classList.toggle('long', b[key].length >= limit);
+    }
+    text('.pn4-tag small','lab',8); text('.pn4-tag b','ko',6); text('.pn4-tag i','minute');
+    if (a.ko !== b.ko) el.dataset.glb = b.ko;
     text('.pn4-ctx','ctx'); text('.pn4-main b','big'); text('.pn4-main u','sub'); text('.pn4-main em','em');
+    if (a.pin !== b.pin || a.ms !== b.ms || a.start !== b.start) {
+      var timer = el.querySelector('.pn4-time');
+      timer.hidden = !b.ms || !!b.pin;
+      if (!timer.hidden) {
+        timer.style.animationDuration = b.ms + 'ms';
+        timer.style.animationDelay = -Math.max(0, Date.now() - b.start) + 'ms';
+        var clock = timer.getAnimations()[0];
+        if (clock) clock.currentTime = 0;
+      }
+    }
     if (a.n !== b.n || a.i !== b.i) el.querySelector('.pn4-nav').innerHTML = pn4Nav(b);
     if (a.size !== b.size) el.querySelector('.pn4-main b').style.fontSize = b.size + 'px';
-    if (a.c !== b.c) { el.style.setProperty('--club',b.c); el.style.setProperty('--tint',b.tint); }
+    if (a.c !== b.c) { el.style.setProperty('--club',b.c); el.style.setProperty('--ink',b.ink); }
     if (a.face !== b.face) el.querySelector('.pn4-face').innerHTML = b.face;
     if (a.html !== b.html) {
       // The plot is a small, self-contained SVG or a list. Retain nodes if its shape is unchanged.
@@ -1292,14 +1321,34 @@
       if (sh.ast && sh.ast !== '?') rows.push(['도움',sh.ast]);
       rows.push([score,o.win != null ? '승 ' + o.win + '%' : sh.mean || '']);
       if (season) rows.push(['시즌',sh.n + '호']);
-      a = {lab:'GOAL',ko:sh.ours ? '골' : '실점',gold:true,ctx:[min && String(min).replace(/'/g,'′'),tag || sh.mean].filter(Boolean).join(' · '),
+      a = {lab:'GOAL',ko:sh.ours ? '골' : '실점',gold:true,ctx:tag || (who && sh.mean) || (sh.ours ? '득점' : '상대 득점'),
         big:who ? o.name || who : sh.mean,em:tag && tag !== sh.mean ? sh.mean : ''};
       pic = {type:'goal',rows:rows};
       if (!Y.pn4Html) o.html = pn4Rows(rows.map(r => ({k:r[0],v:r[1],on:r[0] === score})));
     }
     return pn4Model({id:id,op4:a,pic:pic},min,o);
   }
-  var opta4 = {live:pn4Live,moment:pn4Moment,markup:pn4Markup,patch:pn4Patch};
+  // A patch replaces the text node, so a late frame can never overwrite a fresh value.
+  function pn4Enter(el) {
+    if (!el || !el.classList.contains('pn4') || el.__counted) return;
+    el.__counted = true;
+    var node = el.querySelector('.pn4-main b').firstChild, end = node && node.data;
+    var m = end && /^([+-]?)(\d{1,12}(?:\.(\d{1,6}))?)(%|위|회|골|점|개|명|경기|승|분)?$/.exec(end);
+    if (!m || !+m[2]) return;
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)'), start = performance.now();
+    if (reduce.matches) return;
+    function count() {
+      if (!node.isConnected) return;
+      var t = (performance.now() - start) / 360;
+      if (t >= 1 || reduce.matches) { node.data = end; return; }
+      var v = (+m[2] * (1 - (1-t)*(1-t))).toFixed((m[3] || '').length);
+      var text = m[1] + v + (m[4] || '');
+      if (node.data !== text) node.data = text;
+      if (text !== end) requestAnimationFrame(count);
+    }
+    count();
+  }
+  var opta4 = {live:pn4Live,moment:pn4Moment,markup:pn4Markup,patch:pn4Patch,enter:pn4Enter};
 
 
   function cardHtml(k, st, min, btn) {
@@ -1324,10 +1373,37 @@
       + '<div class="nx-bd"><div class="nx-t">' + esc(mid.t) + '</div><div class="nx-v' + (mid.sm ? ' sm' : '') + '">' + mid.v + '</div></div>'
       + vz + pg + ctl + '</div>';
   }
+  // The module queue retains its callback across failures. Don't queue it on every tick.
+  var asked;
+  function picture(k) {
+    if (k && (!k.pic || k.pic.type === 'kv')) return;
+    if (Y.pnPic) {
+      if (k && k.draw) { try { k.pic = k.draw() || k.pic; } catch (_) {} k.draw = null; }
+      return;
+    }
+    var now = Date.now();
+    if (!Y.loadMod || (asked && now - asked < 4100)) return;
+    Y.loadMod('pnotepic', asked ? null : function () {
+      if (!Y.pnAttach) return;
+      Y.pnAttach(); syncExtra();
+      var cur = S.cur && S.cur.k, el = root && root.querySelector('.pn4-pic');
+      if (cur && el && cur.draw && S.cur.el === el) {
+        picture(cur);
+        el.innerHTML = picHtml(cur.pic,{bar:'#2ee6c5',opp:'#6d7cff'},'');
+      }
+    });
+    asked = now;
+  }
+  function paint(k, st, min) {
+    if (st !== 'simple') picture(k);
+    root.innerHTML = cardHtml(k, st, min);
+    if (S.cur) S.cur.el = root.querySelector('.pn4-pic');
+    if (opta4.enter) opta4.enter(root.firstElementChild);
+  }
   function show(k, min) {
     rootEl(); S.vis = 'card'; var now = Date.now(); S.cur = { k: k, min: min, at: now };
     try { if (localStorage.getItem('yagobi.infm') === '1') localStorage.setItem('yagobi.ovnote.hb', String(now)), localStorage.setItem('yagobi.ovnote.cur', JSON.stringify({ at: now, mid: S.id || '', key: 'pn:' + (k._id || k.t || ''), nk: { id: k._id || '', tag: k.tag || '', t: k.t || '', l1: k.l1 || '', l2: k.l2 || '', g: k.g || '', pic: k.pic || null } })); } catch (e) { }
-    root.innerHTML = cardHtml(k, cfg().st, min); H.host('ov:op:100'); fit();   // info-solid-v1
+    paint(k, cfg().st, min); H.host('ov:op:100'); fit();   // info-solid-v1
   }
   window.__noteHover = function (on) { S.hover = on ? 1 : 0; var c = S.cur; if (!c) return; if (!on) c.at = Math.max(c.at, Date.now() - holdMs() + 2500); };   // a hover keeps it; after, 2.5 s more
   document.addEventListener('click', function (e) {
@@ -1338,7 +1414,7 @@
       hide(); return;
     }
     if (e.target.closest('[data-pnmv]')) { hide(); H.host('ov:moveall'); return; }   // jacob 12-06: 위치 옮기기 (same 위치 조정 as Ctrl+Shift+Y)
-    if (e.target.closest('[data-pnsz]')) { var pc = H.loadJson('yagobi.pnote', {}) || {}; pc.st = cfg().st === 'gfx' ? 'simple' : 'gfx'; H.saveJson('yagobi.pnote', pc); if (S.cur && S.cur.k) { root.innerHTML = cardHtml(S.cur.k, pc.st, S.cur.min); fit(); } return; }
+    if (e.target.closest('[data-pnsz]')) { var pc = H.loadJson('yagobi.pnote', {}) || {}; pc.st = cfg().st === 'gfx' ? 'simple' : 'gfx'; H.saveJson('yagobi.pnote', pc); if (S.cur && S.cur.k) { paint(S.cur.k, pc.st, S.cur.min); fit(); } return; }
   });
 
   // ── when, and which card ──
@@ -1354,7 +1430,8 @@
     var c = { d: d, m: m, mh: mh, min: min, oppName: H.cleanName(mh ? m.away : m.home), old: null, gone: {}, onPitch: {}, facts: S.facts };
     var sp = { hs: 0, as: 0 }; try { sp = H.spoilSc(m, 1); } catch (e) { } c.scoreHeld = sp.wait || sp.ft; c.changed = sp.mn; c.sc = { us: mh ? sp.hs : sp.as, th: mh ? sp.as : sp.hs };
     var uc = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#7a1f3d';
-    var ocRaw = mh ? (m.awayColor || m.aColor) : (m.homeColor || m.hColor);
+    if (Y.pn4On()) uc = (mh ? m.hcol : m.acol) || uc;
+    var ocRaw = mh ? (m.acol || m.awayColor || m.aColor) : (m.hcol || m.homeColor || m.hColor);
     var oc = /^#[0-9a-f]{6}$/i.test(ocRaw || '') ? ocRaw : '#4a5568';
     S.col = uc; S.oppCol = oc;
     c.U = { n: H.cleanName(d.club || (mh ? m.home : m.away)), s: sh(mh ? m.home : m.away), col: uc };
@@ -1403,7 +1480,25 @@
   function choose0(c, now, ev) {
     syncExtra();
     var off = cfg().off, strip = stripOn(), fjOn = !!(H.fj && H.fj()), ok = function (k) { return !off[k.cat] && !(k.strip && strip) && !(BMODE && (BX[k.id] || k.cat === 'player')) && (!k.fj || fjOn) && !(fjOn && FJ_SKIP[k.id]); }, tryK = function (k, key) { if (!ok(k) || S.shown[key || k.id]) return null; var r = null; try { r = k.make(c); } catch (e) { r = null; } if (r && BMODE && !r.l1) r = null;   /* board-v1: picture-only cards (rank lists) have no line to show */
-      if (r) { r._id = k.id; r._cat = k.cat; r._col = c.U.col; r._opp = c.T.col; S.shown[key || k.id] = 1; if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } } var P = null; try { P = window.YG && YG.pnPic ? YG.pnPic(k.id, c, r) : null; } catch (e) { P = null; } r.pic = P || (!YG.pnPic && autoPic(k.id, c, r)) || (r.s ? { type: 'kv', k: r.s[0], v: r.s[1], sub: r.s[2] } : autoPic(k.id, c, r)); } return r; };
+      if (!r) return null;
+      r._id = k.id; r._cat = k.cat;
+      r.them = k.cat === 'opp' || !!(ev && ev.k === 'goal_them');
+      r._col = Y.pn4On() && r.them ? c.T.col : c.U.col;
+      r._opp = c.T.col;
+      S.shown[key || k.id] = 1;
+      if (SIDE[k.id] && r.s === undefined) { try { r.s = SIDE[k.id](c, r); } catch (e) { r.s = null; } }
+      if (r.op4 && r.pic) return r;
+      if (!Y.pnPic) {
+        r.pic = autoPic(k.id,c,r);
+        // Keep the selected data for just the first chart. Never pick another card on load.
+        if (r.pic && r.pic.type !== 'kv') r.draw = function () { return Y.pnPic(k.id,c,r); };
+      } else {
+        var pic;
+        try { pic = Y.pnPic(k.id,c,r); } catch (_) {}
+        r.pic = pic || (r.s ? {type:'kv', k:r.s[0], v:r.s[1], sub:r.s[2]} : autoPic(k.id,c,r));
+      }
+      return r;
+    };
     if (ev) { c.ev = ev; for (var i = 0; i < CARDS.length; i++) { var k = CARDS[i]; if (k.sit && k.sit.indexOf(ev.k) >= 0) { var r = tryK(k, k.id + ':' + (ev.name || '') + ':' + c.min); if (r) return r; } } c.ev = null; return null; }
     var mine = myCard(c); if (mine) return mine;   // my-card-v1
     var timed = CARDS.filter(function (k) { return k.at && c.min >= k.at[0] && c.min <= k.at[1]; });
@@ -1416,6 +1511,50 @@
   }
   var KEYS = ['TotalShots', 'ShotsOnTarget', 'ExpectedGoals', 'TotalPossession', 'PassCompletionPercentage', 'PassCompleted', 'PassAttempts', 'ProgressivePasses', 'FinalThirdPasses', 'DistanceRan', 'AverageRatingFloat', 'ChancesCreated', 'Corners', 'CrossesCompleted', 'CrossAttempts', 'LongShots', 'ShotsBlockedDefending', 'ShotHitWoodwork', 'TackleCompleted', 'TackleAttempts', 'FoulsMade', 'YellowCards', 'Offsides'];
   function pickStats(o) { var r = {}; o = o || {}; KEYS.forEach(function (k) { if (o[k] != null && !isNaN(+o[k])) r[k] = +o[k]; }); if (r.FoulsMade == null && o.Fouls != null) r.FoulsMade = +o.Fouls; return r; }
+  function isCount(v) { return Number.isSafeInteger(v) && v >= 0; }
+  function passRate(s) {
+    var p = s.PassCompletionPercentage, n = s.PassAttempts, a = s.PassCompleted;
+    if (Number.isFinite(p) && p >= 0 && p <= 100) return p;
+    return isCount(a) && isCount(n) && n && a <= n ? 100 * a / n : null;
+  }
+  function aerialRate(men) {
+    var won = 0, total = 0;
+    if (!Array.isArray(men)) return null;
+    for (var p of men) {
+      if (!p || !isCount(p.aerial) || !isCount(p.aerialOk) || p.aerialOk > p.aerial) return null;
+      won += p.aerialOk;
+      total += p.aerial;
+    }
+    return total ? 100 * won / total : null;
+  }
+  // Only live xG prevented for the same keeper, never season figures or team xG.
+  function keeperStats(men) {
+    for (var p of men) {
+      if (!p || typeof p.name !== 'string' || !p.name.trim() || !isCount(p.saves)) continue;
+      var mask = p.x && p.x.Position;
+      if (p.keeper === false || (p.pos && p.pos !== 'GK') || (mask && !(mask & 1))) continue;
+      var xgp = p.ExpectedGoalsPrevented;
+      if (xgp == null) xgp = p.xgp;
+      if (xgp == null && p.x) xgp = p.x.ExpectedGoalsPrevented;
+      if (Number.isFinite(xgp) && (p.saves || xgp || mask || p.keeper || p.pos === 'GK'))
+        return {name:p.name, saves:p.saves, xgp:xgp};
+    }
+  }
+  function delayedStats(c) {
+    var o = c.old, age = o && Date.now() - o.t;
+    return Y.pn4On() && o && !c.scoreHeld && o.t >= S.goalAt && age >= 15000 && age <= 40000 && o.min != null && o.min <= c.min &&
+      o.mh === c.mh && o.usGoals === c.sc.us && o.theirGoals === c.sc.th ? o : null;
+  }
+  function comparison(c, lab, ko) {
+    var s = delayedStats(c), pair = s && (lab === 'PASS' ? s.pass : s.duels);
+    if (!pair || !pair.every(Number.isFinite)) return null;
+    var [a, b] = pair, diff = Math.round(a) - Math.round(b);
+    var big = Math.round(a) + '%', em = '상대 ' + Math.round(b) + '%';
+    var cap = diff ? (diff > 0 ? '+' : '') + diff + '%p' : '동률';
+    return {tag:'경기 숫자', t:ko, l1:'<em>' + big + '</em> · ' + em,
+      op4:{lab, ko, ctx:c.U.n + ' vs ' + c.T.n, big, em},
+      pic:{type:'bar', exact:1, a, b, la:c.U.s, lb:c.T.s, cap} };
+  }
   // board-v1: the match memory (15 s old numbers, subs · cards · goals as events) is kept by feed(), for the card window and for the info board alike
   function feed(d, m, mh, now, min) {
     var id = H.mcId(m);
@@ -1430,6 +1569,9 @@
     if (min != null && min >= 1 && now - (S.tsAt || 0) > 30000) { S.tsAt = now; try { var TS = H.loadJson('yagobi.pnote.ts', {}) || {}; TS[S.id] = { min: Math.min(min, 90), s: ss.us }; var tk = Object.keys(TS); while (tk.length > 12) delete TS[tk.shift()]; H.saveJson('yagobi.pnote.ts', TS); } catch (e) { } }
     // Preserve missing values for this card; legacy pickStats coerces blank strings to zero.
     var raw = (mh ? m.hStats : m.aStats) || {}, opp = (mh ? m.aStats : m.hStats) || {};
+    ss.pass = [passRate(raw), passRate(opp)];
+    ss.duels = [aerialRate(men), aerialRate(mh ? m.aMen : m.hMen)];
+    ss.keeper = keeperStats(men);
     ss.nowMissing = ['TotalShots','ShotsOnTarget','ExpectedGoals'].some(k => raw[k] == null || !String(raw[k]).trim());
     ss.oppMissing = opp.ExpectedGoals == null || !String(opp.ExpectedGoals).trim();
     S.sbuf.push(ss); while (S.sbuf.length && now - S.sbuf[0].t > 40000) S.sbuf.shift();
@@ -1442,6 +1584,11 @@
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
+      if (!sp.wait && !sp.ft && isCount(sp.hs) && isCount(sp.as)) {
+        ss.mh = mh;
+        ss.usGoals = mh ? sp.hs : sp.as;
+        ss.theirGoals = mh ? sp.as : sp.hs;
+      }
       if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; S.goalMin = min; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, th = mh ? sp.as : sp.hs, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1], thWas = mh ? was[1] : was[0];
         if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else if (+th > +thWas) S.q.push({ k: 'goal_them', at: now - 20000 }); else { S.q = S.q.filter(function (e) { return e.k !== (+us < +usWas ? 'goal_us' : 'goal_them'); }); if (+us < +usWas) S.lastSc = null; }   /* gs-var-v2 (PC 221: after a VAR-cancelled goal the next card was '교체 27분 만에 골'): a goal taken back drops its queued goal cards */ S.gl = gl; }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
@@ -1469,7 +1616,7 @@
     if (!k) return null;
     var l1 = k.l1 || '', l2 = k.l2 || ''; if (!l1) { l1 = esc(String(k.g || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60); if (!l1) return null; }
     try { if (k._id) { var seen = H.loadJson('yagobi.pnote.seen', []) || []; seen = seen.filter(function (x) { return x !== k._id; }); seen.push(k._id); while (seen.length > 30) seen.shift(); H.saveJson('yagobi.pnote.seen', seen); } } catch (e) { }
-    return { id: k._id || '', op4:k.op4, _cat:k._cat, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
+    return { id: k._id || '', op4:k.op4, _cat:k._cat, them:k.them, draw:k.draw, kind: kind, tag: k.tag || '', t: k.t || '', l1: l1, l2: l2, g: k.l1 ? k.g || '' : '', pic: k.pic || null };   /* skin-fix-v1 (Fable review 12-09): the card's picture goes to the board's right slot */
   }
   function tick(d) {
     H = Y.pnoteH; if (!H) return;
@@ -1508,5 +1655,5 @@
     if (!el.__pn) { el.__pn = 1; el.addEventListener('change', function (e) { var t = e.target, k = t.getAttribute && t.getAttribute('data-pnsel'), ct = t.getAttribute && t.getAttribute('data-pncat'); if (!k && !ct) return; e.stopPropagation(); var c = lj('yagobi.pnote'); if (k) c[k] = t.value; else { c.off = c.off || {}; if (t.checked) delete c.off[ct]; else c.off[ct] = 1; } try { localStorage.setItem('yagobi.pnote', JSON.stringify(c)); } catch (er) { } try { Y.toast('📺', '중계 노트 설정을 바꿨어요', '다음 카드부터 적용돼요'); } catch (er) { } }); }
   }
   if (!/[?&]overlay=1/.test(location.search) && !Y.__pnGo) { Y.__pnGo = 1; window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.pnote.go' || !e.newValue) return; try { var g = JSON.parse(e.newValue); if (g && g.n && Date.now() - (g.at || 0) < 10000) { Y.hostMessage('pop:on'); Y.openPlayer(g.n); } } catch (er) { } }); }
-  Y.mods = Y.mods || {}; Y.mods.pnote = { opta4: opta4, preko: preko, board: board, tick: tick, hide: hide, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _css: CSS, _pic: picHtml, _autoPic: autoPic, _theme: clubTheme, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
+  Y.mods = Y.mods || {}; Y.mods.pnote = { opta4: opta4, preko: preko, picture: picture, board: board, tick: tick, hide: hide, opts: opts, _S: S, _facts: buildFacts, _cards: CARDS, _html: cardHtml, _ctx: ctxOf, _side: SIDE, _css: CSS, _pic: picHtml, _autoPic: autoPic, _theme: clubTheme, _my: { sit: MY_SIT, show: MY_SHOW, html: cardHtml } };
 })();

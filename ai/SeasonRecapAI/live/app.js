@@ -22496,7 +22496,7 @@
     try { var lmX = d.liveMatch || {}, sh1 = function (s) { s = cleanName(String(s || '')); var w = s.split(' ')[0]; return (w.length >= 2 ? w : s).slice(0, 5); }, TB = {}; (d.table || []).forEach(function (r, i) { if (r && r.team) TB[r.team] = r.pos != null && r.pos !== '' ? +r.pos : i + 1; });
       var myPos = (function () { var r = (d.table || []).filter(function (x) { return x && x.mine; })[0]; return r ? TB[r.team] : null; })();
       var oth = (lmX.scores || []).filter(function (x) { return x && !x.mine && x.home && x.away && x.hs != null && x.hs !== '' && (x.live || x.done); }).map(function (x) { var ph = TB[x.home], pa = TB[x.away], near = myPos == null ? 99 : Math.min(ph != null ? Math.abs(ph - myPos) : 99, pa != null ? Math.abs(pa - myPos) : 99); return { x: x, near: near }; }).sort(function (a, b) { return a.near - b.near; }).slice(0, 3);
-      if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', rows: oth.slice(0, 3).map(function (o) { var x = o.x; return { h: cleanName(String(x.home)), a: cleanName(String(x.away)), hs: +x.hs || 0, as: +x['as'] || 0, ph: TB[x.home], pa: TB[x.away], tm: x.done && !x.live ? 'FT' : String(x.time || ''), near: o.near }; }), me: myPos, ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
+      if (oth.length >= 1 && mcLeagueMatch(d, m)) P.push({ t: 'other', rows: oth.slice(0, 3).map(function (o) { var x = o.x; return { h: cleanName(String(x.home)), a: cleanName(String(x.away)), hcol:x.hcol, acol:x.acol, hl:x.homeLogo, al:x.awayLogo, hs: +x.hs || 0, as: +x['as'] || 0, ph: TB[x.home], pa: TB[x.away], tm: x.done && !x.live ? 'FT' : String(x.time || ''), near: o.near }; }), me: myPos, ck: '다른 경기장' + (myPos != null && oth[0].near <= 3 ? ' · 순위 경쟁 팀' : ''), chips: (function () { var out = [], len = 0; oth.forEach(function (o) { var k = sh1(o.x.home) + ' : ' + sh1(o.x.away), L = k.length + 5; if (out.length && (len + L > 32 || out.length >= 3)) return; len += L; out.push({ k: esc(k), v: (+o.x.hs || 0) + '–' + (+o.x['as'] || 0) }); }); return out; })(),   /* other-fit-v1 (jacob 12-09 00:04 KST: the third game was cut at the edge): only as many games as fit, two with long names */ cls: ' even', l1: '다른 경기장', l2: '' }); } catch (e) { }
     try { var yl = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.yellow && !p.red && p.off == null && p.gone !== true; }).slice(0, 3);
       if (yl.length) P.push({ t: 'card', rows: yl.map(function (p) { var sq = (d.squad || []).filter(function (q) { return q && cleanName(q.name) === cleanName(p.name); })[0], ic = ((mh ? m.hInc : m.aInc) || []).filter(function (q) { return q && mcIncKind(q.type) === 'yellow' && cleanName(q.p || '') === cleanName(p.name); })[0]; return { n: lastName(p.name), id: sq && sq.id != null ? sq.id : null, pos: sq ? String(sq.pos || sq.position || '').split(/[ ,/]/)[0] : '', mn: ic ? mcIncMin(ic) : null }; }), ck: '경고 · <b>한 장 더면 퇴장</b>', chips: yl.map(function (p) { return { k: '🟨', v: esc(lastName(p.name)) }; }), cls: ' bad', l1: '경고 ' + yl.length + '명', l2: '' }); } catch (e) { }
     /* stake3-v1 (jacob 12-12 13:14 KST picked 'A 세 갈래 + E 끝 순간'): the page is three fixed cells 이기면 · 비기면 · 지면, the cell of the live
@@ -23402,20 +23402,28 @@
     if (p) ovNoteBeat(p);
     var mn = sh.mn != null ? sh.mn : live ? mcMinute(d.liveMatch.match) : sh.min;
     var start = live ? sh.pa || C.pAt || 0 : sh.at || 0, ms = sh.kind === 'ft' ? GF_MS : GS_MS;
-    var col = tm.cu || (d && d.color) || '';
+    var m = d && d.liveMatch && d.liveMatch.match, nk = p && p.nk;
+    var them = p ? nk ? nk.them || nk._cat === 'opp' : (p.t === 'flow' || p.t === 'half') && p.cls === ' bad'
+      : sh.var ? sh.ours : sh.ours === false;
+    var home = m && (mnMineHome(d,m) !== !!them), side = them ? 'ct' : 'cu';
+    var col = (m && (home ? m.hcol : m.acol)) || tm[side] || (C.tm || {})[side] || (them ? '#4a5568' : d && d.color);
+    if (p && p.t === 'other' && p.rows && p.rows[0]) {
+      var game = p.rows[0], away = game.hs < game.as, crest = away ? game.al : game.hl;
+      col = (away ? game.acol : game.hcol) || (crest != null && sbxCol(logoSrc(crest))) || '#334563';
+    }
     if (live) {
       ms = p.t === 'rank' ? (mn >= 75 && C.clip4 ? 6e5 : GSL_ROT + 4000) : GSL_ROT;
       if (C.pend) { start = C.tAt; ms = 3000; }
       if (C.hold > now) ms = Math.max(ms, C.hold - start);
       if (!sh.pa || sh.pin) ms = 0;
     } else {
-      var m = d && d.liveMatch && d.liveMatch.match;
-      if (m) col = (mnMineHome(d,m) ? m.hcol : m.acol) || col || (C.tm || {}).cu || '';
       if (sh.smp && !sh.at) ms = 0;
     }
     var key = (live ? 'L4|' + p.t + ':' + (p.nk && p.nk.id || '') : sh.smp && !sh.at ? 'mv4' : 'g4|' + (sh.kind || 'goal'))
-      + '|' + [start,ms,!!sh.pin].join('|');
-    var stamp = [key,live && sh.pages.length,sh.i,col,mn,sh.who,sh.ast,sh.n,sh.today,sh.sub,sh.p1,sh.mean,sh.og].join('|'), cache = state.gs4Memo;
+      + '|' + (live ? C.id || '' : start);
+    // Ask only for the selected graphic. A late script patches the existing card on its next frame.
+    if (M.picture && !sh.smp && (p ? nk ? nk.pic : /^(stat|flow|win)$/.test(p.t) : !sh.var && (!sh.kind || sh.kind === 'goal'))) M.picture(nk);
+    var stamp = [key,start,ms,!!sh.pin,!!Y.pn4Html,live && sh.pages.length,sh.i,col,mn,sh.who,sh.ast,sh.n,sh.today,sh.sub,sh.p1,sh.mean,sh.og].join('|'), cache = state.gs4Memo;
     if (cache && cache.p === p && cache.stamp === stamp) return cache;
     var opts = {key:key,col:col,min:mn,n:live ? sh.pages.length : 0,i:sh.i,pin:sh.pin,canPin:live && !gsQuiet(),start:start,ms:ms};
     if (p && p.t === 'rank' && p.rows) opts.cut = gsCutOf(p.rows);
@@ -23475,6 +23483,7 @@
       state.gsFade = 0; state.gsShown = key; document.documentElement.classList.add('gswin'); root.className = 'gsroot' + (skinOn ? ' gt-on' : '') + (slimOn ? ' gt-slim' : '') + (sh.ovc ? ' ovc-on' : ''); root.style.setProperty('--gsz', view4 && view4.model.compact ? Math.max(1,gsZoom()) : gsZoom()); root.style.setProperty('--gsmax', gsMax() + 'px');
       root.__pn4 = view4 && view4.model;
       root.innerHTML = (view4 ? view4.renderer.markup(view4.model,now) : sh.kind === 'live' ? liveHtml : sh.kind === 'red' ? gxHtml(sh) : sh.kind === 'ft' ? gfHtml(sh, skinOn) : gsHtml(sh, !!sh.smp)) + (sh.smp ? '<div class="gs-mv">' + ovMvBtns() + '</div>' : '') + (sh.smp ? '' : ovGearHtml('gslive', 'gsx gsg') + '<button type="button" class="gsx" data-gsx="1" aria-label="닫기" title="한 번: 잠깐 쉬기 · 두 번: 이 경기 동안 끄기">\u2715</button>');
+      if (view4 && view4.renderer.enter) view4.renderer.enter(root.firstElementChild);
       if (!root.__gsx) { root.__gsx = 1; root.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-gsx]'); if (!t) return; e.stopPropagation(); try { var m0 = state.data && state.data.liveMatch && state.data.liveMatch.match, id0 = m0 ? mcId(m0) : '', o = state.gsX && state.gsX.id === id0 ? state.gsX : { id: id0, n: 0 }; o.n++; o.until = Date.now() + 90000; state.gsX = o; } catch (er) { } try { gsWinTick(state.data); } catch (er) { } }); }
       try { var ge = root.querySelector('.gt'); if (ge) { var gk = ge.getAttribute('data-gk'); if (state.gsGk !== gk) { state.gsGk = gk; ge.classList.add('gt-in'); } var pr = ge.querySelector('.gt-pr'); if (pr) { try { var pt = sh.pages && sh.pages[sh.i] && sh.pages[sh.i].t; if (pt === 'rank') pr.style.animationDuration = (sh.mn >= 75 ? 60 : (GSL_ROT + 4000) / 1000) + 's'; } catch (e) { } } if (pr) pr.style.animationDelay = '-' + Math.max(0, Math.min(GSL_LONG - 100, now - (+pr.getAttribute('data-pa') || now))) + 'ms'; } else state.gsGk = ''; } catch (e) { }   /* top-skin-v1: a new page slides in once; the thin line keeps its time through redraws */
       try { var ob = sh.ovc && root.querySelector('.ovc-bar'); if (ob) ob.style.animationDelay = '-' + (sh.el || 0) + 'ms'; } catch (e) { }   /* the time line keeps its time; the delay is never part of the html (that redrew the card every tick) */
@@ -28909,7 +28918,6 @@
     var sc = document.createElement('script'); sc.src = '/mod-' + name + '.js?b=' + encodeURIComponent(BUILD_TAG) + (MOD_RE[name] ? '&r=' + MOD_RE[name] : '');
     sc.onload = function () { MODS[name] = true; var w = MOD_WAIT[name] || []; MOD_WAIT[name] = []; w.forEach(function (f) { try { f(); } catch (e) { modDiag('mod ' + name, e); } }); };
     sc.onerror = function () { MODS[name] = 'failed'; MOD_RE['f' + name] = Date.now(); modDiag('mod ' + name, 'load failed'); if ((name === 'fcclub' || name === 'fanchat') && !state.fcFailToast) { state.fcFailToast = 1; try { toast('⚠️', '팬 채팅·상점을 열지 못했어요', '잠시 뒤 저절로 다시 불러와요'); } catch (e) { } } };
-    if (name === 'pnote') { var pic = document.createElement('script'); pic.async = sc.async = false; pic.src = sc.src.replace('/mod-pnote.js?', '/mod-pnotepic.js?'); MOD_WAIT[name].unshift(function () { var Y = window.YG; if (Y && Y.pnAttach) Y.pnAttach(); }); document.head.appendChild(pic); }
     document.head.appendChild(sc);
     return false;
   }

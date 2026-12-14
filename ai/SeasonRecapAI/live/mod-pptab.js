@@ -251,16 +251,17 @@
   }
   document.addEventListener('pointerdown', function (e) { if (!/[?&]pp=1/.test(location.search)) return; var g = e.target.closest && e.target.closest('.pp-grab'); if (!g || e.button !== 0) return; try { window.chrome.webview.postMessage('ov:grab'); } catch (er) { } });
 
-  function clubTone(h) {
+  function clubTone(h, solid) {
     var m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h || '').trim()); if (!m) return { c: '#7a1f2b', t: '#fff', r: '#7a1f2b' };
     var x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], R = parseInt(x.slice(0, 2), 16), G = parseInt(x.slice(2, 4), 16), B = parseInt(x.slice(4, 6), 16);
     var L = function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, lum = .2126 * L(R) + .7152 * L(G) + .0722 * L(B);
+    if (solid) return { c: '#' + x, t: lum > .179 ? '#000' : '#fff' };
     if (lum < .02) { var k = function (v) { return Math.round(v + (110 - v) * .6); }; R = k(R); G = k(G); B = k(B); lum = .2126 * L(R) + .7152 * L(G) + .0722 * L(B); }   // near-black clubs: lift toward grey so it parts from the #141414 ground
     var c = '#' + [R, G, B].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''), mx = Math.max(R, G, B), mn = Math.min(R, G, B), amb = mx > 150 && R >= G && G > B && (R - B) > 90 && mx - mn > 80;
     return { c: c, t: lum > .30 ? '#14100a' : '#fff', r: amb ? '#5a5a5a' : c };   // R-4: amber-like clubs keep grey rules so the amber highlights stay apart
   }
 
-  // fotmob4 — one shadow tree per surface. The match centre morphs the surrounding
+  // fotmob5 — one shadow tree per surface. The match centre morphs the surrounding
   // HTML on every poll, so keep the live rows out of the host's string diff.
   function fourOn() {
     try { return localStorage.getItem('yagobi.opta4') !== '0' && !!window.customElements; }
@@ -270,66 +271,82 @@
   var css4 = `
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;min-width:0;max-width:100%;font-family:inherit}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
-    .panel{container-type:inline-size;display:flex;flex-direction:column;color:#eef1f5;background:rgba(22,22,24,.97);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2;border:1px solid #ffffff12;border-radius:16px;overflow:hidden;user-select:none}
+    .panel{--pad:10px;--row:26px;--foot:22px;--face:22px;--ring:23px;--tab:26px;--chip:30px;--badge-size:24px;--score:30px;--py:4px;--pin:56px;container-type:inline-size;display:flex;flex-direction:column;color:#eef1f5;background:#14161bef;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2;border-radius:13px;overflow:hidden;user-select:none}
+    .compact{--pad:8px;--row:20px;--foot:18px;--face:18px;--ring:19px;--tab:22px;--chip:22px;--badge-size:20px;--score:22px;--py:2px;--pin:42px;font-size:12px}
     button{font:inherit;color:inherit;cursor:pointer;padding:0;background:none;border:0;text-align:inherit}
     button:focus-visible{outline:2px solid #2ee6c5;outline-offset:-2px}
     small,button,span,b{font-variant-numeric:tabular-nums}b{font-weight:720}
-    small,.minor,.extra,.cap,.ticker,.badges,.tools,.tabs,.pod,.usage,.scorers{font-size:11px}
-    .cut,.scorers span,.extra,.badges,.pod b,.ticker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .header{flex:none;padding:9px 12px 7px;background:linear-gradient(135deg,var(--club),transparent 66%)}
+    small,.extra,.ticker,.badges,.tools,.tabs,.pod,.usage,.scorers,.pos,.group{font-size:11px}
+    .cut,.scorers span,.extra,.pod b,.ticker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .header{flex:none;padding:var(--py) var(--pad);color:var(--ink);background:var(--badge)}
     :host([ov]) .header{cursor:move}
-    .score,.scorers,.pod,.chip,.tabs,.group,.row,.extra,.usage,.ticker,.line,.tools,.config,.out{display:flex;align-items:center;gap:7px}
-    .score,.club,.rating,.pill,.avatar,.mark,.dots{flex:none}
-    .club,.avatar{position:relative;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:850}
-    .club{width:26px;height:26px;background:var(--badge);color:#fff;border:2px solid var(--trim,#ffffffaa);text-shadow:0 1px 3px #000}
-    .avatar{width:30px;height:30px;background:radial-gradient(ellipse at 50% 20%,var(--badge),#270e18);border:1px solid #ffffff30;color:#f4d9a0}
+    .score,.scorers,.pod,.chip,.tabs,.group,.row,.usage,.ticker,.tools,.config,.out,.badges{display:flex;align-items:center;gap:7px}
+    .score,.club,.rating,.pill,.avatar,.pos,.badges,.ring,.usage button{flex:none}
+    .club,.avatar{position:relative;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:850;line-height:1;letter-spacing:-.04em}
+    .club{width:var(--badge-size);height:var(--badge-size);background:var(--badge);color:var(--ink);box-shadow:0 0 0 1px #ffffffbd,0 0 0 2px #0003}
+    .avatar{width:var(--face);height:var(--face);background:linear-gradient(140deg,var(--badge),#16151c 90%);box-shadow:inset 0 0 0 1px #ffffff26;color:#fff;text-shadow:0 1px 2px #000}
     .club img,.avatar img{position:absolute;width:100%;height:100%;object-fit:cover;background:#202022;border-radius:50%}
-    .club:has(img:not([hidden])){background:none;border:none;color:transparent}
+    .club:has(img:not([hidden])){background:none;box-shadow:none;color:transparent}
     .club img{object-fit:contain;background:none;border-radius:0}
-    .avatar u{position:absolute;right:-4px;bottom:-3px;padding:0 3px;text-decoration:none;border-radius:6px;background:#111;color:#ddd;font-weight:650;font-size:11px}
-    .score strong{flex:none;font-size:20px;font-weight:850;letter-spacing:-.02em}
-    .score .them{color:#cfcfcf;font-weight:600}.pill{font-size:11px;font-weight:800;border-radius:15px;padding:3px 8px;background:#1ec85324;color:#47de7a;margin-left:auto}
-    .pill.live:before{content:"";display:inline-block;width:6px;height:6px;background:#ff4d4d;vertical-align:1px;border-radius:50%;margin-right:5px}
-    .scorers,.usage,.group,.config{justify-content:space-between}.scorers{color:#dedede;margin-top:4px}
-    .mom{display:block;width:100%;height:26px;margin-top:6px}
-    .pod{padding:7px 10px;border-top:1px solid #262626;gap:5px;flex:none}
-    .chip{display:grid;grid-template-columns:24px 1fr auto;grid-template-rows:14px 16px;background:#202022;flex:1;padding:5px;border-radius:10px;gap:1px 4px;color:#a9a9ae}.chip .avatar{grid-row:1/3}.chip b{grid-column:2/4}.chip .rating{grid-column:3;padding:1px 0}.chip .star:after{top:0;left:-16px;border:0}.marker .star:after{top:-11px;right:-5px}
-    .pod b{display:block;font-size:11.5px;color:#eef1f5}.pod .avatar{width:23px;height:23px}
+    .row .avatar{margin-right:19px}
+    .avatar u{position:absolute;left:calc(100% + 3px);width:16px;text-align:center;text-decoration:none;color:#a6afbf;font-weight:600;letter-spacing:0}
+    .score{height:var(--score);gap:8px}
+    .score strong{flex:none;font-size:19px;font-weight:850;letter-spacing:-.02em}
+    .score .them{font-weight:600}.pill{font-size:11px;font-weight:800;border-radius:15px;padding:2px 7px;background:#10151d;color:#70e6a1;margin-left:auto}
+    .pill.live:before{content:"";display:inline-block;width:6px;height:6px;background:#ff5353;vertical-align:1px;border-radius:50%;margin-right:4px}
+    .scorers,.usage,.config{justify-content:space-between}.scorers{height:14px;font-weight:600}
+    .pod,.tabs,.usage,.ticker{padding:0 var(--pad);flex:none}
+    .pod{height:var(--chip);gap:5px;background:#101216}
+    .chip{background:#252933;flex:1;padding:0 2px 0 5px;height:21px;border-radius:6px;gap:5px;font-size:11.5px}
+    .chip>span:first-child{color:#a3aec1;font-weight:750}.chip:first-child>span:first-child{color:#fed37d}
     .chip .rating{margin-left:auto;width:26px;font-size:11px}
-    .tabs{padding:4px 10px 7px;gap:4px;flex:none}
-    .tabs button,.tools button,.config button{font-weight:650;white-space:nowrap;border-radius:14px;color:#cfcfd3;background:#2a2a2c;padding:4px 8px}
+    .tabs{height:var(--tab);gap:4px;background:#1b1e25}
+    .tabs button,.tools button,.config button{font-weight:650;white-space:nowrap;border-radius:10px;color:#d3d6df;background:#2b303a;padding:3px 8px}
     .tabs button[aria-pressed="true"],.tools button.on,.config button:hover{background:#fff;color:#111}
-    .tools{margin-left:auto;gap:3px}.tools button{padding:4px 6px}
-    .tabs button:hover,.tools button:hover{filter:brightness(1.3)}
-    .tabs.fold{padding-top:6px}.tabs.fold .nav{display:none}
+    .tools{margin-left:auto;gap:3px}.tools button{padding:3px 6px}
+    .tabs button:hover,.tools button:hover,.usage button:hover{filter:brightness(1.3)}
+    .tabs.fold .nav{display:none}
     .body,.picker{overflow:auto;scrollbar-width:thin;scrollbar-color:#505057 transparent;overscroll-behavior:contain}
-    .group{padding:4px 12px 3px;background:#1c1c1e;font-weight:780;letter-spacing:.05em;font-size:11px;color:#a2a2a8}
-    .group small{letter-spacing:0;font-weight:550}.row{gap:8px;min-height:40px;padding:5px 12px;border-top:1px solid #252527;width:100%}
-    .row:hover,.entry.expanded{background:#1e1e21}.row:disabled{cursor:default}.card{font-size:11px;color:#9ac0ff;padding:4px 8px;text-align:center}
-    .entry.off{opacity:.6}.entry.off:hover,.entry.off.expanded{opacity:1}
-    .name{flex:1}.line{gap:4px}.minor{display:block;color:#a0a0a7;margin-top:1px}.badges{flex:none;max-width:60%}
-    .badges span,.stamp{display:inline-block;border-radius:6px;padding:1px 4px;background:#173d24;color:#7fe0a0;font-weight:760}
-    .badges span+span{margin-left:2px}.badges .a,.sub{background:#1d2c45;color:#8ab4ff}
-    .badges .y,.yellow{background:#433a12;color:#f5c518}.badges .r,.red,.badges .down{background:#3d1717;color:#ff8a8a}
-    .spark{width:34px;height:16px;flex:none}.ring{position:relative;flex:none;width:25px;height:25px;display:grid;place-items:center;font-size:11px;font-weight:750}
+    .group{height:14px;padding:0 var(--pad);font-weight:750;color:#a6b2c4}
+    .group:before{content:"";flex:1;height:1px;background:#38404d}.group span{order:-1}.group small{font-weight:550}.group small:empty{display:none}
+    .row{height:var(--row);padding:0 var(--pad);width:100%;gap:8px}
+    .row:hover,.entry.expanded{background:#ffffff0e}.row:disabled{cursor:default}.card{font-size:11px;color:#9ac0ff;padding:4px 8px;text-align:center}
+    .entry.off{opacity:.65}.entry.off:hover,.entry.off.expanded{opacity:1}
+    .pos{width:32px;border-radius:5px;line-height:16px;text-align:center;font-weight:760;background:#343946;color:#d3d6df}
+    .pos[data-line="0"]{color:#ffd27f;background:#392d1e}.pos[data-line="1"]{color:#97c6ff;background:#1d3047}
+    .pos[data-line="2"]{color:#93deb2;background:#173729}.pos[data-line="3"]{color:#ffaaaa;background:#442328}
+    .name{flex:1}.name b{display:block}.badges{gap:2px;white-space:nowrap}
+    .badges span,.stamp{display:block;border-radius:5px;padding:0 4px;line-height:15px;background:#173d24;color:#7fe0a0;font-weight:760}
+    .badges .a,.sub{background:#1d2c45;color:#8ab4ff}.badges .y,.yellow{background:#433a12;color:#f5c518}.badges .r,.red,.badges .down{background:#3d1717;color:#ff8a8a}
+    .ring{position:relative;width:var(--ring);height:var(--ring);display:grid;place-items:center;font-size:11px}
     .ring svg{position:absolute;inset:0;width:100%;height:100%}
-    .rating{display:block;text-align:center;width:34px;color:#fff;border-radius:7px;padding:3px 0;font-size:12px;font-weight:850;position:relative}
-    .star:after{content:"★";position:absolute;background:#2f6fed;color:#fff;top:-7px;right:-6px;border-radius:50%;font-size:11px;width:14px;height:14px;line-height:14px;border:1px solid #161618}
-    .detail{display:flex;gap:4px;padding:0 12px 7px 47px}.detail span{flex:1;border-radius:6px;padding:3px 0;text-align:center;background:#28282b;color:#b4b4bd;font-size:11px}
+    .rating{display:block;text-align:center;width:34px;color:#fff;border-radius:5px;line-height:18px;font-size:12px;font-weight:850;position:relative}
+    .star:after{content:"★";position:absolute;background:#2f6fed;color:#fff;top:-3px;right:-6px;border-radius:50%;font-size:11px;width:13px;height:13px;line-height:13px;box-shadow:0 0 0 1px #161618}
+    .chip .star:after{display:none}
+    .detail{display:flex;gap:4px;padding:2px var(--pad) 6px 48px}.detail span{flex:1;border-radius:6px;padding:3px 0;text-align:center;background:#282c35;color:#b4bdcf;font-size:11px}
     .detail b{display:block;color:#fff;font-size:11.5px}.extra{display:block;color:#cfcece;overflow:auto;scrollbar-width:thin;margin:0 12px 6px 50px}
-    .ticker,.usage{flex:none;border-top:1px solid #2b2b30;padding:7px 12px;color:#bcbcc1}.usage{color:#c1c1c5}
-    .ticker{background:#1a1a1c}.stamp,.ticker b{flex:none}.ticker b{color:#fff}.usage button{color:#ccd6e8}
+    .ticker,.usage{height:var(--foot);border-top:1px solid #303540;color:#c1c8d6}
+    .ticker{background:#1b1e25}.stamp,.ticker b{flex:none}.ticker b{color:#fff}.usage button{color:#c4d9f9;font-weight:650}
     .picker{font-size:12px;padding:4px 12px 12px}.config{padding:6px 0;position:sticky;top:0;background:#161618;z-index:1}
     .picker h5{font-size:11px;color:#a1afbb;margin:7px 0}.pickGroup{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
     .picker label{display:flex;align-items:center;cursor:pointer;gap:4px}.picker input{accent-color:#2ee6c5}
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
-    .pitch{margin:2px 10px 10px;position:relative;border:1px solid #adcfc54d;border-radius:8px;background:repeating-linear-gradient(0deg,#153731 0 10%,#183d35 10% 20%);overflow:hidden}
+    .pitch{margin:4px var(--pad);height:calc(6 * var(--pin));position:relative;border:1px solid #adcfc54d;border-radius:8px;background:repeating-linear-gradient(0deg,#153731 0 10%,#183d35 10% 20%);overflow:hidden}
     .pitch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .marker{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
-    .marker b{max-width:100%;padding:2px 3px;border-radius:3px;background:#071e1bb0}.marker .rating{position:absolute;width:26px;top:14px;left:50%;padding:1px 0;font-size:11px}
-    @container (max-width:330px){.tabs button{padding:4px 6px}.tabs .tools button{padding:4px}.chip{grid-template-columns:0 1fr auto}.chip .avatar{visibility:hidden}.tabs{gap:3px}.row{padding:5px 8px;gap:5px}.score{gap:5px}.pod{gap:4px}}
-    @container (max-width:285px){.tabs{flex-wrap:wrap}.chip{padding:4px 2px}.score{flex-wrap:wrap}.spark{display:none}}
+    .marker{container-type:inline-size;position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+    .marker .avatar{margin-right:22px;width:26px;height:26px}
+    .marker b{max-width:100%;line-height:15px;padding:0 3px;border-radius:3px;background:#071e1bb0}
+    .marker .rating{position:absolute;width:26px;top:0;left:calc(50% + 1px);font-size:11px;line-height:15px;box-shadow:0 0 0 1px #153731}
+    .marker .star:after{right:auto;left:-32px;top:-2px}
+    .compact:has(.mixed:not([hidden])){--row:19px;--ring:18px;--chip:20px;--tab:21px}
+    .compact .score strong{font-size:17px}.compact .chip{font-size:11px;height:18px;gap:3px}
+    .compact .rating{line-height:15px}.compact .marker .avatar{width:20px;height:20px}
+    .ring b{letter-spacing:-.04em}.ring:has(.full) svg{transform:scaleX(1.16)}.compact .ring:has(.full) svg{transform:scaleX(1.28)}
+    @container (max-width:330px){.tabs button{padding:2px 6px}.tabs .tools button{padding:2px 5px}.tabs{gap:3px}.row,.score{gap:5px}.pod{gap:4px}.badges span{padding:0 3px}.detail{padding-left:12px}}
+    @container (max-width:285px){.tabs{flex-wrap:wrap;height:auto;min-height:var(--tab)}.chip{padding-left:2px}.score{gap:3px}.chip>span:first-child{display:none}.row .avatar{display:none}}
+    @container (max-width:64px){.marker .star:after{left:-29px}}
+    @container (max-width:54px){.marker .rating{left:auto;right:0}.marker .avatar{margin-right:auto}.marker .star:after{left:-10px;top:-4px}}
   `;
   function txt(el, value) {
     value = value == null ? '' : String(value);
@@ -354,7 +371,8 @@
   }
   function rate4(el, v, best) {
     var r = v > 0 ? +f1(v) : 0;
-    var bg = !r ? '#36363b' : best ? '#2f6fed' : r >= 8 ? '#1f8a4c' : r >= 7 ? '#3c9a5f' : r >= 6 ? '#5a606b' : '#c8423c';
+    // Match ReportPanel.InFmRatingCol defaults. The star is separate from the rating band.
+    var bg = !r ? '#36363b' : r >= 8 ? '#1f8a4c' : r >= 7 ? '#3c9a5f' : r >= 6 ? '#5a606b' : '#c8423c';
     if (el._bg !== bg) { el.style.backgroundColor = bg; el._bg = bg; }
     el.classList.toggle('star', best); txt(el, r ? f1(r) : '–');
   }
@@ -363,34 +381,8 @@
     el._v = v; var c = el.querySelector('circle:last-child');
     attr(c, 'stroke-dasharray', (v == null ? 0 : Math.max(0, Math.min(100, v))) + ' 100');
     attr(c, 'stroke', v >= 82 ? '#4cc35a' : v >= 75 ? '#a7c53a' : v >= 65 ? '#e6bf3c' : v >= 55 ? '#f08a3a' : '#ef4f4f');
+    el.lastChild.classList.toggle('full', v >= 99.5);
     txt(el.lastChild, v == null ? '–' : Math.round(v)); el.title = v == null ? '' : '체력 ' + Math.round(v) + '%';
-  }
-  function spark4(el, values) {
-    var a = Array.isArray(values) ? values.slice(-20).filter(function (v) { return v > 0 && v <= 10; }) : [];
-    var key = a.join('|'); if (key === el._key) return;
-    el._key = key;
-    var points = a.length < 2 ? '' : a.map(function (v, i) { return (1 + i * 32 / (a.length - 1)).toFixed(1) + ',' + Math.max(1, Math.min(15, 15 - (v - 5.5) * 3.5)).toFixed(1); }).join(' ');
-    attr(el.firstChild, 'points', points);
-    var r = a[a.length - 1];
-    attr(el.firstChild, 'stroke', r >= 8 ? '#468aff' : r >= 7 ? '#1ec853' : r >= 6 ? '#f08c00' : '#e5484d');
-  }
-  function momentum4(el, m, home, minute, goals) {
-    var bars = m.ppMomentum || [], last = Math.min(minute || 0, 150), end = last <= 90 ? 90 : Math.max(120, last);
-    var key = [home, last, bars.join(','), goals.map(function (e) { return e.t + ':' + e.home; }).join(',')].join('|');
-    if (el._key === key) return;
-    el._key = key;
-    var x = function (t) { return (t * 330 / end + 1).toFixed(1); }, up = '', down = '', dots = '';
-    for (var i = 1; i < bars.length && i <= last; i++) {
-      var v = +bars[i] * (home ? 1 : -1);
-      if (!isFinite(v) || !v) continue;
-      var d = 'M' + x(i - .5) + ' 13v' + (-Math.sign(v) * (1 + 11 * Math.min(1, Math.abs(v)))).toFixed(1);
-      if (v > 0) up += d; else down += d;
-    }
-    goals.forEach(function (e) { if (e.t != null) dots += 'M' + x(e.t) + ' ' + (home === e.home ? 3 : 23) + 'h.1'; });
-    attr(el.children[1], 'd', up); attr(el.children[2], 'd', down);
-    attr(el.children[3], 'd', 'M' + x(45) + ' 0v26');
-    attr(el.children[4], 'd', last ? 'M' + x(last) + ' 0v26' : ''); attr(el.children[5], 'd', dots);
-    visible(el, last > 0 && (bars.length > 1 || !!dots));
   }
   // All incidents respect the clock, playback slice and the existing score hold.
   function events4(m, minute, score) {
@@ -498,9 +490,9 @@
     return a.filter(Boolean).slice(0, 3).join(' · ');
   }
   function newEntry4() {
-    var node = part4('entry', '<button type="button" class="row">' + avatar4 +
-      '<span class="name"><span class="line"><b class="cut"></b><span class="badges"><span></span><span class="a"></span><span></span><span class="r"></span><span></span></span></span><span class="minor cut"></span></span>' +
-      ringHtml4 + '<svg class="spark" viewBox="0 0 34 16" fill="none"><polyline stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="rating"></span></button>' +
+    var node = part4('entry', '<button type="button" class="row"><span class="pos cut"></span>' + avatar4 +
+      '<span class="name"><b class="cut"></b></span><span class="badges"><span></span><span class="a"></span><span></span><span class="r"></span><span></span></span>' +
+      ringHtml4 + '<span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + ['슛/유효', 'xG', '패스', '공중볼'].map(function (s) { return '<span><b></b>' + s + '</span>'; }).join('') + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
     return node;
   }
@@ -510,8 +502,9 @@
     node.classList.toggle('off', x.off || !!p.red);
     var b = q('.row'), marks = q('.badges').children, stats = bench ? [] : stat4(x), can = stats.some(Boolean) || (deskCard && !bench);
     if (b.disabled === can) b.disabled = !can; attr(b, 'aria-expanded', can && selected);
-    attr(b, 'title', x.name + (can ? ' · 상세 기록' : ''));
-    face4(q('.avatar'), x.name, x.face, p.no); txt(q('.name b'), x.name); txt(q('.minor'), hint4(x));
+    attr(b, 'title', [x.name, hint4(x), can ? '상세 기록' : ''].filter(Boolean).join(' · '));
+    txt(q('.pos'), x.pos || '–'); attr(q('.pos'), 'data-line', group4(x.pos, false));
+    face4(q('.avatar'), x.name, x.face, p.no); txt(q('.name b'), x.name);
     var time = p[x.off ? 'off' : 'on'];
     if (time == null && p.x && (x.off || p._came)) time = p.x.MatchTime;
     var clock = time > 0 ? Math.round(time) + '′' : '', goal = '', assist = '';
@@ -519,19 +512,20 @@
       return model.ev.filter(function (e) { return e.home === model.home && e.k === k && !e.own && e[key] === x.name; }).map(function (e) { return e.label + '′'; });
     };
     if (!model.score.wait) {
-      var goals = when('goal', 'name'), helps = when('goal', 'help');
-      if (+p.goals > 0) goal = goals.length === +p.goals && goals.length <= 3 ? '⚽ ' + goals.join(' ') : '골 ' + p.goals;
-      if (+p.assists > 0) assist = helps.length === +p.assists && helps.length <= 2 ? 'A ' + helps.join(' ') : '도움 ' + p.assists;
+      if (+p.goals > 0 && cols.includes('g')) goal = '⚽ ' + p.goals;
+      if (+p.assists > 0 && cols.includes('a')) assist = 'A ' + p.assists;
     }
-    set(marks[0], cols.includes('g') ? goal : ''); set(marks[1], cols.includes('a') ? assist : '');
+    set(marks[0], goal); set(marks[1], assist);
+    attr(marks[0], 'title', goal && ('골 ' + when('goal', 'name').join(' ')).trim());
+    attr(marks[1], 'title', assist && ('도움 ' + when('goal', 'help').join(' ')).trim());
     var card = p.red ? '퇴장' : p.yellow ? '경고' : '';
     attr(marks[2], 'class', p.red ? 'r' : 'y'); set(marks[2], card ? when(p.red ? 'red' : 'yellow', 'name')[0] || card : ''); attr(marks[2], 'title', card);
     set(marks[3], p._inj && !x.off ? '✚' : '');
     attr(marks[4], 'class', x.off ? 'down' : ''); set(marks[4], x.off ? '↓' + clock : p._came || p.on != null ? '↑' + clock : '');
     var showRating = !bench && cols.includes('rt'), showCond = cols.includes('cond');
     visible(q('.ring'), showCond); if (showCond) ring4(q('.ring'), x.cond);
-    visible(q('.spark'), showRating); visible(q('.rating'), showRating);
-    if (showRating) { spark4(q('.spark'), p.ratingHistory); rate4(q('.rating'), x.rating, x === model.ranked[0]); }
+    visible(q('.rating'), showRating);
+    if (showRating) rate4(q('.rating'), x.rating, x === model.ranked[0]);
     var extra = bench ? '' : cols.filter(function (k) { return DEF.indexOf(k) < 0; }).map(function (k) {
       var c = BY[k], v = k === 'body' ? (p.body || p.perf) : c[5] ? c[5](p) : c[4](p);
       return v == null || v === '' ? '' : c[1] + ' ' + v;
@@ -557,7 +551,7 @@
     });
     lines = lines.filter(function (row) { return row.length; });
     var field = view.q('.pitch');
-    visible(field, lines.length); field.style.height = Math.max(350, lines.length * 65) + 'px';
+    visible(field, lines.length);
     lines.forEach(function (row, i) {
       row.sort(function (a, b) { return a.side - b.side; }).forEach(function (x, j) {
         var v = view.pins.get(x.key);
@@ -589,13 +583,12 @@
     var crest = '<span class="club"><span></span><img alt="" hidden></span>';
     var box = part4('panel',
       '<div class="header"><div class="score">' + crest + '<b class="us cut"></b><strong></strong><b class="them cut"></b>' + crest + '<span class="pill"></span></div>' +
-      '<div class="scorers"><span></span><span></span></div>' +
-      '<svg class="mom" viewBox="0 0 332 26" preserveAspectRatio="none" fill="none" aria-label="경기 흐름"><path d="M0 13h332" stroke="#ffffff20"/><path stroke="#f2b134" stroke-width="2.5"/><path stroke="#6d7cff" stroke-width="2.5"/><path stroke="#aaa" stroke-dasharray="2 2"/><path stroke="#1ec853" stroke-width="2"/><path stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></div>' +
-      '<div class="pod" aria-label="평점 TOP 3">' + [1,2,3].map(function (rank) { return '<div class="chip">' + avatar4 + '<b></b><span>' + rank + '위</span><span class="rating"></span></div>'; }).join('') + '</div>' +
+      '<div class="scorers"><span></span><span></span></div></div>' +
+      '<div class="pod" aria-label="평점 TOP 3">' + [1,2,3].map(function (rank) { return '<div class="chip"><span>' + rank + '</span><b></b><span class="rating"></span></div>'; }).join('') + '</div>' +
       '<div class="tabs">' + ['선발', '평점순', '포메이션', '후보'].map(function (s, i) { return '<button class="nav" data-tab="' + i + '">' + s + '</button>'; }).join('') +
       '<div class="tools"><button data-act="pick">항목</button>' + (ov ? '<button data-act="fold">−</button><slot></slot>' : '') + '</div></div>' +
       '<div class="body"><div class="entries"></div><div class="pitch" hidden><svg viewBox="0 0 300 380" preserveAspectRatio="none" fill="none" stroke="#d9ffe24d"><path d="M0 190H300M70 0V53H230V0M110 0V19H190V0M70 380V327H230V380M110 380V361H190V380"/><circle cx="150" cy="190" r="32"/></svg><div class="pins"></div></div><div class="empty"></div></div>' +
-      '<div class="picker" hidden></div><div class="usage"><span></span><button data-act="team"></button></div>' +
+      '<div class="picker" hidden></div><div class="usage"><button data-act="off"></button><span class="cut"></span><button data-act="team"></button></div>' +
       '<div class="ticker"><span class="stamp"></span><b></b><span></span></div>');
     var q = function (s) { return box.querySelector(s); };
     var v = { q: q, ov: ov, box: box, tab: 0, pick: false, rows: new Map(), pins: new Map(), groups: G4.map(function (g) { return part4('group', '<span>' + g + '</span><small></small>'); }) };
@@ -612,7 +605,8 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var act = b.dataset.act, c = cfg();
-      if (b.dataset.tab != null) { v.tab = +b.dataset.tab; v.pick = false; v.open = null; }
+      if (b.dataset.tab != null) { v.tab = +b.dataset.tab; v.off = false; v.pick = false; v.open = null; }
+      else if (act === 'off') { v.off = !v.off; v.open = null; }
       else if (b.classList.contains('row')) { var k = b.parentNode._x.key; v.open = v.open === k ? null : k; }
       else if (act === 'card') { Y.mcCardOpen(b.closest('.entry')._x.name, b); return; }
       else if (act === 'pick') { v.pick = !v.pick; if (ov && c.fold.all) { c.fold.all = false; save(c); } }
@@ -626,6 +620,7 @@
       } else return;
       if (!b.classList.contains('row')) q('.body').scrollTop = 0;
       refresh();
+      if (act === 'off' && v.off) q('.body').scrollTop = q('.body').scrollHeight;
     });
     box.addEventListener('change', function (e) {
       if (!e.target.matches('input')) return;
@@ -639,20 +634,23 @@
     return v;
   }
 
+  // The overlay WebView resizes to the panel. Its viewport height cannot select its own layout.
+  function compact4() { return screen.height > 0 && screen.height <= 900; }
   function paint4(v, d, m, mh) {
     var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp;
     var id = [m.date, m.home, m.away, opp, mh].join('|');
-    if (v.id !== id) { v.id = id; v.rows.clear(); v.pins.clear(); v.tab = 0; v.open = null; q('.body').scrollTop = 0; }
+    if (v.id !== id) { v.id = id; v.rows.clear(); v.pins.clear(); v.tab = 0; v.off = false; v.open = null; q('.body').scrollTop = 0; }
     v.d = d; v.m = m; v.mh = mh;
+    v.box.classList.toggle('compact', compact4());
     var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;
-    var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30');
-    var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8');
-    v.box.style.setProperty('--club', team.c + (team.t === '#fff' ? 'd9' : '66'));
+    var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30', true);
+    var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8', true);
+    v.box.style.setProperty('--ink', team.t);
     v.box.style.setProperty('--badge', team.c);
     var crests = q('.score').querySelectorAll('.club');
     [us, them].forEach(function (name, i) {
       var badge = crests[i], lid = ((i === 0) === home) ? m.homeLogo : m.awayLogo;
-      badge.style.setProperty('--badge', i ? other.c : team.c); badge.style.setProperty('--trim', i ? '#ffffffcc' : '#f2b134');
+      badge.style.setProperty('--badge', i ? other.c : team.c); badge.style.setProperty('--ink', i ? other.t : team.t);
       face4(badge, name, Y.logoSrc && Y.logoSrc(lid, name));
     });
     txt(q('.us'), us); txt(q('.them'), them);
@@ -667,28 +665,30 @@
     visible(q('.scorers'), !fold && model.goals.length); visible(q('.body'), !fold && !v.pick);
     visible(q('.pod'), !fold && !v.pick && model.ranked.length); visible(q('.picker'), !fold && v.pick);
     visible(q('.usage'), !fold && !v.pick); visible(q('.ticker'), !fold && !v.pick && model.ev.length);
-    if (fold) { visible(q('.mom'), false); q('.mom')._key = null; return; }
+    if (fold) return;
     var a = scorers4(model.goals, home), b = scorers4(model.goals, !home);
     txt(q('.scorers span'), a ? '⚽ ' + a : ''); txt(q('.scorers span:last-child'), b ? b + ' ⚽' : '');
     attr(q('.scorers'), 'title', [a, b].filter(Boolean).join(' / '));
-    momentum4(q('.mom'), m, home, model.minute, model.goals);
     q('.tabs').querySelectorAll('.nav').forEach(function (btn, i) { attr(btn, 'aria-pressed', !v.pick && i === v.tab); });
     txt(q('[data-tab="3"]'), '후보 ' + model.bench.length); q('[data-act=pick]').classList.toggle('on', v.pick);
     if (v.pick) { picker4(v, c.cols); return; }
     q('.pod').querySelectorAll('.chip').forEach(function (chip, i) {
       var x = model.ranked[i]; visible(chip, x); if (!x) return;
-      face4(chip.firstChild, x.name, x.face); txt(chip.querySelector('b'), ppLast(x.name)); attr(chip, 'title', x.name);
+      txt(chip.querySelector('b'), ppLast(x.name)); attr(chip, 'title', x.name);
       rate4(chip.lastChild, x.rating, i === 0);
     });
-    var entries = q('.entries'), count = 0;
+    var entries = q('.entries'), count = 0, off = q('[data-act=off]');
+    var offCount = v.tab < 2 ? model.list.filter(function (x) { return x.off; }).length : 0;
+    visible(off, offCount); attr(off, 'aria-expanded', !!v.off);
+    txt(off, (v.off ? '▾' : '▸') + ' 교체 OUT ' + offCount);
     visible(entries, v.tab !== 2); visible(q('.pitch'), v.tab === 2);
     if (v.tab === 2) count = pitch4(v, model);
     else {
-      var list = v.tab === 3 ? model.bench : model.list;
-      if (v.tab === 1) list = model.list.slice().sort(function (a, b) { return (a.off - b.off) || byRating4(a, b); });
+      var list = v.tab === 3 ? model.bench : model.list.filter(function (x) { return !x.off || v.off; });
+      if (v.tab === 1) list.sort(function (a, b) { return (a.off - b.off) || byRating4(a, b); });
       var last = -1, nodes = [], labels = [];
       if (c.cols.includes('cond')) labels.push('체력');
-      if (c.cols.includes('rt')) labels.push('흐름', '평점');
+      if (c.cols.includes('rt')) labels.push('평점');
       list.forEach(function (x) {
         if ((v.tab === 0 || (v.tab === 1 && x.off)) && last !== x.g) {
           var head = v.groups[x.g]; txt(head.lastChild, !nodes.length ? labels.join(' · ') : ''); nodes.push(head); last = x.g;
@@ -698,6 +698,8 @@
         updateEntry4(n, x, model, c.cols, v.open === x.key, v.tab === 3, !v.ov && !opp && !!Y.mcCardOpen);
         nodes.push(n);
       });
+      // Five sections can occur when one position is unknown alongside all four lines.
+      entries.classList.toggle('mixed', v.tab === 0 && !v.off && nodes.length - list.length > 4);
       place4(entries, nodes); count = list.length;
     }
     visible(q('.empty'), !count);
@@ -708,7 +710,7 @@
       if (num4(m.qsStops) != null && m.qsStops >= 0) budget.push('기회 ' + m.qsStops + '/' + Math.max(3, +m.qsStops));
     }
     txt(q('.usage span'), budget.length ? '남음　' + budget.join(' · ') : '');
-    visible(q('.usage'), budget.length || hasOpp); visible(q('[data-act=team]'), hasOpp); txt(q('[data-act=team]'), opp ? '우리 팀 ›' : '상대 팀 ›');
+    visible(q('.usage'), offCount || budget.length || hasOpp); visible(q('[data-act=team]'), hasOpp); txt(q('[data-act=team]'), opp ? '우리 팀 ›' : '상대 팀 ›');
     var e = model.ev[model.ev.length - 1];
     if (e) {
       var label = e.own ? '자책골' : ({ goal: '골!', yellow: '경고', red: '퇴장', sub: '교체' })[e.k];
@@ -752,7 +754,7 @@
     }
     var v = root._four, info = root.firstChild;
     v.send = send;
-    var cls = 'ppwin pp4win' + (inf ? ' pp-mg pp-mg-' + (mg === 'line' ? 'l' : 'c') : '');
+    var cls = 'ppwin pp4win' + (compact4() ? ' pp4small' : '') + (inf ? ' pp-mg pp-mg-' + (mg === 'line' ? 'l' : 'c') : '');
     if (root.className !== cls) root.className = cls;
     visible(info, inf);
     if (info._html !== inf) { info._html = inf; info.innerHTML = inf || ''; }
@@ -766,7 +768,7 @@
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style'); s.id = 'ppCss';
     s.textContent = [
-      'yg-pp-four + .mtc-bench{display:none}html.overlay #ovRoot.ppwin.pp4win{width:356px;min-width:0;border:0;background:none;border-radius:16px;overflow:hidden}html.overlay #ovRoot.ppwin.pp4win.pp-mg{width:480px}html.overlay #ovRoot.ppwin.pp4win yg-pp-four>button{display:inline-block;background:#2a2a2c;color:#ddd;border:0;border-radius:12px;padding:3px 5px;font-size:11px;cursor:pointer}',
+      'yg-pp-four + .mtc-bench{display:none}html.overlay #ovRoot.ppwin.pp4win{width:356px;min-width:0;border:0;background:none;border-radius:13px;overflow:hidden}html.overlay #ovRoot.ppwin.pp4win.pp4small{width:320px}html.overlay #ovRoot.ppwin.pp4win.pp-mg{width:480px}html.overlay #ovRoot.ppwin.pp4win yg-pp-four>button{display:inline-block;background:#2b303a;color:#ddd;border:0;border-radius:12px;padding:0;width:19px;height:18px;font:inherit;font-size:11px;cursor:pointer}',
       '.ppt{font-variant-numeric:tabular-nums}',
       '.pp-tools{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pp-tools small{color:var(--muted,#8b95a4);font-size:11.5px}',
       '.pp-bt{font-size:12px;padding:2px 9px;border-radius:4px;border:1px solid var(--line,#2a3039);background:transparent;color:inherit;cursor:pointer}',
