@@ -29,8 +29,7 @@
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
     { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'ht', ic: '⏱️', t: '하프타임 카드', s: '전반 요약 · 전반 주인공 · 조심할 선수', defOn: true, defPl: 'tr', pl: ['tr', 'tc'] },
-    { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '종료 직후 득점 · MOM · 순위 요약 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr'] },
+    // ht/ft cards shelved (jacob 12-14 14:59 '하프타임/경기후 팝업 우선 넣지말자'): not offered here; code kept
     { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
     { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: true, pl: [] },
     { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: true, pl: [] },
@@ -131,7 +130,6 @@
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
-    pcs.ft.auto = 600;
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
     return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
@@ -207,12 +205,16 @@
     } catch (e) { }
   }
 
+  var LAST_SAVED = '';
   function scheduleSave(resetId, cb) {
     applyWebCoexist();
     if (SAVE_T) clearTimeout(SAVE_T);
     SAVE_T = setTimeout(function () {
       SAVE_T = 0;
       var payload = JSON.parse(JSON.stringify(CFG));
+      var same = JSON.stringify(payload) === LAST_SAVED;   // save-diff-v1 (PC fef7fced: only expanding a card wrote the json)
+      if (same && !resetId) { setStatus('준비됨'); return; }
+      LAST_SAVED = JSON.stringify(payload);
       if (resetId) payload.resetPlace = resetId;
       var body = JSON.stringify(payload);
       if (body.length > 8000) return;
@@ -449,7 +451,7 @@
       el.addEventListener('click', onClick);
       el.addEventListener('change', onChange);
     }
-    if (CFG) { render(); return; }
+    // save-diff-v1: always read the file again on open (a page kept from an earlier session held old values)
     el.innerHTML = '<p class="st-note">⏳ FM 안 오버레이 설정을 불러오는 중…</p>';
     fetch('/api/infm/config', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -457,6 +459,7 @@
         MOVED = {};
         if (j && Array.isArray(j.moved)) j.moved.forEach(function (m) { MOVED[m] = 1; });
         CFG = normCfg(j && j.cfg ? j.cfg : j, j && j.txt);
+        LAST_SAVED = JSON.stringify(CFG);
         render();
       })
       .catch(function () {

@@ -29,7 +29,7 @@ namespace SeasonReview {
         private DateTime _fmFlowNextFind = DateTime.MinValue;
         private int _fmFlowMiss, _fmFlowFinds;   // fmmodal2-r1 (Fable R-1): find back-off + timing
         private long _fmFlowFindTicks, _fmFlowFindTicksMax;
-        private string _fmFlowState;
+        private string _fmFlowState, _fmFlowPrev;
         private int _fmFlowLogCount;
         private long _fmFlowTicks, _fmFlowReads;
         private int _fmModalDiagCount;
@@ -97,15 +97,21 @@ namespace SeasonReview {
                 _fmFlowReads++;
                 if (state != _fmFlowState) {
                     string from = _fmFlowState;
-                    _fmFlowState = state;
+                    _fmFlowPrev = from; _fmFlowState = state;
                     if (_fmFlowLogCount < 30) {
                         _fmFlowLogCount++;
                         Plugin.L.LogInfo($"[fmmodal] flow {from ?? "?"} → {state}");
                     }
                 }
+                // flow-next-v1 (PC fef7fced/115f98e7): m_continueState names what 계속 leads to, not the screen on show.
+                // 'TeamTalk'/'FullTimeTeamTalk' = the HT/FT overview (our HT/FT cards belong there); the talk screen itself is the
+                // state that follows a talk state (SecondHalf, ExtraTime, Penalties, LeaveMatch). Press/interview kept as before.
+                bool afterTalk = _fmFlowPrev == "TeamTalk" || _fmFlowPrev == "FullTimeTeamTalk";
                 return _fmFlowState switch {
-                    "TeamTalk" => "flow:TeamTalk",
-                    "FullTimeTeamTalk" => "flow:FullTimeTeamTalk",
+                    "SecondHalf" when afterTalk => "flow:talk>SecondHalf",
+                    "ExtraTime" when afterTalk => "flow:talk>ExtraTime",
+                    "Penalties" when afterTalk => "flow:talk>Penalties",
+                    "LeaveMatch" when afterTalk => "flow:talk>LeaveMatch",
                     "PressConference" => "flow:PressConference",
                     "TunnelInterview" => "flow:TunnelInterview",
                     _ => null
@@ -125,7 +131,7 @@ namespace SeasonReview {
                     (m.date != null && _fmModalMatch.Date != null && m.date != _fmModalMatch.Date)) {
                     _fmModalMatch = (m.date, m.home, m.away);
                     _fmFlowBroken = _fmModalUiBroken = false;
-                    _fmFlowState = null; _fmFlowLogCount = 0; _fmFlowMiss = 0; _fmFlowNextFind = DateTime.MinValue;
+                    _fmFlowState = _fmFlowPrev = null; _fmFlowLogCount = 0; _fmFlowMiss = 0; _fmFlowNextFind = DateTime.MinValue;
                     ClearFmModalDocs();
                 } else _fmModalMatch.Date ??= m.date;
             }

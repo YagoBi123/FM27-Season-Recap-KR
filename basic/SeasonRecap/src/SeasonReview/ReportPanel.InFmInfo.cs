@@ -83,6 +83,7 @@ namespace SeasonReview
                 bool popupSharing = !(_moveOn && _mvInfo.HasCustomPos) && ((IsInFmGoalShowing && _igPlace == _infoPlace)
                     || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
                 if (popupSharing) { SetInfoVisible(false); return; }
+                if (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos) { SetInfoVisible(false); return; }   // pk-info-v1 (PC fef7fced): the shoot-out tracker owns the top centre
 
                 bool belowBar = BarShown && _barPlace == _infoPlace && _infoPlace != "bl";
                 if (_infoObject == null || _infoBuiltPlace != _infoPlace)
@@ -90,7 +91,7 @@ namespace SeasonReview
                     if (_infoObject != null) HideInFmInfo("place changed");
                     BuildInFmInfo(belowBar);
                 }
-                else if (belowBar != _infoBelowBar && !(_moveOn && _mvInfo.HasCustomPos))
+                else if (belowBar != _infoBelowBar && (!(_moveOn && _mvInfo.HasCustomPos) || (belowBar && InfoTopUnderBar())))   // bar-gap-v1 (PC 115f98e7): a saved spot that sits under the bar still moves down
                 {
                     _infoBelowBar = belowBar;
                     _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY);
@@ -275,6 +276,11 @@ namespace SeasonReview
             if (a >= 1f) _infoFadeAt = DateTime.MinValue;
             float q = a >= 1f ? 1f : Mathf.Round(a * 16f) / 16f;
             if (q != _infoLastOpacity) { _infoLastOpacity = q; _infoCard.style.opacity = new StyleFloat(q); }
+        }
+
+        private bool InfoTopUnderBar() {
+            try { var t = _infoHolder?.style.top; if (t == null || t.Value.keyword != StyleKeyword.Undefined) return false; float y = t.Value.value.value; return y < InfoBelowBarY - 4f && y > BarTopY - 40f; }
+            catch (Exception) { return false; }
         }
 
         private void BuildInFmInfo(bool belowBar)

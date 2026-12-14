@@ -89,6 +89,9 @@ namespace SeasonReview {
             string p = m.period ?? "", hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
             if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
 
+            // pk-fast-v1 (PC fef7fced: ours one kick behind FM): the kicks come in with the full match read (~20 s); during a live
+            // shoot-out ask for one every 4 s (lab pktrack only, a minute or two per cup tie)
+            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(4); LiveMatch.ReadWanted = true; }
             if (hN != _pkSeenHN || aN != _pkSeenAN) { _pkSeenHN = hN; _pkSeenAN = aN; _pkSeenKickAt = now; }
             bool hold = _ifDelay > 0 && _ifDelay <= 30 && (hN > _pkSpoilHN || aN > _pkSpoilAN || rawPh > _pkSpoilPh || rawPa > _pkSpoilPa) && (now - _pkSeenKickAt).TotalSeconds < _ifDelay;
             if (!hold) {
@@ -136,6 +139,7 @@ namespace SeasonReview {
             SetPkVisible(true);
         }
 
+        private DateTime _pkNextAsk = DateTime.MinValue;
         private static bool IsDecisiveShootout(int hN, int aN, int ph, int pa) =>
             (hN > 0 || aN > 0) && (hN <= 5 && aN <= 5 ? (ph > pa + (5 - aN) || pa > ph + (5 - hN)) : (hN == aN && ph != pa));
 
