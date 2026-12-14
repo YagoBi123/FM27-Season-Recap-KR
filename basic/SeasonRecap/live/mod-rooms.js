@@ -237,7 +237,7 @@
     if (side && !$('v6edge')) { var eg = document.createElement('button'); eg.type = 'button'; eg.id = 'v6edge'; eg.setAttribute('data-v6fold', '1'); eg.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>'; side.appendChild(eg); }
     if (!$('v6bar')) {
       var ct = document.querySelector('.content'), first = ct && ct.querySelector('.view');
-      if (first) { var bar = document.createElement('div'); bar.id = 'v6bar'; first.parentNode.insertBefore(bar, first); }
+      if (first) { var bar = document.createElement('div'); bar.id = 'v6bar'; bar.className = 'bc-rail'; first.parentNode.insertBefore(bar, first); }
     }
   }
   // gem-in-v1 (jacob 12-10 '스킨 5가지 문제없으면 그대로'): Gemini 스킨은 고른 동안만 mod-gemini-<id>.js 의 위쪽 판(#gm-stage)을 그려요; 다른 스킨이면 닫아요
@@ -298,12 +298,13 @@
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   function draw() {
     window.__v6no2d = on();
-    if (!on()) { try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); clubTint(false); tg(); return; }
+    if (!on()) { try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
     build(); document.body.classList.add('v6'); tg();
     var fo = folded() || narrowNow(); if (document.body.classList.contains('v6mini') !== fo) document.body.classList.toggle('v6mini', fo); var eg2 = $('v6edge'); if (eg2) eg2.title = fo ? '메뉴 펼치기' : '메뉴 접기'; var fb = document.querySelector('#v6rooms .v6fold'); if (fb) { fb.title = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)'; fb.setAttribute('aria-expanded', fo ? 'false' : 'true'); }
     // 레이아웃 (6 only): yagobi.layout 'yg' (default) | 'lite' → body.v6.yl; 색·모양 (yagobi.look) is a separate setting
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
     var key = curKey(), r = roomOf(key), live = false;
+    sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
       var k = b.getAttribute('data-v6room'); b.classList.toggle('on', !!r && r.k === k); if (k === 'match') { b.classList.toggle('live', live && !(r && r.k === 'match')); b.classList.toggle('lv', live); }   // side-6-v1: LIVE chip replaces the old LIVE button
@@ -324,7 +325,7 @@
     if (r && key !== '@report') { LAST[r.k] = key; if (g && g[3]) LAST['g:' + g[0]] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
     var tabs = r.tabs.filter(function (t) { return gShow(t, key); });
     if (r.k === 'rec' && seasonOver()) tabs.sort(function (a, b) { return (b[0] === '@report') - (a[0] === '@report'); });   // season over: 시즌 결산 first
-    var html = tabs.map(function (t) {
+    var html = '<span class="bc-room"><b aria-hidden="true">0' + r.key + '</b>' + esc(r.n) + '</span>' + tabs.map(function (t) {
       if (t[0] === '@report') return '<button type="button" data-v6tab="@report" class="v6rep' + (key === '@report' ? ' on' : '') + '">' + esc(t[1]) + (seasonOver() && key !== '@report' ? '<i class="v6new">NEW</i>' : '') + '</button>';
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';

@@ -1,0 +1,196 @@
+/* bcast-bar-v1. Only the six-room menu loads this sheet. Keep ink and
+   surface on the bands themselves, including when the page is light. */
+#main > #v6bar.bc-rail {
+  --bc-edge: var(--club-acc, var(--acc, #e7ae52));
+  --bc-base: var(--uin8, #151b26);
+  --bc-field: var(--uic9_5_0, #142435);
+  --bc-label: var(--tx, var(--uin39, #f5f7fc));
+  --bc-sub: var(--mu, var(--uin34, #cbd3e1));
+  box-sizing: border-box;
+  min-height: 36px !important;
+  height: 36px;
+  gap: 0;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  padding-block: 0;
+  padding-left: 0;
+  margin-bottom: 6px;
+  border: 0;
+  border-left: 4px solid var(--bc-edge);
+  border-radius: 3px;
+  background: var(--bc-base);
+  color: var(--bc-label);
+  font-variant-numeric: tabular-nums;
+}
+/* Keep each room's existing artwork, dimmed behind the controls. */
+.mgband:not(.mgnoband):not(.mgl) #main > #v6bar.bc-rail {
+  background:
+    linear-gradient(90deg, var(--bc-base), color-mix(in srgb, var(--bc-base) 80%, transparent)) right / 520px 100% no-repeat,
+    var(--mgroom, none) right var(--mgy, 55%) / 520px auto no-repeat var(--bc-base);
+}
+#main > #v6bar.bc-rail > .bc-room {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  min-width: 146px;
+  box-sizing: border-box;
+  padding-right: 14px;
+  background: color-mix(in srgb, var(--bc-field) 65%, var(--bc-base));
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+#main > #v6bar.bc-rail > .bc-room > b {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 44px;
+  padding-right: 5px;
+  background: color-mix(in srgb, var(--bc-edge) 22%, var(--bc-base));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  color: var(--bc-label);
+  font: italic 900 20px/1 Arial, sans-serif;
+  letter-spacing: -.04em;
+}
+#main > #v6bar.bc-rail > :is(button[data-v6tab], button.v6q) {
+  padding: 0 13px !important;
+  margin-block: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bc-sub);
+  opacity: 1;
+  text-shadow: none;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+#main > #v6bar.bc-rail > :is(button[data-v6tab], button.v6q):is(:hover, :focus-visible, .on) {
+  background: var(--uin11, #293342);
+  color: var(--bc-label);
+}
+#main > #v6bar.bc-rail > :is(button[data-v6tab], button.v6q).on {
+  font-weight: 850;
+  box-shadow: inset 0 -3px var(--bc-edge);
+}
+#main > #v6bar.bc-rail > :is(.v6lay, .v6ovck) {
+  background: var(--bc-base);
+  color: var(--bc-label);
+  border: 1px solid var(--uin20, #647085);
+  border-radius: 4px;
+  text-shadow: none;
+}
+#main > #v6bar.bc-rail > .v6ovck > :is(i, .v6ovn) { color: var(--bc-sub); }
+@media (max-width: 1366px) {
+  #main > #v6bar.bc-rail > :is(button[data-v6tab], button.v6q) { padding-inline: 10px !important; }
+}
+
+/* Section titles only. Don't turn hidden headings back on, and only opt
+   the pre-match cards into this rule in the game view. */
+#main > .view:not(#view-game) :is(
+  .card:not(.paper) > h3, .card > h4:first-child, .sec-title, .hh-c > h4,
+  :is(.td-goal, .td-sides, .td-wx) > small:first-child, .td-top3 > .t3-ttl,
+  .need1 > b:first-child, .sc-h, .sc-lh > h3, .sc-col > h4,
+  .mk-sec > .mk-sh, .wr-bd > .wr-h, .lb-mem > .lb-k, .lb-card > h4, .ch6-bar > b:first-child,
+  .ch6-rc > h4, .ch-box > h3, .r2-hd > h3, .pw-head > h3, .yz-c > h3,
+  .ch-pls > h4, .dp-fl > h4, .dp-fr > h4, .lcard > h4, .d9 > h3, .d10 > h3,
+  .cd-set-l > h3, .v6fmt > summary, .sc-empty > h2
+),
+#main > #view-game :is(
+  .gmd-top:not(.gx-seg) > b:first-child, .gx-next .card > h3,
+  .gmd-c > h4, .gxp-pp .card > h4, .ys-cd > h4, .gx-next .stx-hd > h3
+) {
+  --bc-edge: var(--club-acc, var(--acc, #e7ae52));
+  --bc-base: var(--uin8, #151b26);
+  --bc-label: var(--tx, var(--uin39, #f5f7fc));
+  --bc-sub: var(--mu, var(--uin34, #cbd3e1));
+  box-sizing: border-box;
+  min-height: 28px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px !important;
+  margin-block: 0 6px;
+  background: var(--bc-base) !important;
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--bc-edge) 10%, var(--bc-base)), transparent min(230px, 90%)) !important;
+  color: var(--bc-label) !important;
+  border: 0 !important;
+  border-left: 3px solid var(--bc-edge) !important;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  box-shadow: none;
+  white-space: nowrap;
+  &:not(summary)::before { content: none !important; }
+  & > small:not(.mine-n) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--bc-sub) !important;
+    font-size: 12px !important;
+    font-weight: 550;
+    line-height: 18px;
+    opacity: 1;
+  }
+  & > button {
+    flex: none;
+    color: var(--bc-label) !important;
+    background: var(--uin12, #303948) !important;
+    border-color: transparent;
+    opacity: 1;
+    padding-block: 0;
+    line-height: 18px;
+  }
+  & > button:is(:hover, :focus-visible) { text-decoration: underline; }
+}
+#main > #view-now .hh-c { padding-block: 6px 8px; }
+#main > #view-now .hh-c > h4 > i {
+  width: auto;
+  height: 20px;
+  border-radius: 0;
+  color: var(--bc-label);
+  background: none;
+  font: italic 900 16px/20px Arial, sans-serif;
+}
+#main > #view-game .gmd-c > h4,
+#main > #view-lobby .lb-card > h4 { display: flex; }
+#main > #view-game .gmd-top:not(.gx-seg) > b:first-child,
+#main > #view-story .ch6-bar > b:first-child,
+#main > .view .need1 > b:first-child { margin: 0; flex: none; }
+/* Home: keep the existing view switch and its selected state inside 28px. */
+#main > #view-now .today :is(.td-wx, .td-top3) .sf-sw {
+  --ov: 255,255,255;
+  padding: 0;
+  background: transparent;
+}
+#main > #view-now .today :is(.td-wx, .td-top3) .sf-sw > button {
+  color: var(--bc-label);
+  line-height: 18px;
+  padding: 1px 5px;
+}
+#main > #view-now .today .sf-sw > button:hover { text-decoration: underline; }
+#main > #view-now .today .t3-ttl > .t3-tt,
+#main > #view-now .today .td-wx > small > .wx-now > em { color: var(--bc-label); }
+#main > #view-now .today :is(.td-wx, .td-goal) > small > :is(u, .wx-now) { color: var(--bc-sub); }
+#main > #view-now .td-sides > small > .ts-all {
+  color: var(--bc-sub);
+  background: transparent;
+  padding-block: 0;
+  line-height: 18px;
+}
+#main > #view-scout .sc-empty > h2 { width: fit-content; margin-inline: auto; }
+#main > #view-market .mk-sh > span { color: var(--bc-label); }
+#main > #view-market .mk-sh > em,
+#main > #view-market .mk-sh > .mk-fi::after,
+#main > .view .v6fmt > summary::before { color: var(--bc-sub); }
+#main > .view .v6fmt:not([open]) > summary { margin-bottom: 0; }
+#main > #view-squad .sq-urg > .need1 { padding-block: 6px; }
+#main > #view-lobby :is(.lb-card, .lb-mem) { padding-block: 9px; }
