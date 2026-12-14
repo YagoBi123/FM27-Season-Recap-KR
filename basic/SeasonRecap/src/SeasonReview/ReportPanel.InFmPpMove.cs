@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// pp-move-v1 (lab, jacob 12-14 '위에 상단 클릭드래그해서 이동 가능하게' + '최소화 버튼이랑 끄는 버튼 우측 위에'): the in-FM player board's
+    /// header row takes the mouse (the rest stays click-through): drag it to move the board (place kept in BepInEx\config\yagobi-infm-pp.txt),
+    /// '–' folds the board to its header, '×' closes it for this match. Mouse state by the same Win32 look as the GOAL box's ×.
+    /// </summary>
+    internal partial class ReportPanel
+    {
+        [StructLayout(LayoutKind.Sequential)] private struct PpPoint { public int X, Y; }
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out PpPoint p);
+
+        private readonly List<object> _ppHover = new();
+        private Il2CppSystem.Action _ppMinHandler, _ppCloseHandler;
+        private bool _ppHdrHot, _ppBtnHot, _ppLmbWas, _ppDragging, _ppMinAsk, _ppCloseAsk, _ppMin, _ppPlaceLoaded;
+        private string _ppClosedMatch;
+        private float _ppRight = -1f, _ppTop = -1f, _ppDragRight, _ppDragTop;
+        private PpPoint _ppDragFrom;
+        private Button _ppMinBtn;
+
+        private static string PpPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-pp.txt");
+
+        /// <summary>Header buttons ('–', '×') and the header's hover; called from BuildInFmPp.</summary>
+        private void AddPpHeaderControls(VisualElement header, InFmLook look)
+        {
+            header.pickingMode = PickingMode.Position;   // the header alone takes the mouse (drag); rows stay click-through
+            Hover(header, v => _ppHdrHot = v);
+            _ppMinHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _ppMinAsk = true));
+            _ppCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _ppCloseAsk = true));
+            _ppMinBtn = PpButton(_ppMin ? "+" : "–", look, _ppMinHandler, 8f);
+            header.Add(_ppMinBtn);
+            header.Add(PpButton("×", look, _ppCloseHandler, 4f));
+            if (!_ppPlaceLoaded) LoadPpPlace();
+            ApplyPpPlace();
+            ApplyPpMin();
+        }
+
+        private Button PpButton(string text, InFmLook look, Il2CppSystem.Action onClick, float left)
+        {
+            var b = new Button { text = text };
+            b.style.fontSize = new StyleLength(15f);
+            b.style.color = new StyleColor(look.Dim);
+            b.style.backgroundColor = new StyleColor(look.CloseBg);
+            b.style.width = new StyleLength(22f);
+            b.style.height = new StyleLength(22f);
+            b.style.marginLeft = new StyleLength(left);
+            b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
+            b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
+            b.style.flexShrink = new StyleFloat(0f);
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(1f);
+            b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(look.Border);
+            Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            Round(b, 4f);
+            if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
+            b.pickingMode = PickingMode.Position;
+            b.add_clicked(onClick);
+            Hover(b, v => _ppBtnHot = v);
+            return b;
+        }
+
+        private void Hover(VisualElement e, Action<bool> set)
+        {
+            var entered = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => set(true)));
+            var left = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => set(false)));
+            e.RegisterCallback(entered, TrickleDown.NoTrickleDown);
+            e.RegisterCallback(left, TrickleDown.NoTrickleDown);
+            _ppHover.Add(entered); _ppHover.Add(left);
+        }
+
+        /// <summary>True when the person closed the board for this match (skip drawing).</summary>
+        private bool PpClosedFor(string matchKey) => _ppClosedMatch != null && _ppClosedMatch == matchKey;
+
+        /// <summary>Every frame while the board exists: clicks on '–' / '×' and the header drag. Cheap when the mouse is elsewhere.</summary>
+        private void TickPpMouse(string matchKey)
+        {
+            if (_ppBoard == null) { _ppHdrHot = _ppBtnHot = _ppDragging = false; return; }
+            if (_ppMinAsk) { _ppMinAsk = false; _ppMin = !_ppMin; ApplyPpMin(); }
+            if (_ppCloseAsk)
+            {
+                _ppCloseAsk = false; _ppClosedMatch = matchKey; SetPpVisible(false);
+                Plugin.L.LogInfo("In-FM pp (lab): closed for this match (×).");
+                return;
+            }
+            if (!_ppHdrHot && !_ppDragging && !_ppLmbWas) return;
+            bool lmb = IsDown(VkLButton) && GameHasFocus();
+            if (lmb && !_ppLmbWas && _ppHdrHot && !_ppBtnHot && GetCursorPos(out var p))
+            {
+                _ppDragging = true; _ppDragFrom = p;
+                _ppDragRight = _ppRight >= 0 ? _ppRight : PpRightX; _ppDragTop = _ppTop >= 0 ? _ppTop : PpTopY;
+            }
+            else if (lmb && _ppDragging && GetCursorPos(out var q))
+            {
+                float k = PpPanelScale();
+                float refW = Screen.width / k, refH = Screen.height / k;
+                _ppRight = Mathf.Clamp(_ppDragRight - (q.X - _ppDragFrom.X) / k, 0f, Mathf.Max(0f, refW - PpWidth));
+                _ppTop = Mathf.Clamp(_ppDragTop + (q.Y - _ppDragFrom.Y) / k, 0f, Mathf.Max(0f, refH - 60f));
+                ApplyPpPlace();
+            }
+            else if (!lmb && _ppDragging) { _ppDragging = false; SavePpPlace(); }
+            _ppLmbWas = lmb;
+        }
+
+        /// <summary>Screen pixels per panel unit (ScaleWithScreenSize 1920×1080, match 0.5).</summary>
+        private static float PpPanelScale()
+        {
+            float w = Mathf.Max(1f, Screen.width) / 1920f, h = Mathf.Max(1f, Screen.height) / 1080f;
+            return Mathf.Max(0.1f, Mathf.Pow(w, 0.5f) * Mathf.Pow(h, 0.5f));
+        }
+
+        private void ApplyPpPlace()
+        {
+            if (_ppBoard == null) return;
+            _ppBoard.style.right = new StyleLength(_ppRight >= 0 ? _ppRight : PpRightX);
+            _ppBoard.style.top = new StyleLength(_ppTop >= 0 ? _ppTop : PpTopY);
+        }
+
+        private void ApplyPpMin()
+        {
+            if (_ppMinBtn != null) _ppMinBtn.text = _ppMin ? "+" : "–";
+            for (int r = 0; r < PpMaxRows; r++)
+                if (_ppRows[r] != null && _ppMin && _ppRows[r].style.display != DisplayStyle.None) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (!_ppMin) _ppNextData = DateTime.MinValue;   // rows come back on the next data look
+        }
+
+        private void LoadPpPlace()
+        {
+            _ppPlaceLoaded = true;
+            try
+            {
+                if (!File.Exists(PpPlacePath)) return;
+                var w = File.ReadAllText(PpPlacePath).Trim().Split(' ');
+                if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var r) && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var t))
+                { _ppRight = Mathf.Max(0f, r); _ppTop = Mathf.Max(0f, t); }
+                if (w.Length >= 3) _ppMin = w[2] == "min";
+            }
+            catch (Exception) { }
+        }
+
+        private void SavePpPlace()
+        {
+            try { File.WriteAllText(PpPlacePath, _ppRight.ToString("0", CultureInfo.InvariantCulture) + " " + _ppTop.ToString("0", CultureInfo.InvariantCulture) + (_ppMin ? " min" : "")); }
+            catch (Exception) { }
+        }
+    }
+}

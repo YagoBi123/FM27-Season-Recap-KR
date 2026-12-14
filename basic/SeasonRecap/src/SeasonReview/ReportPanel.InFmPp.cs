@@ -73,7 +73,10 @@ namespace SeasonReview
                     return;
                 }
 
+                string ppKey = raw.Home + "|" + raw.Away;
+                if (PpClosedFor(ppKey)) { SetPpVisible(false); return; }   // pp-move-v1: × = gone for this match
                 if (_ppObject == null) BuildInFmPp();
+                TickPpMouse(ppKey);
 
                 var c = HoldForSpoiler(now, raw);
                 bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
@@ -126,7 +129,7 @@ namespace SeasonReview
 
             for (int r = 0; r < PpMaxRows; r++)
             {
-                bool show = r < count;
+                bool show = r < count && !_ppMin;   // pp-move-v1: folded = header only
                 var want = show ? DisplayStyle.Flex : DisplayStyle.None;
                 if (_ppRows[r].style.display != want) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(want);
                 if (!show) { _ppRowRawName[r] = null; continue; }
@@ -223,6 +226,7 @@ namespace SeasonReview
             hCond.style.width = new StyleLength(PpNumW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
             Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             header.Add(title); header.Add(_ppHeaderMeta); header.Add(hRating); header.Add(hCond);
+            AddPpHeaderControls(header, look);   // pp-move-v1: drag by the header, '–' fold, '×' close
             _ppBoard.Add(header);
 
             for (int r = 0; r < PpMaxRows; r++)
@@ -353,7 +357,7 @@ namespace SeasonReview
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
-            _ppObject = null; _ppSettings = null; _ppBoard = null; _ppHeaderMeta = null;
+            _ppObject = null; _ppSettings = null; _ppBoard = null; _ppHeaderMeta = null; _ppMinBtn = null; _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false; _ppHover.Clear();
             for (int i = 0; i < PpMaxRows; i++)
             {
                 _ppRows[i] = _ppCardMark[i] = null;
