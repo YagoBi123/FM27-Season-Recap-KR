@@ -360,7 +360,7 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(scorers) || !LiveMatch.IsPenaltyGoalText(scorers)) return false;
             string p = ShortPerson(player), m = FirstMinuteNumber(time) is int mn && mn > 0 ? mn.ToString(CultureInfo.InvariantCulture) : "";
             foreach (var tok in scorers.Split(ScorerSeparators, StringSplitOptions.RemoveEmptyEntries))
-                if (LiveMatch.IsPenaltyGoalText(tok) && ((p.Length > 0 && tok.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0) || (m.Length > 0 && tok.IndexOf(m, StringComparison.Ordinal) >= 0))) return true;
+                if (LiveMatch.IsPenaltyGoalText(tok) && ((p.Length > 0 && tok.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0) || (m.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(tok, "(?<!\\d)" + m + "(?!\\d)")))) return true;
             return false;
         }
 

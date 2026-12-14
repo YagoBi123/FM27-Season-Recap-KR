@@ -17,6 +17,7 @@ namespace SeasonReview {
         private sealed class InFmMover {
             public readonly string Id;
             public readonly bool AlwaysPlace;
+            public bool OnlyThis;   // move-one-v1 (Fable FIX-2): × on a passing card (GOAL, scorer, notices, caption) closes that card only
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
@@ -96,7 +97,7 @@ namespace SeasonReview {
                 long t0 = Stopwatch.GetTimestamp();
                 try {
                     if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
-                    if (_closeAsk) { _closeAsk = false; _closedMatch = matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): closed for this match (×)."); return; }
+                    if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
                     if (lmb && !_lmbWas && _hdrHot && !_btnHot && GetCursorPos(out var pt)) {
                         _dragging = true; _dragFrom = pt; p._moveActions++;
@@ -211,9 +212,9 @@ namespace SeasonReview {
         private bool _moveOn, _moveBroken;
         private DateTime _moveLogAt = DateTime.MinValue;
         private long _moveTicks, _moveTicksMax, _moveFrames, _moveActions;
-        private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal"), _mvBar = new("bar"), _mvInfo = new("info", true);
-        private readonly InFmMover _mvScorer = new("scorer"), _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
-        private readonly InFmMover[] _mvPush = { new("push-tc"), new("push-tr", true), new("push-bl"), new("push-br", true), new("push-c"), new("push-bc") };
+        private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal") { OnlyThis = true }, _mvBar = new("bar"), _mvInfo = new("info", true);
+        private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
+        private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
 
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 

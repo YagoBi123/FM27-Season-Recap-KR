@@ -20,6 +20,7 @@ namespace SeasonReview
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
         private static readonly Color PpYellow = new Color(0.961f, 0.800f, 0.271f, 1f);
+        private bool _ppBlink;
         private static readonly Color PpOrangeRed = new Color(0.941f, 0.431f, 0.329f, 1f);
 
         private GameObject _ppObject;
@@ -132,6 +133,9 @@ namespace SeasonReview
             for (int i = 0; i < total && count < PpMaxRows; i++) if (_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
 
             SetPpText(_ppHeaderMeta, ref _ppHeaderMetaCache, ShortClub(c.MineHome ? c.Home : c.Away));
+            // pp-warn-v1 (jacob 12-14 idea, off with '-ppwarn'): a booked man's card blinks with a red edge (one more = off),
+            // condition under 55 blinks red. Blink = once per data look (1 s), no per-frame work.
+            bool warnOn = InFmExtraOn("ppwarn"); _ppBlink = !_ppBlink;
 
             for (int r = 0; r < PpMaxRows; r++)
             {
@@ -157,7 +161,12 @@ namespace SeasonReview
                     _ppCardState[r] = cardState;
                     _ppCardMark[r].style.display = new StyleEnum<DisplayStyle>(cardState > 0 ? DisplayStyle.Flex : DisplayStyle.None);
                     if (cardState > 0) _ppCardMark[r].style.backgroundColor = new StyleColor(cardState == 2 ? look.CancelEdge : PpYellow);
+                    bool edgeOn = warnOn && cardState == 1;
+                    _ppCardMark[r].style.borderTopWidth = _ppCardMark[r].style.borderBottomWidth = _ppCardMark[r].style.borderLeftWidth = _ppCardMark[r].style.borderRightWidth = new StyleFloat(edgeOn ? 1.5f : 0f);
+                    if (edgeOn) _ppCardMark[r].style.borderTopColor = _ppCardMark[r].style.borderBottomColor = _ppCardMark[r].style.borderLeftColor = _ppCardMark[r].style.borderRightColor = new StyleColor(look.CancelEdge);
+                    if (!edgeOn) _ppCardMark[r].style.opacity = new StyleFloat(1f);
                 }
+                if (warnOn && cardState == 1 && !p.SubbedOff) _ppCardMark[r].style.opacity = new StyleFloat(_ppBlink ? 1f : 0.35f);
 
                 string sub = FormatSubMark(p.On, p.Off, p.SubbedOff);
                 SetPpText(_ppSub[r], ref _ppSubCache[r], sub);
@@ -170,7 +179,8 @@ namespace SeasonReview
 
                 SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(p.Cond) : "-");
                 byte cdTier = CondColorTier(p.Cond);
-                if (cdTier != _ppCondTier[r]) { _ppCondTier[r] = cdTier; _ppCond[r].style.color = new StyleColor(ColorForCondTier(cdTier, look)); }
+                if (warnOn && cdTier == 1 && !p.SubbedOff) { _ppCondTier[r] = 254; _ppCond[r].style.color = new StyleColor(_ppBlink ? look.CancelEdge : PpOrangeRed); }
+                else if (cdTier != _ppCondTier[r]) { _ppCondTier[r] = cdTier; _ppCond[r].style.color = new StyleColor(ColorForCondTier(cdTier, look)); }
 
                 if (p.SubbedOff != _ppDimState[r]) { _ppDimState[r] = p.SubbedOff; _ppRows[r].style.opacity = new StyleFloat(p.SubbedOff ? 0.48f : 1f); }
             }
@@ -268,7 +278,7 @@ namespace SeasonReview
 
                 _ppName[r] = GoalLabel("", 15f, look.Text, bold: false);
                 _ppName[r].style.maxWidth = new StyleLength(170f);
-                _ppName[r].style.minWidth = new StyleLength(42f);
+                _ppName[r].style.minWidth = new StyleLength(90f);
                 _ppName[r].style.flexShrink = new StyleFloat(1f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore };
                 sp.style.flexGrow = new StyleFloat(1f);

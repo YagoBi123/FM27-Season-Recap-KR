@@ -310,6 +310,10 @@ namespace SeasonReview
         /// </summary>
         // merge 12-14 (Gemini 2–11): one switch reader for every in-FM piece. Words after '1': places tc|tr|bl, dN (hold s),
         // set=<id>, and piece names strip|card goal bar info scorer pp push mcard notice sets ht ft. No names = the [Lab] config values.
+        // infm-extras-v1 (jacob 12-14 "ㅇㅇ 넣어봐"): small add-ons ride on their piece and are on with it; '-<word>' in the switch
+        // file turns one off (ppwarn, milestone, htadvice). Brief 24's settings screen will show the same words.
+        private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
+        private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
         private void SyncInFmSwitches()
         {
             long st0 = Stopwatch.GetTimestamp();
@@ -342,7 +346,8 @@ namespace SeasonReview
                             else if (w.StartsWith("part.top=", StringComparison.OrdinalIgnoreCase) && w.Length > 9) partTopWord = w.Substring(9);
                             else named.Add(w.Equals("card", StringComparison.OrdinalIgnoreCase) ? "strip" : w);
                         }
-                        bool has = named.Count > 0;
+                        bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
+                        _infmNamed = named;
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
                         pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);

@@ -73,7 +73,7 @@ namespace SeasonReview
                 if (_moveOn && _ipObject != null) {
                     string pmk = LiveMatch.CardNow is { } pc ? pc.Home + "|" + pc.Away : "";
                     if (pmk != _ipClosedMatch) { _ipClosedMatch = pmk; _ipClosedKinds.Clear(); }
-                    for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] is { } sl) { int si = i; _mvPush[si].Tick(this, pmk, sl.Visible, () => { if (!string.IsNullOrEmpty(sl.Kind)) _ipClosedKinds.Add(sl.Kind); ClearPushSlot(sl); }); }
+                    for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] is { } sl) { int si = i; _mvPush[si].Tick(this, pmk, sl.Visible, () => ClearPushSlot(sl)); }
                 }
                 if (now >= _ipNextLook) { _ipNextLook = now.AddMilliseconds(250); LookInFmPush(now); }
                 AnimatePushCaption(now);
@@ -658,7 +658,8 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM push (lab): removed (" + why + ").");
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
             _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteFadeAt = DateTime.MinValue;
-            if (why != "FM tactics screen" && _ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = null; }
+            if ((why == "off" || why == "shutdown" || why == "panel off" || why == "error") && _ipAsstTex != null) {   // Fable S-2: keep the 비서 photo across step-aside / set / part changes
+                try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = null; }
             _ipObject = null; _ipSettings = null;
             for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }
         }

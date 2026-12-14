@@ -105,15 +105,22 @@ namespace SeasonReview {
             if (string.IsNullOrEmpty(rawDate) || rawDate == _moLastDateRaw) {
                 if (_moPendingTargetYm > 0 && (sd?.Date == null || (sd.Date.Value.Year * 12 + (sd.Date.Value.Month - 1)) <= _moPendingTargetYm)) RequestQuietMonthRead();
                 return; }
+            _moAskCount = 0; _moAskAt = DateTime.UtcNow;   // month-ask-v1: a new game day gives the normal read 25 s first
             _moLastDateRaw = rawDate;
             if (!GameText.TryParseGameDate(rawDate, out var today)) return;
             int ym = today.Year * 12 + (today.Month - 1);
             if (_moSeedYm == 0 || ym < _moSeedYm || ym > _moSeedYm + 2) { _moSeedYm = ym; _moPendingTargetYm = 0; return; }
             if (ym == _moSeedYm + 1) { _moPendingTargetYm = _moSeedYm; _moSeedYm = ym; RequestQuietMonthRead(); }
         }
+        // month-ask-v1 (Fable FIX-1): wait 25 s for the normal read, then at most 3 asks 30 s apart; after that the month is dropped.
+        private int _moAskCount; private DateTime _moAskAt = DateTime.MinValue;
         private void RequestQuietMonthRead() {
+            var nowU = DateTime.UtcNow;
+            if (_moAskAt == DateTime.MinValue) { _moAskAt = nowU; return; }
+            if ((nowU - _moAskAt).TotalSeconds < (_moAskCount == 0 ? 25 : 30)) return;
+            if (_moAskCount >= 3) { Plugin.L.LogInfo("In-FM month (lab): month read not ready after 3 asks, month card skipped."); _moPendingTargetYm = 0; _moAskCount = 0; _moAskAt = DateTime.MinValue; return; }
             if (_moReading || _open || _prefetching || _controller.PanelReadPending || _controller.GameBusy() || !GameHasFocus()) return;
-            _moReading = true;
+            _moReading = true; _moAskCount++; _moAskAt = nowU;
             _controller.RequestPanelRead(m => { _moReading = false; if (m != null && m.Message == null && _lastShown == null) { _lastShown = m; _lastShownAt = DateTime.Now; _lastShownPre = true; } }, userWaiting: false);
         }
         private void CaptureMonthBaseline(SeasonData sd, int ym) {

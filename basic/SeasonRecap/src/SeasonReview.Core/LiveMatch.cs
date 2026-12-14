@@ -1053,9 +1053,9 @@ namespace SeasonReview
             return n < 0 ? 0 : n > 3 ? 3 : n;
         }
 
-        internal static bool IsPenaltyGoalText(string raw) =>
-            !string.IsNullOrWhiteSpace(raw) && (raw.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0
-                || raw.IndexOf("pk", StringComparison.OrdinalIgnoreCase) >= 0 || raw.IndexOf("페널티", StringComparison.Ordinal) >= 0);
+        // pen-word-v1 (Fable FIX-3): whole words only ('pen', 'pen.', 'penalty', 'pk', '(p)'), so Spence / Carpenter are not penalties
+        private static readonly System.Text.RegularExpressions.Regex PenWordRe = new(@"(?i)(\b(pen|penalty|pk)\b|\(\s*p\s*\)|페널티|PK)", System.Text.RegularExpressions.RegexOptions.Compiled);
+        internal static bool IsPenaltyGoalText(string raw) => !string.IsNullOrWhiteSpace(raw) && PenWordRe.IsMatch(raw);
 
         internal static bool IsRedIncidentForSide(Inc inc, List<Man> men) =>
             inc != null && !string.IsNullOrWhiteSpace(inc.p) && (IsRedCardIncident(inc.type ?? "")
