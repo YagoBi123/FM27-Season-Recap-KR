@@ -510,7 +510,7 @@
   }
   function show(k, min) {
     rootEl(); S.vis = 'card'; var now = Date.now(); S.cur = { k: k, min: min, at: now };
-    try { localStorage.setItem('yagobi.ovnote.hb', String(now)); localStorage.setItem('yagobi.ovnote.cur', JSON.stringify({ at: now, mid: S.id || '', key: 'pn:' + (k._id || k.t || ''), nk: { id: k._id || '', tag: k.tag || '', t: k.t || '', l1: k.l1 || '', l2: k.l2 || '', g: k.g || '' } })); } catch (e) { }
+    try { if (localStorage.getItem('yagobi.infm') === '1') localStorage.setItem('yagobi.ovnote.hb', String(now)), localStorage.setItem('yagobi.ovnote.cur', JSON.stringify({ at: now, mid: S.id || '', key: 'pn:' + (k._id || k.t || ''), nk: { id: k._id || '', tag: k.tag || '', t: k.t || '', l1: k.l1 || '', l2: k.l2 || '', g: k.g || '' } })); } catch (e) { }
     root.innerHTML = cardHtml(k, cfg().st, min); H.host('ov:op:' + cfg().op); fit();
   }
   window.__noteHover = function (on) { S.hover = on ? 1 : 0; var c = S.cur; if (!c) return; if (!on) c.at = Math.max(c.at, Date.now() - holdMs() + 2500); };   // a hover keeps it; after, 2.5 s more
