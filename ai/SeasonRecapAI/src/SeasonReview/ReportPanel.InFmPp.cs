@@ -121,14 +121,43 @@ namespace SeasonReview
         private readonly List<Texture2D> _ppUiTextures = new();
         private readonly List<Texture2D> _ppMatchTextures = new();
         private readonly Texture2D[,] _ppRingTextures = new Texture2D[3, 13];
-        private Texture2D _ppRingEmptyTex, _ppCrestPlateTex, _ppAmberLineTex, _ppGrpLineTex, _ppHeroGlowTex, _ppHeroSilTex, _ppBallTex, _ppHdrGradTex;
-        private Color _ppHdrGradCol;
+        internal readonly struct PpClubBandPalette : IEquatable<PpClubBandPalette>
+        {
+            public readonly bool Valid;
+            public readonly Color Left, Mid, Right, Kicker, CrestBg, CrestFg;
+            public readonly byte CrestR, CrestG, CrestB;
+
+            public PpClubBandPalette(Color left, Color mid, Color right, Color kicker, Color crestBg, Color crestFg)
+            {
+                Valid = true;
+                Left = left; Mid = mid; Right = right;
+                Kicker = kicker; CrestBg = crestBg; CrestFg = crestFg;
+                CrestR = (byte)Mathf.RoundToInt(Mathf.Clamp01(crestBg.r) * 255f);
+                CrestG = (byte)Mathf.RoundToInt(Mathf.Clamp01(crestBg.g) * 255f);
+                CrestB = (byte)Mathf.RoundToInt(Mathf.Clamp01(crestBg.b) * 255f);
+            }
+
+            public int CrestPacked => (CrestR << 16) | (CrestG << 8) | CrestB;
+
+            public bool Equals(PpClubBandPalette o) =>
+                Valid == o.Valid && Left == o.Left && Mid == o.Mid && Right == o.Right &&
+                CrestR == o.CrestR && CrestG == o.CrestG && CrestB == o.CrestB && CrestFg == o.CrestFg;
+
+            public override bool Equals(object obj) => obj is PpClubBandPalette o && Equals(o);
+            public override int GetHashCode() => HashCode.Combine(Valid, Left, Mid, CrestPacked);
+            public static bool operator ==(PpClubBandPalette a, PpClubBandPalette b) => a.Equals(b);
+            public static bool operator !=(PpClubBandPalette a, PpClubBandPalette b) => !a.Equals(b);
+        }
+
+        private Texture2D _ppRingEmptyTex, _ppCrestPlateTex, _ppDynCrestPlateTex, _ppAmberLineTex, _ppGrpLineTex, _ppHeroGlowTex, _ppHeroSilTex, _ppBallTex, _ppHdrGradTex;
+        private PpClubBandPalette _ppHdrGradPal;
 
         private string _ppCrestMatchKey;
         private byte _ppCrestTriedMask;
+        private readonly int[] _ppCrestBgPacked = { -1, -1 };
         private readonly Texture2D[] _ppCrestTex = new Texture2D[2]; // 0 = home, 1 = away
         private int _ppAppliedCrestSlot = -1;
-        private Task<(string Key, (int Slot, ArtworkPixels Pix)[] Items)> _ppCrestTask;
+        private Task<(string Key, (int Slot, int Packed, ArtworkPixels Pix)[] Items)> _ppCrestTask;
 
         private string _ppHeroAsyncName;
         private Texture2D _ppHeroOwnFaceTex;
@@ -137,7 +166,7 @@ namespace SeasonReview
         private bool _ppBroken, _ppVisible, _ppKickedOff;
         private int _ppErrCount;
         private string _ppHomeRaw, _ppAwayRaw, _ppKeyHome, _ppKeyAway, _ppKeyCached, _ppErrMatch, _ppFreshState;
-        private Color _ppAppliedEdge;
+        private PpClubBandPalette _ppAppliedBandPal;
         private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue, _ppRetryAt = DateTime.MinValue, _ppDiagAt = DateTime.MinValue;
 
         private long _ppTicks, _ppTicksMax, _ppFrames, _ppUpdates, _ppShownFrames;
@@ -292,12 +321,11 @@ namespace SeasonReview
                 try { Plugin.L.LogInfo("[pp-diag] board min " + c.Min + " · side " + (viewOurs ? "ours" : "opp") + " · flags " + (LiveHub.Flags ?? "-") + " · " + _ppBuf[0].Name + " cond " + _ppBuf[0].Cond + " rt " + _ppBuf[0].Rating.ToString("0.0", CultureInfo.InvariantCulture) + " · " + (total > 3 ? _ppBuf[3].Name + " cond " + _ppBuf[3].Cond : "") + " · fresh " + _ppFreshState); } catch (Exception) { }
             }
 
-            var look = _igLook;
-            Color headerBase = ResolvePpBandColor(det, viewHome, viewOurs, look);
-            if (headerBase != _ppAppliedEdge)
+            PpClubBandPalette bandPal = ResolvePpClubBandPalette(det, viewHome, viewOurs);
+            if (bandPal != _ppAppliedBandPal)
             {
-                _ppAppliedEdge = headerBase;
-                ApplyPpHeaderBandColor(headerBase);
+                _ppAppliedBandPal = bandPal;
+                ApplyPpHeaderBandPalette(bandPal);
             }
 
             // Async club crest decode & slot binding
@@ -667,7 +695,8 @@ namespace SeasonReview
             BakePpUiTextures();
 
             var look = _igLook;
-            _ppAppliedEdge = ResolvePpBandColor(LiveMatch.MatchNow, true, true, look);
+            var initDet = LiveMatch.MatchNow;
+            _ppAppliedBandPal = ResolvePpClubBandPalette(initDet, initDet?.mineHome ?? true, true);
 
             _ppBoard = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -690,7 +719,7 @@ namespace SeasonReview
             _ppHeaderBand.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _ppHeaderBand.style.alignItems = new StyleEnum<Align>(Align.Center);
             _ppHeaderBand.style.paddingRight = new StyleLength(PpPx(12f));
-            ApplyPpHeaderBandColor(_ppAppliedEdge);
+                        // applied after header labels & crest box exist
 
             // Slanted 38x38 yellow crest box
             _ppCrestBox = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -717,7 +746,7 @@ namespace SeasonReview
             ttCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             ttCol.style.flexShrink = new StyleFloat(1f);
             Try(() => ttCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            _ppHeaderClub = GoalLabel("", PpFs(8.5f, is720, minFs), Color.Lerp(_ppAppliedEdge, Color.white, 0.78f), bold: true);
+            _ppHeaderClub = GoalLabel("", PpFs(8.5f, is720, minFs), _ppAppliedBandPal.Kicker, bold: true);
             Try(() => _ppHeaderClub.style.letterSpacing = new StyleLength(new Length(PpPx(1.7f), LengthUnit.Pixel)));
             _ppHeaderTitle = GoalLabel("선수 기록", PpFs(14.5f, is720, minFs), PpTextCol, bold: true);
             ttCol.Add(_ppHeaderClub);
@@ -763,6 +792,7 @@ namespace SeasonReview
             _ppHeaderBand.Add(scCol);
             _ppHeaderBand.Add(_ppMinPill);
             _ppHeaderBand.Add(_ppHeaderLine);
+            ApplyPpHeaderBandPalette(_ppAppliedBandPal);
 
             _ppBodyWrap = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppBodyWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
@@ -1081,61 +1111,192 @@ namespace SeasonReview
             b.style.width = b.style.height = new StyleLength(sz);
         }
 
-        private Color ResolvePpBandColor(LiveMatch.Detail det, bool viewHome, bool viewOurs, InFmLook look)
+        /// <summary>
+        /// infm-clubband-v1 (GEMINI-57): resolves dynamic club-colour header band stops + slanted crest cell colour
+        /// on the main thread with WCAG >= 4.5:1 white-text contrast and zero new FM reads.
+        /// </summary>
+        private PpClubBandPalette ResolvePpClubBandPalette(LiveMatch.Detail det, bool sideHome, bool viewOurs)
         {
-            Color col;
-            if (viewOurs)
+            Color fallback = viewOurs ? (TryGetOurClubColor() ?? PpDefaultClub) : PpDefaultOpp;
+            string primHex = det != null ? (sideHome ? det.HomePrimary : det.AwayPrimary) : null;
+            Color raw = BoardColor(primHex, fallback);
+            raw.a = 1f;
+
+            float lum = RelLum(raw);
+            float maxC = Mathf.Max(raw.r, Mathf.Max(raw.g, raw.b));
+            float minC = Mathf.Min(raw.r, Mathf.Min(raw.g, raw.b));
+            float sat = maxC > 0.001f ? (maxC - minC) / maxC : 0f;
+            Color nearBlack = new Color(0.063f, 0.067f, 0.082f, 1f); // #101115
+
+            Color left, mid, right;
+            if (lum < 0.035f)
             {
-                Color? ourRaw = TryGetOurClubColor();
-                string rawHex = det != null ? (viewHome ? det.HomePrimary : det.AwayPrimary) : null;
-                col = BoardColor(rawHex, ourRaw ?? PpDefaultClub);
+                // Too-dark (black/charcoal kit): lift left stop to #2a2d34 -> #1b1d23 -> #101115 + gold underline
+                left = new Color(0.165f, 0.176f, 0.204f, 1f);
+                mid = new Color(0.106f, 0.114f, 0.137f, 1f);
+                right = nearBlack;
+            }
+            else if (lum > 0.45f && sat < 0.22f)
+            {
+                // Too-light achromatic (white/silver kit): fall back to signature claret #6d1a26
+                raw = PpDefaultClub;
+                left = PpDefaultClub;
+                mid = new Color(0.290f, 0.067f, 0.106f, 1f);
+                right = new Color(0.165f, 0.055f, 0.078f, 1f);
+            }
+            else if (Mathf.Abs(raw.r - PpDefaultClub.r) < 0.012f &&
+                     Mathf.Abs(raw.g - PpDefaultClub.g) < 0.012f &&
+                     Mathf.Abs(raw.b - PpDefaultClub.b) < 0.012f)
+            {
+                left = PpDefaultClub;
+                mid = new Color(0.290f, 0.067f, 0.106f, 1f);
+                right = new Color(0.165f, 0.055f, 0.078f, 1f);
             }
             else
             {
-                string rawHex = det != null ? (viewHome ? det.HomePrimary : det.AwayPrimary) : null;
-                col = BoardColor(rawHex, PpDefaultOpp);
+                // Chromatic club colour: darken ~35% (or ~60% for bright yellow/sky-blue) and clamp RelLum <= 0.140
+                // so #ededed / #ffffff title text always maintains >= 4.7:1 WCAG contrast across the band.
+                float scale = lum > 0.45f ? 0.40f
+                    : lum <= 0.08f ? Mathf.Lerp(0.92f, 0.65f, Mathf.Clamp01((lum - 0.035f) / 0.045f))
+                    : 0.65f;
+                left = new Color(raw.r * scale, raw.g * scale, raw.b * scale, 1f);
+                for (int k = 0; k < 14 && RelLum(left) > 0.140f; k++)
+                    left = new Color(left.r * 0.90f, left.g * 0.90f, left.b * 0.90f, 1f);
+                mid = Color.Lerp(new Color(left.r * 0.66f, left.g * 0.66f, left.b * 0.66f, 1f), nearBlack, 0.16f);
+                right = Color.Lerp(mid, nearBlack, 0.78f);
             }
-            // Lift near-black kits slightly so the header gradient separates from the #121317 ink board.
-            float lum = 0.2126f * col.r + 0.7152f * col.g + 0.0722f * col.b;
-            if (lum < 0.045f) col = Color.Lerp(col, new Color(0.28f, 0.30f, 0.36f, 1f), 0.55f);
-            return new Color(col.r, col.g, col.b, 1f);
+
+            Color kicker = EnsureContrast(Color.Lerp(left, Color.white, 0.76f), left, 4.5f, false);
+
+            // Slanted crest cell: club secondary (or kit) if visually distinct from primary/band, else gold #f2b134
+            Color sentinel = new Color(-1f, -1f, -1f, 0f);
+            string secHex = det != null ? (sideHome ? det.HomeSecondary : det.AwaySecondary) : null;
+            string kitHex = det != null ? (sideHome ? det.HomeKit : det.AwayKit) : null;
+            Color sec = BoardColor(secHex, sentinel);
+            if (sec.r < 0f) sec = BoardColor(kitHex, sentinel);
+
+            Color crestBg = PpAmber;
+            if (sec.r >= 0f)
+            {
+                float dr1 = sec.r - raw.r, dg1 = sec.g - raw.g, db1 = sec.b - raw.b;
+                float dr2 = sec.r - left.r, dg2 = sec.g - left.g, db2 = sec.b - left.b;
+                float dPrim = Mathf.Sqrt(dr1 * dr1 + dg1 * dg1 + db1 * db1);
+                float dLeft = Mathf.Sqrt(dr2 * dr2 + dg2 * dg2 + db2 * db2);
+                if (dPrim >= 0.28f && dLeft >= 0.24f && RelLum(sec) >= 0.035f)
+                    crestBg = new Color(sec.r, sec.g, sec.b, 1f);
+            }
+
+            bool lightCrest = RelLum(crestBg) > 0.24f;
+            Color crestFg = lightCrest
+                ? EnsureContrast(Color.Lerp(left, PpAmberInk, 0.58f), crestBg, 4.5f, true)
+                : EnsureContrast(Color.white, crestBg, 4.5f, false);
+
+            return new PpClubBandPalette(left, mid, right, kicker, crestBg, crestFg);
         }
 
-        private void ApplyPpHeaderBandColor(Color clubCol)
+        private Texture2D BakePpClubBandGradTex(Color left, Color mid, Color right, string tag)
         {
-            if (_ppHeaderBand == null) return;
-            if (_ppHeaderClub != null) _ppHeaderClub.style.color = new StyleColor(Color.Lerp(clubCol, Color.white, 0.78f));
-            if (_ppCrestIni != null) _ppCrestIni.style.color = new StyleColor(Color.Lerp(clubCol, Color.black, 0.42f));
-
-            if (_ppHdrGradTex == null || _ppHdrGradCol != clubCol)
+            const int W = 128;
+            var rgba = new byte[W * 4];
+            for (int x = 0; x < W; x++)
             {
-                _ppHdrGradCol = clubCol;
-                const int W = 128;
-                var rgba = new byte[W * 4];
-                Color mid = new Color(clubCol.r * 0.68f, clubCol.g * 0.68f, clubCol.b * 0.68f, 1f);
-                for (int x = 0; x < W; x++)
+                float t = x / (float)(W - 1);
+                Color c = t <= 0.60f
+                    ? Color.Lerp(left, mid, t / 0.60f)
+                    : Color.Lerp(mid, right, (t - 0.60f) / 0.40f);
+                int o = x * 4;
+                rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
+                rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
+                rgba[o + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f);
+                rgba[o + 3] = 255;
+            }
+            return UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException(tag));
+        }
+
+        private Texture2D BakePpSlantedPlateTex(Color fill, string tag)
+        {
+            const int S = 76;
+            var rgba = new byte[S * S * 4];
+            byte r = (byte)Mathf.RoundToInt(Mathf.Clamp01(fill.r) * 255f);
+            byte g = (byte)Mathf.RoundToInt(Mathf.Clamp01(fill.g) * 255f);
+            byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(fill.b) * 255f);
+            for (int y = 0; y < S; y++)
+            {
+                float tTop = (S - 1 - y) / (float)(S - 1);
+                float edgeX = S * (1f - 0.16f * tTop);
+                for (int x = 0; x < S; x++)
                 {
-                    float t = x / (float)(W - 1);
-                    Color c; float a;
-                    if (t <= 0.55f) { c = Color.Lerp(clubCol, mid, t / 0.55f); a = 1f; }
-                    else { c = mid; a = Mathf.Clamp01(1f - (t - 0.55f) / 0.45f); }
-                    int o = x * 4;
-                    rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
-                    rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
-                    rgba[o + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f);
-                    rgba[o + 3] = (byte)Mathf.RoundToInt(a * 255f);
+                    float cov = Mathf.Clamp01(edgeX - x);
+                    if (cov <= 0f) continue;
+                    int o = (y * S + x) * 4;
+                    rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b;
+                    rgba[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
                 }
-                var tex = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("pp-hdr-grad"));
+            }
+            return UploadPicture(null, new ArtworkPixels(S, S, rgba), new InvalidDataException(tag));
+        }
+
+        private void ApplyPpHeaderBandPalette(PpClubBandPalette pal)
+        {
+            if (_ppHeaderBand == null || !pal.Valid) return;
+            if (_ppHeaderClub != null) _ppHeaderClub.style.color = new StyleColor(pal.Kicker);
+            if (_ppVsLbl != null) _ppVsLbl.style.color = new StyleColor(pal.Kicker);
+            if (_ppCrestIni != null) _ppCrestIni.style.color = new StyleColor(pal.CrestFg);
+
+            if (_ppHdrGradTex == null || _ppHdrGradPal != pal)
+            {
+                bool plateChanged = !_ppHdrGradPal.Valid || _ppHdrGradPal.CrestPacked != pal.CrestPacked;
+                _ppHdrGradPal = pal;
+
+                var tex = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
                 if (tex != null)
                 {
-                    if (_ppHdrGradTex != null) { try { UnityEngine.Object.Destroy(_ppHdrGradTex); } catch (Exception) { } _ppUiTextures.Remove(_ppHdrGradTex); }
+                    if (_ppHdrGradTex != null)
+                    {
+                        try { UnityEngine.Object.Destroy(_ppHdrGradTex); } catch (Exception) { }
+                        _ppUiTextures.Remove(_ppHdrGradTex);
+                    }
                     _ppHdrGradTex = tex;
                     _ppUiTextures.Add(tex);
+                }
+
+                if (_ppCrestBox != null && (plateChanged || _ppDynCrestPlateTex == null))
+                {
+                    bool isDefaultAmber = pal.CrestR == 242 && pal.CrestG == 177 && pal.CrestB == 52;
+                    if (isDefaultAmber && _ppCrestPlateTex != null)
+                    {
+                        if (_ppDynCrestPlateTex != null)
+                        {
+                            try { UnityEngine.Object.Destroy(_ppDynCrestPlateTex); } catch (Exception) { }
+                            _ppUiTextures.Remove(_ppDynCrestPlateTex);
+                            _ppDynCrestPlateTex = null;
+                        }
+                        SetPicture(_ppCrestBox, _ppCrestPlateTex);
+                    }
+                    else
+                    {
+                        var pTex = BakePpSlantedPlateTex(pal.CrestBg, "pp-crest-plate");
+                        if (pTex != null)
+                        {
+                            if (_ppDynCrestPlateTex != null)
+                            {
+                                try { UnityEngine.Object.Destroy(_ppDynCrestPlateTex); } catch (Exception) { }
+                                _ppUiTextures.Remove(_ppDynCrestPlateTex);
+                            }
+                            _ppDynCrestPlateTex = pTex;
+                            _ppUiTextures.Add(pTex);
+                            SetPicture(_ppCrestBox, pTex);
+                        }
+                        else
+                        {
+                            _ppCrestBox.style.backgroundColor = new StyleColor(pal.CrestBg);
+                        }
+                    }
                 }
             }
 
             if (_ppHdrGradTex != null) SetPicture(_ppHeaderBand, _ppHdrGradTex);
-            else _ppHeaderBand.style.backgroundColor = new StyleColor(new Color(clubCol.r, clubCol.g, clubCol.b, 0.72f));
+            else _ppHeaderBand.style.backgroundColor = new StyleColor(pal.Left);
         }
 
         private void PumpPpCrestDecode(string mk, LiveMatch.Detail det, string home, string away, bool mineHome)
@@ -1155,12 +1316,31 @@ namespace SeasonReview
                         {
                             _ppMatchTextures.Add(tex);
                             _ppCrestTex[it.Slot] = tex;
+                            _ppCrestBgPacked[it.Slot] = it.Packed;
                             _ppAppliedCrestSlot = -1;
                         }
                     }
                 }
             }
-            if (_ppCrestTriedMask == 3 || det == null) return;
+            if (det == null) return;
+
+            // Main-thread colour resolution: extract plain (byte R, G, B) primitives before Task.Run
+            PpClubBandPalette palHome = ResolvePpClubBandPalette(det, true, mineHome);
+            PpClubBandPalette palAway = ResolvePpClubBandPalette(det, false, !mineHome);
+            PpClubBandPalette[] pals = { palHome, palAway };
+            for (int s = 0; s < 2; s++)
+            {
+                int wantPacked = pals[s].CrestPacked;
+                if (_ppCrestBgPacked[s] != -1 && _ppCrestBgPacked[s] != wantPacked)
+                {
+                    _ppCrestBgPacked[s] = -1;
+                    _ppCrestTex[s] = null;
+                    _ppCrestTriedMask = (byte)(_ppCrestTriedMask & ~(1 << s));
+                    _ppAppliedCrestSlot = -1;
+                }
+            }
+
+            if (_ppCrestTriedMask == 3) return;
             var sd = LiveHub.LastSeasonData;
             var art = sd?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork;
             if (art == null) return;
@@ -1172,23 +1352,25 @@ namespace SeasonReview
             }
 
             ArtworkImage[] cand = { PickClub(det.homeLogo, home, mineHome), PickClub(det.awayLogo, away, !mineHome) };
-            List<(int Slot, ArtworkImage Img)> todo = null;
+            List<(int Slot, ArtworkImage Img, byte Br, byte Bg, byte Bb, int Packed)> todo = null;
             for (int s = 0; s < 2; s++)
             {
                 byte bit = (byte)(1 << s);
                 if ((_ppCrestTriedMask & bit) != 0) continue;
                 _ppCrestTriedMask |= bit;
                 if (_ppCrestTex[s] != null || cand[s] == null) continue;
-                (todo ??= new List<(int, ArtworkImage)>(2)).Add((s, cand[s]));
+                var p = pals[s];
+                (todo ??= new List<(int, ArtworkImage, byte, byte, byte, int)>(2))
+                    .Add((s, cand[s], p.CrestR, p.CrestG, p.CrestB, p.CrestPacked));
             }
             if (todo == null) return;
             var jobs = todo.ToArray();
             _ppCrestTask = Task.Run(() =>
             {
-                var res = new (int, ArtworkPixels)[jobs.Length];
+                var res = new (int, int, ArtworkPixels)[jobs.Length];
                 for (int i = 0; i < jobs.Length; i++)
                 {
-                    var (slot, img) = jobs[i];
+                    var (slot, img, br, bg, bb, packed) = jobs[i];
                     try
                     {
                         using (DiskWrites.Forbid(PanelRead.Reason))
@@ -1196,25 +1378,24 @@ namespace SeasonReview
                             if (img.Bytes == null) throw new InvalidDataException("no logo");
                             Plugin.LoadArtworkDecoder();
                             var rawPix = ArtworkPixels.Decode(img, 76);
-                            res[i] = (slot, ComposePpSlantedCrest(rawPix, 76));
+                            res[i] = (slot, packed, ComposePpSlantedCrest(rawPix, 76, br, bg, bb));
                         }
                     }
-                    catch (Exception) { res[i] = (slot, null); }
+                    catch (Exception) { res[i] = (slot, packed, null); }
                 }
                 return (mk, res);
             });
         }
 
-        /// <summary>Composites a club crest to fill the 38x38 slanted yellow trapezoid box (polygon 0 0, 100% 0, 84% 100%, 0 100%).</summary>
+        /// <summary>Composites a club crest onto the slanted trapezoid plate (polygon 0 0, 100% 0, 84% 100%, 0 100%).</summary>
         // gc-worker-v1 (PC k007: FM 'Fatal error in GC — Collecting from unknown thread'): this runs on a Task.Run worker, which IL2CPP does not
         // know. UnityEngine.Mathf is an IL2CPP wrapper, so every call from the worker entered the game runtime off-thread. Plain System.Math only.
         private static float Clamp01W(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 
-        private static ArtworkPixels ComposePpSlantedCrest(ArtworkPixels src, int sz)
+        private static ArtworkPixels ComposePpSlantedCrest(ArtworkPixels src, int sz, byte br, byte bg, byte bb)
         {
             if (src == null || src.Width <= 0 || src.Height <= 0) return null;
             var rgba = new byte[sz * sz * 4];
-            byte br = 242, bg = 177, bb = 52; // #f2b134
 
             // Fit crest to fill ~92% of the square box (preserving aspect ratio, centered in the trapezoid's optical centre)
             float fit = sz * 0.92f;
@@ -1834,6 +2015,7 @@ namespace SeasonReview
         {
             _ppCrestMatchKey = null;
             _ppCrestTriedMask = 0;
+            _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;
             _ppAppliedCrestSlot = -1;
             _ppCrestTex[0] = _ppCrestTex[1] = null;
             _ppHeroOwnFaceTex = null;
@@ -1845,7 +2027,8 @@ namespace SeasonReview
 
         private void ClearPpUiTextures()
         {
-            _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppHeroGlowTex = _ppHeroSilTex = _ppBallTex = _ppHdrGradTex = null;
+            _ppRingEmptyTex = _ppCrestPlateTex = _ppDynCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppHeroGlowTex = _ppHeroSilTex = _ppBallTex = _ppHdrGradTex = null;
+            _ppHdrGradPal = default; _ppAppliedBandPal = default;
             for (int t = 0; t < 3; t++) for (int s = 0; s <= 12; s++) _ppRingTextures[t, s] = null;
             for (int i = 0; i < _ppUiTextures.Count; i++)
                 try { if (_ppUiTextures[i] != null) UnityEngine.Object.Destroy(_ppUiTextures[i]); } catch (Exception) { }

@@ -148,7 +148,8 @@ namespace SeasonReview
             internal Label StarterRightLbl, BlockLbl, HintLbl, SendLbl, SendCntLbl, GhostPosLbl, GhostNameLbl, DropOutLbl, DropInLbl;
             internal VisualElement[] HeaderInjected;
             internal EventCallback<GeometryChangedEvent> BodyGeoCb;
-            internal Texture2D HdrGradTex, SendGradTex;
+            internal Texture2D HdrGradTex, CrestPlateTex, SendGradTex;
+            internal PpClubBandPalette AppliedBandPal;
 
             internal bool Thin, Is720;
             internal float Tk, MinFs, PitchRingD, ListRingD, BaseRowH, AppliedRowH;
@@ -251,6 +252,7 @@ namespace SeasonReview
                     try { s.HeaderInjected[i]?.RemoveFromHierarchy(); } catch (Exception) { }
             }
             if (s.HdrGradTex != null) try { UnityEngine.Object.Destroy(s.HdrGradTex); } catch (Exception) { }
+            if (s.CrestPlateTex != null) try { UnityEngine.Object.Destroy(s.CrestPlateTex); } catch (Exception) { }
             if (s.SendGradTex != null) try { UnityEngine.Object.Destroy(s.SendGradTex); } catch (Exception) { }
         }
 
@@ -288,7 +290,6 @@ namespace SeasonReview
                 ListRingD = listRingD,
                 BaseRowH = baseRowH,
                 AppliedRowH = baseRowH,
-                HdrGradTex = BakeSqHeaderGradTex(SqHdrLeft, SqHdrMid, SqHdrRight),
                 SendGradTex = BakeSqSendGradTex()
             };
 
@@ -825,8 +826,7 @@ namespace SeasonReview
             header.style.height = new StyleLength(hdH);
             header.style.paddingLeft = header.style.paddingTop = header.style.paddingBottom = new StyleLength(0f);
             header.style.paddingRight = new StyleLength(SqU(8f));
-            if (s.HdrGradTex != null) SetPicture(header, s.HdrGradTex);
-            else header.style.backgroundColor = new StyleColor(SqHdrLeft);
+            header.style.backgroundColor = new StyleColor(SqHdrLeft);
 
             VisualElement spacer = null;
             float btSz = is720 ? Mathf.Max(SqU(20f), minFs + 4f) : SqU(20f);
@@ -979,9 +979,61 @@ namespace SeasonReview
             return gh;
         }
 
+        private void ApplySqClubBand(SubQLookState s, LiveMatch.Detail det)
+        {
+            if (s?.Header == null) return;
+            var pal = ResolvePpClubBandPalette(det, det?.mineHome ?? true, viewOurs: true);
+            if (!pal.Valid || pal == s.AppliedBandPal) return;
+            bool plateChanged = !s.AppliedBandPal.Valid || s.AppliedBandPal.CrestPacked != pal.CrestPacked;
+            s.AppliedBandPal = pal;
+
+            var gTex = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "sq-hdr-grad");
+            if (gTex != null)
+            {
+                if (s.HdrGradTex != null) try { UnityEngine.Object.Destroy(s.HdrGradTex); } catch (Exception) { }
+                s.HdrGradTex = gTex;
+                SetPicture(s.Header, gTex);
+            }
+            else
+            {
+                s.Header.style.backgroundColor = new StyleColor(pal.Left);
+            }
+
+            if (s.HdrCrestBox != null && (plateChanged || (s.CrestPlateTex == null && !(pal.CrestR == 242 && pal.CrestG == 177 && pal.CrestB == 52))))
+            {
+                bool isDefaultAmber = pal.CrestR == 242 && pal.CrestG == 177 && pal.CrestB == 52;
+                if (isDefaultAmber && _ppCrestPlateTex != null)
+                {
+                    if (s.CrestPlateTex != null) { try { UnityEngine.Object.Destroy(s.CrestPlateTex); } catch (Exception) { } s.CrestPlateTex = null; }
+                    SetPicture(s.HdrCrestBox, _ppCrestPlateTex);
+                }
+                else
+                {
+                    var pTex = BakePpSlantedPlateTex(pal.CrestBg, "sq-crest-plate");
+                    if (pTex != null)
+                    {
+                        if (s.CrestPlateTex != null) try { UnityEngine.Object.Destroy(s.CrestPlateTex); } catch (Exception) { }
+                        s.CrestPlateTex = pTex;
+                        SetPicture(s.HdrCrestBox, pTex);
+                    }
+                    else
+                    {
+                        s.HdrCrestBox.style.backgroundColor = new StyleColor(pal.CrestBg);
+                    }
+                }
+                s.AppliedCrestSlot = -2;
+            }
+
+            if (s.HdrCrestIni != null) s.HdrCrestIni.style.color = new StyleColor(pal.CrestFg);
+            if (s.HdrKickerLbl != null) s.HdrKickerLbl.style.color = new StyleColor(pal.Kicker);
+            if (s.HdrChip1Pre != null) s.HdrChip1Pre.style.color = new StyleColor(pal.Kicker);
+            if (s.HdrChip2Pre != null) s.HdrChip2Pre.style.color = new StyleColor(pal.Kicker);
+        }
+
         private void SeedSqHeaderFromLiveMatch(SubQLookState s)
         {
             var det = LiveMatch.MatchNow;
+            ApplySqClubBand(s, det);
             if (det == null) return;
             SyncSqHeaderCrest(s, det);
             LiveMatch.OurSubsSeen(out int left, out int stops);
@@ -1092,11 +1144,12 @@ namespace SeasonReview
             if (s == null || m == null) return;
 
             // Defensive re-bake if HideInFmPp cleared shared procedural textures while SubQ stayed alive
+            var detNow = LiveMatch.MatchNow;
             if (_ppRingEmptyTex == null || _ppAmberLineTex == null || _ppCrestPlateTex == null)
             {
                 BakePpUiTextures();
                 if (s.HdrLine != null && _ppAmberLineTex != null) SetPicture(s.HdrLine, _ppAmberLineTex);
-                if (s.HdrCrestBox != null && _ppCrestPlateTex != null) SetPicture(s.HdrCrestBox, _ppCrestPlateTex);
+                s.AppliedBandPal = default;
                 for (int i = 0; i < SqMaxPitch; i++) s.PitchRingKeys[i] = 255;
                 for (int r = 0; r < SqMaxRows; r++) s.RowRingKeys[r] = 255;
             }
@@ -1107,7 +1160,8 @@ namespace SeasonReview
                 s.Card.style.height = new StyleLength(StyleKeyword.Auto);
             }
 
-            SyncSqHeaderCrest(s, LiveMatch.MatchNow);
+            ApplySqClubBand(s, detNow);
+            SyncSqHeaderCrest(s, detNow);
             ApplySqHeaderTag(s, m.Tag);
             ApplySqHeaderMinute(s, m.Minute);
 
@@ -1639,25 +1693,6 @@ namespace SeasonReview
                 s.PitchNameLbls[pi].style.color = new StyleColor(SqTextMain);
                 box.style.opacity = new StyleFloat(1f);
             }
-        }
-
-        private Texture2D BakeSqHeaderGradTex(Color left, Color mid, Color right)
-        {
-            const int W = 128;
-            var rgba = new byte[W * 4];
-            for (int x = 0; x < W; x++)
-            {
-                float t = x / (float)(W - 1);
-                Color c = t <= 0.60f
-                    ? Color.Lerp(left, mid, t / 0.60f)
-                    : Color.Lerp(mid, right, (t - 0.60f) / 0.40f);
-                int o = x * 4;
-                rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
-                rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
-                rgba[o + 2] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255f);
-                rgba[o + 3] = 255;
-            }
-            return UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("sq-hdr-grad"));
         }
 
         private Texture2D BakeSqSendGradTex()
