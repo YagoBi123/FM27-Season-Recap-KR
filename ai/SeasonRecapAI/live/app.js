@@ -1596,7 +1596,9 @@
       standings: standingsToday
     });
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
-    if (d.club && !state.noClub && !matchOnNow()) html = modPiece('potm', 'home', [d]) + html;
+    // potm-gate-v1 (Fable FIX-1): mod-potm.js + v6-potm.css (~50 KB) load only for a stored award or ≥3 official games this month;
+    // pm-lead-v1 (Fable S-1): the candidate board stays on top, the leaders strip folds under the match card
+    if (d.club && !state.noClub && !matchOnNow() && potmWorth(d)) { html = modPiece('potm', 'home', [d]) + html; var pmL = modPiece('potm', 'lead', [d]), pmAt = mdayHtml ? html.indexOf(mdayHtml) : -1; html = pmAt >= 0 ? html.slice(0, pmAt + mdayHtml.length) + pmL + html.slice(pmAt + mdayHtml.length) : html + pmL; }
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
     // clk-only-v1: the page on show is the same (only clocks moved): the fold / fill / fit passes keep what they did (each of them
     // undid and redid its classes and heights, a full layout of the league table every second); a new window size runs them again
@@ -11124,6 +11126,7 @@
   function deadlineCard(d) {
     var dl = deadlineOf(d); if (!dl) return '';
     var bid = 'dl:' + (dl.w.name || '') + ':' + (dl.w.to || ''); if (bnxOff(d, bid)) return '';
+    if ((dl.left === 0 || dl.left === 1) && !isMini && !isOverlay) return '';   // dl-one-v1 (Fable S-2): D-1 · D-day the top dlstrip carries it, one item only
     var deals = dealsIn(d, dl.w), all = deals.buys.map(function (t) { return { t: t, inb: true }; }).concat(deals.sells.map(function (t) { return { t: t, inb: false }; }))
       .sort(function (a, b) { return (b.t.date || '').localeCompare(a.t.date || ''); });
     var label = dl.left === 0 ? 'D-DAY · 오늘 밤 문이 닫혀요' : 'D-' + dl.left + ' · ' + md(dl.w.to) + ' 마감';
@@ -27817,6 +27820,16 @@
   // v5.25 재미 묶음 (mod-fun.js): ▦ 시즌 빙고 (목표 · 업적 탭) · 🃏 감독 카드 (기록 탭)
   function renderBingo(d) { var v = $('view-bingo'); if (v) setView(v, modPiece('fun', 'bingo', [d])); }
   function renderMcard(d) { var v = $('view-mcard'); if (v) setView(v, modPiece('fun', 'mcard', [d])); }
+  function potmWorth(d) {
+    if (window.YG && window.YG.potm) return true;
+    try {
+      var b = loadJson(careerKey(d, 'potm'), {}) || {};
+      if (Object.keys(b).some(function (k) { return b[k] && b[k].club === d.club; })) return true;
+      var ym = String(d.gameDate || '').slice(0, 7), n = 0;
+      (perfAll(d).games || []).forEach(function (g) { if (g && !g.multi && String(g.date || '').slice(0, 7) === ym && !isFriendlyComp(g.comp)) n++; });
+      return n >= 3;
+    } catch (e) { return false; }
+  }
   function modPiece(name, fn, args, cls) {
     var api = window.YG && window.YG.mods && window.YG.mods[name];
     if (api && api[fn]) { try { return api[fn].apply(null, args || []); } catch (e) { modDiag(name + '.' + fn, e); return ''; } }

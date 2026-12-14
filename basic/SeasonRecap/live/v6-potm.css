@@ -274,3 +274,11 @@ dialog.pm-dialog {
   & .pm-note-fig,& .pm-note-fig svg {width:100%!important;height:100%!important;object-fit:contain}
   & .pm-note-fig[hidden] {display:none!important}
 }
+
+/* pm-lead-v1: folded leaders strip under the match card */
+.pm-lead-f { margin:0 0 10px }
+.pm-lead-f > summary { cursor:pointer; list-style:none; padding:7px 12px; border-radius:8px; font-weight:700; font-size:13px; background:var(--card,rgba(127,127,127,.08)); border:1px solid var(--line,rgba(127,127,127,.2)) }
+.pm-lead-f > summary::-webkit-details-marker { display:none }
+.pm-lead-f > summary::after { content:'▾'; float:right; opacity:.6 }
+.pm-lead-f[open] > summary::after { content:'▴' }
+.pm-lead-f[open] > summary { margin-bottom:6px }

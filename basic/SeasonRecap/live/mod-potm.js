@@ -389,15 +389,25 @@
     var s = sync(d, here), ym = day(d).slice(0, 7), a = s[ym];
     if (here) screen(d, s);
     var board = a && a.club === d.club && a.at === day(d) && !a.closed && !a.shown.win && isLast(d, ym) ? candidates(a) : '';
-    var stats = leaderHtml(d, ym);
+    return board ? '<div class="pm-home">' + board + '</div>' : '';
+  }
+  // pm-lead-v1 (Fable S-1): the month's leaders sit under the match card, folded; open/closed is remembered
+  function lead(d) {
+    if (!usable(d) || live(d)) return '';
+    var s = sync(d, false), ym = day(d).slice(0, 7), stats = leaderHtml(d, ym), at = ym;
     if (!stats) {
       var prev = published(d, s).pop();
-      if (prev && prev !== ym && Date.parse(day(d)) - Date.parse(prev + '-01') < 40 * 864e5) stats = leaderHtml(d, prev);
+      if (prev && prev !== ym && Date.parse(day(d)) - Date.parse(prev + '-01') < 40 * 864e5) { stats = leaderHtml(d, prev); at = prev; }
     }
-    return board || stats ? '<div class="pm-home">' + board + stats + '</div>' : '';
+    if (!stats) return '';
+    var open = false; try { open = localStorage.getItem('yagobi.pm.leadOpen') === '1'; } catch (e) { }
+    return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
   function records(d) { return shelf(d, sync(d, false)) + ranking(d, picked); }
 
+  document.addEventListener('toggle', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('pm-lead-f')) try { localStorage.setItem('yagobi.pm.leadOpen', e.target.open ? '1' : '0'); } catch (x) { }
+  }, true);
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-pm-hide],[data-pm-show],[data-pm-rank]');
     var d = Y.state.data; if (!el || !d) return;
@@ -502,7 +512,7 @@
       }).join('') + '</ol><div class="pm-lg-art">' + photo(hero, 'pm-lg-fig') + '<strong>' + short(hero) + '</strong></div></div>' :
         '<p class="pm-no">이 항목의 기록이 아직 없어요.</p>') + '</section>';
   }
-  Y.potm = Y.mods.potm = { month: month, leaders: leaders, lgTop: lgTop, isLast: isLast, months: months, cup: cup,
+  Y.potm = Y.mods.potm = { lead: lead, month: month, leaders: leaders, lgTop: lgTop, isLast: isLast, months: months, cup: cup,
     home: home, records: records, chip: chip, triple: triple, recap: recap, line: line, embed: embed, screen: screen,
     poster: poster, candidates: candidates, shelf: shelf, ranking: ranking, leaderHtml: leaderHtml };
 })(window.YG);
