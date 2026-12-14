@@ -650,6 +650,7 @@
 
   function sendIfNeeded(d) {
     if (!S.on || S.pushBusy || !d) return;
+    if (S.words.length === 1 && hasWord('scorer')) return;
     var now = Date.now();
     if (now - S.pushAt < 1000 && !S.labChanged) return;
     S.labChanged = false;
@@ -671,6 +672,111 @@
     }).catch(function () { }).then(function () { S.pushBusy = false; });
   }
 
+  // Independent of the web card / strip switch. Only a changed score or an unnamed
+  // goal needs work. The first score after joining is a baseline, never a replay.
+  var FJ = null;
+  function fjMean(u, t, behind, min) {
+    if (u < t) return '만회골';
+    if (u === t) return '동점골';
+    if (u === t + 1) return !t ? '선제골' : behind ? '역전골' : '앞서가는 골';
+    return u - t >= 3 || (u - t >= 2 && min >= 75) ? '쐐기골' : '달아나는 골';
+  }
+
+  function fjSend(d, m, mh, g, c, inc, minute) {
+    var key = JSON.stringify([g.id, minute, c.who]);
+    if (g.sent[key]) return;
+    g.sent[key] = true;
+    var I = { who: c.who, ast: c.ast || '', tdy: Math.max(1, c.today || 0), tdyA: c.ast ? 1 : 0,
+      lg: !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)), mn: minute };
+    // Same inputs as fjIn: the incident count can lead the player line.
+    ((mh ? m.hMen : m.aMen) || []).forEach(function (p) {
+      if (!p || !p.name) return;
+      var name = cn(p.name);
+      if (name === I.who) {
+        I.tdy = Math.max(I.tdy, p.goals | 0);
+        I.xg = p.xg; I.sh = p.shots; I.r = p.rating;
+      }
+      if (I.ast && name === I.ast) I.tdyA = Math.max(I.tdyA, p.assists | 0);
+    });
+    var n = 0, a = 0;
+    inc.forEach(function (i) { if (cn(i.p) === I.who) n++; if (I.ast && cn(i.p2) === I.ast) a++; });
+    I.tdy = Math.max(n, I.tdy); I.tdyA = Math.max(a, I.tdyA);
+    var cx = Y.ov3 && Y.ov3.gwCtx ? Y.ov3.gwCtx(d, m, mh, I.who, I.ast, I.tdy) : {};
+    var sh = { mid: g.id, t: minute, mean: c.mean, fjIn: I, cx: cx }, score = c.score;
+    function send() {
+      if (FJ !== g || g.u < score || !S.on || !hasWord('scorer') || !Y.mods.fjcard || !Y.mods.fjcard.data) return;
+      var body = Y.mods.fjcard.data(d, sh);
+      if (body) fetch('/api/infm/push', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      }).catch(function () { });
+    }
+    if (Y.mods.fjcard && Y.mods.fjcard.data) send();
+    else if (Y.loadMod) Y.loadMod('fjcard', send);
+  }
+
+  function fjWatch(d) {
+    var m = liveMatchOf(d);
+    if (!S.on || !hasWord('scorer') || !m) { FJ = null; return; }
+    var mh = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club);
+    var g = FJ, rawU = +(mh ? m.hs : m.as) || 0, rawT = +(mh ? m.as : m.hs) || 0;
+    if (!g || g.date !== m.date || g.home !== m.home || g.away !== m.away || g.mh !== mh) {
+      if (!isOurFixture(d, m)) { FJ = null; return; }
+      g = FJ = { id: [m.date, m.home, m.away].join('|'), date: m.date, home: m.home, away: m.away, mh: mh,
+        u: rawU, t: rawT, us: {}, sent: Object.create(null), behind: rawU < rawT };
+      ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) g.us[p.name] = p.goals | 0; });
+      return;
+    }
+    if (rawU === g.u && rawT === g.t && !g.cur) return;
+    var sp = Y.spoilSc ? Y.spoilSc(m, true) : m;
+    var u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0;
+    if (u > g.u) {
+      var mn = sp.mn != null ? sp.mn : Y.mcMinute(m);
+      g.cur = { ours: true, first: g.cur ? g.cur.first : g.u + 1, score: u, minute: mn, at: Date.now(), mean: fjMean(u, t, g.behind, mn) };
+    } else if (u < g.u) g.cur = null; // correction before the name arrived
+    g.u = u; g.t = t; if (u < t) g.behind = true;
+    var c = g.cur;
+    if (!c) return;
+    if (Date.now() - c.at > 30000) { g.cur = null; return; }
+    // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
+    if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
+    if (c.og) { g.cur = null; return; }
+    var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && Y.mcIncKind(i.type) === 'goal'; });
+    // Two goals may arrive in one refresh. Only reconstruct earlier goals when
+    // every slot has a named, timed incident. Never use the final player line for an earlier goal.
+    if (c.first < u && inc.length === u && inc.every(function (i) { return i.p && Y.mcIncMin(i) != null; })) {
+      inc.sort(function (a, b) { return Y.mcIncMin(a) - Y.mcIncMin(b); });
+      var prior = Object.assign({}, m);
+      prior[mh ? 'hMen' : 'aMen'] = [];
+      for (var j = c.first; j < u; j++) {
+        var item = inc[j - 1], name = cn(item.p), at = Y.mcIncMin(item);
+        fjSend(d, prior, mh, g, { score: j, who: name, ast: item.p2 && cn(item.p2) !== name ? cn(item.p2) : '',
+          mean: fjMean(j, t, g.behind, at) }, inc.slice(0, j), at);
+      }
+      c.first = u;
+    }
+    var ev = null, minute = c.minute;
+    inc.forEach(function (i) {
+      var mn = Y.mcIncMin(i);
+      if (mn != null && (!ev || mn >= Y.mcIncMin(ev))) ev = i;
+    });
+    if (ev && inc.length === u && ev.p && !c.who) {
+      c.who = cn(ev.p); c.ast = ev.p2 && cn(ev.p2) !== c.who ? cn(ev.p2) : '';
+    }
+    if (!c.who) return;
+    if (ev && cn(ev.p) === c.who && (c.giOk || inc.length === u)) minute = Y.mcIncMin(ev);
+    if (minute == null) minute = Y.mcMinute(m);
+    if (minute == null) return;
+    g.cur = null;
+    var strip = Y.state && Y.state.gs;
+    if (strip && strip.id === g.id && strip.u === c.score && strip.cur && strip.cur.ours && strip.cur.mean)
+      c.mean = strip.cur.mean;
+    fjSend(d, m, mh, g, c, inc, minute);
+  }
+
+  function fjTick(d) {
+    try { fjWatch(d); } catch (e) { if (Y.diag) Y.diag('fjfeed', e); }
+  }
+
   function poll(d) {
     var now = Date.now();
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
@@ -684,9 +790,12 @@
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
+        var hadScorer = S.on && hasWord('scorer');
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        if (!S.on || !hasWord('scorer')) FJ = null;
+        else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
         if (!S.on) S.lastSig = '';
         else sendIfNeeded(S.lastData || d);
       })
@@ -701,6 +810,7 @@
 
   function tick(d) {
     S.lastData = d;
+    if (S.on && hasWord('scorer')) fjTick(d);
     if (!shouldRun(d)) {
       if (S.timer) { clearInterval(S.timer); S.timer = 0; }
       return;

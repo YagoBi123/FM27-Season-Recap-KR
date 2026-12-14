@@ -22,6 +22,7 @@ namespace SeasonReview
 
         internal static void Receive(string body)
         {
+            if (InFmFjStore.Consume(body)) return;
             _rawBody = body ?? "";
             Interlocked.Exchange(ref _lastPushTicks, DateTime.UtcNow.Ticks);
             Interlocked.Increment(ref _seq);
@@ -29,6 +30,9 @@ namespace SeasonReview
 
         internal static void SetState(bool on, string wordsJson)
         {
+            bool scorer = on && wordsJson?.Contains("\"scorer\"", StringComparison.Ordinal) == true;
+            var match = scorer ? LiveMatch.MatchNow : null;
+            InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
             On = on;
             _stateJson = "{\"on\":" + (on ? "true" : "false") + ",\"words\":" + (wordsJson ?? "[]") + ",\"cfg\":" + InFmCfg.ClientFlagsJson + "}";
         }

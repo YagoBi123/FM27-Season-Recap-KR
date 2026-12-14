@@ -12,7 +12,7 @@
   var Y = window.YG = window.YG || {};
   function H() { return Y.fjH || {}; }
   function esc(s) { var h = H(); return h.esc ? h.esc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function cn(s) { var h = H(); return h.cleanName ? h.cleanName(s || '') : String(s || '').trim(); }
+  function cn(s) { var h = Y.fjH || Y; return h.cleanName ? h.cleanName(s || '') : String(s || '').trim(); }
   function ln(s) { var n = cn(s); return n.split(' ').slice(-1)[0] || n; }
   function fn(s) { var p = cn(s).split(' '); return p.length > 1 ? p.slice(0, -1).join(' ') : ''; }
   var STEPS = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60];
@@ -71,16 +71,81 @@
   function art() { if (document.getElementById('fja-css')) return; var l = document.createElement('link'); l.id = 'fja-css'; l.rel = 'stylesheet'; l.href = '/v6-art-fj.css'; document.head.appendChild(l); }
   function css() { art(); if (document.getElementById('fjc-css')) return; var st = document.createElement('style'); st.id = 'fjc-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  // ── beat 2 of the GOAL pop-up ──
-  function goal(d, sh) {
-    var h = H(), I = sh && sh.fjIn; if (!I || !I.who || !d) return null; css();
-    var k = cn(I.who), sq = d.squad || [], p = sq.filter(function (q) { return q && cn(q.name) === k; })[0] || {}, cx = sh.cx || {};
+  // Shared with the data-only FM feed. No DOM, face loading or chart work here.
+  function goalNumbers(d, I, ctx, h) {
+    var k = cn(I.who), sq = d.squad || [], p = sq.filter(function (q) { return q && cn(q.name) === k; })[0] || {}, cx = ctx || {};
     var pre = (h.loadJson && h.loadJson('yagobi.fj.pre', null)) || null; if (pre && cn(pre.club) !== cn(d.club)) pre = null;
     var addG = {}; addG[k] = I.lg ? I.tdy : 0; var LG = leaders(d, /^(골|득점|goals?)$/i, addG), me = LG ? LG.filter(function (r) { return r.n === k; })[0] : null;
     var lgN = me ? me.v : I.lg && cx.cn ? cx.cn : I.lg && cx.n && !cx.cn ? cx.n : null;   // the league count: FM's leaders + today, else the match-record split
     var seaN = cx.n || ((p.goals | 0) + I.tdy), apps = (p.apps | 0) + 1;
     var car = pre && pre.car && pre.car[k], carG = car ? car[1] + (seaN - (p.goals | 0) > 0 ? I.tdy : 0) : null, carRk = car ? car[2] : null;
     if (car && carG != null && pre.car) { var ahead = 0; Object.keys(pre.car).forEach(function (q) { if (q !== k && pre.car[q][1] >= carG) ahead++; }); carRk = ahead + 1; }
+    return { k: k, sq: sq, p: p, cx: cx, pre: pre, LG: LG, me: me, lgN: lgN, seaN: seaN, apps: apps, car: car, carG: carG, carRk: carRk };
+  }
+  function assistNumbers(d, I, sq) {
+    var ka = cn(I.ast), pa = sq.filter(function (q) { return q && cn(q.name) === ka; })[0] || {}, addA = {}; addA[ka] = I.lg ? I.tdyA : 0;
+    var LA = leaders(d, /^(도움|어시스트|assists?)$/i, addA), ma = LA ? LA.filter(function (r) { return r.n === ka; })[0] : null;
+    return { ka: ka, pa: pa, LA: LA, ma: ma };
+  }
+  function goalStep(seaN, carG, I) {
+    var ms = milestone(seaN, carG), hit = null;
+    if (I.tdy > 0) { if (carG != null && carG > seaN && carG % 25 < I.tdy) hit = '구단 통산 ' + (carG - carG % 25) + '골'; else if (STEPS.indexOf(seaN) >= 0 && seaN >= 10) hit = '시즌 ' + seaN + '골'; }
+    if (hit) ms = { t: hit, hit: 1, p: 100 };
+    return ms;
+  }
+  function raceHead(LG, k, me) {
+    var top = LG[0];
+    return me ? (me.rk === 1 && !me.tie ? (LG[1] ? '2위와 ' + (me.v - LG.filter(function (r) { return r.n !== k; })[0].v) + '골 차' : '득점 1위') : '1위와 ' + (top.v - me.v) + '골 차') : '';
+  }
+  function goalTags(mean, I, p, seaN, strict) {
+    var tags = mean ? [mean] : [];
+    if ((!strict || known(p.apps)) && (p.apps | 0) === 0) tags.push('구단 데뷔골');
+    else if (seaN === 1) tags.push('시즌 첫 골');
+    if (I.tdy >= 2) tags.push(I.tdy === 2 ? '멀티골' : I.tdy === 3 ? '해트트릭' : '오늘 ' + I.tdy + '골');
+    return tags;
+  }
+  function known(v) { return v != null && v !== '' && Number.isFinite(+v) && +v >= 0; }
+  function data(d, sh) {
+    var I = sh && sh.fjIn;
+    if (!d || !I || !I.who || !known(sh.t) || !sh.mid) return null;
+    var a = goalNumbers(d, I, sh.cx, Y.fjH || Y), p = a.p, me = a.me;
+    var r = { kind: 'fj', mid: sh.mid, t: +sh.t, who: I.who }, sea = {}, today = {};
+    if (known(p.goals)) sea.g = a.seaN;
+    if (known(p.apps)) sea.apps = a.apps;
+    var tags = goalTags(sh.mean, I, p, sea.g, true);
+    if (tags.length) r.tags = tags;
+    if (me || (known(a.lgN) && (a.cx.cn || known(sea.g)))) {
+      r.lg = { n: a.lgN };
+      if (me) { r.lg.rk = me.rk; r.lg.tie = me.tie; }
+    }
+    if (Object.keys(sea).length) r.sea = sea;
+    if (a.car && known(a.car[1]) && known(a.carG) && known(sea.g)) {
+      r.car = { g: a.carG };
+      if (known(a.carRk)) r.car.rk = a.carRk;
+    }
+    if (me && a.LG.length >= 3) r.race = raceHead(a.LG, a.k, me);
+    if (I.ast) {
+      r.ast = I.ast;
+      var ma = assistNumbers(d, I, a.sq).ma, line = {};
+      if (known(I.tdyA)) line.tdy = I.tdyA;
+      if (ma) { line.lg = ma.v; line.rk = ma.rk; }
+      if (Object.keys(line).length) r.astLine = line;
+    }
+    var ms = known(sea.g) && goalStep(sea.g, r.car && r.car.g, I);
+    if (ms) r.ms = ms.t + (ms.hit ? ' 달성!' : ' ' + ms.left + '골');
+    if (known(I.tdy)) today.g = I.tdy;
+    if (known(I.xg)) today.xg = +I.xg;
+    if (known(I.sh)) today.sh = +I.sh;
+    if (known(I.r) && I.r > 0) today.r = +I.r;
+    if (Object.keys(today).length) r.tdy = today;
+    return r;
+  }
+
+  // ── beat 2 of the GOAL pop-up ──
+  function goal(d, sh) {
+    var h = H(), I = sh && sh.fjIn; if (!I || !I.who || !d) return null; css();
+    var a = goalNumbers(d, I, sh.cx, h), k = a.k, sq = a.sq, p = a.p, cx = a.cx, pre = a.pre;
+    var LG = a.LG, me = a.me, lgN = a.lgN, seaN = a.seaN, apps = a.apps, carG = a.carG, carRk = a.carRk;
     // tiles
     var T = [];
     if (lgN != null) T.push('<div class="fjc-t hl"><span>리그</span><b>' + lgN + '<small>호골</small></b><i>' + (me ? (me.rk === 1 && !me.tie ? '득점 1위' : '득점 ' + (me.tie ? '공동 ' : '') + me.rk + '위') : '이번 시즌 리그') + '</i></div>');
@@ -91,21 +156,20 @@
     var rc = raceHtml(LG, k, d, sq, I);
     var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjc-img') : '';
     var crest = h.mcLogo ? '<span class="fjc-cr">' + h.mcLogo(sh.logo, sh.team) + '</span>' : '';
-    var tags = (sh.mean ? '<span class="fjc-tg">' + esc(sh.mean) + '</span>' : '') + '' + ((p.apps | 0) === 0 ? '<span class="fjc-tg">구단 데뷔골</span>' : seaN === 1 ? '<span class="fjc-tg b">시즌 첫 골</span>' : '') + (I.tdy >= 2 ? '<span class="fjc-tg b">' + (I.tdy === 2 ? '멀티골' : I.tdy === 3 ? '해트트릭' : '오늘 ' + I.tdy + '골') + '</span>' : '');
+    var tags = goalTags(sh.mean, I, p, seaN, false).map(function (tag, i) {
+      return '<span class="fjc-tg' + ((i === 0 && sh.mean) || tag === '구단 데뷔골' ? '' : ' b') + '">' + esc(tag) + '</span>';
+    }).join('');
     var pk = (h.pick && h.pick()) || null, isPk = pk && cn(pk.name) === k;
     var nm = '<div class="fjc-nm">' + (isPk ? '<span class="fjc-tg pk">★ 내가 찍은 선수</span>' : '') + (fn(I.who) ? '<small>' + esc(fn(I.who)) + '</small>' : '') + '<b>' + esc(ln(I.who).toUpperCase()) + '</b>' + tags + '</div>';
     var body = '<div class="fjc-bd"><div class="fjc-ph"><span class="wm">' + seaN + '</span><div class="fjc-fc">' + face + crest + '</div></div><div class="fjc-md">' + nm + '<div class="fjc-ti" style="--n:' + T.length + '">' + T.join('') + '</div></div><div class="fjc-rc">' + rc + '</div></div>';
     // assist row
     var asr = '';
-    if (I.ast) { var ka = cn(I.ast), pa = sq.filter(function (q) { return q && cn(q.name) === ka; })[0] || {}, addA = {}; addA[ka] = I.lg ? I.tdyA : 0;
-      var LA = leaders(d, /^(도움|어시스트|assists?)$/i, addA), ma = LA ? LA.filter(function (r) { return r.n === ka; })[0] : null, before = null;
+    if (I.ast) { var aa = assistNumbers(d, I, sq), ka = aa.ka, pa = aa.pa, LA = aa.LA, ma = aa.ma, before = null;
       if (ma && LA) { var bv = ma.v - (I.lg ? I.tdyA : 0); before = 1 + LA.filter(function (r) { return r.n !== ka && r.v > bv; }).length; }
       var sA = (pa.assists | 0) + I.tdyA, line = ma ? '리그 <b>' + ma.v + '</b> 도움 · ' + (ma.rk === 1 && !ma.tie ? (before > 1 || (before === 1 && LA.filter(function (r) { return r.n !== ka && r.v === ma.v - I.tdyA; }).length) ? '<span class="up">단독 1위로</span>' : '<span class="y">도움 1위</span>') : '도움 ' + (ma.tie ? '공동 ' : '') + ma.rk + '위' + (before && before > ma.rk ? ' <span class="up">▲' + (before - ma.rk) + '</span>' : '')) : '시즌 <b>' + sA + '</b> 도움';
       asr = '<div class="fjc-as"><span class="fjc-k">도움</span><b class="n">' + esc(cn(I.ast)) + '</b>' + (I.tdyA ? '<span class="g">오늘 ' + I.tdyA + '도움</span>' : '') + '<span class="r">' + line + '</span></div>'; }
     // milestone + today
-    var ms = milestone(seaN, carG), tdy = [], hit = null;
-    if (I.tdy > 0) { if (carG != null && carG > seaN && carG % 25 < I.tdy) hit = '구단 통산 ' + (carG - carG % 25) + '골'; else if (STEPS.indexOf(seaN) >= 0 && seaN >= 10) hit = '시즌 ' + seaN + '골'; }
-    if (hit) ms = { t: hit, hit: 1, p: 100 };
+    var ms = goalStep(seaN, carG, I), tdy = [];
     if (I.xg != null && T.length && T[T.length - 1].indexOf('통산') >= 0) tdy.push('오늘 xG <b>' + (Math.round(I.xg * 100) / 100).toFixed(2) + '</b>' + (I.sh != null ? ' · 슈팅 ' + I.sh : ''));
     if (sh.live) tdy.push(sh.live); else if (sh.race) tdy.push(sh.race);
     var ft = (ms || tdy.length) ? '<div class="fjc-ft" style="' + (ms && tdy.length ? '' : 'grid-template-columns:1fr') + '">' + (ms ? (ms.hit ? '<div class="fjc-hit"><span class="fji fji-a07" style="--fjs:24px"></span><b class="y">' + ms.t + ' 달성!</b><span class="fjc-k">오늘 이 골로</span></div>' : '<div><span class="fjc-k">이정표</span><span>' + ms.t + ' <b class="y">' + ms.left + '</b></span><div class="fjc-ms"><i style="width:' + ms.p + '%"></i></div></div>') : '') + (tdy.length ? '<div><span class="fjc-k">이 골</span><span>' + tdy.join(' · ') + '</span></div>' : '') + '</div>' : '';
@@ -207,7 +271,7 @@
     if (LG && LG.length >= 3) {   // FM's TOP 5 table (ties as =2) drawn as bars, our players in the club colour, the scorer lit, the gap in the head
       var me = LG.filter(function (r) { return r.n === k; })[0], top = LG[0], R5 = LG.slice(0, 5);
       if (me && R5.indexOf(me) < 0) R5[4] = me;
-      var head = me ? (me.rk === 1 && !me.tie ? (LG[1] ? '2위와 ' + (me.v - LG.filter(function (r) { return r.n !== k; })[0].v) + '골 차' : '득점 1위') : '1위와 ' + (top.v - me.v) + '골 차') : '';
+      var head = raceHead(LG, k, me);
       var mx = Math.max(1, top.v), lo = Math.max(0, Math.min.apply(null, R5.map(function (r) { return r.v; })) - 3);
       var rows = R5.map(function (r) { var isMe = r.n === k; return '<div class="' + (isMe ? 'me' : r.mine ? 'mine' : '') + '"><em>' + (r.tie ? '=' : '') + r.rk + '</em><span>' + esc(ln(r.n)) + (r.team && !isMe ? '<small>' + esc(shortClub(r.team)) + '</small>' : '') + '</span><i style="width:' + Math.round(10 + (r.v - lo) / Math.max(1, mx - lo) * 80) + '%"></i><b>' + r.v + '</b></div>'; }).join('');
       return '<h4><span>' + esc(H().gwCompNm ? (H().gwCompNm(d.division) || '리그') : '리그') + ' 득점 TOP 5</span>' + (head ? '<b>' + head + '</b>' : '') + '</h4><div class="fjc-t5">' + rows + '</div>';
@@ -356,5 +420,5 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       + side + tr + '</div></div>';
   }
   function foldOn() { if (Y.__fjmx) return; Y.__fjmx = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjmx]'); if (!t) return; var c = t.closest('.fjm'); if (!c) return; e.preventDefault(); e.stopPropagation(); var f = !c.classList.contains('fold'); try { localStorage.setItem('yagobi.fj.momfold', f ? '1' : '0'); } catch (er) { } [].forEach.call(document.querySelectorAll('.fjm'), function (x) { x.classList.toggle('fold', f); var b = x.querySelector('.fjm-x'); if (b) b.textContent = f ? '\u25BE' : '\u2715'; }); }, true); }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, calm: calm, ccss: function () { ccss(); }, mom: mom, _leaders: leaders, _milestone: milestone };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal: goal, data: data, calm: calm, ccss: function () { ccss(); }, mom: mom, _leaders: leaders, _milestone: milestone };
 })();
