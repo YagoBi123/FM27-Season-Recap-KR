@@ -1099,3 +1099,5 @@ html[data-theme="light"] .st-ov .st-ex{color:#8a5a00;opacity:1}
 .st-ov.st-tabs .st-card .ns-fonts button{padding-left:8px;padding-right:8px}.st-ov.st-tabs .st-card .ns-fonts button b{font-size:13px}
 /* tidy-1213 이적시장 (daily structure pass): 스카우팅 '지금 영입 보드' note capped at a readable width (was 973px wide at 1920) */
 body.v6 .scg-note { max-width: 72em; }
+/* tidy-1214 매치센터 (screens.py, 4 days running): the 득점/도움 leaderboard in a narrow 경기 card (msr2 ~415px at 1600×900) kept a fixed 58px column for the live badge and 62px for the number, leaving 12px for the player name ("Perkins" → "P…"). In a narrow card both columns size to their content, so the name gets ~70px. */
+@container (max-width: 520px) { body.v6 .msr2-r.lb { grid-template-columns: 12px 22px minmax(0, 1fr) auto auto; gap: 5px; padding: 0 7px 0 5px; } body.v6 .msr2-r.lb .msr2-f { width: 22px; height: 22px; } body.v6 .msr2-r.lb > em { font-size: 10px; padding: 0 4px; } body.v6 .msr2-r.lb > b { font-size: 18px; } }
