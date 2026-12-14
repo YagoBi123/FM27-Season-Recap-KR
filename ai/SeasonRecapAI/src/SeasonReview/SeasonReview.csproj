@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);INFM_BOARDDATA</DefineConstants>
     <!-- hot-v1: the 야고비 core. The loader (../YagobiLoader, installed as SeasonRecapAI.dll) reads it from
          plugins/SeasonRecapAI/core/<Version>/YagobiCore.bin, so it can be replaced while FM27 runs. -->
     <AssemblyName>YagobiCore</AssemblyName>

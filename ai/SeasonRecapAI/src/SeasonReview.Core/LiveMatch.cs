@@ -39,6 +39,9 @@ namespace SeasonReview
         internal sealed class Detail
         {
             internal DateTime TickSeen, ConditionSeen, RatingSeen;
+            internal string CompetitionType, Added, HomePrimary, HomeSecondary, AwayPrimary, AwaySecondary, HomeKit, AwayKit;
+            internal bool IsPlayOff, SecondLeg;
+            internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
@@ -743,6 +746,16 @@ namespace SeasonReview
                     hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents), aInc = IncOf(f, null, SeasonSpec.MatchPlayersAway + SeasonSpec.MatchIncidents),
                 };
                 if (live && !done) { int sl = LiveHub.Slice, lc = LiveHub.LeadCur; if (sl >= 0) det.cs = sl; if (lc >= 0) det.lcs = lc; }
+                // Optional display fields are requested on the full fixture read only.
+                if (f.Get("Competition.Name") != null) {
+                    det.CompetitionType = f.Get("Competition.Type");
+                    det.IsPlayOff = SeasonDataBuilder.Bool(f.Get("IsPlayOffs")); det.SecondLeg = SeasonDataBuilder.Bool(f.Get("IsSecondLeg"));
+                    det.AggHome = Whole(f.Get("AggregateHomeScore")); det.AggAway = Whole(f.Get("AggregateAwayScore"));
+                    det.Added = f.Get("AddedTime") ?? f.Get("MatchInjuryTime");
+                    det.HomePrimary = f.Get("HomeTeam.PrimaryColour"); det.HomeSecondary = f.Get("HomeTeam.SecondaryColour");
+                    det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
+                    det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
+                }
                 XiOf(det, f);
                 return det;
             }
@@ -981,6 +994,17 @@ namespace SeasonReview
         private static string _ftLiveKey;
         private static Detail _ftDetail;
         private static DateTime _ftAt = DateTime.MinValue;
+        internal static string BoardDivision => _last?.division;
+        internal static void BoardLeaguePlace(out int position, out int opening)
+        {
+            position = 0; opening = _ftKickPos ?? 0;
+            var rows = _last?.table;
+            if (rows == null) return;
+            for (int i = 0; i < rows.Count; i++) {
+                var row = rows[i];
+                if (row != null && (row.mine || row.team == _last.club)) { position = row.pos ?? i + 1; break; }
+            }
+        }
         internal static Detail FullTimeNow => _ftDetail != null && (DateTime.UtcNow - _ftAt).TotalSeconds < 75 ? _ftDetail : null;
         internal static void NoteFullTimeCandidate(Detail m)
         {

@@ -112,6 +112,16 @@ namespace SeasonReview
             return true;
         }
 
+        internal static FjData LatestFor(string mid)
+        {
+            lock (Gate) {
+                Expire(DateTime.UtcNow);
+                if (Recent.Count == 0) return null;
+                var data = Recent[Recent.Count - 1].Data;
+                return data.Mid == mid ? data : null;
+            }
+        }
+
         private static bool Equal(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
         private static string Last(string s) { s = s.Trim(); return s.Substring(s.LastIndexOf(' ') + 1); }
 

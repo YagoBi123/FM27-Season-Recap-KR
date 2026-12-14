@@ -217,7 +217,10 @@ namespace SeasonReview
             // v5.13: our own match as the game's match-stats screens show it (the live one is whichever of the two is live).
             // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on
             // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").
-            spec.Global("Match", MatchSide(new Spec().Value(MatchLiveValues), true, MatchStatsHome, MatchPlayersHome), MatchView);
+            spec.Global("Match", MatchSide(new Spec().Value(MatchLiveValues).Value(
+                "IsPlayOffs", "Competition.Type", "IsSecondLeg", "AggregateHomeScore", "AggregateAwayScore",
+                "HomeTeam.PrimaryColour", "HomeTeam.SecondaryColour", "AwayTeam.PrimaryColour", "AwayTeam.SecondaryColour",
+                "MatchHomeKitColour", "MatchAwayKitColour"), true, MatchStatsHome, MatchPlayersHome), MatchView);
             spec.Global("Match", MatchAwaySide(), MatchView + MatchAwayKey);
             // v5.18: the benches. During play the match's player lists hold only the players who have played; the game's
             // own match screen lists the substitutes from the pre-match line-up with "ShowingSubs" (seen in the probe tree).
