@@ -352,7 +352,8 @@ namespace SeasonReview
             if (ml > 0f) box.style.marginLeft = new StyleLength(ml);
             box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, _weblookOn ? 3.5f : 5f); Pad(box, 7f, 5f);
             if (_weblookOn) { box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f); box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border); box.style.borderLeftWidth = new StyleFloat(3f); box.style.borderLeftColor = new StyleColor(tileEdge); }
-            BuildFtFace(look, 36f, out fBox, out face, out init);
+            using (TimeHitch("ft", nameof(BuildFtFace)))
+                BuildFtFace(look, 36f, out fBox, out face, out init);
             var col = MakeFtCol(); col.style.marginLeft = new StyleLength(7f); col.style.flexGrow = col.style.flexShrink = new StyleFloat(1f); col.style.minWidth = new StyleLength(0f);
             nm = GoalLabel("", bodyFs, look.Text, bold: true); AllowWrap(nm);
             st = GoalLabel("", tagFs, look.Dim, bold: false); st.style.marginTop = new StyleLength(1f); AllowWrap(st);

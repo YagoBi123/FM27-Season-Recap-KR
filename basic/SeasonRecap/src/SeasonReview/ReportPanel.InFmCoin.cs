@@ -72,6 +72,8 @@ namespace SeasonReview
             public Label KindLbl, MinLbl, MetaLbl, Pre1Lbl, Hi1Lbl, Post1Lbl, Line2Lbl;
             public Button CloseBtn;
             public long BoundId = -1;
+            public string BoundLine;
+            public int BoundWaiting = -1;
             public CoinEvKind BoundKind;
             public CoinSkinKind BoundSkin;
             public string KindCache, MinCache, MetaCache, Pre1Cache, Hi1Cache, Post1Cache, Line2Cache;
@@ -180,15 +182,17 @@ namespace SeasonReview
                 if (mk != _coinMatchKey) ResetCoinForNewMatch(mk);
 
                 bool wantThin = _uiThin && !_moveBroken;
-                if (_coinObject == null || _coinBuiltThin != wantThin)
-                {
-                    if (_coinObject != null) DestroyCoinDocument("thin switch");
-                    BuildInFmCoin(wantThin);
-                }
+                if (_coinObject != null && _coinBuiltThin != wantThin)
+                    DestroyCoinDocument("thin switch");
 
                 // Always drain new events so nothing is missed, even during a momentary pause.
                 DrainIncomingCoinEvents(now);
                 DrainJoinEvents();   // join-wire-v1
+                if (_coinObject == null || _coinSteps != null)
+                {
+                    EnqueueBuild("coin", _coinBuildAction ??= BuildInFmCoin, true);
+                    return;
+                }
 
                 bool isHt = card.HasValue && (IsHalfTimePeriod(period) || IsDressingRoomBreak(period, minStr));
                 bool pausedAll = _open || _ifAside || isHt;
@@ -635,6 +639,7 @@ namespace SeasonReview
 
         private void BindCoinFlashContent(CoinEv ev, CoinSkinKind skin)
         {
+            using var timer = TimeHitch("coin", nameof(BindCoinFlashContent));
             bool isAch = ev.Kind == CoinEvKind.BigAch;
             CoinSkinKind eff = isAch ? CoinSkinKind.Base : skin;
             _cAppliedSkin = eff;
@@ -809,8 +814,7 @@ namespace SeasonReview
                 if (!v.Visible) { v.Visible = true; SetIpDisplay(v.Card, true); }
                 var entry = _coinActive[s];
                 bool isBottom = s == _coinActive.Count - 1;
-                string meta = isBottom && waitingCount > 0 ? ("대기 " + ScoreText(waitingCount)) : "정보창";
-                BindCoinCardSlot(v, entry, skin, meta);
+                BindCoinCardSlot(v, entry, skin, isBottom ? waitingCount : 0);
             }
         }
 
@@ -862,16 +866,22 @@ namespace SeasonReview
             }
         }
 
-        private void BindCoinCardSlot(CoinCardView v, CoinCardEntry entry, CoinSkinKind skin, string meta)
+        private void BindCoinCardSlot(CoinCardView v, CoinCardEntry entry, CoinSkinKind skin, int waiting)
         {
             var ev = entry.Ev;
-            SetCoinLabel(v.MetaLbl, ref v.MetaCache, meta);
-            v.MetaLbl.style.color = new StyleColor(meta.StartsWith("대기", StringComparison.Ordinal) ? CoinGoldCol : CoinMetaCol);
+            if (v.BoundWaiting != waiting)
+            {
+                v.BoundWaiting = waiting;
+                SetCoinLabel(v.MetaLbl, ref v.MetaCache, waiting > 0 ? "대기 " + ScoreText(waiting) : "정보창");
+                v.MetaLbl.style.color = new StyleColor(waiting > 0 ? CoinGoldCol : CoinMetaCol);
+            }
 
             bool rebind = v.BoundId != ev.Id || v.BoundKind != ev.Kind || v.BoundSkin != skin
-                || (ev.Kind == CoinEvKind.Don && ev.Line != null && ev.Line != v.Pre1Cache);
+                || (ev.Kind == CoinEvKind.Don && ev.Line != v.BoundLine);
             if (rebind)
             {
+                using var timer = TimeHitch("coin", nameof(BindCoinCardSlot));
+                v.BoundLine = ev.Line;
                 v.BoundId = ev.Id;
                 v.BoundKind = ev.Kind;
                 v.BoundSkin = skin;
@@ -1201,17 +1211,41 @@ namespace SeasonReview
 
         // ── 5. Build UI Document (once per session/match, reused) ──────────
 
-        private void BuildInFmCoin(bool thin)
+        private IEnumerator<(string Piece, string Op)> _coinSteps;
+        private Action _coinBuildAction;
+
+        private void BuildInFmCoin()
         {
-            long t0 = Stopwatch.GetTimestamp();
-            var (host, root, how) = CreateDocument(OwnName + "InFmCoin", 2.65f, out var own);
+            try
+            {
+                if (_coinObject == null && !PrepareInFmDocument("coin")) return;
+                if (_coinSteps == null)
+                {
+                    _coinCreateMs = 0d;
+                    _coinSteps = BuildInFmCoinSteps(_uiThin && !_moveBroken).GetEnumerator();
+                }
+                if (BuildSlice(ref _coinSteps, "coin", nameof(BuildInFmCoin), ref _coinCreateMs))
+                    Plugin.L.LogInfo($"In-FM coin (lab): built hidden in {_coinCreateMs:0.0} ms across queue turns.");
+            }
+            catch (Exception e)
+            {
+                OnInFmPieceError("coin", e, DateTime.UtcNow, ref _coinBroken, ref _coinErrMatch, ref _coinErrCount, ref _coinRetryAt);
+                HideInFmCoin("error");
+            }
+        }
+
+        private IEnumerable<(string Piece, string Op)> BuildInFmCoinSteps(bool thin)
+        {
+            var (host, root, _) = CreateDocument(OwnName + "InFmCoin", 2.65f, out var own);
             _coinObject = host;
             _coinSettings = own;
             _coinRoot = root;
             _coinBuiltThin = thin;
             _coinRootShown = true;
+            SetCoinRootShown(false);
             _coinCbs.Clear();
             root.pickingMode = PickingMode.Ignore;
+            yield return ("coin", "CreateDocument");
 
             float fs12 = FloorPx(15f);        // 12.0 real px @1080p, >=10.0 real px @720p
             float fs11 = FloorPx(13.75f);     // 11.0 real px @1080p, >=10.0 real px @720p
@@ -1244,6 +1278,7 @@ namespace SeasonReview
             _coinChipVisible = _coinChipGreen = false;
             _coinWalletCache = _coinDeltaCache = null;
             _coinLastAppliedX = _coinLastAppliedY = -999f;
+            yield return ("coin", "BuildChip");
 
             // (B) C Flash (top-centre, 36 real px tall @1080p)
             _coinFlashHolder = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1281,6 +1316,7 @@ namespace SeasonReview
             _coinFlashLedDots.style.backgroundColor = new StyleColor(new Color(1f, 0.69f, 0f, 0.24f));
             _coinFlashLedDots.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _coinFlashBox.Add(_coinFlashLedDots);
+            yield return ("coin", "BuildFlashBox");
 
             _coinFlashCoinIcon = BuildYCoinCircle(22.5f, FloorPx(14f));
             _coinFlashCoinIcon.style.marginRight = new StyleLength(9f);
@@ -1303,6 +1339,7 @@ namespace SeasonReview
             root.Add(_coinFlashHolder);
             _cVisible = false;
             _coinFlashPreCache = _coinFlashHiCache = null;
+            yield return ("coin", "BuildFlash");
 
             // (C) A Card Stack (reuses InfoWidth=330 push frame geometry, up to 3 cards stacked)
             _coinStackRight = RightBesidePp(24f, InfoWidth + 16f);
@@ -1357,6 +1394,7 @@ namespace SeasonReview
                 if (_moveOn) _mvCoin.AttachHeader(this, nonThinHdr, _coinStackHolder, _coinStackBox, look, true, 24f, 148f, InfoWidth, onFold);
                 _coinStackBox.Add(nonThinHdr);
             }
+            yield return ("coin", "BuildStack");
 
             for (int s = 0; s < CoinMaxActiveCards; s++)
             {
@@ -1393,6 +1431,7 @@ namespace SeasonReview
                 head.Add(hSp);
                 head.Add(cv.MetaLbl);
                 card.Add(head);
+                yield return ("coin", "BuildCardHead");
 
                 var l1 = cv.Line1Row = new VisualElement { pickingMode = PickingMode.Ignore };
                 l1.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
@@ -1441,6 +1480,7 @@ namespace SeasonReview
                 }
 
                 _coinCardsWrap.Add(card);
+                yield return ("coin", "BuildCard");
             }
 
             _coinStackBox.Add(_coinCardsWrap);
@@ -1454,9 +1494,9 @@ namespace SeasonReview
             _coinStackHolder.Add(_coinStackBox);
             root.Add(_coinStackHolder);
             _coinStackVisible = false;
+            using var timer = TimeHitch("coin", nameof(BuildYCoinCircle));
+            yield return ("coin", "BuildHandle");
 
-            _coinCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
-            Plugin.L.LogInfo($"In-FM coin (lab): built inside FM in {_coinCreateMs:0.0} ms, {how}.");
         }
 
         private VisualElement BuildYCoinCircle(float size, float fontSize)
@@ -1471,6 +1511,7 @@ namespace SeasonReview
             Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
             Round(c, size * 0.5f);
             var y = GoalLabel("Y", fontSize, CoinDarkInk, bold: true);
+            using var timer = TimeHitch("coin", nameof(BuildMedalEmblem));
             Try(() => y.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             c.Add(y);
             return c;
@@ -1509,6 +1550,7 @@ namespace SeasonReview
             var star = GoalLabel("1", FloorPx(11.5f), CoinDarkInk, bold: true);
             Try(() => star.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             disc.Add(star);
+            using var timer = TimeHitch("coin", nameof(BuildRibbonEmblem));
 
             wrap.Add(ribRow);
             wrap.Add(disc);
@@ -1524,6 +1566,7 @@ namespace SeasonReview
             c.style.alignItems = new StyleEnum<Align>(Align.Center);
             Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
             Round(c, 10f);
+            using var timer = TimeHitch("coin", nameof(BuildCoinSlotCloseBtn));
             var lbl = GoalLabel("Y", FloorPx(12.5f), SkinRibbonBg, bold: true);
             Try(() => lbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             c.Add(lbl);
@@ -1573,6 +1616,8 @@ namespace SeasonReview
 
         private void DestroyCoinDocument(string why)
         {
+            _coinSteps?.Dispose();
+            _coinSteps = null;
             bool had = _coinObject != null;
             try { if (_coinObject != null) UnityEngine.Object.Destroy(_coinObject); } catch (Exception) { }
             try { if (_coinSettings != null) UnityEngine.Object.Destroy(_coinSettings); } catch (Exception) { }

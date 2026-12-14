@@ -52,23 +52,112 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private InFmBuildQueue _buildQueue;
+        private bool _hitchLab;
+        private string _slicePiece, _sliceOp;
+        private Dictionary<string, long> _hitchLast;
+
+        private void LogHitch(string piece, string op, double ms)
+        {
+            if (!_hitchLab || ms <= 8d) return;
+            long now = Stopwatch.GetTimestamp();
+            _hitchLast ??= new Dictionary<string, long>();
+            if (_hitchLast.TryGetValue(piece, out long last) && now - last < 5L * Stopwatch.Frequency) return;
+            _hitchLast[piece] = now;
+            try { Plugin.L.LogInfo(FormattableString.Invariant($"[hitch] {piece} {op} {ms:0.000}")); }
+            catch (Exception) { }
+        }
+
+        private readonly struct HitchTimer : IDisposable
+        {
+            private readonly ReportPanel _owner;
+            private readonly string _piece, _op;
+            private readonly long _start;
+            internal HitchTimer(ReportPanel owner, string piece, string op)
+            {
+                _owner = owner; _piece = piece; _op = op;
+                _start = Stopwatch.GetTimestamp();
+            }
+            public void Dispose()
+            {
+                if (_owner != null)
+                    _owner.LogHitch(_piece, _op, (Stopwatch.GetTimestamp() - _start) * 1000d / Stopwatch.Frequency);
+            }
+        }
+
+        private HitchTimer TimeHitch(string piece, string op) => _hitchLab ? new HitchTimer(this, piece, op) : default;
+
+        // Each queue turn advances ONE hidden tree. Yield at element/texture boundaries.
+        // Leave most of the 8 ms for Unity, including layout. Never count intervening frames.
+        private bool BuildSlice(ref IEnumerator<(string Piece, string Op)> steps,
+            string piece, string op, ref double totalMs)
+        {
+            long start = Stopwatch.GetTimestamp();
+            try
+            {
+                do
+                {
+                    if (!steps.MoveNext())
+                    {
+                        steps.Dispose();
+                        steps = null;
+                        return true;
+                    }
+                    (piece, op) = steps.Current;
+                    // Never start a second push position or the bench in the same turn.
+                    if (op is "PublishSlot" or "BuildMore") return false;
+                }
+                while (Stopwatch.GetTimestamp() - start < Stopwatch.Frequency / 500);
+                return false;
+            }
+            finally
+            {
+                double ms = (Stopwatch.GetTimestamp() - start) * 1000d / Stopwatch.Frequency;
+                totalMs += ms;
+                _slicePiece = piece;
+                _sliceOp = op;
+                LogHitch(piece, op, ms);
+            }
+        }
 
         private void EnqueueBuild(string id, Action build, bool currentOnly = false) =>
             (_buildQueue ??= new InFmBuildQueue()).EnqueueBuild(id, build, currentOnly ? UnityEngine.Time.frameCount : null);
 
+        private void CheckBuildTime(InFmBuildQueue q)
+        {
+            // Include JIT, preparation and the queue callback, even when split scopes were each under 8 ms.
+            if (!_hitchLab || !q.OverBudget) return;
+            if (q.LastId == "ft") LogHitch("ft", "BuildInFmFt", q.LastMs);
+            else if (q.LastId is "push" or "coin" or "pp")
+                LogHitch(_slicePiece ?? q.LastId, _sliceOp ?? "PrepareDocument", q.LastMs);
+        }
+
         private void TickBuildQueue()
         {
             var q = _buildQueue;
-            if (q == null || q.Count == 0) return;
-            if (_disabled || _open || _ifAside || !Plugin.PanelEnabled.Value) { q.Clear(); return; }
+            if (q == null) return;
+            if (q.Count == 0 || _disabled || _open || _ifAside || !Plugin.PanelEnabled.Value)
+            {
+                if (q.Count != 0) q.Clear();
+                if (_hitchProbe != null) CancelFontProbe();
+                return;
+            }
             try
             {
-                if (q.RunOne(UnityEngine.Time.frameCount) && q.OverBudget && InFmPerf.Enabled)
+                _slicePiece = _sliceOp = null;
+                if (!q.RunOne(UnityEngine.Time.frameCount)) return;
+                CheckBuildTime(q);
+                if (q.OverBudget && InFmPerf.Enabled)
                     Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] {q.LastId} {q.LastMs:0.00} ms, queued {q.Count}"));
             }
             catch (Exception ex)
             {
+                CheckBuildTime(q);
                 try { Plugin.L.LogWarning("[infm-build] " + q.LastId + " failed: " + ex.Message); } catch (Exception) { }
+            }
+            finally
+            {
+                // Never let another document consume a failed or abandoned builder's font selection.
+                _hitchPreparedDocs = null;
             }
         }
     }

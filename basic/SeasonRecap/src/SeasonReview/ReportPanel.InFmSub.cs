@@ -276,7 +276,11 @@ namespace SeasonReview
             if (entry) { col.style.marginLeft = new StyleLength(6f); col.style.paddingLeft = new StyleLength(6f); col.style.borderLeftWidth = new StyleFloat(1f); col.style.borderLeftColor = new StyleColor(l.Divider); }
             row.Add(col);
 
-            BuildFtFace(l, 32f, out var ring, out var face, out var init); col.Add(ring);
+            VisualElement ring, face;
+            Label init;
+            using (TimeHitch("ft", nameof(BuildFtFace)))
+                BuildFtFace(l, 32f, out ring, out face, out init);
+            col.Add(ring);
             BindFtFace(ring, face, init, p.name, clubEdge);
             if (!_scorerFaces.ContainsKey(p.name.Trim()) && !_scorerFaces.ContainsKey(ShortPerson(p.name)) && LiveHub.FaceByName(p.name) is { } img)
                 _subLoads.Add((face, init, img, Task.Run(() => {

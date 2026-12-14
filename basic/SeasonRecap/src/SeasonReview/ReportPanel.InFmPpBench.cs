@@ -15,7 +15,8 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const int PpMaxBenchChips = 14;
+        private const int PpMaxBenchChips = 9;
+        private int _ppChipsShown, _ppSubsShown;
 
         private static readonly Color PpBenchBg = new Color(0.063f, 0.067f, 0.082f, 1f);         // #101115
         private static readonly Color PpBenchChipBg = new Color(0.102f, 0.110f, 0.133f, 1f);     // #1a1c22
@@ -83,7 +84,7 @@ namespace SeasonReview
             }
         }
 
-        private void BuildInFmPpBench(VisualElement parent, bool is720, float minFs, float tk)
+        private IEnumerable<(string Piece, string Op)> BuildInFmPpBench(VisualElement parent, bool is720, float minFs, float tk)
         {
             EnsurePpBenchStateLoaded();
             _ppBenchCbs.Clear();
@@ -160,6 +161,7 @@ namespace SeasonReview
             }
             _ppBenchHdr.Add(_ppBenchToggleBtn);
             _ppBenchBox.Add(_ppBenchHdr);
+            yield return ("bench", "BuildHeader");
 
             // Bench body (wrapped rounded pill chips + subbed-off summary rows)
             _ppBenchBody = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -192,6 +194,7 @@ namespace SeasonReview
                 _ppBenchList.Add(chip);
 
                 _ppBenchPosCache[i] = _ppBenchNameCache[i] = null;
+                yield return ("bench", "BuildChip");
             }
             _ppBenchBody.Add(_ppBenchList);
 
@@ -230,11 +233,13 @@ namespace SeasonReview
                 _ppBenchBody.Add(sRow);
 
                 _ppBenchSubMinCache[k] = _ppBenchSubOutCache[k] = _ppBenchSubRtCache[k] = _ppBenchSubInCache[k] = null;
+                yield return ("bench", "BuildSub");
             }
 
             _ppBenchBox.Add(_ppBenchBody);
             ApplyPpBenchFoldVisual();
             parent.Add(_ppBenchBox);
+            yield return ("bench", "BuildBody");
 
             // Opponent view toggle footer (.op: '{상대 구단} 선수 기록' | '보기 >' <-> '< 우리 팀')
             // paddingLeft >= 22 panel units clears InFmMove's 20x20 bottom-left resize handle (GPT 57).
@@ -287,7 +292,9 @@ namespace SeasonReview
             parent.Add(_ppOppBar);
 
             _ppBenchCountCache = _ppBenchSubsCache = _ppOppClubCache = _ppOppActionCache = null;
+            _ppChipsShown = _ppSubsShown = 0;
             _ppShowOppStyleState = !_ppShowOpp;
+            yield return ("bench", "BuildOpponentToggle");
         }
 
         private void TickInFmPpBench()
@@ -323,6 +330,7 @@ namespace SeasonReview
         {
             EnsurePpBenchStateLoaded();
             if (_ppBenchBox == null) return;
+            using var timer = TimeHitch("bench", nameof(RefreshInFmPpBench));
 
             var rawBench = det == null ? null : (viewHome ? det.hBench : det.aBench);
             int benchCount = 0;
@@ -339,7 +347,7 @@ namespace SeasonReview
                     if (!_ppBenchFolded)
                     {
                         var chip = _ppBenchChips[benchCount];
-                        if (chip.style.display != DisplayStyle.Flex) chip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                        if (benchCount >= _ppChipsShown) chip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
 
                         string pos = LiveHub.PosByName(fullBenchName) ?? LiveHub.PosByName(b.name) ?? (b.no is int no && no > 0 ? "#" + ScoreText(no) : "–");
                         SetPpText(_ppBenchPos[benchCount], ref _ppBenchPosCache[benchCount], pos);
@@ -351,19 +359,15 @@ namespace SeasonReview
 
             if (!_ppBenchFolded)
             {
-                for (int i = benchCount; i < PpMaxBenchChips; i++)
-                {
-                    if (_ppBenchChips[i].style.display != DisplayStyle.None)
-                        _ppBenchChips[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                }
+                for (int i = benchCount; i < _ppChipsShown; i++)
+                    _ppBenchChips[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                _ppChipsShown = benchCount;
 
-                for (int k = 0; k < PpMaxSubLines; k++)
+                for (int k = _ppSubPairCount; k < _ppSubsShown; k++)
+                    _ppBenchSubRows[k].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                for (int k = 0; k < _ppSubPairCount; k++)
                 {
-                    bool showSub = k < _ppSubPairCount;
-                    var sw = showSub ? DisplayStyle.Flex : DisplayStyle.None;
-                    if (_ppBenchSubRows[k].style.display != sw) _ppBenchSubRows[k].style.display = new StyleEnum<DisplayStyle>(sw);
-                    if (!showSub) continue;
-
+                    if (k >= _ppSubsShown) _ppBenchSubRows[k].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
                     var offMan = _ppBuf[_ppSubOffIdx[k]];
                     int onIdx = _ppSubOnIdx[k];
                     string inName = onIdx >= 0 && onIdx < totalMen ? PpShortOutInName(_ppBuf[onIdx].Name) : "";
@@ -372,10 +376,14 @@ namespace SeasonReview
                     SetPpText(_ppBenchSubMin[k], ref _ppBenchSubMinCache[k], mn > 0 ? ScoreText(mn) + "′" : "");
                     SetPpText(_ppBenchSubOut[k], ref _ppBenchSubOutCache[k], PpShortOutInName(offMan.Name));
                     string rtTxt = offMan.Rating > 0f ? offMan.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "";
-                    SetPpText(_ppBenchSubRt[k], ref _ppBenchSubRtCache[k], rtTxt);
-                    _ppBenchSubRt[k].style.display = new StyleEnum<DisplayStyle>(rtTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                    if (_ppBenchSubRtCache[k] != rtTxt)
+                    {
+                        SetPpText(_ppBenchSubRt[k], ref _ppBenchSubRtCache[k], rtTxt);
+                        _ppBenchSubRt[k].style.display = new StyleEnum<DisplayStyle>(rtTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                    }
                     SetPpText(_ppBenchSubIn[k], ref _ppBenchSubInCache[k], inName);
                 }
+                _ppSubsShown = _ppSubPairCount;
             }
 
             bool hasBenchSection = benchCount > 0 || _ppSubPairCount > 0 || viewOurs;
@@ -385,8 +393,11 @@ namespace SeasonReview
             if (hasBenchSection)
             {
                 string cntTxt = benchCount > 0 ? ScoreText(benchCount) : "";
-                SetPpText(_ppBenchCountLbl, ref _ppBenchCountCache, cntTxt);
-                _ppBenchCountLbl.style.display = new StyleEnum<DisplayStyle>(cntTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                if (_ppBenchCountCache != cntTxt)
+                {
+                    SetPpText(_ppBenchCountLbl, ref _ppBenchCountCache, cntTxt);
+                    _ppBenchCountLbl.style.display = new StyleEnum<DisplayStyle>(cntTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                }
 
                 string subsTxt = FormatPpSubsRemaining(viewOurs, totalMen);
                 SetPpText(_ppBenchSubsLbl, ref _ppBenchSubsCache, subsTxt);

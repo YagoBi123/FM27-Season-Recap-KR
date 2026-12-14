@@ -175,7 +175,8 @@ namespace SeasonReview {
             var ftBox = MakeRecapSubCard(look, edge, WidePage ? 8f : 0f);
             ftBox.Add(GoalLabel("최종 결과  ·  " + (e.Comp.Length > 0 ? e.Comp : e.ScoreLine), 18f, look.Accent, bold: true));
             var sidesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-            RebuildFtSidesDom(sidesWrap, look, edge, e.MineHome, e.HomeClub, e.AwayClub, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
+            using (TimeHitch("ft", nameof(RebuildFtSidesDom)))
+                RebuildFtSidesDom(sidesWrap, look, edge, e.MineHome, e.HomeClub, e.AwayClub, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             ftBox.Add(sidesWrap);
             if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "MOM", look.Accent, e.MomName, e.MomVal, 0f)); }
             if (e.Top3.Count > 0) {

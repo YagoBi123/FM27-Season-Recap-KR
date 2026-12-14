@@ -352,6 +352,7 @@ namespace SeasonReview
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
             bool labMaster = false;
+            _hitchLab = false;
             try
             {
                 InFmCfg.ConfigFolder ??= BepInEx.Paths.ConfigPath;
@@ -366,6 +367,7 @@ namespace SeasonReview
                         if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }   // infm-master-v1
                         _ifMasterOffSaid = !master && (words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase));
                         labMaster = master;
+                        _hitchLab = master && words[0] == "1";
                         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         for (int i = 1; i < words.Length; i++)
                         {
