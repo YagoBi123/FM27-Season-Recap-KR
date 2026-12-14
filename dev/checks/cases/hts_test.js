@@ -7,8 +7,15 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
   const srv = cp.spawn('python3', [SRV, String(PORT), LIVE, RUN], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) { try { if ((await fetch('http://127.0.0.1:' + PORT + '/api/version')).ok) break; } catch (e) { } await sleep(250); }
   const b = await chromium.launch(), errs = [], P = [];
-  for (const [w, h] of [[1456, 819], [1280, 720], [2560, 1440]]) { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', e => errs.push(String(e))); await p.goto('http://127.0.0.1:' + PORT + '/'); p._w = w; P.push(p); }
+  for (const [w, h] of [[1456, 819], [1280, 720], [2560, 1440]]) { const p = await b.newPage({ viewport: { width: w, height: h } }); await p.addInitScript(() => { try { localStorage.setItem('yagobi.pop.htpop', 'off'); } catch (e) { } }); p.on('pageerror', e => errs.push(String(e))); await p.goto('http://127.0.0.1:' + PORT + '/'); p._w = w; P.push(p); }
+  // one-ht-pop-v1 (jacob 12-14 22:03 KST '하프타임 팝업하나'): with the 📊 하프타임 리포트 on (the default) the sheet steps aside; the pages above turn the
+  // report off (설정 › 경기 중), which brings the sheet back, so the sheet's own checks below still run. Q keeps the default.
+  const Q = await b.newPage({ viewport: { width: 1456, height: 819 } }); Q.on('pageerror', e => errs.push(String(e))); await Q.goto('http://127.0.0.1:' + PORT + '/');
   for (let k = 0; k < 60; k++) { await sleep(1000); if (await P[0].evaluate(() => !!document.querySelector('.hts2'))) break; }
+  // the mock's live block has no FM period ('HalfTime' wakes mod-steady's loader on the PC), so the report's modules are loaded here
+  await Q.evaluate(() => { try { YG.loadMod('subs', function () { YG.loadMod('halftime', function () { try { YG.mods.halftime.open(); } catch (e) { } }); }); } catch (e) { } });
+  { let q = null; for (let k = 0; k < 30; k++) { await sleep(1000); q = await Q.evaluate(() => ({ sheet: !!document.querySelector('.hts2'), rep: !!document.querySelector('#htOv .ht-pop.hti') })); if (q.rep) break; }
+    ok('H0', q && q.rep && !q.sheet, '리포트 켜짐(기본): 하프타임 팝업은 리포트 하나 · 옛 시트 없음 ' + JSON.stringify(q)); await Q.close(); }
   await sleep(2500);
   for (const p of P) {
     if (process.env.HTS_SHOT) await p.screenshot({ path: path.join(process.env.HTS_SHOT, 'hts-' + p._w + '.png') });
@@ -20,7 +27,7 @@ const CT0 = Date.now() / 1000; fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON
     ok('H2-' + p._w, o && o.minF >= 11.5 && o.cut === 0, '가장 작은 글씨 ' + (o && o.minF) + 'px (11.5 이상, 먹빛 5단계) · 잘린 글 ' + (o && o.cut) + ' ' + JSON.stringify(o && o.small));
     // ht-dense-v1 (jacob 12-12): one 16px title, flat cards, the lower boxes the same height, label before the bar, no bare '1위 –'
     ok('H13-' + p._w, o && o.h3 <= 18 && o.flat && o.hs.length >= 2 && Math.max(...o.hs) - Math.min(...o.hs) <= 2 && o.lab1 === 'EM' && !o.dash, '먹빛 밀도: 제목 ' + (o && o.h3) + 'px · 카드 높이 ' + (o && Math.round(o.cardH)) + ' · 아래 칸 높이 ' + (o && o.hs.join('/')) + ' · 막대 이름 먼저 · \'–\' 없음');
-    ok('H3-' + p._w, o && o.on && !o.how && !o.q15 && !o.pause && o.top <= 270 && (p._w === 1280 || o.bottom <= o.vh), '리포트가 위에서 시작(' + (o && o.top) + ')하고 ' + (p._w === 1280 ? '' : '화면 안에 들어감(' + (o && o.bottom) + '/' + (o && o.vh) + ') · ') + '안내 줄 · 15분 표 · 일시정지 줄은 비킴');
+    ok('H3-' + p._w, o && o.on && !o.how && !o.q15 && !o.pause && o.top <= (p._w >= 2200 ? 290 : 270) &&   /* 2560: the sheet's zoom 1.4 puts the top at ~276 (same on 6.0.21) */ (p._w === 1280 || o.bottom <= o.vh), '리포트가 위에서 시작(' + (o && o.top) + ')하고 ' + (p._w === 1280 ? '' : '화면 안에 들어감(' + (o && o.bottom) + '/' + (o && o.vh) + ') · ') + '안내 줄 · 15분 표 · 일시정지 줄은 비킴');
   }
   // the user's own choice wins: opening the 15-minute table at HT shows it
   // ls15-off-v1 (jacob 12-08 '그냥 빼자'): the big board has no 15분 점수판 any more; the slim board keeps its own (checked only there)
