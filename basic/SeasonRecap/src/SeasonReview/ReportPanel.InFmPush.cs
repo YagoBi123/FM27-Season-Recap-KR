@@ -39,6 +39,10 @@ namespace SeasonReview
         private readonly List<Texture2D> _ipOwnedTextures = new();
         private Task<(string Spec, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipFaceTask;
         private ArtworkImage _ipFacePending;
+        private Task<(string Id, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipAsstTask;
+        private string _ipAsstId, _ipAsstPendingId;
+        private Texture2D _ipAsstTex;
+        private long _ipCapFaceTicks, _ipCapFaceUploads;
         private string _ipNoteKey, _ipNoteDoneKey;
         private DateTime _noteCycleAt = DateTime.MinValue, _ipNoteShownAt = DateTime.MinValue, _ipNoteFadeAt = DateTime.MinValue;
         private float _ipNoteAlpha = 1f;
@@ -92,6 +96,7 @@ namespace SeasonReview
         private void LookInFmPush(DateTime now)
         {
             PumpPushFaceUpload();
+            PumpAssistantFaceUpload();
             if (InFmPushStore.TryTake(ref _ipSeenSeq, out string raw)) ParseInFmPushBody(now, raw);
 
             var lastPush = InFmPushStore.LastPushUtc;
@@ -187,6 +192,9 @@ namespace SeasonReview
                     _ifDelay = _hasSwitchDelay ? _switchDelay : _pushDelay;
                 }
 
+                if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
+                    QueueAssistantFaceDecode(JsonStr(asst, "id"), JsonStr(asst, "img"));
+
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (_ipObject == null) BuildInFmPush();
 
@@ -235,8 +243,9 @@ namespace SeasonReview
                 if (isCap)
                 {
                     if (prevId != id || prevSub != sub) { slot.ShownAt = now; slot.LastAlpha = -1f; }
+                    if (title.Length > 0) { slot.Title.style.color = new StyleColor(look.Accent); SetIpText(slot.Title, ref slot.TitleCache, title); }
+                    else slot.TitleCache = "";
                     SetIpDisplay(slot.Title, hasImg && title.Length > 0);
-                    if (hasImg && title.Length > 0) { slot.Title.style.color = new StyleColor(look.Accent); SetIpText(slot.Title, ref slot.TitleCache, title); }
                     bool capFold = _moveOn && _mvPush[5].Folded;
                     SetIpDisplay(slot.Sub, !capFold && sub.Length > 0);
                     slot.Sub.style.color = new StyleColor(look.Text);
@@ -340,6 +349,11 @@ namespace SeasonReview
         {
             spec ??= "none";
             if (spec == "none" || spec.Length == 0) { SetIpDisplay(slot.ImgEl, false); slot.ImgCache = null; return; }
+            if (spec.Equals("face:assistant", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_ipAsstTex != null) { slot.ImgCache = "face:assistant:" + _ipAsstId; SetPicture(slot.ImgEl, _ipAsstTex); SetIpDisplay(slot.ImgEl, true); return; }
+                SetIpDisplay(slot.ImgEl, false); slot.ImgCache = null; return;
+            }
             if (spec == slot.ImgCache) return;
             slot.ImgCache = spec;
             var art = _model?.Artwork ?? _lastShown?.Artwork;
@@ -364,6 +378,53 @@ namespace SeasonReview
                 }
             }
             SetIpDisplay(slot.ImgEl, false);
+        }
+
+        private void QueueAssistantFaceDecode(string id, string dataUrl)
+        {
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(dataUrl) || dataUrl.Length > 65536) return;
+            if (id == _ipAsstId || id == _ipAsstPendingId || _ipAsstTask != null) return;
+            int comma = dataUrl.IndexOf(',');
+            if (comma <= 0 || comma >= dataUrl.Length - 4 || dataUrl.IndexOf("base64", 0, comma, StringComparison.OrdinalIgnoreCase) < 0) return;
+            _ipAsstPendingId = id;
+            string b64 = dataUrl.Substring(comma + 1);
+            _ipAsstTask = Task.Run(() =>
+            {
+                try
+                {
+                    using (DiskWrites.Forbid(PanelRead.Reason))
+                    {
+                        byte[] bytes = Convert.FromBase64String(b64);
+                        var aimg = new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => bytes));
+                        _ = aimg.Bytes;
+                        Plugin.LoadArtworkDecoder();
+                        return (id, aimg, ArtworkPixels.Decode(aimg, 96), (Exception)null);
+                    }
+                }
+                catch (Exception e) { return (id, (ArtworkImage)null, (ArtworkPixels)null, e.GetBaseException()); }
+            });
+        }
+
+        private void PumpAssistantFaceUpload()
+        {
+            if (_ipAsstTask == null || !_ipAsstTask.IsCompleted) return;
+            long t0 = Stopwatch.GetTimestamp();
+            var t = _ipAsstTask; _ipAsstTask = null; _ipAsstPendingId = null;
+            if (t.IsFaulted || t.IsCanceled) return;
+            var (id, aimg, pix, err) = t.GetAwaiter().GetResult();
+            var tex = aimg != null ? UploadPicture(aimg, pix, err) : null;
+            if (tex == null) return;
+            if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
+            _ipAsstTex = tex; _ipAsstId = id; _ipCapFaceUploads++;
+            if (_ipSlots[5] is { Kind: "caption" } cap)
+            {
+                cap.ImgCache = "face:assistant:" + id;
+                SetPicture(cap.ImgEl, tex);
+                SetIpDisplay(cap.ImgEl, true);
+                SetIpDisplay(cap.CapBadge, false);
+                SetIpDisplay(cap.Title, !string.IsNullOrEmpty(cap.TitleCache));
+            }
+            _ipCapFaceTicks += Stopwatch.GetTimestamp() - t0;
         }
 
         private void PumpPushFaceUpload()
@@ -433,9 +494,14 @@ namespace SeasonReview
                     head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                     head.style.alignItems = new StyleEnum<Align>(Align.Center);
                     slot.ImgEl = new Image { pickingMode = PickingMode.Ignore };
-                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(34f);
-                    slot.ImgEl.style.marginRight = new StyleLength(10f);
+                    slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(40f);
+                    slot.ImgEl.style.marginRight = new StyleLength(12f);
                     slot.ImgEl.style.flexShrink = new StyleFloat(0f);
+                    slot.ImgEl.style.backgroundColor = new StyleColor(look.CloseBg);
+                    slot.ImgEl.style.borderTopWidth = slot.ImgEl.style.borderBottomWidth = slot.ImgEl.style.borderLeftWidth = slot.ImgEl.style.borderRightWidth = new StyleFloat(1f);
+                    slot.ImgEl.style.borderTopColor = slot.ImgEl.style.borderBottomColor = slot.ImgEl.style.borderLeftColor = slot.ImgEl.style.borderRightColor = new StyleColor(look.Border);
+                    if (_clip) slot.ImgEl.style.overflow = _hidden;
+                    Round(slot.ImgEl, 20f);
                     slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                     slot.CapBadge = new VisualElement { pickingMode = PickingMode.Ignore };
                     slot.CapBadge.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -590,6 +656,7 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM push (lab): removed (" + why + ").");
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
             _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteFadeAt = DateTime.MinValue;
+            if (why != "FM tactics screen" && _ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = null; }
             _ipObject = null; _ipSettings = null;
             for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }
         }
@@ -608,7 +675,9 @@ namespace SeasonReview
                 if (_capOn) Plugin.L.LogInfo("In-FM cap (lab) last minute: " + tail);
                 if (_noteOn) Plugin.L.LogInfo("In-FM note (lab) last minute: " + tail);
             }
-            _ipLogAt = now; _ipTicks = _ipTicksMax = _ipFrames = _ipUpdates = _ipShownFrames = 0;
+            if (_capOn && _ipFrames > 0)
+                Plugin.L.LogInfo($"In-FM capface (lab) last minute: hasFace {_ipAsstTex != null}, uploads {_ipCapFaceUploads}, our work avg {_ipCapFaceTicks * 1e6 / Stopwatch.Frequency / _ipFrames:0.0} µs/frame.");
+            _ipLogAt = now; _ipTicks = _ipTicksMax = _ipFrames = _ipUpdates = _ipShownFrames = _ipCapFaceTicks = _ipCapFaceUploads = 0;
         }
     }
 }

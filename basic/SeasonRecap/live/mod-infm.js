@@ -422,7 +422,41 @@
   }
 
   // ── Assistant caption hook (Task 12: cap — reads ovCapBeat 'yagobi.ovcapup', zero new phrasing) ──
-  var CAP = { mid: '', lastText: '', lastBeatAt: 0, item: null, until: 0 };
+  var CAP = { mid: '', lastText: '', lastBeatAt: 0, item: null, until: 0, rawPhoto: '', photoId: '', photoJpeg: '', busyRaw: '', sentId: '', sentAt: 0 };
+  function capHash(s) {
+    var h = 2166136261, st = Math.max(1, (s.length / 4096) | 0);
+    for (var i = 0; i < s.length; i += st) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16) + '-' + s.length.toString(36);
+  }
+
+  function syncCapPhoto() {
+    if (!hasWord('cap')) return false;
+    var raw = '';
+    try { raw = localStorage.getItem('yagobi.coach.photo') || ''; } catch (e) { raw = ''; }
+    if (!/^data:image\/(jpeg|png|webp);base64,/i.test(raw)) {
+      CAP.rawPhoto = CAP.photoId = CAP.photoJpeg = CAP.busyRaw = CAP.sentId = ''; CAP.sentAt = 0;
+      return false;
+    }
+    if (raw !== CAP.rawPhoto && raw !== CAP.busyRaw) {
+      CAP.busyRaw = raw;
+      var id = capHash(raw), im = new Image();
+      im.onload = function () {
+        if (CAP.busyRaw !== raw) return;
+        try {
+          var cv = document.createElement('canvas'), side = Math.max(1, Math.min(im.width || 96, im.height || 96));
+          cv.width = cv.height = 96;
+          var sx = Math.max(0, ((im.width - side) / 2) | 0), sy = Math.max(0, ((im.height - side) / 2) | 0);
+          cv.getContext('2d').drawImage(im, sx, sy, side, side, 0, 0, 96, 96);
+          var jpg = cv.toDataURL('image/jpeg', 0.8);
+          if (jpg && jpg.length <= 48000) { CAP.rawPhoto = raw; CAP.photoId = id; CAP.photoJpeg = jpg; CAP.sentId = ''; S.lastSig = ''; }
+        } catch (e) { }
+        CAP.busyRaw = '';
+      };
+      im.onerror = function () { if (CAP.busyRaw === raw) CAP.busyRaw = ''; };
+      im.src = raw;
+    }
+    return !!CAP.photoJpeg;
+  }
 
   function capIsPinned() {
     var ovc = (Y.loadJson && Y.loadJson('yagobi.ovcap', null)) || {};
@@ -449,8 +483,7 @@
       CAP.lastBeatAt = beatAt;
       if (isNew) {
         CAP.lastText = txt;
-        var hasPhoto = false;
-        try { hasPhoto = /^data:image\/(jpeg|png);base64,/.test(localStorage.getItem('yagobi.coach.photo') || ''); } catch (e) { }
+        var hasPhoto = syncCapPhoto();
         var who = (Y.coachName ? Y.coachName() : '') || '비서';
         var it = { id: 'cap', kind: 'caption', place: 'bc', title: who, sub: txt, img: hasPhoto ? 'face:assistant' : 'none', ours: true };
         if (pinned) it.keep = true; else it.ttl = 15;
@@ -463,8 +496,11 @@
         CAP.until = pinned ? (now + 3600000) : Math.max(CAP.until, now + 3000);
       }
     }
+    var readyPhoto = syncCapPhoto();
     if (CAP.item) {
       if (!pinned && now >= CAP.until) { CAP.item = null; return; }
+      var wantImg = readyPhoto ? 'face:assistant' : 'none';
+      if (CAP.item.img !== wantImg) CAP.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName ? Y.coachName() : '') || CAP.item.title || '비서', sub: CAP.item.sub, img: wantImg, ours: true, keep: CAP.item.keep, ttl: CAP.item.ttl };
       out.push(CAP.item);
     }
   }
@@ -580,7 +616,11 @@
     collectNotices(d, now, items);
     collectCaption(d, now, items);
     collectNotes(d, now, items);
-    return { v: 1, spoil: readSpoil(), items: items };
+    var res = { v: 1, spoil: readSpoil(), items: items };
+    if (hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
+      res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
+    }
+    return res;
   }
 
   function sendIfNeeded(d) {
@@ -591,7 +631,9 @@
     var sig = JSON.stringify(bodyObj);
     var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
     if (sig === S.lastSig && !keepAlive) return;
+    if (sig.length > 64000 && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
     if (sig.length > 64000) return;
+    if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
 
     S.pushBusy = true;
     S.pushAt = now;
