@@ -247,7 +247,10 @@ namespace SeasonReview
                     || (shortTarget.Length > 0 && string.Equals(ShortPerson(nm), shortTarget, StringComparison.OrdinalIgnoreCase))) { idx = i; break; }
             }
             SetScorerText(_scorerName, ref _scorerNameCache, ShortPerson(scorerRaw));
-            SetScorerText(_scorerSeasonVal, ref _scorerSeasonCache, "- / -");
+            // Fable FIX-2: season goals / assists from the last full report (read before kick-off) plus this match's.
+            var ss = LiveHub.SeasonByName(scorerRaw);
+            int mg = idx >= 0 ? Math.Max(1, _scorerMenBuf[idx].Goals) : 1, ma = idx >= 0 ? Math.Max(0, _scorerMenBuf[idx].Assists) : 0;
+            SetScorerText(_scorerSeasonVal, ref _scorerSeasonCache, ss.HasValue ? ScoreText(ss.Value.Goals + mg) + " / " + ScoreText(ss.Value.Assists + ma) : "- / -");
             if (idx < 0)
             {
                 SetScorerText(_scorerNo, ref _scorerNoCache, "#-"); SetScorerText(_scorerMatchVal, ref _scorerMatchCache, "1골 · 0도움");

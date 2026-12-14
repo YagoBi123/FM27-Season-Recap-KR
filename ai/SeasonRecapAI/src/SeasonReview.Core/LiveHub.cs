@@ -29,6 +29,7 @@ namespace SeasonReview
         private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
         private static Dictionary<string, ArtworkImage> _facesByName;
+        private static Dictionary<string, (int Goals, int Assists)> _seasonByName;   // Fable FIX-2: the scorer card's 시즌 골/도움 tile
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -214,7 +215,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { _json = null; _html = null; _facesByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
+            lock (Gate) { _json = null; _html = null; _facesByName = null; _seasonByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
             try { Pictures.Clear(); } catch (Exception) { }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
@@ -339,18 +340,21 @@ namespace SeasonReview
                     if (data.Artwork != null)
                     {
                         var faces = new Dictionary<string, ArtworkImage>(StringComparer.OrdinalIgnoreCase);
+                        var season = new Dictionary<string, (int, int)>(StringComparer.OrdinalIgnoreCase);
                         foreach (var list in new[] { data.Players, data.YouthPlayers })
                         {
                             if (list == null) continue;
                             for (int i = 0; i < list.Count; i++)
                             {
                                 var pl = list[i];
+                                if (!string.IsNullOrWhiteSpace(pl?.Name) && !pl.LoanedOut) season[pl.Name.Trim()] = (pl.Goals, pl.Assists);
                                 if (string.IsNullOrWhiteSpace(pl?.Name) || pl.PersonId is not uint pid) continue;
                                 var img = data.Artwork.Face(pid);
                                 if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
                             }
                         }
                         _facesByName = faces;
+                        _seasonByName = season;
                     }
                 }
                 Task.Run(() =>
@@ -389,6 +393,15 @@ namespace SeasonReview
             Dictionary<string, ArtworkImage> map;
             lock (Gate) map = _facesByName;
             return map != null && map.TryGetValue(name.Trim(), out var img) ? img : null;
+        }
+
+        /// <summary>Fable FIX-2: a squad player's season goals / assists as the last full report read them (before this match); null when unknown.</summary>
+        public static (int Goals, int Assists)? SeasonByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, (int Goals, int Assists)> map;
+            lock (Gate) map = _seasonByName;
+            return map != null && map.TryGetValue(name.Trim(), out var v) ? v : null;
         }
 
         /// <summary>infm-v1 (lab): our club's crest colour once the crest bytes are already in memory (never triggers a main-thread disk read).</summary>

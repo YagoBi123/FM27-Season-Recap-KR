@@ -1009,6 +1009,7 @@ namespace SeasonReview
         private static int CountSideReds(List<Inc> incs, List<Man> men, Dictionary<string, double> stats)
         {
             int incReds = 0;
+            HashSet<string> seenRed = null;   // Fable FIX-1: an unknown incident of a sent-off man counts once per man
             if (incs != null)
             {
                 for (int i = 0; i < incs.Count; i++)
@@ -1017,7 +1018,8 @@ namespace SeasonReview
                     if (inc == null) continue;
                     string t = inc.type ?? "";
                     if (IsRedCardIncident(t)) incReds++;
-                    else if (IsUnknownNumericIncident(t) && !string.IsNullOrEmpty(inc.p) && IsManRedCarded(men, inc.p)) incReds++;
+                    else if (IsUnknownNumericIncident(t) && !string.IsNullOrEmpty(inc.p) && IsManRedCarded(men, inc.p)
+                        && (seenRed ??= new HashSet<string>(StringComparer.Ordinal)).Add(inc.p.Trim())) incReds++;
                 }
             }
             int menReds = 0;
@@ -1033,7 +1035,7 @@ namespace SeasonReview
         {
             if (string.IsNullOrWhiteSpace(raw)) return false;
             return raw.IndexOf("red", StringComparison.OrdinalIgnoreCase) >= 0
-                || raw.IndexOf("second", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("second yellow", StringComparison.OrdinalIgnoreCase) >= 0   // Fable FIX-1: not any 'second'
                 || raw.IndexOf("sent off", StringComparison.OrdinalIgnoreCase) >= 0
                 || raw.IndexOf("sending", StringComparison.OrdinalIgnoreCase) >= 0
                 || raw.IndexOf("퇴장", StringComparison.Ordinal) >= 0
