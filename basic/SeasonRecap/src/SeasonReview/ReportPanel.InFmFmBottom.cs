@@ -78,7 +78,7 @@ namespace SeasonReview {
                         _fbSquad = nSq; _fbCom = nCom; _fbToPx = nPx;
                     }
                 }
-                if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom(); }   // FM's binding may set values back → re-apply once a second
+                if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
             {

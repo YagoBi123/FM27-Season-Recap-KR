@@ -146,7 +146,8 @@ namespace SeasonReview
         // Pre-baked procedural textures (0 per-frame work) + async crest & MVP portrait decode
         private readonly List<Texture2D> _ppUiTextures = new();
         private readonly List<Texture2D> _ppMatchTextures = new();
-        private readonly Texture2D[,] _ppRingTextures = new Texture2D[3, 13];
+        private readonly Texture2D[,] _ppRingTextures = new Texture2D[8, 13];   // cond-fm-v1: up to 8 ring colours (FM's own, read from its card bar, or FM's default 5)
+        private readonly List<Color> _ppCondPal = new List<Color>(8);
 
         internal readonly struct PpClubBandPalette : IEquatable<PpClubBandPalette>
         {
@@ -605,7 +606,7 @@ namespace SeasonReview
                 int onMin = p.On > 0 ? p.On : (bufIdx >= 11 ? p.Mt : 0);
                 string pos = _ppColPos ? PpResolvePos(bufIdx, p) : null;
                 string dispName = PpName(p.Name);
-                bool blink = warnOn && !p.SubbedOff && (p.Yellow || (p.Cond > 0 && p.Cond < 55)) && _ppBlink;
+                bool blink = warnOn && !p.SubbedOff && p.Cond > 0 && p.Cond < 55 && _ppBlink;   // card-plain-v1 (jacob 12-15 01:58 KST '카드나오면 반짝이는거말고 그냥 노란색'): a card never blinks
 
                 // ppmix-v1: resolve live FM rating chip colour (or FM default fallback) per tick
                 Color rtBg = Color.clear, rtFg = PpPosCol;
@@ -634,12 +635,11 @@ namespace SeasonReview
                     _ppCardState[r] = cardState;
                     _ppCardMark[r].style.display = new StyleEnum<DisplayStyle>(cardState > 0 ? DisplayStyle.Flex : DisplayStyle.None);
                     if (cardState > 0) _ppCardMark[r].style.backgroundColor = new StyleColor(cardState == 2 ? PpCardRed : PpCardYellow);
-                    bool edgeOn = warnOn && cardState == 1;
+                    bool edgeOn = false;   // card-plain-v1: plain yellow / red, no red edge
                     _ppCardMark[r].style.borderTopWidth = _ppCardMark[r].style.borderBottomWidth = _ppCardMark[r].style.borderLeftWidth = _ppCardMark[r].style.borderRightWidth = new StyleFloat(edgeOn ? 1.5f : 0f);
                     if (edgeOn) _ppCardMark[r].style.borderTopColor = _ppCardMark[r].style.borderBottomColor = _ppCardMark[r].style.borderLeftColor = _ppCardMark[r].style.borderRightColor = new StyleColor(PpCardRed);
                     if (!edgeOn) _ppCardMark[r].style.opacity = new StyleFloat(1f);
                 }
-                if (warnOn && cardState == 1 && !p.SubbedOff) _ppCardMark[r].style.opacity = new StyleFloat(_ppBlink ? 1f : 0.35f);
 
                 bool inj = _ppColInj && p.Injured && !p.SubbedOff;
                 if (inj != _ppInjState[r])
@@ -1788,13 +1788,14 @@ namespace SeasonReview
                 _ppRingEmptyTex = BakePpRingStepTex(PpRingTrack, 0);
                 yield return ("pp", "BakeRing");
             }
-            for (int t = 0; t < 3; t++)
+            for (int d = 0; d < 5; d++)
             {
+                int t = PpCondPalIdx(PpCondDefault[d]);
                 _ppRingTextures[t, 0] = _ppRingEmptyTex;
                 for (int st = 1; st <= 12; st++)
                 {
                     if (_ppRingTextures[t, st] != null) continue;
-                    _ppRingTextures[t, st] = BakePpRingStepTex(t == 0 ? PpRedRing : t == 1 ? PpYellow : PpGreen, st);
+                    _ppRingTextures[t, st] = BakePpRingStepTex(_ppCondPal[t], st);
                     yield return ("pp", "BakeRing");
                 }
             }
@@ -1849,20 +1850,22 @@ namespace SeasonReview
         private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond)
         {
             if (el == null) return;
-            byte tier = cond >= 90 ? (byte)2 : cond >= 84 ? (byte)1 : (byte)0;
             int step = cond <= 0 ? 0 : cond >= 100 ? 12 : Mathf.Clamp(Mathf.RoundToInt(cond * 12f / 100f), 1, 11);
+            Color col = PpCondColour(cond);
+            int tier = step == 0 ? 0 : PpCondPalIdx(col);
             byte key = (byte)((tier << 4) | step);
             if (key == cacheKey) return;
             cacheKey = key;
-
-            var tex = step == 0 ? _ppRingEmptyTex : _ppRingTextures[tier, step];
-            if (tex != null)
+            Texture2D tex = _ppRingEmptyTex;
+            if (step > 0)
             {
-                SetPicture(el, tex);
+                tex = _ppRingTextures[tier, step];
+                if (tex == null && _ppRingEmptyTex != null) { try { tex = _ppRingTextures[tier, step] = BakePpRingStepTex(_ppCondPal[tier], step); } catch (Exception) { tex = null; } }   // a new FM colour: one 48 px ring, once
             }
+            if (tex != null) SetPicture(el, tex);
             else
             {
-                Color c = step == 0 ? PpRingTrack : tier == 2 ? PpGreen : tier == 1 ? PpYellow : PpRedRing;
+                Color c = step == 0 ? PpRingTrack : col;
                 el.style.borderTopColor = el.style.borderBottomColor = el.style.borderLeftColor = el.style.borderRightColor = new StyleColor(c);
             }
         }
@@ -2180,7 +2183,7 @@ namespace SeasonReview
             _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppBallTex = _ppMvpGradTex = _ppMvpAvatarTex = null;
             Array.Clear(_ppBands);
             _ppAppliedBandPal = default;
-            for (int t = 0; t < 3; t++) for (int s = 0; s <= 12; s++) _ppRingTextures[t, s] = null;
+            for (int t = 0; t < 8; t++) for (int s = 0; s <= 12; s++) _ppRingTextures[t, s] = null; _ppCondPal.Clear();
             for (int i = 0; i < _ppUiTextures.Count; i++)
                 try { if (_ppUiTextures[i] != null) UnityEngine.Object.Destroy(_ppUiTextures[i]); } catch (Exception) { }
             _ppUiTextures.Clear();

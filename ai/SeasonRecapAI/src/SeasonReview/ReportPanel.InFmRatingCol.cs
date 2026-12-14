@@ -20,7 +20,7 @@ namespace SeasonReview
         {
             bg = default;
             fg = Color.white;
-            return false;
+            return FmRatingLearned(rating, out bg, out fg);   // rt-fm-v1: FM's own chip colours, read from its card bar
         }
 
         // ppmix-v1: resolves live FM rating colour or FM default fallback without rebuilding rows
