@@ -189,12 +189,12 @@ namespace SeasonReview {
         // infm-aside-v1 (PC 12-14 kit-023eae98): step aside while FM's in-match tactics screen is open; Fable S-3 keeps scorer faces.
         private bool _ifAside;
         private bool InFmStepAside() {
-            bool aside = TacWatch.On;
+            bool tac = TacWatch.On, dlg = !tac && FmDialogOpen, aside = tac || dlg;   // + infm-fmmodal-v1
             if (aside == _ifAside) return aside;
             _ifAside = aside;
-            if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics screen closed, pieces back."); return false; }
-            Plugin.L.LogInfo("In-FM (lab): FM tactics screen open, pieces step aside.");
-            const string why = "FM tactics screen";
+            if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
+            string why = tac ? "FM tactics screen" : "FM dialog";
+            Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
             try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
             try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
