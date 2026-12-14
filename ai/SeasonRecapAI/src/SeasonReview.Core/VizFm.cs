@@ -156,7 +156,8 @@ namespace SeasonReview
         private static int _htTries;
         private static DateTime _htAt = DateTime.MinValue, _flagAt = DateTime.MinValue;
         private static bool _flag;
-        /// <summary>Set by the plugin: BepInEx/SeasonReview/viz-ht.flag (Core has no BepInEx reference).</summary>
+        /// <summary>Set by the plugin: BepInEx/SeasonReview/viz-ht-off.flag (Core has no BepInEx reference). rep-viz-v1 (PC 228): the read is ON
+        /// for everyone now (the half-time / full-time reports draw its pass links + average places); this file turns it off.</summary>
         public static string FlagPath;
 
         public static string HtJson { get { lock (Gate) return _htJson; } }
@@ -167,7 +168,7 @@ namespace SeasonReview
             if (now >= _flagAt)
             {
                 _flagAt = now.AddSeconds(20);
-                try { _flag = FlagPath != null && System.IO.File.Exists(FlagPath); } catch (Exception) { _flag = false; }
+                try { _flag = FlagPath == null || !System.IO.File.Exists(FlagPath); } catch (Exception) { _flag = true; }
             }
             return _flag;
         }
@@ -175,8 +176,9 @@ namespace SeasonReview
         /// <summary>Half-time of our live match (period text says half), not read yet for this match, at most 2 tries 30 s apart.</summary>
         public static bool HtDue(string matchKey, string period)
         {
-            if (matchKey == null || !IsHalfTime(period)) return false;
+            if (matchKey == null || !IsBreak(period)) return false;
             if (!FlagOn()) return false;
+            matchKey = BreakKey(matchKey, period);
             lock (Gate)
             {
                 if (matchKey != _htNext) { _htNext = matchKey; _htTries = 0; _htJson = null; }
@@ -185,6 +187,12 @@ namespace SeasonReview
         }
         /// <summary>FM's period text for the break itself ("HalfTime"), never FirstHalf / SecondHalf / ExtraTimeHalf (Fable 빌드 검수 1).</summary>
         public static bool IsHalfTime(string period) => period != null && System.Text.RegularExpressions.Regex.IsMatch(period, @"^\s*half\s*-?\s*time\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        /// <summary>rep-viz-v1: FM's full-time result screen (period "FullTime", the match still open) gets the same read once, for the 경기 끝 리포트
+        /// (the after-match vizFm read only comes once FM has processed the day, after that screen).</summary>
+        public static bool IsFullTime(string period) => period != null && System.Text.RegularExpressions.Regex.IsMatch(period, @"^\s*full\s*-?\s*time\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        public static bool IsBreak(string period) => IsHalfTime(period) || IsFullTime(period);
+        /// <summary>The key a break's read is kept under: the match key, plus "|ft" at full time (so the half-time read does not block it).</summary>
+        public static string BreakKey(string matchKey, string period) => matchKey == null ? null : IsFullTime(period) ? matchKey + "|ft" : matchKey;
         public static void HtStarted() { lock (Gate) { _htTries++; _htAt = DateTime.UtcNow.AddSeconds(30); } }
 
         public static Spec BuildHt()
@@ -224,7 +232,7 @@ namespace SeasonReview
                 string usSide = weHome ? "Home" : "Away", opSide = weHome ? "Away" : "Home";
                 var sb = new StringBuilder();
                 sb.Append("{\"key\":").Append(Q(matchKey)).Append(",\"min\":").Append(Q(m.Get("MatchTime"))).Append(",\"home\":").Append(Q(home)).Append(",\"away\":").Append(Q(away))
-                  .Append(",\"weHome\":").Append(weHome ? "true" : "false").Append(",\"raw\":{");
+                  .Append(",\"weHome\":").Append(weHome ? "true" : "false").Append(",\"ft\":").Append(matchKey != null && matchKey.EndsWith("|ft", StringComparison.Ordinal) ? "true" : "false").Append(",\"raw\":{");
                 sb.Append("\"len\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchLength"), 105))
                   .Append(",\"wid\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchWidth"), 68));
                 int n = 0;

@@ -617,9 +617,9 @@
   // with and without the ball (FM's own post-match analysis); attack → right. Without that read the 🔋 체력 box stays.
   // the FM map read for this report (HT: d.vizHt, kept by app.js as Y.state.vizHt when a later read drops it; FT: d.vizFm); mod-viz loads on first need
   function vizD(C) {
-    var d = C.d, has = C.ft ? !!(d && d.vizFm) : !!(d && (d.vizHt || (Y.state && Y.state.vizHt)));
+    var d = C.d, sv = Y.state && Y.state.vizHt, has = !!(d && (d.vizHt || sv || (C.ft && d.vizFm)));   // rep-viz-v1: FT also takes the full-time break read
     if (!has) return null;
-    if (!C.ft && !d.vizHt) { var d2 = Object.create(d); d2.vizHt = Y.state.vizHt; d = d2; }
+    if (!d.vizHt && sv) { var d2 = Object.create(d); d2.vizHt = sv; d = d2; }
     if (!Y.mods.viz && Y.loadMod && !H.vizAsk) { H.vizAsk = 1; Y.loadMod('viz', function () { try { var ov = document.getElementById('htOv'); if (ov) ov.__h = ''; if (H.open) draw(); } catch (e) { } }); }
     return d;
   }
@@ -629,9 +629,9 @@
   }
   function ftDate(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + (+m[2]) + '. ' + (+m[3]) + '.' : String(v || ''); }
   function ftHtml(C, mvp, mvpOurs, U, T, aw, xiH, statsH, flowH, condH, xgH, topH, shH) {
-    var res = C.us > C.ts ? 'w' : C.us < C.ts ? 'l' : 'd', pk = null; try { if (res === 'd' && Y.psoOf) pk = Y.psoOf(C.d, C.m); } catch (e) { pk = null; }
+    var res = C.us > C.ts ? 'w' : C.us < C.ts ? 'l' : 'd', pk = null; try { if (res === 'd') pk = soFor(C); } catch (e) { pk = null; }
     if (pk && pk.w) res = pk.w === 'W' ? 'w' : 'l';
-    var rw = pk && pk.w ? (pk.w === 'W' ? '승부차기 승' : '승부차기 패') : res === 'w' ? '승' : res === 'l' ? '패' : '무';
+    var rw = pk && pk.w ? (pk.w === 'W' ? '승부차기 승' : '승부차기 패') : pk ? '무 · 승부차기' : res === 'w' ? '승' : res === 'l' ? '패' : '무';   // pso-rep-v1: a shoot-out whose winner is not read yet still says so
     var meta = [C.m.comp ? esc(cleanName(C.m.comp)) : '', C.m.date ? esc(ftDate(C.m.date)) : ''].filter(Boolean).join(' · ');
     var hd = '<div class="ht-hd fth ' + res + '"><div class="fth-t"><span class="ht-tag">경기 종료</span><b class="fth-r">' + rw + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</div>'
       + '<div class="ht-sc">' + U + '<span class="n">' + (aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'
@@ -643,7 +643,7 @@
     var pts3 = res === 'w' ? 3 : res === 'd' ? 1 : 0, mv = pl && pl.mv != null ? (pl.mv > 0 ? '<em class="up">▲' + pl.mv + '</em>' : pl.mv < 0 ? '<em class="dn">▼' + (-pl.mv) + '</em>' : '<em>그대로</em>') : '';
     var plH = pl ? '<div class="ht-box fti-pl"><h4>📊 리그 순위 <small>다른 경기는 지금 결과대로</small></h4><p class="fti-pv"><b>' + pl.pos + '위</b> ' + mv + ' <span>승점 +' + pts3 + '</span></p>'
         + (pl.rows || []).map(function (r) { return '<div class="fti-tr' + (r.me ? ' me' : '') + '"><em>' + r.pos + '</em>' + (r.logo ? '<img src="' + esc(r.logo) + '" alt="">' : '<i></i>') + '<span>' + esc(r.team) + '</span><b>' + r.pts + '</b></div>'; }).join('') + '</div>'
-      : '<div class="ht-box fti-pl"><h4>🏆 ' + esc(cleanName(C.m.comp || '대회')) + '</h4><p class="fti-pv"><b>' + rw + '</b> <span>' + C.us + '-' + C.ts + (pk && pk.u != null ? ' (승부차기 ' + pk.u + '-' + pk.t + ')' : '') + '</span></p><p class="ht-mu">리그 경기가 아니라 순위는 그대로예요.</p></div>';
+      : '<div class="ht-box fti-pl"><h4>🏆 ' + esc(cleanName(C.m.comp || '대회')) + '</h4><p class="fti-pv"><b>' + rw + '</b> <span>' + C.us + '-' + C.ts + (pk && pk.u != null ? ' (승부차기 ' + pk.u + '-' + pk.t + ')' : '') + '</span></p><p class="ht-mu">' + (pk && pk.w ? (pk.w === 'W' ? '승부차기 끝에 다음 라운드로 가요.' : '승부차기에서 져서 여기서 멈춰요.') : pk ? '승부차기로 갈렸어요 · 결과는 FM 결과 화면에서 봐요.' : '리그 경기가 아니라 순위는 그대로예요.') + '</p></div>';
     // 🧾 경기 정리: fair or not (xG), the two halves, who came on, who comes out tired or hurt, the next match
     var W = [];
     if (C.ux != null && C.tx != null) { var dx = C.ux - C.tx; W.push(['⚖️', res === 'w' ? (dx >= -0.3 ? '<b>이길 만했어요</b>' : '<b>운도 따랐어요</b>') : res === 'l' ? (dx >= 0.3 ? '<b>억울한 패배</b>' : '<b>내용도 밀렸어요</b>') : Math.abs(dx) < 0.5 ? '<b>비길 만했어요</b>' : dx > 0 ? '<b>이길 수 있었어요</b>' : '<b>비긴 게 다행</b>']); W[0][1] += ' <small>xG ' + C.ux.toFixed(2) + ' : ' + C.tx.toFixed(2) + '</small>'; }
@@ -731,11 +731,25 @@
     if (!((m.hMen || []).length && (m.aMen || []).length)) return false;
     return PK.n >= 2;
   }
+  // pso-rep-v1 (PC 228: a cup tie lost on pens showed '무 0-0'): on FM's result screen the score text and incidents may no longer say
+  // the shoot-out, so what the scoreboard said WHILE it ran (psoOf: '(1-2)' in the score text, or the kicks counted) is kept per match.
+  var SO = { id: null, seen: false, u: null, t: null };
+  function soNote(d, m) {
+    if (!m || !m.live || !Y.psoOf) return; var id = mid(m); if (SO.id !== id) SO = { id: id, seen: false, u: null, t: null };
+    var pk = Y.psoOf(d, m); if (!pk) return; SO.seen = true; if (pk.u != null && pk.t != null && pk.u !== pk.t) { SO.u = pk.u; SO.t = pk.t; }
+  }
+  function soFor(C) {
+    var pk = null; try { pk = Y.psoOf ? Y.psoOf(C.d, C.m) : null; } catch (e) { pk = null; }
+    if (pk && pk.w) return pk;
+    if (SO.id === mid(C.m) && (SO.seen || pk)) { if (SO.u != null) return { w: SO.u > SO.t ? 'W' : 'L', u: SO.u, t: SO.t, txt: '승부차기 ' + SO.u + '-' + SO.t + ' ' + (SO.u > SO.t ? '승' : '패') }; return pk || { w: null, u: null, t: null, txt: '승부차기' }; }
+    return pk;
+  }
   function tick() {
     // ht-info-v4 (jacob 12-14 21:46 KST "디폴트를 키는걸로"): the half-time report is for everyone (설정 › 경기 중 to turn it off); the 위기 대응 card stays a lab feature
     // ht-gone-v1 (PC 227 ⚠): FM closed or the match left → the report goes too (an open HT report needs a live match and an answering FM)
     var fmGone = !!(Y.state && (Y.state.fails || 0) >= 3) || document.body.classList.contains('fm-off');
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match;
+    try { soNote(d, m); } catch (e) { }
     if (H.open && !H.ft && (!m || !m.live || m.done || fmGone)) close();
     if (H.ft && H.open && (!m || H.ftId !== mid(m))) close();
     else if (H.ft && H.open && !isFT(m)) { delete H.ftAuto[mid(m)]; close(); }

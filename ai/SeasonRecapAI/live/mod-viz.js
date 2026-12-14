@@ -1321,9 +1321,9 @@
   // maps), plus average places (in / out of possession) for the full-time box. HT = d.vizHt (read once at half-time), FT = d.vizFm.
   var RPC = { k: '', r: null };
   function repRec(d, m, ft) {
-    if (!ft) return htRec(d, m);
-    var v = d && d.vizFm; if (!v || !v.raw || !v.date) return null;
-    if (m && m.home && m.away && (v.home !== m.home || v.away !== m.away)) return null;   // another match's read
+    var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
+    if (!ft) return hft ? null : htRec(d, m);
+    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return hft ? htRec(d, m) : null;   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
     var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
     var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
     RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
