@@ -52,7 +52,7 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
-            if (start >= _ifNextSwitch && (_ifObject != null || _igObject != null || LiveMatch.LiveNow))
+            if (start >= _ifNextSwitch && (_ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || LiveMatch.LiveNow))
             {
                 _ifNextSwitch = start.AddSeconds(3);
                 try { SyncInFmSwitches(); } catch (Exception) { }
@@ -136,6 +136,7 @@ namespace SeasonReview
             bool up = _ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs);
             if (up && (now - _ifSeenAt).TotalSeconds < _ifDelay) { hs = _ifHs; @as = _ifAs; up = false; }
             bool ownGoalCard = !_igOn;   // infm-goal-v1: the Gemini GOAL box replaces this prototype card when 'goal' is listed
+            if (_ifStrip != null) _ifStrip.style.display = _barOn ? DisplayStyle.None : DisplayStyle.Flex;
 
             // Fable R-5: plain ASCII marks (FM's font may lack the prime and en dash).
             string clock = string.IsNullOrEmpty(c.Min) ? "" : c.Min.TrimEnd('\'', '\u2032') + "'";

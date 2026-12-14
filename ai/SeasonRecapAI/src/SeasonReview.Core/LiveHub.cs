@@ -28,6 +28,7 @@ namespace SeasonReview
         // (the Yagobi window outlives FM and keeps the old full answer under its fv)
         private static long _fullVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds() * 1000;
         private static ReportArtwork _art;
+        private static Dictionary<string, ArtworkImage> _facesByName;
         private static string _division;
         private static DateTime? _gameDate;
         private static DateTime _published = DateTime.MinValue, _clientSeen = DateTime.MinValue, _refreshStarted = DateTime.MinValue;
@@ -213,7 +214,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { _json = null; _html = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
+            lock (Gate) { _json = null; _html = null; _facesByName = null; _memo = _mJson = _mStats = _mPast = _mMatch = _mViz = _mVht = _mDay = null; }
             try { Pictures.Clear(); } catch (Exception) { }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
@@ -335,6 +336,22 @@ namespace SeasonReview
                         _art = data.Artwork;
                         Pictures.Clear();
                     }
+                    if (data.Artwork != null)
+                    {
+                        var faces = new Dictionary<string, ArtworkImage>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var list in new[] { data.Players, data.YouthPlayers })
+                        {
+                            if (list == null) continue;
+                            for (int i = 0; i < list.Count; i++)
+                            {
+                                var pl = list[i];
+                                if (string.IsNullOrWhiteSpace(pl?.Name) || pl.PersonId is not uint pid) continue;
+                                var img = data.Artwork.Face(pid);
+                                if (img != null && !ReferenceEquals(img, data.Artwork.Kit)) faces[pl.Name.Trim()] = img;
+                            }
+                        }
+                        _facesByName = faces;
+                    }
                 }
                 Task.Run(() =>
                 {
@@ -364,6 +381,27 @@ namespace SeasonReview
             }
         }
         private static string _buildError;
+
+        /// <summary>infm-scorer-v1 (lab): read-only lookup of a squad player's face pack image by name (null when missing; never returns the kit).</summary>
+        public static ArtworkImage FaceByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            Dictionary<string, ArtworkImage> map;
+            lock (Gate) map = _facesByName;
+            return map != null && map.TryGetValue(name.Trim(), out var img) ? img : null;
+        }
+
+        /// <summary>infm-v1 (lab): our club's crest colour once the crest bytes are already in memory (never triggers a main-thread disk read).</summary>
+        public static (byte R, byte G, byte B)? ClubColorNow
+        {
+            get
+            {
+                ReportArtwork art;
+                lock (Gate) art = _art;
+                if (art?.Crest == null || !art.Crest.Contents.IsValueCreated) return null;
+                try { return art.ClubColor; } catch (Exception) { return null; }
+            }
+        }
 
         /// <summary>The club crest, a face (or the kit) or another club's crest as a small PNG; null when there is none.</summary>
         public static byte[] Picture(string kind, uint? id, string name = null)

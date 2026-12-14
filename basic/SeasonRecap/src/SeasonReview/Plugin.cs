@@ -41,6 +41,10 @@ namespace SeasonReview
         internal static ConfigEntry<bool> AchievementToasts;
         internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
+        internal static ConfigEntry<bool> InFmBar;    // infm-bar-v1 (lab)
+        internal static ConfigEntry<bool> InFmInfo;   // infm-info-v1 (lab)
+        internal static ConfigEntry<bool> InFmScorer; // infm-scorer-v1 (lab)
+        internal static ConfigEntry<bool> InFmPp;     // infm-pp-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -127,6 +131,14 @@ namespace SeasonReview
                 "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl, dN hold seconds) switches it without a restart.");
             InFmGoal = Config.Bind("Lab", "InFmGoal", false,
                 "LAB test (off by default): draw Yagobi's GOAL box inside FM itself during our match (replaces InFmCard's prototype GOAL card when 'goal' is listed in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc goal').");
+            InFmBar = Config.Bind("Lab", "InFmBar", false,
+                "LAB test (off by default): draw Yagobi's broadcast score bar inside FM itself during our match (switch word 'bar' in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc bar').");
+            InFmInfo = Config.Bind("Lab", "InFmInfo", false,
+                "LAB test (off by default): draw Yagobi's rotating match numbers and 5-row live table card inside FM itself during our match (switch word 'info' in BepInEx\\config\\yagobi-infm.txt).");
+            InFmScorer = Config.Bind("Lab", "InFmScorer", false,
+                "LAB test (off by default): draw Yagobi's goal-scorer card inside FM itself after our goal (switch word 'scorer' in BepInEx\\config\\yagobi-infm.txt).");
+            InFmPp = Config.Bind("Lab", "InFmPp", false,
+                "LAB test (off by default): draw Yagobi's read-only player stats board inside FM itself during our match (switch word 'pp' in BepInEx\\config\\yagobi-infm.txt).");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

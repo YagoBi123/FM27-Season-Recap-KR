@@ -1,0 +1,439 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// infm-scorer-v1 (LAB, default OFF): goal-scorer spotlight card drawn inside FM27 after our team scores.
+    /// Enabled via <c>[Lab] InFmScorer</c> or <c>scorer</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
+    /// Pre-decodes starting XI faces at kick-off so zero disk I/O runs when a goal happens.
+    /// </summary>
+    internal sealed partial class ReportPanel
+    {
+        private sealed record FacePreloadBatch(string Home, string Away, List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> Results);
+        private const float ScorerWidth = 420f, ScorerPhotoSize = 96f, ScorerSideX = 24f, ScorerBarMaxW = 280f;
+        private const double ScorerFadeIn = 0.25, ScorerFadeOut = 0.50, ScorerTotal = 6.50, ScorerAfterGoalDelay = 1.20, ScorerIncidentWaitMax = 8.0;
+
+        private GameObject _scorerObject;
+        private PanelSettings _scorerSettings;
+        private VisualElement _scorerHolder, _scorerCard, _scorerPhotoBox, _scorerPhoto, _scorerSilhouette, _scorerBarTrack, _scorerBarFill;
+        private Label _scorerNo, _scorerName, _scorerMatchVal, _scorerRatingVal, _scorerSeasonVal, _scorerXgLine;
+        private Button _scorerClose;
+        private Il2CppSystem.Action _scorerCloseHandler;
+        private readonly List<object> _scorerHover = new();
+        private bool _scorerHot, _scorerLmbWasDown, _scorerDismissAsk;
+
+        private readonly LiveMatch.PlayerSnap[] _scorerMenBuf = new LiveMatch.PlayerSnap[24];
+        private readonly Dictionary<string, Texture2D> _scorerFaces = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<Texture2D> _scorerOwnedTextures = new();
+        private Task<FacePreloadBatch> _scorerPreloadTask;
+        private List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> _scorerUploadQueue;
+        private int _scorerUploadIndex, _scorerPreloadTries, _scorerHs = -1, _scorerAs = -1, _scorerOurIncFloor;
+        private DateTime _scorerNextPreloadTry = DateTime.MinValue, _scorerNextLook = DateTime.MinValue;
+        private DateTime _scorerGoalAt = DateTime.MinValue, _scorerShownAt = DateTime.MinValue, _scorerLogAt = DateTime.MinValue;
+        private bool _scorerPreloadDone, _scorerBroken, _scorerShowing, _scorerPendingGoal, _scorerPendingHome;
+        private string _scorerBuiltPlace, _scorerHomeRaw, _scorerAwayRaw, _scorerActiveName;
+        private float _scorerAppliedY = -1f, _scorerLastOpacity = -1f, _scorerBarWidth = -1f;
+        private string _scorerNoCache, _scorerNameCache, _scorerMatchCache, _scorerRatingCache, _scorerSeasonCache, _scorerXgCache;
+        private long _scorerTicks, _scorerTicksMax, _scorerFrames, _scorerUpdates, _scorerShownFrames;
+        private double _scorerCreateMs = -1;
+
+        private bool IsInFmScorerShowing => _scorerOn && _scorerShowing;
+
+        private void TickInFmScorer()
+        {
+            if (_scorerBroken) return;
+            var now = DateTime.UtcNow;
+            if (!_scorerOn) { if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("off"); return; }
+            long t0 = Stopwatch.GetTimestamp();
+            try
+            {
+                _scorerFrames++;
+                PumpScorerFaceUploads();
+                if (_scorerDismissAsk) { _scorerDismissAsk = false; DismissInFmScorer(); }
+                else if (_scorerShowing && (_scorerHot || _scorerLmbWasDown))
+                {
+                    bool lmbDown = IsDown(VkLButton) && GameHasFocus();
+                    if (_scorerHot && _scorerLmbWasDown && !lmbDown) { _scorerHot = _scorerLmbWasDown = false; DismissInFmScorer(); }
+                    else _scorerLmbWasDown = lmbDown;
+                }
+
+                var card = LiveMatch.CardNow;
+                if (card == null) { if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("no live match"); _scorerHomeRaw = _scorerAwayRaw = null; _scorerHs = _scorerAs = -1; _scorerPendingGoal = false; return; }
+                var raw = card.Value;
+                if (_open)
+                {
+                    if (_scorerShowing) DismissInFmScorer();
+                    _scorerPendingGoal = false;
+                    if (now >= _scorerNextLook) { _scorerNextLook = now.AddMilliseconds(250); InspectInFmScorer(now, HoldForSpoiler(now, raw), quiet: true); }
+                    return;
+                }
+
+                bool withBar = _barOn && _barPlace == _scorerPlace, withGoal = _igOn && _igPlace == _scorerPlace;
+                float wantY = _scorerPlace == "bl" ? (withGoal ? 234f : 144f) : (withBar ? 150f : 106f) + (withGoal ? 90f : 0f);
+                if (_scorerObject == null || _scorerBuiltPlace != _scorerPlace)
+                {
+                    if (_scorerObject != null) DestroyScorerDocument("place changed");
+                    BuildInFmScorer(wantY);
+                }
+                else if (Math.Abs(wantY - _scorerAppliedY) > 0.5f)
+                {
+                    _scorerAppliedY = wantY;
+                    if (_scorerPlace == "bl") _scorerHolder.style.bottom = wantY; else _scorerHolder.style.top = wantY;
+                }
+                if (now >= _scorerNextLook) { _scorerNextLook = now.AddMilliseconds(250); InspectInFmScorer(now, HoldForSpoiler(now, raw), quiet: false); }
+                AnimateInFmScorer(now);
+            }
+            catch (Exception e)
+            {
+                _scorerBroken = true;
+                try { Plugin.L.LogWarning("In-FM scorer (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                HideInFmScorer("error");
+            }
+            finally
+            {
+                try { long spent = Stopwatch.GetTimestamp() - t0; _scorerTicks += spent; if (spent > _scorerTicksMax) _scorerTicksMax = spent; LogInFmScorerMinute(now); }
+                catch (Exception) { }
+            }
+        }
+
+        private void ResetScorerMatch(string home, string away)
+        {
+            _scorerHomeRaw = home; _scorerAwayRaw = away; _scorerHs = _scorerAs = -1;
+            _scorerOurIncFloor = _scorerPreloadTries = _scorerUploadIndex = 0;
+            _scorerPendingGoal = _scorerPreloadDone = false;
+            _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
+            ClearScorerFaces(); DismissInFmScorer();
+        }
+
+        private void InspectInFmScorer(DateTime now,
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, bool quiet)
+        {
+            if (c.Home != _scorerHomeRaw || c.Away != _scorerAwayRaw) ResetScorerMatch(c.Home, c.Away);
+            if (!_scorerPreloadDone && _scorerPreloadTask == null && _scorerUploadQueue == null && now >= _scorerNextPreloadTry)
+                TryStartScorerFacePreload(now, c.Home, c.Away);
+
+            int hs = Whole(c.Hs), @as = Whole(c.As);
+            if (quiet || IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
+            {
+                if (_scorerShowing) DismissInFmScorer();
+                _scorerPendingGoal = false;
+                if (hs >= 0) _scorerHs = hs;
+                if (@as >= 0) _scorerAs = @as;
+                _scorerOurIncFloor = LiveMatch.LastGoalNow(c.MineHome)?.Count ?? _scorerOurIncFloor;
+                return;
+            }
+            if (_scorerHs < 0 || _scorerAs < 0) { if (hs >= 0 && @as >= 0) { _scorerHs = hs; _scorerAs = @as; _scorerOurIncFloor = LiveMatch.LastGoalNow(c.MineHome)?.Count ?? 0; } return; }
+            if (hs < 0 || @as < 0) return;
+            if (hs < _scorerHs || @as < _scorerAs)
+            {
+                _scorerPendingGoal = false; if (_scorerShowing) DismissInFmScorer();
+                _scorerHs = hs; _scorerAs = @as;
+                _scorerOurIncFloor = Math.Min(_scorerOurIncFloor, LiveMatch.LastGoalNow(c.MineHome)?.Count ?? (c.MineHome ? hs : @as));
+                return;
+            }
+            if (hs > _scorerHs || @as > _scorerAs)
+            {
+                bool homeScored = (hs - _scorerHs) >= (@as - _scorerAs) && hs > _scorerHs;
+                bool ours = homeScored == c.MineHome;
+                int prevOur = c.MineHome ? _scorerHs : _scorerAs;
+                _scorerHs = hs; _scorerAs = @as;
+                if (!ours) { _scorerPendingGoal = false; return; }
+                _scorerOurIncFloor = Math.Max(_scorerOurIncFloor, prevOur);
+                _scorerPendingGoal = true; _scorerPendingHome = homeScored; _scorerGoalAt = now;
+            }
+
+            if (_scorerPendingGoal)
+            {
+                double waited = (now - _scorerGoalAt).TotalSeconds;
+                if (waited > ScorerIncidentWaitMax) { _scorerPendingGoal = false; return; }
+                if (_igOn && _igPlace == _scorerPlace && waited < ScorerAfterGoalDelay) return;
+                var info = LiveMatch.LastGoalNow(_scorerPendingHome);
+                if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min)) { _scorerPendingGoal = false; if (_scorerShowing) DismissInFmScorer(); return; }
+                if (info.HasValue && info.Value.Count > _scorerOurIncFloor && !string.IsNullOrWhiteSpace(info.Value.Scorer))
+                {
+                    _scorerOurIncFloor = info.Value.Count; _scorerPendingGoal = false;
+                    if (!info.Value.OwnGoal) ShowInFmScorer(now, info.Value.Scorer.Trim());
+                }
+            }
+            else if (_scorerShowing && !string.IsNullOrEmpty(_scorerActiveName)) PopulateScorerStats(_scorerActiveName);
+        }
+
+        private void TryStartScorerFacePreload(DateTime now, string home, string away)
+        {
+            int count = LiveMatch.CopyOurMen(_scorerMenBuf);
+            if (count <= 0) return;
+            var requests = new List<(string Name, ArtworkImage Image)>(11);
+            for (int i = 0; i < count && requests.Count < 11; i++)
+            {
+                string nm = _scorerMenBuf[i].Name?.Trim();
+                if (!string.IsNullOrEmpty(nm) && LiveHub.FaceByName(nm) is { } img) requests.Add((nm, img));
+            }
+            if (requests.Count == 0) { if (++_scorerPreloadTries >= 4) _scorerPreloadDone = true; else _scorerNextPreloadTry = now.AddSeconds(4); return; }
+            _scorerPreloadDone = true;
+            _scorerPreloadTask = Task.Run(() =>
+            {
+                var results = new List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)>(requests.Count);
+                for (int i = 0; i < requests.Count; i++)
+                {
+                    var (nm, img) = requests[i];
+                    try
+                    {
+                        using (DiskWrites.Forbid(PanelRead.Reason))
+                        {
+                            if (img.Bytes == null) throw new InvalidDataException("Face bytes unavailable.");
+                            Plugin.LoadArtworkDecoder();
+                            results.Add((nm, img, ArtworkPixels.Decode(img, 192), null));
+                        }
+                    }
+                    catch (Exception e) { results.Add((nm, img, null, e.GetBaseException())); }
+                }
+                return new FacePreloadBatch(home, away, results);
+            });
+        }
+
+        private void PumpScorerFaceUploads()
+        {
+            if (_scorerPreloadTask != null && _scorerPreloadTask.IsCompleted)
+            {
+                var task = _scorerPreloadTask; _scorerPreloadTask = null;
+                if (!task.IsFaulted && !task.IsCanceled)
+                {
+                    var batch = task.GetAwaiter().GetResult();
+                    if (batch != null && batch.Home == _scorerHomeRaw && batch.Away == _scorerAwayRaw && batch.Results.Count > 0)
+                    { _scorerUploadQueue = batch.Results; _scorerUploadIndex = 0; }
+                }
+            }
+            if (_scorerUploadQueue == null) return;
+            if (_scorerUploadIndex >= _scorerUploadQueue.Count) { _scorerUploadQueue = null; return; }
+            var item = _scorerUploadQueue[_scorerUploadIndex++];
+            var tex = UploadPicture(item.Image, item.Pixels, item.Error);
+            if (tex == null) return;
+            _scorerOwnedTextures.Add(tex); _scorerFaces[item.Name] = tex;
+            string shortNm = ShortPerson(item.Name);
+            if (shortNm.Length > 0 && !_scorerFaces.ContainsKey(shortNm)) _scorerFaces[shortNm] = tex;
+        }
+
+        private void ShowInFmScorer(DateTime now, string scorerRaw)
+        {
+            _scorerActiveName = scorerRaw; _scorerShowing = true; _scorerShownAt = now;
+            _scorerLastOpacity = -1f; _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false;
+            var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
+            _scorerCard.style.borderLeftColor = new StyleColor(edge);
+            _scorerBarFill.style.backgroundColor = new StyleColor(edge);
+            if (!_scorerFaces.TryGetValue(scorerRaw, out var faceTex)) _scorerFaces.TryGetValue(ShortPerson(scorerRaw), out faceTex);
+            if (faceTex != null) SetPicture(_scorerPhoto, faceTex);
+            _scorerPhoto.style.display = faceTex != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _scorerSilhouette.style.display = faceTex == null ? DisplayStyle.Flex : DisplayStyle.None;
+            PopulateScorerStats(scorerRaw);
+            _scorerCard.style.opacity = new StyleFloat(0f); _scorerCard.style.display = DisplayStyle.Flex;
+        }
+
+        private void PopulateScorerStats(string scorerRaw)
+        {
+            int count = LiveMatch.CopyOurMen(_scorerMenBuf), idx = -1;
+            string shortTarget = ShortPerson(scorerRaw);
+            for (int i = 0; i < count; i++)
+            {
+                string nm = _scorerMenBuf[i].Name?.Trim() ?? "";
+                if (string.Equals(nm, scorerRaw, StringComparison.OrdinalIgnoreCase)
+                    || (shortTarget.Length > 0 && string.Equals(ShortPerson(nm), shortTarget, StringComparison.OrdinalIgnoreCase))) { idx = i; break; }
+            }
+            SetScorerText(_scorerName, ref _scorerNameCache, ShortPerson(scorerRaw));
+            SetScorerText(_scorerSeasonVal, ref _scorerSeasonCache, "- / -");
+            if (idx < 0)
+            {
+                SetScorerText(_scorerNo, ref _scorerNoCache, "#-"); SetScorerText(_scorerMatchVal, ref _scorerMatchCache, "1골 · 0도움");
+                SetScorerText(_scorerRatingVal, ref _scorerRatingCache, "-"); SetScorerText(_scorerXgLine, ref _scorerXgCache, "xG -  ·  슈팅 - / 유효 -");
+                SetScorerBarRatio(0.65f); return;
+            }
+            var m = _scorerMenBuf[idx];
+            SetScorerText(_scorerNo, ref _scorerNoCache, m.No > 0 ? "#" + ScoreText(m.No) : "#-");
+            SetScorerText(_scorerMatchVal, ref _scorerMatchCache, ScoreText(Math.Max(1, m.Goals)) + "골 · " + ScoreText(Math.Max(0, m.Assists)) + "도움");
+            SetScorerText(_scorerRatingVal, ref _scorerRatingCache, m.Rating > 0f ? m.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "-");
+            string xg = m.Xg >= 0f ? m.Xg.ToString("0.00", CultureInfo.InvariantCulture) : "-";
+            SetScorerText(_scorerXgLine, ref _scorerXgCache,
+                "xG " + xg + "  ·  슈팅 " + (m.Shots >= 0 ? ScoreText(m.Shots) : "-") + " / 유효 " + (m.OnTarget >= 0 ? ScoreText(m.OnTarget) : "-"));
+            SetScorerBarRatio(m.Rating > 0f ? m.Rating / 10f : m.Shots > 0 && m.OnTarget >= 0 ? m.OnTarget / (float)m.Shots : 0.65f);
+        }
+
+        private void SetScorerBarRatio(float ratio)
+        {
+            float w = Mathf.Round(Mathf.Clamp01(ratio) * ScorerBarMaxW);
+            if (w != _scorerBarWidth) { _scorerBarWidth = w; _scorerBarFill.style.width = w; }
+        }
+
+        private void AnimateInFmScorer(DateTime now)
+        {
+            if (!_scorerShowing) return;
+            double age = (now - _scorerShownAt).TotalSeconds;
+            if (age >= ScorerTotal) { DismissInFmScorer(); return; }
+            _scorerShownFrames++;
+            float a = age < ScorerFadeIn ? (float)(age / ScorerFadeIn) : age > ScorerTotal - ScorerFadeOut ? (float)((ScorerTotal - age) / ScorerFadeOut) : 1f;
+            float q = a >= 1f ? 1f : Mathf.Round(Mathf.Clamp01(a) * 20f) / 20f;
+            if (q != _scorerLastOpacity) { _scorerLastOpacity = q; _scorerCard.style.opacity = new StyleFloat(q); }
+        }
+
+        private void DismissInFmScorer()
+        {
+            _scorerShowing = false; _scorerActiveName = null; _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false;
+            if (_scorerCard != null && _scorerCard.style.display != DisplayStyle.None) _scorerCard.style.display = DisplayStyle.None;
+        }
+
+        private void BuildInFmScorer(float offsetY)
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            var (host, root, how) = CreateDocument(OwnName + "InFmScorer", 2.04f, out var own);
+            _scorerObject = host; _scorerSettings = own; _scorerBuiltPlace = _scorerPlace; _scorerAppliedY = offsetY;
+            root.pickingMode = PickingMode.Ignore;
+
+            var look = _igLook; var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            _scorerHolder = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerHolder.style.position = Position.Absolute;
+            _scorerHolder.style.alignItems = new StyleEnum<Align>(_scorerPlace == "tc" ? Align.Center : _scorerPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
+            if (_scorerPlace == "bl") { _scorerHolder.style.left = ScorerSideX; _scorerHolder.style.bottom = offsetY; }
+            else if (_scorerPlace == "tr") { _scorerHolder.style.right = ScorerSideX; _scorerHolder.style.top = offsetY; }
+            else { _scorerHolder.style.left = 0f; _scorerHolder.style.right = 0f; _scorerHolder.style.top = offsetY; }
+
+            _scorerCard = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerCard.style.display = DisplayStyle.None; _scorerCard.style.width = ScorerWidth;
+            _scorerCard.style.flexDirection = FlexDirection.Row; _scorerCard.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _scorerCard.style.backgroundColor = new StyleColor(look.Bg);
+            _scorerCard.style.borderTopWidth = _scorerCard.style.borderRightWidth = _scorerCard.style.borderBottomWidth = new StyleFloat(1f);
+            _scorerCard.style.borderTopColor = _scorerCard.style.borderRightColor = _scorerCard.style.borderBottomColor = new StyleColor(look.Border);
+            _scorerCard.style.borderLeftWidth = new StyleFloat(5f); _scorerCard.style.borderLeftColor = new StyleColor(edge);
+            if (_clip) _scorerCard.style.overflow = _hidden;
+            Round(_scorerCard, 7f); Pad(_scorerCard, 12f, 10f);
+
+            _scorerPhotoBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerPhotoBox.style.width = _scorerPhotoBox.style.height = ScorerPhotoSize;
+            _scorerPhotoBox.style.marginRight = 12f; _scorerPhotoBox.style.flexShrink = new StyleFloat(0f);
+            _scorerPhotoBox.style.backgroundColor = new StyleColor(look.CloseBg);
+            _scorerPhotoBox.style.borderTopWidth = _scorerPhotoBox.style.borderRightWidth = _scorerPhotoBox.style.borderBottomWidth = _scorerPhotoBox.style.borderLeftWidth = new StyleFloat(1f);
+            _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(look.Border);
+            if (_clip) _scorerPhotoBox.style.overflow = _hidden;
+            Round(_scorerPhotoBox, 6f);
+            try { _scorerPhoto = new Image(); } catch (Exception) { _scorerPhoto = new VisualElement(); }
+            _scorerPhoto.pickingMode = PickingMode.Ignore; _scorerPhoto.style.width = _scorerPhoto.style.height = ScorerPhotoSize; _scorerPhoto.style.display = DisplayStyle.None;
+            _scorerPhotoBox.Add(_scorerPhoto); _scorerPhotoBox.Add(_scorerSilhouette = BuildScorerSilhouette(look));
+
+            var body = new VisualElement { pickingMode = PickingMode.Ignore };
+            body.style.flexDirection = FlexDirection.Column; body.style.flexGrow = body.style.flexShrink = new StyleFloat(1f); body.style.minWidth = 0f;
+
+            var topRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            topRow.style.flexDirection = FlexDirection.Row; topRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _scorerNo = GoalLabel("#-", 18f, look.Accent, bold: true); _scorerNo.style.marginRight = 8f; _scorerNo.style.flexShrink = new StyleFloat(0f);
+            _scorerName = GoalLabel("", 20f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
+            topRow.Add(_scorerNo); topRow.Add(_scorerName);
+            Try(() => { _scorerClose = BuildScorerCloseButton(look); topRow.Add(_scorerClose); });
+
+            var tiles = new VisualElement { pickingMode = PickingMode.Ignore };
+            tiles.style.flexDirection = FlexDirection.Row; tiles.style.marginTop = 4f;
+            tiles.Add(BuildScorerStatCell("이 경기", out _scorerMatchVal, look, accent: true));
+            tiles.Add(BuildScorerStatCell("평점", out _scorerRatingVal, look, accent: false));
+            tiles.Add(BuildScorerStatCell("시즌 골/도움", out _scorerSeasonVal, look, accent: false));
+
+            _scorerXgLine = GoalLabel("", 18f, look.Dim, bold: false); _scorerXgLine.style.marginTop = 3f;
+            _scorerBarTrack = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerBarTrack.style.width = ScorerBarMaxW; _scorerBarTrack.style.height = 4f; _scorerBarTrack.style.marginTop = 5f;
+            _scorerBarTrack.style.backgroundColor = new StyleColor(look.CloseBg); Round(_scorerBarTrack, 2f);
+            _scorerBarFill = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerBarFill.style.height = 4f; _scorerBarFill.style.width = 0f; _scorerBarFill.style.backgroundColor = new StyleColor(edge);
+            Round(_scorerBarFill, 2f); _scorerBarTrack.Add(_scorerBarFill);
+
+            body.Add(topRow); body.Add(tiles); body.Add(_scorerXgLine); body.Add(_scorerBarTrack);
+            _scorerCard.Add(_scorerPhotoBox); _scorerCard.Add(body);
+            _scorerHolder.Add(_scorerCard); root.Add(_scorerHolder);
+            _scorerNoCache = _scorerNameCache = _scorerMatchCache = _scorerRatingCache = _scorerSeasonCache = _scorerXgCache = null; _scorerBarWidth = -1f;
+            _scorerCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            Plugin.L.LogInfo($"In-FM scorer (lab): built inside FM at '{_scorerPlace}' in {_scorerCreateMs:0.0} ms, {how}.");
+        }
+
+        private VisualElement BuildScorerStatCell(string caption, out Label val, InFmLook look, bool accent)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.flexDirection = FlexDirection.Column; box.style.marginRight = 12f;
+            box.Add(GoalLabel(caption, 18f, look.Dim, bold: false));
+            box.Add(val = GoalLabel("-", 18f, accent ? look.Accent : look.Text, bold: true));
+            return box;
+        }
+
+        private static VisualElement BuildScorerSilhouette(InFmLook look)
+        {
+            var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            wrap.style.width = wrap.style.height = ScorerPhotoSize; wrap.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => wrap.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
+            var head = new VisualElement { pickingMode = PickingMode.Ignore };
+            head.style.width = head.style.height = 30f; head.style.marginBottom = 5f; head.style.backgroundColor = new StyleColor(look.OpponentEdge); Round(head, 15f);
+            var sh = new VisualElement { pickingMode = PickingMode.Ignore };
+            sh.style.width = 62f; sh.style.height = 34f; sh.style.backgroundColor = new StyleColor(look.OpponentEdge); sh.style.borderTopLeftRadius = sh.style.borderTopRightRadius = 24f;
+            wrap.Add(head); wrap.Add(sh); return wrap;
+        }
+
+        private Button BuildScorerCloseButton(InFmLook look)
+        {
+            _scorerCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => _scorerDismissAsk = true));
+            var c = new Button { text = "×", pickingMode = PickingMode.Position };
+            c.style.fontSize = 18f; c.style.color = new StyleColor(look.Dim); c.style.backgroundColor = new StyleColor(look.CloseBg);
+            c.style.width = c.style.height = 24f; c.style.marginLeft = 8f;
+            c.style.paddingLeft = c.style.paddingRight = c.style.paddingTop = c.style.paddingBottom = 0f;
+            c.style.borderTopWidth = c.style.borderBottomWidth = c.style.borderLeftWidth = c.style.borderRightWidth = new StyleFloat(1f);
+            c.style.borderTopColor = c.style.borderBottomColor = c.style.borderLeftColor = c.style.borderRightColor = new StyleColor(look.Border);
+            Try(() => c.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            Round(c, 5f); if (_haveFont) Try(() => c.style.unityFontDefinition = new StyleFontDefinition(_font));
+            c.add_clicked(_scorerCloseHandler);
+            var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _scorerHot = true));
+            var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _scorerHot = false));
+            c.RegisterCallback(en, TrickleDown.NoTrickleDown); c.RegisterCallback(lv, TrickleDown.NoTrickleDown);
+            _scorerHover.Add(en); _scorerHover.Add(lv); return c;
+        }
+
+        private void SetScorerText(Label label, ref string cache, string value)
+        {
+            value ??= ""; if (value == cache) return;
+            cache = value; label.text = NoEmoji(value); _scorerUpdates++;
+        }
+
+        private void ClearScorerFaces()
+        {
+            _scorerFaces.Clear();
+            for (int i = 0; i < _scorerOwnedTextures.Count; i++) try { if (_scorerOwnedTextures[i] != null) UnityEngine.Object.Destroy(_scorerOwnedTextures[i]); } catch (Exception) { }
+            _scorerOwnedTextures.Clear();
+        }
+
+        private void DestroyScorerDocument(string why)
+        {
+            bool had = _scorerObject != null;
+            try { if (_scorerObject != null) UnityEngine.Object.Destroy(_scorerObject); } catch (Exception) { }
+            try { if (_scorerSettings != null) UnityEngine.Object.Destroy(_scorerSettings); } catch (Exception) { }
+            if (had) Plugin.L.LogInfo("In-FM scorer (lab): removed (" + why + ").");
+            _scorerObject = null; _scorerSettings = null;
+            _scorerHolder = _scorerCard = _scorerPhotoBox = _scorerPhoto = _scorerSilhouette = _scorerBarTrack = _scorerBarFill = null;
+            _scorerNo = _scorerName = _scorerMatchVal = _scorerRatingVal = _scorerSeasonVal = _scorerXgLine = null;
+            _scorerClose = null; _scorerCloseHandler = null; _scorerHover.Clear();
+            _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _scorerBuiltPlace = null; _scorerShowing = false;
+        }
+
+        private void HideInFmScorer(string why) { DestroyScorerDocument(why); ClearScorerFaces(); }
+
+        private void LogInFmScorerMinute(DateTime now)
+        {
+            if (_scorerLogAt == DateTime.MinValue) { _scorerLogAt = now; return; }
+            if ((now - _scorerLogAt).TotalSeconds < 60) return;
+            if (_scorerOn && _scorerFrames > 0)
+            {
+                double f = Stopwatch.Frequency;
+                Plugin.L.LogInfo($"In-FM scorer (lab) last minute: frames {_scorerFrames}, shown {_scorerShownFrames}, text updates {_scorerUpdates}, " +
+                    $"our work avg {_scorerTicks * 1e6 / f / _scorerFrames:0.0} µs/frame, worst {_scorerTicksMax * 1000.0 / f:0.00} ms, build {(_scorerCreateMs < 0 ? "-" : _scorerCreateMs.ToString("0.0"))} ms.");
+            }
+            _scorerLogAt = now; _scorerTicks = _scorerTicksMax = _scorerFrames = _scorerUpdates = _scorerShownFrames = 0;
+        }
+    }
+}

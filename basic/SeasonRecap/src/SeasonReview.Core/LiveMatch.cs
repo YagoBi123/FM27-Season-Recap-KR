@@ -998,6 +998,198 @@ namespace SeasonReview
             }
             return 0;
         }
+        /// <summary>infm-bar-v1 (lab): red-card count per side from expulsion incidents in Detail.hInc/aInc (with stats/player fallback). Read only.</summary>
+        public static (int Home, int Away) RedCardsNow()
+        {
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return (0, 0);
+            return (CountSideReds(m.hInc, m.hMen, m.hStats), CountSideReds(m.aInc, m.aMen, m.aStats));
+        }
+
+        private static int CountSideReds(List<Inc> incs, List<Man> men, Dictionary<string, double> stats)
+        {
+            int incReds = 0;
+            if (incs != null)
+            {
+                for (int i = 0; i < incs.Count; i++)
+                {
+                    var inc = incs[i];
+                    if (inc == null) continue;
+                    string t = inc.type ?? "";
+                    if (IsRedCardIncident(t)) incReds++;
+                    else if (IsUnknownNumericIncident(t) && !string.IsNullOrEmpty(inc.p) && IsManRedCarded(men, inc.p)) incReds++;
+                }
+            }
+            int menReds = 0;
+            if (men != null)
+                for (int i = 0; i < men.Count; i++)
+                    if (men[i]?.red == true) menReds++;
+            int statReds = stats != null && stats.TryGetValue("RedCards", out var sr) && sr > 0 ? (int)Math.Round(sr) : 0;
+            int n = Math.Max(incReds, Math.Max(menReds, statReds));
+            return n < 0 ? 0 : n > 3 ? 3 : n;
+        }
+
+        private static bool IsRedCardIncident(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            return raw.IndexOf("red", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("second", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("sent off", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("sending", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("퇴장", StringComparison.Ordinal) >= 0
+                || raw.IndexOf("레드", StringComparison.Ordinal) >= 0;
+        }
+
+        private static bool IsUnknownNumericIncident(string raw)
+        {
+            string t = raw.Trim();
+            if (t.Length == 0 || t == "1" || t == "6" || t == "7" || t == "8" || t == "38") return false;
+            for (int i = 0; i < t.Length; i++) if (!char.IsDigit(t[i])) return false;
+            return true;
+        }
+
+        private static bool IsManRedCarded(List<Man> men, string name)
+        {
+            if (men == null) return false;
+            for (int i = 0; i < men.Count; i++)
+                if (men[i]?.red == true && men[i].name == name) return true;
+            return false;
+        }
+
+        internal struct StatSnap
+        {
+            public string Label;
+            public double Home, Away;
+            public byte Decimals;
+            public bool Percent;
+        }
+
+        internal struct TableRowSnap
+        {
+            public int Pos, Played, Gd, Points;
+            public string Team;
+            public sbyte Arrow;
+            public bool Mine;
+        }
+
+        private static readonly (string Key, string AltKey, string Label, byte Decimals, bool Percent)[] InfoStatCatalog =
+        {
+            ("TotalPossession", "Possession", "점유율", 0, true),
+            ("ExpectedGoals", null, "xG", 1, false),
+            ("TotalShots", "Shots", "슈팅", 0, false),
+            ("ShotsOnTarget", null, "유효 슈팅", 0, false),
+            ("ChancesCreated", null, "기회 창출", 0, false),
+            ("Corners", null, "코너킥", 0, false),
+            ("PassCompletionPercentage", null, "패스 성공률", 0, true),
+            ("FoulsMade", "Fouls", "파울", 0, false),
+        };
+
+        /// <summary>infm-info-v1 (lab): copies up to <c>dst.Length</c> available match stats into a pre-allocated buffer. Read only.</summary>
+        public static int CopyMatchStats(StatSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow || (m.hStats == null && m.aStats == null)) return 0;
+            int n = 0;
+            for (int i = 0; i < InfoStatCatalog.Length && n < dst.Length; i++)
+            {
+                var def = InfoStatCatalog[i];
+                bool hasH = TryGetStatValue(m.hStats, def.Key, def.AltKey, out double hv);
+                bool hasA = TryGetStatValue(m.aStats, def.Key, def.AltKey, out double av);
+                if (!hasH && !hasA) continue;
+                dst[n++] = new StatSnap { Label = def.Label, Home = hasH ? hv : 0, Away = hasA ? av : 0, Decimals = def.Decimals, Percent = def.Percent };
+            }
+            return n;
+        }
+
+        private static bool TryGetStatValue(Dictionary<string, double> map, string k1, string k2, out double val)
+        {
+            val = 0;
+            if (map == null) return false;
+            if (map.TryGetValue(k1, out val) && double.IsFinite(val)) return true;
+            if (k2 != null && map.TryGetValue(k2, out val) && double.IsFinite(val)) return true;
+            return false;
+        }
+
+        /// <summary>infm-info-v1 (lab): copies a 5-row live table window centred on our club (2 above, ours, 2 below). Read only.</summary>
+        public static int CopyLiveTableWindow(TableRowSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var last = _last;
+            var table = last?.table;
+            if (last?.match == null || !last.match.live || !LiveNow || table == null || table.Count == 0) return 0;
+            int mineIdx = -1;
+            for (int i = 0; i < table.Count; i++)
+            {
+                var r = table[i];
+                if (r != null && (r.mine || (!string.IsNullOrEmpty(last.club) && r.team == last.club))) { mineIdx = i; break; }
+            }
+            if (mineIdx < 0) return 0;
+            int cap = Math.Min(5, Math.Min(dst.Length, table.Count));
+            int start = Math.Max(0, Math.Min(mineIdx - 2, table.Count - cap));
+            int n = 0;
+            for (int i = 0; i < cap; i++)
+            {
+                var r = table[start + i];
+                if (r == null) continue;
+                int pos = r.pos ?? (start + i + 1);
+                sbyte arr = r.arrow == "up" ? (sbyte)1 : r.arrow == "down" ? (sbyte)-1 : (sbyte)0;
+                dst[n++] = new TableRowSnap
+                {
+                    Pos = pos,
+                    Team = r.team ?? "?",
+                    Played = r.played ?? 0,
+                    Gd = (r.gf ?? 0) - (r.ga ?? 0),
+                    Points = r.points ?? 0,
+                    Arrow = arr,
+                    Mine = (start + i) == mineIdx || r.mine,
+                };
+            }
+            return n;
+        }
+
+        internal struct PlayerSnap
+        {
+            public string Name;
+            public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
+            public float Rating, Xg;
+            public bool Yellow, Red, SubbedOff;
+        }
+
+        /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
+        public static int CopyOurMen(PlayerSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0) return 0;
+            var m = _last?.match;
+            if (m == null || !m.live || !LiveNow) return 0;
+            var men = m.mineHome ? m.hMen : m.aMen;
+            if (men == null || men.Count == 0) return 0;
+            int n = 0;
+            for (int i = 0; i < men.Count && n < dst.Length; i++)
+            {
+                var p = men[i];
+                if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
+                dst[n++] = new PlayerSnap
+                {
+                    Name = p.name,
+                    No = p.no ?? 0,
+                    Goals = p.goals ?? 0,
+                    Assists = p.assists ?? 0,
+                    Shots = p.shots ?? -1,
+                    OnTarget = p.onTarget ?? -1,
+                    Cond = p.cond ?? 0,
+                    On = p.on ?? 0,
+                    Off = p.off ?? 0,
+                    Rating = p.rating is double r && double.IsFinite(r) ? (float)r : 0f,
+                    Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
+                    Yellow = p.yellow,
+                    Red = p.red,
+                    SubbedOff = p.off != null || p.gone == true,
+                };
+            }
+            return n;
+        }
+
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 

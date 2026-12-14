@@ -1,0 +1,352 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    /// <summary>
+    /// infm-pp-v1 (LAB, default OFF): read-only player stats board for our team drawn on FM27's right edge.
+    /// Enabled via <c>[Lab] InFmPp</c> or the word <c>pp</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
+    /// Pre-builds 16 rows once per match, updates changed cells at most once per second, and stays visible at Half-Time.
+    /// </summary>
+    internal sealed partial class ReportPanel
+    {
+        private const int PpMaxRows = 16;
+        private const float PpWidth = 300f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
+
+        private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
+        private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
+        private static readonly Color PpYellow = new Color(0.961f, 0.800f, 0.271f, 1f);
+        private static readonly Color PpOrangeRed = new Color(0.941f, 0.431f, 0.329f, 1f);
+
+        private GameObject _ppObject;
+        private PanelSettings _ppSettings;
+        private VisualElement _ppBoard;
+        private Label _ppHeaderMeta;
+
+        private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows];
+        private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows];
+        private readonly Label[] _ppSub = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows], _ppCond = new Label[PpMaxRows];
+
+        private readonly string[] _ppRowRawName = new string[PpMaxRows];
+        private readonly string[] _ppNoCache = new string[PpMaxRows], _ppNameCache = new string[PpMaxRows], _ppGaCache = new string[PpMaxRows];
+        private readonly string[] _ppSubCache = new string[PpMaxRows], _ppRatingCache = new string[PpMaxRows], _ppCondCache = new string[PpMaxRows];
+        private readonly byte[] _ppCardState = new byte[PpMaxRows], _ppRatingTier = new byte[PpMaxRows], _ppCondTier = new byte[PpMaxRows];
+        private readonly bool[] _ppDimState = new bool[PpMaxRows];
+
+        private readonly LiveMatch.PlayerSnap[] _ppBuf = new LiveMatch.PlayerSnap[24];
+        private readonly int[] _ppOrder = new int[PpMaxRows];
+
+        private bool _ppBroken, _ppVisible;
+        private string _ppHomeRaw, _ppAwayRaw, _ppHeaderMetaCache;
+        private Color _ppAppliedEdge;
+        private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue;
+
+        private long _ppTicks, _ppTicksMax, _ppFrames, _ppUpdates, _ppShownFrames;
+        private double _ppCreateMs = -1;
+
+        private void TickInFmPp()
+        {
+            if (_ppBroken) return;
+            var now = DateTime.UtcNow;
+            if (!_ppOn) { if (_ppObject != null) HideInFmPp("off"); return; }
+
+            long t0 = Stopwatch.GetTimestamp();
+            try
+            {
+                _ppFrames++;
+                var card = LiveMatch.CardNow;
+                if (card == null)
+                {
+                    if (_ppObject != null) HideInFmPp("no live match");
+                    _ppHomeRaw = _ppAwayRaw = null;
+                    return;
+                }
+
+                var raw = card.Value;
+                // Exception for pp: stay visible during Half-Time; hide only on Full-Time or when the recap panel is open.
+                if (_open || IsFullTimePeriod(raw.Period))
+                {
+                    SetPpVisible(false);
+                    return;
+                }
+
+                if (_ppObject == null) BuildInFmPp();
+
+                var c = HoldForSpoiler(now, raw);
+                bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
+
+                if (now >= _ppNextData)
+                {
+                    _ppNextData = now.AddMilliseconds(1000);
+                    RefreshInFmPpData(c, spoilerHeld);
+                }
+                if (_ppVisible) _ppShownFrames++;
+            }
+            catch (Exception e)
+            {
+                _ppBroken = true;
+                try { Plugin.L.LogWarning("In-FM pp (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                HideInFmPp("error");
+            }
+            finally
+            {
+                try
+                {
+                    long spent = Stopwatch.GetTimestamp() - t0;
+                    _ppTicks += spent;
+                    if (spent > _ppTicksMax) _ppTicksMax = spent;
+                    LogInFmPpMinute(now);
+                }
+                catch (Exception) { }
+            }
+        }
+
+        private void RefreshInFmPpData(
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
+            bool spoilerHeld)
+        {
+            if (c.Home != _ppHomeRaw || c.Away != _ppAwayRaw) { _ppHomeRaw = c.Home; _ppAwayRaw = c.Away; }
+
+            int total = LiveMatch.CopyOurMen(_ppBuf);
+            if (total <= 0) { SetPpVisible(false); return; }
+
+            var look = _igLook;
+            var edge = look.ResolveClubEdge(TryGetOurClubColor());
+            if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); }
+
+            // Two-pass order without allocations: active on-pitch players first, subbed-off players dimmed at the bottom.
+            int count = 0;
+            for (int i = 0; i < total && count < PpMaxRows; i++) if (!_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+            for (int i = 0; i < total && count < PpMaxRows; i++) if (_ppBuf[i].SubbedOff) _ppOrder[count++] = i;
+
+            SetPpText(_ppHeaderMeta, ref _ppHeaderMetaCache, ShortClub(c.MineHome ? c.Home : c.Away));
+
+            for (int r = 0; r < PpMaxRows; r++)
+            {
+                bool show = r < count;
+                var want = show ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_ppRows[r].style.display != want) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(want);
+                if (!show) { _ppRowRawName[r] = null; continue; }
+
+                var p = _ppBuf[_ppOrder[r]];
+                bool samePlayer = _ppRowRawName[r] == p.Name;
+                _ppRowRawName[r] = p.Name;
+
+                SetPpText(_ppNo[r], ref _ppNoCache[r], p.No > 0 ? ScoreText(p.No) : "-");
+                if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], ShortPerson(p.Name));
+
+                // Hold new goal/assist badge increments while dN spoiler hold is active; clear safely if row shifted.
+                if (!spoilerHeld)
+                {
+                    string ga = FormatGaBadge(p.Goals, p.Assists);
+                    SetPpText(_ppGa[r], ref _ppGaCache[r], ga);
+                    var gaWant = ga.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (_ppGa[r].style.display != gaWant) _ppGa[r].style.display = new StyleEnum<DisplayStyle>(gaWant);
+                }
+                else if (!samePlayer)
+                {
+                    SetPpText(_ppGa[r], ref _ppGaCache[r], "");
+                    if (_ppGa[r].style.display != DisplayStyle.None) _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                }
+
+                byte cardState = p.Red ? (byte)2 : p.Yellow ? (byte)1 : (byte)0;
+                if (cardState != _ppCardState[r])
+                {
+                    _ppCardState[r] = cardState;
+                    _ppCardMark[r].style.display = new StyleEnum<DisplayStyle>(cardState > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                    if (cardState > 0) _ppCardMark[r].style.backgroundColor = new StyleColor(cardState == 2 ? look.CancelEdge : PpYellow);
+                }
+
+                string sub = FormatSubMark(p.On, p.Off, p.SubbedOff);
+                SetPpText(_ppSub[r], ref _ppSubCache[r], sub);
+                var subWant = sub.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_ppSub[r].style.display != subWant) _ppSub[r].style.display = new StyleEnum<DisplayStyle>(subWant);
+
+                SetPpText(_ppRating[r], ref _ppRatingCache[r], p.Rating > 0f ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "-");
+                byte rtTier = RatingColorTier(p.Rating);
+                if (rtTier != _ppRatingTier[r]) { _ppRatingTier[r] = rtTier; _ppRating[r].style.color = new StyleColor(ColorForRatingTier(rtTier, look)); }
+
+                SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(p.Cond) : "-");
+                byte cdTier = CondColorTier(p.Cond);
+                if (cdTier != _ppCondTier[r]) { _ppCondTier[r] = cdTier; _ppCond[r].style.color = new StyleColor(ColorForCondTier(cdTier, look)); }
+
+                if (p.SubbedOff != _ppDimState[r]) { _ppDimState[r] = p.SubbedOff; _ppRows[r].style.opacity = new StyleFloat(p.SubbedOff ? 0.48f : 1f); }
+            }
+            SetPpVisible(true);
+        }
+
+        private void BuildInFmPp()
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            var (host, root, how) = CreateDocument(OwnName + "InFmPp", 2.01f, out var own);
+            _ppObject = host; _ppSettings = own;
+            root.pickingMode = PickingMode.Ignore;
+
+            var look = _igLook;
+            _ppAppliedEdge = look.ResolveClubEdge(TryGetOurClubColor());
+
+            _ppBoard = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ppBoard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _ppBoard.style.position = new StyleEnum<Position>(Position.Absolute);
+            _ppBoard.style.right = new StyleLength(PpRightX);
+            _ppBoard.style.top = new StyleLength(PpTopY);
+            _ppBoard.style.width = new StyleLength(PpWidth);
+            _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            _ppBoard.style.backgroundColor = new StyleColor(look.Bg);
+            _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
+            _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = new StyleColor(look.Border);
+            _ppBoard.style.borderLeftWidth = new StyleFloat(4f);
+            _ppBoard.style.borderLeftColor = new StyleColor(_ppAppliedEdge);
+            if (_clip) _ppBoard.style.overflow = _hidden;
+            Round(_ppBoard, 7f);
+            Pad(_ppBoard, 6f, 6f);
+
+            var header = new VisualElement { pickingMode = PickingMode.Ignore };
+            header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            header.style.alignItems = new StyleEnum<Align>(Align.Center);
+            header.style.height = new StyleLength(PpRowHeight);
+            header.style.marginBottom = new StyleLength(3f);
+            header.style.borderBottomWidth = new StyleFloat(1f);
+            header.style.borderBottomColor = new StyleColor(look.Divider);
+            var title = GoalLabel("선수 기록", 18f, look.Text, bold: true);
+            title.style.flexGrow = new StyleFloat(1f);
+            _ppHeaderMeta = GoalLabel("", 18f, look.Dim, bold: false);
+            header.Add(title); header.Add(_ppHeaderMeta);
+            _ppBoard.Add(header);
+
+            for (int r = 0; r < PpMaxRows; r++)
+            {
+                var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                row.style.alignItems = new StyleEnum<Align>(Align.Center);
+                row.style.height = new StyleLength(PpRowHeight);
+
+                _ppNo[r] = GoalLabel("", 18f, look.Dim, bold: true);
+                _ppNo[r].style.width = new StyleLength(24f);
+                _ppNo[r].style.marginRight = new StyleLength(4f);
+                _ppNo[r].style.flexShrink = new StyleFloat(0f);
+                Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+
+                _ppName[r] = GoalLabel("", 18f, look.Text, bold: false);
+                _ppName[r].style.maxWidth = new StyleLength(140f);
+                _ppName[r].style.minWidth = new StyleLength(52f);
+                _ppName[r].style.flexShrink = new StyleFloat(1f);
+                var sp = new VisualElement { pickingMode = PickingMode.Ignore };
+                sp.style.flexGrow = new StyleFloat(1f);
+
+                _ppGa[r] = GoalLabel("", 18f, look.Accent, bold: true);
+                _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                _ppGa[r].style.marginLeft = new StyleLength(3f);
+                _ppGa[r].style.flexShrink = new StyleFloat(0f);
+
+                var cardMark = new VisualElement { pickingMode = PickingMode.Ignore };
+                cardMark.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                cardMark.style.width = new StyleLength(7f);
+                cardMark.style.height = new StyleLength(10f);
+                cardMark.style.marginLeft = new StyleLength(3f);
+                cardMark.style.flexShrink = new StyleFloat(0f);
+                Round(cardMark, 1.5f);
+                _ppCardMark[r] = cardMark;
+
+                _ppSub[r] = GoalLabel("", 18f, look.Dim, bold: false);
+                _ppSub[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                _ppSub[r].style.marginLeft = new StyleLength(3f);
+                _ppSub[r].style.flexShrink = new StyleFloat(0f);
+
+                _ppRating[r] = GoalLabel("-", 18f, look.Dim, bold: true);
+                _ppRating[r].style.width = new StyleLength(36f);
+                _ppRating[r].style.marginLeft = new StyleLength(3f);
+                _ppRating[r].style.flexShrink = new StyleFloat(0f);
+                Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+
+                _ppCond[r] = GoalLabel("-", 18f, look.Dim, bold: true);
+                _ppCond[r].style.width = new StyleLength(30f);
+                _ppCond[r].style.marginLeft = new StyleLength(3f);
+                _ppCond[r].style.flexShrink = new StyleFloat(0f);
+                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+
+                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(sp); row.Add(_ppGa[r]); row.Add(cardMark);
+                row.Add(_ppSub[r]); row.Add(_ppRating[r]); row.Add(_ppCond[r]);
+                _ppBoard.Add(_ppRows[r] = row);
+
+                _ppRowRawName[r] = _ppNoCache[r] = _ppNameCache[r] = _ppGaCache[r] = _ppSubCache[r] = _ppRatingCache[r] = _ppCondCache[r] = null;
+                _ppCardState[r] = _ppRatingTier[r] = _ppCondTier[r] = 255;
+                _ppDimState[r] = false;
+            }
+
+            root.Add(_ppBoard);
+            _ppVisible = false; _ppHeaderMetaCache = null; _ppNextData = DateTime.MinValue;
+            _ppCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            Plugin.L.LogInfo($"In-FM pp (lab): built inside FM in {_ppCreateMs:0.0} ms, {how}.");
+        }
+
+        private static string FormatGaBadge(int goals, int assists) =>
+            goals > 0 && assists > 0 ? "G" + ScoreText(goals) + " A" + ScoreText(assists)
+            : goals > 0 ? "G" + ScoreText(goals)
+            : assists > 0 ? "A" + ScoreText(assists) : "";
+
+        private static string FormatSubMark(int on, int off, bool subbedOff) =>
+            off > 0 ? "↓" + ScoreText(off) : subbedOff ? "↓" : on > 0 ? "↑" + ScoreText(on) : "";
+
+        private static byte RatingColorTier(float r) =>
+            r <= 0f ? (byte)0 : r >= 7.5f ? (byte)4 : r >= 6.8f ? (byte)3 : r >= 6.3f ? (byte)2 : (byte)1;
+
+        private static Color ColorForRatingTier(byte tier, InFmLook look) =>
+            tier == 4 ? PpGreen : tier == 3 ? look.Text : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
+
+        private static byte CondColorTier(int c) =>
+            c <= 0 ? (byte)0 : c >= 85 ? (byte)4 : c >= 70 ? (byte)3 : c >= 55 ? (byte)2 : (byte)1;
+
+        private static Color ColorForCondTier(byte tier, InFmLook look) =>
+            tier == 4 ? PpGreen : tier == 3 ? PpLime : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
+
+        private void SetPpVisible(bool on)
+        {
+            if (_ppBoard == null || _ppVisible == on) return;
+            _ppVisible = on;
+            _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
+        }
+
+        private void SetPpText(Label label, ref string cache, string value)
+        {
+            value ??= "";
+            if (value == cache) return;
+            cache = value;
+            label.text = NoEmoji(value);
+            _ppUpdates++;
+        }
+
+        private void HideInFmPp(string why)
+        {
+            bool had = _ppObject != null;
+            try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
+            try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
+            if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
+            _ppObject = null; _ppSettings = null; _ppBoard = null; _ppHeaderMeta = null;
+            for (int i = 0; i < PpMaxRows; i++)
+            {
+                _ppRows[i] = _ppCardMark[i] = null;
+                _ppNo[i] = _ppName[i] = _ppGa[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = null;
+            }
+            _ppVisible = false;
+        }
+
+        private void LogInFmPpMinute(DateTime now)
+        {
+            if (_ppLogAt == DateTime.MinValue) { _ppLogAt = now; return; }
+            if ((now - _ppLogAt).TotalSeconds < 60) return;
+            if (_ppOn && _ppFrames > 0)
+            {
+                double f = Stopwatch.Frequency;
+                Plugin.L.LogInfo($"In-FM pp (lab) last minute: frames {_ppFrames}, shown {_ppShownFrames}, text updates {_ppUpdates}, " +
+                    $"our work avg {_ppTicks * 1e6 / f / _ppFrames:0.0} µs/frame, worst {_ppTicksMax * 1000.0 / f:0.00} ms, build {(_ppCreateMs < 0 ? "-" : _ppCreateMs.ToString("0.0"))} ms.");
+            }
+            _ppLogAt = now;
+            _ppTicks = _ppTicksMax = _ppFrames = _ppUpdates = _ppShownFrames = 0;
+        }
+    }
+}
