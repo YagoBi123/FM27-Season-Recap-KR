@@ -93,6 +93,10 @@
         return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
       }).join('');
       S.r = r;
+      // gapfreeze-v1: the report has the clips already. Don't decode any frames until a user opens one.
+      if (Y.loadMod && L.some(function (x) { return x.mine !== (x.side === 'h'); })) {
+        Y.loadMod('gapfreeze', function () { if (el.isConnected && Y.mods.gapfreeze) Y.mods.gapfreeze.report(el, L, d, r); });
+      }
     }).catch(function () { });
   }
 
@@ -221,5 +225,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, show: show, put: put } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
 })();

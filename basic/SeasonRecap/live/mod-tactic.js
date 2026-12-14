@@ -2291,6 +2291,14 @@
     return head + '<div class="tl-main tm-main"><div class="tl-left">' + (CF.move ? pitch(tt, Et, tit) : pitch(tt, Et, tit).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + pcap + '</div><div class="tl-right">' + tiBox + sayBox + famCard + '</div></div>'
       + '<div class="tm-row3">' + resCard + nxCard + '</div>';
   }
+  // gapfreeze-v1: only 성적표 (or the lab without squad attributes). No clip index, no module.
+  function recentConceded(d) {
+    try {
+      var index = Y.loadJson('yagobi.gclip.idx', null);
+      if (index && Object.keys(index).length) return Y.modPiece('gapfreeze', 'recent', [d]);
+    } catch (e) { }
+    return '';
+  }
   function html(d) {
     S.cfg = null; var CF = C0();
     if (!Y.mods.tacsim && !S.tsLoad && Y.loadMod) { S.tsLoad = 1; Y.loadMod('tacsim', function () { redraw(); }); }   // tsim-v1: 4 steps · 연쇄 반응 · 역할 사전 (lazy, ~30 KB)
@@ -2303,7 +2311,7 @@
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
-    if (noAttr) return '<div class="tl-wrap">' + head + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
+    if (noAttr) return '<div class="tl-wrap">' + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
@@ -2324,7 +2332,7 @@
     if (pg === 'mine') { fmtFetch(true); return '<div class="tl-wrap tl-pg-mine">' + nav + minePage(d, s, t, E, C, ti, CF) + '</div>'; }
     if (pg === 'new') return '<div class="tl-wrap tl-pg-new">' + nav + String(EP.st1 || '').replace('<h3><i>1</i>시작할 전술 고르기</h3>', '<h3>새 전술 고르기<small>야고비 계획을 새로 만들어요 · FM 전술은 그대로예요</small></h3>') + pan + cmp + cmp3Html(d, s) + '</div>';
     if (pg === 'prep') return '<div class="tl-wrap tl-pg-prep">' + nav + (opp || '') + (lg || '') + rows() + '</div>';
-    if (pg === 'rec') { var mh = ''; try { mh = mineHtml(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.mine', e); } return '<div class="tl-wrap tl-pg-rec">' + nav + mh + rows() + '<div class="te-folds">' + ff('rd', '역할 사전', '헷갈리는 역할 8쌍 1:1 비교 · 예전 이름(FM24 이전) → FM27 역할', function () { return Y.mods.tacsim ? Y.mods.tacsim.dict() : '<p class="empty">불러오는 중이에요…</p>'; }) + ff('gl', '용어 풀이', '맞는 정도 · 써 본 결과 · 의견 갈림 · 역할 줄임말', function () { return '<dl class="te-gl">' + EZ_GL.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>'; }).join('') + '</dl>'; }) + '</div></div>'; }
+    if (pg === 'rec') { var mh = ''; try { mh = mineHtml(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.mine', e); } return '<div class="tl-wrap tl-pg-rec">' + nav + recentConceded(d) + mh + rows() + '<div class="te-folds">' + ff('rd', '역할 사전', '헷갈리는 역할 8쌍 1:1 비교 · 예전 이름(FM24 이전) → FM27 역할', function () { return Y.mods.tacsim ? Y.mods.tacsim.dict() : '<p class="empty">불러오는 중이에요…</p>'; }) + ff('gl', '용어 풀이', '맞는 정도 · 써 본 결과 · 의견 갈림 · 역할 줄임말', function () { return '<dl class="te-gl">' + EZ_GL.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>'; }).join('') + '</dl>'; }) + '</div></div>'; }
     // 바꿔 보기: the lab's plan (KPIs · what to change · into FM) with the board, the squad tabs and the full instructions
     // 바꿔 보기 (jacob 12-12 "전술 안에 내용이 많아 → 방처럼 나눠야"): three rooms of its own — 계획·피치 · 선수·역할 · 팀 지침
     var sub = S.tsub || (function () { try { return localStorage.getItem('yagobi.tl.sub') || 'plan'; } catch (e) { return 'plan'; } })(); if (['plan', 'squad', 'ti'].indexOf(sub) < 0) sub = 'plan';
