@@ -1177,6 +1177,10 @@ namespace SeasonReview
         }
 
         /// <summary>Composites a club crest to fill the 38x38 slanted yellow trapezoid box (polygon 0 0, 100% 0, 84% 100%, 0 100%).</summary>
+        // gc-worker-v1 (PC k007: FM 'Fatal error in GC — Collecting from unknown thread'): this runs on a Task.Run worker, which IL2CPP does not
+        // know. UnityEngine.Mathf is an IL2CPP wrapper, so every call from the worker entered the game runtime off-thread. Plain System.Math only.
+        private static float Clamp01W(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+
         private static ArtworkPixels ComposePpSlantedCrest(ArtworkPixels src, int sz)
         {
             if (src == null || src.Width <= 0 || src.Height <= 0) return null;
@@ -1185,7 +1189,7 @@ namespace SeasonReview
 
             // Fit crest to fill ~92% of the square box (preserving aspect ratio, centered in the trapezoid's optical centre)
             float fit = sz * 0.92f;
-            float scale = Mathf.Min(fit / src.Width, fit / src.Height);
+            float scale = Math.Min(fit / src.Width, fit / src.Height);
             float dstW = src.Width * scale, dstH = src.Height * scale;
             float offX = (sz * 0.94f - dstW) * 0.5f;
             float offY = (sz - dstH) * 0.5f;
@@ -1197,13 +1201,13 @@ namespace SeasonReview
                 float edgeX = sz * (1f - 0.16f * tTop);
                 for (int x = 0; x < sz; x++)
                 {
-                    float cov = Mathf.Clamp01(edgeX - x);
+                    float cov = Clamp01W(edgeX - x);
                     if (cov <= 0f) continue;
 
                     float r = br, g = bg, b = bb;
                     float sx = (x + 0.5f - offX) / scale - 0.5f;
                     float sy = (y + 0.5f - offY) / scale - 0.5f;
-                    int ix = Mathf.RoundToInt(sx), iy = Mathf.RoundToInt(sy);
+                    int ix = (int)Math.Round(sx), iy = (int)Math.Round(sy);
                     if (ix >= 0 && ix < src.Width && iy >= 0 && iy < src.Height)
                     {
                         int so = (iy * src.Width + ix) * 4;
@@ -1217,10 +1221,10 @@ namespace SeasonReview
                     }
 
                     int o = (y * sz + x) * 4;
-                    rgba[o] = (byte)Mathf.RoundToInt(r);
-                    rgba[o + 1] = (byte)Mathf.RoundToInt(g);
-                    rgba[o + 2] = (byte)Mathf.RoundToInt(b);
-                    rgba[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
+                    rgba[o] = (byte)(int)Math.Round(r);
+                    rgba[o + 1] = (byte)(int)Math.Round(g);
+                    rgba[o + 2] = (byte)(int)Math.Round(b);
+                    rgba[o + 3] = (byte)(int)Math.Round(cov * 255f);
                 }
             }
             return new ArtworkPixels(sz, sz, rgba);
