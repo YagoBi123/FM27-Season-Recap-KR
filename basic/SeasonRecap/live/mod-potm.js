@@ -2,10 +2,15 @@
 (function (Y) {
   'use strict';
   if (!Y || Y.mods.potm) return;
-  // Minimal standalone layout for the data patch.
-  var style = document.createElement('style');
-  style.textContent = '.pm-home,.pm-shelf,.pm-lg{max-width:920px;margin:12px auto;padding:16px;background:#202331;color:#fafafa;border-radius:14px}.pm-cand,.pm-lg-b{display:grid;grid-template-columns:1fr 4fr;gap:14px}.pm-cand-g,.pm-lead-g,.pm-post-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pm-c,.pm-lc,.pm-post-st div{display:grid;justify-items:center;background:#323544;border-radius:8px;padding:6px}.pm-c.win{outline:2px solid gold}.pm-c-fig,.pm-l-fig{width:58px!important;height:58px!important}.pm-shelf-row{display:flex;gap:8px;overflow:auto}.pm-t{color:white!important;background:#323544;border:none;display:grid;min-width:62px;justify-items:center}.pm-t svg{height:68px}.pm-lg-b{grid-template-columns:2fr 1fr}.pm-lg li{display:grid;grid-template-columns:30px 2fr 2fr 1fr;padding:4px}.pm-lg .us{color:gold}.pm-post-fig,.pm-lg-fig{width:155px!important;height:155px!important}.pm-dialog{background:#47132b;color:white;width:410px;text-align:center;padding:18px;border:none;border-radius:12px}.pm-dialog::backdrop{background:#111a}.pm-dialog button,.pm-lg button,.pm-hide{margin:6px;color:#101422!important;background:#f7f4f0;padding:4px 8px}.pm-x{position:absolute;top:6px;right:6px}.pm-post small,.pm-post strong{display:block}.pm-cand-l h2,.pm-lc strong,.pm-c-k,.pm-post-tt{color:#ffd259}.pm-post-tag,.pm-post-mo{text-transform:uppercase;letter-spacing:2px}.pm-post-mo{margin-bottom:12px}.pm-lead small{margin-left:4px}';
-  document.head.appendChild(style);
+  Y.esCss('pm-style', 'v6-potm.css');
+  // Restrict team swatches to the panels, keeping the skin tokens as fallbacks.
+  function paint() {
+    var d = Y.state.data || {}, rules = [];
+    [d.color, d.color2].forEach(function (x, i) {
+      if (/^#?[0-9a-f]{6}$/i.test(x || '')) rules.push('--pm-kit' + i + ':#' + x.replace(/^#/, ''));
+    });
+    return rules.length ? ' style="' + rules.join(';') + '"' : '';
+  }
 
   // potm-v1 · weeksAll's season log owns the appearances, minutes, goals and ratings.
   // The match centre adds only missing details. A delayed live snapshot never enters the stored results.
@@ -438,7 +443,7 @@
     var p = a.win, wall = /^(GK|CB|DC|DL|DR|LB|RB)$/.test(p.pos);
     var cells = [wall ? [p.cs, '무실점'] : [p.g || 0, '골'], p.pos === 'GK' && p.sv != null ? [p.sv, '선방'] :
       wall && p.tk != null ? [p.tk, '태클'] : [p.a || 0, '도움'], [(+p.r).toFixed(2), '평균 평점'], [p.c, p.wins == null ? '경기' : '경기 · ' + p.wins + '승']];
-    return '<article class="pm-post"><div class="pm-post-tag">Winner</div><div class="pm-post-mo">' + monthEn(a.ym) + ' ' + a.ym.slice(0, 4) + '</div>' +
+    return '<article class="pm-post"' + paint() + '><div class="pm-post-tag"><i aria-hidden="true"></i>Winner</div><div class="pm-post-mo">' + monthEn(a.ym) + ' ' + a.ym.slice(0, 4) + '</div>' +
       '<div class="pm-post-art">' + photo(p, 'pm-post-fig') + '</div><h2 class="pm-post-tt">이달의<br>선수</h2>' +
       '<div class="pm-post-nm"><strong title="' + esc(p.n) + '">' + short(p) + '</strong><small>' +
       [a.club || d.club, p.pos, p.num ? '#' + p.num : ''].filter(Boolean).map(esc).join(' · ') + '</small></div>' +
@@ -447,7 +452,7 @@
   }
   function candidates(a) {
     var fan = a.cand.some(function (p) { return p.votes > 0; });
-    return '<section class="pm-cand" aria-label="이달의 선수 후보"><div class="pm-cand-l"><h2>이달의<br>선수<br>후보</h2><strong>' +
+    return '<section class="pm-cand"' + paint() + ' aria-label="이달의 선수 후보"><div class="pm-cand-l"><h2>이달의<br>선수<br>후보</h2><strong>' +
       (+a.ym.slice(5)) + '월 · ' + a.cand.length + '명</strong><p>공식 경기 3경기 · 200분 이상<br>평점과 포지션별 활약' +
       (fan ? '<br>팬 투표 30% 반영' : '') + '</p><button type="button" class="pm-hide" data-pm-hide="' + a.ym + '">오늘 닫기 ×</button></div>' +
       '<div class="pm-cand-g">' + a.cand.map(function (p, i) {
@@ -463,7 +468,7 @@
       (groups[season] = groups[season] || {})[+k.slice(5)] = k;
     });
     if (!ids.length) return '';
-    return '<section class="pm-shelf"><h2>🏆 이달의 선수 <small>진열장</small></h2>' + Object.keys(groups).sort().reverse().map(function (season) {
+    return '<section class="pm-shelf"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + Object.keys(groups).sort().reverse().map(function (season) {
       var row = groups[season], first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
       for (var i = 0; i < 12; i++) {
         var mo = (first + i - 1) % 12 + 1, k = row[mo];
@@ -477,7 +482,7 @@
   function leaderHtml(d, ym) {
     var rows = leaders(d, ym);
     if (!rows.length) return '';
-    return '<section class="pm-lead"><h2>' + (+ym.slice(5)) + '월 기록 리더 <small>' + esc(d.club) + ' · 공식 경기</small></h2>' +
+    return '<section class="pm-lead"' + paint() + '><h2>' + (+ym.slice(5)) + '월 기록 리더 <small>' + esc(d.club) + ' · 공식 경기</small></h2>' +
       '<div class="pm-lead-g">' + rows.map(function (p) {
         return '<div class="pm-lc">' + photo(p, 'pm-l-fig') + '<b title="' + esc(p.n) + '">' + short(p) + '</b><small>' +
           p.label + '</small><strong>' + esc(p.value) + (p.key === 'km' ? ' km' : '') + '</strong></div>';
@@ -487,7 +492,7 @@
     var top = lgTop(d, stat), rows = top.rows, keys = ['g', 'a', 'kp', 'tk', 'r'];
     if (!rows.length && !keys.some(function (k) { return lgTop(d, k).rows.length; })) return '';
     var hero = rows.find(function (r) { return r.us; }) || rows[0];
-    return '<section class="pm-lg"><div class="pm-lg-h"><h2>' + top.label + ' <small>' + top.title + '</small></h2><span>' +
+    return '<section class="pm-lg"' + paint() + '><div class="pm-lg-h"><h2>' + top.label + ' <small>' + top.title + '</small></h2><span>' +
       esc([d.season, top.league ? d.division : d.club].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="pm-tabs" role="group" aria-label="순위 항목">' + keys.map(function (k) {
         return '<button type="button" data-pm-rank="' + k + '" aria-pressed="' + (top.key === k) + '">' + PM_LABEL[k] + '</button>';
