@@ -61,17 +61,18 @@
   // pp-slim-v1 (오버레이 업그레이드 12-13, jacob picked '선수 기록 판 날씬하게' + 22:36 KST '체력숫자로'): 체력 · 평점 only by default. Goals and
   // assists already show as ⚽ / A beside the name, the team's xG · xA in the line under the table, and FM's body word as a dot beside the name
   // when it is a worry (every row said '보통' before). Every column can still be switched on in 항목.
-  var DEF = ['cond', 'rt'], DEF_OLD = ['g', 'a', 'xg', 'xa', 'rt', 'cond', 'body'];   // cond-body-swap-v1 (jacob 12-13 16:27 KST '체력이랑 컨디션 위치 바꿔'): 체력 before 컨디션
+  var DEF = ['g', 'a', 'cond', 'rt'], DEF_SLIM = ['cond', 'rt'], DEF_OLD = ['g', 'a', 'xg', 'xa', 'rt', 'cond', 'body'];   // cond-body-swap-v1 (jacob 12-13 16:27 KST '체력이랑 컨디션 위치 바꿔'): 체력 before 컨디션
   var GROUPS = ['기본', '공격', '패스', '수비', '키퍼', '기타'];
   function cfg() { var c = Y.loadJson(KEY, null) || {}, cols = (c.cols || DEF).filter(function (k) { return BY[k]; });
     if (!c.sl1 && c.cols) { var oldSet = c.cols.length === DEF_OLD.length && c.cols.every(function (k) { return DEF_OLD.indexOf(k) >= 0; });   /* Fable U2: only the exact old set */ if (oldSet) cols = DEF.slice(); c.cols = cols; c.sl1 = 1; try { Y.saveJson(KEY, c); } catch (e) { } }   /* pp-slim-v1: a saved list that is still the old default (any order) takes the new one, once */
+    if (!c.ga1 && c.cols) { if (c.cols.length === DEF_SLIM.length && c.cols.every(function (k, i) { return k === DEF_SLIM[i]; })) cols = DEF.slice(); c.cols = cols; c.ga1 = 1; try { Y.saveJson(KEY, c); } catch (e) { } }   /* pp-ga-def-v1 (Fable FIX-1 on pp-marks-v2): no G/A marks by names any more → the untouched slim default takes 골·도움 columns, once */
     if (!c.sw1 && c.cols) { var ib = cols.indexOf('body'), ic = cols.indexOf('cond'); if (ib >= 0 && ic === ib + 1) { cols[ib] = 'cond'; cols[ic] = 'body'; } c.cols = cols; c.sw1 = 1; try { Y.saveJson(KEY, c); } catch (e) { } }   /* cond-body-swap-v1: a saved order with 컨디션 right before 체력 swaps once */ return { cols: cols.length ? cols : DEF.slice(), fold: c.fold || {}, look: c.look === 'b' ? 'b' : 'a' }; }
-  function save(c) { Y.saveJson(KEY, { cols: c.cols, fold: c.fold, sw1: 1, sl1: 1, look: c.look === 'b' ? 'b' : 'a' }); }   // pp-look-v1 (jacob 12-13 'b로도 바꿀수있게'): look a = 먹빛 표 (default) · b = 중계 그래픽
+  function save(c) { Y.saveJson(KEY, { cols: c.cols, fold: c.fold, sw1: 1, sl1: 1, ga1: 1, look: c.look === 'b' ? 'b' : 'a' }); }   // pp-look-v1 (jacob 12-13 'b로도 바꿀수있게'): look a = 먹빛 표 (default) · b = 중계 그래픽
 
   // FM-style position codes (the mockup jacob picked)
   var POS = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DM', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'ST' };
   // 컨디션 = FM's own body-language word; colour from the word (Korean or English game text)
-  function bodyTone(t) { t = String(t || ''); if (/부진|나쁨|좋지 않|형편|poor|bad|awful/i.test(t)) return 'bad'; if (/좋음|훌륭|뛰어|good|excellent|great/i.test(t)) return 'ok';   /* cond-live-v1: FM's one-word performance (the negative first: '매우 좋지 않음' holds 좋) */ if (/의욕|자신|좋아|집중|침착|당당|기뻐|만족|motivat|confident|focus|happy|calm|delight/i.test(t)) return 'ok'; if (/불안|화|분노|짜증|실망|위축|긴장|겁|nervous|angry|frustrat|annoy|anxious|subdued/i.test(t)) return 'bad'; if (/지쳐|피곤|답답|힘들|무기력|tired|fatigu|jaded|listless/i.test(t)) return 'warn'; return ''; }
+  function bodyTone(t) { t = String(t || ''); if (/부진|나쁨|좋지 않|형편|poor|bad|awful|불만|불안|화남|화가|분노|짜증|실망|위축|긴장|겁|unhappy|nervous|angry|frustrat|annoy|anxious|subdued/i.test(t)) return 'bad';   /* Fable S-2 (12-14): negatives first ('불만족', 'unhappy'), no bare '화' */ if (/좋음|훌륭|뛰어|good|excellent|great/i.test(t)) return 'ok';   /* cond-live-v1: FM's one-word performance (the negative first: '매우 좋지 않음' holds 좋) */ if (/의욕|자신|좋아|집중|침착|당당|기뻐|만족|motivat|confident|focus|happy|calm|delight/i.test(t)) return 'ok'; if (/불안|화|분노|짜증|실망|위축|긴장|겁|nervous|angry|frustrat|annoy|anxious|subdued/i.test(t)) return 'bad'; if (/지쳐|피곤|답답|힘들|무기력|tired|fatigu|jaded|listless/i.test(t)) return 'warn'; return ''; }
   function rtCls(r) { return r == null ? '' : r >= 7.5 ? 'hi' : r >= 7 ? 'ok' : r < 6.5 ? 'lo' : ''; }   // cons-rt-v1 bands (7.5 · 7.0 · 6.5), same as every other screen
   function ftCls(v) { return v == null ? '' : v <= 65 ? 'r' : v <= 72 ? 'o' : v <= 80 ? 'y' : ''; }   // the 지금 평점 list's 체력 bands
 
@@ -84,13 +85,15 @@
     if (tx == null || tx === '0' || tx === '0.00' || tx === '0.0') return '<td>' + z + '</td>';   // pp-zero-v1 (jacob 12-13 18:12 KST '0이면 -이렇게'): an empty count reads as – (ratios like 0/3 stay)
     return '<td' + (v === 0 ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
   }
+  // pp-name-v3 (PC 8e1: web board 'Dael F...' while in-FM showed 'Fry'): Y.lastName is not on every page, so fall back to the last word
+  function ppLast(n) { n = cleanName(n || ''); try { if (Y.lastName) return Y.lastName(n); } catch (e) { } var w = n.trim().split(/\s+/); return w[w.length - 1] || n; }
   function nameCell(p, dot) {
-    var ic = '', gn = +p.goals || 0, an = +p.assists || 0; if (gn) ic += '<i class="pp-gi" title="골 ' + gn + '" data-n="' + (gn > 1 ? gn : '') + '">⚽' + (gn > 1 ? gn : '') + '</i>'; if (an) ic += '<i class="ppt-ai" title="도움 ' + an + '">A' + (an > 1 ? an : '') + '</i>';   // nm-fix-v1 (jacob 12-13 'G A 나오니까 밀려 옆으로'): one badge with a count, not one per goal
+    var ic = '';   // pp-marks-v2 (jacob 12-14 'g나 a ... 골 도움 칸있어서 저거없어도될듯' + '대신 카드랑 부상만 나오게'): next to the name only card + ✚, never G/A (even with the 골/도움 columns off)
     if (p.red) ic += '<i class="pp-rc" title="퇴장"></i>'; else if (p.yellow) ic += '<i class="pp-yc" title="경고"></i>';
     if (p._inj && !p._gone) ic += '<i class="pp-inj" title="부상">✚</i>';
-    if (dot) { var bt = String(p.body || p.perf || ''), bn = bodyTone(bt); if (bn === 'bad' || bn === 'warn') ic += '<i class="pp-bd ' + bn + '" title="' + esc(p.body ? 'FM 표정: ' + p.body : 'FM이 보는 오늘 경기력: ' + bt) + '"></i>'; }   // pp-slim-v1: 컨디션 column off → a worry shows as a dot
+    /* pp-marks-v2: the old 컨디션-worry dot is gone too (card + injury only) */
     var sub = ''; try { var x = p.x || {}, mt = p._gone ? (p.off != null ? p.off : x.MatchTime) : p._came ? (p.on != null ? p.on : x.MatchTime) : null; if (mt != null && !isNaN(mt) && (p._gone || p._came)) sub = '<i class="pp-sb ' + (p._gone ? 'off' : 'on') + '" title="' + Math.round(+mt) + '분 ' + (p._gone ? '교체 아웃' : '투입') + '">' + (p._gone ? '↓' : '↑') + Math.round(+mt) + '\'</i>'; } catch (e) { }
-    return '<td class="c-nm"><span class="pp-nw">' + (p.no != null && p.no !== '' ? '<u>' + p.no + '</u>' : '') + '<b>' + esc(Y.lastName ? Y.lastName(cleanName(p.name)) : p.name) + '</b>' + (ic || sub ? '<span class="pp-mks">' + ic + sub + '</span>' : '') + '</span></td>';   // nm-fix-v1: name cell is a fixed box; marks keep their place, the name is cut with '…'
+    return '<td class="c-nm"><span class="pp-nw">' + (p.no != null && p.no !== '' ? '<u>' + p.no + '</u>' : '') + '<b>' + esc(ppLast(p.name)) + '</b>' + (ic || sub ? '<span class="pp-mks">' + ic + sub + '</span>' : '') + '</span></td>';   // nm-fix-v1: name cell is a fixed box; marks keep their place, the name is cut with '…'
   }
   function lineOf(c) { c = String(c || ''); return c === 'GK' ? 0 : /^(DM|M[CLR]?)$/.test(c) ? 2 : /^(D|WB|SW)/.test(c) ? 1 : /^(AM|ST|F)/.test(c) ? 3 : null; }
   function posOf(p) { var b = ''; try { b = Y.mcBitPos(p) || p._ps || ''; } catch (e) { b = p._ps || ''; } return POS[b] || b || ''; }
@@ -140,11 +143,15 @@
 
   // row menu (A): what 야고비 can do itself, and what only FM can do (with where to find it in FM)
   var FMONLY = [
+    ['선수 교체', 'FM 경기 화면 아래 「교체」 · 나갈 선수와 들어갈 선수를 고르고 「확인」'],   // subs-fm-only-v1
     ['역할 바꾸기', 'FM 경기 화면에서 이 선수를 누르고 「역할」 · 포지션을 바꿔요'],
     ['선수 지침', 'FM에서 선수를 누르고 「선수 지침」 · 태클 · 압박 같은 걸 바꿔요'],
     ['터치라인 외침', 'FM 경기 화면 위쪽 「외침」 · 선수를 누른 뒤 고르면 그 선수에게만'],
     ['전술 조정', 'FM 경기 화면 위쪽 「전술 조정」 · 템포 · 라인 높이 같은 팀 단위 조정']
   ];
+  // subs-fm-only-v1 (jacob 12-14 21:36 KST "선수교체기능은 넣지말자 · 그런거는 에펨 원래기능쓰는걸로"): the pp board is view-only; no 선수 교체 row,
+  // mod-ppsub.js never loads, whatever 🧪 경기 중 FM 조작 says (code kept)
+  var SUBS_FM_ONLY = true;
   function closeMenu() { var o = document.getElementById('ppMenu'); if (o) o.remove(); }
   function openMenu(row) {
     closeMenu();
@@ -220,7 +227,10 @@
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     root.className = 'ppwin' + (cfg().look === 'b' ? ' pp-b' : '') + (inf ? ' pp-mg pp-mg-' + (mg === 'line' ? 'l' : 'c') : '');   // pp-look-v1 · pp-merge-v1
     var m = d && d.liveMatch && d.liveMatch.match;
-    if (!show || !m) { if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
+    // One gate for both teams and the substitution tab, including a direct redraw.
+    // deskHtml (Match Centre) does not pass through this overlay-only path.
+    if (show && m && Y.ppAside && Y.ppAside(d)) show = false;
+    if (!show || !m) { OV.hot = ''; if (OV.sent !== 'ov:hide') { OV.sent = 'ov:hide'; send('ov:hide'); } return; }
     var SB = sbOn(d);   // pp-sub-v1
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, c = cfg(), us = (mh ? !c.fold.opp : c.fold.opp) ? m.home : m.away;   // the title names the team whose table is shown
     var pc = c.fold.opp ? null : clubTone(d.color || '#7a1f2b');   // Fable 616 FIX-P1: ink or white text by brightness; very dark colours lifted so the edge/plate still shows
