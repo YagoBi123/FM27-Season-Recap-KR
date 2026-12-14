@@ -991,7 +991,7 @@
           const above=x<35&&y>22, tx=above?Math.max(1,x-8):x<35?x+10:Math.max(25,x-(recent?13:10));
           s+=text(tx,above?y-7:y+4,minute(g.min),recent?gold:grey,recent?12:11,x<35?'start':'end');
         });
-      } else if (goals.length) {
+      } else if (goals.length>1) {   // goal-min-once-v1: one goal's minute is already on the left tag
         // Time-only events never get a point inside a goalmouth.
         s=text(51,14,'득점 시각',grey,11,'middle');
         goals.forEach((g,i)=>{
@@ -999,7 +999,7 @@
           s+=box(x-15,23,30,22,recent?'#453323':'#2a232b',3)+text(x,38,minute(g.min),recent?gold:white,12,'middle');
         });
       }
-      const x=goals.length?111:55;
+      const x=(placed||goals.length>1)?111:55;
       if (season) s+=text(x,12,'시즌')+text(x,34,season,gold,16,'start',61);
       if (win) s+=text(x,season?49:31,win,white);
       return svg([info&&(info+(placed?' 득점 위치':' 득점')),season&&'시즌 '+season,win].filter(Boolean).join('. '),s);
