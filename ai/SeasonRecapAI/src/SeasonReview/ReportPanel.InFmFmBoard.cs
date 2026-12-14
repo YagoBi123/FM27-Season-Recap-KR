@@ -40,8 +40,8 @@ namespace SeasonReview
             {
                 if (_fmSbEl != null)
                 {
-                    bool alive = false; try { alive = _fmSbEl.parent != null && _fmSbEl.panel != null && _fmSbEl.worldBound.width > 1f; /* Fable R-1: a detached branch is not alive */ } catch (Exception) { }
-                    if (!alive) { _fmSbEl = null; _fmSbHidden = false; }
+                    bool alive = false; try { alive = _fmSbEl.parent != null && !float.IsNaN(_fmSbEl.worldBound.width) && _fmSbEl.worldBound.width > 1f;   /* Fable re-check: no .panel (empty through the game wrapper) */ /* Fable R-1: a detached branch is not alive */ } catch (Exception) { }
+                    if (!alive) { RestoreFmBoard("pick lost"); _fmSbEl = null; _fmSbHidden = false; }   // Fable re-check: give FM's value back before dropping the pick
                 }
                 if (_fmSbEl == null)
                 {
@@ -61,7 +61,7 @@ namespace SeasonReview
                         try { var wb = _fmSbEl.worldBound; if (wb.width > 1f) _fmSbRect = new Rect(wb.xMin * _fmSbToPx, wb.yMin * _fmSbToPx, wb.width * _fmSbToPx, wb.height * _fmSbToPx); } catch (Exception) { }   // Fable R-3
                         // Fable R-1: the pick holds only while its label still reads like a match clock
                         string ct = null; try { ct = _fmSbClock?.TryCast<TextElement>()?.text?.Trim(); } catch (Exception) { }
-                        if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; return; }
+                        if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; _fmSbHidden = false; return; }
                         bool shown = true; try { shown = _fmSbEl.resolvedStyle.opacity > 0.01f; } catch (Exception) { }
                         if (shown || !_fmSbHidden)
                         {

@@ -30,6 +30,7 @@ namespace SeasonReview
         private Color _barAppliedEdge;
         private long _barTicks, _barTicksMax, _barFrames, _barUpdates, _barShownFrames;
         private double _barCreateMs = -1;
+        private float _barBoxScale = 1f;
 
         private static string CurrentInFmMatchKey() => LiveMatch.CardNow is { } c ? (c.Home ?? "") + "|" + (c.Away ?? "") : null;
 
@@ -76,6 +77,7 @@ namespace SeasonReview
                 if (!_moveBroken && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
                 if (now >= _barNextLook) { _barNextLook = now.AddMilliseconds(250); InspectInFmBar(now, HoldForSpoiler(now, card.Value)); }
                 if (_barVisible) { UpdateBarScoreFlash(now); _barShownFrames++; }
+                TickBarGoals(now, card.Value.MineHome, _barPrevHs, _barPrevAs, _barBoxScale);   // bar-goals-v1
             }
             catch (Exception e)
             {
@@ -235,7 +237,7 @@ namespace SeasonReview
             });
 
             DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
-            _barHolder.Add(_barBox); root.Add(_barHolder);
+            _barHolder.Add(_barBox); BuildBarGoals(_barHolder, look); _barBoxScale = bScale; root.Add(_barHolder);   // bar-goals-v1
             _barVisible = _barMineStyleSet = false;
             _barHomeRaw = _barAwayRaw = _barMinRaw = _barPeriodRaw = null;
             _barHomeFlashAlpha = _barAwayFlashAlpha = -1f; _barPrevHomeReds = _barPrevAwayReds = -1;
@@ -294,7 +296,7 @@ namespace SeasonReview
             // one-board-fix1 (Fable FIX-1): every path that takes our board away gives FM's back, except an immediate rebuild
             if (why != "place changed" && why != "sbskin changed" && why != "set change" && why != "part change" && why != "move switch" && !why.StartsWith("fm board", StringComparison.Ordinal))
                 try { RestoreFmBoard(why); } catch (Exception) { }
-            _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
+            ClearBarGoalRefs(); _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
             ResetSkinnedBarRefs(why == "off" || why == "shutdown" || why == "panel off" || why == "panel disabled" || why == "error" || why == "no live match");
