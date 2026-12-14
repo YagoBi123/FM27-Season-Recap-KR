@@ -2619,6 +2619,7 @@
   // 🏅 업적: a small surprise bonus on top of the match money (jacob: "보너스 느낌"). Five steps per line, paid once each.
   var ACH_T = [null, ['브론즈', 'I', 300], ['실버', 'II', 800], ['골드', 'III', 2000], ['플래티넘', 'IV', 5000], ['레전드', 'V', 12000]];   // reward in Y코인 for a big club; smaller clubs get less, at least 40%
   var ACH = [
+    ['capsule3', '🔮', '시즌 예언가', '시즌 전 예상 세 가지 이상 적중', [3], '개', 'stamp'],
     ['sub', '📣', '구독 행진', '구독 알림', [10, 40, 120, 300, 800], '번'],
     ['view', '👀', '시청자 신기록', '최고 동시 시청자', [15000, 22000, 32000, 45000, 70000], '명'],
     ['coin', '🪙', 'Y코인 부자', '모은 ' + CUR.name, [50000, 200000, 600000, 1500000, 4000000], 'Y'],
@@ -2925,7 +2926,7 @@
     if (noPay()) return;
     var s = shop(); if (!s) return; achSt(); var A = s.ach, n = 0, GOT = []; fcV520();
     try { titleTick(); } catch (e) { }
-    ACH.forEach(function (a) { if (ACH_CUT[a[0]]) return; var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
+    ACH.forEach(function (a) { if (a[6] === 'stamp' || ACH_CUT[a[0]]) return; var lv = achLevel(a); for (var t = 1; t <= lv; t++) { var key = a[0] + '.' + t; if (A.got[key]) continue;
       // first run on an old career: steps already passed are marked without paying (no flood), only the next step pays
       if (!A.init) { A.got[key] = -1; continue; }
       var pay = achPay(t); A.got[key] = Date.now(); A.paid += pay; s.earned += pay; A.fresh = (A.fresh || 0) + 1; n++;
@@ -2941,12 +2942,18 @@
     if (n || !A.saved) { A.saved = 1; fcSave(true); if (n && SH_OPEN) shDraw(); }
   }
   function achHtml() {
-    var s = shop(), A = s.ach || { got: {}, paid: 0 }, done = 0, AL = ACH.filter(function (a) { return !ACH_CUT[a[0]] && !(QUIET && QX[a[0]] && !achLevel(a)); }), all = AL.length * 5;
+    var s = shop(), A = s.ach || { got: {}, paid: 0 }, done = 0, AL = ACH.filter(function (a) { return a[6] !== 'stamp' && !ACH_CUT[a[0]] && !(QUIET && QX[a[0]] && !achLevel(a)); }), all = AL.length * 5;
     var rows = AL.map(function (a) { var lv = achLevel(a), v = achVal(a[0]), nx = lv < 5 ? a[4][lv] * (a[0] === 'coin' ? 100 : 1) : null, pv = lv ? a[4][lv - 1] * (a[0] === 'coin' ? 100 : 1) : 0; done += lv;
       var pct = nx ? Math.max(0, Math.min(100, (v - pv) / (nx - pv) * 100)) : 100;
       return '<div class="ach-r lv' + lv + '"><i class="ach-ic">' + a[1] + '</i><div class="ach-m"><b>' + esc(a[2]) + (lv ? ' <em class="ach-t at' + lv + '">' + ACH_T[lv][0] + '</em>' : '') + '</b><small>' + esc(a[3]) + ' ' + (a[0] === 'coin' ? won(v) : achFmt(a, v).replace(/[^\d.,만]+$/, '') ) + (nx ? ' / ' + achFmt(a, a[4][lv]) : ' · 모두 달성') + '</small><u><span style="width:' + pct.toFixed(1) + '%"></span></u></div>'
         + '<div class="ach-st">' + [1, 2, 3, 4, 5].map(function (t) { return '<i class="at' + t + (t <= lv ? ' on' : '') + '" title="' + ACH_T[t][0] + ' · ' + esc(a[3]) + ' ' + esc(String(a[0] === 'coin' ? wonT(a[4][t - 1] * 100) : a[4][t - 1].toLocaleString('ko-KR') + a[5])) + ' · 보상 ' + wonT(achPay(t)) + '"></i>'; }).join('') + '</div>'
         + '<div class="ach-pay">' + (nx ? '+' + won(achPay(lv + 1)) : '✓') + '</div></div>'; }).join('');
+    // Career stamp, independent of the five paid levels and their notification feed.
+    if (Y.state.data && Y.capsuleBadge && Y.capsuleBadge(Y.state.data)) {
+      var badge = ACH.filter(function (a) { return a[0] === 'capsule3'; })[0];
+      rows += '<div class="ach-r lv5"><i class="ach-ic">' + badge[1] + '</i><div class="ach-m"><b>' + badge[2] + '</b><small>' + badge[3] + '</small></div><div class="ach-st"></div><div class="ach-pay">달성</div></div>';
+      all++; done++;
+    }
     A.fresh = 0; var HD = A.hid || {}, hn = ACH_H.filter(function (h) { return HD[h[0]]; }).length;
     rows += '<div class="ach-hh">🔒 숨겨진 업적 <small>' + hn + ' / ' + ACH_H.length + ' · 조건은 이뤄야 보여요 · 처음엔 전액, 다시 하면 25% (시즌마다 5번까지)</small></div>' + ACH_H.map(function (h) { var got = HD[h[0]];
       return '<div class="ach-r hid' + (got ? ' lv5' : '') + '"><i class="ach-ic">' + (got ? h[1] : '❔') + '</i><div class="ach-m"><b>' + (got ? esc(h[2]) + ' <em class="ach-t at4">' + ((A.hcnt || {})[h[0]] > 1 ? A.hcnt[h[0]] + '회 달성' : '발견') + '</em>' : '???') + '</b><small>' + (got ? esc(h[3]) : '아직 아무도 모르는 업적이에요') + '</small></div><div class="ach-st"></div><div class="ach-pay">' + (h[4] === 0 ? '도장' : got ? '다시 +' + won(Math.max(1000, Math.round(h[4] * 25 * Math.max(0.4, Math.min(1, shPerMatch() / 300000)) / 1000) * 1000)) : '+?') + '</div></div>'; }).join('');
@@ -3932,7 +3939,7 @@
     if (o.id === id && o.name === (it ? it[1] : '')) return; Y.saveJson(k, { id: id, name: it ? it[1] : '', icon: it ? it[3] : '' }); } catch (e) { } }
   Y.shop.achFresh = function () { try { var s = fcEnsure() && shop(); return s && s.ach ? s.ach.fresh || 0 : 0; } catch (e) { return 0; } };
   Y.shop.nextAch = function () { if (!fcEnsure()) return null; var best = null;
-    ACH.forEach(function (a) { if (ACH_CUT[a[0]] || QUIET && QX[a[0]]) return; var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);
+    ACH.forEach(function (a) { if (a[6] === 'stamp' || ACH_CUT[a[0]] || QUIET && QX[a[0]]) return; var lv = achLevel(a); if (lv >= 5) return; var m = a[0] === 'coin' ? 100 : 1, v = achVal(a[0]), nx = a[4][lv] * m, pv = lv ? a[4][lv - 1] * m : 0, p = (v - pv) / Math.max(1, nx - pv);
       if (!best || p > best.p) best = { p: p, icon: a[1], name: a[2], tier: ACH_T[lv + 1][0], left: a[0] === 'coin' ? wonT(nx - v) : achFmt(a, Math.max(1, Math.ceil((nx - v) / m))) }; });
     return best; };
   Y.shop.cardsPage = function () { if (!fcEnsure()) return ''; var L = shop().cards || []; if (!L.length) return cardsStrip(); return '<div class="fcd-grid">' + L.map(function (c) { return cardHtml(c); }).join('') + '</div>'; };

@@ -2822,7 +2822,8 @@
     // Season outlook and the finishing-place table on the left; the next match and the rest on the right.
     var matchSide = v6On() ? '' : fixtureOdds(d, st);
     html += '<div class="cols"><div class="stack">';
-    var prsTop = v6On() && (prsSeason(d) || prsKept(d)) ? '<div class="prs-top" style="margin-bottom:14px">' + modPiece('prs', 'page', [d]) + '</div>' : '';   // prs-v1: 시즌 프리뷰 (before the first league game) / 시즌 전 예상 vs 지금
+    var prsTop = v6On() && (prsSeason(d) || prsKept(d) || capsuleKept(d)) ? '<div class="prs-top" style="margin-bottom:14px">' + modPiece('prs', 'page', [d]) + '</div>' : '';   // prs-v1: 시즌 프리뷰 (before the first league game) / 시즌 전 예상 vs 지금
+    if (!prsTop && capsulePre(d)) prsTop = modPiece('capsule', 'render', [d, 'preview']);
     if (!sim) {
       if (prsTop && prsSeason(d)) { v.innerHTML = prsTop; return; }   // prs-v1: before the first league game the preview IS this page (the empty forecast boxes wait for games)
       v.innerHTML = prsTop + html + matchSide + '</div><div class="stack"><div class="card"><h3>최종 순위 예측</h3><p class="empty">리그 경기가 조금 더 쌓이면 예측이 나와요. (각 팀 1경기 이상, 남은 경기가 있어야 해요)</p></div></div></div>'
@@ -3091,6 +3092,13 @@
   function noLeagueYet(d) { try { if (d.status && d.status.played > 0) return false; if ((((d.chart || {}).rounds) || []).some(function (r) { return r && r.res; })) return false; return !seasonGames(d).some(function (m) { return m && m.res && (m.lg || m.league || (d.division && m.comp === d.division)); }); } catch (e) { return false; } }
   function prsSeason(d) { try { if (!v6On() || !d || d.seasonComplete || state.noClub || gameLive(d) || !noLeagueYet(d)) return false; var op = (d.next || []).filter(function (g) { return g && g.league && g.date; })[0]; return !!op && (!d.gameDate || String(op.date).slice(0, 10) >= String(d.gameDate).slice(0, 10)); } catch (e) { return false; } }
   function prsHome(d) { if (!prsSeason(d)) return false; try { return localStorage.getItem('yagobi.prs.off.' + (d.career || d.club || '') + '.' + (d.season || '')) !== '1'; } catch (e) { return true; } }
+  function capsulePre(d) {
+    return d && d.club && !state.noClub && !d.seasonComplete && /^(preseason|pre)$/.test(d.phase) && !gameLive(d) && noLeagueYet(d);
+  }
+  function capsuleKept(d) {
+    var c = d && loadJson(careerKey(d, 'capsule'), null);
+    return c && c.y === d.season && c.picks && c.picks.club === d.club ? c : null;
+  }
   function prsKept(d) { try { var s = loadJson(careerKey(d, 'prs'), null), m = String(d.season || '').match(/\d{4}/); return !!(s && m && s.y === +m[0]); } catch (e) { return false; } }
   // in season: the 8 경우의 수 are scored once a game day (the in-FM recap reads the count), only when the preview was made this season
   function prsTick(d) { if (!v6On() || !d || !d.gameDate || state.prsTk === d.gameDate || prsSeason(d) || !prsKept(d)) return; state.prsTk = d.gameDate; loadMod('prs', function () { try { window.YG.mods.prs.tick(state.data || d); } catch (e) { modDiag('prs.tick', e); } }); }
@@ -8729,7 +8737,9 @@
       if (rows && had.d && !((had.d.table || []).length >= 4)) { had.d.table = rows; try { localStorage.setItem(rvSnapKey(d), JSON.stringify(all)); } catch (e) { } }
       return;
     }
-    var snap = {}; RV_KEEP.forEach(function (k) { if (d[k] != null) snap[k] = d[k]; });
+    var snap = {};
+    if (window.YG.mods.capsule) snap._capsuleLine = window.YG.mods.capsule.line(d) || undefined;
+    RV_KEEP.forEach(function (k) { if (d[k] != null) snap[k] = d[k]; });
     if (rows && !((snap.table || []).length >= 4)) snap.table = rows;
     var text = ''; try { text = JSON.stringify(snap); } catch (e) { return; }
     if (text.length > 220000) { delete snap.extras; delete snap.paper; delete snap.news; }
@@ -8934,6 +8944,10 @@
     var k6 = function (list) { list = list.filter(rvKShow); return '<div class="rvx-kpis n' + list.length + '">' + list.map(function (x) { return '<div class="rvx-k' + rvKW(x) + '"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2] || '') + '</span></div>'; }).join('') + '</div>'; };
     var m = S.market || {}, r = S.records || {}, gd = (st.goalsFor || 0) - (st.goalsAgainst || 0), n = (st.won || 0) + (st.drawn || 0) + (st.lost || 0);
     var wonT = []; (S.trophies || []).forEach(function (t) { if ((t.seasons || []).indexOf(S.season) >= 0) wonT.push(t.name); }); (S.cups || []).forEach(function (c) { if (c.winner && wonT.map(function (x) { return x.replace(/\s/g, ''); }).indexOf(String(c.name).replace(/\s/g, '')) < 0) wonT.push(c.name); });
+    if (done && page === 'home') {
+      if (cur.kind === 'snap' && S._capsuleLine) html += '<p class="rvx-note">' + esc(S._capsuleLine) + '</p>';
+      else if (capsuleKept(S)) html += modPiece('capsule', 'render', [S, 'summary']);
+    }
     if (pre && page === 'home') {
       html += '<div class="rvx-hero">' + (S.hasCrest && cur.kind === 'live' ? '<img class="rvx-crest" src="/img/crest?v=' + encodeURIComponent(S.club || '') + '" alt="" onerror="this.remove()">' : '<span class="rvx-crest ph">' + esc((S.club || 'Y').charAt(0)) + '</span>')
         + '<div class="rvx-hl"><span class="rvx-kick">시즌 시작 전' + (S.gameDate ? ' · ' + esc(ymd(S.gameDate)) : '') + '</span><h1>' + esc((S.club || '우리 팀') + ', ' + (S.season || '새') + ' 시즌 출발선') + '</h1><p>' + esc([S.division, S.leagueObjective ? '이사회 목표: ' + S.leagueObjective : ''].filter(Boolean).join(' · ')) + '</p>'
@@ -9524,6 +9538,7 @@
     var seg = function (key, opts) { return '<div class="seg">' + opts.map(function (x) { return '<button type="button" class="' + (o[key] === x[0] ? 'on' : '') + '"' + (x[2] ? ' disabled title="' + x[2] + '"' : '') + ' data-rcset="' + key + ':' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     var tw = o.shape === 'land' ? 1600 : 1080, th = o.shape === 'land' ? 900 : 1350, tk = o.shape === 'land' ? 0.11 : 0.1;
     v.innerHTML = '<div class="story-bar"><div><b>시즌 리캡</b><span>' + (d.seasonComplete ? '이번 시즌을 장표로 정리했어요' : '지금까지를 정리한 중간 리포트예요 · 시즌이 끝나면 최종판으로 바뀌어요') + ' · 여기서 넘겨 보거나 이미지로 저장해서 올리세요</span></div><button type="button" class="primary rc-film" data-rcfilm="1" title="장면을 자동으로 넘기며 시즌을 다시 봐요">▶ 필름으로 보기</button><button type="button" class="ghost" data-rcpost="1" title="커뮤니티 글에 맞춘 세로 4장 + 한 줄 요약 + 글 본문">📤 커뮤니티에 올리기</button><button type="button" class="ghost" data-rcsave="one">이 장 저장</button><button type="button" class="primary" data-rcsave="all">전체 PNG 저장</button></div>'
+      + (o.kind === 'season' && capsuleKept(d) ? modPiece('capsule', 'render', [d, 'recap']) : '')
       + '<div class="card rc-ctl"><div class="rc-opt"><span>무엇을</span>' + seg('kind', [['season', d.seasonComplete ? '이번 시즌 · 최대 7장' : '지금까지 · 중간 리포트'], ['project', '여러 시즌 합산 · 2장', seasons.length < 2 ? '두 시즌 이상 기록되면 열려요' : '']]) + '</div>'
       + (o.kind === 'project' ? '<div class="rc-opt"><span>어느 시즌</span><div class="rc-chk">' + seasons.map(function (sn) { return '<label><input type="checkbox" value="' + esc(sn) + '"' + (o.seasons.indexOf(sn) >= 0 ? ' checked' : '') + '> ' + esc(sn) + '</label>'; }).join('') + '</div></div>' : '')
       + (o.kind === 'season' ? '<div class="rc-opt"><span>넣을 장</span><div class="seg rc-pick">' + [['cover', '표지'], ['xi', '베스트 XI'], ['squad', '선수단'], ['transfer', '영입 · 방출'], ['table', '순위표 · 대회'], ['column', '칼럼 · 성적표'], ['trophy', '트로피']].map(function (x) { return '<button type="button" class="' + (o.off[x[0]] ? '' : 'on') + '" data-rcpage="' + x[0] + '">' + (o.off[x[0]] ? '' : '✓ ') + x[1] + '</button>'; }).join('') + '</div></div>' : '')
@@ -15172,6 +15187,7 @@
     if (prsHome(d)) return modPiece('prs', 'band', [d, goalHtml], 'prs-wait');   // prs-v1: 친선 성적표 · 몸 만들기 · 친선 TOP 3 · 새 얼굴 instead of three empty boxes
     // prs-back-v1 (Fable FIX-4): after '평소 홈 보기' one quiet line leads back to the pre-season home (until the first league game)
     var prsBack = prsSeason(d) ? '<div class="prs-back"><span>🌅 개막 전이에요 · 친선 성적표 · 몸 만들기 · 시즌 프리뷰</span><button type="button" data-prs-on="1">프리시즌 홈으로</button></div>' : '';
+    if (!prsBack && capsulePre(d)) prsBack = modPiece('capsule', 'render', [d, 'home']);
     var nBand = (goalHtml ? 1 : 0) + (sdHtml ? 1 : 0) + (t3Html ? 1 : 0) + (wxHtml ? 1 : 0); if (!nBand) return prsBack;
     return prsBack + '<div class="card today slim tb' + nBand + (wxHtml ? ' haswx' : '') + (goalHtml ? ' hasgoal' : '') + (sdHtml ? ' hassides' : '') + (t3Html ? ' hastop3' : '') + '">' + goalHtml + sdHtml + wxHtml + t3Html + '</div>';
   }
@@ -15241,6 +15257,13 @@
     try { votesTick(d); } catch (e) { diagNote('votes ' + e); }
     try { cardsTick(d); } catch (e) { diagNote('cards ' + e); }
     try { lifeTick(d); } catch (e) { diagNote('life ' + e); }
+    // The first official result may be a cup game on the same day. Do this before archiving the finished report.
+    try {
+      var capsule = !isMini && !isOverlay && capsuleKept(d);
+      if (capsule && (!capsule.lockedAt || d.seasonComplete)) loadMod('capsule', function () {
+        if (state.data === d && !compatHeld()) window.YG.mods.capsule.tick(d);
+      });
+    } catch (e) { modDiag('capsule.tick', e); }
     try { seasonReviewTick(d); } catch (e) { } try { rvSnapTick(d); } catch (e) { } try { deckHallTick(d); } catch (e) { } growTick(d); vizFmTick(d); try { fjPreTick(d); } catch (e) { }
   }
   document.addEventListener('click', function (e) {
@@ -15747,7 +15770,8 @@
       + '<div class="srv-c srv-right">' + (grades ? H2('📋 칼럼니스트 평가', '기자가 본 시즌') + grades : '') + H2('🎓 감독 성적표', '내 결정 6과목 · 숫자로 계산') + modPiece('mgrcard', 'mini', [d], 'mgc-wait') + market + studio + '</div>'
       + '<div class="srv-c srv-right2">' + fans + extra + '</div></div>';
     var foot = '<p class="sr-foot">' + (live ? '시즌이 끝나면 이 결산이 그대로 보관돼요.' : '이 결산은 시즌이 끝난 날 그대로 보관된 기록이에요.') + ' 얼굴 사진은 게임이 켜져 있을 때만 보여요.</p>';
-    return '<div class="srv">' + bookHtml('srv-' + (d.season || '') + (live ? '-live' : ''), [{ tab: '📊 한눈에 보기', html: page1 }, { tab: '📝 칼럼 · 이야기', html: page2 + foot }]) + '</div>';
+    var capLine = window.YG.mods.capsule && window.YG.mods.capsule.line(d);
+    return '<div class="srv">' + (capLine ? '<p class="sr-foot cap-archive">' + esc(capLine) + '</p>' : '') + bookHtml('srv-' + (d.season || '') + (live ? '-live' : ''), [{ tab: '📊 한눈에 보기', html: page1 }, { tab: '📝 칼럼 · 이야기', html: page2 + foot }]) + '</div>';
   }
   function srKey(d) { return careerKey(d, 'reviews'); }
   function seasonReviewTick(d) {
@@ -27844,6 +27868,12 @@
     if (changed) { saveJson(cardsKey(d), S); if (state.dirty) state.dirty.cards = true; }
   };
   window.YG.dkWindow = dkWindow;
+  window.YG.capsuleHeld = compatHeld; window.YG.capsuleKept = capsuleKept;
+  window.YG.capsuleBadge = function (d, hit) {
+    var got = yEarned(d);
+    if (!got.capsule3 && hit >= 3 && !compatHeld()) { got.capsule3 = d.gameDate || true; saveJson(yAchKey(d), got); }
+    return !!got.capsule3;
+  };
   window.YG.prsSeason = prsSeason; window.YG.noLeagueYet = noLeagueYet; window.YG.summaryCard = summaryCard;   // prs-pop-v1: the preview card joins the shared pop-up queue   // prs-v1: mod-rooms folds the 0-point table on 시즌 전망 in pre-season   // plus-v1: 다음 시즌 준비 › 할 일 uses the same window dates
   window.YG.caUsual = caUsual;   // fable-delta ③: mod-plus 평소 대비 = the report's ▲▼ basis
   window.YG.collect = collectInfo; window.YG.navGo = navGo; // v520menu

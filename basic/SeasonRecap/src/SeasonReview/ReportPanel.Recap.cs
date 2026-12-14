@@ -34,6 +34,32 @@ namespace SeasonReview
             row.Add(summary);
         }
 
+        // capsule-v1. The host binds only counts from the matching career, club and
+        // season's preview book to its finished report. Never retain a global last
+        // result across saves. No FM access or Unity calls in the data handoff.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, string>
+            CapsuleLines = new System.Runtime.CompilerServices.ConditionalWeakTable<object, string>();
+
+        internal static void BindCapsule(object report, int hit, int total)
+        {
+            if (report == null) return;
+            lock (CapsuleLines)
+            {
+                CapsuleLines.Remove(report);
+                if (total >= 3 && total <= 5 && hit >= 0 && hit <= total)
+                    CapsuleLines.Add(report, $"시즌 전 내 예상: {total}개 중 {hit}개 적중");
+            }
+        }
+
+        private void AddCapsuleLine(VisualElement row)
+        {
+            if (_model == null || !CapsuleLines.TryGetValue(_model, out var summary)) return;
+            var label = Text(summary, 13f, AccentColor);
+            label.style.marginBottom = new StyleLength(6f);
+            Try(() => label.style.width = new StyleLength(Length.Percent(100f)));
+            row.Add(label);
+        }
+
         private VisualElement RecapSettingsRow()
         {
             var strings = Plugin.LoadStrings();
@@ -76,6 +102,7 @@ namespace SeasonReview
             Try(() => ver.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(ver);
             AddPotmLine(row);
+            AddCapsuleLine(row);
             void Link(string key, Func<string> url, Action after = null)
             {
                 var b = MakeButton(strings.Get(key), TabBg, () =>
