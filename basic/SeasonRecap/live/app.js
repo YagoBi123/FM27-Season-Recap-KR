@@ -22819,7 +22819,8 @@
     var fold = R.fold === P.id, h = fold ? '<div class="rep-fold" data-rep="open">📊 ' + (P.mode === 'ft' ? '경기 끝 리포트' : '하프타임 리포트') + ' <b>펼치기 ▸</b></div>' : P.html;
     if (R.h !== h) { R.h = h; root.innerHTML = h; var x = root.querySelector('.ht-hd .ht-x'); if (x) x.insertAdjacentHTML('beforebegin', '<button class="rep-fd" data-rep="fold" title="접기 · FM 화면을 쓸 때">–</button>'); }
     var el = root.firstElementChild; if (!el) return; var r = el.getBoundingClientRect(), w = Math.ceil(r.width), hh = Math.ceil(r.height), sz = 'ov:show:' + w + 'x' + hh;
-    if (sz !== R.sz) { R.sz = sz; hostMessage(sz); }
+    if (sz !== R.sz || now - (R.szAt || 0) > 5000) { R.sz = sz; R.szAt = now; hostMessage(sz); }   // Fable r1 #4: said again every 5 s (the 8 s no-data guard may have hidden the window)
+    if (!R.z0 && !fold) { R.z0 = 1; try { if (!(loadJson('yagobi.ovzoom', {}) || {}).rep) { var fz = Math.min(1, (screen.availWidth || 1920) * 0.96 / Math.max(1, w), (screen.availHeight || 1080) * 0.94 / Math.max(1, hh)); if (fz < 0.98) hostMessage('ov:zoom:' + Math.max(60, Math.round(fz * 100))); } } catch (e) { } }   // Fable r1 #7: fits a small game screen at first show
     var hot = 'ov:hot:0:0:' + w + ':' + hh; if (hot !== R.hot) { R.hot = hot; hostMessage(hot); }   // the whole report takes the mouse (FM waits behind it)
     if (now - R.op > 15000) { R.op = now; hostMessage('ov:op:100'); }
   }
@@ -22827,8 +22828,9 @@
     document.addEventListener('click', function (e) { var t = e.target, R = state.rep; if (!R || !t.closest) return; var P = null; try { P = JSON.parse(localStorage.getItem('yagobi.htrep') || 'null'); } catch (er) { } if (!P) return;
       if (t.closest('[data-rep="fold"]')) { R.fold = P.id; R.h = ''; overlayTick(state.data); return; }
       if (t.closest('[data-rep="open"]')) { R.fold = ''; R.h = ''; overlayTick(state.data); return; }
-      if (t.closest('[data-ht="close"]')) { try { localStorage.setItem('yagobi.htrep.close', P.id); localStorage.removeItem('yagobi.htrep.at'); } catch (er) { } R.h = ''; overlayTick(state.data); } });
-    document.addEventListener('pointerdown', function (e) { var t = e.target; if (!t.closest || t.closest('button,[data-rep="open"]')) return; if (t.closest('.ht-hd') || t.closest('.rep-fold')) hostMessage('ov:grab'); });
+      if (t.closest('[data-ht="close"]')) { try { localStorage.setItem('yagobi.htrep.close', P.id + '|' + Date.now());   /* Fable r1 #2: a new value every press, so the storage event always fires */ localStorage.removeItem('yagobi.htrep.at'); } catch (er) { } R.h = ''; overlayTick(state.data); } });
+    document.addEventListener('pointerdown', function (e) { var t = e.target; if (!t.closest || t.closest('button')) return; if (t.closest('.ht-hd') || t.closest('.rep-fold')) { state.repDn = { x: e.screenX, y: e.screenY }; hostMessage('ov:grab'); } });
+    document.addEventListener('click', function (e) { var D = state.repDn; state.repDn = null; if (D && (Math.abs(e.screenX - D.x) > 4 || Math.abs(e.screenY - D.y) > 4)) { e.stopImmediatePropagation(); } }, true);   // Fable r1 #5: a drag of the folded bar is not a click
   }
   // ov-ck-v1: the 👁 button shows with FM's 3D scenes like the other windows; an open checklist stays until it is closed (or the match ends)
   function ckTick(d) {

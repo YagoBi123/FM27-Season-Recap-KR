@@ -733,7 +733,8 @@ namespace Yagobi
             var area = GameArea();
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
-            int x = _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
+            int x = _place == "ctr" ? area.Left + (area.Width - _size.Width) / 2   // rep-ov-v1 (Fable r1 #1: "ctr" ends with r)
+                : _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
                 : _place.EndsWith("r", StringComparison.Ordinal) ? area.Right - _size.Width - marginX
                 : area.Left + (area.Width - _size.Width) / 2;
             int y = _place.StartsWith("b", StringComparison.Ordinal) ? area.Bottom - _size.Height - bottom : area.Top + top;
