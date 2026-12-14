@@ -1499,7 +1499,7 @@ namespace SeasonReview
                 bool hurt = i < 11 && !off && !p.yellow && !p.red && mtm > 0 && !Came(mtm);
                 dst[n++] = new PlayerSnap
                 {
-                    Name = p.name,
+                    Name = LiveHub.FullName(p.name),   // name-full-v3 (PC 00100b28: pp/subq still "Dael F..."; FullName was only used for sub pairing)
                     No = p.no ?? 0,
                     Goals = p.goals ?? 0,
                     Assists = p.assists ?? 0,
