@@ -28,9 +28,10 @@
   function scope() { try { return localStorage.getItem('yagobi.world.scope') === 'cont' ? 'cont' : 'nation'; } catch (e) { return 'nation'; } }
   function live(d) { return !!(d && d.liveMatch && d.liveMatch.match && d.liveMatch.match.live && !d.liveMatch.match.done); }
 
+  // X4 · v2 preserves missing apps/minutes as null, unlike legacy zeros. Optional r[23] holds club league games.
   // compact rows for the career store: [id, name, age, pos, club, clubId, nation, apps, starts, goals, assists, rating, minutes,
   // contract, valueMin, valueMax, inj, lvl, lg, wage]
-  function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps || 0, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes || 0, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
+  function pack(p) { return [p.id || null, p.name, p.age || 0, p.pos || '', p.club || '', p.clubId || null, p.nation || '', p.apps == null ? null : p.apps, p.starts == null ? null : p.starts, p.goals || 0, p.assists || 0, p.rating || 0, p.minutes == null ? null : p.minutes, p.contract || null, p.valueMin || null, p.valueMax || null, p.inj ? 1 : 0, p.lvl == null ? null : p.lvl, p.lg || '', p.wage == null ? null : p.wage]; }
   // world-attr-v1: a man whose attributes FM shows (masking off) keeps them, one letter each (1–20 → A–T) in the order of 'ak'
   var SK = ['sv', 'svp', 'xgp', 'hda', 'hdc', 'tka', 'tkc', 'int', 'prog', 'kp', 'pwon'];
   function packA(p, ak) { if (!p.attrs) return null; var s = '', n = 0; ak.forEach(function (k) { var v = p.attrs[k]; if (v >= 1 && v <= 20) { s += String.fromCharCode(64 + Math.round(v)); n++; } else s += '_'; }); if (n < 8) return null;
@@ -43,8 +44,8 @@
     // sl-all-v1 · stats-probe-v1: r[21] = on one of our 영입 명단, r[22] = visible season numbers in SK order (only when there are any)
     // capa-scout-v1: CA/PA (only sent while 🔍 CA/PA 보기 is on) stay in memory, never in the career store
     var cp = {}; list.forEach(function (p) { if (p && p.id != null && p.ca != null) cp[p.id] = [p.ca, p.pa == null ? null : p.pa]; }); S.capaW = cp;
-    var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } return r; });
-    try { Y.saveJson(key(d), { v: 1, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
+    var rows = list.map(function (p) { var r = pack(p); r.push(ak.length ? packA(p, ak) : null); var st = p.st ? SK.map(function (k) { return p.st[k] == null ? null : p.st[k]; }) : null; if (p.sl || st) { r.push(p.sl ? 1 : 0); if (st) r.push(st); } if (p.clubPlayed != null || p.leaguePlayed != null) r[23] = p.clubPlayed != null ? p.clubPlayed : p.leaguePlayed; return r; });
+    try { Y.saveJson(key(d), { v: 2, at: j.at || Date.now(), st: j.started || 0, date: (j.state === 'done' && d.gameDate) || j.date || d.gameDate || null,   /* wd-date-v1 (PC: a resumed walk kept its first day) */ n: j.leagues || 0, seen: j.seen || 0, scope: j.scope || 'nation', done: j.state === 'done' ? 1 : 0, ak: ak.length ? ak : undefined, p: rows }); } catch (e) { }
     S.scWorld = null; S.scM = null;   // app.js scWorldRows reads the store again
   }
   function fetchPlayers(d) {

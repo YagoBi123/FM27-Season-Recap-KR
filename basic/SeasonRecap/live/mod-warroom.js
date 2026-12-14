@@ -9,9 +9,19 @@
   // v5.19: money in the game's own display currency. The *Raw numbers come in the game's base unit (pounds); the
   // value ranges and deal fees are already in what the game shows (원 on a Korean game), so only Raw ones are scaled.
   var WON = false;
-  function M(n) { n = +n || 0; var a = Math.abs(n); if (WON) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.(\d*?)0+$/, function (x, k) { return k ? '.' + k : ''; }) + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
+  function M(n, won) { n = +n || 0; var a = Math.abs(n); if (won == null ? WON : won) return (n < 0 ? '-' : '') + (a >= 1e8 ? (a / 1e8).toFixed(a >= 1e11 ? 0 : 2).replace(/\.(\d*?)0+$/, function (x, k) { return k ? '.' + k : ''; }) + '억 원' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만 원' : a > 0 ? Math.round(a) + '원' : '0원'); return (n < 0 ? '-' : '') + (a >= 1e6 ? '£' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a > 0 ? '£' + Math.round(a / 1e3) + 'K' : '£0'); }
   function midValue(pl) { var r = pl && pl.raw || pl || {}, a = Y.parseMoney(r.valueMin), b = Y.parseMoney(r.valueMax); return a != null && b != null ? (a + b) / 2 : a != null ? a : b; }
 
+  // xai: use the same implied FM rate on both sides of the cart. A zero transfer budget can still have a wage rate.
+  function displayRate(mk) {
+    if (!/원/.test(String(mk.transferBudget || mk.wageBudget || ''))) return 0;
+    var shown = Y.parseMoney(mk.transferBudget), wage = Y.parseMoney(mk.wageBudget);
+    return (shown && +mk.transferBudgetRaw ? shown / mk.transferBudgetRaw : 0) || (wage && +mk.budgetRaw ? wage / mk.budgetRaw : 0);
+  }
+  function displayMoney(raw, rate) {
+    if (!rate && raw && Math.abs(raw) < 1e6 && raw % 1000) return (raw < 0 ? '-' : '') + '£' + Math.round(Math.abs(raw)).toLocaleString('en-GB');
+    return M(raw * (rate || 1), !!rate);
+  }
   // bud2wage-v1: transfer money left while the wage room is tight → where FM moves it (read-only, the player does it in FM).
   // FM spreads a moved sum over about a year of wages (seen on the test save: 13억 → about 0.25억 a week).
   function bud2wage(budget, wageLeft, wageCap) {
@@ -23,8 +33,8 @@
     var mk = d.market || {}, L = null; try { L = Y.windowLive(d); } catch (e) { L = null; }
     var budget = +mk.transferBudgetRaw || 0, start = +mk.transferBudgetStartRaw || 0, wageLeft = +mk.wageLeftRaw || 0, wageCap = +mk.budgetRaw || 0, wages = +mk.wagesRaw || 0;
     var R = 1;   // win-won-v1: deal amounts (window spent/got) are raw like the budgets, so they take the same rate
-    WON = /원/.test(String(mk.transferBudget || mk.wageBudget || ''));
-    if (WON) { var shown = Y.parseMoney(mk.transferBudget), rate = shown && budget ? shown / budget : 0; if (!rate) { var ws = Y.parseMoney(mk.wageBudget); rate = ws && wageCap ? ws / wageCap : 0; } if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; R = rate; } else WON = false; }
+    var rate = displayRate(mk); WON = !!rate;
+    if (rate) { budget *= rate; start *= rate; wageLeft *= rate; wageCap *= rate; wages *= rate; R = rate; }
     var Mo = null, S = null, slots = []; try { Mo = Y.scModel(d); S = Y.scTick ? Y.scTick(d) : Y.state.scS || Y.scStore(d); slots = Y.scSlots(d) || []; } catch (e) { Mo = null; }
     var by = {}; if (Mo) Mo.all.forEach(function (x) { by[x.key] = x; });
     // the board, by stage, with what each target would cost (the game's value range, middle)
@@ -82,5 +92,5 @@
   }
   document.addEventListener('click', function (e) { var o = e.target.closest && e.target.closest('[data-wrof]'); if (!o) return; try { if (o.getAttribute('data-wrof') === 'fm') { if (Y.fmFront) Y.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } else Y.go('inbox'); } catch (er) { } });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-wrp]'); if (b) { try { Y.scOpen(b.getAttribute('data-wrp')); } catch (er) { } } });
-  Y.mods.warroom = { html: html };
+  Y.mods.warroom = { html: html, midValue: midValue, displayRate: displayRate, displayMoney: displayMoney };
 })();
