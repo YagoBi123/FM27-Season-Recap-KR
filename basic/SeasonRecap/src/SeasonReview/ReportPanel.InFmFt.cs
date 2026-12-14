@@ -151,6 +151,7 @@ namespace SeasonReview
             {
                 SetFtText(_ftMomName, FtName(momRaw));
                 SetFtText(_ftMomVal, momR is double mr && mr > 0 ? mr.ToString("0.0", CultureInfo.InvariantCulture) : "");
+                if (_weblookOn) { byte mt = RatingColorTier((float)(momR ?? 0)); _ftMomVal.style.backgroundColor = new StyleColor(RatingPillBg(mt)); _ftMomVal.style.color = new StyleColor(mt == 0 ? look.Dim : Color.white); Round(_ftMomVal, 4f); Pad(_ftMomVal, mt == 0 ? 0f : 7f, 1.5f); }
                 string line = FtManLine(momMan, 2);
                 SetFtDisplay(_ftMomLine, line.Length > 0); if (line.Length > 0) SetFtText(_ftMomLine, line);
                 SetFtText(_ftMomTag, momOurs ? "MOM" : "MOM · 상대");
@@ -168,6 +169,7 @@ namespace SeasonReview
                 string line = FtManLine(m, 2);
                 SetFtDisplay(_ftStarLine[k], line.Length > 0); if (line.Length > 0) SetFtText(_ftStarLine[k], line);
                 SetFtText(_ftStarVal[k], m.rating is double r ? r.ToString("0.0", CultureInfo.InvariantCulture) : "-");
+                if (_weblookOn) { byte st = RatingColorTier((float)(m.rating ?? 0)); _ftStarVal[k].style.backgroundColor = new StyleColor(RatingPillBg(st)); _ftStarVal[k].style.color = new StyleColor(st == 0 ? look.Dim : Color.white); Round(_ftStarVal[k], 3.5f); Pad(_ftStarVal[k], st == 0 ? 0f : 6f, 1f); }
                 BindFtFace(_ftStarFaceBox[k], _ftStarFace[k], _ftStarInit[k], m.name, edge);
                 k++;
             }
@@ -205,7 +207,8 @@ namespace SeasonReview
                     SetFtText(_ftTblGd[i], (r.Gd > 0 ? "+" : "") + r.Gd.ToString(CultureInfo.InvariantCulture));
                     SetFtText(_ftTblPts[i], r.Points.ToString(CultureInfo.InvariantCulture));
                     _ftTblTeam[i].style.color = _ftTblPts[i].style.color = new StyleColor(c);
-                    _ftTblRowEls[i].style.backgroundColor = new StyleColor(r.Mine ? new Color(edge.r, edge.g, edge.b, 0.16f) : new Color(0f, 0f, 0f, 0f));
+                    _ftTblRowEls[i].style.backgroundColor = new StyleColor(r.Mine ? (_weblookOn ? look.CloseBg : new Color(edge.r, edge.g, edge.b, 0.16f)) : new Color(0f, 0f, 0f, 0f));
+                    if (_weblookOn) { _ftTblRowEls[i].style.borderLeftWidth = new StyleFloat(r.Mine ? 3f : 0f); _ftTblRowEls[i].style.borderLeftColor = new StyleColor(look.Accent); }
                     Try(() => _ftTblTeam[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(r.Mine ? FontStyle.Bold : FontStyle.Normal));
                 }
             }
@@ -484,18 +487,20 @@ namespace SeasonReview
             _ftCard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));   // ft-solid-v1 (PC 12cfd933: FM text showed through)
             _ftCard.style.borderTopWidth = _ftCard.style.borderRightWidth = _ftCard.style.borderBottomWidth = new StyleFloat(1f);
             _ftCard.style.borderTopColor = _ftCard.style.borderRightColor = _ftCard.style.borderBottomColor = new StyleColor(look.Border);
-            _ftCard.style.borderLeftWidth = new StyleFloat(5f);
+            _ftCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f);
             _ftCard.style.borderLeftColor = new StyleColor(look.ResolveClubEdge(TryGetOurClubColor()));
-            Round(_ftCard, 8f); Pad(_ftCard, 18f, 14f);
+            Round(_ftCard, _weblookOn ? 3f : 8f); Pad(_ftCard, _weblookOn ? 15f : 18f, _weblookOn ? 11f : 14f);
 
             // head: 승/무/패 pill · score · ×
             var head = MakeFtRow(); var headLeft = MakeFtRow();
             headLeft.style.flexGrow = headLeft.style.flexShrink = new StyleFloat(1f);
-            _ftResBadge = GoalLabel("", 18f, look.Accent, bold: true);
-            Round(_ftResBadge, 5f); Pad(_ftResBadge, 9f, 2f); _ftResBadge.style.marginRight = new StyleLength(12f);
+            if (_weblookOn) { var kLbl = GoalLabel("경기 결과", 14f, look.Dim, bold: true); kLbl.style.marginRight = new StyleLength(8f); headLeft.Add(kLbl); }
+            _ftResBadge = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Accent, bold: true);
+            Round(_ftResBadge, _weblookOn ? 3f : 5f); Pad(_ftResBadge, _weblookOn ? 7f : 9f, 2f); _ftResBadge.style.marginRight = new StyleLength(10f);
             headLeft.Add(_ftResBadge);
-            headLeft.Add(_ftScoreLbl = GoalLabel("", 24f, look.Text, bold: true));
-            _ftPkLbl = GoalLabel("", 15f, look.Accent, bold: true); _ftPkLbl.style.marginLeft = new StyleLength(10f); _ftPkLbl.style.display = DisplayStyle.None;
+            headLeft.Add(_ftScoreLbl = GoalLabel("", _weblookOn ? 20f : 24f, look.Text, bold: true));
+            _ftPkLbl = GoalLabel("", _weblookOn ? 13.5f : 15f, look.Accent, bold: true); _ftPkLbl.style.marginLeft = new StyleLength(10f); _ftPkLbl.style.display = DisplayStyle.None;
+            if (_weblookOn) StyleWebMinPill(_ftPkLbl, look, true);
             headLeft.Add(_ftPkLbl);
             head.Add(headLeft);
             _ftBody = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -527,14 +532,14 @@ namespace SeasonReview
             _ftTblSec.Add(FtSecTitle(look, "리그 순위"));
             _ftTblLine = GoalLabel("", 15f, look.Text, bold: true); _ftTblLine.style.marginBottom = new StyleLength(4f);
             _ftTblSec.Add(_ftTblLine);
-            var th = MakeFtRow(); Pad(th, 6f, 0f);
+            var th = MakeFtRow(); Pad(th, 6f, 0f); if (_weblookOn) StyleWebColBand(th, look);
             var hp = FtCell(look, 24f, false); hp.text = "순"; var ht = FtCell(look, -1f, false); ht.text = "팀"; var hpl = FtCell(look, 30f, true); hpl.text = "경기";
             var hgd = FtCell(look, 38f, true); hgd.text = "득실"; var hpt = FtCell(look, 36f, true); hpt.text = "승점";
             foreach (var hl in new[] { hp, ht, hpl, hgd, hpt }) { hl.style.color = new StyleColor(look.Dim); hl.style.fontSize = new StyleLength(13.5f); th.Add(hl); }
             _ftTblSec.Add(th);
             for (int i = 0; i < FtTblRows; i++)
             {
-                var r = MakeFtRow(); Round(r, 4f); Pad(r, 6f, 2f); r.style.marginTop = new StyleLength(1f);
+                var r = MakeFtRow(); Round(r, _weblookOn ? 2f : 4f); Pad(r, 6f, 2f); r.style.marginTop = new StyleLength(1f); if (_weblookOn) StyleWebHairlineRow(r, look);
                 _ftTblPos[i] = FtCell(look, 24f, false); _ftTblTeam[i] = FtCell(look, -1f, false);
                 _ftTblPl[i] = FtCell(look, 30f, true); _ftTblGd[i] = FtCell(look, 38f, true); _ftTblPts[i] = FtCell(look, 36f, true);
                 _ftTblPos[i].style.color = _ftTblPl[i].style.color = _ftTblGd[i].style.color = new StyleColor(look.Dim);
@@ -578,7 +583,7 @@ namespace SeasonReview
             _ftStarSec.Add(FtSecTitle(look, "오늘의 3인"));
             for (int i = 0; i < FtStarRows; i++)
             {
-                var r = MakeFtRow(); r.style.marginTop = new StyleLength(i == 0 ? 2f : 7f);
+                var r = MakeFtRow(); r.style.marginTop = new StyleLength(i == 0 ? 2f : 6f); if (_weblookOn) { Pad(r, 0f, 2f); StyleWebHairlineRow(r, look); }
                 BuildFtFace(look, 32f, out _ftStarFaceBox[i], out _ftStarFace[i], out _ftStarInit[i]);
                 r.Add(_ftStarFaceBox[i]);
                 var t = new VisualElement { pickingMode = PickingMode.Ignore }; t.style.flexGrow = t.style.flexShrink = new StyleFloat(1f); t.style.minWidth = new StyleLength(0f); t.style.marginLeft = new StyleLength(10f);
@@ -617,9 +622,9 @@ namespace SeasonReview
             box = new VisualElement { pickingMode = PickingMode.Ignore };
             box.style.width = box.style.height = new StyleLength(size); box.style.flexShrink = new StyleFloat(0f);
             box.style.backgroundColor = new StyleColor(look.CloseBg);
-            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(2f);
+            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(_weblookOn ? 1f : 2f);
             box.style.alignItems = new StyleEnum<Align>(Align.Center); box.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            Round(box, size / 2f); if (_clip) box.style.overflow = _hidden;
+            Round(box, _weblookOn ? 5f : size / 2f); if (_clip) box.style.overflow = _hidden;
             try { face = new Image(); } catch (Exception) { face = new VisualElement(); }
             face.pickingMode = PickingMode.Ignore; face.style.width = face.style.height = new StyleLength(size - 4f); face.style.display = DisplayStyle.None;
             var lbl = GoalLabel("", size * 0.42f, look.Dim, bold: true);

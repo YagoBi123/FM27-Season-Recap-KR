@@ -235,26 +235,27 @@ namespace SeasonReview {
             _moCard.style.backgroundColor = new StyleColor(look.Bg);
             _moCard.style.borderTopWidth = _moCard.style.borderRightWidth = _moCard.style.borderBottomWidth = new StyleFloat(1f);
             _moCard.style.borderTopColor = _moCard.style.borderRightColor = _moCard.style.borderBottomColor = new StyleColor(look.Border);
-            _moCard.style.borderLeftWidth = new StyleFloat(5f); _moCard.style.borderLeftColor = new StyleColor(edge);
-            if (_clip) _moCard.style.overflow = _hidden; Round(_moCard, 8f); Pad(_moCard, 14f, 10f);
+            _moCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f); _moCard.style.borderLeftColor = new StyleColor(edge);
+            if (_clip) _moCard.style.overflow = _hidden; Round(_moCard, _weblookOn ? 3f : 8f); Pad(_moCard, 14f, 10f);
             _moTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _moTopBand.style.height = new StyleLength(2f); _moTopBand.style.marginBottom = new StyleLength(7f);
-            _moTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _moCard.Add(_moTopBand);
+            _moTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); if (_weblookOn) _moTopBand.style.display = DisplayStyle.None; _moCard.Add(_moTopBand);
             var hdr = MakeFtRow(); hdr.pickingMode = PickingMode.Position; MoHover(hdr, v => _moHdrHot = v);
             var pill = new VisualElement { pickingMode = PickingMode.Ignore }; pill.style.backgroundColor = new StyleColor(look.Accent); pill.style.marginRight = new StyleLength(8f);
-            Round(pill, 4f); Pad(pill, 7f, 1f); pill.Add(_moBadgeLbl = GoalLabel("", 14f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
-            _moTitleLbl = GoalLabel("", 19f, look.Text, bold: true);
-            _moClubLbl = GoalLabel("", 15f, look.Dim, bold: false); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
+            Round(pill, _weblookOn ? 2.5f : 4f); Pad(pill, 7f, 1f); pill.Add(_moBadgeLbl = GoalLabel("", 13.5f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
+            _moTitleLbl = GoalLabel("", _weblookOn ? 16.5f : 19f, look.Text, bold: true);
+            _moClubLbl = GoalLabel("", _weblookOn ? 14f : 15f, look.Dim, bold: _weblookOn); _moClubLbl.style.marginLeft = new StyleLength(7f); _moClubLbl.style.flexGrow = new StyleFloat(1f);
             _moMinBtn = MoBtn(_moMin ? "+" : "–", look, () => _moMinAsk = true, 6f);
             hdr.Add(pill); hdr.Add(_moTitleLbl); hdr.Add(_moClubLbl); hdr.Add(_moMinBtn); hdr.Add(MoBtn("×", look, () => _moCloseAsk = true, 4f)); _moCard.Add(hdr);
             _moBody = new VisualElement { pickingMode = PickingMode.Ignore }; _moBody.Add(MakeFtSep(look));
             var kpis = MakeFtRow(); kpis.Add(MakeMoKpi(look, out _moK1K, out _moK1V, 6f)); kpis.Add(MakeMoKpi(look, out _moK2K, out _moK2V, 6f)); kpis.Add(MakeMoKpi(look, out _moK3K, out _moK3V, 0f));
             _moBody.Add(kpis); _moBody.Add(MakeFtSep(look));
-            var hero = MakeFtRow(); hero.style.backgroundColor = new StyleColor(look.CloseBg); Round(hero, 6f); Pad(hero, 10f, 7f);
+            var hero = MakeFtRow(); hero.style.backgroundColor = new StyleColor(look.CloseBg); Round(hero, _weblookOn ? 4f : 6f); Pad(hero, 10f, 7f);
+            if (_weblookOn) { hero.style.borderTopWidth = hero.style.borderBottomWidth = hero.style.borderLeftWidth = hero.style.borderRightWidth = new StyleFloat(1f); hero.style.borderTopColor = hero.style.borderBottomColor = hero.style.borderLeftColor = hero.style.borderRightColor = new StyleColor(look.Border); }
             _moFaceBox = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceBox.style.width = _moFaceBox.style.height = new StyleLength(42f);
             _moFaceBox.style.marginRight = new StyleLength(10f); _moFaceBox.style.backgroundColor = new StyleColor(look.Bg);
             _moFaceBox.style.borderTopWidth = _moFaceBox.style.borderBottomWidth = _moFaceBox.style.borderLeftWidth = _moFaceBox.style.borderRightWidth = new StyleFloat(1f);
             _moFaceBox.style.borderTopColor = _moFaceBox.style.borderBottomColor = _moFaceBox.style.borderLeftColor = _moFaceBox.style.borderRightColor = new StyleColor(look.Border);
-            if (_clip) _moFaceBox.style.overflow = _hidden; Round(_moFaceBox, 21f);
+            if (_clip) _moFaceBox.style.overflow = _hidden; Round(_moFaceBox, _weblookOn ? 5f : 21f);
             _moFaceImg = new Image { pickingMode = PickingMode.Ignore }; _moFaceImg.style.width = _moFaceImg.style.height = new StyleLength(42f); _moFaceImg.style.display = DisplayStyle.None;
             _moFaceFallback = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceFallback.style.width = _moFaceFallback.style.height = new StyleLength(42f);
             _moFaceFallback.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => _moFaceFallback.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
@@ -273,12 +274,13 @@ namespace SeasonReview {
         private VisualElement MakeMoKpi(InFmLook look, out Label k, out Label v, float mr) {
             var box = new VisualElement { pickingMode = PickingMode.Ignore }; box.style.flexGrow = box.style.flexShrink = new StyleFloat(1f); box.style.flexBasis = new StyleLength(0f);
             if (mr > 0f) box.style.marginRight = new StyleLength(mr);
-            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, 5f); Pad(box, 8f, 5f);
+            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, _weblookOn ? 3f : 5f); Pad(box, 8f, 5f);
+            if (_weblookOn) { box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f); box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border); }
             box.Add(k = GoalLabel("", 13.5f, look.Dim, bold: false)); v = GoalLabel("", 16.5f, look.Accent, bold: true); v.style.marginTop = new StyleLength(2f); box.Add(v);
             return box;
         }
         private VisualElement MakeMoLine(InFmLook look, out Label k, out Label v, float mt) {
-            var r = MakeFtRow(); r.style.marginTop = new StyleLength(mt);
+            var r = MakeFtRow(); r.style.marginTop = new StyleLength(mt); if (_weblookOn) { Pad(r, 0f, 2f); StyleWebHairlineRow(r, look); }
             k = GoalLabel("", 14.5f, look.Dim, bold: true); k.style.width = new StyleLength(92f); k.style.flexShrink = new StyleFloat(0f);
             v = GoalLabel("", 15f, look.Text, bold: true); v.style.flexGrow = v.style.flexShrink = new StyleFloat(1f);
             r.Add(k); r.Add(v); return r;

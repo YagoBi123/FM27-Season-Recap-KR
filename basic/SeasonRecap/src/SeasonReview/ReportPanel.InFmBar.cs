@@ -207,29 +207,31 @@ namespace SeasonReview
             _barBox.style.borderLeftWidth = new StyleFloat(4f);
             _barBox.style.borderLeftColor = new StyleColor(_barAppliedEdge);
             if (_clip) _barBox.style.overflow = _hidden;
-            Round(_barBox, 7f); Pad(_barBox, 12f, _moveOn ? 5f : 0f);
+            Round(_barBox, _weblookOn ? 3f : 7f); Pad(_barBox, _weblookOn ? 10f : 12f, _moveOn ? 5f : 0f);
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _barTopBand.style.position = Position.Absolute; _barTopBand.style.left = _barTopBand.style.right = _barTopBand.style.top = new StyleLength(0f); _barTopBand.style.height = new StyleLength(2f);
-            _barTopBand.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.40f)); _barBox.Add(_barTopBand);
+            _barTopBand.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.40f)); if (_weblookOn) _barTopBand.style.display = DisplayStyle.None; _barBox.Add(_barTopBand);
             var row = _barRow = _moveOn ? new VisualElement { pickingMode = PickingMode.Ignore } : _barBox;
             if (_moveOn) { row.style.flexDirection = FlexDirection.Row; row.style.alignItems = new StyleEnum<Align>(Align.Center); row.style.height = new StyleLength(BarHeight); _barBox.Add(_mvBar.BuildHandleBar(this, _barHolder, _barBox, look, "점수판", _barPlace == "tr", _barPlace == "tc" ? 740f : BarSideX, BarTopY, 420f, f => row.style.display = f ? DisplayStyle.None : DisplayStyle.Flex)); _barBox.Add(row); }
-            _barHomeMark = BuildRedCardMark(_barAppliedEdge, 0f, 6f); _barHomeMark.style.display = DisplayStyle.Flex; _barHomeMark.style.width = new StyleLength(3f); _barHomeMark.style.height = new StyleLength(15f);
-            row.Add(_barHomeMark); row.Add(_barHome = GoalLabel("", 18f, look.Text, bold: false));
+            _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _barClockPill.style.backgroundColor = new StyleColor(_weblookOn ? look.CloseBg : new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.16f)); Round(_barClockPill, _weblookOn ? 2.5f : 4f); Pad(_barClockPill, 8f, _weblookOn ? 2f : 1f);
+            _barMin = GoalLabel("", _weblookOn ? 17.5f : 18f, look.Accent, bold: true); _barMin.style.marginRight = new StyleLength(5f); _barPeriod = GoalLabel("", _weblookOn ? 13.5f : 18f, _weblookOn ? look.Dim : look.Text, bold: _weblookOn);
+            _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod);
+            if (_weblookOn) { row.Add(_barClockPill); row.Add(BuildBarDivider(look.Divider)); }
+            _barHomeMark = BuildRedCardMark(_barAppliedEdge, 0f, 6f); _barHomeMark.style.display = DisplayStyle.Flex; _barHomeMark.style.width = new StyleLength(_weblookOn ? 5f : 3f); _barHomeMark.style.height = new StyleLength(_weblookOn ? 20f : 15f);
+            row.Add(_barHomeMark); row.Add(_barHome = GoalLabel("", _weblookOn ? 17f : 18f, look.Text, bold: _weblookOn));
             for (int i = 0; i < 3; i++) row.Add(_barHomeReds[i] = BuildRedCardMark(look.CancelEdge, 5f, 0f));
             var scorePill = new VisualElement { pickingMode = PickingMode.Ignore }; scorePill.style.flexDirection = FlexDirection.Row; scorePill.style.alignItems = new StyleEnum<Align>(Align.Center);
             scorePill.style.marginLeft = scorePill.style.marginRight = new StyleLength(10f); scorePill.style.backgroundColor = new StyleColor(look.CloseBg);
-            scorePill.style.borderTopWidth = scorePill.style.borderBottomWidth = scorePill.style.borderLeftWidth = scorePill.style.borderRightWidth = new StyleFloat(1f);
+            scorePill.style.borderTopWidth = scorePill.style.borderBottomWidth = scorePill.style.borderLeftWidth = scorePill.style.borderRightWidth = new StyleFloat(_weblookOn ? 0f : 1f);
             scorePill.style.borderTopColor = scorePill.style.borderBottomColor = scorePill.style.borderLeftColor = scorePill.style.borderRightColor = new StyleColor(look.Border);
-            Round(scorePill, 5f); Pad(scorePill, 10f, 1f);
-            _barHs = GoalLabel("-", 20f, look.Accent, bold: true); _barDash = GoalLabel(":", 18f, look.Dim, bold: true); _barDash.style.marginLeft = _barDash.style.marginRight = new StyleLength(6f); _barAs = GoalLabel("-", 20f, look.Accent, bold: true);
+            Round(scorePill, _weblookOn ? 3f : 5f); Pad(scorePill, 10f, 1f);
+            _barHs = GoalLabel("-", _weblookOn ? 22f : 20f, look.Accent, bold: true); _barDash = GoalLabel(_weblookOn ? "–" : ":", _weblookOn ? 16f : 18f, look.Dim, bold: true); _barDash.style.marginLeft = _barDash.style.marginRight = new StyleLength(6f); _barAs = GoalLabel("-", _weblookOn ? 22f : 20f, look.Accent, bold: true);
             scorePill.Add(_barHs); scorePill.Add(_barDash); scorePill.Add(_barAs); row.Add(scorePill);
             for (int i = 0; i < 3; i++) row.Add(_barAwayReds[i] = BuildRedCardMark(look.CancelEdge, 0f, 5f));
-            row.Add(_barAway = GoalLabel("", 18f, look.Text, bold: false));
-            _barAwayMark = BuildRedCardMark(look.OpponentEdge, 6f, 0f); _barAwayMark.style.display = DisplayStyle.Flex; _barAwayMark.style.width = new StyleLength(3f); _barAwayMark.style.height = new StyleLength(15f);
-            row.Add(_barAwayMark); row.Add(BuildBarDivider(look.Divider));
-            _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _barClockPill.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.16f)); Round(_barClockPill, 4f); Pad(_barClockPill, 8f, 1f);
-            _barMin = GoalLabel("", 18f, look.Accent, bold: true); _barMin.style.marginRight = new StyleLength(6f); _barPeriod = GoalLabel("", 18f, look.Text, bold: false);
-            _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod); row.Add(_barClockPill);
+            row.Add(_barAway = GoalLabel("", _weblookOn ? 17f : 18f, look.Text, bold: _weblookOn));
+            _barAwayMark = BuildRedCardMark(look.OpponentEdge, 6f, 0f); _barAwayMark.style.display = DisplayStyle.Flex; _barAwayMark.style.width = new StyleLength(_weblookOn ? 5f : 3f); _barAwayMark.style.height = new StyleLength(_weblookOn ? 20f : 15f);
+            row.Add(_barAwayMark);
+            if (!_weblookOn) { row.Add(BuildBarDivider(look.Divider)); row.Add(_barClockPill); }
 
             DecorateTopPart(_barBox, _barTopBand, look, isBar: true);
             _barHolder.Add(_barBox); root.Add(_barHolder);

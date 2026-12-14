@@ -241,14 +241,15 @@ namespace SeasonReview
             _htCard.style.backgroundColor = new StyleColor(new Color(look.Bg.r, look.Bg.g, look.Bg.b, 1f));
             _htCard.style.borderTopWidth = _htCard.style.borderRightWidth = _htCard.style.borderBottomWidth = new StyleFloat(1f);
             _htCard.style.borderTopColor = _htCard.style.borderRightColor = _htCard.style.borderBottomColor = new StyleColor(look.Border);
-            _htCard.style.borderLeftWidth = new StyleFloat(5f);
+            _htCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f);
             _htCard.style.borderLeftColor = new StyleColor(look.ResolveClubEdge(TryGetOurClubColor()));
-            Round(_htCard, 7f); Pad(_htCard, 15f, 11f);
+            Round(_htCard, _weblookOn ? 4f : 7f); Pad(_htCard, _weblookOn ? 14f : 15f, _weblookOn ? 10f : 11f);
 
             var head = MakeHtRow();
             Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
-            _htHeadTag = GoalLabel("전반 종료", 18f, look.Accent, bold: true);
-            _htHeadScore = GoalLabel("", 19f, look.Text, bold: true);
+            _htHeadTag = GoalLabel(_weblookOn ? "HT" : "전반 종료", _weblookOn ? 13.5f : 18f, look.Accent, bold: true);
+            if (_weblookOn) StyleWebMinPill(_htHeadTag, look, true);
+            _htHeadScore = GoalLabel("", _weblookOn ? 17f : 19f, look.Text, bold: true);
             _htHeadScore.style.flexGrow = new StyleFloat(1f); Try(() => _htHeadScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             head.Add(_htHeadTag); head.Add(_htHeadScore);
             _htBody = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -262,9 +263,9 @@ namespace SeasonReview
                 wrap.style.marginTop = new StyleLength(i == 0 ? 0f : 6f);
                 var nums = MakeHtRow();
                 Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
-                nums.Add(_htStatHome[i] = GoalLabel("", 19f, look.Text, bold: true));
-                nums.Add(_htStatName[i] = GoalLabel("", 18f, look.Dim, bold: false));
-                nums.Add(_htStatAway[i] = GoalLabel("", 19f, look.Text, bold: true));
+                nums.Add(_htStatHome[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true));
+                nums.Add(_htStatName[i] = GoalLabel("", _weblookOn ? 13.5f : 18f, look.Dim, bold: _weblookOn));
+                nums.Add(_htStatAway[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true));
 
                 var track = MakeHtRow();
                 track.style.height = new StyleLength(4f);
@@ -283,21 +284,22 @@ namespace SeasonReview
             }
 
             _htBody.Add(_htMenSep = MakeHtSep(look));
-            _htBody.Add(_htBestRow = BuildHtPersonRow(look, "최고", look.Accent, out _htBestTag, out _htBestName, out _htBestVal, 0f));
-            _htBody.Add(_htWarnRow = BuildHtPersonRow(look, "주의", look.CancelEdge, out _htWarnTag, out _htWarnName, out _htWarnVal, 5f));
+            _htBody.Add(_htBestRow = BuildHtPersonRow(look, _weblookOn ? "전반 주인공" : "최고", look.Accent, out _htBestTag, out _htBestName, out _htBestVal, 0f));
+            _htBody.Add(_htWarnRow = BuildHtPersonRow(look, _weblookOn ? "조심" : "주의", look.CancelEdge, out _htWarnTag, out _htWarnName, out _htWarnVal, 5f));
 
             _htSubsRow = MakeHtRow();
             _htSubsRow.style.marginTop = new StyleLength(6f);
-            _htSubsRow.Add(_htSubsText = GoalLabel("", 18f, look.Dim, bold: false));
+            _htSubsRow.Add(_htSubsText = GoalLabel("", _weblookOn ? 14f : 18f, look.Dim, bold: false));
             _htBody.Add(_htSubsRow);
             // htadvice-v1 (jacob 12-14 '넣어바'): one 비서 line for the second half, rule-based from the HT numbers. Off word '-htadvice'.
             _htAdvRow = MakeHtRow();
             _htAdvRow.style.marginTop = new StyleLength(7f);
             _htAdvRow.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
-            var advTag = GoalLabel("비서", 16f, look.Accent, bold: true);
+            if (_weblookOn) { _htAdvRow.style.backgroundColor = new StyleColor(look.CloseBg); _htAdvRow.style.borderLeftWidth = new StyleFloat(3f); _htAdvRow.style.borderLeftColor = new StyleColor(look.Accent); Round(_htAdvRow, 3f); Pad(_htAdvRow, 8f, 5f); }
+            var advTag = GoalLabel("비서", _weblookOn ? 13.5f : 16f, look.Accent, bold: true);
             advTag.style.marginRight = new StyleLength(8f);
             advTag.style.flexShrink = new StyleFloat(0f);
-            _htAdvText = GoalLabel("", 16f, look.Text, bold: false);
+            _htAdvText = GoalLabel("", _weblookOn ? 14.5f : 16f, look.Text, bold: false);
             _htAdvText.style.flexGrow = _htAdvText.style.flexShrink = new StyleFloat(1f);
             _htAdvText.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
             _htAdvRow.Add(advTag); _htAdvRow.Add(_htAdvText);
@@ -315,12 +317,14 @@ namespace SeasonReview
         {
             var row = MakeHtRow();
             row.style.marginTop = new StyleLength(top);
-            tagLbl = GoalLabel(tag, 18f, tagColor, bold: true);
+            if (_weblookOn) { row.style.backgroundColor = new StyleColor(new Color(tagColor.r, tagColor.g, tagColor.b, 0.08f)); row.style.borderTopWidth = row.style.borderBottomWidth = row.style.borderLeftWidth = row.style.borderRightWidth = new StyleFloat(1f); row.style.borderTopColor = row.style.borderBottomColor = row.style.borderLeftColor = row.style.borderRightColor = new StyleColor(new Color(tagColor.r, tagColor.g, tagColor.b, 0.34f)); Round(row, 4f); Pad(row, 8f, 5f); }
+            tagLbl = GoalLabel(tag, _weblookOn ? 13.5f : 18f, _weblookOn ? (tagColor == look.Accent && !look.Light ? new Color(0.08f, 0.06f, 0.04f, 1f) : Color.white) : tagColor, bold: true);
+            if (_weblookOn) { tagLbl.style.backgroundColor = new StyleColor(tagColor); Round(tagLbl, 2.5f); Pad(tagLbl, 6f, 1f); }
             tagLbl.style.marginRight = new StyleLength(8f);
             tagLbl.style.flexShrink = new StyleFloat(0f);
-            nameLbl = GoalLabel("", 18f, look.Text, bold: true);
+            nameLbl = GoalLabel("", _weblookOn ? 15.5f : 18f, look.Text, bold: true);
             nameLbl.style.flexGrow = nameLbl.style.flexShrink = new StyleFloat(1f);
-            valLbl = GoalLabel("", 18f, look.Accent, bold: true);
+            valLbl = GoalLabel("", _weblookOn ? 15f : 18f, look.Accent, bold: true);
             valLbl.style.marginLeft = new StyleLength(8f);
             valLbl.style.flexShrink = new StyleFloat(0f);
             row.Add(tagLbl); row.Add(nameLbl); row.Add(valLbl);

@@ -48,6 +48,9 @@ namespace SeasonReview
 
         // Default Muk (dark ink) + 7 coin-shop sets from live/v6-ovsets.css (all text/dim/accent >= 4.5:1 WCAG contrast).
         public static readonly InFmLook Muk = new(C(14, 17, 23, 0.94f), C(48, 54, 65), C(57, 64, 77, 0.80f), C(241, 243, 247), C(167, 175, 188), C(242, 177, 52), C(242, 177, 52), C(122, 130, 144), C(227, 83, 83), C(30, 35, 45, 0.90f), false);
+        // ov-one-v1 + mod-fjcard.js + v6-ovsets.css 1:1 web frame (#161616 bg, #2e2e2e border, #ededed text, #b4b4b4 muted, #f2b134 accent, #242424 surface)
+        public static readonly InFmLook MukWeb = new(C(22, 22, 22, 0.96f), C(46, 46, 46), C(46, 46, 46, 0.90f), C(237, 237, 237), C(180, 180, 180), C(242, 177, 52), C(242, 177, 52), C(111, 125, 150), C(229, 96, 79), C(36, 36, 36, 0.96f), false);
+        public static readonly InFmLook PaperWeb = new(C(239, 233, 220, 0.96f), C(22, 19, 15), C(216, 207, 189, 0.90f), C(22, 19, 15), C(78, 70, 60), C(200, 16, 46), C(200, 16, 46), C(120, 112, 100), C(179, 38, 30), C(207, 198, 180, 0.95f), true);
         public static readonly InFmLook Night = new(C(8, 14, 26, 0.94f), C(111, 208, 255, 0.35f), C(111, 208, 255, 0.28f), C(228, 241, 251), C(157, 180, 200), C(111, 208, 255), C(111, 208, 255), C(108, 132, 156), C(239, 68, 68), C(15, 29, 51, 0.92f), false);
         public static readonly InFmLook Hall = new(C(20, 17, 15, 0.95f), C(140, 115, 64), C(214, 178, 94, 0.35f), C(243, 234, 214), C(203, 189, 156), C(214, 178, 94), C(214, 178, 94), C(138, 126, 104), C(239, 68, 68), C(36, 31, 24, 0.92f), false);
         public static readonly InFmLook Terrace = new(C(23, 16, 26, 0.94f), C(76, 63, 82), C(255, 255, 255, 0.20f), C(251, 239, 232), C(217, 198, 201), C(242, 182, 50), C(214, 40, 81), C(136, 120, 134), C(239, 68, 68), C(36, 26, 38, 0.92f), false);
@@ -56,7 +59,7 @@ namespace SeasonReview
         public static readonly InFmLook Paper = new(C(239, 233, 220, 0.96f), C(22, 19, 15), C(22, 19, 15, 0.25f), C(22, 19, 15), C(78, 70, 60), C(184, 13, 41), C(200, 16, 46), C(120, 112, 100), C(179, 38, 30), C(216, 207, 189, 0.92f), true);
         public static readonly InFmLook Day = new(C(248, 250, 252, 0.96f), C(205, 214, 226), C(15, 27, 45, 0.18f), C(15, 27, 45), C(74, 90, 114), C(176, 18, 47), C(176, 18, 47), C(122, 136, 156), C(179, 38, 30), C(232, 238, 246, 0.95f), true);
 
-        public static InFmLook FromName(string id, out string canonical)
+        public static InFmLook FromName(string id, out string canonical, bool web = false)
         {
             switch ((id ?? "").Trim().ToLowerInvariant())
             {
@@ -65,9 +68,9 @@ namespace SeasonReview
                 case "terrace": canonical = "terrace"; return Terrace;
                 case "chalk": canonical = "chalk"; return Chalk;
                 case "led": canonical = "led"; return Led;
-                case "paper": canonical = "paper"; return Paper;
+                case "paper": canonical = "paper"; return web ? PaperWeb : Paper;
                 case "day": canonical = "day"; return Day;
-                default: canonical = "muk"; return Muk;
+                default: canonical = "muk"; return web ? MukWeb : Muk;
             }
         }
 
@@ -137,10 +140,10 @@ namespace SeasonReview
         private GameObject _igObject;
         private PanelSettings _igSettings;
         private VisualElement _igHolder, _igCard, _igMainRow, _igDivider, _igVarBox;
-        private bool _setsOn;
+        private bool _setsOn, _weblookOn;
         private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
-        private DateTime _setsLogAt = DateTime.MinValue;
-        private long _setsTicks, _setsChecks;
+        private DateTime _setsLogAt = DateTime.MinValue, _weblookLogAt = DateTime.MinValue;
+        private long _setsTicks, _setsChecks, _weblookTicks, _weblookChecks, _weblookFrames;
         private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel, _igMile;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
@@ -322,7 +325,7 @@ namespace SeasonReview
             bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
-            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true;
+            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true;
             bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false;
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null;
             int delay = 0; bool hasDelay = false;
@@ -358,6 +361,7 @@ namespace SeasonReview
                         monthOn = On("month", monthOn);
                         othergoalOn = On("othergoal", othergoalOn);
                         otherAll = named.Contains("otherall") && InFmExtraOn("otherall");
+                        weblookOn = On("weblook", weblookOn);
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -377,8 +381,8 @@ namespace SeasonReview
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
-            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null);
-            bool mvChanged = moveOn != _moveOn; _moveOn = moveOn;
+            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null);
+            bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
             _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = P(_mvGoal);
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn;
@@ -390,14 +394,16 @@ namespace SeasonReview
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, partGoalWord, partTopWord);
+            if (wlChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
+            if (_weblookOn) { _weblookChecks++; _weblookTicks += Stopwatch.GetTimestamp() - st0; }
         }
 
         private string BuildInFmWordsJson()
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts");
+            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
             return sb.Append(']').ToString();
         }
 
@@ -548,18 +554,19 @@ namespace SeasonReview
             _igCard.style.minWidth = new StyleLength(ours ? 380f : 320f);
 
             SetGoalText(_igTitle, ref _igTitleText, ours ? "GOAL" : "실점");
-            _igTitle.style.fontSize = new StyleLength(ours ? 44f : 30f);
-            _igTitle.style.color = new StyleColor(ours ? look.Accent : look.Dim);
+            _igTitle.style.fontSize = new StyleLength(_weblookOn ? (ours ? 50f : 32f) : (ours ? 44f : 30f));
+            _igTitle.style.color = new StyleColor(_weblookOn ? (ours ? look.Text : look.Dim) : (ours ? look.Accent : look.Dim));
 
-            float numSize = ours ? 26f : 22f;
+            float numSize = _weblookOn ? 25f : (ours ? 26f : 22f);
             _igHomeNum.style.fontSize = new StyleLength(numSize);
             _igAwayNum.style.fontSize = new StyleLength(numSize);
             // Only the scoring side's number is highlighted in amber.
             _igHomeNum.style.color = new StyleColor(homeScored ? look.Accent : look.Text);
             _igAwayNum.style.color = new StyleColor(!homeScored ? look.Accent : look.Text);
 
-            _igMinute.style.color = new StyleColor(ours ? look.Accent : look.Dim);
-            _igScorer.style.fontSize = new StyleLength(ours ? 19f : 18f);
+            if (_weblookOn) StyleWebMinPill(_igMinute, look, ours);
+            else _igMinute.style.color = new StyleColor(ours ? look.Accent : look.Dim);
+            _igScorer.style.fontSize = new StyleLength(_weblookOn ? 17f : (ours ? 19f : 18f));
             _igScorer.style.color = new StyleColor(ours ? look.Text : look.Dim);
 
             SetGoalText(_igHomeClub, ref _igHomeClubText, ShortClub(c.Home));
@@ -798,11 +805,11 @@ namespace SeasonReview
             _igCard.style.backgroundColor = new StyleColor(look.Bg);
             _igCard.style.borderTopWidth = _igCard.style.borderRightWidth = _igCard.style.borderBottomWidth = new StyleFloat(1f);
             _igCard.style.borderTopColor = _igCard.style.borderRightColor = _igCard.style.borderBottomColor = new StyleColor(look.Border);
-            _igCard.style.borderLeftWidth = new StyleFloat(5f);
+            _igCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 6f : 5f);
             _igCard.style.borderLeftColor = new StyleColor(look.ClubEdge);
             if (_clip) _igCard.style.overflow = _hidden;
-            Round(_igCard, 7f);
-            Pad(_igCard, 18f, 11f);
+            Round(_igCard, _weblookOn ? 3f : 7f);
+            Pad(_igCard, _weblookOn ? 22f : 18f, _weblookOn ? 12f : 11f);
 
             _igTitle = GoalLabel("GOAL", 44f, look.Accent, bold: true);
             _igTitle.style.flexShrink = new StyleFloat(0f);
@@ -854,12 +861,13 @@ namespace SeasonReview
             metaRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             metaRow.style.marginTop = new StyleLength(3f);
 
-            _igMinute = GoalLabel("", 18f, look.Accent, bold: true);
+            _igMinute = GoalLabel("", _weblookOn ? 14f : 18f, look.Accent, bold: true);
             _igMinute.style.marginRight = new StyleLength(9f);
             _igMinute.style.flexShrink = new StyleFloat(0f);
-            _igScorer = GoalLabel("", 19f, look.Text, bold: true);
+            if (_weblookOn) StyleWebMinPill(_igMinute, look, true);
+            _igScorer = GoalLabel("", _weblookOn ? 17f : 19f, look.Text, bold: true);
             _igScorer.style.flexShrink = new StyleFloat(1f);
-            _igAssist = GoalLabel("", 18f, look.Dim, bold: false);
+            _igAssist = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: false);
             _igAssist.style.marginLeft = new StyleLength(8f);
             _igAssist.style.flexShrink = new StyleFloat(1f);
             _igAssist.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -887,9 +895,9 @@ namespace SeasonReview
             _igVarBox.style.backgroundColor = new StyleColor(look.Bg);
             _igVarBox.style.borderTopWidth = _igVarBox.style.borderRightWidth = _igVarBox.style.borderBottomWidth = new StyleFloat(1f);
             _igVarBox.style.borderTopColor = _igVarBox.style.borderRightColor = _igVarBox.style.borderBottomColor = new StyleColor(look.Border);
-            _igVarBox.style.borderLeftWidth = new StyleFloat(5f);
+            _igVarBox.style.borderLeftWidth = new StyleFloat(_weblookOn ? 6f : 5f);
             _igVarBox.style.borderLeftColor = new StyleColor(look.CancelEdge);
-            Round(_igVarBox, 7f);
+            Round(_igVarBox, _weblookOn ? 3f : 7f);
             Pad(_igVarBox, 16f, 9f);
             _igVarLabel = GoalLabel("VAR · 골 취소", 19f, look.Text, bold: true);
             _igVarBox.Add(_igVarLabel);
@@ -935,10 +943,10 @@ namespace SeasonReview
             close.style.paddingLeft = close.style.paddingRight = close.style.paddingTop = close.style.paddingBottom = new StyleLength(0f);
             close.style.flexShrink = new StyleFloat(0f);
             close.style.alignSelf = new StyleEnum<Align>(Align.FlexStart);
-            close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(1f);
+            close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(_weblookOn ? 0f : 1f);
             close.style.borderTopColor = close.style.borderBottomColor = close.style.borderLeftColor = close.style.borderRightColor = new StyleColor(look.Border);
             Try(() => close.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            Round(close, 5f);
+            Round(close, _weblookOn ? 3f : 5f);
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.pickingMode = PickingMode.Position;
             close.add_clicked(_igCloseHandler);
@@ -1032,9 +1040,40 @@ namespace SeasonReview
         private void UpdateInFmSet(bool on)
         {
             string prev = _setsActiveId; bool prevOn = _setsOn; _setsOn = on;
-            _igLook = on ? InFmLook.FromName(_setsPushId ?? _setsSwitchId, out _setsActiveId) : InFmLook.FromName(null, out _setsActiveId);
+            _igLook = on ? InFmLook.FromName(_setsPushId ?? _setsSwitchId, out _setsActiveId, _weblookOn) : InFmLook.FromName(null, out _setsActiveId, _weblookOn);
             if (on != prevOn || _setsActiveId != prev) Plugin.L.LogInfo("In-FM sets (lab): " + (on ? "on (" + _setsActiveId + ")" : "off (muk)") + ".");
             if (_setsActiveId != prev) RebuildInFmForSet();
+        }
+
+        // infm-weblook-v1 shared web frame helpers (ov-one-v1 + pp-web-v1 + mod-fjcard.js)
+        private void StyleWebCard(VisualElement box, InFmLook look, Color edge, float edgeW = 4f, float rad = 3f) {
+            box.style.backgroundColor = new StyleColor(look.Bg);
+            box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
+            box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
+            box.style.borderLeftWidth = new StyleFloat(edgeW); box.style.borderLeftColor = new StyleColor(edge);
+            Round(box, rad);
+        }
+        private static void StyleWebMinPill(Label lbl, InFmLook look, bool active = true) {
+            lbl.style.backgroundColor = new StyleColor(active ? look.Accent : look.CloseBg);
+            lbl.style.color = new StyleColor(active ? (look.Light ? Color.white : new Color(0.08f, 0.06f, 0.04f, 1f)) : look.Dim);
+            Round(lbl, 2.5f); Pad(lbl, 7f, 1f);
+        }
+        private static void StyleWebColBand(VisualElement row, InFmLook look) {
+            row.style.minHeight = new StyleLength(21f); Round(row, 3f); Pad(row, 5f, 1f);
+            row.style.backgroundColor = new StyleColor(new Color(look.Text.r, look.Text.g, look.Text.b, 0.06f));
+        }
+        private static void StyleWebHairlineRow(VisualElement row, InFmLook look) {
+            row.style.borderBottomWidth = new StyleFloat(1f);
+            row.style.borderBottomColor = new StyleColor(new Color(look.Divider.r, look.Divider.g, look.Divider.b, 0.55f));
+        }
+        private void LogInFmWeblookMinute(DateTime now) {
+            if (_weblookLogAt == DateTime.MinValue) { _weblookLogAt = now; return; }
+            if ((now - _weblookLogAt).TotalSeconds < 60) return;
+            if (_weblookOn && _weblookFrames > 0) {
+                double avgUs = _weblookTicks * 1e6 / Stopwatch.Frequency / Math.Max(1, _weblookFrames);
+                Plugin.L.LogInfo($"In-FM weblook (lab) last minute: frames {_weblookFrames}, checks {_weblookChecks}, our work avg {avgUs:0.0} µs/frame.");
+            }
+            _weblookLogAt = now; _weblookTicks = _weblookChecks = _weblookFrames = 0;
         }
 
         // set-swap-v1 (PC 12-14 kit-e5d6ee90): bar/info/scorer/pp/ht/ft take their background at build time,
@@ -1063,6 +1102,7 @@ namespace SeasonReview
             if (_ifAppliedSet == _setsActiveId || _ifStrip == null || _ifGoal == null) return;
             _ifAppliedSet = _setsActiveId; var look = _igLook;
             _ifStrip.style.backgroundColor = _ifGoal.style.backgroundColor = new StyleColor(look.Bg);
+            if (_weblookOn) { Round(_ifStrip, 3f); Round(_ifGoal, 3f); _ifGoal.style.borderLeftWidth = new StyleFloat(4f); }
             _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(look.Border);
             _ifGoal.style.borderTopColor = _ifGoal.style.borderRightColor = _ifGoal.style.borderBottomColor = new StyleColor(look.Border);
             if (_ifTag != null) _ifTag.style.color = new StyleColor(look.Accent);

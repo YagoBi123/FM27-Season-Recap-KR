@@ -232,8 +232,10 @@ namespace SeasonReview
             var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
             _scorerCard.style.borderLeftColor = new StyleColor(edge);
             _scorerBarFill.style.backgroundColor = new StyleColor(edge);
-            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _scorerNoPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.18f));
-            _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.65f));
+            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
+            _scorerNoPill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0f, 0f, 0f, 0f) : new Color(edge.r, edge.g, edge.b, 0.18f));
+            var pCol = _weblookOn ? _igLook.Border : new Color(edge.r, edge.g, edge.b, 0.65f);
+            _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(pCol);
             if (!_scorerFaces.TryGetValue(scorerRaw, out var faceTex)) _scorerFaces.TryGetValue(ShortPerson(scorerRaw), out faceTex);
             if (faceTex == null && _scorerPreloadTask == null && _scorerUploadQueue == null) TryStartScorerFacePreload(now, _scorerHomeRaw, _scorerAwayRaw, scorerRaw);
             if (faceTex != null) SetPicture(_scorerPhoto, faceTex);
@@ -269,6 +271,7 @@ namespace SeasonReview
             SetScorerText(_scorerNo, ref _scorerNoCache, m.No > 0 ? "#" + ScoreText(m.No) : "#-");
             SetScorerText(_scorerMatchVal, ref _scorerMatchCache, ScoreText(Math.Max(1, m.Goals)) + "골 · " + ScoreText(Math.Max(0, m.Assists)) + "도움");
             SetScorerText(_scorerRatingVal, ref _scorerRatingCache, m.Rating > 0f ? m.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "-");
+            if (_weblookOn) { byte rt = RatingColorTier(m.Rating); _scorerRatingVal.style.backgroundColor = new StyleColor(RatingPillBg(rt)); _scorerRatingVal.style.color = new StyleColor(rt == 0 ? _igLook.Dim : Color.white); Round(_scorerRatingVal, 3f); Pad(_scorerRatingVal, rt == 0 ? 0f : 6f, 1f); }
             string xg = m.Xg >= 0f ? m.Xg.ToString("0.00", CultureInfo.InvariantCulture) : "-";
             SetScorerText(_scorerXgLine, ref _scorerXgCache,
                 "xG " + xg + "  ·  슈팅 " + (m.Shots >= 0 ? ScoreText(m.Shots) : "-") + " / 유효 " + (m.OnTarget >= 0 ? ScoreText(m.OnTarget) : "-"));
@@ -314,16 +317,13 @@ namespace SeasonReview
             else { _scorerHolder.style.left = 0f; _scorerHolder.style.right = 0f; _scorerHolder.style.top = offsetY; }
 
             _scorerCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _scorerCard.style.display = DisplayStyle.None; _scorerCard.style.width = ScorerWidth;
+            _scorerCard.style.display = DisplayStyle.None; _scorerCard.style.width = _weblookOn ? 500f : ScorerWidth;
             _scorerCard.style.flexDirection = FlexDirection.Row; _scorerCard.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _scorerCard.style.backgroundColor = new StyleColor(look.Bg);
-            _scorerCard.style.borderTopWidth = _scorerCard.style.borderRightWidth = _scorerCard.style.borderBottomWidth = new StyleFloat(1f);
-            _scorerCard.style.borderTopColor = _scorerCard.style.borderRightColor = _scorerCard.style.borderBottomColor = new StyleColor(look.Border);
-            _scorerCard.style.borderLeftWidth = new StyleFloat(5f); _scorerCard.style.borderLeftColor = new StyleColor(edge);
+            StyleWebCard(_scorerCard, look, edge, _weblookOn ? 6f : 5f, _weblookOn ? 3f : 8f);
             if (_clip) _scorerCard.style.overflow = _hidden;
-            Round(_scorerCard, 8f); Pad(_scorerCard, 12f, 11f);
+            Pad(_scorerCard, _weblookOn ? 14f : 12f, _weblookOn ? 10f : 11f);
             _scorerTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _scorerTopBand.style.position = Position.Absolute; _scorerTopBand.style.left = _scorerTopBand.style.right = _scorerTopBand.style.top = new StyleLength(0f); _scorerTopBand.style.height = new StyleLength(2f);
-            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _scorerCard.Add(_scorerTopBand);
+            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); if (_weblookOn) _scorerTopBand.style.display = DisplayStyle.None; _scorerCard.Add(_scorerTopBand);
 
             _scorerPhotoBox = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerPhotoBox.style.width = _scorerPhotoBox.style.height = ScorerPhotoSize;
@@ -332,7 +332,7 @@ namespace SeasonReview
             _scorerPhotoBox.style.borderTopWidth = _scorerPhotoBox.style.borderRightWidth = _scorerPhotoBox.style.borderBottomWidth = _scorerPhotoBox.style.borderLeftWidth = new StyleFloat(1f);
             _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(look.Border);
             if (_clip) _scorerPhotoBox.style.overflow = _hidden;
-            Round(_scorerPhotoBox, 6f);
+            Round(_scorerPhotoBox, _weblookOn ? 3f : 6f);
             try { _scorerPhoto = new Image(); } catch (Exception) { _scorerPhoto = new VisualElement(); }
             _scorerPhoto.pickingMode = PickingMode.Ignore; _scorerPhoto.style.width = _scorerPhoto.style.height = ScorerPhotoSize; _scorerPhoto.style.display = DisplayStyle.None;
             _scorerPhotoBox.Add(_scorerPhoto); _scorerPhotoBox.Add(_scorerSilhouette = BuildScorerSilhouette(look));
@@ -343,9 +343,9 @@ namespace SeasonReview
             var topRow = new VisualElement { pickingMode = PickingMode.Ignore };
             topRow.style.flexDirection = FlexDirection.Row; topRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             _scorerNoPill = new VisualElement { pickingMode = PickingMode.Ignore }; _scorerNoPill.style.marginRight = new StyleLength(8f); _scorerNoPill.style.flexShrink = new StyleFloat(0f);
-            _scorerNoPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.18f)); Round(_scorerNoPill, 4f); Pad(_scorerNoPill, 6f, 1f);
-            _scorerNo = GoalLabel("#-", 18f, look.Accent, bold: true); _scorerNoPill.Add(_scorerNo);
-            _scorerName = GoalLabel("", 21f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
+            _scorerNoPill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0f, 0f, 0f, 0f) : new Color(edge.r, edge.g, edge.b, 0.18f)); Round(_scorerNoPill, _weblookOn ? 0f : 4f); Pad(_scorerNoPill, _weblookOn ? 0f : 6f, _weblookOn ? 0f : 1f);
+            _scorerNo = GoalLabel("#-", _weblookOn ? 15f : 18f, _weblookOn ? look.Dim : look.Accent, bold: !_weblookOn); _scorerNoPill.Add(_scorerNo);
+            _scorerName = GoalLabel("", _weblookOn ? 25f : 21f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
             topRow.Add(_scorerNoPill); topRow.Add(_scorerName);
             if (!_moveOn) Try(() => { _scorerClose = BuildScorerCloseButton(look); topRow.Add(_scorerClose); });
 
@@ -355,13 +355,13 @@ namespace SeasonReview
             tiles.Add(BuildScorerStatCell("평점", out _scorerRatingVal, look, accent: false));
             tiles.Add(BuildScorerStatCell("시즌 골·도움", out _scorerSeasonVal, look, accent: false));
 
-            _scorerXgLine = GoalLabel("", 18f, look.Dim, bold: false); _scorerXgLine.style.marginTop = 3f;
+            _scorerXgLine = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: false); _scorerXgLine.style.marginTop = 4f;
             _scorerBarTrack = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerBarTrack.style.width = ScorerBarMaxW; _scorerBarTrack.style.height = 4f; _scorerBarTrack.style.marginTop = 5f;
             _scorerBarTrack.style.backgroundColor = new StyleColor(look.CloseBg); Round(_scorerBarTrack, 2f);
             _scorerBarFill = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerBarFill.style.height = 4f; _scorerBarFill.style.width = 0f; _scorerBarFill.style.backgroundColor = new StyleColor(edge);
-            Round(_scorerBarFill, 2f); _scorerBarTrack.Add(_scorerBarFill);
+            Round(_scorerBarFill, 2f); _scorerBarTrack.Add(_scorerBarFill); if (_weblookOn) _scorerBarTrack.style.display = DisplayStyle.None;
 
             _scorerDetails = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerDetails.Add(tiles); _scorerDetails.Add(_scorerXgLine); _scorerDetails.Add(_scorerBarTrack);
@@ -381,9 +381,10 @@ namespace SeasonReview
             box.style.marginRight = new StyleLength(6f); box.style.backgroundColor = new StyleColor(look.CloseBg);
             box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border);
-            Round(box, 5f); Pad(box, 7f, 3f);
-            box.Add(GoalLabel(caption, 14f, look.Dim, bold: true));
-            box.Add(val = GoalLabel("-", 18f, accent ? look.Accent : look.Text, bold: true));
+            Round(box, _weblookOn ? 3f : 5f); Pad(box, _weblookOn ? 8f : 7f, 3f);
+            box.Add(GoalLabel(caption, _weblookOn ? 13.5f : 14f, look.Dim, bold: true));
+            box.Add(val = GoalLabel("-", _weblookOn ? 20f : 18f, accent ? look.Accent : look.Text, bold: true));
+            if (_weblookOn) val.style.alignSelf = new StyleEnum<Align>(Align.FlexStart);
             return box;
         }
 
