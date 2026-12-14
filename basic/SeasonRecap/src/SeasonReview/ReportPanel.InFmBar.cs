@@ -269,7 +269,24 @@ namespace SeasonReview
         private void SetBarVisible(bool on)
         {
             if (_barBox == null || _barVisible == on) return;
-            _barVisible = on; if (!on) _mvBar.ClearHot(); _barBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _barVisible = on; if (!on) { _mvBar.ClearHot(); SetCoinChipVisible(false); } _barBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private bool TryGetBarCoinAnchor(out float x, out float midY)
+        {
+            x = midY = 0f;
+            if (!_barVisible || _barBox == null || _open || (!_moveBroken && _mvBar.Folded)) return false;
+            var wb = _barBox.worldBound;
+            if (float.IsNaN(wb.width) || wb.width < 10f) return false;
+            float rowMid = wb.yMin + Mathf.Min(wb.height * 0.5f, 19f * _barBoxScale);
+            if (_barRow != null)
+            {
+                var rw = _barRow.worldBound;
+                if (!float.IsNaN(rw.height) && rw.height > 4f) rowMid = rw.yMin + rw.height * 0.5f;
+            }
+            x = wb.xMax + CoinChipGapRef;
+            midY = rowMid;
+            return true;
         }
 
         private void SetBarText(Label label, ref string cache, string value)
@@ -301,7 +318,7 @@ namespace SeasonReview
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
             ResetSkinnedBarRefs(why == "off" || why == "shutdown" || why == "panel off" || why == "panel disabled" || why == "error" || why == "no live match");
-            _barBuiltPlace = _sbskinBuilt = null; _barVisible = false;
+            _barBuiltPlace = _sbskinBuilt = null; _barVisible = false; SetCoinChipVisible(false);
         }
 
         private void LogInFmBarMinute(DateTime now)

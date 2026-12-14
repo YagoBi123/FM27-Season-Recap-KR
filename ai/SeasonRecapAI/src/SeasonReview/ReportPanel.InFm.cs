@@ -53,7 +53,7 @@ namespace SeasonReview
             // Fable G-1: the switch file is read even when the strip broke, so it can still turn the GOAL box off.
             // Fable R-1: only while a match is live (or one of our pieces is up).
             var start = DateTime.UtcNow;
-            if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || _moObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
+            if ((start >= _ifNextSwitch || InFmPushStore.PollAsked) && (_ifNextSwitch == DateTime.MinValue || InFmPushStore.PollAsked || _ifObject != null || _igObject != null || _barObject != null || _coinObject != null || _infoObject != null || _scorerObject != null || _ppObject != null || _htObject != null || _ftObject != null || _moObject != null || KickWatch.At != 0 || LiveMatch.FullTimeNow != null || _ipObject != null || _recapOn || _open || LiveMatch.LiveNow))
             {
                 InFmPushStore.PollAsked = false;
                 try { SyncInFmSwitches(); } catch (Exception) { }
@@ -333,8 +333,8 @@ namespace SeasonReview
             _ifLogAt = now;
             _ifTicks = _ifTicksMax = _ifFrames = _ifUpdates = _ifGoals = _ifShownFrames = 0;
         }
-        private bool AnyInFmActive() => _ifOn || _igOn || _barOn || _infoOn || _scorerOn || _ppOn || _htOn || _ftOn || _recapOn || _setsOn || IsInFmPushChannelOn() || CountInFmDocs() > 0;
-        private int CountInFmDocs() => (_ifObject != null ? 1 : 0) + (_igObject != null ? 1 : 0) + (_barObject != null ? 1 : 0) + (_infoObject != null ? 1 : 0) + (_scorerObject != null ? 1 : 0) + (_ppObject != null ? 1 : 0) + (_ipObject != null ? 1 : 0) + (_htObject != null ? 1 : 0) + (_ftObject != null ? 1 : 0);
+        private bool AnyInFmActive() => _ifOn || _igOn || _barOn || _coinOn || _infoOn || _scorerOn || _ppOn || _htOn || _ftOn || _recapOn || _setsOn || IsInFmPushChannelOn() || CountInFmDocs() > 0;
+        private int CountInFmDocs() => (_ifObject != null ? 1 : 0) + (_igObject != null ? 1 : 0) + (_barObject != null ? 1 : 0) + (_coinObject != null ? 1 : 0) + (_infoObject != null ? 1 : 0) + (_scorerObject != null ? 1 : 0) + (_ppObject != null ? 1 : 0) + (_ipObject != null ? 1 : 0) + (_htObject != null ? 1 : 0) + (_ftObject != null ? 1 : 0);
         private void LogInFmAllMinute(DateTime now) {
             if (_ifAllLogAt == DateTime.MinValue) { _ifAllLogAt = now; return; }
             if ((now - _ifAllLogAt).TotalSeconds < 60) return;

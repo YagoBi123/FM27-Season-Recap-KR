@@ -117,6 +117,7 @@ namespace SeasonReview
             DisposeSubQ();
             try { HideInFmGoal("shutdown"); } catch (Exception) { }
             try { HideInFmBar("shutdown"); } catch (Exception) { }
+            try { HideInFmCoin("shutdown"); } catch (Exception) { }
             try { ShowFmBottom("shutdown"); } catch (Exception) { }   // fm-bottom-v1
             try { HideInFmInfo("shutdown"); } catch (Exception) { }
             try { HideInFmScorer("shutdown"); } catch (Exception) { }
@@ -153,6 +154,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
@@ -178,6 +180,7 @@ namespace SeasonReview
                 if (_flowOn) CloseFlow();
                 if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_coinObject != null || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
                 InFmFtWanted = false;
@@ -194,6 +197,7 @@ namespace SeasonReview
                 TickInFm();   // infm-v1 (lab, default off)
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmBar();    // infm-bar-v1 (lab, default off)
+                TickInFmCoin();   // infm-coinlook-v1 (lab, Gemini, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
@@ -510,7 +514,7 @@ namespace SeasonReview
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
             ResetSub();
-            try { HideInFmBar("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
+            try { HideInFmBar("panel disabled"); HideInFmCoin("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }
 

@@ -431,6 +431,7 @@ namespace SeasonReview {
             if (_flowOn) CloseFlow();
             try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
+            try { if (_coinObject != null) StepAsideInFmCoin(why); } catch (Exception) { }
             return true;
         }
 
@@ -443,7 +444,7 @@ namespace SeasonReview {
         private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
         private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
         private readonly InFmMover _mvLineup = new("lineup", true);
-        private readonly InFmMover _mvPk = new("pktrack");
+        private readonly InFmMover _mvPk = new("pktrack"), _mvCoin = new("coin", true) { OnlyThis = true };
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
@@ -539,6 +540,7 @@ namespace SeasonReview {
             if (_ftObject != null) { bool was = _ftActive; HideInFmFt("move switch"); if (was) _ftShownKey = null; }
             if (_luObject != null) HideInFmLineup("move switch");
             if (_pkObject != null) HideInFmPk("move switch");
+            if (_coinObject != null) DestroyCoinDocument("move switch");
         }
 
         private void TickInFmMove(DateTime now) {

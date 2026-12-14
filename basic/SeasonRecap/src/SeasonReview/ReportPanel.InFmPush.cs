@@ -620,6 +620,15 @@ namespace SeasonReview
         // push-frame-v1 (jacob 12-14 '경기정보 나오는 틀은 한 사이즈로 해서 거기 다 맞추는 식'): every match-info card (push, note,
         // notice, mcard, recap) = one frame, the 정보창 width x PushFrameH; the text wraps and is cut inside it, the size never jumps.
         private const float PushFrameH = 160f;
+        private void StylePushCoinCardBox(VisualElement card, InFmLook look, Color border, bool thin)
+        {
+            card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(InfoWidth);
+            if (_clip) card.style.overflow = _hidden;
+            card.style.backgroundColor = new StyleColor(look.Bg);
+            card.style.borderTopWidth = card.style.borderRightWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = new StyleFloat(1.25f);
+            card.style.borderTopColor = card.style.borderRightColor = card.style.borderBottomColor = card.style.borderLeftColor = new StyleColor(border);
+            Round(card, _weblookOn ? 3.5f : 7f); Pad(card, _weblookOn ? 11.5f : 14f, thin ? 7.5f : (_weblookOn ? 8f : 10f));
+        }
         private void SetPushFrame(VisualElement card, Label sub)
         {
             card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(InfoWidth);

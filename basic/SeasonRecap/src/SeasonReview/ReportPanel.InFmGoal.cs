@@ -412,6 +412,7 @@ namespace SeasonReview
                 if (InFmCfg.TakePlaceReset("othergoal")) { _mvOther.ForgetPlace(); DestroyOtherView(); }
                 if (InFmCfg.TakePlaceReset("lineup")) { _mvLineup.ForgetPlace(); HideInFmLineup("reset"); }
                 if (InFmCfg.TakePlaceReset("pktrack")) { _mvPk.ForgetPlace(); HideInFmPk("reset"); }
+                if (InFmCfg.TakePlaceReset("coin")) { _mvCoin.ForgetPlace(); DestroyCoinDocument("reset"); }
                 if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
                 {
                     bool jm = true;
@@ -480,6 +481,7 @@ namespace SeasonReview
             var cm = coin ? LiveMatch.MatchNow : null;
             InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, CoinOption("chip"), CoinOption("cards"), CoinOption("flash"),
                 cm == null ? null : string.Equals(cm.replay, "True", StringComparison.OrdinalIgnoreCase) ? "" : cm.date + "|" + cm.home + "|" + cm.away);
+            Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;   // coinlook merge: look follows GPT-47 store gate
             InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());   // Fable W-2: goal alone also tells the page (web-aside)
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
