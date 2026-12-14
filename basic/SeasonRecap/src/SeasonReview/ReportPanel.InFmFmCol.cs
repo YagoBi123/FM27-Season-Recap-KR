@@ -24,7 +24,7 @@ namespace SeasonReview {
 
         private struct FmColSample { public int V; public Color A, B; }
         private readonly SortedList<int, FmColSample> _fmCondS = new SortedList<int, FmColSample>(), _fmRtS = new SortedList<int, FmColSample>();
-        private DateTime _fmColNext = DateTime.MinValue; private int _fmColLogs; private string _fmColMatch;
+        private DateTime _fmColNext = DateTime.MinValue; private int _fmColRuns; private int _fmColCond => _fmCondS.Count; private int _fmColLogs; private string _fmColMatch;
 
         private int PpCondPalIdx(Color c)
         {
@@ -64,13 +64,13 @@ namespace SeasonReview {
         private void ProbeFmCols(VisualElement squad, string matchKey)
         {
             if (squad == null) return;
-            var now = DateTime.UtcNow; if (now < _fmColNext) return; _fmColNext = now.AddSeconds(20);
+            var now = DateTime.UtcNow; if (now < _fmColNext) return; _fmColNext = now.AddSeconds(_fmColCond == 0 && _fmRtS.Count > 0 && _fmColRuns > 3 ? 300 : 60); _fmColRuns++;
             if (matchKey != _fmColMatch) { _fmColMatch = matchKey; _fmColLogs = 0; }
             var sw = Stopwatch.StartNew(); int visited = 0, nc = 0, nr = 0;
             try
             {
                 var q = new Queue<VisualElement>(); q.Enqueue(squad);
-                while (q.Count > 0 && visited < 3000)
+                while (q.Count > 0 && visited < 1200)
                 {
                     var el = q.Dequeue(); visited++;
                     TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }

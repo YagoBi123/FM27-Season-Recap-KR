@@ -32,7 +32,8 @@ namespace SeasonReview
         private const int PpMaxSubLines = 5;
 
         // ppmix-v1: exact mock widths (1080p = 262 px, 720p = 244 px)
-        private const float PpWidth1080 = 262f, PpWidth720 = 244f, PpRightX = 16f, PpTopY = 190f;
+        private const float PpWidth1080 = 318f, PpWidth720 = 296f, // pp-wide-v1: +56 for row face + 골·도움 columns (mock 실제경기화면-오늘밤)
+           PpWidthUnused = 0f, PpRightX = 16f, PpTopY = 190f;
 
         // ppmix-v1: mock.css colour tokens + backward-compatible sibling partial constants
         private static readonly Color PpBgTop = new Color(0.055f, 0.059f, 0.075f, 0.92f);        // rgba(14,15,19,.92)
@@ -88,6 +89,11 @@ namespace SeasonReview
         private static float PpMixUnit(float px, bool is720) => is720 ? (px / PpPanelScale()) : PpPx(px);
 
         // ppmix-v1: user-orderable column slots (Name is always present; Card/Injury attaches right after Name)
+        private void PpGaNum(Label l, int v, Color on)
+        {
+            if (l == null) return;
+            try { l.text = v > 0 ? ScoreText(v) : "-"; l.style.color = new StyleColor(v > 0 ? on : new Color(PpPosCol.r, PpPosCol.g, PpPosCol.b, 0.55f)); } catch (Exception) { }
+        }
         private enum PpColKind : byte { Pos = 0, Name = 1, Ga = 2, Cond = 3, Rt = 4, Body = 5 }
         private readonly PpColKind[] _ppColLayout = new PpColKind[6];
         private int _ppColCount = 5;
@@ -122,6 +128,8 @@ namespace SeasonReview
         private readonly Label[] _ppBodyBad = new Label[PpMaxRows];
         private readonly VisualElement[] _ppGaCell = new VisualElement[PpMaxRows], _ppGoalWrap = new VisualElement[PpMaxRows], _ppGoalBall = new VisualElement[PpMaxRows], _ppAstWrap = new VisualElement[PpMaxRows];
         private readonly Label[] _ppGoalCnt = new Label[PpMaxRows], _ppAstLbl = new Label[PpMaxRows];
+        // ga-num-v1 (jacob 12-15 "골 어시 색션 만들까 · 거기 숫자로나오게"): own 골 | 도움 number columns with header words.
+        private readonly Label[] _ppGNum = new Label[PpMaxRows], _ppANum = new Label[PpMaxRows];
         private readonly VisualElement[] _ppCondCell = new VisualElement[PpMaxRows], _ppCondRing = new VisualElement[PpMaxRows], _ppRatingWrap = new VisualElement[PpMaxRows];
         private readonly Label[] _ppCond = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows];
 
@@ -547,6 +555,7 @@ namespace SeasonReview
                 _ppMvpRtLbl.style.color = new StyleColor(mvpTone == 2 ? PpGreen : PpPosCol);
             }
             PumpAndApplyPpMvpFace(crestMk, mvp.Name);
+            PumpPpRowFaces(crestMk);   // pp-rowface-v1
 
             // Active 11 slots (subbed-off players replaced in-slot by incoming subs)
             int count = 0;
@@ -627,6 +636,7 @@ namespace SeasonReview
 
                 if (_ppColPos) SetPpText(_ppNo[r], ref _ppNoCache[r], pos);
                 SetPpText(_ppName[r], ref _ppNameCache[r], dispName);
+                PpRowFace(r, p.Name);   // pp-rowface-v1
 
                 // ppmix-v1: only yellow/red card rectangle and red '+' injury badge sit immediately after player name
                 byte cardState = !_ppColCard ? (byte)0 : p.Red ? (byte)2 : p.Yellow ? (byte)1 : (byte)0;
@@ -656,6 +666,7 @@ namespace SeasonReview
                     if (gVal != _ppGoalsCache[r])
                     {
                         _ppGoalsCache[r] = gVal;
+                        PpGaNum(_ppGNum[r], gVal, Color.white);
                         _ppGoalWrap[r].style.display = new StyleEnum<DisplayStyle>(gVal > 0 ? DisplayStyle.Flex : DisplayStyle.None);
                         if (gVal > 0)
                         {
@@ -667,6 +678,7 @@ namespace SeasonReview
                     if (aVal != _ppAssistsCache[r])
                     {
                         _ppAssistsCache[r] = aVal;
+                        PpGaNum(_ppANum[r], aVal, PpAmber);
                         string ac = aVal <= 0 ? "" : aVal == 1 ? "A" : "A" + ScoreText(aVal);
                         SetPpText(_ppAstLbl[r], ref _ppAstCache[r], ac);
                         _ppAstWrap[r].style.display = new StyleEnum<DisplayStyle>(ac.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
@@ -959,9 +971,7 @@ namespace SeasonReview
                     fused.style.flexShrink = new StyleFloat(1f);
                     fused.style.minWidth = new StyleLength(0f);
                     _ppColHdrRow.Add(fused);
-                    cIdx++; // skip Name
-                    if (cIdx + 1 < _ppColCount && _ppColLayout[cIdx + 1] == PpColKind.Ga)
-                        cIdx++; // adjacent Ga shares the flex span before Cond/Rt
+                    cIdx++; // skip Name (ga-num-v1: Ga keeps its own 골 | 도움 header)
                     continue;
                 }
                 if (kind == PpColKind.Pos)
@@ -978,15 +988,22 @@ namespace SeasonReview
                     hn.style.flexShrink = new StyleFloat(1f);
                     hn.style.minWidth = new StyleLength(0f);
                     _ppColHdrRow.Add(hn);
-                    if (cIdx + 1 < _ppColCount && _ppColLayout[cIdx + 1] == PpColKind.Ga)
-                        cIdx++;
                 }
                 else if (kind == PpColKind.Ga)
                 {
-                    var hg = GoalLabel("", fsSmall, PpPosCol, bold: true);
+                    var hg = new VisualElement { pickingMode = PickingMode.Ignore };
+                    hg.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                     hg.style.width = new StyleLength(gaFixedW);
                     hg.style.marginRight = new StyleLength(rtGap);
                     hg.style.flexShrink = new StyleFloat(0f);
+                    foreach (var w in new[] { "골", "도움" })
+                    {
+                        var hl = GoalLabel(w, fsSmall, PpPosCol, bold: true);
+                        hl.style.width = new StyleLength(gaFixedW / 2f);
+                        hl.style.flexShrink = new StyleFloat(0f);
+                        Try(() => hl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                        hg.Add(hl);
+                    }
                     _ppColHdrRow.Add(hg);
                 }
                 else if (kind == PpColKind.Body)
@@ -1070,6 +1087,16 @@ namespace SeasonReview
                 injChip.style.marginLeft = new StyleLength(PpMixUnit(5f, is720));
                 injChip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
+                // pp-rowface-v1 (jacob 12-15 02:35 KST '여기 선수 왼쪽에 얼굴나오게'): a round FM photo left of each name
+                float faceSz = PpMixUnit(22f, is720);
+                var rf = _ppFaceImg[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                rf.style.width = rf.style.height = new StyleLength(faceSz);
+                rf.style.flexShrink = new StyleFloat(0f);
+                rf.style.marginRight = new StyleLength(PpMixUnit(6f, is720));
+                rf.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, 0.08f));
+                Round(rf, faceSz * 0.5f);
+                _ppFaceName[r] = null;
+                nameWrap.Add(rf);
                 nameWrap.Add(_ppName[r]);
                 nameWrap.Add(cardMark);
                 nameWrap.Add(injChip);
@@ -1106,8 +1133,16 @@ namespace SeasonReview
                 _ppAstLbl[r] = GoalLabel("", gaAstFs, PpAmber, bold: true);
                 aWrap.Add(_ppAstLbl[r]);
 
-                gaCell.Add(gWrap);
-                gaCell.Add(aWrap);
+                // ga-num-v1: two fixed number cells replace the ball / 'A' pill (kept built for the cache code, not shown)
+                for (int k = 0; k < 2; k++)
+                {
+                    var nl = GoalLabel("-", gaAstFs, PpPosCol, bold: true);
+                    nl.style.width = new StyleLength(gaFixedW / 2f);
+                    nl.style.flexShrink = new StyleFloat(0f);
+                    Try(() => nl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    if (k == 0) _ppGNum[r] = nl; else _ppANum[r] = nl;
+                    gaCell.Add(nl);
+                }
 
                 // Optional body status cell
                 var bodyCell = _ppBodyCell[r] = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1170,9 +1205,7 @@ namespace SeasonReview
                             row.Add(nameWrap);
                             break;
                         case PpColKind.Ga:
-                            bool adjAfterName = cIdx > 0 && _ppColLayout[cIdx - 1] == PpColKind.Name;
-                            if (adjAfterName) gaCell.style.minWidth = new StyleLength(gaMinW);
-                            else gaCell.style.width = new StyleLength(gaFixedW);
+                            gaCell.style.width = new StyleLength(gaFixedW); // ga-num-v1: own fixed column
                             row.Add(gaCell);
                             break;
                         case PpColKind.Body:
@@ -1529,6 +1562,63 @@ namespace SeasonReview
         }
 
         // ppmix-v1: crops player portrait into a circle with 2 px #f2b134 gold border (System.Math only)
+        // pp-rowface-v1: row photos share the 오늘의 선수 photo map (same 64 px circle, same match clear); one decode at a time, off the main thread
+        private Task<(string MatchKey, string PlayerKey, ArtworkPixels Pix)> _ppRowFaceTask;
+        private readonly Queue<string> _ppRowFaceWant = new Queue<string>();
+        private readonly HashSet<string> _ppRowFaceTried = new HashSet<string>();
+        private void PpRowFace(int r, string rawName)
+        {
+            var el = _ppFaceImg[r]; if (el == null) return;
+            string key = (rawName ?? "").Trim();
+            if (_ppFaceName[r] == key) return;
+            _ppFaceName[r] = key; _ppFaceHas[r] = false;
+            if (key.Length > 0 && _ppMvpFaceTexMap.TryGetValue(key, out var t) && t != null) { SetPicture(el, t); _ppFaceHas[r] = true; return; }
+            try { el.style.backgroundImage = new StyleBackground(StyleKeyword.None); } catch (Exception) { }
+            if (key.Length > 0 && _ppRowFaceTried.Add(key)) _ppRowFaceWant.Enqueue(key);
+        }
+        private void PumpPpRowFaces(string mk)
+        {
+            if (_ppRowFaceTask != null)
+            {
+                if (!_ppRowFaceTask.IsCompleted) return;
+                var done = _ppRowFaceTask; _ppRowFaceTask = null;
+                if (done.Status == TaskStatus.RanToCompletion && done.Result.Pix != null && done.Result.MatchKey == mk)
+                {
+                    var tex = UploadPicture(null, done.Result.Pix, new InvalidDataException("pp-row-face"));
+                    if (tex != null)
+                    {
+                        _ppMatchTextures.Add(tex);
+                        _ppMvpFaceTexMap[done.Result.PlayerKey] = tex;
+                        for (int r = 0; r < PpMaxRows; r++) if (_ppFaceImg[r] != null && _ppFaceName[r] == done.Result.PlayerKey) { SetPicture(_ppFaceImg[r], tex); _ppFaceHas[r] = true; }
+                    }
+                }
+            }
+            while (_ppRowFaceWant.Count > 0)
+            {
+                string key = _ppRowFaceWant.Dequeue();
+                if (_ppMvpFaceTexMap.ContainsKey(key)) continue;
+                string fullName = LiveHub.FullName(key) ?? key;
+                ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
+                if (faceImg == null) continue;
+                string mk0 = mk, k0 = key;
+                _ppRowFaceTask = Task.Run(() =>
+                {
+                    try
+                    {
+                        using (DiskWrites.Forbid(PanelRead.Reason))
+                        {
+                            if (faceImg.Bytes == null) return (mk0, k0, (ArtworkPixels)null);
+                            Plugin.LoadArtworkDecoder();
+                            var rawPix = ArtworkPixels.Decode(faceImg, 64);
+                            return (mk0, k0, ComposePpCircleMvpFace(rawPix, 64));
+                        }
+                    }
+                    catch (Exception) { return (mk0, k0, (ArtworkPixels)null); }
+                });
+                return;
+            }
+        }
+
         private static ArtworkPixels ComposePpCircleMvpFace(ArtworkPixels src, int sz)
         {
             if (src == null || src.Width <= 0 || src.Height <= 0) return null;
@@ -2172,6 +2262,7 @@ namespace SeasonReview
             _ppCrestTex[0] = _ppCrestTex[1] = null;
             _ppMvpFaceTexMap.Clear();
             _ppMvpFaceTried.Clear();
+            _ppRowFaceTried.Clear(); _ppRowFaceWant.Clear(); Array.Clear(_ppFaceName); Array.Clear(_ppFaceHas);
             _ppAppliedMvpFaceKey = null;
             for (int i = 0; i < _ppMatchTextures.Count; i++)
                 try { if (_ppMatchTextures[i] != null) UnityEngine.Object.Destroy(_ppMatchTextures[i]); } catch (Exception) { }
@@ -2212,6 +2303,7 @@ namespace SeasonReview
             for (int i = 0; i < PpMaxRows; i++)
             {
                 _ppGrpRows[i] = _ppRows[i] = _ppNameWrap[i] = _ppCardMark[i] = _ppInjChip[i] = _ppBodyCell[i] = null;
+                _ppGNum[i] = _ppANum[i] = null;
                 _ppGaCell[i] = _ppGoalWrap[i] = _ppGoalBall[i] = _ppAstWrap[i] = _ppCondCell[i] = _ppCondRing[i] = _ppRatingWrap[i] = _ppFaceImg[i] = null;
                 _ppGrpLbls[i] = _ppNo[i] = _ppName[i] = _ppBodyBad[i] = _ppGoalCnt[i] = _ppAstLbl[i] = _ppCond[i] = _ppRating[i] = _ppFaceIni[i] = null;
                 _ppFaceHas[i] = false; _ppFaceName[i] = null;

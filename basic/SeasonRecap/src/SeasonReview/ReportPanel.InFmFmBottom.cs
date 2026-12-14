@@ -42,7 +42,7 @@ namespace SeasonReview {
             var now = DateTime.UtcNow;
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
+                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
@@ -79,7 +79,7 @@ namespace SeasonReview {
                     }
                 }
                 if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }
-                if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(400); try { LiftFmPops(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
+                if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(1000); try { LiftFmPopsCheap(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
             {
@@ -115,6 +115,24 @@ namespace SeasonReview {
         private float _fbDy; private DateTime _fbLiftAt = DateTime.MinValue;
         private readonly List<KeyValuePair<VisualElement, StyleTranslate>> _fbLifted = new List<KeyValuePair<VisualElement, StyleTranslate>>();
         private readonly Queue<KeyValuePair<VisualElement, int>> _fbLiftQ = new Queue<KeyValuePair<VisualElement, int>>();
+        /* lift-cheap-v1 (Bradford c12: fmbottom spikes 10–17 ms): the scan runs at most once a second, re-applies known lifts
+           in between scans (5 s), caps at 600 nodes, and switches itself off for the match after 3 scans over 1.5 ms. */
+        private int _fbLiftSlow; private bool _fbLiftOff; private DateTime _fbLiftScanAt = DateTime.MinValue;
+        private void LiftFmPopsCheap()
+        {
+            if (_fbLiftOff) return;
+            var now = DateTime.UtcNow;
+            if (_fbLifted.Count > 0 && now < _fbLiftScanAt)
+            {
+                foreach (var kv in _fbLifted) { try { var t = kv.Key.resolvedStyle.translate; if (Math.Abs(t.y - _fbDy) > 0.5f) kv.Key.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(_fbDy), 0f)); } catch (Exception) { } }
+                return;
+            }
+            _fbLiftScanAt = now.AddSeconds(5);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            LiftFmPops();
+            double ms = sw.Elapsed.TotalMilliseconds;
+            if (ms > 1.5 && ++_fbLiftSlow >= 3) { _fbLiftOff = true; Plugin.L.LogInfo("[fmbottom] pop-up lift off for this match (" + ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms scans)."); }
+        }
         private void LiftFmPops()
         {
             if (_fbSquad == null || _fbCom == null || _fbDy < 2f) return;
@@ -124,7 +142,7 @@ namespace SeasonReview {
             if (top == null) return;
             Rect rc = _fbCom.worldBound, root = top.worldBound; float comTop0 = rc.yMin - _fbDy, sqTop = sq.yMin;
             _fbLiftQ.Clear(); _fbLiftQ.Enqueue(new KeyValuePair<VisualElement, int>(top, 0)); int visited = 0, added = 0;
-            while (_fbLiftQ.Count > 0 && visited < 1500)
+            while (_fbLiftQ.Count > 0 && visited < 600)
             {
                 var kv = _fbLiftQ.Dequeue(); var el = kv.Key; visited++;
                 if (el == _fbSquad || el == _fbCom) continue;
