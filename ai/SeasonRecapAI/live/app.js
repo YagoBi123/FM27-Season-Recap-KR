@@ -4639,7 +4639,7 @@
         + ovLayHtml() + '<div class="st-ovr">' + tog('data-stovt="ck"', ovckIs('ck'), '👁', '오버레이 버튼 (FM 위)', '경기 중 FM 점수 옆 「👁 오버레이」 버튼 · 눌러서 띄울 것을 체크해 켜고 꺼요 · 한 번에 다 끄기도', ' st-mini')   /* ov-ck-v1: first, it switches the rest */
         + tog('data-stovt="on"', oc.on, '📊', '팬 채팅 · 숫자 패널', '켜면 경기 중 FM 화면 위에 팬 채팅과 경기 숫자가 떠요 · 눌러도 FM 조작은 그대로 돼요', ' st-mini')
         + tog('data-stovt="goal"', gwOn(), '🎆', '골 연출', '우리 골이면 FM 화면 가운데에 GOAL이 크게 · 득점 카드는 왼쪽 위에', ' st-mini')
-        + tog('data-stovt="concede"', concedeOn(), '◧', '실점 띠', '상대 골을 골 연출 자리에 3초간 표시하고 팬 채팅에 응원 세 줄을 남겨요', ' st-mini')
+        + tog('data-stovt="concede"', concedeOn(), '◧', '실점 띠', '상대 골을 골 연출 자리에 3초간 표시하고 팬 채팅에 응원 세 줄을 남겨요 · 끄면 실점 알림이 따로 뜨지 않아요', ' st-mini')
         + tog('data-stovt="gstrip"', gsOn(), '⚽', '골 순간 띠', '골 · 퇴장 때 정보창에 한 줄 · 실점 띠와 겹치지 않아요', ' st-mini')
         + tog('data-stovt="gslive"', (loadJson('yagobi.overlay', {}) || {}).gslive !== false && gsOn() /* gslive-show-v1 (PC stage 183: looked switched off while the 중계 노트 lab was on): the switch shows what is saved */, '📈', '정보창', '하이라이트 동안 순위 · 흐름 · 다른 경기 카드가 4초마다 바뀌어요 · 누르면 고정', ' st-mini')   // gs-live-v2
         + tog('data-stovt="preko"', (loadJson('yagobi.overlay', {}) || {}).preko !== false, '⏱', '킥오프 예고', '정보창에 상대 전적과 경계 선수를 최대 30초간 표시해요', ' st-mini')
