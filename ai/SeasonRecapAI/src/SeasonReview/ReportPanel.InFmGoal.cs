@@ -127,7 +127,13 @@ namespace SeasonReview
         private string _igFjUsed; private int _igWhoDiag;
         private double GoalTotalNow(DateTime now)
         {
-            if (_igMode == IgMode.Band) return IgBandTotal;
+            if (_igMode == IgMode.Band) {
+                // band-who-v1 (PC kc86: 'GOAL band (버밍엄 50′ / )' — the 2.5 s band closed before FM's goal record, name never shown):
+                // the band waits for the scorer up to 12 s, then stays 3 s with the name
+                double bAge = (now - _igShownAt).TotalSeconds;
+                if (!_igHasIncident) return Math.Max(IgBandTotal, Math.Min(bAge + IgBandFadeOut + 0.3, 12.0));
+                return Math.Max(IgBandTotal, (_igNameAt - _igShownAt).TotalSeconds + 3.0 + IgBandFadeOut);
+            }
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode != IgMode.Goal) return IgVarTotal;
             double hold = InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("goal", "hold", 7), 3, 20) : IgHold, tot = IgFadeIn + hold + IgFadeOut;
@@ -762,6 +768,7 @@ namespace SeasonReview
             _igSettled = false;
             _igFullOpacity = false;
             _igBandOwnGoal = false;
+            _igMinText = null;   // band-who-v1: the 2nd goal kept the 1st goal's minute (51′ shown as 50′)
             _igHot = _igLmbWasDown = _igDismissAsk = false;
 
             if (_igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;

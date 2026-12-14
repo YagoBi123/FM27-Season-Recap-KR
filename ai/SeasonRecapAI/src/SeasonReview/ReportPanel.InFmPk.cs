@@ -32,6 +32,7 @@ namespace SeasonReview {
         private (int H, int A, int N, int M) _pkObserved;
         private (int H, int A, int N, int M) _pkLogged;
         private TextElement _pkScoreH, _pkScoreA;
+        private int _pkDiagLogs;   // pk-board-v2: label dump when FM's shootout score is not found (≤3 per match)
         private DateTime _pkFindAt, _pkAskedAt;
         private readonly Queue<(DateTime At, int H, int A, int N, int M, byte[] Home, byte[] Away)> _pkDelay = new();
         private IEnumerator<(string Piece, string Op)> _pkSteps;
@@ -59,7 +60,7 @@ namespace SeasonReview {
                     _pkDate = m.date; _pkHome = m.home; _pkAway = m.away; _pkMatchKey = m.home + "|" + m.away;
                     _pkEnded = false; _pkEndAt = _pkFindAt = _pkAskedAt = DateTime.MinValue;
                     _pkSpoilHN = _pkSpoilAN = _pkSpoilPh = _pkSpoilPa = _pkLines = _pkHitCode = 0;
-                    _pkLastUiH = _pkLastUiA = -1; _pkScoreH = _pkScoreA = null;
+                    _pkLastUiH = _pkLastUiA = -1; _pkScoreH = _pkScoreA = null; _pkDiagLogs = 0;
                     _pkDelay.Clear(); _pkObserved = _pkLogged = default; _mvPk.Folded = false;
                 }
 
@@ -142,6 +143,10 @@ namespace SeasonReview {
             }
             if (bug == null) return;
             q.Clear(); q.Enqueue(bug);
+            // pk-board-v2 (jacob kc86 '승부차기가 하나 느린거같아': every kick came from the incident read, never FM's board):
+            // bracket labels '(n)' are also paired by screen x when their parents carry no Home/Away names; ≤3 label dumps per match
+            TextElement bx1 = null, bx2 = null; int bxN = 0;
+            var diag = _pkDiagLogs < 3 ? new System.Text.StringBuilder() : null; int diagN = 0;
             for (int i = 0; q.Count > 0 && i < 200; i++) {
                 var el = q.Dequeue();
                 if (el != bug && !FmLabelShown(el)) continue;
@@ -149,6 +154,8 @@ namespace SeasonReview {
                 var t = el.TryCast<TextElement>();
                 if (!PkLabelReady(t)) continue;
                 string text = t.text;
+                if (diag != null && diagN < 24 && !string.IsNullOrWhiteSpace(text)) { diagN++; diag.Append(" '").Append(el.name ?? "").Append("'=").Append(text.Length > 16 ? text.Substring(0, 16) : text); }
+                if (PkSingle(text) >= 0 && text.Trim().Length <= 6) { bxN++; if (bx1 == null) bx1 = t; else if (bx2 == null) bx2 = t; }
                 if (PkNumbers(text, out _, out _)) { _pkScoreH = t; _pkScoreA = null; return; }
                 bool bracket = PkSingle(text) >= 0, pk = false, score = false, home = false, away = false;
                 for (var p = el; p != null && p != bug; p = p.parent) {
@@ -161,6 +168,14 @@ namespace SeasonReview {
                 if (home) _pkScoreH = t; else _pkScoreA = t;
             }
             if (_pkScoreA == null) _pkScoreH = null;
+            if (_pkScoreH == null && bxN == 2 && bx1 != null && bx2 != null) {
+                bool flip = bx2.worldBound.x < bx1.worldBound.x;
+                _pkScoreH = flip ? bx2 : bx1; _pkScoreA = flip ? bx1 : bx2;
+            }
+            if (diag != null) {
+                _pkDiagLogs++;
+                try { Plugin.L.LogInfo("[pk] board " + (_pkScoreH != null ? "found" : "miss") + " (" + (_pkScoreA == null ? "one label" : "two labels") + ", brackets " + bxN + "):" + diag); } catch (Exception) { }
+            }
             void AddChildren(VisualElement e) {
                 int n = Math.Min(64, e.hierarchy.childCount);
                 for (int k = 0; k < n && q.Count < 400; k++) if (e.hierarchy.ElementAt(k) is { } c) q.Enqueue(c);
@@ -273,7 +288,9 @@ namespace SeasonReview {
                 if (!_pkEnded) SetPkVisible(false); return;
             }
             string p = m.period ?? "";
-            if (!_pkEnded && !m.done && !IsFullTimePeriod(p) && (now - _pkAskedAt).TotalSeconds >= (codesCertain ? 8 : 6)) {
+            // pk-fast-v2: without FM's board label the dots wait for a match read → ask every 2.5 s during the shootout (was 6–8 s = one kick late)
+            bool onBoard = _pkScoreH != null;
+            if (!_pkEnded && !m.done && !IsFullTimePeriod(p) && (now - _pkAskedAt).TotalSeconds >= (onBoard ? (codesCertain ? 8 : 6) : 2.5)) {
                 _pkAskedAt = now; LiveMatch.ReadWanted = true;
             }
             bool changed = _pkObserved != (rawPh, rawPa, hN, aN);
