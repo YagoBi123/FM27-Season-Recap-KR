@@ -14,7 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;
-        private const float PpWidth = 380f, PpRowHeight = 24f, PpRightX = 16f, PpTopY = 150f;
+        private const float PpWidth = 350f, PpRowHeight = 22f, PpRightX = 16f, PpTopY = 150f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -207,11 +207,11 @@ namespace SeasonReview
             var header = new VisualElement { pickingMode = PickingMode.Ignore };
             header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             header.style.alignItems = new StyleEnum<Align>(Align.Center);
-            header.style.height = new StyleLength(PpRowHeight);
+            header.style.height = new StyleLength(PpRowHeight + 6f);
             header.style.marginBottom = new StyleLength(3f);
             header.style.borderBottomWidth = new StyleFloat(1f);
             header.style.borderBottomColor = new StyleColor(look.Divider);
-            var title = GoalLabel("선수 기록", 18f, look.Text, bold: true);
+            var title = GoalLabel("선수 기록", 19f, look.Text, bold: true);
             _ppHeaderMeta = GoalLabel("", 18f, look.Dim, bold: false);
             _ppHeaderMeta.style.marginLeft = new StyleLength(6f);
             _ppHeaderMeta.style.flexGrow = new StyleFloat(1f);
@@ -233,20 +233,20 @@ namespace SeasonReview
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
                 row.style.height = new StyleLength(PpRowHeight);
 
-                _ppNo[r] = GoalLabel("", 15f, look.Dim, bold: true);
+                _ppNo[r] = GoalLabel("", 13.5f, look.Dim, bold: true);   // jacob 12-14: rows smaller than the title
                 _ppNo[r].style.width = new StyleLength(46f);
                 _ppNo[r].style.marginRight = new StyleLength(4f);
                 _ppNo[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppNo[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft));
 
-                _ppName[r] = GoalLabel("", 18f, look.Text, bold: false);
-                _ppName[r].style.maxWidth = new StyleLength(190f);
+                _ppName[r] = GoalLabel("", 15f, look.Text, bold: false);
+                _ppName[r].style.maxWidth = new StyleLength(170f);
                 _ppName[r].style.minWidth = new StyleLength(52f);
                 _ppName[r].style.flexShrink = new StyleFloat(1f);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore };
                 sp.style.flexGrow = new StyleFloat(1f);
 
-                _ppGa[r] = GoalLabel("", 18f, look.Accent, bold: true);
+                _ppGa[r] = GoalLabel("", 14f, look.Accent, bold: true);
                 _ppGa[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 _ppGa[r].style.marginLeft = new StyleLength(3f);
                 _ppGa[r].style.flexShrink = new StyleFloat(0f);
@@ -260,18 +260,18 @@ namespace SeasonReview
                 Round(cardMark, 1.5f);
                 _ppCardMark[r] = cardMark;
 
-                _ppSub[r] = GoalLabel("", 18f, look.Dim, bold: false);
+                _ppSub[r] = GoalLabel("", 13.5f, look.Dim, bold: false);
                 _ppSub[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 _ppSub[r].style.marginLeft = new StyleLength(3f);
                 _ppSub[r].style.flexShrink = new StyleFloat(0f);
 
-                _ppRating[r] = GoalLabel("-", 18f, look.Dim, bold: true);
+                _ppRating[r] = GoalLabel("-", 15f, look.Dim, bold: true);
                 _ppRating[r].style.width = new StyleLength(PpNumW);
                 _ppRating[r].style.marginLeft = new StyleLength(3f);
                 _ppRating[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
-                _ppCond[r] = GoalLabel("-", 18f, look.Dim, bold: true);
+                _ppCond[r] = GoalLabel("-", 15f, look.Dim, bold: true);
                 _ppCond[r].style.width = new StyleLength(PpNumW);
                 _ppCond[r].style.marginLeft = new StyleLength(3f);
                 _ppCond[r].style.flexShrink = new StyleFloat(0f);
