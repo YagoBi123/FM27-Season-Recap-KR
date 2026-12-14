@@ -9,11 +9,11 @@ namespace SeasonReview
     /// <summary>
     /// infm-pp-v1 (LAB, default OFF): read-only player stats board for our team drawn on FM27's right edge.
     /// Enabled via <c>[Lab] InFmPp</c> or the word <c>pp</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
-    /// Pre-builds 10 rows + '…' footer once per match, updates changed cells at most once per second, and hides at Half-Time.
+    /// Pre-builds 16 rows + '…' footer once per match, updates changed cells at most once per second, and hides at Half-Time.
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const int PpMaxRows = 10;
+        private const int PpMaxRows = 16;   // jacob 12-14 '공격수 한 명 안 보이고': all 11 + up to 5 used subs
         private const float PpWidth = 350f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
@@ -23,7 +23,7 @@ namespace SeasonReview
 
         private GameObject _ppObject;
         private PanelSettings _ppSettings;
-        private VisualElement _ppBoard, _ppTopBand, _ppMoreRow;
+        private VisualElement _ppBoard, _ppTopBand, _ppMoreRow, _ppColRow;
         private Label _ppHeaderMeta, _ppMoreLbl;
 
         private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows], _ppRatingPill = new VisualElement[PpMaxRows];
@@ -215,7 +215,7 @@ namespace SeasonReview
             var header = new VisualElement { pickingMode = PickingMode.Ignore };
             header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             header.style.alignItems = new StyleEnum<Align>(Align.Center);
-            header.style.height = new StyleLength(PpRowHeight + 6f);
+            header.style.height = new StyleLength(PpRowHeight + 2f);   // jacob 12-14 '위로 한 칸 올리고': less gap under the title
             header.style.marginBottom = new StyleLength(3f);
             header.style.borderBottomWidth = new StyleFloat(1f);
             header.style.borderBottomColor = new StyleColor(look.Divider);
@@ -230,9 +230,25 @@ namespace SeasonReview
             var hCond = GoalLabel("체력", 15f, look.Dim, bold: true);
             hCond.style.width = new StyleLength(PpNumW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
             Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            header.Add(title); header.Add(_ppHeaderMeta); header.Add(hRating); header.Add(hCond);
+            header.Add(title); header.Add(_ppHeaderMeta);
             AddPpHeaderControls(header, look);   // pp-move-v1: drag by the header, '–' fold, '×' close
             _ppBoard.Add(header);
+
+            // pp-cols-v1 (jacob 12-14 '포지션 선수 쓰게' + '평점 체력 밀렸고'): column names on their own row, same padding and widths as the rows
+            var cols = _ppColRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            cols.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            cols.style.alignItems = new StyleEnum<Align>(Align.Center);
+            cols.style.height = new StyleLength(18f);
+            Pad(cols, 3f, 0f);
+            var hPos = GoalLabel("포지션", 13.5f, look.Dim, bold: true);
+            hPos.style.width = new StyleLength(46f); hPos.style.marginRight = new StyleLength(4f); hPos.style.flexShrink = new StyleFloat(0f);
+            var hName = GoalLabel("선수", 13.5f, look.Dim, bold: true);
+            hName.style.flexGrow = new StyleFloat(1f);
+            hRating.style.fontSize = hCond.style.fontSize = new StyleLength(13.5f);
+            Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            cols.Add(hPos); cols.Add(hName); cols.Add(hRating); cols.Add(hCond);
+            _ppBoard.Add(cols);
+            ApplyPpMin();
 
             for (int r = 0; r < PpMaxRows; r++)
             {
