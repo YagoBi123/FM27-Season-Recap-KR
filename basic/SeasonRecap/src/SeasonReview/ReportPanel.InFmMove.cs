@@ -267,7 +267,7 @@ namespace SeasonReview {
         private static void SetHov(HoverSet h, bool show) {
             if (h.Shown == show) return; h.Shown = show;
             var v = new StyleEnum<Visibility>(show ? Visibility.Visible : Visibility.Hidden);
-            foreach (var b in h.Btns) if (b != null) b.style.visibility = v;
+            foreach (var b in h.Btns) if (b != null) { b.style.visibility = v; if (show) { try { b.BringToFront(); } catch (Exception) { } } }   // btn-front-v1 (jacob 12-14 16:19 '좀 가려지게'): content added later drew over them
         }
         private void TickHoverReveal() {
             if (_hovSets.Count == 0) return;
