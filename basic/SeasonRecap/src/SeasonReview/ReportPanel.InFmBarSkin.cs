@@ -75,6 +75,7 @@ namespace SeasonReview
         }
 
         private string ActiveBarSkin => _sbskinOn && !string.IsNullOrEmpty(_sbskinId) ? _sbskinId : "fm";
+        private bool BarShown => _barOn && !ShouldSkipBarForFmDefault;   // board2-s1 (Fable S-1): a 'bar' word without a skin draws nothing, so nothing sits below it
         private bool ShouldSkipBarForFmDefault => !_sbskinOn || string.Equals(ActiveBarSkin, "fm", StringComparison.OrdinalIgnoreCase);
 
         private void TickInFmBarSkin(DateTime now)
@@ -413,8 +414,9 @@ namespace SeasonReview
             List<(int Slot, ArtworkImage Img)> todo = null;
             for (int s = 0; s < 3; s++) {
                 byte bit = (byte)(1 << s); if ((_sbTriedMask & bit) != 0 || !ready[s]) continue;
-                _sbTriedMask |= bit; var img = cand[s]; if (img == null) continue;
-                if (_textures.TryGetValue(img, out var shared) && shared != null) { _sbTex[s] = shared; continue; }
+                _sbTriedMask |= bit; if (_sbTex[s] != null) continue;   // board2-s3 (Fable S-3): an in-flight decode already filled it
+                var img = cand[s]; if (img == null) continue;
+                // board2-s2 (Fable S-2): always our own copy (a borrowed recap-panel texture can be destroyed under us)
                 (todo ??= new List<(int, ArtworkImage)>(3)).Add((s, img));
             }
             if (todo == null) return;

@@ -253,7 +253,7 @@ namespace SeasonReview
                     return;
                 }
 
-                bool belowBar = _barOn && _barPlace == _igPlace && _igPlace != "bl";
+                bool belowBar = BarShown && _barPlace == _igPlace && _igPlace != "bl";
                 if (_igObject == null || _igBuiltPlace != _igPlace)
                 {
                     if (_igObject != null) HideInFmGoal("place changed");

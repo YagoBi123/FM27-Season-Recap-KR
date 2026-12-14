@@ -84,7 +84,7 @@ namespace SeasonReview
                     || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
                 if (popupSharing) { SetInfoVisible(false); return; }
 
-                bool belowBar = _barOn && _barPlace == _infoPlace && _infoPlace != "bl";
+                bool belowBar = BarShown && _barPlace == _infoPlace && _infoPlace != "bl";
                 if (_infoObject == null || _infoBuiltPlace != _infoPlace)
                 {
                     if (_infoObject != null) HideInFmInfo("place changed");

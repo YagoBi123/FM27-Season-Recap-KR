@@ -126,7 +126,7 @@ namespace SeasonReview
                         if (_ipNoteShownAt == DateTime.MinValue) _ipNoteShownAt = now;
                         _ipNoteFadeAt = now; _ipNoteAlpha = -1f;
                         if (!(_moveOn && _mvPush[s].HasCustomPos)) {
-                            if (IpPlaceIds[s] != "bl") slot.Holder.style.top = new StyleLength((_barOn && _barPlace == _infoPlace) ? InfoBelowBarY : InfoTopY);
+                            if (IpPlaceIds[s] != "bl") slot.Holder.style.top = new StyleLength((BarShown && _barPlace == _infoPlace) ? InfoBelowBarY : InfoTopY);
                             else slot.Holder.style.bottom = new StyleLength(InfoBottomY);
                         }
                     }
