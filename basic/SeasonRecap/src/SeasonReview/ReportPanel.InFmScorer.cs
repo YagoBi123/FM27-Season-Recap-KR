@@ -23,7 +23,7 @@ namespace SeasonReview
 
         private GameObject _scorerObject;
         private PanelSettings _scorerSettings;
-        private VisualElement _scorerHolder, _scorerCard, _scorerPhotoBox, _scorerPhoto, _scorerSilhouette, _scorerBarTrack, _scorerBarFill;
+        private VisualElement _scorerHolder, _scorerCard, _scorerTopBand, _scorerNoPill, _scorerPhotoBox, _scorerPhoto, _scorerSilhouette, _scorerBarTrack, _scorerBarFill;
         private Label _scorerNo, _scorerName, _scorerMatchVal, _scorerRatingVal, _scorerSeasonVal, _scorerXgLine;
         private Button _scorerClose;
         private Il2CppSystem.Action _scorerCloseHandler;
@@ -35,11 +35,11 @@ namespace SeasonReview
         private readonly List<Texture2D> _scorerOwnedTextures = new();
         private Task<FacePreloadBatch> _scorerPreloadTask;
         private List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> _scorerUploadQueue;
-        private int _scorerUploadIndex, _scorerPreloadTries, _scorerHs = -1, _scorerAs = -1, _scorerOurIncFloor;
-        private DateTime _scorerNextPreloadTry = DateTime.MinValue, _scorerNextLook = DateTime.MinValue;
+        private int _scorerUploadIndex, _scorerLastMenCount, _scorerErrCount, _scorerHs = -1, _scorerAs = -1, _scorerOurIncFloor;
+        private DateTime _scorerNextPreloadTry = DateTime.MinValue, _scorerNextLook = DateTime.MinValue, _scorerRetryAt = DateTime.MinValue;
         private DateTime _scorerGoalAt = DateTime.MinValue, _scorerShownAt = DateTime.MinValue, _scorerLogAt = DateTime.MinValue;
         private bool _scorerPreloadDone, _scorerBroken, _scorerShowing, _scorerPendingGoal, _scorerPendingHome;
-        private string _scorerBuiltPlace, _scorerHomeRaw, _scorerAwayRaw, _scorerActiveName;
+        private string _scorerBuiltPlace, _scorerHomeRaw, _scorerAwayRaw, _scorerActiveName, _scorerErrMatch;
         private float _scorerAppliedY = -1f, _scorerLastOpacity = -1f, _scorerBarWidth = -1f;
         private string _scorerNoCache, _scorerNameCache, _scorerMatchCache, _scorerRatingCache, _scorerSeasonCache, _scorerXgCache;
         private long _scorerTicks, _scorerTicksMax, _scorerFrames, _scorerUpdates, _scorerShownFrames;
@@ -49,9 +49,9 @@ namespace SeasonReview
 
         private void TickInFmScorer()
         {
-            if (_scorerBroken) return;
             var now = DateTime.UtcNow;
             if (!_scorerOn) { if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("off"); return; }
+            if (!CanRunInFmPiece("scorer", now, ref _scorerBroken, ref _scorerErrMatch, ref _scorerErrCount, ref _scorerRetryAt)) return;
             long t0 = Stopwatch.GetTimestamp();
             try
             {
@@ -93,8 +93,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                _scorerBroken = true;
-                try { Plugin.L.LogWarning("In-FM scorer (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                OnInFmPieceError("scorer", e, now, ref _scorerBroken, ref _scorerErrMatch, ref _scorerErrCount, ref _scorerRetryAt);
                 HideInFmScorer("error");
             }
             finally
@@ -107,7 +106,7 @@ namespace SeasonReview
         private void ResetScorerMatch(string home, string away)
         {
             _scorerHomeRaw = home; _scorerAwayRaw = away; _scorerHs = _scorerAs = -1;
-            _scorerOurIncFloor = _scorerPreloadTries = _scorerUploadIndex = 0;
+            _scorerOurIncFloor = _scorerLastMenCount = _scorerUploadIndex = 0;
             _scorerPendingGoal = _scorerPreloadDone = false;
             _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
             ClearScorerFaces(); DismissInFmScorer();
@@ -117,8 +116,8 @@ namespace SeasonReview
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, bool quiet)
         {
             if (c.Home != _scorerHomeRaw || c.Away != _scorerAwayRaw) ResetScorerMatch(c.Home, c.Away);
-            if (!_scorerPreloadDone && _scorerPreloadTask == null && _scorerUploadQueue == null && now >= _scorerNextPreloadTry)
-                TryStartScorerFacePreload(now, c.Home, c.Away);
+            if (_scorerPreloadTask == null && _scorerUploadQueue == null && now >= _scorerNextPreloadTry)
+                TryStartScorerFacePreload(now, c.Home, c.Away, null);
 
             int hs = Whole(c.Hs), @as = Whole(c.As);
             if (quiet || IsHalfTimePeriod(c.Period) || IsFullTimePeriod(c.Period))
@@ -166,18 +165,20 @@ namespace SeasonReview
             else if (_scorerShowing && !string.IsNullOrEmpty(_scorerActiveName)) PopulateScorerStats(_scorerActiveName);
         }
 
-        private void TryStartScorerFacePreload(DateTime now, string home, string away)
+        private void TryStartScorerFacePreload(DateTime now, string home, string away, string extraName)
         {
             int count = LiveMatch.CopyOurMen(_scorerMenBuf);
-            if (count <= 0) return;
-            var requests = new List<(string Name, ArtworkImage Image)>(11);
-            for (int i = 0; i < count && requests.Count < 11; i++)
+            if (_scorerPreloadDone && extraName == null && count == _scorerLastMenCount) { _scorerNextPreloadTry = now.AddSeconds(2); return; }
+            _scorerLastMenCount = count;
+            var requests = new List<(string Name, ArtworkImage Image)>(Math.Max(4, count + 1));
+            for (int i = 0; i < count; i++)
             {
                 string nm = _scorerMenBuf[i].Name?.Trim();
-                if (!string.IsNullOrEmpty(nm) && LiveHub.FaceByName(nm) is { } img) requests.Add((nm, img));
+                if (!string.IsNullOrEmpty(nm) && !_scorerFaces.ContainsKey(nm) && LiveHub.FaceByName(nm) is { } img) requests.Add((nm, img));
             }
-            if (requests.Count == 0) { if (++_scorerPreloadTries >= 4) _scorerPreloadDone = true; else _scorerNextPreloadTry = now.AddSeconds(4); return; }
-            _scorerPreloadDone = true;
+            if (!string.IsNullOrEmpty(extraName) && !_scorerFaces.ContainsKey(extraName) && LiveHub.FaceByName(extraName) is { } eimg) requests.Add((extraName, eimg));
+            if (requests.Count == 0) { _scorerNextPreloadTry = now.AddSeconds(_scorerFaces.Count > 0 ? 2 : 1); return; }
+            _scorerPreloadDone = true; _scorerNextPreloadTry = now.AddSeconds(2);
             _scorerPreloadTask = Task.Run(() =>
             {
                 var results = new List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)>(requests.Count);
@@ -219,6 +220,8 @@ namespace SeasonReview
             _scorerOwnedTextures.Add(tex); _scorerFaces[item.Name] = tex;
             string shortNm = ShortPerson(item.Name);
             if (shortNm.Length > 0 && !_scorerFaces.ContainsKey(shortNm)) _scorerFaces[shortNm] = tex;
+            if (_scorerShowing && _scorerPhoto != null && !string.IsNullOrEmpty(_scorerActiveName) && (string.Equals(_scorerActiveName, item.Name, StringComparison.OrdinalIgnoreCase) || string.Equals(ShortPerson(_scorerActiveName), shortNm, StringComparison.OrdinalIgnoreCase)))
+            { SetPicture(_scorerPhoto, tex); _scorerPhoto.style.display = DisplayStyle.Flex; _scorerSilhouette.style.display = DisplayStyle.None; }
         }
 
         private void ShowInFmScorer(DateTime now, string scorerRaw)
@@ -228,7 +231,10 @@ namespace SeasonReview
             var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
             _scorerCard.style.borderLeftColor = new StyleColor(edge);
             _scorerBarFill.style.backgroundColor = new StyleColor(edge);
+            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _scorerNoPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.18f));
+            _scorerPhotoBox.style.borderTopColor = _scorerPhotoBox.style.borderRightColor = _scorerPhotoBox.style.borderBottomColor = _scorerPhotoBox.style.borderLeftColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.65f));
             if (!_scorerFaces.TryGetValue(scorerRaw, out var faceTex)) _scorerFaces.TryGetValue(ShortPerson(scorerRaw), out faceTex);
+            if (faceTex == null && _scorerPreloadTask == null && _scorerUploadQueue == null) TryStartScorerFacePreload(now, _scorerHomeRaw, _scorerAwayRaw, scorerRaw);
             if (faceTex != null) SetPicture(_scorerPhoto, faceTex);
             _scorerPhoto.style.display = faceTex != null ? DisplayStyle.Flex : DisplayStyle.None;
             _scorerSilhouette.style.display = faceTex == null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -313,7 +319,9 @@ namespace SeasonReview
             _scorerCard.style.borderTopColor = _scorerCard.style.borderRightColor = _scorerCard.style.borderBottomColor = new StyleColor(look.Border);
             _scorerCard.style.borderLeftWidth = new StyleFloat(5f); _scorerCard.style.borderLeftColor = new StyleColor(edge);
             if (_clip) _scorerCard.style.overflow = _hidden;
-            Round(_scorerCard, 7f); Pad(_scorerCard, 12f, 10f);
+            Round(_scorerCard, 8f); Pad(_scorerCard, 12f, 11f);
+            _scorerTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _scorerTopBand.style.position = Position.Absolute; _scorerTopBand.style.left = _scorerTopBand.style.right = _scorerTopBand.style.top = new StyleLength(0f); _scorerTopBand.style.height = new StyleLength(2f);
+            _scorerTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f)); _scorerCard.Add(_scorerTopBand);
 
             _scorerPhotoBox = new VisualElement { pickingMode = PickingMode.Ignore };
             _scorerPhotoBox.style.width = _scorerPhotoBox.style.height = ScorerPhotoSize;
@@ -332,9 +340,11 @@ namespace SeasonReview
 
             var topRow = new VisualElement { pickingMode = PickingMode.Ignore };
             topRow.style.flexDirection = FlexDirection.Row; topRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _scorerNo = GoalLabel("#-", 18f, look.Accent, bold: true); _scorerNo.style.marginRight = 8f; _scorerNo.style.flexShrink = new StyleFloat(0f);
-            _scorerName = GoalLabel("", 20f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
-            topRow.Add(_scorerNo); topRow.Add(_scorerName);
+            _scorerNoPill = new VisualElement { pickingMode = PickingMode.Ignore }; _scorerNoPill.style.marginRight = new StyleLength(8f); _scorerNoPill.style.flexShrink = new StyleFloat(0f);
+            _scorerNoPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.18f)); Round(_scorerNoPill, 4f); Pad(_scorerNoPill, 6f, 1f);
+            _scorerNo = GoalLabel("#-", 18f, look.Accent, bold: true); _scorerNoPill.Add(_scorerNo);
+            _scorerName = GoalLabel("", 21f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
+            topRow.Add(_scorerNoPill); topRow.Add(_scorerName);
             Try(() => { _scorerClose = BuildScorerCloseButton(look); topRow.Add(_scorerClose); });
 
             var tiles = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -362,9 +372,12 @@ namespace SeasonReview
         private VisualElement BuildScorerStatCell(string caption, out Label val, InFmLook look, bool accent)
         {
             var box = new VisualElement { pickingMode = PickingMode.Ignore };
-            box.style.flexDirection = FlexDirection.Column; box.style.marginRight = 12f;
+            box.style.flexDirection = FlexDirection.Column; box.style.flexGrow = new StyleFloat(1f); box.style.marginRight = new StyleLength(6f); box.style.backgroundColor = new StyleColor(look.CloseBg);
+            box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f);
+            box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border);
+            Round(box, 5f); Pad(box, 7f, 3f);
             box.Add(GoalLabel(caption, 18f, look.Dim, bold: false));
-            box.Add(val = GoalLabel("-", 18f, accent ? look.Accent : look.Text, bold: true));
+            box.Add(val = GoalLabel("-", 19f, accent ? look.Accent : look.Text, bold: true));
             return box;
         }
 
@@ -418,7 +431,7 @@ namespace SeasonReview
             try { if (_scorerSettings != null) UnityEngine.Object.Destroy(_scorerSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM scorer (lab): removed (" + why + ").");
             _scorerObject = null; _scorerSettings = null;
-            _scorerHolder = _scorerCard = _scorerPhotoBox = _scorerPhoto = _scorerSilhouette = _scorerBarTrack = _scorerBarFill = null;
+            _scorerHolder = _scorerCard = _scorerTopBand = _scorerNoPill = _scorerPhotoBox = _scorerPhoto = _scorerSilhouette = _scorerBarTrack = _scorerBarFill = null;
             _scorerNo = _scorerName = _scorerMatchVal = _scorerRatingVal = _scorerSeasonVal = _scorerXgLine = null;
             _scorerClose = null; _scorerCloseHandler = null; _scorerHover.Clear();
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _scorerBuiltPlace = null; _scorerShowing = false;

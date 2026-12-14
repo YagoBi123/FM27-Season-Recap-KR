@@ -115,7 +115,7 @@ namespace SeasonReview
                 if (_igObject != null) HideInFmGoal("panel off");
                 if (_barObject != null) HideInFmBar("panel off");
                 if (_infoObject != null) HideInFmInfo("panel off");
-                if (_scorerObject != null) HideInFmScorer("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
                 if (_ppObject != null) HideInFmPp("panel off");
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
@@ -132,7 +132,7 @@ namespace SeasonReview
                 if (_igObject != null) HideInFmGoal("panel off");
                 if (_barObject != null) HideInFmBar("panel off");
                 if (_infoObject != null) HideInFmInfo("panel off");
-                if (_scorerObject != null) HideInFmScorer("panel off");
+                if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
                 if (_ppObject != null) HideInFmPp("panel off");
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
@@ -458,6 +458,7 @@ namespace SeasonReview
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
+            try { HideInFmBar("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }
 

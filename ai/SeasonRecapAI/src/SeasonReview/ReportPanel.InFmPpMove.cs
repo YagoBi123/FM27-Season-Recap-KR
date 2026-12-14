@@ -162,6 +162,7 @@ namespace SeasonReview
             if (_ppMinBtn != null) _ppMinBtn.text = _ppMin ? "+" : "–";
             for (int r = 0; r < PpMaxRows; r++)
                 if (_ppRows[r] != null && _ppMin && _ppRows[r].style.display != DisplayStyle.None) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (_ppMoreRow != null && _ppMin && _ppMoreRow.style.display != DisplayStyle.None) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             if (!_ppMin) _ppNextData = DateTime.MinValue;   // rows come back on the next data look
         }
 

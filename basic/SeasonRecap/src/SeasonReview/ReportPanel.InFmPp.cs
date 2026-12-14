@@ -9,12 +9,12 @@ namespace SeasonReview
     /// <summary>
     /// infm-pp-v1 (LAB, default OFF): read-only player stats board for our team drawn on FM27's right edge.
     /// Enabled via <c>[Lab] InFmPp</c> or the word <c>pp</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
-    /// Pre-builds 16 rows once per match, updates changed cells at most once per second, and stays visible at Half-Time.
+    /// Pre-builds 10 rows + '…' footer once per match, updates changed cells at most once per second, and hides at Half-Time.
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const int PpMaxRows = 16;
-        private const float PpWidth = 350f, PpRowHeight = 22f, PpRightX = 16f, PpTopY = 150f;
+        private const int PpMaxRows = 10;
+        private const float PpWidth = 350f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -23,10 +23,10 @@ namespace SeasonReview
 
         private GameObject _ppObject;
         private PanelSettings _ppSettings;
-        private VisualElement _ppBoard;
-        private Label _ppHeaderMeta;
+        private VisualElement _ppBoard, _ppTopBand, _ppMoreRow;
+        private Label _ppHeaderMeta, _ppMoreLbl;
 
-        private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows];
+        private readonly VisualElement[] _ppRows = new VisualElement[PpMaxRows], _ppCardMark = new VisualElement[PpMaxRows], _ppRatingPill = new VisualElement[PpMaxRows];
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows];
         private readonly Label[] _ppSub = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows], _ppCond = new Label[PpMaxRows];
 
@@ -40,18 +40,19 @@ namespace SeasonReview
         private readonly int[] _ppOrder = new int[PpMaxRows];
 
         private bool _ppBroken, _ppVisible;
-        private string _ppHomeRaw, _ppAwayRaw, _ppHeaderMetaCache;
+        private int _ppErrCount;
+        private string _ppHomeRaw, _ppAwayRaw, _ppHeaderMetaCache, _ppMoreCache, _ppErrMatch;
         private Color _ppAppliedEdge;
-        private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue;
+        private DateTime _ppNextData = DateTime.MinValue, _ppLogAt = DateTime.MinValue, _ppRetryAt = DateTime.MinValue;
 
         private long _ppTicks, _ppTicksMax, _ppFrames, _ppUpdates, _ppShownFrames;
         private double _ppCreateMs = -1;
 
         private void TickInFmPp()
         {
-            if (_ppBroken) return;
             var now = DateTime.UtcNow;
             if (!_ppOn) { if (_ppObject != null) HideInFmPp("off"); return; }
+            if (!CanRunInFmPiece("pp", now, ref _ppBroken, ref _ppErrMatch, ref _ppErrCount, ref _ppRetryAt)) return;
 
             long t0 = Stopwatch.GetTimestamp();
             try
@@ -66,8 +67,8 @@ namespace SeasonReview
                 }
 
                 var raw = card.Value;
-                // Exception for pp: stay visible during Half-Time; hide only on Full-Time or when the recap panel is open.
-                if (_open || IsFullTimePeriod(raw.Period))
+                // Hide on Half-Time (where 'ht' takes top-right), Full-Time, or when the recap panel is open.
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period))
                 {
                     SetPpVisible(false);
                     return;
@@ -90,8 +91,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                _ppBroken = true;
-                try { Plugin.L.LogWarning("In-FM pp (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                OnInFmPieceError("pp", e, now, ref _ppBroken, ref _ppErrMatch, ref _ppErrCount, ref _ppRetryAt);
                 HideInFmPp("error");
             }
             finally
@@ -118,7 +118,7 @@ namespace SeasonReview
 
             var look = _igLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
-            if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); }
+            if (edge != _ppAppliedEdge) { _ppAppliedEdge = edge; _ppBoard.style.borderLeftColor = new StyleColor(edge); _ppTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f)); }
 
             // Two-pass order without allocations: active on-pitch players first, subbed-off players dimmed at the bottom.
             int count = 0;
@@ -170,7 +170,7 @@ namespace SeasonReview
 
                 SetPpText(_ppRating[r], ref _ppRatingCache[r], p.Rating > 0f ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "-");
                 byte rtTier = RatingColorTier(p.Rating);
-                if (rtTier != _ppRatingTier[r]) { _ppRatingTier[r] = rtTier; _ppRating[r].style.color = new StyleColor(ColorForRatingTier(rtTier, look)); }
+                if (rtTier != _ppRatingTier[r]) { _ppRatingTier[r] = rtTier; var rc = ColorForRatingTier(rtTier, look); _ppRating[r].style.color = new StyleColor(rc); _ppRatingPill[r].style.backgroundColor = new StyleColor(rtTier == 0 ? new Color(0f, 0f, 0f, 0f) : new Color(rc.r, rc.g, rc.b, 0.16f)); }
 
                 SetPpText(_ppCond[r], ref _ppCondCache[r], p.Cond > 0 ? ScoreText(p.Cond) : "-");
                 byte cdTier = CondColorTier(p.Cond);
@@ -178,6 +178,10 @@ namespace SeasonReview
 
                 if (p.SubbedOff != _ppDimState[r]) { _ppDimState[r] = p.SubbedOff; _ppRows[r].style.opacity = new StyleFloat(p.SubbedOff ? 0.48f : 1f); }
             }
+            bool showMore = !_ppMin && total > count;
+            var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_ppMoreRow.style.display != moreWant) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(moreWant);
+            if (showMore) SetPpText(_ppMoreLbl, ref _ppMoreCache, "…  +" + ScoreText(total - count) + "명");
             SetPpVisible(true);
         }
 
@@ -204,8 +208,9 @@ namespace SeasonReview
             _ppBoard.style.borderLeftWidth = new StyleFloat(4f);
             _ppBoard.style.borderLeftColor = new StyleColor(_ppAppliedEdge);
             if (_clip) _ppBoard.style.overflow = _hidden;
-            Round(_ppBoard, 7f);
-            Pad(_ppBoard, 6f, 6f);
+            Round(_ppBoard, 8f); Pad(_ppBoard, 8f, 6f);
+            _ppTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _ppTopBand.style.height = new StyleLength(2f); _ppTopBand.style.marginBottom = new StyleLength(4f);
+            _ppTopBand.style.backgroundColor = new StyleColor(new Color(_ppAppliedEdge.r, _ppAppliedEdge.g, _ppAppliedEdge.b, 0.35f)); _ppBoard.Add(_ppTopBand);
 
             var header = new VisualElement { pickingMode = PickingMode.Ignore };
             header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
@@ -236,6 +241,8 @@ namespace SeasonReview
                 row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
                 row.style.height = new StyleLength(PpRowHeight);
+                if (r % 2 == 1) row.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, 0.03f));
+                Round(row, 3f); Pad(row, 3f, 0f);
 
                 _ppNo[r] = GoalLabel("", 13.5f, look.Dim, bold: true);   // jacob 12-14: rows smaller than the title
                 _ppNo[r].style.width = new StyleLength(46f);
@@ -269,11 +276,10 @@ namespace SeasonReview
                 _ppSub[r].style.marginLeft = new StyleLength(3f);
                 _ppSub[r].style.flexShrink = new StyleFloat(0f);
 
-                _ppRating[r] = GoalLabel("-", 15f, look.Dim, bold: true);
-                _ppRating[r].style.width = new StyleLength(PpNumW);
-                _ppRating[r].style.marginLeft = new StyleLength(3f);
-                _ppRating[r].style.flexShrink = new StyleFloat(0f);
-                Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                var rPill = _ppRatingPill[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                rPill.style.width = new StyleLength(PpNumW); rPill.style.height = new StyleLength(19f); rPill.style.marginLeft = new StyleLength(3f); rPill.style.flexShrink = new StyleFloat(0f);
+                rPill.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => rPill.style.justifyContent = new StyleEnum<Justify>(Justify.Center)); Round(rPill, 4f);
+                _ppRating[r] = GoalLabel("-", 15f, look.Dim, bold: true); Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); rPill.Add(_ppRating[r]);
 
                 _ppCond[r] = GoalLabel("-", 15f, look.Dim, bold: true);
                 _ppCond[r].style.width = new StyleLength(PpNumW);
@@ -282,7 +288,7 @@ namespace SeasonReview
                 Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
                 row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(sp); row.Add(_ppGa[r]); row.Add(cardMark);
-                row.Add(_ppSub[r]); row.Add(_ppRating[r]); row.Add(_ppCond[r]);
+                row.Add(_ppSub[r]); row.Add(rPill); row.Add(_ppCond[r]);
                 _ppBoard.Add(_ppRows[r] = row);
 
                 _ppRowRawName[r] = _ppNoCache[r] = _ppNameCache[r] = _ppGaCache[r] = _ppSubCache[r] = _ppRatingCache[r] = _ppCondCache[r] = null;
@@ -290,8 +296,12 @@ namespace SeasonReview
                 _ppDimState[r] = false;
             }
 
+            _ppMoreRow = new VisualElement { pickingMode = PickingMode.Ignore }; _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _ppMoreRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); _ppMoreRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _ppMoreRow.style.height = new StyleLength(20f); Pad(_ppMoreRow, 4f, 0f);
+            _ppMoreLbl = GoalLabel("…", 18f, look.Dim, bold: true); _ppMoreRow.Add(_ppMoreLbl); _ppBoard.Add(_ppMoreRow);
             root.Add(_ppBoard);
-            _ppVisible = false; _ppHeaderMetaCache = null; _ppNextData = DateTime.MinValue;
+            _ppVisible = false; _ppHeaderMetaCache = _ppMoreCache = null; _ppNextData = DateTime.MinValue;
             _ppCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             Plugin.L.LogInfo($"In-FM pp (lab): built inside FM in {_ppCreateMs:0.0} ms, {how}.");
         }
@@ -358,10 +368,10 @@ namespace SeasonReview
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
-            _ppObject = null; _ppSettings = null; _ppBoard = null; _ppHeaderMeta = null; _ppMinBtn = null; _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false; _ppHover.Clear();
+            _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = null; _ppMinBtn = null; _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false; _ppHover.Clear();
             for (int i = 0; i < PpMaxRows; i++)
             {
-                _ppRows[i] = _ppCardMark[i] = null;
+                _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = null;
                 _ppNo[i] = _ppName[i] = _ppGa[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = null;
             }
             _ppVisible = false;

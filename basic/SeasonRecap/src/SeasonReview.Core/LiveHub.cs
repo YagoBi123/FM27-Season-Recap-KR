@@ -242,6 +242,7 @@ namespace SeasonReview
         public static string NoClubJson => _noClubJson;
         public static void NoClub(string team, DateTime? day, bool on = true)
         {
+            if (on) lock (Gate) { _facesByName = null; _seasonByName = null; _posByName = null; _statsClub = null; }
             string j = on ? "{\"noClub\":true,\"team\":" + (team == null ? "null" : "\"" + team.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"") + ",\"date\":" + (day is DateTime d0 ? "\"" + d0.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "\"" : "null") + "}" : "{\"noClub\":false}";
             _noClubJson = j;
         }
@@ -323,7 +324,8 @@ namespace SeasonReview
                     _gameDate = data.Date;
                     _division = data.Division;
                     // Another save (another club): the last stats belong to it no more.
-                    if (_statsJson != null && _statsClub != data.Club) { _statsJson = null; _statsDate = null; _statsRequested = true; }
+                    if (_statsClub != null && !string.Equals(_statsClub, data.Club, StringComparison.Ordinal))
+                    { _statsJson = null; _statsDate = null; _statsRequested = true; _facesByName = null; _seasonByName = null; _posByName = null; }
                     _statsClub = data.Club;
                     _published = DateTime.UtcNow;
                     if (!ReferenceEquals(_art, data.Artwork))

@@ -11,19 +11,20 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        private const float BarHeight = 36f, BarTopY = 106f, BarBottomY = 96f, BarSideX = 24f;
+        private const float BarHeight = 38f, BarTopY = 106f, BarBottomY = 96f, BarSideX = 24f;
         private const double BarFlashSeconds = 3.0;
 
         private GameObject _barObject;
         private PanelSettings _barSettings;
-        private VisualElement _barHolder, _barBox;
+        private VisualElement _barHolder, _barBox, _barTopBand, _barHomeMark, _barAwayMark, _barClockPill;
         private Label _barHome, _barHs, _barDash, _barAs, _barAway, _barMin, _barPeriod;
         private readonly VisualElement[] _barHomeReds = new VisualElement[3], _barAwayReds = new VisualElement[3];
 
         private bool _barBroken, _barVisible, _barMineHome, _barMineStyleSet;
-        private string _barBuiltPlace, _barHomeRaw, _barAwayRaw, _barMinRaw, _barPeriodRaw;
+        private int _barErrCount;
+        private string _barBuiltPlace, _barHomeRaw, _barAwayRaw, _barMinRaw, _barPeriodRaw, _barErrMatch;
         private string _barHomeText, _barHsText, _barAsText, _barAwayText, _barMinText, _barPeriodText;
-        private DateTime _barNextLook = DateTime.MinValue, _barLogAt = DateTime.MinValue;
+        private DateTime _barNextLook = DateTime.MinValue, _barLogAt = DateTime.MinValue, _barRetryAt = DateTime.MinValue;
         private DateTime _barHomeFlashUntil = DateTime.MinValue, _barAwayFlashUntil = DateTime.MinValue;
         private int _barPrevHs = -1, _barPrevAs = -1, _barPrevHomeReds = -1, _barPrevAwayReds = -1;
         private float _barHomeFlashAlpha = -1f, _barAwayFlashAlpha = -1f;
@@ -31,11 +32,29 @@ namespace SeasonReview
         private long _barTicks, _barTicksMax, _barFrames, _barUpdates, _barShownFrames;
         private double _barCreateMs = -1;
 
+        private static string CurrentInFmMatchKey() => LiveMatch.CardNow is { } c ? (c.Home ?? "") + "|" + (c.Away ?? "") : null;
+
+        private static bool CanRunInFmPiece(string piece, DateTime now, ref bool broken, ref string errMatch, ref int errCount, ref DateTime retryAt)
+        {
+            if (!broken) return now >= retryAt;
+            if (now < retryAt) return false; retryAt = now.AddSeconds(1); string mk = CurrentInFmMatchKey();
+            if (string.IsNullOrEmpty(mk) || mk == errMatch) return false;
+            broken = false; errMatch = mk; errCount = 0; retryAt = DateTime.MinValue;
+            try { Plugin.L.LogInfo("In-FM " + piece + " (lab): new match started, trying again after previous error."); } catch (Exception) { }
+            return true;
+        }
+        private static void OnInFmPieceError(string piece, Exception e, DateTime now, ref bool broken, ref string errMatch, ref int errCount, ref DateTime retryAt)
+        {
+            string mk = CurrentInFmMatchKey() ?? ""; if (mk != errMatch) { errMatch = mk; errCount = 0; } retryAt = now.AddSeconds(1);
+            if (++errCount >= 2) { broken = true; try { Plugin.L.LogWarning("In-FM " + piece + " (lab) switched off for this match after 2nd error: " + e.Message); } catch (Exception) { } }
+            else { try { Plugin.L.LogWarning("In-FM " + piece + " (lab) error (will retry once): " + e.Message); } catch (Exception) { } }
+        }
+
         private void TickInFmBar()
         {
-            if (_barBroken) return;
             var now = DateTime.UtcNow;
             if (!_barOn) { if (_barObject != null) HideInFmBar("off"); return; }
+            if (!CanRunInFmPiece("bar", now, ref _barBroken, ref _barErrMatch, ref _barErrCount, ref _barRetryAt)) return;
             long t0 = Stopwatch.GetTimestamp();
             try
             {
@@ -54,8 +73,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                _barBroken = true;
-                try { Plugin.L.LogWarning("In-FM bar (lab) switched off for this session after an error: " + e.Message); } catch (Exception) { }
+                OnInFmPieceError("bar", e, now, ref _barBroken, ref _barErrMatch, ref _barErrCount, ref _barRetryAt);
                 HideInFmBar("error");
             }
             finally
@@ -102,10 +120,17 @@ namespace SeasonReview
             if (@as >= 0) _barPrevAs = @as;
 
             var edge = _igLook.ResolveClubEdge(TryGetOurClubColor());
-            if (edge != _barAppliedEdge) { _barAppliedEdge = edge; _barBox.style.borderLeftColor = new StyleColor(edge); }
+            if (edge != _barAppliedEdge)
+            {
+                _barAppliedEdge = edge; _barMineStyleSet = false; _barBox.style.borderLeftColor = new StyleColor(edge);
+                _barTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.40f));
+                _barClockPill.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.16f));
+            }
             if (!_barMineStyleSet || _barMineHome != c.MineHome)
             {
                 _barMineHome = c.MineHome; _barMineStyleSet = true;
+                _barHomeMark.style.backgroundColor = new StyleColor(c.MineHome ? edge : _igLook.OpponentEdge);
+                _barAwayMark.style.backgroundColor = new StyleColor(c.MineHome ? _igLook.OpponentEdge : edge);
                 Try(() => _barHome.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
                 Try(() => _barAway.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
             }
@@ -178,24 +203,28 @@ namespace SeasonReview
             _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = new StyleColor(look.Border);
             _barBox.style.borderLeftWidth = new StyleFloat(4f);
             _barBox.style.borderLeftColor = new StyleColor(_barAppliedEdge);
-            Round(_barBox, 6f); Pad(_barBox, 12f, 0f);
-
-            _barBox.Add(_barHome = GoalLabel("", 18f, look.Text, bold: false));
+            if (_clip) _barBox.style.overflow = _hidden;
+            Round(_barBox, 7f); Pad(_barBox, 12f, 0f);
+            _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _barTopBand.style.position = Position.Absolute; _barTopBand.style.left = _barTopBand.style.right = _barTopBand.style.top = new StyleLength(0f); _barTopBand.style.height = new StyleLength(2f);
+            _barTopBand.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.40f)); _barBox.Add(_barTopBand);
+            _barHomeMark = BuildRedCardMark(_barAppliedEdge, 0f, 6f); _barHomeMark.style.display = DisplayStyle.Flex; _barHomeMark.style.width = new StyleLength(3f); _barHomeMark.style.height = new StyleLength(15f);
+            _barBox.Add(_barHomeMark); _barBox.Add(_barHome = GoalLabel("", 18f, look.Text, bold: false));
             for (int i = 0; i < 3; i++) _barBox.Add(_barHomeReds[i] = BuildRedCardMark(look.CancelEdge, 5f, 0f));
-            _barBox.Add(BuildBarDivider(look.Divider));
-            _barHs = GoalLabel("-", 18f, look.Accent, bold: true);
-            _barDash = GoalLabel("-", 18f, look.Dim, bold: false);
-            _barDash.style.marginLeft = _barDash.style.marginRight = new StyleLength(5f);
-            _barAs = GoalLabel("-", 18f, look.Accent, bold: true);
-            _barBox.Add(_barHs); _barBox.Add(_barDash); _barBox.Add(_barAs);
-            _barBox.Add(BuildBarDivider(look.Divider));
+            var scorePill = new VisualElement { pickingMode = PickingMode.Ignore }; scorePill.style.flexDirection = FlexDirection.Row; scorePill.style.alignItems = new StyleEnum<Align>(Align.Center);
+            scorePill.style.marginLeft = scorePill.style.marginRight = new StyleLength(10f); scorePill.style.backgroundColor = new StyleColor(look.CloseBg);
+            scorePill.style.borderTopWidth = scorePill.style.borderBottomWidth = scorePill.style.borderLeftWidth = scorePill.style.borderRightWidth = new StyleFloat(1f);
+            scorePill.style.borderTopColor = scorePill.style.borderBottomColor = scorePill.style.borderLeftColor = scorePill.style.borderRightColor = new StyleColor(look.Border);
+            Round(scorePill, 5f); Pad(scorePill, 10f, 1f);
+            _barHs = GoalLabel("-", 20f, look.Accent, bold: true); _barDash = GoalLabel(":", 18f, look.Dim, bold: true); _barDash.style.marginLeft = _barDash.style.marginRight = new StyleLength(6f); _barAs = GoalLabel("-", 20f, look.Accent, bold: true);
+            scorePill.Add(_barHs); scorePill.Add(_barDash); scorePill.Add(_barAs); _barBox.Add(scorePill);
             for (int i = 0; i < 3; i++) _barBox.Add(_barAwayReds[i] = BuildRedCardMark(look.CancelEdge, 0f, 5f));
             _barBox.Add(_barAway = GoalLabel("", 18f, look.Text, bold: false));
-            _barBox.Add(BuildBarDivider(look.Divider));
-            _barMin = GoalLabel("", 18f, look.Text, bold: true);
-            _barMin.style.marginRight = new StyleLength(8f);
-            _barPeriod = GoalLabel("", 18f, look.Dim, bold: false);
-            _barBox.Add(_barMin); _barBox.Add(_barPeriod);
+            _barAwayMark = BuildRedCardMark(look.OpponentEdge, 6f, 0f); _barAwayMark.style.display = DisplayStyle.Flex; _barAwayMark.style.width = new StyleLength(3f); _barAwayMark.style.height = new StyleLength(15f);
+            _barBox.Add(_barAwayMark); _barBox.Add(BuildBarDivider(look.Divider));
+            _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _barClockPill.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.16f)); Round(_barClockPill, 4f); Pad(_barClockPill, 8f, 1f);
+            _barMin = GoalLabel("", 18f, look.Accent, bold: true); _barMin.style.marginRight = new StyleLength(6f); _barPeriod = GoalLabel("", 18f, look.Text, bold: false);
+            _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod); _barBox.Add(_barClockPill);
 
             _barHolder.Add(_barBox); root.Add(_barHolder);
             _barVisible = _barMineStyleSet = false;
@@ -262,7 +291,7 @@ namespace SeasonReview
             try { if (_barObject != null) UnityEngine.Object.Destroy(_barObject); } catch (Exception) { }
             try { if (_barSettings != null) UnityEngine.Object.Destroy(_barSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM bar (lab): removed (" + why + ").");
-            _barObject = null; _barSettings = null; _barHolder = _barBox = null;
+            _barObject = null; _barSettings = null; _barHolder = _barBox = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
             _barBuiltPlace = null; _barVisible = false;
