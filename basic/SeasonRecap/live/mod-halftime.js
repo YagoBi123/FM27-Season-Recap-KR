@@ -1,4 +1,6 @@
-/* Yagobi v5.19 — 🏟️ 하프타임 팝업: the half-time talk, subs and second-half plan on one screen.
+/* Yagobi v5.19 — 🏟️ 하프타임 팝업. ht-info-v1 (6.0.22): now a read-only one-page report (stats, flow, XI rating+체력,
+   opponent outlook, 후반에 볼 것); the talk/subs/tactic parts below are no longer drawn and nothing is sent to FM from it.
+   (Old notes:) the half-time talk, subs and second-half plan on one screen.
    - Opens by itself when our match reaches half-time (once per match), or from the 🏟️ button on the 교체 bar.
    - 라커룸 대화: one tone and line for the whole team, then a tone for any player (all eleven shown, like FM),
      with the 비서's picks and reasons, a guess at each reaction and how this save's past half-times went.
@@ -483,7 +485,7 @@
           + cnt2(ICO_BALL, p.goals, 'bg') + cnt2(ICO_BOOT, p.assists, 'ba');
       }
       html += '<div class="ht-pk' + (r.sub ? ' sw' : '') + (p.inj && !r.sub ? ' inj' : '') + '" style="left:' + r.x.toFixed(1) + '%;top:' + r.y.toFixed(1) + '%" data-ht-man="' + esc(p.name) + '"><span class="d">' + esc(k) + mark + '</span><span class="nm">' + esc(last(nm)) + '</span>' + rt
-        + (r.sub ? '<s>↓ ' + esc(last(p.name)) + '</s>' : '') + '</div>';
+        + (r.sub ? '<s>↓ ' + esc(last(p.name)) + '</s>' : '') + (P.cond && !r.sub && p.cond != null ? '<i class="hti-cd" title="체력 ' + p.cond + '%"><u style="width:' + p.cond + '%;background:' + condCol(p.cond) + '"></u></i>' : '') + '</div>';
     });
     var dep = {}; rows.forEach(function (r) { if (r.x > 10) dep[r.x] = (dep[r.x] || 0) + 1; });
     var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return dep[k]; });
@@ -511,95 +513,45 @@
       + '<div class="ht-box"><div class="t"><span>😊 선수단 분위기 <small>선발 11명</small></span></div><div class="ht-bar"><u style="width:' + (mood.good / Math.max(1, C.on.length) * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / Math.max(1, C.on.length) * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.bad / Math.max(1, C.on.length) * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div><div class="ht-leg"><span>😊 좋음 ' + mood.good + '</span><span>🙂 보통 ' + mood.mid + '</span><span>😟 나쁨 ' + mood.bad + '</span></div></div>'
       + '<div class="ht-box ht-km"><div class="t"><span>📋 오늘 경기</span></div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div></div>';
   }
+  // ht-info-v1 (jacob 12-14 "진짜 하프타임에 보기좋은 정보들만" + "에펨 조종하는 기능들은 없애"): the half-time window only shows how the
+  // first half went. No team talk, no subs, no tactic buttons, nothing is sent to FM. Layout A (one page): stats + flow on top,
+  // our XI (rating + 체력) with the other side's second-half outlook and a short "후반에 볼 것" list below.
+  function watchList(C) {
+    var w = [], nm = function (p) { return '<b>' + esc(last(p.name)) + '</b>'; };
+    if (C.man < 0) w.push(['🟥', '우리가 <b>' + (11 - C.ourRed) + '명</b>으로 싸워요']); else if (C.man > 0) w.push(['➕', '상대가 <b>' + (11 - C.oppRed) + '명</b>이에요 · 수적 우세']);
+    C.on.filter(function (p) { return p.inj; }).forEach(function (p) { w.push(['✚', nm(p) + ' 부상이 있어요']); });
+    var yc = C.on.filter(function (p) { return p.yellow && !p.red; }); if (yc.length) w.push(['🟨', yc.slice(0, 3).map(nm).join(', ') + ' 경고 1장']);
+    var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 72; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 2);
+    if (tired.length) w.push(['🔋', tired.map(function (p) { return nm(p) + ' ' + p.cond + '%'; }).join(' · ') + ' 가장 지쳤어요']);
+    var lo = C.on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return a.rating - b.rating; })[0];
+    if (lo && lo.rating < 6.6) w.push(['📉', nm(lo) + ' ' + lo.rating.toFixed(1) + ' 팀에서 가장 낮은 평점']);
+    return w.slice(0, 5);
+  }
   function html(C) {
-    var P = H.plan, bins = flowBins(C), peak = Math.max(1, Math.max.apply(null, bins.map(Math.abs))), spells = badSpells(bins), ev = keyEvents(C), facts = keyFacts(C);
-    var mvp = C.on.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
-    var tpH = H.pre ? tablePos(C) : null;
-    var lastX = -99, tl = ev.map(function (e) { var x = Math.max(2, Math.min(98, e.t / 47 * 100)), lab = x - lastX >= 8; if (lab) lastX = x; var full = e.t + '′ ' + (e.who || ''); return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + x.toFixed(0) + '%" title="' + esc(full) + '"><b>' + (Y.evIc && YIC_HT[e.ic] ? Y.evIc({ k: YIC_HT[e.ic] }) : e.ic) + '</b>' + (lab ? '<i class="lb">' + esc(e.t + '′ ' + (e.who ? last(e.who) : '')) + '</i>' : '') + '</span>'; }).join('');   // qa523g-v1: kmFit() lays the labels out by width   // qa522u-v1: no labels on top of each other
-    var hd = '<div class="ht-hd"><span class="ht-tag' + (H.pre ? ' pre' : '') + '">' + (H.pre ? '경기 전' : '하프타임') + '</span>' + '<i class="yg-lab" title="실험 기능 · 아직 다듬는 중이에요 (설정 → 🧪 실험 기능)">🧪 실험</i>' + (function () { var U = logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>', T = '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>' + logo(C.oppLogo), aw = C.mh === false;   /* qa522l-v1: home on the left, like the scoreboard */
-      if (aw) { U = logo(C.oppLogo) + '<b>' + esc(C.oppName || '') + (tpH && tpH.them ? ' <small>' + tpH.them + '위</small>' : '') + '</b>'; T = '<b>' + esc(C.ourName || '') + (tpH && tpH.us ? ' <small>' + tpH.us + '위</small>' : '') + '</b>' + logo(C.ourLogo); }
-      return '<div class="ht-sc">' + U + '<span class="n">' + (H.pre ? 'VS' : aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'; })()
-      + (H.pre ? '' : '<div class="ht-box ht-km ht-kmh"><div class="t"><span>🎬 핵심 장면</span></div><div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="ht-kc">' + facts.map(function (f) { return '<span>' + f + '</span>'; }).join('') + '</div></div>')
-      + '<div class="ht-st">' + (function () { var aw = C.mh === false, pr = function (a, b) { return aw ? b + ' : ' + a : a + ' : ' + b; };   /* qa522w-v1: home : away, like the title */
-        return (C.po != null ? '<span><b>' + pr(Math.round(C.po), 100 - Math.round(C.po)) + '</b>점유율 %</span>' : '') + (C.ush != null ? '<span><b>' + pr(C.ush, C.tsh != null ? C.tsh : '-') + '</b>슈팅</span>' : '')
-        + (C.ux != null ? '<span><b>' + pr(C.ux.toFixed(2), C.tx != null ? C.tx.toFixed(2) : '-') + '</b>xG</span>' : ''); })()
-      + (mvp ? '<span><b>' + esc(last(mvp.name)) + ' ' + mvp.rating.toFixed(1) + '</b>전반 MVP</span>' : '') + '</div>'
-      + (Y.mods.board ? '<button class="ht-cb" data-ht="board" style="margin-left:8px">🧩 전술판</button>' : '') + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
+    var bins = flowBins(C), peak = Math.max(1, Math.max.apply(null, bins.map(Math.abs))), spells = badSpells(bins), ev = keyEvents(C);
+    var all = C.on.concat(C.them.filter(function (p) { return okName(p.name) && !p.red; })), mvp = all.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    var aw = C.mh === false;
+    var lastX = -99, tl = ev.map(function (e) { var x = Math.max(2, Math.min(98, e.t / 47 * 100)), lab = x - lastX >= 8; if (lab) lastX = x; var full = e.t + '′ ' + (e.who || ''); return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + x.toFixed(0) + '%" title="' + esc(full) + '"><b>' + (Y.evIc && YIC_HT[e.ic] ? Y.evIc({ k: YIC_HT[e.ic] }) : e.ic) + '</b>' + (lab ? '<i class="lb">' + esc(e.t + '′ ' + (e.who ? last(e.who) : '')) + '</i>' : '') + '</span>'; }).join('');
+    var U = logo(C.ourLogo) + '<b>' + esc(C.ourName || '') + '</b>', T = '<b>' + esc(C.oppName || '') + '</b>' + logo(C.oppLogo);
+    if (aw) { U = logo(C.oppLogo) + '<b>' + esc(C.oppName || '') + '</b>'; T = '<b>' + esc(C.ourName || '') + '</b>' + logo(C.ourLogo); }
+    var hd = '<div class="ht-hd"><span class="ht-tag">하프타임</span><div class="ht-sc">' + U + '<span class="n">' + (aw ? C.ts + ' : ' + C.us : C.us + ' : ' + C.ts) + '</span>' + T + '</div>'
+      + '<div class="hti-mvp">' + (mvp ? '전반 MVP <b>' + esc(last(cleanName(mvp.name))) + ' ' + (+mvp.rating).toFixed(1) + '</b>' : '') + '</div>'
+      + (Y.fmFront ? '<button class="ht-cb g" data-ht="fm" title="FM 창을 앞으로 가져와요">🎮 FM으로</button>' : '')
+      + '<button class="ht-x" data-ht="close" title="닫기 (교체 바의 🏟️ 로 다시 열기)">✕</button></div>';
+    var verdict = '';
+    if (C.ux != null && C.tx != null) { var dx = C.ux - C.tx; verdict = Math.abs(dx) < 0.15 ? 'xG 비슷해요 · 팽팽한 전반' : 'xG <b>' + (dx > 0 ? '+' : '−') + Math.abs(dx).toFixed(2) + '</b> ' + (dx > 0 ? '앞서요 · 내용은 우리 쪽' : '뒤져요 · 내용은 상대 쪽'); }
+    if (C.uso != null && C.tso != null) verdict += (verdict ? ' · ' : '') + '유효 슈팅 ' + C.uso + ' 대 ' + C.tso;
+    var statsH = '<div class="ht-box hti-st">' + statsBox(C).replace(/^<div class="ht-box ht-stats">/, '').replace(/<\/div>$/, '') + (verdict ? '<p class="hti-ver">' + verdict + '</p>' : '') + '</div>';
     var mb = bins.map(function (v) { var h = Math.round(Math.abs(v) / peak * 100); return '<div class="ht-mb"><div class="ht-up">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="ht-dn">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
-    var flowStats = '<div class="ht-fs"><div class="ht-box ht-mom"><div class="t"><span>📈 전반 흐름</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div><div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>'
-      + statsBox(C) + '</div>';
-    var strip = H.pre ? preStrip(C) : '';
-
-    // talk
-    var tt = tone(P.team), md = curMod(C, P);
-    var cnt = { good: 0, mid: 0, warn: 0, bad: 0 }, rows = '';
-    C.on.forEach(function (p) {
-      var pk = P.per[p.name] || null, g = guessP(p, C, P, P.team, md), t = pk ? tone(pk) : null, why = P.why[p.name], pi = P.perLine[p.name] || 0;
-      cnt[g[0]] = (cnt[g[0]] || 0) + 1;
-      var opts = '<option value="">— 팀 전체와 같이</option>' + TONES.map(function (x) { return '<optgroup label="' + x[1] + ' ' + x[2] + (P.rec[p.name] === x[0] ? ' (추천)' : '') + '">' + plOpts(P, x[0]).map(function (l, i) { return '<option value="' + x[0] + ':' + i + '"' + (pk === x[0] && pi === i ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</optgroup>'; }).join('');
-      rows += '<tr' + (p.inj ? ' class="inj"' : '') + '><td><span class="ht-ps">' + esc(p.pos || '-') + '</span></td><td class="nm">' + face(p.id, p.name) + '<b>' + esc(p.name) + '</b>' + (p.yellow ? ' <i class="ht-yc"></i>' : '') + (p.goals ? ' ⚽' : '') + (p.inj ? ' <i class="ht-inj">✚ 부상</i>' : '') + (why ? '<span class="ht-why">💬 ' + esc(why) + '</span>' : '') + '</td>'
-        + '<td>' + (p.rating != null ? '<span class="ht-rt ' + rcls(p.rating) + '">' + p.rating.toFixed(1) + '</span>' : '-') + '</td>'
-        + '<td>' + (p.cond != null ? '<span class="ht-stm"><u style="width:' + p.cond + '%;background:' + condCol(p.cond) + '"></u></span><small>' + p.cond + '%</small>' : '-') + '</td>'
-        + '<td class="md">' + (p.body ? bodyFace(p.body) + ' ' + esc(p.body) : '<span class="ht-mu">' + (p.morale ? '사기 ' + esc(p.morale) : '—') + '</span>') + '</td>'
-        + '<td><select class="ht-sel' + (pk ? ' on' : '') + '" data-ht-per="' + esc(p.name) + '">' + opts + '</select>' + (t ? '<small class="ln">' + t[1] + ' ' + t[2] + '</small>' : '') + '</td>'
-        + '<td class="ht-mv">' + (p.body ? bodyFace(p.body) + '<span>→</span>' + moodAfter(p, g) + ' ' : '') + '<span class="ht-re ' + g[0] + '">' + esc(g[1]) + '</span></td></tr>';
-    });
-    var hist = history(C, P), cn = (window.YG.coachName ? window.YG.coachName() : '비서');
-    var why = [], nPer = Object.keys(P.rec).length;
-    if (H.pre) { var tp0 = tablePos(C); why.push(tp0.us != null && tp0.them != null ? '우리 ' + tp0.us + '위, ' + (C.oppName || '상대') + ' ' + tp0.them + '위예요' : '경기 전이에요'); why.push(sit(C) === 'lead' ? '우리가 유리한 경기라 방심이 제일 위험해요' : sit(C) === 'behind' ? '어려운 상대라 부담을 덜어 주는 게 좋아요' : '팽팽한 경기예요'); }
-    else why.push(sit(C) === 'lead' ? '이기고 있어요' : sit(C) === 'behind' ? '지고 있어요' : '비기고 있어요');
-    if (!H.pre && C.man > 0) why.push('상대가 ' + (11 - C.oppRed) + '명이에요 · 수적 우세'); else if (!H.pre && C.man < 0) why.push('우리가 ' + (11 - C.ourRed) + '명으로 싸워요 · 수적 열세');   // qa522v-v1
-    if (spells.length) why.push(spells.slice(0, 2).join(', ') + '에 밀렸어요');
-    if (C.ux != null && C.tx != null) why.push(C.ux >= C.tx ? '찬스는 우리가 더 좋았어요' : '찬스는 상대가 더 좋았어요');
-    var perTxt = Object.keys(P.rec).slice(0, 3).map(function (n) { return '<b>' + esc(last(n)) + '</b>은 ' + tone(P.rec[n])[2] + ' (' + esc(P.why[n]) + ')'; }).join(', ');
-    var coach = '<div class="ht-coach"><span class="av"></span><div><p><b class="ht-who">' + esc(cn) + '</b> ' + esc(why.join('. ')) + '. 전체는 <b>' + tone(P.teamRec)[2] + '</b>이 좋겠어요.' + (perTxt ? ' 따로 한마디: ' + perTxt + '.' : '') + '</p>'
-      + '<div class="ht-cbtns"><button class="ht-cb" data-ht="fill">✨ 비서 추천대로 채우기' + (nPer ? ' (' + nPer + '명)' : '') + '</button><button class="ht-cb g" data-ht="reset">모두 초기화</button></div></div></div>';
-    var left = '<div class="ht-col"><h3>🗣️ 라커룸 대화 <small>팀 전체 한마디 + 선수별 한마디 · FM 팀 토크 그대로</small></h3>' + coach
-      + '<div class="ht-talkh">🗣️ 팀 전체에게 할 말<small>' + TONES.length + '가지 종류 전부 · 칸마다 예상 반응 (👍 좋음 · ⚠ 위험)</small></div><div class="ht-stg">' + TONES.map(function (x) {
-          return '<div class="ht-stc' + (P.team === x[0] ? ' on' : '') + '"><div class="ht-sth" data-ht-team="' + x[0] + '">' + x[1] + ' ' + x[2] + (P.teamRec === x[0] ? ' <em>추천</em>' : '') + '</div>' + teamStmts(C, P, x[0]).map(function (st, i) {
-            var c2 = countFor(C, P, x[0], st.mod), on = P.team === x[0] && P.line === i, rk = c2.warn + c2.bad;
-            return '<button class="ht-sm' + (on ? ' on' : '') + (st.pk ? ' pk' : '') + '" data-ht-st="' + x[0] + '|' + i + '">' + '<span class="tx">' + (st.pk ? '<b>' + st.pk + '</b> ' : '') + esc(st.t) + '</span><i><span class="g">👍' + c2.good + '</span>' + (rk ? '<span class="r">⚠' + rk + '</span>' : '') + '</i></button>';
-          }).join('') + '</div>';
-        }).join('') + '</div>'
-      + (tt ? '<div class="ht-said"><span class="k">' + tt[1] + ' ' + tt[2] + '</span><b>"' + esc(teamLines(C, P)[P.line] || '') + '"</b><span class="ht-re good">👍 ' + cnt.good + '</span>' + (cnt.warn + cnt.bad ? '<span class="ht-re bad">⚠ ' + (cnt.warn + cnt.bad) + '</span>' : '') + '</div>' : '')
-      + '<div class="ht-row" style="flex-wrap:wrap;margin:2px 0 8px"><span class="lab">그룹 한마디</span><div class="ht-tones">' + GROUPS.map(function (g) { var ps = C.on.filter(function (p) { return grpOf(p) === g[0]; }); if (!ps.length) return ''; var cur = ps.every(function (p) { return P.per[p.name] === P.per[ps[0].name]; }) ? (P.per[ps[0].name] || '') : '*';
-          return '<label class="ht-grp">' + g[1] + ' <small>' + ps.length + '명</small><select class="ht-sel' + (cur && cur !== '*' ? ' on' : '') + '" data-ht-grp="' + g[0] + '"><option value="">팀 전체와 같이</option>' + (cur === '*' ? '<option value="*" selected>제각각</option>' : '') + TONES.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? ' selected' : '') + '>' + x[1] + ' ' + x[2] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div></div>'
-      + '<div class="ht-row ht-packs"><span class="lab">연설 팩</span><div class="ht-tones">' + PACKS.map(function (k) { var own = packOwned(k.id); return '<button class="ht-pk2' + (P.pack === k.id ? ' on' : '') + (own ? '' : ' lock') + '" data-ht-pack="' + k.id + '" title="' + esc(k.desc) + '">' + k.icon + ' ' + esc(k.name) + (own ? '' : ' <small>🔒</small>') + '</button>'; }).join('') + '</div></div>'
-      + '<p class="ht-hint">팩을 바꾸면 종류마다 맨 위에 그 팩의 대사가 생기고, 개별 한마디 목록에도 들어가요. FM에 가는 말 종류는 같아요.</p>'
-      + '<table class="ht-pl"><tr class="th"><td></td><td>선수 (' + C.on.length + '명 전원)</td><td>평점</td><td>체력</td><td>지금 반응</td><td>개별 한마디</td><td>예상 변화</td></tr>' + rows + '</table>'
-      + '<p class="ht-hint">이름 옆 노란 글씨 = ' + esc(cn) + '가 따로 말해 보라는 이유 · 예상 반응은 야고비의 추측이고, 후반 시작 뒤 FM의 실제 반응으로 바뀌어요</p>'
-      + '</div>';
-
-    // subs + tactics
-    var c = C.c || {}, used = c.used || 0, gSubs = c.gSubs, max = gSubs != null ? gSubs + used : 5, free = (gSubs != null ? gSubs - (c.pend || 0) : max - used) - P.subs.length;
-    var dots = ''; for (var i = 0; i < max; i++) dots += '<u class="' + (i < used ? 'u' : i < used + P.subs.length ? 'q' : '') + '"></u>';
-    var recs = []; try { recs = (Y.mods.subs._suggest(C.d, C.m, C.mh, { ht: 1, mode: C.ts - C.us >= 2 ? 'goal' : '' }) /* qa523b-v1 */ || []).filter(function (r) { return !P.subs.some(function (x) { return x.out === r.out.name || x.in === r.in.name; }); }).slice(0, 2); } catch (e) { }
-    var subH = P.subs.map(function (x, k) { return '<div class="ht-rec on"><span class="o">↓ ' + esc(last(x.out)) + '</span> → <span class="i">↑ ' + esc(last(x.in)) + '</span><span class="ht-chip b">후반 시작 때 투입</span><button class="ht-btn g" data-ht-unsub="' + k + '">취소</button></div>'; }).join('')
-      + recs.map(function (r) { return '<div class="ht-rec"><span class="o">↓ ' + esc(last(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span> → <span class="i">↑ ' + esc(last(r.in.name)) + ' <small>' + esc(r.in.pos || '') + '</small></span>' + r.why.slice(0, 2).map(function (w) { return '<span class="ht-chip ' + (w[0] === 'd' ? 'r' : w[0] === 'w' ? 'y' : '') + '">' + esc(w[1]) + '</span>'; }).join('') + '<button class="ht-btn" data-ht-sub="' + esc(r.out.name) + '|' + esc(r.in.name) + '">＋ 추가</button></div>'; }).join('');
-    var bench = C.bench.filter(function (b) { return !P.subs.some(function (x) { return x.in === b.name; }); }).map(function (b) { return '<button class="ht-bn" data-ht-bench="' + esc(b.name) + '"><span class="ht-ps">' + esc(b.pos || '?') + '</span>' + esc(last(b.name)) + '<em style="color:' + condCol(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '') + '</em></button>'; }).join('');
-    var tw = tweaks(C);
-    var opp = oppOutlook(C), mood = { good: cnt.good, mid: cnt.mid, risk: cnt.warn + cnt.bad }, tot = Math.max(1, C.on.length);
-    var right = '<div class="ht-col ht-subs">' + flowStats + '<h3>🔁 교체 · 전술 <small><span class="ht-dots">' + dots + '</span> ' + Math.max(0, free) + '명 남음' + (c.gStops != null ? ' · 기회 ' + c.gStops + '번' : '') + ' (하프타임 교체는 기회 안 써요)</small></h3>'
-      + pitch(C, P) + subH + (C.bench.length ? '<div class="ht-sub-h">후보 · 후보를 누른 다음 경기장의 선수를 누르면 교체</div><div class="ht-bench">' + bench + '</div>' : '<p class="ht-mu">후보 명단을 기다리는 중이에요.</p>')
-      + '<h3 style="margin-top:12px">🎛️ 후반 전술 <small>고른 건 보낼 때 FM에 바로 적용돼요</small></h3><div class="ht-tones">' + tw.map(function (t) { return '<button class="ht-tone' + (P.tw[t[0]] ? ' on' : '') + '" data-ht-tw="' + esc(t[0]) + '">' + esc(t[1]) + (t[2] ? ' <small>추천</small>' : '') + '</button>'; }).join('') + '</div>'
-      + (Object.keys(P.tw || {}).some(function (k) { return P.tw[k]; }) ? '' : '<p class="ht-mu ht-twbase">기본: 전술 조정 없이 그대로 가요</p>')
-      + (sit(C) === 'lead' ? '<p class="ht-mu ht-twbase">FM 엔진 실험(27.1, 외부 연구)에서 전술 조정은 경기 내내 걸면 대부분 효과가 거의 없었고, 잠그기는 손해였어요 (막판에만 쓰는 경우는 실험에 없어요).</p>' : '')
-      + '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') + '</div>'
-      + '<div class="ht-mh"><div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div>'
-      + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
-      + '<div class="ht-box ht-hist"><h4>🧠 지난 하프타임 기록 <small>이 세이브 · ' + hist.n + '경기</small></h4>' + (hist.lines.length ? '<div class="ht-kc">' + hist.lines.map(function (l) { return '<span>' + l + '</span>'; }).join('') + '</div>' : '<p class="ht-mu">' + (hist.n ? '지금과 같은 상황(앞설 때·비길 때·뒤질 때) 기록은 아직 없어요.' : '아직 기록이 없어요.') + ' 「보내기」로 FM에 보낸 하프타임부터, 고른 말과 후반 결과를 기억해 둘게요.</p>') + '</div></div>'
-      + '</div>';
-    if (H.pre) right = '<div class="ht-col ht-subs"><h3>📋 선발 라인업 <small>FM 전술 그대로</small></h3>' + pitch(C, P)
-      + '<div class="ht-box"><h4>🌡️ 팀 분위기 <small>보낸 뒤 예상</small></h4><div class="ht-bar"><u style="width:' + (mood.good / tot * 100) + '%;background:var(--uic5_15_2, #3ccf7a)"></u><u style="width:' + (mood.mid / tot * 100) + '%;background:var(--uin16, #3a465a)"></u><u style="width:' + (mood.risk / tot * 100) + '%;background:var(--uic2_16_1, #ff9a3c)"></u></div>'
-      + '<div class="ht-leg"><span>👍 좋음 ' + mood.good + '</span><span>🤷 무반응 ' + mood.mid + '</span><span>⚠ 위험 ' + mood.risk + '</span></div></div>'
-      + '<div class="ht-box"><h4>💡 경기 전 팀 대화 요령</h4><p>유리한 경기에서 칭찬만 하면 안일해질 수 있어요. 어려운 상대에겐 부담을 덜어 주는 말이 잘 먹혀요. 긴장한 선수에겐 개별로 격려해 주세요.</p></div></div>';
-
-    var nPerSel = Object.keys(P.per).filter(function (k) { return P.per[k]; }).length, nTw = Object.keys(P.tw).filter(function (k) { return P.tw[k]; }).length;
-    var sent = H.sent ? '<div class="ht-sent">' + H.sent + '</div>' : '';
-    var ft = (H.pre ? '<div class="ht-ft"><div class="ht-steps"><span class="' + (tt ? 'ok' : '') + '">' + (tt ? '✓' : '○') + ' 대화 ' + (nPerSel ? '전체 + ' + nPerSel + '명' : '전체') + '</span></div>' : '<div class="ht-ft"><div class="ht-steps"><span class="' + (tt ? 'ok' : '') + '">' + (tt ? '✓' : '○') + ' 대화 ' + (nPerSel ? '전체 + ' + nPerSel + '명' : '전체') + '</span><span class="' + (P.subs.length ? 'ok' : '') + '">' + (P.subs.length ? '✓' : '○') + ' 교체 ' + P.subs.length + '명</span><span class="' + (nTw ? 'ok' : '') + '">' + (nTw ? '✓' : '○') + ' 전술 ' + nTw + '개</span></div>')
-      + (H.pre ? '<span class="ht-clk">팀 토크는 아직 FM에서 같은 말을 눌러 줘야 해요 (자동 적용 준비 중) · 보내면 FM 체크리스트가 나와요</span>' : '<span class="ht-clk">전술은 보내면 바로 FM에 들어가요 · 교체와 팀 토크는 FM에서 직접 (보내면 체크리스트가 나와요)</span>'   /* qa522s-v1 */)
-      + '<button class="ht-go"' + (H.sending ? ' disabled' : '') + ' data-ht="go">' + (H.sending ? '⏳ 보내는 중…' : H.pre ? '✓ 보내고 킥오프 · FM 체크리스트' : '✓ 보내기 · FM 체크리스트') + '</button></div>';
-    return '<div class="ht-pop">' + hd + strip + '<div class="ht-body">' + left + right + '</div>' + sent + ft + '</div>';
+    var flowH = '<div class="ht-box hti-fl"><div class="t"><span>📈 흐름 · 핵심 장면</span><span>위 우리 · 아래 상대</span></div><div class="ht-mbars">' + mb + '</div>'
+      + '<div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="hti-ax"><span>0′</span><span>15′</span><span>30′</span><span>45′</span></div>'
+      + '<div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>';
+    var opp = oppOutlook(C), wl = watchList(C);
+    var oppH = '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + (opp.length ? opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') : '<p class="ht-mu">상대 기록을 아직 받지 못했어요.</p>') + '</div>';
+    var wlH = '<div class="ht-box hti-wl"><h4>👀 후반에 볼 것</h4>' + (wl.length ? wl.map(function (x) { return '<div class="hti-w"><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') : '<p class="ht-mu">크게 걱정할 건 없어요.</p>')
+      + '<p class="hti-note">참고만 해요 · 교체와 팀 토크는 FM에서 직접 해요</p></div>';
+    var xiH = '<div class="ht-box hti-xi"><h4>👥 우리 선수 <small>평점 · 체력</small></h4>' + pitch(C, { subs: [], cond: true }) + '</div>';
+    return '<div class="ht-pop hti">' + hd + '<div class="hti-g2">' + statsH + flowH + '</div><div class="hti-g3">' + xiH + '<div class="hti-col">' + oppH + wlH + '</div></div></div>';
   }
 
   // ── open / close / redraw ──
@@ -629,7 +581,7 @@
     }); } catch (e) { }
   }
   function cssEsc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
-  function open(mode) { var pre = mode === 'pre'; if (pre !== H.pre) { H.pre = pre; H.plan = null; } H.open = true; draw(); }
+  function open(mode) { var pre = false; if (pre !== H.pre) { H.pre = pre; H.plan = null; } H.open = true; draw(); }
   function close() { H.open = false; benchPick = null; try { Y.toastStack().classList.remove('ht-hide'); } catch (e) { } /* qa523b-v1 */ var ov = document.getElementById('htOv'); if (ov) ov.remove(); }
 
   // Called on every data tick (from the 교체 bar and our own timer).
@@ -652,7 +604,7 @@
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
     var id = mid(m), pre = isPre(m);
     try { crTick(d, m); } catch (e) { }
-    if (pre && !H.autoPre[id] && autoOn() && !H.open) { H.autoPre[id] = 1; open('pre'); }
+    // ht-info-v1: the pre-match team-talk window is gone (it only existed to send a talk to FM)
     if (H.pre && !preClock(m)) { if (H.open) close(); H.pre = false; H.plan = null; }
     if (H.pre) { packsToShop(); return; }
     var ht = isHT(m);
@@ -894,6 +846,15 @@
       '.ht-cbtns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}.ht-cb{font:inherit;font-size:11.5px;border-radius:8px;padding:4px 10px;background:#ff5d6c26;border:1px solid var(--uic1_14_2, #ff5d6c);color:#fff;font-weight:700;cursor:pointer}.ht-cb.g{background:transparent;border-color:var(--ln);color:var(--mu);font-weight:600}',
       '.ht-row{display:flex;align-items:center;gap:8px}.ht-row .lab{color:var(--mu);font-size:12px;white-space:nowrap}',
       '.ht-tones{display:flex;flex-wrap:wrap;gap:6px}.ht-tone{font:inherit;border:1px solid var(--ln);background:transparent;border-radius:20px;padding:5px 11px;color:var(--mu);font-weight:600;cursor:pointer;position:relative}.ht-tone.on{border-color:var(--uic1_14_2, #ff5d6c);color:#fff;background:#ff5d6c26}.ht-tones .ht-tone.on{background:var(--uic1_14_2, #ff5d6c);border-color:var(--uic1_14_2, #ff5d6c);color:#fff;font-weight:800}.ht-tones .ht-tone.on:before{content:"✓ "}.ht-tones .ht-tone.on small{color:#fff}.ht-tone small{color:var(--uic5_17_1, #7fe0a6);font-weight:700}',
+      /* ht-info-v1: one-page half-time report */
+      '.ht-pop.hti{width:min(1180px,96vw);padding-bottom:12px}.hti .ht-hd{gap:14px}.hti-mvp{margin-left:auto;color:var(--mu);font-size:12.5px}.hti-mvp b{color:var(--tx);font-size:14px;margin-left:4px}',
+      '.hti-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px 14px 0}.hti-g3{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px 14px 0}.hti-col{display:flex;flex-direction:column;gap:10px;min-width:0}',
+      '.hti .ht-box{background:var(--cd2);border-radius:10px;padding:10px 13px}.hti .ht-box h4{font-size:13.5px;margin:0 0 8px}.hti .ht-box .t{font-size:12px;margin-bottom:4px}.hti .ht-box>.t:first-child span:first-child{color:var(--tx);font-weight:700;font-size:13.5px}',
+      '.hti .ht-sbs{grid-template-columns:1fr;gap:3px}.hti .ht-sb{font-size:13px;grid-template-columns:44px 1fr 74px 1fr 44px;gap:6px;height:20px}.hti .ht-sb em{font-size:12px}.hti .ht-sb .ht-tr{height:6px}.hti-ver{margin:8px 0 0;padding-top:7px;border-top:1px solid var(--ln);font-size:12.5px;color:var(--mu)}.hti-ver b{color:var(--tx)}',
+      '.hti-fl{display:flex;flex-direction:column}.hti-fl .ht-mbars{height:96px;flex:1;min-height:80px;max-height:150px}.hti-fl .ht-tl{height:34px;margin:6px 6px 0}.hti-ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mu);margin:0 0 6px}.hti .ht-ev{font-size:11px}',
+      '.hti .ht-pitch{height:300px;margin:14px 0 6px;overflow:visible}.hti-cd{display:block;width:30px;height:3px;border-radius:2px;background:#0009;margin-top:2px;overflow:hidden}.hti-cd u{display:block;height:100%}',
+      '.hti .ht-opp{margin:0}.hti .ht-opp p{font-size:12.5px;line-height:1.5;margin:0 0 4px}.hti-w{display:flex;gap:8px;font-size:12.5px;line-height:1.5;margin-bottom:4px;color:var(--uin36, #cfe4ff)}.hti-w b{color:var(--tx)}.hti-note{margin:6px 0 0;font-size:11px;color:var(--mu)}',
+      '@media (max-width:1000px){.hti-g2,.hti-g3{grid-template-columns:1fr}}@media (max-height:820px){.hti .ht-pitch{height:240px}.hti .ht-sb{height:17px;font-size:12.5px}.hti-fl .ht-mbars{min-height:60px}.hti .ht-hd{padding:6px 16px}.hti-g2{padding-top:8px}.hti-g3{padding-top:8px}.hti .ht-box{padding:8px 12px}}',
       '#toasts.ht-hide{display:none!important}',   /* qa523b-v1 */
       '.ht-tone.rec:after{content:"추천";position:absolute;top:-8px;right:-4px;font-size:9px;background:var(--uic5_15_2, #3ccf7a);color:var(--uin9, #06210f);border-radius:6px;padding:0 4px;font-weight:800}',
       '.ht-half{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #ffffff26}.ht-circ{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:1px solid #ffffff26;border-radius:50%}.ht-box1,.ht-box2{position:absolute;top:26%;height:48%;width:8%;border:1px solid #ffffff26}.ht-box1{left:-1px;border-left:0}.ht-box2{right:-1px;border-right:0}.ht-shape{position:absolute;right:8px;bottom:6px;font-size:11px;font-weight:800;color:#ffffffb0;background:#0007;border-radius:6px;padding:2px 7px}',
@@ -1083,7 +1044,7 @@
 
   Y.mods.halftime = { crisis: function (ev) { crOpen(ev); }, tick: tick,
     talkRec: function (d, m) { try { if (H.pre) return null; var P = freshPlan(ctx(d, m)); return tone(P.team); } catch (e) { return null; } },   // ht-voice-v1: the team talk the popup would pick, for the 결정 3줄
-    open: open, openPre: function () { open('pre'); }, close: close, isHT: isHT, isPre: isPre, _H: H,
+    open: open, openPre: function () { }, close: close, isHT: isHT, isPre: isPre, _H: H,
     // shared with 🧩 전술판 (mod-board.js)
     _kit: { whenPlaying: whenPlaying, ctx: ctx, crCtx: crCtx, crPlan: crPlan, layout: layout, minute: minute, pauseFM: pauseFM, hostMsg: hostMsg, tweakSend: tweakSend, TWEAKS: TWEAKS, TWS: TWS, ICO_BALL: ICO_BALL, ICO_BOOT: ICO_BOOT } };
   // 🧩 전술판 rides along with the match screens.
