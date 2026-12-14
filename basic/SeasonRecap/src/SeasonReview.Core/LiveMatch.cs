@@ -881,6 +881,23 @@ namespace SeasonReview
             catch (Exception) { }
             return null;
         }
+        /// <summary>milestone-v1 (lab): how many goals (not own goals) this player has on one side's incident list in the live match. Read only.</summary>
+        public static int GoalsInMatchBy(bool home, string name)
+        {
+            try
+            {
+                var m = _last?.match; var list = m == null ? null : home ? m.hInc : m.aInc;
+                if (list == null || string.IsNullOrWhiteSpace(name)) return 0;
+                string want = name.Trim(); int n = 0;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var inc = list[i];
+                    if (inc != null && GoalIncidentKind(inc.type) == 1 && string.Equals((inc.p ?? "").Trim(), want, StringComparison.OrdinalIgnoreCase)) n++;
+                }
+                return n;
+            }
+            catch (Exception) { return 0; }
+        }
         /// <summary>infm-goal-v1 (lab): latest goal incident for <paramref name="home"/> (including an opponent own goal),
         /// total goal incidents recorded for that side, and whether FM marked the fixture finished; null with no live match. Read only.</summary>
         public static (string Scorer, string Assist, string Min, int Count, bool OwnGoal, bool Done)? LastGoalNow(bool home)

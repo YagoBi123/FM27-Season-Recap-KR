@@ -25,14 +25,14 @@ namespace SeasonReview
 
         private GameObject _htObject;
         private PanelSettings _htSettings;
-        private VisualElement _htCard, _htBody, _htStatsSep, _htMenSep, _htBestRow, _htWarnRow, _htSubsRow;
-        private Label _htHeadTag, _htHeadScore, _htBestTag, _htBestName, _htBestVal, _htWarnTag, _htWarnName, _htWarnVal, _htSubsText;
+        private VisualElement _htCard, _htBody, _htStatsSep, _htMenSep, _htBestRow, _htWarnRow, _htSubsRow, _htAdvRow;
+        private Label _htHeadTag, _htHeadScore, _htBestTag, _htBestName, _htBestVal, _htWarnTag, _htWarnName, _htWarnVal, _htSubsText, _htAdvText;
         private readonly VisualElement[] _htStatRows = new VisualElement[4], _htBarHome = new VisualElement[4], _htBarAway = new VisualElement[4];
         private readonly Label[] _htStatHome = new Label[4], _htStatName = new Label[4], _htStatAway = new Label[4];
 
         private bool _htOn, _htBroken;
         private DateTime _htNextLook = DateTime.MinValue, _htLogAt = DateTime.MinValue;
-        private string _htHeadScoreCache, _htBestNameCache, _htBestValCache, _htWarnNameCache, _htWarnValCache, _htSubsCache;
+        private string _htHeadScoreCache, _htBestNameCache, _htBestValCache, _htWarnNameCache, _htWarnValCache, _htSubsCache, _htAdvCache;
         private readonly string[] _htHomeCache = new string[4], _htNameCache = new string[4], _htAwayCache = new string[4];
         private readonly int[] _htPctCache = { -1, -1, -1, -1 };
 
@@ -142,6 +142,43 @@ namespace SeasonReview
                     : "남은 교체  " + ScoreText(d.qsSubs.Value) + "명";
                 SetHtText(_htSubsText, ref _htSubsCache, subsLine);
             }
+
+            string adv = InFmExtraOn("htadvice") ? HtAdvice(c, d, warn) : "";
+            SetHtDisplay(_htAdvRow, adv.Length > 0);
+            if (adv.Length > 0 && adv != _htAdvCache) Plugin.L.LogInfo("In-FM ht (lab): advice '" + adv + "'.");
+            SetHtText(_htAdvText, ref _htAdvCache, adv);
+        }
+
+        // htadvice-v1: our side vs theirs at HT. Never a win chance, only what to watch in the second half.
+        private static string HtAdvice((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
+            LiveMatch.Detail d, LiveMatch.Man warn)
+        {
+            try
+            {
+                int hs = Whole(c.Hs), @as = Whole(c.As);
+                if (hs < 0 || @as < 0) return "";
+                int us = c.MineHome ? hs : @as, them = c.MineHome ? @as : hs;
+                var ourS = c.MineHome ? d?.hStats : d?.aStats; var theirS = c.MineHome ? d?.aStats : d?.hStats;
+                bool hasXg = TryGetHtStat(ourS, theirS, "ExpectedGoals", "ExpectedGoals", out double ux, out double tx);
+                bool hasSh = TryGetHtStat(ourS, theirS, "TotalShots", "Shots", out double ush, out double tsh);
+                // flow > 0 = we create more, < 0 = they do (xG first, shots as fallback).
+                int flow = hasXg ? (ux - tx >= 0.4 ? 1 : tx - ux >= 0.4 ? -1 : 0)
+                         : hasSh ? (ush - tsh >= 4 ? 1 : tsh - ush >= 4 ? -1 : 0) : 0;
+                string yellow = warn != null && warn.yellow ? ShortPerson(warn.name) : null;
+                if (us > them)
+                    return flow < 0 ? "앞서 있지만 기회는 상대가 더 많아요. 라인을 지키고 역습을 노리세요."
+                         : us - them >= 2 ? "여유 있게 앞서 있어요. 체력 떨어진 선수부터 바꿔 주세요."
+                         : "리드 유지 중이에요. 지금 흐름 그대로 가면 됩니다.";
+                if (us < them)
+                    return flow > 0 ? "기회는 우리가 더 많아요. 마무리만 되면 따라갑니다."
+                         : flow < 0 ? "밀리고 있어요. 공격 숫자를 늘리거나 교체로 흐름을 바꿔 보세요."
+                         : "한 골 차이예요. 공격 쪽 교체 한 장을 생각해 보세요.";
+                if (flow > 0) return "우리가 더 몰아붙이고 있어요. 한 골이면 됩니다.";
+                if (flow < 0) return "상대가 더 위협적이에요. 일단 실점부터 막으세요.";
+                if (yellow != null) return "팽팽해요. 경고 받은 " + yellow + "의 퇴장 위험을 조심하세요.";
+                return "팽팽한 흐름이에요. 교체 한 장으로 흐름을 바꿔 볼 만해요.";
+            }
+            catch (Exception) { return ""; }
         }
 
         private static bool TryGetHtStat(Dictionary<string, double> h, Dictionary<string, double> a, string k1, string k2, out double hv, out double av)
@@ -252,10 +289,24 @@ namespace SeasonReview
             _htSubsRow = MakeHtRow();
             _htSubsRow.style.marginTop = new StyleLength(6f);
             _htSubsRow.Add(_htSubsText = GoalLabel("", 18f, look.Dim, bold: false));
-            _htBody.Add(_htSubsRow); _htCard.Add(_htBody);
+            _htBody.Add(_htSubsRow);
+            // htadvice-v1 (jacob 12-14 '넣어바'): one 비서 line for the second half, rule-based from the HT numbers. Off word '-htadvice'.
+            _htAdvRow = MakeHtRow();
+            _htAdvRow.style.marginTop = new StyleLength(7f);
+            _htAdvRow.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+            var advTag = GoalLabel("비서", 16f, look.Accent, bold: true);
+            advTag.style.marginRight = new StyleLength(8f);
+            advTag.style.flexShrink = new StyleFloat(0f);
+            _htAdvText = GoalLabel("", 16f, look.Text, bold: false);
+            _htAdvText.style.flexGrow = _htAdvText.style.flexShrink = new StyleFloat(1f);
+            _htAdvText.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+            _htAdvRow.Add(advTag); _htAdvRow.Add(_htAdvText);
+            SetHtDisplay(_htAdvRow, false);
+            _htBody.Add(_htAdvRow);
+            _htCard.Add(_htBody);
 
             root.Add(_htCard);
-            _htHeadScoreCache = _htBestNameCache = _htBestValCache = _htWarnNameCache = _htWarnValCache = _htSubsCache = null;
+            _htHeadScoreCache = _htBestNameCache = _htBestValCache = _htWarnNameCache = _htWarnValCache = _htSubsCache = _htAdvCache = null;
             _htCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             Plugin.L.LogInfo($"In-FM ht (lab): built inside FM in {_htCreateMs:0.0} ms, {how}.");
         }
@@ -312,8 +363,8 @@ namespace SeasonReview
             try { if (_htSettings != null) UnityEngine.Object.Destroy(_htSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ht (lab): removed (" + why + ").");
             _htObject = null; _htSettings = null;
-            _mvHt.Detach(); _htCard = _htBody = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = null;
-            _htHeadTag = _htHeadScore = _htBestTag = _htBestName = _htBestVal = _htWarnTag = _htWarnName = _htWarnVal = _htSubsText = null;
+            _mvHt.Detach(); _htCard = _htBody = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = _htAdvRow = null;
+            _htHeadTag = _htHeadScore = _htBestTag = _htBestName = _htBestVal = _htWarnTag = _htWarnName = _htWarnVal = _htSubsText = _htAdvText = null;
             for (int i = 0; i < 4; i++) { _htStatRows[i] = _htBarHome[i] = _htBarAway[i] = null; _htStatHome[i] = _htStatName[i] = _htStatAway[i] = null; }
             _htNextLook = DateTime.MinValue;
         }

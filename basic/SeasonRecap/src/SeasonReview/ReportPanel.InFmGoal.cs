@@ -141,7 +141,7 @@ namespace SeasonReview
         private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
         private DateTime _setsLogAt = DateTime.MinValue;
         private long _setsTicks, _setsChecks;
-        private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel;
+        private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel, _igMile;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
         private readonly List<object> _igHover = new();
@@ -165,7 +165,7 @@ namespace SeasonReview
         private bool _igClubColorDone;
 
         // Cached label texts so UI Toolkit labels are only touched when their string actually changes.
-        private string _igTitleText, _igHomeClubText, _igHomeNumText, _igAwayNumText, _igAwayClubText, _igMinText, _igScorerText, _igAssistText;
+        private string _igTitleText, _igHomeClubText, _igHomeNumText, _igAwayNumText, _igAwayClubText, _igMinText, _igScorerText, _igAssistText, _igMileText;
 
         // Per-minute cost counters
         private long _igTicks, _igTicksMax, _igFrames, _igUpdates, _igGoals, _igShownFrames;
@@ -576,7 +576,7 @@ namespace SeasonReview
             bool initial)
         {
             string clubFallback = ShortClub(_igHomeScored ? c.Home : c.Away);
-            string minute = null, scorer = null, assist = "";
+            string minute = null, scorer = null, assist = "", mile = null;
             int floor = _igHomeScored ? _igHomeIncFloor : _igAwayIncFloor;
 
             // 1. Prefer FM's per-side incident list once a new goal incident beyond earlier goals has landed.
@@ -591,6 +591,7 @@ namespace SeasonReview
                     assist = "·  도움 " + ShortPerson(g.Assist);
                 }
                 if (!string.IsNullOrWhiteSpace(g.Min)) minute = FormatMinute(g.Min);
+                mile = g.OwnGoal ? "" : GoalMilestone(g.Scorer, _igHomeScored);
                 if (!_igHasIncident) _igNameAt = DateTime.UtcNow;
                 _igHasIncident = true;
                 _igActiveIncCount = g.Count;
@@ -614,12 +615,48 @@ namespace SeasonReview
                 SetMinuteLabel(minute);
                 SetGoalText(_igScorer, ref _igScorerText, scorer);
                 SetAssistLabel(assist);
+                SetMileLabel(mile ?? "");
                 return;
             }
 
             if (!string.IsNullOrEmpty(minute)) SetMinuteLabel(minute);
             if (!string.IsNullOrEmpty(scorer)) SetGoalText(_igScorer, ref _igScorerText, scorer);
             if (assist.Length > 0 || _igHasIncident) SetAssistLabel(assist);
+            if (mile != null) SetMileLabel(mile);
+        }
+
+        // milestone-v1: season count = last full report's goals (before this match) + this match's goals so far.
+        // Only round numbers (5, 10, 15, 20, 25, 30, 40, 50) get a season line; 2 / 3+ goals today = 멀티골 / 해트트릭.
+        private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };
+        private string GoalMilestone(string scorer, bool home)
+        {
+            try
+            {
+                if (!InFmExtraOn("milestone") || string.IsNullOrWhiteSpace(scorer)) return "";
+                int today = LiveMatch.GoalsInMatchBy(home, scorer);
+                if (today <= 0) return "";
+                string multi = today == 2 ? "멀티골" : today == 3 ? "해트트릭" : today > 3 ? "오늘 " + today + "골째" : "";
+                string season = "";
+                if (LiveHub.SeasonByName(scorer) is { } sb)
+                {
+                    int n = sb.Goals + today;
+                    if (Array.IndexOf(MileSteps, n) >= 0) season = "시즌 " + n + "호 골";
+                }
+                if (season.Length > 0 && multi.Length > 0) return multi + "  ·  " + season;
+                string line = season.Length > 0 ? season : multi;
+                if (line.Length > 0 && _igMileText != line) Plugin.L.LogInfo("In-FM goal (lab): milestone '" + line + "' for " + ShortPerson(scorer) + ".");
+                return line;
+            }
+            catch (Exception) { return ""; }
+        }
+
+        private void SetMileLabel(string mile)
+        {
+            if (_igMile == null) return;
+            mile ??= "";
+            var want = mile.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_igMile.style.display != want) _igMile.style.display = new StyleEnum<DisplayStyle>(want);
+            SetGoalText(_igMile, ref _igMileText, mile);
         }
 
         private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin)
@@ -826,6 +863,11 @@ namespace SeasonReview
 
             body.Add(scoreRow);
             body.Add(metaRow);
+            // milestone-v1 (jacob 12-14 '넣어바'): one small line under the scorer, e.g. '시즌 10호 골' / '해트트릭'. Off word '-milestone'.
+            _igMile = GoalLabel("", 15f, look.Accent, bold: true);
+            _igMile.style.marginTop = new StyleLength(2f);
+            _igMile.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            body.Add(_igMile);
 
             if (_moveOn) { _igMainRow = new VisualElement { pickingMode = PickingMode.Ignore }; _igMainRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); _igMainRow.style.alignItems = new StyleEnum<Align>(Align.Center); _igMainRow.Add(_igTitle); _igMainRow.Add(divider); _igMainRow.Add(body); _igCard.Add(_mvGoal.BuildHandleBar(this, _igHolder, _igCard, look, "GOAL", _igPlace == "tr", _igPlace == "tc" ? 730f : IgSideX, IgTopY, 460f, f => _igMainRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex))); _igCard.Add(_igMainRow); }
             else { _igCard.Add(_igTitle); _igCard.Add(divider); _igCard.Add(body); Try(() => { _igClose = BuildGoalCloseButton(look); _igCard.Add(_igClose); }); }
@@ -850,7 +892,7 @@ namespace SeasonReview
             _igHolder.Add(_igVarBox);
             root.Add(_igHolder);
 
-            _igTitleText = _igHomeClubText = _igHomeNumText = _igAwayNumText = _igAwayClubText = _igMinText = _igScorerText = _igAssistText = null;
+            _igTitleText = _igHomeClubText = _igHomeNumText = _igAwayNumText = _igAwayClubText = _igMinText = _igScorerText = _igAssistText = _igMileText = null;
             _igCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             Plugin.L.LogInfo($"In-FM goal (lab): built inside FM at '{_igPlace}' in {_igCreateMs:0.0} ms, {how}.");
         }
@@ -966,7 +1008,7 @@ namespace SeasonReview
             _igObject = null;
             _igSettings = null;
             _mvGoal.Detach(); _igHolder = _igCard = _igMainRow = _igDivider = _igVarBox = _igPartLayer = null;
-            _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = null;
+            _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = _igMile = null;
             _igClose = null;
             _igCloseHandler = null;
             _igHover.Clear();
@@ -1032,6 +1074,7 @@ namespace SeasonReview
             if (_igAwayClub != null) _igAwayClub.style.color = new StyleColor(look.Text);
             if (_igDash != null) _igDash.style.color = new StyleColor(look.Dim);
             if (_igAssist != null) _igAssist.style.color = new StyleColor(look.Dim);
+            if (_igMile != null) _igMile.style.color = new StyleColor(look.Accent);
             if (_igClose != null) { _igClose.style.color = new StyleColor(look.Dim); _igClose.style.backgroundColor = new StyleColor(look.CloseBg); _igClose.style.borderTopColor = _igClose.style.borderBottomColor = _igClose.style.borderLeftColor = _igClose.style.borderRightColor = new StyleColor(look.Border); }
             if (_igVarBox != null) { _igVarBox.style.backgroundColor = new StyleColor(look.Bg); _igVarBox.style.borderTopColor = _igVarBox.style.borderRightColor = _igVarBox.style.borderBottomColor = new StyleColor(look.Border); _igVarBox.style.borderLeftColor = new StyleColor(look.CancelEdge); }
             if (_igVarLabel != null) _igVarLabel.style.color = new StyleColor(look.Text);
