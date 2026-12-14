@@ -1334,6 +1334,13 @@ namespace SeasonReview
             public bool Injured;
         }
 
+        /// <summary>pp-subs-tag-v1 (jacob 12-14 15:43 '교체기회랑 5명중 어케남았는지'): subs and stops left as the quiet tactic look last saw them (-1 = unknown).</summary>
+        public static void OurSubsSeen(out int left, out int stops)
+        {
+            var m = _last?.match;
+            left = m?.qsSubs ?? -1; stops = m?.qsStops ?? -1;
+        }
+
         /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
         public static int CopyOurMen(PlayerSnap[] dst)
         {

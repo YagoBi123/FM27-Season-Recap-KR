@@ -35,25 +35,31 @@ namespace SeasonReview
         private readonly VisualElement[] _ppGoalChip = new VisualElement[PpMaxRows], _ppAstChip = new VisualElement[PpMaxRows];
         // pp-ga-cols-v1 (jacob 12-14 '골 어시 너무 별루' + '골 도움 위에 써놓고 숫자가 올라가게'): two plain number columns instead of the icon chips
         private const float PpGaW = 32f, PpBodyW = 44f;
-        private float PpWidthNow => PpWidth + (_ppColBody ? PpBodyW : 0f);   // pp-body-v1: the 컨디션 column adds its own width so names are not cut (tidy: 8 columns at 372 px left names ~60 px)
+        private float PpWidthNow => PpWidth + (_ppColBody ? PpBodyW : 0f) + (_ppColFace ? PpFaceW : 0f);   // pp-body-v1: the 컨디션 column adds its own width so names are not cut (tidy: 8 columns at 372 px left names ~60 px)
         // pp-cols-pick-v1 (jacob 12-14 15:29 '원래처럼 항목 고를수있게'): which columns show, from settings 'pp.cols' (or the txt words -ppbody / -ppinj)
-        private bool _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody = true, _ppColRt = true, _ppColCard = true, _ppColInj = true;
+        private bool _ppColFace = true, _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody = true, _ppColRt = true, _ppColCard = true, _ppColInj = true;
         private readonly Label[] _ppBody = new Label[PpMaxRows], _ppInj = new Label[PpMaxRows];
         private readonly string[] _ppBodyCache = new string[PpMaxRows], _ppBodyRaw = new string[PpMaxRows];   // Fable S-1: tone only when the word changes
         private readonly byte[] _ppBodyTier = new byte[PpMaxRows];
-        private readonly bool[] _ppInjState = new bool[PpMaxRows];
+        private readonly bool[] _ppInjState = new bool[PpMaxRows], _ppFaceHas = new bool[PpMaxRows];
+        // pp-face-v1 (jacob 12-14 15:42 '이름 왼쪽에 얼굴'): a 19 px face from the scorer card's face cache, else initials
+        private readonly VisualElement[] _ppFaceBox = new VisualElement[PpMaxRows], _ppFaceImg = new VisualElement[PpMaxRows];
+        private readonly Label[] _ppFaceIni = new Label[PpMaxRows];
+        private readonly string[] _ppFaceName = new string[PpMaxRows];
+        private const float PpFaceW = 23f;
+        private Label _ppSubsTag; private string _ppSubsTagCache;
         private void ReadPpCols()
         {
             string csv = InFmCfg.HasJson ? InFmCfg.GetStr("pp", "cols", null) : null;
             if (csv == null)
             {
-                _ppColPos = _ppColGoal = _ppColAst = _ppColRt = _ppColCard = true;
+                _ppColPos = _ppColGoal = _ppColAst = _ppColRt = _ppColCard = true; _ppColFace = InFmExtraOn("ppface");
                 _ppColCond = !InFmCfg.HasJson || InFmCfg.GetBool("pp", "cond", true);
                 _ppColBody = InFmExtraOn("ppbody"); _ppColInj = InFmExtraOn("ppinj");
                 return;
             }
             bool Has(string k) => ("," + csv + ",").IndexOf("," + k + ",", StringComparison.OrdinalIgnoreCase) >= 0;
-            _ppColPos = Has("pos"); _ppColGoal = Has("goal"); _ppColAst = Has("ast"); _ppColCond = Has("cond"); _ppColBody = Has("body"); _ppColRt = Has("rt"); _ppColCard = Has("card"); _ppColInj = Has("inj");
+            _ppColFace = Has("face"); _ppColPos = Has("pos"); _ppColGoal = Has("goal"); _ppColAst = Has("ast"); _ppColCond = Has("cond"); _ppColBody = Has("body"); _ppColRt = Has("rt"); _ppColCard = Has("card"); _ppColInj = Has("inj");
         }
         /// <summary>pp-body-v1: FM's word → 0 none, 1 good, 2 tired, 3 bad (same word lists as the web board's bodyTone).</summary>
         private static byte PpBodyTone(string t)
@@ -67,7 +73,7 @@ namespace SeasonReview
             return 0;
         }
         private static string PpBodyShort(string t, byte tone) =>
-            string.IsNullOrEmpty(t) ? "-" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : t.Substring(0, 3);   // Fable S-3: an unknown word is not '보통'
+            string.IsNullOrEmpty(t) ? "-" : tone == 0 && (t == "보통" || t.Equals("Average", StringComparison.OrdinalIgnoreCase)) ? "·" : t.Length <= 3 ? t : tone == 1 ? "좋음" : tone == 2 ? "지침" : tone == 3 ? "나쁨" : t.Substring(0, 3);   // Fable S-3: an unknown word is not '보통'
         private readonly Label[] _ppGoalNum = new Label[PpMaxRows], _ppAstNum = new Label[PpMaxRows];
         private readonly string[] _ppGoalNumCache = new string[PpMaxRows], _ppAstNumCache = new string[PpMaxRows];
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows], _ppGa = new Label[PpMaxRows], _ppGoalCnt = new Label[PpMaxRows], _ppAstCnt = new Label[PpMaxRows];
@@ -198,6 +204,16 @@ namespace SeasonReview
 
                 SetPpText(_ppNo[r], ref _ppNoCache[r], LiveHub.PosByName(p.Name) ?? (p.No > 0 ? "#" + ScoreText(p.No) : "-"));   // jacob 12-14: position, not shirt number
                 if (!samePlayer) SetPpText(_ppName[r], ref _ppNameCache[r], PpName(p.Name));
+                if (_ppColFace && _ppFaceBox[r] != null && (!samePlayer || !_ppFaceHas[r] || _ppFaceName[r] != p.Name))
+                {
+                    _ppFaceName[r] = p.Name;
+                    string nm = p.Name?.Trim() ?? "";
+                    Texture2D ft = null;
+                    if (nm.Length > 0 && !_scorerFaces.TryGetValue(nm, out ft)) { string sn = ShortPerson(nm); if (sn.Length > 0) _scorerFaces.TryGetValue(sn, out ft); }
+                    _ppFaceHas[r] = ft != null;
+                    if (ft != null) { SetPicture(_ppFaceImg[r], ft); _ppFaceImg[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); _ppFaceIni[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
+                    else { _ppFaceImg[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _ppFaceIni[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); _ppFaceIni[r].text = PpInitials(nm); }
+                }
 
                 // Hold new goal/assist badge increments while dN spoiler hold is active; clear safely if row shifted.
                 if (!spoilerHeld) BindPpGaChips(r, p.Goals, p.Assists, look);
@@ -245,6 +261,23 @@ namespace SeasonReview
                 if (_ppInj[r] != null && inj != _ppInjState[r]) { _ppInjState[r] = inj; _ppInj[r].style.display = new StyleEnum<DisplayStyle>(inj ? DisplayStyle.Flex : DisplayStyle.None); }
 
                 if (p.SubbedOff != _ppDimState[r]) { _ppDimState[r] = p.SubbedOff; _ppRows[r].style.opacity = new StyleFloat(p.SubbedOff ? 0.48f : 1f); }
+            }
+            if (_ppSubsTag != null)
+            {
+                // pp-subs-tag-v1: FM's own count from the quiet tactic look when fresh, else counted from who came on (5 subs, 3 stops; half-time changes are not a stop)
+                LiveMatch.OurSubsSeen(out int left, out int stops);
+                if (left < 0)
+                {
+                    int used = 0, w0 = -1, w1 = -1, w2 = -1, wn = 0;
+                    for (int i = 0; i < total; i++)
+                    {
+                        int on = _ppBuf[i].On; if (on <= 0) continue; used++;
+                        if (on == 45 || on == 46) continue;
+                        if (on != w0 && on != w1 && on != w2) { if (wn == 0) w0 = on; else if (wn == 1) w1 = on; else w2 = on; wn++; }
+                    }
+                    left = Math.Max(0, 5 - used); stops = Math.Max(0, 3 - wn);
+                }
+                SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · 기회 " + ScoreText(stops) + "/3" : ""));
             }
             bool showMore = !_mvPp.Folded && total > count;
             var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
@@ -305,7 +338,8 @@ namespace SeasonReview
             _ppMinPill.style.marginLeft = new StyleLength(7f); _ppMinPill.style.flexShrink = new StyleFloat(0f);
             _ppMinPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = new StyleFloat(1f);
-            header.Add(title); header.Add(_ppHeaderMeta); header.Add(_ppMinPill); header.Add(hsp);
+            _ppSubsTag = GoalLabel("", 12.5f, look.Dim, bold: true); _ppSubsTag.style.flexShrink = new StyleFloat(0f); _ppSubsTag.style.marginLeft = new StyleLength(6f); _ppSubsTagCache = null;   // pp-subs-tag-v1
+            header.Add(title); header.Add(_ppHeaderMeta); header.Add(_ppMinPill); header.Add(hsp); header.Add(_ppSubsTag);
             _mvPp.AttachHeader(this, header, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, f => {
                 if (f) { for (int r = 0; r < PpMaxRows; r++) if (_ppRows[r] != null) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_ppMoreRow != null) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
                 if (_ppColRow != null) _ppColRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);   // pp-cols-v1
@@ -337,7 +371,8 @@ namespace SeasonReview
             Try(() => hBody.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             static void Show(VisualElement e, bool on) { if (e != null && !on) e.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
             Show(hPos, _ppColPos); Show(hGoal, _ppColGoal); Show(hAst, _ppColAst); Show(hCond, _ppColCond); Show(hBody, _ppColBody); Show(hRating, _ppColRt);
-            cols.Add(hPos); cols.Add(hName); cols.Add(hGoal); cols.Add(hAst); cols.Add(hCond); cols.Add(hBody); cols.Add(hRating);   // pp-body-v1: 체력 then 컨디션 (web order) then 평점   // pp-swap-v1 (jacob 12-14 '평점이랑 체력 자리 바꿔'): 체력 then 평점
+            var hFace = new VisualElement { pickingMode = PickingMode.Ignore }; hFace.style.width = new StyleLength(PpFaceW); hFace.style.flexShrink = new StyleFloat(0f); Show(hFace, _ppColFace);
+            cols.Add(hPos); cols.Add(hFace); cols.Add(hName); cols.Add(hGoal); cols.Add(hAst); cols.Add(hCond); cols.Add(hBody); cols.Add(hRating);   // pp-body-v1: 체력 then 컨디션 (web order) then 평점   // pp-swap-v1 (jacob 12-14 '평점이랑 체력 자리 바꿔'): 체력 then 평점
             _ppBoard.Add(cols);
 
 
@@ -409,7 +444,14 @@ namespace SeasonReview
                 Try(() => _ppBody[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 Show(_ppNo[r], _ppColPos); Show(_ppGoalNum[r], _ppColGoal); Show(_ppAstNum[r], _ppColAst); Show(_ppCond[r], _ppColCond); Show(_ppBody[r], _ppColBody); Show(rPill, _ppColRt);
                 _ppBodyCache[r] = _ppBodyRaw[r] = null; _ppBodyTier[r] = 255; _ppInjState[r] = false;
-                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
+                var fb = _ppFaceBox[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                fb.style.width = fb.style.height = new StyleLength(19f); fb.style.marginRight = new StyleLength(4f); fb.style.flexShrink = new StyleFloat(0f);
+                fb.style.backgroundColor = new StyleColor(look.CloseBg); Round(fb, 9.5f); fb.style.overflow = _hidden;
+                fb.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => fb.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                var fi = _ppFaceImg[r] = new VisualElement { pickingMode = PickingMode.Ignore }; fi.style.position = new StyleEnum<Position>(Position.Absolute); fi.style.left = fi.style.top = fi.style.right = fi.style.bottom = new StyleLength(0f); fi.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                var fn = _ppFaceIni[r] = GoalLabel("", 9.5f, look.Dim, bold: true); Try(() => fn.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                fb.Add(fi); fb.Add(fn); Show(fb, _ppColFace); _ppFaceHas[r] = false; _ppFaceName[r] = null;
+                row.Add(_ppNo[r]); row.Add(fb); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
                 row.Add(_ppSub[r]); row.Add(_ppCond[r]); row.Add(_ppBody[r]); row.Add(rPill);   // pp-swap-v1 + pp-body-v1
                 _ppBoard.Add(_ppRows[r] = row);
 
@@ -431,6 +473,13 @@ namespace SeasonReview
 
         private const float PpNumW = 46f;
         // jacob 12-14 '이름 짤리는거': long names become 'J. Stansfield' (first initial + the rest), never cut mid-word under 18 chars
+        private static string PpInitials(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "";
+            var w = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return w.Length == 1 ? w[0].Substring(0, 1).ToUpperInvariant() : (w[0].Substring(0, 1) + w[w.Length - 1].Substring(0, 1)).ToUpperInvariant();
+        }
+
         private static string PpName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return "";
@@ -646,11 +695,11 @@ namespace SeasonReview
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
-            _mvPp.Detach(); _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = _ppMinPill = null; _ppMinCache = null;
+            _mvPp.Detach(); _ppSubsTag = null; _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = _ppMinPill = null; _ppMinCache = null;
             for (int i = 0; i < PpMaxRows; i++)
             {
                 _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = _ppGoalChip[i] = _ppAstChip[i] = null;
-                _ppNo[i] = _ppName[i] = _ppGa[i] = _ppGoalCnt[i] = _ppAstCnt[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = _ppGoalNum[i] = _ppAstNum[i] = _ppBody[i] = _ppInj[i] = null;
+                _ppNo[i] = _ppName[i] = _ppGa[i] = _ppGoalCnt[i] = _ppAstCnt[i] = _ppSub[i] = _ppRating[i] = _ppCond[i] = _ppGoalNum[i] = _ppAstNum[i] = _ppBody[i] = _ppInj[i] = null; _ppFaceBox[i] = _ppFaceImg[i] = null; _ppFaceIni[i] = null;
             }
             _ppVisible = false;
         }
