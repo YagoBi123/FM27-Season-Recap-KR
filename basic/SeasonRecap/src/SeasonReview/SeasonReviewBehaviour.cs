@@ -591,6 +591,8 @@ namespace SeasonReview
         // v5.13.1: the peek above only sees values the game's own screen happens to have bound; in the real game it
         // stayed empty during a match. So the match state is also ASKED for (a four-value read every few seconds
         // while a dashboard is open) and remembered here for a minute.
+        /// <summary>ft-leave-v2: last time FM said it is neither during nor viewing a match (the user left the match screens).</summary>
+        internal static DateTime MatchScreenOffAt;
         private static bool _matchByRead;
         private static DateTime _matchByReadAt;
         private static string _matchStateLogged;
@@ -605,6 +607,7 @@ namespace SeasonReview
                 string next = r.Items(SeasonSpec.MatchNext).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".NextFixture.IsLiveMatch");
                 string last = r.Items(SeasonSpec.MatchLast).FirstOrDefault()?.Get("IsLiveMatch") ?? r.Get(SeasonSpec.Team + ".LastFixture.IsLiveMatch");
                 bool on = during == "True" || viewing == "True" || next == "True" || last == "True";
+                if (during == "False" && viewing == "False") MatchScreenOffAt = DateTime.UtcNow;   // ft-leave-v2
                 _matchByRead = on;
                 _matchByReadAt = DateTime.UtcNow;
                 // Twice in a row "no match": it ended. Take the live block away at once (it used to linger for two minutes).

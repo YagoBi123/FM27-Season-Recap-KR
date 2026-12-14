@@ -95,6 +95,9 @@ namespace SeasonReview {
                     var gd = LiveHub.GameDate; var mn = LiveMatch.MatchNow;
                     string why = gd.HasValue && _ftShownDay.HasValue && gd.Value.Date != _ftShownDay.Value.Date ? "date change"
                         : mn != null && ((mn.date ?? "") + "|" + (mn.home ?? "") + "|" + (mn.away ?? "")) != _ftShownKey && !mn.done ? "new match" : null;
+                    // ft-leave-v2 (jacob 20:25 '지금도 리그데스크 안꺼진다'): FM keeps MatchPlaybackController alive after leaving, so the
+                    // find never missed. FM's own flags (IsDuringMatch / IsViewingMatch both False after the card showed) close it.
+                    if (why == null && SeasonController.MatchScreenOffAt > _ftShownAt.AddSeconds(3)) why = "left the match (FM flags)";
                     if (why == null && FtLeftMatchScreen(now)) why = "left the match screen";
                     if (why != null) { Plugin.L.LogInfo("In-FM ft (lab): closed (" + why + ")."); DismissInFmFt(); return; }
                     _ftShownFrames++;
