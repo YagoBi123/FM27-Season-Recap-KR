@@ -20231,7 +20231,7 @@
       var usedN = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; }).length - 11;
       if (min >= 58 && min <= 72 && usedN <= 0 && !mcOver(m) && YG.mods && YG.mods.subs && YG.mods.subs._suggest) {
         var r0 = (YG.mods.subs._suggest(d, m, mh) || [])[0];
-        if (r0) { add('subtime', 70, 'warn', '교체 타이밍', min + '분이에요. FM은 교체를 알아서 하지 않아요. 비서 추천: ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)) + ' (' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')) + '). 야고비 교체 칸에서 바로 보낼 수 있어요.', '교체 타이밍 · ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)));
+        if (r0) { add('subtime', 70, 'warn', '교체 타이밍', min + '분이에요. FM은 교체를 알아서 하지 않아요. 비서 추천: ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)) + ' (' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')) + '). 교체는 FM에서 해 주세요.', '교체 타이밍 · ' + esc(lastName(r0.out.name)) + ' → ' + esc(lastName(r0.in.name)));
           noteSub(r0.out, r0.in.name, min + '분, 아직 첫 교체 전이에요. ' + esc(r0.why.map(function (w) { return w[1]; }).slice(0, 2).join(' · ')), min + '분, 첫 교체 전.'); }
       }
     } catch (e) { }
@@ -20974,7 +20974,7 @@
   // qa522w-v1: advice that is one of FM's touchline tweaks gets a '바로 적용' button (the 전술 조정 card's own switch)
   var TIP_TW = { 'red-us': 'LockItDown', pinned: 'LockItDown', protect: 'LockItDown', 'red-them': 'ExploitTheWidth', blocked: 'ExploitTheWidth', calm: 'TakeABreather', pass: 'PlayWithMorePatience', chase2: 'ThrowTheKitchenSink', chase: 'PlayWithMoreUrgency', sterile: 'PlayWithMoreUrgency', push: 'MakeSomethingHappen', air: 'PlayOutTheBack', keeper: 'PressAggressively', fouls: 'PressLessAggressively' };
   function tipTw(id) { return TIP_TW[String(id || '').split(':')[0]] || ''; }
-  function twBtn(k, m, small) { try { var H = window.YG && YG.mods && YG.mods.halftime, K = H && H._kit; if (!k || !K || !labOn() || !m || !m.live || m.done) return ''; var lab = (K.TWEAKS.filter(function (x) { return x[0] === k; })[0] || ['', k])[1], on = K.TWS && K.TWS.on && K.TWS.on[k];
+  function twBtn(k, m, small) { return ''; /* fm-ctl-off-v1: no FM tactic buttons */ try { var H = window.YG && YG.mods && YG.mods.halftime, K = H && H._kit; if (!k || !K || !labOn() || !m || !m.live || m.done) return ''; var lab = (K.TWEAKS.filter(function (x) { return x[0] === k; })[0] || ['', k])[1], on = K.TWS && K.TWS.on && K.TWS.on[k];
     return '<button type="button" class="co-twk' + (on ? ' on' : '') + (small ? ' sm' : '') + '" data-twk="' + k + '" title="' + (on ? 'FM에 켜져 있어요 · 누르면 꺼요' : 'FM 전술 조정에 바로 켜요') + '">' + (on ? '✓ ' : '') + esc(lab) + (small ? '' : on ? ' · 켜짐' : ' · 바로 적용') + '</button>'; } catch (e) { return ''; } }
   // fm-path-v1 (브라이튼 첼시전: '크로스 스타일을 채찍 같은 크로스로' — FM 어디서 바꾸는지 없음): where the advice lives in FM. Shows the way only; 야고비 changes nothing in FM.
   // fm-oi-v1 (블랙번 찰턴전 61': 'Campbell 밀착 마크 + 강한 압박' had no menu line): one opponent's man → 상대 지시 (FM27 KR)
@@ -24259,7 +24259,7 @@
       var hot = recs ? !!rc : r.rank <= 1, tag = hot ? '추천' : !recs && r.rank <= 2 ? '고려' : '지켜보기';
       // sub-crit-v1 (브라이튼 아스널전: '지켜보기'가 지금 바꾸라는 건지 좀 더 보자는 건지 모름): a watched man carries when to change him
       var mn0 = mcMinute(m) || 0, crit = hot || held('sub-crit') ? '' : /컨디션/.test(r.why) ? '컨디션 65% 아래면 교체' : /퇴장 위험/.test(r.why) ? '다음 파울 전에 교체 권장' : /경고/.test(r.why) ? (mn0 >= 70 ? '70분 넘음 · 교체 쪽' : '70분 넘으면 교체 쪽') : /평점/.test(r.why) ? (r.g === 'F' && !mcBenchHas(d, m, mineHome, 'F') ? '대신할 공격수 없음 · 그대로 두는 쪽' : mn0 >= 65 ? '6.5 미만이면 지금 교체' : '65분까지 6.5 미만이면 교체') : '';   // st-keep-v1
-      var btn = rc && !mcOver(m) ? '<button class="qs-go1 msl-go" data-qs-out="' + esc(cleanName(rc.out.name)) + '" data-qs-in="' + esc(alt.n) + '" title="교체 칸의 추천과 같아요 · 다음 볼 데드 때 들어가요">교체</button>' : '';
+      var btn = rc && !mcOver(m) && !(YG.mods.subs && YG.mods.subs.off) ? '<button class="qs-go1 msl-go" data-qs-out="' + esc(cleanName(rc.out.name)) + '" data-qs-in="' + esc(alt.n) + '" title="교체 칸의 추천과 같아요 · 다음 볼 데드 때 들어가요">교체</button>' : '';
       return { crit: crit, h: function (crit) { return '<div class="msl ' + r.cls + '" data-pid="' + esc(r.n) + '"><b>' + esc(lastName(r.n)) + '</b><span class="why">' + esc(r.why) + (crit ? ' <em class="msl-crit">· ' + esc(crit) + '</em>' : '') + '</span><span class="tg ' + (hot ? 'on' : '') + '">' + tag + '</span>'
         + '<span class="alt">' + (alt ? '→ <b>' + esc(lastName(alt.n)) + '</b>' + (alt.c != null && !isNaN(alt.c) ? ' ' + Math.round(alt.c) + '%' : '') + (alt.near ? ' <i>비슷한 자리</i>' : '') + (alt.twice ? ' <i>위와 같은 후보</i>' : '') : recs ? '' : '<i>같은 자리 후보 없음</i>') + btn + '</span></div>'; } };
     });
