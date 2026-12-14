@@ -722,7 +722,8 @@
     // pk-chat-v1 (jacob 12-14 "승부차기나오니까 자막 이상" + "경기끝났는데도 경기하는거처럼"): the shoot-out's end = FM's result (pso), FM's period says
     // full time, or 40 s with no new kick after 10; extra time won outright ends on a still clock after 120'
     var pkN = (m.hInc || []).concat(m.aInc || []).filter(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }).length; if (P.pkN !== pkN) { P.pkN = pkN; P.pkAt = now; }
-    var ftNow = /full|종료|경기 끝|finished/i.test(s.per) || (C.so && !!s.pso) || (s.min >= 120 && s.us !== s.ts && !C.so && now - P.ckAt > 15000);
+    var cupLvl = s.us === s.ts && /컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''));   // Fable FIX-1: a level cup tie's 'FullTime' after 90' may still go to ET/pens
+    var ftNow = (/full|종료|경기 끝|finished/i.test(s.per) && (!cupLvl || !!s.pso || !!C.so)) || (C.so && !!s.pso) || (s.min >= 120 && s.us !== s.ts && !C.so && now - P.ckAt > 15000);
     C.pkQuiet = !!(C.so && pkN >= 10 && now - (P.pkAt || now) > 40000);   // shoot-out over, FM's result not in yet: the room holds its breath (no lines) until it is
     if (!C.over && (s.done || ftNow || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
     if (C.over) { P.us = s.us; P.ts = s.ts; return; }
