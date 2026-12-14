@@ -534,6 +534,32 @@ namespace SeasonReview
         /// A full-screen overlay document of our own, themed like the game, with a root that
         /// lets the pointer through. Used by the panel and by the achievement notice.
         /// </summary>
+        // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/coin/ft and rebuilt them after, 40–70 ms hitches):
+        // while FM's tactics screen or a dialog is up those pieces are only hidden (display none) and shown again after.
+        private readonly Dictionary<IntPtr, VisualElement> _docRoots = new();
+        private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
+        /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
+        internal static bool InFmOwnPanels;
+        private readonly List<GameObject> _asideHidden = new();
+        private bool AsideHide(GameObject host)
+        {
+            if (host == null) return false;
+            try
+            {
+                if (!_docRoots.TryGetValue(host.Pointer, out var r) || r == null) return false;
+                r.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _asideHidden.Add(host); return true;
+            }
+            catch (Exception) { return false; }
+        }
+        private void AsideShowAll()
+        {
+            foreach (var h in _asideHidden)
+            {
+                try { if (h != null && _docRoots.TryGetValue(h.Pointer, out var r) && r != null) r.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); } catch (Exception) { }
+            }
+            _asideHidden.Clear();
+            if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value?.panel == null; } catch (Exception) { gone = true; } if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
+        }
         private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
         {
             var gameSettings = Resources.FindObjectsOfTypeAll(Il2CppType.Of<PanelSettings>())
@@ -575,6 +601,23 @@ namespace SeasonReview
             ownSettings = null;
             float documentOrder = 0f;
             string how;
+            // one-panel-v1 (PC kit-00100b28 A/B: lab on 102 fps vs off 111 while our code is ~45 µs/frame): every in-FM piece made its
+            // own PanelSettings = its own UI panel (own layout + repaint + draw). In-FM pieces (order ≥ 2) now share ONE panel; their
+            // UIDocument sortingOrder keeps the old stacking. Switch word 'ownpanels' goes back to one panel per piece.
+            bool sharePanel = orderOffset >= 2f && !InFmOwnPanels;
+            float shareTk = orderOffset >= 2f ? InFmTextK() : 1f;
+            if (sharePanel && _sharedInFmSettings != null && Mathf.Abs(_sharedInFmTk - shareTk) < 0.001f)
+            {
+                bool alive; try { alive = _sharedInFmSettings != null && _sharedInFmSettings.name != null; } catch (Exception) { alive = false; }
+                if (alive)
+                {
+                    settings = _sharedInFmSettings;
+                    documentOrder = orderOffset * 100f;
+                    how = $"shared in-FM panel (order {settings.sortingOrder}, doc {documentOrder:0})";
+                    goto haveSettings;
+                }
+                _sharedInFmSettings = null;
+            }
             try
             {
                 var own = ScriptableObject.CreateInstance(Il2CppType.Of<PanelSettings>()).Cast<PanelSettings>();
@@ -608,6 +651,12 @@ namespace SeasonReview
                 own.match = 0.5f;
                 own.sortingOrder = highestOrder + 100f + orderOffset;
                 settings = own;
+                if (sharePanel)
+                {
+                    own.name = OwnName + "InFmSharedSettings"; own.sortingOrder = highestOrder + 102f;
+                    _sharedInFmSettings = own; _sharedInFmTk = shareTk; ownSettings = null;   // pieces must not destroy the shared one
+                    documentOrder = orderOffset * 100f;
+                }
                 how = $"own panel settings above the game's (order {own.sortingOrder}), theme from '{(appliedTheme != null ? appliedTheme.name : "none")}'";
             }
             catch (Exception e)
@@ -620,6 +669,7 @@ namespace SeasonReview
                 how = $"shared panel settings '{settings.name}' (own ones could not be created: {e.Message})";
             }
 
+            haveSettings: ;
             var host = new GameObject(objectName);
             host.SetActive(false); // configure before UIDocument.OnEnable runs
             UnityEngine.Object.DontDestroyOnLoad(host);
@@ -634,6 +684,7 @@ namespace SeasonReview
             root.style.flexGrow = new StyleFloat(1f);
             root.style.width = new StyleLength(Length.Percent(100f));
             root.style.height = new StyleLength(Length.Percent(100f));
+            _docRoots[host.Pointer] = root;   // aside-keep-v1
             return (host, root, how);
         }
 

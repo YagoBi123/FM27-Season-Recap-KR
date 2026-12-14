@@ -402,6 +402,7 @@ namespace SeasonReview
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
+                        InFmOwnPanels = named.Contains("ownpanels");   // one-panel-v1 fallback
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
                         stripOn = master && named.Contains("strip");   // strip-word-v1 (PC b31ea963: with 'bar' gone the old test card came back as a 2nd GOAL card)

@@ -475,7 +475,7 @@ namespace SeasonReview {
             bool tac = TacWatch.On, dlg = !tac && FmDialogOpen, aside = tac || dlg;   // + infm-fmmodal-v1
             if (aside == _ifAside) return aside;
             _ifAside = aside;
-            if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
+            if (!aside) { AsideShowAll(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
             try { ShowFmBottom(why); } catch (Exception) { }   // fm-bottom-v1: FM's own bar back while its screens are up
@@ -485,16 +485,16 @@ namespace SeasonReview {
             try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
             try { if (_scorerObject != null) DestroyScorerDocument(why); } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
-            try { if (_ppObject != null) HideInFmPp(why); } catch (Exception) { }
-            try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
+            try { if (_ppObject != null && !AsideHide(_ppObject)) HideInFmPp(why); } catch (Exception) { }   // aside-keep-v1
+            try { if (_ipObject != null && !AsideHide(_ipObject)) HideInFmPush(why); } catch (Exception) { }   // aside-keep-v1
             try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
-            try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
+            try { if (_ftObject != null && !AsideHide(_ftObject)) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }   // aside-keep-v1
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             try { ResetOther(); } catch (Exception) { }
             if (_flowOn) CloseFlow();
             try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
-            try { if (_coinObject != null) StepAsideInFmCoin(why); } catch (Exception) { }
+            try { if (_coinObject != null && !AsideHide(_coinObject)) StepAsideInFmCoin(why); else _coinLastTick = DateTime.MinValue; } catch (Exception) { }   // aside-keep-v1
             return true;
         }
 

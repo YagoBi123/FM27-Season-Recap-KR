@@ -606,7 +606,10 @@ namespace SeasonReview
                 if (!_sqOn || _disabled || !Plugin.PanelEnabled.Value) { DisposeSubQ(); return; }
                 var m = LiveMatch.MatchNow;
                 string flags = LiveHub.Flags;
-                if (m == null || !m.live || m.done || SubQSlots.Replay(flags, m.replay) || TacWatch.On || _open || FmDialogOpen ||
+                bool sqAside = TacWatch.On || _open || FmDialogOpen;   // aside-keep-v1: FM screens only hide the window (rebuild was 14–50 ms)
+                if (_sq != null && _sq.Root != null) { var want = sqAside ? DisplayStyle.None : DisplayStyle.Flex; if (_sq.Root.style.display.value != want) _sq.Root.style.display = new StyleEnum<DisplayStyle>(want); }
+                if (sqAside && m != null && m.live && !m.done) return;
+                if (m == null || !m.live || m.done || SubQSlots.Replay(flags, m.replay) ||
                     IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period))
                 {
                     if (_sq != null) DisposeSubQ(true);
