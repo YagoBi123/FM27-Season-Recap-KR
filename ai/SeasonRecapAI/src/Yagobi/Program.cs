@@ -745,7 +745,7 @@ namespace Yagobi
                 if (fg != IntPtr.Zero && fg != Handle && !IsFm(fg)) blocker = fg;
                 try
                 {
-                    if (i >= 1) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
+                    if (i >= 1 && !IsFm(target) && !IsFm(fg)) { keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero); } // VK_MENU down, up
                     if (i >= 2 && fg != IntPtr.Zero)
                     {
                         uint ft = GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
@@ -1362,6 +1362,7 @@ namespace Yagobi
                 try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
                 try { if (_fj != null) { _fj.Close(); _fj = null; } } catch (Exception) { }   // fj-win-v1
                 try { if (_ck != null) { _ck.Close(); _ck = null; } } catch (Exception) { }   // ov-ck-v1
+                try { if (_rep != null) { _rep.Close(); _rep = null; } } catch (Exception) { }   // rep-ov-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1489,6 +1490,8 @@ namespace Yagobi
                 else if (message == "fjwin:off") SetFj(false, null);
                 else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
                 else if (message == "ovck:off") SetCk(false, null);
+                else if (message != null && message.StartsWith("htrep:on", StringComparison.Ordinal)) SetRep(true, message.Length > 9 ? message.Substring(9) : "ctr");   // rep-ov-v1
+                else if (message == "htrep:off") SetRep(false, null);
                 else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
@@ -1835,6 +1838,34 @@ namespace Yagobi
 
         // ov-ck-v1 (jacob 12-13 13:53 KST, card 'A + B 둘 다'): a small '👁 오버레이' button next to FM's score box; pressed, it opens the same
         // on/off checklist as 매치센터 (one list, same saved switches as 설정 › 경기 중). Only while a match is on and the button is wanted.
+        // rep-ov-v1 (jacob 12-14 22:22 KST "ㅇㅇ 그렇게해줘" · 22:35 "둘다조아"): the 하프타임 · 경기 끝 리포트 over FM (page "?overlay=1&rep=1"; the
+        // Yagobi window draws the report and hands it over through localStorage). Made only while the report is open; read only, nothing goes to FM.
+        private OverlayForm _rep; private bool _repWanted, _repStarting, _repLive; private string _repPlace;
+        private async void SetRep(bool on, string place) { _repLive = on; try { await RepAsync(on, place); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task RepAsync(bool on, string place)
+        {
+            _repWanted = on;
+            try
+            {
+                if (!on) { if (_rep != null && !_rep.Moving) { var old = _rep; _rep = null; old.Close(); old.Dispose(); YLog.Write("리포트 창 끔"); } return; }
+                if (_rep != null && _rep.IsDisposed) _rep = null;
+                if (_rep != null) { if (place != _repPlace) { _repPlace = place; _rep.SetPlace(place); } return; }
+                if (_environment == null || _repStarting) return;
+                _repStarting = true;
+                var form = new OverlayForm(_home + "?overlay=1&rep=1");
+                _repPlace = place;
+                form.SetPlace(place);
+                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_repLive) SetRep(false, null); })); } catch (Exception) { } };
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_repWanted || IsDisposed) { form.Close(); form.Dispose(); return; }
+                _rep = form;
+                YLog.Write("리포트 창 켬 (" + place + ")");
+            }
+            catch (Exception e) { YLog.Write("리포트 창 실패: " + e.Message); }
+            finally { _repStarting = false; }
+        }
+
         private OverlayForm _ck; private bool _ckWanted, _ckStarting, _ckLive; private string _ckPlace;
         private async void SetCk(bool on, string place) { _ckLive = on; try { await CkAsync(on, place); } catch (Exception) { } }
         private async System.Threading.Tasks.Task CkAsync(bool on, string place)

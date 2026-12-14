@@ -36,6 +36,26 @@ namespace SeasonReview
         }
 
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
+        /// <summary>club-col-v1: '#rrggbb' / 'RRGGBBAA' / 'RGBA(r, g, b, a)' (0–1) → '#rrggbb'; anything else → null.</summary>
+        internal static string HexColour(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = raw.Trim();
+            if (s.StartsWith("#")) s = s.Substring(1);
+            if (s.Length == 8) s = s.Substring(0, 6);
+            if (s.Length == 6 && uint.TryParse(s, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out _)) return "#" + s.ToLowerInvariant();
+            if (!s.StartsWith("RGBA(", StringComparison.OrdinalIgnoreCase) || !s.EndsWith(")")) return null;
+            var parts = s.Substring(5, s.Length - 6).Split(',');
+            if (parts.Length < 3) return null;
+            var sb = new System.Text.StringBuilder("#");
+            for (int i = 0; i < 3; i++)
+            {
+                if (!float.TryParse(parts[i].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v) || v < 0f || v > 1f) return null;
+                sb.Append(((int)Math.Round(v * 255f)).ToString("x2"));
+            }
+            return sb.ToString();
+        }
+
         internal sealed class Detail
         {
             internal DateTime TickSeen, ConditionSeen, RatingSeen;
@@ -43,6 +63,8 @@ namespace SeasonReview
             internal bool IsPlayOff, SecondLeg;
             internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            /// <summary>club-col-v1 (jacob '우리 팀 파란색이랑 정보창 파란색이랑 달라'): FM's own club primary colours (#rrggbb, what FM's scoreboard shows), null when unknown.</summary>
+            public string hcol, acol;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
             /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
@@ -313,18 +335,27 @@ namespace SeasonReview
                 {
                     var side = r.Items(SeasonSpec.MatchView + key).FirstOrDefault(); if (side == null || men == null) continue;
                     var rows = side.Items(SeasonSpec.TickMen); if (rows.Count == 0) continue;
-                    var known = new HashSet<string>(men.Where(x => x.name != null).Select(x => x.name), StringComparer.Ordinal);
+                    // The short tick has no shirt numbers. Leave namesakes for the full read.
+                    var known = new Dictionary<string, Man>(men.Count, StringComparer.Ordinal);
+                    foreach (var man in men)
+                        if (man?.name != null && !known.TryAdd(man.name, man)) known[man.name] = null;
                     foreach (var p in rows)
                     {
                         var name = LiveHub.FullName(SeasonDataBuilder.Text(p.Get("Player.Name"))); if (name == null) continue;
-                        if (!known.Contains(name))
+                        if (!known.TryGetValue(name, out var man))
                         {
                             if (DateTime.UtcNow - _subAsk > TimeSpan.FromSeconds(8))
                                 lock (_subAsks) { _subAsks.TryGetValue(name, out var k); if (k < 3) { _subAsks[name] = k + 1; _subAsk = DateTime.UtcNow; ReadWanted = true; SubAskNote = "tick sub ask " + name + " " + (k + 1); } }
                             continue;
                         }
+                        if (man == null) continue;
                         var rt = Num(p.Get("TotalRating"));
-                        if (rt is double v && v > 0 && v <= 10) { if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = DateTime.UtcNow; var rr = Math.Round(v, 1); var man = men.First(x => x.name == name); if (man.rating != rr) { man.rating = rr; n++; } }
+                        if (rt is double v && v > 0 && v <= 10)
+                        {
+                            if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = DateTime.UtcNow;
+                            var rr = Math.Round(v, 1);
+                            if (man.rating != rr) { man.rating = rr; n++; }
+                        }
                     }
                 }
                 var lc = r.Items(SeasonSpec.MatchView + SeasonSpec.TickCond).FirstOrDefault();
@@ -398,6 +429,7 @@ namespace SeasonReview
             public string name;
             public int? no, goals, assists, shots, onTarget, passes, passesOk, keyPasses, dribbles, tackles, interceptions, lost, fouls, saves;
             public double? rating, xg, xa, km;
+            public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
             public int? cond;
             public bool yellow, red;
@@ -537,6 +569,7 @@ namespace SeasonReview
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
                     passes = Whole(p.Get("PassAttempts")), passesOk = Whole(p.Get("PassCompleted")), keyPasses = Whole(p.Get("KeyPasses")),
+                    aerial = Whole(p.Get("AerialDuelsAttempted")), aerialOk = Whole(p.Get("AerialDuelsCompleted")),
                     dribbles = Whole(p.Get("DribblesMade")), tackles = Whole(p.Get("TackleCompleted")),
                     interceptions = Whole(p.Get("Interceptions")), lost = Whole(p.Get("PossessionLost")), fouls = Whole(p.Get("FoulsMade")),
                     saves = Whole(p.Get("TotalSaves")), km = Num(p.Get("DistanceRan")),
@@ -754,6 +787,7 @@ namespace SeasonReview
                     det.Added = f.Get("AddedTime") ?? f.Get("MatchInjuryTime");
                     det.HomePrimary = f.Get("HomeTeam.PrimaryColour"); det.HomeSecondary = f.Get("HomeTeam.SecondaryColour");
                     det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
+                    det.hcol = HexColour(det.HomePrimary); det.acol = HexColour(det.AwayPrimary);
                     det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
                 }
                 XiOf(det, f);
@@ -954,7 +988,7 @@ namespace SeasonReview
 
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
-        public static void Forget() { _last = null; }
+        public static void Forget() => _last = null;
         /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
         public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
@@ -1457,6 +1491,7 @@ namespace SeasonReview
             /// <summary>pp-web-pos-v1: FM's match position bit mask (x.Position, same as the web board) and the MatchTime minute (0 = none).</summary>
             public int PosMask, Mt;
             public float Rating, Xg;
+            public int PassesOk, Passes, AerialOk, Aerial;
             public bool Yellow, Red, SubbedOff;
             /// <summary>pp-body-v1 (jacob 12-14 15:29 '컨디션도'): FM's body-language word, else its one-word performance (null = none).</summary>
             public string Body;
@@ -1474,10 +1509,14 @@ namespace SeasonReview
         /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
         public static int CopyOurMen(PlayerSnap[] dst)
         {
-            if (dst == null || dst.Length == 0) return 0;
             var m = _last?.match;
-            if (m == null || !m.live || !LiveNow) return 0;
-            var men = m.mineHome ? m.hMen : m.aMen;
+            return m == null ? 0 : CopySideMen(m, m.mineHome, dst);
+        }
+
+        internal static int CopySideMen(Detail m, bool homeSide, PlayerSnap[] dst)
+        {
+            if (dst == null || dst.Length == 0 || m == null || !m.live || !LiveNow) return 0;
+            var men = homeSide ? m.hMen : m.aMen;
             if (men == null || men.Count == 0) return 0;
             int n = 0;
             // pp-inj-v1: minutes in which a man came on (men past the first eleven), so a starter's minute there is a substitution, not a knock
@@ -1505,6 +1544,8 @@ namespace SeasonReview
                     Assists = p.assists ?? 0,
                     Shots = p.shots ?? -1,
                     OnTarget = p.onTarget ?? -1,
+                    PassesOk = p.passesOk ?? -1, Passes = p.passes ?? -1,
+                    AerialOk = p.aerialOk ?? -1, Aerial = p.aerial ?? -1,
                     Cond = p.cond ?? 0,
                     On = p.on ?? 0,
                     Off = p.off ?? 0,

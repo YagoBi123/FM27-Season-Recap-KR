@@ -107,7 +107,7 @@ namespace SeasonReview
 
         internal static void SetState(bool on, string wordsJson)
         {
-            bool scorer = on && wordsJson?.Contains("\"scorer\"", StringComparison.Ordinal) == true;
+            bool scorer = on && (wordsJson?.Contains("\"scorer\"", StringComparison.Ordinal) == true || wordsJson?.Contains("\"goal\"", StringComparison.Ordinal) == true);   // fj-goal-v1: the GOAL band reads the scorer from the fj feed too
             var match = scorer ? LiveMatch.MatchNow : null;
             InFmFjStore.Configure(scorer, match == null ? null : match.date + "|" + match.home + "|" + match.away);
             lock (CaptionGate)

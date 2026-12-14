@@ -5,6 +5,83 @@ using System.Text;
 
 namespace SeasonReview
 {
+    // One owner on the main thread. Input is the actual game frame counter, never the
+    // number of callbacks to a reader or to the optional panel profiler.
+    internal sealed class MatchLightGuard
+    {
+        internal const int SpikeLimit = 30;
+        private readonly long[] _recent = new long[SpikeLimit];
+        private int _head, _count, _frames;
+        private long _sample, _good = -1;
+        private double _base, _fps;
+        private bool _low;
+        internal int Key { get; private set; }
+        internal bool Active { get; private set; }
+        internal string Reason { get; private set; } = "idle";
+
+        internal void Spike(long now)
+        {
+            if (Key == 0) return;
+            _recent[_head] = now;
+            _head = (_head + 1) % SpikeLimit;
+            if (_count < SpikeLimit) ++_count;
+            if (_count == SpikeLimit && now - _recent[_head] < 60000) _good = -1;
+        }
+
+        // Return only an edge, so normal ticks do not format text or touch log files.
+        internal string Step(int key, int frame, long now, bool enabled)
+        {
+            if (!enabled || Key != key || frame < _frames || now < _sample)
+            {
+                bool was = Active;
+                Key = enabled ? key : 0;
+                Active = _low = false;
+                _base = _fps = 0;
+                _head = _count = 0;
+                _frames = frame;
+                _sample = now;
+                _good = -1;
+                Reason = !enabled ? "disabled" : key == 0 ? "ended" : "fixture";
+                return was ? "off " + Reason : null;
+            }
+            if (key == 0) return null;
+            long dt = now - _sample;
+            if (dt >= 10000)
+            {
+                if (dt > 25000 || frame == _frames)
+                {
+                    // A suspended game or a missing reading cannot prove recovery.
+                    _good = -1;
+                    _fps = 0;
+                }
+                else
+                {
+                    _fps = (frame - _frames) * 1000d / dt;
+                    if (_base == 0) _base = _fps;
+                    _low = false;   // Fable c16 FIX-1: the first-10-s baseline can be a tactics/loading high → light mode stuck all match; only the spike rule turns it on
+                }
+                _sample = now;
+                _frames = frame;
+            }
+            bool longFrames = _count == SpikeLimit && now - _recent[_head] < 60000;
+            if (longFrames || _low)
+            {
+                _good = -1;
+                if (Active) return null;
+                Active = true;
+                Reason = longFrames ? "spikes" : "fps";
+                return longFrames ? "on spikes >100ms >= " + SpikeLimit + "/60s"
+                    : FormattableString.Invariant($"on fps {_fps:0.0} baseline {_base:0.0}");
+            }
+            if (!Active || _fps == 0) return null;
+            if (_good < 0) _good = now;
+            if (now - _good < 120000) return null;
+            Active = false;
+            Reason = "recovered";
+            return "off recovered 120s";
+        }
+    }
+
     /// <summary>
     /// v5.19.7 (FM코리아 report: "경기 중 프레임 드랍"): how much Yagobi reads from the game during a match.
     /// The person picks 가벼움 / 보통 / 풍부 in Yagobi's settings and can switch single reads off; every read the
@@ -58,6 +135,8 @@ namespace SeasonReview
                     case "pitch": Pitch = on; try { Plugin.MatchPerfPitch.Value = on; } catch (Exception) { } break;
                     case "stats": Stats = on; try { Plugin.MatchPerfStats.Value = on; } catch (Exception) { } break;
                     case "table": Table = on; try { Plugin.MatchPerfTable.Value = on; } catch (Exception) { } break;
+                    case "lightguard": _lightAllowed = on; if (!on) Lease(0); break;
+                    case "lightmatch": if (int.TryParse(v, out int key) && key >= 0) Lease(key); break;
                     case "sw": Switch = on; _switchSeen = DateTime.UtcNow; break;
                     // live-off-v1 (GitHub #145): one switch for every read during a match (the same as Live.MatchTable=false).
                     case "live": try { Plugin.LiveMatchTable.Value = on; } catch (Exception) { } break;
@@ -83,8 +162,47 @@ namespace SeasonReview
         /// <summary>The full read (ratings, players, benches, table).</summary>
         public static int FullSeconds => Light ? 30 : Rich ? 10 : 15;
 
+
+        // The web host publishes a short, fixture-scoped lease via the existing
+        // performance setting route. No Unity reads in Apply, Json or a worker.
+        private static volatile int _lightWanted;
+        private static long _lightUntil;
+        private static volatile bool _lightAllowed = true;
+        private static volatile string _lightSnapshot = ",\"lightKey\":0,\"light\":false";
+        private static MatchLightGuard _guard;
+        private static long _lightNext;
+        internal static bool LightActive => _lightAllowed && _guard != null && _guard.Active &&
+            _guard.Key == _lightWanted && Environment.TickCount64 < System.Threading.Interlocked.Read(ref _lightUntil);
+
+        private static void Lease(int key)
+        {
+            System.Threading.Interlocked.Exchange(ref _lightUntil, Environment.TickCount64 + 35000);
+            _lightWanted = key;
+        }
+
+        // Called ONLY by ReportPanel's main-thread queue driver, including empty-queue frames.
+        internal static void LightFrame()
+        {
+            int key = _lightWanted;
+            if (key == 0 && (_guard == null || _guard.Key == 0)) return;
+            long now = Environment.TickCount64;
+            if (!_lightAllowed || now >= System.Threading.Interlocked.Read(ref _lightUntil)) key = 0;
+            if (key == 0 && (_guard == null || _guard.Key == 0)) return;
+            var g = _guard ??= new MatchLightGuard();
+            if (g.Key == key && now < _lightNext) return;
+            _lightNext = now + 250;
+            int old = g.Key;
+            string edge = g.Step(key, UnityEngine.Time.frameCount, now, _lightAllowed);
+            if (old == g.Key && edge == null) return;
+            _lightSnapshot = ",\"lightKey\":" + g.Key + ",\"light\":" + B(g.Active) +
+                ",\"lightReason\":\"" + g.Reason + "\"";
+            if (edge == null) return;
+            try { Plugin.L.LogInfo("[light] " + edge); } catch (Exception) { }
+        }
+
         public static string Json() =>
             "{\"preset\":\"" + Preset + "\",\"live\":" + B(Plugin.LiveMatchTable?.Value != false) + ",\"pitch\":" + B(Pitch) + ",\"stats\":" + B(Stats) + ",\"table\":" + B(Table) + ",\"sw\":" + B(SwitchOn)
+            + ",\"lightguard\":" + B(_lightAllowed) + _lightSnapshot
             + ",\"cost\":\"" + (LastCost ?? "").Replace("\"", "'") + "\",\"spk\":[" + (LastSpikes ?? "") + "]}";
         private static string B(bool b) => b ? "true" : "false";
 
@@ -115,6 +233,7 @@ namespace SeasonReview
         {
             int i = _spikes++ % SpikeAt.Length;
             SpikeAt[i] = Stopwatch.GetTimestamp(); SpikeOurs[i] = ours;
+            _guard?.Spike(Environment.TickCount64);
         }
         private static string TakeSpikes()
         {

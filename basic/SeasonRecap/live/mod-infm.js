@@ -11,6 +11,7 @@
     on: false, words: [], lastSig: '', lastData: null, timer: 0
   };
 
+  function fjWanted() { return hasWord('scorer') || hasWord('goal'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
   function hasWord(w) { return S.words.indexOf(w) >= 0; }
 
   function readSpoil() {
@@ -823,10 +824,10 @@
     }
     if (hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
     if (hasWord('parts')) res.parts = readOvParts();
+    if (hasWord('sets')) { var ws = ''; try { ws = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } res.set = /^(night|hall|terrace|paper|chalk|led|day)$/.test(ws) ? ws : 'muk'; }   // worn-feed-v1 (jacob 12-15 코인샵): FM pieces wear the 📺 중계 세트 the user wears (refund/unwear → muk)
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
     if (m && hasWord('subq')) {
-      res.subq = false;
-      try { if (localStorage.getItem('yagobi.lab.inmatch') === '1') res.subq = [m.date, m.home, m.away].join('|'); } catch (e) { }
+      res.subq = false;   // Fable S-1 / NO SUBS (jacob 12-14 21:36 KST): never a sub permit from 야고비, even with an old yagobi.lab.inmatch='1'
     }
     return res;
   }
@@ -895,29 +896,60 @@
         if (I.faceName) I.ambiguous = true;
         I.faceName = p.name;
         I.tdy = Math.max(I.tdy, p.goals | 0);
-        I.xg = p.xg; I.sh = p.shots; I.r = p.rating;
+        I.xg = p.xg != null ? +p.xg : null; I.sh = p.shots != null ? +p.shots : null; I.r = p.rating > 0 ? +p.rating : null;
       }
       if (I.ast && name === I.ast) I.tdyA = Math.max(I.tdyA, p.assists | 0);
     });
     var n = 0, a = 0;
     inc.forEach(function (i) { if (cn(i.p) === I.who) n++; if (I.ast && cn(i.p2) === I.ast) a++; });
     I.tdy = Math.max(n, I.tdy); I.tdyA = Math.max(a, I.tdyA);
-    var cx = Y.ov3 && Y.ov3.gwCtx ? Y.ov3.gwCtx(d, m, mh, I.who, I.ast, I.tdy) : {};
-    var sh = { mid: g.id, t: minute, mean: c.mean, fjIn: I, cx: cx }, score = c.score;
+    // Snapshot the spoiler-safe score before waiting for the optional module.
+    var view = Y.ov3 || {}, score = c.score, batch = g.u, stamp = Date.now(), timer, sent, ready;
+    var sh = { mid:g.id, t:minute, min:minute, mean:c.mean, fjIn:I, side:mh ? 'h' : 'a',
+      home:m.home, away:m.away, hs:mh ? score : g.t, as:mh ? g.t : score };
+    try {
+      if (view.fjHelp) view.fjHelp();
+      if (view.mcIncTx && matching && matching.length === 1) sh.min = view.mcIncTx(matching[0]) || minute;
+      if (view.gwCtx) sh.cx = view.gwCtx(d, m, mh, I.who, I.ast, I.tdy);
+      if (view.ovlRace && score === batch) sh.race = view.ovlRace(d, m);
+      if (view.sbxCol && Y.logoSrc) sh.col = view.sbxCol(Y.logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away));
+    } catch (e) { /* the basic feed still works */ }
+
     function send() {
-      if (FJ !== g || g.u < score || !S.on || !hasWord('scorer') || !Y.mods.fjcard || !Y.mods.fjcard.data) return;
-      var body = Y.mods.fjcard.data(d, sh);
-      if (body) fetch('/api/infm/push', {
+      if (ready || FJ !== g || g.u !== batch || !S.on || !fjWanted() || Date.now() - stamp > 20000) return;
+      var mod = Y.mods.fjcard, cache = {}, body;
+      if (mod && mod.data) {
+        ready = true;
+        if (timer) clearTimeout(timer);
+        try {
+          body = mod.data(d, sh, cache);
+          if (body && mod.goalModel) {
+            var card = mod.goalModel(d, sh, cache);
+            if (card) {
+              var raw = JSON.stringify(card);
+              // A UTF-16 code unit uses at most three UTF-8 bytes. Skip the encoding pass for normal cards.
+              if (raw.length <= 5461 || new TextEncoder().encode(raw).length <= 16384) body.card = card;
+            }
+          }
+        } catch (e) { if (Y.diag) Y.diag('fjcard', e); }
+      }
+      if (sent && !body) return;
+      sent = true;
+      if (!body) body = {kind:'fj', mid:g.id, t:minute, who:I.who, ast:I.ast};
+      fetch('/api/infm/push', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       }).catch(function () { });
     }
-    if (Y.mods.fjcard && Y.mods.fjcard.data) send();
-    else if (Y.loadMod) Y.loadMod('fjcard', send);
+    if ((Y.mods.fjcard && Y.mods.fjcard.data) || !Y.loadMod) send();
+    else {
+      timer = setTimeout(send, 250);
+      try { Y.loadMod('fjcard', send); } catch (e) { send(); }
+    }
   }
 
   function fjWatch(d) {
     var m = liveMatchOf(d);
-    if (!S.on || !hasWord('scorer') || !m) { FJ = null; return; }
+    if (!S.on || !fjWanted() || !m) { FJ = null; return; }
     var mh = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club);
     var g = FJ, rawU = +(mh ? m.hs : m.as) || 0, rawT = +(mh ? m.as : m.hs) || 0;
     if (!g || g.date !== m.date || g.home !== m.home || g.away !== m.away || g.mh !== mh) {
@@ -983,7 +1015,7 @@
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
     // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
     if (S.dead) return;
-    var gap = S.on ? 1000 : 30000;
+    var gap = S.on || (d && d.liveMatch && d.liveMatch.infm === true && liveMatchOf(d)) ? 900 : 30000;
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.pollBusy = true;
     S.pollAt = now;
@@ -1002,7 +1034,8 @@
         try {
           var comparing = S.on && j.compare === true;
           var pcs = S.on && !comparing ? ',' + S.words.join(',') + ',' : '';
-          if (pcs !== S.pcs) {
+          var changed = pcs !== S.pcs;
+          if (changed) {
             if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs);
             else localStorage.removeItem('yagobi.infm.pcs');
             S.pcs = pcs;
@@ -1010,11 +1043,13 @@
           if (comparing && localStorage.getItem('yagobi.infm.only') === '1') {
             localStorage.setItem('yagobi.infm.only', '0');
             if (Y.state) Y.state.ifoAt = 0;
+            changed = true;
           }
+          if (changed && Y.ovApply) Y.ovApply();
         } catch (e) { }
         if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
         else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
-        if (!S.on || !hasWord('scorer')) FJ = null;
+        if (!S.on || !fjWanted()) FJ = null;
         else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
         if (!S.on) S.lastSig = '';
         else sendIfNeeded(S.lastData || d);
@@ -1030,7 +1065,7 @@
 
   function tick(d) {
     S.lastData = d;
-    if (S.on && hasWord('scorer')) fjTick(d);
+    if (S.on && fjWanted()) fjTick(d);
     if (!shouldRun(d)) {
       if (S.timer) { clearInterval(S.timer); S.timer = 0; }
       return;
@@ -1051,5 +1086,8 @@
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-nslab') === '1') subqSwitch();
   });
   window.addEventListener('storage', function (e) { if (e.key === 'yagobi.lab.inmatch') subqSwitch(); });
-  Y.mods.infm = { tick: tick };
+  Y.mods.infm = { tick: tick, refresh: function () {
+    if (S.dead || !S.lastData) return;
+    S.pollAt = 0; poll(S.lastData);
+  } };
 })();

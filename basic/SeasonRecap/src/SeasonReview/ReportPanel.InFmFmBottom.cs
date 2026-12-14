@@ -42,7 +42,7 @@ namespace SeasonReview {
             var now = DateTime.UtcNow;
             try
             {
-                if (_fbMatch != mk) { _fbMatch = mk; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
+                if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbNextFind = DateTime.MinValue; }
                 if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
                 if (_fbSquad == null)
                 {
@@ -78,13 +78,37 @@ namespace SeasonReview {
                         _fbSquad = nSq; _fbCom = nCom; _fbToPx = nPx;
                     }
                 }
-                if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom(); }   // FM's binding may set values back → re-apply once a second
+                if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom();  try { ProbeFmCols(_fbSquad, mk); } catch (Exception) { } }
+                if (_fbCom != null && now >= _fbComAt) { _fbComAt = now.AddMilliseconds(500); try { ProbeCommentary(cn.Value, mk); } catch (Exception) { } }   // com-probe-v1
+                if (_fbHidden && now >= _fbLiftAt) { _fbLiftAt = now.AddMilliseconds(1000); try { LiftFmPopsCheap(); } catch (Exception) { } }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
             {
                 ShowFmBottom("error"); _fbBroken = true;
                 try { Plugin.L.LogWarning("[fmbottom] switched off for this session after an error: " + e.Message); } catch (Exception) { }
             }
+        }
+
+        /* com-probe-v1 (12-15 night, jacob 'GOAL·득점 카드 궁극적으로 인게임'): FM's commentary line may name the scorer at the goal moment, before
+           FM's goal record (5–19 s late). Log every change of its text (≤40 labels, every 0.5 s, ≤120 lines a match) with the score, to compare
+           against '[goal-diag]' times on the PC. Read only. */
+        private DateTime _fbComAt = DateTime.MinValue; private string _fbComLast, _fbComMatch; private int _fbComN;
+        private void ProbeCommentary((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) cn, string mk)
+        {
+            if (_fbComMatch != mk) { _fbComMatch = mk; _fbComN = 0; _fbComLast = null; }
+            if (_fbComN >= 120) return;
+            var sb = new System.Text.StringBuilder(); int seen = 0;
+            var stack = new Stack<VisualElement>(); stack.Push(_fbCom);
+            while (stack.Count > 0 && seen < 40)
+            {
+                var el = stack.Pop(); seen++;
+                TextElement te = null; try { te = el.TryCast<TextElement>(); } catch (Exception) { }   // Fable c15 FIX-1: IL2CPP wrappers need TryCast
+                if (te != null && !string.IsNullOrWhiteSpace(te.text)) { if (sb.Length > 0) sb.Append(" | "); sb.Append(te.text.Trim()); }
+                for (int i = el.childCount - 1; i >= 0; i--) stack.Push(el[i]);
+            }
+            string t = sb.ToString(); if (t.Length > 160) t = t.Substring(0, 160);
+            if (t == _fbComLast) return; _fbComLast = t; _fbComN++;
+            Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 
         private void HideFmBottom()
@@ -102,10 +126,78 @@ namespace SeasonReview {
             {
                 // the commentary line sits right above the card bar; slide it down by the bar's height (visual only)
                 float dy = 0f; try { var rs = _fbSquad.worldBound; var rc = _fbCom.worldBound; dy = Mathf.Max(0f, rs.yMax - rc.yMax - 4f); } catch (Exception) { }
-                if (dy > 1f) _fbCom.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(dy), 0f));
+                if (dy > 1f) { _fbDy = dy; _fbCom.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(dy), 0f)); }
             }
             if (!_fbHidden && _fbLogs++ < 12) Plugin.L.LogInfo("[fmbottom] card bar hidden, commentary at the bottom.");
             _fbHidden = true;
+        }
+
+        /* fm-pop-lift-v1 (jacob 12-15 02:26 KST '골넣으면 에펨기본카드 붕떠 · 자막위로맞춰줘'): FM's own pop-ups (goal card etc.) sit on top of
+           the card bar; with the bar hidden and the commentary slid down they float. Anything FM shows whose bottom edge sits on the commentary's
+           old top (or the bar's top) slides down by the same amount, so it sits right above the commentary. Visual only; put back with the bar. */
+        private float _fbDy; private DateTime _fbLiftAt = DateTime.MinValue;
+        private readonly List<KeyValuePair<VisualElement, StyleTranslate>> _fbLifted = new List<KeyValuePair<VisualElement, StyleTranslate>>();
+        private readonly Queue<KeyValuePair<VisualElement, int>> _fbLiftQ = new Queue<KeyValuePair<VisualElement, int>>();
+        /* lift-cheap-v1 (Bradford c12: fmbottom spikes 10–17 ms): the scan runs at most once a second, re-applies known lifts
+           in between scans (5 s), caps at 600 nodes, and switches itself off for the match after 3 scans over 1.5 ms. */
+        private int _fbLiftSlow; private bool _fbLiftOff; private DateTime _fbLiftScanAt = DateTime.MinValue;
+        private void LiftFmPopsCheap()
+        {
+            if (_fbLiftOff) return;
+            var now = DateTime.UtcNow;
+            if (now < _fbLiftScanAt)
+            {
+                if (_fbLifted.Count == 0) return;   // Fable R-1: nothing lifted → no scan until the next slot
+                foreach (var kv in _fbLifted) { try { var t = kv.Key.resolvedStyle.translate; if (Math.Abs(t.y - _fbDy) > 0.5f) kv.Key.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(_fbDy), 0f)); } catch (Exception) { } }
+                return;
+            }
+            _fbLiftScanAt = now.AddSeconds(_fbLifted.Count > 0 ? 5 : 2);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            LiftFmPops();
+            double ms = sw.Elapsed.TotalMilliseconds;
+            if (ms > 1.5 && ++_fbLiftSlow >= 3) { _fbLiftOff = true; Plugin.L.LogInfo("[fmbottom] pop-up lift off for this match (" + ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms scans)."); }
+        }
+        private void LiftFmPops()
+        {
+            if (_fbSquad == null || _fbCom == null || _fbDy < 2f) return;
+            for (int i = _fbLifted.Count - 1; i >= 0; i--) { var e = _fbLifted[i].Key; bool gone = true; try { gone = e.parent == null; } catch (Exception) { } if (gone) _fbLifted.RemoveAt(i); }
+            VisualElement top = _fbCom.parent; var sq = _fbSquad.worldBound;
+            for (int up = 0; top != null && up < 8; up++) { Rect tb; try { tb = top.worldBound; } catch (Exception) { break; } if (tb.yMin <= sq.yMin && tb.yMax >= sq.yMax - 1f && tb.xMin <= sq.xMin + 1f) break; try { top = top.parent; } catch (Exception) { top = null; } }
+            if (top == null) return;
+            Rect rc = _fbCom.worldBound, root = top.worldBound; float comTop0 = rc.yMin - _fbDy, sqTop = sq.yMin;
+            _fbLiftQ.Clear(); _fbLiftQ.Enqueue(new KeyValuePair<VisualElement, int>(top, 0)); int visited = 0, added = 0;
+            while (_fbLiftQ.Count > 0 && visited < 600)
+            {
+                var kv = _fbLiftQ.Dequeue(); var el = kv.Key; visited++;
+                if (el == _fbSquad || el == _fbCom) continue;
+                if (kv.Value > 0)
+                {
+                    Rect b; try { b = el.worldBound; } catch (Exception) { continue; }
+                    bool contains = (b.yMin <= sq.yMin && b.yMax >= sq.yMax) || (b.yMin <= rc.yMin && b.yMax >= rc.yMax && b.height > rc.height + 30f);
+                    if (!contains && b.width >= 80f && b.width <= root.width * 0.7f && b.height >= 20f && b.height <= root.height * 0.45f
+                        && (Math.Abs(b.yMax - comTop0) < 14f || Math.Abs(b.yMax - sqTop) < 14f))
+                    {
+                        bool vis = false; try { var rs = el.resolvedStyle; vis = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.05f; } catch (Exception) { }
+                        if (vis && !_fbLifted.Exists(x => x.Key == el))
+                        {
+                            _fbLifted.Add(new KeyValuePair<VisualElement, StyleTranslate>(el, el.style.translate));
+                            el.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(_fbDy), 0f)); added++;
+                            string nm = null; try { nm = el.name; } catch (Exception) { }
+                            if (_fbLogs++ < 30) Plugin.L.LogInfo("[fmbottom] FM pop-up '" + (nm ?? "?") + "' " + b + " slid down " + _fbDy.ToString("0") + " px (above the commentary).");
+                        }
+                        continue;
+                    }
+                    if (contains == false && b.yMax < comTop0 - 300f) continue;   // far above: not ours to look at
+                }
+                if (kv.Value >= 7) continue;
+                int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
+                for (int i = 0; i < n && i < 80; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) _fbLiftQ.Enqueue(new KeyValuePair<VisualElement, int>(c, kv.Value + 1)); }
+            }
+        }
+        private void UnliftFmPops()
+        {
+            foreach (var kv in _fbLifted) { try { kv.Key.style.translate = kv.Value; } catch (Exception) { } }
+            _fbLifted.Clear();
         }
 
         private void ShowFmBottom(string why)
@@ -114,6 +206,7 @@ namespace SeasonReview {
             _fbHidden = false;
             try { if (_fbSquad != null) { _fbSquad.style.visibility = _fbOldVis; _fbSquad.style.opacity = _fbOldOp; } } catch (Exception) { }
             try { if (_fbCom != null) _fbCom.style.translate = _fbOldTr; } catch (Exception) { }
+            UnliftFmPops();
             if (why != null && _fbLogs++ < 16) try { Plugin.L.LogInfo("[fmbottom] card bar back (" + why + ")."); } catch (Exception) { }
         }
 

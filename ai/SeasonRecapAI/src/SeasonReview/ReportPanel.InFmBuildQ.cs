@@ -10,6 +10,7 @@ namespace SeasonReview
     {
         private readonly List<(string Id, Action Build, int? Needed)> _pending = new(8);
         private int? _ran;
+        private bool _deferRefresh;
         private bool _running;
         internal int Count => _pending.Count;
         internal double LastMs { get; private set; }
@@ -26,6 +27,9 @@ namespace SeasonReview
 
         internal void Clear() => _pending.Clear();
 
+        private static bool CanWait(string id, int? needed) => needed.HasValue &&
+            id is "info" or "push" or "pp" or "coin" or "flow" or "lineup" or "subcard" or "othergoal";
+
         internal bool RunOne(int frame)
         {
             if (_running || _ran == frame) return false;
@@ -34,8 +38,15 @@ namespace SeasonReview
             for (int i = _pending.Count - 1; i >= 0; --i)
                 if (_pending[i].Needed is int f && f != frame) _pending.RemoveAt(i);
             if (_pending.Count == 0) return false;
-            var job = _pending[0];
-            _pending.RemoveAt(0);
+            int index = 0;
+            // Only requested-each-frame work can wait. Preserve one-shots, visibility and native UI.
+            if (MatchPerf.LightActive && (_deferRefresh = !_deferRefresh))
+            {
+                while (index < _pending.Count && CanWait(_pending[index].Id, _pending[index].Needed)) ++index;
+                if (index == _pending.Count) return false;
+            }
+            var job = _pending[index];
+            _pending.RemoveAt(index);
             _ran = frame; _running = true; LastId = job.Id;
             long start = Stopwatch.GetTimestamp();
             try { job.Build(); }
@@ -133,6 +144,7 @@ namespace SeasonReview
 
         private void TickBuildQueue()
         {
+            MatchPerf.LightFrame();
             var q = _buildQueue;
             if (q == null) return;
             if (q.Count == 0 || _disabled || _open || _ifAside || !Plugin.PanelEnabled.Value)

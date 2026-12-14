@@ -17,6 +17,7 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
+        private static readonly int[] MileSteps = { 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100 };   // kept for FT milestone line (GPT-68 moved the scorer copy out)
         private const float FtLegacyTopY = 146f, FtLegacyW = 620f, FtLegacyH = 360f, FtLegacyLeftW = 310f;
         private const float FtBodyW = 650f, FtBodyMaxH = 300f, FtBodyLeftW = 318f, FtDefaultHeaderFrac = 0.22f, FtHeaderGapPx = 6f;
         private const double FtHoldSeconds = 600.0;

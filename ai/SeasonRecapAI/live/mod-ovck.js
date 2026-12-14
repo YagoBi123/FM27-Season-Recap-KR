@@ -44,7 +44,7 @@
   }
   function listHtml(where) {
     var c = K(), n = c.count(), N = c.rows.length, prev = c.prev(), pn = prev ? c.rows.filter(function (k) { return prev[k]; }).length : 0;
-    var h = '<div class="ovk' + (where === 'ov' ? ' ovk-ov' : ' ovk-mc') + '"><div class="ovk-h"><div><b>👁 FM 위에 띄우는 것</b><small>창 ' + N + '개 중 <em>' + n + '개</em> 켜짐 · 누르면 바로 바뀌어요</small></div><button type="button" class="ovk-x" data-ovkx="1" title="닫기" aria-label="닫기">✕</button></div>'
+    var h = '<div class="ovk' + (where === 'ov' ? ' ovk-ov' + (gearOn() ? ' ovk-g8' : '') : ' ovk-mc') + '"><div class="ovk-h"><div><b>👁 FM 위에 띄우는 것</b><small>창 ' + N + '개 중 <em>' + n + '개</em> 켜짐 · 누르면 바로 바뀌어요</small></div><button type="button" class="ovk-x" data-ovkx="1" title="닫기" aria-label="닫기">✕</button></div>'
       + '<div class="ovk-all"><button type="button" class="ovk-off" data-ovkall="off"' + (n ? '' : ' disabled') + ' title="FM 위에 뜨는 창을 전부 꺼요 · 지금 켜 둔 것은 기억해요">전부 끄기</button>'
       + '<button type="button" class="ovk-on" data-ovkall="on"' + (n ? ' disabled' : '') + ' title="' + (pn ? '끄기 전에 켜 두었던 ' + pn + '개만 다시 켜요' : '처음 설정대로 켜요') + '">' + (n || pn ? '다시 켜기' : '기본으로 켜기') + (pn && !n ? ' <small>' + pn + '개</small>' : '') + '</button></div>';
     G.forEach(function (g) {
@@ -121,11 +121,16 @@
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
     // Fable R-2: a click-through window may never get mouseleave → also close after 25 s with no mouse movement over it
     if (S.open && S.mvAt && Date.now() - S.mvAt > 25000) { S.open = false; S.leftAt = 0; }
+    // ov-gear-close-v1 (PC 225 G1: the list stayed open until half-time): mouse moves can keep coming over a click-through window,
+    // so a click is the only sure sign of use → closes 25 s after it opened (time to read) or 15 s after the last click in it, whichever is later
+    if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until a ⚙ asks
     if (root.__h !== html) { root.__h = html; root.innerHTML = html;
       // a short screen (1366×768 at 125 %…): the window may be only __ovMax tall, so the list scrolls inside instead of being cut
-      var lst = root.querySelector('.ovk'), mx = +window.__ovMax || 0, pl = root.querySelector('.ovk-pill'); if (lst && mx >= 200) { lst.style.maxHeight = (mx - (pl ? pl.offsetHeight : 34) - 4) + 'px'; lst.style.overflowY = 'auto'; } }
+      var lst = root.querySelector('.ovk'), mx = +window.__ovMax || 0, pl = root.querySelector('.ovk-pill'); if (lst && mx >= 200) { lst.style.maxHeight = (mx - (pl ? pl.offsetHeight : 0) - 4) + 'px'; lst.style.overflowY = 'auto'; } }
+    // gear-head-v1 (PC 225 G1: the ⚙ list showed no title and no ✕): with no 👁 button above it, the list wears its own header (sticky while it scrolls), and the page never scrolls the window itself
+    try { if (window.scrollY) window.scrollTo(0, 0); } catch (e) { }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(120, w) + 'x' + Math.max(24, h);
     if (msg !== S.sent) { S.sent = msg; send(msg); }
     // the parts that take the mouse: the button, and the whole list while it is open (everything else lets clicks through to FM)
@@ -138,12 +143,13 @@
     document.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.closest) return;
       if (t.closest('[data-ovkpill]')) { try { if (gearOn()) localStorage.setItem('yagobi.ovckpill', '1'); else localStorage.removeItem('yagobi.ovckpill'); } catch (er) { } ovRedraw(); return; }
-      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
+      S.useAt = Date.now();
+      if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.openAt = Date.now(); S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
       act(t, 'ov'); ovRedraw();
     });
     document.addEventListener('mouseover', function (e) { S.leftAt = 0; S.mvAt = Date.now(); flashAt(e.target); });
     document.addEventListener('mousemove', function () { S.mvAt = Date.now(); }, { passive: true });
-    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovckask' || !e.newValue) return; var q = null; try { q = JSON.parse(e.newValue); } catch (er) { q = null; } if (!q || Date.now() - (+q.at || 0) > 5000) return; S.open = true; S.det = q.k && DET[q.k] ? q.k : ''; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); });   // ov-gear-v1: a window's ⚙
+    window.addEventListener('storage', function (e) { if (e.key !== 'yagobi.ovckask' || !e.newValue) return; var q = null; try { q = JSON.parse(e.newValue); } catch (er) { q = null; } if (!q || Date.now() - (+q.at || 0) > 5000) return; var qk = q.k && DET[q.k] ? q.k : ''; if (S.open && qk === S.det) { S.open = false; S.leftAt = 0; S.useAt = 0; S.fk = ''; ovRedraw(); return; } S.open = true; S.openAt = S.useAt = Date.now(); S.det = q.k && DET[q.k] ? q.k : ''; S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); });   // ov-gear-v1: a window's ⚙
     document.documentElement.addEventListener('mouseleave', function () { S.fk = ''; if (S.open) S.leftAt = Date.now(); });
   }
 
@@ -195,7 +201,7 @@
       /* open: the button becomes the list's title strip (the window is one opaque box, so no gap beside or under the button) */
       'html.overlay #ovRoot.ckwin .ovk-pill.open{width:360px;box-sizing:border-box;border-radius:10px 10px 0 0;border-color:#2b3345;border-bottom:0;justify-content:flex-start}html.overlay #ovRoot.ckwin .ovk-pill.open i{margin-left:auto;font-size:12px}',
       'html.overlay #ovRoot.ckwin .ovk{border:1px solid #2b3345;border-top-color:#232a3a;border-radius:0 0 10px 10px;overflow:hidden}',
-      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}html.overlay #ovRoot.ckwin{--panel:#121722;--ink:#e8ecf2;--muted:#8b95a4;--line:#232a3a}'
+      'html.overlay #ovRoot.ckwin .ovk-f{display:block;line-height:1.5}html.overlay #ovRoot.ckwin .ovk-h{display:none}html.overlay:has(#ovRoot.ckwin),html.overlay:has(#ovRoot.ckwin) body{overflow:hidden}html.overlay #ovRoot.ckwin .ovk.ovk-g8{border-radius:10px}html.overlay #ovRoot.ckwin .ovk.ovk-g8 .ovk-h{display:flex;position:sticky;top:0;z-index:2;background:var(--panel,#161616);border-bottom:1px solid #2e2e2e}html.overlay #ovRoot.ckwin{--panel:#121722;--ink:#e8ecf2;--muted:#8b95a4;--line:#232a3a}'
     ].join('\n');
     document.head.appendChild(s);
   }

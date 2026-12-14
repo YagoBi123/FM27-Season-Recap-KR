@@ -18,29 +18,23 @@
     ['led', '📟 전광판', '#060606', '#3a2a10', '#ffe8b0', '#ffcf73', '#ffb000', false]
   ];
 
-  // Top 3 most-used pieces first (bar, info, pp), then 9 original and 6 newer pieces.
   var PIECES = [
-    { id: 'bar', ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
-    { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'coin', ic: '🪙', t: '코인·후원 (실험 · 준비 중)', s: '자료만 보내요 · FM 안 그림은 다음 키트에서', defOn: false, defPl: 'tr', pl: [] },
-    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
-    { id: 'mcard', ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
-    { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-    // ht card shelved (jacob 12-14 14:59); ft came back as the redesigned A 리그 데스크 card (jacob 15:09 'A + 패스맵 탭')
-    // ft-web-only-v1 (jacob 12-14 22:56 KST picked "웹 경기 리포트만"): in-FM FT card hidden; the web FT report window shows it
-    // { id: 'ft', ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭', defOn: false, defPl: 'tc', pl: ['tc'] },
-    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
-    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: true, pl: [] },
-    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '같은 리그의 다른 경기 득점과 순위 변화를 알려요', defOn: true, pl: [] },
-    { id: 'lineup', ic: '👕', t: '선발 카드', s: '경기 시작 때 선발 11명과 포메이션을 보여요', defOn: true, pl: [] },
+    { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '우리 팀 득점 때만 화면 중앙에 표시해요', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
-    { id: 'weblook', ic: '🎨', t: '웹 모양', s: 'FM 안 카드에 웹 오버레이의 색과 테두리를 적용해요', defOn: true, pl: [] },
-    { id: 'month', ic: '📅', t: '이달의 카드', s: '월간 리그 전적 · 순위 변화 · 이달의 선수를 보여요', defOn: false, pl: [] },
-    { id: 'flow', ic: '⏱️', t: '흐름 카드', s: '15분마다 그 구간의 흐름을 짧게 보여줘요 (스포일러 없이)', defOn: true, pl: [] }
+    { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
+    { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수 · 나간 선수를 6초간 보여요', defOn: false, pl: [] },
+    { id: 'othergoal', ic: '📣', t: '다른 경기 골', s: '순위 경쟁 팀의 득점과 우리 팀 순위 변화를 알려요', defOn: false, pl: [] },
+    { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
+    { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
+    { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'note', lab: true, ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드 (킥오프)', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
+    { id: 'notice', lab: true, ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
+    { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여요 (jacob: 없어도 됨 → 실험실)', defOn: false, pl: [] },
+    { id: 'coin', lab: true, ic: '🪙', t: '코인 후원', s: '후원과 구독을 FM 안에 표시해요. 채팅 내역은 웹에 남아요 (jacob: 후원·구독은 채팅 안에만 → 실험실)', defOn: false, defPl: 'tr', pl: [] },
   ];
   // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
@@ -57,8 +51,21 @@
     ['poss', '점유율'], ['xg', 'xG'], ['shots', '슈팅'], ['sot', '유효 슈팅'],
     ['chances', '기회 창출'], ['corners', '코너킥'], ['pass', '패스 성공률'], ['fouls', '파울']
   ];
-  // pp-cols-pick-v1 (jacob 12-14 15:29 '원래처럼 항목 고를수있게')
-  var PP_COLS = [['pos', '포지션'], ['goal', '골'], ['ast', '도움'], ['cond', '체력%'], ['body', '컨디션'], ['rt', '평점'], ['card', '카드'], ['inj', '부상 ✚']];
+  // ppmix-v1: configurable + reorderable items for 선수 기록 판 (name is always shown; body is off by default)
+  var PP_COLS = [
+    ['pos', '자리', true],
+    ['card', '카드·부상 (이름 옆)', true],
+    ['ga', '골·도움', true],
+    ['cond', '체력 원', true],
+    ['rt', '평점 칩', true],
+    ['body', '컨디션 글자', false]
+  ];
+  var PP_DEF_COLS = ['pos', 'card', 'ga', 'cond', 'rt'];
+  var PP_COL_MAP = {};
+  PP_COLS.forEach(function (c) { PP_COL_MAP[c[0]] = c[1]; });
+  var PP_UI_ORDER = PP_COLS.map(function (c) { return c[0]; });
+  var PP_DRAG_KEY = '';
+
   var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '기록'], ['con', '계약']];
   var SB_SKINS = [
     ['fm', 'FM 기본'], ['band', '방송 띠'], ['slim', '슬림 캡슐'], ['led', '전광판'],
@@ -68,6 +75,53 @@
   var CFG = null, MOVED = {}, SAVE_T = 0, HOST_EL = null, OV_EL = null, OPEN_MAP = {};
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+
+  // ppmix-v1: normalize pp.cols (supports array or comma-separated string, migrates legacy goal/ast->ga and inj->card, preserves user order)
+  function normPpCols(raw, condFlag) {
+    var list = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(',') : null);
+    if (!list) return null;
+    var tokens = [];
+    list.forEach(function (x) {
+      if (typeof x !== 'string') return;
+      var t = x.trim().toLowerCase();
+      if (t) tokens.push(t);
+    });
+    var isLegacy = tokens.some(function (t) { return t === 'goal' || t === 'ast' || t === 'inj'; });
+    var out = [], seen = {};
+    if (isLegacy) {
+      var has = {};
+      tokens.forEach(function (t) { has[t] = 1; });
+      if (has.pos) out.push('pos');
+      if (has.card || has.inj) out.push('card');
+      // Fable S-2: the old 8-col default saved 'body' for everyone → 컨디션 글자 starts off after the move (user can turn it back on)
+      if (has.goal || has.ast || has.ga) out.push('ga');
+      if (has.cond && condFlag !== false) out.push('cond');
+      if (has.rt) out.push('rt');
+      return out;
+    }
+    tokens.forEach(function (t) {
+      if (PP_COL_MAP[t] && !seen[t] && !(t === 'cond' && condFlag === false)) {
+        seen[t] = 1;
+        out.push(t);
+      }
+    });
+    return out;
+  }
+
+  // ppmix-v1: sync UI row order from saved active cols while keeping disabled items in place
+  function syncPpUiOrder(cols) {
+    var next = [], seen = {};
+    (cols || []).forEach(function (k) {
+      if (PP_COL_MAP[k] && !seen[k]) { seen[k] = 1; next.push(k); }
+    });
+    PP_UI_ORDER.forEach(function (k) {
+      if (PP_COL_MAP[k] && !seen[k]) { seen[k] = 1; next.push(k); }
+    });
+    PP_COLS.forEach(function (c) {
+      if (!seen[c[0]]) { seen[c[0]] = 1; next.push(c[0]); }
+    });
+    PP_UI_ORDER = next;
+  }
 
   function injectCss() {
     if (document.getElementById('yg-infmset-css')) return;
@@ -108,8 +162,20 @@
       + '.ifs-cks{display:flex;flex-wrap:wrap;gap:5px}'
       + '.ifs-ck{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;border:1px solid var(--line,#2c3547);font-size:12px;cursor:pointer;background:var(--panel,#151c27)}'
       + '.ifs-ck.on{border-color:var(--acc,#f2b134);background:rgba(242,177,52,.15);font-weight:800}'
+      /* ppmix-v1: reorderable column rows (▲▼ + drag) */
+      + '.ifs-cols{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:2px}'
+      + '.ifs-col{display:flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;border:1px solid var(--line,#2c3547);background:var(--panel,#151c27)}'
+      + '.ifs-col.on{border-color:rgba(242,177,52,.6);background:rgba(242,177,52,.12)}'
+      + '.ifs-col.is-drag{opacity:.45}'
+      + '.ifs-col-grip{color:var(--muted,#8b909a);font-size:11px;cursor:grab;user-select:none;padding:0 2px}'
+      + '.ifs-col-tog{flex:1;display:flex;align-items:center;gap:5px;background:none;border:0;color:inherit;font-size:12px;font-weight:700;cursor:pointer;text-align:left;padding:2px 0}'
+      + '.ifs-col.on .ifs-col-tog{font-weight:800}'
+      + '.ifs-col-mv{width:22px;height:20px;border-radius:4px;border:1px solid var(--line,#2c3547);background:rgba(255,255,255,.05);color:inherit;font-size:10px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}'
+      + '.ifs-col-mv:hover:not(:disabled){border-color:var(--acc,#f2b134);color:var(--acc,#f2b134)}'
+      + '.ifs-col-mv:disabled{opacity:.28;cursor:default}'
       + '.ifs-wrap .seg{display:flex;flex-wrap:wrap;gap:4px}.ifs-wrap .seg>button{white-space:nowrap;word-break:keep-all;min-width:max-content}'   /* infmset-narrow-v1 (PC 2bac4658): skin names were one letter per line */
       + '.ifs-top{grid-template-columns:1fr}.ifs-row{flex-wrap:wrap}.ifs-msg{white-space:nowrap}'
+      + '.ifs-labhd{margin:10px 2px 4px;display:flex;gap:8px;align-items:baseline}.ifs-labhd small{color:var(--muted,#9aa4b5);font-size:12px}'
       + '.ifs-st{font-size:12px;color:var(--muted,#9aa4b5);display:flex;justify-content:space-between;align-items:center}';
     document.head.appendChild(st);
   }
@@ -136,7 +202,7 @@
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
   var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
-    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1 };
+    subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1, coin: 1 };
   var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow', 'coin'];
   var TXT_OFF = false, TXT_ON = false, SIZES = {}, masterEdited = false;
   function moverId(id) {
@@ -172,9 +238,10 @@
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
-    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; /* bench-fold-v1 (jacob 12-14 21:01 KST '후보는 접기가 기본'): folded by default, unfold is remembered */ pcs.pp.cols = PP_COLS.map(function (c) { return c[0]; });
+    // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
+    pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
-    pcs.coin.chip = pcs.coin.cards = pcs.coin.flash = true;
+    pcs.coin.chip = false; pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
@@ -191,10 +258,13 @@
     if (!on) return base;
     PIECES.forEach(function (p) { base.pieces[p.id].on = !!has[p.id]; });
     // All 18 piece words use the loop above. The add-ons have different defaults.
-    ['chip','cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
+    base.pieces.coin.chip = !!has.coinchip && !has['-coinchip'];
+    ['cards','flash'].forEach(function (k) { base.pieces.coin[k] = !has['-coin'+k]; });
     base.pieces.subcard.theirs = !has['-subtheirs'];
-    base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
-    base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
+    // ppmix-v1: body is off by default unless txt explicitly asks for ppbody; -ppcard/-ppinj turns card off
+    if (has.ppbody && !has['-ppbody'] && base.pieces.pp.cols.indexOf('body') < 0) base.pieces.pp.cols.push('body');
+    if (has['-ppcard'] && has['-ppinj']) base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return c !== 'card'; });
+    syncPpUiOrder(base.pieces.pp.cols);
     base.ui.compare = !!has.compare;
     base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal; base.ui.bottom = !!has.hidebottom;
     base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.hidefmonly ? 'hide' : 'cover';
@@ -210,7 +280,11 @@
     TXT_ON = /^\s*(?:1|on)(?:[\s,]|$)/i.test(txt || '');
     base.ui.compare = TXT_ON && /(?:^|[\s,])compare(?:[\s,]|$)/i.test(txt || '');
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
-    if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') return typeof txt === 'string' ? fromTxt(base, txt) : base;
+    if (!raw || typeof raw !== 'object' || typeof raw.on !== 'boolean') {
+      var res = typeof txt === 'string' ? fromTxt(base, txt) : base;
+      syncPpUiOrder(res.pieces.pp.cols);
+      return res;
+    }
     if (typeof raw.on === 'boolean') base.on = raw.on;
     if (raw.webMode === 'infm' || raw.webMode === 'both') base.webMode = raw.webMode;
     if (typeof raw.set === 'string' && raw.set) base.set = raw.set;
@@ -233,7 +307,6 @@
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
       else if (p.id === 'coin') ['chip','cards','flash'].forEach(function (k) { if (typeof s[k] === 'boolean') d[k]=s[k]; });
-      else if (p.id === 'othergoal' && typeof s.all === 'boolean') d.all = s.all;
       else if (p.id === 'info') {
         if (Array.isArray(s.stats)) d.stats = s.stats.filter(function (x) { return typeof x === 'string'; });
         if (typeof s.table === 'boolean') d.table = s.table;
@@ -243,8 +316,11 @@
         if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
         if (typeof s.cond === 'boolean') d.cond = s.cond;
         if (typeof s.bench === 'boolean') d.bench = s.bench; // pp-bench-set-v1
-        if (Array.isArray(s.cols)) d.cols = s.cols.filter(function (x) { return typeof x === 'string'; });
+        // ppmix-v1: read ordered pp.cols (array or csv string)
+        var parsedCols = normPpCols(s.cols, s.cond);
+        if (parsedCols) d.cols = parsedCols;
         else if (s.cond === false) d.cols = d.cols.filter(function (x) { return x !== 'cond'; });
+        d.cond = d.cols.indexOf('cond') >= 0;
       } else if (p.id === 'goal' && (s.hold === 5 || s.hold === 7 || s.hold === 10)) d.hold = s.hold;
       else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
       else if (p.id === 'cap' && (s.mode === 'pin' || s.mode === '15')) d.mode = s.mode;
@@ -253,6 +329,7 @@
       if (p.id === 'bar' && (s.fmBoard === 'hide' || s.fmBoard === 'cover' || s.fmBoard === 'both')) d.fmBoard = s.fmBoard;
       if (p.id === 'bar' && (s.goals === 'on' || s.goals === 'off')) d.goals = s.goals;   // bar-goals-v1 (Fable S-1): its own switch
     });
+    syncPpUiOrder(base.pieces.pp.cols);
     return base;
   }
 
@@ -266,7 +343,7 @@
       var infmOnly = !TXT_OFF && CFG && CFG.on && CFG.webMode === 'infm';
       localStorage.setItem('yagobi.infm.only', infmOnly ? '1' : '0');
       if (Y.state) Y.state.ifoAt = 0;
-      if (Y.overlayHostTick && Y.state) Y.overlayHostTick(Y.state.data);
+      if (Y.ovApply) Y.ovApply();
     } catch (e) { }
   }
 
@@ -298,6 +375,7 @@
       .then(function (j) {
         if (!j || j.ok === false) throw new Error('config');
         LAST_SAVED = cand;
+        if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         if (Array.isArray(j.moved)) {
           MOVED = {};
           j.moved.forEach(function (id) { if (!pendingPlaces.has(id)) MOVED[id] = 1; });
@@ -344,7 +422,7 @@
         break;
       case 'othergoal':
         top = row('타 구장', '77′', 'inherit', ac);
-        bottom = row(pcfg.all ? '전체' : '경쟁 팀', '2–1', dm, ac);
+        bottom = row('경쟁 팀', '2–1', dm, ac);
         break;
       case 'lineup':
         top = row('선발', '11명', 'inherit', ac);
@@ -396,13 +474,13 @@
     if (CAN.scale[meta.id]) parts.push(pcfg.scale + '%');
     if (CAN.alpha[meta.id]) parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
     if (meta.id === 'info') parts.push(pcfg.rot + '초 · ' + pcfg.stats.length + '항목');
-    else if (meta.id === 'pp') parts.push(pcfg.rows + '줄 · ' + (pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
+    else if (meta.id === 'pp') parts.push((pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
     else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
-    else if (meta.id === 'othergoal') parts.push(pcfg.all ? '모든 경기' : '순위 경쟁 팀만');
-    else if (meta.id === 'lineup') parts.push('경기 시작 때');
+    else if (meta.id === 'othergoal') parts.push('순위 경쟁 팀만');
+    else if (meta.id === 'lineup') parts.push('킥오프 전만');
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
     else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
     else if (meta.id === 'month') parts.push('전적 · 이달의 선수');
@@ -413,16 +491,12 @@
   }
 
   function pieceExtraHtml(id, pcfg) {
-    if (id === 'coin') return [['chip','코인 칩'],['cards','후원·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
+    if (id === 'coin') return [['chip','후원 카드 안에 잔액 표시'],['cards','후원·구독·예측 카드'],['flash','큰 연출 (500 코인↑·큰 업적)']].map(function (a) {
       return '<div class="ifs-row"><span>'+a[1]+'</span>'+segHtml('pbool','coin.'+a[0],[['1','켜기'],['0','끄기']],pcfg[a[0]]?'1':'0')+'</div>';
     }).join('');
     if (id === 'subcard') {
       return '<div class="ifs-row"><span>상대 교체도 보기</span>'
         + segHtml('pbool', 'subcard.theirs', [['1', '켜기'], ['0', '끄기']], pcfg.theirs ? '1' : '0') + '</div>';
-    }
-    if (id === 'othergoal') {
-      return '<div class="ifs-row"><span>득점 알림 범위</span>'
-        + segHtml('pbool', 'othergoal.all', [['0', '순위 경쟁 팀만'], ['1', '모든 경기']], pcfg.all ? '1' : '0') + '</div>';
     }
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
@@ -438,11 +512,23 @@
         + '<div class="ifs-row"><span>페이지 넘김 시간</span>' + segHtml('pint', 'info.rot', [[8, '8초'], [12, '12초'], [20, '20초']], pcfg.rot) + '</div>';
     }
     if (id === 'pp') {
-      return '<div class="ifs-row"><span>보일 줄 수</span>' + segHtml('pint', 'pp.rows', [[11, '11줄 (선발)'], [16, '16줄 (교체 포함)']], pcfg.rows) + '</div>'
-        + '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
+      // ppmix-v1: item toggle + ▲▼ / drag-and-drop ordering saved directly in pp.cols order
+      var onMap = {};
+      pcfg.cols.forEach(function (k) { onMap[k] = 1; });
+      return '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
         + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
-        + '<div class="ifs-row"><span>보일 항목</span><div class="ifs-cks">'
-        + PP_COLS.map(function (c) { var on = pcfg.cols.indexOf(c[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ppcol" data-v="' + c[0] + '">' + (on ? '✓ ' : '') + esc(c[1]) + '</button>'; }).join('')
+        + '<div class="ifs-row"><span>항목 · 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
+        + '<div class="ifs-cols">'
+        + PP_UI_ORDER.map(function (cid, ix) {
+          var on = !!onMap[cid], lbl = PP_COL_MAP[cid] || cid;
+          return '<div class="ifs-col' + (on ? ' on' : '') + '" draggable="true" data-ppdrag="' + esc(cid) + '">'
+            + '<span class="ifs-col-grip" title="끌어서 순서 바꾸기">⋮⋮</span>'
+            + '<button type="button" class="ifs-col-tog" data-ifs="ppcol" data-v="' + esc(cid) + '">'
+            + '<span>' + (on ? '✓' : '○') + '</span><span>' + esc(lbl) + '</span></button>'
+            + '<button type="button" class="ifs-col-mv" data-ifs="ppmove" data-k="' + esc(cid) + '" data-v="-1"' + (ix === 0 ? ' disabled' : '') + ' title="앞으로 이동" aria-label="' + esc(lbl) + ' 앞으로">▲</button>'
+            + '<button type="button" class="ifs-col-mv" data-ifs="ppmove" data-k="' + esc(cid) + '" data-v="1"' + (ix === PP_UI_ORDER.length - 1 ? ' disabled' : '') + ' title="뒤로 이동" aria-label="' + esc(lbl) + ' 뒤로">▼</button>'
+            + '</div>';
+        }).join('')
         + '</div></div>';
     }
     if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
@@ -556,7 +642,7 @@
       + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🧩 모든 조각 공통</b><small>각각 따로 켜고 끌 수 있어요</small></span><div class="ifs-cks">'
       + UI_OPTS.map(function (o) { var on = CFG.ui[o[0]] !== false; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] + '" title="' + esc(o[2]) + '">' + (on ? '✓ ' : '') + esc(o[1]) + '</button>'; }).join('')
       + '</div></div>'
-      + '<div class="ifs-st"><span>자주 쓰는 3개(점수 띠 · 경기 기록 · 선수 기록 판)를 맨 앞에 두었어요 · 카드를 누르면 세부 설정이 펼쳐져요</span><span class="ifs-msg">준비됨</span></div>'
+      + '<div class="ifs-st"><span>카드를 눌러 세부 설정을 확인하세요. 실험실 항목은 기본으로 꺼져 있어요.</span><span class="ifs-msg">준비됨</span></div>'
       + '<div class="ifs-list">'
       + PIECES.map(function (m, idx) {
         var pc = CFG.pieces[m.id], isOpen = !!OPEN_MAP[m.id], hasMoved = !!MOVED[m.id];
@@ -564,10 +650,11 @@
         var plOpts = m.pl.map(function (k) { return [k, PL_LBL[k]]; });
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
-        return '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
+        var labHd = m.lab && m.id !== 'goal' && !(PIECES[idx - 1] || {}).lab ? '<div class="ifs-labhd"><b>🧪 실험실</b><small>기본 꺼짐 · 켜면 웹 쪽 같은 조각은 숨어요</small></div>' : '';
+        return labHd + '<div class="ifs-card' + (idx < 3 ? ' is-top3' : '') + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd" data-ifs="open" data-k="' + m.id + '">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
-          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (idx < 3 ? '<span class="ifs-tag">자주 씀</span>' : '') + '</b>'
+          + '<div class="ifs-meta"><b><span>' + m.ic + ' ' + esc(m.t) + '</span>' + (m.id === 'goal' ? '<span class="ifs-tag">🧪 실험실</span>' : '') + '</b>'
           + '<small>' + esc(pieceSummary(m, pc)) + '</small></div>'
           + miniPreview(m.id, pal, pc)
           + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'
@@ -591,6 +678,12 @@
     if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
   }
 
+  // ppmix-v1: recomputes CFG.pieces.pp.cols in exact PP_UI_ORDER
+  function commitPpOrder(onSet) {
+    CFG.pieces.pp.cols = PP_UI_ORDER.filter(function (id) { return !!onSet[id]; });
+    CFG.pieces.pp.cond = CFG.pieces.pp.cols.indexOf('cond') >= 0;
+  }
+
   function onClick(e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-ifs-pon')) { e.stopPropagation(); return; }
     var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
@@ -599,6 +692,7 @@
     if (act === 'open') selected = OPEN_MAP[k] ? '' : k;
     else if (act === 'board') selected = 'bar';
     else if (act === 'stat' || act === 'nkind') selected = act === 'stat' ? 'info' : 'notice';
+    else if (act === 'ppcol' || act === 'ppmove') selected = 'pp';
     else if (act === 'web' || act === 'ui' || act === 'set') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
@@ -630,10 +724,25 @@
       if (ix >= 0) { if (arr.length > 1) arr.splice(ix, 1); } else arr.push(v);
       render(); scheduleSave(); return;
     }
+    // ppmix-v1: toggle item while keeping its exact PP_UI_ORDER slot
     if (act === 'ppcol') {
-      var pa = CFG.pieces.pp.cols, px = pa.indexOf(v);
-      if (px >= 0) { if (pa.length > 1) pa.splice(px, 1); } else pa.push(v);
-      CFG.pieces.pp.cond = pa.indexOf('cond') >= 0;
+      var onSet = {};
+      CFG.pieces.pp.cols.forEach(function (cid) { onSet[cid] = 1; });
+      if (onSet[v]) delete onSet[v];
+      else onSet[v] = 1;
+      commitPpOrder(onSet);
+      render(); scheduleSave(); return;
+    }
+    // ppmix-v1: ▲ / ▼ move item up or down and persist order in pp.cols
+    if (act === 'ppmove') {
+      var idx = PP_UI_ORDER.indexOf(k), dir = +v, to = idx + dir;
+      if (idx < 0 || to < 0 || to >= PP_UI_ORDER.length) return;
+      var tmp = PP_UI_ORDER[idx];
+      PP_UI_ORDER[idx] = PP_UI_ORDER[to];
+      PP_UI_ORDER[to] = tmp;
+      var curOn = {};
+      CFG.pieces.pp.cols.forEach(function (cid) { curOn[cid] = 1; });
+      commitPpOrder(curOn);
       render(); scheduleSave(); return;
     }
     if (act === 'nkind') {
@@ -647,6 +756,47 @@
     else if (act === 'pbool') pc[sp[1]] = v === '1';
     else if (act === 'pstr') pc[sp[1]] = v;
     render(); scheduleSave();
+  }
+
+  // ppmix-v1: drag-and-drop reordering for .ifs-col rows
+  function onDragStart(e) {
+    var row = e.target && e.target.closest ? e.target.closest('[data-ppdrag]') : null;
+    if (!row) return;
+    PP_DRAG_KEY = row.getAttribute('data-ppdrag') || '';
+    row.classList.add('is-drag');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', PP_DRAG_KEY); } catch (err) { }
+    }
+  }
+  function onDragOver(e) {
+    if (!PP_DRAG_KEY) return;
+    var row = e.target && e.target.closest ? e.target.closest('[data-ppdrag]') : null;
+    if (!row) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  }
+  function onDrop(e) {
+    if (!PP_DRAG_KEY || !CFG) return;
+    var row = e.target && e.target.closest ? e.target.closest('[data-ppdrag]') : null;
+    var targetKey = row ? row.getAttribute('data-ppdrag') : '';
+    var from = PP_UI_ORDER.indexOf(PP_DRAG_KEY), to = PP_UI_ORDER.indexOf(targetKey);
+    PP_DRAG_KEY = '';
+    if (from < 0 || to < 0 || from === to) return;
+    e.preventDefault();
+    var moved = PP_UI_ORDER.splice(from, 1)[0];
+    PP_UI_ORDER.splice(to, 0, moved);
+    selected = 'pp';
+    var curOn = {};
+    CFG.pieces.pp.cols.forEach(function (cid) { curOn[cid] = 1; });
+    commitPpOrder(curOn);
+    render(); scheduleSave();
+  }
+  function onDragEnd() {
+    PP_DRAG_KEY = '';
+    if (!HOST_EL) return;
+    var el = HOST_EL.querySelector('.ifs-col.is-drag');
+    if (el) el.classList.remove('is-drag');
   }
 
   function onChange(e) {
@@ -666,6 +816,10 @@
       el.__ifsBound = 1;
       el.addEventListener('click', onClick);
       el.addEventListener('change', onChange);
+      el.addEventListener('dragstart', onDragStart);
+      el.addEventListener('dragover', onDragOver);
+      el.addEventListener('drop', onDrop);
+      el.addEventListener('dragend', onDragEnd);
     }
     if (CFG && (SAVE_T || saving || pendingSizes.size || pendingPlaces.size)) { render(); return; }
     // save-diff-v1: always read the file again on open (a page kept from an earlier session held old values)
@@ -684,6 +838,7 @@
       })
       .catch(function () {
         CFG = defaultCfg();
+        syncPpUiOrder(CFG.pieces.pp.cols);
         render();
         setStatus('ℹ 오프라인 미리보기 상태예요 (FM 실행 후 바꾸면 저장돼요)');
       });

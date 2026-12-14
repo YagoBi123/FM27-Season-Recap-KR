@@ -66,7 +66,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PassMapRead }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PassMapRead }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -242,7 +242,7 @@ namespace SeasonReview
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && _job != Job.PassMapRead && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
-                if (_job == Job.VizHt && (!VizFm.IsHalfTime(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10)) {   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
+                if (_job == Job.VizHt && (!VizFm.IsBreak(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10 || GameReader.Peek(_bindings ?? GameReader.TryGetBindings(), "GameProcessing") == "True")) {   /* rep-viz-v1 (Fable): the result screen's period stays FullTime after 계속 → stop when FM starts processing */   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
                 long r0 = MatchPerf.Start(); var rjob = _job;
@@ -1320,6 +1320,18 @@ namespace SeasonReview
                             return true;
                         }
                     }
+                    // prv-fm-v1: the season preview's read (last season's table + media prediction), only when the window asks
+                    if (SeasonPreview.Wants(LiveHub.ClientActive))
+                    {
+                        int pvYear = SeasonPreview.WantYear;
+                        SeasonPreview.Started();
+                        if (pvYear > 1900 && _reader.Start(bindings, _owner, SeasonPreview.Build(pvYear), raw => OnLivePreview(raw, pvYear)))
+                        {
+                            _bindings = bindings;
+                            _job = Job.LivePreview;
+                            return true;
+                        }
+                    }
                     // Player stats and league leaders: their own lighter read, every week of game time.
                     if (!LiveHub.WantsStats(day))
                     {
@@ -1510,13 +1522,13 @@ namespace SeasonReview
             try
             {
                 var now = DateTime.UtcNow; if (now < _nextVizHt) return false; _nextVizHt = now.AddSeconds(1);   // once a second, not every frame
-                if (!VizFm.IsHalfTime(LiveMatch.PeriodNow)) return false;
-                if (VizFm.FlagPath == null) VizFm.FlagPath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "viz-ht.flag");
+                var per = LiveMatch.PeriodNow; if (!VizFm.IsBreak(per)) { VizFm.PlayOn(per); return false; }   // rep-viz-v1: half-time and the full-time result screen; extra time after a 90′ 'FullTime' re-arms the FT read
+                if (VizFm.FlagPath == null) VizFm.FlagPath = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "viz-ht-off.flag");
                 var sn = LiveMatch.ScoreNow; var ours = LiveMatch.Ours;
                 if (sn == null || ours == null || !VizFm.HtDue(sn.Value.Key, LiveMatch.PeriodNow)) return false;
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || GameReader.Peek(bindings, "GameProcessing") == "True") return false;
-                string key = sn.Value.Key; bool home = ours.Value.Home;
+                string key = VizFm.BreakKey(sn.Value.Key, LiveMatch.PeriodNow); bool home = ours.Value.Home;
                 if (!_reader.Start(bindings, _owner, VizFm.BuildHt(), raw => { _job = Job.None; _bindings = null; VizFm.TakeHt(raw, key, home, msg => Plugin.L.LogInfo(msg)); })) return false;
                 VizFm.HtStarted();
                 _bindings = bindings;
@@ -1565,6 +1577,20 @@ namespace SeasonReview
                 ScoutDeep.Fail("error");
                 Plugin.L.LogWarning("Yagobi scout deep read failed: " + e.Message);
             }
+        }
+
+        private void OnLivePreview(GameRecord raw, int year)
+        {
+            _job = Job.None;
+            _bindings = null;
+            try
+            {
+                SeasonPreview.Publish(raw, year);
+                LiveHub.PastChanged();   // the window fetches again
+                string j = SeasonPreview.Json;
+                Plugin.L.LogInfo("Yagobi preview: " + (j.Length > 200 ? j.Substring(0, 200) : j));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("Yagobi preview read failed: " + e.Message); }
         }
 
         private void OnLiveTactic(GameRecord raw)

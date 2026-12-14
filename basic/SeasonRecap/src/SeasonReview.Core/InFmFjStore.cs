@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -10,6 +11,8 @@ namespace SeasonReview
     {
         public string Mid { get; init; }
         public int T { get; init; } = -1;
+        public int? GoalNo { get; init; } // our score, including the goal (also on the early envelope)
+        public long? Review { get; init; } // changes on a VAR rollback, even if player, minute and score repeat
         public string Who { get; init; }
         public string Ast { get; init; }
         public IReadOnlyList<string> Tags { get; init; }
@@ -30,6 +33,56 @@ namespace SeasonReview
         [JsonIgnore] public string NextMs { get; private set; }
         [JsonIgnore] public string FaceKey { get; private set; }
 
+        // v1 card is optional. Keep the original JSON only for the three retained goals.
+        [JsonIgnore] public FjCard Card { get; private set; }
+        [JsonIgnore] internal string RawCard { get; private set; }
+
+        private void ReadCard(JsonElement root, JsonSerializerOptions json)
+        {
+            if (!root.TryGetProperty("card", out var item) || item.ValueKind == JsonValueKind.Null) return;
+            string reason = "invalid";
+            try
+            {
+                if (item.ValueKind != JsonValueKind.Object) throw new JsonException();
+                string raw = item.GetRawText();
+                if (raw.Length > 16 * 1024 || Encoding.UTF8.GetByteCount(raw) > 16 * 1024)
+                    reason = "over 16 KiB";
+                else
+                {
+                    var card = item.Deserialize<FjCard>(json);
+                    if (Valid(card))
+                    {
+                        RawCard = raw;
+                        Card = card;
+                        return;
+                    }
+                }
+            }
+            catch (Exception) { } // A bad extension must never discard the surrounding fj envelope.
+            try { LiveHub.Trace?.Invoke($"[fjfeed] card dropped ({reason})"); }
+            catch (Exception) { } // Trace is optional on the HTTP thread.
+        }
+
+        private static bool Valid(FjCard c)
+        {
+            static bool Rows(List<FjRankRow> rows, int n) =>
+                rows == null || (rows.Count <= n && rows.TrueForAll(r => r != null && r.V >= 0 && r.Up >= 0));
+            static bool Runs(List<FjSeg> runs) => runs != null && runs.TrueForAll(x => x?.T != null);
+            if (c == null || c.V != 1 || c.Score == null || c.Score.Side is not ("h" or "a") ||
+                c.Score.Hs < 0 || c.Score.As < 0 || string.IsNullOrWhiteSpace(c.Score.Home) ||
+                string.IsNullOrWhiteSpace(c.Score.Away) || string.IsNullOrWhiteSpace(c.Who?.Last) ||
+                c.H != 210 + (c.Ast == null ? 0 : 44) + (c.Foot == null ? 0 : 40) ||
+                c.Tiles == null || c.Tiles.Count is < 1 or > 3 ||
+                c.Tiles.Exists(t => t?.Label == null || t.Value == null) ||
+                c.Tags?.Exists(t => t?.T == null) == true) return false;
+            if (c.Race != null && (c.Race.Rows == null || c.Race.Rows.Count > 5 ||
+                c.Race.Rows.Exists(r => r == null || r.V < 0 || r.Pct is < 0 or > 1))) return false;
+            if ((c.Ast != null && !Runs(c.Ast.Line)) || c.Foot?.Ms?.Pct is < 0 or > 1 ||
+                c.Foot?.Today?.TrueForAll(Runs) == false) return false;
+            return c.Rank == null || (c.Rank.N is 3 or 5 &&
+                Rows(c.Rank.G, c.Rank.N) && Rows(c.Rank.A, c.Rank.N));
+        }
+
         internal static FjData Parse(JsonElement root, JsonSerializerOptions json)
         {
             if (root.ValueKind != JsonValueKind.Object) return null;
@@ -45,6 +98,7 @@ namespace SeasonReview
             d.Streak = Count("streak", 2);
             d.NextMs = Text("nextMs", 16);
             d.FaceKey = Text("faceKey", 128);
+            d.ReadCard(root, json);
             return d;
 
             int? Count(string name, int min) =>
@@ -118,13 +172,20 @@ namespace SeasonReview
         private static readonly List<(DateTime At, FjData Data)> Recent = new(3);
         private static readonly TimeSpan Life = TimeSpan.FromMinutes(25);
         private static bool _enabled;
-        private static string _fixture;
+        private static string _fixture, _goalFixture;
+
+        // Set immediately before SetState. Some versions gate the shared feed on "scorer" alone.
+        internal static void SetGoalFixture(string fixture)
+        {
+            lock (Gate) _goalFixture = fixture;
+        }
 
         // Called from SetState on the main thread. Keep the HTTP path independent of match/UI APIs.
         internal static void Configure(bool enabled, string fixture)
         {
             lock (Gate)
             {
+                if (!enabled && _goalFixture != null) { enabled = true; fixture = _goalFixture; }
                 _enabled = enabled;
                 _fixture = fixture;
                 if (!enabled || (fixture != null && Recent.Count > 0 && Recent[0].Data.Mid != fixture)) Recent.Clear();
@@ -151,6 +212,7 @@ namespace SeasonReview
                 d = FjData.Parse(root, Json);
             }
             catch (JsonException) { return true; }
+            catch (InvalidOperationException) { return true; }
             if (d == null || string.IsNullOrWhiteSpace(d.Mid) || d.Mid.Length > 512 ||
                 string.IsNullOrWhiteSpace(d.Who) || d.Who.Length > 128 || d.T < 0 || d.T > 180) return true;
             foreach (char ch in d.Who) if (char.IsControl(ch)) return true;
@@ -160,8 +222,19 @@ namespace SeasonReview
                 var now = DateTime.UtcNow;
                 Expire(now);
                 if (Recent.Count > 0 && Recent[0].Data.Mid != d.Mid) Recent.Clear();
-                foreach (var e in Recent)
-                    if (e.Data.T == d.T && Equal(e.Data.Who, d.Who)) return true;
+                for (int i = 0; i < Recent.Count; i++)
+                {
+                    var e = Recent[i];
+                    if (e.Data.T != d.T || e.Data.Review != d.Review || !Equal(e.Data.Who, d.Who)) continue;
+                    // Same player and minute can still be two different goals.
+                    if (e.Data.GoalNo is int prev && d.GoalNo is int next && prev != next) continue;
+                    if (e.Data.Card?.Score is { } a && d.Card?.Score is { } b &&
+                        (a.Hs != b.Hs || a.As != b.As || a.Side != b.Side)) continue;
+                    // Slow web module: enrich the same slot atomically. Preserve its original
+                    // timestamp/order so it cannot be borrowed by a newer goal or replayed.
+                    if (e.Data.Card == null && d.Card != null) Recent[i] = (e.At, d);
+                    return true;
+                }
                 if (Recent.Count == 3) Recent.RemoveAt(0);
                 Recent.Add((now, d));
             }

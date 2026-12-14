@@ -139,7 +139,7 @@
       + '</div>';
   }
   // ── A: 매치센터 › 지금 평점, 표 보기 ──
-  function deskHtml(d, m, mineHome) { css(); return '<div class="pp-tools"><button type="button" class="pp-bt" data-pppick="' + (S.pick ? 0 : 1) + '">항목 ' + (S.pick ? '▴' : '▾') + '</button><small>선수를 누르면 교체 · 선수 카드</small></div>' + sideHtml(d, m, mineHome, { live: m.live && !m.done }); }
+  function deskHtml(d, m, mineHome) { css(); return '<div class="pp-tools"><button type="button" class="pp-bt" data-pppick="' + (S.pick ? 0 : 1) + '">항목 ' + (S.pick ? '▴' : '▾') + '</button><small>선수를 누르면 선수 카드</small></div>' + sideHtml(d, m, mineHome, { live: m.live && !m.done }); }
 
   // row menu (A): what 야고비 can do itself, and what only FM can do (with where to find it in FM)
   var FMONLY = [
@@ -157,13 +157,13 @@
     closeMenu();
     var d = Y.state && Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
     var name = row.getAttribute('data-ppman'), mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, p = ((mh ? m.hMen : m.aMen) || []).filter(function (x) { return x && cleanName(x.name) === name; })[0]; if (!p) return;
-    var lab = false; try { lab = localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { }
+    var lab = false;   // no-fm-cmd-v1
     var stop = String(m.playing) === 'False', subs = Y.mods && Y.mods.subs, can = lab && subs && subs.pick && !p._gone && !p.red;
-    var subNote = !lab ? '설정 › 🧪 실험 기능 › 경기 중 조작을 켜면 돼요' : stop ? 'FM이 멈춰 있어요 · 경기를 다시 진행한 뒤 눌러 주세요' : p._gone ? '이미 나간 선수예요' : '';
+    var subNote = !lab ? '' : stop ? 'FM이 멈춰 있어요 · 경기를 다시 진행한 뒤 눌러 주세요' : p._gone ? '이미 나간 선수예요' : '';
     var box = document.createElement('div'); box.id = 'ppMenu'; box.className = 'pp-menu';
     box.innerHTML = '<div class="pp-mw"><b>' + esc(p.name) + '</b><small>' + esc([posOf(p), p.rating != null ? '평점 ' + f1(+p.rating) : '', p.cond != null ? '체력 ' + p.cond : '', p.body || ''].filter(Boolean).join(' · ')) + '</small></div>'
       + '<button type="button" class="pp-mr" data-ppcard="' + esc(p.name) + '"><span>선수 카드 · 오늘 기록</span><i class="ok">야고비</i></button>'
-      + (SUBS_FM_ONLY ? '' : '<button type="button" class="pp-mr' + (can && !stop ? '' : ' na') + '" data-ppsub="' + esc(name) + '"' + (can && !stop ? '' : ' disabled') + '><span>선수 교체</span><i class="ok">야고비</i></button>' + (subNote ? '<p class="pp-mn">' + esc(subNote) + '</p>' : ''))
+      // no-fm-cmd-v1 (Fable FIX-1): no 선수 교체 row and no note pointing at the removed lab setting; subs are made in FM
       + FMONLY.map(function (x) { return '<button type="button" class="pp-mr fm" data-ppfm="' + esc(x[1]) + '"><span>' + esc(x[0]) + '</span><i>FM에서</i></button>'; }).join('')
       + '<p class="pp-mn pp-mfm" hidden></p>';
     document.body.appendChild(box);
@@ -218,8 +218,7 @@
   var OV = { sent: '', hot: '' };
   // pp-sub-v1: mod-ppsub.js (교체 from this panel) loads only in the panel's window, with 🧪 경기 중 FM 조작 on, during our live match
   function sbOn(d) {
-    if (SUBS_FM_ONLY) return null;
-    if (!/[?&]pp=1/.test(location.search)) return null; var lab = false; try { lab = localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { } if (!lab) return null;
+    if (!/[?&]pp=1/.test(location.search)) return null; return null;   // no-fm-cmd-v1: no 교체 from this panel
     var X = Y.mods && Y.mods.ppsub; if (!X) { if (Y.loadMod) Y.loadMod('ppsub', redraw); return null; }
     try { return X.on(d) ? X : null; } catch (e) { return null; }
   }

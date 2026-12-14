@@ -344,6 +344,11 @@ namespace SeasonReview
                     QueueAssistantFaceDecode(JsonStr(asst, "id"), JsonStr(asst, "img"));
                 if (root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object)
                     ApplyInFmPushParts(JsonStr(pt, "goal"), JsonStr(pt, "top"));
+                if (root.TryGetProperty("set", out var stEl) && stEl.ValueKind == JsonValueKind.String)   // worn-feed-v1: the worn 중계 세트 ('muk' = none)
+                {
+                    string ws = stEl.GetString();
+                    if (!string.Equals(ws, _setsPushId ?? "muk", StringComparison.OrdinalIgnoreCase)) ApplyInFmPushSet(string.Equals(ws, "muk", StringComparison.OrdinalIgnoreCase) ? null : ws);
+                }
 
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;

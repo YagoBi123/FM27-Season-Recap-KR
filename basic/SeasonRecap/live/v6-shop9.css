@@ -1,0 +1,238 @@
+/* ══ 코인샵 9차 (shop9-v1, jacob 12-13 "오버레이 꾸미기랑 이 화면(매치센터) 꾸미기 더 발전"): lazy, loaded only while a 9차 look is worn or the shop is open.
+   Three 매치센터 skin lines, each one concept over four spots: 점수판 (sbst, the broadcast band) · 흐름 그래프 (flow) · 포메이션 판 (mxp) · 시즌 N호 태그 (ntag).
+   Colours come from the team colours (--hc/--ac on the band, --club-acc elsewhere), so every club fits. Calm at rest; one short moment on our goal
+   (#sbSlim.ysk-goalnow, 6 s). html.yl-lite (가볍게) and reduced motion: no moments. Selectors here work for the worn body class and for the shop sample
+   wrapper (.sh9 / .sh-sbst / .sh-flow), so the shop shows the same look. */
+
+/* ─────────── 점수판 (sbst) on the 매치센터 broadcast band (sb-bar-v1 hooks) ─────────── */
+/* 🌙 나이트 매치: floodlit night. Team panels keep their colour under a night sky; the lamps sit on the centre block. Goal: the floodlights flick once. */
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.h::before{background:radial-gradient(70% 160% at 22% -30%,color-mix(in srgb,var(--hc) 70%,#fff 30%),transparent 62%),linear-gradient(180deg,#05070d,color-mix(in srgb,var(--hc) 55%,#05070d))!important}
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a::before{background:radial-gradient(70% 160% at 78% -30%,color-mix(in srgb,var(--ac) 70%,#fff 30%),transparent 62%),linear-gradient(180deg,#05070d,color-mix(in srgb,var(--ac) 55%,#05070d))!important}
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ctr{background:linear-gradient(180deg,#0b1220,#05070d)!important;border-top-color:#e0f2fe!important;position:relative}
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ctr::before{content:"";position:absolute;left:10%;right:10%;top:5px;height:6px;background:radial-gradient(circle,#fff 0 1.6px,transparent 2.4px) 0 0/16px 6px;filter:drop-shadow(0 0 4px #fff);opacity:.8;pointer-events:none}
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u{text-shadow:0 0 18px rgba(224,242,254,.55),0 2px 0 rgba(0,0,0,.5)!important}
+body.ysk-sbst-nmatch :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-nm{text-shadow:0 2px 8px rgba(0,0,0,.7)}
+body.ysk-sbst-nmatch #sbSlim.ysk-goalnow .sbh.sbbc.sbbar .sbh-tm{animation:s9Flick 1.3s steps(1) 1}
+@keyframes s9Flick{0%,100%{filter:none}12%{filter:brightness(1.7)}24%{filter:brightness(.8)}36%{filter:brightness(1.5)}50%{filter:none}}
+body.ysk-sbst-nmatch .sbs{--skbg:linear-gradient(180deg,#0b1220,#05070d);--skac:#e0f2fe}
+.sh-sbst.k-nmatch{--bg:linear-gradient(180deg,#05070d,#0b1220);--pl:#0b1220;--dg:#fff}.sh-sbst.k-nmatch .t{background:radial-gradient(80% 160% at 30% -30%,color-mix(in srgb,var(--c) 70%,#fff),transparent 60%),linear-gradient(#05070d,color-mix(in srgb,var(--c) 55%,#05070d))}.sh-sbst.k-nmatch u{background:radial-gradient(circle,#fff 0 1px,transparent 1.8px) 0 2px/12px 5px repeat-x}
+
+/* 📰 1면 포스터: halftone print. Panels get the print dots; the score sits on paper with a hard shadow. Goal: a red GOAL stamp lands on the score once. */
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.h::before{background:radial-gradient(circle,rgba(0,0,0,.3) 1.3px,transparent 1.9px) 0 0/7px 7px,var(--hc)!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a::before{background:radial-gradient(circle,rgba(0,0,0,.3) 1.3px,transparent 1.9px) 0 0/7px 7px,var(--ac)!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ctr{background:#f5efe0!important;border-top-color:#111!important;box-shadow:5px 5px 0 #111!important;position:relative}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u{color:#111!important;text-shadow:none!important;font-family:"Roboto Condensed",Impact,system-ui!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>b,body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>i{color:#111!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-clk{background:#111!important;color:#f5efe0!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-nm{text-shadow:2px 2px 0 rgba(0,0,0,.55)}
+body.ysk-sbst-poster #sbSlim.ysk-goalnow .sbh.sbbc.sbbar .sbh-ctr::after{content:"GOAL";position:absolute;right:8px;top:6px;font:900 15px/1 Georgia,serif;letter-spacing:.06em;color:#b91c1c;border:2.5px solid #b91c1c;padding:2px 6px;border-radius:3px;transform:rotate(-9deg);animation:s9Stamp 3.2s ease-out 1 both;pointer-events:none}
+@keyframes s9Stamp{0%{opacity:0;transform:rotate(-9deg) scale(1.9)}14%{opacity:1;transform:rotate(-9deg) scale(1)}80%{opacity:1}100%{opacity:0}}
+body.ysk-sbst-poster .sbs{--skbg:#f5efe0;--skac:#111}
+.sh-sbst.k-poster{--bg:#f5efe0;--pl:#f5efe0;--dg:#111}.sh-sbst.k-poster .t{background:radial-gradient(circle,rgba(0,0,0,.3) 1px,transparent 1.5px) 0 0/5px 5px,var(--c);color:#fff}.sh-sbst.k-poster .d{box-shadow:3px 3px 0 #111}
+
+/* 🛡 엠블럼 메탈: brushed metal tinted by the team colours, the score engraved. Goal: one gold sheen runs over the score. */
+body.ysk-sbst-emblem :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.h::before{background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(120deg,color-mix(in srgb,var(--hc) 62%,#2b2f36),#16181d)!important}
+body.ysk-sbst-emblem :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a::before{background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(240deg,color-mix(in srgb,var(--ac) 62%,#2b2f36),#16181d)!important}
+body.ysk-sbst-emblem :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ctr{background:linear-gradient(180deg,#3a3f47,#15171b 55%,#24272d)!important;border-top-color:#d6b25e!important;position:relative;overflow:hidden}
+body.ysk-sbst-emblem :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-sc>u{color:transparent!important;background:linear-gradient(180deg,#fff,#a8b0bb 55%,#eef1f4)!important;-webkit-background-clip:text!important;background-clip:text!important;text-shadow:none!important;filter:drop-shadow(0 2px 0 #000)}
+body.ysk-sbst-emblem :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-bd{box-shadow:0 0 0 2px #d6b25e,0 0 0 4px #15171b!important}
+body.ysk-sbst-emblem #sbSlim.ysk-goalnow .sbh.sbbc.sbbar .sbh-ctr::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(253,230,138,.55) 48%,transparent 60%) 0 0/300% 100% no-repeat;animation:s9Sheen 1.4s ease-out 1 both;pointer-events:none}
+@keyframes s9Sheen{from{background-position:100% 0}to{background-position:-50% 0}}
+body.ysk-sbst-emblem .sbs{--skbg:linear-gradient(180deg,#3a3f47,#15171b);--skac:#d6b25e}
+.sh-sbst.k-emblem{--bg:linear-gradient(180deg,#3a3f47,#15171b);--pl:linear-gradient(180deg,#3a3f47,#15171b 55%,#24272d);--dg:#eef1f4}.sh-sbst.k-emblem .t{background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 45%),linear-gradient(120deg,color-mix(in srgb,var(--c) 62%,#2b2f36),#16181d)}.sh-sbst.k-emblem .d{box-shadow:inset 0 0 0 1px #d6b25e}
+
+/* 🎽 홈 유니폼 줄무늬: both panels in their own kit stripes (team colour + a lighter stripe). No moment. */
+body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.h::before{background:linear-gradient(90deg,rgba(0,0,0,.35),transparent 30%),repeating-linear-gradient(90deg,var(--hc) 0 calc(var(--bk,1)*26px),color-mix(in srgb,var(--hc) 68%,#fff) calc(var(--bk,1)*26px) calc(var(--bk,1)*52px))!important}
+body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a::before{background:linear-gradient(270deg,rgba(0,0,0,.35),transparent 30%),repeating-linear-gradient(90deg,var(--ac) 0 calc(var(--bk,1)*26px),color-mix(in srgb,var(--ac) 68%,#fff) calc(var(--bk,1)*26px) calc(var(--bk,1)*52px))!important}
+body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-nm,body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-ts{text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.7)}
+body.ysk-sbst-kit .sbs{--skbg:#161616;--skac:#fff}
+.sh-sbst.k-kit .t{background:repeating-linear-gradient(90deg,var(--c) 0 7px,color-mix(in srgb,var(--c) 68%,#fff) 7px 14px);text-shadow:0 1px 2px #000}
+
+/* ─────────── 흐름 그래프 (flow) — the three lines ─────────── */
+:is(body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-nmatch) .ln.us{stroke:#e879f9;filter:drop-shadow(0 0 3px #e879f9)}
+:is(body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-nmatch) .ln.them{stroke:#22d3ee;filter:drop-shadow(0 0 3px #22d3ee)}
+body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim) .mfl-plot,.sh-flow.ysk-flow-nmatch{background:linear-gradient(180deg,#05070d,#0b1220)!important}
+body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim) .su1{stop-color:#e879f9}body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim) .st0,body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim) .st1{stop-color:#22d3ee}
+:is(body.ysk-flow-poster :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-poster) .ln.us{stroke:#0f172a;stroke-width:2.2}
+:is(body.ysk-flow-poster :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-poster) .ln.them{stroke:#dc2626;stroke-dasharray:5 4}
+body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .mfl-plot,.sh-flow.ysk-flow-poster{background:#f8f5ec!important;border-radius:4px}
+body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .mfl-plot :is(u,.mfl-mid){color:#475569!important;border-color:rgba(15,23,42,.3)!important}
+body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .mfl-plot i.gl{background:rgba(15,23,42,.14)!important}
+body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .su1{stop-color:#0f172a}body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .st0,body.ysk-flow-poster :is(.mtc-live.full,#sbSlim) .st1{stop-color:#dc2626}
+:is(body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-emblem) .ln.us{stroke:#4ade80;filter:drop-shadow(0 0 3px #4ade80)}
+:is(body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-emblem) .ln.them{stroke:#fbbf24}
+body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .mfl-plot,.sh-flow.ysk-flow-emblem{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/100% 12px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/12px 100%,radial-gradient(#0d2a1a,#04110a)!important;box-shadow:inset 0 0 18px #000}
+body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .su1{stop-color:#4ade80}body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .st0,body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .st1{stop-color:#fbbf24}
+
+/* ─────────── 📈 누적 xG 계단 (xgs): only the xG step chart ─────────── */
+:is(body.ysk-xgs-chalk,.sh9.ysk-xgs-chalk) .mxg .mfl-plot.xg{background:#1f3a2c!important;border-radius:6px;box-shadow:inset 0 0 0 4px #5b4026}
+:is(body.ysk-xgs-chalk,.sh9.ysk-xgs-chalk) .mxg .ln.us{stroke:#f1f5f0!important;stroke-width:2.4;filter:none!important}
+:is(body.ysk-xgs-chalk,.sh9.ysk-xgs-chalk) .mxg .ln.them{stroke:#fde68a!important;stroke-dasharray:6 4;filter:none!important}
+:is(body.ysk-xgs-chalk,.sh9.ysk-xgs-chalk) .mxg :is(.xg-yl,u){color:rgba(241,245,240,.75)!important;font-family:"Nanum Pen Script","Gaegu",cursive}
+:is(body.ysk-xgs-neon,.sh9.ysk-xgs-neon) .mxg .mfl-plot.xg{background:linear-gradient(180deg,#05070d,#0b1220)!important;border-radius:6px}
+:is(body.ysk-xgs-neon,.sh9.ysk-xgs-neon) .mxg .ln.us{stroke:#e879f9!important;filter:drop-shadow(0 0 3px #e879f9)!important}
+:is(body.ysk-xgs-neon,.sh9.ysk-xgs-neon) .mxg .ln.them{stroke:#22d3ee!important;filter:drop-shadow(0 0 3px #22d3ee)!important}
+:is(body.ysk-xgs-osc,.sh9.ysk-xgs-osc) .mxg .mfl-plot.xg{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/100% 12px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/12px 100%,radial-gradient(#0d2a1a,#04110a)!important;border-radius:6px;box-shadow:inset 0 0 18px #000}
+:is(body.ysk-xgs-osc,.sh9.ysk-xgs-osc) .mxg .ln.us{stroke:#4ade80!important;filter:drop-shadow(0 0 3px #4ade80)!important}
+:is(body.ysk-xgs-osc,.sh9.ysk-xgs-osc) .mxg .ln.them{stroke:#fbbf24!important;filter:none!important}
+
+/* ─────────── 🟩 포메이션 판 (mxp): the 매치센터 pitch (.mx-pitch) ─────────── */
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch.mx-pitch.mx-pitch{background:radial-gradient(50% 42% at 12% 0,rgba(255,255,255,.22),transparent),radial-gradient(50% 42% at 88% 0,rgba(255,255,255,.22),transparent),repeating-linear-gradient(180deg,#1f6b3a 0 8.33%,#24773f 8.33% 16.66%)!important;box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-lines>*{stroke:rgba(255,255,255,.6)!important}
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-r{background:#0b0f17!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 1px 4px rgba(0,0,0,.5)!important}
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-p.star .mx-r{box-shadow:0 0 0 2px #e0f2fe,0 0 10px rgba(224,242,254,.7)!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch.mx-pitch.mx-pitch{background:linear-gradient(rgba(15,23,42,.07) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(15,23,42,.07) 1px,transparent 1px) 0 0/16px 16px,#eceff2!important;box-shadow:inset 0 0 0 3px #1e293b}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-lines>*{stroke:#1e293b!important;stroke-width:2!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-f{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),transparent 45%),var(--club-acc,var(--acc,#1e3ab1))!important;box-shadow:0 3px 4px rgba(0,0,0,.4)!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-t{background:#fff!important;border:1px solid #1e293b!important;border-top-width:1px!important;box-shadow:2px 2px 0 #1e293b!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-t :is(b,span,em){color:#111!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-r{background:#fff!important;color:#111!important;border:1px solid #1e293b;box-shadow:none!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-p.star .mx-r{background:#fde047!important}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch.mx-pitch.mx-pitch{background:repeating-linear-gradient(0deg,rgba(56,189,248,.07) 0 1px,transparent 1px 4px),radial-gradient(70% 60% at 50% 50%,rgba(56,189,248,.2),transparent),#020617!important;box-shadow:inset 0 0 0 1px #38bdf8,inset 0 0 18px rgba(14,165,233,.45)}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-lines>*{stroke:#38bdf8!important;filter:drop-shadow(0 0 3px #38bdf8)}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-f{background:linear-gradient(135deg,#38bdf8,#0e7490)!important;box-shadow:0 0 12px rgba(56,189,248,.45)!important}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-t{background:rgba(2,6,23,.85)!important;border-top-color:#38bdf8!important}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-r{background:rgba(2,6,23,.9)!important;color:#7dd3fc!important;box-shadow:0 0 0 1px #38bdf8!important}
+:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-p.star .mx-r{color:#fde68a!important;box-shadow:0 0 0 1.5px #fbbf24,0 0 10px rgba(251,191,36,.6)!important}
+html.yl-lite :is(body,.sh9)[class*="ysk-mxp-"] .mx-pitch .mx-lines>*{filter:none!important}
+
+/* ─────────── 🏷 시즌 N호 태그 (ntag): '시즌 N호' on the band's scorer lines and the slim bar. Milestone goals (10·20·25·30·40·50호) glow once (em.ys-ms). ─────────── */
+:is(body.ysk-ntag-nmatch,.sh9.ysk-ntag-nmatch) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em){background:linear-gradient(135deg,#a855f7,#fbbf24)!important;color:#fff!important;box-shadow:0 0 8px rgba(251,191,36,.45)!important;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+:is(body.ysk-ntag-poster,.sh9.ysk-ntag-poster) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em){background:#fef08a!important;color:#111!important;border-radius:2px!important;transform:rotate(-4deg);box-shadow:2px 2px 0 rgba(0,0,0,.35)!important}
+:is(body.ysk-ntag-emblem,.sh9.ysk-ntag-emblem) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em){background:linear-gradient(135deg,#b8860b,#fde68a 45%,#b8860b 55%,#fde68a)!important;color:#3b2a05!important;box-shadow:inset 0 0 0 1px rgba(59,42,5,.35)!important}
+:is(body.ysk-ntag-ball,.sh9.ysk-ntag-ball) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em){background:#fff!important;color:#111!important;border-radius:99px!important;padding-left:4px!important}
+:is(body.ysk-ntag-ball,.sh9.ysk-ntag-ball) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em)::before{content:"⚽ "}
+body[class*="ysk-ntag-"] .sbh.sbbc .sbh-sl em.ys-ms{animation:s9Ms 2.2s ease-out 1}
+@keyframes s9Ms{0%{box-shadow:0 0 0 0 rgba(253,230,138,.9)}35%{box-shadow:0 0 0 6px rgba(253,230,138,0),0 0 22px rgba(253,230,138,.9);filter:brightness(1.35)}100%{filter:none}}
+
+/* ─────────── line set (all four of one line worn): one extra goal moment on the band ─────────── */
+body.ysk-ln-nmatch #sbSlim.ysk-goalnow .sbh.sbbc.sbbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 120% at 15% -20%,rgba(255,255,255,.55),transparent 60%),radial-gradient(40% 120% at 85% -20%,rgba(255,255,255,.55),transparent 60%);animation:s9Glow 1.6s ease-out 1 both}
+body.ysk-ln-poster #sbSlim.ysk-goalnow .sbh.sbbc.sbbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(185,28,28,.35) 1.4px,transparent 2px) 0 0/8px 8px;animation:s9Glow 1.6s ease-out 1 both}
+body.ysk-ln-emblem #sbSlim.ysk-goalnow .sbh.sbbc.sbbar::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(253,230,138,.35) 50%,transparent 70%) 0 0/250% 100% no-repeat;animation:s9Sheen 1.8s ease-out 1 both}
+@keyframes s9Glow{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+body[class*="ysk-ln-"] #sbSlim .sbh.sbbc.sbbar{position:relative}
+
+/* the shop's small samples */
+.sh9{display:inline-block;position:relative;width:150px;height:62px;border-radius:8px;overflow:hidden;vertical-align:middle}
+.sh9 .mxg,.sh9 .mfl-plot{display:block;width:100%;height:100%;position:relative}.sh9 svg{width:100%;height:100%;display:block}
+.sh9 .ln{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.sh9 .ln.us{stroke:#f2b134}.sh9 .ln.them{stroke:#94a3b8}
+.sh9-pt.mx-pitch{display:block;width:150px;height:62px;border-radius:8px}
+.sh9-pt .mx-p{position:absolute;width:auto!important;transform:translate(-50%,-50%)!important;display:grid;justify-items:center}
+.sh9-pt .mx-f{width:16px!important;height:16px!important;border-radius:50%;padding:0!important;margin:0!important;background:linear-gradient(135deg,#f2b134,#fff6)}
+.sh9-pt .mx-r{position:static!important;transform:none!important;font-size:8.5px!important;padding:1px 4px!important;margin-top:1px;border-radius:4px;color:#fff;background:#16a34a}
+.sh9-pt .mx-p.star .mx-r{background:#f2b134;color:#111}
+.sh9-tg{display:grid;place-items:center;background:#161616}
+.sh9-tg .sbh-sl{display:block;margin:0;font-size:12px;color:#e5e7eb;white-space:nowrap}.sh9-tg .sbh-sl b{color:#fff}
+.sh9-tg .sbh-sl em{font-style:normal;display:inline-block;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:850;background:linear-gradient(180deg,#ffd76a,#e8a91c);color:#2a1a00}
+@media (prefers-reduced-motion:reduce){#sbSlim.ysk-goalnow *,#sbSlim.ysk-goalnow *::after,#sbSlim.ysk-goalnow::after{animation:none!important}}
+html.yl-lite #sbSlim.ysk-goalnow *,html.yl-lite #sbSlim.ysk-goalnow *::after,html.yl-lite #sbSlim.ysk-goalnow .sbh::after,html.yl-lite body[class*="ysk-ntag-"] em.ys-ms{animation:none!important}
+/* the 나이트 잔디 / 홀로 chips keep the rating colour in the number (green ≥7 · amber 6–7 · red <6) */
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-r.t-g,:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-r.t-g{color:#4ade80!important}
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-r.t-o,:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-r.t-o{color:#fbbf24!important}
+:is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-r.t-r,:is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-r.t-r{color:#f87171!important}
+:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-r.t-g{background:#bbf7d0!important}:is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-r.t-r{background:#fecaca!important}
+body.ysk-sbst-poster :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-tm.a .sbh-nm{text-shadow:0 1px 2px #000,2px 2px 0 rgba(0,0,0,.6)}
+
+/* ─────────── round 2 (shop9-r2-v1, jacob 12-13 "종류 더 많이" → 14가지 전부): 매치센터 spots. Text and sizes stay; only the frame changes. ─────────── */
+body.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv .mtc-bar .spb,.sh9.ysk-mcst-tv .mtc-bar .spb{height:7px!important;transform:skewX(-18deg);gap:2px!important;background:transparent!important}
+body.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv .mtc-bar .spb>i.h,.sh9.ysk-mcst-tv .mtc-bar .spb>i.h{background:linear-gradient(90deg,color-mix(in srgb,var(--club-acc,#f2b632) 70%,#000),var(--club-acc,#f2b632))!important}
+body.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv.ysk-mcst-tv .mtc-bar .spb>i.a,.sh9.ysk-mcst-tv .mtc-bar .spb>i.a{background:#64748b!important}
+body.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk .mtc-bar,.sh9.ysk-mcst-chalk .mtc-bar{font-family:"Segoe Print","Comic Sans MS",cursive;}
+body.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk .mtc-bar .spb,.sh9.ysk-mcst-chalk .mtc-bar .spb{background:transparent!important;height:6px!important}
+body.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk .mtc-bar .spb>i.h,.sh9.ysk-mcst-chalk .mtc-bar .spb>i.h{background:repeating-linear-gradient(90deg,#f1f5f0 0 3px,transparent 3px 5px)!important;opacity:.95}
+body.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk.ysk-mcst-chalk .mtc-bar .spb>i.a,.sh9.ysk-mcst-chalk .mtc-bar .spb>i.a{background:repeating-linear-gradient(90deg,rgba(241,245,240,.45) 0 3px,transparent 3px 5px)!important}
+body.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led .mtc-bar .spb,.sh9.ysk-mcst-led .mtc-bar .spb{background:transparent!important;height:7px!important;gap:3px!important}
+body.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led .mtc-bar .spb>i.h,.sh9.ysk-mcst-led .mtc-bar .spb>i.h{background:repeating-linear-gradient(90deg,#ffbf3c 0 5px,transparent 5px 7px)!important;filter:drop-shadow(0 0 2px rgba(255,191,60,.6))}
+body.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led .mtc-bar .spb>i.a,.sh9.ysk-mcst-led .mtc-bar .spb>i.a{background:repeating-linear-gradient(90deg,rgba(255,191,60,.3) 0 5px,transparent 5px 7px)!important}
+body.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led.ysk-mcst-led .mtc-bar>b,.sh9.ysk-mcst-led .mtc-bar>b{color:#ffbf3c!important;font-family:ui-monospace,Consolas,monospace!important}
+body.ysk-mctl-tick.ysk-mctl-tick.ysk-mctl-tick.ysk-mctl-tick .mtc-tl .mtc-ev.us:has(.yic-goal),.sh9.ysk-mctl-tick .mtc-tl .mtc-ev.us:has(.yic-goal){background:#000!important;border-left:4px solid var(--club-acc,#f2b632)!important;border-radius:3px;font-family:ui-monospace,Consolas,monospace;color:#fff!important;padding-left:6px}
+body.ysk-mctl-tick.ysk-mctl-tick.ysk-mctl-tick.ysk-mctl-tick .mtc-tl .mtc-ev.us:has(.yic-goal) b,.sh9.ysk-mctl-tick .mtc-tl .mtc-ev.us:has(.yic-goal) b{color:#fff!important}
+body.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal),.sh9.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal){background:#f5efe0!important;color:#111!important;font-family:Georgia,"Batang",serif;border-radius:3px;padding-left:6px}
+body.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal) :is(b,span,small,em),.sh9.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal) :is(b,span,small,em){color:#111!important}
+body.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal)>b,.sh9.ysk-mctl-type .mtc-tl .mtc-ev.us:has(.yic-goal)>b{color:#b91c1c!important}
+body.ysk-mctl-note.ysk-mctl-note.ysk-mctl-note.ysk-mctl-note .mtc-tl .mtc-ev.us:has(.yic-goal),.sh9.ysk-mctl-note .mtc-tl .mtc-ev.us:has(.yic-goal){background:#fef9c3!important;color:#1e3a8a!important;font-family:"Segoe Print","Comic Sans MS",cursive;transform:rotate(-.6deg);box-shadow:2px 2px 0 rgba(0,0,0,.25);border-radius:2px;padding-left:6px}
+body.ysk-mctl-note.ysk-mctl-note.ysk-mctl-note.ysk-mctl-note .mtc-tl .mtc-ev.us:has(.yic-goal) :is(b,span,small,em),.sh9.ysk-mctl-note .mtc-tl .mtc-ev.us:has(.yic-goal) :is(b,span,small,em){color:#1e3a8a!important}
+body.ysk-mclt-sheet.ysk-mclt-sheet.ysk-mclt-sheet.ysk-mclt-sheet .ltable tr.mine>td,.sh9.ysk-mclt-sheet .ltable tr.mine>td{background:#dcfce7!important;color:#14532d!important;border-top:1px solid #86efac!important;border-bottom:1px solid #86efac!important}
+body.ysk-mclt-sheet.ysk-mclt-sheet.ysk-mclt-sheet.ysk-mclt-sheet .ltable tr.mine *,.sh9.ysk-mclt-sheet .ltable tr.mine *{color:#14532d!important}
+body.ysk-mclt-tv.ysk-mclt-tv.ysk-mclt-tv.ysk-mclt-tv .ltable tr.mine>td,.sh9.ysk-mclt-tv .ltable tr.mine>td{background:linear-gradient(90deg,color-mix(in srgb,var(--club-acc,#4c8dff) 55%,transparent),transparent 85%)!important;font-weight:800}
+body.ysk-mclt-tv.ysk-mclt-tv.ysk-mclt-tv.ysk-mclt-tv .ltable tr.mine>td:first-child,.sh9.ysk-mclt-tv .ltable tr.mine>td:first-child{box-shadow:inset 4px 0 0 var(--club-acc,#4c8dff)!important}
+body.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout .ltable tr.mine>td,.sh9.ysk-mclt-scout .ltable tr.mine>td{background:#f5f0e1!important;color:#3b2f1a!important;font-family:Georgia,"Batang",serif}
+body.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout .ltable tr.mine *,.sh9.ysk-mclt-scout .ltable tr.mine *{color:#3b2f1a!important}
+body.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout.ysk-mclt-scout .ltable tr.mine>td:last-child,.sh9.ysk-mclt-scout .ltable tr.mine>td:last-child{outline:1.5px solid #b91c1c;outline-offset:-3px;border-radius:50%}
+body.ysk-mxf-ring.ysk-mxf-ring.ysk-mxf-ring.ysk-mxf-ring .mx-pitch .mx-p .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-ring .mx-pitch .mx-p .mx-f>:is(img.face,.initials){border-radius:50%!important;box-shadow:0 0 0 2px #0b0d10,0 0 0 4px var(--club-acc,#4c8dff)!important}
+body.ysk-mxf-shield.ysk-mxf-shield.ysk-mxf-shield.ysk-mxf-shield .mx-pitch .mx-p .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-shield .mx-pitch .mx-p .mx-f>:is(img.face,.initials){clip-path:polygon(50% 0,100% 14%,100% 62%,50% 100%,0 62%,0 14%);border-radius:0!important;background:#fbbf24!important;padding:2px!important;box-sizing:border-box!important}
+body.ysk-mxf-hex.ysk-mxf-hex.ysk-mxf-hex.ysk-mxf-hex .mx-pitch .mx-p .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-hex .mx-pitch .mx-p .mx-f>:is(img.face,.initials){clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border-radius:0!important}
+body.ysk-mxf-laurel.ysk-mxf-laurel.ysk-mxf-laurel.ysk-mxf-laurel .mx-pitch .mx-p .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-laurel .mx-pitch .mx-p .mx-f>:is(img.face,.initials){border-radius:50%!important;box-shadow:0 0 0 2px rgba(148,163,184,.55)!important}
+body.ysk-mxf-ring.ysk-mxf-ring.ysk-mxf-ring.ysk-mxf-ring .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-ring .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials){box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #fbbf24,0 0 10px rgba(251,191,36,.55)!important}
+body.ysk-mxf-shield.ysk-mxf-shield.ysk-mxf-shield.ysk-mxf-shield .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-shield .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials){box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #fbbf24,0 0 10px rgba(251,191,36,.55)!important}
+body.ysk-mxf-hex.ysk-mxf-hex.ysk-mxf-hex.ysk-mxf-hex .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-hex .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials){box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #fbbf24,0 0 10px rgba(251,191,36,.55)!important}
+body.ysk-mxf-laurel.ysk-mxf-laurel.ysk-mxf-laurel.ysk-mxf-laurel .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials),.sh9.ysk-mxf-laurel .mx-pitch .mx-p.star .mx-f>:is(img.face,.initials){box-shadow:0 0 0 2px #0b0d10,0 0 0 4px #fbbf24,0 0 10px rgba(251,191,36,.55)!important}
+body.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio .sbh .sbh-co,.sh9.ysk-mcsay-radio .sbh .sbh-co{background:#1c1917!important;color:#fde68a!important;font-family:ui-monospace,Consolas,monospace!important;border:1px solid #57534e!important;border-radius:4px}
+body.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio .sbh .sbh-co *,.sh9.ysk-mcsay-radio .sbh .sbh-co *{color:#fde68a!important}
+body.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio.ysk-mcsay-radio .sbh .sbh-co::before,.sh9.ysk-mcsay-radio .sbh .sbh-co::before{content:"FM 97.3 ▸";margin-right:8px;color:#f59e0b;font-weight:800;letter-spacing:.04em}
+body.ysk-mcsay-tele.ysk-mcsay-tele.ysk-mcsay-tele.ysk-mcsay-tele .sbh .sbh-co,.sh9.ysk-mcsay-tele .sbh .sbh-co{background:linear-gradient(90deg,var(--hb,var(--club-acc,#1e3ab1)),#0f172a 70%)!important;color:#fff!important;border-radius:2px;border-left:0!important}
+body.ysk-mcsay-tele.ysk-mcsay-tele.ysk-mcsay-tele.ysk-mcsay-tele .sbh .sbh-co *,.sh9.ysk-mcsay-tele .sbh .sbh-co *{color:#fff!important}
+body.ysk-mcsay-chat.ysk-mcsay-chat.ysk-mcsay-chat.ysk-mcsay-chat .sbh .sbh-co,.sh9.ysk-mcsay-chat .sbh .sbh-co{background:#fff!important;color:#111!important;border-radius:16px 16px 16px 3px!important;border:0!important}
+body.ysk-mcsay-chat.ysk-mcsay-chat.ysk-mcsay-chat.ysk-mcsay-chat .sbh .sbh-co *,.sh9.ysk-mcsay-chat .sbh .sbh-co *{color:#111!important}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(2),.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(2){background:linear-gradient(90deg,rgba(251,191,36,.28),transparent 80%)!important;box-shadow:inset 3px 0 0 #fbbf24!important}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(3),.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(3){background:linear-gradient(90deg,rgba(226,232,240,.2),transparent 80%)!important;box-shadow:inset 3px 0 0 #cbd5e1!important}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(4),.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(4){background:linear-gradient(90deg,rgba(214,164,107,.22),transparent 80%)!important;box-shadow:inset 3px 0 0 #d6a46b!important}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(2)>i,.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(2)>i{background:#fbbf24!important;color:#111!important;border-radius:50%}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(3)>i,.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(3)>i{background:#cbd5e1!important;color:#111!important;border-radius:50%}
+body.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(4)>i,.sh9.ysk-mcsea-podium .msr2 .msr2-l>.msr2-r:nth-child(4)>i{background:#d6a46b!important;color:#111!important;border-radius:50%}
+body.ysk-mcsea-wall.ysk-mcsea-wall.ysk-mcsea-wall.ysk-mcsea-wall .msr2 .msr2-l>.msr2-r,.sh9.ysk-mcsea-wall .msr2 .msr2-l>.msr2-r{background:linear-gradient(#4a3218,#3f2a14)!important;border:1px solid #b08d57!important;box-shadow:inset 0 0 0 2px #2a1b0b!important;color:#fde68a!important;font-family:Georgia,"Batang",serif}
+body.ysk-mcsea-wall.ysk-mcsea-wall.ysk-mcsea-wall.ysk-mcsea-wall .msr2 .msr2-l>.msr2-r *,.sh9.ysk-mcsea-wall .msr2 .msr2-l>.msr2-r *{color:#fde68a!important}
+body.ysk-mcsea-tcard.ysk-mcsea-tcard.ysk-mcsea-tcard.ysk-mcsea-tcard .msr2 .msr2-l>.msr2-r,.sh9.ysk-mcsea-tcard .msr2 .msr2-l>.msr2-r{background:linear-gradient(135deg,#1e293b,#0f172a)!important;border:1px solid #64748b!important;box-shadow:inset 0 0 0 2px #0b1220,0 1px 0 rgba(255,255,255,.08)!important;border-radius:6px!important}
+body.ysk-mcsea-tcard.ysk-mcsea-tcard.ysk-mcsea-tcard.ysk-mcsea-tcard .msr2 .msr2-l>.msr2-r:nth-child(2),.sh9.ysk-mcsea-tcard .msr2 .msr2-l>.msr2-r:nth-child(2){border-color:#fbbf24!important}
+body.ysk-flg-ball.ysk-flg-ball.ysk-flg-ball.ysk-flg-ball .mfl-plot .mk.goal.us,.sh9.ysk-flg-ball .mfl-plot .mk.goal.us{font-size:0!important}
+body.ysk-flg-ball.ysk-flg-ball.ysk-flg-ball.ysk-flg-ball .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-ball .mfl-plot .mk.goal.us::before{content:"⚽";font-size:16px;line-height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+body.ysk-flg-star.ysk-flg-star.ysk-flg-star.ysk-flg-star .mfl-plot .mk.goal.us,.sh9.ysk-flg-star .mfl-plot .mk.goal.us{font-size:0!important}
+body.ysk-flg-star.ysk-flg-star.ysk-flg-star.ysk-flg-star .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-star .mfl-plot .mk.goal.us::before{content:"⭐";font-size:16px;line-height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+body.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire .mfl-plot .mk.goal.us,.sh9.ysk-flg-fire .mfl-plot .mk.goal.us{font-size:0!important}
+body.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire.ysk-flg-fire .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-fire .mfl-plot .mk.goal.us::before{content:"🔥";font-size:16px;line-height:16px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+body.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag .mfl-plot .mk.goal.us,.sh9.ysk-flg-flag .mfl-plot .mk.goal.us{font-size:0!important}
+body.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag.ysk-flg-flag .mfl-plot .mk.goal.us::before,.sh9.ysk-flg-flag .mfl-plot .mk.goal.us::before{content:attr(data-t) "'";font:900 10px/14px system-ui,sans-serif;color:#fff;background:var(--club-acc,#1e3ab1);padding:0 4px 0 3px;border-radius:2px 3px 3px 0;box-shadow:-2px 0 0 #fff;white-space:nowrap}
+body.ysk-mcft-whistle.ysk-mcft-whistle.ysk-mcft-whistle.ysk-mcft-whistle .ftc-w,.sh9.ysk-mcft-whistle .ftc-w{border-top:3px solid #fff!important;background:#0b1220!important;border-radius:4px;padding-top:4px}
+body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w,.sh9.ysk-mcft-paper .ftc-w{background:#f5efe0!important;color:#111!important;border-radius:3px;font-family:Georgia,"Batang",serif;padding:6px 8px}
+body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w :is(*:not(button):not(button *)),.sh9.ysk-mcft-paper .ftc-w :is(*:not(button):not(button *)){color:#111!important}
+body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc .k span,.sh9.ysk-mcft-paper .ftc-w .ftc .k span{background:rgba(0,0,0,.06)!important}
+body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc.w .r1>b,.sh9.ysk-mcft-paper .ftc-w .ftc.w .r1>b{color:#15803d!important}
+body.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper.ysk-mcft-paper .ftc-w .ftc.l .r1>b,.sh9.ysk-mcft-paper .ftc-w .ftc.l .r1>b{color:#b91c1c!important}
+body.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board .ftc-w,.sh9.ysk-mcft-board .ftc-w{background:#05070a radial-gradient(rgba(255,191,60,.12) 1px,transparent 1.4px) 0 0/4px 4px!important;border:2px solid #1f2937!important;border-radius:4px;padding:6px 8px}
+body.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board.ysk-mcft-board .ftc-w .ftc .r1>b,.sh9.ysk-mcft-board .ftc-w .ftc .r1>b{color:#ffbf3c!important;font-family:ui-monospace,Consolas,monospace!important;text-shadow:0 0 6px rgba(255,191,60,.5)}
+body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl,.sh9.ysk-mcsub-tele .mtc-subl .msl{background:linear-gradient(90deg,var(--club-acc,#1e3ab1),#0f172a 75%)!important;border-radius:2px!important;color:#fff!important}
+body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl *,.sh9.ysk-mcsub-tele .mtc-subl .msl *{color:#fff!important}
+body.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele.ysk-mcsub-tele .mtc-subl .msl::before,.sh9.ysk-mcsub-tele .mtc-subl .msl::before{content:"⏸";margin-right:4px}
+body.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo .mtc-subl .msl,.sh9.ysk-mcsub-memo .mtc-subl .msl{background:#fef9c3!important;color:#1e3a8a!important;font-family:"Segoe Print","Comic Sans MS",cursive;border-radius:2px!important;box-shadow:1px 1px 0 rgba(0,0,0,.25)}
+body.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo.ysk-mcsub-memo .mtc-subl .msl *,.sh9.ysk-mcsub-memo .mtc-subl .msl *{color:#1e3a8a!important}
+
+/* round-2 shop samples: a compact copy of each spot inside the 150×62 tile (layout only; the look rules above do the rest) */
+.sh9-r2{background:#111827;color:#e5e7eb;font-size:10px;line-height:1.3;text-align:left;padding:5px 7px;box-sizing:border-box}
+.sh9-r2 .mtc-bars{display:grid;gap:4px;width:100%}.sh9-r2 .mtc-bar{display:grid;grid-template-columns:auto minmax(2.6em,1fr) auto;align-items:center;gap:2px 4px}.sh9-r2 .mtc-bar>em{text-align:center;white-space:nowrap;overflow:hidden;font-style:normal;color:#94a3b8}.sh9-r2 .mtc-bar>b.a{text-align:right}
+#ysk-shop .sh9-r2 .mtc-bar.sp{grid-template-columns:auto minmax(2.6em,1fr) auto!important;column-gap:4px!important}.sh9-r2 .mtc-bar>b{font-size:12px!important}.sh9-r2 .mtc-bar>em{font-size:11px!important;min-width:0!important}
+.sh9-r2 .mtc-bar .spb{grid-column:1/-1;display:flex;height:4px;background:#334155}.sh9-r2 .mtc-bar .spb>i.h{background:#f2b134}.sh9-r2 .mtc-bar .spb>i.a{background:#64748b}
+.sh9-r2 .mtc-tl{display:grid;gap:3px}.sh9-r2 .mtc-ev{display:flex;gap:5px;align-items:center;padding:2px 4px}.sh9-r2 .mtc-ev i{font-style:normal}.sh9-r2 .mtc-ev em{font-style:normal;margin-left:3px}
+.sh9-r2 .ltable table{width:100%;border-collapse:collapse}.sh9-r2 .ltable td{padding:1px 4px}.sh9-r2 .ltable td:last-child{text-align:right}
+.sh9-r2 .sbh{display:flex;align-items:center;height:100%}.sh9-r2 .sbh-co{display:block;padding:6px 7px;border-left:2px solid #22d3ee;background:#1f2937;border-radius:4px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh9-r2 .sbh-co>span{color:#22d3ee;font-weight:800;margin-right:4px}
+.sh9-r2 .msr2-l{display:grid;gap:2px}.sh9-r2 .msr2-l h5{display:none}.sh9-r2 .msr2-r{display:grid;grid-template-columns:14px 1fr auto;gap:4px;align-items:center;padding:1px 4px;background:#1f2937;border-radius:3px}.sh9-r2 .msr2-r i{font-style:normal;text-align:center;font-size:9px}.sh9-r2 .msr2-r u{text-decoration:none;font-size:8px;margin-left:1px}
+.sh9-r2 .mfl,.sh9-r2 .mfl-plot{display:block;position:relative;width:100%;height:100%}.sh9-r2 .mfl-plot .mk{position:absolute;top:2px;transform:translateX(-50%);font-size:12px;font-style:normal}
+.sh9-r2 .ftc-w{display:block;padding:3px 5px}.sh9-r2 .mxg-h{display:flex;justify-content:space-between}.sh9-r2 .mxg-h small{color:#94a3b8}.sh9-r2 .ftc .r1{display:flex;gap:6px;align-items:baseline}.sh9-r2 .ftc .r1>b{font-size:15px;color:#3bd38a}.sh9-r2 .ftc .r1 b.up{color:#3bd38a}
+.sh9-r2 .mtc-subl{display:block;padding-top:12px}.sh9-r2 .msl{display:flex;gap:6px;padding:4px 6px;background:#1f2937;border-radius:4px}.sh9-r2 .msl .tg{margin-left:auto;color:#fbbf24}
+.sh9-r2 .mtc-bars{padding-top:14px}
+.sh9-r2 .mtc-tl .mtc-ev{display:flex!important;grid-template-columns:none!important;gap:5px!important;align-items:center!important;padding:3px 5px!important;min-height:0!important;margin:0!important}.sh9-r2 .mtc-tl .mtc-ev>*{position:static!important;width:auto!important;min-width:0!important;white-space:nowrap}
+.sh9-r2 .msr2,.sh9-r2 .msr2-l{display:grid!important;gap:2px!important;padding:0!important;margin:0!important;background:none!important;border:0!important}.sh9-r2 .msr2-l>.msr2-r{display:grid!important;grid-template-columns:14px 1fr auto!important;gap:4px!important;align-items:center!important;padding:1px 4px!important;min-height:0!important;height:auto!important;font-size:10px!important}.sh9-r2 .msr2-r>*{position:static!important;font-size:10px!important;width:auto!important;height:auto!important;line-height:1.3!important}
+.sh9-r2 .ftc-w{padding:2px 5px!important}.sh9-r2 .ftc-w .mxg-h{display:none}.sh9-r2 .ftc .r1{padding-top:12px}
+.sh9-r2 .msr2{grid-template-columns:1fr!important;width:100%!important}.sh9-r2 .msr2-l{width:100%!important;grid-template-columns:1fr!important;min-width:0!important}.sh9-r2 .msr2-r>span{overflow:visible!important;color:inherit}
+.sh9-r2 .msr2,.sh9-r2 .msr2-l{align-content:start!important;height:auto!important}.sh9-r2 .msr2-l>.msr2-r{height:15px!important;max-height:15px!important;box-sizing:border-box!important;overflow:hidden!important;padding:0 4px!important}.sh9-r2 .msr2-r>i{width:auto!important;height:auto!important;background:none;display:block!important}
+.sh9-r2 .msr2-l{grid-template-rows:none!important;grid-auto-rows:15px!important}.sh9-r2 .msr2{display:block!important}
+.sh9-r2 .msr2-r>i{grid-column:1!important}.sh9-r2 .msr2-r>span{grid-column:2!important}.sh9-r2 .msr2-r>b{grid-column:3!important;min-width:0!important;white-space:nowrap}
+/* ⚡ 다음 골 예측 칸 (ovng) in the 매치센터 (the same look is in v6-ovparts.css for the FM-over chat) */
+html body.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip .ybng-pin,.ovpv .ysk-ovng-slip .ybng-pin,.sh9.ysk-ovng-slip .ybng-pin{background:#fff!important;color:#111!important;border:1px dashed #111!important;border-radius:4px!important}
+html body.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip .ybng-pin *,.ovpv .ysk-ovng-slip .ybng-pin *,.sh9.ysk-ovng-slip .ybng-pin *{color:#111!important}
+html body.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip.ysk-ovng-slip .ybng-pin :is(button,.fc-plink),.ovpv .ysk-ovng-slip .ybng-pin :is(button,.fc-plink),.sh9.ysk-ovng-slip .ybng-pin :is(button,.fc-plink){background:#fff!important;border:1px solid #111!important;border-radius:3px!important;box-shadow:none!important}
+html body.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon .ybng-pin,.ovpv .ysk-ovng-neon .ybng-pin,.sh9.ysk-ovng-neon .ybng-pin{background:#0b0d10!important;border:1px solid #6b21a8!important;border-radius:6px!important}
+html body.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon .ybng-pin :is(button,.fc-plink),.ovpv .ysk-ovng-neon .ybng-pin :is(button,.fc-plink),.sh9.ysk-ovng-neon .ybng-pin :is(button,.fc-plink){background:transparent!important;color:#e9d5ff!important;border:1px solid #a855f7!important;box-shadow:0 0 6px rgba(168,85,247,.55)!important;border-radius:4px!important}
+html body.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon .ybng-pin :is(button,.fc-plink) b,.ovpv .ysk-ovng-neon .ybng-pin :is(button,.fc-plink) b,.sh9.ysk-ovng-neon .ybng-pin :is(button,.fc-plink) b{color:#f0abfc!important}
+html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin,.ovpv .ysk-ovng-hand .ybng-pin,.sh9.ysk-ovng-hand .ybng-pin{background:#fefce8 linear-gradient(transparent 17px,rgba(59,130,246,.25) 18px) 0 0/100% 18px!important;color:#1e3a8a!important;font-family:"Segoe Print","Comic Sans MS",cursive!important;border-radius:3px!important}
+html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin *,.ovpv .ysk-ovng-hand .ybng-pin *,.sh9.ysk-ovng-hand .ybng-pin *{color:#1e3a8a!important;font-family:inherit!important}
+html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.ovpv .ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.sh9.ysk-ovng-hand .ybng-pin :is(button,.fc-plink){background:transparent!important;border:1.5px solid #1e3a8a!important;border-radius:12px 9px 13px 8px!important;box-shadow:none!important}

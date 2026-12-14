@@ -701,7 +701,11 @@
     }
     if (t === 'ladder') {
       var hasCut = !!(pic.cut && (pic.cut.label || pic.cut.pos != null));
-      var rows = (pic.rows || []).slice(0, hasCut ? 3 : 4).map(function (r) {
+      // lad-3row-v2 (jacob 12-15 'LIVE TABLE 이상하게나옴'): 3 rows max in 64 px (2 + cut line, or 3); keep our row in view
+      var lr = (pic.rows || []).slice(), lmax = hasCut ? 2 : 3, lme = -1;
+      for (var li = 0; li < lr.length; li++) if (lr[li] && lr[li].me) { lme = li; break; }
+      var lst = lme < 0 ? 0 : Math.max(0, Math.min(lme - 1, lr.length - lmax));
+      var rows = lr.slice(lst, lst + lmax).map(function (r) {
         return '<div class="' + (r && r.me ? 'me' : '') + '"><span>' + esc(r && r.pos != null ? r.pos : '') + '</span><u>' + esc(r && r.name || '') + '</u>' + (r && r.pts != null ? '<i>' + esc(r.pts) + '</i>' : '') + '</div>';
       });
       if (hasCut) rows.push('<div class="cut"><span>' + esc(pic.cut.pos != null ? pic.cut.pos : '') + '</span><u>' + esc(pic.cut.label || '강등선') + '</u>' + (pic.cut.pts != null ? '<i>' + esc(pic.cut.pts) + '</i>' : '') + '</div>');
@@ -844,7 +848,7 @@
   function show(k, min) {
     rootEl(); S.vis = 'card'; var now = Date.now(); S.cur = { k: k, min: min, at: now };
     try { if (localStorage.getItem('yagobi.infm') === '1') localStorage.setItem('yagobi.ovnote.hb', String(now)), localStorage.setItem('yagobi.ovnote.cur', JSON.stringify({ at: now, mid: S.id || '', key: 'pn:' + (k._id || k.t || ''), nk: { id: k._id || '', tag: k.tag || '', t: k.t || '', l1: k.l1 || '', l2: k.l2 || '', g: k.g || '', pic: k.pic || null } })); } catch (e) { }
-    root.innerHTML = cardHtml(k, cfg().st, min); H.host('ov:op:' + cfg().op); fit();
+    root.innerHTML = cardHtml(k, cfg().st, min); H.host('ov:op:100'); fit();   // info-solid-v1
   }
   window.__noteHover = function (on) { S.hover = on ? 1 : 0; var c = S.cur; if (!c) return; if (!on) c.at = Math.max(c.at, Date.now() - holdMs() + 2500); };   // a hover keeps it; after, 2.5 s more
   document.addEventListener('click', function (e) {

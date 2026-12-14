@@ -906,5 +906,18 @@
     if (!fan && SHARE.test(per) && (SHARE_SIT.test(sit) || (idle && SHARE_IDLE.test(per)))) { var sh = (FAN[sit] || []).concat(/^(half|half2|late)$/.test(sit) ? FAN[sit + sd] || [] : [], idle ? FAN.idle : []); a = a.concat(sh.filter(function (t) { return t.charAt(0) !== '~'; })); }
     return (CACHE.m[k] = a);
   }
-  Y.fcLines = { pool: pool, _fan: FAN, _tone: TONE, _ctx: ctxLines, _men: menLines, _dst: DST, _flags: dripFlags };
+  // Separate from the free-form conc voices (rival, troll, AI). Recompute time only when a line appears.
+  function concede(beat, gap, left) {
+    if (!beat) return ['아… 저게 들어가네', '한 끗이 아쉽다', '아이고 아까워 ㅠ', '아… 숨 멎는 줄', '이 한 골이 아프다', '아 진짜 아쉽다'];
+    if (beat === 1) {
+      if (left == null) return ['괜찮아 고개 들자', '다시 집중하자', '한 호흡 쉬고 가자'];
+      if (!left) return ['휘슬 불 때까지 가자', '마지막 공까지 집중!', '끝까지 같이 뛰자', '아직 휘슬 안 불었어'];
+      if (left <= 5) return ['남은 ' + left + '분 집중하자', '마지막 ' + left + '분 힘내자', left + '분이면 기회는 와'];
+      return ['괜찮아 아직 ' + left + '분', '아직 ' + left + '분 남았다', left + '분이면 충분해', '남은 ' + left + '분 다시 가자'];
+    }
+    if (gap > 0) return ['아직 우리가 앞서', '리드 지켜내자', '다들 침착하게 지키자', '수비 한 번 더 집중!'];
+    if (!gap) return ['다시 한 골 가자', '동점이야 고개 들어', '우리 한 번만 더!', '다시 우리 차례다'];
+    return ['한 골부터 따라가자', '다시 응원하자 얘들아', '끝까지 포기 말자', '다시 힘내서 한 골!', '우리도 할 수 있어'];
+  }
+  Y.fcLines = { concede: concede, pool: pool, _fan: FAN, _tone: TONE, _ctx: ctxLines, _men: menLines, _dst: DST, _flags: dripFlags };
 })();

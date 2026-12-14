@@ -1316,6 +1316,33 @@
     + '@media (max-width:1100px){.vz-lg,.vz-sgb{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-lt,.vz-gt{grid-column:1/-1;padding-top:0}}@media (max-width:640px){.vz-lg,.vz-sgb{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('vz-css')) return; var s = document.createElement('style'); s.id = 'vz-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  Y.mods.viz = { feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  // rep-ov-v1 (jacob 12-14 22:35 KST "선 굵기나 색으로 어디가 연결 잘되는지" · "넣자그럼"): the half-time / full-time report draws our
+  // busiest pass links on its own formation, so it asks only for names + strength (one calculator: the same fromFm/pairs/band as the
+  // maps), plus average places (in / out of possession) for the full-time box. HT = d.vizHt (read once at half-time), FT = d.vizFm.
+  var RPC = { k: '', r: null };
+  function repRec(d, m, ft) {
+    var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
+    if (!ft) return hft ? null : htRec(d, m);
+    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return (repRec._ft = hft ? htRec(d, m) : null);   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
+    var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
+    var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
+    RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
+  }
+  function repLinks(d, m, ft) {
+    try {
+      var r = repRec(d, m, ft); if (!r || !r.links || !r.links.length) return null;
+      var rr = isR(r), P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
+      var L = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14).map(function (o) { return { a: ln(at[o.a].nm), b: ln(at[o.b].nm), band: band(o.n, rr), n: o.n }; });
+      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && (!ft || r === repRec._ft) ? String(d.vizHt.min).split(':')[0] : '' } : null;
+    } catch (e) { return null; }
+  }
+  function repAvg(d, m, ft) {
+    try {
+      var r = repRec(d, m, ft); if (!r) return null;
+      var f = function (ph) { return players(r, ph).st.map(function (q) { return { n: ln(q.nm), no: q.no, x: q.x, y: q.y }; }); }, A = f('att'), D = f('def');
+      return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
+    } catch (e) { return null; }
+  }
+  Y.mods.viz = { repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();
