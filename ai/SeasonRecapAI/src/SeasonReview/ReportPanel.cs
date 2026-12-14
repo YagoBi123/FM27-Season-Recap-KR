@@ -536,7 +536,7 @@ namespace SeasonReview
         /// </summary>
         // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/coin/ft and rebuilt them after, 40–70 ms hitches):
         // while FM's tactics screen or a dialog is up those pieces are only hidden (display none) and shown again after.
-        private readonly Dictionary<IntPtr, VisualElement> _docRoots = new();
+        private readonly Dictionary<IntPtr, (GameObject Host, VisualElement Root)> _docRoots = new();
         private PanelSettings _sharedInFmSettings; private float _sharedInFmTk;
         /// <summary>one-panel-v1 fallback: switch word 'ownpanels' (read in SyncInFmSwitches) = one panel per piece as before.</summary>
         internal static bool InFmOwnPanels;
@@ -546,8 +546,8 @@ namespace SeasonReview
             if (host == null) return false;
             try
             {
-                if (!_docRoots.TryGetValue(host.Pointer, out var r) || r == null) return false;
-                r.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _asideHidden.Add(host); return true;
+                if (!_docRoots.TryGetValue(host.Pointer, out var e) || e.Root == null) return false;
+                e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); _asideHidden.Add(host); return true;
             }
             catch (Exception) { return false; }
         }
@@ -555,10 +555,10 @@ namespace SeasonReview
         {
             foreach (var h in _asideHidden)
             {
-                try { if (h != null && _docRoots.TryGetValue(h.Pointer, out var r) && r != null) r.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); } catch (Exception) { }
+                try { if (h != null && _docRoots.TryGetValue(h.Pointer, out var e) && e.Root != null) e.Root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex); } catch (Exception) { }
             }
             _asideHidden.Clear();
-            if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value?.panel == null; } catch (Exception) { gone = true; } if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
+            if (_docRoots.Count > 64) { var dead = new List<IntPtr>(); foreach (var kv in _docRoots) { bool gone; try { gone = kv.Value.Host == null; } catch (Exception) { gone = true; }   /* Fable S-1: .panel is always null in IL2CPP; test the host */ if (gone) dead.Add(kv.Key); } foreach (var k in dead) _docRoots.Remove(k); }
         }
         private (GameObject Host, VisualElement Root, string How) CreateDocument(string objectName, float orderOffset, out PanelSettings ownSettings)
         {
@@ -684,7 +684,7 @@ namespace SeasonReview
             root.style.flexGrow = new StyleFloat(1f);
             root.style.width = new StyleLength(Length.Percent(100f));
             root.style.height = new StyleLength(Length.Percent(100f));
-            _docRoots[host.Pointer] = root;   // aside-keep-v1
+            _docRoots[host.Pointer] = (host, root);   // aside-keep-v1
             return (host, root, how);
         }
 
