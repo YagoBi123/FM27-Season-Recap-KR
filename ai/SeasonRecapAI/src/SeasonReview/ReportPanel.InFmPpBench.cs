@@ -53,7 +53,7 @@ namespace SeasonReview
 
         private void EnsurePpBenchStateLoaded()
         {
-            bool cfgOpen = !InFmCfg.HasJson || InFmCfg.GetBool("pp", "bench", true);
+            bool cfgOpen = InFmCfg.HasJson && InFmCfg.GetBool("pp", "bench", false);   // bench-fold-v1 (jacob 12-14 21:01 KST): folded unless the user picked 펼치기; the board toggle is remembered in the txt
             if (!_ppBenchLoaded)
             {
                 _ppBenchLoaded = true;

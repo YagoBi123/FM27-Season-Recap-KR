@@ -171,7 +171,7 @@
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
-    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = true; pcs.pp.cols = PP_COLS.map(function (c) { return c[0]; });
+    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; /* bench-fold-v1 (jacob 12-14 21:01 KST '후보는 접기가 기본'): folded by default, unfold is remembered */ pcs.pp.cols = PP_COLS.map(function (c) { return c[0]; });
     pcs.goal.hold = 7;
     pcs.coin.chip = pcs.coin.cards = pcs.coin.flash = true;
     pcs.scorer.season = true;
@@ -439,7 +439,7 @@
     if (id === 'pp') {
       return '<div class="ifs-row"><span>보일 줄 수</span>' + segHtml('pint', 'pp.rows', [[11, '11줄 (선발)'], [16, '16줄 (교체 포함)']], pcfg.rows) + '</div>'
         + '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
-        + '<div class="ifs-row"><span>후보 보이기</span>' + segHtml('pbool', 'pp.bench', [['1', '켜기'], ['0', '끄기']], pcfg.bench !== false ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>보일 항목</span><div class="ifs-cks">'
         + PP_COLS.map(function (c) { var on = pcfg.cols.indexOf(c[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ppcol" data-v="' + c[0] + '">' + (on ? '✓ ' : '') + esc(c[1]) + '</button>'; }).join('')
         + '</div></div>';
