@@ -76,7 +76,7 @@
     try {
       var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; if (!m) return;
       var id = [m.date || '', m.home || '', m.away || ''].join('|');
-      if (m.live && !m.done && !/full\s*-?\s*time/i.test(String(m.period || ''))) { SEEN[id] = 1; return; }
+      if (m.live && !m.done && !/full\s*-?\s*time/i.test(String(m.period || ''))) { SEEN[id] = 1; delete FTK[id]; return; }   /* Fable ft #1: back in play after a false end */
       if (!SEEN[id] || FTK[id]) return;
       if (!(m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')))) return;
       if (localStorage.getItem('yagobi.pop.ftpop') === 'off') { FTK[id] = 1; return; }

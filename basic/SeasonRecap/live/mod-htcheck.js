@@ -428,11 +428,12 @@
   function brief(d, m, mh) {
     var out = { tip: null, stake: '' };
     try {
-      var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0);
-      if (!c || c.sc !== sc || c.offN !== offN) { c = C[id] = build(d, m, mh) || { none: 1 }; c.sc = sc; c.offN = offN; }
-      rxSnap(d, m, mh, c);
+      var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0), ht = false; try { ht = Y.mcHalf(m) === 'ht'; } catch (e) { }
+      if (ht && (!c || c.sc !== sc || c.offN !== offN)) { c = C[id] = build(d, m, mh) || { none: 1 }; c.sc = sc; c.offN = offN; }   // Fable ft #7: snap only at half-time
+      if (ht && c) rxSnap(d, m, mh, c);
       if (c && !c.none && c.tips && c.tips[0] && c.tips[0].c !== 'ok') out.tip = { h: String(c.tips[0].h || ''), fm: c.tips[0].fm && c.tips[0].fm !== '-' ? String(c.tips[0].fm) : '' };
     } catch (e) { }
+    if (Y.ftPlace) return out;   // the report draws 걸린 것 itself from Y.ftPlace (league games only, Fable ft #2)
     try {
       var us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0, T = (d && d.table) || [], cn = function (x) { return Y.cleanName ? Y.cleanName(x) : String(x || ''); }, opp = cn(mh ? m.away : m.home);
       var me = T.filter(function (r) { return r && r.mine; })[0], orow = T.filter(function (r) { return r && cn(r.team) === opp; })[0];
