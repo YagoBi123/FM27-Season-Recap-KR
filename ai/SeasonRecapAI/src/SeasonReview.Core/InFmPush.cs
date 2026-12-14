@@ -20,7 +20,11 @@ namespace SeasonReview
         /// <summary>Fable 611 FIX-1: the lab channel is on (the live answer carries infm:true so the page loads mod-infm.js only then).</summary>
         internal static volatile bool On;
 
-        internal static string MarkPolled() { PollAsked = true; return _stateJson; }
+        // poll-calm-v1 (PC kit-00100b28: 'sets' ~300 µs every frame): the page GETs /api/infm every second, and each GET used to force a full
+        // switch re-read (files + JSON) on the next frame, beating the 3 s cadence. Now only a page that comes back after ≥ 10 s quiet does that;
+        // config POSTs still ask at once (InFmCfg). HTTP thread: System only.
+        private static long _lastPollMs;
+        internal static string MarkPolled() { long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now); if (was == 0 || now - was >= 10000) PollAsked = true; return _stateJson; }
         // chat-one-v1 (jacob 12-14 20:35 '비서를 채팅에 넣으면 에펨내에서 나오는건 안나와야' + '경기정보도 · 채팅있으면 필요없을듯'):
         // the page asks /api/infm?chat=1 while the web fan chat is on screen; then the in-FM 비서 caption + 경기 기록 stay hidden.
         private static long _chatTicks;
