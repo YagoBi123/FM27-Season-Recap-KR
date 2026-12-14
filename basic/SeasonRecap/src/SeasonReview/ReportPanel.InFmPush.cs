@@ -552,7 +552,16 @@ namespace SeasonReview
         private static void SetPushSlotDisplay(IpSlot slot, bool show) { if (slot.Holder == null || slot.Visible == show) return; slot.Visible = show; slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None); }
         private static void SetIpDisplay(VisualElement el, bool show) { if (el == null) return; var want = show ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want); }
 
-        private void SetIpText(Label label, ref string cache, string value) { value ??= ""; if (value == cache) return; cache = value; label.text = NoEmoji(value); _ipUpdates++; }
+        private void SetIpText(Label label, ref string cache, string value) { value ??= ""; if (value == cache) return; cache = value; label.text = NoEmoji(PlainPushText(value)); _ipUpdates++; }
+        // push-plain-v1 (PC 084c5341: the HT summary reached the caption as '<span class="ht-hd">…'): tags out, entities decoded, spaces folded.
+        private static readonly System.Text.RegularExpressions.Regex PushTagRe = new("<[^>]{0,200}>", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static string PlainPushText(string v)
+        {
+            if (v.IndexOf('<') < 0 && v.IndexOf('&') < 0) return v;
+            v = PushTagRe.Replace(v, " ");
+            v = v.Replace("&nbsp;", " ").Replace("&lt;", "<").Replace("&gt;", ">").Replace("&quot;", "\"").Replace("&#39;", "'").Replace("&amp;", "&");
+            return System.Text.RegularExpressions.Regex.Replace(v, "\\s{2,}", " ").Trim();
+        }
 
         private void HideInFmPush(string why)
         {

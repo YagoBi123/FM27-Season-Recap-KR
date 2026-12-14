@@ -1184,6 +1184,7 @@ namespace SeasonReview
         private static string _ftTblKey, _ftTblDivision;
         private static int? _ftKickPos;
         private static List<Row> _ftTblRows;
+        private static List<Score> _ftScores;
         private static void NoteFtTable(Result r)
         {
             try
@@ -1197,14 +1198,14 @@ namespace SeasonReview
                     _ftTblKey = k; _ftKickPos = null;
                     foreach (var row in r.table) if (row != null && (row.mine || row.team == r.club)) { _ftKickPos = row.pos; break; }
                 }
-                _ftTblRows = r.table; _ftTblDivision = r.division;
+                _ftTblRows = r.table; _ftTblDivision = r.division; if (r.scores != null && r.scores.Count > 0) _ftScores = r.scores;
             }
             catch (Exception) { }
         }
 
         /// <summary>ft-plus-v1: for a finished match, our place at kick-off, now, and up to <c>dst.Length</c> rows around us, when the
         /// match was in our league (the competition name matches the division); else 0. Read only.</summary>
-        public static int CopyFtTable(Detail d, TableRowSnap[] dst, out int kickPos, out int nowPos)
+        public static int CopyFtTable(Detail d, TableRowSnap[] dst, out int kickPos, out int nowPos, bool anyComp = false)
         {
             kickPos = nowPos = 0;
             if (d == null || dst == null || dst.Length == 0) return 0;
@@ -1212,8 +1213,8 @@ namespace SeasonReview
             var table = _ftTblRows; string div = _ftTblDivision;
             if (k != _ftTblKey || table == null || table.Count == 0) return 0;
             string comp = d.comp?.Trim();
-            if (string.IsNullOrEmpty(comp) || string.IsNullOrEmpty(div)) return 0;   // Fable R-1: unknown competition = no table
-            if (comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
+            if (!anyComp && (string.IsNullOrEmpty(comp) || string.IsNullOrEmpty(div))) return 0;   // Fable R-1: unknown competition = no table
+            if (!anyComp && comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
             string ours = d.mineHome ? d.home : d.away;
             int mineIdx = -1;
             for (int i = 0; i < table.Count; i++) { var r = table[i]; if (r != null && (r.mine || r.team == ours)) { mineIdx = i; break; } }
@@ -1225,6 +1226,27 @@ namespace SeasonReview
                 var r = table[start + i]; if (r == null) continue;
                 dst[n++] = new TableRowSnap { Pos = r.pos ?? (start + i + 1), Team = r.team ?? "?", Played = r.played ?? 0, Gd = (r.gf ?? 0) - (r.ga ?? 0), Points = r.points ?? 0, Arrow = 0, Mine = (start + i) == mineIdx };
             }
+            return n;
+        }
+
+        /// <summary>ft-cup-v1 (jacob 12-14 '순위표나 그런게'): other matches FM listed with ours (same day), finished ones first, ours
+        /// left out; for the FT card after a cup match. Read only.</summary>
+        public static int CopyFtOthers(Detail d, (string Home, string Hs, string As, string Away, bool Done)[] dst)
+        {
+            if (d == null || dst == null || dst.Length == 0) return 0;
+            string k = (d.date ?? "") + "|" + d.home + "|" + d.away;
+            var list = _ftScores;
+            if (k != _ftTblKey || list == null) return 0;
+            int n = 0;
+            for (int pass = 0; pass < 2 && n < dst.Length; pass++)
+                foreach (var sc in list)
+                {
+                    if (n >= dst.Length) break;
+                    if (sc == null || sc.mine || sc.home == null || sc.away == null || (sc.home == d.home && sc.away == d.away)) continue;
+                    if (sc.done != (pass == 0)) continue;
+                    if (string.IsNullOrEmpty(sc.hs) && string.IsNullOrEmpty(sc.@as)) continue;
+                    dst[n++] = (sc.home, sc.hs ?? "-", sc.@as ?? "-", sc.away, sc.done);
+                }
             return n;
         }
 
