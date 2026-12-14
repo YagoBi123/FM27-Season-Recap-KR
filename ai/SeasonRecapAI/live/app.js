@@ -22329,6 +22329,7 @@
   }
   // chat-one-v1 also covers the overlay WebView, which never mounts [data-fc] .fc-body.
   function ovFanBeat(fe, now) {
+    try { if (localStorage.getItem('yagobi.infm') !== '1') return; } catch (e) { return; } // fable FIX-1b: lab only
     if (state.ovVis !== true || state.ovMove || document.hidden || now - (state.ovFanBeatAt || 0) < 2000) return;
     try {
       var box = fe && fe.firstElementChild;
@@ -23334,7 +23335,7 @@
   function coLoad(id) { if (COLOG.id === id) return; COLOG.id = id; COLOG.L = []; try { var o = JSON.parse(sessionStorage.getItem('yagobi.colog') || 'null'); if (o && o.id === id && Array.isArray(o.L)) COLOG.L = o.L; } catch (e) { } }
   function coRec(id, ev, min) { try { if (!ev || !ev.text) return; coLoad(id);
     var plain = function (s) { return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); };
-    var t = plain(ev.text), nx = typeof ev.nx === 'string' ? plain(ev.nx) : '';
+    var t = plain(ev.text).slice(0, 160), nx = typeof ev.nx === 'string' ? plain(ev.nx).slice(0, 120) : '';
     if (!t) return;
     if (nx && t.indexOf(nx) >= 0) nx = '';
     var same = COLOG.L.find(function (x) { return x.t === t; });
