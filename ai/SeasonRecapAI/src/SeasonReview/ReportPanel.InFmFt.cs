@@ -729,7 +729,7 @@ namespace SeasonReview
             return left.Length > 0 ? left : right;
         }
 
-        private static void BuildFtMilestoneStrip(SeasonData sd, LiveMatch.Detail d, bool alreadyInSd, int unbRun, out string head, out string detail)
+        private void BuildFtMilestoneStrip(SeasonData sd, LiveMatch.Detail d, bool alreadyInSd, int unbRun, out string head, out string detail)
         {
             head = "";
             detail = "";
@@ -1875,6 +1875,8 @@ namespace SeasonReview
             return l;
         }
 
+        // merge: older callers (lineup, sub card) pass a look first
+        private void BuildFtFace(InFmLook look, float size, out VisualElement box, out VisualElement face, out Label init) => BuildFtFace(size, Mathf.Max(10f, size * 0.36f), out box, out face, out init);
         private void BuildFtFace(float size, float initFs, out VisualElement box, out VisualElement face, out Label init)
         {
             var b = new VisualElement { pickingMode = PickingMode.Ignore };

@@ -970,12 +970,12 @@ namespace SeasonReview
             var sp = new VisualElement { pickingMode = PickingMode.Ignore };
             sp.style.flexGrow = new StyleFloat(1f);
 
-            rightLbl = SqLabel(rightText, fs, SqMutedCol, bold: true);
-            Try(() => rightLbl.style.letterSpacing = new StyleLength(new Length(SqU(0.45f), LengthUnit.Pixel)));
+            var rl = SqLabel(rightText, fs, SqMutedCol, bold: true); rightLbl = rl;
+            Try(() => rl.style.letterSpacing = new StyleLength(new Length(SqU(0.45f), LengthUnit.Pixel)));
 
             gh.Add(lLbl);
             gh.Add(sp);
-            gh.Add(rightLbl);
+            gh.Add(rl);
             return gh;
         }
 

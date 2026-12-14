@@ -18,6 +18,7 @@ namespace SeasonReview
             : tier == 2 ? new Color(0.55f, 0.50f, 0.16f, 1f) : tier == 1 ? new Color(0.80f, 0.22f, 0.20f, 1f) : new Color(0f, 0f, 0f, 0f);
         private static byte CondColorTier(int c) =>
             c <= 0 ? (byte)0 : c >= 85 ? (byte)4 : c >= 70 ? (byte)3 : c >= 55 ? (byte)2 : (byte)1;
+        private static readonly Color PpLime = new Color(0.651f, 0.824f, 0.353f, 1f);   // merge: ppunify dropped it from InFmPp
         private static Color ColorForCondTier(byte tier, InFmLook look) =>
             tier == 4 ? PpGreen : tier == 3 ? PpLime : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
 
