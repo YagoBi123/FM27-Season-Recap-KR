@@ -144,7 +144,7 @@ namespace SeasonReview
             iniBox = new VisualElement { pickingMode = PickingMode.Ignore }; iniBox.style.width = iniBox.style.height = new StyleLength(SbCrestPx); iniBox.style.backgroundColor = new StyleColor(look.CloseBg);
             iniBox.style.borderTopWidth = iniBox.style.borderBottomWidth = iniBox.style.borderLeftWidth = iniBox.style.borderRightWidth = new StyleFloat(1f);
             iniBox.style.borderTopColor = iniBox.style.borderBottomColor = iniBox.style.borderLeftColor = iniBox.style.borderRightColor = new StyleColor(look.Border);
-            iniBox.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => iniBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            iniBox.style.alignItems = new StyleEnum<Align>(Align.Center); var ibx = iniBox; Try(() => ibx.style.justifyContent = new StyleEnum<Justify>(Justify.Center));   // merge fix: no out param inside a lambda
             Round(iniBox, 14f); iniBox.Add(iniLbl = GoalLabel("?", Mathf.Max(14f, minFs), look.Text, bold: true)); w.Add(logoEl); w.Add(iniBox); return w;
         }
 
