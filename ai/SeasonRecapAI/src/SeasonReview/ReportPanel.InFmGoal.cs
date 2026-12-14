@@ -145,7 +145,7 @@ namespace SeasonReview
         private bool _setsOn, _weblookOn;
         private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
         private DateTime _setsLogAt = DateTime.MinValue, _weblookLogAt = DateTime.MinValue;
-        private long _setsTicks, _setsChecks, _weblookTicks, _weblookChecks, _weblookFrames;
+        private long _setsTicks, _setsChecks, _setsFrame0, _weblookTicks, _weblookChecks, _weblookFrames;
         private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel, _igMile;
         private DateTime _infmCfgLogAt = DateTime.MinValue;
         private int _infmCfgSig;
@@ -397,7 +397,7 @@ namespace SeasonReview
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
-                        subQ = On("subq", false);
+                        subQ = false && On("subq", false);   // subs-fm-only-v1 (jacob 12-14 21:36 KST "선수교체기능은 넣지말자 · 그런거는 에펨 원래기능"): no 교체 창 / pp '선수 교체' button, whatever the switch says (code kept)
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = master && named.Contains("hidebottom");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
@@ -1259,10 +1259,13 @@ namespace SeasonReview
             if ((now - _setsLogAt).TotalSeconds < 60) return;
             if (_setsOn)
             {
-                double avgUs = _setsChecks > 0 ? _setsTicks * 1e6 / Stopwatch.Frequency / Math.Max(1, _ifFrames + _igFrames + _setsChecks) : 0.0;
-                Plugin.L.LogInfo($"In-FM sets (lab) last minute: set '{_setsActiveId}', checks {_setsChecks}, our work avg {avgUs:0.0} µs/frame.");
+                // sets-log-v2 (PC kit-49feea2d 'muk 358–444 µs/frame'): that number was per CHECK (frames of the strip/goal pieces, both off, + checks);
+                // now per real frame, plus the per-check cost
+                long fr = Math.Max(1, Time.frameCount - _setsFrame0);
+                double perUs = _setsTicks * 1e6 / Stopwatch.Frequency, avgUs = perUs / fr, chkUs = _setsChecks > 0 ? perUs / _setsChecks : 0.0;
+                Plugin.L.LogInfo($"In-FM sets (lab) last minute: set '{_setsActiveId}', checks {_setsChecks} ({chkUs:0} µs each), frames {fr}, our work avg {avgUs:0.00} µs/frame.");
             }
-            _setsLogAt = now; _setsTicks = _setsChecks = 0;
+            _setsLogAt = now; _setsTicks = _setsChecks = 0; _setsFrame0 = Time.frameCount;
         }
 
         private void LogInFmGoalMinute(DateTime now)

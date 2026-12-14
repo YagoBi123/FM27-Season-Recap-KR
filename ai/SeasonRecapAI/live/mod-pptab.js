@@ -143,11 +143,15 @@
 
   // row menu (A): what 야고비 can do itself, and what only FM can do (with where to find it in FM)
   var FMONLY = [
+    ['선수 교체', 'FM 경기 화면 아래 「교체」 · 나갈 선수와 들어갈 선수를 고르고 「확인」'],   // subs-fm-only-v1
     ['역할 바꾸기', 'FM 경기 화면에서 이 선수를 누르고 「역할」 · 포지션을 바꿔요'],
     ['선수 지침', 'FM에서 선수를 누르고 「선수 지침」 · 태클 · 압박 같은 걸 바꿔요'],
     ['터치라인 외침', 'FM 경기 화면 위쪽 「외침」 · 선수를 누른 뒤 고르면 그 선수에게만'],
     ['전술 조정', 'FM 경기 화면 위쪽 「전술 조정」 · 템포 · 라인 높이 같은 팀 단위 조정']
   ];
+  // subs-fm-only-v1 (jacob 12-14 21:36 KST "선수교체기능은 넣지말자 · 그런거는 에펨 원래기능쓰는걸로"): the pp board is view-only; no 선수 교체 row,
+  // mod-ppsub.js never loads, whatever 🧪 경기 중 FM 조작 says (code kept)
+  var SUBS_FM_ONLY = true;
   function closeMenu() { var o = document.getElementById('ppMenu'); if (o) o.remove(); }
   function openMenu(row) {
     closeMenu();
@@ -159,7 +163,7 @@
     var box = document.createElement('div'); box.id = 'ppMenu'; box.className = 'pp-menu';
     box.innerHTML = '<div class="pp-mw"><b>' + esc(p.name) + '</b><small>' + esc([posOf(p), p.rating != null ? '평점 ' + f1(+p.rating) : '', p.cond != null ? '체력 ' + p.cond : '', p.body || ''].filter(Boolean).join(' · ')) + '</small></div>'
       + '<button type="button" class="pp-mr" data-ppcard="' + esc(p.name) + '"><span>선수 카드 · 오늘 기록</span><i class="ok">야고비</i></button>'
-      + '<button type="button" class="pp-mr' + (can && !stop ? '' : ' na') + '" data-ppsub="' + esc(name) + '"' + (can && !stop ? '' : ' disabled') + '><span>선수 교체</span><i class="ok">야고비</i></button>' + (subNote ? '<p class="pp-mn">' + esc(subNote) + '</p>' : '')
+      + (SUBS_FM_ONLY ? '' : '<button type="button" class="pp-mr' + (can && !stop ? '' : ' na') + '" data-ppsub="' + esc(name) + '"' + (can && !stop ? '' : ' disabled') + '><span>선수 교체</span><i class="ok">야고비</i></button>' + (subNote ? '<p class="pp-mn">' + esc(subNote) + '</p>' : ''))
       + FMONLY.map(function (x) { return '<button type="button" class="pp-mr fm" data-ppfm="' + esc(x[1]) + '"><span>' + esc(x[0]) + '</span><i>FM에서</i></button>'; }).join('')
       + '<p class="pp-mn pp-mfm" hidden></p>';
     document.body.appendChild(box);
@@ -214,6 +218,7 @@
   var OV = { sent: '', hot: '' };
   // pp-sub-v1: mod-ppsub.js (교체 from this panel) loads only in the panel's window, with 🧪 경기 중 FM 조작 on, during our live match
   function sbOn(d) {
+    if (SUBS_FM_ONLY) return null;
     if (!/[?&]pp=1/.test(location.search)) return null; var lab = false; try { lab = localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { } if (!lab) return null;
     var X = Y.mods && Y.mods.ppsub; if (!X) { if (Y.loadMod) Y.loadMod('ppsub', redraw); return null; }
     try { return X.on(d) ? X : null; } catch (e) { return null; }

@@ -22269,6 +22269,7 @@
     var now = Date.now(), id = mcId(m); if (state.pinMid !== id) { state.pinMid = id; state.pinEv = null; state.pinSeq = null; }
     try { var fd = loadJson('yagobi.cofeed', null); if (fd && fd.ev && fd.id === id && fd.seq !== state.pinSeq && now - (fd.at || 0) < 20000 && capWorthy(fd.ev) && !gsBusy()) { state.pinSeq = fd.seq; if (!state.pinEv || state.pinEv.text !== fd.ev.text) state.pinEv = { text: fd.ev.text, k: fd.ev.k, when: fd.ev.when, at: now, cat: coCatOf(fd.ev) }; } } catch (e) { }
     var E = state.pinEv; if (!E) return '';
+    try { if (sbxPens(m)) { if (!state.pinSo) state.pinSo = now; if (E.at < state.pinSo) return ''; } else state.pinSo = 0; } catch (e) { }   // pk-chat-v1 (jacob 12-14 shot: 95:00 '밀착 마크와 강한 압박' pinned through the shoot-out): a play advice from before the shoot-out goes
     var hold = Math.max((ovCfg().hold || 15) * 1000, E.k === 'half' ? 14000 : 0), mn = E.k === 'half' ? '하프타임' : E.when || '';
     if (now - E.at <= hold) ovCapBeat(E.text);   /* cap-once-fm-v1 */
     if (ovCfg().capStyle === 'line') return now - E.at > hold ? '' : '<div class="fc-m ovf-capln' + (now - E.at < 1500 ? ' fresh' : '') + '"><i class="fc-bd cap">' + esc(coachName()) + '</i> <span class="fc-t">' + coNums(capShort(E)) + '</span>' + (mn ? '<em class="cl-t">' + esc(coWhen(mn)) + '</em>' : '') + '</div>';   // cap-line-in-v1: the newest line of the chat for as long as a caption stays, then gone
@@ -22346,6 +22347,7 @@
         }
         state.ovFanBeatAt = now;
         localStorage.setItem('yagobi.fc.seen', String(now));
+        try { fetch('/api/infm?chat=1', { cache: 'no-store' }).catch(function () { }); } catch (e2) { }   // chat-one-v3 (PC kit-49feea2d ❌ 7: cap shown 4115/5529 with the overlay chat up): the overlay chat tells the DLL itself; the main window's poll sleeps while it is hidden
         break;
       }
     } catch (e) { }
@@ -22535,7 +22537,7 @@
       if ((c.cap && (capAlive() || capPinHost())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
       try { if (ovcChat()) want = []; } catch (e) { }   // ov-look-v1: in C the 비서 line is the top window's card
-      if (near3d && !talkNow && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
+      if (near3d && !talkNow && c.strip && po != null) stripHtml = '<span class="ov-tag"><i></i><b>' + (sbxPens(m) ? '승부차기' : minute != null ? mcLabel(m) + "'" : 'LIVE') + '</b></span>' + cell('점유율', Math.round(po), 100 - Math.round(po)) + cell('슈팅', g('TotalShots', 1), g('TotalShots', 0)) + cell('유효', g('ShotsOnTarget', 1), g('ShotsOnTarget', 0)) + cell('xG', g('ExpectedGoals', 1), g('ExpectedGoals', 0), 2);
     }
     set(head, headHtml);
     // ov-one-v1: the board sits under the chat lines while the chat box itself is up (never with the small 'back soon' chip)

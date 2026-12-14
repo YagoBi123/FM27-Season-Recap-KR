@@ -575,6 +575,16 @@
   var PL_TOK = /\{(g|p|a)(\|[^}]*)?\}/;
   function plKey(tpl, x) { tpl = String(tpl || ''); var s = C.snap || {}, m = tpl.match(PL_TOK); if (m) { var v = m[1] === 'g' ? (x && x.g) || s.g : m[1] === 'a' ? (x && x.a) || s.a : (x && x.p) || s.p; return v ? String(v) : ''; }
     var men = s.men || []; for (var i = 0; i < men.length; i++) { var n = men[i] && men[i].name ? last(men[i].name) : ''; if (n && n.length >= 3 && tpl.indexOf(n) >= 0) return n; } return ''; }
+  // pk-chat-v1: shoot-out lines (no score, no minute, no tactics); {o} = the other club
+  var PK_L = ['승부차기 간다…', '심장 터질 것 같음', '키퍼 제발 하나만', '가운데로 차라 가운데로', '골키퍼 방향 읽어라', '손이 떨려서 못 보겠다', '눈 감고 본다', '이거 진짜 운이다',
+    '침착하게만 차자', '파넨카 하지 마라 제발', '구석으로!!', '키퍼 오늘 각성해줘', '{o} 키커 떨고 있다', '실축 하나만 나와라', '여기서 끝내자', '아 못 보겠어',
+    '물 한 잔 마시고 옴', '승부차기는 멘탈 싸움', '키커 순서 괜찮나', '첫 번째 키커 중요하다', '서든데스까지 가는 거 아니지?', '다리 풀리겠다', '이건 FM 신이 정한다', '키퍼 손 끝에 걸려라',
+    '{o} 키퍼 키 크다…', '차분하게 넣자', '누가 차든 믿는다', '우리 키퍼 PK 잘 막던데', '심박수 실화냐', '승부차기 너무 싫어 ㅠ', '골대 맞고 나가라 {o}', '마지막까지 응원한다'];
+  function pkSay(now) {
+    var R = C.recent || [], tpl = pickFresh(PK_L, R); if (!tpl) return;
+    var per = pickPer('idleD'), who = pickChatter(per) || pickChatter('jjin'); if (!who) return; who.busy = now;
+    C.q.push({ at: now, who: who, tpl: tpl, x: {}, sit: 'pk', gm: null });
+  }
   function burst(sit, x, n, spread, rep) {
     var plB = {}, plCap = sit === 'goal' ? 3 : 2, RK = C.plR || (C.plR = []);
     try { if (Y.chatLive && !rep) Y.chatLive.note(sit, x, C); } catch (e) { }   // chatlive-v1 · mo-once-v1 (audit 12-09: big-quiet's repeats counted as new moments → '오늘 큰 찬스 23번째 놓침')
@@ -708,7 +718,13 @@
     var now = Date.now(), lead = s.us - s.ts; if (!C.over) { C.low = Math.min(C.low || 0, lead); C.high = Math.max(C.high || 0, lead); }
     // clock that stands still after 90' = the match is over (as the coach reads it)
     var ckK = m.time + '|' + s.us + '-' + s.ts + (m.replay === 'True' ? '|r' + now : ''); if (P.ck !== ckK) { P.ck = ckK; P.ckAt = now; }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
-    if (s.pso) C.pso = s.pso; if (s.so) C.so = 1; if (!C.over && (s.done || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
+    if (s.pso) C.pso = s.pso; if (s.so) C.so = 1;
+    // pk-chat-v1 (jacob 12-14 "승부차기나오니까 자막 이상" + "경기끝났는데도 경기하는거처럼"): the shoot-out's end = FM's result (pso), FM's period says
+    // full time, or 40 s with no new kick after 10; extra time won outright ends on a still clock after 120'
+    var pkN = (m.hInc || []).concat(m.aInc || []).filter(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }).length; if (P.pkN !== pkN) { P.pkN = pkN; P.pkAt = now; }
+    var ftNow = /full|종료|경기 끝|finished/i.test(s.per) || (C.so && !!s.pso) || (s.min >= 120 && s.us !== s.ts && !C.so && now - P.ckAt > 15000);
+    C.pkQuiet = !!(C.so && pkN >= 10 && now - (P.pkAt || now) > 40000);   // shoot-out over, FM's result not in yet: the room holds its breath (no lines) until it is
+    if (!C.over && (s.done || ftNow || (s.min >= 90 && s.min < 100 && (s.us !== s.ts || !/컵|cup|trophy|shield|플레이오프|play-?off|결승|final|트로피|vase|챔피언스|유로파|컨퍼런스|champions|europa|conference/i.test(String(m.comp || '') + ' ' + String(m.stage || ''))) && !/extra|penalt|shoot/i.test(s.per) && now - P.ckAt > 12000))) { end(s); }   // cup-result-v1: a level cup tie waits for ET/penalties   // settle-fast-v1: 12 s of a stopped clock after 90' (a manager pausing for a sub must not end it)
     if (C.over) { P.us = s.us; P.ts = s.ts; return; }
     C.spW = 0; try { var hz = Y.spoilSc && Y.spoilSc(m, 1); if (hz && hz.wait) { C.spW = 1; s = Object.assign({}, s, { us: mh ? hz.hs : hz.as, ts: mh ? hz.as : hz.hs }); } } catch (e) { }   // spoil-v1: the reactions wait for FM's highlight (settling above used the real score)
     try { if (!C.over || !C.pulse) C.pulse = fanPulse(d, s); } catch (e) { }   /* fan-pulse-v1: after the hold, so the number never moves before the chat shows the goal */
@@ -824,6 +840,7 @@
   function end(s) {
     if (C.pso && !s.pso) s.pso = C.pso;
     try { regSettle(s); } catch (e) { }
+    C.q = C.q.filter(function (j) { return j.sys || j.don || j.subMsg || j.staff || j.ev || j.keep; });   // pk-chat-v1: play talk still queued at the final whistle goes
     C.over = true; var k = RW(s) > 0 ? 'ftW' : RW(s) < 0 ? 'ftL' : 'ftD';
     C.mood = k === 'ftW' ? 96 : k === 'ftL' ? 12 : 50;
     sys('mod', rnd(MODL[k]), {}, 0); burst(k, { p: s.best ? last(s.best.name) : '' }, rint(BURST[k][0], BURST[k][1]), 16000);
@@ -914,7 +931,8 @@
     // quiet spells: someone always has something to say
     if (!C.over && now >= C.nextIdle && C.q.length < 3 && C.snap) {
       var s = C.snap, sit = s.min < 12 && s.us === 0 && s.ts === 0 ? 'idle0' : RW(s) > 0 ? 'idleW' : RW(s) < 0 ? 'idleL' : 'idleD';
-      if (now < (C.bigTo || 0) && C.bigSit) burst(C.bigSit, C.bigX || {}, 1, 0, true);   // big-quiet-v1: no small talk, jokes, donations or polls right after a goal / red card / woodwork
+      if (C.so) { if (!C.pkQuiet) pkSay(now); C.nextIdle = now + rint(1800, 4200) / crowdF(); }   // pk-chat-v1: in the shoot-out only kick / keeper / nerve lines, no play talk, staff, polls or jokes
+      else if (now < (C.bigTo || 0) && C.bigSit) burst(C.bigSit, C.bigX || {}, 1, 0, true);   // big-quiet-v1: no small talk, jokes, donations or polls right after a goal / red card / woodwork
       else if (now - (C.staffAt || 0) > rint(40000, 80000)) { C.staffAt = now; var r0 = Math.random(), lastW = C.msgs.slice(-4).filter(function (m) { return m.who && !m.who.staff; }).pop();
         if (r0 < 0.4) staffSay('bj', chance(0.4) ? 'joke' : chance(0.45) ? 'promo' : 'idle', {}, 0); else if (r0 < 0.65 && lastW) staffSay('bj', 'read', { n: lastW.who.nick }, 600); else if (r0 < 0.85) { var nw = someone(); if (nw) staffSay('mgr', 'greet', { n: nw.nick }, 0); } else if (s.min > 10 && s.min < 80 && !C.seen.poll2) { C.seen.poll2 = 1; poll(0); } else staffSay('mgr', 'notice', {}, 0); }
       else if (chance(0.05) && cfg().don) donate('idle', {}, 0);
@@ -923,7 +941,7 @@
       else if (Y.chatLive && chance(0.2) && (function () { try { var rp = Y.chatLive.talk(C); if (rp) { C.q.push(rp); return true; } } catch (e) { } return false; })()) { }   // chatlive-v1: @replies
       else burst(sit, {}, 1, 0);
       var base = c.speed === 'slow' ? [5500, 9500] : c.speed === 'fast' ? [900, 2000] : [2200, 4600];   // chat-pace-v1
-      C.nextIdle = now + rint(base[0], base[1]) * paceMul(s) / crowdF() * Math.max(0.5, syncF());   // chat-sync-v1
+      if (!C.so) C.nextIdle = now + rint(base[0], base[1]) * paceMul(s) / crowdF() * Math.max(0.5, syncF());   // chat-sync-v1
     }
     if (C.over && !C.q.length && now - (C.overAt || (C.overAt = now)) > 60000) { stopTimer(); }
     // viewers wander, jump with the excitement
