@@ -27698,11 +27698,6 @@
   // They get the shared helpers through window.YG and give back their screens through YG.mods.
   var MODS = {}, MOD_WAIT = {}, MOD_RE = {};
   function loadMod(name, done) {
-    // The shop and settlement API must be ready before fanchat callbacks run.
-    if (name === 'fanchat' && MODS.fcclub !== true) {
-      loadMod('fcclub', function () { loadMod(name, done); });
-      return false;
-    }
     if (MODS[name] === true) { if (done) done(); return true; }
     (MOD_WAIT[name] = MOD_WAIT[name] || []).push(done || function () { });
     if (MODS[name] === 'loading') return false;
