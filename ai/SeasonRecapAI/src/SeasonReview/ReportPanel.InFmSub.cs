@@ -35,7 +35,6 @@ namespace SeasonReview
                     if (p.on > 0 && _entered.Add(p.name) && _ready && enabled && !_left.Contains(p.name)) _in.Add(p);
                 }
                 _ready = true;
-                // Exact minute first. A missing off minute (gone) can then use the entrant's clock.
                 for (int pass = 0; pass < 2; ++pass)
                 for (int j = 0; j < _out.Count; ++j)
                 {
@@ -179,18 +178,19 @@ namespace SeasonReview
             return x >= b.xMin && x <= b.xMax && y >= b.yMin && y <= b.yMax;
         }
 
-        private const float SubCardW = 408f;
+        private const float SubCardW = 384f;
+        private static float SubCardWidth => Mathf.Max(SubCardW, (12f / PpPanelScale()) * 24.5f);
 
         private void PlaceSub()
         {
             if (_mvSub.HasCustomPos) return;
-            float scale = PpPanelScale(), right = RightBesidePp(24f, SubCardW), x = Screen.width / scale - right, y = right > 24f ? 232f : 148f;
-            float estH = 42f + Math.Min(3, _subActive?.Pairs.Count ?? 1) * (12f / scale > 15f ? 56f : 50f);
+            float scale = PpPanelScale(), cardW = SubCardWidth, right = RightBesidePp(24f, cardW), x = Screen.width / scale - right, y = right > 24f ? 232f : 148f;
+            float estH = 38f + Math.Min(3, _subActive?.Pairs.Count ?? 1) * (12f / scale > 16f ? 52f : 45f);
             void Avoid(VisualElement el)
             {
                 if (el == null) return;
                 var b = el.worldBound;
-                if (x > b.xMin && x - SubCardW < b.xMax && y < b.yMax && y + estH > b.yMin) y = b.yMax + 8f;
+                if (x > b.xMin && x - cardW < b.xMax && y < b.yMax && y + estH > b.yMin) y = b.yMax + 8f;
             }
             if (IsInFmGoalShowing) Avoid(_igCard);
             if (IsInFmScorerShowing) Avoid(_scorerCard);
@@ -207,32 +207,34 @@ namespace SeasonReview
             _subObject = host; root.pickingMode = PickingMode.Ignore; _subAlpha = _subRight = _subTop = -1f;
             var look = _igLook; bool mine = q.Home == d.mineHome;
             Color edge = mine ? look.ResolveClubEdge(TryGetOurClubColor()) : OppClubRing(look);
-            float min = Mathf.Max(13.5f, 12f / PpPanelScale()), numFs = Mathf.Max(15f, min);
+            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), bodyFs = Mathf.Max(17f, minFs), numFs = Mathf.Max(16.5f, minFs), clubFs = Mathf.Max(20f, minFs + 1.5f);
+            float cardW = SubCardWidth;
 
             var box = _subBox = MakeFtCol();
-            StyleWebCard(box, look, edge, 4f, _weblookOn ? 3f : 7f);
-            box.style.position = new StyleEnum<Position>(Position.Absolute); box.style.width = new StyleLength(SubCardW);
+            StyleWebCard(box, look, edge, 4f, _weblookOn ? 3f : 6f);
+            box.style.position = new StyleEnum<Position>(Position.Absolute); box.style.width = new StyleLength(cardW);
             if (_clip) box.style.overflow = _hidden;
-            Pad(box, _weblookOn ? 11f : 0f, _weblookOn ? 8f : 0f);
+            Pad(box, _weblookOn ? 10f : 0f, _weblookOn ? 7f : 0f);
 
             var head = MakeFtRow();
+            head.style.minHeight = new StyleLength(26f);
             string minStr = FormatMinute(ScoreText(q.Minute)), clubStr = ShortClub(q.Home ? d.home : d.away);
             string tail = q.Pairs.Count > 3 ? "외 " + ScoreText(q.Pairs.Count - 3) + "명" : (mine && d.qsSubs >= 0 ? "남은 " + ScoreText(d.qsSubs.Value) + "명" : "");
             if (_weblookOn)
             {
-                head.style.paddingBottom = new StyleLength(5f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(look.Divider);
-                head.Add(GoalLabel("교체", Mathf.Max(14f, min), look.Dim, true));
-                var club = GoalLabel(clubStr, Mathf.Max(16f, min), look.Text, true); club.style.marginLeft = new StyleLength(7f); head.Add(club);
-                var pill = GoalLabel(minStr, Mathf.Max(14f, min), look.Accent, true); pill.style.marginLeft = new StyleLength(7f); StyleWebMinPill(pill, look, mine); head.Add(pill);
+                head.style.paddingBottom = new StyleLength(4f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(look.Divider);
+                head.Add(GoalLabel("교체", tagFs, look.Dim, true));
+                var club = GoalLabel(clubStr, clubFs, look.Text, true); club.style.marginLeft = new StyleLength(6f); head.Add(club);
+                var pill = GoalLabel(minStr, tagFs, look.Accent, true); pill.style.marginLeft = new StyleLength(6f); StyleWebMinPill(pill, look, mine); head.Add(pill);
                 var sp = new VisualElement { pickingMode = PickingMode.Ignore }; sp.style.flexGrow = new StyleFloat(1f); head.Add(sp);
-                if (tail.Length > 0) head.Add(GoalLabel(tail, min, look.Dim, q.Pairs.Count > 3));
+                if (tail.Length > 0) head.Add(GoalLabel(tail, tagFs, look.Dim, q.Pairs.Count > 3));
             }
             else
             {
-                Pad(head, 9f, 5f); head.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.15f));
-                head.Add(GoalLabel("교체 · " + minStr, Mathf.Max(16.5f, min), look.Accent, true));
-                var club = GoalLabel(clubStr, Mathf.Max(15.5f, min), look.Text, true); club.style.marginLeft = new StyleLength(9f); club.style.flexGrow = new StyleFloat(1f); head.Add(club);
-                if (tail.Length > 0) head.Add(GoalLabel(tail, min, look.Dim, q.Pairs.Count > 3));
+                Pad(head, 9f, 4f); head.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.15f));
+                head.Add(GoalLabel("교체 · " + minStr, bodyFs, look.Accent, true));
+                var club = GoalLabel(clubStr, clubFs, look.Text, true); club.style.marginLeft = new StyleLength(8f); club.style.flexGrow = new StyleFloat(1f); head.Add(club);
+                if (tail.Length > 0) head.Add(GoalLabel(tail, tagFs, look.Dim, q.Pairs.Count > 3));
             }
 
             _subBody = MakeFtCol(); box.Add(head); box.Add(_subBody);
@@ -240,26 +242,26 @@ namespace SeasonReview
             for (int i = 0; i < n; ++i)
             {
                 var (a, b) = q.Pairs[i]; var row = MakeFtRow();
-                Pad(row, _weblookOn ? 1f : 8f, n >= 3 ? 4f : 6f);
+                Pad(row, _weblookOn ? 1f : 8f, n >= 3 ? 3.5f : 5f);
                 if (_weblookOn) { if (i < n - 1) StyleWebHairlineRow(row, look); }
                 else { row.style.borderTopWidth = new StyleFloat(1f); row.style.borderTopColor = new StyleColor(look.Divider); }
-                SubPlayer(row, a, false, edge, min, numFs);
-                SubPlayer(row, b, true, edge, min, numFs);
+                SubPlayer(row, a, false, edge, tagFs, bodyFs, numFs);
+                SubPlayer(row, b, true, edge, tagFs, bodyFs, numFs);
                 _subBody.Add(row);
             }
             root.Add(box);
-            _mvSub.AttachHeader(this, head, box, box, look, true, 24f, 148f, SubCardW, folded => { SetFtDisplay(_subBody, !folded); if (_weblookOn) head.style.borderBottomWidth = new StyleFloat(folded ? 0f : 1f); });
+            _mvSub.AttachHeader(this, head, box, box, look, true, 24f, 148f, cardW, folded => { SetFtDisplay(_subBody, !folded); if (_weblookOn) head.style.borderBottomWidth = new StyleFloat(folded ? 0f : 1f); });
         }
 
-        private void SubPlayer(VisualElement row, LiveMatch.Man p, bool entry, Color clubEdge, float min, float numFs)
+        private void SubPlayer(VisualElement row, LiveMatch.Man p, bool entry, Color clubEdge, float tagFs, float bodyFs, float numFs)
         {
             var l = _igLook; Color arrowCol = entry ? (l.Light ? EnsureContrast(PpGreen, l.Bg, 4.5f, true) : PpGreen) : l.CancelEdge;
             var col = MakeFtRow();
             col.style.flexGrow = col.style.flexShrink = new StyleFloat(1f); col.style.flexBasis = new StyleLength(0f); col.style.minWidth = new StyleLength(0f);
-            if (entry) { col.style.marginLeft = new StyleLength(7f); col.style.paddingLeft = new StyleLength(7f); col.style.borderLeftWidth = new StyleFloat(1f); col.style.borderLeftColor = new StyleColor(l.Divider); }
+            if (entry) { col.style.marginLeft = new StyleLength(6f); col.style.paddingLeft = new StyleLength(6f); col.style.borderLeftWidth = new StyleFloat(1f); col.style.borderLeftColor = new StyleColor(l.Divider); }
             row.Add(col);
 
-            BuildFtFace(l, 36f, out var ring, out var face, out var init); col.Add(ring);
+            BuildFtFace(l, 32f, out var ring, out var face, out var init); col.Add(ring);
             BindFtFace(ring, face, init, p.name, clubEdge);
             if (!_scorerFaces.ContainsKey(p.name.Trim()) && !_scorerFaces.ContainsKey(ShortPerson(p.name)) && LiveHub.FaceByName(p.name) is { } img)
                 _subLoads.Add((face, init, img, Task.Run(() => {
@@ -267,15 +269,15 @@ namespace SeasonReview
                     catch (Exception) { return null; }
                 })));
 
-            var stack = MakeFtCol(); stack.style.marginLeft = new StyleLength(7f); stack.style.flexGrow = stack.style.flexShrink = new StyleFloat(1f); stack.style.minWidth = new StyleLength(0f);
+            var stack = MakeFtCol(); stack.style.marginLeft = new StyleLength(6f); stack.style.flexGrow = stack.style.flexShrink = new StyleFloat(1f); stack.style.minWidth = new StyleLength(0f);
             col.Add(stack);
-            var nm = GoalLabel(FtName(p.name), Mathf.Max(15f, min), entry ? l.Text : Color.Lerp(l.Text, l.Dim, 0.25f), true); AllowWrap(nm); stack.Add(nm);
+            var nm = GoalLabel(FtName(p.name), bodyFs, entry ? l.Text : Color.Lerp(l.Text, l.Dim, 0.25f), true); AllowWrap(nm); stack.Add(nm);
 
-            var meta = MakeFtRow(); meta.style.marginTop = new StyleLength(2f); stack.Add(meta);
-            var arr = GoalLabel(entry ? "▲" : "▼", min, arrowCol, true); arr.style.marginRight = new StyleLength(5f); arr.style.flexShrink = new StyleFloat(0f); meta.Add(arr);
+            var meta = MakeFtRow(); meta.style.marginTop = new StyleLength(1.5f); stack.Add(meta);
+            var arr = GoalLabel(entry ? "▲" : "▼", tagFs, arrowCol, true); arr.style.marginRight = new StyleLength(4f); arr.style.flexShrink = new StyleFloat(0f); meta.Add(arr);
             if (entry)
             {
-                var pos = GoalLabel(LiveHub.PosByName(p.name) ?? "교체", min, l.Accent, true);
+                var pos = GoalLabel(LiveHub.PosByName(p.name) ?? "교체", tagFs, l.Accent, true);
                 if (_weblookOn) { pos.style.backgroundColor = new StyleColor(l.CloseBg); Round(pos, 2.5f); Pad(pos, 5f, 0.5f); }
                 meta.Add(pos);
             }
@@ -285,7 +287,7 @@ namespace SeasonReview
                 var rt = GoalLabel(p.rating?.ToString("0.0", CultureInfo.InvariantCulture) ?? "–", numFs, l.Accent, true);
                 if (_weblookOn && rv > 0f) { byte tier = RatingColorTier(rv); rt.style.backgroundColor = new StyleColor(RatingPillBg(tier)); rt.style.color = new StyleColor(Color.white); Round(rt, 3f); Pad(rt, 5f, 0.5f); }
                 meta.Add(rt);
-                if (p.cond.HasValue) { var cd = GoalLabel(ScoreText(p.cond.Value) + "%", numFs, ColorForCondTier(CondColorTier(p.cond.Value), l), true); cd.style.marginLeft = new StyleLength(6f); meta.Add(cd); }
+                if (p.cond.HasValue) { var cd = GoalLabel(ScoreText(p.cond.Value) + "%", tagFs, ColorForCondTier(CondColorTier(p.cond.Value), l), true); cd.style.marginLeft = new StyleLength(5f); meta.Add(cd); }
             }
         }
 

@@ -22,7 +22,8 @@ namespace SeasonReview
         private readonly List<Flash> _ogQueue = new(16);
         private GameObject _ogObject;
         private PanelSettings _ogSettings;
-        private const float OgCardW = 508f;
+        private const float OgCardW = 436f;
+        private static float OgCardWidth => Mathf.Max(OgCardW, (12f / PpPanelScale()) * 27.5f);
         private VisualElement _ogBox, _ogHead, _ogBody, _ogSecond;
         private readonly Label[,] _ogLabels = new Label[2, 5];
         private readonly VisualElement[,] _ogDots = new VisualElement[2, 2];
@@ -67,7 +68,6 @@ namespace SeasonReview
             if (_ogHome != c.Home || _ogAway != c.Away || _ogKey != (m.date ?? "")) {
                 ResetOther(); _ogHome = c.Home; _ogAway = c.Away; _ogKey = m.date ?? "";
             }
-            // HoldForSpoiler belongs to our fixture. Other fixtures use the same delay independently.
             var safe = HoldForSpoiler(now, c);
             bool held = safe.Hs != c.Hs || safe.As != c.As;
             if (now >= _ogPoll) { _ogPoll = now.AddSeconds(1); PollOther(now, held); }
@@ -94,7 +94,6 @@ namespace SeasonReview
             ((r.Pos > 0 && us.Pos > 0 && Math.Abs(r.Pos.Value - us.Pos.Value) <= 3)
             || (r.Pts.HasValue && us.Pts.HasValue && Math.Abs(r.Pts.Value - us.Pts.Value) <= 6));
 
-        // The live table can already include this goal. Never add the points twice or break ties by guessing.
         private static int OtherRank(Standing[] table, int n, Standing us)
         {
             if (!us.Pts.HasValue || !us.Gd.HasValue) return 0;
@@ -159,60 +158,62 @@ namespace SeasonReview
         {
             var (host, root, _) = CreateDocument(OwnName + "InFmOther", 2.7f, out var own);
             _ogObject = host; _ogSettings = own; root.pickingMode = PickingMode.Ignore; var l = _igLook;
-            float minFs = 12f / PpPanelScale(), clubFs = Mathf.Max(15.5f, minFs), scoreFs = Mathf.Max(17.5f, minFs + 1f);
-            _ogFont = Mathf.Max(14f, minFs);
+            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), clubFs = Mathf.Max(17f, minFs), scoreFs = Mathf.Max(20.5f, minFs + 2f);
+            float cardW = OgCardWidth;
+            _ogFont = tagFs;
 
             var box = _ogBox = MakeFtCol();
-            box.style.position = Position.Absolute; box.style.top = 168f; box.style.width = new StyleLength(OgCardW);
+            box.style.position = Position.Absolute; box.style.top = 168f; box.style.width = new StyleLength(cardW);
             StyleWebCard(box, l, l.Accent, _weblookOn ? 4f : 3.5f, _weblookOn ? 3f : 6f);
             if (_clip) box.style.overflow = _hidden;
-            Pad(box, _weblookOn ? 12f : 10f, _weblookOn ? 8f : 6f); root.Add(box);
+            Pad(box, _weblookOn ? 10f : 9f, _weblookOn ? 7f : 6f); root.Add(box);
 
             _ogBall = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(new Action<MeshGenerationContext>(PaintPpBall));
             var head = _ogHead = MakeHtRow();
-            head.style.paddingBottom = new StyleLength(5f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(l.Divider);
+            head.style.minHeight = new StyleLength(26f);
+            head.style.paddingBottom = new StyleLength(4f); head.style.borderBottomWidth = new StyleFloat(1f); head.style.borderBottomColor = new StyleColor(l.Divider);
             var ball = new VisualElement { pickingMode = PickingMode.Ignore, generateVisualContent = _ogBall };
-            ball.style.width = ball.style.height = 14f; ball.style.marginRight = 6f; ball.style.flexShrink = 0f; head.Add(ball);
+            ball.style.width = ball.style.height = 14f; ball.style.marginRight = 5f; ball.style.flexShrink = 0f; head.Add(ball);
             head.Add(GoalLabel("다른 경기 골", _ogFont, _weblookOn ? l.Dim : l.Accent, true));
-            var min0 = _ogLabels[0, 0] = GoalLabel("", _ogFont, l.Accent, true); min0.style.marginLeft = 7f; min0.style.flexShrink = 0f;
+            var min0 = _ogLabels[0, 0] = GoalLabel("", _ogFont, l.Accent, true); min0.style.marginLeft = 6f; min0.style.flexShrink = 0f;
             if (_weblookOn) StyleWebMinPill(min0, l, true);
-            var rk0 = _ogLabels[0, 4] = GoalLabel("", _ogFont, l.Accent, true); rk0.style.marginLeft = 7f; rk0.style.flexShrink = 0f; Round(rk0, 2.5f); Pad(rk0, 6f, 1f);
+            var rk0 = _ogLabels[0, 4] = GoalLabel("", _ogFont, l.Accent, true); rk0.style.marginLeft = 6f; rk0.style.flexShrink = 0f; Round(rk0, 2.5f); Pad(rk0, 5.5f, 1f);
             var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = 1f;
             head.Add(min0); head.Add(rk0); head.Add(hsp); box.Add(head);
 
             _ogBody = MakeFtCol();
             for (int i = 0; i < 2; i++) {
                 var row = MakeHtRow(); if (i == 1) _ogSecond = row;
-                Pad(row, 2f, 5f);
+                Pad(row, 2f, 4f);
                 if (i == 1) {
                     row.style.borderTopWidth = new StyleFloat(1f); row.style.borderTopColor = new StyleColor(l.Divider);
-                    var min1 = _ogLabels[1, 0] = GoalLabel("", _ogFont, l.Accent, true); min1.style.marginRight = 6f; min1.style.flexShrink = 0f;
+                    var min1 = _ogLabels[1, 0] = GoalLabel("", _ogFont, l.Accent, true); min1.style.marginRight = 5f; min1.style.flexShrink = 0f;
                     if (_weblookOn) StyleWebMinPill(min1, l, true);
                     row.Add(min1);
                 }
                 var hm = _ogLabels[i, 1] = GoalLabel("", clubFs, l.Text, false); hm.style.flexGrow = hm.style.flexShrink = 1f; hm.style.minWidth = 0f; AllowWrap(hm);
                 Try(() => hm.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-                var dH = _ogDots[i, 0] = MakeOgGoalDot(l.Accent, 5f, 0f);
-                var sc = _ogLabels[i, 2] = GoalLabel("", scoreFs, l.Accent, true); sc.style.marginLeft = sc.style.marginRight = 8f; sc.style.flexShrink = 0f;
-                sc.style.backgroundColor = new StyleColor(l.CloseBg); Round(sc, _weblookOn ? 3f : 4f); Pad(sc, 9f, 1.5f);
+                var dH = _ogDots[i, 0] = MakeOgGoalDot(l.Accent, 4f, 0f);
+                var sc = _ogLabels[i, 2] = GoalLabel("", scoreFs, l.Accent, true); sc.style.marginLeft = sc.style.marginRight = 7f; sc.style.flexShrink = 0f;
+                sc.style.backgroundColor = new StyleColor(l.CloseBg); Round(sc, _weblookOn ? 3f : 4f); Pad(sc, 8f, 1f);
                 if (_weblookOn) { sc.style.borderTopWidth = sc.style.borderBottomWidth = sc.style.borderLeftWidth = sc.style.borderRightWidth = new StyleFloat(1f); sc.style.borderTopColor = sc.style.borderBottomColor = sc.style.borderLeftColor = sc.style.borderRightColor = new StyleColor(l.Border); }
-                var dA = _ogDots[i, 1] = MakeOgGoalDot(l.Accent, 0f, 5f);
+                var dA = _ogDots[i, 1] = MakeOgGoalDot(l.Accent, 0f, 4f);
                 var aw = _ogLabels[i, 3] = GoalLabel("", clubFs, l.Text, false); aw.style.flexGrow = aw.style.flexShrink = 1f; aw.style.minWidth = 0f; AllowWrap(aw);
                 row.Add(hm); row.Add(dH); row.Add(sc); row.Add(dA); row.Add(aw);
-                if (i == 1) { var rk1 = _ogLabels[1, 4] = GoalLabel("", _ogFont, l.Accent, true); rk1.style.marginLeft = 6f; rk1.style.flexShrink = 0f; Round(rk1, 2.5f); Pad(rk1, 5f, 1f); row.Add(rk1); }
+                if (i == 1) { var rk1 = _ogLabels[1, 4] = GoalLabel("", _ogFont, l.Accent, true); rk1.style.marginLeft = 5f; rk1.style.flexShrink = 0f; Round(rk1, 2.5f); Pad(rk1, 5f, 1f); row.Add(rk1); }
                 _ogBody.Add(row);
             }
             box.Add(_ogBody); _ogClose = CloseOther;
-            _mvOther.AttachHeader(this, head, box, box, l, false, 706f, 168f, OgCardW, FoldOther);
+            _mvOther.AttachHeader(this, head, box, box, l, false, CentreX(cardW), 168f, cardW, FoldOther);
         }
         private static VisualElement MakeOgGoalDot(Color col, float ml, float mr) {
             var d = new VisualElement { pickingMode = PickingMode.Ignore };
-            d.style.width = d.style.height = 6f; d.style.marginLeft = ml; d.style.marginRight = mr; d.style.flexShrink = 0f;
+            d.style.width = d.style.height = 5.5f; d.style.marginLeft = ml; d.style.marginRight = mr; d.style.flexShrink = 0f;
             d.style.backgroundColor = new StyleColor(col); Round(d, 3f); return d;
         }
         private void FoldOther(bool fold)
         {
-            _ogBox.style.width = new StyleLength(OgCardW);
+            _ogBox.style.width = new StyleLength(OgCardWidth);
             if (_ogHead != null) _ogHead.style.borderBottomWidth = new StyleFloat(fold ? 0f : 1f);
             SetHtDisplay(_ogBody, !fold); SetHtDisplay(_ogSecond, !fold && _ogShown > 1);
         }
@@ -221,11 +222,12 @@ namespace SeasonReview
             if (_ogBox == null) BuildOther();
             if (_ogBroken) return;
             var l = _igLook;
+            float cardW = OgCardWidth;
             if (!_mvOther.HasCustomPos) {
                 float w = Screen.width / PpPanelScale();
                 bool busy = (IsInFmGoalShowing && _igPlace == "tc") || (IsInFmScorerShowing && _scorerPlace == "tc")
                     || (_infoVisible && _infoPlace == "tc") || _ipSlots[0]?.Visible == true || (_barOn && _moveOn && _barPlace == "tc");
-                _ogBox.style.left = w - RightBesidePp(busy ? w - (OgCardW + 24f) : (w - OgCardW) / 2f, OgCardW) - OgCardW;
+                _ogBox.style.left = w - RightBesidePp(busy ? w - (cardW + 24f) : (w - cardW) / 2f, cardW) - cardW;
             }
             for (int i = 0; i < _ogShown; i++) {
                 var q = _ogQueue[i]; var s = q.Score;

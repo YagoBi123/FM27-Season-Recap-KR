@@ -5,14 +5,14 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SeasonReview {
-    /// <summary>infm-pktrack-v1 (LAB, default OFF): live penalty shoot-out tracker at top-centre (&lt;= 520 x 120 px) with sudden-death expansion and 3 s win/loss handoff.</summary>
+    /// <summary>infm-pktrack-v1 (LAB, default OFF): live penalty shoot-out tracker at top-centre with sudden-death expansion and 3 s win/loss handoff.</summary>
     internal sealed partial class ReportPanel {
-        private const float PkMaxW = 516f, PkTopY = 96f;
+        private const float PkMaxW = 468f, PkTopY = 96f;
         private const int PkMaxSlots = 10;
         private const double PkEndHoldSec = 3.0;
         private GameObject _pkObject;
         private PanelSettings _pkSettings;
-        private VisualElement _pkHolder, _pkCard, _pkTopBand, _pkBody;
+        private VisualElement _pkHolder, _pkCard, _pkTopBand, _pkBody, _pkWrap;
         private Label _pkHomeClub, _pkAwayClub, _pkScoreLbl, _pkSubLbl, _pkTagLbl;
         private readonly VisualElement[] _pkHomeSlots = new VisualElement[PkMaxSlots], _pkAwaySlots = new VisualElement[PkMaxSlots];
         private readonly Label[] _pkHomeGlyph = new Label[PkMaxSlots], _pkAwayGlyph = new Label[PkMaxSlots];
@@ -67,7 +67,7 @@ namespace SeasonReview {
             bool hasBrk = TryParseBracketPk(m.mscore, out int bh, out int ba) || TryParseBracketPk(m.period, out bh, out ba);
             string p = m.period ?? "";
             bool perPk = p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("승부", StringComparison.Ordinal) >= 0;
-            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) return false;   // pk-gate-v1 (Fable FIX-5): incident 7/8 alone (unconfirmed numbers) never starts the tracker
+            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) return false;
             bool pick8 = hasBrk && bh != ba ? (h8 == bh && a8 == ba && (h7 != bh || a7 != ba))
                 : m.homeWon ? (h8 > a8 && h7 <= a7) : m.awayWon && (a8 > h8 && a7 <= h7);
             string hitCode = pick8 ? "8" : "7", missCode = pick8 ? "7" : "8";
@@ -89,10 +89,7 @@ namespace SeasonReview {
             string p = m.period ?? "", hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
             if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
 
-            // pk-fast-v1 (PC fef7fced: ours one kick behind FM): the kicks come in with the full match read (~20 s); during a live
-            // shoot-out ask for one every 4 s (lab pktrack only, a minute or two per cup tie)
-            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(8);   // Fable R-1: a full read takes ~5 s on the PC, so every 8 s (no back-to-back reads)
-                LiveMatch.ReadWanted = true; }
+            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(8); LiveMatch.ReadWanted = true; }
             if (hN != _pkSeenHN || aN != _pkSeenAN) { _pkSeenHN = hN; _pkSeenAN = aN; _pkSeenKickAt = now; }
             bool hold = _ifDelay > 0 && _ifDelay <= 30 && (hN > _pkSpoilHN || aN > _pkSpoilAN || rawPh > _pkSpoilPh || rawPa > _pkSpoilPa) && (now - _pkSeenKickAt).TotalSeconds < _ifDelay;
             if (!hold) {
@@ -131,7 +128,7 @@ namespace SeasonReview {
                 sub = winTone >= 0 ? "승부차기 승리" : "승부차기 패배";
                 _pkSubLbl.style.color = new StyleColor(winTone >= 0 ? look.Accent : look.CancelEdge);
             } else {
-                string nextWho = "";   // pk-gate-v1: the kicker order is FM's own, not ours to guess
+                string nextWho = "";
                 sub = nextWho.Length > 0 ? "다음 키커 · " + nextWho : (codesCertain ? ScoreText(Math.Min(slots, Math.Max(_pkSpoilHN, _pkSpoilAN) + 1)) + "번 키커 차례" : "승부차기 진행 중");
                 _pkSubLbl.style.color = new StyleColor(look.Dim);
             }
@@ -189,7 +186,7 @@ namespace SeasonReview {
                 var red = look.CancelEdge;
                 dot.style.backgroundColor = new StyleColor(new Color(red.r, red.g, red.b, 0.24f));
                 dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor = new StyleColor(red);
-                glyph.text = "✕"; glyph.style.color = new StyleColor(red);
+                glyph.text = "×"; glyph.style.color = new StyleColor(red);
             } else {
                 dot.style.backgroundColor = new StyleColor(look.CloseBg);
                 dot.style.borderTopColor = dot.style.borderBottomColor = dot.style.borderLeftColor = dot.style.borderRightColor = new StyleColor(look.Divider);
@@ -208,15 +205,16 @@ namespace SeasonReview {
             _pkHolder.style.top = new StyleLength(PkTopY); _pkHolder.style.alignItems = new StyleEnum<Align>(Align.Center);
 
             bool thin = _pkBuiltThin = _uiThin && !_moveBroken;
-            float minFs = 12f / PpPanelScale();
+            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), bodyFs = Mathf.Max(17f, minFs), scoreFs = Mathf.Max(23.5f, minFs + 4f);
+            float minW = Mathf.Max(392f, minFs * 25.5f), maxW = Mathf.Max(PkMaxW, minFs * 30.5f);
             _pkCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _pkCard.style.display = DisplayStyle.None; _pkCard.style.maxWidth = new StyleLength(PkMaxW); _pkCard.style.minWidth = new StyleLength(430f);
-            _pkCard.style.maxHeight = new StyleLength(thin ? Mathf.Max(118f, minFs * 7.4f) : 118f); _pkCard.style.backgroundColor = new StyleColor(look.Bg);
+            _pkCard.style.display = DisplayStyle.None; _pkCard.style.maxWidth = new StyleLength(maxW); _pkCard.style.minWidth = new StyleLength(minW);
+            _pkCard.style.backgroundColor = new StyleColor(look.Bg);
             _pkCard.style.borderTopWidth = _pkCard.style.borderRightWidth = _pkCard.style.borderBottomWidth = new StyleFloat(1f);
             _pkCard.style.borderTopColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = new StyleColor(look.Border);
             _pkCard.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f); _pkCard.style.borderLeftColor = new StyleColor(edge);
             if (_clip) _pkCard.style.overflow = _hidden;
-            Round(_pkCard, _weblookOn ? 3f : 8f); Pad(_pkCard, 14f, thin ? 9f : 7f);
+            Round(_pkCard, _weblookOn ? 3f : 7f); Pad(_pkCard, 12f, thin ? 7f : 7f);
 
             _pkTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _pkTopBand.style.position = Position.Absolute;
             _pkTopBand.style.left = _pkTopBand.style.right = _pkTopBand.style.top = new StyleLength(0f); _pkTopBand.style.height = new StyleLength(2f);
@@ -224,54 +222,60 @@ namespace SeasonReview {
             if (_weblookOn || thin) _pkTopBand.style.display = DisplayStyle.None;
             _pkCard.Add(_pkTopBand);
 
+            _pkWrap = MakeFtCol();
             _pkBody = MakeFtRow();
             var rowsCol = new VisualElement { pickingMode = PickingMode.Ignore }; rowsCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column); rowsCol.style.flexGrow = new StyleFloat(1f);
             if (thin)
             {
-                var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, CentreX(480f), PkTopY, 480f,
-                    f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
-                if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) fl.style.fontSize = new StyleLength(Mathf.Max(15f, minFs));
+                var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, CentreX(maxW), PkTopY, maxW,
+                    f => _pkWrap.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
+                if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) fl.style.fontSize = new StyleLength(tagFs);
                 _pkCard.Add(bar);
-                _pkTagLbl = GoalLabel("승부차기", Mathf.Max(12f, minFs), look.Dim, bold: true); _pkTagLbl.style.marginBottom = new StyleLength(3f);
-                rowsCol.Add(_pkTagLbl);
+                var thinHead = MakeFtRow();
+                thinHead.style.minHeight = new StyleLength(Mathf.Max(20f, ThinBtnClearHeight() - 6f));
+                thinHead.style.paddingRight = new StyleLength(ThinBtnClearRight());
+                thinHead.style.marginBottom = new StyleLength(3f);
+                _pkTagLbl = GoalLabel("승부차기", tagFs, look.Dim, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
+                thinHead.Add(_pkTagLbl);
+                _pkWrap.Add(thinHead);
             }
             else
             {
                 var head = MakeFtRow();
-                _pkTagLbl = GoalLabel("승부차기", 14.5f, look.Accent, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
+                _pkTagLbl = GoalLabel("승부차기", tagFs, look.Accent, bold: true); _pkTagLbl.style.flexGrow = new StyleFloat(1f);
                 head.Add(_pkTagLbl);
                 _pkBody.style.marginTop = new StyleLength(4f);
-                if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, CentreX(480f), PkTopY, 480f,
-                    f => _pkBody.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
+                if (!_moveBroken) _mvPk.AttachHeader(this, head, _pkHolder, _pkCard, look, false, CentreX(maxW), PkTopY, maxW,
+                    f => _pkWrap.style.display = f ? DisplayStyle.None : DisplayStyle.Flex);
                 _pkCard.Add(head);
             }
 
-            rowsCol.Add(BuildPkTeamRow(look, out _pkHomeClub, _pkHomeSlots, _pkHomeGlyph, 0f, thin, minFs));
-            rowsCol.Add(BuildPkTeamRow(look, out _pkAwayClub, _pkAwaySlots, _pkAwayGlyph, thin ? 6f : 5f, thin, minFs));
+            rowsCol.Add(BuildPkTeamRow(look, out _pkHomeClub, _pkHomeSlots, _pkHomeGlyph, 0f, bodyFs, tagFs, minFs));
+            rowsCol.Add(BuildPkTeamRow(look, out _pkAwayClub, _pkAwaySlots, _pkAwayGlyph, 5f, bodyFs, tagFs, minFs));
 
             var rightCol = new VisualElement { pickingMode = PickingMode.Ignore }; rightCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            rightCol.style.marginLeft = new StyleLength(12f); rightCol.style.paddingLeft = new StyleLength(12f);
+            rightCol.style.marginLeft = new StyleLength(10f); rightCol.style.paddingLeft = new StyleLength(10f);
             rightCol.style.borderLeftWidth = new StyleFloat(1f); rightCol.style.borderLeftColor = new StyleColor(look.Divider);
             rightCol.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _pkScoreLbl = GoalLabel("0 - 0", thin ? Mathf.Max(27f, minFs + 5f) : 24f, look.Accent, bold: true);
-            _pkSubLbl = GoalLabel("", thin ? Mathf.Max(15.5f, minFs) : 14f, look.Dim, bold: true); _pkSubLbl.style.marginTop = new StyleLength(2f);
+            _pkScoreLbl = GoalLabel("0 - 0", scoreFs, look.Accent, bold: true);
+            _pkSubLbl = GoalLabel("", tagFs, look.Dim, bold: true); _pkSubLbl.style.marginTop = new StyleLength(2f);
             rightCol.Add(_pkScoreLbl); rightCol.Add(_pkSubLbl);
 
             _pkBody.Add(rowsCol); _pkBody.Add(rightCol);
-            _pkCard.Add(_pkBody); _pkHolder.Add(_pkCard); root.Add(_pkHolder);
+            _pkWrap.Add(_pkBody); _pkCard.Add(_pkWrap); _pkHolder.Add(_pkCard); root.Add(_pkHolder);
             Array.Clear(_pkHomeState, 0, PkMaxSlots); Array.Clear(_pkAwayState, 0, PkMaxSlots);
             _pkHomeCache = _pkAwayCache = _pkScoreCache = _pkSubCache = _pkTagCache = null; _pkVisible = false;
             _pkCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
             Plugin.L.LogInfo($"In-FM pktrack (lab): built inside FM in {_pkCreateMs:0.0} ms, {how}.");
         }
 
-        private VisualElement BuildPkTeamRow(InFmLook look, out Label clubLbl, VisualElement[] slots, Label[] glyphs, float mt, bool thin = false, float minFs = 12f) {
+        private VisualElement BuildPkTeamRow(InFmLook look, out Label clubLbl, VisualElement[] slots, Label[] glyphs, float mt, float clubFs, float glFs, float minFs) {
             var r = MakeFtRow(); if (mt > 0f) r.style.marginTop = new StyleLength(mt);
-            clubLbl = GoalLabel("", thin ? Mathf.Max(17.5f, minFs) : 15.5f, look.Text, bold: true); clubLbl.style.width = new StyleLength(thin ? 110f : 104f); r.Add(clubLbl);
-            float dotSz = thin ? 23f : 20f, glFs = thin ? Mathf.Max(15.5f, minFs) : 13.5f;
+            clubLbl = GoalLabel("", clubFs, look.Text, bold: true); clubLbl.style.width = new StyleLength(Mathf.Max(98f, minFs * 6.4f)); r.Add(clubLbl);
+            float dotSz = Mathf.Max(21f, minFs + 4f);
             for (int i = 0; i < PkMaxSlots; i++) {
                 var c = slots[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                c.style.width = c.style.height = new StyleLength(dotSz); c.style.marginRight = new StyleLength(4f);
+                c.style.width = c.style.height = new StyleLength(dotSz); c.style.marginRight = new StyleLength(3.5f);
                 c.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => c.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
                 c.style.borderTopWidth = c.style.borderBottomWidth = c.style.borderLeftWidth = c.style.borderRightWidth = new StyleFloat(1.5f);
                 Round(c, dotSz * 0.5f); var g = glyphs[i] = GoalLabel("○", glFs, look.Dim, bold: true); c.Add(g); r.Add(c);
@@ -295,7 +299,7 @@ namespace SeasonReview {
             try { if (_pkObject != null) UnityEngine.Object.Destroy(_pkObject); } catch (Exception) { }
             try { if (_pkSettings != null) UnityEngine.Object.Destroy(_pkSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pktrack (lab): removed (" + why + ").");
-            _mvPk.Detach(); _pkObject = null; _pkSettings = null; _pkHolder = _pkCard = _pkTopBand = _pkBody = null;
+            _mvPk.Detach(); _pkObject = null; _pkSettings = null; _pkHolder = _pkCard = _pkTopBand = _pkBody = _pkWrap = null;
             _pkHomeClub = _pkAwayClub = _pkScoreLbl = _pkSubLbl = _pkTagLbl = null;
             for (int i = 0; i < PkMaxSlots; i++) { _pkHomeSlots[i] = _pkAwaySlots[i] = null; _pkHomeGlyph[i] = _pkAwayGlyph[i] = null; _pkHomeState[i] = _pkAwayState[i] = 0; }
             _pkVisible = false;
