@@ -11,80 +11,96 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     /// <summary>
-    /// infm-ppunify-v1 (GEMINI-58): unified player ratings board (384 px @ 1080p, Option A twin of substitution window A)
-    /// matching ref/pp5_tpl.html — dynamic club-colour header band (GEMINI-57) + slanted 46x44 crest + 'PLAYER RATINGS / 선수 기록' +
-    /// score/vs/minute pill, '체력 · 평점' column titles, gold letter-spaced tactical line headings with fading rule,
-    /// 26 px rows with full names + event marks after name + 22 px pp-ring-num-v1 fitness rings + 34 px coloured rating chips,
-    /// collapsible bench pill chips (ReportPanel.InFmPpBench.cs), and opponent view toggle footer. Zero per-frame allocations.
+    /// ppmix-v1 (GEMINI-67): in-FM player ratings board matching refs/mock.html + mock.css (.B timing tower in Option A clothes) —
+    /// 262 px @ 1080p / 244 px @ 720p, solid rgba(14,15,19,.92) + 4 px left club-colour stripe + 7 px corners,
+    /// (rh+16) club-gradient header with 32 px #f2b134 crest/initial cell + '선수 기록' + minute chip + 2 px gold bottom border,
+    /// (rh+10) '오늘의 선수' MVP strip with gold-ringed circular portrait + name + (f+8) #3fd17a rating,
+    /// user-orderable column layout (pp.cols), (rh-1) pp-ring-num-v1 fitness rings (>=90 #3fd17a / >=84 #f2b134 / <84 #ff6b6b),
+    /// 34x(rh-5) FM-synced rating colour chips (ReportPanel.InFmRatingCol.cs), and always-visible collapsible bench footer.
+    /// Zero per-frame allocations; 2 ms sliced hidden build; System.Math only on Task.Run workers.
     /// </summary>
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 11;
         private readonly byte[] _ppDisplay = new byte[PpMaxRows];
+
+        // ppmix-v1: include packed rating bg/fg so FM preference colour edits update chips in place without rebuilding rows
         private readonly record struct PpRowKey(string Name, string DisplayName, string Position, string Body,
-            int Goals, int Assists, int On, int Off, int Condition, float Rating, bool SubbedOff, bool Red,
-            bool Yellow, bool Injured, bool Warn, bool Blink);
+            int Goals, int Assists, int On, int Off, int Condition, float Rating, uint RtBg, uint RtFg,
+            bool SubbedOff, bool Red, bool Yellow, bool Injured, bool Warn, bool Blink);
         private readonly PpRowKey?[] _ppRowKeys = new PpRowKey?[PpMaxRows];
         private const int PpMaxSubLines = 5;
-        private const float PpWidth1080 = 384f, PpRightX = 16f, PpTopY = 190f;
 
-        private static readonly Color PpBgTop = new Color(0.071f, 0.075f, 0.090f, 0.97f);        // rgba(18,19,23,.97)
-        private static readonly Color PpBorderCol = new Color(1f, 1f, 1f, 0.07f);
-        private static readonly Color PpDefaultClub = new Color(0.427f, 0.102f, 0.149f, 1f);     // #6d1a26
-        private static readonly Color PpDefaultOpp = new Color(0.200f, 0.243f, 0.322f, 1f);      // #333e52
+        // ppmix-v1: exact mock widths (1080p = 262 px, 720p = 244 px)
+        private const float PpWidth1080 = 262f, PpWidth720 = 244f, PpRightX = 16f, PpTopY = 190f;
+
+        // ppmix-v1: mock.css colour tokens + backward-compatible sibling partial constants
+        private static readonly Color PpBgTop = new Color(0.055f, 0.059f, 0.075f, 0.92f);        // rgba(14,15,19,.92)
+        private static readonly Color PpZebraBg = new Color(1f, 1f, 1f, 0.03f);                  // rgba(255,255,255,.03)
+        private static readonly Color PpBorderCol = new Color(1f, 1f, 1f, 0.08f);                // rgba(255,255,255,.08)
+        private static readonly Color PpMvpRuleCol = new Color(1f, 1f, 1f, 0.07f);               // rgba(255,255,255,.07)
+        private static readonly Color PpDefaultClub = new Color(0.478f, 0.122f, 0.169f, 1f);     // #7a1f2b
+        private static readonly Color PpDefaultOpp = new Color(0.110f, 0.247f, 0.580f, 1f);      // #1c3f94
         private static readonly Color PpAmber = new Color(0.949f, 0.694f, 0.204f, 1f);           // #f2b134
+        private static readonly Color PpAmberPillBg = new Color(0.949f, 0.694f, 0.204f, 0.15f);  // rgba(242,177,52,.15)
         private static readonly Color PpAmberInk = new Color(0.078f, 0.063f, 0.039f, 1f);        // #14100a
-        private static readonly Color PpCrestInk = new Color(0.290f, 0.067f, 0.106f, 1f);        // #4a111b
+        private static readonly Color PpCrestInk = new Color(0.294f, 0.067f, 0.098f, 1f);        // #4b1119
         private static readonly Color PpTextCol = new Color(0.929f, 0.929f, 0.929f, 1f);         // #ededed
-        private static readonly Color PpSubtleText = new Color(0.812f, 0.824f, 0.847f, 1f);      // #cfd2d8
+        private static readonly Color PpSubtleText = new Color(0.812f, 0.827f, 0.855f, 1f);      // #cfd3da
         private static readonly Color PpHeroMetaCol = new Color(0.659f, 0.675f, 0.706f, 1f);     // #a8acb4
-        private static readonly Color PpGrpCol = new Color(0.431f, 0.451f, 0.490f, 1f);          // #6e737d
-        private static readonly Color PpPosCol = new Color(0.490f, 0.514f, 0.557f, 1f);          // #7d838e
-        private static readonly Color PpFitNumCol = new Color(0.910f, 0.910f, 0.910f, 1f);       // #e8e8e8
+        private static readonly Color PpGrpCol = new Color(0.545f, 0.565f, 0.604f, 1f);          // #8b909a
+        private static readonly Color PpPosCol = new Color(0.545f, 0.565f, 0.604f, 1f);          // #8b909a
+        private static readonly Color PpFitNumCol = new Color(0.910f, 0.918f, 0.933f, 1f);       // #e8eaee
         private static readonly Color PpRingTrack = new Color(0.169f, 0.180f, 0.208f, 1f);       // #2b2e35
-        private static readonly Color PpRingInnerBg = new Color(0.078f, 0.082f, 0.102f, 1f);     // #14151a
-        private static readonly Color PpHdrBtnBg = new Color(0f, 0f, 0f, 0.35f);
-        private static readonly Color PpHdrBtnFg = new Color(0.867f, 0.867f, 0.867f, 1f);        // #dddddd
+        private static readonly Color PpRingInnerBg = new Color(0.078f, 0.082f, 0.102f, 1f);     // #14151a (compat)
+        private static readonly Color PpHdrBtnBg = new Color(0.05f, 0.06f, 0.08f, 0.82f);
+        private static readonly Color PpHdrBtnFg = new Color(0.92f, 0.93f, 0.95f, 1f);
 
-        // Unified fitness ring tiers (>=85 green #3fbf6a, >=72 gold #f2b134, <72 orange #ff7a3d)
-        private static readonly Color PpGreen = new Color(0.247f, 0.749f, 0.416f, 1f);           // #3fbf6a
+        // ppmix-v1: fitness ring colour tiers (>=90 green #3fd17a, >=84 yellow #f2b134, <84 red #ff6b6b)
+        private static readonly Color PpGreen = new Color(0.247f, 0.820f, 0.478f, 1f);           // #3fd17a
         private static readonly Color PpYellow = new Color(0.949f, 0.694f, 0.204f, 1f);          // #f2b134
-        private static readonly Color PpOrangeRed = new Color(1.000f, 0.478f, 0.239f, 1f);       // #ff7a3d
+        private static readonly Color PpRedRing = new Color(1.000f, 0.420f, 0.420f, 1f);         // #ff6b6b
+        private static readonly Color PpOrangeRed = new Color(1.000f, 0.420f, 0.420f, 1f);       // #ff6b6b (sibling partial compat)
 
-        // Unified rating colour chips (ref/pp5_tpl.html & ref/subq3_tpl.html)
-        private static readonly Color PpChipTop = new Color(0.122f, 0.616f, 0.333f, 1f);         // #1f9d55 (>= 7.5)
-        private static readonly Color PpChipGood = new Color(0.227f, 0.490f, 0.298f, 1f);        // #3a7d4c (>= 7.0)
-        private static readonly Color PpChipMid = new Color(0.357f, 0.376f, 0.408f, 1f);         // #5b6068 (>= 6.5)
-        private static readonly Color PpChipLow = new Color(0.627f, 0.267f, 0.184f, 1f);         // #a0442f (< 6.5)
+        // Compatibility rating chip constants retained for sibling partial files
+        private static readonly Color PpChipTop = new Color(0.122f, 0.541f, 0.298f, 1f);         // #1f8a4c
+        private static readonly Color PpChipGood = new Color(0.235f, 0.604f, 0.373f, 1f);        // #3c9a5f
+        private static readonly Color PpChipMid = new Color(0.353f, 0.376f, 0.420f, 1f);         // #5a606b
+        private static readonly Color PpChipLow = new Color(0.784f, 0.259f, 0.235f, 1f);         // #c8423c
 
-        private static readonly Color PpCardYellow = new Color(0.949f, 0.788f, 0.298f, 1f);      // #f2c94c
+        // ppmix-v1: mock.css card (#f5c400 / #e5484d) and red '+' injury badge (#e5484d bg, #ffffff cross)
+        private static readonly Color PpCardYellow = new Color(0.961f, 0.769f, 0.000f, 1f);      // #f5c400
         private static readonly Color PpCardRed = new Color(0.898f, 0.282f, 0.302f, 1f);         // #e5484d
-        private static readonly Color PpInjBg = new Color(0.941f, 0.541f, 0.141f, 1f);           // #f08a24
-        private static readonly Color PpInjFg = new Color(0.082f, 0.082f, 0.082f, 1f);           // #151515
+        private static readonly Color PpInjBg = new Color(0.898f, 0.282f, 0.302f, 1f);           // #e5484d
+        private static readonly Color PpInjFg = Color.white;                                     // #ffffff
         private static readonly Color PpSubInBg = new Color(0.090f, 0.208f, 0.141f, 1f);         // #173524
         private static readonly Color PpSubInFg = new Color(0.373f, 0.816f, 0.545f, 1f);         // #5fd08b
         private static readonly Color PpSubOffBg = new Color(0.227f, 0.110f, 0.110f, 1f);        // #3a1c1c
         private static readonly Color PpSubOffFg = new Color(1.000f, 0.541f, 0.478f, 1f);        // #ff8a7a
 
-        private float PpWidthNow
-        {
-            get
-            {
-                float tk = InFmTextK(), baseW = PpWidth1080 / tk;
-                return PpPanelScale() < 0.74f ? Mathf.Max(baseW, (12f / PpPanelScale()) * 27.5f) : baseW;
-            }
-        }
+        // ppmix-v1: 262 px @ 1080p (via PpPx), 244 physical px @ 720p (via PpPanelScale)
+        private float PpWidthNow => PpPanelScale() < 0.74f ? (PpWidth720 / PpPanelScale()) : PpPx(PpWidth1080);
 
         private static float PpPx(float px1080) => px1080 / InFmTextK();
         private static float PpFs(float px1080, bool is720, float minFs) => is720 ? Mathf.Max(px1080 / InFmTextK(), minFs) : (px1080 / InFmTextK());
 
+        // ppmix-v1: converts mock CSS px (1080p .B or 720p .k7 .B) to exact Unity panel units
+        private static float PpMixUnit(float px, bool is720) => is720 ? (px / PpPanelScale()) : PpPx(px);
+
+        // ppmix-v1: user-orderable column slots (Name is always present; Card/Injury attaches right after Name)
+        private enum PpColKind : byte { Pos = 0, Name = 1, Ga = 2, Cond = 3, Rt = 4, Body = 5 }
+        private readonly PpColKind[] _ppColLayout = new PpColKind[6];
+        private int _ppColCount = 5;
+        private string _ppBuiltColsSig;
+
         private GameObject _ppObject;
         private PanelSettings _ppSettings;
-        private VisualElement _ppBoard, _ppHeaderBand, _ppHeaderLine, _ppCrestBox, _ppCrestImg, _ppBodyWrap, _ppMoreRow;
-        private Label _ppCrestIni, _ppHeaderClub, _ppHeaderTitle, _ppScoreLbl, _ppVsLbl, _ppMinPill, _ppMoreLbl;
+        private VisualElement _ppBoard, _ppHeaderBand, _ppHeaderLine, _ppCrestBox, _ppCrestImg, _ppBodyWrap, _ppMvpRow, _ppMvpFace, _ppColHdrRow, _ppMoreRow;
+        private Label _ppCrestIni, _ppHeaderClub, _ppHeaderTitle, _ppScoreLbl, _ppVsLbl, _ppMinPill, _ppMvpTagLbl, _ppMvpNameLbl, _ppMvpRtLbl, _ppMoreLbl;
 
-        private string _ppHeaderClubCache, _ppScoreCache, _ppVsCache, _ppMinCache, _ppMoreCache;
+        private string _ppHeaderClubCache, _ppScoreCache, _ppVsCache, _ppMinCache, _ppMvpNameCache, _ppMvpRtCache, _ppMoreCache;
         private string _ppCrestIniCache;
+        private byte _ppMvpRtToneCache;
         private bool _ppBuiltThin, _ppBuilt720, _ppBlink;
 
         // Cross-file compatibility arrays referenced by ReportPanel.InFmScorer.cs ClearScorerFaces() (slot 0 = hero face)
@@ -93,29 +109,30 @@ namespace SeasonReview
         private readonly Label[] _ppFaceIni = new Label[PpMaxRows];
         private readonly string[] _ppFaceName = new string[PpMaxRows];
 
-        private bool _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody = true, _ppColRt = true, _ppColCard = true, _ppColInj = true;
+        private bool _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody, _ppColRt = true, _ppColCard = true, _ppColInj = true;
 
         private readonly VisualElement[] _ppGrpRows = new VisualElement[PpMaxRows], _ppRows = new VisualElement[PpMaxRows];
         private readonly Label[] _ppGrpLbls = new Label[PpMaxRows];
         private readonly string[] _ppGrpCache = new string[PpMaxRows];
 
         private readonly Label[] _ppNo = new Label[PpMaxRows], _ppName = new Label[PpMaxRows];
+        private readonly VisualElement[] _ppNameWrap = new VisualElement[PpMaxRows];
         private readonly VisualElement[] _ppCardMark = new VisualElement[PpMaxRows], _ppInjChip = new VisualElement[PpMaxRows];
-        private readonly VisualElement[] _ppSubChip = new VisualElement[PpMaxRows], _ppSubArrowUp = new VisualElement[PpMaxRows], _ppSubArrowDn = new VisualElement[PpMaxRows];
-        private readonly Label[] _ppSubLbl = new Label[PpMaxRows], _ppBodyBad = new Label[PpMaxRows];
-        private readonly VisualElement[] _ppGoalWrap = new VisualElement[PpMaxRows], _ppGoalBall = new VisualElement[PpMaxRows];
+        private readonly VisualElement[] _ppBodyCell = new VisualElement[PpMaxRows];
+        private readonly Label[] _ppBodyBad = new Label[PpMaxRows];
+        private readonly VisualElement[] _ppGaCell = new VisualElement[PpMaxRows], _ppGoalWrap = new VisualElement[PpMaxRows], _ppGoalBall = new VisualElement[PpMaxRows], _ppAstWrap = new VisualElement[PpMaxRows];
         private readonly Label[] _ppGoalCnt = new Label[PpMaxRows], _ppAstLbl = new Label[PpMaxRows];
-        private readonly VisualElement[] _ppCondRing = new VisualElement[PpMaxRows], _ppRatingWrap = new VisualElement[PpMaxRows];
+        private readonly VisualElement[] _ppCondCell = new VisualElement[PpMaxRows], _ppCondRing = new VisualElement[PpMaxRows], _ppRatingWrap = new VisualElement[PpMaxRows];
         private readonly Label[] _ppCond = new Label[PpMaxRows], _ppRating = new Label[PpMaxRows];
 
         private readonly string[] _ppNoCache = new string[PpMaxRows], _ppNameCache = new string[PpMaxRows];
-        private readonly string[] _ppSubCache = new string[PpMaxRows], _ppBodyCache = new string[PpMaxRows], _ppBodyRaw = new string[PpMaxRows];
+        private readonly string[] _ppBodyCache = new string[PpMaxRows], _ppBodyRaw = new string[PpMaxRows];
         private readonly string[] _ppGoalCntCache = new string[PpMaxRows], _ppAstCache = new string[PpMaxRows];
         private readonly string[] _ppCondCache = new string[PpMaxRows], _ppRatingCache = new string[PpMaxRows];
         private readonly byte[] _ppCardState = new byte[PpMaxRows], _ppBodyTier = new byte[PpMaxRows], _ppRingKey = new byte[PpMaxRows];
-        private readonly byte[] _ppRatingTier = new byte[PpMaxRows], _ppCondTier = new byte[PpMaxRows], _ppLineGrp = new byte[PpMaxRows];
+        private readonly byte[] _ppCondTier = new byte[PpMaxRows], _ppLineGrp = new byte[PpMaxRows];
+        private readonly uint[] _ppRatingBgCache = new uint[PpMaxRows], _ppRatingFgCache = new uint[PpMaxRows];
         private readonly int[] _ppGoalsCache = new int[PpMaxRows], _ppAssistsCache = new int[PpMaxRows];
-        private readonly byte[] _ppSubDirCache = new byte[PpMaxRows];
 
         private readonly LiveMatch.PlayerSnap[] _ppBuf = new LiveMatch.PlayerSnap[24];
         private readonly int[] _ppOrder = new int[PpMaxRows];
@@ -126,7 +143,7 @@ namespace SeasonReview
         private int _ppSubPairCount;
         private readonly int[] _ppSubOffIdx = new int[PpMaxSubLines], _ppSubOnIdx = new int[PpMaxSubLines], _ppSubMin = new int[PpMaxSubLines];
 
-        // Pre-baked procedural textures (0 per-frame work) + async crest decode
+        // Pre-baked procedural textures (0 per-frame work) + async crest & MVP portrait decode
         private readonly List<Texture2D> _ppUiTextures = new();
         private readonly List<Texture2D> _ppMatchTextures = new();
         private readonly Texture2D[,] _ppRingTextures = new Texture2D[3, 13];
@@ -159,7 +176,7 @@ namespace SeasonReview
             public static bool operator !=(PpClubBandPalette a, PpClubBandPalette b) => !a.Equals(b);
         }
 
-        private Texture2D _ppRingEmptyTex, _ppCrestPlateTex, _ppAmberLineTex, _ppGrpLineTex, _ppBallTex;
+        private Texture2D _ppRingEmptyTex, _ppCrestPlateTex, _ppAmberLineTex, _ppGrpLineTex, _ppBallTex, _ppMvpGradTex, _ppMvpAvatarTex;
         private readonly (PpClubBandPalette Palette, Texture2D Gradient, Texture2D Plate)[] _ppBands =
             new (PpClubBandPalette, Texture2D, Texture2D)[2];
 
@@ -170,6 +187,12 @@ namespace SeasonReview
         private int _ppAppliedCrestSlot = -1;
         private Task<(string Key, (int Slot, int Packed, ArtworkPixels Pix)[] Items)> _ppCrestTask;
 
+        // ppmix-v1: async circular MVP facepack portrait cache (falls back to _ppMvpAvatarTex)
+        private readonly Dictionary<string, Texture2D> _ppMvpFaceTexMap = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _ppMvpFaceTried = new(StringComparer.Ordinal);
+        private Task<(string MatchKey, string PlayerKey, ArtworkPixels Pix)> _ppMvpFaceTask;
+        private string _ppAppliedMvpFaceKey;
+
         private bool _ppBroken, _ppVisible, _ppKickedOff;
         private int _ppErrCount;
         private string _ppHomeRaw, _ppAwayRaw, _ppKeyHome, _ppKeyAway, _ppKeyCached, _ppErrMatch, _ppFreshState;
@@ -179,21 +202,144 @@ namespace SeasonReview
         private long _ppTicks, _ppTicksMax, _ppFrames, _ppUpdates, _ppShownFrames;
         private double _ppCreateMs = -1;
 
+        // ppmix-v1: current effective signature for pp.cols so changes rebuild the board immediately
+        private string CurrentPpColsSig()
+        {
+            if (InFmCfg.HasJson)
+            {
+                string csv = InFmCfg.GetStr("pp", "cols", null);
+                if (csv != null) return "json:" + csv;
+                return "jdef:" + (InFmCfg.GetBool("pp", "cond", true) ? "1" : "0");
+            }
+            return "txt:" + (_infmNamed.Contains("ppbody") ? "1" : "0") + ":" + (InFmExtraOn("ppinj") ? "1" : "0");
+        }
+
+        // ppmix-v1: reads on/off state + ordered column array from pp.cols (default = pos, name(+card), ga, cond, rt; body off)
         private void ReadPpCols()
         {
+            _ppBuiltColsSig = CurrentPpColsSig();
             string csv = InFmCfg.HasJson ? InFmCfg.GetStr("pp", "cols", null) : null;
+
+            _ppColPos = _ppColGoal = _ppColAst = _ppColCond = _ppColBody = _ppColRt = _ppColCard = _ppColInj = false;
+            _ppColCount = 0;
+
+            void AddSlot(PpColKind kind)
+            {
+                for (int i = 0; i < _ppColCount; i++) if (_ppColLayout[i] == kind) return;
+                if (_ppColCount < _ppColLayout.Length) _ppColLayout[_ppColCount++] = kind;
+            }
+
             if (csv == null)
             {
                 _ppColPos = _ppColGoal = _ppColAst = _ppColRt = _ppColCard = true;
-                _ppColCond = !InFmCfg.HasJson || InFmCfg.GetBool("pp", "cond", true);
-                _ppColBody = InFmExtraOn("ppbody");
                 _ppColInj = InFmExtraOn("ppinj");
+                _ppColCond = !InFmCfg.HasJson || InFmCfg.GetBool("pp", "cond", true);
+                _ppColBody = _infmNamed.Contains("ppbody");
+
+                AddSlot(PpColKind.Pos);
+                AddSlot(PpColKind.Name);
+                if (_ppColBody) AddSlot(PpColKind.Body);
+                AddSlot(PpColKind.Ga);
+                if (_ppColCond) AddSlot(PpColKind.Cond);
+                AddSlot(PpColKind.Rt);
                 return;
             }
-            bool Has(string k) => ("," + csv + ",").IndexOf("," + k + ",", StringComparison.OrdinalIgnoreCase) >= 0;
-            _ppColPos = Has("pos"); _ppColGoal = Has("goal"); _ppColAst = Has("ast");
-            _ppColCond = Has("cond"); _ppColBody = Has("body"); _ppColRt = Has("rt");
-            _ppColCard = Has("card"); _ppColInj = Has("inj");
+
+            string[] parts = csv.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            bool isLegacy = false;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string t = parts[i].Trim();
+                if (t.Equals("goal", StringComparison.OrdinalIgnoreCase) ||
+                    t.Equals("ast", StringComparison.OrdinalIgnoreCase) ||
+                    t.Equals("inj", StringComparison.OrdinalIgnoreCase))
+                {
+                    isLegacy = true;
+                    break;
+                }
+            }
+
+            if (isLegacy)
+            {
+                bool HasLegacy(string k)
+                {
+                    for (int i = 0; i < parts.Length; i++)
+                        if (parts[i].Trim().Equals(k, StringComparison.OrdinalIgnoreCase)) return true;
+                    return false;
+                }
+                _ppColPos = HasLegacy("pos");
+                _ppColCard = HasLegacy("card");
+                _ppColInj = HasLegacy("inj") || _ppColCard;
+                _ppColGoal = HasLegacy("goal") || HasLegacy("ga");
+                _ppColAst = HasLegacy("ast") || HasLegacy("ga");
+                _ppColCond = HasLegacy("cond");
+                _ppColRt = HasLegacy("rt");
+                _ppColBody = HasLegacy("body");
+
+                if (_ppColPos) AddSlot(PpColKind.Pos);
+                AddSlot(PpColKind.Name);
+                if (_ppColBody) AddSlot(PpColKind.Body);
+                if (_ppColGoal || _ppColAst) AddSlot(PpColKind.Ga);
+                if (_ppColCond) AddSlot(PpColKind.Cond);
+                if (_ppColRt) AddSlot(PpColKind.Rt);
+                return;
+            }
+
+            bool placedName = false;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string t = parts[i].Trim();
+                if (t.Equals("pos", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColPos = true;
+                    AddSlot(PpColKind.Pos);
+                }
+                else if (t.Equals("name", StringComparison.OrdinalIgnoreCase))
+                {
+                    placedName = true;
+                    AddSlot(PpColKind.Name);
+                }
+                else if (t.Equals("card", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColCard = _ppColInj = true;
+                    if (!placedName) { placedName = true; AddSlot(PpColKind.Name); }
+                }
+                else if (t.Equals("ga", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColGoal = _ppColAst = true;
+                    AddSlot(PpColKind.Ga);
+                }
+                else if (t.Equals("cond", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColCond = true;
+                    AddSlot(PpColKind.Cond);
+                }
+                else if (t.Equals("rt", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColRt = true;
+                    AddSlot(PpColKind.Rt);
+                }
+                else if (t.Equals("body", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ppColBody = true;
+                    AddSlot(PpColKind.Body);
+                }
+            }
+
+            if (!placedName)
+            {
+                int insertAt = 0;
+                for (int i = 0; i < _ppColCount; i++)
+                {
+                    if (_ppColLayout[i] == PpColKind.Pos) { insertAt = i + 1; break; }
+                }
+                if (_ppColCount < _ppColLayout.Length)
+                {
+                    for (int i = _ppColCount; i > insertAt; i--) _ppColLayout[i] = _ppColLayout[i - 1];
+                    _ppColLayout[insertAt] = PpColKind.Name;
+                    _ppColCount++;
+                }
+            }
         }
 
         private static byte PpBodyTone(string t)
@@ -257,7 +403,7 @@ namespace SeasonReview
                 if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff)
                 {
                     SetPpVisible(false);
-                    // pp-prebuild-v1 (PC kit-00100b28: first build 71 ms right at kick-off): build the board, hidden, before kick-off
+                    // pp-prebuild-v1: build the board, hidden, before kick-off
                     if (!_ppKickedOff && !_open && (_ppObject == null || _ppSteps != null) && !_mvPp.IsClosed(_ppKeyCached)) EnqueueBuild("pp", _ppBuildAction ??= BuildInFmPp, true);
                     return;
                 }
@@ -268,8 +414,9 @@ namespace SeasonReview
 
                 bool wantThin = _uiThin && !_moveBroken;
                 bool want720 = PpPanelScale() < 0.74f;
-                if (_ppObject != null && (_ppBuiltThin != wantThin || _ppBuilt720 != want720))
-                    HideInFmPp("scale/thin switch");
+                // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
+                if (_ppObject != null && (_ppBuiltThin != wantThin || _ppBuilt720 != want720 || _ppBuiltColsSig != CurrentPpColsSig()))
+                    HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
                 {
                     EnqueueBuild("pp", _ppBuildAction ??= BuildInFmPp, true); return;
@@ -307,6 +454,14 @@ namespace SeasonReview
                 }
                 catch (Exception) { }
             }
+        }
+
+        // ppmix-v1: extracts first letter of club abbreviation ('B' for Bradford / BRA)
+        private static string PpCrestLetter(string clubRaw)
+        {
+            string code = NoEmoji(Short3Club(clubRaw) ?? "").Trim();
+            if (code.Length == 0) code = NoEmoji(clubRaw ?? "").Trim();
+            return code.Length > 0 ? code.Substring(0, 1).ToUpperInvariant() : "B";
         }
 
         private void RefreshInFmPpData(
@@ -353,28 +508,10 @@ namespace SeasonReview
             PumpPpCrestDecode(crestMk, det, c.Home, c.Away, c.MineHome);
 
             string viewedClubRaw = viewHome ? c.Home : c.Away;
-            string otherClubRaw = viewHome ? c.Away : c.Home;
             int crestSlot = viewHome ? 0 : 1;
             ApplyPpCrestVisual(crestSlot, viewedClubRaw);
 
-            SetPpText(_ppHeaderClub, ref _ppHeaderClubCache, "PLAYER RATINGS");
-            string crestCode = Short3Club(viewedClubRaw);
-            if (_ppCrestIni != null && _ppCrestIniCache != crestCode)
-            {
-                SetPpText(_ppCrestIni, ref _ppCrestIniCache, crestCode);
-                float cFs = PpIsHangul(crestCode) && crestCode.Length >= 3
-                    ? PpFs(12.5f, _ppBuilt720, 12f / PpPanelScale())
-                    : PpFs(15f, _ppBuilt720, 12f / PpPanelScale());
-                _ppCrestIni.style.fontSize = new StyleLength(cFs);
-            }
-
-            bool showScore = !spoilerHeld && !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
-            string scTxt = showScore ? (c.Hs.Trim() + " – " + c.As.Trim()) : "·";
-            SetPpText(_ppScoreLbl, ref _ppScoreCache, scTxt);
-
-            string vsTxt = "vs " + ShortClub(otherClubRaw);
-            SetPpText(_ppVsLbl, ref _ppVsCache, vsTxt);
-
+            // ppmix-v1: header shows only crest/letter + '선수 기록' + minute chip (no score)
             string mn = FormatMinute(c.Min) ?? "";
             if (mn != _ppMinCache)
             {
@@ -383,7 +520,34 @@ namespace SeasonReview
             }
             SetPpText(_ppMinPill, ref _ppMinCache, mn);
 
-            // The eleven active slots are reused. Outgoing players have their own summary in the bench.
+            // ppmix-v1: select '오늘의 선수' (highest-rated player on the viewed side; goals/assists tie-breaker)
+            int mvpIdx = 0;
+            float bestRt = -1f;
+            int bestG = -1, bestA = -1;
+            for (int i = 0; i < total; i++)
+            {
+                var cand = _ppBuf[i];
+                float rt = cand.Rating;
+                int g = spoilerHeld ? 0 : cand.Goals;
+                int a = spoilerHeld ? 0 : cand.Assists;
+                if (rt > bestRt + 0.001f || (Math.Abs(rt - bestRt) <= 0.001f && (g > bestG || (g == bestG && a > bestA))))
+                {
+                    bestRt = rt; bestG = g; bestA = a; mvpIdx = i;
+                }
+            }
+            var mvp = _ppBuf[mvpIdx];
+            SetPpText(_ppMvpNameLbl, ref _ppMvpNameCache, PpName(mvp.Name));
+            string mvpRtTxt = mvp.Rating > 0f ? mvp.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–";
+            SetPpText(_ppMvpRtLbl, ref _ppMvpRtCache, mvpRtTxt);
+            byte mvpTone = mvp.Rating > 0f ? (byte)2 : (byte)1;
+            if (mvpTone != _ppMvpRtToneCache && _ppMvpRtLbl != null)
+            {
+                _ppMvpRtToneCache = mvpTone;
+                _ppMvpRtLbl.style.color = new StyleColor(mvpTone == 2 ? PpGreen : PpPosCol);
+            }
+            PumpAndApplyPpMvpFace(crestMk, mvp.Name);
+
+            // Active 11 slots (subbed-off players replaced in-slot by incoming subs)
             int count = 0;
             PpWebOrder(total, PpMaxRows, ref count);
 
@@ -424,22 +588,17 @@ namespace SeasonReview
             bool warnOn = InFmExtraOn("ppwarn");
             _ppBlink = !_ppBlink;
             bool boardFolded = _mvPp.Folded;
-            byte prevGrp = 255;
 
             for (int r = 0; r < PpMaxRows; r++)
             {
                 bool show = r < count && !boardFolded;
-                bool showGrp = show && !sortByRat && _ppLineGrp[r] != prevGrp;
-                if (show) prevGrp = _ppLineGrp[r];
-                byte display = !show ? (byte)0 : showGrp ? (byte)2 : (byte)1;
+                byte display = show ? (byte)1 : (byte)0;
                 if (_ppDisplay[r] != display)
                 {
                     _ppRows[r].style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None);
-                    _ppGrpRows[r].style.display = new StyleEnum<DisplayStyle>(showGrp ? DisplayStyle.Flex : DisplayStyle.None);
                     _ppDisplay[r] = display;
                 }
                 if (!show) continue;
-                if (showGrp) SetPpText(_ppGrpLbls[r], ref _ppGrpCache[r], PpGroupTitle(_ppLineGrp[r]));
 
                 int bufIdx = _ppOrder[r];
                 var p = _ppBuf[bufIdx];
@@ -447,38 +606,28 @@ namespace SeasonReview
                 string pos = _ppColPos ? PpResolvePos(bufIdx, p) : null;
                 string dispName = PpName(p.Name);
                 bool blink = warnOn && !p.SubbedOff && (p.Yellow || (p.Cond > 0 && p.Cond < 55)) && _ppBlink;
+
+                // ppmix-v1: resolve live FM rating chip colour (or FM default fallback) per tick
+                Color rtBg = Color.clear, rtFg = PpPosCol;
+                uint rtBgPack = 0, rtFgPack = 0;
+                if (_ppColRt)
+                {
+                    ResolvePpRatingChipColours(p.Rating, out rtBg, out rtFg);
+                    rtBgPack = PackPpColor32(rtBg);
+                    rtFgPack = PackPpColor32(rtFg);
+                }
+
                 var key = new PpRowKey(p.Name, dispName, pos, p.Body, spoilerHeld ? 0 : p.Goals,
-                    spoilerHeld ? 0 : p.Assists, onMin, p.Off, p.Cond, p.Rating, p.SubbedOff, p.Red, p.Yellow,
-                    p.Injured, warnOn, blink);
+                    spoilerHeld ? 0 : p.Assists, onMin, p.Off, p.Cond, p.Rating, rtBgPack, rtFgPack,
+                    p.SubbedOff, p.Red, p.Yellow, p.Injured, warnOn, blink);
                 if (_ppRowKeys[r] == key) continue;
                 if (_ppRowKeys[r]?.Warn != warnOn) _ppCardState[r] = 255;
                 _ppRowKeys[r] = key;
+
                 if (_ppColPos) SetPpText(_ppNo[r], ref _ppNoCache[r], pos);
                 SetPpText(_ppName[r], ref _ppNameCache[r], dispName);
 
-                // Goals (non-glyph ball + optional count) & Assists ('A' + optional count) immediately after name
-                int gVal = spoilerHeld ? 0 : (_ppColGoal ? p.Goals : 0);
-                int aVal = spoilerHeld ? 0 : (_ppColAst ? p.Assists : 0);
-                if (gVal != _ppGoalsCache[r])
-                {
-                    _ppGoalsCache[r] = gVal;
-                    _ppGoalWrap[r].style.display = new StyleEnum<DisplayStyle>(gVal > 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                    if (gVal > 0)
-                    {
-                        string gc = gVal > 1 ? ScoreText(gVal) : "";
-                        SetPpText(_ppGoalCnt[r], ref _ppGoalCntCache[r], gc);
-                        _ppGoalCnt[r].style.display = new StyleEnum<DisplayStyle>(gc.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                    }
-                }
-                if (aVal != _ppAssistsCache[r])
-                {
-                    _ppAssistsCache[r] = aVal;
-                    string ac = aVal <= 0 ? "" : aVal == 1 ? "A" : "A" + ScoreText(aVal);
-                    SetPpText(_ppAstLbl[r], ref _ppAstCache[r], ac);
-                    _ppAstLbl[r].style.display = new StyleEnum<DisplayStyle>(ac.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                }
-
-                // Card bar (yellow / red, 7x10 px @ 1080p)
+                // ppmix-v1: only yellow/red card rectangle and red '+' injury badge sit immediately after player name
                 byte cardState = !_ppColCard ? (byte)0 : p.Red ? (byte)2 : p.Yellow ? (byte)1 : (byte)0;
                 if (cardState != _ppCardState[r])
                 {
@@ -492,7 +641,6 @@ namespace SeasonReview
                 }
                 if (warnOn && cardState == 1 && !p.SubbedOff) _ppCardMark[r].style.opacity = new StyleFloat(_ppBlink ? 1f : 0.35f);
 
-                // Injury orange '+' chip (non-glyph cross)
                 bool inj = _ppColInj && p.Injured && !p.SubbedOff;
                 if (inj != _ppInjState[r])
                 {
@@ -500,26 +648,33 @@ namespace SeasonReview
                     _ppInjChip[r].style.display = new StyleEnum<DisplayStyle>(inj ? DisplayStyle.Flex : DisplayStyle.None);
                 }
 
-                // Substitution chip (non-glyph arrow + minute)
-                byte subDir = p.Off > 0 || p.SubbedOff ? (byte)2 : onMin > 0 ? (byte)1 : (byte)0;
-                string subMinTxt = subDir == 2 ? (p.Off > 0 ? ScoreText(p.Off) + "′" : "") : subDir == 1 ? (ScoreText(onMin) + "′") : "";
-                if (subDir != _ppSubDirCache[r])
+                // ppmix-v1: right-aligned .ga cell (ball + white count when >=2; gold pill 'A' / 'A2')
+                if (_ppColGoal || _ppColAst)
                 {
-                    _ppSubDirCache[r] = subDir;
-                    _ppSubChip[r].style.display = new StyleEnum<DisplayStyle>(subDir > 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                    if (subDir > 0)
+                    int gVal = spoilerHeld ? 0 : (_ppColGoal ? p.Goals : 0);
+                    int aVal = spoilerHeld ? 0 : (_ppColAst ? p.Assists : 0);
+                    if (gVal != _ppGoalsCache[r])
                     {
-                        bool isUp = subDir == 1;
-                        _ppSubChip[r].style.backgroundColor = new StyleColor(isUp ? PpSubInBg : PpSubOffBg);
-                        _ppSubLbl[r].style.color = new StyleColor(isUp ? PpSubInFg : PpSubOffFg);
-                        _ppSubArrowUp[r].style.display = new StyleEnum<DisplayStyle>(isUp ? DisplayStyle.Flex : DisplayStyle.None);
-                        _ppSubArrowDn[r].style.display = new StyleEnum<DisplayStyle>(isUp ? DisplayStyle.None : DisplayStyle.Flex);
+                        _ppGoalsCache[r] = gVal;
+                        _ppGoalWrap[r].style.display = new StyleEnum<DisplayStyle>(gVal > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                        if (gVal > 0)
+                        {
+                            string gc = gVal > 1 ? ScoreText(gVal) : "";
+                            SetPpText(_ppGoalCnt[r], ref _ppGoalCntCache[r], gc);
+                            _ppGoalCnt[r].style.display = new StyleEnum<DisplayStyle>(gc.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                        }
+                    }
+                    if (aVal != _ppAssistsCache[r])
+                    {
+                        _ppAssistsCache[r] = aVal;
+                        string ac = aVal <= 0 ? "" : aVal == 1 ? "A" : "A" + ScoreText(aVal);
+                        SetPpText(_ppAstLbl[r], ref _ppAstCache[r], ac);
+                        _ppAstWrap[r].style.display = new StyleEnum<DisplayStyle>(ac.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None);
                     }
                 }
-                if (subDir > 0) SetPpText(_ppSubLbl[r], ref _ppSubCache[r], subMinTxt);
 
-                // Bad condition word (only shown when tired/bad)
-                if (_ppColBody)
+                // Optional bad condition word (off by default)
+                if (_ppColBody && _ppBodyBad[r] != null)
                 {
                     if (!string.Equals(_ppBodyRaw[r], p.Body, StringComparison.Ordinal) || _ppBodyTier[r] == 255)
                     {
@@ -533,7 +688,7 @@ namespace SeasonReview
                     }
                 }
 
-                // 22 px pp-ring-num-v1 fitness ring + centered number inside
+                // ppmix-v1: (rh - 1) pp-ring-num-v1 fitness ring + 8.8 px (720p 9 px) centered number
                 if (_ppColCond)
                 {
                     ApplyPpFitnessRing(_ppCondRing[r], ref _ppRingKey[r], p.Cond);
@@ -543,28 +698,23 @@ namespace SeasonReview
                     if (cTone != _ppCondTier[r])
                     {
                         _ppCondTier[r] = cTone;
-                        _ppCond[r].style.color = new StyleColor(cTone == 3 ? PpCardRed : cTone == 2 ? PpOrangeRed : PpFitNumCol);
+                        _ppCond[r].style.color = new StyleColor(cTone == 3 ? PpCardRed : cTone == 2 ? PpRedRing : PpFitNumCol);
                     }
                 }
 
-                // 34 px wide Rating Colour Chip (초록 >=7.5 · 짙은 초록 >=7.0 · 회색 >=6.5 · 빨강 <6.5)
+                // ppmix-v1: 34x(rh-5) FM-synced rating chip (updates bg/fg in place without rebuilding row)
                 if (_ppColRt)
                 {
                     SetPpText(_ppRating[r], ref _ppRatingCache[r], p.Rating > 0f ? p.Rating.ToString("0.0", CultureInfo.InvariantCulture) : "–");
-                    byte rtTier = PpChipRatingTier(p.Rating);
-                    if (rtTier != _ppRatingTier[r])
+                    if (rtBgPack != _ppRatingBgCache[r])
                     {
-                        _ppRatingTier[r] = rtTier;
-                        if (rtTier > 0)
-                        {
-                            _ppRatingWrap[r].style.backgroundColor = new StyleColor(PpChipRatingBg(rtTier));
-                            _ppRating[r].style.color = new StyleColor(Color.white);
-                        }
-                        else
-                        {
-                            _ppRatingWrap[r].style.backgroundColor = new StyleColor(Color.clear);
-                            _ppRating[r].style.color = new StyleColor(PpGrpCol);
-                        }
+                        _ppRatingBgCache[r] = rtBgPack;
+                        _ppRatingWrap[r].style.backgroundColor = new StyleColor(rtBg);
+                    }
+                    if (rtFgPack != _ppRatingFgCache[r])
+                    {
+                        _ppRatingFgCache[r] = rtFgPack;
+                        _ppRating[r].style.color = new StyleColor(rtFg);
                     }
                 }
 
@@ -575,12 +725,7 @@ namespace SeasonReview
                 }
             }
 
-            bool showMore = !boardFolded && total > count;
-            var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_ppMoreRow.style.display != moreWant) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(moreWant);
-            if (showMore) SetPpText(_ppMoreLbl, ref _ppMoreCache, "…  +" + ScoreText(total - count) + "명");
-
-            // Update bench chips, subbed-off summary rows, and opponent toggle strip
+            // Update bench footer & unfolded bench chips
             RefreshInFmPpBench(det, total, viewHome, viewOurs, c.MineHome ? c.Away : c.Home, c.MineHome ? c.Home : c.Away);
 
             SetPpVisible(true);
@@ -600,7 +745,7 @@ namespace SeasonReview
                     _ppSteps = BuildInFmPpSteps().GetEnumerator();
                 }
                 if (BuildSlice(ref _ppSteps, "pp", nameof(BuildInFmPp), ref _ppCreateMs))
-                    Plugin.L.LogInfo($"In-FM pp (lab): built hidden in {_ppCreateMs:0.0} ms across queue turns.");
+                    Plugin.L.LogInfo($"In-FM pp (ppmix-v1): built hidden in {_ppCreateMs:0.0} ms across queue turns.");
             }
             catch (Exception e)
             {
@@ -619,7 +764,16 @@ namespace SeasonReview
             bool is720 = _ppBuilt720 = PpPanelScale() < 0.74f;
             _ppBuiltThin = _uiThin && !_moveBroken;
             float tk = InFmTextK();
-            float minFs = 12f / PpPanelScale();
+            float minFs = 11.5f / PpPanelScale();
+
+            // ppmix-v1: exact mock CSS variables (1080p: f=13, s=10, rh=25, w=262 | 720p .k7: f=11.5, s=11.5, rh=21, w=244)
+            float fPx = is720 ? 11.5f : 13f;
+            float sPx = is720 ? 11.5f : 10f;
+            float rhPx = is720 ? 21f : 25f;
+            float fsF = PpMixUnit(fPx, is720);
+            float fsS = PpMixUnit(sPx, is720);
+            float fsSmall = PpMixUnit(Mathf.Max(9f, sPx * 0.9f), is720);
+            float rowH = PpMixUnit(rhPx, is720);
             yield return ("pp", "CreateDocument");
 
             foreach (var step in BakePpUiTextureSteps()) yield return step;
@@ -629,6 +783,7 @@ namespace SeasonReview
             var initDet = LiveMatch.MatchNow;
             _ppAppliedBandPal = ResolvePpClubBandPalette(initDet, initDet?.mineHome ?? true, true);
 
+            // ppmix-v1: .B board container — rgba(14,15,19,.92), radius 7, 4 px left club-colour border, 1 px subtle border
             _ppBoard = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _ppBoard.style.position = new StyleEnum<Position>(Position.Absolute);
@@ -637,96 +792,65 @@ namespace SeasonReview
             _ppBoard.style.width = new StyleLength(PpWidthNow * InFmCfg.ScaleFactor("pp"));
             _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             _ppBoard.style.backgroundColor = new StyleColor(CfgBg(PpBgTop, "pp"));
-            _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = _ppBoard.style.borderLeftWidth = new StyleFloat(1f);
-            _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = _ppBoard.style.borderLeftColor = new StyleColor(PpBorderCol);
+            _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
+            _ppBoard.style.borderLeftWidth = new StyleFloat(PpMixUnit(4f, is720));
+            _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = new StyleColor(PpBorderCol);
+            _ppBoard.style.borderLeftColor = new StyleColor(_ppAppliedBandPal.Left);
             if (_clip) _ppBoard.style.overflow = _hidden;
-            Round(_ppBoard, PpPx(7f));
+            Round(_ppBoard, PpMixUnit(7f, is720));
             root.Add(_ppBoard);
             yield return ("pp", "BuildBoard");
 
-            // 1. Unified 44 px Header Band (twin of substitution window A)
-            float hdH = is720 ? Mathf.Max(PpPx(44f), minFs * 2.90f) : PpPx(44f);
-            float crestW = Mathf.Round(hdH * (46f / 44f));
+            // ppmix-v1: 1. Header (.bh) — height rh+16, 32 px #f2b134 crest cell + '선수 기록' (f+2) + minute chip (s) + 2 px bottom gold border
+            float hdH = PpMixUnit(rhPx + 16f, is720);
+            float crestW = PpMixUnit(32f, is720);
 
             _ppHeaderBand = new VisualElement { pickingMode = PickingMode.Position };
             _ppHeaderBand.style.position = new StyleEnum<Position>(Position.Relative);
             _ppHeaderBand.style.height = new StyleLength(hdH);
             _ppHeaderBand.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _ppHeaderBand.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _ppHeaderBand.style.paddingRight = new StyleLength(PpPx(8f));
+            _ppHeaderBand.style.paddingRight = new StyleLength(PpMixUnit(8f, is720));
+            _ppHeaderBand.style.borderBottomWidth = new StyleFloat(PpMixUnit(2f, is720));
+            _ppHeaderBand.style.borderBottomColor = new StyleColor(PpAmber);
 
-            // Slanted 46x44 crest plate
             _ppCrestBox = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppCrestBox.style.position = new StyleEnum<Position>(Position.Relative);
             _ppCrestBox.style.width = new StyleLength(crestW);
-            _ppCrestBox.style.height = new StyleLength(hdH);
-            _ppCrestBox.style.marginRight = new StyleLength(PpPx(10f));
+            _ppCrestBox.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
+            _ppCrestBox.style.marginRight = new StyleLength(PpMixUnit(8f, is720));
             _ppCrestBox.style.flexShrink = new StyleFloat(0f);
+            _ppCrestBox.style.backgroundColor = new StyleColor(PpAmber);
             _ppCrestBox.style.alignItems = new StyleEnum<Align>(Align.Center);
             Try(() => _ppCrestBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            if (_ppCrestPlateTex != null) SetPicture(_ppCrestBox, _ppCrestPlateTex);
-            else _ppCrestBox.style.backgroundColor = new StyleColor(PpAmber);
 
             _ppCrestImg = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppCrestImg.style.position = new StyleEnum<Position>(Position.Absolute);
-            _ppCrestImg.style.left = _ppCrestImg.style.top = _ppCrestImg.style.right = _ppCrestImg.style.bottom = new StyleLength(0f);
+            _ppCrestImg.style.left = _ppCrestImg.style.top = _ppCrestImg.style.right = _ppCrestImg.style.bottom = new StyleLength(PpMixUnit(2f, is720));
             _ppCrestImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _ppCrestIni = GoalLabel("Y", PpFs(15f, is720, minFs), PpCrestInk, bold: true);
-            _ppCrestIni.style.paddingRight = new StyleLength(PpPx(3f));
+            _ppCrestIni = GoalLabel("B", fsF, PpCrestInk, bold: true);
             Try(() => _ppCrestIni.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             _ppCrestBox.Add(_ppCrestImg);
             _ppCrestBox.Add(_ppCrestIni);
             yield return ("pp", "BuildCrest");
 
-            // 'PLAYER RATINGS' / '선수 기록' title stack
-            var ttCol = new VisualElement { pickingMode = PickingMode.Ignore };
-            ttCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            ttCol.style.flexShrink = new StyleFloat(1f);
-            Try(() => ttCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            _ppHeaderClub = GoalLabel("PLAYER RATINGS", PpFs(9f, is720, minFs), _ppAppliedBandPal.Kicker, bold: true);
-            Try(() => _ppHeaderClub.style.letterSpacing = new StyleLength(new Length(PpPx(is720 ? 0.6f : 1.98f), LengthUnit.Pixel)));
-            _ppHeaderTitle = GoalLabel("선수 기록", PpFs(16f, is720, minFs), PpTextCol, bold: true);
-            ttCol.Add(_ppHeaderClub);
-            ttCol.Add(_ppHeaderTitle);
+            _ppHeaderTitle = GoalLabel("선수 기록", PpMixUnit(fPx + 2f, is720), PpTextCol, bold: true);
+            _ppHeaderTitle.style.flexShrink = new StyleFloat(0f);
 
             var hdSpacer = new VisualElement { pickingMode = PickingMode.Ignore };
             hdSpacer.style.flexGrow = new StyleFloat(1f);
 
-            // Right score ('1 – 0') + 'vs 상대' stack
-            var scCol = new VisualElement { pickingMode = PickingMode.Ignore };
-            scCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            scCol.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
-            scCol.style.flexShrink = new StyleFloat(0f);
-            Try(() => scCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            _ppScoreLbl = GoalLabel("·", PpFs(17f, is720, minFs), PpTextCol, bold: true);
-            Try(() => _ppScoreLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            _ppVsLbl = GoalLabel("", PpFs(10f, is720, minFs), _ppAppliedBandPal.Kicker, bold: true);
-            Try(() => _ppVsLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            scCol.Add(_ppScoreLbl);
-            scCol.Add(_ppVsLbl);
-
-            // Gold minute pill ('63′')
-            _ppMinPill = GoalLabel("", PpFs(12f, is720, minFs), PpAmberInk, bold: true);
+            _ppMinPill = GoalLabel("", fsS, PpAmberInk, bold: true);
             _ppMinPill.style.backgroundColor = new StyleColor(PpAmber);
-            Round(_ppMinPill, PpPx(3f));
-            Pad(_ppMinPill, PpPx(6f), PpPx(2f));
-            _ppMinPill.style.marginLeft = new StyleLength(PpPx(8f));
+            Round(_ppMinPill, PpMixUnit(3f, is720));
+            Pad(_ppMinPill, PpMixUnit(6f, is720), PpMixUnit(1f, is720));
             _ppMinPill.style.flexShrink = new StyleFloat(0f);
             _ppMinPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             Try(() => _ppMinPill.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
 
-            // Bottom 2 px fading gold line
-            _ppHeaderLine = new VisualElement { pickingMode = PickingMode.Ignore };
-            _ppHeaderLine.style.position = new StyleEnum<Position>(Position.Absolute);
-            _ppHeaderLine.style.left = _ppHeaderLine.style.right = _ppHeaderLine.style.bottom = new StyleLength(0f);
-            _ppHeaderLine.style.height = new StyleLength(PpPx(2f));
-            if (_ppAmberLineTex != null) SetPicture(_ppHeaderLine, _ppAmberLineTex);
-            else _ppHeaderLine.style.backgroundColor = new StyleColor(PpAmber);
-
             _ppHeaderBand.Add(_ppCrestBox);
-            _ppHeaderBand.Add(ttCol);
+            _ppHeaderBand.Add(_ppHeaderTitle);
             _ppHeaderBand.Add(hdSpacer);
-            _ppHeaderBand.Add(scCol);
             _ppHeaderBand.Add(_ppMinPill);
             yield return ("pp", "BuildHeader");
 
@@ -741,15 +865,15 @@ namespace SeasonReview
 
             int beforeAttach = _ppHeaderBand.childCount;
             _mvPp.AttachHeader(this, _ppHeaderBand, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, onPpFold);
-            // Style inline 20x20 – / × header buttons matching substitution window .bt
+            // ppmix-v1: float – / × hover controls between '선수 기록' and '67′' so the minute pill stays flush at right: 8 px
             if (_ppHeaderBand.childCount >= beforeAttach + 2)
             {
-                float btSz = is720 ? Mathf.Max(PpPx(20f), minFs + 4f) : PpPx(20f);
-                float btFs = PpFs(12f, is720, minFs);
-                StylePpHeaderBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs);
-                StylePpHeaderBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs);
+                float btSz = PpMixUnit(18f, is720);
+                float btFs = PpMixUnit(11.5f, is720);
+                float btTop = (hdH - PpMixUnit(2f, is720) - btSz) * 0.5f;
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(68f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(46f, is720));
             }
-            _ppHeaderBand.Add(_ppHeaderLine);
             ApplyPpHeaderBandPalette(_ppAppliedBandPal, true);
             _ppBoard.Add(_ppHeaderBand);
             _ppBoard.Add(_ppBodyWrap);
@@ -760,218 +884,316 @@ namespace SeasonReview
                 yield return ("pp", "BuildOpponentBand");
             }
 
-            // 2. Column titles ('체력 · 평점', pp-colhead-v1 restyled to align over 22 px ring and 34 px rating chip)
-            float ringSz = is720 ? Mathf.Max(PpPx(22f), minFs * 1.95f) : PpPx(22f);
-            float rowH = is720 ? Mathf.Max(PpPx(26f), ringSz + 2.5f) : PpPx(26f);
-            float posW = is720 ? Mathf.Max(PpPx(30f), minFs * 2.55f) : PpPx(30f);
-            float rtW = is720 ? Mathf.Max(PpPx(34f), minFs * 2.35f) : PpPx(34f);
-            float rtH = is720 ? Mathf.Max(PpPx(19f), minFs + 4f) : PpPx(19f);
-            float colGap = PpPx(10f);
+            // ppmix-v1: 2. Today's Player row (.bmvp, height rh+10, gold->transparent gradient, circular portrait + '오늘의 선수' + name + f+8 #3fd17a rating)
+            float mvpH = PpMixUnit(rhPx + 10f, is720);
+            float mvpFaceSz = PpMixUnit(rhPx + 6f, is720); // inner rh+4 + 2 px gold border baked into rim
+            _ppMvpRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ppMvpRow.style.height = new StyleLength(mvpH);
+            _ppMvpRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            _ppMvpRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _ppMvpRow.style.paddingLeft = _ppMvpRow.style.paddingRight = new StyleLength(PpMixUnit(10f, is720));
+            _ppMvpRow.style.borderBottomWidth = new StyleFloat(1f);
+            _ppMvpRow.style.borderBottomColor = new StyleColor(PpMvpRuleCol);
+            if (_ppMvpGradTex != null) SetPicture(_ppMvpRow, _ppMvpGradTex);
 
-            if (_ppColCond || _ppColRt)
+            _ppMvpFace = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ppMvpFace.style.width = _ppMvpFace.style.height = new StyleLength(mvpFaceSz);
+            _ppMvpFace.style.marginRight = new StyleLength(PpMixUnit(8f, is720));
+            _ppMvpFace.style.flexShrink = new StyleFloat(0f);
+            Round(_ppMvpFace, mvpFaceSz * 0.5f);
+            if (_ppMvpAvatarTex != null) SetPicture(_ppMvpFace, _ppMvpAvatarTex);
+
+            var mvpTextCol = new VisualElement { pickingMode = PickingMode.Ignore };
+            mvpTextCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            mvpTextCol.style.flexGrow = new StyleFloat(1f);
+            mvpTextCol.style.flexShrink = new StyleFloat(1f);
+            mvpTextCol.style.minWidth = new StyleLength(0f);
+            Try(() => mvpTextCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+
+            _ppMvpTagLbl = GoalLabel("오늘의 선수", fsSmall, PpAmber, bold: true);
+            _ppMvpNameLbl = GoalLabel("", fsF, PpTextCol, bold: true);
+            if (_wrap) _ppMvpNameLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            if (_clip) _ppMvpNameLbl.style.overflow = _hidden;
+            Try(() => _ppMvpNameLbl.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
+            mvpTextCol.Add(_ppMvpTagLbl);
+            mvpTextCol.Add(_ppMvpNameLbl);
+
+            _ppMvpRtLbl = GoalLabel("–", PpMixUnit(fPx + 8f, is720), PpGreen, bold: true);
+            _ppMvpRtLbl.style.marginLeft = new StyleLength(PpMixUnit(6f, is720));
+            _ppMvpRtLbl.style.flexShrink = new StyleFloat(0f);
+            Try(() => _ppMvpRtLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+
+            _ppMvpRow.Add(_ppMvpFace);
+            _ppMvpRow.Add(mvpTextCol);
+            _ppMvpRow.Add(_ppMvpRtLbl);
+            _ppBodyWrap.Add(_ppMvpRow);
+            yield return ("pp", "BuildMvp");
+
+            // ppmix-v1: 3. Column title row (.bcol) dynamically matching _ppColLayout order & exact column widths
+            float posW = PpMixUnit(34f, is720);
+            float condCellW = PpMixUnit(44f, is720);
+            float ringSz = PpMixUnit(rhPx - 1f, is720);
+            float ringNumFs = PpMixUnit(is720 ? 9f : 8.8f, is720);
+            float rtW = PpMixUnit(34f, is720);
+            float rtH = PpMixUnit(rhPx - 5f, is720);
+            float rtGap = PpMixUnit(4f, is720);
+            float gaFixedW = PpMixUnit(44f, is720);
+            float gaMinW = PpMixUnit(18f, is720);
+            float bodyCellW = PpMixUnit(28f, is720);
+
+            _ppColHdrRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ppColHdrRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            _ppColHdrRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _ppColHdrRow.style.paddingLeft = _ppColHdrRow.style.paddingRight = new StyleLength(PpMixUnit(10f, is720));
+            _ppColHdrRow.style.paddingTop = new StyleLength(PpMixUnit(4f, is720));
+            _ppColHdrRow.style.paddingBottom = new StyleLength(PpMixUnit(1f, is720));
+
+            for (int cIdx = 0; cIdx < _ppColCount; cIdx++)
             {
-                var hdr = new VisualElement { pickingMode = PickingMode.Ignore };
-                hdr.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                hdr.style.alignItems = new StyleEnum<Align>(Align.Center);
-                hdr.style.paddingLeft = hdr.style.paddingRight = new StyleLength(PpPx(12f));
-                hdr.style.paddingTop = new StyleLength(PpPx(6f));
-                var hsp = new VisualElement { pickingMode = PickingMode.Ignore };
-                hsp.style.flexGrow = new StyleFloat(1f);
-                hdr.Add(hsp);
-
-                float chFs = PpFs(9.5f, is720, minFs);
-                if (_ppColCond)
+                PpColKind kind = _ppColLayout[cIdx];
+                if (kind == PpColKind.Pos && cIdx + 1 < _ppColCount && _ppColLayout[cIdx + 1] == PpColKind.Name)
                 {
-                    float fitHdrW = Mathf.Max(ringSz, PpPx(26f));
-                    float extraHalf = (fitHdrW - ringSz) * 0.5f;
-                    var hc = GoalLabel("체력", chFs, PpGrpCol, bold: true);
-                    hc.style.width = new StyleLength(fitHdrW);
-                    hc.style.marginRight = new StyleLength(_ppColRt ? Mathf.Max(2f, colGap - extraHalf) : 0f);
+                    // Default fused '자리 · 선수' header spanning Pos + Name (+ adjacent Ga)
+                    var fused = GoalLabel("자리 · 선수", fsSmall, PpPosCol, bold: true);
+                    fused.style.flexGrow = new StyleFloat(1f);
+                    fused.style.flexShrink = new StyleFloat(1f);
+                    fused.style.minWidth = new StyleLength(0f);
+                    _ppColHdrRow.Add(fused);
+                    cIdx++; // skip Name
+                    if (cIdx + 1 < _ppColCount && _ppColLayout[cIdx + 1] == PpColKind.Ga)
+                        cIdx++; // adjacent Ga shares the flex span before Cond/Rt
+                    continue;
+                }
+                if (kind == PpColKind.Pos)
+                {
+                    var hp = GoalLabel("자리", fsSmall, PpPosCol, bold: true);
+                    hp.style.width = new StyleLength(posW);
+                    hp.style.flexShrink = new StyleFloat(0f);
+                    _ppColHdrRow.Add(hp);
+                }
+                else if (kind == PpColKind.Name)
+                {
+                    var hn = GoalLabel("선수", fsSmall, PpPosCol, bold: true);
+                    hn.style.flexGrow = new StyleFloat(1f);
+                    hn.style.flexShrink = new StyleFloat(1f);
+                    hn.style.minWidth = new StyleLength(0f);
+                    _ppColHdrRow.Add(hn);
+                    if (cIdx + 1 < _ppColCount && _ppColLayout[cIdx + 1] == PpColKind.Ga)
+                        cIdx++;
+                }
+                else if (kind == PpColKind.Ga)
+                {
+                    var hg = GoalLabel("", fsSmall, PpPosCol, bold: true);
+                    hg.style.width = new StyleLength(gaFixedW);
+                    hg.style.marginRight = new StyleLength(rtGap);
+                    hg.style.flexShrink = new StyleFloat(0f);
+                    _ppColHdrRow.Add(hg);
+                }
+                else if (kind == PpColKind.Body)
+                {
+                    var hb = GoalLabel("상태", fsSmall, PpPosCol, bold: true);
+                    hb.style.width = new StyleLength(bodyCellW);
+                    hb.style.flexShrink = new StyleFloat(0f);
+                    Try(() => hb.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                    _ppColHdrRow.Add(hb);
+                }
+                else if (kind == PpColKind.Cond)
+                {
+                    var hc = GoalLabel("체력", fsSmall, PpPosCol, bold: true);
+                    hc.style.width = new StyleLength(condCellW);
                     hc.style.flexShrink = new StyleFloat(0f);
-                    Try(() => hc.style.letterSpacing = new StyleLength(new Length(PpPx(0.76f), LengthUnit.Pixel)));
                     Try(() => hc.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-                    hdr.Add(hc);
+                    _ppColHdrRow.Add(hc);
                 }
-                if (_ppColRt)
+                else if (kind == PpColKind.Rt)
                 {
-                    var hr = GoalLabel("평점", chFs, PpGrpCol, bold: true);
+                    var hr = GoalLabel("평점", fsSmall, PpPosCol, bold: true);
                     hr.style.width = new StyleLength(rtW);
+                    if (cIdx > 0) hr.style.marginLeft = new StyleLength(rtGap);
+                    else hr.style.marginRight = new StyleLength(rtGap);
                     hr.style.flexShrink = new StyleFloat(0f);
-                    Try(() => hr.style.letterSpacing = new StyleLength(new Length(PpPx(0.76f), LengthUnit.Pixel)));
                     Try(() => hr.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-                    hdr.Add(hr);
+                    _ppColHdrRow.Add(hr);
                 }
-                _ppBodyWrap.Add(hdr);
             }
+            _ppBodyWrap.Add(_ppColHdrRow);
             yield return ("pp", "BuildColumns");
 
-            // 3 & 4. Gold Line Group Headings ('골키퍼 / 수비 / 미드필드 / 공격') + 26 px Player Rows
-            float ringInnerInset = PpPx(2.5f);
-            float ringInnerD = Mathf.Max(4f, ringSz - ringInnerInset * 2f);
+            // ppmix-v1: 4. 11 Pooled Timing-Tower Player Rows (.br: height rh, odd rows rgba(255,255,255,.03), cells in _ppColLayout order)
+            float cardW = PpMixUnit(fPx * 0.60f, is720);
+            float cardH = PpMixUnit(fPx * 0.85f, is720);
+            float injSz = PpMixUnit(fPx * 0.86f, is720);
+            float ballSz = PpMixUnit(sPx + 1.5f, is720);
+            float gaSubFs = PpMixUnit((sPx + 1f) * 0.88f, is720);
+            float gaAstFs = PpMixUnit(sPx + 0.5f, is720);
 
             for (int r = 0; r < PpMaxRows; r++)
             {
-                var grp = _ppGrpRows[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                grp.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                grp.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                grp.style.alignItems = new StyleEnum<Align>(Align.Center);
-                grp.style.marginLeft = grp.style.marginRight = new StyleLength(PpPx(10f));
-                grp.style.marginTop = new StyleLength(PpPx(2f));
-                grp.style.marginBottom = new StyleLength(PpPx(1f));
-                grp.style.paddingLeft = grp.style.paddingRight = new StyleLength(PpPx(2f));
-                grp.style.paddingTop = new StyleLength(PpPx(5f));
-                grp.style.paddingBottom = new StyleLength(PpPx(2f));
-
-                var gl = _ppGrpLbls[r] = GoalLabel("", PpFs(9.5f, is720, minFs), PpAmber, bold: true);
-                gl.style.marginRight = new StyleLength(PpPx(8f));
-                gl.style.flexShrink = new StyleFloat(0f);
-                Try(() => gl.style.letterSpacing = new StyleLength(new Length(PpPx(1.52f), LengthUnit.Pixel)));
-
-                var gRule = new VisualElement { pickingMode = PickingMode.Ignore };
-                gRule.style.flexGrow = new StyleFloat(1f);
-                gRule.style.height = new StyleLength(Mathf.Max(1f, PpPx(1f)));
-                if (_ppGrpLineTex != null) SetPicture(gRule, _ppGrpLineTex);
-                else gRule.style.backgroundColor = new StyleColor(new Color(0.165f, 0.176f, 0.204f, 0.7f));
-                grp.Add(gl);
-                grp.Add(gRule);
-                _ppBodyWrap.Add(grp);
-                _ppGrpCache[r] = null;
-                yield return ("pp", "BuildGroup");
-
-                // 26 px player row
                 var row = _ppRows[r] = new VisualElement { pickingMode = PickingMode.Ignore };
                 row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
                 row.style.height = new StyleLength(rowH);
-                row.style.paddingLeft = row.style.paddingRight = new StyleLength(PpPx(12f));
+                row.style.paddingLeft = row.style.paddingRight = new StyleLength(PpMixUnit(10f, is720));
+                if ((r & 1) == 0) row.style.backgroundColor = new StyleColor(PpZebraBg); // CSS :nth-of-type(odd) = 1st, 3rd, ...
 
-                _ppNo[r] = GoalLabel("", PpFs(9.5f, is720, minFs), PpPosCol, bold: true);
+                // Build cell elements
+                _ppNo[r] = GoalLabel("", fsS, PpPosCol, bold: true);
                 _ppNo[r].style.width = new StyleLength(posW);
-                _ppNo[r].style.marginRight = new StyleLength(colGap);
                 _ppNo[r].style.flexShrink = new StyleFloat(0f);
-                if (!_ppColPos) _ppNo[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
-                _ppName[r] = GoalLabel("", PpFs(13f, is720, minFs), PpTextCol, bold: true);
+                var nameWrap = _ppNameWrap[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                nameWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                nameWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
+                nameWrap.style.flexGrow = new StyleFloat(1f);
+                nameWrap.style.flexShrink = new StyleFloat(1f);
+                nameWrap.style.minWidth = new StyleLength(0f);
+                nameWrap.style.paddingRight = new StyleLength(PpMixUnit(3f, is720));
+                if (_clip) nameWrap.style.overflow = _hidden;
+
+                _ppName[r] = GoalLabel("", fsF, PpTextCol, bold: true);
                 _ppName[r].style.flexShrink = new StyleFloat(1f);
-                Try(() => _ppName[r].style.overflow = new StyleEnum<Overflow>(Overflow.Visible));
+                _ppName[r].style.minWidth = new StyleLength(0f);
+                if (_wrap) _ppName[r].style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                if (_clip) _ppName[r].style.overflow = _hidden;
+                Try(() => _ppName[r].style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis));
 
-                // Event marks immediately after name (gap 5 px): ball(+count), assist, card, injury, sub, bad-body
+                var cardMark = _ppCardMark[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                cardMark.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                cardMark.style.width = new StyleLength(cardW);
+                cardMark.style.height = new StyleLength(cardH);
+                cardMark.style.marginLeft = new StyleLength(PpMixUnit(5f, is720));
+                cardMark.style.flexShrink = new StyleFloat(0f);
+                Round(cardMark, PpMixUnit(1f, is720));
+
+                var injChip = _ppInjChip[r] = MakePpPlusChip(injSz);
+                injChip.style.marginLeft = new StyleLength(PpMixUnit(5f, is720));
+                injChip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+                nameWrap.Add(_ppName[r]);
+                nameWrap.Add(cardMark);
+                nameWrap.Add(injChip);
+
+                // .ga cell (ball + white count >=2; gold pill 'A' / 'A2')
+                var gaCell = _ppGaCell[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                gaCell.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                gaCell.style.alignItems = new StyleEnum<Align>(Align.Center);
+                gaCell.style.flexShrink = new StyleFloat(0f);
+                gaCell.style.marginRight = new StyleLength(rtGap);
+                Try(() => gaCell.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
+
                 var gWrap = _ppGoalWrap[r] = new VisualElement { pickingMode = PickingMode.Ignore };
                 gWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 gWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 gWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
-                gWrap.style.marginLeft = new StyleLength(PpPx(5f));
                 gWrap.style.flexShrink = new StyleFloat(0f);
-                var ball = _ppGoalBall[r] = MakePpBallIcon(PpPx(11.5f));
-                _ppGoalCnt[r] = GoalLabel("", PpFs(10.5f, is720, minFs), PpAmber, bold: true);
-                _ppGoalCnt[r].style.marginLeft = new StyleLength(PpPx(1.5f));
+                var ball = _ppGoalBall[r] = MakePpBallIcon(ballSz);
+                _ppGoalCnt[r] = GoalLabel("", gaSubFs, Color.white, bold: true);
+                _ppGoalCnt[r].style.marginLeft = new StyleLength(PpMixUnit(1.5f, is720));
                 _ppGoalCnt[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 gWrap.Add(ball);
                 gWrap.Add(_ppGoalCnt[r]);
 
-                _ppAstLbl[r] = GoalLabel("", PpFs(10.5f, is720, minFs), PpAmber, bold: true);
-                _ppAstLbl[r].style.marginLeft = new StyleLength(PpPx(5f));
-                _ppAstLbl[r].style.flexShrink = new StyleFloat(0f);
-                _ppAstLbl[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                var aWrap = _ppAstWrap[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                aWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                aWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                aWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
+                aWrap.style.backgroundColor = new StyleColor(PpAmberPillBg);
+                aWrap.style.marginLeft = new StyleLength(PpMixUnit(3f, is720));
+                aWrap.style.flexShrink = new StyleFloat(0f);
+                Pad(aWrap, PpMixUnit(4f, is720), PpMixUnit(0.5f, is720));
+                Round(aWrap, PpMixUnit(3f, is720));
+                _ppAstLbl[r] = GoalLabel("", gaAstFs, PpAmber, bold: true);
+                aWrap.Add(_ppAstLbl[r]);
 
-                var cardMark = _ppCardMark[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                cardMark.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                cardMark.style.width = new StyleLength(PpPx(7f));
-                cardMark.style.height = new StyleLength(PpPx(10f));
-                cardMark.style.marginLeft = new StyleLength(PpPx(5f));
-                cardMark.style.flexShrink = new StyleFloat(0f);
-                Round(cardMark, PpPx(1f));
+                gaCell.Add(gWrap);
+                gaCell.Add(aWrap);
 
-                var injChip = _ppInjChip[r] = MakePpPlusChip(PpPx(12f));
-                injChip.style.marginLeft = new StyleLength(PpPx(5f));
-                injChip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-                var subChip = _ppSubChip[r] = new VisualElement { pickingMode = PickingMode.Ignore };
-                subChip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                subChip.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                subChip.style.alignItems = new StyleEnum<Align>(Align.Center);
-                subChip.style.height = new StyleLength(is720 ? Mathf.Max(PpPx(14f), minFs + 2f) : PpPx(14f));
-                subChip.style.marginLeft = new StyleLength(PpPx(5f));
-                subChip.style.flexShrink = new StyleFloat(0f);
-                Pad(subChip, PpPx(3.5f), 0f);
-                Round(subChip, PpPx(2.5f));
-                _ppSubArrowUp[r] = MakePpArrowIcon(up: true, PpSubInFg, tk);
-                _ppSubArrowDn[r] = MakePpArrowIcon(up: false, PpSubOffFg, tk);
-                _ppSubArrowDn[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _ppSubLbl[r] = GoalLabel("", PpFs(8.5f, is720, minFs), PpSubInFg, bold: true);
-                subChip.Add(_ppSubArrowUp[r]);
-                subChip.Add(_ppSubArrowDn[r]);
-                subChip.Add(_ppSubLbl[r]);
-
-                _ppBodyBad[r] = GoalLabel("", PpFs(10f, is720, minFs), PpOrangeRed, bold: true);
-                _ppBodyBad[r].style.marginLeft = new StyleLength(PpPx(5f));
-                _ppBodyBad[r].style.flexShrink = new StyleFloat(0f);
+                // Optional body status cell
+                var bodyCell = _ppBodyCell[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                bodyCell.style.width = new StyleLength(bodyCellW);
+                bodyCell.style.flexShrink = new StyleFloat(0f);
+                bodyCell.style.alignItems = new StyleEnum<Align>(Align.Center);
+                Try(() => bodyCell.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+                _ppBodyBad[r] = GoalLabel("", fsS, PpRedRing, bold: true);
                 _ppBodyBad[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                bodyCell.Add(_ppBodyBad[r]);
 
-                var sp = new VisualElement { pickingMode = PickingMode.Ignore };
-                sp.style.flexGrow = new StyleFloat(1f);
+                // .bc cell (44 px wide, centered rh-1 fitness ring + centered 8.8/9 px white number)
+                var condCell = _ppCondCell[r] = new VisualElement { pickingMode = PickingMode.Ignore };
+                condCell.style.width = new StyleLength(condCellW);
+                condCell.style.height = new StyleLength(rowH);
+                condCell.style.position = new StyleEnum<Position>(Position.Relative);
+                condCell.style.flexShrink = new StyleFloat(0f);
+                condCell.style.alignItems = new StyleEnum<Align>(Align.Center);
+                Try(() => condCell.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-                // 22 px pp-ring-num-v1 fitness ring + inner #14151a disc + 9 px bold centered number
                 var cRing = _ppCondRing[r] = MakePpRingElement(ringSz);
                 cRing.style.position = new StyleEnum<Position>(Position.Relative);
-                cRing.style.marginLeft = new StyleLength(colGap);
                 cRing.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => cRing.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-                var cInner = new VisualElement { pickingMode = PickingMode.Ignore };
-                cInner.style.position = new StyleEnum<Position>(Position.Absolute);
-                cInner.style.left = cInner.style.top = new StyleLength(ringInnerInset);
-                cInner.style.width = cInner.style.height = new StyleLength(ringInnerD);
-                cInner.style.backgroundColor = new StyleColor(PpRingInnerBg);
-                Round(cInner, ringInnerD * 0.5f);
-                cRing.Add(cInner);
-
-                _ppCond[r] = GoalLabel("–", PpFs(9f, is720, minFs), PpFitNumCol, bold: true);
+                _ppCond[r] = GoalLabel("–", ringNumFs, PpFitNumCol, bold: true);
                 _ppCond[r].style.position = new StyleEnum<Position>(Position.Absolute);
                 _ppCond[r].style.left = _ppCond[r].style.right = _ppCond[r].style.top = _ppCond[r].style.bottom = new StyleLength(0f);
+                Try(() => _ppCond[r].style.letterSpacing = new StyleLength(new Length(PpMixUnit(-0.4f, is720), LengthUnit.Pixel)));
                 Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 Try(() => _ppCond[r].style.overflow = new StyleEnum<Overflow>(Overflow.Visible));
                 Try(() => _ppCond[r].style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
                 cRing.Add(_ppCond[r]);
-                if (!_ppColCond)
-                {
-                    cRing.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                    _ppCond[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                }
+                condCell.Add(cRing);
 
-                // 34 px wide Rating Colour Chip (.rc)
+                // .brt cell (34 x (rh-5), radius 3, FM rating colour chip)
                 var rtWrap = _ppRatingWrap[r] = new VisualElement { pickingMode = PickingMode.Ignore };
                 rtWrap.style.width = new StyleLength(rtW);
                 rtWrap.style.height = new StyleLength(rtH);
-                rtWrap.style.marginLeft = new StyleLength(colGap);
                 rtWrap.style.flexShrink = new StyleFloat(0f);
                 rtWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 rtWrap.style.alignItems = new StyleEnum<Align>(Align.Center);
                 Try(() => rtWrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-                Round(rtWrap, PpPx(4f));
-                if (!_ppColRt) rtWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                Round(rtWrap, PpMixUnit(3f, is720));
 
-                _ppRating[r] = GoalLabel("–", PpFs(12.5f, is720, minFs), PpGrpCol, bold: true);
+                _ppRating[r] = GoalLabel("–", fsF, Color.white, bold: true);
                 Try(() => _ppRating[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 rtWrap.Add(_ppRating[r]);
 
-                row.Add(_ppNo[r]);
-                row.Add(_ppName[r]);
-                row.Add(gWrap);
-                row.Add(_ppAstLbl[r]);
-                row.Add(cardMark);
-                row.Add(injChip);
-                row.Add(subChip);
-                row.Add(_ppBodyBad[r]);
-                row.Add(sp);
-                row.Add(cRing);
-                row.Add(rtWrap);
+                // ppmix-v1: attach cells in user-selected _ppColLayout order
+                for (int cIdx = 0; cIdx < _ppColCount; cIdx++)
+                {
+                    PpColKind kind = _ppColLayout[cIdx];
+                    switch (kind)
+                    {
+                        case PpColKind.Pos:
+                            row.Add(_ppNo[r]);
+                            break;
+                        case PpColKind.Name:
+                            row.Add(nameWrap);
+                            break;
+                        case PpColKind.Ga:
+                            bool adjAfterName = cIdx > 0 && _ppColLayout[cIdx - 1] == PpColKind.Name;
+                            if (adjAfterName) gaCell.style.minWidth = new StyleLength(gaMinW);
+                            else gaCell.style.width = new StyleLength(gaFixedW);
+                            row.Add(gaCell);
+                            break;
+                        case PpColKind.Body:
+                            row.Add(bodyCell);
+                            break;
+                        case PpColKind.Cond:
+                            row.Add(condCell);
+                            break;
+                        case PpColKind.Rt:
+                            if (cIdx > 0) rtWrap.style.marginLeft = new StyleLength(rtGap);
+                            else rtWrap.style.marginRight = new StyleLength(rtGap);
+                            row.Add(rtWrap);
+                            break;
+                    }
+                }
                 _ppBodyWrap.Add(row);
 
-                _ppNoCache[r] = _ppNameCache[r] = _ppSubCache[r] = _ppBodyCache[r] = _ppBodyRaw[r] = null;
+                _ppNoCache[r] = _ppNameCache[r] = _ppBodyCache[r] = _ppBodyRaw[r] = null;
                 _ppGoalCntCache[r] = _ppAstCache[r] = _ppCondCache[r] = _ppRatingCache[r] = null;
-                _ppCardState[r] = _ppBodyTier[r] = _ppRingKey[r] = _ppRatingTier[r] = _ppCondTier[r] = _ppSubDirCache[r] = 255;
+                _ppCardState[r] = _ppBodyTier[r] = _ppRingKey[r] = _ppCondTier[r] = 255;
+                _ppRatingBgCache[r] = _ppRatingFgCache[r] = uint.MaxValue;
                 _ppGoalsCache[r] = _ppAssistsCache[r] = -1;
                 _ppInjState[r] = _ppDimState[r] = false;
                 _ppRowKeys[r] = null;
@@ -979,44 +1201,40 @@ namespace SeasonReview
                 yield return ("pp", "BuildRow");
             }
 
-            _ppMoreRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _ppMoreRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            _ppMoreRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _ppMoreRow.style.height = new StyleLength(PpPx(18f));
-            Pad(_ppMoreRow, PpPx(12f), 0f);
-            _ppMoreLbl = GoalLabel("…", PpFs(10.5f, is720, minFs), PpGrpCol, bold: true);
-            _ppMoreRow.Add(_ppMoreLbl);
-            _ppBodyWrap.Add(_ppMoreRow);
+            // Keep slice boundary yield ("BuildMore") expected by ReportPanel.InFmBuildQ.cs before bench build
             yield return ("pp", "BuildMore");
 
-            // 5 & 6. Collapsible Bench Section + Opponent View Toggle Strip (ReportPanel.InFmPpBench.cs)
+            // 5. Always-visible Collapsible Bench Footer (ReportPanel.InFmPpBench.cs)
             foreach (var step in BuildInFmPpBench(_ppBodyWrap, is720, minFs, tk)) yield return step;
 
             if (_mvPp.Folded) _ppBodyWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
-            _ppVisible = false; _ppAppliedCrestSlot = -1;
-            _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMoreCache = _ppCrestIniCache = null;
+            _ppVisible = false; _ppAppliedCrestSlot = -1; _ppAppliedMvpFaceKey = null; _ppMvpRtToneCache = 0;
+            _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMvpNameCache = _ppMvpRtCache = _ppMoreCache = _ppCrestIniCache = null;
             _ppNextData = DateTime.MinValue;
         }
 
-        private static void StylePpHeaderBtn(VisualElement b, float sz, float fs)
+        // ppmix-v1: floating header hover buttons so minute chip stays flush right
+        private static void StylePpHeaderFloatBtn(VisualElement b, float sz, float fs, float top, float right)
         {
             if (b == null) return;
+            b.style.position = new StyleEnum<Position>(Position.Absolute);
+            b.style.top = new StyleLength(top);
+            b.style.right = new StyleLength(right);
             b.style.width = b.style.height = new StyleLength(sz);
-            b.style.marginLeft = new StyleLength(PpPx(6f));
-            b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
+            b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
             b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
             b.style.backgroundColor = new StyleColor(PpHdrBtnBg);
-            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(0f);
-            Round(b, PpPx(4f));
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(1f);
+            b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(new Color(0.95f, 0.70f, 0.20f, 0.65f));
+            Round(b, sz * 0.2f);
             b.style.color = new StyleColor(PpHdrBtnFg);
             b.style.fontSize = new StyleLength(fs);
         }
 
         /// <summary>
-        /// infm-clubband-v1 (GEMINI-57): resolves dynamic club-colour header band stops + slanted crest cell colour
-        /// on the main thread with WCAG >= 4.5:1 white-text contrast and zero new FM reads.
+        /// ppmix-v1: resolves dynamic club-colour left border &amp; header gradient stops (linear-gradient 90deg club -> dark 75%)
+        /// from LiveMatch.Detail.HomePrimary/AwayPrimary on the main thread with WCAG >= 4.5:1 white-text contrast.
         /// </summary>
         private PpClubBandPalette ResolvePpClubBandPalette(LiveMatch.Detail det, bool sideHome, bool viewOurs)
         {
@@ -1029,69 +1247,40 @@ namespace SeasonReview
             float maxC = Mathf.Max(raw.r, Mathf.Max(raw.g, raw.b));
             float minC = Mathf.Min(raw.r, Mathf.Min(raw.g, raw.b));
             float sat = maxC > 0.001f ? (maxC - minC) / maxC : 0f;
-            Color nearBlack = new Color(0.063f, 0.067f, 0.082f, 1f); // #101115
+            Color nearBlack = new Color(0.055f, 0.059f, 0.075f, 1f);
 
             Color left, mid, right;
-            if (lum < 0.035f)
+            if (lum < 0.025f)
             {
                 left = new Color(0.165f, 0.176f, 0.204f, 1f);
-                mid = new Color(0.106f, 0.114f, 0.137f, 1f);
-                right = nearBlack;
+                mid = new Color(0.102f, 0.110f, 0.133f, 1f);
+                right = mid;
             }
-            else if (lum > 0.45f && sat < 0.22f)
-            {
-                raw = PpDefaultClub;
-                left = PpDefaultClub;
-                mid = new Color(0.290f, 0.067f, 0.106f, 1f);
-                right = new Color(0.165f, 0.055f, 0.078f, 1f);
-            }
-            else if (Mathf.Abs(raw.r - PpDefaultClub.r) < 0.012f &&
-                     Mathf.Abs(raw.g - PpDefaultClub.g) < 0.012f &&
-                     Mathf.Abs(raw.b - PpDefaultClub.b) < 0.012f)
+            else if (lum > 0.45f && sat < 0.20f)
             {
                 left = PpDefaultClub;
-                mid = new Color(0.290f, 0.067f, 0.106f, 1f);
-                right = new Color(0.165f, 0.055f, 0.078f, 1f);
+                mid = new Color(0.294f, 0.067f, 0.098f, 1f); // #4b1119
+                right = mid;
             }
             else
             {
-                float scale = lum > 0.45f ? 0.40f
-                    : lum <= 0.08f ? Mathf.Lerp(0.92f, 0.65f, Mathf.Clamp01((lum - 0.035f) / 0.045f))
-                    : 0.65f;
-                left = new Color(raw.r * scale, raw.g * scale, raw.b * scale, 1f);
-                for (int k = 0; k < 14 && RelLum(left) > 0.140f; k++)
+                left = raw;
+                // Darken overly bright club colours just enough for crisp white '선수 기록' text
+                for (int k = 0; k < 14 && RelLum(left) > 0.175f; k++)
                     left = new Color(left.r * 0.90f, left.g * 0.90f, left.b * 0.90f, 1f);
-                mid = Color.Lerp(new Color(left.r * 0.66f, left.g * 0.66f, left.b * 0.66f, 1f), nearBlack, 0.16f);
-                right = Color.Lerp(mid, nearBlack, 0.78f);
+                // Matches #7a1f2b -> #4b1119 at 75% stop
+                mid = Color.Lerp(new Color(left.r * 0.615f, left.g * 0.555f, left.b * 0.580f, 1f), nearBlack, 0.02f);
+                right = mid;
             }
 
             Color kicker = EnsureContrast(Color.Lerp(left, Color.white, 0.76f), left, 4.5f, false);
-
-            Color sentinel = new Color(-1f, -1f, -1f, 0f);
-            string secHex = det != null ? (sideHome ? det.HomeSecondary : det.AwaySecondary) : null;
-            string kitHex = det != null ? (sideHome ? det.HomeKit : det.AwayKit) : null;
-            Color sec = BoardColor(secHex, sentinel);
-            if (sec.r < 0f) sec = BoardColor(kitHex, sentinel);
-
             Color crestBg = PpAmber;
-            if (sec.r >= 0f)
-            {
-                float dr1 = sec.r - raw.r, dg1 = sec.g - raw.g, db1 = sec.b - raw.b;
-                float dr2 = sec.r - left.r, dg2 = sec.g - left.g, db2 = sec.b - left.b;
-                float dPrim = Mathf.Sqrt(dr1 * dr1 + dg1 * dg1 + db1 * db1);
-                float dLeft = Mathf.Sqrt(dr2 * dr2 + dg2 * dg2 + db2 * db2);
-                if (dPrim >= 0.28f && dLeft >= 0.24f && RelLum(sec) >= 0.035f)
-                    crestBg = new Color(sec.r, sec.g, sec.b, 1f);
-            }
-
-            bool lightCrest = RelLum(crestBg) > 0.24f;
-            Color crestFg = lightCrest
-                ? EnsureContrast(Color.Lerp(left, PpAmberInk, 0.58f), crestBg, 4.5f, true)
-                : EnsureContrast(Color.white, crestBg, 4.5f, false);
+            Color crestFg = EnsureContrast(Color.Lerp(mid, PpAmberInk, 0.25f), crestBg, 4.5f, true);
 
             return new PpClubBandPalette(left, mid, right, kicker, crestBg, crestFg);
         }
 
+        // ppmix-v1: linear-gradient(90deg, left 0%, mid 75%, right 100%)
         private Texture2D BakePpClubBandGradTex(Color left, Color mid, Color right, string tag)
         {
             const int W = 128;
@@ -1099,9 +1288,9 @@ namespace SeasonReview
             for (int x = 0; x < W; x++)
             {
                 float t = x / (float)(W - 1);
-                Color c = t <= 0.60f
-                    ? Color.Lerp(left, mid, t / 0.60f)
-                    : Color.Lerp(mid, right, (t - 0.60f) / 0.40f);
+                Color c = t <= 0.75f
+                    ? Color.Lerp(left, mid, t / 0.75f)
+                    : Color.Lerp(mid, right, (t - 0.75f) / 0.25f);
                 int o = x * 4;
                 rgba[o] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255f);
                 rgba[o + 1] = (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255f);
@@ -1111,6 +1300,7 @@ namespace SeasonReview
             return UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException(tag));
         }
 
+        // Retained for sibling partial compatibility
         private Texture2D BakePpSlantedPlateTex(Color fill, string tag)
         {
             const int S = 76;
@@ -1134,19 +1324,16 @@ namespace SeasonReview
             return UploadPicture(null, new ArtworkPixels(S, S, rgba), new InvalidDataException(tag));
         }
 
-        // Bounded to the two sides. All owned textures are also tracked by ClearPpUiTextures.
+        // Bounded to the two sides. Cached until club colours change.
         private void CachePpBand(PpClubBandPalette pal, bool ours)
         {
             ref var band = ref _ppBands[ours ? 0 : 1];
-            if (!pal.Valid || (band.Palette == pal && band.Gradient != null && band.Plate != null)) return;
+            if (!pal.Valid || (band.Palette == pal && band.Gradient != null)) return;
             var gradient = BakePpClubBandGradTex(pal.Left, pal.Mid, pal.Right, "pp-hdr-grad");
-            var plate = pal.CrestPacked == 0xF2B134 && _ppCrestPlateTex != null ? _ppCrestPlateTex
-                : BakePpSlantedPlateTex(pal.CrestBg, "pp-crest-plate");
             DropPpBandTexture(band.Gradient);
             DropPpBandTexture(band.Plate);
             if (gradient != null) _ppUiTextures.Add(gradient);
-            if (plate != null && plate != _ppCrestPlateTex) _ppUiTextures.Add(plate);
-            band = (pal, gradient, plate);
+            band = (pal, gradient, null);
         }
 
         private void DropPpBandTexture(Texture2D tex)
@@ -1156,17 +1343,16 @@ namespace SeasonReview
             try { UnityEngine.Object.Destroy(tex); } catch (Exception) { }
         }
 
+        // ppmix-v1: applies 4 px left club stripe + header gradient + #f2b134 32 px crest cell
         private void ApplyPpHeaderBandPalette(PpClubBandPalette pal, bool ours)
         {
             if (_ppHeaderBand == null || !pal.Valid) return;
-            if (_ppHeaderClub != null) _ppHeaderClub.style.color = new StyleColor(pal.Kicker);
-            if (_ppVsLbl != null) _ppVsLbl.style.color = new StyleColor(pal.Kicker);
+            if (_ppBoard != null) _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
+            if (_ppCrestBox != null) _ppCrestBox.style.backgroundColor = new StyleColor(PpAmber);
             if (_ppCrestIni != null) _ppCrestIni.style.color = new StyleColor(pal.CrestFg);
 
             CachePpBand(pal, ours);
             var band = _ppBands[ours ? 0 : 1];
-            if (band.Plate != null) SetPicture(_ppCrestBox, band.Plate);
-            else _ppCrestBox.style.backgroundColor = new StyleColor(pal.CrestBg);
             if (band.Gradient != null) SetPicture(_ppHeaderBand, band.Gradient);
             else _ppHeaderBand.style.backgroundColor = new StyleColor(pal.Left);
         }
@@ -1194,24 +1380,8 @@ namespace SeasonReview
                     }
                 }
             }
-            if (det == null) return;
+            if (det == null || _ppCrestTriedMask == 3) return;
 
-            PpClubBandPalette palHome = ResolvePpClubBandPalette(det, true, mineHome);
-            PpClubBandPalette palAway = ResolvePpClubBandPalette(det, false, !mineHome);
-            PpClubBandPalette[] pals = { palHome, palAway };
-            for (int s = 0; s < 2; s++)
-            {
-                int wantPacked = pals[s].CrestPacked;
-                if (_ppCrestBgPacked[s] != -1 && _ppCrestBgPacked[s] != wantPacked)
-                {
-                    _ppCrestBgPacked[s] = -1;
-                    _ppCrestTex[s] = null;
-                    _ppCrestTriedMask = (byte)(_ppCrestTriedMask & ~(1 << s));
-                    _ppAppliedCrestSlot = -1;
-                }
-            }
-
-            if (_ppCrestTriedMask == 3) return;
             var sd = LiveHub.LastSeasonData;
             var art = sd?.Artwork ?? _model?.Artwork ?? _lastShown?.Artwork;
             if (art == null) return;
@@ -1223,16 +1393,14 @@ namespace SeasonReview
             }
 
             ArtworkImage[] cand = { PickClub(det.homeLogo, home, mineHome), PickClub(det.awayLogo, away, !mineHome) };
-            List<(int Slot, ArtworkImage Img, byte Br, byte Bg, byte Bb, int Packed)> todo = null;
+            List<(int Slot, ArtworkImage Img)> todo = null;
             for (int s = 0; s < 2; s++)
             {
                 byte bit = (byte)(1 << s);
                 if ((_ppCrestTriedMask & bit) != 0) continue;
                 _ppCrestTriedMask |= bit;
                 if (_ppCrestTex[s] != null || cand[s] == null) continue;
-                var p = pals[s];
-                (todo ??= new List<(int, ArtworkImage, byte, byte, byte, int)>(2))
-                    .Add((s, cand[s], p.CrestR, p.CrestG, p.CrestB, p.CrestPacked));
+                (todo ??= new List<(int, ArtworkImage)>(2)).Add((s, cand[s]));
             }
             if (todo == null) return;
             var jobs = todo.ToArray();
@@ -1241,48 +1409,100 @@ namespace SeasonReview
                 var res = new (int, int, ArtworkPixels)[jobs.Length];
                 for (int i = 0; i < jobs.Length; i++)
                 {
-                    var (slot, img, br, bg, bb, packed) = jobs[i];
+                    var (slot, img) = jobs[i];
                     try
                     {
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (img.Bytes == null) throw new InvalidDataException("no logo");
                             Plugin.LoadArtworkDecoder();
-                            var rawPix = ArtworkPixels.Decode(img, 76);
-                            res[i] = (slot, packed, ComposePpSlantedCrest(rawPix, 76, br, bg, bb));
+                            var rawPix = ArtworkPixels.Decode(img, 64);
+                            res[i] = (slot, 0xF2B134, ComposePpRectCrest(rawPix, 64, 242, 177, 52));
                         }
                     }
-                    catch (Exception) { res[i] = (slot, packed, null); }
+                    catch (Exception) { res[i] = (slot, 0xF2B134, null); }
                 }
                 return (mk, res);
             });
         }
 
-        /// <summary>Composites a club crest onto the slanted trapezoid plate (polygon 0 0, 100% 0, 84% 100%, 0 100%).</summary>
-        // gc-worker-v1 (PC k007: FM 'Fatal error in GC — Collecting from unknown thread'): this runs on a Task.Run worker, which IL2CPP does not
-        // know. UnityEngine.Mathf is an IL2CPP wrapper, so every call from the worker entered the game runtime off-thread. Plain System.Math only.
+        // ppmix-v1: async decode + circular gold-ring composite for '오늘의 선수' portrait (System.Math only on Task.Run)
+        private void PumpAndApplyPpMvpFace(string mk, string rawPlayerName)
+        {
+            if (_ppMvpFace == null) return;
+
+            if (_ppMvpFaceTask != null && _ppMvpFaceTask.IsCompleted)
+            {
+                var done = _ppMvpFaceTask;
+                _ppMvpFaceTask = null;
+                if (!done.IsFaulted && !done.IsCanceled && done.Result.MatchKey == mk && done.Result.Pix != null)
+                {
+                    var tex = UploadPicture(null, done.Result.Pix, new InvalidDataException("pp-mvp-face"));
+                    if (tex != null)
+                    {
+                        _ppMatchTextures.Add(tex);
+                        _ppMvpFaceTexMap[done.Result.PlayerKey] = tex;
+                        if (_ppAppliedMvpFaceKey == done.Result.PlayerKey) _ppAppliedMvpFaceKey = null;
+                    }
+                }
+            }
+
+            string pKey = (rawPlayerName ?? "").Trim();
+            if (pKey.Length > 0 && _ppMvpFaceTexMap.TryGetValue(pKey, out var cachedTex) && cachedTex != null)
+            {
+                string wantTag = "tex:" + pKey;
+                if (_ppAppliedMvpFaceKey != wantTag)
+                {
+                    _ppAppliedMvpFaceKey = wantTag;
+                    SetPicture(_ppMvpFace, cachedTex);
+                }
+                return;
+            }
+
+            if (_ppAppliedMvpFaceKey != "fallback")
+            {
+                _ppAppliedMvpFaceKey = "fallback";
+                if (_ppMvpAvatarTex != null) SetPicture(_ppMvpFace, _ppMvpAvatarTex);
+            }
+
+            if (pKey.Length == 0 || _ppMvpFaceTask != null || !_ppMvpFaceTried.Add(pKey)) return;
+            string fullName = LiveHub.FullName(pKey) ?? pKey;
+            ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName);
+            if (faceImg == null) return;
+
+            _ppMvpFaceTask = Task.Run(() =>
+            {
+                try
+                {
+                    using (DiskWrites.Forbid(PanelRead.Reason))
+                    {
+                        if (faceImg.Bytes == null) return (mk, pKey, (ArtworkPixels)null);
+                        Plugin.LoadArtworkDecoder();
+                        var rawPix = ArtworkPixels.Decode(faceImg, 64);
+                        return (mk, pKey, ComposePpCircleMvpFace(rawPix, 64));
+                    }
+                }
+                catch (Exception) { return (mk, pKey, (ArtworkPixels)null); }
+            });
+        }
+
+        // gc-worker-v1: Task.Run worker helpers MUST use System.Math only (zero UnityEngine calls)
         private static float Clamp01W(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 
-        private static ArtworkPixels ComposePpSlantedCrest(ArtworkPixels src, int sz, byte br, byte bg, byte bb)
+        // ppmix-v1: composites club emblem onto straight rectangular #f2b134 crest cell (System.Math only)
+        private static ArtworkPixels ComposePpRectCrest(ArtworkPixels src, int sz, byte br, byte bg, byte bb)
         {
             if (src == null || src.Width <= 0 || src.Height <= 0) return null;
             var rgba = new byte[sz * sz * 4];
-
-            float fit = sz * 0.92f;
+            float fit = sz * 0.84f;
             float scale = Math.Min(fit / src.Width, fit / src.Height);
             float dstW = src.Width * scale, dstH = src.Height * scale;
-            float offX = (sz * 0.94f - dstW) * 0.5f;
-            float offY = (sz - dstH) * 0.5f;
+            float offX = (sz - dstW) * 0.5f, offY = (sz - dstH) * 0.5f;
 
             for (int y = 0; y < sz; y++)
             {
-                float tTop = (sz - 1 - y) / (float)(sz - 1);
-                float edgeX = sz * (1f - 0.16f * tTop);
                 for (int x = 0; x < sz; x++)
                 {
-                    float cov = Clamp01W(edgeX - x);
-                    if (cov <= 0f) continue;
-
                     float r = br, g = bg, b = bb;
                     float sx = (x + 0.5f - offX) / scale - 0.5f;
                     float sy = (y + 0.5f - offY) / scale - 0.5f;
@@ -1298,7 +1518,106 @@ namespace SeasonReview
                             b = src.Rgba[so + 2] * sa + b * (1f - sa);
                         }
                     }
+                    int o = (y * sz + x) * 4;
+                    rgba[o] = (byte)(int)Math.Round(r);
+                    rgba[o + 1] = (byte)(int)Math.Round(g);
+                    rgba[o + 2] = (byte)(int)Math.Round(b);
+                    rgba[o + 3] = 255;
+                }
+            }
+            return new ArtworkPixels(sz, sz, rgba);
+        }
 
+        // ppmix-v1: crops player portrait into a circle with 2 px #f2b134 gold border (System.Math only)
+        private static ArtworkPixels ComposePpCircleMvpFace(ArtworkPixels src, int sz)
+        {
+            if (src == null || src.Width <= 0 || src.Height <= 0) return null;
+            var rgba = new byte[sz * sz * 4];
+            float half = sz * 0.5f;
+            float outerR = half - 0.5f;
+            float innerR = outerR - 4.2f; // ~2 px @ 31 px rendered size
+
+            float innerD = innerR * 2f;
+            float scale = Math.Max(innerD / src.Width, innerD / src.Height);
+            float dstW = src.Width * scale, dstH = src.Height * scale;
+            float offX = (sz - dstW) * 0.5f;
+            float offY = (sz - dstH) * 0.35f; // slight top bias for faces
+
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = x + 0.5f - half, dy = y + 0.5f - half;
+                    float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                    float outerCov = Clamp01W(outerR + 0.5f - d);
+                    if (outerCov <= 0f) continue;
+
+                    float ringMix = Clamp01W(d - innerR + 0.5f);
+                    float fr = 122f, fg = 122f, fb = 122f;
+
+                    float sx = (x + 0.5f - offX) / scale - 0.5f;
+                    float sy = (y + 0.5f - offY) / scale - 0.5f;
+                    int ix = (int)Math.Round(sx), iy = (int)Math.Round(sy);
+                    if (ix >= 0 && ix < src.Width && iy >= 0 && iy < src.Height)
+                    {
+                        int so = (iy * src.Width + ix) * 4;
+                        float sa = src.Rgba[so + 3] / 255f;
+                        if (sa > 0f)
+                        {
+                            fr = src.Rgba[so] * sa + 55f * (1f - sa);
+                            fg = src.Rgba[so + 1] * sa + 58f * (1f - sa);
+                            fb = src.Rgba[so + 2] * sa + 66f * (1f - sa);
+                        }
+                    }
+
+                    // Blend inner face with #f2b134 (242, 177, 52) outer ring
+                    float r = fr * (1f - ringMix) + 242f * ringMix;
+                    float g = fg * (1f - ringMix) + 177f * ringMix;
+                    float b = fb * (1f - ringMix) + 52f * ringMix;
+
+                    int o = (y * sz + x) * 4;
+                    rgba[o] = (byte)(int)Math.Round(r);
+                    rgba[o + 1] = (byte)(int)Math.Round(g);
+                    rgba[o + 2] = (byte)(int)Math.Round(b);
+                    rgba[o + 3] = (byte)(int)Math.Round(outerCov * 255f);
+                }
+            }
+            return new ArtworkPixels(sz, sz, rgba);
+        }
+
+        // Retained for sibling partial compatibility
+        private static ArtworkPixels ComposePpSlantedCrest(ArtworkPixels src, int sz, byte br, byte bg, byte bb)
+        {
+            if (src == null || src.Width <= 0 || src.Height <= 0) return null;
+            var rgba = new byte[sz * sz * 4];
+            float fit = sz * 0.92f;
+            float scale = Math.Min(fit / src.Width, fit / src.Height);
+            float dstW = src.Width * scale, dstH = src.Height * scale;
+            float offX = (sz * 0.94f - dstW) * 0.5f, offY = (sz - dstH) * 0.5f;
+
+            for (int y = 0; y < sz; y++)
+            {
+                float tTop = (sz - 1 - y) / (float)(sz - 1);
+                float edgeX = sz * (1f - 0.16f * tTop);
+                for (int x = 0; x < sz; x++)
+                {
+                    float cov = Clamp01W(edgeX - x);
+                    if (cov <= 0f) continue;
+                    float r = br, g = bg, b = bb;
+                    float sx = (x + 0.5f - offX) / scale - 0.5f;
+                    float sy = (y + 0.5f - offY) / scale - 0.5f;
+                    int ix = (int)Math.Round(sx), iy = (int)Math.Round(sy);
+                    if (ix >= 0 && ix < src.Width && iy >= 0 && iy < src.Height)
+                    {
+                        int so = (iy * src.Width + ix) * 4;
+                        float sa = src.Rgba[so + 3] / 255f;
+                        if (sa > 0f)
+                        {
+                            r = src.Rgba[so] * sa + r * (1f - sa);
+                            g = src.Rgba[so + 1] * sa + g * (1f - sa);
+                            b = src.Rgba[so + 2] * sa + b * (1f - sa);
+                        }
+                    }
                     int o = (y * sz + x) * 4;
                     rgba[o] = (byte)(int)Math.Round(r);
                     rgba[o + 1] = (byte)(int)Math.Round(g);
@@ -1309,25 +1628,29 @@ namespace SeasonReview
             return new ArtworkPixels(sz, sz, rgba);
         }
 
+        // ppmix-v1: shows club emblem if decoded, else first letter of club abbreviation ('B')
         private void ApplyPpCrestVisual(int slot, string clubRaw)
         {
             if (_ppCrestImg == null || _ppCrestIni == null) return;
             var tex = slot >= 0 && slot < _ppCrestTex.Length ? _ppCrestTex[slot] : null;
+            string letter = PpCrestLetter(clubRaw);
             int key = tex != null ? (slot + 10) : slot;
-            if (key == _ppAppliedCrestSlot) return;
-            _ppAppliedCrestSlot = key;
-            if (tex != null)
+            if (key != _ppAppliedCrestSlot)
             {
-                SetPicture(_ppCrestImg, tex);
-                _ppCrestImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-                _ppCrestIni.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                _ppAppliedCrestSlot = key;
+                if (tex != null)
+                {
+                    SetPicture(_ppCrestImg, tex);
+                    _ppCrestImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                    _ppCrestIni.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                }
+                else
+                {
+                    _ppCrestImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _ppCrestIni.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                }
             }
-            else
-            {
-                _ppCrestImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _ppCrestIni.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-                SetPpText(_ppCrestIni, ref _ppCrestIniCache, Short3Club(clubRaw));
-            }
+            if (tex == null) SetPpText(_ppCrestIni, ref _ppCrestIniCache, letter);
         }
 
         // Keep the synchronous entry point used by the separate substitution overlay.
@@ -1338,61 +1661,65 @@ namespace SeasonReview
 
         private IEnumerable<(string Piece, string Op)> BakePpUiTextureSteps()
         {
-            if (_ppCrestPlateTex == null)
-            {
-                const int S = 76;
-                var rgba = new byte[S * S * 4];
-                for (int y = 0; y < S; y++)
-                {
-                    float tTop = (S - 1 - y) / (float)(S - 1);
-                    float edgeX = S * (1f - 0.16f * tTop);
-                    for (int x = 0; x < S; x++)
-                    {
-                        float cov = Mathf.Clamp01(edgeX - x);
-                        if (cov <= 0f) continue;
-                        int o = (y * S + x) * 4;
-                        rgba[o] = 242; rgba[o + 1] = 177; rgba[o + 2] = 52;
-                        rgba[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
-                    }
-                }
-                _ppCrestPlateTex = RegisterPpUiTex(S, S, rgba);
-                yield return ("pp", "BakePlate");
-            }
-
-            if (_ppAmberLineTex == null)
+            // ppmix-v1: '오늘의 선수' horizontal gold->transparent gradient (rgba(242,177,52,.18) -> 0)
+            if (_ppMvpGradTex == null)
             {
                 const int W = 128;
                 var rgba = new byte[W * 4];
                 for (int x = 0; x < W; x++)
                 {
                     float t = x / (float)(W - 1);
-                    float a = t >= 0.72f ? 0f : (1f - t / 0.72f);
+                    float a = 0.18f * (1f - t);
                     int o = x * 4;
                     rgba[o] = 242; rgba[o + 1] = 177; rgba[o + 2] = 52;
                     rgba[o + 3] = (byte)Mathf.RoundToInt(a * 255f);
                 }
-                _ppAmberLineTex = RegisterPpUiTex(W, 1, rgba);
-                yield return ("pp", "BakeLine");
+                _ppMvpGradTex = RegisterPpUiTex(W, 1, rgba);
+                yield return ("pp", "BakeMvpGrad");
             }
 
-            if (_ppGrpLineTex == null)
+            // ppmix-v1: '오늘의 선수' default circular portrait matching mock.css .mf (radial-gradient #c9c9c9 at 50% 38% over #7a7a7a + 2 px #f2b134 ring)
+            if (_ppMvpAvatarTex == null)
             {
-                const int W = 96;
-                var rgba = new byte[W * 4];
-                for (int x = 0; x < W; x++)
+                const int S = 64;
+                var rgba = new byte[S * S * 4];
+                float half = S * 0.5f, outerR = half - 0.5f, innerR = outerR - 4.2f;
+                float dotCx = S * 0.5f, dotCy = S * (1f - 0.38f); // Unity Texture2D y=0 is bottom, so 38% from top = 62% from bottom
+                float dotR = innerR * 0.52f;
+                for (int y = 0; y < S; y++)
                 {
-                    float a = 1f - x / (float)(W - 1);
-                    int o = x * 4;
-                    rgba[o] = 42; rgba[o + 1] = 45; rgba[o + 2] = 52;
-                    rgba[o + 3] = (byte)Mathf.RoundToInt(a * 255f);
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = x + 0.5f - half, dy = y + 0.5f - half;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float outerCov = Mathf.Clamp01(outerR + 0.5f - d);
+                        if (outerCov <= 0f) continue;
+
+                        float ddx = x + 0.5f - dotCx, ddy = y + 0.5f - dotCy;
+                        float dd = Mathf.Sqrt(ddx * ddx + ddy * ddy);
+                        float dotMix = Mathf.Clamp01(dotR + 0.6f - dd);
+                        float gray = Mathf.Lerp(122f, 201f, dotMix); // #7a7a7a -> #c9c9c9
+
+                        float ringMix = Mathf.Clamp01(d - innerR + 0.5f);
+                        float r = Mathf.Lerp(gray, 242f, ringMix);
+                        float g = Mathf.Lerp(gray, 177f, ringMix);
+                        float b = Mathf.Lerp(gray, 52f, ringMix);
+
+                        int o = (y * S + x) * 4;
+                        rgba[o] = (byte)Mathf.RoundToInt(r);
+                        rgba[o + 1] = (byte)Mathf.RoundToInt(g);
+                        rgba[o + 2] = (byte)Mathf.RoundToInt(b);
+                        rgba[o + 3] = (byte)Mathf.RoundToInt(outerCov * 255f);
+                    }
                 }
-                _ppGrpLineTex = RegisterPpUiTex(W, 1, rgba);
-                yield return ("pp", "BakeGroupLine");
+                _ppMvpAvatarTex = RegisterPpUiTex(S, S, rgba);
+                yield return ("pp", "BakeMvpAvatar");
             }
 
+            // ppmix-v1: crisp spherical soccer ball with continuous silver-white rim so it never blends into dark rows
             if (_ppBallTex == null)
             {
-                const int S = 32;
+                const int S = 40;
                 var rgba = new byte[S * S * 4];
                 float cx = S * 0.5f, cy = S * 0.5f, outerR = S * 0.46f;
                 for (int y = 0; y < S; y++)
@@ -1404,22 +1731,31 @@ namespace SeasonReview
                         float cov = Mathf.Clamp01(outerR + 0.5f - d);
                         if (cov <= 0f) continue;
 
-                        bool darkPatch = d < S * 0.155f;
-                        if (!darkPatch && d > S * 0.31f && d < outerR - 0.4f)
+                        // Subtle top-left highlight -> bottom-right silver shading (Unity y=0 is bottom)
+                        float light = Mathf.Clamp01(0.94f + (-dx + dy) / (S * 2.4f));
+                        float baseV = Mathf.Lerp(196f, 250f, light);
+
+                        // Antialiased central pentagon spot + 5 inset perimeter spots (kept inside bright outer rim)
+                        float patchMix = Mathf.Clamp01(S * 0.145f + 0.55f - d);
+                        float rimKeep = Mathf.Clamp01((outerR - 1.35f) - d + 0.5f);
+                        if (rimKeep > 0f)
                         {
-                            float ang = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
                             for (int k = 0; k < 5; k++)
                             {
-                                float pa = -90f + k * 72f;
-                                float diff = Mathf.Abs(Mathf.DeltaAngle(ang, pa));
-                                if (diff < 18f) { darkPatch = true; break; }
+                                float rad = (90f + k * 72f) * Mathf.Deg2Rad;
+                                float px = cx + Mathf.Cos(rad) * (S * 0.335f);
+                                float py = cy + Mathf.Sin(rad) * (S * 0.335f);
+                                float pd = Mathf.Sqrt((x + 0.5f - px) * (x + 0.5f - px) + (y + 0.5f - py) * (y + 0.5f - py));
+                                float spot = Mathf.Clamp01(S * 0.105f + 0.55f - pd) * rimKeep;
+                                if (spot > patchMix) patchMix = spot;
                             }
                         }
-                        if (d >= outerR - 1.1f) darkPatch = true;
 
-                        byte v = darkPatch ? (byte)22 : (byte)245;
+                        float v = Mathf.Lerp(baseV, 26f, patchMix);
                         int o = (y * S + x) * 4;
-                        rgba[o] = v; rgba[o + 1] = v; rgba[o + 2] = (byte)(darkPatch ? 28 : 248);
+                        rgba[o] = (byte)Mathf.RoundToInt(v);
+                        rgba[o + 1] = (byte)Mathf.RoundToInt(v);
+                        rgba[o + 2] = (byte)Mathf.RoundToInt(Mathf.Min(255f, v + 4f));
                         rgba[o + 3] = (byte)Mathf.RoundToInt(cov * 255f);
                     }
                 }
@@ -1427,18 +1763,17 @@ namespace SeasonReview
                 yield return ("pp", "BakeBall");
             }
 
-            // One antialiasing mask and one angle per covered pixel, shared by all 37 variants.
-            // Keep the same Unity math and RGBA rounding used for the original textures.
+            // ppmix-v1: pp-ring-num-v1 shared mask matching SVG stroke-width 2.2 on viewBox 20x20 (~11% stroke width)
             if (_ppRingMask == null)
             {
-                var mask = new List<(int Offset, float Angle, byte Alpha)>(640);
+                var mask = new List<(int Offset, float Angle, byte Alpha)>(720);
                 for (int y = 0; y < 48; y++)
                 {
                     for (int x = 0; x < 48; x++)
                     {
                         float dx = x + 0.5f - 24f, dy = y + 0.5f - 24f;
                         float d = Mathf.Sqrt(dx * dx + dy * dy);
-                        float coverage = Mathf.Clamp01(23.5f - d) * Mathf.Clamp01(d - 19f);
+                        float coverage = Mathf.Clamp01(23.5f - d) * Mathf.Clamp01(d - 18.2f);
                         if (coverage <= 0f) continue;
                         float angle = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
                         if (angle < 0f) angle += 360f;
@@ -1459,7 +1794,7 @@ namespace SeasonReview
                 for (int st = 1; st <= 12; st++)
                 {
                     if (_ppRingTextures[t, st] != null) continue;
-                    _ppRingTextures[t, st] = BakePpRingStepTex(t == 0 ? PpOrangeRed : t == 1 ? PpYellow : PpGreen, st);
+                    _ppRingTextures[t, st] = BakePpRingStepTex(t == 0 ? PpRedRing : t == 1 ? PpYellow : PpGreen, st);
                     yield return ("pp", "BakeRing");
                 }
             }
@@ -1504,17 +1839,18 @@ namespace SeasonReview
             Round(el, sz * 0.5f);
             if (_ppRingEmptyTex == null)
             {
-                el.style.borderTopWidth = el.style.borderBottomWidth = el.style.borderLeftWidth = el.style.borderRightWidth = new StyleFloat(Mathf.Max(1.5f, sz * 0.08f));
+                el.style.borderTopWidth = el.style.borderBottomWidth = el.style.borderLeftWidth = el.style.borderRightWidth = new StyleFloat(Mathf.Max(1.5f, sz * 0.10f));
                 el.style.borderTopColor = el.style.borderBottomColor = el.style.borderLeftColor = el.style.borderRightColor = new StyleColor(PpRingTrack);
             }
             return el;
         }
 
+        // ppmix-v1: >=90 green #3fd17a, >=84 yellow #f2b134, <84 red #ff6b6b; full 12/12 ring reserved strictly for 100%
         private void ApplyPpFitnessRing(VisualElement el, ref byte cacheKey, int cond)
         {
             if (el == null) return;
-            byte tier = cond >= 85 ? (byte)2 : cond >= 72 ? (byte)1 : (byte)0;
-            int step = cond <= 0 ? 0 : Mathf.Clamp(Mathf.RoundToInt(cond * 12f / 100f), 1, 12);
+            byte tier = cond >= 90 ? (byte)2 : cond >= 84 ? (byte)1 : (byte)0;
+            int step = cond <= 0 ? 0 : cond >= 100 ? 12 : Mathf.Clamp(Mathf.RoundToInt(cond * 12f / 100f), 1, 11);
             byte key = (byte)((tier << 4) | step);
             if (key == cacheKey) return;
             cacheKey = key;
@@ -1526,7 +1862,7 @@ namespace SeasonReview
             }
             else
             {
-                Color c = step == 0 ? PpRingTrack : tier == 2 ? PpGreen : tier == 1 ? PpYellow : PpOrangeRed;
+                Color c = step == 0 ? PpRingTrack : tier == 2 ? PpGreen : tier == 1 ? PpYellow : PpRedRing;
                 el.style.borderTopColor = el.style.borderBottomColor = el.style.borderLeftColor = el.style.borderRightColor = new StyleColor(c);
             }
         }
@@ -1567,7 +1903,7 @@ namespace SeasonReview
             return p;
         }
 
-        /// <summary>Font-independent '+' injury chip (12x12 px @ 1080p) with zero reliance on missing cross glyphs.</summary>
+        /// <summary>ppmix-v1: font-independent red '+' injury badge (#e5484d bg, white '+' cross, 2 px radius).</summary>
         private static VisualElement MakePpPlusChip(float sz)
         {
             var chip = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1575,14 +1911,14 @@ namespace SeasonReview
             chip.style.width = chip.style.height = new StyleLength(sz);
             chip.style.backgroundColor = new StyleColor(PpInjBg);
             chip.style.flexShrink = new StyleFloat(0f);
-            Round(chip, sz * 0.16f);
-            float arm = sz * 0.54f, th = Mathf.Max(1.5f, sz * 0.16f);
+            Round(chip, Mathf.Max(1.5f, sz * 0.18f));
+            float arm = sz * 0.56f, th = Mathf.Max(1.5f, sz * 0.18f);
             chip.Add(PpPxBar((sz - arm) * 0.5f, (sz - th) * 0.5f, arm, th, PpInjFg));
             chip.Add(PpPxBar((sz - th) * 0.5f, (sz - arm) * 0.5f, th, arm, PpInjFg));
             return chip;
         }
 
-        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements.</summary>
+        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by bench &amp; SubQ).</summary>
         private static VisualElement MakePpArrowIcon(bool up, Color c, float tk)
         {
             float k = 0.85f / tk;
@@ -1642,8 +1978,13 @@ namespace SeasonReview
         private static string PpGroupTitle(byte grp) =>
             grp == 0 ? "골키퍼" : grp == 1 ? "수비" : grp == 2 ? "미드필드" : "공격";
 
-        private static byte PpChipRatingTier(float r) =>
-            r <= 0f ? (byte)0 : r >= 7.5f ? (byte)4 : r >= 7.0f ? (byte)3 : r >= 6.5f ? (byte)2 : (byte)1;
+        // Retained for sibling partial compatibility (SubQ)
+        private static byte PpChipRatingTier(float r)
+        {
+            if (r <= 0f) return 0;
+            float r1 = Mathf.Round(r * 10f) * 0.1f;
+            return r1 >= 8.0f ? (byte)4 : r1 >= 7.0f ? (byte)3 : r1 >= 6.0f ? (byte)2 : (byte)1;
+        }
 
         private static Color PpChipRatingBg(byte tier) =>
             tier == 4 ? PpChipTop : tier == 3 ? PpChipGood : tier == 2 ? PpChipMid : tier == 1 ? PpChipLow : Color.clear;
@@ -1715,7 +2056,7 @@ namespace SeasonReview
                     continue;
                 }
                 int off = st.Off > 0 ? st.Off : st.Mt, pick = -1;
-                string sentIn = SubWrite.SentIn(LiveHub.FullName(st.Name)) ?? SubWrite.SentIn(st.Name);   // sub-pair-v1: our own send wins
+                string sentIn = SubWrite.SentIn(LiveHub.FullName(st.Name)) ?? SubWrite.SentIn(st.Name);
                 if (sentIn != null)
                     for (int j = 11; j < n; j++)
                         if (!_ppUsed[j] && !_ppBuf[j].SubbedOff && (_ppBuf[j].Name == sentIn || LiveHub.FullName(_ppBuf[j].Name) == sentIn)) { pick = j; break; }
@@ -1743,7 +2084,6 @@ namespace SeasonReview
                 count++;
             }
 
-            // Also record any sub who was later subbed off himself
             for (int j = 11; j < n; j++)
             {
                 if (_ppBuf[j].SubbedOff && !_ppBuf[j].Red && _ppSubPairCount < PpMaxSubLines)
@@ -1783,7 +2123,7 @@ namespace SeasonReview
             return false;
         }
 
-        /// <summary>Full player display name ('H. Cartwright', '김민수') resolved via LiveHub.FullName; never cut to 'F...'.</summary>
+        /// <summary>Full player display name ('B. Marshall', '김민수') resolved via LiveHub.FullName; never cut to 'F...'.</summary>
         private static string PpName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return "";
@@ -1827,6 +2167,9 @@ namespace SeasonReview
             _ppCrestBgPacked[0] = _ppCrestBgPacked[1] = -1;
             _ppAppliedCrestSlot = -1;
             _ppCrestTex[0] = _ppCrestTex[1] = null;
+            _ppMvpFaceTexMap.Clear();
+            _ppMvpFaceTried.Clear();
+            _ppAppliedMvpFaceKey = null;
             for (int i = 0; i < _ppMatchTextures.Count; i++)
                 try { if (_ppMatchTextures[i] != null) UnityEngine.Object.Destroy(_ppMatchTextures[i]); } catch (Exception) { }
             _ppMatchTextures.Clear();
@@ -1834,7 +2177,7 @@ namespace SeasonReview
 
         private void ClearPpUiTextures()
         {
-            _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppBallTex = null;
+            _ppRingEmptyTex = _ppCrestPlateTex = _ppAmberLineTex = _ppGrpLineTex = _ppBallTex = _ppMvpGradTex = _ppMvpAvatarTex = null;
             Array.Clear(_ppBands);
             _ppAppliedBandPal = default;
             for (int t = 0; t < 3; t++) for (int s = 0; s <= 12; s++) _ppRingTextures[t, s] = null;
@@ -1854,19 +2197,20 @@ namespace SeasonReview
             ClearPpUiTextures();
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
-            if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
+            if (had) Plugin.L.LogInfo("In-FM pp (ppmix-v1): removed (" + why + ").");
 
             _mvPp.Detach();
             _ppObject = null; _ppSettings = null;
-            _ppBoard = _ppHeaderBand = _ppHeaderLine = _ppCrestBox = _ppCrestImg = _ppBodyWrap = _ppMoreRow = null;
-            _ppCrestIni = _ppHeaderClub = _ppHeaderTitle = _ppScoreLbl = _ppVsLbl = _ppMinPill = _ppMoreLbl = null;
-            _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMoreCache = _ppCrestIniCache = null;
+            _ppBoard = _ppHeaderBand = _ppHeaderLine = _ppCrestBox = _ppCrestImg = _ppBodyWrap = _ppMvpRow = _ppMvpFace = _ppColHdrRow = _ppMoreRow = null;
+            _ppCrestIni = _ppHeaderClub = _ppHeaderTitle = _ppScoreLbl = _ppVsLbl = _ppMinPill = _ppMvpTagLbl = _ppMvpNameLbl = _ppMvpRtLbl = _ppMoreLbl = null;
+            _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMvpNameCache = _ppMvpRtCache = _ppMoreCache = _ppCrestIniCache = null;
+            _ppMvpRtToneCache = 0;
 
             for (int i = 0; i < PpMaxRows; i++)
             {
-                _ppGrpRows[i] = _ppRows[i] = _ppCardMark[i] = _ppInjChip[i] = _ppSubChip[i] = _ppSubArrowUp[i] = _ppSubArrowDn[i] = null;
-                _ppGoalWrap[i] = _ppGoalBall[i] = _ppCondRing[i] = _ppRatingWrap[i] = _ppFaceImg[i] = null;
-                _ppGrpLbls[i] = _ppNo[i] = _ppName[i] = _ppSubLbl[i] = _ppBodyBad[i] = _ppGoalCnt[i] = _ppAstLbl[i] = _ppCond[i] = _ppRating[i] = _ppFaceIni[i] = null;
+                _ppGrpRows[i] = _ppRows[i] = _ppNameWrap[i] = _ppCardMark[i] = _ppInjChip[i] = _ppBodyCell[i] = null;
+                _ppGaCell[i] = _ppGoalWrap[i] = _ppGoalBall[i] = _ppAstWrap[i] = _ppCondCell[i] = _ppCondRing[i] = _ppRatingWrap[i] = _ppFaceImg[i] = null;
+                _ppGrpLbls[i] = _ppNo[i] = _ppName[i] = _ppBodyBad[i] = _ppGoalCnt[i] = _ppAstLbl[i] = _ppCond[i] = _ppRating[i] = _ppFaceIni[i] = null;
                 _ppFaceHas[i] = false; _ppFaceName[i] = null;
             }
             _ppVisible = false;
@@ -1879,7 +2223,7 @@ namespace SeasonReview
             if (_ppOn && _ppFrames > 0)
             {
                 double f = Stopwatch.Frequency;
-                Plugin.L.LogInfo($"In-FM pp (lab) last minute: frames {_ppFrames}, shown {_ppShownFrames}, text updates {_ppUpdates}, " +
+                Plugin.L.LogInfo($"In-FM pp (ppmix-v1) last minute: frames {_ppFrames}, shown {_ppShownFrames}, text updates {_ppUpdates}, " +
                     $"our work avg {_ppTicks * 1e6 / f / _ppFrames:0.0} µs/frame, worst {_ppTicksMax * 1000.0 / f:0.00} ms, build {(_ppCreateMs < 0 ? "-" : _ppCreateMs.ToString("0.0"))} ms.");
             }
             _ppLogAt = now;
