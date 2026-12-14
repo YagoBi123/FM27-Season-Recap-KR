@@ -114,6 +114,7 @@ namespace SeasonReview
             try { if (_open) Close(); } catch (Exception) { }
             try { HideToast(); } catch (Exception) { }
             try { HideInFm("shutdown"); } catch (Exception) { }
+            DisposeSubQ();
             try { HideInFmGoal("shutdown"); } catch (Exception) { }
             try { HideInFmBar("shutdown"); } catch (Exception) { }
             try { HideInFmInfo("shutdown"); } catch (Exception) { }
@@ -131,6 +132,7 @@ namespace SeasonReview
 
         public void Tick()
         {
+            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null) TickSubQ(); // also while tactics are open: selection only
             if (_disabled)
             {
                 // A switched-off panel still takes its achievement notice away.

@@ -107,6 +107,7 @@ namespace SeasonReview
         /// <summary>Call once per frame.</summary>
         public void Tick()
         {
+            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null) TickSubQ(); // also while tactics are open: selection only
             if (_disabled)
             {
                 // A switched-off panel still takes its achievement notice away.

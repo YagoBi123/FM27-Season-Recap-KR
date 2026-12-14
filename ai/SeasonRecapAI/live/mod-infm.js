@@ -640,17 +640,23 @@
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
     if (hasWord('parts')) res.parts = readOvParts();
+    // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
+    if (m && hasWord('subq')) {
+      res.subq = false;
+      try { if (localStorage.getItem('yagobi.lab.inmatch') === '1') res.subq = [m.date, m.home, m.away].join('|'); } catch (e) { }
+    }
     return res;
   }
 
   function sendIfNeeded(d) {
     if (!S.on || S.pushBusy || !d) return;
     var now = Date.now();
-    if (now - S.pushAt < 1000) return;
+    if (now - S.pushAt < 1000 && !S.labChanged) return;
+    S.labChanged = false;
     var bodyObj = buildPayload(d, now);
     var sig = JSON.stringify(bodyObj);
     var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
-    if (sig === S.lastSig && !keepAlive) return;
+    if (sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
     if (sig.length > 64000 && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
     if (sig.length > 64000) return;
     if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
@@ -708,5 +714,12 @@
     poll(d);
   }
 
+  function subqSwitch() {
+    if (hasWord('subq')) { S.labChanged = true; sendIfNeeded(S.lastData); }
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-nslab') === '1') subqSwitch();
+  });
+  window.addEventListener('storage', function (e) { if (e.key === 'yagobi.lab.inmatch') subqSwitch(); });
   Y.mods.infm = { tick: tick };
 })();

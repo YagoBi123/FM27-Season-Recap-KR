@@ -345,7 +345,7 @@ namespace SeasonReview
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
-            bool flowOn = Plugin.InFmFlow?.Value == true;
+            bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
             bool labMaster = false;
             try
@@ -390,6 +390,7 @@ namespace SeasonReview
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
+                        subQ = On("subq", false);
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
@@ -460,11 +461,14 @@ namespace SeasonReview
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             if (_flowOn && !flowOn) CloseFlow();
             _flowOn = flowOn;
+            Say(subQ, _sqOn, "subq", null);
+            if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
+            _sqOn = subQ;
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
-            InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
+            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn, BuildInFmWordsJson());
             _setsSwitchId = setWord;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, partGoalWord, partTopWord);
@@ -478,6 +482,7 @@ namespace SeasonReview
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
             AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn, "sets"); AddW(_partsOn, "parts"); AddW(_weblookOn, "weblook");
+            AddW(SubQListening, "subq"); AddW(_scorerOn, "scorer");
             return sb.Append(']').ToString();
         }
 
