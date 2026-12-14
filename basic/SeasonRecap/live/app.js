@@ -3638,6 +3638,7 @@
     // cut-v1 (12-11): the signpost line ('부문별 TOP 3는 …에 있어요') is gone under 6 — the tabs already say where things are   // dup-v1 (K2): one place for our leaders
     else html += '<div class="sec-title">우리 팀 선수 기록<small>선수를 누르면 상세 정보</small></div>' + leadersHtml(d.squad || [])
       + '<p class="note">다른 팀 선수까지 포함한 리그 전체 순위는 <b>기록실 → 리그 TOP</b>에서 볼 수 있어요.</p>';
+    if (d.club && state.view === 'records') html += modPiece('numline', 'card', [d]);   // numline-v1
     html += monthTimeline(d);
     // Awards
     var aw = d.awards || [], club = d.clubAwards || [];
@@ -8949,6 +8950,7 @@
         + '<div class="rvx-hl"><span class="rvx-kick">' + esc((done ? '시즌 종료' : '중간 결산') + (S.gameDate ? ' · ' + ymd(S.gameDate) : '')) + '</span><h1>' + esc(hl[0]) + '</h1><p>' + esc([hl[1], S.season, S.division].filter(Boolean).join(' · ')) + '</p>'
         + '<div class="rvx-acts">' + (cur.kind === 'live' ? '<button type="button" class="primary" data-rvpage="recap">🖼️ 리캡 이미지 만들기</button>' : '') + '<button type="button" class="ghost" data-rvpage="story">📰 ' + (done ? '결산 특집호' : '신문 · 칼럼') + ' 읽기</button><button type="button" class="ghost" data-rvpage="players">👥 선수 기록 보기</button></div></div>'
         + '<div class="rvx-pos"><b>' + (st.position || '–') + '<i>위</i></b><span>' + (done ? '최종 순위' : '현재 순위') + (st.size ? ' · ' + st.size + '팀 중' : '') + '</span>' + (S.media ? '<em>시즌 전 예상 ' + S.media + '위</em>' : '') + '</div></div>';
+      html += modPiece('numline', 'review', [S]);   // numline-v1: the selected season, including archived squads
       html += k6([['승점', st.points != null ? st.points : '–', st.ppg != null ? '경기당 ' + num(st.ppg, 2) + '점' : ''], ['승 · 무 · 패', (st.won || 0) + ' · ' + (st.drawn || 0) + ' · ' + (st.lost || 0), n ? '승률 ' + Math.round((st.won || 0) * 100 / n) + '%' : ''], ['득점 · 실점', (st.goalsFor || 0) + ' : ' + (st.goalsAgainst || 0), '득실 ' + (gd > 0 ? '+' : '') + gd],
         ['득점왕', pk.scorer && pk.scorer.goals ? esc(lastName(pk.scorer.name)) : '–', pk.scorer && pk.scorer.goals ? pk.scorer.goals + '골' : ''], ['최고 평점', pk.mvp ? esc(lastName(pk.mvp.name)) : '–', pk.mvp ? '평점 ' + num(pk.mvp.rating, 2) : ''], ['트로피', wonT.length + '개', wonT.length ? wonT.slice(0, 2).join(', ') : S.trophyTotal ? '커리어 통산 ' + S.trophyTotal + '개' : '']]);
       html += '<div class="rvx-grid g3"><div class="rvx-col">' + card('시즌 흐름', '라운드별 리그 순위 · 초록 승 · 회색 무 · 빨강 패', flow) + card('시즌 날씨', '달마다 승-무-패', rc(B.weather, 'bare')) + '</div>'
@@ -14014,6 +14016,7 @@
 
   // Shirt numbers: who wore which number, season by season (from the day Yagobi starts watching).
   var NUM_LORE = { 1: '골키퍼의 상징', 2: '오른쪽 수비의 번호', 3: '왼쪽 수비의 번호', 4: '수비의 기둥', 5: '수비 리더의 번호', 6: '중원의 지휘자', 7: '윙어의 상징', 8: '박스 투 박스의 번호', 9: '스트라이커의 상징', 10: '에이스의 번호', 11: '측면 공격수의 번호', 14: '전설을 부르는 번호', 23: '특별한 사람이 다는 번호', 99: '튀고 싶은 번호' };
+  window.YG_NL = function () { return { shirts: shirtsAll, retired: retNums, same: shSame, snapshots: rvSnapKey, legend: lgStore, id: lgId, year: seasonSortKey }; };   // numline-v1
   function shirtsKey(d) { return careerKey(d, 'shirts'); }
   function shirtsAll(d) { return loadJson(shirtsKey(d), { clubs: {} }); }
   function shGoals(h) { return Object.keys(h.seas || {}).reduce(function (t, k) { return t + (h.seas[k].g || 0); }, 0); }
@@ -14055,6 +14058,7 @@
       cur.seas[sea] = { a: p.apps || 0, g: p.goals || 0, s: p.assists || 0 };
     });
     saveJson(shirtsKey(d), S);
+    if (window.YG.mods.numline && !gameLive(d)) window.YG.mods.numline.tick(d, C);   // numline-v1: only after the room has loaded
     // v5.21.2 (등번호 알림이 계속 떠요): one notice per number and player per season in this run of Yagobi, even if the
     // record above could not be kept (a full browser store) or the game handed the squad over in another shape.
     var said = state.shirtSaid = state.shirtSaid || {};
@@ -14475,7 +14479,12 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest || !state.data) return; var b;
     if ((b = t.closest('[data-chtab]'))) { state.chTab = b.getAttribute('data-chtab'); renderClub(state.data); return; }
-    if ((b = t.closest('[data-chnum]'))) { state.chNum = +b.getAttribute('data-chnum'); renderClub(state.data); return; }
+    if ((b = t.closest('[data-chnum]'))) {
+      var picked = state.chNum = +b.getAttribute('data-chnum'), source = state.data;
+      renderClub(source);   // keep the chosen history and copy action when coming back
+      loadMod('numline', function () { if (state.view === 'club' && state.data && state.data.club === source.club && state.data.career === source.career) window.YG.mods.numline.jump(picked); });
+      return;
+    }
   });
   document.addEventListener('change', function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-chweek') && state.data) { state.chWeek = e.target.value; if (state.view === 'fans') renderFans(state.data); else renderClub(state.data); } });
   function totwNowCard(d) {

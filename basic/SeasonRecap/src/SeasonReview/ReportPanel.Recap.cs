@@ -119,7 +119,57 @@ namespace SeasonReview
             hint.style.marginTop = new StyleLength(2f);
             Try(() => hint.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(hint);
+            string numline = NumlineRecap(_model);
+            if (numline != null)
+            {
+                var shirt = Text(numline, 13f, TextColor);
+                shirt.style.marginTop = new StyleLength(4f);
+                Try(() => shirt.style.width = new StyleLength(Length.Percent(100f)));
+                row.Add(shirt);
+            }
             return row;
+        }
+
+        // numline-v1. Read only the already prepared report DTO. Accept the
+        // squad on the model or a season snapshot; omit the row if neither has it.
+        private static string NumlineRecap(object model)
+        {
+            object Read(object dto, string name)
+            {
+                if (dto == null) return null;
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.IgnoreCase;
+                var type = dto.GetType();
+                var prop = type.GetProperty(name, flags);
+                if (prop != null && prop.CanRead && prop.GetIndexParameters().Length == 0)
+                    return prop.GetValue(dto);
+                return type.GetField(name, flags)?.GetValue(dto);
+            }
+            object Squad(object dto) => Read(dto, "Squad") ?? Read(dto, "Players");
+
+            try
+            {
+                var rows = (Squad(model) ?? Squad(Read(model, "Snapshot")) ?? Squad(Read(model, "Data"))) as System.Collections.IEnumerable;
+                if (rows == null || rows is string) return null;
+                int number = 0, apps = -1, goals = 0, seen = 0;
+                string name = null;
+                foreach (object p in rows)
+                {
+                    if (++seen > 128) break;
+                    if (!int.TryParse(Convert.ToString(Read(p, "Number") ?? Read(p, "ShirtNumber") ?? Read(p, "SquadNumber")), out int n)
+                        || n < 1 || n > 99 || (number == 10 && n != 10)) continue;
+                    if (!int.TryParse(Convert.ToString(Read(p, "Apps") ?? Read(p, "Appearances")), out int a) || a < 0
+                        || !int.TryParse(Convert.ToString(Read(p, "Goals")), out int g) || g < 0) continue;
+                    string who = Read(p, "Name") as string;
+                    if (string.IsNullOrWhiteSpace(who) || ((n != 10 || number == 10) && a <= apps)) continue;
+                    name = who.Trim().Replace('<', '〈').Replace('>', '〉').Replace('\r', ' ').Replace('\n', ' ');
+                    number = n;
+                    apps = a;
+                    goals = g;
+                }
+                return name == null ? null : $"올해의 {number}번: {name} · {goals}골";
+            }
+            catch (Exception) { return null; } // Earlier report formats may not carry squad numbers.
         }
 
         private static void OpenFullYagobi()
