@@ -2008,6 +2008,7 @@ html[data-uiskin="gemini-broadcast"] .st-card .st-gsx{gap:5.8px 7.7px}
 @media (max-width:1180px){html[data-uiskin="gemini-broadcast"] .st-ov.st-tabs .st-nav button{padding:7.7px 9.6px}}
 @media (max-width:900px){html[data-uiskin="gemini-broadcast"] .st-ov.st-tabs .st-nav button{padding:7.7px 7.7px}}
 html[data-uiskin="gemini-broadcast"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:7.7px;padding-right:7.7px}
+html[data-uiskin="gemini-broadcast"] body.v6 .ovpv .gs .min{padding:0 2.9px !important}
 html[data-uiskin="gemini-broadcast"] body.v6.yl .card{padding:0 11.5px 9.6px}
 html[data-uiskin="gemini-broadcast"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-broadcast"] body.v6.yl .card > h4:first-child{padding:6.7px 11.5px}

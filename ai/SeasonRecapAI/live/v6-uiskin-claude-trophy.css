@@ -1986,6 +1986,7 @@ html[data-uiskin="claude-trophy"] .st-card .st-gsx{gap:6.1px 8.2px}
 @media (max-width:1180px){html[data-uiskin="claude-trophy"] .st-ov.st-tabs .st-nav button{padding:8.2px 10.2px}}
 @media (max-width:900px){html[data-uiskin="claude-trophy"] .st-ov.st-tabs .st-nav button{padding:8.2px 8.2px}}
 html[data-uiskin="claude-trophy"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:8.2px;padding-right:8.2px}
+html[data-uiskin="claude-trophy"] body.v6 .ovpv .gs .min{padding:0 3.1px !important}
 html[data-uiskin="claude-trophy"] body.v6.yl .card{padding:0 12.2px 10.2px}
 html[data-uiskin="claude-trophy"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="claude-trophy"] body.v6.yl .card > h4:first-child{padding:7.1px 12.2px}

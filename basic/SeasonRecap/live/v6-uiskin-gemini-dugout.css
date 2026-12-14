@@ -2007,6 +2007,7 @@ html[data-uiskin="gemini-dugout"] .st-card .st-gsx{gap:5.8px 7.8px}
 @media (max-width:1180px){html[data-uiskin="gemini-dugout"] .st-ov.st-tabs .st-nav button{padding:7.8px 9.7px}}
 @media (max-width:900px){html[data-uiskin="gemini-dugout"] .st-ov.st-tabs .st-nav button{padding:7.8px 7.8px}}
 html[data-uiskin="gemini-dugout"] .st-ov.st-tabs .st-card .ns-fonts button{padding-left:7.8px;padding-right:7.8px}
+html[data-uiskin="gemini-dugout"] body.v6 .ovpv .gs .min{padding:0 2.9px !important}
 html[data-uiskin="gemini-dugout"] body.v6.yl .card{padding:0 11.6px 9.7px}
 html[data-uiskin="gemini-dugout"] body.v6.yl .card > h3:first-child,
 html[data-uiskin="gemini-dugout"] body.v6.yl .card > h4:first-child{padding:6.8px 11.6px}
