@@ -16,7 +16,7 @@ namespace SeasonReview
 
         private GameObject _barObject;
         private PanelSettings _barSettings;
-        private VisualElement _barHolder, _barBox, _barTopBand, _barHomeMark, _barAwayMark, _barClockPill;
+        private VisualElement _barHolder, _barBox, _barRow, _barTopBand, _barHomeMark, _barAwayMark, _barClockPill;
         private Label _barHome, _barHs, _barDash, _barAs, _barAway, _barMin, _barPeriod;
         private readonly VisualElement[] _barHomeReds = new VisualElement[3], _barAwayReds = new VisualElement[3];
 
@@ -67,7 +67,10 @@ namespace SeasonReview
                     return;
                 }
                 if (_open) { SetBarVisible(false); return; }
+                string barMk = card.Value.Home + "|" + card.Value.Away;
+                if (_moveOn && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
                 if (_barObject == null || _barBuiltPlace != _barPlace) { if (_barObject != null) HideInFmBar("place changed"); BuildInFmBar(); }
+                if (_moveOn) _mvBar.Tick(this, barMk, _barVisible, () => SetBarVisible(false));
                 if (now >= _barNextLook) { _barNextLook = now.AddMilliseconds(250); InspectInFmBar(now, HoldForSpoiler(now, card.Value)); }
                 if (_barVisible) { UpdateBarScoreFlash(now); _barShownFrames++; }
             }
@@ -195,36 +198,37 @@ namespace SeasonReview
             _barAppliedEdge = look.ResolveClubEdge(TryGetOurClubColor());
             _barBox = new VisualElement { pickingMode = PickingMode.Ignore };
             _barBox.style.display = DisplayStyle.None;
-            _barBox.style.flexDirection = FlexDirection.Row;
-            _barBox.style.alignItems = new StyleEnum<Align>(Align.Center);
-            _barBox.style.height = new StyleLength(BarHeight);
+            _barBox.style.flexDirection = _moveOn ? FlexDirection.Column : FlexDirection.Row;
+            if (!_moveOn) { _barBox.style.alignItems = new StyleEnum<Align>(Align.Center); _barBox.style.height = new StyleLength(BarHeight); }
             _barBox.style.backgroundColor = new StyleColor(look.Bg);
             _barBox.style.borderTopWidth = _barBox.style.borderRightWidth = _barBox.style.borderBottomWidth = new StyleFloat(1f);
             _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = new StyleColor(look.Border);
             _barBox.style.borderLeftWidth = new StyleFloat(4f);
             _barBox.style.borderLeftColor = new StyleColor(_barAppliedEdge);
             if (_clip) _barBox.style.overflow = _hidden;
-            Round(_barBox, 7f); Pad(_barBox, 12f, 0f);
+            Round(_barBox, 7f); Pad(_barBox, 12f, _moveOn ? 5f : 0f);
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _barTopBand.style.position = Position.Absolute; _barTopBand.style.left = _barTopBand.style.right = _barTopBand.style.top = new StyleLength(0f); _barTopBand.style.height = new StyleLength(2f);
             _barTopBand.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.40f)); _barBox.Add(_barTopBand);
+            var row = _barRow = _moveOn ? new VisualElement { pickingMode = PickingMode.Ignore } : _barBox;
+            if (_moveOn) { row.style.flexDirection = FlexDirection.Row; row.style.alignItems = new StyleEnum<Align>(Align.Center); row.style.height = new StyleLength(BarHeight); _barBox.Add(_mvBar.BuildHandleBar(this, _barHolder, _barBox, look, "점수판", _barPlace == "tr", _barPlace == "tc" ? 740f : BarSideX, BarTopY, 420f, f => row.style.display = f ? DisplayStyle.None : DisplayStyle.Flex)); _barBox.Add(row); }
             _barHomeMark = BuildRedCardMark(_barAppliedEdge, 0f, 6f); _barHomeMark.style.display = DisplayStyle.Flex; _barHomeMark.style.width = new StyleLength(3f); _barHomeMark.style.height = new StyleLength(15f);
-            _barBox.Add(_barHomeMark); _barBox.Add(_barHome = GoalLabel("", 18f, look.Text, bold: false));
-            for (int i = 0; i < 3; i++) _barBox.Add(_barHomeReds[i] = BuildRedCardMark(look.CancelEdge, 5f, 0f));
+            row.Add(_barHomeMark); row.Add(_barHome = GoalLabel("", 18f, look.Text, bold: false));
+            for (int i = 0; i < 3; i++) row.Add(_barHomeReds[i] = BuildRedCardMark(look.CancelEdge, 5f, 0f));
             var scorePill = new VisualElement { pickingMode = PickingMode.Ignore }; scorePill.style.flexDirection = FlexDirection.Row; scorePill.style.alignItems = new StyleEnum<Align>(Align.Center);
             scorePill.style.marginLeft = scorePill.style.marginRight = new StyleLength(10f); scorePill.style.backgroundColor = new StyleColor(look.CloseBg);
             scorePill.style.borderTopWidth = scorePill.style.borderBottomWidth = scorePill.style.borderLeftWidth = scorePill.style.borderRightWidth = new StyleFloat(1f);
             scorePill.style.borderTopColor = scorePill.style.borderBottomColor = scorePill.style.borderLeftColor = scorePill.style.borderRightColor = new StyleColor(look.Border);
             Round(scorePill, 5f); Pad(scorePill, 10f, 1f);
             _barHs = GoalLabel("-", 20f, look.Accent, bold: true); _barDash = GoalLabel(":", 18f, look.Dim, bold: true); _barDash.style.marginLeft = _barDash.style.marginRight = new StyleLength(6f); _barAs = GoalLabel("-", 20f, look.Accent, bold: true);
-            scorePill.Add(_barHs); scorePill.Add(_barDash); scorePill.Add(_barAs); _barBox.Add(scorePill);
-            for (int i = 0; i < 3; i++) _barBox.Add(_barAwayReds[i] = BuildRedCardMark(look.CancelEdge, 0f, 5f));
-            _barBox.Add(_barAway = GoalLabel("", 18f, look.Text, bold: false));
+            scorePill.Add(_barHs); scorePill.Add(_barDash); scorePill.Add(_barAs); row.Add(scorePill);
+            for (int i = 0; i < 3; i++) row.Add(_barAwayReds[i] = BuildRedCardMark(look.CancelEdge, 0f, 5f));
+            row.Add(_barAway = GoalLabel("", 18f, look.Text, bold: false));
             _barAwayMark = BuildRedCardMark(look.OpponentEdge, 6f, 0f); _barAwayMark.style.display = DisplayStyle.Flex; _barAwayMark.style.width = new StyleLength(3f); _barAwayMark.style.height = new StyleLength(15f);
-            _barBox.Add(_barAwayMark); _barBox.Add(BuildBarDivider(look.Divider));
+            row.Add(_barAwayMark); row.Add(BuildBarDivider(look.Divider));
             _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
             _barClockPill.style.backgroundColor = new StyleColor(new Color(_barAppliedEdge.r, _barAppliedEdge.g, _barAppliedEdge.b, 0.16f)); Round(_barClockPill, 4f); Pad(_barClockPill, 8f, 1f);
             _barMin = GoalLabel("", 18f, look.Accent, bold: true); _barMin.style.marginRight = new StyleLength(6f); _barPeriod = GoalLabel("", 18f, look.Text, bold: false);
-            _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod); _barBox.Add(_barClockPill);
+            _barClockPill.Add(_barMin); _barClockPill.Add(_barPeriod); row.Add(_barClockPill);
 
             _barHolder.Add(_barBox); root.Add(_barHolder);
             _barVisible = _barMineStyleSet = false;
@@ -257,7 +261,7 @@ namespace SeasonReview
         private void SetBarVisible(bool on)
         {
             if (_barBox == null || _barVisible == on) return;
-            _barVisible = on; _barBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            _barVisible = on; if (!on) _mvBar.ClearHot(); _barBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void SetBarText(Label label, ref string cache, string value)
@@ -291,7 +295,7 @@ namespace SeasonReview
             try { if (_barObject != null) UnityEngine.Object.Destroy(_barObject); } catch (Exception) { }
             try { if (_barSettings != null) UnityEngine.Object.Destroy(_barSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM bar (lab): removed (" + why + ").");
-            _barObject = null; _barSettings = null; _barHolder = _barBox = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
+            _mvBar.Detach(); _barObject = null; _barSettings = null; _barHolder = _barBox = _barRow = _barTopBand = _barHomeMark = _barAwayMark = _barClockPill = null;
             _barHome = _barHs = _barDash = _barAs = _barAway = _barMin = _barPeriod = null;
             for (int i = 0; i < 3; i++) _barHomeReds[i] = _barAwayReds[i] = null;
             _barBuiltPlace = null; _barVisible = false;

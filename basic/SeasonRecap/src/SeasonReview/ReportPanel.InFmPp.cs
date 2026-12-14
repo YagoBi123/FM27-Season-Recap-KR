@@ -75,9 +75,9 @@ namespace SeasonReview
                 }
 
                 string ppKey = raw.Home + "|" + raw.Away;
-                if (PpClosedFor(ppKey)) { SetPpVisible(false); return; }   // pp-move-v1: × = gone for this match
+                if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }   // infm-move-v1: × = gone for this match
                 if (_ppObject == null) BuildInFmPp();
-                TickPpMouse(ppKey);
+                _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
 
                 var c = HoldForSpoiler(now, raw);
                 bool spoilerHeld = c.Hs != raw.Hs || c.As != raw.As;
@@ -129,7 +129,7 @@ namespace SeasonReview
 
             for (int r = 0; r < PpMaxRows; r++)
             {
-                bool show = r < count && !_ppMin;   // pp-move-v1: folded = header only
+                bool show = r < count && !_mvPp.Folded;   // infm-move-v1: folded = header only
                 var want = show ? DisplayStyle.Flex : DisplayStyle.None;
                 if (_ppRows[r].style.display != want) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(want);
                 if (!show) { _ppRowRawName[r] = null; continue; }
@@ -178,7 +178,7 @@ namespace SeasonReview
 
                 if (p.SubbedOff != _ppDimState[r]) { _ppDimState[r] = p.SubbedOff; _ppRows[r].style.opacity = new StyleFloat(p.SubbedOff ? 0.48f : 1f); }
             }
-            bool showMore = !_ppMin && total > count;
+            bool showMore = !_mvPp.Folded && total > count;
             var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
             if (_ppMoreRow.style.display != moreWant) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(moreWant);
             if (showMore) SetPpText(_ppMoreLbl, ref _ppMoreCache, "…  +" + ScoreText(total - count) + "명");
@@ -231,7 +231,11 @@ namespace SeasonReview
             hCond.style.width = new StyleLength(PpNumW); hCond.style.marginLeft = new StyleLength(3f); hCond.style.flexShrink = new StyleFloat(0f);
             Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             header.Add(title); header.Add(_ppHeaderMeta);
-            AddPpHeaderControls(header, look);   // pp-move-v1: drag by the header, '–' fold, '×' close
+            _mvPp.AttachHeader(this, header, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidth, f => {
+                if (f) { for (int r = 0; r < PpMaxRows; r++) if (_ppRows[r] != null) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_ppMoreRow != null) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
+                if (_ppColRow != null) _ppColRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);   // pp-cols-v1
+                else _ppNextData = DateTime.MinValue;
+            });
             _ppBoard.Add(header);
 
             // pp-cols-v1 (jacob 12-14 '포지션 선수 쓰게' + '평점 체력 밀렸고'): column names on their own row, same padding and widths as the rows
@@ -248,7 +252,7 @@ namespace SeasonReview
             Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
             cols.Add(hPos); cols.Add(hName); cols.Add(hRating); cols.Add(hCond);
             _ppBoard.Add(cols);
-            ApplyPpMin();
+
 
             for (int r = 0; r < PpMaxRows; r++)
             {
@@ -365,7 +369,7 @@ namespace SeasonReview
         {
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
-            if (!on) _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false;   // Fable S-2
+            if (!on) _mvPp.ClearHot();   // Fable S-2
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
@@ -384,7 +388,7 @@ namespace SeasonReview
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pp (lab): removed (" + why + ").");
-            _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = null; _ppMinBtn = null; _ppHdrHot = _ppBtnHot = _ppDragging = _ppLmbWas = false; _ppHover.Clear();
+            _mvPp.Detach(); _ppObject = null; _ppSettings = null; _ppBoard = _ppTopBand = _ppMoreRow = null; _ppHeaderMeta = _ppMoreLbl = null;
             for (int i = 0; i < PpMaxRows; i++)
             {
                 _ppRows[i] = _ppCardMark[i] = _ppRatingPill[i] = null;

@@ -8,7 +8,7 @@ namespace SeasonReview
 {
     /// <summary>
     /// info-btn-v1 (jacob 12-14 '최소화 + 끄는 버튼 없고 경기숫자에'): '–' folds the 경기 기록 window to its title row (kept in
-    /// BepInEx\config\yagobi-infm-info.txt), '×' closes it for this match. Buttons act on pointer down (pp-btn-v2); the rest of the
+    /// BepInEx\config\yagobi-infm-info-fold.txt; move off only), '×' closes it for this match. Buttons act on pointer down (pp-btn-v2); the rest of the
     /// window stays click-through. Drag comes with the shared mover (brief 16b).
     /// </summary>
     internal partial class ReportPanel
@@ -18,7 +18,7 @@ namespace SeasonReview
         private bool _infoMin, _infoMinAsk, _infoCloseAsk, _infoMinLoaded;
         private string _infoClosedMatch;
         private readonly System.Collections.Generic.List<object> _infoBtnKeep = new();
-        private static string InfoPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-info.txt");
+        private static string InfoPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-info-fold.txt");
 
         private void AddInfoHeaderButtons(VisualElement header, InFmLook look)
         {

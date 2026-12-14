@@ -77,9 +77,11 @@ namespace SeasonReview
                 }
                 if (InfoButtonsTick(raw.Home + "|" + raw.Away)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
 
+                string infoMk = raw.Home + "|" + raw.Away;
+                if (_moveOn && _mvInfo.IsClosed(infoMk)) { SetInfoVisible(false); return; }
                 // Yield temporarily while GOAL or Scorer popup occupies the same corner/centre slot.
-                bool popupSharing = (IsInFmGoalShowing && _igPlace == _infoPlace)
-                    || (IsInFmScorerShowing && _scorerPlace == _infoPlace);
+                bool popupSharing = !(_moveOn && _mvInfo.HasCustomPos) && ((IsInFmGoalShowing && _igPlace == _infoPlace)
+                    || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
                 if (popupSharing) { SetInfoVisible(false); return; }
 
                 bool belowBar = _barOn && _barPlace == _infoPlace && _infoPlace != "bl";
@@ -88,7 +90,7 @@ namespace SeasonReview
                     if (_infoObject != null) HideInFmInfo("place changed");
                     BuildInFmInfo(belowBar);
                 }
-                else if (belowBar != _infoBelowBar)
+                else if (belowBar != _infoBelowBar && !(_moveOn && _mvInfo.HasCustomPos))
                 {
                     _infoBelowBar = belowBar;
                     _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY);
@@ -109,6 +111,7 @@ namespace SeasonReview
 
                 StepInFmInfoRotation(now);
                 SetInfoVisible(true);
+                if (_moveOn) _mvInfo.Tick(this, infoMk, _infoVisible, () => SetInfoVisible(false));
                 AnimateInFmInfoFade(now);
                 _infoShownFrames++;
             }
@@ -244,11 +247,12 @@ namespace SeasonReview
                 _infoPage = target = _infoHasStats ? 0 : 1;
             }
 
+            bool folded = _moveOn && _mvInfo.Folded;
             if (target != _infoShownPage)
             {
                 _infoShownPage = target;
-                _infoStatsPage.style.display = new StyleEnum<DisplayStyle>(target == 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                _infoTablePage.style.display = new StyleEnum<DisplayStyle>(target == 1 ? DisplayStyle.Flex : DisplayStyle.None);
+                _infoStatsPage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                _infoTablePage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 1 ? DisplayStyle.Flex : DisplayStyle.None);
                 SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, target == 0 ? "경기 기록" : "실시간 순위");
                 _infoLastOpacity = -1f;
             }
@@ -318,7 +322,8 @@ namespace SeasonReview
             _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; _infoPagePill.style.backgroundColor = new StyleColor(look.CloseBg); Round(_infoPagePill, 4f); Pad(_infoPagePill, 7f, 1f);
             _infoHeaderPage = GoalLabel("", 18f, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
             header.Add(_infoHeaderTitle); header.Add(_infoPagePill);
-            AddInfoHeaderButtons(header, look);   // info-btn-v1 (jacob 12-14): '–' fold + '×' close
+            if (_moveOn) _mvInfo.AttachHeader(this, header, _infoHolder, _infoCard, look, _infoPlace == "tr", _infoPlace == "tc" ? 766f : InfoSideX, belowBar ? InfoBelowBarY : InfoTopY, InfoWidth, f => { _infoShownPage = -1; if (f && _infoStatsPage != null && _infoTablePage != null) _infoStatsPage.style.display = _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); });
+            else AddInfoHeaderButtons(header, look);   // info-btn-v1 (jacob 12-14): '–' fold + '×' close
             _infoCard.Add(header);
             _infoBody = new VisualElement { pickingMode = PickingMode.Ignore }; _infoCard.Add(_infoBody);
 
@@ -439,7 +444,7 @@ namespace SeasonReview
         private void SetInfoVisible(bool on)
         {
             if (_infoCard == null || _infoVisible == on) return;
-            _infoVisible = on;
+            _infoVisible = on; if (!on) _mvInfo.ClearHot();
             _infoCard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }
 
@@ -459,7 +464,7 @@ namespace SeasonReview
             try { if (_infoSettings != null) UnityEngine.Object.Destroy(_infoSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM info (lab): removed (" + why + ").");
             _infoObject = null; _infoSettings = null;
-            _infoHolder = _infoCard = _infoTopBand = _infoPagePill = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
+            _mvInfo.Detach(); _infoHolder = _infoCard = _infoTopBand = _infoPagePill = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
             _infoHeaderTitle = _infoHeaderPage = _infoHomeClub = _infoAwayClub = null;
             _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
         }

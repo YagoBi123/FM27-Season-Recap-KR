@@ -23,7 +23,7 @@ namespace SeasonReview
 
         private GameObject _scorerObject;
         private PanelSettings _scorerSettings;
-        private VisualElement _scorerHolder, _scorerCard, _scorerTopBand, _scorerNoPill, _scorerPhotoBox, _scorerPhoto, _scorerSilhouette, _scorerBarTrack, _scorerBarFill;
+        private VisualElement _scorerHolder, _scorerCard, _scorerDetails, _scorerTopBand, _scorerNoPill, _scorerPhotoBox, _scorerPhoto, _scorerSilhouette, _scorerBarTrack, _scorerBarFill;
         private Label _scorerNo, _scorerName, _scorerMatchVal, _scorerRatingVal, _scorerSeasonVal, _scorerXgLine;
         private Button _scorerClose;
         private Il2CppSystem.Action _scorerCloseHandler;
@@ -67,7 +67,8 @@ namespace SeasonReview
 
                 var card = LiveMatch.CardNow;
                 if (card == null) { if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("no live match"); _scorerHomeRaw = _scorerAwayRaw = null; _scorerHs = _scorerAs = -1; _scorerPendingGoal = false; return; }
-                var raw = card.Value;
+                var raw = card.Value; string scMk = raw.Home + "|" + raw.Away;
+                if (_moveOn && _scorerObject != null) _mvScorer.Tick(this, scMk, _scorerShowing, DismissInFmScorer);
                 if (_open)
                 {
                     if (_scorerShowing) DismissInFmScorer();
@@ -83,7 +84,7 @@ namespace SeasonReview
                     if (_scorerObject != null) DestroyScorerDocument("place changed");
                     BuildInFmScorer(wantY);
                 }
-                else if (Math.Abs(wantY - _scorerAppliedY) > 0.5f)
+                else if (Math.Abs(wantY - _scorerAppliedY) > 0.5f && !(_moveOn && _mvScorer.HasCustomPos))
                 {
                     _scorerAppliedY = wantY;
                     if (_scorerPlace == "bl") _scorerHolder.style.bottom = wantY; else _scorerHolder.style.top = wantY;
@@ -159,7 +160,7 @@ namespace SeasonReview
                 if (info.HasValue && info.Value.Count > _scorerOurIncFloor && !string.IsNullOrWhiteSpace(info.Value.Scorer))
                 {
                     _scorerOurIncFloor = info.Value.Count; _scorerPendingGoal = false;
-                    if (!info.Value.OwnGoal) ShowInFmScorer(now, info.Value.Scorer.Trim());
+                    if (!info.Value.OwnGoal && !(_moveOn && _mvScorer.IsClosed(c.Home + "|" + c.Away))) ShowInFmScorer(now, info.Value.Scorer.Trim());
                 }
             }
             else if (_scorerShowing && !string.IsNullOrEmpty(_scorerActiveName)) PopulateScorerStats(_scorerActiveName);
@@ -239,6 +240,7 @@ namespace SeasonReview
             _scorerPhoto.style.display = faceTex != null ? DisplayStyle.Flex : DisplayStyle.None;
             _scorerSilhouette.style.display = faceTex == null ? DisplayStyle.Flex : DisplayStyle.None;
             PopulateScorerStats(scorerRaw);
+            if (_moveOn && _mvScorer.Folded) { _scorerPhotoBox.style.display = DisplayStyle.None; _scorerDetails.style.display = DisplayStyle.None; }
             _scorerCard.style.opacity = new StyleFloat(0f); _scorerCard.style.display = DisplayStyle.Flex;
         }
 
@@ -292,7 +294,7 @@ namespace SeasonReview
 
         private void DismissInFmScorer()
         {
-            _scorerShowing = false; _scorerActiveName = null; _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false;
+            _scorerShowing = false; _scorerActiveName = null; _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _mvScorer.ClearHot();
             if (_scorerCard != null && _scorerCard.style.display != DisplayStyle.None) _scorerCard.style.display = DisplayStyle.None;
         }
 
@@ -345,7 +347,7 @@ namespace SeasonReview
             _scorerNo = GoalLabel("#-", 18f, look.Accent, bold: true); _scorerNoPill.Add(_scorerNo);
             _scorerName = GoalLabel("", 21f, look.Text, bold: true); _scorerName.style.flexGrow = _scorerName.style.flexShrink = new StyleFloat(1f);
             topRow.Add(_scorerNoPill); topRow.Add(_scorerName);
-            Try(() => { _scorerClose = BuildScorerCloseButton(look); topRow.Add(_scorerClose); });
+            if (!_moveOn) Try(() => { _scorerClose = BuildScorerCloseButton(look); topRow.Add(_scorerClose); });
 
             var tiles = new VisualElement { pickingMode = PickingMode.Ignore };
             tiles.style.flexDirection = FlexDirection.Row; tiles.style.marginTop = 4f;
@@ -361,7 +363,10 @@ namespace SeasonReview
             _scorerBarFill.style.height = 4f; _scorerBarFill.style.width = 0f; _scorerBarFill.style.backgroundColor = new StyleColor(edge);
             Round(_scorerBarFill, 2f); _scorerBarTrack.Add(_scorerBarFill);
 
-            body.Add(topRow); body.Add(tiles); body.Add(_scorerXgLine); body.Add(_scorerBarTrack);
+            _scorerDetails = new VisualElement { pickingMode = PickingMode.Ignore };
+            _scorerDetails.Add(tiles); _scorerDetails.Add(_scorerXgLine); _scorerDetails.Add(_scorerBarTrack);
+            body.Add(topRow); body.Add(_scorerDetails);
+            if (_moveOn) _mvScorer.AttachHeader(this, topRow, _scorerHolder, _scorerCard, look, _scorerPlace == "tr", _scorerPlace == "tc" ? 750f : ScorerSideX, offsetY, ScorerWidth, f => { if (_scorerDetails != null) _scorerDetails.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; if (_scorerPhotoBox != null) _scorerPhotoBox.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; });
             _scorerCard.Add(_scorerPhotoBox); _scorerCard.Add(body);
             _scorerHolder.Add(_scorerCard); root.Add(_scorerHolder);
             _scorerNoCache = _scorerNameCache = _scorerMatchCache = _scorerRatingCache = _scorerSeasonCache = _scorerXgCache = null; _scorerBarWidth = -1f;
@@ -431,7 +436,7 @@ namespace SeasonReview
             try { if (_scorerSettings != null) UnityEngine.Object.Destroy(_scorerSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM scorer (lab): removed (" + why + ").");
             _scorerObject = null; _scorerSettings = null;
-            _scorerHolder = _scorerCard = _scorerTopBand = _scorerNoPill = _scorerPhotoBox = _scorerPhoto = _scorerSilhouette = _scorerBarTrack = _scorerBarFill = null;
+            _mvScorer.Detach(); _scorerHolder = _scorerCard = _scorerDetails = _scorerTopBand = _scorerNoPill = _scorerPhotoBox = _scorerPhoto = _scorerSilhouette = _scorerBarTrack = _scorerBarFill = null;
             _scorerNo = _scorerName = _scorerMatchVal = _scorerRatingVal = _scorerSeasonVal = _scorerXgLine = null;
             _scorerClose = null; _scorerCloseHandler = null; _scorerHover.Clear();
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _scorerBuiltPlace = null; _scorerShowing = false;

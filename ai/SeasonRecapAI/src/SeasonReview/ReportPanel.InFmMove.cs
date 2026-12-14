@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview {
+    /// <summary>infm-move-v1 (LAB, default OFF; always active on 'pp'): shared header drag, '–'/'+' fold, '×' close-for-match, saved placement, RightBesidePp, and InFmStepAside.</summary>
+    internal sealed partial class ReportPanel {
+        [StructLayout(LayoutKind.Sequential)] private struct PpPoint { public int X, Y; }
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out PpPoint p);
+
+        private sealed class InFmMover {
+            public readonly string Id;
+            public readonly bool AlwaysPlace;
+            public bool UseRight, HasCustomPos, Folded;
+            private readonly List<object> _cb = new();
+            private VisualElement _holder, _box, _grip;
+            private Button _minBtn;
+            private Label _foldLbl;
+            private Action<bool> _onFold;
+            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
+            private int _fitAt;
+            private string _closedMatch;
+            private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
+            private PpPoint _dragFrom;
+
+            public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
+            public float PosX => _x >= 0f ? _x : _defX;
+            public float PosY => _y >= 0f ? _y : _defY;
+            private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-" + Id + ".txt");
+            public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
+            public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
+            public void ClearHot() => _hdrHot = _btnHot = _dragging = _lmbWas = false;   // Fable S-2
+
+            public void AttachHeader(ReportPanel p, VisualElement header, VisualElement holder, VisualElement box,
+                InFmLook look, bool useRight, float defX, float defY, float approxW, Action<bool> onFold) {
+                try {
+                    Detach(); if (!_loaded) Load(); if (!HasCustomPos) UseRight = useRight;
+                    _holder = holder; _box = box ?? holder; _defX = defX; _defY = defY; _approxW = approxW; _onFold = onFold;
+                    header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
+                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
+                    header.Add(_minBtn); header.Add(MakeBtn(p, "×", look, () => _closeAsk = true, 4f));
+                    if (AlwaysPlace || HasCustomPos) ApplyPlace();
+                    ApplyFold();
+                } catch (Exception e) { p.FailInFmMove(Id, e); }
+            }
+
+            public VisualElement BuildHandleBar(ReportPanel p, VisualElement holder, VisualElement box,
+                InFmLook look, string foldedTitle, bool useRight, float defX, float defY, float approxW, Action<bool> onFold) {
+                var bar = new VisualElement();
+                bar.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); bar.style.alignItems = new StyleEnum<Align>(Align.Center);
+                bar.style.minHeight = new StyleLength(22f); bar.style.marginBottom = new StyleLength(3f);
+                _grip = new VisualElement { pickingMode = PickingMode.Ignore };
+                _grip.style.height = new StyleLength(6f); _grip.style.flexGrow = new StyleFloat(1f); _grip.style.marginRight = new StyleLength(6f);
+                _grip.style.backgroundColor = new StyleColor(look.Divider); Round(_grip, 3f);
+                _foldLbl = p.GoalLabel(foldedTitle, 15f, look.Dim, bold: true); _foldLbl.style.marginRight = new StyleLength(6f);
+                _foldLbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                bar.Add(_foldLbl); bar.Add(_grip);
+                AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
+                return bar;
+            }
+
+            private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
+                var b = new Button { text = text, pickingMode = PickingMode.Position };
+                b.style.fontSize = new StyleLength(15f); b.style.color = new StyleColor(look.Dim); b.style.backgroundColor = new StyleColor(look.CloseBg);
+                b.style.width = b.style.height = new StyleLength(22f); b.style.marginLeft = new StyleLength(ml);
+                b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
+                b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
+                b.style.flexShrink = new StyleFloat(0f);
+                b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(1f);
+                b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(look.Border);
+                Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Round(b, 4f);
+                if (p._haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(p._font));
+                // pp-btn-v2 (PC 12-14): act on pointer down (TrickleDown), which arrives even when FM takes pointer up
+                var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(_ => onClick()));
+                b.RegisterCallback(down, TrickleDown.TrickleDown); _cb.Add(down);
+                RegisterHover(b, v => _btnHot = v); return b;
+            }
+
+            private void RegisterHover(VisualElement e, Action<bool> set) {
+                var en = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => set(true)));
+                var lv = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => set(false)));
+                e.RegisterCallback(en, TrickleDown.NoTrickleDown); e.RegisterCallback(lv, TrickleDown.NoTrickleDown);
+                _cb.Add(en); _cb.Add(lv);
+            }
+
+            public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
+                if (_holder == null || !visible) { ClearHot(); _minAsk = _closeAsk = false; return; }
+                if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
+                if (!_minAsk && !_closeAsk && !_hdrHot && !_dragging && !_lmbWas) return;
+                long t0 = Stopwatch.GetTimestamp();
+                try {
+                    if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
+                    if (_closeAsk) { _closeAsk = false; _closedMatch = matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): closed for this match (×)."); return; }
+                    bool lmb = IsDown(VkLButton) && GameHasFocus();
+                    if (lmb && !_lmbWas && _hdrHot && !_btnHot && GetCursorPos(out var pt)) {
+                        _dragging = true; _dragFrom = pt; p._moveActions++;
+                        float k = PpPanelScale(), refW = Screen.width / k;
+                        if (!HasCustomPos && !AlwaysPlace && _box != null && _box.worldBound.width > 1f) {
+                            var wb = _box.worldBound;
+                            _x = UseRight ? Mathf.Max(0f, refW - wb.xMax) : Mathf.Max(0f, wb.xMin);
+                            _y = Mathf.Max(0f, wb.yMin);
+                        }
+                        _dragX = PosX; _dragY = PosY;
+                    } else if (lmb && _dragging && GetCursorPos(out var q)) {
+                        float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
+                        float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
+                        _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
+                        _y = Mathf.Clamp(_dragY + dy, 0f, Mathf.Max(0f, refH - 60f));
+                        HasCustomPos = true; ApplyPlace();
+                    } else if (!lmb && _dragging) { _dragging = false; Save(); }
+                    _lmbWas = lmb;
+                } catch (Exception e) { p.FailInFmMove(Id, e); }
+                finally { try { p.RecordMoveTicks(t0); } catch (Exception) { } }
+            }
+
+            private float CurrentWidth() => !AlwaysPlace && _box != null && _box.worldBound.width > 1f ? _box.worldBound.width : _approxW;
+
+            public void ApplyPlace() {
+                if (_holder == null || (!AlwaysPlace && !HasCustomPos)) return;
+                float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
+                if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
+                if (_y >= 0f) _y = Mathf.Clamp(_y, 0f, Mathf.Max(0f, refH - 60f));
+                if (!AlwaysPlace) {
+                    _holder.style.position = new StyleEnum<Position>(Position.Absolute); _holder.style.bottom = new StyleLength(StyleKeyword.Auto);
+                    _holder.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+                    _holder.style.alignItems = new StyleEnum<Align>(UseRight ? Align.FlexEnd : Align.FlexStart);
+                }
+                if (UseRight) { if (!AlwaysPlace) _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(PosX); }
+                else { _holder.style.right = new StyleLength(StyleKeyword.Auto); _holder.style.left = new StyleLength(PosX); }
+                _holder.style.top = new StyleLength(PosY);
+            }
+
+            private void FitOnScreen() {
+                if (_box == null || Folded) return;
+                float h = _box.layout.height; if (float.IsNaN(h) || h <= 0f) return;
+                float refH = Screen.height / PpPanelScale(), top = PosY;
+                if (top + h <= refH) return;
+                _y = Mathf.Max(0f, refH - h); ApplyPlace();
+            }
+
+            public void ApplyFold() {
+                if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
+                if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
+                _onFold?.Invoke(Folded);
+            }
+
+            public void Detach() {
+                _holder = _box = _grip = null; _minBtn = null; _foldLbl = null; _onFold = null;
+                ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
+            }
+
+            private void Load() {
+                _loaded = true;
+                try {
+                    if (!File.Exists(PlacePath)) return;
+                    var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
+                        && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && x >= 0f && y >= 0f) {
+                        _x = x; _y = y; HasCustomPos = true;
+                    }
+                    if (w.Length >= 3) Folded = w[2] == "min";
+                } catch (Exception) { }
+            }
+
+            private void Save() {
+                float sx = HasCustomPos ? PosX : (AlwaysPlace ? _defX : -1f), sy = HasCustomPos ? PosY : (AlwaysPlace ? _defY : -1f);
+                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "")); }
+                catch (Exception) { }
+            }
+        }
+
+        private static float PpPanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
+
+        /// <summary>pp-side-v1 (PC 12-14): shifts HT and top-right match cards beside the player board when visible.</summary>
+        private float RightBesidePp(float wantRight, float w) {
+            if (!_ppVisible || _ppBoard == null) return wantRight;
+            float pr = _mvPp.PosX;
+            if (wantRight >= pr + PpWidth || wantRight + w <= pr) return wantRight;
+            float refW = Screen.width / PpPanelScale(), left = pr + PpWidth + 12f;
+            return left + w <= refW ? left : Mathf.Max(0f, pr - w - 12f);
+        }
+
+        // infm-aside-v1 (PC 12-14 kit-023eae98): step aside while FM's in-match tactics screen is open; Fable S-3 keeps scorer faces.
+        private bool _ifAside;
+        private bool InFmStepAside() {
+            bool aside = TacWatch.On;
+            if (aside == _ifAside) return aside;
+            _ifAside = aside;
+            if (!aside) { Plugin.L.LogInfo("In-FM (lab): FM tactics screen closed, pieces back."); return false; }
+            Plugin.L.LogInfo("In-FM (lab): FM tactics screen open, pieces step aside.");
+            const string why = "FM tactics screen";
+            try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
+            try { if (_igObject != null) HideInFmGoal(why); } catch (Exception) { }
+            try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
+            try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
+            try { if (_scorerObject != null) DestroyScorerDocument(why); } catch (Exception) { }
+            try { if (_ppObject != null) HideInFmPp(why); } catch (Exception) { }
+            try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
+            try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
+            try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
+            return true;
+        }
+
+        private bool _moveOn, _moveBroken;
+        private DateTime _moveLogAt = DateTime.MinValue;
+        private long _moveTicks, _moveTicksMax, _moveFrames, _moveActions;
+        private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal"), _mvBar = new("bar"), _mvInfo = new("info", true);
+        private readonly InFmMover _mvScorer = new("scorer"), _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
+        private readonly InFmMover[] _mvPush = { new("push-tc"), new("push-tr", true), new("push-bl"), new("push-br", true), new("push-c"), new("push-bc") };
+
+        private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
+
+        private void FailInFmMove(string id, Exception e) {
+            if (_moveBroken) return;
+            _moveBroken = true; _moveOn = false;
+            try { Plugin.L.LogWarning("In-FM move (lab) switched off for this session after an error on '" + id + "': " + e.Message); } catch (Exception) { }
+            try { if (id != "pp") ResetInFmMoveViews(); } catch (Exception) { }
+        }
+
+        private void ResetInFmMoveViews() {
+            if (_ifObject != null) HideInFm("move switch");
+            if (_igObject != null) HideInFmGoal("move switch");
+            if (_barObject != null) HideInFmBar("move switch");
+            if (_infoObject != null) HideInFmInfo("move switch");
+            if (_scorerObject != null) DestroyScorerDocument("move switch");   // Fable S-3: preserve loaded faces
+            if (_ipObject != null) HideInFmPush("move switch");
+            if (_htObject != null) HideInFmHt("move switch");
+            if (_ftObject != null) { bool was = _ftActive; HideInFmFt("move switch"); if (was) _ftShownKey = null; }
+        }
+
+        private void TickInFmMove(DateTime now) {
+            if (_moveBroken || !_moveOn) return;
+            _moveFrames++;
+            if (_moveLogAt == DateTime.MinValue) { _moveLogAt = now; return; }
+            if ((now - _moveLogAt).TotalSeconds < 60) return;
+            try {
+                if (_moveFrames > 0) {
+                    double f = Stopwatch.Frequency;
+                    Plugin.L.LogInfo($"In-FM move (lab) last minute: frames {_moveFrames}, actions {_moveActions}, our work avg {_moveTicks * 1e6 / f / _moveFrames:0.0} µs/frame, worst {_moveTicksMax * 1000.0 / f:0.00} ms.");
+                }
+            } catch (Exception) { }
+            _moveLogAt = now; _moveTicks = _moveTicksMax = _moveFrames = _moveActions = 0;
+        }
+    }
+}

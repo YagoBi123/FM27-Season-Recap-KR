@@ -33,6 +33,8 @@ namespace SeasonReview
         private PanelSettings _ipSettings;
         private readonly IpSlot[] _ipSlots = new IpSlot[IpSlotCount];
         private readonly bool[] _ipSeenInPush = new bool[IpSlotCount];
+        private readonly HashSet<string> _ipClosedKinds = new(StringComparer.OrdinalIgnoreCase);
+        private string _ipClosedMatch;
         private readonly Dictionary<ArtworkImage, Texture2D> _ipFaces = new();
         private readonly List<Texture2D> _ipOwnedTextures = new();
         private Task<(string Spec, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipFaceTask;
@@ -63,6 +65,11 @@ namespace SeasonReview
             try
             {
                 _ipFrames++;
+                if (_moveOn && _ipObject != null) {
+                    string pmk = LiveMatch.CardNow is { } pc ? pc.Home + "|" + pc.Away : "";
+                    if (pmk != _ipClosedMatch) { _ipClosedMatch = pmk; _ipClosedKinds.Clear(); }
+                    for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] is { } sl) { int si = i; _mvPush[si].Tick(this, pmk, sl.Visible, () => { if (!string.IsNullOrEmpty(sl.Kind)) _ipClosedKinds.Add(sl.Kind); ClearPushSlot(sl); }); }
+                }
                 if (now >= _ipNextLook) { _ipNextLook = now.AddMilliseconds(250); LookInFmPush(now); }
                 AnimatePushCaption(now);
                 if (_noteOn && _ipNoteFadeAt != DateTime.MinValue) AnimateInFmNoteFade(now);
@@ -103,6 +110,7 @@ namespace SeasonReview
                 var slot = _ipSlots[s];
                 if (slot == null || slot.Id == null) continue;
                 if (!slot.Keep && now >= slot.ExpiresAt) { ClearPushSlot(slot); continue; }
+                if (_moveOn && (_mvPush[s].IsClosed(_ipClosedMatch) || (!string.IsNullOrEmpty(slot.Kind) && _ipClosedKinds.Contains(slot.Kind)))) { ClearPushSlot(slot); continue; }
                 if (slot.Id == "note")
                 {
                     if (!_noteOn || IpPlaceIds[s] != (_infoPlace ?? "tr")) { ClearPushSlot(slot); continue; }
@@ -111,8 +119,10 @@ namespace SeasonReview
                     {
                         if (_ipNoteShownAt == DateTime.MinValue) _ipNoteShownAt = now;
                         _ipNoteFadeAt = now; _ipNoteAlpha = -1f;
-                        if (IpPlaceIds[s] != "bl") slot.Holder.style.top = new StyleLength((_barOn && _barPlace == _infoPlace) ? InfoBelowBarY : InfoTopY);
-                        else slot.Holder.style.bottom = new StyleLength(InfoBottomY);
+                        if (!(_moveOn && _mvPush[s].HasCustomPos)) {
+                            if (IpPlaceIds[s] != "bl") slot.Holder.style.top = new StyleLength((_barOn && _barPlace == _infoPlace) ? InfoBelowBarY : InfoTopY);
+                            else slot.Holder.style.bottom = new StyleLength(InfoBottomY);
+                        }
                     }
                     SetPushSlotDisplay(slot, noteShow); continue;
                 }
@@ -124,7 +134,7 @@ namespace SeasonReview
             }
             // pp-side-v1 (PC 12-14): the 'tr' card (match card) moves beside the player board instead of over its header
             var tr = _ipSlots[1];
-            if (tr?.Holder != null && tr.Id != null)
+            if (tr?.Holder != null && tr.Id != null && !(_moveOn && _mvPush[1].HasCustomPos))
             {
                 float r = RightBesidePp(24f, 440f);
                 if (Math.Abs(r - _ipTrRight) > 0.5f) { _ipTrRight = r; tr.Holder.style.right = new StyleLength(r); }
@@ -226,10 +236,11 @@ namespace SeasonReview
                     if (prevId != id || prevSub != sub) { slot.ShownAt = now; slot.LastAlpha = -1f; }
                     SetIpDisplay(slot.Title, hasImg && title.Length > 0);
                     if (hasImg && title.Length > 0) { slot.Title.style.color = new StyleColor(look.Accent); SetIpText(slot.Title, ref slot.TitleCache, title); }
-                    SetIpDisplay(slot.Sub, sub.Length > 0);
+                    bool capFold = _moveOn && _mvPush[5].Folded;
+                    SetIpDisplay(slot.Sub, !capFold && sub.Length > 0);
                     slot.Sub.style.color = new StyleColor(look.Text);
                     SetIpText(slot.Sub, ref slot.SubCache, sub);
-                    SetIpDisplay(slot.HeadRow, sub.Length > 0 || title.Length > 0 || hasImg);
+                    SetIpDisplay(slot.HeadRow, _moveOn || sub.Length > 0 || title.Length > 0 || hasImg);
                 }
                 else
                 {
@@ -269,7 +280,7 @@ namespace SeasonReview
                 SetIpText(slot.Sub, ref slot.SubCache, sub);
 
                 BindPushImage(slot, JsonStr(item, "img"));
-                SetIpDisplay(slot.HeadRow, tag.Length > 0 || title.Length > 0 || sub.Length > 0);
+                SetIpDisplay(slot.HeadRow, _moveOn || tag.Length > 0 || title.Length > 0 || sub.Length > 0);
             }
 
             int ln = 0;
@@ -316,7 +327,10 @@ namespace SeasonReview
                 }
             }
             for (int i = rn; i < IpMaxRows; i++) SetIpDisplay(slot.TableRows[i], false);
-            SetIpDisplay(slot.RowsWrap, rn > 0); SetIpDisplay(slot.BodyRow, ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex);
+            int sIdx = Array.IndexOf(IpPlaceIds, id == "note" ? (_infoPlace ?? "tr") : isCap ? "bc" : (JsonStr(item, "place") ?? "tc")); if (sIdx < 0) sIdx = 0;
+            bool pFold = _moveOn && _mvPush[sIdx].Folded;
+            if (isCap) SetIpDisplay(slot.LinesWrap, !pFold && ln > 0);
+            SetIpDisplay(slot.RowsWrap, !pFold && rn > 0); SetIpDisplay(slot.BodyRow, !pFold && (ln > 0 || slot.ImgEl.style.display == DisplayStyle.Flex));
             string nk = isNote ? rawTitle + "|" + (ln > 0 ? slot.LineCache[0] : "") : null;
             if (isNote && nk != _ipNoteKey) { _ipNoteKey = nk; _ipNoteShownAt = slot.Visible ? now : DateTime.MinValue; if (slot.Visible) { _ipNoteFadeAt = now; _ipNoteAlpha = -1f; } }
         }
@@ -436,7 +450,9 @@ namespace SeasonReview
                     hText.style.minWidth = new StyleLength(0f);
                     hText.Add(slot.Title = GoalLabel("", 19f, look.Text, bold: true));
                     slot.Sub = GoalLabel("", 18f, look.Dim, bold: false); slot.Sub.style.marginTop = new StyleLength(2f);
-                    hText.Add(slot.Sub); head.Add(slot.ImgEl); head.Add(slot.CapBadge); head.Add(hText); card.Add(head);
+                    hText.Add(slot.Sub); head.Add(slot.ImgEl); head.Add(slot.CapBadge); head.Add(hText);
+                    if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 680f, 840f, 560f, f => { SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache)); SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0])); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
+                    card.Add(head);
 
                     slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
                     slot.LinesWrap.style.marginTop = new StyleLength(5f);
@@ -457,7 +473,9 @@ namespace SeasonReview
                     slot.TagPill.Add(slot.TagLbl = GoalLabel("", 18f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
                     slot.Title = GoalLabel("", 18f, look.Text, bold: true); slot.Title.style.flexGrow = slot.Title.style.flexShrink = new StyleFloat(1f);
                     slot.Sub = GoalLabel("", 18f, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(8f);
-                    head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); card.Add(head);
+                    head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); int si = s;
+                    if (_moveOn) _mvPush[si].AttachHeader(this, head, holder, card, look, place == "tr" || place == "br", place == "tc" || place == "c" ? 760f : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), 388f, f => { SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache))); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
+                    card.Add(head);
                     slot.BodyRow = new VisualElement { pickingMode = PickingMode.Ignore }; slot.BodyRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); slot.BodyRow.style.alignItems = new StyleEnum<Align>(Align.Center); slot.BodyRow.style.marginTop = new StyleLength(6f);
                     slot.ImgEl = new Image { pickingMode = PickingMode.Ignore }; slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(34f); slot.ImgEl.style.marginRight = new StyleLength(10f); slot.ImgEl.style.flexShrink = new StyleFloat(0f); slot.ImgEl.style.backgroundColor = new StyleColor(look.CloseBg); slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_clip) slot.ImgEl.style.overflow = _hidden;
                     slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore }; slot.LinesWrap.style.flexGrow = slot.LinesWrap.style.flexShrink = new StyleFloat(1f);
@@ -547,9 +565,9 @@ namespace SeasonReview
         private bool AnyPushSlotVisible() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Visible) return true; return false; }
         private void ClearAllPushSlots() { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null) ClearPushSlot(_ipSlots[i]); }
         private void SetAllPushSlotsDisplay(bool show) { for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] != null && _ipSlots[i].Id != null) SetPushSlotDisplay(_ipSlots[i], show); }
-        private static void ClearPushSlot(IpSlot slot) { slot.Id = slot.Kind = null; slot.Keep = false; SetPushSlotDisplay(slot, false); }
+        private void ClearPushSlot(IpSlot slot) { slot.Id = slot.Kind = null; slot.Keep = false; SetPushSlotDisplay(slot, false); }
 
-        private static void SetPushSlotDisplay(IpSlot slot, bool show) { if (slot.Holder == null || slot.Visible == show) return; slot.Visible = show; slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None); }
+        private void SetPushSlotDisplay(IpSlot slot, bool show) { if (slot.Holder == null || slot.Visible == show) return; slot.Visible = show; if (!show) for (int i = 0; i < IpSlotCount; i++) if (ReferenceEquals(_ipSlots[i], slot)) _mvPush[i].ClearHot(); slot.Holder.style.display = new StyleEnum<DisplayStyle>(show ? DisplayStyle.Flex : DisplayStyle.None); }
         private static void SetIpDisplay(VisualElement el, bool show) { if (el == null) return; var want = show ? DisplayStyle.Flex : DisplayStyle.None; if (el.style.display != want) el.style.display = new StyleEnum<DisplayStyle>(want); }
 
         private void SetIpText(Label label, ref string cache, string value) { value ??= ""; if (value == cache) return; cache = value; label.text = NoEmoji(PlainPushText(value)); _ipUpdates++; }
@@ -572,7 +590,7 @@ namespace SeasonReview
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
             _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteFadeAt = DateTime.MinValue;
             _ipObject = null; _ipSettings = null;
-            for (int i = 0; i < IpSlotCount; i++) _ipSlots[i] = null;
+            for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }
         }
 
         private void LogInFmPushMinute(DateTime now)

@@ -60,6 +60,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmCap;    // infm-cap-v1 (lab)
         internal static ConfigEntry<bool> InFmNote;   // infm-note-v1 (lab)
         internal static ConfigEntry<bool> InFmRecap;  // infm-recap-v1 (lab)
+        internal static ConfigEntry<bool> InFmMove;   // infm-move-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -183,6 +184,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw Yagobi's story cards from the top info board inside FM itself, alternating with 'info' when both are active (switch word 'note' in BepInEx\\config\\yagobi-infm.txt).");
             InFmRecap = Config.Bind("Lab", "InFmRecap", false,
                 "LAB test (off by default): keep the last 5 matches' FT result and HT summary in memory (zero disk writes, RecapOnly-ready) and show a collapsible '최근 경기' section at the bottom of Ctrl+F6 when 'recap' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmMove = Config.Bind("Lab", "InFmMove", false,
+                "LAB test (off by default): add header drag, '–' fold, '×' close-for-match, and saved placement to every in-FM overlay piece when 'move' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.

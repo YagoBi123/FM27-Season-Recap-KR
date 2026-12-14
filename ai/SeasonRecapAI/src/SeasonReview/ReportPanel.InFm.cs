@@ -23,7 +23,7 @@ namespace SeasonReview
     {
         private GameObject _ifObject;
         private PanelSettings _ifSettings;
-        private VisualElement _ifStrip, _ifGoal;
+        private VisualElement _ifColumn, _ifStrip, _ifStripRow, _ifGoal;
         private Label _ifTag, _ifClock, _ifScore, _ifGoalTitle, _ifGoalScore, _ifGoalWho;
         private string _ifAppliedSet;
         private bool _ifOn, _ifBroken;
@@ -58,6 +58,8 @@ namespace SeasonReview
                 _ifNextSwitch = start.AddSeconds(3); InFmPushStore.PollAsked = false;
                 try { SyncInFmSwitches(); } catch (Exception) { }
             }
+            TickInFmMove(start);
+            if (_moveOn && _ifObject != null) _mvStrip.Tick(this, _ifMatch, _ifColumn != null && _ifColumn.style.display != DisplayStyle.None && _ifStrip != null && _ifStrip.style.display != DisplayStyle.None, () => { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; });
             if (_ifBroken) return;
             long t0 = Stopwatch.GetTimestamp();
             try
@@ -125,6 +127,7 @@ namespace SeasonReview
                 return;
             }
             string key = c.Home + "|" + c.Away;
+            if (_moveOn && _mvStrip.IsClosed(key)) { if (_ifColumn != null) _ifColumn.style.display = DisplayStyle.None; return; }
             if (_ifObject == null || _ifBuiltPlace != _ifPlace)
             {
                 if (_ifObject != null) HideInFm("place changed");
@@ -138,6 +141,7 @@ namespace SeasonReview
             bool up = _ifHs >= 0 && hs >= 0 && @as >= 0 && (hs > _ifHs || @as > _ifAs);
             if (up && (now - _ifSeenAt).TotalSeconds < _ifDelay) { hs = _ifHs; @as = _ifAs; up = false; }
             bool ownGoalCard = !_igOn;   // infm-goal-v1: the Gemini GOAL box replaces this prototype card when 'goal' is listed
+            if (_ifColumn != null && _ifColumn.style.display != DisplayStyle.Flex) _ifColumn.style.display = DisplayStyle.Flex;
             if (_ifStrip != null) _ifStrip.style.display = _barOn ? DisplayStyle.None : DisplayStyle.Flex;
 
             // Fable R-5: plain ASCII marks (FM's font may lack the prime and en dash).
@@ -165,7 +169,7 @@ namespace SeasonReview
                 _ifGoalWho.text = WhoScored(homeScored, homeScored ? c.Home : c.Away, _ifGoalBase, out _ifWhoKnown);
                 _ifWhoAt = now;
                 _ifGoalShown = true; _ifOpacity = -1f;
-                SetGoalVisible(true);
+                SetGoalVisible(!(_moveOn && _mvStrip.Folded));
                 Plugin.L.LogInfo($"In-FM card (lab): goal {(ours ? "ours" : "theirs")} {hs}-{@as} at {clock}{(_ifDelay > 0 ? " (held " + _ifDelay + " s)" : "")}.");
             }
             else if (_ifGoalShown)
@@ -239,7 +243,7 @@ namespace SeasonReview
             _ifBuiltPlace = _ifPlace;
             root.pickingMode = PickingMode.Ignore;
 
-            var column = new VisualElement();
+            var column = _ifColumn = new VisualElement();
             column.pickingMode = PickingMode.Ignore;
             column.style.position = Position.Absolute;
             column.style.alignItems = new StyleEnum<Align>(_ifPlace == "tc" ? Align.Center : _ifPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
@@ -250,8 +254,8 @@ namespace SeasonReview
             // Score strip: 먹빛 box, amber tag, clock, score.
             _ifStrip = new VisualElement();
             _ifStrip.pickingMode = PickingMode.Ignore;
-            _ifStrip.style.flexDirection = FlexDirection.Row;
-            _ifStrip.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _ifStrip.style.flexDirection = _moveOn ? FlexDirection.Column : FlexDirection.Row;
+            if (!_moveOn) _ifStrip.style.alignItems = new StyleEnum<Align>(Align.Center);
             var look = _igLook; _ifAppliedSet = _setsActiveId;
             _ifStrip.style.backgroundColor = new StyleColor(look.Bg);
             _ifStrip.style.borderTopWidth = _ifStrip.style.borderBottomWidth = _ifStrip.style.borderLeftWidth = _ifStrip.style.borderRightWidth = new StyleFloat(1f);
@@ -264,7 +268,8 @@ namespace SeasonReview
             _ifClock.style.marginRight = new StyleLength(10f);
             _ifClock.style.minWidth = new StyleLength(40f);
             _ifScore = Text("", 15f, look.Text, wrap: false);
-            _ifStrip.Add(tag); _ifStrip.Add(_ifClock); _ifStrip.Add(_ifScore);
+            if (_moveOn) { _ifStripRow = new VisualElement { pickingMode = PickingMode.Ignore }; _ifStripRow.style.flexDirection = FlexDirection.Row; _ifStripRow.style.alignItems = new StyleEnum<Align>(Align.Center); _ifStripRow.Add(tag); _ifStripRow.Add(_ifClock); _ifStripRow.Add(_ifScore); _ifStrip.Add(_mvStrip.BuildHandleBar(this, column, _ifStrip, look, "점수 띠", _ifPlace == "tr", _ifPlace == "tc" ? 780f : 24f, _ifPlace == "tr" ? 64f : 112f, 340f, f => { _ifStripRow.style.display = f ? DisplayStyle.None : DisplayStyle.Flex; if (f) SetGoalVisible(false); })); _ifStrip.Add(_ifStripRow); }
+            else { _ifStrip.Add(tag); _ifStrip.Add(_ifClock); _ifStrip.Add(_ifScore); }
             column.Add(_ifStrip);
 
             // GOAL card (hidden until a goal).
@@ -301,7 +306,7 @@ namespace SeasonReview
             try { if (_ifObject != null) UnityEngine.Object.Destroy(_ifObject); } catch (Exception) { }
             try { if (_ifSettings != null) UnityEngine.Object.Destroy(_ifSettings); } catch (Exception) { }
             if (_ifObject != null) Plugin.L.LogInfo("In-FM card (lab): removed (" + why + ").");
-            _ifObject = null; _ifSettings = null; _ifStrip = _ifGoal = null;
+            _mvStrip.Detach(); _ifObject = null; _ifSettings = null; _ifColumn = _ifStrip = _ifStripRow = _ifGoal = null;
             _ifTag = _ifClock = _ifScore = _ifGoalTitle = _ifGoalScore = _ifGoalWho = null;
             _ifBuiltPlace = null;
         }

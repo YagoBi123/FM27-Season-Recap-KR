@@ -25,7 +25,7 @@ namespace SeasonReview
 
         private GameObject _htObject;
         private PanelSettings _htSettings;
-        private VisualElement _htCard, _htStatsSep, _htMenSep, _htBestRow, _htWarnRow, _htSubsRow;
+        private VisualElement _htCard, _htBody, _htStatsSep, _htMenSep, _htBestRow, _htWarnRow, _htSubsRow;
         private Label _htHeadTag, _htHeadScore, _htBestTag, _htBestName, _htBestVal, _htWarnTag, _htWarnName, _htWarnVal, _htSubsText;
         private readonly VisualElement[] _htStatRows = new VisualElement[4], _htBarHome = new VisualElement[4], _htBarAway = new VisualElement[4];
         private readonly Label[] _htStatHome = new Label[4], _htStatName = new Label[4], _htStatAway = new Label[4];
@@ -56,12 +56,15 @@ namespace SeasonReview
                     return;
                 }
 
+                string htMk = card.Value.Home + "|" + card.Value.Away;
+                if (_moveOn && _mvHt.IsClosed(htMk)) { if (_htObject != null) HideInFmHt("closed for match"); return; }
+                if (_moveOn && _htObject != null) _mvHt.Tick(this, htMk, true, () => HideInFmHt("closed for match"));
                 if (_htObject != null) _htShownFrames++;
                 if (now < _htNextLook && _htObject != null) return;
                 _htNextLook = now.AddSeconds(1);
 
                 if (_htObject == null) BuildInFmHt();
-                if (_htCard != null) { float r = RightBesidePp(HtRightX, HtWidth); if (Math.Abs(r - _htRightNow) > 0.5f) { _htRightNow = r; _htCard.style.right = new StyleLength(r); } }   // pp-side-v1
+                if (_htCard != null && !(_moveOn && _mvHt.HasCustomPos)) { float r = RightBesidePp(HtRightX, HtWidth); if (Math.Abs(r - _htRightNow) > 0.5f) { _htRightNow = r; _htCard.style.right = new StyleLength(r); } }   // pp-side-v1
                 RefreshInFmHt(HoldForSpoiler(now, card.Value), LiveMatch.MatchNow);
             }
             catch (Exception e)
@@ -209,9 +212,12 @@ namespace SeasonReview
             Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
             _htHeadTag = GoalLabel("전반 종료", 18f, look.Accent, bold: true);
             _htHeadScore = GoalLabel("", 19f, look.Text, bold: true);
+            _htHeadScore.style.flexGrow = new StyleFloat(1f); Try(() => _htHeadScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             head.Add(_htHeadTag); head.Add(_htHeadScore);
+            _htBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (_moveOn) _mvHt.AttachHeader(this, head, _htCard, _htCard, look, true, HtRightX, HtTopY, HtWidth, f => { if (_htBody != null) _htBody.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex); });
             _htCard.Add(head);
-            _htCard.Add(_htStatsSep = MakeHtSep(look));
+            _htBody.Add(_htStatsSep = MakeHtSep(look));
 
             for (int i = 0; i < 4; i++)
             {
@@ -234,19 +240,19 @@ namespace SeasonReview
                 track.Add(_htBarHome[i]); track.Add(_htBarAway[i]);
 
                 wrap.Add(nums); wrap.Add(track);
-                _htCard.Add(_htStatRows[i] = wrap);
+                _htBody.Add(_htStatRows[i] = wrap);
                 _htHomeCache[i] = _htNameCache[i] = _htAwayCache[i] = null;
                 _htPctCache[i] = -1;
             }
 
-            _htCard.Add(_htMenSep = MakeHtSep(look));
-            _htCard.Add(_htBestRow = BuildHtPersonRow(look, "최고", look.Accent, out _htBestTag, out _htBestName, out _htBestVal, 0f));
-            _htCard.Add(_htWarnRow = BuildHtPersonRow(look, "주의", look.CancelEdge, out _htWarnTag, out _htWarnName, out _htWarnVal, 5f));
+            _htBody.Add(_htMenSep = MakeHtSep(look));
+            _htBody.Add(_htBestRow = BuildHtPersonRow(look, "최고", look.Accent, out _htBestTag, out _htBestName, out _htBestVal, 0f));
+            _htBody.Add(_htWarnRow = BuildHtPersonRow(look, "주의", look.CancelEdge, out _htWarnTag, out _htWarnName, out _htWarnVal, 5f));
 
             _htSubsRow = MakeHtRow();
             _htSubsRow.style.marginTop = new StyleLength(6f);
             _htSubsRow.Add(_htSubsText = GoalLabel("", 18f, look.Dim, bold: false));
-            _htCard.Add(_htSubsRow);
+            _htBody.Add(_htSubsRow); _htCard.Add(_htBody);
 
             root.Add(_htCard);
             _htHeadScoreCache = _htBestNameCache = _htBestValCache = _htWarnNameCache = _htWarnValCache = _htSubsCache = null;
@@ -306,7 +312,7 @@ namespace SeasonReview
             try { if (_htSettings != null) UnityEngine.Object.Destroy(_htSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ht (lab): removed (" + why + ").");
             _htObject = null; _htSettings = null;
-            _htCard = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = null;
+            _mvHt.Detach(); _htCard = _htBody = _htStatsSep = _htMenSep = _htBestRow = _htWarnRow = _htSubsRow = null;
             _htHeadTag = _htHeadScore = _htBestTag = _htBestName = _htBestVal = _htWarnTag = _htWarnName = _htWarnVal = _htSubsText = null;
             for (int i = 0; i < 4; i++) { _htStatRows[i] = _htBarHome[i] = _htBarAway[i] = null; _htStatHome[i] = _htStatName[i] = _htStatAway[i] = null; }
             _htNextLook = DateTime.MinValue;

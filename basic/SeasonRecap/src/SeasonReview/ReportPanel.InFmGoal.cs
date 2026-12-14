@@ -136,7 +136,7 @@ namespace SeasonReview
 
         private GameObject _igObject;
         private PanelSettings _igSettings;
-        private VisualElement _igHolder, _igCard, _igDivider, _igVarBox;
+        private VisualElement _igHolder, _igCard, _igMainRow, _igDivider, _igVarBox;
         private bool _setsOn;
         private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
         private DateTime _setsLogAt = DateTime.MinValue;
@@ -187,6 +187,8 @@ namespace SeasonReview
             {
                 _igFrames++;
 
+                string igMk = LiveMatch.CardNow is { } cm ? cm.Home + "|" + cm.Away : "";
+                if (_moveOn && _igObject != null) _mvGoal.Tick(this, igMk, _igMode == IgMode.Goal, DismissInFmGoal);
                 // Close button (×): only polls Win32 mouse state while the pointer is actually over ×.
                 if (_igDismissAsk)
                 {
@@ -240,7 +242,8 @@ namespace SeasonReview
                     if (_igObject != null) HideInFmGoal("place changed");
                     BuildInFmGoal();
                 }
-                if (belowBar != _igBelowBar && _igHolder != null && _igPlace != "bl")
+                if (_moveOn && _mvGoal.IsClosed(igMk)) { if (_igMode != IgMode.None) DismissInFmGoal(); if (now >= _igNextLook) { _igNextLook = now.AddMilliseconds(250); SyncGoalBaseline(c); } return; }
+                if (belowBar != _igBelowBar && _igHolder != null && _igPlace != "bl" && !(_moveOn && _mvGoal.HasCustomPos))
                 {
                     _igBelowBar = belowBar;
                     _igLastSlide = -1f;
@@ -314,7 +317,7 @@ namespace SeasonReview
             bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
-            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true;
+            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken;
             string place = "tc", explicitPlace = null, setWord = null;
             int delay = 0;
             try
@@ -340,7 +343,7 @@ namespace SeasonReview
                         bool has = named.Count > 0;
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
-                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken;
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -353,15 +356,18 @@ namespace SeasonReview
             // pp claims the right edge ('tr'); the others move to 'tc' instead of overlapping it.
             string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
-            if (ppOn && infoPlace == "tr") infoPlace = "tc";
+            if (ppOn && infoPlace == "tr" && !(moveOn && _mvInfo.HasSavedCustomPos())) infoPlace = "tc";
+            string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
-            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null);
-            _ifOn = stripOn; _ifPlace = nonPpPlace; _igOn = goalOn; _igPlace = nonPpPlace;
-            _barOn = barOn; _barPlace = nonPpPlace; _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = nonPpPlace; _ppOn = ppOn;
+            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null);
+            bool mvChanged = moveOn != _moveOn; _moveOn = moveOn;
+            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = P(_mvGoal);
+            _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; InFmFtWanted = ftOn || recapOn;
+            if (mvChanged) ResetInFmMoveViews();
             _switchDelay = delay; _ifDelay = _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
             InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
             _setsSwitchId = setWord;
@@ -673,7 +679,8 @@ namespace SeasonReview
         {
             if (_igHolder == null || Math.Abs(downPx - _igLastSlide) < 0.05f) return;
             _igLastSlide = downPx;
-            if (_igBuiltPlace == "bl") _igHolder.style.bottom = new StyleLength(IgBottomY - downPx);
+            if (_moveOn && _mvGoal.HasCustomPos) _igHolder.style.top = new StyleLength(_mvGoal.PosY + downPx);
+            else if (_igBuiltPlace == "bl") _igHolder.style.bottom = new StyleLength(IgBottomY - downPx);
             else _igHolder.style.top = new StyleLength((_igBelowBar ? 150f : IgTopY) + downPx);
         }
 
@@ -687,7 +694,7 @@ namespace SeasonReview
             _igActiveIncCount = 0;
             _igMode = IgMode.None;
             _igShownAt = DateTime.MinValue;
-            _igHot = _igLmbWasDown = _igDismissAsk = false;
+            _igHot = _igLmbWasDown = _igDismissAsk = false; _mvGoal.ClearHot();
             if (_igCard != null && _igCard.style.display != DisplayStyle.None) _igCard.style.display = DisplayStyle.None;
             if (_igVarBox != null && _igVarBox.style.display != DisplayStyle.None) _igVarBox.style.display = DisplayStyle.None;
         }
@@ -728,8 +735,8 @@ namespace SeasonReview
             // Main goal / conceded card (hidden until a goal).
             _igCard = new VisualElement { pickingMode = PickingMode.Ignore };
             _igCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _igCard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            _igCard.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _igCard.style.flexDirection = new StyleEnum<FlexDirection>(_moveOn ? FlexDirection.Column : FlexDirection.Row);
+            if (!_moveOn) _igCard.style.alignItems = new StyleEnum<Align>(Align.Center);
             _igCard.style.minWidth = new StyleLength(380f);
             _igCard.style.maxWidth = new StyleLength(580f);
             _igCard.style.backgroundColor = new StyleColor(look.Bg);
@@ -808,14 +815,8 @@ namespace SeasonReview
             body.Add(scoreRow);
             body.Add(metaRow);
 
-            _igCard.Add(_igTitle);
-            _igCard.Add(divider);
-            _igCard.Add(body);
-            Try(() =>
-            {
-                _igClose = BuildGoalCloseButton(look);
-                _igCard.Add(_igClose);
-            });
+            if (_moveOn) { _igMainRow = new VisualElement { pickingMode = PickingMode.Ignore }; _igMainRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); _igMainRow.style.alignItems = new StyleEnum<Align>(Align.Center); _igMainRow.Add(_igTitle); _igMainRow.Add(divider); _igMainRow.Add(body); _igCard.Add(_mvGoal.BuildHandleBar(this, _igHolder, _igCard, look, "GOAL", _igPlace == "tr", _igPlace == "tc" ? 730f : IgSideX, IgTopY, 460f, f => _igMainRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex))); _igCard.Add(_igMainRow); }
+            else { _igCard.Add(_igTitle); _igCard.Add(divider); _igCard.Add(body); Try(() => { _igClose = BuildGoalCloseButton(look); _igCard.Add(_igClose); }); }
 
             // Single-line VAR disallowed-goal strip (3 s).
             _igVarBox = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -951,7 +952,7 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM goal (lab): removed (" + why + ").");
             _igObject = null;
             _igSettings = null;
-            _igHolder = _igCard = _igDivider = _igVarBox = null;
+            _mvGoal.Detach(); _igHolder = _igCard = _igMainRow = _igDivider = _igVarBox = null;
             _igTitle = _igHomeClub = _igHomeNum = _igDash = _igAwayNum = _igAwayClub = _igMinute = _igScorer = _igAssist = _igVarLabel = null;
             _igClose = null;
             _igCloseHandler = null;
@@ -986,6 +987,7 @@ namespace SeasonReview
                 if (_ppObject != null) HideInFmPp("set change");
                 if (_htObject != null) HideInFmHt("set change");
                 if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }
+                if (_moveOn) { if (_ifObject != null) HideInFm("set change"); if (_igObject != null) HideInFmGoal("set change"); if (_ipObject != null) HideInFmPush("set change"); }
             }
             catch (Exception) { }
         }

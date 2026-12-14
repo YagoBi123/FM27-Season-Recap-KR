@@ -34,6 +34,7 @@ namespace SeasonReview
         private readonly Label[] _ftTblPos = new Label[FtTblRows], _ftTblTeam = new Label[FtTblRows], _ftTblPl = new Label[FtTblRows], _ftTblGd = new Label[FtTblRows], _ftTblPts = new Label[FtTblRows];
         private readonly LiveMatch.TableRowSnap[] _ftTblBuf = new LiveMatch.TableRowSnap[FtTblRows];
         private readonly Dictionary<Label, string> _ftCache = new();
+        private VisualElement _ftBody;   // infm-move-v1: folds to the head row
         private Button _ftClose;
         private Il2CppSystem.Action _ftCloseHandler;
         private readonly List<object> _ftHover = new();
@@ -62,6 +63,7 @@ namespace SeasonReview
                     else _ftLmbWasDown = lmb;
                 }
 
+                if (_moveOn && _ftActive) _mvFt.Tick(this, _ftShownKey, _ftActive, DismissInFmFt);
                 if (_open) { if (_ftActive) { Plugin.L.LogInfo("In-FM ft (lab): closed (recap panel open)."); DismissInFmFt(); } return; }
                 if (_ftActive)
                 {
@@ -81,6 +83,7 @@ namespace SeasonReview
                 if (_ifDelay > 0 && _ifDelay <= 30 && _igSeenAt != DateTime.MinValue && (now - _igSeenAt).TotalSeconds < _ifDelay) return;
 
                 string key = (ft.date ?? "") + "|" + (ft.home ?? "") + "|" + (ft.away ?? "");
+                if (_moveOn && _mvFt.IsClosed(key)) return;
                 if (!_ftActive)
                 {
                     if (key == _ftShownKey) return;
@@ -377,18 +380,20 @@ namespace SeasonReview
             _ftPkLbl = GoalLabel("", 15f, look.Accent, bold: true); _ftPkLbl.style.marginLeft = new StyleLength(10f); _ftPkLbl.style.display = DisplayStyle.None;
             headLeft.Add(_ftPkLbl);
             head.Add(headLeft);
-            Try(() => head.Add(_ftClose = BuildFtCloseButton(look)));
+            _ftBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (_moveOn) _mvFt.AttachHeader(this, head, _ftHolder, _ftCard, look, false, (1920f - FtCardW) / 2f, FtTopY, FtCardW, f => SetFtDisplay(_ftBody, !f));
+            else Try(() => head.Add(_ftClose = BuildFtCloseButton(look)));
             _ftCard.Add(head);
             _ftCompLbl = GoalLabel("", 15f, look.Dim, bold: false); _ftCompLbl.style.marginTop = new StyleLength(4f);
-            _ftCard.Add(_ftCompLbl);
-            _ftCard.Add(MakeFtSep(look));
+            _ftBody.Add(_ftCompLbl);
+            _ftBody.Add(MakeFtSep(look));
 
             var body = MakeFtRow(); body.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
             var left = new VisualElement { pickingMode = PickingMode.Ignore }; left.style.width = new StyleLength(FtLeftW); left.style.flexShrink = new StyleFloat(0f);
             var right = new VisualElement { pickingMode = PickingMode.Ignore }; right.style.flexGrow = right.style.flexShrink = new StyleFloat(1f); right.style.minWidth = new StyleLength(0f);
             right.style.marginLeft = new StyleLength(FtGap); right.style.paddingLeft = new StyleLength(FtGap);
             right.style.borderLeftWidth = new StyleFloat(1f); right.style.borderLeftColor = new StyleColor(look.Divider);
-            body.Add(left); body.Add(right); _ftCard.Add(body);
+            body.Add(left); body.Add(right); _ftBody.Add(body); _ftCard.Add(_ftBody);
 
             // left 1: goals, two sides under club names
             _ftGoalSec = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -571,7 +576,7 @@ namespace SeasonReview
             if (_ftCache.TryGetValue(label, out var had) && had == value) return;
             _ftCache[label] = value; label.text = NoEmoji(value); _ftUpdates++;
         }
-        private void DismissInFmFt() { _ftActive = false; _ftHot = _ftLmbWasDown = _ftDismissAsk = false; SetFtDisplay(_ftCard, false); ReleaseHeldScorerFaces(); }
+        private void DismissInFmFt() { _ftActive = false; _ftHot = _ftLmbWasDown = _ftDismissAsk = false; _mvFt.ClearHot(); SetFtDisplay(_ftCard, false); ReleaseHeldScorerFaces(); }
 
         private void HideInFmFt(string why)
         {
@@ -579,6 +584,7 @@ namespace SeasonReview
             try { if (_ftObject != null) UnityEngine.Object.Destroy(_ftObject); } catch (Exception) { }
             try { if (_ftSettings != null) UnityEngine.Object.Destroy(_ftSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ft (lab): removed (" + why + ").");
+            _mvFt.Detach(); _ftBody = null;
             _ftObject = null; _ftSettings = null;
             _ftHolder = _ftCard = _ftGoalSec = _ftNoGoal = _ftOthSec = _ftMomRow = _ftStarSec = _ftTblSec = _ftMomFaceBox = _ftMomFace = null;
             _ftResBadge = _ftScoreLbl = _ftCompLbl = _ftMomName = _ftMomVal = _ftMomLine = _ftMomTag = _ftMomInit = _ftHomeName = _ftAwayName = _ftTblLine = _ftPkLbl = null;
