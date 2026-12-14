@@ -102,9 +102,9 @@
     var top = LG[0];
     return me ? (me.rk === 1 && !me.tie ? (LG[1] ? '2위와 ' + (me.v - LG.filter(function (r) { return r.n !== k; })[0].v) + '골 차' : '득점 1위') : '1위와 ' + (top.v - me.v) + '골 차') : '';
   }
-  function goalTags(mean, I, p, seaN, strict) {
+  function goalTags(mean, I, p, seaN) {
     var tags = mean ? [mean] : [];
-    if ((!strict || known(p.apps)) && (p.apps | 0) === 0) tags.push('구단 데뷔골');
+    if (known(p.apps) && (p.apps | 0) === 0) tags.push('구단 데뷔골');
     else if (seaN === 1) tags.push('시즌 첫 골');
     if (I.tdy >= 2) tags.push(I.tdy === 2 ? '멀티골' : I.tdy === 3 ? '해트트릭' : '오늘 ' + I.tdy + '골');
     return tags;
@@ -267,7 +267,7 @@
     var r = { kind: 'fj', mid: sh.mid, t: +sh.t, who: I.who }, sea = {}, today = {};
     if (known(p.goals)) sea.g = a.seaN;
     if (known(p.apps)) sea.apps = a.apps;
-    var tags = goalTags(sh.mean, I, p, sea.g, true);
+    var tags = goalTags(sh.mean, I, p, sea.g);
     if (cache && known(p.apps) && known(sea.g)) cache.tags = tags;
     if (tags.length) r.tags = tags;
     if (me || (known(a.lgN) && (a.cx.cn || known(sea.g)))) {
@@ -344,23 +344,30 @@
     });
     return out;
   }
+  function portrait(sh, cls) {
+    if (sh.photo) return '<span data-fjface class="' + cls + '"></span>';
+    var parts = cn(sh.fjIn.who).trim().split(/\s+/);
+    var text = parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '');
+    return '<span class="initials ' + cls + '" style="display:flex;align-items:center;justify-content:center">' + esc(text.toUpperCase()) + '</span>';
+  }
   function goalModel(d, sh, cache = null) { return goalView(d, sh, true, cache); }
   function goal(d, sh) { return goalView(d, sh, false); }
   function goalView(d, sh, fm, cache) {
     var h = H(), I = sh && sh.fjIn; if (!I || !I.who || !d) return null;
     if (!fm) css();
     var a = cache && cache.a || goalNumbers(d, I, sh.cx, h), k = a.k, sq = a.sq, p = a.p, cx = a.cx, pre = a.pre;
+    if (fm && (!known(p.goals) || I.ambiguous || sq.filter(q => q && cn(q.name) === k).length !== 1)) return null;
     var LG = a.LG, me = a.me, lgN = a.lgN, seaN = a.seaN, apps = a.apps, carG = a.carG, carRk = a.carRk;
     var T = [], career = carG != null && carG > seaN;
     function tile(label,v,unit,sub,hl) { T.push({label, value:String(v), unit, sub, hl:!!hl}); }
     if (lgN != null) tile('리그',lgN,'호골',me ? '득점 ' + (me.tie ? '공동 ' : '') + me.rk + '위' : '이번 시즌 리그',true);
-    tile('이번 시즌 전체',seaN,'골',apps + '경기' + (lgN != null && seaN > lgN ? ' · 리그 밖 ' + (seaN - lgN) + '골' : ''),lgN == null);
+    tile('이번 시즌 전체',seaN,'골',(known(p.apps) ? apps + '경기' : '') + (lgN != null && seaN > lgN ? ' · 리그 밖 ' + (seaN - lgN) + '골' : ''),lgN == null);
     var xg = I.xg != null ? (Math.round(I.xg * 100) / 100).toFixed(2) : null;
     if (career) tile(shortClub(d.club) + ' 통산',carG,'골',carRk ? '구단 역대 ' + carRk + '위' : '야고비 기록 기준');
     else if (xg != null) tile('오늘',I.tdy > 1 ? I.tdy : xg,I.tdy > 1 ? '골' : 'xG',(I.sh != null ? '슈팅 ' + I.sh : '') + (I.r ? ' · 평점 ' + I.r.toFixed(1) : ''));
     // With the league box enabled, the central bars show the squad instead.
     var rbOn = fjRankOn() && LG && LG.length >= 3, race = raceRows(rbOn ? null : LG, k, d, sq, I, fm);
-    var tags = (cache && cache.tags || goalTags(sh.mean, I, p, seaN, false)).map((t,i) => ({t,b:!((!i && sh.mean) || t === '구단 데뷔골')}));
+    var tags = (cache && cache.tags || goalTags(sh.mean, I, p, seaN)).map((t,i) => ({t,b:!((!i && sh.mean) || t === '구단 데뷔골')}));
     var pk = h.pick ? h.pick() : cache && Y.fjPick && Y.fjPick(), isPk = pk && cn(pk.name) === k;
     var ast, aa;
     if (I.ast || rbOn) {
@@ -385,8 +392,7 @@
     // A short card (no gx charts) uses TOP 3 on both surfaces.
     var rank = rbOn ? ranks(I,LG,k,aa && aa.LA,hgt) : null;
     if (fm) {
-      var unique = !I.ambiguous && sq.filter(q => q && cn(q.name) === k).length < 2;
-      var faceKey = unique ? fjName(I.faceName) || fjName(p.name) || k : null;
+      var faceKey = fjName(I.faceName) || fjName(p.name) || k;
       var card = {v:1,col:(sh.col || '#b8202a').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/, (_,r,g,b) => '#' + ((1<<24) + (r<<16) + (g<<8) + +b).toString(16).slice(1)),
         score:{home:sh.home,away:sh.away,hs:+sh.hs,as:+sh.as,min:goalMinute(sh),side:sh.side,comp:cx.cm || '경기'},
         who:{first:fn(I.who),last:ln(I.who).toUpperCase(),faceKey,pick:!!isPk},
@@ -404,7 +410,7 @@
     var sc = scoreBug(sh), rb = rankBox(rank, hgt), rc = race || '';
     T = T.map(t => '<div class="fjc-t' + (t.hl ? ' hl' : '') + '"><span>' + esc(t.label) + '</span><b>' + t.value + '<small>' + t.unit + '</small></b><i>' + t.sub + '</i></div>');
     tags = tags.map(x => '<span class="fjc-tg' + (x.b ? ' b' : '') + '">' + esc(x.t) + '</span>').join('');
-    var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjc-img') : '';
+    var face = portrait(sh, 'fjc-img');
     var crest = h.mcLogo ? '<span class="fjc-cr">' + h.mcLogo(sh.logo, sh.team) + '</span>' : '';
     var nm = '<div class="fjc-nm">' + (isPk ? '<span class="fjc-tg pk">★ 내가 찍은 선수</span>' : '') + (fn(I.who) ? '<small>' + esc(fn(I.who)) + '</small>' : '') + '<b>' + esc(ln(I.who).toUpperCase()) + '</b>' + tags + '</div>';
     var body = '<div class="fjc-bd"><div class="fjc-ph"><span class="wm">' + seaN + '</span><div class="fjc-fc">' + face + crest + '</div></div><div class="fjc-md">' + nm + '<div class="fjc-ti" style="--n:' + T.length + '">' + T.join('') + '</div></div><div class="fjc-rc">' + rc + '</div></div>';
@@ -571,7 +577,7 @@
       l2 = '도움 <b>' + esc(ka) + '</b>' + (ma ? ' · 리그 ' + ma.v + '도움' + (ma.rk === 1 ? (ma.tie ? ', 공동 1위' : ', 1위') : ma.rk <= 5 ? ', ' + (ma.tie ? '공동 ' : '') + ma.rk + '위' : '') : pa ? ' · 시즌 ' + ((pa.assists | 0) + (I.tdyA || 1)) + '도움' : ''); }
     else l2 = esc(sh.mean || '') + (lgN != null && seaN > lgN ? (sh.mean ? ' · ' : '') + '모든 대회 ' + seaN + '골' : '');
     var pk = (h.pick && h.pick()) || null, isPk = pk && cn(pk.name) === k;
-    var face = h.faceHtml ? h.faceHtml(p.id != null ? p.id : cx.pid, I.who, 'fjq-img') : '';
+    var face = portrait(sh, 'fjq-img');
     var mn = sh.min != null && String(sh.min).replace(/['′\s]+$/, '') ? String(sh.min).replace(/['′\s]+$/, '') + '′' : '';
     var dur = (h.dur && h.dur()) || 6500;
     var html = '<div class="fjq" style="--tc:' + esc(sh.col || '#7a1f2b') + '"><span class="fjq-e"></span><div class="fjq-ph">' + face + '</div><div class="fjq-tx">'

@@ -17,7 +17,7 @@
   var H = null, S = { id: '', n: 0, last: -99, lastAt: 0, shown: {}, x: 0, off: 0, buf: [], sbuf: [], flow: {}, q: [], on3d: 0, off3dAt: 0, on3dAt: 0, goalAt: 0, vis: '', cur: null, hover: 0, facts: null, gl: null, seen: null, yel: {}, red: {} };
   var FADE_MS = 1200, GAP = 3, MAX = 30, SKIP = [[24, 30], [69, 75]];
   var STYLES = ['gfx', 'simple'];
-  var CATS = [['sit', '상황'], ['num', '경기 숫자'], ['season', '시즌·리그'], ['opp', '상대팀'], ['rival', '라이벌·징크스'], ['goal', '도전·업적'], ['race', '시즌 레이스'], ['mood', '약속·분위기'], ['money', '이적·가치'], ['cup', '컵·스타일·신문'], ['player', '선수 노트'], ['mem', '기억']];
+  var CATS = [['sit', '상황'], ['live', '지금 상황'], ['num', '경기 숫자'], ['season', '시즌·리그'], ['opp', '상대팀'], ['rival', '라이벌·징크스'], ['goal', '도전·업적'], ['race', '시즌 레이스'], ['mood', '약속·분위기'], ['money', '이적·가치'], ['cup', '컵·스타일·신문'], ['player', '선수 노트'], ['mem', '기억']];
   function cfg() { var c = H.loadJson('yagobi.pnote', {}) || {}; return { st: STYLES.indexOf(c.st) >= 0 ? c.st : 'gfx', off: c.off || {}, op: (function () { var o = +((H.loadJson('yagobi.overlay', {}) || {}).op), L = [70, 86, 100]; return L.indexOf(o) >= 0 ? o : L.indexOf(+c.op) >= 0 ? +c.op : 86; })() }; }
   var SANS = 'Pretendard,"Pretendard Variable","Noto Sans KR","Malgun Gothic",-apple-system,BlinkMacSystemFont,sans-serif';
   var CSS = 'html.notewin,html.notewin body{background:#0f1014!important;margin:0;overflow:hidden}html.notewin body.ysw-ovset{background:var(--os-solid,#14111c)!important}html.notewin body>*:not(#ovRoot){display:none!important}html.notewin #ovRoot::before,html.notewin #ovRoot::after,html.notewin body::before,html.notewin body::after,html.notewin::before,html.notewin::after{display:none!important}'
@@ -28,6 +28,7 @@
     + 'html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .nx{--pn-sh:0 8px 22px rgba(0,0,0,.55),inset 0 0 0 1px rgba(214,178,94,.45)}'
     + 'html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .nx,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .nx{--pn-bg:var(--os-solid,#efe9dc);--pn-tx:var(--os-tx,#16130f);--pn-mu:var(--os-mu,#4e463c);--pn-mu2:var(--os-mu,#4e463c);--pn-ac:var(--os-ac,#b80f2a);--pn-ln:rgba(22,19,15,.16);--pn-trk:rgba(22,19,15,.13);--pn-dot:rgba(22,19,15,.22);--pn-up:#166534;--pn-dn:#b3261e;--pn-cut:#b3261e;--pn-bad:#b3261e;--pn-sh:0 6px 18px rgba(0,0,0,.25),inset 0 0 0 1px var(--os-ln,#16130f)}'
     + '.nx-tg{width:88px;flex:none;background:linear-gradient(100deg,var(--pn-c1,#6d1a26),var(--pn-c2,#4a111b))!important;display:flex;flex-direction:column;justify-content:center;padding:0 10px 0 11px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);border-bottom:2px solid var(--pn-ac,#f2b134);overflow:hidden}'
+    + '.gt[data-gk="note:now"] .gt-v{min-height:25px}'
     + '.nx-tg small{font-size:8px;letter-spacing:.18em;color:var(--pn-kic,#e7c4c9)!important;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;display:block}'
     + '.nx-tg b{font-size:13.5px;font-weight:900;color:#fff!important;line-height:1.25;white-space:nowrap;overflow:hidden;display:block}.nx-tg b.sm{font-size:12px}'
     + '.nx .nx-bd{flex:1;min-width:0;height:64px!important;padding:7px 10px!important;display:flex;flex-direction:column;justify-content:center;gap:3px;background:none!important;overflow:hidden}'
@@ -52,6 +53,9 @@
     + '.nx-fside{flex:1;min-width:0;margin-left:8px}.nx-fside .nx-cap{text-align:left;margin-top:3px}'
     + '.nx-mk{margin-left:6px;font-size:16px;font-weight:900;line-height:1;color:#fff;flex:none}.nx-mk.plus{color:#fff}html body.ysk-ovset-paper .nx-mk.plus,html body.ysk-ovset-day .nx-mk.plus{color:#b3261e}.nx-mk.star{color:var(--pn-ac,#f2b134);font-size:15px}.nx-mk.inl{margin-left:0;font-size:13px;display:block}.nx-fbdg{position:absolute;right:-2px;bottom:-2px;font-style:normal;font-size:10px;line-height:1;font-weight:900;color:var(--pn-ac,#f2b134);text-shadow:0 1px 2px rgba(0,0,0,.8)}.nx-fbdg.plus{color:#e5484d}'
     + '.nx-chwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0}.nx-chips{display:flex;align-items:center;justify-content:center;gap:2px}'
+    + '.gt[data-gk="note:nearmile"] .gt-v{min-height:25px}'
+    + '.nx-chips.nx-people{width:100%;gap:5px}.nx-person{min-width:30px;display:flex;flex-direction:column;gap:4px;align-items:center}'
+    + '.nx-person .nx-face{width:27px!important;height:27px!important;box-shadow:0 0 0 1px var(--pn-ac,#f2b134)}.nx-person b{font-size:10px;line-height:1.2;font-weight:800;color:var(--pn-ac,#f2b134)!important;white-space:nowrap}'
     + '.nx-chip{display:inline-flex;width:18px;height:18px;border-radius:3px;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff!important;flex:none}'
     + '.nx-chips.c6 .nx-chip{width:15px;height:16px;font-size:9.5px}.nx-chip.w{background:#1a8a4a}.nx-chip.d{background:#5b6068}.nx-chip.l{background:#c2384a}'
     + '.nx-rw{display:flex;align-items:center;gap:6px;width:100%;min-width:0}.nx-rsvg{width:38px;height:38px;flex:none}.nx-rtx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}'
@@ -212,6 +216,85 @@
   function lgBoard(c, re) { var B = ((c.d.stats || {}).league || []).filter(function (b) { return b && re.test(String(b.title || '')) && !/평균|기대|90|당|xG|%/i.test(String(b.title || '')); })[0]; return B && Array.isArray(B.rows) && B.rows.length ? B : null; }
   function preCar(c) { var pre = H.loadJson('yagobi.fj.pre', {}) || {}; return pre.car && H.cleanName(pre.club || '') === H.cleanName(c.d.club || '') ? pre.car : null; }
   function manOf(c, n) { var k = H.cleanName(n); return ((c.mh ? c.m.hMen : c.m.aMen) || []).filter(function (p) { return p && H.cleanName(p.name) === k; })[0] || null; }
+  var MILE_MARKS = [5, 10, 15, 20, 25, 30, 40, 50];
+  function mileKey(name, n) { return 'mile:' + H.cleanName(name) + ':' + n; }
+  function mileBest(c) {
+    var best = null;
+    (c.d.squad || []).forEach(function (p) {
+      if (!p || !p.name || !c.onPitch[H.cleanName(p.name)]) return;
+      var td = manOf(c, p.name), nx = (+p.goals || 0) + (td && +td.goals || 0) + 1, key = mileKey(p.name, nx);
+      if (MILE_MARKS.includes(nx) && !S.shown[key] && (!best || nx > best.nx)) best = { p:p, nx:nx, key:key };
+    });
+    return best;
+  }
+  function appBest(c,car) {
+    for (var k of Object.keys(car)) {
+      var v = car[k], nm = c.onPitch[k], a = v && (v[0] | 0) + 1;
+      if (nm && a >= 50 && a % 50 === 0 && !S.shown['apps:'+k+':'+a])
+        return { n:nm, a:a, g:v[1] | 0, rk:v[2] };
+    }
+    return null;
+  }
+  function nearMile(c) {
+    if (!(c.min >= 0 && c.min <= 30) || c.m.replay === 'True' || c.m.replay === true) return null;
+    var sp = H.spoilSc(c.m, 1);
+    if (sp.wait || sp.ft) return null;
+    var history, reserved = !S.shown.mile && mileBest(c), L = [], fj = H.fj && H.fj();
+    var pre = H.loadJson('yagobi.fj.pre', {}) || {};
+    var car = (!pre.season || pre.season === c.d.season) && (!pre.at || pre.at === c.d.gameDate) &&
+      H.cleanName(pre.club || '') === c.U.n && pre.car;
+    var club = fj && car && c.min <= 12 && !S.shown.fjapps && appBest(c,car);
+    Object.keys(c.onPitch).forEach(function (k) {
+      var name = c.onPitch[k], q = manOf(c, name), p = sq(c, name);
+      if (!k || !p || !q || q.red || q.gone || q._mtOff === true || q.off != null && !isNaN(q.off) ||
+          c.gone[name] || S.shown[k] || p.id != null && q.id != null && p.id != q.id) return;
+      var short = trimPlain(ln(name), 68, 13);
+      if (!short) return;
+      function add(rank, key, label, target, end, left) {
+        if (!S.shown[key] && (!reserved || key !== reserved.key))
+          L.push({rank, key, k, name, short, id:p.id != null ? p.id : q.id, label, target, end, left});
+      }
+      var a = car && car[k] && +car[k][0] + 1, f = (c.facts || {})[k];
+      if ((!club || club.n !== name) && a >= 50 && a % 50 === 0) add(2, 'apps:'+k+':'+a, '구단 ', a+'경기', '째', '오늘');
+      if (f && f.streak >= 2 && (q.goals == 0 || !c.sc.us && q.goals == null)) {
+        // Verify consecutive appearances; a combined report cannot prove a streak.
+        if (!history) history = (H.perfAll(c.d) || {}).games || [];
+        var run = 0;
+        for (var g of history) {
+          if (!g || g.multi || !Array.isArray(g.ps)) break;
+          if (g.date && g.date >= (c.m.date || c.d.gameDate)) continue;
+          var r = g.ps.find(v => v && H.cleanName(v.n) === k);
+          if (!r) continue;
+          if (!(r.g > 0) || r.id != null && p.id != null && r.id != p.id) break;
+          run++;
+        }
+        if (run >= 2) add(3, 'run:'+k, '', (run+1)+'경기', ' 연속골 도전', '1골');
+      }
+      ['goals','assists'].forEach(function (stat,i) {
+        if (p[stat] == null || !String(p[stat]).trim() || c.sc.us && (q[stat] == null || !String(q[stat]).trim())) return;
+        var unit = i ? '도움' : '골', n = +p[stat] + (q[stat] == null ? 0 : +q[stat]);
+        if (!Number.isInteger(n) || n < 3 || !Number.isInteger(+p[stat]) || +p[stat] < 0 || n < +p[stat] || n - p[stat] > c.sc.us) return;
+        var M = MILE_MARKS.find(v => v > n), gap = M - n;
+        if (gap === 1 || gap === 2) add(gap === 1 ? (i ? 4 : 1) : 5+i, i ? 'assist:'+k+':'+M : mileKey(k,M),
+          '시즌 ', M+unit, '까지 '+gap+unit, gap+unit);
+      });
+    });
+    var list = [], used = new Set(), top = '';
+    L.sort((a,b)=>a.rank-b.rank).some(function (x) {
+      if (used.has(x.short)) return false;
+      if (list.length) {
+        var t = top + (top ? ' · ' : '') + x.short + ' ' + x.label + x.target + x.end;
+        if (strPx(t,11) > 231) return false;
+        top = t;
+      }
+      used.add(x.short); list.push(x); return list.length === 3;
+    });
+    if (list.length < 2) return null;
+    list.forEach(x => { S.shown[x.key] = S.shown[x.k] = 1; });
+    var x = list[0];
+    return { tag:'기록', t:E(top), l1:E(x.short)+' '+x.label+'<em>'+x.target+'</em>'+x.end,
+      pic:{ type:'chips', players:true, list:list.map(x=>({id:x.id, name:x.name, left:x.left})) } };
+  }
   function fji(id) {   // fj-note-v1: the 방송 패널 icon set (v6-art-fj.css, lazy, ~100 KB) as the card's picture
     try { if (!document.getElementById('fja-css')) { var l = document.createElement('link'); l.id = 'fja-css'; l.rel = 'stylesheet'; l.href = '/v6-art-fj.css'; document.head.appendChild(l); } } catch (e) { }
     return '<div class="nx-ph nx-ic nx-fji"><i class="fji fji-' + id + '" style="--fjs:30px"></i></div>';
@@ -267,6 +350,7 @@
       return { tag: '퇴장', t: E(ln(who)) + ' 퇴장', g: face(c, who) + '<div class="nx-card r"></div>', l1: '다음 <em>' + (n.home ? '홈' : '원정') + ' · ' + E(H.cleanName(n.opp)) + '</em>에 못 나와요', l2: '대신 뛸 선수를 생각해 둘 때예요' };
     } },
     // ── 시간에 맞는 카드 ──
+    { id: 'nearmile', cat: 'season', at: [0, 30], make: nearMile },
     { id: 'h2h', cat: 'sit', at: [2, 18], make: function (c) {
       var n = (c.d.next || []).filter(function (g) { return g && H.cleanName(g.opp) === H.cleanName(c.oppName); })[0], M = (n && n.meetings) || [];
       var G = M.length ? M.map(function (g) { return g.res; }) : games(c).filter(function (g) { return H.cleanName(g.opp) === H.cleanName(c.oppName); }).map(function (g) { return g.res; }); if (!G.length) return null;
@@ -284,6 +368,15 @@
     { id: 'half', cat: 'num', at: [42, 45], make: function (c) {
       var x = pair(c, 'ExpectedGoals'), s = pair(c, 'TotalShots'), p = pair(c, 'TotalPossession'); if (!x || !s) return null;
       return { tag: '전반', t: '전반 요약', g: vs(c, x[0], x[1], '슈팅 ' + s[0] + ' : ' + s[1] + (p ? ' · 점유 ' + Math.round(p[0]) + '%' : ''), f2(x[0]), f2(x[1])), l1: 'xG <em>' + f2(x[0]) + '</em> : ' + f2(x[1]), l2: '슈팅 ' + s[0] + ' : ' + s[1] };
+    } },
+    { id: 'now', cat: 'live', at: [60, 89], make: function (c) {
+      if (!Y.pnNow || c.scoreHeld || c.min - Math.max(c.changed || 0, S.goalMin || 0) <= 2 ||
+          (S.goalAt && Date.now() - S.goalAt < 25000)) return null;
+      return Y.pnNow(c, function () {
+        var valid = recs(c).filter(r => (!r.date || r.date < c.m.date) &&
+          r.ev.every(e => !e || e.k !== 'goal' || typeof e.home === 'boolean' && gMin(e)));
+        return goalsT({ d:c.d, _r:valid }, 1);
+      }, S.shown);
     } },
     { id: 'goalobj', cat: 'season', at: [52, 70], make: function (c) {
       var ms = (c.d.missions || []).filter(function (x) { return x && x.category === '순위' && x.state !== 1; })[0], me = myRow(c); if (!ms || !me) return null; var P = proj(c);
@@ -322,9 +415,9 @@
     /* fj-apps-v1 (PC capture m11 'MILESTONE 커리어 200번째 경기'): a player on the pitch playing his 50th / 100th / 150th … game for the club
        (야고비's 구단 기록: apps before today + 1), early in the match */
     { id: 'fjapps', cat: 'season', fj: 1, at: [2, 12], make: function (c) {
-      var car = preCar(c); if (!car) return null; var hit = null;
-      Object.keys(car).forEach(function (k) { var v = car[k], nm = c.onPitch[k]; if (hit || !nm || !v) return; var n = (v[0] | 0) + 1; if (n >= 50 && n % 50 === 0) hit = { n: nm, a: n, g: v[1] | 0, rk: v[2] }; });
+      var car = preCar(c), hit = car && appBest(c,car);
       if (!hit) return null;
+      S.shown['apps:'+H.cleanName(hit.n)+':'+hit.a] = 1;
       return { tag: '이정표', t: '구단 ' + hit.a + '번째 경기', g: face(c, hit.n) + fji('a07'), l1: '<em>' + E(ln(hit.n)) + '</em> 오늘 구단 ' + hit.a + '경기째', l2: (hit.g > 0 ? '구단 통산 ' + hit.g + '골' + (hit.rk ? ' · 역대 ' + hit.rk + '위' : '') + ' · ' : '') + '야고비 기록 기준' };
     } },
     { id: 'fjback', cat: 'season', fj: 1, make: function (c) {
@@ -399,7 +492,9 @@
       return { tag: '시즌', t: '우리 골 나오는 시간', g: '<div class="nx-bw">' + bars(B, '#5d74a8', 5) + '<span>0~90분 · 15분 단위</span></div>', l1: '76분 이후 <em>' + p + '%</em>', l2: '본 경기 골 ' + G.length + '개 중 ' + late + '개 · 지금부터' }; } },
     { id: 'first', cat: 'sit', sit: ['goal_us', 'goal_them'], make: function (c) { var u = c.sc.us, t = c.sc.th; if (u + t !== 1) return null; var R = firstRec(c, u === 1); if (!R || R.n < 4) return null;
       return { tag: '기록', t: u ? '선제골 넣은 경기' : '먼저 실점한 경기', g: dots(R.res.slice(-6)), l1: '<em>' + R.w + '승 ' + R.d + '무 ' + R.l + '패</em>', l2: u ? (R.l ? '선제골 넣고도 ' + R.l + '번 놓쳤어요' : '선제골 넣고 진 적 없어요') : (R.w + R.d ? '뒤집거나 따라간 적 ' + (R.w + R.d) + '번' : '오늘 첫 반격을 써 봐요') }; } },
-    { id: 'mile', cat: 'season', make: function (c) { var best = null; (c.d.squad || []).forEach(function (p) { if (!p || !p.name || !c.onPitch[H.cleanName(p.name)]) return; var td = ((c.mh ? c.m.hMen : c.m.aMen) || []).filter(function (q) { return q && H.cleanName(q.name) === H.cleanName(p.name); })[0], n = (+p.goals || 0) + (td ? +td.goals || 0 : 0), nx = [5, 10, 15, 20, 25, 30, 40, 50].filter(function (v) { return v === n + 1; })[0]; if (nx && (!best || nx > best.nx)) best = { p: p, nx: nx }; }); if (!best) return null;
+    { id: 'mile', cat: 'season', make: function (c) {
+      var best = mileBest(c); if (!best) return null;
+      S.shown[best.key] = 1;
       var L0 = [0, 5, 10, 15, 20, 25, 30, 40, 50], fr0 = L0[Math.max(0, L0.indexOf(best.nx) - 1)];   /* ic2-v1: the record card draws it as a bar from the last mark */
       return { tag: '이정표', t: '한 골이면 시즌 ' + best.nx + '호', pr: { v: best.nx - 1, from: fr0, to: best.nx, lab: '시즌 ' + best.nx + '호' }, g: face(c, best.p.name, best.p.id), l1: '<em>' + E(ln(best.p.name)) + '</em> 지금 ' + (best.nx - 1) + '골', l2: best.nx === 10 ? '두 자릿수 득점까지 1골' : best.nx + '골 고지까지 1골' }; } },
     { id: 'stake', cat: 'season', at: [20, 85], make: function (c) { var R = (c.d.recent || []).filter(function (g) { return g && g.res && !/친선|friendl/i.test(String(g.comp || '')); }), w = 0, u = 0, i; for (i = 0; i < R.length && R[i].res === 'W'; i++) w++; for (i = 0; i < R.length && R[i].res !== 'L'; i++) u++; var ahead = c.sc.us > c.sc.th, lose = c.sc.us < c.sc.th;
@@ -516,6 +611,7 @@
 
   // ── storylook-v1 (GEMINI-60, jacob 12-14 20:55 KST picked A, 480×64 fixed box) ──
   var TAG_EN = {
+    '지금': 'LIVE',
     '경기 숫자': 'STATS', '순위': 'LIVE TABLE', '기록': 'RECORD', '구단 기록': 'RECORD', '이정표': 'RECORD', '연속 기록': 'STREAK',
     '상대 전적': 'H2H', '상대팀': 'OPPONENT', '상대 경계': 'DANGER', '라이벌': 'RIVAL', '징크스': 'JINX',
     '부상': 'INJURY', '선수단': 'SQUAD', '팬': 'FANS', '분위기': 'MOOD', '약속': 'PROMISE', '보드': 'BOARD',
@@ -732,6 +828,9 @@
     }
     if (t === 'chips') {
       var L = (pic.list || []).slice(0, 6);
+      if (pic.players) return '<div class="nx-chips nx-people">' + L.slice(0,3).map(function (x) {
+        return '<div class="nx-person" title="'+esc(x.name)+'"><div class="nx-face">'+faceInner(x.id,x.name)+'</div><b>'+esc(x.left)+'</b></div>';
+      }).join('') + '</div>';
       var ch = L.map(function (x) {
         var u = String(x || '').toUpperCase();
         var cls = (u === 'W' || u === '승') ? 'w' : (u === 'D' || u === '무') ? 'd' : 'l';
@@ -755,6 +854,7 @@
   }
   function autoPic(id, c, r) {
     r = r || {};
+    if (id === 'nearmile' && r.pic) return r.pic;
     if (r.pr && r.pr.to > 0) {
       var nm0 = plain((/<em[^>]*>([^<]+)<\/em>/.exec(r.l1 || '') || [])[1] || ''), p0 = c && nm0 ? sq(c, nm0) : null;
       var den = Math.max(1, r.pr.to - (r.pr.from || 0));
@@ -873,7 +973,7 @@
   }
   function ctxOf(d, m, mh, min) {
     var c = { d: d, m: m, mh: mh, min: min, oppName: H.cleanName(mh ? m.away : m.home), old: null, gone: {}, onPitch: {}, facts: S.facts };
-    var sp = { hs: 0, as: 0 }; try { sp = H.spoilSc(m, 1); } catch (e) { } c.sc = { us: mh ? sp.hs : sp.as, th: mh ? sp.as : sp.hs };
+    var sp = { hs: 0, as: 0 }; try { sp = H.spoilSc(m, 1); } catch (e) { } c.scoreHeld = sp.wait || sp.ft; c.changed = sp.mn; c.sc = { us: mh ? sp.hs : sp.as, th: mh ? sp.as : sp.hs };
     var uc = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#7a1f3d';
     var ocRaw = mh ? (m.awayColor || m.aColor) : (m.homeColor || m.hColor);
     var oc = /^#[0-9a-f]{6}$/i.test(ocRaw || '') ? ocRaw : '#4a5568';
@@ -940,7 +1040,7 @@
   // board-v1: the match memory (15 s old numbers, subs · cards · goals as events) is kept by feed(), for the card window and for the info board alike
   function feed(d, m, mh, now, min) {
     var id = H.mcId(m);
-    if (S.id !== id) { var M0 = (H.loadJson('yagobi.pnote.m', {}) || {})[id] || {}; S.id = id; S.n = M0.n || 0; S.x = M0.x || 0; S.off = S.x >= 2 ? 1 : 0; S.last = -99; S.shown = {}; S.buf = []; S.sbuf = []; S.flow = {}; S.q = []; S.facts = null; S.goalAt = 0; S.vis0 = null; S.gl = null; S.seen = null; S.yel = {}; S.red = {}; S.subOut = {}; S.subMin = {}; if (!S.bd) hide(); }   /* board-v1: the board never sends the card window's ov:hide */
+    if (S.id !== id) { var M0 = (H.loadJson('yagobi.pnote.m', {}) || {})[id] || {}; S.id = id; S.n = M0.n || 0; S.x = M0.x || 0; S.off = S.x >= 2 ? 1 : 0; S.last = -99; S.shown = {}; S.buf = []; S.sbuf = []; S.flow = {}; S.q = []; S.facts = null; S.goalAt = 0; S.goalMin = null; S.vis0 = null; S.gl = null; S.seen = null; S.yel = {}; S.red = {}; S.subOut = {}; S.subMin = {}; if (!S.bd) hide(); }   /* board-v1: the board never sends the card window's ov:hide */
     if (!S.facts) { try { S.facts = buildFacts(d, m, mh); S.factsFor = S.id; } catch (e) { S.facts = {}; } }
     // numbers from ≥15 s ago (FM's data runs ahead of its highlight)
     var men = (mh ? m.hMen : m.aMen) || [], snap = { t: now, r: {}, c: {}, g: {} };
@@ -948,6 +1048,10 @@
     S.buf.push(snap); while (S.buf.length && now - S.buf[0].t > 40000) S.buf.shift();
     var ss = { t: now, min: min, us: pickStats(mh ? m.hStats : m.aStats), th: pickStats(mh ? m.aStats : m.hStats) };
     if (min != null && min >= 1 && now - (S.tsAt || 0) > 30000) { S.tsAt = now; try { var TS = H.loadJson('yagobi.pnote.ts', {}) || {}; TS[S.id] = { min: Math.min(min, 90), s: ss.us }; var tk = Object.keys(TS); while (tk.length > 12) delete TS[tk.shift()]; H.saveJson('yagobi.pnote.ts', TS); } catch (e) { } }
+    // Preserve missing values for this card; legacy pickStats coerces blank strings to zero.
+    var raw = (mh ? m.hStats : m.aStats) || {}, opp = (mh ? m.aStats : m.hStats) || {};
+    ss.nowMissing = ['TotalShots','ShotsOnTarget','ExpectedGoals'].some(k => raw[k] == null || !String(raw[k]).trim());
+    ss.oppMissing = opp.ExpectedGoals == null || !String(opp.ExpectedGoals).trim();
     S.sbuf.push(ss); while (S.sbuf.length && now - S.sbuf[0].t > 40000) S.sbuf.shift();
     var o15 = null; for (var i = 0; i < S.sbuf.length; i++) if (now - S.sbuf[i].t >= 15000) o15 = S.sbuf[i]; if (o15 && o15.min != null) S.flow[o15.min] = o15;
     // events: subs (a new name), cards (first seen ≥15 s later), goals (when the score FM shows changes)
@@ -958,7 +1062,7 @@
       if (p.yellow && !S.yel[n]) { S.yel[n] = 1; if (!p.red) S.q.push({ k: 'yellow', name: n, at: now }); }
       if (p.red && !S.red[n]) { S.red[n] = 1; S.q.push({ k: 'red_us', name: n, at: now }); } });
     try { var sp = H.spoilSc(m, 1), vis = sp.hs + '-' + sp.as, gl = {}; men.forEach(function (p) { if (p && p.name) gl[p.name] = p.goals | 0; });
-      if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, th = mh ? sp.as : sp.hs, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1], thWas = mh ? was[1] : was[0];
+      if (S.vis0 != null && vis !== S.vis0) { S.goalAt = now; S.goalMin = min; if (S.cur) hide(); var us = mh ? sp.hs : sp.as, th = mh ? sp.as : sp.hs, was = S.vis0.split('-').map(Number), usWas = mh ? was[0] : was[1], thWas = mh ? was[1] : was[0];
         if (us > usWas) { var who = Object.keys(gl).filter(function (n) { return gl[n] > ((S.gl || {})[n] | 0); })[0]; S.q.push({ k: 'goal_us', name: who || '', today: who ? gl[who] : 0, at: now - 20000 }); if (who) S.lastSc = { n: who, at: now }; } else if (+th > +thWas) S.q.push({ k: 'goal_them', at: now - 20000 }); else { S.q = S.q.filter(function (e) { return e.k !== (+us < +usWas ? 'goal_us' : 'goal_them'); }); if (+us < +usWas) S.lastSc = null; }   /* gs-var-v2 (PC 221: after a VAR-cancelled goal the next card was '교체 27분 만에 골'): a goal taken back drops its queued goal cards */ S.gl = gl; }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
     S.q = S.q.filter(function (e) { return now - e.at < 240000; });

@@ -818,11 +818,16 @@
     collectNotices(d, now, items);
     collectCaption(d, now, items);
     collectNotes(d, now, items);
+    // Keep the existing push channel and update cadence. Only the JS-drawn messages are filtered.
+    var reduced = Y.ovAllows && !Y.ovAllows('extra');
+    if (reduced) items = Y.ovAllows('urgent') ? items.filter(function (it) {
+      return it.kind === 'caption' && it.urgent === true;
+    }) : [];
     var res = { v: 1, spoil: readSpoil(), items: items };
-    if (hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
+    if ((!reduced || items.length) && hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
-    if (hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
+    if (!reduced && hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
     if (hasWord('parts')) res.parts = readOvParts();
     if (hasWord('sets')) { var ws = ''; try { ws = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } res.set = /^(night|hall|terrace|paper|chalk|led|day)$/.test(ws) ? ws : 'muk'; }   // worn-feed-v1 (jacob 12-15 코인샵): FM pieces wear the 📺 중계 세트 the user wears (refund/unwear → muk)
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
@@ -875,9 +880,10 @@
   }
 
   function fjSend(d, m, mh, g, c, inc, minute) {
-    var key = JSON.stringify([g.id, minute, c.who]);
+    if (!c.who || (Y.ov3 && Y.ov3.fjKnown ? !Y.ov3.fjKnown(c.who) : /[?？]|^unknown$/i.test(c.who))) return;
+    var key = JSON.stringify([g.id, c.score, minute, c.who]);
     if (g.sent[key]) return;
-    g.sent[key] = true;
+    var token = g.sent[key] = {};
     var I = { who: c.who, ast: c.ast || '', tdy: Math.max(1, c.today || 0), tdyA: c.ast ? 1 : 0,
       lg: !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)), mn: minute };
     I.opp = mh ? m.away : m.home;
@@ -916,14 +922,16 @@
     } catch (e) { /* the basic feed still works */ }
 
     function send() {
-      if (ready || FJ !== g || g.u !== batch || !S.on || !fjWanted() || Date.now() - stamp > 20000) return;
+      if (ready || FJ !== g || g.u !== batch || g.sent[key] !== token || !S.on || !fjWanted() || Date.now() - stamp > 20000) return;
+      var showCard = !Y.ovAllows || Y.ovAllows('fj');
+      if (!showCard && !hasWord('goal')) return;
       var mod = Y.mods.fjcard, cache = {}, body;
       if (mod && mod.data) {
         ready = true;
         if (timer) clearTimeout(timer);
         try {
           body = mod.data(d, sh, cache);
-          if (body && mod.goalModel) {
+          if (showCard && body && mod.goalModel) {
             var card = mod.goalModel(d, sh, cache);
             if (card) {
               var raw = JSON.stringify(card);
@@ -936,6 +944,7 @@
       if (sent && !body) return;
       sent = true;
       if (!body) body = {kind:'fj', mid:g.id, t:minute, who:I.who, ast:I.ast};
+      body.goalNo = score; if (g.review) body.review = g.review;
       fetch('/api/infm/push', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       }).catch(function () { });
@@ -947,6 +956,11 @@
     }
   }
 
+  function fjRemember(g, m, mh) {
+    var rows = {};
+    ((mh ? m.hMen : m.aMen) || []).forEach(p => { if (p && p.name && p.goals != null) rows[p.name] = p.goals | 0; });
+    g.us = Y.ov3 && Y.ov3.fjCounts ? Y.ov3.fjCounts(g.us, rows, g.u) : rows;
+  }
   function fjWatch(d) {
     var m = liveMatchOf(d);
     if (!S.on || !fjWanted() || !m) { FJ = null; return; }
@@ -956,20 +970,28 @@
       if (!isOurFixture(d, m)) { FJ = null; return; }
       g = FJ = { id: [m.date, m.home, m.away].join('|'), date: m.date, home: m.home, away: m.away, mh: mh,
         u: rawU, t: rawT, us: {}, sent: Object.create(null), behind: rawU < rawT };
-      ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.name) g.us[p.name] = p.goals | 0; });
+      fjRemember(g, m, mh);
       return;
     }
-    if (rawU === g.u && rawT === g.t && !g.cur) return;
+    if (rawU === g.u && rawT === g.t && !g.cur) {
+      if (g.voided && Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, rawU);
+      fjRemember(g, m, mh);
+      return;
+    }
     var sp = Y.spoilSc ? Y.spoilSc(m, true) : m;
     var u = +(mh ? sp.hs : sp.as) || 0, t = +(mh ? sp.as : sp.hs) || 0;
     if (u > g.u) {
       var mn = sp.mn != null ? sp.mn : Y.mcMinute(m);
       g.cur = { ours: true, first: g.cur ? g.cur.first : g.u + 1, score: u, minute: mn, at: Date.now(), mean: fjMean(u, t, g.behind, mn) };
-    } else if (u < g.u) g.cur = null; // correction before the name arrived
+    } else if (u < g.u) {
+      g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
+      if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
+      g.u = u; fjRemember(g, m, mh);
+    }
     g.u = u; g.t = t; if (u < t) g.behind = true;
     var c = g.cur;
     if (!c) return;
-    if (Date.now() - c.at > 30000) { g.cur = null; return; }
+    if (Date.now() - c.at > 20000) { g.cur = null; return; }
     // Web resolver: the matching incident wins, otherwise only a single player whose count rose.
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
     if (c.og) { g.cur = null; return; }
@@ -992,7 +1014,7 @@
       var mn = Y.mcIncMin(i);
       if (mn != null && (!ev || mn >= Y.mcIncMin(ev))) ev = i;
     });
-    if (ev && inc.length === u && ev.p && !c.who) {
+    if (ev && inc.length === u && ev.p && !c.who && !(Y.ov3 && Y.ov3.gsWho)) {
       c.who = cn(ev.p); c.ast = ev.p2 && cn(ev.p2) !== c.who ? cn(ev.p2) : '';
     }
     if (!c.who) return;

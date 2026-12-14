@@ -297,7 +297,65 @@
     if (id==='clean' && num((d.records||{}).cleanSheets)!=null && !k.s) return kv('무실점',d.records.cleanSheets+'경기','이번 시즌');
     return null;
   }
+  // The board already has a spoiler-safe score, delayed numbers and a live projection.
+  Y.pnNow = function (c, goalMinutes, shown) {
+    var m=c.m, d=c.d, min=c.min, u=c.sc.us, v=c.sc.th, rem=90-min;
+    if (m.done || m.replay===true || m.replay==='True' || /fulltime|penalt|shoot/i.test(m.period || '') ||
+        !(min>=60 && min<90) || ![u,v].every(x=>Number.isInteger(x) && x>=0) ||
+        num(m.hs)!==(c.mh?u:v) || num(m.as)!==(c.mh?v:u)) return null;
+    if (Y.mcIncKind && Y.mcIncMin && arr(m.hInc).concat(arr(m.aInc)).some(e=>
+        e && /^(goal|og)$/.test(Y.mcIncKind(e.type)) && Y.mcIncMin(e)>=min-2)) return null;
+    var k={tag:'지금', kicker:'LIVE'}, left=rem+'분';
+    if (u<v) {
+      if (!c.old || c.old.nowMissing) return null;
+      var s=stat(c.old,'us','TotalShots'), on=stat(c.old,'us','ShotsOnTarget');
+      var x=stat(c.old,'us','ExpectedGoals'), y=c.old.oppMissing ? null : stat(c.old,'th','ExpectedGoals');
+      if (!Number.isInteger(s) || !Number.isInteger(on) || on>s || x==null) return null;
+      k.t='슛 '+s+' · 유효 '+on;
+      var G=goalMinutes();
+      if (G.length && !shown.gtime) {
+        k.t+=' · 시즌 '+min+'분 이후 '+G.filter(t=>t>=min).length+'골';
+        if (min===76) shown.gtime=1;
+      }
+      k.l1='동점까지 <em>'+(v-u)+'골</em> · 남은 '+left;
+      k.pic=y==null ? kv('우리 xG',x.toFixed(2),'기대 득점') :
+        {type:'bar',a:x,b:y,la:x.toFixed(2),lb:y.toFixed(2),cap:'우리 xG · 상대 xG'};
+      return k;
+    }
+    var day=String(m.date || d.gameDate || '').slice(0,10);
+    var match=g=>g && day && String(g.date || '').slice(0,10)===day && same(g.opp,c.oppName);
+    var nx=arr(d.next).find(match)||{}, run=arr(d.cupRuns).find(r=>r && match(r.next));
+    var comp=m.comp || nx.comp || '', stage=m.stage || nx.stage || (run && run.next.stage) || '';
+    var cup=run || /컵|cup|트로피|trophy/i.test(comp);
+    k.pic={type:'ring',v:rem/90,big:left,cap:'정규시간'};
+    if (cup) {
+      var round=(comp+' '+(run && run.name || '')+' '+stage).replace(/(?:준준?결승|(?:semi|quarter)[ -]?finals?)/gi,'');
+      if (u===v || m.leg2 || nx.leg2 || (run && run.next.leg2) ||
+          /결승|final|조별|그룹|[a-z0-9]\s*조|리그\s*(?:단계|페이즈)|group|league (?:phase|stage)|[12]차전|\bleg\b|친선|friendl|super\s*cup|슈퍼\s*컵|shield|실드/i.test(round) ||
+          arr(d.next).some(g=>g && g.leg2 && same(g.opp,c.oppName) && String(g.date)>day)) return null;
+      k.t='리드를 지키면'; k.l1='다음 라운드까지 <em>'+left+'</em>';
+      return k;
+    }
+    var base=arr(d.table).length ? d.table : arr(d._tableShow);
+    if (base.some(r=>!r || !r.team || num(r.points)==null || num(r.gf)==null || num(r.ga)==null)) return null;
+    if (m.league===false || nx.league===false || !Y.liveProj || !Y.mcLeagueMatch || !Y.mcLeagueMatch(d,m) ||
+        /friendly|친선|play[ -]?off|플레이오프|shield|슈퍼컵|europa|champions league|결승|final/i.test(comp+' '+stage)) return null;
+    var draw=u===v, P=Y.liveProj(d,Object.assign({},m,{mineHome:c.mh}),u+(draw?1:0),v);
+    if (!P || !P.op || !P.me || P.T.length<3 || !(P.me.pos>0) ||
+        P.T.some(r=>!r.team || num(r.points)==null || num(r.gf)==null || num(r.ga)==null)) return null;
+    var i=between(P.T.indexOf(P.me)-1,0,P.T.length-3), n=P.me.pos, delta=P.base-n;
+    if (draw) {
+      k.t='한 골 차 승리 시 · 승점 '+P.me.points; k.l1='한 골이면 <em>'+n+'위</em>';
+      k.pic={type:'ladder',rows:P.T.slice(i,i+3).map(r=>({pos:r.pos,name:clean(r.team),pts:r.points,me:r===P.me}))};
+    } else {
+      if (Object.keys(shown).some(id=>/^(proj|mini):/.test(id) && shown[id])) return null;
+      k.t=P.base ? '경기 전 '+P.base+'위 · 승리 시 승점 '+P.me.points : '리그 개막전'; k.l1='이대로면 <em>'+n+'위</em>';
+      if (P.base && delta) k.l1+='<span class="nx-up'+(delta<0?' dn':'')+'">'+(delta>0?'▲':'▼')+Math.abs(delta)+'</span>';
+    }
+    return k;
+  };
   function choose(id,c,k) {
+    if (id==='now' && k.pic) return k.pic;
     if (/^(winprob|firstgoal|debut)$/.test(id) && k.pic &&
         k.pic.type===({winprob:'ring',firstgoal:'chips',debut:'face'})[id]) return k.pic;
     if (Object.prototype.hasOwnProperty.call(metric,id)) return bar(id,c,k);
@@ -313,6 +371,7 @@
     if (!c.d || !c.m) c=Object.assign({},c,{d:c.d||{},m:c.m||{}});
     var pic;
     try { pic=choose(id,c,k); } catch (_) { /* a missing optional feed must never leave an empty slot */ }
+    if (id==='nearmile' && k.pic && k.pic.type==='chips') pic=k.pic;
     if (!pic) pic=fallback(c,k);
     if (pic.type==='bar') {
       var valid=/^#[a-f\d]{6}$/i, opp=c.d.oppColor || c.m.oppColor || (c.T||{}).col;
