@@ -21,7 +21,7 @@
   // Top 3 most-used pieces first (bar, info, pp), then 9 original and 6 newer pieces.
   var PIECES = [
     { id: 'bar', ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
-    { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+    { id: 'info', ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
     { id: 'note', ic: '🗂️', t: '이야기 카드', s: '주인공 · 구단 기록 · 다음 경기 이야기 카드', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
     { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
