@@ -30,15 +30,13 @@ namespace SeasonReview
         private PanelSettings _ipSettings;
         private readonly IpSlot[] _ipSlots = new IpSlot[IpSlotCount];
         private readonly bool[] _ipSeenInPush = new bool[IpSlotCount];
-        private bool _pushOn, _mcardOn, _ipBroken;
-        private bool _pushOn, _noticeOn, _ipBroken;
+        private bool _pushOn, _mcardOn, _noticeOn, _ipBroken;
         private int _switchDelay, _pushDelay = -1;
         private long _ipSeenSeq, _ipTicks, _ipTicksMax, _ipFrames, _ipUpdates, _ipShownFrames;
         private DateTime _ipNextLook = DateTime.MinValue, _ipLogAt = DateTime.MinValue;
         private double _ipCreateMs = -1;
 
-        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn;
-        private bool IsInFmPushChannelOn() => _pushOn || _noticeOn;
+        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn;
 
         private void TickInFmPush()
         {

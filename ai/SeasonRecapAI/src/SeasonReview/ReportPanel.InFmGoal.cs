@@ -137,6 +137,10 @@ namespace SeasonReview
         private GameObject _igObject;
         private PanelSettings _igSettings;
         private VisualElement _igHolder, _igCard, _igDivider, _igVarBox;
+        private bool _setsOn;
+        private string _setsSwitchId, _setsPushId, _setsActiveId = "muk", _igAppliedSet;
+        private DateTime _setsLogAt = DateTime.MinValue;
+        private long _setsTicks, _setsChecks;
         private Label _igTitle, _igHomeClub, _igHomeNum, _igDash, _igAwayNum, _igAwayClub, _igMinute, _igScorer, _igAssist, _igVarLabel;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
@@ -301,16 +305,17 @@ namespace SeasonReview
         /// Shared 3-second switch reader for <c>yagobi-infm.txt</c> and <c>[Lab]</c> config entries.
         /// Format: <c>1|0 [tc|tr|bl] [goal] [strip] [pp] ...</c>.
         /// </summary>
+        // merge 12-14 (Gemini 2–11): one switch reader for every in-FM piece. Words after '1': places tc|tr|bl, dN (hold s),
+        // set=<id>, and piece names strip|card goal bar info scorer pp push mcard notice sets ht ft. No names = the [Lab] config values.
         private void SyncInFmSwitches()
         {
+            long st0 = Stopwatch.GetTimestamp();
             if (!LiveMatch.LiveNow) { _igSpoilHome = _igSpoilAway = null; _igSpoilH = _igSpoilA = -1; }
-            bool stripOn = Plugin.InFmCard?.Value == true;
-            bool goalOn = Plugin.InFmGoal?.Value == true;
-            bool barOn = Plugin.InFmBar?.Value == true;
-            bool infoOn = Plugin.InFmInfo?.Value == true;
-            bool scorerOn = Plugin.InFmScorer?.Value == true;
-            bool ppOn = Plugin.InFmPp?.Value == true;
-            string place = "tc", explicitPlace = null;
+            bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
+            bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
+            bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
+            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true;
+            string place = "tc", explicitPlace = null, setWord = null;
             int delay = 0;
             try
             {
@@ -321,7 +326,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
-                        bool hasNames = false, namedGoal = false, namedStrip = false, namedBar = false, namedInfo = false, namedScorer = false, namedPp = false;
+                        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         for (int i = 1; i < words.Length; i++)
                         {
                             string w = words[i];
@@ -330,61 +335,45 @@ namespace SeasonReview
                             else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
                             else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) delay = Math.Max(0, Math.Min(30, dsec));   // 골 알림 늦추기
                             else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
-                            else if (w.Equals("sets", StringComparison.OrdinalIgnoreCase)) namedSets = true;
-                            else
-                            {
-                                hasNames = true;
-                                if (w.Equals("goal", StringComparison.OrdinalIgnoreCase)) namedGoal = true;
-                                else if (w.Equals("strip", StringComparison.OrdinalIgnoreCase) || w.Equals("card", StringComparison.OrdinalIgnoreCase)) namedStrip = true;
-                                else if (w.Equals("bar", StringComparison.OrdinalIgnoreCase)) namedBar = true;
-                                else if (w.Equals("info", StringComparison.OrdinalIgnoreCase)) namedInfo = true;
-                                else if (w.Equals("scorer", StringComparison.OrdinalIgnoreCase)) namedScorer = true;
-                                else if (w.Equals("pp", StringComparison.OrdinalIgnoreCase)) namedPp = true;
-                            }
+                            else named.Add(w.Equals("card", StringComparison.OrdinalIgnoreCase) ? "strip" : w);
                         }
-                        if (!master)
-                        {
-                            stripOn = goalOn = barOn = infoOn = scorerOn = ppOn = false;
-                        }
-                        else
-                        {
-                            goalOn = hasNames ? namedGoal : (Plugin.InFmGoal?.Value == true);
-                            barOn = hasNames ? namedBar : (Plugin.InFmBar?.Value == true);
-                            infoOn = hasNames ? namedInfo : (Plugin.InFmInfo?.Value == true);
-                            scorerOn = hasNames ? namedScorer : (Plugin.InFmScorer?.Value == true);
-                            ppOn = hasNames ? namedPp : (Plugin.InFmPp?.Value == true);
-                            // Keep the prototype score strip on for '1 tc', '1 tc goal', and '1 tc strip' unless bar or other overlays replace it.
-                            stripOn = !hasNames || namedStrip || namedGoal;
-                            pushOn = hasNames ? namedPush : (Plugin.InFmPush?.Value == true);
-                            mcardOn = hasNames ? namedMcard : (Plugin.InFmMcard?.Value == true);
-                        }
+                        bool has = named.Count > 0;
+                        bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
+                        goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn);
+                        setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
+                        // the prototype strip: '1 tc' alone, or with 'strip' / 'goal' named
+                        stripOn = master && (!has || named.Contains("strip") || named.Contains("goal"));
                     }
                 }
             }
             catch (Exception) { }
 
-            // When pp is on, it claims the right-edge 'tr' slot so other overlays shift to 'tc' instead of overlapping.
+            // pp claims the right edge ('tr'); the others move to 'tc' instead of overlapping it.
             string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
             if (ppOn && infoPlace == "tr") infoPlace = "tc";
-            if (stripOn != _ifOn) Plugin.L.LogInfo("In-FM card (lab): " + (stripOn ? "on (" + nonPpPlace + ")" : "off") + ".");
-            if (goalOn != _igOn) Plugin.L.LogInfo("In-FM goal (lab): " + (goalOn ? "on (" + nonPpPlace + ")" : "off") + ".");
-            if (barOn != _barOn) Plugin.L.LogInfo("In-FM bar (lab): " + (barOn ? "on (" + nonPpPlace + ")" : "off") + ".");
-            if (infoOn != _infoOn) Plugin.L.LogInfo("In-FM info (lab): " + (infoOn ? "on (" + infoPlace + ")" : "off") + ".");
-            if (scorerOn != _scorerOn) Plugin.L.LogInfo("In-FM scorer (lab): " + (scorerOn ? "on (" + nonPpPlace + ")" : "off") + ".");
-            if (ppOn != _ppOn) Plugin.L.LogInfo("In-FM pp (lab): " + (ppOn ? "on (tr)" : "off") + ".");
-            _ifOn = stripOn;
-            _ifPlace = nonPpPlace;
-            _igOn = goalOn;
-            _igPlace = nonPpPlace;
-            _barOn = barOn;
-            _barPlace = nonPpPlace;
-            _infoOn = infoOn;
-            _infoPlace = infoPlace;
-            _scorerOn = scorerOn;
-            _scorerPlace = nonPpPlace;
-            _ppOn = ppOn;
-            _ifDelay = delay;
+            void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
+            Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
+            Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
+            Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
+            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null);
+            _ifOn = stripOn; _ifPlace = nonPpPlace; _igOn = goalOn; _igPlace = nonPpPlace;
+            _barOn = barOn; _barPlace = nonPpPlace; _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = nonPpPlace; _ppOn = ppOn;
+            _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; InFmFtWanted = ftOn;
+            _switchDelay = delay; _ifDelay = _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
+            InFmPushStore.SetState(IsInFmPushChannelOn(), BuildInFmWordsJson());
+            _setsSwitchId = setWord;
+            UpdateInFmSet(setsOn);
+            if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
+        }
+
+        private string BuildInFmWordsJson()
+        {
+            var sb = new System.Text.StringBuilder("[");
+            void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
+            AddW(_ifOn, "strip"); AddW(_igOn, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_setsOn, "sets");
+            return sb.Append(']').ToString();
         }
 
         private void SyncGoalBaseline((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)

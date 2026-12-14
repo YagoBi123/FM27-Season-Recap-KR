@@ -207,8 +207,7 @@
       var half = Y.mcHalf ? Y.mcHalf(m) : '';
       var mn = Y.mcMinute ? Y.mcMinute(m) : null;
       if (half === 'ht') {
-        MC.preUntil = 0;
-        card = buildHtCard(d, m, mh, id);
+        MC.preUntil = 0;   // merge 12-14: half-time card = C# 'ht' piece
       } else if (MC.preShownId === id && now < MC.preUntil && half === '1h') {
         card = MC.preItem;
       } else if (MC.preShownId !== id && half === '1h' && (mn == null || mn <= 1) && (+m.hs || 0) === 0 && (+m['as'] || 0) === 0) {
@@ -222,7 +221,7 @@
         var fid = MC.liveId, fmh = cand.mineHome != null ? cand.mineHome : cn(cand.home) === cn(d.club);
         var spWait = false;
         try { spWait = !!(Y.spoilSc && rawM && rawM.live && !rawM.done && Y.spoilSc(rawM, true).wait); } catch (e) { spWait = false; }
-        if (!spWait) {
+        if (false && !spWait) {   // merge 12-14: full-time card = C# 'ft' piece
           if (MC.ftShownId === fid && now < MC.ftUntil) card = MC.ftItem;
           else if (MC.ftShownId !== fid) card = buildFtCard(d, cand, fmh, fid, now);
         }
@@ -455,7 +454,9 @@
 
   function poll(d) {
     var now = Date.now();
-    if (S.pollBusy || now - S.pollAt < 1000) { sendIfNeeded(d); return; }
+    // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
+    var gap = (S.on || liveMatchOf(d)) ? 1000 : 15000;
+    if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.pollBusy = true;
     S.pollAt = now;
     fetch('/api/infm', { cache: 'no-store' })
@@ -473,8 +474,7 @@
   function shouldRun(d) {
     if (liveMatchOf(d)) return true;
     var now = Date.now();
-    return !!(MC.liveId && (now - MC.liveEndAt < 45000 || now < MC.ftUntil));
-    return !!(d && d.club);
+    return !!(MC.liveId && (now - MC.liveEndAt < 45000 || now < MC.ftUntil)) || !!(d && d.club);
   }
 
   function tick(d) {
