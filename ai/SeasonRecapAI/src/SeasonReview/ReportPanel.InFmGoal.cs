@@ -318,6 +318,7 @@ namespace SeasonReview
         {
             long st0 = Stopwatch.GetTimestamp();
             if (!LiveMatch.LiveNow) { _igSpoilHome = _igSpoilAway = null; _igSpoilH = _igSpoilA = -1; }
+            bool subcardOn = Plugin.InFmSubcard?.Value == true;
             bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
             bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
@@ -349,6 +350,7 @@ namespace SeasonReview
                         bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
                         _infmNamed = named;
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
+                        subcardOn = On("subcard", subcardOn);
                         goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
                         pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", ftOn); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null));
@@ -368,6 +370,7 @@ namespace SeasonReview
             if (ppOn && infoPlace == "tr" && !(moveOn && _mvInfo.HasSavedCustomPos())) infoPlace = "tc";
             string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
+            _subcardOn = subcardOn;
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
@@ -1040,6 +1043,7 @@ namespace SeasonReview
                 if (_barObject != null) HideInFmBar("set change");
                 if (_infoObject != null) HideInFmInfo("set change");
                 if (_scorerObject != null) DestroyScorerDocument("set change");   // Fable S-3: keep the loaded faces
+                if (_subObject != null) DropSubView();
                 if (_ppObject != null) HideInFmPp("set change");
                 if (_htObject != null) HideInFmHt("set change");
                 if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }

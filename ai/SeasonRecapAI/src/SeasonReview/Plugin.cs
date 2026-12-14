@@ -51,6 +51,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmInfo;   // infm-info-v1 (lab)
         internal static ConfigEntry<bool> InFmScorer; // infm-scorer-v1 (lab)
         internal static ConfigEntry<bool> InFmPp;     // infm-pp-v1 (lab)
+        internal static ConfigEntry<bool> InFmSubcard;
         internal static ConfigEntry<bool> InFmPush;   // infm-push-v1 (lab)
         internal static ConfigEntry<bool> InFmMcard;  // infm-mcard-v1 (lab)
         internal static ConfigEntry<bool> InFmNotice; // infm-notice-v1 (lab)
@@ -167,6 +168,7 @@ namespace SeasonReview
                 "LAB test (off by default): draw Yagobi's rotating match numbers and 5-row live table card inside FM itself during our match (switch word 'info' in BepInEx\\config\\yagobi-infm.txt).");
             InFmScorer = Config.Bind("Lab", "InFmScorer", false,
                 "LAB test (off by default): draw Yagobi's goal-scorer card inside FM itself after our goal (switch word 'scorer' in BepInEx\\config\\yagobi-infm.txt).");
+            InFmSubcard = Config.Bind("Lab", "InFmSubcard", false, "Six-second substitution card (subcard, -subtheirs for our side only).");
             InFmPp = Config.Bind("Lab", "InFmPp", false,
                 "LAB test (off by default): draw Yagobi's read-only player stats board inside FM itself during our match (switch word 'pp' in BepInEx\\config\\yagobi-infm.txt).");
             InFmPush = Config.Bind("Lab", "InFmPush", false,

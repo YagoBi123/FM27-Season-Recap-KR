@@ -118,6 +118,7 @@ namespace SeasonReview
             try { HideInFmBar("shutdown"); } catch (Exception) { }
             try { HideInFmInfo("shutdown"); } catch (Exception) { }
             try { HideInFmScorer("shutdown"); } catch (Exception) { }
+            ResetSub();
             try { HideInFmPp("shutdown"); } catch (Exception) { }
             try { HideInFmPush("shutdown"); } catch (Exception) { }
             try { HideInFmHt("shutdown"); } catch (Exception) { }
@@ -137,6 +138,7 @@ namespace SeasonReview
                 if (_barObject != null) HideInFmBar("panel off");
                 if (_infoObject != null) HideInFmInfo("panel off");
                 if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
                 if (_ppObject != null) HideInFmPp("panel off");
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
@@ -155,6 +157,7 @@ namespace SeasonReview
                 if (_barObject != null) HideInFmBar("panel off");
                 if (_infoObject != null) HideInFmInfo("panel off");
                 if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
+                if (_subH != null) ResetSub();
                 if (_ppObject != null) HideInFmPp("panel off");
                 if (_ipObject != null) HideInFmPush("panel off");
                 if (_htObject != null) HideInFmHt("panel off");
@@ -177,6 +180,7 @@ namespace SeasonReview
                 TickInFmInfo();   // infm-info-v1 (lab, default off)
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
+                TickInFmSub();
                 TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
                 TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
@@ -484,6 +488,7 @@ namespace SeasonReview
             _open = false;
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
+            ResetSub();
             try { HideInFmBar("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }

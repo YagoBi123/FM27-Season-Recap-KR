@@ -48,7 +48,7 @@ namespace SeasonReview {
                     header.Add(_minBtn); header.Add(MakeBtn(p, "×", look, () => _closeAsk = true, 4f));
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
-                } catch (Exception e) { p.FailInFmMove(Id, e); }
+                } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
             }
 
             public VisualElement BuildHandleBar(ReportPanel p, VisualElement holder, VisualElement box,
@@ -116,7 +116,7 @@ namespace SeasonReview {
                         HasCustomPos = true; ApplyPlace();
                     } else if (!lmb && _dragging) { _dragging = false; Save(); }
                     _lmbWas = lmb;
-                } catch (Exception e) { p.FailInFmMove(Id, e); }
+                } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
                 finally { try { p.RecordMoveTicks(t0); } catch (Exception) { } }
             }
 
@@ -201,6 +201,7 @@ namespace SeasonReview {
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
             try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
             try { if (_scorerObject != null) DestroyScorerDocument(why); } catch (Exception) { }
+            try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
             try { if (_ppObject != null) HideInFmPp(why); } catch (Exception) { }
             try { if (_ipObject != null) HideInFmPush(why); } catch (Exception) { }
             try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
@@ -213,6 +214,7 @@ namespace SeasonReview {
         private DateTime _moveLogAt = DateTime.MinValue;
         private long _moveTicks, _moveTicksMax, _moveFrames, _moveActions;
         private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal") { OnlyThis = true }, _mvBar = new("bar"), _mvInfo = new("info", true);
+        private readonly InFmMover _mvSub = new("subcard", true) { OnlyThis = true };
         private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
         private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
 
