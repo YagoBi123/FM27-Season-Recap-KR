@@ -10,6 +10,17 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        // ppac merge: the sub card still uses the pp board's old colour tiers (Gemini 53 removed them from InFmPp.cs)
+        private static byte RatingColorTier(float r) =>
+            r <= 0f ? (byte)0 : r >= 7.5f ? (byte)4 : r >= 6.8f ? (byte)3 : r >= 6.3f ? (byte)2 : (byte)1;
+        private static Color RatingPillBg(byte tier) =>
+            tier == 4 ? new Color(0.16f, 0.58f, 0.30f, 1f) : tier == 3 ? new Color(0.31f, 0.50f, 0.22f, 1f)
+            : tier == 2 ? new Color(0.55f, 0.50f, 0.16f, 1f) : tier == 1 ? new Color(0.80f, 0.22f, 0.20f, 1f) : new Color(0f, 0f, 0f, 0f);
+        private static byte CondColorTier(int c) =>
+            c <= 0 ? (byte)0 : c >= 85 ? (byte)4 : c >= 70 ? (byte)3 : c >= 55 ? (byte)2 : (byte)1;
+        private static Color ColorForCondTier(byte tier, InFmLook look) =>
+            tier == 4 ? PpGreen : tier == 3 ? PpLime : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
+
         // The match feed can update one player before the other. Keep observed edges, not live Man references as history.
         private sealed class SubSide
         {

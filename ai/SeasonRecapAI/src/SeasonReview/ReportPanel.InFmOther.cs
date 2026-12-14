@@ -11,6 +11,30 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
+        // ppac merge: other-goal chips keep the ball drawing Gemini 53 removed from InFmPp.cs
+        private void PaintPpBall(MeshGenerationContext ctx)
+        {
+            try
+            {
+                var p = ctx.painter2D; if (p == null) return;
+                Vector2 c = new Vector2(7f, 7f);
+                p.fillColor = new Color(0.97f, 0.98f, 1f, 1f);
+                p.BeginPath(); p.Arc(c, 6.0f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Fill();
+                p.strokeColor = new Color(0.10f, 0.12f, 0.16f, 0.90f); p.lineWidth = 1.0f;
+                p.BeginPath(); p.Arc(c, 6.0f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+                p.fillColor = new Color(0.10f, 0.12f, 0.16f, 1f);
+                p.BeginPath();
+                for (int i = 0; i < 5; i++)
+                {
+                    float rad = (-90f + i * 72f) * Mathf.Deg2Rad;
+                    Vector2 pt = new Vector2(c.x + Mathf.Cos(rad) * 2.7f, c.y + Mathf.Sin(rad) * 2.7f);
+                    if (i == 0) p.MoveTo(pt); else p.LineTo(pt);
+                }
+                p.ClosePath(); p.Fill();
+            }
+            catch (Exception) { }
+        }
+
         private readonly record struct Flash(Fixture Score, DateTime At, bool Home, bool Away, string Rank, string Zone, string Race);
         private bool _othergoalOn, _otherAll, _ogBroken, _ogDirty;
         private string _ogKey, _ogHome, _ogAway;
