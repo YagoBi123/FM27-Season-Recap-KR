@@ -109,7 +109,7 @@ namespace SeasonReview
             _scorerOurIncFloor = _scorerLastMenCount = _scorerUploadIndex = 0;
             _scorerPendingGoal = _scorerPreloadDone = false;
             _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
-            ClearScorerFaces(); DismissInFmScorer();
+            _scorerFacesHeld = false; ClearScorerFaces(); DismissInFmScorer();
         }
 
         private void InspectInFmScorer(DateTime now,
@@ -437,7 +437,10 @@ namespace SeasonReview
             _scorerHot = _scorerLmbWasDown = _scorerDismissAsk = false; _scorerBuiltPlace = null; _scorerShowing = false;
         }
 
-        private void HideInFmScorer(string why) { DestroyScorerDocument(why); ClearScorerFaces(); }
+        // ft-face-hold-v1 (Fable F-1): the FT card borrows these faces, so while it is up they are kept and freed when it goes.
+        private bool _scorerFacesHeld;
+        private void HideInFmScorer(string why) { DestroyScorerDocument(why); if (_ftActive) _scorerFacesHeld = true; else ClearScorerFaces(); }
+        private void ReleaseHeldScorerFaces() { if (!_scorerFacesHeld) return; _scorerFacesHeld = false; if (_scorerObject == null) ClearScorerFaces(); }
 
         private void LogInFmScorerMinute(DateTime now)
         {

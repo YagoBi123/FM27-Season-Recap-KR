@@ -40,6 +40,7 @@ namespace SeasonReview
         private bool _ftHot, _ftLmbWasDown, _ftDismissAsk, _ftOn, _ftBroken, _ftActive, _ftTblLogged;
         private DateTime _ftNextLook = DateTime.MinValue, _ftShownAt = DateTime.MinValue, _ftLogAt = DateTime.MinValue;
         private string _ftShownKey;
+        private DateTime? _ftShownDay;
         private long _ftTicks, _ftTicksMax, _ftFrames, _ftUpdates, _ftShownFrames;
         private double _ftCreateMs = -1;
 
@@ -65,6 +66,11 @@ namespace SeasonReview
                 if (_ftActive)
                 {
                     if ((now - _ftShownAt).TotalSeconds >= FtHoldSeconds) { Plugin.L.LogInfo("In-FM ft (lab): closed (10 min)."); DismissInFmFt(); return; }
+                    // ft-end-v1 (Fable R-2): a new game day or another live match ends the card
+                    var gd = LiveHub.GameDate; var mn = LiveMatch.MatchNow;
+                    string why = gd.HasValue && _ftShownDay.HasValue && gd.Value.Date != _ftShownDay.Value.Date ? "date change"
+                        : mn != null && ((mn.date ?? "") + "|" + (mn.home ?? "") + "|" + (mn.away ?? "")) != _ftShownKey && !mn.done ? "new match" : null;
+                    if (why != null) { Plugin.L.LogInfo("In-FM ft (lab): closed (" + why + ")."); DismissInFmFt(); return; }
                     _ftShownFrames++;
                 }
                 if (now < _ftNextLook) return;
@@ -78,7 +84,7 @@ namespace SeasonReview
                 if (!_ftActive)
                 {
                     if (key == _ftShownKey) return;
-                    _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftTblLogged = false;
+                    _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftTblLogged = false; _ftShownDay = LiveHub.GameDate;
                     if (_ftObject == null) BuildInFmFt();
                     SetFtDisplay(_ftCard, true);
                     Plugin.L.LogInfo($"In-FM ft (lab): shown for {ft.home} {ft.hs}-{ft.@as} {ft.away}.");
@@ -368,8 +374,8 @@ namespace SeasonReview
             _ftGoalSec = new VisualElement { pickingMode = PickingMode.Ignore };
             _ftGoalSec.Add(FtSecTitle(look, "득점"));
             var names = MakeFtRow();
-            _ftHomeName = GoalLabel("", 14f, look.Dim, bold: true); _ftHomeName.style.flexGrow = new StyleFloat(1f); _ftHomeName.style.width = new StyleLength(0f);
-            _ftAwayName = GoalLabel("", 14f, look.Dim, bold: true); _ftAwayName.style.flexGrow = new StyleFloat(1f); _ftAwayName.style.width = new StyleLength(0f);
+            _ftHomeName = GoalLabel("", 15f, look.Dim, bold: true); _ftHomeName.style.flexGrow = new StyleFloat(1f); _ftHomeName.style.width = new StyleLength(0f);
+            _ftAwayName = GoalLabel("", 15f, look.Dim, bold: true); _ftAwayName.style.flexGrow = new StyleFloat(1f); _ftAwayName.style.width = new StyleLength(0f);
             Try(() => _ftAwayName.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             names.Add(_ftHomeName); names.Add(_ftAwayName); _ftGoalSec.Add(names);
             var cols = MakeFtRow(); cols.style.alignItems = new StyleEnum<Align>(Align.FlexStart); cols.style.marginTop = new StyleLength(3f);
@@ -396,7 +402,7 @@ namespace SeasonReview
                 var row = new VisualElement { pickingMode = PickingMode.Ignore }; row.style.marginTop = new StyleLength(i == 0 ? 2f : 6f);
                 var nums = MakeFtRow();
                 _ftStatH[i] = GoalLabel("", 15.5f, look.Text, bold: false); _ftStatH[i].style.width = new StyleLength(54f);
-                _ftStatLbl[i] = GoalLabel("", 13.5f, look.Dim, bold: false); _ftStatLbl[i].style.flexGrow = new StyleFloat(1f);
+                _ftStatLbl[i] = GoalLabel("", 15f, look.Dim, bold: false); _ftStatLbl[i].style.flexGrow = new StyleFloat(1f);
                 Try(() => _ftStatLbl[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _ftStatA[i] = GoalLabel("", 15.5f, look.Text, bold: false); _ftStatA[i].style.width = new StyleLength(54f);
                 Try(() => _ftStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
@@ -419,9 +425,9 @@ namespace SeasonReview
             momLine.Add(_ftMomFaceBox);
             var momText = new VisualElement { pickingMode = PickingMode.Ignore }; momText.style.flexGrow = momText.style.flexShrink = new StyleFloat(1f); momText.style.minWidth = new StyleLength(0f);
             momText.style.marginLeft = new StyleLength(12f);
-            _ftMomTag = GoalLabel("MOM", 13.5f, look.Accent, bold: true);
+            _ftMomTag = GoalLabel("MOM", 15f, look.Accent, bold: true);
             _ftMomName = GoalLabel("", 19f, look.Text, bold: true);
-            _ftMomLine = GoalLabel("", 14f, look.Dim, bold: false); _ftMomLine.style.marginTop = new StyleLength(1f);
+            _ftMomLine = GoalLabel("", 15f, look.Dim, bold: false); _ftMomLine.style.marginTop = new StyleLength(1f);
             momText.Add(_ftMomTag); momText.Add(_ftMomName); momText.Add(_ftMomLine);
             momLine.Add(momText);
             _ftMomVal = GoalLabel("", 26f, look.Accent, bold: true); _ftMomVal.style.marginLeft = new StyleLength(8f);
@@ -438,7 +444,7 @@ namespace SeasonReview
                 r.Add(_ftStarFaceBox[i]);
                 var t = new VisualElement { pickingMode = PickingMode.Ignore }; t.style.flexGrow = t.style.flexShrink = new StyleFloat(1f); t.style.minWidth = new StyleLength(0f); t.style.marginLeft = new StyleLength(10f);
                 _ftStarName[i] = GoalLabel("", 15.5f, look.Text, bold: true);
-                _ftStarLine[i] = GoalLabel("", 13f, look.Dim, bold: false);
+                _ftStarLine[i] = GoalLabel("", 15f, look.Dim, bold: false);
                 t.Add(_ftStarName[i]); t.Add(_ftStarLine[i]); r.Add(t);
                 _ftStarVal[i] = GoalLabel("", 17f, look.Text, bold: true); _ftStarVal[i].style.marginLeft = new StyleLength(6f);
                 r.Add(_ftStarVal[i]);
@@ -470,14 +476,14 @@ namespace SeasonReview
 
         private Label FtSecTitle(InFmLook look, string text)
         {
-            var l = GoalLabel(text, 13.5f, look.Dim, bold: true); l.style.marginBottom = new StyleLength(4f);
+            var l = GoalLabel(text, 15f, look.Dim, bold: true); l.style.marginBottom = new StyleLength(4f);
             Try(() => l.style.letterSpacing = new StyleLength(0.5f));
             return l;
         }
 
         private Label FtCell(InFmLook look, float width, bool rightAlign)
         {
-            var l = GoalLabel("", 14.5f, look.Text, bold: false);
+            var l = GoalLabel("", 15f, look.Text, bold: false);
             if (width > 0) { l.style.width = new StyleLength(width); l.style.flexShrink = new StyleFloat(0f); }
             else { l.style.flexGrow = l.style.flexShrink = new StyleFloat(1f); l.style.minWidth = new StyleLength(0f); }
             if (rightAlign) Try(() => l.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
@@ -551,11 +557,11 @@ namespace SeasonReview
             if (_ftCache.TryGetValue(label, out var had) && had == value) return;
             _ftCache[label] = value; label.text = NoEmoji(value); _ftUpdates++;
         }
-        private void DismissInFmFt() { _ftActive = false; _ftHot = _ftLmbWasDown = _ftDismissAsk = false; SetFtDisplay(_ftCard, false); }
+        private void DismissInFmFt() { _ftActive = false; _ftHot = _ftLmbWasDown = _ftDismissAsk = false; SetFtDisplay(_ftCard, false); ReleaseHeldScorerFaces(); }
 
         private void HideInFmFt(string why)
         {
-            bool had = _ftObject != null; _ftActive = false;
+            bool had = _ftObject != null; _ftActive = false; ReleaseHeldScorerFaces();
             try { if (_ftObject != null) UnityEngine.Object.Destroy(_ftObject); } catch (Exception) { }
             try { if (_ftSettings != null) UnityEngine.Object.Destroy(_ftSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM ft (lab): removed (" + why + ").");

@@ -1212,8 +1212,8 @@ namespace SeasonReview
             var table = _ftTblRows; string div = _ftTblDivision;
             if (k != _ftTblKey || table == null || table.Count == 0) return 0;
             string comp = d.comp?.Trim();
-            if (!string.IsNullOrEmpty(comp) && !string.IsNullOrEmpty(div)
-                && comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
+            if (string.IsNullOrEmpty(comp) || string.IsNullOrEmpty(div)) return 0;   // Fable R-1: unknown competition = no table
+            if (comp.IndexOf(div.Trim(), StringComparison.OrdinalIgnoreCase) < 0 && div.IndexOf(comp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
             string ours = d.mineHome ? d.home : d.away;
             int mineIdx = -1;
             for (int i = 0; i < table.Count; i++) { var r = table[i]; if (r != null && (r.mine || r.team == ours)) { mineIdx = i; break; } }
