@@ -12,7 +12,7 @@ namespace SeasonReview {
         private const float FtTopY = 150f, FtCardW = 564f, FtCardH = 352f, FtLeftW = 272f;
         internal static float FtCardWidth => Mathf.Max(FtCardW, (12f / PpPanelScale()) * 35.5f);
         private const double FtHoldSeconds = 600.0;
-        private const int FtTblRows = 6, FtOthRows = 6, FtFormBoxes = 5;
+        private const int FtTblRows = 6, FtOthRows = 6, FtFormBoxes = 5, FtOthLeagueRows = 4;
         internal static volatile bool InFmFtWanted;
         /// <summary>Fable FIX-1 (c82417e3): the live read asks the board context values (cup/PO/aggregate/colours) only while our in-FM bar is on.</summary>
         internal static volatile bool InFmBoardWanted;
@@ -21,7 +21,7 @@ namespace SeasonReview {
         private VisualElement _ftHolder, _ftCard, _ftBody, _ftTabRow, _ftDeskPane, _ftPassPane;
         private VisualElement _ftTblSec, _ftOthSec, _ftMomFaceBox, _ftMomFace, _ftChipsBox, _ftChipRow1, _ftFormRow;
         private Label _ftResBadge, _ftHomeLbl, _ftHsLbl, _ftDashLbl, _ftAsLbl, _ftAwayLbl, _ftPkLbl, _ftCompLbl;
-        private Label _ftTabDeskLbl, _ftTabPassLbl, _ftLeftTitle, _ftLeftMeta, _ftTblFoot, _ftOthEmptyLbl;
+        private Label _ftTabDeskLbl, _ftTabPassLbl, _ftLeftTitle, _ftLeftMeta, _ftTblFoot, _ftOthEmptyLbl, _ftOthHdr;
         private Label _ftMomName, _ftMomVal, _ftMomLine, _ftMomInit, _ftMomWaitLbl;
         private readonly Label[] _ftChips = new Label[3];
         private Label _ftFormWaitLbl, _ftFormLeadLbl, _ftFormTailLbl, _ftNextLeftLbl, _ftNextRightLbl, _ftSecTagLbl, _ftSecBodyLbl;
@@ -52,6 +52,28 @@ namespace SeasonReview {
             new(0.88f, 0.56f, 0.20f, 1f), new(0.26f, 0.68f, 0.46f, 1f), new(0.58f, 0.42f, 0.84f, 1f),
         };
         private float FtCardMinHeight() => Mathf.Max(FtCardH, (12f / PpPanelScale()) * 22.2f);
+        // ft-leave-v1 (jacob 19:41 '끝나고 넘어가면 리그데스크도 없어지게 · 밖 화면까지 나왔는데도 팝업'): the card closes once
+        // FM's match screen (MatchPlaybackController) is gone. Needs one sighting after the card showed, then two misses 2 s apart;
+        // the find runs at most every 2 s and only while the card is up.
+        private DateTime _ftLeaveNext = DateTime.MinValue; private bool _ftLeaveSeen, _ftLeaveBroken; private int _ftLeaveMiss;
+        private FM.Match.MatchPlaybackController _ftLeaveCtl;
+        private bool FtLeftMatchScreen(DateTime now) {
+            if (_ftLeaveBroken || now < _ftLeaveNext) return false;
+            _ftLeaveNext = now.AddSeconds(2);
+            try {
+                var ctl = _ftLeaveCtl;
+                bool alive = !(ctl is null) && !ctl.WasCollected && ctl != null && ctl.isActiveAndEnabled;
+                if (!alive) { ctl = _ftLeaveCtl = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>(); alive = ctl != null && ctl.isActiveAndEnabled; }
+                if (alive) { _ftLeaveSeen = true; _ftLeaveMiss = 0; return false; }
+                _ftLeaveCtl = null;
+                return _ftLeaveSeen && ++_ftLeaveMiss >= 2;
+            } catch (Exception e) {
+                _ftLeaveBroken = true;
+                try { Plugin.L.LogInfo("In-FM ft (lab): leave check off (" + e.GetType().Name + ")."); } catch (Exception) { }
+                return false;
+            }
+        }
+
         private void TickInFmFt() {
             if (_ftBroken) return;
             if (!_ftOn) { if (_ftObject != null) HideInFmFt("off"); return; }
@@ -71,6 +93,7 @@ namespace SeasonReview {
                     var gd = LiveHub.GameDate; var mn = LiveMatch.MatchNow;
                     string why = gd.HasValue && _ftShownDay.HasValue && gd.Value.Date != _ftShownDay.Value.Date ? "date change"
                         : mn != null && ((mn.date ?? "") + "|" + (mn.home ?? "") + "|" + (mn.away ?? "")) != _ftShownKey && !mn.done ? "new match" : null;
+                    if (why == null && FtLeftMatchScreen(now)) why = "left the match screen";
                     if (why != null) { Plugin.L.LogInfo("In-FM ft (lab): closed (" + why + ")."); DismissInFmFt(); return; }
                     _ftShownFrames++;
                 }
@@ -89,7 +112,7 @@ namespace SeasonReview {
                 string key = (ft.date ?? "") + "|" + (ft.home ?? "") + "|" + (ft.away ?? "");
                 if (!_moveBroken && _mvFt.IsClosed(key)) return;
                 if (!_ftActive) {
-                    if (key == _ftShownKey) return; _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftTblLogged = _ftPkLogged = false; _ftShownDay = LiveHub.GameDate;
+                    if (key == _ftShownKey) return; _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftLeaveSeen = false; _ftLeaveMiss = 0; _ftLeaveNext = now.AddSeconds(3); _ftTblLogged = _ftPkLogged = false; _ftShownDay = LiveHub.GameDate;
                     _ftQueuedFace = null; _ftTabIdx = 0;
                     if (_ftObject == null) BuildInFmFt(); ApplyFtFoldState(!_moveBroken && _mvFt.Folded); SetFtDisplay(_ftCard, true);
                     Plugin.L.LogInfo($"In-FM ft (lab): shown for {ft.home} {ft.hs}-{ft.@as} {ft.away} ({PassMap.Diag})."); }
@@ -144,7 +167,7 @@ namespace SeasonReview {
             _ftAsLbl.style.color = new StyleColor(!d.mineHome ? look.Accent : look.Text); string pkClean = pkTxt.Trim().Replace("(PK ", "(");
             SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); SyncFtMapTabs(edge);
             int tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out int kickPos, out int nowPos); bool isLeague = tn > 0;
-            int on2 = isLeague ? 0 : LiveMatch.CopyFtOthers(d, _ftOthBuf); int ourPlayed = 0, ourPts = 0;
+            int on2 = LiveMatch.CopyFtOthers(d, _ftOthBuf); if (isLeague) on2 = Math.Min(on2, FtOthLeagueRows); /* ft-desk-v2: league day shows other grounds under the table */ int ourPlayed = 0, ourPts = 0;
             if (isLeague)
                 for (int i = 0; i < tn; i++) if (_ftTblBuf[i].Mine) { ourPlayed = _ftTblBuf[i].Played; ourPts = _ftTblBuf[i].Points; break; }
             string comp = string.IsNullOrWhiteSpace(d.comp) ? "" : ShortFtComp(d.comp.Trim()); string stage = string.IsNullOrWhiteSpace(d.stage) ? "" : d.stage.Trim();
@@ -157,7 +180,8 @@ namespace SeasonReview {
                 Plugin.L.LogInfo($"In-FM ft (lab): ftdesk-v1 table rows {tn}, kick-off {kickPos}, now {nowPos}, cup others {on2}, comp '{compMeta}', {LiveMatch.FtScoresDiag}.");
                 try { Plugin.L.LogInfo("In-FM ft (lab): [inc-diag] h: " + IncDiag(d.hInc) + " | a: " + IncDiag(d.aInc) + " | scorers '" + (d.scorers ?? "") + "'."); } catch (Exception) { }
             }
-            SetFtDisplay(_ftTblSec, isLeague); SetFtDisplay(_ftOthSec, !isLeague);
+            SetFtDisplay(_ftTblSec, isLeague); SetFtDisplay(_ftOthSec, !isLeague || on2 > 0); SetFtDisplay(_ftOthHdr, isLeague && on2 > 0);
+            _ftTblSec.style.flexGrow = new StyleFloat(isLeague && on2 > 0 ? 0f : 1f);
             if (isLeague) {
                 SetFtText(_ftLeftTitle, "리그 순위"); int diff = kickPos > 0 && nowPos > 0 ? kickPos - nowPos : 0;
                 string meta = kickPos > 0 && nowPos > 0
@@ -191,7 +215,10 @@ namespace SeasonReview {
                 SetFtText(_ftLeftTitle, "같은 날 다른 결과"); SetFtText(_ftLeftMeta, roundPart.Length > 0 ? roundPart : comp);
                 _ftLeftMeta.style.color = new StyleColor(look.Dim); SetFtDisplay(_ftOthEmptyLbl, on2 == 0);
                 if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 컵 결과 없음");
-                else SyncFtCupFonts();
+            }
+            if (!isLeague || on2 > 0) {
+                if (isLeague) SetFtDisplay(_ftOthEmptyLbl, false);
+                if (on2 > 0) SyncFtCupFonts();
                 for (int i = 0; i < FtOthRows; i++) {
                     bool on = i < on2; SetFtDisplay(_ftOthRows[i], on);
                     if (!on) continue; var o = _ftOthBuf[i]; FormatCupOtherScore(o.Hs, o.As, out string mainSc, out string pkNote);
@@ -728,6 +755,7 @@ namespace SeasonReview {
             _ftTblSec.Add(_ftTblFoot); left.Add(_ftTblSec);
             // 2b. Cup same-day results
             _ftCupMinFs = 0f; _ftOthSec = MakeFtCol(); _ftOthSec.style.flexGrow = new StyleFloat(1f); SetFtDisplay(_ftOthSec, false);
+            _ftOthHdr = GoalLabel("다른 경기장", tagFs, look.Dim, bold: true); _ftOthHdr.style.marginTop = new StyleLength(6f); _ftOthHdr.style.marginBottom = new StyleLength(2f); SetFtDisplay(_ftOthHdr, false); _ftOthSec.Add(_ftOthHdr);
             _ftOthEmptyLbl = GoalLabel("같은 날 다른 컵 결과 없음", bodyFs, look.Dim, bold: false); _ftOthEmptyLbl.style.marginTop = new StyleLength(5f); _ftOthSec.Add(_ftOthEmptyLbl);
             for (int i = 0; i < FtOthRows; i++) {
                 var wrap = MakeFtCol(); wrap.style.marginTop = new StyleLength(i == 0 ? 1f : 2.5f); Pad(wrap, 2f, 1.5f); if (_weblookOn) StyleWebHairlineRow(wrap, look);
@@ -860,7 +888,7 @@ namespace SeasonReview {
             _ftHolder = _ftCard = _ftBody = _ftTabRow = _ftDeskPane = _ftPassPane = null; _ftTabsWired = false; _ftPassKey = null; _ftTabKeep.Clear();
             _ftTblSec = _ftOthSec = _ftMomFaceBox = _ftMomFace = _ftChipsBox = _ftChipRow1 = _ftFormRow = null;
             _ftResBadge = _ftHomeLbl = _ftHsLbl = _ftDashLbl = _ftAsLbl = _ftAwayLbl = _ftPkLbl = _ftCompLbl = null;
-            _ftTabDeskLbl = _ftTabPassLbl = _ftLeftTitle = _ftLeftMeta = _ftTblFoot = _ftOthEmptyLbl = null; _ftMomName = _ftMomVal = _ftMomLine = _ftMomInit = _ftMomWaitLbl = null;
+            _ftTabDeskLbl = _ftTabPassLbl = _ftLeftTitle = _ftLeftMeta = _ftTblFoot = _ftOthEmptyLbl = _ftOthHdr = null; _ftMomName = _ftMomVal = _ftMomLine = _ftMomInit = _ftMomWaitLbl = null;
             _ftFormWaitLbl = _ftFormLeadLbl = _ftFormTailLbl = _ftNextLeftLbl = _ftNextRightLbl = _ftSecTagLbl = _ftSecBodyLbl = null; Array.Clear(_ftChips); Array.Clear(_ftFormCells);
             Array.Clear(_ftOthRows); Array.Clear(_ftOthHome); Array.Clear(_ftOthScore); Array.Clear(_ftOthAway); Array.Clear(_ftOthPk);
             Array.Clear(_ftTblRowEls); Array.Clear(_ftTblDots); Array.Clear(_ftTblPos); Array.Clear(_ftTblTeam); Array.Clear(_ftTblDelta);
