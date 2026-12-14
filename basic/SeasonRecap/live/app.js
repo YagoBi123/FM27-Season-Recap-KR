@@ -21081,7 +21081,7 @@
     // pp-ov-v1 (jacob 12-12 picked B): the 선수 기록 판 window over FM, only while turned on (설정 › 경기 중) and a match is on
     var ppw = ppOn() && m && m.live && !m.done ? 'ppov:on:' + ppPlaceNow() : 'ppov:off';
     if (ppw !== state.ppHost || (ppw !== 'ppov:off' && Date.now() - (state.ppHostAt || 0) > 15000)) { state.ppHost = ppw; state.ppHostAt = Date.now(); hostMessage(ppw); }
-    var fjw = fjSplit() && !ifPc('scorer') && m && m.live && !m.done ? 'fjwin:on:' + fjPlace() : 'fjwin:off'; if (fjw !== state.fjHost || (fjw !== 'fjwin:off' && Date.now() - (state.fjHostAt || 0) > 15000)) { state.fjHost = fjw; state.fjHostAt = Date.now(); hostMessage(fjw); }   // fj-win-v1
+    var fjw = fjSplit() && m && m.live && !m.done ? 'fjwin:on:' + fjPlace() : 'fjwin:off'; if (fjw !== state.fjHost || (fjw !== 'fjwin:off' && Date.now() - (state.fjHostAt || 0) > 15000)) { state.fjHost = fjw; state.fjHostAt = Date.now(); hostMessage(fjw); }   // fj-win-v1
     // ov-ck-v1: the 👁 button over FM (its own small window), while a match is on and the button is wanted (설정 › 경기 중 › 오버레이 버튼 (FM 위))
     var ckw = ovckIs('ck') && m && m.live && !m.done ? 'ovck:on:' + ovckPlace() : 'ovck:off';
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
@@ -21840,7 +21840,7 @@
   /* fj-split-v1: the 득점 카드 (작게 · 크게) in the top info window, at once with the GOAL in the middle. Built once per goal from the same
      ingredients the goal window used (FM's goal record for the assist, the squad, FM's league leaders); 'wait' = name / module not there yet */
   function gsFj(d, c, now) {
-    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !c || c.fjx || ifPc('scorer')) return null;   // web-aside-v1
+    var m = d && d.liveMatch && d.liveMatch.match; if (!m || !c || c.fjx) return null;   // web-aside-v2 (jacob 17:14 '골 넣은 선수정보안나오고'): the web 득점 카드 always shows until the in-FM scorer card has the web look (Gemini 47)
     if (fjGoalWait(c, now)) return 'wait';   // card-v2: after the GOAL
     if (!state.nhOn) { state.nhOn = 1; try { document.addEventListener('mousemove', function () { state.noteHov = Date.now(); }, { passive: true }); document.documentElement.addEventListener('mouseleave', function () { state.noteHov = 0; }); } catch (e) { } }
     if (!window.__noteHover) window.__noteHover = function (on) { state.noteHovH = !!on; };   /* host hover flag (mod-pnote may own it; the mouse move below covers that case) */

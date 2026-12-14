@@ -15,7 +15,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;   // jacob 12-14 '공격수 한 명 안 보이고': all 11 + up to 5 used subs
-        private const float PpWidth = 396f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
+        private const float PpWidth = 412f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -34,7 +34,7 @@ namespace SeasonReview
         private readonly System.Collections.Generic.List<object> _ppChipCbs = new();   // infm-gachip-v1 paint callbacks
         private readonly VisualElement[] _ppGoalChip = new VisualElement[PpMaxRows], _ppAstChip = new VisualElement[PpMaxRows];
         // pp-ga-cols-v1 (jacob 12-14 '골 어시 너무 별루' + '골 도움 위에 써놓고 숫자가 올라가게'): two plain number columns instead of the icon chips
-        private const float PpGaW = 32f, PpBodyW = 44f;
+        private const float PpGaW = 32f, PpBodyW = 58f;
         private float PpWidthNow => PpWidth + (_ppColBody ? PpBodyW : 0f) + (_ppColFace ? PpFaceW : 0f);   // pp-body-v1: the 컨디션 column adds its own width so names are not cut (tidy: 8 columns at 372 px left names ~60 px)
         // pp-cols-pick-v1 (jacob 12-14 15:29 '원래처럼 항목 고를수있게'): which columns show, from settings 'pp.cols' (or the txt words -ppbody / -ppinj)
         private bool _ppColFace = true, _ppColPos = true, _ppColGoal = true, _ppColAst = true, _ppColCond = true, _ppColBody = true, _ppColRt = true, _ppColCard = true, _ppColInj = true;
@@ -329,7 +329,7 @@ namespace SeasonReview
             float ppPosW = thin ? Mathf.Max(46f, Mathf.Ceil(minFs * 2.95f)) : 44f;
             float ppAstW = thin ? Mathf.Max(34f, Mathf.Ceil(minFs * 2.0f)) : PpGaW;
             float ppCondW = thin ? Mathf.Max(48f, Mathf.Ceil(minFs * 2.8f)) : PpNumW;
-            float ppBodyW = thin ? Mathf.Max(46f, Mathf.Ceil(minFs * 3.0f)) : PpBodyW;
+            float ppBodyW = thin ? Mathf.Max(58f, Mathf.Ceil(minFs * 4.0f)) : PpBodyW;   // pp-cond-w-v1 (jacob 17:14 '컨디션도 짤려나와': 3-letter words cut to '평…')
             float faceBoxSz = thin ? Mathf.Max(21f, minFs + 3f) : 19f;
             if (thin) { Round(_ppBoard, _weblookOn ? 4f : 8f); Pad(_ppBoard, 8f, 5f); }
 

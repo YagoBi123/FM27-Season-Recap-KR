@@ -230,7 +230,7 @@ namespace SeasonReview
             if (_clip) _barBox.style.overflow = _hidden;
             BuildSkinnedBarContent(_barBox, look, _barAppliedEdge);
             // thin-head-v1 (jacob 12-14 15:18 '그만큼 스코어보드 더 크게'): the header row's height goes to the board (×1.12), plus the settings size
-            float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f);
+            float bScale = InFmCfg.ScaleFactor("bar") * (_uiThin && !_moveBroken ? 1.12f : 1f) * 1.15f;   // bar-big-v1 (jacob 17:14 '스코어보드 15퍼정도 키워바')
             if (Mathf.Abs(bScale - 1f) > 0.001f) Try(() => {
                 float ox = !_moveBroken && _mvBar.HasSavedCustomPos() ? (_mvBar.UseRight ? 100f : 0f) : _fmBoard == "cover" ? 0f : _barPlace == "tr" ? 100f : _barPlace == "tc" ? 50f : 0f;
                 _barBox.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(ox, LengthUnit.Percent), new Length(0f, LengthUnit.Pixel), 0f));
