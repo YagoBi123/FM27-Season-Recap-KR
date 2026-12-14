@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SeasonReview {
-    /// <summary>infm-pktrack-v1 (LAB, default OFF): live penalty shoot-out tracker at top-centre with sudden-death expansion and 3 s win/loss handoff.</summary>
+    /// <summary>infm-pktrack-v2 (LAB, default OFF): live penalty shoot-out tracker at top-centre with sudden-death expansion and 3 s win/loss handoff.</summary>
     internal sealed partial class ReportPanel {
         private const float PkMaxW = 468f, PkTopY = 96f;
         private const int PkMaxSlots = 10;
@@ -19,9 +21,15 @@ namespace SeasonReview {
         private readonly byte[] _pkHomeState = new byte[PkMaxSlots], _pkAwayState = new byte[PkMaxSlots], _pkSpoilH = new byte[PkMaxSlots], _pkSpoilA = new byte[PkMaxSlots];
         private readonly byte[] _pkCurH = new byte[PkMaxSlots], _pkCurA = new byte[PkMaxSlots];
         private bool _pktrackOn, _pkBroken, _pkVisible, _pkEnded, _pkBuiltThin;
-        private int _pkErrCount, _pkSpoilHN, _pkSpoilAN, _pkSeenHN, _pkSeenAN, _pkSpoilPh, _pkSpoilPa;
-        private string _pkMatchKey, _pkErrMatch, _pkDiagSig, _pkHomeCache, _pkAwayCache, _pkScoreCache, _pkSubCache, _pkTagCache;
-        private DateTime _pkNextLook = DateTime.MinValue, _pkEndAt = DateTime.MinValue, _pkSeenKickAt = DateTime.MinValue, _pkLogAt = DateTime.MinValue, _pkRetryAt = DateTime.MinValue;
+        private int _pkErrCount, _pkSpoilHN, _pkSpoilAN, _pkSpoilPh, _pkSpoilPa;
+        private string _pkMatchKey, _pkErrMatch, _pkDate, _pkHome, _pkAway, _pkHomeCache, _pkAwayCache, _pkScoreCache, _pkSubCache, _pkTagCache;
+        private DateTime _pkNextLook = DateTime.MinValue, _pkEndAt = DateTime.MinValue, _pkLogAt = DateTime.MinValue, _pkRetryAt = DateTime.MinValue;
+        private int _pkLines, _pkHitCode, _pkLastUiH = -1, _pkLastUiA = -1;
+        private (int H, int A, int N, int M) _pkObserved;
+        private (int H, int A, int N, int M) _pkLogged;
+        private TextElement _pkScoreH, _pkScoreA;
+        private DateTime _pkFindAt, _pkAskedAt;
+        private readonly Queue<(DateTime At, int H, int A, int N, int M, byte[] Home, byte[] Away)> _pkDelay = new();
         private long _pkTicks, _pkTicksMax, _pkFrames, _pkUpdates, _pkShownFrames;
         private double _pkCreateMs = -1;
 
@@ -32,17 +40,23 @@ namespace SeasonReview {
             long t0 = Stopwatch.GetTimestamp();
             try {
                 _pkFrames++;
-                var m = LiveMatch.MatchNow ?? (_pkEnded ? LiveMatch.FullTimeNow : null);
-                if (m == null || m.replay == "True") {
+                var m = LiveMatch.MatchNow;
+                if (m == null && (_pkVisible || _pkEnded) && LiveMatch.FullTimeNow is { } ft &&
+                    ft.date == _pkDate && ft.home == _pkHome && ft.away == _pkAway) m = ft;
+                if (m == null) {
                     if (_pkObject != null) HideInFmPk("no live match");
-                    _pkMatchKey = _pkDiagSig = null; _pkEnded = false; return;
+                    _pkScoreH = _pkScoreA = null;
+                    return;
                 }
-                if (_open || IsHalfTimePeriod(m.period)) { SetPkVisible(false); return; }
-                string mk = (m.home ?? "") + "|" + (m.away ?? "");
-                if (mk != _pkMatchKey) {
-                    _pkMatchKey = mk; _pkDiagSig = null; _pkEnded = false; _pkEndAt = _pkSeenKickAt = DateTime.MinValue;
-                    _pkSpoilHN = _pkSpoilAN = _pkSeenHN = _pkSeenAN = _pkSpoilPh = _pkSpoilPa = 0; _mvPk.Folded = false;
+                if (_open || m.replay == "True" || IsHalfTimePeriod(m.period)) { SetPkVisible(false); return; }
+                if (_pkDate != m.date || _pkHome != m.home || _pkAway != m.away || _pkMatchKey == null) {
+                    _pkDate = m.date; _pkHome = m.home; _pkAway = m.away; _pkMatchKey = m.home + "|" + m.away;
+                    _pkEnded = false; _pkEndAt = _pkFindAt = _pkAskedAt = DateTime.MinValue;
+                    _pkSpoilHN = _pkSpoilAN = _pkSpoilPh = _pkSpoilPa = _pkLines = _pkHitCode = 0;
+                    _pkLastUiH = _pkLastUiA = -1; _pkScoreH = _pkScoreA = null;
+                    _pkDelay.Clear(); _pkObserved = _pkLogged = default; _mvPk.Folded = false;
                 }
+                string mk = _pkMatchKey;
                 if (_mvPk.IsClosed(mk)) { SetPkVisible(false); return; }
                 if (!_moveBroken && _pkObject != null) _mvPk.Tick(this, mk, _pkVisible, () => SetPkVisible(false));
                 if (_mvPk.IsClosed(mk)) { SetPkVisible(false); return; }
@@ -65,47 +79,196 @@ namespace SeasonReview {
             }
         }
 
-        /// <summary>Single shared live penalty shoot-out judgement &amp; score/kick extractor (called by pktrack and the skinned score bar).</summary>
-        private static bool TryEvalLiveShootout(LiveMatch.Detail m, byte[] dstH, byte[] dstA,
-            out int ph, out int pa, out int hN, out int aN, out bool codesCertain) {
+        // BuildMatchTick returns the two score fields and period but not MatchScore or incidents.
+        // Only explicit PK scores qualify. A bare “2-2” or “12:34” might be the match score or clock.
+        private static readonly Regex PkPair = new(
+            @"(?:\b(?:PK|PENS?|PSO|PENALTIES)\b|승부차기)\s*[:：]?\s*(\d{1,2})\s*[-–:]\s*(\d{1,2})\b|(?:^|\s)(\d{1,2})\s*[-–:]\s*(\d{1,2})\s*(?:PK|PENS?|PSO|PENALTIES|승부차기)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static bool PkNumbers(string value, out int h, out int a) {
+            h = a = -1;
+            if (string.IsNullOrEmpty(value) || value.Length > 96) return false;
+            if (value.Contains('–')) value = value.Replace('–', '-');
+            if (TryParseBracketPk(value, out h, out a) && h is >= 0 and < 100 && a is >= 0 and < 100) return true;
+            if (!value.Contains('P') && !value.Contains('p') && !value.Contains("승부", StringComparison.Ordinal)) return false;
+            Match hit = PkPair.Match(value);
+            int at = hit.Groups[1].Success ? 1 : 3;
+            return hit.Success && (h = Whole(hit.Groups[at].Value)) >= 0 && (a = Whole(hit.Groups[at + 1].Value)) >= 0;
+        }
+        private static int PkSingle(string s) {
+            if (s == null || s.Length > 32) return -1;
+            int i = s.IndexOf('('), j = s.IndexOf(')');
+            return i >= 0 && j > i ? Whole(s.Substring(i + 1, j - i - 1)) : -1;
+        }
+        private static bool PkLabelReady(TextElement label) {
+            if (label == null || label.WasCollected || label.parent == null || !FmLabelShown(label) || label.worldBound.width < 1f) return false;
+            for (VisualElement p = label.parent; p != null; p = p.parent) {
+                if (p.name == "ScoreBug") return p.parent != null && p.worldBound.width > 1f && p.resolvedStyle.display != DisplayStyle.None;
+                if (!FmLabelShown(p)) break;
+            }
+            return false;
+        }
+        // A bounded search only during the shootout. Cache the two labels (or one combined label), never their text.
+        private void FindPkLabels() {
+            VisualElement bug = _fmSbEl ?? _coinFmEl;
+            var q = new Queue<VisualElement>();
+            if (bug == null || bug.WasCollected || bug.parent == null || bug.name != "ScoreBug") {
+                bug = null;
+                var docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+                for (int i = 0; docs != null && i < docs.Length; i++) {
+                    var d = docs[i]?.TryCast<UIDocument>();
+                    if (d != null && d.isActiveAndEnabled && d.gameObject?.name == "MainUIDocument" && d.rootVisualElement != null) q.Enqueue(d.rootVisualElement);
+                }
+                for (int i = 0; q.Count > 0 && i < 400; i++) {
+                    var el = q.Dequeue();
+                    if (el.name == "ScoreBug") { bug = el; break; }
+                    if (FmLabelShown(el)) AddChildren(el);
+                }
+            }
+            if (bug == null) return;
+            q.Clear(); q.Enqueue(bug);
+            for (int i = 0; q.Count > 0 && i < 200; i++) {
+                var el = q.Dequeue();
+                if (el != bug && !FmLabelShown(el)) continue;
+                AddChildren(el);
+                var t = el.TryCast<TextElement>();
+                if (!PkLabelReady(t)) continue;
+                string text = t.text;
+                if (PkNumbers(text, out _, out _)) { _pkScoreH = t; _pkScoreA = null; return; }
+                bool bracket = PkSingle(text) >= 0, pk = false, score = false, home = false, away = false;
+                for (var p = el; p != null && p != bug; p = p.parent) {
+                    string name = p.name ?? "";
+                    pk |= name.Contains("Penalt", StringComparison.OrdinalIgnoreCase) || name.Contains("Shootout", StringComparison.OrdinalIgnoreCase);
+                    score |= name.Contains("Score", StringComparison.OrdinalIgnoreCase);
+                    home |= name.Contains("Home", StringComparison.OrdinalIgnoreCase); away |= name.Contains("Away", StringComparison.OrdinalIgnoreCase);
+                }
+                if (home == away || (!bracket && (!pk || !score || Whole(text) < 0))) continue;
+                if (home) _pkScoreH = t; else _pkScoreA = t;
+            }
+            if (_pkScoreA == null) _pkScoreH = null;
+            void AddChildren(VisualElement e) {
+                int n = Math.Min(64, e.hierarchy.childCount);
+                for (int k = 0; k < n && q.Count < 400; k++) if (e.hierarchy.ElementAt(k) is { } c) q.Enqueue(c);
+            }
+        }
+        private bool ReadPkLabels(DateTime now, out int h, out int a) {
+            h = a = -1;
+            try {
+                if (_pkScoreH == null && now >= _pkFindAt) { _pkFindAt = now.AddSeconds(4); FindPkLabels(); }
+                if (PkLabelReady(_pkScoreH)) {
+                    if (_pkScoreA == null && PkNumbers(_pkScoreH.text, out h, out a)) return true;
+                    if (PkLabelReady(_pkScoreA)) {
+                        static int Side(string v) => v?.Contains('(') == true ? PkSingle(v) : Whole(v);
+                        h = Side(_pkScoreH.text); a = Side(_pkScoreA.text);
+                        if (h is >= 0 and < 100 && a is >= 0 and < 100) return true;
+                    }
+                }
+            } catch (Exception) { _pkFindAt = now.AddSeconds(10); }
+            _pkScoreH = _pkScoreA = null;
+            return false;
+        }
+
+        private static int PkIncidents(List<LiveMatch.Inc> list, int at, byte[] dst, out int sevens, out bool future) {
+            int n = 0; sevens = 0; future = false;
+            Array.Clear(dst, 0, dst.Length);
+            if (list != null) foreach (var i in list) {
+                string type = i?.type?.Trim();
+                if (type != "7" && type != "8") continue;
+                if (Whole(i.slice) > at) { future = true; continue; }
+                if (type == "7") sevens++;
+                if (n < dst.Length) dst[n] = type == "7" ? (byte)7 : (byte)8;
+                n++;
+            }
+            return n;
+        }
+        // Each observation starts again from the real incidents. Only a positive goal gap can add provisional kicks.
+        private static int PkProject(byte[] dst, int n, int hit, int goals, int observed) {
+            for (int i = 0; i < Math.Min(n, dst.Length); i++) dst[i] = dst[i] == hit ? (byte)2 : (byte)3;
+            int end = n + Math.Max(0, goals - observed);
+            for (int i = n; i < Math.Min(end, dst.Length); i++) dst[i] = 2;
+            return end;
+        }
+        // Shared with the score bar. UI polling and diagnostics belong to pktrack only.
+        private bool TryEvalLiveShootout(LiveMatch.Detail m, byte[] dstH, byte[] dstA,
+            out int ph, out int pa, out int hN, out int aN, out bool codesCertain, DateTime now = default) {
             ph = pa = hN = aN = 0; codesCertain = false;
             if (m == null) return false;
-            int h7 = CountIncType(m.hInc, "7"), a7 = CountIncType(m.aInc, "7"), h8 = CountIncType(m.hInc, "8"), a8 = CountIncType(m.aInc, "8");
-            bool hasBrk = TryParseBracketPk(m.mscore, out int bh, out int ba) || TryParseBracketPk(m.period, out bh, out ba);
             string p = m.period ?? "";
-            bool perPk = p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("승부", StringComparison.Ordinal) >= 0;
-            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) return false;
-            bool pick8 = hasBrk && bh != ba ? (h8 == bh && a8 == ba && (h7 != bh || a7 != ba))
-                : m.homeWon ? (h8 > a8 && h7 <= a7) : m.awayWon && (a8 > h8 && a7 <= h7);
-            string hitCode = pick8 ? "8" : "7", missCode = pick8 ? "7" : "8";
-            codesCertain = (h7 + a7 + h8 + a8) > 0 && (!hasBrk || bh < 0 || (pick8 ? (h8 == bh && a8 == ba) : (h7 == bh && a7 == ba)));
-            if (dstH != null) Array.Clear(dstH, 0, dstH.Length);
-            if (dstA != null) Array.Clear(dstA, 0, dstA.Length);
-            hN = codesCertain && dstH != null ? ExtractPkKicks(m.hInc, hitCode, missCode, dstH) : 0;
-            aN = codesCertain && dstA != null ? ExtractPkKicks(m.aInc, hitCode, missCode, dstA) : 0;
-            ph = Math.Max(0, hasBrk && bh >= 0 ? bh : (pick8 ? h8 : h7));
-            pa = Math.Max(0, hasBrk && ba >= 0 ? ba : (pick8 ? a8 : a7));
+            bool pk = p.Equals("Pen", StringComparison.OrdinalIgnoreCase) || p.Equals("PK", StringComparison.OrdinalIgnoreCase)
+                || p.Contains("penalt", StringComparison.OrdinalIgnoreCase) || p.Contains("shoot", StringComparison.OrdinalIgnoreCase)
+                || p.Equals("Pens", StringComparison.OrdinalIgnoreCase) || p.Contains("승부", StringComparison.Ordinal);
+            bool marked = PkNumbers(p, out int bh, out int ba) || PkNumbers(m.mscore, out bh, out ba);
+            if (!pk && !(marked && Whole(m.hs) >= 0 && Whole(m.hs) == Whole(m.@as))
+                && !(now != default && _pkVisible && (m.done || IsFullTimePeriod(p)))) return false;
+            bool track = now != default, live = !m.done && !IsFullTimePeriod(p);
+            string source = marked ? "score" : "inc";
+            int sh = PkSingle(m.hs), sa = PkSingle(m.@as);
+            if (pk && sh is >= 0 and < 100 && sa is >= 0 and < 100) { bh = sh; ba = sa; marked = true; source = "tick"; }
+            bool ui = track && live && ReadPkLabels(now, out sh, out sa);
+            if (ui) {
+                bh = _pkLastUiH = sh; ba = _pkLastUiA = sa; marked = true; source = "board";
+            } else if (track && live && _pkLastUiH >= 0 && (!marked || bh < _pkLastUiH || ba < _pkLastUiA)) {
+                bh = _pkLastUiH; ba = _pkLastUiA; marked = true; source = "cached";
+            }
+
+            int cs = LiveHub.Slice, ls = LiveHub.LeadCur;
+            int at = live ? Math.Min(cs >= 0 ? cs : m.cs ?? int.MaxValue, ls >= 0 ? ls : m.lcs ?? int.MaxValue) : int.MaxValue;
+            int nh = PkIncidents(m.hInc, at, dstH, out int h7, out bool hf), na = PkIncidents(m.aInc, at, dstA, out int a7, out bool af);
+            int h8 = nh - h7, a8 = na - a7;
+            if (!ui && (hf || af || (bh == 0 && ba == 0 && nh + na > 0))) { marked = false; source = "inc"; }
+            int hit = track ? _pkHitCode : 0;
+            bool eq7 = h7 == bh && a7 == ba, eq8 = h8 == bh && a8 == ba;
+            if (marked && (ui || bh + ba > 0) && eq7 != eq8 && (hit == 0 || !live)) hit = eq7 ? 7 : 8;
+            if (!live && m.homeWon != m.awayWon && (h7 > a7) != (h8 > a8) && h7 != a7 && h8 != a8)
+                hit = (h7 > a7) == m.homeWon ? 7 : 8;
+            if (track) _pkHitCode = hit;
+            if (hit == 0) hit = 7; // same fallback as the existing scoreboard until FM disambiguates
+            int ih = hit == 7 ? h7 : h8, ia = hit == 7 ? a7 : a8;
+            ph = marked ? bh : ih; pa = marked ? ba : ia;
+            if (!ui && (ih > ph || ia > pa)) { ph = ih; pa = ia; source = "inc"; }
+            bool aligned = ih <= ph && ia <= pa;
+            hN = aligned ? PkProject(dstH, nh, hit, ph, ih) : 0;
+            aN = aligned ? PkProject(dstA, na, hit, pa, ia) : 0;
+            codesCertain = aligned && nh + na > 0 && ph == ih && pa == ia && Math.Abs(nh - na) <= 1;
+            if (track && _pkLines < 20 && _pkLogged != (ph, pa, nh, na)) {
+                _pkLogged = (ph, pa, nh, na); _pkLines++;
+                try { Plugin.L.LogInfo($"[pk] kick {Math.Max(nh + na, hN + aN)} {source} {ph}-{pa} inc {nh}/{na} hit {hit} {(codesCertain ? "confirmed" : "pending")}"); } catch (Exception) { }
+            }
             return true;
         }
 
         private void InspectInFmPk(DateTime now, LiveMatch.Detail m) {
             if (LiveMatch.CardNow is { } card) HoldForSpoiler(now, card);
-            if (!TryEvalLiveShootout(m, _pkCurH, _pkCurA, out int rawPh, out int rawPa, out int hN, out int aN, out bool codesCertain)) {
+            if (!TryEvalLiveShootout(m, _pkCurH, _pkCurA, out int rawPh, out int rawPa, out int hN, out int aN, out bool codesCertain, now)) {
                 if (!_pkEnded) SetPkVisible(false); return;
             }
-            string p = m.period ?? "", hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
-            if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
-
-            if (!_pkEnded && now >= _pkNextAsk) { _pkNextAsk = now.AddSeconds(8); LiveMatch.ReadWanted = true; }
-            if (hN != _pkSeenHN || aN != _pkSeenAN) { _pkSeenHN = hN; _pkSeenAN = aN; _pkSeenKickAt = now; }
-            bool hold = _ifDelay > 0 && _ifDelay <= 30 && (hN > _pkSpoilHN || aN > _pkSpoilAN || rawPh > _pkSpoilPh || rawPa > _pkSpoilPa) && (now - _pkSeenKickAt).TotalSeconds < _ifDelay;
+            string p = m.period ?? "";
+            if (!_pkEnded && !m.done && !IsFullTimePeriod(p) && (now - _pkAskedAt).TotalSeconds >= (codesCertain ? 8 : 6)) {
+                _pkAskedAt = now; LiveMatch.ReadWanted = true;
+            }
+            // Each kick gets its own due time. Delayed incident confirmation of the same kick never restarts the timer.
+            bool changed = _pkObserved != (rawPh, rawPa, hN, aN);
+            bool correction = rawPh < _pkObserved.H || rawPa < _pkObserved.A || hN < _pkObserved.N || aN < _pkObserved.M;
+            _pkObserved = (rawPh, rawPa, hN, aN);
+            if (_ifDelay <= 0 || _ifDelay > 30) _pkDelay.Clear();
+            else if (changed) {
+                if (correction) _pkDelay.Clear();
+                if (rawPh > _pkSpoilPh || rawPa > _pkSpoilPa || hN > _pkSpoilHN || aN > _pkSpoilAN)
+                    _pkDelay.Enqueue((now, rawPh, rawPa, hN, aN, (byte[])_pkCurH.Clone(), (byte[])_pkCurA.Clone()));
+            }
+            while (_pkDelay.Count > 0 && (now - _pkDelay.Peek().At).TotalSeconds >= _ifDelay) {
+                var k = _pkDelay.Dequeue();
+                _pkSpoilHN = k.N; _pkSpoilAN = k.M; _pkSpoilPh = k.H; _pkSpoilPa = k.A;
+                Array.Copy(k.Home, _pkSpoilH, PkMaxSlots); Array.Copy(k.Away, _pkSpoilA, PkMaxSlots);
+            }
+            bool hold = _pkDelay.Count > 0;
             if (!hold) {
                 _pkSpoilHN = hN; _pkSpoilAN = aN; _pkSpoilPh = rawPh; _pkSpoilPa = rawPa;
                 Array.Copy(_pkCurH, _pkSpoilH, PkMaxSlots); Array.Copy(_pkCurA, _pkSpoilA, PkMaxSlots);
             }
+            if (!hold && !_pkEnded && (IsFullTimePeriod(p) || m.done || (codesCertain && IsDecisiveShootout(hN, aN, rawPh, rawPa)))) {
+                _pkEnded = true; _pkEndAt = now;
+            }
 
-            ResolveFtOutcome(m, Whole(m.hs), Whole(m.@as), out int ftTone, out _, out _);
-            if (!hold && !_pkEnded && (IsFullTimePeriod(p) || m.done || IsDecisiveShootout(_pkSpoilHN, _pkSpoilAN, _pkSpoilPh, _pkSpoilPa))) { _pkEnded = true; _pkEndAt = now; }
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
 
             if (_pkObject == null || _pkBuiltThin != (_uiThin && !_moveBroken)) { if (_pkObject != null) HideInFmPk("thin switch"); BuildInFmPk(); }
@@ -122,7 +285,7 @@ namespace SeasonReview {
 
             Color hHitCol = m.mineHome ? edge : opp, aHitCol = m.mineHome ? opp : edge;
             for (int i = 0; i < PkMaxSlots; i++) {
-                bool showSlot = codesCertain && i < slots;
+                bool showSlot = i < slots;
                 _pkHomeSlots[i].style.display = _pkAwaySlots[i].style.display = showSlot ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!showSlot) continue;
                 StylePkSlot(_pkHomeSlots[i], _pkHomeGlyph[i], ref _pkHomeState[i], i < _pkSpoilHN ? _pkSpoilH[i] : (byte)1, hHitCol, look);
@@ -131,12 +294,12 @@ namespace SeasonReview {
 
             string sub;
             if (_pkEnded) {
-                int winTone = ftTone != 0 ? ftTone : ((m.mineHome ? _pkSpoilPh > _pkSpoilPa : _pkSpoilPa > _pkSpoilPh) ? 1 : -1);
-                sub = winTone >= 0 ? "승부차기 승리" : "승부차기 패배";
-                _pkSubLbl.style.color = new StyleColor(winTone >= 0 ? look.Accent : look.CancelEdge);
+                int winTone = (m.homeWon != m.awayWon ? m.homeWon : _pkSpoilPh > _pkSpoilPa) == m.mineHome ? 1 : -1;
+                bool known = m.homeWon != m.awayWon || _pkSpoilPh != _pkSpoilPa;
+                sub = !known ? "승부차기 종료" : winTone >= 0 ? "승부차기 승리" : "승부차기 패배";
+                _pkSubLbl.style.color = new StyleColor(!known ? look.Dim : winTone >= 0 ? look.Accent : look.CancelEdge);
             } else {
-                string nextWho = "";
-                sub = nextWho.Length > 0 ? "다음 키커 · " + nextWho : (codesCertain ? ScoreText(Math.Min(slots, Math.Max(_pkSpoilHN, _pkSpoilAN) + 1)) + "번 키커 차례" : "승부차기 진행 중");
+                sub = _pkSpoilHN + _pkSpoilAN > 0 ? ScoreText(Math.Min(_pkSpoilHN, _pkSpoilAN) + 1) + "번 키커 차례" : "승부차기 진행 중";
                 _pkSubLbl.style.color = new StyleColor(look.Dim);
             }
             SetPkText(_pkSubLbl, ref _pkSubCache, sub);
@@ -144,44 +307,8 @@ namespace SeasonReview {
             SetPkVisible(true);
         }
 
-        private DateTime _pkNextAsk = DateTime.MinValue;
         private static bool IsDecisiveShootout(int hN, int aN, int ph, int pa) =>
             (hN > 0 || aN > 0) && (hN <= 5 && aN <= 5 ? (ph > pa + (5 - aN) || pa > ph + (5 - hN)) : (hN == aN && ph != pa));
-
-        private static int ExtractPkKicks(List<LiveMatch.Inc> list, string hit, string miss, byte[] dst) {
-            int n = 0; if (list == null) return 0;
-            for (int i = 0; i < list.Count && n < dst.Length; i++) {
-                string t = list[i]?.type?.Trim();
-                if (t == hit) dst[n++] = 2; else if (t == miss) dst[n++] = 3;
-            }
-            return n;
-        }
-
-        private static string PickNextKicker(LiveMatch.Detail m, bool homeTurn) {
-            var men = homeTurn ? m.hMen : m.aMen; var incs = homeTurn ? m.hInc : m.aInc;
-            if (men == null || men.Count == 0 || incs == null) return "";
-            var kicked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < incs.Count; i++) {
-                string t = incs[i]?.type?.Trim();
-                if ((t == "7" || t == "8") && !string.IsNullOrWhiteSpace(incs[i].p)) kicked.Add(incs[i].p.Trim());
-            }
-            if (kicked.Count == 0) return "";
-            LiveMatch.Man best = null; double bestSc = -1;
-            for (int i = 1; i < men.Count; i++) {
-                var p = men[i];
-                if (p == null || string.IsNullOrWhiteSpace(p.name) || p.off != null || p.gone == true || p.red || kicked.Contains(p.name.Trim())) continue;
-                double sc = (p.goals ?? 0) * 2.0 + (p.rating ?? 6.5) + i * 0.15;
-                if (sc > bestSc) { bestSc = sc; best = p; }
-            }
-            return best != null ? PpName(best.name) : "";
-        }
-
-        private static string FormatPkIncCodes(List<LiveMatch.Inc> list) {
-            if (list == null || list.Count == 0) return "-";
-            var parts = new List<string>(8);
-            for (int i = 0; i < list.Count; i++) { string t = list[i]?.type?.Trim(); if (t == "7" || t == "8") parts.Add(t); }
-            return parts.Count > 0 ? string.Join(",", parts) : "-";
-        }
 
         private void StylePkSlot(VisualElement dot, Label glyph, ref byte prev, byte state, Color hitCol, InFmLook look) {
             if (prev == state) return;

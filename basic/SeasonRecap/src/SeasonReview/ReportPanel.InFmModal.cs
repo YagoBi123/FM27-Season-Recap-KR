@@ -26,6 +26,9 @@ namespace SeasonReview {
         private (string Date, string Home, string Away) _fmModalMatch;
         private bool _fmModalUiBroken, _fmFlowBroken;
         private FM.UI.ContinueManagerModule _fmFlowModule;
+        private FM.Match.MatchPlaybackController _fmScreenController;
+        private DateTime _fmScreenNextFind = DateTime.MinValue;
+        private bool _fmScreenBroken;
         private DateTime _fmFlowNextFind = DateTime.MinValue;
         private int _fmFlowMiss, _fmFlowFinds;   // fmmodal2-r1 (Fable R-1): find back-off + timing
         private long _fmFlowFindTicks, _fmFlowFindTicksMax;
@@ -37,7 +40,7 @@ namespace SeasonReview {
         private long _fmModalTicks, _fmModalTicksMax, _fmModalFrames, _fmModalScans, _fmModalOpenFrames;
         private bool FmDialogOpen {
             get {
-                if (!_fmmodalOn && !_fmModalOpen && _fmModalDocs.Count == 0) return false;
+                if (!_fmmodalOn && !_fmModalOpen && _fmModalDocs.Count == 0 && _fmScreenController is null) return false;
                 var now = DateTime.UtcNow;
                 // Keep reading switch updates every 3 s even while stepped aside so '0' or removing 'fmmodal' always takes effect.
                 if (_fmmodalOn && _fmModalOpen && now >= _ifNextSwitch) {
@@ -47,6 +50,7 @@ namespace SeasonReview {
                 if (!_fmmodalOn) {
                     ClearFmModalDocs();
                     // Keep the lookup cooldown and revalidate the cached module only on re-enable.
+                    _fmScreenController = null;
                     _fmModalOpen = false; _fmModalOpenWhy = null;
                     return false;
                 }
@@ -110,6 +114,9 @@ namespace SeasonReview {
                 return _fmFlowState switch {
                     "SecondHalf" when afterTalk => "flow:talk>SecondHalf",
                     "ExtraTime" when afterTalk => "flow:talk>ExtraTime",
+                    // Fallback only. A live playback state overrides these next-button hints below.
+                    "PenaltyTakers" when LiveMatch.LiveNow => "pk-taker flow:PenaltyTakers",
+                    "Penalties" when LiveMatch.LiveNow && _fmFlowPrev == "PenaltyTakers" => "pk-taker flow:PenaltyTakers>Penalties",
                     "Penalties" when afterTalk => "flow:talk>Penalties",
                     "LeaveMatch" when afterTalk => "flow:talk>LeaveMatch",
                     // prematch-v1 (jacob 12-14 15:40 photo: 선수 기록 판 over the pre-match team talk): the read often starts on this state
@@ -125,6 +132,51 @@ namespace SeasonReview {
                 return null;
             }
         }
+        // FM27 uses a full match screen here, not necessarily a dialog in the UI document.
+        // Inspect only the current state's scripts, never the controller's list of all possible states.
+        private string ReadFmMatchScreen(DateTime now) {
+            if (_fmScreenBroken) return null;
+            try {
+                var ctl = _fmScreenController;
+                if (ctl is null || ctl.WasCollected || ctl == null || !ctl.isActiveAndEnabled) {
+                    _fmScreenController = null;
+                    if (now < _fmScreenNextFind) return null;
+                    _fmScreenNextFind = now.AddSeconds(5);
+                    ctl = _fmScreenController = UnityEngine.Object.FindObjectOfType<FM.Match.MatchPlaybackController>();
+                    if (ctl == null || !ctl.isActiveAndEnabled) return null;
+                }
+                SI.Core.StateMachine.StateMachine machine = ctl.StateMachine;
+                for (int depth = 0; machine != null && depth < 3; depth++) {
+                    var state = machine.CurrentState;
+                    if (state == null) break;
+                    var child = state.TryCast<SI.Core.StateMachine.SubState>()?.m_stateMachine;
+                    if (child != null && depth < 2) { machine = child; continue; }
+                    var scripts = state.Scripts;
+                    int n = Math.Min(8, scripts?.Count ?? 0);
+                    for (int i = 0; i < n; i++) {
+                        var script = scripts[i];
+                        if (script != null && script.TryCast<FM.Match.MatchPlaybackFSMState>() != null)
+                            return script.GetIl2CppType().Name;
+                    }
+                    break;
+                }
+            } catch (Exception e) {
+                _fmScreenBroken = true; _fmScreenController = null;
+                try { Plugin.L.LogInfo("[fmmodal] screen unavailable, using flow/UI: " + e.GetType().Name); } catch (Exception) { }
+            }
+            return null;
+        }
+        private static bool PkTakerReason(string reason) => reason?.StartsWith("pk-taker ", StringComparison.Ordinal) == true;
+        private static string MatchScreenReason(string screen, string flowReason) {
+            switch (screen) {
+                case "PenaltyTakers": return "pk-taker state:PenaltyTakers";
+                case "TeamTalkState": return "state:TeamTalkState";
+                case "TunnelInterviewState": return "state:TunnelInterviewState";
+                case null: return flowReason; // No playback script yet. Keep the existing flow fallback.
+                // A forthcoming choice or a stale continue flag must not cover the actual kicks or HT/FT overview.
+                default: return PkTakerReason(flowReason) || flowReason == "flow:talk>Penalties" ? null : flowReason;
+            }
+        }
         private void ScanInFmModals(DateTime now) {
             _fmModalScans++;
             // Keep the same budget and error guards across short gaps and the full-time handover.
@@ -133,7 +185,8 @@ namespace SeasonReview {
                 if (_fmModalMatch.Home != m.home || _fmModalMatch.Away != m.away ||
                     (m.date != null && _fmModalMatch.Date != null && m.date != _fmModalMatch.Date)) {
                     _fmModalMatch = (m.date, m.home, m.away);
-                    _fmFlowBroken = _fmModalUiBroken = false;
+                    _fmFlowBroken = _fmModalUiBroken = _fmScreenBroken = false;
+                    _fmScreenController = null; _fmScreenNextFind = DateTime.MinValue; _fmModalOpenWhy = null;
                     _fmFlowState = _fmFlowPrev = null; _fmFlowLogCount = 0; _fmFlowMiss = 0; _fmFlowNextFind = DateTime.MinValue;
                     ClearFmModalDocs();
                 } else _fmModalMatch.Date ??= m.date;
@@ -142,11 +195,17 @@ namespace SeasonReview {
             // fmmodal2-r2 (Fable R-2): outside a match, read FM's flow only while one of our pieces could be showing
             bool flowWanted = LiveMatch.LiveNow || CountInFmDocs() > 0 || (now - _ftShownAt).TotalMinutes <= 10;
             string hitWhy = flowWanted ? ReadFmFlow(now) : null;
+            if (LiveMatch.LiveNow) hitWhy = MatchScreenReason(ReadFmMatchScreen(now), hitWhy);
+            else _fmScreenController = null;
             if (hitWhy != null || !LiveMatch.LiveNow) {
                 // A new popup may have replaced the original documents while we were away.
                 if (_fmModalCached || _fmModalDocs.Count != 0) ClearFmModalDocs();
             } else if (!_fmModalUiBroken) {
                 hitWhy = ScanInFmModalUi(now);
+            }
+            // A team talk can go straight to the taker list without a dialog-closed edge.
+            if (PkTakerReason(hitWhy) && !PkTakerReason(_fmModalOpenWhy)) {
+                try { Plugin.L.LogInfo("[fmmodal] " + hitWhy); } catch (Exception) { }
             }
             _fmModalOpenWhy = hitWhy; // Also update the reason when one dialog replaces another.
             bool open = hitWhy != null;

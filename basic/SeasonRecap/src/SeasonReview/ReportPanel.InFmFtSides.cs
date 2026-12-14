@@ -9,6 +9,27 @@ using UnityEngine.UIElements;
 namespace SeasonReview {
     // ftdesk merge: the 결산만 recap still draws both goal sides + finds the MOM rating (helpers the A-card no longer uses)
     internal sealed partial class ReportPanel {
+        // The mover scales the whole document after layout. Keep the cup results readable even at 80%.
+        private float _ftCupMinFs;
+        private void SyncFtCupFonts()
+        {
+            float scale = PpPanelScale();
+            try {
+                float zoom = _ftHolder.style.scale.value.value.x;
+                if (zoom >= 0.8f && zoom < 1f) scale *= zoom;
+            } catch (Exception) { } // No scale override on older panels.
+            float floor = 12f / scale;
+            if (_ftCupMinFs == floor) return;
+            float num = Mathf.Max(17.5f, floor + 0.5f);
+            for (int i = 0; i < FtOthRows; i++) {
+                _ftOthHome[i].style.fontSize = _ftOthAway[i].style.fontSize = new StyleLength(Mathf.Max(16.5f, floor));
+                _ftOthPk[i].style.fontSize = new StyleLength(Mathf.Max(15f, floor));
+                _ftOthScore[i].style.fontSize = new StyleLength(num);
+                _ftOthScore[i].style.minWidth = new StyleLength(Mathf.Ceil(2.8f * num) + 8f); // Minimum only. Wider text sizes itself.
+            }
+            _ftCupMinFs = floor;
+        }
+
         private void RebuildFtSidesDom(VisualElement host, InFmLook look, Color edge, bool mineHome, string homeClub, string awayClub,
             List<FtGoalRow> hGoals, List<FtGoalRow> aGoals, List<string> hReds, List<string> aReds)
         {

@@ -75,7 +75,16 @@ namespace SeasonReview {
                     _ftShownFrames++;
                 }
                 if (now < _ftNextLook) return; _ftNextLook = now.AddMilliseconds(500); var ft = LiveMatch.FullTimeNow;
-                if (ft == null || ft.replay == "True" || !IsMatchFinished(ft.done, ft.period, ft.time)) return;
+                // FullTimeNow ages out after 75 s. An open card may still receive its own map later.
+                // Keep only the tab controls live. Never reopen a dismissed card or extend its lifetime.
+                if (ft == null) {
+                    if (_ftActive && _ftObject != null) {
+                        SyncFtMapTabs(_igLook.ResolveClubEdge(TryGetOurClubColor()));
+                        if (_ftOthSec != null && _ftOthSec.style.display == DisplayStyle.Flex) SyncFtCupFonts();
+                    }
+                    return;
+                }
+                if (ft.replay == "True" || !IsMatchFinished(ft.done, ft.period, ft.time)) return;
                 if (_ifDelay > 0 && _ifDelay <= 30 && _igSeenAt != DateTime.MinValue && (now - _igSeenAt).TotalSeconds < _ifDelay) return;
                 string key = (ft.date ?? "") + "|" + (ft.home ?? "") + "|" + (ft.away ?? "");
                 if (!_moveBroken && _mvFt.IsClosed(key)) return;
@@ -113,6 +122,13 @@ namespace SeasonReview {
             SetFtDisplay(_ftBody, !folded);
             if (_ftCard != null) _ftCard.style.minHeight = new StyleLength(folded ? 0f : FtCardMinHeight());
         }
+        private void SyncFtMapTabs(Color edge) {
+            bool hasPm = PassMap.TryGet(out var map) && map.Key == _ftShownKey;
+            SetFtDisplay(_ftTabPassLbl, hasPm); SetFtDisplay(_ftTabRow, true);
+            if (!hasPm) _ftTabIdx = 0;
+            SetFtDisplay(_ftDeskPane, _ftTabIdx == 0); SetFtDisplay(_ftPassPane, hasPm && _ftTabIdx == 1);
+            if (hasPm) TickFtPassPane(_igLook, edge);
+        }
         private void PopulateInFmFt(LiveMatch.Detail d) {
             var look = _igLook; var sd = LiveHub.LastSeasonData; Color edge = look.ResolveClubEdge(TryGetOurClubColor()), opp = OppClubRing(look);
             Color win = look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f);
@@ -126,9 +142,7 @@ namespace SeasonReview {
             SetFtText(_ftResBadge, badgeTxt); SetFtText(_ftHomeLbl, ShortClub(d.home)); SetFtText(_ftHsLbl, ScoreText(hs)); SetFtText(_ftDashLbl, " – ");
             SetFtText(_ftAsLbl, ScoreText(@as)); SetFtText(_ftAwayLbl, ShortClub(d.away)); _ftHsLbl.style.color = new StyleColor(d.mineHome ? look.Accent : look.Text);
             _ftAsLbl.style.color = new StyleColor(!d.mineHome ? look.Accent : look.Text); string pkClean = pkTxt.Trim().Replace("(PK ", "(");
-            SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); bool hasPm = HasPassMapTab(); SetFtDisplay(_ftTabPassLbl, hasPm); SetFtDisplay(_ftTabRow, true);   // ft-title-v1 (PC be322ae9: no '리그 데스크' title without a pass map)
-            if (!hasPm) _ftTabIdx = 0; SetFtDisplay(_ftDeskPane, _ftTabIdx == 0); SetFtDisplay(_ftPassPane, hasPm && _ftTabIdx == 1);
-            if (hasPm) TickFtPassPane(look, edge);
+            SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); SyncFtMapTabs(edge);
             int tn = LiveMatch.CopyFtTable(d, _ftTblBuf, out int kickPos, out int nowPos); bool isLeague = tn > 0;
             int on2 = isLeague ? 0 : LiveMatch.CopyFtOthers(d, _ftOthBuf); int ourPlayed = 0, ourPts = 0;
             if (isLeague)
@@ -177,6 +191,7 @@ namespace SeasonReview {
                 SetFtText(_ftLeftTitle, "같은 날 다른 결과"); SetFtText(_ftLeftMeta, roundPart.Length > 0 ? roundPart : comp);
                 _ftLeftMeta.style.color = new StyleColor(look.Dim); SetFtDisplay(_ftOthEmptyLbl, on2 == 0);
                 if (on2 == 0) SetFtText(_ftOthEmptyLbl, "같은 날 다른 컵 결과 없음");
+                else SyncFtCupFonts();
                 for (int i = 0; i < FtOthRows; i++) {
                     bool on = i < on2; SetFtDisplay(_ftOthRows[i], on);
                     if (!on) continue; var o = _ftOthBuf[i]; FormatCupOtherScore(o.Hs, o.As, out string mainSc, out string pkNote);
@@ -712,14 +727,23 @@ namespace SeasonReview {
             _ftTblFoot = GoalLabel("", tagFs, look.Dim, bold: false); _ftTblFoot.style.marginTop = new StyleLength(4f); AllowWrap(_ftTblFoot);
             _ftTblSec.Add(_ftTblFoot); left.Add(_ftTblSec);
             // 2b. Cup same-day results
-            float othScoreW = Mathf.Max(50f, Mathf.Ceil(minFs * 3.0f)); _ftOthSec = MakeFtCol(); _ftOthSec.style.flexGrow = new StyleFloat(1f); SetFtDisplay(_ftOthSec, false);
+            _ftCupMinFs = 0f; _ftOthSec = MakeFtCol(); _ftOthSec.style.flexGrow = new StyleFloat(1f); SetFtDisplay(_ftOthSec, false);
             _ftOthEmptyLbl = GoalLabel("같은 날 다른 컵 결과 없음", bodyFs, look.Dim, bold: false); _ftOthEmptyLbl.style.marginTop = new StyleLength(5f); _ftOthSec.Add(_ftOthEmptyLbl);
             for (int i = 0; i < FtOthRows; i++) {
                 var wrap = MakeFtCol(); wrap.style.marginTop = new StyleLength(i == 0 ? 1f : 2.5f); Pad(wrap, 2f, 1.5f); if (_weblookOn) StyleWebHairlineRow(wrap, look);
-                var r = MakeFtRow(); _ftOthHome[i] = FtCell(look, -1f, true, bodyFs); AllowWrap(_ftOthHome[i]);
-                _ftOthScore[i] = FtCell(look, othScoreW, false, numFs); _ftOthScore[i].style.marginLeft = _ftOthScore[i].style.marginRight = new StyleLength(5f); _ftOthScore[i].style.backgroundColor = new StyleColor(look.CloseBg); Round(_ftOthScore[i], 3f); Pad(_ftOthScore[i], 4f, 1f);
-                Try(() => _ftOthScore[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); Try(() => _ftOthScore[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
-                _ftOthAway[i] = FtCell(look, -1f, false, bodyFs); AllowWrap(_ftOthAway[i]);
+                var r = MakeFtRow();
+                // The names split the remaining width. GoalLabel supplies NoWrap + hidden overflow + ellipsis.
+                _ftOthHome[i] = FtCell(look, -1f, true, bodyFs); _ftOthAway[i] = FtCell(look, -1f, false, bodyFs);
+                _ftOthHome[i].style.flexBasis = _ftOthAway[i].style.flexBasis = new StyleLength(0f);
+                // Let UI Toolkit measure the whole padded score, including both sides of a two-digit result.
+                var score = _ftOthScore[i] = GoalLabel("", numFs, look.Text, bold: true);
+                score.style.width = new StyleLength(StyleKeyword.Auto);
+                score.style.flexGrow = score.style.flexShrink = new StyleFloat(0f);
+                score.style.marginLeft = score.style.marginRight = new StyleLength(5f);
+                score.style.backgroundColor = new StyleColor(look.CloseBg); Round(score, 3f); Pad(score, 4f, 1f);
+                Try(() => score.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                Try(() => score.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip));
+                Try(() => score.style.overflow = new StyleEnum<Overflow>(Overflow.Visible));
                 r.Add(_ftOthHome[i]); r.Add(_ftOthScore[i]); r.Add(_ftOthAway[i]); wrap.Add(r);
                 _ftOthPk[i] = GoalLabel("", tagFs, look.Accent, bold: true); _ftOthPk[i].style.marginTop = new StyleLength(1f); Try(() => _ftOthPk[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter)); wrap.Add(_ftOthPk[i]);
                 _ftOthSec.Add(_ftOthRows[i] = wrap);
