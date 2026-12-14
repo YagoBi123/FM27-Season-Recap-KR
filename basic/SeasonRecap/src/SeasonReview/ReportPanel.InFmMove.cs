@@ -260,6 +260,8 @@ namespace SeasonReview {
                 return bar;
             }
 
+            public void HideGrip() { if (_grip != null) _grip.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }
+
             private static void FloatBtn(Button b, float right) {
                 if (b == null) return;
                 b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f); b.style.right = new StyleLength(right);

@@ -174,7 +174,7 @@ namespace SeasonReview
                 }
                 bool isCap = slot.Kind == "caption";
                 bool needPlay = isCap || slot.Kind == "note";
-                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer));
+                bool show = (!needPlay || inPlay) && (!isCap || (_capOn && !goalOrScorer && !InFmPushStore.WebChatOn));   // chat-one-v1
                 if (show && !slot.Visible && isCap) { slot.ShownAt = now; slot.LastAlpha = -1f; }
                 SetPushSlotDisplay(slot, show);
             }
@@ -723,6 +723,7 @@ namespace SeasonReview
                     if (thin)
                     {
                         var bar = _mvPush[s].BuildHandleBar(this, holder, card, cLook, "비서 자막", false, CentreX(capW), 840f, capW, onCapFold);
+                        _mvPush[s].HideGrip();   // cap-grip-v1 (jacob 20:35 '비서 이상한거'): the 3 px grip line ran over the name tab
                         if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { slot.FoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
                         card.Add(bar);
                     }

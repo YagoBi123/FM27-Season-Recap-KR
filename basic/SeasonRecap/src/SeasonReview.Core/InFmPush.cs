@@ -21,6 +21,11 @@ namespace SeasonReview
         internal static volatile bool On;
 
         internal static string MarkPolled() { PollAsked = true; return _stateJson; }
+        // chat-one-v1 (jacob 12-14 20:35 '비서를 채팅에 넣으면 에펨내에서 나오는건 안나와야' + '경기정보도 · 채팅있으면 필요없을듯'):
+        // the page asks /api/infm?chat=1 while the web fan chat is on screen; then the in-FM 비서 caption + 경기 기록 stay hidden.
+        private static long _chatTicks;
+        internal static void NoteWebChat() { Interlocked.Exchange(ref _chatTicks, DateTime.UtcNow.Ticks); }
+        internal static bool WebChatOn => DateTime.UtcNow.Ticks - Interlocked.Read(ref _chatTicks) < TimeSpan.TicksPerSecond * 6;
 
         internal static void Receive(string body)
         {

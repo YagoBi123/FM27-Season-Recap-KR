@@ -67,6 +67,20 @@ namespace SeasonReview
         internal static float ThinBtnClearRight() => 2f * Mathf.Max(24f, 20f / PpPanelScale()) + 10f;
         internal static float ThinBtnClearHeight() => Mathf.Max(26f, 20f / PpPanelScale() + 4f);
 
+        // info-name-v2 (jacob 20:35 '정보이상한거': '셰필드 유... 0 – 0 브래드포드...'): drop the common club suffix so both names fit the 250 px box.
+        private static readonly string[][] InfoClubSuffix = {
+            new[] { " 유나이티드", " U" }, new[] { " United", " Utd" }, new[] { " 시티", "" }, new[] { " City", "" }, new[] { " 타운", "" }, new[] { " Town", "" },
+            new[] { " 로버스", "" }, new[] { " Rovers", "" }, new[] { " 애슬레틱", "" }, new[] { " Athletic", "" }, new[] { " 앨비언", "" }, new[] { " Albion", "" },
+            new[] { " 카운티", "" }, new[] { " County", "" }, new[] { " 원더러스", "" }, new[] { " Wanderers", "" }, new[] { " 호트스퍼", "" }, new[] { " Hotspur", "" }, new[] { " FC", "" } };
+        private static string InfoClub(string club)
+        {
+            if (string.IsNullOrWhiteSpace(club)) return "?";
+            string c = club.Trim();
+            foreach (var sf in InfoClubSuffix)
+                if (c.Length > sf[0].Length + 1 && c.EndsWith(sf[0], StringComparison.Ordinal)) { c = c.Substring(0, c.Length - sf[0].Length) + sf[1]; break; }
+            return c.Length <= 8 ? c : c.Substring(0, 7) + "…";
+        }
+
         private void TickInFmInfo()
         {
             var now = DateTime.UtcNow;
@@ -91,6 +105,7 @@ namespace SeasonReview
                     SetInfoVisible(false);
                     return;
                 }
+                if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
                 if (InfoButtonsTick(raw.Home + "|" + raw.Away)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
 
                 bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
@@ -184,8 +199,8 @@ namespace SeasonReview
             _infoHasStats = statCount > 0;
             Color homeBarCol = c.MineHome ? edge : look.OpponentEdge;
             Color awayBarCol = c.MineHome ? look.OpponentEdge : edge;
-            SetInfoText(_infoHomeClub, ref _infoHomeClubCache, ShortClub(c.Home));
-            SetInfoText(_infoAwayClub, ref _infoAwayClubCache, ShortClub(c.Away));
+            SetInfoText(_infoHomeClub, ref _infoHomeClubCache, InfoClub(c.Home));
+            SetInfoText(_infoAwayClub, ref _infoAwayClubCache, InfoClub(c.Away));
             {
                 // info-score-v1 + infm-statsb-v1: score between the names (16 px bold in Look B; '·' while spoiler hold is on).
                 bool sc = !spoilerHeld && !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);

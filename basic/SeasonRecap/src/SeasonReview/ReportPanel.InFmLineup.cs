@@ -88,7 +88,8 @@ namespace SeasonReview
                     if (!_luAutoFolded && _luShownAt != DateTime.MinValue && ((now - _luShownAt).TotalSeconds >= LuAutoFoldSeconds || minNum >= 2))
                     {
                         _luAutoFolded = true;
-                        if (!_mvLineup.Folded) { _mvLineup.Folded = true; _mvLineup.ApplyFold(); }
+                        // lineup-end-v1 (jacob 20:35 '오른쪽 선발나오는거'): the folded 선발 header sat over the web chat for minutes; it now just goes
+                        _luDone = true; SetLineupVisible(false); return;
                     }
                     if (_luAutoFolded && _mvLineup.Folded && minNum >= 5) { _luDone = true; SetLineupVisible(false); }
                     _luShownFrames++;

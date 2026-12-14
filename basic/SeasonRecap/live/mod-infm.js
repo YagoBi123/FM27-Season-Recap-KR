@@ -906,7 +906,9 @@
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.pollBusy = true;
     S.pollAt = now;
-    fetch('/api/infm', { cache: 'no-store' })
+    var chatQ = '';   // chat-one-v1: the web fan chat is on screen (stamped by mod-fanchat.js) → FM hides its 비서 caption + 경기 기록
+    try { chatQ = Date.now() - (+localStorage.getItem('yagobi.fc.seen') || 0) < 5000 ? '?chat=1' : ''; } catch (e) { }
+    fetch('/api/infm' + chatQ, { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
