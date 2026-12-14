@@ -23,10 +23,10 @@
   // then every piece we built and dropped as 🧪 실험실, all default OFF. Web keeps 득점 카드 · 채팅 · 정보창.
   var PIECES = [
     { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: true, defPl: 'tr', pl: ['tr'] },
-    { id: 'goal', ic: '⚽', t: 'GOAL', s: '골 순간 스코어 · 득점자 · 도움 · VAR 알림', defOn: true, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 양 팀의 성공 · 실패를 표시해요', defOn: true, pl: [] },
     { id: 'cap', ic: '💬', t: '비서 자막', s: '화면 아래 가운데 비서 한마디 자막', defOn: true, defPl: 'bc', pl: ['bc', 'tc', 'bl'] },
     { id: 'recap', ic: '📒', t: '최근 경기 (결산)', s: 'Ctrl+F6 시즌 결산 창 아래 최근 5경기 보관', defOn: true, defPl: '', pl: [] },
+    { id: 'goal', lab: true, ic: '⚽', t: 'GOAL 띠 (FM 안)', s: '골 · 실점 순간 가운데 띠 (기본: 웹 GOAL + 득점 카드)', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },   // goal-web-v1 (jacob 12-15 01:59 KST '저 인게임자체를 끄고 · 우리는 goal이랑 골 넣은선수정보')
     { id: 'scorer', lab: true, ic: '🌟', t: '득점자 카드', s: '우리 골 직후 선수 얼굴 · 시즌 기록 카드', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'bar', lab: true, ic: '📺', t: '점수 띠', s: '시계 · 점수 · 레드카드 띠', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
     { id: 'info', lab: true, ic: '📊', t: '경기 기록 (정보창)', s: '주요 경기 숫자와 실시간 순위표 5줄 (기본 꺼짐: 채팅 위 숫자 띠와 같음)', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
