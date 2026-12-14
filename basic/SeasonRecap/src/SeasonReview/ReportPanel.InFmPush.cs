@@ -631,7 +631,7 @@ namespace SeasonReview
             if (_clip) card.style.overflow = _hidden;
             if (sub != null)
             {
-                sub.style.maxHeight = new StyleLength(44f);
+                sub.style.maxHeight = new StyleLength(Mathf.Max(44f, 12f / PpPanelScale() * 2.6f));   // Fable S-1
                 if (_wrap) Try(() => sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
                 if (_clip) sub.style.overflow = _hidden;
             }
@@ -645,7 +645,7 @@ namespace SeasonReview
             if (_clip) card.style.overflow = _hidden;
             if (sub != null)
             {
-                sub.style.maxHeight = new StyleLength(42f);
+                sub.style.maxHeight = new StyleLength(Mathf.Max(42f, 12f / PpPanelScale() * 2.6f));   // Fable S-1
                 if (_wrap) Try(() => sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
                 if (_clip) sub.style.overflow = _hidden;
             }

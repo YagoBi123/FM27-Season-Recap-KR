@@ -137,12 +137,12 @@ namespace SeasonReview
             return s.Length <= 3 ? s : s.Substring(0, 3);
         }
 
-        private VisualElement BuildCrestSlot(InFmLook look, float ml, float mr, float minFs, out VisualElement logoEl, out VisualElement iniBox, out Label iniLbl) {
+        private VisualElement BuildCrestSlot(InFmLook look, float ml, float mr, float minFs, out VisualElement logoEl, out VisualElement iniBox, out Label iniLbl, float sz = SbCrestPx) {
             var w = new VisualElement { pickingMode = PickingMode.Ignore };
-            w.style.width = w.style.height = new StyleLength(SbCrestPx); w.style.flexShrink = new StyleFloat(0f); w.style.marginLeft = new StyleLength(ml); w.style.marginRight = new StyleLength(mr);
+            w.style.width = w.style.height = new StyleLength(sz); w.style.flexShrink = new StyleFloat(0f); w.style.marginLeft = new StyleLength(ml); w.style.marginRight = new StyleLength(mr);
             w.style.alignItems = new StyleEnum<Align>(Align.Center); Try(() => w.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
-            logoEl = MakeBarLogoImage(SbCrestPx);
-            iniBox = new VisualElement { pickingMode = PickingMode.Ignore }; iniBox.style.width = iniBox.style.height = new StyleLength(SbCrestPx); iniBox.style.backgroundColor = new StyleColor(look.CloseBg);
+            logoEl = MakeBarLogoImage(sz);
+            iniBox = new VisualElement { pickingMode = PickingMode.Ignore }; iniBox.style.width = iniBox.style.height = new StyleLength(sz); iniBox.style.backgroundColor = new StyleColor(look.CloseBg);
             iniBox.style.borderTopWidth = iniBox.style.borderBottomWidth = iniBox.style.borderLeftWidth = iniBox.style.borderRightWidth = new StyleFloat(1f);
             iniBox.style.borderTopColor = iniBox.style.borderBottomColor = iniBox.style.borderLeftColor = iniBox.style.borderRightColor = new StyleColor(look.Border);
             iniBox.style.alignItems = new StyleEnum<Align>(Align.Center); var ibx = iniBox; Try(() => ibx.style.justifyContent = new StyleEnum<Justify>(Justify.Center));   // merge fix: no out param inside a lambda
@@ -218,8 +218,10 @@ namespace SeasonReview
             float nameFs = Mathf.Max(slim ? 16.5f : 18f, minFs), numFs = Mathf.Max(slim ? 19.5f : 22f, minFs + 2f);
             _barHome = GoalLabel("", nameFs, look.Text, bold: true); _barAway = GoalLabel("", nameFs, look.Text, bold: true);
             for (int i = 0; i < 3; i++) { _barHomeReds[i] = BuildRedCardMark(redCol, 4f, 0f); _barAwayReds[i] = BuildRedCardMark(redCol, 0f, 4f); }
-            var hCrest = BuildCrestSlot(look, 7f, 0f, minFs, out _sbHomeLogo, out _sbHomeIniBox, out _sbHomeIni);
-            var aCrest = BuildCrestSlot(look, 0f, 7f, minFs, out _sbAwayLogo, out _sbAwayIniBox, out _sbAwayIni);
+            // crest-fill-v1 (jacob 12-14 17:32 KST '로고 더 키우자 · 정사각형이 네모 꽉차게'): crest = the row's full square (row height − 4), no inner padding
+            float crestPx = Mathf.Max(SbCrestPx, (stack ? 42f : h) - 4f);
+            var hCrest = BuildCrestSlot(look, 7f, 0f, minFs, out _sbHomeLogo, out _sbHomeIniBox, out _sbHomeIni, crestPx);
+            var aCrest = BuildCrestSlot(look, 0f, 7f, minFs, out _sbAwayLogo, out _sbAwayIniBox, out _sbAwayIni, crestPx);
 
             _barHs = GoalLabel("-", numFs, look.Accent, bold: true);
             _barDash = GoalLabel(paper ? "—" : "–", Mathf.Max(slim ? 16f : 17.5f, minFs), look.Dim, bold: true);

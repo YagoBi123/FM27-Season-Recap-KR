@@ -407,7 +407,7 @@ namespace SeasonReview
                 var line = new VisualElement { pickingMode = PickingMode.Ignore };
                 line.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 line.style.alignItems = new StyleEnum<Align>(Align.Center);
-                line.style.height = new StyleLength(mRow);
+                line.style.minHeight = new StyleLength(Mathf.Max(mRow, Mathf.Ceil(valFs * 1.32f)));   // Fable I-1 (fmsize merge): labels grew, a fixed height put them over the bars
                 float sideValW = Mathf.Max(42f, minFs * 2.5f);
                 _infoStatH[i] = GoalLabel("", valFs, look.Text, bold: true); _infoStatH[i].style.width = new StyleLength(sideValW);
                 _infoStatK[i] = GoalLabel("", bodyFs, look.Dim, bold: _weblookOn); _infoStatK[i].style.flexGrow = new StyleFloat(1f);
@@ -419,6 +419,7 @@ namespace SeasonReview
                 var bars = new VisualElement { pickingMode = PickingMode.Ignore };
                 bars.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 bars.style.height = new StyleLength(3.5f);
+                bars.style.marginTop = new StyleLength(1.5f);
                 var leftTrack = BuildBarTrack(look.CloseBg, rightMargin: 3f, leftMargin: 0f, alignEnd: true, out _infoBarH[i]);
                 var rightTrack = BuildBarTrack(look.CloseBg, rightMargin: 0f, leftMargin: 3f, alignEnd: false, out _infoBarA[i]);
                 bars.Add(leftTrack); bars.Add(rightTrack);
@@ -445,7 +446,7 @@ namespace SeasonReview
                 row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                row.style.height = new StyleLength(mRow);
+                row.style.minHeight = new StyleLength(Mathf.Max(mRow, Mathf.Ceil(bodyFs * 1.32f)));   // Fable I-1
                 Pad(row, 3f, 0f);
                 Round(row, _weblookOn ? 2f : 3f);
                 if (_weblookOn) StyleWebHairlineRow(row, look);
