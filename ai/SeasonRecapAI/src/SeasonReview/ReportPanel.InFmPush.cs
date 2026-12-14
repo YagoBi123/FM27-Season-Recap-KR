@@ -270,8 +270,7 @@ namespace SeasonReview
                 if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, edge, false, false, "");
                 if (slot.IsNoteStyle != isNote)
                 {
-                    slot.IsNoteStyle = isNote; slot.Card.style.width = isNote ? new StyleLength(InfoWidth) : new StyleLength(StyleKeyword.Auto);
-                    slot.Card.style.minWidth = new StyleLength(isNote ? InfoWidth : 260f); slot.Card.style.maxWidth = new StyleLength(isNote ? InfoWidth : 440f);
+                    slot.IsNoteStyle = isNote; SetPushFrame(slot.Card, slot.Sub);
                     slot.HeadRow.style.borderBottomWidth = new StyleFloat(isNote ? 1f : 0f); slot.HeadRow.style.paddingBottom = new StyleLength(isNote ? 6f : 0f);
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(isNote ? 44f : 34f); Round(slot.ImgEl, isNote ? 22f : 6f);
                     if (!isNote) slot.Card.style.opacity = new StyleFloat(1f);
@@ -476,7 +475,7 @@ namespace SeasonReview
                 else { holder.style.left = holder.style.right = new StyleLength(0f); holder.style.top = new StyleLength(112f); holder.style.alignItems = new StyleEnum<Align>(Align.Center); }
 
                 var card = slot.Card = new VisualElement { pickingMode = PickingMode.Ignore };
-                card.style.minWidth = new StyleLength(260f); card.style.maxWidth = new StyleLength(440f);
+                card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(InfoWidth); card.style.height = new StyleLength(PushFrameH); if (_clip) card.style.overflow = _hidden;   // push-frame-v1
                 card.style.backgroundColor = new StyleColor(look.Bg);
                 card.style.borderTopWidth = card.style.borderRightWidth = card.style.borderBottomWidth = new StyleFloat(1f);
                 card.style.borderTopColor = card.style.borderRightColor = card.style.borderBottomColor = new StyleColor(look.Border);
@@ -519,8 +518,8 @@ namespace SeasonReview
                     hText.style.minWidth = new StyleLength(0f);
                     hText.Add(slot.Title = GoalLabel("", 19f, look.Text, bold: true));
                     slot.Sub = GoalLabel("", 18f, look.Dim, bold: false); slot.Sub.style.marginTop = new StyleLength(2f);
-                    hText.Add(slot.Sub); head.Add(slot.ImgEl); head.Add(slot.CapBadge); head.Add(hText);
-                    if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 680f, 840f, 560f, f => { SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache)); SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0])); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
+                    hText.Add(slot.Sub); head.Add(slot.ImgEl); head.Add(slot.CapBadge); head.Add(hText); SetPushFrame(card, slot.Sub);
+                    if (_moveOn) _mvPush[s].AttachHeader(this, head, holder, card, look, false, 680f, 840f, 560f, f => { slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(PushFrameH); SetIpDisplay(slot.Sub, !f && !string.IsNullOrEmpty(slot.SubCache)); SetIpDisplay(slot.LinesWrap, !f && !string.IsNullOrEmpty(slot.LineCache[0])); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
                     card.Add(head);
 
                     slot.LinesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -543,7 +542,7 @@ namespace SeasonReview
                     slot.Title = GoalLabel("", 18f, look.Text, bold: true); slot.Title.style.flexGrow = slot.Title.style.flexShrink = new StyleFloat(1f);
                     slot.Sub = GoalLabel("", 18f, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(8f);
                     head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); int si = s;
-                    if (_moveOn) _mvPush[si].AttachHeader(this, head, holder, card, look, place == "tr" || place == "br", place == "tc" || place == "c" ? 760f : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), 388f, f => { SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache))); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
+                    if (_moveOn) _mvPush[si].AttachHeader(this, head, holder, card, look, place == "tr" || place == "br", place == "tc" || place == "c" ? 760f : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), 388f, f => { slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(PushFrameH); SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache))); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
                     card.Add(head);
                     slot.BodyRow = new VisualElement { pickingMode = PickingMode.Ignore }; slot.BodyRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); slot.BodyRow.style.alignItems = new StyleEnum<Align>(Align.Center); slot.BodyRow.style.marginTop = new StyleLength(6f);
                     slot.ImgEl = new Image { pickingMode = PickingMode.Ignore }; slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(34f); slot.ImgEl.style.marginRight = new StyleLength(10f); slot.ImgEl.style.flexShrink = new StyleFloat(0f); slot.ImgEl.style.backgroundColor = new StyleColor(look.CloseBg); slot.ImgEl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_clip) slot.ImgEl.style.overflow = _hidden;
@@ -577,6 +576,22 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM push (lab): built {IpSlotCount} reusable slots inside FM in {_ipCreateMs:0.0} ms, {how}.");
         }
 
+        // push-frame-v1 (jacob 12-14 '경기정보 나오는 틀은 한 사이즈로 해서 거기 다 맞추는 식'): every match-info card (push, note,
+        // notice, mcard, recap) = one frame, the 정보창 width x PushFrameH; the text wraps and is cut inside it, the size never jumps.
+        private const float PushFrameH = 160f;
+        private void SetPushFrame(VisualElement card, Label sub)
+        {
+            card.style.width = card.style.minWidth = card.style.maxWidth = new StyleLength(InfoWidth);
+            card.style.height = new StyleLength(PushFrameH);
+            if (_clip) card.style.overflow = _hidden;
+            if (sub != null)
+            {
+                sub.style.maxHeight = new StyleLength(48f);   // two lines
+                if (_wrap) Try(() => sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
+                if (_clip) sub.style.overflow = _hidden;
+            }
+        }
+
         private void ApplyPushKindStyle(IpSlot slot, InFmLook look, Color edge, bool isCap, bool hasImg, string title)
         {
             if (isCap)
@@ -584,6 +599,7 @@ namespace SeasonReview
                 if (!slot.IsCapStyle)
                 {
                     slot.IsCapStyle = true;
+                    slot.Card.style.width = new StyleLength(StyleKeyword.Auto); slot.Card.style.height = new StyleLength(StyleKeyword.Auto);   // the 비서 caption (bottom centre) keeps its own subtitle size
                     slot.Card.style.minWidth = new StyleLength(320f); slot.Card.style.maxWidth = new StyleLength(760f);
                     Round(slot.Card, 9f); Pad(slot.Card, 18f, 11f);
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(40f); Round(slot.ImgEl, 20f);
@@ -607,13 +623,12 @@ namespace SeasonReview
             else if (slot.IsCapStyle)
             {
                 slot.IsCapStyle = false;
-                slot.Card.style.minWidth = new StyleLength(260f); slot.Card.style.maxWidth = new StyleLength(440f);
                 Round(slot.Card, 7f); Pad(slot.Card, 15f, 10f);
                 slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(34f); Round(slot.ImgEl, 0f);
                 slot.Title.style.fontSize = new StyleLength(19f);
                 slot.Sub.style.fontSize = new StyleLength(18f); slot.Sub.style.marginTop = new StyleLength(2f);
-                slot.Sub.style.maxHeight = new StyleLength(StyleKeyword.Null);
                 if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap));
+                SetPushFrame(slot.Card, slot.Sub);
                 Try(() => slot.Sub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Normal));
                 SetIpDisplay(slot.TopBand, false); SetIpDisplay(slot.CapBadge, false);
                 if (slot.LastAlpha != 1f) { slot.LastAlpha = 1f; slot.Card.style.opacity = new StyleFloat(1f); }
