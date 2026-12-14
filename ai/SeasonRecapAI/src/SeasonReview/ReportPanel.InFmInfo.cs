@@ -15,8 +15,12 @@ namespace SeasonReview
     {
         // info-narrow-v1 + infm-fmsize-v1: compact mini & regular frames tuned to FM text scale (1080p x0.8, 720p x0.667, >=12 actual px floor).
         private const float InfoCardW = 240f, InfoMiniW = 216f;
-        private bool _infoMini;
-        private float InfoW => _infoMini ? Mathf.Max(InfoMiniW, (12f / PpPanelScale()) * 14.4f) : Mathf.Max(InfoCardW, (12f / PpPanelScale()) * 15.6f);
+        private bool _infoMini, _infoBuiltLookB;
+        private static bool WantInfoLookB() => !InFmCfg.HasJson || !string.Equals(InFmCfg.GetStr("info", "look", "b"), "old", StringComparison.OrdinalIgnoreCase);
+        // infm-statsb-v1 (52c): broadcast stats B width = 250 actual px at 1080p (InFmTextK 0.8 -> 312.5 panel units).
+        private static float InfoLookBW => Mathf.Max(250f / InFmTextK(), (12f / PpPanelScale()) * 19.5f);
+        private float InfoW => _infoBuiltLookB ? InfoLookBW
+            : (_infoMini ? Mathf.Max(InfoMiniW, (12f / PpPanelScale()) * 14.4f) : Mathf.Max(InfoCardW, (12f / PpPanelScale()) * 15.6f));
         private float InfoBarMaxNow => _infoMini ? Mathf.Max(76f, (InfoW - 24f) * 0.5f) : Mathf.Max(98f, (InfoW - 28f) * 0.5f);
         private const float InfoWidth = 330f,   // shared frame constant for InFmFlow.cs compatibility
                               InfoRowHeight = 22f, InfoTopY = 106f, InfoBelowBarY = 150f, InfoBottomY = 144f, InfoSideX = 24f, InfoBarMax = 128f;
@@ -26,9 +30,11 @@ namespace SeasonReview
         private GameObject _infoObject;
         private PanelSettings _infoSettings;
         private Label _infoVs; private string _infoVsCache; private float _infoVsFs, _infoVsScFs;
-        private VisualElement _infoHolder, _infoCard, _infoTopBand, _infoPagePill, _infoPagePillTbl, _infoHomeMark, _infoAwayMark, _infoStatsPage, _infoTablePage;
+        private VisualElement _infoHolder, _infoCard, _infoTopBand, _infoFooterRow, _infoPagePill, _infoPagePillTbl, _infoHomeMark, _infoAwayMark, _infoStatsPage, _infoTablePage;
         private Label _infoHeaderTitle, _infoHeaderPage, _infoHeaderPageTbl, _infoFoldLbl, _infoHomeClub, _infoAwayClub;
         private bool _infoBuiltThin;
+        private string _infoMinDisp = "";
+        private readonly int[] _infoLookBOrder = new int[InfoMaxStats];
 
         private readonly VisualElement[] _infoStatRows = new VisualElement[InfoMaxStats], _infoBarH = new VisualElement[InfoMaxStats], _infoBarA = new VisualElement[InfoMaxStats];
         private readonly Label[] _infoStatH = new Label[InfoMaxStats], _infoStatK = new Label[InfoMaxStats], _infoStatA = new Label[InfoMaxStats];
@@ -97,7 +103,8 @@ namespace SeasonReview
                 if (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos) { SetInfoVisible(false); return; }   // pk-info-v1 (PC fef7fced): the shoot-out tracker owns the top centre
 
                 bool belowBar = BarShown && _barPlace == _infoPlace && _infoPlace != "bl";
-                if (_infoObject == null || _infoBuiltPlace != _infoPlace || _infoBuiltThin != (_uiThin && !_moveBroken))
+                bool wantLookB = WantInfoLookB();
+                if (_infoObject == null || _infoBuiltPlace != _infoPlace || _infoBuiltLookB != wantLookB || _infoBuiltThin != (_uiThin && !_moveBroken))
                 {
                     if (_infoObject != null) HideInFmInfo("place changed");
                     BuildInFmInfo(belowBar);
@@ -159,13 +166,18 @@ namespace SeasonReview
                 _infoHasTable = false;
             }
 
-            var look = TopPartLook;
+            var look = _infoBuiltLookB ? ResolveInfoLookB() : TopPartLook;
             var edge = look.ResolveClubEdge(TryGetOurClubColor());
             if (edge != _infoAppliedEdge)
             {
                 _infoAppliedEdge = edge; _infoTeamsMineSet = false; _infoCard.style.borderLeftColor = new StyleColor(edge);
-                _infoTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f));
+                if (_infoTopBand != null) _infoTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f));
                 for (int i = 0; i < InfoTableRows; i++) _infoTblMineState[i] = 0;
+            }
+            if (_infoBuiltLookB)
+            {
+                string nextMin = FormatMinute(c.Min);
+                if (nextMin != _infoMinDisp) { _infoMinDisp = nextMin; UpdateInfoLookBFooterTitle(_infoShownPage >= 0 ? _infoShownPage : _infoPage); }
             }
             int statCount = LiveMatch.CopyMatchStats(_infoStatBuf);
             _infoHasStats = statCount > 0;
@@ -174,9 +186,11 @@ namespace SeasonReview
             SetInfoText(_infoHomeClub, ref _infoHomeClubCache, ShortClub(c.Home));
             SetInfoText(_infoAwayClub, ref _infoAwayClubCache, ShortClub(c.Away));
             {
-                // info-score-v1: score between the names (FM's own numbers; kept hidden while the spoiler hold is on).
+                // info-score-v1 + infm-statsb-v1: score between the names (16 px bold in Look B; '·' while spoiler hold is on).
                 bool sc = !spoilerHeld && !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
-                string mid = sc ? c.Hs.Trim() + " - " + c.As.Trim() : (_infoMini ? "·" : "VS");
+                string mid = _infoBuiltLookB
+                    ? (sc ? c.Hs.Trim() + " – " + c.As.Trim() : "·")
+                    : (sc ? c.Hs.Trim() + " - " + c.As.Trim() : (_infoMini ? "·" : "VS"));
                 if (_infoVs != null && mid != _infoVsCache)
                 {
                     _infoVsCache = mid; _infoVs.text = mid;
@@ -188,33 +202,50 @@ namespace SeasonReview
             {
                 _infoTeamsMineSet = true; _infoTeamsMineHome = c.MineHome;
                 _infoHomeMark.style.backgroundColor = new StyleColor(homeBarCol); _infoAwayMark.style.backgroundColor = new StyleColor(awayBarCol);
-                _infoHomeClub.style.color = new StyleColor(c.MineHome ? look.Text : look.Dim); _infoAwayClub.style.color = new StyleColor(c.MineHome ? look.Dim : look.Text);
-                Try(() => _infoHomeClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
-                Try(() => _infoAwayClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
+                if (_infoBuiltLookB)
+                {
+                    _infoHomeClub.style.color = new StyleColor(c.MineHome ? look.Text : look.Dim);
+                    _infoAwayClub.style.color = new StyleColor(c.MineHome ? look.Dim : look.Text);
+                    Try(() => _infoHomeClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
+                    Try(() => _infoAwayClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
+                }
+                else
+                {
+                    _infoHomeClub.style.color = new StyleColor(c.MineHome ? look.Text : look.Dim); _infoAwayClub.style.color = new StyleColor(c.MineHome ? look.Dim : look.Text);
+                    Try(() => _infoHomeClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
+                    Try(() => _infoAwayClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
+                }
             }
 
-            for (int i = 0; i < InfoMaxStats; i++)
+            if (_infoBuiltLookB)
             {
-                bool show = i < statCount;
-                var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-                if (_infoStatRows[i].style.display != want) _infoStatRows[i].style.display = new StyleEnum<DisplayStyle>(want);
-                if (!show) continue;
+                RefreshInfoLookBStats(statCount, look);
+            }
+            else
+            {
+                for (int i = 0; i < InfoMaxStats; i++)
+                {
+                    bool show = i < statCount;
+                    var want = show ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (_infoStatRows[i].style.display != want) _infoStatRows[i].style.display = new StyleEnum<DisplayStyle>(want);
+                    if (!show) continue;
 
-                var s = _infoStatBuf[i];
-                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], FormatStatNumber(s.Home, s.Decimals, s.Percent));
-                SetInfoText(_infoStatK[i], ref _infoStatKCache[i], s.Label);
-                SetInfoText(_infoStatA[i], ref _infoStatACache[i], FormatStatNumber(s.Away, s.Decimals, s.Percent));
-                byte hTone = s.Home > s.Away + 0.01 ? (byte)2 : (byte)1, aTone = s.Away > s.Home + 0.01 ? (byte)2 : (byte)1;
-                if (hTone != _infoStatHTone[i]) { _infoStatHTone[i] = hTone; _infoStatH[i].style.color = new StyleColor(hTone == 2 ? look.Accent : look.Text); }
-                if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
+                    var s = _infoStatBuf[i];
+                    SetInfoText(_infoStatH[i], ref _infoStatHCache[i], FormatStatNumber(s.Home, s.Decimals, s.Percent));
+                    SetInfoText(_infoStatK[i], ref _infoStatKCache[i], s.Label);
+                    SetInfoText(_infoStatA[i], ref _infoStatACache[i], FormatStatNumber(s.Away, s.Decimals, s.Percent));
+                    byte hTone = s.Home > s.Away + 0.01 ? (byte)2 : (byte)1, aTone = s.Away > s.Home + 0.01 ? (byte)2 : (byte)1;
+                    if (hTone != _infoStatHTone[i]) { _infoStatHTone[i] = hTone; _infoStatH[i].style.color = new StyleColor(hTone == 2 ? look.Accent : look.Text); }
+                    if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
 
-                double sum = Math.Max(0.001, s.Home + s.Away);
-                float hw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * InfoBarMaxNow);
-                float aw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * InfoBarMaxNow);
-                if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(hw); }
-                if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(aw); }
-                if (_infoBarHCol[i] != homeBarCol) { _infoBarHCol[i] = homeBarCol; _infoBarH[i].style.backgroundColor = new StyleColor(homeBarCol); }
-                if (_infoBarACol[i] != awayBarCol) { _infoBarACol[i] = awayBarCol; _infoBarA[i].style.backgroundColor = new StyleColor(awayBarCol); }
+                    double sum = Math.Max(0.001, s.Home + s.Away);
+                    float hw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Home / sum)) * InfoBarMaxNow);
+                    float aw = s.Home <= 0 && s.Away <= 0 ? 0f : Mathf.Round(Mathf.Clamp01((float)(s.Away / sum)) * InfoBarMaxNow);
+                    if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(hw); }
+                    if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(aw); }
+                    if (_infoBarHCol[i] != homeBarCol) { _infoBarHCol[i] = homeBarCol; _infoBarH[i].style.backgroundColor = new StyleColor(homeBarCol); }
+                    if (_infoBarACol[i] != awayBarCol) { _infoBarACol[i] = awayBarCol; _infoBarA[i].style.backgroundColor = new StyleColor(awayBarCol); }
+                }
             }
 
             if (spoilerHeld) return;
@@ -245,8 +276,9 @@ namespace SeasonReview
                 if (_infoTblMineState[i] != mineState)
                 {
                     _infoTblMineState[i] = mineState;
-                    _infoTblRows[i].style.backgroundColor = new StyleColor(r.Mine ? (_weblookOn ? look.CloseBg : mineBg) : (!_weblookOn && i % 2 == 1 ? new Color(1f, 1f, 1f, 0.03f) : clearBg));
-                    if (_weblookOn) { _infoTblRows[i].style.borderLeftWidth = new StyleFloat(r.Mine ? 3f : 0f); _infoTblRows[i].style.borderLeftColor = new StyleColor(look.Accent); }
+                    bool webRow = _weblookOn || _infoBuiltLookB;
+                    _infoTblRows[i].style.backgroundColor = new StyleColor(r.Mine ? (webRow ? look.CloseBg : mineBg) : (!webRow && i % 2 == 1 ? new Color(1f, 1f, 1f, 0.03f) : clearBg));
+                    if (webRow) { _infoTblRows[i].style.borderLeftWidth = new StyleFloat(r.Mine ? 3f : 0f); _infoTblRows[i].style.borderLeftColor = new StyleColor(look.Accent); }
                     _infoTblTeam[i].style.color = new StyleColor(r.Mine ? look.Accent : look.Text);
                     _infoTblPts[i].style.color = new StyleColor(r.Mine ? look.Accent : look.Text);
                     Try(() => _infoTblTeam[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(r.Mine ? FontStyle.Bold : FontStyle.Normal));
@@ -277,12 +309,19 @@ namespace SeasonReview
                 _infoShownPage = target;
                 _infoStatsPage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 0 ? DisplayStyle.Flex : DisplayStyle.None);
                 _infoTablePage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 1 ? DisplayStyle.Flex : DisplayStyle.None);
-                string ttl = target == 0 ? "경기 기록" : "실시간 순위";
-                if (_infoHeaderTitle != null) SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, ttl);
-                if (_infoFoldLbl != null && _infoFoldLbl.text != ttl) _infoFoldLbl.text = ttl;
+                if (_infoBuiltLookB)
+                {
+                    UpdateInfoLookBFooterTitle(target);
+                }
+                else
+                {
+                    string ttl = target == 0 ? "경기 기록" : "실시간 순위";
+                    if (_infoHeaderTitle != null) SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, ttl);
+                    if (_infoFoldLbl != null && _infoFoldLbl.text != ttl) _infoFoldLbl.text = ttl;
+                }
                 _infoLastOpacity = -1f;
             }
-            string pgTxt = _infoHasStats && _infoHasTable ? (_infoMini ? (target == 0 ? "1/2" : "2/2") : (target == 0 ? "1 / 2" : "2 / 2")) : "";
+            string pgTxt = _infoBuiltLookB ? "" : (_infoHasStats && _infoHasTable ? (_infoMini ? (target == 0 ? "1/2" : "2/2") : (target == 0 ? "1 / 2" : "2 / 2")) : "");
             if (_infoHeaderPage != null) SetInfoText(_infoHeaderPage, ref _infoHeaderPageCache, pgTxt);
             if (_infoHeaderPageTbl != null && _infoHeaderPageTbl.text != pgTxt) _infoHeaderPageTbl.text = pgTxt;
             var pgDisp = !folded && pgTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -319,13 +358,21 @@ namespace SeasonReview
             _infoBelowBar = belowBar;
             root.pickingMode = PickingMode.Ignore;
 
-            var look = TopPartLook;
+            _infoBuiltLookB = WantInfoLookB();
+            _infoBuiltThin = _uiThin && !_moveBroken;
+            var look = _infoBuiltLookB ? ResolveInfoLookB() : TopPartLook;
             _infoHolder = new VisualElement { pickingMode = PickingMode.Ignore };
             _infoHolder.style.position = new StyleEnum<Position>(Position.Absolute);
             _infoHolder.style.alignItems = new StyleEnum<Align>(_infoPlace == "tc" ? Align.Center : _infoPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
             if (_infoPlace == "bl") { _infoHolder.style.left = new StyleLength(InfoSideX); _infoHolder.style.bottom = new StyleLength(InfoBottomY); }
             else if (_infoPlace == "tr") { _infoHolder.style.right = new StyleLength(InfoSideX); _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY); }
             else { _infoHolder.style.left = new StyleLength(0f); _infoHolder.style.right = new StyleLength(0f); _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY); }
+
+            if (_infoBuiltLookB)
+            {
+                BuildInFmInfoLookB(belowBar, t0, how, root, look);
+                return;
+            }
 
             _infoAppliedEdge = look.ResolveClubEdge(TryGetOurClubColor());
             _infoCard = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -478,6 +525,339 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM info (lab): built inside FM at '{_infoPlace}' in {_infoCreateMs:0.0} ms, {how}.");
         }
 
+        private InFmLook ResolveInfoLookB()
+        {
+            if (_partsOn && _activeTopPart != TopPartKind.None) return TopPartLook;
+            bool customSet = _setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
+            return customSet ? _igLook : InFmLook.MukWeb;
+        }
+
+        private void UpdateInfoLookBFooterTitle(int page)
+        {
+            string baseTtl = page == 1 ? "실시간 순위" : "경기 기록";
+            string full = !string.IsNullOrEmpty(_infoMinDisp) ? (baseTtl + " · " + _infoMinDisp) : baseTtl;
+            if (_infoHeaderTitle != null) SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, full);
+            if (_infoFoldLbl != null && _infoFoldLbl.text != full) _infoFoldLbl.text = full;
+        }
+
+        private static string ShortenLookBStatLabel(string label) =>
+            string.Equals(label, "유효 슈팅", StringComparison.Ordinal) ? "유효"
+            : string.Equals(label, "점유율", StringComparison.Ordinal) ? "점유"
+            : string.Equals(label, "패스 성공률", StringComparison.Ordinal) ? "패스"
+            : label ?? "";
+
+        private void RefreshInfoLookBStats(int statCount, InFmLook look)
+        {
+            bool hasCustomStats = InFmCfg.HasJson && !string.IsNullOrWhiteSpace(InFmCfg.GetStr("info", "stats", null));
+            int outCount = 0;
+            if (!hasCustomStats)
+            {
+                // Canonical 4-row broadcast order: xG -> 슈팅 -> 유효(유효 슈팅) -> 점유(점유율)
+                int iXg = -1, iSh = -1, iSot = -1, iPoss = -1;
+                for (int i = 0; i < statCount; i++)
+                {
+                    string lb = _infoStatBuf[i].Label;
+                    if (lb == "xG") iXg = i;
+                    else if (lb == "슈팅") iSh = i;
+                    else if (lb == "유효 슈팅") iSot = i;
+                    else if (lb == "점유율") iPoss = i;
+                }
+                if (iXg >= 0) _infoLookBOrder[outCount++] = iXg;
+                if (iSh >= 0) _infoLookBOrder[outCount++] = iSh;
+                if (iSot >= 0) _infoLookBOrder[outCount++] = iSot;
+                if (iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
+                for (int i = 0; i < statCount && outCount < 4; i++)
+                {
+                    if (i != iXg && i != iSh && i != iSot && i != iPoss) _infoLookBOrder[outCount++] = i;
+                }
+            }
+            else
+            {
+                int cap = Math.Min(InfoMaxStats, statCount);
+                for (int i = 0; i < cap; i++) _infoLookBOrder[outCount++] = i;
+            }
+
+            Color leadCol = look.Text;
+            Color trailCol = look.Light ? look.Dim : new Color(0.58f, 0.58f, 0.60f, 1f);
+            Color tieCol = look.Light ? look.Dim : new Color(0.74f, 0.74f, 0.76f, 1f);
+
+            for (int i = 0; i < InfoMaxStats; i++)
+            {
+                bool show = i < outCount;
+                var want = show ? DisplayStyle.Flex : DisplayStyle.None;
+                if (_infoStatRows[i].style.display != want) _infoStatRows[i].style.display = new StyleEnum<DisplayStyle>(want);
+                if (!show) continue;
+
+                var s = _infoStatBuf[_infoLookBOrder[i]];
+                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], FormatStatNumber(s.Home, s.Decimals, s.Percent));
+                SetInfoText(_infoStatK[i], ref _infoStatKCache[i], ShortenLookBStatLabel(s.Label));
+                SetInfoText(_infoStatA[i], ref _infoStatACache[i], FormatStatNumber(s.Away, s.Decimals, s.Percent));
+
+                bool hLead = s.Home > s.Away + 0.005, aLead = s.Away > s.Home + 0.005;
+                byte hTone = hLead ? (byte)3 : aLead ? (byte)1 : (byte)2;
+                byte aTone = aLead ? (byte)3 : hLead ? (byte)1 : (byte)2;
+                if (hTone != _infoStatHTone[i])
+                {
+                    _infoStatHTone[i] = hTone;
+                    _infoStatH[i].style.color = new StyleColor(hTone == 3 ? leadCol : hTone == 1 ? trailCol : tieCol);
+                    Try(() => _infoStatH[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(hTone == 3 ? FontStyle.Bold : FontStyle.Normal));
+                }
+                if (aTone != _infoStatATone[i])
+                {
+                    _infoStatATone[i] = aTone;
+                    _infoStatA[i].style.color = new StyleColor(aTone == 3 ? leadCol : aTone == 1 ? trailCol : tieCol);
+                    Try(() => _infoStatA[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(aTone == 3 ? FontStyle.Bold : FontStyle.Normal));
+                }
+            }
+        }
+
+        private void BuildInFmInfoLookB(bool belowBar, long t0, string how, VisualElement root, InFmLook look)
+        {
+            float tk = InFmTextK();
+            float minFs = 12f / PpPanelScale();
+            bool is720 = PpPanelScale() < 0.72f;
+            float centerFs = is720 ? minFs : (10f / tk);          // 10.0 actual px @ 1080p, 12.0 actual px @ 720p
+            float footFs = is720 ? minFs : Mathf.Max(13f, 10.5f / tk);
+            float tagFs = Mathf.Max(15f, minFs);
+            float bodyFs = Mathf.Max(16.5f, minFs);               // 13.2 actual px @ 1080p
+            float valFs = Mathf.Max(17f, minFs + 0.5f);           // 13.6 actual px @ 1080p
+            float scoreFs = Mathf.Max(16f / tk, minFs + 1.5f);    // 16.0 actual px @ 1080p
+            float mRow = Mathf.Max(19.5f / tk, Mathf.Ceil(valFs * 1.32f));
+
+            _infoMini = false;
+            _infoAppliedEdge = look.ResolveClubEdge(TryGetOurClubColor());
+            _infoCard = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _infoCard.style.width = new StyleLength(InfoW * InFmCfg.ScaleFactor("info"));
+            _infoCard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            var ibg = CfgBg(look.Bg, "info");
+            _infoCard.style.backgroundColor = new StyleColor(new Color(ibg.r, ibg.g, ibg.b, Mathf.Max(ibg.a, 0.96f)));
+            _infoCard.style.borderTopWidth = _infoCard.style.borderRightWidth = _infoCard.style.borderBottomWidth = new StyleFloat(1f);
+            _infoCard.style.borderTopColor = _infoCard.style.borderRightColor = _infoCard.style.borderBottomColor = new StyleColor(look.Border);
+            _infoCard.style.borderLeftWidth = new StyleFloat(Mathf.Max(4f, 4f / tk));
+            _infoCard.style.borderLeftColor = new StyleColor(_infoAppliedEdge);
+            if (_clip) _infoCard.style.overflow = _hidden;
+            Round(_infoCard, 3.5f);
+            Pad(_infoCard, 0f, 0f);
+
+            _infoTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoTopBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _infoCard.Add(_infoTopBand);
+            DecorateTopPart(_infoCard, _infoTopBand, look, isBar: false);
+
+            _infoBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoBody.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            _infoPagePill = _infoPagePillTbl = null;
+            _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = null;
+
+            // Page 1: Broadcast Match Stats (#1f1f1f score header + 4 bar-less stat rows)
+            _infoStatsPage = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoStatsPage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+
+            var teamsRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            teamsRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            teamsRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            teamsRow.style.minHeight = new StyleLength(Mathf.Max(27f / tk, minFs + 11f));
+            teamsRow.style.backgroundColor = new StyleColor(look.Light ? look.CloseBg : new Color(31f / 255f, 31f / 255f, 31f / 255f, 1f));
+            teamsRow.style.borderBottomWidth = new StyleFloat(1f);
+            teamsRow.style.borderBottomColor = new StyleColor(new Color(0.16f, 0.16f, 0.17f, 1f));
+            Pad(teamsRow, 11f, 5.5f);
+
+            var homeWing = new VisualElement { pickingMode = PickingMode.Ignore };
+            homeWing.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            homeWing.style.alignItems = new StyleEnum<Align>(Align.Center);
+            homeWing.style.flexGrow = new StyleFloat(1f);
+            homeWing.style.flexBasis = new StyleLength(0f);
+            _infoHomeMark = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoHomeMark.style.width = new StyleLength(Mathf.Max(4f, 4f / tk));
+            _infoHomeMark.style.height = new StyleLength(Mathf.Max(13f / tk, 14f));
+            _infoHomeMark.style.marginRight = new StyleLength(6f);
+            _infoHomeMark.style.flexShrink = new StyleFloat(0f);
+            Round(_infoHomeMark, 1.5f);
+            _infoHomeClub = GoalLabel("", bodyFs, look.Text, bold: true);
+            homeWing.Add(_infoHomeMark);
+            homeWing.Add(_infoHomeClub);
+
+            var vsLbl = GoalLabel("·", scoreFs, look.Dim, bold: true);
+            vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(8f);
+            vsLbl.style.flexShrink = new StyleFloat(0f);
+            Try(() => vsLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            _infoVs = vsLbl;
+            _infoVsCache = null;
+            _infoVsFs = scoreFs;
+            _infoVsScFs = scoreFs;
+
+            var awayWing = new VisualElement { pickingMode = PickingMode.Ignore };
+            awayWing.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            awayWing.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => awayWing.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
+            awayWing.style.flexGrow = new StyleFloat(1f);
+            awayWing.style.flexBasis = new StyleLength(0f);
+            _infoAwayClub = GoalLabel("", bodyFs, look.Dim, bold: true);
+            Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+            _infoAwayMark = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoAwayMark.style.width = new StyleLength(Mathf.Max(4f, 4f / tk));
+            _infoAwayMark.style.height = new StyleLength(Mathf.Max(13f / tk, 14f));
+            _infoAwayMark.style.marginLeft = new StyleLength(6f);
+            _infoAwayMark.style.flexShrink = new StyleFloat(0f);
+            Round(_infoAwayMark, 1.5f);
+            awayWing.Add(_infoAwayClub);
+            awayWing.Add(_infoAwayMark);
+
+            teamsRow.Add(homeWing);
+            teamsRow.Add(vsLbl);
+            teamsRow.Add(awayWing);
+            _infoStatsPage.Add(teamsRow);
+
+            var statsList = new VisualElement { pickingMode = PickingMode.Ignore };
+            statsList.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            Pad(statsList, 12.5f, 6.5f);
+            float sideValW = Mathf.Max(56f, minFs * 3.4f);
+            Color midGray = look.Light ? look.Dim : new Color(0.56f, 0.56f, 0.58f, 1f);
+            for (int i = 0; i < InfoMaxStats; i++)
+            {
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                line.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                line.style.alignItems = new StyleEnum<Align>(Align.Center);
+                line.style.minHeight = new StyleLength(mRow);
+                if (i > 0) line.style.marginTop = new StyleLength(1.5f);
+
+                _infoStatH[i] = GoalLabel("", valFs, look.Text, bold: true);
+                _infoStatH[i].style.width = new StyleLength(sideValW);
+                _infoStatK[i] = GoalLabel("", centerFs, midGray, bold: false);
+                _infoStatK[i].style.flexGrow = new StyleFloat(1f);
+                Try(() => _infoStatK[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+                _infoStatA[i] = GoalLabel("", valFs, look.Dim, bold: false);
+                _infoStatA[i].style.width = new StyleLength(sideValW);
+                Try(() => _infoStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+
+                line.Add(_infoStatH[i]);
+                line.Add(_infoStatK[i]);
+                line.Add(_infoStatA[i]);
+                statsList.Add(_infoStatRows[i] = line);
+                _infoBarH[i] = _infoBarA[i] = null;
+                _infoStatHCache[i] = _infoStatKCache[i] = _infoStatACache[i] = null;
+                _infoBarHWidth[i] = _infoBarAWidth[i] = -1f;
+                _infoStatHTone[i] = _infoStatATone[i] = 0;
+                _infoBarHCol[i] = _infoBarACol[i] = default;
+            }
+            _infoStatsPage.Add(statsList);
+
+            // Page 2: Live 5-row league table fitted cleanly inside the 250 px width
+            _infoTablePage = new VisualElement { pickingMode = PickingMode.Ignore };
+            _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _infoTablePage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            Pad(_infoTablePage, 10.5f, 6.5f);
+            float tPosW = Mathf.Max(23f, minFs * 1.4f), tArrW = Mathf.Max(15f, minFs * 0.95f);
+            float tPlW = Mathf.Max(31f, minFs * 1.95f), tPtW = Mathf.Max(35f, minFs * 2.1f);
+            var th = new VisualElement { pickingMode = PickingMode.Ignore };
+            th.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            th.style.alignItems = new StyleEnum<Align>(Align.Center);
+            StyleWebColBand(th, look);
+            th.style.marginBottom = new StyleLength(1.5f);
+            var c1 = BuildTableCell(tPosW, look.Dim, true, false, tagFs); c1.text = "순";
+            var c2 = BuildTableCell(tArrW, look.Dim, true, false, tagFs);
+            var c3 = GoalLabel("팀", tagFs, look.Dim, true); c3.style.flexGrow = new StyleFloat(1f);
+            var c4 = BuildTableCell(tPlW, look.Dim, true, true, tagFs); c4.text = "경기";
+            var c5 = BuildTableCell(44f, look.Dim, true, true, tagFs); c5.text = "득실";
+            var c6 = BuildTableCell(tPtW, look.Dim, true, true, tagFs); c6.text = "승점";
+            c5.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            th.Add(c1); th.Add(c2); th.Add(c3); th.Add(c4); th.Add(c5); th.Add(c6);
+            _infoTablePage.Add(th);
+            for (int i = 0; i < InfoTableRows; i++)
+            {
+                var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                row.style.alignItems = new StyleEnum<Align>(Align.Center);
+                row.style.minHeight = new StyleLength(Mathf.Max(mRow, Mathf.Ceil(bodyFs * 1.32f)));
+                Pad(row, 3.5f, 0f);
+                Round(row, 2f);
+                StyleWebHairlineRow(row, look);
+
+                _infoTblPos[i] = BuildTableCell(tPosW, look.Dim, bold: true, rightAlign: false, bodyFs);
+                _infoTblArr[i] = BuildTableCell(tArrW, look.Dim, bold: true, rightAlign: false, tagFs);
+                _infoTblTeam[i] = GoalLabel("", bodyFs, look.Text, bold: true);
+                _infoTblTeam[i].style.flexGrow = _infoTblTeam[i].style.flexShrink = new StyleFloat(1f);
+                _infoTblPl[i] = BuildTableCell(tPlW, look.Dim, bold: false, rightAlign: true, bodyFs);
+                _infoTblGd[i] = BuildTableCell(44f, look.Dim, bold: false, rightAlign: true, bodyFs);
+                _infoTblGd[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                _infoTblPts[i] = BuildTableCell(tPtW, look.Text, bold: true, rightAlign: true, valFs);
+
+                row.Add(_infoTblPos[i]); row.Add(_infoTblArr[i]); row.Add(_infoTblTeam[i]);
+                row.Add(_infoTblPl[i]); row.Add(_infoTblGd[i]); row.Add(_infoTblPts[i]);
+                _infoTablePage.Add(_infoTblRows[i] = row);
+                _infoTblPosCache[i] = _infoTblArrCache[i] = _infoTblTeamCache[i] = _infoTblPlCache[i] = _infoTblGdCache[i] = _infoTblPtsCache[i] = null;
+                _infoTblMineState[i] = 0; _infoTblArrTone[i] = 127;
+            }
+
+            _infoBody.Add(_infoStatsPage);
+            _infoBody.Add(_infoTablePage);
+            _infoCard.Add(_infoBody);
+
+            // Bottom footer row: "경기 기록 · 72′" + hover –/×
+            var footer = _infoFooterRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            footer.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            footer.style.alignItems = new StyleEnum<Align>(Align.Center);
+            footer.style.minHeight = new StyleLength(Mathf.Max(20f / tk, minFs + 6f));
+            footer.style.borderTopWidth = new StyleFloat(1f);
+            footer.style.borderTopColor = new StyleColor(new Color(0.15f, 0.15f, 0.16f, 1f));
+            Pad(footer, 11f, 3f);
+            if (_infoBuiltThin && !_uiHover) footer.style.paddingRight = new StyleLength(ThinBtnClearRight());
+            _infoHeaderTitle = GoalLabel("경기 기록", footFs, midGray, bold: false);
+            _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
+            footer.Add(_infoHeaderTitle);
+
+            Action<bool> infoFold = f => {
+                _infoShownPage = -1;
+                if (_infoBody != null) _infoBody.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
+                if (_infoBuiltThin && _infoFooterRow != null) _infoFooterRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
+                if (f && _infoStatsPage != null && _infoTablePage != null)
+                    _infoStatsPage.style.display = _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            };
+            float infoDefY = belowBar ? InfoBelowBarY : InfoTopY, infoDefX = _infoPlace == "tc" ? CentreX(InfoW) : InfoSideX;
+            if (_infoBuiltThin)
+            {
+                _infoCard.Add(footer);
+                var bar = _mvInfo.BuildHandleBar(this, _infoHolder, _infoCard, look, "경기 기록", _infoPlace == "tr", infoDefX, infoDefY, InfoW, infoFold);
+                if (bar.childCount > 0 && bar.ElementAt(0) is Label fl) { _infoFoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); fl.style.marginLeft = new StyleLength(10f); }
+                _infoCard.Insert(0, bar);
+                // Dock thin –/× buttons into the bottom-right footer row (hover-revealed, clearing resize handle if bottom-right)
+                float baseRight = (_infoPlace != "tr" && _resizeOn) ? 18f : 4f;
+                float btnSz = Mathf.Max(20f, 17f / PpPanelScale());
+                for (int ci = 0; ci < _infoCard.childCount; ci++)
+                {
+                    if (_infoCard.ElementAt(ci) is Button fb)
+                    {
+                        fb.style.top = new StyleLength(StyleKeyword.Auto);
+                        fb.style.bottom = new StyleLength(2.5f);
+                        fb.style.width = fb.style.height = new StyleLength(btnSz);
+                        fb.style.fontSize = new StyleLength(Mathf.Max(14.5f, 12f / PpPanelScale()));
+                        bool isClose = fb.text == "×";
+                        fb.style.right = new StyleLength(isClose ? baseRight : (baseRight + btnSz + 4f));
+                    }
+                }
+            }
+            else
+            {
+                if (_moveOn) _mvInfo.AttachHeader(this, footer, _infoHolder, _infoCard, look, _infoPlace == "tr", infoDefX, infoDefY, InfoW, infoFold);
+                else AddInfoHeaderButtons(footer, look);
+                _infoCard.Add(footer);
+                ApplyInfoMin();
+            }
+
+            _infoHolder.Add(_infoCard);
+            root.Add(_infoHolder);
+
+            _infoVisible = _infoTeamsMineSet = false; _infoShownPage = -1; _infoLastOpacity = -1f;
+            _infoHeaderTitleCache = _infoHeaderPageCache = _infoHomeClubCache = _infoAwayClubCache = null;
+            _infoMinDisp = "";
+            _infoNextData = DateTime.MinValue;
+            _infoCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            Plugin.L.LogInfo($"In-FM info (lab, look=b): built inside FM at '{_infoPlace}' in {_infoCreateMs:0.0} ms, {how}.");
+        }
+
         private VisualElement BuildBarTrack(Color bg, float rightMargin, float leftMargin, bool alignEnd, out VisualElement fill)
         {
             var track = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -533,7 +913,7 @@ namespace SeasonReview
             try { if (_infoSettings != null) UnityEngine.Object.Destroy(_infoSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM info (lab): removed (" + why + ").");
             _infoObject = null; _infoSettings = null;
-            _mvInfo.Detach(); _infoHolder = _infoCard = _infoTopBand = _infoPagePill = _infoPagePillTbl = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
+            _mvInfo.Detach(); _infoHolder = _infoCard = _infoTopBand = _infoFooterRow = _infoPagePill = _infoPagePillTbl = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
             _infoHeaderTitle = _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = _infoHomeClub = _infoAwayClub = null;
             _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
         }
