@@ -499,7 +499,7 @@ namespace SeasonReview
             Round(_ftResBadge, _weblookOn ? 3f : 5f); Pad(_ftResBadge, _weblookOn ? 7f : 9f, 2f); _ftResBadge.style.marginRight = new StyleLength(10f);
             headLeft.Add(_ftResBadge);
             headLeft.Add(_ftScoreLbl = GoalLabel("", _weblookOn ? 20f : 24f, look.Text, bold: true));
-            _ftPkLbl = GoalLabel("", _weblookOn ? 13.5f : 15f, look.Accent, bold: true); _ftPkLbl.style.marginLeft = new StyleLength(10f); _ftPkLbl.style.display = DisplayStyle.None;
+            _ftPkLbl = GoalLabel("", _weblookOn ? 14.5f : 15f, look.Accent, bold: true); _ftPkLbl.style.marginLeft = new StyleLength(10f); _ftPkLbl.style.display = DisplayStyle.None;
             if (_weblookOn) StyleWebMinPill(_ftPkLbl, look, true);
             headLeft.Add(_ftPkLbl);
             head.Add(headLeft);

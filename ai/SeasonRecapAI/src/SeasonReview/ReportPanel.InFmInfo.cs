@@ -322,7 +322,7 @@ namespace SeasonReview
             _infoHeaderTitle = GoalLabel("경기 기록", _weblookOn ? 14f : 18f, _weblookOn ? look.Dim : look.Text, bold: true);
             _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
             _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; _infoPagePill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0f, 0f, 0f, 0f) : look.CloseBg); Round(_infoPagePill, 3f); Pad(_infoPagePill, _weblookOn ? 4f : 7f, 1f);
-            _infoHeaderPage = GoalLabel("", _weblookOn ? 13.5f : 18f, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
+            _infoHeaderPage = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
             header.Add(_infoHeaderTitle); header.Add(_infoPagePill);
             if (_moveOn) _mvInfo.AttachHeader(this, header, _infoHolder, _infoCard, look, _infoPlace == "tr", _infoPlace == "tc" ? 766f : InfoSideX, belowBar ? InfoBelowBarY : InfoTopY, InfoWidth, f => { _infoShownPage = -1; if (f && _infoStatsPage != null && _infoTablePage != null) _infoStatsPage.style.display = _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); });
             else AddInfoHeaderButtons(header, look);   // info-btn-v1 (jacob 12-14): '–' fold + '×' close
@@ -336,7 +336,7 @@ namespace SeasonReview
             if (_weblookOn) StyleWebColBand(teamsRow, look);
             _infoHomeMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoHomeMark.style.width = new StyleLength(4f); _infoHomeMark.style.height = new StyleLength(14f); _infoHomeMark.style.marginRight = new StyleLength(6f); Round(_infoHomeMark, 1.5f);
             _infoHomeClub = GoalLabel("", _weblookOn ? 15f : 18f, look.Text, bold: true); _infoHomeClub.style.flexGrow = _infoHomeClub.style.flexShrink = new StyleFloat(1f);
-            var vsLbl = GoalLabel("VS", _weblookOn ? 13.5f : 18f, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(8f);
+            var vsLbl = GoalLabel("VS", _weblookOn ? 14.5f : 18f, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(8f);
             _infoAwayClub = GoalLabel("", _weblookOn ? 15f : 18f, look.Dim, bold: _weblookOn); _infoAwayClub.style.flexGrow = _infoAwayClub.style.flexShrink = new StyleFloat(1f); Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             _infoAwayMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoAwayMark.style.width = new StyleLength(4f); _infoAwayMark.style.height = new StyleLength(14f); _infoAwayMark.style.marginLeft = new StyleLength(6f); Round(_infoAwayMark, 2f);
             teamsRow.Add(_infoHomeMark); teamsRow.Add(_infoHomeClub); teamsRow.Add(vsLbl); teamsRow.Add(_infoAwayClub); teamsRow.Add(_infoAwayMark); _infoStatsPage.Add(teamsRow);
@@ -353,7 +353,7 @@ namespace SeasonReview
                 line.style.height = new StyleLength(InfoRowHeight);
                 _infoStatH[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true);
                 _infoStatH[i].style.width = new StyleLength(54f);
-                _infoStatK[i] = GoalLabel("", _weblookOn ? 13.5f : 18f, look.Dim, bold: _weblookOn);
+                _infoStatK[i] = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: _weblookOn);
                 _infoStatK[i].style.flexGrow = new StyleFloat(1f);
                 Try(() => _infoStatK[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _infoStatA[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true);

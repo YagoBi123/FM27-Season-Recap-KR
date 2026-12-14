@@ -58,7 +58,7 @@ namespace SeasonReview
         private static string _setId, _boardSkin, _clientFlagsJson = "{}";
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
-        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "note", "goal", "scorer", "cap", "mcard", "notice", "ht", "ft" };
+        private static readonly string[] KnownPlaceIds = { "bar", "info", "pp", "goal", "scorer", "ht", "ft", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "push-bc", "subcard", "othergoal", "lineup", "pktrack" };   // infmset-fix-v1 (Fable FIX-3): ids = the real mover files
 
         private static string JsonPath => string.IsNullOrEmpty(ConfigFolder) ? null : System.IO.Path.Combine(ConfigFolder, "yagobi-infm.json");
 

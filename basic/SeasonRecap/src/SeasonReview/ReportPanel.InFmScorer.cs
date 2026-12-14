@@ -383,7 +383,7 @@ namespace SeasonReview
             box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border);
             Round(box, _weblookOn ? 3f : 5f); Pad(box, _weblookOn ? 8f : 7f, 3f);
-            box.Add(GoalLabel(caption, _weblookOn ? 13.5f : 14f, look.Dim, bold: true));
+            box.Add(GoalLabel(caption, _weblookOn ? 14.5f : 14f, look.Dim, bold: true));
             box.Add(val = GoalLabel("-", _weblookOn ? 20f : 18f, accent ? look.Accent : look.Text, bold: true));
             if (_weblookOn) val.style.alignSelf = new StyleEnum<Align>(Align.FlexStart);
             return box;

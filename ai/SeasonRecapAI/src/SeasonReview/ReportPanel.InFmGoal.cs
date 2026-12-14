@@ -344,20 +344,11 @@ namespace SeasonReview
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
+            bool labMaster = false;
             try
             {
                 InFmCfg.ConfigFolder ??= BepInEx.Paths.ConfigPath;
-                if (InFmCfg.ReloadFromDisk())
-                {
-                    bool jm = InFmCfg.MasterOn;
-                    goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
-                    pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
-                    setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
-                    explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
-                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true));
-                }
-                else if (File.Exists(Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt")))
+                if (File.Exists(Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt")))
                 {
                     var path = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt");
                 {
@@ -365,6 +356,7 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
+                        labMaster = master;
                         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         for (int i = 1; i < words.Length; i++)
                         {
@@ -400,7 +392,20 @@ namespace SeasonReview
                     }
                 }
             }
-                }   // infmset merge: closes the 'else if (switch file)' branch
+                // infmset-fix-v1 (Fable FIX-1/FIX-2): the settings file only counts while the lab switch file is on ('1 …'), it only
+                // covers its own 12 pieces (other words such as move, month, weblook, subcard stay from the txt), and move stays on.
+                if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
+                {
+                    bool jm = true;
+                    goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
+                    setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
+                    explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
+                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true));
+                    moveOn = !_moveBroken;
+                }
+            }
             catch (Exception) { }
 
             string jsonBoard = ReadJsonBoardSkin();

@@ -63,7 +63,8 @@ namespace SeasonReview {
             bool hasBrk = TryParseBracketPk(m.mscore, out int bh, out int ba) || TryParseBracketPk(m.period, out bh, out ba);
             string p = m.period ?? "";
             bool perPk = p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("승부", StringComparison.Ordinal) >= 0;
-            if (!(perPk || (h7 + a7 + h8 + a8) > 0 || (hasBrk && Whole(m.hs) == Whole(m.@as)))) { if (!_pkEnded) SetPkVisible(false); return; }
+            if (!(perPk || (hasBrk && Whole(m.hs) == Whole(m.@as)))) {   // pk-gate-v1 (Fable FIX-5): incident 7/8 alone (unconfirmed numbers) never starts the tracker
+            if (!_pkEnded) SetPkVisible(false); return; }
 
             string hSeq = FormatPkIncCodes(m.hInc), aSeq = FormatPkIncCodes(m.aInc), dSig = hSeq + "|" + aSeq + "|" + (m.mscore ?? "") + "|" + p;
             if (dSig != _pkDiagSig) { _pkDiagSig = dSig; Plugin.L.LogInfo($"[pk] inc h:{hSeq} a:{aSeq}  score '{m.mscore}' period '{p}'"); }
@@ -116,7 +117,7 @@ namespace SeasonReview {
                 sub = winTone >= 0 ? "승부차기 승리" : "승부차기 패배";
                 _pkSubLbl.style.color = new StyleColor(winTone >= 0 ? look.Accent : look.CancelEdge);
             } else {
-                string nextWho = PickNextKicker(m, _pkSpoilHN <= _pkSpoilAN);
+                string nextWho = "";   // pk-gate-v1: the kicker order is FM's own, not ours to guess
                 sub = nextWho.Length > 0 ? "다음 키커 · " + nextWho : (codesCertain ? ScoreText(Math.Min(slots, Math.Max(_pkSpoilHN, _pkSpoilAN) + 1)) + "번 키커 차례" : "승부차기 진행 중");
                 _pkSubLbl.style.color = new StyleColor(look.Dim);
             }

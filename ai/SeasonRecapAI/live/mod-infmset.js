@@ -70,7 +70,7 @@
       + '.ifs-meta b{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.ifs-meta small{display:block;font-size:12px;color:var(--muted,#9aa4b5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.ifs-tag{font-size:11px;font-weight:800;padding:1px 5px;border-radius:4px;background:rgba(242,177,52,.18);color:var(--acc,#f2b134)}'
-      + '.ifs-pv{flex:none;width:78px;height:36px;border-radius:5px;border:1px solid #303641;border-left-width:3px;padding:3px 5px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;line-height:1.1;overflow:hidden}'
+      + '.ifs-pv{flex:none;width:92px;height:40px;border-radius:5px;border:1px solid #303641;border-left-width:3px;padding:3px 5px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;line-height:1.1;overflow:hidden}'
       + '.ifs-pv-r{display:flex;justify-content:space-between;align-items:center;gap:3px;font-weight:800}'
       + '.ifs-pv-b{height:4px;border-radius:2px;opacity:.85}'
       + '.ifs-arr{font-size:12px;color:var(--muted,#9aa4b5);margin-left:2px}'
@@ -103,6 +103,9 @@
     return own;
   }
 
+  // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
+  var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
+  var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1 };
   function defaultCfg() {
     var pcs = {};
     PIECES.forEach(function (p) {
@@ -117,7 +120,7 @@
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     pcs.ft.auto = 600;
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
-    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'band', pieces: pcs };
+    return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
 
   function normCfg(raw) {
@@ -203,23 +206,23 @@
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (pid === 'bar') {
-      var sk = CFG.board || 'band';
-      return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>성남</span><span style="color:' + ac + '">2:1</span><span>수원</span></div><div class="ifs-pv-r" style="color:' + dm + ';font-size:9px"><span>' + esc(sk.toUpperCase()) + '</span><span>67\'</span></div></div>';
+      var sk = CFG.board || 'fm';
+      return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>성남</span><span style="color:' + ac + '">2:1</span><span>수원</span></div><div class="ifs-pv-r" style="color:' + dm + ';font-size:11.5px"><span>' + esc(sk.toUpperCase()) + '</span><span>67\'</span></div></div>';
     }
     if (pid === 'info') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>점유 58%</span><span style="color:' + ac + '">xG 1.8</span></div><div class="ifs-pv-b" style="background:' + ac + ';width:66%"></div></div>';
     if (pid === 'pp') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>ST 김민준</span><span style="color:' + ac + '">8.1</span></div><div class="ifs-pv-r" style="color:' + dm + '"><span>MC 박지훈</span><span>7.4</span></div></div>';
-    if (pid === 'goal') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">GOAL</span><span>2-1</span></div><div style="color:' + dm + ';font-size:9px">68\' 김민준</div></div>';
-    if (pid === 'scorer') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>#9 김민준</span><span style="color:' + ac + '">8.4</span></div><div style="color:' + dm + ';font-size:9px">시즌 14골 5도움</div></div>';
-    if (pid === 'cap') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">비서</span><span>' + (pcfg.mode === 'pin' ? '고정' : '15초') + '</span></div><div style="color:' + tx + ';font-size:9px">체력 확인하세요</div></div>';
+    if (pid === 'goal') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">GOAL</span><span>2-1</span></div><div style="color:' + dm + ';font-size:11.5px">68\' 김민준</div></div>';
+    if (pid === 'scorer') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>#9 김민준</span><span style="color:' + ac + '">8.4</span></div><div style="color:' + dm + ';font-size:11.5px">시즌 14골 5도움</div></div>';
+    if (pid === 'cap') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">비서</span><span>' + (pcfg.mode === 'pin' ? '고정' : '15초') + '</span></div><div style="color:' + tx + ';font-size:11.5px">체력 확인하세요</div></div>';
     return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>' + esc(pid.toUpperCase()) + '</span><span style="color:' + ac + '">' + pcfg.scale + '%</span></div><div class="ifs-pv-b" style="background:' + dm + ';width:52%"></div></div>';
   }
 
   function pieceSummary(meta, pcfg) {
     if (!pcfg.on) return '꺼짐';
     var parts = [];
-    if (meta.pl.length) parts.push(MOVED[meta.id] ? '내가 옮긴 자리' : (PL_LBL[pcfg.place] || pcfg.place));
-    parts.push(pcfg.scale + '%');
-    parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
+    if (meta.pl.length && CAN.place[meta.id]) parts.push(MOVED[meta.id] ? '내가 옮긴 자리' : (PL_LBL[pcfg.place] || pcfg.place));
+    if (CAN.scale[meta.id]) parts.push(pcfg.scale + '%');
+    if (CAN.alpha[meta.id]) parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
     if (meta.id === 'info') parts.push(pcfg.rot + '초 · ' + pcfg.stats.length + '항목');
     else if (meta.id === 'pp') parts.push(pcfg.rows + '줄 · ' + (pcfg.sort === 'rat' ? '평점순' : '포지션순'));
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
@@ -230,7 +233,7 @@
 
   function pieceExtraHtml(id, pcfg) {
     if (id === 'bar') {
-      return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'band') + '</div>';
+      return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>';
     }
     if (id === 'info') {
       return '<div class="ifs-row"><span>보여줄 숫자</span><div class="ifs-cks">'
@@ -263,6 +266,7 @@
       + '<div class="ifs-top">'
       + '<label class="ns-row st-tog" style="margin:0"><span class="ns-ic">🎮</span><span><b>FM 안에 직접 그리기</b><small>별도 창 대신 FM27 화면 안에 중계 그래픽을 그려요</small></span><input type="checkbox" data-ifs-master="1"' + (CFG.on ? ' checked' : '') + '><i class="ns-sw"></i></label>'
       + segHtml('web', 'webMode', [['both', '웹 오버레이와 같이 보기'], ['infm', 'FM 안만 보기']], CFG.webMode)
+      + (CFG.webMode === 'infm' ? '<small style="display:block;color:var(--muted,#9aa4b5);margin-top:4px">FM 안만 보기 = 별도 오버레이 창이 안 떠요 · 팬 채팅도 안 보여요 (FM 안에 그리는 중일 때만)</small>' : '')   // infmset-fix-v1 (Fable FIX-4)
       + '</div>'
       + '<div class="st-opt" style="padding:8px 10px"><span class="st-ol"><b>🎨 중계 색 세트</b><small>코인샵에서 보유한 중계 세트를 FM 안 조각에도 입혀요</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
@@ -286,11 +290,13 @@
           + '<span class="ifs-arr">' + (isOpen ? '▴' : '▾') + '</span></div>'
           + (isOpen ? '<div class="ifs-bd">'
             + '<div class="ifs-row"><span>설명</span><small style="color:var(--muted,#9aa4b5)">' + esc(m.s) + '</small></div>'
-            + (m.pl.length ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
+            + (m.pl.length && CAN.place[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
               + (m.pl.length > 1 || hasMoved ? segHtml('place', m.id, plOpts, curPl) : '<small style="color:var(--muted)">오른쪽 고정 (끌어서 이동)</small>')
-              + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>' : '')
-            + '<div class="ifs-row"><span>크기</span>' + segHtml('pint', m.id + '.scale', [[90, '작게 90%'], [100, '보통'], [115, '크게 115%']], pc.scale) + '</div>'
-            + '<div class="ifs-row"><span>바탕 진하기</span>' + segHtml('pint', m.id + '.alpha', [[1, '연하게'], [2, '보통'], [3, '진하게']], pc.alpha) + '</div>'
+              + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>'
+              : MOVERS[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center"><small style="color:var(--muted,#9aa4b5)">FM 안에서 머리줄을 끌어 옮겨요</small>'
+                + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button></div></div>' : '')
+            + (CAN.scale[m.id] ? '<div class="ifs-row"><span>크기</span>' + segHtml('pint', m.id + '.scale', [[90, '작게 90%'], [100, '보통'], [115, '크게 115%']], pc.scale) + '</div>' : '')
+            + (CAN.alpha[m.id] ? '<div class="ifs-row"><span>바탕 진하기</span>' + segHtml('pint', m.id + '.alpha', [[1, '연하게'], [2, '보통'], [3, '진하게']], pc.alpha) + '</div>' : '')
             + pieceExtraHtml(m.id, pc)
             + '</div>' : '')
           + '</div>';
@@ -308,7 +314,7 @@
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'web') { CFG.webMode = v === 'infm' ? 'infm' : 'both'; render(); scheduleSave(); return; }
     if (act === 'set') { CFG.set = v || 'muk'; render(); scheduleSave(); return; }
-    if (act === 'board') { CFG.board = v || 'band'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
+    if (act === 'board') { CFG.board = v || 'fm'; if (v === 'fm') CFG.pieces.bar.on = false; else CFG.pieces.bar.on = true; render(); scheduleSave(); return; }
     if (act === 'place') {
       if (v === 'custom') return;
       CFG.pieces[k].place = v; delete MOVED[k]; render(); scheduleSave(k); return;

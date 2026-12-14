@@ -247,7 +247,7 @@ namespace SeasonReview
 
             var head = MakeHtRow();
             Try(() => head.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
-            _htHeadTag = GoalLabel(_weblookOn ? "HT" : "전반 종료", _weblookOn ? 13.5f : 18f, look.Accent, bold: true);
+            _htHeadTag = GoalLabel(_weblookOn ? "HT" : "전반 종료", _weblookOn ? 14.5f : 18f, look.Accent, bold: true);
             if (_weblookOn) StyleWebMinPill(_htHeadTag, look, true);
             _htHeadScore = GoalLabel("", _weblookOn ? 17f : 19f, look.Text, bold: true);
             _htHeadScore.style.flexGrow = new StyleFloat(1f); Try(() => _htHeadScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
@@ -264,7 +264,7 @@ namespace SeasonReview
                 var nums = MakeHtRow();
                 Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
                 nums.Add(_htStatHome[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true));
-                nums.Add(_htStatName[i] = GoalLabel("", _weblookOn ? 13.5f : 18f, look.Dim, bold: _weblookOn));
+                nums.Add(_htStatName[i] = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: _weblookOn));
                 nums.Add(_htStatAway[i] = GoalLabel("", _weblookOn ? 16f : 19f, look.Text, bold: true));
 
                 var track = MakeHtRow();
@@ -296,7 +296,7 @@ namespace SeasonReview
             _htAdvRow.style.marginTop = new StyleLength(7f);
             _htAdvRow.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
             if (_weblookOn) { _htAdvRow.style.backgroundColor = new StyleColor(look.CloseBg); _htAdvRow.style.borderLeftWidth = new StyleFloat(3f); _htAdvRow.style.borderLeftColor = new StyleColor(look.Accent); Round(_htAdvRow, 3f); Pad(_htAdvRow, 8f, 5f); }
-            var advTag = GoalLabel("비서", _weblookOn ? 13.5f : 16f, look.Accent, bold: true);
+            var advTag = GoalLabel("비서", _weblookOn ? 14.5f : 16f, look.Accent, bold: true);
             advTag.style.marginRight = new StyleLength(8f);
             advTag.style.flexShrink = new StyleFloat(0f);
             _htAdvText = GoalLabel("", _weblookOn ? 14.5f : 16f, look.Text, bold: false);
@@ -318,7 +318,7 @@ namespace SeasonReview
             var row = MakeHtRow();
             row.style.marginTop = new StyleLength(top);
             if (_weblookOn) { row.style.backgroundColor = new StyleColor(new Color(tagColor.r, tagColor.g, tagColor.b, 0.08f)); row.style.borderTopWidth = row.style.borderBottomWidth = row.style.borderLeftWidth = row.style.borderRightWidth = new StyleFloat(1f); row.style.borderTopColor = row.style.borderBottomColor = row.style.borderLeftColor = row.style.borderRightColor = new StyleColor(new Color(tagColor.r, tagColor.g, tagColor.b, 0.34f)); Round(row, 4f); Pad(row, 8f, 5f); }
-            tagLbl = GoalLabel(tag, _weblookOn ? 13.5f : 18f, _weblookOn ? (tagColor == look.Accent && !look.Light ? new Color(0.08f, 0.06f, 0.04f, 1f) : Color.white) : tagColor, bold: true);
+            tagLbl = GoalLabel(tag, _weblookOn ? 14.5f : 18f, _weblookOn ? (tagColor == look.Accent && !look.Light ? new Color(0.08f, 0.06f, 0.04f, 1f) : Color.white) : tagColor, bold: true);
             if (_weblookOn) { tagLbl.style.backgroundColor = new StyleColor(tagColor); Round(tagLbl, 2.5f); Pad(tagLbl, 6f, 1f); }
             tagLbl.style.marginRight = new StyleLength(8f);
             tagLbl.style.flexShrink = new StyleFloat(0f);

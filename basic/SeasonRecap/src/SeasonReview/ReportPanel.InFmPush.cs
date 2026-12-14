@@ -548,9 +548,9 @@ namespace SeasonReview
                     slot.AccentBand = new VisualElement { pickingMode = PickingMode.Ignore }; slot.AccentBand.style.height = new StyleLength(2f); slot.AccentBand.style.marginBottom = new StyleLength(6f); slot.AccentBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); card.Add(slot.AccentBand);
                     var head = slot.HeadRow = new VisualElement { pickingMode = PickingMode.Ignore }; head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); head.style.alignItems = new StyleEnum<Align>(Align.Center); head.style.borderBottomColor = new StyleColor(look.Divider);
                     slot.TagPill = new VisualElement { pickingMode = PickingMode.Ignore }; slot.TagPill.style.marginRight = new StyleLength(8f); slot.TagPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); Round(slot.TagPill, _weblookOn ? 2.5f : 4f); Pad(slot.TagPill, 7f, 1f);
-                    slot.TagPill.Add(slot.TagLbl = GoalLabel("", _weblookOn ? 13.5f : 18f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
+                    slot.TagPill.Add(slot.TagLbl = GoalLabel("", _weblookOn ? 14.5f : 18f, new Color(0.07f, 0.08f, 0.11f, 1f), bold: true));
                     slot.Title = GoalLabel("", _weblookOn ? 15f : 18f, look.Text, bold: true); slot.Title.style.flexGrow = slot.Title.style.flexShrink = new StyleFloat(1f);
-                    slot.Sub = GoalLabel("", _weblookOn ? 13.5f : 18f, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(8f);
+                    slot.Sub = GoalLabel("", _weblookOn ? 14.5f : 18f, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(8f);
                     head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); int si = s;
                     if (_moveOn) _mvPush[si].AttachHeader(this, head, holder, card, look, place == "tr" || place == "br", place == "tc" || place == "c" ? 760f : 24f, place == "c" ? 230f : place == "tr" ? 148f : (place == "bl" || place == "br" ? 820f : 112f), 388f, f => { slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(PushFrameH); SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache))); SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0])); });
                     card.Add(head);
@@ -614,7 +614,7 @@ namespace SeasonReview
                     slot.Card.style.minWidth = new StyleLength(320f); slot.Card.style.maxWidth = new StyleLength(760f);
                     Round(slot.Card, _weblookOn ? 3f : 9f); Pad(slot.Card, _weblookOn ? 14f : 18f, _weblookOn ? 8f : 11f);
                     slot.ImgEl.style.width = slot.ImgEl.style.height = new StyleLength(40f); Round(slot.ImgEl, 20f);
-                    slot.Title.style.fontSize = new StyleLength(_weblookOn ? 13.5f : 14.5f);
+                    slot.Title.style.fontSize = new StyleLength(_weblookOn ? 14.5f : 14.5f);
                     slot.Sub.style.fontSize = new StyleLength(_weblookOn ? 16.5f : 20f); slot.Sub.style.marginTop = new StyleLength(0f);
                     slot.Sub.style.maxHeight = new StyleLength(54f);
                     if (_wrap) Try(() => slot.Sub.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
