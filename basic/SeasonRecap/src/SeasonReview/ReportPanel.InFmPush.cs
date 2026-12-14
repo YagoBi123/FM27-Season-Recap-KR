@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Globalization;
 using System.Text.Json;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,6 +14,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int IpSlotCount = 6, IpMaxLines = 6, IpMaxRows = 6;
+        private const int IpNoteMaxTiles = 3, IpNoteFormBars = 7, IpNoteMaxBars = 3, IpNoteMaxLinePts = 12;
         private const double IpCapFadeSec = 0.30;
         private static readonly string[] IpPlaceIds = { "tc", "tr", "bl", "br", "c", "bc" };
 
@@ -26,7 +28,27 @@ namespace SeasonReview
             public string Id, Kind, TagCache, TitleCache, SubCache, ImgCache, BadgeCache;
             public readonly string[] LineCache = new string[IpMaxLines];
             public readonly string[,] CellCache = new string[IpMaxRows, 3];
-            public bool Keep, Visible, IsCapStyle, IsNoteStyle; public DateTime ExpiresAt, ShownAt; public float LastAlpha = 1f;
+            public bool Keep, Visible, IsCapStyle, IsNoteStyle, IsNoteCardB; public DateTime ExpiresAt, ShownAt; public float LastAlpha = 1f;
+
+            // infm-notecard-v1 (52a): 330x160 fixed Card B widgets & caches (zero per-frame allocations)
+            public VisualElement NbBody, NbHeroRow, NbFaceBox, NbFaceImg, NbRtBox, NbLeadBlock, NbXgRow, NbXgChart, NbBarsWrap, NbTilesRow, NbFormWrap, NbFootRow, NbTtlTrack, NbTtlFill;
+            public Label NbFaceIni, NbHeroName, NbHeroSub, NbRtVal, NbRtCap, NbLead1, NbLead2, NbXgOur, NbXgSep, NbXgOpp, NbXgSub, NbPgLbl;
+            public readonly VisualElement[] NbBarRows = new VisualElement[IpNoteMaxBars], NbBarFills = new VisualElement[IpNoteMaxBars];
+            public readonly Label[] NbBarLbls = new Label[IpNoteMaxBars];
+            public readonly int[] NbBarPctCache = { -1, -1, -1 };
+            public readonly byte[] NbBarMeCache = new byte[IpNoteMaxBars];
+            public readonly string[] NbBarLblCache = new string[IpNoteMaxBars];
+            public readonly VisualElement[] NbTiles = new VisualElement[IpNoteMaxTiles];
+            public readonly Label[] NbTileLbls = new Label[IpNoteMaxTiles], NbTileVals = new Label[IpNoteMaxTiles];
+            public readonly string[] NbTileLblCache = new string[IpNoteMaxTiles], NbTileValCache = new string[IpNoteMaxTiles];
+            public readonly VisualElement[] NbFormBars = new VisualElement[IpNoteFormBars];
+            public readonly int[] NbFormPctCache = { -1, -1, -1, -1, -1, -1, -1 };
+            public readonly float[] NbLineA = new float[IpNoteMaxLinePts], NbLineB = new float[IpNoteMaxLinePts];
+            public int NbLineACount, NbLineBCount, NbLastTtlPct = -1;
+            public uint NbLineHash;
+            public bool NbPainterFailed;
+            public Il2CppSystem.Action<MeshGenerationContext> NbPaintCb;
+            public string NbCkCache, NbFaceIniCache, NbHeroNameCache, NbHeroSubCache, NbRtValCache, NbLead1Cache, NbLead2Cache, NbXgOurCache, NbXgOppCache, NbXgSubCache, NbPgCache;
         }
 
         private GameObject _ipObject;
@@ -44,7 +66,8 @@ namespace SeasonReview
         private Texture2D _ipAsstTex;
         private long _ipCapFaceTicks, _ipCapFaceUploads;
         private string _ipNoteKey, _ipNoteDoneKey;
-        private DateTime _noteCycleAt = DateTime.MinValue, _ipNoteShownAt = DateTime.MinValue, _ipNoteFadeAt = DateTime.MinValue;
+        private DateTime _noteCycleAt = DateTime.MinValue, _ipNoteShownAt = DateTime.MinValue, _ipNoteVisAt = DateTime.MinValue, _ipNoteFadeAt = DateTime.MinValue;
+        private double _ipNoteTtlSec = 12.0;
         private float _ipNoteAlpha = 1f;
         private bool _pushOn, _mcardOn, _noticeOn, _noteOn, _capOn, _ipBroken, _ipBuiltThin;
         private bool _hasSwitchDelay;
@@ -55,6 +78,9 @@ namespace SeasonReview
 
         private static float PushCardW => Mathf.Max(304f, (12f / PpPanelScale()) * 19.6f);
         private static float PushCardH => Mathf.Max(142f, (12f / PpPanelScale()) * 9.3f);
+        // infm-notecard-v1 (52a): 330x160 actual px at 1080p (InFmTextK 0.8 -> 412.5x200 panel units), >=12 px text floor at 720p.
+        private static float NoteCardBW => Mathf.Max(330f / InFmTextK(), (12f / PpPanelScale()) * 25.5f);
+        private static float NoteCardBH => Mathf.Max(160f / InFmTextK(), (12f / PpPanelScale()) * 12.8f);
 
         private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _noteOn || _partsOn;
 
@@ -80,7 +106,11 @@ namespace SeasonReview
                 }
                 if (now >= _ipNextLook) { _ipNextLook = now.AddMilliseconds(250); LookInFmPush(now); }
                 AnimatePushCaption(now);
-                if (_noteOn && _ipNoteFadeAt != DateTime.MinValue) AnimateInFmNoteFade(now);
+                if (_noteOn)
+                {
+                    if (_ipNoteFadeAt != DateTime.MinValue) AnimateInFmNoteFade(now);
+                    TickNoteCardBTtlBar(now);
+                }
                 if (_ipObject != null && AnyPushSlotVisible()) _ipShownFrames++;
             }
             catch (Exception e)
@@ -128,6 +158,7 @@ namespace SeasonReview
                     if (noteShow && !slot.Visible)
                     {
                         if (_ipNoteShownAt == DateTime.MinValue) _ipNoteShownAt = now;
+                        _ipNoteVisAt = now; slot.NbLastTtlPct = -1;
                         _ipNoteFadeAt = now; _ipNoteAlpha = -1f;
                         if (!(mvPushOn && _mvPush[s].HasCustomPos)) {
                             if (IpPlaceIds[s] != "bl") slot.Holder.style.top = new StyleLength((BarShown && _barPlace == _infoPlace) ? InfoBelowBarY : InfoTopY);
@@ -146,7 +177,7 @@ namespace SeasonReview
             var tr = _ipSlots[1];
             if (tr?.Holder != null && tr.Id != null && !(((_moveOn || _uiThin) && !_moveBroken) && _mvPush[1].HasCustomPos))
             {
-                float r = RightBesidePp(24f, PushCardW);
+                float r = RightBesidePp(24f, tr.IsNoteCardB ? NoteCardBW : PushCardW);
                 if (Math.Abs(r - _ipTrRight) > 0.5f) { _ipTrRight = r; tr.Holder.style.right = new StyleLength(r); }
             }
         }
@@ -260,6 +291,13 @@ namespace SeasonReview
             else
             {
                 if (slot.IsCapStyle) ApplyPushKindStyle(slot, look, edge, false, false, "");
+                string ck = JsonStr(item, "ck");
+                if (!string.IsNullOrWhiteSpace(ck))
+                {
+                    BindNoteCardBSlot(now, slot, id, item, ck.Trim().ToLowerInvariant(), ttl, ours, isNote, rawTitle, sub);
+                    return;
+                }
+                if (slot.IsNoteCardB) ExitNoteCardBMode(slot, look);
                 if (slot.IsNoteStyle != isNote)
                 {
                     slot.IsNoteStyle = isNote; ApplyPushSlotFrame(slot.Card, slot.Sub);
@@ -440,7 +478,22 @@ namespace SeasonReview
             var t = _ipFaceTask; _ipFaceTask = null; _ipFacePending = null; if (t.IsFaulted || t.IsCanceled) return;
             var (sp, fimg, pix, err) = t.GetAwaiter().GetResult(); var tex = UploadPicture(fimg, pix, err); if (tex == null) return;
             _ipOwnedTextures.Add(tex); _ipFaces[fimg] = tex;
-            for (int i = 0; i < IpSlotCount; i++) if (_ipSlots[i] is { } sl && string.Equals(sl.ImgCache, sp, StringComparison.OrdinalIgnoreCase)) { SetPicture(sl.ImgEl, tex); SetIpDisplay(sl.ImgEl, true); SetIpDisplay(sl.BodyRow, true); }
+            for (int i = 0; i < IpSlotCount; i++)
+            {
+                if (_ipSlots[i] is not { } sl || !string.Equals(sl.ImgCache, sp, StringComparison.OrdinalIgnoreCase)) continue;
+                if (sl.IsNoteCardB && sl.NbFaceImg != null)
+                {
+                    SetPicture(sl.NbFaceImg, tex);
+                    SetIpDisplay(sl.NbFaceImg, true);
+                    SetIpDisplay(sl.NbFaceIni, false);
+                }
+                else
+                {
+                    SetPicture(sl.ImgEl, tex);
+                    SetIpDisplay(sl.ImgEl, true);
+                    SetIpDisplay(sl.BodyRow, true);
+                }
+            }
         }
 
         private static Color ResolveLineColor(InFmLook look, string tone) =>
@@ -556,10 +609,20 @@ namespace SeasonReview
                     slot.Sub = GoalLabel("", tagFs, look.Dim, bold: true); slot.Sub.style.marginLeft = new StyleLength(5f);
                     head.Add(slot.TagPill); head.Add(slot.Title); head.Add(slot.Sub); int si = s;
                     Action<bool> onSlotFold = f => {
-                        slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(cardH);
+                        slot.Card.style.height = f || slot.IsCapStyle ? new StyleLength(StyleKeyword.Auto) : new StyleLength(slot.IsNoteCardB ? NoteCardBH : cardH);
                         if (thin) SetIpDisplay(slot.HeadRow, !f && (!string.IsNullOrEmpty(slot.TagCache) || !string.IsNullOrEmpty(slot.TitleCache) || !string.IsNullOrEmpty(slot.SubCache)));
-                        SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache)));
-                        SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0]));
+                        if (slot.IsNoteCardB)
+                        {
+                            SetIpDisplay(slot.NbBody, !f);
+                            SetIpDisplay(slot.BodyRow, false);
+                            SetIpDisplay(slot.RowsWrap, false);
+                        }
+                        else
+                        {
+                            SetIpDisplay(slot.NbBody, false);
+                            SetIpDisplay(slot.BodyRow, !f && (!string.IsNullOrEmpty(slot.LineCache[0]) || !string.IsNullOrEmpty(slot.ImgCache)));
+                            SetIpDisplay(slot.RowsWrap, !f && !string.IsNullOrEmpty(slot.CellCache[0, 0]));
+                        }
                     };
                     if (thin)
                     {
@@ -584,6 +647,7 @@ namespace SeasonReview
                         lbl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); slot.LinesWrap.Add(lbl);
                     }
                     slot.BodyRow.Add(slot.ImgEl); slot.BodyRow.Add(slot.LinesWrap); card.Add(slot.BodyRow);
+                    BuildNoteCardBElements(slot, card, minFs, tagFs, bodyFs);
                 }
 
                 slot.RowsWrap = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -728,6 +792,843 @@ namespace SeasonReview
             return System.Text.RegularExpressions.Regex.Replace(v, "\\s{2,}", " ").Trim();
         }
 
+        // ── infm-notecard-v1 (52a): 정보창 카드 B (330x160 고정 틀, hero / record / xg / other, CONTRACT.txt) ──
+        private InFmLook ResolvePushWebLook() =>
+            (_setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase)) ? _igLook : InFmLook.MukWeb;
+
+        private static bool HasForbiddenWinProb(string s) =>
+            !string.IsNullOrEmpty(s) && (s.IndexOf("승리 확률", StringComparison.Ordinal) >= 0
+                || s.IndexOf("승리확률", StringComparison.Ordinal) >= 0
+                || s.IndexOf("승률", StringComparison.Ordinal) >= 0
+                || s.IndexOf("win prob", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        private void BuildNoteCardBElements(IpSlot slot, VisualElement card, float minFs, float tagFs, float bodyFs)
+        {
+            var wLook = ResolvePushWebLook();
+            float tk = InFmTextK();
+            float microFs = PpPanelScale() < 0.72f ? minFs : 13.5f;
+            float nameFs = Mathf.Max(16f / tk, minFs + 1.5f);
+            float tileValFs = Mathf.Max(18.5f, minFs + 1f);
+            float xgBigFs = Mathf.Max(23.5f, minFs + 3.5f);
+            float faceSz = Mathf.Max(44f / tk, minFs * 2.9f);
+
+            var body = slot.NbBody = new VisualElement { pickingMode = PickingMode.Ignore };
+            body.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            body.style.flexGrow = new StyleFloat(1f);
+            body.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+            // 1. Hero row: 44 px face (or initials) + 16 px bold name + small line + right green rating box
+            var hero = slot.NbHeroRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            hero.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            hero.style.alignItems = new StyleEnum<Align>(Align.Center);
+            hero.style.marginTop = new StyleLength(5.5f);
+            hero.style.flexShrink = new StyleFloat(0f);
+            hero.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+            var fBox = slot.NbFaceBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            fBox.style.width = fBox.style.height = new StyleLength(faceSz);
+            fBox.style.marginRight = new StyleLength(9.5f);
+            fBox.style.flexShrink = new StyleFloat(0f);
+            fBox.style.backgroundColor = new StyleColor(wLook.CloseBg);
+            fBox.style.borderTopWidth = fBox.style.borderRightWidth = fBox.style.borderBottomWidth = fBox.style.borderLeftWidth = new StyleFloat(1f);
+            fBox.style.borderTopColor = fBox.style.borderRightColor = fBox.style.borderBottomColor = fBox.style.borderLeftColor = new StyleColor(wLook.Border);
+            fBox.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => fBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            if (_clip) fBox.style.overflow = _hidden;
+            Round(fBox, 4f);
+
+            try { slot.NbFaceImg = new Image(); } catch (Exception) { slot.NbFaceImg = new VisualElement(); }
+            slot.NbFaceImg.pickingMode = PickingMode.Ignore;
+            slot.NbFaceImg.style.width = slot.NbFaceImg.style.height = new StyleLength(faceSz);
+            slot.NbFaceImg.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            slot.NbFaceIni = GoalLabel("?", Mathf.Max(18f, minFs + 1f), wLook.Text, bold: true);
+            Try(() => slot.NbFaceIni.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            fBox.Add(slot.NbFaceImg);
+            fBox.Add(slot.NbFaceIni);
+
+            var hCol = new VisualElement { pickingMode = PickingMode.Ignore };
+            hCol.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            hCol.style.flexGrow = hCol.style.flexShrink = new StyleFloat(1f);
+            hCol.style.minWidth = new StyleLength(0f);
+            slot.NbHeroName = GoalLabel("", nameFs, wLook.Text, bold: true);
+            slot.NbHeroSub = GoalLabel("", tagFs, wLook.Dim, bold: false);
+            slot.NbHeroSub.style.marginTop = new StyleLength(1.5f);
+            hCol.Add(slot.NbHeroName);
+            hCol.Add(slot.NbHeroSub);
+
+            var rtBox = slot.NbRtBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            rtBox.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            rtBox.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => rtBox.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            rtBox.style.backgroundColor = new StyleColor(new Color(0.180f, 0.490f, 0.310f, 1f));
+            rtBox.style.marginLeft = new StyleLength(8f);
+            rtBox.style.minWidth = new StyleLength(Mathf.Max(36f / tk, minFs * 2.5f));
+            rtBox.style.flexShrink = new StyleFloat(0f);
+            Round(rtBox, 4f);
+            Pad(rtBox, 6.5f, 3f);
+            slot.NbRtVal = GoalLabel("", nameFs, Color.white, bold: true);
+            slot.NbRtCap = GoalLabel("평점", microFs, new Color(0.86f, 0.96f, 0.90f, 1f), bold: false);
+            rtBox.Add(slot.NbRtVal);
+            rtBox.Add(slot.NbRtCap);
+
+            hero.Add(fBox);
+            hero.Add(hCol);
+            hero.Add(rtBox);
+            body.Add(hero);
+
+            // 2. Lead lines block (record / other)
+            var lead = slot.NbLeadBlock = new VisualElement { pickingMode = PickingMode.Ignore };
+            lead.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            lead.style.marginTop = new StyleLength(4.5f);
+            lead.style.flexShrink = new StyleFloat(0f);
+            lead.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            slot.NbLead1 = GoalLabel("", nameFs, wLook.Text, bold: true);
+            slot.NbLead2 = GoalLabel("", tagFs, wLook.Dim, bold: false);
+            slot.NbLead2.style.marginTop = new StyleLength(1.5f);
+            lead.Add(slot.NbLead1);
+            lead.Add(slot.NbLead2);
+            body.Add(lead);
+
+            // 3. xG big numbers + 2-line sparkline block
+            var xgRow = slot.NbXgRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            xgRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            xgRow.style.alignItems = new StyleEnum<Align>(Align.Center);
+            xgRow.style.marginTop = new StyleLength(5f);
+            xgRow.style.flexShrink = new StyleFloat(0f);
+            xgRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+            var xgLeft = new VisualElement { pickingMode = PickingMode.Ignore };
+            xgLeft.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            xgLeft.style.flexGrow = xgLeft.style.flexShrink = new StyleFloat(1f);
+            xgLeft.style.minWidth = new StyleLength(0f);
+
+            var xgNums = new VisualElement { pickingMode = PickingMode.Ignore };
+            xgNums.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            xgNums.style.alignItems = new StyleEnum<Align>(Align.Center);
+            slot.NbXgOur = GoalLabel("", xgBigFs, wLook.Text, bold: true);
+            slot.NbXgSep = GoalLabel(" : ", nameFs, wLook.Dim, bold: true);
+            slot.NbXgOpp = GoalLabel("", xgBigFs, wLook.Dim, bold: true);
+            xgNums.Add(slot.NbXgOur);
+            xgNums.Add(slot.NbXgSep);
+            xgNums.Add(slot.NbXgOpp);
+
+            slot.NbXgSub = GoalLabel("", tagFs, wLook.Dim, bold: false);
+            slot.NbXgSub.style.marginTop = new StyleLength(1f);
+            xgLeft.Add(xgNums);
+            xgLeft.Add(slot.NbXgSub);
+
+            var chart = slot.NbXgChart = new VisualElement { pickingMode = PickingMode.Ignore };
+            chart.style.width = new StyleLength(Mathf.Max(136f / tk, 150f));
+            chart.style.height = new StyleLength(Mathf.Max(34f / tk, 40f));
+            chart.style.marginLeft = new StyleLength(8f);
+            chart.style.flexShrink = new StyleFloat(0f);
+            var targetSlot = slot;
+            slot.NbPaintCb = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
+                new Action<MeshGenerationContext>(ctx => PaintNoteXgChart(targetSlot, ctx)));
+            chart.generateVisualContent = slot.NbPaintCb;
+
+            xgRow.Add(xgLeft);
+            xgRow.Add(chart);
+            body.Add(xgRow);
+
+            // 4. Horizontal comparison bars (record: <= 3 rows, common scale, me = yellow)
+            var bars = slot.NbBarsWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            bars.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            bars.style.marginTop = new StyleLength(5.5f);
+            bars.style.flexShrink = new StyleFloat(0f);
+            bars.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            float barLblW = Mathf.Max(92f / tk, minFs * 6.8f);
+            float barH = Mathf.Max(6f / tk, 7f);
+            for (int i = 0; i < IpNoteMaxBars; i++)
+            {
+                var r = slot.NbBarRows[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                r.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                r.style.alignItems = new StyleEnum<Align>(Align.Center);
+                if (i > 0) r.style.marginTop = new StyleLength(3.5f);
+                r.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+                var lbl = slot.NbBarLbls[i] = GoalLabel("", tagFs, wLook.Dim, bold: false);
+                lbl.style.width = new StyleLength(barLblW);
+                lbl.style.marginRight = new StyleLength(7f);
+                lbl.style.flexShrink = new StyleFloat(0f);
+
+                var trk = new VisualElement { pickingMode = PickingMode.Ignore };
+                trk.style.flexGrow = new StyleFloat(1f);
+                trk.style.height = new StyleLength(barH);
+                trk.style.backgroundColor = new StyleColor(new Color(0.15f, 0.15f, 0.16f, 1f));
+                if (_clip) trk.style.overflow = _hidden;
+                Round(trk, 2f);
+
+                var fill = slot.NbBarFills[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.style.height = new StyleLength(barH);
+                fill.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));
+                Round(fill, 2f);
+                trk.Add(fill);
+
+                r.Add(lbl);
+                r.Add(trk);
+                bars.Add(r);
+            }
+            body.Add(bars);
+
+            // 5. Tiles row (2-3 tiles + optional 7-bar form chart inside the last tile)
+            var tiles = slot.NbTilesRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            tiles.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            tiles.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            tiles.style.marginTop = new StyleLength(6f);
+            tiles.style.flexShrink = new StyleFloat(0f);
+            tiles.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            for (int i = 0; i < IpNoteMaxTiles; i++)
+            {
+                var tl = slot.NbTiles[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                tl.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+                tl.style.flexGrow = new StyleFloat(1f);
+                tl.style.flexBasis = new StyleLength(0f);
+                tl.style.minWidth = new StyleLength(0f);
+                if (i < IpNoteMaxTiles - 1) tl.style.marginRight = new StyleLength(6f);
+                tl.style.backgroundColor = new StyleColor(new Color(0.114f, 0.114f, 0.118f, 1f));
+                tl.style.borderTopWidth = tl.style.borderRightWidth = tl.style.borderBottomWidth = tl.style.borderLeftWidth = new StyleFloat(1f);
+                tl.style.borderTopColor = tl.style.borderRightColor = tl.style.borderBottomColor = tl.style.borderLeftColor = new StyleColor(new Color(0.18f, 0.18f, 0.19f, 1f));
+                Round(tl, 3.5f);
+                Pad(tl, 7.5f, 4.5f);
+                tl.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+                slot.NbTileLbls[i] = GoalLabel("", microFs, wLook.Dim, bold: false);
+                slot.NbTileVals[i] = GoalLabel("", tileValFs, wLook.Text, bold: true);
+                slot.NbTileVals[i].style.marginTop = new StyleLength(1.5f);
+                tl.Add(slot.NbTileLbls[i]);
+                tl.Add(slot.NbTileVals[i]);
+
+                if (i == IpNoteMaxTiles - 1)
+                {
+                    var fw = slot.NbFormWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+                    fw.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                    fw.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
+                    fw.style.height = new StyleLength(Mathf.Max(18f / tk, 20f));
+                    fw.style.marginTop = new StyleLength(2.5f);
+                    fw.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    for (int b = 0; b < IpNoteFormBars; b++)
+                    {
+                        var fb = slot.NbFormBars[b] = new VisualElement { pickingMode = PickingMode.Ignore };
+                        fb.style.flexGrow = new StyleFloat(1f);
+                        if (b < IpNoteFormBars - 1) fb.style.marginRight = new StyleLength(2.5f);
+                        fb.style.height = new StyleLength(new Length(40f, LengthUnit.Percent));
+                        fb.style.backgroundColor = new StyleColor(b == IpNoteFormBars - 1 ? wLook.Accent : new Color(0.239f, 0.294f, 0.361f, 1f));
+                        Round(fb, 1.5f);
+                        fw.Add(fb);
+                    }
+                    tl.Add(fw);
+                }
+                tiles.Add(tl);
+            }
+            body.Add(tiles);
+
+            // 6. Non-stretching top anchor spacer + 16 px bottom footer (pg + shrinking TTL yellow bar)
+            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+            spacer.style.flexGrow = new StyleFloat(1f);
+            spacer.style.minHeight = new StyleLength(2f);
+            body.Add(spacer);
+
+            var foot = slot.NbFootRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            foot.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            foot.style.alignItems = new StyleEnum<Align>(Align.Center);
+            foot.style.height = new StyleLength(Mathf.Max(16f / tk, minFs + 2f));
+            foot.style.paddingTop = new StyleLength(2f);
+            foot.style.borderTopWidth = new StyleFloat(1f);
+            foot.style.borderTopColor = new StyleColor(new Color(0.15f, 0.15f, 0.16f, 1f));
+            foot.style.flexShrink = new StyleFloat(0f);
+
+            slot.NbPgLbl = GoalLabel("", microFs, wLook.Dim, bold: false);
+            slot.NbPgLbl.style.marginRight = new StyleLength(8f);
+            slot.NbPgLbl.style.flexShrink = new StyleFloat(0f);
+
+            var ttlTrk = slot.NbTtlTrack = new VisualElement { pickingMode = PickingMode.Ignore };
+            ttlTrk.style.flexGrow = new StyleFloat(1f);
+            ttlTrk.style.height = new StyleLength(Mathf.Max(2f / tk, 2.5f));
+            ttlTrk.style.backgroundColor = new StyleColor(new Color(0.17f, 0.17f, 0.18f, 1f));
+            if (_clip) ttlTrk.style.overflow = _hidden;
+            Round(ttlTrk, 1.25f);
+
+            var ttlFill = slot.NbTtlFill = new VisualElement { pickingMode = PickingMode.Ignore };
+            ttlFill.style.height = new StyleLength(Mathf.Max(2f / tk, 2.5f));
+            ttlFill.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
+            ttlFill.style.backgroundColor = new StyleColor(wLook.Accent);
+            Round(ttlFill, 1.25f);
+            ttlTrk.Add(ttlFill);
+
+            foot.Add(slot.NbPgLbl);
+            foot.Add(ttlTrk);
+            body.Add(foot);
+
+            card.Add(body);
+        }
+
+        private void ExitNoteCardBMode(IpSlot slot, InFmLook look)
+        {
+            slot.IsNoteCardB = false;
+            slot.NbCkCache = null;
+            SetIpDisplay(slot.NbBody, false);
+            ApplyPushSlotFrame(slot.Card, slot.Sub);
+            slot.Card.style.borderLeftWidth = new StyleFloat(_weblookOn ? 4f : 5f);
+            Round(slot.Card, _weblookOn ? 3f : 6f);
+            Pad(slot.Card, _weblookOn ? 10f : 12f, _ipBuiltThin ? 6f : (_weblookOn ? 7f : 8f));
+            Round(slot.TagPill, _weblookOn ? 2.5f : 3.5f);
+            Pad(slot.TagPill, _ipBuiltThin ? 0f : 6f, _ipBuiltThin ? 0f : 1f);
+            slot.TagLbl.style.color = new StyleColor(_ipBuiltThin ? look.Dim : new Color(0.07f, 0.08f, 0.11f, 1f));
+            if (_ipBuiltThin) slot.HeadRow.style.paddingRight = new StyleLength(ThinBtnClearRight());
+        }
+
+        private void BindNoteCardBSlot(DateTime now, IpSlot slot, string id, JsonElement item, string ck,
+            double ttl, bool ours, bool isNote, string rawTitle, string sub)
+        {
+            if (slot.NbBody == null) return;
+            var look = ResolvePushWebLook();
+            float tk = InFmTextK();
+            Color ourEdge = look.ResolveClubEdge(TryGetOurClubColor());
+            int sIdx = Array.IndexOf(IpPlaceIds, id == "note" ? (_infoPlace ?? "tr") : (JsonStr(item, "place") ?? "tc"));
+            if (sIdx < 0) sIdx = 0;
+            bool pFold = ((_moveOn || _uiThin) && !_moveBroken) && _mvPush[sIdx].Folded;
+
+            if (!slot.IsNoteCardB)
+            {
+                slot.IsNoteCardB = true;
+                slot.IsNoteStyle = isNote;
+                SetIpDisplay(slot.AccentBand, false);
+                SetIpDisplay(slot.BodyRow, false);
+                SetIpDisplay(slot.RowsWrap, false);
+                Round(slot.Card, 3.5f);
+                Pad(slot.Card, 12.5f, 8f);
+                slot.HeadRow.style.borderBottomWidth = new StyleFloat(0f);
+                slot.HeadRow.style.paddingBottom = new StyleLength(1f);
+                slot.HeadRow.style.minHeight = new StyleLength(Mathf.Max(20f, 16f / tk));
+                Round(slot.TagPill, 2.5f);
+                Pad(slot.TagPill, 6.5f, 1.5f);
+            }
+            float w = NoteCardBW, h = NoteCardBH;
+            slot.Card.style.width = slot.Card.style.minWidth = slot.Card.style.maxWidth = new StyleLength(w);
+            slot.Card.style.height = pFold ? new StyleLength(StyleKeyword.Auto) : new StyleLength(h);
+            slot.Card.style.backgroundColor = new StyleColor(look.Bg);
+            slot.Card.style.borderTopWidth = slot.Card.style.borderRightWidth = slot.Card.style.borderBottomWidth = new StyleFloat(1f);
+            slot.Card.style.borderTopColor = slot.Card.style.borderRightColor = slot.Card.style.borderBottomColor = new StyleColor(look.Border);
+            slot.Card.style.borderLeftWidth = new StyleFloat(Mathf.Max(4f, 4f / tk));
+            slot.Card.style.borderLeftColor = new StyleColor(ourEdge);
+            if (_ipBuiltThin) slot.HeadRow.style.paddingRight = new StyleLength(_uiHover ? 0f : ThinBtnClearRight());
+
+            // 1. Header row: kind pill (hero/record yellow, xg blue, other gray) + title + right minute (sub)
+            int sep = rawTitle.IndexOf(" · ", StringComparison.Ordinal);
+            string tag = JsonStr(item, "tag") ?? "";
+            string title = rawTitle;
+            if (tag.Length == 0)
+            {
+                if (sep > 0) { tag = rawTitle.Substring(0, sep); title = rawTitle.Substring(sep + 3); }
+                else
+                {
+                    tag = ck == "hero" ? "주인공" : ck == "record" ? "구단 기록" : ck == "xg" ? "xG 흐름" : "중계 노트";
+                    if (string.Equals(title, tag, StringComparison.Ordinal)) title = "";
+                }
+            }
+            if (HasForbiddenWinProb(tag) || HasForbiddenWinProb(title)) return;
+            if (slot.FoldLbl != null) { string ft = tag.Length > 0 ? tag : (title.Length > 0 ? title : "정보창"); if (slot.FoldLbl.text != ft) slot.FoldLbl.text = ft; }
+
+            if (ck != slot.NbCkCache)
+            {
+                slot.NbCkCache = ck;
+                Color pillBg = (ck == "hero" || ck == "record") ? look.Accent
+                    : ck == "xg" ? new Color(0.416f, 0.635f, 1f, 1f)
+                    : (look.Light ? new Color(0.80f, 0.78f, 0.73f, 1f) : new Color(0.24f, 0.26f, 0.30f, 1f));
+                Color pillFg = (ck == "hero" || ck == "record") ? new Color(0.07f, 0.08f, 0.11f, 1f)
+                    : ck == "xg" ? new Color(0.04f, 0.07f, 0.14f, 1f)
+                    : look.Text;
+                slot.TagPill.style.backgroundColor = new StyleColor(pillBg);
+                slot.TagLbl.style.color = new StyleColor(pillFg);
+            }
+            SetIpDisplay(slot.TagPill, tag.Length > 0);
+            if (tag.Length > 0) SetIpText(slot.TagLbl, ref slot.TagCache, tag);
+            SetIpDisplay(slot.Title, title.Length > 0);
+            slot.Title.style.color = new StyleColor(look.Text);
+            SetIpText(slot.Title, ref slot.TitleCache, title);
+            SetIpDisplay(slot.Sub, sub.Length > 0);
+            slot.Sub.style.color = new StyleColor(look.Dim);
+            SetIpText(slot.Sub, ref slot.SubCache, sub);
+            SetIpDisplay(slot.HeadRow, !_ipBuiltThin || !pFold);
+
+            // Extract lines[0..1]
+            string l0 = "", l1 = "";
+            string tone0 = null;
+            if (item.TryGetProperty("lines", out var linesEl) && linesEl.ValueKind == JsonValueKind.Array)
+            {
+                int li = 0;
+                foreach (var le in linesEl.EnumerateArray())
+                {
+                    string txt = le.ValueKind == JsonValueKind.String ? le.GetString() : le.ValueKind == JsonValueKind.Object ? JsonStr(le, "t") : null;
+                    if (string.IsNullOrWhiteSpace(txt) || HasForbiddenWinProb(txt)) continue;
+                    if (li == 0) { l0 = txt; tone0 = le.ValueKind == JsonValueKind.Object ? JsonStr(le, "s") : null; li = 1; }
+                    else { l1 = txt; break; }
+                }
+            }
+
+            // Parse optional gfx metadata early
+            string gfxKind = null, al = null, bl = null;
+            JsonElement gfxEl = default;
+            if (item.TryGetProperty("gfx", out gfxEl) && gfxEl.ValueKind == JsonValueKind.Object)
+            {
+                gfxKind = (JsonStr(gfxEl, "k") ?? "").Trim().ToLowerInvariant();
+                al = JsonStr(gfxEl, "al");
+                bl = JsonStr(gfxEl, "bl");
+            }
+
+            // 2. Hero / Record / xG / Other upper section
+            string imgSpec = JsonStr(item, "img") ?? "none";
+            bool wantHeroRow = ck == "hero" || (ck == "other" && imgSpec != "none" && imgSpec.Length > 0);
+            SetIpDisplay(slot.NbHeroRow, wantHeroRow);
+            if (wantHeroRow)
+            {
+                BindNoteCardBFace(slot, imgSpec, l0);
+                SetIpDisplay(slot.NbHeroName, l0.Length > 0);
+                slot.NbHeroName.style.color = new StyleColor(look.Text);
+                SetIpText(slot.NbHeroName, ref slot.NbHeroNameCache, l0);
+                SetIpDisplay(slot.NbHeroSub, l1.Length > 0);
+                slot.NbHeroSub.style.color = new StyleColor(look.Dim);
+                SetIpText(slot.NbHeroSub, ref slot.NbHeroSubCache, l1);
+
+                double rtVal = 0.0;
+                bool hasRt = ck == "hero" && item.TryGetProperty("rt", out var rtEl) && TryJsonDouble(rtEl, out rtVal) && rtVal > 0.0;
+                SetIpDisplay(slot.NbRtBox, hasRt);
+                if (hasRt) SetIpText(slot.NbRtVal, ref slot.NbRtValCache, rtVal.ToString("0.0", CultureInfo.InvariantCulture));
+            }
+
+            string big = JsonStr(item, "big") ?? "";
+            if (HasForbiddenWinProb(big)) big = "";
+            bool wantXgRow = ck == "xg" || big.Length > 0 || gfxKind == "line";
+            SetIpDisplay(slot.NbXgRow, wantXgRow);
+            if (wantXgRow)
+            {
+                string bigSrc = big.Length > 0 ? big : l0;
+                int colon = bigSrc.IndexOf(':');
+                if (colon > 0)
+                {
+                    string leftNum = bigSrc.Substring(0, colon).Trim();
+                    string rightNum = bigSrc.Substring(colon + 1).Trim();
+                    SetIpText(slot.NbXgOur, ref slot.NbXgOurCache, leftNum);
+                    SetIpDisplay(slot.NbXgSep, true);
+                    SetIpDisplay(slot.NbXgOpp, true);
+                    slot.NbXgOur.style.color = new StyleColor(look.Text);
+                    slot.NbXgOpp.style.color = new StyleColor(look.Dim);
+                    SetIpText(slot.NbXgOpp, ref slot.NbXgOppCache, rightNum);
+                }
+                else
+                {
+                    SetIpText(slot.NbXgOur, ref slot.NbXgOurCache, bigSrc);
+                    slot.NbXgOur.style.color = new StyleColor(look.Text);
+                    SetIpDisplay(slot.NbXgSep, false);
+                    SetIpDisplay(slot.NbXgOpp, false);
+                }
+                string xgSub = (!string.IsNullOrEmpty(al) || !string.IsNullOrEmpty(bl))
+                    ? ((al ?? "우리") + " : " + (bl ?? "상대"))
+                    : (big.Length > 0 ? (l0.Length > 0 ? l0 : l1) : l1);
+                if (HasForbiddenWinProb(xgSub)) xgSub = "";
+                SetIpDisplay(slot.NbXgSub, xgSub.Length > 0);
+                slot.NbXgSub.style.color = new StyleColor(look.Dim);
+                SetIpText(slot.NbXgSub, ref slot.NbXgSubCache, xgSub);
+
+                bool hasLine = gfxKind == "line" && BindNoteCardBXgLine(slot, gfxEl);
+                SetIpDisplay(slot.NbXgChart, hasLine);
+            }
+
+            bool wantLead = !wantHeroRow && !wantXgRow && (l0.Length > 0 || l1.Length > 0);
+            SetIpDisplay(slot.NbLeadBlock, wantLead);
+            if (wantLead)
+            {
+                SetIpDisplay(slot.NbLead1, l0.Length > 0);
+                slot.NbLead1.style.color = new StyleColor(string.Equals(tone0, "accent", StringComparison.OrdinalIgnoreCase) ? look.Text : ResolveLineColor(look, tone0));
+                SetIpText(slot.NbLead1, ref slot.NbLead1Cache, l0);
+                SetIpDisplay(slot.NbLead2, l1.Length > 0);
+                slot.NbLead2.style.color = new StyleColor(look.Dim);
+                SetIpText(slot.NbLead2, ref slot.NbLead2Cache, l1);
+            }
+
+            // 3. Horizontal bars (gfx.k == "bars", <= 3 rows, common scale)
+            bool hasBars = gfxKind == "bars" && BindNoteCardBBars(slot, gfxEl, look);
+            SetIpDisplay(slot.NbBarsWrap, hasBars);
+
+            // 4. Tiles row (0-3 tiles + optional gfx.k == "form" 7 bars in the last tile)
+            bool hasForm = gfxKind == "form";
+            BindNoteCardBTilesAndForm(slot, item, hasForm ? gfxEl : default, hasForm, look);
+
+            // 5. Bottom 16 px row: pg + remaining TTL bar
+            string pg = JsonStr(item, "pg") ?? "";
+            SetIpDisplay(slot.NbPgLbl, pg.Length > 0);
+            if (pg.Length > 0)
+            {
+                slot.NbPgLbl.style.color = new StyleColor(look.Dim);
+                SetIpText(slot.NbPgLbl, ref slot.NbPgCache, pg);
+            }
+            slot.NbTtlFill.style.backgroundColor = new StyleColor(look.Accent);
+
+            SetIpDisplay(slot.NbBody, !pFold);
+
+            string nk = isNote ? rawTitle + "|" + ck + "|" + l0 + "|" + big + "|" + pg : null;
+            if (isNote)
+            {
+                if (nk != _ipNoteKey)
+                {
+                    _ipNoteKey = nk;
+                    _ipNoteTtlSec = Math.Max(1.0, Math.Min(600.0, ttl));
+                    _ipNoteShownAt = slot.Visible ? now : DateTime.MinValue;
+                    _ipNoteVisAt = slot.Visible ? now : DateTime.MinValue;
+                    slot.NbLastTtlPct = -1;
+                    if (slot.Visible) { _ipNoteFadeAt = now; _ipNoteAlpha = -1f; }
+                }
+                else if (ttl > _ipNoteTtlSec)
+                {
+                    _ipNoteTtlSec = Math.Min(600.0, ttl);
+                }
+                UpdateSlotTtlBar(now, slot);
+            }
+        }
+
+        private void BindNoteCardBFace(IpSlot slot, string spec, string fallbackName)
+        {
+            string ini = ExtractNoteInitial(fallbackName, spec);
+            SetIpText(slot.NbFaceIni, ref slot.NbFaceIniCache, ini);
+            if (string.IsNullOrEmpty(spec) || spec == "none")
+            {
+                slot.ImgCache = null;
+                SetIpDisplay(slot.NbFaceImg, false);
+                SetIpDisplay(slot.NbFaceIni, true);
+                return;
+            }
+            slot.ImgCache = spec;
+            var art = _model?.Artwork ?? _lastShown?.Artwork;
+            ArtworkImage img = null;
+            if (art != null && spec.StartsWith("crest:", StringComparison.OrdinalIgnoreCase))
+            {
+                string k = spec.Substring(6).Trim();
+                if (uint.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint cid)) img = art.ClubLogo(cid);
+                else if (string.Equals(k, _model?.Club ?? _lastShown?.Club, StringComparison.OrdinalIgnoreCase)) img = art.Crest;
+            }
+            else if (art != null && spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase)
+                && uint.TryParse(spec.Substring(5).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out uint pid))
+                img = art.Face(pid);
+
+            if (img != null && !ReferenceEquals(img, art?.Kit) && _textures.TryGetValue(img, out var tex) && tex != null)
+            {
+                SetPicture(slot.NbFaceImg, tex);
+                SetIpDisplay(slot.NbFaceImg, true);
+                SetIpDisplay(slot.NbFaceIni, false);
+                return;
+            }
+            if (spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) && LiveHub.FaceByName(spec.Substring(5).Trim()) is { } fimg)
+            {
+                if (_ipFaces.TryGetValue(fimg, out var ftex) && ftex != null)
+                {
+                    SetPicture(slot.NbFaceImg, ftex);
+                    SetIpDisplay(slot.NbFaceImg, true);
+                    SetIpDisplay(slot.NbFaceIni, false);
+                    return;
+                }
+                if (_ipFaceTask == null && !ReferenceEquals(_ipFacePending, fimg))
+                {
+                    _ipFacePending = fimg; string sp = spec;
+                    _ipFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (fimg.Bytes == null) throw new System.IO.InvalidDataException("Face bytes unavailable."); Plugin.LoadArtworkDecoder(); return (sp, fimg, ArtworkPixels.Decode(fimg, 128), (Exception)null); } } catch (Exception e) { return (sp, fimg, null, e.GetBaseException()); } });
+                }
+            }
+            SetIpDisplay(slot.NbFaceImg, false);
+            SetIpDisplay(slot.NbFaceIni, true);
+        }
+
+        private static string ExtractNoteInitial(string name, string spec)
+        {
+            string src = !string.IsNullOrWhiteSpace(name) ? name.Trim()
+                : (!string.IsNullOrWhiteSpace(spec) && spec.StartsWith("face:", StringComparison.OrdinalIgnoreCase) ? spec.Substring(5).Trim() : "");
+            if (src.Length == 0) return "?";
+            int sp = src.LastIndexOf(' ');
+            if (sp > 0 && sp < src.Length - 1 && src[0] <= 127 && src[sp + 1] <= 127)
+                return (char.ToUpperInvariant(src[0]).ToString() + char.ToUpperInvariant(src[sp + 1]));
+            return char.ToUpperInvariant(src[0]).ToString();
+        }
+
+        private bool BindNoteCardBBars(IpSlot slot, JsonElement gfxEl, InFmLook look)
+        {
+            if (!gfxEl.TryGetProperty("rows", out var rowsEl) || rowsEl.ValueKind != JsonValueKind.Array) return false;
+            int cnt = 0;
+            double maxN = 0.001;
+            double n0 = 0, n1 = 0, n2 = 0;
+            string l0 = null, l1 = null, l2 = null;
+            bool m0 = false, m1 = false, m2 = false;
+
+            foreach (var r in rowsEl.EnumerateArray())
+            {
+                if (cnt >= IpNoteMaxBars || r.ValueKind != JsonValueKind.Object) break;
+                string rl = JsonStr(r, "l") ?? "";
+                if (HasForbiddenWinProb(rl)) continue;
+                double rn = r.TryGetProperty("n", out var np) && TryJsonDouble(np, out double nv) ? Math.Max(0.0, nv) : 0.0;
+                bool me = r.TryGetProperty("me", out var mp) && ((mp.ValueKind == JsonValueKind.Number && mp.TryGetInt32(out int mi) && mi != 0) || mp.ValueKind == JsonValueKind.True);
+                if (rn > maxN) maxN = rn;
+                if (cnt == 0) { l0 = rl; n0 = rn; m0 = me; }
+                else if (cnt == 1) { l1 = rl; n1 = rn; m1 = me; }
+                else { l2 = rl; n2 = rn; m2 = me; }
+                cnt++;
+            }
+            if (cnt == 0) return false;
+
+            for (int i = 0; i < IpNoteMaxBars; i++)
+            {
+                bool show = i < cnt;
+                SetIpDisplay(slot.NbBarRows[i], show);
+                if (!show) continue;
+                string rl = i == 0 ? l0 : i == 1 ? l1 : l2;
+                double rn = i == 0 ? n0 : i == 1 ? n1 : n2;
+                bool me = i == 0 ? m0 : i == 1 ? m1 : m2;
+
+                string dispLbl = (!me && rl.IndexOf('(') < 0 && rn > 0)
+                    ? rl + " (" + FormatCompactNumber(rn) + ")"
+                    : rl;
+                SetIpText(slot.NbBarLbls[i], ref slot.NbBarLblCache[i], dispLbl);
+
+                byte meState = me ? (byte)2 : (byte)1;
+                if (slot.NbBarMeCache[i] != meState)
+                {
+                    slot.NbBarMeCache[i] = meState;
+                    slot.NbBarLbls[i].style.color = new StyleColor(me ? look.Accent : new Color(0.76f, 0.76f, 0.78f, 1f));
+                    Try(() => slot.NbBarLbls[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(me ? FontStyle.Bold : FontStyle.Normal));
+                    slot.NbBarFills[i].style.backgroundColor = new StyleColor(me ? look.Accent : new Color(0.34f, 0.34f, 0.36f, 1f));
+                }
+                int pct = rn <= 0 ? 0 : Mathf.Clamp(Mathf.RoundToInt((float)(rn / maxN) * 100f), 4, 100);
+                if (slot.NbBarPctCache[i] != pct)
+                {
+                    slot.NbBarPctCache[i] = pct;
+                    slot.NbBarFills[i].style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
+                }
+            }
+            return true;
+        }
+
+        private static bool TryJsonDouble(JsonElement el, out double val)
+        {
+            if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out val) && double.IsFinite(val)) return true;
+            if (el.ValueKind == JsonValueKind.String && double.TryParse(el.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out val) && double.IsFinite(val)) return true;
+            val = 0.0; return false;
+        }
+
+        private static string FormatCompactNumber(double v)
+        {
+            double r = Math.Round(v);
+            if (Math.Abs(v - r) < 0.05)
+            {
+                int iv = (int)r;
+                return iv >= 0 ? ScoreText(iv) : "-" + ScoreText(-iv);
+            }
+            return v.ToString("0.0", CultureInfo.InvariantCulture);
+        }
+
+        private void BindNoteCardBTilesAndForm(IpSlot slot, JsonElement item, JsonElement formGfx, bool wantForm, InFmLook look)
+        {
+            string tl0 = null, tv0 = null, tl1 = null, tv1 = null, tl2 = null, tv2 = null;
+            int tCnt = 0;
+            if (item.TryGetProperty("tiles", out var tArr) && tArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var te in tArr.EnumerateArray())
+                {
+                    if (tCnt >= IpNoteMaxTiles || te.ValueKind != JsonValueKind.Object) break;
+                    string l = JsonStr(te, "l") ?? "";
+                    string v = JsonStr(te, "v") ?? "";
+                    if (HasForbiddenWinProb(l) || HasForbiddenWinProb(v)) continue;
+                    if (l.Length == 0 && v.Length == 0) continue;
+                    if (tCnt == 0) { tl0 = l; tv0 = v; }
+                    else if (tCnt == 1) { tl1 = l; tv1 = v; }
+                    else { tl2 = l; tv2 = v; }
+                    tCnt++;
+                }
+            }
+
+            int fCnt = 0;
+            if (wantForm && formGfx.ValueKind == JsonValueKind.Object && formGfx.TryGetProperty("v", out var fv) && fv.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var fe in fv.EnumerateArray())
+                {
+                    if (fCnt >= IpNoteFormBars) break;
+                    float r = TryJsonDouble(fe, out double rv) ? (float)rv : 0f;
+                    int pct = r <= 0.1f ? 18 : Mathf.Clamp(Mathf.RoundToInt(((r - 5.3f) / 4.2f) * 100f), 18, 100);
+                    if (slot.NbFormPctCache[fCnt] != pct)
+                    {
+                        slot.NbFormPctCache[fCnt] = pct;
+                        slot.NbFormBars[fCnt].style.height = new StyleLength(new Length(pct, LengthUnit.Percent));
+                    }
+                    fCnt++;
+                }
+                for (int b = 0; b < IpNoteFormBars; b++)
+                {
+                    bool bShow = b < fCnt;
+                    SetIpDisplay(slot.NbFormBars[b], bShow);
+                    if (bShow)
+                    {
+                        bool isToday = b == fCnt - 1;
+                        slot.NbFormBars[b].style.backgroundColor = new StyleColor(isToday ? look.Accent : new Color(0.239f, 0.294f, 0.361f, 1f));
+                        slot.NbFormBars[b].style.marginRight = new StyleLength(isToday ? 0f : 2.5f);
+                    }
+                }
+            }
+            bool showForm = fCnt > 0;
+            if (tCnt == 0 && !showForm)
+            {
+                SetIpDisplay(slot.NbTilesRow, false);
+                return;
+            }
+
+            SetIpDisplay(slot.NbTilesRow, true);
+            // Place form bars inside the last tile (NbTiles[2]) while keeping 0..2 stat tiles on the left
+            int statTiles = showForm ? Math.Min(2, tCnt) : tCnt;
+            int lastVisIdx = showForm ? 2 : (statTiles - 1);
+
+            for (int i = 0; i < IpNoteMaxTiles; i++)
+            {
+                bool isFormSlot = showForm && i == 2;
+                bool showTile = isFormSlot || i < statTiles;
+                SetIpDisplay(slot.NbTiles[i], showTile);
+                if (!showTile) continue;
+
+                slot.NbTiles[i].style.marginRight = new StyleLength(i < lastVisIdx ? 6f : 0f);
+                if (isFormSlot)
+                {
+                    string fTitle = (tCnt >= 3 && !string.IsNullOrEmpty(tl2)) ? tl2 : "최근 7경기";
+                    SetIpText(slot.NbTileLbls[2], ref slot.NbTileLblCache[2], fTitle);
+                    SetIpDisplay(slot.NbTileVals[2], false);
+                    SetIpDisplay(slot.NbFormWrap, true);
+                }
+                else
+                {
+                    string l = i == 0 ? tl0 : i == 1 ? tl1 : tl2;
+                    string v = i == 0 ? tv0 : i == 1 ? tv1 : tv2;
+                    SetIpText(slot.NbTileLbls[i], ref slot.NbTileLblCache[i], l);
+                    SetIpDisplay(slot.NbTileVals[i], true);
+                    slot.NbTileVals[i].style.color = new StyleColor(look.Text);
+                    SetIpText(slot.NbTileVals[i], ref slot.NbTileValCache[i], v);
+                    if (i == 2) SetIpDisplay(slot.NbFormWrap, false);
+                }
+            }
+        }
+
+        private static bool BindNoteCardBXgLine(IpSlot slot, JsonElement gfxEl)
+        {
+            int ca = ReadLineArray(gfxEl, "a", slot.NbLineA);
+            int cb = ReadLineArray(gfxEl, "b", slot.NbLineB);
+            if (ca < 2 && cb < 2) return false;
+            slot.NbLineACount = ca;
+            slot.NbLineBCount = cb;
+            uint h = 2166136261u;
+            h = (h ^ (uint)ca) * 16777619u;
+            for (int i = 0; i < ca; i++) h = (h ^ (uint)Mathf.RoundToInt(slot.NbLineA[i] * 1000f)) * 16777619u;
+            h = (h ^ (uint)cb) * 16777619u;
+            for (int i = 0; i < cb; i++) h = (h ^ (uint)Mathf.RoundToInt(slot.NbLineB[i] * 1000f)) * 16777619u;
+            if (h != slot.NbLineHash)
+            {
+                slot.NbLineHash = h;
+                try { slot.NbXgChart?.MarkDirtyRepaint(); } catch (Exception) { }
+            }
+            return true;
+        }
+
+        private static int ReadLineArray(JsonElement obj, string prop, float[] dst)
+        {
+            if (!obj.TryGetProperty(prop, out var arr) || arr.ValueKind != JsonValueKind.Array) return 0;
+            int n = 0;
+            foreach (var e in arr.EnumerateArray())
+            {
+                if (n >= dst.Length) break;
+                dst[n++] = TryJsonDouble(e, out double v) ? Mathf.Max(0f, (float)v) : 0f;
+            }
+            return n;
+        }
+
+        private void PaintNoteXgChart(IpSlot slot, MeshGenerationContext ctx)
+        {
+            if (slot == null || slot.NbPainterFailed || (slot.NbLineACount < 2 && slot.NbLineBCount < 2)) return;
+            try
+            {
+                var p = ctx.painter2D;
+                if (p == null) { slot.NbPainterFailed = true; return; }
+                Rect rc = slot.NbXgChart.contentRect;
+                float w = rc.width > 4f ? rc.width : 148f;
+                float h = rc.height > 4f ? rc.height : 38f;
+                float padX = 2f, padY = 3f;
+                float iw = Mathf.Max(8f, w - padX * 2f), ih = Mathf.Max(8f, h - padY * 2f);
+
+                float maxV = 0.5f;
+                for (int i = 0; i < slot.NbLineACount; i++) if (slot.NbLineA[i] > maxV) maxV = slot.NbLineA[i];
+                for (int i = 0; i < slot.NbLineBCount; i++) if (slot.NbLineB[i] > maxV) maxV = slot.NbLineB[i];
+
+                var look = ResolvePushWebLook();
+                // Baseline
+                p.strokeColor = new Color(1f, 1f, 1f, 0.08f);
+                p.lineWidth = 1f;
+                p.BeginPath();
+                p.MoveTo(new Vector2(padX, padY + ih));
+                p.LineTo(new Vector2(padX + iw, padY + ih));
+                p.Stroke();
+
+                // Opponent line (gray)
+                if (slot.NbLineBCount >= 2)
+                {
+                    p.strokeColor = new Color(0.55f, 0.56f, 0.59f, 0.92f);
+                    p.lineWidth = 1.7f;
+                    p.BeginPath();
+                    for (int i = 0; i < slot.NbLineBCount; i++)
+                    {
+                        float x = padX + iw * i / (slot.NbLineBCount - 1);
+                        float y = padY + ih * (1f - Mathf.Clamp01(slot.NbLineB[i] / maxV));
+                        if (i == 0) p.MoveTo(new Vector2(x, y)); else p.LineTo(new Vector2(x, y));
+                    }
+                    p.Stroke();
+                }
+
+                // Our line (yellow accent)
+                if (slot.NbLineACount >= 2)
+                {
+                    p.strokeColor = look.Accent;
+                    p.lineWidth = 2.3f;
+                    p.BeginPath();
+                    for (int i = 0; i < slot.NbLineACount; i++)
+                    {
+                        float x = padX + iw * i / (slot.NbLineACount - 1);
+                        float y = padY + ih * (1f - Mathf.Clamp01(slot.NbLineA[i] / maxV));
+                        if (i == 0) p.MoveTo(new Vector2(x, y)); else p.LineTo(new Vector2(x, y));
+                    }
+                    p.Stroke();
+                }
+            }
+            catch (Exception) { slot.NbPainterFailed = true; }
+        }
+
+        private void TickNoteCardBTtlBar(DateTime now)
+        {
+            if (_ipObject == null) return;
+            var slot = _ipSlots[PlaceIndex(_infoPlace ?? "tr")];
+            if (slot == null || !slot.Visible || !slot.IsNoteCardB || slot.NbTtlFill == null) return;
+            UpdateSlotTtlBar(now, slot);
+        }
+
+        private void UpdateSlotTtlBar(DateTime now, IpSlot slot)
+        {
+            int pct;
+            if (slot.Keep) pct = 100;
+            else
+            {
+                bool rotatingWithInfo = _infoOn && !_infoBroken && (_infoHasStats || _infoHasTable);
+                double winSec = rotatingWithInfo ? Math.Min(_ipNoteTtlSec, Math.Max(2.0, 20.0 - InfoRotateSeconds)) : Math.Max(1.0, _ipNoteTtlSec);
+                DateTime startAt = _ipNoteVisAt != DateTime.MinValue ? _ipNoteVisAt : (_ipNoteShownAt != DateTime.MinValue ? _ipNoteShownAt : now);
+                double remVis = winSec - (now - startAt).TotalSeconds;
+                double remExp = (slot.ExpiresAt - now).TotalSeconds;
+                double rem = remExp < winSec - 0.4 ? Math.Min(remVis, remExp) : remVis;
+                pct = Mathf.Clamp(Mathf.RoundToInt((float)(rem / winSec) * 100f), 0, 100);
+            }
+            if (pct != slot.NbLastTtlPct)
+            {
+                slot.NbLastTtlPct = pct;
+                slot.NbTtlFill.style.width = new StyleLength(new Length(pct, LengthUnit.Percent));
+            }
+        }
+
         private void HideInFmPush(string why)
         {
             bool had = _ipObject != null;
@@ -735,7 +1636,7 @@ namespace SeasonReview
             try { if (_ipSettings != null) UnityEngine.Object.Destroy(_ipSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM push (lab): removed (" + why + ").");
             for (int i = 0; i < _ipOwnedTextures.Count; i++) { try { if (_ipOwnedTextures[i] != null) UnityEngine.Object.Destroy(_ipOwnedTextures[i]); } catch (Exception) { } }
-            _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteFadeAt = DateTime.MinValue;
+            _ipOwnedTextures.Clear(); _ipFaces.Clear(); _ipFacePending = null; _noteCycleAt = _ipNoteShownAt = _ipNoteVisAt = _ipNoteFadeAt = DateTime.MinValue;
             if ((why == "off" || why == "shutdown" || why == "panel off" || why == "error") && _ipAsstTex != null) {
                 try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } _ipAsstTex = null; _ipAsstId = null; }
             _ipObject = null; _ipSettings = null;
