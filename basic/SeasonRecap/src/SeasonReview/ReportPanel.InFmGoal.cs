@@ -168,7 +168,7 @@ namespace SeasonReview
         private InFmLook _igLook = InFmLook.Muk;
         private bool _igOn, _igBroken, _igBelowBar;
         private bool _barOn, _infoOn, _scorerOn, _ppOn;
-        private string _igPlace = "tc", _igBuiltPlace, _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tc";
+        private string _igPlace = "tc", _igBuiltPlace, _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tl";
         private bool IsInFmGoalShowing => _igOn && _igMode != IgMode.None;
         private DateTime _igNextLook = DateTime.MinValue, _igShownAt = DateTime.MinValue, _igLogAt = DateTime.MinValue;
 
@@ -455,12 +455,13 @@ namespace SeasonReview
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             _subcardOn = subcardOn; _subTheirs = subTheirs;
             Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", nonPpPlace); Say(barOn, _barOn, "bar", nonPpPlace);
-            Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", nonPpPlace); Say(ppOn, _ppOn, "pp", "tr");
+            string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place", "tl") ?? "tl") : "tl";
+            Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
             _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = P(_mvGoal);
-            _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = P(_mvScorer); _ppOn = ppOn;
+            _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; InFmBoardWanted = barOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
             if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM (lab): FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }   // fm-bottom-v1
