@@ -65,7 +65,7 @@
       if (!/Half.?Time/i.test(String(m.period || ''))) return;
       if (localStorage.getItem('yagobi.ht.auto') === 'off' || localStorage.getItem('yagobi.pop.htpop') === 'off') return;   // ht-info-v4: no lab gate
       var HT = Y.mods.halftime;
-      if (!HT) { if (!HL && Y.loadMod) { HL = 1; Y.loadMod('halftime'); } return; }
+      if (!HT) { if (!HL && Y.loadMod) { HL = 1; if (Y.mods.subs) Y.loadMod('halftime'); else Y.loadMod('subs', function () { Y.loadMod('halftime'); }); } /* ht-info-v5: mod-subs knows who is on the pitch now (subs, positions); its own buttons are off */ return; }
       if (HT.tick) HT.tick();
     } catch (e) { }
   }
