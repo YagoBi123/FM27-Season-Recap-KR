@@ -628,7 +628,17 @@
     return d;
   }
   // cup-next-v1 (PC 228b: a cup win said nothing about going through): a one-off knockout tie only (not a group, not a 1st/2nd leg)
-  function koOne(C) { return !/group|조별|그룹|leg|차전|league phase|리그 페이즈/i.test([C.m.stage || '', C.m.comp || ''].join(' ')); }
+  function koOne(C) {   // '' | 'ko' | 'final' | 'thru' | 'out' (Fable: positive knockout evidence only; legs from FM's IsSecondLeg via d.next[].leg2 + cupAggOf)
+    try { var m = C.m, d = C.d || {}, st = String((Y.mStage ? Y.mStage(d, m) : m.stage) || ''), s = st + ' ' + (m.comp || '');   /* the live StageName is often empty → the fixture list's stage */
+      if (/group|조별|그룹|[A-L]\s*조|leg|차전|phase|페이즈|친선|friendl/i.test(s)) return '';
+      if (!/round|라운드|\d\s*강|결승|final|qualif|예선|play-?off|플레이오프/i.test(st)) return '';
+      var day = String(m.date || d.gameDate || '').slice(0, 10), mine = m.mineHome != null ? !!m.mineHome : cleanName(m.home || '') === cleanName(d.club || ''), opp = cleanName(mine ? m.away : m.home);
+      var legs = (d.next || []).filter(function (g) { return g && g.leg2 && cleanName(g.opp || '') === opp; });
+      if (legs.some(function (g) { return String(g.date || '').slice(0, 10) === day; })) { var t = Y.cupAggOf ? Y.cupAggOf(d, m) : null; return t && t.cls === 'thru' ? 'thru' : t && t.cls === 'out' ? 'out' : ''; }
+      if (legs.some(function (g) { return String(g.date || '').slice(0, 10) > day; })) return '';
+      return /결승|final/i.test(st) && !/준결승|4강|8강|semi|quarter/i.test(st) ? 'final' : 'ko';
+    } catch (e) { return ''; }
+  }
   function seasonBox(C) {
     var sq = ((C.d && C.d.squad) || []).filter(function (p) { return p && p.name; }); if (!sq.length) return '';
     var id = mid(C.m), r0 = (C.d.recent || [])[0];
@@ -666,7 +676,7 @@
     var pts3 = res === 'w' ? 3 : res === 'd' ? 1 : 0, mv = pl && pl.mv != null ? (pl.mv > 0 ? '<em class="up">▲' + pl.mv + '</em>' : pl.mv < 0 ? '<em class="dn">▼' + (-pl.mv) + '</em>' : '<em>그대로</em>') : '';
     var plH = pl ? '<div class="ht-box fti-pl"><h4>📊 리그 순위 <small>다른 경기는 지금 결과대로</small></h4><p class="fti-pv"><b>' + pl.pos + '위</b> ' + mv + ' <span>승점 +' + pts3 + '</span></p>'
         + (pl.rows || []).map(function (r) { return '<div class="fti-tr' + (r.me ? ' me' : '') + '"><em>' + r.pos + '</em>' + (r.logo ? '<img src="' + esc(r.logo) + '" alt="">' : '<i></i>') + '<span>' + esc(r.team) + '</span><b>' + r.pts + '</b></div>'; }).join('') + '</div>'
-      : '<div class="ht-box fti-pl"><h4>🏆 ' + esc(cleanName(C.m.comp || '대회')) + '</h4><p class="fti-pv"><b>' + rw + '</b> <span>' + C.us + '-' + C.ts + (pk && pk.u != null ? ' (승부차기 ' + pk.u + '-' + pk.t + ')' : '') + '</span></p><p class="ht-mu">' + (pk && pk.w ? (pk.w === 'W' ? '승부차기 끝에 다음 라운드로 가요.' : '승부차기에서 져서 여기서 멈춰요.') : pk ? '승부차기로 갈렸어요 · 결과는 FM 결과 화면에서 봐요.' : koOne(C) ? (res === 'w' ? '🎉 다음 라운드 진출!' : res === 'l' ? '여기서 탈락이에요.' : '리그 경기가 아니라 순위는 그대로예요.') : '리그 경기가 아니라 순위는 그대로예요.') + '</p></div>';
+      : '<div class="ht-box fti-pl"><h4>🏆 ' + esc(cleanName(C.m.comp || '대회')) + '</h4><p class="fti-pv"><b>' + rw + '</b> <span>' + C.us + '-' + C.ts + (pk && pk.u != null ? ' (승부차기 ' + pk.u + '-' + pk.t + ')' : '') + '</span></p><p class="ht-mu">' + (pk && pk.w ? (pk.w === 'W' ? '승부차기 끝에 다음 라운드로 가요.' : '승부차기에서 져서 여기서 멈춰요.') : pk ? '승부차기로 갈렸어요 · 결과는 FM 결과 화면에서 봐요.' : ((function (k) { return k === 'thru' ? '🎉 합계로 다음 라운드 진출!' : k === 'out' ? '합계에서 밀려 여기서 탈락이에요.' : k === 'final' ? (res === 'w' ? '🏆 우승!' : res === 'l' ? '준우승이에요.' : '') : k === 'ko' ? (res === 'w' ? '🎉 다음 라운드 진출!' : res === 'l' ? '여기서 탈락이에요.' : '') : ''; })(koOne(C)) || '리그 경기가 아니라 순위는 그대로예요.')) + '</p></div>';
     // 🧾 경기 정리: fair or not (xG), the two halves, who came on, who comes out tired or hurt, the next match
     var W = [];
     if (C.ux != null && C.tx != null) { var dx = C.ux - C.tx; W.push(['⚖️', res === 'w' ? (dx >= -0.3 ? '<b>이길 만했어요</b>' : '<b>운도 따랐어요</b>') : res === 'l' ? (dx >= 0.3 ? '<b>억울한 패배</b>' : '<b>내용도 밀렸어요</b>') : Math.abs(dx) < 0.5 ? '<b>비길 만했어요</b>' : dx > 0 ? '<b>이길 수 있었어요</b>' : '<b>비긴 게 다행</b>']); W[0][1] += ' <small>xG ' + C.ux.toFixed(2) + ' : ' + C.tx.toFixed(2) + '</small>'; }

@@ -27855,7 +27855,7 @@
   // lobby-v1 / rec-link-v1: set after window.YG is built (it is replaced as a whole further up)
   window.YG.cdItems = function (d) { try { return cdItems(d); } catch (e) { return []; } };
   window.YG.recGo = recGo; window.YG.recPush = recPush; window.YG.recChip = recChip;
-  try { window.YG.cupAggOf = cupAggOf; } catch (e) { }   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
+  try { window.YG.cupAggOf = cupAggOf; window.YG.mStage = mStage; } catch (e) { }   /* mStage: cup-next-v1 (FT report) */   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens
