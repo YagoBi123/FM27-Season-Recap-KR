@@ -36,6 +36,26 @@ namespace SeasonReview
         }
 
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
+        /// <summary>club-col-v1: '#rrggbb' / 'RRGGBBAA' / 'RGBA(r, g, b, a)' (0–1) → '#rrggbb'; anything else → null.</summary>
+        internal static string HexColour(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = raw.Trim();
+            if (s.StartsWith("#")) s = s.Substring(1);
+            if (s.Length == 8) s = s.Substring(0, 6);
+            if (s.Length == 6 && uint.TryParse(s, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out _)) return "#" + s.ToLowerInvariant();
+            if (!s.StartsWith("RGBA(", StringComparison.OrdinalIgnoreCase) || !s.EndsWith(")")) return null;
+            var parts = s.Substring(5, s.Length - 6).Split(',');
+            if (parts.Length < 3) return null;
+            var sb = new System.Text.StringBuilder("#");
+            for (int i = 0; i < 3; i++)
+            {
+                if (!float.TryParse(parts[i].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) || !float.IsFinite(v) || v < 0f || v > 1f) return null;
+                sb.Append(((int)Math.Round(v * 255f)).ToString("x2"));
+            }
+            return sb.ToString();
+        }
+
         internal sealed class Detail
         {
             internal DateTime TickSeen, ConditionSeen, RatingSeen;
@@ -43,6 +63,8 @@ namespace SeasonReview
             internal bool IsPlayOff, SecondLeg;
             internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            /// <summary>club-col-v1 (jacob '우리 팀 파란색이랑 정보창 파란색이랑 달라'): FM's own club primary colours (#rrggbb, what FM's scoreboard shows), null when unknown.</summary>
+            public string hcol, acol;
             /// <summary>What the game's match screen is showing (raw, as the game says it), for the mini mode's auto-hide.</summary>
             public string overview, highlight, replay, playing;
             /// <summary>v5.18.4: two more screen values, to tell the in-match tactics screen from the match view.</summary>
@@ -754,6 +776,7 @@ namespace SeasonReview
                     det.Added = f.Get("AddedTime") ?? f.Get("MatchInjuryTime");
                     det.HomePrimary = f.Get("HomeTeam.PrimaryColour"); det.HomeSecondary = f.Get("HomeTeam.SecondaryColour");
                     det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
+                    det.hcol = HexColour(det.HomePrimary); det.acol = HexColour(det.AwayPrimary);
                     det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
                 }
                 XiOf(det, f);

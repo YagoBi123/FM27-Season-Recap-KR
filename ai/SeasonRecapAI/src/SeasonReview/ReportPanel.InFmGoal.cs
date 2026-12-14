@@ -1223,7 +1223,7 @@ namespace SeasonReview
             if (_igBandLineTex != null) SetPicture(_igBandBotLine, _igBandLineTex);
             else _igBandBotLine.style.backgroundColor = new StyleColor(initAcc);
 
-            _igBandHero = GoalLabel("GOAL!", PpFs(46f, is720, minFs), initAcc, bold: true);
+            _igBandHero = GoalLabel("GOAL!", PpFs(42f, is720, minFs), initAcc, bold: true);
             Try(() => _igBandHero.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.BoldAndItalic));
             _igBandHero.style.paddingRight = new StyleLength(PpPx(10f));
             _igBandHero.style.marginRight = new StyleLength(PpPx(12f));
@@ -1235,8 +1235,8 @@ namespace SeasonReview
             bandMid.style.flexGrow = bandMid.style.flexShrink = new StyleFloat(1f);
             bandMid.style.minWidth = new StyleLength(0f);
 
-            _igBandWho = GoalLabel("", PpFs(20f, is720, minFs), Color.white, bold: true);
-            _igBandMeta = GoalLabel("", PpFs(13f, is720, minFs), initPal.Kicker, bold: true);
+            _igBandWho = GoalLabel("", PpFs(22f, is720, minFs), Color.white, bold: true);
+            _igBandMeta = GoalLabel("", PpFs(14f, is720, minFs), initPal.Kicker, bold: true);
             _igBandMeta.style.marginTop = new StyleLength(PpPx(3f));
             _igBandMeta.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             bandMid.Add(_igBandWho);
@@ -1247,11 +1247,23 @@ namespace SeasonReview
             _igBandScore.style.flexShrink = new StyleFloat(0f);
             Try(() => _igBandScore.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
 
+            // band-2row-v1 (jacob '가운데 이름 짤려나오고'): row 1 = GOAL! … score, row 2 = scorer + minute / 도움 line, full box width
+            _igBandInner.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            _igBandInner.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            Try(() => _igBandInner.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
+            var bandTop = new VisualElement { pickingMode = PickingMode.Ignore };
+            bandTop.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            bandTop.style.alignItems = new StyleEnum<Align>(Align.Center);
+            Try(() => bandTop.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
+            _igBandHero.style.marginRight = new StyleLength(0f);
+            bandTop.Add(_igBandHero);
+            bandTop.Add(_igBandScore);
+            bandMid.style.flexGrow = new StyleFloat(0f);
+            bandMid.style.marginTop = new StyleLength(PpPx(2f));
             _igBandInner.Add(_igBandTopLine);
             _igBandInner.Add(_igBandBotLine);
-            _igBandInner.Add(_igBandHero);
+            _igBandInner.Add(bandTop);
             _igBandInner.Add(bandMid);
-            _igBandInner.Add(_igBandScore);
             _igBandClip.Add(_igBandInner);
             // band-centre-v1: full-screen centring wrapper → fixed box → clip (wipe % of the box)
             _igBandWrap = new VisualElement { pickingMode = PickingMode.Ignore };

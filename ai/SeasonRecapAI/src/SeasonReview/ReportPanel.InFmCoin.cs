@@ -480,7 +480,7 @@ namespace SeasonReview
             else
             {
                 // Share _fmSbEl if already located by InFmFmBoard
-                if (_fmSbEl != null && !_fmSbHidden && _fmSbRect.width > 10f)
+                if (_fmSbEl != null && !_fmSbHidden && _fmSbRect.width > 10f && _fmSbRect.xMax <= Screen.width * 0.5f)
                 {
                     _coinFmEl = _fmSbEl; _coinFmClock = _fmSbClock; _coinFmRect = _fmSbRect;
                 }
@@ -493,6 +493,10 @@ namespace SeasonReview
                     _coinFmTries++;
                     _coinFmEl = FindFmBoard(out _coinFmRect, out _coinFmClock, out _);
                     if (_coinFmEl == null) return false;
+                    // coin-anchor-v2 (jacob kit-mix '오른쪽 위에 플레이 버튼쪽에 코인'): only FM's ScoreBug is a valid anchor, never the
+                    // continue/clock panel at the top right; and never right of the screen's middle
+                    string an = null; try { an = _coinFmEl.name; } catch (Exception) { }
+                    if (an == null || an.IndexOf("ScoreBug", StringComparison.OrdinalIgnoreCase) < 0 || _coinFmRect.xMax > Screen.width * 0.5f) { _coinFmEl = _coinFmClock = null; return false; }
                     _coinFmTries = 0;
                 }
             }
