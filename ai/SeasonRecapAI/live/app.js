@@ -608,9 +608,9 @@
       // ov-once-v1 (오버레이 업그레이드 12-13: every window over FM parsed the ~0.7 MB answer again and ran the whole tidy chain each second):
       //   a window over FM keeps what that chain made of the rest of the answer (same fv) and lays only the fresh match part over a copy.
       var B = isOverlay && state.ovBase; if (B && B.fv === fv && B.ver === OV_ONCE) { var o = Object.assign({}, B.d); o.next = B.next ? B.next.slice() : B.d.next; o.gameDate = B.gameDate;
-        ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
+        ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
       var d = JSON.parse(L.text);
-      ['liveMatch', 'vizFm', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });
+      ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });   // rep-viz-v2: the break maps come with the match part
       d.version = m.version; return d;
     });
     var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms) : 0;
@@ -28463,7 +28463,7 @@
   // lobby-v1 / rec-link-v1: set after window.YG is built (it is replaced as a whole further up)
   window.YG.cdItems = function (d) { try { return cdItems(d); } catch (e) { return []; } };
   window.YG.recGo = recGo; window.YG.recPush = recPush; window.YG.recChip = recChip;
-  try { window.YG.cupAggOf = cupAggOf; } catch (e) { }   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
+  try { window.YG.cupAggOf = cupAggOf; window.YG.mStage = mStage; } catch (e) { }   /* mStage: cup-next-v1 (FT report) */   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
   poll();
   setTimeout(checkUpdate, 1500);
   setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens

@@ -131,6 +131,7 @@ namespace Yagobi
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
+            if (_fgEvery == 0 && _repWin && _shown && _fgOk && MainUp) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }   // rep-front-v1 (Fable): a Yagobi layer raised after the report must not cover it
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
             if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
@@ -299,7 +300,7 @@ namespace Yagobi
             if (_moving) return true;
             // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
             // it, so they hide while the Yagobi window is in front or popped up between clips (jacob: 야고비 위에 겹침).
-            if (!_altOn && !_drag && (MainUp || SelfFront() || MainPinned()) && OverMain()) return false;   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
+            if (!_altOn && !_drag && ((MainUp && !_repWin) || SelfFront() || MainPinned()) && OverMain()) return false;   // rep-front-v1 (PC 228b: the HT report stayed hidden until a focus change): a Yagobi layer left up at half-time (MainUp) does not hide the report; the page hides its own copy while this one shows   // ov-pin-v1: a pinned Yagobi window sits above FM without the focus
             if (!_gameOnly) return true;
             try
             {
