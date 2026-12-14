@@ -30,7 +30,8 @@ namespace SeasonReview
 
         private void TickFmBoard(DateTime now, string barMk)
         {
-            bool want = _barOn && !ShouldSkipBarForFmDefault && _fmBoard != "both" && barMk != null && !_open
+            var cn = LiveMatch.CardNow;
+            bool want = _barOn && !ShouldSkipBarForFmDefault && _fmBoard != "both" && barMk != null && !_open && cn != null && !IsPreKick(cn.Value.Min)   // prematch-v1: only after kick-off
                 && _barObject != null && !(!_moveBroken && _mvBar.IsClosed(barMk));
             if (!want) { RestoreFmBoard(barMk == null ? "no match" : "off"); if (barMk == null) { _fmSbTries = 0; _fmSbNext = DateTime.MinValue; } return; }
             long t0 = Stopwatch.GetTimestamp();
@@ -131,7 +132,7 @@ namespace SeasonReview
                     var te = el.TryCast<TextElement>();
                     if (te == null) continue;
                     string t = null; try { t = te.text?.Trim(); } catch (Exception) { }
-                    if (string.IsNullOrEmpty(t) || t.Length > 7 || !FmClockRx.IsMatch(t) || !FmLabelShown(el)) continue;
+                    if (string.IsNullOrEmpty(t) || t.Length > 7 || !FmClockRx.IsMatch(t) || IsPreKick(t) || !FmLabelShown(el)) continue;   // prematch-v1: a 00:00 label is never the running clock
                     var lr = el.worldBound;
                     if (lr.yMin > rb.yMin + rb.height * 0.2f) continue;   // the match clock sits near the top
                     // climb to the biggest ancestor that is still a small box
@@ -143,6 +144,7 @@ namespace SeasonReview
                         cand = a; try { a = a.parent; } catch (Exception) { a = null; }
                     }
                     var cr = cand.worldBound;
+                    if (cr.yMax > rb.yMin + rb.height * 0.2f) { why = "box around '" + t + "' reaches below the top band"; continue; }   // prematch-v1: the whole board sits at the top
                     if (cand == el || cr.width < lr.width * 2.5f) { why = "clock '" + t + "' had no small box around it"; continue; }
                     screenRect = new Rect(cr.xMin * toPx, cr.yMin * toPx, cr.width * toPx, cr.height * toPx);
                     var sb = new StringBuilder();

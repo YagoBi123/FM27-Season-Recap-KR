@@ -113,7 +113,8 @@ namespace SeasonReview
 
                 var raw = card.Value;
                 // Hide on Half-Time (where 'ht' takes top-right), Full-Time, or when the recap panel is open.
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period))
+                // prematch-v1 (jacob 12-14 15:40 '이때부터나온당'): nothing before kick-off (dressing room, talk; every row read 6.7 · 보통)
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsPreKick(raw.Min))
                 {
                     SetPpVisible(false);
                     return;

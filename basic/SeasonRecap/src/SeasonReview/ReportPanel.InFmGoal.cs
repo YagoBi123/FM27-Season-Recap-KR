@@ -1254,6 +1254,14 @@ namespace SeasonReview
             return person.Length == 0 ? "자책골" : person + " (자책골)";
         }
 
+        /// <summary>prematch-v1: the clock still reads 0 (00:00 / 0′ / empty) = before kick-off.</summary>
+        private static bool IsPreKick(string min)
+        {
+            if (string.IsNullOrWhiteSpace(min)) return true;
+            foreach (char ch in min) if (ch >= '1' && ch <= '9') return false;
+            return true;
+        }
+
         private static string FormatMinute(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return "";

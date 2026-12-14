@@ -112,7 +112,9 @@ namespace SeasonReview {
                     "ExtraTime" when afterTalk => "flow:talk>ExtraTime",
                     "Penalties" when afterTalk => "flow:talk>Penalties",
                     "LeaveMatch" when afterTalk => "flow:talk>LeaveMatch",
-                    "StepOntoThePitch" when afterTalk => "flow:talk>StepOntoThePitch",   // Fable S-2: pre-match talk
+                    // prematch-v1 (jacob 12-14 15:40 photo: 선수 기록 판 over the pre-match team talk): the read often starts on this state
+                    // ('? → StepOntoThePitch'), so the pre-match talk counts whatever came before
+                    "StepOntoThePitch" => "flow:prematch-talk",
                     "PressConference" => "flow:PressConference",
                     "TunnelInterview" => "flow:TunnelInterview",
                     _ => null
