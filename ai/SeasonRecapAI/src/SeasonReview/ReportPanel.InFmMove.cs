@@ -71,7 +71,7 @@ namespace SeasonReview {
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
                 var b = new Button { text = text, pickingMode = PickingMode.Position };
-                b.style.fontSize = new StyleLength(15f); b.style.color = new StyleColor(look.Dim); b.style.backgroundColor = new StyleColor(look.CloseBg);
+                b.style.fontSize = new StyleLength(Id == "flow" ? Mathf.Max(15f, 12f / PpPanelScale()) : 15f); b.style.color = new StyleColor(look.Dim); b.style.backgroundColor = new StyleColor(look.CloseBg);
                 b.style.width = b.style.height = new StyleLength(22f); b.style.marginLeft = new StyleLength(ml);
                 b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
                 b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
@@ -211,6 +211,7 @@ namespace SeasonReview {
             try { if (_ftObject != null) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             try { ResetOther(); } catch (Exception) { }
+            if (_flowOn) CloseFlow();
             try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
             return true;
@@ -230,6 +231,7 @@ namespace SeasonReview {
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 
         private void FailInFmMove(string id, Exception e) {
+            if (id == "flow") { FailFlow(e); return; }
             if (id == "othergoal") { FailOther(e); return; }
             if (_moveBroken) return;
             _moveBroken = true; _moveOn = false;

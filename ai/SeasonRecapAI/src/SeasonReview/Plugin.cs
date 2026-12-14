@@ -65,7 +65,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmFmmodal; // infm-fmmodal-v1 (lab)
         internal static ConfigEntry<bool> InFmParts;  // infm-parts-v1 (lab)
         internal static ConfigEntry<bool> InFmMonth;  // infm-month-v1 (lab)
-        internal static ConfigEntry<bool> InFmOthergoal;
+        internal static ConfigEntry<bool> InFmOthergoal, InFmFlow;
         internal static ConfigEntry<bool> InFmWeblook; // infm-weblook-v1 (lab)
         internal static ConfigEntry<bool> InFmSbskin; // infm-sbskin-v1 (lab)
         internal static ConfigEntry<bool> InFmLineup; // infm-lineup-v1 (lab)
@@ -202,6 +202,7 @@ namespace SeasonReview
                 "LAB test (off by default): apply Yagobi's 14 coin-shop overlay part skins (5 ovgoal, 9 ovtop) to in-FM GOAL, info, and score bar cards when 'parts' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmMonth = Config.Bind("Lab", "InFmMonth", false,
                 "LAB test (off by default): show a C#-only monthly summary card (on month change) and season summary card (after final league match) inside FM, including RecapOnly mode, when 'month' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmFlow = Config.Bind("Lab", "InFmFlow", false, "Read-only 15-minute match flow cards at 15, 30, 60 and 75 minutes (flow).");
             InFmOthergoal = Config.Bind("Lab", "InFmOthergoal", false, "Show live league rival goals for five seconds (othergoal, optional otherall).");
             InFmWeblook = Config.Bind("Lab", "InFmWeblook", false,
                 "LAB test (off by default): style every in-FM overlay piece 1:1 after Yagobi's web overlays (ov-one-v1 / fjq / ic2-v1 / v6-ovsets.css) when 'weblook' is listed in BepInEx\\config\\yagobi-infm.txt.");

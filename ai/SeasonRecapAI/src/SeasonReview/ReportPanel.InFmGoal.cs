@@ -345,6 +345,7 @@ namespace SeasonReview
             string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
+            bool flowOn = Plugin.InFmFlow?.Value == true;
             bool labMaster = false;
             try
             {
@@ -387,6 +388,7 @@ namespace SeasonReview
                         sbskinOn = On("sbskin", sbskinOn);
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
+                        flowOn = On("flow", flowOn);
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -445,6 +447,8 @@ namespace SeasonReview
             _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
             if (mvChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay; _ifDelay = !hasDelay && _pushDelay >= 0 && IsInFmPushChannelOn() ? _pushDelay : delay;
+            if (_flowOn && !flowOn) CloseFlow();
+            _flowOn = flowOn;
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
