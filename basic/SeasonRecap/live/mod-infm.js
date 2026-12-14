@@ -508,7 +508,7 @@
   }
 
   // ── Story cards hook (Task 13: note — forwards the story card chosen by 정보창; zero new calculation, zero win probability) ──
-  var PN = { calcAt: 0, key: '', until: 0, item: null, mid: '' };
+  var PN = { sensitive: false, calcAt: 0, key: '', until: 0, item: null, mid: '' };
 
   function pnPlain(h) {
     return String(h || '').replace(/<[^>]+>/g, ' ')
@@ -516,7 +516,7 @@
       .replace(/\s+/g, ' ').trim();
   }
 
-  function pnWinProb(s) { return /승리\s*확률|승률|win\s*prob/i.test(String(s || '')); }
+  function pnWinProb(s) { return /확률|승률|probab|win[\s_-]*(?:prob|chance|rate|odds|%)/i.test(String(s || '')); }
 
   function pnFaceSpec(d, gHtml, pid, fallbackName) {
     var idM = /\/img\/face\/(\d+)/.exec(String(gHtml || '')), id = pid != null ? String(pid) : (idM ? idM[1] : null);
@@ -529,16 +529,104 @@
     return nm ? ('face:' + nm) : 'none';
   }
 
+  // infm-notedata-v1: take the already delayed figures from the chosen note.
+  // Reading current match ratings or goals here could give the next goal away.
+  function pnHero(d, m, item, l1, l2) {
+    var rating = /평점\s*(\d{1,2}(?:\.\d+)?)/.exec(l1);
+    if (rating && +rating[1] > 0 && +rating[1] <= 10) item.rt = +rating[1];
+    var tiles = [];
+    l2.split(/\s*·\s*/).forEach(function (s) {
+      if (tiles.length === 3) return;
+      var a = /^(\d{1,3})\s*(골|도움)$/.exec(s), b = /^(슈팅|키패스|태클|선방|패스|유효 슈팅)\s*(\d{1,3}%?)$/.exec(s);
+      if (a) tiles.push({ l: a[2], v: a[1] });
+      else if (b) tiles.push({ l: b[1], v: b[2] });
+    });
+    if (tiles.length) item.tiles = tiles;
+    if (item.rt == null) return;
+    var name = item.img.indexOf('face:') === 0 ? cn(item.img.slice(5)) : '';
+    if (!name) {
+      var short = l1.split(/\s*평점/)[0].trim();
+      var matches = (d.squad || []).filter(function (p) { return p && p.name && ln(p.name) === short; });
+      if (matches.length === 1) name = cn(matches[0].name);
+    }
+    var perf = Y.perfAll || (Y.pnoteH && Y.pnoteH.perfAll) || (Y.xb && Y.xb.perfAll);
+    if (!name || !perf) return;
+    var games = (perf(d) || {}).games || [], form = [item.rt];
+    for (var i = 0; i < games.length && form.length < 7; ++i) {
+      var game = games[i];
+      if (!game || game.multi || (m.date && game.date === m.date) || !Array.isArray(game.ps)) continue;
+      var p = game.ps.find(function (x) { return x && x.n && cn(x.n) === name; });
+      if (p && +p.r > 0 && +p.r <= 10) form.unshift(+p.r);
+    }
+    if (form.length === 7) item.gfx = { k: 'form', v: form };
+  }
+
+  // fjclub emits a player just above us, a tie, or the next club milestone.
+  function pnRecord(item, l1, l2) {
+    var cur = /^(.*?)\s+(?:구단\s*통산|시즌|리그|1부)\s*(\d{1,4})골/.exec(l1);
+    if (!cur) return;
+    var n = +cur[2], target, label;
+    var above = /(\d+)위\s+(.+?)\s*\((\d{1,4})골\)/.exec(l2);
+    var tied = /^(.+?)와 공동\s*\d+위/.exec(l2);
+    var mark = /(구단 통산|구단 기록|1부 최다|시즌 최다)\s*(\d{1,4})골/.exec(l2);
+    if (above) { label = ln(above[2]); target = +above[3]; }
+    else if (tied) { label = ln(tied[1]); target = n; }
+    else if (mark) { label = mark[1] === '구단 통산' ? '이정표' : mark[1]; target = +mark[2]; }
+    if (target == null || !label) return;
+    var rows = [{ l: Array.from(label).slice(0, 10).join(''), n: target },
+      { l: Array.from(ln(cur[1])).slice(0, 10).join('') + ' 지금', n: n, me: 1 }];
+    var prev = /(?:작년|지난 시즌)\s*최다\s*(\d{1,4})골/.exec(l2);
+    if (prev) rows.push({ l: '작년 최다', n: +prev[1] });
+    item.gfx = { k: 'bars', rows: rows };
+  }
+
+  // gsLive.race.pts is [minute, our cumulative xG, their cumulative xG], also away.
+  function pnRace(item, raw) {
+    var pts = raw.race && raw.race.pts;
+    if (!Array.isArray(pts) || pts.length < 2) return;
+    var a = [], b = [], count = Math.min(12, pts.length);
+    for (var i = 0; i < count; ++i) {
+      var p = pts[Math.round(i * (pts.length - 1) / (count - 1))];
+      if (!Array.isArray(p) || !Number.isFinite(p[1]) || !Number.isFinite(p[2]) || p[1] < 0 || p[2] < 0) return;
+      a.push(+p[1].toFixed(2)); b.push(+p[2].toFixed(2));
+    }
+    var opp = pnPlain(raw.opp);
+    item.gfx = { k: 'line', a: a, b: b, al: '우리', bl: !opp || pnWinProb(opp) ? '상대' : Array.from(opp).slice(0, 8).join('') };
+    item.big = a[count - 1].toFixed(1) + ' : ' + b[count - 1].toFixed(1);
+  }
+
+  function pnFit(item) {
+    var enc = new TextEncoder();
+    function fits() { return enc.encode(JSON.stringify(item)).length <= 2048; }
+    if (fits()) return item;
+    delete item.gfx; delete item.tiles;
+    if (fits()) return item;
+    // Only abnormal oversized legacy text gets shortened. Never split a surrogate pair.
+    item.title = Array.from(item.title).slice(0, 60).join('');
+    item.sub = Array.from(item.sub).slice(0, 18).join('');
+    if (item.img.length > 96) item.img = 'none';
+    item.lines.forEach(function (r) { r.t = Array.from(r.t).slice(0, 100).join(''); });
+    return fits() ? item : null;
+  }
+
+  function pnBlocked(n) {
+    return n && (n.kind === 'sit' || /^(race|tally|first|fjsuper|fjdbl)$/.test(n.id || ''));
+  }
+
   function pnBuildItem(d, m, raw) {
     if (!raw) return null;
     var tag = '', t = '', l1 = '', l2 = '', img = 'none', ours = true, accent1 = false;
     if (raw.nk) {
       var N = raw.nk;
-      if (ntSpoilHolding(d) && (N.kind === 'sit' || /^(race|tally|first|fjsuper|fjdbl)$/.test(N.id || ''))) return null;
+      if (pnBlocked(N) && ntSpoilHolding(d)) return null;
       tag = pnPlain(N.tag); t = pnPlain(N.t); l1 = pnPlain(N.l1); l2 = pnPlain(N.l2);
       accent1 = /<(em|b)\b/i.test(String(N.l1 || ''));
       ours = N.id !== 'fjdanger';
       img = ours ? pnFaceSpec(d, N.g, null, '') : 'none';
+    } else if (raw.t === 'race' && raw.race) {
+      if (ntSpoilHolding(d)) return null;
+      tag = 'xG 흐름'; l1 = pnPlain(raw.l1).replace(/^xG 흐름\s*·\s*/i, ''); l2 = pnPlain(raw.l2);
+      accent1 = true;
     } else if (raw.rows && raw.rows.length) {
       var R = raw.rows;
       tag = '경고'; t = '한 장 더면 퇴장'; accent1 = true;
@@ -551,10 +639,21 @@
     var head = t ? (tag && t.indexOf(tag) !== 0 ? tag + ' · ' + t : t) : (tag || '중계 노트');
     var lines = [{ t: l1, s: accent1 ? 'accent' : 'text', b: true }];
     if (l2 && l2 !== l1) lines.push({ t: l2, s: 'dim', b: false });
-    return {
+    var item = {
       id: 'note', kind: 'note', place: 'tr', ttl: 12, ours: ours,
-      title: head, sub: minuteLabel(m), img: img, lines: lines
+      title: head, sub: minuteLabel(m), img: pnWinProb(img) ? 'none' : img, lines: lines, ck: 'other'
     };
+    if (pnWinProb(item.sub)) return null;
+    if (/^[1-9][0-9]*\/[1-9][0-9]*$/.test(raw.pg || '')) item.pg = raw.pg;
+    try {
+      if (raw.t === 'race' && raw.race) { item.ck = 'xg'; pnRace(item, raw); }
+      else if (N && (/^fjstar[12]$/.test(N.id) || tag === '주인공')) {
+        item.ck = 'hero'; pnHero(d, m, item, l1, l2);
+      } else if (N && (N.id === 'fjclub' || tag === '구단 기록')) {
+        item.ck = 'record'; pnRecord(item, l1, l2);
+      }
+    } catch (e) { /* The existing note is still useful without an optional graphic. */ }
+    return pnFit(item);
   }
 
   function collectNotes(d, now, out) {
@@ -562,32 +661,48 @@
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
-    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; }
+    if (PN.mid !== mid) { PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = 0; }
 
     if (now - PN.calcAt >= 950) {
       PN.calcAt = now;
-      var picked = null, pKey = '', hb = 0;
-      try { hb = +localStorage.getItem('yagobi.ovnote.hb') || 0; } catch (e) { hb = 0; }
-      if (now - hb < 4500) {
-        try {
-          var cur = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
-          if (cur && (!cur.mid || cur.mid === mid) && now - (cur.at || 0) < 15000) { picked = cur; pKey = cur.key || ''; }
-        } catch (e) { picked = null; }
-      } else if (Y.ov3 && Y.ov3.gsLive) {
-        try {
-          var sh = Y.ov3.gsLive(d, now, 'infm'), P = (sh && sh.pages) || [], p = P[sh && sh.i >= 0 ? sh.i : 0];
-          if (p && (p.nk || p.t === 'card')) {
-            pKey = p.nk ? ('nk:' + (p.nk.id || p.nk.t || '')) : ('card:' + (p.rows || []).map(function (r) { return r.n; }).join(','));
-            picked = { nk: p.nk || null, rows: p.t === 'card' ? p.rows : null };
-          }
-        } catch (e) { picked = null; }
+      var picked = null, pKey = '', cur = null, sh = null;
+      try {
+        if (now - (+localStorage.getItem('yagobi.ovnote.hb') || 0) < 4500) {
+          var saved = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
+          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000) cur = saved;
+        }
+      } catch (e) { cur = null; }
+      // ovnote.cur has no page index and does not carry the xG page.
+      try { if (Y.ov3 && Y.ov3.gsLive) sh = Y.ov3.gsLive(d, now, 'infm'); } catch (e) { sh = null; }
+      var pages = sh && sh.pages || [], index = sh && sh.i, p = pages[index >= 0 ? index : 0];
+      var pg = Number.isInteger(index) && index >= 0 && index < pages.length ? (index + 1) + '/' + pages.length : '';
+      if (p && p.t === 'race' && p.race) {
+        picked = { t: 'race', race: p.race, l1: p.l1 || p.v, l2: p.l2 || p.s, opp: sh.tm && sh.tm.th || (m.mineHome ? m.away : m.home), pg: pg };
+        pKey = 'xg:' + pg;
+      } else {
+        var key = p && p.nk ? 'nk:' + (p.nk.id || p.nk.t || '') :
+          p && p.t === 'card' ? 'card:' + (p.rows || []).map(function (r) { return r.n; }).join(',') : '';
+        if (cur && cur.key) {
+          picked = cur; pKey = cur.key;
+          if (key === pKey || (p && p.nk && cur.nk && p.nk.id && p.nk.id === cur.nk.id)) picked.pg = pg;
+        } else if (key) {
+          picked = { nk: p.nk, rows: p.rows, pg: pg };
+          pKey = key;
+        }
       }
       if (picked && pKey) {
-        var built = pnBuildItem(d, m, picked);
-        if (built) {
-          if (pKey !== PN.key) { PN.key = pKey; PN.until = now + 21500; }
-          PN.item = built;
+        pKey += '|' + (picked.pg || '');
+        var sensitive = !!(picked.race || pnBlocked(picked.nk));
+        if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
+        else if (pKey !== PN.key) {
+          PN.key = pKey; PN.sensitive = sensitive;
+          PN.item = pnBuildItem(d, m, picked);
+          PN.until = now + 21500;
         }
+      } else {
+        // A new turn may visit the same page again after a non-note page.
+        PN.key = '';
+        if (PN.item && PN.sensitive && ntSpoilHolding(d)) PN.item = null;
       }
     }
     if (PN.item && now < PN.until) out.push(PN.item);
