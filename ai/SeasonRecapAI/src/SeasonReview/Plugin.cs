@@ -52,6 +52,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmScorer; // infm-scorer-v1 (lab)
         internal static ConfigEntry<bool> InFmPp;     // infm-pp-v1 (lab)
         internal static ConfigEntry<bool> InFmPush;   // infm-push-v1 (lab)
+        internal static ConfigEntry<bool> InFmMcard;  // infm-mcard-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
         internal static ConfigEntry<int> PanelTextScale;
@@ -159,6 +160,8 @@ namespace SeasonReview
                 "LAB test (off by default): draw Yagobi's read-only player stats board inside FM itself during our match (switch word 'pp' in BepInEx\\config\\yagobi-infm.txt).");
             InFmPush = Config.Bind("Lab", "InFmPush", false,
                 "LAB test (off by default): accept app->DLL draw payloads over POST /api/infm/push when 'push' is listed in BepInEx\\config\\yagobi-infm.txt.");
+            InFmMcard = Config.Bind("Lab", "InFmMcard", false,
+                "LAB test (off by default): push pre-match, half-time, and full-time cards from Yagobi into FM when 'mcard' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",
                 "Colours of the review (in the game and in the browser): muk (먹빛 ink greys, the default), muk-light (먹빛, light), club (the club's own colours), classic (navy and gold) or paper (a light newspaper look). The 🎨 button switches it.");
             // recap-muk-v1: "club" was the old default, so a file that still says it moves to 먹빛 once.
