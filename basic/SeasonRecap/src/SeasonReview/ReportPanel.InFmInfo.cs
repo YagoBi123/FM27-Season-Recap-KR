@@ -122,7 +122,7 @@ namespace SeasonReview
                 if (_infoObject == null || _infoBuiltPlace != _infoPlace || _infoBuiltLookB != wantLookB || _infoBuiltThin != (_uiThin && !_moveBroken))
                 {
                     if (_infoObject != null) HideInFmInfo("place changed");
-                    BuildInFmInfo(belowBar);
+                    EnqueueBuild("info", () => BuildInFmInfo(belowBar), true); return;   // buildspike-v1
                 }
                 else if (belowBar != _infoBelowBar && (!(_moveOn && _mvInfo.HasCustomPos) || (belowBar && InfoTopUnderBar())))   // bar-gap-v1 (PC 115f98e7): a saved spot that sits under the bar still moves down
                 {

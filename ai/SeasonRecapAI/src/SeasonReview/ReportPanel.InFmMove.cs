@@ -36,6 +36,21 @@ namespace SeasonReview {
             private readonly List<object> _sizeCallbacks = new();
             private bool _rszHot, _rightCorner, _resizeFailed, _hasClick, _savedScale;
             private long _lastClick;
+            private int _resizeLines;
+            private bool _cornerFolded, _ppFront;
+
+            private void ResizeLog(string message)
+            {
+                if (_resizeLines >= 10) return;
+                ++_resizeLines;
+                try { Plugin.L.LogInfo("[resize] " + Id + " " + message); } catch (Exception) { }
+            }
+
+            private void SaveResize()
+            {
+                bool saved = Save();
+                ResizeLog(_scale.ToString("0.00", CultureInfo.InvariantCulture) + (saved ? " saved" : " save failed"));
+            }
             private float _scale = 1f, _startScale, _startWidth;
             private int _startCursorX;
             private bool _fitResize, _pivotPending;
@@ -48,8 +63,7 @@ namespace SeasonReview {
             {
                 if (_owner == null || !ReferenceEquals(_owner._activeResize, this)) return;
                 _owner._activeResize = null;
-                if (save) Save();
-                try { Plugin.L.LogInfo("[resize] " + Id + " " + _scale.ToString("0.00", CultureInfo.InvariantCulture) + (save ? " saved" : " dropped")); } catch (Exception) { }   // resize-see-v1: PC 8e1 saw no s= in the place file
+                if (save) SaveResize();
             }
 
             private void DropCorner()
@@ -61,7 +75,7 @@ namespace SeasonReview {
                     _corner.RemoveFromHierarchy();
                 }
                 _corner = null;
-                _rszHot = _hasClick = false;
+                _rszHot = _hasClick = _ppFront = false;
                 _sizeCallbacks.Clear();
             }
 
@@ -69,9 +83,29 @@ namespace SeasonReview {
             {
                 right = Id == "bar" && owner._fmBoard == "cover" && !HasCustomPos ? false : right;
                 if (_fitResize && ReferenceEquals(box, _scaleBox) && box != null) FinishResizeLayout();
-                if (ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox) &&
-                    (box == null || _resizeFailed || ((_corner != null) == _resizeOn && right == _rightCorner))) return;
                 try {
+                    bool pp = Id == "pp";
+                    if (ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox)) {
+                        if (box == null || _resizeFailed) return;
+                        if ((_corner != null) == _resizeOn && right == _rightCorner) {
+                            if (!pp || _corner == null) return;
+                            // AttachHeader runs BEFORE the AC header, body and opponent row are added.
+                            // Same box does not imply that the handle is still attached or above them.
+                            var parent = _corner.parent;
+                            if (parent != null && parent.Pointer == box.Pointer) {
+                                if (_cornerFolded != Folded) {
+                                    _cornerFolded = Folded;
+                                    _corner.style.display = Folded ? DisplayStyle.None : DisplayStyle.Flex;
+                                    if (Folded) { _rszHot = false; EndResize(true); }
+                                }
+                                if (!_ppFront && owner._ppVisible && !Folded) {
+                                    _corner.BringToFront();
+                                    _ppFront = true;
+                                }
+                                return;
+                            }
+                        }
+                    }
                     DropCorner();
                     if (!ReferenceEquals(host, _scaleHost)) { _nudgeX = _nudgeY = 0; _fitResize = false; }
                     _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
@@ -103,7 +137,8 @@ namespace SeasonReview {
                     var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ => _rszHot = true));
                     var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ => _rszHot = false));
                     var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e => {
-                        if (e.button != 0 || !_resizeOn || (Id == "month" ? owner._moMin : Folded) || !GameHasFocus()) return;
+                        if (e.button != 0 || !_resizeOn || !ReferenceEquals(_corner, handle) ||
+                            (Id == "month" ? owner._moMin : Folded) || !GameHasFocus()) return;
                         e.StopPropagation();
                         try { BeginResize(); } catch (Exception ex) { FailResize(ex); }
                     }));
@@ -111,17 +146,27 @@ namespace SeasonReview {
                     handle.RegisterCallback(leave, TrickleDown.NoTrickleDown);
                     handle.RegisterCallback(down, TrickleDown.TrickleDown);
                     _sizeCallbacks.Add(enter); _sizeCallbacks.Add(leave); _sizeCallbacks.Add(down);
+                    if (pp) {
+                        // Inside the rounded clip. Do not depend on the shared hover coordinates
+                        // or its bounded list of transient controls to make this target pickable.
+                        handle.style.left = handle.style.bottom = 2f;
+                        handle.style.visibility = Visibility.Visible;
+                        _cornerFolded = Folded;
+                        handle.style.display = Folded ? DisplayStyle.None : DisplayStyle.Flex;
+                    }
                     box.Add(handle);
-                    owner.HoverReveal(box, handle);
+                    if (!pp) owner.HoverReveal(box, handle);
+                    else ResizeLog($"attach host#{host.GetHashCode()} box#{box.GetHashCode()} right {right} visible {owner._ppVisible && !Folded}");
                 } catch (Exception ex) { FailResize(ex); }
             }
 
             private void BeginResize()
             {
+                if (Id == "pp") ResizeLog("down");
                 if (!GetCursorPos(out var cursor)) return;
                 long now = Stopwatch.GetTimestamp();
                 if (_hasClick && now - _lastClick <= Stopwatch.Frequency * 0.4) {
-                    _hasClick = false; EndResize(false); _scale = 1f; ApplyResize(); FitOnScreen(); Save(); return;
+                    _hasClick = false; EndResize(false); _scale = 1f; ApplyResize(); FitOnScreen(); SaveResize(); return;
                 }
                 _lastClick = now; _hasClick = true;
                 _owner._activeResize?.EndResize(true);
@@ -392,7 +437,7 @@ namespace SeasonReview {
             }
 
             internal void SaveMonthScale() { if (_scale != 1f) Save(); }
-            private void Save() {
+            private bool Save() {
                 float tk2 = InFmTextK(), sx = HasCustomPos ? PosX * tk2 : (AlwaysPlace ? _defX * tk2 : -1f), sy = HasCustomPos ? PosY * tk2 : (AlwaysPlace ? _defY * tk2 : -1f);
                 if (Id == "month" && _owner != null) {
                     float width = _owner._moBuiltSeason ? MoSeasonW : MoMonthW;
@@ -400,8 +445,8 @@ namespace SeasonReview {
                     sy = _owner._moTop >= 0 ? _owner._moTop : (_owner._moBuiltSeason ? MoSeasonTopY : MoMonthTopY);
                     Folded = _owner._moMin;
                 }
-                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "") + " s=" + _scale.ToString("0.00", CultureInfo.InvariantCulture)); _savedScale = true; }
-                catch (Exception) { }
+                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "") + " s=" + _scale.ToString("0.00", CultureInfo.InvariantCulture)); _savedScale = true; return true; }
+                catch (Exception) { return false; }
             }
         }
 

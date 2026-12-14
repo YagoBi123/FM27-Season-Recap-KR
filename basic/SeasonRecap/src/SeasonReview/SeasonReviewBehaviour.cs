@@ -176,14 +176,24 @@ namespace SeasonReview
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishBackgroundReport();
-                if (_job == Job.PassMapRead && (!PassMap.Current || GameBusy())) AbortPassMap("interrupted", retry: true);
+                if (_job == Job.PassMapRead && (!PassMap.Current || GameBusy() || _bindings == null ||
+                    BusyInGame(_bindings) || PassMapGame(_bindings) != _passMapGame))
+                    AbortPassMap("interrupted or game changed", retry: true);
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
                 if (_reader.Busy && _job != Job.PassMapRead && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
                 if (_job == Job.VizHt && (!VizFm.IsHalfTime(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10)) {   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
-                _reader.Tick();
+                if (_job == Job.PassMapRead)
+                {
+                    // Use GameReader's existing 6 ms work slices only inside this reader tick.
+                    PassMap.StartSlice();
+                    bool previous = GameReader.Boost;
+                    try { GameReader.Boost = true; _reader.Tick(); }
+                    finally { GameReader.Boost = previous; PassMap.EndSlice(); }
+                }
+                else _reader.Tick();
                 if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
@@ -977,7 +987,7 @@ namespace SeasonReview
             try
             {
                 var now = DateTime.UtcNow;
-                if (_reader.Busy || !PassMap.Due(now)) return false;
+                if (_reader.Busy || !PassMap.Due(now, LogPassMap)) return false;
                 var b = GameReader.TryGetBindings();
                 if (b == null) { PassMap.Wait("no bindings", LogPassMap); return false; }
                 if (GameReader.Peek(b, "GameProcessing") == "True") { PassMap.Wait("FM processing", LogPassMap); return false; }
@@ -992,7 +1002,7 @@ namespace SeasonReview
                 // A Peek alone cannot restore a lost date node. KeepDay rebinds the loaded game
                 // and can return null on its first frame. Do not read from a menu or a different save.
                 var game = PassMapGame(b);
-                if (game == IntPtr.Zero || (PassMap.Ready && _passMapGame != game))
+                if (game == IntPtr.Zero || (PassMap.Confirming && _passMapGame != game))
                 { PassMap.Wait("no game or game changed", LogPassMap); return false; }
                 if (!PassMap.Ready && !GameText.TryParseGameDate(GameReader.KeepDay(b, _owner), out _) &&
                     !GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _) &&

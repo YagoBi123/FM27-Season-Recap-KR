@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -61,7 +62,7 @@ namespace SeasonReview
             private readonly HashSet<string> _seen = new(StringComparer.Ordinal), _ambiguous = new(StringComparer.Ordinal);
             private readonly HashSet<string> _used = new(StringComparer.Ordinal), _entered = new(StringComparer.Ordinal);
             private string _clock, _status;
-            private DateTime _moved, _permit;
+            private DateTime _moved, _permit, _lastDisplay;
             private long _seq;
             private int _stops;
             private readonly ReportPanel _owner;
@@ -86,7 +87,14 @@ namespace SeasonReview
 
             /// <summary>subq-lab-v1 (PC be322ae9: the window sat on top of the 선수 기록 판 saying '앱에서 경기 중 FM 조작을 켜 주세요'):
             /// the window shows only while the app's 경기 중 FM 조작 is on (its 2 s permit seen in the last 30 s).</summary>
-            internal bool LabOn(DateTime now) { Allowed(now); return _permit != default && (now - _permit).TotalSeconds < 30; }
+            internal bool LabOn(DateTime now, bool highlight)
+            {
+                Allowed(now);
+                // Missing subq during a clip never grants a send lease. Keep a previously
+                // enabled view until the clip ends. An explicit off always closes it.
+                return _lastDisplay != default && now >= _lastDisplay &&
+                    (highlight || (now - _lastDisplay).TotalSeconds < 30);
+            }
 
             private bool Allowed(DateTime now)
             {
@@ -96,8 +104,12 @@ namespace SeasonReview
                     try
                     {
                         using var j = JsonDocument.Parse(raw);
-                        if (j.RootElement.TryGetProperty("subq", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == Key)
-                            _permit = InFmPushStore.LastPushUtc;
+                        if (j.RootElement.TryGetProperty("subq", out var s))
+                        {
+                            if (s.ValueKind == JsonValueKind.String && s.GetString() == Key)
+                                _permit = InFmPushStore.LastPushUtc;
+                            _lastDisplay = _permit;
+                        }
                     }
                     catch (JsonException) { }
                 }
@@ -501,7 +513,10 @@ namespace SeasonReview
             internal VisualElement Root, Card, Body;
             internal Label Tag, Minute;
             internal int Drawn = -1;
-            internal bool Thin, Held = true, Ghost, TraceDrop;
+            internal bool Thin, Ghost, TraceDrop;
+            internal readonly SubQEdges Edges = new();
+            internal EventCallback<PointerDownEvent> Down;
+            internal EventCallback<PointerUpEvent> Up;
             internal long NextMouse;
             internal string LastTag, LastMinute;
         }
@@ -527,13 +542,35 @@ namespace SeasonReview
             if (sample) v.NextMouse = ms + 80;
             if (!GameHasFocus() || IsDown(0x1B))
             {
-                v.Held = held; v.TraceDrop = false;
+                v.Edges.Reset(held); v.TraceDrop = false;
                 bool changed = q.Pressed || q.Pick != null;
                 q.Cancel(); q.ClearPick();
                 return changed;
             }
-            bool press = held && !v.Held;
-            v.Held = held;
+            bool press = v.Edges.Sample(held, out bool tap);
+            if (tap && !q.Pressed)
+            {
+                // UITK already gives panel coordinates. Do not sample a later cursor position.
+                var e = v.Edges;
+                var point = new Vector2(e.X, e.Y);
+                var bounds = v.Body.worldBound;
+                if (!bounds.Contains(point) || _activeResize != null) return false;
+                var target = SubQLookHit(point);
+                // A release alone may select a player, never submit an unobserved order.
+                if (e.Paired)
+                {
+                    var start = new Vector2(e.FromX, e.FromY);
+                    if (!bounds.Contains(start) || (start - point).sqrMagnitude * PpPanelScale() * PpPanelScale() > 36f) return false;
+                    var first = SubQLookHit(start);
+                    if (first.Kind != target.Kind || first.Name != target.Name || first.Index != target.Index) return false;
+                }
+                else if (target.Kind == SubQHitKind.Send || target.Kind == SubQHitKind.QueueRemove) return false;
+                bool trace = q.TracePointer(true, point, bounds, target);
+                if (trace) q.TracePointer(false, point, bounds, target);
+                if (target.Kind == SubQHitKind.Send && block != null) return false;
+                q.Press(target, 0, 0);
+                return q.Track(target, 0, 0, point, false, block, now);
+            }
             if (!press && !q.Pressed && (held || !v.TraceDrop)) return false;
             // A held click needs a prompt release, but cursor reads stay at 80 ms until dragging.
             if (held && !sample && !q.Dragging && !press) return false;
@@ -565,7 +602,8 @@ namespace SeasonReview
             {
                 if (!_sqOn || _disabled || !Plugin.PanelEnabled.Value) { DisposeSubQ(); return; }
                 var m = LiveMatch.MatchNow;
-                if (m == null || !m.live || m.done || m.replay == "True" || _open || FmDialogOpen ||
+                string flags = LiveHub.Flags;
+                if (m == null || !m.live || m.done || SubQSlots.Replay(flags, m.replay) || TacWatch.On || _open || FmDialogOpen ||
                     IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period))
                 {
                     if (_sq != null) DisposeSubQ(true);
@@ -579,9 +617,11 @@ namespace SeasonReview
                 }
                 var q = _sqPlan;
                 var now = DateTime.UtcNow;
-                if (q.Closed || !q.LabOn(now)) { if (_sq != null) DisposeSubQ(true); return; }
+                bool highlight = flags?.Contains("\"h\":1", StringComparison.Ordinal) == true ||
+                    (m.highlight == "True" && flags?.Contains("\"h\":0", StringComparison.Ordinal) != true);
+                if (q.Closed || !q.LabOn(now, highlight)) { if (_sq != null) DisposeSubQ(true); return; }
                 if (_sq != null && _sq.Thin != _uiThin) DisposeSubQ(true);
-                if (_sq == null) { BuildSubQ(q); q.Next = default; }
+                if (_sq == null) { EnqueueBuild("subq", () => { BuildSubQ(q); q.Next = default; }, true); return; }   // buildspike-v1
                 // subq-fold-v1 (jacob 20:00 photo: the window opened huge over the pitch at kick-off): each match starts folded
                 // (header only); the header '+' opens it when a sub is wanted.
                 if (!q.FoldInit && _sq != null) { q.FoldInit = true; if (!q.Move.Folded) { q.Move.Folded = true; q.Move.ApplyFold(); } }
@@ -594,7 +634,7 @@ namespace SeasonReview
                 // Sample button edges every frame: an entire tap can fit between two 80 ms polls.
                 // Retain the idle throttle for focus, cursor, layout and send eligibility checks.
                 bool held = IsDown(VkLButton);
-                if (!refresh && !q.Pressed && held == v.Held && Environment.TickCount64 < v.NextMouse) return;
+                if (!refresh && !q.Pressed && !v.Edges.Pending && held == v.Edges.Held && Environment.TickCount64 < v.NextMouse) return;
                 if (refresh)
                 {
                     q.Next = now.AddSeconds(1);
@@ -669,10 +709,26 @@ namespace SeasonReview
             {
                 body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
                 card.style.height = new StyleLength(folded ? 32f / textK : height);
-                if (folded) { q.Cancel(); q.ClearPick(); v.Held = true; }
+                if (folded) { q.Cancel(); q.ClearPick(); v.Edges.Reset(true); v.TraceDrop = false; }
                 q.Next = default;
             });
             SubQLookBuild(body, t, v.Thin);
+            // The look builds click-through children. Only the body listens, after the
+            // look has set its picking mode. No FM calls from either event callback.
+            body.pickingMode = PickingMode.Position;
+            v.Edges.Reset(IsDown(VkLButton));
+            v.Down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
+            {
+                if (e.button == 0 && ReferenceEquals(_sq, v) && !q.Move.Folded)
+                    v.Edges.Down(e.position.x, e.position.y);
+            }));
+            v.Up = DelegateSupport.ConvertDelegate<EventCallback<PointerUpEvent>>(new Action<PointerUpEvent>(e =>
+            {
+                if (e.button == 0 && ReferenceEquals(_sq, v) && !q.Move.Folded)
+                    v.Edges.Up(e.position.x, e.position.y);
+            }));
+            body.RegisterCallback(v.Down, TrickleDown.TrickleDown);
+            body.RegisterCallback(v.Up, TrickleDown.TrickleDown);
         }
 
 #if !INFM_SUBQLOOK

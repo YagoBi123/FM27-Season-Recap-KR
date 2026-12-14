@@ -3,9 +3,56 @@ using System.Collections.Generic;
 
 namespace SeasonReview
 {
+    // PointerUp is the fallback only when Win32 never saw the button held. A polled
+    // gesture owns its release even when it started outside or was cancelled.
+    internal sealed class SubQEdges
+    {
+        internal bool Held { get; private set; }
+        internal bool Pending { get; private set; }
+        internal bool Paired { get; private set; }
+        internal float FromX, FromY, X, Y;
+        private bool _consumed;
+
+        internal void Reset(bool held)
+        {
+            Held = held;
+            Pending = Paired = false;
+            _consumed = held;
+        }
+
+        internal void Down(float x, float y)
+        {
+            if (Held) return;
+            _consumed = Pending = false;
+            Paired = true; FromX = x; FromY = y;
+        }
+
+        internal void Up(float x, float y)
+        {
+            if (Held || _consumed) return;
+            X = x; Y = y;
+            Pending = _consumed = true;
+        }
+
+        internal bool Sample(bool held, out bool tap)
+        {
+            bool press = held && !Held;
+            tap = !held && !Held && Pending;
+            if (held) _consumed = true;
+            Pending = false;
+            Held = held;
+            return press;
+        }
+    }
+
     // No FM/Unity state. Pos has already been resolved against today's Position mask.
     internal static class SubQSlots
     {
+        // The detail read can trail the fast flag feed by a whole clip.
+        internal static bool Replay(string flags, string detail) =>
+            flags?.Contains("\"r\":1", StringComparison.Ordinal) == true ||
+            (detail == "True" && flags?.Contains("\"r\":0", StringComparison.Ordinal) != true);
+
         // Map the client rectangle onto this document's full-screen root. The mover transforms
         // the card only. Its translation and scale are already reflected in each worldBound.
         internal static bool TryPanelPoint(int x, int y, int width, int height, float rootW, float rootH,

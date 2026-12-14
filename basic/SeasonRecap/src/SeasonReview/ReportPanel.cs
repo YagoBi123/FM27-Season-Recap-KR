@@ -194,6 +194,7 @@ namespace SeasonReview
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 }
                 TickInFmRecap();  // infm-recap-v1 (lab, Gemini, default off)
+                TickBuildQueue(); // buildspike-v1 (GPT 61)
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }

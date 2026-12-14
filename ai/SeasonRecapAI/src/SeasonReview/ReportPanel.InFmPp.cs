@@ -225,7 +225,7 @@ namespace SeasonReview
                 if (_ppObject == null || _ppBuiltThin != wantThin || _ppBuilt720 != want720)
                 {
                     if (_ppObject != null) HideInFmPp("scale/thin switch");
-                    BuildInFmPp();
+                    EnqueueBuild("pp", BuildInFmPp, true); return;   // buildspike-v1 (GPT 61): one big build per frame
                 }
 
                 _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));

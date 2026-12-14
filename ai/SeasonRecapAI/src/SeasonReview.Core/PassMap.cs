@@ -40,11 +40,21 @@ namespace SeasonReview
         internal static bool Enabled;
         private static volatile PassMapData _data;
         private static string _key, _readyClub;
-        private static int _tries;
+        private static int _tries, _clearSamples;
+        private const int MaxAttempts = 6;
+        private static string _lastWait;
+        private static long _sliceStart, _peakSlice;
+        internal static void StartSlice() => _sliceStart = Stopwatch.GetTimestamp();
+        internal static void EndSlice()
+        {
+            if (_sliceStart != 0) _peakSlice = Math.Max(_peakSlice, Stopwatch.GetTimestamp() - _sliceStart);
+            _sliceStart = 0;
+        }
         private static DateTime _waitLogAt;
         private static bool _ready, _done, _inFlight, _probeFixture;
         private static DateTime _next, _keyAt;
         internal static bool Ready => _ready;
+        internal static bool Confirming => _clearSamples > 0;
         private const string LastLive = SeasonSpec.Team + ".LastFixture.IsLiveMatch";
         internal static string Diag => "passmap en " + Enabled + " key " + (LiveMatch.PassMapKey != null) + " live " + LiveMatch.LiveNow + " done " + _done + " tries " + _tries + " data " + (_data != null);
         private static long _start;
@@ -59,19 +69,20 @@ namespace SeasonReview
 
         internal static bool Current => Enabled && _key != null && _key == LiveMatch.PassMapKey;   // ft-passmap-v3: PassMapKey is set only once the fixture is finished
 
-        internal static bool Due(DateTime now)
+        internal static bool Due(DateTime now, Action<string> log)
         {
             // PassMapKey is emitted only for a fixture seen live and then finished. LiveNow
             // can stay true on FT screens, so confirm the actual flags by binding them below.
             if (!Enabled || _inFlight || LiveMatch.PassMapKey is not { } key) return false;
             if (_key != key) {
-                _key = key; _tries = 0; _ready = _done = _probeFixture = false; _data = null; _keyAt = now;
+                _key = key; _tries = _clearSamples = 0; _peakSlice = 0; _lastWait = null; _ready = _done = _probeFixture = false; _data = null; _keyAt = now;
                 _next = _waitLogAt = default;
             }
-            if (_done || now < _next) return false;
-            if ((now - _keyAt).TotalMinutes >= 20) { _done = true; return false; }
-            // A report or a screen transition may have intervened since the small identity read.
-            if (_ready && (now - _next).TotalSeconds > 1) _ready = false;
+            if (_done) return false;
+            if ((now - _keyAt).TotalMinutes >= 20) { Fail("20 min timeout, last " + (_lastWait ?? "no safe slot"), log); return false; }
+            if (now < _next) return false;
+            // Never reuse an old pair after a report or a long screen transition.
+            if (Confirming && (now - _next).TotalSeconds > 5) ResetSamples();
             _next = now.AddSeconds(1);
             return true;
         }
@@ -85,18 +96,24 @@ namespace SeasonReview
             if (_probeFixture)
                 spec.Object(SeasonSpec.Team + ".LastFixture", new Spec().Value("FixtureDate", "HomeTeam.Name",
                     "AwayTeam.Name", "IsLiveMatch"), "MapFixture");
-            if (!_ready) spec.RequestFrames = 60;
-            else { ++_tries; _start = Stopwatch.GetTimestamp(); }
+            spec.RequestFrames = 60;
+            if (_ready) { ++_tries; _start = Stopwatch.GetTimestamp(); _peakSlice = 0; }
             return spec;
         }
 
-        // Never reuse an identity after an interruption. Waits do not spend a full-read attempt.
+        private static void ResetSamples()
+        {
+            _clearSamples = 0; _ready = false; _readyClub = null;
+        }
+
+        // Small identity probes are free. A started full read counts even on interruption.
         internal static void Wait(string reason, Action<string> log, int seconds = 1)
         {
-            if (_inFlight && _ready) --_tries;
-            _inFlight = _ready = false;
+            _inFlight = false;
+            ResetSamples();
             if (_done) return;
-            if (_tries >= 6) { Fail(reason, log); return; }
+            _lastWait = reason;
+            if (_tries >= MaxAttempts) { Fail("6 attempts, " + reason, log); return; }
             var now = DateTime.UtcNow;
             _next = now.AddSeconds(seconds);
             if (now < _waitLogAt) return;
@@ -117,6 +134,7 @@ namespace SeasonReview
             _inFlight = false;
             try
             {
+                if ((DateTime.UtcNow - _keyAt).TotalMinutes >= 20) { Fail("20 min timeout", log); return; }
                 if (!Current) { Fail("fixture or switch changed", log); return; }
                 var team = raw?.Items("Us").FirstOrDefault();
                 string home = SeasonDataBuilder.Text(team?.Get("LastFixture.HomeTeam.Name"));
@@ -128,31 +146,37 @@ namespace SeasonReview
                 var fixture = raw?.Items("MapFixture").FirstOrDefault();
                 string bound = fixture?.Get("IsLiveMatch");
                 static bool Off(string value) => bool.TryParse(value, out bool on) && !on;
-                static bool Unknown(string value) => string.IsNullOrWhiteSpace(value);
-                static bool Conflict(string value) => !Unknown(value) && !Off(value);
-                // Require one explicit False, reject contradictory answers. Only trust a separate
-                // fixture's response after matching its date and both names to the team-level read.
-                bool addProbe = !_probeFixture && Unknown(live) && Unknown(direct);
-                if (addProbe) _probeFixture = true;
-                if (!Off(during) || !Off(viewing) || Conflict(live) || Conflict(direct) || Conflict(bound) ||
-                    (!Off(live) && !Off(direct) && !Off(bound)))
+                // A blank IsLiveMatch is common after FT (kf53: -/-/-). It is not a
+                // positive live flag. Explicit live or malformed values still veto the read.
+                static bool Missing(string v) => string.IsNullOrWhiteSpace(v) || v.Trim() == "-";
+                static bool Conflict(string v) => !Missing(v) && !Off(v);
+                if (!Off(during) || !Off(viewing) || Conflict(live) || Conflict(direct) || Conflict(bound))
                 {
-                    Wait($"flags during {during ?? "-"} viewing {viewing ?? "-"} last {live ?? "-"}/{direct ?? "-"}/{bound ?? "-"}", log, addProbe ? 1 : 5);
+                    Wait($"flags during {during ?? "-"} viewing {viewing ?? "-"} last {live ?? "-"}/{direct ?? "-"}/{bound ?? "-"}", log, 2);
                     return;
                 }
-                if (Off(bound) && (SeasonDataBuilder.Text(fixture.Get("HomeTeam.Name")) != home ||
-                    SeasonDataBuilder.Text(fixture.Get("AwayTeam.Name")) != away ||
-                    SeasonDataBuilder.Date(fixture.Get("FixtureDate"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) != date))
-                { Wait("bound fixture does not match", log, 5); return; }
+                if (Missing(live) && Missing(direct)) _probeFixture = true;
+                if (fixture != null)
+                {
+                    string fh = SeasonDataBuilder.Text(fixture.Get("HomeTeam.Name"));
+                    string fa = SeasonDataBuilder.Text(fixture.Get("AwayTeam.Name"));
+                    string fd = SeasonDataBuilder.Date(fixture.Get("FixtureDate"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    if ((fh != null && fh != home) || (fa != null && fa != away) || (fd != null && fd != date) ||
+                        (Off(bound) && (fh == null || fa == null || fd == null)))
+                    { Wait("bound fixture does not match", log, 5); return; }
+                }
                 if (date == null || home == null || away == null || date + "|" + home + "|" + away != _key ||
-                    (club != home && club != away) || (_ready && _readyClub != club))
+                    (club != home && club != away) || (Confirming && _readyClub != club))
                 { Wait("LastFixture or club not ready", log, 5); return; }
-                if (!_ready) {
-                    _ready = true; _readyClub = club; _next = DateTime.UtcNow;
-                    try { log?.Invoke("[passmap] key confirmed: our LastFixture, during False viewing False last False"); } catch (Exception) { }
+                if (!_ready)
+                {
+                    _readyClub = club;
+                    _ready = ++_clearSamples >= 2;
+                    _next = DateTime.UtcNow.AddMilliseconds(_ready ? 0 : 250);
                     return;
                 }
 
+                long decodeStart = Stopwatch.GetTimestamp();
                 var map = new PassMapData { Key = _key, MineHome = club == home, Home = Side(team, "Home"), Away = Side(team, "Away") };
                 var us = map.Us;
                 if (us.Players.Length != 11) {
@@ -161,11 +185,11 @@ namespace SeasonReview
                 }
                 int links = us.Players.Sum(p => p.Links.Length);
                 double ms = (Stopwatch.GetTimestamp() - _start) * 1000d / Stopwatch.Frequency;
-                var summary = FormattableString.Invariant($"[passmap] read home {map.Home.Players.Length} / away {map.Away.Players.Length}, inPoss {us.InPossession.Length}, outPoss {us.OutOfPossession.Length}, links {links}, x range {us.Players.Min(p => p.X):0.000}..{us.Players.Max(p => p.X):0.000}, y range {us.Players.Min(p => p.Y):0.000}..{us.Players.Max(p => p.Y):0.000}, ms {ms:0.0}");
-                var sample = "[passmap] us " + string.Join(" | ", us.Players.Take(3).Select(p =>
-                    FormattableString.Invariant($"#{p.No} x {p.X:0.000} y {p.Y:0.000} links {p.Links.Length}")));
+                double decode = (Stopwatch.GetTimestamp() - decodeStart) * 1000d / Stopwatch.Frequency;
+                EndSlice();
+                double peak = _peakSlice * 1000d / Stopwatch.Frequency;
                 _data = map; _done = true;
-                try { log?.Invoke(summary); log?.Invoke(sample); } catch (Exception) { }
+                try { log?.Invoke(FormattableString.Invariant($"[passmap] read home {map.Home.Players.Length} / away {map.Away.Players.Length}, links {links}, tries {_tries}, peak frame {peak:0.00} ms, decode {decode:0.00} ms, elapsed {ms:0.0} ms")); } catch (Exception) { }
             }
             catch (Exception e) { Fail(e.GetType().Name, log); }
         }

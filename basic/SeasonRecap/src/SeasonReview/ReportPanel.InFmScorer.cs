@@ -163,7 +163,7 @@ namespace SeasonReview
                 if (_scorerObject == null || _scorerBuiltPlace != _scorerPlace || _scorerBuiltThin != (_uiThin && !_moveBroken))
                 {
                     if (_scorerObject != null) DestroyScorerDocument("place changed");
-                    BuildInFmScorer(wantX, wantY);
+                    EnqueueBuild("scorer", () => BuildInFmScorer(wantX, wantY), true); return;   // buildspike-v1
                 }
                 else if (!(((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.HasCustomPos))
                 {

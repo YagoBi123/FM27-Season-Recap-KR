@@ -117,9 +117,9 @@ namespace SeasonReview {
                 string key = (ft.date ?? "") + "|" + (ft.home ?? "") + "|" + (ft.away ?? "");
                 if (!_moveBroken && _mvFt.IsClosed(key)) return;
                 if (!_ftActive) {
-                    if (key == _ftShownKey) return; _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftLeaveSeen = false; _ftLeaveMiss = 0; _ftLeaveNext = now.AddSeconds(3); _ftTblLogged = _ftPkLogged = false; _ftShownDay = LiveHub.GameDate;
+                    if (key == _ftShownKey) return; if (_ftObject == null) { _ftNextLook = default; EnqueueBuild("ft", BuildInFmFt, true); return; }   /* buildspike-v1 */ _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftLeaveSeen = false; _ftLeaveMiss = 0; _ftLeaveNext = now.AddSeconds(3); _ftTblLogged = _ftPkLogged = false; _ftShownDay = LiveHub.GameDate;
                     _ftQueuedFace = null; _ftTabIdx = 0;
-                    if (_ftObject == null) BuildInFmFt(); ApplyFtFoldState(!_moveBroken && _mvFt.Folded); SetFtDisplay(_ftCard, true);
+                    ApplyFtFoldState(!_moveBroken && _mvFt.Folded); SetFtDisplay(_ftCard, true);
                     Plugin.L.LogInfo($"In-FM ft (lab): shown for {ft.home} {ft.hs}-{ft.@as} {ft.away} ({PassMap.Diag})."); }
                 if (key == _ftShownKey && _ftObject != null) PopulateInFmFt(ft);
             }
