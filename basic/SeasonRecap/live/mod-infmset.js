@@ -45,7 +45,7 @@
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
     ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요']
   ];
-  var FMB_OPTS = [['hide', 'FM 점수판 숨기기'], ['cover', '우리 판을 FM 자리에'], ['both', '둘 다 보기']];
+  var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
   var PL_LBL = { tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
   var STATS = [
@@ -140,7 +140,7 @@
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
-    pcs.bar.fmBoard = 'hide';
+    pcs.bar.fmBoard = 'cover';
     var wSet = 'muk'; try { wSet = localStorage.getItem('yagobi.ovset') || 'muk'; } catch (e) { }
     return { v: 1, on: false, webMode: 'both', set: wSet || 'muk', board: 'fm', ui: { hover: true, thin: true, fmmodal: true }, pieces: pcs };   // infmset-fix-v1 (Fable FIX-3): FM's own board is the default
   }
@@ -157,7 +157,7 @@
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
     base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
     base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal;
-    base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.coverfm ? 'cover' : 'hide';
+    base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.hidefmonly ? 'hide' : 'cover';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
     var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
     // bare '1' (no piece words): the DLL then uses its [Lab] config keys (default off), so the screen shows them off too
@@ -339,7 +339,7 @@
     else if (meta.id === 'weblook') parts.push('웹 스타일 적용');
     else if (meta.id === 'month') parts.push('전적 · 이달의 선수');
     else if (meta.id === 'flow') parts.push('15분마다 · 11초');
-    if (meta.id === 'bar' && (CFG.board || 'fm') !== 'fm') parts.push(pcfg.fmBoard === 'cover' ? 'FM 자리에 겹치기' : pcfg.fmBoard === 'both' ? 'FM 판도 같이' : 'FM 판 숨김');
+    if (meta.id === 'bar' && (CFG.board || 'fm') !== 'fm') parts.push(pcfg.fmBoard === 'hide' ? 'FM 판 숨김' : pcfg.fmBoard === 'both' ? 'FM 판도 같이' : 'FM 자리에');
     if (MOVERS[meta.id] && !CAN.place[meta.id] && MOVED[meta.id]) parts.push('옮긴 자리');
     return parts.join(' · ');
   }
@@ -355,7 +355,7 @@
     }
     if (id === 'bar') {
       return '<div class="ifs-row"><span>점수판 모양 (스킨)</span>' + segHtml('board', 'board', SB_SKINS, CFG.board || 'fm') + '</div>'
-        + ((CFG.board || 'fm') !== 'fm' ? '<div class="ifs-row"><span>FM 점수판</span>' + segHtml('pstr', 'bar.fmBoard', FMB_OPTS, pcfg.fmBoard || 'hide') + '</div>'
+        + ((CFG.board || 'fm') !== 'fm' ? '<div class="ifs-row"><span>FM 점수판</span>' + segHtml('pstr', 'bar.fmBoard', FMB_OPTS, pcfg.fmBoard || 'cover') + '</div>'
           + '<div class="ifs-row"><span></span><small style="color:var(--muted,#9aa4b5)">한 번에 하나만 보이게 · FM 것을 숨겨도 경기 끝나거나 우리 판을 끄면 바로 돌아와요</small></div>' : '');
     }
     if (id === 'info') {

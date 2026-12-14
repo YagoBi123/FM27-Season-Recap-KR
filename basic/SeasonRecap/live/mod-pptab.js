@@ -85,10 +85,10 @@
     return '<td' + (v === 0 ? ' class="zv"' : '') + '>' + esc(tx) + '</td>';
   }
   function nameCell(p, dot) {
-    var ic = '', gn = +p.goals || 0, an = +p.assists || 0; if (gn) ic += '<i class="pp-gi" title="골 ' + gn + '" data-n="' + (gn > 1 ? gn : '') + '">⚽' + (gn > 1 ? gn : '') + '</i>'; if (an) ic += '<i class="ppt-ai" title="도움 ' + an + '">A' + (an > 1 ? an : '') + '</i>';   // nm-fix-v1 (jacob 12-13 'G A 나오니까 밀려 옆으로'): one badge with a count, not one per goal
+    var ic = '';   // pp-marks-v2 (jacob 12-14 'g나 a ... 골 도움 칸있어서 저거없어도될듯' + '대신 카드랑 부상만 나오게'): next to the name only card + ✚, never G/A (even with the 골/도움 columns off)
     if (p.red) ic += '<i class="pp-rc" title="퇴장"></i>'; else if (p.yellow) ic += '<i class="pp-yc" title="경고"></i>';
     if (p._inj && !p._gone) ic += '<i class="pp-inj" title="부상">✚</i>';
-    if (dot) { var bt = String(p.body || p.perf || ''), bn = bodyTone(bt); if (bn === 'bad' || bn === 'warn') ic += '<i class="pp-bd ' + bn + '" title="' + esc(p.body ? 'FM 표정: ' + p.body : 'FM이 보는 오늘 경기력: ' + bt) + '"></i>'; }   // pp-slim-v1: 컨디션 column off → a worry shows as a dot
+    /* pp-marks-v2: the old 컨디션-worry dot is gone too (card + injury only) */
     var sub = ''; try { var x = p.x || {}, mt = p._gone ? (p.off != null ? p.off : x.MatchTime) : p._came ? (p.on != null ? p.on : x.MatchTime) : null; if (mt != null && !isNaN(mt) && (p._gone || p._came)) sub = '<i class="pp-sb ' + (p._gone ? 'off' : 'on') + '" title="' + Math.round(+mt) + '분 ' + (p._gone ? '교체 아웃' : '투입') + '">' + (p._gone ? '↓' : '↑') + Math.round(+mt) + '\'</i>'; } catch (e) { }
     return '<td class="c-nm"><span class="pp-nw">' + (p.no != null && p.no !== '' ? '<u>' + p.no + '</u>' : '') + '<b>' + esc(Y.lastName ? Y.lastName(cleanName(p.name)) : p.name) + '</b>' + (ic || sub ? '<span class="pp-mks">' + ic + sub + '</span>' : '') + '</span></td>';   // nm-fix-v1: name cell is a fixed box; marks keep their place, the name is cut with '…'
   }

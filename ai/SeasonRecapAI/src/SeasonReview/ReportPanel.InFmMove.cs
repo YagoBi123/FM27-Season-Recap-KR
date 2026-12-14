@@ -277,7 +277,7 @@ namespace SeasonReview {
             for (int i = _hovSets.Count - 1; i >= 0; i--) {
                 var h = _hovSets[i];
                 try {
-                    if (h.Box == null || h.Box.panel == null) { _hovSets.RemoveAt(i); continue; }
+                    if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
                     bool show = !_uiHover;
                     if (!show && have) { var r = h.Box.worldBound; show = r.width > 1f && cx >= r.xMin - 8f && cx <= r.xMax + 8f && cy >= r.yMin - 8f && cy <= r.yMax + 8f; }
                     SetHov(h, show);

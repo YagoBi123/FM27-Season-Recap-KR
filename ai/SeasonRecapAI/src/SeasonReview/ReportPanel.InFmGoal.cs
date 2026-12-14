@@ -346,7 +346,7 @@ namespace SeasonReview
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true;
-            bool uiHover = true, uiThin = true; string fmBoard = "hide";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
+            bool uiHover = true, uiThin = true; string fmBoard = "cover";   // hover-btn-v1 / thin-head-v1 / one-board-v1 (jacob 12-14 15:15–15:18)
             bool labMaster = false;
             try
             {
@@ -392,7 +392,7 @@ namespace SeasonReview
                         flowOn = On("flow", flowOn);
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
-                        fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("coverfm") ? "cover" : "hide";
+                        fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
                         // strip-off-v1 (PC 12-14 kit-023eae98): with 'bar' on, the old '야고비 · FM 안' strip (own clock, lags FM) stayed all match over the bar
@@ -422,7 +422,7 @@ namespace SeasonReview
                     if (HasSwitch("flow")) flowOn = InFmCfg.PieceOn("flow");
                     if (InFmCfg.GetStr("ui", "fmmodal", null) != null) fmmodalOn = InFmCfg.GetBool("ui", "fmmodal", true);
                     uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true);
-                    string fb = InFmCfg.GetStr("bar", "fmBoard", "hide"); fmBoard = fb == "cover" || fb == "both" ? fb : "hide";
+                    string fb = InFmCfg.GetStr("bar", "fmBoard", "cover"); fmBoard = fb == "hide" || fb == "both" ? fb : "cover";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;

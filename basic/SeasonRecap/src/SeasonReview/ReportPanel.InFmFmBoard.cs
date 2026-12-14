@@ -19,9 +19,9 @@ namespace SeasonReview
     internal partial class ReportPanel
     {
         private static readonly Regex FmClockRx = new(@"^\d{1,3}:\d{2}$", RegexOptions.Compiled);
-        private string _fmBoard = "hide";
+        private string _fmBoard = "cover";
         private VisualElement _fmSbEl, _fmSbClock;
-        private StyleEnum<Visibility> _fmSbOldVis;   // Fable R-3: FM's own inline value, put back as it was
+        private StyleEnum<Visibility> _fmSbOldVis; private StyleFloat _fmSbOldOp;   // Fable R-3: FM's own inline value, put back as it was
         private Rect _fmSbRect;          // screen pixels
         private bool _fmSbHidden;
         private int _fmSbTries, _fmSbLogs;
@@ -39,7 +39,7 @@ namespace SeasonReview
             {
                 if (_fmSbEl != null)
                 {
-                    bool alive = false; try { alive = _fmSbEl.panel != null; } catch (Exception) { }
+                    bool alive = false; try { alive = _fmSbEl.parent != null; } catch (Exception) { }
                     if (!alive) { _fmSbEl = null; _fmSbHidden = false; }
                 }
                 if (_fmSbEl == null)
@@ -52,7 +52,7 @@ namespace SeasonReview
                     if (_fmSbEl == null) { if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard not found (" + why + ", try " + _fmSbTries + ", " + ms + " ms)."); return; }
                     if (_fmSbLogs++ < 16) Plugin.L.LogInfo("[fmboard] FM scoreboard found (" + ms + " ms): " + why);
                 }
-                if (_fmBoard == "hide")
+                if (_fmBoard == "hide" || _fmBoard == "cover")   // one-board-v2: 'cover' = FM's hidden AND ours on its spot (PC 005b63fc: ours drew under FM's)
                 {
                     if (!_fmSbHidden || now >= _fmSbCheck)
                     {
@@ -60,17 +60,18 @@ namespace SeasonReview
                         // Fable R-1: the pick holds only while its label still reads like a match clock
                         string ct = null; try { ct = _fmSbClock?.TryCast<TextElement>()?.text?.Trim(); } catch (Exception) { }
                         if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; return; }
-                        bool shown = true; try { shown = _fmSbEl.resolvedStyle.visibility == Visibility.Visible; } catch (Exception) { }
+                        bool shown = true; try { shown = _fmSbEl.resolvedStyle.opacity > 0.01f; } catch (Exception) { }
                         if (shown || !_fmSbHidden)
                         {
-                            if (!_fmSbHidden) _fmSbOldVis = _fmSbEl.style.visibility;
-                            _fmSbEl.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
+                            if (!_fmSbHidden) { _fmSbOldVis = _fmSbEl.style.visibility; _fmSbOldOp = _fmSbEl.style.opacity; }
+                            // one-board-v2 (PC 005b63fc: visibility on the SIVisible_* child is re-set by FM's binding): opacity 0 on the ScoreBug itself
+                            _fmSbEl.style.opacity = new StyleFloat(0f);
                             if (!_fmSbHidden && _fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard hidden while our '" + ActiveBarSkin + "' board is on.");
                             _fmSbHidden = true;
                         }
                     }
                 }
-                else if (_fmBoard == "cover") { if (_fmSbHidden) RestoreFmBoard("cover"); CoverFmBoard(); }
+                if (_fmBoard == "cover") CoverFmBoard();
             }
             catch (Exception e)
             {
@@ -84,7 +85,7 @@ namespace SeasonReview
         {
             if (!_fmSbHidden) return;
             _fmSbHidden = false;
-            try { if (_fmSbEl != null && _fmSbEl.panel != null) _fmSbEl.style.visibility = _fmSbOldVis; } catch (Exception) { }
+            try { if (_fmSbEl != null) { _fmSbEl.style.opacity = _fmSbOldOp; _fmSbEl.style.visibility = _fmSbOldVis; } } catch (Exception) { }
             if (_fmSbLogs++ < 16) try { Plugin.L.LogInfo("[fmboard] FM scoreboard back (" + why + ")."); } catch (Exception) { }
         }
 
@@ -195,6 +196,9 @@ namespace SeasonReview
                         if (r.width > rb.width * 0.45f || r.height > rb.height * 0.14f) break;
                         cand = a; try { a = a.parent; } catch (Exception) { a = null; }
                     }
+                    // one-board-v2 (PC 005b63fc): FM names it 'ScoreBug'; take that box when the clock sits in one, never the 계속/clock ContinuePanel
+                    { VisualElement sbx = el; int up = 0; while (sbx != null && up++ < 12) { string nmx = null; try { nmx = sbx.name; } catch (Exception) { } if (nmx != null && nmx.IndexOf("ScoreBug", StringComparison.OrdinalIgnoreCase) >= 0) { cand = sbx; break; } if (nmx != null && nmx.IndexOf("ContinuePanel", StringComparison.OrdinalIgnoreCase) >= 0) { cand = null; break; } try { sbx = sbx.parent; } catch (Exception) { sbx = null; } } }
+                    if (cand == null) { why = "clock '" + t + "' sits in FM's continue panel"; continue; }
                     var cr = cand.worldBound;
                     if (cr.yMax > rb.yMin + rb.height * 0.2f) { why = "box around '" + t + "' reaches below the top band"; continue; }   // prematch-v1: the whole board sits at the top
                     if (cand == el || cr.width < lr.width * 2.5f) { why = "clock '" + t + "' had no small box around it"; continue; }
