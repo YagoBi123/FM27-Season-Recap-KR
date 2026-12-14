@@ -17,7 +17,7 @@
   function ln(n) { try { return Y.lastName ? Y.lastName(cleanName(n)) : cleanName(n); } catch (e) { return String(n || ''); } }
   function fpos(p) { return POS[p] || p || '–'; }
   function ftc(v) { return v == null ? '' : v >= 84 ? 'g' : v >= 80 ? 'l' : v >= 70 ? 'y' : v >= 60 ? 'o' : 'r'; }   // FM's own 체력 colours (fm-col-v1)
-  function labOn() { try { return localStorage.getItem('yagobi.lab.inmatch') === '1'; } catch (e) { return false; } }
+  function labOn() { return false; }   // no-fm-cmd-v1: 야고비 no longer sends subs to FM
   function redraw() { try { if (Y.ppOvRedraw) Y.ppOvRedraw(); } catch (e) { } }
   // in the panel's own window, mod-subs' "draw again" means this panel (the app's whole-page render has nothing to draw here)
   if (isPP) Y.rerender = redraw;
