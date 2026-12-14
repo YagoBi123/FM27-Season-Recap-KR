@@ -98,6 +98,58 @@ namespace SeasonReview
             st.left = new StyleLength(x); st.top = new StyleLength(y); st.alignItems = new StyleEnum<Align>(Align.FlexStart);
         }
 
+        // bottom-probe-v1 (jacob 12-14 15:43–15:45 '밑에있는거 없애고 자막만' + '그것도 다 가능하게해야 없애는걸로'): READ-ONLY look at FM's bottom
+        // match bar once per match after kick-off (lab + 'flow' or bar skin on): element names, boxes, texts, child counts, whether rows hold
+        // pointer handlers. Nothing is hidden or clicked; the PC log decides if a hide-bar mode with our board can ever match it.
+        private string _fmBottomMatch; private int _fmBottomTries;
+        private void ProbeFmBottom(string matchKey)
+        {
+            if (matchKey == null || _fmBottomMatch == matchKey || _fmBottomTries > 3) return;
+            _fmBottomTries++;
+            long t0 = Stopwatch.GetTimestamp();
+            var sb = new StringBuilder("[fmbottom] ");
+            int shown = 0, visited = 0;
+            try
+            {
+                var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+                for (int d = 0; all != null && d < all.Length && shown < 40; d++)
+                {
+                    var doc = all[d]?.TryCast<UIDocument>(); if (doc == null || !doc.isActiveAndEnabled) continue;
+                    string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
+                    if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
+                    if (root == null) continue;
+                    var rb = root.worldBound; if (rb.height < 100f) continue;
+                    var q = new Queue<(VisualElement El, int Depth, string Path)>(); q.Enqueue((root, 0, ""));
+                    while (q.Count > 0 && visited < 8000 && shown < 40)
+                    {
+                        var (el, dep, path) = q.Dequeue(); visited++;
+                        if (!FmLabelShown(el)) continue;
+                        Rect r; try { r = el.worldBound; } catch (Exception) { continue; }
+                        string nm = el.name ?? ""; string here = path.Length > 0 ? path + "/" + (nm.Length > 0 ? nm : "·") : (nm.Length > 0 ? nm : "·");
+                        bool bottom = r.yMin >= rb.yMin + rb.height * 0.72f && r.height < rb.height * 0.3f && r.width > 40f;
+                        if (bottom && dep <= 14 && (nm.Length > 0 || dep <= 9))
+                        {
+                            string t = null; try { t = el.TryCast<TextElement>()?.text; } catch (Exception) { }
+                            int kids = 0; try { kids = el.hierarchy.childCount; } catch (Exception) { }
+                            sb.Append(gname).Append(':').Append(here.Length > 90 ? "…" + here.Substring(here.Length - 90) : here)
+                              .Append(' ').Append((r.xMin / rb.width).ToString("0.00")).Append(',').Append((r.yMin / rb.height).ToString("0.00"))
+                              .Append(' ').Append(r.width.ToString("0")).Append('x').Append(r.height.ToString("0")).Append(" k").Append(kids)
+                              .Append(t != null ? " '" + (t.Length > 24 ? t.Substring(0, 24) : t) + "'" : "").Append(" | ");
+                            shown++;
+                        }
+                        int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
+                        for (int i = 0; i < n && i < 60; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) q.Enqueue((c, dep + 1, here)); }
+                    }
+                }
+            }
+            catch (Exception e) { sb.Append("error ").Append(e.Message); }
+            if (shown == 0) { if (_fmBottomTries <= 3) Plugin.L.LogInfo("[fmbottom] nothing in the bottom band yet (" + visited + " nodes)."); return; }
+            _fmBottomMatch = matchKey;
+            sb.Append(visited).Append(" nodes, ").Append(((Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency).ToString("0.0")).Append(" ms");
+            Plugin.L.LogInfo(sb.ToString());
+        }
+
         private static bool FmLabelShown(VisualElement el)
         {
             try { return el.visible && el.resolvedStyle.display != DisplayStyle.None && el.resolvedStyle.visibility == Visibility.Visible && el.resolvedStyle.opacity > 0.02f; }

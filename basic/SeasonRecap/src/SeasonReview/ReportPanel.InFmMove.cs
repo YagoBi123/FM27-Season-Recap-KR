@@ -169,7 +169,7 @@ namespace SeasonReview {
                 if (_thin && _bar != null) {
                     var b = _bar.style;
                     if (Folded) { b.position = new StyleEnum<Position>(Position.Relative); b.height = new StyleLength(StyleKeyword.Auto); b.minHeight = new StyleLength(24f); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
-                    else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(Mathf.Max(10f, 9f / PpPanelScale())); b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
+                    else { b.position = new StyleEnum<Position>(Position.Absolute); b.left = b.right = b.top = new StyleLength(0f); b.height = b.minHeight = new StyleLength(Mathf.Max(16f, 14f / PpPanelScale()));   /* drag-zone-v1 (jacob 12-14 15:46 "위에 드레그해서 옮길수있게"): an easy 16 px grab zone over the top, see-through */ b.marginBottom = new StyleLength(0f); b.paddingRight = new StyleLength(52f); }
                 }
                 _onFold?.Invoke(Folded);
             }

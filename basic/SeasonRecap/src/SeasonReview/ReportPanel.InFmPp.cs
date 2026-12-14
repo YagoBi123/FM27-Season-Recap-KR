@@ -127,6 +127,7 @@ namespace SeasonReview
                 }
 
                 string ppKey = raw.Home + "|" + raw.Away;
+                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }   // bottom-probe-v1 (read only, once per match)
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }   // infm-move-v1: × = gone for this match
                 if (_ppObject == null) BuildInFmPp();
                 _mvPp.Tick(this, ppKey, _ppVisible, () => SetPpVisible(false));
