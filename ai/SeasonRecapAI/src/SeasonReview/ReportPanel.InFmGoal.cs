@@ -390,7 +390,7 @@ namespace SeasonReview
                         lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
-                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead");
+                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);

@@ -200,7 +200,12 @@ namespace SeasonReview {
         }
 
         private static float FloorPx(float f) => Mathf.Max(f, 10f / PpPanelScale());   // Fable S-2: small text never under ~10 real px (720p)
-        private static float PpPanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
+        /// <summary>fm-text-v1 (jacob 12-14 16:05 '글자가 다 너무 커 · FM 글자 크기에 맞게'): every in-FM piece is drawn at FM's own text size —
+        /// 0.8 of the old size at 1080p and up, unchanged at 720p (readability), in between eased. Off with '-fmtext'.</summary>
+        internal static bool InFmFmText = true;
+        private static float BasePanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
+        internal static float InFmTextK() { if (!InFmFmText) return 1f; float b = BasePanelScale(); return b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f); }
+        private static float PpPanelScale() => BasePanelScale() * InFmTextK();
 
         /// <summary>pp-side-v1 (PC 12-14): shifts HT and top-right match cards beside the player board when visible.</summary>
         private float RightBesidePp(float wantRight, float w) {

@@ -557,7 +557,7 @@ namespace SeasonReview
                 }
                 if (!textCopied) Plugin.L.LogDebug("Panel: game text settings not found.");
                 own.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-                own.referenceResolution = new Vector2Int(1920, 1080);
+                { float tk = orderOffset >= 2f ? InFmTextK() : 1f; own.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / tk), Mathf.RoundToInt(1080f / tk)); }   // fm-text-v1: in-FM pieces (order ≥ 2) drawn at FM's text size
                 own.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
                 own.match = 0.5f;
                 own.sortingOrder = highestOrder + 100f + orderOffset;

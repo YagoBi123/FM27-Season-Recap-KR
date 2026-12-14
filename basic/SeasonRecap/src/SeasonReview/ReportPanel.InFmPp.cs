@@ -235,6 +235,7 @@ namespace SeasonReview
                 if (warnOn && cardState == 1 && !p.SubbedOff) _ppCardMark[r].style.opacity = new StyleFloat(_ppBlink ? 1f : 0.35f);
 
                 string sub = FormatSubMark(p.On > 0 ? p.On : _ppOrder[r] >= 11 ? p.Mt : 0, p.Off, p.SubbedOff);   // pp-web-order-v1: FM gives no 'on' minute → MatchTime (web: ↑10′)
+                if (sub != _ppSubCache[r] && sub.Length > 0) _ppSub[r].style.backgroundColor = new StyleColor(sub[0] == '↑' ? new Color(0.16f, 0.55f, 0.32f, 1f) : new Color(0.62f, 0.20f, 0.20f, 1f));
                 SetPpText(_ppSub[r], ref _ppSubCache[r], sub);
                 var subWant = sub.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 if (_ppSub[r].style.display != subWant) _ppSub[r].style.display = new StyleEnum<DisplayStyle>(subWant);
@@ -420,9 +421,10 @@ namespace SeasonReview
                 Round(cardMark, 1.5f);
                 _ppCardMark[r] = cardMark;
 
-                _ppSub[r] = GoalLabel("", 13.5f, look.Dim, bold: false);
+                _ppSub[r] = GoalLabel("", 12f, Color.white, bold: true);   // pp-sub-mark-v1 (jacob 12-14 '언제 들어왔는지랑 교체마크'): a green ↑ / red ↓ pill with the minute, right after the name
                 _ppSub[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _ppSub[r].style.marginLeft = new StyleLength(3f);
+                _ppSub[r].style.marginLeft = new StyleLength(5f); _ppSub[r].style.height = new StyleLength(15f); Round(_ppSub[r], 3f);
+                _ppSub[r].style.paddingLeft = _ppSub[r].style.paddingRight = new StyleLength(4f); Try(() => _ppSub[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _ppSub[r].style.flexShrink = new StyleFloat(0f);
 
                 var rPill = _ppRatingPill[r] = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -441,7 +443,8 @@ namespace SeasonReview
                 _ppAstNum[r] = GoalLabel("-", 15f, look.Dim, bold: true); _ppAstNum[r].style.width = new StyleLength(PpGaW); _ppAstNum[r].style.marginLeft = new StyleLength(3f); _ppAstNum[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppAstNum[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 _ppGoalNumCache[r] = _ppAstNumCache[r] = null;
-                var injL = _ppInj[r] = GoalLabel("✚", 13f, PpOrangeRed, bold: true);   // pp-inj-v1: web board's ✚ 부상
+                var injL = _ppInj[r] = GoalLabel("+", 12f, Color.white, bold: true);   // pp-inj-v1 + PC 38a916db (FM font has no ✚ → □): white + on an orange square
+                injL.style.backgroundColor = new StyleColor(PpOrangeRed); injL.style.width = injL.style.height = new StyleLength(13f); Round(injL, 2f); Try(() => injL.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 injL.style.marginLeft = new StyleLength(4f); injL.style.flexShrink = new StyleFloat(0f); injL.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 _ppBody[r] = GoalLabel("-", 13.5f, look.Dim, bold: true); _ppBody[r].style.width = new StyleLength(PpBodyW); _ppBody[r].style.marginLeft = new StyleLength(3f); _ppBody[r].style.flexShrink = new StyleFloat(0f);
                 Try(() => _ppBody[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
@@ -454,8 +457,8 @@ namespace SeasonReview
                 var fi = _ppFaceImg[r] = new VisualElement { pickingMode = PickingMode.Ignore }; fi.style.position = new StyleEnum<Position>(Position.Absolute); fi.style.left = fi.style.top = fi.style.right = fi.style.bottom = new StyleLength(0f); fi.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 var fn = _ppFaceIni[r] = GoalLabel("", 9.5f, look.Dim, bold: true); Try(() => fn.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
                 fb.Add(fi); fb.Add(fn); Show(fb, _ppColFace); _ppFaceHas[r] = false; _ppFaceName[r] = null;
-                row.Add(_ppNo[r]); row.Add(fb); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
-                row.Add(_ppSub[r]); row.Add(_ppCond[r]); row.Add(_ppBody[r]); row.Add(rPill);   // pp-swap-v1 + pp-body-v1
+                row.Add(_ppNo[r]); row.Add(fb); row.Add(_ppName[r]); row.Add(cardMark); row.Add(injL); row.Add(_ppSub[r]); row.Add(sp); row.Add(_ppGoalNum[r]); row.Add(_ppAstNum[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
+                row.Add(_ppCond[r]); row.Add(_ppBody[r]); row.Add(rPill);   // pp-swap-v1 + pp-body-v1
                 _ppBoard.Add(_ppRows[r] = row);
 
                 _ppRowRawName[r] = _ppNoCache[r] = _ppNameCache[r] = _ppGaCache[r] = _ppSubCache[r] = _ppRatingCache[r] = _ppCondCache[r] = null;
@@ -504,13 +507,13 @@ namespace SeasonReview
             {
                 if (i >= 11) break;
                 var st = _ppBuf[i];
-                if (!st.SubbedOff) { _ppOrder[count] = i; _ppPosMask[i] = st.PosMask; count++; _ppUsed[i] = true; continue; }
+                if (!st.SubbedOff || (st.Red && st.Off <= 0)) { _ppOrder[count] = i;   /* Fable N-1: a sent-off man keeps his row (red card shows) */ _ppPosMask[i] = st.PosMask; count++; _ppUsed[i] = true; continue; }
                 int off = st.Off > 0 ? st.Off : st.Mt, pick = -1;
                 for (int j = 11; j < n; j++)
                 {
                     if (_ppUsed[j] || _ppBuf[j].SubbedOff) continue;
                     int on = _ppBuf[j].On > 0 ? _ppBuf[j].On : _ppBuf[j].Mt;
-                    if (off > 0 && on == off) { pick = j; break; }
+                    if (off > 0 && on == off) { if (pick < 0) pick = j; if (st.PosMask > 0 && _ppBuf[j].PosMask == st.PosMask) { pick = j; break; } }   // Fable N-2: two changes in one minute → same position first
                 }
                 if (pick < 0) continue;   // sent off / not matched yet: the row goes (the sub is listed below)
                 _ppUsed[pick] = true; _ppOrder[count] = pick; _ppPosMask[pick] = _ppBuf[pick].PosMask > 0 ? _ppBuf[pick].PosMask : st.PosMask; count++;
@@ -692,7 +695,7 @@ namespace SeasonReview
             : assists > 0 ? ScoreText(assists) + "도움" : "";
 
         private static string FormatSubMark(int on, int off, bool subbedOff) =>
-            off > 0 ? "↓" + ScoreText(off) : subbedOff ? "↓" : on > 0 ? "↑" + ScoreText(on) : "";
+            off > 0 ? "↓ " + ScoreText(off) + "′" : subbedOff ? "↓" : on > 0 ? "↑ " + ScoreText(on) + "′" : "";
 
         private static byte RatingColorTier(float r) =>
             r <= 0f ? (byte)0 : r >= 7.5f ? (byte)4 : r >= 6.8f ? (byte)3 : r >= 6.3f ? (byte)2 : (byte)1;

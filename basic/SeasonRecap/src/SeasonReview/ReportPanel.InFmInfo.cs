@@ -425,9 +425,9 @@ namespace SeasonReview
                 _infoTblPl[i] = BuildTableCell(34f, look.Dim, bold: false, rightAlign: true);
                 _infoTblGd[i] = BuildTableCell(46f, look.Dim, bold: false, rightAlign: true);
                 _infoTblGd[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);   // info-narrow-v1
+                _infoTblPts[i] = BuildTableCell(42f, look.Text, bold: true, rightAlign: true);   // PC 38a916db: built before the mini sizes (NullReference → info never shown)
                 if (_infoMini) { _infoTblArr[i].style.width = new StyleLength(14f); _infoTblPos[i].style.width = new StyleLength(22f); _infoTblPl[i].style.width = new StyleLength(26f); _infoTblPts[i].style.width = new StyleLength(30f);
-                    _infoTblPos[i].style.fontSize = _infoTblArr[i].style.fontSize = _infoTblPl[i].style.fontSize = _infoTblPts[i].style.fontSize = _infoTblTeam[i].style.fontSize = new StyleLength(13f); }
-                _infoTblPts[i] = BuildTableCell(42f, look.Text, bold: true, rightAlign: true);
+                    _infoTblPos[i].style.fontSize = _infoTblArr[i].style.fontSize = _infoTblPl[i].style.fontSize = _infoTblPts[i].style.fontSize = _infoTblTeam[i].style.fontSize = new StyleLength(FloorPx(13f)); }
 
                 row.Add(_infoTblPos[i]); row.Add(_infoTblArr[i]); row.Add(_infoTblTeam[i]);
                 row.Add(_infoTblPl[i]); row.Add(_infoTblGd[i]); row.Add(_infoTblPts[i]);
