@@ -794,6 +794,9 @@
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
+           for the web windows to step aside (read by app.js ifPc) */
+        try { var pcs = S.on ? ',' + S.words.join(',') + ',' : ''; if (pcs !== S.pcs) { S.pcs = pcs; if (pcs) localStorage.setItem('yagobi.infm.pcs', pcs); else localStorage.removeItem('yagobi.infm.pcs'); } } catch (e) { }
         if (!S.on || !hasWord('scorer')) FJ = null;
         else if (!hadScorer) { fjTick(d); if (S.lastData !== d) fjTick(S.lastData); }
         if (!S.on) S.lastSig = '';

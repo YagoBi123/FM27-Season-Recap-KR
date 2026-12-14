@@ -30,6 +30,7 @@ namespace SeasonReview
         private long _fmSbTicks; private int _fmSbFinds;
         private DateTime _fmSbLostAt = DateTime.MinValue, _fmSbTryAt = DateTime.MinValue;   // board-hold-v1
         private bool _fmSbSawBug;
+        private string _fmSbPer;
 
         private void TickFmBoard(DateTime now, string barMk)
         {
@@ -37,6 +38,11 @@ namespace SeasonReview
             bool want = _barOn && !ShouldSkipBarForFmDefault && _fmBoard != "both" && barMk != null && !_open && cn != null && !IsPreKick(cn.Value.Min)   // prematch-v1: only after kick-off
                 && _barObject != null && !(!_moveBroken && _mvBar.IsClosed(barMk));
             if (!want) { RestoreFmBoard(barMk == null ? "no match" : "off"); if (barMk == null) { _fmSbTries = 0; _fmSbNext = DateTime.MinValue; _fmSbSawBug = false; _fmSbLostAt = DateTime.MinValue; } return; }
+            // board-half-v1 (PC be322ae9: 7 walks at HT ≈ 7 ms each, then FM's board never picked again in the 2nd half): no walks on the
+            // HT / FT screens; when play starts again the walk count and log budget start over
+            string per = cn.Value.Period ?? "";
+            if (IsHalfTimePeriod(per) || IsFullTimePeriod(per)) { if (_fmSbEl != null) { RestoreFmBoard("break"); _fmSbEl = _fmSbClock = null; _fmSbHidden = false; } _fmSbPer = per; return; }
+            if (per != _fmSbPer) { _fmSbPer = per; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; _fmSbLostAt = DateTime.MinValue; if (_fmSbLogs > 8) _fmSbLogs = 8; }
             long t0 = Stopwatch.GetTimestamp();
             try
             {

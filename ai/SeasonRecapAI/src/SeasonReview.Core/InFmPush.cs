@@ -58,7 +58,7 @@ namespace SeasonReview
         private static readonly object Gate = new();
         private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string> _onPieces;
-        private static bool _hasJson, _masterOn;
+        private static bool _hasJson, _masterOn, _masterOffSaid;
         private static string _setId, _boardSkin, _clientFlagsJson = "{}";
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
@@ -72,6 +72,9 @@ namespace SeasonReview
 
         internal static bool HasJson { get { lock (Gate) return _hasJson && _masterOn; } }   // infmset-fix-v2 (Fable leftover): a json with its master off changes nothing
         internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
+        /// <summary>infm-master-v1 (PC a3a7b253): the settings' 'FM 안에 직접 그리기' wrote "on":false and nothing changed live. True when the
+        /// json says off explicitly AND was saved after the switch file, so the switch file's '1 …' no longer wins.</summary>
+        internal static bool MasterOffNewerThan(DateTime txtMtimeUtc) { lock (Gate) return _hasJson && _masterOffSaid && _lastMtimeUtc >= txtMtimeUtc; }
         internal static string SetId { get { lock (Gate) return _setId; } }
         internal static string BoardSkin { get { lock (Gate) return _boardSkin; } }
         internal static string ClientFlagsJson => _clientFlagsJson;
@@ -144,7 +147,7 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _hasJson = false; _masterOffSaid = false; _onPieces = null; _vals.Clear(); _clientFlagsJson = "{}"; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
                 _lastMtimeUtc = mt;
@@ -152,6 +155,7 @@ namespace SeasonReview
                 var root = doc.RootElement;
                 if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
                 bool master = root.TryGetProperty("on", out var onEl) && onEl.ValueKind == System.Text.Json.JsonValueKind.True;
+                bool offSaid = root.TryGetProperty("on", out var offEl) && offEl.ValueKind == System.Text.Json.JsonValueKind.False;
                 string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
                 string bSkin = root.TryGetProperty("board", out var bEl) && bEl.ValueKind == System.Text.Json.JsonValueKind.String ? bEl.GetString() : null;
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -189,7 +193,7 @@ namespace SeasonReview
                 if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
                 if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
                 string flags = "{\"capMode\":\"" + (capMode == "pin" ? "pin" : "15") + "\",\"notice\":\"" + noticeCsv.Replace("\"", "") + "\"}";
-                lock (Gate) { _hasJson = true; _masterOn = master; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; }
+                lock (Gate) { _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; }
                 return true;
             }
             catch (Exception) { return false; }

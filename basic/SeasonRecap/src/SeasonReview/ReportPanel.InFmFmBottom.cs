@@ -20,7 +20,7 @@ namespace SeasonReview {
         private float _fbToPx = 1f;
         private bool _fbHidden;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
-        private DateTime _fbNextFind = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
+        private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private int _fbTries, _fbAt, _fbLogs; private string _fbMatch;
 
         private void TickFmBottom(bool aside)
@@ -29,7 +29,14 @@ namespace SeasonReview {
             string mk = cn == null ? null : cn.Value.Home + "|" + cn.Value.Away;
             bool want = _fmBottomOn && !_fbBroken && !aside && !_open && mk != null && !IsPreKick(cn.Value.Min)
                 && !IsHalfTimePeriod(cn.Value.Period) && !IsFullTimePeriod(cn.Value.Period);   // R-1: FM's own bar at HT/FT
-            if (!want) { ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match"); if (mk == null) { _fbSquad = _fbCom = null; _fbTries = 0; } return; }
+            if (!want)
+            {
+                ShowFmBottom(!_fmBottomOn || _fbBroken ? "off" : aside ? "FM screen/dialog" : "no match");
+                // fm-bottom-v3 (PC a3a7b253 17f: after HT FM's new bar stayed up while we kept hiding the old one): every break, FM screen
+                // or match end drops the pick, so the bar is found fresh when play goes on
+                if (_fbSquad != null || mk == null) { _fbSquad = _fbCom = null; _fbTries = 0; _fbNextFind = DateTime.MinValue; _fbHidden = false; }
+                return;
+            }
             int t = Environment.TickCount; if (unchecked(t - _fbAt) < 80) return; _fbAt = t;
             var now = DateTime.UtcNow;
             try
@@ -58,6 +65,16 @@ namespace SeasonReview {
                 }
                 if (inZone) { _fbLastIn = now; ShowFmBottom(null); return; }
                 if ((now - _fbLastIn).TotalSeconds < 1.2) return;
+                if (_fbHidden && now >= _fbRecheck)   // fm-bottom-v3: FM may build a new bar without removing the old one → look again every 10 s
+                {
+                    _fbRecheck = now.AddSeconds(10);
+                    var oldSq = _fbSquad; var oldCom = _fbCom;
+                    if (FindFmBottomFresh(oldSq, out var nSq, out var nCom, out float nPx) && nSq != oldSq)
+                    {
+                        ShowFmBottom("FM made a new card bar");
+                        _fbSquad = nSq; _fbCom = nCom; _fbToPx = nPx;
+                    }
+                }
                 if (!_fbHidden || now >= _fbCheck) { _fbCheck = now.AddSeconds(1); HideFmBottom(); }   // FM's binding may set values back → re-apply once a second
             }
             catch (Exception e)
@@ -101,10 +118,18 @@ namespace SeasonReview {
         private void FindFmBottom()
         {
             _fbSquad = _fbCom = null;
+            if (FindFmBottomFresh(null, out var sq, out var com, out float px)) { _fbSquad = sq; _fbCom = com; _fbToPx = px; }
+        }
+
+        /// <summary>fm-bottom-v3: all card bars in FM's documents; a shown one wins over a hidden one (FM keeps an old one after HT),
+        /// the one we hid ourselves ('mine') counts as shown only when nothing else is.</summary>
+        private bool FindFmBottomFresh(VisualElement mine, out VisualElement squadOut, out VisualElement comOut, out float toPx)
+        {
+            squadOut = comOut = null; toPx = 1f; int bestRank = -1;
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
-            if (all == null) return;
+            if (all == null) return false;
             var queue = new Queue<VisualElement>(); int visited = 0;
-            for (int d = 0; d < all.Length && _fbSquad == null; d++)
+            for (int d = 0; d < all.Length; d++)
             {
                 var doc = all[d]?.TryCast<UIDocument>();
                 if (doc == null || !doc.isActiveAndEnabled) continue;
@@ -114,25 +139,29 @@ namespace SeasonReview {
                 if (root == null) continue;
                 var rb = root.worldBound; if (rb.width < 100f) continue;
                 queue.Clear(); queue.Enqueue(root);
-                VisualElement squad = null, com = null;
+                VisualElement com = null; var squads = new List<VisualElement>(2);
                 while (queue.Count > 0 && visited < 8000)
                 {
                     var el = queue.Dequeue(); visited++;
                     string nm = null; try { nm = el.name; } catch (Exception) { }
                     if (nm != null)
                     {
-                        if (squad == null && nm == "BindingExpect_SquadOverview") squad = el;
-                        else if (com == null && nm == "CommentaryBar") com = el;
-                        if (squad != null && com != null) break;
+                        if (nm == "BindingExpect_SquadOverview") { squads.Add(el); continue; }
+                        if (com == null && nm == "CommentaryBar") com = el;
                     }
                     int n = 0; try { n = el.hierarchy.childCount; } catch (Exception) { }
                     for (int i = 0; i < n && i < 120; i++) { VisualElement c = null; try { c = el.hierarchy.ElementAt(i); } catch (Exception) { } if (c != null) queue.Enqueue(c); }
                 }
-                if (squad == null) continue;
-                var sr = squad.worldBound;
-                if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone."); continue; }
-                _fbSquad = squad; _fbCom = com; _fbToPx = Screen.width / rb.width;
+                foreach (var squad in squads)
+                {
+                    var sr = squad.worldBound;
+                    if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone."); continue; }
+                    bool shown = false; try { var rs = squad.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; } catch (Exception) { }
+                    int rank = squad == mine ? 1 : shown ? 2 : 0;
+                    if (rank > bestRank) { bestRank = rank; squadOut = squad; comOut = com; toPx = Screen.width / rb.width; }
+                }
             }
+            return squadOut != null;
         }
     }
 }

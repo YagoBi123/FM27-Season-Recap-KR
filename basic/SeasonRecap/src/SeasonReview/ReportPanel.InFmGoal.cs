@@ -332,6 +332,7 @@ namespace SeasonReview
         private bool _subTheirs = true;
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
+        private bool _ifMasterOffSaid;
         private void SyncInFmSwitches()
         {
             long st0 = Stopwatch.GetTimestamp();
@@ -359,6 +360,8 @@ namespace SeasonReview
                     if (words.Length > 0)
                     {
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
+                        if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }   // infm-master-v1
+                        _ifMasterOffSaid = !master && (words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase));
                         labMaster = master;
                         var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         for (int i = 1; i < words.Length; i++)
@@ -391,7 +394,7 @@ namespace SeasonReview
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
                         subQ = On("subq", false);
-                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = named.Contains("hidebottom");
+                        uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = master && named.Contains("hidebottom");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
@@ -704,7 +707,7 @@ namespace SeasonReview
 
             if (initial)
             {
-                minute ??= FormatMinute(c.Min);
+                minute ??= CardMinute(c.Min);
                 scorer ??= clubFallback;
                 SetMinuteLabel(minute);
                 SetGoalText(_igScorer, ref _igScorerText, scorer);
@@ -1266,6 +1269,15 @@ namespace SeasonReview
             if (string.IsNullOrWhiteSpace(min)) return true;
             foreach (char ch in min) if (ch >= '1' && ch <= '9') return false;
             return true;
+        }
+
+        /// <summary>min-clock-v1 (PC be322ae9 GOAL card '12:49′'): FM's mm:ss clock → the minute in play, as FM's goal lists write it
+        /// (12:49 → 13′). Only for card minutes; the board keeps FM's clock through FormatMinute.</summary>
+        private static string CardMinute(string raw)
+        {
+            string t = raw?.Trim() ?? "";
+            if (FmClockRx.IsMatch(t) && int.TryParse(t.Substring(0, t.IndexOf(':')), out int mm)) return (mm + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + "′";
+            return FormatMinute(raw);
         }
 
         private static string FormatMinute(string raw)

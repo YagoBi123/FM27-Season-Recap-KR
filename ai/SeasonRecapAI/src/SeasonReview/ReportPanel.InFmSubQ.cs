@@ -52,6 +52,10 @@ namespace SeasonReview
                 _clock = m.time;
             }
 
+            /// <summary>subq-lab-v1 (PC be322ae9: the window sat on top of the 선수 기록 판 saying '앱에서 경기 중 FM 조작을 켜 주세요'):
+            /// the window shows only while the app's 경기 중 FM 조작 is on (its 2 s permit seen in the last 30 s).</summary>
+            internal bool LabOn(DateTime now) { Allowed(now); return _permit != default && (now - _permit).TotalSeconds < 30; }
+
             private bool Allowed(DateTime now)
             {
                 if (InFmPushStore.TryTake(ref _seq, out var raw))
@@ -266,6 +270,8 @@ namespace SeasonReview
                 }
                 var q = _sqPlan;
                 if (q.Closed) return;
+                // subq-lab-v1: only with 경기 중 FM 조작 on, and not on the HT / FT screens (PC be322ae9: it showed on the HT overview)
+                if (live == null || !q.LabOn(DateTime.UtcNow) || IsHalfTimePeriod(m.period) || IsFullTimePeriod(m.period)) { if (_sq != null) DisposeSubQ(true); return; }
                 if (_sq != null && _sq.Thin != _uiThin) DisposeSubQ(true);
                 if (_sq == null) { BuildSubQ(q); q.Next = default; }
                 q.Move.Tick(this, q.Key, true, () => q.Closed = true);

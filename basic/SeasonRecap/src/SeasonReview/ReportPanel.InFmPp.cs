@@ -15,7 +15,7 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const int PpMaxRows = 16;   // jacob 12-14 '공격수 한 명 안 보이고': all 11 + up to 5 used subs
-        private const float PpWidth = 372f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
+        private const float PpWidth = 396f, PpRowHeight = 23f, PpRightX = 16f, PpTopY = 190f;
 
         private static readonly Color PpGreen = new Color(0.373f, 0.878f, 0.561f, 1f);
         private static readonly Color PpLime = new Color(0.659f, 0.890f, 0.388f, 1f);
@@ -529,7 +529,7 @@ namespace SeasonReview
         {
             if (string.IsNullOrWhiteSpace(name)) return "";
             name = name.Trim();
-            if (name.Length <= 15) return name;
+            if (name.Length <= 12) return name;   // pp-name-v2 (PC be322ae9: 'Kristoffer Lu..' cut) → 'K. Lund' style from 13 letters
             int sp = name.IndexOf(' ');
             if (sp > 0 && sp < name.Length - 1)
             {

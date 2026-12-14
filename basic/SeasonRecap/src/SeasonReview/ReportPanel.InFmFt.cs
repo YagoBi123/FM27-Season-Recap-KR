@@ -80,7 +80,7 @@ namespace SeasonReview {
                     if (key == _ftShownKey) return; _ftShownKey = key; _ftShownAt = now; _ftActive = true; _ftTblLogged = _ftPkLogged = false; _ftShownDay = LiveHub.GameDate;
                     _ftQueuedFace = null; _ftTabIdx = 0;
                     if (_ftObject == null) BuildInFmFt(); ApplyFtFoldState(!_moveBroken && _mvFt.Folded); SetFtDisplay(_ftCard, true);
-                    Plugin.L.LogInfo($"In-FM ft (lab): shown for {ft.home} {ft.hs}-{ft.@as} {ft.away}."); }
+                    Plugin.L.LogInfo($"In-FM ft (lab): shown for {ft.home} {ft.hs}-{ft.@as} {ft.away} ({PassMap.Diag})."); }
                 if (key == _ftShownKey && _ftObject != null) PopulateInFmFt(ft);
             }
             catch (Exception e) {
@@ -116,7 +116,7 @@ namespace SeasonReview {
             SetFtText(_ftResBadge, badgeTxt); SetFtText(_ftHomeLbl, ShortClub(d.home)); SetFtText(_ftHsLbl, ScoreText(hs)); SetFtText(_ftDashLbl, " – ");
             SetFtText(_ftAsLbl, ScoreText(@as)); SetFtText(_ftAwayLbl, ShortClub(d.away)); _ftHsLbl.style.color = new StyleColor(d.mineHome ? look.Accent : look.Text);
             _ftAsLbl.style.color = new StyleColor(!d.mineHome ? look.Accent : look.Text); string pkClean = pkTxt.Trim().Replace("(PK ", "(");
-            SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); bool hasPm = HasPassMapTab(); SetFtDisplay(_ftTabPassLbl, hasPm); SetFtDisplay(_ftTabRow, hasPm);
+            SetFtText(_ftPkLbl, pkClean); SetFtDisplay(_ftPkLbl, pkClean.Length > 0); bool hasPm = HasPassMapTab(); SetFtDisplay(_ftTabPassLbl, hasPm); SetFtDisplay(_ftTabRow, true);   // ft-title-v1 (PC be322ae9: no '리그 데스크' title without a pass map)
             if (!hasPm) _ftTabIdx = 0; SetFtDisplay(_ftDeskPane, _ftTabIdx == 0); SetFtDisplay(_ftPassPane, hasPm && _ftTabIdx == 1);
             if (hasPm) TickFtPassPane(look, edge);   // ft-passmap-v1
             // Left column: league table (6 rows) for league matches, else same-day cup results
@@ -670,7 +670,7 @@ namespace SeasonReview {
             _ftTabRow = MakeFtRow(); Pad(_ftTabRow, 12f, 5f); _ftTabRow.style.borderTopWidth = new StyleFloat(1f); _ftTabRow.style.borderTopColor = new StyleColor(look.Divider);
             _ftTabDeskLbl = GoalLabel("리그 데스크", bodyFs, look.Accent, bold: true); StyleWebMinPill(_ftTabDeskLbl, look, true); _ftTabDeskLbl.style.marginRight = new StyleLength(6f);
             _ftTabPassLbl = GoalLabel("패스맵", bodyFs, look.Dim, bold: true); StyleWebMinPill(_ftTabPassLbl, look, false);
-            _ftTabRow.Add(_ftTabDeskLbl); _ftTabRow.Add(_ftTabPassLbl); SetFtDisplay(_ftTabPassLbl, HasPassMapTab()); SetFtDisplay(_ftTabRow, HasPassMapTab());
+            _ftTabRow.Add(_ftTabDeskLbl); _ftTabRow.Add(_ftTabPassLbl); SetFtDisplay(_ftTabPassLbl, HasPassMapTab()); SetFtDisplay(_ftTabRow, true);
             _ftBody.Add(_ftTabRow); _ftDeskPane = MakeFtCol(); _ftDeskPane.style.flexGrow = new StyleFloat(1f);
             _ftPassPane = MakeFtCol(); _ftPassPane.style.flexGrow = new StyleFloat(1f); Pad(_ftPassPane, 14f, 14f);
             _ftPassPane.style.borderTopWidth = new StyleFloat(1f); _ftPassPane.style.borderTopColor = new StyleColor(look.Divider);

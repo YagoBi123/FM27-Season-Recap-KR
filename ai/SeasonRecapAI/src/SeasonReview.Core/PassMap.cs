@@ -42,7 +42,9 @@ namespace SeasonReview
         private static string _key;
         private static int _tries;
         private static bool _ready, _done, _inFlight;
-        private static DateTime _next;
+        private static DateTime _next, _keyAt;
+        private static bool _stale;
+        internal static string Diag => "passmap en " + Enabled + " key " + (LiveMatch.PassMapKey != null) + " live " + LiveMatch.LiveNow + " done " + _done + " tries " + _tries + " data " + (_data != null);
         private static long _start;
 
         internal static bool TryGet(out PassMapData data)
@@ -58,11 +60,13 @@ namespace SeasonReview
         internal static bool Due(DateTime now)
         {
             if (!Enabled || _inFlight || LiveMatch.LiveNow || LiveMatch.PassMapKey is not { } key) return false;
-            if (_key == key && (_done || now < _next)) return false;
-            if (LiveMatch.FullTimeNow == null) return false; // no polling a stale fixture after the FT window
+            // ft-passmap-v2 (PC be322ae9: no '[passmap]' line at all): FM keeps the match 'live' on its FT screen, often past the
+            // 75 s FT window, so the read never started. Now: 20 min from the first moment the match is no longer live.
             if (_key != key) {
-                _key = key; _tries = 0; _ready = _done = false; _data = null;
+                _key = key; _tries = 0; _ready = _done = _stale = false; _data = null; _keyAt = now;
             }
+            if (_done || now < _next) return false;
+            if ((now - _keyAt).TotalMinutes > 20) { if (!_stale) { _stale = true; _done = true; } return false; } // no polling a stale fixture
             _next = now.AddSeconds(1); // avoid per-frame binding peeks while the game is busy
             return true;
         }
