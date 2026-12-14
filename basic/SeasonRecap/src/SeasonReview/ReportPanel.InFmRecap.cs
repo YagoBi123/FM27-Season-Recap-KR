@@ -13,10 +13,11 @@ namespace SeasonReview {
             public readonly List<(string Label, string Home, string Away, int HomePct, bool HomeLead, bool AwayLead)> Stats = new(4);
         }
         private sealed class RecapMatchEntry {
-            public string Key, PairKey, ResText, ScoreLine, OppLine, DateText, Comp, MomName, MomVal, AttLine;
+            public string Key, PairKey, HomeClub, AwayClub, ResText, ScoreLine, OppLine, DateText, Comp, MomName, MomVal, AttLine;
             public int ResTone;
             public bool MineHome;
-            public readonly List<string> HomeGoals = new(4), AwayGoals = new(4);
+            public readonly List<FtGoalRow> HomeGoals = new(8), AwayGoals = new(8);
+            public readonly List<string> HomeReds = new(3), AwayReds = new(3);
             public readonly List<(string Name, string Val)> Top3 = new(3);
             public RecapHtSnap Ht;
         }
@@ -102,10 +103,11 @@ namespace SeasonReview {
             int hs = Whole(d.hs), @as = Whole(d.@as); ResolveFtOutcome(d, hs, @as, out int tone, out string resTxt, out string pkTxt);
             e.MineHome = d.mineHome; e.ResTone = tone; e.ResText = resTxt;
             e.ScoreLine = ShortClub(d.home) + " " + ScoreText(hs) + " - " + ScoreText(@as) + " " + ShortClub(d.away) + pkTxt;
+            e.HomeClub = d.home; e.AwayClub = d.away;
             e.OppLine = (d.mineHome ? "홈 · vs " : "원정 · vs ") + ShortClub(d.mineHome ? d.away : d.home);
             string rawDate = (d.date ?? "").Trim(); e.DateText = rawDate.Length >= 10 ? rawDate.Substring(0, 10) : rawDate;
             e.Comp = (d.comp ?? "").Trim();
-            FillRecapGoals(d.hInc, e.HomeGoals); FillRecapGoals(d.aInc, e.AwayGoals);
+            CollectFtSides(d, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             PickFtTop3(d.mineHome ? d.hMen : d.aMen, out var m1, out var m2, out var m3);
             e.MomName = !string.IsNullOrWhiteSpace(d.potm) ? ShortPerson(d.potm) : (m1 != null ? ShortPerson(m1.name) : "");
             double? momR = d.potmRating ?? FindManRating(d.hMen, d.aMen, d.potm) ?? m1?.rating;
@@ -113,15 +115,7 @@ namespace SeasonReview {
             e.Top3.Clear(); AddRecapTop(e.Top3, 1, m1); AddRecapTop(e.Top3, 2, m2); AddRecapTop(e.Top3, 3, m3);
             e.AttLine = d.att is int att && att > 0 ? "관중 " + att.ToString("N0", CultureInfo.InvariantCulture) + "명" : "";
         }
-        private static void FillRecapGoals(List<LiveMatch.Inc> src, List<string> dst) {
-            dst.Clear(); if (src == null) return;
-            for (int i = 0; i < src.Count && dst.Count < 4; i++) {
-                var inc = src[i]; if (inc == null || string.IsNullOrWhiteSpace(inc.p)) continue;
-                int kind = LiveMatch.GoalIncidentKind(inc.type); if (kind != 1 && kind != 2) continue;
-                string who = kind == 2 ? FormatOwnGoal(inc.p) : ShortPerson(inc.p), min = FormatMinute(inc.time);
-                dst.Add(min.Length > 0 ? who + " " + min : who);
-            }
-        }
+
         private static void AddRecapTop(List<(string Name, string Val)> dst, int rank, LiveMatch.Man m) {
             if (m != null) dst.Add((rank.ToString(CultureInfo.InvariantCulture) + ". " + ShortPerson(m.name), m.rating is double r ? r.ToString("0.0", CultureInfo.InvariantCulture) : "-"));
         }
@@ -180,14 +174,9 @@ namespace SeasonReview {
             var grid = new VisualElement(); if (WidePage) grid.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             var ftBox = MakeRecapSubCard(look, edge, WidePage ? 8f : 0f);
             ftBox.Add(GoalLabel("최종 결과  ·  " + (e.Comp.Length > 0 ? e.Comp : e.ScoreLine), 18f, look.Accent, bold: true));
-            if (e.HomeGoals.Count > 0 || e.AwayGoals.Count > 0) {
-                ftBox.Add(MakeFtSep(look)); var gCols = MakeFtRow(); gCols.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
-                var hC = new VisualElement { pickingMode = PickingMode.Ignore }; var aC = new VisualElement { pickingMode = PickingMode.Ignore };
-                hC.style.flexGrow = aC.style.flexGrow = new StyleFloat(1f); hC.style.marginRight = new StyleLength(10f);
-                for (int i = 0; i < e.HomeGoals.Count; i++) hC.Add(GoalLabel(e.HomeGoals[i], 18f, look.Text, bold: false));
-                for (int i = 0; i < e.AwayGoals.Count; i++) aC.Add(GoalLabel(e.AwayGoals[i], 18f, look.Text, bold: false));
-                gCols.Add(hC); gCols.Add(aC); ftBox.Add(gCols);
-            }
+            var sidesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
+            RebuildFtSidesDom(sidesWrap, look, edge, e.MineHome, e.HomeClub, e.AwayClub, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
+            ftBox.Add(sidesWrap);
             if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "MOM", look.Accent, e.MomName, e.MomVal, 0f)); }
             if (e.Top3.Count > 0) {
                 ftBox.Add(MakeFtSep(look)); ftBox.Add(GoalLabel("우리 평점 TOP 3", 18f, look.Dim, bold: true));

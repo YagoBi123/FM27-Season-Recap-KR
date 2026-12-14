@@ -1053,6 +1053,16 @@ namespace SeasonReview
             return n < 0 ? 0 : n > 3 ? 3 : n;
         }
 
+        internal static bool IsPenaltyGoalText(string raw) =>
+            !string.IsNullOrWhiteSpace(raw) && (raw.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0
+                || raw.IndexOf("pk", StringComparison.OrdinalIgnoreCase) >= 0 || raw.IndexOf("페널티", StringComparison.Ordinal) >= 0);
+
+        internal static bool IsRedIncidentForSide(Inc inc, List<Man> men) =>
+            inc != null && !string.IsNullOrWhiteSpace(inc.p) && (IsRedCardIncident(inc.type ?? "")
+                || (IsUnknownNumericIncident(inc.type ?? "") && IsManRedCarded(men, inc.p)));
+
+        internal static bool SideHasPlayer(List<Man> men, List<Bench> bench, string name) => HasSquadPlayer(men, bench, name);
+
         private static bool IsRedCardIncident(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return false;

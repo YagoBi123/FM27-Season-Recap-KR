@@ -22,9 +22,13 @@ namespace SeasonReview
         // full-time read already in memory (no FM reads of our own); fps cost = the old card's.
         private GameObject _ftObject;
         private PanelSettings _ftSettings;
-        private VisualElement _ftHolder, _ftCard, _ftGoalSec, _ftNoGoal, _ftOthSec, _ftMomRow, _ftStarSec, _ftTblSec, _ftMomFaceBox, _ftMomFace;
-        private Label _ftResBadge, _ftScoreLbl, _ftCompLbl, _ftMomName, _ftMomVal, _ftMomLine, _ftMomTag, _ftMomInit, _ftHomeName, _ftAwayName, _ftTblLine, _ftPkLbl;
-        private readonly Label[] _ftHomeGoals = new Label[FtGoalRows], _ftAwayGoals = new Label[FtGoalRows];
+        private VisualElement _ftHolder, _ftCard, _ftGoalSec, _ftOthSec, _ftMomRow, _ftStarSec, _ftTblSec, _ftMomFaceBox, _ftMomFace;
+        private Label _ftResBadge, _ftScoreLbl, _ftCompLbl, _ftMomName, _ftMomVal, _ftMomLine, _ftMomTag, _ftMomInit,  _ftTblLine, _ftPkLbl;
+        // infm-ftsides-v1 (Gemini 21): goals per side with (P), own goals on the side that got them, assists, red cards
+        internal readonly struct FtGoalRow { public readonly string Main, Assist; public FtGoalRow(string m, string a) { Main = m; Assist = a; } }
+        private readonly List<FtGoalRow> _ftHomeList = new(8), _ftAwayList = new(8);
+        private readonly List<string> _ftHomeReds = new(3), _ftAwayReds = new(3);
+        private string _ftSidesSig;
         private readonly VisualElement[] _ftOthRows = new VisualElement[FtOthRows];
         private readonly Label[] _ftOthHome = new Label[FtOthRows], _ftOthScore = new Label[FtOthRows], _ftOthAway = new Label[FtOthRows];
         private readonly (string Home, string Hs, string As, string Away, bool Done)[] _ftOthBuf = new (string, string, string, string, bool)[FtOthRows];
@@ -34,7 +38,7 @@ namespace SeasonReview
         private readonly Label[] _ftTblPos = new Label[FtTblRows], _ftTblTeam = new Label[FtTblRows], _ftTblPl = new Label[FtTblRows], _ftTblGd = new Label[FtTblRows], _ftTblPts = new Label[FtTblRows];
         private readonly LiveMatch.TableRowSnap[] _ftTblBuf = new LiveMatch.TableRowSnap[FtTblRows];
         private readonly Dictionary<Label, string> _ftCache = new();
-        private VisualElement _ftBody;   // infm-move-v1: folds to the head row
+        private VisualElement _ftBody, _ftSidesHost;   // infm-move-v1: folds to the head row
         private Button _ftClose;
         private Il2CppSystem.Action _ftCloseHandler;
         private readonly List<object> _ftHover = new();
@@ -130,11 +134,10 @@ namespace SeasonReview
             SetFtDisplay(_ftCompLbl, sub.Length > 0);
             if (sub.Length > 0) SetFtText(_ftCompLbl, sub);
 
-            // goals: both sides, each under its club name (PC 12-14: only one side, no side label)
-            SetFtText(_ftHomeName, ShortClub(d.home)); SetFtText(_ftAwayName, ShortClub(d.away));
-            _ftHomeName.style.color = new StyleColor(d.mineHome ? edge : look.Dim); _ftAwayName.style.color = new StyleColor(d.mineHome ? look.Dim : edge);
-            int hg = FillFtScorers(d.hInc, _ftHomeGoals), ag = FillFtScorers(d.aInc, _ftAwayGoals);
-            SetFtDisplay(_ftNoGoal, hg == 0 && ag == 0);
+            // goals: both sides (infm-ftsides-v1 builder, rebuilt only when the goal list changes)
+            CollectFtSides(d, _ftHomeList, _ftAwayList, _ftHomeReds, _ftAwayReds);
+            string sig = $"{d.home}|{d.away}|{d.mineHome}|{hs}|{@as}|{_ftHomeList.Count}|{_ftAwayList.Count}|{_ftHomeReds.Count}|{_ftAwayReds.Count}|{(_ftHomeList.Count > 0 ? _ftHomeList[_ftHomeList.Count - 1].Main : "")}|{(_ftAwayList.Count > 0 ? _ftAwayList[_ftAwayList.Count - 1].Main : "")}";
+            if (sig != _ftSidesSig) { _ftSidesSig = sig; RebuildFtSidesDom(_ftSidesHost, look, edge, d.mineHome, d.home, d.away, _ftHomeList, _ftAwayList, _ftHomeReds, _ftAwayReds); }
 
             // MOM (either side) with face + one stat line
             var ourMen = d.mineHome ? d.hMen : d.aMen;
@@ -310,25 +313,109 @@ namespace SeasonReview
         }
 
 
-        private int FillFtScorers(List<LiveMatch.Inc> list, Label[] labels)
+
+        internal static void CollectFtSides(LiveMatch.Detail d, List<FtGoalRow> hGoals, List<FtGoalRow> aGoals, List<string> hReds, List<string> aReds)
         {
-            int n = 0;
-            if (list != null)
+            hGoals.Clear(); aGoals.Clear(); hReds.Clear(); aReds.Clear();
+            if (d == null) return;
+            for (int side = 0; side < 2; side++)
             {
-                for (int i = 0; i < list.Count && n < labels.Length; i++)
+                bool srcHome = side == 0;
+                var list = srcHome ? d.hInc : d.aInc;
+                var ownMen = srcHome ? d.hMen : d.aMen; var ownBench = srcHome ? d.hBench : d.aBench;
+                var oppMen = srcHome ? d.aMen : d.hMen; var oppBench = srcHome ? d.aBench : d.hBench;
+                var redDst = srcHome ? hReds : aReds;
+                if (list != null)
                 {
-                    var inc = list[i];
-                    if (inc == null || string.IsNullOrWhiteSpace(inc.p)) continue;
-                    int kind = LiveMatch.GoalIncidentKind(inc.type);
-                    if (kind != 1 && kind != 2) continue;
-                    string who = kind == 2 ? FormatOwnGoal(inc.p) : ShortPerson(inc.p), min = FormatMinute(inc.time);
-                    SetFtDisplay(labels[n], true);
-                    SetFtText(labels[n], min.Length > 0 ? min + "  " + who : who);
-                    n++;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var inc = list[i]; if (inc == null || string.IsNullOrWhiteSpace(inc.p)) continue;
+                        int kind = LiveMatch.GoalIncidentKind(inc.type);
+                        if (kind == 1 || kind == 2)
+                        {
+                            bool forHome = kind == 1 ? srcHome : (LiveMatch.SideHasPlayer(oppMen, oppBench, inc.p) ? srcHome : !LiveMatch.SideHasPlayer(ownMen, ownBench, inc.p) && !srcHome);
+                            if (kind == 2 && LiveMatch.SideHasPlayer(d.hMen, d.hBench, inc.p)) forHome = false;
+                            else if (kind == 2 && LiveMatch.SideHasPlayer(d.aMen, d.aBench, inc.p)) forHome = true;
+                            bool pen = kind == 1 && (LiveMatch.IsPenaltyGoalText(inc.type) || ScorerMarkedPen(d.scorers, inc.p, inc.time));
+                            string min = FormatMinute(inc.time), who = ShortPerson(inc.p) + (kind == 2 ? " (자책)" : pen ? " (P)" : "");
+                            string main = min.Length > 0 ? min + " " + who : who;
+                            string ast = kind == 1 && !pen && !string.IsNullOrWhiteSpace(inc.p2) && !string.Equals(inc.p2.Trim(), inc.p.Trim(), StringComparison.OrdinalIgnoreCase) ? "도움 " + ShortPerson(inc.p2) : "";
+                            (forHome ? hGoals : aGoals).Add(new FtGoalRow(main, ast));
+                        }
+                        else if (LiveMatch.IsRedIncidentForSide(inc, ownMen))
+                        {
+                            string min = FormatMinute(inc.time), line = (min.Length > 0 ? min + " " : "") + ShortPerson(inc.p);
+                            if (!redDst.Contains(line)) redDst.Add(line);
+                        }
+                    }
+                }
+                if (redDst.Count == 0 && ownMen != null)
+                    for (int i = 0; i < ownMen.Count && redDst.Count < 3; i++)
+                        if (ownMen[i]?.red == true && !string.IsNullOrWhiteSpace(ownMen[i].name)) redDst.Add(ShortPerson(ownMen[i].name));
+            }
+        }
+
+        private static bool ScorerMarkedPen(string scorers, string player, string time)
+        {
+            if (string.IsNullOrWhiteSpace(scorers) || !LiveMatch.IsPenaltyGoalText(scorers)) return false;
+            string p = ShortPerson(player), m = FirstMinuteNumber(time) is int mn && mn > 0 ? mn.ToString(CultureInfo.InvariantCulture) : "";
+            foreach (var tok in scorers.Split(ScorerSeparators, StringSplitOptions.RemoveEmptyEntries))
+                if (LiveMatch.IsPenaltyGoalText(tok) && ((p.Length > 0 && tok.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0) || (m.Length > 0 && tok.IndexOf(m, StringComparison.Ordinal) >= 0))) return true;
+            return false;
+        }
+
+        private void RebuildFtSidesDom(VisualElement host, InFmLook look, Color edge, bool mineHome, string homeClub, string awayClub,
+            List<FtGoalRow> hGoals, List<FtGoalRow> aGoals, List<string> hReds, List<string> aReds)
+        {
+            host.Clear();
+            var cols = MakeFtRow(); cols.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+            cols.Add(BuildFtSideCol(look, mineHome ? edge : look.OpponentEdge, ShortClub(homeClub), mineHome, hGoals, hReds, 12f));
+            cols.Add(BuildFtSideCol(look, mineHome ? look.OpponentEdge : edge, ShortClub(awayClub), !mineHome, aGoals, aReds, 0f));
+            host.Add(cols);
+        }
+
+        private VisualElement BuildFtSideCol(InFmLook look, Color barCol, string club, bool ours, List<FtGoalRow> goals, List<string> reds, float mr)
+        {
+            var col = new VisualElement { pickingMode = PickingMode.Ignore };
+            col.style.flexGrow = col.style.flexShrink = new StyleFloat(1f); col.style.flexBasis = new StyleLength(0f);
+            if (mr > 0f) col.style.marginRight = new StyleLength(mr);
+            var hdr = MakeFtRow(); hdr.style.marginBottom = new StyleLength(4f);
+            var mark = new VisualElement { pickingMode = PickingMode.Ignore };
+            mark.style.width = new StyleLength(3f); mark.style.height = new StyleLength(13f); mark.style.marginRight = new StyleLength(6f);
+            mark.style.backgroundColor = new StyleColor(barCol); Round(mark, 1.5f);
+            Color mainCol = ours ? look.Text : Color.Lerp(look.Text, look.Dim, 0.36f);
+            hdr.Add(mark); hdr.Add(GoalLabel(club, 15.5f, ours ? look.Text : look.Dim, bold: ours)); col.Add(hdr);
+
+            if (goals.Count == 0) col.Add(GoalLabel("—", 16f, look.Dim, bold: false));
+            else
+            {
+                int show = goals.Count > 6 ? 5 : goals.Count;
+                for (int i = 0; i < show; i++)
+                {
+                    var g = GoalLabel(goals[i].Main, 16.5f, mainCol, bold: ours);
+                    if (i > 0) g.style.marginTop = new StyleLength(3f);
+                    col.Add(g);
+                    if (!string.IsNullOrEmpty(goals[i].Assist))
+                    {
+                        var a = GoalLabel(goals[i].Assist, 13.5f, look.Dim, bold: false);
+                        a.style.marginLeft = new StyleLength(10f); col.Add(a);
+                    }
+                }
+                if (goals.Count > 6)
+                {
+                    var more = GoalLabel("+" + ScoreText(goals.Count - 5) + "골", 15f, look.Accent, bold: true);
+                    more.style.marginTop = new StyleLength(3f); col.Add(more);
                 }
             }
-            for (int i = n; i < labels.Length; i++) SetFtDisplay(labels[i], false);
-            return n;
+            for (int i = 0; i < reds.Count; i++)
+            {
+                var rRow = MakeFtRow(); rRow.style.marginTop = new StyleLength(i == 0 ? 5f : 2f);
+                var rc = new VisualElement { pickingMode = PickingMode.Ignore };
+                rc.style.width = new StyleLength(8f); rc.style.height = new StyleLength(11f); rc.style.marginRight = new StyleLength(5f);
+                rc.style.backgroundColor = new StyleColor(look.CancelEdge); Round(rc, 1.5f);
+                rRow.Add(rc); rRow.Add(GoalLabel(reds[i], 14f, look.CancelEdge, bold: false)); col.Add(rRow);
+            }
+            return col;
         }
 
         private static double? FindManRating(List<LiveMatch.Man> h, List<LiveMatch.Man> a, string name)
@@ -410,25 +497,8 @@ namespace SeasonReview
             // left 1: goals, two sides under club names
             _ftGoalSec = new VisualElement { pickingMode = PickingMode.Ignore };
             _ftGoalSec.Add(FtSecTitle(look, "득점"));
-            var names = MakeFtRow();
-            _ftHomeName = GoalLabel("", 15f, look.Dim, bold: true); _ftHomeName.style.flexGrow = new StyleFloat(1f); _ftHomeName.style.width = new StyleLength(0f);
-            _ftAwayName = GoalLabel("", 15f, look.Dim, bold: true); _ftAwayName.style.flexGrow = new StyleFloat(1f); _ftAwayName.style.width = new StyleLength(0f);
-            Try(() => _ftAwayName.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            names.Add(_ftHomeName); names.Add(_ftAwayName); _ftGoalSec.Add(names);
-            var cols = MakeFtRow(); cols.style.alignItems = new StyleEnum<Align>(Align.FlexStart); cols.style.marginTop = new StyleLength(3f);
-            var hCol = new VisualElement { pickingMode = PickingMode.Ignore }; var aCol = new VisualElement { pickingMode = PickingMode.Ignore };
-            hCol.style.flexGrow = aCol.style.flexGrow = new StyleFloat(1f); hCol.style.width = aCol.style.width = new StyleLength(0f);
-            hCol.style.marginRight = new StyleLength(8f); aCol.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
-            for (int i = 0; i < FtGoalRows; i++)
-            {
-                hCol.Add(_ftHomeGoals[i] = GoalLabel("", 15.5f, look.Text, bold: false));
-                aCol.Add(_ftAwayGoals[i] = GoalLabel("", 15.5f, look.Text, bold: false));
-                Try(() => _ftAwayGoals[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-                if (i > 0) _ftHomeGoals[i].style.marginTop = _ftAwayGoals[i].style.marginTop = new StyleLength(2f);
-            }
-            cols.Add(hCol); cols.Add(aCol); _ftGoalSec.Add(cols);
-            _ftNoGoal = GoalLabel("득점 없음", 15f, look.Dim, bold: false); _ftNoGoal.style.marginTop = new StyleLength(2f);
-            _ftGoalSec.Add(_ftNoGoal);
+            _ftSidesHost = new VisualElement { pickingMode = PickingMode.Ignore }; _ftSidesSig = null;
+            _ftGoalSec.Add(_ftSidesHost);
             left.Add(_ftGoalSec);
 
             // left 2: 리그 순위 (league) / 다른 경기 결과 (cup)  (ft-cup-v1)
@@ -598,9 +668,9 @@ namespace SeasonReview
             if (had) Plugin.L.LogInfo("In-FM ft (lab): removed (" + why + ").");
             _mvFt.Detach(); _ftBody = null;
             _ftObject = null; _ftSettings = null;
-            _ftHolder = _ftCard = _ftGoalSec = _ftNoGoal = _ftOthSec = _ftMomRow = _ftStarSec = _ftTblSec = _ftMomFaceBox = _ftMomFace = null;
-            _ftResBadge = _ftScoreLbl = _ftCompLbl = _ftMomName = _ftMomVal = _ftMomLine = _ftMomTag = _ftMomInit = _ftHomeName = _ftAwayName = _ftTblLine = _ftPkLbl = null;
-            Array.Clear(_ftHomeGoals); Array.Clear(_ftAwayGoals);
+            _ftHolder = _ftCard = _ftGoalSec = _ftSidesHost = _ftOthSec = _ftMomRow = _ftStarSec = _ftTblSec = _ftMomFaceBox = _ftMomFace = null;
+            _ftResBadge = _ftScoreLbl = _ftCompLbl = _ftMomName = _ftMomVal = _ftMomLine = _ftMomTag = _ftMomInit =  _ftTblLine = _ftPkLbl = null;
+            _ftSidesSig = null; _ftHomeList.Clear(); _ftAwayList.Clear(); _ftHomeReds.Clear(); _ftAwayReds.Clear();
             Array.Clear(_ftOthRows); Array.Clear(_ftOthHome); Array.Clear(_ftOthScore); Array.Clear(_ftOthAway);
             Array.Clear(_ftStarRows); Array.Clear(_ftStarFace); Array.Clear(_ftStarFaceBox); Array.Clear(_ftStarName); Array.Clear(_ftStarLine); Array.Clear(_ftStarVal); Array.Clear(_ftStarInit);
             Array.Clear(_ftTblRowEls); Array.Clear(_ftTblPos); Array.Clear(_ftTblTeam); Array.Clear(_ftTblPl); Array.Clear(_ftTblGd); Array.Clear(_ftTblPts);
@@ -615,6 +685,7 @@ namespace SeasonReview
             if (_ftOn && _ftFrames > 0)
             {
                 double f = Stopwatch.Frequency;
+                Plugin.L.LogInfo($"In-FM ftsides (lab) last minute: frames {_ftFrames}, shown {_ftShownFrames}, our work avg {_ftTicks * 1e6 / f / _ftFrames:0.0} µs/frame.");
                 Plugin.L.LogInfo($"In-FM ft (lab) last minute: frames {_ftFrames}, shown {_ftShownFrames}, text updates {_ftUpdates}, " +
                     $"our work avg {_ftTicks * 1e6 / f / _ftFrames:0.0} µs/frame, worst {_ftTicksMax * 1000.0 / f:0.00} ms, build {(_ftCreateMs < 0 ? "-" : _ftCreateMs.ToString("0.0"))} ms.");
             }
