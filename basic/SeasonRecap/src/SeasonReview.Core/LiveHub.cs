@@ -430,11 +430,13 @@ namespace SeasonReview
             // lives through the match is kept (filled from season data and FM's own tactic roster).
             HashSet<string> set;
             lock (Gate) set = _knownNames;
-            if (set == null) return name;
+            if (set == null) { if (_nameMissLogs < 6) { _nameMissLogs++; try { Trace?.Invoke($"[name] no name list yet for '{name}'"); } catch (Exception) { } } return name; }
             string hit = null;
             foreach (var k in set) if (k.StartsWith(pre, StringComparison.Ordinal) && k.Length > pre.Length) { if (hit != null && hit != k) return name; hit = k; }
+            if (hit == null && _nameMissLogs < 6) { _nameMissLogs++; try { Trace?.Invoke($"[name] no full name for '{name}' (known {set.Count})"); } catch (Exception) { } }
             return hit ?? name;
         }
+        private static int _nameMissLogs;
 
         private static HashSet<string> _knownNames;
         /// <summary>name-full-v2: full squad names (never ending in dots) for <see cref="FullName"/>; kept across match start.</summary>

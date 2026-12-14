@@ -48,6 +48,7 @@ namespace SeasonReview
         {
             internal readonly string Key;
             internal readonly InFmMover Move = new("subq", false, true);
+            internal bool FoldInit;
             internal readonly List<LiveMatch.PlayerSnap> Pitch = new(11);
             internal readonly List<string> Bench = new();
             internal readonly List<(string Out, string In)> Pairs = new(5);
@@ -581,6 +582,9 @@ namespace SeasonReview
                 if (q.Closed || !q.LabOn(now)) { if (_sq != null) DisposeSubQ(true); return; }
                 if (_sq != null && _sq.Thin != _uiThin) DisposeSubQ(true);
                 if (_sq == null) { BuildSubQ(q); q.Next = default; }
+                // subq-fold-v1 (jacob 20:00 photo: the window opened huge over the pitch at kick-off): each match starts folded
+                // (header only); the header '+' opens it when a sub is wanted.
+                if (!q.FoldInit && _sq != null) { q.FoldInit = true; if (!q.Move.Folded) { q.Move.Folded = true; q.Move.ApplyFold(); } }
                 q.Move.Tick(this, q.Key, true, q.Close);
                 if (q.Closed) { DisposeSubQ(true); return; }
                 q.Observe(m, now);   // Fable S-1: keep watching FM's clock while folded, so unfolding never stamps a fresh 'moved now'

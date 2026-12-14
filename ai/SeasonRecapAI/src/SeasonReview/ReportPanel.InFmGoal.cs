@@ -451,7 +451,8 @@ namespace SeasonReview
             // pp claims the right edge ('tr'); the others move to 'tc' instead of overlapping it.
             string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
-            if (ppOn && infoPlace == "tr" && !(moveOn && _mvInfo.HasSavedCustomPos())) infoPlace = "tc";
+            // info-tr-v1 (jacob 19:40 '오른쪽 위 그 정보들 사라졌고'): when the pp board was moved by the user, the top-right corner is free → info stays tr.
+            if (ppOn && infoPlace == "tr" && !(moveOn && (_mvInfo.HasSavedCustomPos() || _mvPp.HasSavedCustomPos()))) infoPlace = "tc";
             string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
             void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             _subcardOn = subcardOn; _subTheirs = subTheirs;
