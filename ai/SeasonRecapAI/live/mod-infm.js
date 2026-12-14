@@ -824,6 +824,7 @@
     }
     if (hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
     if (hasWord('parts')) res.parts = readOvParts();
+    if (hasWord('sets')) { var ws = ''; try { ws = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } res.set = /^(night|hall|terrace|paper|chalk|led|day)$/.test(ws) ? ws : 'muk'; }   // worn-feed-v1 (jacob 12-15 코인샵): FM pieces wear the 📺 중계 세트 the user wears (refund/unwear → muk)
     // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
     if (m && hasWord('subq')) {
       res.subq = false;
