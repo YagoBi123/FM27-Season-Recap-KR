@@ -256,7 +256,8 @@ namespace SeasonReview
             hName.style.flexGrow = new StyleFloat(1f);
             hRating.style.fontSize = hCond.style.fontSize = new StyleLength(13.5f);
             Try(() => hRating.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            cols.Add(hPos); cols.Add(hName); cols.Add(hRating); cols.Add(hCond);
+            Try(() => hCond.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            cols.Add(hPos); cols.Add(hName); cols.Add(hCond); cols.Add(hRating);   // pp-swap-v1 (jacob 12-14 '평점이랑 체력 자리 바꿔'): 체력 then 평점
             _ppBoard.Add(cols);
 
 
@@ -295,7 +296,7 @@ namespace SeasonReview
                 cardMark.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 cardMark.style.width = new StyleLength(7f);
                 cardMark.style.height = new StyleLength(10f);
-                cardMark.style.marginLeft = new StyleLength(3f);
+                cardMark.style.marginLeft = new StyleLength(5f);
                 cardMark.style.flexShrink = new StyleFloat(0f);
                 Round(cardMark, 1.5f);
                 _ppCardMark[r] = cardMark;
@@ -314,10 +315,10 @@ namespace SeasonReview
                 _ppCond[r].style.width = new StyleLength(PpNumW);
                 _ppCond[r].style.marginLeft = new StyleLength(3f);
                 _ppCond[r].style.flexShrink = new StyleFloat(0f);
-                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
+                Try(() => _ppCond[r].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
 
-                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(sp); row.Add(_ppGoalChip[r]); row.Add(_ppAstChip[r]); row.Add(_ppGa[r]); row.Add(cardMark);
-                row.Add(_ppSub[r]); row.Add(rPill); row.Add(_ppCond[r]);
+                row.Add(_ppNo[r]); row.Add(_ppName[r]); row.Add(cardMark); row.Add(sp); row.Add(_ppGoalChip[r]); row.Add(_ppAstChip[r]); row.Add(_ppGa[r]);   // pp-card-name-v1 (jacob 12-14 '카드받는거 이름 오른쪽에')
+                row.Add(_ppSub[r]); row.Add(_ppCond[r]); row.Add(rPill);   // pp-swap-v1
                 _ppBoard.Add(_ppRows[r] = row);
 
                 _ppRowRawName[r] = _ppNoCache[r] = _ppNameCache[r] = _ppGaCache[r] = _ppSubCache[r] = _ppRatingCache[r] = _ppCondCache[r] = null;
