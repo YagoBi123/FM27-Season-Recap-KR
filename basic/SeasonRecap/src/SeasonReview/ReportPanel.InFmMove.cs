@@ -205,8 +205,8 @@ namespace SeasonReview {
         private float RightBesidePp(float wantRight, float w) {
             if (!_ppVisible || _ppBoard == null) return wantRight;
             float pr = _mvPp.PosX;
-            if (wantRight >= pr + PpWidth || wantRight + w <= pr) return wantRight;
-            float refW = Screen.width / PpPanelScale(), left = pr + PpWidth + 12f;
+            if (wantRight >= pr + PpWidthNow || wantRight + w <= pr) return wantRight;
+            float refW = Screen.width / PpPanelScale(), left = pr + PpWidthNow + 12f;
             return left + w <= refW ? left : Mathf.Max(0f, pr - w - 12f);
         }
 

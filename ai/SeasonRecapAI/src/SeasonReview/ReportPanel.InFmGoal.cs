@@ -391,6 +391,7 @@ namespace SeasonReview
                         pktrackOn = On("pktrack", pktrackOn);
                         flowOn = On("flow", flowOn);
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead");
+                        cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);   // pp-cols-pick-v1: txt column words rebuild the board too
                         fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("coverfm") ? "cover" : "hide";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         // the prototype strip: '1 tc' alone, or with 'strip' named, or 'goal' without the new 'bar'
@@ -427,7 +428,7 @@ namespace SeasonReview
                     pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
                     setWord = InFmCfg.SetId; setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
                     explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
-                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true));
+                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true)) ^ (InFmCfg.GetStr("pp", "cols", "") ?? "").GetHashCode();   // pp-cols-pick-v1: a column change rebuilds the board
                     moveOn = !_moveBroken;
                 }
             }

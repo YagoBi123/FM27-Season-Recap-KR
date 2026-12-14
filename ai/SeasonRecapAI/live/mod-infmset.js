@@ -52,6 +52,8 @@
     ['poss', '점유율'], ['xg', 'xG'], ['shots', '슈팅'], ['sot', '유효 슈팅'],
     ['chances', '기회 창출'], ['corners', '코너킥'], ['pass', '패스 성공률'], ['fouls', '파울']
   ];
+  // pp-cols-pick-v1 (jacob 12-14 15:29 '원래처럼 항목 고를수있게')
+  var PP_COLS = [['pos', '포지션'], ['goal', '골'], ['ast', '도움'], ['cond', '체력%'], ['body', '컨디션'], ['rt', '평점'], ['card', '카드'], ['inj', '부상 ✚']];
   var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '기록'], ['con', '계약']];
   var SB_SKINS = [
     ['fm', 'FM 기본'], ['band', '방송 띠'], ['slim', '슬림 캡슐'], ['led', '전광판'],
@@ -133,7 +135,7 @@
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
-    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true;
+    pcs.pp.rows = 16; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.cols = PP_COLS.map(function (c) { return c[0]; });
     pcs.goal.hold = 7;
     pcs.scorer.season = true;
     pcs.cap.mode = '15';
@@ -153,6 +155,7 @@
     // All 18 piece words use the loop above. The add-ons have different defaults.
     base.pieces.subcard.theirs = !has['-subtheirs'];
     base.pieces.othergoal.all = !!has.otherall && !has['-otherall'];
+    base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return !(c === 'body' && has['-ppbody']) && !(c === 'inj' && has['-ppinj']); });
     base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal;
     base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.coverfm ? 'cover' : 'hide';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
@@ -195,6 +198,8 @@
         if (s.rows === 11 || s.rows === 16) d.rows = s.rows;
         if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
         if (typeof s.cond === 'boolean') d.cond = s.cond;
+        if (Array.isArray(s.cols)) d.cols = s.cols.filter(function (x) { return typeof x === 'string'; });
+        else if (s.cond === false) d.cols = d.cols.filter(function (x) { return x !== 'cond'; });
       } else if (p.id === 'goal' && (s.hold === 5 || s.hold === 7 || s.hold === 10)) d.hold = s.hold;
       else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
       else if (p.id === 'cap' && (s.mode === 'pin' || s.mode === '15')) d.mode = s.mode;
@@ -323,7 +328,7 @@
     if (CAN.scale[meta.id]) parts.push(pcfg.scale + '%');
     if (CAN.alpha[meta.id]) parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
     if (meta.id === 'info') parts.push(pcfg.rot + '초 · ' + pcfg.stats.length + '항목');
-    else if (meta.id === 'pp') parts.push(pcfg.rows + '줄 · ' + (pcfg.sort === 'rat' ? '평점순' : '포지션순'));
+    else if (meta.id === 'pp') parts.push(pcfg.rows + '줄 · ' + (pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
     else if (meta.id === 'goal') parts.push(pcfg.hold + '초');
     else if (meta.id === 'cap') parts.push(pcfg.mode === 'pin' ? '고정' : '15초');
     else if (meta.id === 'ft') parts.push(pcfg.auto === 0 ? '수동 닫기' : (pcfg.auto / 60) + '분');
@@ -363,7 +368,9 @@
     if (id === 'pp') {
       return '<div class="ifs-row"><span>보일 줄 수</span>' + segHtml('pint', 'pp.rows', [[11, '11줄 (선발)'], [16, '16줄 (교체 포함)']], pcfg.rows) + '</div>'
         + '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
-        + '<div class="ifs-row"><span>체력(%) 숫자 칸</span>' + segHtml('pbool', 'pp.cond', [['1', '켜기'], ['0', '끄기']], pcfg.cond ? '1' : '0') + '</div>';
+        + '<div class="ifs-row"><span>보일 항목</span><div class="ifs-cks">'
+        + PP_COLS.map(function (c) { var on = pcfg.cols.indexOf(c[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ppcol" data-v="' + c[0] + '">' + (on ? '✓ ' : '') + esc(c[1]) + '</button>'; }).join('')
+        + '</div></div>';
     }
     if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
     if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
@@ -446,6 +453,12 @@
     if (act === 'stat') {
       var arr = CFG.pieces.info.stats, ix = arr.indexOf(v);
       if (ix >= 0) { if (arr.length > 1) arr.splice(ix, 1); } else arr.push(v);
+      render(); scheduleSave(); return;
+    }
+    if (act === 'ppcol') {
+      var pa = CFG.pieces.pp.cols, px = pa.indexOf(v);
+      if (px >= 0) { if (pa.length > 1) pa.splice(px, 1); } else pa.push(v);
+      CFG.pieces.pp.cond = pa.indexOf('cond') >= 0;
       render(); scheduleSave(); return;
     }
     if (act === 'nkind') {

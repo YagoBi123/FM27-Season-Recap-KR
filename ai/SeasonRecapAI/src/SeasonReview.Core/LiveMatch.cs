@@ -1328,6 +1328,10 @@ namespace SeasonReview
             public int No, Goals, Assists, Shots, OnTarget, Cond, On, Off;
             public float Rating, Xg;
             public bool Yellow, Red, SubbedOff;
+            /// <summary>pp-body-v1 (jacob 12-14 15:29 '컨디션도'): FM's body-language word, else its one-word performance (null = none).</summary>
+            public string Body;
+            /// <summary>pp-inj-v1 (jacob 12-14 15:29 '다친선수 표시'): a starter with a match minute that is no card and no substitution = hurt (same rule as the web board's ✚).</summary>
+            public bool Injured;
         }
 
         /// <summary>infm-scorer-v1 / infm-pp-v1 (lab): copies our team's live match players into a pre-allocated buffer. Read only.</summary>
@@ -1339,10 +1343,23 @@ namespace SeasonReview
             var men = m.mineHome ? m.hMen : m.aMen;
             if (men == null || men.Count == 0) return 0;
             int n = 0;
+            // pp-inj-v1: minutes in which a man came on (men past the first eleven), so a starter's minute there is a substitution, not a knock
+            int cameMask0 = 0, cameMask1 = 0, cameMask2 = 0, cameMask3 = 0;
+            for (int i = 11; i < men.Count; i++)
+            {
+                var q = men[i]; if (q == null) continue;
+                int v = q.on ?? (q.x != null && q.x.TryGetValue("MatchTime", out var qm) ? (int)qm : 0);
+                if (v <= 0 || v > 127) continue;
+                if (v < 32) cameMask0 |= 1 << v; else if (v < 64) cameMask1 |= 1 << (v - 32); else if (v < 96) cameMask2 |= 1 << (v - 64); else cameMask3 |= 1 << (v - 96);
+            }
+            bool Came(int v) => v > 0 && v <= 127 && ((v < 32 ? cameMask0 >> v : v < 64 ? cameMask1 >> (v - 32) : v < 96 ? cameMask2 >> (v - 64) : cameMask3 >> (v - 96)) & 1) != 0;
             for (int i = 0; i < men.Count && n < dst.Length; i++)
             {
                 var p = men[i];
                 if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
+                bool off = p.off != null || p.gone == true;
+                int mtm = p.x != null && p.x.TryGetValue("MatchTime", out var pm) ? (int)pm : 0;
+                bool hurt = i < 11 && !off && !p.yellow && !p.red && mtm > 0 && !Came(mtm);
                 dst[n++] = new PlayerSnap
                 {
                     Name = p.name,
@@ -1358,7 +1375,9 @@ namespace SeasonReview
                     Xg = p.xg is double x && double.IsFinite(x) ? (float)x : -1f,
                     Yellow = p.yellow,
                     Red = p.red,
-                    SubbedOff = p.off != null || p.gone == true,
+                    SubbedOff = off,
+                    Body = string.IsNullOrWhiteSpace(p.body) ? (string.IsNullOrWhiteSpace(p.perf) ? null : p.perf) : p.body,
+                    Injured = hurt,
                 };
             }
             return n;
