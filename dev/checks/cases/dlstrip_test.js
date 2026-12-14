@@ -64,6 +64,7 @@ async function run() {
       const d = YG.state.data;
       YG.saveJson(YG.careerKey(d,'scout'), {board:{a:{st:'watch'},b:{st:'offer'},c:{st:'talk'},d:{st:'done'},e:{st:'drop'}}});
     });
+    await p.evaluate(() => { const t = document.querySelector('#toasts'); if (t) t.innerHTML = ''; });   // the D-7..D-2 week toast may fire on D-2; only D-1 must stay quiet
     // Drive the first day change through the existing version/live read.
     fixture.gameDate = '2027-08-31'; fixture.version++;
     await p.waitForFunction(() => YG.state.data.gameDate === '2027-08-31');
@@ -92,6 +93,9 @@ async function run() {
     await p.evaluate(() => document.getElementById('compatBar').remove());
     await strip.getByRole('button',{name:'이적시장 열기'}).click();
     ok('이적시장으로 이동', await p.evaluate(() => YG.state.view === 'market' && !!document.querySelector('#view-market.on')));
+    ok('이적시장 안에서는 위 띠 숨김 (xai 띠가 대신)', await strip.count() === 0 || !(await strip.isVisible()));
+    await p.evaluate(() => YG.navGo('now'));
+    await strip.waitFor();
     await strip.getByRole('button',{name:'게임에서 오늘 하루 닫기'}).click();
     await update({});
     ok('같은 날 닫기 유지 및 프리시즌 복원', await strip.count() === 0 && await p.locator('.content > .prs-strip').isVisible());

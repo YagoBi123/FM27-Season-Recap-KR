@@ -215,6 +215,7 @@ async function run() {
     await pg.evaluate(()=>{
       const market=document.querySelector('#view-market');
       check(market.firstElementChild.matches('.xd-strip'),'deadline before finance and war room');
+      const hs=document.querySelector('#dlStrip'); check(!hs || hs.hidden || !hs.offsetHeight,'이적시장: header strip hidden (one strip)');
       market.querySelector('[data-xdclose]').click();
       check(!document.querySelector('.xd-strip'),'close both strips');
     });

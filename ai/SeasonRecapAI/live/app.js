@@ -11124,10 +11124,11 @@
   function sqName(n) { var d = state.data || {}; if (SQN.sq !== d.squad) { SQN.sq = d.squad; SQN.dup = {}; var c = {}; (d.squad || []).forEach(function (p) { var l = lastName(p.name); c[l] = (c[l] || 0) + 1; }); Object.keys(c).forEach(function (l) { if (c[l] > 1) SQN.dup[l] = 1; }); var ci = {}; (d.squad || []).forEach(function (p) { var l = lastName(p.name); if (SQN.dup[l]) { var k = cleanName(p.name).charAt(0) + '. ' + l; ci[k] = (ci[k] || 0) + 1; } }); SQN.full = {}; Object.keys(ci).forEach(function (k) { if (ci[k] > 1) SQN.full[k] = 1; }); } var l = lastName(n), f = cleanName(n || '').split(' '); if (!SQN.dup[l] || f.length < 2) return l; var k = f[0].charAt(0) + '. ' + l; return SQN.full && SQN.full[k] ? cleanName(n) : k; }
 
   // dlstrip-v1: only the main window, riding the existing header repaint. Recheck after the async load.
+  window.addEventListener('yagobi:view', function () { if (state.data && !isMini && !isOverlay) try { dlStripTick(state.data); } catch (e) { } });   // S-1: leaving / entering 이적시장 redraws at once
   function dlStripTick(d) {
     if (isMini || isOverlay) return;
     var Y = window.YG, m = Y.mods.dlstrip, day = String(topDate(d) || '').slice(0, 10), dl = null;
-    if (day && d.club && !state.noClub && !d.archive && !gameLive(d)) {
+    if (day && d.club && !state.noClub && !d.archive && !gameLive(d) && state.view !== 'market') {   // 이적시장 has its own xai strip (Fable S-1)
       var src = d; if (day !== d.gameDate) { src = Object.create(d); src.gameDate = day; }
       dl = Y.deadlineOf(src);
     }
@@ -26200,7 +26201,7 @@
       loadMod('xai', function () { var x = window.YG.mods.xai; if (x && state.data) x.deadline(state.data); });
       return;
     }
-    var mark = W.left === 7 ? 7 : 0; if (!mark) return;   // D-7 only (dlstrip night rule: no 'imminent' toast; D-1/today = strip + one inbox note)
+    var mark = W.left > 1 && W.left <= 7 ? 7 : 0; if (!mark) return;   // first day seen in D-7..D-2, once per window (Fable S-2); D-1/today = strip + one inbox note
     var K = lfLog(d, 'wroom'), S = loadJson(K, {}) || {}, id = (W.to || W.n) + '|' + mark; if (S[id]) return; S[id] = 1; saveJson(K, S);
     var need = []; try { need = dkUrgent(d).rows.filter(function (r) { return r.lv === 'bad'; }).map(function (r) { return DK_KO[r.k] || r.k; }); } catch (e) { }
     try { toast('🚨', W.left === 7 ? '이적시장 마감 일주일 전' : '이적시장 마감 임박', W.left + '일 남았어요. ' + (need.length ? need.slice(0, 2).join(', ') + ' 보강이 아직이에요.' : '급한 자리는 없어요.'), 'desk'); } catch (e) { }
