@@ -355,9 +355,9 @@ namespace SeasonReview
             teamsRow.style.backgroundColor = new StyleColor(look.CloseBg); teamsRow.style.marginBottom = new StyleLength(_infoMini ? 2f : 4f); Round(teamsRow, 3f); Pad(teamsRow, _infoMini ? 5f : 8f, _infoMini ? 1f : 3f);
             if (_weblookOn) StyleWebColBand(teamsRow, look);
             _infoHomeMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoHomeMark.style.width = new StyleLength(4f); _infoHomeMark.style.height = new StyleLength(14f); _infoHomeMark.style.marginRight = new StyleLength(6f); Round(_infoHomeMark, 1.5f);
-            float tkFs = _infoMini ? 12.5f : _weblookOn ? 15f : 18f;   // info-mini-v1: the team row is only a small key
+            float tkFs = _infoMini ? FloorPx(12.5f) : _weblookOn ? 15f : 18f;   // info-mini-v1: the team row is only a small key
             _infoHomeClub = GoalLabel("", tkFs, look.Text, bold: true); _infoHomeClub.style.flexGrow = _infoHomeClub.style.flexShrink = new StyleFloat(1f);
-            var vsLbl = GoalLabel(_infoMini ? "·" : "VS", _infoMini ? 12.5f : _weblookOn ? 14.5f : 18f, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(_infoMini ? 4f : 8f);
+            var vsLbl = GoalLabel(_infoMini ? "·" : "VS", _infoMini ? FloorPx(12.5f) : _weblookOn ? 14.5f : 18f, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(_infoMini ? 4f : 8f);
             _infoAwayClub = GoalLabel("", tkFs, look.Dim, bold: _weblookOn); _infoAwayClub.style.flexGrow = _infoAwayClub.style.flexShrink = new StyleFloat(1f); Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
             _infoAwayMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoAwayMark.style.width = new StyleLength(4f); _infoAwayMark.style.height = new StyleLength(14f); _infoAwayMark.style.marginLeft = new StyleLength(6f); Round(_infoAwayMark, 2f);
             teamsRow.Add(_infoHomeMark); teamsRow.Add(_infoHomeClub); teamsRow.Add(vsLbl); teamsRow.Add(_infoAwayClub); teamsRow.Add(_infoAwayMark); _infoStatsPage.Add(teamsRow);
@@ -372,7 +372,7 @@ namespace SeasonReview
                 line.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
                 line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 line.style.height = new StyleLength(mRow);
-                float vFs = _infoMini ? 14f : _weblookOn ? 16f : 19f, kFs = _infoMini ? 12.5f : _weblookOn ? 14.5f : 18f;
+                float vFs = _infoMini ? FloorPx(14f) : _weblookOn ? 16f : 19f, kFs = _infoMini ? FloorPx(12.5f) : _weblookOn ? 14.5f : 18f;
                 _infoStatH[i] = GoalLabel("", vFs, look.Text, bold: true);
                 _infoStatH[i].style.width = new StyleLength(_infoMini ? 36f : 44f);
                 _infoStatK[i] = GoalLabel("", kFs, look.Dim, bold: _weblookOn);

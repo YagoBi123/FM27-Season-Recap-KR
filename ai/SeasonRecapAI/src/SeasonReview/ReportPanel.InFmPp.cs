@@ -276,9 +276,10 @@ namespace SeasonReview
                         if (on == 45 || on == 46) continue;
                         if (on != w0 && on != w1 && on != w2) { if (wn == 0) w0 = on; else if (wn == 1) w1 = on; else w2 = on; wn++; }
                     }
-                    left = Math.Max(0, 5 - used); stops = Math.Max(0, 3 - wn);
+                    // Fable S-3: without FM's own count the limits are unknown (friendlies, extra time) → only what was used
+                    SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(used) + "명");
                 }
-                SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · 기회 " + ScoreText(stops) + "/3" : ""));
+                else SetPpText(_ppSubsTag, ref _ppSubsTagCache, "교체 " + ScoreText(left) + "/5" + (stops >= 0 ? " · 기회 " + ScoreText(stops) + "/3" : ""));
             }
             bool showMore = !_mvPp.Folded && total > count;
             var moreWant = showMore ? DisplayStyle.Flex : DisplayStyle.None;
@@ -339,7 +340,7 @@ namespace SeasonReview
             _ppMinPill.style.marginLeft = new StyleLength(7f); _ppMinPill.style.flexShrink = new StyleFloat(0f);
             _ppMinPill.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             var hsp = new VisualElement { pickingMode = PickingMode.Ignore }; hsp.style.flexGrow = new StyleFloat(1f);
-            _ppSubsTag = GoalLabel("", 12.5f, look.Dim, bold: true); _ppSubsTag.style.flexShrink = new StyleFloat(0f); _ppSubsTag.style.marginLeft = new StyleLength(6f); _ppSubsTagCache = null;   // pp-subs-tag-v1
+            _ppSubsTag = GoalLabel("", FloorPx(12.5f), look.Dim, bold: true); _ppSubsTag.style.flexShrink = new StyleFloat(0f); _ppSubsTag.style.marginLeft = new StyleLength(6f); _ppSubsTagCache = null;   // pp-subs-tag-v1
             header.Add(title); header.Add(_ppHeaderMeta); header.Add(_ppMinPill); header.Add(hsp); header.Add(_ppSubsTag);
             _mvPp.AttachHeader(this, header, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, f => {
                 if (f) { for (int r = 0; r < PpMaxRows; r++) if (_ppRows[r] != null) _ppRows[r].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); if (_ppMoreRow != null) _ppMoreRow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); }

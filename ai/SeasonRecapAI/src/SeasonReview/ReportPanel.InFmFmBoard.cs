@@ -23,6 +23,7 @@ namespace SeasonReview
         private VisualElement _fmSbEl, _fmSbClock;
         private StyleEnum<Visibility> _fmSbOldVis; private StyleFloat _fmSbOldOp;   // Fable R-3: FM's own inline value, put back as it was
         private Rect _fmSbRect;          // screen pixels
+        private float _fmSbToPx = 1f;    // fable-r3: kept so the 1 s check can re-measure the box (window resize)
         private bool _fmSbHidden;
         private int _fmSbTries, _fmSbLogs;
         private DateTime _fmSbNext = DateTime.MinValue, _fmSbCheck = DateTime.MinValue;
@@ -39,7 +40,7 @@ namespace SeasonReview
             {
                 if (_fmSbEl != null)
                 {
-                    bool alive = false; try { alive = _fmSbEl.parent != null; } catch (Exception) { }
+                    bool alive = false; try { alive = _fmSbEl.parent != null && _fmSbEl.panel != null && _fmSbEl.worldBound.width > 1f; /* Fable R-1: a detached branch is not alive */ } catch (Exception) { }
                     if (!alive) { _fmSbEl = null; _fmSbHidden = false; }
                 }
                 if (_fmSbEl == null)
@@ -57,13 +58,14 @@ namespace SeasonReview
                     if (!_fmSbHidden || now >= _fmSbCheck)
                     {
                         _fmSbCheck = now.AddSeconds(1);
+                        try { var wb = _fmSbEl.worldBound; if (wb.width > 1f) _fmSbRect = new Rect(wb.xMin * _fmSbToPx, wb.yMin * _fmSbToPx, wb.width * _fmSbToPx, wb.height * _fmSbToPx); } catch (Exception) { }   // Fable R-3
                         // Fable R-1: the pick holds only while its label still reads like a match clock
                         string ct = null; try { ct = _fmSbClock?.TryCast<TextElement>()?.text?.Trim(); } catch (Exception) { }
                         if (ct == null || !FmClockRx.IsMatch(ct)) { RestoreFmBoard("clock label gone"); _fmSbEl = _fmSbClock = null; return; }
                         bool shown = true; try { shown = _fmSbEl.resolvedStyle.opacity > 0.01f; } catch (Exception) { }
                         if (shown || !_fmSbHidden)
                         {
-                            if (!_fmSbHidden) { _fmSbOldVis = _fmSbEl.style.visibility; _fmSbOldOp = _fmSbEl.style.opacity; }
+                            if (!_fmSbHidden) { _fmSbOldVis = _fmSbEl.style.visibility; _fmSbOldOp = _fmSbEl.style.opacity; if (_fmSbOldOp.keyword == StyleKeyword.Undefined && _fmSbOldOp.value <= 0.01f) _fmSbOldOp = new StyleFloat(StyleKeyword.Null); }   // Fable R-2: a saved 0 is not FM's own value
                             // one-board-v2 (PC 005b63fc: visibility on the SIVisible_* child is re-set by FM's binding): opacity 0 on the ScoreBug itself
                             _fmSbEl.style.opacity = new StyleFloat(0f);
                             if (!_fmSbHidden && _fmSbLogs++ < 12) Plugin.L.LogInfo("[fmboard] FM scoreboard hidden while our '" + ActiveBarSkin + "' board is on.");
@@ -202,7 +204,7 @@ namespace SeasonReview
                     var cr = cand.worldBound;
                     if (cr.yMax > rb.yMin + rb.height * 0.2f) { why = "box around '" + t + "' reaches below the top band"; continue; }   // prematch-v1: the whole board sits at the top
                     if (cand == el || cr.width < lr.width * 2.5f) { why = "clock '" + t + "' had no small box around it"; continue; }
-                    screenRect = new Rect(cr.xMin * toPx, cr.yMin * toPx, cr.width * toPx, cr.height * toPx);
+                    _fmSbToPx = toPx; screenRect = new Rect(cr.xMin * toPx, cr.yMin * toPx, cr.width * toPx, cr.height * toPx);
                     var sb = new StringBuilder();
                     sb.Append(gname).Append(" clock '").Append(t).Append("' box '").Append(cand.name ?? "").Append("' ")
                       .Append(screenRect.xMin.ToString("0")).Append(',').Append(screenRect.yMin.ToString("0")).Append(' ')

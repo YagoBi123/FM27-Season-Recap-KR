@@ -199,6 +199,7 @@ namespace SeasonReview {
             }
         }
 
+        private static float FloorPx(float f) => Mathf.Max(f, 10f / PpPanelScale());   // Fable S-2: small text never under ~10 real px (720p)
         private static float PpPanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
 
         /// <summary>pp-side-v1 (PC 12-14): shifts HT and top-right match cards beside the player board when visible.</summary>
